@@ -21,6 +21,10 @@ namespace 海中鱼巣 {
 
 基础数据集 全局基础数据集;
 
+static std::size_t 新节点初始字段数量(const 基础组内新节点& 节点) noexcept {
+    return 节点.字段组.size() + 节点.待解析U64字段.has_value() + 节点.自键标记.has_value();
+}
+
 struct 基础封存追加片段::内容 final {
     std::shared_ptr<const int> 数据集身份;
     基础节点组追加请求 请求;
@@ -37,7 +41,7 @@ struct 基础片段发布回执::内容 final {
         : 来源(片段), 新节点(节点组.size()), 追加字段(字段数), 追加外部关系(关系数),
           新节点初始字段(节点组.size()), 当前字段变化(赋值数+递增数), 赋值数量(赋值数) {
         for (std::size_t i = 0; i < 节点组.size(); ++i)
-            新节点初始字段[i].resize(节点组[i].字段组.size() + 节点组[i].自键标记.has_value());
+            新节点初始字段[i].resize(新节点初始字段数量(节点组[i]));
     }
 };
 
@@ -250,6 +254,27 @@ const std::string* 读取自键字符串(const 基础字段关系& 字段) noexc
     return 值 ? std::get_if<std::string>(&值->材料) : nullptr;
 }
 
+基础节点组追加状态 核验待解析U64字段(const 基础组内新节点& 节点, std::size_t 新节点数,
+    const auto& 核验已有节点) {
+    using 状态 = 基础节点组追加状态;
+    if (!节点.待解析U64字段) return 状态::已完成;
+    const auto& 字段 = *节点.待解析U64字段;
+    if (!有效(字段.字段节点) || std::ranges::any_of(节点.字段组, [&](const auto& 普通字段) {
+            return 普通字段.字段节点 == 字段.字段节点;
+        })) return 状态::入口拒绝;
+    for (const auto& 元素 : 字段.元素组) {
+        if (元素.valueless_by_exception()) return 状态::入口拒绝;
+        if (const auto* 已有 = std::get_if<稳定编码>(&元素)) {
+            if (!有效(*已有)) return 状态::入口拒绝;
+            const auto 结果 = 核验已有节点(*已有);
+            if (结果 != 状态::已完成) return 结果;
+        } else if (const auto* 局部 = std::get_if<基础组内节点引用>(&元素); 局部 && 局部->索引 >= 新节点数) {
+            return 状态::入口拒绝;
+        }
+    }
+    return 状态::已完成;
+}
+
 // 仅核验值式结构，不访问或修改数据集；fresh相等仍由唯一原子提交点核验。
 基础节点组追加状态 规范化封存请求(基础节点组追加请求& 请求) {
     using 状态 = 基础节点组追加状态;
@@ -352,9 +377,14 @@ const std::string* 读取自键字符串(const 基础字段关系& 字段) noexc
     };
     std::optional<自键标记索引> 自键标记组;
     if (!收集新节点自键标记(请求.新节点组, 自键标记组)) return 状态::入口拒绝;
-    for (const auto& 节点 : 请求.新节点组)
+    for (const auto& 节点 : 请求.新节点组) {
         for (const auto& 字段 : 节点.字段组)
             if (!有效(字段.字段节点) || !检查内容(字段.内容)) return 状态::入口拒绝;
+        const auto 检查 = 核验待解析U64字段(节点, 请求.新节点组.size(), [&](稳定编码 编码) {
+            return 宿主组.contains(编码) || 只读引用目标.contains(编码) ? 状态::已完成 : 状态::入口拒绝;
+        });
+        if (检查 != 状态::已完成) return 检查;
+    }
     std::set<std::pair<稳定编码,稳定编码>> 当前追加键;
     for (const auto& key : 请求.当前追加字段键组) {
         if (!有效(key.所属节点) || !有效(key.字段节点)) return 状态::入口拒绝;
@@ -850,7 +880,7 @@ std::optional<基础节点> 基础数据集::查询节点(稳定编码 节点) c
     if (上级节点 && !有效(*上级节点)) return {状态::入口拒绝, {}};
     if (上级节点 && !节点存在(*上级节点)) return {状态::引用不存在, {}};
     for (const auto& 节点 : 请求) {
-        if (节点.自键标记) return {状态::入口拒绝, {}};
+        if (节点.自键标记 || 节点.待解析U64字段) return {状态::入口拒绝, {}};
         for (const auto& 字段 : 节点.字段组) {
             if (!有效(字段.字段节点) || 字段.内容.valueless_by_exception())
                 return {状态::入口拒绝, {}};
@@ -1163,9 +1193,26 @@ std::optional<基础节点> 基础数据集::查询节点(稳定编码 节点) c
             if (源检查 != 状态::已完成) return {源检查, {}, {}};
             if (目标检查 != 状态::已完成) return {目标检查, {}, {}};
         }
-        for (const auto& 节点 : 请求.新节点组) for (const auto& 项 : 节点.字段组) {
-            const auto 检查 = 检查字段(项.字段节点, 项.内容);
+        std::optional<std::set<稳定编码>> 只读引用目标;
+        const auto 核验U64已有节点 = [&](稳定编码 编码) {
+            if (!联合宿主组.contains(编码)) {
+                if (!只读引用目标) {
+                    只读引用目标.emplace();
+                    for (const auto& 预期 : 请求.只读预期.节点组) 只读引用目标->insert(预期.编码);
+                }
+                if (!只读引用目标->contains(编码)) return 状态::入口拒绝;
+            }
+            return 节点存在(编码) ? 状态::已完成 : 状态::引用不存在;
+        };
+        for (const auto& 节点 : 请求.新节点组) {
+            for (const auto& 项 : 节点.字段组) {
+                const auto 检查 = 检查字段(项.字段节点, 项.内容);
+                if (检查 != 状态::已完成) return {检查, {}, {}};
+            }
+            const auto 检查 = 核验待解析U64字段(节点, 请求.新节点组.size(), 核验U64已有节点);
             if (检查 != 状态::已完成) return {检查, {}, {}};
+            if (节点.待解析U64字段 && !节点存在(节点.待解析U64字段->字段节点))
+                return {状态::引用不存在, {}, {}};
         }
         std::set<std::pair<稳定编码,稳定编码>> 当前追加键;
         for (const auto& key : 请求.当前追加字段键组) {
@@ -1260,8 +1307,7 @@ std::optional<基础节点> 基础数据集::查询节点(稳定编码 节点) c
         结果.追加外部关系组.reserve(请求.追加外部关系组.size());
         结果.新节点初始字段关系组.resize(请求.新节点组.size());
         for (std::size_t i = 0; i < 请求.新节点组.size(); ++i)
-            结果.新节点初始字段关系组[i].resize(
-                请求.新节点组[i].字段组.size() + 请求.新节点组[i].自键标记.has_value());
+            结果.新节点初始字段关系组[i].resize(新节点初始字段数量(请求.新节点组[i]));
         const auto 已占用 = [&](稳定编码 编码) {
             return 候选节点.contains(编码.值) || 候选字段.contains(编码.值)
                 || (候选关系 ? 候选关系->contains(编码.值) : 外部关系_.contains(编码.值));
@@ -1294,9 +1340,9 @@ std::optional<基础节点> 基础数据集::查询节点(稳定编码 节点) c
             删关系索引(位置->second, *候选源关系索引, *候选目标关系索引);
             候选关系->erase(位置);
         }
-        const auto 加字段 = [&](稳定编码 宿主, 稳定编码 键, const 基础组内字段内容& 源) {
+        const auto 加字段 = [&](稳定编码 宿主, 稳定编码 键, 基础组内字段内容 源) {
             基础字段内容 内容;
-            if (const auto* 值 = std::get_if<基础值>(&源)) 内容 = *值;
+            if (auto* 值 = std::get_if<基础值>(&源)) 内容 = std::move(*值);
             else if (const auto* 引用 = std::get_if<稳定编码>(&源)) 内容 = *引用;
             else 内容 = 结果.新节点组.at(std::get<基础组内节点引用>(源).索引);
             const auto 编码 = 分配编码();
@@ -1307,13 +1353,26 @@ std::optional<基础节点> 基础数据集::查询节点(稳定编码 节点) c
             return 编码;
         };
         for (std::size_t i = 0; i < 请求.新节点组.size(); ++i) {
-            for (std::size_t j = 0; j < 请求.新节点组[i].字段组.size(); ++j) {
-                const auto& 项 = 请求.新节点组[i].字段组[j];
+            const auto& 节点请求 = 请求.新节点组[i];
+            for (std::size_t j = 0; j < 节点请求.字段组.size(); ++j) {
+                const auto& 项 = 节点请求.字段组[j];
                 const auto 字段码 = 加字段(结果.新节点组[i], 项.字段节点, 项.内容);
                 if (!有效(字段码)) return {状态::资源失败, {}, {}};
                 结果.新节点初始字段关系组[i][j] = 字段码;
             }
-            if (const auto& 标记 = 请求.新节点组[i].自键标记) {
+            if (const auto& 字段 = 节点请求.待解析U64字段) {
+                std::vector<std::uint64_t> 元素组;
+                元素组.reserve(字段->元素组.size());
+                for (const auto& 元素 : 字段->元素组) {
+                    if (const auto* 字面量 = std::get_if<std::uint64_t>(&元素)) 元素组.push_back(*字面量);
+                    else if (const auto* 已有 = std::get_if<稳定编码>(&元素)) 元素组.push_back(已有->值);
+                    else 元素组.push_back(结果.新节点组.at(std::get<基础组内节点引用>(元素).索引).值);
+                }
+                const auto 字段码 = 加字段(结果.新节点组[i], 字段->字段节点, 基础值{std::move(元素组)});
+                if (!有效(字段码)) return {状态::资源失败, {}, {}};
+                结果.新节点初始字段关系组[i][节点请求.字段组.size()] = 字段码;
+            }
+            if (const auto& 标记 = 节点请求.自键标记) {
                 const auto 节点 = 结果.新节点组[i];
                 const auto 字段码 = 加字段(节点, 节点, 基础值{*标记});
                 if (!有效(字段码)) return {状态::资源失败, {}, {}};
@@ -1541,6 +1600,8 @@ std::optional<基础节点> 基础数据集::查询节点(稳定编码 节点) c
             for (const auto& 节点 : 请求.新节点组) {
                 auto 副本 = 节点;
                 for (auto& 字段 : 副本.字段组) 重定位(字段.内容);
+                if (副本.待解析U64字段)
+                    for (auto& 元素 : 副本.待解析U64字段->元素组) 重定位(元素);
                 联合.新节点组.push_back(std::move(副本));
             }
             for (const auto& 字段 : 请求.追加字段组) {

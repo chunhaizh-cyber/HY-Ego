@@ -96,10 +96,17 @@ struct 基础组内初始字段 final {
     基础组内字段内容 内容;
 };
 
+struct 基础组内U64初始字段 final {
+    稳定编码 字段节点;
+    std::vector<std::variant<std::uint64_t, 稳定编码, 基础组内节点引用>> 元素组;
+};
+
 struct 基础组内新节点 final {
     std::vector<基础组内初始字段> 字段组;
     // 仅组合追加支持。节点正式编码同时作为这个初始字段的宿主和字段键。
     std::optional<std::string> 自键标记 = std::nullopt;
+    // 仅组合追加支持。发布时将组内槽解析成普通 U64 数组元素。
+    std::optional<基础组内U64初始字段> 待解析U64字段 = std::nullopt;
 };
 
 struct 基础节点组建立结果 final {
