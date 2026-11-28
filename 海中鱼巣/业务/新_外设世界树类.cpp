@@ -3,6 +3,7 @@
 #include "../核心/基础数据集.持久运行包.h"
 #include "../领域/世界挂接.全局根.h"
 #include "../领域/数据服务.外设词典记录类.h"
+#include "../领域/新_特征值.恢复.h"
 
 #include <array>
 #include <algorithm>
@@ -177,23 +178,25 @@ bool 消息快照相同(const 基础联合节点快照& 左, const 基础联合�
         && 左.入向字段组 == 右.入向字段组 && 左.入向外部关系组 == 右.入向外部关系组
         && 左.出向外部关系组 == 右.出向外部关系组;
 }
-std::optional<新外设消息信息> 读取正式消息(
-    稳定编码 节点, std::vector<基础联合节点快照>* 保护 = nullptr) {
-    const auto 结构 = 全局基础数据集.查询完整节点结构(节点);
+template<class 正文读取>
+std::optional<新外设消息信息> 读取正式消息结构(稳定编码 节点, const 基础数据集& 数据,
+    std::span<const 稳定编码> 字段键, 稳定编码 登记根, 正文读取&& 读取正文,
+    std::vector<基础联合节点快照>* 保护) {
+    const auto 结构 = 数据.查询完整节点结构(节点);
     if (结构.状态 == 基础结构操作状态::资源失败) throw std::bad_alloc{};
     if (结构.状态 == 基础结构操作状态::节点不存在) return std::nullopt;
     if (结构.状态 != 基础结构操作状态::已完成 || !结构.结构)
         throw std::runtime_error("peripheral message node read failed");
     // 其它节点和私有空节点不是消息；有消息类型却结构不全是工程故障。
     const auto 类型字段 = std::find_if(结构.结构->字段组.begin(), 结构.结构->字段组.end(),
-        [](const auto& 字段) { return 字段.字段节点 == 消息字段[0]; });
-    if (类型字段 == 结构.结构->字段组.end() || 类型字段->内容 != 基础字段内容{消息字段[11]})
+        [&](const auto& 字段) { return 字段.字段节点 == 字段键[0]; });
+    if (类型字段 == 结构.结构->字段组.end() || 类型字段->内容 != 基础字段内容{字段键[11]})
         return std::nullopt;
-    const auto 消息 = 读取消息快照(节点);
-    const auto 根 = 读取消息快照(消息根);
+    const auto 消息 = 读取消息快照(节点, 数据);
+    const auto 根 = 读取消息快照(登记根, 数据);
     const auto 查 = [&](std::size_t 位置) -> const 基础字段内容* {
         const 基础字段内容* 命中 = nullptr;
-        for (const auto& 字段 : 消息.结构.字段组) if (字段.字段节点 == 消息字段[位置]) {
+        for (const auto& 字段 : 消息.结构.字段组) if (字段.字段节点 == 字段键[位置]) {
             if (命中) throw std::runtime_error("peripheral message field duplicated");
             命中 = &字段.内容;
         }
@@ -204,11 +207,11 @@ std::optional<新外设消息信息> 读取正式消息(
         if (!命中) throw std::runtime_error("peripheral message field missing");
         return *命中;
     };
-    if (std::get<稳定编码>(取(0)) != 消息字段[11] || std::get<稳定编码>(取(1)) != 消息根)
+    if (std::get<稳定编码>(取(0)) != 字段键[11] || std::get<稳定编码>(取(1)) != 登记根)
         throw std::runtime_error("peripheral message identity corrupt");
     std::size_t 持有数 = 0;
     for (const auto& 字段 : 根.结构.字段组)
-        if (字段.字段节点 == 消息字段[10] && 字段.内容 == 基础字段内容{节点}) ++持有数;
+        if (字段.字段节点 == 字段键[10] && 字段.内容 == 基础字段内容{节点}) ++持有数;
     if (持有数 != 1) throw std::runtime_error("peripheral message source ownership corrupt");
     新外设消息信息 结果;
     结果.消息节点 = 节点;
@@ -263,7 +266,7 @@ std::optional<新外设消息信息> 读取正式消息(
     结果.正文材料节点 = std::get<稳定编码>(取(8));
     结果.正式记录时间 = {新状态时间语义::实例绝对UTC,
         std::get<std::int64_t>(std::get<基础值>(取(9)).材料)};
-    const auto 正文 = 消息值服务 ? 消息值服务->获取特征值(结果.正文材料节点) : std::nullopt;
+    const auto 正文 = 读取正文(结果.正文材料节点);
     const auto* 文本 = 正文 ? std::get_if<std::string>(&正文->材料) : nullptr;
     if (!文本 || 正文->物理类型 != 材料物理类型::UTF8字符串 || 文本->empty()
         || !新_语言类::严格UTF8字节串有效(*文本) || 结果.正式记录时间.纳秒 < 0)
@@ -271,8 +274,8 @@ std::optional<新外设消息信息> 读取正式消息(
     结果.UTF8正文 = *文本;
     // 入口读取仅定位不可变端点；全部保护来自一次L1联合读取，不能把正常的
     // 其它消息追加导致的根变化当作消息损坏，也不跨批拼接保护快照。
-    const auto 批 = 全局基础数据集.查询节点组完整结构(
-        {节点, 消息根, 结果.场景节点, 结果.窗口节点, 结果.正文材料节点});
+    const auto 批 = 数据.查询节点组完整结构(
+        {节点, 登记根, 结果.场景节点, 结果.窗口节点, 结果.正文材料节点});
     if (批.状态 == 基础结构操作状态::资源失败) throw std::bad_alloc{};
     if (批.状态 != 基础结构操作状态::已完成 || 批.节点组.size() != 5)
         throw std::runtime_error("peripheral message joint identity read failed");
@@ -285,6 +288,13 @@ std::optional<新外设消息信息> 读取正式消息(
     }
     if (保护) 保护->insert(保护->end(), 快照.begin(), 快照.end());
     return 结果;
+}
+
+std::optional<新外设消息信息> 读取正式消息(
+    稳定编码 节点, std::vector<基础联合节点快照>* 保护 = nullptr) {
+    return 读取正式消息结构(节点, 全局基础数据集, 消息字段, 消息根, [](稳定编码 正文) {
+        return 消息值服务 ? 消息值服务->获取特征值(正文) : std::nullopt;
+    }, 保护);
 }
 新外设网页交互确认结果 读取窗口确认(
     const 新外设对话框定位& 定位, std::string_view 会话, std::string_view 对话框,
@@ -521,6 +531,67 @@ namespace {
     } catch (const std::bad_alloc&) { return 核同(S::资源失败); }
     catch (const std::length_error&) { return 核同(S::资源失败); }
     catch (...) { return 核同(S::结构冲突); }
+}
+
+特征消息成员读取结果 新_外设世界树类::读取当前权威网页消息成员(
+    const 基础持久视图& 视图, 稳定编码 节点) const noexcept {
+    using S = 特征概念规则状态;
+    using B = 基础结构操作状态;
+    if (!有效(节点)) return {S::入口拒绝};
+
+    std::shared_ptr<基础持久运行包> 会话;
+    const auto 核同 = [&](S 状态) -> 特征消息成员读取结果 {
+        if (会话 && (会话->读取().get() != &视图
+                || 基础持久运行包::读取已绑定会话(全局基础数据集) != 会话))
+            return {S::前提已变化};
+        return {状态};
+    };
+    try {
+        会话 = 基础持久运行包::读取已绑定会话(全局基础数据集);
+        if (!会话) return {S::读取接口未装配};
+        if (会话->读取().get() != &视图) return {S::前提已变化};
+        外设持久只读结构 结构;
+        {
+            std::lock_guard 锁(外设互斥);
+            if (!持久只读_) return 核同(S::读取接口未装配);
+            if (持久只读_->会话 != 会话.get()) return {S::前提已变化};
+            结构 = *持久只读_;
+        }
+
+        const auto& 数据 = 视图.结构();
+        const auto 字段键 = std::span{结构.键}.first(消息字段.size());
+        const auto 登记根 = 结构.键.back();
+        std::vector<基础联合节点快照> 保护;
+        const auto 消息 = 读取正式消息结构(节点, 数据, 字段键, 登记根,
+            [&](稳定编码 正文) -> std::optional<新特征值信息> {
+                using P = 新特征值保护读取状态;
+                const auto 值键 = 读取恢复特征值结构(视图);
+                if (值键.状态 == P::资源失败) throw std::bad_alloc{};
+                if (值键.状态 != P::已读取) return std::nullopt;
+                const auto 读回 = 数据.查询完整节点结构(正文);
+                if (读回.状态 == B::资源失败) throw std::bad_alloc{};
+                if (读回.状态 != B::已完成 || !读回.结构 || 读回.结构->节点.编码 != 正文)
+                    return std::nullopt;
+                auto 解码 = 新_特征值类::解码特征值快照(*读回.结构, 值键.解码结构());
+                if (解码.状态 != 新特征值快照解码状态::已解码) return std::nullopt;
+                return std::move(解码.信息);
+            }, &保护);
+        if (!消息) {
+            if (!数据.查询节点(节点)) return 核同(S::值不存在);
+            const auto 成员组 = 数据.查询目标字段(节点, 字段键[10]);
+            const auto 类型组 = 数据.查询字段(节点, 字段键[0]);
+            if (std::ranges::any_of(成员组, [&](const auto& 字段) { return 字段.所属节点 == 登记根; })
+                || std::ranges::any_of(类型组, [&](const auto& 字段) {
+                    return 字段.内容 == 基础字段内容{字段键[11]};
+                })) return 核同(S::内部不一致);
+            return 核同(S::读取接口未装配);
+        }
+        const auto 状态 = 核同(S::已完成).状态;
+        if (状态 != S::已完成) return {状态};
+        return {S::已完成, 消息->消息节点, std::move(保护)};
+    } catch (const std::bad_alloc&) { return 核同(S::资源失败); }
+    catch (const std::length_error&) { return 核同(S::资源失败); }
+    catch (...) { return 核同(S::内部不一致); }
 }
 
 新世界初始化结果 新_外设世界树类::初始化() noexcept {

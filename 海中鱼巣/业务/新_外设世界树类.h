@@ -148,6 +148,8 @@ public:
         const 新状态强时间& 接收时间, std::optional<稳定编码> 回应输出 = {},
         std::optional<稳定编码> 接纳会话绑定人 = {}) noexcept;
     std::optional<新外设消息信息> 读取消息(稳定编码 消息节点) const noexcept;
+    特征消息成员读取结果 读取当前权威网页消息成员(
+        const 基础持久视图& 视图, 稳定编码 消息节点) const noexcept;
     新外设接收记录完整结果 读取场景当前及指定接收记录(
         std::span<const std::string> 活跃会话, std::span<const 稳定编码> 续办消息) const noexcept;
     // 已核验消息来源的窗口接收数量变化。时间只描述实际接收，不描述正文。
