@@ -1,14 +1,16 @@
 #pragma once
 
 #include <cstdint>
+#include <array>
 #include <memory>
 #include <optional>
 #include <span>
+#include <string_view>
 #include <variant>
 #include <utility>
 #include <vector>
 
-#include "../核心/基础数据集.h"
+#include "../核心/基础数据集.持久运行包.h"
 #include "新_特征值类.h"
 #include "概念_特征类.h"
 #include "信息内容.数据.h"
@@ -57,6 +59,48 @@ struct 新持久状态来源特征 final {
     稳定编码 存在, 当前概念, 类型根;
     特征概念材料物理类型 材料类型{};
     std::optional<新特征准确值> 当前值;
+};
+
+struct 新候选接收顶层特征项 final { 稳定编码 特征, 类型根; };
+using 新候选接收值引用 = std::variant<稳定编码, 基础候选节点凭据>;
+
+struct 新候选接收顶层特征输入 final {
+    稳定编码 窗口, 原消息;
+    std::array<新候选接收顶层特征项, 3> 特征组;
+    新候选接收值引用 正文值, 接收集合值;
+    稳定编码 原集合值;
+    std::string_view 正文;
+    std::span<const 稳定编码> 完整集合成员;
+};
+
+struct 新候选接收顶层命中 final {
+    稳定编码 记录;
+    新特征准确值 值;
+    std::int64_t 次数;
+    friend bool operator==(const 新候选接收顶层命中&, const 新候选接收顶层命中&) = default;
+};
+
+struct 新候选接收顶层特征读回 final {
+    稳定编码 特征, 类型根, 原特征概念;
+    std::optional<新特征准确值> 原当前值;
+    新特征准确值 当前值, 标准值;
+    bool 当前值变化;
+    稳定编码 本次命中记录;
+    std::vector<新候选接收顶层命中> 历史命中;
+    特征概念值域 历史聚合;
+};
+
+struct 新候选接收顶层特征材料 final {
+    稳定编码 窗口, 原消息;
+    std::array<新候选接收顶层特征读回, 3> 特征组;
+    基础候选封存片段 原片段;
+    std::size_t 数量命中局部槽;
+    基础候选节点凭据 数量命中凭据;
+};
+
+struct 新候选接收顶层特征结果 final {
+    基础持久状态 状态;
+    std::optional<新候选接收顶层特征材料> 材料;
 };
 
 struct 新特征信息 final {
@@ -845,6 +889,9 @@ private:
         const std::array<基础组内节点引用, 2>&, const std::array<基础组内节点引用, 9>&,
         std::array<新开窗候选首值, 7>&) const;
     基础持久状态 读取持久状态来源特征(const 基础持久视图&, 稳定编码, 新持久状态来源特征&) const noexcept;
+    新候选接收顶层特征结果 采用候选接收顶层特征(
+        const std::shared_ptr<const 基础持久视图>& 原视图,
+        基础持久追加候选& 候选, const 新候选接收顶层特征输入& 输入) const noexcept;
     基础持久状态 枚举持久状态来源特征(const 基础持久视图&, 稳定编码, std::vector<稳定编码>&) const noexcept;
     基础片段封存结果 准备所属整体首值追加(基础节点组追加请求&,
         稳定编码 类型, 稳定编码 父, 基础组内节点引用& 特征) const;

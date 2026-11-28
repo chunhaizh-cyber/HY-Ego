@@ -1,4 +1,5 @@
 #include "新_特征类.h"
+#include "新_特征值.恢复.h"
 #include "恢复.服务对象所有者.h"
 #include "../核心/基础数据集.持久运行包.h"
 #include "概念_存在类.h"
@@ -8234,6 +8235,441 @@ bool 新_特征类::是特征节点(稳定编码 节点) const noexcept {
     if (会话->读取().get() != &视图) return S::前提已变化;
     输出 = 结果;
     return S::已读取;
+}
+
+namespace {
+using 接收持久状态 = 基础持久状态;
+
+struct 接收顶层字段组 final {
+    const 基础字段关系* 当前 = nullptr;
+    const 基础字段关系* 标准 = nullptr;
+    const 基础字段关系* 聚合 = nullptr;
+    const 基础字段关系* 区间 = nullptr;
+    std::vector<历史值命中物理记录> 命中;
+};
+
+稳定编码 接收字段引用(const 基础字段关系* 字段) {
+    const auto* 节点 = 字段 ? std::get_if<稳定编码>(&字段->内容) : nullptr;
+    if (!节点 || !有效(*节点)) throw 接收持久状态::结构冲突;
+    return *节点;
+}
+
+接收顶层字段组 解码接收顶层字段(const 基础联合节点快照& F, const auto& 取节点) {
+    接收顶层字段组 结果;
+    std::set<稳定编码> 记录组;
+    for (const auto& 字段 : F.结构.字段组) {
+        const auto 键 = 字段.字段节点;
+        if (键 == 历史值命中记录字段) {
+            const auto 记录节点 = 接收字段引用(&字段);
+            const auto& 记录快照 = 取节点(记录节点);
+            const auto 记录 = 解码历史值命中记录(字段, 记录快照.结构);
+            if (!记录 || 记录快照.结构.字段组.size() != 4
+                || 记录->所属特征 != F.结构.节点.编码 || !记录组.insert(记录节点).second
+                || std::ranges::find(记录快照.入向字段组, 字段) == 记录快照.入向字段组.end())
+                throw 接收持久状态::结构冲突;
+            结果.命中.push_back(*记录);
+            continue;
+        }
+        if (键 == 节点类型字段 || 键 == 特征概念字段) continue;
+        auto** 槽 = 键 == 当前值字段 ? &结果.当前
+            : 键 == 标准值字段 ? &结果.标准
+            : 键 == 实例历史聚合值域字段 ? &结果.聚合
+            : 键 == 实例区间值字段 ? &结果.区间 : nullptr;
+        if (!槽 || *槽) throw 接收持久状态::结构冲突;
+        *槽 = &字段;
+    }
+    std::sort(结果.命中.begin(), 结果.命中.end(),
+        [](const auto& 左, const auto& 右) { return 左.记录节点 < 右.记录节点; });
+    return 结果;
+}
+
+特征概念值域 解码接收顶层聚合(const 基础节点结构& 结构, bool 整数) {
+    std::vector<特征概念I64闭区间> 区间;
+    std::vector<稳定编码> 成员;
+    bool 有类型 = false;
+    for (const auto& 字段 : 结构.字段组) {
+        if (字段.字段节点 == 节点类型字段) {
+            if (有类型 || 接收字段引用(&字段) != 值域节点类型) throw 接收持久状态::结构冲突;
+            有类型 = true;
+        } else if (整数 && 字段.字段节点 == I64值域字段) {
+            const auto* 值 = std::get_if<基础值>(&字段.内容);
+            const auto* 平铺 = 值 ? std::get_if<std::vector<std::int64_t>>(&值->材料) : nullptr;
+            if (!区间.empty() || !平铺 || 平铺->empty() || 平铺->size() % 2 != 0)
+                throw 接收持久状态::结构冲突;
+            for (std::size_t i = 0; i < 平铺->size(); i += 2)
+                区间.push_back({(*平铺)[i], (*平铺)[i + 1]});
+        } else if (!整数 && 字段.字段节点 == 非I64值域字段) {
+            成员.push_back(接收字段引用(&字段));
+        } else {
+            throw 接收持久状态::结构冲突;
+        }
+    }
+    if (!有类型 || (整数 ? 区间.empty() : 成员.empty())) throw 接收持久状态::结构冲突;
+    if (整数) return 区间;
+    std::sort(成员.begin(), 成员.end());
+    return 成员;
+}
+} // namespace
+
+新候选接收顶层特征结果 新_特征类::采用候选接收顶层特征(
+    const std::shared_ptr<const 基础持久视图>& 原视图,
+    基础持久追加候选& 候选, const 新候选接收顶层特征输入& 输入) const noexcept {
+    using S = 基础持久状态;
+    using A = 基础节点组追加状态;
+    using B = 基础结构操作状态;
+    using M = 特征概念材料物理类型;
+    using C = 特征概念比较规则;
+    using G = 特征概念聚合规则;
+    constexpr std::array 类型{M::I64标量, M::UTF8字符串, M::U64数组};
+    constexpr std::array 比较{C::I64数值, C::完整材料精确, C::消息集合身份判等};
+    constexpr std::array 聚合规则{G::I64连续值归组, G::完整材料精确集合, G::完整材料精确集合};
+    constexpr auto 上限 = (std::numeric_limits<std::int64_t>::max)();
+    if (!原视图 || !有效(输入.窗口) || !有效(输入.原消息) || !有效(输入.原集合值) || 输入.正文.empty())
+        return {S::入口拒绝};
+    std::shared_ptr<基础持久运行包> 会话;
+    try {
+        会话 = 基础持久运行包::读取已绑定会话(全局基础数据集);
+        if (!会话) return {S::入口拒绝};
+        const auto 确认候选 = [&] {
+            const auto 状态 = 会话->核验候选基线(候选, 原视图);
+            if (状态 != S::已读取) throw 状态;
+        };
+        确认候选();
+        const auto& 数据 = 原视图->结构();
+        const auto 原节点存在 = [&](稳定编码 节点) {
+            const auto 读取 = 数据.查询完整节点结构(节点);
+            if (读取.状态 == B::节点不存在) return false;
+            if (读取.状态 == B::资源失败) throw S::资源失败;
+            if (读取.状态 != B::已完成 || !读取.结构 || 读取.结构->节点.编码 != 节点)
+                throw S::结构冲突;
+            return true;
+        };
+        if (原节点存在(输入.原消息)) return {S::入口拒绝};
+        const auto 码 = [](const 新候选接收值引用& 值) {
+            return std::visit([](const auto& 项) {
+                if constexpr (std::is_same_v<std::decay_t<decltype(项)>, 稳定编码>) return 项;
+                else return 项.编码();
+            }, 值);
+        };
+        const auto 正文 = 码(输入.正文值), 集合 = 码(输入.接收集合值);
+        if (!有效(正文) || !有效(集合) || 正文 == 集合) return {S::入口拒绝};
+        std::array<新持久状态来源特征, 3> 原特征;
+        std::set<稳定编码> 特征身份, 类型身份;
+        for (std::size_t i = 0; i < 原特征.size(); ++i) {
+            const auto& 项 = 输入.特征组[i];
+            if (!有效(项.特征) || !有效(项.类型根) || !特征身份.insert(项.特征).second
+                || !类型身份.insert(项.类型根).second) return {S::入口拒绝};
+            auto& 原 = 原特征[i];
+            const auto 状态 = 读取持久状态来源特征(*原视图, 项.特征, 原);
+            if (状态 == S::前提已变化 || 状态 == S::资源失败) throw 状态;
+            if (状态 != S::已读取 || 原.存在 != 输入.窗口 || 原.类型根 != 项.类型根
+                || 原.材料类型 != 类型[i]) throw S::结构冲突;
+            const auto 规则 = 特征概念服务_.读取特征概念定义保护(原.当前概念);
+            if (规则.前提已变化) throw S::前提已变化;
+            if (规则.状态 == B::资源失败) throw S::资源失败;
+            if (规则.状态 != B::已完成 || !规则.信息 || 规则.信息->类型根 != 项.类型根
+                || 规则.信息->定义.材料类型 != 类型[i] || 规则.信息->定义.比较规则 != 比较[i]
+                || 规则.信息->定义.聚合规则 != 聚合规则[i]) throw S::结构冲突;
+        }
+
+        std::lock_guard 锁(新特征互斥);
+        确认候选();
+        if (特征恢复所有者 != this) throw S::入口拒绝;
+        const auto 值键 = 读取恢复特征值结构(*原视图);
+        if (值键.状态 == 新特征值保护读取状态::资源失败) throw S::资源失败;
+        if (值键.状态 != 新特征值保护读取状态::已读取) throw S::结构冲突;
+        const auto 取结构 = [](基础联合节点查询结果&& 批, 稳定编码 节点) -> 基础联合节点快照 {
+            if (批.状态 == B::资源失败) throw S::资源失败;
+            if (批.状态 != B::已完成 || 批.节点组.size() != 1 || 批.节点组[0].查询节点 != 节点
+                || !批.节点组[0].快照 || 批.节点组[0].快照->结构.节点.编码 != 节点)
+                throw S::结构冲突;
+            return std::move(*批.节点组[0].快照);
+        };
+        std::map<稳定编码, 基础联合节点快照> 原缓存, 候选缓存;
+        const auto 取原 = [&](稳定编码 节点) -> const 基础联合节点快照& {
+            if (const auto 项 = 原缓存.find(节点); 项 != 原缓存.end()) return 项->second;
+            return 原缓存.emplace(节点, 取结构(数据.查询节点组完整结构({节点}), 节点)).first->second;
+        };
+        const auto 取候选 = [&](稳定编码 节点) -> const 基础联合节点快照& {
+            if (const auto 项 = 候选缓存.find(节点); 项 != 候选缓存.end()) return 项->second;
+            auto [状态, 批] = 会话->读取候选节点组(候选, {节点});
+            if (状态 == S::资源失败) throw 状态;
+            if (状态 != S::已读取) throw S::结构冲突;
+            return 候选缓存.emplace(节点, 取结构(std::move(批), 节点)).first->second;
+        };
+        const auto 核原结构 = [&](稳定编码 节点) -> const 基础联合节点快照& {
+            const auto& 原 = 取原(节点);
+            if (!联合快照相等(原, 取候选(节点))) throw S::结构冲突;
+            return 原;
+        };
+        const auto 解码材料 = [&](const 基础联合节点快照& 快照, 材料物理类型 物理类型) {
+            auto 值 = 新_特征值类::解码特征值快照(快照.结构, 值键.解码结构());
+            if (快照.结构.字段组.size() != 3 || 值.状态 != 新特征值快照解码状态::已解码
+                || !值.信息 || 值.信息->物理类型 != 物理类型 || 值.信息->节点 != 快照.结构.节点.编码)
+                throw S::结构冲突;
+            return std::move(值.信息->材料);
+        };
+        const auto 解码集合 = [&](const 基础联合节点快照& 快照) {
+            auto 成员 = std::get<std::vector<std::uint64_t>>(解码材料(快照, 材料物理类型::U64数组));
+            if (!std::is_sorted(成员.begin(), 成员.end()) || std::adjacent_find(成员.begin(), 成员.end()) != 成员.end()
+                || (!成员.empty() && 成员.front() == 0)) throw S::结构冲突;
+            return 成员;
+        };
+        const auto 旧成员 = 解码集合(取原(输入.原集合值));
+        auto 新成员 = 旧成员;
+        const auto 插入 = std::lower_bound(新成员.begin(), 新成员.end(), 输入.原消息.值);
+        if (插入 != 新成员.end() && *插入 == 输入.原消息.值) throw S::结构冲突;
+        新成员.insert(插入, 输入.原消息.值);
+        if (!std::ranges::equal(新成员, 输入.完整集合成员, {},
+                std::identity{}, &稳定编码::值)
+            || 解码集合(取候选(集合)) != 新成员
+            || 解码材料(取候选(正文), 材料物理类型::UTF8字符串) != 新特征值材料{std::string(输入.正文)})
+            throw S::结构冲突;
+        const auto* 旧计数 = 原特征[0].当前值 ? std::get_if<std::int64_t>(&*原特征[0].当前值) : nullptr;
+        if (!旧计数 || *旧计数 < 0 || static_cast<std::uint64_t>(*旧计数) != 旧成员.size()
+            || 原特征[2].当前值 != 新特征准确值{输入.原集合值}) throw S::结构冲突;
+        if (*旧计数 == 上限) throw S::入口拒绝;
+
+        基础节点组追加请求 写入;
+        std::vector<基础候选节点凭据> 凭据;
+        for (const auto* 引用 : {&输入.正文值, &输入.接收集合值}) {
+            const auto 节点 = 码(*引用);
+            const auto* 前段 = std::get_if<基础候选节点凭据>(引用);
+            if (原节点存在(节点)) {
+                if (前段 || 取原(节点).结构.字段组 != 取候选(节点).结构.字段组)
+                    throw S::结构冲突;
+            } else {
+                if (!前段) throw S::入口拒绝;
+                凭据.push_back(*前段);
+            }
+        }
+        const auto 准确内容 = [](const 新特征准确值& 值) -> 基础字段内容 {
+            if (const auto* 整数 = std::get_if<std::int64_t>(&值)) return 基础值{*整数};
+            return std::get<稳定编码>(值);
+        };
+        const auto 组内内容 = [](const 基础字段内容& 内容) {
+            return std::visit([](const auto& 值) -> 基础组内字段内容 { return 值; }, 内容);
+        };
+        const auto 取准确值 = [](const 基础字段关系* 字段) -> std::optional<新特征准确值> {
+            if (!字段) return {};
+            auto 值 = 解码准确值(*字段);
+            if (!值) throw S::结构冲突;
+            return 值;
+        };
+        const std::array<新特征准确值, 3> 新值{*旧计数 + 1, 正文, 集合};
+        struct 写入预期 final {
+            接收顶层字段组 原;
+            新特征准确值 标准;
+            std::optional<基础组内节点引用> 新记录槽, 新聚合槽;
+            稳定编码 活动记录;
+            特征概念值域 聚合;
+        };
+        std::array<写入预期, 3> 预期;
+        std::set<稳定编码> 聚合节点;
+        for (std::size_t i = 0; i < 预期.size(); ++i) {
+            const auto F = 输入.特征组[i].特征;
+            auto& 项 = 预期[i];
+            项.原 = 解码接收顶层字段(核原结构(F), 核原结构);
+            const auto& 原 = 项.原;
+            const auto 旧现值 = 取准确值(原.当前), 旧标准 = 取准确值(原.标准);
+            if (旧现值 != 原特征[i].当前值 || static_cast<bool>(旧标准) != static_cast<bool>(旧现值)
+                || static_cast<bool>(原.聚合) != static_cast<bool>(旧现值)
+                || 原.命中.empty() == static_cast<bool>(旧现值) || (!旧现值 && i != 1))
+                throw S::结构冲突;
+            if (原.区间) {
+                if (i != 1 || 读取值域节点(接收字段引用(原.区间), 类型[i], 数据)
+                        != 特征概念值域{特征概念全材料值域{}})
+                    throw S::结构冲突;
+                (void)核原结构(接收字段引用(原.区间));
+            } else if (!旧现值) throw S::结构冲突;
+
+            std::set<新特征准确值> 不同值;
+            std::set<std::string> 历史正文;
+            std::set<std::vector<std::uint64_t>> 历史集合;
+            std::int64_t 标准次数 = 0, 最高次数 = 0;
+            for (const auto& 记录 : 原.命中) {
+                if (!不同值.insert(记录.值).second) throw S::结构冲突;
+                最高次数 = (std::max)(最高次数, 记录.命中次数);
+                if (记录.值 == 旧标准) 标准次数 = 记录.命中次数;
+                if (i == 0) {
+                    const auto* n = std::get_if<std::int64_t>(&记录.值);
+                    if (!n || *n < 0 || *n > *旧计数) throw S::结构冲突;
+                    continue;
+                }
+                const auto* 节点 = std::get_if<稳定编码>(&记录.值);
+                if (!节点 || !有效(*节点) || 取原(*节点).结构.字段组 != 取候选(*节点).结构.字段组)
+                    throw S::结构冲突;
+                if (i == 1) {
+                    auto 文字 = std::get<std::string>(解码材料(取原(*节点), 材料物理类型::UTF8字符串));
+                    if ((文字 == 输入.正文 && *节点 != 正文) || !历史正文.insert(std::move(文字)).second)
+                        throw S::结构冲突;
+                } else {
+                    auto 成员 = 解码集合(取原(*节点));
+                    if (!std::includes(旧成员.begin(), 旧成员.end(), 成员.begin(), 成员.end())
+                        || !历史集合.insert(std::move(成员)).second) throw S::结构冲突;
+                }
+            }
+            if (旧现值 && (!不同值.contains(*旧现值) || !标准次数 || 标准次数 != 最高次数))
+                throw S::结构冲突;
+
+            std::vector<历史值命中物理记录> 计算记录 = 原.命中;
+            const auto 活动 = std::ranges::find(计算记录, 新值[i], &历史值命中物理记录::值);
+            std::int64_t 本次次数 = 1;
+            if (活动 != 计算记录.end()) {
+                if (i != 1) throw S::结构冲突;
+                if (活动->命中次数 == 上限) throw S::入口拒绝;
+                本次次数 = ++活动->命中次数;
+                项.活动记录 = 活动->记录节点;
+                写入.替换字段组.push_back({活动->命中次数字段关系, 基础值{本次次数}});
+            } else {
+                项.新记录槽 = 基础组内节点引用{写入.新节点组.size()};
+                写入.新节点组.push_back({{{节点类型字段, 历史值命中记录节点类型},
+                    {历史值记录准确值字段, 组内内容(准确内容(新值[i]))},
+                    {历史值记录命中次数字段, 基础值{本次次数}}, {历史值记录所属特征字段, F}}});
+                写入.追加字段组.push_back({F, 历史值命中记录字段, *项.新记录槽});
+                计算记录.push_back({{}, F, {}, {}, 新值[i], 本次次数});
+            }
+            项.标准 = !旧标准 || 本次次数 > 标准次数 ? 新值[i] : *旧标准;
+            const auto 写准确字段 = [&](const 基础字段关系* 原字段, 稳定编码 键,
+                const std::optional<新特征准确值>& 旧值, const 新特征准确值& 值) {
+                if (旧值 == 值) return;
+                auto 内容 = 准确内容(值);
+                if (原字段) 写入.替换字段组.push_back({原字段->编码, std::move(内容)});
+                else 写入.追加字段组.push_back({F, 键, 组内内容(内容)});
+            };
+            写准确字段(原.当前, 当前值字段, 旧现值, 新值[i]);
+            写准确字段(原.标准, 标准值字段, 旧标准, 项.标准);
+
+            auto 新聚合 = 历史记录形成有限值域(类型[i], 计算记录);
+            if (!新聚合) throw S::结构冲突;
+            项.聚合 = std::move(*新聚合);
+            if (!原.聚合) {
+                项.新聚合槽 = 基础组内节点引用{写入.新节点组.size()};
+                写入.新节点组.push_back({{{节点类型字段, 值域节点类型}, {非I64值域字段, 正文}}});
+                写入.追加字段组.push_back({F, 实例历史聚合值域字段, *项.新聚合槽});
+                continue;
+            }
+            const auto 节点 = 接收字段引用(原.聚合);
+            const auto& 域 = 核原结构(节点);
+            const auto 旧聚合 = 历史记录形成有限值域(类型[i], 原.命中);
+            if (!聚合节点.insert(节点).second || !旧聚合
+                || 解码接收顶层聚合(域.结构, i == 0) != *旧聚合) throw S::结构冲突;
+            std::vector<稳定编码> 域字段;
+            for (const auto& 字段 : 域.结构.字段组) 域字段.push_back(字段.编码);
+            const auto 闭包 = 数据.检查节点结构引用闭包({节点}, 域字段, {}, {原.聚合->编码});
+            if (闭包 == B::资源失败) throw S::资源失败;
+            if (闭包 != B::已完成) throw S::结构冲突;
+            if (*旧聚合 == 项.聚合) continue;
+            if (i == 0) {
+                std::vector<std::int64_t> 平铺;
+                for (const auto& 区间 : std::get<std::vector<特征概念I64闭区间>>(项.聚合)) {
+                    平铺.push_back(区间.下界);
+                    平铺.push_back(区间.上界);
+                }
+                const auto 字段 = std::ranges::find(域.结构.字段组, I64值域字段, &基础字段关系::字段节点);
+                写入.替换字段组.push_back({字段->编码, 基础值{std::move(平铺)}});
+            } else {
+                const auto& 旧值组 = std::get<std::vector<稳定编码>>(*旧聚合);
+                const auto& 新值组 = std::get<std::vector<稳定编码>>(项.聚合);
+                if (!std::includes(新值组.begin(), 新值组.end(), 旧值组.begin(), 旧值组.end())) throw S::结构冲突;
+                for (const auto 值 : 新值组)
+                    if (!std::binary_search(旧值组.begin(), 旧值组.end(), 值))
+                        写入.追加字段组.push_back({节点, 非I64值域字段, 值});
+            }
+        }
+
+        for (const auto& [节点, 快照] : 候选缓存) 写入.预期联合节点组.push_back(快照);
+        确认候选();
+        const auto [封存, 片段] = 会话->封存候选片段(候选, 写入, 凭据);
+        if (封存 == A::资源失败) throw S::资源失败;
+        if (封存 != A::已完成 || !片段) throw S::结构冲突;
+        const auto 应用 = 会话->追加候选阶段(候选, std::span{&*片段, 1});
+        if (应用 == A::资源失败) throw S::资源失败;
+        if (应用 != A::已完成) throw S::结构冲突;
+        const auto 取凭据 = [&](基础组内节点引用 槽) {
+            const auto [状态, 结果] = 会话->读取候选新节点(候选, *片段, 槽.索引);
+            if (状态 == A::资源失败) throw S::资源失败;
+            if (状态 != A::已完成 || !结果 || !有效(结果->编码())) throw S::结构冲突;
+            return *结果;
+        };
+        const auto 计数命中 = 取凭据(*预期[0].新记录槽);
+        候选缓存.clear();
+        std::array<新候选接收顶层特征读回, 3> 读回;
+        for (std::size_t i = 0; i < 读回.size(); ++i) {
+            const auto F = 输入.特征组[i].特征;
+            (void)核原结构(原特征[i].当前概念);
+            (void)核原结构(原特征[i].类型根);
+            const auto& 项 = 预期[i];
+            const auto& 前 = 取原(F);
+            const auto& 后 = 取候选(F);
+            const auto& 原 = 项.原;
+            const auto 实际 = 解码接收顶层字段(后, 取候选);
+            if (后.入向外部关系组 != 前.入向外部关系组 || 后.出向外部关系组 != 前.出向外部关系组
+                || static_cast<bool>(实际.区间) != static_cast<bool>(原.区间)
+                || (原.区间 && *实际.区间 != *原.区间)
+                || 取准确值(实际.当前) != 新值[i] || 取准确值(实际.标准) != 项.标准
+                || (原.当前 && 实际.当前->编码 != 原.当前->编码)
+                || (原.标准 && 实际.标准->编码 != 原.标准->编码))
+                throw S::结构冲突;
+            for (const auto& 字段 : 前.结构.字段组)
+                if ((字段.字段节点 == 节点类型字段 || 字段.字段节点 == 特征概念字段)
+                    && std::ranges::find(后.结构.字段组, 字段) == 后.结构.字段组.end())
+                    throw S::结构冲突;
+            const auto 实际域节点 = 接收字段引用(实际.聚合);
+            const auto 应有域节点 = 项.新聚合槽 ? 取凭据(*项.新聚合槽).编码() : 接收字段引用(原.聚合);
+            const auto& 域快照 = 取候选(实际域节点);
+            auto 实际域 = 解码接收顶层聚合(域快照.结构, i == 0);
+            if (实际域节点 != 应有域节点 || 实际域 != 项.聚合 || (原.聚合 && *实际.聚合 != *原.聚合))
+                throw S::结构冲突;
+            if (原.聚合) {
+                for (const auto& 字段 : 取原(应有域节点).结构.字段组) {
+                    const auto& 域字段 = 域快照.结构.字段组;
+                    const auto 读回字段 = std::ranges::lower_bound(域字段, 字段.编码.值, {},
+                        [](const auto& 项) { return 项.编码.值; });
+                    if (读回字段 == 域字段.end() || 读回字段->编码 != 字段.编码
+                        || 读回字段->字段节点 != 字段.字段节点 || 读回字段->所属节点 != 字段.所属节点
+                        || (字段.字段节点 != I64值域字段 && 读回字段->内容 != 字段.内容))
+                        throw S::结构冲突;
+                }
+            }
+            const auto 活动 = i == 0 ? 计数命中.编码()
+                : 项.新记录槽 ? 取凭据(*项.新记录槽).编码() : 项.活动记录;
+            std::vector<新候选接收顶层命中> 命中;
+            bool 找到活动 = false;
+            for (const auto& 记录 : 实际.命中) {
+                const auto 旧 = std::ranges::lower_bound(原.命中, 记录.记录节点.值, {},
+                    [](const auto& 项) { return 项.记录节点.值; });
+                const bool 本次 = 记录.记录节点 == 活动;
+                if (本次) 找到活动 = true;
+                if (旧 == 原.命中.end() || 旧->记录节点 != 记录.记录节点) {
+                    if (!本次 || !项.新记录槽 || 记录.值 != 新值[i] || 记录.命中次数 != 1) throw S::结构冲突;
+                } else if (记录.值 != 旧->值 || 记录.持有字段关系 != 旧->持有字段关系
+                    || 记录.命中次数字段关系 != 旧->命中次数字段关系
+                    || 记录.命中次数 != 旧->命中次数 + (本次 ? 1 : 0)) {
+                    throw S::结构冲突;
+                }
+                if (const auto* 值节点 = std::get_if<稳定编码>(&记录.值);
+                    值节点 && 记录.值 != 新值[i]
+                    && 取候选(*值节点).结构.字段组 != 取原(*值节点).结构.字段组)
+                    throw S::结构冲突;
+                命中.push_back({记录.记录节点, 记录.值, 记录.命中次数});
+            }
+            if (!找到活动 || 命中.size() != 原.命中.size() + (项.新记录槽 ? 1 : 0)) throw S::结构冲突;
+            读回[i] = {F, 输入.特征组[i].类型根, 原特征[i].当前概念, 原特征[i].当前值,
+                *取准确值(实际.当前), *取准确值(实际.标准), 原特征[i].当前值 != 新值[i],
+                活动, std::move(命中), std::move(实际域)};
+        }
+        if (解码集合(取候选(集合)) != 新成员
+            || 解码材料(取候选(正文), 材料物理类型::UTF8字符串) != 新特征值材料{std::string(输入.正文)})
+            throw S::结构冲突;
+        确认候选();
+        return {S::已读取, 新候选接收顶层特征材料{输入.窗口, 输入.原消息, std::move(读回),
+            *片段, 预期[0].新记录槽->索引, 计数命中}};
+    } catch (S 状态) {
+        return {会话 && 会话->读取() != 原视图 ? S::前提已变化 : 状态};
+    } catch (const std::bad_alloc&) { return {S::资源失败}; }
+    catch (const std::length_error&) { return {S::资源失败}; }
+    catch (...) { return {S::结构冲突}; }
 }
 
 基础持久状态 新_特征类::枚举持久状态来源特征(const 基础持久视图& 视图, 稳定编码 E,
