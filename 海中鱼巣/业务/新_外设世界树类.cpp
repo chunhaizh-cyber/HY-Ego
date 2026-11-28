@@ -594,6 +594,27 @@ namespace {
     catch (...) { return 核同(S::内部不一致); }
 }
 
+特征概念值域比较结果 新_外设世界树类::比较当前权威消息集合值域(const 基础持久视图& 视图,
+    const 特征概念值域& 左, const 特征概念值域& 右) const noexcept {
+    class 当前视图成员读取器 final : public 特征消息成员读取接口 {
+    public:
+        当前视图成员读取器(const 新_外设世界树类& 外设, const 基础持久视图& 视图) noexcept
+            : 外设_(外设), 视图_(视图) {}
+
+        特征消息成员读取结果 读取消息集合成员身份(稳定编码 节点) const noexcept override {
+            auto 读回 = 外设_.读取当前权威网页消息成员(视图_, 节点);
+            if (读回.状态 != 特征概念规则状态::读取接口未装配) return 读回;
+            return 外设词典记录类::读取当前权威词典消息成员(视图_, 节点);
+        }
+
+    private:
+        const 新_外设世界树类& 外设_;
+        const 基础持久视图& 视图_;
+    } 读取器(*this, 视图);
+
+    return 概念_特征类::比较当前权威消息集合值域(视图, 左, 右, 读取器);
+}
+
 新世界初始化结果 新_外设世界树类::初始化() noexcept {
     try {
         std::unique_lock 锁(外设互斥);

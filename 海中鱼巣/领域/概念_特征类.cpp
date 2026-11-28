@@ -2,6 +2,7 @@
 #include "概念_特征.恢复.h"
 #include "../核心/基础数据集.持久运行包.h"
 #include "新_特征类.h"
+#include "新_特征值.恢复.h"
 #include "新_存在类.h"
 #include "概念_存在类.h"
 #include "../核心/容错检查.h"
@@ -1428,10 +1429,10 @@ void 合并存在保护预期(基础节点组追加请求& 请求, const 基础�
     if (!读取存在保护(v).快照) throw std::logic_error("existence material protection readback failed");
     return 特征概念规则状态::已完成;
 }
-特征概念值域比较结果 消息规则域关系(const 特征概念值域& 左,
-    const 特征概念值域& 右, const 新_特征值类* 值服务) {
+template<class 签名读取函数>
+特征概念值域比较结果 比较消息规则签名域(const 特征概念值域& 左,
+    const 特征概念值域& 右, 签名读取函数&& 读取签名) {
     特征概念值域比较结果 r;
-    if (!消息成员读取器 || !值服务) { r.状态 = 特征概念规则状态::读取接口未装配; return r; }
     const bool 左全 = std::holds_alternative<特征概念全材料值域>(左);
     const bool 右全 = std::holds_alternative<特征概念全材料值域>(右);
     std::set<std::vector<稳定编码>> a, b;
@@ -1441,7 +1442,7 @@ void 合并存在保护预期(基础节点组追加请求& 请求, const 基础�
         if (!v || v->empty()) return 特征概念规则状态::入口拒绝;
         for (const auto n : *v) {
             std::vector<稳定编码> m;
-            const auto s = 读取消息集合材料(n, *值服务, m);
+            const auto s = 读取签名(n, m);
             if (s != 特征概念规则状态::已完成) return s;
             out.insert(std::move(m));
         }
@@ -1459,6 +1460,14 @@ void 合并存在保护预期(基础节点组追加请求& 请求, const 基础�
         for (const auto& m : a) if (b.contains(m)) { r.关系 = 特征概念值域关系::相交; break; }
     }
     return r;
+}
+
+特征概念值域比较结果 消息规则域关系(const 特征概念值域& 左,
+    const 特征概念值域& 右, const 新_特征值类* 值服务) {
+    if (!消息成员读取器 || !值服务) return {特征概念规则状态::读取接口未装配};
+    return 比较消息规则签名域(左, 右, [&](稳定编码 值, std::vector<稳定编码>& 签名) {
+        return 读取消息集合材料(值, *值服务, 签名);
+    });
 }
 
 std::vector<基础组内初始字段> 编码存在集合域(const 特征概念值域& 域) {
@@ -6236,6 +6245,68 @@ bool 概念_特征类::是特征概念节点(稳定编码 节点) const noexcept
         结果.I64绝对差.reset();
         return 结果;
     }
+}
+
+特征概念值域比较结果 概念_特征类::比较当前权威消息集合值域(const 基础持久视图& 视图,
+    const 特征概念值域& 左, const 特征概念值域& 右, const 特征消息成员读取接口& 成员读取器) noexcept {
+    using S = 特征概念规则状态;
+    using B = 基础结构操作状态;
+    using P = 新特征值保护读取状态;
+    using D = 新特征值快照解码状态;
+    std::shared_ptr<基础持久运行包> 会话;
+    const auto 核同 = [&](特征概念值域比较结果 结果) -> 特征概念值域比较结果 {
+        if (会话 && 会话->读取().get() != &视图) return {S::前提已变化};
+        return 结果;
+    };
+    try {
+        会话 = 基础持久运行包::读取已绑定会话(全局基础数据集);
+        if (!会话) return {S::读取接口未装配};
+        if (会话->读取().get() != &视图) return {S::前提已变化};
+
+        std::optional<新特征值恢复结构读回> 值键;
+        std::map<稳定编码, std::vector<稳定编码>> 已读签名;
+        std::set<稳定编码> 已核成员;
+        const auto 读取签名 = [&](稳定编码 值, std::vector<稳定编码>& 签名) {
+            if (!有效(值)) return S::入口拒绝;
+            if (const auto 已有 = 已读签名.find(值); 已有 != 已读签名.end()) {
+                签名 = 已有->second;
+                return S::已完成;
+            }
+            if (!值键) 值键 = 读取恢复特征值结构(视图);
+            if (值键->状态 == P::资源失败) return S::资源失败;
+            if (值键->状态 != P::已读取) return S::内部不一致;
+            const auto 读回 = 视图.结构().查询完整节点结构(值);
+            if (读回.状态 == B::节点不存在) return S::值不存在;
+            if (读回.状态 == B::资源失败) return S::资源失败;
+            if (读回.状态 != B::已完成 || !读回.结构 || 读回.结构->节点.编码 != 值)
+                return S::内部不一致;
+            const auto 解码 = 新_特征值类::解码特征值快照(*读回.结构, 值键->解码结构());
+            if (解码.状态 == D::非本类节点) return S::材料类型不相容;
+            if (解码.状态 != D::已解码 || !解码.信息 || 解码.信息->节点 != 值) return S::内部不一致;
+            const auto* 材料 = std::get_if<std::vector<std::uint64_t>>(&解码.信息->材料);
+            if (!材料 || 解码.信息->物理类型 != 材料物理类型::U64数组) return S::材料类型不相容;
+
+            签名.reserve(材料->size());
+            for (const auto 编码 : *材料) 签名.push_back(稳定编码{编码});
+            std::sort(签名.begin(), 签名.end());
+            签名.erase(std::unique(签名.begin(), 签名.end()), 签名.end());
+            for (const auto 成员 : 签名) {
+                if (!有效(成员)) return S::入口拒绝;
+                if (已核成员.contains(成员)) continue;
+                const auto 读 = 成员读取器.读取消息集合成员身份(成员);
+                if (读.状态 != S::已完成) return 读.状态;
+                if (读.消息节点 != 成员 || std::ranges::none_of(读.身份保护, [&](const auto& 快照) {
+                        return 快照.结构.节点.编码 == 成员;
+                    })) return S::内部不一致;
+                已核成员.insert(成员);
+            }
+            已读签名.emplace(值, 签名);
+            return S::已完成;
+        };
+        return 核同(比较消息规则签名域(左, 右, 读取签名));
+    } catch (const std::bad_alloc&) { return 核同({S::资源失败}); }
+    catch (const std::length_error&) { return 核同({S::资源失败}); }
+    catch (...) { return 核同({S::内部不一致}); }
 }
 
 特征概念值域比较结果 概念_特征类::比较值域(
