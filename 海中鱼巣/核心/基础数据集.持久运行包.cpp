@@ -411,6 +411,12 @@ std::pair<状态, std::unique_ptr<基础持久追加候选>> 基础持久运行�
     }
 }
 
+状态 基础持久运行包::核验候选基线(const 基础持久追加候选& 候选, const 视图& 预期) const noexcept {
+    const auto& 材料 = *候选.内容_;
+    if (!预期 || !材料.可使用(封存身份_)) return 状态::入口拒绝;
+    return 材料.原视图 == 预期 && 读取() == 预期 ? 状态::已读取 : 状态::前提已变化;
+}
+
 std::pair<基础节点组追加状态, std::optional<基础候选封存片段>> 基础持久运行包::封存候选片段(
     const 基础持久追加候选& 候选, const 基础节点组追加请求& 请求,
     std::span<const 基础候选节点凭据> 引用) const {

@@ -122,6 +122,7 @@ public:
 
     // 具名编排串行持有候选。分段读取、冻结均只操作内存候选。
     std::pair<基础持久状态, std::unique_ptr<基础持久追加候选>> 开始追加候选(const 视图& 预期) const;
+    基础持久状态 核验候选基线(const 基础持久追加候选& 候选, const 视图& 预期) const noexcept;
     std::pair<基础节点组追加状态, std::optional<基础候选封存片段>> 封存候选片段(
         const 基础持久追加候选& 候选, const 基础节点组追加请求& 请求,
         std::span<const 基础候选节点凭据> 引用 = {}) const;

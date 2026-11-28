@@ -10,11 +10,9 @@
 #include <variant>
 #include <vector>
 
-#include "../核心/基础数据集.h"
+#include "../核心/基础数据集.持久运行包.h"
 
 namespace 海中鱼巣 {
-
-class 基础持久视图;
 
 // 这里只区分材料的物理形状，不承载业务特征类型、单位、区间或概念。
 enum class 材料物理类型 : std::int64_t {
@@ -97,6 +95,37 @@ struct 新开窗值准备结果 final {
     std::optional<新开窗值准备材料> 材料;
 };
 
+enum class 新候选原始值准备状态 : std::uint8_t {
+    复用基线 = 1, 复用前段, 已封存新值,
+    输入拒绝, 未绑定, 前提已变化, 格式不支持, 结构不一致, 资源失败
+};
+
+struct 新候选原始值阶段来源 final {
+    稳定编码 节点;
+    基础候选封存片段 片段;
+    std::size_t 局部槽;
+};
+
+struct 新候选原始值基线引用 final {
+    基础节点 节点身份;
+};
+
+struct 新候选原始值前段引用 final {
+    基础节点 节点身份;
+    基础候选节点凭据 凭据;
+};
+
+struct 新候选原始值新建材料 final {
+    基础候选封存片段 片段;
+    std::size_t 局部槽;
+};
+
+struct 新候选原始值准备结果 final {
+    新候选原始值准备状态 状态 = 新候选原始值准备状态::输入拒绝;
+    std::variant<std::monostate, 新候选原始值基线引用,
+        新候选原始值前段引用, 新候选原始值新建材料> 载荷;
+};
+
 class 新_特征值类 final {
 public:
     // 基础数据集必须比本对象存活更久。
@@ -116,6 +145,10 @@ public:
         const std::shared_ptr<const 基础持久视图>& 视图,
         const std::array<std::string_view, 2>& 身份,
         基础节点组追加请求& 请求) const noexcept;
+    新候选原始值准备结果 准备候选原始值(
+        const std::shared_ptr<const 基础持久视图>& 预期, const 基础持久追加候选& 候选,
+        材料物理类型 类型, const 新特征值材料& 材料,
+        std::span<const 新候选原始值阶段来源> 前段来源 = {}) const noexcept;
 
     // 二维按 y * 边长 + x、三维按 (z * 边长 + y) * 边长 + x 排列位，x 最快变化。
     // 压缩层逐级按占用 OR 汇总。规范化全零描述直接保存为原始材料。
