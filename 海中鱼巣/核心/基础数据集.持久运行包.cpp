@@ -60,11 +60,17 @@ struct 基础持久追加候选::内容 final {
 };
 
 struct 基础候选封存片段::内容 final {
+    struct 替换材料 final {
+        基础字段关系 旧字段;
+        基础字段内容 新内容;
+    };
+
     std::shared_ptr<const int> 候选身份;
     std::size_t 阶段;
     基础封存追加片段 片段;
     std::vector<std::pair<稳定编码, 稳定编码>> 追加写键;
     std::vector<std::vector<稳定编码>> 初始字段键;
+    std::vector<替换材料> 替换组;
 };
 
 基础持久追加候选::基础持久追加候选() : 内容_(std::make_unique<内容>()) {}
@@ -422,10 +428,11 @@ std::pair<基础节点组追加状态, std::optional<基础候选封存片段>> 
     std::span<const 基础候选节点凭据> 引用) const {
     using S = 基础节点组追加状态;
     const auto& 材料 = *候选.内容_;
-    if (!材料.可使用(封存身份_) || (请求.新节点组.empty() && 请求.追加字段组.empty())
+    if (!材料.可使用(封存身份_)
+        || (请求.新节点组.empty() && 请求.追加字段组.empty() && 请求.替换字段组.empty())
         || !请求.预期既有节点组.empty() || !请求.容许新增入向预期组.empty()
         || !请求.只读预期.字段集合组.empty() || !请求.只读预期.外部关系集合组.empty()
-        || !请求.替换字段组.empty() || !请求.追加外部关系组.empty()
+        || !请求.追加外部关系组.empty()
         || !请求.删除字段关系组.empty() || !请求.删除节点组.empty() || !请求.删除外部关系组.empty()
         || !请求.窄写字段键组.empty() || !请求.窄关系端点组.empty() || !请求.当前追加字段键组.empty()
         || !请求.当前字段赋值组.empty() || !请求.当前整数递增组.empty()) return {S::入口拒绝, {}};
@@ -478,12 +485,33 @@ std::pair<基础节点组追加状态, std::optional<基础候选封存片段>> 
                 键组.push_back(字段->字段节点);
             }
         }
-        if (实际候选引用 != 提供引用) return {S::入口拒绝, {}};
+        if (请求.替换字段组.empty() && 实际候选引用 != 提供引用) return {S::入口拒绝, {}};
         auto 封存 = 材料.草稿->封存原子追加片段(请求);
         if (封存.状态 != S::已完成) return {封存.状态, {}};
         if (!封存.片段) return {S::内部不一致, {}};
+
+        std::vector<基础候选封存片段::内容::替换材料> 替换组;
+        if (!请求.替换字段组.empty()) {
+            // 底座已核验完整联合预期和新旧引用，本处登记候选所需的凭据与读回材料。
+            std::map<稳定编码, const 基础字段关系*> 原字段;
+            for (const auto& 预期 : 请求.预期联合节点组)
+                for (const auto& 字段 : 预期.结构.字段组)
+                    原字段.emplace(字段.编码, &字段);
+
+            替换组.reserve(请求.替换字段组.size());
+            for (const auto& 替换 : 请求.替换字段组) {
+                const auto 位置 = 原字段.find(替换.字段关系);
+                if (位置 == 原字段.end()) return {S::内部不一致, {}};
+                const auto& 字段 = *位置->second;
+                if (!核验节点(字段.字段节点) || !核验内容(字段.内容) || !核验内容(替换.新内容))
+                    return {S::入口拒绝, {}};
+                替换组.push_back({字段, 替换.新内容});
+            }
+            if (实际候选引用 != 提供引用) return {S::入口拒绝, {}};
+        }
         auto 片段材料 = std::make_shared<基础候选封存片段::内容>(基础候选封存片段::内容{
-            材料.候选身份, 材料.下一阶段, std::move(*封存.片段), std::move(追加写键), std::move(初始字段键)});
+            材料.候选身份, 材料.下一阶段, std::move(*封存.片段),
+            std::move(追加写键), std::move(初始字段键), std::move(替换组)});
         return {S::已完成, 基础候选封存片段{std::move(片段材料)}};
     } catch (const std::bad_alloc&) {
         return {S::资源失败, {}};
@@ -505,10 +533,15 @@ std::pair<基础节点组追加状态, std::optional<基础候选封存片段>> 
     try {
         std::vector<基础封存追加片段> 追加片段;
         追加片段.reserve(片段组.size());
+        const auto 已写 = [&](const auto& 键) { return 材料.写键.contains(键); };
         for (const auto& 片段 : 片段组) {
             const auto& 项 = *片段.内容_;
             if (项.候选身份 != 材料.候选身份 || 项.阶段 != 材料.下一阶段
-                || std::ranges::any_of(项.追加写键, [&](const auto& 键) { return 材料.写键.contains(键); }))
+                || std::ranges::any_of(项.追加写键, 已写)
+                || std::ranges::any_of(项.替换组, [&](const auto& 替换) {
+                    const auto& 字段 = 替换.旧字段;
+                    return 材料.写键.contains({字段.所属节点, 字段.字段节点});
+                }))
                 return 失败(S::入口拒绝);
             追加片段.push_back(项.片段);
         }
@@ -523,6 +556,18 @@ std::pair<基础节点组追加状态, std::optional<基础候选封存片段>> 
             if (!回执.对应片段(项.片段) || 新节点.size() != 项.初始字段键.size()
                 || 初始字段.size() != 新节点.size() || 回执.追加字段关系组().size() != 项.追加写键.size())
                 return 失败(S::内部不一致);
+            // 私有草稿由同一候选同步串行使用，按原关系编码直接读回，避免复制字段内容。
+            for (const auto& 替换 : 项.替换组) {
+                const auto& 旧 = 替换.旧字段;
+                const auto 位置 = 材料.草稿->字段关系_.find(旧.编码.值);
+                if (位置 == 材料.草稿->字段关系_.end()) return 失败(S::内部不一致);
+                const auto& 实际 = 位置->second;
+                if (实际.编码 != 旧.编码 || 实际.所属节点 != 旧.所属节点
+                    || 实际.字段节点 != 旧.字段节点 || 实际.内容 != 替换.新内容)
+                    return 失败(S::内部不一致);
+            }
+            for (const auto& 替换 : 项.替换组)
+                材料.写键.emplace(替换.旧字段.所属节点, 替换.旧字段.字段节点);
             for (std::size_t j = 0; j < 新节点.size(); ++j) {
                 if (!有效(新节点[j]) || 初始字段[j].size() != 项.初始字段键[j].size())
                     return 失败(S::内部不一致);
