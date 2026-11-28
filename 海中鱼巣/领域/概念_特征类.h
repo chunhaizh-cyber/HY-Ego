@@ -25,6 +25,38 @@ class 新_特征类;
 class 新消息待发表凭据;
 class 新_模拟世界类;
 
+enum class 新持久消息集合保持键安装状态 : std::uint8_t {
+    已存在 = 1, 已登记, 未绑定, 前提已变化, 结构冲突, 资源失败,
+    提交占用, 发布结果未知, 发布后内部不一致
+};
+
+struct 新候选保持节点来源 final {
+    基础候选封存片段 片段;
+    std::size_t 槽;
+};
+
+struct 新候选消息集合保持输入 final {
+    稳定编码 原集合值, 新集合值, 新消息;
+    std::span<const 稳定编码> 完整成员;
+    新候选保持节点来源 新消息来源;
+    std::optional<新候选保持节点来源> 新集合来源;
+};
+
+enum class 新候选消息集合保持状态 : std::uint8_t {
+    已读取 = 1, 已复用基线, 已封存, 未安装, 前提已变化, 结构不一致, 资源失败
+};
+
+struct 新候选消息集合保持准备结果 final {
+    新候选消息集合保持状态 状态;
+    std::optional<稳定编码> 既有记录;
+    std::optional<基础候选封存片段> 新记录片段;
+};
+
+struct 新候选消息集合保持读回结果 final {
+    新候选消息集合保持状态 状态;
+    std::optional<基础候选节点凭据> 凭据;
+};
+
 // I64标量直接保存在特征节点中，其余材料由新_特征值类保存。
 enum class 特征概念材料物理类型 : std::int64_t {
     I64标量 = 1,
@@ -776,6 +808,7 @@ public:
     稳定编码 消息集合成员保护字段() const noexcept;
     新消息集合保持读取结果 读取消息集合保持材料(
         稳定编码, const 新_特征值类&) const noexcept;
+    新持久消息集合保持键安装状态 确认或登记持久消息集合保持键() const noexcept;
     基础节点组追加请求 构造消息集合成员保持(
         新消息集合保持材料&&, const 新消息待发表凭据&) const;
     新消息集合保持退出准备结果 准备消息集合保持退出(
@@ -893,6 +926,12 @@ public:
 private:
     friend class 新_特征类;
     friend class 新_外设世界树类;
+    新候选消息集合保持准备结果 准备候选消息集合保持(
+        const std::shared_ptr<const 基础持久视图>& 原视图,
+        const 基础持久追加候选& 候选, const 新候选消息集合保持输入&) const noexcept;
+    新候选消息集合保持读回结果 读取候选消息集合保持(
+        const std::shared_ptr<const 基础持久视图>& 原视图, const 基础持久追加候选& 候选,
+        稳定编码 新集合值, std::span<const 稳定编码> 完整成员, const 基础候选封存片段& 新记录片段) const noexcept;
     新开窗特征概念准备结果 准备开窗首值所属概念(const 基础持久视图&,
         const std::array<稳定编码, 9>&, const std::array<特征概念定义, 9>&,
         const 新开窗值准备材料&, const 特征消息成员读取接口&, 基础节点组追加请求&) const noexcept;

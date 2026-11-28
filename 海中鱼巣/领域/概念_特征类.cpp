@@ -2747,6 +2747,327 @@ void 概念_特征类::装配消息成员读取接口(const 特征消息成员�
     消息成员读取接口_ = 接口;
     消息成员读取器 = 接口;
 }
+namespace {
+
+constexpr std::array<std::string_view, 2> 消息集合保持扩展标记{
+    "HY-Ego/7160/消息集合保持记录类型/v1", "HY-Ego/7160/消息集合保持材料来源字段/v1"};
+
+struct 持久消息集合保持键 final {
+    基础结构操作状态 状态 = 基础结构操作状态::内部不一致;
+    稳定编码 类型字段, 记录类型, 来源字段, 成员字段;
+};
+
+持久消息集合保持键 读取持久消息集合保持键(const 基础持久视图& 视图) {
+    using B = 基础结构操作状态;
+    const auto 基础键 = 读取恢复特征概念结构(视图);
+    if (基础键.状态 == B::资源失败) return {B::资源失败};
+    if (基础键.状态 != B::已完成 || 基础键.键数 != 特征概念自键组.size()) return {};
+    const auto 取键 = [&](const 稳定编码* 位置) {
+        const auto 项 = std::ranges::find(特征概念自键组, 位置, &特征概念自键位置::节点);
+        return 项 == 特征概念自键组.end() ? 稳定编码{}
+            : 基础键.结构键[static_cast<std::size_t>(项 - 特征概念自键组.begin())];
+    };
+    const auto 类型字段 = 取键(&节点类型字段), 成员字段 = 取键(&消息集合成员保护键);
+    if (!有效(类型字段) || !有效(成员字段) || 类型字段 == 成员字段) return {};
+
+    std::array<稳定编码, 2> 扩展{};
+    std::size_t 缺失 = 0;
+    for (std::size_t i = 0; i < 扩展.size(); ++i) {
+        const auto 读回 = 读取基础结构自键(视图, std::span{消息集合保持扩展标记}.subspan(i, 1));
+        if (读回.状态 == B::资源失败) return {B::资源失败};
+        if (读回.状态 == B::节点不存在) {
+            ++缺失;
+            continue;
+        }
+        if (读回.状态 != B::已完成 || 读回.节点组.size() != 1) return {};
+        扩展[i] = 读回.节点组.front();
+        if (!有效(扩展[i]) || std::ranges::find(基础键.结构键, 扩展[i]) != 基础键.结构键.end()) return {};
+        const auto 节点 = 视图.结构().查询完整节点结构(扩展[i]);
+        if (节点.状态 == B::资源失败) return {B::资源失败};
+        if (节点.状态 != B::已完成 || !节点.结构 || 节点.结构->节点.编码 != 扩展[i]
+            || 节点.结构->字段组.size() != 1) return {};
+    }
+    if (缺失 == 扩展.size()) return {B::节点不存在};
+    if (缺失 || 扩展[0] == 扩展[1]) return {};
+    return {B::已完成, 类型字段, 扩展[0], 扩展[1], 成员字段};
+}
+
+基础节点结构 读取消息保持基线节点(const 基础持久视图& 视图, 稳定编码 节点) {
+    auto 读回 = 视图.结构().查询完整节点结构(节点);
+    if (读回.状态 == 基础结构操作状态::资源失败) throw std::bad_alloc{};
+    if (读回.状态 != 基础结构操作状态::已完成 || !读回.结构 || 读回.结构->节点.编码 != 节点)
+        throw std::logic_error("message retention baseline node unavailable");
+    return std::move(*读回.结构);
+}
+
+基础节点结构 读取消息保持候选节点(const 基础持久运行包& 会话, const 基础持久追加候选& 候选, 稳定编码 节点) {
+    auto [状态, 读回] = 会话.读取候选节点组(候选, {节点});
+    if (状态 == 基础持久状态::资源失败) throw std::bad_alloc{};
+    if (状态 != 基础持久状态::已读取 || 读回.状态 != 基础结构操作状态::已完成 || 读回.节点组.size() != 1
+        || !读回.节点组.front().快照 || 读回.节点组.front().快照->结构.节点.编码 != 节点)
+        throw std::logic_error("message retention candidate node unavailable");
+    return std::move(读回.节点组.front().快照->结构);
+}
+
+std::vector<基础字段关系> 读取消息保持候选记录引用(const 基础持久运行包& 会话,
+    const 基础持久追加候选& 候选, 稳定编码 值, 稳定编码 来源字段) {
+    auto [状态, 反查] = 会话.读取候选目标字段(候选, 值, 来源字段);
+    if (状态 == 基础持久状态::资源失败) throw std::bad_alloc{};
+    if (状态 != 基础持久状态::已读取) throw std::logic_error("message retention candidate lookup failed");
+    return 反查;
+}
+
+std::vector<稳定编码> 解码消息保持原始成员(const 基础节点结构& 结构, const 新特征值快照解码结构& 键) {
+    if (结构.字段组.size() != 3) throw std::logic_error("message retention material field count invalid");
+    const auto 值 = 新_特征值类::解码特征值快照(结构, 键);
+    if (值.状态 != 新特征值快照解码状态::已解码 || !值.信息
+        || 值.信息->节点 != 结构.节点.编码 || 值.信息->物理类型 != 材料物理类型::U64数组)
+        throw std::logic_error("message retention material type invalid");
+    const auto& 原始 = std::get<std::vector<std::uint64_t>>(值.信息->材料);
+    std::vector<稳定编码> 成员;
+    成员.reserve(原始.size());
+    for (const auto 码 : 原始) {
+        if (!码 || (!成员.empty() && 成员.back().值 >= 码)) throw std::logic_error("message retention members not canonical");
+        成员.push_back({码});
+    }
+    return 成员;
+}
+
+bool 消息保持记录相合(const 基础节点结构& 记录, const 持久消息集合保持键& 键,
+    const 基础字段关系& 来源, 稳定编码 值, std::span<const 稳定编码> 成员) {
+    const auto 节点 = 记录.节点.编码;
+    if (!有效(节点) || 成员.empty() || 记录.字段组.size() != 成员.size() + 2 || 来源.所属节点 != 节点
+        || 来源.字段节点 != 键.来源字段 || 来源.内容 != 基础字段内容{值}) return false;
+    bool 类型匹配 = false, 来源匹配 = false;
+    std::set<稳定编码> 实际成员;
+    for (const auto& 字段 : 记录.字段组) {
+        if (字段.所属节点 != 节点) return false;
+        const auto* 目标 = std::get_if<稳定编码>(&字段.内容);
+        if (!目标 || !有效(*目标)) return false;
+        if (字段.字段节点 == 键.类型字段) {
+            if (类型匹配 || *目标 != 键.记录类型) return false;
+            类型匹配 = true;
+        } else if (字段.字段节点 == 键.来源字段) {
+            if (来源匹配 || 字段 != 来源) return false;
+            来源匹配 = true;
+        } else if (字段.字段节点 != 键.成员字段 || !实际成员.insert(*目标).second) {
+            return false;
+        }
+    }
+    return 类型匹配 && 来源匹配 && std::ranges::equal(实际成员, 成员);
+}
+
+std::optional<新候选消息集合保持状态> 核验消息保持候选基线(const 概念_特征类* 所有者,
+    const std::shared_ptr<基础持久运行包>& 会话, const std::shared_ptr<const 基础持久视图>& 原视图,
+    const 基础持久追加候选& 候选) noexcept {
+    using S = 新候选消息集合保持状态;
+    using P = 基础持久状态;
+    try {
+        if (!会话 || !原视图) return S::结构不一致;
+        std::lock_guard 锁(特征概念树互斥);
+        if (基础持久运行包::读取已绑定会话(全局基础数据集) != 会话) return S::前提已变化;
+        if (恢复概念持有者 != 所有者) return S::结构不一致;
+        const auto 绑定 = 会话->核验候选基线(候选, 原视图);
+        if (绑定 == P::已读取) return std::nullopt;
+        return 绑定 == P::前提已变化 ? S::前提已变化 : S::结构不一致;
+    } catch (...) { return S::结构不一致; }
+}
+
+基础候选节点凭据 重签消息保持前段(const 基础持久运行包& 会话, const 基础持久追加候选& 候选,
+    const 基础持久视图& 原视图, 稳定编码 节点, const 新候选保持节点来源& 来源) {
+    using B = 基础结构操作状态;
+    using A = 基础节点组追加状态;
+    const auto 原 = 原视图.结构().查询完整节点结构(节点);
+    if (原.状态 == B::资源失败) throw std::bad_alloc{};
+    if (原.状态 != B::节点不存在) throw std::logic_error("message retention staged identity already exists");
+    const auto [状态, 凭据] = 会话.读取候选新节点(候选, 来源.片段, 来源.槽);
+    if (状态 == A::资源失败) throw std::bad_alloc{};
+    if (状态 != A::已完成 || !凭据 || 凭据->编码() != 节点)
+        throw std::logic_error("message retention staged identity mismatch");
+    return *凭据;
+}
+
+} // namespace
+
+新持久消息集合保持键安装状态 概念_特征类::确认或登记持久消息集合保持键() const noexcept {
+    using S = 新持久消息集合保持键安装状态;
+    using P = 基础持久状态;
+    using B = 基础结构操作状态;
+    using A = 基础节点组追加状态;
+    bool 已提交 = false;
+    try {
+        const auto 会话 = 基础持久运行包::读取已绑定会话(全局基础数据集);
+        const auto 原视图 = 会话 ? 会话->读取() : nullptr;
+        if (!原视图) return S::未绑定;
+        {
+            std::lock_guard 锁(特征概念树互斥);
+            if (恢复概念持有者 != this) return S::未绑定;
+        }
+        const auto 仍当前 = [&](const auto& 视图) {
+            return 基础持久运行包::读取已绑定会话(全局基础数据集) == 会话 && 会话->读取() == 视图;
+        };
+        const auto 键 = 读取持久消息集合保持键(*原视图);
+        if (!仍当前(原视图)) return S::前提已变化;
+        if (键.状态 == B::已完成) return S::已存在;
+        if (键.状态 == B::资源失败) return S::资源失败;
+        if (键.状态 != B::节点不存在) return S::结构冲突;
+
+        基础节点组追加请求 请求;
+        for (const auto 标记 : 消息集合保持扩展标记) 请求.新节点组.push_back({{}, std::string(标记)});
+        const auto 封存 = 会话->封存追加(请求);
+        if (封存.状态 == A::资源失败) return S::资源失败;
+        if (封存.状态 != A::已完成 || !封存.片段) return S::结构冲突;
+        if (!仍当前(原视图)) return S::前提已变化;
+        const auto 提交 = 会话->提交追加(原视图, {*封存.片段});
+        if (提交.持久状态 == P::发布结果未知) return S::发布结果未知;
+        if (提交.持久状态 == P::提交占用) return S::提交占用;
+        if (提交.持久状态 == P::前提已变化) return S::前提已变化;
+        if (提交.持久状态 == P::资源失败) return S::资源失败;
+        if (提交.持久状态 != P::已提交) return S::结构冲突;
+        已提交 = true;
+
+        const auto 后视图 = 会话->读取();
+        if (!后视图 || 后视图 == 原视图 || !仍当前(后视图) || 提交.回执组.size() != 1
+            || !提交.回执组.front().对应片段(*封存.片段)) return S::发布后内部不一致;
+        const auto 后键 = 读取持久消息集合保持键(*后视图);
+        const auto& 回执 = 提交.回执组.front();
+        const std::array 节点组{后键.记录类型, 后键.来源字段};
+        if (后键.状态 != B::已完成 || !std::ranges::equal(节点组, 回执.新节点组())
+            || 回执.新节点初始字段关系组().size() != 节点组.size()) return S::发布后内部不一致;
+        for (std::size_t i = 0; i < 节点组.size(); ++i) {
+            const auto 字段组 = 后视图->结构().查询字段(节点组[i], 节点组[i]);
+            const auto& 字段回执 = 回执.新节点初始字段关系组()[i];
+            if (字段组.size() != 1 || 字段回执.size() != 1 || 字段组.front().编码 != 字段回执.front())
+                return S::发布后内部不一致;
+        }
+        return 仍当前(后视图) ? S::已登记 : S::发布后内部不一致;
+    } catch (const std::bad_alloc&) { return 已提交 ? S::发布后内部不一致 : S::资源失败; }
+    catch (const std::length_error&) { return 已提交 ? S::发布后内部不一致 : S::资源失败; }
+    catch (...) { return 已提交 ? S::发布后内部不一致 : S::结构冲突; }
+}
+
+新候选消息集合保持准备结果 概念_特征类::准备候选消息集合保持(
+    const std::shared_ptr<const 基础持久视图>& 原视图,
+    const 基础持久追加候选& 候选, const 新候选消息集合保持输入& 输入) const noexcept {
+    using S = 新候选消息集合保持状态;
+    using B = 基础结构操作状态;
+    using A = 基础节点组追加状态;
+    using V = 新特征值保护读取状态;
+    std::shared_ptr<基础持久运行包> 会话;
+    const auto 完成 = [&](新候选消息集合保持准备结果 结果) noexcept -> 新候选消息集合保持准备结果 {
+        if (会话) {
+            if (const auto 错误 = 核验消息保持候选基线(this, 会话, 原视图, 候选)) return {*错误};
+        }
+        return 结果;
+    };
+    try {
+        会话 = 基础持久运行包::读取已绑定会话(全局基础数据集);
+        if (const auto 错误 = 核验消息保持候选基线(this, 会话, 原视图, 候选)) return {*错误};
+        if (!有效(输入.原集合值) || !有效(输入.新集合值) || !有效(输入.新消息)
+            || 输入.原集合值 == 输入.新集合值 || 输入.完整成员.empty()) return 完成({S::结构不一致});
+        const auto M = 重签消息保持前段(*会话, 候选, *原视图, 输入.新消息, 输入.新消息来源);
+        const auto 值键 = 读取恢复特征值结构(*原视图);
+        if (值键.状态 == V::资源失败) return 完成({S::资源失败});
+        if (值键.状态 != V::已读取) return 完成({S::结构不一致});
+        const auto 解码键 = 值键.解码结构();
+        auto 原成员 = 解码消息保持原始成员(读取消息保持基线节点(*原视图, 输入.原集合值), 解码键);
+
+        const auto 键 = 读取持久消息集合保持键(*原视图);
+        if (键.状态 == B::资源失败) return 完成({S::资源失败});
+        if (键.状态 == B::节点不存在 && 原成员.empty()) return 完成({S::未安装});
+        if (键.状态 != B::已完成) return 完成({S::结构不一致});
+        const auto 原引用 = 原视图->结构().查询目标字段(输入.原集合值, 键.来源字段);
+        if (原成员.empty()) {
+            if (!原引用.empty()) return 完成({S::结构不一致});
+        } else if (原引用.size() != 1 || !消息保持记录相合(
+                读取消息保持基线节点(*原视图, 原引用.front().所属节点), 键,
+                原引用.front(), 输入.原集合值, 原成员)) {
+            return 完成({S::结构不一致});
+        }
+
+        const auto 插入点 = std::lower_bound(原成员.begin(), 原成员.end(), 输入.新消息);
+        if (插入点 != 原成员.end() && *插入点 == 输入.新消息) return 完成({S::结构不一致});
+        原成员.insert(插入点, 输入.新消息);
+        const auto 新值结构 = 读取消息保持候选节点(*会话, 候选, 输入.新集合值);
+        const auto 新成员 = 解码消息保持原始成员(新值结构, 解码键);
+        if (原成员 != 新成员 || !std::ranges::equal(新成员, 输入.完整成员)) return 完成({S::结构不一致});
+        std::vector<基础候选节点凭据> 凭据{M};
+        if (输入.新集合来源) {
+            凭据.push_back(重签消息保持前段(*会话, 候选, *原视图, 输入.新集合值, *输入.新集合来源));
+        } else if (读取消息保持基线节点(*原视图, 输入.新集合值).字段组 != 新值结构.字段组) {
+            return 完成({S::结构不一致});
+        }
+
+        const auto 反查 = 读取消息保持候选记录引用(*会话, 候选, 输入.新集合值, 键.来源字段);
+        if (反查.size() > 1) return 完成({S::结构不一致});
+        if (!反查.empty()) {
+            const auto 已有 = 反查.front().所属节点;
+            const auto 记录 = 读取消息保持候选节点(*会话, 候选, 已有);
+            if (!消息保持记录相合(记录, 键, 反查.front(), 输入.新集合值, 新成员)
+                || 读取消息保持基线节点(*原视图, 已有).字段组 != 记录.字段组)
+                return 完成({S::结构不一致});
+            return 完成({S::已复用基线, 已有});
+        }
+
+        基础节点组追加请求 请求;
+        auto& 记录 = 请求.新节点组.emplace_back();
+        记录.字段组.reserve(新成员.size() + 2);
+        记录.字段组.push_back({键.类型字段, 键.记录类型});
+        记录.字段组.push_back({键.来源字段, 输入.新集合值});
+        std::set<稳定编码> 引用{键.记录类型, 输入.新集合值};
+        for (const auto 成员 : 新成员) {
+            记录.字段组.push_back({键.成员字段, 成员});
+            引用.insert(成员);
+        }
+        for (const auto 节点 : 引用) 请求.只读预期.节点组.push_back({节点});
+        auto [封存状态, 片段] = 会话->封存候选片段(候选, 请求, 凭据);
+        if (封存状态 == A::资源失败) return 完成({S::资源失败});
+        if (封存状态 != A::已完成 || !片段) return 完成({S::结构不一致});
+        return 完成({S::已封存, {}, std::move(片段)});
+    } catch (const std::bad_alloc&) { return 完成({S::资源失败}); }
+    catch (const std::length_error&) { return 完成({S::资源失败}); }
+    catch (...) { return 完成({S::结构不一致}); }
+}
+
+新候选消息集合保持读回结果 概念_特征类::读取候选消息集合保持(
+    const std::shared_ptr<const 基础持久视图>& 原视图, const 基础持久追加候选& 候选,
+    稳定编码 新集合值, std::span<const 稳定编码> 完整成员, const 基础候选封存片段& 新记录片段) const noexcept {
+    using S = 新候选消息集合保持状态;
+    using B = 基础结构操作状态;
+    using A = 基础节点组追加状态;
+    using V = 新特征值保护读取状态;
+    std::shared_ptr<基础持久运行包> 会话;
+    const auto 完成 = [&](新候选消息集合保持读回结果 结果) noexcept -> 新候选消息集合保持读回结果 {
+        if (会话) {
+            if (const auto 错误 = 核验消息保持候选基线(this, 会话, 原视图, 候选)) return {*错误};
+        }
+        return 结果;
+    };
+    try {
+        会话 = 基础持久运行包::读取已绑定会话(全局基础数据集);
+        if (const auto 错误 = 核验消息保持候选基线(this, 会话, 原视图, 候选)) return {*错误};
+        const auto [读回, 凭据] = 会话->读取候选新节点(候选, 新记录片段, 0);
+        if (读回 == A::资源失败) return 完成({S::资源失败});
+        if (读回 != A::已完成 || !凭据 || !有效(凭据->编码())) return 完成({S::结构不一致});
+        const auto 键 = 读取持久消息集合保持键(*原视图);
+        if (键.状态 == B::资源失败) return 完成({S::资源失败});
+        if (键.状态 != B::已完成) return 完成({S::结构不一致});
+        const auto 值键 = 读取恢复特征值结构(*原视图);
+        if (值键.状态 == V::资源失败) return 完成({S::资源失败});
+        if (值键.状态 != V::已读取) return 完成({S::结构不一致});
+        const auto 新值 = 读取消息保持候选节点(*会话, 候选, 新集合值);
+        if (!std::ranges::equal(解码消息保持原始成员(新值, 值键.解码结构()), 完整成员))
+            return 完成({S::结构不一致});
+        const auto 反查 = 读取消息保持候选记录引用(*会话, 候选, 新集合值, 键.来源字段);
+        if (反查.size() != 1 || 反查.front().所属节点 != 凭据->编码()
+            || !消息保持记录相合(读取消息保持候选节点(*会话, 候选, 凭据->编码()), 键,
+                反查.front(), 新集合值, 完整成员)) return 完成({S::结构不一致});
+        return 完成({S::已读取, *凭据});
+    } catch (const std::bad_alloc&) { return 完成({S::资源失败}); }
+    catch (const std::length_error&) { return 完成({S::资源失败}); }
+    catch (...) { return 完成({S::结构不一致}); }
+}
+
 稳定编码 概念_特征类::消息集合成员保护字段() const noexcept {
     return 消息集合成员保护键;
 }
