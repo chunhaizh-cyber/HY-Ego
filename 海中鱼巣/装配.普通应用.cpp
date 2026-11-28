@@ -7723,6 +7723,15 @@ std::optional<网页原文分界引文> 读取普通应用原文分界引文(
     }
 }
 
+std::optional<网页外设运行回调组> 取得普通应用持久开窗确认回调() noexcept {
+    using namespace 普通应用装配内部;
+    try {
+        std::lock_guard 锁(上下文锁);
+        if (!上下文) return {};
+        return 上下文->网页外设模块.取得持久开窗确认回调();
+    } catch (...) { return {}; }
+}
+
 网页外设运行回调组 取得普通应用网页外设运行回调() noexcept {
     using namespace 普通应用装配内部;
     try {

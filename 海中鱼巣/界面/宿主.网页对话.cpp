@@ -38,6 +38,8 @@ struct 网页对话框事实回调组 final {
     std::function<void(const 网页定向发送事实&)> 发送完成;
     std::function<void(const 网页定向发送事实&)> 发送后投影;
     decltype(网页外设运行回调组::交互确认) 交互确认;
+    网页外设运行模式 模式;
+    decltype(网页外设运行回调组::开启持久页面) 开启持久页面;
 };
 
 constexpr std::size_t 最大请求头字节数 = 64U * 1024U;
@@ -132,6 +134,7 @@ struct 网页对话共享状态 final {
     std::vector<网页对话框传输状态> 页面组;
     std::uint64_t 下一上行序号 = 1;
     const 网页输出队列回调组* 输出队列 = nullptr;
+    网页外设运行模式 模式 = 网页外设运行模式::完整;
 };
 
 网页对话共享状态 共享状态;
@@ -143,10 +146,14 @@ void 停止接纳提交_已持队列锁() {
     const 网页输出队列回调组* 回调 = nullptr;
     {
         std::lock_guard 锁(共享状态.互斥);
+        共享状态.接纳提交 = false;
+        if (共享状态.模式 == 网页外设运行模式::持久开窗确认) {
+            共享状态.页面组.clear();
+            return;
+        }
         目标组.reserve(共享状态.页面组.size());
         for (const auto& 页面 : 共享状态.页面组) 目标组.push_back(页面.目标);
         回调 = 共享状态.输出队列;
-        共享状态.接纳提交 = false;
     }
     if (!目标组.empty() && (!回调 || !回调->清空))
         throw std::runtime_error("outbound queue shutdown provider missing");
@@ -172,7 +179,7 @@ public:
     网页对话会话租约() = default;
 
     bool 开始(std::string_view 会话标识, const volatile std::sig_atomic_t& 停止请求,
-        const 网页输出队列回调组& 输出队列) noexcept {
+        const 网页输出队列回调组& 输出队列, 网页外设运行模式 模式) noexcept {
         try {
             std::lock_guard 操作锁(队列操作互斥);
             std::lock_guard 锁(共享状态.互斥);
@@ -181,7 +188,8 @@ public:
             共享状态.页面组.clear();
             共享状态.下一上行序号 = 1;
             共享状态.停止信号 = &停止请求;
-            共享状态.输出队列 = &输出队列;
+            共享状态.模式 = 模式;
+            共享状态.输出队列 = 模式 == 网页外设运行模式::完整 ? &输出队列 : nullptr;
             共享状态.接纳提交 = 停止请求 == 0;
             共享状态.运行中 = true;
             已开始_ = true;
@@ -209,6 +217,7 @@ public:
             }
             共享状态.会话标识.clear();
             共享状态.输出队列 = nullptr;
+            共享状态.模式 = 网页外设运行模式::完整;
         } catch (...) {
             工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"结束网页会话", L"传输状态取消失败。");
         }
@@ -906,7 +915,114 @@ bool 处理服务输入请求(SOCKET 客户端, const HTTP请求& 请求,
     return true;
 }
 
-std::string 构造页面(std::string_view 基础路径) {
+std::string 构造页面(std::string_view 基础路径, 网页外设运行模式 模式) {
+    if (模式 == 网页外设运行模式::持久开窗确认) {
+        return R"HTML(<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>海中鱼巣</title>
+<style>
+:root{color-scheme:dark;font-family:"Microsoft YaHei UI",sans-serif;background:#10151d;color:#edf3fa}
+body{margin:0;display:grid;place-items:center;min-height:100vh;background:radial-gradient(circle at top,#23334a,#10151d 60%)}
+main{box-sizing:border-box;width:min(540px,92vw);padding:28px;border:1px solid #3c516d;border-radius:18px;background:#182230}
+h1{font-size:22px;margin:0}p{min-height:2em;line-height:1.5;color:#c3d2e2}
+div{display:flex;gap:10px;flex-wrap:wrap}
+button{font:inherit;padding:9px 14px;border:1px solid #52759a;border-radius:8px;background:#233c58;color:#edf3fa}
+button:enabled{cursor:pointer}button:disabled{opacity:.55}
+</style>
+</head>
+<body><main>
+<h1>海中鱼巣</h1>
+<p id="status" role="status">正在打开对话窗口</p>
+<div><button id="retry" type="button" hidden>重试开窗</button>
+<button id="check" type="button" hidden>读取确认</button>
+<button id="confirm" type="button" disabled>确认本次交互</button>
+<button id="close" type="button">结束会话</button></div>
+</main>
+<script>
+const base=location.pathname;
+const dialogueId=globalThis.crypto?.randomUUID?.();
+const headers={'X-HY-Dialogue-Id':dialogueId};
+const status=document.getElementById('status');
+const retry=document.getElementById('retry');
+const check=document.getElementById('check');
+const confirm=document.getElementById('confirm');
+const close=document.getElementById('close');
+let windowReady=false, scene, windowId, readyToConfirm=false, confirmationPending=false, busy=false, ended=false;
+const identity=value=>typeof value==='string'&&/^[1-9][0-9]*$/.test(value);
+function render(){confirm.disabled=busy||ended||!windowReady||!readyToConfirm||confirmationPending;
+  retry.disabled=busy||ended;check.disabled=busy||ended;close.disabled=busy||ended;}
+async function request(path,method){
+  const response=await fetch(base+path,{method,headers,cache:'no-store'});
+  return [response,await response.json()];
+}
+function sameConfirmation(data){
+  return data.scene===scene&&data.window===windowId&&identity(data.confirmation)&&identity(data.confirmedAtNs);
+}
+async function readConfirmation(){
+  readyToConfirm=false;check.hidden=true;
+  try{
+    const [response,data]=await request('/api/interaction/confirmation','GET');
+    if(response.status===200&&data.status==='已读取'&&sameConfirmation(data)){
+      confirmationPending=false;status.textContent='本次交互已确认';return;
+    }
+    if(response.status===200&&data.status==='未确认'){
+      readyToConfirm=!confirmationPending;
+      status.textContent=confirmationPending?'尚无法确认上次提交结果':'请确认是否开始本次交互';return;
+    }
+    status.textContent=data.status||'确认读取失败';
+  }catch{status.textContent='确认读取失败';}
+  check.hidden=false;
+}
+async function openWindow(){
+  if(busy||ended||windowReady)return;
+  retry.hidden=true;
+  if(!dialogueId){status.textContent='浏览器不支持安全对话框标识';return;}
+  busy=true;render();status.textContent='正在打开对话窗口';
+  try{
+    const [response,data]=await request('/api/window','POST');
+    const success=(response.status===201&&data.status==='已开窗')||(response.status===200&&data.status==='已复用');
+    if(!success||!identity(data.scene)||!identity(data.window)){
+      status.textContent=data.status||'开窗结果无法确认';
+      retry.hidden=data.status!=='暂不可用';return;
+    }
+    scene=data.scene;windowId=data.window;windowReady=true;
+    await readConfirmation();
+  }catch{status.textContent='开窗结果无法确认';}
+  finally{busy=false;render();}
+}
+retry.addEventListener('click',openWindow);
+check.addEventListener('click',async()=>{
+  if(busy||ended||!windowReady)return;
+  busy=true;render();try{await readConfirmation();}finally{busy=false;render();}
+});
+confirm.addEventListener('click',async()=>{
+  if(confirm.disabled)return;
+  busy=true;readyToConfirm=false;render();
+  try{
+    const [response,data]=await request('/api/interaction/confirmation','POST');
+    const success=(response.status===201&&data.status==='已记录')||(response.status===200&&data.status==='已复用');
+    if(success&&sameConfirmation(data)){status.textContent='本次交互已确认';check.hidden=true;return;}
+    confirmationPending=data.status!=='暂不可用';
+    status.textContent=data.status||'确认提交结果无法判断';check.hidden=false;
+  }catch{confirmationPending=true;status.textContent='确认提交结果无法判断';check.hidden=false;}
+  finally{busy=false;render();}
+});
+close.addEventListener('click',async()=>{
+  if(busy||ended)return;
+  busy=true;render();
+  try{
+    const response=await fetch(base+'/api/close',{method:'POST'});
+    if(!response.ok||!(await response.json()).closed)throw new Error();
+    ended=true;status.textContent='会话已结束';
+  }catch{status.textContent='无法确认会话是否已结束';}
+  finally{busy=false;render();}
+});
+void openWindow();
+</script></body></html>)HTML";
+    }
     std::string 页面 = R"HTML(<!doctype html>
 <html lang="zh-CN">
 <head>
@@ -1330,15 +1446,18 @@ void 追加页面消息(网页对话框传输状态& 页面, 网页对话消息�
     ++页面.下一页面序号;
 }
 
-bool 确认传输页面(const 网页对话框目标& 目标, const 网页对话框事实回调组& 回调) {
-    // 不持宿主锁进入外设适配器；返回后再核验运行身份。
-    if (!回调.确认页面(目标)) return false;
+bool 登记传输页面(const 网页对话框目标& 目标, 网页外设运行模式 模式) {
     std::lock_guard 操作锁(队列操作互斥);
     std::lock_guard 锁(共享状态.互斥);
     if (!共享状态.运行中 || !共享状态.接纳提交
-        || 共享状态.会话标识 != 目标.公开会话标识) return false;
+        || 共享状态.模式 != 模式 || 共享状态.会话标识 != 目标.公开会话标识) return false;
     if (!查找传输页面(目标)) 共享状态.页面组.push_back({目标});
     return true;
+}
+
+bool 确认传输页面(const 网页对话框目标& 目标, const 网页对话框事实回调组& 回调) {
+    // 正式适配器调用期间不持宿主锁。
+    return 回调.确认页面(目标) && 登记传输页面(目标, 回调.模式);
 }
 
 void 追加交互者消息(const 网页对话框目标& 目标,
@@ -1494,7 +1613,20 @@ bool 处理交互确认请求(SOCKET 客户端, const HTTP请求& 请求, std::s
         || (请求.来源 && *请求.来源 != 页面Origin) || (提交 && !请求.来源))
         return 回应("403 Forbidden","来源拒绝");
     if (!回调.交互确认) return 回应("503 Service Unavailable","暂不可用");
-    const auto 事实 = 回调.交互确认({std::string(会话),*请求.对话框标识},提交);
+    const 网页对话框目标 目标{std::string(会话), *请求.对话框标识};
+    if (回调.模式 == 网页外设运行模式::持久开窗确认) {
+        bool 已登记 = false;
+        bool 正在停止 = false;
+        {
+            std::lock_guard 锁(共享状态.互斥);
+            已登记 = 共享状态.运行中 && 共享状态.接纳提交 && 共享状态.模式 == 回调.模式
+                && 共享状态.会话标识 == 会话 && 查找传输页面(目标);
+            正在停止 = !共享状态.停止信号 || *共享状态.停止信号 != 0;
+        }
+        if (提交 && 正在停止) return 回应("503 Service Unavailable","暂不可用");
+        if (!已登记) return 回应("404 Not Found","目标无效");
+    }
+    const auto 事实 = 回调.交互确认(目标,提交);
     using S = 网页交互确认状态;
     switch (事实.状态) {
     case S::已记录: return 回应("201 Created","已记录",事实);
@@ -1504,8 +1636,55 @@ bool 处理交互确认请求(SOCKET 客户端, const HTTP请求& 请求, std::s
     case S::目标无效: return 回应("404 Not Found","目标无效");
     case S::暂不可用: return 回应("503 Service Unavailable","暂不可用");
     case S::结构错误: return 回应("500 Internal Server Error","结构错误");
+    case S::发布结果未知: return 回应("503 Service Unavailable","发布结果未知");
+    case S::发布后内部错误: return 回应("500 Internal Server Error","发布后内部错误");
     }
     throw std::logic_error("unknown interaction confirmation status");
+}
+
+void 处理持久开窗请求(SOCKET 客户端, const HTTP请求& 请求, std::string_view 会话,
+    std::string_view 页面Origin, const 网页对话框事实回调组& 回调) {
+    const auto 回应 = [&](std::string_view HTTP状态, std::string_view 状态, const 网页持久开窗结果& 事实 = {}) {
+        std::string JSON = "{\"status\":\"" + std::string(状态) + "\"";
+        if (事实.场景 && 事实.窗口)
+            JSON += ",\"scene\":\"" + std::to_string(事实.场景) + "\",\"window\":\"" + std::to_string(事实.窗口) + "\"";
+        JSON += '}';
+        (void)发送响应(客户端, HTTP状态, "application/json;charset=utf-8", JSON);
+    };
+    if (请求.方法 != "POST" || !请求.正文.empty() || 请求.控制安全头无效 || !请求.对话框标识 || !请求.主机)
+        return 回应("400 Bad Request", "请求无效");
+    if (!页面Origin.starts_with("http://127.0.0.1:"))
+        throw std::logic_error("peripheral window trusted origin unavailable");
+    if (*请求.主机 != 页面Origin.substr(7) || !请求.来源 || *请求.来源 != 页面Origin)
+        return 回应("403 Forbidden", "来源拒绝");
+    const 网页对话框目标 目标{std::string(会话), *请求.对话框标识};
+    if (!回调.开启持久页面) return 回应("503 Service Unavailable", "暂不可用");
+    bool 可开窗 = false;
+    {
+        std::lock_guard 锁(共享状态.互斥);
+        可开窗 = 共享状态.运行中 && 共享状态.接纳提交 && 共享状态.模式 == 回调.模式
+            && 共享状态.会话标识 == 会话 && 共享状态.停止信号 && *共享状态.停止信号 == 0;
+    }
+    if (!可开窗) return 回应("503 Service Unavailable", "暂不可用");
+    const auto 事实 = 回调.开启持久页面(目标);
+    using S = 网页持久开窗状态;
+    switch (事实.状态) {
+    case S::已建立:
+    case S::已复用: {
+        bool 已登记 = false;
+        try { 已登记 = 事实.场景 && 事实.窗口 && 登记传输页面(目标, 回调.模式); }
+        catch (...) { return 回应("500 Internal Server Error", "发布后内部错误"); }
+        if (!已登记) return 回应("500 Internal Server Error", "发布后内部错误");
+        return 事实.状态 == S::已建立 ? 回应("201 Created", "已开窗", 事实)
+                                     : 回应("200 OK", "已复用", 事实);
+    }
+    case S::目标无效: return 回应("404 Not Found", "目标无效");
+    case S::暂不可用: return 回应("503 Service Unavailable", "暂不可用");
+    case S::结构错误: return 回应("500 Internal Server Error", "结构错误");
+    case S::发布结果未知: return 回应("503 Service Unavailable", "发布结果未知");
+    case S::发布后内部错误: return 回应("500 Internal Server Error", "发布后内部错误");
+    }
+    throw std::logic_error("unknown peripheral window status");
 }
 
 bool 处理控制台输出请求(SOCKET 客户端, const HTTP请求& 请求,
@@ -1626,12 +1805,40 @@ bool 处理请求(SOCKET 客户端,
         return true;
     }
 
+    const std::string 结束路径 = std::string(基础路径) + "/api/close";
+    if (请求.方法 == "POST" && 请求.目标 == 结束路径 && 请求.正文.empty()) {
+        停止接纳提交();
+        请求结束 = true;
+        发送响应(客户端, "200 OK", "application/json;charset=utf-8", "{\"closed\":true}");
+        return true;
+    }
     if (处理交互确认请求(客户端,请求,基础路径,会话标识,页面Origin,对话框事实)) return true;
+    if (对话框事实.模式 == 网页外设运行模式::持久开窗确认) {
+        if (请求.方法 == "GET" && 请求.目标 == 基础路径) {
+            发送响应(客户端, "200 OK", "text/html;charset=utf-8", 页面);
+            return true;
+        }
+        if (请求.目标 == std::string(基础路径) + "/api/window") {
+            处理持久开窗请求(客户端, 请求, 会话标识, 页面Origin, 对话框事实);
+            return true;
+        }
+        const std::string_view 目标 = 请求.目标;
+        const auto 路径 = 目标.substr(0, 目标.find('?'));
+        constexpr std::array<std::string_view, 10> 未开放{
+            "/api/messages", "/api/outbound", "/api/control", "/api/control/output", "/api/control/output/status",
+            "/api/control/received", "/api/service/options", "/api/service/request", "/api/service/preview", "/api/service/confirm"};
+        if (路径.starts_with(基础路径)
+            && std::ranges::find(未开放, 路径.substr(基础路径.size())) != 未开放.end()) {
+            发送响应(客户端, "503 Service Unavailable", "application/json;charset=utf-8", "{\"status\":\"暂不可用\"}");
+            return true;
+        }
+        发送响应(客户端, "404 Not Found", "text/plain;charset=utf-8", "未找到");
+        return true;
+    }
     if (处理控制台输出请求(客户端, 请求, 基础路径, 会话标识, 页面Origin)) return true;
     if (处理控制台指定接收请求(客户端, 请求, 基础路径, 会话标识, 页面Origin, 控制面板)) return true;
     const std::string 消息路径 = std::string(基础路径) + "/api/messages";
     const std::string 取件路径 = std::string(基础路径) + "/api/outbound";
-    const std::string 结束路径 = std::string(基础路径) + "/api/close";
     if (请求.目标 == std::string(基础路径) + "/api/control") {
         if (请求.方法 != "GET" || !请求.正文.empty()) {
             发送响应(客户端, "400 Bad Request", "text/plain;charset=utf-8", "控制快照只接受空正文GET");
@@ -1729,13 +1936,6 @@ bool 处理请求(SOCKET 客户端,
                       : "{\"accepted\":true}");
         return true;
     }
-    if (请求.方法 == "POST" && 请求.目标 == 结束路径 && 请求.正文.empty()) {
-        停止接纳提交();
-        请求结束 = true;
-        发送响应(客户端, "200 OK", "application/json;charset=utf-8",
-            "{\"closed\":true}");
-        return true;
-    }
     发送响应(客户端, "404 Not Found", "text/plain;charset=utf-8", "未找到");
     return true;
 }
@@ -1778,6 +1978,7 @@ bool 网页对话宿主结果::成功() const noexcept {
         {
             std::lock_guard 锁(共享状态.互斥);
             if (!共享状态.运行中) return {网页定向发送状态::宿主未运行};
+            if (共享状态.模式 == 网页外设运行模式::持久开窗确认) return {网页定向发送状态::输入拒绝};
             if (共享状态.会话标识 != 请求.目标.公开会话标识) return {网页定向发送状态::会话失效};
             if (!共享状态.停止信号 || !共享状态.输出队列)
                 throw std::runtime_error("running dialogue lacks output queue lifetime");
@@ -1830,6 +2031,7 @@ bool 取得网页对话框出站占用(const 网页对话框目标& 目标,
     try {
         std::lock_guard 操作锁(队列操作互斥);
         std::lock_guard 锁(共享状态.互斥);
+        if (共享状态.模式 == 网页外设运行模式::持久开窗确认) return false;
         if (!共享状态.运行中 || !共享状态.接纳提交
             || !共享状态.停止信号 || *共享状态.停止信号 != 0
             || 共享状态.会话标识 != 目标.公开会话标识) return false;
@@ -1854,6 +2056,7 @@ bool 核验网页对话框出站占用可用(const 网页对话框目标& 目标
     try {
         std::lock_guard 操作锁(队列操作互斥);
         std::lock_guard 锁(共享状态.互斥);
+        if (共享状态.模式 == 网页外设运行模式::持久开窗确认) return false;
         if (!共享状态.运行中 || !共享状态.接纳提交
             || !共享状态.停止信号 || *共享状态.停止信号 != 0
             || 共享状态.会话标识 != 目标.公开会话标识) return false;
@@ -1873,6 +2076,7 @@ bool 释放网页对话框出站占用(const 网页对话框目标& 目标,
     try {
         std::lock_guard 操作锁(队列操作互斥);
         std::lock_guard 锁(共享状态.互斥);
+        if (共享状态.模式 == 网页外设运行模式::持久开窗确认) return false;
         // 旧会话已经结束或切换时，本调用旧租约已不在当前宿主中；
         // 绝不按调用编码单独触碰新会话的页面。
         if (!共享状态.运行中 || 共享状态.会话标识 != 目标.公开会话标识)
@@ -1899,6 +2103,7 @@ bool 释放网页对话框出站占用(const 网页对话框目标& 目标,
         {
             std::lock_guard 锁(共享状态.互斥);
             if (!共享状态.运行中) return {网页定向发送状态::宿主未运行};
+            if (共享状态.模式 == 网页外设运行模式::持久开窗确认) return {网页定向发送状态::输入拒绝};
             if (共享状态.会话标识 != 目标.公开会话标识) return {网页定向发送状态::会话失效};
             auto* 页面 = 查找传输页面(目标);
             if (!页面) return {网页定向发送状态::对话框未登记};
@@ -1933,6 +2138,7 @@ bool 释放网页对话框出站占用(const 网页对话框目标& 目标,
         std::lock_guard 操作锁(队列操作互斥);
         std::lock_guard 锁(共享状态.互斥);
         if (!共享状态.运行中) return {网页定向发送状态::宿主未运行};
+        if (共享状态.模式 == 网页外设运行模式::持久开窗确认) return {网页定向发送状态::输入拒绝};
         if (共享状态.会话标识 != 目标.公开会话标识) return {网页定向发送状态::会话失效};
         const auto* 页面 = 查找传输页面(目标);
         if (!页面) return {网页定向发送状态::对话框未登记};
@@ -1957,6 +2163,7 @@ bool 释放网页对话框出站占用(const 网页对话框目标& 目标,
     try {
         std::lock_guard 锁(共享状态.互斥);
         if (!共享状态.运行中) return {网页对话外设状态::宿主未运行};
+        if (共享状态.模式 == 网页外设运行模式::持久开窗确认) return {网页对话外设状态::入口拒绝};
         if (共享状态.会话标识 != 目标.公开会话标识) return {};
         const auto* 页面 = 查找传输页面(目标);
         if (!页面) return {};
@@ -1987,17 +2194,30 @@ bool 释放网页对话框出站占用(const 网页对话框目标& 目标,
     try {
         const auto& 输出队列 = 外设.输出队列;
         const auto& 消息接收 = 外设.接收消息;
-        const 网页对话框事实回调组 对话框事实{外设.确认页面, 外设.发送完成, 外设.发送后投影, 外设.交互确认};
-        if (!输出队列.入列 || !输出队列.领取 || !输出队列.取消 || !输出队列.清空)
-            return {网页对话宿主状态::内部错误};
-        if (!外设.会话开始 || !外设.会话结束 || !消息接收
-            || !对话框事实.确认页面 || !对话框事实.发送完成 || !对话框事实.交互确认)
-            return {网页对话宿主状态::会话绑定失败};
+        const 网页对话框事实回调组 对话框事实{外设.确认页面, 外设.发送完成, 外设.发送后投影,
+            外设.交互确认, 外设.模式, 外设.开启持久页面};
         const bool 有服务输入 = 服务输入.会话开始 || 服务输入.会话结束
             || 服务输入.查询目标提示 || 服务输入.预览 || 服务输入.读取预览 || 服务输入.确认;
-        if (有服务输入 && (!服务输入.会话开始 || !服务输入.会话结束
-            || !服务输入.查询目标提示 || !服务输入.预览 || !服务输入.读取预览 || !服务输入.确认)) {
-            return {网页对话宿主状态::会话绑定失败};
+        const bool 有会话确认 = 外设.会话开始 && 外设.会话结束 && 对话框事实.交互确认;
+        switch (外设.模式) {
+        case 网页外设运行模式::完整:
+            if (!输出队列.入列 || !输出队列.领取 || !输出队列.取消 || !输出队列.清空)
+                return {网页对话宿主状态::内部错误};
+            if (!有会话确认 || !消息接收 || !对话框事实.确认页面
+                || !对话框事实.发送完成 || 对话框事实.开启持久页面)
+                return {网页对话宿主状态::会话绑定失败};
+            if (有服务输入 && (!服务输入.会话开始 || !服务输入.会话结束
+                || !服务输入.查询目标提示 || !服务输入.预览 || !服务输入.读取预览 || !服务输入.确认))
+                return {网页对话宿主状态::会话绑定失败};
+            break;
+        case 网页外设运行模式::持久开窗确认:
+            if (!有会话确认 || !对话框事实.开启持久页面 || 对话框事实.确认页面 || 消息接收 || 对话框事实.发送完成
+                || 对话框事实.发送后投影 || 输出队列.入列 || 输出队列.领取 || 输出队列.取消 || 输出队列.清空
+                || 有服务输入 || 服务输入.提交部分要求 || 服务输入.查询部分要求
+                || 控制面板.读取 || 控制面板.读取指定接收)
+                return {网页对话宿主状态::会话绑定失败};
+            break;
+        default: return {网页对话宿主状态::会话绑定失败};
         }
         网络运行租约 网络;
         if (!网络.初始化()) return {网页对话宿主状态::网络初始化失败};
@@ -2030,7 +2250,7 @@ bool 释放网页对话框出站占用(const 网页对话框目标& 目标,
             return {网页对话宿主状态::运行失败};
         }
         const std::string 基础路径 = "/session/" + 令牌;
-        const std::string 页面 = 构造页面(基础路径);
+        const std::string 页面 = 构造页面(基础路径, 外设.模式);
         const std::string 页面Origin = "http://127.0.0.1:" + std::to_string(ntohs(地址.sin_port));
         const std::string 浏览器地址 = 页面Origin + 基础路径;
         // 逆序析构：传输收束/队列清空 → 可选业务会话 → 外设会话。
@@ -2038,7 +2258,7 @@ bool 释放网页对话框出站占用(const 网页对话框目标& 目标,
         网页服务会话租约 服务会话(公开会话标识, 服务输入);
         网页对话会话租约 会话;
         if (!外设会话.开始()) return {网页对话宿主状态::会话绑定失败};
-        if (!会话.开始(公开会话标识, 停止请求, 输出队列)) return {网页对话宿主状态::运行失败};
+        if (!会话.开始(公开会话标识, 停止请求, 输出队列, 外设.模式)) return {网页对话宿主状态::运行失败};
         if (!服务会话.开始()) return {网页对话宿主状态::会话绑定失败};
         try {
             std::ofstream 会话旁路("D:/TEMP/海中鱼巣/last-session-url.txt", std::ios::trunc);

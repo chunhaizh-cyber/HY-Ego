@@ -316,6 +316,12 @@ std::optional<新外设消息信息> 读取正式消息(
     const auto* 确认引用 = 查字段(窗口.结构.字段组,K::窗口确认);
     if (!确认引用) return {S::未找到};
     const auto ID = std::get<稳定编码>(*确认引用);
+    if (&数据 != &全局基础数据集) {
+        const auto 反向 = 数据.查询目标字段(ID, 字段键[static_cast<std::size_t>(K::窗口确认)]);
+        if (反向.size() != 1 || 反向.front().所属节点 != 定位.窗口节点
+            || 反向.front().内容 != 基础字段内容{ID})
+            throw std::logic_error("peripheral confirmation attachment mismatch");
+    }
     const auto 确认 = 读取消息快照(ID, 数据);
     const auto 取 = [&](K 键) -> const 基础字段内容& {
         if (const auto* 值 = 查字段(确认.结构.字段组,键)) return *值;
@@ -878,11 +884,17 @@ std::pair<基础持久状态, std::vector<新外设交互场景读取>>
         const auto 匹配 = std::ranges::find_if(窗组, [&](const auto& 项) {
             return 项.来源.公开宿主会话 == 会话键 && 项.来源.对话框标识 == 对话框;
         });
-        if (匹配 == 窗组.end()) return 核同({{S::未找到}, {}});
+        if (匹配 == 窗组.end())
+            return 核同({{持久开窗发布未决_ ? S::发布结果未知 : S::未找到}, {}});
         const auto& 定位 = 匹配->来源.定位;
         const auto 窗口 = 读取消息快照(定位.窗口节点, 视图->结构());
         const auto 键 = std::span<const 稳定编码>{持久只读_->键}.subspan(消息字段.size(), 交互确认字段.size());
-        const auto 确认 = 读取窗口确认(定位, 会话键, 对话框, 窗口, 键, 视图->结构());
+        auto 确认 = 读取窗口确认(定位, 会话键, 对话框, 窗口, 键, 视图->结构());
+        if (确认.状态 == S::未找到) {
+            if (持久开窗发布未决_) return 核同({{S::发布结果未知}, {}});
+            确认.场景 = 定位.场景节点;
+            确认.窗口 = 定位.窗口节点;
+        }
         return 核同({确认, 确认.状态 == S::已完成 ? 匹配->交互者节点 : std::nullopt});
     } catch (const std::bad_alloc&) {
         return 核同({{S::资源失败}, {}});
@@ -1415,6 +1427,105 @@ std::optional<新外设交互场景读取> 新_外设世界树类::按场景读�
     }
 }
 
+bool 新_外设世界树类::已绑定持久开窗确认() const noexcept {
+    try {
+        std::lock_guard 锁(外设互斥);
+        const auto 会话 = 基础持久运行包::读取已绑定会话(全局基础数据集);
+        return 会话 && 会话->读取() && 持久只读_ && 持久只读_->会话 == 会话.get() && 有效(持久只读_->根);
+    } catch (...) { return false; }
+}
+
+新外设网页交互确认结果 新_外设世界树类::明确确认持久本次网页交互(
+    std::string_view 会话键, std::string_view 对话框) noexcept {
+    using S = 新外设事实状态;
+    using P = 基础持久状态;
+    using A = 基础节点组追加状态;
+    using K = 交互确认键;
+    bool 已提交 = false;
+    try {
+        if (会话键.empty() || 对话框.empty() || !新_语言类::严格UTF8字节串有效(std::string(会话键))
+            || !新_语言类::严格UTF8字节串有效(std::string(对话框))) return {S::入口拒绝};
+        const auto 会话 = 基础持久运行包::读取已绑定会话(全局基础数据集);
+        if (!会话) return {S::未就绪};
+        std::unique_lock 锁(外设互斥);
+        if (!持久只读_ || 持久只读_->会话 != 会话.get()) return {S::未就绪};
+        if (持久开窗发布未决_) return {S::发布结果未知};
+        const auto 原视图 = 会话->读取();
+        if (!原视图) return {S::未就绪};
+        const auto 结构 = *持久只读_;
+        const auto 同源 = [&](const 新外设交互场景读取& 项) {
+            return 项.来源.公开宿主会话 == 会话键 && 项.来源.对话框标识 == 对话框;
+        };
+        const auto [窗状态, 窗组] = 读取当前权威外设窗口组已加锁(*原视图, 结构, {});
+        if (会话->读取() != 原视图) return {S::未就绪};
+        if (窗状态 != P::已读取) return {外设持久读取失败(窗状态)};
+        const auto 窗项 = std::ranges::find_if(窗组, 同源);
+        if (窗项 == 窗组.end()) return {S::未找到};
+        const auto& 定位 = 窗项->来源.定位;
+        const auto& 数据 = 原视图->结构();
+        const auto 窗口 = 读取消息快照(定位.窗口节点, 数据);
+        const auto 键 = std::span<const 稳定编码>{结构.键}.subspan(消息字段.size(), 交互确认字段.size());
+        auto 已有 = 读取窗口确认(定位, 会话键, 对话框, 窗口, 键, 数据);
+        if (会话->读取() != 原视图) return {S::未就绪};
+        if (已有.状态 == S::已完成) {
+            已有.状态 = S::无变化;
+            return 已有;
+        }
+        if (已有.状态 != S::未找到) return 已有;
+        const auto 字段 = [&](K 项) { return 键[static_cast<std::size_t>(项)]; };
+        const auto 时间 = 当前强时间().纳秒;
+        if (时间 <= 0) return {S::结构不一致};
+        基础节点组追加请求 请求;
+        请求.预期联合节点组 = {窗口, 读取消息快照(定位.场景节点, 数据)};
+        for (const auto 项 : 键) 请求.只读预期.节点组.push_back({项});
+        请求.新节点组.push_back({{{字段(K::场景), 定位.场景节点}, {字段(K::窗口), 定位.窗口节点},
+            {字段(K::会话), 基础值{std::string(会话键)}}, {字段(K::对话框), 基础值{std::string(对话框)}},
+            {字段(K::时间), 基础值{时间}}}});
+        请求.追加字段组.push_back({定位.窗口节点, 字段(K::窗口确认), 基础组内节点引用{0}});
+        const auto 封存 = 会话->封存追加(请求);
+        if (封存.状态 == A::资源失败) return {S::资源失败};
+        if (封存.状态 != A::已完成 || !封存.片段) return {S::结构不一致};
+        锁.unlock();
+        const auto 提交 = 会话->提交追加(原视图, {*封存.片段});
+        if (提交.持久状态 == P::发布结果未知) {
+            锁.lock();
+            持久开窗发布未决_ = true;
+            return {S::发布结果未知};
+        }
+        if (提交.持久状态 == P::前提已变化 || 提交.持久状态 == P::提交占用) return {S::未就绪};
+        if (提交.持久状态 == P::资源失败) return {S::资源失败};
+        if (提交.持久状态 != P::已提交) return {S::结构不一致};
+        已提交 = true;
+        constexpr 新外设网页交互确认结果 读回失败{S::发布后内部不一致};
+        if (提交.回执组.size() != 1) return 读回失败;
+        const auto& 回执 = 提交.回执组.front();
+        const auto& 初始 = 回执.新节点初始字段关系组();
+        if (!回执.对应片段(*封存.片段) || 回执.新节点组().size() != 1
+            || 初始.size() != 1 || 初始.front().size() != 5 || 回执.追加字段关系组().size() != 1)
+            return 读回失败;
+        锁.lock();
+        const auto 后视图 = 会话->读取();
+        if (!后视图 || 后视图 == 原视图 || !持久只读_ || 持久只读_->会话 != 会话.get()) return 读回失败;
+        const auto [返回状态, 实际窗] = 读取当前权威外设窗口组已加锁(*后视图, 结构, 定位.场景节点);
+        if (返回状态 != P::已读取 || 实际窗.size() != 1 || !同源(实际窗.front())
+            || 实际窗.front().来源.定位 != 定位) return 读回失败;
+        const auto& 后数据 = 后视图->结构();
+        const auto 回读 = 读取窗口确认(定位, 会话键, 对话框, 读取消息快照(定位.窗口节点, 后数据), 键, 后数据);
+        const auto 边 = 后数据.查询字段关系(回执.追加字段关系组().front());
+        if (回读.状态 != S::已完成 || 回读.确认 != 回执.新节点组().front() || 回读.确认UTC纳秒 != 时间
+            || !边 || 边->所属节点 != 定位.窗口节点 || 边->字段节点 != 字段(K::窗口确认)
+            || 边->内容 != 基础字段内容{*回读.确认} || 会话->读取() != 后视图
+            || 基础持久运行包::读取已绑定会话(全局基础数据集) != 会话) return 读回失败;
+        return 回读;
+    } catch (const std::bad_alloc&) {
+        return {已提交 ? S::发布后内部不一致 : S::资源失败};
+    } catch (const std::length_error&) {
+        return {已提交 ? S::发布后内部不一致 : S::资源失败};
+    } catch (...) {
+        return {已提交 ? S::发布后内部不一致 : S::结构不一致};
+    }
+}
+
 新外设网页交互确认结果 新_外设世界树类::明确确认本次网页交互(
     std::string_view 会话, std::string_view 对话框) noexcept {
     using S = 新外设事实状态;
@@ -1422,7 +1533,11 @@ std::optional<新外设交互场景读取> 新_外设世界树类::按场景读�
     using K = 交互确认键;
     if (会话.empty() || 对话框.empty()) return {S::入口拒绝};
     try {
-        std::lock_guard 锁(外设互斥);
+        std::unique_lock 锁(外设互斥);
+        if (持久只读_ || 基础持久运行包::读取已绑定会话(全局基础数据集)) {
+            锁.unlock();
+            return 明确确认持久本次网页交互(会话, 对话框);
+        }
         if (!有效(外设根)) return {S::未初始化};
         const auto 定位 = 查找正式窗口(会话,对话框);
         if (!定位) return {S::未找到};

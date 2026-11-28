@@ -199,6 +199,7 @@ void 回收普通应用上下文() noexcept;
 std::optional<网页原文分界引文> 读取普通应用原文分界引文(
     const 网页对话框目标&, std::uint64_t 输出编码) noexcept;
 网页外设运行回调组 取得普通应用网页外设运行回调() noexcept;
+std::optional<网页外设运行回调组> 取得普通应用持久开窗确认回调() noexcept;
 
 // 普通控制面板专用；回调只读取共享不可变缓存，不触碰业务owner。
 网页控制面板回调组 取得普通应用控制面板回调() noexcept;

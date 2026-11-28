@@ -143,6 +143,7 @@ public:
     std::optional<新外设对话框来源> 读取对话框来源(稳定编码 窗口节点) const noexcept;
     新外设网页交互确认结果 明确确认本次网页交互(
         std::string_view 公开宿主会话, std::string_view 对话框标识) noexcept;
+    bool 已绑定持久开窗确认() const noexcept;
     新外设网页交互确认结果 读取本次网页交互确认(
         std::string_view 公开宿主会话, std::string_view 对话框标识) const noexcept;
     新外设网页临时场景来源结果 读取已确认临时场景来源(
@@ -207,6 +208,7 @@ private:
     std::pair<基础持久状态, std::vector<新外设交互场景读取>> 读取持久窗口组已加锁(
         std::optional<稳定编码> 指定场景 = {}) const;
     新外设对话框建立结果 建立或取得持久对话框场景(std::string_view, std::string_view) noexcept;
+    新外设网页交互确认结果 明确确认持久本次网页交互(std::string_view, std::string_view) noexcept;
     新外设网页临时场景来源结果 读取持久确认已加锁(
         std::string_view 会话, std::string_view 对话框) const;
     struct 场景来源身份;
