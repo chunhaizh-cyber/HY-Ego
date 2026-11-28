@@ -61,6 +61,45 @@ struct 基础持久追加结果 final {
     std::vector<基础片段发布回执> 回执组;
 };
 
+class 基础持久追加候选 final {
+public:
+    ~基础持久追加候选();
+    基础持久追加候选(const 基础持久追加候选&) = delete;
+    基础持久追加候选& operator=(const 基础持久追加候选&) = delete;
+
+private:
+    friend class 基础持久运行包;
+    struct 内容;
+    基础持久追加候选();
+    std::unique_ptr<内容> 内容_;
+};
+
+class 基础候选封存片段 final {
+public:
+    基础候选封存片段(const 基础候选封存片段&) noexcept = default;
+    基础候选封存片段& operator=(const 基础候选封存片段&) noexcept = default;
+
+private:
+    friend class 基础持久运行包;
+    struct 内容;
+    explicit 基础候选封存片段(std::shared_ptr<const 内容> 材料) noexcept;
+    std::shared_ptr<const 内容> 内容_;
+};
+
+class 基础候选节点凭据 final {
+public:
+    基础候选节点凭据(const 基础候选节点凭据&) noexcept = default;
+    基础候选节点凭据& operator=(const 基础候选节点凭据&) noexcept = default;
+    稳定编码 编码() const noexcept { return 编码_; }
+
+private:
+    friend class 基础持久运行包;
+    基础候选节点凭据() = default;
+    std::shared_ptr<const int> 候选身份_;
+    std::size_t 阶段_ = 0, 回执位置_ = 0, 局部槽_ = 0;
+    稳定编码 编码_;
+};
+
 // 持久会话持有唯一当前事实与提交资格。
 class 基础持久运行包 final {
     friend class 基础数据集;
@@ -81,18 +120,37 @@ public:
     // 调用方在交接封存片段后释放业务仓库锁。
     基础持久追加结果 提交追加(const 视图& 预期, const std::vector<基础封存追加片段>& 片段组);
 
+    // 具名编排串行持有候选。分段读取、冻结均只操作内存候选。
+    std::pair<基础持久状态, std::unique_ptr<基础持久追加候选>> 开始追加候选(const 视图& 预期) const;
+    std::pair<基础节点组追加状态, std::optional<基础候选封存片段>> 封存候选片段(
+        const 基础持久追加候选& 候选, const 基础节点组追加请求& 请求,
+        std::span<const 基础候选节点凭据> 引用 = {}) const;
+    基础节点组追加状态 追加候选阶段(基础持久追加候选& 候选,
+        std::span<const 基础候选封存片段> 片段组) const;
+    std::pair<基础节点组追加状态, std::optional<基础候选节点凭据>> 读取候选新节点(
+        const 基础持久追加候选& 候选, const 基础候选封存片段& 片段, std::size_t 局部槽) const;
+    std::pair<基础持久状态, 基础联合节点查询结果> 读取候选节点组(
+        const 基础持久追加候选& 候选, const std::vector<稳定编码>& 节点组) const;
+    std::pair<基础持久状态, std::vector<基础字段关系>> 读取候选目标字段(
+        const 基础持久追加候选& 候选, 稳定编码 目标节点, 稳定编码 字段节点) const;
+    基础持久状态 冻结追加候选(基础持久追加候选& 候选) const;
+
 private:
     基础持久运行包(std::unique_ptr<基础持久存储> 存储, 视图 初始);
     static std::pair<基础持久状态, 视图> 准备(std::span<const std::uint8_t> 字节);
     static void 建立自键索引(基础持久视图& 视图);
     static 基础持久状态 校验变更(const 基础持久视图& 前, const 基础持久视图& 后);
+    static std::unique_ptr<基础数据集> 复制追加草稿(const 基础持久视图& 原视图,
+        const std::shared_ptr<const int>& 片段身份);
+    static std::shared_ptr<基础持久视图> 构成追加视图(const 基础持久视图& 原视图,
+        std::unique_ptr<基础数据集> 草稿);
 
     基础持久状态 发表已准备(视图 后, std::span<const std::uint8_t> 字节);
 
     const std::shared_ptr<const int> 封存身份_;
     std::unique_ptr<基础持久存储> 存储_;
     std::atomic<视图> 当前_;
-    std::atomic_flag 提交中_{};
+    mutable std::atomic_flag 提交中_{};
     bool 发布未决_ = false; // 仅取得提交资格后使用
 };
 

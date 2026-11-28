@@ -34,6 +34,45 @@ void 拷贝权威记录(const auto& 组, auto& 记录) {
 
 } // namespace
 
+struct 基础持久追加候选::内容 final {
+    struct 阶段回执 final {
+        std::size_t 阶段;
+        基础片段发布回执 回执;
+    };
+
+    std::shared_ptr<const int> 会话身份, 候选身份;
+    基础持久运行包::视图 原视图, 冻结视图;
+    std::unique_ptr<基础数据集> 草稿;
+    std::size_t 下一阶段 = 0;
+    std::set<std::pair<稳定编码, 稳定编码>> 写键;
+    std::vector<阶段回执> 回执组;
+
+    bool 可使用(const std::shared_ptr<const int>& 会话) const noexcept {
+        return 会话身份 == 会话 && 草稿 != nullptr;
+    }
+
+    void 失效() noexcept {
+        草稿.reset();
+        原视图.reset();
+        写键.clear();
+        回执组.clear();
+    }
+};
+
+struct 基础候选封存片段::内容 final {
+    std::shared_ptr<const int> 候选身份;
+    std::size_t 阶段;
+    基础封存追加片段 片段;
+    std::vector<std::pair<稳定编码, 稳定编码>> 追加写键;
+    std::vector<std::vector<稳定编码>> 初始字段键;
+};
+
+基础持久追加候选::基础持久追加候选() : 内容_(std::make_unique<内容>()) {}
+基础持久追加候选::~基础持久追加候选() = default;
+
+基础候选封存片段::基础候选封存片段(std::shared_ptr<const 内容> 材料) noexcept
+    : 内容_(std::move(材料)) {}
+
 基础持久运行包::基础持久运行包(std::unique_ptr<基础持久存储> 存储, 视图 初始)
     : 封存身份_(std::make_shared<const int>(0)), 存储_(std::move(存储)), 当前_(std::move(初始)) {}
 
@@ -326,6 +365,249 @@ std::pair<状态, std::unique_ptr<const 基础持久首份候选>> 基础持久�
     return 封存环境.封存原子追加片段(请求);
 }
 
+std::unique_ptr<基础数据集> 基础持久运行包::复制追加草稿(
+    const 基础持久视图& 原视图, const std::shared_ptr<const int>& 片段身份) {
+    auto 草稿 = std::make_unique<基础数据集>();
+    const auto& 原结构 = 原视图.结构();
+    草稿->封存实例身份_ = 片段身份;
+    草稿->下一个编码_ = 原结构.下一个编码_;
+    草稿->节点_ = 原结构.节点_;
+    草稿->外部关系_ = 原结构.外部关系_;
+    草稿->字段关系_ = 原结构.字段关系_;
+    草稿->所属字段索引_ = 原结构.所属字段索引_;
+    草稿->目标字段索引_ = 原结构.目标字段索引_;
+    草稿->入向字段索引_ = 原结构.入向字段索引_;
+    草稿->字段节点索引_ = 原结构.字段节点索引_;
+    草稿->源关系索引_ = 原结构.源关系索引_;
+    草稿->目标关系索引_ = 原结构.目标关系索引_;
+    return 草稿;
+}
+
+std::shared_ptr<基础持久视图> 基础持久运行包::构成追加视图(
+    const 基础持久视图& 原视图, std::unique_ptr<基础数据集> 草稿) {
+    auto 后 = std::shared_ptr<基础持久视图>(new 基础持久视图);
+    后->身份_ = 原视图.数据集身份();
+    后->下一个编码_ = 草稿->下一个编码_;
+    后->结构_ = std::move(草稿);
+    return 后;
+}
+
+std::pair<状态, std::unique_ptr<基础持久追加候选>> 基础持久运行包::开始追加候选(const 视图& 预期) const {
+    const auto 前 = 读取();
+    if (前 != 预期) return {状态::前提已变化, nullptr};
+    if (!前) return {状态::入口拒绝, nullptr};
+    try {
+        auto 候选 = std::unique_ptr<基础持久追加候选>(new 基础持久追加候选);
+        auto& 材料 = *候选->内容_;
+        材料.会话身份 = 封存身份_;
+        材料.候选身份 = std::make_shared<const int>(0);
+        材料.原视图 = 前;
+        材料.草稿 = 复制追加草稿(*前, 材料.候选身份);
+        return {状态::已读取, std::move(候选)};
+    } catch (const std::bad_alloc&) {
+        return {状态::资源失败, nullptr};
+    } catch (const std::length_error&) {
+        return {状态::资源失败, nullptr};
+    }
+}
+
+std::pair<基础节点组追加状态, std::optional<基础候选封存片段>> 基础持久运行包::封存候选片段(
+    const 基础持久追加候选& 候选, const 基础节点组追加请求& 请求,
+    std::span<const 基础候选节点凭据> 引用) const {
+    using S = 基础节点组追加状态;
+    const auto& 材料 = *候选.内容_;
+    if (!材料.可使用(封存身份_) || (请求.新节点组.empty() && 请求.追加字段组.empty())
+        || !请求.预期既有节点组.empty() || !请求.容许新增入向预期组.empty()
+        || !请求.只读预期.字段集合组.empty() || !请求.只读预期.外部关系集合组.empty()
+        || !请求.替换字段组.empty() || !请求.追加外部关系组.empty()
+        || !请求.删除字段关系组.empty() || !请求.删除节点组.empty() || !请求.删除外部关系组.empty()
+        || !请求.窄写字段键组.empty() || !请求.窄关系端点组.empty() || !请求.当前追加字段键组.empty()
+        || !请求.当前字段赋值组.empty() || !请求.当前整数递增组.empty()) return {S::入口拒绝, {}};
+    try {
+        std::set<稳定编码> 提供引用, 实际候选引用;
+        for (const auto& 凭据 : 引用) {
+            if (凭据.候选身份_ != 材料.候选身份 || 凭据.阶段_ >= 材料.下一阶段
+                || 凭据.回执位置_ >= 材料.回执组.size()) return {S::入口拒绝, {}};
+            const auto& 阶段回执 = 材料.回执组[凭据.回执位置_];
+            const auto& 新节点 = 阶段回执.回执.新节点组();
+            if (阶段回执.阶段 != 凭据.阶段_ || 凭据.局部槽_ >= 新节点.size()
+                || 新节点[凭据.局部槽_] != 凭据.编码_ || !提供引用.insert(凭据.编码_).second)
+                return {S::入口拒绝, {}};
+        }
+        const auto 核验节点 = [&](稳定编码 编码) {
+            if (材料.原视图->结构().节点存在(编码)) return true;
+            if (!提供引用.contains(编码) || !材料.草稿->节点存在(编码)) return false;
+            实际候选引用.insert(编码);
+            return true;
+        };
+        const auto 核验内容 = [&](const auto& 值) {
+            const auto* 编码 = std::get_if<稳定编码>(&值);
+            return !编码 || 核验节点(*编码);
+        };
+        for (const auto& 预期 : 请求.预期联合节点组)
+            if (!核验节点(预期.结构.节点.编码)) return {S::入口拒绝, {}};
+        for (const auto& 预期 : 请求.只读预期.节点组)
+            if (!核验节点(预期.编码)) return {S::入口拒绝, {}};
+
+        std::vector<std::pair<稳定编码, 稳定编码>> 追加写键;
+        std::vector<std::vector<稳定编码>> 初始字段键(请求.新节点组.size());
+        追加写键.reserve(请求.追加字段组.size());
+        for (const auto& 字段 : 请求.追加字段组) {
+            if (!核验节点(字段.所属节点) || !核验节点(字段.字段节点) || !核验内容(字段.内容))
+                return {S::入口拒绝, {}};
+            追加写键.emplace_back(字段.所属节点, 字段.字段节点);
+        }
+        for (std::size_t i = 0; i < 请求.新节点组.size(); ++i) {
+            const auto& 节点 = 请求.新节点组[i];
+            if (节点.自键标记) return {S::入口拒绝, {}};
+            auto& 键组 = 初始字段键[i];
+            键组.reserve(节点.字段组.size() + 节点.待解析U64字段.has_value());
+            for (const auto& 字段 : 节点.字段组) {
+                if (!核验节点(字段.字段节点) || !核验内容(字段.内容)) return {S::入口拒绝, {}};
+                键组.push_back(字段.字段节点);
+            }
+            if (const auto& 字段 = 节点.待解析U64字段) {
+                if (!核验节点(字段->字段节点) || !std::ranges::all_of(字段->元素组, 核验内容))
+                    return {S::入口拒绝, {}};
+                键组.push_back(字段->字段节点);
+            }
+        }
+        if (实际候选引用 != 提供引用) return {S::入口拒绝, {}};
+        auto 封存 = 材料.草稿->封存原子追加片段(请求);
+        if (封存.状态 != S::已完成) return {封存.状态, {}};
+        if (!封存.片段) return {S::内部不一致, {}};
+        auto 片段材料 = std::make_shared<基础候选封存片段::内容>(基础候选封存片段::内容{
+            材料.候选身份, 材料.下一阶段, std::move(*封存.片段), std::move(追加写键), std::move(初始字段键)});
+        return {S::已完成, 基础候选封存片段{std::move(片段材料)}};
+    } catch (const std::bad_alloc&) {
+        return {S::资源失败, {}};
+    } catch (const std::length_error&) {
+        return {S::资源失败, {}};
+    }
+}
+
+基础节点组追加状态 基础持久运行包::追加候选阶段(基础持久追加候选& 候选,
+    std::span<const 基础候选封存片段> 片段组) const {
+    using S = 基础节点组追加状态;
+    auto& 材料 = *候选.内容_;
+    if (!材料.可使用(封存身份_)) return S::入口拒绝;
+    const auto 失败 = [&](S 原因) {
+        材料.失效();
+        return 原因;
+    };
+    if (片段组.empty()) return 失败(S::入口拒绝);
+    try {
+        std::vector<基础封存追加片段> 追加片段;
+        追加片段.reserve(片段组.size());
+        for (const auto& 片段 : 片段组) {
+            const auto& 项 = *片段.内容_;
+            if (项.候选身份 != 材料.候选身份 || 项.阶段 != 材料.下一阶段
+                || std::ranges::any_of(项.追加写键, [&](const auto& 键) { return 材料.写键.contains(键); }))
+                return 失败(S::入口拒绝);
+            追加片段.push_back(项.片段);
+        }
+        auto 组合 = 材料.草稿->原子追加封存片段组(追加片段);
+        if (组合.状态 != S::已完成) return 失败(组合.状态);
+        if (组合.片段回执组.size() != 片段组.size()) return 失败(S::内部不一致);
+        for (std::size_t i = 0; i < 片段组.size(); ++i) {
+            const auto& 项 = *片段组[i].内容_;
+            auto& 回执 = 组合.片段回执组[i];
+            const auto& 新节点 = 回执.新节点组();
+            const auto& 初始字段 = 回执.新节点初始字段关系组();
+            if (!回执.对应片段(项.片段) || 新节点.size() != 项.初始字段键.size()
+                || 初始字段.size() != 新节点.size() || 回执.追加字段关系组().size() != 项.追加写键.size())
+                return 失败(S::内部不一致);
+            for (std::size_t j = 0; j < 新节点.size(); ++j) {
+                if (!有效(新节点[j]) || 初始字段[j].size() != 项.初始字段键[j].size())
+                    return 失败(S::内部不一致);
+                for (const auto 键 : 项.初始字段键[j]) 材料.写键.emplace(新节点[j], 键);
+            }
+            材料.写键.insert(项.追加写键.begin(), 项.追加写键.end());
+            材料.回执组.push_back({材料.下一阶段, std::move(回执)});
+        }
+        ++材料.下一阶段;
+        return S::已完成;
+    } catch (const std::bad_alloc&) {
+        return 失败(S::资源失败);
+    } catch (const std::length_error&) {
+        return 失败(S::资源失败);
+    }
+}
+
+std::pair<基础节点组追加状态, std::optional<基础候选节点凭据>> 基础持久运行包::读取候选新节点(
+    const 基础持久追加候选& 候选, const 基础候选封存片段& 片段, std::size_t 局部槽) const {
+    using S = 基础节点组追加状态;
+    const auto& 材料 = *候选.内容_;
+    const auto& 项 = *片段.内容_;
+    if (!材料.可使用(封存身份_) || 项.候选身份 != 材料.候选身份 || 项.阶段 >= 材料.下一阶段)
+        return {S::入口拒绝, {}};
+    for (std::size_t i = 0; i < 材料.回执组.size(); ++i) {
+        const auto& 阶段回执 = 材料.回执组[i];
+        if (阶段回执.阶段 != 项.阶段 || !阶段回执.回执.对应片段(项.片段)) continue;
+        const auto& 节点组 = 阶段回执.回执.新节点组();
+        if (局部槽 >= 节点组.size()) return {S::入口拒绝, {}};
+        基础候选节点凭据 凭据;
+        凭据.候选身份_ = 材料.候选身份;
+        凭据.阶段_ = 项.阶段;
+        凭据.回执位置_ = i;
+        凭据.局部槽_ = 局部槽;
+        凭据.编码_ = 节点组[局部槽];
+        return {S::已完成, 凭据};
+    }
+    return {S::入口拒绝, {}};
+}
+
+std::pair<状态, 基础联合节点查询结果> 基础持久运行包::读取候选节点组(
+    const 基础持久追加候选& 候选, const std::vector<稳定编码>& 节点组) const {
+    using S = 基础结构操作状态;
+    const auto& 材料 = *候选.内容_;
+    if (!材料.可使用(封存身份_)) return {状态::入口拒绝, {}};
+    auto 结果 = 材料.草稿->查询节点组完整结构(节点组);
+    if (结果.状态 == S::已完成) return {状态::已读取, std::move(结果)};
+    if (结果.状态 == S::资源失败) return {状态::资源失败, {S::资源失败, {}}};
+    if (结果.状态 == S::内部不一致) return {状态::内部不一致, {S::内部不一致, {}}};
+    return {状态::结构拒绝, {结果.状态, {}}};
+}
+
+std::pair<状态, std::vector<基础字段关系>> 基础持久运行包::读取候选目标字段(
+    const 基础持久追加候选& 候选, 稳定编码 目标节点, 稳定编码 字段节点) const {
+    const auto& 材料 = *候选.内容_;
+    if (!材料.可使用(封存身份_) || !有效(目标节点) || !有效(字段节点)) return {状态::入口拒绝, {}};
+    if (!材料.草稿->节点存在(目标节点) || !材料.草稿->节点存在(字段节点)) return {状态::结构拒绝, {}};
+    try {
+        return {状态::已读取, 材料.草稿->查询目标字段(目标节点, 字段节点)};
+    } catch (const std::bad_alloc&) {
+        return {状态::资源失败, {}};
+    } catch (const std::length_error&) {
+        return {状态::资源失败, {}};
+    }
+}
+
+状态 基础持久运行包::冻结追加候选(基础持久追加候选& 候选) const {
+    auto& 材料 = *候选.内容_;
+    if (!材料.可使用(封存身份_)) return 状态::入口拒绝;
+    const auto 失败 = [&](状态 原因) {
+        材料.失效();
+        return 原因;
+    };
+    if (材料.回执组.empty()) return 失败(状态::入口拒绝);
+    if (提交中_.test_and_set(std::memory_order_acquire)) return 状态::提交占用;
+    const 提交资格释放 资格{提交中_};
+    if (发布未决_) return 失败(状态::发布结果未知);
+    if (读取() != 材料.原视图) return 失败(状态::前提已变化);
+    try {
+        auto 后 = 构成追加视图(*材料.原视图, std::move(材料.草稿));
+        const auto 变化 = 校验变更(*材料.原视图, *后);
+        if (变化 != 状态::已读取) return 失败(状态::内部不一致);
+        材料.冻结视图 = std::move(后);
+        return 状态::已读取;
+    } catch (const std::bad_alloc&) {
+        return 失败(状态::资源失败);
+    } catch (const std::length_error&) {
+        return 失败(状态::资源失败);
+    }
+}
+
 基础持久追加结果 基础持久运行包::提交追加(
     const 视图& 预期, const std::vector<基础封存追加片段>& 片段组) {
     using 结构状态 = 基础节点组追加状态;
@@ -336,19 +618,7 @@ std::pair<状态, std::unique_ptr<const 基础持久首份候选>> 基础持久�
     if (前 != 预期) return {状态::前提已变化};
     if (!前) return {状态::入口拒绝};
     try {
-        auto 草稿 = std::make_unique<基础数据集>();
-        const auto& 原结构 = 前->结构();
-        草稿->封存实例身份_ = 封存身份_;
-        草稿->下一个编码_ = 原结构.下一个编码_;
-        草稿->节点_ = 原结构.节点_;
-        草稿->外部关系_ = 原结构.外部关系_;
-        草稿->字段关系_ = 原结构.字段关系_;
-        草稿->所属字段索引_ = 原结构.所属字段索引_;
-        草稿->目标字段索引_ = 原结构.目标字段索引_;
-        草稿->入向字段索引_ = 原结构.入向字段索引_;
-        草稿->字段节点索引_ = 原结构.字段节点索引_;
-        草稿->源关系索引_ = 原结构.源关系索引_;
-        草稿->目标关系索引_ = 原结构.目标关系索引_;
+        auto 草稿 = 复制追加草稿(*前, 封存身份_);
 
         auto 组合 = 草稿->原子追加封存片段组(片段组);
         if (组合.状态 != 结构状态::已完成) {
@@ -356,10 +626,7 @@ std::pair<状态, std::unique_ptr<const 基础持久首份候选>> 基础持久�
             return {原因, 组合.状态};
         }
 
-        auto 后 = std::shared_ptr<基础持久视图>(new 基础持久视图);
-        后->身份_ = 前->数据集身份();
-        后->下一个编码_ = 草稿->下一个编码_;
-        后->结构_ = std::move(草稿);
+        auto 后 = 构成追加视图(*前, std::move(草稿));
         const auto 变化 = 校验变更(*前, *后);
         if (变化 == 状态::无变化) return {变化, 组合.状态, std::move(组合.片段回执组)};
         if (变化 != 状态::已读取) return {状态::内部不一致};
