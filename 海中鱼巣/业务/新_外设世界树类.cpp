@@ -144,7 +144,8 @@ std::array<稳定编码, 外设消息结构标记.size()> 读取当前外设消�
 
 // 诊断责任：向上送出资源错误，结构错误返回原状态供调用者收束。
 基础结构操作状态 核验外设消息根字段(
-    const 基础联合节点快照& 快照, 稳定编码 根, 稳定编码 成员键, bool 要求自键) {
+    const 基础联合节点快照& 快照, 稳定编码 根, 稳定编码 成员键, bool 要求自键,
+    std::set<稳定编码>* 成员结果 = nullptr) {
     using S = 基础结构操作状态;
     if (!有效(根) || !有效(成员键) || 根 == 成员键 || 快照.结构.节点.编码 != 根)
         return S::内部不一致;
@@ -163,7 +164,9 @@ std::array<稳定编码, 外设消息结构标记.size()> 读取当前外设消�
                 return S::内部不一致;
         }
     }
-    return 要求自键 && !已见自键 ? S::节点不存在 : S::已完成;
+    if (要求自键 && !已见自键) return S::节点不存在;
+    if (成员结果) *成员结果 = std::move(已见成员);
+    return S::已完成;
 }
 
 基础联合节点快照 读取消息快照(稳定编码 节点, const 基础数据集& 数据 = 全局基础数据集) {
@@ -178,59 +181,55 @@ bool 消息快照相同(const 基础联合节点快照& 左, const 基础联合�
         && 左.入向字段组 == 右.入向字段组 && 左.入向外部关系组 == 右.入向外部关系组
         && 左.出向外部关系组 == 右.出向外部关系组;
 }
-template<class 正文读取>
-std::optional<新外设消息信息> 读取正式消息结构(稳定编码 节点, const 基础数据集& 数据,
-    std::span<const 稳定编码> 字段键, 稳定编码 登记根, 正文读取&& 读取正文,
-    std::vector<基础联合节点快照>* 保护) {
-    const auto 结构 = 数据.查询完整节点结构(节点);
-    if (结构.状态 == 基础结构操作状态::资源失败) throw std::bad_alloc{};
-    if (结构.状态 == 基础结构操作状态::节点不存在) return std::nullopt;
-    if (结构.状态 != 基础结构操作状态::已完成 || !结构.结构)
-        throw std::runtime_error("peripheral message node read failed");
-    // 其它节点和私有空节点不是消息；有消息类型却结构不全是工程故障。
-    const auto 类型字段 = std::find_if(结构.结构->字段组.begin(), 结构.结构->字段组.end(),
-        [&](const auto& 字段) { return 字段.字段节点 == 字段键[0]; });
-    if (类型字段 == 结构.结构->字段组.end() || 类型字段->内容 != 基础字段内容{字段键[11]})
-        return std::nullopt;
-    const auto 消息 = 读取消息快照(节点, 数据);
-    const auto 根 = 读取消息快照(登记根, 数据);
-    const auto 查 = [&](std::size_t 位置) -> const 基础字段内容* {
-        const 基础字段内容* 命中 = nullptr;
-        for (const auto& 字段 : 消息.结构.字段组) if (字段.字段节点 == 字段键[位置]) {
-            if (命中) throw std::runtime_error("peripheral message field duplicated");
-            命中 = &字段.内容;
-        }
-        return 命中;
-    };
-    const auto 取 = [&](std::size_t 位置) -> const 基础字段内容& {
-        const auto* 命中 = 查(位置);
-        if (!命中) throw std::runtime_error("peripheral message field missing");
-        return *命中;
-    };
-    if (std::get<稳定编码>(取(0)) != 字段键[11] || std::get<稳定编码>(取(1)) != 登记根)
+const 基础字段内容* 查唯一外设字段(const 基础节点结构& 结构, 稳定编码 键) {
+    const 基础字段内容* 命中 = nullptr;
+    for (const auto& 字段 : 结构.字段组) {
+        if (字段.字段节点 != 键) continue;
+        if (命中) throw std::runtime_error("peripheral field duplicated");
+        命中 = &字段.内容;
+    }
+    return 命中;
+}
+
+const 基础字段内容& 取外设字段(const 基础节点结构& 结构, 稳定编码 键) {
+    if (const auto* 命中 = 查唯一外设字段(结构, 键)) return *命中;
+    throw std::runtime_error("peripheral field missing");
+}
+
+新外设消息来源键 解码外设消息来源(const 基础节点结构& 消息, std::span<const 稳定编码> 字段键, 稳定编码 登记根) {
+    if (std::get<稳定编码>(取外设字段(消息, 字段键[0])) != 字段键[11]
+        || std::get<稳定编码>(取外设字段(消息, 字段键[1])) != 登记根)
         throw std::runtime_error("peripheral message identity corrupt");
-    std::size_t 持有数 = 0;
-    for (const auto& 字段 : 根.结构.字段组)
-        if (字段.字段节点 == 字段键[10] && 字段.内容 == 基础字段内容{节点}) ++持有数;
-    if (持有数 != 1) throw std::runtime_error("peripheral message source ownership corrupt");
+    新外设消息来源键 来源;
+    来源.公开宿主会话 = std::get<std::string>(std::get<基础值>(取外设字段(消息, 字段键[4])).材料);
+    来源.对话框标识 = std::get<std::string>(std::get<基础值>(取外设字段(消息, 字段键[5])).材料);
+    const auto 方向 = std::get<std::int64_t>(std::get<基础值>(取外设字段(消息, 字段键[6])).材料);
+    const auto& 序号 = std::get<std::vector<std::uint64_t>>(std::get<基础值>(取外设字段(消息, 字段键[7])).材料);
+    if ((方向 != 1 && 方向 != 2 && 方向 != 3) || 序号.size() != 1 || !序号[0]
+        || 来源.公开宿主会话.empty() || 来源.对话框标识.empty())
+        throw std::runtime_error("peripheral message source invalid");
+    来源.方向 = static_cast<新外设消息方向>(方向);
+    来源.来源序号 = 序号[0];
+    return 来源;
+}
+
+template<class 正文读取>
+新外设消息信息 解码外设消息(const 基础节点结构& 消息, std::span<const 稳定编码> 字段键,
+    稳定编码 登记根, 正文读取&& 读取正文) {
+    const auto 节点 = 消息.节点.编码;
+    const auto 查 = [&](std::size_t 位置) { return 查唯一外设字段(消息, 字段键[位置]); };
+    const auto 取 = [&](std::size_t 位置) -> const 基础字段内容& { return 取外设字段(消息, 字段键[位置]); };
     新外设消息信息 结果;
     结果.消息节点 = 节点;
+    结果.来源 = 解码外设消息来源(消息, 字段键, 登记根);
     结果.场景节点 = std::get<稳定编码>(取(2));
     结果.窗口节点 = std::get<稳定编码>(取(3));
-    结果.来源.公开宿主会话 = std::get<std::string>(std::get<基础值>(取(4)).材料);
-    结果.来源.对话框标识 = std::get<std::string>(std::get<基础值>(取(5)).材料);
-    const auto 方向 = std::get<std::int64_t>(std::get<基础值>(取(6)).材料);
-    const auto& 序号 = std::get<std::vector<std::uint64_t>>(std::get<基础值>(取(7)).材料);
-    if ((方向 != 1 && 方向 != 2 && 方向 != 3) || 序号.size() != 1 || !序号[0]
-        || 结果.来源.公开宿主会话.empty() || 结果.来源.对话框标识.empty())
-        throw std::runtime_error("peripheral message source invalid");
-    结果.来源.方向 = static_cast<新外设消息方向>(方向);
     const auto* 回应 = 查(接收回应字段);
     const auto* 对应输出 = 查(发送对应输出字段);
     const auto* 问题 = 查(输出关联问题字段);
     const auto* 绑定人 = 查(接纳会话绑定人字段);
     const auto* 身份自述 = 查(本窗身份自述字段);
-    if (消息.结构.字段组.size() != 10 + static_cast<std::size_t>(回应 != nullptr)
+    if (消息.字段组.size() != 10 + static_cast<std::size_t>(回应 != nullptr)
             + static_cast<std::size_t>(对应输出 != nullptr) + static_cast<std::size_t>(问题 != nullptr)
             + static_cast<std::size_t>(绑定人 != nullptr) + static_cast<std::size_t>(身份自述 != nullptr)
         || ((回应 || 绑定人 || 身份自述) && 结果.来源.方向 != 新外设消息方向::接收)
@@ -262,7 +261,6 @@ std::optional<新外设消息信息> 读取正式消息结构(稳定编码 节�
         if (!有效(定义) || 定义 == 节点) throw std::runtime_error("peripheral identity claim source invalid");
         结果.本窗身份自述语言定义 = 定义;
     }
-    结果.来源.来源序号 = 序号[0];
     结果.正文材料节点 = std::get<稳定编码>(取(8));
     结果.正式记录时间 = {新状态时间语义::实例绝对UTC,
         std::get<std::int64_t>(std::get<基础值>(取(9)).材料)};
@@ -272,6 +270,30 @@ std::optional<新外设消息信息> 读取正式消息结构(稳定编码 节�
         || !新_语言类::严格UTF8字节串有效(*文本) || 结果.正式记录时间.纳秒 < 0)
         throw std::runtime_error("peripheral message body/time corrupt");
     结果.UTF8正文 = *文本;
+    return 结果;
+}
+
+template<class 正文读取>
+std::optional<新外设消息信息> 读取正式消息结构(稳定编码 节点, const 基础数据集& 数据,
+    std::span<const 稳定编码> 字段键, 稳定编码 登记根, 正文读取&& 读取正文,
+    std::vector<基础联合节点快照>* 保护) {
+    const auto 结构 = 数据.查询完整节点结构(节点);
+    if (结构.状态 == 基础结构操作状态::资源失败) throw std::bad_alloc{};
+    if (结构.状态 == 基础结构操作状态::节点不存在) return std::nullopt;
+    if (结构.状态 != 基础结构操作状态::已完成 || !结构.结构)
+        throw std::runtime_error("peripheral message node read failed");
+    // 其它节点和私有空节点不是消息；有消息类型却结构不全是工程故障。
+    const auto 类型字段 = std::find_if(结构.结构->字段组.begin(), 结构.结构->字段组.end(),
+        [&](const auto& 字段) { return 字段.字段节点 == 字段键[0]; });
+    if (类型字段 == 结构.结构->字段组.end() || 类型字段->内容 != 基础字段内容{字段键[11]})
+        return std::nullopt;
+    const auto 消息 = 读取消息快照(节点, 数据);
+    const auto 根 = 读取消息快照(登记根, 数据);
+    std::size_t 持有数 = 0;
+    for (const auto& 字段 : 根.结构.字段组)
+        if (字段.字段节点 == 字段键[10] && 字段.内容 == 基础字段内容{节点}) ++持有数;
+    if (持有数 != 1) throw std::runtime_error("peripheral message source ownership corrupt");
+    auto 结果 = 解码外设消息(消息.结构, 字段键, 登记根, std::forward<正文读取>(读取正文));
     // 入口读取仅定位不可变端点；全部保护来自一次L1联合读取，不能把正常的
     // 其它消息追加导致的根变化当作消息损坏，也不跨批拼接保护快照。
     const auto 批 = 数据.查询节点组完整结构(
@@ -296,36 +318,23 @@ std::optional<新外设消息信息> 读取正式消息(
         return 消息值服务 ? 消息值服务->获取特征值(正文) : std::nullopt;
     }, 保护);
 }
-新外设网页交互确认结果 读取窗口确认(
+template<class 查挂接, class 查确认>
+新外设网页交互确认结果 读取窗口确认结构(
     const 新外设对话框定位& 定位, std::string_view 会话, std::string_view 对话框,
-    const 基础联合节点快照& 窗口, std::span<const 稳定编码> 字段键 = 交互确认字段,
-    const 基础数据集& 数据 = 全局基础数据集) {
+    const 基础联合节点快照& 窗口, std::span<const 稳定编码> 字段键,
+    查挂接&& 唯一挂接, 查确认&& 读取确认) {
     using S = 新外设事实状态;
     using K = 交互确认键;
-    const auto 查字段 = [&](const auto& 字段组, K 键) -> const 基础字段内容* {
-        const 基础字段内容* 值 = nullptr;
-        for (const auto& 字段 : 字段组) {
-            if (字段.字段节点 != 字段键[static_cast<std::size_t>(键)]) continue;
-            if (值) throw std::logic_error("duplicate peripheral interaction confirmation field");
-            值 = &字段.内容;
-        }
-        return 值;
-    };
     if (窗口.结构.节点.编码 != 定位.窗口节点)
         throw std::logic_error("peripheral confirmation window identity mismatch");
-    const auto* 确认引用 = 查字段(窗口.结构.字段组,K::窗口确认);
+    const auto 挂接键 = 字段键[static_cast<std::size_t>(K::窗口确认)];
+    const auto* 确认引用 = 查唯一外设字段(窗口.结构, 挂接键);
     if (!确认引用) return {S::未找到};
     const auto ID = std::get<稳定编码>(*确认引用);
-    if (&数据 != &全局基础数据集) {
-        const auto 反向 = 数据.查询目标字段(ID, 字段键[static_cast<std::size_t>(K::窗口确认)]);
-        if (反向.size() != 1 || 反向.front().所属节点 != 定位.窗口节点
-            || 反向.front().内容 != 基础字段内容{ID})
-            throw std::logic_error("peripheral confirmation attachment mismatch");
-    }
-    const auto 确认 = 读取消息快照(ID, 数据);
+    if (!唯一挂接(ID, 挂接键)) throw std::logic_error("peripheral confirmation attachment mismatch");
+    const auto& 确认 = 读取确认(ID);
     const auto 取 = [&](K 键) -> const 基础字段内容& {
-        if (const auto* 值 = 查字段(确认.结构.字段组,键)) return *值;
-        throw std::logic_error("missing peripheral interaction confirmation field");
+        return 取外设字段(确认.结构, 字段键[static_cast<std::size_t>(键)]);
     };
     const auto 时间 = std::get<std::int64_t>(std::get<基础值>(取(K::时间)).材料);
     if (确认.结构.字段组.size()!=5 || 时间<=0
@@ -335,6 +344,56 @@ std::optional<新外设消息信息> 读取正式消息(
         || std::get<std::string>(std::get<基础值>(取(K::对话框)).材料)!=对话框)
         throw std::logic_error("peripheral interaction confirmation source mismatch");
     return {S::已完成,ID,定位.场景节点,定位.窗口节点,时间};
+}
+
+bool 单一外设挂接(std::span<const 基础字段关系> 字段组, 稳定编码 宿主, 稳定编码 目标) {
+    return 字段组.size() == 1 && 字段组.front().所属节点 == 宿主 && 字段组.front().内容 == 基础字段内容{目标};
+}
+
+新外设网页交互确认结果 读取窗口确认(
+    const 新外设对话框定位& 定位, std::string_view 会话, std::string_view 对话框,
+    const 基础联合节点快照& 窗口, std::span<const 稳定编码> 字段键 = 交互确认字段,
+    const 基础数据集& 数据 = 全局基础数据集) {
+    return 读取窗口确认结构(定位, 会话, 对话框, 窗口, 字段键, [&](稳定编码 确认, 稳定编码 挂接键) {
+        return &数据 == &全局基础数据集 || 单一外设挂接(数据.查询目标字段(确认, 挂接键), 定位.窗口节点, 确认);
+    }, [&](稳定编码 确认) { return 读取消息快照(确认, 数据); });
+}
+
+std::vector<基础联合节点读取项> 读取外设候选节点组(const 基础持久运行包& 会话,
+    const 基础持久追加候选& 候选, const std::vector<稳定编码>& 节点组, std::optional<稳定编码> 可缺节点 = {}) {
+    auto [状态, 结果] = 会话.读取候选节点组(候选, 节点组);
+    if (状态 == 基础持久状态::资源失败) throw std::bad_alloc{};
+    if (状态 != 基础持久状态::已读取 || 结果.状态 != 基础结构操作状态::已完成
+        || 结果.节点组.size() != 节点组.size()) throw std::logic_error("peripheral candidate snapshot unavailable");
+    for (const auto& 项 : 结果.节点组) {
+        if (!项.快照 && 项.查询节点 == 可缺节点) continue;
+        if (!项.快照 || 项.快照->结构.节点.编码 != 项.查询节点)
+            throw std::logic_error("peripheral candidate snapshot missing node");
+    }
+    return std::move(结果.节点组);
+}
+
+const 基础联合节点快照& 取外设候选快照(const std::vector<基础联合节点读取项>& 节点组, 稳定编码 节点) {
+    const auto 项 = std::ranges::find(节点组, 节点, &基础联合节点读取项::查询节点);
+    if (项 == 节点组.end() || !项->快照) throw std::logic_error("peripheral candidate snapshot identity mismatch");
+    return *项->快照;
+}
+
+std::vector<基础字段关系> 读取外设候选挂接(const 基础持久运行包& 会话,
+    const 基础持久追加候选& 候选, 稳定编码 目标, 稳定编码 键) {
+    auto [状态, 字段] = 会话.读取候选目标字段(候选, 目标, 键);
+    if (状态 == 基础持久状态::资源失败) throw std::bad_alloc{};
+    if (状态 != 基础持久状态::已读取) throw std::logic_error("peripheral candidate attachment unavailable");
+    return 字段;
+}
+
+std::optional<新特征值信息> 解码外设候选正文(const 基础节点结构& 结构, const 新特征值快照解码结构& 键) {
+    if (结构.字段组.size() != 3) throw std::logic_error("peripheral candidate body shape invalid");
+    auto 值 = 新_特征值类::解码特征值快照(结构, 键);
+    if (值.状态 != 新特征值快照解码状态::已解码 || !值.信息 || 值.信息->节点 != 结构.节点.编码
+        || 值.信息->物理类型 != 材料物理类型::UTF8字符串)
+        throw std::logic_error("peripheral candidate body value invalid");
+    return std::move(值.信息);
 }
 
 class 外设消息身份读取器 final : public 特征消息成员读取接口 {
@@ -903,6 +962,250 @@ std::pair<基础持久状态, std::vector<新外设交互场景读取>>
     } catch (...) {
         return 核同({{S::结构不一致}, {}});
     }
+}
+
+新外设候选接收票据::新外设候选接收票据(const 新_外设世界树类* 所有者,
+    std::shared_ptr<const 基础持久视图> 预期, 基础候选封存片段 片段, 新外设对话框定位 定位,
+    新外设网页交互确认结果 确认, 新外设消息信息 预期消息)
+    : 所有者_(所有者), 预期_(std::move(预期)), 片段_(std::move(片段)), 定位_(定位), 确认_(确认),
+      预期消息_(std::move(预期消息)) {}
+
+std::optional<新外设候选接收状态> 新_外设世界树类::核验候选接收上下文已加锁(
+    const std::shared_ptr<基础持久运行包>& 会话, const std::shared_ptr<const 基础持久视图>& 预期,
+    const 基础持久追加候选& 候选, const 外设持久只读结构* 已读结构) const {
+    using S = 新外设候选接收状态;
+    using P = 基础持久状态;
+    if (!会话 || !持久只读_ || 持久只读_->会话 != 会话.get())
+        return 已读结构 ? S::前提已变化 : S::未绑定;
+    if ((已读结构 && *持久只读_ != *已读结构)
+        || 基础持久运行包::读取已绑定会话(全局基础数据集) != 会话) return S::前提已变化;
+    const auto 基线 = 会话->核验候选基线(候选, 预期);
+    if (基线 == P::前提已变化) return S::前提已变化;
+    if (基线 != P::已读取) return S::入口拒绝;
+    if (持久开窗发布未决_) return S::发布结果未知;
+    return std::nullopt;
+}
+
+新外设候选接收准备结果 新_外设世界树类::准备候选接收消息(
+    const std::shared_ptr<const 基础持久视图>& 预期, const 基础持久追加候选& 候选,
+    const 新外设候选接收请求& 请求) const noexcept {
+    using S = 新外设候选接收状态;
+    using B = 基础结构操作状态;
+    using A = 基础节点组追加状态;
+    using P = 基础持久状态;
+    using V = 新特征值保护读取状态;
+    const auto& 来源 = 请求.来源;
+    const auto& 定位 = 请求.定位;
+    const auto& 时间 = 请求.接收时间;
+    const auto* 正式正文 = std::get_if<稳定编码>(&请求.正文引用);
+    const auto* 前段正文 = std::get_if<基础候选节点凭据>(&请求.正文引用);
+    const auto 正文节点 = 正式正文 ? *正式正文 : 前段正文 ? 前段正文->编码() : 稳定编码{};
+    if (!预期 || !有效(正文节点) || !有效(定位.场景节点) || !有效(定位.窗口节点)
+        || 来源.公开宿主会话.empty() || 来源.对话框标识.empty() || 请求.UTF8正文.empty()
+        || !新_语言类::严格UTF8字节串有效(来源.公开宿主会话) || !新_语言类::严格UTF8字节串有效(来源.对话框标识)
+        || !新_语言类::严格UTF8字节串有效(请求.UTF8正文) || 来源.方向 != 新外设消息方向::接收 || !来源.来源序号
+        || 时间.语义 != 新状态时间语义::实例绝对UTC || 时间.纳秒 < 0 || 请求.回应输出 || 请求.接纳会话绑定人)
+        return {S::入口拒绝};
+    std::shared_ptr<基础持久运行包> 会话;
+    外设持久只读结构 结构;
+    const auto 完成 = [&](新外设候选接收准备结果 结果) noexcept -> 新外设候选接收准备结果 {
+        try {
+            if (会话) {
+                std::lock_guard 锁(外设互斥);
+                if (const auto 失败 = 核验候选接收上下文已加锁(会话, 预期, 候选, 结构.会话 ? &结构 : nullptr))
+                    return {*失败};
+            }
+            return 结果;
+        } catch (...) { return {S::结构不一致}; }
+    };
+    try {
+        会话 = 基础持久运行包::读取已绑定会话(全局基础数据集);
+        const auto& 数据 = 预期->结构();
+        基础联合节点快照 原窗口;
+        新外设网页交互确认结果 确认;
+        {
+            std::lock_guard 锁(外设互斥);
+            if (const auto 失败 = 核验候选接收上下文已加锁(会话, 预期, 候选)) return {*失败};
+            结构 = *持久只读_;
+            const auto [窗状态, 窗组] = 读取当前权威外设窗口组已加锁(*预期, 结构, 定位.场景节点);
+            if (const auto 失败 = 核验候选接收上下文已加锁(会话, 预期, 候选, &结构)) return {*失败};
+            if (窗状态 == P::前提已变化) return {S::前提已变化};
+            if (窗状态 == P::资源失败) return {S::资源失败};
+            if (窗状态 != P::已读取 || 窗组.size() > 1) return {S::结构不一致};
+            if (窗组.empty()) return {S::窗口未找到};
+            const auto& 窗来源 = 窗组.front().来源;
+            if (窗来源.定位 != 定位 || 窗来源.公开宿主会话 != 来源.公开宿主会话
+                || 窗来源.对话框标识 != 来源.对话框标识) return {S::入口拒绝};
+            if (!定位.接收消息特征) return {S::结构不一致};
+            原窗口 = 读取消息快照(定位.窗口节点, 数据);
+            const auto 确认键 = std::span{结构.键}.subspan(消息字段.size(), 交互确认字段.size());
+            确认 = 读取窗口确认(定位, 来源.公开宿主会话, 来源.对话框标识, 原窗口, 确认键, 数据);
+            if (const auto 失败 = 核验候选接收上下文已加锁(会话, 预期, 候选, &结构)) return {*失败};
+            if (确认.状态 == 新外设事实状态::未找到) return {S::未确认};
+            if (确认.状态 != 新外设事实状态::已完成 || !确认.确认) return {S::结构不一致};
+        }
+        const auto 字段键 = std::span{结构.键}.first(消息字段.size());
+        const auto 根节点 = 结构.键.back();
+        const auto 原根 = 读取消息快照(根节点, 数据);
+        std::set<稳定编码> 成员;
+        if (核验外设消息根字段(原根, 根节点, 字段键[10], true, &成员) != B::已完成)
+            return 完成({S::结构不一致});
+        const auto 候选保护 = 读取外设候选节点组(*会话, 候选,
+            {根节点, 定位.场景节点, 定位.窗口节点, *确认.确认, 正文节点}, 正文节点);
+        const auto 正文项 = std::ranges::find(候选保护, 正文节点, &基础联合节点读取项::查询节点);
+        if (正文项 == 候选保护.end()) return 完成({S::结构不一致});
+        if (!正文项->快照) return 完成({S::入口拒绝});
+        if (取外设候选快照(候选保护, 根节点).结构.字段组 != 原根.结构.字段组
+            || !消息快照相同(取外设候选快照(候选保护, 定位.窗口节点), 原窗口)
+            || !消息快照相同(取外设候选快照(候选保护, 定位.场景节点), 读取消息快照(定位.场景节点, 数据))
+            || !消息快照相同(取外设候选快照(候选保护, *确认.确认), 读取消息快照(*确认.确认, 数据)))
+            return 完成({S::结构不一致});
+
+        const auto 值键 = 读取恢复特征值结构(*预期);
+        if (值键.状态 != V::已读取)
+            return 完成({值键.状态 == V::资源失败 ? S::资源失败 : S::结构不一致});
+        const auto& 候选正文结构 = 正文项->快照->结构;
+        const auto 正文 = 解码外设候选正文(候选正文结构, 值键.解码结构());
+        if (正文->材料 != 新特征值材料{请求.UTF8正文}) return 完成({S::入口拒绝});
+        const auto 基线正文 = 数据.查询完整节点结构(正文节点);
+        if (基线正文.状态 == B::资源失败) return 完成({S::资源失败});
+        if (正式正文) {
+            if (基线正文.状态 != B::已完成 || !基线正文.结构 || 基线正文.结构->节点.编码 != 正文节点
+                || 基线正文.结构->字段组 != 候选正文结构.字段组) return 完成({S::入口拒绝});
+        } else if (基线正文.状态 != B::节点不存在 || 正文节点.值 < 预期->下一个编码()) {
+            return 完成({S::入口拒绝});
+        }
+
+        std::optional<基础节点结构> 同源结构;
+        for (const auto 节点 : 成员) {
+            auto 读回 = 数据.查询完整节点结构(节点);
+            if (读回.状态 == B::资源失败) return 完成({S::资源失败});
+            if (读回.状态 != B::已完成 || !读回.结构 || 读回.结构->节点.编码 != 节点)
+                return 完成({S::结构不一致});
+            const auto 原来源 = 解码外设消息来源(*读回.结构, 字段键, 根节点);
+            if (!新_语言类::严格UTF8字节串有效(原来源.公开宿主会话)
+                || !新_语言类::严格UTF8字节串有效(原来源.对话框标识)) return 完成({S::结构不一致});
+            if (原来源 != 来源) continue;
+            if (同源结构) return 完成({S::结构不一致});
+            同源结构 = std::move(读回.结构);
+        }
+        if (同源结构) {
+            auto 同源消息 = 解码外设消息(*同源结构, 字段键, 根节点, [&](稳定编码 编码) {
+                const auto 读回 = 数据.查询完整节点结构(编码);
+                if (读回.状态 == B::资源失败) throw std::bad_alloc{};
+                if (读回.状态 != B::已完成 || !读回.结构 || 读回.结构->节点.编码 != 编码)
+                    throw std::logic_error("peripheral original body unavailable");
+                return 解码外设候选正文(*读回.结构, 值键.解码结构());
+            });
+            if (前段正文 || 同源消息.场景节点 != 定位.场景节点 || 同源消息.窗口节点 != 定位.窗口节点
+                || 同源消息.正文材料节点 != 正文节点 || 同源消息.UTF8正文 != 请求.UTF8正文
+                || 同源消息.回应消息节点 || 同源消息.接纳会话绑定人) return 完成({S::来源冲突});
+            const auto 消息组 = 读取外设候选节点组(*会话, 候选, {同源消息.消息节点});
+            if (取外设候选快照(消息组, 同源消息.消息节点).结构.字段组 != 同源结构->字段组)
+                return 完成({S::结构不一致});
+            return 完成({S::复用原消息, {}, std::move(同源消息)});
+        }
+
+        基础节点组追加请求 写入;
+        auto& 消息 = 写入.新节点组.emplace_back();
+        消息.字段组 = {{字段键[0], 字段键[11]}, {字段键[1], 根节点}, {字段键[2], 定位.场景节点},
+            {字段键[3], 定位.窗口节点}, {字段键[4], 基础值{来源.公开宿主会话}},
+            {字段键[5], 基础值{来源.对话框标识}}, {字段键[6], 基础值{static_cast<std::int64_t>(来源.方向)}},
+            {字段键[7], 基础值{std::vector<std::uint64_t>{来源.来源序号}}}, {字段键[8], 正文节点},
+            {字段键[9], 基础值{时间.纳秒}}};
+        写入.追加字段组.push_back({根节点, 字段键[10], 基础组内节点引用{0}});
+        for (const auto& 项 : 候选保护) 写入.预期联合节点组.push_back(*项.快照);
+        for (const auto 键 : 字段键.first(12)) 写入.只读预期.节点组.push_back({键});
+        const auto 附加凭据 = 前段正文 ? std::span<const 基础候选节点凭据>{前段正文, 1}
+            : std::span<const 基础候选节点凭据>{};
+        auto [封存状态, 片段] = 会话->封存候选片段(候选, 写入, 附加凭据);
+        if (封存状态 == A::入口拒绝) return 完成({S::入口拒绝});
+        if (封存状态 == A::资源失败) return 完成({S::资源失败});
+        if (封存状态 != A::已完成 || !片段) return 完成({S::结构不一致});
+        新外设消息信息 预期消息{{}, 定位.场景节点, 定位.窗口节点, 正文节点, 来源, 请求.UTF8正文, 时间};
+        return 完成({S::已封存, 新外设候选接收票据{this, 预期, std::move(*片段), 定位, 确认, std::move(预期消息)}});
+    } catch (const std::bad_alloc&) { return 完成({S::资源失败}); }
+    catch (const std::length_error&) { return 完成({S::资源失败}); }
+    catch (...) { return 完成({S::结构不一致}); }
+}
+
+新外设候选接收读回结果 新_外设世界树类::读取候选接收消息(
+    const std::shared_ptr<const 基础持久视图>& 预期, const 基础持久追加候选& 候选,
+    const 新外设候选接收票据& 票据) const noexcept {
+    using S = 新外设候选接收状态;
+    using A = 基础节点组追加状态;
+    using V = 新特征值保护读取状态;
+    if (!预期 || 票据.所有者_ != this || 票据.预期_ != 预期) return {S::入口拒绝};
+    std::shared_ptr<基础持久运行包> 会话;
+    外设持久只读结构 结构;
+    const auto 完成 = [&](新外设候选接收读回结果 结果) noexcept -> 新外设候选接收读回结果 {
+        try {
+            if (会话) {
+                std::lock_guard 锁(外设互斥);
+                if (const auto 失败 = 核验候选接收上下文已加锁(会话, 预期, 候选, 结构.会话 ? &结构 : nullptr))
+                    return {*失败};
+            }
+            return 结果;
+        } catch (...) { return {S::结构不一致}; }
+    };
+    try {
+        会话 = 基础持久运行包::读取已绑定会话(全局基础数据集);
+        {
+            std::lock_guard 锁(外设互斥);
+            if (const auto 失败 = 核验候选接收上下文已加锁(会话, 预期, 候选)) return {*失败};
+            结构 = *持久只读_;
+        }
+        const auto [凭据状态, 凭据] = 会话->读取候选新节点(候选, 票据.片段(), 0);
+        if (凭据状态 == A::资源失败) return 完成({S::资源失败});
+        if (凭据状态 == A::入口拒绝) return 完成({S::入口拒绝});
+        if (凭据状态 != A::已完成 || !凭据 || !有效(凭据->编码())) return 完成({S::结构不一致});
+        const auto 节点 = 凭据->编码();
+        const auto 字段键 = std::span{结构.键}.first(消息字段.size());
+        const auto 确认键 = std::span{结构.键}.subspan(消息字段.size(), 交互确认字段.size());
+        const auto 根节点 = 结构.键.back();
+        const auto 第一次 = 读取外设候选节点组(*会话, 候选, {节点});
+        const auto& 消息结构 = 取外设候选快照(第一次, 节点).结构;
+        const auto 场景 = std::get<稳定编码>(取外设字段(消息结构, 字段键[2]));
+        const auto 窗口 = std::get<稳定编码>(取外设字段(消息结构, 字段键[3]));
+        const auto 正文 = std::get<稳定编码>(取外设字段(消息结构, 字段键[8]));
+        const auto& 原 = 票据.预期消息_;
+        if (场景 != 原.场景节点 || 窗口 != 原.窗口节点 || 正文 != 原.正文材料节点 || !票据.确认_.确认)
+            return 完成({S::结构不一致});
+        const auto 批 = 读取外设候选节点组(*会话, 候选, {节点, 场景, 窗口, 正文, *票据.确认_.确认});
+        if (取外设候选快照(批, 节点).结构.字段组 != 消息结构.字段组) return 完成({S::结构不一致});
+        const auto 定位结构未变 = [&](稳定编码 编码) {
+            const auto 基线 = 读取消息快照(编码, 预期->结构());
+            const auto& 实际 = 取外设候选快照(批, 编码);
+            // 新消息会取得场景和窗口的入向字段引用，归属边和原字段仍保持一致。
+            return 实际.结构.字段组 == 基线.结构.字段组 && 实际.入向外部关系组 == 基线.入向外部关系组
+                && 实际.出向外部关系组 == 基线.出向外部关系组;
+        };
+        if (!定位结构未变(场景) || !定位结构未变(窗口)) return 完成({S::结构不一致});
+        if (!单一外设挂接(读取外设候选挂接(*会话, 候选, 节点, 字段键[10]), 根节点, 节点))
+            return 完成({S::结构不一致});
+
+        const auto 值键 = 读取恢复特征值结构(*预期);
+        if (值键.状态 != V::已读取)
+            return 完成({值键.状态 == V::资源失败 ? S::资源失败 : S::结构不一致});
+        auto 消息 = 解码外设消息(消息结构, 字段键, 根节点, [&](稳定编码 编码) {
+            return 解码外设候选正文(取外设候选快照(批, 编码).结构, 值键.解码结构());
+        });
+        if (消息.来源 != 原.来源 || 消息.UTF8正文 != 原.UTF8正文 || 消息.正式记录时间 != 原.正式记录时间
+            || 消息.回应消息节点 || 消息.对应输出消息节点 || 消息.关联问题
+            || 消息.接纳会话绑定人 || 消息.本窗身份自述语言定义) return 完成({S::结构不一致});
+        const auto& 定位 = 票据.定位_;
+        const auto 确认 = 读取窗口确认结构(定位, 原.来源.公开宿主会话, 原.来源.对话框标识,
+            取外设候选快照(批, 窗口), 确认键,
+            [&](稳定编码 确认节点, 稳定编码 挂接键) {
+                return 单一外设挂接(读取外设候选挂接(*会话, 候选, 确认节点, 挂接键), 窗口, 确认节点);
+            }, [&](稳定编码 确认节点) -> const 基础联合节点快照& { return 取外设候选快照(批, 确认节点); });
+        if (确认.状态 != 新外设事实状态::已完成 || 确认.确认 != 票据.确认_.确认
+            || 确认.场景 != 票据.确认_.场景 || 确认.窗口 != 票据.确认_.窗口
+            || 确认.确认UTC纳秒 != 票据.确认_.确认UTC纳秒) return 完成({S::结构不一致});
+        return 完成({S::已读取, 新外设候选接收读回材料{std::move(消息), 定位, 确认, *凭据}});
+    } catch (const std::bad_alloc&) { return 完成({S::资源失败}); }
+    catch (const std::length_error&) { return 完成({S::资源失败}); }
+    catch (...) { return 完成({S::结构不一致}); }
 }
 
 std::optional<稳定编码> 新_外设世界树类::获取输出队列特征类型() const noexcept {
