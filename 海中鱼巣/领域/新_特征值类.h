@@ -1,16 +1,20 @@
 #pragma once
 
+#include <array>
 #include <cstdint>
 #include <memory>
 #include <optional>
 #include <span>
 #include <string>
+#include <string_view>
 #include <variant>
 #include <vector>
 
 #include "../核心/基础数据集.h"
 
 namespace 海中鱼巣 {
+
+class 基础持久视图;
 
 // 这里只区分材料的物理形状，不承载业务特征类型、单位、区间或概念。
 enum class 材料物理类型 : std::int64_t {
@@ -78,6 +82,21 @@ enum class 新特征值运行恢复状态 : std::uint8_t {
     已恢复 = 1, 精确复用, 未绑定, 格式不支持, 结构不一致, 前提已变化, 资源失败
 };
 
+enum class 新开窗值准备状态 : std::uint8_t {
+    已准备 = 1, 输入拒绝, 未绑定, 前提已变化, 格式不支持,
+    缺少空U64, 结构不一致, 资源失败
+};
+
+struct 新开窗值准备材料 final {
+    std::array<std::variant<稳定编码, 基础组内节点引用>, 2> 身份值;
+    稳定编码 空U64;
+};
+
+struct 新开窗值准备结果 final {
+    新开窗值准备状态 状态 = 新开窗值准备状态::输入拒绝;
+    std::optional<新开窗值准备材料> 材料;
+};
+
 class 新_特征值类 final {
 public:
     // 基础数据集必须比本对象存活更久。
@@ -92,6 +111,11 @@ public:
     // 建立本类共享的类型节点与字段节点；重复调用不会重复建立。
     bool 初始化() noexcept;
     新特征值运行恢复状态 恢复当前权威() noexcept;
+    // 仅为同一开窗组合准备材料，正式编码以组合发布回执为准。
+    新开窗值准备结果 准备开窗身份材料(
+        const std::shared_ptr<const 基础持久视图>& 视图,
+        const std::array<std::string_view, 2>& 身份,
+        基础节点组追加请求& 请求) const noexcept;
 
     // 二维按 y * 边长 + x、三维按 (z * 边长 + y) * 边长 + x 排列位，x 最快变化。
     // 压缩层逐级按占用 OR 汇总。规范化全零描述直接保存为原始材料。
