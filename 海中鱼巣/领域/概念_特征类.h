@@ -1,5 +1,6 @@
 #pragma once
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <optional>
@@ -18,6 +19,7 @@ namespace 海中鱼巣 {
 class 概念_名称关系类;
 class 概念_特征类;
 class 基础持久视图;
+class 新_外设世界树类;
 class 新_存在类;
 class 新_特征类;
 class 新消息待发表凭据;
@@ -689,6 +691,18 @@ struct 特征分类关系保护结果 final {
     std::optional<特征分类关系信息> 信息;
     std::vector<基础联合节点快照> 完整保护组;
 };
+enum class 新开窗特征概念准备状态 : std::uint8_t {
+    已准备 = 1, 输入拒绝, 未绑定, 前提已变化, 匹配冲突, 结构不一致, 资源失败
+};
+struct 新开窗特征概念准备材料 final {
+    std::array<std::variant<稳定编码, 基础组内节点引用>, 9> 最终概念;
+    std::optional<基础封存追加片段> 既有计数;
+};
+struct 新开窗特征概念准备结果 final {
+    新开窗特征概念准备状态 状态 = 新开窗特征概念准备状态::输入拒绝;
+    std::optional<新开窗特征概念准备材料> 材料;
+};
+
 class 概念_特征类 final : public 正式概念身份读取接口 {
 public:
     ~概念_特征类() noexcept override;
@@ -878,6 +892,10 @@ public:
 
 private:
     friend class 新_特征类;
+    friend class 新_外设世界树类;
+    新开窗特征概念准备结果 准备开窗首值所属概念(const 基础持久视图&,
+        const std::array<稳定编码, 9>&, const std::array<特征概念定义, 9>&,
+        const 新开窗值准备材料&, const 特征消息成员读取接口&, 基础节点组追加请求&) const noexcept;
     std::tuple<基础结构操作状态, 稳定编码, bool> 读取恢复特征类型头(
         const 基础持久视图&, 稳定编码 FC) const noexcept;
     基础片段封存结果 封存新增先天实例计数(std::uint32_t 槽, 稳定编码 概念, std::size_t 数量) const;

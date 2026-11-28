@@ -153,6 +153,8 @@ public:
     // 绑定消息成员提供者，调用方须释放领域锁。
     特征概念值域比较结果 比较当前权威消息集合值域(const 基础持久视图&,
         const 特征概念值域& 左, const 特征概念值域& 右) const noexcept;
+    新开窗特征概念准备结果 准备开窗首值所属概念(const 基础持久视图&,
+        const 新开窗值准备材料&, 基础节点组追加请求&) const noexcept;
     新外设接收记录完整结果 读取场景当前及指定接收记录(
         std::span<const std::string> 活跃会话, std::span<const 稳定编码> 续办消息) const noexcept;
     // 已核验消息来源的窗口接收数量变化。时间只描述实际接收，不描述正文。

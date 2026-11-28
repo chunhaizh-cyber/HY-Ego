@@ -18,6 +18,7 @@
 #include <stdexcept>
 #include <string_view>
 #include <thread>
+#include <type_traits>
 #include <utility>
 
 namespace 海中鱼巣 {
@@ -6307,6 +6308,276 @@ bool 概念_特征类::是特征概念节点(稳定编码 节点) const noexcept
     } catch (const std::bad_alloc&) { return 核同({S::资源失败}); }
     catch (const std::length_error&) { return 核同({S::资源失败}); }
     catch (...) { return 核同({S::内部不一致}); }
+}
+
+新开窗特征概念准备结果 概念_特征类::准备开窗首值所属概念(const 基础持久视图& 视图,
+    const std::array<稳定编码, 9>& 类型, const std::array<特征概念定义, 9>& 预期,
+    const 新开窗值准备材料& 值, const 特征消息成员读取接口& 成员, 基础节点组追加请求& 请求) const noexcept {
+    using S = 新开窗特征概念准备状态;
+    using B = 基础结构操作状态;
+    using A = 基础节点组追加状态;
+    using M = 特征概念材料物理类型;
+    using V = 材料物理类型;
+    using R = 特征概念值域关系;
+    using 区间组 = std::vector<特征概念I64闭区间>;
+    using 引用组 = std::vector<稳定编码>;
+    std::shared_ptr<基础持久运行包> 会话;
+    const auto 失败 = [&](S 状态) -> 新开窗特征概念准备结果 {
+        return {会话 && 会话->读取().get() != &视图 ? S::前提已变化 : 状态};
+    };
+    try {
+        会话 = 基础持久运行包::读取已绑定会话(全局基础数据集);
+        if (!会话) return {S::未绑定};
+        if (会话->读取().get() != &视图) return {S::前提已变化};
+        struct 概念键组 final {
+            稳定编码 类别根, 类型字段, 类型, 材料, 单位, 比较, 聚合, 整数域, 材料域, 计数;
+            稳定编码 适用范围, 定义来源, 正式整数关联;
+        } 键;
+        {
+            std::lock_guard 锁(特征概念树互斥);
+            if (恢复概念持有者 != this) return 失败(S::未绑定);
+            键 = {特征概念树, 节点类型字段, 特征概念节点类型, 材料类型字段, 单位字段,
+                比较规则字段, 聚合规则字段, I64值域字段, 非I64值域字段, 当前引用实例数字段,
+                子类型适用存在概念字段, 子类型定义来源字段, 正式I64类型关联字段};
+        }
+        if (std::set<稳定编码>(类型.begin(), 类型.end()).size() != 类型.size()
+            || std::ranges::any_of(类型, [](auto 节点) { return !有效(节点); })) return 失败(S::输入拒绝);
+
+        const auto& 数据 = 视图.结构();
+        const auto 值结构 = 读取恢复特征值结构(视图);
+        if (值结构.状态 == 新特征值保护读取状态::资源失败) return 失败(S::资源失败);
+        if (值结构.状态 != 新特征值保护读取状态::已读取) return 失败(S::结构不一致);
+        const auto 值键 = 值结构.解码结构();
+        const auto 读原值 = [&](稳定编码 节点) -> 新特征值信息 {
+            const auto 读 = 数据.查询完整节点结构(节点);
+            if (读.状态 == B::资源失败) throw S::资源失败;
+            if (读.状态 != B::已完成 || !读.结构) throw S::结构不一致;
+            auto 解码 = 新_特征值类::解码特征值快照(*读.结构, 值键);
+            if (解码.状态 != 新特征值快照解码状态::已解码 || !解码.信息 || 解码.信息->节点 != 节点)
+                throw S::结构不一致;
+            return std::move(*解码.信息);
+        };
+        const auto 空材料 = 读原值(值.空U64);
+        const auto* 空组 = std::get_if<std::vector<std::uint64_t>>(&空材料.材料);
+        if (空材料.物理类型 != V::U64数组 || !空组 || !空组->empty()) return 失败(S::输入拒绝);
+        std::map<稳定编码, V> 已读类型{{值.空U64, V::U64数组}};
+        for (const auto& 身份 : 值.身份值) {
+            if (const auto* 节点 = std::get_if<稳定编码>(&身份)) {
+                const auto 文本 = 读原值(*节点);
+                if (文本.物理类型 != V::UTF8字符串 || std::get<std::string>(文本.材料).empty())
+                    return 失败(S::输入拒绝);
+                已读类型.emplace(*节点, V::UTF8字符串);
+            } else {
+                const auto 槽 = std::get<基础组内节点引用>(身份).索引;
+                if (槽 >= 请求.新节点组.size()) return 失败(S::输入拒绝);
+                const auto& 字段 = 请求.新节点组[槽].字段组;
+                const auto 有内容 = [&](稳定编码 字段键, const auto& 内容) {
+                    return std::ranges::count_if(字段, [&](const auto& 项) {
+                        const auto* 实际 = std::get_if<std::decay_t<decltype(内容)>>(&项.内容);
+                        return 项.字段节点 == 字段键 && 实际 && *实际 == 内容;
+                    }) == 1;
+                };
+                if (字段.size() != 3 || !有内容(值键.节点类型字段, 值键.特征值类型节点)
+                    || !有内容(值键.材料物理类型字段, 基础值{static_cast<std::int64_t>(V::UTF8字符串)}))
+                    return 失败(S::输入拒绝);
+                const auto 正文 = std::ranges::find(字段, 值键.原始材料字段, &基础组内初始字段::字段节点);
+                const auto* 内容 = 正文 == 字段.end() ? nullptr : std::get_if<基础值>(&正文->内容);
+                const auto* 文本 = 内容 ? std::get_if<std::string>(&内容->材料) : nullptr;
+                if (!文本 || 文本->empty()) return 失败(S::输入拒绝);
+            }
+        }
+
+        const auto 取联合 = [&](稳定编码 节点) {
+            auto 批 = 数据.查询节点组完整结构({节点});
+            if (批.状态 == B::资源失败) throw S::资源失败;
+            if (批.状态 != B::已完成 || 批.节点组.size() != 1 || !批.节点组.front().快照
+                || 批.节点组.front().快照->结构.节点.编码 != 节点) throw S::结构不一致;
+            return std::move(*批.节点组.front().快照);
+        };
+        const auto 取定义 = [&](稳定编码 节点, 稳定编码 根, const 特征概念定义& 根定义) {
+            if (会话->读取().get() != &视图) throw S::前提已变化;
+            auto 读 = 读取特征概念定义保护(节点);
+            if (会话->读取().get() != &视图 || 读.前提已变化) throw S::前提已变化;
+            if (读.状态 == B::资源失败) throw S::资源失败;
+            if (读.状态 != B::已完成 || !读.信息 || 读.信息->定义.节点 != 节点
+                || 读.信息->类型根 != 根 || 读.信息->实例所属特征类型 != 根) throw S::结构不一致;
+            auto& 定义 = 读.信息->定义;
+            if (定义.材料类型 != 根定义.材料类型 || 定义.单位 != 根定义.单位
+                || 定义.比较规则 != 根定义.比较规则 || 定义.聚合规则 != 根定义.聚合规则)
+                throw S::结构不一致;
+            if (定义.材料类型 == M::I64标量) {
+                if (!std::holds_alternative<区间组>(定义.值域)) throw S::结构不一致;
+            } else if (!std::holds_alternative<特征概念全材料值域>(定义.值域)) {
+                const auto* 组 = std::get_if<引用组>(&定义.值域);
+                if (!组 || 组->empty()) throw S::结构不一致;
+                const auto 值类型 = 定义.材料类型 == M::UTF8字符串 ? V::UTF8字符串 : V::U64数组;
+                for (auto 材料 : *组) {
+                    if (!已读类型.contains(材料)) 已读类型.emplace(材料, 读原值(材料).物理类型);
+                    if (已读类型.at(材料) != 值类型) throw S::结构不一致;
+                }
+            }
+            return std::move(定义.值域);
+        };
+
+        auto 候选请求 = 请求;
+        基础节点组追加请求 计数请求;
+        新开窗特征概念准备材料 材料{};
+        const auto 保留引用 = [&](稳定编码 节点) {
+            auto& 组 = 候选请求.只读预期.节点组;
+            if (std::ranges::find(组, 节点, &基础节点::编码) == 组.end()) 组.push_back({节点});
+        };
+        const auto 增加既有计数 = [&](稳定编码 节点) {
+            auto 快照 = 取联合(节点);
+            const auto 同键 = [&](const auto& 字段) { return 字段.字段节点 == 键.计数; };
+            const auto 字段 = std::ranges::find_if(快照.结构.字段组, 同键);
+            if (字段 == 快照.结构.字段组.end() || 字段->所属节点 != 节点
+                || std::find_if(std::next(字段), 快照.结构.字段组.end(), 同键) != 快照.结构.字段组.end())
+                throw S::结构不一致;
+            const auto* 原值 = std::get_if<基础值>(&字段->内容);
+            const auto* 数 = 原值 ? std::get_if<std::int64_t>(&原值->材料) : nullptr;
+            if (!数 || *数 < 0 || *数 == (std::numeric_limits<std::int64_t>::max)()) throw S::结构不一致;
+            计数请求.替换字段组.push_back({字段->编码, 基础值{*数 + 1}});
+            计数请求.预期联合节点组.push_back(std::move(快照));
+            保留引用(节点);
+        };
+
+        for (std::size_t i = 0; i < 类型.size(); ++i) {
+            const auto 根 = 类型[i];
+            const auto& 规则 = 预期[i];
+            const auto 父边 = 数据.查询目标关系(根, 基础外部关系类型::父子);
+            if (父边.size() != 1 || 父边.front().源节点 != 键.类别根 || 父边.front().角色或顺序 != 0)
+                throw S::结构不一致;
+            auto 根域 = 取定义(根, 根, 规则);
+            if (根域 != 规则.值域) throw S::结构不一致;
+            if (i == 3 || i == 5) {
+                材料.最终概念[i] = 根;
+                增加既有计数(根);
+                continue;
+            }
+            const bool 整数 = 规则.材料类型 == M::I64标量;
+            const bool 消息 = 规则.比较规则 == 特征概念比较规则::消息集合身份判等;
+            const auto 原值引用 = i < 2 ? 值.身份值[i] : decltype(值.身份值)::value_type{值.空U64};
+            const auto* 既有值 = std::get_if<稳定编码>(&原值引用);
+            特征概念值域 首域 = 整数 ? 特征概念值域{区间组{{0, 0}}}
+                : 特征概念值域{既有值 ? 引用组{*既有值} : 引用组{}};
+            const auto 比较域 = [&](const 特征概念值域& 左, const 特征概念值域& 右) {
+                if (消息) {
+                    const auto 关系 = 比较当前权威消息集合值域(视图, 左, 右, 成员);
+                    if (关系.状态 == 特征概念规则状态::前提已变化) throw S::前提已变化;
+                    if (关系.状态 == 特征概念规则状态::资源失败) throw S::资源失败;
+                    if (关系.状态 == 特征概念规则状态::读取接口未装配) throw S::未绑定;
+                    if (关系.状态 != 特征概念规则状态::已完成 || !关系.关系) throw S::结构不一致;
+                    return *关系.关系;
+                }
+                if (左 == 右) return R::相等;
+                if (整数) return I64值域包含(std::get<区间组>(左), std::get<区间组>(右)) ? R::左包含右 : R::分离;
+                if (std::holds_alternative<特征概念全材料值域>(左)) return R::左包含右;
+                if (std::holds_alternative<特征概念全材料值域>(右)) return R::右包含左;
+                const auto& a = std::get<引用组>(左);
+                const auto& b = std::get<引用组>(右);
+                return std::includes(a.begin(), a.end(), b.begin(), b.end()) ? R::左包含右 : R::分离;
+            };
+            struct 概念候选 final {
+                稳定编码 节点;
+                特征概念值域 域;
+                std::optional<std::size_t> 父;
+            };
+            std::vector<概念候选> 组{{根, std::move(根域), {}}};
+            std::set<稳定编码> 已见{根};
+            std::optional<std::size_t> 准确;
+            std::vector<std::size_t> 最小尺度项;
+            auto 最小尺度 = (std::numeric_limits<std::uint64_t>::max)();
+            for (std::size_t j = 0; j < 组.size(); ++j) {
+                const auto 节点 = 组[j].节点;
+                const auto 关系 = 整数 || 既有值 ? 比较域(组[j].域, 首域) : j == 0 ? R::左包含右 : R::分离;
+                if (关系 == R::相等) {
+                    if (准确) throw S::匹配冲突;
+                    准确 = j;
+                } else if (关系 == R::左包含右) {
+                    auto 尺度 = (std::numeric_limits<std::uint64_t>::max)();
+                    if (整数) {
+                        const auto 宽度 = I64命中区间宽度(std::get<区间组>(组[j].域), 0);
+                        if (!宽度) throw S::结构不一致;
+                        尺度 = *宽度;
+                    } else if (const auto* 引用 = std::get_if<引用组>(&组[j].域)) 尺度 = 引用->size();
+                    if (尺度 < 最小尺度) { 最小尺度 = 尺度; 最小尺度项.clear(); }
+                    if (尺度 == 最小尺度) 最小尺度项.push_back(j);
+                }
+                for (const auto& 边 : 数据.查询源关系(节点, 基础外部关系类型::父子)) {
+                    if (边.角色或顺序 != 0 || !有效(边.目标节点) || !已见.insert(边.目标节点).second)
+                        throw S::结构不一致;
+                    const auto 反向 = 数据.查询目标关系(边.目标节点, 基础外部关系类型::父子);
+                    if (反向.size() != 1 || 反向.front() != 边) throw S::结构不一致;
+                    const auto 适用 = 数据.查询字段(边.目标节点, 键.适用范围);
+                    const auto 来源 = 数据.查询字段(边.目标节点, 键.定义来源);
+                    if (!适用.empty() || !来源.empty()) {
+                        if (!整数 || 适用.size() != 1 || 来源.size() != 1
+                            || !读取唯一节点字段(边.目标节点, 键.适用范围, 数据)
+                            || !读取唯一节点字段(边.目标节点, 键.定义来源, 数据)
+                            || !读取唯一节点字段(根, 键.正式整数关联, 数据)) throw S::结构不一致;
+                        continue;
+                    }
+                    auto 子域 = 取定义(边.目标节点, 根, 规则);
+                    if (比较域(组[j].域, 子域) != R::左包含右) throw S::结构不一致;
+                    组.push_back({边.目标节点, std::move(子域), j});
+                }
+            }
+            if (准确) {
+                const auto 节点 = 组[*准确].节点;
+                材料.最终概念[i] = 节点;
+                增加既有计数(节点);
+                continue;
+            }
+            std::vector<std::size_t> 同级候选;
+            for (auto j : 最小尺度项) {
+                const auto 有后代 = std::ranges::any_of(最小尺度项, [&](std::size_t k) {
+                    for (auto 父 = 组[k].父; 父; 父 = 组[*父].父) if (*父 == j) return true;
+                    return false;
+                });
+                if (!有后代) 同级候选.push_back(j);
+            }
+            std::optional<稳定编码> 上位;
+            for (auto j : 同级候选) {
+                if (std::ranges::any_of(同级候选, [&](std::size_t k) {
+                        return j != k && 比较域(组[j].域, 组[k].域) == R::左包含右;
+                    })) continue;
+                if (上位) throw S::匹配冲突;
+                上位 = 组[j].节点;
+            }
+            if (!上位) throw S::结构不一致;
+
+            const 基础组内节点引用 槽{候选请求.新节点组.size()};
+            基础组内新节点 新概念{{{键.类型字段, 键.类型},
+                {键.材料, 基础值{static_cast<std::int64_t>(规则.材料类型)}},
+                {键.比较, 基础值{static_cast<std::int64_t>(规则.比较规则)}},
+                {键.聚合, 基础值{static_cast<std::int64_t>(规则.聚合规则)}},
+                {键.计数, 基础值{std::int64_t{1}}}}};
+            if (整数) 新概念.字段组.push_back({键.整数域, 基础值{std::vector<std::int64_t>{0, 0}}});
+            else 新概念.字段组.push_back({键.材料域, std::visit([](auto x) -> 基础组内字段内容 { return x; }, 原值引用)});
+            if (规则.单位) { 新概念.字段组.push_back({键.单位, *规则.单位}); 保留引用(*规则.单位); }
+            if (!整数 && 既有值) 保留引用(*既有值);
+            保留引用(键.类型);
+            保留引用(*上位);
+            // 底座要求本片段明确持有既有父边端点。
+            if (std::ranges::find(候选请求.窄关系端点组, *上位) == 候选请求.窄关系端点组.end())
+                候选请求.窄关系端点组.push_back(*上位);
+            候选请求.新节点组.push_back(std::move(新概念));
+            候选请求.追加外部关系组.push_back({*上位, 槽, 基础外部关系类型::父子, 0});
+            材料.最终概念[i] = 槽;
+        }
+
+        auto 封存 = 会话->封存追加(计数请求);
+        if (封存.状态 == A::资源失败) return 失败(S::资源失败);
+        if (封存.状态 != A::已完成 || !封存.片段) return 失败(S::结构不一致);
+        材料.既有计数 = std::move(封存.片段);
+        std::lock_guard 锁(特征概念树互斥);
+        if (恢复概念持有者 != this || 会话->读取().get() != &视图) return {S::前提已变化};
+        std::swap(请求, 候选请求);
+        return {S::已准备, std::move(材料)};
+    } catch (S 状态) { return 失败(状态); }
+    catch (const std::bad_alloc&) { return 失败(S::资源失败); }
+    catch (const std::length_error&) { return 失败(S::资源失败); }
+    catch (...) { return 失败(S::结构不一致); }
 }
 
 特征概念值域比较结果 概念_特征类::比较值域(

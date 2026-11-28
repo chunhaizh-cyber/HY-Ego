@@ -594,25 +594,54 @@ namespace {
     catch (...) { return 核同(S::内部不一致); }
 }
 
+namespace {
+class 当前视图成员读取器 final : public 特征消息成员读取接口 {
+public:
+    当前视图成员读取器(const 新_外设世界树类& 外设, const 基础持久视图& 视图) noexcept
+        : 外设_(外设), 视图_(视图) {}
+
+    特征消息成员读取结果 读取消息集合成员身份(稳定编码 节点) const noexcept override {
+        auto 读回 = 外设_.读取当前权威网页消息成员(视图_, 节点);
+        if (读回.状态 != 特征概念规则状态::读取接口未装配) return 读回;
+        return 外设词典记录类::读取当前权威词典消息成员(视图_, 节点);
+    }
+
+private:
+    const 新_外设世界树类& 外设_;
+    const 基础持久视图& 视图_;
+};
+}
+
 特征概念值域比较结果 新_外设世界树类::比较当前权威消息集合值域(const 基础持久视图& 视图,
     const 特征概念值域& 左, const 特征概念值域& 右) const noexcept {
-    class 当前视图成员读取器 final : public 特征消息成员读取接口 {
-    public:
-        当前视图成员读取器(const 新_外设世界树类& 外设, const 基础持久视图& 视图) noexcept
-            : 外设_(外设), 视图_(视图) {}
-
-        特征消息成员读取结果 读取消息集合成员身份(稳定编码 节点) const noexcept override {
-            auto 读回 = 外设_.读取当前权威网页消息成员(视图_, 节点);
-            if (读回.状态 != 特征概念规则状态::读取接口未装配) return 读回;
-            return 外设词典记录类::读取当前权威词典消息成员(视图_, 节点);
-        }
-
-    private:
-        const 新_外设世界树类& 外设_;
-        const 基础持久视图& 视图_;
-    } 读取器(*this, 视图);
-
+    const 当前视图成员读取器 读取器(*this, 视图);
     return 概念_特征类::比较当前权威消息集合值域(视图, 左, 右, 读取器);
+}
+
+新开窗特征概念准备结果 新_外设世界树类::准备开窗首值所属概念(const 基础持久视图& 视图,
+    const 新开窗值准备材料& 值, 基础节点组追加请求& 请求) const noexcept {
+    using S = 新开窗特征概念准备状态;
+    try {
+        const auto 会话 = 基础持久运行包::读取已绑定会话(全局基础数据集);
+        if (!会话) return {S::未绑定};
+        if (会话->读取().get() != &视图) return {S::前提已变化};
+        std::array<稳定编码, 9> 类型{};
+        {
+            std::lock_guard 锁(外设互斥);
+            if (!持久只读_) return {S::未绑定};
+            if (持久只读_->会话 != 会话.get()) return {S::前提已变化};
+            const auto& 结构 = *持久只读_;
+            const auto 消息位置 = std::ranges::copy(结构.类型, 类型.begin()).out;
+            std::ranges::copy(结构.消息类型, 消息位置);
+            类型.back() = 结构.输出队列类型;
+        }
+        std::array<特征概念定义, 9> 预期;
+        for (std::size_t i = 0; i < 预期.size(); ++i) 预期[i] = 外设窗口类型定义(i);
+        const 当前视图成员读取器 读取器(*this, 视图);
+        return 服务_.特征概念服务.准备开窗首值所属概念(视图, 类型, 预期, 值, 读取器, 请求);
+    } catch (const std::bad_alloc&) { return {S::资源失败}; }
+    catch (const std::length_error&) { return {S::资源失败}; }
+    catch (...) { return {S::结构不一致}; }
 }
 
 新世界初始化结果 新_外设世界树类::初始化() noexcept {
