@@ -4187,16 +4187,42 @@ std::optional<接收需求认知观察> 接收需求认知服务::推进一次(s
             } else if(known.状态!=新需求操作状态::需求不存在)throw std::logic_error("same-source demand lookup failed");
             {
                 进入步骤("映射正式需求目标");
-                if (!known.信息 && d.语言世界.是自然语言场景存在(projected.目标存在))
-                    throw 推进中断{阶段::D映射受阻,"语言场景目标缺内部世界正式对应"};
-                const auto target=映射目标(d,projected,stop);
+                const bool 是发给自我的请求 = out.受请求者 && out.受请求者 == context.已绑定自我;
+                auto 映射投影 = projected;
+                bool 已取首次同窗目标 = false;
+                if (d.语言世界.是自然语言场景存在(projected.目标存在)) {
+                    if (known.信息) {
+                        if (known.信息->首次主体来源) {
+                            const auto& 既有目标 = known.信息->已知目标;
+                            if (!既有目标 || !既有目标->目标存在节点 || !有效(*既有目标->目标存在节点))
+                                throw std::logic_error("same-source demand did not retain its target identity");
+                            映射投影.目标存在 = *既有目标->目标存在节点;
+                        }
+                    } else {
+                        if (!是发给自我的请求)
+                            throw 推进中断{阶段::D映射受阻,"语言场景目标缺内部世界正式对应"};
+                        const auto 对应 = d.需求.读取首次同窗需求目标(m.消息节点, projected.目标存在, *out.受请求者);
+                        if (对应.状态 == 新需求操作状态::资源失败) 资源();
+                        if (对应.状态 == 新需求操作状态::前提已变化) 漂移();
+                        if (对应.状态 == 新需求操作状态::目标内容依赖未就绪)
+                            throw 推进中断{阶段::资源延后,"同窗正式目标的读取依赖未就绪"};
+                        if (对应.状态 != 新需求操作状态::已找到)
+                            throw 推进中断{阶段::D映射受阻,"同窗服务对象尚无正式登记或目标对应"};
+                        映射投影.目标存在 = 对应.主体;
+                        已取首次同窗目标 = true;
+                    }
+                }
+                const auto target=映射目标(d,映射投影,stop);
                 if(stop.stop_requested())throw 推进中断{阶段::停止未完成,"停止后不进入需求发表"};
                 进入步骤("发表同源被认知需求");
                 const auto created=d.需求.建立或取得接收认知需求(
-                    {source,target,需求信息节点,out.受请求者 == context.已绑定自我 && out.受请求者.has_value()},
+                    {source,target,需求信息节点,是发给自我的请求},
                     d.语言,d.特征,d.语言世界);
                 if(created.状态==新需求操作状态::资源失败)资源();if(created.状态==新需求操作状态::前提已变化)漂移();
                 if(created.状态==新需求操作状态::目标内容依赖未就绪)throw 推进中断{阶段::资源延后,"需求目标内容依赖未就绪，保留原认知进度等待重试"};
+                if (已取首次同窗目标 && (created.状态 == 新需求操作状态::认知来源不合法
+                        || created.状态 == 新需求操作状态::同来源目标冲突))
+                    throw 推进中断{阶段::D映射拒绝,"首次同窗目标或需求来源与正式依据不符"};
                 if((created.状态!=新需求操作状态::已建立&&created.状态!=新需求操作状态::已复用)||!created.需求节点)
                     throw std::logic_error("same-source demand publication failed");
                 // 同源D即使上次已发表，也必须经原owner补齐五F再报告阶段完成。
