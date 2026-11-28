@@ -65,12 +65,18 @@ struct 基础候选封存片段::内容 final {
         基础字段内容 新内容;
     };
 
+    struct 父边材料 final {
+        稳定编码 父;
+        std::size_t 子槽;
+    };
+
     std::shared_ptr<const int> 候选身份;
     std::size_t 阶段;
     基础封存追加片段 片段;
     std::vector<std::pair<稳定编码, 稳定编码>> 追加写键;
     std::vector<std::vector<稳定编码>> 初始字段键;
     std::vector<替换材料> 替换组;
+    std::vector<父边材料> 父边组;
 };
 
 基础持久追加候选::基础持久追加候选() : 内容_(std::make_unique<内容>()) {}
@@ -432,7 +438,6 @@ std::pair<基础节点组追加状态, std::optional<基础候选封存片段>> 
         || (请求.新节点组.empty() && 请求.追加字段组.empty() && 请求.替换字段组.empty())
         || !请求.预期既有节点组.empty() || !请求.容许新增入向预期组.empty()
         || !请求.只读预期.字段集合组.empty() || !请求.只读预期.外部关系集合组.empty()
-        || !请求.追加外部关系组.empty()
         || !请求.删除字段关系组.empty() || !请求.删除节点组.empty() || !请求.删除外部关系组.empty()
         || !请求.窄写字段键组.empty() || !请求.窄关系端点组.empty() || !请求.当前追加字段键组.empty()
         || !请求.当前字段赋值组.empty() || !请求.当前整数递增组.empty()) return {S::入口拒绝, {}};
@@ -461,6 +466,25 @@ std::pair<基础节点组追加状态, std::optional<基础候选封存片段>> 
             if (!核验节点(预期.结构.节点.编码)) return {S::入口拒绝, {}};
         for (const auto& 预期 : 请求.只读预期.节点组)
             if (!核验节点(预期.编码)) return {S::入口拒绝, {}};
+
+        std::vector<基础候选封存片段::内容::父边材料> 父边组;
+        if (!请求.追加外部关系组.empty()) {
+            std::set<稳定编码> 联合预期节点;
+            for (const auto& 预期 : 请求.预期联合节点组)
+                联合预期节点.insert(预期.结构.节点.编码);
+            std::set<std::size_t> 已挂子槽;
+            父边组.reserve(请求.追加外部关系组.size());
+            for (const auto& 边 : 请求.追加外部关系组) {
+                const auto* 父 = std::get_if<稳定编码>(&边.源节点);
+                const auto* 子 = std::get_if<基础组内节点引用>(&边.目标节点);
+                if (边.类型 != 基础外部关系类型::父子 || 边.角色或顺序 != 0
+                    || !父 || !有效(*父) || !联合预期节点.contains(*父)
+                    || !子 || 子->索引 >= 请求.新节点组.size() || !已挂子槽.insert(子->索引).second)
+                    return {S::入口拒绝, {}};
+                // 父端已随完整联合预期核验节点身份并计入凭据消费。
+                父边组.push_back({*父, 子->索引});
+            }
+        }
 
         std::vector<std::pair<稳定编码, 稳定编码>> 追加写键;
         std::vector<std::vector<稳定编码>> 初始字段键(请求.新节点组.size());
@@ -511,7 +535,7 @@ std::pair<基础节点组追加状态, std::optional<基础候选封存片段>> 
         }
         auto 片段材料 = std::make_shared<基础候选封存片段::内容>(基础候选封存片段::内容{
             材料.候选身份, 材料.下一阶段, std::move(*封存.片段),
-            std::move(追加写键), std::move(初始字段键), std::move(替换组)});
+            std::move(追加写键), std::move(初始字段键), std::move(替换组), std::move(父边组)});
         return {S::已完成, 基础候选封存片段{std::move(片段材料)}};
     } catch (const std::bad_alloc&) {
         return {S::资源失败, {}};
@@ -553,9 +577,21 @@ std::pair<基础节点组追加状态, std::optional<基础候选封存片段>> 
             auto& 回执 = 组合.片段回执组[i];
             const auto& 新节点 = 回执.新节点组();
             const auto& 初始字段 = 回执.新节点初始字段关系组();
+            const auto& 外部边 = 回执.追加外部关系组();
             if (!回执.对应片段(项.片段) || 新节点.size() != 项.初始字段键.size()
-                || 初始字段.size() != 新节点.size() || 回执.追加字段关系组().size() != 项.追加写键.size())
+                || 初始字段.size() != 新节点.size() || 回执.追加字段关系组().size() != 项.追加写键.size()
+                || 外部边.size() != 项.父边组.size())
                 return 失败(S::内部不一致);
+            for (std::size_t j = 0; j < 外部边.size(); ++j) {
+                const auto 编码 = 外部边[j];
+                const auto& 预期 = 项.父边组[j];
+                if (!有效(编码) || 预期.子槽 >= 新节点.size() || !有效(新节点[预期.子槽]))
+                    return 失败(S::内部不一致);
+                const auto 位置 = 材料.草稿->外部关系_.find(编码.值);
+                const 基础外部关系 应有{编码, 预期.父, 新节点[预期.子槽], 基础外部关系类型::父子, 0};
+                if (位置 == 材料.草稿->外部关系_.end() || 位置->second != 应有)
+                    return 失败(S::内部不一致);
+            }
             // 私有草稿由同一候选同步串行使用，按原关系编码直接读回，避免复制字段内容。
             for (const auto& 替换 : 项.替换组) {
                 const auto& 旧 = 替换.旧字段;
