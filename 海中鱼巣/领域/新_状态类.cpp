@@ -1,13 +1,17 @@
 #include "新_状态类.h"
+#include "新_场景类.h"
+#include "新_特征值.恢复.h"
 #include "数据操作.执行结果参与.h"
 #include "恢复.服务对象所有者.h"
 #include "../核心/容错检查.h"
 
 #include <algorithm>
 #include <array>
+#include <chrono>
 #include <limits>
 #include <map>
 #include <mutex>
+#include <set>
 #include <thread>
 #include <stdexcept>
 #include <type_traits>
@@ -174,44 +178,37 @@ std::optional<新状态信息> 解码状态内容(const 基础数据集& 数据,
         ? S::已读取 : S::结构不一致;
 }
 
-新状态持久读取结果 读取持久状态节点(const 基础数据集& 数据,
+新状态持久读取状态 读取持久状态身份(const 基础数据集& 数据,
     std::span<const 稳定编码> 键, 稳定编码 节点) {
     using S = 新状态持久读取状态;
-    if (!有效(节点) || !数据.查询节点(节点)) return {S::状态不存在};
+    if (!有效(节点) || !数据.查询节点(节点)) return S::状态不存在;
     const auto 类型组 = 数据.查询字段(节点, 键[0]);
-    if (类型组.empty()) return {S::状态不存在};
-    const auto* 类型 = 类型组.size() == 1
-        ? std::get_if<稳定编码>(&类型组.front().内容) : nullptr;
-    if (!类型 || !有效(*类型) || !数据.查询节点(*类型)) return {S::结构不一致};
-    if (*类型 != 键[1]) return {S::状态不存在};
-    auto 信息 = 解码状态内容(数据, 键, 节点);
-    if (!信息) return {S::结构不一致};
-    return {S::已读取, std::move(信息)};
+    if (类型组.empty()) return S::状态不存在;
+    const auto* 类型 = 类型组.size() == 1 ? std::get_if<稳定编码>(&类型组.front().内容) : nullptr;
+    if (!类型 || !有效(*类型) || !数据.查询节点(*类型)) return S::结构不一致;
+    return *类型 == 键[1] ? S::已读取 : S::状态不存在;
 }
 
-新存在状态持久读取结果 读取持久存在状态(const 基础持久视图& 视图, 稳定编码 E) {
+enum class 持久状态形状 { 旧, 新, 异常 };
+
+持久状态形状 读取持久状态形状(const 基础数据集& 数据, std::span<const 稳定编码> 键,
+    稳定编码 形成键, 稳定编码 节点) {
+    using S = 持久状态形状;
+    const auto E = 数据.查询字段(节点, 键[2]).size();
+    const auto FC = 数据.查询字段(节点, 键[4]).size();
+    const auto 形成 = 有效(形成键) ? 数据.查询字段(节点, 形成键).size() : 0;
+    if (E == 1 && FC == 1 && 形成 == 0) return S::旧;
+    if (E == 0 && FC == 0 && 形成 == 1) return S::新;
+    return S::异常;
+}
+
+新状态持久读取状态 映射持久状态依赖(基础持久状态 状态) noexcept {
     using S = 新状态持久读取状态;
-    const auto 结构 = 读取恢复服务状态结构(视图);
-    const auto 键状态 = 映射状态结构读回(结构);
-    if (键状态 != S::已读取) return {键状态};
-    const auto& 数据 = 视图.结构();
-    if (!有效(E) || !数据.查询节点(E)) return {S::材料不完整};
-
-    std::vector<稳定编码> 候选组;
-    for (const auto& 字段 : 数据.查询目标字段(E, 结构.节点组[2]))
-        候选组.push_back(字段.所属节点);
-    std::sort(候选组.begin(), 候选组.end());
-    候选组.erase(std::unique(候选组.begin(), 候选组.end()), 候选组.end());
-
-    新存在状态持久读取结果 结果{S::已读取};
-    for (const auto 节点 : 候选组) {
-        auto 项 = 读取持久状态节点(数据, 结构.节点组, 节点);
-        if (项.状态 == S::状态不存在) continue;
-        if (项.状态 != S::已读取) return {项.状态};
-        if (项.信息->被描述存在节点 != E) return {S::结构不一致};
-        结果.信息组.push_back(std::move(*项.信息));
+    switch (状态) {
+    case 基础持久状态::前提已变化: return S::前提已变化;
+    case 基础持久状态::资源失败: return S::资源失败;
+    default: return S::结构不一致;
     }
-    return 结果;
 }
 
 稳定编码 写入准确值字段(
@@ -384,6 +381,76 @@ std::pair<基础结构操作状态, 稳定编码>
     } catch (...) {
         return {已提交 ? S::发布后内部不一致 : S::结构冲突};
     }
+}
+
+基础持久状态 新_状态类::准备开窗首状态(const 基础持久视图& 视图,
+    基础节点组追加请求& 请求, const std::array<基础组内节点引用, 2>& 主体,
+    const std::array<基础组内节点引用, 9>& 特征, const std::array<新状态强时间, 4>& 事实时间,
+    std::array<基础组内节点引用, 7>& 状态, std::int64_t& 首次形成UTC) const {
+    using S = 基础持久状态;
+    using B = 基础结构操作状态;
+    const auto 结构 = 读取恢复服务状态结构(视图);
+    const auto [形成状态, 形成键] = 读取持久状态首次形成UTC键(视图);
+    if (结构.状态 == B::资源失败 || 形成状态 == B::资源失败) return S::资源失败;
+    if (结构.状态 != B::已完成 || 结构.节点组.size() != 状态自键组.size()
+        || 形成状态 != B::已完成
+        || std::ranges::find(结构.节点组, 形成键) != 结构.节点组.end()) return S::结构冲突;
+    if (std::ranges::any_of(事实时间, [](const auto& 项) {
+            return 项.语义 != 新状态时间语义::实例绝对UTC || 项.纳秒 < 0;
+        })) return S::入口拒绝;
+    std::array<新开窗候选首值, 7> 首值;
+    const auto 读取 = 特征服务_.读取开窗候选首值(视图, 请求, 主体, 特征, 首值);
+    if (读取 != S::已读取) return 读取;
+    const auto 形成时间 = std::chrono::duration_cast<std::chrono::nanoseconds>(
+        std::chrono::system_clock::now().time_since_epoch()).count();
+    if (形成时间 < 0) return S::结构冲突;
+    const auto& 键 = 结构.节点组;
+    for (const auto n : {键[0], 键[1], 键[3], 键[5], 键[6], 键[7], 形成键})
+        请求.只读预期.节点组.push_back({n});
+    for (std::size_t i = 0; i < 首值.size(); ++i) {
+        const auto& 项 = 首值[i];
+        const auto 值 = std::visit([](auto 内容) -> 基础组内字段内容 {
+            if constexpr (std::is_same_v<decltype(内容), std::int64_t>) return 基础值{内容};
+            else return 内容;
+        }, 项.准确值);
+        if (const auto* n = std::get_if<稳定编码>(&值)) 请求.只读预期.节点组.push_back({*n});
+        状态[i] = {请求.新节点组.size()};
+        请求.新节点组.push_back({{{键[0], 键[1]}, {键[3], 项.特征}, {键[5], 值},
+            {键[6], 编码强时间(事实时间[i < 4 ? 0 : i - 3])}, {形成键, 基础值{形成时间}},
+            {键[7], 基础值{std::int64_t{0}}}}});
+    }
+    首次形成UTC = 形成时间;
+    return S::已读取;
+}
+
+基础持久状态 新_状态类::确认开窗首状态挂接(const 基础持久视图& 视图, 基础节点组追加请求& 请求,
+    const 新_场景类& 场景, const 新开窗首状态挂接证明& 证明) const {
+    using S = 基础持久状态;
+    using B = 基础结构操作状态;
+    const auto 会话 = 基础持久运行包::读取已绑定会话(全局基础数据集);
+    if (!会话 || 会话->读取().get() != &视图) return S::前提已变化;
+    if (证明.场景所有者 != &场景 || 证明.请求 != &请求 || 证明.视图 != &视图
+        || 证明.场景.索引 >= 请求.新节点组.size()) return S::入口拒绝;
+    const auto 结构 = 读取恢复服务状态结构(视图);
+    if (结构.状态 != B::已完成) return 结构.状态 == B::资源失败 ? S::资源失败 : S::结构冲突;
+    const auto 计数键 = 结构.节点组[7];
+    std::set<std::size_t> 已定位;
+    std::array<std::int64_t*, 7> 计数{};
+    for (std::size_t i = 0; i < 证明.状态.size(); ++i) {
+        const auto 槽 = 证明.状态[i].索引;
+        if (槽 == 证明.场景.索引 || 槽 >= 请求.新节点组.size() || !已定位.insert(槽).second)
+            return S::结构冲突;
+        auto& 字段 = 请求.新节点组[槽].字段组;
+        const auto 位置 = std::ranges::find(字段, 计数键, &基础组内初始字段::字段节点);
+        if (位置 == 字段.end() || std::ranges::count(字段, 计数键, &基础组内初始字段::字段节点) != 1)
+            return S::结构冲突;
+        auto* 值 = std::get_if<基础值>(&位置->内容);
+        计数[i] = 值 ? std::get_if<std::int64_t>(&值->材料) : nullptr;
+        if (!计数[i] || *计数[i] != 0) return S::结构冲突;
+    }
+    if (会话->读取().get() != &视图) return S::前提已变化;
+    for (auto* n : 计数) *n = 1;
+    return S::已读取;
 }
 
 bool 新_状态类::初始化() noexcept {
@@ -762,17 +829,94 @@ std::optional<新状态信息> 新_状态类::读取词条前状态(
     }
 }
 
+新状态持久读取结果 新_状态类::读取持久状态节点(const 基础持久视图& 视图,
+    std::span<const 稳定编码> 键, 稳定编码 形成键, 稳定编码 节点) const {
+    using S = 新状态持久读取状态;
+    using B = 基础结构操作状态;
+    using P = 基础持久状态;
+    const auto& 数据 = 视图.结构();
+    const auto 身份 = 读取持久状态身份(数据, 键, 节点);
+    if (身份 != S::已读取) return {身份};
+    const auto 形状 = 读取持久状态形状(数据, 键, 形成键, 节点);
+    if (形状 == 持久状态形状::旧) {
+        auto 信息 = 解码状态内容(数据, 键, 节点);
+        if (!信息) return {S::结构不一致};
+        return {S::已读取, std::move(信息)};
+    }
+    if (形状 != 持久状态形状::新) return {S::结构不一致};
+    const auto F = 读取唯一节点字段(数据, 节点, 键[3]);
+    const auto 形成 = 读取唯一I64字段(节点, 形成键, 数据);
+    const auto 计数 = 读取唯一I64字段(节点, 键[7], 数据);
+    const auto 时间字段 = 数据.查询字段(节点, 键[6]);
+    const auto 时间 = 时间字段.size() == 1 ? 解码强时间(时间字段.front()) : std::nullopt;
+    std::optional<新特征准确值> 值;
+    if (!F || !形成 || 形成->second < 0 || !计数 || 计数->second < 0 || !时间
+        || 时间->语义 != 新状态时间语义::实例绝对UTC || !读取准确值字段(数据, 节点, 键[5], 值))
+        return {S::结构不一致};
+    新持久状态来源特征 来源;
+    const auto 来源状态 = 特征服务_.读取持久状态来源特征(视图, *F, 来源);
+    if (来源状态 != P::已读取) return {映射持久状态依赖(来源状态)};
+    using M = 特征概念材料物理类型;
+    if (来源.材料类型 != M::I64标量 && 来源.材料类型 != M::UTF8字符串 && 来源.材料类型 != M::U64数组)
+        return {S::结构不一致};
+    if (值 && 来源.材料类型 == M::I64标量 && !std::holds_alternative<std::int64_t>(*值))
+        return {S::结构不一致};
+    if (值 && 来源.材料类型 != M::I64标量) {
+        const auto* V = std::get_if<稳定编码>(&*值);
+        if (!V) return {S::结构不一致};
+        const auto 值键 = 读取恢复特征值结构(视图);
+        using V状态 = 新特征值保护读取状态;
+        if (值键.状态 == V状态::资源失败) return {S::资源失败};
+        if (值键.状态 != V状态::已读取) return {S::结构不一致};
+        const auto 批 = 数据.查询节点组完整结构({*V});
+        if (批.状态 == B::资源失败) return {S::资源失败};
+        if (批.状态 != B::已完成 || 批.节点组.size() != 1 || !批.节点组.front().快照)
+            return {S::结构不一致};
+        const auto 材料 = 新_特征值类::解码特征值快照(批.节点组.front().快照->结构, 值键.解码结构());
+        const auto 预期物理 = 来源.材料类型 == M::UTF8字符串 ? 材料物理类型::UTF8字符串 : 材料物理类型::U64数组;
+        if (材料.状态 != 新特征值快照解码状态::已解码 || !材料.信息
+            || 材料.信息->节点 != *V || 材料.信息->物理类型 != 预期物理) return {S::结构不一致};
+    }
+    const auto [场景状态, 场景] = 新_场景类::读取持久状态发生场景(视图, 节点);
+    if (场景状态 != P::已读取) return {映射持久状态依赖(场景状态)};
+    if (计数->second == 0) return {S::结构不一致};
+    return {S::已读取, 新状态信息{节点, 来源.存在, *F, 来源.当前概念, 值, *时间, 计数->second,
+        新状态持久派生信息{来源.类型根, 场景, 形成->second}}};
+}
+
 新状态持久读取结果 新_状态类::读取当前权威状态(稳定编码 状态节点) const noexcept {
     using S = 新状态持久读取状态;
     try {
         const auto 会话 = 基础持久运行包::读取已绑定会话(全局基础数据集);
         if (!会话) return {S::未绑定};
-        const auto 视图 = 会话->读取();
-        if (!视图) return {S::结构不一致};
-        const auto 结构 = 读取恢复服务状态结构(*视图);
+        for (;;) {
+            const auto 视图 = 会话->读取();
+            if (!视图) return {S::结构不一致};
+            auto 结果 = 读取当前权威状态(*视图, 状态节点);
+            if (结果.状态 != S::前提已变化 || 会话->读取() == 视图) return 结果;
+            std::this_thread::yield();
+        }
+    } catch (const std::bad_alloc&) { return {S::资源失败}; }
+    catch (const std::length_error&) { return {S::资源失败}; }
+    catch (...) { return {S::结构不一致}; }
+}
+
+新状态持久读取结果 新_状态类::读取当前权威状态(const 基础持久视图& 视图,
+    稳定编码 状态节点) const noexcept {
+    using S = 新状态持久读取状态;
+    using B = 基础结构操作状态;
+    try {
+        const auto 会话 = 基础持久运行包::读取已绑定会话(全局基础数据集);
+        if (!会话) return {S::未绑定};
+        if (会话->读取().get() != &视图) return {S::前提已变化};
+        const auto 结构 = 读取恢复服务状态结构(视图);
         const auto 键状态 = 映射状态结构读回(结构);
         if (键状态 != S::已读取) return {键状态};
-        return 读取持久状态节点(视图->结构(), 结构.节点组, 状态节点);
+        const auto [形成状态, 形成键] = 读取持久状态首次形成UTC键(视图);
+        if (形成状态 == B::资源失败) return {S::资源失败};
+        if (形成状态 != B::已完成 && 形成状态 != B::节点不存在) return {S::结构不一致};
+        auto 结果 = 读取持久状态节点(视图, 结构.节点组, 形成键, 状态节点);
+        return 会话->读取().get() == &视图 ? 结果 : 新状态持久读取结果{S::前提已变化};
     } catch (const std::bad_alloc&) { return {S::资源失败}; }
     catch (const std::length_error&) { return {S::资源失败}; }
     catch (...) { return {S::结构不一致}; }
@@ -789,7 +933,32 @@ std::optional<新状态信息> 新_状态类::读取词条前状态(
         const auto 视图 = 会话->读取();
         if (!视图) return {S::结构不一致};
         if (视图.get() != &预期) return {S::前提已变化};
-        结果 = 读取持久存在状态(*视图, E);
+        using B = 基础结构操作状态;
+        const auto 结构 = 读取恢复服务状态结构(*视图);
+        const auto 键状态 = 映射状态结构读回(结构);
+        if (键状态 != S::已读取) return {键状态};
+        const auto [形成状态, 形成键] = 读取持久状态首次形成UTC键(*视图);
+        if (形成状态 == B::资源失败) return {S::资源失败};
+        if (形成状态 != B::已完成 && 形成状态 != B::节点不存在) return {S::结构不一致};
+        const auto& 数据 = 视图->结构();
+        if (!有效(E) || !数据.查询节点(E)) return {S::材料不完整};
+        std::map<稳定编码, bool> 候选;
+        for (const auto& 项 : 数据.查询目标字段(E, 结构.节点组[2])) 候选.emplace(项.所属节点, false);
+        if (有效(形成键)) {
+            std::vector<稳定编码> 特征;
+            const auto 枚举 = 特征服务_.枚举持久状态来源特征(*视图, E, 特征);
+            if (枚举 != 基础持久状态::已读取) return {映射持久状态依赖(枚举)};
+            for (const auto F : 特征)
+                for (const auto& 项 : 数据.查询目标字段(F, 结构.节点组[3])) 候选[项.所属节点] = true;
+        }
+        结果.状态 = S::已读取;
+        for (const auto& [节点, 来自F] : 候选) {
+            auto 项 = 读取持久状态节点(*视图, 结构.节点组, 形成键, 节点);
+            if (项.状态 == S::状态不存在 && !来自F) continue;
+            if (项.状态 != S::已读取) return {项.状态 == S::状态不存在 ? S::结构不一致 : 项.状态};
+            if (!项.信息 || 项.信息->被描述存在节点 != E) return {S::结构不一致};
+            结果.信息组.push_back(std::move(*项.信息));
+        }
     } catch (const std::bad_alloc&) { 结果.状态 = S::资源失败; }
     catch (const std::length_error&) { 结果.状态 = S::资源失败; }
     catch (...) { 结果.状态 = S::结构不一致; }
@@ -832,6 +1001,14 @@ std::optional<新状态信息> 新_状态类::获取状态(
 
 bool 新_状态类::是状态节点(稳定编码 节点) const noexcept {
     try {
+        if (const auto 会话 = 基础持久运行包::读取已绑定会话(全局基础数据集)) {
+            const auto 视图 = 会话->读取();
+            if (!视图) return false;
+            const auto 结构 = 读取恢复服务状态结构(*视图);
+            return 映射状态结构读回(结构) == 新状态持久读取状态::已读取
+                && 读取持久状态身份(视图->结构(), 结构.节点组, 节点) == 新状态持久读取状态::已读取
+                && 会话->读取() == 视图;
+        }
         std::lock_guard 锁(新状态互斥);
         if (!结构仍存在() || !节点仍存在(节点)) return false;
         const auto 类型组 = 全局基础数据集.查询字段(
@@ -847,6 +1024,24 @@ bool 新_状态类::是状态节点(稳定编码 节点) const noexcept {
 std::vector<稳定编码> 新_状态类::按存在查询状态(
     稳定编码 被描述存在节点) const noexcept {
     try {
+        if (const auto 会话 = 基础持久运行包::读取已绑定会话(全局基础数据集)) {
+            using S = 新状态持久读取状态;
+            for (;;) {
+                const auto 视图 = 会话->读取();
+                if (!视图) throw std::runtime_error("bound state view is missing");
+                if (!有效(被描述存在节点) || !视图->结构().查询节点(被描述存在节点)) return {};
+                const auto 持久 = 读取当前权威存在状态(*视图, 被描述存在节点);
+                if (持久.状态 == S::前提已变化 && 会话->读取() != 视图) {
+                    std::this_thread::yield();
+                    continue;
+                }
+                if (持久.状态 != S::已读取) throw std::runtime_error("bound state query by existence failed");
+                std::vector<稳定编码> 结果;
+                结果.reserve(持久.信息组.size());
+                for (const auto& 信息 : 持久.信息组) 结果.push_back(信息.节点);
+                return 结果;
+            }
+        }
         std::lock_guard 锁(新状态互斥);
         const std::array 结构节点组{状态节点类型字段, 状态节点类型,
             状态被描述存在字段, 状态来源实例特征字段, 状态特征类型字段,
@@ -894,6 +1089,31 @@ std::vector<稳定编码> 新_状态类::按存在查询状态(
 std::vector<稳定编码> 新_状态类::按实例特征查询状态(
     稳定编码 来源实例特征节点) const noexcept {
     try {
+        if (const auto 会话 = 基础持久运行包::读取已绑定会话(全局基础数据集)) {
+            using S = 新状态持久读取状态;
+            using B = 基础结构操作状态;
+            for (;;) {
+                const auto 视图 = 会话->读取();
+                if (!视图) throw std::runtime_error("bound state view is missing");
+                const auto& 数据 = 视图->结构();
+                if (!有效(来源实例特征节点) || !数据.查询节点(来源实例特征节点)) return {};
+                const auto 结构 = 读取恢复服务状态结构(*视图);
+                const auto [形成状态, 形成键] = 读取持久状态首次形成UTC键(*视图);
+                if (映射状态结构读回(结构) != S::已读取
+                    || (形成状态 != B::已完成 && 形成状态 != B::节点不存在))
+                    throw std::runtime_error("bound state schema cannot be read");
+                std::set<稳定编码> 结果;
+                for (const auto& 字段 : 数据.查询目标字段(来源实例特征节点, 结构.节点组[3])) {
+                    const auto 状态 = 读取持久状态节点(*视图, 结构.节点组, 形成键, 字段.所属节点);
+                    if (会话->读取() != 视图) break;
+                    if (状态.状态 != S::已读取 || !状态.信息 || 状态.信息->来源实例特征节点 != 来源实例特征节点)
+                        throw std::runtime_error("bound state source index cannot be read");
+                    结果.insert(字段.所属节点);
+                }
+                if (会话->读取() == 视图) return {结果.begin(), 结果.end()};
+                std::this_thread::yield();
+            }
+        }
         std::lock_guard 锁(新状态互斥);
         const std::array 结构节点组{状态节点类型字段, 状态节点类型,
             状态被描述存在字段, 状态来源实例特征字段, 状态特征类型字段,
@@ -1022,6 +1242,46 @@ struct 新状态计数准备::实现 final {
 新状态计数准备::新状态计数准备(新状态计数准备&&) noexcept = default;
 新状态计数准备& 新状态计数准备::operator=(新状态计数准备&&) noexcept = default;
 
+std::optional<新状态操作状态> 新_状态类::核验旧写状态形状(
+    const 基础持久视图& 视图, 稳定编码 节点, bool 删除) const {
+    using S = 新状态操作状态;
+    using R = 新状态持久读取状态;
+    using B = 基础结构操作状态;
+    const auto 会话 = 基础持久运行包::读取已绑定会话(全局基础数据集);
+    if (!会话 || 会话->读取().get() != &视图) return S::入口拒绝;
+    const auto 结构 = 读取恢复服务状态结构(视图);
+    const auto 键状态 = 映射状态结构读回(结构);
+    if (键状态 != R::已读取) return 键状态 == R::资源失败 ? S::资源失败 : S::结构不一致;
+    const auto& 数据 = 视图.结构();
+    const auto& 键 = 结构.节点组;
+    const auto 身份 = 读取持久状态身份(数据, 键, 节点);
+    if (身份 == R::状态不存在) return std::nullopt;
+    if (身份 != R::已读取) return S::结构不一致;
+    const auto [形成状态, 形成键] = 读取持久状态首次形成UTC键(视图);
+    if (形成状态 == B::资源失败) return S::资源失败;
+    if (形成状态 != B::已完成 && 形成状态 != B::节点不存在) return S::结构不一致;
+    const auto 形状 = 读取持久状态形状(数据, 键, 形成键, 节点);
+    if (会话->读取().get() != &视图) return S::入口拒绝;
+    if (形状 == 持久状态形状::旧) return std::nullopt;
+    if (形状 != 持久状态形状::新) return S::结构不一致;
+    const auto F = 读取唯一节点字段(数据, 节点, 键[3]);
+    const auto 形成 = 读取唯一I64字段(节点, 形成键, 数据);
+    const auto 计数 = 读取唯一I64字段(节点, 键[7], 数据);
+    const auto 时间字段 = 数据.查询字段(节点, 键[6]);
+    const auto 时间 = 时间字段.size() == 1 ? 解码强时间(时间字段.front()) : std::nullopt;
+    std::optional<新特征准确值> 值;
+    if (!F || !数据.查询节点(*F) || !形成 || 形成->second < 0 || !计数 || 计数->second < 0
+        || !时间 || 时间->语义 != 新状态时间语义::实例绝对UTC
+        || !读取准确值字段(数据, 节点, 键[5], 值)) return S::结构不一致;
+    if (!删除) return S::入口拒绝;
+    const auto [场景状态, 场景] = 新_场景类::读取持久状态发生场景(视图, 节点);
+    if (会话->读取().get() != &视图) return S::入口拒绝;
+    if (场景状态 == 基础持久状态::资源失败) return S::资源失败;
+    if (场景状态 != 基础持久状态::已读取 || !有效(场景) || 计数->second == 0)
+        return S::结构不一致;
+    return S::状态仍被引用;
+}
+
 新状态计数准备结果 新_状态类::准备引用计数参与(
     const std::vector<新引用计数变化>& 输入) noexcept {
     using S = 新状态操作状态;
@@ -1036,6 +1296,13 @@ struct 新状态计数准备::实现 final {
             if ((x.增量 > 0 && v > 最大 - x.增量)
                 || (x.增量 < 0 && v < 最小 - x.增量)) return {S::引用计数溢出, {}};
             v += x.增量;
+        }
+        if (const auto 会话 = 基础持久运行包::读取已绑定会话(全局基础数据集)) {
+            const auto 视图 = 会话->读取();
+            if (!视图) return {S::结构不一致, {}};
+            for (const auto& [节点, 增量] : 合并)
+                if (const auto 拒绝 = 核验旧写状态形状(*视图, 节点, false)) return {*拒绝, {}};
+            if (会话->读取() != 视图) return {S::入口拒绝, {}};
         }
         std::vector<稳定编码> 节点组;
         for (const auto& [n, d] : 合并) if (d != 0) 节点组.push_back(n);
@@ -1165,6 +1432,11 @@ void 新_状态类::取消计数参与(新状态计数准备& 准备) noexcept {
     稳定编码 状态节点, 新事实追加保护增量& 增量) noexcept {
     增量 = {};
     try {
+        if (const auto 会话 = 基础持久运行包::读取已绑定会话(全局基础数据集)) {
+            const auto 视图 = 会话->读取();
+            if (!视图) return 新状态操作状态::结构不一致;
+            if (const auto 拒绝 = 核验旧写状态形状(*视图, 状态节点, false)) return *拒绝;
+        }
         std::lock_guard 锁(新状态互斥);
         核对状态计数写入无准备();
         const auto 引用字段 = 读取唯一I64字段(
@@ -1204,6 +1476,11 @@ void 新_状态类::取消计数参与(新状态计数准备& 准备) noexcept {
 
 新状态操作状态 新_状态类::减少引用(稳定编码 状态节点) noexcept {
     try {
+        if (const auto 会话 = 基础持久运行包::读取已绑定会话(全局基础数据集)) {
+            const auto 视图 = 会话->读取();
+            if (!视图) return 新状态操作状态::结构不一致;
+            if (const auto 拒绝 = 核验旧写状态形状(*视图, 状态节点, false)) return *拒绝;
+        }
         std::lock_guard 锁(新状态互斥);
         核对状态计数写入无准备();
         const auto 引用字段 = 读取唯一I64字段(
@@ -1246,6 +1523,11 @@ void 新_状态类::取消计数参与(新状态计数准备& 准备) noexcept {
 
 新状态操作状态 新_状态类::撤销增加引用(稳定编码 状态节点) noexcept {
     try {
+        if (const auto 会话 = 基础持久运行包::读取已绑定会话(全局基础数据集)) {
+            const auto 视图 = 会话->读取();
+            if (!视图) return 新状态操作状态::结构不一致;
+            if (const auto 拒绝 = 核验旧写状态形状(*视图, 状态节点, false)) return *拒绝;
+        }
         std::lock_guard 锁(新状态互斥);
         核对状态计数写入无准备();
         const auto 引用字段 = 读取唯一I64字段(
@@ -1275,6 +1557,11 @@ void 新_状态类::取消计数参与(新状态计数准备& 准备) noexcept {
 
 新状态操作状态 新_状态类::删除状态(稳定编码 状态节点) noexcept {
     try {
+        if (const auto 会话 = 基础持久运行包::读取已绑定会话(全局基础数据集)) {
+            const auto 视图 = 会话->读取();
+            if (!视图) return 新状态操作状态::结构不一致;
+            if (const auto 拒绝 = 核验旧写状态形状(*视图, 状态节点, true)) return *拒绝;
+        }
         std::lock_guard 锁(新状态互斥);
         核对状态计数写入无准备();
         const auto 信息 = 获取状态(状态节点);

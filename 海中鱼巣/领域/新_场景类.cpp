@@ -130,11 +130,13 @@ constexpr std::array<场景自键, 49> 场景自键组{{
 constexpr std::size_t 场景身份索引 = 0;
 constexpr std::size_t 场景类型索引 = 1;
 constexpr std::size_t 场景成员索引 = 2;
+constexpr std::size_t 场景状态列表索引 = 4;
 constexpr std::size_t 场景根用途索引 = 6;
 constexpr std::size_t 场景临时来源索引 = 9;
 static_assert(场景自键组[场景身份索引].节点 == &场景身份字段
     && 场景自键组[场景类型索引].节点 == &场景节点类型
     && 场景自键组[场景成员索引].节点 == &成员存在字段
+    && 场景自键组[场景状态列表索引].节点 == &状态列表字段
     && 场景自键组[场景根用途索引].节点 == &根用途字段
     && 场景自键组[场景临时来源索引].节点 == &临时交互来源字段);
 
@@ -1108,6 +1110,116 @@ std::pair<基础持久状态, std::optional<新持久外设场景结构>> 新_�
     } catch (const std::bad_alloc&) { return 失败(S::资源失败); }
     catch (const std::length_error&) { return 失败(S::资源失败); }
     catch (...) { return 失败(S::结构冲突); }
+}
+
+基础持久状态 新_场景类::准备开窗场景(const 基础持久视图& 视图, 稳定编码 外设根,
+    基础节点组追加请求& 请求, const std::array<基础组内节点引用, 3>& 存在,
+    const std::array<基础组内节点引用, 9>& 特征, const std::array<新状态强时间, 4>& 事实时间,
+    std::array<基础组内节点引用, 7>& 状态, std::int64_t& 首次形成UTC) const {
+    using S = 基础持久状态;
+    using B = 基础结构操作状态;
+    auto [根状态, 根] = 读取当前权威外设场景结构(视图, 外设根, 外设根);
+    if (根状态 != S::已读取) return 根状态;
+    if (!根) return S::结构冲突;
+    const auto 键组 = 读取恢复服务场景结构(视图);
+    if (键组.状态 == B::资源失败) return S::资源失败;
+    if (键组.状态 != B::已完成 || 键组.节点组.size() != 场景自键组.size()) return S::结构冲突;
+    const auto& 键 = 键组.节点组;
+    const auto 身份键 = 键[场景身份索引];
+    const auto 类型 = 键[场景类型索引];
+    const auto 成员键 = 键[场景成员索引];
+    const auto 状态键 = 键[场景状态列表索引];
+    std::set<std::size_t> 槽组;
+    const auto 新槽 = [&](auto 槽) {
+        return 槽.索引 < 请求.新节点组.size() && 槽组.insert(槽.索引).second;
+    };
+    if (!std::ranges::all_of(存在, 新槽)) return S::入口拒绝;
+    const auto 会话 = 基础持久运行包::读取已绑定会话(全局基础数据集);
+    if (!会话 || 会话->读取().get() != &视图) return S::前提已变化;
+
+    auto& 字段组 = 请求.新节点组[存在[0].索引].字段组;
+    for (const auto 槽 : 存在) {
+        const auto& 字段 = 请求.新节点组[槽.索引].字段组;
+        if (std::ranges::any_of(字段, [&](const auto& 项) {
+                return 项.字段节点 == 身份键 || 项.字段节点 == 成员键 || 项.字段节点 == 状态键;
+            })) return S::结构冲突;
+    }
+    字段组.push_back({身份键, 类型});
+    for (std::size_t i = 1; i < 存在.size(); ++i) 字段组.push_back({成员键, 存在[i]});
+    请求.追加外部关系组.push_back({外设根, 存在[0], 基础外部关系类型::父子, 场景组成子场景关系角色});
+    请求.预期联合节点组.push_back(std::move(根->场景快照));
+    for (const auto 节点 : {身份键, 类型, 成员键, 状态键}) 请求.只读预期.节点组.push_back({节点});
+    const std::array 主体{存在[0], 存在[1]};
+    const auto 准备 = 状态服务_.准备开窗首状态(视图, 请求, 主体, 特征, 事实时间, 状态, 首次形成UTC);
+    if (准备 != S::已读取) return 准备;
+    for (const auto 项 : 状态) 请求.新节点组[存在[0].索引].字段组.push_back({状态键, 项});
+
+    std::array<bool, 7> 已挂接{};
+    for (std::size_t i = 0; i < 请求.新节点组.size(); ++i) {
+        for (const auto& 项 : 请求.新节点组[i].字段组) {
+            if (项.字段节点 != 状态键) continue;
+            const auto* 槽 = std::get_if<基础组内节点引用>(&项.内容);
+            if (i != 存在[0].索引 || !槽) return S::结构冲突;
+            const auto 位置 = std::ranges::find(状态, 槽->索引, &基础组内节点引用::索引);
+            if (位置 == 状态.end() || 已挂接[位置 - 状态.begin()]) return S::结构冲突;
+            已挂接[位置 - 状态.begin()] = true;
+        }
+    }
+    if (!std::ranges::all_of(已挂接, [](bool 已见) { return 已见; })
+        || std::ranges::any_of(请求.追加字段组, [&](const auto& 项) { return 项.字段节点 == 状态键; }))
+        return S::结构冲突;
+    const 新开窗首状态挂接证明 证明(*this, 视图, 请求, 存在[0], 状态);
+    return 状态服务_.确认开窗首状态挂接(视图, 请求, *this, 证明);
+}
+
+std::pair<基础持久状态, 稳定编码> 新_场景类::读取持久状态发生场景(
+    const 基础持久视图& 视图, 稳定编码 状态) noexcept {
+    using S = 基础持久状态;
+    using B = 基础结构操作状态;
+    try {
+        const auto 键 = 读取恢复服务场景结构(视图);
+        if (键.状态 != B::已完成 || 键.节点组.size() != 场景自键组.size())
+            return {键.状态 == B::资源失败 ? S::资源失败 : S::结构冲突, {}};
+        const auto& 数据 = 视图.结构();
+        const auto 持有 = 数据.查询目标字段(状态, 键.节点组[场景状态列表索引]);
+        if (持有.size() != 1 || 持有.front().内容 != 基础字段内容{状态})
+            return {S::结构冲突, {}};
+        const auto 场景 = 持有.front().所属节点;
+        const auto 类型 = 数据.查询字段(场景, 键.节点组[场景身份索引]);
+        if (类型.size() != 1 || 类型.front().内容 != 基础字段内容{键.节点组[场景类型索引]})
+            return {S::结构冲突, {}};
+        return {S::已读取, 场景};
+    } catch (const std::bad_alloc&) { return {S::资源失败, {}}; }
+    catch (const std::length_error&) { return {S::资源失败, {}}; }
+    catch (...) { return {S::结构冲突, {}}; }
+}
+
+bool 新_场景类::核验开窗首状态列表(const 基础持久视图& 视图, 稳定编码 外设根, 稳定编码 场景,
+    const std::array<稳定编码, 7>& 状态) const {
+    const auto 键 = 读取恢复服务场景结构(视图);
+    if (键.状态 != 基础结构操作状态::已完成 || 键.节点组.size() != 场景自键组.size()) return false;
+    const auto [读状态, 信息] = 读取当前权威外设场景结构(视图, 外设根, 场景);
+    if (读状态 != 基础持久状态::已读取 || !信息) return false;
+    std::set<稳定编码> 尚未核对(状态.begin(), 状态.end());
+    if (尚未核对.size() != 状态.size()) return false;
+    std::vector<稳定编码> 容许挂接;
+    for (const auto& 字段 : 信息->场景快照.结构.字段组) {
+        if (字段.字段节点 != 键.节点组[场景状态列表索引]) continue;
+        const auto* 节点 = std::get_if<稳定编码>(&字段.内容);
+        if (!节点 || 尚未核对.erase(*节点) != 1) return false;
+        容许挂接.push_back(字段.编码);
+    }
+    if (!尚未核对.empty()) return false;
+    const std::vector<稳定编码> 状态节点(状态.begin(), 状态.end());
+    const auto& 数据 = 视图.结构();
+    const auto 批 = 数据.查询节点组完整结构(状态节点);
+    if (批.状态 != 基础结构操作状态::已完成 || 批.节点组.size() != 状态.size()) return false;
+    std::vector<稳定编码> 自有字段;
+    for (const auto& 项 : 批.节点组) {
+        if (!项.快照) return false;
+        for (const auto& 字段 : 项.快照->结构.字段组) 自有字段.push_back(字段.编码);
+    }
+    return 数据.检查节点结构引用闭包(状态节点, 自有字段, {}, 容许挂接) == 基础结构操作状态::已完成;
 }
 
 基础结构操作状态 核验恢复服务对象场景(const 基础持久视图& 视图,

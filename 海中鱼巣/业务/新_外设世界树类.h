@@ -56,7 +56,8 @@ struct 新外设输出队列读取结果 final {
     std::vector<新外设消息信息> 消息组;
 };
 enum class 新外设事实状态 : std::uint8_t {
-    已完成, 无变化, 入口拒绝, 未初始化, 结构不一致, 资源失败, 未找到, 未就绪
+    已完成, 无变化, 入口拒绝, 未初始化, 结构不一致, 资源失败, 未找到, 未就绪,
+    发布结果未知, 发布后内部不一致
 };
 struct 新外设词典来源定位 final {
     稳定编码 场景节点, 词典说话者, 接收消息特征, 批次特征;
@@ -205,6 +206,7 @@ private:
         const 基础持久视图&, const 外设持久只读结构&, std::optional<稳定编码> 指定场景) const;
     std::pair<基础持久状态, std::vector<新外设交互场景读取>> 读取持久窗口组已加锁(
         std::optional<稳定编码> 指定场景 = {}) const;
+    新外设对话框建立结果 建立或取得持久对话框场景(std::string_view, std::string_view) noexcept;
     新外设网页临时场景来源结果 读取持久确认已加锁(
         std::string_view 会话, std::string_view 对话框) const;
     struct 场景来源身份;
@@ -251,6 +253,7 @@ private:
     新世界事实服务引用 服务_;
     新_场景类 场景_;
     std::optional<外设持久只读结构> 持久只读_;
+    bool 持久开窗发布未决_ = false; // 随本次恢复绑定，使用外设互斥保护。
 };
 
 } // namespace 海中鱼巣

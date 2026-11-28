@@ -8175,6 +8175,157 @@ bool 新_特征类::是特征节点(稳定编码 节点) const noexcept {
     return 会话->读取().get() == &视图 ? S::已准备 : S::前提已变化;
 }
 
+基础持久状态 新_特征类::读取开窗候选首值(const 基础持久视图& 视图,
+    const 基础节点组追加请求& 请求, const std::array<基础组内节点引用, 2>& 主体,
+    const std::array<基础组内节点引用, 9>& 特征, std::array<新开窗候选首值, 7>& 输出) const {
+    using S = 基础持久状态;
+    const auto 会话 = 基础持久运行包::读取已绑定会话(全局基础数据集);
+    if (!会话) return S::入口拒绝;
+    std::lock_guard 锁(新特征互斥);
+    if (会话->读取().get() != &视图) return S::前提已变化;
+    if (特征恢复所有者 != this) return S::入口拒绝;
+    const auto 槽有效 = [&](auto 槽) { return 槽.索引 < 请求.新节点组.size(); };
+    if (!std::ranges::all_of(主体, 槽有效) || 主体[0].索引 == 主体[1].索引) return S::结构冲突;
+    std::set<std::size_t> 已见{主体[0].索引, 主体[1].索引};
+    std::array<新开窗候选首值, 7> 结果{};
+    std::size_t 数量 = 0;
+    for (std::size_t i = 0; i < 特征.size(); ++i) {
+        const auto F = 特征[i];
+        const auto E = 主体[i < 2 ? 0 : 1];
+        if (!槽有效(F) || !已见.insert(F.索引).second) return S::结构冲突;
+        std::size_t 父边数 = 0;
+        for (const auto& 边 : 请求.追加外部关系组) {
+            const auto* 目标 = std::get_if<基础组内节点引用>(&边.目标节点);
+            if (边.类型 != 基础外部关系类型::父子 || !目标 || 目标->索引 != F.索引) continue;
+            const auto* 源 = std::get_if<基础组内节点引用>(&边.源节点);
+            if (边.角色或顺序 != 0 || !源 || 源->索引 != E.索引 || ++父边数 != 1) return S::结构冲突;
+        }
+        if (父边数 != 1) return S::结构冲突;
+        const auto& 字段 = 请求.新节点组[F.索引].字段组;
+        const auto 类型 = std::ranges::find(字段, 节点类型字段, &基础组内初始字段::字段节点);
+        const auto* 类型节点 = 类型 == 字段.end() ? nullptr : std::get_if<稳定编码>(&类型->内容);
+        if (!类型节点 || *类型节点 != 特征节点类型
+            || std::ranges::count(字段, 节点类型字段, &基础组内初始字段::字段节点) != 1) return S::结构冲突;
+        const auto 当前 = std::ranges::find(字段, 当前值字段, &基础组内初始字段::字段节点);
+        if (i == 3 || i == 5) {
+            if (当前 != 字段.end()) return S::结构冲突;
+            continue;
+        }
+        if (当前 == 字段.end() || std::ranges::count(字段, 当前值字段, &基础组内初始字段::字段节点) != 1)
+            return S::结构冲突;
+        auto& 项 = 结果[数量++];
+        项.特征 = F;
+        项.持有者 = E;
+        if (i == 2 || i == 4) {
+            const auto* 值 = std::get_if<基础值>(&当前->内容);
+            const auto* 整数 = 值 ? std::get_if<std::int64_t>(&值->材料) : nullptr;
+            if (!整数) return S::结构冲突;
+            项.准确值 = *整数;
+        } else if (const auto* 节点 = std::get_if<稳定编码>(&当前->内容)) {
+            if (!有效(*节点) || !视图.结构().查询节点(*节点)) return S::结构冲突;
+            项.准确值 = *节点;
+        } else {
+            const auto* 槽 = std::get_if<基础组内节点引用>(&当前->内容);
+            if (i >= 6 || !槽 || !槽有效(*槽) || 槽->索引 == F.索引
+                || 槽->索引 == 主体[0].索引 || 槽->索引 == 主体[1].索引) return S::结构冲突;
+            项.准确值 = *槽;
+        }
+    }
+    if (会话->读取().get() != &视图) return S::前提已变化;
+    输出 = 结果;
+    return S::已读取;
+}
+
+基础持久状态 新_特征类::枚举持久状态来源特征(const 基础持久视图& 视图, 稳定编码 E,
+    std::vector<稳定编码>& 输出) const noexcept {
+    using S = 基础持久状态;
+    using B = 基础结构操作状态;
+    try {
+        const auto& 数据 = 视图.结构();
+        const auto 边组 = 数据.查询源关系(E, 基础外部关系类型::父子);
+        if (std::ranges::none_of(边组, [](const auto& 项) { return 项.角色或顺序 == 0; })) {
+            输出.clear();
+            return S::已读取;
+        }
+        const auto 键 = 读取恢复服务特征结构(视图);
+        if (键.状态 != B::已完成) return 键.状态 == B::资源失败 ? S::资源失败 : S::结构冲突;
+        const auto 类型键 = 查找恢复特征结构键(键, &节点类型字段);
+        const auto 类型 = 查找恢复特征结构键(键, &特征节点类型);
+        std::vector<稳定编码> 组;
+        for (const auto& 边 : 边组) {
+            if (边.角色或顺序 != 0) continue;
+            const auto 项 = 数据.查询字段(边.目标节点, 类型键);
+            if (std::ranges::none_of(项, [&](const auto& 字段) {
+                    return 字段.内容 == 基础字段内容{类型};
+                })) continue;
+            if (项.size() != 1 || 边.源节点 != E || 边.目标节点 == E) return S::结构冲突;
+            组.push_back(边.目标节点);
+        }
+        std::sort(组.begin(), 组.end());
+        if (std::adjacent_find(组.begin(), 组.end()) != 组.end()) return S::结构冲突;
+        输出 = std::move(组);
+        return S::已读取;
+    } catch (const std::bad_alloc&) { return S::资源失败; }
+    catch (const std::length_error&) { return S::资源失败; }
+    catch (...) { return S::结构冲突; }
+}
+
+基础持久状态 新_特征类::读取持久状态来源特征(const 基础持久视图& 视图, 稳定编码 F,
+    新持久状态来源特征& 输出) const noexcept {
+    using S = 基础持久状态;
+    using B = 基础结构操作状态;
+    const auto 映射 = [](B 状态) { return 状态 == B::资源失败 ? S::资源失败 : S::结构冲突; };
+    try {
+        const auto 会话 = 基础持久运行包::读取已绑定会话(全局基础数据集);
+        if (!会话) return S::入口拒绝;
+        std::lock_guard 锁(新特征互斥);
+        if (会话->读取().get() != &视图) return S::前提已变化;
+        if (特征恢复所有者 != this) return S::入口拒绝;
+        const auto& 数据 = 视图.结构();
+        const auto 批 = 数据.查询节点组完整结构({F});
+        if (批.状态 != B::已完成 || 批.节点组.size() != 1 || !批.节点组.front().快照) return 映射(批.状态);
+        const auto& 快照 = *批.节点组.front().快照;
+        const auto 父 = std::ranges::find_if(快照.入向外部关系组, [](const auto& 边) {
+            return 边.类型 == 基础外部关系类型::父子 && 边.角色或顺序 == 0;
+        });
+        if (父 == 快照.入向外部关系组.end()) return S::结构冲突;
+        const auto [头状态, FC] = 解码恢复顶层特征头(快照, F, &*父);
+        if (头状态 != B::已完成) return 映射(头状态);
+        const auto 存在状态 = 新_存在类::核验持久状态来源存在(视图, 父->源节点);
+        if (存在状态 != B::已完成) return 映射(存在状态);
+        const auto 存在键 = 读取恢复服务存在结构(视图);
+        if (存在键.状态 != B::已完成) return 映射(存在键.状态);
+        const auto 持有状态 = 核验恢复外设父边特征无旧持有(视图, 存在键, F);
+        if (持有状态 != B::已完成) return 映射(持有状态);
+        const auto [路径状态, FT, 直接存在值] = 特征概念服务_.读取恢复特征类型头(视图, FC);
+        if (路径状态 != B::已完成 || 直接存在值) return 映射(路径状态);
+        const auto 根 = 特征概念服务_.读取特征概念定义保护(FT);
+        if (根.前提已变化 || 会话->读取().get() != &视图) return S::前提已变化;
+        if (根.状态 != B::已完成 || !根.信息 || 根.预期节点组.empty()
+            || 根.信息->类型根 != FT || 根.信息->定义.节点 != FT) return 映射(根.状态);
+        std::vector<稳定编码> 保护节点;
+        for (const auto& 项 : 根.预期节点组) 保护节点.push_back(项.结构.节点.编码);
+        const auto 保护 = 数据.查询节点组完整结构(保护节点);
+        if (保护.状态 != B::已完成 || 保护.节点组.size() != 保护节点.size()) return 映射(保护.状态);
+        for (const auto& 原 : 根.预期节点组) {
+            const auto 项 = std::ranges::find(保护.节点组, 原.结构.节点.编码, &基础联合节点读取项::查询节点);
+            if (项 == 保护.节点组.end() || !项->快照 || !联合快照相等(原, *项->快照)) return S::结构冲突;
+        }
+        std::optional<新特征准确值> 当前值;
+        for (const auto& 字段 : 快照.结构.字段组) {
+            if (字段.字段节点 != 当前值字段) continue;
+            if (当前值) return S::结构冲突;
+            当前值 = 解码准确值(字段);
+            if (!当前值) return S::结构冲突;
+        }
+        if (会话->读取().get() != &视图) return S::前提已变化;
+        输出 = {父->源节点, FC, FT, 根.信息->定义.材料类型, 当前值};
+        return S::已读取;
+    } catch (const std::bad_alloc&) { return S::资源失败; }
+    catch (const std::length_error&) { return S::资源失败; }
+    catch (...) { return S::结构冲突; }
+}
+
 基础片段封存结果 新_特征类::准备服务权限首值追加(基础节点组追加请求& 请求,
     稳定编码 类型, 稳定编码 值, 基础组内节点引用& 特征) const {
     using A = 基础节点组追加状态;

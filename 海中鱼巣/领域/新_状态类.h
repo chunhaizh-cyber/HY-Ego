@@ -13,6 +13,8 @@
 namespace 海中鱼巣 {
 
 class 基础持久视图;
+enum class 基础持久状态;
+class 新_场景类;
 class 新_存在类;
 class 新_动态类;
 class 新_任务类;
@@ -40,6 +42,26 @@ struct 新状态强时间 final {
     friend bool operator==(const 新状态强时间&, const 新状态强时间&) = default;
 };
 
+struct 新状态持久派生信息 final {
+    稳定编码 特征类型根, 发生场景;
+    std::int64_t 首次形成UTC;
+    friend bool operator==(const 新状态持久派生信息&, const 新状态持久派生信息&) = default;
+};
+
+class 新开窗首状态挂接证明 final {
+    friend class 新_场景类;
+    friend class 新_状态类;
+    const 新_场景类* 场景所有者;
+    const 基础持久视图* 视图;
+    const 基础节点组追加请求* 请求;
+    基础组内节点引用 场景;
+    std::array<基础组内节点引用, 7> 状态;
+    新开窗首状态挂接证明(const 新_场景类& owner, const 基础持久视图& 预期,
+        const 基础节点组追加请求& 候选, 基础组内节点引用 场景槽,
+        const std::array<基础组内节点引用, 7>& 状态槽)
+        : 场景所有者(&owner), 视图(&预期), 请求(&候选), 场景(场景槽), 状态(状态槽) {}
+};
+
 struct 新状态信息 final {
     稳定编码 节点;
     稳定编码 被描述存在节点;
@@ -50,6 +72,7 @@ struct 新状态信息 final {
     std::optional<新特征准确值> 固定准确值; // 无值表示变为未知（R98）。
     新状态强时间 强时间;
     std::int64_t 被引用次数 = 0;
+    std::optional<新状态持久派生信息> 持久派生{};
     friend bool operator==(const 新状态信息&, const 新状态信息&) = default;
 };
 
@@ -145,6 +168,7 @@ public:
     std::optional<新状态信息> 获取状态(
         稳定编码 状态节点) const noexcept;
     新状态持久读取结果 读取当前权威状态(稳定编码 状态节点) const noexcept;
+    新状态持久读取结果 读取当前权威状态(const 基础持久视图&, 稳定编码) const noexcept;
     新存在状态持久读取结果 读取当前权威存在状态(
         const 基础持久视图& 预期, 稳定编码 E) const noexcept;
     bool 是状态节点(稳定编码 节点) const noexcept;
@@ -189,6 +213,16 @@ private:
     friend class 新_词类;
     friend class 新_自然语言世界树类;
     friend class 新_外设世界树类;
+    friend class 新_场景类;
+    基础持久状态 准备开窗首状态(const 基础持久视图&, 基础节点组追加请求&,
+        const std::array<基础组内节点引用, 2>&, const std::array<基础组内节点引用, 9>&,
+        const std::array<新状态强时间, 4>&, std::array<基础组内节点引用, 7>&, std::int64_t&) const;
+    基础持久状态 确认开窗首状态挂接(const 基础持久视图&, 基础节点组追加请求&,
+        const 新_场景类&, const 新开窗首状态挂接证明&) const;
+    新状态持久读取结果 读取持久状态节点(const 基础持久视图&, std::span<const 稳定编码>,
+        稳定编码 形成键, 稳定编码 节点) const;
+    std::optional<新状态操作状态> 核验旧写状态形状(
+        const 基础持久视图&, 稳定编码 节点, bool 删除) const;
     enum class 首次形成UTC键登记状态 : std::uint8_t {
         已存在, 已登记, 入口拒绝, 前提已变化, 提交占用,
         结构冲突, 资源失败, 发布结果未知, 发布后内部不一致

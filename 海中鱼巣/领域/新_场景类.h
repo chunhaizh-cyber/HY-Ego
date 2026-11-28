@@ -670,6 +670,15 @@ public:
 
 private:
     friend class 新_世界树类;
+    friend class 新_外设世界树类;
+    friend class 新_状态类;
+    基础持久状态 准备开窗场景(const 基础持久视图&, 稳定编码 外设根, 基础节点组追加请求&,
+        const std::array<基础组内节点引用, 3>& 存在, const std::array<基础组内节点引用, 9>& 特征,
+        const std::array<新状态强时间, 4>& 事实时间, std::array<基础组内节点引用, 7>& 状态,
+        std::int64_t& 首次形成UTC) const;
+    static std::pair<基础持久状态, 稳定编码> 读取持久状态发生场景(const 基础持久视图&, 稳定编码) noexcept;
+    bool 核验开窗首状态列表(const 基础持久视图&, 稳定编码 外设根, 稳定编码 场景,
+        const std::array<稳定编码, 7>&) const;
     std::optional<新本窗目标描述副本> 读取本窗目标描述副本(稳定编码, 稳定编码) const;
     std::optional<新本窗目标对应> 读取本窗目标对应(稳定编码 场景, 稳定编码 语言存在) const;
     std::optional<新本窗目标对应> 采用本窗目标对应(

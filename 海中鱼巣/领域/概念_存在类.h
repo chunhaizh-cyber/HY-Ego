@@ -620,6 +620,11 @@ public:
 
 private:
     friend class 概念_名称关系类;
+    friend class 新_外设世界树类;
+    using 节点引用 = std::variant<稳定编码, 基础组内节点引用>;
+    基础持久状态 准备开窗专属概念(const 基础持久视图&, 基础节点组追加请求&,
+        const std::array<基础组内节点引用, 2>& 主体, const std::array<稳定编码, 9>& 类型,
+        const std::array<节点引用, 9>& 最终概念, std::array<基础组内节点引用, 2>& 专属) const;
     // 向上送出：启动端按持久状态诊断，失败不携带端点种类。
     std::pair<基础持久状态, std::vector<std::optional<存在概念种类>>>
     核验当前权威普通名称端点(const 基础持久视图&,

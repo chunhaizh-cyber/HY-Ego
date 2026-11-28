@@ -311,6 +311,11 @@ public:
 
 private:
     friend class 新_场景类;
+    friend class 新_外设世界树类;
+    friend class 新_特征类;
+    static 基础结构操作状态 核验持久状态来源存在(const 基础持久视图&, 稳定编码) noexcept;
+    基础持久状态 准备开窗存在(const 基础持久视图&, 基础节点组追加请求&,
+        const std::array<基础组内节点引用, 3>& 存在, const std::array<基础组内节点引用, 2>& 专属) const;
     bool 核对局部组成专属概念(稳定编码 子, 稳定编码 专属, 稳定编码 类型) const;
     基础节点组追加状态 发布首次局部组成(基础节点组追加请求,
         稳定编码 父, 稳定编码 子, 稳定编码 场景, 稳定编码 状态列表键,

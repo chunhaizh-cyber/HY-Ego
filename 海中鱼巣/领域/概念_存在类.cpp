@@ -733,6 +733,66 @@ bool 概念_存在类::初始化() noexcept {
     return A::已完成;
 }
 
+基础持久状态 概念_存在类::准备开窗专属概念(const 基础持久视图& 视图,
+    基础节点组追加请求& 请求, const std::array<基础组内节点引用, 2>& 主体,
+    const std::array<稳定编码, 9>& 类型, const std::array<节点引用, 9>& 最终概念,
+    std::array<基础组内节点引用, 2>& 专属) const {
+    using S = 基础持久状态;
+    using B = 基础结构操作状态;
+    const auto 会话 = 基础持久运行包::读取已绑定会话(全局基础数据集);
+    if (!会话) return S::入口拒绝;
+    std::lock_guard 锁(存在概念图互斥);
+    if (会话->读取().get() != &视图) return S::前提已变化;
+    if (存在概念恢复所有者 != this || 主体[0].索引 == 主体[1].索引
+        || 主体[0].索引 >= 请求.新节点组.size() || 主体[1].索引 >= 请求.新节点组.size())
+        return S::入口拒绝;
+
+    const auto 结构 = 读取恢复存在概念结构(视图);
+    if (结构.状态 == B::资源失败) return S::资源失败;
+    if (结构.状态 != B::已完成) return S::结构冲突;
+    for (std::size_t i = 0; i < 结构.键.size(); ++i)
+        if (结构.键[i] != *存在概念自键组[i].节点) return S::结构冲突;
+    auto 根组 = 视图.结构().查询节点组完整结构({存在概念图根节点, 结构.存在语义根});
+    if (根组.状态 == B::资源失败) return S::资源失败;
+    if (根组.状态 != B::已完成 || 根组.节点组.size() != 2
+        || std::ranges::any_of(根组.节点组, [](const auto& 项) { return !项.快照; }))
+        return S::结构冲突;
+    const auto 合法引用 = [&](const auto& 引用) {
+        if (const auto* 节点 = std::get_if<稳定编码>(&引用)) return 有效(*节点);
+        return std::get<基础组内节点引用>(引用).索引 < 请求.新节点组.size();
+    };
+    auto 唯一类型 = 类型;
+    std::ranges::sort(唯一类型, {}, &稳定编码::值);
+    if (!std::ranges::all_of(类型, [](auto 节点) { return 有效(节点); })
+        || std::ranges::adjacent_find(唯一类型) != 唯一类型.end()
+        || !std::ranges::all_of(最终概念, 合法引用)) return S::入口拒绝;
+    if (会话->读取().get() != &视图) return S::前提已变化;
+
+    for (auto& 项 : 根组.节点组) 请求.预期联合节点组.push_back(std::move(*项.快照));
+    for (const auto 节点 : {节点类型字段, 专属存在概念节点类型, 对应存在字段,
+            特征项字段, 特征项节点类型, 特征类型概念字段, 具体特征概念字段})
+        请求.只读预期.节点组.push_back({节点});
+    for (std::size_t i = 0; i < 主体.size(); ++i) {
+        const 基础组内节点引用 EC{请求.新节点组.size()};
+        专属[i] = EC;
+        请求.新节点组.push_back({{{节点类型字段, 专属存在概念节点类型}, {对应存在字段, 主体[i]}}});
+        const auto 起点 = i == 0 ? 0u : 2u;
+        const auto 终点 = i == 0 ? 2u : 9u;
+        for (auto j = 起点; j < 终点; ++j) {
+            const 基础组内节点引用 项{请求.新节点组.size()};
+            请求.新节点组[EC.索引].字段组.push_back({特征项字段, 项});
+            const auto FC = std::visit([](auto 引用) -> 基础组内字段内容 { return 引用; }, 最终概念[j]);
+            请求.新节点组.push_back({{{节点类型字段, 特征项节点类型},
+                {特征类型概念字段, 类型[j]}, {具体特征概念字段, FC}}});
+            请求.只读预期.节点组.push_back({类型[j]});
+            if (const auto* 节点 = std::get_if<稳定编码>(&FC)) 请求.只读预期.节点组.push_back({*节点});
+        }
+        请求.追加外部关系组.push_back({存在概念图根节点, EC, 基础外部关系类型::父子, 组织归属关系角色});
+        请求.追加外部关系组.push_back({结构.存在语义根, EC, 基础外部关系类型::父子, 概念上下位关系角色});
+    }
+    return S::已读取;
+}
+
 存在概念建立结果 概念_存在类::建立专属存在概念(
     稳定编码 实际存在节点,
     const std::vector<稳定编码>& 具体特征概念组) noexcept {
