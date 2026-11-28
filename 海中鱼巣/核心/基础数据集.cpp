@@ -8,6 +8,7 @@
 #include <set>
 #include <new>
 #include <stdexcept>
+#include <string_view>
 #include <type_traits>
 #include <utility>
 #include <unordered_map>
@@ -36,7 +37,7 @@ struct 基础片段发布回执::内容 final {
         : 来源(片段), 新节点(节点组.size()), 追加字段(字段数), 追加外部关系(关系数),
           新节点初始字段(节点组.size()), 当前字段变化(赋值数+递增数), 赋值数量(赋值数) {
         for (std::size_t i = 0; i < 节点组.size(); ++i)
-            新节点初始字段[i].resize(节点组[i].字段组.size());
+            新节点初始字段[i].resize(节点组[i].字段组.size() + 节点组[i].自键标记.has_value());
     }
 };
 
@@ -229,6 +230,26 @@ struct 窄写材料 final {
     return S::已完成;
 }
 
+using 自键标记索引 = std::map<std::string_view, std::size_t>;
+
+bool 收集新节点自键标记(const std::vector<基础组内新节点>& 节点组,
+    std::optional<自键标记索引>& 标记组) {
+    for (std::size_t i = 0; i < 节点组.size(); ++i) {
+        const auto& 标记 = 节点组[i].自键标记;
+        if (!标记) continue;
+        if (标记->empty()) return false;
+        if (!标记组) 标记组.emplace();
+        if (!标记组->emplace(*标记, i).second) return false;
+    }
+    return true;
+}
+
+const std::string* 读取自键字符串(const 基础字段关系& 字段) noexcept {
+    if (字段.所属节点 != 字段.字段节点) return nullptr;
+    const auto* 值 = std::get_if<基础值>(&字段.内容);
+    return 值 ? std::get_if<std::string>(&值->材料) : nullptr;
+}
+
 // 仅核验值式结构，不访问或修改数据集；fresh相等仍由唯一原子提交点核验。
 基础节点组追加状态 规范化封存请求(基础节点组追加请求& 请求) {
     using 状态 = 基础节点组追加状态;
@@ -329,6 +350,8 @@ struct 窄写材料 final {
             return 内部->索引 < 请求.新节点组.size();
         return !std::get<基础值>(内容).材料.valueless_by_exception();
     };
+    std::optional<自键标记索引> 自键标记组;
+    if (!收集新节点自键标记(请求.新节点组, 自键标记组)) return 状态::入口拒绝;
     for (const auto& 节点 : 请求.新节点组)
         for (const auto& 字段 : 节点.字段组)
             if (!有效(字段.字段节点) || !检查内容(字段.内容)) return 状态::入口拒绝;
@@ -827,6 +850,7 @@ std::optional<基础节点> 基础数据集::查询节点(稳定编码 节点) c
     if (上级节点 && !有效(*上级节点)) return {状态::入口拒绝, {}};
     if (上级节点 && !节点存在(*上级节点)) return {状态::引用不存在, {}};
     for (const auto& 节点 : 请求) {
+        if (节点.自键标记) return {状态::入口拒绝, {}};
         for (const auto& 字段 : 节点.字段组) {
             if (!有效(字段.字段节点) || 字段.内容.valueless_by_exception())
                 return {状态::入口拒绝, {}};
@@ -993,6 +1017,14 @@ std::optional<基础节点> 基础数据集::查询节点(稳定编码 节点) c
             && 请求.删除节点组.empty() && 请求.删除外部关系组.empty()
             && 请求.当前字段赋值组.empty() && 请求.当前整数递增组.empty())
             return {状态::入口拒绝, {}, {}};
+        std::optional<自键标记索引> 自键标记组;
+        if (!收集新节点自键标记(请求.新节点组, 自键标记组)) return {状态::入口拒绝, {}, {}};
+        if (自键标记组) {
+            for (const auto& [编码, 字段] : 字段关系_) {
+                const auto* 标记 = 读取自键字符串(字段);
+                if (标记 && 自键标记组->contains(*标记)) return {状态::预期不符, {}, {}};
+            }
+        }
         std::set<稳定编码> 删除节点码, 删除外部关系码;
         for (const auto 编码 : 请求.删除节点组) {
             if (!有效(编码) || !删除节点码.insert(编码).second)
@@ -1228,7 +1260,8 @@ std::optional<基础节点> 基础数据集::查询节点(稳定编码 节点) c
         结果.追加外部关系组.reserve(请求.追加外部关系组.size());
         结果.新节点初始字段关系组.resize(请求.新节点组.size());
         for (std::size_t i = 0; i < 请求.新节点组.size(); ++i)
-            结果.新节点初始字段关系组[i].resize(请求.新节点组[i].字段组.size());
+            结果.新节点初始字段关系组[i].resize(
+                请求.新节点组[i].字段组.size() + 请求.新节点组[i].自键标记.has_value());
         const auto 已占用 = [&](稳定编码 编码) {
             return 候选节点.contains(编码.值) || 候选字段.contains(编码.值)
                 || (候选关系 ? 候选关系->contains(编码.值) : 外部关系_.contains(编码.值));
@@ -1279,6 +1312,12 @@ std::optional<基础节点> 基础数据集::查询节点(稳定编码 节点) c
                 const auto 字段码 = 加字段(结果.新节点组[i], 项.字段节点, 项.内容);
                 if (!有效(字段码)) return {状态::资源失败, {}, {}};
                 结果.新节点初始字段关系组[i][j] = 字段码;
+            }
+            if (const auto& 标记 = 请求.新节点组[i].自键标记) {
+                const auto 节点 = 结果.新节点组[i];
+                const auto 字段码 = 加字段(节点, 节点, 基础值{*标记});
+                if (!有效(字段码)) return {状态::资源失败, {}, {}};
+                结果.新节点初始字段关系组[i].back() = 字段码;
             }
         }
         for (const auto& 项 : 请求.追加字段组) {
@@ -1334,6 +1373,20 @@ std::optional<基础节点> 基础数据集::查询节点(稳定编码 节点) c
                 return {状态::引用仍存在, {}, {}};
         }
         for (const auto 编码 : 请求.删除节点组) 候选节点.erase(编码.值);
+        if (自键标记组) {
+            std::size_t 已核自键 = 0;
+            for (const auto& [编码, 字段] : 候选字段) {
+                const auto* 标记 = 读取自键字符串(字段);
+                if (!标记) continue;
+                const auto 预期 = 自键标记组->find(*标记);
+                if (预期 == 自键标记组->end()) continue;
+                const auto 槽 = 预期->second;
+                if (字段.所属节点 != 结果.新节点组[槽]
+                    || 字段.编码 != 结果.新节点初始字段关系组[槽].back()) return {状态::入口拒绝, {}, {}};
+                ++已核自键;
+            }
+            if (已核自键 != 自键标记组->size()) return {状态::内部不一致, {}, {}};
+        }
         // 全部候选与索引已闭合；以下交换不再分配。
         节点_.swap(候选节点); 字段关系_.swap(候选字段);
         所属字段索引_.swap(候选所属索引); 目标字段索引_.swap(候选目标索引);

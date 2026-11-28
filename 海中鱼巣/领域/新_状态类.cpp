@@ -33,6 +33,8 @@ void 核对状态计数写入无准备() noexcept {
 稳定编码 状态固定准确值字段{};
 稳定编码 状态强时间字段{};
 稳定编码 状态被引用次数字段{};
+稳定编码 状态首次形成UTC字段{};
+constexpr std::string_view 首次形成UTC标记 = "HY-Ego/1160/状态首次形成UTC字段/v1";
 
 struct 状态自键 final {
     std::string_view 标记;
@@ -294,19 +296,112 @@ bool 恢复状态字段(const 新状态信息& 信息) noexcept {
     return 读取基础结构自键(视图, 标记);
 }
 
+std::pair<基础结构操作状态, 稳定编码>
+新_状态类::读取持久状态首次形成UTC键(const 基础持久视图& 视图) const noexcept {
+    using S = 基础结构操作状态;
+    const std::array 标记{首次形成UTC标记};
+    try {
+        const auto 读回 = 读取基础结构自键(视图, 标记);
+        if (读回.状态 != S::已完成) return {读回.状态, {}};
+        if (读回.节点组.size() != 1 || !有效(读回.节点组.front())) return {S::内部不一致, {}};
+        return {S::已完成, 读回.节点组.front()};
+    } catch (const std::bad_alloc&) {
+        return {S::资源失败, {}};
+    } catch (const std::length_error&) {
+        return {S::资源失败, {}};
+    } catch (...) {
+        return {S::内部不一致, {}};
+    }
+}
+
+新_状态类::首次形成UTC键登记结果 新_状态类::确认或登记持久状态首次形成UTC键() const noexcept {
+    using S = 首次形成UTC键登记状态;
+    using B = 基础结构操作状态;
+    using A = 基础节点组追加状态;
+    using P = 基础持久状态;
+    bool 已提交 = false;
+    try {
+        const auto 会话 = 基础持久运行包::读取已绑定会话(全局基础数据集);
+        if (!会话) return {S::入口拒绝};
+        const auto 原视图 = 会话->读取();
+        if (!原视图) return {S::入口拒绝};
+        const auto 仍当前 = [&](const auto& 视图) {
+            return 基础持久运行包::读取已绑定会话(全局基础数据集) == 会话 && 会话->读取() == 视图;
+        };
+        const auto 原键组 = 读取恢复服务状态结构(*原视图);
+        if (!仍当前(原视图)) return {S::前提已变化};
+        if (原键组.状态 == B::资源失败) return {S::资源失败};
+        if (原键组.状态 != B::已完成 || 原键组.节点组.size() != 状态自键组.size())
+            return {S::结构冲突};
+        const auto 与原键互异 = [&](稳定编码 目标) {
+            return std::ranges::find(原键组.节点组, 目标) == 原键组.节点组.end();
+        };
+        const auto [读取状态, 已有键] = 读取持久状态首次形成UTC键(*原视图);
+        if (!仍当前(原视图)) return {S::前提已变化};
+        if (读取状态 == B::已完成) {
+            if (!与原键互异(已有键)) return {S::结构冲突};
+            return {S::已存在, 已有键, 原视图};
+        }
+        if (读取状态 == B::资源失败) return {S::资源失败};
+        if (读取状态 != B::节点不存在) return {S::结构冲突};
+
+        基础节点组追加请求 请求;
+        请求.新节点组.push_back({{}, std::string(首次形成UTC标记)});
+        const auto 封存 = 会话->封存追加(请求);
+        if (封存.状态 == A::资源失败) return {S::资源失败};
+        if (封存.状态 != A::已完成 || !封存.片段) return {S::结构冲突};
+        if (!仍当前(原视图)) return {S::前提已变化};
+        const auto 提交 = 会话->提交追加(原视图, {*封存.片段});
+        if (提交.持久状态 == P::发布结果未知) return {S::发布结果未知};
+        if (提交.持久状态 == P::提交占用) return {S::提交占用};
+        if (提交.持久状态 == P::前提已变化
+            || (提交.持久状态 == P::结构拒绝 && 提交.结构状态 == A::预期不符 && !仍当前(原视图)))
+            return {S::前提已变化};
+        if (提交.持久状态 == P::资源失败) return {S::资源失败};
+        if (提交.持久状态 != P::已提交) return {S::结构冲突};
+        已提交 = true;
+
+        const auto& 回执组 = 提交.回执组;
+        if (回执组.size() != 1 || !回执组.front().对应片段(*封存.片段))
+            return {S::发布后内部不一致};
+        const auto& 回执 = 回执组.front();
+        const auto& 字段码组 = 回执.新节点初始字段关系组();
+        if (回执.新节点组().size() != 1 || 字段码组.size() != 1 || 字段码组.front().size() != 1)
+            return {S::发布后内部不一致};
+        const auto 后视图 = 会话->读取();
+        if (!后视图 || 后视图 == 原视图 || !仍当前(后视图)) return {S::发布后内部不一致};
+        const auto [回读状态, 键] = 读取持久状态首次形成UTC键(*后视图);
+        if (回读状态 != B::已完成 || 键 != 回执.新节点组().front() || !与原键互异(键))
+            return {S::发布后内部不一致};
+        const auto 自字段 = 后视图->结构().查询字段(键, 键);
+        if (自字段.size() != 1 || 自字段.front().编码 != 字段码组.front().front() || !仍当前(后视图))
+            return {S::发布后内部不一致};
+        return {S::已登记, 键, 后视图};
+    } catch (const std::bad_alloc&) {
+        return {已提交 ? S::发布后内部不一致 : S::资源失败};
+    } catch (const std::length_error&) {
+        return {已提交 ? S::发布后内部不一致 : S::资源失败};
+    } catch (...) {
+        return {已提交 ? S::发布后内部不一致 : S::结构冲突};
+    }
+}
+
 bool 新_状态类::初始化() noexcept {
     try {
         std::lock_guard 锁(新状态互斥);
         if (!特征服务_.初始化()) return false;
-        if (结构已初始化()) return 结构仍存在()
-            && 发表状态结构键() == 基础结构操作状态::已完成;
         auto 建立 = [](稳定编码& 节点) {
             if (有效(节点)) return 节点仍存在(节点);
             节点 = 全局基础数据集.新建节点();
             return 有效(节点);
         };
-        return std::ranges::all_of(状态自键组, [&](const auto& 项) { return 建立(*项.节点); })
-            && 发表状态结构键() == 基础结构操作状态::已完成;
+        const bool 原八键齐备 = 结构已初始化()
+            ? 结构仍存在()
+            : std::ranges::all_of(状态自键组, [&](const auto& 项) { return 建立(*项.节点); });
+        if (!原八键齐备 || 发表状态结构键() != 基础结构操作状态::已完成 || !建立(状态首次形成UTC字段))
+            return false;
+        const std::array 首次形成定义{基础自键定义{首次形成UTC标记, 状态首次形成UTC字段}};
+        return 发表基础结构自键(全局基础数据集, 首次形成定义) == 基础结构操作状态::已完成;
     } catch (...) {
         return false;
     }

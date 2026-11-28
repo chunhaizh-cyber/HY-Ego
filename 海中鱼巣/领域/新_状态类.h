@@ -188,6 +188,18 @@ public:
 private:
     friend class 新_词类;
     friend class 新_自然语言世界树类;
+    friend class 新_外设世界树类;
+    enum class 首次形成UTC键登记状态 : std::uint8_t {
+        已存在, 已登记, 入口拒绝, 前提已变化, 提交占用,
+        结构冲突, 资源失败, 发布结果未知, 发布后内部不一致
+    };
+    struct 首次形成UTC键登记结果 final {
+        首次形成UTC键登记状态 状态;
+        稳定编码 键{};
+        std::shared_ptr<const 基础持久视图> 视图;
+    };
+    std::pair<基础结构操作状态, 稳定编码> 读取持久状态首次形成UTC键(const 基础持久视图&) const noexcept;
+    首次形成UTC键登记结果 确认或登记持久状态首次形成UTC键() const noexcept;
 public:
     新特征状态构造绑定 取得特征状态构造绑定() const;
     基础节点组追加状态 准备指代关系状态组(const 新特征状态构造绑定&,

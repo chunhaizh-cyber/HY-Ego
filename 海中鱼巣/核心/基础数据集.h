@@ -98,6 +98,8 @@ struct 基础组内初始字段 final {
 
 struct 基础组内新节点 final {
     std::vector<基础组内初始字段> 字段组;
+    // 仅组合追加支持。节点正式编码同时作为这个初始字段的宿主和字段键。
+    std::optional<std::string> 自键标记 = std::nullopt;
 };
 
 struct 基础节点组建立结果 final {
