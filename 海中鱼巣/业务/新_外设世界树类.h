@@ -151,6 +151,29 @@ struct 新外设候选接收读回结果 final {
     std::optional<新外设候选接收读回材料> 材料;
 };
 
+struct 新外设候选入站请求 final {
+    新外设对话框定位 定位;
+    新外设消息来源键 来源;
+    std::string UTF8正文;
+    新状态强时间 接收时间;
+    std::optional<稳定编码> 回应输出, 接纳会话绑定人;
+};
+
+struct 新外设候选入站材料 final {
+    std::shared_ptr<const 基础持久视图> 原视图;
+    std::unique_ptr<基础持久追加候选> 候选;
+    新外设候选接收读回材料 原消息;
+    稳定编码 接收集合特征, 集合特征概念, 集合类型根, 旧集合值;
+    std::vector<稳定编码> 完整成员;
+    std::variant<稳定编码, 基础候选节点凭据> 候选集合值;
+};
+
+struct 新外设候选入站准备结果 final {
+    新外设候选接收状态 状态 = 新外设候选接收状态::入口拒绝;
+    std::optional<新外设候选入站材料> 材料;
+    std::optional<新外设消息信息> 复用消息;
+};
+
 struct 新外设网页临时场景来源结果 final {
     新外设网页交互确认结果 确认;
     std::optional<稳定编码> 本窗外设对端;
@@ -218,6 +241,8 @@ public:
     新外设候选接收读回结果 读取候选接收消息(
         const std::shared_ptr<const 基础持久视图>& 预期, const 基础持久追加候选& 候选,
         const 新外设候选接收票据& 票据) const noexcept;
+    新外设候选入站准备结果 准备候选入站材料(
+        const std::shared_ptr<const 基础持久视图>& 原视图, const 新外设候选入站请求& 请求) const noexcept;
     std::optional<新外设消息信息> 读取消息(稳定编码 消息节点) const noexcept;
     特征消息成员读取结果 读取当前权威网页消息成员(
         const 基础持久视图& 视图, 稳定编码 消息节点) const noexcept;
