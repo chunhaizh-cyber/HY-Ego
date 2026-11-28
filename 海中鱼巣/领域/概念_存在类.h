@@ -264,6 +264,22 @@ struct 新候选首次数量EC项保护 final {
     稳定编码 专属存在概念, 数量项, 具体概念关系;
 };
 
+struct 新候选窗EC顶层投影;
+struct 新候选窗EC项更新依据 final {
+    稳定编码 类型根, 原具体概念, 最终具体概念;
+    std::optional<新候选首次数量EC项保护> 原数量项;
+    std::optional<基础候选节点凭据> 最终具体概念凭据;
+};
+struct 新候选窗EC映射材料 final {
+    稳定编码 窗口, 专属存在概念;
+    bool 正文项已同步 = false, 数量项已同步 = false;
+    std::vector<基础外部关系> 待解除语义上位;
+};
+struct 新候选窗EC映射结果 final {
+    基础持久状态 状态;
+    std::optional<新候选窗EC映射材料> 材料;
+};
+
 struct 存在概念特征项 final {
     稳定编码 特征类型概念;
     稳定编码 具体特征概念;
@@ -625,6 +641,11 @@ public:
 private:
     friend class 概念_名称关系类;
     friend class 新_外设世界树类;
+    新候选窗EC映射结果 同步候选首次接收窗EC映射(
+        const std::shared_ptr<const 基础持久视图>& 原视图, 基础持久追加候选& 候选,
+        稳定编码 专属存在概念, const 新候选窗EC顶层投影& 投影,
+        const std::optional<新候选窗EC项更新依据>& 正文,
+        const std::optional<新候选窗EC项更新依据>& 数量) const noexcept;
     std::pair<基础持久状态, std::optional<新候选首次数量EC项保护>> 读取候选首次接收数量EC项(
         const std::shared_ptr<const 基础持久视图>& 原视图, const 基础持久追加候选& 候选,
         稳定编码 窗口, 稳定编码 专属存在概念, 稳定编码 数量类型根, 稳定编码 原零概念) const noexcept;

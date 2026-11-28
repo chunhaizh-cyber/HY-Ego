@@ -7522,6 +7522,67 @@ void 核首次接收数量概念读回(首次正文概念候选读取& 读,
     catch (...) { return S::结构冲突; }
 }
 
+std::pair<基础持久状态, bool> 概念_特征类::核验候选同类型概念上位(
+    const std::shared_ptr<const 基础持久视图>& 原视图, const 基础持久追加候选& 候选,
+    稳定编码 类型根, 稳定编码 上位, 稳定编码 下位,
+    std::vector<基础联合节点快照>& 保护) const noexcept {
+    using S = 基础持久状态;
+    if (!原视图 || !有效(类型根) || !有效(上位) || !有效(下位)) return {S::入口拒绝, false};
+    std::shared_ptr<基础持久运行包> 会话;
+    try {
+        会话 = 基础持久运行包::读取已绑定会话(全局基础数据集);
+        if (!会话) return {S::入口拒绝, false};
+        std::lock_guard 锁(特征概念树互斥);
+        if (恢复概念持有者 != this) return {S::入口拒绝, false};
+        const auto 初始 = 会话->核验候选基线(候选, 原视图);
+        if (初始 != S::已读取) return {初始, false};
+
+        首次正文概念候选读取 读(*会话, *原视图, 候选);
+        const auto& 类别根 = 读.实际(特征概念树);
+        std::set<稳定编码> 证据节点{特征概念树};
+        const auto 读到类型根 = [&](稳定编码 起点) {
+            std::set<稳定编码> 路径;
+            for (auto 当前 = 起点; 当前 != 特征概念树;) {
+                if (!路径.insert(当前).second) throw S::结构冲突;
+                const auto& 节点 = 读.实际(当前);
+                const auto* 类型 = 首次正文概念字段(节点, 节点类型字段);
+                if (!类型 || 类型->内容 != 基础字段内容{特征概念节点类型}) throw S::结构冲突;
+                证据节点.insert(当前);
+                const 基础外部关系* 父边 = nullptr;
+                for (const auto& 边 : 节点.入向外部关系组) {
+                    if (边.类型 != 基础外部关系类型::父子) continue;
+                    if (父边 || 边.角色或顺序 != 0 || 边.目标节点 != 当前
+                        || !有效(边.源节点) || !有效(边.编码)) throw S::结构冲突;
+                    父边 = &边;
+                }
+                if (!父边 || (当前 == 类型根) != (父边->源节点 == 特征概念树))
+                    throw S::结构冲突;
+                const auto& 父 = 父边->源节点 == 特征概念树 ? 类别根 : 读.实际(父边->源节点);
+                if (std::ranges::count(父.出向外部关系组, *父边) != 1) throw S::结构冲突;
+                当前 = 父边->源节点;
+            }
+            if (!路径.contains(类型根)) throw S::结构冲突;
+            return 路径;
+        };
+        const auto 下位路径 = 读到类型根(下位);
+        const bool 覆盖 = 下位路径.contains(上位);
+        if (!覆盖) (void)读到类型根(上位);
+        const auto 末次 = 会话->核验候选基线(候选, 原视图);
+        if (末次 != S::已读取) return {末次, false};
+
+        std::vector<基础联合节点快照> 本次保护;
+        本次保护.reserve(证据节点.size());
+        for (const auto 节点 : 证据节点) 本次保护.push_back(读.实际(节点));
+        保护.reserve(保护.size() + 本次保护.size());
+        保护.insert(保护.end(), std::make_move_iterator(本次保护.begin()),
+            std::make_move_iterator(本次保护.end()));
+        return {S::已读取, 覆盖};
+    } catch (S 状态) { return {会话 && 会话->读取() != 原视图 ? S::前提已变化 : 状态, false}; }
+    catch (const std::bad_alloc&) { return {S::资源失败, false}; }
+    catch (const std::length_error&) { return {S::资源失败, false}; }
+    catch (...) { return {S::结构冲突, false}; }
+}
+
 特征概念值域比较结果 概念_特征类::比较值域(
     稳定编码 根, const 特征概念值域& 左, const 特征概念值域& 右) const noexcept {
     try {

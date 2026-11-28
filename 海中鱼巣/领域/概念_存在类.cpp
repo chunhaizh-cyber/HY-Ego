@@ -1,6 +1,7 @@
 #include "概念_存在类.h"
 #include "恢复.服务对象所有者.h"
 #include "新_词类.h"
+#include "新_特征类.h"
 #include "../核心/容错检查.h"
 
 #include <algorithm>
@@ -803,6 +804,229 @@ std::pair<基础持久状态, std::optional<新候选首次数量EC项保护>> �
         if (!结果) return {S::结构冲突, {}};
         状态 = 会话->核验候选基线(候选, 原视图);
         if (状态 != S::已读取) return {状态, {}};
+        return {S::已读取, std::move(结果)};
+    } catch (S 状态) { return {会话 && 会话->读取() != 原视图 ? S::前提已变化 : 状态, {}}; }
+    catch (const std::bad_alloc&) { return {S::资源失败, {}}; }
+    catch (const std::length_error&) { return {S::资源失败, {}}; }
+    catch (...) { return {S::结构冲突, {}}; }
+}
+
+新候选窗EC映射结果 概念_存在类::同步候选首次接收窗EC映射(
+    const std::shared_ptr<const 基础持久视图>& 原视图, 基础持久追加候选& 候选,
+    稳定编码 专属存在概念, const 新候选窗EC顶层投影& 投影,
+    const std::optional<新候选窗EC项更新依据>& 正文,
+    const std::optional<新候选窗EC项更新依据>& 数量) const noexcept {
+    using S = 基础持久状态;
+    using B = 基础结构操作状态;
+    using A = 基础节点组追加状态;
+    if (!原视图 || !有效(专属存在概念) || !有效(投影.窗口) || (!正文 && !数量))
+        return {S::入口拒绝, {}};
+    std::shared_ptr<基础持久运行包> 会话;
+    try {
+        会话 = 基础持久运行包::读取已绑定会话(全局基础数据集);
+        if (!会话) return {S::入口拒绝, {}};
+        std::lock_guard 锁(存在概念图互斥);
+        if (存在概念恢复所有者 != this) return {S::入口拒绝, {}};
+        const auto 核基线 = [&] {
+            const auto 状态 = 会话->核验候选基线(候选, 原视图);
+            if (状态 != S::已读取) throw 状态;
+        };
+        核基线();
+        const auto 结构 = 读取恢复存在概念结构(*原视图);
+        if (结构.状态 == B::资源失败) throw S::资源失败;
+        if (结构.状态 != B::已完成) throw S::结构冲突;
+        const auto& 数据 = 原视图->结构();
+        const auto& 键 = 结构.键;
+        const auto 取快照 = [](基础联合节点查询结果 批, 稳定编码 节点) {
+            if (批.状态 == B::资源失败) throw S::资源失败;
+            if (批.状态 != B::已完成 || 批.节点组.size() != 1 || 批.节点组[0].查询节点 != 节点
+                || !批.节点组[0].快照 || 批.节点组[0].快照->结构.节点.编码 != 节点) throw S::结构冲突;
+            return std::move(*批.节点组[0].快照);
+        };
+        const auto 原读 = [&](稳定编码 节点) { return 取快照(数据.查询节点组完整结构({节点}), 节点); };
+        const auto 实读 = [&](稳定编码 节点) {
+            auto [状态, 批] = 会话->读取候选节点组(候选, {节点});
+            if (状态 != S::已读取) throw 状态;
+            return 取快照(std::move(批), 节点);
+        };
+        const auto 字段 = [](const 基础联合节点快照& 节点, 稳定编码 字段键) -> const 基础字段关系& {
+            const 基础字段关系* 唯一 = nullptr;
+            for (const auto& 项 : 节点.结构.字段组) {
+                if (项.字段节点 != 字段键) continue;
+                if (唯一 || !有效(项.编码) || 项.所属节点 != 节点.结构.节点.编码) throw S::结构冲突;
+                唯一 = &项;
+            }
+            if (!唯一) throw S::结构冲突;
+            return *唯一;
+        };
+        const auto 引用 = [](const 基础字段关系& 项) {
+            const auto* 节点 = std::get_if<稳定编码>(&项.内容);
+            if (!节点 || !有效(*节点)) throw S::结构冲突;
+            return *节点;
+        };
+        const auto 核结构相同 = [](const 基础联合节点快照& 原, const 基础联合节点快照& 现) {
+            if (原.结构.字段组 != 现.结构.字段组 || 原.入向字段组 != 现.入向字段组
+                || 原.入向外部关系组 != 现.入向外部关系组 || 原.出向外部关系组 != 现.出向外部关系组)
+                throw S::结构冲突;
+        };
+        基础节点组追加请求 写入;
+        std::vector<基础候选节点凭据> 凭据;
+        auto EC = 原读(专属存在概念);
+        auto 候选EC = 实读(专属存在概念);
+        核结构相同(EC, 候选EC);
+        if (引用(字段(EC, 键[1])) != 键[2] || 引用(字段(EC, 键[4])) != 投影.窗口)
+            throw S::结构冲突;
+        写入.预期联合节点组.push_back(候选EC);
+        写入.预期联合节点组.push_back(实读(投影.窗口));
+        std::map<稳定编码, std::size_t> 角色;
+        std::set<稳定编码> 实际特征;
+        for (std::size_t i = 0; i < 投影.项.size(); ++i) {
+            const auto& 项 = 投影.项[i];
+            if (!有效(项.特征) || !有效(项.类型根) || !有效(项.原具体概念)
+                || !有效(项.最终具体概念) || !角色.emplace(项.类型根, i).second
+                || !实际特征.insert(项.特征).second) throw S::结构冲突;
+            写入.预期联合节点组.push_back(实读(项.特征));
+            写入.预期联合节点组.push_back(实读(项.原具体概念));
+            const auto [状态, 同型] = 特征概念服务_.核验候选同类型概念上位(
+                原视图, 候选, 项.类型根, 项.类型根, 项.最终具体概念, 写入.预期联合节点组);
+            if (状态 != S::已读取) throw 状态;
+            if (!同型) throw S::结构冲突;
+        }
+        std::array<std::optional<基础联合节点快照>, 7> 期望项目;
+        for (const auto& 持有 : EC.结构.字段组) {
+            if (持有.字段节点 != 键[5]) continue;
+            const auto 编码 = 引用(持有);
+            auto 原项 = 原读(编码);
+            auto 实项 = 实读(编码);
+            核结构相同(原项, 实项);
+            const auto 位置 = 角色.find(引用(字段(实项, 键[7])));
+            if (位置 == 角色.end() || 引用(字段(实项, 键[1])) != 键[6]) throw S::结构冲突;
+            const auto i = 位置->second;
+            if (期望项目[i] || std::ranges::count(实项.入向字段组, 持有) != 1
+                || std::ranges::count_if(实项.入向字段组, [&](const auto& 入向) { return 入向.字段节点 == 键[5]; }) != 1)
+                throw S::结构冲突;
+            const auto& F = 投影.项[i];
+            const auto& 原关系 = 字段(实项, 键[8]);
+            if (引用(原关系) != F.原具体概念) throw S::结构冲突;
+            const auto* 依据 = i == 0 && 数量 ? &*数量 : i == 1 && 正文 ? &*正文 : nullptr;
+            if (!依据 && F.原具体概念 != F.最终具体概念) throw S::结构冲突;
+            if (依据 && (依据->类型根 != F.类型根 || 依据->原具体概念 != F.原具体概念
+                || 依据->最终具体概念 != F.最终具体概念 || (i == 1 && 依据->原数量项))) throw S::结构冲突;
+            if (依据 && i == 0 && (!依据->原数量项
+                || 依据->原数量项->专属存在概念 != 专属存在概念 || 依据->原数量项->数量项 != 编码
+                || 依据->原数量项->具体概念关系 != 原关系.编码)) throw S::结构冲突;
+            写入.预期联合节点组.push_back(实项);
+            if (F.原具体概念 != F.最终具体概念) {
+                if (实项.结构.字段组.size() != 3) throw S::结构冲突;
+                const auto 闭包 = 数据.检查节点结构引用闭包({编码},
+                    {字段(实项, 键[1]).编码, 字段(实项, 键[7]).编码, 原关系.编码}, {}, {持有.编码});
+                if (闭包 == B::资源失败) throw S::资源失败;
+                if (闭包 == B::引用仍存在) throw S::入口拒绝;
+                if (闭包 != B::已完成) throw S::结构冲突;
+                const bool 新端点 = !数据.查询节点(F.最终具体概念).has_value();
+                if (新端点 != 依据->最终具体概念凭据.has_value()
+                    || (新端点 && 依据->最终具体概念凭据->编码() != F.最终具体概念)) throw S::入口拒绝;
+                if (新端点) 凭据.push_back(*依据->最终具体概念凭据);
+                写入.替换字段组.push_back({原关系.编码, F.最终具体概念});
+                auto 可改 = std::ranges::find(实项.结构.字段组, 原关系.编码, &基础字段关系::编码);
+                可改->内容 = F.最终具体概念;
+            } else if (依据 && 依据->最终具体概念凭据) {
+                throw S::入口拒绝;
+            }
+            期望项目[i] = std::move(实项);
+        }
+        if (std::ranges::any_of(期望项目, [](const auto& 项) { return !项; })) throw S::结构冲突;
+
+        新候选窗EC映射材料 结果{投影.窗口, 专属存在概念};
+        std::map<稳定编码, 基础联合节点快照> 图节点;
+        const auto 图读 = [&](稳定编码 节点) -> const 基础联合节点快照& {
+            if (auto 现 = 图节点.find(节点); 现 != 图节点.end()) return 现->second;
+            auto 实际 = 实读(节点);
+            核结构相同(原读(节点), 实际);
+            return 图节点.emplace(节点, std::move(实际)).first->second;
+        };
+        const auto 核反边 = [&](const 基础外部关系& 边, 稳定编码 预期目标) {
+            if (!有效(边.编码) || !有效(边.源节点) || 边.目标节点 != 预期目标
+                || std::ranges::count(图读(边.源节点).出向外部关系组, 边) != 1) throw S::结构冲突;
+        };
+        const auto 核组织归属 = [&](const 基础联合节点快照& 概念) {
+            const 基础外部关系* 组织 = nullptr;
+            for (const auto& 边 : 概念.入向外部关系组) {
+                if (边.类型 != 基础外部关系类型::父子 || 边.角色或顺序 == 概念上下位关系角色) continue;
+                if (组织 || 边.角色或顺序 != 组织归属关系角色 || 边.源节点 != 键[0])
+                    throw S::结构冲突;
+                组织 = &边;
+            }
+            if (!组织) throw S::结构冲突;
+            核反边(*组织, 概念.结构.节点.编码);
+        };
+        std::set<稳定编码> 已达根{结构.存在语义根}, 正在读取;
+        const auto 核语义根链 = [&](auto&& 递归, 稳定编码 节点) -> void {
+            if (已达根.contains(节点)) return;
+            if (!正在读取.insert(节点).second) throw S::结构冲突;
+            const auto& 上位 = 图读(节点);
+            if (引用(字段(上位, 键[1])) != 键[3]) throw S::结构冲突;
+            核组织归属(上位);
+            std::set<稳定编码> 父;
+            for (const auto& 边 : 上位.入向外部关系组) {
+                if (边.类型 != 基础外部关系类型::父子 || 边.角色或顺序 != 概念上下位关系角色) continue;
+                核反边(边, 节点);
+                if (!父.insert(边.源节点).second) throw S::结构冲突;
+                递归(递归, 边.源节点);
+            }
+            if (父.empty()) throw S::结构冲突;
+            正在读取.erase(节点);
+            已达根.insert(节点);
+        };
+        const auto& 语义根 = 图读(结构.存在语义根);
+        if (引用(字段(语义根, 键[1])) != 键[3]) throw S::结构冲突;
+        核组织归属(语义根);
+        核组织归属(候选EC);
+        std::set<稳定编码> 直接上位;
+        for (const auto& 边 : 候选EC.入向外部关系组) {
+            if (边.类型 != 基础外部关系类型::父子 || 边.角色或顺序 != 概念上下位关系角色) continue;
+            核反边(边, 专属存在概念);
+            if (!直接上位.insert(边.源节点).second) throw S::结构冲突;
+            if (边.源节点 == 结构.存在语义根) continue;
+            核语义根链(核语义根链, 边.源节点);
+            const auto 定义 = 读取普通存在概念定义保护(边.源节点);
+            if (定义.状态 == 正式概念读取状态::前提已变化) throw S::前提已变化;
+            if (!定义.信息 || 定义.信息->节点 != 边.源节点
+                || 定义.信息->种类 != 存在概念种类::抽象 || 定义.信息->特征组.empty())
+                throw S::结构冲突;
+            for (const auto& 持有 : 图读(边.源节点).结构.字段组)
+                if (持有.字段节点 == 键[5]) (void)图读(引用(持有));
+            bool 可覆盖 = true;
+            for (const auto& 条件 : 定义.信息->特征组) {
+                const auto 位置 = 角色.find(条件.特征类型概念);
+                if (位置 == 角色.end()) { 可覆盖 = false; continue; }
+                const auto& F = 投影.项[位置->second];
+                const auto [状态, 覆盖] = 特征概念服务_.核验候选同类型概念上位(
+                    原视图, 候选, F.类型根, 条件.具体特征概念, F.最终具体概念, 写入.预期联合节点组);
+                if (状态 != S::已读取) throw 状态;
+                可覆盖 = 可覆盖 && 覆盖;
+            }
+            if (!可覆盖) 结果.待解除语义上位.push_back(边);
+        }
+        if (直接上位.empty()) throw S::结构冲突;
+        核基线();
+        if (!结果.待解除语义上位.empty()) return {S::已读取, std::move(结果)};
+        if (!写入.替换字段组.empty()) {
+            for (const auto& [节点, 快照] : 图节点) 写入.预期联合节点组.push_back(快照);
+            const auto [封存, 片段] = 会话->封存候选片段(候选, 写入, 凭据);
+            if (封存 == A::资源失败) throw S::资源失败;
+            if (封存 == A::入口拒绝) throw S::入口拒绝;
+            if (封存 != A::已完成 || !片段) throw S::结构冲突;
+            const auto 追加 = 会话->追加候选阶段(候选, std::span{&*片段, 1});
+            if (追加 == A::资源失败) throw S::资源失败;
+            if (追加 != A::已完成) throw S::结构冲突;
+        }
+        核结构相同(候选EC, 实读(专属存在概念));
+        for (const auto& 项 : 期望项目) 核结构相同(*项, 实读(项->结构.节点.编码));
+        for (const auto& [节点, 快照] : 图节点) 核结构相同(快照, 实读(节点));
+        核基线();
+        结果.正文项已同步 = 正文.has_value();
+        结果.数量项已同步 = 数量.has_value();
         return {S::已读取, std::move(结果)};
     } catch (S 状态) { return {会话 && 会话->读取() != 原视图 ? S::前提已变化 : 状态, {}}; }
     catch (const std::bad_alloc&) { return {S::资源失败, {}}; }

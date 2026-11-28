@@ -961,6 +961,11 @@ public:
 private:
     friend class 新_特征类;
     friend class 新_外设世界树类;
+    friend class 概念_存在类;
+    std::pair<基础持久状态, bool> 核验候选同类型概念上位(
+        const std::shared_ptr<const 基础持久视图>& 原视图, const 基础持久追加候选& 候选,
+        稳定编码 类型根, 稳定编码 上位, 稳定编码 下位,
+        std::vector<基础联合节点快照>& 保护) const noexcept;
     新候选首次数量概念结果 采用候选首次接收数量概念(
         const std::shared_ptr<const 基础持久视图>& 原视图, 基础持久追加候选& 候选,
         const 新候选首次数量概念输入& 输入) const noexcept;

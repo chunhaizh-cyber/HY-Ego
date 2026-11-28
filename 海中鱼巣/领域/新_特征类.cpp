@@ -3612,6 +3612,95 @@ std::pair<基础持久状态, std::vector<新持久外设特征头>>
     catch (...) { return 失败(S::结构冲突); }
 }
 
+std::pair<基础持久状态, std::optional<新候选窗EC顶层投影>> 新_特征类::读取候选窗EC顶层投影(
+    const std::shared_ptr<const 基础持久视图>& 原视图, const 基础持久追加候选& 候选,
+    稳定编码 窗口, const std::array<新候选接收顶层特征项, 7>& 窗口角色) const noexcept {
+    using S = 基础持久状态;
+    using B = 基础结构操作状态;
+    using R = std::pair<S, std::optional<新候选窗EC顶层投影>>;
+    if (!原视图 || !有效(窗口)) return {S::入口拒绝, {}};
+    std::shared_ptr<基础持久运行包> 会话;
+    const auto 失败 = [&](S 状态) -> R {
+        return {会话 && 会话->读取() != 原视图 ? S::前提已变化 : 状态, {}};
+    };
+    try {
+        会话 = 基础持久运行包::读取已绑定会话(全局基础数据集);
+        if (!会话) return 失败(S::入口拒绝);
+        auto 状态 = 会话->核验候选基线(候选, 原视图);
+        if (状态 != S::已读取) return 失败(状态);
+
+        std::set<稳定编码> 角色特征, 角色类型;
+        std::vector<稳定编码> 节点组{窗口};
+        for (const auto& 角色 : 窗口角色) {
+            if (!有效(角色.特征) || 角色.特征 == 窗口 || !有效(角色.类型根)
+                || !角色特征.insert(角色.特征).second || !角色类型.insert(角色.类型根).second)
+                return 失败(S::入口拒绝);
+            节点组.push_back(角色.特征);
+        }
+
+        const auto [原头状态, 原头组] = 读取当前权威外设顶层特征(*原视图, 窗口, {}, {});
+        if (原头状态 != S::已读取) return 失败(原头状态);
+        if (原头组.size() != 窗口角色.size()) return 失败(S::结构冲突);
+
+        std::lock_guard 锁(新特征互斥);
+        if (特征恢复所有者 != this) return 失败(S::入口拒绝);
+        std::sort(节点组.begin(), 节点组.end());
+        const auto 原批 = 原视图->结构().查询节点组完整结构(节点组);
+        if (原批.状态 != B::已完成)
+            return 失败(原批.状态 == B::资源失败 ? S::资源失败 : S::结构冲突);
+        const auto [候选读状态, 候选批] = 会话->读取候选节点组(候选, 节点组);
+        if (候选读状态 != S::已读取) return 失败(候选读状态);
+        if (原批.节点组.size() != 节点组.size() || 候选批.节点组.size() != 节点组.size())
+            return 失败(S::结构冲突);
+        for (std::size_t i = 0; i < 节点组.size(); ++i) {
+            const auto& 原项 = 原批.节点组[i];
+            const auto& 候选项 = 候选批.节点组[i];
+            if (原项.查询节点 != 节点组[i] || 候选项.查询节点 != 节点组[i]
+                || !原项.快照 || !候选项.快照
+                || 原项.快照->结构.节点.编码 != 节点组[i] || 候选项.快照->结构.节点.编码 != 节点组[i])
+                return 失败(S::结构冲突);
+        }
+        const auto 节点位置 = [&](稳定编码 节点) {
+            return static_cast<std::size_t>(std::ranges::lower_bound(节点组, 节点.值, {}, &稳定编码::值) - 节点组.begin());
+        };
+        const auto 窗口位置 = 节点位置(窗口);
+        const auto& 原窗 = *原批.节点组[窗口位置].快照;
+        const auto& 候选窗 = *候选批.节点组[窗口位置].快照;
+        // 消息可给窗增加入向字段。七个直接持有关系必须与权威前态一致。
+        if (候选窗.结构.字段组 != 原窗.结构.字段组
+            || 候选窗.入向外部关系组 != 原窗.入向外部关系组
+            || 候选窗.出向外部关系组 != 原窗.出向外部关系组)
+            return 失败(S::结构冲突);
+
+        std::map<稳定编码, const 基础外部关系*> 直接持有;
+        for (const auto& 边 : 原窗.出向外部关系组) {
+            if (边.类型 != 基础外部关系类型::父子 || 边.角色或顺序 != 0) continue;
+            if (!有效(边.编码) || 边.源节点 != 窗口 || !角色特征.contains(边.目标节点)
+                || !直接持有.emplace(边.目标节点, &边).second)
+                return 失败(S::结构冲突);
+        }
+        if (直接持有.size() != 窗口角色.size()) return 失败(S::结构冲突);
+
+        新候选窗EC顶层投影 投影{窗口, {}};
+        for (std::size_t i = 0; i < 窗口角色.size(); ++i) {
+            const auto& 角色 = 窗口角色[i];
+            const auto 原头 = std::ranges::find(原头组, 角色.特征, &新持久外设特征头::特征);
+            if (原头 == 原头组.end() || 原头->类型根 != 角色.类型根) return 失败(S::结构冲突);
+            const auto* 边 = 直接持有.at(角色.特征);
+            const auto 位置 = 节点位置(角色.特征);
+            const auto [原状态, 原概念] = 解码恢复顶层特征头(*原批.节点组[位置].快照, 角色.特征, 边);
+            const auto [候选状态, 候选概念] = 解码恢复顶层特征头(*候选批.节点组[位置].快照, 角色.特征, 边);
+            if (原状态 != B::已完成 || 候选状态 != B::已完成) return 失败(S::结构冲突);
+            投影.项[i] = {角色.特征, 角色.类型根, 原概念, 候选概念};
+        }
+        状态 = 会话->核验候选基线(候选, 原视图);
+        if (状态 != S::已读取) return 失败(状态);
+        return {S::已读取, std::move(投影)};
+    } catch (const std::bad_alloc&) { return 失败(S::资源失败); }
+    catch (const std::length_error&) { return 失败(S::资源失败); }
+    catch (...) { return 失败(S::结构冲突); }
+}
+
 void 新_特征类::装配存在引用读取接口(
     const 特征存在引用读取接口& 读取接口) noexcept {
     std::lock_guard 锁(新特征互斥);

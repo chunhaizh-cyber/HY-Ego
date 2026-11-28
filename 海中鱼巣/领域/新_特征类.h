@@ -64,6 +64,12 @@ struct 新持久状态来源特征 final {
 struct 新候选接收顶层特征项 final { 稳定编码 特征, 类型根; };
 using 新候选接收值引用 = std::variant<稳定编码, 基础候选节点凭据>;
 
+struct 新候选窗EC投影项 final { 稳定编码 特征, 类型根, 原具体概念, 最终具体概念; };
+struct 新候选窗EC顶层投影 final {
+    稳定编码 窗口;
+    std::array<新候选窗EC投影项, 7> 项;
+};
+
 struct 新候选接收顶层特征输入 final {
     稳定编码 窗口, 原消息;
     std::array<新候选接收顶层特征项, 3> 特征组;
@@ -927,6 +933,9 @@ private:
         const std::array<基础组内节点引用, 2>&, const std::array<基础组内节点引用, 9>&,
         std::array<新开窗候选首值, 7>&) const;
     基础持久状态 读取持久状态来源特征(const 基础持久视图&, 稳定编码, 新持久状态来源特征&) const noexcept;
+    std::pair<基础持久状态, std::optional<新候选窗EC顶层投影>> 读取候选窗EC顶层投影(
+        const std::shared_ptr<const 基础持久视图>& 原视图, const 基础持久追加候选& 候选,
+        稳定编码 窗口, const std::array<新候选接收顶层特征项, 7>& 窗口角色) const noexcept;
     新候选接收顶层特征结果 采用候选接收顶层特征(
         const std::shared_ptr<const 基础持久视图>& 原视图,
         基础持久追加候选& 候选, const 新候选接收顶层特征输入& 输入) const noexcept;
