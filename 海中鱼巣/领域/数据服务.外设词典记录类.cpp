@@ -1,6 +1,7 @@
 #include "数据服务.外设词典记录类.h"
 #include "新_特征值类.h"
 #include "../核心/容错检查.h"
+#include "../核心/基础数据集.持久运行包.h"
 
 #include <algorithm>
 #include <array>
@@ -470,6 +471,79 @@ void 构造删除查询续接边(基础节点组追加请求& r, const 基础外
     v.汉语释义 = *text;
     return r;
 }
+struct 词典记录自键定义 final {
+    稳定编码* 节点;
+    std::string_view 标记;
+};
+constexpr std::array<词典记录自键定义, 34> 词典记录结构自键组{{
+    {&查询类型, "HY-Ego/7250/dictionary-record-0/v1"},
+    {&消息类型, "HY-Ego/7250/dictionary-record-1/v1"},
+    {&续接类型, "HY-Ego/7250/dictionary-record-2/v1"},
+    {&查询类型字段, "HY-Ego/7250/dictionary-record-3/v1"},
+    {&查询外设场景字段, "HY-Ego/7250/dictionary-record-4/v1"},
+    {&查询说话者字段, "HY-Ego/7250/dictionary-record-5/v1"},
+    {&查询调用标识字段, "HY-Ego/7250/dictionary-record-6/v1"},
+    {&查询语种字段, "HY-Ego/7250/dictionary-record-7/v1"},
+    {&查询词面字段, "HY-Ego/7250/dictionary-record-8/v1"},
+    {&查询批次摘要字段, "HY-Ego/7250/dictionary-record-9/v1"},
+    {&查询包标识字段, "HY-Ego/7250/dictionary-record-10/v1"},
+    {&查询时间语义字段, "HY-Ego/7250/dictionary-record-11/v1"},
+    {&查询时间纳秒字段, "HY-Ego/7250/dictionary-record-12/v1"},
+    {&查询结局字段, "HY-Ego/7250/dictionary-record-13/v1"},
+    {&消息类型字段, "HY-Ego/7250/dictionary-record-14/v1"},
+    {&消息汉语释义正文字段, "HY-Ego/7250/dictionary-record-15/v1"},
+    {&消息记录键字段, "HY-Ego/7250/dictionary-record-16/v1"},
+    {&消息词头语种字段, "HY-Ego/7250/dictionary-record-17/v1"},
+    {&消息词面字段, "HY-Ego/7250/dictionary-record-18/v1"},
+    {&消息义项键字段, "HY-Ego/7250/dictionary-record-19/v1"},
+    {&消息例句原文字段, "HY-Ego/7250/dictionary-record-20/v1"},
+    {&消息例句汉译字段, "HY-Ego/7250/dictionary-record-21/v1"},
+    {&消息读音字段, "HY-Ego/7250/dictionary-record-22/v1"},
+    {&消息来源页URL字段, "HY-Ego/7250/dictionary-record-23/v1"},
+    {&消息来源版本字段, "HY-Ego/7250/dictionary-record-24/v1"},
+    {&消息许可标识字段, "HY-Ego/7250/dictionary-record-25/v1"},
+    {&消息署名字段, "HY-Ego/7250/dictionary-record-26/v1"},
+    {&消息原始来源定位字段, "HY-Ego/7250/dictionary-record-27/v1"},
+    {&续接类型字段, "HY-Ego/7250/dictionary-record-28/v1"},
+    {&续接阶段字段, "HY-Ego/7250/dictionary-record-29/v1"},
+    {&续接前状态字段, "HY-Ego/7250/dictionary-record-30/v1"},
+    {&续接后状态字段, "HY-Ego/7250/dictionary-record-31/v1"},
+    {&续接变化动态字段, "HY-Ego/7250/dictionary-record-32/v1"},
+    {&续接无需动态原因字段, "HY-Ego/7250/dictionary-record-33/v1"},
+}};
+constexpr std::size_t 词典消息首字段 = 14;
+constexpr std::size_t 词典消息字段数 = 14;
+
+基础结构自键读回 读取词典记录持久键(const 基础持久视图& 视图) {
+    using B = 基础结构操作状态;
+    std::array<std::string_view, 词典记录结构自键组.size()> 标记{};
+    std::ranges::transform(词典记录结构自键组, 标记.begin(), &词典记录自键定义::标记);
+    auto 读回 = 读取基础结构自键(视图, 标记);
+    if (读回.状态 == B::节点不存在 && std::ranges::any_of(标记, [&](auto 名称) {
+            return !视图.查询自键标记(名称).empty();
+        })) return {B::内部不一致};
+    if (读回.状态 == B::已完成 && 读回.节点组.size() != 标记.size()) return {B::内部不一致};
+    return 读回;
+}
+
+bool 核验义项消息字段(const 基础节点结构& 消息, std::span<const 稳定编码> 键) {
+    if (消息.字段组.size() != 键.size()) return false;
+    for (std::size_t i = 0; i < 键.size(); ++i) {
+        const auto 同键 = [&](const auto& 字段) { return 字段.字段节点 == 键[i]; };
+        const auto 字段 = std::ranges::find_if(消息.字段组, 同键);
+        if (字段 == 消息.字段组.end() || 字段->所属节点 != 消息.节点.编码
+            || std::find_if(std::next(字段), 消息.字段组.end(), 同键) != 消息.字段组.end()) return false;
+        if (i < 2) {
+            const auto* 引用 = std::get_if<稳定编码>(&字段->内容);
+            if (!引用 || !有效(*引用)) return false;
+        } else {
+            const auto* 值 = std::get_if<基础值>(&字段->内容);
+            if (!值 || !std::holds_alternative<std::string>(值->材料)) return false;
+        }
+    }
+    return true;
+}
+
 特征消息成员读取结果 读取消息身份(稳定编码 M) noexcept {
     using T = 特征概念规则状态;
     try {
@@ -477,13 +551,11 @@ void 构造删除查询续接边(基础节点组追加请求& r, const 基础外
         if (!有效(M)) return {T::入口拒绝, {}, {}};
         auto n = 读取记录快照(M);
         if (!属于类型(n.结构, 消息类型字段, 消息类型)) return {T::入口拒绝, {}, {}};
-        if (n.结构.字段组.size() != 14) return {T::内部不一致, {}, {}};
-        消息字段投影 p{n.结构};
-        (void)读取消息汉语释义正文(p);
-        (void)读取消息记录键(p); (void)读取消息词头语种(p); (void)读取消息词面(p); (void)读取消息义项键(p);
-        (void)读取消息例句原文(p); (void)读取消息例句汉译(p); (void)读取消息读音(p);
-        (void)读取消息来源页URL(p); (void)读取消息来源版本(p); (void)读取消息许可标识(p);
-        (void)读取消息署名(p); (void)读取消息原始来源定位(p);
+        if (n.结构.字段组.size() != 词典消息字段数) return {T::内部不一致, {}, {}};
+        std::array<稳定编码, 词典消息字段数> 字段键{};
+        const auto 字段登记 = std::span{词典记录结构自键组}.subspan(词典消息首字段, 词典消息字段数);
+        std::ranges::transform(字段登记, 字段键.begin(), [](const auto& 项) { return *项.节点; });
+        if (!核验义项消息字段(n.结构, 字段键)) 记录故障(L"正式词典义项消息字段损坏");
         (void)读取消息所属边(n);
         return {T::已完成, M, {std::move(n)}};
     } catch (S status) {
@@ -502,49 +574,113 @@ public:
 } // namespace
 
 外设词典记录类::外设词典记录类(新_特征值类& values) noexcept : 值服务_(values) {}
+
+基础结构操作状态 外设词典记录类::发表已初始化词典记录持久自键() {
+    std::lock_guard 锁(记录互斥);
+    if (!记录结构就绪.load(std::memory_order_acquire)) return 基础结构操作状态::入口拒绝;
+    std::array<基础自键定义, 词典记录结构自键组.size()> 定义{};
+    std::ranges::transform(词典记录结构自键组, 定义.begin(), [](const auto& 项) {
+        return 基础自键定义{项.标记, *项.节点};
+    });
+    return 发表基础结构自键(全局基础数据集, 定义);
+}
+
+基础结构操作状态 外设词典记录类::核验词典记录持久自键(
+    const 基础持久视图& 视图, bool 与当前初始化登记核同) {
+    using B = 基础结构操作状态;
+    try {
+        const auto 读回 = 读取词典记录持久键(视图);
+        if (读回.状态 != B::已完成 || !与当前初始化登记核同) return 读回.状态;
+        std::lock_guard 锁(记录互斥);
+        if (!记录结构就绪.load(std::memory_order_acquire)) return B::入口拒绝;
+        return std::ranges::equal(词典记录结构自键组, 读回.节点组,
+            [](const auto& 项, 稳定编码 编码) { return *项.节点 == 编码; }) ? B::已完成 : B::内部不一致;
+    } catch (const std::bad_alloc&) { return B::资源失败; }
+    catch (const std::length_error&) { return B::资源失败; }
+}
+
+特征消息成员读取结果 外设词典记录类::读取当前权威词典消息成员(
+    const 基础持久视图& 视图, 稳定编码 节点) noexcept {
+    using T = 特征概念规则状态;
+    using B = 基础结构操作状态;
+    if (!有效(节点)) return {T::入口拒绝};
+    std::shared_ptr<基础持久运行包> 会话;
+    const auto 核同 = [&](T 状态) {
+        return 会话 && 会话->读取().get() != &视图 ? T::前提已变化 : 状态;
+    };
+    try {
+        会话 = 基础持久运行包::读取已绑定会话(全局基础数据集);
+        if (!会话) return {T::读取接口未装配};
+        if (会话->读取().get() != &视图) return {T::前提已变化};
+        const auto 键 = 读取词典记录持久键(视图);
+        if (键.状态 == B::节点不存在) return {核同(T::读取接口未装配)};
+        if (键.状态 == B::资源失败) return {核同(T::资源失败)};
+        if (键.状态 != B::已完成) return {核同(T::内部不一致)};
+
+        const auto& 数据 = 视图.结构();
+        auto 消息批 = 数据.查询节点组完整结构({节点});
+        if (消息批.状态 == B::资源失败) return {核同(T::资源失败)};
+        if (消息批.状态 == B::节点不存在) return {核同(T::值不存在)};
+        if (消息批.状态 != B::已完成 || 消息批.节点组.size() != 1)
+            return {核同(T::内部不一致)};
+        auto& 消息 = 消息批.节点组.front().快照;
+        if (!消息) return {核同(T::值不存在)};
+        if (消息->结构.节点.编码 != 节点) return {核同(T::内部不一致)};
+
+        const auto 字段键 = std::span{键.节点组}.subspan(词典消息首字段, 词典消息字段数);
+        const auto 是词典消息 = [&](const auto& 字段) {
+            return 字段.字段节点 == 字段键.front() && 字段.内容 == 基础字段内容{键.节点组[1]};
+        };
+        if (!std::ranges::any_of(消息->结构.字段组, 是词典消息)) return {核同(T::入口拒绝)};
+        if (!核验义项消息字段(消息->结构, 字段键)) return {核同(T::内部不一致)};
+
+        const 基础外部关系* 归属 = nullptr;
+        for (const auto& 边 : 消息->入向外部关系组) {
+            if (边.类型 != 基础外部关系类型::父子 || 边.角色或顺序 <= 0) continue;
+            if (归属 || 边.目标节点 != 节点 || !有效(边.源节点) || 边.源节点 == 节点)
+                return {核同(T::内部不一致)};
+            归属 = &边;
+        }
+        if (!归属) return {核同(T::内部不一致)};
+        auto 查询批 = 数据.查询节点组完整结构({归属->源节点});
+        if (查询批.状态 == B::资源失败) return {核同(T::资源失败)};
+        if (查询批.状态 != B::已完成 || 查询批.节点组.size() != 1)
+            return {核同(T::内部不一致)};
+        auto& 查询 = 查询批.节点组.front().快照;
+        if (!查询 || 查询->结构.节点.编码 != 归属->源节点
+            || std::ranges::count(查询->出向外部关系组, *归属) != 1) return {核同(T::内部不一致)};
+        const auto 类型键 = 键.节点组[3];
+        const auto 同类型键 = [&](const auto& 字段) { return 字段.字段节点 == 类型键; };
+        const auto 类型 = std::ranges::find_if(查询->结构.字段组, 同类型键);
+        if (类型 == 查询->结构.字段组.end() || 类型->所属节点 != 归属->源节点
+            || 类型->内容 != 基础字段内容{键.节点组[0]}
+            || std::find_if(std::next(类型), 查询->结构.字段组.end(), 同类型键) != 查询->结构.字段组.end())
+            return {核同(T::内部不一致)};
+
+        std::vector<基础联合节点快照> 保护;
+        保护.reserve(2);
+        保护.push_back(std::move(*消息));
+        保护.push_back(std::move(*查询));
+        const auto 状态 = 核同(T::已完成);
+        if (状态 != T::已完成) return {状态};
+        return {状态, 节点, std::move(保护)};
+    } catch (const std::bad_alloc&) { return {核同(T::资源失败)}; }
+    catch (const std::length_error&) { return {核同(T::资源失败)}; }
+    catch (...) { return {核同(T::内部不一致)}; }
+}
+
 新词典记录操作状态 外设词典记录类::初始化() noexcept {
     try {
         std::lock_guard lock(记录互斥);
         if (记录结构就绪.load(std::memory_order_acquire)) return S::已复用;
-        std::vector<稳定编码*> schema{
-            &查询类型, &消息类型, &续接类型,
-            &查询类型字段,
-            &查询外设场景字段,
-            &查询说话者字段,
-            &查询调用标识字段,
-            &查询语种字段,
-            &查询词面字段,
-            &查询批次摘要字段,
-            &查询包标识字段,
-            &查询时间语义字段,
-            &查询时间纳秒字段,
-            &查询结局字段,
-            &消息类型字段,
-            &消息汉语释义正文字段,
-            &消息记录键字段,
-            &消息词头语种字段,
-            &消息词面字段,
-            &消息义项键字段,
-            &消息例句原文字段,
-            &消息例句汉译字段,
-            &消息读音字段,
-            &消息来源页URL字段,
-            &消息来源版本字段,
-            &消息许可标识字段,
-            &消息署名字段,
-            &消息原始来源定位字段,
-            &续接类型字段,
-            &续接阶段字段,
-            &续接前状态字段,
-            &续接后状态字段,
-            &续接变化动态字段,
-            &续接无需动态原因字段};
         基础节点组追加请求 request;
-        request.新节点组.resize(schema.size());
+        request.新节点组.resize(词典记录结构自键组.size());
         const auto result = 全局基础数据集.原子追加节点组(request);
         if (result.状态 == L::资源失败) return S::资源失败;
-        if (result.状态 != L::已完成 || result.新节点组.size() != schema.size()) 记录故障(L"外设词典schema创建失败");
-        for (std::size_t i = 0; i < schema.size(); ++i) *schema[i] = result.新节点组[i];
+        if (result.状态 != L::已完成 || result.新节点组.size() != 词典记录结构自键组.size())
+            记录故障(L"外设词典schema创建失败");
+        for (std::size_t i = 0; i < 词典记录结构自键组.size(); ++i)
+            *词典记录结构自键组[i].节点 = result.新节点组[i];
         记录结构就绪.store(true, std::memory_order_release);
         return S::已完成;
     } catch (const std::bad_alloc&) { return S::资源失败; }
