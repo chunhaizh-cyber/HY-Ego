@@ -644,6 +644,43 @@ private:
     catch (...) { return {S::结构不一致}; }
 }
 
+新开窗特征组准备结果 新_外设世界树类::准备开窗特征组(
+    const std::shared_ptr<const 基础持久视图>& 视图, const std::array<std::string_view, 2>& 身份,
+    基础组内节点引用 场景, 基础组内节点引用 窗口, 基础节点组追加请求& 请求) const noexcept {
+    using S = 新开窗特征概念准备状态;
+    using V = 新开窗值准备状态;
+    if (!视图 || 场景.索引 == 窗口.索引 || 场景.索引 >= 请求.新节点组.size()
+        || 窗口.索引 >= 请求.新节点组.size()) return {S::输入拒绝};
+    std::shared_ptr<基础持久运行包> 会话;
+    const auto 失败 = [&](S 状态) -> 新开窗特征组准备结果 {
+        return {会话 && 会话->读取() != 视图 ? S::前提已变化 : 状态};
+    };
+    try {
+        会话 = 基础持久运行包::读取已绑定会话(全局基础数据集);
+        if (!会话) return {S::未绑定};
+        if (会话->读取() != 视图) return {S::前提已变化};
+        auto 候选 = 请求;
+        auto 值 = 服务_.特征值服务.准备开窗身份材料(视图, 身份, 候选);
+        if (值.状态 == V::输入拒绝) return 失败(S::输入拒绝);
+        if (值.状态 == V::未绑定) return 失败(S::未绑定);
+        if (值.状态 == V::前提已变化) return 失败(S::前提已变化);
+        if (值.状态 == V::资源失败) return 失败(S::资源失败);
+        if (值.状态 != V::已准备 || !值.材料) return 失败(S::结构不一致);
+        auto 概念 = 准备开窗首值所属概念(*视图, *值.材料, 候选);
+        if (概念.状态 != S::已准备) return 失败(概念.状态);
+        if (!概念.材料 || !概念.材料->既有计数) return 失败(S::结构不一致);
+        新开窗特征组准备材料 材料{std::move(*值.材料), std::move(*概念.材料)};
+        const auto 状态 = 服务_.特征服务.准备开窗实例特征(
+            *视图, 场景, 窗口, 材料.值, 材料.概念, 候选, 材料.特征);
+        if (状态 != S::已准备) return 失败(状态);
+        if (会话->读取() != 视图) return {S::前提已变化};
+        std::swap(请求, 候选);
+        return {S::已准备, std::move(材料)};
+    } catch (const std::bad_alloc&) { return 失败(S::资源失败); }
+    catch (const std::length_error&) { return 失败(S::资源失败); }
+    catch (...) { return 失败(S::结构不一致); }
+}
+
 新世界初始化结果 新_外设世界树类::初始化() noexcept {
     try {
         std::unique_lock 锁(外设互斥);

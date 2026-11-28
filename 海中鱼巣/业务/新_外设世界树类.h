@@ -108,6 +108,17 @@ struct 新外设对话框建立结果 final {
     std::optional<新外设对话框定位> 定位;
 };
 
+struct 新开窗特征组准备材料 final {
+    新开窗值准备材料 值;
+    新开窗特征概念准备材料 概念;
+    std::array<基础组内节点引用, 9> 特征{};
+};
+
+struct 新开窗特征组准备结果 final {
+    新开窗特征概念准备状态 状态 = 新开窗特征概念准备状态::输入拒绝;
+    std::optional<新开窗特征组准备材料> 材料;
+};
+
 // 借用共享事实服务，只拥有独立外设根及其对话框组织；不解释对方身份。
 class 新_外设世界树类 final : public 新语言分界消息读取接口 {
 public:
@@ -155,6 +166,9 @@ public:
         const 特征概念值域& 左, const 特征概念值域& 右) const noexcept;
     新开窗特征概念准备结果 准备开窗首值所属概念(const 基础持久视图&,
         const 新开窗值准备材料&, 基础节点组追加请求&) const noexcept;
+    新开窗特征组准备结果 准备开窗特征组(const std::shared_ptr<const 基础持久视图>&,
+        const std::array<std::string_view, 2>&, 基础组内节点引用 场景,
+        基础组内节点引用 窗口, 基础节点组追加请求&) const noexcept;
     新外设接收记录完整结果 读取场景当前及指定接收记录(
         std::span<const std::string> 活跃会话, std::span<const 稳定编码> 续办消息) const noexcept;
     // 已核验消息来源的窗口接收数量变化。时间只描述实际接收，不描述正文。
