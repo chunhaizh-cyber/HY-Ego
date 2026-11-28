@@ -132,6 +132,15 @@ struct 新候选接收归组结果 final {
     std::optional<新候选接收归组材料> 材料;
 };
 
+struct 新候选首次数量子特征材料 final {
+    稳定编码 父特征, 最终父概念;
+    std::array<基础候选节点凭据, 2> 子特征凭据;
+};
+struct 新候选首次数量子特征结果 final {
+    基础持久状态 状态;
+    std::optional<新候选首次数量子特征材料> 材料;
+};
+
 struct 新特征信息 final {
     稳定编码 节点;
     // 顶层实例特征没有上级特征；归组形成的子特征才记录上级特征节点。
@@ -924,6 +933,13 @@ private:
     新候选接收归组结果 准备候选接收特征归组(
         const std::shared_ptr<const 基础持久视图>& 原视图, const 基础持久追加候选& 候选,
         const 新候选接收顶层特征材料& 顶层) const noexcept;
+    std::pair<基础持久状态, std::optional<稳定编码>> 读取候选首次接收数量原概念关系(
+        const std::shared_ptr<const 基础持久视图>& 原视图, const 基础持久追加候选& 候选,
+        const 新候选接收顶层特征材料& 顶层, const 新候选接收归组材料& 归组) const noexcept;
+    新候选首次数量子特征结果 采用候选首次接收数量子特征(
+        const std::shared_ptr<const 基础持久视图>& 原视图, 基础持久追加候选& 候选,
+        const 新候选接收顶层特征材料& 顶层, const 新候选接收归组材料& 归组,
+        const 新候选首次数量概念材料& 概念) const noexcept;
     新候选首次正文封存结果 封存候选首次正文特征概念绑定(
         const std::shared_ptr<const 基础持久视图>& 原视图, const 基础持久追加候选& 候选,
         const 新候选接收顶层特征材料& 顶层, const 新候选首次正文具体概念材料& 概念) const noexcept;

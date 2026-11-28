@@ -159,6 +159,11 @@ struct 新外设候选入站请求 final {
     std::optional<稳定编码> 回应输出, 接纳会话绑定人;
 };
 
+struct 新候选首次数量EC项待同步 final {
+    新候选首次数量EC项保护 原项;
+    稳定编码 原具体概念, 最终具体概念;
+};
+
 struct 新外设候选入站材料 final {
     std::shared_ptr<const 基础持久视图> 原视图;
     std::unique_ptr<基础持久追加候选> 候选;
@@ -171,6 +176,10 @@ struct 新外设候选入站材料 final {
     新候选接收顶层特征材料 顶层特征;
     新候选接收归组材料 归组;
     std::optional<新候选首次正文具体概念材料> 首次正文概念绑定;
+    bool 首次数量布局待接续 = false;
+    std::optional<新候选首次数量概念材料> 首次数量概念;
+    std::optional<新候选首次数量子特征材料> 首次数量子特征;
+    std::optional<新候选首次数量EC项待同步> 首次数量EC项待同步;
 };
 
 struct 新外设候选入站准备结果 final {

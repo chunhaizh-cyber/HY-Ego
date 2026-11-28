@@ -749,6 +749,27 @@ struct 新候选首次正文封存结果 final {
     std::optional<基础候选封存片段> 片段;
 };
 
+struct 新候选首次数量概念输入 final {
+    稳定编码 窗口, 父特征, 类型根, 原零概念;
+    稳定编码 原父特征概念关系, 本窗数量EC项概念关系;
+};
+struct 新候选首次数量具体概念 final {
+    稳定编码 节点, 直属概念父;
+    std::int64_t 原引用数, 最终引用数;
+    std::optional<基础候选节点凭据> 新节点凭据;
+};
+struct 新候选首次数量概念材料 final {
+    稳定编码 类型根, 原零概念;
+    bool 原位扩大;
+    // 顶层 [0,1]、零子 [0,0]、一子 [1,1]。
+    std::array<新候选首次数量具体概念, 3> 具体概念组;
+};
+struct 新候选首次数量概念结果 final {
+    基础持久状态 状态;
+    bool 布局待接续 = false;
+    std::optional<新候选首次数量概念材料> 材料;
+};
+
 class 概念_特征类 final : public 正式概念身份读取接口 {
 public:
     ~概念_特征类() noexcept override;
@@ -940,6 +961,12 @@ public:
 private:
     friend class 新_特征类;
     friend class 新_外设世界树类;
+    新候选首次数量概念结果 采用候选首次接收数量概念(
+        const std::shared_ptr<const 基础持久视图>& 原视图, 基础持久追加候选& 候选,
+        const 新候选首次数量概念输入& 输入) const noexcept;
+    基础持久状态 读取候选首次接收数量概念(
+        const std::shared_ptr<const 基础持久视图>& 原视图, const 基础持久追加候选& 候选,
+        const 新候选首次数量概念输入& 输入, const 新候选首次数量概念材料& 概念) const noexcept;
     新候选首次正文具体概念结果 采用候选首次正文具体概念(
         const std::shared_ptr<const 基础持久视图>& 原视图, 基础持久追加候选& 候选,
         稳定编码 类型根, const std::variant<稳定编码, 基础候选节点凭据>& 正文值) const noexcept;

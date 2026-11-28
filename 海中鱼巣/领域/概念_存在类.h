@@ -260,6 +260,10 @@ enum class 存在概念种类 : std::uint8_t {
     抽象 = 2
 };
 
+struct 新候选首次数量EC项保护 final {
+    稳定编码 专属存在概念, 数量项, 具体概念关系;
+};
+
 struct 存在概念特征项 final {
     稳定编码 特征类型概念;
     稳定编码 具体特征概念;
@@ -621,6 +625,9 @@ public:
 private:
     friend class 概念_名称关系类;
     friend class 新_外设世界树类;
+    std::pair<基础持久状态, std::optional<新候选首次数量EC项保护>> 读取候选首次接收数量EC项(
+        const std::shared_ptr<const 基础持久视图>& 原视图, const 基础持久追加候选& 候选,
+        稳定编码 窗口, 稳定编码 专属存在概念, 稳定编码 数量类型根, 稳定编码 原零概念) const noexcept;
     using 节点引用 = std::variant<稳定编码, 基础组内节点引用>;
     基础持久状态 准备开窗专属概念(const 基础持久视图&, 基础节点组追加请求&,
         const std::array<基础组内节点引用, 2>& 主体, const std::array<稳定编码, 9>& 类型,
