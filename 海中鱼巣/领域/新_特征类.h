@@ -88,6 +88,8 @@ struct 新候选接收顶层特征读回 final {
     稳定编码 本次命中记录;
     std::vector<新候选接收顶层命中> 历史命中;
     特征概念值域 历史聚合;
+    std::optional<std::size_t> 本次新增命中局部槽;
+    std::optional<基础候选节点凭据> 本次新增命中凭据;
 };
 
 struct 新候选接收顶层特征材料 final {
@@ -101,6 +103,33 @@ struct 新候选接收顶层特征材料 final {
 struct 新候选接收顶层特征结果 final {
     基础持久状态 状态;
     std::optional<新候选接收顶层特征材料> 材料;
+};
+
+enum class 新候选接收归组状态 : std::uint8_t { 保持父实例, 已裁决子组, 归组用途待裁决 };
+
+struct 新候选接收归组子项 final {
+    std::optional<稳定编码> 既有子特征, 原子特征概念;
+    新特征准确值 当前值, 标准值;
+    std::vector<新候选接收顶层命中> 历史命中;
+    特征概念值域 预期聚合;
+};
+
+struct 新候选接收归组父项 final {
+    稳定编码 父特征, 类型根, 原特征概念;
+    新候选接收归组状态 状态;
+    特征概念值域 父聚合;
+    std::vector<新候选接收归组子项> 子项;
+    std::optional<std::size_t> 本次接收子项;
+};
+
+struct 新候选接收归组材料 final {
+    稳定编码 窗口, 原消息;
+    std::array<新候选接收归组父项, 3> 父项;
+};
+
+struct 新候选接收归组结果 final {
+    基础持久状态 状态;
+    std::optional<新候选接收归组材料> 材料;
 };
 
 struct 新特征信息 final {
@@ -892,6 +921,9 @@ private:
     新候选接收顶层特征结果 采用候选接收顶层特征(
         const std::shared_ptr<const 基础持久视图>& 原视图,
         基础持久追加候选& 候选, const 新候选接收顶层特征输入& 输入) const noexcept;
+    新候选接收归组结果 准备候选接收特征归组(
+        const std::shared_ptr<const 基础持久视图>& 原视图, const 基础持久追加候选& 候选,
+        const 新候选接收顶层特征材料& 顶层) const noexcept;
     基础持久状态 枚举持久状态来源特征(const 基础持久视图&, 稳定编码, std::vector<稳定编码>&) const noexcept;
     基础片段封存结果 准备所属整体首值追加(基础节点组追加请求&,
         稳定编码 类型, 稳定编码 父, 基础组内节点引用& 特征) const;

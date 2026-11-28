@@ -1438,10 +1438,15 @@ std::optional<新外设候选接收状态> 新_外设世界树类::核验候选�
         if (顶层特征.状态 == P::前提已变化) return 失败(S::前提已变化);
         if (顶层特征.状态 == P::入口拒绝) return 失败(S::入口拒绝);
         if (顶层特征.状态 != P::已读取 || !顶层特征.材料) return 失败(S::结构不一致);
+        auto 归组 = 服务_.特征服务.准备候选接收特征归组(原视图, *候选, *顶层特征.材料);
+        if (归组.状态 == P::资源失败) return 失败(S::资源失败);
+        if (归组.状态 == P::前提已变化) return 失败(S::前提已变化);
+        if (归组.状态 == P::入口拒绝) return 失败(S::入口拒绝);
+        if (归组.状态 != P::已读取 || !归组.材料) return 失败(S::结构不一致);
         if (const auto 错误 = 已失效()) return {*错误};
         return {S::已读取, 新外设候选入站材料{原视图, std::move(候选), std::move(*消息读回.材料),
             接收集合特征, F.当前概念, F.类型根, *旧集合值, std::move(完整成员), std::move(*集合引用),
-            std::move(保持记录), *正文引用, std::move(*顶层特征.材料)}};
+            std::move(保持记录), *正文引用, std::move(*顶层特征.材料), std::move(*归组.材料)}};
     } catch (const std::bad_alloc&) { return 失败(S::资源失败); }
     catch (const std::length_error&) { return 失败(S::资源失败); }
     catch (...) { return 失败(S::结构不一致); }
