@@ -735,6 +735,20 @@ struct 新开窗特征概念准备结果 final {
     std::optional<新开窗特征概念准备材料> 材料;
 };
 
+struct 新候选首次正文具体概念材料 final {
+    稳定编码 类型根, 正文值, 具体概念, 具体概念父;
+    std::int64_t 原类型引用数, 具体概念采用前引用数, 具体概念采用后引用数;
+    std::optional<基础候选节点凭据> 新概念凭据;
+};
+struct 新候选首次正文具体概念结果 final {
+    基础持久状态 状态;
+    std::optional<新候选首次正文具体概念材料> 材料;
+};
+struct 新候选首次正文封存结果 final {
+    基础持久状态 状态;
+    std::optional<基础候选封存片段> 片段;
+};
+
 class 概念_特征类 final : public 正式概念身份读取接口 {
 public:
     ~概念_特征类() noexcept override;
@@ -926,6 +940,15 @@ public:
 private:
     friend class 新_特征类;
     friend class 新_外设世界树类;
+    新候选首次正文具体概念结果 采用候选首次正文具体概念(
+        const std::shared_ptr<const 基础持久视图>& 原视图, 基础持久追加候选& 候选,
+        稳定编码 类型根, const std::variant<稳定编码, 基础候选节点凭据>& 正文值) const noexcept;
+    新候选首次正文封存结果 封存候选首次正文类型引用减少(
+        const std::shared_ptr<const 基础持久视图>& 原视图, const 基础持久追加候选& 候选,
+        const 新候选首次正文具体概念材料& 概念) const noexcept;
+    基础持久状态 读取候选首次正文概念绑定计数(
+        const std::shared_ptr<const 基础持久视图>& 原视图, const 基础持久追加候选& 候选,
+        const 新候选首次正文具体概念材料& 概念) const noexcept;
     新候选消息集合保持准备结果 准备候选消息集合保持(
         const std::shared_ptr<const 基础持久视图>& 原视图,
         const 基础持久追加候选& 候选, const 新候选消息集合保持输入&) const noexcept;

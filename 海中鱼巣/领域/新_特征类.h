@@ -924,6 +924,12 @@ private:
     新候选接收归组结果 准备候选接收特征归组(
         const std::shared_ptr<const 基础持久视图>& 原视图, const 基础持久追加候选& 候选,
         const 新候选接收顶层特征材料& 顶层) const noexcept;
+    新候选首次正文封存结果 封存候选首次正文特征概念绑定(
+        const std::shared_ptr<const 基础持久视图>& 原视图, const 基础持久追加候选& 候选,
+        const 新候选接收顶层特征材料& 顶层, const 新候选首次正文具体概念材料& 概念) const noexcept;
+    基础持久状态 读取候选首次正文特征概念绑定(
+        const std::shared_ptr<const 基础持久视图>& 原视图, const 基础持久追加候选& 候选,
+        const 新候选接收顶层特征材料& 顶层, const 新候选首次正文具体概念材料& 概念) const noexcept;
     基础持久状态 枚举持久状态来源特征(const 基础持久视图&, 稳定编码, std::vector<稳定编码>&) const noexcept;
     基础片段封存结果 准备所属整体首值追加(基础节点组追加请求&,
         稳定编码 类型, 稳定编码 父, 基础组内节点引用& 特征) const;

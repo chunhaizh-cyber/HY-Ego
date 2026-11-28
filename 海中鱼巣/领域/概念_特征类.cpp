@@ -6901,6 +6901,346 @@ bool 概念_特征类::是特征概念节点(稳定编码 节点) const noexcept
     catch (...) { return 失败(S::结构不一致); }
 }
 
+namespace {
+using 正文概念候选状态 = 基础持久状态;
+using 正文概念节点组 = std::vector<稳定编码>;
+
+class 首次正文概念候选读取 final {
+public:
+    首次正文概念候选读取(const 基础持久运行包& 会话, const 基础持久视图& 视图,
+        const 基础持久追加候选& 候选) : 会话_(会话), 视图_(视图), 候选_(候选) {}
+
+    const 基础联合节点快照& 原(稳定编码 节点) {
+        if (const auto 项 = 原节点_.find(节点); 项 != 原节点_.end()) return 项->second;
+        return 原节点_.emplace(节点, 取节点(视图_.结构().查询节点组完整结构({节点}), 节点)).first->second;
+    }
+
+    const 基础联合节点快照& 实际(稳定编码 节点) {
+        if (const auto 项 = 候选节点_.find(节点); 项 != 候选节点_.end()) return 项->second;
+        auto [状态, 批] = 会话_.读取候选节点组(候选_, {节点});
+        if (状态 == 正文概念候选状态::资源失败) throw 状态;
+        if (状态 != 正文概念候选状态::已读取) throw 正文概念候选状态::结构冲突;
+        return 候选节点_.emplace(节点, 取节点(std::move(批), 节点)).first->second;
+    }
+
+    void 清除候选缓存() { 候选节点_.clear(); }
+
+private:
+    static 基础联合节点快照 取节点(基础联合节点查询结果&& 批, 稳定编码 节点) {
+        using B = 基础结构操作状态;
+        if (批.状态 == B::资源失败) throw 正文概念候选状态::资源失败;
+        if (批.状态 != B::已完成 || 批.节点组.size() != 1 || 批.节点组[0].查询节点 != 节点
+            || !批.节点组[0].快照 || 批.节点组[0].快照->结构.节点.编码 != 节点)
+            throw 正文概念候选状态::结构冲突;
+        return std::move(*批.节点组[0].快照);
+    }
+    const 基础持久运行包& 会话_;
+    const 基础持久视图& 视图_;
+    const 基础持久追加候选& 候选_;
+    std::map<稳定编码, 基础联合节点快照> 原节点_, 候选节点_;
+};
+
+const 基础字段关系* 首次正文概念字段(const 基础联合节点快照& 快照, 稳定编码 键) {
+    const 基础字段关系* 结果 = nullptr;
+    for (const auto& 字段 : 快照.结构.字段组) {
+        if (字段.字段节点 != 键) continue;
+        if (结果 || !有效(字段.编码) || 字段.所属节点 != 快照.结构.节点.编码)
+            throw 正文概念候选状态::结构冲突;
+        结果 = &字段;
+    }
+    return 结果;
+}
+
+std::pair<稳定编码, std::int64_t> 首次正文概念计数(const 基础联合节点快照& 快照) {
+    const auto* 字段 = 首次正文概念字段(快照, 当前引用实例数字段);
+    const auto* 值 = 字段 ? std::get_if<基础值>(&字段->内容) : nullptr;
+    const auto* 数 = 值 ? std::get_if<std::int64_t>(&值->材料) : nullptr;
+    if (!数 || *数 < 0) throw 正文概念候选状态::结构冲突;
+    return {字段->编码, *数};
+}
+
+const 基础外部关系& 首次正文概念父边(const 基础联合节点快照& 子, const 基础联合节点快照& 父) {
+    const 基础外部关系* 父边 = nullptr;
+    for (const auto& 边 : 子.入向外部关系组) {
+        if (边.类型 != 基础外部关系类型::父子) continue;
+        if (父边 || !有效(边.编码) || 边.角色或顺序 != 0 || 边.源节点 != 父.结构.节点.编码
+            || 边.目标节点 != 子.结构.节点.编码) throw 正文概念候选状态::结构冲突;
+        父边 = &边;
+    }
+    if (!父边 || std::ranges::count(父.出向外部关系组, *父边) != 1) throw 正文概念候选状态::结构冲突;
+    return *父边;
+}
+
+void 核首次正文具体概念(首次正文概念候选读取& 读, const 新候选首次正文具体概念材料& 概念,
+    std::int64_t 类型计数) {
+    using S = 正文概念候选状态;
+    if (!有效(概念.类型根) || !有效(概念.正文值) || !有效(概念.具体概念)
+        || !有效(概念.具体概念父) || 概念.具体概念 == 概念.类型根
+        || 概念.原类型引用数 <= 0 || 概念.具体概念采用前引用数 < 0
+        || 概念.具体概念采用前引用数 == (std::numeric_limits<std::int64_t>::max)()
+        || 概念.具体概念采用后引用数 != 概念.具体概念采用前引用数 + 1)
+        throw S::结构冲突;
+    const auto& 原根 = 读.原(概念.类型根);
+    const auto& 根 = 读.实际(概念.类型根);
+    const auto& 具体 = 读.实际(概念.具体概念);
+    const auto& 父 = 读.实际(概念.具体概念父);
+    const auto [原根字段, 原根数] = 首次正文概念计数(原根);
+    const auto [根字段, 根数] = 首次正文概念计数(根);
+    const auto [具体字段, 具体数] = 首次正文概念计数(具体);
+    if (根字段 != 原根字段 || 原根数 != 概念.原类型引用数 || 根数 != 类型计数
+        || 具体数 != 概念.具体概念采用后引用数) throw S::结构冲突;
+    (void)首次正文概念父边(根, 读.实际(特征概念树));
+    const auto& 实际父边 = 首次正文概念父边(具体, 父);
+    const auto* 域 = 首次正文概念字段(具体, 非I64值域字段);
+    if (!域 || 域->内容 != 基础字段内容{概念.正文值} || 首次正文概念字段(具体, 全材料值域字段))
+        throw S::结构冲突;
+    for (const auto 键 : {节点类型字段, 材料类型字段, 单位字段, 比较规则字段, 聚合规则字段}) {
+        const auto* 根值 = 首次正文概念字段(根, 键);
+        const auto* 具体值 = 首次正文概念字段(具体, 键);
+        if ((!根值 && (键 != 单位字段 || 具体值)) || (根值 && (!具体值 || 具体值->内容 != 根值->内容)))
+            throw S::结构冲突;
+    }
+    if (概念.新概念凭据) {
+        const auto 单位数 = 首次正文概念字段(具体, 单位字段) ? 1u : 0u;
+        if (概念.新概念凭据->编码() != 概念.具体概念 || 概念.具体概念采用前引用数 != 0
+            || 具体.结构.字段组.size() != 6 + 单位数 || !具体.出向外部关系组.empty())
+            throw S::结构冲突;
+    } else {
+        const auto& 原 = 读.原(概念.具体概念);
+        const auto [原计数关系, 原计数] = 首次正文概念计数(原);
+        if (具体字段 != 原计数关系 || 原计数 != 概念.具体概念采用前引用数
+            || 首次正文概念父边(原, 读.原(概念.具体概念父)) != 实际父边
+            || 具体.结构.字段组.size() != 原.结构.字段组.size()) throw S::结构冲突;
+        for (const auto& 字段 : 原.结构.字段组)
+            if (字段.编码 != 原计数关系
+                && std::ranges::find(具体.结构.字段组, 字段) == 具体.结构.字段组.end())
+                throw S::结构冲突;
+    }
+}
+} // namespace
+
+新候选首次正文具体概念结果 概念_特征类::采用候选首次正文具体概念(
+    const std::shared_ptr<const 基础持久视图>& 原视图, 基础持久追加候选& 候选,
+    稳定编码 类型根, const std::variant<稳定编码, 基础候选节点凭据>& 正文值) const noexcept {
+    using S = 基础持久状态;
+    using B = 基础结构操作状态;
+    using A = 基础节点组追加状态;
+    using M = 特征概念材料物理类型;
+    using C = 特征概念比较规则;
+    using G = 特征概念聚合规则;
+    using V = 材料物理类型;
+    if (!原视图 || !有效(类型根)) return {S::入口拒绝};
+    const auto* 正文凭据 = std::get_if<基础候选节点凭据>(&正文值);
+    const auto 正文 = 正文凭据 ? 正文凭据->编码() : std::get<稳定编码>(正文值);
+    if (!有效(正文)) return {S::入口拒绝};
+    std::shared_ptr<基础持久运行包> 会话;
+    try {
+        会话 = 基础持久运行包::读取已绑定会话(全局基础数据集);
+        if (!会话) return {S::入口拒绝};
+        std::lock_guard 锁(特征概念树互斥);
+        if (恢复概念持有者 != this) return {S::入口拒绝};
+        const auto 核候选 = [&] {
+            const auto 状态 = 会话->核验候选基线(候选, 原视图);
+            if (状态 != S::已读取) throw 状态;
+        };
+        核候选();
+        首次正文概念候选读取 读(*会话, *原视图, 候选);
+        const auto 值结构 = 读取恢复特征值结构(*原视图);
+        if (值结构.状态 == 新特征值保护读取状态::资源失败) throw S::资源失败;
+        if (值结构.状态 != 新特征值保护读取状态::已读取) throw S::结构冲突;
+        const auto 解码正文 = [&](const 基础联合节点快照& 快照) {
+            auto 值 = 新_特征值类::解码特征值快照(快照.结构, 值结构.解码结构());
+            if (快照.结构.字段组.size() != 3 || 值.状态 != 新特征值快照解码状态::已解码 || !值.信息
+                || 值.信息->节点 != 快照.结构.节点.编码 || 值.信息->物理类型 != V::UTF8字符串)
+                throw S::结构冲突;
+            auto* 文本 = std::get_if<std::string>(&值.信息->材料);
+            if (!文本 || 文本->empty()) throw S::结构冲突;
+            return std::move(*文本);
+        };
+        const auto 正文材料 = 解码正文(读.实际(正文));
+        if (!正文凭据 && 读.原(正文).结构.字段组 != 读.实际(正文).结构.字段组) throw S::结构冲突;
+        const auto 取定义 = [&](稳定编码 节点) {
+            auto 定义 = 读取特征概念定义保护(节点);
+            核候选();
+            if (定义.前提已变化) throw S::前提已变化;
+            if (定义.状态 == B::资源失败) throw S::资源失败;
+            if (定义.状态 != B::已完成 || !定义.信息 || 定义.信息->定义.节点 != 节点
+                || 定义.信息->类型根 != 类型根 || 定义.信息->实例所属特征类型 != 类型根)
+                throw S::结构冲突;
+            for (const auto& 快照 : 定义.预期节点组)
+                if (!信息定义快照相同(快照, 读.原(快照.结构.节点.编码))) throw S::前提已变化;
+            auto& 数据 = 定义.信息->定义;
+            if (数据.材料类型 != M::UTF8字符串 || 数据.比较规则 != C::完整材料精确
+                || 数据.聚合规则 != G::完整材料精确集合) throw S::结构冲突;
+            return std::move(数据);
+        };
+        const auto 根定义 = 取定义(类型根);
+        if (!std::holds_alternative<特征概念全材料值域>(根定义.值域)) throw S::结构冲突;
+        const auto 根计数 = 首次正文概念计数(读.原(类型根)).second;
+        if (根计数 <= 0) throw S::结构冲突;
+        struct 结点 final { 稳定编码 编码, 父; std::optional<正文概念节点组> 域; };
+        std::vector<结点> 树{{类型根, 特征概念树, {}}};
+        std::set<稳定编码> 已见{类型根};
+        std::map<稳定编码, std::string> 文本缓存;
+        std::map<std::string_view, 稳定编码> 材料编码;
+        材料编码.emplace(std::string_view{正文材料}, 正文);
+        std::optional<std::size_t> 准确;
+        std::vector<std::size_t> 覆盖{0};
+        for (std::size_t i = 0; i < 树.size(); ++i) {
+            const auto 编码 = 树[i].编码, 父 = 树[i].父;
+            const auto& 快照 = 读.原(编码);
+            if (!信息定义快照相同(快照, 读.实际(编码))) throw S::结构冲突;
+            (void)首次正文概念父边(快照, 读.原(父));
+            for (const auto& 边 : 快照.出向外部关系组) {
+                if (边.类型 != 基础外部关系类型::父子) continue;
+                if (边.角色或顺序 != 0 || 边.源节点 != 编码 || !有效(边.目标节点)
+                    || !已见.insert(边.目标节点).second) throw S::结构冲突;
+                auto 子定义 = 取定义(边.目标节点);
+                auto* 子域 = std::get_if<正文概念节点组>(&子定义.值域);
+                if (!子域 || 子域->empty() || 子定义.单位 != 根定义.单位) throw S::结构冲突;
+                const auto& 父域 = 树[i].域;
+                if (父域 && (父域->size() <= 子域->size()
+                    || !std::includes(父域->begin(), 父域->end(), 子域->begin(), 子域->end()))) throw S::结构冲突;
+                for (const auto 值 : *子域) {
+                    if (文本缓存.contains(值)) continue;
+                    const auto& 原 = 读.原(值);
+                    if (原.结构.字段组 != 读.实际(值).结构.字段组) throw S::结构冲突;
+                    const auto 项 = 文本缓存.emplace(值, 解码正文(原)).first;
+                    const auto [等值, 新增] = 材料编码.emplace(std::string_view{项->second}, 值);
+                    if (!新增 && 等值->second != 值) throw S::结构冲突;
+                }
+                const auto 子索引 = 树.size();
+                if (std::binary_search(子域->begin(), 子域->end(), 正文)) {
+                    if (子域->size() == 1) {
+                        if (准确) throw S::结构冲突;
+                        准确 = 子索引;
+                    } else 覆盖.push_back(子索引);
+                }
+                树.push_back({边.目标节点, 编码, std::move(*子域)});
+            }
+        }
+
+        新候选首次正文具体概念材料 结果{类型根, 正文, {}, {}, 根计数, 0, 1, {}};
+        基础节点组追加请求 请求;
+        std::span<const 基础候选节点凭据> 凭据;
+        if (准确) {
+            if (正文凭据) throw S::结构冲突;
+            结果.具体概念 = 树[*准确].编码;
+            结果.具体概念父 = 树[*准确].父;
+            const auto& 实际 = 读.实际(结果.具体概念);
+            const auto [关系, 数] = 首次正文概念计数(实际);
+            if (数 == (std::numeric_limits<std::int64_t>::max)()) throw S::结构冲突;
+            结果.具体概念采用前引用数 = 数;
+            结果.具体概念采用后引用数 = 数 + 1;
+            请求.预期联合节点组.push_back(实际);
+            请求.替换字段组.push_back({关系, 基础值{数 + 1}});
+        } else {
+            std::optional<std::size_t> 唯一父;
+            for (const auto 项 : 覆盖) {
+                const auto& 域 = 树[项].域;
+                const bool 有更小 = std::ranges::any_of(覆盖, [&](std::size_t 其它) {
+                    const auto& 其它域 = 树[其它].域;
+                    return 其它域 && (!域 || (其它域->size() < 域->size()
+                        && std::includes(域->begin(), 域->end(), 其它域->begin(), 其它域->end())));
+                });
+                if (有更小) continue;
+                if (唯一父) throw S::结构冲突;
+                唯一父 = 项;
+            }
+            if (!唯一父) throw S::结构冲突;
+            结果.具体概念父 = 树[*唯一父].编码;
+            基础组内新节点 具体{{{节点类型字段, 特征概念节点类型},
+                {材料类型字段, 基础值{static_cast<std::int64_t>(根定义.材料类型)}},
+                {比较规则字段, 基础值{static_cast<std::int64_t>(根定义.比较规则)}},
+                {聚合规则字段, 基础值{static_cast<std::int64_t>(根定义.聚合规则)}},
+                {非I64值域字段, 正文}, {当前引用实例数字段, 基础值{std::int64_t{1}}}}};
+            if (根定义.单位) 具体.字段组.push_back({单位字段, *根定义.单位});
+            请求.新节点组.push_back(std::move(具体));
+            请求.预期联合节点组.push_back(读.实际(结果.具体概念父));
+            请求.预期联合节点组.push_back(读.实际(正文));
+            请求.追加外部关系组.push_back({结果.具体概念父, 基础组内节点引用{0}, 基础外部关系类型::父子, 0});
+            if (正文凭据) 凭据 = std::span{正文凭据, 1};
+        }
+        核候选();
+        auto [封存, 片段] = 会话->封存候选片段(候选, 请求, 凭据);
+        if (封存 == A::资源失败) throw S::资源失败;
+        if (封存 != A::已完成 || !片段) throw S::结构冲突;
+        const auto 应用 = 会话->追加候选阶段(候选, std::span{&*片段, 1});
+        if (应用 == A::资源失败) throw S::资源失败;
+        if (应用 != A::已完成) throw S::结构冲突;
+        if (!准确) {
+            auto [状态, 实际] = 会话->读取候选新节点(候选, *片段, 0);
+            if (状态 == A::资源失败) throw S::资源失败;
+            if (状态 != A::已完成 || !实际 || !有效(实际->编码())) throw S::结构冲突;
+            结果.具体概念 = 实际->编码();
+            结果.新概念凭据 = std::move(实际);
+        }
+        读.清除候选缓存();
+        核首次正文具体概念(读, 结果, 根计数);
+        if (解码正文(读.实际(正文)) != 正文材料) throw S::结构冲突;
+        核候选();
+        return {S::已读取, std::move(结果)};
+    } catch (S 状态) { return {会话 && 会话->读取() != 原视图 ? S::前提已变化 : 状态}; }
+    catch (const std::bad_alloc&) { return {S::资源失败}; }
+    catch (const std::length_error&) { return {S::资源失败}; }
+    catch (...) { return {S::结构冲突}; }
+}
+
+新候选首次正文封存结果 概念_特征类::封存候选首次正文类型引用减少(
+    const std::shared_ptr<const 基础持久视图>& 原视图, const 基础持久追加候选& 候选,
+    const 新候选首次正文具体概念材料& 概念) const noexcept {
+    using S = 基础持久状态;
+    using A = 基础节点组追加状态;
+    if (!原视图 || 概念.原类型引用数 <= 0) return {S::入口拒绝};
+    std::shared_ptr<基础持久运行包> 会话;
+    try {
+        会话 = 基础持久运行包::读取已绑定会话(全局基础数据集);
+        if (!会话) return {S::入口拒绝};
+        std::lock_guard 锁(特征概念树互斥);
+        if (恢复概念持有者 != this) return {S::入口拒绝};
+        const auto 核验 = 会话->核验候选基线(候选, 原视图);
+        if (核验 != S::已读取) return {核验};
+        首次正文概念候选读取 读(*会话, *原视图, 候选);
+        核首次正文具体概念(读, 概念, 概念.原类型引用数);
+        const auto& 根 = 读.实际(概念.类型根);
+        const auto [关系, 当前] = 首次正文概念计数(根);
+        基础节点组追加请求 请求;
+        请求.预期联合节点组.push_back(根);
+        请求.替换字段组.push_back({关系, 基础值{当前 - 1}});
+        auto [封存, 片段] = 会话->封存候选片段(候选, 请求);
+        const auto 后核验 = 会话->核验候选基线(候选, 原视图);
+        if (后核验 != S::已读取) return {后核验};
+        if (封存 == A::资源失败) return {S::资源失败};
+        if (封存 != A::已完成 || !片段) return {S::结构冲突};
+        return {S::已读取, std::move(片段)};
+    } catch (S 状态) { return {会话 && 会话->读取() != 原视图 ? S::前提已变化 : 状态}; }
+    catch (const std::bad_alloc&) { return {S::资源失败}; }
+    catch (const std::length_error&) { return {S::资源失败}; }
+    catch (...) { return {S::结构冲突}; }
+}
+
+基础持久状态 概念_特征类::读取候选首次正文概念绑定计数(
+    const std::shared_ptr<const 基础持久视图>& 原视图, const 基础持久追加候选& 候选,
+    const 新候选首次正文具体概念材料& 概念) const noexcept {
+    using S = 基础持久状态;
+    if (!原视图 || 概念.原类型引用数 <= 0) return S::入口拒绝;
+    std::shared_ptr<基础持久运行包> 会话;
+    try {
+        会话 = 基础持久运行包::读取已绑定会话(全局基础数据集);
+        if (!会话) return S::入口拒绝;
+        std::lock_guard 锁(特征概念树互斥);
+        if (恢复概念持有者 != this) return S::入口拒绝;
+        const auto 核验 = 会话->核验候选基线(候选, 原视图);
+        if (核验 != S::已读取) return 核验;
+        首次正文概念候选读取 读(*会话, *原视图, 候选);
+        核首次正文具体概念(读, 概念, 概念.原类型引用数 - 1);
+        return 会话->核验候选基线(候选, 原视图);
+    } catch (S 状态) { return 会话 && 会话->读取() != 原视图 ? S::前提已变化 : 状态; }
+    catch (const std::bad_alloc&) { return S::资源失败; }
+    catch (const std::length_error&) { return S::资源失败; }
+    catch (...) { return S::结构冲突; }
+}
+
 特征概念值域比较结果 概念_特征类::比较值域(
     稳定编码 根, const 特征概念值域& 左, const 特征概念值域& 右) const noexcept {
     try {
