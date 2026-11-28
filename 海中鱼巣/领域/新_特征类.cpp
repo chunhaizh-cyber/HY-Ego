@@ -3210,14 +3210,20 @@ bool 新特征I64更新准备::核心有变化() const noexcept {
 
 namespace {
 std::pair<基础结构操作状态, 稳定编码> 解码恢复顶层特征头(
-    const 基础联合节点快照& 快照, 稳定编码 F) noexcept {
+    const 基础联合节点快照& 快照, 稳定编码 F, const 基础外部关系* 正式持有边 = nullptr) noexcept {
     using S = 基础结构操作状态;
-    if (快照.结构.节点.编码 != F
-        || std::ranges::any_of(快照.入向外部关系组, [](const auto& 边) {
-            return 边.类型 == 基础外部关系类型::父子;
-        })) return {S::内部不一致, {}};
+    if (快照.结构.节点.编码 != F) return {S::内部不一致, {}};
+    bool 命中持有 = false;
+    for (const auto& 边 : 快照.入向外部关系组) {
+        if (边.类型 != 基础外部关系类型::父子) continue;
+        if (命中持有 || !正式持有边 || 边 != *正式持有边 || 边.目标节点 != F
+            || 边.角色或顺序 != 0 || !有效(边.源节点) || 边.源节点 == F) return {S::内部不一致, {}};
+        命中持有 = true;
+    }
+    if (命中持有 != (正式持有边 != nullptr)) return {S::内部不一致, {}};
     std::optional<稳定编码> 类型, 概念;
     for (const auto& 字段 : 快照.结构.字段组) {
+        if (正式持有边 && 字段.字段节点 == 归组子特征标记字段) return {S::内部不一致, {}};
         if (字段.字段节点 != 节点类型字段 && 字段.字段节点 != 特征概念字段) continue;
         auto& 位置 = 字段.字段节点 == 节点类型字段 ? 类型 : 概念;
         const auto* 节点 = std::get_if<稳定编码>(&字段.内容);
@@ -3537,12 +3543,26 @@ std::pair<基础持久状态, std::vector<新持久外设特征头>>
 
         const auto& 数据 = 视图.结构();
         if (!数据.查询节点(持有者)) return 失败(S::结构冲突);
-        if (顶层.empty()) {
+        std::vector<稳定编码> 身份组(顶层.begin(), 顶层.end());
+        std::map<稳定编码, 基础外部关系> 正式持有;
+        for (const auto& 边 : 数据.查询源关系(持有者, 基础外部关系类型::父子)) {
+            if (边.角色或顺序 != 0) continue;
+            if (边.源节点 != 持有者 || !有效(边.目标节点) || 边.目标节点 == 持有者
+                || !数据.查询节点(边.目标节点)) return 失败(S::结构冲突);
+            const auto 类型组 = 数据.查询字段(边.目标节点, 节点类型字段);
+            if (std::ranges::none_of(类型组, [](const auto& 类型) {
+                    return 类型.内容 == 基础字段内容{特征节点类型};
+                })) continue;
+            if (类型组.size() != 1 || !正式持有.emplace(边.目标节点, 边).second)
+                return 失败(S::结构冲突);
+            身份组.push_back(边.目标节点);
+        }
+        if (身份组.empty()) {
             if (会话->读取().get() != &视图) return 失败(S::前提已变化);
             return {S::已读取, {}};
         }
-        std::vector<稳定编码> 身份组(顶层.begin(), 顶层.end());
         std::sort(身份组.begin(), 身份组.end());
+        if (std::adjacent_find(身份组.begin(), 身份组.end()) != 身份组.end()) return 失败(S::结构冲突);
         const auto 批 = 数据.查询节点组完整结构(身份组);
         if (批.状态 != B::已完成 || 批.节点组.size() != 身份组.size())
             return 失败(批.状态 == B::资源失败 ? S::资源失败 : S::结构冲突);
@@ -3552,16 +3572,22 @@ std::pair<基础持久状态, std::vector<新持久外设特征头>>
 
         std::vector<新持久外设特征头> 结果;
         结果.reserve(身份组.size());
+        std::map<稳定编码, bool> 已见类型;
         for (std::size_t i = 0; i < 身份组.size(); ++i) {
             const auto F = 身份组[i];
             const auto& 项 = 批.节点组[i];
             if (项.查询节点 != F || !项.快照) return 失败(S::结构冲突);
-            const auto [头状态, FC] = 解码恢复顶层特征头(*项.快照, F);
+            const auto 父 = 正式持有.find(F);
+            const auto* 父边 = 父 != 正式持有.end() ? &父->second : nullptr;
+            const auto [头状态, FC] = 解码恢复顶层特征头(*项.快照, F, 父边);
             if (头状态 != B::已完成) return 失败(S::结构冲突);
             const auto [路径状态, FT, 是存在引用] = 特征概念服务_.读取恢复特征类型头(视图, FC);
             if (路径状态 != B::已完成)
                 return 失败(路径状态 == B::资源失败 ? S::资源失败 : S::结构冲突);
-            const auto 持有 = 核验恢复自我服务特征持有(视图, 存在键, 持有者, F);
+            const auto [类型位置, 首次] = 已见类型.try_emplace(FT, 父边 != nullptr);
+            if (!首次 && (父边 || 类型位置->second)) return 失败(S::结构冲突);
+            const auto 持有 = 父边 ? 核验恢复外设父边特征无旧持有(视图, 存在键, F)
+                : 核验恢复自我服务特征持有(视图, 存在键, 持有者, F);
             if (持有 != B::已完成)
                 return 失败(持有 == B::资源失败 ? S::资源失败 : S::结构冲突);
 

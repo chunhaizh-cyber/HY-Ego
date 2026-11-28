@@ -2320,4 +2320,17 @@ std::pair<基础结构操作状态, 稳定编码> 读取恢复自我单例角色
     }
 }
 
+基础结构操作状态 核验恢复外设父边特征无旧持有(const 基础持久视图& 视图,
+    const 基础结构自键读回& 键组, 稳定编码 F) {
+    using S = 基础结构操作状态;
+    if (!有效(F)) return S::入口拒绝;
+    if (键组.状态 != S::已完成) return 键组.状态;
+    try {
+        const auto 持有键 = 查找恢复存在结构键(键组, &实例特征字段);
+        if (!有效(持有键)) return S::内部不一致;
+        return 视图.结构().查询目标字段(F, 持有键).empty() ? S::已完成 : S::内部不一致;
+    } catch (const std::bad_alloc&) { return S::资源失败; }
+    catch (const std::length_error&) { return S::资源失败; }
+}
+
 } // namespace 海中鱼巣
