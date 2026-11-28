@@ -3518,6 +3518,73 @@ std::pair<基础持久状态, std::optional<std::pair<稳定编码, std::uint64_
     catch (...) { return 失败(S::结构冲突); }
 }
 
+std::pair<基础持久状态, std::vector<新持久外设特征头>>
+新_特征类::读取当前权威外设顶层特征(const 基础持久视图& 视图, 稳定编码 持有者,
+    std::span<const 稳定编码> 顶层, std::span<const 稳定编码> 文本类型根) const noexcept {
+    using S = 基础持久状态;
+    using B = 基础结构操作状态;
+    using R = std::pair<S, std::vector<新持久外设特征头>>;
+    std::shared_ptr<基础持久运行包> 会话;
+    const auto 失败 = [&](S 状态) -> R {
+        return {会话 && 会话->读取().get() != &视图 ? S::前提已变化 : 状态, {}};
+    };
+    try {
+        会话 = 基础持久运行包::读取已绑定会话(全局基础数据集);
+        if (!会话 || !有效(持有者)) return 失败(S::入口拒绝);
+        std::lock_guard 锁(新特征互斥);
+        if (会话->读取().get() != &视图) return 失败(S::前提已变化);
+        if (特征恢复所有者 != this) return 失败(S::入口拒绝);
+
+        const auto& 数据 = 视图.结构();
+        if (!数据.查询节点(持有者)) return 失败(S::结构冲突);
+        if (顶层.empty()) {
+            if (会话->读取().get() != &视图) return 失败(S::前提已变化);
+            return {S::已读取, {}};
+        }
+        std::vector<稳定编码> 身份组(顶层.begin(), 顶层.end());
+        std::sort(身份组.begin(), 身份组.end());
+        const auto 批 = 数据.查询节点组完整结构(身份组);
+        if (批.状态 != B::已完成 || 批.节点组.size() != 身份组.size())
+            return 失败(批.状态 == B::资源失败 ? S::资源失败 : S::结构冲突);
+        const auto 存在键 = 读取恢复服务存在结构(视图);
+        if (存在键.状态 != B::已完成)
+            return 失败(存在键.状态 == B::资源失败 ? S::资源失败 : S::结构冲突);
+
+        std::vector<新持久外设特征头> 结果;
+        结果.reserve(身份组.size());
+        for (std::size_t i = 0; i < 身份组.size(); ++i) {
+            const auto F = 身份组[i];
+            const auto& 项 = 批.节点组[i];
+            if (项.查询节点 != F || !项.快照) return 失败(S::结构冲突);
+            const auto [头状态, FC] = 解码恢复顶层特征头(*项.快照, F);
+            if (头状态 != B::已完成) return 失败(S::结构冲突);
+            const auto [路径状态, FT, 是存在引用] = 特征概念服务_.读取恢复特征类型头(视图, FC);
+            if (路径状态 != B::已完成)
+                return 失败(路径状态 == B::资源失败 ? S::资源失败 : S::结构冲突);
+            const auto 持有 = 核验恢复自我服务特征持有(视图, 存在键, 持有者, F);
+            if (持有 != B::已完成)
+                return 失败(持有 == B::资源失败 ? S::资源失败 : S::结构冲突);
+
+            新持久外设特征头 读回{F, FT, {}};
+            if (std::ranges::find(文本类型根, FT) != 文本类型根.end()) {
+                if (是存在引用) return 失败(S::结构冲突);
+                for (const auto& 字段 : 项.快照->结构.字段组) {
+                    if (字段.字段节点 != 当前值字段) continue;
+                    const auto* 值 = std::get_if<稳定编码>(&字段.内容);
+                    if (读回.文本值 || !值 || !有效(*值)) return 失败(S::结构冲突);
+                    读回.文本值 = *值;
+                }
+                if (!读回.文本值 || !数据.查询节点(*读回.文本值)) return 失败(S::结构冲突);
+            }
+            结果.push_back(std::move(读回));
+        }
+        if (会话->读取().get() != &视图) return 失败(S::前提已变化);
+        return {S::已读取, std::move(结果)};
+    } catch (const std::bad_alloc&) { return 失败(S::资源失败); }
+    catch (const std::length_error&) { return 失败(S::资源失败); }
+    catch (...) { return 失败(S::结构冲突); }
+}
+
 void 新_特征类::装配存在引用读取接口(
     const 特征存在引用读取接口& 读取接口) noexcept {
     std::lock_guard 锁(新特征互斥);

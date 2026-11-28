@@ -43,6 +43,11 @@ struct 新持久服务对象特征信息 final {
     std::vector<新特征值命中信息> 历史;
 };
 
+struct 新持久外设特征头 final {
+    稳定编码 特征, 类型根;
+    std::optional<稳定编码> 文本值;
+};
+
 struct 新特征信息 final {
     稳定编码 节点;
     // 顶层实例特征没有上级特征；归组形成的子特征才记录上级特征节点。
@@ -623,6 +628,9 @@ public:
     std::pair<基础持久状态, std::optional<std::pair<稳定编码, std::uint64_t>>>
         读取当前权威服务对象权限(const 基础持久视图&, 稳定编码 对端,
             std::span<const 稳定编码> 对端顶层, 稳定编码 服务权限类型根) const noexcept;
+    std::pair<基础持久状态, std::vector<新持久外设特征头>>
+        读取当前权威外设顶层特征(const 基础持久视图&, 稳定编码 持有者,
+            std::span<const 稳定编码> 顶层, std::span<const 稳定编码> 文本类型根) const noexcept;
 
     void 装配存在引用读取接口(
         const 特征存在引用读取接口& 读取接口) noexcept;

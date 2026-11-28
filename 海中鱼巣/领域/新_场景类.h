@@ -445,6 +445,11 @@ private:
     friend class 新_场景类;
 };
 
+struct 新持久外设场景结构 final {
+    基础联合节点快照 场景快照;
+    std::vector<稳定编码> 子场景, 成员存在;
+};
+
 class 新_场景类 final {
 public:
     新_场景类(
@@ -456,6 +461,8 @@ public:
 
     bool 初始化() noexcept;
     std::optional<稳定编码> 获取根场景() const noexcept;
+    std::pair<基础持久状态, std::optional<新持久外设场景结构>> 读取当前权威外设场景结构(
+        const 基础持久视图& 视图, 稳定编码 外设根, 稳定编码 场景) const noexcept;
 
     // 根场景没有父场景；重复调用返回同一个根场景。
     新场景建立结果 建立根场景() noexcept;

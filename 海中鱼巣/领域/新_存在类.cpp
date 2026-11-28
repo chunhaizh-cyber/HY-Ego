@@ -2034,11 +2034,22 @@ std::vector<稳定编码> 新_存在类::查询直接子存在(
 
 std::pair<基础持久状态, std::vector<稳定编码>> 新_存在类::读取当前权威专属存在顶层(
     const 基础持久视图& 视图, 稳定编码 目标) const noexcept {
+    auto [状态, 顶层] = 读取当前权威存在顶层(视图, 目标, false);
+    return {状态, 顶层 ? std::move(顶层->特征组) : std::vector<稳定编码>{}};
+}
+
+std::pair<基础持久状态, std::optional<新持久外设存在顶层>> 新_存在类::读取当前权威外设存在顶层(
+    const 基础持久视图& 视图, 稳定编码 E, bool 允许根占位) const noexcept {
+    return 读取当前权威存在顶层(视图, E, 允许根占位);
+}
+
+std::pair<基础持久状态, std::optional<新持久外设存在顶层>> 新_存在类::读取当前权威存在顶层(
+    const 基础持久视图& 视图, 稳定编码 目标, bool 允许根占位) const noexcept {
     using S = 基础持久状态;
     using B = 基础结构操作状态;
-    using C = 专属存在概念身份读取状态;
+    using C = 新主体身份批次状态;
     std::shared_ptr<基础持久运行包> 会话;
-    const auto 失败 = [&](S 状态) -> std::pair<S, std::vector<稳定编码>> {
+    const auto 失败 = [&](S 状态) -> std::pair<S, std::optional<新持久外设存在顶层>> {
         return {会话 && 会话->读取().get() != &视图 ? S::前提已变化 : 状态, {}};
     };
     try {
@@ -2056,27 +2067,37 @@ std::pair<基础持久状态, std::vector<稳定编码>> 新_存在类::读取�
             || 身份.预期节点组.size() != 1 || 身份.预期节点组.front().结构.节点.编码 != 目标)
             return 失败(S::结构冲突);
         const auto& 快照 = 身份.预期节点组.front();
-        std::vector<稳定编码> 顶层特征;
+        新持久外设存在顶层 顶层;
         for (const auto& 字段 : 快照.结构.字段组) {
             if (字段.字段节点 == 存在清理中字段) return 失败(S::结构冲突);
             if (字段.字段节点 != 实例特征字段) continue;
             const auto* F = std::get_if<稳定编码>(&字段.内容);
             if (!F || !有效(*F) || *F == 目标) return 失败(S::结构冲突);
-            顶层特征.push_back(*F);
+            顶层.特征组.push_back(*F);
         }
-        std::sort(顶层特征.begin(), 顶层特征.end());
-        if (std::adjacent_find(顶层特征.begin(), 顶层特征.end()) != 顶层特征.end())
+        std::sort(顶层.特征组.begin(), 顶层.特征组.end());
+        if (std::adjacent_find(顶层.特征组.begin(), 顶层.特征组.end()) != 顶层.特征组.end())
             return 失败(S::结构冲突);
+        const auto 是存在父子边 = [](const 基础外部关系& 边) {
+            return 边.类型 == 基础外部关系类型::父子 && 边.角色或顺序 == 存在组成子存在关系角色;
+        };
+        顶层.有存在父子边 = std::ranges::any_of(快照.入向外部关系组, 是存在父子边)
+            || std::ranges::any_of(快照.出向外部关系组, 是存在父子边);
 
-        if (会话->读取().get() != &视图) return {S::前提已变化, {}};
         const auto EC = 身份.信息->专属存在概念节点;
-        const auto 概念 = 存在概念服务_.读取专属存在概念身份保护(EC, 目标, 快照);
-        if (概念.状态 == C::资源失败) return 失败(S::资源失败);
-        if (概念.状态 == C::前提已变化) return 失败(S::前提已变化);
-        if (概念.状态 != C::已完成 || 概念.专属概念节点 != EC || 概念.对应存在节点 != 目标
-            || 概念.身份保护.empty()) return 失败(S::结构冲突);
+        const auto 概念批次 = 视图.结构().查询节点组完整结构({EC});
+        if (概念批次.状态 == B::资源失败) return 失败(S::资源失败);
+        if (概念批次.状态 != B::已完成 || 概念批次.节点组.size() != 1)
+            return 失败(S::结构冲突);
+        const auto 概念 = 存在概念服务_.解码专属存在概念身份批次(EC, 目标, 概念批次.节点组);
+        if (概念.状态 != C::已解码 || 概念.专属概念节点 != EC || 概念.存在节点 != 目标) {
+            if (!允许根占位 || !顶层.特征组.empty()) return 失败(S::结构冲突);
+            const auto 根 = 读取恢复存在概念结构(视图);
+            if (根.状态 == B::资源失败) return 失败(S::资源失败);
+            if (根.状态 != B::已完成 || 根.存在语义根 != EC) return 失败(S::结构冲突);
+        }
         if (会话->读取().get() != &视图) return {S::前提已变化, {}};
-        return {S::已读取, std::move(顶层特征)};
+        return {S::已读取, std::move(顶层)};
     } catch (const std::bad_alloc&) { return 失败(S::资源失败); }
     catch (const std::length_error&) { return 失败(S::资源失败); }
     catch (...) { return 失败(S::结构冲突); }

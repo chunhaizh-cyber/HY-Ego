@@ -1003,6 +1003,113 @@ void 新_场景类::合并服务权限状态挂接(const 新场景状态参与�
     return 读取基础结构自键(视图, 标记);
 }
 
+std::pair<基础持久状态, std::optional<新持久外设场景结构>> 新_场景类::读取当前权威外设场景结构(
+    const 基础持久视图& 视图, 稳定编码 外设根, 稳定编码 场景) const noexcept {
+    using S = 基础持久状态;
+    using B = 基础结构操作状态;
+    using R = std::pair<S, std::optional<新持久外设场景结构>>;
+    std::shared_ptr<基础持久运行包> 会话;
+    const auto 失败 = [&](S 状态) -> R {
+        return {会话 && 会话->读取().get() != &视图 ? S::前提已变化 : 状态, {}};
+    };
+    try {
+        会话 = 基础持久运行包::读取已绑定会话(全局基础数据集);
+        if (!会话) return {S::入口拒绝, {}};
+        if (会话->读取().get() != &视图) return {S::前提已变化, {}};
+        if (用途_ != 新场景树用途::普通 || !有效(外设根) || !有效(场景)) return 失败(S::入口拒绝);
+
+        const auto 键 = 读取恢复服务场景结构(视图);
+        if (键.状态 == B::资源失败) return 失败(S::资源失败);
+        if (键.状态 != B::已完成 || 键.节点组.size() != 场景自键组.size()) return 失败(S::结构冲突);
+        const auto 身份键 = 键.节点组[场景身份索引];
+        const auto 类型 = 键.节点组[场景类型索引];
+        const auto 用途键 = 键.节点组[场景根用途索引];
+        const auto 成员键 = 键.节点组[场景成员索引];
+        const auto 单字段相等 = [](const 基础联合节点快照& 快照, 稳定编码 字段, const 基础字段内容& 内容) {
+            const auto& 字段组 = 快照.结构.字段组;
+            return std::ranges::count(字段组, 字段, &基础字段关系::字段节点) == 1
+                && std::ranges::find(字段组, 字段, &基础字段关系::字段节点)->内容 == 内容;
+        };
+        const auto 是场景父边 = [](const 基础外部关系& 边) {
+            return 边.类型 == 基础外部关系类型::父子 && 边.角色或顺序 == 场景组成子场景关系角色;
+        };
+        const auto 读子边 = [&](const 基础联合节点快照& 快照, std::vector<基础外部关系>& 边组) {
+            for (const auto& 边 : 快照.出向外部关系组) {
+                if (!是场景父边(边)) continue;
+                if (边.源节点 != 快照.结构.节点.编码 || !有效(边.目标节点) || 边.目标节点 == 边.源节点)
+                    return false;
+                边组.push_back(边);
+            }
+            std::ranges::sort(边组, [](const auto& 左, const auto& 右) { return 左.目标节点 < 右.目标节点; });
+            return std::ranges::adjacent_find(边组, {}, &基础外部关系::目标节点) == 边组.end();
+        };
+
+        const auto& 数据 = 视图.结构();
+        auto 根批 = 数据.查询节点组完整结构({外设根});
+        if (根批.状态 == B::资源失败) return 失败(S::资源失败);
+        if (根批.状态 != B::已完成 || 根批.节点组.size() != 1
+            || 根批.节点组.front().查询节点 != 外设根 || !根批.节点组.front().快照)
+            return 失败(S::结构冲突);
+        auto& 根快照 = *根批.节点组.front().快照;
+        if (根快照.结构.节点.编码 != 外设根 || !单字段相等(根快照, 身份键, 类型)
+            || !单字段相等(根快照, 用途键, 基础值{static_cast<std::int64_t>(新场景树用途::普通)})
+            || std::ranges::any_of(根快照.入向外部关系组, 是场景父边))
+            return 失败(S::结构冲突);
+
+        std::vector<基础外部关系> 根子边;
+        if (!读子边(根快照, 根子边)) return 失败(S::结构冲突);
+        const bool 读根 = 场景 == 外设根;
+        const auto 选中边 = std::ranges::find(根子边, 场景, &基础外部关系::目标节点);
+        if (!读根 && 选中边 == 根子边.end()) return 失败(S::已读取);
+
+        新持久外设场景结构 结果;
+        if (读根) {
+            结果.场景快照 = std::move(根快照);
+            for (const auto& 边 : 根子边) 结果.子场景.push_back(边.目标节点);
+        }
+        const auto 核验子场景 = [&](const 基础联合节点读取项& 项, const 基础外部关系& 边) {
+            if (项.查询节点 != 边.目标节点 || !项.快照) return false;
+            const auto& 快照 = *项.快照;
+            return 快照.结构.节点.编码 == 边.目标节点 && 单字段相等(快照, 身份键, 类型)
+                && std::ranges::none_of(快照.结构.字段组,
+                    [&](const auto& 字段) { return 字段.字段节点 == 用途键; })
+                && std::ranges::count_if(快照.入向外部关系组, 是场景父边) == 1
+                && std::ranges::find(快照.入向外部关系组, 边) != 快照.入向外部关系组.end();
+        };
+        if (!根子边.empty()) {
+            auto 子批 = 数据.查询节点组完整结构(读根 ? 结果.子场景 : std::vector<稳定编码>{场景});
+            if (子批.状态 == B::资源失败) return 失败(S::资源失败);
+            if (子批.状态 != B::已完成 || 子批.节点组.size() != (读根 ? 根子边.size() : 1))
+                return 失败(S::结构冲突);
+            auto 边 = 读根 ? 根子边.begin() : 选中边;
+            for (const auto& 项 : 子批.节点组) {
+                if (!核验子场景(项, *边)) return 失败(S::结构冲突);
+                ++边;
+            }
+            if (!读根) {
+                结果.场景快照 = std::move(*子批.节点组.front().快照);
+                std::vector<基础外部关系> 子边;
+                if (!读子边(结果.场景快照, 子边)) return 失败(S::结构冲突);
+                for (const auto& 边项 : 子边) 结果.子场景.push_back(边项.目标节点);
+            }
+        }
+        for (const auto& 字段 : 结果.场景快照.结构.字段组) {
+            if (字段.字段节点 != 成员键) continue;
+            const auto* 成员 = std::get_if<稳定编码>(&字段.内容);
+            if (!成员 || !有效(*成员) || *成员 == 场景) return 失败(S::结构冲突);
+            const auto 归属组 = 数据.查询目标字段(*成员, 成员键);
+            if (归属组.size() != 1 || 归属组.front() != 字段 || 字段.所属节点 != 场景)
+                return 失败(S::结构冲突);
+            结果.成员存在.push_back(*成员);
+        }
+        std::ranges::sort(结果.成员存在, {}, &稳定编码::值);
+        if (会话->读取().get() != &视图) return {S::前提已变化, {}};
+        return {S::已读取, std::move(结果)};
+    } catch (const std::bad_alloc&) { return 失败(S::资源失败); }
+    catch (const std::length_error&) { return 失败(S::资源失败); }
+    catch (...) { return 失败(S::结构冲突); }
+}
+
 基础结构操作状态 核验恢复服务对象场景(const 基础持久视图& 视图,
     const 基础结构自键读回& 键, 稳定编码 现实根, 稳定编码 场景, 稳定编码 E) {
     using S = 基础结构操作状态;

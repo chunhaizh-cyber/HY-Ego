@@ -163,6 +163,11 @@ struct 新存在顶层特征定位结果 final {
     std::optional<新存在顶层特征定位信息> 信息;
     std::vector<基础联合节点快照> 完整保护;
 };
+struct 新持久外设存在顶层 final {
+    std::vector<稳定编码> 特征组;
+    bool 有存在父子边 = false;
+};
+
 class 新_存在类 final : public 特征存在引用读取接口, public 特征存在成员读取接口 {
 public:
     特征存在成员读取结果 读取存在集合成员身份(稳定编码) const noexcept override;
@@ -200,6 +205,8 @@ public:
     // 向上送出：普通暖启动负责按持久状态诊断。
     std::pair<基础持久状态, std::vector<稳定编码>> 读取当前权威专属存在顶层(
         const 基础持久视图&, 稳定编码 目标) const noexcept;
+    std::pair<基础持久状态, std::optional<新持久外设存在顶层>> 读取当前权威外设存在顶层(
+        const 基础持久视图& 视图, 稳定编码 E, bool 允许根占位) const noexcept;
 
     bool 初始化() noexcept;
 
@@ -319,6 +326,8 @@ private:
         稳定编码,稳定编码,const 新特征值添加结果&,稳定编码,稳定编码,const 新状态强时间&) noexcept;
     新存在身份保护结果 读取存在身份保护可抛内部(稳定编码,
         const 基础数据集& 数据 = 全局基础数据集) const;
+    std::pair<基础持久状态, std::optional<新持久外设存在顶层>> 读取当前权威存在顶层(
+        const 基础持久视图& 视图, 稳定编码 目标, bool 允许根占位) const noexcept;
     enum class 已提交准确值类别 : std::uint8_t { I64, 存在引用, 需求引用, 引用集合, 恢复需求引用, 同值需求发生 };
     新存在特征值更新结果 完成已恢复需求引用特征变化(
         稳定编码, 稳定编码, 稳定编码, 稳定编码, const 新状态强时间&) noexcept;

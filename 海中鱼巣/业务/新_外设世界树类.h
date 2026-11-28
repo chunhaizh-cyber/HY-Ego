@@ -3,6 +3,7 @@
 #include "新_世界树类.h"
 #include "../领域/消息交互.数据.h"
 #include "../领域/语言分界.数据.h"
+#include <array>
 #include <span>
 #include <string>
 #include <string_view>
@@ -12,6 +13,7 @@
 namespace 海中鱼巣 {
 class 新词典接收场景提供接口;
 class 基础持久视图;
+class 基础持久运行包;
 
 struct 新外设对话框定位 final {
     稳定编码 场景节点, 窗口节点;
@@ -114,6 +116,8 @@ public:
     static 基础结构操作状态 发表已初始化外设消息持久自键();
     static 基础结构操作状态 核验外设消息持久自键(
         const 基础持久视图& 视图, bool 与当前初始化登记核同);
+    基础持久状态 恢复当前权威只读(const 基础持久视图&, 稳定编码 原外设根,
+        稳定编码 词典批次类型根, 稳定编码 正式中文) noexcept;
     std::optional<稳定编码> 获取输出队列特征类型() const noexcept;
     std::optional<稳定编码> 获取接收消息特征类型() const noexcept;
     // 提供者借用本对象及事实服务；所有查询/在途回调结束后才可销毁本对象。
@@ -168,6 +172,20 @@ public:
     新外设输出队列读取结果 读取输出队列(
         const 新外设对话框定位&) const noexcept;
 private:
+    struct 外设持久只读结构 final {
+        const 基础持久运行包* 会话 = nullptr;
+        稳定编码 根, 词典分类根;
+        std::array<稳定编码, 24> 键{};
+        std::array<稳定编码, 6> 类型{};
+        std::array<稳定编码, 2> 消息类型{};
+        稳定编码 输出队列类型;
+    };
+    std::pair<基础持久状态, std::vector<新外设交互场景读取>> 读取当前权威外设窗口组已加锁(
+        const 基础持久视图&, const 外设持久只读结构&, std::optional<稳定编码> 指定场景) const;
+    std::pair<基础持久状态, std::vector<新外设交互场景读取>> 读取持久窗口组已加锁(
+        std::optional<稳定编码> 指定场景 = {}) const;
+    新外设网页临时场景来源结果 读取持久确认已加锁(
+        std::string_view 会话, std::string_view 对话框) const;
     struct 场景来源身份;
     场景来源身份 读取场景来源身份(稳定编码) const;
     新外设词典来源结果 读取词典来源已加锁(稳定编码) const;
@@ -211,6 +229,7 @@ private:
     新_世界树类& 世界_;
     新世界事实服务引用 服务_;
     新_场景类 场景_;
+    std::optional<外设持久只读结构> 持久只读_;
 };
 
 } // namespace 海中鱼巣
