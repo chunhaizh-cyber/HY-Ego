@@ -13,6 +13,8 @@
 #include <variant>
 #include <vector>
 
+#include "基础数据集.持久存储.h"
+
 namespace 海中鱼巣 {
 
 struct 稳定编码 final {
@@ -326,6 +328,11 @@ public:
     基础数据集() = default;
     基础数据集(const 基础数据集&) = delete;
     基础数据集& operator=(const 基础数据集&) = delete;
+
+    // 首份已写入本入口且与会话当前视图的节点、关系、字段和下一编码一致时，
+    // 就地认定为恢复权威。不另建空入口，也不在入口非空时调用绑定恢复权威。
+    基础持久状态 认定已提交首份并绑定恢复权威(
+        const std::shared_ptr<基础持久运行包>& 会话);
 
     // 诊断责任：向上送出。空编码表示参数无效、引用不存在或资源失败。
     稳定编码 新建节点() noexcept;

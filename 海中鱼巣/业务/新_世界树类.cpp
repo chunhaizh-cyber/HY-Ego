@@ -1246,6 +1246,34 @@ bool 新世界动作发布结果::成功() const noexcept {
     return 特征概念服务_.恢复当前权威(特征值服务_, 视图);
 }
 
+基础持久状态 新_世界树类::恢复当前权威(const 基础持久视图& 视图,
+    稳定编码 现实根) noexcept {
+    using S = 基础持久状态;
+    try {
+        const auto 会话 = 基础持久运行包::读取已绑定会话(全局基础数据集);
+        if (!会话) return S::入口拒绝;
+        if (会话->读取().get() != &视图) return S::前提已变化;
+        if (!有效(现实根)) return S::入口拒绝;
+        const auto 场景恢复 = 场景服务_.恢复当前权威(视图);
+        if (场景恢复 != S::已读取) return 场景恢复;
+        std::lock_guard 锁(新世界树互斥);
+        if (会话->读取().get() != &视图) return S::前提已变化;
+        if (已初始化_) {
+            return (世界树根场景_ == 现实根 && 场景服务_.是场景节点(世界树根场景_))
+                ? S::已读取 : S::结构冲突;
+        }
+        const auto 根恢复 = 场景服务_.装入恢复根场景(现实根);
+        if (根恢复 != S::已读取) return 根恢复;
+        if (会话->读取().get() != &视图) return S::前提已变化;
+        if (!场景服务_.是场景节点(现实根) || 世界树根场景_ != 现实根)
+            return S::结构冲突;
+        已初始化_ = true;
+        return S::已读取;
+    } catch (const std::bad_alloc&) { return S::资源失败; }
+    catch (const std::length_error&) { return S::资源失败; }
+    catch (...) { return S::结构冲突; }
+}
+
 新世界初始化结果 新_世界树类::初始化() noexcept {
     新世界初始化结果 结果;
     try {

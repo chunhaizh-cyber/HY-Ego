@@ -1504,6 +1504,71 @@ bool 新_场景类::初始化() noexcept {
     }
 }
 
+基础持久状态 场景结构恢复失败(基础结构操作状态 状态) noexcept {
+    using S = 基础持久状态;
+    using B = 基础结构操作状态;
+    if (状态 == B::节点不存在) return S::材料不完整;
+    if (状态 == B::资源失败) return S::资源失败;
+    return S::结构冲突;
+}
+
+基础持久状态 新_场景类::恢复当前权威(const 基础持久视图& 视图) noexcept {
+    using S = 基础持久状态;
+    using B = 基础结构操作状态;
+    try {
+        const auto 会话 = 基础持久运行包::读取已绑定会话(全局基础数据集);
+        if (!会话) return S::入口拒绝;
+        if (会话->读取().get() != &视图) return S::前提已变化;
+        const auto 候选 = 读取恢复服务场景结构(视图);
+        std::lock_guard 锁(新场景互斥);
+        if (会话->读取().get() != &视图) return S::前提已变化;
+        if (候选.状态 != B::已完成) return 场景结构恢复失败(候选.状态);
+        if (候选.节点组.size() != 场景自键组.size()) return S::结构冲突;
+
+        const bool 首次 = !结构已初始化();
+        if (!首次 && !结构仍存在()) return S::结构冲突;
+        for (std::size_t i = 0; i < 候选.节点组.size(); ++i) {
+            const auto 已有 = *场景自键组[i].节点;
+            if (已有 != (首次 ? 稳定编码{} : 候选.节点组[i])) return S::结构冲突;
+        }
+        if (首次) {
+            for (std::size_t i = 0; i < 候选.节点组.size(); ++i)
+                *场景自键组[i].节点 = 候选.节点组[i];
+        }
+        const bool 前提已变 = 会话->读取().get() != &视图;
+        if (前提已变 || !结构仍存在()) {
+            if (首次) for (const auto& 项 : 场景自键组) *项.节点 = {};
+            return 前提已变 ? S::前提已变化 : S::结构冲突;
+        }
+        return S::已读取;
+    } catch (const std::bad_alloc&) { return S::资源失败; }
+    catch (const std::length_error&) { return S::资源失败; }
+    catch (...) { return S::结构冲突; }
+}
+
+基础持久状态 新_场景类::装入恢复根场景(稳定编码 根) noexcept {
+    using S = 基础持久状态;
+    try {
+        std::lock_guard 锁(新场景互斥);
+        if (!结构仍存在() || !有效(根) || !节点仍存在(根)
+            || !存在服务_.是存在节点(根)) return S::入口拒绝;
+        const auto 类型 = 读取唯一节点字段(根, 场景身份字段);
+        if (!类型 || *类型 != 场景节点类型) return S::结构冲突;
+        if (!查询父场景关系(根).empty()) return S::结构冲突;
+        const auto 用途字段 = 全局基础数据集.查询字段(根, 根用途字段);
+        if (用途字段.size() != 1) return S::结构冲突;
+        const auto* 值 = std::get_if<基础值>(&用途字段.front().内容);
+        const auto* 数值 = 值 ? std::get_if<std::int64_t>(&值->材料) : nullptr;
+        if (!数值 || *数值 != static_cast<std::int64_t>(用途_)) return S::结构冲突;
+        if (有效(场景树根节点_))
+            return 场景树根节点_ == 根 ? S::已读取 : S::结构冲突;
+        场景树根节点_ = 根;
+        return S::已读取;
+    } catch (const std::bad_alloc&) { return S::资源失败; }
+    catch (const std::length_error&) { return S::资源失败; }
+    catch (...) { return S::结构冲突; }
+}
+
 std::optional<稳定编码> 新_场景类::获取根场景() const noexcept {
     try {
         std::lock_guard 锁(新场景互斥);

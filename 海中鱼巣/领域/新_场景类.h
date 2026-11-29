@@ -467,6 +467,10 @@ public:
         新场景树用途 用途 = 新场景树用途::普通) noexcept;
 
     bool 初始化() noexcept;
+    // 已绑定会话下把视图中的场景结构自键装入运行期字段；不写数据集。
+    基础持久状态 恢复当前权威(const 基础持久视图&) noexcept;
+    // 把已核验的持久根装入本树根字段；不新建节点。
+    基础持久状态 装入恢复根场景(稳定编码 根) noexcept;
     std::optional<稳定编码> 获取根场景() const noexcept;
     std::pair<基础持久状态, std::optional<新持久外设场景结构>> 读取当前权威外设场景结构(
         const 基础持久视图& 视图, 稳定编码 外设根, 稳定编码 场景) const noexcept;
