@@ -29,6 +29,7 @@ public:
     服务对象新需求本能运行服务(const 服务对象新需求本能运行服务&) = delete;
     服务对象新需求本能运行服务& operator=(const 服务对象新需求本能运行服务&) = delete;
     bool 初始化(const 新服务对象新需求配置&) noexcept;
+    bool 恢复正式登记(const 新服务对象新需求配置&, 稳定编码 方法节点) noexcept;
     bool 关闭() noexcept;
     std::optional<新服务对象新需求配置> 读取登记材料() const noexcept override;
     新方法建立结果 确保方法登记(const 新方法知识建立请求&) noexcept override;

@@ -34,6 +34,12 @@ std::recursive_mutex 概念名称关系互斥;
 稳定编码 被命名概念字段{};
 稳定编码 目标词条字段{};
 std::array<稳定编码, 3> 指代名称键{};
+constexpr std::array 指代名称暖结构标记{
+    std::string_view{"HY-Ego/普通应用暖装配/指代名称/角色/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/指代名称/语言/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/指代名称/来源/v1"},
+};
+static_assert(指代名称暖结构标记.size() == 3);
 std::array<稳定编码, 3> 指代名称待核验键{};
 constexpr std::size_t 角色键 = 0, 语言键 = 1, 来源键 = 2;
 
@@ -58,19 +64,30 @@ bool 名称结构自键相符(const 基础节点结构& 结构, std::string_view
         && 字符串 && *字符串 == 标记;
 }
 
+bool 指代名称暖键可识别(const 基础节点结构& 结构, std::string_view 标记) noexcept {
+    if (结构.字段组.empty()) return true;
+    if (结构.字段组.size() != 1) return false;
+    const auto& 字段 = 结构.字段组.front();
+    const auto* 值 = std::get_if<基础值>(&字段.内容);
+    const auto* 文本 = 值 ? std::get_if<std::string>(&值->材料) : nullptr;
+    return 字段.所属节点 == 结构.节点.编码 && 字段.字段节点 == 结构.节点.编码
+        && 文本 && *文本 == 标记;
+}
+
 指代名称读取状态 指代名称键状态() {
     using 状态 = 指代名称读取状态;
     if (std::all_of(指代名称键.begin(), 指代名称键.end(),
         [](稳定编码 值) { return !有效(值); }))
         return 状态::依赖缺失;
     std::set<稳定编码> 身份;
-    for (const auto 键 : 指代名称键) {
+    for (std::size_t i = 0; i < 指代名称键.size(); ++i) {
+        const auto 键 = 指代名称键[i];
         if (!有效(键) || !身份.insert(键).second) return 状态::结构不一致;
         const auto 读取 = 全局基础数据集.查询完整节点结构(键);
         if (读取.状态 == 基础结构操作状态::资源失败)
             return 状态::资源失败;
         if (读取.状态 != 基础结构操作状态::已完成
-            || !读取.结构 || !读取.结构->字段组.empty())
+            || !读取.结构 || !指代名称暖键可识别(*读取.结构, 指代名称暖结构标记[i]))
             return 状态::结构不一致;
     }
     return 状态::已读取;
@@ -1137,6 +1154,7 @@ void 核指代名称同概念组织(const 指代概念信息& 概念,
     if (名称恢复所有者 != this) return;
     for (auto* 键 : 名称结构键组) *键 = {};
     概念名称关系根节点 = {};
+    指代名称键 = {};
     名称恢复所有者 = nullptr;
 }
 
@@ -1266,6 +1284,45 @@ std::pair<基础持久状态, std::vector<持久普通名称候选>>
     } catch (const std::bad_alloc&) { return 失败(S::资源失败); }
     catch (const std::length_error&) { return 失败(S::资源失败); }
     catch (...) { return 失败(S::结构冲突); }
+}
+
+基础结构操作状态 概念_名称关系类::发表指代名称暖结构自键() const noexcept {
+    using S = 基础结构操作状态;
+    try {
+        std::lock_guard 锁(概念名称关系互斥);
+        std::array<基础自键定义, 指代名称暖结构标记.size()> 定义{};
+        for (std::size_t i = 0; i < 定义.size(); ++i) 定义[i] = {指代名称暖结构标记[i], 指代名称键[i]};
+        return 发表基础结构自键(全局基础数据集, 定义);
+    } catch (const std::bad_alloc&) { return S::资源失败; }
+    catch (...) { return S::内部不一致; }
+}
+
+基础持久状态 概念_名称关系类::装回指代名称暖结构自键(const 基础持久视图& 视图, bool 核验冷建) noexcept {
+    using P = 基础持久状态;
+    using S = 基础结构操作状态;
+    try {
+        const auto 候选 = 读取基础结构自键(视图, 指代名称暖结构标记);
+        if (候选.状态 == S::节点不存在) return P::材料不完整;
+        if (候选.状态 == S::资源失败) return P::资源失败;
+        if (候选.状态 != S::已完成 || 候选.节点组.size() != 指代名称键.size()) return P::结构冲突;
+        std::lock_guard 锁(概念名称关系互斥);
+        for (std::size_t i = 0; i < 候选.节点组.size(); ++i) {
+            const auto 读回 = 视图.结构().查询完整节点结构(候选.节点组[i]);
+            if (读回.状态 == S::资源失败) return P::资源失败;
+            if (读回.状态 != S::已完成 || !读回.结构
+                || !指代名称暖键可识别(*读回.结构, 指代名称暖结构标记[i])) return P::结构冲突;
+        }
+        if (核验冷建)
+            return std::ranges::equal(指代名称键, 候选.节点组) ? P::已读取 : P::结构冲突;
+        const auto 会话 = 基础持久运行包::读取已绑定会话(全局基础数据集);
+        if (!会话 || 名称恢复所有者 != this) return P::入口拒绝;
+        if (会话->读取().get() != &视图) return P::前提已变化;
+        if (std::ranges::any_of(指代名称键, 有效) || std::ranges::any_of(指代名称待核验键, 有效))
+            return P::结构冲突;
+        std::ranges::copy(候选.节点组, 指代名称键.begin());
+        return P::已读取;
+    } catch (const std::bad_alloc&) { return P::资源失败; }
+    catch (...) { return P::结构冲突; }
 }
 
 指代名称读取状态 概念_名称关系类::初始化指代名称结构() {

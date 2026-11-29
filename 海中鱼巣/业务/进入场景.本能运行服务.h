@@ -21,6 +21,7 @@ public:
     进入场景本能运行服务& operator=(const 进入场景本能运行服务&) = delete;
 
     bool 初始化(const 新进入场景登记配置&) noexcept;
+    bool 恢复正式登记(const 新进入场景登记配置&, 稳定编码 方法节点) noexcept;
     std::optional<稳定编码> 已登记方法节点() const noexcept;
 
     std::optional<新进入场景登记配置> 读取登记配置() const noexcept override;

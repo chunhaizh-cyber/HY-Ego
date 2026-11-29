@@ -1824,6 +1824,7 @@ public:
         const 新任务虚拟存在引用&) const noexcept override;
     bool 装配内部治理世界(新任务治理世界协作接口&) noexcept;
     void 初始化任务治理场景组织() noexcept;
+    基础持久状态 恢复任务治理场景组织(const 基础持久视图&, 稳定编码 治理根) noexcept;
     std::optional<稳定编码> 获取任务状态特征类型() const noexcept;
     std::optional<稳定编码> 获取任务服务值特征类型() const noexcept;
     // 切片2：七个因素特征类型根，按新任务因素特征种类顺序；尚未登记返回空。
@@ -2074,6 +2075,9 @@ public:
     新任务操作状态 绑定服务任务集合同步(
         const void* 所有者, 稳定编码 排除需求,
         新服务任务集合同步函数 同步) noexcept;
+    基础持久状态 恢复服务任务集合同步(const 基础持久视图&, const void* 所有者,
+        稳定编码 排除需求, 新服务任务集合同步函数 同步,
+        新服务任务集合同步函数 核验当前集合) noexcept;
     新任务操作状态 解除服务任务集合同步(const void* 所有者) noexcept;
     新任务列表结果 查询活动任务() const noexcept;
     新任务列表结果 查询指定状态任务(

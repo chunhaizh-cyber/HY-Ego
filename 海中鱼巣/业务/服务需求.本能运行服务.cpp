@@ -565,6 +565,29 @@ bool 服务对象新需求本能运行服务::初始化(const 新服务对象新
         就绪观察.结束(ready, ready); 总计.结束(ready, ready); return ready;
     } catch (...) { 工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"服务对象新需求", L"初始化发生工程异常。"); }
 }
+bool 服务对象新需求本能运行服务::恢复正式登记(
+    const 新服务对象新需求配置& 配置, 稳定编码 方法节点) noexcept {
+    try {
+        auto& s = *实现_;
+        const auto facts = s.世界.获取事实服务引用();
+        const auto 方法 = s.方法.获取方法(方法节点);
+        const auto 内容 = facts.存在概念服务.读取正式结构有效内容保护(配置.完整被认知需求概念);
+        if (!方法 || 方法->来源方法节点 || 方法->实例根节点 || !新需求规格一致(*方法, 配置)
+            || !facts.存在服务.是存在节点(配置.自我存在节点)
+            || !facts.存在概念服务.获取存在概念(配置.通用存在概念节点)
+            || !facts.存在概念服务.是抽象存在概念节点(配置.人类概念节点)
+            || !facts.特征概念服务.获取特征概念(配置.对象需求类型)
+            || 内容.状态 != 正式结构有效内容读取状态::已读取 || !内容.信息
+            || 方法->登记结果组 != std::vector<新方法登记结果项>{{1, std::nullopt, 配置.对象需求类型}})
+            return false;
+        std::lock_guard 锁(s.互斥);
+        if (s.已关闭 || s.初始化中 || s.配置 || s.方法节点) return false;
+        s.配置 = 配置;
+        s.方法节点 = 方法节点;
+        s.就绪 = true;
+        return true;
+    } catch (...) { return false; }
+}
 bool 服务对象新需求本能运行服务::关闭() noexcept {
     try {
         auto& s = *实现_;

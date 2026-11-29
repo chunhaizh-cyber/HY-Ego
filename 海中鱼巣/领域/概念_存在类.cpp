@@ -74,6 +74,7 @@ constexpr std::array<存在概念自键, 18> 存在概念自键组{{
     {"HY-Ego/7110/存在概念结构/待完善存在概念所属根字段/v1", &待完善存在概念所属根字段},
 }};
 const 概念_存在类* 存在概念恢复所有者 = nullptr;
+void 清除暖指代定义键() noexcept;
 
 bool 发表存在概念结构键() {
     std::array<基础自键定义, 存在概念自键组.size()> 定义{};
@@ -454,6 +455,7 @@ std::optional<稳定编码> 共同上位特征概念(
     std::lock_guard 锁(存在概念图互斥);
     if (存在概念恢复所有者 != this) return;
     for (const auto& 项 : 存在概念自键组) *项.节点 = {};
+    清除暖指代定义键();
     存在概念恢复所有者 = nullptr;
 }
 
@@ -2359,6 +2361,22 @@ namespace {
 
 // 顺序与 INIT-PRONOUN-DEFINITION-PROVIDER v0.1 的十三个私有键一致。
 std::array<稳定编码, 13> 指代键{};
+constexpr std::array 指代定义暖结构标记{
+    std::string_view{"HY-Ego/普通应用暖装配/指代定义/定义类型/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/指代定义/规则类型/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/指代定义/约束类型/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/指代定义/范围/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/指代定义/参数/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/指代定义/规则项/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/指代定义/约束项/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/指代定义/规则种类/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/指代定义/约束角色/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/指代定义/特征类型根/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/指代定义/允许区间/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/指代定义/类型快照/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/指代定义/类型单位/v1"},
+};
+static_assert(指代定义暖结构标记.size() == 13);
 std::array<稳定编码, 13> 指代待核验键{};
 enum 指代键位 : std::size_t {
     定义类型, 规则类型, 约束类型, 范围键, 参数键, 规则项键, 约束项键,
@@ -2488,6 +2506,18 @@ bool 规范化形状(指代概念定义& 定义) {
     return true;
 }
 
+void 清除暖指代定义键() noexcept { 指代键 = {}; }
+
+bool 指代定义暖键可识别(const 基础节点结构& 结构, std::string_view 标记) noexcept {
+    if (结构.字段组.empty()) return true;
+    if (结构.字段组.size() != 1) return false;
+    const auto& 字段 = 结构.字段组.front();
+    const auto* 值 = std::get_if<基础值>(&字段.内容);
+    const auto* 文本 = 值 ? std::get_if<std::string>(&值->材料) : nullptr;
+    return 字段.所属节点 == 结构.节点.编码 && 字段.字段节点 == 结构.节点.编码
+        && 文本 && *文本 == 标记;
+}
+
 指代内部状态 结构键状态() {
     if (std::all_of(指代键.begin(), 指代键.end(), [](auto 值) { return !有效(值); })) {
         return std::all_of(指代待核验键.begin(), 指代待核验键.end(),
@@ -2495,14 +2525,15 @@ bool 规范化形状(指代概念定义& 定义) {
             ? 指代内部状态::依赖缺失 : 指代内部状态::结构不一致;
     }
     std::set<稳定编码> 身份;
-    for (const auto 编码 : 指代键) {
+    for (std::size_t i = 0; i < 指代键.size(); ++i) {
+        const auto 编码 = 指代键[i];
         if (!有效(编码) || 编码 == 节点类型字段 || !身份.insert(编码).second)
             return 指代内部状态::结构不一致;
         const auto 结构 = 全局基础数据集.查询完整节点结构(编码);
         if (结构.状态 != 基础结构操作状态::已完成)
             return 映射基础状态(结构.状态) == 指代内部状态::资源失败
                 ? 指代内部状态::资源失败 : 指代内部状态::结构不一致;
-        if (!结构.结构 || !结构.结构->字段组.empty())
+        if (!结构.结构 || !指代定义暖键可识别(*结构.结构, 指代定义暖结构标记[i]))
             return 指代内部状态::结构不一致;
     }
     return 指代内部状态::完成;
@@ -2937,6 +2968,45 @@ std::vector<基础组内新节点> 构造指代节点组(const 指代概念定�
 }
 
 } // namespace
+
+基础结构操作状态 概念_存在类::发表指代定义暖结构自键() const noexcept {
+    using S = 基础结构操作状态;
+    try {
+        std::lock_guard 锁(存在概念图互斥);
+        std::array<基础自键定义, 指代定义暖结构标记.size()> 定义{};
+        for (std::size_t i = 0; i < 定义.size(); ++i) 定义[i] = {指代定义暖结构标记[i], 指代键[i]};
+        return 发表基础结构自键(全局基础数据集, 定义);
+    } catch (const std::bad_alloc&) { return S::资源失败; }
+    catch (...) { return S::内部不一致; }
+}
+
+基础持久状态 概念_存在类::装回指代定义暖结构自键(const 基础持久视图& 视图, bool 核验冷建) noexcept {
+    using P = 基础持久状态;
+    using S = 基础结构操作状态;
+    try {
+        const auto 候选 = 读取基础结构自键(视图, 指代定义暖结构标记);
+        if (候选.状态 == S::节点不存在) return P::材料不完整;
+        if (候选.状态 == S::资源失败) return P::资源失败;
+        if (候选.状态 != S::已完成 || 候选.节点组.size() != 指代键.size()) return P::结构冲突;
+        std::lock_guard 锁(存在概念图互斥);
+        for (std::size_t i = 0; i < 候选.节点组.size(); ++i) {
+            const auto 读回 = 视图.结构().查询完整节点结构(候选.节点组[i]);
+            if (读回.状态 == S::资源失败) return P::资源失败;
+            if (读回.状态 != S::已完成 || !读回.结构
+                || !指代定义暖键可识别(*读回.结构, 指代定义暖结构标记[i])) return P::结构冲突;
+        }
+        if (核验冷建)
+            return std::ranges::equal(指代键, 候选.节点组) ? P::已读取 : P::结构冲突;
+        const auto 会话 = 基础持久运行包::读取已绑定会话(全局基础数据集);
+        if (!会话 || 存在概念恢复所有者 != this) return P::入口拒绝;
+        if (会话->读取().get() != &视图) return P::前提已变化;
+        if (std::ranges::any_of(指代键, 有效) || std::ranges::any_of(指代待核验键, 有效))
+            return P::结构冲突;
+        std::ranges::copy(候选.节点组, 指代键.begin());
+        return P::已读取;
+    } catch (const std::bad_alloc&) { return P::资源失败; }
+    catch (...) { return P::结构冲突; }
+}
 
 指代定义结构状态 概念_存在类::初始化指代定义结构() {
     std::lock_guard 锁(存在概念图互斥);

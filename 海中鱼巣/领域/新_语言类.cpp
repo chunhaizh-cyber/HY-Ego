@@ -102,6 +102,7 @@ constexpr std::array<语言结构键, 9> 语言结构键组{{
     {"HY-Ego/1100/语言结构/单位名称单位字段/v1", &单位名称单位字段},
 }};
 const 新_语言类* 语言恢复所有者 = nullptr;
+void 清除暖语言知识键() noexcept;
 
 bool 发表语言结构自键() {
     std::array<基础自键定义, 语言结构键组.size()> 定义{};
@@ -115,6 +116,7 @@ void 清除语言恢复绑定() noexcept {
     自然语言组织根节点 = {};
     语言组织根节点 = {};
     语言索引.clear();
+    清除暖语言知识键();
     语言恢复所有者 = nullptr;
 }
 
@@ -1559,6 +1561,194 @@ enum class 知识标识 : std::size_t {
 };
 constexpr auto 知识句柄数 = static_cast<std::size_t>(知识标识::总数);
 std::array<稳定编码, 知识句柄数> 知识句柄{};
+constexpr std::array 语言知识暖结构标记{
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/知识类型/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/来源类型/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/目标类型/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/角色类型/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/约束类型/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/含义类型/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/参数类型/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/结构类型/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/项类型/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/关联类型/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/核心目标/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/核心结构/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/来源种类/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/来源语言/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/来源原文/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/目标目的/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/目标角色/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/目标含义/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/目标条件/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/角色编号/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/角色种类/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/角色数量/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/角色约束/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/约束角色/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/约束类别/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/含义编号/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/含义操作/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/含义作用域/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/含义参数/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/含义分支/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/参数名/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/参数角色/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/结构类别/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/结构语言/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/结构项/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/项编号/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/项词/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/项角色/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/项方式/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/关联知识/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/关联来源/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/关联起始/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/关联结束/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/含义子项/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/含义确认范围/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/项子知识/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/项子映射/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/项指代定义/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/缺口类型/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/缺口语言/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/缺口编号/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/缺口标签/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/缺口词面/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/缺口版本/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/结构概念类型/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/结构概念宿主/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/结构概念标识/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/结构概念种类/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/结构概念细目/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/结构概念操作/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/结构概念来源/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/结构概念版本/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/结构概念角色编号/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/结构概念角色种类/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/结构概念角色参数/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/结构概念角色类别/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/结构概念角色可选/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/表达模式类型/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/表达模式语言/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/表达模式结构概念/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/表达模式标识/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/表达模式版本/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/表达模式槽字母/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/表达模式槽可选/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/表达模式组成种类/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/表达模式组成词面/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/表达模式组成槽/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/表达模式映射槽/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/表达模式映射角色/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/表达模式语法编号/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/表达模式修饰槽/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/语法规则类型/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/语法规则语言/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/语法规则编号/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/语法规则种类/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/语法规则条件/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/语法规则结果/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/语法规则版本/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/语法规则来源/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/量词搭配类型/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/量词搭配语言/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/量词搭配词面/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/量词搭配回退/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/量词搭配版本/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/量词缺口类型/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/量词缺口语言/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/量词缺口词面/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/量词缺口样例/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/量词缺口版本/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/对应表类型/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/对应表语言/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/对应表结构概念/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/对应表模式/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/对应表种类/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/对应表细目/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/对应表状态/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/对应表来源/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/对应表版本/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/对应表语法/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/对应表概念标识/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/对应表模式标识/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/结构概念布局格式/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/结构概念角色节点/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/结构含义角色类型/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/结构含义角色宿主/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/结构含义角色编号/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/结构含义角色种类/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/结构含义角色参数/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/结构含义角色可选/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/结构含义角色类别组/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/表达模式固定词条/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/结构定义集类型/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/结构定义集语言/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/结构定义集版本/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/结构定义集来源/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/结构定义集概念/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/结构定义集模式/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/结构定义集语法/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/结构定义集量词/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/结构定义集缺口/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/结构缺口声明类型/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/结构缺口声明语言/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/结构缺口声明种类/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/结构缺口声明细目/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/结构缺口声明版本/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/结构对应视图类型/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/结构对应视图语言/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/结构对应视图来源集/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/结构对应视图行/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/当前结构定义集/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/当前结构对应视图/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/目标图格式/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/目标图根编号/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/目标图成员/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/图含义类型/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/图含义宿主/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/图含义编号/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/图含义操作/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/图含义作用域/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/图含义角色/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/图含义参数/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/图含义分支/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/图含义确认/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/图含义方向/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/图子边类型/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/图子边宿主/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/图子边角色/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/图子边用途/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/图子边目标编号/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/图子边映射/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/图映射类型/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/图映射宿主/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/图映射源含义/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/图映射源角色/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/图映射目标含义/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/图映射目标角色/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/图角色宿主/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/图参数宿主/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/图项源含义/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/图项角色/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/图项子知识/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/图项映射/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/模式实现知识/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/模式知识角色映射/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/模式知识映射类型/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/模式知识映射宿主/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/模式知识映射含义角色/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/模式知识映射图角色/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/对应表实现知识/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/图项指代概念/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/图项指代名称/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/图项概念前词/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/图项概念后词/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/图项查询词/v1"},
+    std::string_view{"HY-Ego/普通应用暖装配/语言知识/模式知识映射含义编号/v1"},
+};
+static_assert(语言知识暖结构标记.size() == 知识句柄数);
 // 已原子建立而尚未完整核验的技术现场，不作为可用schema，不重复建立第二组。
 std::array<稳定编码, 知识句柄数> 待核知识句柄{};
 稳定编码 知识键(知识标识 标识) noexcept { return 知识句柄[static_cast<std::size_t>(标识)]; }
@@ -2495,14 +2685,27 @@ bool 子规则角色映射完整(const 新语言知识定义& 外层,
 
 namespace {
 
+void 清除暖语言知识键() noexcept { 知识句柄 = {}; }
+
+bool 语言知识暖键可识别(const 基础节点结构& 结构, std::string_view 标记) noexcept {
+    if (结构.字段组.empty()) return true;
+    if (结构.字段组.size() != 1) return false;
+    const auto& 字段 = 结构.字段组.front();
+    const auto* 值 = std::get_if<基础值>(&字段.内容);
+    const auto* 文本 = 值 ? std::get_if<std::string>(&值->材料) : nullptr;
+    return 字段.所属节点 == 结构.节点.编码 && 字段.字段节点 == 结构.节点.编码
+        && 文本 && *文本 == 标记;
+}
+
 知识状态 知识模式状态已加锁() {
     if (std::all_of(知识句柄.begin(), 知识句柄.end(), [](auto 值) { return !有效(值); })) return 知识状态::尚未初始化;
     if (!结构仍存在()) return 知识状态::内部不一致;
-    for (const auto 句柄 : 知识句柄) {
+    for (std::size_t i = 0; i < 知识句柄.size(); ++i) {
+        const auto 句柄 = 知识句柄[i];
         if (!有效(句柄)) return 知识状态::内部不一致;
         const auto 读取 = 全局基础数据集.查询完整节点结构(句柄);
         if (读取.状态 != 基础结构操作状态::已完成) return 基础知识状态(读取.状态);
-        if (!读取.结构 || 读取.结构->节点.编码 != 句柄 || !读取.结构->字段组.empty()) return 知识状态::内部不一致;
+        if (!读取.结构 || 读取.结构->节点.编码 != 句柄 || !语言知识暖键可识别(*读取.结构, 语言知识暖结构标记[i])) return 知识状态::内部不一致;
     }
     return 知识状态::已完成;
 }
@@ -3342,6 +3545,45 @@ std::vector<基础组内新节点> 形成知识完整节点组(const 新语言�
 }
 
 } // namespace
+
+基础结构操作状态 新_语言类::发表语言知识暖结构自键() const noexcept {
+    using S = 基础结构操作状态;
+    try {
+        std::lock_guard 锁(新语言互斥);
+        std::array<基础自键定义, 语言知识暖结构标记.size()> 定义{};
+        for (std::size_t i = 0; i < 定义.size(); ++i) 定义[i] = {语言知识暖结构标记[i], 知识句柄[i]};
+        return 发表基础结构自键(全局基础数据集, 定义);
+    } catch (const std::bad_alloc&) { return S::资源失败; }
+    catch (...) { return S::内部不一致; }
+}
+
+基础持久状态 新_语言类::装回语言知识暖结构自键(const 基础持久视图& 视图, bool 核验冷建) noexcept {
+    using P = 基础持久状态;
+    using S = 基础结构操作状态;
+    try {
+        const auto 候选 = 读取基础结构自键(视图, 语言知识暖结构标记);
+        if (候选.状态 == S::节点不存在) return P::材料不完整;
+        if (候选.状态 == S::资源失败) return P::资源失败;
+        if (候选.状态 != S::已完成 || 候选.节点组.size() != 知识句柄.size()) return P::结构冲突;
+        std::lock_guard 锁(新语言互斥);
+        for (std::size_t i = 0; i < 候选.节点组.size(); ++i) {
+            const auto 读回 = 视图.结构().查询完整节点结构(候选.节点组[i]);
+            if (读回.状态 == S::资源失败) return P::资源失败;
+            if (读回.状态 != S::已完成 || !读回.结构
+                || !语言知识暖键可识别(*读回.结构, 语言知识暖结构标记[i])) return P::结构冲突;
+        }
+        if (核验冷建)
+            return std::ranges::equal(知识句柄, 候选.节点组) ? P::已读取 : P::结构冲突;
+        const auto 会话 = 基础持久运行包::读取已绑定会话(全局基础数据集);
+        if (!会话 || 语言恢复所有者 != this) return P::入口拒绝;
+        if (会话->读取().get() != &视图) return P::前提已变化;
+        if (std::ranges::any_of(知识句柄, 有效) || std::ranges::any_of(待核知识句柄, 有效))
+            return P::结构冲突;
+        std::ranges::copy(候选.节点组, 知识句柄.begin());
+        return P::已读取;
+    } catch (const std::bad_alloc&) { return P::资源失败; }
+    catch (...) { return P::结构冲突; }
+}
 
 新语言知识状态 新_语言类::初始化语言知识结构() {
     std::lock_guard 锁(新语言互斥);
