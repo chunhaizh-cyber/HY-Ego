@@ -2,6 +2,7 @@
 #include "../领域/世界挂接.全局根.h"
 #include "../领域/新_任务类.h"
 #include "../核心/容错检查.h"
+#include "../核心/基础数据集.持久运行包.h"
 #include <algorithm>
 #include <limits>
 #include <map>
@@ -248,9 +249,41 @@ bool 新_内部治理世界类::装配方法读取(const 新方法治理对象�
     return true;
 }
 
+基础持久状态 新_内部治理世界类::恢复当前权威(const 基础持久视图& 视图,
+    稳定编码 内部治理根) noexcept {
+    using S = 基础持久状态;
+    try {
+        if (!任务读取_ || !方法读取_) return S::入口拒绝;
+        const auto 会话 = 基础持久运行包::读取已绑定会话(全局基础数据集);
+        if (!会话) return S::入口拒绝;
+        if (会话->读取().get() != &视图) return S::前提已变化;
+        if (!有效(内部治理根)) return S::入口拒绝;
+        const bool 首次 = !有效(根场景节点_);
+        const auto 原根 = 根场景节点_;
+        const auto 根恢复 = 治理场景_.装入恢复根场景(内部治理根);
+        if (根恢复 != S::已读取) return 根恢复;
+        if (会话->读取().get() != &视图) {
+            根场景节点_ = 首次 ? 稳定编码{} : 原根;
+            return S::前提已变化;
+        }
+        const auto 根 = 获取根场景();
+        if (根 != 内部治理根 || 现实场景_.是场景节点(内部治理根)) {
+            根场景节点_ = 首次 ? 稳定编码{} : 原根;
+            return S::结构冲突;
+        }
+        return S::已读取;
+    } catch (const std::bad_alloc&) { return S::资源失败; }
+    catch (const std::length_error&) { return S::资源失败; }
+    catch (...) { return S::结构冲突; }
+}
+
 bool 新_内部治理世界类::初始化() noexcept {
     try {
         if (!任务读取_ || !方法读取_) return false;
+        if (基础持久运行包::读取已绑定会话(全局基础数据集)) {
+            const auto 根 = 获取根场景();
+            return static_cast<bool>(根) && !现实场景_.是场景节点(*根);
+        }
         if (!治理场景_.初始化() || !因果服务_.初始化())
             throw std::runtime_error("governance dependencies initialization failed");
         const auto 根 = 治理场景_.建立根场景();

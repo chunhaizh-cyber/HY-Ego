@@ -19,6 +19,8 @@ public:
     bool 装配任务读取(const 新内部治理对象读取接口&) noexcept;
     bool 装配方法读取(const 新方法治理对象读取接口&) noexcept;
     bool 初始化() noexcept;
+    // 已绑定会话下把已挂接的内部治理根装入本树；不新建节点，不初始化因果。
+    基础持久状态 恢复当前权威(const 基础持久视图&, 稳定编码 内部治理根) noexcept;
     std::optional<稳定编码> 获取根场景() const noexcept;
     新方法治理场景发布结果 发布新方法治理场景组(
         const std::vector<新方法虚拟存在引用>&, const 基础封存追加片段&,

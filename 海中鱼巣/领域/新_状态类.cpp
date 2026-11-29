@@ -4,6 +4,7 @@
 #include "数据操作.执行结果参与.h"
 #include "恢复.服务对象所有者.h"
 #include "../核心/容错检查.h"
+#include "../核心/基础数据集.持久运行包.h"
 
 #include <algorithm>
 #include <array>
@@ -1079,8 +1080,57 @@ const 基础字段关系* 取唯一状态物理字段(const 基础联合节点�
     catch (...) { return 失败(S::结构冲突); }
 }
 
+基础持久状态 新_状态类::恢复当前权威(const 基础持久视图& 视图) noexcept {
+    using S = 基础持久状态;
+    using B = 基础结构操作状态;
+    try {
+        const auto 会话 = 基础持久运行包::读取已绑定会话(全局基础数据集);
+        if (!会话) return S::入口拒绝;
+        if (会话->读取().get() != &视图) return S::前提已变化;
+        const auto 候选 = 读取恢复服务状态结构(视图);
+        const auto [形成状态, 形成键] = 读取持久状态首次形成UTC键(视图);
+        std::lock_guard 锁(新状态互斥);
+        if (会话->读取().get() != &视图) return S::前提已变化;
+        if (候选.状态 == B::节点不存在) return S::材料不完整;
+        if (候选.状态 == B::资源失败) return S::资源失败;
+        if (候选.状态 != B::已完成 || 候选.节点组.size() != 状态自键组.size())
+            return S::结构冲突;
+        if (形成状态 == B::资源失败) return S::资源失败;
+        if (形成状态 != B::已完成 && 形成状态 != B::节点不存在) return S::结构冲突;
+        if (形成状态 == B::已完成 && !有效(形成键)) return S::结构冲突;
+
+        const bool 首次 = !结构已初始化();
+        if (!首次 && !结构仍存在()) return S::结构冲突;
+        for (std::size_t i = 0; i < 候选.节点组.size(); ++i) {
+            const auto 已有 = *状态自键组[i].节点;
+            if (已有 != (首次 ? 稳定编码{} : 候选.节点组[i])) return S::结构冲突;
+        }
+        const auto 原形成 = 状态首次形成UTC字段;
+        if (!首次) {
+            if (形成状态 == B::已完成 && 有效(原形成) && 原形成 != 形成键)
+                return S::结构冲突;
+            return S::已读取;
+        }
+        for (std::size_t i = 0; i < 候选.节点组.size(); ++i)
+            *状态自键组[i].节点 = 候选.节点组[i];
+        if (形成状态 == B::已完成) 状态首次形成UTC字段 = 形成键;
+        const bool 前提已变 = 会话->读取().get() != &视图;
+        if (前提已变 || !结构仍存在()) {
+            for (const auto& 项 : 状态自键组) *项.节点 = {};
+            状态首次形成UTC字段 = 原形成;
+            return 前提已变 ? S::前提已变化 : S::结构冲突;
+        }
+        return S::已读取;
+    } catch (const std::bad_alloc&) { return S::资源失败; }
+    catch (const std::length_error&) { return S::资源失败; }
+    catch (...) { return S::结构冲突; }
+}
 bool 新_状态类::初始化() noexcept {
     try {
+        if (基础持久运行包::读取已绑定会话(全局基础数据集)) {
+            std::lock_guard 锁(新状态互斥);
+            return 结构已初始化() && 结构仍存在();
+        }
         std::lock_guard 锁(新状态互斥);
         if (!特征服务_.初始化()) return false;
         auto 建立 = [](稳定编码& 节点) {

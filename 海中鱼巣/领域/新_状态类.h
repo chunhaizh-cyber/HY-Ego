@@ -212,6 +212,8 @@ public:
     explicit 新_状态类(新_特征类& 特征服务) noexcept;
 
     bool 初始化() noexcept;
+    // 已绑定会话下把视图中的状态结构自键装入运行期字段；不写数据集。
+    基础持久状态 恢复当前权威(const 基础持久视图&) noexcept;
 
     std::optional<新状态信息> 获取状态(
         稳定编码 状态节点) const noexcept;
