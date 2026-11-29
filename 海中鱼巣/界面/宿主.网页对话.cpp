@@ -1051,24 +1051,51 @@ label{display:grid;gap:6px;font-size:14px}[hidden]{display:none!important}input,
 body{display:block;background:#0e1520}main{width:min(1760px,96vw);margin:20px auto;display:block;min-height:0}header{gap:16px;flex-wrap:wrap}
 .workspace{display:grid;grid-template-columns:minmax(240px,.8fr) minmax(300px,1fr) minmax(360px,1.25fr);gap:14px;padding:14px;align-items:start}.panel{min-width:0;background:#121d2a;border:1px solid #304157;border-radius:12px;overflow:hidden}.panel h2{font-size:16px;margin:0;padding:14px 16px;border-bottom:1px solid #304157}.panel-body{padding:14px 16px}.muted,.hint{font-size:12px;color:#9badc1;line-height:1.7}.hint{margin:8px 0}.overview{padding:14px;display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}.metric{border:1px solid #304157;border-radius:10px;padding:12px;background:#121d2a}.metric .caption{color:#9badc1;font-size:12px}.metric .value{font-size:16px;margin-top:6px;overflow-wrap:anywhere}.tree{max-height:68vh;overflow:auto}.tree ul{padding-left:18px;list-style:none}.tree button{width:100%;padding:9px;text-align:left;margin:3px 0;background:#233449;font-size:13px;overflow-wrap:anywhere}.tree button.selected{background:#2e6595;outline:1px solid #87b8e4}.tree .task{background:#1b2a3d}.detail{max-height:68vh;overflow:auto}dl{margin:0}dt{font-size:12px;color:#94abc2;margin-top:12px}dd{margin:4px 0;overflow-wrap:anywhere;white-space:pre-wrap;font-size:13px;line-height:1.6}.object{border-left:2px solid #365573;padding-left:10px;margin:5px 0}.object>summary{cursor:pointer;font-size:13px;color:#b9cbe0}.stack{display:grid;gap:14px}#messages{height:27vh;max-height:380px}#service{padding:14px}#service-fields{grid-template-columns:repeat(auto-fit,minmax(160px,1fr))}.service-actions{flex-wrap:wrap}.service-actions button{padding:8px 12px;font-size:13px}#form{grid-template-columns:1fr auto auto;padding:12px;gap:8px}#form button{padding:0 12px}#control-status{color:#b4c6db;font-size:12px}#control-meta{padding:0 16px 12px}.section-label{font-size:13px;color:#b4c6db;margin:16px 0 8px}.notice{padding:10px;border:1px dashed #41556d;border-radius:8px;color:#a4b5c8;font-size:12px;line-height:1.7}.warning{color:#f1c47b}
 @media(max-width:1120px){.workspace{grid-template-columns:minmax(240px,1fr) minmax(340px,1.4fr)}.interaction-column{grid-column:1/-1}.tree,.detail{max-height:50vh}#messages{height:30vh}}@media(max-width:680px){main{width:98vw;margin:5px auto}.workspace{grid-template-columns:1fr;padding:8px}.interaction-column{grid-column:auto}header{padding:14px}h1{font-size:17px}.overview{padding:8px;grid-template-columns:1fr 1fr}.tree,.detail{max-height:40vh}#form{grid-template-columns:1fr auto}#input{grid-column:1/-1}.message{max-width:90%}}
+.console-tabs{display:flex;gap:6px;flex-wrap:wrap}
+.console-tabs button{background:transparent;padding:8px 14px;color:#b4c6db}
+.console-tabs button[aria-pressed="true"]{background:#233c58;color:#edf3fa}
+.console-page{padding:14px}
+#interaction-page{max-width:880px;margin:auto}
+.interaction-controls,.page-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:14px 16px}
+.interaction-controls button,.page-actions button{padding:8px 12px}
+#interaction-page #messages{height:clamp(220px,52vh,650px);max-height:none}
+#process-page .workspace{grid-template-columns:minmax(220px,1fr) minmax(0,2fr);padding:0;margin-bottom:14px}
+#process-page>.panel,#logs-page>.panel{margin-bottom:14px}
+#local-log-text{margin:0;padding:0 16px 16px;max-height:60vh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:680px){#process-page .workspace{grid-template-columns:minmax(0,1fr)}}
 </style>
 )HTML";
     页面 += R"HTML(
 </head>
 <body>
 <main>
-<header><div><h1>海中鱼巣 · 运行控制台</h1><div class="muted">正式数据只读投影 · 交互与治理分账</div></div><div><div id="control-status">控制快照：等待首次采集</div><button id="start-interaction" type="button">开始交互</button> <span class="status" id="status" role="status">点击开始交互以加载运行数据</span></div></header>
-<section class="overview" id="overview"><div class="notice">运行总览等待正式快照；不以页面可达表示业务正常。</div></section>
-<div id="control-meta" class="muted">分项只读，非跨服务原子快照；采集时间不是业务推进时间。</div>
+<header><h1>海中鱼巣</h1>
+<nav class="console-tabs" aria-label="运行控制台">
+<button type="button" data-page="interaction-page" aria-controls="interaction-page" aria-pressed="true">交互</button>
+<button type="button" data-page="process-page" aria-controls="process-page" aria-pressed="false">处理过程</button>
+<button type="button" data-page="logs-page" aria-controls="logs-page" aria-pressed="false">日志</button>
+</nav></header>
+<section id="interaction-page" class="console-page" aria-label="交互"><section class="panel">
+<div class="interaction-controls">
+<button id="start-interaction" type="button">开始交互</button>
+<button type="button" class="secondary" id="interaction-confirm" disabled>确认本次交互</button>
+<span id="status" class="status" role="status">点击开始交互</span>
+<span id="interaction-confirm-status" aria-live="polite"></span>
+</div>
+<section id="messages"><div class="empty">尚无对话消息</div></section>
+<form id="form"><div id="reply-selection" hidden><span id="reply-selection-text" aria-live="polite"></span> <button type="button" class="secondary" id="cancel-reply">取消回复</button></div><textarea id="input" maxlength="1048576" placeholder="输入消息；Enter发送，Shift+Enter换行" disabled></textarea><button type="submit" disabled>发送</button><button type="button" class="secondary" id="close">结束</button><footer>网页接收成功只表示消息进入当前交互宿主，不表示任务完成或需求满足。</footer></form>
+</section></section>
+<section id="process-page" class="console-page" aria-label="处理过程" hidden>
+<div id="control-status" class="muted">控制快照：等待首次采集</div>
+<section class="overview" id="overview"><div class="notice">运行总览等待正式快照</div></section>
+<div id="control-meta" class="muted">分项只读，采集时间与业务推进时间分别记录。</div>
 <div class="workspace">
 <section class="panel"><h2>需求与任务</h2><div id="control-tree" class="panel-body tree"><p class="muted">尚无快照</p></div></section>
 <section class="panel"><h2 id="detail-title">选中项详情</h2><div id="control-detail" class="panel-body detail"><p class="muted">选择需求或任务，查看目标、筹办和执行材料。</p></div></section>
-<div class="stack interaction-column"><section class="panel"><h2>当前窗口交互</h2>
-<button type="button" class="secondary" id="interaction-confirm" disabled>确认本次交互</button>
-<span id="interaction-confirm-status" aria-live="polite"></span>
-<section id="messages"><div class="empty">尚无对话消息</div></section>
-<div><button type="button" class="secondary" id="expression-generate" disabled>生成文字</button> <span id="expression-status" aria-live="polite"></span><pre id="expression-text" hidden></pre></div>
-<form id="form"><div id="reply-selection" hidden><span id="reply-selection-text" aria-live="polite"></span> <button type="button" class="secondary" id="cancel-reply">取消回复</button></div><textarea id="input" maxlength="1048576" placeholder="输入消息；Enter发送，Shift+Enter换行" disabled></textarea><button type="submit" disabled>发送</button><button type="button" class="secondary" id="close">结束</button><footer>网页接收成功只表示消息进入当前交互宿主，不表示任务完成或需求满足。</footer></form>
+</div>
+<section class="panel"><h2>消息处理</h2>
+<div class="page-actions"><button type="button" class="secondary" id="expression-generate" disabled>生成文字</button> <span id="expression-status" aria-live="polite"></span></div>
+<pre class="panel-body" id="expression-text" hidden></pre>
 <section id="output-control" style="padding:14px;border-top:1px solid #304157">
 <h2>控制台提交输出</h2>
 <p class="notice">操作员供稿：将正文提交到当前窗口的正式输出队列。不是交互入站，不表示自我自主生成意图，不生成需求或本能动作。对话历史中的出站方向也不证明内容自主生成。</p>
@@ -1097,9 +1124,19 @@ body{display:block;background:#0e1520}main{width:min(1760px,96vw);margin:20px au
 </form>
 <p id="service-status">正在核对本次会话绑定</p><pre id="service-preview"></pre>
 </section>
-</section><section class="panel"><h2>方法与学习</h2><div class="panel-body" id="control-learning"><p class="muted">等待快照</p></div></section></div>
-</div><section class="panel" style="margin:0 14px 14px"><h2>方法目录与能力缺口</h2><div class="panel-body" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px"><div class="tree" id="control-method-catalog">等待正式方法目录</div><div class="tree" id="control-missing-methods">等待缺失方法列表</div><div class="detail" id="control-method-detail">选择方法或缺失方法头查看详情</div></div></section>
-<section class="panel" style="margin:0 14px 14px"><h2>任务执行证据时间线</h2><div class="panel-body" id="control-timeline"><div class="notice">等待正式执行引用；本区不表示三世界完整历史。</div></div></section>
+</section>
+<section class="panel"><h2>方法与学习</h2><div class="panel-body" id="control-learning"><p class="muted">等待快照</p></div></section>
+<section class="panel"><h2>方法目录与能力缺口</h2><div class="panel-body" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:12px"><div class="tree" id="control-method-catalog">等待正式方法目录</div><div class="tree" id="control-missing-methods">等待缺失方法列表</div><div class="detail" id="control-method-detail">选择方法或缺失方法头查看详情</div></div></section>
+</section>
+<section id="logs-page" class="console-page" aria-label="日志" hidden>
+<section class="panel"><h2>本机日志</h2>
+<div class="panel-body">
+<label>选择日志文件<input id="local-log-file" type="file" accept=".log,.txt,text/plain"></label>
+<p id="local-log-status" class="muted" role="status">可打开运行日志或逻辑错误日志。重新选择文件可读取最新内容。</p>
+</div><pre id="local-log-text" hidden></pre>
+</section>
+<section class="panel"><h2>任务执行证据时间线</h2><div class="panel-body" id="control-timeline"><div class="notice">等待正式执行引用</div></div></section>
+</section>
 </main>
 <script>
 const base=')HTML";
@@ -1374,6 +1411,42 @@ startInteraction.addEventListener('click',()=>{
     loadServiceOptions();
     poll();
 },{once:true});
+
+const pageButtons=[...document.querySelectorAll('.console-tabs button')];
+for(const button of pageButtons){
+    button.addEventListener('click',()=>{
+        for(const pageButton of pageButtons){
+            const selected=pageButton===button;
+            pageButton.setAttribute('aria-pressed',String(selected));
+            document.getElementById(pageButton.dataset.page).hidden=!selected;
+        }
+    });
+}
+const localLogFile=document.getElementById('local-log-file');
+const localLogStatus=document.getElementById('local-log-status');
+const localLogText=document.getElementById('local-log-text');
+let localLogRead=0;
+localLogFile.addEventListener('change',async()=>{
+    const file=localLogFile.files[0];
+    if(!file)return;
+    localLogFile.value='';
+    const read=++localLogRead;
+    const offset=Math.max(0,file.size-128*1024);
+    localLogText.hidden=true;
+    localLogText.textContent='';
+    localLogStatus.textContent='正在读取 '+file.name;
+    try{
+        const tail=await file.slice(offset).text();
+        if(read!==localLogRead)return;
+        const lineBreak=offset?tail.indexOf('\n'):-1;
+        const content=lineBreak>=0?tail.slice(lineBreak+1):tail;
+        localLogText.textContent=content;
+        localLogText.hidden=!content;
+        localLogStatus.textContent=file.name+(offset?' · 末尾最多 128 KiB':(content?'':' · 文件为空'));
+    }catch{
+        if(read===localLogRead)localLogStatus.textContent='无法读取 '+file.name+'，请重新选择。';
+    }
+});
 </script>
 </body>
 </html>)HTML";
