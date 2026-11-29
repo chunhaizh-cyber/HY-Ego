@@ -7,6 +7,8 @@
 #include <bcrypt.h>
 
 #include <algorithm>
+#include <array>
+#include <map>
 #include <new>
 #include <set>
 #include <stdexcept>
@@ -68,6 +70,7 @@ struct 基础候选封存片段::内容 final {
     struct 父边材料 final {
         稳定编码 父;
         std::size_t 子槽;
+        std::int64_t 角色;
     };
 
     std::shared_ptr<const int> 候选身份;
@@ -472,17 +475,25 @@ std::pair<基础节点组追加状态, std::optional<基础候选封存片段>> 
             std::set<稳定编码> 联合预期节点;
             for (const auto& 预期 : 请求.预期联合节点组)
                 联合预期节点.insert(预期.结构.节点.编码);
-            std::set<std::size_t> 已挂子槽;
+            std::map<std::size_t, std::array<稳定编码, 3>> 子槽父边;
             父边组.reserve(请求.追加外部关系组.size());
             for (const auto& 边 : 请求.追加外部关系组) {
                 const auto* 父 = std::get_if<稳定编码>(&边.源节点);
                 const auto* 子 = std::get_if<基础组内节点引用>(&边.目标节点);
-                if (边.类型 != 基础外部关系类型::父子 || 边.角色或顺序 != 0
+                if (边.类型 != 基础外部关系类型::父子 || 边.角色或顺序 < 0 || 边.角色或顺序 > 2
                     || !父 || !有效(*父) || !联合预期节点.contains(*父)
-                    || !子 || 子->索引 >= 请求.新节点组.size() || !已挂子槽.insert(子->索引).second)
+                    || !子 || 子->索引 >= 请求.新节点组.size())
                     return {S::入口拒绝, {}};
+                auto& 同角色父 = 子槽父边[子->索引][static_cast<std::size_t>(边.角色或顺序)];
+                if (有效(同角色父)) return {S::入口拒绝, {}};
+                同角色父 = *父;
                 // 父端已随完整联合预期核验节点身份并计入凭据消费。
-                父边组.push_back({*父, 子->索引});
+                父边组.push_back({*父, 子->索引, 边.角色或顺序});
+            }
+            for (const auto& [子槽, 父] : 子槽父边) {
+                const bool 单边 = 有效(父[0]) && !有效(父[1]) && !有效(父[2]);
+                const bool 成对 = !有效(父[0]) && 有效(父[1]) && 有效(父[2]) && 父[1] != 父[2];
+                if (!单边 && !成对) return {S::入口拒绝, {}};
             }
         }
 
@@ -588,7 +599,7 @@ std::pair<基础节点组追加状态, std::optional<基础候选封存片段>> 
                 if (!有效(编码) || 预期.子槽 >= 新节点.size() || !有效(新节点[预期.子槽]))
                     return 失败(S::内部不一致);
                 const auto 位置 = 材料.草稿->外部关系_.find(编码.值);
-                const 基础外部关系 应有{编码, 预期.父, 新节点[预期.子槽], 基础外部关系类型::父子, 0};
+                const 基础外部关系 应有{编码, 预期.父, 新节点[预期.子槽], 基础外部关系类型::父子, 预期.角色};
                 if (位置 == 材料.草稿->外部关系_.end() || 位置->second != 应有)
                     return 失败(S::内部不一致);
             }
