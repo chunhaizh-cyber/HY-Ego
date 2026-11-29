@@ -184,6 +184,13 @@ public:
 private:
     friend class 新_动态类;
     friend class 概念_名称关系类;
+    std::pair<基础持久状态, std::optional<基础候选封存片段>> 封存候选首次数量实例DC(
+        const std::shared_ptr<const 基础持久视图>&, const 基础持久追加候选&,
+        const 基础候选节点凭据& 动态, 稳定编码 数量类型根, std::int64_t 相对纳秒) const noexcept;
+    基础持久状态 读取候选首次数量实例DC(
+        const std::shared_ptr<const 基础持久视图>&, const 基础持久追加候选&,
+        const 基础候选节点凭据& 动态, 稳定编码 数量类型根, std::int64_t 相对纳秒,
+        const 基础候选节点凭据& 实例概念, const 基础候选节点凭据& 状态变化项) const noexcept;
     基础片段封存结果 封存建立名称参与(
         const 基础节点组追加请求&, std::size_t 名称槽, 稳定编码 概念) const;
     基础片段封存结果 封存删除名称参与(稳定编码 概念, 稳定编码 名称) const;
