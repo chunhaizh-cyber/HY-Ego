@@ -15,6 +15,9 @@
 
 namespace 海中鱼巣 {
 
+class 基础持久视图;
+struct 基础结构自键读回;
+
 class 新_存在类;
 class 新_场景类;
 class 新_特征类;
@@ -108,6 +111,11 @@ public:
         新_状态类& 状态服务) noexcept;
 
     // 只建立独立方法组织根以及本类使用的类型、字段节点。
+    ~新_方法类() noexcept;
+    基础结构操作状态 发表已初始化结构自键() const noexcept;
+    基础结构自键读回 读取结构自键(const 基础持久视图& 视图) const noexcept;
+    基础持久状态 恢复当前权威(const 基础持久视图& 视图) noexcept;
+    基础持久状态 核验结构自键(const 基础持久视图& 视图) const noexcept;
     bool 初始化() noexcept;
     bool 装配正式信息参数读取接口(const 正式信息参数读取接口*) noexcept;
     void 装配词条读取(const 新_词类&) noexcept;

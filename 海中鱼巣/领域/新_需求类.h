@@ -21,6 +21,9 @@
 
 namespace 海中鱼巣 {
 
+class 基础持久视图;
+struct 基础结构自键读回;
+
 class 新_自我线程类;
 class 新_任务类;
 class 新_世界树类;
@@ -947,6 +950,11 @@ public:
         概念_存在类& 存在概念服务) noexcept;
 
     // 只建立需求树自身的根、类型节点和字段节点。
+    ~新_需求类() noexcept;
+    基础结构操作状态 发表已初始化结构自键() const noexcept;
+    基础结构自键读回 读取结构自键(const 基础持久视图& 视图) const noexcept;
+    基础持久状态 恢复当前权威(const 基础持久视图& 视图) noexcept;
+    基础持久状态 核验结构自键(const 基础持久视图& 视图) const noexcept;
     bool 初始化() noexcept;
     // 先天目标FT及正式概念读取端口就绪后、开放线程前逐D迁移。
     新需求操作状态 启用目标特征实例承载() noexcept;

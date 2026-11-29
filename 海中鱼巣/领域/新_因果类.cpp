@@ -1,14 +1,17 @@
 #include "新_因果类.h"
 #include "../核心/容错检查.h"
+#include "../核心/基础数据集.持久运行包.h"
 #include "新_场景类.h"
 #include "新_任务类.h"
 
 #include <algorithm>
+#include <array>
 #include <limits>
 #include <map>
 #include <mutex>
 #include <set>
 #include <stdexcept>
+#include <string_view>
 #include <tuple>
 #include <utility>
 
@@ -77,45 +80,55 @@ struct 待形成发生 final
 
 std::vector<待形成发生> 待形成发生组;
 
-std::vector<稳定编码 *> 架构编码组()
-{
-    return {&新因果信息图根节点,
-            &节点类型字段,
-            &因果图根类型,
-            &因果节点类型,
-            &状态模式节点类型,
-            &动态模式节点类型,
-            &动作定义节点类型,
-            &因果类型字段,
-            &因果条件状态字段,
-            &因果条件动态字段,
-            &因果动作字段,
-            &因果结果状态字段,
-            &因果形成来源字段,
-            &因果符合次数字段,
-            &因果不符合次数字段,
-            &因果自我尝试次数字段,
-            &因果自我尝试符合次数字段,
-            &因果已计数发生字段,
-            &状态模式存在字段,
-            &状态模式特征类型字段,
-            &状态模式准确值字段,
-            &动态模式主题字段,
-            &动态模式概念字段,
-            &动作概念字段,
-            &动作执行主体字段,
-            &动作作用部位字段,
-            &动作作用对象字段,
-            &动作本能方法字段,
-            &发生场景字段,
-            &概念因果节点类型,
-            &概念场景字段,
-            &概念动作字段,
-            &概念形状字段,
-            &概念引用字段,
-            &动作目标任务字段, &动作目标Vt字段, &动作目标状态F字段, &概念角色治理种类字段,
-            &动作触发方式字段, &动作目标方法字段, &动作目标Vm字段, &动作目标启用F字段};
-}
+struct 因果结构自键 final {
+    std::string_view 标记;
+    稳定编码* 节点;
+};
+
+constexpr std::array<因果结构自键, 42> 因果结构自键组{{
+    {"HY-Ego/4340/新因果信息图根节点/v1", &新因果信息图根节点},
+    {"HY-Ego/4340/节点类型字段/v1", &节点类型字段},
+    {"HY-Ego/4340/因果图根类型/v1", &因果图根类型},
+    {"HY-Ego/4340/因果节点类型/v1", &因果节点类型},
+    {"HY-Ego/4340/状态模式节点类型/v1", &状态模式节点类型},
+    {"HY-Ego/4340/动态模式节点类型/v1", &动态模式节点类型},
+    {"HY-Ego/4340/动作定义节点类型/v1", &动作定义节点类型},
+    {"HY-Ego/4340/因果类型字段/v1", &因果类型字段},
+    {"HY-Ego/4340/因果条件状态字段/v1", &因果条件状态字段},
+    {"HY-Ego/4340/因果条件动态字段/v1", &因果条件动态字段},
+    {"HY-Ego/4340/因果动作字段/v1", &因果动作字段},
+    {"HY-Ego/4340/因果结果状态字段/v1", &因果结果状态字段},
+    {"HY-Ego/4340/因果形成来源字段/v1", &因果形成来源字段},
+    {"HY-Ego/4340/因果符合次数字段/v1", &因果符合次数字段},
+    {"HY-Ego/4340/因果不符合次数字段/v1", &因果不符合次数字段},
+    {"HY-Ego/4340/因果自我尝试次数字段/v1", &因果自我尝试次数字段},
+    {"HY-Ego/4340/因果自我尝试符合次数字段/v1", &因果自我尝试符合次数字段},
+    {"HY-Ego/4340/因果已计数发生字段/v1", &因果已计数发生字段},
+    {"HY-Ego/4340/状态模式存在字段/v1", &状态模式存在字段},
+    {"HY-Ego/4340/状态模式特征类型字段/v1", &状态模式特征类型字段},
+    {"HY-Ego/4340/状态模式准确值字段/v1", &状态模式准确值字段},
+    {"HY-Ego/4340/动态模式主题字段/v1", &动态模式主题字段},
+    {"HY-Ego/4340/动态模式概念字段/v1", &动态模式概念字段},
+    {"HY-Ego/4340/动作概念字段/v1", &动作概念字段},
+    {"HY-Ego/4340/动作执行主体字段/v1", &动作执行主体字段},
+    {"HY-Ego/4340/动作作用部位字段/v1", &动作作用部位字段},
+    {"HY-Ego/4340/动作作用对象字段/v1", &动作作用对象字段},
+    {"HY-Ego/4340/动作本能方法字段/v1", &动作本能方法字段},
+    {"HY-Ego/4340/发生场景字段/v1", &发生场景字段},
+    {"HY-Ego/4340/概念因果节点类型/v1", &概念因果节点类型},
+    {"HY-Ego/4340/概念场景字段/v1", &概念场景字段},
+    {"HY-Ego/4340/概念动作字段/v1", &概念动作字段},
+    {"HY-Ego/4340/概念形状字段/v1", &概念形状字段},
+    {"HY-Ego/4340/概念引用字段/v1", &概念引用字段},
+    {"HY-Ego/4340/动作目标任务字段/v1", &动作目标任务字段},
+    {"HY-Ego/4340/动作目标Vt字段/v1", &动作目标Vt字段},
+    {"HY-Ego/4340/动作目标状态F字段/v1", &动作目标状态F字段},
+    {"HY-Ego/4340/概念角色治理种类字段/v1", &概念角色治理种类字段},
+    {"HY-Ego/4340/动作触发方式字段/v1", &动作触发方式字段},
+    {"HY-Ego/4340/动作目标方法字段/v1", &动作目标方法字段},
+    {"HY-Ego/4340/动作目标Vm字段/v1", &动作目标Vm字段},
+    {"HY-Ego/4340/动作目标启用F字段/v1", &动作目标启用F字段},
+}};
 
 bool 节点仍存在(稳定编码 节点) noexcept
 {
@@ -124,14 +137,12 @@ bool 节点仍存在(稳定编码 节点) noexcept
 
 bool 结构已分配() noexcept
 {
-    const auto 组 = 架构编码组();
-    return std::any_of(组.begin(), 组.end(), [](const auto *编码) { return 有效(*编码); });
+    return std::ranges::any_of(因果结构自键组, [](const auto& 项) { return 有效(*项.节点); });
 }
 
 bool 结构仍存在() noexcept
 {
-    const auto 组 = 架构编码组();
-    return std::all_of(组.begin(), 组.end(), [](const auto *编码) { return 节点仍存在(*编码); })
+    return std::ranges::all_of(因果结构自键组, [](const auto& 项) { return 节点仍存在(*项.节点); })
         && 来源前驱存储::架构仍存在();
 }
 
@@ -1898,6 +1909,12 @@ bool 新_因果类::初始化() noexcept
     try
     {
         std::lock_guard 锁(新因果互斥);
+        if (const auto 会话 = 基础持久运行包::读取已绑定会话(全局基础数据集)) {
+            const auto 视图 = 会话->读取();
+            return 视图 && 状态服务_.初始化() && 动态服务_.初始化()
+                && 核验持久结构自键(*视图, true) == 基础结构操作状态::已完成
+                && 会话->读取() == 视图;
+        }
         if (!状态服务_.初始化() || !动态服务_.初始化())
             抽象错误("因果依赖初始化失败");
         if (结构已分配())
@@ -1906,10 +1923,10 @@ bool 新_因果类::初始化() noexcept
                 抽象错误("因果初始化结构破损");
             return true;
         }
-        for (auto *编码 : 架构编码组())
+        for (const auto& 项 : 因果结构自键组)
         {
-            *编码 = 全局基础数据集.新建节点();
-            if (!有效(*编码))
+            *项.节点 = 全局基础数据集.新建节点();
+            if (!有效(*项.节点))
                 抽象错误("因果架构节点分配失败");
         }
         if (!有效(全局基础数据集.添加字段节点(新因果信息图根节点, 节点类型字段, 因果图根类型)))
@@ -2419,6 +2436,65 @@ enum class 键 : std::size_t {
     所属规则,求值阶段,序号,种类,关系概念,概念参数,数量
 };
 稳定编码 编码[static_cast<std::size_t>(键::数量)]{};
+constexpr std::array<因果结构自键, 56> 自键组{{
+    {"HY-Ego/4340/来源前驱/元数据类型/v1", &编码[static_cast<std::size_t>(键::元数据类型)]},
+    {"HY-Ego/4340/来源前驱/治理定义类型/v1", &编码[static_cast<std::size_t>(键::治理定义类型)]},
+    {"HY-Ego/4340/来源前驱/规则概念类型/v1", &编码[static_cast<std::size_t>(键::规则概念类型)]},
+    {"HY-Ego/4340/来源前驱/条件关系类型/v1", &编码[static_cast<std::size_t>(键::条件关系类型)]},
+    {"HY-Ego/4340/来源前驱/角色范围类型/v1", &编码[static_cast<std::size_t>(键::角色范围类型)]},
+    {"HY-Ego/4340/来源前驱/结果关系类型/v1", &编码[static_cast<std::size_t>(键::结果关系类型)]},
+    {"HY-Ego/4340/来源前驱/规则类型/v1", &编码[static_cast<std::size_t>(键::规则类型)]},
+    {"HY-Ego/4340/来源前驱/条件类型/v1", &编码[static_cast<std::size_t>(键::条件类型)]},
+    {"HY-Ego/4340/来源前驱/结果类型/v1", &编码[static_cast<std::size_t>(键::结果类型)]},
+    {"HY-Ego/4340/来源前驱/元数据登记/v1", &编码[static_cast<std::size_t>(键::元数据登记)]},
+    {"HY-Ego/4340/来源前驱/规则登记/v1", &编码[static_cast<std::size_t>(键::规则登记)]},
+    {"HY-Ego/4340/来源前驱/格式/v1", &编码[static_cast<std::size_t>(键::格式)]},
+    {"HY-Ego/4340/来源前驱/配置自我概念/v1", &编码[static_cast<std::size_t>(键::配置自我概念)]},
+    {"HY-Ego/4340/来源前驱/配置人类概念/v1", &编码[static_cast<std::size_t>(键::配置人类概念)]},
+    {"HY-Ego/4340/来源前驱/配置需求概念/v1", &编码[static_cast<std::size_t>(键::配置需求概念)]},
+    {"HY-Ego/4340/来源前驱/配置任务概念/v1", &编码[static_cast<std::size_t>(键::配置任务概念)]},
+    {"HY-Ego/4340/来源前驱/配置交互者类型/v1", &编码[static_cast<std::size_t>(键::配置交互者类型)]},
+    {"HY-Ego/4340/来源前驱/配置交互者人类范围/v1", &编码[static_cast<std::size_t>(键::配置交互者人类范围)]},
+    {"HY-Ego/4340/来源前驱/配置对象需求类型/v1", &编码[static_cast<std::size_t>(键::配置对象需求类型)]},
+    {"HY-Ego/4340/来源前驱/配置完整被认知需求概念/v1", &编码[static_cast<std::size_t>(键::配置完整被认知需求概念)]},
+    {"HY-Ego/4340/来源前驱/配置服务任务类型/v1", &编码[static_cast<std::size_t>(键::配置服务任务类型)]},
+    {"HY-Ego/4340/来源前驱/配置自我采用场景范围/v1", &编码[static_cast<std::size_t>(键::配置自我采用场景范围)]},
+    {"HY-Ego/4340/来源前驱/配置管理关联场景范围/v1", &编码[static_cast<std::size_t>(键::配置管理关联场景范围)]},
+    {"HY-Ego/4340/来源前驱/治理成员/v1", &编码[static_cast<std::size_t>(键::治理成员)]},
+    {"HY-Ego/4340/来源前驱/规则概念成员/v1", &编码[static_cast<std::size_t>(键::规则概念成员)]},
+    {"HY-Ego/4340/来源前驱/条件关系成员/v1", &编码[static_cast<std::size_t>(键::条件关系成员)]},
+    {"HY-Ego/4340/来源前驱/角色范围成员/v1", &编码[static_cast<std::size_t>(键::角色范围成员)]},
+    {"HY-Ego/4340/来源前驱/结果关系成员/v1", &编码[static_cast<std::size_t>(键::结果关系成员)]},
+    {"HY-Ego/4340/来源前驱/所属元数据/v1", &编码[static_cast<std::size_t>(键::所属元数据)]},
+    {"HY-Ego/4340/来源前驱/步骤/v1", &编码[static_cast<std::size_t>(键::步骤)]},
+    {"HY-Ego/4340/来源前驱/发生分支/v1", &编码[static_cast<std::size_t>(键::发生分支)]},
+    {"HY-Ego/4340/来源前驱/条件种类/v1", &编码[static_cast<std::size_t>(键::条件种类)]},
+    {"HY-Ego/4340/来源前驱/角色签名/v1", &编码[static_cast<std::size_t>(键::角色签名)]},
+    {"HY-Ego/4340/来源前驱/参数签名/v1", &编码[static_cast<std::size_t>(键::参数签名)]},
+    {"HY-Ego/4340/来源前驱/角色/v1", &编码[static_cast<std::size_t>(键::角色)]},
+    {"HY-Ego/4340/来源前驱/正式范围引用/v1", &编码[static_cast<std::size_t>(键::正式范围引用)]},
+    {"HY-Ego/4340/来源前驱/结果种类/v1", &编码[static_cast<std::size_t>(键::结果种类)]},
+    {"HY-Ego/4340/来源前驱/规则概念/v1", &编码[static_cast<std::size_t>(键::规则概念)]},
+    {"HY-Ego/4340/来源前驱/治理定义/v1", &编码[static_cast<std::size_t>(键::治理定义)]},
+    {"HY-Ego/4340/来源前驱/动作概念/v1", &编码[static_cast<std::size_t>(键::动作概念)]},
+    {"HY-Ego/4340/来源前驱/场景范围/v1", &编码[static_cast<std::size_t>(键::场景范围)]},
+    {"HY-Ego/4340/来源前驱/触发方式/v1", &编码[static_cast<std::size_t>(键::触发方式)]},
+    {"HY-Ego/4340/来源前驱/角色序号/v1", &编码[static_cast<std::size_t>(键::角色序号)]},
+    {"HY-Ego/4340/来源前驱/角色范围引用/v1", &编码[static_cast<std::size_t>(键::角色范围引用)]},
+    {"HY-Ego/4340/来源前驱/输入角色/v1", &编码[static_cast<std::size_t>(键::输入角色)]},
+    {"HY-Ego/4340/来源前驱/动作引入角色/v1", &编码[static_cast<std::size_t>(键::动作引入角色)]},
+    {"HY-Ego/4340/来源前驱/输入条件成员/v1", &编码[static_cast<std::size_t>(键::输入条件成员)]},
+    {"HY-Ego/4340/来源前驱/接纳核验成员/v1", &编码[static_cast<std::size_t>(键::接纳核验成员)]},
+    {"HY-Ego/4340/来源前驱/结果校验成员/v1", &编码[static_cast<std::size_t>(键::结果校验成员)]},
+    {"HY-Ego/4340/来源前驱/结果引用/v1", &编码[static_cast<std::size_t>(键::结果引用)]},
+    {"HY-Ego/4340/来源前驱/所属规则/v1", &编码[static_cast<std::size_t>(键::所属规则)]},
+    {"HY-Ego/4340/来源前驱/求值阶段/v1", &编码[static_cast<std::size_t>(键::求值阶段)]},
+    {"HY-Ego/4340/来源前驱/序号/v1", &编码[static_cast<std::size_t>(键::序号)]},
+    {"HY-Ego/4340/来源前驱/种类/v1", &编码[static_cast<std::size_t>(键::种类)]},
+    {"HY-Ego/4340/来源前驱/关系概念/v1", &编码[static_cast<std::size_t>(键::关系概念)]},
+    {"HY-Ego/4340/来源前驱/概念参数/v1", &编码[static_cast<std::size_t>(键::概念参数)]},
+}};
+static_assert(自键组.size() == std::size(编码));
 using 角色 = 新来源前驱角色;
 using 条件 = 新来源前驱条件种类;
 using 阶段 = 新来源前驱求值阶段;
@@ -2435,6 +2511,7 @@ bool 架构仍存在() noexcept {
 }
 void 初始化() {
     if(!已登记()) {
+        要求(!基础持久运行包::读取已绑定会话(全局基础数据集), "source predecessor schema not restored");
         基础节点组追加请求 请求;请求.新节点组.resize(std::size(编码));
         const auto 回执=全局基础数据集.原子追加节点组(请求);
         if(回执.状态==基础节点组追加状态::资源失败)throw std::bad_alloc{};
@@ -2571,15 +2648,40 @@ namespace 先天存储 {
     治理{}, 版本{}, 场景{}, 动作{}, 角色形状{}, 角色引用{}, 条件组{}, 序号{}, 关系{},
     条件角色{}, 参数{}, 结果角色{}, 结果V类型{}, 结果V域{}, 结果Q类型{}, 结果Q域{},
     关系角色种类{}, 关系参数类型{}, 版本整数{};
-std::vector<稳定编码*> 编码组() {
-    return {&类型,&关系类型,&版本类型,&条件类型,&列表,&概念列表,&格式,&种类,&治理,&版本,&场景,&动作,
-        &角色形状,&角色引用,&条件组,&序号,&关系,&条件角色,&参数,&结果角色,&结果V类型,&结果V域,
-        &结果Q类型,&结果Q域,&关系角色种类,&关系参数类型,&版本整数};
-}
+constexpr std::array<因果结构自键, 27> 自键组{{
+    {"HY-Ego/4340/结算先天/类型/v1", &类型},
+    {"HY-Ego/4340/结算先天/关系类型/v1", &关系类型},
+    {"HY-Ego/4340/结算先天/版本类型/v1", &版本类型},
+    {"HY-Ego/4340/结算先天/条件类型/v1", &条件类型},
+    {"HY-Ego/4340/结算先天/列表/v1", &列表},
+    {"HY-Ego/4340/结算先天/概念列表/v1", &概念列表},
+    {"HY-Ego/4340/结算先天/格式/v1", &格式},
+    {"HY-Ego/4340/结算先天/种类/v1", &种类},
+    {"HY-Ego/4340/结算先天/治理/v1", &治理},
+    {"HY-Ego/4340/结算先天/版本/v1", &版本},
+    {"HY-Ego/4340/结算先天/场景/v1", &场景},
+    {"HY-Ego/4340/结算先天/动作/v1", &动作},
+    {"HY-Ego/4340/结算先天/角色形状/v1", &角色形状},
+    {"HY-Ego/4340/结算先天/角色引用/v1", &角色引用},
+    {"HY-Ego/4340/结算先天/条件组/v1", &条件组},
+    {"HY-Ego/4340/结算先天/序号/v1", &序号},
+    {"HY-Ego/4340/结算先天/关系/v1", &关系},
+    {"HY-Ego/4340/结算先天/条件角色/v1", &条件角色},
+    {"HY-Ego/4340/结算先天/参数/v1", &参数},
+    {"HY-Ego/4340/结算先天/结果角色/v1", &结果角色},
+    {"HY-Ego/4340/结算先天/结果V类型/v1", &结果V类型},
+    {"HY-Ego/4340/结算先天/结果V域/v1", &结果V域},
+    {"HY-Ego/4340/结算先天/结果Q类型/v1", &结果Q类型},
+    {"HY-Ego/4340/结算先天/结果Q域/v1", &结果Q域},
+    {"HY-Ego/4340/结算先天/关系角色种类/v1", &关系角色种类},
+    {"HY-Ego/4340/结算先天/关系参数类型/v1", &关系参数类型},
+    {"HY-Ego/4340/结算先天/版本整数/v1", &版本整数},
+}};
 void 初始化() {
-    for (auto* k : 编码组()) {
-        if (!有效(*k)) *k = 全局基础数据集.新建节点();
-        if (!节点仍存在(*k)) throw std::logic_error("innate schema missing");
+    const bool 已绑定 = static_cast<bool>(基础持久运行包::读取已绑定会话(全局基础数据集));
+    for (const auto& 项 : 自键组) {
+        if (!有效(*项.节点) && !已绑定) *项.节点 = 全局基础数据集.新建节点();
+        if (!节点仍存在(*项.节点)) throw std::logic_error("innate schema missing");
     }
 }
 }
@@ -2930,12 +3032,64 @@ enum class 键 : std::size_t {
     序号,关系,角色序号,概念参数,结果变化,结果角色,结果特征,结果范围,来源角色,数量
 };
 稳定编码 编码[static_cast<std::size_t>(键::数量)]{};
+constexpr std::array<因果结构自键, 48> 自键组{{
+    {"HY-Ego/4340/关系先天/元数据类型/v1", &编码[static_cast<std::size_t>(键::元数据类型)]},
+    {"HY-Ego/4340/关系先天/治理源类型/v1", &编码[static_cast<std::size_t>(键::治理源类型)]},
+    {"HY-Ego/4340/关系先天/规则概念类型/v1", &编码[static_cast<std::size_t>(键::规则概念类型)]},
+    {"HY-Ego/4340/关系先天/关系概念类型/v1", &编码[static_cast<std::size_t>(键::关系概念类型)]},
+    {"HY-Ego/4340/关系先天/角色范围类型/v1", &编码[static_cast<std::size_t>(键::角色范围类型)]},
+    {"HY-Ego/4340/关系先天/信息域类型/v1", &编码[static_cast<std::size_t>(键::信息域类型)]},
+    {"HY-Ego/4340/关系先天/结果关系类型/v1", &编码[static_cast<std::size_t>(键::结果关系类型)]},
+    {"HY-Ego/4340/关系先天/子约束类型/v1", &编码[static_cast<std::size_t>(键::子约束类型)]},
+    {"HY-Ego/4340/关系先天/规则类型/v1", &编码[static_cast<std::size_t>(键::规则类型)]},
+    {"HY-Ego/4340/关系先天/条件类型/v1", &编码[static_cast<std::size_t>(键::条件类型)]},
+    {"HY-Ego/4340/关系先天/结果类型/v1", &编码[static_cast<std::size_t>(键::结果类型)]},
+    {"HY-Ego/4340/关系先天/元数据列表/v1", &编码[static_cast<std::size_t>(键::元数据列表)]},
+    {"HY-Ego/4340/关系先天/规则列表/v1", &编码[static_cast<std::size_t>(键::规则列表)]},
+    {"HY-Ego/4340/关系先天/格式/v1", &编码[static_cast<std::size_t>(键::格式)]},
+    {"HY-Ego/4340/关系先天/材料/v1", &编码[static_cast<std::size_t>(键::材料)]},
+    {"HY-Ego/4340/关系先天/治理成员/v1", &编码[static_cast<std::size_t>(键::治理成员)]},
+    {"HY-Ego/4340/关系先天/规则概念成员/v1", &编码[static_cast<std::size_t>(键::规则概念成员)]},
+    {"HY-Ego/4340/关系先天/关系成员/v1", &编码[static_cast<std::size_t>(键::关系成员)]},
+    {"HY-Ego/4340/关系先天/角色范围引用/v1", &编码[static_cast<std::size_t>(键::角色范围引用)]},
+    {"HY-Ego/4340/关系先天/域引用/v1", &编码[static_cast<std::size_t>(键::域引用)]},
+    {"HY-Ego/4340/关系先天/所属元数据/v1", &编码[static_cast<std::size_t>(键::所属元数据)]},
+    {"HY-Ego/4340/关系先天/所属结构/v1", &编码[static_cast<std::size_t>(键::所属结构)]},
+    {"HY-Ego/4340/关系先天/操作/v1", &编码[static_cast<std::size_t>(键::操作)]},
+    {"HY-Ego/4340/关系先天/作用范围/v1", &编码[static_cast<std::size_t>(键::作用范围)]},
+    {"HY-Ego/4340/关系先天/槽/v1", &编码[static_cast<std::size_t>(键::槽)]},
+    {"HY-Ego/4340/关系先天/类别/v1", &编码[static_cast<std::size_t>(键::类别)]},
+    {"HY-Ego/4340/关系先天/角色签名/v1", &编码[static_cast<std::size_t>(键::角色签名)]},
+    {"HY-Ego/4340/关系先天/参数签名/v1", &编码[static_cast<std::size_t>(键::参数签名)]},
+    {"HY-Ego/4340/关系先天/子约束成员/v1", &编码[static_cast<std::size_t>(键::子约束成员)]},
+    {"HY-Ego/4340/关系先天/子约束类别/v1", &编码[static_cast<std::size_t>(键::子约束类别)]},
+    {"HY-Ego/4340/关系先天/枚举域/v1", &编码[static_cast<std::size_t>(键::枚举域)]},
+    {"HY-Ego/4340/关系先天/规则概念/v1", &编码[static_cast<std::size_t>(键::规则概念)]},
+    {"HY-Ego/4340/关系先天/治理定义/v1", &编码[static_cast<std::size_t>(键::治理定义)]},
+    {"HY-Ego/4340/关系先天/动作/v1", &编码[static_cast<std::size_t>(键::动作)]},
+    {"HY-Ego/4340/关系先天/触发/v1", &编码[static_cast<std::size_t>(键::触发)]},
+    {"HY-Ego/4340/关系先天/角色形状/v1", &编码[static_cast<std::size_t>(键::角色形状)]},
+    {"HY-Ego/4340/关系先天/范围引用/v1", &编码[static_cast<std::size_t>(键::范围引用)]},
+    {"HY-Ego/4340/关系先天/条件成员/v1", &编码[static_cast<std::size_t>(键::条件成员)]},
+    {"HY-Ego/4340/关系先天/结果引用/v1", &编码[static_cast<std::size_t>(键::结果引用)]},
+    {"HY-Ego/4340/关系先天/序号/v1", &编码[static_cast<std::size_t>(键::序号)]},
+    {"HY-Ego/4340/关系先天/关系/v1", &编码[static_cast<std::size_t>(键::关系)]},
+    {"HY-Ego/4340/关系先天/角色序号/v1", &编码[static_cast<std::size_t>(键::角色序号)]},
+    {"HY-Ego/4340/关系先天/概念参数/v1", &编码[static_cast<std::size_t>(键::概念参数)]},
+    {"HY-Ego/4340/关系先天/结果变化/v1", &编码[static_cast<std::size_t>(键::结果变化)]},
+    {"HY-Ego/4340/关系先天/结果角色/v1", &编码[static_cast<std::size_t>(键::结果角色)]},
+    {"HY-Ego/4340/关系先天/结果特征/v1", &编码[static_cast<std::size_t>(键::结果特征)]},
+    {"HY-Ego/4340/关系先天/结果范围/v1", &编码[static_cast<std::size_t>(键::结果范围)]},
+    {"HY-Ego/4340/关系先天/来源角色/v1", &编码[static_cast<std::size_t>(键::来源角色)]},
+}};
+static_assert(自键组.size() == std::size(编码));
 稳定编码 取(键 局部键名){return 编码[static_cast<std::size_t>(局部键名)];}
 void 要求(bool 成立,const char* 原因){if(!成立)throw std::logic_error(原因);}
 bool 已登记(){return 有效(编码[0]);}
 void 核验已登记架构(){for(auto 局部节点:编码)要求(节点仍存在(局部节点),"relation innate schema damaged");}
 void 初始化(){
     if(!已登记()){
+        要求(!基础持久运行包::读取已绑定会话(全局基础数据集), "relation innate schema not restored");
         基础节点组追加请求 局部发布请求;局部发布请求.新节点组.resize(std::size(编码));
         const auto 局部结果=全局基础数据集.原子追加节点组(局部发布请求);
         要求(局部结果.状态==基础节点组追加状态::已完成&&局部结果.新节点组.size()==std::size(编码),"relation innate schema creation failed");
@@ -3974,5 +4128,103 @@ std::vector<新来源前驱规则信息> 新_因果类::查询来源前驱规则
     }
     if(完整保护输出)*完整保护输出=保护;
     return 匹配;
+}
+
+namespace {
+constexpr auto 完整因果自键组 = [] {
+    std::array<因果结构自键, 因果结构自键组.size() + 来源前驱存储::自键组.size()
+        + 先天存储::自键组.size() + 关系先天存储::自键组.size()> 组{};
+    auto 输出 = std::ranges::copy(因果结构自键组, 组.begin()).out;
+    输出 = std::ranges::copy(来源前驱存储::自键组, 输出).out;
+    输出 = std::ranges::copy(先天存储::自键组, 输出).out;
+    std::ranges::copy(关系先天存储::自键组, 输出);
+    return 组;
+}();
+
+基础结构自键读回 读取恢复因果结构(const 基础持久视图& 视图) {
+    using S = 基础结构操作状态;
+    std::array<std::string_view, 完整因果自键组.size()> 标记{};
+    std::ranges::transform(完整因果自键组, 标记.begin(), &因果结构自键::标记);
+    auto 读回 = 读取基础结构自键(视图, 标记);
+    if (读回.状态 != S::已完成) return 读回;
+    if (读回.节点组.size() != 完整因果自键组.size()) return {S::内部不一致};
+
+    const auto 取键 = [&](const 稳定编码* 位置) {
+        const auto 项 = std::ranges::find(因果结构自键组, 位置, &因果结构自键::节点);
+        return 读回.节点组[static_cast<std::size_t>(项 - 因果结构自键组.begin())];
+    };
+    const auto 根种类 = 视图.结构().查询字段(取键(&新因果信息图根节点), 取键(&节点类型字段));
+    if (根种类.size() != 1 || 根种类.front().内容 != 基础字段内容{取键(&因果图根类型)})
+        return {S::内部不一致};
+    return 读回;
+}
+}
+
+基础结构操作状态 新_因果类::发表已初始化持久自键() noexcept {
+    using S = 基础结构操作状态;
+    try {
+        std::lock_guard 锁(新因果互斥);
+        if (基础持久运行包::读取已绑定会话(全局基础数据集)) return S::入口拒绝;
+        if (!std::ranges::all_of(完整因果自键组, [](const auto& 项) {
+            return 节点仍存在(*项.节点);
+        })) return S::内部不一致;
+        std::array<基础自键定义, 完整因果自键组.size()> 定义{};
+        std::ranges::transform(完整因果自键组, 定义.begin(), [](const auto& 项) {
+            return 基础自键定义{项.标记, *项.节点};
+        });
+        return 发表基础结构自键(全局基础数据集, 定义);
+    } catch (const std::bad_alloc&) { return S::资源失败; }
+    catch (const std::length_error&) { return S::资源失败; }
+    catch (...) { return S::内部不一致; }
+}
+
+基础结构操作状态 新_因果类::核验持久结构自键(const 基础持久视图& 视图,
+    bool 与当前初始化登记核同) noexcept {
+    using S = 基础结构操作状态;
+    try {
+        const auto 候选 = 读取恢复因果结构(视图);
+        if (候选.状态 != S::已完成) return 候选.状态;
+        if (与当前初始化登记核同) {
+            std::lock_guard 锁(新因果互斥);
+            if (!std::ranges::equal(完整因果自键组, 候选.节点组, {},
+                    [](const auto& 项) { return *项.节点; })) return S::内部不一致;
+        }
+        return S::已完成;
+    } catch (const std::bad_alloc&) { return S::资源失败; }
+    catch (const std::length_error&) { return S::资源失败; }
+    catch (...) { return S::内部不一致; }
+}
+
+基础持久状态 新_因果类::恢复当前权威(const 基础持久视图& 视图) noexcept {
+    using S = 基础持久状态;
+    using B = 基础结构操作状态;
+    try {
+        const auto 会话 = 基础持久运行包::读取已绑定会话(全局基础数据集);
+        if (!会话) return S::入口拒绝;
+        if (会话->读取().get() != &视图) return S::前提已变化;
+        const auto 候选 = 读取恢复因果结构(视图);
+        std::lock_guard 锁(新因果互斥);
+        if (会话->读取().get() != &视图) return S::前提已变化;
+        if (候选.状态 == B::节点不存在) return S::材料不完整;
+        if (候选.状态 == B::资源失败) return S::资源失败;
+        if (候选.状态 != B::已完成) return S::结构冲突;
+        const bool 首次 = std::ranges::none_of(完整因果自键组, [](const auto& 项) {
+            return 有效(*项.节点);
+        });
+        if (!首次 && !std::ranges::equal(完整因果自键组, 候选.节点组, {},
+                [](const auto& 项) { return *项.节点; })) return S::结构冲突;
+        if (首次) {
+            for (std::size_t i = 0; i < 完整因果自键组.size(); ++i)
+                *完整因果自键组[i].节点 = 候选.节点组[i];
+        }
+        if (会话->读取().get() != &视图) {
+            if (首次)
+                for (const auto& 项 : 完整因果自键组) *项.节点 = {};
+            return S::前提已变化;
+        }
+        return S::已读取;
+    } catch (const std::bad_alloc&) { return S::资源失败; }
+    catch (const std::length_error&) { return S::资源失败; }
+    catch (...) { return S::结构冲突; }
 }
 } // namespace 海中鱼巣

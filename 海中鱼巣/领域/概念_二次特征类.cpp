@@ -1,4 +1,5 @@
 #include "概念_二次特征类.h"
+#include "../核心/基础数据集.持久运行包.h"
 #include "概念_存在类.h"
 #include "新_特征类.h"
 #include "../核心/容错检查.h"
@@ -703,9 +704,125 @@ bool 值命中域(std::int64_t 值, const I64区间组& 域) noexcept {
     const 新_特征值类& 特征值服务) noexcept
     : 特征概念服务_(特征概念服务), 特征值服务_(特征值服务) {}
 
+
+namespace {
+
+// 固定标记只承载本 owner 的架构身份。组织根和业务节点由其正式关系定位。
+constexpr auto 持久结构键组 = std::to_array<std::pair<std::string_view, 稳定编码*>>({
+    {"HY-Ego/7170/二次特征概念结构/辅助节点类型字段/v1", &辅助节点类型字段},
+    {"HY-Ego/7170/二次特征概念结构/派生定义节点类型/v1", &派生定义节点类型},
+    {"HY-Ego/7170/二次特征概念结构/输入定义节点类型/v1", &输入定义节点类型},
+    {"HY-Ego/7170/二次特征概念结构/派生定义字段/v1", &派生定义字段},
+    {"HY-Ego/7170/二次特征概念结构/算法字段/v1", &算法字段},
+    {"HY-Ego/7170/二次特征概念结构/输入定义项字段/v1", &输入定义项字段},
+    {"HY-Ego/7170/二次特征概念结构/顺序字段/v1", &顺序字段},
+    {"HY-Ego/7170/二次特征概念结构/输入角色字段/v1", &输入角色字段},
+    {"HY-Ego/7170/二次特征概念结构/输入来源种类字段/v1", &输入来源种类字段},
+    {"HY-Ego/7170/二次特征概念结构/输入特征概念字段/v1", &输入特征概念字段},
+    {"HY-Ego/7170/二次特征概念结构/参照特征概念字段/v1", &参照特征概念字段},
+    {"HY-Ego/7170/二次特征概念结构/结果域种类字段/v1", &结果域种类字段},
+    {"HY-Ego/7170/二次特征概念结构/语言比较基础FT字段/v1", &语言比较基础FT字段},
+    {"HY-Ego/7170/二次特征概念结构/语言比较适用存在根字段/v1", &语言比较适用存在根字段},
+    {"HY-Ego/7170/二次特征概念结构/纳秒单位节点/v1", &纳秒单位节点},
+});
+const 概念_二次特征类* 结构恢复所有者 = nullptr;
+
+基础持久状态 检查恢复结构键(const 基础结构自键读回& 候选) noexcept {
+    using S = 基础持久状态;
+    using B = 基础结构操作状态;
+    if (候选.状态 == B::节点不存在) return S::材料不完整;
+    if (候选.状态 == B::资源失败) return S::资源失败;
+    return 候选.状态 == B::已完成 && 候选.节点组.size() == 持久结构键组.size()
+        ? S::已读取 : S::结构冲突;
+}
+
+} // namespace
+
+概念_二次特征类::~概念_二次特征类() noexcept {
+    std::lock_guard 锁(二次特征概念互斥);
+    if (结构恢复所有者 != this) return;
+    for (const auto& 项 : 持久结构键组) *项.second = {};
+    结构恢复所有者 = nullptr;
+}
+
+基础结构操作状态 概念_二次特征类::发表已初始化结构自键() const noexcept {
+    using S = 基础结构操作状态;
+    try {
+        std::lock_guard 锁(二次特征概念互斥);
+        if (基础持久运行包::读取已绑定会话(全局基础数据集) || !(结构仍存在()))
+            return S::入口拒绝;
+        std::array<基础自键定义, 持久结构键组.size()> 定义;
+        for (std::size_t i = 0; i < 定义.size(); ++i)
+            定义[i] = {持久结构键组[i].first, *持久结构键组[i].second};
+        return 发表基础结构自键(全局基础数据集, 定义);
+    } catch (const std::bad_alloc&) { return S::资源失败; }
+    catch (const std::length_error&) { return S::资源失败; }
+    catch (...) { return S::内部不一致; }
+}
+
+基础结构自键读回 概念_二次特征类::读取结构自键(const 基础持久视图& 视图) const noexcept {
+    using S = 基础结构操作状态;
+    try {
+        std::array<std::string_view, 持久结构键组.size()> 标记;
+        for (std::size_t i = 0; i < 标记.size(); ++i) 标记[i] = 持久结构键组[i].first;
+        return 读取基础结构自键(视图, 标记);
+    } catch (const std::bad_alloc&) { return {S::资源失败}; }
+    catch (const std::length_error&) { return {S::资源失败}; }
+    catch (...) { return {S::内部不一致}; }
+}
+
+基础持久状态 概念_二次特征类::核验结构自键(const 基础持久视图& 视图) const noexcept {
+    using S = 基础持久状态;
+    try {
+        std::lock_guard 锁(二次特征概念互斥);
+        const auto 候选 = 读取结构自键(视图);
+        if (const auto 状态 = 检查恢复结构键(候选); 状态 != S::已读取) return 状态;
+        for (std::size_t i = 0; i < 持久结构键组.size(); ++i)
+            if (*持久结构键组[i].second != 候选.节点组[i]) return S::结构冲突;
+        return S::已读取;
+    } catch (...) { return S::结构冲突; }
+}
+
+基础持久状态 概念_二次特征类::恢复当前权威(const 基础持久视图& 视图) noexcept {
+    using S = 基础持久状态;
+    std::shared_ptr<基础持久运行包> 会话;
+    const auto 核同 = [&](S 状态) noexcept {
+        return 会话 && 会话->读取().get() != &视图 ? S::前提已变化 : 状态;
+    };
+    try {
+        会话 = 基础持久运行包::读取已绑定会话(全局基础数据集);
+        if (!会话) return S::入口拒绝;
+        if (会话->读取().get() != &视图) return S::前提已变化;
+        const auto 候选 = 读取结构自键(视图);
+        if (const auto 状态 = 检查恢复结构键(候选); 状态 != S::已读取) return 核同(状态);
+        std::lock_guard 锁(二次特征概念互斥);
+        if (结构恢复所有者 && 结构恢复所有者 != this) return 核同(S::入口拒绝);
+        const bool 首次 = 结构恢复所有者 == nullptr;
+        for (std::size_t i = 0; i < 持久结构键组.size(); ++i) {
+            const auto 已绑定 = *持久结构键组[i].second;
+            if (已绑定 != (首次 ? 稳定编码{} : 候选.节点组[i])) return 核同(S::结构冲突);
+        }
+        if (!首次) return 核同(S::已读取);
+        if (会话->读取().get() != &视图) return S::前提已变化;
+        for (std::size_t i = 0; i < 持久结构键组.size(); ++i)
+            *持久结构键组[i].second = 候选.节点组[i];
+        if (会话->读取().get() != &视图) {
+            for (const auto& 项 : 持久结构键组) *项.second = {};
+            return S::前提已变化;
+        }
+        结构恢复所有者 = this;
+        return S::已读取;
+    } catch (S 状态) { return 核同(状态); }
+    catch (const std::bad_alloc&) { return 核同(S::资源失败); }
+    catch (const std::length_error&) { return 核同(S::资源失败); }
+    catch (...) { return 核同(S::结构冲突); }
+}
+
 bool 概念_二次特征类::初始化() noexcept {
     try {
         std::lock_guard 锁(二次特征概念互斥);
+        if (基础持久运行包::读取已绑定会话(全局基础数据集))
+            return (!结构恢复所有者 || 结构恢复所有者 == this) && 结构仍存在();
         if (结构已初始化()) return 结构仍存在();
         auto 建立 = [](稳定编码& 节点) {
             if (有效(节点)) return 节点仍存在(节点);

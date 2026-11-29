@@ -29,6 +29,9 @@
 #include "数据操作.执行结果参与.h"
 
 namespace 海中鱼巣 {
+
+class 基础持久视图;
+struct 基础结构自键读回;
 enum class 新任务词条特征落实状态 : std::uint8_t {
     已建立 = 1, 已复用, 不涉及, 条件未具备, 任务已退出,
     已停止, 未装配, 资源失败
@@ -1838,6 +1841,11 @@ public:
         概念_存在类& 存在概念服务) noexcept;
 
     // 建立扁平任务集合根、类型/字段节点及任务状态特征概念。
+    ~新_任务类() noexcept;
+    基础结构操作状态 发表已初始化结构自键() const noexcept;
+    基础结构自键读回 读取结构自键(const 基础持久视图& 视图) const noexcept;
+    基础持久状态 恢复当前权威(const 基础持久视图& 视图) noexcept;
+    基础持久状态 核验结构自键(const 基础持久视图& 视图) const noexcept;
     bool 初始化() noexcept;
 
     // 信息类型T的共享范围，不是某个任务Vt的专属存在概念。

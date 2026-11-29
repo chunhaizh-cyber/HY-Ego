@@ -237,6 +237,11 @@ public:
 
     bool 初始化() noexcept;
     static 基础结构操作状态 发表已初始化原子持久自键() noexcept;
+    // 冷装配只发表复合和动作键。完整核验和恢复同时读取独立登记的原子键。
+    static 基础结构操作状态 发表已初始化完整持久自键() noexcept;
+    static 基础结构自键读回 读取恢复复合与动作持久结构(const 基础持久视图&) noexcept;
+    static 基础结构操作状态 核验持久结构自键(const 基础持久视图&, bool 与当前初始化登记核同) noexcept;
+    static 基础持久状态 恢复当前权威(const 基础持久视图&) noexcept;
     static 基础结构自键读回 读取恢复原子持久结构(const 基础持久视图&) noexcept;
     static 基础结构操作状态 登记冷建动态首次形成UTC键() noexcept;
     static 基础结构自键读回 读取动态首次形成UTC键(const 基础持久视图&) noexcept;
@@ -335,6 +340,9 @@ public:
     void 取消计数参与(新动态计数准备&) noexcept;
 
 private:
+    friend class 新_内部治理世界类;
+    static 基础持久状态 恢复当前权威(const 基础持久视图&, bool& 首次装入) noexcept;
+    static void 撤销首次恢复结构() noexcept;
     friend class 新_场景类;
     std::pair<基础持久状态, std::optional<新候选首次数量动态结构>> 读取候选首次数量动态结构(
         const std::shared_ptr<const 基础持久视图>&, const 基础持久追加候选&) const noexcept;

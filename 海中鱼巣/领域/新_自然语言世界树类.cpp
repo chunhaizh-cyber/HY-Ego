@@ -12,6 +12,7 @@
 #include "新_特征值类.h"
 
 #include <algorithm>
+#include <array>
 #include <functional>
 #include <limits>
 #include <mutex>
@@ -29,6 +30,7 @@ namespace {
 
 std::recursive_mutex 自然语言世界树互斥;
 稳定编码 自然语言概念来源字段{};
+constexpr std::array<std::string_view, 1> 自然语言结构自键组{{"HY-Ego/7240/自然语言概念来源字段/v1"}};
 struct 语言复制前提变化 final {};
 
 bool 节点仍存在(稳定编码 节点) noexcept {
@@ -453,41 +455,71 @@ bool 新自然语言概念实例建立结果::成功() const noexcept {
         && 有效(实例->概念节点);
 }
 
+基础结构操作状态 新_自然语言世界树类::发表已初始化持久自键() noexcept {
+    using S = 基础结构操作状态;
+    try {
+        std::lock_guard 锁(自然语言世界树互斥);
+        if (基础持久运行包::读取已绑定会话(全局基础数据集)) return S::入口拒绝;
+        if (!节点仍存在(自然语言概念来源字段) || 自然语言概念来源字段 == 自然语言世界树根节点)
+            return S::内部不一致;
+        const std::array 定义{基础自键定义{自然语言结构自键组.front(), 自然语言概念来源字段}};
+        return 发表基础结构自键(全局基础数据集, 定义);
+    } catch (const std::bad_alloc&) { return S::资源失败; }
+    catch (const std::length_error&) { return S::资源失败; }
+    catch (...) { return S::内部不一致; }
+}
+
+基础结构操作状态 新_自然语言世界树类::核验持久结构自键(const 基础持久视图& 视图,
+    bool 与当前初始化登记核同) noexcept {
+    using S = 基础结构操作状态;
+    try {
+        const auto 候选 = 读取基础结构自键(视图, 自然语言结构自键组);
+        if (候选.状态 != S::已完成) return 候选.状态;
+        if (候选.节点组.size() != 自然语言结构自键组.size()) return S::内部不一致;
+        if (与当前初始化登记核同) {
+            std::lock_guard 锁(自然语言世界树互斥);
+            if (候选.节点组.front() != 自然语言概念来源字段
+                || 自然语言概念来源字段 == 自然语言世界树根节点) return S::内部不一致;
+        }
+        return S::已完成;
+    } catch (const std::bad_alloc&) { return S::资源失败; }
+    catch (const std::length_error&) { return S::资源失败; }
+    catch (...) { return S::内部不一致; }
+}
+
 基础持久状态 新_自然语言世界树类::恢复当前权威(const 基础持久视图& 视图,
     稳定编码 自然语言根) noexcept {
     using S = 基础持久状态;
+    using B = 基础结构操作状态;
     try {
         const auto 会话 = 基础持久运行包::读取已绑定会话(全局基础数据集);
         if (!会话) return S::入口拒绝;
         if (会话->读取().get() != &视图) return S::前提已变化;
         if (!有效(自然语言根)) return S::入口拒绝;
+        const auto 候选 = 读取基础结构自键(视图, 自然语言结构自键组);
         std::lock_guard 锁(自然语言世界树互斥);
         if (会话->读取().get() != &视图) return S::前提已变化;
-        const bool 首次 = !有效(自然语言世界树根节点);
+        if (候选.状态 == B::节点不存在) return S::材料不完整;
+        if (候选.状态 == B::资源失败) return S::资源失败;
+        if (候选.状态 != B::已完成 || 候选.节点组.size() != 自然语言结构自键组.size())
+            return S::结构冲突;
         const auto 原根 = 自然语言世界树根节点;
-        const auto 回滚根 = [&]() noexcept {
-            if (首次) 自然语言世界树根节点 = {};
-            else 自然语言世界树根节点 = 原根;
+        const auto 原来源 = 自然语言概念来源字段;
+        const auto 来源 = 候选.节点组.front();
+        if (来源 == 自然语言根
+            || (有效(原来源) && 原来源 != 来源)) return S::结构冲突;
+        const auto 回滚 = [&]() noexcept {
+            自然语言世界树根节点 = 原根;
+            自然语言概念来源字段 = 原来源;
         };
         const auto 根恢复 = 场景服务_.装入恢复根场景(自然语言根);
         if (根恢复 != S::已读取) return 根恢复;
-        if (会话->读取().get() != &视图) {
-            回滚根();
-            return S::前提已变化;
-        }
-        if (!有效(自然语言世界树根节点) || 自然语言世界树根节点 != 自然语言根
-            || !场景服务_.是场景节点(自然语言根)) {
-            回滚根();
-            return S::结构冲突;
-        }
-        // 来源字段是进程锚点，冷建只新建节点、未发表结构自键；现有快照无法装回。
-        if (!有效(自然语言概念来源字段) || !节点仍存在(自然语言概念来源字段)) {
-            回滚根();
-            return S::材料不完整;
-        }
-        if (!结构仍存在(场景服务_)) {
-            回滚根();
-            return S::结构冲突;
+        自然语言概念来源字段 = 来源;
+        const bool 完整 = 自然语言世界树根节点 == 自然语言根 && 结构仍存在(场景服务_);
+        const bool 视图仍当前 = 会话->读取().get() == &视图;
+        if (!视图仍当前 || !完整) {
+            回滚();
+            return 视图仍当前 ? S::结构冲突 : S::前提已变化;
         }
         return S::已读取;
     } catch (const std::bad_alloc&) { return S::资源失败; }
@@ -499,8 +531,10 @@ bool 新自然语言概念实例建立结果::成功() const noexcept {
     新自然语言世界初始化结果 结果;
     try {
         std::lock_guard 锁(自然语言世界树互斥);
-        if (基础持久运行包::读取已绑定会话(全局基础数据集)) {
-            if (结构仍存在(场景服务_)) {
+        if (const auto 会话 = 基础持久运行包::读取已绑定会话(全局基础数据集)) {
+            const auto 视图 = 会话->读取();
+            if (视图 && 核验持久结构自键(*视图, true) == 基础结构操作状态::已完成
+                && 结构仍存在(场景服务_) && 会话->读取() == 视图) {
                 结果.状态 = 新自然语言世界初始化状态::无变化;
                 结果.根节点 = 自然语言世界树根节点;
                 return 结果;

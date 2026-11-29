@@ -21,6 +21,9 @@ class 新_因果类 final
               const 新因果动作证据提供者 &动作证据提供者) noexcept;
 
     bool 初始化() noexcept;
+    static 基础结构操作状态 发表已初始化持久自键() noexcept;
+    static 基础结构操作状态 核验持久结构自键(const 基础持久视图&, bool 与当前初始化登记核同) noexcept;
+    static 基础持久状态 恢复当前权威(const 基础持久视图&) noexcept;
     稳定编码 确保先天因果(const 新先天因果定义&);
     新先天因果概念组 确保先天因果概念(稳定编码 治理定义);
     std::optional<新先天因果信息> 读取先天因果(稳定编码) const;

@@ -124,6 +124,9 @@ public:
     bool 初始化() noexcept;
     static 基础结构操作状态 发表已初始化原子持久自键() noexcept;
     static 基础结构自键读回 读取恢复原子持久结构(const 基础持久视图&) noexcept;
+    static 基础结构操作状态 发表已初始化扩展结构自键() noexcept;
+    static 基础结构操作状态 核验扩展结构自键(const 基础持久视图&) noexcept;
+    基础持久状态 恢复当前权威(const 基础持久视图&) const noexcept;
     正式概念身份读取结果 读取正式概念身份保护(稳定编码) const noexcept override;
 
     // 仅由真实动作入口提交已核验的方法声明投影；不推断动作效果。
