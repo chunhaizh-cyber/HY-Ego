@@ -420,6 +420,8 @@ private:
     using 字段索引键 = std::tuple<std::uint64_t, std::uint64_t, std::uint64_t>;
     void 插入字段已加锁(基础字段关系 字段);
     void 插入关系已加锁(基础外部关系 关系);
+    基础结构操作状态 修改关系受检(稳定编码 关系, 稳定编码 源节点, 稳定编码 目标节点,
+        基础外部关系类型 类型, std::int64_t 角色或顺序) noexcept;
     void 删除关系已加锁(const 基础外部关系& 关系) noexcept;
     void 读取节点关系已加锁(稳定编码 节点, bool 出向,
         std::optional<基础外部关系类型> 类型, std::vector<基础外部关系>& 结果) const;

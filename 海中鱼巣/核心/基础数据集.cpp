@@ -2125,33 +2125,51 @@ std::optional<基础节点> 基础数据集::查询节点(稳定编码 节点) c
 bool 基础数据集::修改关系(稳定编码 关系, 稳定编码 源节点,
     稳定编码 目标节点, 基础外部关系类型 类型,
     std::int64_t 角色或顺序) noexcept {
+    return 修改关系受检(关系, 源节点, 目标节点, 类型, 角色或顺序) == 基础结构操作状态::已完成;
+}
+
+基础结构操作状态 基础数据集::修改关系受检(稳定编码 关系, 稳定编码 源节点,
+    稳定编码 目标节点, 基础外部关系类型 类型, std::int64_t 角色或顺序) noexcept {
+    using 状态 = 基础结构操作状态;
     try {
         std::unique_lock 锁(互斥_);
-        if (持久会话_) return false;
-        if (!节点存在(源节点) || !节点存在(目标节点) || !有效(类型)) return false;
+        if (持久会话_ || !有效(关系) || !有效(源节点) || !有效(目标节点) || !有效(类型))
+            return 状态::入口拒绝;
+        if (!节点存在(源节点) || !节点存在(目标节点)) return 状态::节点不存在;
         const auto 位置 = 外部关系_.find(关系.值);
-        if (位置 == 外部关系_.end()) return false;
-        const auto 旧=位置->second;
-        const 字段索引键 旧源{旧.源节点.值,static_cast<std::uint64_t>(旧.类型),关系.值};
-        const 字段索引键 旧目标{旧.目标节点.值,static_cast<std::uint64_t>(旧.类型),关系.值};
-        const 字段索引键 新源{源节点.值,static_cast<std::uint64_t>(类型),关系.值};
-        const 字段索引键 新目标{目标节点.值,static_cast<std::uint64_t>(类型),关系.值};
-        bool 已加源=false,已加目标=false;
+        if (位置 == 外部关系_.end()) return 状态::引用不存在;
+        const auto 旧 = 位置->second;
+        if (旧.编码 != 关系 || !有效(旧.类型) || !节点存在(旧.源节点) || !节点存在(旧.目标节点))
+            return 状态::内部不一致;
+        const 字段索引键 旧源{旧.源节点.值, static_cast<std::uint64_t>(旧.类型), 关系.值};
+        const 字段索引键 旧目标{旧.目标节点.值, static_cast<std::uint64_t>(旧.类型), 关系.值};
+        if (!源关系索引_.contains(旧源) || !目标关系索引_.contains(旧目标)) return 状态::内部不一致;
+
+        const 字段索引键 新源{源节点.值, static_cast<std::uint64_t>(类型), 关系.值};
+        const 字段索引键 新目标{目标节点.值, static_cast<std::uint64_t>(类型), 关系.值};
+        const bool 修改源索引 = 新源 != 旧源;
+        const bool 修改目标索引 = 新目标 != 旧目标;
+        if (修改源索引 && !源关系索引_.insert(新源).second) return 状态::内部不一致;
         try {
-            if(新源!=旧源) {已加源=源关系索引_.insert(新源).second;if(!已加源)throw std::logic_error("modified source edge index collision");}
-            if(新目标!=旧目标) {已加目标=目标关系索引_.insert(新目标).second;if(!已加目标)throw std::logic_error("modified target edge index collision");}
-        } catch(...) {
-            if(已加目标)目标关系索引_.erase(新目标);
-            if(已加源)源关系索引_.erase(新源);
+            if (修改目标索引 && !目标关系索引_.insert(新目标).second) {
+                if (修改源索引) 源关系索引_.erase(新源);
+                return 状态::内部不一致;
+            }
+        } catch (...) {
+            if (修改源索引) 源关系索引_.erase(新源);
             throw;
         }
         static_assert(std::is_nothrow_copy_assignable_v<基础外部关系>);
         位置->second = {关系, 源节点, 目标节点, 类型, 角色或顺序};
-        if(新源!=旧源)源关系索引_.erase(旧源);
-        if(新目标!=旧目标)目标关系索引_.erase(旧目标);
-        return true;
+        if (修改源索引) 源关系索引_.erase(旧源);
+        if (修改目标索引) 目标关系索引_.erase(旧目标);
+        return 状态::已完成;
+    } catch (const std::bad_alloc&) {
+        return 状态::资源失败;
+    } catch (const std::length_error&) {
+        return 状态::资源失败;
     } catch (...) {
-        return false;
+        return 状态::内部不一致;
     }
 }
 

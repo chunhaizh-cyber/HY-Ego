@@ -8,6 +8,7 @@
 
 #include <algorithm>
 #include <array>
+#include <limits>
 #include <map>
 #include <new>
 #include <set>
@@ -47,6 +48,7 @@ struct 基础持久追加候选::内容 final {
     std::unique_ptr<基础数据集> 草稿;
     std::size_t 下一阶段 = 0;
     std::set<std::pair<稳定编码, 稳定编码>> 写键;
+    std::set<稳定编码> 已换挂子;
     std::vector<阶段回执> 回执组;
 
     bool 可使用(const std::shared_ptr<const int>& 会话) const noexcept {
@@ -57,6 +59,7 @@ struct 基础持久追加候选::内容 final {
         草稿.reset();
         原视图.reset();
         写键.clear();
+        已换挂子.clear();
         回执组.clear();
     }
 };
@@ -632,6 +635,101 @@ std::pair<基础节点组追加状态, std::optional<基础候选封存片段>> 
     }
 }
 
+std::pair<状态, std::optional<基础外部关系>> 基础持久运行包::换挂候选角色零父边(
+    基础持久追加候选& 候选, const 视图& 原视图, const 基础候选角色零换父请求& 请求,
+    std::span<const 基础候选节点凭据> 引用) const noexcept {
+    using B = 基础结构操作状态;
+    using R = std::pair<状态, std::optional<基础外部关系>>;
+    auto& 材料 = *候选.内容_;
+    if (!材料.可使用(封存身份_)) return {状态::入口拒绝, {}};
+    const auto 失败 = [&](状态 原因) -> R {
+        材料.失效();
+        return {原因, {}};
+    };
+    try {
+        const auto 基线 = 核验候选基线(候选, 原视图);
+        if (基线 != 状态::已读取) return 失败(基线);
+        const auto& 旧边 = 请求.原父边;
+        const auto 原父 = 旧边.源节点, 子 = 旧边.目标节点, 新父 = 请求.新父;
+        const auto 父子 = 基础外部关系类型::父子;
+        if (!有效(旧边.编码) || !有效(原父) || !有效(子) || !有效(新父)
+            || 原父 == 子 || 原父 == 新父 || 子 == 新父 || 旧边.类型 != 父子 || 旧边.角色或顺序 != 0
+            || 材料.已换挂子.contains(子)) return 失败(状态::入口拒绝);
+        const auto& 原结构 = 原视图->结构();
+        if (!原结构.节点存在(原父) || !原结构.节点存在(子)
+            || 原结构.查询关系(旧边.编码) != 旧边) return 失败(状态::结构冲突);
+        if (原结构.节点存在(新父)) {
+            if (!引用.empty()) return 失败(状态::入口拒绝);
+        } else {
+            if (引用.size() != 1) return 失败(状态::入口拒绝);
+            const auto& 凭据 = 引用.front();
+            if (凭据.候选身份_ != 材料.候选身份 || 凭据.阶段_ >= 材料.下一阶段
+                || 凭据.回执位置_ >= 材料.回执组.size() || 凭据.编码_ != 新父)
+                return 失败(状态::入口拒绝);
+            const auto& 回执 = 材料.回执组[凭据.回执位置_];
+            const auto& 节点组 = 回执.回执.新节点组();
+            if (回执.阶段 != 凭据.阶段_ || 凭据.局部槽_ >= 节点组.size()
+                || 节点组[凭据.局部槽_] != 新父) return 失败(状态::入口拒绝);
+        }
+        const std::array 端点{原父, 子, 新父};
+        const auto 读端点 = [&](状态 结构错误) {
+            auto 批 = 材料.草稿->查询节点组完整结构({原父, 子, 新父});
+            if (批.状态 == B::资源失败) throw 状态::资源失败;
+            if (批.状态 == B::内部不一致) throw 状态::内部不一致;
+            if (批.状态 != B::已完成 || 批.节点组.size() != 端点.size()) throw 结构错误;
+            std::array<基础联合节点快照, 3> 快照;
+            for (std::size_t i = 0; i < 端点.size(); ++i) {
+                auto 项 = std::ranges::find(批.节点组, 端点[i], &基础联合节点读取项::查询节点);
+                if (项 == 批.节点组.end() || !项->快照 || 项->快照->结构.节点.编码 != 端点[i])
+                    throw 结构错误;
+                快照[i] = std::move(*项->快照);
+            }
+            return 快照;
+        };
+        const auto 核同 = [](const auto& A, const auto& C) {
+            for (std::size_t i = 0; i < A.size(); ++i)
+                if (A[i].结构.节点 != C[i].结构.节点 || A[i].结构.字段组 != C[i].结构.字段组
+                    || A[i].入向字段组 != C[i].入向字段组
+                    || A[i].入向外部关系组 != C[i].入向外部关系组
+                    || A[i].出向外部关系组 != C[i].出向外部关系组) return false;
+            return true;
+        };
+        if (材料.草稿->查询关系(旧边.编码) != 旧边) return 失败(状态::内部不一致);
+        auto 原快照 = 读端点(状态::结构冲突);
+        if (std::ranges::count(原快照[0].出向外部关系组, 旧边) != 1
+            || std::ranges::count(原快照[1].入向外部关系组, 旧边) != 1)
+            return 失败(状态::内部不一致);
+        if (std::ranges::count(原快照[1].入向外部关系组, 父子, &基础外部关系::类型) != 1
+            || std::ranges::any_of(原快照[2].出向外部关系组, [&](const auto& 边) {
+                return 边.目标节点 == 子 && 边.类型 == 父子 && 边.角色或顺序 == 0;
+            }) || !核同(原快照, 请求.联合预期)) return 失败(状态::结构冲突);
+
+        const auto 阶段前基线 = 核验候选基线(候选, 原视图);
+        if (阶段前基线 != 状态::已读取) return 失败(阶段前基线);
+        if (材料.下一阶段 == (std::numeric_limits<std::size_t>::max)()) return 失败(状态::资源失败);
+        材料.已换挂子.insert(子);
+        const auto 高水位 = 材料.草稿->下一个编码_;
+        const auto 改挂 = 材料.草稿->修改关系受检(旧边.编码, 新父, 子, 父子, 0);
+        if (改挂 == B::入口拒绝) return 失败(状态::入口拒绝);
+        if (改挂 == B::资源失败) return 失败(状态::资源失败);
+        if (改挂 != B::已完成) return 失败(状态::内部不一致);
+        const 基础外部关系 新边{旧边.编码, 新父, 子, 父子, 0};
+        const auto 实际边 = 材料.草稿->查询关系(旧边.编码);
+        if (实际边 != 新边 || 材料.草稿->下一个编码_ != 高水位) return 失败(状态::内部不一致);
+        auto 后快照 = 读端点(状态::内部不一致);
+        if (std::erase(原快照[0].出向外部关系组, 旧边) != 1 || std::erase(原快照[1].入向外部关系组, 旧边) != 1
+            || std::erase(后快照[2].出向外部关系组, 新边) != 1 || std::erase(后快照[1].入向外部关系组, 新边) != 1
+            || !核同(原快照, 后快照)) return 失败(状态::内部不一致);
+        const auto 末次 = 核验候选基线(候选, 原视图);
+        if (末次 != 状态::已读取) return 失败(末次);
+        ++材料.下一阶段;
+        return {状态::已读取, 实际边};
+    } catch (状态 原因) { return 失败(原因); }
+    catch (const std::bad_alloc&) { return 失败(状态::资源失败); }
+    catch (const std::length_error&) { return 失败(状态::资源失败); }
+    catch (...) { return 失败(状态::内部不一致); }
+}
+
 std::pair<基础节点组追加状态, std::optional<基础候选节点凭据>> 基础持久运行包::读取候选新节点(
     const 基础持久追加候选& 候选, const 基础候选封存片段& 片段, std::size_t 局部槽) const {
     using S = 基础节点组追加状态;
@@ -688,7 +786,7 @@ std::pair<状态, std::vector<基础字段关系>> 基础持久运行包::读取
         材料.失效();
         return 原因;
     };
-    if (材料.回执组.empty()) return 失败(状态::入口拒绝);
+    if (材料.回执组.empty() && 材料.已换挂子.empty()) return 失败(状态::入口拒绝);
     if (提交中_.test_and_set(std::memory_order_acquire)) return 状态::提交占用;
     const 提交资格释放 资格{提交中_};
     if (发布未决_) return 失败(状态::发布结果未知);

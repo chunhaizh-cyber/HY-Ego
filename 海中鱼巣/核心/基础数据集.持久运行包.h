@@ -100,6 +100,13 @@ private:
     稳定编码 编码_;
 };
 
+struct 基础候选角色零换父请求 final {
+    基础外部关系 原父边;
+    稳定编码 新父;
+    // 顺序为原父、原子、新父。
+    std::array<基础联合节点快照, 3> 联合预期;
+};
+
 // 持久会话持有唯一当前事实与提交资格。
 class 基础持久运行包 final {
     friend class 基础数据集;
@@ -128,6 +135,9 @@ public:
         std::span<const 基础候选节点凭据> 引用 = {}) const;
     基础节点组追加状态 追加候选阶段(基础持久追加候选& 候选,
         std::span<const 基础候选封存片段> 片段组) const;
+    std::pair<基础持久状态, std::optional<基础外部关系>> 换挂候选角色零父边(
+        基础持久追加候选& 候选, const 视图& 原视图, const 基础候选角色零换父请求& 请求,
+        std::span<const 基础候选节点凭据> 引用 = {}) const noexcept;
     std::pair<基础节点组追加状态, std::optional<基础候选节点凭据>> 读取候选新节点(
         const 基础持久追加候选& 候选, const 基础候选封存片段& 片段, std::size_t 局部槽) const;
     std::pair<基础持久状态, 基础联合节点查询结果> 读取候选节点组(
