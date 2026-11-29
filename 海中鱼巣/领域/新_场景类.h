@@ -672,6 +672,10 @@ private:
     friend class 新_世界树类;
     friend class 新_外设世界树类;
     friend class 新_状态类;
+    新候选首次正文状态结果 采用候选首次正文状态(
+        const std::shared_ptr<const 基础持久视图>& 原视图, 基础持久追加候选& 候选,
+        稳定编码 外设根, const 新候选首次正文状态输入& 输入,
+        const 新候选接收顶层特征材料& 顶层, const 新候选首次正文具体概念材料& 概念) const noexcept;
     基础持久状态 准备开窗场景(const 基础持久视图&, 稳定编码 外设根, 基础节点组追加请求&,
         const std::array<基础组内节点引用, 3>& 存在, const std::array<基础组内节点引用, 9>& 特征,
         const std::array<新状态强时间, 4>& 事实时间, std::array<基础组内节点引用, 7>& 状态,

@@ -181,6 +181,8 @@ struct 新外设候选入站材料 final {
     std::optional<新候选首次数量子特征材料> 首次数量子特征;
     std::optional<新候选首次数量EC项待同步> 首次数量EC项待同步;
     std::optional<新候选窗EC映射材料> 首收窗EC映射;
+    std::optional<新候选首次正文状态材料> 首次正文状态;
+    std::optional<新候选正文已核未知前态> 正文已核未知前态;
 };
 
 struct 新外设候选入站准备结果 final {

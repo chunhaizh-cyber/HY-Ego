@@ -453,6 +453,238 @@ std::pair<基础结构操作状态, 稳定编码>
     return S::已读取;
 }
 
+namespace {
+using 首次正文状态字段组 = std::array<std::pair<稳定编码, 基础字段内容>, 6>;
+
+首次正文状态字段组 首次正文状态字段(std::span<const 稳定编码> 键, 稳定编码 形成键,
+    const 新候选首次正文状态草案& 状态, std::int64_t 引用数) {
+    return {{{键[0], 键[1]}, {键[3], 状态.来源特征}, {键[5], 状态.正文值},
+        {键[6], 编码强时间(状态.事实时间)}, {形成键, 基础值{状态.首次形成UTC}},
+        {键[7], 基础值{引用数}}}};
+}
+
+基础持久状态 首次正文状态键检查(const 基础结构自键读回& 结构,
+    基础结构操作状态 形成状态, 稳定编码 形成键) {
+    using S = 基础持久状态;
+    using B = 基础结构操作状态;
+    if (结构.状态 == B::资源失败 || 形成状态 == B::资源失败) return S::资源失败;
+    if (结构.状态 != B::已完成 || 结构.节点组.size() != 状态自键组.size()
+        || 形成状态 != B::已完成 || std::ranges::find(结构.节点组, 形成键) != 结构.节点组.end())
+        return S::结构冲突;
+    return S::已读取;
+}
+}
+
+新候选首次正文状态准备结果 新_状态类::准备候选首次正文状态(
+    const std::shared_ptr<const 基础持久视图>& 原视图, const 基础持久追加候选& 候选,
+    const 新候选首次正文状态输入& 输入, const 新候选接收顶层特征材料& 顶层,
+    const 新候选首次正文具体概念材料& 概念, 基础节点组追加请求& 请求) const noexcept {
+    using S = 基础持久状态;
+    using B = 基础结构操作状态;
+    using R = 新状态持久读取状态;
+    using V = 新特征值保护读取状态;
+    if (!原视图 || !有效(输入.窗口) || !有效(输入.场景) || !有效(输入.原消息)
+        || 输入.窗口 != 顶层.窗口 || 输入.原消息 != 顶层.原消息
+        || 输入.事实时间.语义 != 新状态时间语义::实例绝对UTC || 输入.事实时间.纳秒 < 0)
+        return {S::入口拒绝};
+    std::shared_ptr<基础持久运行包> 会话;
+    const auto 失败 = [&](S 状态) -> 新候选首次正文状态准备结果 {
+        return {会话 && 会话->读取() != 原视图 ? S::前提已变化 : 状态};
+    };
+    try {
+        会话 = 基础持久运行包::读取已绑定会话(全局基础数据集);
+        if (!会话) return 失败(S::入口拒绝);
+        const auto 基线 = 会话->核验候选基线(候选, 原视图);
+        if (基线 != S::已读取) return 失败(基线);
+        const auto& 正文 = 顶层.特征组[1];
+        const auto* 稳定正文 = std::get_if<稳定编码>(&输入.正文值);
+        const auto 正文值 = 稳定正文 ? *稳定正文 : std::get<基础候选节点凭据>(输入.正文值).编码();
+        if (!有效(正文值) || 正文.原当前值 || !正文.当前值变化 || 正文值 != 概念.正文值
+            || 正文.当前值 != 新特征准确值{正文值}
+            || 原视图->结构().查询节点(正文值).has_value() != (稳定正文 != nullptr)) return 失败(S::结构冲突);
+        const auto 来源 = 特征服务_.读取候选首次正文特征概念绑定(原视图, 候选, 顶层, 概念);
+        if (来源 != S::已读取) return 失败(来源);
+
+        const auto 值键 = 读取恢复特征值结构(*原视图);
+        if (值键.状态 != V::已读取) return 失败(值键.状态 == V::资源失败 ? S::资源失败 : S::结构冲突);
+        const auto [值状态, 值批] = 会话->读取候选节点组(候选, {正文值});
+        if (值状态 != S::已读取) return 失败(值状态);
+        if (值批.节点组.size() != 1 || 值批.节点组.front().查询节点 != 正文值 || !值批.节点组.front().快照)
+            return 失败(S::结构冲突);
+        const auto 值 = 新_特征值类::解码特征值快照(值批.节点组.front().快照->结构, 值键.解码结构());
+        if (值.状态 != 新特征值快照解码状态::已解码 || !值.信息 || 值.信息->节点 != 正文值
+            || 值.信息->物理类型 != 材料物理类型::UTF8字符串) return 失败(S::结构冲突);
+
+        const auto 结构 = 读取恢复服务状态结构(*原视图);
+        const auto [形成状态, 形成键] = 读取持久状态首次形成UTC键(*原视图);
+        const auto 键状态 = 首次正文状态键检查(结构, 形成状态, 形成键);
+        if (键状态 != S::已读取) return 失败(键状态);
+        const auto& 键 = 结构.节点组;
+        const auto& 数据 = 原视图->结构();
+        const auto 原关系 = 数据.查询目标字段(正文.特征, 键[3]);
+        const auto [关系状态, 实际关系] = 会话->读取候选目标字段(候选, 正文.特征, 键[3]);
+        if (关系状态 != S::已读取) return 失败(关系状态);
+        if (原关系 != 实际关系) return 失败(S::结构冲突);
+        std::optional<新候选正文已核未知前态> 最新;
+        bool 最新已知 = false;
+        bool 最新并列 = false;
+        for (const auto& 字段 : 原关系) {
+            const auto 状态 = 读取持久状态节点(*原视图, 键, 形成键, 字段.所属节点);
+            if (状态.状态 == R::资源失败) return 失败(S::资源失败);
+            if (状态.状态 == R::前提已变化) return 失败(S::前提已变化);
+            if (状态.状态 != R::已读取 || !状态.信息 || 状态.信息->节点 != 字段.所属节点
+                || 状态.信息->来源实例特征节点 != 正文.特征 || 状态.信息->被描述存在节点 != 输入.窗口
+                || 状态.信息->强时间.语义 != 新状态时间语义::实例绝对UTC) return 失败(S::结构冲突);
+            const auto 旧概念 = 特征服务_.特征概念服务_.读取特征概念定义保护(状态.信息->特征类型概念节点);
+            if (旧概念.前提已变化) return 失败(S::前提已变化);
+            if (旧概念.状态 == B::资源失败) return 失败(S::资源失败);
+            if (旧概念.状态 != B::已完成 || !旧概念.信息 || 旧概念.信息->类型根 != 正文.类型根)
+                return 失败(S::结构冲突);
+            const auto [场景状态, 场景] = 新_场景类::读取持久状态发生场景(*原视图, 字段.所属节点);
+            if (场景状态 != S::已读取) return 失败(场景状态);
+            const auto 批 = 数据.查询节点组完整结构({字段.所属节点});
+            if (批.状态 == B::资源失败) return 失败(S::资源失败);
+            if (批.状态 != B::已完成 || 批.节点组.size() != 1 || !批.节点组.front().快照)
+                return 失败(S::结构冲突);
+            const auto& 快照 = *批.节点组.front().快照;
+            if (!快照.入向外部关系组.empty() || !快照.出向外部关系组.empty()
+                || !std::cmp_equal(快照.入向字段组.size(), 状态.信息->被引用次数)) return 失败(S::结构冲突);
+            std::vector<稳定编码> 自有字段, 入向字段;
+            for (const auto& 项 : 快照.结构.字段组) 自有字段.push_back(项.编码);
+            for (const auto& 项 : 快照.入向字段组) 入向字段.push_back(项.编码);
+            const auto 闭包 = 数据.检查节点结构引用闭包({字段.所属节点}, 自有字段, {}, 入向字段);
+            if (闭包 != B::已完成) return 失败(闭包 == B::资源失败 ? S::资源失败 : S::结构冲突);
+            const auto 时间 = 状态.信息->强时间;
+            if (!最新 || 时间.纳秒 > 最新->事实时间.纳秒) {
+                最新 = 新候选正文已核未知前态{字段.所属节点, 场景, 正文.特征, 时间};
+                最新已知 = 状态.信息->固定准确值.has_value();
+                最新并列 = false;
+            } else if (时间.纳秒 == 最新->事实时间.纳秒) {
+                最新并列 = true;
+            }
+        }
+        if (最新) {
+            if (最新已知 || 最新并列 || 最新->事实时间.纳秒 >= 输入.事实时间.纳秒) return 失败(S::结构冲突);
+            const auto 末次基线 = 会话->核验候选基线(候选, 原视图);
+            return 末次基线 == S::已读取 ? 新候选首次正文状态准备结果{S::无变化, {}, 最新} : 失败(末次基线);
+        }
+
+        const auto 形成时间 = std::chrono::duration_cast<std::chrono::nanoseconds>(
+            std::chrono::system_clock::now().time_since_epoch()).count();
+        if (形成时间 < 0) return 失败(S::结构冲突);
+        新候选首次正文状态草案 草案{{请求.新节点组.size()}, 正文.特征, 正文值, 输入.事实时间, 形成时间};
+        基础组内新节点 节点;
+        const auto 字段组 = 首次正文状态字段(键, 形成键, 草案, 0);
+        节点.字段组.reserve(字段组.size());
+        for (const auto& [字段键, 内容] : 字段组)
+            std::visit([&](const auto& 值材料) { 节点.字段组.push_back({字段键, 值材料}); }, 内容);
+        const auto 末次基线 = 会话->核验候选基线(候选, 原视图);
+        if (末次基线 != S::已读取) return 失败(末次基线);
+        请求.只读预期.节点组.push_back({键[1]});
+        请求.新节点组.push_back(std::move(节点));
+        return {S::已读取, 草案};
+    } catch (const std::bad_alloc&) { return 失败(S::资源失败); }
+    catch (const std::length_error&) { return 失败(S::资源失败); }
+    catch (...) { return 失败(S::结构冲突); }
+}
+
+基础持久状态 新_状态类::确认候选首次正文状态挂接(
+    const std::shared_ptr<const 基础持久视图>& 原视图, const 基础持久追加候选& 候选,
+    基础节点组追加请求& 请求, 稳定编码 场景, 稳定编码 状态列表键,
+    const 新候选首次正文状态草案& 状态) const noexcept {
+    using S = 基础持久状态;
+    using B = 基础结构操作状态;
+    if (!原视图 || !有效(场景) || !有效(状态列表键) || 状态.槽.索引 >= 请求.新节点组.size())
+        return S::入口拒绝;
+    try {
+        const auto 会话 = 基础持久运行包::读取已绑定会话(全局基础数据集);
+        if (!会话) return S::入口拒绝;
+        const auto 基线 = 会话->核验候选基线(候选, 原视图);
+        if (基线 != S::已读取) return 基线;
+        const auto 场景键 = 读取恢复服务场景结构(*原视图);
+        constexpr std::size_t 场景列表键位置 = 4;
+        if (场景键.状态 == B::资源失败) return S::资源失败;
+        if (场景键.状态 != B::已完成 || 场景键.节点组.size() <= 场景列表键位置
+            || 场景键.节点组[场景列表键位置] != 状态列表键) return S::结构冲突;
+        const auto 结构 = 读取恢复服务状态结构(*原视图);
+        const auto [形成状态, 形成键] = 读取持久状态首次形成UTC键(*原视图);
+        const auto 键状态 = 首次正文状态键检查(结构, 形成状态, 形成键);
+        if (键状态 != S::已读取) return 键状态;
+        const auto& 键 = 结构.节点组;
+        auto& 节点 = 请求.新节点组[状态.槽.索引];
+        const auto 预期 = 首次正文状态字段(键, 形成键, 状态, 0);
+        if (节点.字段组.size() != 预期.size() || 节点.自键标记 || 节点.待解析U64字段) return S::结构冲突;
+        for (const auto& [字段键, 内容] : 预期) {
+            const auto 实际 = std::ranges::find(节点.字段组, 字段键, &基础组内初始字段::字段节点);
+            if (实际 == 节点.字段组.end()) return S::结构冲突;
+            const bool 相符 = std::visit([&](const auto& 预期内容) {
+                const auto* 实际内容 = std::get_if<std::decay_t<decltype(预期内容)>>(&实际->内容);
+                return 实际内容 && *实际内容 == 预期内容;
+            }, 内容);
+            if (!相符) return S::结构冲突;
+        }
+        const auto 是状态槽 = [&](const auto& 引用) {
+            const auto* 槽 = std::get_if<基础组内节点引用>(&引用);
+            return 槽 && 槽->索引 == 状态.槽.索引;
+        };
+        bool 已挂接 = false;
+        for (const auto& 字段 : 请求.追加字段组) {
+            if (!是状态槽(字段.内容)) continue;
+            if (已挂接 || 字段.所属节点 != 场景 || 字段.字段节点 != 状态列表键) return S::结构冲突;
+            已挂接 = true;
+        }
+        if (!已挂接) return S::结构冲突;
+        for (const auto& 新节点 : 请求.新节点组)
+            if (std::ranges::any_of(新节点.字段组, [&](const auto& 字段) { return 是状态槽(字段.内容); }))
+                return S::结构冲突;
+        if (std::ranges::any_of(请求.追加外部关系组, [&](const auto& 边) {
+                return 是状态槽(边.源节点) || 是状态槽(边.目标节点);
+            })) return S::结构冲突;
+        const auto 末次基线 = 会话->核验候选基线(候选, 原视图);
+        if (末次基线 != S::已读取) return 末次基线;
+        const auto 计数 = std::ranges::find(节点.字段组, 键[7], &基础组内初始字段::字段节点);
+        计数->内容 = 基础值{std::int64_t{1}};
+        return S::已读取;
+    } catch (const std::bad_alloc&) { return S::资源失败; }
+    catch (const std::length_error&) { return S::资源失败; }
+    catch (...) { return S::结构冲突; }
+}
+
+基础持久状态 新_状态类::读取候选首次正文状态(
+    const std::shared_ptr<const 基础持久视图>& 原视图, const 基础持久追加候选& 候选,
+    稳定编码 状态节点, const 新候选首次正文状态草案& 草案) const noexcept {
+    using S = 基础持久状态;
+    if (!原视图 || !有效(状态节点)) return S::入口拒绝;
+    try {
+        const auto 会话 = 基础持久运行包::读取已绑定会话(全局基础数据集);
+        if (!会话) return S::入口拒绝;
+        const auto 基线 = 会话->核验候选基线(候选, 原视图);
+        if (基线 != S::已读取) return 基线;
+        if (原视图->结构().查询节点(状态节点)) return S::结构冲突;
+        const auto 结构 = 读取恢复服务状态结构(*原视图);
+        const auto [形成状态, 形成键] = 读取持久状态首次形成UTC键(*原视图);
+        const auto 键状态 = 首次正文状态键检查(结构, 形成状态, 形成键);
+        if (键状态 != S::已读取) return 键状态;
+        const auto [读回状态, 批] = 会话->读取候选节点组(候选, {状态节点});
+        if (读回状态 != S::已读取) return 读回状态;
+        if (批.节点组.size() != 1 || 批.节点组.front().查询节点 != 状态节点 || !批.节点组.front().快照)
+            return S::结构冲突;
+        const auto& 快照 = *批.节点组.front().快照;
+        const auto 预期 = 首次正文状态字段(结构.节点组, 形成键, 草案, 1);
+        const auto& 字段组 = 快照.结构.字段组;
+        if (快照.结构.节点.编码 != 状态节点 || 字段组.size() != 预期.size()
+            || !快照.入向外部关系组.empty() || !快照.出向外部关系组.empty()) return S::结构冲突;
+        for (const auto& [键, 内容] : 预期) {
+            const auto 实际 = std::ranges::find(字段组, 键, &基础字段关系::字段节点);
+            if (实际 == 字段组.end() || 实际->所属节点 != 状态节点 || !有效(实际->编码) || 实际->内容 != 内容)
+                return S::结构冲突;
+        }
+        return 会话->核验候选基线(候选, 原视图);
+    } catch (const std::bad_alloc&) { return S::资源失败; }
+    catch (const std::length_error&) { return S::资源失败; }
+    catch (...) { return S::结构冲突; }
+}
+
 bool 新_状态类::初始化() noexcept {
     try {
         std::lock_guard 锁(新状态互斥);

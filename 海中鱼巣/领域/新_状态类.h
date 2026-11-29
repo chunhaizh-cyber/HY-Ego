@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <memory>
 #include <optional>
+#include <variant>
 #include <vector>
 
 #include "新_特征类.h"
@@ -40,6 +41,38 @@ struct 新状态强时间 final {
     新状态时间语义 语义 = 新状态时间语义::实例绝对UTC;
     std::int64_t 纳秒 = 0;
     friend bool operator==(const 新状态强时间&, const 新状态强时间&) = default;
+};
+
+struct 新候选首次正文状态输入 final {
+    稳定编码 窗口, 场景, 原消息;
+    新状态强时间 事实时间;
+    std::variant<稳定编码, 基础候选节点凭据> 正文值;
+};
+struct 新候选首次正文状态草案 final {
+    基础组内节点引用 槽;
+    稳定编码 来源特征, 正文值;
+    新状态强时间 事实时间;
+    std::int64_t 首次形成UTC;
+};
+struct 新候选正文已核未知前态 final {
+    稳定编码 状态, 发生场景, 来源特征;
+    新状态强时间 事实时间;
+};
+struct 新候选首次正文状态准备结果 final {
+    基础持久状态 状态;
+    std::optional<新候选首次正文状态草案> 草案;
+    std::optional<新候选正文已核未知前态> 已核未知前态;
+};
+struct 新候选首次正文状态材料 final {
+    稳定编码 窗口, 场景, 原消息, 来源特征, 正文值;
+    新状态强时间 事实时间;
+    std::int64_t 首次形成UTC;
+    基础候选节点凭据 状态凭据;
+};
+struct 新候选首次正文状态结果 final {
+    基础持久状态 状态;
+    std::optional<新候选首次正文状态材料> 材料;
+    std::optional<新候选正文已核未知前态> 已核未知前态;
 };
 
 struct 新状态持久派生信息 final {
@@ -214,6 +247,17 @@ private:
     friend class 新_自然语言世界树类;
     friend class 新_外设世界树类;
     friend class 新_场景类;
+    新候选首次正文状态准备结果 准备候选首次正文状态(
+        const std::shared_ptr<const 基础持久视图>& 原视图, const 基础持久追加候选& 候选,
+        const 新候选首次正文状态输入& 输入, const 新候选接收顶层特征材料& 顶层,
+        const 新候选首次正文具体概念材料& 概念, 基础节点组追加请求& 请求) const noexcept;
+    基础持久状态 确认候选首次正文状态挂接(
+        const std::shared_ptr<const 基础持久视图>& 原视图, const 基础持久追加候选& 候选,
+        基础节点组追加请求& 请求, 稳定编码 场景, 稳定编码 状态列表键,
+        const 新候选首次正文状态草案& 状态) const noexcept;
+    基础持久状态 读取候选首次正文状态(
+        const std::shared_ptr<const 基础持久视图>& 原视图, const 基础持久追加候选& 候选,
+        稳定编码 状态节点, const 新候选首次正文状态草案& 草案) const noexcept;
     基础持久状态 准备开窗首状态(const 基础持久视图&, 基础节点组追加请求&,
         const std::array<基础组内节点引用, 2>&, const std::array<基础组内节点引用, 9>&,
         const std::array<新状态强时间, 4>&, std::array<基础组内节点引用, 7>&, std::int64_t&) const;
