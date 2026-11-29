@@ -2833,6 +2833,8 @@ private:
             case 状态::明确非人类: 状态名 = "明确非人类"; break;
             case 状态::人类待权限登记: 状态名 = "人类待权限登记"; break;
             case 状态::合格待正式恢复: 状态名 = "合格待正式恢复"; break;
+            case 状态::已正式登记: 状态名 = "已正式登记"; break;
+            case 状态::已是当前服务对象: 状态名 = "已是当前服务对象"; break;
             case 状态::前提已变化: 状态名 = "前提已变化"; break;
             }
             if (!状态名) throw std::logic_error("new window observation status invalid");

@@ -1,6 +1,8 @@
 #include "自检.服务权限登记.h"
 #include "新_世界树类.h"
 #include "../领域/消息交互.数据.h"
+#include "../核心/基础数据集.h"
+#include "../核心/基础数据集.持久运行包.h"
 
 #include <algorithm>
 #include <array>
@@ -175,6 +177,9 @@ bool 运行服务权限登记工程验证() {
         核验(从窗(无窗).状态 == W::资格待定 && 从窗(否窗).状态 == W::资格排除
             && 从窗(丙窗,模式::普通待恢复).状态 == W::恢复写入未开放 && 快照()==前,
             "passive-pending-excluded-restore-gate-no-write");
+        核验(!基础持久运行包::读取已绑定会话(全局基础数据集)
+            && 从窗(丙窗,模式::普通已恢复可写).状态 == W::恢复写入未开放 && 快照()==前,
+            "ordinary-recovered-writable-requires-bound-session");
         const auto 丙登记 = 从窗(丙窗), 丁登记 = 从窗(丁窗);
         输出 << "passive C status " << static_cast<unsigned>(丙登记.状态)
             << " D status " << static_cast<unsigned>(丁登记.状态) << std::endl;

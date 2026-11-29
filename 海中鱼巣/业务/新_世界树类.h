@@ -317,7 +317,7 @@ struct 新活动服务登记结果 final {
     std::optional<稳定编码> 被动动作, 认知来源, 认知存在;
 };
 
-enum class 新本窗服务登记模式 : std::uint8_t { 普通待恢复, 隔离活动数据集验证 };
+enum class 新本窗服务登记模式 : std::uint8_t { 普通待恢复, 隔离活动数据集验证, 普通已恢复可写 };
 
 class 新_世界树类 final {
 public:
