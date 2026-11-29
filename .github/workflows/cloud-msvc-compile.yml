@@ -1,0 +1,95 @@
+# 正式工程 MSVC 编译：Release|x64，标准托管 runner windows-latest。
+# 公开仓库使用标准 GitHub 托管 runner，按公平使用免费；不要改成更大、付费或自托管 runner。
+# 2026-11 起 windows-latest 即 Windows Server 2025 + Visual Studio 2026，带 PlatformToolset v145。
+# 不启动正式入口，不跑 API 冒烟。当前 main 仍用窄字符 ofstream 写
+# D:/TEMP/海中鱼巣/last-session-url.txt，en-US runner 的 ACP 写不出该路径；
+# 宽路径修复只在未合并的 PR 17（9faf681d），本工作流不移植产品代码。
+# workflow_dispatch 在默认分支的 Actions 页面上，要等本文件合并进 main 之后才能从那里点。
+# 同仓 pull_request 会直接用本分支上的 workflow 文件，无需先合并。
+name: cloud-msvc-compile
+
+on:
+  workflow_dispatch:
+
+  # 只在编译真正依赖的文件变化时跑。不要在 push 到 main 上触发：main 推送很频繁。
+  pull_request:
+    paths:
+      - '.github/workflows/cloud-msvc-compile.yml'
+      - 'tools/ci/windows-msvc-compile.ps1'
+      - '海中鱼巣.vcxproj'
+      - '海中鱼巣/**'
+      - '初始化材料/**'
+      - '基础数据/**'
+      - '工具/词典/**'
+
+permissions:
+  contents: read
+
+jobs:
+  msvc-release-x64:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: "准备 D: 合同路径（不改产品源码）"
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          # 编译本身不启动程序。产品把日志和会话旁路硬编码在 D:\，与现有工作流一样先备好目录。
+          # GitHub Windows runner 的工作区就在 D:\a，D: 通常已经存在，此时不能 subst 覆盖。
+          $root = Join-Path $env:RUNNER_TEMP 'hy-ego-droot'
+          New-Item -ItemType Directory -Force -Path $root | Out-Null
+          $dExisted = Test-Path 'D:\'
+          Write-Host "D: pre-existed=$dExisted"
+          if (-not $dExisted) {
+            subst D: $root
+            if ($LASTEXITCODE -ne 0) { throw "subst D: failed: $LASTEXITCODE" }
+            Write-Host "subst D: -> $root"
+          } else {
+            Write-Host "D: already present; skip subst"
+          }
+          New-Item -ItemType Directory -Force -Path 'D:\海中鱼巣\日志' | Out-Null
+          New-Item -ItemType Directory -Force -Path 'D:\TEMP\海中鱼巣' | Out-Null
+          Write-Host "log=$([IO.Directory]::Exists('D:\海中鱼巣\日志')) temp=$([IO.Directory]::Exists('D:\TEMP\海中鱼巣'))"
+
+      - name: MSVC Release|x64
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          & "$env:GITHUB_WORKSPACE\tools\ci\windows-msvc-compile.ps1"
+          $summaryFile = Join-Path $env:RUNNER_TEMP 'hy-ego-msvc-compile\artifacts\compile-summary.txt'
+          if (-not (Test-Path -LiteralPath $summaryFile)) { throw "missing compile summary: $summaryFile" }
+          $summaryText = Get-Content -LiteralPath $summaryFile -Raw
+          Write-Host $summaryText
+          if ($summaryText -notmatch '(?m)^result=succeeded\s*$') {
+            throw "compile did not succeed"
+          }
+
+      - name: 暂存 msbuild 日志（成功和失败都保留）
+        if: always()
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $stage = Join-Path $env:GITHUB_WORKSPACE '_ci_upload'
+          New-Item -ItemType Directory -Force -Path $stage | Out-Null
+          $src = Join-Path $env:RUNNER_TEMP 'hy-ego-msvc-compile\artifacts'
+          foreach ($name in @('msbuild.log', 'compile-summary.txt')) {
+            $file = Join-Path $src $name
+            if (Test-Path -LiteralPath $file) {
+              Copy-Item -LiteralPath $file -Destination (Join-Path $stage $name) -Force
+              Write-Host "staged $name"
+            } else {
+              Write-Host "missing $file"
+            }
+          }
+
+      - name: 上传 msbuild 日志
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: msvc-compile-msbuild-log-${{ github.run_id }}
+          path: _ci_upload/**
+          if-no-files-found: warn
+          retention-days: 14
