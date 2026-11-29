@@ -1,8 +1,10 @@
 #pragma once
 
+#include <array>
 #include <cstdint>
 #include <memory>
 #include <optional>
+#include <utility>
 #include <vector>
 
 #include "../核心/基础数据集.持久运行包.h"
@@ -202,6 +204,23 @@ struct 新动态计数准备结果 final {
     std::optional<新动态计数准备> 准备;
 };
 
+struct 新候选首次数量动态结构 final {
+    std::array<稳定编码, 10> 键;
+    稳定编码 首次形成UTC键;
+};
+struct 新候选首次数量动态草案 final {
+    基础组内节点引用 动态槽, 前态项槽, 后态项槽;
+    稳定编码 状态引用键;
+    std::int64_t 首次形成UTC;
+};
+struct 新候选首次数量动态材料 final {
+    新候选首次接收发生 发生;
+    稳定编码 数量特征, 类型根, 前状态;
+    新状态强时间 前事实时间;
+    std::int64_t 后状态首次形成UTC, 动态首次形成UTC;
+    基础候选节点凭据 后状态, 动态;
+};
+
 class 新_动态类 final {
 public:
     新_动态类(
@@ -219,6 +238,8 @@ public:
     bool 初始化() noexcept;
     static 基础结构操作状态 发表已初始化原子持久自键() noexcept;
     static 基础结构自键读回 读取恢复原子持久结构(const 基础持久视图&) noexcept;
+    static 基础结构操作状态 登记冷建动态首次形成UTC键() noexcept;
+    static 基础结构自键读回 读取动态首次形成UTC键(const 基础持久视图&) noexcept;
 
     // 组合根启动线程前一次装配；借用者寿命覆盖所有真实动作调用。
     void 设置动作方法定义提供者(const 动作方法定义只读提供者&,
@@ -314,6 +335,25 @@ public:
     void 取消计数参与(新动态计数准备&) noexcept;
 
 private:
+    friend class 新_场景类;
+    std::pair<基础持久状态, std::optional<新候选首次数量动态结构>> 读取候选首次数量动态结构(
+        const std::shared_ptr<const 基础持久视图>&, const 基础持久追加候选&) const noexcept;
+    std::pair<基础持久状态, std::optional<新候选首次数量动态草案>> 准备候选首次数量动态(
+        const std::shared_ptr<const 基础持久视图>&, const 基础持久追加候选&,
+        const 新候选首次数量动态结构&, const 新候选首次数量状态输入&,
+        const 新候选首次数量状态草案&, 基础节点组追加请求&) const noexcept;
+    基础持久状态 确认候选首次数量动态挂接(
+        const std::shared_ptr<const 基础持久视图>&, const 基础持久追加候选&,
+        const 新候选首次数量动态结构&, const 新候选首次数量状态输入&,
+        const 新候选首次数量状态草案&, const 新候选首次数量动态草案&,
+        稳定编码 动态列表键, 基础节点组追加请求&) const noexcept;
+    基础持久状态 读取候选首次数量动态(
+        const std::shared_ptr<const 基础持久视图>&, const 基础持久追加候选&,
+        const 新候选首次数量动态结构&, const 新候选首次数量状态输入&,
+        const 新候选首次数量状态草案&, const 新候选首次数量动态草案&,
+        const 基础候选节点凭据& 后状态, const 基础候选节点凭据& 动态,
+        const std::array<基础候选节点凭据, 2>& 状态项) const noexcept;
+
     新动态建立结果 建立已核验动作动态(
         const 新动作动态建立请求& 请求,
         const std::optional<新任务虚拟存在引用>& 内部目标,

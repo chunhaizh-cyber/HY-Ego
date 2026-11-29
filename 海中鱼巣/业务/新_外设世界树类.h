@@ -183,6 +183,8 @@ struct 新外设候选入站材料 final {
     std::optional<新候选窗EC映射材料> 首收窗EC映射;
     std::optional<新候选首次正文状态材料> 首次正文状态;
     std::optional<新候选正文已核未知前态> 正文已核未知前态;
+    基础持久状态 数量动态状态 = 基础持久状态::无变化;
+    std::optional<新候选首次数量动态材料> 数量动态;
 };
 
 struct 新外设候选入站准备结果 final {

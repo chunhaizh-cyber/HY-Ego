@@ -21,6 +21,7 @@ class 新_动态类;
 class 新_任务类;
 class 新_状态类;
 class 新状态结果引用参与接口;
+struct 新候选首次数量动态草案;
 
 struct 新事实字段保护变化 final {
     基础字段关系 修改前;
@@ -41,6 +42,26 @@ struct 新状态强时间 final {
     新状态时间语义 语义 = 新状态时间语义::实例绝对UTC;
     std::int64_t 纳秒 = 0;
     friend bool operator==(const 新状态强时间&, const 新状态强时间&) = default;
+};
+
+struct 新候选首次接收发生 final {
+    稳定编码 窗口, 场景, 原消息;
+    新状态强时间 事实时间;
+};
+struct 新候选首次数量状态输入 final {
+    新候选首次接收发生 发生;
+    稳定编码 数量特征, 类型根, 最终父概念;
+};
+struct 新候选首次数量状态草案 final {
+    稳定编码 前状态, 数量特征;
+    基础组内节点引用 后状态槽;
+    新状态强时间 前事实时间, 后事实时间;
+    std::int64_t 后首次形成UTC, 原引用次数;
+    基础字段关系 前计数字段;
+};
+struct 新候选首次数量状态准备结果 final {
+    基础持久状态 状态;
+    std::optional<新候选首次数量状态草案> 草案;
 };
 
 struct 新候选首次正文状态输入 final {
@@ -69,12 +90,6 @@ struct 新候选首次正文状态材料 final {
     std::int64_t 首次形成UTC;
     基础候选节点凭据 状态凭据;
 };
-struct 新候选首次正文状态结果 final {
-    基础持久状态 状态;
-    std::optional<新候选首次正文状态材料> 材料;
-    std::optional<新候选正文已核未知前态> 已核未知前态;
-};
-
 struct 新状态持久派生信息 final {
     稳定编码 特征类型根, 发生场景;
     std::int64_t 首次形成UTC;
@@ -247,6 +262,18 @@ private:
     friend class 新_自然语言世界树类;
     friend class 新_外设世界树类;
     friend class 新_场景类;
+    新候选首次数量状态准备结果 准备候选首次数量状态(
+        const std::shared_ptr<const 基础持久视图>&, const 基础持久追加候选&,
+        const 新候选首次数量状态输入&, 基础节点组追加请求&) const noexcept;
+    基础持久状态 确认候选首次数量状态引用(
+        const std::shared_ptr<const 基础持久视图>&, const 基础持久追加候选&,
+        const 新候选首次数量状态输入&, 稳定编码 状态列表键,
+        const 新候选首次数量状态草案&, const 新候选首次数量动态草案&,
+        基础节点组追加请求&) const noexcept;
+    基础持久状态 读取候选首次数量状态(
+        const std::shared_ptr<const 基础持久视图>&, const 基础持久追加候选&,
+        const 新候选首次数量状态草案&, const 基础候选节点凭据& 后状态,
+        稳定编码 实际前态项, 稳定编码 实际后态项, 稳定编码 实际场景, 稳定编码 状态列表键) const noexcept;
     新候选首次正文状态准备结果 准备候选首次正文状态(
         const std::shared_ptr<const 基础持久视图>& 原视图, const 基础持久追加候选& 候选,
         const 新候选首次正文状态输入& 输入, const 新候选接收顶层特征材料& 顶层,

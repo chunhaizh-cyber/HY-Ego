@@ -7,12 +7,15 @@
 
 #include <algorithm>
 #include <array>
+#include <chrono>
 #include <limits>
 #include <map>
 #include <mutex>
 #include <set>
+#include <span>
 #include <string_view>
 #include <thread>
+#include <type_traits>
 
 namespace 海中鱼巣 {
 namespace {
@@ -63,6 +66,78 @@ constexpr std::array<原子动态自键, 10> 原子动态自键组{{
     {"HY-Ego/4211/动态概念字段/v1", &动态概念字段},
     {"HY-Ego/4211/动态被引用次数字段/v1", &动态被引用次数字段},
 }};
+constexpr std::string_view 动态首次形成UTC标记 = "HY-Ego/4211/动态首次形成UTC字段/v1";
+
+std::array<基础组内初始字段, 7> 首次数量动态字段(const 新候选首次数量动态结构& 结构,
+    稳定编码 窗口, 基础组内字段内容 前项, 基础组内字段内容 后项, std::int64_t 首次形成UTC,
+    std::int64_t 引用次数) {
+    const auto& 键 = 结构.键;
+    return {{{键[0], 键[1]}, {键[2], 基础值{static_cast<std::int64_t>(新动态种类::原子)}},
+        {键[3], 窗口}, {键[4], std::move(前项)}, {键[4], std::move(后项)},
+        {键[9], 基础值{引用次数}}, {结构.首次形成UTC键, 基础值{首次形成UTC}}}};
+}
+
+std::array<基础组内初始字段, 3> 首次数量状态项字段(const 新候选首次数量动态结构& 结构,
+    std::int64_t 顺序, 基础组内字段内容 状态) {
+    const auto& 键 = 结构.键;
+    return {{{键[0], 键[5]}, {键[6], 基础值{顺序}}, {键[7], std::move(状态)}}};
+}
+
+bool 是数量状态对(const 新候选首次数量状态输入& 输入, const 新候选首次数量状态草案& 状态) noexcept {
+    const auto& 发生 = 输入.发生;
+    return 有效(发生.窗口) && 有效(发生.场景) && 有效(发生.原消息)
+        && 有效(输入.数量特征) && 有效(输入.类型根) && 有效(输入.最终父概念)
+        && 有效(状态.前状态) && 输入.数量特征 == 状态.数量特征
+        && 状态.前事实时间.语义 == 新状态时间语义::实例绝对UTC && 状态.前事实时间.纳秒 >= 0
+        && 状态.后事实时间 == 发生.事实时间 && 状态.后事实时间.语义 == 新状态时间语义::实例绝对UTC
+        && 状态.后事实时间.纳秒 > 状态.前事实时间.纳秒 && 状态.后首次形成UTC >= 0;
+}
+
+bool 首次数量请求字段相符(const 基础组内新节点& 节点, std::span<const 基础组内初始字段> 预期) {
+    if (节点.自键标记 || 节点.待解析U64字段 || 节点.字段组.size() != 预期.size()) return false;
+    return std::ranges::all_of(预期, [&](const auto& 应有) {
+        return std::ranges::count_if(节点.字段组, [&](const auto& 实际) {
+            if (实际.字段节点 != 应有.字段节点) return false;
+            return std::visit([&](const auto& 内容) {
+                using T = std::decay_t<decltype(内容)>;
+                const auto* 读回 = std::get_if<T>(&实际.内容);
+                if constexpr (std::is_same_v<T, 基础组内节点引用>) return 读回 && 读回->索引 == 内容.索引;
+                else return 读回 && *读回 == 内容;
+            }, 应有.内容);
+        }) == 1;
+    });
+}
+
+bool 首次数量候选字段相符(const 基础节点结构& 节点, std::span<const 基础组内初始字段> 预期) {
+    if (节点.字段组.size() != 预期.size()) return false;
+    return std::ranges::all_of(预期, [&](const auto& 应有) {
+        return std::ranges::count_if(节点.字段组, [&](const auto& 实际) {
+            if (实际.所属节点 != 节点.节点.编码 || !有效(实际.编码) || 实际.字段节点 != 应有.字段节点)
+                return false;
+            return std::visit([&](const auto& 内容) {
+                using T = std::decay_t<decltype(内容)>;
+                if constexpr (std::is_same_v<T, 基础组内节点引用>) return false;
+                else return 实际.内容 == 基础字段内容{内容};
+            }, 应有.内容);
+        }) == 1;
+    });
+}
+
+std::size_t 首次数量请求槽引用数(const 基础节点组追加请求& 请求, 基础组内节点引用 目标) {
+    const auto 指向目标 = [&](const auto& 内容) {
+        const auto* 槽 = std::get_if<基础组内节点引用>(&内容);
+        return 槽 && 槽->索引 == 目标.索引;
+    };
+    std::size_t 总数 = 0;
+    for (const auto& 字段 : 请求.追加字段组) 总数 += 指向目标(字段.内容);
+    for (const auto& 节点 : 请求.新节点组) {
+        for (const auto& 字段 : 节点.字段组) 总数 += 指向目标(字段.内容);
+        if (节点.待解析U64字段)
+            for (const auto& 元素 : 节点.待解析U64字段->元素组) 总数 += 指向目标(元素);
+    }
+    for (const auto& 边 : 请求.追加外部关系组) 总数 += 指向目标(边.源节点) + 指向目标(边.目标节点);
+    return 总数;
+}
 
 稳定编码 复合时间项字段{};
 稳定编码 复合时间项节点类型{};
@@ -537,6 +612,231 @@ bool 新_动态类::初始化() noexcept {
     } catch (const std::bad_alloc&) { return {S::资源失败}; }
     catch (const std::length_error&) { return {S::资源失败}; }
     catch (...) { return {S::内部不一致}; }
+}
+
+基础结构操作状态 新_动态类::登记冷建动态首次形成UTC键() noexcept {
+    using S = 基础结构操作状态;
+    using A = 基础节点组追加状态;
+    try {
+        std::lock_guard 锁(新动态互斥);
+        if (基础持久运行包::读取已绑定会话(全局基础数据集) || !结构仍存在()) return S::入口拒绝;
+        基础节点组追加请求 请求;
+        基础组内新节点 新键;
+        新键.自键标记 = std::string(动态首次形成UTC标记);
+        请求.新节点组.push_back(std::move(新键));
+        const auto 已登记 = 全局基础数据集.原子追加节点组(请求);
+        if (已登记.状态 == A::资源失败) return S::资源失败;
+        if (已登记.状态 != A::已完成 || 已登记.新节点组.size() != 1
+            || 已登记.新节点初始字段关系组.size() != 1
+            || 已登记.新节点初始字段关系组.front().size() != 1) return S::内部不一致;
+        const auto 键 = 已登记.新节点组.front();
+        const auto 关系 = 已登记.新节点初始字段关系组.front().front();
+        if (!有效(键) || !有效(关系)) return S::内部不一致;
+        const auto 字段 = 全局基础数据集.查询字段(键, 键);
+        if (字段.size() != 1 || 字段.front().编码 != 关系 || 字段.front().所属节点 != 键
+            || 字段.front().字段节点 != 键
+            || 字段.front().内容 != 基础字段内容{基础值{std::string(动态首次形成UTC标记)}})
+            return S::内部不一致;
+        return S::已完成;
+    } catch (const std::bad_alloc&) { return S::资源失败; }
+    catch (const std::length_error&) { return S::资源失败; }
+    catch (...) { return S::内部不一致; }
+}
+
+基础结构自键读回 新_动态类::读取动态首次形成UTC键(const 基础持久视图& 视图) noexcept {
+    using S = 基础结构操作状态;
+    try {
+        const std::array 标记{动态首次形成UTC标记};
+        return 读取基础结构自键(视图, 标记);
+    } catch (const std::bad_alloc&) { return {S::资源失败}; }
+    catch (const std::length_error&) { return {S::资源失败}; }
+    catch (...) { return {S::内部不一致}; }
+}
+
+std::pair<基础持久状态, std::optional<新候选首次数量动态结构>> 新_动态类::读取候选首次数量动态结构(
+    const std::shared_ptr<const 基础持久视图>& 原视图, const 基础持久追加候选& 候选) const noexcept {
+    using S = 基础持久状态;
+    using B = 基础结构操作状态;
+    using R = std::pair<S, std::optional<新候选首次数量动态结构>>;
+    if (!原视图) return {S::入口拒绝, {}};
+    try {
+        const auto 会话 = 基础持久运行包::读取已绑定会话(全局基础数据集);
+        if (!会话) return {S::入口拒绝, {}};
+        const auto 基线 = 会话->核验候选基线(候选, 原视图);
+        if (基线 != S::已读取) return {基线, {}};
+        const auto 动态 = 读取恢复原子持久结构(*原视图);
+        const auto 概念 = 概念_动态类::读取恢复原子持久结构(*原视图);
+        const auto 时间键 = 读取动态首次形成UTC键(*原视图);
+        const auto 完成 = [&](S 状态) -> R {
+            const auto 末次 = 会话->核验候选基线(候选, 原视图);
+            return {末次 == S::已读取 ? 状态 : 末次, {}};
+        };
+        const std::array 状态组{动态.状态, 概念.状态, 时间键.状态};
+        if (std::ranges::find(状态组, B::资源失败) != 状态组.end()) return 完成(S::资源失败);
+        if (std::ranges::any_of(状态组, [](B 状态) { return 状态 != B::已完成 && 状态 != B::节点不存在; }))
+            return 完成(S::结构冲突);
+        std::array<稳定编码, 25> 已见{};
+        std::size_t 已见数量 = 0;
+        const auto 核键 = [&](const 基础结构自键读回& 组, std::size_t 数量) {
+            if (组.状态 == B::节点不存在) return 组.节点组.empty();
+            if (组.节点组.size() != 数量) return false;
+            for (const auto 编码 : 组.节点组) {
+                const auto 当前组 = std::span{已见}.first(已见数量);
+                if (!有效(编码) || std::ranges::find(当前组, 编码) != 当前组.end()) return false;
+                已见[已见数量++] = 编码;
+            }
+            return true;
+        };
+        if (!核键(动态, 10) || !核键(概念, 14) || !核键(时间键, 1)) return 完成(S::结构冲突);
+        if (已见数量 == 0 || (动态.状态 == B::已完成 && 概念.状态 == B::已完成 && 时间键.状态 == B::节点不存在))
+            return 完成(S::材料不完整);
+        if (已见数量 != 已见.size()) return 完成(S::结构冲突);
+        const auto 末次 = 会话->核验候选基线(候选, 原视图);
+        if (末次 != S::已读取) return {末次, {}};
+        新候选首次数量动态结构 结果{};
+        std::ranges::copy(动态.节点组, 结果.键.begin());
+        结果.首次形成UTC键 = 时间键.节点组.front();
+        return {S::已读取, 结果};
+    } catch (const std::bad_alloc&) { return {S::资源失败, {}}; }
+    catch (const std::length_error&) { return {S::资源失败, {}}; }
+    catch (...) { return {S::结构冲突, {}}; }
+}
+
+std::pair<基础持久状态, std::optional<新候选首次数量动态草案>> 新_动态类::准备候选首次数量动态(
+    const std::shared_ptr<const 基础持久视图>& 原视图, const 基础持久追加候选& 候选,
+    const 新候选首次数量动态结构& 结构, const 新候选首次数量状态输入& 输入,
+    const 新候选首次数量状态草案& 状态, 基础节点组追加请求& 请求) const noexcept {
+    using S = 基础持久状态;
+    if (!原视图 || !是数量状态对(输入, 状态) || 状态.后状态槽.索引 >= 请求.新节点组.size())
+        return {S::入口拒绝, {}};
+    try {
+        const auto 会话 = 基础持久运行包::读取已绑定会话(全局基础数据集);
+        if (!会话) return {S::入口拒绝, {}};
+        const auto 基线 = 会话->核验候选基线(候选, 原视图);
+        if (基线 != S::已读取) return {基线, {}};
+        if (!原视图->结构().查询节点(状态.前状态) || !原视图->结构().查询节点(输入.发生.窗口))
+            return {S::结构冲突, {}};
+        const auto UTC = std::chrono::duration_cast<std::chrono::nanoseconds>(
+            std::chrono::system_clock::now().time_since_epoch()).count();
+        if (UTC < 0 || !std::in_range<std::int64_t>(UTC)) return {S::结构冲突, {}};
+        const auto 首槽 = 请求.新节点组.size();
+        if (请求.新节点组.max_size() - 首槽 < 3) return {S::资源失败, {}};
+        新候选首次数量动态草案 草案{{首槽}, {首槽 + 1}, {首槽 + 2}, 结构.键[7], static_cast<std::int64_t>(UTC)};
+        const auto 动态字段 = 首次数量动态字段(结构, 输入.发生.窗口, 草案.前态项槽, 草案.后态项槽, 草案.首次形成UTC, 0);
+        const auto 前态项字段 = 首次数量状态项字段(结构, 0, 状态.前状态);
+        const auto 后态项字段 = 首次数量状态项字段(结构, 1, 状态.后状态槽);
+        std::array<基础组内新节点, 3> 新节点{};
+        新节点[0].字段组.assign(动态字段.begin(), 动态字段.end());
+        新节点[1].字段组.assign(前态项字段.begin(), 前态项字段.end());
+        新节点[2].字段组.assign(后态项字段.begin(), 后态项字段.end());
+        const auto 末次 = 会话->核验候选基线(候选, 原视图);
+        if (末次 != S::已读取) return {末次, {}};
+        const auto& 键 = 结构.键;
+        for (const auto 编码 : {键[0], 键[1], 键[2], 键[3], 键[4], 键[5], 键[6], 键[7], 键[9], 结构.首次形成UTC键})
+            请求.只读预期.节点组.push_back({编码});
+        请求.新节点组.reserve(首槽 + 新节点.size());
+        for (auto& 节点 : 新节点) 请求.新节点组.push_back(std::move(节点));
+        return {S::已读取, 草案};
+    } catch (const std::bad_alloc&) { return {S::资源失败, {}}; }
+    catch (const std::length_error&) { return {S::资源失败, {}}; }
+    catch (...) { return {S::结构冲突, {}}; }
+}
+
+基础持久状态 新_动态类::确认候选首次数量动态挂接(
+    const std::shared_ptr<const 基础持久视图>& 原视图, const 基础持久追加候选& 候选,
+    const 新候选首次数量动态结构& 结构, const 新候选首次数量状态输入& 输入,
+    const 新候选首次数量状态草案& 状态, const 新候选首次数量动态草案& 草案,
+    稳定编码 动态列表键, 基础节点组追加请求& 请求) const noexcept {
+    using S = 基础持久状态;
+    if (!原视图 || !是数量状态对(输入, 状态) || !有效(动态列表键)) return S::入口拒绝;
+    try {
+        const auto 会话 = 基础持久运行包::读取已绑定会话(全局基础数据集);
+        if (!会话) return S::入口拒绝;
+        const auto 基线 = 会话->核验候选基线(候选, 原视图);
+        if (基线 != S::已读取) return 基线;
+        const auto 槽数 = 请求.新节点组.size();
+        const auto& 键 = 结构.键;
+        if (状态.后状态槽.索引 >= 草案.动态槽.索引 || 草案.动态槽.索引 >= 槽数
+            || 草案.前态项槽.索引 != 草案.动态槽.索引 + 1 || 草案.前态项槽.索引 >= 槽数
+            || 草案.后态项槽.索引 != 草案.前态项槽.索引 + 1 || 草案.后态项槽.索引 >= 槽数
+            || 草案.首次形成UTC < 0 || 草案.状态引用键 != 键[7]) return S::结构冲突;
+        auto& 动态 = 请求.新节点组[草案.动态槽.索引];
+        const auto 动态字段 = 首次数量动态字段(结构, 输入.发生.窗口, 草案.前态项槽, 草案.后态项槽, 草案.首次形成UTC, 0);
+        const auto 前项字段 = 首次数量状态项字段(结构, 0, 状态.前状态);
+        const auto 后项字段 = 首次数量状态项字段(结构, 1, 状态.后状态槽);
+        if (!首次数量请求字段相符(动态, 动态字段)
+            || !首次数量请求字段相符(请求.新节点组[草案.前态项槽.索引], 前项字段)
+            || !首次数量请求字段相符(请求.新节点组[草案.后态项槽.索引], 后项字段)) return S::结构冲突;
+        const auto 挂接数 = std::ranges::count_if(请求.追加字段组, [&](const auto& 字段) {
+            const auto* 槽 = std::get_if<基础组内节点引用>(&字段.内容);
+            return 字段.所属节点 == 输入.发生.场景 && 字段.字段节点 == 动态列表键
+                && 槽 && 槽->索引 == 草案.动态槽.索引;
+        });
+        if (挂接数 != 1 || 首次数量请求槽引用数(请求, 草案.动态槽) != 1
+            || 首次数量请求槽引用数(请求, 草案.前态项槽) != 1
+            || 首次数量请求槽引用数(请求, 草案.后态项槽) != 1) return S::结构冲突;
+        const auto 末次 = 会话->核验候选基线(候选, 原视图);
+        if (末次 != S::已读取) return 末次;
+        const auto 计数 = std::ranges::find(动态.字段组, 键[9], &基础组内初始字段::字段节点);
+        计数->内容 = 基础值{std::int64_t{1}};
+        return S::已读取;
+    } catch (const std::bad_alloc&) { return S::资源失败; }
+    catch (const std::length_error&) { return S::资源失败; }
+    catch (...) { return S::结构冲突; }
+}
+
+基础持久状态 新_动态类::读取候选首次数量动态(
+    const std::shared_ptr<const 基础持久视图>& 原视图, const 基础持久追加候选& 候选,
+    const 新候选首次数量动态结构& 结构, const 新候选首次数量状态输入& 输入,
+    const 新候选首次数量状态草案& 状态, const 新候选首次数量动态草案& 草案,
+    const 基础候选节点凭据& 后状态, const 基础候选节点凭据& 动态,
+    const std::array<基础候选节点凭据, 2>& 状态项) const noexcept {
+    using S = 基础持久状态;
+    if (!原视图 || !是数量状态对(输入, 状态)) return S::入口拒绝;
+    try {
+        const auto 会话 = 基础持久运行包::读取已绑定会话(全局基础数据集);
+        if (!会话) return S::入口拒绝;
+        const auto 基线 = 会话->核验候选基线(候选, 原视图);
+        if (基线 != S::已读取) return 基线;
+        const auto D = 动态.编码(), 前项 = 状态项[0].编码(), 后项 = 状态项[1].编码(), 后态 = 后状态.编码();
+        const std::vector<稳定编码> 节点组{D, 前项, 后项, 后态};
+        if (草案.首次形成UTC < 0 || 草案.状态引用键 != 结构.键[7] || !原视图->结构().查询节点(状态.前状态)
+            || std::ranges::any_of(节点组, [&](稳定编码 节点) {
+                return !有效(节点) || 原视图->结构().查询节点(节点) || std::ranges::count(节点组, 节点) != 1;
+            })) return S::结构冲突;
+        const auto [读取状态, 读取] = 会话->读取候选节点组(候选, 节点组);
+        if (读取状态 != S::已读取) return 读取状态;
+        if (读取.节点组.size() != 节点组.size()) return S::结构冲突;
+        const auto 取快照 = [&](稳定编码 节点) -> const 基础联合节点快照& {
+            const auto 项 = std::ranges::find(读取.节点组, 节点, &基础联合节点读取项::查询节点);
+            if (项 == 读取.节点组.end() || !项->快照 || 项->快照->结构.节点.编码 != 节点) throw S::结构冲突;
+            return *项->快照;
+        };
+        const auto& 实际D = 取快照(D);
+        const auto& 实际前项 = 取快照(前项);
+        const auto& 实际后项 = 取快照(后项);
+        (void)取快照(后态);
+        const auto D字段 = 首次数量动态字段(结构, 输入.发生.窗口, 前项, 后项, 草案.首次形成UTC, 1);
+        const auto 前项字段 = 首次数量状态项字段(结构, 0, 状态.前状态);
+        const auto 后项字段 = 首次数量状态项字段(结构, 1, 后态);
+        if (!首次数量候选字段相符(实际D.结构, D字段) || !首次数量候选字段相符(实际前项.结构, 前项字段)
+            || !首次数量候选字段相符(实际后项.结构, 后项字段)) return S::结构冲突;
+        const auto 独占持有 = [&](稳定编码 项节点, const 基础联合节点快照& 项) {
+            if (项.入向字段组.size() != 1 || !项.入向外部关系组.empty() || !项.出向外部关系组.empty()) return false;
+            const auto& 持有 = 项.入向字段组.front();
+            return 有效(持有.编码) && 持有.所属节点 == D && 持有.字段节点 == 结构.键[4]
+                && 持有.内容 == 基础字段内容{项节点} && std::ranges::count(实际D.结构.字段组, 持有) == 1;
+        };
+        if (!实际D.入向外部关系组.empty() || !实际D.出向外部关系组.empty()
+            || 实际D.入向字段组.size() != 1 || !有效(实际D.入向字段组.front().编码)
+            || 实际D.入向字段组.front().所属节点 != 输入.发生.场景
+            || 实际D.入向字段组.front().内容 != 基础字段内容{D}
+            || !独占持有(前项, 实际前项) || !独占持有(后项, 实际后项)) return S::结构冲突;
+        return 会话->核验候选基线(候选, 原视图);
+    } catch (S 状态码) { return 状态码; }
+    catch (const std::bad_alloc&) { return S::资源失败; }
+    catch (const std::length_error&) { return S::资源失败; }
+    catch (...) { return S::结构冲突; }
 }
 
 新动态建立结果 新_动态类::建立原子动态(
