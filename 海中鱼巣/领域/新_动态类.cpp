@@ -11,6 +11,7 @@
 #include <map>
 #include <mutex>
 #include <set>
+#include <string_view>
 #include <thread>
 
 namespace 海中鱼巣 {
@@ -44,6 +45,25 @@ void 核对动态计数写入无准备() noexcept {
 稳定编码 动态状态节点字段{};
 稳定编码 动态概念字段{};
 稳定编码 动态被引用次数字段{};
+
+struct 原子动态自键 final {
+    std::string_view 标记;
+    const 稳定编码* 节点;
+};
+
+constexpr std::array<原子动态自键, 10> 原子动态自键组{{
+    {"HY-Ego/4211/动态节点类型字段/v1", &动态节点类型字段},
+    {"HY-Ego/4211/动态节点类型/v1", &动态节点类型},
+    {"HY-Ego/4211/动态种类字段/v1", &动态种类字段},
+    {"HY-Ego/4211/动态主题存在字段/v1", &动态主题存在字段},
+    {"HY-Ego/4211/动态状态项字段/v1", &动态状态项字段},
+    {"HY-Ego/4211/动态状态项节点类型/v1", &动态状态项节点类型},
+    {"HY-Ego/4211/动态状态项顺序字段/v1", &动态状态项顺序字段},
+    {"HY-Ego/4211/动态状态节点字段/v1", &动态状态节点字段},
+    {"HY-Ego/4211/动态概念字段/v1", &动态概念字段},
+    {"HY-Ego/4211/动态被引用次数字段/v1", &动态被引用次数字段},
+}};
+
 稳定编码 复合时间项字段{};
 稳定编码 复合时间项节点类型{};
 稳定编码 复合前状态字段{};
@@ -485,6 +505,38 @@ bool 新_动态类::初始化() noexcept {
     } catch (...) {
         return false;
     }
+}
+
+基础结构操作状态 新_动态类::发表已初始化原子持久自键() noexcept {
+    using S = 基础结构操作状态;
+    try {
+        std::lock_guard 锁(新动态互斥);
+        if (!结构仍存在()) return S::内部不一致;
+        std::array<基础自键定义, 原子动态自键组.size()> 定义{};
+        for (std::size_t i = 0; i < 定义.size(); ++i) {
+            const auto& 项 = 原子动态自键组[i];
+            定义[i] = {项.标记, *项.节点};
+        }
+        return 发表基础结构自键(全局基础数据集, 定义);
+    } catch (const std::bad_alloc&) { return S::资源失败; }
+    catch (const std::length_error&) { return S::资源失败; }
+    catch (...) { return S::内部不一致; }
+}
+
+基础结构自键读回 新_动态类::读取恢复原子持久结构(const 基础持久视图& 视图) noexcept {
+    using S = 基础结构操作状态;
+    try {
+        std::array<std::string_view, 原子动态自键组.size()> 标记{};
+        for (std::size_t i = 0; i < 标记.size(); ++i) 标记[i] = 原子动态自键组[i].标记;
+        auto 读回 = 读取基础结构自键(视图, 标记);
+        if (读回.状态 != S::节点不存在) return 读回;
+        const bool 有标记 = std::ranges::any_of(标记, [&](std::string_view 项) {
+            return !视图.查询自键标记(项).empty();
+        });
+        return {有标记 ? S::内部不一致 : S::节点不存在};
+    } catch (const std::bad_alloc&) { return {S::资源失败}; }
+    catch (const std::length_error&) { return {S::资源失败}; }
+    catch (...) { return {S::内部不一致}; }
 }
 
 新动态建立结果 新_动态类::建立原子动态(

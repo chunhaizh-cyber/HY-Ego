@@ -5,6 +5,7 @@
 #include <optional>
 #include <vector>
 
+#include "../核心/基础数据集.持久运行包.h"
 #include "新_状态类.h"
 #include "新_二次特征类.h"
 #include "概念_动态类.h"
@@ -216,6 +217,8 @@ public:
         const 概念_特征类& 特征概念服务) noexcept;
 
     bool 初始化() noexcept;
+    static 基础结构操作状态 发表已初始化原子持久自键() noexcept;
+    static 基础结构自键读回 读取恢复原子持久结构(const 基础持久视图&) noexcept;
 
     // 组合根启动线程前一次装配；借用者寿命覆盖所有真实动作调用。
     void 设置动作方法定义提供者(const 动作方法定义只读提供者&,

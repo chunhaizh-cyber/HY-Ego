@@ -12,6 +12,9 @@
 
 namespace 海中鱼巣 {
 
+struct 基础结构自键读回;
+class 基础持久视图;
+
 class 概念_存在类;
 struct 新事实追加保护增量;
 
@@ -119,6 +122,8 @@ public:
         概念_存在类* 动作存在概念读取 = nullptr) noexcept;
 
     bool 初始化() noexcept;
+    static 基础结构操作状态 发表已初始化原子持久自键() noexcept;
+    static 基础结构自键读回 读取恢复原子持久结构(const 基础持久视图&) noexcept;
     正式概念身份读取结果 读取正式概念身份保护(稳定编码) const noexcept override;
 
     // 仅由真实动作入口提交已核验的方法声明投影；不推断动作效果。
