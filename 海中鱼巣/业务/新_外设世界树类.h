@@ -225,6 +225,8 @@ public:
         const 基础持久视图& 视图, bool 与当前初始化登记核同);
     基础持久状态 恢复当前权威只读(const 基础持久视图&, 稳定编码 原外设根,
         稳定编码 词典批次类型根, 稳定编码 正式中文) noexcept;
+    基础持久状态 装入已提交首份外设只读结构(const 基础持久视图&, 稳定编码 原外设根,
+        稳定编码 词典批次类型根, 稳定编码 正式中文) noexcept;
     std::optional<稳定编码> 获取输出队列特征类型() const noexcept;
     std::optional<稳定编码> 获取接收消息特征类型() const noexcept;
     // 提供者借用本对象及事实服务；所有查询/在途回调结束后才可销毁本对象。
@@ -307,6 +309,8 @@ private:
         稳定编码 输出队列类型;
         friend bool operator==(const 外设持久只读结构&, const 外设持久只读结构&) = default;
     };
+    基础持久状态 核验并装入持久只读结构(const 基础持久视图&, 稳定编码 原外设根,
+        稳定编码 词典批次类型根, 稳定编码 正式中文, bool 核同冷建实例) noexcept;
     std::optional<新外设候选接收状态> 核验候选接收上下文已加锁(
         const std::shared_ptr<基础持久运行包>&, const std::shared_ptr<const 基础持久视图>&,
         const 基础持久追加候选&, const 外设持久只读结构* 已读结构 = nullptr) const;

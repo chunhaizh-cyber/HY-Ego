@@ -7870,6 +7870,27 @@ bool 普通应用上下文已成功装配() noexcept {
     }
 }
 
+基础持久状态 装入普通应用空仓首份外设读取(const 基础持久视图& 视图,
+    稳定编码 原外设根, 稳定编码 词典批次类型根) noexcept {
+    using namespace 普通应用装配内部;
+    using S = 基础持久状态;
+    try {
+        std::lock_guard 启停守卫(治理启停锁);
+        std::lock_guard 锁(上下文锁);
+        if (!上下文 || !上下文->装配结果 || !上下文->装配结果->成功() || 上下文->治理线程已启动)
+            return S::入口拒绝;
+        const auto& 外设结果 = 上下文->装配结果->外设世界树;
+        if (!上下文->中文语言节点 || !外设结果 || !外设结果->世界树根场景)
+            return S::材料不完整;
+        if (*外设结果->世界树根场景 != 原外设根)
+            return S::结构冲突;
+        return 上下文->外设世界树.装入已提交首份外设只读结构(
+            视图, 原外设根, 词典批次类型根, *上下文->中文语言节点);
+    } catch (const std::bad_alloc&) { return S::资源失败; }
+    catch (const std::length_error&) { return S::资源失败; }
+    catch (...) { return S::结构冲突; }
+}
+
 void 回收普通应用上下文() noexcept {
     using namespace 普通应用装配内部;
     // 有界停止即便未完成，原上下文析构仍保留最终join，不提前销毁依赖。
