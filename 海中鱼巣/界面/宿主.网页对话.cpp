@@ -1057,7 +1057,7 @@ body{display:block;background:#0e1520}main{width:min(1760px,96vw);margin:20px au
 </head>
 <body>
 <main>
-<header><div><h1>海中鱼巣 · 运行控制台</h1><div class="muted">正式数据只读投影 · 交互与治理分账</div></div><div><div id="control-status">控制快照：等待首次采集</div><span class="status" id="status">正在访问本机服务</span></div></header>
+<header><div><h1>海中鱼巣 · 运行控制台</h1><div class="muted">正式数据只读投影 · 交互与治理分账</div></div><div><div id="control-status">控制快照：等待首次采集</div><button id="start-interaction" type="button">开始交互</button> <span class="status" id="status" role="status">点击开始交互以加载运行数据</span></div></header>
 <section class="overview" id="overview"><div class="notice">运行总览等待正式快照；不以页面可达表示业务正常。</div></section>
 <div id="control-meta" class="muted">分项只读，非跨服务原子快照；采集时间不是业务推进时间。</div>
 <div class="workspace">
@@ -1068,7 +1068,7 @@ body{display:block;background:#0e1520}main{width:min(1760px,96vw);margin:20px au
 <span id="interaction-confirm-status" aria-live="polite"></span>
 <section id="messages"><div class="empty">尚无对话消息</div></section>
 <div><button type="button" class="secondary" id="expression-generate" disabled>生成文字</button> <span id="expression-status" aria-live="polite"></span><pre id="expression-text" hidden></pre></div>
-<form id="form"><div id="reply-selection" hidden><span id="reply-selection-text" aria-live="polite"></span> <button type="button" class="secondary" id="cancel-reply">取消回复</button></div><textarea id="input" maxlength="1048576" placeholder="输入消息；Enter发送，Shift+Enter换行"></textarea><button type="submit">发送</button><button type="button" class="secondary" id="close">结束</button><footer>网页接收成功只表示消息进入当前交互宿主，不表示任务完成或需求满足。</footer></form>
+<form id="form"><div id="reply-selection" hidden><span id="reply-selection-text" aria-live="polite"></span> <button type="button" class="secondary" id="cancel-reply">取消回复</button></div><textarea id="input" maxlength="1048576" placeholder="输入消息；Enter发送，Shift+Enter换行" disabled></textarea><button type="submit" disabled>发送</button><button type="button" class="secondary" id="close">结束</button><footer>网页接收成功只表示消息进入当前交互宿主，不表示任务完成或需求满足。</footer></form>
 <section id="output-control" style="padding:14px;border-top:1px solid #304157">
 <h2>控制台提交输出</h2>
 <p class="notice">操作员供稿：将正文提交到当前窗口的正式输出队列。不是交互入站，不表示自我自主生成意图，不生成需求或本能动作。对话历史中的出站方向也不证明内容自主生成。</p>
@@ -1234,7 +1234,6 @@ controlDetail();controlLearning(snapshot);controlMethodDirectory(snapshot);contr
 function controlRetainSections(snapshot){const retain=(block,previous)=>{if(block?.status==='已取得'){block.lastSuccessfulAt=snapshot.readCompletedAt;}else if(block&&Array.isArray(previous?.items)){block.items=previous.items;block.retained=true;block.lastSuccessfulAt=previous.lastSuccessfulAt||controlSnapshot.readCompletedAt;for(const key of ['thread','queuedCount','runningCount','awaitingAcknowledgementCount','latestEvidenceAt','root'])if(key in previous)block[key]=previous[key];block.reason=(block.reason||'本次读取未完成')+'；本区块保留上次成功材料，采集于 '+block.lastSuccessfulAt;}};for(const key of ['demands','tasks','timeline','methodCatalog','missingMethods'])retain(snapshot[key],controlSnapshot?.[key]);retain(snapshot.learning?.workSnapshot,controlSnapshot?.learning?.workSnapshot);return snapshot;}
 async function controlRefresh(){if(controlRefreshing||controlClosed)return;controlRefreshing=true;const abort=new AbortController();controlAbort=abort;const timer=setTimeout(()=>abort.abort(),4000);try{const response=await fetch(base+'/api/control',{cache:'no-store',signal:abort.signal});if(!response.ok)throw new Error('HTTP '+response.status);const data=await response.json();if(typeof data.status!=='string'||typeof data.sequence!=='string'||typeof data.ageMs!=='string')throw new Error('快照结构不一致');controlStatus.textContent='控制快照：'+data.status+' · #'+data.sequence+' · 距采集 '+data.ageMs+' ms'+(data.collecting?' · 正在采集':'')+(data.stale?' · 快照已陈旧':'');controlStatus.className=data.stale||data.status==='采集失败'?'warning':'';if(data.snapshot!==null)controlRender(controlRetainSections(data.snapshot));}catch(error){controlStatus.textContent='控制快照读取失败：'+(error.name==='AbortError'?'请求超时':error.message)+'；保留上次显示，不影响消息交互';controlStatus.className='warning';}finally{clearTimeout(timer);if(controlAbort===abort)controlAbort=null;controlRefreshing=false;if(!controlClosed)setTimeout(controlRefresh,2000);}}
 window.addEventListener('pagehide',()=>{controlClosed=true;controlAbort?.abort();outputClosed=true;outputReady=false;renderInteractionConfirm();outputSubmitAbort?.abort();outputStateAbort?.abort();renderOutputReceipts();});
-controlRefresh();
 const replySelectionBox=document.getElementById('reply-selection');
 const replySelectionText=document.getElementById('reply-selection-text');
 let selectedReply=null;
@@ -1365,8 +1364,16 @@ serviceForm.addEventListener('submit',async event=>{event.preventDefault();if(se
 serviceRefresh.addEventListener('click',async()=>{if(!requestId||serviceBusy)return;serviceBusy=true;try{displayPartial(await partialRequest());}catch(error){serviceStatus.textContent=error.message;}finally{serviceBusy=false;}});
 document.getElementById('service-new').addEventListener('click',()=>{if(serviceBusy)return;serviceForm.reset();requestId=null;sourceId=crypto.randomUUID();serviceRefresh.disabled=true;invalidatePreview();selectServiceMode();});
 serviceConfirm.addEventListener('click',async()=>{if(!previewId||serviceBusy)return;const confirming=previewId;previewId=null;serviceBusy=true;serviceConfirm.disabled=true;serviceSubmit.disabled=true;serviceFields.disabled=true;try{const data=await serviceRequest('confirm',new URLSearchParams({preview:confirming}));displayServiceInfo(data.info);serviceStatus.textContent='内容已确认；'+deliveryText(data.delivery);if(requestId){try{displayPartial(await partialRequest(),data.delivery);}catch(error){serviceStatus.textContent='内容已确认；'+deliveryText(data.delivery)+' 材料刷新失败：'+error.message;}}}catch(error){serviceStatus.textContent=error.message+'；原要求保留，可刷新状态。';}finally{serviceBusy=false;serviceSubmit.disabled=false;serviceFields.disabled=false;selectServiceMode();}});
-loadServiceOptions();
-poll();
+const startInteraction=document.getElementById('start-interaction');
+startInteraction.addEventListener('click',()=>{
+    startInteraction.hidden=true;
+    status.textContent='正在访问本机服务';
+    input.disabled=false;
+    form.querySelector('button[type=submit]').disabled=false;
+    controlRefresh();
+    loadServiceOptions();
+    poll();
+},{once:true});
 </script>
 </body>
 </html>)HTML";
@@ -2264,9 +2271,9 @@ bool 释放网页对话框出站占用(const 网页对话框目标& 目标,
             std::ofstream 会话旁路("D:/TEMP/海中鱼巣/last-session-url.txt", std::ios::trunc);
             if (会话旁路) 会话旁路 << 浏览器地址 << std::flush;
         } catch (...) {}
-        // 不自动打开浏览器：页面轮询会在单线程 accept 上与启动期任务承接争用外设/场景锁，导致入站饿死甚至死锁。
-        // 会话地址已写入旁路文件，由外部按同一 /api/messages 契约提交。
-        (void)浏览器地址;
+        // 完整控制台先展示页面，等用户点击开始交互才请求运行数据。
+        if (外设.模式 == 网页外设运行模式::完整 && !启动系统浏览器(浏览器地址))
+            return {网页对话宿主状态::浏览器启动失败};
 
         bool 请求结束 = false;
         while (停止请求 == 0 && !请求结束) {
