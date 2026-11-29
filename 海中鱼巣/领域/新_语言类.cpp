@@ -111,10 +111,7 @@ bool 发表语言结构自键() {
     return 发表基础结构自键(全局基础数据集, 定义) == 基础结构操作状态::已完成;
 }
 
-void 清除暖语言组织键() noexcept;
-
 void 清除语言恢复绑定() noexcept {
-    清除暖语言组织键();
     for (const auto& 项 : 语言结构键组) *项.节点 = {};
     自然语言组织根节点 = {};
     语言组织根节点 = {};
@@ -142,38 +139,6 @@ enum class 语言分界键 : std::size_t {
     接收候选采用登记, 正式依据采用登记, 接收准入采用登记, 总数
 };
 std::array<稳定编码, static_cast<std::size_t>(语言分界键::总数)> 语言分界句柄{};
-constexpr std::array<std::string_view, 语言分界句柄.size()> 分界暖自键{
-    "HY-Ego/普通应用暖装配/语言分界/角色/v1",
-    "HY-Ego/普通应用暖装配/语言分界/所属语言组织/v1",
-    "HY-Ego/普通应用暖装配/语言分界/来源消息/v1",
-    "HY-Ego/普通应用暖装配/语言分界/来源根范围/v1",
-    "HY-Ego/普通应用暖装配/语言分界/来源根路径/v1",
-    "HY-Ego/普通应用暖装配/语言分界/来源正文材料/v1",
-    "HY-Ego/普通应用暖装配/语言分界/来源登记/v1",
-    "HY-Ego/普通应用暖装配/语言分界/范围登记/v1",
-    "HY-Ego/普通应用暖装配/语言分界/范围来源/v1",
-    "HY-Ego/普通应用暖装配/语言分界/范围语言/v1",
-    "HY-Ego/普通应用暖装配/语言分界/范围合同/v1",
-    "HY-Ego/普通应用暖装配/语言分界/范围场景/v1",
-    "HY-Ego/普通应用暖装配/语言分界/范围区间/v1",
-    "HY-Ego/普通应用暖装配/语言分界/范围候选F/v1",
-    "HY-Ego/普通应用暖装配/语言分界/范围依据F/v1",
-    "HY-Ego/普通应用暖装配/语言分界/范围结果F/v1",
-    "HY-Ego/普通应用暖装配/语言分界/范围准入F/v1",
-    "HY-Ego/普通应用暖装配/语言分界/范围材料登记/v1",
-    "HY-Ego/普通应用暖装配/语言分界/材料范围/v1",
-    "HY-Ego/普通应用暖装配/语言分界/材料定义/v1",
-    "HY-Ego/普通应用暖装配/语言分界/范围采用登记/v1",
-    "HY-Ego/普通应用暖装配/语言分界/采用来源/v1",
-    "HY-Ego/普通应用暖装配/语言分界/采用种类/v1",
-    "HY-Ego/普通应用暖装配/语言分界/采用材料/v1",
-    "HY-Ego/普通应用暖装配/语言分界/采用特征类型/v1",
-    "HY-Ego/普通应用暖装配/语言分界/采用特征/v1",
-    "HY-Ego/普通应用暖装配/语言分界/采用状态/v1",
-    "HY-Ego/普通应用暖装配/语言分界/采用状态时间/v1",
-    "HY-Ego/普通应用暖装配/语言分界/接收候选采用登记/v1",
-    "HY-Ego/普通应用暖装配/语言分界/正式依据采用登记/v1",
-    "HY-Ego/普通应用暖装配/语言分界/接收准入采用登记/v1"};
 std::atomic<std::uint64_t> 分界身份范围{0};
 std::mutex 新语言分界采用互斥;
 constexpr std::int64_t 首个分界材料角色 = 3;
@@ -340,7 +305,6 @@ struct 分界来源记录 final {
 struct 分界来源闭包 final {
     基础节点结构 语言组织;
     std::vector<分界来源记录> 来源组;
-    std::vector<基础只读字段集合预期> 句柄字段保护;
 };
 // 只在本文件传递正常的中性前提变化，不进入工程异常或业务值域。
 struct 分界前提变化 final {};
@@ -403,16 +367,9 @@ void 核验分界组织(const 基础联合节点快照& 根) {
 
 void 核验分界基础批(const 基础联合节点查询结果& 批) {
     核验分界组织(取分界快照(批, 语言组织根节点));
-    for (std::size_t i = 0; i < 语言分界句柄.size(); ++i) {
-        const auto 键 = 语言分界句柄[i];
-        const auto& 字段组 = 取分界快照(批, 键).结构.字段组;
-        if (字段组.empty()) continue;
-        const auto* 值 = std::get_if<基础值>(&字段组.front().内容);
-        const auto* 文本 = 值 ? std::get_if<std::string>(&值->材料) : nullptr;
-        if (字段组.size() != 1 || 字段组.front().所属节点 != 键 || 字段组.front().字段节点 != 键
-            || !文本 || *文本 != 分界暖自键[i])
-            throw std::logic_error("preunderstanding source schema key has unexpected fields");
-    }
+    for (const auto 键 : 语言分界句柄)
+        if (!取分界快照(批, 键).结构.字段组.empty())
+            throw std::logic_error("preunderstanding source schema key has own fields");
 }
 
 bool 分界结构就绪已加锁() {
@@ -505,9 +462,7 @@ std::vector<稳定编码> 读取分界登记(const 基础节点结构& 根) {
     const auto& 根 = 取分界快照(批, 语言组织根节点).结构;
     if (读取分界登记(根) != 登记)
         throw std::logic_error("preunderstanding source registry changed under language lock");
-    分界来源闭包 结果{根, {}, {}};
-    for (const auto 键 : 语言分界句柄)
-        结果.句柄字段保护.push_back({键, std::nullopt, {}, 取分界快照(批, 键).结构.字段组});
+    分界来源闭包 结果{根, {}};
     std::set<std::tuple<稳定编码, std::uint64_t, std::uint64_t, std::vector<std::int64_t>>> 来源键组;
     for (const auto 节点 : 登记) {
         auto 来源 = 解析分界来源(取分界快照(批, 节点).结构);
@@ -624,9 +579,9 @@ void 访问分界来源(const 新接收认知来源键& 来源, const 新语言�
     请求.追加字段组.push_back({语言组织根节点, 分界键(语言分界键::来源登记), 基础组内节点引用{0}});
     请求.预期既有节点组.push_back(闭包.语言组织);
     请求.只读预期 = 读取.发布前提;
-    for (const auto& 字段 : 闭包.句柄字段保护) {
-        请求.只读预期.节点组.push_back({字段.节点});
-        请求.只读预期.字段集合组.push_back(字段);
+    for (const auto 键 : 语言分界句柄) {
+        请求.只读预期.节点组.push_back({键});
+        请求.只读预期.字段集合组.push_back({键, std::nullopt, {}, {}});
     }
     const auto 发表 = 全局基础数据集.原子追加节点组(请求);
     if (发表.状态 == 基础节点组追加状态::预期不符) { 结果.状态 = 状态::前提已变化; return; }
@@ -806,11 +761,7 @@ bool 新_语言类::严格UTF8字节串有效(const std::string& 文本) noexcep
 
 新_语言类::~新_语言类() noexcept {
     std::lock_guard 锁(新语言互斥);
-    if (语言恢复所有者 == this) {
-        语言分界句柄.fill({});
-        分界身份范围.store(0, std::memory_order_release);
-        清除语言恢复绑定();
-    }
+    if (语言恢复所有者 == this) 清除语言恢复绑定();
 }
 
 基础持久状态 新_语言类::恢复当前权威(const 基础持久视图& 视图) noexcept {
@@ -996,49 +947,6 @@ namespace {
     } catch (...) {
         return S::内部不一致;
     }
-}
-
-基础结构操作状态 新_语言类::发表分界暖结构自键() const noexcept {
-    using S = 基础结构操作状态;
-    try {
-        std::lock_guard 锁(新语言互斥);
-        if (!分界结构就绪已加锁()) return S::入口拒绝;
-        std::array<基础自键定义, 分界暖自键.size()> 定义{};
-        for (std::size_t i = 0; i < 定义.size(); ++i) 定义[i] = {分界暖自键[i], 语言分界句柄[i]};
-        return 发表基础结构自键(全局基础数据集, 定义);
-    } catch (const std::bad_alloc&) { return S::资源失败; }
-    catch (...) { return S::内部不一致; }
-}
-
-基础持久状态 新_语言类::装回分界暖结构自键(const 基础持久视图& 视图, bool 核验冷建) noexcept {
-    using P = 基础持久状态;
-    using S = 基础结构操作状态;
-    try {
-        const auto 键 = 读取基础结构自键(视图, 分界暖自键);
-        if (键.状态 == S::节点不存在) return P::材料不完整;
-        if (键.状态 == S::资源失败) return P::资源失败;
-        if (键.状态 != S::已完成 || 键.节点组.size() != 分界暖自键.size()) return P::结构冲突;
-        std::lock_guard 锁(新语言互斥);
-        if (核验冷建)
-            return std::ranges::equal(键.节点组, 语言分界句柄) ? P::已读取 : P::结构冲突;
-        const auto 会话 = 基础持久运行包::读取已绑定会话(全局基础数据集);
-        if (!会话 || 语言恢复所有者 != this) return P::入口拒绝;
-        if (会话->读取().get() != &视图) return P::前提已变化;
-        if (std::ranges::any_of(语言分界句柄, 有效)) return P::结构冲突;
-        std::ranges::copy(键.节点组, 语言分界句柄.begin());
-        try {
-            const bool 已核验 = 分界结构就绪已加锁();
-            const bool 同视图 = 会话->读取().get() == &视图;
-            if (已核验 && 同视图) return P::已读取;
-            语言分界句柄.fill({});
-            return 同视图 ? P::结构冲突 : P::前提已变化;
-        } catch (...) {
-            语言分界句柄.fill({});
-            throw;
-        }
-    } catch (const std::bad_alloc&) { return P::资源失败; }
-    catch (const std::length_error&) { return P::资源失败; }
-    catch (...) { return P::结构冲突; }
 }
 
 新语言分界工程状态 新_语言类::初始化分界结构() {
@@ -7018,68 +6926,6 @@ enum class 组织键 : std::size_t { 登记根,类型,序号,值,引用,子项,�
     指代关系组,指代关系F,指代实例归属,指代值分支,指代成员保护,指代关系格式,原消息角色依据,正式发送原文登记,已发原提问证据,整数所求规格,原提问内部场景,整数答复登记,有效答复,答复历史,
     答复单位,答复所求项,答复关系概念,答复前版,答复原提问,答复指明原整数,开放域答复资格,场景需求主体,场景需求内部场景,场景需求解释,场景需求特征概念,场景期望值答复,总数 };
 std::array<稳定编码,static_cast<std::size_t>(组织键::总数)> 组织句柄{};
-constexpr std::array<std::string_view, 组织句柄.size()> 语言组织暖自键{
-    "HY-Ego/普通应用暖装配/语言组织/登记根/v1",
-    "HY-Ego/普通应用暖装配/语言组织/类型/v1",
-    "HY-Ego/普通应用暖装配/语言组织/序号/v1",
-    "HY-Ego/普通应用暖装配/语言组织/值/v1",
-    "HY-Ego/普通应用暖装配/语言组织/引用/v1",
-    "HY-Ego/普通应用暖装配/语言组织/子项/v1",
-    "HY-Ego/普通应用暖装配/语言组织/知识登记/v1",
-    "HY-Ego/普通应用暖装配/语言组织/出站登记/v1",
-    "HY-Ego/普通应用暖装配/语言组织/场景/v1",
-    "HY-Ego/普通应用暖装配/语言组织/来源/v1",
-    "HY-Ego/普通应用暖装配/语言组织/组织知识/v1",
-    "HY-Ego/普通应用暖装配/语言组织/原文/v1",
-    "HY-Ego/普通应用暖装配/语言组织/含义网/v1",
-    "HY-Ego/普通应用暖装配/语言组织/定义/v1",
-    "HY-Ego/普通应用暖装配/语言组织/场景信息登记/v1",
-    "HY-Ego/普通应用暖装配/语言组织/自我写入登记/v1",
-    "HY-Ego/普通应用暖装配/语言组织/问题登记/v1",
-    "HY-Ego/普通应用暖装配/语言组织/答案/v1",
-    "HY-Ego/普通应用暖装配/语言组织/答案来源/v1",
-    "HY-Ego/普通应用暖装配/语言组织/词典材料登记/v1",
-    "HY-Ego/普通应用暖装配/语言组织/词典材料组登记/v1",
-    "HY-Ego/普通应用暖装配/语言组织/词典归类解读/v1",
-    "HY-Ego/普通应用暖装配/语言组织/出站被询定位/v1",
-    "HY-Ego/普通应用暖装配/语言组织/采用篇章/v1",
-    "HY-Ego/普通应用暖装配/语言组织/篇章说话者/v1",
-    "HY-Ego/普通应用暖装配/语言组织/指代消解结果/v1",
-    "HY-Ego/普通应用暖装配/语言组织/指代当前依据/v1",
-    "HY-Ego/普通应用暖装配/语言组织/词头来源语言/v1",
-    "HY-Ego/普通应用暖装配/语言组织/词头规范化/v1",
-    "HY-Ego/普通应用暖装配/语言组织/词头批次/v1",
-    "HY-Ego/普通应用暖装配/语言组织/词头原包/v1",
-    "HY-Ego/普通应用暖装配/语言组织/词头语种/v1",
-    "HY-Ego/普通应用暖装配/语言组织/词头记录键/v1",
-    "HY-Ego/普通应用暖装配/语言组织/指代关系组/v1",
-    "HY-Ego/普通应用暖装配/语言组织/指代关系F/v1",
-    "HY-Ego/普通应用暖装配/语言组织/指代实例归属/v1",
-    "HY-Ego/普通应用暖装配/语言组织/指代值分支/v1",
-    "HY-Ego/普通应用暖装配/语言组织/指代成员保护/v1",
-    "HY-Ego/普通应用暖装配/语言组织/指代关系格式/v1",
-    "HY-Ego/普通应用暖装配/语言组织/原消息角色依据/v1",
-    "HY-Ego/普通应用暖装配/语言组织/正式发送原文登记/v1",
-    "HY-Ego/普通应用暖装配/语言组织/已发原提问证据/v1",
-    "HY-Ego/普通应用暖装配/语言组织/整数所求规格/v1",
-    "HY-Ego/普通应用暖装配/语言组织/原提问内部场景/v1",
-    "HY-Ego/普通应用暖装配/语言组织/整数答复登记/v1",
-    "HY-Ego/普通应用暖装配/语言组织/有效答复/v1",
-    "HY-Ego/普通应用暖装配/语言组织/答复历史/v1",
-    "HY-Ego/普通应用暖装配/语言组织/答复单位/v1",
-    "HY-Ego/普通应用暖装配/语言组织/答复所求项/v1",
-    "HY-Ego/普通应用暖装配/语言组织/答复关系概念/v1",
-    "HY-Ego/普通应用暖装配/语言组织/答复前版/v1",
-    "HY-Ego/普通应用暖装配/语言组织/答复原提问/v1",
-    "HY-Ego/普通应用暖装配/语言组织/答复指明原整数/v1",
-    "HY-Ego/普通应用暖装配/语言组织/开放域答复资格/v1",
-    "HY-Ego/普通应用暖装配/语言组织/场景需求主体/v1",
-    "HY-Ego/普通应用暖装配/语言组织/场景需求内部场景/v1",
-    "HY-Ego/普通应用暖装配/语言组织/场景需求解释/v1",
-    "HY-Ego/普通应用暖装配/语言组织/场景需求特征概念/v1",
-    "HY-Ego/普通应用暖装配/语言组织/场景期望值答复/v1"};
-void 清除暖语言组织键() noexcept { 组织句柄.fill({}); }
-
 稳定编码 组键(组织键 k){return 组织句柄[static_cast<std::size_t>(k)];}
 void 组织要求(bool ok){if(!ok)throw std::logic_error("表达组织知识或出站含义记录结构不一致");}
 struct 组织读取现场 {
@@ -7493,46 +7339,6 @@ std::optional<新出站具体表达信息> 读出站(组织读取现场& r,稳�
     return out;
 }
 } // namespace
-基础结构操作状态 新_语言类::发表语言组织暖结构自键() const noexcept {
-    using S = 基础结构操作状态;
-    try {
-        std::lock_guard 锁(新语言互斥);
-        std::array<基础自键定义, 语言组织暖自键.size()> 定义{};
-        for (std::size_t i = 0; i < 定义.size(); ++i) 定义[i] = {语言组织暖自键[i], 组织句柄[i]};
-        return 发表基础结构自键(全局基础数据集, 定义);
-    } catch (const std::bad_alloc&) { return S::资源失败; }
-    catch (...) { return S::内部不一致; }
-}
-
-基础持久状态 新_语言类::装回语言组织暖结构自键(const 基础持久视图& 视图, bool 核验冷建) noexcept {
-    using P = 基础持久状态;
-    using S = 基础结构操作状态;
-    try {
-        const auto 键 = 读取基础结构自键(视图, 语言组织暖自键);
-        if (键.状态 == S::节点不存在) return P::材料不完整;
-        if (键.状态 == S::资源失败) return P::资源失败;
-        if (键.状态 != S::已完成 || 键.节点组.size() != 组织句柄.size()) return P::结构冲突;
-        std::lock_guard 锁(新语言互斥);
-        if (核验冷建)
-            return std::ranges::equal(键.节点组, 组织句柄) ? P::已读取 : P::结构冲突;
-        const auto 会话 = 基础持久运行包::读取已绑定会话(全局基础数据集);
-        if (!会话 || 语言恢复所有者 != this) return P::入口拒绝;
-        if (会话->读取().get() != &视图) return P::前提已变化;
-        if (std::ranges::any_of(组织句柄, 有效)) return P::结构冲突;
-        for (std::size_t i = 1; i < 键.节点组.size(); ++i) {
-            const auto 读回 = 视图.结构().查询完整节点结构(键.节点组[i]);
-            if (读回.状态 == S::资源失败) return P::资源失败;
-            if (读回.状态 != S::已完成 || !读回.结构
-                || !语言知识暖键可识别(*读回.结构, 语言组织暖自键[i])) return P::结构冲突;
-        }
-        if (会话->读取().get() != &视图) return P::前提已变化;
-        std::ranges::copy(键.节点组, 组织句柄.begin());
-        return P::已读取;
-    } catch (const std::bad_alloc&) { return P::资源失败; }
-    catch (const std::length_error&) { return P::资源失败; }
-    catch (...) { return P::结构冲突; }
-}
-
 void 新_语言类::初始化表达组织知识结构(){
     std::lock_guard lock(新语言互斥);组织要求(结构仍存在());
     if(有效(组织句柄.front())){

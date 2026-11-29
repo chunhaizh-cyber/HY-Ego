@@ -29,12 +29,10 @@ class 语言分界本能运行服务 final : public 新本能语言分界运行�
 public:
     语言分界本能运行服务(新语言分界本能执行依赖, 稳定编码 范围, 稳定编码 自我范围,
         const std::array<稳定编码, 4>& 类型组) noexcept;
-    基础持久状态 核验正式登记(const 基础持久视图&) const noexcept;
     新本能函数本次条件结果对 运行语言片段分词(const 方法参数场景&) override;
     新本能函数本次条件结果对 运行词条准入(const 方法参数场景&) override;
 
 private:
-    新方法知识建立请求 构造登记声明(bool 准入) const;
     新本能函数本次条件结果对 登记方法(bool 准入, const 方法参数场景&);
     新本能函数本次条件结果对 执行分界分支(const 方法参数场景&, 新语言范围特征种类);
     bool 挂接并记录动作(std::optional<稳定编码> 当前场景, 稳定编码 任务, 稳定编码 执行, 稳定编码 动作);

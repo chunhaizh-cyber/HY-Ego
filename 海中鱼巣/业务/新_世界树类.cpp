@@ -1690,39 +1690,6 @@ constexpr std::array<std::string_view, 20> 本窗角色持久标记{
     return 读取基础结构自键(视图, 本窗角色持久标记);
 }
 
-基础持久状态 新_世界树类::恢复交互场景配置(const 基础持久视图& 视图,
-    稳定编码 参与自我, 稳定编码 参与交互者, 稳定编码 外设标识) noexcept {
-    using P = 基础持久状态;
-    using S = 基础结构操作状态;
-    try {
-        const auto 会话 = 基础持久运行包::读取已绑定会话(全局基础数据集);
-        if (!会话 || 会话->读取().get() != &视图) return P::前提已变化;
-        const auto 键 = 读取恢复本窗角色结构(视图);
-        if (键.状态 == S::节点不存在) return P::材料不完整;
-        if (键.状态 == S::资源失败) return P::资源失败;
-        if (键.状态 != S::已完成 || 键.节点组.size() != 本窗角色持久标记.size())
-            return P::结构冲突;
-        std::lock_guard 锁(新世界树互斥);
-        if (会话->读取().get() != &视图) return P::前提已变化;
-        if (!已初始化_ || !有效(参与自我) || !有效(参与交互者) || !有效(外设标识)
-            || 参与自我 == 参与交互者 || 参与自我类型_ || 参与交互者类型_ || 角色外设场景标识类型_)
-            return P::结构冲突;
-        std::copy_n(键.节点组.begin(), 原消息角色字段_.size(), 原消息角色字段_.begin());
-        const auto 认知起点 = 键.节点组.begin() + 原消息角色字段_.size();
-        std::copy_n(认知起点, 本窗身份认知字段_.size(), 本窗身份认知字段_.begin());
-        std::copy_n(认知起点 + 本窗身份认知字段_.size(), 本窗服务动作字段_.size(), 本窗服务动作字段_.begin());
-        参与自我类型_ = 参与自我;
-        参与交互者类型_ = 参与交互者;
-        角色外设场景标识类型_ = 外设标识;
-        return P::已读取;
-    } catch (const std::bad_alloc&) {
-        return P::资源失败;
-    } catch (const std::length_error&) {
-        return P::资源失败;
-    } catch (...) {
-        return P::结构冲突;
-    }
-}
 新原消息角色状态 新_世界树类::配置原消息角色事实(稳定编码 标识类型) noexcept {
     using S = 新原消息角色状态;
     try {

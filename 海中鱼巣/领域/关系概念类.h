@@ -4,8 +4,6 @@
 
 namespace 海中鱼巣 {
 
-class 基础持久视图;
-enum class 基础持久状态;
 class 新_语言类;
 class 新_词类;
 
@@ -13,10 +11,6 @@ class 新_词类;
 class 关系概念类 final {
 public:
     关系概念类() = default;
-    ~关系概念类();
-
-    基础结构操作状态 发表暖结构自键() const noexcept;
-    基础持久状态 装回暖结构自键(const 基础持久视图&, bool 核验冷建) noexcept;
 
     bool 初始化() noexcept;
     bool 已装配() const noexcept;
@@ -38,7 +32,6 @@ public:
 private:
     mutable std::recursive_mutex 互斥_;
     bool 已初始化_ = false;
-    bool 暖句柄已装入_ = false;
 };
 
 } // namespace 海中鱼巣
