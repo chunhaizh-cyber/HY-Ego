@@ -264,7 +264,14 @@ struct 新候选首次数量EC项保护 final {
     稳定编码 专属存在概念, 数量项, 具体概念关系;
 };
 
+struct 新候选首收集合EC项保护 final {
+    稳定编码 专属概念, 集合项;
+    基础字段关系 原具体概念字段;
+};
+
 struct 新候选窗EC顶层投影;
+struct 新候选首收集合F证明;
+struct 新候选首收集合FC材料;
 struct 新候选窗EC项更新依据 final {
     稳定编码 类型根, 原具体概念, 最终具体概念;
     std::optional<新候选首次数量EC项保护> 原数量项;
@@ -274,6 +281,14 @@ struct 新候选窗EC映射材料 final {
     稳定编码 窗口, 专属存在概念;
     bool 正文项已同步 = false, 数量项已同步 = false;
     std::vector<基础外部关系> 待解除语义上位;
+    bool 集合项已同步 = false;
+};
+struct 新候选首收窗EC准备材料 final {
+    新候选窗EC映射材料 预期结果;
+    std::array<std::array<稳定编码, 4>, 7> 最终投影;
+    基础联合节点快照 专属概念;
+    std::array<基础联合节点快照, 7> 期望项目;
+    std::vector<基础联合节点快照> 语义上位保护;
 };
 struct 新候选窗EC映射结果 final {
     基础持久状态 状态;
@@ -649,6 +664,19 @@ private:
     std::pair<基础持久状态, std::optional<新候选首次数量EC项保护>> 读取候选首次接收数量EC项(
         const std::shared_ptr<const 基础持久视图>& 原视图, const 基础持久追加候选& 候选,
         稳定编码 窗口, 稳定编码 专属存在概念, 稳定编码 数量类型根, 稳定编码 原零概念) const noexcept;
+    std::pair<基础持久状态, std::optional<新候选首收集合EC项保护>> 读取候选首收集合EC项(
+        const std::shared_ptr<const 基础持久视图>& 原视图, const 基础持久追加候选& 候选,
+        稳定编码 窗口, 稳定编码 专属概念, 稳定编码 类型根, 稳定编码 原空概念) const noexcept;
+    std::pair<基础持久状态, std::optional<新候选首收窗EC准备材料>> 准备候选首收窗EC映射(
+        const std::shared_ptr<const 基础持久视图>& 原视图, const 基础持久追加候选& 候选,
+        稳定编码 专属存在概念, const 新候选窗EC顶层投影& 实际投影,
+        const std::optional<新候选窗EC项更新依据>& 正文, const std::optional<新候选窗EC项更新依据>& 数量,
+        const 新候选首收集合F证明* 集合F, const 新候选首收集合FC材料* 集合FC,
+        const 新候选首收集合EC项保护* 集合原项,
+        基础节点组追加请求& 写入, std::vector<基础候选节点凭据>& 凭据) const noexcept;
+    新候选窗EC映射结果 读取候选首收窗EC映射(
+        const std::shared_ptr<const 基础持久视图>& 原视图, const 基础持久追加候选& 候选,
+        const 新候选首收窗EC准备材料& 准备) const noexcept;
     using 节点引用 = std::variant<稳定编码, 基础组内节点引用>;
     基础持久状态 准备开窗专属概念(const 基础持久视图&, 基础节点组追加请求&,
         const std::array<基础组内节点引用, 2>& 主体, const std::array<稳定编码, 9>& 类型,

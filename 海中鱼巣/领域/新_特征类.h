@@ -65,6 +65,11 @@ struct 新候选接收顶层特征项 final { 稳定编码 特征, 类型根; };
 using 新候选接收值引用 = std::variant<稳定编码, 基础候选节点凭据>;
 
 struct 新候选窗EC投影项 final { 稳定编码 特征, 类型根, 原具体概念, 最终具体概念; };
+struct 新候选首收集合F证明 final {
+    稳定编码 特征, 类型根, 原概念;
+    基础字段关系 原概念字段;
+    基础联合节点快照 实际特征;
+};
 struct 新候选窗EC顶层投影 final {
     稳定编码 窗口;
     std::array<新候选窗EC投影项, 7> 项;
@@ -939,6 +944,21 @@ private:
     新候选接收顶层特征结果 采用候选接收顶层特征(
         const std::shared_ptr<const 基础持久视图>& 原视图,
         基础持久追加候选& 候选, const 新候选接收顶层特征输入& 输入) const noexcept;
+    std::pair<基础持久状态, std::optional<新候选首收集合F证明>> 读取候选首收集合F(
+        const std::shared_ptr<const 基础持久视图>& 原视图, const 基础持久追加候选& 候选,
+        const 新候选首收集合事实& 事实, const 新候选接收顶层特征材料& 顶层) const noexcept;
+    基础持久状态 准备候选首收集合F改挂(
+        const std::shared_ptr<const 基础持久视图>& 原视图, const 基础持久追加候选& 候选,
+        const 新候选首收集合事实& 事实, const 新候选首收集合F证明& 特征,
+        const 新候选首收集合FC材料& 概念, 基础节点组追加请求& 请求) const noexcept;
+    基础持久状态 读取候选首收集合F改挂(
+        const std::shared_ptr<const 基础持久视图>& 原视图, const 基础持久追加候选& 候选,
+        const 新候选首收集合事实& 事实, const 新候选首收集合F证明& 特征,
+        const 新候选首收集合FC材料& 概念) const noexcept;
+    基础持久状态 核验候选首收集合F改挂(
+        const std::shared_ptr<const 基础持久视图>& 原视图, const 基础持久追加候选& 候选,
+        const 新候选首收集合事实& 事实, const 新候选首收集合F证明& 特征,
+        const 新候选首收集合FC材料& 概念, 基础节点组追加请求* 准备请求) const noexcept;
     新候选接收归组结果 准备候选接收特征归组(
         const std::shared_ptr<const 基础持久视图>& 原视图, const 基础持久追加候选& 候选,
         const 新候选接收顶层特征材料& 顶层) const noexcept;

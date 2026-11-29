@@ -24,6 +24,8 @@ class 新_存在类;
 class 新_特征类;
 class 新消息待发表凭据;
 class 新_模拟世界类;
+struct 新候选首收集合F证明;
+struct 新候选首收集合EC项保护;
 
 enum class 新持久消息集合保持键安装状态 : std::uint8_t {
     已存在 = 1, 已登记, 未绑定, 前提已变化, 结构冲突, 资源失败,
@@ -33,6 +35,33 @@ enum class 新持久消息集合保持键安装状态 : std::uint8_t {
 struct 新候选保持节点来源 final {
     基础候选封存片段 片段;
     std::size_t 槽;
+};
+
+struct 新候选首收集合事实 final {
+    稳定编码 窗口, 场景, 原消息, V0, V1, 保持记录;
+    新候选保持节点来源 消息来源, 保持来源;
+    std::optional<新候选保持节点来源> 新值来源;
+};
+
+enum class 新候选首收集合FC方式 : std::uint8_t { 原位扩大, 复用已有, 前段新建 };
+enum class 新候选首收集合未闭合原因 : std::uint8_t {
+    无, 保留引用未核齐, 最具体上位未定, 换挂范围待接续, 零引用叶待退出, 存在概念语义上位待解除
+};
+struct 新候选首收集合FC材料 final {
+    新候选首收集合FC方式 方式;
+    稳定编码 类型根, 原空概念, 最终概念, 合法上位;
+    std::optional<基础候选节点凭据> 最终概念凭据;
+    std::int64_t 原空实例数, 最终原空实例数;
+    std::optional<std::int64_t> 原最终概念实例数;
+    std::int64_t 最终概念实例数;
+    std::vector<基础外部关系> 实际同码换挂结果;
+    std::vector<基础联合节点快照> 保留宿主;
+    bool 已应用层级阶段;
+};
+struct 新候选首收集合FC层级结果 final {
+    基础持久状态 状态;
+    新候选首收集合未闭合原因 未闭合 = 新候选首收集合未闭合原因::无;
+    std::optional<新候选首收集合FC材料> 材料;
 };
 
 struct 新候选消息集合保持输入 final {
@@ -962,6 +991,26 @@ private:
     friend class 新_特征类;
     friend class 新_外设世界树类;
     friend class 概念_存在类;
+    新候选首收集合FC层级结果 准备候选首收集合FC层级(
+        const std::shared_ptr<const 基础持久视图>& 原视图, 基础持久追加候选& 候选,
+        const 新候选首收集合事实& 事实, const 新候选首收集合F证明& 特征,
+        const 新候选首收集合EC项保护& 原EC项) const noexcept;
+    基础持久状态 准备候选首收集合FC定稿(
+        const std::shared_ptr<const 基础持久视图>& 原视图, const 基础持久追加候选& 候选,
+        const 新候选首收集合事实& 事实, const 新候选首收集合F证明& 特征,
+        const 新候选首收集合EC项保护& 原EC项, const 新候选首收集合FC材料& 概念,
+        基础节点组追加请求& 请求, std::vector<基础候选节点凭据>& 凭据) const noexcept;
+    基础持久状态 读取候选首收集合FC定稿(
+        const std::shared_ptr<const 基础持久视图>& 原视图, const 基础持久追加候选& 候选,
+        const 新候选首收集合事实& 事实, const 新候选首收集合F证明& 特征,
+        const 新候选首收集合EC项保护& 原EC项, const 新候选首收集合FC材料& 概念) const noexcept;
+    bool 核验候选首收集合FC合组请求(const 新候选首收集合FC材料& 概念,
+        const 基础节点组追加请求& 请求) const noexcept;
+    基础持久状态 核验候选首收集合FC定稿(
+        const std::shared_ptr<const 基础持久视图>& 原视图, const 基础持久追加候选& 候选,
+        const 新候选首收集合事实& 事实, const 新候选首收集合F证明& 特征,
+        const 新候选首收集合EC项保护& 原EC项, const 新候选首收集合FC材料& 概念,
+        基础节点组追加请求* 请求, std::vector<基础候选节点凭据>* 凭据) const noexcept;
     std::pair<基础持久状态, bool> 核验候选同类型概念上位(
         const std::shared_ptr<const 基础持久视图>& 原视图, const 基础持久追加候选& 候选,
         稳定编码 类型根, 稳定编码 上位, 稳定编码 下位,
