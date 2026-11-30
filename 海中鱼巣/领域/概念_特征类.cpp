@@ -5784,6 +5784,30 @@ bool 概念_特征类::更新特征概念值域内部(
     }
 }
 
+namespace {
+基础节点组追加状态 准备新增概念实例计数(稳定编码 概念, std::int64_t 数量,
+    const std::vector<基础联合节点快照>& 保护组, 基础节点组追加请求& 请求) {
+    using A = 基础节点组追加状态;
+    const auto 是目标 = [概念](const auto& 快照) { return 快照.结构.节点.编码 == 概念; };
+    const auto 找到 = std::ranges::find_if(保护组, 是目标);
+    if (找到 == 保护组.end() || std::find_if(std::next(找到), 保护组.end(), 是目标) != 保护组.end())
+        return A::内部不一致;
+    const 基础字段关系* 计数 = nullptr;
+    for (const auto& 字段 : 找到->结构.字段组) {
+        if (字段.字段节点 != 当前引用实例数字段) continue;
+        if (计数 || 字段.所属节点 != 概念 || !有效(字段.编码)) return A::内部不一致;
+        计数 = &字段;
+    }
+    const auto* 原值 = 计数 ? std::get_if<基础值>(&计数->内容) : nullptr;
+    const auto* 原数量 = 原值 ? std::get_if<std::int64_t>(&原值->材料) : nullptr;
+    if (!原数量 || *原数量 < 0 || *原数量 > (std::numeric_limits<std::int64_t>::max)() - 数量)
+        return A::内部不一致;
+    请求.预期联合节点组 = 保护组;
+    请求.替换字段组.push_back({计数->编码, 基础值{*原数量 + 数量}});
+    return A::已完成;
+}
+}
+
 基础片段封存结果 概念_特征类::封存新增指代关系实例计数(
     稳定编码 C, std::size_t 数量) const {
     return 封存新增先天实例计数(先天特征类型槽::指代关系, C, 数量);
@@ -5802,24 +5826,41 @@ bool 概念_特征类::更新特征概念值域内部(
     if (取 != 特征概念规则状态::已完成 || 槽.类型根 != C
         || (槽号 == 先天特征类型槽::指代关系 && !槽.指代正式类型))
         return {A::入口拒绝, {}};
-    const auto 找到 = std::find_if(槽.完整保护组.begin(), 槽.完整保护组.end(), [&](const auto& 快照) {
-        return 快照.结构.节点.编码 == C;
-    });
-    if (找到 == 槽.完整保护组.end()) return {A::内部不一致, {}};
-    const 基础字段关系* 计数 = nullptr;
-    for (const auto& 字段 : 找到->结构.字段组) {
-        if (字段.字段节点 != 当前引用实例数字段) continue;
-        if (计数) return {A::内部不一致, {}};
-        计数 = &字段;
-    }
-    const auto* 原值 = 计数 ? std::get_if<基础值>(&计数->内容) : nullptr;
-    const auto* 记数 = 原值 ? std::get_if<std::int64_t>(&原值->材料) : nullptr;
-    if (!记数 || *记数 < 0 || *记数 > (std::numeric_limits<std::int64_t>::max)() - static_cast<std::int64_t>(数量))
-        return {A::内部不一致, {}};
     基础节点组追加请求 请求;
-    请求.预期联合节点组 = 槽.完整保护组;
-    请求.替换字段组.push_back({计数->编码, 基础值{*记数 + static_cast<std::int64_t>(数量)}});
+    const auto 状态 = 准备新增概念实例计数(C, static_cast<std::int64_t>(数量), 槽.完整保护组, 请求);
+    if (状态 != A::已完成) return {状态, {}};
     return 全局基础数据集.封存原子追加片段(请求);
+}
+
+基础片段封存结果 概念_特征类::封存新增既有概念实例计数(
+    const 基础持久视图& 视图, 稳定编码 概念, std::size_t 数量) const {
+    using A = 基础节点组追加状态;
+    using R = 基础结构操作状态;
+    if (!有效(概念) || !数量 || 数量 > static_cast<std::uint64_t>((std::numeric_limits<std::int64_t>::max)()))
+        return {A::入口拒绝, {}};
+    try {
+        const auto 会话 = 基础持久运行包::读取已绑定会话(全局基础数据集);
+        if (!会话) return {A::入口拒绝, {}};
+        std::lock_guard 锁(特征概念树互斥);
+        if (恢复概念持有者 != this || !结构已初始化()) return {A::入口拒绝, {}};
+        if (会话->读取().get() != &视图) return {A::预期不符, {}};
+        const auto 定义 = 读取特征概念定义保护(概念);
+        if (定义.前提已变化 || 会话->读取().get() != &视图) return {A::预期不符, {}};
+        if (定义.状态 == R::资源失败) return {A::资源失败, {}};
+        if (定义.状态 == R::节点不存在) return {A::节点不存在, {}};
+        if (定义.状态 != R::已完成 || !定义.信息 || 定义.信息->定义.节点 != 概念)
+            return {A::内部不一致, {}};
+
+        基础节点组追加请求 请求;
+        const auto 状态 = 准备新增概念实例计数(概念, static_cast<std::int64_t>(数量), 定义.预期节点组, 请求);
+        if (状态 != A::已完成) return {状态, {}};
+        auto 封存 = 会话->封存追加(请求);
+        if (会话->读取().get() != &视图) return {A::预期不符, {}};
+        if (封存.状态 != A::已完成) return {封存.状态, {}};
+        if (!封存.片段) return {A::内部不一致, {}};
+        return 封存;
+    } catch (const std::bad_alloc&) { return {A::资源失败, {}}; }
+    catch (const std::length_error&) { return {A::资源失败, {}}; }
 }
 
 基础片段组合结果 概念_特征类::联合发布新增空实例引用(
