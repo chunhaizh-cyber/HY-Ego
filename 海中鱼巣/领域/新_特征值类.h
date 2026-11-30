@@ -180,6 +180,7 @@ public:
     新服务权限值准备结果 准备服务权限值(
         const std::shared_ptr<const 基础持久视图>& 视图,
         std::uint64_t 数值, 基础节点组追加请求& 请求) const noexcept;
+    bool 核对服务权限值组内槽(const 基础节点组追加请求& 请求, 基础组内节点引用 槽) const;
     新服务权限值结果 保存或取得服务权限值(std::uint64_t 数值);
     新服务权限值结果 读取服务权限值(稳定编码 节点) const;
 

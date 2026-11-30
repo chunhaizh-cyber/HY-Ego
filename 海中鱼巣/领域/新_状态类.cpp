@@ -1217,16 +1217,20 @@ std::optional<基础组内节点引用> 新_状态类::准备局部组成首状�
 }
 
 std::optional<基础组内节点引用> 新_状态类::准备服务权限首状态(基础节点组追加请求& 请求,
-    稳定编码 对端, 基础组内节点引用 特征, 稳定编码 类型, 稳定编码 值, const 新状态强时间& 时间) const {
-    if (特征.索引 >= 请求.新节点组.size()
+    稳定编码 对端, 基础组内节点引用 特征, 稳定编码 类型,
+    const std::variant<稳定编码, 基础组内节点引用>& 值, const 新状态强时间& 时间) const {
+    const auto* 值槽 = std::get_if<基础组内节点引用>(&值);
+    if (特征.索引 >= 请求.新节点组.size() || (值槽 && 值槽->索引 >= 特征.索引)
         || 时间.语义 != 新状态时间语义::实例绝对UTC || 时间.纳秒 < 0) return {};
+    const auto 值字段 = std::visit([](const auto& 引用) -> 基础组内字段内容 { return 引用; }, 值);
     const auto keys = 取得特征状态构造绑定();
     const auto& k = keys.字段_;
     const 基础组内节点引用 状态{请求.新节点组.size()};
     请求.新节点组.push_back({{{k[0], k[1]}, {k[2], 对端}, {k[3], 特征},
-        {k[4], 类型}, {k[5], 值}, {k[6], 编码强时间(时间)}, {k[7], 基础值{std::int64_t{1}}}}});
+        {k[4], 类型}, {k[5], 值字段}, {k[6], 编码强时间(时间)}, {k[7], 基础值{std::int64_t{1}}}}});
     for (const auto key : k) 请求.只读预期.节点组.push_back({key});
-    for (const auto n : {对端, 类型, 值}) 请求.只读预期.节点组.push_back({n});
+    for (const auto n : {对端, 类型}) 请求.只读预期.节点组.push_back({n});
+    if (const auto* 节点 = std::get_if<稳定编码>(&值)) 请求.只读预期.节点组.push_back({*节点});
     return 状态;
 }
 

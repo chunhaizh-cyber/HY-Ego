@@ -1386,6 +1386,31 @@ std::vector<稳定编码> 新_特征值类::查询特征值(
     return 实现_->准备服务权限值(视图, 数值, 请求);
 }
 
+bool 新_特征值类::核对服务权限值组内槽(
+    const 基础节点组追加请求& 请求, 基础组内节点引用 槽) const {
+    if (槽.索引 >= 请求.新节点组.size()) return false;
+    const auto 键 = 读取快照解码结构();
+    if (!键) return false;
+    const auto& 节点 = 请求.新节点组[槽.索引];
+    if (节点.字段组.size() != 3 || 节点.自键标记 || 节点.待解析U64字段) return false;
+    const auto 类型 = std::ranges::find(节点.字段组, 键->节点类型字段, &基础组内初始字段::字段节点);
+    const auto 物理 = std::ranges::find(节点.字段组, 键->材料物理类型字段, &基础组内初始字段::字段节点);
+    const auto 原始 = std::ranges::find(节点.字段组, 键->原始材料字段, &基础组内初始字段::字段节点);
+    if (类型 == 节点.字段组.end() || 物理 == 节点.字段组.end() || 原始 == 节点.字段组.end()) return false;
+    const auto* 类型值 = std::get_if<稳定编码>(&类型->内容);
+    const auto* 物理值 = std::get_if<基础值>(&物理->内容);
+    const auto* 物理枚举 = 物理值 ? std::get_if<std::int64_t>(&物理值->材料) : nullptr;
+    if (!类型值 || *类型值 != 键->特征值类型节点 || !物理枚举
+        || *物理枚举 != static_cast<std::int64_t>(材料物理类型::U64数组)) return false;
+    const auto* 材料 = std::get_if<基础值>(&原始->内容);
+    const auto* 数组 = 材料 ? std::get_if<std::vector<std::uint64_t>>(&材料->材料) : nullptr;
+    if (!数组 || 数组->size() != 1) return false;
+    return std::ranges::none_of(请求.追加外部关系组, [&](const auto& 边) {
+        const auto* 目标 = std::get_if<基础组内节点引用>(&边.目标节点);
+        return 边.类型 == 基础外部关系类型::父子 && 目标 && 目标->索引 == 槽.索引;
+    });
+}
+
 新服务权限值结果 新_特征值类::保存或取得服务权限值(std::uint64_t 数值) {
     using S = 新服务权限值状态;
     try {
