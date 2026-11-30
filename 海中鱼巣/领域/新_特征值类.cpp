@@ -701,6 +701,97 @@ public:
         }
     }
 
+    新服务权限值准备结果 准备服务权限值(
+        const std::shared_ptr<const 基础持久视图>& 视图,
+        std::uint64_t 数值, 基础节点组追加请求& 请求) const noexcept {
+        using S = 新服务权限值准备状态;
+        using P = 新特征值保护读取状态;
+        using B = 基础结构操作状态;
+        if (!视图) return {S::输入拒绝};
+
+        try {
+            const auto 会话 = 基础持久运行包::读取已绑定会话(数据集_);
+            if (!会话) return {S::未绑定};
+            const auto 视图仍当前 = [&] {
+                return 基础持久运行包::读取已绑定会话(数据集_) == 会话 && 会话->读取() == 视图;
+            };
+            特征值结构键组 键{};
+            {
+                std::scoped_lock 锁(互斥_);
+                if (!视图仍当前()) return {S::前提已变化};
+                if (!已初始化_ || 恢复会话_ != 会话) return {S::未绑定};
+                键 = 当前结构键();
+            }
+
+            const auto 结构 = 读取恢复特征值结构(*视图);
+            if (!视图仍当前()) return {S::前提已变化};
+            if (结构.状态 == P::格式不支持) return {S::格式不支持};
+            if (结构.状态 == P::资源失败) return {S::资源失败};
+            if (结构.状态 != P::已读取 || 结构.键 != 键) return {S::结构不一致};
+            for (const auto& 节点 : 请求.新节点组) {
+                for (const auto& 字段 : 节点.字段组) {
+                    if (字段.字段节点 != 键[0]) continue;
+                    const auto* 类型 = std::get_if<稳定编码>(&字段.内容);
+                    if (类型 && *类型 == 键[1]) return {S::输入拒绝};
+                }
+            }
+
+            const 新特征值材料 材料 = std::vector<std::uint64_t>{数值};
+            const std::array 查找项{原始材料查找项{材料物理类型::U64数组, &材料}};
+            std::array<新特征值保护读取结果, 1> 读回;
+            const auto 查找状态 = 查找视图原始材料(*视图, 结构, 查找项, 读回);
+            if (!视图仍当前()) return {S::前提已变化};
+            if (查找状态 == P::资源失败) return {S::资源失败};
+            if (查找状态 != P::已读取) return {S::结构不一致};
+            auto& 原值 = 读回.front();
+            if (原值.状态 == P::已读取) {
+                if (!原值.信息) return {S::结构不一致};
+                const auto 节点 = 原值.信息->节点;
+                const auto 批 = 视图->结构().查询节点组完整结构({节点});
+                if (!视图仍当前()) return {S::前提已变化};
+                if (批.状态 == B::资源失败) return {S::资源失败};
+                if (批.状态 != B::已完成 || 批.节点组.size() != 1 || !批.节点组.front().快照)
+                    return {S::结构不一致};
+                const auto& 快照 = *批.节点组.front().快照;
+                if (快照.结构.节点.编码 != 节点 || 快照.结构.字段组.size() != 3 || 读取材料父节点(快照))
+                    return {S::结构不一致};
+            } else if (原值.状态 != P::节点不存在 || 原值.信息) {
+                return {S::结构不一致};
+            }
+
+            auto 候选 = 请求;
+            auto& 预期 = 候选.只读预期;
+            const auto 加入节点预期 = [&](稳定编码 节点) {
+                if (std::ranges::find(预期.节点组, 节点, &基础节点::编码) == 预期.节点组.end())
+                    预期.节点组.push_back({节点});
+            };
+
+            std::scoped_lock 锁(互斥_);
+            if (!已初始化_ || 恢复会话_ != 会话 || 当前结构键() != 键 || !视图仍当前())
+                return {S::前提已变化};
+            新服务权限值准备结果 结果{S::已准备};
+            if (原值.信息) {
+                for (const auto& 节点 : 原值.窄预期.节点组) 加入节点预期(节点.编码);
+                for (auto& 字段 : 原值.窄预期.字段集合组) 预期.字段集合组.push_back(std::move(字段));
+                结果.引用.emplace(原值.信息->节点);
+            } else {
+                结果.引用.emplace(准备原始材料节点(候选, 材料物理类型::U64数组, 材料));
+                for (const auto 结构键 : {键[0], 键[1], 键[4], 键[5]}) 加入节点预期(结构键);
+            }
+            if (!视图仍当前()) return {S::前提已变化};
+            std::swap(请求, 候选);
+            return 结果;
+        } catch (值恢复状态) {
+            return {S::结构不一致};
+        } catch (const std::bad_alloc&) {
+            return {S::资源失败};
+        } catch (const std::length_error&) {
+            return {S::资源失败};
+        } catch (...) {
+            特征值恢复工程失败(L"准备服务权限值", L"权限原值准备发生未预期工程异常。");
+        }
+    }
+
     新开窗值准备结果 准备开窗身份材料(
         const std::shared_ptr<const 基础持久视图>& 视图,
         const std::array<std::string_view, 2>& 身份, 基础节点组追加请求& 请求) const noexcept {
@@ -1287,6 +1378,12 @@ std::optional<新特征值快照解码结构> 新_特征值类::读取快照解�
 std::vector<稳定编码> 新_特征值类::查询特征值(
     材料物理类型 物理类型, const 新特征值材料& 材料) const noexcept {
     return 实现_->查询特征值(物理类型, 材料);
+}
+
+新服务权限值准备结果 新_特征值类::准备服务权限值(
+    const std::shared_ptr<const 基础持久视图>& 视图,
+    std::uint64_t 数值, 基础节点组追加请求& 请求) const noexcept {
+    return 实现_->准备服务权限值(视图, 数值, 请求);
 }
 
 新服务权限值结果 新_特征值类::保存或取得服务权限值(std::uint64_t 数值) {
