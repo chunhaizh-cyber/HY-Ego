@@ -1146,7 +1146,24 @@ const messages=document.getElementById('messages');
 const input=document.getElementById('input');
 const form=document.getElementById('form');
 const status=document.getElementById('status');
-const dialogueId=globalThis.crypto?.randomUUID?.();
+function loadDialogueId(){
+    const key='hy-dialogue-id:'+base;
+    try{
+        const navigation=performance.getEntriesByType('navigation')[0];
+        if(navigation?.type==='reload'){
+            const previous=sessionStorage.getItem(key);
+            if(previous)return previous;
+        }
+    }catch{
+        // Use a new dialogue if browser storage is unavailable.
+    }
+    const id=globalThis.crypto?.randomUUID?.();
+    if(id){
+        try{sessionStorage.setItem(key,id);}catch{}
+    }
+    return id;
+}
+const dialogueId=loadDialogueId();
 const interactionConfirm=document.getElementById('interaction-confirm');
 const interactionConfirmStatus=document.getElementById('interaction-confirm-status');
 let interactionConfirming=false,interactionConfirmed=false;
