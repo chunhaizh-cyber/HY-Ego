@@ -503,6 +503,8 @@ public:
     // 治理引用不改变普通存在的场景归属；任务owner回调在场景锁外执行。
     std::optional<新任务治理场景发布准备> 准备任务治理场景(
         稳定编码 父场景节点, const 新任务虚拟存在引用&) noexcept;
+    基础持久状态 准备持久任务治理场景(const 基础持久视图& 视图, 稳定编码 治理根,
+        const 新任务治理场景候选引用& 引用, 基础节点组追加请求& 请求) const noexcept;
     void 撤销未发布任务治理场景(const 新任务治理场景发布准备&) noexcept;
     std::optional<新任务治理场景信息> 读取任务治理场景(稳定编码 任务节点) const noexcept;
     static 基础持久状态 核验已恢复任务治理场景(const 基础持久视图&,

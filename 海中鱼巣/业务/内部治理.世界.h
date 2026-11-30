@@ -38,6 +38,8 @@ public:
         const std::vector<新方法虚拟存在引用>&) noexcept override;
     新任务治理场景发布结果 发布新任务治理场景(
         const 新任务虚拟存在引用&, const 基础封存追加片段&) noexcept override;
+    基础持久状态 准备持久任务治理场景(const 基础持久视图& 视图,
+        const 新任务治理场景候选引用& 引用, 基础节点组追加请求& 请求) const noexcept override;
     void 迁移已有任务治理场景(const std::vector<新任务虚拟存在引用>&) noexcept override;
     std::optional<新任务治理场景信息> 读取任务治理场景(
         const 新任务虚拟存在引用&) const noexcept override;
