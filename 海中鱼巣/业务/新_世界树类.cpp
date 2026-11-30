@@ -2840,7 +2840,7 @@ std::optional<新状态信息> 新_世界树类::查找最近同类型状态(
 }
 
 std::optional<std::uint64_t> 选择下一个服务权限(std::optional<std::uint64_t> 最大) noexcept {
-    if (!最大) return 0;
+    if (!最大) return 1;
     if (*最大 == (std::numeric_limits<std::uint64_t>::max)()) return std::nullopt;
     return *最大 + 1;
 }
