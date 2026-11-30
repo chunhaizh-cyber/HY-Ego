@@ -9088,12 +9088,29 @@ template<class 任务信息, class 需求服务>
 namespace { struct 任务候选未发布信号 final {}; }
 新任务建立结果 新_任务类::建立或取得任务(
     稳定编码 需求节点) noexcept {
+    return 建立或取得任务(需求节点, false);
+}
+
+新任务建立结果 新_任务类::建立或取得任务(
+    稳定编码 需求节点, bool 启动结算) noexcept {
+    using P = 基础持久状态;
+    using A = 基础节点组追加状态;
     新任务建立结果 结果;
     try {
-        std::lock_guard 锁(新任务互斥);
+        std::unique_lock 锁(新任务互斥);
         if (!结构仍存在()) {
             结果.状态 = 新任务操作状态::尚未初始化;
             return 结果;
+        }
+        std::shared_ptr<基础持久运行包> 会话;
+        基础持久运行包::视图 原视图;
+        if (启动结算) {
+            会话 = 基础持久运行包::读取已绑定会话(全局基础数据集);
+            if (!会话 || !治理已初始化_ || 已开始过执行_
+                || !有效(需求节点) || 需求节点 != 服务任务排除需求_)
+                throw std::runtime_error("persistent startup task owner or demand mismatch");
+            原视图 = 会话->读取();
+            if (!原视图) throw std::runtime_error("persistent startup task view missing");
         }
         const auto 需求治理 = 需求服务_.读取需求治理信息(需求节点);
         if (!需求治理) {
@@ -9131,6 +9148,7 @@ namespace { struct 任务候选未发布信号 final {}; }
             if (服务.状态 == 新需求服务任务状态::结构损坏) { 结果.状态 = 新任务操作状态::结构不一致; return 结果; }
             if (服务.状态 == 新需求服务任务状态::唯一任务) { 已有任务.push_back(服务.任务节点); 经列表项复用 = true; }
         }
+        if (会话 && 会话->读取() != 原视图) throw P::前提已变化;
         if (已有任务.size() == 1) {
             const auto 现有 = 读取任务信息(已有任务.front(), 特征服务_);
             if (!现有 || (!经列表项复用 && 现有->需求节点 != 需求节点)
@@ -9148,6 +9166,134 @@ namespace { struct 任务候选未发布信号 final {}; }
             if (!同步服务任务集合已加锁()) {
                 结果.状态 = 新任务操作状态::服务任务集合同步失败;
             }
+            return 结果;
+        }
+
+        if (会话) {
+            基础节点组追加请求 请求;
+            constexpr 基础组内节点引用 任务{0}, 虚拟{1}, 场景{2}, 接管{3};
+            请求.新节点组.resize(4);
+            const auto 核准备 = [](P 状态, const char* 入口) {
+                if (状态 == P::已读取) return;
+                if (状态 == P::前提已变化 || 状态 == P::资源失败) throw 状态;
+                throw std::runtime_error(std::string(入口) + ": "
+                    + std::to_string(static_cast<int>(状态)));
+            };
+            if (!因素特征存储::已登记())
+                throw std::runtime_error("persistent task factor feature types not registered");
+            const std::array 类型{任务状态特征概念, 任务服务值特征概念};
+            新_特征类::任务初建特征准备材料 特征;
+            核准备(特征服务_.准备任务初建特征组(*原视图, 类型,
+                static_cast<std::int64_t>(新任务状态::已建立),
+                因素特征存储::类型概念, 请求, 特征),
+                "persistent task feature preparation failed");
+            std::array<基础组内节点引用, 2> 专属{};
+            核准备(存在概念服务_.准备任务初建专属概念(*原视图, 请求,
+                {虚拟, 场景}, 类型, 特征.最终概念, 专属),
+                "persistent task exclusive concept preparation failed");
+            const auto 状态特征 = 特征.首值特征[0];
+            const auto 服务值特征 = 特征.首值特征[1];
+            核准备(内部治理世界_->准备持久任务治理场景(*原视图,
+                {场景, 任务, 虚拟, 状态特征, 专属[1]}, 请求),
+                "persistent task governance scene preparation failed");
+
+            namespace q = 贡献权威存储;
+            请求.新节点组[任务.索引].字段组 = {{节点类型字段, 任务节点类型},
+                {任务需求字段, 需求节点}, {任务虚拟存在字段, 虚拟}, {q::接管字段, 接管}};
+            auto& 虚拟字段 = 请求.新节点组[虚拟.索引].字段组;
+            虚拟字段 = {{节点类型字段, 任务虚拟存在节点类型},
+                {虚拟存在所属任务字段, 任务}, {虚拟存在状态特征字段, 状态特征},
+                {虚拟存在服务值特征字段, 服务值特征}, {虚拟存在专属概念字段, 专属[0]}};
+            if (特征.因素特征.size() != 新任务因素特征种类数)
+                throw std::runtime_error("persistent task factor feature slots incomplete");
+            for (std::size_t i = 0; i < 特征.因素特征.size(); ++i)
+                虚拟字段.push_back({因素特征存储::虚拟存在字段[i], 特征.因素特征[i]});
+            请求.新节点组[接管.索引].字段组 = {{节点类型字段, q::接管类型},
+                {q::目标任务, 任务}, {q::虚拟存在, 虚拟}, {q::目标特征, 服务值特征},
+                {q::接管来源, 基础值{std::int64_t{0}}}, {q::新值, 基础值{std::int64_t{0}}}};
+            请求.追加字段组.push_back({任务集合根节点, 任务成员字段, 任务});
+            for (const auto 编码 : {任务节点类型, 任务虚拟存在节点类型, q::接管类型})
+                请求.只读预期.节点组.push_back({编码});
+
+            using L = 新需求列表项读取状态;
+            const auto 列表 = 需求服务_.读取需求所在列表项(需求节点);
+            if (会话->读取() != 原视图) throw P::前提已变化;
+            std::vector<稳定编码> 端点{需求节点, 任务集合根节点};
+            if (列表.状态 == L::已读取) {
+                端点.push_back(列表.列表项节点);
+                端点.insert(端点.end(), 列表.成员组.begin(), 列表.成员组.end());
+            } else if (列表.状态 != L::不在列表项) {
+                if (列表.状态 == L::资源失败) throw P::资源失败;
+                throw std::runtime_error("persistent task creation list item unreadable");
+            }
+            std::sort(端点.begin(), 端点.end());
+            端点.erase(std::unique(端点.begin(), 端点.end()), 端点.end());
+            const auto 快照 = 原视图->结构().查询节点组完整结构(端点);
+            if (快照.状态 == 基础结构操作状态::资源失败) throw P::资源失败;
+            if (快照.状态 != 基础结构操作状态::已完成 || 快照.节点组.size() != 端点.size())
+                throw std::runtime_error("persistent task joint snapshot failed");
+            for (const auto& 项 : 快照.节点组) {
+                if (!项.快照) throw std::runtime_error("persistent task joint endpoint missing");
+                请求.预期联合节点组.push_back(*项.快照);
+            }
+            const auto 封存 = 会话->封存追加(请求);
+            if (封存.状态 == A::资源失败) throw P::资源失败;
+            if (会话->读取() != 原视图) throw P::前提已变化;
+            if (封存.状态 != A::已完成 || !封存.片段)
+                throw std::runtime_error("persistent task write set sealing failed");
+            std::vector<基础封存追加片段> 片段{*封存.片段};
+            片段.insert(片段.end(), 特征.既有计数片段组.begin(), 特征.既有计数片段组.end());
+            锁.unlock();
+            const auto 提交 = 会话->提交追加(原视图, 片段);
+            if (提交.持久状态 == P::资源失败) throw P::资源失败;
+            if (提交.持久状态 == P::前提已变化 || 提交.持久状态 == P::提交占用)
+                throw P::前提已变化;
+            if (提交.持久状态 == P::发布结果未知)
+                throw std::runtime_error("persistent task publication unknown; preserve store");
+            if (提交.持久状态 != P::已提交 || 提交.结构状态 != A::已完成)
+                throw std::runtime_error("persistent task write set commit failed: "
+                    + std::to_string(static_cast<int>(提交.持久状态)) + "/"
+                    + std::to_string(提交.结构状态 ? static_cast<int>(*提交.结构状态) : -1));
+            const auto& 回执 = 提交.回执组;
+            if (回执.size() != 片段.size())
+                throw std::runtime_error("persistent task publication receipt count mismatch");
+            for (std::size_t i = 0; i < 回执.size(); ++i) {
+                if (!回执[i].对应片段(片段[i])
+                    || 回执[i].新节点组().size() != (i == 0 ? 请求.新节点组.size() : 0))
+                    throw std::runtime_error("persistent task publication receipt mismatch");
+            }
+            const auto 节点 = [&](基础组内节点引用 槽) {
+                return 回执.front().新节点组()[槽.索引];
+            };
+            锁.lock();
+            const auto T = 节点(任务);
+            const auto Vt = 节点(虚拟);
+            const 新任务虚拟存在引用 引用{T, Vt, 节点(状态特征)};
+            const auto 读回 = 读回需求任务(需求节点, T);
+            const auto 语义 = 读取任务虚拟存在语义(引用);
+            const auto 持有场景 = 内部治理世界_->读取任务治理场景(引用);
+            const auto 值 = 读取任务服务值特征(Vt, 特征服务_, 特征概念服务_);
+            if (读回.状态 != 新任务治理承接状态::已读回 || !读回.任务 || !读回.虚拟存在
+                || 读回.任务->需求节点 != 需求节点 || 读回.虚拟存在->节点 != Vt
+                || 读回.任务->当前状态 != 新任务状态::已建立
+                || !语义 || 语义->专属存在概念节点 != 节点(专属[0])
+                || !持有场景 || 持有场景->场景节点 != 节点(场景)
+                || !值 || 值->节点 != 节点(服务值特征)
+                || 值->当前值 != std::optional<新特征准确值>{新特征准确值{std::int64_t{0}}}
+                || 读取唯一节点字段(T, q::接管字段) != 节点(接管))
+                throw std::runtime_error("published persistent task/scene readback inconsistent");
+            for (std::size_t i = 0; i < 特征.因素特征.size(); ++i) {
+                const auto F = 节点(特征.因素特征[i]);
+                const auto 因素 = 特征服务_.获取特征(F);
+                if (读取唯一节点字段(Vt, 因素特征存储::虚拟存在字段[i]) != F
+                    || !因素 || 因素->当前值)
+                    throw std::runtime_error("published persistent task factor readback inconsistent");
+            }
+            核验任务贡献特征权威(T);
+            结果.任务节点 = T;
+            结果.任务虚拟存在节点 = Vt;
+            结果.状态 = 同步服务任务集合已加锁() ? 新任务操作状态::已建立
+                                               : 新任务操作状态::服务任务集合同步失败;
             return 结果;
         }
 
@@ -9279,6 +9425,9 @@ namespace { struct 任务候选未发布信号 final {}; }
         if (!同步服务任务集合已加锁()) {
             结果.状态 = 新任务操作状态::服务任务集合同步失败;
         }
+        return 结果;
+    } catch (P 状态) {
+        结果.状态 = 状态 == P::资源失败 ? 新任务操作状态::资源失败 : 新任务操作状态::预期已变化;
         return 结果;
     } catch (const 任务候选未发布信号&) {
         // 任务与治理场景联合发表因并发预期不符等未发表，场景已由发布方清理、候选已由本方撤销：
@@ -31538,6 +31687,28 @@ std::optional<新任务完成结算信息>
         结果.状态 = 新任务治理承接状态::资源失败;
         return 结果;
     }
+}
+
+新任务治理承接结果 新_任务类::承接启动结算需求任务(稳定编码 需求节点) noexcept {
+    if (!基础持久运行包::读取已绑定会话(全局基础数据集))
+        return 承接需求任务(需求节点, false);
+
+    auto 建立 = 建立或取得任务(需求节点, true);
+    if (建立.状态 == 新任务操作状态::预期已变化)
+        建立 = 建立或取得任务(需求节点, true);
+    新任务治理承接结果 结果;
+    结果.需求节点 = 需求节点;
+    if ((建立.状态 == 新任务操作状态::已建立 || 建立.状态 == 新任务操作状态::已复用)
+        && 建立.任务节点 && 建立.任务虚拟存在节点) {
+        结果 = 读回需求任务(需求节点, *建立.任务节点);
+        if (结果.虚拟存在 && 结果.虚拟存在->节点 != *建立.任务虚拟存在节点)
+            结果.状态 = 新任务治理承接状态::读回不一致;
+    } else {
+        结果.状态 = 新任务治理承接状态::任务操作未完成;
+    }
+    结果.写入已尝试 = true;
+    结果.建立结果 = 建立;
+    return 结果;
 }
 
 新任务治理承接结果 新_任务类::承接需求任务(

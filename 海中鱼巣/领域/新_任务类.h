@@ -2432,6 +2432,8 @@ private:
 
     friend class 新_任务管理线程类;
     friend class 新_自我线程类;
+    新任务治理承接结果 承接启动结算需求任务(稳定编码 需求节点) noexcept;
+    新任务建立结果 建立或取得任务(稳定编码 需求节点, bool 启动结算) noexcept;
     struct 复合提议读取 final {
         新任务复合目标分解提议 提议;
         新_需求类::引用内容提议读取 内容;
