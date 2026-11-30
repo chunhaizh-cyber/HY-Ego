@@ -7884,6 +7884,46 @@ bool 普通应用上下文已成功装配() noexcept {
             return S::材料不完整;
         if (*外设结果->世界树根场景 != 原外设根)
             return S::结构冲突;
+        const auto& 自我结果 = 上下文->装配结果->自我;
+        if (!自我结果 || !自我结果->自我存在) return S::材料不完整;
+        const auto 自我 = *自我结果->自我存在;
+        const auto 会话 = 基础持久运行包::读取已绑定会话(全局基础数据集);
+        if (!会话) return S::入口拒绝;
+        if (会话->读取().get() != &视图) return S::前提已变化;
+        auto& 世界 = 上下文->世界事实;
+        using V = 新特征值运行恢复状态;
+        switch (世界.特征值服务.恢复当前权威(true)) {
+        case V::已恢复:
+        case V::精确复用: break;
+        case V::未绑定: return S::入口拒绝;
+        case V::格式不支持: return S::格式不支持;
+        case V::结构不一致: return S::结构冲突;
+        case V::前提已变化: return S::前提已变化;
+        case V::资源失败: return S::资源失败;
+        }
+        if (会话->读取().get() != &视图) return S::前提已变化;
+        using C = 特征概念规则状态;
+        const auto 概念 = 世界.特征概念服务.恢复当前权威(世界.特征值服务, 视图, true);
+        switch (概念) {
+        case C::已完成:
+        case C::无变化: break;
+        case C::读取接口未装配: return S::入口拒绝;
+        case C::值不存在: return S::材料不完整;
+        case C::资源失败: return S::资源失败;
+        case C::前提已变化: return S::前提已变化;
+        default: return S::结构冲突;
+        }
+        const auto 存在概念 = 世界.存在概念服务.恢复当前权威(视图, true);
+        if (存在概念 != S::已读取) return 存在概念;
+        std::vector<稳定编码> 顶层特征;
+        const auto 存在 = 世界.存在服务.恢复当前权威(视图, 自我, 顶层特征, true);
+        if (存在 != S::已读取) return 存在;
+        新持久自我顶层特征材料 顶层材料;
+        const auto 特征 = 世界.特征服务.恢复当前权威(视图, 自我, 顶层特征, 顶层材料, true);
+        if (特征 != S::已读取) return 特征;
+        const auto 名称 = 世界.名称关系服务.恢复当前权威(视图, true);
+        if (名称 != S::已读取) return 名称;
+        if (会话->读取().get() != &视图) return S::前提已变化;
         return 上下文->外设世界树.装入已提交首份外设只读结构(
             视图, 原外设根, 词典批次类型根, *上下文->中文语言节点);
     } catch (const std::bad_alloc&) { return S::资源失败; }

@@ -730,7 +730,8 @@ public:
         概念_特征类& 特征概念服务) noexcept;
     ~新_特征类() noexcept;
     基础持久状态 恢复当前权威(const 基础持久视图&, 稳定编码 自我,
-        std::span<const 稳定编码> 顶层特征, 新持久自我顶层特征材料&) noexcept;
+        std::span<const 稳定编码> 顶层特征, 新持久自我顶层特征材料&,
+        bool 核同冷建实例 = false) noexcept;
     std::pair<基础持久状态, std::optional<新持久服务对象特征信息>>
         读取当前权威服务对象特征(const 基础持久视图&, 稳定编码 自我, 稳定编码 H,
             const 新持久自我顶层特征材料&) const noexcept;

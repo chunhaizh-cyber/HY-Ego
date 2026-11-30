@@ -201,7 +201,7 @@ public:
         新_状态类& 状态服务) noexcept;
     ~新_存在类() noexcept override;
     基础持久状态 恢复当前权威(const 基础持久视图&, 稳定编码 自我,
-        std::vector<稳定编码>& 顶层特征) noexcept;
+        std::vector<稳定编码>& 顶层特征, bool 核同冷建实例 = false) noexcept;
     // 向上送出：普通暖启动负责按持久状态诊断。
     std::pair<基础持久状态, std::vector<稳定编码>> 读取当前权威专属存在顶层(
         const 基础持久视图&, 稳定编码 目标) const noexcept;

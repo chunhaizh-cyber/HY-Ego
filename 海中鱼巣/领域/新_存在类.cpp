@@ -253,7 +253,7 @@ bool 匹配定义需要外部依据(const 新特征匹配定义快照& 定义) n
 }
 
 基础持久状态 新_存在类::恢复当前权威(const 基础持久视图& 视图, 稳定编码 自我,
-    std::vector<稳定编码>& 顶层特征) noexcept {
+    std::vector<稳定编码>& 顶层特征, bool 核同冷建实例) noexcept {
     using S = 基础持久状态;
     using B = 基础结构操作状态;
     using C = 特征概念规则状态;
@@ -277,9 +277,9 @@ bool 匹配定义需要外部依据(const 新特征匹配定义快照& 定义) n
         if (结构.节点组.size() != 存在结构自键组.size()
             || 角色.节点组.size() != 自我单例角色结构.size() || E != 自我) return S::结构冲突;
 
-        const bool 首次 = !存在恢复所有者;
-        if (首次 ? 存在结构已发表 : 存在恢复所有者 != this || !存在结构已发表)
-            return S::结构冲突;
+        if (存在恢复所有者 && 存在恢复所有者 != this) return S::结构冲突;
+        const bool 首次 = !核同冷建实例 && !存在恢复所有者;
+        if (首次 == 存在结构已发表) return S::结构冲突;
         for (std::size_t i = 0; i < 结构.节点组.size(); ++i)
             if (*存在结构自键组[i].节点 != (首次 ? 稳定编码{} : 结构.节点组[i])) return S::结构冲突;
         for (std::size_t i = 0; i < 自我单例角色结构.size(); ++i)

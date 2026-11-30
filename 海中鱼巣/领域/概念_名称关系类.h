@@ -220,7 +220,7 @@ public:
     ~概念_名称关系类() noexcept;
 
     bool 初始化() noexcept;
-    基础持久状态 恢复当前权威(const 基础持久视图&) noexcept;
+    基础持久状态 恢复当前权威(const 基础持久视图&, bool 核同冷建实例 = false) noexcept;
     std::pair<基础持久状态, std::vector<持久普通名称候选>>
         读取当前权威普通名称候选(const 基础持久视图&, 稳定编码 词条) const noexcept;
 

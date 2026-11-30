@@ -3778,7 +3778,7 @@ bool 概念_特征类::初始化(const 新_特征值类& 特征值服务) noexce
 }
 
 特征概念规则状态 概念_特征类::恢复当前权威(const 新_特征值类& 值服务,
-    const 基础持久视图& 视图) noexcept {
+    const 基础持久视图& 视图, bool 核同冷建实例) noexcept {
     using S = 特征概念规则状态;
     using B = 基础结构操作状态;
     try {
@@ -3799,19 +3799,28 @@ bool 概念_特征类::初始化(const 新_特征值类& 特征值服务) noexce
                 if (*特征概念自键组[i].节点 != 候选.结构键[i]) return S::内部不一致;
             return S::无变化;
         }
-        if (特征值读取服务_ || std::ranges::any_of(特征概念自键组, [](const auto& 项) { return 有效(*项.节点); })
-            || std::ranges::any_of(先天概念自键组, [](const auto& 项) { return 有效(*项.节点); }))
+        if (核同冷建实例) {
+            if (特征值读取服务_ != &值服务 || 先天概念 != 候选.先天) return S::内部不一致;
+            for (std::size_t i = 0; i < 特征概念自键组.size(); ++i)
+                if (*特征概念自键组[i].节点 != 候选.结构键[i]) return S::内部不一致;
+        } else if (特征值读取服务_
+            || std::ranges::any_of(特征概念自键组, [](const auto& 项) { return 有效(*项.节点); })
+            || std::ranges::any_of(先天概念自键组, [](const auto& 项) { return 有效(*项.节点); })) {
             return S::内部不一致;
+        }
 
         struct 未提交恢复 final {
             const 新_特征值类*& 值;
+            bool 需回收;
             bool 已安装 = false;
-            ~未提交恢复() { if (!已安装) 清空恢复概念引用(值); }
-        } 清理{特征值读取服务_};
-        for (std::size_t i = 0; i < 特征概念自键组.size(); ++i)
-            *特征概念自键组[i].节点 = 候选.结构键[i];
-        先天概念 = 候选.先天;
-        特征值读取服务_ = &值服务;
+            ~未提交恢复() { if (需回收 && !已安装) 清空恢复概念引用(值); }
+        } 清理{特征值读取服务_, !核同冷建实例};
+        if (!核同冷建实例) {
+            for (std::size_t i = 0; i < 特征概念自键组.size(); ++i)
+                *特征概念自键组[i].节点 = 候选.结构键[i];
+            先天概念 = 候选.先天;
+            特征值读取服务_ = &值服务;
+        }
         const auto 先天 = 获取先天特征概念();
         if (!先天 || *先天 != 候选.先天) return S::内部不一致;
         const auto 定义 = 构造先天概念根定义(先天概念.毫米单位,

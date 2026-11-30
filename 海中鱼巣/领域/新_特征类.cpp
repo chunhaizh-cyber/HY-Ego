@@ -3390,7 +3390,7 @@ std::optional<恢复单引用特征> 解码恢复单引用特征(
 }
 
 基础持久状态 新_特征类::恢复当前权威(const 基础持久视图& 视图, 稳定编码 自我,
-    std::span<const 稳定编码> 顶层特征, 新持久自我顶层特征材料& 材料) noexcept {
+    std::span<const 稳定编码> 顶层特征, 新持久自我顶层特征材料& 材料, bool 核同冷建实例) noexcept {
     using S = 基础持久状态;
     using B = 基础结构操作状态;
     const auto 映射 = [](B 状态) {
@@ -3412,9 +3412,9 @@ std::optional<恢复单引用特征> 解码恢复单引用特征(
         if (结构.节点组.size() != 特征结构自键组.size() || 顶层特征.empty())
             return S::结构冲突;
 
-        const bool 首次 = !特征恢复所有者;
-        if (首次 ? 特征结构已发表 : 特征恢复所有者 != this || !特征结构已发表)
-            return S::结构冲突;
+        if (特征恢复所有者 && 特征恢复所有者 != this) return S::结构冲突;
+        const bool 首次 = !核同冷建实例 && !特征恢复所有者;
+        if (首次 == 特征结构已发表) return S::结构冲突;
         for (std::size_t i = 0; i < 结构.节点组.size(); ++i)
             if (*特征结构自键组[i].节点 != (首次 ? 稳定编码{} : 结构.节点组[i])) return S::结构冲突;
         if (首次) {

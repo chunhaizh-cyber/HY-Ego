@@ -572,7 +572,7 @@ public:
     存在概念上位保护结果 读取存在概念上位保护(稳定编码) const noexcept;
     explicit 概念_存在类(概念_特征类& 特征概念服务) noexcept;
     ~概念_存在类() noexcept override;
-    基础持久状态 恢复当前权威(const 基础持久视图&) noexcept;
+    基础持久状态 恢复当前权威(const 基础持久视图&, bool 核同冷建实例 = false) noexcept;
 
     bool 初始化() noexcept;
 

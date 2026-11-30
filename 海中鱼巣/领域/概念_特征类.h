@@ -1055,7 +1055,10 @@ private:
     std::vector<稳定编码> 查询特征概念内部(const 特征概念定义&) const;
     friend class 概念_名称关系类;
     friend class 新_世界树类;
-    特征概念规则状态 恢复当前权威(const 新_特征值类&, const 基础持久视图&) noexcept;
+    friend 基础持久状态 装入普通应用空仓首份外设读取(
+        const 基础持久视图&, 稳定编码, 稳定编码) noexcept;
+    特征概念规则状态 恢复当前权威(const 新_特征值类&, const 基础持久视图&,
+        bool 核同冷建实例 = false) noexcept;
     基础片段封存结果 封存建立名称参与(
         const 基础节点组追加请求&, std::size_t 名称槽, 稳定编码 概念) const;
     基础片段封存结果 封存删除名称参与(稳定编码 概念, 稳定编码 名称) const;
