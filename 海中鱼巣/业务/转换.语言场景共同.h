@@ -6,6 +6,8 @@
 #include "../领域/概念_存在类.h"
 #include "../领域/概念_特征类.h"
 
+#include <string_view>
+
 namespace 海中鱼巣::语言场景转换内部 {
 enum class 读取状态 : std::uint8_t {
     已完成, 输入拒绝, 格式失败, 未知词, 缺名称, 缺规则, 额度不足,
@@ -19,6 +21,29 @@ struct 普通名称材料 final {
 };
 struct 名称读取结果 final { 读取状态 状态; std::vector<普通名称材料> 完整普通名称材料组; };
 struct 知识读取结果 final { 读取状态 状态; std::vector<新语言知识信息> 完整知识组; };
+inline bool 范围相同(解释原文范围 左, 解释原文范围 右) noexcept {
+    return 左.起始标量 == 右.起始标量 && 左.结束标量 == 右.结束标量;
+}
+bool 同一指代名称关系(const 指代名称关系信息& 左, const 指代名称关系信息& 右);
+bool 知识相同(const 新语言知识信息& 左, const 新语言知识信息& 右);
+bool 知识列表相同(const std::vector<新语言知识信息>& 左,
+    const std::vector<新语言知识信息>& 右);
+bool 特征概念关系相同(const 单特征概念关系结果& 左,
+    const 单特征概念关系结果& 右);
+bool S02候选顺序(const 基础概念上下位候选& 左, const 基础概念上下位候选& 右);
+bool S02候选相同(const 基础概念上下位候选& 左, const 基础概念上下位候选& 右);
+bool 行动请求候选相同(const 语言图含义材料& 左, const 语言图含义材料& 右);
+bool 是目标存在需求节点(const 新语言图含义节点& 节点);
+std::optional<std::string> 规范整数词面(std::string_view 词面);
+// 两端均为规范整数；按十进制文本比较，保留超出机器整数范围的值。
+int 比较规范整数(std::string_view 左, std::string_view 右);
+
+bool 图含义操作是招呼(新语言知识含义操作 操作);
+bool 图招呼零角色节点(const 新语言图含义节点& 节点);
+bool 可直接召回基础图知识(const 新语言知识定义& 定义);
+新语言知识含义图 取基础表达知识图(const 新语言知识定义& 定义);
+新语言知识图子规则项 转换旧子规则项(std::int64_t 根含义编号, const 新语言知识子规则项& 旧子);
+std::string 图词面语义键(const 语言图含义材料& 图);
 // 仅完整解释链内部使用：实例引用计数不是含义，祖先定义和每条直接父边都是含义依据。
 bool 特征定义语义相同(const 特征概念信息&, const 特征概念信息&);
 bool 特征依据语义相同(const 语言特征概念读取依据&, const 语言特征概念读取依据&);
@@ -60,6 +85,7 @@ std::string 读取语言场景原文范围(const 原文映射&, 解释原文范�
     语言解释读取模式 = 语言解释读取模式::显式额度);
 读取状态 核验语言场景命名来源(const 原文映射&, const std::vector<命名来源项>&,
     稳定编码, const 新_词类&, const 概念_名称关系类&);
+bool 是S01结构(const 新语言知识信息& 知识);
 bool 是S01知识(const 新语言知识信息&, 稳定编码);
 struct S01只读结果 final {
     语言场景归类输入状态 状态;

@@ -101,23 +101,6 @@ bool 技术未完成(I s) {
     return s == I::额度不足 || s == I::引用不可读 || s == I::读取漂移
         || s == I::内部不一致 || s == I::工程未完成 || s == I::输入拒绝 || s == I::格式失败;
 }
-bool 范围相同(解释原文范围 a, 解释原文范围 b) {
-    return a.起始标量 == b.起始标量 && a.结束标量 == b.结束标量;
-}
-bool 知识相同(const 新语言知识信息& a, const 新语言知识信息& b) {
-    return a.节点 == b.节点 && a.目标节点 == b.目标节点 && a.结构节点 == b.结构节点
-        && a.定义 == b.定义 && a.来源组 == b.来源组;
-}
-std::optional<std::string> 规范数字(const std::string& 原文) {
-    std::size_t p = 0;
-    bool 负 = false;
-    if (!原文.empty() && (原文[0] == '+' || 原文[0] == '-')) { 负 = 原文[0] == '-'; ++p; }
-    if (p == 原文.size()) return {};
-    for (auto i = p; i < 原文.size(); ++i) if (原文[i] < '0' || 原文[i] > '9') return {};
-    while (p < 原文.size() && 原文[p] == '0') ++p;
-    if (p == 原文.size()) return std::string{"0"};
-    return (负  ?  "-" : "") + 原文.substr(p);
-}
 
 bool 角色定义相同(const 新语言知识目标描述& d, std::int64_t n,
     新语言知识角色种类 kind, const std::vector<K>& cats) {
@@ -245,7 +228,7 @@ std::vector<叶项> 展开知识(const 新语言知识信息& k, const std::vect
             if(i&&spaced){if(byte>=text.size()||text[byte]!=' '){valid=false;break;}++byte;}
             if(byte>=text.size()){valid=false;break;}
             const auto start=byte;std::optional<稳定编码> term;
-            if(leaves[i].数字){byte=text.size();if(!规范数字(text.substr(start))){valid=false;break;}}
+            if(leaves[i].数字){byte=text.size();if(!规范整数词面(text.substr(start))){valid=false;break;}}
             else{
                 const auto it=std::find_if(match.片段组.begin(),match.片段组.end(),[byte](const auto&p){return p.原文字节起点==byte;});
                 if(it==match.片段组.end()||!it->原文字节长度){valid=false;break;}
@@ -291,10 +274,15 @@ bool 候选相同(const 语言场景基础候选& a,const 语言场景基础候�
     return true;
 }
 bool 快照相同(const 读取快照& a,const 读取快照& b){
-    if(a.语言!=b.语言||a.知识.size()!=b.知识.size()||a.名称.size()!=b.名称.size()||a.固定词!=b.固定词||a.根.size()!=b.根.size())return false;
-    for(std::size_t i=0;i<a.知识.size();++i)if(!知识相同(a.知识[i],b.知识[i]))return false;
+    if(a.语言!=b.语言||a.名称.size()!=b.名称.size()||a.固定词!=b.固定词||a.根.size()!=b.根.size())return false;
+    if (!知识列表相同(a.知识, b.知识)) return false;
     for(std::size_t i=0;i<a.名称.size();++i){const auto&x=a.名称[i];const auto&y=b.名称[i];if(x.词条!=y.词条||x.名称关系!=y.名称关系||x.目标概念!=y.目标概念)return false;}
-    for(std::size_t i=0;i<a.根.size();++i){const auto&x=a.根[i];const auto&y=b.根[i];if(x.左!=y.左||x.右!=y.右||x.结果.状态!=y.结果.状态||x.结果.关系!=y.结果.关系||x.结果.特征类型根!=y.结果.特征类型根||x.结果.最近共同上位!=y.结果.最近共同上位)return false;}
+    for (std::size_t i = 0; i < a.根.size(); ++i) {
+        const auto& 原比较 = a.根[i];
+        const auto& 复读比较 = b.根[i];
+        if (原比较.左 != 复读比较.左 || 原比较.右 != 复读比较.右
+            || !特征概念关系相同(原比较.结果, 复读比较.结果)) return false;
+    }
     return true;
 }
 I 根状态(特征概念规则状态 s){
@@ -332,7 +320,7 @@ I 根状态(特征概念规则状态 s){
             if(ps[i].文本!=word)固定语义=false;
         }
         if(!固定语义)continue;
-        const auto number=form==U::S03整数 ? 规范数字(ps[5].文本):std::optional<std::string>{};
+        const auto number=form==U::S03整数 ? 规范整数词面(ps[5].文本):std::optional<std::string>{};
         if(form==U::S03整数&&!number)continue;
         const std::vector<std::size_t> named=form==U::S05组成 ? std::vector<std::size_t>{0,2}
             :form==U::S03整数 ? std::vector<std::size_t>{0,2}:std::vector<std::size_t>{0,2,5};
@@ -416,7 +404,7 @@ I 根状态(特征概念规则状态 s){
         r.完整候选组.insert(r.完整候选组.end(),x->完整候选组.begin(),x->完整候选组.end());
         if(!r.快照.语言)r.快照.语言=x->快照.语言;
         if(r.快照.知识.empty())r.快照.知识=x->快照.知识;
-        else if(x->快照.知识.size()!=r.快照.知识.size()||!std::equal(r.快照.知识.begin(),r.快照.知识.end(),x->快照.知识.begin(),知识相同)){r.状态=I::读取漂移;r.完整候选组.clear();return r;}
+        else if(!知识列表相同(r.快照.知识, x->快照.知识)){r.状态=I::读取漂移;r.完整候选组.clear();return r;}
         r.快照.名称.insert(r.快照.名称.end(),x->快照.名称.begin(),x->快照.名称.end());
         r.快照.固定词.insert(r.快照.固定词.end(),x->快照.固定词.begin(),x->快照.固定词.end());
         r.快照.根.insert(r.快照.根.end(),x->快照.根.begin(),x->快照.根.end());
@@ -436,7 +424,7 @@ bool DTO形状有效(const 语言场景基础候选& x){
     if(!composition&&!integer&&x.构式!=F::S03特征概念条件)return false;
     if(x.出现组.size()!=(composition ? 2u:3u)||x.固定词组.size()!=3)return false;
     for(std::size_t i=0;i<x.出现组.size();++i){
-        if(integer&&i==2){const auto* n=std::get_if<语言场景基础整数出现>(&x.出现组[i]);if(!n||n->局部出现编号!=3||规范数字(n->规范十进制)!=n->规范十进制||规范数字(n->原始数字词面)!=n->规范十进制)return false;}
+        if(integer&&i==2){const auto* n=std::get_if<语言场景基础整数出现>(&x.出现组[i]);if(!n||n->局部出现编号!=3||规范整数词面(n->规范十进制)!=n->规范十进制||规范整数词面(n->原始数字词面)!=n->规范十进制)return false;}
         else{const auto* n=std::get_if<语言场景基础命名出现>(&x.出现组[i]);
             const auto role=composition ? (i==0 ? R::部分:R::整体):(i==0 ? R::主体:i==1 ? R::特征类型:R::特征概念);
             if(!n||n->局部出现编号!=static_cast<std::int64_t>(i+1)||n->角色!=role||!有效(n->词条节点)||!有效(n->名称关系节点)||!有效(n->概念节点))return false;}
@@ -465,7 +453,7 @@ I 核验叶覆盖(const 原文映射& map,const std::vector<语言基础统一�
             if(t.信息->语言节点!=lang||t.信息->规范化词面!=读取语言场景原文范围(map,a.原文范围))return I::输入拒绝;
         }else if(l.数字){
             if(a.词条节点||a.名称关系节点||a.概念节点||!a.局部出现编号||!a.规范十进制
-                ||a.局部出现编号!=*l.角色+1||规范数字(读取语言场景原文范围(map,a.原文范围))!=a.规范十进制)return I::输入拒绝;
+                ||a.局部出现编号!=*l.角色+1||规范整数词面(读取语言场景原文范围(map,a.原文范围))!=a.规范十进制)return I::输入拒绝;
         }else{
             if(!a.词条节点||!a.名称关系节点||!a.概念节点||a.规范十进制||a.局部出现编号!=*l.角色+1)return I::输入拒绝;
             named.push_back({a.原文范围,*a.词条节点,*a.名称关系节点,*a.概念节点});
@@ -559,9 +547,6 @@ struct 生成文字候选 final { std::string 文本; std::vector<语言场景�
     }
     return result;
 }
-生成文字候选 生成语言场景S03概念文字(const 语言场景基础候选& x,const 新语言知识信息& k,const std::vector<生成项选择>& s,bool space){return 按基础知识生成文字(x,k,s,space);}
-生成文字候选 生成语言场景S03整数文字(const 语言场景基础候选& x,const 新语言知识信息& k,const std::vector<生成项选择>& s,bool space){return 按基础知识生成文字(x,k,s,space);}
-生成文字候选 生成语言场景S05文字(const 语言场景基础候选& x,const 新语言知识信息& k,const std::vector<生成项选择>& s,bool space){return 按基础知识生成文字(x,k,s,space);}
 } // namespace
 
 语言场景基础输入结果 转换单句基础结构到空白语言场景(const 语言场景基础输入请求& q,
@@ -618,8 +603,7 @@ struct 生成文字候选 final { std::string 文本; std::vector<语言场景�
                 else{const auto&o=selected.at(static_cast<std::size_t>(r.规则角色));choices.push_back({o.词条,o.名称关系,{}});}}
         }
         for(const bool spaced:{false,true}){
-            auto text=x.构式==F::S05组成 ? 生成语言场景S05文字(x,*k,choices,spaced)
-                :x.构式==F::S03整数 ? 生成语言场景S03整数文字(x,*k,choices,spaced):生成语言场景S03概念文字(x,*k,choices,spaced);
+            auto text = 按基础知识生成文字(x, *k, choices, spaced);
             const auto read=只读分派语言场景基础结构({q.语言节点,text.文本,{},q.最大知识条目数},c);
             if(技术未完成(read.状态)){fatal=read.状态;return;}
             if(read.状态==I::概念多义待解||read.状态==I::多规则待解||read.状态==I::构式多义待解){ambiguous=true;continue;}
@@ -633,7 +617,7 @@ struct 生成文字候选 final { std::string 文本; std::vector<语言场景�
     if(fatal!=I::已形成且读回){result.状态=输出映射(fatal);return result;}
     const auto endks=读取语言场景基础知识完整(q.语言节点,q.最大知识条目数,lang,words,es);
     if(endks.状态!=读取状态::已完成){result.状态=输出映射(输入映射(endks.状态));return result;}
-    if(endks.完整知识组.size()!=ks.完整知识组.size()||!std::equal(ks.完整知识组.begin(),ks.完整知识组.end(),endks.完整知识组.begin(),知识相同)){result.状态=O::读取漂移;return result;}
+    if(!知识列表相同(ks.完整知识组, endks.完整知识组)){result.状态=O::读取漂移;return result;}
     std::size_t index=0;
     for(const auto&v:x.出现组)if(const auto*o=std::get_if<语言场景基础命名出现>(&v)){
         const auto all=读取概念当前名称完整(o->概念节点,q.语言节点,words,names,es,fs);
@@ -727,34 +711,6 @@ U 图构式(const 语言图含义材料& 图) {
     }
     throw std::logic_error("language graph construction unsupported");
 }
-std::string 图词面语义键(const 语言图含义材料& 图) {
-    std::map<std::int64_t,const 新语言图含义节点*> 定义;
-    std::map<std::int64_t,const 语言图含义出现*> 出现;
-    for(const auto& 项:图.定义图.节点组)定义.emplace(项.局部编号,&项);
-    for(const auto& 项:图.出现组)出现.emplace(项.出现编号,&项);
-    std::set<std::int64_t> 活动;
-    const auto 展开=[&](auto&& 自身,std::int64_t 编号)->std::string {
-        if(!出现.contains(编号)||!活动.insert(编号).second)throw std::logic_error("runtime language graph invalid");
-        const auto& 实例=*出现.at(编号);const auto& 节点=*定义.at(实例.定义含义编号);
-        std::string 键="("+std::to_string(static_cast<int>(节点.操作))+":"+std::to_string(static_cast<int>(实例.有效作用域))
-            +":"+std::to_string(节点.方向 ? static_cast<int>(*节点.方向):0)+":"+std::to_string(节点.特征值分支 ? static_cast<int>(*节点.特征值分支):0)
-            +":"+std::to_string(节点.确认范围 ? static_cast<int>(*节点.确认范围):0);
-        auto 参数组=节点.参数组;std::sort(参数组.begin(),参数组.end(),[](auto 左,auto 右){return 左.参数<右.参数;});
-        for(auto 参数:参数组) {
-            const auto 绑定=std::find_if(实例.角色组.begin(),实例.角色组.end(),[&](const auto& 项){return 项.角色编号==参数.规则角色;});
-            if(绑定==实例.角色组.end())throw std::logic_error("runtime language role missing");
-            键+="/"+std::to_string(static_cast<int>(参数.参数))+"=";
-            if(const auto* 引用=std::get_if<语言图引用值>(&绑定->值))键+=std::to_string(static_cast<int>(引用->类别))+":"+std::to_string(引用->节点.值);
-            else if(const auto* 数=std::get_if<语言图整数值>(&绑定->值))键+=数->规范十进制+":"+(数->单位 ? std::to_string(数->单位->值):"-");
-            else if(const auto* 待求=std::get_if<语言图待求值>(&绑定->值))键+="?"+std::to_string(待求->内容范围概念.值);
-            else 键+=自身(自身,std::get<语言图子出现引用>(绑定->值).出现编号);
-        }
-        活动.erase(编号);return 键+")";
-    };
-    auto 键=展开(展开,图.根出现编号);
-    if(图.被询正式内容){键+="@"+std::to_string(图.被询正式内容->信息节点.值);for(auto FT:图.被询正式内容->正式内容路径)键+="/"+std::to_string(FT.值);}
-    return 键;
-}
 U 候选构式(const 语言基础统一候选& v){return std::visit([](const auto&x)->U{
     using T=std::decay_t<decltype(x)>;
     if constexpr(std::is_same_v<T,语言场景归类候选>)return U::S01归类;
@@ -775,17 +731,16 @@ struct 统一键 final {
         if constexpr(std::is_same_v<T,语言场景归类候选>){key.身份={x.所用知识节点,x.主体概念节点,x.归类概念节点};if(names)for(const auto&o:x.出现组){key.身份.push_back(o.名称关系节点);key.身份.push_back(o.词条节点);}}
         else if constexpr(std::is_same_v<T,基础概念上下位候选>)conceptkey(x);
         else if constexpr(std::is_same_v<T,语言场景基础候选>){key.身份={x.所用知识节点};for(const auto&o:x.出现组){if(const auto*n=std::get_if<语言场景基础命名出现>(&o)){key.身份.push_back(n->概念节点);if(names){key.身份.push_back(n->名称关系节点);key.身份.push_back(n->词条节点);}}else key.数字.push_back(std::get<语言场景基础整数出现>(o).规范十进制);}}
-        else if constexpr(std::is_same_v<T,语言图含义材料>)key.数字.push_back(图词面语义键(x));
+        else if constexpr(std::is_same_v<T,语言图含义材料>)key.数字.push_back(语言场景转换内部::图词面语义键(x));
         else{conceptkey(x.被询归类);key.身份.insert(key.身份.begin(),x.外层知识节点);key.身份.push_back(x.子知识节点);if(x.受询者存在节点)key.身份.push_back(*x.受询者存在节点);}
     },v);return key;
 }
-bool S02完全相同(const 基础概念上下位候选&a,const 基础概念上下位候选&b){return a.类别==b.类别&&a.主体概念节点==b.主体概念节点&&a.归类概念节点==b.归类概念节点&&a.主体名称关系节点==b.主体名称关系节点&&a.归类名称关系节点==b.归类名称关系节点&&a.所用知识节点==b.所用知识节点&&范围相同(a.主体范围,b.主体范围)&&范围相同(a.归类范围,b.归类范围);}
 bool 统一候选相同(const 语言基础统一候选&a,const 语言基础统一候选&b){
     if(a.index()!=b.index()||统一候选键(a,true)!=统一候选键(b,true))return false;
     if(const auto* 图=std::get_if<语言图含义材料>(&a)){const auto& 另=std::get<语言图含义材料>(b);return 图->固定原文==另.固定原文;}
     if(const auto*x=std::get_if<语言场景基础候选>(&a))return 候选相同(*x,std::get<语言场景基础候选>(b));
-    if(const auto*x=std::get_if<基础概念上下位候选>(&a))return S02完全相同(*x,std::get<基础概念上下位候选>(b));
-    if(const auto*x=std::get_if<基础概念归类确认候选>(&a)){const auto&y=std::get<基础概念归类确认候选>(b);return !x->受询者存在节点&&!y.受询者存在节点&&S02完全相同(x->被询归类,y.被询归类)&&范围相同(x->子句范围,y.子句范围)&&范围相同(x->确认词范围,y.确认词范围);}
+    if(const auto*x=std::get_if<基础概念上下位候选>(&a))return S02候选相同(*x,std::get<基础概念上下位候选>(b));
+    if(const auto*x=std::get_if<基础概念归类确认候选>(&a)){const auto&y=std::get<基础概念归类确认候选>(b);return !x->受询者存在节点&&!y.受询者存在节点&&S02候选相同(x->被询归类,y.被询归类)&&范围相同(x->子句范围,y.子句范围)&&范围相同(x->确认词范围,y.确认词范围);}
     const auto&x=std::get<语言场景归类候选>(a);const auto&y=std::get<语言场景归类候选>(b);
     if(x.出现组.size()!=y.出现组.size())return false;
     for(std::size_t i=0;i<x.出现组.size();++i){const auto&p=x.出现组[i];const auto&q=y.出现组[i];if(p.局部出现编号!=q.局部出现编号||p.角色!=q.角色||!范围相同(p.原文范围,q.原文范围))return false;}
@@ -995,7 +950,7 @@ std::vector<新语言词条类型依据> 读取旧候选词用(const 语言基�
 } // namespace
 
 bool 语言图结构语义一致(const 语言图含义材料& 左,const 语言图含义材料& 右) {
-    return 左.语言节点==右.语言节点 && 图词面语义键(左)==图词面语义键(右);
+    return 左.语言节点==右.语言节点 && 语言场景转换内部::图词面语义键(左)==语言场景转换内部::图词面语义键(右);
 }
 
 static 语言基础统一输入结果 只读解释单句基础语言实现(const 语言基础统一输入请求& q,
@@ -1089,13 +1044,10 @@ static 语言基础统一输入结果 只读解释单句基础语言实现(const
         }
         if(图构式(图)==U::行动请求) {
             const bool 已有=std::any_of(新图候选.begin(),新图候选.end(),[&](const auto& 原) {
-                return 原.语言节点==图.语言节点&&原.定义图==图.定义图&&原.根出现编号==图.根出现编号
-                    &&原.出现组==图.出现组&&原.固定原文==图.固定原文
-                    &&原.未核验来源语言记录节点==图.未核验来源语言记录节点&&原.正式指称作用域==图.正式指称作用域
-                    &&!原.正式需求来源&&!图.正式需求来源&&!原.被询正式内容&&!图.被询正式内容;
+                return 语言场景转换内部::行动请求候选相同(原, 图);
             });
             if(!已有)新图候选.push_back(图);
-        }else if(新图语义.insert(图词面语义键(图)).second)新图候选.push_back(图);
+        }else if(新图语义.insert(语言场景转换内部::图词面语义键(图)).second)新图候选.push_back(图);
     }
     if(!新图候选.empty()) {
         const bool 旧有候选=!result.完整候选组.empty();
@@ -1330,7 +1282,7 @@ O 统一输出核验(const 语言基础统一输出请求&q,const std::string&te
     }
     const auto finalks=读取语言场景基础知识完整(q.语言节点,q.最大知识条目数,lang,words,es);
     if(finalks.状态!=读取状态::已完成){result.状态=输出映射(输入映射(finalks.状态));return result;}
-    if(finalks.完整知识组.size()!=ks.完整知识组.size()||!std::equal(ks.完整知识组.begin(),ks.完整知识组.end(),finalks.完整知识组.begin(),知识相同)){result.状态=O::读取漂移;return result;}
+    if(!知识列表相同(ks.完整知识组, finalks.完整知识组)){result.状态=O::读取漂移;return result;}
     if(good.empty()){result.状态=last;return result;}
     std::sort(good.begin(),good.end(),[](const auto&a,const auto&b){return std::tie(a.space,a.text)<std::tie(b.space,b.text);});
     result.文本=good[0].text;result.输出对齐组=good[0].align;result.构式=U::S09归类确认;result.所用知识节点组={question.外层知识节点,question.子知识节点};result.状态=O::已生成且唯一回读;return result;
@@ -1414,7 +1366,7 @@ O 统一输出核验(const 语言基础统一输出请求&q,const std::string&te
     if(result.状态!=O::已生成且唯一回读)return result;
     const auto finalks=读取语言场景基础知识完整(q.语言节点,q.最大知识条目数,lang,words,es);
     if(finalks.状态!=读取状态::已完成){result.状态=输出映射(输入映射(finalks.状态));return result;}
-    if(finalks.完整知识组.size()!=ks.完整知识组.size()||!std::equal(ks.完整知识组.begin(),ks.完整知识组.end(),finalks.完整知识组.begin(),知识相同)){result.状态=O::读取漂移;return result;}
+    if(!知识列表相同(ks.完整知识组, finalks.完整知识组)){result.状态=O::读取漂移;return result;}
     const auto*k=找知识(ks.完整知识组,统一候选键(*actual).身份[0]);
     if(!k){result.状态=O::读取漂移;return result;}
     if(const auto*p=std::get_if<语言场景基础候选>(&*actual))result.输出对齐组=基础对齐(*p,*k);
