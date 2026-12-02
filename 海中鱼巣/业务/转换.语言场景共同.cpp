@@ -86,21 +86,21 @@ namespace {
 }
 } // namespace
 
-namespace {
 bool 依据快照相同(const 基础联合节点快照& a,const 基础联合节点快照& b) {
     return a.结构.节点==b.结构.节点&&a.结构.字段组==b.结构.字段组
         &&a.入向字段组==b.入向字段组&&a.入向外部关系组==b.入向外部关系组
         &&a.出向外部关系组==b.出向外部关系组;
 }
+namespace {
 bool 正式候选相同(const 概念名称候选正式信息& a,const 概念名称候选正式信息& b) {
     if(a.index()!=b.index())return false;
     if(const auto*x=std::get_if<概念名称关系信息>(&a))return *x==std::get<概念名称关系信息>(b);
     return 同一指代名称关系(std::get<指代名称关系信息>(a), std::get<指代名称关系信息>(b));
 }
+}
 bool 正式候选组相同(const std::vector<概念名称候选正式信息>& a,
     const std::vector<概念名称候选正式信息>& b) {
     return a.size()==b.size()&&std::equal(a.begin(),a.end(),b.begin(),正式候选相同);
-}
 }
 bool 特征定义语义相同(const 特征概念信息& a,const 特征概念信息& b) {
     auto left=a,right=b;
@@ -372,6 +372,60 @@ std::string 读取语言场景原文范围(const 原文映射& 原文, 解释原
     }
     return 读取状态::已完成;
 }
+bool 是双概念引用角色组(const 新语言知识目标描述& 目标) {
+    const auto 类别组 = std::vector<新语言知识角色类别>{
+        新语言知识角色类别::存在概念, 新语言知识角色类别::特征概念};
+    for (std::int64_t 编号 = 0; 编号 != 2; ++编号) {
+        const auto 角色 = std::find_if(目标.角色组.begin(), 目标.角色组.end(),
+            [&](const auto& 项) { return 项.局部编号 == 编号; });
+        if (角色 == 目标.角色组.end()
+            || 角色->种类 != 新语言知识角色种类::概念引用
+            || 角色->数量 != 新语言知识角色数量::单项
+            || 角色->必要约束组.size() != 1
+            || 角色->必要约束组.front().被约束角色 != 编号
+            || 角色->必要约束组.front().允许类别组 != 类别组) return false;
+    }
+    return true;
+}
+
+bool 是S09结构(const 新语言知识信息& 知识, 稳定编码 语言节点) {
+    const auto& 定义 = 知识.定义;
+    const auto& 目标 = 定义.目标;
+    const auto& 结构 = 定义.结构;
+    if (目标.目的 != 新语言知识表达目的::提问
+        || !目标.适用条件组.empty() || 目标.角色组.size() != 2
+        || 目标.含义组.size() != 1
+        || 结构.类别 != 新语言知识结构类别::基础表达
+        || 结构.语言节点 != 语言节点 || 结构.有序项组.size() != 2)
+        return false;
+    if (!是双概念引用角色组(目标)) return false;
+    const auto& 含义 = 目标.含义组.front();
+    if (含义.局部编号 != 0
+        || 含义.操作 != 新语言知识含义操作::信息请求
+        || 含义.作用域 != 新语言知识作用域::提问范围
+        || 含义.确认范围 != 新语言知识确认范围::主张成立与否
+        || 含义.特征值分支 || !含义.参数组.empty() || !含义.被询含义)
+        return false;
+    const auto& 子 = *含义.被询含义;
+    if (子.局部编号 != 1 || 子.操作 != 新语言知识含义操作::概念归类
+        || 子.作用域 != 新语言知识作用域::提问范围
+        || 子.参数组.size() != 2) return false;
+    const auto 有参数 = [&](新语言知识参数角色 参数, std::int64_t 角色) {
+        return std::count_if(子.参数组.begin(), 子.参数组.end(),
+            [&](const auto& 项) { return 项.参数 == 参数 && 项.规则角色 == 角色; }) == 1;
+    };
+    if (!有参数(新语言知识参数角色::主体, 0)
+        || !有参数(新语言知识参数角色::归类概念, 1)) return false;
+    const auto& 项 = 结构.有序项组;
+    if (项[0].局部编号 != 0 || 项[1].局部编号 != 1) return false;
+    const auto* 子规则 = std::get_if<新语言知识子规则项>(&项[0].载荷);
+    const auto* 固定 = std::get_if<新语言知识固定词项>(&项[1].载荷);
+    return 子规则 && 固定 && 有效(子规则->子知识节点)
+        && 有效(固定->词条节点)
+        && 子规则->映射组 == std::vector<新语言知识子规则映射>{
+            {0, 0}, {1, 1}};
+}
+
 bool 是S01结构(const 新语言知识信息& 知识) {
     const auto& 目标 = 知识.定义.目标;
     const auto& 结构 = 知识.定义.结构;
@@ -557,7 +611,7 @@ static S01只读结果 只读识别语言场景S01实现(
     if (知识组.状态 != 读取状态::已完成) {
         结果.状态 = 映射读取失败(知识组.状态); return 结果;
     }
-    std::vector<稳定编码> 规则组;
+    std::vector<新语言知识信息> 规则组;
     for (const auto& 知识 : 知识组.完整知识组) {
         if (!是S01知识(知识, 请求.语言节点)) continue;
         const auto 固定 = std::get<新语言知识固定词项>(
@@ -567,7 +621,7 @@ static S01只读结果 只读识别语言场景S01实现(
             结果.状态 = 输入状态::引用不可读; return 结果;
         }
         if (固定词.信息->语言节点 != 请求.语言节点) continue;
-        if (固定词.信息->节点 == 词[1].节点) 规则组.push_back(知识.节点);
+        if (固定词.信息->节点 == 词[1].节点) 规则组.push_back(知识);
     }
     if (规则组.empty()) { 结果.状态 = 输入状态::缺规则; return 结果; }
     std::vector<名称候选> 左, 右;
@@ -577,19 +631,49 @@ static S01只读结果 只读识别语言场景S01实现(
     结果.状态 = 读取类名候选(词[2].节点, 请求.语言节点, 词服务, 名称服务,
         存在概念服务, 特征概念服务, 右,依据);
     if (结果.状态 != 输入状态::已形成且读回) return 结果;
-    const auto 左范围 = 解释原文范围{(*布局)[0].原文码点起点,
-        (*布局)[0].原文码点起点 + (*布局)[0].原文码点数量};
-    const auto 右范围 = 解释原文范围{(*布局)[2].原文码点起点,
-        (*布局)[2].原文码点起点 + (*布局)[2].原文码点数量};
-    for (auto 规则 : 规则组) for (const auto& a : 左) for (const auto& b : 右) {
-        结果.完整候选组.push_back({a.概念节点, b.概念节点, 规则, {
-            {1, 语言场景归类角色::主体, 左范围,
-                a.词条节点, a.名称关系节点, a.概念节点},
-            {2, 语言场景归类角色::归类概念, 右范围,
-                b.词条节点, b.名称关系节点, b.概念节点}}});
+    std::array<解释原文范围,3> 范围组;
+    for (std::size_t i=0; i<范围组.size(); ++i) {
+        const auto& 片 = (*布局)[i];
+        范围组[i] = {片.原文码点起点, 片.原文码点起点 + 片.原文码点数量};
     }
+    const auto 图 = 读取指定基础知识图({请求.语言节点, 请求.固定原文,
+        请求.未核验来源语言记录节点, {}, {}, nullptr, 模式}, 规则组,
+        语言服务, 词服务, 名称服务, 存在概念服务, 特征概念服务, 依据, 范围组);
+    using G = 基础语言输入状态;
+    switch (图.状态) {
+    case G::读取漂移: 结果.状态=输入状态::读取漂移; return 结果;
+    case G::内部不一致: 结果.状态=输入状态::内部不一致; return 结果;
+    case G::资源失败:
+    case G::工程未完成: 结果.状态=输入状态::工程未完成; return 结果;
+    case G::引用不可读: 结果.状态=输入状态::引用不可读; return 结果;
+    case G::额度不足: 结果.状态=输入状态::额度不足; return 结果;
+    default: break;
+    }
+    const auto 名称对应 = [](const 语言图绑定值* 值, const std::vector<名称候选>& 名称组) {
+        const auto* 引用 = std::get_if<语言图引用值>(值);
+        return std::find_if(名称组.begin(), 名称组.end(), [&](const auto& 名称) {
+            return 引用 && 引用->类别 == 新语言知识角色类别::存在概念
+                && 引用->来源概念 == 引用->节点 && 引用->节点 == 名称.概念节点
+                && 引用->选用名称关系 == 名称.名称关系节点;
+        });
+    };
+    for (const auto& 项 : 图.陈述候选原文组) {
+        if (项.含义.出现组.size() != 1) continue;
+        const auto 规则 = 项.含义.出现组.front().所用知识节点;
+        const auto a = 名称对应(读取基础陈述角色(项,规则,0,范围组[0]), 左);
+        const auto b = 名称对应(读取基础陈述角色(项,规则,1,范围组[2]), 右);
+        if (a == 左.end() || b == 右.end()) continue;
+        结果.完整候选组.push_back({a->概念节点, b->概念节点, 规则, {
+            {1, 语言场景归类角色::主体, 范围组[0],
+                a->词条节点, a->名称关系节点, a->概念节点},
+            {2, 语言场景归类角色::归类概念, 范围组[2],
+                b->词条节点, b->名称关系节点, b->概念节点}}});
+    }
+    if (结果.完整候选组.empty()) { 结果.状态 = 输入状态::角色不相容; return 结果; }
     std::sort(结果.完整候选组.begin(), 结果.完整候选组.end(), 候选顺序);
-    if (规则组.size() != 1) 结果.状态 = 输入状态::多规则待解;
+    结果.完整候选组.erase(std::unique(结果.完整候选组.begin(), 结果.完整候选组.end(),
+        [](const auto& a, const auto& b) { return !候选顺序(a,b) && !候选顺序(b,a); }), 结果.完整候选组.end());
+    if (结果.完整候选组.front().所用知识节点 != 结果.完整候选组.back().所用知识节点) 结果.状态 = 输入状态::多规则待解;
     else if (结果.完整候选组.size() != 1)
         结果.状态 = 输入状态::概念多义待解;
     return 结果;
@@ -636,12 +720,33 @@ bool 特征概念关系相同(const 单特征概念关系结果& 左,
         && 左.最近共同上位 == 右.最近共同上位;
 }
 
-bool 行动请求候选相同(const 语言图含义材料& 左,const 语言图含义材料& 右) {
-    // 请求候选不按业务目标或稳定编码去重：来源、规则、作用域和真实子范围均属于含义。
+namespace {
+bool 无正式内容投影的图候选依据相同(const 语言图含义材料& 左,const 语言图含义材料& 右) {
     return 左.语言节点==右.语言节点&&左.定义图==右.定义图&&左.根出现编号==右.根出现编号
         &&左.出现组==右.出现组&&左.固定原文==右.固定原文
         &&左.未核验来源语言记录节点==右.未核验来源语言记录节点&&左.正式指称作用域==右.正式指称作用域
         &&!左.正式需求来源&&!右.正式需求来源&&!左.被询正式内容&&!右.被询正式内容;
+}
+} // namespace
+
+bool 行动请求候选相同(const 语言图含义材料& 左,const 语言图含义材料& 右) {
+    return 无正式内容投影的图候选依据相同(左, 右);
+}
+
+bool 是概念归类确认图(const 语言图含义材料& 图) {
+    const auto& 节点组 = 图.定义图.节点组;
+    const auto 根 = std::ranges::find(节点组, 图.定义图.根含义编号, &新语言图含义节点::局部编号);
+    if (根 == 节点组.end() || 根->操作 != 新语言知识含义操作::信息请求
+        || 根->确认范围 != 新语言知识确认范围::主张成立与否) return false;
+    return std::ranges::any_of(根->子含义组, [&](const 新语言子含义边& 边) {
+        if (边.用途 != 新语言子含义用途::被询内容) return false;
+        const auto 子 = std::ranges::find(节点组, 边.子含义编号, &新语言图含义节点::局部编号);
+        return 子 != 节点组.end() && 子->操作 == 新语言知识含义操作::概念归类;
+    });
+}
+
+bool 归类确认图候选相同(const 语言图含义材料& 左,const 语言图含义材料& 右) {
+    return 无正式内容投影的图候选依据相同(左, 右);
 }
 
 bool 是目标存在需求节点(const 新语言图含义节点& 节点) {
@@ -753,9 +858,17 @@ std::string 图词面语义键(const 语言图含义材料& 图) {
     for(const auto& 项:图.定义图.节点组)定义.emplace(项.局部编号,&项);
     for(const auto& 项:图.出现组)出现.emplace(项.出现编号,&项);
     std::set<std::int64_t> 活动;
-    const auto 展开=[&](auto&& 自身,std::int64_t 编号)->std::string {
-        if(!出现.contains(编号)||!活动.insert(编号).second)throw std::logic_error("runtime language graph invalid");
+    // 按具名参数顺序分配本次遍历编号。表达规则可重编号，复用同一出现或查询变量的关系仍可比较。
+    std::map<std::int64_t, std::size_t> 出现序号, 定义序号;
+    std::map<std::pair<std::size_t, std::int64_t>, std::size_t> 查询变量序号;
+    const auto 展开=[&](auto&& 自身,std::int64_t 编号, std::size_t 查询域)->std::string {
+        if(!出现.contains(编号)||活动.contains(编号))throw std::logic_error("runtime language graph invalid");
+        const auto [序号, 首见] = 出现序号.try_emplace(编号, 出现序号.size());
+        if (!首见) return "#" + std::to_string(序号->second);
+        活动.insert(编号);
         const auto& 实例=*出现.at(编号);const auto& 节点=*定义.at(实例.定义含义编号);
+        定义序号.try_emplace(节点.局部编号, 定义序号.size());
+        if (节点.操作 == 新语言知识含义操作::信息请求) 查询域 = 序号->second;
         std::string 键="("+std::to_string(static_cast<int>(节点.操作))+":"+std::to_string(static_cast<int>(实例.有效作用域))
             +":"+std::to_string(节点.方向 ? static_cast<int>(*节点.方向):0)+":"+std::to_string(节点.特征值分支 ? static_cast<int>(*节点.特征值分支):0)
             +":"+std::to_string(节点.确认范围 ? static_cast<int>(*节点.确认范围):0);
@@ -764,14 +877,44 @@ std::string 图词面语义键(const 语言图含义材料& 图) {
             const auto 绑定=std::find_if(实例.角色组.begin(),实例.角色组.end(),[&](const auto& 项){return 项.角色编号==参数.规则角色;});
             if(绑定==实例.角色组.end())throw std::logic_error("runtime language role missing");
             键+="/"+std::to_string(static_cast<int>(参数.参数))+"=";
-            if(const auto* 引用=std::get_if<语言图引用值>(&绑定->值))键+=std::to_string(static_cast<int>(引用->类别))+":"+std::to_string(引用->节点.值);
-            else if(const auto* 数=std::get_if<语言图整数值>(&绑定->值))键+=数->规范十进制+":"+(数->单位 ? std::to_string(数->单位->值):"-");
-            else if(const auto* 待求=std::get_if<语言图待求值>(&绑定->值))键+="?"+std::to_string(待求->内容范围概念.值);
-            else 键+=自身(自身,std::get<语言图子出现引用>(绑定->值).出现编号);
+            if (const auto* 引用 = std::get_if<语言图引用值>(&绑定->值)) {
+                键 += "r" + std::to_string(static_cast<int>(引用->类别)) + ":" + std::to_string(引用->节点.值);
+            } else if (const auto* 数 = std::get_if<语言图整数值>(&绑定->值)) {
+                键 += "i" + 数->规范十进制 + ":" + (数->单位 ? std::to_string(数->单位->值) : "-");
+            } else if (const auto* 待求 = std::get_if<语言图待求值>(&绑定->值)) {
+                const auto 变量键 = std::pair{查询域, 待求->局部变量编号};
+                const auto 变量 = 查询变量序号.try_emplace(变量键, 查询变量序号.size()).first;
+                键 += "?" + std::to_string(变量->second) + ":" + std::to_string(待求->内容范围概念.值);
+            } else {
+                const auto& 边组 = 节点.子含义组;
+                const auto 边 = std::ranges::find(边组, 参数.规则角色, &新语言子含义边::本节点角色编号);
+                if (边 == 边组.end()) throw std::logic_error("runtime language child edge missing");
+                const auto 子编号 = std::get<语言图子出现引用>(绑定->值).出现编号;
+                if (出现.at(子编号)->定义含义编号 != 边->子含义编号)
+                    throw std::logic_error("runtime language child definition mismatch");
+                键 += "c" + std::to_string(static_cast<int>(边->用途)) + ":" + 自身(自身, 子编号, 查询域);
+            }
         }
         活动.erase(编号);return 键+")";
     };
-    auto 键=展开(展开,图.根出现编号);
+    auto 键=展开(展开,图.根出现编号, 0);
+    // 跨节点共享角色按语义参数和遍历位置比较，规则内的角色编号与映射登记顺序可以不同。
+    const auto 参数位置 = [&](新语言局部角色引用 引用) {
+        const auto& 参数组 = 定义.at(引用.含义编号)->参数组;
+        const auto 参数 = std::ranges::find(参数组, 引用.角色编号, &新语言知识角色参数::规则角色);
+        if (参数 == 参数组.end()) throw std::logic_error("runtime language mapping role missing");
+        return std::to_string(定义序号.at(引用.含义编号)) + "." + std::to_string(static_cast<int>(参数->参数));
+    };
+    std::vector<std::string> 共享角色;
+    for (const auto& [编号, 序号] : 定义序号) {
+        for (const auto& 边 : 定义.at(编号)->子含义组) {
+            for (const auto& 映射 : 边.显式映射组) {
+                共享角色.push_back(参数位置({编号, 边.本节点角色编号}) + ":" + 参数位置(映射.来源) + ">" + 参数位置(映射.目标));
+            }
+        }
+    }
+    std::ranges::sort(共享角色);
+    for (const auto& 映射 : 共享角色) 键 += "|" + 映射;
     if(图.被询正式内容){键+="@"+std::to_string(图.被询正式内容->信息节点.值);for(auto FT:图.被询正式内容->正式内容路径)键+="/"+std::to_string(FT.值);}
     return 键;
 }

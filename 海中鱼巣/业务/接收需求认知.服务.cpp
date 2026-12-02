@@ -385,13 +385,9 @@ private:
 };
 
 bool 同结构(const 基础节点结构& a,const 基础节点结构& b){return a.节点==b.节点&&a.字段组==b.字段组;}
-bool 同联合(const 基础联合节点快照& a,const 基础联合节点快照& b){
-    return 同结构(a.结构,b.结构)&&a.入向字段组==b.入向字段组
-        &&a.入向外部关系组==b.入向外部关系组&&a.出向外部关系组==b.出向外部关系组;
-}
 void 并保护(std::vector<基础联合节点快照>& out,const std::vector<基础联合节点快照>& in){
     for(const auto& p:in){const auto it=std::find_if(out.begin(),out.end(),[&](const auto& x){return x.结构.节点.编码==p.结构.节点.编码;});
-        if(it==out.end())out.push_back(p);else if(!同联合(*it,p))漂移();}
+        if(it==out.end())out.push_back(p);else if(!语言场景转换内部::依据快照相同(*it,p))漂移();}
 }
 bool 同结构闭包(const std::vector<基础联合节点快照>& a,const std::vector<基础联合节点快照>& b){
     return a.size()==b.size()&&std::all_of(a.begin(),a.end(),[&](const auto& x){
@@ -405,14 +401,6 @@ bool 同范围(const 新指定场景范围读取结果& a,const 新指定场景�
         &&a.场景成员组.size()==b.场景成员组.size()
         &&std::equal(a.场景成员组.begin(),a.场景成员组.end(),b.场景成员组.begin(),[](const auto& x,const auto& y){
             return x.场景节点==y.场景节点&&x.直接成员存在组==y.直接成员存在组;});
-}
-bool 同名称(const 概念名称候选正式信息& a,const 概念名称候选正式信息& b){
-    if(a.index()!=b.index())return false;
-    if(const auto* x=std::get_if<概念名称关系信息>(&a))return *x==std::get<概念名称关系信息>(b);
-    const auto& x=std::get<指代名称关系信息>(a);const auto& y=std::get<指代名称关系信息>(b);
-    return x.节点==y.节点&&x.概念==y.概念&&x.词条==y.词条&&x.语言==y.语言&&x.角色==y.角色
-        &&x.来源.节点==y.来源.节点&&x.来源.种类==y.来源.种类
-        &&x.来源.语言节点==y.来源.语言节点&&x.来源.固定原文==y.来源.固定原文;
 }
 bool 同消息(const 新外设消息信息& a,const 新外设消息信息& b){
     return a.消息节点==b.消息节点&&a.场景节点==b.场景节点&&a.窗口节点==b.窗口节点
@@ -2095,7 +2083,7 @@ public:
                 const auto r=d_.名称.读取词条名称候选保护(basis.词条节点);
                 if(r.状态==概念名称关系查询状态::资源失败)资源();
                 if(r.状态!=概念名称关系查询状态::已找到&&r.状态!=概念名称关系查询状态::未找到)漂移();
-                if(r.候选组.size()!=basis.完整候选组.size()||!std::equal(r.候选组.begin(),r.候选组.end(),basis.完整候选组.begin(),同名称))漂移();
+                if(!语言场景转换内部::正式候选组相同(r.候选组,basis.完整候选组))漂移();
                 并保护(out.完整保护,r.完整保护);
             }
             语言场景转换内部::解释读取依据 ft读取{d_.语言,d_.词,d_.名称,d_.特征概念};
