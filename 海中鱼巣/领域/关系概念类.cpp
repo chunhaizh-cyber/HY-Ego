@@ -1,6 +1,12 @@
 #include "关系概念类.h"
 #include "新_语言类.h"
 
+#include "../核心/基础数据集.持久运行包.h"
+#include <array>
+#include <initializer_list>
+
+#include <type_traits>
+
 #include <algorithm>
 #include <map>
 #include <new>
@@ -322,5 +328,522 @@ bool 关系概念类::已装配() const noexcept {
     }
 }
 
+
+} // namespace 海中鱼巣
+
+
+namespace 海中鱼巣 {
+namespace {
+
+using RS = 统一关系状态;
+using PS = 基础持久状态;
+using AS = 基础节点组追加状态;
+using BS = 基础结构操作状态;
+
+constexpr std::string_view 统一选择器 = "7280/存在/直接组成保护";
+constexpr std::string_view 语言类型键 = "HY-Ego/1100/语言结构/节点类型字段/v1";
+constexpr std::string_view 前缀 = "HY-Ego/7280/统一关系/";
+enum 键号 : std::size_t {
+    根型, 基础型, 复合型, 角色型, 子项型, 映射型, 位置键, 类别键, 可见键,
+    最小键, 最大键, 选择器键, 源键, 目标键, 子关系键, 子位键, 本位键, 键数
+};
+constexpr std::array<std::string_view, 键数> 后缀{
+    "类型/登记根", "类型/基础定义", "类型/复合定义", "类型/参数角色", "类型/复合子项",
+    "类型/参数映射", "字段/角色逻辑位置", "字段/角色信息类别", "字段/角色可见性",
+    "字段/最小基数", "字段/最大基数", "字段/基础选择器", "字段/源角色", "字段/目标角色",
+    "字段/子关系R", "字段/子参数角色", "字段/本定义参数角色"
+};
+
+void 需(bool 条件, RS 失败 = RS::结构不一致) {
+    if (!条件) throw 失败;
+}
+
+class 关系结构读取 final {
+public:
+    explicit 关系结构读取(const 基础持久视图& 视图) : 视图_(视图) {}
+
+    const 基础联合节点快照& 取(稳定编码 节点) {
+        if (const auto p = 保护_.find(节点); p != 保护_.end()) return p->second;
+        需(有效(节点));
+        auto r = 视图_.结构().查询节点组完整结构({节点});
+        if (r.状态 == BS::资源失败) throw RS::资源失败;
+        if (r.状态 == BS::节点不存在) throw RS::身份不存在;
+        需(r.状态 == BS::已完成 && r.节点组.size() == 1 && r.节点组.front().查询节点 == 节点);
+        auto& 项 = r.节点组.front().快照;
+        需(项.has_value(), RS::身份不存在);
+        return 保护_.emplace(节点, std::move(*项)).first->second;
+    }
+
+    std::optional<稳定编码> 自键(std::string_view 文本) {
+        if (视图_.查询自键标记(文本).empty()) return {};
+        const std::array 项{文本};
+        const auto r = 读取基础结构自键(视图_, 项);
+        if (r.状态 == BS::资源失败) throw RS::资源失败;
+        需(r.状态 == BS::已完成 && r.节点组.size() == 1);
+        取(r.节点组.front());
+        return r.节点组.front();
+    }
+
+    std::vector<基础联合节点快照> 读据() const {
+        std::vector<基础联合节点快照> r;
+        r.reserve(保护_.size());
+        for (const auto& [_, 项] : 保护_) r.push_back(项);
+        return r;
+    }
+
+private:
+    const 基础持久视图& 视图_;
+    std::map<稳定编码, 基础联合节点快照> 保护_;
+};
+
+template<class T>
+T 节点字段(const 基础联合节点快照& 材料, 稳定编码 键) {
+    const 基础字段关系* 结果 = nullptr;
+    for (const auto& 项 : 材料.结构.字段组) {
+        if (项.字段节点 != 键) continue;
+        需(!结果);
+        结果 = &项;
+    }
+    需(结果 != nullptr);
+    if constexpr (std::is_same_v<T, 稳定编码>) {
+        const auto* p = std::get_if<T>(&结果->内容);
+        需(p && 有效(*p));
+        return *p;
+    } else {
+        const auto* v = std::get_if<基础值>(&结果->内容);
+        const auto* p = v ? std::get_if<T>(&v->材料) : nullptr;
+        需(p != nullptr);
+        return *p;
+    }
+}
+
+
+void 核已知字段(const 基础联合节点快照& 材料,
+    std::initializer_list<稳定编码> 允许, bool 可有自键 = false) {
+    std::set<稳定编码> 已见;
+    for (const auto& f : 材料.结构.字段组) {
+        const bool 自键 = 可有自键 && f.字段节点 == 材料.结构.节点.编码;
+        需((自键 || std::find(允许.begin(), 允许.end(), f.字段节点) != 允许.end())
+            && 已见.insert(f.字段节点).second);
+    }
+    for (auto k : 允许) 需(已见.contains(k));
+}
+
+std::vector<稳定编码> 组织子节点(const 基础联合节点快照& 父) {
+    std::set<稳定编码> 已见;
+    for (const auto& 边 : 父.出向外部关系组) {
+        if (边.类型 != 基础外部关系类型::父子 || 边.角色或顺序 != 0) continue;
+        需(边.源节点 == 父.结构.节点.编码 && 有效(边.目标节点)
+            && 边.目标节点 != 边.源节点 && 已见.insert(边.目标节点).second);
+    }
+    return {已见.begin(), 已见.end()};
+}
+
+void 核组织父(const 基础联合节点快照& 子, 稳定编码 父) {
+    std::size_t n = 0;
+    for (const auto& 边 : 子.入向外部关系组) {
+        if (边.类型 != 基础外部关系类型::父子) continue;
+        需(边.角色或顺序 == 0 && 边.源节点 == 父 && 边.目标节点 == 子.结构.节点.编码);
+        ++n;
+    }
+    需(n == 1);
+}
+
+struct 关系键组 final {
+    稳定编码 类型字段;
+    std::array<稳定编码, 键数> 键{};
+    std::optional<稳定编码> 登记根;
+};
+
+关系键组 定位键组(关系结构读取& 读) {
+    关系键组 r;
+    const auto 类型 = 读.自键(语言类型键);
+    需(类型.has_value(), RS::依赖未就绪);
+    r.类型字段 = *类型;
+    for (std::size_t i = 0; i < 键数; ++i)
+        r.键[i] = 读.自键(std::string(前缀) + std::string(后缀[i])).value_or(稳定编码{});
+    r.登记根 = 读.自键(std::string(前缀) + "根");
+    const auto n = std::count_if(r.键.begin(), r.键.end(), 有效);
+    需(n == 0 || n == 键数);
+    需(!r.登记根 || n == 键数);
+    return r;
+}
+
+const 统一关系角色规格& 核角色(const 统一关系定义& 定义, std::int64_t 位) {
+    auto p = std::find_if(定义.角色.begin(), 定义.角色.end(), [&](const auto& r) {
+        return r.逻辑位置 == 位;
+    });
+    需(p != 定义.角色.end());
+    return *p;
+}
+
+std::int64_t 映射到本位(const 统一关系子项& 项, std::int64_t 位) {
+    auto p = std::find_if(项.映射.begin(), 项.映射.end(), [&](const auto& m) {return m.子位 == 位;});
+    需(p != 项.映射.end());
+    return p->本位;
+}
+
+using 关系闭包 = std::map<稳定编码, 统一关系定义项>;
+
+统一关系定义项 校验定义(稳定编码 身份, 统一关系定义 定义, const 关系闭包& 子定义) {
+    std::sort(定义.角色.begin(), 定义.角色.end(), [](const auto& a, const auto& b) {
+        return a.逻辑位置 < b.逻辑位置;
+    });
+    std::size_t 对外 = 0;
+    for (std::size_t i = 0; i < 定义.角色.size(); ++i) {
+        const auto& r = 定义.角色[i];
+        需(r.逻辑位置 == static_cast<std::int64_t>(i) && r.类型 == 统一关系信息类型::存在);
+        需(r.可见性 == 统一关系可见性::对外 || r.可见性 == 统一关系可见性::内部);
+        对外 += r.可见性 == 统一关系可见性::对外;
+    }
+    需(对外 == 2);
+    if (const auto* 体 = std::get_if<统一关系基础体>(&定义.体)) {
+        需(体->选择器 == 统一关系选择器::存在直接组成, RS::未支持);
+        const auto& 源 = 核角色(定义, 体->源位);
+        const auto& 目标 = 核角色(定义, 体->目标位);
+        需(定义.角色.size() == 2 && 源.逻辑位置 != 目标.逻辑位置
+            && 源.最小 == 1 && 源.最大 == 1 && 目标.最小 == 0 && 目标.最大 == -1);
+        return {身份, std::move(定义), 源.逻辑位置, 目标.逻辑位置, {}};
+    }
+    auto& 子项 = std::get<std::vector<统一关系子项>>(定义.体);
+    需(子项.size() >= 2);
+    std::vector<std::pair<std::int64_t, std::int64_t>> 方向;
+    std::set<std::int64_t> 源集, 目标集;
+    for (auto& 项 : 子项) {
+        const auto p = 子定义.find(项.子关系);
+        需(p != 子定义.end(), RS::定义未登记);
+        需(项.映射.size() == 2);
+        std::sort(项.映射.begin(), 项.映射.end());
+        auto 源位 = 映射到本位(项, p->second.输入位);
+        auto 目标位 = 映射到本位(项, p->second.输出位);
+        const auto& 源 = 核角色(定义, 源位);
+        const auto& 目标 = 核角色(定义, 目标位);
+        // 每行只求一个成员，集合输出只能投影到最后一个对外角色。
+        需(源位 != 目标位 && 源.最小 == 1 && 源.最大 == 1
+            && (目标.可见性 == 统一关系可见性::内部
+                ? (目标.最小 == 1 && 目标.最大 == 1)
+                : (目标.最小 == 0 && 目标.最大 == -1)));
+        需(源集.insert(源位).second && 目标集.insert(目标位).second, RS::未支持);
+        方向.emplace_back(源位, 目标位);
+    }
+    std::optional<std::int64_t> 首, 尾;
+    for (const auto& r : 定义.角色) {
+        const bool 有输入 = 目标集.contains(r.逻辑位置);
+        const bool 有输出 = 源集.contains(r.逻辑位置);
+        需(有输入 || 有输出);
+        if (有输入 && 有输出) 需(r.可见性 == 统一关系可见性::内部);
+        else {
+            需(r.可见性 == 统一关系可见性::对外);
+            auto& 端 = 有输出 ? 首 : 尾;
+            需(!端);
+            端 = r.逻辑位置;
+        }
+    }
+    需(首.has_value() && 尾.has_value());
+    std::vector<统一关系子项> 拓扑子项;
+    std::vector<std::size_t> 次序;
+    auto 当前 = *首;
+    while (当前 != *尾) {
+        const auto it = std::find_if(方向.begin(), 方向.end(), [&](const auto& 边) {
+            return 边.first == 当前;
+        });
+        需(it != 方向.end() && 次序.size() < 子项.size());
+        次序.push_back(拓扑子项.size());
+        拓扑子项.push_back(子项[static_cast<std::size_t>(it - 方向.begin())]);
+        当前 = it->second;
+    }
+    需(次序.size() == 子项.size());
+    子项 = std::move(拓扑子项);
+    return {身份, std::move(定义), *首, *尾, std::move(次序)};
+}
+
+
+稳定编码 核登记根(关系结构读取& 读, const 关系键组& 键) {
+    需(键.登记根.has_value(), RS::定义未登记);
+    const auto& 根 = 读.取(*键.登记根);
+    需(节点字段<稳定编码>(根, 键.类型字段) == 键.键[根型]);
+    核已知字段(根, {键.类型字段}, true);
+
+    需(根.入向外部关系组.size() == 1);
+    const auto 父 = 根.入向外部关系组.front().源节点;
+    核组织父(根, 父);
+    const auto 类型 = 读.自键("HY-Ego/1100/语言结构/自然语言组织根类型/v1");
+    需(类型.has_value());
+    需(节点字段<稳定编码>(读.取(父), 键.类型字段) == *类型);
+    return *键.登记根;
+}
+
+void 解码关系(关系结构读取& 读, const 关系键组& 键,
+    稳定编码 根, 稳定编码 身份, std::set<稳定编码>& 路径, 关系闭包& 完成) {
+    if (完成.contains(身份)) return;
+    需(路径.insert(身份).second);
+    const auto& 对象 = 读.取(身份);
+    核组织父(对象, 根);
+    const auto 类型 = 节点字段<稳定编码>(对象, 键.类型字段);
+    需(类型 == 键.键[基础型] || 类型 == 键.键[复合型], RS::定义未登记);
+
+    if (类型 == 键.键[基础型])
+        核已知字段(对象, {键.类型字段, 键.键[选择器键], 键.键[源键], 键.键[目标键]}, true);
+    else 核已知字段(对象, {键.类型字段}, true);
+    const auto R自键 = std::find_if(对象.结构.字段组.begin(), 对象.结构.字段组.end(),
+        [&](const auto& f) { return f.字段节点 == 身份; });
+    if (R自键 != 对象.结构.字段组.end()) {
+        const auto 文本 = 节点字段<std::string>(对象, 身份);
+        需(文本.starts_with(前缀) && 读.自键(文本) == 身份);
+    }
+
+    std::map<稳定编码, std::int64_t> 角色位;
+    std::vector<稳定编码> 子项节点;
+    统一关系定义 d;
+    for (auto n : 组织子节点(对象)) {
+        const auto& 项 = 读.取(n);
+        核组织父(项, 身份);
+        const auto t = 节点字段<稳定编码>(项, 键.类型字段);
+        if (t == 键.键[子项型] && 类型 == 键.键[复合型]) {
+            子项节点.push_back(n);
+            continue;
+        }
+        需(t == 键.键[角色型] && 组织子节点(项).empty());
+
+        核已知字段(项, {键.类型字段, 键.键[位置键], 键.键[类别键], 键.键[可见键],
+            键.键[最小键], 键.键[最大键]});
+
+        const auto 位 = 节点字段<std::int64_t>(项, 键.键[位置键]);
+        角色位.emplace(n, 位);
+        d.角色.push_back({位,
+            static_cast<统一关系信息类型>(节点字段<std::int64_t>(项, 键.键[类别键])),
+            static_cast<统一关系可见性>(节点字段<std::int64_t>(项, 键.键[可见键])),
+            节点字段<std::int64_t>(项, 键.键[最小键]),
+            节点字段<std::int64_t>(项, 键.键[最大键])});
+    }
+    const auto 取位 = [](const auto& 表, 稳定编码 角色) {
+        const auto it = 表.find(角色);
+        需(it != 表.end());
+        return it->second;
+    };
+    if (类型 == 键.键[基础型]) {
+        需(节点字段<std::string>(对象, 键.键[选择器键]) == 统一选择器, RS::未支持);
+        d.体 = 统一关系基础体{统一关系选择器::存在直接组成,
+            取位(角色位, 节点字段<稳定编码>(对象, 键.键[源键])),
+            取位(角色位, 节点字段<稳定编码>(对象, 键.键[目标键]))};
+    } else {
+        std::vector<统一关系子项> 子项;
+        for (auto n : 子项节点) {
+            const auto& 材料 = 读.取(n);
+            核已知字段(材料, {键.类型字段, 键.键[子关系键]});
+
+            const auto 子R = 节点字段<稳定编码>(材料, 键.键[子关系键]);
+            解码关系(读, 键, 根, 子R, 路径, 完成);
+            std::map<稳定编码, std::int64_t> 子位;
+            for (auto 角色 : 组织子节点(读.取(子R))) {
+                const auto& s = 读.取(角色);
+                if (节点字段<稳定编码>(s, 键.类型字段) == 键.键[角色型])
+                    子位.emplace(角色, 节点字段<std::int64_t>(s, 键.键[位置键]));
+            }
+            auto& 项 = 子项.emplace_back(统一关系子项{子R, {}});
+            for (auto 映射 : 组织子节点(材料)) {
+                const auto& m = 读.取(映射);
+                核组织父(m, n);
+                需(节点字段<稳定编码>(m, 键.类型字段) == 键.键[映射型]
+                    && 组织子节点(m).empty());
+                核已知字段(m, {键.类型字段, 键.键[子位键], 键.键[本位键]});
+
+                项.映射.push_back({
+                    取位(子位, 节点字段<稳定编码>(m, 键.键[子位键])),
+                    取位(角色位, 节点字段<稳定编码>(m, 键.键[本位键]))});
+            }
+        }
+        d.体 = std::move(子项);
+    }
+    完成.emplace(身份, 校验定义(身份, std::move(d), 完成));
+    路径.erase(身份);
+}
+
+RS 追加状态(AS s) noexcept {
+    switch (s) {
+    case AS::已完成: return RS::已建立;
+    case AS::资源失败: return RS::资源失败;
+    case AS::预期不符: return RS::前提已变化;
+    case AS::入口拒绝: return RS::写入拒绝;
+    default: return RS::结构不一致;
+    }
+}
+
+基础组内节点引用 增节点(基础节点组追加请求& 请求,
+    std::vector<基础组内初始字段> 字段 = {}, std::optional<std::string> 自键 = {}) {
+    const auto i = 请求.新节点组.size();
+    请求.新节点组.push_back({std::move(字段), std::move(自键)});
+    return {i};
+}
+
+using 关联槽 = std::variant<稳定编码, 基础组内节点引用>;
+void 挂(基础节点组追加请求& 请求, 关联槽 父, 基础组内节点引用 子) {
+    请求.追加外部关系组.push_back({父, 子, 基础外部关系类型::父子, 0});
+}
+
+void 编码定义(基础节点组追加请求& 请求, 关系结构读取& 读, const 关系键组& k,
+    关联槽 根, const 统一关系定义& d, std::optional<std::string_view> 自键) {
+    const auto* 基础 = std::get_if<统一关系基础体>(&d.体);
+    const auto R = 增节点(请求, {{k.类型字段, k.键[基础 ? 基础型 : 复合型]}},
+        自键 ? std::optional<std::string>(*自键) : std::nullopt);
+    挂(请求, 根, R);
+    std::map<std::int64_t, 基础组内节点引用> 位;
+    for (const auto& r : d.角色) {
+        const auto n = 增节点(请求, {{k.类型字段, k.键[角色型]},
+            {k.键[位置键], 基础值{r.逻辑位置}}, {k.键[类别键], 基础值{std::int64_t(r.类型)}},
+            {k.键[可见键], 基础值{std::int64_t(r.可见性)}},
+            {k.键[最小键], 基础值{r.最小}}, {k.键[最大键], 基础值{r.最大}}});
+        位.emplace(r.逻辑位置, n);
+        挂(请求, R, n);
+    }
+    if (基础) {
+        auto& 字段 = 请求.新节点组[R.索引].字段组;
+        字段.push_back({k.键[选择器键], 基础值{std::string(统一选择器)}});
+        字段.push_back({k.键[源键], 位.at(基础->源位)});
+        字段.push_back({k.键[目标键], 位.at(基础->目标位)});
+        return;
+    }
+    for (const auto& 项 : std::get<std::vector<统一关系子项>>(d.体)) {
+        const auto n = 增节点(请求, {{k.类型字段, k.键[子项型]}, {k.键[子关系键], 项.子关系}});
+        挂(请求, R, n);
+        std::map<std::int64_t, 稳定编码> 子位;
+        for (auto cand : 组织子节点(读.取(项.子关系))) {
+            const auto& s = 读.取(cand);
+            if (节点字段<稳定编码>(s, k.类型字段) == k.键[角色型])
+                子位.emplace(节点字段<std::int64_t>(s, k.键[位置键]), cand);
+        }
+        for (const auto& m : 项.映射) {
+            const auto pos = 子位.find(m.子位);
+            需(pos != 子位.end());
+            auto r = 增节点(请求, {{k.类型字段, k.键[映射型]},
+                {k.键[子位键], pos->second}, {k.键[本位键], 位.at(m.本位)}});
+            挂(请求, n, r);
+        }
+    }
+}
+
+std::unique_ptr<const 基础持久首份候选> 取隔离候选(基础持久运行包& 会话) {
+    需(!会话.读取() && !基础持久运行包::读取已绑定会话(全局基础数据集), RS::写入拒绝);
+    auto [状态, 候选] = 会话.准备首份(全局基础数据集);
+    if (状态 == PS::资源失败) throw RS::资源失败;
+    需(状态 == PS::已读取 && 候选, RS::写入拒绝);
+    return std::move(候选);
+}
+} // namespace
+
+
+统一关系定义读取 关系概念类::读取关系定义(const 基础持久视图& 视图, 稳定编码 R) const noexcept {
+    if (!有效(R)) return {RS::输入不合法};
+    try {
+        std::lock_guard 锁(互斥_);
+        关系结构读取 读(视图);
+        const auto 键 = 定位键组(读);
+        const auto 根 = 核登记根(读, 键);
+        const auto 子 = 组织子节点(读.取(根));
+        if (std::find(子.begin(), 子.end(), R) == 子.end()) return {RS::定义未登记};
+        关系闭包 闭包;
+        std::set<稳定编码> 路径;
+        解码关系(读, 键, 根, R, 路径, 闭包);
+        统一关系定义读取 r{RS::已读取};
+        for (auto& [_, 项] : 闭包) r.闭包.push_back(std::move(项));
+        r.读据 = 读.读据();
+        return r;
+    } catch (RS s) { return {s}; }
+    catch (const std::bad_alloc&) { return {RS::资源失败}; }
+    catch (const std::length_error&) { return {RS::资源失败}; }
+    catch (...) { return {RS::结构不一致}; }
+}
+
+统一关系登记结果 关系概念类::登记隔离关系定义(基础持久运行包& 会话, 稳定编码 组织根,
+    const 统一关系定义& 声明, std::optional<std::string_view> 自键) const noexcept {
+    if (!有效(组织根) || (自键 && (自键->empty() || !自键->starts_with(前缀))))
+        return {RS::输入不合法};
+    try {
+        std::lock_guard 锁(互斥_);
+        const auto 初 = 取隔离候选(会话);
+        关系结构读取 初读(初->读取());
+        auto 初键 = 定位键组(初读);
+        const auto 语言根类 = 初读.自键("HY-Ego/1100/语言结构/自然语言组织根类型/v1");
+        需(语言根类 && 节点字段<稳定编码>(初读.取(组织根), 初键.类型字段) == *语言根类,
+            RS::写入拒绝);
+        if (!有效(初键.键[根型])) {
+            // 必须先取得字段键的正式编码，后续定义才能引用这些键。
+            需(std::holds_alternative<统一关系基础体>(声明.体), RS::定义未登记);
+            校验定义({}, 声明, {});
+            基础节点组追加请求 请求;
+            for (auto 后 : 后缀) 增节点(请求, {}, std::string(前缀) + std::string(后));
+            请求.预期联合节点组 = 初读.读据();
+            const auto r = 全局基础数据集.原子追加节点组(请求);
+            if (r.状态 != AS::已完成) return {追加状态(r.状态)};
+        }
+        const auto 候选 = 取隔离候选(会话);
+        关系结构读取 读(候选->读取());
+        const auto k = 定位键组(读);
+        需(节点字段<稳定编码>(读.取(组织根), k.类型字段) == *语言根类, RS::写入拒绝);
+        关系闭包 闭包;
+        const auto 原身份 = 自键 ? 读.自键(*自键) : std::nullopt;
+        std::optional<稳定编码> 同义;
+        if (k.登记根) {
+            const auto 根 = 核登记根(读, k);
+            核组织父(读.取(根), 组织根);
+            std::set<稳定编码> 路径;
+            for (auto id : 组织子节点(读.取(根))) 解码关系(读, k, 根, id, 路径, 闭包);
+        }
+        const auto 定稿 = 校验定义({}, 声明, 闭包).定义;
+        for (const auto& [id, 项] : 闭包) {
+            if (项.定义 != 定稿) continue;
+            if (同义) return {RS::定义冲突};
+            同义 = id;
+        }
+        if (原身份 && 原身份 != 同义) return {RS::定义冲突};
+        if (同义) {
+            基础只读预期 预期;
+            for (const auto& 样本 : 读.读据()) {
+                const auto id = 样本.结构.节点.编码;
+                预期.节点组.push_back(样本.结构.节点);
+                预期.字段集合组.push_back({id, {}, {}, 样本.结构.字段组});
+                for (const bool 出向 : {false, true}) {
+                    const auto& 所有 = 出向 ? 样本.出向外部关系组 : 样本.入向外部关系组;
+                    基础只读外部关系集合预期 集合{id, 出向, 基础外部关系类型::父子};
+                    for (const auto& 边 : 所有)
+                        if (边.类型 == 基础外部关系类型::父子) 集合.关系组.push_back(边);
+                    预期.外部关系集合组.push_back(std::move(集合));
+                }
+            }
+            const auto 状态 = 全局基础数据集.核验只读预期(预期);
+            if (状态 == AS::资源失败) return {RS::资源失败};
+            if (状态 != AS::已完成) return {RS::前提已变化};
+            // 夹具独占并保持未绑定。绑定发生后，即使是复用也不能从隔离入口授予身份。
+            if (会话.读取() || 基础持久运行包::读取已绑定会话(全局基础数据集))
+                return {RS::写入拒绝};
+            return {RS::已复用, 同义};
+        }
+        基础节点组追加请求 请求;
+        关联槽 根;
+        if (k.登记根) 根 = *k.登记根;
+        else {
+            const auto n = 增节点(请求, {{k.类型字段, k.键[根型]}}, std::string(前缀) + "根");
+            挂(请求, 组织根, n);
+            根 = n;
+        }
+        const auto R位置 = 请求.新节点组.size();
+        编码定义(请求, 读, k, 根, 定稿, 自键);
+        请求.预期联合节点组 = 读.读据();
+        const auto r = 全局基础数据集.原子追加节点组(请求);
+        if (r.状态 != AS::已完成) return {追加状态(r.状态)};
+        需(r.新节点组.size() > R位置);
+        const auto R = r.新节点组[R位置];
+        const auto 正式候选 = 取隔离候选(会话);
+        const auto 回读 = 读取关系定义(正式候选->读取(), R);
+        if (回读.状态 != RS::已读取) return {回读.状态};
+        const auto 项 = std::find_if(回读.闭包.begin(), 回读.闭包.end(),
+            [&](const auto& x) { return x.身份 == R; });
+        需(项 != 回读.闭包.end() && 项->定义 == 定稿);
+        return {RS::已建立, R};
+    } catch (RS s) { return {s}; }
+    catch (const std::bad_alloc&) { return {RS::资源失败}; }
+    catch (const std::length_error&) { return {RS::资源失败}; }
+    catch (...) { return {RS::结构不一致}; }
+}
 
 } // namespace 海中鱼巣

@@ -2219,28 +2219,75 @@ std::pair<基础持久状态, std::optional<新持久外设存在顶层>> 新_�
     }
 }
 
+namespace {
+新存在直接组成保护结果 收束存在直接组成(稳定编码 父, 新存在身份保护结果 身份) {
+    using S = 基础结构操作状态;
+    if (身份.状态 != S::已完成 || 身份.前提已变化)
+        return {身份.状态, {}, {}, 身份.前提已变化};
+    if (!身份.信息 || 身份.预期节点组.size() != 1)
+        return {S::内部不一致};
+    std::vector<稳定编码> 子存在;
+    for (const auto& 边 : 身份.预期节点组.front().出向外部关系组) {
+        if (边.类型 != 基础外部关系类型::父子 || 边.角色或顺序 != 存在组成子存在关系角色)
+            continue;
+        if (边.源节点 != 父 || !有效(边.目标节点) || 边.目标节点 == 父)
+            return {S::内部不一致};
+        子存在.push_back(边.目标节点);
+    }
+    std::sort(子存在.begin(), 子存在.end());
+    if (std::adjacent_find(子存在.begin(), 子存在.end()) != 子存在.end())
+        return {S::内部不一致};
+    return {S::已完成, std::move(子存在), std::move(身份.预期节点组)};
+}
+} // namespace
+
 新存在直接组成保护结果 新_存在类::读取存在直接组成保护(稳定编码 父) const noexcept {
     using S = 基础结构操作状态;
     try {
-        auto 身份 = 读取存在身份保护(父);
-        if (身份.状态 != S::已完成 || 身份.前提已变化)
-            return {身份.状态, {}, {}, 身份.前提已变化};
-        if (!身份.信息 || 身份.预期节点组.size() != 1)
-            return {S::内部不一致};
-        std::vector<稳定编码> 子存在;
-        for (const auto& 边 : 身份.预期节点组.front().出向外部关系组) {
-            if (边.类型 != 基础外部关系类型::父子 || 边.角色或顺序 != 存在组成子存在关系角色)
-                continue;
-            if (边.源节点 != 父 || !有效(边.目标节点) || 边.目标节点 == 父)
-                return {S::内部不一致};
-            子存在.push_back(边.目标节点);
-        }
-        std::sort(子存在.begin(), 子存在.end());
-        if (std::adjacent_find(子存在.begin(), 子存在.end()) != 子存在.end())
-            return {S::内部不一致};
-        return {S::已完成, std::move(子存在), std::move(身份.预期节点组)};
+        return 收束存在直接组成(父, 读取存在身份保护(父));
     } catch (const std::bad_alloc&) { return {S::资源失败}; }
     catch (const std::length_error&) { return {S::资源失败}; }
+}
+
+新存在身份保护结果 新_存在类::读取存在身份保护(
+    const 基础持久视图& 视图, 稳定编码 节点) const noexcept {
+    using S = 基础结构操作状态;
+    try {
+        std::lock_guard 锁(新存在互斥);
+        if (!结构已初始化() || !有效(节点)) return {S::入口拒绝};
+        const auto 读取 = 视图.结构().查询节点组完整结构({节点});
+        if (读取.状态 != S::已完成) return {读取.状态};
+        if (读取.节点组.size() != 1 || 读取.节点组.front().查询节点 != 节点)
+            return {S::内部不一致};
+        const auto& 快照 = 读取.节点组.front().快照;
+        if (!快照) return {S::节点不存在};
+        std::optional<稳定编码> 类型;
+        for (const auto& f : 快照->结构.字段组) {
+            if (f.字段节点 != 节点类型字段) continue;
+            const auto* id = std::get_if<稳定编码>(&f.内容);
+            if (类型 || !id || !有效(*id)) return {S::内部不一致};
+            类型 = *id;
+        }
+        if (!类型) {
+            const bool 有存在材料 = std::any_of(快照->结构.字段组.begin(), 快照->结构.字段组.end(),
+                [](const auto& f) { return f.字段节点 == 专属存在概念字段; });
+            return {有存在材料 ? S::内部不一致 : S::入口拒绝};
+        }
+        if (*类型 != 存在节点类型) return {S::入口拒绝};
+        return 读取存在身份保护可抛内部(节点, 视图.结构());
+    } catch (const std::bad_alloc&) { return {S::资源失败}; }
+    catch (const std::length_error&) { return {S::资源失败}; }
+    catch (...) { return {S::内部不一致}; }
+}
+
+新存在直接组成保护结果 新_存在类::读取存在直接组成保护(
+    const 基础持久视图& 视图, 稳定编码 父) const noexcept {
+    using S = 基础结构操作状态;
+    try {
+        return 收束存在直接组成(父, 读取存在身份保护(视图, 父));
+    } catch (const std::bad_alloc&) { return {S::资源失败}; }
+    catch (const std::length_error&) { return {S::资源失败}; }
+    catch (...) { return {S::内部不一致}; }
 }
 
 新存在顶层特征定位结果 新_存在类::读取存在顶层特征定位保护(稳定编码 节点) const noexcept {

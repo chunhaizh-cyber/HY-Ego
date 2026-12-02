@@ -1,6 +1,12 @@
 #include "自检.当前快照存储.h"
 #include "../核心/基础数据集.持久运行包.h"
 
+#include "新_世界树类.h"
+#include "../领域/关系概念类.h"
+#include "../领域/关系处理服务.h"
+
+#include <algorithm>
+
 #include <bit>
 #include <chrono>
 #include <cstdio>
@@ -10,6 +16,88 @@
 #include <thread>
 
 namespace 海中鱼巣 {
+
+struct 正式隔离快照关系夹具 final {
+    static bool 核对(const std::filesystem::path& 根) {
+        using RS = 统一关系状态;
+        using PS = 基础持久状态;
+        auto [打开, 独占会话] = 基础持久运行包::打开(根);
+        if (打开 != PS::空仓 || !独占会话 || 独占会话->读取()
+            || !基础持久运行包::可开始首份(全局基础数据集)) return false;
+        // 已由快照验证入口限定临时路径。使用同一个正式世界及全局数据服务，
+        // 由当前隔离进程独占其未绑定阶段，再由同一个持久会话生成并认定正式视图。
+        std::shared_ptr<基础持久运行包> 会话(std::move(独占会话));
+        新_世界树类 世界;
+        const auto 初始化 = 世界.初始化();
+        if (!世界.已初始化() || !初始化.世界树根场景) return false;
+        auto 服务 = 世界.获取事实服务引用();
+        if (!服务.语言服务.初始化() || !有效(自然语言组织根节点)) return false;
+        const auto 场景 = *初始化.世界树根场景;
+        const auto a = 服务.场景服务.建立区间成员存在(场景, {});
+        if (!a.存在节点) return false;
+        const auto b = 服务.场景服务.建立区间成员存在(场景, {a.存在节点, {}});
+        if (!b.存在节点) return false;
+        const auto c = 服务.场景服务.建立区间成员存在(场景, {b.存在节点, {}});
+        const auto d = 服务.场景服务.建立区间成员存在(场景, {a.存在节点, {}});
+        if (!c.存在节点 || !d.存在节点) return false;
+
+        关系概念类 登记;
+        using I = 统一关系信息类型;
+        using V = 统一关系可见性;
+        const 统一关系定义 基础{
+            {{0, I::存在, V::对外, 1, 1}, {1, I::存在, V::对外, 0, -1}},
+            统一关系基础体{统一关系选择器::存在直接组成, 0, 1}};
+        const auto 基础项 = 登记.登记隔离关系定义(*会话, 自然语言组织根节点, 基础,
+            "HY-Ego/7280/统一关系/定义/直接组成");
+        if (基础项.状态 != RS::已建立 || !基础项.身份) return false;
+        const auto 同义 = 登记.登记隔离关系定义(*会话, 自然语言组织根节点, 基础,
+            "HY-Ego/7280/统一关系/定义/夹具复用对照");
+        if (同义.状态 != RS::已复用 || 同义.身份 != 基础项.身份) return false;
+        const auto R = *基础项.身份;
+        const 统一关系定义 复合{
+            {{0, I::存在, V::对外, 1, 1}, {1, I::存在, V::内部, 1, 1},
+             {2, I::存在, V::对外, 0, -1}},
+            std::vector<统一关系子项>{{R, {{0, 1}, {1, 2}}}, {R, {{0, 0}, {1, 1}}}}};
+        const auto 连续 = 登记.登记隔离关系定义(*会话, 自然语言组织根节点, 复合, {});
+        if (连续.状态 != RS::已建立 || !连续.身份) return false;
+        const auto [准备, 候选] = 会话->准备首份(全局基础数据集);
+        if (准备 != PS::已读取 || !候选 || 会话->提交首份(*候选) != PS::已提交
+            || 全局基础数据集.认定已提交首份并绑定恢复权威(会话) != PS::已读取) return false;
+        if (登记.登记隔离关系定义(*会话, 自然语言组织根节点, 基础, {}).状态 != RS::写入拒绝)
+            return false;
+
+        const auto 视图 = 会话->读取();
+        if (!视图 || 登记.读取关系定义(*视图, R).状态 != RS::已读取) return false;
+        const 统一关系只读上下文 上下文{*视图, *会话};
+        关系处理服务 关系(登记, 服务.存在服务);
+        const auto 使用 = 关系.形成关系使用(上下文, R, {{0, *a.存在节点}});
+        if (使用.状态 != RS::已读取 || !使用.使用) return false;
+        const auto 枚举 = 关系.补全关系参数(上下文, *使用.使用, 1);
+        auto 预期 = std::vector{*b.存在节点, *d.存在节点};
+        std::sort(预期.begin(), 预期.end());
+        if (枚举.状态 != RS::已完整枚举 || 枚举.候选 != 预期 || 枚举.正式读据.empty())
+            return false;
+        const auto 真 = 关系.判断关系(上下文, {R, {{0, *a.存在节点}, {1, *b.存在节点}}});
+        const auto 假 = 关系.判断关系(上下文, {R, {{0, *a.存在节点}, {1, *c.存在节点}}});
+        const auto 联接 = 关系.判断关系(上下文, {*连续.身份, {{0, *a.存在节点}, {2, *c.存在节点}}});
+        const auto 无联接 = 关系.判断关系(上下文, {*连续.身份, {{0, *a.存在节点}, {2, *d.存在节点}}});
+        const auto 空 = 关系.读取关系候选(上下文, {R, {{0, *c.存在节点}}});
+        if (真.状态 != RS::成立 || 假.状态 != RS::不成立 || 联接.状态 != RS::成立
+            || 无联接.状态 != RS::不成立 || 空.状态 != RS::已完整枚举 || !空.候选.empty()
+            || 联接.见证.size() != 1) return false;
+
+        const auto 逆向 = 关系.判断关系(上下文, {R, {{0, *b.存在节点}, {1, *a.存在节点}}});
+        const auto 错型 = 关系.判断关系(上下文, {R, {{0, *a.存在节点}, {1, R}}});
+        const auto 缺参 = 关系.判断关系(上下文, {R, {{1, *b.存在节点}}});
+        if (逆向.状态 != RS::不成立 || 错型.状态 != RS::类型不适用
+            || 缺参.状态 != RS::未绑定 || !错型.正式读据.empty() || !错型.见证.empty())
+            return false;
+
+        const auto& 行 = 联接.见证.front();
+        return std::find(行.begin(), 行.end(), 统一关系绑定{1, *b.存在节点}) != 行.end();
+    }
+};
+
 namespace {
 using S = 基础持久状态;
 
@@ -146,6 +234,9 @@ bool 验证持久组合(const std::shared_ptr<基础持久运行包>& 会话, st
 }
 
 bool 验证运行包(const std::filesystem::path& 根, std::string_view 操作, std::string_view 案例) {
+    if (操作 == "pack-unified-relation-a")
+        return 案例 == "-" && 正式隔离快照关系夹具::核对(根);
+
     if (操作 == "pack-seed-unsupported") {
         auto [状态, 存储] = 基础持久存储::打开(根);
         if (状态 != S::空仓 || !存储) return false;

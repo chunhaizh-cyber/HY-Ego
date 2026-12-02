@@ -132,4 +132,67 @@ struct 关系概念列表结果 final {
     std::vector<关系概念信息> 信息组;
 };
 
+
+enum class 统一关系状态 : std::uint8_t {
+    已读取, 已建立, 已复用, 已完整枚举, 成立, 不成立,
+    未绑定, 输入不合法, 类型不适用, 身份不存在, 定义未登记,
+    依赖未就绪, 未支持, 定义冲突, 结构不一致, 范围未完成,
+    写入拒绝, 前提已变化, 资源失败
+};
+
+enum class 统一关系选择器 : std::uint8_t { 存在直接组成 = 1 };
+enum class 统一关系信息类型 : std::int64_t { 存在 = 1 };
+enum class 统一关系可见性 : std::int64_t { 对外 = 1, 内部 = 2 };
+
+struct 统一关系角色规格 final {
+    std::int64_t 逻辑位置;
+    统一关系信息类型 类型;
+    统一关系可见性 可见性;
+    std::int64_t 最小, 最大;
+    friend bool operator==(const 统一关系角色规格&, const 统一关系角色规格&) = default;
+};
+
+struct 统一关系基础体 final {
+    统一关系选择器 选择器;
+    std::int64_t 源位, 目标位;
+    friend bool operator==(const 统一关系基础体&, const 统一关系基础体&) = default;
+};
+
+struct 统一关系参数映射 final {
+    std::int64_t 子位, 本位;
+    friend bool operator==(const 统一关系参数映射&, const 统一关系参数映射&) = default;
+    friend auto operator<=>(const 统一关系参数映射&, const 统一关系参数映射&) = default;
+};
+
+struct 统一关系子项 final {
+    稳定编码 子关系;
+    std::vector<统一关系参数映射> 映射;
+    friend bool operator==(const 统一关系子项&, const 统一关系子项&) = default;
+};
+
+struct 统一关系定义 final {
+    std::vector<统一关系角色规格> 角色;
+    std::variant<统一关系基础体, std::vector<统一关系子项>> 体;
+    friend bool operator==(const 统一关系定义&, const 统一关系定义&) = default;
+};
+
+struct 统一关系定义项 final {
+    稳定编码 身份;
+    统一关系定义 定义;
+    std::int64_t 输入位, 输出位;
+    // 复合执行次序为闭包校验后的派生结果，不保存到定义。
+    std::vector<std::size_t> 执行次序;
+};
+
+struct 统一关系定义读取 final {
+    统一关系状态 状态 = 统一关系状态::依赖未就绪;
+    std::vector<统一关系定义项> 闭包;
+    std::vector<基础联合节点快照> 读据;
+};
+
+struct 统一关系登记结果 final {
+    统一关系状态 状态 = 统一关系状态::写入拒绝;
+    std::optional<稳定编码> 身份;
+};
+
 } // namespace 海中鱼巣

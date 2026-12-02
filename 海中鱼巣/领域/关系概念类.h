@@ -1,11 +1,18 @@
 #pragma once
 #include "关系概念.数据.h"
+#include <string_view>
+
 #include <mutex>
 
 namespace 海中鱼巣 {
 
 class 新_语言类;
 class 新_词类;
+
+
+class 基础持久视图;
+class 基础持久运行包;
+struct 正式隔离快照关系夹具;
 
 // 世界树关系概念登记：挂在自然语言组织根下（与概念名称关系根并列），非第五世界根。
 class 关系概念类 final {
@@ -20,7 +27,17 @@ public:
 
 
 
+
+    统一关系定义读取 读取关系定义(const 基础持久视图&, 稳定编码) const noexcept;
+
 private:
+    friend struct 正式隔离快照关系夹具;
+
+    // 由现有隔离快照夹具的独占初始化调用链借入服务。只接收该链建立的组织根。
+    统一关系登记结果 登记隔离关系定义(
+        基础持久运行包&, 稳定编码 组织根, const 统一关系定义&,
+        std::optional<std::string_view> 自键) const noexcept;
+
     mutable std::recursive_mutex 互斥_;
     bool 已初始化_ = false;
 };
