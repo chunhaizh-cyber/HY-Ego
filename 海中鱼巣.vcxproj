@@ -21,8 +21,6 @@
     <ClCompile Include="海中鱼巣\适配\词典.离线数据源.cpp" />
     <ClInclude Include="海中鱼巣\业务\查询.词典候选.h" />
     <ClCompile Include="海中鱼巣\业务\查询.词典候选.cpp" />
-    <ClInclude Include="海中鱼巣\业务\解释.词典释义.h" />
-    <ClCompile Include="海中鱼巣\业务\解释.词典释义.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="海中鱼巣\领域\字段询问.数据.h" />
@@ -33,19 +31,10 @@
     <ClInclude Include="海中鱼巣\业务\正式表达需求.h" />
     <ClCompile Include="海中鱼巣\业务\字段询问.语言服务.cpp" />
     <ClCompile Include="海中鱼巣\业务\招呼.语言服务.cpp" />
-    <ClInclude Include="海中鱼巣\领域\关系概念.数据.h" />
-    <ClInclude Include="海中鱼巣\领域\关系概念类.h" />
-    <ClCompile Include="海中鱼巣\领域\关系概念类.cpp" />
-    <ClInclude Include="海中鱼巣\业务\初始化.关系概念.h" />
-    <ClCompile Include="海中鱼巣\业务\初始化.关系概念.cpp" />
-    <ClInclude Include="海中鱼巣\业务\关系陈述.语言服务.h" />
-    <ClCompile Include="海中鱼巣\业务\关系陈述.语言服务.cpp" />
     <ClInclude Include="海中鱼巣\业务\自检.服务权限登记.h" />
     <ClInclude Include="海中鱼巣\业务\自检.限定I64需求目标.h" />
     <ClCompile Include="海中鱼巣\业务\自检.服务权限登记.cpp" />
     <ClCompile Include="海中鱼巣\业务\自检.限定I64需求目标.cpp" />
-    <ClInclude Include="海中鱼巣\业务\自检.关系概念出站.h" />
-    <ClCompile Include="海中鱼巣\业务\自检.关系概念出站.cpp" />
     <ClInclude Include="海中鱼巣\业务\字段询问.本能运行服务.h" />
     <ClCompile Include="海中鱼巣\业务\字段询问.本能运行服务.cpp" />
   </ItemGroup>
@@ -203,18 +192,14 @@
     <ClInclude Include="海中鱼巣\业务\解释.初始化最小结构.h" />
     <ClCompile Include="海中鱼巣\业务\解释.基础语言.cpp" />
     <ClInclude Include="海中鱼巣\业务\解释.基础语言.h" />
-    <ClCompile Include="海中鱼巣\业务\转换.语言场景基础.cpp" />
     <ClInclude Include="海中鱼巣\业务\转换.语言场景基础.h" />
     <ClCompile Include="海中鱼巣\业务\转换.语言场景共同.cpp" />
     <ClInclude Include="海中鱼巣\业务\转换.语言场景共同.h" />
-    <ClCompile Include="海中鱼巣\业务\转换.语言场景归类.cpp" />
     <ClInclude Include="海中鱼巣\业务\转换.语言场景归类.h" />
     <ClCompile Include="海中鱼巣\业务\初始化.概念名称.cpp" />
     <ClInclude Include="海中鱼巣\业务\初始化.概念名称.h" />
     <ClCompile Include="海中鱼巣\业务\初始化.结构化子概念.cpp" />
     <ClInclude Include="海中鱼巣\业务\初始化.结构化子概念.h" />
-    <ClCompile Include="海中鱼巣\业务\初始化.语言知识.cpp" />
-    <ClInclude Include="海中鱼巣\业务\初始化.语言知识.h" />
     <ClCompile Include="海中鱼巣\业务\表达.基础语言.cpp" />
     <ClInclude Include="海中鱼巣\业务\表达.基础语言.h" />
     <ClCompile Include="海中鱼巣\业务\初始化.指代种子.cpp" />
@@ -439,10 +424,6 @@
     <MakeDir Directories="$(OutDir)初始化材料" />
     <Copy SourceFiles="$(MSBuildProjectDirectory)\初始化材料\表达组织知识种子.txt" DestinationFiles="$(OutDir)初始化材料\表达组织知识种子.txt" SkipUnchangedFiles="true" />
   </Target>
-  <Target Name="复制世界关系概念种子" AfterTargets="Build">
-    <MakeDir Directories="$(OutDir)初始化材料" />
-    <Copy SourceFiles="$(MSBuildProjectDirectory)\初始化材料\世界关系概念种子.txt" DestinationFiles="$(OutDir)初始化材料\世界关系概念种子.txt" SkipUnchangedFiles="true" />
-  </Target>
   <Target Name="复制初始化概念名称材料" AfterTargets="Build">
     <MakeDir Directories="$(OutDir)初始化材料" />
     <Copy SourceFiles="$(MSBuildProjectDirectory)\初始化材料\最小结构定义种子.txt" DestinationFiles="$(OutDir)初始化材料\最小结构定义种子.txt" SkipUnchangedFiles="true" />
@@ -460,8 +441,6 @@
     <ClInclude Include="海中鱼巣\领域\语言含义网.数据.h" />
     <ClInclude Include="海中鱼巣\业务\表达.组织.h" />
     <ClCompile Include="海中鱼巣\业务\表达.组织.cpp" />
-    <ClInclude Include="海中鱼巣\业务\表达.含义网投影.h" />
-    <ClCompile Include="海中鱼巣\业务\表达.含义网投影.cpp" />
     <ClInclude Include="海中鱼巣\业务\初始化.表达组织知识.h" />
     <ClCompile Include="海中鱼巣\业务\初始化.表达组织知识.cpp" />
     <None Include="初始化材料\表达组织知识种子.txt" />

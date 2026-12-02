@@ -36,9 +36,7 @@ struct 启动选项 {
     // 只由可信本机启动者显式填写；空值不绑定网页访客到第一权限人。
     std::string 本次网页会话服务对象登录名;
     std::string 当前事实持久目录;
-    // 装配成功后运行关系概念出站自检并退出；不启动宿主/治理外发。
     bool 验证服务权限登记 = false;
-    bool 验证关系概念出站 = false;
     bool 验证同窗需求主体 = false;
     bool 验证限定I64需求目标 = false;
     std::array<std::string, 3> 验证当前快照存储参数{};

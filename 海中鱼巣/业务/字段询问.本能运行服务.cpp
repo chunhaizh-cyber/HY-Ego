@@ -1,5 +1,4 @@
 #include "字段询问.本能运行服务.h"
-#include "关系陈述.语言服务.h"
 #include "正式表达需求.h"
 #include "表达.组织.h"
 #include "../领域/新_语言类.h"
@@ -40,7 +39,6 @@ struct 字段询问本能运行服务::实现 final {
     新_存在类& 存在;新_特征类& 特征;新_动态类& 动态;概念_存在类& 存在概念;概念_特征类& 特征概念;
     新_语言类& 语言owner;新_自然语言世界树类& 语言世界;
     std::shared_ptr<const 新字段询问语言接口> 语言;
-    std::shared_ptr<const 关系陈述语言服务> 关系陈述;
     mutable std::mutex 锁;mutable std::condition_variable 空闲;
     mutable std::size_t 活动=0;bool 已关闭=false;
     std::optional<新字段询问登记配置> 配置;
@@ -63,7 +61,7 @@ bool 字段询问本能运行服务::初始化(const 新字段询问登记配置
         要求(!s.已关闭 && s.语言,"field question initialization dependency unavailable");
         if (s.配置) { 要求(*s.配置==c,"field question immutable configuration mismatch");return true; }
         for (const auto id:{c.需求根概念,c.自我范围概念,c.交互者特征类型,c.通用存在概念,c.输出队列类型,c.外设场景标识类型,
-            c.语言节点,c.第三方指代概念,c.第三方别名关系,c.需求主体类型,c.需求目标存在类型,
+            c.语言节点,c.第三方指代概念,c.需求主体类型,c.需求目标存在类型,
             c.需求目标特征类型,c.补问需求概念,c.需求目标形式类型,c.需求目标值域类型})
             要求(有效(id),"field question configuration identity missing");
         要求(c.支持字段类型组.size()==6,"field question supported slot count invalid");
@@ -95,13 +93,6 @@ std::optional<新字段询问登记配置> 字段询问本能运行服务::读�
         要求(q.条件结果组.empty(),"demand-info ask registration must not preset condition-result pairs");
         return s.方法.确保本能方法登记(std::string(新本能函数登记名_询问需求信息),q);
     } catch (...) { 工程异常终止(HY_EGO_WIDEN(__FILE__),__LINE__,L"需求信息询问登记",L"需求信息询问方法登记错误。"); }
-}
-void 字段询问本能运行服务::配置关系陈述语言(std::shared_ptr<const 关系陈述语言服务> v) noexcept {
-    try {
-        auto& s=*实现_;std::lock_guard lock(s.锁);
-        要求(!s.已关闭,"field question runtime closed");
-        s.关系陈述=std::move(v);
-    } catch (...) { 工程异常终止(HY_EGO_WIDEN(__FILE__),__LINE__,L"配置关系陈述语言",L"关系陈述接线工程错误。"); }
 }
 namespace {
 新字段询问答案来源 映射答案来源(新问题答案来源 v) {
@@ -201,132 +192,8 @@ namespace {
 新字段询问文字结果 字段询问本能运行服务::生成询问文字(const 新正式字段询问目标& target) const {
     auto& s=*实现_;实现::租约 lease(s);return s.语言->生成字段询问(target,s.需求);
 }
-新字段询问文字结果 字段询问本能运行服务::生成需求信息询问文字(const 新字段询问材料& m) const {
-    auto& s=*实现_;实现::租约 lease(s);
-    新字段询问文字结果 out;
-    if (!s.关系陈述 || !s.配置) {
-        out.状态 = 新字段询问文字状态::缺知识;
-        return out;
-    }
-    if (!m.表达上下文.目标栏问题 && m.定位.正式内容路径.size()==1) {
-        const auto 字段=m.定位.正式内容路径.front();
-        if(字段==s.配置->需求目标形式类型||字段==s.配置->需求目标值域类型) {
-            const auto 规格=s.特征.读取正式I64特征类型(m.被问栏);
-            if(规格.信息)return s.语言->生成字段询问(m.表达上下文,s.需求);
-            if(规格.状态==特征概念规则状态::值不存在
-                && s.特征概念.是限定I64子类型(m.被问栏)) {
-                const auto 开放=s.特征概念.读取适用范围I64已知值成员状态(m.被问栏);
-                if(开放.状态==特征概念规则状态::已完成 && 开放.单位)
-                    return s.语言->生成字段询问(m.表达上下文,s.需求);
-                if(开放.状态==特征概念规则状态::前提已变化
-                    || 开放.状态==特征概念规则状态::资源失败) {
-                    out.状态=新字段询问文字状态::前提已变化;
-                    return out;
-                }
-                if(开放.状态==特征概念规则状态::内部不一致)
-                    throw std::logic_error("outbound known integer domain unreadable");
-            }
-            if(规格.状态!=特征概念规则状态::值不存在) {
-                out.状态=新字段询问文字状态::前提已变化;
-                return out;
-            }
-        }
-    }
-    // 目标存在缺口走正式的目标存在关系提问。
-    if (!m.表达上下文.目标栏问题
-        || m.定位.正式内容路径.size() != 1
-        || m.定位.正式内容路径.front() != s.配置->需求目标存在类型) {
-        out.状态 = 新字段询问文字状态::范围未支持;
-        return out;
-    }
-    关系陈述请求 请求;
-    请求.关系种子键 = "demand.target_existence.need";
-    请求.端点绑定.emplace("需求", m.定位.信息节点);
-    请求.目标语言节点 = s.配置->语言节点;
-    请求.说话者 = m.自我;
-    请求.受话者 = m.交互者;
-    请求.表达目的 = 新语言知识表达目的::提问;
-    请求.待询端点角色 = std::string("目标");
-    // 查询变量内容范围＝通用存在（与字段询问目标栏「什么」同口径）。
-    请求.待询内容范围概念 = s.配置->通用存在概念;
-    const auto 句 = s.关系陈述->生成关系陈述(请求);
-    if (句.状态 != 关系陈述状态::已生成且唯一回读)
-        (void)记录运行日志(L"需求信息询问", L"关系陈述提问",
-            L"关系状态=" + std::to_wstring(static_cast<int>(句.状态))
-                + L"；诊断字节=" + std::to_wstring(句.诊断.size()));
-    switch (句.状态) {
-    case 关系陈述状态::已生成且唯一回读:
-        break;
-    case 关系陈述状态::缺语言知识:
-        out.状态 = 新字段询问文字状态::缺知识;
-        return out;
-    case 关系陈述状态::缺名称:
-        out.状态 = 新字段询问文字状态::缺名称;
-        return out;
-    case 关系陈述状态::多义:
-        out.状态 = 新字段询问文字状态::多义;
-        return out;
-    case 关系陈述状态::前提已变化:
-        out.状态 = 新字段询问文字状态::前提已变化;
-        return out;
-    case 关系陈述状态::范围未支持:
-    case 关系陈述状态::端点不合法:
-    case 关系陈述状态::关系不成立:
-    case 关系陈述状态::方向或角色错误:
-    case 关系陈述状态::缺关系概念:
-    case 关系陈述状态::输入拒绝:
-        out.状态 = 新字段询问文字状态::范围未支持;
-        return out;
-    default:
-        out.状态 = 新字段询问文字状态::缺知识;
-        return out;
-    }
-    // 成句正文走关系陈述；留档所需含义网/组织知识仍走既有目标栏组织器（与字段询问共用留档合同）。
-    // 成文夹具不齐时（仅成句读回）允许无组织知识返回；正式执行材料齐备时组织失败映射为对应文字状态。
-    out.UTF8正文 = 句.UTF8正文;
-    out.所用知识节点组 = 句.所用知识节点组;
-    const bool 成文齐备 = 有效(m.表达上下文.被询内容.信息节点)
-        && 有效(m.表达上下文.需求范围概念)
-        && 有效(m.表达上下文.说话者)
-        && 有效(m.表达上下文.受询者)
-        && 有效(m.表达上下文.交互窗口)
-        && 有效(m.表达上下文.交互作用域)
-        && 有效(m.表达上下文.第三方指代概念)
-        && 有效(m.表达上下文.选用指代名称关系)
-        && 有效(m.表达上下文.问题主体);
-    if (成文齐备) {
-        const auto 组织 = 组织具体表达结构(
-            从字段询问目标形成表达需求(m.表达上下文),
-            s.语言owner, s.需求, s.存在概念, s.特征概念);
-        if (组织.状态 != 新表达结构组织状态::已组织)
-            (void)记录运行日志(L"需求信息询问", L"组织含义网",
-                L"组织状态=" + std::to_wstring(static_cast<int>(组织.状态)));
-        switch (组织.状态) {
-        case 新表达结构组织状态::已组织:
-            out.含义网 = 组织.含义网;
-            out.所用组织知识节点 = 组织.所用组织知识节点;
-            break;
-        case 新表达结构组织状态::缺组织知识:
-        case 新表达结构组织状态::多规则待选:
-            out.状态 = 新字段询问文字状态::缺知识;
-            return out;
-        case 新表达结构组织状态::缺材:
-        case 新表达结构组织状态::范围未支持:
-            out.状态 = 新字段询问文字状态::范围未支持;
-            return out;
-        case 新表达结构组织状态::条件不成立:
-        case 新表达结构组织状态::前提已变化:
-            out.状态 = 新字段询问文字状态::前提已变化;
-            return out;
-        default:
-            out.状态 = 新字段询问文字状态::缺知识;
-            return out;
-        }
-        if (!有效(out.所用组织知识节点))
-            throw std::logic_error("demand-info ask organized meaning missing knowledge");
-    }
-    out.状态 = 新字段询问文字状态::已生成且唯一回读;
-    return out;
+新字段询问文字结果 字段询问本能运行服务::生成需求信息询问文字(const 新字段询问材料&) const {
+    return {新字段询问文字状态::转换已停用};
 }
 bool 字段询问本能运行服务::已请求停止() const noexcept {
     std::lock_guard lock(实现_->锁);return 实现_->已关闭 || 新_本能函数管理类::本次停止已请求();
@@ -601,6 +468,7 @@ std::optional<新字段询问入列读回> 字段询问本能运行服务::提�
             case 新字段询问文字状态::缺名称:v.原因=新本能字段询问原因::缺名称;break;
             case 新字段询问文字状态::缺指称:v.原因=新本能字段询问原因::缺指称;break;
             case 新字段询问文字状态::多义:v.原因=新本能字段询问原因::多义;break;
+            case 新字段询问文字状态::转换已停用:v.原因=新本能字段询问原因::转换已停用;break;
             case 新字段询问文字状态::前提已变化:v.原因=新本能字段询问原因::前提已变化;break;
             default:v.原因=新本能字段询问原因::定位未支持;break;
             }
@@ -719,6 +587,7 @@ std::optional<新字段询问入列读回> 字段询问本能运行服务::提�
         case 新字段询问文字状态::缺名称:v.原因=新本能字段询问原因::缺名称;break;
         case 新字段询问文字状态::缺指称:v.原因=新本能字段询问原因::缺指称;break;
         case 新字段询问文字状态::多义:v.原因=新本能字段询问原因::多义;break;
+        case 新字段询问文字状态::转换已停用:v.原因=新本能字段询问原因::转换已停用;break;
         case 新字段询问文字状态::前提已变化:v.原因=新本能字段询问原因::前提已变化;break;
         default:v.原因=新本能字段询问原因::定位未支持;break;
         }

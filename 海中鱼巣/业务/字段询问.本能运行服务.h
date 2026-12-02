@@ -9,7 +9,6 @@ class 新_世界树类; class 新_外设世界树类; class 新_方法类;
 class 新_需求类; class 新_存在类; class 新_特征类; class 新_动态类;
 class 概念_存在类; class 概念_特征类;
 class 新_语言类; class 新_自然语言世界树类;
-class 关系陈述语言服务;
 新本能函数本次条件结果对 执行指定需求字段询问核心(
     const 方法参数场景&,新本能字段询问运行接口&);
 
@@ -23,8 +22,6 @@ public:
         std::shared_ptr<const 新字段询问语言接口>) noexcept;
     ~字段询问本能运行服务();
     bool 初始化(const 新字段询问登记配置&) noexcept;
-    // 关系陈述统一出站（含提问）；未配置时询问需求信息返回缺知识。
-    void 配置关系陈述语言(std::shared_ptr<const 关系陈述语言服务>) noexcept;
     void 关闭() noexcept;
     std::optional<新字段询问登记配置> 读取登记材料() const noexcept override;
     新方法建立结果 确保方法登记(const 新方法知识建立请求&) noexcept override;
@@ -33,7 +30,6 @@ public:
     新字段询问答案读回 取得执行问题答案(稳定编码) noexcept override;
     新字段询问材料读回 读取询问材料(const 方法参数场景&) const override;
     新字段询问文字结果 生成询问文字(const 新正式字段询问目标&) const override;
-    // 关系驱动提问：消费 生成关系陈述(提问)，不调用 生成字段询问。
     新字段询问文字结果 生成需求信息询问文字(const 新字段询问材料&) const;
     bool 已请求停止() const noexcept override;
     稳定编码 建立输出动作(const 方法参数场景&,const 新字段询问材料&) override;

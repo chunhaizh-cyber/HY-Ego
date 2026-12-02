@@ -20,9 +20,7 @@ class 新_自然语言世界树类;
 class 离线词典数据源;
 class 概念_名称关系类;
 
-struct 新词典语言交付 final {
-    稳定编码 任务, 需求, 词条, 材料Q;
-};
+enum class 新词典释义处理状态 : std::uint8_t { 转换已停用 = 1 };
 
 // 由self单线程调用，所有owner及只读源在最终join后才退出。
 class 词典语言学习服务 final {
@@ -34,12 +32,7 @@ public:
     ~词典语言学习服务();
     词典语言学习服务(const 词典语言学习服务&) = delete;
     词典语言学习服务& operator=(const 词典语言学习服务&) = delete;
-    void 接纳当前任务(稳定编码 T);
-    void 接纳执行材料(稳定编码 T, 稳定编码 X);
-    std::optional<std::chrono::steady_clock::time_point> 下一推进时点() const noexcept;
-    std::optional<新词典语言交付> 推进一次(std::stop_token);
-private:
-    struct 实现;
-    std::unique_ptr<实现> 实现_;
+    新词典释义处理状态 接纳当前任务(稳定编码 T) const noexcept;
+    新词典释义处理状态 接纳执行材料(稳定编码 T, 稳定编码 X) const noexcept;
 };
 } // namespace 海中鱼巣
