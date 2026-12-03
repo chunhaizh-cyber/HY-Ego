@@ -5951,6 +5951,201 @@ std::optional<新特征信息> 新_特征类::获取特征可抛内部(
       catch (const std::length_error&) { return {S::资源失败, {}, {}, {}}; }
 }
 
+namespace {
+using 关系特征状态 = 特征概念规则状态;
+
+const 基础字段关系* 关系特征单字段(const 基础联合节点快照& 节点, 稳定编码 键) {
+    const 基础字段关系* 项 = nullptr;
+    for (const auto& 字段 : 节点.结构.字段组) {
+        if (字段.字段节点 != 键) continue;
+        if (项) throw 关系特征状态::内部不一致;
+        项 = &字段;
+    }
+    return 项;
+}
+稳定编码 关系特征必需引用(const 基础联合节点快照& 节点, 稳定编码 键) {
+    const auto* 字段 = 关系特征单字段(节点, 键);
+    const auto* 值 = 字段 ? std::get_if<稳定编码>(&字段->内容) : nullptr;
+    if (!值 || !有效(*值)) throw 关系特征状态::内部不一致;
+    return *值;
+}
+template<class T>
+const T& 关系特征必需值(const 基础联合节点快照& 节点, 稳定编码 键) {
+    const auto* 字段 = 关系特征单字段(节点, 键);
+    const auto* 材料 = 字段 ? std::get_if<基础值>(&字段->内容) : nullptr;
+    const auto* 值 = 材料 ? std::get_if<T>(&材料->材料) : nullptr;
+    if (!值) throw 关系特征状态::内部不一致;
+    return *值;
+}
+
+class 关系特征读据 final {
+public:
+    explicit 关系特征读据(const 基础持久视图& 视图) : 数据_(视图.结构()) {}
+    const 基础联合节点快照& 取(稳定编码 节点, bool 是输入 = false) {
+        if (const auto 已有 = 保护_.find(节点); 已有 != 保护_.end()) return 已有->second;
+        auto 批 = 数据_.查询节点组完整结构({节点});
+        if (批.状态 == 基础结构操作状态::资源失败) throw 关系特征状态::资源失败;
+        if (批.状态 == 基础结构操作状态::节点不存在
+            || (批.状态 == 基础结构操作状态::已完成 && 批.节点组.size() == 1 && !批.节点组.front().快照))
+            throw 是输入 ? 关系特征状态::值不存在 : 关系特征状态::内部不一致;
+        if (批.状态 != 基础结构操作状态::已完成 || 批.节点组.size() != 1
+            || 批.节点组.front().查询节点 != 节点 || 批.节点组.front().快照->结构.节点.编码 != 节点)
+            throw 关系特征状态::内部不一致;
+        return 保护_.emplace(节点, std::move(*批.节点组.front().快照)).first->second;
+    }
+    void 并入(std::vector<基础联合节点快照> 快照) {
+        for (auto& 项 : 快照) {
+            const auto n = 项.结构.节点.编码;
+            const auto [it, 新] = 保护_.try_emplace(n, std::move(项));
+            if (!新 && !联合快照相等(it->second, 项)) throw 关系特征状态::内部不一致;
+        }
+    }
+    std::vector<基础联合节点快照> 交付() {
+        std::vector<基础联合节点快照> 结果;
+        for (auto& [_, 项] : 保护_) 结果.push_back(std::move(项));
+        return 结果;
+    }
+private:
+    const 基础数据集& 数据_;
+    std::map<稳定编码, 基础联合节点快照> 保护_;
+};
+
+正式I64特征类型信息 解码关系正式I64类型(关系特征读据& 读据, 稳定编码 FT) {
+    using S = 关系特征状态;
+    const auto& 种类 = 读据.取(FT, true);
+    const auto* 类型字段 = 关系特征单字段(种类, 节点类型字段);
+    if (!类型字段) {
+        if (关系特征单字段(种类, 规范来源引用字段)) throw S::内部不一致;
+        throw S::材料类型不相容;
+    }
+    const auto* 类型 = std::get_if<稳定编码>(&类型字段->内容);
+    if (!类型 || !有效(*类型)) throw S::内部不一致;
+    if (*类型 != 正式I64类型节点类型) {
+        if (关系特征单字段(种类, 规范来源引用字段)) throw S::内部不一致;
+        throw S::材料类型不相容;
+    }
+    const auto 来源 = 关系特征必需引用(种类, 规范来源引用字段);
+    const auto& 规格 = 读据.取(来源);
+    if (关系特征必需引用(规格, 节点类型字段) != 正式I64规格节点类型)
+        throw S::内部不一致;
+    const auto 同源 = [&](const 基础字段关系& 字段) {
+        return 字段.字段节点 == 规范来源引用字段;
+    };
+    if (std::ranges::count_if(规格.入向字段组, 同源) != 1
+        || std::ranges::find_if(规格.入向字段组, 同源)->所属节点 != FT)
+        throw S::内部不一致;
+    const auto& 登记 = 读据.取(正式I64类型登记);
+    if (关系特征必需引用(登记, 温度规格登记字段) != 来源)
+        throw S::内部不一致;
+    const auto& 条款 = 关系特征必需值<std::string>(规格, 规范条款字段);
+    const auto& 域 = 关系特征必需值<std::vector<std::int64_t>>(规格, I64值域字段);
+    const auto 比较 = 关系特征必需值<std::int64_t>(规格, 规范比较字段);
+    const auto 单位 = 关系特征必需引用(规格, 实例单位字段);
+    if (条款 != 首版温度规范条款 || 域.size() != 2 || 域.front() > 域.back()
+        || 比较 != static_cast<std::int64_t>(特征概念比较规则::I64数值))
+        throw S::内部不一致;
+    for (const auto n : {单位, 节点类型字段, 正式I64类型节点类型, 正式I64规格节点类型,
+            温度规格登记字段, 规范来源引用字段, 规范条款字段, I64值域字段, 规范比较字段, 实例单位字段})
+        读据.取(n);
+    特征概念定义 定义;
+    定义.材料类型 = 特征概念材料物理类型::I64标量;
+    定义.值域 = std::vector<特征概念I64闭区间>{{域.front(), 域.back()}};
+    定义.单位 = 单位;
+    定义.比较规则 = 特征概念比较规则::I64数值;
+    定义.聚合规则 = 特征概念聚合规则::I64连续值归组;
+    return {FT, 来源, std::move(定义)};
+}
+} // namespace
+
+正式I64特征类型保护结果 新_特征类::读取正式I64特征类型保护(
+    const 基础持久视图& 视图, 稳定编码 FT) const noexcept {
+    using S = 关系特征状态;
+    try {
+        if (!有效(FT)) return {S::入口拒绝};
+        const auto 会话 = 基础持久运行包::读取已绑定会话(全局基础数据集);
+        if (!会话) return {S::读取接口未装配};
+        const auto 固定 = 会话->读取();
+        if (固定.get() != &视图) return {S::前提已变化};
+        关系特征读据 读据(视图);
+        正式I64特征类型信息 正式;
+        {
+            std::lock_guard 锁(新特征互斥);
+            if (!结构已初始化()) return {S::读取接口未装配};
+            if (正式I64保护视图_.lock() == 固定) {
+                if (const auto i = 正式I64保护组_.find(FT); i != 正式I64保护组_.end()) {
+                    if (会话->读取() != 固定) return {S::前提已变化};
+                    return i->second;
+                }
+            }
+            正式 = 解码关系正式I64类型(读据, FT);
+        }
+        auto 路径 = 特征概念服务_.读取正式I64类型路径保护(视图, {}, FT);
+        if (路径.状态 != S::已完成) return {路径.状态};
+        if (!路径.信息 || 路径.信息->正式类型 != FT || !路径.信息->完整域
+            || *路径.信息->完整域 != 正式.完整域) return {S::内部不一致};
+        读据.并入(std::move(路径.保护));
+        正式I64特征类型保护结果 已证{S::已完成, std::move(正式), 读据.交付(), 路径.信息->根};
+        std::lock_guard 锁(新特征互斥);
+        if (会话->读取() != 固定) return {S::前提已变化};
+        if (正式I64保护视图_.lock() != 固定) {
+            正式I64保护组_.clear();
+            正式I64保护视图_ = 固定;
+        }
+        // 只复用同一视图的完整证明，不缓存无法证明的尝试。
+        return 正式I64保护组_.try_emplace(FT, std::move(已证)).first->second;
+    } catch (S s) { return {s}; }
+    catch (const std::bad_alloc&) { return {S::资源失败}; }
+    catch (const std::length_error&) { return {S::资源失败}; }
+    catch (...) { return {S::内部不一致}; }
+}
+
+关系特征保护结果 新_特征类::读取关系特征保护(
+    const 基础持久视图& 视图, 稳定编码 F, 关系特征读取范围 范围) const noexcept {
+    using S = 关系特征状态;
+    try {
+        if (!有效(F)) return {S::入口拒绝};
+        关系特征读据 读据(视图);
+        关系特征保护信息 信息{F};
+        const auto& 特征 = 读据.取(F, true);
+        {
+            std::lock_guard 锁(新特征互斥);
+            if (!结构已初始化()) return {S::读取接口未装配};
+            const auto* 类型 = 关系特征单字段(特征, 节点类型字段);
+            if (!类型) return {关系特征单字段(特征, 特征概念字段) ? S::内部不一致 : S::材料类型不相容};
+            if (关系特征必需引用(特征, 节点类型字段) != 特征节点类型) return {S::材料类型不相容};
+            信息.特征概念 = 关系特征必需引用(特征, 特征概念字段);
+            for (const auto n : {节点类型字段, 特征概念字段, 特征节点类型}) 读据.取(n);
+        }
+        const auto FC状态 = 特征概念服务_.核关系特征概念身份(读据.取(信息.特征概念));
+        if (FC状态 != S::已完成) return {FC状态};
+        if (范围 == 关系特征读取范围::身份) return {S::已完成, 信息, 读据.交付()};
+
+        auto 路径 = 特征概念服务_.读取正式I64类型路径保护(视图, 信息.特征概念, {});
+        if (路径.状态 != S::已完成) return {路径.状态};
+        if (!路径.信息) return {S::内部不一致};
+        信息.类型根 = 路径.信息->根;
+        信息.正式类型 = 路径.信息->正式类型;
+        读据.并入(std::move(路径.保护));
+        auto 正式 = 读取正式I64特征类型保护(视图, 信息.正式类型);
+        if (正式.状态 == S::材料类型不相容 || 正式.状态 == S::值不存在) return {S::内部不一致};
+        if (正式.状态 != S::已完成) return {正式.状态};
+        if (!正式.信息 || 正式.完整域根 != 信息.类型根 || 正式.保护.empty()) return {S::内部不一致};
+        读据.并入(std::move(正式.保护));
+        if (范围 == 关系特征读取范围::直接I64当前) {
+            std::lock_guard 锁(新特征互斥);
+            信息.单位 = 关系特征必需引用(特征, 实例单位字段);
+            if (正式.信息->完整域.单位 != 信息.单位) return {S::内部不一致};
+            读据.取(当前值字段);
+            if (关系特征单字段(特征, 当前值字段))
+                信息.当前值 = 关系特征必需值<std::int64_t>(特征, 当前值字段);
+        }
+        return {S::已完成, 信息, 读据.交付()};
+    } catch (S s) { return {s}; }
+    catch (const std::bad_alloc&) { return {S::资源失败}; }
+    catch (const std::length_error&) { return {S::资源失败}; }
+    catch (...) { return {S::内部不一致}; }
+}
+
 新特征类型读取结果 新_特征类::读取当前特征类型(稳定编码 F) const noexcept {
     using S = 新特征类型读取状态;
     try {

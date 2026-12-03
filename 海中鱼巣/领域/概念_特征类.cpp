@@ -4463,6 +4463,91 @@ I64已知值成员读取结果 概念_特征类::读取适用范围I64已知值�
     }
 }
 
+特征概念规则状态 概念_特征类::核关系特征概念身份(const 基础联合节点快照& 快照) const noexcept {
+    using S = 特征概念规则状态;
+    try {
+        std::lock_guard 锁(特征概念树互斥);
+        if (!结构已初始化()) return S::读取接口未装配;
+        std::optional<稳定编码> 类型;
+        for (const auto& 字段 : 快照.结构.字段组) {
+            if (字段.字段节点 != 节点类型字段) continue;
+            const auto* 引用 = std::get_if<稳定编码>(&字段.内容);
+            if (类型 || !引用 || !有效(*引用)) return S::内部不一致;
+            类型 = *引用;
+        }
+        // 待完善概念仍可被真实实例引用；只有正式类型读取要求其已完善。
+        return 类型 == 特征概念节点类型 || 类型 == 待完善特征概念节点类型
+            ? S::已完成 : S::内部不一致;
+    } catch (...) { return S::内部不一致; }
+}
+
+正式I64类型路径保护结果 概念_特征类::读取正式I64类型路径保护(
+    const 基础持久视图& 视图, std::optional<稳定编码> FC, std::optional<稳定编码> FT) const noexcept {
+    using S = 特征概念规则状态;
+    using B = 基础结构操作状态;
+    try {
+        std::lock_guard 锁(特征概念树互斥);
+        if (!结构已初始化() || !有效(正式I64类型关联字段)) return {S::读取接口未装配};
+        if (FC.has_value() == FT.has_value()) return {S::入口拒绝};
+        const auto& 数据 = 视图.结构();
+        if (FT) {
+            const auto 反向 = 数据.查询目标字段(*FT, 正式I64类型关联字段);
+            if (反向.empty()) return {S::读取接口未装配};
+            if (反向.size() != 1) return {S::内部不一致};
+            FC = 反向.front().所属节点;
+        } else if (读取唯一节点字段(*FC, 节点类型字段, 数据) == 待完善特征概念节点类型) {
+            return {S::读取接口未装配};
+        }
+        const auto 路径 = 读取单概念路径(*FC, 数据);
+        if (!路径) return {S::内部不一致};
+        if (FT && 路径->根 != *FC) return {S::内部不一致};
+        for (const auto 节点 : 路径->从自身到根) {
+            const auto 适用 = 数据.查询字段(节点, 子类型适用存在概念字段);
+            const auto 来源 = 数据.查询字段(节点, 子类型定义来源字段);
+            if (适用.empty() && 来源.empty()) continue;
+            if (!读取唯一节点字段(节点, 子类型适用存在概念字段, 数据)
+                || !读取唯一节点字段(节点, 子类型定义来源字段, 数据)) return {S::内部不一致};
+            return {S::规则不支持};
+        }
+        const auto 根 = 路径->根;
+        const auto 材料 = 读取唯一I64字段(根, 材料类型字段, 数据);
+        if (!材料) return {S::内部不一致};
+        if (*材料 != static_cast<std::int64_t>(特征概念材料物理类型::I64标量)) return {S::规则不支持};
+        const auto 引用 = 数据.查询字段(根, 正式I64类型关联字段);
+        if (引用.empty()) return {S::读取接口未装配};
+        const auto 独立类型 = 读取唯一节点字段(根, 正式I64类型关联字段, 数据);
+        if (!独立类型 || !有效(*独立类型) || *独立类型 == 根 || *独立类型 == *FC
+            || (FT && *FT != *独立类型)) return {S::内部不一致};
+        const auto 反查 = 数据.查询目标字段(*独立类型, 正式I64类型关联字段);
+        if (反查.size() != 1 || 反查.front().所属节点 != 根) return {S::内部不一致};
+
+        std::optional<特征概念定义> 域;
+        std::vector<基础联合节点快照> 保护;
+        if (FT) {
+            auto 定义 = 读取特征概念定义保护内部(根, 数据);
+            if (定义.状态 == B::资源失败) return {S::资源失败};
+            if (定义.状态 != B::已完成 || 定义.前提已变化 || !定义.信息
+                || 定义.信息->类型根 != 根 || 定义.预期节点组.empty()) return {S::内部不一致};
+            域 = 转为定义(定义.信息->定义);
+            域->名称关系.clear(); // 正式关联的 I64 结构比较不使用名称。
+            保护 = std::move(定义.预期节点组);
+        }
+        std::vector<稳定编码> 范围 = 路径->从自身到根;
+        for (const auto 节点 : {特征概念树, 正式I64类型关联字段, *独立类型})
+            范围.push_back(节点);
+        const auto 批 = 数据.查询节点组完整结构(范围);
+        if (批.状态 == B::资源失败) return {S::资源失败};
+        if (批.状态 != B::已完成 || 批.节点组.size() != 范围.size()) return {S::内部不一致};
+        for (const auto& 项 : 批.节点组) {
+            if (!项.快照) return {S::内部不一致};
+            保护.push_back(*项.快照);
+        }
+        return {S::已完成, 正式I64类型路径保护信息{*FC, 根, *独立类型, std::move(域)}, std::move(保护)};
+    } catch (const std::bad_alloc&) { return {S::资源失败}; }
+    catch (const std::length_error&) { return {S::资源失败}; }
+    catch (...) { return {S::内部不一致}; }
+}
+
 特征概念编码操作结果 概念_特征类::关联正式I64特征类型(
     稳定编码 C, 稳定编码 FT, const 新_特征类& 特征服务) noexcept {
     using S = 特征概念规则状态;
@@ -8776,6 +8861,11 @@ std::tuple<基础结构操作状态, 稳定编码, bool> 概念_特征类::读�
 }
 
 特征概念定义保护结果 概念_特征类::读取特征概念定义保护(稳定编码 节点) const noexcept {
+    return 读取特征概念定义保护内部(节点, 全局基础数据集);
+}
+
+特征概念定义保护结果 概念_特征类::读取特征概念定义保护内部(
+    稳定编码 节点, const 基础数据集& 数据) const noexcept {
     try {
         std::lock_guard 锁(特征概念树互斥);
         std::set<稳定编码> 编码组;
@@ -8785,7 +8875,7 @@ std::tuple<基础结构操作状态, 稳定编码, bool> 概念_特征类::读�
         auto 当前 = 节点;
         for (;;) {
             if (!编码组.insert(当前).second) return {基础结构操作状态::内部不一致, {}, {}, false};
-            const auto b = 全局基础数据集.查询节点组完整结构({当前});
+            const auto b = 数据.查询节点组完整结构({当前});
             if (b.状态 != 基础结构操作状态::已完成) return {b.状态, {}, {}, false};
             if (b.节点组.size() != 1 || !b.节点组.front().快照)
                 return {基础结构操作状态::节点不存在, {}, {}, false};
@@ -8808,7 +8898,7 @@ std::tuple<基础结构操作状态, 稳定编码, bool> 概念_特征类::读�
                 if (字段.字段节点 != I64已知成员字段) continue;
                 const auto* 引用 = std::get_if<稳定编码>(&字段.内容);
                 if (!引用 || !有效(*引用)) return {基础结构操作状态::内部不一致, {}, {}, false};
-                const auto 成员读 = 全局基础数据集.查询节点组完整结构({*引用});
+                const auto 成员读 = 数据.查询节点组完整结构({*引用});
                 if (成员读.状态 == 基础结构操作状态::资源失败)
                     return {成员读.状态, {}, {}, false};
                 if (成员读.状态 != 基础结构操作状态::已完成 || 成员读.节点组.size() != 1
@@ -8836,7 +8926,7 @@ std::tuple<基础结构操作状态, 稳定编码, bool> 概念_特征类::读�
             if (父.front() == 特征概念树) { 根 = 当前; break; }
             当前 = 父.front();
         }
-        const auto 批 = 全局基础数据集.查询节点组完整结构({编码组.begin(), 编码组.end()});
+        const auto 批 = 数据.查询节点组完整结构({编码组.begin(), 编码组.end()});
         if (批.状态 != 基础结构操作状态::已完成) return {批.状态, {}, {}, false};
         std::map<稳定编码, const 基础联合节点快照*> 图;
         特征概念定义保护结果 out;

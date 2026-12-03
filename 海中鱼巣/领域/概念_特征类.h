@@ -732,6 +732,16 @@ struct 特征概念定义保护结果 final {
     std::vector<基础联合节点快照> 预期节点组;
     bool 前提已变化 = false;
 };
+struct 正式I64类型路径保护信息 final {
+    稳定编码 特征概念, 根, 正式类型;
+    // 只有独立 FT 的完整域证明读口解码完整域；实例 FC 路径只定位。
+    std::optional<特征概念定义> 完整域;
+};
+struct 正式I64类型路径保护结果 final {
+    特征概念规则状态 状态 = 特征概念规则状态::读取接口未装配;
+    std::optional<正式I64类型路径保护信息> 信息;
+    std::vector<基础联合节点快照> 保护;
+};
 // 正式类别根不是有材料和值域的FT，不进入FT单父链或实例引用计数。
 struct 特征类别根信息 final {
     稳定编码 节点;
@@ -910,6 +920,9 @@ public:
     std::optional<先天特征概念集合> 获取先天特征概念() const noexcept;
     特征概念编码操作结果 关联正式I64特征类型(稳定编码 概念, 稳定编码 FT, const 新_特征类&) noexcept;
     特征概念编码操作结果 读取正式I64类型完整域(稳定编码 FT) const noexcept;
+    特征概念规则状态 核关系特征概念身份(const 基础联合节点快照&) const noexcept;
+    正式I64类型路径保护结果 读取正式I64类型路径保护(
+        const 基础持久视图&, std::optional<稳定编码> FC, std::optional<稳定编码> FT) const noexcept;
 
     // 未给上位概念时建立新的根链特征类型概念；根链节点自身就是类型身份，
     // 不按相同材料和值域合并。给出上位概念时，在其直接子链复用或建立
@@ -989,6 +1002,7 @@ public:
 
 private:
     friend class 新_特征类;
+    特征概念定义保护结果 读取特征概念定义保护内部(稳定编码, const 基础数据集&) const noexcept;
     friend class 新_外设世界树类;
     friend class 概念_存在类;
     新候选首收集合FC层级结果 准备候选首收集合FC层级(

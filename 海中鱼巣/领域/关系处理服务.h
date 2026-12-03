@@ -6,11 +6,12 @@
 namespace 海中鱼巣 {
 class 关系概念类;
 class 新_存在类;
+class 新_特征类;
 
 class 关系处理服务 final {
 public:
-    关系处理服务(const 关系概念类& 登记, const 新_存在类& 存在) noexcept
-        : 登记_(登记), 存在_(存在) {}
+    关系处理服务(const 关系概念类& 登记, const 新_存在类& 存在, const 新_特征类& 特征) noexcept
+        : 登记_(登记), 存在_(存在), 特征_(特征) {}
 
 
     统一关系使用结果 形成关系使用(const 统一关系只读上下文&,
@@ -29,5 +30,6 @@ private:
 
     const 关系概念类& 登记_;
     const 新_存在类& 存在_;
+    const 新_特征类& 特征_;
 };
 } // namespace 海中鱼巣

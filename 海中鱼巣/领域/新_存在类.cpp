@@ -2290,6 +2290,89 @@ namespace {
     catch (...) { return {S::内部不一致}; }
 }
 
+新存在顶层特征定位结果 新_存在类::读取存在顶层特征定位保护(
+    const 基础持久视图& 视图, 稳定编码 E) const noexcept {
+    using S = 新存在顶层特征定位状态;
+    using B = 基础结构操作状态;
+    try {
+        const auto 身份 = 读取存在身份保护(视图, E);
+        if (身份.前提已变化) return {S::前提已变化};
+        switch (身份.状态) {
+        case B::入口拒绝: return {S::输入不适用};
+        case B::节点不存在: return {S::存在不存在};
+        case B::资源失败: return {S::资源失败};
+        case B::已完成: break;
+        default: return {S::结构不一致};
+        }
+        if (!身份.信息 || 身份.预期节点组.size() != 1) return {S::范围未完成};
+        std::lock_guard 锁(新存在互斥);
+        const auto& 数据 = 视图.结构();
+        const auto& 对象 = 身份.预期节点组.front();
+        const auto EC = 身份.信息->专属存在概念节点;
+        新存在顶层特征定位信息 信息{E, EC, {}};
+        for (const auto& f : 对象.结构.字段组) {
+            if (f.字段节点 == 存在清理中字段) return {S::依赖未就绪};
+            if (f.字段节点 != 实例特征字段) continue;
+            const auto* F = std::get_if<稳定编码>(&f.内容);
+            if (!F || !有效(*F) || *F == E) return {S::结构不一致};
+            信息.顶层特征节点组.push_back(*F);
+        }
+        auto& 成员 = 信息.顶层特征节点组;
+        std::sort(成员.begin(), 成员.end());
+        if (std::adjacent_find(成员.begin(), 成员.end()) != 成员.end()) return {S::结构不一致};
+
+        std::vector<稳定编码> 节点{E, EC, 实例特征字段, 节点类型字段, 存在节点类型, 专属存在概念字段, 存在清理中字段};
+        节点.insert(节点.end(), 成员.begin(), 成员.end());
+        std::vector<稳定编码> 父边目标;
+        for (const auto& 边 : 对象.出向外部关系组) {
+            if (边.类型 != 基础外部关系类型::父子 || 边.角色或顺序 != 0) continue;
+            if (边.源节点 != E || !有效(边.目标节点) || 边.目标节点 == E) return {S::结构不一致};
+            父边目标.push_back(边.目标节点);
+        }
+        稳定编码 特征类型{};
+        if (!父边目标.empty()) {
+            const auto 标记 = 视图.查询自键标记("HY-Ego/1130/特征节点类型/v1");
+            if (标记.size() != 1 || !有效(标记.front().所属节点)) return {S::范围未完成};
+            特征类型 = 标记.front().所属节点;
+            节点.push_back(特征类型);
+            节点.insert(节点.end(), 父边目标.begin(), 父边目标.end());
+        }
+        std::sort(节点.begin(), 节点.end());
+        节点.erase(std::unique(节点.begin(), 节点.end()), 节点.end());
+        auto 批 = 数据.查询节点组完整结构(节点);
+        if (批.状态 == B::资源失败) return {S::资源失败};
+        if (批.状态 != B::已完成 || 批.节点组.size() != 节点.size()) return {S::范围未完成};
+        const auto 概念 = 存在概念服务_.解码专属存在概念身份批次(EC, E, 批.节点组);
+        if (概念.状态 == 新主体身份批次状态::未初始化) return {S::依赖未就绪};
+        if (概念.状态 != 新主体身份批次状态::已解码) return {S::结构不一致};
+        std::vector<基础联合节点快照> 证据;
+        for (auto& 项 : 批.节点组) {
+            if (!项.快照) return {S::结构不一致};
+            if (std::binary_search(成员.begin(), 成员.end(), 项.查询节点)) {
+                const auto& 入向 = 项.快照->入向字段组;
+                const auto 是持有 = [&](const 基础字段关系& f) { return f.字段节点 == 实例特征字段; };
+                if (std::ranges::count_if(入向, 是持有) != 1
+                    || std::ranges::find_if(入向, 是持有)->所属节点 != E) return {S::结构不一致};
+            }
+            if (std::find(父边目标.begin(), 父边目标.end(), 项.查询节点) != 父边目标.end()) {
+                std::optional<稳定编码> 类型;
+                for (const auto& f : 项.快照->结构.字段组) {
+                    if (f.字段节点 != 节点类型字段) continue;
+                    const auto* n = std::get_if<稳定编码>(&f.内容);
+                    if (!n || !有效(*n) || 类型) return {S::结构不一致};
+                    类型 = *n;
+                }
+                if (!类型) return {S::范围未完成};
+                if (类型 == 特征类型) return {S::形状未支持};
+            }
+            证据.push_back(std::move(*项.快照));
+        }
+        return {S::已读取, std::move(信息), std::move(证据)};
+    } catch (const std::bad_alloc&) { return {S::资源失败}; }
+    catch (const std::length_error&) { return {S::资源失败}; }
+    catch (...) { return {S::结构不一致}; }
+}
+
 新存在顶层特征定位结果 新_存在类::读取存在顶层特征定位保护(稳定编码 节点) const noexcept {
     using 状态 = 新存在顶层特征定位状态;
     try {

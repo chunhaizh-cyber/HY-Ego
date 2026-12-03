@@ -18,6 +18,7 @@
 namespace 海中鱼巣 {
 
 struct 正式隔离快照关系夹具 final {
+    static bool 核对B(const std::filesystem::path& 根);
     static bool 核对(const std::filesystem::path& 根) {
         using RS = 统一关系状态;
         using PS = 基础持久状态;
@@ -69,11 +70,11 @@ struct 正式隔离快照关系夹具 final {
         const auto 视图 = 会话->读取();
         if (!视图 || 登记.读取关系定义(*视图, R).状态 != RS::已读取) return false;
         const 统一关系只读上下文 上下文{*视图, *会话};
-        关系处理服务 关系(登记, 服务.存在服务);
+        关系处理服务 关系(登记, 服务.存在服务, 服务.特征服务);
         const auto 使用 = 关系.形成关系使用(上下文, R, {{0, *a.存在节点}});
         if (使用.状态 != RS::已读取 || !使用.使用) return false;
         const auto 枚举 = 关系.补全关系参数(上下文, *使用.使用, 1);
-        auto 预期 = std::vector{*b.存在节点, *d.存在节点};
+        auto 预期 = std::vector<统一关系参数值>{*b.存在节点, *d.存在节点};
         std::sort(预期.begin(), 预期.end());
         if (枚举.状态 != RS::已完整枚举 || 枚举.候选 != 预期 || 枚举.正式读据.empty())
             return false;
@@ -97,6 +98,131 @@ struct 正式隔离快照关系夹具 final {
         return std::find(行.begin(), 行.end(), 统一关系绑定{1, *b.存在节点}) != 行.end();
     }
 };
+
+bool 正式隔离快照关系夹具::核对B(const std::filesystem::path& 根) {
+    using RS = 统一关系状态;
+    using PS = 基础持久状态;
+    using I = 统一关系信息类型;
+    using C = 统一关系选择器;
+    using V = 统一关系可见性;
+    using 参数 = 统一关系参数值;
+    const auto 核验 = [](bool 成立, const char* 位置) {
+        if (!成立) std::fprintf(stderr, "pack-unified-relation-b assertion failed: %s\n", 位置);
+        return 成立;
+    };
+    auto [打开, 独占] = 基础持久运行包::打开(根);
+    if (!核验(打开 == PS::空仓 && 独占 && !独占->读取()
+            && 基础持久运行包::可开始首份(全局基础数据集), "empty store and write qualification")) return false;
+    auto 会话 = std::shared_ptr<基础持久运行包>(std::move(独占));
+    新_世界树类 世界;
+    const auto 初始化 = 世界.初始化();
+    if (!核验(世界.已初始化() && 初始化.世界树根场景.has_value(), "world")) return false;
+    auto 服务 = 世界.获取事实服务引用();
+    if (!核验(服务.语言服务.初始化() && 有效(自然语言组织根节点), "registry owner")) return false;
+    auto& 概念 = 服务.特征概念服务;
+    auto& 特征 = 服务.特征服务;
+    const auto 温度 = 特征.建立或取得先天温度特征类型();
+    if (!核验(温度.信息 && 温度.信息->完整域.单位, "formal FT")) return false;
+    const auto FT = 温度.信息->节点;
+    const auto 单位 = *温度.信息->完整域.单位;
+    auto 完整域 = 概念.读取正式I64类型完整域(FT);
+    if (!完整域.概念节点) {
+        const auto 建域 = 概念.建立或取得特征概念强类型(温度.信息->完整域, 服务.特征值服务);
+        if (!核验(建域.概念节点.has_value(), "build root definition")) return false;
+        完整域 = 概念.关联正式I64特征类型(*建域.概念节点, FT, 特征);
+    }
+    if (!核验(完整域.概念节点.has_value() && *完整域.概念节点 != FT, "root linked to independent FT")) return false;
+    const auto FC根 = *完整域.概念节点;
+    const auto 场景 = *初始化.世界树根场景;
+    constexpr std::int64_t 温值 = 23;
+    const auto 有值 = 服务.场景服务.建立成员存在(场景, {{}, {{FC根, 温值}}},
+        新状态强时间{新状态时间语义::实例绝对UTC, 1});
+    const auto 无值 = 服务.场景服务.建立区间成员存在(场景, {});
+    const auto 空 = 服务.场景服务.建立区间成员存在(场景, {});
+    if (!核验(有值.存在节点 && 有值.初始状态节点组.size() == 1 && 无值.存在节点 && 空.存在节点,
+            "existence fixture members")) return false;
+    const auto 状态 = 服务.状态服务.获取状态(有值.初始状态节点组.front());
+    const auto 缺值F = 服务.存在服务.添加无当前值特征(*无值.存在节点, FC根);
+    const auto 先天 = 概念.获取先天特征概念();
+    if (!核验(状态 && 缺值F.特征节点 && 先天, "feature instance preparation")) return false;
+    const auto 坐标 = 概念.获取特征概念(先天->三维空间坐标);
+    const auto* 坐标域 = 坐标 ? std::get_if<特征概念结构化I64值域>(&坐标->值域) : nullptr;
+    if (!核验(坐标域 && !坐标域->分量.empty() && 坐标域->分量.front().单位
+            && *坐标域->分量.front().单位 != 单位, "independent nonmatching unit")) return false;
+    const auto 其他单位 = *坐标域->分量.front().单位;
+    const auto 非I64 = 服务.存在服务.添加无当前值特征(*有值.存在节点, 先天->RGB颜色);
+    if (!核验(非I64.特征节点.has_value(), "out-of-scope material still held")) return false;
+
+    关系概念类 登记;
+    auto 建定义 = [&](C 选择器, I 入, I 出, std::int64_t 最小, std::int64_t 最大, std::optional<std::string_view> 自键) {
+        const 统一关系定义 定义{
+            {{0, 入, V::对外, 1, 1}, {1, 出, V::对外, 最小, 最大}}, 统一关系基础体{选择器, 0, 1}};
+        return 登记.登记隔离关系定义(*会话, 自然语言组织根节点, 定义, 自键);
+    };
+    const auto 持有 = 建定义(C::顶层特征持有, I::存在, I::特征实例, 0, -1,
+        "HY-Ego/7280/统一关系/定义/顶层特征持有");
+    const auto 类型 = 建定义(C::实例正式类型, I::特征实例, I::正式特征类型, 1, 1,
+        "HY-Ego/7280/统一关系/定义/实例正式类型");
+    const auto 当前 = 建定义(C::直接I64当前准确值, I::特征实例, I::带单位I64, 0, 1,
+        "HY-Ego/7280/统一关系/定义/直接I64当前准确值");
+    for (const auto* 项 : {&持有, &类型, &当前})
+        if (!核验(项->状态 == RS::已建立 && 项->身份, "definition establishment")) return false;
+    const auto [准备, 候选] = 会话->准备首份(全局基础数据集);
+    if (!核验(准备 == PS::已读取 && 候选 && 会话->提交首份(*候选) == PS::已提交
+            && 全局基础数据集.认定已提交首份并绑定恢复权威(会话) == PS::已读取, "snapshot commit and bind"))
+        return false;
+    if (!核验(建定义(C::实例正式类型, I::特征实例, I::正式特征类型, 1, 1, {}).状态 == RS::写入拒绝,
+            "bound definition write refusal")) return false;
+    const auto 视图 = 会话->读取();
+    if (!核验(static_cast<bool>(视图), "fixed official view")) return false;
+    for (const auto* 项 : {&持有, &类型, &当前})
+        if (!核验(登记.读取关系定义(*视图, *项->身份).状态 == RS::已读取, "definition readback")) return false;
+    const 统一关系只读上下文 上下文{*视图, *会话};
+    关系处理服务 关系(登记, 服务.存在服务, 特征);
+    const 统一关系特征实例 F{状态->来源实例特征节点};
+    const 统一关系特征实例 未知F{*缺值F.特征节点};
+    const auto 判断 = [&](稳定编码 R, 参数 左, 参数 右) {
+        return 关系.判断关系(上下文, {R, {{0, std::move(左)}, {1, std::move(右)}}});
+    };
+    const auto 持有使用 = 关系.形成关系使用(上下文, *持有.身份, {{0, *有值.存在节点}});
+    if (!核验(持有使用.状态 == RS::已读取 && 持有使用.使用, "typed use")) return false;
+    const auto 全部 = 关系.补全关系参数(上下文, *持有使用.使用, 1);
+    auto 预期 = std::vector<参数>{F, 统一关系特征实例{*非I64.特征节点}};
+    std::sort(预期.begin(), 预期.end());
+    const auto 空持有 = 关系.读取关系候选(上下文, {*持有.身份, {{0, *空.存在节点}}});
+    if (!核验(全部.状态 == RS::已完整枚举 && 全部.候选 == 预期 && !全部.正式读据.empty()
+            && 空持有.状态 == RS::已完整枚举 && 空持有.候选.empty() && !空持有.正式读据.empty()
+            && 判断(*持有.身份, *无值.存在节点, 未知F).状态 == RS::成立
+            && 判断(*持有.身份, *有值.存在节点, 未知F).状态 == RS::不成立, "B021 complete holdings"))
+        return false;
+    const auto 读类型 = 关系.读取关系候选(上下文, {*类型.身份, {{0, F}}});
+    const auto 核状态 = [&](RS 实际, RS 应为, const char* 位置) {
+        if (实际 == 应为) return true;
+        std::fprintf(stderr, "pack-unified-relation-b state: %s expected=%u actual=%u\n",
+            位置, static_cast<unsigned>(应为), static_cast<unsigned>(实际));
+        return false;
+    };
+    if (!核状态(读类型.状态, RS::已完整枚举, "B023 return formal type")
+        || !核验(读类型.候选 == std::vector<参数>{统一关系正式特征类型{FT}} && !读类型.正式读据.empty(),
+            "B023 identity and proof")
+        || !核状态(判断(*类型.身份, F, 统一关系正式特征类型{FT}).状态, RS::成立, "B023 matching FT")
+        || !核状态(判断(*类型.身份, F, 统一关系正式特征类型{FC根}).状态, RS::类型不适用, "B023 reject FC root")
+        || !核状态(判断(*类型.身份, 未知F, 统一关系正式特征类型{FT}).状态, RS::成立, "B023 type without value"))
+        return false;
+    const 统一关系带单位I64 温度值{温值, 单位};
+    const auto 读值 = 关系.读取关系候选(上下文, {*当前.身份, {{0, F}}});
+    const auto 读未知 = 关系.读取关系候选(上下文, {*当前.身份, {{0, 未知F}}});
+    return 核验(读值.状态 == RS::已完整枚举 && 读值.候选 == std::vector<参数>{温度值}
+        && 读未知.状态 == RS::当前值未知 && 读未知.候选.empty()
+        && 读未知.见证.empty() && !读未知.正式读据.empty()
+        && 判断(*当前.身份, F, 温度值).状态 == RS::成立
+        && 判断(*当前.身份, F, 统一关系带单位I64{温值 + 1, 单位}).状态 == RS::不成立
+        && 判断(*当前.身份, F, 统一关系带单位I64{温值, 其他单位}).状态 == RS::单位不适用
+        && 判断(*当前.身份, 未知F, 温度值).状态 == RS::当前值未知
+        && 判断(*当前.身份, F, FT).状态 == RS::类型不适用
+        && 关系.判断关系(上下文, {*当前.身份, {{1, 温度值}}}).状态 == RS::未绑定,
+        "B025 current I64, absence and non-success");
+}
 
 namespace {
 using S = 基础持久状态;
@@ -236,6 +362,8 @@ bool 验证持久组合(const std::shared_ptr<基础持久运行包>& 会话, st
 bool 验证运行包(const std::filesystem::path& 根, std::string_view 操作, std::string_view 案例) {
     if (操作 == "pack-unified-relation-a")
         return 案例 == "-" && 正式隔离快照关系夹具::核对(根);
+    if (操作 == "pack-unified-relation-b")
+        return 案例 == "-" && 正式隔离快照关系夹具::核对B(根);
 
     if (操作 == "pack-seed-unsupported") {
         auto [状态, 存储] = 基础持久存储::打开(根);
