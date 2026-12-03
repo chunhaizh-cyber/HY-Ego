@@ -218,6 +218,7 @@ struct 基础节点组追加结果 final {
     std::vector<std::vector<稳定编码>> 新节点初始字段关系组;
     // 与请求顺序一致：先赋值组，后递增组；保留锁内实际前后事实。
     std::vector<基础当前字段变化> 当前字段变化组;
+    bool 有变化 = false;
 };
 
 // 同一数据集内的不可变技术材料；不开放owner的原始写集。
@@ -263,6 +264,16 @@ private:
 struct 基础片段组合结果 final {
     基础节点组追加状态 状态 = 基础节点组追加状态::入口拒绝;
     std::vector<基础片段发布回执> 片段回执组;
+    bool 有变化 = false;
+};
+
+enum class 基础组合发表状态 : std::uint8_t {
+    已发表, 无变化, 入口拒绝, 前提已变化, 资源失败, 提交占用, 发布结果未知, 内部不一致
+};
+struct 基础组合发表结果 final {
+    基础组合发表状态 状态 = 基础组合发表状态::入口拒绝;
+    std::optional<基础节点组追加状态> 结构状态;
+    std::vector<基础片段发布回执> 回执组;
 };
 
 struct 基础节点结构结果 final {
@@ -368,6 +379,8 @@ public:
         const 基础节点组追加请求& 请求) noexcept;
     基础片段组合结果 原子追加封存片段组(
         const std::vector<基础封存追加片段>& 片段组) noexcept;
+    基础组合发表结果 提交结构变化(const 基础节点组追加请求& 请求) noexcept;
+    基础组合发表结果 提交结构变化(const std::vector<基础封存追加片段>& 片段组) noexcept;
     基础节点结构结果 查询完整节点结构(稳定编码 节点) const noexcept;
     基础引用节点结构结果 查询字段引用节点结构(
         稳定编码 目标节点, 稳定编码 字段节点) const noexcept;

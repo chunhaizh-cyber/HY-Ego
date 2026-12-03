@@ -158,7 +158,9 @@ private:
     static std::shared_ptr<基础持久视图> 构成追加视图(const 基础持久视图& 原视图,
         std::unique_ptr<基础数据集> 草稿);
 
-    基础持久状态 发表已准备(视图 后, std::span<const std::uint8_t> 字节);
+    基础持久追加结果 应用并发表追加(const 视图& 预期,
+        const std::vector<基础封存追加片段>& 片段组, bool 核验未决);
+    基础持久状态 发表已准备(视图 后, std::span<const std::uint8_t> 字节, bool 核验未决 = false);
 
     const std::shared_ptr<const int> 封存身份_;
     std::unique_ptr<基础持久存储> 存储_;

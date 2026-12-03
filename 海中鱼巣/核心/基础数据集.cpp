@@ -1045,7 +1045,9 @@ std::optional<基础节点> 基础数据集::查询节点(稳定编码 节点) c
             && 请求.替换字段组.empty() && 请求.追加外部关系组.empty()
             && 请求.删除字段关系组.empty()
             && 请求.删除节点组.empty() && 请求.删除外部关系组.empty()
-            && 请求.当前字段赋值组.empty() && 请求.当前整数递增组.empty())
+            && 请求.当前字段赋值组.empty() && 请求.当前整数递增组.empty()
+            && 请求.预期既有节点组.empty() && 请求.预期联合节点组.empty()
+            && 请求.容许新增入向预期组.empty() && 只读预期为空(请求.只读预期))
             return {状态::入口拒绝, {}, {}};
         std::optional<自键标记索引> 自键标记组;
         if (!收集新节点自键标记(请求.新节点组, 自键标记组)) return {状态::入口拒绝, {}, {}};
@@ -1308,12 +1310,17 @@ std::optional<基础节点> 基础数据集::查询节点(稳定编码 节点) c
         结果.新节点初始字段关系组.resize(请求.新节点组.size());
         for (std::size_t i = 0; i < 请求.新节点组.size(); ++i)
             结果.新节点初始字段关系组[i].resize(新节点初始字段数量(请求.新节点组[i]));
+        auto 候选高水位 = 下一个编码_;
+        const auto 预分配编码 = [&]() noexcept -> 稳定编码 {
+            if (候选高水位 == 0 || 候选高水位 == (std::numeric_limits<std::uint64_t>::max)()) return {};
+            return {候选高水位++};
+        };
         const auto 已占用 = [&](稳定编码 编码) {
             return 候选节点.contains(编码.值) || 候选字段.contains(编码.值)
                 || (候选关系 ? 候选关系->contains(编码.值) : 外部关系_.contains(编码.值));
         };
         for (std::size_t i = 0; i < 请求.新节点组.size(); ++i) {
-            const auto 编码 = 分配编码();
+            const auto 编码 = 预分配编码();
             if (!有效(编码)) return {状态::资源失败, {}, {}};
             if (已占用(编码)) throw std::logic_error("append node identity collision");
             候选节点.emplace(编码.值, 基础节点{编码});
@@ -1345,7 +1352,7 @@ std::optional<基础节点> 基础数据集::查询节点(稳定编码 节点) c
             if (auto* 值 = std::get_if<基础值>(&源)) 内容 = std::move(*值);
             else if (const auto* 引用 = std::get_if<稳定编码>(&源)) 内容 = *引用;
             else 内容 = 结果.新节点组.at(std::get<基础组内节点引用>(源).索引);
-            const auto 编码 = 分配编码();
+            const auto 编码 = 预分配编码();
             if (!有效(编码)) return 编码;
             if (已占用(编码)) throw std::logic_error("append field identity collision");
             候选字段.emplace(编码.值, 基础字段关系{编码, 宿主, 键, std::move(内容)});
@@ -1406,7 +1413,7 @@ std::optional<基础节点> 基础数据集::查询节点(稳定编码 节点) c
             return 结果.新节点组.at(std::get<基础组内节点引用>(端点).索引);
         };
         for (const auto& 项 : 请求.追加外部关系组) {
-            const auto 编码 = 分配编码();
+            const auto 编码 = 预分配编码();
             if (!有效(编码)) return {状态::资源失败, {}, {}};
             if (已占用(编码)) throw std::logic_error("append relation identity collision");
             const 基础外部关系 边{编码,解析端点(项.源节点),解析端点(项.目标节点),项.类型,项.角色或顺序};
@@ -1446,7 +1453,11 @@ std::optional<基础节点> 基础数据集::查询节点(稳定编码 节点) c
             }
             if (已核自键 != 自键标记组->size()) return {状态::内部不一致, {}, {}};
         }
+        结果.有变化 = 候选高水位 != 下一个编码_ || 候选节点 != 节点_ || 候选字段 != 字段关系_
+            || (候选关系 && *候选关系 != 外部关系_);
+        if (!结果.有变化) return 结果;
         // 全部候选与索引已闭合；以下交换不再分配。
+        下一个编码_ = 候选高水位;
         节点_.swap(候选节点); 字段关系_.swap(候选字段);
         所属字段索引_.swap(候选所属索引); 目标字段索引_.swap(候选目标索引);
         入向字段索引_.swap(候选入向索引);
@@ -1489,6 +1500,55 @@ std::optional<基础节点> 基础数据集::查询节点(稳定编码 节点) c
         工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"封存原子追加片段", L"封存结构异常", 异常.what());
     } catch (...) {
         工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"封存原子追加片段", L"未知封存异常");
+    }
+}
+
+namespace {
+基础组合发表状态 映射组合结构状态(基础节点组追加状态 状态) noexcept {
+    using A = 基础节点组追加状态;
+    using P = 基础组合发表状态;
+    switch (状态) {
+    case A::预期不符: return P::前提已变化;
+    case A::资源失败: return P::资源失败;
+    case A::内部不一致: return P::内部不一致;
+    default: return P::入口拒绝;
+    }
+}
+}
+
+基础组合发表结果 基础数据集::提交结构变化(const 基础节点组追加请求& 请求) noexcept {
+    using P = 基础组合发表状态;
+    try {
+        const auto 封存 = 封存原子追加片段(请求);
+        if (!封存.片段) return {映射组合结构状态(封存.状态), 封存.状态};
+        return 提交结构变化(std::vector<基础封存追加片段>{*封存.片段});
+    } catch (const std::bad_alloc&) { return {P::资源失败}; }
+      catch (const std::length_error&) { return {P::资源失败}; }
+}
+
+基础组合发表结果 基础数据集::提交结构变化(const std::vector<基础封存追加片段>& 片段组) noexcept {
+    using P = 基础组合发表状态;
+    using S = 基础持久状态;
+    using A = 基础节点组追加状态;
+    const auto 会话 = 基础持久运行包::读取已绑定会话(*this);
+    if (!会话) {
+        auto 结果 = 原子追加封存片段组(片段组);
+        const auto 状态 = 结果.状态 == A::已完成
+            ? (结果.有变化 ? P::已发表 : P::无变化) : 映射组合结构状态(结果.状态);
+        return {状态, 结果.状态, std::move(结果.片段回执组)};
+    }
+    auto 结果 = 会话->应用并发表追加(会话->读取(), 片段组, true);
+    switch (结果.持久状态) {
+    case S::已提交: return {P::已发表, 结果.结构状态, std::move(结果.回执组)};
+    case S::无变化: return {P::无变化, 结果.结构状态, std::move(结果.回执组)};
+    case S::前提已变化: return {P::前提已变化, 结果.结构状态};
+    case S::提交占用: return {P::提交占用, 结果.结构状态};
+    case S::发布结果未知: return {P::发布结果未知, 结果.结构状态};
+    case S::资源失败: return {P::资源失败, 结果.结构状态};
+    case S::入口拒绝: return {P::入口拒绝, 结果.结构状态};
+    case S::结构拒绝:
+        return {结果.结构状态 ? 映射组合结构状态(*结果.结构状态) : P::内部不一致, 结果.结构状态};
+    default: return {P::内部不一致, 结果.结构状态};
     }
 }
 
@@ -1643,7 +1703,8 @@ std::optional<基础节点> 基础数据集::查询节点(稳定编码 节点) c
         }
         auto 发布 = 原子追加节点组(联合);
         if (发布.状态 != 状态::已完成) return {发布.状态, {}};
-        已发布 = true;
+        已发布 = 发布.有变化;
+        结果.有变化 = 发布.有变化;
         if (发布.新节点组.size() != 联合.新节点组.size()
             || 发布.新节点初始字段关系组.size() != 联合.新节点组.size()
             || 发布.追加字段关系组.size() != 联合.追加字段组.size()

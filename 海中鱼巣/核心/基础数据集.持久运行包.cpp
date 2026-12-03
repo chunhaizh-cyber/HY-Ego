@@ -193,8 +193,10 @@ std::pair<状态, std::unique_ptr<基础持久运行包>> 基础持久运行包:
     return 发表已准备(std::move(后), 字节);
 }
 
-状态 基础持久运行包::发表已准备(视图 后, std::span<const std::uint8_t> 字节) {
-    const auto 提交结果 = 存储_->提交(字节);
+状态 基础持久运行包::发表已准备(视图 后, std::span<const std::uint8_t> 字节, bool 核验未决) {
+    auto 提交结果 = 存储_->提交(字节);
+    if (核验未决 && 提交结果 == 状态::发布结果未知)
+        提交结果 = 存储_->核验未决提交();
     if (提交结果 != 状态::已提交) {
         发布未决_ = 提交结果 == 状态::发布结果未知;
         return 提交结果;
@@ -848,6 +850,11 @@ std::pair<状态, std::vector<基础字段关系>> 基础持久运行包::读取
 
 基础持久追加结果 基础持久运行包::提交追加(
     const 视图& 预期, const std::vector<基础封存追加片段>& 片段组) {
+    return 应用并发表追加(预期, 片段组, false);
+}
+
+基础持久追加结果 基础持久运行包::应用并发表追加(
+    const 视图& 预期, const std::vector<基础封存追加片段>& 片段组, bool 核验未决) {
     using 结构状态 = 基础节点组追加状态;
     if (提交中_.test_and_set(std::memory_order_acquire)) return {状态::提交占用};
     const 提交资格释放 资格{提交中_};
@@ -879,7 +886,7 @@ std::pair<状态, std::vector<基础字段关系>> 基础持久运行包::读取
         if (编码 != 状态::已读取)
             return {编码 == 状态::资源失败 ? 编码 : 状态::内部不一致};
         建立自键索引(*后);
-        const auto 提交状态 = 发表已准备(std::move(后), 字节);
+        const auto 提交状态 = 发表已准备(std::move(后), 字节, 核验未决);
         if (提交状态 != 状态::已提交) return {提交状态};
         return {提交状态, 组合.状态, std::move(组合.片段回执组)};
     } catch (const std::bad_alloc&) {

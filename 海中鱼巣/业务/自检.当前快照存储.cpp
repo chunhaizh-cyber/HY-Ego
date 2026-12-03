@@ -2,6 +2,9 @@
 #include "../核心/基础数据集.持久运行包.h"
 
 #include "新_世界树类.h"
+#include "内部治理.世界.h"
+#include "动作概念.方法投影服务.h"
+#include "../线程/新_自我线程类.h"
 #include "信息参数.读取服务.h"
 #include "../领域/新_需求类.h"
 #include <array>
@@ -14,6 +17,8 @@
 #include <chrono>
 #include <cstdio>
 #include <filesystem>
+#include <fstream>
+#include <iterator>
 #include <limits>
 #include <string_view>
 #include <thread>
@@ -435,7 +440,190 @@ bool 验证持久组合(const std::shared_ptr<基础持久运行包>& 会话, st
     return 旧视图.持久状态 == S::前提已变化 && 旧视图.回执组.empty();
 }
 
+bool 验证基础组合发表首片(const std::filesystem::path& 根, std::string_view 案例) {
+    using A = 基础结构操作状态;
+    using P = 基础组合发表状态;
+    const auto 记录 = [](bool 条件, const char* 名称) {
+        std::printf("%s %s\n", 名称, 条件 ? "PASS" : "FAIL");
+        std::fflush(stdout);
+        return 条件;
+    };
+    const auto 目录 = 根 / L"l1";
+    if (案例 == "-") {
+        if (!std::filesystem::is_empty(根) || !std::filesystem::create_directory(目录)) return false;
+    } else if (案例 != "reopen") return false;
+    auto [打开, 包] = 基础持久运行包::打开(目录);
+    if (案例 == "reopen")
+        return 记录(打开 == S::已读取 && 包 && 核对组合视图(包->读取()),
+            "L1 cross-process reopen and stable identities");
+    if (!记录(打开 == S::空仓 && 包 && 包->提交({}, 示例(false)) == S::已提交,
+            "L1 isolated seed")) return false;
+    const auto 会话 = std::shared_ptr<基础持久运行包>(std::move(包));
+    基础数据集 数据;
+    if (!记录(基础持久运行包::绑定恢复权威(数据, 会话) == S::已读取,
+            "L1 bound authority")) return false;
+    const auto 清单 = [&] {
+        std::ifstream 文件(目录 / L"current.manifest", std::ios::binary);
+        return std::string(std::istreambuf_iterator<char>{文件}, {});
+    };
+    const auto 前清单 = 清单();
+    const auto 前视图 = 会话->读取();
+    const auto 保护 = 数据.查询节点组完整结构({{1}});
+    if (保护.状态 != A::已完成 || 保护.节点组.size() != 1 || !保护.节点组.front().快照) return false;
+    基础节点组追加请求 请求;
+    请求.新节点组.push_back({{{{3}, 稳定编码{1}}}});
+    请求.预期联合节点组.push_back(*保护.节点组.front().快照);
+    请求.替换字段组.push_back({{6}, 基础值{std::int64_t{30}}});
+    auto 旧请求 = 请求;
+    旧请求.预期联合节点组.front().结构.字段组.back().内容 = 基础值{std::string{"stale"}};
+    if (!记录(!前清单.empty() && 数据.提交结构变化(旧请求).状态 == P::前提已变化
+            && 会话->读取() == 前视图 && 清单() == 前清单, "L1 stale precondition zero publication"))
+        return false;
+    const auto 阻断槽 = 目录 / L"snapshot-b.bin";
+    if (!std::filesystem::create_directory(阻断槽)) return false;
+    const auto 失败 = 数据.提交结构变化(请求);
+    if (!记录(失败.状态 == P::资源失败 && 失败.回执组.empty() && 会话->读取() == 前视图
+            && 清单() == 前清单 && !数据.查询节点({11}), "L1 inactive-slot write failure zero publication"))
+        return false;
+    if (!std::filesystem::remove(阻断槽)) return false;
+    const auto 已发 = 数据.提交结构变化(请求);
+    if (!记录(已发.状态 == P::已发表 && 已发.回执组.size() == 1
+            && 已发.回执组.front().新节点组() == std::vector<稳定编码>{{11}}
+            && 核对组合视图(会话->读取()) && 核对运行视图(前视图, false) && 清单() != 前清单,
+            "L1 grouped publication and independent readback")) return false;
+
+    const auto 后清单 = 清单();
+    const auto 后视图 = 会话->读取();
+    基础节点组追加请求 无变化;
+    const auto 已有 = 数据.查询节点组完整结构({{1}});
+    if (已有.状态 != A::已完成 || 已有.节点组.size() != 1 || !已有.节点组.front().快照) return false;
+    无变化.预期联合节点组.push_back(*已有.节点组.front().快照);
+    无变化.替换字段组.push_back(请求.替换字段组.front());
+    return 记录(数据.提交结构变化(无变化).状态 == P::无变化 && 会话->读取() == 后视图
+        && 清单() == 后清单 && 后视图->下一个编码() == 13, "L1 no change, no write, stable high-water");
+}
+
+bool 验证真实任务候选首片(const std::filesystem::path& 根, bool 重开) {
+    using T = 新任务操作状态;
+    using R = 新任务治理方法召回状态;
+    const auto 记录 = [](bool 条件, const char* 名称) {
+        std::printf("%s %s\n", 名称, 条件 ? "PASS" : "FAIL");
+        std::fflush(stdout);
+        return 条件;
+    };
+    const auto 目录 = 根 / L"task";
+    if (!重开 && !std::filesystem::create_directory(目录)) return false;
+    auto [打开, 包] = 基础持久运行包::打开(目录);
+    if (!包) return false;
+    if (重开) {
+        std::ifstream 预期(根 / L"task-identities.txt");
+        std::uint64_t T码{}, D码{}, C码{}, 高水位{}, 链接码{}, 所属码{}, 来源码{};
+        if (!(预期 >> T码 >> D码 >> C码 >> 高水位 >> 链接码 >> 所属码 >> 来源码)) return false;
+        const auto 视图 = 包->读取();
+        if (打开 != S::已读取 || !视图) return false;
+        const auto 引用相符 = [&](稳定编码 宿主, 稳定编码 字段码, 稳定编码 目标) {
+            const auto 字段 = 视图->结构().查询字段关系(字段码);
+            if (!字段 || 字段->所属节点 != 宿主 || 字段->内容 != 基础字段内容{目标}) return false;
+            return 视图->结构().查询字段(宿主, 字段->字段节点) == std::vector<基础字段关系>{*字段};
+        };
+        return 记录(视图->下一个编码() == 高水位 && 引用相符({T码}, {链接码}, {C码})
+            && 引用相符({C码}, {所属码}, {T码}) && 引用相符({C码}, {来源码}, {D码}),
+            "task candidate links reopened in independent process");
+    }
+    if (打开 != S::空仓 || !基础持久运行包::可开始首份(全局基础数据集)) return false;
+    auto 会话 = std::shared_ptr<基础持久运行包>(std::move(包));
+    新_世界树类 世界;
+    const auto 初始化 = 世界.初始化();
+    if (!记录(世界.已初始化() && 初始化.世界树根场景, "task fixture world")) return false;
+    auto W = 世界.获取事实服务引用();
+    新_需求类 需求(W.特征值服务, W.存在服务, W.特征服务, W.特征概念服务, W.二次特征概念服务, W.存在概念服务);
+    新_方法类 方法(W.存在服务, W.场景服务, W.特征值服务, W.特征服务, W.存在概念服务, W.特征概念服务, W.状态服务);
+    新_任务类 任务(需求, 方法, W.特征值服务, W.特征服务, W.特征概念服务, W.状态服务, W.场景服务,
+        W.存在服务, W.二次特征概念服务, W.存在概念服务);
+    新_内部治理世界类 治理(W.特征值服务, W.特征概念服务, W.特征服务, W.存在概念服务,
+        W.动态概念服务, W.状态服务, W.存在服务, W.动态服务, W.场景服务);
+    新_自我线程类 自我(世界, 需求, 方法, 任务);
+    动作方法投影服务 动作投影(方法, 任务, W.存在概念服务, W.特征概念服务);
+    W.动态服务.设置动作方法定义提供者(动作投影, W.特征服务);
+    const auto 基础 = 自我.建立或取得治理基础();
+    if (!记录(基础.成功() && 需求.初始化() && 方法.初始化() && 任务.初始化治理()
+            && 治理.装配任务读取(任务) && 任务.装配内部治理世界(治理)
+            && 治理.装配方法读取(方法) && 方法.装配内部治理世界(治理) && 治理.初始化(),
+            "task fixture owners and governance")) return false;
+    const auto 主体 = W.场景服务.建立成员存在(*初始化.世界树根场景,
+        {{}, {{*基础.安全值特征类型根, 0}, {*基础.服务值特征类型根, 0}}},
+        新状态强时间{新状态时间语义::实例绝对UTC, 1});
+    if (!记录(主体.存在节点.has_value(), "task fixture subject")) return false;
+    const auto 真根 = 需求.建立或取得本能双根({
+        {*主体.存在节点, {*基础.安全值特征类型根, 新需求目标形式::值,
+            *基础.安全值目标概念, *基础.安全值目标比较关系}, 1},
+        {*主体.存在节点, {*基础.服务值特征类型根, 新需求目标形式::值,
+            *基础.服务值目标概念, *基础.服务值目标比较关系}, 1}});
+    if (!记录(真根.服务根.has_value(), "task fixture formal demand")) return false;
+    任务.初始化任务治理场景组织();
+    const auto 真任务 = 任务.建立或取得任务(*真根.服务根);
+    if (!记录(真任务.任务节点.has_value(), "task fixture formal task")) return false;
+    const auto T号 = *真任务.任务节点;
+    if (!记录(任务.准备任务查找方法(T号) == T::已修改, "task fixture ready for recall")) return false;
+    const auto [准备, 候选] = 会话->准备首份(全局基础数据集);
+    if (!记录(准备 == S::已读取 && 候选 && 会话->提交首份(*候选) == S::已提交
+            && 全局基础数据集.认定已提交首份并绑定恢复权威(会话) == S::已读取,
+            "task fixture first snapshot and bind")) return false;
+
+    const auto 首次 = 任务.查询任务方法候选并发布(T号, {});
+    std::printf("task recall status=%u publication=%u\n", static_cast<unsigned>(首次.状态),
+        首次.发布结果 ? static_cast<unsigned>(首次.发布结果->状态) : 0u);
+    if (!记录((首次.状态 == R::已发布完整无候选 || 首次.状态 == R::已发布有候选)
+            && 首次.候选材料节点 && 首次.发布结果 && 首次.发布结果->状态 == T::已建立,
+            "real task recall and publication")) return false;
+    const auto C号 = *首次.候选材料节点;
+    const auto 读任务 = 任务.获取任务(T号);
+    const auto 读材料 = 任务.获取候选方法材料(C号);
+    if (!记录(读任务 && 读任务->当前候选方法材料节点 == C号 && 读材料
+            && 读材料->需求节点 == *真根.服务根 && 读材料->任务节点 == T号
+            && 首次.方法查询 && 读材料->候选方法节点组 == 首次.方法查询->方法节点组,
+            "task owner independent readback")) return false;
+    const auto 首次视图 = 会话->读取();
+    const auto 重复 = 任务.查询任务方法候选并发布(T号, {});
+    if (!记录(重复.候选材料节点 == C号 && 重复.发布结果 && 重复.发布结果->状态 == T::精确重复
+            && 会话->读取() == 首次视图, "real task repeated without publication")) return false;
+    const auto 取唯一引用 = [&](const 基础持久运行包::视图& 视图, 稳定编码 宿主,
+            稳定编码 目标) -> std::optional<稳定编码> {
+        const auto 读回 = 视图->结构().查询完整节点结构(宿主);
+        if (!读回.结构) return {};
+        std::optional<稳定编码> 字段;
+        for (const auto& 项 : 读回.结构->字段组) {
+            if (项.内容 != 基础字段内容{目标}) continue;
+            if (字段) return {};
+            字段 = 项.编码;
+        }
+        return 字段;
+    };
+    // 此任务的正式发布请求固定使用无附加作用域召回。核对异义请求不会改写链接。
+    auto 窄查 = 读材料->查询;
+    窄查.作用域 = 新方法作用域::普通世界;
+    const auto 窄候选 = 方法.查询候选方法(窄查);
+    if (!记录(窄候选.状态 == 新方法操作状态::已找到 && 窄候选.方法节点组.empty(),
+            "task alternate scope authoritative recall")) return false;
+    const auto 不允许 = 任务.发布候选方法材料(
+        {T号, *真根.服务根, 读材料->需求目标, 窄查, 窄候选.状态, true, 窄候选.方法节点组});
+    const auto 发表视图 = 会话->读取();
+    if (!记录(不允许.状态 == T::入口拒绝 && !不允许.材料节点 && 发表视图 == 首次视图,
+            "task noncanonical query rejected without publication")) return false;
+    const auto 链接 = 取唯一引用(发表视图, T号, C号);
+    const auto 所属 = 取唯一引用(发表视图, C号, T号);
+    const auto 来源 = 取唯一引用(发表视图, C号, *真根.服务根);
+    if (!记录(链接 && 所属 && 来源, "task field identities prepared for reopening")) return false;
+    std::ofstream 预期(根 / L"task-identities.txt");
+    预期 << T号.值 << ' ' << 真根.服务根->值 << ' ' << C号.值 << ' ' << 发表视图->下一个编码()
+         << ' ' << 链接->值 << ' ' << 所属->值 << ' ' << 来源->值 << '\n';
+    预期.close();
+    return static_cast<bool>(预期);
+}
+
 bool 验证运行包(const std::filesystem::path& 根, std::string_view 操作, std::string_view 案例) {
+    if (操作 == "pack-l1-task-candidate-publication")
+        return 验证基础组合发表首片(根, 案例) && 验证真实任务候选首片(根, 案例 == "reopen");
     if (操作 == "pack-feature-concept-reference")
         return 案例 == "-" && 正式隔离快照关系夹具::核对指代();
     if (操作 == "pack-unified-relation-a")

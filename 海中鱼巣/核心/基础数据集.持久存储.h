@@ -41,6 +41,8 @@ public:
     基础持久状态 提交(std::span<const std::uint8_t> 载荷);
 
 private:
+    friend class 基础持久运行包;
+    基础持久状态 核验未决提交() noexcept;
     struct 实现;
     explicit 基础持久存储(std::unique_ptr<实现> 会话);
     std::unique_ptr<实现> 会话_;
