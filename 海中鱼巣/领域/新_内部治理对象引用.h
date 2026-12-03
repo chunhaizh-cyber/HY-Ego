@@ -322,21 +322,11 @@ public:
 struct 新治理任务变化结果 final {
     稳定编码 治理场景节点, 动作节点, 前状态节点, 后状态节点, 变化动态节点;
 };
-struct 新任务治理场景候选引用 final {
-    基础组内节点引用 场景节点;
-    基础组内节点引用 任务节点;
-    基础组内节点引用 虚拟存在节点;
-    基础组内节点引用 状态特征节点;
-    基础组内节点引用 场景专属概念;
-};
-
 class 新任务治理世界协作接口 {
 public:
     virtual ~新任务治理世界协作接口() = default;
     virtual 新任务治理场景发布结果 发布新任务治理场景(
         const 新任务虚拟存在引用&, const 基础封存追加片段&) noexcept = 0;
-    virtual 基础持久状态 准备持久任务治理场景(const 基础持久视图& 视图,
-        const 新任务治理场景候选引用& 引用, 基础节点组追加请求& 请求) const noexcept = 0;
     virtual void 迁移已有任务治理场景(
         const std::vector<新任务虚拟存在引用>&) noexcept = 0;
     virtual std::optional<新任务治理场景信息> 读取任务治理场景(

@@ -1,16 +1,14 @@
 #pragma once
 
-#include <array>
 #include <cstdint>
 #include <memory>
 #include <optional>
 #include <span>
 #include <string>
-#include <string_view>
 #include <variant>
 #include <vector>
 
-#include "../核心/基础数据集.持久运行包.h"
+#include "../核心/基础数据集.h"
 
 namespace 海中鱼巣 {
 
@@ -72,7 +70,7 @@ struct 新服务权限值结果 final {
 };
 
 enum class 新服务权限值准备状态 : std::uint8_t {
-    已准备 = 1, 输入拒绝, 未绑定, 前提已变化, 格式不支持, 结构不一致, 资源失败
+    已准备 = 1, 输入拒绝, 前提已变化 = 4, 结构不一致 = 6, 资源失败
 };
 
 struct 新服务权限值准备结果 final {
@@ -83,56 +81,6 @@ struct 新服务权限值准备结果 final {
 // 由对应的特征值 owner 在初始化后取得；仅在该 owner 及其数据集存活期间使用。
 struct 新特征值快照解码结构 final {
     稳定编码 节点类型字段, 特征值类型节点, 材料物理类型字段, 原始材料字段;
-};
-
-enum class 新特征值运行恢复状态 : std::uint8_t {
-    已恢复 = 1, 精确复用, 未绑定, 格式不支持, 结构不一致, 前提已变化, 资源失败
-};
-
-enum class 新开窗值准备状态 : std::uint8_t {
-    已准备 = 1, 输入拒绝, 未绑定, 前提已变化, 格式不支持,
-    缺少空U64, 结构不一致, 资源失败
-};
-
-struct 新开窗值准备材料 final {
-    std::array<std::variant<稳定编码, 基础组内节点引用>, 2> 身份值;
-    稳定编码 空U64;
-};
-
-struct 新开窗值准备结果 final {
-    新开窗值准备状态 状态 = 新开窗值准备状态::输入拒绝;
-    std::optional<新开窗值准备材料> 材料;
-};
-
-enum class 新候选原始值准备状态 : std::uint8_t {
-    复用基线 = 1, 复用前段, 已封存新值,
-    输入拒绝, 未绑定, 前提已变化, 格式不支持, 结构不一致, 资源失败
-};
-
-struct 新候选原始值阶段来源 final {
-    稳定编码 节点;
-    基础候选封存片段 片段;
-    std::size_t 局部槽;
-};
-
-struct 新候选原始值基线引用 final {
-    基础节点 节点身份;
-};
-
-struct 新候选原始值前段引用 final {
-    基础节点 节点身份;
-    基础候选节点凭据 凭据;
-};
-
-struct 新候选原始值新建材料 final {
-    基础候选封存片段 片段;
-    std::size_t 局部槽;
-};
-
-struct 新候选原始值准备结果 final {
-    新候选原始值准备状态 状态 = 新候选原始值准备状态::输入拒绝;
-    std::variant<std::monostate, 新候选原始值基线引用,
-        新候选原始值前段引用, 新候选原始值新建材料> 载荷;
 };
 
 class 新_特征值类 final {
@@ -148,17 +96,6 @@ public:
 
     // 建立本类共享的类型节点与字段节点；重复调用不会重复建立。
     bool 初始化() noexcept;
-    新特征值运行恢复状态 恢复当前权威(bool 核同冷建实例 = false) noexcept;
-    // 仅为同一开窗组合准备材料，正式编码以组合发布回执为准。
-    新开窗值准备结果 准备开窗身份材料(
-        const std::shared_ptr<const 基础持久视图>& 视图,
-        const std::array<std::string_view, 2>& 身份,
-        基础节点组追加请求& 请求) const noexcept;
-    新候选原始值准备结果 准备候选原始值(
-        const std::shared_ptr<const 基础持久视图>& 预期, const 基础持久追加候选& 候选,
-        材料物理类型 类型, const 新特征值材料& 材料,
-        std::span<const 新候选原始值阶段来源> 前段来源 = {}) const noexcept;
-
     // 二维按 y * 边长 + x、三维按 (z * 边长 + y) * 边长 + x 排列位，x 最快变化。
     // 压缩层逐级按占用 OR 汇总。规范化全零描述直接保存为原始材料。
     // 返回完整原始材料节点，失败返回空编码。
@@ -178,7 +115,6 @@ public:
     // 只保存准确值材料。派号、权限归属及正式引用须由领域owner另行联合发表。
     // 未命中的值只加入本请求，返回的组内槽须在同一组合中解析。
     新服务权限值准备结果 准备服务权限值(
-        const std::shared_ptr<const 基础持久视图>& 视图,
         std::uint64_t 数值, 基础节点组追加请求& 请求) const noexcept;
     bool 核对服务权限值组内槽(const 基础节点组追加请求& 请求, 基础组内节点引用 槽) const;
     新服务权限值结果 保存或取得服务权限值(std::uint64_t 数值);

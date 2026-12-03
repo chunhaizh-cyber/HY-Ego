@@ -1,6 +1,4 @@
 #include "新_存在类.h"
-#include "恢复.服务对象所有者.h"
-#include "../核心/基础数据集.持久运行包.h"
 #include "../核心/容错检查.h"
 
 #include <algorithm>
@@ -29,46 +27,10 @@ std::recursive_mutex& 新存在互斥 = 领域同步内部::存在特征互斥;
 稳定编码 专属存在概念字段{};
 稳定编码 存在清理中字段{}, 存在清理中标记节点{};
 
-struct 存在结构自键位置 final {
-    std::string_view 标记;
-    稳定编码* 节点;
+constexpr std::array 存在结构节点组{
+    &节点类型字段, &存在节点类型, &实例特征字段, &专属存在概念字段,
+    &存在清理中字段, &存在清理中标记节点,
 };
-
-// 字面结构身份不随代码标识符改名而改变。
-constexpr std::array<存在结构自键位置, 6> 存在结构自键组{{
-    {"HY-Ego/7150/节点类型字段/v1", &节点类型字段},
-    {"HY-Ego/7150/存在节点类型/v1", &存在节点类型},
-    {"HY-Ego/7150/实例特征字段/v1", &实例特征字段},
-    {"HY-Ego/7150/专属存在概念字段/v1", &专属存在概念字段},
-    {"HY-Ego/7150/存在清理中字段/v1", &存在清理中字段},
-    {"HY-Ego/7150/存在清理中标记节点/v1", &存在清理中标记节点},
-}};
-bool 存在结构已发表 = false;
-
-基础结构操作状态 发表存在结构自键() {
-    std::array<基础自键定义, 存在结构自键组.size()> 定义{};
-    for (std::size_t i = 0; i < 定义.size(); ++i)
-        定义[i] = {存在结构自键组[i].标记, *存在结构自键组[i].节点};
-    return 发表基础结构自键(全局基础数据集, 定义);
-}
-
-稳定编码 查找恢复存在结构键(const 基础结构自键读回& 读回, const 稳定编码* 位置) {
-    const auto 项 = std::ranges::find(存在结构自键组, 位置, &存在结构自键位置::节点);
-    return 项 == 存在结构自键组.end()
-        ? 稳定编码{} : 读回.节点组[static_cast<std::size_t>(项 - 存在结构自键组.begin())];
-}
-
-constexpr std::array<std::string_view, 2> 自我单例角色自键{
-    "HY-Ego/7150/项目自我单例角色/v1", "HY-Ego/7150/单例角色目标字段/v1"};
-std::array<稳定编码, 2> 自我单例角色结构{};
-const 新_存在类* 存在恢复所有者 = nullptr;
-
-void 清除存在恢复绑定() noexcept {
-    for (const auto& 项 : 存在结构自键组) *项.节点 = {};
-    自我单例角色结构 = {};
-    存在结构已发表 = false;
-    存在恢复所有者 = nullptr;
-}
 
 constexpr std::int64_t 存在组成子存在关系角色 = 2;
 
@@ -77,13 +39,12 @@ bool 节点仍存在(稳定编码 节点) noexcept {
 }
 
 bool 结构已初始化() noexcept {
-    return 存在结构已发表
-        && std::ranges::all_of(存在结构自键组, [](const auto& 项) { return 有效(*项.节点); });
+    return std::ranges::all_of(存在结构节点组, [](const auto* 项) { return 有效(*项); });
 }
 
 bool 结构仍存在() noexcept {
     return 结构已初始化()
-        && std::ranges::all_of(存在结构自键组, [](const auto& 项) { return 节点仍存在(*项.节点); });
+        && std::ranges::all_of(存在结构节点组, [](const auto* 项) { return 节点仍存在(*项); });
 }
 
 std::optional<稳定编码> 读取唯一节点字段(
@@ -247,102 +208,9 @@ bool 匹配定义需要外部依据(const 新特征匹配定义快照& 定义) n
       存在概念服务_(存在概念服务),
       状态服务_(状态服务) {}
 
-新_存在类::~新_存在类() noexcept {
-    std::lock_guard 锁(新存在互斥);
-    if (存在恢复所有者 == this) 清除存在恢复绑定();
-}
-
-基础持久状态 新_存在类::恢复当前权威(const 基础持久视图& 视图, 稳定编码 自我,
-    std::vector<稳定编码>& 顶层特征, bool 核同冷建实例) noexcept {
-    using S = 基础持久状态;
-    using B = 基础结构操作状态;
-    using C = 特征概念规则状态;
-    顶层特征.clear();
-    const auto 映射 = [](B 状态) {
-        if (状态 == B::资源失败) return S::资源失败;
-        if (状态 == B::节点不存在) return S::材料不完整;
-        return S::结构冲突;
-    };
-    try {
-        const auto 会话 = 基础持久运行包::读取已绑定会话(全局基础数据集);
-        if (!会话) return S::入口拒绝;
-        if (会话->读取().get() != &视图) return S::前提已变化;
-        const auto 结构 = 读取恢复服务存在结构(视图);
-        const auto 角色 = 读取基础结构自键(视图, 自我单例角色自键);
-        const auto [单例状态, E] = 读取恢复自我单例角色(视图);
-        std::lock_guard 锁(新存在互斥);
-        if (会话->读取().get() != &视图) return S::前提已变化;
-        for (const auto 状态 : {结构.状态, 角色.状态, 单例状态})
-            if (状态 != B::已完成) return 映射(状态);
-        if (结构.节点组.size() != 存在结构自键组.size()
-            || 角色.节点组.size() != 自我单例角色结构.size() || E != 自我) return S::结构冲突;
-
-        if (存在恢复所有者 && 存在恢复所有者 != this) return S::结构冲突;
-        const bool 首次 = !核同冷建实例 && !存在恢复所有者;
-        if (首次 == 存在结构已发表) return S::结构冲突;
-        for (std::size_t i = 0; i < 结构.节点组.size(); ++i)
-            if (*存在结构自键组[i].节点 != (首次 ? 稳定编码{} : 结构.节点组[i])) return S::结构冲突;
-        for (std::size_t i = 0; i < 自我单例角色结构.size(); ++i)
-            if (自我单例角色结构[i] != (首次 ? 稳定编码{} : 角色.节点组[i])) return S::结构冲突;
-        const auto 清理字段 = 查找恢复存在结构键(结构, &存在清理中字段);
-        const auto 清理标记 = 查找恢复存在结构键(结构, &存在清理中标记节点);
-        if (!全局基础数据集.查询目标字段(清理标记, 清理字段).empty())
-            return 会话->读取().get() != &视图 ? S::前提已变化 : S::结构冲突;
-        if (首次) {
-            for (std::size_t i = 0; i < 结构.节点组.size(); ++i)
-                *存在结构自键组[i].节点 = 结构.节点组[i];
-            std::ranges::copy(角色.节点组, 自我单例角色结构.begin());
-            存在结构已发表 = true;
-        }
-
-        std::vector<稳定编码> 候选;
-        const auto 复核 = [&]() noexcept {
-            try {
-                const auto [锚点, 字段] = 自我单例角色结构;
-                const auto 登记 = 全局基础数据集.查询字段(锚点, 字段);
-                if (登记.size() != 1 || 登记.front().内容 != 基础字段内容{E}) return S::结构冲突;
-                const auto 身份 = 读取存在身份保护可抛内部(E);
-                if (身份.状态 != B::已完成) return 映射(身份.状态);
-                if (!身份.信息 || 身份.信息->存在节点 != E || 身份.预期节点组.size() != 1)
-                    return S::结构冲突;
-                for (const auto& 项 : 身份.预期节点组.front().结构.字段组) {
-                    if (项.字段节点 != 实例特征字段) continue;
-                    const auto* F = std::get_if<稳定编码>(&项.内容);
-                    if (!F || !有效(*F) || *F == E) return S::结构冲突;
-                    候选.push_back(*F);
-                }
-                std::sort(候选.begin(), 候选.end());
-                if (候选.empty() || std::adjacent_find(候选.begin(), 候选.end()) != 候选.end())
-                    return S::结构冲突;
-                const auto 成员 = 读取存在集合成员身份(E);
-                if (成员.状态 == C::资源失败) return S::资源失败;
-                if (成员.状态 == C::前提已变化) return S::前提已变化;
-                if (成员.状态 != C::已完成 || 成员.存在节点 != E || 成员.引用存在根
-                    || 成员.当前概念引用 != 身份.信息->专属存在概念节点) return S::结构冲突;
-                return S::已读取;
-            } catch (const std::bad_alloc&) { return S::资源失败; }
-            catch (const std::length_error&) { return S::资源失败; }
-            catch (...) { return S::结构冲突; }
-        };
-        const auto 结果 = 复核();
-        const bool 视图变化 = 会话->读取().get() != &视图;
-        if (视图变化 || 结果 != S::已读取) {
-            if (首次) 清除存在恢复绑定();
-            return 视图变化 ? S::前提已变化 : 结果;
-        }
-        存在恢复所有者 = this;
-        顶层特征.swap(候选);
-        return S::已读取;
-    } catch (const std::bad_alloc&) { return S::资源失败; }
-    catch (const std::length_error&) { return S::资源失败; }
-    catch (...) { return S::结构冲突; }
-}
-
 bool 新_存在类::初始化() noexcept {
     try {
         std::lock_guard 锁(新存在互斥);
-        if (基础持久运行包::读取已绑定会话(全局基础数据集))
-            return 存在恢复所有者 == this && 结构仍存在();
         if (!特征服务_.初始化() || !存在概念服务_.初始化()
             || !状态服务_.初始化()) return false;
         auto 建立 = [](稳定编码& 节点) {
@@ -361,12 +229,8 @@ bool 新_存在类::初始化() noexcept {
             工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"存在初始化",
                 L"发现残留存在清理门，门字段快照见诊断；保留现场，人工修复后启动。", 诊断.c_str());
         }
-        if (结构已初始化())
-            return 结构仍存在() && 发表存在结构自键() == 基础结构操作状态::已完成;
-        if (!std::ranges::all_of(存在结构自键组, [&](const auto& 项) { return 建立(*项.节点); }))
-            return false;
-        存在结构已发表 = 发表存在结构自键() == 基础结构操作状态::已完成;
-        return 存在结构已发表;
+        if (结构已初始化()) return 结构仍存在();
+        return std::ranges::all_of(存在结构节点组, [&](auto* 项) { return 建立(*项); });
     } catch (...) {
         return false;
     }
@@ -477,42 +341,6 @@ bool 新_存在类::装配存在集合成员保护字段(稳定编码 字段) no
     catch (...) { return {S::内部不一致, {}, {}}; }
 }
 
-bool 新_存在类::是自我单例角色目标(稳定编码 E) const {
-    std::lock_guard 锁(新存在互斥);
-    const auto [锚点, 字段] = 自我单例角色结构;
-    if (!有效(锚点) || !有效(字段) || !是存在节点(E)) return false;
-    const auto 引用 = 全局基础数据集.查询字段(锚点, 字段);
-    return 引用.size() == 1 && 引用.front().内容 == 基础字段内容{E};
-}
-
-基础结构操作状态 新_存在类::准备自我单例角色目标(
-    基础节点组追加请求& 请求, 稳定编码 E) const {
-    using S = 基础结构操作状态;
-    std::lock_guard 锁(新存在互斥);
-    if (!是存在节点(E) || !全局基础数据集.查询字段(E, 存在清理中字段).empty())
-        return S::入口拒绝;
-
-    std::array<基础自键定义, 自我单例角色自键.size()> 定义{};
-    for (std::size_t i = 0; i < 定义.size(); ++i) {
-        if (!有效(自我单例角色结构[i])) 自我单例角色结构[i] = 全局基础数据集.新建节点();
-        if (!有效(自我单例角色结构[i])) return S::资源失败;
-        定义[i] = {自我单例角色自键[i], 自我单例角色结构[i]};
-    }
-    const auto 已登记 = 发表基础结构自键(全局基础数据集, 定义);
-    if (已登记 != S::已完成) return 已登记;
-
-    const auto [锚点, 字段] = 自我单例角色结构;
-    const auto 保护 = 全局基础数据集.查询节点组完整结构({锚点});
-    if (保护.状态 != S::已完成) return 保护.状态;
-    if (保护.节点组.size() != 1 || !保护.节点组.front().快照) return S::内部不一致;
-    const auto& 快照 = *保护.节点组.front().快照;
-    if (std::ranges::any_of(快照.结构.字段组, [字段](const auto& 项) { return 项.字段节点 == 字段; }))
-        return S::入口拒绝;
-    请求.预期联合节点组.push_back(快照);
-    请求.追加字段组.push_back({锚点, 字段, E});
-    return S::已完成;
-}
-
 新存在操作状态 新_存在类::准备零特征存在追加(
     基础节点组追加请求& 请求, 基础组内节点引用 组内存在) const {
     using S = 新存在操作状态;
@@ -529,106 +357,6 @@ bool 新_存在类::是自我单例角色目标(稳定编码 E) const {
     请求.容许新增入向预期组.insert(请求.容许新增入向预期组.end(),
         根.完整保护组.begin(), 根.完整保护组.end());
     return S::已完成;
-}
-
-基础结构操作状态 新_存在类::核验持久状态来源存在(const 基础持久视图& 视图, 稳定编码 E) noexcept {
-    using S = 基础结构操作状态;
-    try {
-        const auto 键组 = 读取恢复服务存在结构(视图);
-        const auto 概念 = 读取恢复存在概念结构(视图);
-        if (键组.状态 == S::资源失败 || 概念.状态 == S::资源失败) return S::资源失败;
-        if (键组.状态 != S::已完成 || 概念.状态 != S::已完成) return S::内部不一致;
-        const auto 键 = [&](const auto* 位置) { return 查找恢复存在结构键(键组, 位置); };
-        const auto& 数据 = 视图.结构();
-        const auto 类型组 = 数据.查询字段(E, 键(&节点类型字段));
-        const auto 所属组 = 数据.查询字段(E, 键(&专属存在概念字段));
-        if (类型组.size() != 1 || 类型组.front().内容 != 基础字段内容{键(&存在节点类型)}
-            || 所属组.size() != 1 || !数据.查询字段(E, 键(&存在清理中字段)).empty())
-            return S::内部不一致;
-        const auto* EC = std::get_if<稳定编码>(&所属组.front().内容);
-        return EC && 有效(*EC) && *EC != 概念.存在语义根 && 数据.查询节点(*EC)
-            ? S::已完成 : S::内部不一致;
-    } catch (const std::bad_alloc&) { return S::资源失败; }
-    catch (const std::length_error&) { return S::资源失败; }
-    catch (...) { return S::内部不一致; }
-}
-
-基础持久状态 新_存在类::准备开窗存在(const 基础持久视图& 视图,
-    基础节点组追加请求& 请求, const std::array<基础组内节点引用, 3>& 存在,
-    const std::array<基础组内节点引用, 2>& 专属) const {
-    using S = 基础持久状态;
-    using B = 基础结构操作状态;
-    const auto 会话 = 基础持久运行包::读取已绑定会话(全局基础数据集);
-    if (!会话) return S::入口拒绝;
-    std::lock_guard 锁(新存在互斥);
-    if (会话->读取().get() != &视图) return S::前提已变化;
-    if (存在恢复所有者 != this) return S::入口拒绝;
-    const auto 可写 = [&](auto 槽) {
-        return 槽.索引 < 请求.新节点组.size() && 请求.新节点组[槽.索引].字段组.empty();
-    };
-    if (!std::ranges::all_of(存在, 可写) || 存在[0].索引 == 存在[1].索引
-        || 存在[0].索引 == 存在[2].索引 || 存在[1].索引 == 存在[2].索引
-        || 专属[0].索引 == 专属[1].索引) return S::入口拒绝;
-    for (const auto 槽 : 专属) {
-        if (槽.索引 >= 请求.新节点组.size() || std::ranges::any_of(存在,
-            [&](auto E) { return E.索引 == 槽.索引; })) return S::入口拒绝;
-    }
-
-    const auto 键组 = 读取恢复服务存在结构(视图);
-    const auto 概念 = 读取恢复存在概念结构(视图);
-    if (键组.状态 == B::资源失败 || 概念.状态 == B::资源失败) return S::资源失败;
-    if (键组.状态 != B::已完成 || 概念.状态 != B::已完成) return S::结构冲突;
-    const auto 类型键 = 查找恢复存在结构键(键组, &节点类型字段);
-    const auto 类型 = 查找恢复存在结构键(键组, &存在节点类型);
-    const auto 专属键 = 查找恢复存在结构键(键组, &专属存在概念字段);
-    auto 根组 = 视图.结构().查询节点组完整结构({概念.存在语义根});
-    if (根组.状态 == B::资源失败) return S::资源失败;
-    if (根组.状态 != B::已完成 || 根组.节点组.size() != 1 || !根组.节点组.front().快照)
-        return S::结构冲突;
-    if (会话->读取().get() != &视图) return S::前提已变化;
-
-    for (std::size_t i = 0; i < 专属.size(); ++i)
-        请求.新节点组[存在[i].索引].字段组 = {{类型键, 类型}, {专属键, 专属[i]}};
-    请求.新节点组[存在[2].索引].字段组 = {{类型键, 类型}, {专属键, 概念.存在语义根}};
-    请求.容许新增入向预期组.push_back(std::move(*根组.节点组.front().快照));
-    for (const auto 节点 : {类型键, 类型, 专属键}) 请求.只读预期.节点组.push_back({节点});
-    return S::已读取;
-}
-
-基础持久状态 新_存在类::准备任务治理场景存在(const 基础持久视图& 视图,
-    基础节点组追加请求& 请求, 基础组内节点引用 场景, 基础组内节点引用 专属) const noexcept {
-    using S = 基础持久状态;
-    using B = 基础结构操作状态;
-    std::shared_ptr<基础持久运行包> 会话;
-    const auto 视图已变 = [&] { return 会话 && 会话->读取().get() != &视图; };
-    try {
-        会话 = 基础持久运行包::读取已绑定会话(全局基础数据集);
-        if (!会话) return S::入口拒绝;
-        std::lock_guard 锁(新存在互斥);
-        if (视图已变()) return S::前提已变化;
-        if (存在恢复所有者 != this || 场景.索引 == 专属.索引
-            || 场景.索引 >= 请求.新节点组.size() || 专属.索引 >= 请求.新节点组.size())
-            return S::入口拒绝;
-        auto& 候选 = 请求.新节点组[场景.索引];
-        if (!候选.字段组.empty() || 候选.自键标记 || 候选.待解析U64字段) return S::入口拒绝;
-
-        const auto 键组 = 读取恢复服务存在结构(视图);
-        if (视图已变()) return S::前提已变化;
-        if (键组.状态 == B::资源失败) return S::资源失败;
-        if (键组.状态 != B::已完成) return S::结构冲突;
-        const auto 已核同 = [&](const 稳定编码* 键) {
-            return 有效(*键) && 查找恢复存在结构键(键组, 键) == *键;
-        };
-        if (!已核同(&节点类型字段) || !已核同(&存在节点类型) || !已核同(&专属存在概念字段))
-            return S::结构冲突;
-
-        候选.字段组 = {{节点类型字段, 存在节点类型}, {专属存在概念字段, 专属}};
-        for (const auto 节点 : {节点类型字段, 存在节点类型, 专属存在概念字段})
-            请求.只读预期.节点组.push_back({节点});
-        return 视图已变() ? S::前提已变化 : S::已读取;
-    } catch (const std::bad_alloc&) { return S::资源失败; }
-    catch (const std::length_error&) { return S::资源失败; }
-    catch (...) { return 视图已变() ? S::前提已变化 : S::结构冲突; }
 }
 
 新存在建立结果 新_存在类::初始化存在节点(
@@ -2133,77 +1861,6 @@ std::vector<稳定编码> 新_存在类::查询直接子存在(
     return {基础结构操作状态::已完成, 新存在身份保护信息{节点, *概念}, {s}, false};
 }
 
-std::pair<基础持久状态, std::vector<稳定编码>> 新_存在类::读取当前权威专属存在顶层(
-    const 基础持久视图& 视图, 稳定编码 目标) const noexcept {
-    auto [状态, 顶层] = 读取当前权威存在顶层(视图, 目标, false);
-    return {状态, 顶层 ? std::move(顶层->特征组) : std::vector<稳定编码>{}};
-}
-
-std::pair<基础持久状态, std::optional<新持久外设存在顶层>> 新_存在类::读取当前权威外设存在顶层(
-    const 基础持久视图& 视图, 稳定编码 E, bool 允许根占位) const noexcept {
-    return 读取当前权威存在顶层(视图, E, 允许根占位);
-}
-
-std::pair<基础持久状态, std::optional<新持久外设存在顶层>> 新_存在类::读取当前权威存在顶层(
-    const 基础持久视图& 视图, 稳定编码 目标, bool 允许根占位) const noexcept {
-    using S = 基础持久状态;
-    using B = 基础结构操作状态;
-    using C = 新主体身份批次状态;
-    std::shared_ptr<基础持久运行包> 会话;
-    const auto 失败 = [&](S 状态) -> std::pair<S, std::optional<新持久外设存在顶层>> {
-        return {会话 && 会话->读取().get() != &视图 ? S::前提已变化 : 状态, {}};
-    };
-    try {
-        会话 = 基础持久运行包::读取已绑定会话(全局基础数据集);
-        if (!会话) return {S::入口拒绝, {}};
-        std::lock_guard 锁(新存在互斥);
-        if (会话->读取().get() != &视图) return {S::前提已变化, {}};
-        if (存在恢复所有者 != this || !有效(目标)) return 失败(S::入口拒绝);
-        if (!结构已初始化()) return 失败(S::结构冲突);
-
-        const auto 身份 = 读取存在身份保护可抛内部(目标, 视图.结构());
-        if (身份.状态 == B::资源失败) return 失败(S::资源失败);
-        if (身份.前提已变化) return 失败(S::前提已变化);
-        if (身份.状态 != B::已完成 || !身份.信息 || 身份.信息->存在节点 != 目标
-            || 身份.预期节点组.size() != 1 || 身份.预期节点组.front().结构.节点.编码 != 目标)
-            return 失败(S::结构冲突);
-        const auto& 快照 = 身份.预期节点组.front();
-        新持久外设存在顶层 顶层;
-        for (const auto& 字段 : 快照.结构.字段组) {
-            if (字段.字段节点 == 存在清理中字段) return 失败(S::结构冲突);
-            if (字段.字段节点 != 实例特征字段) continue;
-            const auto* F = std::get_if<稳定编码>(&字段.内容);
-            if (!F || !有效(*F) || *F == 目标) return 失败(S::结构冲突);
-            顶层.特征组.push_back(*F);
-        }
-        std::sort(顶层.特征组.begin(), 顶层.特征组.end());
-        if (std::adjacent_find(顶层.特征组.begin(), 顶层.特征组.end()) != 顶层.特征组.end())
-            return 失败(S::结构冲突);
-        const auto 是存在父子边 = [](const 基础外部关系& 边) {
-            return 边.类型 == 基础外部关系类型::父子 && 边.角色或顺序 == 存在组成子存在关系角色;
-        };
-        顶层.有存在父子边 = std::ranges::any_of(快照.入向外部关系组, 是存在父子边)
-            || std::ranges::any_of(快照.出向外部关系组, 是存在父子边);
-
-        const auto EC = 身份.信息->专属存在概念节点;
-        const auto 概念批次 = 视图.结构().查询节点组完整结构({EC});
-        if (概念批次.状态 == B::资源失败) return 失败(S::资源失败);
-        if (概念批次.状态 != B::已完成 || 概念批次.节点组.size() != 1)
-            return 失败(S::结构冲突);
-        const auto 概念 = 存在概念服务_.解码专属存在概念身份批次(EC, 目标, 概念批次.节点组);
-        if (概念.状态 != C::已解码 || 概念.专属概念节点 != EC || 概念.存在节点 != 目标) {
-            if (!允许根占位 || !顶层.特征组.empty()) return 失败(S::结构冲突);
-            const auto 根 = 读取恢复存在概念结构(视图);
-            if (根.状态 == B::资源失败) return 失败(S::资源失败);
-            if (根.状态 != B::已完成 || 根.存在语义根 != EC) return 失败(S::结构冲突);
-        }
-        if (会话->读取().get() != &视图) return {S::前提已变化, {}};
-        return {S::已读取, std::move(顶层)};
-    } catch (const std::bad_alloc&) { return 失败(S::资源失败); }
-    catch (const std::length_error&) { return 失败(S::资源失败); }
-    catch (...) { return 失败(S::结构冲突); }
-}
-
 新存在身份保护结果 新_存在类::读取存在身份保护(稳定编码 节点) const noexcept {
     try {
         std::lock_guard 锁(新存在互斥);
@@ -2247,130 +1904,6 @@ namespace {
         return 收束存在直接组成(父, 读取存在身份保护(父));
     } catch (const std::bad_alloc&) { return {S::资源失败}; }
     catch (const std::length_error&) { return {S::资源失败}; }
-}
-
-新存在身份保护结果 新_存在类::读取存在身份保护(
-    const 基础持久视图& 视图, 稳定编码 节点) const noexcept {
-    using S = 基础结构操作状态;
-    try {
-        std::lock_guard 锁(新存在互斥);
-        if (!结构已初始化() || !有效(节点)) return {S::入口拒绝};
-        const auto 读取 = 视图.结构().查询节点组完整结构({节点});
-        if (读取.状态 != S::已完成) return {读取.状态};
-        if (读取.节点组.size() != 1 || 读取.节点组.front().查询节点 != 节点)
-            return {S::内部不一致};
-        const auto& 快照 = 读取.节点组.front().快照;
-        if (!快照) return {S::节点不存在};
-        std::optional<稳定编码> 类型;
-        for (const auto& f : 快照->结构.字段组) {
-            if (f.字段节点 != 节点类型字段) continue;
-            const auto* id = std::get_if<稳定编码>(&f.内容);
-            if (类型 || !id || !有效(*id)) return {S::内部不一致};
-            类型 = *id;
-        }
-        if (!类型) {
-            const bool 有存在材料 = std::any_of(快照->结构.字段组.begin(), 快照->结构.字段组.end(),
-                [](const auto& f) { return f.字段节点 == 专属存在概念字段; });
-            return {有存在材料 ? S::内部不一致 : S::入口拒绝};
-        }
-        if (*类型 != 存在节点类型) return {S::入口拒绝};
-        return 读取存在身份保护可抛内部(节点, 视图.结构());
-    } catch (const std::bad_alloc&) { return {S::资源失败}; }
-    catch (const std::length_error&) { return {S::资源失败}; }
-    catch (...) { return {S::内部不一致}; }
-}
-
-新存在直接组成保护结果 新_存在类::读取存在直接组成保护(
-    const 基础持久视图& 视图, 稳定编码 父) const noexcept {
-    using S = 基础结构操作状态;
-    try {
-        return 收束存在直接组成(父, 读取存在身份保护(视图, 父));
-    } catch (const std::bad_alloc&) { return {S::资源失败}; }
-    catch (const std::length_error&) { return {S::资源失败}; }
-    catch (...) { return {S::内部不一致}; }
-}
-
-新存在顶层特征定位结果 新_存在类::读取存在顶层特征定位保护(
-    const 基础持久视图& 视图, 稳定编码 E) const noexcept {
-    using S = 新存在顶层特征定位状态;
-    using B = 基础结构操作状态;
-    try {
-        const auto 身份 = 读取存在身份保护(视图, E);
-        if (身份.前提已变化) return {S::前提已变化};
-        switch (身份.状态) {
-        case B::入口拒绝: return {S::输入不适用};
-        case B::节点不存在: return {S::存在不存在};
-        case B::资源失败: return {S::资源失败};
-        case B::已完成: break;
-        default: return {S::结构不一致};
-        }
-        if (!身份.信息 || 身份.预期节点组.size() != 1) return {S::范围未完成};
-        std::lock_guard 锁(新存在互斥);
-        const auto& 数据 = 视图.结构();
-        const auto& 对象 = 身份.预期节点组.front();
-        const auto EC = 身份.信息->专属存在概念节点;
-        新存在顶层特征定位信息 信息{E, EC, {}};
-        for (const auto& f : 对象.结构.字段组) {
-            if (f.字段节点 == 存在清理中字段) return {S::依赖未就绪};
-            if (f.字段节点 != 实例特征字段) continue;
-            const auto* F = std::get_if<稳定编码>(&f.内容);
-            if (!F || !有效(*F) || *F == E) return {S::结构不一致};
-            信息.顶层特征节点组.push_back(*F);
-        }
-        auto& 成员 = 信息.顶层特征节点组;
-        std::sort(成员.begin(), 成员.end());
-        if (std::adjacent_find(成员.begin(), 成员.end()) != 成员.end()) return {S::结构不一致};
-
-        std::vector<稳定编码> 节点{E, EC, 实例特征字段, 节点类型字段, 存在节点类型, 专属存在概念字段, 存在清理中字段};
-        节点.insert(节点.end(), 成员.begin(), 成员.end());
-        std::vector<稳定编码> 父边目标;
-        for (const auto& 边 : 对象.出向外部关系组) {
-            if (边.类型 != 基础外部关系类型::父子 || 边.角色或顺序 != 0) continue;
-            if (边.源节点 != E || !有效(边.目标节点) || 边.目标节点 == E) return {S::结构不一致};
-            父边目标.push_back(边.目标节点);
-        }
-        稳定编码 特征类型{};
-        if (!父边目标.empty()) {
-            const auto 标记 = 视图.查询自键标记("HY-Ego/1130/特征节点类型/v1");
-            if (标记.size() != 1 || !有效(标记.front().所属节点)) return {S::范围未完成};
-            特征类型 = 标记.front().所属节点;
-            节点.push_back(特征类型);
-            节点.insert(节点.end(), 父边目标.begin(), 父边目标.end());
-        }
-        std::sort(节点.begin(), 节点.end());
-        节点.erase(std::unique(节点.begin(), 节点.end()), 节点.end());
-        auto 批 = 数据.查询节点组完整结构(节点);
-        if (批.状态 == B::资源失败) return {S::资源失败};
-        if (批.状态 != B::已完成 || 批.节点组.size() != 节点.size()) return {S::范围未完成};
-        const auto 概念 = 存在概念服务_.解码专属存在概念身份批次(EC, E, 批.节点组);
-        if (概念.状态 == 新主体身份批次状态::未初始化) return {S::依赖未就绪};
-        if (概念.状态 != 新主体身份批次状态::已解码) return {S::结构不一致};
-        std::vector<基础联合节点快照> 证据;
-        for (auto& 项 : 批.节点组) {
-            if (!项.快照) return {S::结构不一致};
-            if (std::binary_search(成员.begin(), 成员.end(), 项.查询节点)) {
-                const auto& 入向 = 项.快照->入向字段组;
-                const auto 是持有 = [&](const 基础字段关系& f) { return f.字段节点 == 实例特征字段; };
-                if (std::ranges::count_if(入向, 是持有) != 1
-                    || std::ranges::find_if(入向, 是持有)->所属节点 != E) return {S::结构不一致};
-            }
-            if (std::find(父边目标.begin(), 父边目标.end(), 项.查询节点) != 父边目标.end()) {
-                std::optional<稳定编码> 类型;
-                for (const auto& f : 项.快照->结构.字段组) {
-                    if (f.字段节点 != 节点类型字段) continue;
-                    const auto* n = std::get_if<稳定编码>(&f.内容);
-                    if (!n || !有效(*n) || 类型) return {S::结构不一致};
-                    类型 = *n;
-                }
-                if (!类型) return {S::范围未完成};
-                if (类型 == 特征类型) return {S::形状未支持};
-            }
-            证据.push_back(std::move(*项.快照));
-        }
-        return {S::已读取, std::move(信息), std::move(证据)};
-    } catch (const std::bad_alloc&) { return {S::资源失败}; }
-    catch (const std::length_error&) { return {S::资源失败}; }
-    catch (...) { return {S::结构不一致}; }
 }
 
 新存在顶层特征定位结果 新_存在类::读取存在顶层特征定位保护(稳定编码 节点) const noexcept {
@@ -2483,85 +2016,6 @@ namespace {
         工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"读取存在顶层特征定位保护",
             L"存在身份或顶层持有结构读取发生未知工程异常。");
     }
-}
-
-基础结构自键读回 读取恢复服务存在结构(const 基础持久视图& 视图) {
-    std::array<std::string_view, 存在结构自键组.size()> 标记{};
-    for (std::size_t i = 0; i < 标记.size(); ++i)
-        标记[i] = 存在结构自键组[i].标记;
-    return 读取基础结构自键(视图, 标记);
-}
-
-std::pair<基础结构操作状态, 稳定编码> 读取恢复自我单例角色(const 基础持久视图& 视图) {
-    using S = 基础结构操作状态;
-    try {
-        const auto 角色 = 读取基础结构自键(视图, 自我单例角色自键);
-        if (角色.状态 != S::已完成) return {角色.状态, {}};
-        const auto 存在 = 读取恢复服务存在结构(视图);
-        if (存在.状态 != S::已完成) return {存在.状态, {}};
-        const auto 键 = [&](const 稳定编码* 位置) { return 查找恢复存在结构键(存在, 位置); };
-        const auto& 数据 = 视图.结构();
-        const auto 引用 = 数据.查询字段(角色.节点组[0], 角色.节点组[1]);
-        if (引用.empty()) return {S::节点不存在, {}};
-        const auto* E = 引用.size() == 1 ? std::get_if<稳定编码>(&引用.front().内容) : nullptr;
-        if (!E || !有效(*E) || *E == 角色.节点组[0] || *E == 角色.节点组[1])
-            return {S::内部不一致, {}};
-        const auto 类型 = 数据.查询字段(*E, 键(&节点类型字段));
-        const auto 概念 = 数据.查询字段(*E, 键(&专属存在概念字段));
-        const auto* C = 概念.size() == 1 ? std::get_if<稳定编码>(&概念.front().内容) : nullptr;
-        if (类型.size() != 1 || 类型.front().内容 != 基础字段内容{键(&存在节点类型)}
-            || !C || !有效(*C) || *C == *E || !数据.查询节点(*C)
-            || !数据.查询字段(*E, 键(&存在清理中字段)).empty())
-            return {S::内部不一致, {}};
-        return {S::已完成, *E};
-    } catch (const std::bad_alloc&) {
-        return {S::资源失败, {}};
-    } catch (const std::length_error&) {
-        return {S::资源失败, {}};
-    }
-}
-
-基础结构操作状态 核验恢复自我服务特征持有(const 基础持久视图& 视图,
-    const 基础结构自键读回& 键组, 稳定编码 E, 稳定编码 F) {
-    using S = 基础结构操作状态;
-    if (!有效(E) || !有效(F) || E == F) return S::入口拒绝;
-    if (键组.状态 != S::已完成) return 键组.状态;
-    try {
-        const auto 实际键组 = 读取恢复服务存在结构(视图);
-        if (实际键组.状态 != S::已完成) return 实际键组.状态;
-        if (键组.节点组 != 实际键组.节点组) return S::内部不一致;
-        const auto 键 = [&](const 稳定编码* 位置) { return 查找恢复存在结构键(实际键组, 位置); };
-        const auto& 数据 = 视图.结构();
-        const auto 读取 = 数据.查询完整节点结构(E);
-        if (读取.状态 != S::已完成) return 读取.状态;
-        if (!读取.结构 || 读取.结构->节点.编码 != E) return S::内部不一致;
-        const auto 类型 = 数据.查询字段(E, 键(&节点类型字段));
-        if (类型.size() != 1 || 类型.front().内容 != 基础字段内容{键(&存在节点类型)}
-            || !数据.查询字段(E, 键(&存在清理中字段)).empty())
-            return S::内部不一致;
-        const auto 概念 = 数据.查询字段(E, 键(&专属存在概念字段));
-        const auto* C = 概念.size() == 1 ? std::get_if<稳定编码>(&概念.front().内容) : nullptr;
-        if (!C || !有效(*C) || *C == E) return S::内部不一致;
-        const auto 持有 = 数据.查询目标字段(F, 键(&实例特征字段));
-        return 持有.size() == 1 && 持有.front().所属节点 == E ? S::已完成 : S::内部不一致;
-    } catch (const std::bad_alloc&) {
-        return S::资源失败;
-    } catch (const std::length_error&) {
-        return S::资源失败;
-    }
-}
-
-基础结构操作状态 核验恢复外设父边特征无旧持有(const 基础持久视图& 视图,
-    const 基础结构自键读回& 键组, 稳定编码 F) {
-    using S = 基础结构操作状态;
-    if (!有效(F)) return S::入口拒绝;
-    if (键组.状态 != S::已完成) return 键组.状态;
-    try {
-        const auto 持有键 = 查找恢复存在结构键(键组, &实例特征字段);
-        if (!有效(持有键)) return S::内部不一致;
-        return 视图.结构().查询目标字段(F, 持有键).empty() ? S::已完成 : S::内部不一致;
-    } catch (const std::bad_alloc&) { return S::资源失败; }
-    catch (const std::length_error&) { return S::资源失败; }
 }
 
 } // namespace 海中鱼巣

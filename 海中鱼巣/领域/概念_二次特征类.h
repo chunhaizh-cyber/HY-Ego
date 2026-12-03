@@ -8,9 +8,6 @@
 
 namespace 海中鱼巣 {
 
-class 基础持久视图;
-struct 基础结构自键读回;
-
 enum class 二次特征算法 : std::int64_t {
     有向特征差值 = 1,
     特征材料相似度 = 2,
@@ -153,11 +150,6 @@ public:
         const 新_特征值类& 特征值服务) noexcept;
 
     // 只建立派生定义所需的共享字段和辅助节点类型，不建立第二概念树。
-    ~概念_二次特征类() noexcept;
-    基础结构操作状态 发表已初始化结构自键() const noexcept;
-    基础结构自键读回 读取结构自键(const 基础持久视图& 视图) const noexcept;
-    基础持久状态 恢复当前权威(const 基础持久视图& 视图) noexcept;
-    基础持久状态 核验结构自键(const 基础持久视图& 视图) const noexcept;
     bool 初始化() noexcept;
     std::optional<稳定编码> 获取纳秒单位节点() const noexcept;
 

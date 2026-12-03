@@ -7,13 +7,14 @@
 #include <optional>
 #include <set>
 #include <shared_mutex>
+#include <span>
+#include <string_view>
 #include <string>
 #include <tuple>
 #include <utility>
 #include <variant>
 #include <vector>
 
-#include "基础数据集.持久存储.h"
 
 namespace 海中鱼巣 {
 
@@ -268,7 +269,7 @@ struct 基础片段组合结果 final {
 };
 
 enum class 基础组合发表状态 : std::uint8_t {
-    已发表, 无变化, 入口拒绝, 前提已变化, 资源失败, 提交占用, 发布结果未知, 内部不一致
+    已发表, 无变化, 入口拒绝, 前提已变化, 资源失败, 内部不一致 = 7
 };
 struct 基础组合发表结果 final {
     基础组合发表状态 状态 = 基础组合发表状态::入口拒绝;
@@ -331,19 +332,32 @@ struct 基础互引节点删除请求 final {
     std::vector<基础联合节点快照> 预期节点组;
 };
 
-class 基础持久运行包;
+class 基础数据集;
+
+struct 基础自键定义 final {
+    std::string_view 标记;
+    稳定编码 节点;
+};
+
+struct 基础结构自键读回 final {
+    基础结构操作状态 状态 = 基础结构操作状态::入口拒绝;
+    std::vector<稳定编码> 节点组;
+};
+
+// 结构所有者提供本域的固定标记与物理节点。底座只校验和发表直接字段。
+基础结构操作状态 发表基础结构自键(
+    基础数据集& 数据, std::span<const 基础自键定义> 定义组);
+基础结构自键读回 读取基础结构自键(
+    const 基础数据集&, std::span<const std::string_view> 标记组);
+
 
 class 基础数据集 final {
-    friend class 基础持久运行包;
+    friend 基础结构自键读回 读取基础结构自键(
+        const 基础数据集&, std::span<const std::string_view>);
 public:
     基础数据集() = default;
     基础数据集(const 基础数据集&) = delete;
     基础数据集& operator=(const 基础数据集&) = delete;
-
-    // 首份已写入本入口且与会话当前视图的节点、关系、字段和下一编码一致时，
-    // 就地认定为恢复权威。不另建空入口，也不在入口非空时调用绑定恢复权威。
-    基础持久状态 认定已提交首份并绑定恢复权威(
-        const std::shared_ptr<基础持久运行包>& 会话);
 
     // 诊断责任：向上送出。空编码表示参数无效、引用不存在或资源失败。
     稳定编码 新建节点() noexcept;
@@ -374,6 +388,8 @@ public:
         const 基础节点组追加请求& 请求) noexcept;
     // 独立只读检查使用共享锁；不取得跨调用的提交许可。
     基础节点组追加状态 核验只读预期(const 基础只读预期& 预期) const noexcept;
+    基础节点组追加状态 核验联合节点预期(
+        const std::vector<基础联合节点快照>& 预期) const noexcept;
     // 封存零事实写入；组合只调用一次既有原子追加，回执在发布前预分配。
     基础片段封存结果 封存原子追加片段(
         const 基础节点组追加请求& 请求) noexcept;
@@ -455,7 +471,6 @@ private:
 
     mutable std::shared_mutex 互斥_;
     // 仅启动绑定。绑定后本实例没有本地事实、旧写入口关闭。
-    std::shared_ptr<基础持久运行包> 持久会话_;
     // 首次封存时在锁内生成，之后不变；旧句柄不能用于地址复用后的新数据集。
     std::shared_ptr<const int> 封存实例身份_;
     std::uint64_t 下一个编码_ = 1;

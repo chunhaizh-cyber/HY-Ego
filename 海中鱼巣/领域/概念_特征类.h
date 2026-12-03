@@ -18,74 +18,11 @@ namespace 海中鱼巣 {
 
 class 概念_名称关系类;
 class 概念_特征类;
-class 基础持久视图;
 class 新_外设世界树类;
 class 新_存在类;
 class 新_特征类;
 class 新消息待发表凭据;
 class 新_模拟世界类;
-struct 新候选首收集合F证明;
-struct 新候选首收集合EC项保护;
-
-enum class 新持久消息集合保持键安装状态 : std::uint8_t {
-    已存在 = 1, 已登记, 未绑定, 前提已变化, 结构冲突, 资源失败,
-    提交占用, 发布结果未知, 发布后内部不一致
-};
-
-struct 新候选保持节点来源 final {
-    基础候选封存片段 片段;
-    std::size_t 槽;
-};
-
-struct 新候选首收集合事实 final {
-    稳定编码 窗口, 场景, 原消息, V0, V1, 保持记录;
-    新候选保持节点来源 消息来源, 保持来源;
-    std::optional<新候选保持节点来源> 新值来源;
-};
-
-enum class 新候选首收集合FC方式 : std::uint8_t { 原位扩大, 复用已有, 前段新建 };
-enum class 新候选首收集合未闭合原因 : std::uint8_t {
-    无, 保留引用未核齐, 最具体上位未定, 换挂范围待接续, 零引用叶待退出, 存在概念语义上位待解除
-};
-struct 新候选首收集合FC材料 final {
-    新候选首收集合FC方式 方式;
-    稳定编码 类型根, 原空概念, 最终概念, 合法上位;
-    std::optional<基础候选节点凭据> 最终概念凭据;
-    std::int64_t 原空实例数, 最终原空实例数;
-    std::optional<std::int64_t> 原最终概念实例数;
-    std::int64_t 最终概念实例数;
-    std::vector<基础外部关系> 实际同码换挂结果;
-    std::vector<基础联合节点快照> 保留宿主;
-    bool 已应用层级阶段;
-};
-struct 新候选首收集合FC层级结果 final {
-    基础持久状态 状态;
-    新候选首收集合未闭合原因 未闭合 = 新候选首收集合未闭合原因::无;
-    std::optional<新候选首收集合FC材料> 材料;
-};
-
-struct 新候选消息集合保持输入 final {
-    稳定编码 原集合值, 新集合值, 新消息;
-    std::span<const 稳定编码> 完整成员;
-    新候选保持节点来源 新消息来源;
-    std::optional<新候选保持节点来源> 新集合来源;
-};
-
-enum class 新候选消息集合保持状态 : std::uint8_t {
-    已读取 = 1, 已复用基线, 已封存, 未安装, 前提已变化, 结构不一致, 资源失败
-};
-
-struct 新候选消息集合保持准备结果 final {
-    新候选消息集合保持状态 状态;
-    std::optional<稳定编码> 既有记录;
-    std::optional<基础候选封存片段> 新记录片段;
-};
-
-struct 新候选消息集合保持读回结果 final {
-    新候选消息集合保持状态 状态;
-    std::optional<基础候选节点凭据> 凭据;
-};
-
 // I64标量直接保存在特征节点中，其余材料由新_特征值类保存。
 enum class 特征概念材料物理类型 : std::int64_t {
     I64标量 = 1,
@@ -724,56 +661,8 @@ struct 特征分类关系保护结果 final {
     std::optional<特征分类关系信息> 信息;
     std::vector<基础联合节点快照> 完整保护组;
 };
-enum class 新开窗特征概念准备状态 : std::uint8_t {
-    已准备 = 1, 输入拒绝, 未绑定, 前提已变化, 匹配冲突, 结构不一致, 资源失败
-};
-struct 新开窗特征概念准备材料 final {
-    std::array<std::variant<稳定编码, 基础组内节点引用>, 9> 最终概念;
-    std::optional<基础封存追加片段> 既有计数;
-};
-struct 新开窗特征概念准备结果 final {
-    新开窗特征概念准备状态 状态 = 新开窗特征概念准备状态::输入拒绝;
-    std::optional<新开窗特征概念准备材料> 材料;
-};
-
-struct 新候选首次正文具体概念材料 final {
-    稳定编码 类型根, 正文值, 具体概念, 具体概念父;
-    std::int64_t 原类型引用数, 具体概念采用前引用数, 具体概念采用后引用数;
-    std::optional<基础候选节点凭据> 新概念凭据;
-};
-struct 新候选首次正文具体概念结果 final {
-    基础持久状态 状态;
-    std::optional<新候选首次正文具体概念材料> 材料;
-};
-struct 新候选首次正文封存结果 final {
-    基础持久状态 状态;
-    std::optional<基础候选封存片段> 片段;
-};
-
-struct 新候选首次数量概念输入 final {
-    稳定编码 窗口, 父特征, 类型根, 原零概念;
-    稳定编码 原父特征概念关系, 本窗数量EC项概念关系;
-};
-struct 新候选首次数量具体概念 final {
-    稳定编码 节点, 直属概念父;
-    std::int64_t 原引用数, 最终引用数;
-    std::optional<基础候选节点凭据> 新节点凭据;
-};
-struct 新候选首次数量概念材料 final {
-    稳定编码 类型根, 原零概念;
-    bool 原位扩大;
-    // 顶层 [0,1]、零子 [0,0]、一子 [1,1]。
-    std::array<新候选首次数量具体概念, 3> 具体概念组;
-};
-struct 新候选首次数量概念结果 final {
-    基础持久状态 状态;
-    bool 布局待接续 = false;
-    std::optional<新候选首次数量概念材料> 材料;
-};
-
 class 概念_特征类 final : public 正式概念身份读取接口 {
 public:
-    ~概念_特征类() noexcept override;
     bool 装配概念身份范围读取(const 概念_存在类*) noexcept;
     概念身份范围读取结果 读取概念身份范围(稳定编码 内容范围) const;
     特征概念编码操作结果 建立或取得概念引用子值域(稳定编码 父概念, 稳定编码 内容范围) noexcept;
@@ -799,7 +688,6 @@ public:
     I64已知值成员读取结果 读取I64已知值成员状态(
         稳定编码 原概念, std::optional<std::int64_t> 值 = {},
         std::optional<稳定编码> 单位 = {}) const noexcept;
-    I64已知值成员读取结果 读取I64已知值成员状态(稳定编码, const 基础持久视图&) const noexcept;
     I64已知值成员读取结果 读取I64已知值域版成员状态(
         稳定编码 类型概念, std::span<const 稳定编码> 成员版本, 稳定编码 来源,
         std::int64_t 值, 稳定编码 单位) const noexcept;
@@ -807,7 +695,6 @@ public:
     先天特征类型槽结果 建立或取得先天特征类型槽(const 先天特征类型槽请求&, const 新_特征值类&,
         std::span<const 正式概念身份读取接口* const>) noexcept;
     先天特征类型槽结果 读取先天特征类型槽(std::uint32_t 语义序号) const noexcept;
-    先天特征类型槽结果 读取先天温度槽保护(const 基础持久视图&) const noexcept;
     // 当前定位不展开FT定义，不收集或复核旧保护全集。
     先天特征类型槽结果 读取当前先天特征类型槽(std::uint32_t 语义序号) const noexcept;
     新名称挂接概念批次结果 解码名称挂接概念批次(
@@ -829,7 +716,6 @@ public:
         const std::vector<基础联合节点快照>&) noexcept;
     存在集合依据推进结果 消费存在集合保护依据(存在集合保护准备凭据&&) const noexcept;
     特征概念定义保护结果 读取特征概念定义保护(稳定编码) const noexcept;
-    特征概念定义保护结果 读取特征概念定义保护(稳定编码, const 基础持久视图&) const noexcept;
     // 解析器由上层装配，必须比本对象存活更久；材料特征不依赖该接口。
     void 装配存在引用读取接口(
         const 特征存在引用读取接口& 读取接口) noexcept;
@@ -843,7 +729,6 @@ public:
     稳定编码 消息集合成员保护字段() const noexcept;
     新消息集合保持读取结果 读取消息集合保持材料(
         稳定编码, const 新_特征值类&) const noexcept;
-    新持久消息集合保持键安装状态 确认或登记持久消息集合保持键() const noexcept;
     基础节点组追加请求 构造消息集合成员保持(
         新消息集合保持材料&&, const 新消息待发表凭据&) const;
     新消息集合保持退出准备结果 准备消息集合保持退出(
@@ -931,9 +816,6 @@ public:
         const 特征概念准确值& 右值,
         const 新_特征值类& 特征值服务) const noexcept;
 
-    // 读取器须绑定同一视图。调用方应在领域锁外比较。
-    static 特征概念值域比较结果 比较当前权威消息集合值域(const 基础持久视图&,
-        const 特征概念值域& 左, const 特征概念值域& 右, const 特征消息成员读取接口&) noexcept;
     // 只比较同一材料类型下的值域，不把值域关系换算为相似度。
     特征概念值域比较结果 比较值域(
         稳定编码 特征类型根, const 特征概念值域&, const 特征概念值域&) const noexcept;
@@ -965,63 +847,8 @@ private:
     特征概念定义保护结果 读取特征概念定义保护内部(稳定编码, const 基础数据集&) const noexcept;
     friend class 新_外设世界树类;
     friend class 概念_存在类;
-    新候选首收集合FC层级结果 准备候选首收集合FC层级(
-        const std::shared_ptr<const 基础持久视图>& 原视图, 基础持久追加候选& 候选,
-        const 新候选首收集合事实& 事实, const 新候选首收集合F证明& 特征,
-        const 新候选首收集合EC项保护& 原EC项) const noexcept;
-    基础持久状态 准备候选首收集合FC定稿(
-        const std::shared_ptr<const 基础持久视图>& 原视图, const 基础持久追加候选& 候选,
-        const 新候选首收集合事实& 事实, const 新候选首收集合F证明& 特征,
-        const 新候选首收集合EC项保护& 原EC项, const 新候选首收集合FC材料& 概念,
-        基础节点组追加请求& 请求, std::vector<基础候选节点凭据>& 凭据) const noexcept;
-    基础持久状态 读取候选首收集合FC定稿(
-        const std::shared_ptr<const 基础持久视图>& 原视图, const 基础持久追加候选& 候选,
-        const 新候选首收集合事实& 事实, const 新候选首收集合F证明& 特征,
-        const 新候选首收集合EC项保护& 原EC项, const 新候选首收集合FC材料& 概念) const noexcept;
-    bool 核验候选首收集合FC合组请求(const 新候选首收集合FC材料& 概念,
-        const 基础节点组追加请求& 请求) const noexcept;
-    基础持久状态 核验候选首收集合FC定稿(
-        const std::shared_ptr<const 基础持久视图>& 原视图, const 基础持久追加候选& 候选,
-        const 新候选首收集合事实& 事实, const 新候选首收集合F证明& 特征,
-        const 新候选首收集合EC项保护& 原EC项, const 新候选首收集合FC材料& 概念,
-        基础节点组追加请求* 请求, std::vector<基础候选节点凭据>* 凭据) const noexcept;
-    std::pair<基础持久状态, bool> 核验候选同类型概念上位(
-        const std::shared_ptr<const 基础持久视图>& 原视图, const 基础持久追加候选& 候选,
-        稳定编码 类型根, 稳定编码 上位, 稳定编码 下位,
-        std::vector<基础联合节点快照>& 保护) const noexcept;
-    新候选首次数量概念结果 采用候选首次接收数量概念(
-        const std::shared_ptr<const 基础持久视图>& 原视图, 基础持久追加候选& 候选,
-        const 新候选首次数量概念输入& 输入) const noexcept;
-    基础持久状态 读取候选首次接收数量概念(
-        const std::shared_ptr<const 基础持久视图>& 原视图, const 基础持久追加候选& 候选,
-        const 新候选首次数量概念输入& 输入, const 新候选首次数量概念材料& 概念) const noexcept;
-    新候选首次正文具体概念结果 采用候选首次正文具体概念(
-        const std::shared_ptr<const 基础持久视图>& 原视图, 基础持久追加候选& 候选,
-        稳定编码 类型根, const std::variant<稳定编码, 基础候选节点凭据>& 正文值) const noexcept;
-    新候选首次正文封存结果 封存候选首次正文类型引用减少(
-        const std::shared_ptr<const 基础持久视图>& 原视图, const 基础持久追加候选& 候选,
-        const 新候选首次正文具体概念材料& 概念) const noexcept;
-    基础持久状态 读取候选首次正文概念绑定计数(
-        const std::shared_ptr<const 基础持久视图>& 原视图, const 基础持久追加候选& 候选,
-        const 新候选首次正文具体概念材料& 概念) const noexcept;
-    新候选消息集合保持准备结果 准备候选消息集合保持(
-        const std::shared_ptr<const 基础持久视图>& 原视图,
-        const 基础持久追加候选& 候选, const 新候选消息集合保持输入&) const noexcept;
-    新候选消息集合保持读回结果 读取候选消息集合保持(
-        const std::shared_ptr<const 基础持久视图>& 原视图, const 基础持久追加候选& 候选,
-        稳定编码 新集合值, std::span<const 稳定编码> 完整成员, const 基础候选封存片段& 新记录片段) const noexcept;
-    新开窗特征概念准备结果 准备开窗首值所属概念(const 基础持久视图&,
-        const std::array<稳定编码, 9>&, const std::array<特征概念定义, 9>&,
-        const 新开窗值准备材料&, const 特征消息成员读取接口&, 基础节点组追加请求&) const noexcept;
-    std::tuple<基础结构操作状态, 稳定编码, bool> 读取恢复特征类型头(
-        const 基础持久视图&, 稳定编码 FC) const noexcept;
     基础片段封存结果 封存新增先天实例计数(std::uint32_t 槽, 稳定编码 概念, std::size_t 数量) const;
     基础片段封存结果 封存新增指代关系实例计数(稳定编码 概念, std::size_t 数量) const;
-    基础片段封存结果 封存新增既有概念实例计数(
-        const 基础持久视图& 视图, 稳定编码 概念, std::size_t 数量) const;
-    基础持久状态 准备任务初建I64单值概念(const 基础持久视图& 视图,
-        稳定编码 类型根, 稳定编码 上位, std::int64_t 首值, 基础节点组追加请求& 请求,
-        基础组内节点引用& 概念槽) const;
     // 只供信息引用型空F出生：本owner计数与调用者封存的空实例共同发布。
     基础片段组合结果 联合发布新增空实例引用(
         稳定编码 特征概念,
@@ -1034,10 +861,6 @@ private:
         const 特征概念定义&, std::optional<稳定编码> 类型根 = {}) const;
     friend class 概念_名称关系类;
     friend class 新_世界树类;
-    friend 基础持久状态 装入普通应用空仓首份外设读取(
-        const 基础持久视图&, 稳定编码, 稳定编码) noexcept;
-    特征概念规则状态 恢复当前权威(const 新_特征值类&, const 基础持久视图&,
-        bool 核同冷建实例 = false) noexcept;
     基础片段封存结果 封存建立名称参与(
         const 基础节点组追加请求&, std::size_t 名称槽, 稳定编码 概念) const;
     基础片段封存结果 封存删除名称参与(稳定编码 概念, 稳定编码 名称) const;
@@ -1052,7 +875,6 @@ private:
     // 初始化时借用，不拥有；服务须覆盖本对象的初始化后使用期。
     // 仅供无材料参数的值域比较入口读取有限材料，不另建材料owner。
     const 新_特征值类* 特征值读取服务_ = nullptr;
-    bool 已安装恢复引用_ = false;
 };
 
 } // namespace 海中鱼巣

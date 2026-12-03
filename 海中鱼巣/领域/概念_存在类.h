@@ -20,8 +20,6 @@ namespace 海中鱼巣 {
 
 class 概念_名称关系类;
 class 新_词类;
-class 基础持久视图;
-enum class 基础持久状态;
 
 enum class 正式结构操作状态 : std::uint8_t {
     已建立=1, 已复用, 已读取, 未找到, 输入拒绝, 依赖未就绪, 前提已变化, 定义冲突
@@ -258,41 +256,6 @@ struct 专属存在概念身份保护结果 final {
 enum class 存在概念种类 : std::uint8_t {
     专属 = 1,
     抽象 = 2
-};
-
-struct 新候选首次数量EC项保护 final {
-    稳定编码 专属存在概念, 数量项, 具体概念关系;
-};
-
-struct 新候选首收集合EC项保护 final {
-    稳定编码 专属概念, 集合项;
-    基础字段关系 原具体概念字段;
-};
-
-struct 新候选窗EC顶层投影;
-struct 新候选首收集合F证明;
-struct 新候选首收集合FC材料;
-struct 新候选窗EC项更新依据 final {
-    稳定编码 类型根, 原具体概念, 最终具体概念;
-    std::optional<新候选首次数量EC项保护> 原数量项;
-    std::optional<基础候选节点凭据> 最终具体概念凭据;
-};
-struct 新候选窗EC映射材料 final {
-    稳定编码 窗口, 专属存在概念;
-    bool 正文项已同步 = false, 数量项已同步 = false;
-    std::vector<基础外部关系> 待解除语义上位;
-    bool 集合项已同步 = false;
-};
-struct 新候选首收窗EC准备材料 final {
-    新候选窗EC映射材料 预期结果;
-    std::array<std::array<稳定编码, 4>, 7> 最终投影;
-    基础联合节点快照 专属概念;
-    std::array<基础联合节点快照, 7> 期望项目;
-    std::vector<基础联合节点快照> 语义上位保护;
-};
-struct 新候选窗EC映射结果 final {
-    基础持久状态 状态;
-    std::optional<新候选窗EC映射材料> 材料;
 };
 
 struct 存在概念特征项 final {
@@ -571,14 +534,10 @@ public:
         const 基础联合节点快照& 已读存在快照) const noexcept;
     存在概念上位保护结果 读取存在概念上位保护(稳定编码) const noexcept;
     explicit 概念_存在类(概念_特征类& 特征概念服务) noexcept;
-    ~概念_存在类() noexcept override;
-    基础持久状态 恢复当前权威(const 基础持久视图&, bool 核同冷建实例 = false) noexcept;
 
     bool 初始化() noexcept;
 
     指代定义结构状态 初始化指代定义结构();
-    基础结构操作状态 发表指代定义暖结构自键() const noexcept;
-    基础持久状态 装回指代定义暖结构自键(const 基础持久视图&, bool 核验冷建) noexcept;
     指代概念写入结果 建立或取得指代概念(const 指代概念定义& 请求);
     指代概念查询结果 查询指代概念(const 指代概念定义& 请求) const;
     指代概念查询结果 获取指代概念(稳定编码 概念节点) const;
@@ -659,38 +618,6 @@ private:
     friend class 概念_名称关系类;
     friend class 新_外设世界树类;
     friend class 新_任务类;
-    新候选窗EC映射结果 同步候选首次接收窗EC映射(
-        const std::shared_ptr<const 基础持久视图>& 原视图, 基础持久追加候选& 候选,
-        稳定编码 专属存在概念, const 新候选窗EC顶层投影& 投影,
-        const std::optional<新候选窗EC项更新依据>& 正文,
-        const std::optional<新候选窗EC项更新依据>& 数量) const noexcept;
-    std::pair<基础持久状态, std::optional<新候选首次数量EC项保护>> 读取候选首次接收数量EC项(
-        const std::shared_ptr<const 基础持久视图>& 原视图, const 基础持久追加候选& 候选,
-        稳定编码 窗口, 稳定编码 专属存在概念, 稳定编码 数量类型根, 稳定编码 原零概念) const noexcept;
-    std::pair<基础持久状态, std::optional<新候选首收集合EC项保护>> 读取候选首收集合EC项(
-        const std::shared_ptr<const 基础持久视图>& 原视图, const 基础持久追加候选& 候选,
-        稳定编码 窗口, 稳定编码 专属概念, 稳定编码 类型根, 稳定编码 原空概念) const noexcept;
-    std::pair<基础持久状态, std::optional<新候选首收窗EC准备材料>> 准备候选首收窗EC映射(
-        const std::shared_ptr<const 基础持久视图>& 原视图, const 基础持久追加候选& 候选,
-        稳定编码 专属存在概念, const 新候选窗EC顶层投影& 实际投影,
-        const std::optional<新候选窗EC项更新依据>& 正文, const std::optional<新候选窗EC项更新依据>& 数量,
-        const 新候选首收集合F证明* 集合F, const 新候选首收集合FC材料* 集合FC,
-        const 新候选首收集合EC项保护* 集合原项,
-        基础节点组追加请求& 写入, std::vector<基础候选节点凭据>& 凭据) const noexcept;
-    新候选窗EC映射结果 读取候选首收窗EC映射(
-        const std::shared_ptr<const 基础持久视图>& 原视图, const 基础持久追加候选& 候选,
-        const 新候选首收窗EC准备材料& 准备) const noexcept;
-    using 节点引用 = std::variant<稳定编码, 基础组内节点引用>;
-    基础持久状态 准备开窗专属概念(const 基础持久视图&, 基础节点组追加请求&,
-        const std::array<基础组内节点引用, 2>& 主体, const std::array<稳定编码, 9>& 类型,
-        const std::array<节点引用, 9>& 最终概念, std::array<基础组内节点引用, 2>& 专属) const;
-    基础持久状态 准备任务初建专属概念(const 基础持久视图& 视图, 基础节点组追加请求& 请求,
-        const std::array<基础组内节点引用, 2>& 主体, const std::array<稳定编码, 2>& 类型,
-        const std::array<节点引用, 2>& 最终概念, std::array<基础组内节点引用, 2>& 专属) const;
-    // 向上送出：启动端按持久状态诊断，失败不携带端点种类。
-    std::pair<基础持久状态, std::vector<std::optional<存在概念种类>>>
-    核验当前权威普通名称端点(const 基础持久视图&,
-        std::span<const std::pair<稳定编码, 稳定编码>> 端点组) const noexcept;
     基础片段封存结果 封存建立名称参与(
         const 基础节点组追加请求&, std::size_t 名称槽, 稳定编码 概念) const;
     基础片段封存结果 封存删除名称参与(稳定编码 概念, 稳定编码 名称) const;

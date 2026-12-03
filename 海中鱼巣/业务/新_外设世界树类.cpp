@@ -1,9 +1,7 @@
 #include "新_外设世界树类.h"
 #include "../核心/容错检查.h"
-#include "../核心/基础数据集.持久运行包.h"
 #include "../领域/世界挂接.全局根.h"
 #include "../领域/数据服务.外设词典记录类.h"
-#include "../领域/新_特征值.恢复.h"
 
 #include <array>
 #include <algorithm>
@@ -42,34 +40,6 @@ std::array<稳定编码, static_cast<std::size_t>(交互确认键::数量)> 交�
 const 新_特征值类* 消息值服务 = nullptr;
 std::mutex 外设互斥;
 
-constexpr std::array<std::string_view, 24> 外设消息结构标记{
-    "HY-Ego/7241/peripheral-message-0/v1",
-    "HY-Ego/7241/peripheral-message-1/v1",
-    "HY-Ego/7241/peripheral-message-2/v1",
-    "HY-Ego/7241/peripheral-message-3/v1",
-    "HY-Ego/7241/peripheral-message-4/v1",
-    "HY-Ego/7241/peripheral-message-5/v1",
-    "HY-Ego/7241/peripheral-message-6/v1",
-    "HY-Ego/7241/peripheral-message-7/v1",
-    "HY-Ego/7241/peripheral-message-8/v1",
-    "HY-Ego/7241/peripheral-message-9/v1",
-    "HY-Ego/7241/peripheral-message-10/v1",
-    "HY-Ego/7241/peripheral-message-11/v1",
-    "HY-Ego/7241/peripheral-message-12/v1",
-    "HY-Ego/7241/peripheral-message-13/v1",
-    "HY-Ego/7241/peripheral-message-14/v1",
-    "HY-Ego/7241/peripheral-message-15/v1",
-    "HY-Ego/7241/peripheral-message-16/v1",
-    "HY-Ego/6120/peripheral-confirm-0/v1",
-    "HY-Ego/6120/peripheral-confirm-1/v1",
-    "HY-Ego/6120/peripheral-confirm-2/v1",
-    "HY-Ego/6120/peripheral-confirm-3/v1",
-    "HY-Ego/6120/peripheral-confirm-4/v1",
-    "HY-Ego/6120/peripheral-confirm-5/v1",
-    "HY-Ego/7241/peripheral-message-root/v1"
-};
-static_assert(外设消息结构标记.size() == 消息字段.size() + 交互确认字段.size() + 1);
-
 constexpr std::array<const char*, 9> 外设窗口类型名称{
     "外设对话框公开会话", "外设对话框标识", "外设对话框接收数量", "外设对话框接收内容",
     "外设对话框发送数量", "外设对话框发送内容", "外设对话框接收消息", "外设对话框发送消息",
@@ -82,7 +52,7 @@ std::array<稳定编码, 7> 窗口类型组(const std::array<稳定编码, 6>& �
 }
 
 enum class 外设窗口角色 { 窗口, 对端, 不完整 };
-外设窗口角色 读取窗口角色(std::span<const 新持久外设特征头> 特征组,
+外设窗口角色 读取窗口角色(std::span<const 新外设顶层特征头> 特征组,
     const std::array<稳定编码, 7>& 分类) {
     if (std::ranges::any_of(特征组, [&](const auto& 项) { return 项.类型根 == 分类.front(); }))
         return 外设窗口角色::窗口;
@@ -93,7 +63,7 @@ enum class 外设窗口角色 { 窗口, 对端, 不完整 };
 }
 
 std::optional<新外设对话框定位> 解码窗口特征定位(稳定编码 场景, 稳定编码 窗口,
-    std::span<const 新持久外设特征头> 特征组, const std::array<稳定编码, 7>& 分类) {
+    std::span<const 新外设顶层特征头> 特征组, const std::array<稳定编码, 7>& 分类) {
     std::array<std::optional<稳定编码>, 7> 特征{};
     for (const auto& 项 : 特征组) {
         const auto 类型位置 = std::ranges::find(分类, 项.类型根);
@@ -105,15 +75,6 @@ std::optional<新外设对话框定位> 解码窗口特征定位(稳定编码 �
     if (!特征[0] || !特征[1] || 特征[2].has_value() != 特征[3].has_value()) return {};
     return 新外设对话框定位{场景, 窗口, *特征[0], *特征[1], 特征[2], 特征[3],
         特征[4], 特征[5], 特征[6]};
-}
-
-新外设事实状态 外设持久读取失败(基础持久状态 状态) noexcept {
-    switch (状态) {
-    case 基础持久状态::资源失败: return 新外设事实状态::资源失败;
-    case 基础持久状态::前提已变化: return 新外设事实状态::未就绪;
-    case 基础持久状态::入口拒绝: return 新外设事实状态::未初始化;
-    default: return 新外设事实状态::结构不一致;
-    }
 }
 
 特征概念定义 外设窗口类型定义(std::size_t 序号) {
@@ -133,39 +94,19 @@ std::optional<新外设对话框定位> 解码窗口特征定位(稳定编码 �
     return 定义;
 }
 
-// 调用者持外设互斥。使用已经初始化的结构身份。
-std::array<稳定编码, 外设消息结构标记.size()> 读取当前外设消息结构编码已加锁() {
-    std::array<稳定编码, 外设消息结构标记.size()> 编码{};
-    const auto 确认起点 = std::copy(消息字段.begin(), 消息字段.end(), 编码.begin());
-    const auto 根位置 = std::copy(交互确认字段.begin(), 交互确认字段.end(), 确认起点);
-    *根位置 = 消息根;
-    return 编码;
-}
-
 // 诊断责任：向上送出资源错误，结构错误返回原状态供调用者收束。
 基础结构操作状态 核验外设消息根字段(
-    const 基础联合节点快照& 快照, 稳定编码 根, 稳定编码 成员键, bool 要求自键,
-    std::set<稳定编码>* 成员结果 = nullptr) {
+    const 基础联合节点快照& 快照, 稳定编码 根, 稳定编码 成员键) {
     using S = 基础结构操作状态;
     if (!有效(根) || !有效(成员键) || 根 == 成员键 || 快照.结构.节点.编码 != 根)
         return S::内部不一致;
-    bool 已见自键 = false;
     std::set<稳定编码> 已见成员;
     for (const auto& 字段 : 快照.结构.字段组) {
-        if (字段.所属节点 != 根) return S::内部不一致;
-        if (字段.字段节点 == 根) {
-            const auto* 值 = std::get_if<基础值>(&字段.内容);
-            const auto* 标记 = 值 ? std::get_if<std::string>(&值->材料) : nullptr;
-            if (已见自键 || !标记 || *标记 != 外设消息结构标记.back()) return S::内部不一致;
-            已见自键 = true;
-        } else {
-            const auto* 节点 = std::get_if<稳定编码>(&字段.内容);
-            if (字段.字段节点 != 成员键 || !节点 || !有效(*节点) || !已见成员.insert(*节点).second)
-                return S::内部不一致;
-        }
+        const auto* 节点 = std::get_if<稳定编码>(&字段.内容);
+        if (字段.所属节点 != 根 || 字段.字段节点 != 成员键
+            || !节点 || !有效(*节点) || !已见成员.insert(*节点).second)
+            return S::内部不一致;
     }
-    if (要求自键 && !已见自键) return S::节点不存在;
-    if (成员结果) *成员结果 = std::move(已见成员);
     return S::已完成;
 }
 
@@ -359,95 +300,6 @@ bool 单一外设挂接(std::span<const 基础字段关系> 字段组, 稳定编
     }, [&](稳定编码 确认) { return 读取消息快照(确认, 数据); });
 }
 
-std::vector<基础联合节点读取项> 读取外设候选节点组(const 基础持久运行包& 会话,
-    const 基础持久追加候选& 候选, const std::vector<稳定编码>& 节点组, std::optional<稳定编码> 可缺节点 = {}) {
-    auto [状态, 结果] = 会话.读取候选节点组(候选, 节点组);
-    if (状态 == 基础持久状态::资源失败) throw std::bad_alloc{};
-    if (状态 != 基础持久状态::已读取 || 结果.状态 != 基础结构操作状态::已完成
-        || 结果.节点组.size() != 节点组.size()) throw std::logic_error("peripheral candidate snapshot unavailable");
-    for (const auto& 项 : 结果.节点组) {
-        if (!项.快照 && 项.查询节点 == 可缺节点) continue;
-        if (!项.快照 || 项.快照->结构.节点.编码 != 项.查询节点)
-            throw std::logic_error("peripheral candidate snapshot missing node");
-    }
-    return std::move(结果.节点组);
-}
-
-const 基础联合节点快照& 取外设候选快照(const std::vector<基础联合节点读取项>& 节点组, 稳定编码 节点) {
-    const auto 项 = std::ranges::find(节点组, 节点, &基础联合节点读取项::查询节点);
-    if (项 == 节点组.end() || !项->快照) throw std::logic_error("peripheral candidate snapshot identity mismatch");
-    return *项->快照;
-}
-
-std::vector<基础字段关系> 读取外设候选挂接(const 基础持久运行包& 会话,
-    const 基础持久追加候选& 候选, 稳定编码 目标, 稳定编码 键) {
-    auto [状态, 字段] = 会话.读取候选目标字段(候选, 目标, 键);
-    if (状态 == 基础持久状态::资源失败) throw std::bad_alloc{};
-    if (状态 != 基础持久状态::已读取) throw std::logic_error("peripheral candidate attachment unavailable");
-    return 字段;
-}
-
-std::optional<新特征值信息> 解码外设候选正文(const 基础节点结构& 结构, const 新特征值快照解码结构& 键) {
-    if (结构.字段组.size() != 3) throw std::logic_error("peripheral candidate body shape invalid");
-    auto 值 = 新_特征值类::解码特征值快照(结构, 键);
-    if (值.状态 != 新特征值快照解码状态::已解码 || !值.信息 || 值.信息->节点 != 结构.节点.编码
-        || 值.信息->物理类型 != 材料物理类型::UTF8字符串)
-        throw std::logic_error("peripheral candidate body value invalid");
-    return std::move(值.信息);
-}
-
-bool 合法候选接收输入(const 新外设对话框定位& 定位, const 新外设消息来源键& 来源,
-    const std::string& 正文, const 新状态强时间& 时间,
-    std::optional<稳定编码> 回应输出, std::optional<稳定编码> 接纳会话绑定人) noexcept {
-    return 有效(定位.场景节点) && 有效(定位.窗口节点) && !来源.公开宿主会话.empty()
-        && !来源.对话框标识.empty() && !正文.empty() && 来源.方向 == 新外设消息方向::接收 && 来源.来源序号
-        && 时间.语义 == 新状态时间语义::实例绝对UTC && 时间.纳秒 >= 0 && !回应输出 && !接纳会话绑定人
-        && 新_语言类::严格UTF8字节串有效(来源.公开宿主会话) && 新_语言类::严格UTF8字节串有效(来源.对话框标识)
-        && 新_语言类::严格UTF8字节串有效(正文);
-}
-
-基础节点结构 读取外设基线节点(const 基础数据集& 数据, 稳定编码 节点) {
-    auto 状态 = 数据.查询完整节点结构(节点);
-    using B = 基础结构操作状态;
-    if (状态.状态 == B::资源失败) throw std::bad_alloc{};
-    if (状态.状态 != B::已完成 || !状态.结构 || 状态.结构->节点.编码 != 节点)
-        throw std::logic_error("peripheral original snapshot unavailable");
-    return std::move(*状态.结构);
-}
-
-using 外设候选值引用 = std::variant<稳定编码, 基础候选节点凭据>;
-
-std::pair<新外设候选接收状态, std::optional<外设候选值引用>> 取得候选入站原始值(
-    const 基础持久运行包& 会话, 基础持久追加候选& 候选, const 新候选原始值准备结果& 准备,
-    std::optional<新候选保持节点来源>* 来源 = nullptr) {
-    using S = 新外设候选接收状态;
-    using V = 新候选原始值准备状态;
-    using A = 基础节点组追加状态;
-    switch (准备.状态) {
-    case V::前提已变化: return {S::前提已变化, {}};
-    case V::未绑定: return {S::未绑定, {}};
-    case V::资源失败: return {S::资源失败, {}};
-    case V::复用基线: {
-        const auto* 基线 = std::get_if<新候选原始值基线引用>(&准备.载荷);
-        if (!基线 || !有效(基线->节点身份.编码)) return {S::结构不一致, {}};
-        return {S::已读取, 外设候选值引用{基线->节点身份.编码}};
-    }
-    case V::已封存新值: {
-        const auto* 新值 = std::get_if<新候选原始值新建材料>(&准备.载荷);
-        if (!新值 || 新值->局部槽 != 0) return {S::结构不一致, {}};
-        const auto 追加 = 会话.追加候选阶段(候选, std::span{&新值->片段, 1});
-        if (追加 == A::资源失败) return {S::资源失败, {}};
-        if (追加 != A::已完成) return {S::结构不一致, {}};
-        const auto [读取, 凭据] = 会话.读取候选新节点(候选, 新值->片段, 新值->局部槽);
-        if (读取 == A::资源失败) return {S::资源失败, {}};
-        if (读取 != A::已完成 || !凭据 || !有效(凭据->编码())) return {S::结构不一致, {}};
-        if (来源) 来源->emplace(新候选保持节点来源{新值->片段, 新值->局部槽});
-        return {S::已读取, 外设候选值引用{*凭据}};
-    }
-    default: return {S::结构不一致, {}};
-    }
-}
-
 class 外设消息身份读取器 final : public 特征消息成员读取接口 {
 public:
     特征消息成员读取结果 读取消息集合成员身份(稳定编码 节点) const noexcept override {
@@ -469,10 +321,9 @@ public:
 std::optional<新外设消息信息> 按来源查找消息(const 新外设消息来源键& 来源) {
     std::optional<新外设消息信息> 结果;
     const auto 根 = 读取消息快照(消息根);
-    if (核验外设消息根字段(根, 消息根, 消息字段[10], false) != 基础结构操作状态::已完成)
+    if (核验外设消息根字段(根, 消息根, 消息字段[10]) != 基础结构操作状态::已完成)
         throw std::runtime_error("peripheral message root corrupt");
     for (const auto& 字段 : 根.结构.字段组) {
-        if (字段.字段节点 == 消息根) continue;
         const auto 消息 = 读取正式消息(std::get<稳定编码>(字段.内容));
         if (!消息) throw std::runtime_error("peripheral message root holds invalid message");
         if (消息->来源 != 来源) continue;
@@ -528,295 +379,6 @@ bool 更新完成(新外设事实状态 状态) {
 新_外设世界树类::新_外设世界树类(新_世界树类& 世界) noexcept
     : 世界_(世界), 服务_(世界.获取事实服务引用()),
       场景_(外设根, 服务_.存在服务, 服务_.状态服务, 服务_.动态服务) {}
-
-基础结构操作状态 新_外设世界树类::发表已初始化外设消息持久自键() {
-    using S = 基础结构操作状态;
-    std::lock_guard 锁(外设互斥);
-    if (!有效(外设根) || !消息值服务) return S::入口拒绝;
-    const auto 编码 = 读取当前外设消息结构编码已加锁();
-    auto 排序编码 = 编码;
-    std::sort(排序编码.begin(), 排序编码.end());
-    if (!有效(排序编码.front())) return S::节点不存在;
-    if (std::adjacent_find(排序编码.begin(), 排序编码.end()) != 排序编码.end())
-        return S::内部不一致;
-    std::array<基础自键定义, 外设消息结构标记.size()> 键组{};
-    for (std::size_t i = 0; i < 键组.size(); ++i) 键组[i] = {外设消息结构标记[i], 编码[i]};
-    return 发表基础结构自键(全局基础数据集, 键组);
-}
-
-namespace {
-基础结构自键读回 读取外设消息持久键(const 基础持久视图& 视图) {
-    using S = 基础结构操作状态;
-    try {
-        auto 带键 = 读取基础结构自键(视图, 外设消息结构标记);
-        if (带键.状态 != S::已完成) return 带键;
-        if (带键.节点组.size() != 外设消息结构标记.size()) return {S::内部不一致};
-        const auto 根 = 带键.节点组.back();
-        const auto 根批 = 视图.结构().查询节点组完整结构({根});
-        if (根批.状态 != S::已完成) return {根批.状态};
-        if (根批.节点组.size() != 1) return {S::内部不一致};
-        if (!根批.节点组.front().快照) return {S::节点不存在};
-        const auto 根状态 = 核验外设消息根字段(
-            *根批.节点组.front().快照, 根, 带键.节点组[10], true);
-        if (根状态 != S::已完成) return {根状态};
-        return 带键;
-    } catch (const std::bad_alloc&) {
-        return {S::资源失败};
-    } catch (const std::length_error&) {
-        return {S::资源失败};
-    }
-}
-}
-
-基础结构操作状态 新_外设世界树类::核验外设消息持久自键(
-    const 基础持久视图& 视图, bool 与当前初始化登记核同) {
-    using S = 基础结构操作状态;
-    const auto 带键 = 读取外设消息持久键(视图);
-    if (带键.状态 != S::已完成 || !与当前初始化登记核同) return 带键.状态;
-    std::lock_guard 锁(外设互斥);
-    if (!有效(外设根) || !消息值服务) return S::入口拒绝;
-    const auto 当前 = 读取当前外设消息结构编码已加锁();
-    return std::ranges::equal(带键.节点组, 当前) ? S::已完成 : S::内部不一致;
-}
-
-基础持久状态 新_外设世界树类::恢复当前权威只读(const 基础持久视图& 视图,
-    稳定编码 原外设根, 稳定编码 词典批次类型根, 稳定编码 正式中文) noexcept {
-    return 核验并装入持久只读结构(视图, 原外设根, 词典批次类型根, 正式中文, false);
-}
-
-基础持久状态 新_外设世界树类::装入已提交首份外设只读结构(const 基础持久视图& 视图,
-    稳定编码 原外设根, 稳定编码 词典批次类型根, 稳定编码 正式中文) noexcept {
-    return 核验并装入持久只读结构(视图, 原外设根, 词典批次类型根, 正式中文, true);
-}
-
-基础持久状态 新_外设世界树类::核验并装入持久只读结构(const 基础持久视图& 视图,
-    稳定编码 原外设根, 稳定编码 词典批次类型根, 稳定编码 正式中文, bool 核同冷建实例) noexcept {
-    using S = 基础持久状态;
-    using B = 基础结构操作状态;
-    std::shared_ptr<基础持久运行包> 会话;
-    const auto 核同 = [&](S 状态) {
-        return 会话 && 会话->读取().get() != &视图 ? S::前提已变化 : 状态;
-    };
-    try {
-        会话 = 基础持久运行包::读取已绑定会话(全局基础数据集);
-        if (!会话) return S::入口拒绝;
-        if (会话->读取().get() != &视图) return S::前提已变化;
-        if (!有效(原外设根) || !有效(词典批次类型根) || !有效(正式中文))
-            return 核同(S::材料不完整);
-        const auto 带键 = 读取外设消息持久键(视图);
-        if (带键.状态 == B::资源失败) return 核同(S::资源失败);
-        if (带键.状态 == B::节点不存在) return 核同(S::材料不完整);
-        if (带键.状态 != B::已完成 || 原外设根 == 带键.节点组.back()) return 核同(S::结构冲突);
-        外设持久只读结构 候选;
-        候选.会话 = 会话.get();
-        候选.根 = 原外设根;
-        候选.词典分类根 = 词典批次类型根;
-        std::ranges::copy(带键.节点组, 候选.键.begin());
-        std::set<稳定编码> 已见{词典批次类型根};
-        for (std::size_t i = 0; i < 外设窗口类型名称.size(); ++i) {
-            const auto 词 = 服务_.词服务.按规范化词面查询(
-                正式中文, 严格UTF8字节精确规范化合同节点, 外设窗口类型名称[i]);
-            using W = 新词条查询状态;
-            if (词.状态 == W::资源失败) return 核同(S::资源失败);
-            if (词.状态 == W::未找到) return 核同(S::材料不完整);
-            if (词.状态 != W::已找到 || !词.信息 || 词.信息->语言节点 != 正式中文
-                || 词.信息->规范化词面 != 外设窗口类型名称[i]) return 核同(S::结构冲突);
-            const auto [状态, 名称组] = 服务_.名称关系服务.读取当前权威普通名称候选(视图, 词.信息->节点);
-            if (状态 != S::已读取) return 核同(状态);
-            if (名称组.empty()) return 核同(S::材料不完整);
-            if (名称组.size() != 1 || 名称组.front().存在种类) return 核同(S::结构冲突);
-            const auto& 关系 = 名称组.front().关系;
-            const auto FT = 关系.概念节点;
-            const auto 定义 = 服务_.特征概念服务.读取特征概念定义保护(FT);
-            if (定义.前提已变化) return S::前提已变化;
-            if (定义.状态 == B::资源失败) return 核同(S::资源失败);
-            if (定义.状态 != B::已完成 || !定义.信息 || 定义.预期节点组.empty()
-                || 定义.信息->类型根 != FT || 定义.信息->定义.节点 != FT
-                || !已见.insert(FT).second) return 核同(S::结构冲突);
-            const auto 预期 = 外设窗口类型定义(i);
-            const auto& 实际 = 定义.信息->定义;
-            if (实际.材料类型 != 预期.材料类型 || 实际.值域 != 预期.值域 || 实际.单位 != 预期.单位
-                || 实际.比较规则 != 预期.比较规则 || 实际.聚合规则 != 预期.聚合规则
-                || std::ranges::count(实际.名称关系, 关系.节点) != 1) return 核同(S::结构冲突);
-            if (i < 候选.类型.size()) 候选.类型[i] = FT;
-            else if (i < 候选.类型.size() + 候选.消息类型.size()) 候选.消息类型[i - 候选.类型.size()] = FT;
-            else 候选.输出队列类型 = FT;
-        }
-        std::lock_guard 锁(外设互斥);
-        if (核同冷建实例) {
-            if (!有效(外设根) || 消息值服务 != &服务_.特征值服务)
-                return 核同(S::入口拒绝);
-            if (候选.根 != 外设根 || 候选.词典分类根 != 词典批次类型
-                || 候选.键 != 读取当前外设消息结构编码已加锁() || 候选.类型 != 类型
-                || 候选.消息类型 != 消息类型 || 候选.输出队列类型 != 输出队列类型
-                || (持久只读_ && *持久只读_ != 候选))
-                return 核同(S::结构冲突);
-        } else if (持久只读_ || 有效(外设根)) {
-            return 核同(S::入口拒绝);
-        }
-        const auto [状态, 窗口组] = 读取当前权威外设窗口组已加锁(视图, 候选, {});
-        if (状态 != S::已读取) return 核同(状态);
-        const auto 确认键 = std::span<const 稳定编码>{候选.键}.subspan(消息字段.size(), 交互确认字段.size());
-        for (const auto& 项 : 窗口组) {
-            const auto& 来源 = 项.来源;
-            const auto 窗口 = 读取消息快照(来源.定位.窗口节点, 视图.结构());
-            (void)读取窗口确认(来源.定位, 来源.公开宿主会话, 来源.对话框标识, 窗口, 确认键, 视图.结构());
-        }
-        if (会话->读取().get() != &视图) return S::前提已变化;
-        if (!持久只读_) 持久只读_ = 候选;
-        return S::已读取;
-    } catch (const std::bad_alloc&) { return 核同(S::资源失败); }
-    catch (const std::length_error&) { return 核同(S::资源失败); }
-    catch (...) { return 核同(S::结构冲突); }
-}
-
-特征消息成员读取结果 新_外设世界树类::读取当前权威网页消息成员(
-    const 基础持久视图& 视图, 稳定编码 节点) const noexcept {
-    using S = 特征概念规则状态;
-    using B = 基础结构操作状态;
-    if (!有效(节点)) return {S::入口拒绝};
-
-    std::shared_ptr<基础持久运行包> 会话;
-    const auto 核同 = [&](S 状态) -> 特征消息成员读取结果 {
-        if (会话 && (会话->读取().get() != &视图
-                || 基础持久运行包::读取已绑定会话(全局基础数据集) != 会话))
-            return {S::前提已变化};
-        return {状态};
-    };
-    try {
-        会话 = 基础持久运行包::读取已绑定会话(全局基础数据集);
-        if (!会话) return {S::读取接口未装配};
-        if (会话->读取().get() != &视图) return {S::前提已变化};
-        外设持久只读结构 结构;
-        {
-            std::lock_guard 锁(外设互斥);
-            if (!持久只读_) return 核同(S::读取接口未装配);
-            if (持久只读_->会话 != 会话.get()) return {S::前提已变化};
-            结构 = *持久只读_;
-        }
-
-        const auto& 数据 = 视图.结构();
-        const auto 字段键 = std::span{结构.键}.first(消息字段.size());
-        const auto 登记根 = 结构.键.back();
-        std::vector<基础联合节点快照> 保护;
-        const auto 消息 = 读取正式消息结构(节点, 数据, 字段键, 登记根,
-            [&](稳定编码 正文) -> std::optional<新特征值信息> {
-                using P = 新特征值保护读取状态;
-                const auto 值键 = 读取恢复特征值结构(视图);
-                if (值键.状态 == P::资源失败) throw std::bad_alloc{};
-                if (值键.状态 != P::已读取) return std::nullopt;
-                const auto 读回 = 数据.查询完整节点结构(正文);
-                if (读回.状态 == B::资源失败) throw std::bad_alloc{};
-                if (读回.状态 != B::已完成 || !读回.结构 || 读回.结构->节点.编码 != 正文)
-                    return std::nullopt;
-                auto 解码 = 新_特征值类::解码特征值快照(*读回.结构, 值键.解码结构());
-                if (解码.状态 != 新特征值快照解码状态::已解码) return std::nullopt;
-                return std::move(解码.信息);
-            }, &保护);
-        if (!消息) {
-            if (!数据.查询节点(节点)) return 核同(S::值不存在);
-            const auto 成员组 = 数据.查询目标字段(节点, 字段键[10]);
-            const auto 类型组 = 数据.查询字段(节点, 字段键[0]);
-            if (std::ranges::any_of(成员组, [&](const auto& 字段) { return 字段.所属节点 == 登记根; })
-                || std::ranges::any_of(类型组, [&](const auto& 字段) {
-                    return 字段.内容 == 基础字段内容{字段键[11]};
-                })) return 核同(S::内部不一致);
-            return 核同(S::读取接口未装配);
-        }
-        const auto 状态 = 核同(S::已完成).状态;
-        if (状态 != S::已完成) return {状态};
-        return {S::已完成, 消息->消息节点, std::move(保护)};
-    } catch (const std::bad_alloc&) { return 核同(S::资源失败); }
-    catch (const std::length_error&) { return 核同(S::资源失败); }
-    catch (...) { return 核同(S::内部不一致); }
-}
-
-namespace {
-class 当前视图成员读取器 final : public 特征消息成员读取接口 {
-public:
-    当前视图成员读取器(const 新_外设世界树类& 外设, const 基础持久视图& 视图) noexcept
-        : 外设_(外设), 视图_(视图) {}
-
-    特征消息成员读取结果 读取消息集合成员身份(稳定编码 节点) const noexcept override {
-        auto 读回 = 外设_.读取当前权威网页消息成员(视图_, 节点);
-        if (读回.状态 != 特征概念规则状态::读取接口未装配) return 读回;
-        return 外设词典记录类::读取当前权威词典消息成员(视图_, 节点);
-    }
-
-private:
-    const 新_外设世界树类& 外设_;
-    const 基础持久视图& 视图_;
-};
-}
-
-特征概念值域比较结果 新_外设世界树类::比较当前权威消息集合值域(const 基础持久视图& 视图,
-    const 特征概念值域& 左, const 特征概念值域& 右) const noexcept {
-    const 当前视图成员读取器 读取器(*this, 视图);
-    return 概念_特征类::比较当前权威消息集合值域(视图, 左, 右, 读取器);
-}
-
-新开窗特征概念准备结果 新_外设世界树类::准备开窗首值所属概念(const 基础持久视图& 视图,
-    const 新开窗值准备材料& 值, 基础节点组追加请求& 请求) const noexcept {
-    using S = 新开窗特征概念准备状态;
-    try {
-        const auto 会话 = 基础持久运行包::读取已绑定会话(全局基础数据集);
-        if (!会话) return {S::未绑定};
-        if (会话->读取().get() != &视图) return {S::前提已变化};
-        std::array<稳定编码, 9> 类型{};
-        {
-            std::lock_guard 锁(外设互斥);
-            if (!持久只读_) return {S::未绑定};
-            if (持久只读_->会话 != 会话.get()) return {S::前提已变化};
-            const auto& 结构 = *持久只读_;
-            const auto 消息位置 = std::ranges::copy(结构.类型, 类型.begin()).out;
-            std::ranges::copy(结构.消息类型, 消息位置);
-            类型.back() = 结构.输出队列类型;
-        }
-        std::array<特征概念定义, 9> 预期;
-        for (std::size_t i = 0; i < 预期.size(); ++i) 预期[i] = 外设窗口类型定义(i);
-        const 当前视图成员读取器 读取器(*this, 视图);
-        return 服务_.特征概念服务.准备开窗首值所属概念(视图, 类型, 预期, 值, 读取器, 请求);
-    } catch (const std::bad_alloc&) { return {S::资源失败}; }
-    catch (const std::length_error&) { return {S::资源失败}; }
-    catch (...) { return {S::结构不一致}; }
-}
-
-新开窗特征组准备结果 新_外设世界树类::准备开窗特征组(
-    const std::shared_ptr<const 基础持久视图>& 视图, const std::array<std::string_view, 2>& 身份,
-    基础组内节点引用 场景, 基础组内节点引用 窗口, 基础节点组追加请求& 请求) const noexcept {
-    using S = 新开窗特征概念准备状态;
-    using V = 新开窗值准备状态;
-    if (!视图 || 场景.索引 == 窗口.索引 || 场景.索引 >= 请求.新节点组.size()
-        || 窗口.索引 >= 请求.新节点组.size()) return {S::输入拒绝};
-    std::shared_ptr<基础持久运行包> 会话;
-    const auto 失败 = [&](S 状态) -> 新开窗特征组准备结果 {
-        return {会话 && 会话->读取() != 视图 ? S::前提已变化 : 状态};
-    };
-    try {
-        会话 = 基础持久运行包::读取已绑定会话(全局基础数据集);
-        if (!会话) return {S::未绑定};
-        if (会话->读取() != 视图) return {S::前提已变化};
-        auto 候选 = 请求;
-        auto 值 = 服务_.特征值服务.准备开窗身份材料(视图, 身份, 候选);
-        if (值.状态 == V::输入拒绝) return 失败(S::输入拒绝);
-        if (值.状态 == V::未绑定) return 失败(S::未绑定);
-        if (值.状态 == V::前提已变化) return 失败(S::前提已变化);
-        if (值.状态 == V::资源失败) return 失败(S::资源失败);
-        if (值.状态 != V::已准备 || !值.材料) return 失败(S::结构不一致);
-        auto 概念 = 准备开窗首值所属概念(*视图, *值.材料, 候选);
-        if (概念.状态 != S::已准备) return 失败(概念.状态);
-        if (!概念.材料 || !概念.材料->既有计数) return 失败(S::结构不一致);
-        新开窗特征组准备材料 材料{std::move(*值.材料), std::move(*概念.材料)};
-        const auto 状态 = 服务_.特征服务.准备开窗实例特征(
-            *视图, 场景, 窗口, 材料.值, 材料.概念, 候选, 材料.特征);
-        if (状态 != S::已准备) return 失败(状态);
-        if (会话->读取() != 视图) return {S::前提已变化};
-        std::swap(请求, 候选);
-        return {S::已准备, std::move(材料)};
-    } catch (const std::bad_alloc&) { return 失败(S::资源失败); }
-    catch (const std::length_error&) { return 失败(S::资源失败); }
-    catch (...) { return 失败(S::结构不一致); }
-}
 
 新世界初始化结果 新_外设世界树类::初始化() noexcept {
     try {
@@ -898,850 +460,9 @@ private:
     }
 }
 
-std::pair<基础持久状态, std::vector<新外设交互场景读取>>
-新_外设世界树类::读取当前权威外设窗口组已加锁(const 基础持久视图& 视图,
-    const 外设持久只读结构& 结构, std::optional<稳定编码> 指定场景) const {
-    using S = 基础持久状态;
-    if (指定场景 == 结构.根) return {S::已读取, {}};
-    auto [起点状态, 起点] = 场景_.读取当前权威外设场景结构(视图, 结构.根, 指定场景.value_or(结构.根));
-    if (起点状态 != S::已读取) return {起点状态, {}};
-    if (!起点) return {指定场景 ? S::已读取 : S::结构冲突, {}};
-    const auto 场景组 = 指定场景 ? std::vector{*指定场景} : std::move(起点->子场景);
-    const auto 文本类型 = std::span<const 稳定编码>{结构.类型}.first(2);
-    const auto 窗口分类 = 窗口类型组(结构.类型, 结构.消息类型, 结构.输出队列类型);
-    const auto& 存在 = 服务_.存在服务;
-    const auto& 特征 = 服务_.特征服务;
-    std::set<std::pair<std::string, std::string>> 来源组;
-    std::vector<新外设交互场景读取> 结果;
-    for (const auto 场景编码 : 场景组) {
-        auto [场景状态, 场景] = 指定场景 ? std::pair{S::已读取, std::move(起点)}
-            : 场景_.读取当前权威外设场景结构(视图, 结构.根, 场景编码);
-        if (场景状态 != S::已读取) return {场景状态, {}};
-        if (!场景) return {S::结构冲突, {}};
-        const auto [存在状态, 场景存在] = 存在.读取当前权威外设存在顶层(视图, 场景编码, false);
-        if (存在状态 != S::已读取) return {存在状态, {}};
-        if (!场景存在) return {S::结构冲突, {}};
-        const auto [身份状态, 身份组] = 特征.读取当前权威外设顶层特征(
-            视图, 场景编码, 场景存在->特征组, 文本类型);
-        if (身份状态 != S::已读取) return {身份状态, {}};
-        const auto 批次数 = std::ranges::count(身份组, 结构.词典分类根, &新持久外设特征头::类型根);
-        const auto 会话 = std::ranges::find(身份组, 结构.类型[0], &新持久外设特征头::类型根);
-        const auto 对话框 = std::ranges::find(身份组, 结构.类型[1], &新持久外设特征头::类型根);
-        if (会话 == 身份组.end() && 对话框 == 身份组.end() && 批次数 == 1) continue;
-        if (身份组.size() != 2 || 会话 == 身份组.end() || 对话框 == 身份组.end()
-            || !会话->文本值 || !对话框->文本值 || !场景->子场景.empty()
-            || 场景->成员存在.empty() || 场景->成员存在.size() > 2)
-            return {S::结构冲突, {}};
-        std::array<std::string, 2> 源键;
-        const std::array 文本值组{*会话->文本值, *对话框->文本值};
-        for (std::size_t i = 0; i < 文本值组.size(); ++i) {
-            const auto 值 = 服务_.特征值服务.读取特征值保护(文本值组[i]);
-            using V = 新特征值保护读取状态;
-            if (值.状态 == V::资源失败) return {S::资源失败, {}};
-            if (值.状态 != V::已读取 || !值.信息 || 值.信息->节点 != 文本值组[i]
-                || 值.信息->物理类型 != 材料物理类型::UTF8字符串) return {S::结构冲突, {}};
-            const auto* 文本 = std::get_if<std::string>(&值.信息->材料);
-            if (!文本 || 文本->empty() || !新_语言类::严格UTF8字节串有效(*文本)) return {S::结构冲突, {}};
-            源键[i] = *文本;
-        }
-        if (!来源组.emplace(源键[0], 源键[1]).second) return {S::结构冲突, {}};
-        std::optional<新外设对话框定位> 定位;
-        std::optional<稳定编码> 对端;
-        for (const auto E : 场景->成员存在) {
-            const auto [状态, 成员] = 存在.读取当前权威外设存在顶层(视图, E, true);
-            if (状态 != S::已读取) return {状态, {}};
-            if (!成员) return {S::结构冲突, {}};
-            const auto [头状态, 头组] = 特征.读取当前权威外设顶层特征(视图, E, 成员->特征组, {});
-            if (头状态 != S::已读取) return {头状态, {}};
-            if (!头组.empty() && 成员->特征组.empty()) {
-                const auto [专属状态, 专属] = 存在.读取当前权威外设存在顶层(视图, E, false);
-                if (专属状态 != S::已读取) return {专属状态, {}};
-                if (!专属) return {S::结构冲突, {}};
-            }
-            const auto 角色 = 读取窗口角色(头组, 窗口分类);
-            if (角色 == 外设窗口角色::窗口) {
-                if (定位 || 成员->有存在父子边) return {S::结构冲突, {}};
-                if (头组.size() > 成员->特征组.size() && 头组.size() != 窗口分类.size())
-                    return {S::结构冲突, {}};
-                定位 = 解码窗口特征定位(场景编码, E, 头组, 窗口分类);
-                if (!定位) return {S::结构冲突, {}};
-            } else if (角色 == 外设窗口角色::对端 && !对端) {
-                对端 = E;
-            } else {
-                return {S::结构冲突, {}};
-            }
-        }
-        if (!定位) return {S::结构冲突, {}};
-        结果.push_back({{*定位, std::move(源键[0]), std::move(源键[1])}, 对端});
-    }
-    std::ranges::sort(结果, std::less<稳定编码>{},
-        [](const auto& 项) { return 项.来源.定位.场景节点; });
-    return {S::已读取, std::move(结果)};
-}
-
-std::pair<基础持久状态, std::vector<新外设交互场景读取>>
-新_外设世界树类::读取持久窗口组已加锁(std::optional<稳定编码> 指定场景) const {
-    using S = 基础持久状态;
-    const auto 会话 = 基础持久运行包::读取已绑定会话(全局基础数据集);
-    if (!会话 || !持久只读_ || 持久只读_->会话 != 会话.get()) return {S::入口拒绝, {}};
-    const auto 视图 = 会话->读取();
-    if (!视图) return {S::入口拒绝, {}};
-    try {
-        auto 读回 = 读取当前权威外设窗口组已加锁(*视图, *持久只读_, 指定场景);
-        if (会话->读取() != 视图) return {S::前提已变化, {}};
-        return 读回;
-    } catch (const std::bad_alloc&) {
-        return {会话->读取() != 视图 ? S::前提已变化 : S::资源失败, {}};
-    } catch (const std::length_error&) {
-        return {会话->读取() != 视图 ? S::前提已变化 : S::资源失败, {}};
-    } catch (...) {
-        return {会话->读取() != 视图 ? S::前提已变化 : S::结构冲突, {}};
-    }
-}
-
-新外设网页临时场景来源结果 新_外设世界树类::读取持久确认已加锁(
-    std::string_view 会话键, std::string_view 对话框) const {
-    using S = 新外设事实状态;
-    const auto 会话 = 基础持久运行包::读取已绑定会话(全局基础数据集);
-    if (!会话 || !持久只读_ || 持久只读_->会话 != 会话.get()) return {{S::未初始化}, {}};
-    const auto 视图 = 会话->读取();
-    if (!视图) return {{S::未初始化}, {}};
-    const auto 核同 = [&](新外设网页临时场景来源结果 结果) {
-        return 会话->读取() == 视图 ? 结果 : 新外设网页临时场景来源结果{{S::未就绪}, {}};
-    };
-    try {
-        const auto [状态, 窗组] = 读取当前权威外设窗口组已加锁(*视图, *持久只读_, {});
-        if (状态 != 基础持久状态::已读取) return 核同({{外设持久读取失败(状态)}, {}});
-        const auto 匹配 = std::ranges::find_if(窗组, [&](const auto& 项) {
-            return 项.来源.公开宿主会话 == 会话键 && 项.来源.对话框标识 == 对话框;
-        });
-        if (匹配 == 窗组.end())
-            return 核同({{持久开窗发布未决_ ? S::发布结果未知 : S::未找到}, {}});
-        const auto& 定位 = 匹配->来源.定位;
-        const auto 窗口 = 读取消息快照(定位.窗口节点, 视图->结构());
-        const auto 键 = std::span<const 稳定编码>{持久只读_->键}.subspan(消息字段.size(), 交互确认字段.size());
-        auto 确认 = 读取窗口确认(定位, 会话键, 对话框, 窗口, 键, 视图->结构());
-        if (确认.状态 == S::未找到) {
-            if (持久开窗发布未决_) return 核同({{S::发布结果未知}, {}});
-            确认.场景 = 定位.场景节点;
-            确认.窗口 = 定位.窗口节点;
-        }
-        return 核同({确认, 确认.状态 == S::已完成 ? 匹配->交互者节点 : std::nullopt});
-    } catch (const std::bad_alloc&) {
-        return 核同({{S::资源失败}, {}});
-    } catch (const std::length_error&) {
-        return 核同({{S::资源失败}, {}});
-    } catch (...) {
-        return 核同({{S::结构不一致}, {}});
-    }
-}
-
-新外设候选接收票据::新外设候选接收票据(const 新_外设世界树类* 所有者,
-    std::shared_ptr<const 基础持久视图> 预期, 基础候选封存片段 片段, 新外设对话框定位 定位,
-    新外设网页交互确认结果 确认, 新外设消息信息 预期消息)
-    : 所有者_(所有者), 预期_(std::move(预期)), 片段_(std::move(片段)), 定位_(定位), 确认_(确认),
-      预期消息_(std::move(预期消息)) {}
-
-std::optional<新外设候选接收状态> 新_外设世界树类::核验候选接收上下文已加锁(
-    const std::shared_ptr<基础持久运行包>& 会话, const std::shared_ptr<const 基础持久视图>& 预期,
-    const 基础持久追加候选& 候选, const 外设持久只读结构* 已读结构) const {
-    using S = 新外设候选接收状态;
-    using P = 基础持久状态;
-    if (!会话 || !持久只读_ || 持久只读_->会话 != 会话.get())
-        return 已读结构 ? S::前提已变化 : S::未绑定;
-    if ((已读结构 && *持久只读_ != *已读结构)
-        || 基础持久运行包::读取已绑定会话(全局基础数据集) != 会话) return S::前提已变化;
-    const auto 基线 = 会话->核验候选基线(候选, 预期);
-    if (基线 == P::前提已变化) return S::前提已变化;
-    if (基线 != P::已读取) return S::入口拒绝;
-    if (持久开窗发布未决_) return S::发布结果未知;
-    return std::nullopt;
-}
-
-新外设候选接收准备结果 新_外设世界树类::准备候选接收消息(
-    const std::shared_ptr<const 基础持久视图>& 预期, const 基础持久追加候选& 候选,
-    const 新外设候选接收请求& 请求) const noexcept {
-    using S = 新外设候选接收状态;
-    using B = 基础结构操作状态;
-    using A = 基础节点组追加状态;
-    using P = 基础持久状态;
-    using V = 新特征值保护读取状态;
-    const auto& 来源 = 请求.来源;
-    const auto& 定位 = 请求.定位;
-    const auto& 时间 = 请求.接收时间;
-    const auto* 正式正文 = std::get_if<稳定编码>(&请求.正文引用);
-    const auto* 前段正文 = std::get_if<基础候选节点凭据>(&请求.正文引用);
-    const auto 正文节点 = 正式正文 ? *正式正文 : 前段正文 ? 前段正文->编码() : 稳定编码{};
-    if (!预期 || !有效(正文节点)
-        || !合法候选接收输入(定位, 来源, 请求.UTF8正文, 时间, 请求.回应输出, 请求.接纳会话绑定人))
-        return {S::入口拒绝};
-    std::shared_ptr<基础持久运行包> 会话;
-    外设持久只读结构 结构;
-    const auto 完成 = [&](新外设候选接收准备结果 结果) noexcept -> 新外设候选接收准备结果 {
-        try {
-            if (会话) {
-                std::lock_guard 锁(外设互斥);
-                if (const auto 失败 = 核验候选接收上下文已加锁(会话, 预期, 候选, 结构.会话 ? &结构 : nullptr))
-                    return {*失败};
-            }
-            return 结果;
-        } catch (...) { return {S::结构不一致}; }
-    };
-    try {
-        会话 = 基础持久运行包::读取已绑定会话(全局基础数据集);
-        const auto& 数据 = 预期->结构();
-        基础联合节点快照 原窗口;
-        新外设网页交互确认结果 确认;
-        {
-            std::lock_guard 锁(外设互斥);
-            if (const auto 失败 = 核验候选接收上下文已加锁(会话, 预期, 候选)) return {*失败};
-            结构 = *持久只读_;
-            const auto [窗状态, 窗组] = 读取当前权威外设窗口组已加锁(*预期, 结构, 定位.场景节点);
-            if (const auto 失败 = 核验候选接收上下文已加锁(会话, 预期, 候选, &结构)) return {*失败};
-            if (窗状态 == P::前提已变化) return {S::前提已变化};
-            if (窗状态 == P::资源失败) return {S::资源失败};
-            if (窗状态 != P::已读取 || 窗组.size() > 1) return {S::结构不一致};
-            if (窗组.empty()) return {S::窗口未找到};
-            const auto& 窗来源 = 窗组.front().来源;
-            if (窗来源.定位 != 定位 || 窗来源.公开宿主会话 != 来源.公开宿主会话
-                || 窗来源.对话框标识 != 来源.对话框标识) return {S::入口拒绝};
-            if (!定位.接收消息特征) return {S::结构不一致};
-            原窗口 = 读取消息快照(定位.窗口节点, 数据);
-            const auto 确认键 = std::span{结构.键}.subspan(消息字段.size(), 交互确认字段.size());
-            确认 = 读取窗口确认(定位, 来源.公开宿主会话, 来源.对话框标识, 原窗口, 确认键, 数据);
-            if (const auto 失败 = 核验候选接收上下文已加锁(会话, 预期, 候选, &结构)) return {*失败};
-            if (确认.状态 == 新外设事实状态::未找到) return {S::未确认};
-            if (确认.状态 != 新外设事实状态::已完成 || !确认.确认) return {S::结构不一致};
-        }
-        const auto 字段键 = std::span{结构.键}.first(消息字段.size());
-        const auto 根节点 = 结构.键.back();
-        const auto 原根 = 读取消息快照(根节点, 数据);
-        std::set<稳定编码> 成员;
-        if (核验外设消息根字段(原根, 根节点, 字段键[10], true, &成员) != B::已完成)
-            return 完成({S::结构不一致});
-        const auto 候选保护 = 读取外设候选节点组(*会话, 候选,
-            {根节点, 定位.场景节点, 定位.窗口节点, *确认.确认, 正文节点}, 正文节点);
-        const auto 正文项 = std::ranges::find(候选保护, 正文节点, &基础联合节点读取项::查询节点);
-        if (正文项 == 候选保护.end()) return 完成({S::结构不一致});
-        if (!正文项->快照) return 完成({S::入口拒绝});
-        if (取外设候选快照(候选保护, 根节点).结构.字段组 != 原根.结构.字段组
-            || !消息快照相同(取外设候选快照(候选保护, 定位.窗口节点), 原窗口)
-            || !消息快照相同(取外设候选快照(候选保护, 定位.场景节点), 读取消息快照(定位.场景节点, 数据))
-            || !消息快照相同(取外设候选快照(候选保护, *确认.确认), 读取消息快照(*确认.确认, 数据)))
-            return 完成({S::结构不一致});
-
-        const auto 值键 = 读取恢复特征值结构(*预期);
-        if (值键.状态 != V::已读取)
-            return 完成({值键.状态 == V::资源失败 ? S::资源失败 : S::结构不一致});
-        const auto& 候选正文结构 = 正文项->快照->结构;
-        const auto 正文 = 解码外设候选正文(候选正文结构, 值键.解码结构());
-        if (正文->材料 != 新特征值材料{请求.UTF8正文}) return 完成({S::入口拒绝});
-        const auto 基线正文 = 数据.查询完整节点结构(正文节点);
-        if (基线正文.状态 == B::资源失败) return 完成({S::资源失败});
-        if (正式正文) {
-            if (基线正文.状态 != B::已完成 || !基线正文.结构 || 基线正文.结构->节点.编码 != 正文节点
-                || 基线正文.结构->字段组 != 候选正文结构.字段组) return 完成({S::入口拒绝});
-        } else if (基线正文.状态 != B::节点不存在 || 正文节点.值 < 预期->下一个编码()) {
-            return 完成({S::入口拒绝});
-        }
-
-        std::optional<基础节点结构> 同源结构;
-        for (const auto 节点 : 成员) {
-            auto 读回 = 数据.查询完整节点结构(节点);
-            if (读回.状态 == B::资源失败) return 完成({S::资源失败});
-            if (读回.状态 != B::已完成 || !读回.结构 || 读回.结构->节点.编码 != 节点)
-                return 完成({S::结构不一致});
-            const auto 原来源 = 解码外设消息来源(*读回.结构, 字段键, 根节点);
-            if (!新_语言类::严格UTF8字节串有效(原来源.公开宿主会话)
-                || !新_语言类::严格UTF8字节串有效(原来源.对话框标识)) return 完成({S::结构不一致});
-            if (原来源 != 来源) continue;
-            if (同源结构) return 完成({S::结构不一致});
-            同源结构 = std::move(读回.结构);
-        }
-        if (同源结构) {
-            auto 同源消息 = 解码外设消息(*同源结构, 字段键, 根节点, [&](稳定编码 编码) {
-                const auto 读回 = 数据.查询完整节点结构(编码);
-                if (读回.状态 == B::资源失败) throw std::bad_alloc{};
-                if (读回.状态 != B::已完成 || !读回.结构 || 读回.结构->节点.编码 != 编码)
-                    throw std::logic_error("peripheral original body unavailable");
-                return 解码外设候选正文(*读回.结构, 值键.解码结构());
-            });
-            if (前段正文 || 同源消息.场景节点 != 定位.场景节点 || 同源消息.窗口节点 != 定位.窗口节点
-                || 同源消息.正文材料节点 != 正文节点 || 同源消息.UTF8正文 != 请求.UTF8正文
-                || 同源消息.回应消息节点 || 同源消息.接纳会话绑定人) return 完成({S::来源冲突});
-            const auto 消息组 = 读取外设候选节点组(*会话, 候选, {同源消息.消息节点});
-            if (取外设候选快照(消息组, 同源消息.消息节点).结构.字段组 != 同源结构->字段组)
-                return 完成({S::结构不一致});
-            return 完成({S::复用原消息, {}, std::move(同源消息)});
-        }
-
-        基础节点组追加请求 写入;
-        auto& 消息 = 写入.新节点组.emplace_back();
-        消息.字段组 = {{字段键[0], 字段键[11]}, {字段键[1], 根节点}, {字段键[2], 定位.场景节点},
-            {字段键[3], 定位.窗口节点}, {字段键[4], 基础值{来源.公开宿主会话}},
-            {字段键[5], 基础值{来源.对话框标识}}, {字段键[6], 基础值{static_cast<std::int64_t>(来源.方向)}},
-            {字段键[7], 基础值{std::vector<std::uint64_t>{来源.来源序号}}}, {字段键[8], 正文节点},
-            {字段键[9], 基础值{时间.纳秒}}};
-        写入.追加字段组.push_back({根节点, 字段键[10], 基础组内节点引用{0}});
-        for (const auto& 项 : 候选保护) 写入.预期联合节点组.push_back(*项.快照);
-        for (const auto 键 : 字段键.first(12)) 写入.只读预期.节点组.push_back({键});
-        const auto 附加凭据 = 前段正文 ? std::span<const 基础候选节点凭据>{前段正文, 1}
-            : std::span<const 基础候选节点凭据>{};
-        auto [封存状态, 片段] = 会话->封存候选片段(候选, 写入, 附加凭据);
-        if (封存状态 == A::入口拒绝) return 完成({S::入口拒绝});
-        if (封存状态 == A::资源失败) return 完成({S::资源失败});
-        if (封存状态 != A::已完成 || !片段) return 完成({S::结构不一致});
-        新外设消息信息 预期消息{{}, 定位.场景节点, 定位.窗口节点, 正文节点, 来源, 请求.UTF8正文, 时间};
-        return 完成({S::已封存, 新外设候选接收票据{this, 预期, std::move(*片段), 定位, 确认, std::move(预期消息)}});
-    } catch (const std::bad_alloc&) { return 完成({S::资源失败}); }
-    catch (const std::length_error&) { return 完成({S::资源失败}); }
-    catch (...) { return 完成({S::结构不一致}); }
-}
-
-新外设候选接收读回结果 新_外设世界树类::读取候选接收消息(
-    const std::shared_ptr<const 基础持久视图>& 预期, const 基础持久追加候选& 候选,
-    const 新外设候选接收票据& 票据) const noexcept {
-    using S = 新外设候选接收状态;
-    using A = 基础节点组追加状态;
-    using V = 新特征值保护读取状态;
-    if (!预期 || 票据.所有者_ != this || 票据.预期_ != 预期) return {S::入口拒绝};
-    std::shared_ptr<基础持久运行包> 会话;
-    外设持久只读结构 结构;
-    const auto 完成 = [&](新外设候选接收读回结果 结果) noexcept -> 新外设候选接收读回结果 {
-        try {
-            if (会话) {
-                std::lock_guard 锁(外设互斥);
-                if (const auto 失败 = 核验候选接收上下文已加锁(会话, 预期, 候选, 结构.会话 ? &结构 : nullptr))
-                    return {*失败};
-            }
-            return 结果;
-        } catch (...) { return {S::结构不一致}; }
-    };
-    try {
-        会话 = 基础持久运行包::读取已绑定会话(全局基础数据集);
-        {
-            std::lock_guard 锁(外设互斥);
-            if (const auto 失败 = 核验候选接收上下文已加锁(会话, 预期, 候选)) return {*失败};
-            结构 = *持久只读_;
-        }
-        const auto [凭据状态, 凭据] = 会话->读取候选新节点(候选, 票据.片段(), 0);
-        if (凭据状态 == A::资源失败) return 完成({S::资源失败});
-        if (凭据状态 == A::入口拒绝) return 完成({S::入口拒绝});
-        if (凭据状态 != A::已完成 || !凭据 || !有效(凭据->编码())) return 完成({S::结构不一致});
-        const auto 节点 = 凭据->编码();
-        const auto 字段键 = std::span{结构.键}.first(消息字段.size());
-        const auto 确认键 = std::span{结构.键}.subspan(消息字段.size(), 交互确认字段.size());
-        const auto 根节点 = 结构.键.back();
-        const auto 第一次 = 读取外设候选节点组(*会话, 候选, {节点});
-        const auto& 消息结构 = 取外设候选快照(第一次, 节点).结构;
-        const auto 场景 = std::get<稳定编码>(取外设字段(消息结构, 字段键[2]));
-        const auto 窗口 = std::get<稳定编码>(取外设字段(消息结构, 字段键[3]));
-        const auto 正文 = std::get<稳定编码>(取外设字段(消息结构, 字段键[8]));
-        const auto& 原 = 票据.预期消息_;
-        if (场景 != 原.场景节点 || 窗口 != 原.窗口节点 || 正文 != 原.正文材料节点 || !票据.确认_.确认)
-            return 完成({S::结构不一致});
-        const auto 批 = 读取外设候选节点组(*会话, 候选, {节点, 场景, 窗口, 正文, *票据.确认_.确认});
-        if (取外设候选快照(批, 节点).结构.字段组 != 消息结构.字段组) return 完成({S::结构不一致});
-        const auto 定位结构未变 = [&](稳定编码 编码) {
-            const auto 基线 = 读取消息快照(编码, 预期->结构());
-            const auto& 实际 = 取外设候选快照(批, 编码);
-            // 新消息会取得场景和窗口的入向字段引用，归属边和原字段仍保持一致。
-            return 实际.结构.字段组 == 基线.结构.字段组 && 实际.入向外部关系组 == 基线.入向外部关系组
-                && 实际.出向外部关系组 == 基线.出向外部关系组;
-        };
-        if (!定位结构未变(场景) || !定位结构未变(窗口)) return 完成({S::结构不一致});
-        if (!单一外设挂接(读取外设候选挂接(*会话, 候选, 节点, 字段键[10]), 根节点, 节点))
-            return 完成({S::结构不一致});
-
-        const auto 值键 = 读取恢复特征值结构(*预期);
-        if (值键.状态 != V::已读取)
-            return 完成({值键.状态 == V::资源失败 ? S::资源失败 : S::结构不一致});
-        auto 消息 = 解码外设消息(消息结构, 字段键, 根节点, [&](稳定编码 编码) {
-            return 解码外设候选正文(取外设候选快照(批, 编码).结构, 值键.解码结构());
-        });
-        if (消息.来源 != 原.来源 || 消息.UTF8正文 != 原.UTF8正文 || 消息.正式记录时间 != 原.正式记录时间
-            || 消息.回应消息节点 || 消息.对应输出消息节点 || 消息.关联问题
-            || 消息.接纳会话绑定人 || 消息.本窗身份自述语言定义) return 完成({S::结构不一致});
-        const auto& 定位 = 票据.定位_;
-        const auto 确认 = 读取窗口确认结构(定位, 原.来源.公开宿主会话, 原.来源.对话框标识,
-            取外设候选快照(批, 窗口), 确认键,
-            [&](稳定编码 确认节点, 稳定编码 挂接键) {
-                return 单一外设挂接(读取外设候选挂接(*会话, 候选, 确认节点, 挂接键), 窗口, 确认节点);
-            }, [&](稳定编码 确认节点) -> const 基础联合节点快照& { return 取外设候选快照(批, 确认节点); });
-        if (确认.状态 != 新外设事实状态::已完成 || 确认.确认 != 票据.确认_.确认
-            || 确认.场景 != 票据.确认_.场景 || 确认.窗口 != 票据.确认_.窗口
-            || 确认.确认UTC纳秒 != 票据.确认_.确认UTC纳秒) return 完成({S::结构不一致});
-        return 完成({S::已读取, 新外设候选接收读回材料{std::move(消息), 定位, 确认, *凭据}});
-    } catch (const std::bad_alloc&) { return 完成({S::资源失败}); }
-    catch (const std::length_error&) { return 完成({S::资源失败}); }
-    catch (...) { return 完成({S::结构不一致}); }
-}
-
-新外设候选入站准备结果 新_外设世界树类::准备候选入站材料(
-    const std::shared_ptr<const 基础持久视图>& 原视图, const 新外设候选入站请求& 请求) const noexcept {
-    using S = 新外设候选接收状态;
-    using P = 基础持久状态;
-    using A = 基础节点组追加状态;
-    using V = 新特征值保护读取状态;
-    using D = 新特征值快照解码状态;
-    if (!原视图 || !合法候选接收输入(请求.定位, 请求.来源, 请求.UTF8正文, 请求.接收时间,
-            请求.回应输出, 请求.接纳会话绑定人)) return {S::入口拒绝};
-
-    std::shared_ptr<基础持久运行包> 会话;
-    std::unique_ptr<基础持久追加候选> 候选;
-    外设持久只读结构 结构;
-    const auto 已失效 = [&]() noexcept -> std::optional<S> {
-        if (!会话) return std::nullopt;
-        try {
-            std::lock_guard 锁(外设互斥);
-            if (会话->读取() != 原视图 || 基础持久运行包::读取已绑定会话(全局基础数据集) != 会话
-                || (结构.会话 && (!持久只读_ || *持久只读_ != 结构))) return S::前提已变化;
-            if (持久开窗发布未决_) return S::发布结果未知;
-            if (候选) return 核验候选接收上下文已加锁(会话, 原视图, *候选, &结构);
-        } catch (...) { return S::结构不一致; }
-        return std::nullopt;
-    };
-    const auto 失败 = [&](S 状态) -> 新外设候选入站准备结果 {
-        // 阶段追加失败会关闭候选，保留该阶段实际返回的资源或结构错误。
-        const auto 错误 = 已失效();
-        return {错误 && *错误 != S::入口拒绝 ? *错误 : 状态};
-    };
-    try {
-        会话 = 基础持久运行包::读取已绑定会话(全局基础数据集);
-        {
-            std::lock_guard 锁(外设互斥);
-            if (!会话 || !持久只读_ || 持久只读_->会话 != 会话.get()) return {S::未绑定};
-            if (会话->读取() != 原视图) return {S::前提已变化};
-            if (持久开窗发布未决_) return {S::发布结果未知};
-            结构 = *持久只读_;
-        }
-        auto [开始状态, 新候选] = 会话->开始追加候选(原视图);
-        if (开始状态 == P::资源失败) return 失败(S::资源失败);
-        if (开始状态 == P::前提已变化) return 失败(S::前提已变化);
-        if (开始状态 != P::已读取 || !新候选) return 失败(S::结构不一致);
-        候选 = std::move(新候选);
-        if (const auto 错误 = 已失效()) return {*错误};
-
-        const auto& 值服务 = 服务_.特征值服务;
-        const auto [正文状态, 正文引用] = 取得候选入站原始值(*会话, *候选,
-            值服务.准备候选原始值(原视图, *候选, 材料物理类型::UTF8字符串, 新特征值材料{请求.UTF8正文}));
-        if (正文状态 != S::已读取) return 失败(正文状态);
-        if (!正文引用) return 失败(S::结构不一致);
-
-        auto 消息准备 = 准备候选接收消息(原视图, *候选,
-            {请求.定位, 请求.来源, 请求.UTF8正文, 请求.接收时间, *正文引用, 请求.回应输出, 请求.接纳会话绑定人});
-        if (消息准备.状态 == S::复用原消息) {
-            if (!消息准备.原消息 || 消息准备.票据) return 失败(S::结构不一致);
-            if (const auto 错误 = 已失效()) return {*错误};
-            return {S::复用原消息, {}, std::move(消息准备.原消息)};
-        }
-        if (消息准备.状态 != S::已封存)
-            return 失败(消息准备.状态 == S::已读取 ? S::结构不一致 : 消息准备.状态);
-        if (!消息准备.票据 || 消息准备.原消息) return 失败(S::结构不一致);
-        const auto 追加消息 = 会话->追加候选阶段(*候选, std::span{&消息准备.票据->片段(), 1});
-        if (追加消息 == A::资源失败) return 失败(S::资源失败);
-        if (追加消息 != A::已完成) return 失败(S::结构不一致);
-        auto 消息读回 = 读取候选接收消息(原视图, *候选, *消息准备.票据);
-        if (消息读回.状态 != S::已读取)
-            return 失败(消息读回.状态 == S::已封存 || 消息读回.状态 == S::复用原消息 || 消息读回.状态 == S::入口拒绝
-                ? S::结构不一致 : 消息读回.状态);
-        if (!消息读回.材料 || !消息读回.材料->定位.接收消息特征
-            || 消息读回.材料->凭据.编码() != 消息读回.材料->消息.消息节点) return 失败(S::结构不一致);
-
-        const auto& 新消息 = 消息读回.材料->消息;
-        const auto 接收集合特征 = *消息读回.材料->定位.接收消息特征;
-        新持久状态来源特征 F;
-        const auto 读取F = 服务_.特征服务.读取持久状态来源特征(*原视图, 接收集合特征, F);
-        if (读取F == P::资源失败) return 失败(S::资源失败);
-        if (读取F == P::前提已变化) return 失败(S::前提已变化);
-        if (读取F != P::已读取 || F.存在 != 新消息.窗口节点 || F.类型根 != 结构.消息类型[0]
-            || F.材料类型 != 特征概念材料物理类型::U64数组 || !F.当前值) return 失败(S::结构不一致);
-        const auto* 旧集合值 = std::get_if<稳定编码>(&*F.当前值);
-        if (!旧集合值 || !有效(*旧集合值)) return 失败(S::结构不一致);
-
-        const auto 值键 = 读取恢复特征值结构(*原视图);
-        if (值键.状态 == V::资源失败) return 失败(S::资源失败);
-        if (值键.状态 != V::已读取) return 失败(S::结构不一致);
-        const auto 解码键 = 值键.解码结构();
-        const auto& 数据 = 原视图->结构();
-        const auto 旧值结构 = 读取外设基线节点(数据, *旧集合值);
-        if (旧值结构.字段组.size() != 3) return 失败(S::结构不一致);
-        const auto 旧值 = 新_特征值类::解码特征值快照(旧值结构, 解码键);
-        if (旧值.状态 != D::已解码 || !旧值.信息 || 旧值.信息->节点 != *旧集合值
-            || 旧值.信息->物理类型 != 材料物理类型::U64数组) return 失败(S::结构不一致);
-        const auto* 旧数组 = std::get_if<std::vector<std::uint64_t>>(&旧值.信息->材料);
-        if (!旧数组 || !std::is_sorted(旧数组->begin(), 旧数组->end())
-            || std::adjacent_find(旧数组->begin(), 旧数组->end()) != 旧数组->end()) return 失败(S::结构不一致);
-
-        const bool 首收集合 = 旧数组->empty();
-        const auto 字段键 = std::span{结构.键}.first(消息字段.size());
-        const auto 根 = 结构.键.back();
-        std::set<std::uint64_t> 旧来源序号;
-        for (const auto 码 : *旧数组) {
-            const 稳定编码 节点{码};
-            if (!有效(节点) || !单一外设挂接(数据.查询目标字段(节点, 字段键[10]), 根, 节点))
-                return 失败(S::结构不一致);
-            const auto 成员 = 解码外设消息(读取外设基线节点(数据, 节点), 字段键, 根, [&](稳定编码 正文) {
-                return 解码外设候选正文(读取外设基线节点(数据, 正文), 解码键);
-            });
-            if (成员.来源.方向 != 新外设消息方向::接收 || 成员.来源.公开宿主会话 != 新消息.来源.公开宿主会话
-                || 成员.来源.对话框标识 != 新消息.来源.对话框标识 || 成员.场景节点 != 新消息.场景节点
-                || 成员.窗口节点 != 新消息.窗口节点 || !旧来源序号.insert(成员.来源.来源序号).second)
-                return 失败(S::结构不一致);
-        }
-        auto 编码组 = *旧数组;
-        const auto 新码 = 新消息.消息节点.值;
-        const auto 插入点 = std::lower_bound(编码组.begin(), 编码组.end(), 新码);
-        if (!新码 || (插入点 != 编码组.end() && *插入点 == 新码)) return 失败(S::结构不一致);
-        编码组.insert(插入点, 新码);
-        const 新特征值材料 集合原值{std::move(编码组)};
-        std::optional<新候选保持节点来源> 集合来源;
-        auto [集合状态, 集合引用] = 取得候选入站原始值(*会话, *候选,
-            值服务.准备候选原始值(原视图, *候选, 材料物理类型::U64数组, 集合原值), &集合来源);
-        if (集合状态 != S::已读取) return 失败(集合状态);
-        if (!集合引用) return 失败(S::结构不一致);
-        const auto 集合节点 = std::holds_alternative<稳定编码>(*集合引用)
-            ? std::get<稳定编码>(*集合引用) : std::get<基础候选节点凭据>(*集合引用).编码();
-        const auto 批 = 读取外设候选节点组(*会话, *候选, {集合节点, 接收集合特征});
-        const auto& 新值结构 = 取外设候选快照(批, 集合节点).结构;
-        const auto 新值 = 新_特征值类::解码特征值快照(新值结构, 解码键);
-        if (新值结构.字段组.size() != 3 || 新值.状态 != D::已解码 || !新值.信息 || 新值.信息->节点 != 集合节点
-            || 新值.信息->物理类型 != 材料物理类型::U64数组 || 新值.信息->材料 != 集合原值
-            || !消息快照相同(取外设候选快照(批, 接收集合特征), 读取消息快照(接收集合特征, 数据)))
-            return 失败(S::结构不一致);
-        std::vector<稳定编码> 完整成员;
-        const auto& 完整数组 = std::get<std::vector<std::uint64_t>>(集合原值);
-        完整成员.reserve(完整数组.size());
-        for (const auto 码 : 完整数组) 完整成员.push_back({码});
-
-        using H = 新候选消息集合保持状态;
-        const auto 映射保持失败 = [](H 状态) {
-            switch (状态) {
-            case H::未安装: return S::保持未安装;
-            case H::前提已变化: return S::前提已变化;
-            case H::资源失败: return S::资源失败;
-            default: return S::结构不一致;
-            }
-        };
-        const auto& 概念 = 服务_.特征概念服务;
-        const auto 保持准备 = 概念.准备候选消息集合保持(原视图, *候选,
-            {*旧集合值, 集合节点, 新消息.消息节点, 完整成员, {消息准备.票据->片段(), 0}, 集合来源});
-        外设候选值引用 保持记录;
-        if (保持准备.状态 == H::已复用基线) {
-            if (首收集合 || !保持准备.既有记录 || !有效(*保持准备.既有记录) || 保持准备.新记录片段)
-                return 失败(S::结构不一致);
-            保持记录 = *保持准备.既有记录;
-        } else if (保持准备.状态 == H::已封存) {
-            if (!保持准备.新记录片段 || 保持准备.既有记录) return 失败(S::结构不一致);
-            const auto 追加 = 会话->追加候选阶段(*候选, std::span{&*保持准备.新记录片段, 1});
-            if (追加 == A::资源失败) return 失败(S::资源失败);
-            if (追加 != A::已完成) return 失败(S::结构不一致);
-            const auto 读保持 = 概念.读取候选消息集合保持(原视图, *候选,
-                集合节点, 完整成员, *保持准备.新记录片段);
-            if (读保持.状态 != H::已读取) return 失败(映射保持失败(读保持.状态));
-            if (!读保持.凭据 || !有效(读保持.凭据->编码())) return 失败(S::结构不一致);
-            保持记录 = *读保持.凭据;
-        } else {
-            return 失败(映射保持失败(保持准备.状态));
-        }
-        if (const auto 错误 = 已失效()) return {*错误};
-        const auto* 前段正文 = std::get_if<基础候选节点凭据>(&*正文引用);
-        const auto 正文节点 = 前段正文 ? 前段正文->编码() : std::get<稳定编码>(*正文引用);
-        const auto& 定位 = 消息读回.材料->定位;
-        if (正文节点 != 新消息.正文材料节点 || 定位.窗口节点 != 新消息.窗口节点)
-            return 失败(S::结构不一致);
-        auto 顶层特征 = 服务_.特征服务.采用候选接收顶层特征(原视图, *候选, {
-            新消息.窗口节点, 新消息.消息节点,
-            {{{定位.接收数量特征, 结构.类型[2]}, {定位.接收内容特征, 结构.类型[3]},
-                {接收集合特征, 结构.消息类型[0]}}},
-            *正文引用, *集合引用, *旧集合值, 请求.UTF8正文, 完整成员});
-        if (顶层特征.状态 == P::资源失败) return 失败(S::资源失败);
-        if (顶层特征.状态 == P::前提已变化) return 失败(S::前提已变化);
-        if (顶层特征.状态 == P::入口拒绝) return 失败(S::入口拒绝);
-        if (顶层特征.状态 != P::已读取 || !顶层特征.材料) return 失败(S::结构不一致);
-        auto 归组 = 服务_.特征服务.准备候选接收特征归组(原视图, *候选, *顶层特征.材料);
-        if (归组.状态 == P::资源失败) return 失败(S::资源失败);
-        if (归组.状态 == P::前提已变化) return 失败(S::前提已变化);
-        if (归组.状态 == P::入口拒绝) return 失败(S::入口拒绝);
-        if (归组.状态 != P::已读取 || !归组.材料) return 失败(S::结构不一致);
-        const auto 映射候选状态 = [](P 状态) {
-            switch (状态) {
-            case P::资源失败: return S::资源失败;
-            case P::前提已变化: return S::前提已变化;
-            case P::入口拒绝: return S::入口拒绝;
-            default: return S::结构不一致;
-            }
-        };
-        std::optional<新候选首次正文具体概念材料> 首次正文概念;
-        const auto& 正文特征 = 顶层特征.材料->特征组[1];
-        if (!正文特征.原当前值) {
-            const auto& 正文组 = 归组.材料->父项[1];
-            const 特征概念值域 正文域{std::vector<稳定编码>{正文节点}};
-            if (正文特征.原特征概念 != 正文特征.类型根 || 正文特征.当前值 != 新特征准确值{正文节点}
-                || 正文特征.历史聚合 != 正文域 || 正文组.父聚合 != 正文域
-                || 正文组.父特征 != 正文特征.特征 || 正文组.类型根 != 正文特征.类型根
-                || 正文组.原特征概念 != 正文特征.原特征概念
-                || 正文组.状态 != 新候选接收归组状态::保持父实例 || !正文组.子项.empty() || 正文组.本次接收子项
-                || 顶层特征.材料->原消息 != 新消息.消息节点 || 归组.材料->原消息 != 新消息.消息节点
-                || 顶层特征.材料->窗口 != 新消息.窗口节点 || 归组.材料->窗口 != 新消息.窗口节点)
-                return 失败(S::结构不一致);
-            auto 具体 = 概念.采用候选首次正文具体概念(原视图, *候选, 正文特征.类型根, *正文引用);
-            if (具体.状态 != P::已读取 || !具体.材料) return 失败(映射候选状态(具体.状态));
-            auto 绑定 = 服务_.特征服务.封存候选首次正文特征概念绑定(原视图, *候选, *顶层特征.材料, *具体.材料);
-            if (绑定.状态 != P::已读取 || !绑定.片段) return 失败(映射候选状态(绑定.状态));
-            auto 减少 = 概念.封存候选首次正文类型引用减少(原视图, *候选, *具体.材料);
-            if (减少.状态 != P::已读取 || !减少.片段) return 失败(映射候选状态(减少.状态));
-            const std::array 片段{std::move(*绑定.片段), std::move(*减少.片段)};
-            const auto 追加 = 会话->追加候选阶段(*候选, 片段);
-            if (追加 == A::资源失败) return 失败(S::资源失败);
-            if (追加 != A::已完成) return 失败(S::结构不一致);
-            const auto 特征读回 = 服务_.特征服务.读取候选首次正文特征概念绑定(
-                原视图, *候选, *顶层特征.材料, *具体.材料);
-            if (特征读回 != P::已读取) return 失败(映射候选状态(特征读回));
-            const auto 计数读回 = 概念.读取候选首次正文概念绑定计数(原视图, *候选, *具体.材料);
-            if (计数读回 != P::已读取) return 失败(映射候选状态(计数读回));
-            const auto 正文读回组 = 读取外设候选节点组(*会话, *候选, {正文节点});
-            const auto 正文读回 = 解码外设候选正文(取外设候选快照(正文读回组, 正文节点).结构, 解码键);
-            if (!正文读回 || 正文读回->材料 != 新特征值材料{请求.UTF8正文}) return 失败(S::结构不一致);
-            首次正文概念 = std::move(具体.材料);
-        }
-        bool 首次数量布局待接续 = false;
-        std::optional<新候选首次数量概念材料> 首次数量概念;
-        std::optional<新候选首次数量子特征材料> 首次数量子特征;
-        std::optional<新候选首次数量EC项待同步> 首次数量EC项待同步;
-        std::optional<新候选首次数量EC项保护> 首次数量原项;
-        std::optional<稳定编码> 窗口专属概念;
-        const auto 读取窗口专属概念 = [&]() -> S {
-            const auto 身份 = 服务_.存在服务.读取存在身份保护(新消息.窗口节点);
-            using B = 基础结构操作状态;
-            if (身份.前提已变化) return S::前提已变化;
-            if (身份.状态 == B::资源失败) return S::资源失败;
-            if (身份.状态 == B::节点不存在) return S::窗口未找到;
-            if (身份.状态 != B::已完成 || !身份.信息 || 身份.信息->存在节点 != 新消息.窗口节点
-                || 身份.预期节点组.empty()) return S::结构不一致;
-            for (const auto& 保护 : 身份.预期节点组)
-                if (!消息快照相同(保护, 读取消息快照(保护.结构.节点.编码, 数据)))
-                    return S::前提已变化;
-            窗口专属概念 = 身份.信息->专属存在概念节点;
-            return S::已读取;
-        };
-        const auto& 数量 = 顶层特征.材料->特征组[0];
-        if (数量.原当前值 == 新特征准确值{std::int64_t{0}}) {
-            const auto [关系状态, 原关系] = 服务_.特征服务.读取候选首次接收数量原概念关系(
-                原视图, *候选, *顶层特征.材料, *归组.材料);
-            if (关系状态 != P::已读取 || !原关系) return 失败(映射候选状态(关系状态));
-            const auto 身份状态 = 读取窗口专属概念();
-            if (身份状态 != S::已读取) return 失败(身份状态);
-            const auto [项状态, 原项] = 服务_.存在概念服务.读取候选首次接收数量EC项(
-                原视图, *候选, 新消息.窗口节点, *窗口专属概念, 数量.类型根, 数量.原特征概念);
-            if (项状态 != P::已读取 || !原项) return 失败(映射候选状态(项状态));
-            首次数量原项 = *原项;
-            const 新候选首次数量概念输入 输入{新消息.窗口节点, 数量.特征, 数量.类型根,
-                数量.原特征概念, *原关系, 原项->具体概念关系};
-            auto 采用 = 概念.采用候选首次接收数量概念(原视图, *候选, 输入);
-            if (采用.状态 != P::已读取) return 失败(映射候选状态(采用.状态));
-            if (采用.布局待接续) {
-                if (采用.材料) return 失败(S::结构不一致);
-                首次数量布局待接续 = true;
-            } else {
-                if (!采用.材料) return 失败(S::结构不一致);
-                auto 子特征 = 服务_.特征服务.采用候选首次接收数量子特征(
-                    原视图, *候选, *顶层特征.材料, *归组.材料, *采用.材料);
-                if (子特征.状态 != P::已读取 || !子特征.材料) return 失败(映射候选状态(子特征.状态));
-                const auto 读回 = 概念.读取候选首次接收数量概念(原视图, *候选, 输入, *采用.材料);
-                if (读回 != P::已读取) return 失败(映射候选状态(读回));
-                if (!采用.材料->原位扩大)
-                    首次数量EC项待同步 = 新候选首次数量EC项待同步{
-                        *原项, 数量.原特征概念, 采用.材料->具体概念组[0].节点};
-                首次数量概念 = std::move(采用.材料);
-                首次数量子特征 = std::move(子特征.材料);
-            }
-        }
-        std::optional<新候选窗EC映射材料> 首收窗EC映射;
-        auto 实际集合特征概念 = F.当前概念;
-        if (首次正文概念 || 首次数量概念 || 首收集合) {
-            if (!窗口专属概念) {
-                const auto 身份状态 = 读取窗口专属概念();
-                if (身份状态 != S::已读取) return 失败(身份状态);
-            }
-            const auto 类型组 = 窗口类型组(结构.类型, 结构.消息类型, 结构.输出队列类型);
-            const std::array<std::optional<稳定编码>, 7> 特征组{定位.接收数量特征, 定位.接收内容特征,
-                定位.发送数量特征, 定位.发送内容特征, 定位.接收消息特征, 定位.发送消息特征, 定位.输出队列特征};
-            std::array<新候选接收顶层特征项, 7> 角色组{};
-            for (std::size_t i = 0; i < 类型组.size(); ++i) {
-                if (!特征组[i]) return 失败(S::结构不一致);
-                角色组[i] = {*特征组[i], 类型组[i]};
-            }
-            const auto [投影状态, 投影] = 服务_.特征服务.读取候选窗EC顶层投影(
-                原视图, *候选, 新消息.窗口节点, 角色组);
-            if (投影状态 != P::已读取 || !投影) return 失败(映射候选状态(投影状态));
-            std::optional<新候选窗EC项更新依据> 正文依据, 数量依据;
-            if (首次正文概念)
-                正文依据 = 新候选窗EC项更新依据{正文特征.类型根, 正文特征.原特征概念,
-                    首次正文概念->具体概念, {}, 首次正文概念->新概念凭据};
-            if (首次数量概念) {
-                if (!首次数量原项) return 失败(S::结构不一致);
-                if (首次数量EC项待同步) {
-                    const auto& 待同步 = *首次数量EC项待同步;
-                    数量依据 = 新候选窗EC项更新依据{数量.类型根, 待同步.原具体概念,
-                        待同步.最终具体概念, 待同步.原项, {}};
-                } else {
-                    数量依据 = 新候选窗EC项更新依据{数量.类型根, 数量.原特征概念,
-                        数量.原特征概念, 首次数量原项, {}};
-                }
-            }
-            新候选窗EC映射结果 同步{};
-            if (首收集合) {
-                using U = 新候选首收集合未闭合原因;
-                const auto 待闭合 = [&](U 原因) -> 新外设候选入站准备结果 {
-                    if (const auto 状态 = 已失效()) return {*状态};
-                    return {S::首收集合待闭合, {}, {}, 原因};
-                };
-                const auto* 保持凭据 = std::get_if<基础候选节点凭据>(&保持记录);
-                if (!保持凭据 || !保持准备.新记录片段) return 失败(S::结构不一致);
-                const 新候选首收集合事实 事实{新消息.窗口节点, 新消息.场景节点, 新消息.消息节点,
-                    *旧集合值, 集合节点, 保持凭据->编码(), {消息准备.票据->片段(), 0},
-                    {*保持准备.新记录片段, 0}, 集合来源};
-                const auto [F状态, 集合F] = 服务_.特征服务.读取候选首收集合F(原视图, *候选, 事实, *顶层特征.材料);
-                if (F状态 != P::已读取 || !集合F) return 失败(映射候选状态(F状态));
-                const auto [EC状态, 原EC项] = 服务_.存在概念服务.读取候选首收集合EC项(
-                    原视图, *候选, 事实.窗口, *窗口专属概念, 集合F->类型根, 集合F->原概念);
-                if (EC状态 != P::已读取 || !原EC项) return 失败(映射候选状态(EC状态));
-                const auto 层级 = 概念.准备候选首收集合FC层级(原视图, *候选, 事实, *集合F, *原EC项);
-                if (层级.状态 == P::材料不完整 && 层级.未闭合 != U::无 && !层级.材料)
-                    return 待闭合(层级.未闭合);
-                if (层级.状态 != P::已读取 || !层级.材料 || 层级.未闭合 != U::无)
-                    return 失败(映射候选状态(层级.状态));
-                const auto& 集合FC = *层级.材料;
-                基础节点组追加请求 合组;
-                std::vector<基础候选节点凭据> 凭据;
-                auto 状态 = 概念.准备候选首收集合FC定稿(原视图, *候选, 事实, *集合F, *原EC项, 集合FC, 合组, 凭据);
-                if (状态 != P::已读取) return 失败(映射候选状态(状态));
-                状态 = 服务_.特征服务.准备候选首收集合F改挂(原视图, *候选, 事实, *集合F, 集合FC, 合组);
-                if (状态 != P::已读取) return 失败(映射候选状态(状态));
-                auto [准备状态, 准备] = 服务_.存在概念服务.准备候选首收窗EC映射(
-                    原视图, *候选, *窗口专属概念, *投影, 正文依据, 数量依据, &*集合F, &集合FC, &*原EC项, 合组, 凭据);
-                if (准备状态 != P::已读取 || !准备) return 失败(映射候选状态(准备状态));
-                if (!准备->预期结果.待解除语义上位.empty()) return 待闭合(U::存在概念语义上位待解除);
-
-                std::map<稳定编码, 基础联合节点快照> 保护;
-                for (const auto& 快照 : 合组.预期联合节点组) {
-                    const auto [项, 新增] = 保护.emplace(快照.结构.节点.编码, 快照);
-                    if (!新增 && !消息快照相同(项->second, 快照)) return 失败(S::结构不一致);
-                }
-                std::set<稳定编码> 需凭据;
-                const auto 持有 = [&](稳定编码 节点) {
-                    if (!数据.查询节点(节点)) 需凭据.insert(节点);
-                };
-                const auto 持有内容 = [&](const auto& 内容) {
-                    if (const auto* 节点 = std::get_if<稳定编码>(&内容)) 持有(*节点);
-                };
-                合组.预期联合节点组.clear();
-                for (const auto& [节点, 快照] : 保护) {
-                    持有(节点);
-                    合组.预期联合节点组.push_back(快照);
-                }
-                for (const auto& 项 : 合组.只读预期.节点组) 持有(项.编码);
-                for (const auto& 项 : 合组.追加字段组) {
-                    持有(项.所属节点);
-                    持有(项.字段节点);
-                    持有内容(项.内容);
-                }
-                std::map<稳定编码, const 基础字段关系*> 原字段组;
-                for (const auto& [节点, 快照] : 保护)
-                    for (const auto& 字段 : 快照.结构.字段组) 原字段组.emplace(字段.编码, &字段);
-                for (const auto& 项 : 合组.替换字段组) {
-                    const auto 字段 = 原字段组.find(项.字段关系);
-                    if (字段 == 原字段组.end()) return 失败(S::结构不一致);
-                    持有(字段->second->字段节点);
-                    持有内容(字段->second->内容);
-                    持有内容(项.新内容);
-                }
-                if (!合组.新节点组.empty() || !合组.追加外部关系组.empty()) return 失败(S::结构不一致);
-                std::vector<基础候选节点凭据> 实际凭据;
-                for (const auto& 项 : 凭据)
-                    if (需凭据.erase(项.编码())) 实际凭据.push_back(项);
-                if (!需凭据.empty()) return 失败(S::结构不一致);
-                if (const auto 错误 = 已失效()) return {*错误};
-                const auto [封存, 片段] = 会话->封存候选片段(*候选, 合组, 实际凭据);
-                if (封存 == A::资源失败) return 失败(S::资源失败);
-                if (封存 != A::已完成 || !片段) return 失败(S::结构不一致);
-                const auto 应用 = 会话->追加候选阶段(*候选, std::span{&*片段, 1});
-                if (应用 == A::资源失败) return 失败(S::资源失败);
-                if (应用 != A::已完成) return 失败(S::结构不一致);
-                状态 = 服务_.特征服务.读取候选首收集合F改挂(原视图, *候选, 事实, *集合F, 集合FC);
-                if (状态 != P::已读取) return 失败(映射候选状态(状态));
-                状态 = 概念.读取候选首收集合FC定稿(原视图, *候选, 事实, *集合F, *原EC项, 集合FC);
-                if (状态 != P::已读取) return 失败(映射候选状态(状态));
-                同步 = 服务_.存在概念服务.读取候选首收窗EC映射(原视图, *候选, *准备);
-                if (同步.状态 == P::已读取 && (!同步.材料 || !同步.材料->集合项已同步))
-                    return 失败(S::结构不一致);
-                实际集合特征概念 = 集合FC.最终概念;
-            } else {
-                同步 = 服务_.存在概念服务.同步候选首次接收窗EC映射(
-                    原视图, *候选, *窗口专属概念, *投影, 正文依据, 数量依据);
-            }
-            if (同步.状态 != P::已读取 || !同步.材料) return 失败(映射候选状态(同步.状态));
-            if (同步.材料->数量项已同步) 首次数量EC项待同步.reset();
-            首收窗EC映射 = std::move(同步.材料);
-        }
-        std::optional<新候选首次正文状态材料> 首次正文状态;
-        std::optional<新候选正文已核未知前态> 正文已核未知前态;
-        std::optional<新候选首次正文状态输入> 正文状态输入;
-        if (首次正文概念 && 首收窗EC映射 && 首收窗EC映射->正文项已同步) {
-            if (正文特征.原当前值 || !窗口专属概念 || 首收窗EC映射->窗口 != 新消息.窗口节点
-                || 首收窗EC映射->专属存在概念 != *窗口专属概念 || !首收窗EC映射->待解除语义上位.empty()
-                || 新消息.场景节点 != 定位.场景节点 || 正文节点 != 新消息.正文材料节点
-                || 首次正文概念->正文值 != 正文节点) return 失败(S::结构不一致);
-            正文状态输入 = 新候选首次正文状态输入{
-                新消息.窗口节点, 新消息.场景节点, 新消息.消息节点, 新消息.正式记录时间, *正文引用};
-        }
-        const bool 数量可采用 = 首次数量概念 && 首次数量子特征 && 首收窗EC映射 && 首收窗EC映射->数量项已同步
-            && !首次数量布局待接续 && !首次数量EC项待同步;
-        if (数量可采用 && (!窗口专属概念 || 首收窗EC映射->窗口 != 新消息.窗口节点
-            || 首收窗EC映射->专属存在概念 != *窗口专属概念 || !首收窗EC映射->待解除语义上位.empty()
-            || 数量.原当前值 != 新特征准确值{std::int64_t{0}} || 数量.当前值 != 新特征准确值{std::int64_t{1}}
-            || 首次数量子特征->父特征 != 数量.特征
-            || 首次数量子特征->最终父概念 != 首次数量概念->具体概念组[0].节点))
-            return 失败(S::结构不一致);
-        P 数量动态状态 = P::无变化;
-        std::optional<新候选首次数量动态材料> 数量动态;
-        if (正文状态输入 || 数量可采用) {
-            auto 状态 = 场景_.采用候选首次接收状态与数量动态(原视图, *候选, 结构.根,
-                {新消息.窗口节点, 新消息.场景节点, 新消息.消息节点, 新消息.正式记录时间},
-                *顶层特征.材料, 正文状态输入 ? &*正文状态输入 : nullptr,
-                正文状态输入 ? &*首次正文概念 : nullptr, 数量可采用 ? &*首次数量子特征 : nullptr);
-            if (状态.状态 != P::已读取) return 失败(映射候选状态(状态.状态));
-            if ((状态.正文.has_value() && 状态.正文已核未知前态.has_value())
-                || (状态.正文.has_value() || 状态.正文已核未知前态.has_value()) != 正文状态输入.has_value()
-                || 状态.数量动态.has_value() != (状态.数量动态状态 == P::已读取)
-                || (状态.数量动态状态 != P::无变化) != 数量可采用)
-                return 失败(S::结构不一致);
-            首次正文状态 = std::move(状态.正文);
-            正文已核未知前态 = std::move(状态.正文已核未知前态);
-            数量动态状态 = 状态.数量动态状态;
-            数量动态 = std::move(状态.数量动态);
-        }
-        if (const auto 错误 = 已失效()) return {*错误};
-        return {S::已读取, 新外设候选入站材料{原视图, std::move(候选), std::move(*消息读回.材料),
-            接收集合特征, 实际集合特征概念, F.类型根, *旧集合值, std::move(完整成员), std::move(*集合引用),
-            std::move(保持记录), *正文引用, std::move(*顶层特征.材料), std::move(*归组.材料),
-            std::move(首次正文概念), 首次数量布局待接续, std::move(首次数量概念),
-            std::move(首次数量子特征), std::move(首次数量EC项待同步), std::move(首收窗EC映射),
-            std::move(首次正文状态), std::move(正文已核未知前态), 数量动态状态, std::move(数量动态)}};
-    } catch (const std::bad_alloc&) { return 失败(S::资源失败); }
-    catch (const std::length_error&) { return 失败(S::资源失败); }
-    catch (...) { return 失败(S::结构不一致); }
-}
-
 std::optional<稳定编码> 新_外设世界树类::获取输出队列特征类型() const noexcept {
     try {
         std::lock_guard 锁(外设互斥);
-        if (持久只读_) {
-            const auto 会话 = 基础持久运行包::读取已绑定会话(全局基础数据集);
-            if (!会话 || 会话.get() != 持久只读_->会话 || !会话->读取()) return {};
-            return 持久只读_->输出队列类型;
-        }
         if (!有效(外设根)) return std::nullopt;
         if (!有效(输出队列类型)) throw std::runtime_error("peripheral output queue type unavailable");
         const auto 读取 = 服务_.特征概念服务.读取特征概念定义保护(输出队列类型);
@@ -1762,11 +483,6 @@ std::optional<稳定编码> 新_外设世界树类::获取输出队列特征类�
 
 std::optional<稳定编码> 新_外设世界树类::获取接收消息特征类型() const noexcept {
     std::lock_guard lock(外设互斥);
-    if (持久只读_) {
-        const auto 会话 = 基础持久运行包::读取已绑定会话(全局基础数据集);
-        if (!会话 || 会话.get() != 持久只读_->会话 || !会话->读取()) return {};
-        return 持久只读_->消息类型[0];
-    }
     if (!有效(外设根)) return std::nullopt;
     if (!有效(消息类型[0]))
         工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"读取接收消息类型", L"外设根已初始化但接收消息类型缺失");
@@ -2000,7 +716,7 @@ std::pair<稳定编码, std::optional<稳定编码>> 新_外设世界树类::区
     const auto 读取成员角色 = [&](稳定编码 存在节点) {
         const auto 存在材料 = 服务_.存在服务.获取存在(存在节点);
         if (!存在材料) throw std::runtime_error("peripheral dialogue member unreadable");
-        std::vector<新持久外设特征头> 特征组;
+        std::vector<新外设顶层特征头> 特征组;
         特征组.reserve(存在材料->特征节点组.size());
         for (const auto 特征节点 : 存在材料->特征节点组) {
             const auto 特征 = 服务_.特征服务.获取特征(特征节点);
@@ -2038,7 +754,7 @@ std::pair<稳定编码, std::optional<稳定编码>> 新_外设世界树类::区
         || 存在材料->特征节点组.size() < 2 || 存在材料->特征节点组.size() > 7
         || !存在材料->子存在节点组.empty())
         throw std::runtime_error("peripheral window structure incomplete");
-    std::vector<新持久外设特征头> 特征组;
+    std::vector<新外设顶层特征头> 特征组;
     特征组.reserve(存在材料->特征节点组.size());
     for (const auto 特征节点 : 存在材料->特征节点组) {
         const auto 特征 = 服务_.特征服务.获取特征(特征节点);
@@ -2096,13 +812,6 @@ std::optional<新外设对话框来源> 新_外设世界树类::读取对话框�
     if (!有效(窗口节点)) return std::nullopt;
     try {
         std::lock_guard 锁(外设互斥);
-        if (持久只读_) {
-            auto [状态, 窗口组] = 读取持久窗口组已加锁();
-            if (状态 != 基础持久状态::已读取) throw std::runtime_error("persistent peripheral source read failed");
-            for (auto& 项 : 窗口组)
-                if (项.来源.定位.窗口节点 == 窗口节点) return std::move(项.来源);
-            return {};
-        }
         if (!有效(外设根)) return std::nullopt;
         const auto 根 = 场景_.获取场景(外设根);
         if (!根) throw std::runtime_error("peripheral root unreadable");
@@ -2127,14 +836,6 @@ std::optional<新外设对话框来源> 新_外设世界树类::读取对话框�
 std::vector<稳定编码> 新_外设世界树类::列出交互场景() const noexcept {
     try {
         std::lock_guard 锁(外设互斥);
-        if (持久只读_) {
-            const auto [状态, 窗口组] = 读取持久窗口组已加锁();
-            if (状态 != 基础持久状态::已读取) throw std::runtime_error("persistent peripheral scene list failed");
-            std::vector<稳定编码> 场景组;
-            场景组.reserve(窗口组.size());
-            for (const auto& 项 : 窗口组) 场景组.push_back(项.来源.定位.场景节点);
-            return 场景组;
-        }
         if (!有效(外设根)) return {};
         const auto 根 = 场景_.获取场景(外设根);
         if (!根) throw std::runtime_error("peripheral root unreadable");
@@ -2155,13 +856,6 @@ std::optional<新外设交互场景读取> 新_外设世界树类::按场景读�
     if (!有效(场景节点)) return std::nullopt;
     try {
         std::lock_guard 锁(外设互斥);
-        if (持久只读_) {
-            auto [状态, 窗口组] = 读取持久窗口组已加锁(场景节点);
-            if (状态 != 基础持久状态::已读取 || 窗口组.size() > 1)
-                throw std::runtime_error("persistent peripheral scene read failed");
-            if (窗口组.empty()) return {};
-            return std::move(窗口组.front());
-        }
         if (!有效(外设根)) return std::nullopt;
         const auto 根 = 场景_.获取场景(外设根);
         if (!根) throw std::runtime_error("peripheral root unreadable");
@@ -2187,14 +881,6 @@ std::optional<新外设交互场景读取> 新_外设世界树类::按场景读�
         if (!新_语言类::严格UTF8字节串有效(std::string(公开宿主会话))
             || !新_语言类::严格UTF8字节串有效(std::string(对话框标识))) return {};
         std::lock_guard 锁(外设互斥);
-        if (持久只读_) {
-            const auto [状态, 窗口组] = 读取持久窗口组已加锁();
-            if (状态 != 基础持久状态::已读取) return {外设持久读取失败(状态), {}};
-            for (const auto& 项 : 窗口组)
-                if (项.来源.公开宿主会话 == 公开宿主会话 && 项.来源.对话框标识 == 对话框标识)
-                    return {新外设事实状态::已完成, 项.来源.定位};
-            return {新外设事实状态::未找到, {}};
-        }
         if (!有效(外设根)) return {新外设事实状态::未初始化, {}};
         const auto 命中 = 查找正式窗口(公开宿主会话, 对话框标识);
         return {命中 ? 新外设事实状态::已完成 : 新外设事实状态::未找到, 命中};
@@ -2220,7 +906,6 @@ std::optional<新外设交互场景读取> 新_外设世界树类::按场景读�
 新外设网页交互确认结果 新_外设世界树类::读取本次网页交互确认已加锁(
     std::string_view 会话, std::string_view 对话框) const {
     using S = 新外设事实状态;
-    if (持久只读_) return 读取持久确认已加锁(会话, 对话框).确认;
     if (!有效(外设根)) return {S::未初始化};
     const auto 定位 = 查找正式窗口(会话, 对话框);
     if (!定位) return {S::未找到};
@@ -2233,11 +918,6 @@ std::optional<新外设交互场景读取> 新_外设世界树类::按场景读�
     if (会话.empty() || 对话框.empty()) return {{S::入口拒绝}, {}};
     try {
         std::lock_guard 锁(外设互斥);
-        if (持久只读_) {
-            auto 结果 = 读取持久确认已加锁(会话, 对话框);
-            if (结果.确认.状态 == S::已完成 && !结果.本窗外设对端) return {{S::未就绪}, {}};
-            return 结果;
-        }
         const auto 确认 = 读取本次网页交互确认已加锁(会话, 对话框);
         if (确认.状态 != S::已完成) return {确认, {}};
         if (!确认.确认 || !确认.场景 || !确认.窗口) return {{S::结构不一致}, {}};
@@ -2256,105 +936,6 @@ std::optional<新外设交互场景读取> 新_外设世界树类::按场景读�
     }
 }
 
-bool 新_外设世界树类::已绑定持久开窗确认() const noexcept {
-    try {
-        std::lock_guard 锁(外设互斥);
-        const auto 会话 = 基础持久运行包::读取已绑定会话(全局基础数据集);
-        return 会话 && 会话->读取() && 持久只读_ && 持久只读_->会话 == 会话.get() && 有效(持久只读_->根);
-    } catch (...) { return false; }
-}
-
-新外设网页交互确认结果 新_外设世界树类::明确确认持久本次网页交互(
-    std::string_view 会话键, std::string_view 对话框) noexcept {
-    using S = 新外设事实状态;
-    using P = 基础持久状态;
-    using A = 基础节点组追加状态;
-    using K = 交互确认键;
-    bool 已提交 = false;
-    try {
-        if (会话键.empty() || 对话框.empty() || !新_语言类::严格UTF8字节串有效(std::string(会话键))
-            || !新_语言类::严格UTF8字节串有效(std::string(对话框))) return {S::入口拒绝};
-        const auto 会话 = 基础持久运行包::读取已绑定会话(全局基础数据集);
-        if (!会话) return {S::未就绪};
-        std::unique_lock 锁(外设互斥);
-        if (!持久只读_ || 持久只读_->会话 != 会话.get()) return {S::未就绪};
-        if (持久开窗发布未决_) return {S::发布结果未知};
-        const auto 原视图 = 会话->读取();
-        if (!原视图) return {S::未就绪};
-        const auto 结构 = *持久只读_;
-        const auto 同源 = [&](const 新外设交互场景读取& 项) {
-            return 项.来源.公开宿主会话 == 会话键 && 项.来源.对话框标识 == 对话框;
-        };
-        const auto [窗状态, 窗组] = 读取当前权威外设窗口组已加锁(*原视图, 结构, {});
-        if (会话->读取() != 原视图) return {S::未就绪};
-        if (窗状态 != P::已读取) return {外设持久读取失败(窗状态)};
-        const auto 窗项 = std::ranges::find_if(窗组, 同源);
-        if (窗项 == 窗组.end()) return {S::未找到};
-        const auto& 定位 = 窗项->来源.定位;
-        const auto& 数据 = 原视图->结构();
-        const auto 窗口 = 读取消息快照(定位.窗口节点, 数据);
-        const auto 键 = std::span<const 稳定编码>{结构.键}.subspan(消息字段.size(), 交互确认字段.size());
-        auto 已有 = 读取窗口确认(定位, 会话键, 对话框, 窗口, 键, 数据);
-        if (会话->读取() != 原视图) return {S::未就绪};
-        if (已有.状态 == S::已完成) {
-            已有.状态 = S::无变化;
-            return 已有;
-        }
-        if (已有.状态 != S::未找到) return 已有;
-        const auto 字段 = [&](K 项) { return 键[static_cast<std::size_t>(项)]; };
-        const auto 时间 = 当前强时间().纳秒;
-        if (时间 <= 0) return {S::结构不一致};
-        基础节点组追加请求 请求;
-        请求.预期联合节点组 = {窗口, 读取消息快照(定位.场景节点, 数据)};
-        for (const auto 项 : 键) 请求.只读预期.节点组.push_back({项});
-        请求.新节点组.push_back({{{字段(K::场景), 定位.场景节点}, {字段(K::窗口), 定位.窗口节点},
-            {字段(K::会话), 基础值{std::string(会话键)}}, {字段(K::对话框), 基础值{std::string(对话框)}},
-            {字段(K::时间), 基础值{时间}}}});
-        请求.追加字段组.push_back({定位.窗口节点, 字段(K::窗口确认), 基础组内节点引用{0}});
-        const auto 封存 = 会话->封存追加(请求);
-        if (封存.状态 == A::资源失败) return {S::资源失败};
-        if (封存.状态 != A::已完成 || !封存.片段) return {S::结构不一致};
-        锁.unlock();
-        const auto 提交 = 会话->提交追加(原视图, {*封存.片段});
-        if (提交.持久状态 == P::发布结果未知) {
-            锁.lock();
-            持久开窗发布未决_ = true;
-            return {S::发布结果未知};
-        }
-        if (提交.持久状态 == P::前提已变化 || 提交.持久状态 == P::提交占用) return {S::未就绪};
-        if (提交.持久状态 == P::资源失败) return {S::资源失败};
-        if (提交.持久状态 != P::已提交) return {S::结构不一致};
-        已提交 = true;
-        constexpr 新外设网页交互确认结果 读回失败{S::发布后内部不一致};
-        if (提交.回执组.size() != 1) return 读回失败;
-        const auto& 回执 = 提交.回执组.front();
-        const auto& 初始 = 回执.新节点初始字段关系组();
-        if (!回执.对应片段(*封存.片段) || 回执.新节点组().size() != 1
-            || 初始.size() != 1 || 初始.front().size() != 5 || 回执.追加字段关系组().size() != 1)
-            return 读回失败;
-        锁.lock();
-        const auto 后视图 = 会话->读取();
-        if (!后视图 || 后视图 == 原视图 || !持久只读_ || 持久只读_->会话 != 会话.get()) return 读回失败;
-        const auto [返回状态, 实际窗] = 读取当前权威外设窗口组已加锁(*后视图, 结构, 定位.场景节点);
-        if (返回状态 != P::已读取 || 实际窗.size() != 1 || !同源(实际窗.front())
-            || 实际窗.front().来源.定位 != 定位) return 读回失败;
-        const auto& 后数据 = 后视图->结构();
-        const auto 回读 = 读取窗口确认(定位, 会话键, 对话框, 读取消息快照(定位.窗口节点, 后数据), 键, 后数据);
-        const auto 边 = 后数据.查询字段关系(回执.追加字段关系组().front());
-        if (回读.状态 != S::已完成 || 回读.确认 != 回执.新节点组().front() || 回读.确认UTC纳秒 != 时间
-            || !边 || 边->所属节点 != 定位.窗口节点 || 边->字段节点 != 字段(K::窗口确认)
-            || 边->内容 != 基础字段内容{*回读.确认} || 会话->读取() != 后视图
-            || 基础持久运行包::读取已绑定会话(全局基础数据集) != 会话) return 读回失败;
-        return 回读;
-    } catch (const std::bad_alloc&) {
-        return {已提交 ? S::发布后内部不一致 : S::资源失败};
-    } catch (const std::length_error&) {
-        return {已提交 ? S::发布后内部不一致 : S::资源失败};
-    } catch (...) {
-        return {已提交 ? S::发布后内部不一致 : S::结构不一致};
-    }
-}
-
 新外设网页交互确认结果 新_外设世界树类::明确确认本次网页交互(
     std::string_view 会话, std::string_view 对话框) noexcept {
     using S = 新外设事实状态;
@@ -2363,10 +944,6 @@ bool 新_外设世界树类::已绑定持久开窗确认() const noexcept {
     if (会话.empty() || 对话框.empty()) return {S::入口拒绝};
     try {
         std::unique_lock 锁(外设互斥);
-        if (持久只读_ || 基础持久运行包::读取已绑定会话(全局基础数据集)) {
-            锁.unlock();
-            return 明确确认持久本次网页交互(会话, 对话框);
-        }
         if (!有效(外设根)) return {S::未初始化};
         const auto 定位 = 查找正式窗口(会话,对话框);
         if (!定位) return {S::未找到};
@@ -2404,201 +981,11 @@ bool 新_外设世界树类::已绑定持久开窗确认() const noexcept {
     }
 }
 
-新外设对话框建立结果 新_外设世界树类::建立或取得持久对话框场景(
-    std::string_view 公开宿主会话, std::string_view 对话框标识) noexcept {
-    using S = 新外设事实状态;
-    using P = 基础持久状态;
-    using A = 基础节点组追加状态;
-    using F = 新开窗特征概念准备状态;
-    const std::array 身份{公开宿主会话, 对话框标识};
-
-    bool 已提交 = false;
-    try {
-        if (std::ranges::any_of(身份, [](std::string_view 文本) {
-            return 文本.empty() || !新_语言类::严格UTF8字节串有效(std::string(文本));
-        })) return {S::入口拒绝};
-        auto 会话 = 基础持久运行包::读取已绑定会话(全局基础数据集);
-        if (!会话) return {S::未就绪};
-        基础持久运行包::视图 原视图;
-        外设持久只读结构 结构;
-        const auto 同源 = [&](const 新外设交互场景读取& 项) {
-            return 项.来源.公开宿主会话 == 公开宿主会话 && 项.来源.对话框标识 == 对话框标识;
-        };
-        const auto 准备失败 = [](P 状态) {
-            if (状态 == P::入口拒绝) return S::未就绪;
-            return 外设持久读取失败(状态);
-        };
-        {
-            std::lock_guard 锁(外设互斥);
-            if (!持久只读_ || 持久只读_->会话 != 会话.get()) return {S::未就绪};
-            if (持久开窗发布未决_) return {S::发布结果未知};
-            原视图 = 会话->读取();
-            if (!原视图) return {S::未就绪};
-            结构 = *持久只读_;
-            const auto [状态, 窗组] = 读取当前权威外设窗口组已加锁(*原视图, 结构, {});
-            if (会话->读取() != 原视图) return {S::未就绪};
-            if (状态 != P::已读取) return {准备失败(状态)};
-            const auto 原窗 = std::ranges::find_if(窗组, 同源);
-            if (原窗 != 窗组.end()) return {S::无变化, 原窗->来源.定位};
-        }
-
-        using K = 新_状态类::首次形成UTC键登记状态;
-        const auto 键 = 服务_.状态服务.确认或登记持久状态首次形成UTC键();
-        switch (键.状态) {
-        case K::已存在:
-        case K::已登记: break;
-        case K::发布结果未知: {
-            std::lock_guard 锁(外设互斥);
-            持久开窗发布未决_ = true;
-            return {S::发布结果未知};
-        }
-        case K::发布后内部不一致: return {S::发布后内部不一致};
-        case K::入口拒绝:
-        case K::前提已变化:
-        case K::提交占用: return {S::未就绪};
-        case K::资源失败: return {S::资源失败};
-        case K::结构冲突: return {S::结构不一致};
-        }
-        if (!键.视图 || !有效(键.键)) return {S::结构不一致};
-        {
-            std::lock_guard 锁(外设互斥);
-            if (持久开窗发布未决_) return {S::发布结果未知};
-            if (会话->读取() != 键.视图 || !持久只读_ || 持久只读_->会话 != 会话.get()) return {S::未就绪};
-            if (键.视图 != 原视图) {
-                const auto [状态, 窗组] = 读取当前权威外设窗口组已加锁(*键.视图, 结构, {});
-                if (会话->读取() != 键.视图) return {S::未就绪};
-                if (状态 != P::已读取) return {准备失败(状态)};
-                const auto 原窗 = std::ranges::find_if(窗组, 同源);
-                if (原窗 != 窗组.end()) return {S::无变化, 原窗->来源.定位};
-            }
-            原视图 = 键.视图;
-        }
-
-        基础节点组追加请求 请求;
-        请求.新节点组.resize(3);
-        const std::array<基础组内节点引用, 3> 存在{{{0}, {1}, {2}}};
-        const std::array 主体{存在[0], 存在[1]};
-        const auto 时间 = 当前强时间();
-        const auto 特征 = 准备开窗特征组(原视图, 身份, 存在[0], 存在[1], 请求);
-        if (特征.状态 == F::输入拒绝) return {S::入口拒绝};
-        if (特征.状态 == F::未绑定 || 特征.状态 == F::前提已变化) return {S::未就绪};
-        if (特征.状态 == F::资源失败) return {S::资源失败};
-        if (特征.状态 != F::已准备 || !特征.材料 || !特征.材料->概念.既有计数)
-            return {S::结构不一致};
-        const auto& 材料 = *特征.材料;
-        const std::array 类型{结构.类型[0], 结构.类型[1], 结构.类型[2], 结构.类型[3],
-            结构.类型[4], 结构.类型[5], 结构.消息类型[0], 结构.消息类型[1], 结构.输出队列类型};
-        std::array<基础组内节点引用, 2> 专属{};
-        auto 状态 = 服务_.存在概念服务.准备开窗专属概念(
-            *原视图, 请求, 主体, 类型, 材料.概念.最终概念, 专属);
-        if (状态 != P::已读取) return {准备失败(状态)};
-        状态 = 服务_.存在服务.准备开窗存在(*原视图, 请求, 存在, 专属);
-        if (状态 != P::已读取) return {准备失败(状态)};
-        std::array<基础组内节点引用, 7> 首状态{};
-        const std::array 取时{时间, 当前强时间(), 当前强时间(), 当前强时间()};
-        std::int64_t 首次形成UTC = 0;
-        状态 = 场景_.准备开窗场景(*原视图, 结构.根, 请求, 存在, 材料.特征, 取时, 首状态, 首次形成UTC);
-        if (状态 != P::已读取) return {准备失败(状态)};
-
-        const auto 封存 = 会话->封存追加(请求);
-        if (封存.状态 == A::资源失败) return {S::资源失败};
-        if (封存.状态 != A::已完成 || !封存.片段) return {S::结构不一致};
-        const std::vector 片段组{*封存.片段, *材料.概念.既有计数};
-        const auto 提交 = 会话->提交追加(原视图, 片段组);
-        if (提交.持久状态 == P::发布结果未知) {
-            std::lock_guard 锁(外设互斥);
-            持久开窗发布未决_ = true;
-            return {S::发布结果未知};
-        }
-        if (提交.持久状态 == P::资源失败) return {S::资源失败};
-        if (提交.持久状态 == P::前提已变化 || 提交.持久状态 == P::提交占用
-            || (提交.持久状态 == P::结构拒绝 && 会话->读取() != 原视图
-                && (提交.结构状态 == A::预期不符 || 提交.结构状态 == A::节点不存在
-                    || 提交.结构状态 == A::引用不存在))) return {S::未就绪};
-        if (提交.持久状态 != P::已提交) return {S::结构不一致};
-        已提交 = true;
-        constexpr 新外设对话框建立结果 读回失败{S::发布后内部不一致};
-        const auto& 回执 = 提交.回执组;
-        if (回执.size() != 2 || !回执[0].对应片段(片段组[0]) || !回执[1].对应片段(片段组[1])
-            || 回执[0].新节点组().size() != 请求.新节点组.size() || !回执[1].新节点组().empty())
-            return 读回失败;
-        const auto& 节点 = 回执[0].新节点组();
-        const auto 场景 = 节点[存在[0].索引];
-        const auto 窗口 = 节点[存在[1].索引];
-        const auto 对端 = 节点[存在[2].索引];
-        const auto 特征节点 = [&](std::size_t i) { return 节点[材料.特征[i].索引]; };
-        const 新外设对话框定位 预期{场景, 窗口, 特征节点(2), 特征节点(3),
-            特征节点(4), 特征节点(5), 特征节点(6), 特征节点(7), 特征节点(8)};
-
-        std::lock_guard 锁(外设互斥);
-        const auto 后视图 = 会话->读取();
-        if (!后视图 || 后视图 == 原视图 || !持久只读_ || 持久只读_->会话 != 会话.get())
-            return 读回失败;
-        const auto [读状态, 窗组] = 读取当前权威外设窗口组已加锁(*后视图, 结构, 场景);
-        if (读状态 != P::已读取 || 窗组.size() != 1 || !同源(窗组.front())
-            || 窗组.front().来源.定位 != 预期 || 窗组.front().交互者节点 != 对端) return 读回失败;
-        const auto [存在状态, 场景存在] = 服务_.存在服务.读取当前权威外设存在顶层(*后视图, 场景, false);
-        if (存在状态 != P::已读取 || !场景存在) return 读回失败;
-        const auto [身份状态, 身份组] = 服务_.特征服务.读取当前权威外设顶层特征(
-            *后视图, 场景, 场景存在->特征组, std::span<const 稳定编码>{类型}.first(2));
-        if (身份状态 != P::已读取 || 身份组.size() != 2) return 读回失败;
-        for (std::size_t i = 0; i < 身份.size(); ++i) {
-            const auto 项 = std::ranges::find(身份组, 类型[i], &新持久外设特征头::类型根);
-            if (项 == 身份组.end() || 项->特征 != 特征节点(i)) return 读回失败;
-        }
-        const auto 解析引用 = [&](const auto& 引用) {
-            if (const auto* 已有 = std::get_if<稳定编码>(&引用)) return *已有;
-            return 节点[std::get<基础组内节点引用>(引用).索引];
-        };
-        const auto 空值 = 服务_.特征值服务.读取特征值保护(材料.值.空U64);
-        if (空值.状态 != 新特征值保护读取状态::已读取 || !空值.信息
-            || 空值.信息->物理类型 != 材料物理类型::U64数组
-            || 空值.信息->材料 != 新特征值材料{std::vector<std::uint64_t>{}}) return 读回失败;
-        constexpr std::array<std::size_t, 7> 首态特征顺序{0, 1, 2, 4, 6, 7, 8};
-        std::array<稳定编码, 7> 首态节点{};
-        for (std::size_t i = 0; i < 首状态.size(); ++i) {
-            const auto j = 首态特征顺序[i];
-            const auto F节点 = 特征节点(j);
-            const auto E = i < 2 ? 场景 : 窗口;
-            const auto FC = 解析引用(材料.概念.最终概念[j]);
-            首态节点[i] = 节点[首状态[i].索引];
-            const auto 态 = 服务_.状态服务.读取当前权威状态(*后视图, 首态节点[i]);
-            if (态.状态 != 新状态持久读取状态::已读取 || !态.信息 || !态.信息->持久派生) return 读回失败;
-            const auto& 信息 = *态.信息;
-            const auto& 派生 = *信息.持久派生;
-            if (信息.来源实例特征节点 != F节点 || 信息.被描述存在节点 != E || 信息.特征类型概念节点 != FC
-                || 信息.强时间 != 取时[i < 4 ? 0 : i - 3] || 信息.被引用次数 != 1
-                || 派生.特征类型根 != 类型[j] || 派生.发生场景 != 场景 || 派生.首次形成UTC != 首次形成UTC)
-                return 读回失败;
-            新持久状态来源特征 当前;
-            if (服务_.特征服务.读取持久状态来源特征(*后视图, F节点, 当前) != P::已读取
-                || 当前.当前值 != 信息.固定准确值) return 读回失败;
-            const 新特征准确值 预期值 = i < 2 ? 新特征准确值{解析引用(材料.值.身份值[i])}
-                : i < 4 ? 新特征准确值{std::int64_t{0}} : 新特征准确值{材料.值.空U64};
-            if (信息.固定准确值 != 预期值) return 读回失败;
-        }
-        if (!场景_.核验开窗首状态列表(*后视图, 结构.根, 场景, 首态节点)) return 读回失败;
-        if (会话->读取() != 后视图 || 基础持久运行包::读取已绑定会话(全局基础数据集) != 会话)
-            return 读回失败;
-        return {S::已完成, 窗组.front().来源.定位};
-    } catch (const std::bad_alloc&) {
-        return {已提交 ? S::发布后内部不一致 : S::资源失败};
-    } catch (const std::length_error&) {
-        return {已提交 ? S::发布后内部不一致 : S::资源失败};
-    } catch (...) {
-        return {已提交 ? S::发布后内部不一致 : S::结构不一致};
-    }
-}
-
 新外设对话框建立结果 新_外设世界树类::建立或取得对话框场景(
     std::string_view 公开宿主会话, std::string_view 对话框标识) noexcept {
     if (公开宿主会话.empty() || 对话框标识.empty()) return {};
     try {
         std::unique_lock 锁(外设互斥);
-        if (持久只读_ || 基础持久运行包::读取已绑定会话(全局基础数据集)) {
-            锁.unlock();
-            return 建立或取得持久对话框场景(公开宿主会话, 对话框标识);
-        }
         if (!有效(外设根)) return {新外设事实状态::未初始化, {}};
         const auto 命中 = 查找正式窗口(公开宿主会话, 对话框标识);
         if (命中) return {新外设事实状态::无变化, 补齐消息集合(*命中)};
@@ -3607,7 +1994,7 @@ std::vector<新外设消息信息> 新_外设世界树类::读取输出队列材
         std::optional<新外设消息信息> 同题输出;
         阶段 = L"正式输出既有消息身份与来源序号扫描失败；保留已发生事实，不重试。";
         const auto 根 = 读取消息快照(消息根);
-        if (核验外设消息根字段(根, 消息根, 消息字段[10], false) != 基础结构操作状态::已完成)
+        if (核验外设消息根字段(根, 消息根, 消息字段[10]) != 基础结构操作状态::已完成)
             throw std::runtime_error("peripheral message root corrupt");
         for (const auto& 字段 : 根.结构.字段组) {
             if (字段.字段节点 == 消息根) continue;

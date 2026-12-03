@@ -164,11 +164,6 @@ struct 新存在顶层特征定位结果 final {
     std::optional<新存在顶层特征定位信息> 信息;
     std::vector<基础联合节点快照> 完整保护;
 };
-struct 新持久外设存在顶层 final {
-    std::vector<稳定编码> 特征组;
-    bool 有存在父子边 = false;
-};
-
 class 新_存在类 final : public 特征存在引用读取接口, public 特征存在成员读取接口 {
 public:
     特征存在成员读取结果 读取存在集合成员身份(稳定编码) const noexcept override;
@@ -185,18 +180,12 @@ public:
     新主体身份批次结果 解码主体存在身份批次(稳定编码,
         std::span<const 基础联合节点读取项>) const;
     新存在身份保护结果 读取存在身份保护(稳定编码) const noexcept;
-    bool 是自我单例角色目标(稳定编码) const;
-    基础结构操作状态 准备自我单例角色目标(基础节点组追加请求&, 稳定编码) const;
     新存在操作状态 准备零特征存在追加(基础节点组追加请求&, 基础组内节点引用) const;
 
-    新存在身份保护结果 读取存在身份保护(const 基础持久视图&, 稳定编码) const noexcept;
-    新存在直接组成保护结果 读取存在直接组成保护(const 基础持久视图&, 稳定编码) const noexcept;
 
     新存在直接组成保护结果 读取存在直接组成保护(稳定编码) const noexcept;
     // 只定位正式身份及顶层持有引用；各F及其值仍由特征owner读取。
     新存在顶层特征定位结果 读取存在顶层特征定位保护(稳定编码) const noexcept;
-    新存在顶层特征定位结果 读取存在顶层特征定位保护(
-        const 基础持久视图&, 稳定编码) const noexcept;
     新存在特征值更新结果 建立当前引用集合特征状态(
         稳定编码, 稳定编码, 稳定编码, 稳定编码, const 新状态强时间&, 新事实追加保护增量&) noexcept;
     新存在特征值更新结果 完成已提交引用集合特征变化(
@@ -206,15 +195,6 @@ public:
         新_特征类& 特征服务,
         概念_存在类& 存在概念服务,
         新_状态类& 状态服务) noexcept;
-    ~新_存在类() noexcept override;
-    基础持久状态 恢复当前权威(const 基础持久视图&, 稳定编码 自我,
-        std::vector<稳定编码>& 顶层特征, bool 核同冷建实例 = false) noexcept;
-    // 向上送出：普通暖启动负责按持久状态诊断。
-    std::pair<基础持久状态, std::vector<稳定编码>> 读取当前权威专属存在顶层(
-        const 基础持久视图&, 稳定编码 目标) const noexcept;
-    std::pair<基础持久状态, std::optional<新持久外设存在顶层>> 读取当前权威外设存在顶层(
-        const 基础持久视图& 视图, 稳定编码 E, bool 允许根占位) const noexcept;
-
     bool 初始化() noexcept;
 
     std::optional<新存在信息> 获取存在(
@@ -320,11 +300,6 @@ private:
     friend class 新_场景类;
     friend class 新_外设世界树类;
     friend class 新_特征类;
-    static 基础结构操作状态 核验持久状态来源存在(const 基础持久视图&, 稳定编码) noexcept;
-    基础持久状态 准备开窗存在(const 基础持久视图&, 基础节点组追加请求&,
-        const std::array<基础组内节点引用, 3>& 存在, const std::array<基础组内节点引用, 2>& 专属) const;
-    基础持久状态 准备任务治理场景存在(const 基础持久视图& 视图, 基础节点组追加请求& 请求,
-        基础组内节点引用 场景, 基础组内节点引用 专属) const noexcept;
     bool 核对局部组成专属概念(稳定编码 子, 稳定编码 专属, 稳定编码 类型) const;
     基础节点组追加状态 发布首次局部组成(基础节点组追加请求,
         稳定编码 父, 稳定编码 子, 稳定编码 场景, 稳定编码 状态列表键,
@@ -341,8 +316,6 @@ private:
         稳定编码,稳定编码,const 新特征值添加结果&,稳定编码,稳定编码,const 新状态强时间&) noexcept;
     新存在身份保护结果 读取存在身份保护可抛内部(稳定编码,
         const 基础数据集& 数据 = 全局基础数据集) const;
-    std::pair<基础持久状态, std::optional<新持久外设存在顶层>> 读取当前权威存在顶层(
-        const 基础持久视图& 视图, 稳定编码 目标, bool 允许根占位) const noexcept;
     enum class 已提交准确值类别 : std::uint8_t { I64, 存在引用, 需求引用, 引用集合, 恢复需求引用, 同值需求发生 };
     新存在特征值更新结果 完成已恢复需求引用特征变化(
         稳定编码, 稳定编码, 稳定编码, 稳定编码, const 新状态强时间&) noexcept;

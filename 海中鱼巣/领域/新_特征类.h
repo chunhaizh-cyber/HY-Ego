@@ -10,7 +10,6 @@
 #include <utility>
 #include <vector>
 
-#include "../核心/基础数据集.持久运行包.h"
 #include "新_特征值类.h"
 #include "概念_特征类.h"
 #include "信息内容.数据.h"
@@ -19,8 +18,6 @@ namespace 海中鱼巣 {
 
 class 概念_存在类;
 class 新_特征类;
-class 基础持久视图;
-enum class 基础持久状态;
 
 using 新特征准确值 = 特征概念准确值;
 
@@ -31,125 +28,9 @@ struct 新特征值命中信息 final {
         const 新特征值命中信息&) = default;
 };
 
-class 新持久自我顶层特征材料 final {
-    friend class 新_特征类;
-    const 基础持久视图* 视图_ = nullptr;
-    const 新_特征类* 所有者_ = nullptr;
-    稳定编码 自我_{};
-    std::vector<基础联合节点快照> 特征组_;
-};
-
-struct 新持久服务对象特征信息 final {
-    稳定编码 特征, 类型根;
-    std::optional<稳定编码> 当前;
-    std::vector<新特征值命中信息> 历史;
-};
-
-struct 新持久外设特征头 final {
+struct 新外设顶层特征头 final {
     稳定编码 特征, 类型根;
     std::optional<稳定编码> 文本值;
-};
-
-struct 新开窗候选首值 final {
-    基础组内节点引用 特征, 持有者;
-    std::variant<std::int64_t, 稳定编码, 基础组内节点引用> 准确值;
-};
-
-struct 新持久状态来源特征 final {
-    稳定编码 存在, 当前概念, 类型根;
-    特征概念材料物理类型 材料类型{};
-    std::optional<新特征准确值> 当前值;
-};
-
-struct 新候选接收顶层特征项 final { 稳定编码 特征, 类型根; };
-using 新候选接收值引用 = std::variant<稳定编码, 基础候选节点凭据>;
-
-struct 新候选窗EC投影项 final { 稳定编码 特征, 类型根, 原具体概念, 最终具体概念; };
-struct 新候选首收集合F证明 final {
-    稳定编码 特征, 类型根, 原概念;
-    基础字段关系 原概念字段;
-    基础联合节点快照 实际特征;
-};
-struct 新候选窗EC顶层投影 final {
-    稳定编码 窗口;
-    std::array<新候选窗EC投影项, 7> 项;
-};
-
-struct 新候选接收顶层特征输入 final {
-    稳定编码 窗口, 原消息;
-    std::array<新候选接收顶层特征项, 3> 特征组;
-    新候选接收值引用 正文值, 接收集合值;
-    稳定编码 原集合值;
-    std::string_view 正文;
-    std::span<const 稳定编码> 完整集合成员;
-};
-
-struct 新候选接收顶层命中 final {
-    稳定编码 记录;
-    新特征准确值 值;
-    std::int64_t 次数;
-    friend bool operator==(const 新候选接收顶层命中&, const 新候选接收顶层命中&) = default;
-};
-
-struct 新候选接收顶层特征读回 final {
-    稳定编码 特征, 类型根, 原特征概念;
-    std::optional<新特征准确值> 原当前值;
-    新特征准确值 当前值, 标准值;
-    bool 当前值变化;
-    稳定编码 本次命中记录;
-    std::vector<新候选接收顶层命中> 历史命中;
-    特征概念值域 历史聚合;
-    std::optional<std::size_t> 本次新增命中局部槽;
-    std::optional<基础候选节点凭据> 本次新增命中凭据;
-};
-
-struct 新候选接收顶层特征材料 final {
-    稳定编码 窗口, 原消息;
-    std::array<新候选接收顶层特征读回, 3> 特征组;
-    基础候选封存片段 原片段;
-    std::size_t 数量命中局部槽;
-    基础候选节点凭据 数量命中凭据;
-};
-
-struct 新候选接收顶层特征结果 final {
-    基础持久状态 状态;
-    std::optional<新候选接收顶层特征材料> 材料;
-};
-
-enum class 新候选接收归组状态 : std::uint8_t { 保持父实例, 已裁决子组, 归组用途待裁决 };
-
-struct 新候选接收归组子项 final {
-    std::optional<稳定编码> 既有子特征, 原子特征概念;
-    新特征准确值 当前值, 标准值;
-    std::vector<新候选接收顶层命中> 历史命中;
-    特征概念值域 预期聚合;
-};
-
-struct 新候选接收归组父项 final {
-    稳定编码 父特征, 类型根, 原特征概念;
-    新候选接收归组状态 状态;
-    特征概念值域 父聚合;
-    std::vector<新候选接收归组子项> 子项;
-    std::optional<std::size_t> 本次接收子项;
-};
-
-struct 新候选接收归组材料 final {
-    稳定编码 窗口, 原消息;
-    std::array<新候选接收归组父项, 3> 父项;
-};
-
-struct 新候选接收归组结果 final {
-    基础持久状态 状态;
-    std::optional<新候选接收归组材料> 材料;
-};
-
-struct 新候选首次数量子特征材料 final {
-    稳定编码 父特征, 最终父概念;
-    std::array<基础候选节点凭据, 2> 子特征凭据;
-};
-struct 新候选首次数量子特征结果 final {
-    基础持久状态 状态;
-    std::optional<新候选首次数量子特征材料> 材料;
 };
 
 struct 新特征信息 final {
@@ -708,11 +589,6 @@ public:
     std::optional<新特征准确值> 读取准备原当前值(const 新特征存在引用更新准备&) const;
     新特征I64提交结果 提交顶层存在引用更新(新特征存在引用更新准备&,
         const std::vector<基础封存追加片段>&) noexcept;
-    // 具名编排在取材前固定当前视图，提交前释放业务写锁。仅已提交可进入完成与结束。
-    基础持久追加结果 提交持久顶层存在引用更新(
-        新特征存在引用更新准备& 准备,
-        const 基础持久运行包::视图& 预期,
-        const std::vector<基础封存追加片段>& 附加片段组) noexcept;
     新特征值添加结果 完成顶层存在引用更新(新特征存在引用更新准备&) noexcept;
     void 结束顶层存在引用更新(新特征存在引用更新准备&) noexcept;
     void 取消顶层存在引用更新(新特征存在引用更新准备&) noexcept;
@@ -739,20 +615,6 @@ public:
     新_特征类(
         新_特征值类& 特征值服务,
         概念_特征类& 特征概念服务) noexcept;
-    ~新_特征类() noexcept;
-    基础持久状态 恢复当前权威(const 基础持久视图&, 稳定编码 自我,
-        std::span<const 稳定编码> 顶层特征, 新持久自我顶层特征材料&,
-        bool 核同冷建实例 = false) noexcept;
-    std::pair<基础持久状态, std::optional<新持久服务对象特征信息>>
-        读取当前权威服务对象特征(const 基础持久视图&, 稳定编码 自我, 稳定编码 H,
-            const 新持久自我顶层特征材料&) const noexcept;
-    std::pair<基础持久状态, std::optional<std::pair<稳定编码, std::uint64_t>>>
-        读取当前权威服务对象权限(const 基础持久视图&, 稳定编码 对端,
-            std::span<const 稳定编码> 对端顶层, 稳定编码 服务权限类型根) const noexcept;
-    std::pair<基础持久状态, std::vector<新持久外设特征头>>
-        读取当前权威外设顶层特征(const 基础持久视图&, 稳定编码 持有者,
-            std::span<const 稳定编码> 顶层, std::span<const 稳定编码> 文本类型根) const noexcept;
-
     void 装配存在引用读取接口(
         const 特征存在引用读取接口& 读取接口) noexcept;
 
@@ -805,9 +667,9 @@ public:
     正式特征类型结果 建立或取得先天温度类型概念() noexcept;
     正式特征类型结果 读取正式特征类型(稳定编码 FT) const noexcept;
     正式特征类型保护结果 读取正式特征类型保护(
-        const 基础持久视图&, 稳定编码 FT) const noexcept;
+        稳定编码 FT) const noexcept;
     关系特征保护结果 读取关系特征保护(
-        const 基础持久视图&, 稳定编码 F, 关系特征读取范围) const noexcept;
+        稳定编码 F, 关系特征读取范围) const noexcept;
 
     // 只读取身份、类型根和父定位；完整快照不代表已解释实例值或历史。
     新特征头保护结果 读取特征头保护(稳定编码) const noexcept;
@@ -950,62 +812,6 @@ private:
         稳定编码, const std::variant<稳定编码, 基础组内节点引用>&, 基础组内节点引用&) const;
     friend class 新_外设世界树类;
     friend class 新_任务类;
-    struct 任务初建特征准备材料 final {
-        std::array<基础组内节点引用, 2> 首值特征;
-        std::array<std::variant<稳定编码, 基础组内节点引用>, 2> 最终概念;
-        std::vector<基础组内节点引用> 因素特征;
-        std::vector<基础封存追加片段> 既有计数片段组;
-    };
-    基础持久状态 准备任务初建特征组(const 基础持久视图& 视图,
-        const std::array<稳定编码, 2>& 首值类型, std::int64_t 初始状态,
-        std::span<const 稳定编码> 因素类型, 基础节点组追加请求& 请求,
-        任务初建特征准备材料& 材料) const;
-    新开窗特征概念准备状态 准备开窗实例特征(const 基础持久视图&,
-        基础组内节点引用 场景, 基础组内节点引用 窗口, const 新开窗值准备材料&,
-        const 新开窗特征概念准备材料&, 基础节点组追加请求&,
-        std::array<基础组内节点引用, 9>&) const;
-    基础持久状态 读取开窗候选首值(const 基础持久视图&, const 基础节点组追加请求&,
-        const std::array<基础组内节点引用, 2>&, const std::array<基础组内节点引用, 9>&,
-        std::array<新开窗候选首值, 7>&) const;
-    基础持久状态 读取持久状态来源特征(const 基础持久视图&, 稳定编码, 新持久状态来源特征&) const noexcept;
-    std::pair<基础持久状态, std::optional<新候选窗EC顶层投影>> 读取候选窗EC顶层投影(
-        const std::shared_ptr<const 基础持久视图>& 原视图, const 基础持久追加候选& 候选,
-        稳定编码 窗口, const std::array<新候选接收顶层特征项, 7>& 窗口角色) const noexcept;
-    新候选接收顶层特征结果 采用候选接收顶层特征(
-        const std::shared_ptr<const 基础持久视图>& 原视图,
-        基础持久追加候选& 候选, const 新候选接收顶层特征输入& 输入) const noexcept;
-    std::pair<基础持久状态, std::optional<新候选首收集合F证明>> 读取候选首收集合F(
-        const std::shared_ptr<const 基础持久视图>& 原视图, const 基础持久追加候选& 候选,
-        const 新候选首收集合事实& 事实, const 新候选接收顶层特征材料& 顶层) const noexcept;
-    基础持久状态 准备候选首收集合F改挂(
-        const std::shared_ptr<const 基础持久视图>& 原视图, const 基础持久追加候选& 候选,
-        const 新候选首收集合事实& 事实, const 新候选首收集合F证明& 特征,
-        const 新候选首收集合FC材料& 概念, 基础节点组追加请求& 请求) const noexcept;
-    基础持久状态 读取候选首收集合F改挂(
-        const std::shared_ptr<const 基础持久视图>& 原视图, const 基础持久追加候选& 候选,
-        const 新候选首收集合事实& 事实, const 新候选首收集合F证明& 特征,
-        const 新候选首收集合FC材料& 概念) const noexcept;
-    基础持久状态 核验候选首收集合F改挂(
-        const std::shared_ptr<const 基础持久视图>& 原视图, const 基础持久追加候选& 候选,
-        const 新候选首收集合事实& 事实, const 新候选首收集合F证明& 特征,
-        const 新候选首收集合FC材料& 概念, 基础节点组追加请求* 准备请求) const noexcept;
-    新候选接收归组结果 准备候选接收特征归组(
-        const std::shared_ptr<const 基础持久视图>& 原视图, const 基础持久追加候选& 候选,
-        const 新候选接收顶层特征材料& 顶层) const noexcept;
-    std::pair<基础持久状态, std::optional<稳定编码>> 读取候选首次接收数量原概念关系(
-        const std::shared_ptr<const 基础持久视图>& 原视图, const 基础持久追加候选& 候选,
-        const 新候选接收顶层特征材料& 顶层, const 新候选接收归组材料& 归组) const noexcept;
-    新候选首次数量子特征结果 采用候选首次接收数量子特征(
-        const std::shared_ptr<const 基础持久视图>& 原视图, 基础持久追加候选& 候选,
-        const 新候选接收顶层特征材料& 顶层, const 新候选接收归组材料& 归组,
-        const 新候选首次数量概念材料& 概念) const noexcept;
-    新候选首次正文封存结果 封存候选首次正文特征概念绑定(
-        const std::shared_ptr<const 基础持久视图>& 原视图, const 基础持久追加候选& 候选,
-        const 新候选接收顶层特征材料& 顶层, const 新候选首次正文具体概念材料& 概念) const noexcept;
-    基础持久状态 读取候选首次正文特征概念绑定(
-        const std::shared_ptr<const 基础持久视图>& 原视图, const 基础持久追加候选& 候选,
-        const 新候选接收顶层特征材料& 顶层, const 新候选首次正文具体概念材料& 概念) const noexcept;
-    基础持久状态 枚举持久状态来源特征(const 基础持久视图&, 稳定编码, std::vector<稳定编码>&) const noexcept;
     基础片段封存结果 准备所属整体首值追加(基础节点组追加请求&,
         稳定编码 类型, 稳定编码 父, 基础组内节点引用& 特征) const;
     friend class 新_自然语言世界树类;
@@ -1051,8 +857,6 @@ private:
     新_特征值类& 特征值服务_;
     概念_特征类& 特征概念服务_;
     // 只缓存当前正式不可变视图内已经证明的 FT；无持久材料或写资格。
-    mutable std::weak_ptr<const 基础持久视图> 正式类型保护视图_;
-    mutable std::map<稳定编码, 正式特征类型保护结果> 正式类型保护组_;
     const 特征存在引用读取接口* 存在引用读取接口_ = nullptr;
 };
 

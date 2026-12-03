@@ -3,7 +3,6 @@
 #include "关系概念类.h"
 #include "新_存在类.h"
 #include "新_特征类.h"
-#include "../核心/基础数据集.持久运行包.h"
 
 #include <algorithm>
 #include <map>
@@ -58,9 +57,9 @@ using FS = 特征概念规则状态;
 
 class 关系求值 final {
 public:
-    关系求值(const 基础持久视图& 视图, const 新_存在类& 存在,
+    关系求值(const 新_存在类& 存在,
         const 新_特征类& 特征, const std::vector<统一关系定义项>& 闭包)
-        : 视图_(视图), 存在_(存在), 特征_(特征), 闭包_(闭包) {}
+        : 存在_(存在), 特征_(特征), 闭包_(闭包) {}
 
     const 统一关系定义项& 定义(稳定编码 R) const {
         const auto i = std::find_if(闭包_.begin(), 闭包_.end(), [&](const auto& d) {return d.身份 == R;});
@@ -71,7 +70,7 @@ public:
     void 核存在资格(稳定编码 端点) {
         if (!有效(端点)) throw RS::输入不合法;
         if (身份_.contains(端点)) return;
-        auto r = 存在_.读取存在身份保护(视图_, 端点);
+        auto r = 存在_.读取存在身份保护(端点);
         if (r.前提已变化) throw RS::前提已变化;
         if (r.状态 != BS::已完成) 读失败(r.状态);
         if (!r.信息 || r.预期节点组.empty()) throw RS::范围未完成;
@@ -88,7 +87,7 @@ public:
             if (const auto* F = std::get_if<统一关系特征实例>(&值)) {
                 if (!有效(F->身份)) throw RS::输入不合法;
                 if (特征身份_.contains(F->身份)) return;
-                auto r = 特征_.读取关系特征保护(视图_, F->身份, 关系特征读取范围::身份);
+                auto r = 特征_.读取关系特征保护(F->身份, 关系特征读取范围::身份);
                 if (r.状态 != FS::已完成) 特征读失败(r.状态, 是持有引用);
                 if (!r.信息 || r.保护.empty()) throw RS::范围未完成;
                 并入(std::move(r.保护));
@@ -99,7 +98,7 @@ public:
         case 类型::正式特征类型:
             if (const auto* FT = std::get_if<统一关系正式特征类型>(&值)) {
                 if (!有效(FT->身份)) throw RS::输入不合法;
-                auto r = 特征_.读取正式特征类型保护(视图_, FT->身份);
+                auto r = 特征_.读取正式特征类型保护(FT->身份);
                 if (r.状态 != FS::已完成) 特征读失败(r.状态);
                 if (!r.信息 || r.保护.empty()) throw RS::范围未完成;
                 return 并入(std::move(r.保护));
@@ -123,7 +122,7 @@ public:
                 const auto& p = it->second;
                 if (p.结构.节点 != s.结构.节点 || p.结构.字段组 != s.结构.字段组
                     || p.入向字段组 != s.入向字段组 || p.入向外部关系组 != s.入向外部关系组
-                    || p.出向外部关系组 != s.出向外部关系组) throw RS::结构不一致;
+                    || p.出向外部关系组 != s.出向外部关系组) throw RS::前提已变化;
             }
         }
     }
@@ -180,7 +179,7 @@ private:
     std::vector<参数> 基础候选(选择器 契约, const 参数& 输入, const std::optional<参数>& 目标) {
         if (契约 == 选择器::存在直接组成) return 组成候选(std::get<稳定编码>(输入));
         if (契约 == 选择器::顶层特征持有) {
-            auto r = 存在_.读取存在顶层特征定位保护(视图_, std::get<稳定编码>(输入));
+            auto r = 存在_.读取存在顶层特征定位保护(std::get<稳定编码>(输入));
             if (r.状态 != 新存在顶层特征定位状态::已读取) 持有读失败(r.状态);
             if (!r.信息 || r.完整保护.empty()) throw RS::范围未完成;
             并入(std::move(r.完整保护));
@@ -195,7 +194,7 @@ private:
         if (契约 != 选择器::实例正式类型 && 契约 != 选择器::直接I64当前准确值) throw RS::未支持;
         const auto 读取范围 = 契约 == 选择器::实例正式类型
             ? 关系特征读取范围::正式I64类型 : 关系特征读取范围::直接I64当前;
-        auto r = 特征_.读取关系特征保护(视图_, std::get<统一关系特征实例>(输入).身份, 读取范围);
+        auto r = 特征_.读取关系特征保护(std::get<统一关系特征实例>(输入).身份, 读取范围);
         if (r.状态 != FS::已完成) 特征读失败(r.状态);
         if (!r.信息 || r.保护.empty()) throw RS::范围未完成;
         并入(std::move(r.保护));
@@ -208,7 +207,7 @@ private:
 
     std::vector<参数> 组成候选(稳定编码 整体) {
         核存在资格(整体);
-        auto r = 存在_.读取存在直接组成保护(视图_, 整体);
+        auto r = 存在_.读取存在直接组成保护(整体);
         if (r.前提已变化) throw RS::前提已变化;
         if (r.状态 != BS::已完成) 读失败(r.状态);
         if (r.预期节点组.empty()) throw RS::范围未完成;
@@ -226,7 +225,6 @@ private:
         return 结果;
     }
 
-    const 基础持久视图& 视图_;
     const 新_存在类& 存在_;
     const 新_特征类& 特征_;
     std::set<稳定编码> 特征身份_;
@@ -234,6 +232,16 @@ private:
     std::map<稳定编码, bool> 身份_;
     std::map<稳定编码, 基础联合节点快照> 快照_;
 };
+
+void 核验正式读据(const std::vector<基础联合节点快照>& 保护) {
+    using A = 基础节点组追加状态;
+    switch (全局基础数据集.核验联合节点预期(保护)) {
+    case A::已完成: return;
+    case A::资源失败: throw RS::资源失败;
+    case A::预期不符: throw RS::前提已变化;
+    default: throw RS::结构不一致;
+    }
+}
 
 struct 绑定端点 final {
     std::optional<参数> 源, 目标;
@@ -252,16 +260,11 @@ struct 绑定端点 final {
 }
 } // namespace
 
-统一关系处理结果 关系处理服务::执行(const 统一关系只读上下文& ctx,
-    const 统一关系使用& 使用, bool 判断, std::optional<std::int64_t> 待补位) const noexcept {
+统一关系处理结果 关系处理服务::执行(const 统一关系使用& 使用, bool 判断, std::optional<std::int64_t> 待补位) const noexcept {
     try {
-        const auto 会话 = 基础持久运行包::读取已绑定会话(全局基础数据集);
-        if (会话.get() != &ctx.会话) return {RS::依赖未就绪};
-        const auto 固定 = ctx.会话.读取();
-        if (固定.get() != &ctx.视图) return {RS::前提已变化};
-        auto 读 = 登记_.读取关系定义(ctx.视图, 使用.定义);
+        auto 读 = 登记_.读取关系定义(使用.定义);
         if (读.状态 != RS::已读取) return {读.状态};
-        关系求值 求值(ctx.视图, 存在_, 特征_, 读.闭包);
+        关系求值 求值(存在_, 特征_, 读.闭包);
         const auto& d = 求值.定义(使用.定义);
         if (待补位 && *待补位 != d.输出位) return {RS::未支持};
         const auto 绑定 = 核绑定(求值, d, 使用);
@@ -274,8 +277,8 @@ struct 绑定端点 final {
         } catch (RS s) {
             if (s != RS::当前值未知) throw;
             auto 证据 = 求值.读据();
-            if (ctx.会话.读取() != 固定) return {RS::前提已变化};
-            return {s, {}, {}, std::move(证据), 使用, 固定};
+            核验正式读据(证据);
+            return {s, {}, {}, std::move(证据), 使用};
         }
         std::vector<参数> 候选;
         for (const auto& h : 行组) 候选.push_back(关系求值::取值(h, d.输出位));
@@ -286,49 +289,43 @@ struct 绑定端点 final {
             候选.clear();
         }
         auto 证据 = 求值.读据();
-        if (ctx.会话.读取() != 固定) return {RS::前提已变化};
+        核验正式读据(证据);
         const auto s = !判断 ? RS::已完整枚举 : 行组.empty() ? RS::不成立 : RS::成立;
-        return {s, std::move(候选), std::move(行组), std::move(证据), 使用, 固定};
+        return {s, std::move(候选), std::move(行组), std::move(证据), 使用};
     } catch (RS s) {
-        return {ctx.会话.读取().get() == &ctx.视图 ? s : RS::前提已变化};
+        return {s};
     } catch (const std::bad_alloc&) { return {RS::资源失败}; }
     catch (const std::length_error&) { return {RS::资源失败}; }
     catch (...) { return {RS::结构不一致}; }
 }
 
 
-统一关系使用结果 关系处理服务::形成关系使用(const 统一关系只读上下文& ctx,
-    稳定编码 R, std::vector<统一关系绑定> 绑定) const noexcept {
+统一关系使用结果 关系处理服务::形成关系使用(稳定编码 R, std::vector<统一关系绑定> 绑定) const noexcept {
     try {
-        const auto 会话 = 基础持久运行包::读取已绑定会话(全局基础数据集);
-        if (会话.get() != &ctx.会话) return {RS::依赖未就绪};
-        const auto 固定 = ctx.会话.读取();
-        if (固定.get() != &ctx.视图) return {RS::前提已变化};
-        const auto 读 = 登记_.读取关系定义(ctx.视图, R);
+        auto 读 = 登记_.读取关系定义(R);
         if (读.状态 != RS::已读取) return {读.状态};
-        关系求值 求值(ctx.视图, 存在_, 特征_, 读.闭包);
+        关系求值 求值(存在_, 特征_, 读.闭包);
         auto 使用 = 统一关系使用{R, std::move(绑定)};
         核绑定(求值, 求值.定义(R), 使用);
-        if (ctx.会话.读取() != 固定) return {RS::前提已变化};
+        求值.并入(std::move(读.读据));
+        auto 证据 = 求值.读据();
+        核验正式读据(证据);
         return {RS::已读取, std::move(使用)};
-    } catch (RS s) { return {ctx.会话.读取().get() == &ctx.视图 ? s : RS::前提已变化}; }
+    } catch (RS s) { return {s}; }
     catch (const std::bad_alloc&) { return {RS::资源失败}; }
     catch (const std::length_error&) { return {RS::资源失败}; }
     catch (...) { return {RS::结构不一致}; }
 }
 
-统一关系处理结果 关系处理服务::补全关系参数(const 统一关系只读上下文& ctx,
-    const 统一关系使用& 使用, std::int64_t 角色位) const noexcept {
-    return 执行(ctx, 使用, false, 角色位);
+统一关系处理结果 关系处理服务::补全关系参数(const 统一关系使用& 使用, std::int64_t 角色位) const noexcept {
+    return 执行(使用, false, 角色位);
 }
 
-统一关系处理结果 关系处理服务::读取关系候选(const 统一关系只读上下文& ctx,
-    const 统一关系使用& 使用) const noexcept {
-    return 执行(ctx, 使用, false, {});
+统一关系处理结果 关系处理服务::读取关系候选(const 统一关系使用& 使用) const noexcept {
+    return 执行(使用, false, {});
 }
 
-统一关系处理结果 关系处理服务::判断关系(const 统一关系只读上下文& ctx,
-    const 统一关系使用& 使用) const noexcept {
-    return 执行(ctx, 使用, true, {});
+统一关系处理结果 关系处理服务::判断关系(const 统一关系使用& 使用) const noexcept {
+    return 执行(使用, true, {});
 }
 } // namespace 海中鱼巣

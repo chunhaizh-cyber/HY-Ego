@@ -1,7 +1,6 @@
 #pragma once
 
 #include "新_世界树类.h"
-#include "../核心/基础数据集.持久运行包.h"
 #include "../领域/消息交互.数据.h"
 #include "../领域/语言分界.数据.h"
 #include <array>
@@ -14,8 +13,6 @@
 namespace 海中鱼巣 {
 class 新词典接收场景提供接口;
 class 新_外设世界树类;
-class 基础持久视图;
-class 基础持久运行包;
 
 struct 新外设对话框定位 final {
     稳定编码 场景节点, 窗口节点;
@@ -101,99 +98,6 @@ struct 新外设网页交互确认结果 final {
     std::int64_t 确认UTC纳秒 = 0;
 };
 
-enum class 新外设候选接收状态 : std::uint8_t {
-    已封存 = 1, 复用原消息, 已读取, 入口拒绝, 未绑定, 窗口未找到,
-    未确认, 前提已变化, 来源冲突, 结构不一致, 资源失败, 发布结果未知, 保持未安装, 首收集合待闭合
-};
-
-struct 新外设候选接收请求 final {
-    新外设对话框定位 定位;
-    新外设消息来源键 来源;
-    std::string UTF8正文;
-    新状态强时间 接收时间;
-    std::variant<稳定编码, 基础候选节点凭据> 正文引用;
-    std::optional<稳定编码> 回应输出, 接纳会话绑定人;
-};
-
-class 新外设候选接收票据 final {
-public:
-    新外设候选接收票据(新外设候选接收票据&&) noexcept = default;
-    新外设候选接收票据& operator=(新外设候选接收票据&&) noexcept = default;
-    const 基础候选封存片段& 片段() const noexcept { return 片段_; }
-
-private:
-    friend class 新_外设世界树类;
-    新外设候选接收票据(const 新_外设世界树类*, std::shared_ptr<const 基础持久视图>,
-        基础候选封存片段, 新外设对话框定位, 新外设网页交互确认结果, 新外设消息信息);
-    const 新_外设世界树类* 所有者_;
-    std::shared_ptr<const 基础持久视图> 预期_;
-    基础候选封存片段 片段_;
-    新外设对话框定位 定位_;
-    新外设网页交互确认结果 确认_;
-    新外设消息信息 预期消息_;
-};
-
-struct 新外设候选接收准备结果 final {
-    新外设候选接收状态 状态 = 新外设候选接收状态::入口拒绝;
-    std::optional<新外设候选接收票据> 票据;
-    std::optional<新外设消息信息> 原消息;
-};
-
-struct 新外设候选接收读回材料 final {
-    新外设消息信息 消息;
-    新外设对话框定位 定位;
-    新外设网页交互确认结果 确认;
-    基础候选节点凭据 凭据;
-};
-
-struct 新外设候选接收读回结果 final {
-    新外设候选接收状态 状态 = 新外设候选接收状态::入口拒绝;
-    std::optional<新外设候选接收读回材料> 材料;
-};
-
-struct 新外设候选入站请求 final {
-    新外设对话框定位 定位;
-    新外设消息来源键 来源;
-    std::string UTF8正文;
-    新状态强时间 接收时间;
-    std::optional<稳定编码> 回应输出, 接纳会话绑定人;
-};
-
-struct 新候选首次数量EC项待同步 final {
-    新候选首次数量EC项保护 原项;
-    稳定编码 原具体概念, 最终具体概念;
-};
-
-struct 新外设候选入站材料 final {
-    std::shared_ptr<const 基础持久视图> 原视图;
-    std::unique_ptr<基础持久追加候选> 候选;
-    新外设候选接收读回材料 原消息;
-    稳定编码 接收集合特征, 集合特征概念, 集合类型根, 旧集合值;
-    std::vector<稳定编码> 完整成员;
-    std::variant<稳定编码, 基础候选节点凭据> 候选集合值;
-    std::variant<稳定编码, 基础候选节点凭据> 成员保持记录;
-    新候选接收值引用 正文值;
-    新候选接收顶层特征材料 顶层特征;
-    新候选接收归组材料 归组;
-    std::optional<新候选首次正文具体概念材料> 首次正文概念绑定;
-    bool 首次数量布局待接续 = false;
-    std::optional<新候选首次数量概念材料> 首次数量概念;
-    std::optional<新候选首次数量子特征材料> 首次数量子特征;
-    std::optional<新候选首次数量EC项待同步> 首次数量EC项待同步;
-    std::optional<新候选窗EC映射材料> 首收窗EC映射;
-    std::optional<新候选首次正文状态材料> 首次正文状态;
-    std::optional<新候选正文已核未知前态> 正文已核未知前态;
-    基础持久状态 数量动态状态 = 基础持久状态::无变化;
-    std::optional<新候选首次数量动态材料> 数量动态;
-};
-
-struct 新外设候选入站准备结果 final {
-    新外设候选接收状态 状态 = 新外设候选接收状态::入口拒绝;
-    std::optional<新外设候选入站材料> 材料;
-    std::optional<新外设消息信息> 复用消息;
-    新候选首收集合未闭合原因 首收集合未闭合 = 新候选首收集合未闭合原因::无;
-};
-
 struct 新外设网页临时场景来源结果 final {
     新外设网页交互确认结果 确认;
     std::optional<稳定编码> 本窗外设对端;
@@ -204,29 +108,11 @@ struct 新外设对话框建立结果 final {
     std::optional<新外设对话框定位> 定位;
 };
 
-struct 新开窗特征组准备材料 final {
-    新开窗值准备材料 值;
-    新开窗特征概念准备材料 概念;
-    std::array<基础组内节点引用, 9> 特征{};
-};
-
-struct 新开窗特征组准备结果 final {
-    新开窗特征概念准备状态 状态 = 新开窗特征概念准备状态::输入拒绝;
-    std::optional<新开窗特征组准备材料> 材料;
-};
-
 // 借用共享事实服务，只拥有独立外设根及其对话框组织；不解释对方身份。
 class 新_外设世界树类 final : public 新语言分界消息读取接口 {
 public:
     explicit 新_外设世界树类(新_世界树类&) noexcept;
     新世界初始化结果 初始化() noexcept;
-    static 基础结构操作状态 发表已初始化外设消息持久自键();
-    static 基础结构操作状态 核验外设消息持久自键(
-        const 基础持久视图& 视图, bool 与当前初始化登记核同);
-    基础持久状态 恢复当前权威只读(const 基础持久视图&, 稳定编码 原外设根,
-        稳定编码 词典批次类型根, 稳定编码 正式中文) noexcept;
-    基础持久状态 装入已提交首份外设只读结构(const 基础持久视图&, 稳定编码 原外设根,
-        稳定编码 词典批次类型根, 稳定编码 正式中文) noexcept;
     std::optional<稳定编码> 获取输出队列特征类型() const noexcept;
     std::optional<稳定编码> 获取接收消息特征类型() const noexcept;
     // 提供者借用本对象及事实服务；所有查询/在途回调结束后才可销毁本对象。
@@ -240,7 +126,6 @@ public:
     std::optional<新外设对话框来源> 读取对话框来源(稳定编码 窗口节点) const noexcept;
     新外设网页交互确认结果 明确确认本次网页交互(
         std::string_view 公开宿主会话, std::string_view 对话框标识) noexcept;
-    bool 已绑定持久开窗确认() const noexcept;
     新外设网页交互确认结果 读取本次网页交互确认(
         std::string_view 公开宿主会话, std::string_view 对话框标识) const noexcept;
     新外设网页临时场景来源结果 读取已确认临时场景来源(
@@ -257,25 +142,7 @@ public:
         const 新外设对话框定位&, std::uint64_t 来源序号, std::string_view 实际UTF8正文,
         const 新状态强时间& 接收时间, std::optional<稳定编码> 回应输出 = {},
         std::optional<稳定编码> 接纳会话绑定人 = {}) noexcept;
-    新外设候选接收准备结果 准备候选接收消息(
-        const std::shared_ptr<const 基础持久视图>& 预期, const 基础持久追加候选& 候选,
-        const 新外设候选接收请求& 请求) const noexcept;
-    新外设候选接收读回结果 读取候选接收消息(
-        const std::shared_ptr<const 基础持久视图>& 预期, const 基础持久追加候选& 候选,
-        const 新外设候选接收票据& 票据) const noexcept;
-    新外设候选入站准备结果 准备候选入站材料(
-        const std::shared_ptr<const 基础持久视图>& 原视图, const 新外设候选入站请求& 请求) const noexcept;
     std::optional<新外设消息信息> 读取消息(稳定编码 消息节点) const noexcept;
-    特征消息成员读取结果 读取当前权威网页消息成员(
-        const 基础持久视图& 视图, 稳定编码 消息节点) const noexcept;
-    // 绑定消息成员提供者，调用方须释放领域锁。
-    特征概念值域比较结果 比较当前权威消息集合值域(const 基础持久视图&,
-        const 特征概念值域& 左, const 特征概念值域& 右) const noexcept;
-    新开窗特征概念准备结果 准备开窗首值所属概念(const 基础持久视图&,
-        const 新开窗值准备材料&, 基础节点组追加请求&) const noexcept;
-    新开窗特征组准备结果 准备开窗特征组(const std::shared_ptr<const 基础持久视图>&,
-        const std::array<std::string_view, 2>&, 基础组内节点引用 场景,
-        基础组内节点引用 窗口, 基础节点组追加请求&) const noexcept;
     新外设接收记录完整结果 读取场景当前及指定接收记录(
         std::span<const std::string> 活跃会话, std::span<const 稳定编码> 续办消息) const noexcept;
     // 已核验消息来源的窗口接收数量变化。时间只描述实际接收，不描述正文。
@@ -300,28 +167,6 @@ public:
     新外设输出队列读取结果 读取输出队列(
         const 新外设对话框定位&) const noexcept;
 private:
-    struct 外设持久只读结构 final {
-        const 基础持久运行包* 会话 = nullptr;
-        稳定编码 根, 词典分类根;
-        std::array<稳定编码, 24> 键{};
-        std::array<稳定编码, 6> 类型{};
-        std::array<稳定编码, 2> 消息类型{};
-        稳定编码 输出队列类型;
-        friend bool operator==(const 外设持久只读结构&, const 外设持久只读结构&) = default;
-    };
-    基础持久状态 核验并装入持久只读结构(const 基础持久视图&, 稳定编码 原外设根,
-        稳定编码 词典批次类型根, 稳定编码 正式中文, bool 核同冷建实例) noexcept;
-    std::optional<新外设候选接收状态> 核验候选接收上下文已加锁(
-        const std::shared_ptr<基础持久运行包>&, const std::shared_ptr<const 基础持久视图>&,
-        const 基础持久追加候选&, const 外设持久只读结构* 已读结构 = nullptr) const;
-    std::pair<基础持久状态, std::vector<新外设交互场景读取>> 读取当前权威外设窗口组已加锁(
-        const 基础持久视图&, const 外设持久只读结构&, std::optional<稳定编码> 指定场景) const;
-    std::pair<基础持久状态, std::vector<新外设交互场景读取>> 读取持久窗口组已加锁(
-        std::optional<稳定编码> 指定场景 = {}) const;
-    新外设对话框建立结果 建立或取得持久对话框场景(std::string_view, std::string_view) noexcept;
-    新外设网页交互确认结果 明确确认持久本次网页交互(std::string_view, std::string_view) noexcept;
-    新外设网页临时场景来源结果 读取持久确认已加锁(
-        std::string_view 会话, std::string_view 对话框) const;
     struct 场景来源身份;
     场景来源身份 读取场景来源身份(稳定编码) const;
     新外设词典来源结果 读取词典来源已加锁(稳定编码) const;
@@ -365,8 +210,6 @@ private:
     新_世界树类& 世界_;
     新世界事实服务引用 服务_;
     新_场景类 场景_;
-    std::optional<外设持久只读结构> 持久只读_;
-    bool 持久开窗发布未决_ = false; // 随本次恢复绑定，使用外设互斥保护。
 };
 
 } // namespace 海中鱼巣

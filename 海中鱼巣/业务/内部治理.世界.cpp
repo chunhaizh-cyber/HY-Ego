@@ -2,7 +2,6 @@
 #include "../领域/世界挂接.全局根.h"
 #include "../领域/新_任务类.h"
 #include "../核心/容错检查.h"
-#include "../核心/基础数据集.持久运行包.h"
 #include <algorithm>
 #include <limits>
 #include <map>
@@ -249,52 +248,9 @@ bool 新_内部治理世界类::装配方法读取(const 新方法治理对象�
     return true;
 }
 
-基础持久状态 新_内部治理世界类::恢复当前权威(const 基础持久视图& 视图,
-    稳定编码 内部治理根) noexcept {
-    using S = 基础持久状态;
-    try {
-        if (!任务读取_ || !方法读取_) return S::入口拒绝;
-        const auto 会话 = 基础持久运行包::读取已绑定会话(全局基础数据集);
-        if (!会话) return S::入口拒绝;
-        if (会话->读取().get() != &视图) return S::前提已变化;
-        if (!有效(内部治理根)) return S::入口拒绝;
-        const auto 原根 = 根场景节点_;
-        const auto 根恢复 = 治理场景_.装入恢复根场景(内部治理根);
-        if (根恢复 != S::已读取) return 根恢复;
-        const auto 根 = 获取根场景();
-        const bool 根有效 = 根 == 内部治理根 && !现实场景_.是场景节点(内部治理根);
-        const bool 视图仍当前 = 会话->读取().get() == &视图;
-        if (!视图仍当前 || !根有效) {
-            根场景节点_ = 原根;
-            return 视图仍当前 ? S::结构冲突 : S::前提已变化;
-        }
-        bool 动态首次装入 = false;
-        const auto 动态恢复 = 动态服务_.恢复当前权威(视图, 动态首次装入);
-        if (动态恢复 != S::已读取) {
-            根场景节点_ = 原根;
-            return 动态恢复;
-        }
-        const auto 因果恢复 = 因果服务_.恢复当前权威(视图);
-        if (因果恢复 != S::已读取) {
-            if (动态首次装入) 动态服务_.撤销首次恢复结构();
-            根场景节点_ = 原根;
-        }
-        return 因果恢复;
-    } catch (const std::bad_alloc&) { return S::资源失败; }
-    catch (const std::length_error&) { return S::资源失败; }
-    catch (...) { return S::结构冲突; }
-}
-
 bool 新_内部治理世界类::初始化() noexcept {
     try {
         if (!任务读取_ || !方法读取_) return false;
-        if (const auto 会话 = 基础持久运行包::读取已绑定会话(全局基础数据集)) {
-            const auto 视图 = 会话->读取();
-            const auto 根 = 获取根场景();
-            return 视图 && 根 && !现实场景_.是场景节点(*根)
-                && 因果服务_.初始化()
-                && 会话->读取() == 视图;
-        }
         if (!治理场景_.初始化() || !因果服务_.初始化())
             throw std::runtime_error("governance dependencies initialization failed");
         const auto 根 = 治理场景_.建立根场景();
@@ -465,12 +421,6 @@ std::optional<新任务治理场景信息> 新_内部治理世界类::读取任�
         if (准备) 治理场景_.撤销未发布任务治理场景(*准备);
         return {}; // 明确未发表；task owner清理自己的候选后统一工程终止。
     }
-}
-
-基础持久状态 新_内部治理世界类::准备持久任务治理场景(const 基础持久视图& 视图,
-    const 新任务治理场景候选引用& 引用, 基础节点组追加请求& 请求) const noexcept {
-    if (!任务读取_ || !有效(根场景节点_)) return 基础持久状态::入口拒绝;
-    return 治理场景_.准备持久任务治理场景(视图, 根场景节点_, 引用, 请求);
 }
 
 std::optional<新治理场景参与者> 新_内部治理世界类::读取治理参与者(

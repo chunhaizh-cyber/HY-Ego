@@ -1,6 +1,5 @@
 #include "../领域/服务对象.材料合同.h"
 #include "新_世界树类.h"
-#include "../领域/恢复.服务对象所有者.h"
 #include "../领域/数据操作.执行结果参与.h"
 #include "../领域/消息交互.数据.h"
 #include "../核心/容错检查.h"
@@ -1242,38 +1241,6 @@ bool 新世界动作发布结果::成功() const noexcept {
 
 新_世界树类::~新_世界树类() = default;
 
-特征概念规则状态 新_世界树类::恢复已绑定特征概念(const 基础持久视图& 视图) noexcept {
-    return 特征概念服务_.恢复当前权威(特征值服务_, 视图);
-}
-
-基础持久状态 新_世界树类::恢复当前权威(const 基础持久视图& 视图,
-    稳定编码 现实根) noexcept {
-    using S = 基础持久状态;
-    try {
-        const auto 会话 = 基础持久运行包::读取已绑定会话(全局基础数据集);
-        if (!会话) return S::入口拒绝;
-        if (会话->读取().get() != &视图) return S::前提已变化;
-        if (!有效(现实根)) return S::入口拒绝;
-        const auto 场景恢复 = 场景服务_.恢复当前权威(视图);
-        if (场景恢复 != S::已读取) return 场景恢复;
-        std::lock_guard 锁(新世界树互斥);
-        if (会话->读取().get() != &视图) return S::前提已变化;
-        if (已初始化_) {
-            return (世界树根场景_ == 现实根 && 场景服务_.是场景节点(世界树根场景_))
-                ? S::已读取 : S::结构冲突;
-        }
-        const auto 根恢复 = 场景服务_.装入恢复根场景(现实根);
-        if (根恢复 != S::已读取) return 根恢复;
-        if (会话->读取().get() != &视图) return S::前提已变化;
-        if (!场景服务_.是场景节点(现实根) || 世界树根场景_ != 现实根)
-            return S::结构冲突;
-        已初始化_ = true;
-        return S::已读取;
-    } catch (const std::bad_alloc&) { return S::资源失败; }
-    catch (const std::length_error&) { return S::资源失败; }
-    catch (...) { return S::结构冲突; }
-}
-
 新世界初始化结果 新_世界树类::初始化() noexcept {
     新世界初始化结果 结果;
     try {
@@ -1450,13 +1417,6 @@ std::optional<先天特征概念集合>
     } catch (...) {
         return 新场景操作状态::资源失败;
     }
-}
-
-新场景成员建立结果 新_世界树类::建立持久自我同节点场景(
-    稳定编码 现实根, const 新存在建立请求& 初值, const 新状态强时间& 时间) {
-    std::lock_guard 锁(新世界树互斥);
-    if (!已初始化_ || 自我节点_) return {新场景操作状态::入口拒绝};
-    return 场景服务_.建立持久自我同节点场景(现实根, 初值, 时间);
 }
 
 新场景操作状态 新_世界树类::登记自我(
@@ -1658,38 +1618,6 @@ std::vector<std::uint64_t> 原消息角色来源材料(const 新原消息角色�
 }
 }
 
-namespace {
-
-// 保持原消息角色、认知与动作实现的物理数组顺序。
-constexpr std::array<std::string_view, 20> 本窗角色持久标记{
-    "HY-Ego/6120/message-role-0/v1",
-    "HY-Ego/6120/message-role-1/v1",
-    "HY-Ego/6120/message-role-2/v1",
-    "HY-Ego/6120/message-role-3/v1",
-    "HY-Ego/6120/message-role-4/v1",
-    "HY-Ego/6120/message-role-5/v1",
-    "HY-Ego/6120/window-cognition-0/v1",
-    "HY-Ego/6120/window-cognition-1/v1",
-    "HY-Ego/6120/window-cognition-2/v1",
-    "HY-Ego/6120/window-cognition-3/v1",
-    "HY-Ego/6120/window-cognition-4/v1",
-    "HY-Ego/6120/window-cognition-5/v1",
-    "HY-Ego/6120/window-cognition-6/v1",
-    "HY-Ego/6120/window-cognition-7/v1",
-    "HY-Ego/6120/window-cognition-8/v1",
-    "HY-Ego/6120/service-action-0/v1",
-    "HY-Ego/6120/service-action-1/v1",
-    "HY-Ego/6120/service-action-2/v1",
-    "HY-Ego/6120/service-action-3/v1",
-    "HY-Ego/6120/service-action-4/v1"
-};
-
-} // namespace
-
-基础结构自键读回 读取恢复本窗角色结构(const 基础持久视图& 视图) {
-    return 读取基础结构自键(视图, 本窗角色持久标记);
-}
-
 新原消息角色状态 新_世界树类::配置原消息角色事实(稳定编码 标识类型) noexcept {
     using S = 新原消息角色状态;
     try {
@@ -1703,16 +1631,6 @@ constexpr std::array<std::string_view, 20> 本窗角色持久标记{
         if (键.状态 == 基础结构操作状态::资源失败) return S::资源失败;
         if (键.状态 != 基础结构操作状态::已完成 || 键.节点组.size() != 原消息角色字段_.size() + 本窗身份认知字段_.size() + 本窗服务动作字段_.size())
             return S::结构不一致;
-        std::array<基础自键定义, 本窗角色持久标记.size()> 标记{};
-        if (标记.size() != 键.节点组.size()) return S::结构不一致;
-        for (std::size_t i = 0; i < 标记.size(); ++i)
-            标记[i] = {本窗角色持久标记[i], 键.节点组[i]};
-        const auto 发表 = 发表基础结构自键(全局基础数据集, 标记);
-        if (发表 != 基础结构操作状态::已完成) {
-            if (全局基础数据集.原子删除节点结构(键.节点组, {}, {})
-                != 基础结构操作状态::已完成) return S::结构不一致;
-            return 发表 == 基础结构操作状态::资源失败 ? S::资源失败 : S::结构不一致;
-        }
         std::copy_n(键.节点组.begin(),原消息角色字段_.size(),原消息角色字段_.begin());
         std::copy_n(键.节点组.begin()+原消息角色字段_.size(),本窗身份认知字段_.size(),本窗身份认知字段_.begin());
         std::copy_n(键.节点组.begin()+原消息角色字段_.size()+本窗身份认知字段_.size(),
@@ -1783,7 +1701,7 @@ enum 本窗身份键 : std::size_t {
 };
 
 新本窗身份认知 读取身份认知记录(稳定编码 节点, 稳定编码 场景, const std::array<稳定编码,9>& 键,
-    const 基础数据集& 数据 = 全局基础数据集) {
+    const 基础数据集& 数据) {
     const auto 读 = [&](本窗身份键 字段) {
         const auto 组 = 数据.查询字段(节点,键[字段]);
         if (组.size() != 1) throw std::logic_error("identity cognition field missing or repeated");
@@ -1806,7 +1724,7 @@ std::optional<新本窗身份认知> 新_世界树类::读取本窗身份认知(
     const auto 记录组 = 全局基础数据集.查询字段(场景,键[原消息 ? 身份历史 : 身份当前]);
     std::optional<新本窗身份认知> 结果;
     for (const auto& 项 : 记录组) {
-        const auto 已读 = 读取身份认知记录(std::get<稳定编码>(项.内容),场景,键);
+        const auto 已读 = 读取身份认知记录(std::get<稳定编码>(项.内容), 场景, 键, 全局基础数据集);
         if (原消息 && 已读.原消息 != *原消息) continue;
         if (结果) throw std::logic_error("identity cognition read is not unique");
         结果 = 已读;
@@ -1854,11 +1772,9 @@ bool 新_世界树类::采用本窗身份认知(新本窗身份认知材料 材�
     using B = 基础结构操作状态;
     using A = 基础节点组追加状态;
     const auto& c = 材料.对应;
-    std::unique_lock 锁(新世界树互斥);
+    std::lock_guard 锁(新世界树互斥);
     if (!角色外设场景标识类型_ || !有效(c.场景) || !有效(c.原消息)) return false;
-    const auto 会话 = 基础持久运行包::读取已绑定会话(全局基础数据集);
-    const auto 前 = 会话 ? 会话->读取() : nullptr;
-    const auto& 数据 = 前 ? 前->结构() : 全局基础数据集;
+    const auto& 数据 = 全局基础数据集;
     const auto 场景组 = 场景服务_.读取本树正式临时交互场景();
     if (!std::ranges::any_of(场景组,[&](const auto& 项) {
         return 项.场景 == c.场景 && 项.本窗对端 == c.原对端 && 项.来源 == 材料.外设来源;
@@ -1871,8 +1787,7 @@ bool 新_世界树类::采用本窗身份认知(新本窗身份认知材料 材�
         const auto 旧 = 读取身份认知记录(std::get<稳定编码>(项.内容),c.场景,键,数据);
         if (旧.原消息 == c.原消息)
             return 旧.已知存在 == c.已知存在 && 旧.原对端 == c.原对端
-                && 旧.原角色 == c.原角色 && 旧.语言定义 == c.语言定义
-                && (!会话 || 旧.名称关系 == c.名称关系);
+                && 旧.原角色 == c.原角色 && 旧.语言定义 == c.语言定义;
     }
     if (!当前.empty()) {
         const auto 旧 = 读取身份认知记录(std::get<稳定编码>(当前.front().内容),c.场景,键,数据);
@@ -1898,37 +1813,19 @@ bool 新_世界树类::采用本窗身份认知(新本窗身份认知材料 材�
     if (宿主.状态 != B::已完成 || 宿主.节点组.size() != 1 || !宿主.节点组.front().快照) return false;
     std::erase_if(请求.容许新增入向预期组,[&](const auto& 项) {return 项.结构.节点.编码 == c.场景;});
     请求.容许新增入向预期组.push_back(*宿主.节点组.front().快照);
-    if (会话) {
-        using P = 基础持久状态;
-        const auto 封存 = 会话->封存追加(请求);
-        if (封存.状态 == A::资源失败) throw std::bad_alloc{};
-        if (封存.状态 != A::已完成 || !封存.片段)
-            throw std::logic_error("persistent cognition seal rejected");
-        锁.unlock();
-        const auto 提交 = 会话->提交追加(前, {*封存.片段});
-        if (提交.持久状态 == P::前提已变化 || 提交.持久状态 == P::提交占用
-            || (提交.持久状态 == P::结构拒绝
-                && (提交.结构状态 == A::预期不符 || 提交.结构状态 == A::节点不存在
-                    || 提交.结构状态 == A::引用不存在))) return false;
-        if (提交.持久状态 == P::资源失败) throw std::bad_alloc{};
-        if (提交.持久状态 == P::发布结果未知)
-            throw std::logic_error("persistent cognition publication outcome unknown");
-        if (提交.持久状态 != P::已提交 || 提交.回执组.size() != 1
-            || !提交.回执组.front().对应片段(*封存.片段)
-            || 提交.回执组.front().新节点组().size() != 1)
-            throw std::logic_error("persistent cognition publication receipt incomplete");
-        const auto 节点 = 提交.回执组.front().新节点组().front();
-        const auto 后 = 会话->读取();
-        const auto 已读 = 读取身份认知记录(节点, c.场景, 键, 后->结构());
-        const auto 历史已读 = 后->结构().查询字段(c.场景, 键[身份历史]);
+    const auto 写 = 全局基础数据集.原子追加节点组(请求);
+    if (写.状态 == A::已完成) {
+        if (写.新节点组.size() != 1)
+            throw std::logic_error("identity cognition publication receipt incomplete");
+        const auto 节点 = 写.新节点组.front();
+        const auto 已读 = 读取身份认知记录(节点, c.场景, 键, 数据);
+        const auto 历史已读 = 数据.查询字段(c.场景, 键[身份历史]);
         if (!std::ranges::any_of(历史已读, [&](const auto& 项) { return 项.内容 == 基础字段内容{节点}; })
             || 已读.原对端 != c.原对端 || 已读.已知存在 != c.已知存在 || 已读.原消息 != c.原消息
             || 已读.原角色 != c.原角色 || 已读.语言定义 != c.语言定义 || 已读.名称关系 != c.名称关系)
-            throw std::logic_error("persistent cognition authoritative readback mismatch");
+            throw std::logic_error("identity cognition authoritative readback mismatch");
         return true;
     }
-    const auto 写 = 全局基础数据集.原子追加节点组(请求);
-    if (写.状态 == A::已完成) return true;
     if (写.状态 == A::资源失败) throw std::bad_alloc{};
     if (写.状态 == A::预期不符 || 写.状态 == A::节点不存在 || 写.状态 == A::引用不存在) return false;
     throw std::logic_error("identity cognition publication rejected by dataset, status=" + std::to_string(static_cast<unsigned>(写.状态)));
@@ -2918,11 +2815,8 @@ std::optional<新活动服务登记结果> 新_世界树类::读取本窗服务�
 }
 
 新活动服务登记结果 新_世界树类::确认登记本窗服务对象(稳定编码 外设场景, 稳定编码 自我,
-    稳定编码 服务F, 新本窗服务登记模式 模式) {
+    稳定编码 服务F) {
     using S = 新活动服务登记状态;
-    const auto 会话 = 模式 == 新本窗服务登记模式::普通已恢复可写
-        ? 基础持久运行包::读取已绑定会话(全局基础数据集) : nullptr;
-    const auto 持久前 = 会话 ? 会话->读取() : nullptr;
     const auto 窗组 = 读取正式临时交互场景();
     const auto 同窗 = [&](const auto& x) {return x.来源.外设场景 == 外设场景 && x.自我 == 自我;};
     if (std::ranges::count_if(窗组,同窗) != 1) return {S::入口拒绝};
@@ -2944,15 +2838,10 @@ std::optional<新活动服务登记结果> 新_世界树类::读取本窗服务�
     const auto 属于 = 读取正式人类二元结论(判定);
     if (!属于) return {S::资格待定, {}, {}, {}, 当前->采用节点, 当前->已知存在};
     if (!*属于) return {S::资格排除, {}, {}, {}, 当前->采用节点, 当前->已知存在};
-    if (模式 == 新本窗服务登记模式::普通待恢复
-        || (模式 == 新本窗服务登记模式::普通已恢复可写 && !持久前))
-        return {S::恢复写入未开放, {}, {}, {}, 当前->采用节点, 当前->已知存在};
-    if (!持久前 && 模式 != 新本窗服务登记模式::隔离活动数据集验证) return {S::入口拒绝};
-    if (持久前 && 会话->读取() != 持久前) return {S::前提已变化};
     const auto* 前 = F->当前值 ? std::get_if<稳定编码>(&*F->当前值) : nullptr;
     if (F->当前值 && !前) return {S::入口拒绝};
     return 登记活动数据集服务对象实现(自我, 服务F, 当前->已知存在,
-        前 ? std::optional<稳定编码>{*前} : std::nullopt, 当前, 持久前);
+        前 ? std::optional<稳定编码>{*前} : std::nullopt, 当前);
 }
 
 新活动服务登记结果 新_世界树类::登记活动数据集服务对象(
@@ -2962,28 +2851,13 @@ std::optional<新活动服务登记结果> 新_世界树类::读取本窗服务�
 
 新活动服务登记结果 新_世界树类::登记活动数据集服务对象实现(
     稳定编码 自我, 稳定编码 服务F, 稳定编码 对端, std::optional<稳定编码> 预期当前,
-    std::optional<新本窗身份认知> 认知, const 基础持久运行包::视图& 持久前) {
+    std::optional<新本窗身份认知> 认知) {
     using S = 新活动服务登记状态;
     using A = 基础节点组追加状态;
-    using P = 基础持久状态;
     static std::mutex 单写序;
-    std::unique_lock 锁(单写序);
+    std::lock_guard 锁(单写序);
     bool 已发表 = false;
     try {
-        const auto 会话 = 持久前 ? 基础持久运行包::读取已绑定会话(全局基础数据集) : nullptr;
-        const auto 视图仍当前 = [&] { return !持久前 || (会话 && 会话->读取() == 持久前); };
-        if (!视图仍当前()) return {S::前提已变化};
-        const auto 读取登记保护 = [&](稳定编码 节点) {
-            if (!持久前) return 读取组合完整保护(节点);
-            if (!视图仍当前()) throw A::预期不符;
-            const auto 批 = 持久前->结构().查询节点组完整结构({节点});
-            if (批.状态 == 基础结构操作状态::资源失败) throw std::bad_alloc{};
-            if (!视图仍当前()) throw A::预期不符;
-            if (批.状态 != 基础结构操作状态::已完成 || 批.节点组.size() != 1
-                || 批.节点组.front().查询节点 != 节点 || !批.节点组.front().快照)
-                世界I64组合故障(L"持久服务登记的原视图保护不可读");
-            return *批.节点组.front().快照;
-        };
         const auto 自我E = 存在服务_.获取存在(自我);
         const auto 对端E = 存在服务_.获取存在(对端);
         const auto F = 特征服务_.获取特征(服务F);
@@ -2992,7 +2866,7 @@ std::optional<新活动服务登记结果> 新_世界树类::读取本窗服务�
             return {S::入口拒绝};
         const auto 精确当前 = 预期当前 ? std::optional<新特征准确值>{*预期当前} : std::nullopt;
         if (F->当前值 != 精确当前) return {S::前提已变化};
-        const auto 服务快照 = 读取登记保护(服务F);
+        const auto 服务快照 = 读取组合完整保护(服务F);
         if (特征服务_.获取特征(服务F) != F) return {S::前提已变化};
         auto& 概念 = 获取事实服务引用().特征概念服务;
         auto& 值 = 获取事实服务引用().特征值服务;
@@ -3007,7 +2881,7 @@ std::optional<新活动服务登记结果> 新_世界树类::读取本窗服务�
             const auto 当前 = 读取本窗身份认知(认知->场景);
             if (!当前 || 当前->采用节点 != 认知->采用节点 || 当前->已知存在 != 对端) return {S::前提已变化};
             if (auto 已有 = 读取本窗服务动作(认知->采用节点))
-                return 视图仍当前() ? *已有 : 新活动服务登记结果{S::前提已变化};
+                return *已有;
         }
         auto 判定 = 存在服务_.比较存在与概念信息(对端, 域->存在概念节点, true);
         if (判定.状态 == 特征概念规则状态::资源失败) return {S::资源失败};
@@ -3025,31 +2899,31 @@ std::optional<新活动服务登记结果> 新_世界树类::读取本窗服务�
         业务.预期联合节点组 = std::move(判定.依据保护);
         业务.预期联合节点组.push_back(服务快照);
         if (认知) {
-            const auto 本窗 = 读取登记保护(认知->场景);
+            const auto 本窗 = 读取组合完整保护(认知->场景);
             const auto 一致 = std::ranges::any_of(本窗.结构.字段组,[&](const auto& 项) {
                 return 项.字段节点 == 本窗身份认知字段_[身份当前]
                     && 项.内容 == 基础字段内容{认知->采用节点};
             });
             if (!一致) return {S::前提已变化};
             业务.预期联合节点组.push_back(本窗);
-            业务.预期联合节点组.push_back(读取登记保护(认知->采用节点));
+            业务.预期联合节点组.push_back(读取组合完整保护(认知->采用节点));
             for (const auto 字段 : 本窗服务动作字段_) 业务.只读预期.节点组.push_back({字段});
         }
-        业务.预期联合节点组.push_back(读取登记保护(自我));
+        业务.预期联合节点组.push_back(读取组合完整保护(自我));
         std::set<std::uint64_t> 号码;
         std::optional<std::uint64_t> 当前权限;
         for (const auto& 历史 : F->历史不同值) {
             const auto* E = std::get_if<稳定编码>(&历史);
             const auto 主体 = E ? 存在服务_.获取存在(*E) : std::nullopt;
             if (!主体) return {S::前提已变化};
-            auto 主体快照 = 读取登记保护(*E);
+            auto 主体快照 = 读取组合完整保护(*E);
             std::optional<新服务权限值结果> 权限;
             for (const auto 归属F : 主体->特征节点组) {
                 const auto t = 特征服务_.读取当前特征类型(归属F);
                 if (t.状态 != 新特征类型读取状态::已读取 || !t.特征类型根) return {S::前提已变化};
                 if (*t.特征类型根 != 类型) continue;
                 if (权限) return {S::前提已变化};
-                auto 快照 = 读取登记保护(归属F);
+                auto 快照 = 读取组合完整保护(归属F);
                 const auto 读 = 特征服务_.获取特征(归属F);
                 const auto* V = 读 && 读->当前值 ? std::get_if<稳定编码>(&*读->当前值) : nullptr;
                 if (!V || 读->标准值 != 读->当前值 || 读->历史不同值 != std::vector<新特征准确值>{*V})
@@ -3067,7 +2941,7 @@ std::optional<新活动服务登记结果> 新_世界树类::读取本窗服务�
             业务.预期联合节点组.push_back(std::move(主体快照));
         }
         if (预期当前 == 对端)
-            return 当前权限 && 视图仍当前()
+            return 当前权限
                 ? 新活动服务登记结果{S::已是当前, 当前权限} : 新活动服务登记结果{S::前提已变化};
 
         const auto 自我绑定 = 场景服务_.取得场景状态参与绑定(*自我场景);
@@ -3085,20 +2959,13 @@ std::optional<新活动服务登记结果> 新_世界树类::读取本窗服务�
         if (!当前权限) {
             当前权限 = 选择下一个服务权限(号码.empty() ? std::nullopt : std::optional{*号码.rbegin()});
             if (!当前权限) return {S::权限已满};
-            std::variant<稳定编码, 基础组内节点引用> 权限值;
-            if (持久前) {
-                using V = 新服务权限值准备状态;
-                const auto 准备值 = 值.准备服务权限值(持久前, *当前权限, 业务);
-                if (准备值.状态 == V::前提已变化) return {S::前提已变化};
-                if (准备值.状态 == V::资源失败) return {S::资源失败};
-                if (准备值.状态 != V::已准备 || !准备值.引用)
-                    世界I64组合故障(L"持久服务权限值无法准备");
-                权限值 = *准备值.引用;
-            } else {
-                const auto 原值 = 值.保存或取得服务权限值(*当前权限);
-                if (原值.状态 != 新服务权限值状态::已读取) return {S::资源失败};
-                权限值 = 原值.节点;
-            }
+            using V = 新服务权限值准备状态;
+            const auto 准备值 = 值.准备服务权限值(*当前权限, 业务);
+            if (准备值.状态 == V::前提已变化) return {S::前提已变化};
+            if (准备值.状态 == V::资源失败) return {S::资源失败};
+            if (准备值.状态 != V::已准备 || !准备值.引用)
+                世界I64组合故障(L"服务权限值无法准备");
+            const auto& 权限值 = *准备值.引用;
             基础组内节点引用 权限F{};
             const auto 计数 = 存在服务_.准备存在权限首建(业务, 对端, 类型, 权限值, 权限F);
             if (计数.状态 != A::已完成 || !计数.片段)
@@ -3123,32 +2990,14 @@ std::optional<新活动服务登记结果> 新_世界树类::读取本窗服务�
         const auto 封存 = 场景服务_.封存场景状态挂接(自我绑定, std::move(状态));
         if (封存.封存.状态 != A::已完成 || !封存.封存.片段) return {S::前提已变化};
         片段.push_back(*封存.封存.片段);
-        std::vector<基础片段发布回执> 回执组;
-        if (持久前) {
-            if (!视图仍当前()) return {S::前提已变化};
-            锁.unlock();
-            auto 提交 = 特征服务_.提交持久顶层存在引用更新(*准备.准备, 持久前, 片段);
-            if (提交.持久状态 == P::前提已变化 || 提交.持久状态 == P::提交占用
-                || (提交.持久状态 == P::结构拒绝
-                    && (提交.结构状态 == A::预期不符 || 提交.结构状态 == A::节点不存在
-                        || 提交.结构状态 == A::引用不存在))) return {S::前提已变化};
-            if (提交.持久状态 == P::资源失败) return {S::资源失败};
-            if (提交.持久状态 == P::发布结果未知)
-                世界I64组合故障(L"服务登记发布结果未知，恢复后按同一认知核对");
-            if (提交.持久状态 != P::已提交)
-                世界I64组合故障(L"持久服务登记提交返回非预期结果");
-            已发表 = true;
-            回执组 = std::move(提交.回执组);
-        } else {
-            auto 提交 = 特征服务_.提交顶层存在引用更新(*准备.准备, 片段);
-            if (提交.状态 != A::已完成)
-                return {提交.状态 == A::资源失败 ? S::资源失败 : S::前提已变化};
-            已发表 = true;
-            if (提交.附加片段回执组.size() != 片段.size()) 世界I64组合故障(L"服务登记组合回执不完整");
-            for (std::size_t i = 0; i < 片段.size(); ++i)
-                if (!提交.附加片段回执组[i].对应片段(片段[i])) 世界I64组合故障(L"服务登记组合回执不符");
-            回执组 = std::move(提交.附加片段回执组);
-        }
+        const auto 提交 = 特征服务_.提交顶层存在引用更新(*准备.准备, 片段);
+        if (提交.状态 != A::已完成)
+            return {提交.状态 == A::资源失败 ? S::资源失败 : S::前提已变化};
+        已发表 = true;
+        const auto& 回执组 = 提交.附加片段回执组;
+        if (回执组.size() != 片段.size()) 世界I64组合故障(L"服务登记组合回执不完整");
+        for (std::size_t i = 0; i < 片段.size(); ++i)
+            if (!回执组[i].对应片段(片段[i])) 世界I64组合故障(L"服务登记组合回执不符");
         const auto 业务回执 = std::ranges::find_if(回执组, [&](const auto& 回执) {
             return 回执.对应片段(*封存.封存.片段);
         });
@@ -3162,7 +3011,7 @@ std::optional<新活动服务登记结果> 新_世界树类::读取本窗服务�
         const auto 后S = 状态服务_.获取状态(S节点);
         if (!后S || 后S->来源实例特征节点 != 服务F || 后S->固定准确值 != 新特征准确值{对端})
             世界I64组合故障(L"服务对象状态正式读回不符");
-        if (持久前 && 首建) {
+        if (首建) {
             const auto 解析槽 = [&](基础组内节点引用 槽) {
                 if (槽.索引 >= 节点组.size()) 世界I64组合故障(L"首次服务权限的正式回执槽不可读");
                 return 节点组[槽.索引];

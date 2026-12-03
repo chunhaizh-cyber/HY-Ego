@@ -11,13 +11,6 @@
 namespace 海中鱼巣 {
 
 class 新_场景类;
-struct 新候选首次接收状态组合结果 final {
-    基础持久状态 状态;
-    基础持久状态 数量动态状态 = 基础持久状态::无变化;
-    std::optional<新候选首次正文状态材料> 正文;
-    std::optional<新候选正文已核未知前态> 正文已核未知前态;
-    std::optional<新候选首次数量动态材料> 数量动态;
-};
 class 新场景状态参与绑定 final {
 private:
     新场景状态参与绑定() = default;
@@ -467,14 +460,7 @@ public:
         新场景树用途 用途 = 新场景树用途::普通) noexcept;
 
     bool 初始化() noexcept;
-    // 已绑定会话下把视图中的场景结构自键装入运行期字段；不写数据集。
-    基础持久状态 恢复当前权威(const 基础持久视图&) noexcept;
-    // 把已核验的持久根装入本树根字段；不新建节点。
-    基础持久状态 装入恢复根场景(稳定编码 根) noexcept;
     std::optional<稳定编码> 获取根场景() const noexcept;
-    std::pair<基础持久状态, std::optional<新持久外设场景结构>> 读取当前权威外设场景结构(
-        const 基础持久视图& 视图, 稳定编码 外设根, 稳定编码 场景) const noexcept;
-
     // 根场景没有父场景；重复调用返回同一个根场景。
     新场景建立结果 建立根场景() noexcept;
     // 普通场景只需确认直接父场景即可建立为空场景。
@@ -503,12 +489,8 @@ public:
     // 治理引用不改变普通存在的场景归属；任务owner回调在场景锁外执行。
     std::optional<新任务治理场景发布准备> 准备任务治理场景(
         稳定编码 父场景节点, const 新任务虚拟存在引用&) noexcept;
-    基础持久状态 准备持久任务治理场景(const 基础持久视图& 视图, 稳定编码 治理根,
-        const 新任务治理场景候选引用& 引用, 基础节点组追加请求& 请求) const noexcept;
     void 撤销未发布任务治理场景(const 新任务治理场景发布准备&) noexcept;
     std::optional<新任务治理场景信息> 读取任务治理场景(稳定编码 任务节点) const noexcept;
-    static 基础持久状态 核验已恢复任务治理场景(const 基础持久视图&,
-        稳定编码 治理根, const 新任务虚拟存在引用&) noexcept;
     std::optional<新方法治理场景发布准备> 准备方法治理场景(
         稳定编码 父场景节点, const 新方法虚拟存在引用&) noexcept;
     void 撤销未发布方法治理场景(const 新方法治理场景发布准备&) noexcept;
@@ -546,8 +528,6 @@ public:
     bool 属于内部治理组织(稳定编码 节点) const noexcept;
 
     // 普通存在只能通过场景类建立并立即写入一个最小场景的成员字段。
-    新场景成员建立结果 建立持久自我同节点场景(稳定编码 现实根,
-        const 新存在建立请求&, const 新状态强时间&);
     新场景成员建立结果 建立成员存在(
         稳定编码 场景节点,
         const 新存在建立请求& 请求,
@@ -687,18 +667,6 @@ private:
     friend class 新_世界树类;
     friend class 新_外设世界树类;
     friend class 新_状态类;
-    新候选首次接收状态组合结果 采用候选首次接收状态与数量动态(
-        const std::shared_ptr<const 基础持久视图>& 原视图, 基础持久追加候选& 候选,
-        稳定编码 外设根, const 新候选首次接收发生& 输入, const 新候选接收顶层特征材料& 顶层,
-        const 新候选首次正文状态输入* 正文输入, const 新候选首次正文具体概念材料* 正文概念,
-        const 新候选首次数量子特征材料* 数量) const noexcept;
-    基础持久状态 准备开窗场景(const 基础持久视图&, 稳定编码 外设根, 基础节点组追加请求&,
-        const std::array<基础组内节点引用, 3>& 存在, const std::array<基础组内节点引用, 9>& 特征,
-        const std::array<新状态强时间, 4>& 事实时间, std::array<基础组内节点引用, 7>& 状态,
-        std::int64_t& 首次形成UTC) const;
-    static std::pair<基础持久状态, 稳定编码> 读取持久状态发生场景(const 基础持久视图&, 稳定编码) noexcept;
-    bool 核验开窗首状态列表(const 基础持久视图&, 稳定编码 外设根, 稳定编码 场景,
-        const std::array<稳定编码, 7>&) const;
     std::optional<新本窗目标描述副本> 读取本窗目标描述副本(稳定编码, 稳定编码) const;
     std::optional<新本窗目标对应> 读取本窗目标对应(稳定编码 场景, 稳定编码 语言存在) const;
     std::optional<新本窗目标对应> 采用本窗目标对应(

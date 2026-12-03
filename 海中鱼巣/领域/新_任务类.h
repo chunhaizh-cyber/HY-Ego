@@ -30,7 +30,6 @@
 
 namespace 海中鱼巣 {
 
-class 基础持久视图;
 struct 基础结构自键读回;
 enum class 新任务词条特征落实状态 : std::uint8_t {
     已建立 = 1, 已复用, 不涉及, 条件未具备, 任务已退出,
@@ -326,7 +325,6 @@ enum class 新任务操作状态 : std::uint8_t {
     // 运行期结构依赖未就绪（装配缺陷）：独立工程状态，不属业务结果；由消费边界判定。
     结构依赖未就绪,
     候选发表占用,
-    候选发表结果未知
 };
 
 using 新服务任务集合同步函数 =
@@ -1826,7 +1824,6 @@ public:
         const 新任务虚拟存在引用&) const noexcept override;
     bool 装配内部治理世界(新任务治理世界协作接口&) noexcept;
     void 初始化任务治理场景组织() noexcept;
-    基础持久状态 恢复任务治理场景组织(const 基础持久视图&, 稳定编码 治理根) noexcept;
     std::optional<稳定编码> 获取任务状态特征类型() const noexcept;
     std::optional<稳定编码> 获取任务服务值特征类型() const noexcept;
     // 切片2：七个因素特征类型根，按新任务因素特征种类顺序；尚未登记返回空。
@@ -1844,11 +1841,6 @@ public:
         概念_存在类& 存在概念服务) noexcept;
 
     // 建立扁平任务集合根、类型/字段节点及任务状态特征概念。
-    ~新_任务类() noexcept;
-    基础结构操作状态 发表已初始化结构自键() const noexcept;
-    基础结构自键读回 读取结构自键(const 基础持久视图& 视图) const noexcept;
-    基础持久状态 恢复当前权威(const 基础持久视图& 视图) noexcept;
-    基础持久状态 核验结构自键(const 基础持久视图& 视图) const noexcept;
     bool 初始化() noexcept;
 
     // 信息类型T的共享范围，不是某个任务Vt的专属存在概念。
@@ -2077,9 +2069,6 @@ public:
     新任务操作状态 绑定服务任务集合同步(
         const void* 所有者, 稳定编码 排除需求,
         新服务任务集合同步函数 同步) noexcept;
-    基础持久状态 恢复服务任务集合同步(const 基础持久视图&, const void* 所有者,
-        稳定编码 排除需求, 新服务任务集合同步函数 同步,
-        新服务任务集合同步函数 核验当前集合) noexcept;
     新任务操作状态 解除服务任务集合同步(const void* 所有者) noexcept;
     新任务列表结果 查询活动任务() const noexcept;
     新任务列表结果 查询指定状态任务(
@@ -2435,7 +2424,6 @@ private:
     friend class 新_任务管理线程类;
     friend class 新_自我线程类;
     新任务治理承接结果 承接启动结算需求任务(稳定编码 需求节点) noexcept;
-    新任务建立结果 建立或取得任务(稳定编码 需求节点, bool 启动结算) noexcept;
     struct 复合提议读取 final {
         新任务复合目标分解提议 提议;
         新_需求类::引用内容提议读取 内容;

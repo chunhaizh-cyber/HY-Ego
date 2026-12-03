@@ -12,9 +12,6 @@
 
 namespace 海中鱼巣 {
 
-struct 基础结构自键读回;
-class 基础持久视图;
-
 class 概念_存在类;
 struct 新事实追加保护增量;
 
@@ -122,11 +119,6 @@ public:
         概念_存在类* 动作存在概念读取 = nullptr) noexcept;
 
     bool 初始化() noexcept;
-    static 基础结构操作状态 发表已初始化原子持久自键() noexcept;
-    static 基础结构自键读回 读取恢复原子持久结构(const 基础持久视图&) noexcept;
-    static 基础结构操作状态 发表已初始化扩展结构自键() noexcept;
-    static 基础结构操作状态 核验扩展结构自键(const 基础持久视图&) noexcept;
-    基础持久状态 恢复当前权威(const 基础持久视图&) const noexcept;
     正式概念身份读取结果 读取正式概念身份保护(稳定编码) const noexcept override;
 
     // 仅由真实动作入口提交已核验的方法声明投影；不推断动作效果。
@@ -184,13 +176,6 @@ public:
 private:
     friend class 新_动态类;
     friend class 概念_名称关系类;
-    std::pair<基础持久状态, std::optional<基础候选封存片段>> 封存候选首次数量实例DC(
-        const std::shared_ptr<const 基础持久视图>&, const 基础持久追加候选&,
-        const 基础候选节点凭据& 动态, 稳定编码 数量类型根, std::int64_t 相对纳秒) const noexcept;
-    基础持久状态 读取候选首次数量实例DC(
-        const std::shared_ptr<const 基础持久视图>&, const 基础持久追加候选&,
-        const 基础候选节点凭据& 动态, 稳定编码 数量类型根, std::int64_t 相对纳秒,
-        const 基础候选节点凭据& 实例概念, const 基础候选节点凭据& 状态变化项) const noexcept;
     基础片段封存结果 封存建立名称参与(
         const 基础节点组追加请求&, std::size_t 名称槽, 稳定编码 概念) const;
     基础片段封存结果 封存删除名称参与(稳定编码 概念, 稳定编码 名称) const;

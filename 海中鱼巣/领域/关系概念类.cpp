@@ -1,7 +1,7 @@
 #include "关系概念类.h"
 #include "新_语言类.h"
 
-#include "../核心/基础数据集.持久运行包.h"
+#include "../核心/基础数据集.h"
 #include <array>
 #include <initializer_list>
 
@@ -336,7 +336,6 @@ namespace 海中鱼巣 {
 namespace {
 
 using RS = 统一关系状态;
-using PS = 基础持久状态;
 using AS = 基础节点组追加状态;
 using BS = 基础结构操作状态;
 
@@ -383,12 +382,12 @@ void 需(bool 条件, RS 失败 = RS::结构不一致) {
 
 class 关系结构读取 final {
 public:
-    explicit 关系结构读取(const 基础持久视图& 视图) : 视图_(视图) {}
+
 
     const 基础联合节点快照& 取(稳定编码 节点) {
         if (const auto p = 保护_.find(节点); p != 保护_.end()) return p->second;
         需(有效(节点));
-        auto r = 视图_.结构().查询节点组完整结构({节点});
+        auto r = 全局基础数据集.查询节点组完整结构({节点});
         if (r.状态 == BS::资源失败) throw RS::资源失败;
         if (r.状态 == BS::节点不存在) throw RS::身份不存在;
         需(r.状态 == BS::已完成 && r.节点组.size() == 1 && r.节点组.front().查询节点 == 节点);
@@ -398,13 +397,17 @@ public:
     }
 
     std::optional<稳定编码> 自键(std::string_view 文本) {
-        if (视图_.查询自键标记(文本).empty()) return {};
         const std::array 项{文本};
-        const auto r = 读取基础结构自键(视图_, 项);
+        const auto r = 读取基础结构自键(全局基础数据集, 项);
+        if (r.状态 == BS::节点不存在) return {};
         if (r.状态 == BS::资源失败) throw RS::资源失败;
         需(r.状态 == BS::已完成 && r.节点组.size() == 1);
-        取(r.节点组.front());
-        return r.节点组.front();
+        const auto id = r.节点组.front();
+        const auto& 快照 = 取(id);
+        const auto f = std::ranges::find(快照.结构.字段组, id, &基础字段关系::字段节点);
+        需(f != 快照.结构.字段组.end()
+            && f->内容 == 基础字段内容{基础值{std::string(文本)}}, RS::前提已变化);
+        return id;
     }
 
     std::vector<基础联合节点快照> 读据() const {
@@ -415,7 +418,6 @@ public:
     }
 
 private:
-    const 基础持久视图& 视图_;
     std::map<稳定编码, 基础联合节点快照> 保护_;
 };
 
@@ -748,31 +750,34 @@ void 编码定义(基础节点组追加请求& 请求, 关系结构读取& 读, 
     }
 }
 
-std::unique_ptr<const 基础持久首份候选> 取隔离候选(基础持久运行包& 会话) {
-    需(!会话.读取() && !基础持久运行包::读取已绑定会话(全局基础数据集), RS::写入拒绝);
-    auto [状态, 候选] = 会话.准备首份(全局基础数据集);
-    if (状态 == PS::资源失败) throw RS::资源失败;
-    需(状态 == PS::已读取 && 候选, RS::写入拒绝);
-    return std::move(候选);
+void 核读据(const std::vector<基础联合节点快照>& 读据) {
+    const auto 状态 = 全局基础数据集.核验联合节点预期(读据);
+    if (状态 == AS::资源失败) throw RS::资源失败;
+    if (状态 == AS::预期不符) throw RS::前提已变化;
+    需(状态 == AS::已完成);
 }
 } // namespace
 
 
-统一关系定义读取 关系概念类::读取关系定义(const 基础持久视图& 视图, 稳定编码 R) const noexcept {
+统一关系定义读取 关系概念类::读取关系定义(稳定编码 R) const noexcept {
     if (!有效(R)) return {RS::输入不合法};
     try {
         std::lock_guard 锁(互斥_);
-        关系结构读取 读(视图);
+        关系结构读取 读;
         const auto 键 = 定位键组(读);
         const auto 根 = 核登记根(读, 键);
         const auto 子 = 组织子节点(读.取(根));
-        if (std::find(子.begin(), 子.end(), R) == 子.end()) return {RS::定义未登记};
+        if (std::find(子.begin(), 子.end(), R) == 子.end()) {
+            核读据(读.读据());
+            return {RS::定义未登记};
+        }
         关系闭包 闭包;
         std::set<稳定编码> 路径;
         解码关系(读, 键, 根, R, 路径, 闭包);
         统一关系定义读取 r{RS::已读取};
         for (auto& [_, 项] : 闭包) r.闭包.push_back(std::move(项));
         r.读据 = 读.读据();
+        核读据(r.读据);
         return r;
     } catch (RS s) { return {s}; }
     catch (const std::bad_alloc&) { return {RS::资源失败}; }
@@ -780,14 +785,15 @@ std::unique_ptr<const 基础持久首份候选> 取隔离候选(基础持久运�
     catch (...) { return {RS::结构不一致}; }
 }
 
-统一关系登记结果 关系概念类::登记隔离关系定义(基础持久运行包& 会话, 稳定编码 组织根,
+
+统一关系登记结果 关系概念类::登记隔离关系定义(稳定编码 组织根,
     const 统一关系定义& 声明, std::optional<std::string_view> 自键) const noexcept {
     if (!有效(组织根) || (自键 && (自键->empty() || !自键->starts_with(前缀))))
         return {RS::输入不合法};
     try {
         std::lock_guard 锁(互斥_);
-        const auto 初 = 取隔离候选(会话);
-        关系结构读取 初读(初->读取());
+        需(组织根 == 自然语言组织根节点, RS::写入拒绝);
+        关系结构读取 初读;
         auto 初键 = 定位键组(初读);
         const auto 语言根类 = 初读.自键("HY-Ego/1100/语言结构/自然语言组织根类型/v1");
         需(语言根类 && 节点字段<稳定编码>(初读.取(组织根), 初键.类型字段) == *语言根类,
@@ -802,8 +808,7 @@ std::unique_ptr<const 基础持久首份候选> 取隔离候选(基础持久运�
             const auto r = 全局基础数据集.原子追加节点组(请求);
             if (r.状态 != AS::已完成) return {追加状态(r.状态)};
         }
-        const auto 候选 = 取隔离候选(会话);
-        关系结构读取 读(候选->读取());
+        关系结构读取 读;
         const auto k = 定位键组(读);
         需(节点字段<稳定编码>(读.取(组织根), k.类型字段) == *语言根类, RS::写入拒绝);
         关系闭包 闭包;
@@ -823,25 +828,7 @@ std::unique_ptr<const 基础持久首份候选> 取隔离候选(基础持久运�
         }
         if (原身份 && 原身份 != 同义) return {RS::定义冲突};
         if (同义) {
-            基础只读预期 预期;
-            for (const auto& 样本 : 读.读据()) {
-                const auto id = 样本.结构.节点.编码;
-                预期.节点组.push_back(样本.结构.节点);
-                预期.字段集合组.push_back({id, {}, {}, 样本.结构.字段组});
-                for (const bool 出向 : {false, true}) {
-                    const auto& 所有 = 出向 ? 样本.出向外部关系组 : 样本.入向外部关系组;
-                    基础只读外部关系集合预期 集合{id, 出向, 基础外部关系类型::父子};
-                    for (const auto& 边 : 所有)
-                        if (边.类型 == 基础外部关系类型::父子) 集合.关系组.push_back(边);
-                    预期.外部关系集合组.push_back(std::move(集合));
-                }
-            }
-            const auto 状态 = 全局基础数据集.核验只读预期(预期);
-            if (状态 == AS::资源失败) return {RS::资源失败};
-            if (状态 != AS::已完成) return {RS::前提已变化};
-            // 夹具独占并保持未绑定。绑定发生后，即使是复用也不能从隔离入口授予身份。
-            if (会话.读取() || 基础持久运行包::读取已绑定会话(全局基础数据集))
-                return {RS::写入拒绝};
+            核读据(读.读据());
             return {RS::已复用, 同义};
         }
         基础节点组追加请求 请求;
@@ -859,8 +846,7 @@ std::unique_ptr<const 基础持久首份候选> 取隔离候选(基础持久运�
         if (r.状态 != AS::已完成) return {追加状态(r.状态)};
         需(r.新节点组.size() > R位置);
         const auto R = r.新节点组[R位置];
-        const auto 正式候选 = 取隔离候选(会话);
-        const auto 回读 = 读取关系定义(正式候选->读取(), R);
+        const auto 回读 = 读取关系定义(R);
         if (回读.状态 != RS::已读取) return {回读.状态};
         const auto 项 = std::find_if(回读.闭包.begin(), 回读.闭包.end(),
             [&](const auto& x) { return x.身份 == R; });

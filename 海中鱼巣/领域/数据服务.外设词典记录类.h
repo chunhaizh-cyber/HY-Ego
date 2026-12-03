@@ -12,7 +12,6 @@
 namespace 海中鱼巣 {
 class 新_特征值类;
 class 外设词典记录类;
-class 基础持久视图;
 
 struct 新词典查询定位 final {
     稳定编码 外设场景;
@@ -150,9 +149,6 @@ class 外设词典记录类 final {
 public:
     explicit 外设词典记录类(新_特征值类&) noexcept;
     新词典记录操作状态 初始化() noexcept;
-    static 基础结构操作状态 发表已初始化词典记录持久自键();
-    static 基础结构操作状态 核验词典记录持久自键(const 基础持久视图&, bool 与当前初始化登记核同);
-    static 特征消息成员读取结果 读取当前权威词典消息成员(const 基础持久视图&, 稳定编码) noexcept;
     新词典查询准备结果 准备查询记录(const 新词典查询事实&,
         std::shared_ptr<新词典接收场景提供接口>) noexcept;
     新词典查询发表结果 提交查询接收(新词典查询准备&) noexcept;
