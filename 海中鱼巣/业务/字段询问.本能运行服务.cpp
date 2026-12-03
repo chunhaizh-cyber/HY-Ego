@@ -30,6 +30,26 @@ extern thread_local int 字段询问材料诊断行;
 thread_local int 字段询问运行核对行=0;
 namespace {
 void 要求(bool ok,const char* text) { if (!ok) throw std::logic_error(text); }
+
+std::optional<稳定编码> 整数所求字段(const 新字段询问材料& 材料, const 新字段询问登记配置& 配置) {
+    if (材料.表达上下文.目标栏问题 || 材料.定位.正式内容路径.size() != 1) return {};
+    const auto 字段 = 材料.定位.正式内容路径.front();
+    return 字段 == 配置.需求目标形式类型 || 字段 == 配置.需求目标值域类型
+        ? std::optional{字段} : std::nullopt;
+}
+
+std::optional<稳定编码> 读取待完善需求概念栏(const 新字段询问材料& 材料, 稳定编码 角色) {
+    const auto& 需求 = 材料.待完善需求;
+    if (!需求.信息 || 需求.信息->信息节点 != 材料.定位.信息节点 || 需求.完整保护组.empty())
+        return {};
+    const auto& 条目 = 需求.信息->直接内容组;
+    const auto i = std::ranges::find(条目, 角色, &正式直接内容项::特征类型);
+    if (i == 条目.end() || std::ranges::count(条目, 角色, &正式直接内容项::特征类型) != 1
+        || i->内容.状态 != 正式内容值状态::已知 || i->内容.种类 != 正式内容值种类::概念引用
+        || !i->内容.值) return {};
+    const auto* 编码 = std::get_if<稳定编码>(&*i->内容.值);
+    return 编码 && 有效(*编码) ? std::optional{*编码} : std::nullopt;
+}
 }
 struct 字段询问本能运行服务::实现 final {
     实现(新_世界树类& w,新_外设世界树类& p,新_方法类& m,新_需求类& d,
@@ -188,6 +208,12 @@ namespace {
             }
         }
     }
+    if (out.状态 == 新字段询问材料状态::已取得 && 整数所求字段(m, *s.配置)
+        && (!读取待完善需求概念栏(m, s.配置->需求目标值域类型)
+            || 读取待完善需求概念栏(m, s.配置->需求目标特征类型) != m.被问栏)) {
+        字段询问运行核对行 = __LINE__;
+        return {新字段询问材料状态::前提已变化, {}};
+    }
     return out;
 }
 新字段询问文字结果 字段询问本能运行服务::生成询问文字(const 新正式字段询问目标& target) const {
@@ -248,19 +274,8 @@ bool 字段询问本能运行服务::已请求停止() const noexcept {
             using C = 特征概念规则状态;
             using R = 基础结构操作状态;
             const auto& 需求 = m.待完善需求;
-            if (!需求.信息 || 需求.信息->信息节点 != m.定位.信息节点 || 需求.完整保护组.empty())
-                return 前提已变化();
-            const auto 已知概念 = [&](稳定编码 角色) -> std::optional<稳定编码> {
-                const auto& 条目 = 需求.信息->直接内容组;
-                const auto i = std::ranges::find(条目, 角色, &正式直接内容项::特征类型);
-                if (i == 条目.end() || std::ranges::count(条目, 角色, &正式直接内容项::特征类型) != 1
-                    || i->内容.状态 != 正式内容值状态::已知 || i->内容.种类 != 正式内容值种类::概念引用
-                    || !i->内容.值) return {};
-                const auto* 编码 = std::get_if<稳定编码>(&*i->内容.值);
-                return 编码 && 有效(*编码) ? std::optional{*编码} : std::nullopt;
-            };
-            const auto 类型概念 = 已知概念(s.配置->需求目标特征类型);
-            const auto 所求域 = 已知概念(s.配置->需求目标值域类型);
+            const auto 类型概念 = 读取待完善需求概念栏(m, s.配置->需求目标特征类型);
+            const auto 所求域 = 读取待完善需求概念栏(m, s.配置->需求目标值域类型);
             if (!类型概念 || !所求域 || *类型概念 != m.被问栏) return 前提已变化();
             const auto 会话 = 基础持久运行包::读取已绑定会话(全局基础数据集);
             const auto 视图 = 会话 ? 会话->读取() : nullptr;

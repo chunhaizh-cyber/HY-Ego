@@ -2,6 +2,9 @@
 #include "../核心/基础数据集.持久运行包.h"
 
 #include "新_世界树类.h"
+#include "信息参数.读取服务.h"
+#include "../领域/新_需求类.h"
+#include <array>
 #include "../领域/关系概念类.h"
 #include "../领域/关系处理服务.h"
 
@@ -19,6 +22,7 @@ namespace 海中鱼巣 {
 
 struct 正式隔离快照关系夹具 final {
     static bool 核对B(const std::filesystem::path& 根);
+    static bool 核对指代();
     static bool 核对(const std::filesystem::path& 根) {
         using RS = 统一关系状态;
         using PS = 基础持久状态;
@@ -216,6 +220,86 @@ bool 正式隔离快照关系夹具::核对B(const std::filesystem::path& 根) {
         "B025 current I64, absence and non-success");
 }
 
+bool 正式隔离快照关系夹具::核对指代() {
+    using A = 基础节点组追加状态;
+    using C = 特征概念规则状态;
+    using S = 新接收指代调用状态;
+    using F = 新特征类型读取状态;
+    const auto 核验 = [](bool 成功, const char* 步骤) {
+        std::printf("%s %s\\n", 步骤, 成功 ? "PASS" : "FAIL");
+        return 成功;
+    };
+    新_世界树类 世界;
+    const auto 初始化 = 世界.初始化();
+    if (!核验(世界.已初始化() && 初始化.世界树根场景.has_value(), "reference-world")) return false;
+    auto 服务 = 世界.获取事实服务引用();
+    auto& 概念 = 服务.特征概念服务;
+    auto& 特征 = 服务.特征服务;
+    auto& 值 = 服务.特征值服务;
+    新_需求类 需求(值, 服务.存在服务, 特征, 概念, 服务.二次特征概念服务, 服务.存在概念服务);
+    const std::array<const 正式概念身份读取接口*, 2> 提供者{&概念, &服务.存在概念服务};
+    const auto 范围 = 服务.存在概念服务.读取存在根概念保护();
+    if (!核验(范围.状态 == 正式概念读取状态::已读取 && 范围.信息.has_value(), "reference-content-owner")) return false;
+    const 特征概念定义 定义{特征概念材料物理类型::信息节点引用,
+        特征概念信息引用值域{信息引用语义::信息对象, 范围.信息->节点}, {},
+        特征概念比较规则::信息引用身份精确, 特征概念聚合规则::不自动聚合};
+    const auto 槽 = 概念.建立或取得先天特征类型槽({先天特征类型槽::指代关系, 定义}, 值, 提供者);
+    if (!核验(槽.状态 == C::已完成 && 槽.类型根 && !槽.完整保护组.empty(), "reference-concept-slot")) return false;
+    const auto 类型 = *槽.类型根;
+    const auto 槽读 = 概念.读取先天特征类型槽(先天特征类型槽::指代关系);
+    const auto 概念读 = 概念.读取特征概念定义保护(类型);
+    if (!核验(槽读.状态 == C::已完成 && 槽读.类型根 == 类型 && 概念读.信息
+            && 概念读.信息->类型根 == 类型 && 概念读.信息->定义.值域 == 定义.值域,
+            "reference-concept-independent-readback")) return false;
+    指代目标保护读取服务 保护(服务.存在服务, 需求, 值, 提供者);
+    服务.语言服务.初始化表达组织知识结构();
+    if (!核验(服务.语言服务.配置指代关系(类型, 特征, 值, 服务.状态服务,
+            [&](const auto& 候选) { return 保护.读取指代目标保护(候选); }) == S::已完成,
+            "reference-language-owner-binding")) return false;
+
+    const auto 场景 = *初始化.世界树根场景;
+    const auto 甲 = 服务.场景服务.建立区间成员存在(场景, {});
+    const auto 乙 = 服务.场景服务.建立区间成员存在(场景, {});
+    if (!核验(甲.存在节点 && 乙.存在节点, "reference-targets")) return false;
+    const auto E = *甲.存在节点;
+    const auto 集合 = 值.保存或取得特征值(材料物理类型::U64数组,
+        std::vector<std::uint64_t>{E.值, 乙.存在节点->值});
+    if (!核验(有效(集合), "reference-collection-material")) return false;
+    const auto 直接 = 保护.读取指代目标保护(新接收指代直接目标{新绑定指称{新指称类别::存在, E, 范围.信息->节点}});
+    const auto 成员 = 保护.读取指代目标保护(新接收指代集合值{集合, {E, *乙.存在节点}});
+    const auto 错组 = 保护.读取指代目标保护(新接收指代集合值{集合, {E}});
+    if (!核验(直接.状态 == S::已完成 && 直接.信息 && 直接.信息->目标() == E
+            && 成员.状态 == S::已完成 && 成员.信息 && 成员.信息->目标() == 集合
+            && 错组.状态 == S::输入拒绝, "reference-target-qualification")) return false;
+
+    const auto 持有键 = 全局基础数据集.新建节点();
+    基础节点组追加请求 请求;
+    请求.新节点组.resize(2);
+    auto 准备 = 特征.准备指代关系实例初建组(类型, std::move(请求),
+        {{基础组内节点引用{0}, 持有键, *直接.信息},
+         {基础组内节点引用{1}, 持有键, *成员.信息}});
+    if (!核验(准备.状态 == A::已完成 && 准备.准备, "reference-prepare-instances")) return false;
+    const auto 状态绑定 = 服务.状态服务.取得特征状态构造绑定();
+    const auto 场景绑定 = 服务.场景服务.取得场景状态参与绑定(场景);
+    if (!核验(服务.状态服务.准备指代关系状态组(状态绑定, *准备.准备,
+            {新状态时间语义::实例绝对UTC, 1}) == A::已完成
+            && 服务.场景服务.封存指代关系状态组挂接(场景绑定, *准备.准备) == A::已完成,
+            "reference-state-scene-seal")) return false;
+    const auto 提交 = 特征.提交指代关系初建组(*准备.准备);
+    if (!核验(提交.状态 == A::已完成 && 提交.片段回执组.size() == 2
+            && 提交.片段回执组.front().新节点组().size() == 8, "reference-instance-publication")) return false;
+    const auto& 节点 = 提交.片段回执组.front().新节点组();
+    const auto 读直接 = 特征.读取特征直接引用当前值(节点[2], 类型, 节点[0]);
+    const auto 读集合 = 特征.读取特征直接引用当前值(节点[4], 类型, 节点[1]);
+    const auto 错型 = 特征.读取特征直接引用当前值(节点[2], 范围.信息->节点, 节点[0]);
+    return 核验(读直接.状态 == F::已读取 && 读直接.当前引用 == E
+            && 读集合.状态 == F::已读取 && 读集合.当前引用 == 集合
+            && 错型.状态 == F::特征不存在
+            && 特征.读取当前特征类型(节点[2]).特征类型根 == 类型
+            && 特征.读取当前特征类型(节点[4]).特征类型根 == 类型,
+            "reference-current-values-and-type");
+}
+
 namespace {
 using S = 基础持久状态;
 
@@ -352,6 +436,8 @@ bool 验证持久组合(const std::shared_ptr<基础持久运行包>& 会话, st
 }
 
 bool 验证运行包(const std::filesystem::path& 根, std::string_view 操作, std::string_view 案例) {
+    if (操作 == "pack-feature-concept-reference")
+        return 案例 == "-" && 正式隔离快照关系夹具::核对指代();
     if (操作 == "pack-unified-relation-a")
         return 案例 == "-" && 正式隔离快照关系夹具::核对(根);
     if (操作 == "pack-unified-relation-b")
