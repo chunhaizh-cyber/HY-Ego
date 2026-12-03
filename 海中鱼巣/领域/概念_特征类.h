@@ -818,6 +818,9 @@ public:
     特征概念编码操作结果 建立或取得特征概念强类型(
         const 特征概念定义&, const 新_特征值类&,
         std::optional<稳定编码> = std::nullopt) noexcept;
+    // 请求必须取得指定父节点的直接子概念；跨父同义时拒绝，保留原父边。
+    稳定编码 建立或取得直接子特征概念(
+        const 特征概念定义&, const 新_特征值类&, 稳定编码 直接上位) noexcept;
     特征概念规则状态 更新特征概念值域强类型(
         稳定编码, const 特征概念值域&, const 新_特征值类&) noexcept;
     特征概念查询操作结果 查询特征概念强类型(const 特征概念定义&) const noexcept;
@@ -1025,9 +1028,10 @@ private:
         const 基础封存追加片段& 空实例片段) noexcept;
 
     稳定编码 建立特征概念内部(const 特征概念定义&, const 新_特征值类&,
-        std::optional<稳定编码>);
+        std::optional<稳定编码>, bool 要求直接上位 = false);
     bool 更新特征概念值域内部(稳定编码, const 特征概念值域&, const 新_特征值类&);
-    std::vector<稳定编码> 查询特征概念内部(const 特征概念定义&) const;
+    std::vector<稳定编码> 查询特征概念内部(
+        const 特征概念定义&, std::optional<稳定编码> 类型根 = {}) const;
     friend class 概念_名称关系类;
     friend class 新_世界树类;
     friend 基础持久状态 装入普通应用空仓首份外设读取(

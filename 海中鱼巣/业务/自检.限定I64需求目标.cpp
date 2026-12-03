@@ -179,11 +179,40 @@ bool 验证限定I64需求目标(新_世界树类& 世界,bool 具名网页前�
             "first-demand-unit-and-shape-rejection");
         auto 点定义=父规格;
         点定义.值域=std::vector<特征概念I64闭区间>{{设定,设定}};
+        const auto 说明概念 = [&](const char* 标签, 稳定编码 节点) {
+            const auto 读=FT.读取特征概念定义保护(节点);
+            const auto 上位=全局基础数据集.查询目标关系(节点,基础外部关系类型::父子);
+            输出<<标签<<" node="<<节点.值<<" readStatus="<<static_cast<unsigned>(读.状态)
+                <<" typeRoot="<<(读.信息 ? 读.信息->类型根.值 : 0)<<" parentCount="<<上位.size();
+            if(上位.size()==1) 输出<<" parent="<<上位.front().源节点.值;
+            输出<<std::endl;
+        };
+        const auto 同义=FT.查询特征概念强类型(点定义);
+        输出<<"covered-point-existing status="<<static_cast<unsigned>(同义.状态)
+            <<" count="<<同义.概念节点组.size()<<" requestedParent="<<C.值<<std::endl;
+        for(const auto 节点:同义.概念节点组) 说明概念("covered-point-existing-definition",节点);
         const auto 点=FT.建立或取得特征概念强类型(点定义,V,C);
-        const auto 点读=点.概念节点 ? FT.读取特征概念定义保护(*点.概念节点) : 特征概念定义保护结果{};
-        核验(点读.信息 && 点读.信息->实例所属特征类型==父.概念节点 && 点读.信息->定义.值域==点定义.值域,
-            "first-demand-covered-point-owner-readback");
+        输出<<"covered-point-acquisition status="<<static_cast<unsigned>(点.状态)
+            <<" node="<<点.概念节点.value_or(稳定编码{}).值<<std::endl;
+        if(点.概念节点) 说明概念("covered-point-result",*点.概念节点);
+        核验(点.概念节点.has_value(),"first-demand-covered-point-acquired");
+        const auto 点读=FT.读取特征概念定义保护(*点.概念节点);
+        核验(点读.信息.has_value(),"first-demand-covered-point-owner-readback");
+        核验(点读.信息->实例所属特征类型==父.概念节点,"first-demand-covered-point-type-root");
+        核验(点读.信息->定义.值域==点定义.值域,"first-demand-covered-point-exact-domain");
+        核验(同义.状态==S::已完成 && 同义.概念节点组==std::vector{*点.概念节点},
+            "covered-point-reuses-existing-definition");
+        const auto 上位=全局基础数据集.查询目标关系(*点.概念节点,基础外部关系类型::父子);
+        核验(上位.size()==1 && 上位.front().源节点==父.概念节点,
+            "covered-point-preserves-original-parent");
+        核验(!FT.建立或取得直接子特征概念(点定义,V,C).值,"direct-child-refuses-cross-parent");
+        核验(FT.建立或取得直接子特征概念(点定义,V,*父.概念节点)==*点.概念节点,
+            "direct-child-reuses-under-original-parent");
+        核验(FT.查询特征概念强类型(点定义).概念节点组==同义.概念节点组,
+            "covered-point-no-duplicate");
         点定义.值域=std::vector<特征概念I64闭区间>{{对照,对照}};
+        const auto 已有未收录点=FT.建立或取得特征概念强类型(点定义,V,*父.概念节点);
+        核验(已有未收录点.概念节点.has_value(),"uncovered-point-exists-under-type-root");
         核验(!FT.建立或取得特征概念强类型(点定义,V,C).概念节点,"uncovered-point-owner-reject");
         核验(事实.场景服务.查询状态列表(场景)==当前状态,"no-state-from-target-admission");
         输出 << "point=" << 点.概念节点->值 << " parent-exclusion="
