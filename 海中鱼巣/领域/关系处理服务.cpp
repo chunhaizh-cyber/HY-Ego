@@ -99,7 +99,7 @@ public:
         case 类型::正式特征类型:
             if (const auto* FT = std::get_if<统一关系正式特征类型>(&值)) {
                 if (!有效(FT->身份)) throw RS::输入不合法;
-                auto r = 特征_.读取正式I64特征类型保护(视图_, FT->身份);
+                auto r = 特征_.读取正式特征类型保护(视图_, FT->身份);
                 if (r.状态 != FS::已完成) 特征读失败(r.状态);
                 if (!r.信息 || r.保护.empty()) throw RS::范围未完成;
                 return 并入(std::move(r.保护));

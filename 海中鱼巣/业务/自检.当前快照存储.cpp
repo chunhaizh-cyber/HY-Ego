@@ -121,18 +121,11 @@ bool 正式隔离快照关系夹具::核对B(const std::filesystem::path& 根) {
     if (!核验(服务.语言服务.初始化() && 有效(自然语言组织根节点), "registry owner")) return false;
     auto& 概念 = 服务.特征概念服务;
     auto& 特征 = 服务.特征服务;
-    const auto 温度 = 特征.建立或取得先天温度特征类型();
+    const auto 温度 = 特征.建立或取得先天温度类型概念();
     if (!核验(温度.信息 && 温度.信息->完整域.单位, "formal FT")) return false;
     const auto FT = 温度.信息->节点;
     const auto 单位 = *温度.信息->完整域.单位;
-    auto 完整域 = 概念.读取正式I64类型完整域(FT);
-    if (!完整域.概念节点) {
-        const auto 建域 = 概念.建立或取得特征概念强类型(温度.信息->完整域, 服务.特征值服务);
-        if (!核验(建域.概念节点.has_value(), "build root definition")) return false;
-        完整域 = 概念.关联正式I64特征类型(*建域.概念节点, FT, 特征);
-    }
-    if (!核验(完整域.概念节点.has_value() && *完整域.概念节点 != FT, "root linked to independent FT")) return false;
-    const auto FC根 = *完整域.概念节点;
+    const auto FC根 = FT;
     const auto 场景 = *初始化.世界树根场景;
     constexpr std::int64_t 温值 = 23;
     const auto 有值 = 服务.场景服务.建立成员存在(场景, {{}, {{FC根, 温值}}},
@@ -206,7 +199,6 @@ bool 正式隔离快照关系夹具::核对B(const std::filesystem::path& 根) {
         || !核验(读类型.候选 == std::vector<参数>{统一关系正式特征类型{FT}} && !读类型.正式读据.empty(),
             "B023 identity and proof")
         || !核状态(判断(*类型.身份, F, 统一关系正式特征类型{FT}).状态, RS::成立, "B023 matching FT")
-        || !核状态(判断(*类型.身份, F, 统一关系正式特征类型{FC根}).状态, RS::类型不适用, "B023 reject FC root")
         || !核状态(判断(*类型.身份, 未知F, 统一关系正式特征类型{FT}).状态, RS::成立, "B023 type without value"))
         return false;
     const 统一关系带单位I64 温度值{温值, 单位};

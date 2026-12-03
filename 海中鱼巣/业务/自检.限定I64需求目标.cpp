@@ -44,7 +44,7 @@ bool 验证限定I64需求目标(新_世界树类& 世界,bool 具名网页前�
         auto& 支持概念=事实.存在概念服务;
         const std::array<const 正式概念身份读取接口*,2> 读取{&FT,&支持概念};
         if(!具名网页前态)核验(事实.特征服务.装配正式概念引用读取接口(&支持概念,读取),"fixture-owner-readers");
-        const auto 温度=事实.特征服务.建立或取得先天温度特征类型();
+        const auto 温度=事实.特征服务.建立或取得先天温度类型概念();
         核验(温度.信息.has_value(),"formal-temperature-type");
         const auto& 父规格=温度.信息->完整域;
         const auto* 父区间=std::get_if<std::vector<特征概念I64闭区间>>(&父规格.值域);
@@ -52,13 +52,7 @@ bool 验证限定I64需求目标(新_世界树类& 世界,bool 具名网页前�
             && 父区间->front().下界>(std::numeric_limits<std::int64_t>::min)()
             && 设定>=父区间->front().下界 && 设定<=父区间->front().上界
             && 对照>=父区间->front().下界 && 对照<=父区间->front().上界,"formal-parent-domain");
-        auto 父=FT.读取正式I64类型完整域(温度.信息->节点);
-        if(!具名网页前态 && !父.概念节点) {
-            const auto 定义=FT.建立或取得特征概念强类型(父规格,V);
-            核验(定义.概念节点.has_value(),"parent-value-definition");
-            父=FT.关联正式I64特征类型(*定义.概念节点,温度.信息->节点,事实.特征服务);
-        }
-        核验(父.概念节点.has_value(),"formal-parent-association");
+        const 特征概念编码操作结果 父{特征概念规则状态::已完成, 温度.信息->节点};
 
         const auto 场景=*根;
         const auto 时间=新状态强时间{新状态时间语义::实例绝对UTC,1};
@@ -142,28 +136,28 @@ bool 验证限定I64需求目标(新_世界树类& 世界,bool 具名网页前�
         const auto C=待完善.信息->节点;
         const std::array 保护{*采用来源.节点组.front().快照};
         const auto 当前状态=事实.场景服务.查询状态列表(场景);
-        auto 发表=FT.完善适用范围I64子类型(C,*父.概念节点,*分类.抽象概念节点,来源.信息->节点,
-            特征概念I64已知值集{{{设定,单独依据->节点}}},V,事实.存在服务,{},保护);
+        auto 发表=FT.完善I64概念值域(C,*父.概念节点,来源.信息->节点,
+            特征概念I64已知值集{{{设定,单独依据->节点}}},事实.存在服务,{},保护);
         输出 << "typeStatus=" << static_cast<unsigned>(发表.状态) << " type=" << C.值
             << " scopeConcept=" << 分类.抽象概念节点->值 << " parent=" << 父.概念节点->值
             << " sourceS=" << 单独依据->节点.值 << " unit=" << 父规格.单位->值 << std::endl;
         核验(发表.状态==S::已完成 && 发表.概念节点==C,"isolated-member-owner-published");
-        const auto 限定=FT.读取适用范围I64子类型(C);
-        核验(限定 && 限定->直接上位==*父.概念节点 && 限定->适用存在概念==*分类.抽象概念节点
-            && 限定->定义来源==来源.信息->节点,"independent-applicability-and-parent");
+        const auto 定义=FT.读取I64已知值成员状态(C);
+        核验(定义.定义来源==来源.信息->节点 && FT.读取所属类型根概念(C)==父.概念节点,
+            "independent-domain-source-and-type");
         if(具名网页前态) {
             const auto 组成=事实.存在服务.读取存在直接组成保护(*受试杯);
             核验(组成.状态==基础结构操作状态::已完成 && 组成.子存在组==std::vector{*子水},
                 "isolated-cup-unique-direct-child");
-            const auto 命中=定位语言图限定主体(*受试杯,C,事实.存在服务,FT,true);
-            const auto 不符=定位语言图限定主体(*错对象,C,事实.存在服务,FT,true);
+            const auto 命中=定位语言图限定主体(*受试杯,*分类.抽象概念节点,事实.存在服务,true);
+            const auto 不符=定位语言图限定主体(*错对象,*分类.抽象概念节点,事实.存在服务,true);
             核验(命中.实际主体==子水 && !命中.保护.empty() && !不符.实际主体,"qualified-unique-child-and-mismatch");
             const auto 子=事实.存在服务.获取存在(*子水);
             核验(子.has_value(),"target-child-owner");
             for(const auto id:子->特征节点组) {
                 const auto F=事实.特征服务.获取特征(id);
                 核验(F.has_value(),"target-child-feature-owner");
-                const auto 类型=FT.读取实例所属特征类型(F->特征概念节点);
+                const auto 类型=FT.读取所属类型根概念(F->特征概念节点);
                 核验(类型!=C && 类型!=父.概念节点,"target-child-temperature-unobserved");
             }
             输出<<"cup="<<受试杯->值<<" child="<<子水->值<<" wrong="<<错对象->值
@@ -187,7 +181,7 @@ bool 验证限定I64需求目标(新_世界树类& 世界,bool 具名网页前�
         点定义.值域=std::vector<特征概念I64闭区间>{{设定,设定}};
         const auto 点=FT.建立或取得特征概念强类型(点定义,V,C);
         const auto 点读=点.概念节点 ? FT.读取特征概念定义保护(*点.概念节点) : 特征概念定义保护结果{};
-        核验(点读.信息 && 点读.信息->实例所属特征类型==C && 点读.信息->定义.值域==点定义.值域,
+        核验(点读.信息 && 点读.信息->实例所属特征类型==父.概念节点 && 点读.信息->定义.值域==点定义.值域,
             "first-demand-covered-point-owner-readback");
         点定义.值域=std::vector<特征概念I64闭区间>{{对照,对照}};
         核验(!FT.建立或取得特征概念强类型(点定义,V,C).概念节点,"uncovered-point-owner-reject");

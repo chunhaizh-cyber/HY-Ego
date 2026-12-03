@@ -401,30 +401,14 @@ public:
     virtual ~正式概念身份读取接口() = default;
     virtual 正式概念身份读取结果 读取正式概念身份保护(稳定编码) const noexcept = 0;
 };
-class 正式指代关系特征类型信息 final {
-public:
-    稳定编码 节点() const noexcept { return 节点_; }
-    稳定编码 内容范围() const noexcept { return 内容范围_; }
-    const 基础只读预期& 窄预期() const noexcept { return 窄预期_; }
-
-private:
-    正式指代关系特征类型信息(稳定编码 节点, 稳定编码 内容范围, 基础只读预期 预期)
-        : 节点_(节点), 内容范围_(内容范围), 窄预期_(std::move(预期)) {}
-    稳定编码 节点_, 内容范围_;
-    基础只读预期 窄预期_;
-    friend class 新_特征类;
-};
-
 struct 先天特征类型槽请求 final {
     std::uint32_t 语义序号;
     特征概念定义 定义;
-    std::optional<正式指代关系特征类型信息> 指代正式类型{};
 };
 struct 先天特征类型槽结果 final {
     特征概念规则状态 状态 = 特征概念规则状态::入口拒绝;
     std::optional<稳定编码> 类型根;
     std::vector<基础联合节点快照> 完整保护组;
-    std::optional<稳定编码> 指代正式类型{};
 };
 namespace 先天特征类型槽 {
 inline constexpr std::uint32_t 需求主体=1001, 需求执行域=1002, 需求目标存在=1003, 需求目标FT=1004,
@@ -441,7 +425,7 @@ inline constexpr std::uint32_t 有序参数规格=1301, 方法运行次数=1302,
     父条件=1403, 配对结果=1404, 结果项=1405;
 inline constexpr std::uint32_t 概念名称挂接=1501, 词典材料=1502, 词典来源批次=1503,
     归类目标词条=1504, 归类采用概念=1505,
-    分词候选材料=1506, 分界依据=1507, 有效分界结果=1508, 词条准入结果=1509, 指代消解结果=1510, 指代关系=1511, 所属整体=1512, 服务权限=1513;
+    分词候选材料=1506, 分界依据=1507, 有效分界结果=1508, 词条准入结果=1509, 指代消解结果=1510, 指代关系=1511, 所属整体=1512, 服务权限=1513, 温度=1514;
 }
 
 struct 特征概念编码操作结果 final {
@@ -467,11 +451,6 @@ struct 待完善特征概念结果 final {
     std::optional<基础联合节点快照> 节点快照;
 };
 
-struct 适用范围I64子类型信息 final {
-    稳定编码 概念, 直接上位, 适用存在概念, 定义来源;
-    稳定编码 正式特征类型, 整树根;
-};
-
 enum class I64已知值成员状态 : std::uint8_t { 已收录 = 1, 未覆盖, 父域明确排除 };
 
 struct I64已知值成员读取结果 final {
@@ -481,14 +460,7 @@ struct I64已知值成员读取结果 final {
     std::vector<基础联合节点快照> 保护组;
     std::optional<稳定编码> 定义来源{}, 单位{};
     std::vector<稳定编码> 已知成员节点组{};
-};
-
-struct 适用范围I64值域修订请求 final {
-    适用范围I64子类型信息 预期;
-    特征概念值域 预期值域;
-    稳定编码 新定义来源;
-    std::optional<稳定编码> 单位;
-    特征概念值域 新值域;
+    std::optional<稳定编码> 值域概念{};
 };
 
 struct 特征概念查询操作结果 final {
@@ -732,16 +704,6 @@ struct 特征概念定义保护结果 final {
     std::vector<基础联合节点快照> 预期节点组;
     bool 前提已变化 = false;
 };
-struct 正式I64类型路径保护信息 final {
-    稳定编码 特征概念, 根, 正式类型;
-    // 只有独立 FT 的完整域证明读口解码完整域；实例 FC 路径只定位。
-    std::optional<特征概念定义> 完整域;
-};
-struct 正式I64类型路径保护结果 final {
-    特征概念规则状态 状态 = 特征概念规则状态::读取接口未装配;
-    std::optional<正式I64类型路径保护信息> 信息;
-    std::vector<基础联合节点快照> 保护;
-};
 // 正式类别根不是有材料和值域的FT，不进入FT单父链或实例引用计数。
 struct 特征类别根信息 final {
     稳定编码 节点;
@@ -830,27 +792,22 @@ public:
     待完善特征概念结果 按来源读取待完善特征概念(稳定编码 采用来源) const noexcept;
     待完善特征概念结果 按节点读取待完善特征概念(稳定编码 概念) const noexcept;
     bool 是待完善特征概念节点(稳定编码 概念) const noexcept;
-    std::optional<适用范围I64子类型信息> 读取适用范围I64子类型(稳定编码 概念) const noexcept;
-    特征概念编码操作结果 完善适用范围I64子类型(
-        稳定编码 概念, 稳定编码 直接上位, 稳定编码 适用存在概念, 稳定编码 定义来源,
-        const 特征概念值域&, const 新_特征值类&, const 新_存在类&,
-        std::span<const 稳定编码> 候选持有者 = {},
-        std::span<const 基础联合节点快照> 已采用成员来源 = {}) noexcept;
-    // 来源由正式成员采用方签发，概念所有者在同一提交核其快照并保留正式引用。
-    特征概念编码操作结果 追加适用范围I64已知值(稳定编码 原概念,
-        const 特征概念I64已知值集& 当前预期, const 特征概念I64已知值集& 增量,
+    特征概念编码操作结果 完善I64概念值域(
+        稳定编码 概念, 稳定编码 上位, 稳定编码 定义来源, const 特征概念值域&,
+        const 新_存在类&, std::span<const 稳定编码> 持有者,
         std::span<const 基础联合节点快照> 已采用成员来源) noexcept;
-    I64已知值成员读取结果 读取适用范围I64已知值成员状态(
+    I64已知值成员读取结果 读取I64已知值成员状态(
         稳定编码 原概念, std::optional<std::int64_t> 值 = {},
         std::optional<稳定编码> 单位 = {}) const noexcept;
-    特征概念编码操作结果 修订适用范围I64子类型值域(
-        const 适用范围I64值域修订请求&, const 新_特征值类&) noexcept;
-    // 只定位实例显式采用的最近限定类型；无限定时为整树根。
-    std::optional<稳定编码> 读取实例所属特征类型(稳定编码 概念) const noexcept;
-    bool 是限定I64子类型(稳定编码 概念) const noexcept;
+    I64已知值成员读取结果 读取I64已知值成员状态(稳定编码, const 基础持久视图&) const noexcept;
+    I64已知值成员读取结果 读取I64已知值域版成员状态(
+        稳定编码 类型概念, std::span<const 稳定编码> 成员版本, 稳定编码 来源,
+        std::int64_t 值, 稳定编码 单位) const noexcept;
+    std::optional<稳定编码> 读取所属类型根概念(稳定编码 概念) const noexcept;
     先天特征类型槽结果 建立或取得先天特征类型槽(const 先天特征类型槽请求&, const 新_特征值类&,
         std::span<const 正式概念身份读取接口* const>) noexcept;
     先天特征类型槽结果 读取先天特征类型槽(std::uint32_t 语义序号) const noexcept;
+    先天特征类型槽结果 读取先天温度槽保护(const 基础持久视图&) const noexcept;
     // 当前定位不展开FT定义，不收集或复核旧保护全集。
     先天特征类型槽结果 读取当前先天特征类型槽(std::uint32_t 语义序号) const noexcept;
     新名称挂接概念批次结果 解码名称挂接概念批次(
@@ -869,6 +826,7 @@ public:
         const std::vector<基础联合节点快照>&) noexcept;
     存在集合依据推进结果 消费存在集合保护依据(存在集合保护准备凭据&&) const noexcept;
     特征概念定义保护结果 读取特征概念定义保护(稳定编码) const noexcept;
+    特征概念定义保护结果 读取特征概念定义保护(稳定编码, const 基础持久视图&) const noexcept;
     // 解析器由上层装配，必须比本对象存活更久；材料特征不依赖该接口。
     void 装配存在引用读取接口(
         const 特征存在引用读取接口& 读取接口) noexcept;
@@ -918,11 +876,7 @@ public:
     bool 初始化(const 新_特征值类& 特征值服务) noexcept;
 
     std::optional<先天特征概念集合> 获取先天特征概念() const noexcept;
-    特征概念编码操作结果 关联正式I64特征类型(稳定编码 概念, 稳定编码 FT, const 新_特征类&) noexcept;
-    特征概念编码操作结果 读取正式I64类型完整域(稳定编码 FT) const noexcept;
     特征概念规则状态 核关系特征概念身份(const 基础联合节点快照&) const noexcept;
-    正式I64类型路径保护结果 读取正式I64类型路径保护(
-        const 基础持久视图&, std::optional<稳定编码> FC, std::optional<稳定编码> FT) const noexcept;
 
     // 未给上位概念时建立新的根链特征类型概念；根链节点自身就是类型身份，
     // 不按相同材料和值域合并。给出上位概念时，在其直接子链复用或建立
@@ -1002,6 +956,9 @@ public:
 
 private:
     friend class 新_特征类;
+    I64已知值成员读取结果 读取I64已知值成员状态内部(
+        稳定编码, std::optional<std::int64_t>, std::optional<稳定编码>, const 基础数据集&) const noexcept;
+    先天特征类型槽结果 读取先天特征类型槽内部(std::uint32_t, const 基础数据集&) const noexcept;
     特征概念定义保护结果 读取特征概念定义保护内部(稳定编码, const 基础数据集&) const noexcept;
     friend class 新_外设世界树类;
     friend class 概念_存在类;
@@ -1069,8 +1026,7 @@ private:
 
     稳定编码 建立特征概念内部(const 特征概念定义&, const 新_特征值类&,
         std::optional<稳定编码>);
-    bool 更新特征概念值域内部(稳定编码, const 特征概念值域&, const 新_特征值类&,
-        const 适用范围I64值域修订请求* = nullptr);
+    bool 更新特征概念值域内部(稳定编码, const 特征概念值域&, const 新_特征值类&);
     std::vector<稳定编码> 查询特征概念内部(const 特征概念定义&) const;
     friend class 概念_名称关系类;
     friend class 新_世界树类;
