@@ -10344,7 +10344,8 @@ std::pair<稳定编码, 稳定编码> 新_方法类::读取治理执行主体已
     if (!治理执行主体读取_) throw std::logic_error("method governance actor reader not assembled");
     const auto 自我 = 治理执行主体读取_();
     if (!自我) throw std::runtime_error("method governance actor (self) unavailable");
-    const auto 位置 = 场景服务_.查询所属场景(*自我);
+    const auto 位置 = 场景服务_.是场景节点(*自我)
+        ? 自我 : 场景服务_.查询所属场景(*自我);
     if (!存在服务_.获取存在(*自我) || !位置 || !场景服务_.存在属于场景范围(*位置, *自我))
         throw std::runtime_error("method governance actor has no real source scene");
     return {*自我, *位置};

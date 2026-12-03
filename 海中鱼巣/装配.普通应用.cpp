@@ -7569,6 +7569,19 @@ bool 验证普通内存补问任务() {
     const auto 方向 = 任务.核验任务执行方向(T, *选择.本能采用, 自我, 安全根, 服务根);
     if (!核对(方向.状态 == 新任务治理执行方向核验状态::已核验可执行 && 方向.结果获取方案,
             "formal execution direction", static_cast<unsigned>(方向.状态))) return false;
+    const auto& 参数组 = 选择.本能采用->参数绑定组;
+    const auto 窗口参数 = std::ranges::find_if(参数组, [](const auto& 参数) {
+        return 参数.有序引用 && 参数.有序引用->序号 == 3;
+    });
+    const auto 副本读回 = 世界.查找现实交互场景(窗.定位->场景节点, *当前->外设场景标识类型);
+    std::printf("NL-01 expected window copy=%llu bound=%llu lookup=%llu lookup_status=%u dictionary_source=%d\n",
+        static_cast<unsigned long long>(副本.存在节点->值),
+        static_cast<unsigned long long>(窗口参数 == 参数组.end() ? 0 : 窗口参数->有序引用->信息节点.值),
+        static_cast<unsigned long long>(副本读回.存在节点 ? 副本读回.存在节点->值 : 0),
+        static_cast<unsigned>(副本读回.状态), static_cast<bool>(当前->可信词典来源));
+    if (!核对(窗口参数 != 参数组.end() && 窗口参数->有序引用->信息节点 == *副本.存在节点
+            && 副本读回.状态 == 新场景操作状态::无变化 && 副本读回.存在节点 == 副本.存在节点,
+            "adopted window copy matches the official readback")) return false;
     // 同实际工作线程提交的请求。执行入口内部复核并确认待执行，调用方不预迁移。
     const auto R = 关系概念类{}.读取首批特征取值身份().身份;
     if (!核对(R.has_value(), "independent formal relation readback after ordinary assembly")) return false;
@@ -7577,14 +7590,14 @@ bool 验证普通内存补问任务() {
     新_场景类 治理场景(治理根, 服务.存在服务, 服务.状态服务, 服务.动态服务, 新场景树用途::内部治理);
     const auto 父任务治理 = 治理场景.读取任务治理场景(*父任务.任务节点);
     if (!核对(双视角.场景节点 && 父任务治理 && 服务.存在服务.获取存在(*双视角.场景节点)
-            && 服务.场景服务.存在属于场景范围(现实, *双视角.场景节点),
+            && 服务.场景服务.存在属于场景范围(*双视角.场景节点, *双视角.场景节点),
             "same-node scene and existence are read from their owners")) return false;
     const auto 双视角挂接 = 治理场景.添加治理执行主体引用(父任务治理->场景节点,
-        *双视角.场景节点, 现实, 服务.场景服务);
+        *双视角.场景节点, *双视角.场景节点, 服务.场景服务);
     const auto 双视角读回 = 治理场景.读取治理参与者(父任务治理->场景节点, *双视角.场景节点, 任务);
     const bool 双视角通过 = 核对(双视角挂接 == 新场景操作状态::已完成 && 双视角读回
             && 双视角读回->参与节点 == *双视角.场景节点
-            && 双视角读回->现实来源场景节点 == 现实
+            && 双视角读回->现实来源场景节点 == 双视角.场景节点
             && 双视角读回->种类 == 新治理参与者种类::现实执行主体引用,
         "dual scene and existence actor accepted by governance",
         static_cast<unsigned>(双视角挂接));
