@@ -763,7 +763,12 @@ bool 新_语言类::初始化() noexcept {
         if (!确保唯一类型字段(语言组织根节点, 语言组织根类型)) {
             return false;
         }
-        return 结构仍存在() && 重建语言索引() && 初始化接收含义结构已加锁();
+        // 统一关系的正式登记和读回依靠语言组织根及其既有类型身份。
+        const std::array 自键{
+            基础自键定义{"HY-Ego/1100/语言结构/节点类型字段/v1", 节点类型字段},
+            基础自键定义{"HY-Ego/1100/语言结构/自然语言组织根类型/v1", 自然语言组织根类型}};
+        return 发表基础结构自键(全局基础数据集, 自键) == 基础结构操作状态::已完成
+            && 结构仍存在() && 重建语言索引() && 初始化接收含义结构已加锁();
     } catch (...) {
         return false;
     }
@@ -6388,7 +6393,8 @@ auto 组织记录字段(新明确未知& v){(void)v;return std::tie();}
 auto 组织记录字段(新规则角色变量& v){(void)v;return std::tie(v.角色);}
 auto 组织记录字段(新表达值域& v){return std::tie(v.值域概念);}
 auto 组织记录字段(新表达概念条件& v){(void)v;return std::tie(v.概念);}
-auto 组织记录字段(新特征值谓项& v){(void)v;return std::tie(v.特征类型,v.值);}
+auto 组织记录字段(新特征值谓项::关系签名& v){return std::tie(v.定义,v.单位);}
+auto 组织记录字段(新特征值谓项& v){return std::tie(v.特征类型,v.值,v.统一关系);}
 auto 组织记录字段(新概念归属谓项& v){(void)v;return std::tie(v.概念);}
 auto 组织记录字段(新同一指认谓项& v){(void)v;return std::tie(v.另一指称);}
 auto 组织记录字段(新静态含义单元& v){(void)v;return std::tie(v.主体,v.谓项,v.时间,v.范围);}
@@ -6408,7 +6414,8 @@ auto 组织记录字段(新含义顶层& v){(void)v;return std::tie(v.语言出�
 auto 组织记录字段(新语言含义网& v){(void)v;return std::tie(v.身份,v.所属语言场景,v.顶层项组,v.内容项组);}
 auto 组织记录字段(新组织取材步骤& v){(void)v;return std::tie(v.编号,v.算子,v.输出角色);}
 auto 组织记录字段(新表达需求类型& v){(void)v;return std::tie(v.用途,v.对象种类);}
-auto 组织记录字段(新表达组织知识定义& v){(void)v;return std::tie(v.适用类型,v.适用条件组,v.取材步骤组,v.含义网模板,v.缺材处理);}
+auto 组织记录字段(新表达组织知识定义::关系字段条件& v){return std::tie(v.字段,v.定义);}
+auto 组织记录字段(新表达组织知识定义& v){return std::tie(v.适用类型,v.适用条件组,v.取材步骤组,v.含义网模板,v.缺材处理,v.关系字段);}
 auto 组织记录字段(新前置语言缺口& v){
     return std::tie(v.种类,v.起始标量,v.结束标量,v.已取得相关节点);
 }
@@ -6546,6 +6553,9 @@ struct 组织写入现场 {
                         if(!项)return;
                 }
                 if constexpr(std::is_same_v<T,新出站整数所求规格>){
+                if constexpr(std::is_same_v<T,新表达组织知识定义> || std::is_same_v<T,新特征值谓项>){
+                    if constexpr(组织可选<std::decay_t<decltype(项)>>::value) if(!项)return;
+                }
                     using 字段=std::decay_t<decltype(项)>;
                     if constexpr(std::is_same_v<字段,std::vector<稳定编码>>)
                         if(项.empty()&&!v.场景需求来源)return;
@@ -6618,7 +6628,8 @@ template<class T> T 组织读值(组织读取现场& r,稳定编码 id,std::set<
             组织要求(children.size()>=字段数-2&&children.size()<=字段数);
         else if constexpr(std::is_same_v<T,新语言分界词段>
             ||std::is_same_v<T,接收语言主体来源>||std::is_same_v<T,接收语言主体关系>
-            ||std::is_same_v<T,新接收语言解释内容>||std::is_same_v<T,新接收场景信息>)
+            ||std::is_same_v<T,新接收语言解释内容>||std::is_same_v<T,新接收场景信息>
+            ||std::is_same_v<T,新表达组织知识定义>||std::is_same_v<T,新特征值谓项>)
             组织要求(children.size()==字段数||children.size()==字段数-1);
         else 组织要求(children.size()==字段数);
         std::size_t i=0;
@@ -6662,6 +6673,22 @@ template<class T> void 核验组织模板绑定(const T& v,const std::map<std::i
 }
 void 核验组织定义(const 新表达组织知识定义& d){
     // 对象种类：0 需求字段（陈述/疑问/祈使）；1 招呼（用途招呼，无条件、无取材，CONV-EXPR-TEXT §3.5）；
+    if (d.关系字段) {
+        组织要求(有效(d.关系字段->字段) && 有效(d.关系字段->定义)
+            && d.适用类型.用途==新表达用途::疑问 && d.适用类型.对象种类==0
+            && d.适用条件组==std::vector{新组织取材算子::需求字段内容状态}
+            && d.取材步骤组.size()==3 && d.含义网模板.内容项组.size()==3);
+        std::map<std::int64_t,新组织绑定角色> 步骤;
+        std::set<新组织绑定角色> 角色;
+        for(const auto& 项:d.取材步骤组) {
+            组织要求(项.编号>0 && 项.算子==新组织取材算子::绑定角色
+                && 步骤.emplace(项.编号,项.输出角色).second && 角色.insert(项.输出角色).second);
+        }
+        核验含义网结构(d.含义网模板,true);
+        核验组织模板绑定(d.含义网模板,步骤,角色);
+        组织要求(d.含义网模板.顶层项组.front().表达用途==新表达用途::疑问);
+        return;
+    }
     // 2 需求目标栏、3 正式信息字段、4 场景期望值、5 整条需求确认均用于疑问。
     组织要求((d.适用类型.对象种类==0&&d.适用类型.用途>=新表达用途::陈述&&d.适用类型.用途<=新表达用途::祈使)
         ||(d.适用类型.对象种类==2&&d.适用类型.用途==新表达用途::疑问)

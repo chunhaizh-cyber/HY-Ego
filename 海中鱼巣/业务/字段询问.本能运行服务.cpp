@@ -30,12 +30,7 @@ thread_local int 字段询问运行核对行=0;
 namespace {
 void 要求(bool ok,const char* text) { if (!ok) throw std::logic_error(text); }
 
-std::optional<稳定编码> 整数所求字段(const 新字段询问材料& 材料, const 新字段询问登记配置& 配置) {
-    if (材料.表达上下文.目标栏问题 || 材料.定位.正式内容路径.size() != 1) return {};
-    const auto 字段 = 材料.定位.正式内容路径.front();
-    return 字段 == 配置.需求目标形式类型 || 字段 == 配置.需求目标值域类型
-        ? std::optional{字段} : std::nullopt;
-}
+
 
 std::optional<稳定编码> 读取待完善需求概念栏(const 新字段询问材料& 材料, 稳定编码 角色) {
     const auto& 需求 = 材料.待完善需求;
@@ -207,13 +202,14 @@ namespace {
             }
         }
     }
-    if (out.状态 == 新字段询问材料状态::已取得 && 整数所求字段(m, *s.配置)
-        && (!读取待完善需求概念栏(m, s.配置->需求目标值域类型)
-            || 读取待完善需求概念栏(m, s.配置->需求目标特征类型) != m.被问栏)) {
-        字段询问运行核对行 = __LINE__;
-        return {新字段询问材料状态::前提已变化, {}};
-    }
     return out;
+}
+std::optional<新表达结构组织结果> 字段询问本能运行服务::组织询问含义(
+    const 新正式字段询问目标& target,const 新字段询问材料& 材料) const {
+    auto& s=*实现_;
+    实现::租约 lease(s);
+    if (target.被询内容.正式内容路径!=std::vector{s.配置->需求目标值域类型})return {};
+    return s.语言->组织字段询问(target,材料.待完善需求,材料.定位需求);
 }
 新字段询问文字结果 字段询问本能运行服务::生成询问文字(const 新正式字段询问目标& target) const {
     auto& s=*实现_;实现::租约 lease(s);return s.语言->生成字段询问(target,s.需求);
@@ -475,6 +471,30 @@ std::optional<新字段询问入列读回> 字段询问本能运行服务::提�
         target.被询内容=m.定位;
         target.说话者=m.自我; target.受询者=m.交互者; // §6.6：受话者取自我当前交互者
         target.交互窗口=m.窗口; target.交互作用域=m.外设场景;
+        target.触发需求=场景.查询参数(1)->信息节点;
+        target.触发方法=场景.方法节点();
+        target.调用来源=新_本能函数管理类::读取本次执行实例(场景);
+        if(!target.调用来源)target.调用来源=新_本能函数管理类::读取本次直接调用(场景);
+        auto 含义=p->组织询问含义(target,m);
+        if(含义) {
+            新本能字段询问返回材料 v;
+            v.正式定位=m.定位;
+            v.已读取字段=m.字段内容;
+            switch(含义->状态) {
+            case 新表达结构组织状态::已组织:v.原因=新本能字段询问原因::转换已停用;break;
+            case 新表达结构组织状态::前提已变化:v.原因=新本能字段询问原因::前提已变化;break;
+            case 新表达结构组织状态::缺组织知识:v.原因=新本能字段询问原因::缺语言知识;break;
+            case 新表达结构组织状态::多规则待选:v.原因=新本能字段询问原因::多义;break;
+            default:v.原因=新本能字段询问原因::定位未支持;break;
+            }
+            v.含义组织=std::move(含义);
+            v.触发需求=target.触发需求;
+            v.触发方法=target.触发方法;
+            v.调用来源=target.调用来源;
+            r.结果.状态=新本能函数执行状态::条件未具备;
+            r.结果.字段询问=std::move(v);
+            return r;
+        }
         const auto text=p->生成询问文字(target);
         if (场景.用途()!=新方法参数场景用途::模拟)
             (void)记录运行日志(L"字段询问",L"生成询问文字",L"文字状态="+std::to_wstring(static_cast<int>(text.状态)));

@@ -28,6 +28,8 @@ public:
     新方法建立结果 确保需求信息询问方法登记(const 新方法知识建立请求&) noexcept override;
     新字段询问答案读回 读取执行问题答案(稳定编码) const noexcept override;
     新字段询问答案读回 取得执行问题答案(稳定编码) noexcept override;
+    std::optional<新表达结构组织结果> 组织询问含义(
+        const 新正式字段询问目标&,const 新字段询问材料&) const override;
     新字段询问材料读回 读取询问材料(const 方法参数场景&) const override;
     新字段询问文字结果 生成询问文字(const 新正式字段询问目标&) const override;
     新字段询问文字结果 生成需求信息询问文字(const 新字段询问材料&) const;

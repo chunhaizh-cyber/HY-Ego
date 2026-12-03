@@ -177,6 +177,7 @@ struct 统一关系子项 final {
 struct 统一关系定义 final {
     std::vector<统一关系角色规格> 角色;
     std::variant<统一关系基础体, std::vector<统一关系子项>> 体;
+    std::optional<std::int64_t> 唯一见证位;
     friend bool operator==(const 统一关系定义&, const 统一关系定义&) = default;
 };
 

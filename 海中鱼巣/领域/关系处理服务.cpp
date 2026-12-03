@@ -266,6 +266,7 @@ struct 绑定端点 final {
         if (读.状态 != RS::已读取) return {读.状态};
         关系求值 求值(存在_, 特征_, 读.闭包);
         const auto& d = 求值.定义(使用.定义);
+        if (d.定义.唯一见证位) return {RS::未支持};
         if (待补位 && *待补位 != d.输出位) return {RS::未支持};
         const auto 绑定 = 核绑定(求值, d, 使用);
         if (!绑定.源 || (判断 && !绑定.目标)) return {RS::未绑定};
@@ -306,11 +307,22 @@ struct 绑定端点 final {
         if (读.状态 != RS::已读取) return {读.状态};
         关系求值 求值(存在_, 特征_, 读.闭包);
         auto 使用 = 统一关系使用{R, std::move(绑定)};
-        核绑定(求值, 求值.定义(R), 使用);
+        const auto& d = 求值.定义(R);
+        if (d.定义.唯一见证位) {
+            std::set<std::int64_t> 位置;
+            for (const auto& b : 使用.外参) {
+                if (b.逻辑位置 < 0 || b.逻辑位置 >= 3 || !位置.insert(b.逻辑位置).second)
+                    return {RS::输入不合法};
+                求值.核资格(d.定义.角色.at(static_cast<std::size_t>(b.逻辑位置)).类型,b.值);
+            }
+            if (!位置.contains(0) || !位置.contains(1)) return {RS::未绑定};
+        } else {
+            核绑定(求值,d,使用);
+        }
         求值.并入(std::move(读.读据));
         auto 证据 = 求值.读据();
         核验正式读据(证据);
-        return {RS::已读取, std::move(使用)};
+        return {RS::已读取, std::move(使用), std::move(证据)};
     } catch (RS s) { return {s}; }
     catch (const std::bad_alloc&) { return {RS::资源失败}; }
     catch (const std::length_error&) { return {RS::资源失败}; }

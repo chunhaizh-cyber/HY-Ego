@@ -19,6 +19,8 @@
 
 namespace 海中鱼巣 {
 
+bool 验证普通内存补问任务();
+
 struct 正式隔离内存关系夹具 final {
     static bool 核对B();
     static bool 核对A() {
@@ -477,6 +479,7 @@ bool 运行当前内存结构工程验证(std::string_view 用例) noexcept {
         // 全局 owner 的具名用例各自使用独立进程；一个调用只分派一个用例。
         const bool 成功 = 用例 == "reference" ? 验证内存指代引用()
             : 用例 == "task-candidate" ? 验证内存真实任务候选()
+            : 用例 == "nl-question" ? 验证普通内存补问任务()
             : 用例 == "relation-a" ? 正式隔离内存关系夹具::核对A()
             : 用例 == "relation-b" ? 正式隔离内存关系夹具::核对B()
             : 用例 == "compound-publication" && 验证内存组合发表();

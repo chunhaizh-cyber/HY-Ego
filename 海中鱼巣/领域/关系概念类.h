@@ -27,11 +27,14 @@ public:
 
 
     统一关系定义读取 读取关系定义(稳定编码) const noexcept;
+    // 普通内存装配在语言所有者已初始化的正式组织根下登记这组定义。
+    统一关系登记结果 登记首批特征取值定义(稳定编码 组织根) const noexcept;
+    统一关系登记结果 读取首批特征取值身份() const noexcept;
 
 private:
     friend struct 正式隔离内存关系夹具;
 
-    // 仅供独占进程的隔离夹具在已初始化的正式组织根下登记。
+    // 仅供独占进程的隔离夹具登记验证用关系。
     统一关系登记结果 登记隔离关系定义(
         稳定编码 组织根, const 统一关系定义&,
         std::optional<std::string_view> 自键) const noexcept;

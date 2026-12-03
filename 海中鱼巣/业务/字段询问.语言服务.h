@@ -10,6 +10,7 @@ class 概念_名称关系类;
 class 概念_存在类;
 class 概念_特征类;
 class 新_存在类;
+class 新_特征类;
 class 新_自然语言世界树类;
 
 // 只读投影与统一语言组合；不写需求、不选择待问字段、不入列、不发送。
@@ -17,7 +18,9 @@ class 字段询问语言服务 final : public 新字段询问语言接口 {
 public:
     字段询问语言服务(const 新_语言类&,const 新_词类&,
         const 概念_名称关系类&,const 概念_存在类&,const 概念_特征类&,
-        const 新_存在类&,const 新_自然语言世界树类&) noexcept;
+        const 新_存在类&,const 新_自然语言世界树类&,const 新_特征类&) noexcept;
+    新表达结构组织结果 组织字段询问(const 新正式字段询问目标&,
+        const 正式信息参数读取结果&,const 正式信息参数读取结果&) const override;
     // 正式入口：消费正式表达需求，只返回候选话语（已唯一回读）。
     新字段询问文字结果 生成候选话语(
         const 正式表达需求&,const 正式信息参数读取接口&) const;
@@ -32,5 +35,6 @@ private:
     const 概念_特征类& 特征概念_;
     const 新_存在类& 存在_;
     const 新_自然语言世界树类& 语言世界_;
+    const 新_特征类& 特征_;
 };
 } // namespace 海中鱼巣

@@ -41,6 +41,7 @@ struct 统一关系使用 final {
 struct 统一关系使用结果 final {
     统一关系状态 状态 = 统一关系状态::未绑定;
     std::optional<统一关系使用> 使用;
+    std::vector<基础联合节点快照> 正式读据;
 };
 
 struct 统一关系处理结果 final {

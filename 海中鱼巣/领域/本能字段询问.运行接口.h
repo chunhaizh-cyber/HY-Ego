@@ -14,6 +14,8 @@ class 方法参数场景;
 class 新字段询问语言接口 {
 public:
     virtual ~新字段询问语言接口()=default;
+    virtual 新表达结构组织结果 组织字段询问(const 新正式字段询问目标&,
+        const 正式信息参数读取结果&,const 正式信息参数读取结果&) const { return {}; }
     virtual 新字段询问文字结果 生成字段询问(
         const 新正式字段询问目标&, const 正式信息参数读取接口&) const=0;
 };
@@ -57,6 +59,8 @@ struct 新字段询问问题建立读回 final {
 class 新本能字段询问运行接口 {
 public:
     virtual ~新本能字段询问运行接口()=default;
+    virtual std::optional<新表达结构组织结果> 组织询问含义(
+        const 新正式字段询问目标&,const 新字段询问材料&) const { return {}; }
     virtual 新字段询问材料读回 读取询问材料(const 方法参数场景&) const=0;
     virtual 新字段询问文字结果 生成询问文字(const 新正式字段询问目标&) const=0;
     virtual bool 已请求停止() const noexcept=0;

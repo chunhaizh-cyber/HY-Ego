@@ -1,6 +1,8 @@
 #include "装配.普通应用.h"
 #include "业务/自检.限定I64需求目标.h"
 #include "业务/初始化.表达组织知识.h"
+#include "业务/表达.组织.h"
+#include "领域/关系概念类.h"
 #include "领域/世界挂接.全局根.h"
 #include "装配.网页外设.h"
 #include "业务/内部治理.世界.h"
@@ -54,6 +56,7 @@
 #endif
 #include <condition_variable>
 #include <ctime>
+#include <cstdio>
 #include <algorithm>
 #include <array>
 #include <atomic>
@@ -5608,6 +5611,13 @@ static 新语言分界工程状态 初始化普通应用前置来源(新_语言�
         观察阶段(L"引用内容筹办概念", 1);
 #endif
         初始化表达组织知识(表达组织文本,当前.世界事实.语言服务);
+        const auto 目标域字段 = 当前.世界事实.特征概念服务.读取先天特征类型槽(先天特征类型槽::目标域);
+        关系概念类 关系登记;
+        const auto 取值登记 = 关系登记.登记首批特征取值定义(自然语言组织根节点);
+        const auto 取值读回 = 关系登记.读取首批特征取值身份();
+        if (!目标域字段.类型根 || !取值登记.身份 || 取值读回.身份 != 取值登记.身份)
+            throw std::logic_error("formal question relation or target-domain definition unavailable");
+        登记关系补问组织知识(当前.世界事实.语言服务, *目标域字段.类型根, *取值读回.身份);
         const auto& 支持定义 = 先天读回.信息->子类与支持定义;
         const auto 正式信息范围 = std::find_if(支持定义.begin(), 支持定义.end(),
             [](const auto& 项) { return 项.first == 405; });
@@ -6045,7 +6055,7 @@ static 新语言分界工程状态 初始化普通应用前置来源(新_语言�
             询问配置.需求目标值域类型=读取字段询问先天类型(当前,1008);
             if (!当前.字段询问语言) 当前.字段询问语言=std::make_shared<字段询问语言服务>(当前.世界事实.语言服务,
                 当前.世界事实.词服务,当前.世界事实.名称关系服务,当前.世界事实.存在概念服务,
-                当前.世界事实.特征概念服务,当前.世界事实.存在服务,当前.自然语言世界树);
+                当前.世界事实.特征概念服务,当前.世界事实.存在服务,当前.自然语言世界树,当前.世界事实.特征服务);
             if (!当前.接收认知.装配被动分界询问({&当前.世界树, 当前.字段询问语言,
                     当前.正式信息读取.get(), *当前.外设场景标识类型, 分界配置.参数结构范围,
                     分界配置.特征类型组[0], 分界配置.特征类型组[1], 分界配置.特征类型组[2],
@@ -7406,6 +7416,269 @@ std::optional<网页原文分界引文> 读取普通应用原文分界引文(
     }
 }
 
+
+
+bool 验证普通内存补问任务() {
+    const auto 核对 = [](bool 通过, const char* 阶段, unsigned 状态 = 0) {
+        std::printf("NL-01 %s %s status=%u\n", 通过 ? "PASS" : "FAIL", 阶段, 状态);
+        std::fflush(stdout);
+        return 通过;
+    };
+    using namespace 普通应用装配内部;
+    const auto 装配 = 构造普通应用上下文();
+    struct 上下文回收 final {
+        ~上下文回收() { 回收普通应用上下文(); }
+    } 回收;
+    auto* const 当前 = 读取治理启停上下文(true);
+    if (!核对(装配.成功() && 当前 && 装配.世界树 && 装配.世界树->世界树根场景
+            && 装配.自我 && 装配.自我->自我存在 && 装配.自我->服务根需求
+            && 装配.自我->安全根需求 && 装配.内部治理世界树根节点, "ordinary memory providers", static_cast<unsigned>(装配.状态))) return false;
+
+    auto& 世界 = 当前->世界树;
+    auto& 服务 = 当前->世界事实;
+    auto& 需求 = 当前->需求服务;
+    auto& 任务 = 当前->任务服务;
+    const auto 现实 = *装配.世界树->世界树根场景;
+    const auto 自我 = *装配.自我->自我存在;
+    const auto 对象 = 服务.场景服务.建立区间成员存在(现实, {});
+    const auto 温度 = 服务.特征服务.建立或取得先天温度类型概念();
+    const auto 需求型 = 世界.获取先天特征概念();
+    const auto 筹办 = 服务.存在概念服务.读取引用内容筹办概念();
+    const auto 值域槽 = 服务.特征概念服务.读取先天特征类型槽(先天特征类型槽::目标域);
+    if (!核对(对象.存在节点 && 温度.信息 && 需求型 && 筹办.信息 && 值域槽.类型根,
+            "formal target and content definitions")) return false;
+    const auto E = *对象.存在节点;
+    const auto C = 温度.信息->节点;
+    const auto 目标域 = *值域槽.类型根;
+
+    新待完善被认知需求建立请求 待完善{E};
+    待完善.已知目标.目标存在节点 = E;
+    待完善.已知目标.目标特征类型概念节点 = C;
+    待完善.已知目标.目标形式 = 新需求目标形式::值;
+    const auto D = 需求.建立待完善被认知需求(待完善);
+    if (!核对(D.需求节点.has_value(), "D has an unset target domain", static_cast<unsigned>(D.状态))) return false;
+
+    新普通需求建立请求 父需求;
+    父需求.父需求节点 = *装配.自我->服务根需求;
+    父需求.目标存在节点 = E;
+    父需求.目标.目标特征类型概念节点 = 需求型->需求;
+    父需求.目标.目标值域概念节点 = 筹办.信息->完整被认知需求;
+    父需求.目标.引用内容定位 = 新需求引用内容定位{*D.需求节点, {}};
+    父需求.来源类型 = 新需求来源类型::本能定义;
+    const auto 父 = 需求.建立或取得普通需求(父需求);
+    if (!核对(父.需求节点.has_value(), "parent demand established", static_cast<unsigned>(父.状态))) return false;
+    const auto 父任务 = 任务.建立或取得任务(*父.需求节点);
+    if (!核对(父任务.任务节点.has_value(), "parent task established", static_cast<unsigned>(父任务.状态))) return false;
+
+    const auto 判定 = 需求.求值引用内容条件目标({E, 父需求.目标});
+    const auto 已选 = [](const auto& 分支) { return 分支.所选分支.has_value(); };
+    if (!核对(std::ranges::count_if(判定.分支组, 已选) == 1, "unique value branch",
+            static_cast<unsigned>(判定.状态))) return false;
+    const auto 分支 = std::ranges::find_if(判定.分支组, 已选);
+    const auto 结构 = 服务.存在概念服务.读取正式结构有效内容保护(*分支->所选分支);
+    if (!核对(结构.信息.has_value(), "selected branch readback", static_cast<unsigned>(结构.状态))) return false;
+    const auto 栏 = std::ranges::find_if(结构.信息->内容项组, [&](const auto& 项) {
+        return 项.特征类型 == 目标域 && 项.读取路径.empty();
+    });
+    if (!核对(栏 != 结构.信息->内容项组.end(), "formal target-domain field")) return false;
+
+    新普通需求建立请求 补问;
+    补问.父需求节点 = *父.需求节点;
+    补问.目标存在节点 = E;
+    补问.目标.目标特征类型概念节点 = 需求型->需求;
+    补问.目标.目标值域概念节点 = 栏->内容概念;
+    补问.目标.引用内容定位 = 新需求引用内容定位{*D.需求节点, {目标域}};
+    补问.来源承接节点 = *父任务.任务节点;
+    补问.复合来源 = 新需求复合分解来源{*父任务.任务节点, *父.需求节点, E, 父需求.目标,
+        筹办.信息->完整被认知需求, 分支->约束概念, 分支->所选分支, {目标域}, 栏->内容概念};
+    const auto Q = 需求.建立或取得集成验证补问叶子(补问);
+    if (!核对(Q.需求节点.has_value(), "Q accepted by demand owner", static_cast<unsigned>(Q.状态))) return false;
+    const auto 建任务 = 任务.建立或取得任务(*Q.需求节点);
+    if (!核对(建任务.任务节点.has_value(), "T established for Q", static_cast<unsigned>(建任务.状态))) return false;
+    const auto T = *建任务.任务节点;
+    std::printf("NL-01 D=%llu Q=%llu T=%llu E=%llu C=%llu self=%llu\n",
+        static_cast<unsigned long long>(D.需求节点->值), static_cast<unsigned long long>(Q.需求节点->值),
+        static_cast<unsigned long long>(T.值), static_cast<unsigned long long>(E.值),
+        static_cast<unsigned long long>(C.值), static_cast<unsigned long long>(自我.值));
+
+    const auto 准备 = 任务.准备任务查找方法(T);
+    if (!核对(准备 == 新任务操作状态::已修改, "T ready for ordinary recall",
+            static_cast<unsigned>(准备))) return false;
+    const auto M = 当前->方法服务.查询本能登记(std::string(新本能函数登记名_询问指定需求字段));
+    if (!核对(M.方法节点.has_value(), "field-question innate declaration")) return false;
+    try {
+        const auto 学习 = 当前->模拟学习.学习({*M.方法节点});
+        const auto 方法 = 当前->方法服务.获取方法(*M.方法节点);
+        if (!核对(学习.方法节点 == *M.方法节点 && 方法 && !方法->条件结果组.empty(),
+                "formal learned condition pairing readback")) return false;
+    } catch (const 新学习运行异常& 异常) {
+        std::fprintf(stderr, "NL-01 learning status=%u: %s\n",
+            static_cast<unsigned>(异常.记录().原因), 异常.what());
+        return false;
+    }
+    const auto 窗 = 当前->外设世界树.建立或取得对话框场景("nl-question", "question");
+    if (!核对(窗.定位 && 当前->外设场景标识类型 && 装配.自我->自我所在场景
+            && 装配.第一权限人存在节点, "official interaction window")) return false;
+    const auto 副本 = 世界.建立或取得现实交互场景(窗.定位->场景节点, *当前->外设场景标识类型);
+    if (!核对(副本.存在节点.has_value(), "formal window copy", static_cast<unsigned>(副本.状态))) return false;
+    const auto 对端 = *装配.第一权限人存在节点;
+    const auto 交互者类型 = 读取连接具名概念(*当前, "交互者", false);
+    const auto 自我材料 = 服务.存在服务.获取存在(自我);
+    if (!核对(交互者类型 && 自我材料 && E != 对端 && 对端 != 自我, "distinct demand and conversation roles"))
+        return false;
+    const auto 交互者 = std::ranges::find_if(自我材料->特征节点组, [&](稳定编码 节点) {
+        const auto F = 服务.特征服务.获取特征(节点);
+        return F && 服务.特征概念服务.比较单特征概念(F->特征概念节点, F->特征概念节点).特征类型根
+            == 交互者类型;
+    });
+    const auto 时钟 = UTC时钟适配器{}.读取当前UTC时间证据_v1({});
+    if (!核对(交互者 != 自我材料->特征节点组.end() && 时钟.成功(), "current interactor field")) return false;
+    const auto 绑定交互者 = 服务.场景服务.更新场景内存在特征值(*装配.自我->自我所在场景,
+        自我, *交互者, 新特征准确值{对端},
+        新状态强时间{新状态时间语义::实例绝对UTC, 时钟.证据->UTC纳秒});
+    if (!核对(绑定交互者.状态 == 新场景操作状态::已完成, "formal current interactor",
+            static_cast<unsigned>(绑定交互者.状态))) return false;
+    const auto 召回 = 任务.查询任务方法候选并发布(T);
+    if (!核对(召回.状态 == 新任务治理方法召回状态::已发布有候选 && 召回.候选材料节点,
+            "nonempty method recall", static_cast<unsigned>(召回.状态))) return false;
+    const auto 候选 = 任务.读回任务方法候选(T, *召回.候选材料节点);
+    if (!核对(候选.材料 && 候选.材料->任务节点 == T && 候选.材料->需求节点 == *Q.需求节点
+            && std::ranges::find(候选.材料->候选方法节点组, *M.方法节点) != 候选.材料->候选方法节点组.end(),
+            "independent recall of Q T and M", static_cast<unsigned>(候选.状态))) return false;
+    const auto 消费 = 任务.消费任务方法候选(T, *召回.候选材料节点);
+    if (!核对(消费.状态 == 新任务治理候选消费状态::已进入条件检查, "apply formal method candidate",
+            static_cast<unsigned>(消费.状态))) {
+        if (消费.状态写入) std::printf("NL-01 state-write status=%u\n", static_cast<unsigned>(*消费.状态写入));
+        return false;
+    }
+    const auto 冻结 = 任务.交付候选方法执行组织(T);
+    if (!核对(冻结.组织.has_value(), "freeze selected method definition",
+            static_cast<unsigned>(冻结.状态))) return false;
+    const auto 条件 = 任务.筹办任务条件和参数(T);
+    if (!核对(条件.状态 == 新任务治理条件筹办状态::已完成, "check conditions and parameters",
+            static_cast<unsigned>(条件.状态))) return false;
+    for (const auto& 项 : 条件.方法筹办组) {
+        std::printf("NL-01 method preparation status=%u pairs=%zu\n",
+            static_cast<unsigned>(项.状态), 项.条件结果组.size());
+    }
+    const auto 选择 = 任务.选择任务方法结果(T);
+    if (!核对(选择.状态 == 新任务方法选择状态::已选定 && 选择.本能采用,
+            "select formal innate method pairing", static_cast<unsigned>(选择.状态))) return false;
+    const auto 安全根 = *装配.自我->安全根需求;
+    const auto 服务根 = *装配.自我->服务根需求;
+    const auto 方向 = 任务.核验任务执行方向(T, *选择.本能采用, 自我, 安全根, 服务根);
+    if (!核对(方向.状态 == 新任务治理执行方向核验状态::已核验可执行 && 方向.结果获取方案,
+            "formal execution direction", static_cast<unsigned>(方向.状态))) return false;
+    // 同实际工作线程提交的请求。执行入口内部复核并确认待执行，调用方不预迁移。
+    const auto R = 关系概念类{}.读取首批特征取值身份().身份;
+    if (!核对(R.has_value(), "independent formal relation readback after ordinary assembly")) return false;
+    const auto 双视角 = 世界.建立子场景(现实);
+    auto 治理根 = *装配.内部治理世界树根节点;
+    新_场景类 治理场景(治理根, 服务.存在服务, 服务.状态服务, 服务.动态服务, 新场景树用途::内部治理);
+    const auto 父任务治理 = 治理场景.读取任务治理场景(*父任务.任务节点);
+    if (!核对(双视角.场景节点 && 父任务治理 && 服务.存在服务.获取存在(*双视角.场景节点)
+            && 服务.场景服务.存在属于场景范围(现实, *双视角.场景节点),
+            "same-node scene and existence are read from their owners")) return false;
+    const auto 双视角挂接 = 治理场景.添加治理执行主体引用(父任务治理->场景节点,
+        *双视角.场景节点, 现实, 服务.场景服务);
+    const auto 双视角读回 = 治理场景.读取治理参与者(父任务治理->场景节点, *双视角.场景节点, 任务);
+    const bool 双视角通过 = 核对(双视角挂接 == 新场景操作状态::已完成 && 双视角读回
+            && 双视角读回->参与节点 == *双视角.场景节点
+            && 双视角读回->现实来源场景节点 == 现实
+            && 双视角读回->种类 == 新治理参与者种类::现实执行主体引用,
+        "dual scene and existence actor accepted by governance",
+        static_cast<unsigned>(双视角挂接));
+    const auto D前 = 需求.读取需求治理信息(*D.需求节点);
+    const auto E前 = 服务.存在服务.获取存在(E);
+    const auto 现实前 = 服务.场景服务.获取场景(现实);
+    const auto 队列前 = 当前->外设世界树.读取输出队列(*窗.定位);
+    const bool 无温度特征 = E前 && std::ranges::all_of(E前->特征节点组, [&](稳定编码 节点) {
+        const auto F = 服务.特征服务.获取特征(节点);
+        if (!F) return false;
+        const auto 类型 = 服务.特征概念服务.比较单特征概念(F->特征概念节点, F->特征概念节点).特征类型根;
+        return 类型 && *类型 != C;
+    });
+    if (!核对(D前 && 无温度特征 && 现实前 && 队列前.特征节点
+            && 队列前.消息组.empty() && 队列前.状态 == 新外设输出队列状态::已读取,
+            "read the real state before execution, target has no feature instance")) return false;
+    const auto 执行 = 任务.执行任务本能方法({T, 方向.方法节点, 方向.配对节点, 方向.结果节点,
+        自我, 安全根, 服务根, 选择.本能采用->参数绑定组, 方向.预计变化阶段组, *方向.结果获取方案, 选择.本能采用});
+    if (!核对(执行.执行开始 && 执行.执行开始->执行实例节点, "real execution instance X",
+            static_cast<unsigned>(执行.状态))) return false;
+    if (!核对(执行.方法调用 && 执行.方法调用->本次条件结果对
+            && 执行.方法调用->本次条件结果对->结果.字段询问,
+            "field-question innate execution", static_cast<unsigned>(执行.状态))) return false;
+    const auto& 询问 = *执行.方法调用->本次条件结果对->结果.字段询问;
+    const auto X = *执行.执行开始->执行实例节点;
+    if (!核对(询问.触发需求 == Q.需求节点 && 询问.触发方法 == M.方法节点
+            && 询问.调用来源 == X && 询问.正式定位
+            && 询问.正式定位->信息节点 == *D.需求节点
+            && 询问.正式定位->正式内容路径 == std::vector{目标域}
+            && 询问.已读取字段 && 询问.已读取字段->状态 == 正式内容值状态::当前未知
+            && !询问.已读取字段->值, "X Q and the exact unset D field",
+            static_cast<unsigned>(询问.原因))) return false;
+    const auto Q读回 = 需求.获取需求(*Q.需求节点);
+    if (!核对(Q读回 && Q读回->目标.引用内容定位 == 补问.目标.引用内容定位,
+            "independent Q locator readback")) return false;
+    if (!核对(R && 询问.含义组织 && 询问.含义组织->状态 == 新表达结构组织状态::已组织,
+            "formal semantic organization", 询问.含义组织
+                ? static_cast<unsigned>(询问.含义组织->状态) : 0u)) return false;
+    const auto& 组织 = *询问.含义组织;
+    const auto& 网 = 组织.含义网;
+    核验含义网结构(网);
+    const auto 取项 = [&](std::int64_t 编号) -> const 新含义内容项* {
+        const auto 项 = std::ranges::find(网.内容项组, 编号, &新含义内容项::编号);
+        return 项 == 网.内容项组.end() ? nullptr : &*项;
+    };
+    const auto* 问项 = 取项(网.顶层项组.front().内容引用);
+    const auto* 问 = 问项 ? std::get_if<新内容算子>(&问项->内容) : nullptr;
+    if (!核对(网.顶层项组.front().表达用途 == 新表达用途::疑问 && 问
+            && 问->态度种类 == 新态度种类::询问 && 问->确认范围 == 新确认范围::填项内容
+            && 问->内容引用组.size() == 1, "question scope")) return false;
+    const auto* 期望项 = 取项(问->内容引用组.front());
+    const auto* 期望 = 期望项 ? std::get_if<新内容算子>(&期望项->内容) : nullptr;
+    if (!核对(期望 && 期望->态度种类 == 新态度种类::期望
+            && 期望->内容引用组.size() == 1, "expectation scopes the relation")) return false;
+    const auto 角色 = [](const 新内容算子& 算子, std::string_view 名称, 稳定编码 人) {
+        const auto 项 = std::ranges::find_if(算子.角色组, [&](const auto& r) { return r.名称 == 名称; });
+        const auto* 引用 = 项 == 算子.角色组.end() ? nullptr : std::get_if<新绑定指称>(&项->指称);
+        return 引用 && 引用->类别 == 新指称类别::存在 && 引用->节点 == 人;
+    };
+    if (!核对(角色(*问, "询问者", 自我) && 角色(*问, "受询者", 对端)
+            && 角色(*期望, "持有者", D前->需求主体存在节点), "speaker addressee and demand owner")) return false;
+
+    const auto* 关系项 = 取项(期望->内容引用组.front());
+    const auto* 断言 = 关系项 ? std::get_if<新静态含义单元>(&关系项->内容) : nullptr;
+    const auto* 谓项 = 断言 ? std::get_if<新特征值谓项>(&断言->谓项) : nullptr;
+    const auto* 对象绑定 = 断言 ? std::get_if<新绑定指称>(&断言->主体) : nullptr;
+    const auto* 类型绑定 = 谓项 ? std::get_if<新绑定指称>(&谓项->特征类型) : nullptr;
+    const auto* 值指称 = 谓项 ? std::get_if<新表达指称>(&谓项->值) : nullptr;
+    const auto* 待求 = 值指称 ? std::get_if<新疑问代词实例>(值指称) : nullptr;
+    const auto 定义 = 关系概念类{}.读取关系定义(*R);
+    if (!核对(定义.状态 == 统一关系状态::已读取
+            && std::ranges::find(定义.闭包, *R, &统一关系定义项::身份) != 定义.闭包.end()
+            && 对象绑定 && 对象绑定->类别 == 新指称类别::存在 && 对象绑定->节点 == E
+            && 类型绑定 && 类型绑定->类别 == 新指称类别::特征类型 && 类型绑定->节点 == C
+            && 待求 && 待求->待求类型概念 == C && 待求->询问内容 == 问项->编号
+            && 谓项->统一关系 && 谓项->统一关系->定义 == *R
+            && 温度.信息->完整域.单位 == 谓项->统一关系->单位 && 组织.采用范围未决,
+            "independent relation definition E C V unit and pending adoption range")) return false;
+
+    const auto 队列后 = 当前->外设世界树.读取输出队列(*窗.定位);
+    const auto D后 = 需求.读取需求治理信息(*D.需求节点);
+    const auto E后 = 服务.存在服务.获取存在(E);
+    const auto 现实后 = 服务.场景服务.获取场景(现实);
+    const auto& 函数结果 = 执行.方法调用->本次条件结果对->结果;
+    if (!核对(D前 == D后 && E前 == E后 && 现实前 == 现实后
+            && 队列后.状态 == 队列前.状态 && 队列后.特征节点 == 队列前.特征节点
+            && 队列后.消息组.empty() && !询问.已提交输出 && !询问.问题节点
+            && !函数结果.动作动态节点 && 函数结果.已形成状态节点组.empty(),
+            "D reality and output queue unchanged; no outbound action")) return false;
+    std::printf("NL-01 readback X=%llu R=%llu unit=%llu\n",
+        static_cast<unsigned long long>(X.值), static_cast<unsigned long long>(R->值),
+        static_cast<unsigned long long>(谓项->统一关系->单位.值));
+    return 双视角通过;
+}
 
 namespace {
 using 普通应用装配内部::普通应用上下文;

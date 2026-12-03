@@ -61,6 +61,11 @@ struct 新表达概念条件 final {
 using 新表达特征值=std::variant<新表达指称,新类型化表达值,新表达方向,新表达概念条件,新表达值域>;
 struct 新特征值谓项 final {
     新表达指称 特征类型; 新表达特征值 值;
+    struct 关系签名 final {
+        稳定编码 定义, 单位;
+        friend bool operator==(const 关系签名&,const 关系签名&)=default;
+    };
+    std::optional<关系签名> 统一关系;
     friend bool operator==(const 新特征值谓项&,const 新特征值谓项&)=default;
 };
 struct 新概念归属谓项 final {
@@ -204,7 +209,11 @@ inline void 核验含义网结构(const 新语言含义网& 网,bool 模板=fals
             if constexpr(std::is_same_v<T,新静态含义单元>){
                 指称(x.主体,询问);if(x.时间)指称(*x.时间,询问);if(x.范围)指称(*x.范围,询问);
                 std::visit([&](const auto& p){using P=std::decay_t<decltype(p)>;
-                    if constexpr(std::is_same_v<P,新特征值谓项>){指称(p.特征类型,询问);值(p.值,询问);}
+                    if constexpr(std::is_same_v<P,新特征值谓项>){
+                        指称(p.特征类型,询问);值(p.值,询问);
+                        if(p.统一关系)要求(询问 && 有效(p.统一关系->定义)
+                            && (模板 || 有效(p.统一关系->单位)));
+                    }
                     else if constexpr(std::is_same_v<P,新概念归属谓项>)指称(p.概念,询问);
                     else 指称(p.另一指称,询问);
                 },x.谓项);
@@ -287,12 +296,30 @@ struct 新表达组织知识定义 final {
     std::vector<新组织取材步骤> 取材步骤组;
     新语言含义网 含义网模板;
     新组织缺材处理 缺材处理=新组织缺材处理::必需不足;
+    struct 关系字段条件 final {
+        稳定编码 字段, 定义;
+        friend bool operator==(const 关系字段条件&,const 关系字段条件&)=default;
+    };
+    std::optional<关系字段条件> 关系字段;
     friend bool operator==(const 新表达组织知识定义&,const 新表达组织知识定义&)=default;
 };
 struct 新表达组织知识信息 final {
     稳定编码 节点{}; 新表达组织知识定义 定义;
     std::vector<基础联合节点快照> 完整保护;
 };
+enum class 新表达结构组织状态 : std::uint8_t { 已组织=1, 缺组织知识, 多规则待选, 缺材, 前提已变化, 范围未支持, 条件不成立 };
+struct 新表达取材材料 final {
+    std::int64_t 步骤编号=0; 新组织绑定角色 角色=新组织绑定角色::需求D; 新绑定指称 值;
+    friend bool operator==(const 新表达取材材料&,const 新表达取材材料&)=default;
+};
+struct 新表达结构组织结果 final {
+    新表达结构组织状态 状态=新表达结构组织状态::缺组织知识;
+    新语言含义网 含义网; 稳定编码 所用组织知识节点{};
+    std::vector<新表达取材材料> 取材材料组;
+    std::vector<基础联合节点快照> 完整保护;
+    bool 采用范围未决=false;
+};
+
 struct 新表达组织知识候选 final {
     std::vector<新表达组织知识信息> 候选组;
     std::vector<基础联合节点快照> 完整保护;
