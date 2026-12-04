@@ -274,7 +274,8 @@ enum class 新任务状态 : std::int64_t {
 enum class 新任务执行状态 : std::int64_t {
     执行中 = 1,
     已结束待评估 = 2,
-    已评估 = 3
+    已评估 = 3,
+    显示已确认 = 4
 };
 
 enum class 新任务预期变化方向 : std::int64_t {
@@ -510,6 +511,18 @@ struct 新自我服务结算配置 final {
     friend bool operator==(const 新自我服务结算配置&, const 新自我服务结算配置&) = default;
 };
 
+struct 新任务表达方法批准 final {
+    稳定编码 表达需求节点;
+    稳定编码 方法节点;
+    稳定编码 窗口;
+};
+
+struct 新任务表达显示回执 final {
+    稳定编码 窗口;
+    稳定编码 输出消息;
+    friend bool operator==(const 新任务表达显示回执&, const 新任务表达显示回执&) = default;
+};
+
 struct 新任务执行信息 final {
     稳定编码 节点;
     稳定编码 任务节点;
@@ -535,6 +548,10 @@ struct 新任务执行信息 final {
     std::optional<新本能已发布需求结果> 已发布需求;
     std::optional<新本能词典读取回执> 词典读取;
     std::optional<新词条归类执行材料> 词条归类;
+    std::optional<稳定编码> 表达需求节点;
+    std::optional<稳定编码> 表达窗口节点;
+    std::optional<稳定编码> 表达执行场景节点;
+    std::optional<新任务表达显示回执> 表达显示回执;
     friend bool operator==(const 新任务执行信息&,
         const 新任务执行信息&) = default;
 };
@@ -561,6 +578,8 @@ struct 新任务信息 final {
     std::optional<稳定编码> 方法实例节点;
     // 从执行组织根的所属任务反查，不另持久化第二条真源关联。
     std::optional<稳定编码> 方法执行组织节点;
+    // 表达任务直连正式表达需求。普通任务的需求节点与该引用互斥。
+    std::optional<稳定编码> 表达需求节点;
     friend bool operator==(const 新任务信息&, const 新任务信息&) = default;
 };
 
@@ -2003,6 +2022,22 @@ public:
 
     // 一个需求最多建立一个任务；重复调用返回既有任务。
     新任务建立结果 建立或取得任务(稳定编码 需求节点) noexcept;
+    // 只在启动装配中绑定一次。读口属于正式表达需求所有者，必须只读。
+    bool 装配表达需求资格读取(std::function<bool(稳定编码)> 读取) noexcept;
+    新任务建立结果 建立或取得表达任务(稳定编码 表达需求节点) noexcept;
+    bool 装配表达任务窗口资格读取(std::function<bool(稳定编码, 稳定编码)> 读取) noexcept;
+    bool 装配表达显示资格读取(
+        std::function<bool(稳定编码, const 新任务表达显示回执&)> 读取) noexcept;
+    新任务治理方法召回结果 查询表达任务候选并发布(
+        稳定编码 任务节点, const 新方法候选查询& 查询) noexcept;
+    新任务操作状态 批准表达方法(
+        稳定编码 任务节点, 稳定编码 表达需求节点, 稳定编码 方法, 稳定编码 窗口) noexcept;
+    std::optional<新任务表达方法批准> 读取表达方法批准(稳定编码 任务节点) const noexcept;
+    std::optional<稳定编码> 查询表达需求任务(稳定编码 表达需求节点) const noexcept;
+    新任务执行结果 开始表达方法执行(稳定编码 任务节点, 稳定编码 表达需求节点,
+        稳定编码 方法, const 新状态强时间& 开始, 稳定编码 执行场景) noexcept;
+    新任务操作状态 结束表达方法执行(稳定编码 任务节点, 稳定编码 执行实例,
+        const 新任务表达显示回执& 回执, const 新状态强时间& 结束) noexcept;
 
     新任务操作状态 绑定方法实例(
         稳定编码 任务节点, 稳定编码 方法实例根节点) noexcept;
@@ -2280,6 +2315,8 @@ private:
     bool 核验因果子需求身份内部(const 新任务因果筹办依据&, 稳定编码, std::stop_token,
         std::vector<基础联合节点快照>* 字面目标域保护输出=nullptr) const;
     bool 核对因果执行许可(稳定编码, const 因果执行许可&) const;
+    新任务建立结果 建立或取得任务内部(稳定编码 来源节点,
+        const 基础联合节点快照* 表达来源读据) noexcept;
     新任务执行结果 开始方法执行内部(const 新任务执行开始请求&, const 因果执行许可&,
         const 新任务本次场景核验批&) noexcept;
     新任务治理待执行确认状态 确认任务进入待执行内部(
@@ -2369,7 +2406,8 @@ private:
     新任务操作状态 迁移任务状态受保护(稳定编码 任务节点, 新任务状态 后状态,
         const 新任务状态迁移原因& 原因, std::vector<基础联合节点快照> 保护,
         新任务迁移共同发布* 共同发布 = nullptr,
-        bool 前置语义已完成 = false, bool* 零迁移发布冲突 = nullptr) noexcept;
+        bool 前置语义已完成 = false, bool* 零迁移发布冲突 = nullptr,
+        bool 表达显示已核验 = false) noexcept;
     // 初始化：按修订后迁移表逐对登记迁移动作定义（缺则追加），并建立“前→后”到定义的索引。
     void 确保任务状态迁移定义();
     std::optional<稳定编码> 查找任务状态迁移定义已加锁(新任务状态 前, 新任务状态 后) const;
@@ -2485,6 +2523,9 @@ private:
     新_存在类& 存在服务_;
     概念_二次特征类& 二次特征概念服务_;
     概念_存在类& 存在概念服务_;
+    std::function<bool(稳定编码)> 表达需求资格读取_;
+    std::function<bool(稳定编码, 稳定编码)> 表达任务窗口资格读取_;
+    std::function<bool(稳定编码, const 新任务表达显示回执&)> 表达显示资格读取_;
     bool 治理已初始化_ = false;
     std::optional<新自我服务结算配置> 自我服务结算配置_;
     const 新前置语言输入读取接口* 前置语言读取_=nullptr;

@@ -1,5 +1,6 @@
 #pragma once
 #include "语言含义网.数据.h"
+#include "字段询问.数据.h"
 
 #include <stop_token>
 #include <atomic>
@@ -1010,6 +1011,9 @@ public:
     新表达组织知识候选 查询适用表达组织知识(const 新表达需求类型&) const;
     新表达组织知识信息 读取表达组织知识(稳定编码) const;
     std::optional<新出站具体表达信息> 建立或取得出站具体表达(稳定编码 场景,
+    // 本次字段询问的表达材料直接取得正式身份；同一补问只复用完全一致的表达需求。
+    新字段表达需求发布结果 建立或取得字段表达需求(const 正式表达需求&);
+    std::optional<正式表达需求> 读取正式表达需求(稳定编码) const;
         const 新语言含义网&,稳定编码 所用组织知识,const std::string& 原文,稳定编码 来源,
         std::optional<新出站正式被询定位> 正式被询定位={},
         std::optional<新出站整数所求规格> 整数所求={},

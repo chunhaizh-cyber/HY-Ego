@@ -1,5 +1,6 @@
 #include "本能字段询问.运行接口.h"
 #include "新_方法参数场景.h"
+#include "新_本能函数集.h"
 #include <algorithm>
 #include <stdexcept>
 #include <utility>
@@ -12,6 +13,9 @@ bool 正式读取成功(const 正式信息参数读取结果& r) {
     if (r.状态==正式信息参数读取状态::前提已变化 || r.状态==正式信息参数读取状态::信息不存在) return false;
     要求(r.状态==正式信息参数读取状态::已读取 && r.信息 && !r.完整保护组.empty(),"formal field question reader unavailable");return true;
 }
+}
+新本能函数本次条件结果对 新本能字段询问运行接口::执行窗口表达(const 方法参数场景&) {
+    return {};
 }
 新字段询问问题建立读回 新本能字段询问运行接口::建立出站问题(
     const 方法参数场景&,const 新字段询问材料&,稳定编码) {

@@ -5264,6 +5264,106 @@ static 新语言分界工程状态 初始化普通应用前置来源(新_语言�
     }
 }
 
+// 处理正式表达任务的实际进度事件，收件等待期间不占用管理线程。
+void 推进普通应用表达任务(普通应用上下文& 当前,稳定编码 T,稳定编码 输出类型) {
+    const auto 任务=当前.任务服务.获取任务(T);
+    if (!任务 || !任务->表达需求节点 || 任务->当前状态==新任务状态::已完成) return;
+    const auto E=*任务->表达需求节点;
+    const auto 表达=当前.世界事实.语言服务.读取正式表达需求(E);
+    if (!表达) throw std::logic_error("expression task source cannot be read");
+    const auto 窗口=当前.外设世界树.读取对话框来源(表达->成文参数.交互窗口);
+    if (!窗口 || 窗口->定位.场景节点!=表达->成文参数.交互作用域 || !窗口->定位.输出队列特征) return;
+
+    using O=新任务操作状态;
+    if (任务->当前状态==新任务状态::执行中) {
+        const auto 输出=当前.外设世界树.读取表达输出(E);
+        if (!输出 || !输出->窗口收件时间 || 输出->场景节点!=窗口->定位.场景节点
+            || 输出->窗口节点!=窗口->定位.窗口节点 || !任务->最近执行实例节点) return;
+        const auto X=当前.任务服务.获取执行实例(*任务->最近执行实例节点);
+        if (!X || X->表达需求节点!=E || !X->表达执行场景节点
+            || X->表达窗口节点!=输出->窗口节点) throw std::logic_error("expression receipt does not match execution");
+        if (!X->普通动作节点) {
+            const auto 动作=当前.世界树.建立动作动态(*X->表达执行场景节点,
+                {表达->说话者.节点,X->方法节点,X->节点,输出->窗口节点,窗口->定位.输出队列特征,X->开始时间});
+            using A=新世界动作发布状态;
+            if (动作.状态==A::资源失败) throw std::bad_alloc{};
+            if ((动作.状态!=A::已完成 && 动作.状态!=A::精确重复)
+                || !动作.动作建立结果 || !动作.动作建立结果->动态节点)
+                throw std::logic_error("expression action could not be published after display");
+            const auto 绑定=当前.任务服务.记录本能动作身份(T,X->节点,
+                *动作.动作建立结果->动态节点,当前.世界事实.动态服务);
+            if (绑定==O::资源失败) throw std::bad_alloc{};
+            if (绑定!=O::已修改 && 绑定!=O::精确重复)
+                throw std::logic_error("expression action could not be bound to execution");
+        }
+        const auto 完成=当前.任务服务.结束表达方法执行(T,X->节点,
+            {输出->窗口节点,输出->消息节点},*输出->窗口收件时间);
+        if (完成==O::资源失败) throw std::bad_alloc{};
+        if (完成!=O::已结束执行 && 完成!=O::精确重复 && 完成!=O::已修改)
+            throw std::logic_error("expression execution could not close on display receipt");
+#ifdef HY_EGO_DEBUG_LOG_PARAM_BINDING
+        const auto 已结束=当前.任务服务.获取执行实例(X->节点);
+        const auto 已完成=当前.任务服务.获取任务(T);
+        if (已结束 && 已完成 && 已结束->普通动作节点 && 已结束->表达显示回执
+            && 已完成->当前状态==新任务状态::已完成)
+            (void)调试日志<调试切片::PARAM_BINDING>(L"表达任务",L"窗口显示回执闭环",
+                L"任务="+std::to_wstring(T.值)+L" 执行="+std::to_wstring(X->节点.值)
+                +L" 表达="+std::to_wstring(E.值)+L" 窗口="+std::to_wstring(输出->窗口节点.值)
+                +L" 输出="+std::to_wstring(输出->消息节点.值)+L" 动作="+std::to_wstring(已结束->普通动作节点->值));
+#endif
+        return;
+    }
+
+    if (任务->当前状态==新任务状态::待执行) {
+        const auto 批准=当前.任务服务.读取表达方法批准(T);
+        if (!批准 || 批准->表达需求节点!=E || 批准->窗口!=窗口->定位.窗口节点) return;
+        const auto 场景=当前.世界树.读取自我所在场景();
+        if (!场景) return;
+        新方法参数角色绑定 绑定;
+        绑定.有序引用=新方法有序参数引用{1,新方法参数信息类型::存在,批准->窗口};
+        const auto 参数=当前.方法服务.建立参数场景(批准->方法节点,{绑定},&当前.任务服务);
+        if (!参数.参数场景) return;
+        const auto 时钟=UTC时钟适配器{}.读取当前UTC时间证据_v1({});
+        if (!时钟.成功()) throw std::logic_error("expression execution clock unavailable");
+        const 新状态强时间 开始{新状态时间语义::实例绝对UTC,时钟.证据->UTC纳秒};
+        const auto 执行=当前.任务服务.开始表达方法执行(T,E,批准->方法节点,开始,*场景);
+        if (执行.状态==O::资源失败) throw std::bad_alloc{};
+        if (执行.状态!=O::已开始执行 || !执行.执行实例节点) return;
+        新_本能函数管理类::本能执行守卫 守卫(*参数.参数场景,*执行.执行实例节点);
+        const auto 调用=当前.方法服务.调用本能函数(批准->方法节点,*参数.参数场景);
+        if (调用.状态!=新方法本能调用状态::已调用 || !调用.本次条件结果对)
+            throw std::logic_error("approved expression method did not return a formal invocation");
+        const auto& 回执=调用.本次条件结果对->结果;
+#ifdef HY_EGO_DEBUG_LOG_PARAM_BINDING
+        const auto 输出=回执.表达提交;
+        (void)调试日志<调试切片::PARAM_BINDING>(L"表达任务",L"已批准方法执行",
+            L"任务="+std::to_wstring(T.值)+L" 执行="+std::to_wstring(执行.执行实例节点->值)
+            +L" 方法="+std::to_wstring(批准->方法节点.值)+L" 表达="+std::to_wstring(E.值)
+            +L" 返回="+std::to_wstring(static_cast<int>(回执.状态))
+            +L" 本次输出="+std::to_wstring(输出 ? 输出->输出消息.值 : 0));
+#endif
+        // 快速回执可能在本次调用尚未收回时已到，重读同一正式结果而不再调用成文。
+        if (回执.表达提交 && !当前.任务管理线程.提交表达任务推进(T)) throw std::bad_alloc{};
+        return;
+    }
+
+    新方法候选查询 查询;
+    查询.作用域=新方法作用域::普通世界;
+    查询.实现方式=新方法实现方式::本能;
+    查询.涉及特征类型概念组={输出类型};
+    查询.可能结果概念组={输出类型};
+    const auto 候选=当前.任务服务.查询表达任务候选并发布(T,查询);
+    using R=新任务治理方法召回状态;
+    if (候选.状态==R::资源失败) throw std::bad_alloc{};
+    if (候选.状态!=R::已发布有候选 || !候选.方法查询 || 候选.方法查询->方法节点组.size()!=1) return;
+    const auto M=候选.方法查询->方法节点组.front();
+    const auto 交付=当前.自我线程.提交表达方法执行筹办({T,E,M,窗口->定位.窗口节点});
+    using F=新自我消息接收状态;
+    if (交付.状态==F::资源失败 || 交付.状态==F::邮箱已满) throw std::bad_alloc{};
+    if (交付.状态!=F::已接收 && 交付.状态!=F::精确重复 && 交付.状态!=F::已停止接收)
+        throw std::logic_error("expression candidate not accepted by self");
+}
+
 普通应用装配结果 完成装配(普通应用上下文& 当前,
     const std::string& 标准文本, const std::string& 子概念文本,
     const std::string& 指代文本, const std::string& 表达组织文本) noexcept {
@@ -5823,6 +5923,7 @@ static 新语言分界工程状态 初始化普通应用前置来源(新_语言�
                 if (登记.状态 != 新语言知识状态::已完成 || !登记.信息)
                     throw std::logic_error("inbound identity expression mode registration failed");
             }
+            登记枚举字段询问表达模式(世界.语言服务,世界.词服务,中文);
         }
         const auto& 支持定义 = 先天读回.信息->子类与支持定义;
         const auto 正式信息范围 = std::find_if(支持定义.begin(), 支持定义.end(),
@@ -6261,7 +6362,8 @@ static 新语言分界工程状态 初始化普通应用前置来源(新_语言�
             询问配置.需求目标值域类型=读取字段询问先天类型(当前,1008);
             if (!当前.字段询问语言) 当前.字段询问语言=std::make_shared<字段询问语言服务>(当前.世界事实.语言服务,
                 当前.世界事实.词服务,当前.世界事实.名称关系服务,当前.世界事实.存在概念服务,
-                当前.世界事实.特征概念服务,当前.世界事实.存在服务,当前.自然语言世界树,当前.世界事实.特征服务);
+                当前.世界事实.特征概念服务,当前.世界事实.存在服务,当前.自然语言世界树,当前.世界事实.特征服务,
+                &当前.需求服务,&当前.外设世界树);
             if (!当前.接收认知.装配被动分界询问({&当前.世界树, 当前.字段询问语言,
                     当前.正式信息读取.get(), *当前.外设场景标识类型, 分界配置.参数结构范围,
                     分界配置.特征类型组[0], 分界配置.特征类型组[1], 分界配置.特征类型组[2],
@@ -6278,7 +6380,30 @@ static 新语言分界工程状态 初始化普通应用前置来源(新_语言�
             if (!当前.字段询问运行) 当前.字段询问运行=std::make_shared<字段询问本能运行服务>(当前.世界树,当前.外设世界树,
                 当前.方法服务,当前.需求服务,当前.世界事实.存在服务,当前.世界事实.特征服务,
                 当前.世界事实.动态服务,当前.世界事实.存在概念服务,当前.世界事实.特征概念服务,
-                当前.世界事实.语言服务,当前.自然语言世界树,当前.字段询问语言);
+                当前.世界事实.语言服务,当前.自然语言世界树,当前.字段询问语言,&当前.任务服务);
+            if (!当前.任务服务.装配表达需求资格读取([语言=&当前.世界事实.语言服务](稳定编码 E) {
+                    return 语言->读取正式表达需求(E).has_value();
+                }))
+                throw std::logic_error("field expression demand task source assembly failed");
+            if (!当前.任务服务.装配表达任务窗口资格读取([&当前,本自我=*结果.自我->自我存在](稳定编码 E,稳定编码 W) {
+                    const auto 表达=当前.世界事实.语言服务.读取正式表达需求(E);
+                    const auto 窗口=当前.外设世界树.读取对话框来源(W);
+                    return 表达 && 窗口 && 表达->说话者.节点==本自我 && 表达->成文参数.交互窗口==W
+                        && 表达->成文参数.交互作用域==窗口->定位.场景节点 && 窗口->定位.输出队列特征.has_value();
+                }))
+                throw std::logic_error("expression task window qualification assembly failed");
+            if (!当前.任务服务.装配表达显示资格读取([&当前](稳定编码 X,const 新任务表达显示回执& 回执) {
+                    const auto 执行=当前.任务服务.获取执行实例(X);
+                    const auto 输出=当前.外设世界树.读取消息(回执.输出消息);
+                    return 执行 && 执行->表达需求节点 && 执行->表达窗口节点==回执.窗口
+                        && 输出 && 输出->来源.方向==新外设消息方向::输出 && 输出->表达需求==执行->表达需求节点
+                        && 输出->窗口节点==回执.窗口 && 输出->窗口收件时间.has_value();
+                }))
+                throw std::logic_error("expression display qualification assembly failed");
+            if (!当前.任务管理线程.装配表达任务推进([&当前,输出类型=*输出队列类型](稳定编码 T) {
+                    推进普通应用表达任务(当前,T,输出类型);
+                }))
+                throw std::logic_error("expression task scheduling assembly failed");
             if (!当前.字段询问运行->初始化(询问配置)) throw std::logic_error("字段询问运行初始化失败");
             const auto 询问端口=新_本能函数管理类::装配字段询问端口(当前.字段询问运行);
             if (询问端口!=新本能函数端口装配状态::已装配 && 询问端口!=新本能函数端口装配状态::精确重复)
@@ -6295,6 +6420,13 @@ static 新语言分界工程状态 初始化普通应用前置来源(新_语言�
             if (询问登记调用.结果.状态!=新本能函数执行状态::已按合同返回
                 || !当前.方法服务.查询本能登记(std::string(新本能函数登记名_询问指定需求字段)).方法节点)
                 throw std::logic_error("字段询问头及参数规格登记失败");
+            const auto 表达空场景=当前.方法服务.建立服务需求登记参数场景();
+            if (!表达空场景.参数场景) throw std::logic_error("窗口表达登记空场景未建立");
+            const auto 表达登记=新_本能函数管理类::执行(
+                新本能函数登记名_向交互窗口表达,*表达空场景.参数场景);
+            if (表达登记.结果.状态!=新本能函数执行状态::已按合同返回
+                || !当前.方法服务.查询本能登记(std::string(新本能函数登记名_向交互窗口表达)).方法节点)
+                throw std::logic_error("窗口表达方法声明登记失败");
             const auto 需求信息空场景=当前.方法服务.建立服务需求登记参数场景();
             if (!需求信息空场景.参数场景) throw std::logic_error("需求信息询问登记空场景未建立");
             const auto 需求信息登记调用=新_本能函数管理类::执行(
@@ -7612,6 +7744,15 @@ std::optional<网页原文分界引文> 读取普通应用原文分界引文(
                 return std::nullopt;
             return 网页接收会话来源{上下文->网页会话绑定人类};
         });
+        回调.窗口收件 = [记录收件=std::move(回调.窗口收件)](const 网页定向发送事实& 事实) {
+            if (!记录收件 || !记录收件(事实)) return false;
+            std::lock_guard 锁(上下文锁);
+            if (!上下文) return false;
+            const auto O=上下文->外设世界树.读取消息(稳定编码{事实.正式输出消息编码});
+            if (!O || !O->表达需求 || !O->窗口收件时间) return false;
+            const auto T=上下文->任务服务.查询表达需求任务(*O->表达需求);
+            return T && 上下文->任务管理线程.提交表达任务推进(*T);
+        };
         回调.发送后投影 = [](const 网页定向发送事实& 事实) {
             std::lock_guard 读取锁(上下文锁);
             if (!上下文 || !上下文->中文语言节点) throw std::logic_error("formal send language context missing");

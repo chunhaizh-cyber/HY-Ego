@@ -453,6 +453,10 @@ public:
         const 新任务管理运行配置& 配置, std::uint64_t 等待毫秒) noexcept;
     新任务承接接收结果 提交消息(const 新任务承接消息& 消息) noexcept;
     新任务承接接收结果 提交词条学习子需求(const 新任务承接消息& 消息) noexcept;
+    // 启动前唯一装配。推进只消费现有表达任务事件，在本线程锁外执行。
+    bool 装配表达任务推进(std::function<void(稳定编码)> 推进) noexcept;
+    // 仅登记推进提示。同一任务未消费的提示合并，实际任务状态由正式读取决定。
+    bool 提交表达任务推进(稳定编码 T) noexcept;
     新任务管理操作结果 请求停止() noexcept;
     std::stop_token 读取停止令牌() const noexcept;
     新任务管理操作结果 等待停止(std::uint64_t 等待毫秒) noexcept;

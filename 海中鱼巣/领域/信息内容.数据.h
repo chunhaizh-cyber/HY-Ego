@@ -64,6 +64,7 @@ enum class 正式引用概念语义状态 : std::uint8_t {
 struct 正式内容引用定位 final {
     稳定编码 信息节点;
     std::vector<稳定编码> 正式内容路径;
+    friend bool operator==(const 正式内容引用定位&,const 正式内容引用定位&)=default;
 };
 struct 正式引用概念语义 final {
     正式引用概念语义状态 状态=正式引用概念语义状态::部分;

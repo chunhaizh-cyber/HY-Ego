@@ -10,12 +10,19 @@
 
 namespace 海中鱼巣 {
 class 方法参数场景;
+struct 新本能函数本次条件结果对;
 
 class 新字段询问语言接口 {
 public:
     virtual ~新字段询问语言接口()=default;
     virtual 新表达结构组织结果 组织字段询问(const 新正式字段询问目标&,
         const 正式信息参数读取结果&,const 正式信息参数读取结果&) const { return {}; }
+    virtual 新表达结构组织结果 组织枚举字段询问(
+        const 新正式字段询问目标&,const 正式信息参数读取接口&) const { return {}; }
+    virtual 新字段询问文字结果 生成已组织字段询问(
+        const 新正式字段询问目标&,const 新表达结构组织结果&,const 正式信息参数读取接口&) const {
+        return {新字段询问文字状态::转换已停用};
+    }
     virtual 新字段询问文字结果 生成字段询问(
         const 新正式字段询问目标&, const 正式信息参数读取接口&) const=0;
 };
@@ -62,6 +69,9 @@ public:
     virtual std::optional<新表达结构组织结果> 组织询问含义(
         const 新正式字段询问目标&,const 新字段询问材料&) const { return {}; }
     virtual 新字段询问材料读回 读取询问材料(const 方法参数场景&) const=0;
+    // 空值表示本调用无需走表达任务；缺交接身份的回执表示适用但未交付，不再走原出站。
+    virtual std::optional<新字段表达任务交接> 交付字段表达任务(const 新正式字段询问目标&) { return {}; }
+    virtual 新本能函数本次条件结果对 执行窗口表达(const 方法参数场景&);
     virtual 新字段询问文字结果 生成询问文字(const 新正式字段询问目标&) const=0;
     virtual bool 已请求停止() const noexcept=0;
     virtual 稳定编码 建立输出动作(const 方法参数场景&, const 新字段询问材料&)=0;
@@ -116,6 +126,7 @@ public:
     virtual 新字段询问答案读回 读取执行问题答案(稳定编码 出站来源) const noexcept=0;
     // 结果检测：找到答案且问题尚无答案时按查得来源登记第一条答案（7240 §5.5 第4项）；返回登记后的情况。
     virtual 新字段询问答案读回 取得执行问题答案(稳定编码 出站来源) noexcept=0;
+    virtual 新方法建立结果 确保窗口表达方法登记(const 新方法知识建立请求&) noexcept=0;
 };
 
 } // namespace 海中鱼巣

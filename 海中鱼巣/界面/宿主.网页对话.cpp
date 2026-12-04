@@ -38,6 +38,7 @@ struct 网页对话框事实回调组 final {
     std::function<void(const 网页定向发送事实&)> 发送完成;
     std::function<void(const 网页定向发送事实&)> 发送后投影;
     decltype(网页外设运行回调组::交互确认) 交互确认;
+    decltype(网页外设运行回调组::窗口收件) 窗口收件;
 };
 
 constexpr std::size_t 最大请求头字节数 = 64U * 1024U;
@@ -107,13 +108,16 @@ struct HTTP请求 final {
     std::optional<std::uint64_t> 回应输出消息编码;
     std::optional<std::string> 主机, 来源, 控制输出标记;
     bool 控制安全头无效 = false;
+    bool 要求本窗角色 = false;
     bool 有正文长度 = false;
 };
 
+enum class 网页窗口收件状态 { 不需要, 待反馈, 反馈中, 已登记 };
 struct 网页待发送项 final {
     网页对话框目标 目标;
     std::uint64_t 提交序号 = 0, 正式消息编码 = 0;
     网页定向发送结果 结果;
+    网页窗口收件状态 窗口收件 = 网页窗口收件状态::不需要;
 };
 struct 网页对话框传输状态 final {
     网页对话框目标 目标;
@@ -408,6 +412,9 @@ bool 是合法对话框标识(std::string_view 值) noexcept {
             if (请求.对话框标识 || 标识含控制字符 || !是合法对话框标识(值))
                 return 请求读取状态::请求无效;
             请求.对话框标识 = std::string(值);
+        } else if (名称 == "x-hy-require-dialogue-roles") {
+            if (请求.要求本窗角色 || 值 != "1") return 请求读取状态::请求无效;
+            请求.要求本窗角色 = true;
         } else if (名称 == "x-hy-reply-to") {
             if (请求.回应输出消息编码 || 值.empty()) return 请求读取状态::请求无效;
             std::uint64_t 编码 = 0;
@@ -1233,8 +1240,53 @@ function render(items){
         replyButton?.focus({preventScroll:true});
     }
 }
+const pendingWindowReceipts=new Map();
+async function confirmDisplayedOutput(items,headers){
+    for(const [id,item] of pendingWindowReceipts){
+        if(outputClosed)return;
+        if(!items.some(shown=>shown.role==='assistant'&&shown.outputMessageId===item.outputMessageId&&shown.text===item.text))continue;
+        try{
+            const query=new URLSearchParams({id,output:item.outputMessageId});
+            const reply=await fetch(base+'/api/outbound/receipt?'+query,{method:'POST',cache:'no-store',headers});
+            if(reply.ok&&(await reply.json()).accepted===true)pendingWindowReceipts.delete(id);
+        }catch{
+            // 保留待反馈项。后续只重交收件反馈，出站原句仍由原队列消费一次。
+        }
+    }
+}
 let refreshing=false;
-async function refresh(){if(refreshing||outputClosed)return;refreshing=true;try{if(!dialogueId)throw new Error();const headers={'X-HY-Dialogue-Id':dialogueId};const outbound=await fetch(base+'/api/outbound',{cache:'no-store',headers});if(outbound.status!==204){if(!outbound.ok)throw new Error();await outbound.json();}const r=await fetch(base+'/api/messages',{cache:'no-store',headers});if(!r.ok)throw new Error();render((await r.json()).messages);outputReady=true;updateInputAvailability();renderOutputReceipts();status.textContent='本机服务可访问';await outputRefreshStates();}catch{status.textContent=dialogueId?'本机服务取件异常':'浏览器不支持安全对话框标识';}finally{refreshing=false;}}
+async function refresh(){
+    if(refreshing||outputClosed)return;
+    refreshing=true;
+    try{
+        if(!dialogueId)throw new Error();
+        const headers={'X-HY-Dialogue-Id':dialogueId};
+        const outbound=await fetch(base+'/api/outbound',{cache:'no-store',headers});
+        if(outbound.status!==204){
+            if(!outbound.ok)throw new Error();
+            const item=await outbound.json();
+            if(item.receiptRequired===true){
+                if(typeof item.id!=='string'||typeof item.outputMessageId!=='string'||typeof item.text!=='string')throw new Error();
+                pendingWindowReceipts.set(item.id,item);
+            }
+        }
+        const r=await fetch(base+'/api/messages',{cache:'no-store',headers});
+        if(!r.ok||outputClosed)throw new Error();
+        const items=(await r.json()).messages;
+        if(outputClosed)return;
+        render(items);
+        outputReady=true;
+        updateInputAvailability();
+        renderOutputReceipts();
+        status.textContent='本机服务可访问';
+        await confirmDisplayedOutput(items,headers);
+        await outputRefreshStates();
+    }catch{
+        status.textContent=dialogueId?'本机服务取件异常':'浏览器不支持安全对话框标识';
+    }finally{
+        refreshing=false;
+    }
+}
 async function poll(){if(outputClosed)return;await refresh();if(!outputClosed)setTimeout(poll,750);}
 let expressionReceipt=null,expressionBusy=false;
 const expressionButton=document.getElementById('expression-generate');
@@ -1267,6 +1319,25 @@ expressionButton.addEventListener('click',async()=>{
     }catch{expressionStatus.textContent='未取得本窗已保存信息';}
     finally{expressionBusy=false;expressionButton.disabled=!expressionReceipt||outputClosed;}
 });
+let dialogueRolesReady=false;
+async function prepareDialogueRoles(){
+    const path=base+'/api/interaction/confirmation';
+    const headers={'X-HY-Dialogue-Id':dialogueId};
+    const confirmation=await fetch(path,{method:'POST',headers,signal:AbortSignal.timeout(5000)});
+    if(!confirmation.ok)return false;
+    const deadline=performance.now()+5000;
+    while(!outputClosed){
+        const remaining=Math.ceil(deadline-performance.now());
+        if(remaining<=0)return false;
+        const response=await fetch(path,{headers,signal:AbortSignal.timeout(remaining)});
+        if(!response.ok)return false;
+        const result=await response.json();
+        if(result.status!=='已读取')return false;
+        if(result.rolesReady===true)return !outputClosed;
+        await new Promise(resolve=>setTimeout(resolve,150));
+    }
+    return false;
+}
 form.addEventListener('submit',async event=>{
     event.preventDefault();
     if(!dialogueId||submitButton.disabled)return;
@@ -1277,14 +1348,31 @@ form.addEventListener('submit',async event=>{
         return;
     }
     const reply=selectedReply;
-    const headers={'Content-Type':'text/plain;charset=utf-8','X-HY-Dialogue-Id':dialogueId};
+    const headers={'Content-Type':'text/plain;charset=utf-8','X-HY-Dialogue-Id':dialogueId,
+        'X-HY-Require-Dialogue-Roles':'1'};
     if(reply)headers['X-HY-Reply-To']=reply.outputMessageId;
     messageSubmitting=true;
     updateInputAvailability();
-    submitStatus.textContent='正在提交';
+    let messageRequested=false;
     try{
+        if(!dialogueRolesReady){
+            submitStatus.textContent='正在确认本窗交互';
+            dialogueRolesReady=await prepareDialogueRoles();
+            if(outputClosed)return;
+            if(!dialogueRolesReady){
+                submitStatus.textContent='本窗交互尚未就绪，输入已保留';
+                return;
+            }
+        }
+        submitStatus.textContent='正在提交';
+        messageRequested=true;
         const response=await fetch(base+'/api/messages',{method:'POST',headers,body:text});
         if(outputClosed)return;
+        if(response.status===409){
+            dialogueRolesReady=false;
+            submitStatus.textContent='本窗交互尚未就绪，输入已保留';
+            return;
+        }
         if(response.status===422){
             submitStatus.textContent='回复的消息已不可用，输入已保留';
             return;
@@ -1304,7 +1392,9 @@ form.addEventListener('submit',async event=>{
         submitStatus.textContent='本机已接收';
         await refresh();
     }catch{
-        if(!outputClosed)submitStatus.textContent='未取得接收回执，输入已保留。再次提交前请核对历史记录';
+        if(!outputClosed)submitStatus.textContent=messageRequested
+            ?'未取得接收回执，输入已保留。再次提交前请核对历史记录'
+            :'未读到本窗交互状态，输入已保留';
     }finally{
         messageSubmitting=false;
         updateInputAvailability();
@@ -1519,17 +1609,21 @@ void 处理定向取件(SOCKET 客户端, const 网页对话框目标& 目标,
                     if (命中) throw std::runtime_error("outbound submission duplicated");
                     命中 = &项;
                 }
+                const auto 收件状态 = 事实->需要窗口收件反馈
+                    ? 网页窗口收件状态::待反馈 : 网页窗口收件状态::不需要;
                 if (命中) {
                     if (命中->目标 != 目标 || 命中->正式消息编码 != 事实->正式消息编码
                         || 命中->结果.提交序号 != 事实->提交序号
                         || 命中->结果.状态 != 网页定向发送状态::已排队)
                         throw std::runtime_error("outbound formal queue and transport index disagree");
                     命中->结果.状态 = 网页定向发送状态::正在写出;
+                    命中->窗口收件 = 收件状态;
                 } else {
                     // 正式队列允许普通外设调用者直接生产；传输索引不是发送资格。
                     新索引.提交序号 = 事实->提交序号;
                     新索引.正式消息编码 = 事实->正式消息编码;
                     新索引.结果 = {网页定向发送状态::正在写出, 事实->提交序号};
+                    新索引.窗口收件 = 收件状态;
                     页面->提交组.push_back(std::move(新索引));
                 }
             } else if (领取.项) throw std::runtime_error("empty outbound queue carried a message");
@@ -1539,8 +1633,11 @@ void 处理定向取件(SOCKET 客户端, const 网页对话框目标& 目标,
         (void)发送响应(客户端, "204 No Content", "application/json;charset=utf-8", "");
         return;
     }
-    const std::string 正文 = "{\"id\":\"" + std::to_string(事实->提交序号)
-        + "\",\"text\":\"" + JSON转义(事实->UTF8正文) + "\"}";
+    std::string 正文 = "{\"id\":\"" + std::to_string(事实->提交序号)
+        + "\",\"text\":\"" + JSON转义(事实->UTF8正文) + "\"";
+    if (事实->需要窗口收件反馈)
+        正文 += ",\"receiptRequired\":true,\"outputMessageId\":\"" + std::to_string(事实->正式消息编码) + "\"";
+    正文 += '}';
     const 网页定向发送事实 发送事实{事实->目标, 事实->提交序号, 事实->UTF8正文, 事实->正式消息编码};
     const auto 写出 = 发送响应(客户端, "200 OK", "application/json;charset=utf-8", 正文);
     if (写出.完整写出) 回调.发送完成(发送事实);
@@ -1565,6 +1662,99 @@ void 处理定向取件(SOCKET 客户端, const 网页对话框目标& 目标,
             追加页面消息(*页面, 网页对话消息角色::自我, 事实->UTF8正文, 事实->正式消息编码, {});
     }
     if (写出.完整写出 && 回调.发送后投影) 回调.发送后投影(发送事实);
+}
+
+// 原窗口确认实际解析并展示的已发内容。正式事实回调期间不持宿主锁。
+bool 处理窗口收件请求(SOCKET 客户端, const HTTP请求& 请求, std::string_view 基础路径,
+    std::string_view 会话, std::string_view 页面Origin, const 网页对话框事实回调组& 回调) {
+    const std::string 路径 = std::string(基础路径) + "/api/outbound/receipt";
+    if (请求.目标 != 路径 && !请求.目标.starts_with(路径 + "?")) return false;
+    const auto 回应 = [&](std::string_view HTTP状态, std::string_view 正文) {
+        (void)发送响应(客户端, HTTP状态, "application/json;charset=utf-8", 正文);
+        return true;
+    };
+    if (请求.方法 != "POST" || !请求.正文.empty() || 请求.控制安全头无效
+        || !请求.对话框标识 || !请求.主机)
+        return 回应("400 Bad Request", R"({"status":"invalid","accepted":false})");
+    if (!页面Origin.starts_with("http://127.0.0.1:"))
+        throw std::logic_error("outbound receipt trusted origin unavailable");
+    if (*请求.主机 != 页面Origin.substr(7) || !请求.来源 || *请求.来源 != 页面Origin)
+        return 回应("403 Forbidden", R"({"status":"forbidden","accepted":false})");
+    const std::string 前缀 = 路径 + "?id=";
+    if (!请求.目标.starts_with(前缀))
+        return 回应("400 Bad Request", R"({"status":"invalid","accepted":false})");
+    const auto 查询 = std::string_view(请求.目标).substr(前缀.size());
+    constexpr std::string_view 输出分隔 = "&output=";
+    const auto 分界 = 查询.find(输出分隔);
+    if (分界 == std::string_view::npos)
+        return 回应("400 Bad Request", R"({"status":"invalid","accepted":false})");
+    const auto 读非零编码 = [](std::string_view 文本) {
+        std::uint64_t 值 = 0;
+        const auto 转换 = std::from_chars(文本.data(), 文本.data() + 文本.size(), 值);
+        return 转换.ec == std::errc{} && 转换.ptr == 文本.data() + 文本.size() ? 值 : 0;
+    };
+    const auto 序号 = 读非零编码(查询.substr(0, 分界));
+    const auto 输出编码 = 读非零编码(查询.substr(分界 + 输出分隔.size()));
+    if (!序号 || !输出编码)
+        return 回应("400 Bad Request", R"({"status":"invalid","accepted":false})");
+    if (!回调.窗口收件)
+        return 回应("503 Service Unavailable", R"({"status":"unavailable","accepted":false})");
+
+    const 网页对话框目标 目标{std::string(会话), *请求.对话框标识};
+    std::optional<网页定向发送事实> 事实;
+    enum class 核验结果 { 可通知, 已登记, 未找到, 未完成 };
+    const auto 核验 = [&]() -> 核验结果 {
+        std::lock_guard 锁(共享状态.互斥);
+        if (!共享状态.运行中 || 共享状态.会话标识 != 目标.公开会话标识)
+            return 核验结果::未找到;
+        auto* 页面 = 查找传输页面(目标);
+        if (!页面) return 核验结果::未找到;
+        const auto 传输 = std::ranges::find(页面->提交组, 序号, &网页待发送项::提交序号);
+        if (传输 == 页面->提交组.end() || 传输->目标 != 目标
+            || 传输->正式消息编码 != 输出编码
+            || 传输->窗口收件 == 网页窗口收件状态::不需要) return 核验结果::未找到;
+        if (传输->结果.提交序号 != 序号 || !传输->正式消息编码)
+            throw std::logic_error("outbound receipt index identity invalid");
+        if (传输->结果.状态 != 网页定向发送状态::已完整写出
+            || 传输->窗口收件 == 网页窗口收件状态::反馈中) return 核验结果::未完成;
+        if (传输->窗口收件 == 网页窗口收件状态::已登记) return 核验结果::已登记;
+        const auto 显示 = std::ranges::find_if(页面->消息组, [&](const auto& 项) {
+            return 项.角色 == 网页对话消息角色::自我 && 项.正式输出消息编码 == 传输->正式消息编码;
+        });
+        if (显示 == 页面->消息组.end() || 显示->UTF8正文.empty())
+            throw std::logic_error("written outbound receipt missing display projection");
+        事实.emplace(网页定向发送事实{目标, 序号, 显示->UTF8正文, 传输->正式消息编码});
+        传输->窗口收件 = 网页窗口收件状态::反馈中;
+        return 核验结果::可通知;
+    }();
+    if (核验 == 核验结果::未找到)
+        return 回应("404 Not Found", R"({"status":"notFound","accepted":false})");
+    if (核验 == 核验结果::未完成)
+        return 回应("409 Conflict", R"({"status":"pending","accepted":false})");
+    if (核验 == 核验结果::已登记)
+        return 回应("200 OK", R"({"status":"alreadyReceived","accepted":true})");
+
+    const auto 完成反馈 = [&](bool 已登记) {
+        std::lock_guard 锁(共享状态.互斥);
+        auto* 页面 = 查找传输页面(目标);
+        if (!页面) return;
+        const auto 传输 = std::ranges::find(页面->提交组, 序号, &网页待发送项::提交序号);
+        if (传输 == 页面->提交组.end() || 传输->目标 != 目标
+            || 传输->正式消息编码 != 事实->正式输出消息编码
+            || 传输->窗口收件 != 网页窗口收件状态::反馈中)
+            throw std::logic_error("outbound receipt index changed during feedback");
+        传输->窗口收件 = 已登记 ? 网页窗口收件状态::已登记 : 网页窗口收件状态::待反馈;
+    };
+    bool 已登记 = false;
+    try {
+        已登记 = 回调.窗口收件(*事实);
+    } catch (...) {
+        完成反馈(false);
+        throw;
+    }
+    完成反馈(已登记);
+    return 已登记 ? 回应("200 OK", R"({"status":"received","accepted":true})")
+                  : 回应("503 Service Unavailable", R"({"status":"unavailable","accepted":false})");
 }
 
 // 只投影正式回执；工程异常向上送出到宿主唯一诊断边界。
@@ -1607,7 +1797,8 @@ bool 处理交互确认请求(SOCKET 客户端, const HTTP请求& 请求, std::s
         if (事实.确认) JSON += ",\"confirmation\":\"" + std::to_string(事实.确认)
             + "\",\"scene\":\"" + std::to_string(事实.场景)
             + "\",\"window\":\"" + std::to_string(事实.窗口)
-            + "\",\"confirmedAtNs\":\"" + std::to_string(事实.确认UTC纳秒) + "\"";
+            + "\",\"confirmedAtNs\":\"" + std::to_string(事实.确认UTC纳秒)
+            + "\",\"rolesReady\":" + (事实.本窗角色就绪 ? "true" : "false");
         JSON += '}';
         (void)发送响应(客户端,HTTP状态,"application/json;charset=utf-8",JSON);
         return true;
@@ -1763,6 +1954,7 @@ bool 处理请求(SOCKET 客户端,
         return true;
     }
     if (处理交互确认请求(客户端,请求,基础路径,会话标识,页面Origin,对话框事实)) return true;
+    if (处理窗口收件请求(客户端,请求,基础路径,会话标识,页面Origin,对话框事实)) return true;
     if (处理控制台输出请求(客户端, 请求, 基础路径, 会话标识, 页面Origin)) return true;
     if (处理控制台指定接收请求(客户端, 请求, 基础路径, 会话标识, 页面Origin, 控制面板)) return true;
     const std::string 消息路径 = std::string(基础路径) + "/api/messages";
@@ -1811,6 +2003,13 @@ bool 处理请求(SOCKET 客户端,
             发送响应(客户端, "422 Unprocessable Content", "text/plain;charset=utf-8", "消息必须是非空UTF-8文本");
             return true;
         }
+        if (请求.方法 == "POST" && 请求.要求本窗角色
+            && (请求.控制安全头无效 || !请求.主机 || !请求.来源
+                || !页面Origin.starts_with("http://127.0.0.1:")
+                || *请求.主机 != 页面Origin.substr(7) || *请求.来源 != 页面Origin)) {
+            发送响应(客户端, "403 Forbidden", "text/plain;charset=utf-8", "来源拒绝");
+            return true;
+        }
         目标 = 网页对话框目标{std::string(会话标识), *请求.对话框标识};
         if (请求.方法 == "POST" && 请求.回应输出消息编码
             && !同页已完整显示输出(*目标, *请求.回应输出消息编码)) {
@@ -1840,6 +2039,22 @@ bool 处理请求(SOCKET 客户端,
         return true;
     }
     if (请求.方法 == "POST" && 请求.目标 == 消息路径) {
+        if (请求.要求本窗角色) {
+            const auto 读回 = 对话框事实.交互确认 ? 对话框事实.交互确认(*目标, false)
+                : 网页交互确认结果{网页交互确认状态::暂不可用};
+            using S = 网页交互确认状态;
+            if (读回.状态 == S::未确认 || (读回.状态 == S::已读取 && !读回.本窗角色就绪)) {
+                发送响应(客户端, "409 Conflict", "application/json;charset=utf-8",
+                    "{\"accepted\":false,\"status\":\"本窗角色尚未就绪\"}");
+                return true;
+            }
+            if (读回.状态 != S::已读取) {
+                const auto 状态 = 读回.状态 == S::结构错误 || 读回.状态 == S::发布后内部错误
+                    ? "500 Internal Server Error" : "503 Service Unavailable";
+                发送响应(客户端, 状态, "application/json;charset=utf-8", "{\"accepted\":false}");
+                return true;
+            }
+        }
         const auto 上行序号 = 取得下一上行序号(会话标识);
         if (!上行序号
             || (消息接收
@@ -2116,7 +2331,7 @@ bool 释放网页对话框出站占用(const 网页对话框目标& 目标,
         const auto& 输出队列 = 外设.输出队列;
         const auto& 消息接收 = 外设.接收消息;
         const 网页对话框事实回调组 对话框事实{外设.确认页面, 外设.发送完成, 外设.发送后投影,
-            外设.交互确认};
+            外设.交互确认, 外设.窗口收件};
         const bool 有服务输入 = 服务输入.会话开始 || 服务输入.会话结束
             || 服务输入.查询目标提示 || 服务输入.预览 || 服务输入.读取预览 || 服务输入.确认;
         const bool 有会话确认 = 外设.会话开始 && 外设.会话结束 && 对话框事实.交互确认;

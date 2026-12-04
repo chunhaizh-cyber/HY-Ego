@@ -205,7 +205,13 @@ enum class 新自我消息类型 : std::uint8_t {
     任务完成贡献复核 = 9,
     行动请求承接 = 10,
     前置语言输入材料 = 11,
-    同源需求内容就绪 = 12
+    同源需求内容就绪 = 12,
+    表达方法执行筹办 = 13
+};
+
+struct 新表达方法执行筹办 final {
+    稳定编码 任务,表达需求,方法,窗口;
+    friend bool operator==(const 新表达方法执行筹办&,const 新表达方法执行筹办&)=default;
 };
 
 struct 新自我治理消息 final {
@@ -226,6 +232,7 @@ struct 新自我治理消息 final {
     std::optional<新任务贡献反馈定位> 完成贡献复核;
     std::optional<新行动请求承接来源> 行动请求来源{};
     std::optional<新前置语言输入定位> 前置语言输入{};
+    std::optional<新表达方法执行筹办> 表达方法执行筹办;
     friend bool operator==(const 新自我治理消息&,
         const 新自我治理消息&) = default;
 };
@@ -427,6 +434,7 @@ public:
     // 仅提交完整且明确确认的R/U/C定位；处理时独立读回，不同步等待建任务。
     新自我消息接收结果 提交完整服务需求材料(const 新完整服务需求材料包&) noexcept;
     新自我消息接收结果 提交前置语言输入材料(const 新前置语言输入定位&) noexcept;
+    新自我消息接收结果 提交表达方法执行筹办(const 新表达方法执行筹办&) noexcept;
     新自我消息接收结果 提交行动请求承接(const 新行动请求承接来源&) noexcept;
     新自我线程操作结果 请求停止() noexcept;
     std::stop_token 读取停止令牌() const noexcept;

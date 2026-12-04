@@ -19,18 +19,21 @@ public:
     字段询问本能运行服务(新_世界树类&,新_外设世界树类&,新_方法类&,
         新_需求类&,新_存在类&,新_特征类&,新_动态类&,
         概念_存在类&,概念_特征类&,新_语言类&,新_自然语言世界树类&,
-        std::shared_ptr<const 新字段询问语言接口>) noexcept;
+        std::shared_ptr<const 新字段询问语言接口>, 新_任务类* 表达任务所有者=nullptr) noexcept;
     ~字段询问本能运行服务();
     bool 初始化(const 新字段询问登记配置&) noexcept;
     void 关闭() noexcept;
     std::optional<新字段询问登记配置> 读取登记材料() const noexcept override;
     新方法建立结果 确保方法登记(const 新方法知识建立请求&) noexcept override;
     新方法建立结果 确保需求信息询问方法登记(const 新方法知识建立请求&) noexcept override;
+    新方法建立结果 确保窗口表达方法登记(const 新方法知识建立请求&) noexcept override;
+    新本能函数本次条件结果对 执行窗口表达(const 方法参数场景&) override;
     新字段询问答案读回 读取执行问题答案(稳定编码) const noexcept override;
     新字段询问答案读回 取得执行问题答案(稳定编码) noexcept override;
     std::optional<新表达结构组织结果> 组织询问含义(
         const 新正式字段询问目标&,const 新字段询问材料&) const override;
     新字段询问材料读回 读取询问材料(const 方法参数场景&) const override;
+    std::optional<新字段表达任务交接> 交付字段表达任务(const 新正式字段询问目标&) override;
     新字段询问文字结果 生成询问文字(const 新正式字段询问目标&) const override;
     新字段询问文字结果 生成需求信息询问文字(const 新字段询问材料&) const;
     bool 已请求停止() const noexcept override;

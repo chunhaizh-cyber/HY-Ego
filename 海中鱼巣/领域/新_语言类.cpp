@@ -6374,10 +6374,11 @@ namespace {
 enum class 组织键 : std::size_t { 登记根,类型,序号,值,引用,子项,知识登记,出站登记,场景,来源,组织知识,原文,含义网,定义,场景信息登记,自我写入登记,问题登记,答案,答案来源,词典材料登记,词典材料组登记,词典归类解读,出站被询定位,采用篇章,篇章说话者,指代消解结果,指代当前依据,
     词头来源语言,词头规范化,词头批次,词头原包,词头语种,词头记录键,
     指代关系组,指代关系F,指代实例归属,指代值分支,指代成员保护,指代关系格式,原消息角色依据,正式发送原文登记,已发原提问证据,整数所求规格,原提问内部场景,整数答复登记,有效答复,答复历史,
-    答复单位,答复所求项,答复关系概念,答复前版,答复原提问,答复指明原整数,开放域答复资格,场景需求主体,场景需求内部场景,场景需求解释,场景需求特征概念,场景期望值答复,总数 };
+    答复单位,答复所求项,答复关系概念,答复前版,答复原提问,答复指明原整数,开放域答复资格,场景需求主体,场景需求内部场景,场景需求解释,场景需求特征概念,场景期望值答复,字段表达需求登记,总数 };
 std::array<稳定编码,static_cast<std::size_t>(组织键::总数)> 组织句柄{};
 稳定编码 组键(组织键 k){return 组织句柄[static_cast<std::size_t>(k)];}
 void 组织要求(bool ok){if(!ok)throw std::logic_error("表达组织知识或出站含义记录结构不一致");}
+constexpr std::int64_t 字段表达需求记录类型=118;
 struct 组织读取现场 {
     std::map<稳定编码,基础联合节点快照> 快照;
     bool 展开值引用=true;
@@ -6543,6 +6544,19 @@ auto 组织记录字段(新语言有效分界定义& v) { return std::tie(v.正�
 auto 组织记录字段(新语言词条准入定义& v) { return std::tie(v.有效结果, v.词段组); }
 
 template<class T> struct 组织可选 : std::false_type {};
+
+auto 组织记录字段(正式内容引用定位& v) { return std::tie(v.信息节点,v.正式内容路径); }
+auto 组织记录字段(正式表达信息字段& v) { return std::tie(v.定位,v.范围概念,v.角色); }
+auto 组织记录字段(正式表达招呼& v) { return std::tie(v.种类); }
+auto 组织记录字段(正式表达场景期望值& v) {
+    return std::tie(v.场景需求,v.目标存在,v.特征概念,v.上位类型,v.目标词面,v.特征词面,v.保留容器限定);
+}
+auto 组织记录字段(正式表达成文参数& v) {
+    return std::tie(v.语言节点,v.交互窗口,v.交互作用域,v.第三方指代概念,v.选用指代名称关系,v.槽完备度);
+}
+auto 组织记录字段(正式表达来源关联& v) { return std::tie(v.触发需求节点,v.触发方法节点,v.动作来源); }
+auto 组织记录字段(正式表达需求& v) { return std::tie(v.表达用途,v.表达对象,v.说话者,v.受话者,v.来源关联,v.成文参数); }
+
 template<class T> struct 组织可选<std::optional<T>> : std::true_type {};
 template<class T> struct 组织数组 : std::false_type {};
 template<class T> struct 组织数组<std::vector<T>> : std::true_type {};
@@ -6560,7 +6574,7 @@ struct 组织写入现场 {
     void 子(std::size_t n,组织键 k,std::size_t child){请求.新节点组[n].字段组.push_back({组键(k),基础组内节点引用{child}});}
     template<class T> std::size_t 写(const T& v,std::int64_t order=0){
         std::size_t n=0;
-        if constexpr(std::is_enum_v<T> || std::is_same_v<T,bool>){n=节点(2,order);值(n,static_cast<std::int64_t>(v));}
+        if constexpr(std::is_enum_v<T> || std::is_same_v<T,bool> || std::is_same_v<T,std::uint8_t>){n=节点(2,order);值(n,static_cast<std::int64_t>(v));}
         else if constexpr(std::is_same_v<T,std::int64_t>){n=节点(1,order);值(n,v);}
         else if constexpr(std::is_same_v<T,std::uint64_t>){
             n=节点(9,order);
@@ -6638,6 +6652,12 @@ template<class T> T 组织读值(组织读取现场& r,稳定编码 id,std::set<
         v=值!=0;
     }
     else if constexpr(std::is_same_v<T,std::int64_t>){组织要求(tag==1&&children.empty());v=r.整数(id,组织键::值);}
+    else if constexpr(std::is_same_v<T,std::uint8_t>){
+        组织要求(tag==2 && children.empty());
+        const auto 值=r.整数(id,组织键::值);
+        组织要求(值>=0 && 值<=(std::numeric_limits<std::uint8_t>::max)());
+        v=static_cast<std::uint8_t>(值);
+    }
     else if constexpr(std::is_same_v<T,std::uint64_t>){
         组织要求(tag==9&&children.empty());
         const auto 字段=r.唯一(id,组织键::值);
@@ -6821,6 +6841,89 @@ void 新_语言类::初始化表达组织知识结构(){
     std::copy(r.节点组.begin(),r.节点组.end(),组织句柄.begin());
 }
 新表达组织知识信息 新_语言类::建立或取得表达组织知识(const 新表达组织知识定义& 输入){
+namespace {
+bool 是字段表达需求定义(const 正式表达需求& 值) {
+    const auto* 字段=std::get_if<正式表达信息字段>(&值.表达对象);
+    const auto 是有效指称=[](const 新绑定指称& 指称) {
+        return 指称.类别==新指称类别::存在 && 有效(指称.节点);
+    };
+    return 值.表达用途==新表达用途::疑问 && 字段 && 字段->角色==正式表达字段角色::载荷栏
+        && 有效(字段->定位.信息节点) && 字段->定位.正式内容路径.size()==1
+        && 有效(字段->定位.正式内容路径.front()) && 有效(字段->范围概念)
+        && 是有效指称(值.说话者) && 是有效指称(值.受话者) && 值.说话者.节点!=值.受话者.节点
+        && 有效(值.成文参数.语言节点) && 有效(值.成文参数.交互窗口) && 有效(值.成文参数.交互作用域)
+        && 值.来源关联.触发需求节点 && 有效(*值.来源关联.触发需求节点)
+        && 值.来源关联.触发方法节点 && 有效(*值.来源关联.触发方法节点)
+        && !值.来源关联.动作来源;
+}
+正式表达需求 读字段表达需求(组织读取现场& 现场,稳定编码 节点) {
+    组织要求(现场.整数(节点,组织键::类型)==字段表达需求记录类型);
+    现场.展开值引用=false;
+    std::set<稳定编码> 路径;
+    auto 结果=组织读值<正式表达需求>(现场,现场.引用(节点,组织键::定义),路径);
+    组织要求(是字段表达需求定义(结果)
+        && 结果.来源关联.触发需求节点==现场.引用(节点,组织键::来源));
+    return 结果;
+}
+} // namespace
+
+新字段表达需求发布结果 新_语言类::建立或取得字段表达需求(const 正式表达需求& 定义) {
+    using S=新字段表达需求发布状态;
+    if (!是字段表达需求定义(定义)) return {};
+    try {
+        std::lock_guard 锁(新语言互斥);
+        const auto 登记根=组键(组织键::登记根);
+        const auto 登记字段=组键(组织键::字段表达需求登记);
+        if (!有效(登记根) || !有效(登记字段)) return {S::前提已变化,{}};
+        组织读取现场 现场;
+        std::optional<稳定编码> 已有;
+        const auto 补问=*定义.来源关联.触发需求节点;
+        const auto 登记=现场.字段(登记根,组织键::字段表达需求登记);
+        for (const auto& 项 : 现场.读(补问).入向字段组) {
+            if (项.字段节点!=组键(组织键::来源)
+                || std::ranges::find(登记,基础字段内容{项.所属节点})==登记.end()) continue;
+            组织要求(!已有);
+            已有=项.所属节点;
+        }
+        if (已有) {
+            if (读字段表达需求(现场,*已有)!=定义) return {S::来源冲突,{}};
+            return {S::已复用,已有};
+        }
+
+        组织写入现场 写入;
+        const auto 记录=写入.节点(字段表达需求记录类型,0);
+        写入.子(记录,组织键::定义,写入.写(定义));
+        写入.引用(记录,组织键::来源,补问);
+        写入.请求.追加字段组.push_back({登记根,登记字段,基础组内节点引用{记录}});
+        写入.保护(现场);
+        const auto 发表=全局基础数据集.原子追加节点组(写入.请求);
+        using P=基础节点组追加状态;
+        if (发表.状态==P::预期不符) return {S::前提已变化,{}};
+        if (发表.状态==P::资源失败) return {S::资源失败,{}};
+        组织要求(发表.状态==P::已完成 && 发表.新节点组.size()==写入.请求.新节点组.size());
+        const auto 节点=发表.新节点组[记录];
+        组织读取现场 读回;
+        const auto 最终登记=读回.字段(登记根,组织键::字段表达需求登记);
+        组织要求(std::ranges::count(最终登记,基础字段内容{节点})==1 && 读字段表达需求(读回,节点)==定义);
+        return {S::已建立,节点};
+    } catch (const std::bad_alloc&) {
+        return {S::资源失败,{}};
+    } catch (const std::length_error&) {
+        return {S::资源失败,{}};
+    }
+}
+
+std::optional<正式表达需求> 新_语言类::读取正式表达需求(稳定编码 节点) const {
+    std::lock_guard 锁(新语言互斥);
+    if (!有效(节点) || !有效(组键(组织键::登记根))) return {};
+    组织读取现场 现场;
+    const auto 登记=现场.字段(组键(组织键::登记根),组织键::字段表达需求登记);
+    const auto 次数=std::ranges::count(登记,基础字段内容{节点});
+    if (次数==0) return {};
+    组织要求(次数==1);
+    return 读字段表达需求(现场,节点);
+}
+
     auto d=输入;std::sort(d.含义网模板.内容项组.begin(),d.含义网模板.内容项组.end(),[](const auto& a,const auto& b){return a.编号<b.编号;});
     核验组织定义(d);std::lock_guard lock(新语言互斥);组织读取现场 r;
     const auto all=读全部组织知识(r);for(const auto& i:all)if(i.定义==d)return i;

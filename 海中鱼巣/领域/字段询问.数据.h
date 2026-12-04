@@ -1,7 +1,9 @@
 #pragma once
 
 #include <cstdint>
+#include <optional>
 #include <string>
+#include <variant>
 #include <vector>
 #include "信息内容.数据.h"
 #include "语言含义网.数据.h"
@@ -19,6 +21,62 @@ struct 新正式字段询问目标 final {
     std::optional<稳定编码> 触发需求,触发方法,调用来源;
 };
 
+enum class 正式表达字段角色 : std::uint8_t { 载荷栏, 目标栏, 普通字段 };
+struct 正式表达信息字段 final {
+    正式内容引用定位 定位;
+    稳定编码 范围概念{};
+    正式表达字段角色 角色 = 正式表达字段角色::普通字段;
+    friend bool operator==(const 正式表达信息字段&,const 正式表达信息字段&)=default;
+};
+// 招呼对象（CONV-EXPR-TEXT §3.5）：只携带招呼种类，表达用途须为招呼。
+struct 正式表达场景期望值 final {
+    稳定编码 场景需求, 目标存在, 特征概念, 上位类型;
+    std::string 目标词面, 特征词面;
+    bool 保留容器限定 = false;
+    friend bool operator==(const 正式表达场景期望值&,const 正式表达场景期望值&)=default;
+};
+struct 正式表达招呼 final {
+    新招呼种类 种类=新招呼种类::发起;
+    friend bool operator==(const 正式表达招呼&,const 正式表达招呼&)=default;
+};
+struct 正式表达成文参数 final {
+    稳定编码 语言节点{},交互窗口{},交互作用域{},第三方指代概念{},选用指代名称关系{};
+    std::uint8_t 槽完备度=100;
+    friend bool operator==(const 正式表达成文参数&,const 正式表达成文参数&)=default;
+};
+struct 正式表达来源关联 final {
+    std::optional<稳定编码> 触发需求节点,触发方法节点,动作来源;
+    friend bool operator==(const 正式表达来源关联&,const 正式表达来源关联&)=default;
+};
+struct 正式表达需求 final {
+    新表达用途 表达用途=新表达用途::疑问;
+    // 组织知识的既有对象种类由语义角色映射，独立于内存变体顺序。
+    std::variant<正式表达信息字段,正式表达招呼,正式表达场景期望值> 表达对象;
+    新绑定指称 说话者,受话者;
+    正式表达来源关联 来源关联;
+    正式表达成文参数 成文参数;
+    friend bool operator==(const 正式表达需求&,const 正式表达需求&)=default;
+};
+
+enum class 新字段表达需求发布状态 : std::uint8_t {
+    已建立=1, 已复用, 输入不适用, 来源冲突, 前提已变化, 资源失败
+};
+struct 新字段表达需求发布结果 final {
+    新字段表达需求发布状态 状态=新字段表达需求发布状态::输入不适用;
+    std::optional<稳定编码> 表达需求;
+};
+
+struct 新字段表达任务交接 final {
+    稳定编码 表达需求, 表达任务;
+    friend bool operator==(const 新字段表达任务交接&,const 新字段表达任务交接&)=default;
+};
+
+struct 新正式表达提交回执 final {
+    稳定编码 表达需求, 窗口, 输出消息;
+    std::uint64_t 提交序号=0;
+    friend bool operator==(const 新正式表达提交回执&,const 新正式表达提交回执&)=default;
+};
+
 enum class 新字段询问文字状态 : std::uint8_t {
     已生成且唯一回读=1, 缺知识, 缺名称, 缺指称,
     多义, 范围未支持, 前提已变化, 转换已停用
@@ -29,6 +87,7 @@ struct 新字段询问文字结果 final {
     std::vector<稳定编码> 所用知识节点组;
     新语言含义网 含义网;
     稳定编码 所用组织知识节点{};
+    std::vector<基础联合节点快照> 完整保护;
 };
 
 } // namespace 海中鱼巣
