@@ -942,7 +942,12 @@ body{display:block;background:#0e1520}main{width:min(1760px,96vw);margin:20px au
 #interaction-page{max-width:880px;margin:auto}
 .interaction-controls,.page-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:14px 16px}
 .interaction-controls button,.page-actions button{padding:8px 12px}
-#interaction-page #messages{height:clamp(220px,52vh,650px);max-height:none}
+#interaction-page #messages{height:clamp(180px,38vh,460px);max-height:none}
+.interaction-section+.interaction-section{border-top:1px solid #304157}
+.interaction-section #form{border-top:0}
+#self-output{margin:14px 16px;min-height:44px;padding:12px 15px;border-radius:12px;background:#223247;white-space:pre-wrap;overflow-wrap:anywhere}
+.message-author{display:block;font-size:12px;color:#e3edf9;margin-bottom:4px}
+#message-submit-status{grid-column:1/-1;margin:0;min-height:1.5em}
 #process-page .workspace{grid-template-columns:minmax(220px,1fr) minmax(0,2fr);padding:0;margin-bottom:14px}
 #process-page>.panel,#logs-page>.panel{margin-bottom:14px}
 #local-log-text{margin:0;padding:0 16px 16px;max-height:60vh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
@@ -960,14 +965,25 @@ body{display:block;background:#0e1520}main{width:min(1760px,96vw);margin:20px au
 <button type="button" data-page="logs-page" aria-controls="logs-page" aria-pressed="false">日志</button>
 </nav></header>
 <section id="interaction-page" class="console-page" aria-label="交互"><section class="panel">
-<div class="interaction-controls">
-<button id="start-interaction" type="button">开始交互</button>
-<button type="button" class="secondary" id="interaction-confirm" disabled>确认本次交互</button>
-<span id="status" class="status" role="status">点击开始交互</span>
-<span id="interaction-confirm-status" aria-live="polite"></span>
-</div>
-<section id="messages"><div class="empty">尚无对话消息</div></section>
-<form id="form"><div id="reply-selection" hidden><span id="reply-selection-text" aria-live="polite"></span> <button type="button" class="secondary" id="cancel-reply">取消回复</button></div><textarea id="input" maxlength="1048576" placeholder="输入消息；Enter发送，Shift+Enter换行" disabled></textarea><button type="submit" disabled>发送</button><button type="button" class="secondary" id="close">结束</button><footer>网页接收成功只表示消息进入当前交互宿主，不表示任务完成或需求满足。</footer></form>
+<section class="interaction-section" aria-labelledby="interaction-input-heading">
+<h2 id="interaction-input-heading">交互者输入</h2>
+<div class="interaction-controls"><span id="status" class="status" role="status">正在连接本机服务</span></div>
+<form id="form">
+<div id="reply-selection" hidden><span id="reply-selection-text" aria-live="polite"></span> <button type="button" class="secondary" id="cancel-reply">取消回复</button></div>
+<textarea id="input" aria-label="交互者输入" maxlength="1048576" placeholder="输入消息" disabled></textarea>
+<button id="message-submit" type="submit" disabled>提交</button>
+<button type="button" class="secondary" id="close">结束</button>
+<p id="message-submit-status" class="hint" role="status"></p>
+</form>
+</section>
+<section class="interaction-section" aria-labelledby="self-output-heading">
+<h2 id="self-output-heading">自我输出</h2>
+<div id="self-output" aria-live="polite">尚无自我输出</div>
+</section>
+<section class="interaction-section" aria-labelledby="interaction-history-heading">
+<h2 id="interaction-history-heading">历史记录</h2>
+<div id="messages" tabindex="0" aria-labelledby="interaction-history-heading"><div class="empty">尚无对话消息</div></div>
+</section>
 </section></section>
 <section id="process-page" class="console-page" aria-label="处理过程" hidden>
 <div id="control-status" class="muted">控制快照：等待首次采集</div>
@@ -1030,6 +1046,14 @@ const messages=document.getElementById('messages');
 const input=document.getElementById('input');
 const form=document.getElementById('form');
 const status=document.getElementById('status');
+const submitStatus=document.getElementById('message-submit-status');
+const submitButton=document.getElementById('message-submit');
+const selfOutput=document.getElementById('self-output');
+let messageSubmitting=false;
+function updateInputAvailability(){
+    input.disabled=!outputReady||outputClosed;
+    submitButton.disabled=input.disabled||messageSubmitting;
+}
 function loadDialogueId(){
     const key='hy-dialogue-id:'+base;
     try{
@@ -1048,29 +1072,6 @@ function loadDialogueId(){
     return id;
 }
 const dialogueId=loadDialogueId();
-const interactionConfirm=document.getElementById('interaction-confirm');
-const interactionConfirmStatus=document.getElementById('interaction-confirm-status');
-let interactionConfirming=false,interactionConfirmed=false;
-function renderInteractionConfirm(){
-  interactionConfirm.disabled=!dialogueId||!outputReady||outputClosed||interactionConfirming||interactionConfirmed;
-}
-interactionConfirm.addEventListener('click',async()=>{
-  if(interactionConfirm.disabled)return;
-  interactionConfirming=true;
-  renderInteractionConfirm();
-  try {
-    const response=await fetch(base+'/api/interaction/confirmation',{method:'POST',headers:{'X-HY-Dialogue-Id':dialogueId}});
-    const fact=await response.json();
-    if(!response.ok||!['已记录','已复用'].includes(fact.status)||!fact.confirmation)throw new Error();
-    interactionConfirmed=true;
-    interactionConfirmStatus.textContent='已记录本次确认';
-  } catch {
-    interactionConfirmStatus.textContent='未取得确认回执，请重试';
-  } finally {
-    interactionConfirming=false;
-    renderInteractionConfirm();
-  }
-});
 const outputForm=document.getElementById('output-form'),outputInput=document.getElementById('output-input');
 const outputButton=document.getElementById('output-submit'),outputReceipts=document.getElementById('output-receipts');
 const outputStatus=document.getElementById('output-status'),outputUnknownConfirm=document.getElementById('output-unknown-confirm');
@@ -1171,7 +1172,7 @@ tree.append(controlNode('h3','自我需求树','section-label'));const roots=con
 controlDetail();controlLearning(snapshot);controlMethodDirectory(snapshot);controlTimeline(snapshot);}
 function controlRetainSections(snapshot){const retain=(block,previous)=>{if(block?.status==='已取得'){block.lastSuccessfulAt=snapshot.readCompletedAt;}else if(block&&Array.isArray(previous?.items)){block.items=previous.items;block.retained=true;block.lastSuccessfulAt=previous.lastSuccessfulAt||controlSnapshot.readCompletedAt;for(const key of ['thread','queuedCount','runningCount','awaitingAcknowledgementCount','latestEvidenceAt','root'])if(key in previous)block[key]=previous[key];block.reason=(block.reason||'本次读取未完成')+'；本区块保留上次成功材料，采集于 '+block.lastSuccessfulAt;}};for(const key of ['demands','tasks','timeline','methodCatalog','missingMethods'])retain(snapshot[key],controlSnapshot?.[key]);retain(snapshot.learning?.workSnapshot,controlSnapshot?.learning?.workSnapshot);return snapshot;}
 async function controlRefresh(){if(controlRefreshing||controlClosed)return;controlRefreshing=true;const abort=new AbortController();controlAbort=abort;const timer=setTimeout(()=>abort.abort(),4000);try{const response=await fetch(base+'/api/control',{cache:'no-store',signal:abort.signal});if(!response.ok)throw new Error('HTTP '+response.status);const data=await response.json();if(typeof data.status!=='string'||typeof data.sequence!=='string'||typeof data.ageMs!=='string')throw new Error('快照结构不一致');controlStatus.textContent='控制快照：'+data.status+' · #'+data.sequence+' · 距采集 '+data.ageMs+' ms'+(data.collecting?' · 正在采集':'')+(data.stale?' · 快照已陈旧':'');controlStatus.className=data.stale||data.status==='采集失败'?'warning':'';if(data.snapshot!==null)controlRender(controlRetainSections(data.snapshot));}catch(error){controlStatus.textContent='控制快照读取失败：'+(error.name==='AbortError'?'请求超时':error.message)+'；保留上次显示，不影响消息交互';controlStatus.className='warning';}finally{clearTimeout(timer);if(controlAbort===abort)controlAbort=null;controlRefreshing=false;if(!controlClosed)setTimeout(controlRefresh,2000);}}
-window.addEventListener('pagehide',()=>{controlClosed=true;controlAbort?.abort();outputClosed=true;outputReady=false;renderInteractionConfirm();outputSubmitAbort?.abort();outputStateAbort?.abort();renderOutputReceipts();});
+window.addEventListener('pagehide',()=>{controlClosed=true;controlAbort?.abort();outputClosed=true;outputReady=false;updateInputAvailability();outputSubmitAbort?.abort();outputStateAbort?.abort();renderOutputReceipts();});
 const replySelectionBox=document.getElementById('reply-selection');
 const replySelectionText=document.getElementById('reply-selection-text');
 let selectedReply=null;
@@ -1183,7 +1184,17 @@ function selectReply(item){
     replySelectionBox.hidden=!item;
 }
 document.getElementById('cancel-reply').addEventListener('click',()=>{selectReply(null);input.focus();});
+let renderedMessages=null;
 function render(items){
+    const snapshot=JSON.stringify(items);
+    if(snapshot===renderedMessages)return;
+    renderedMessages=snapshot;
+    const lastOutput=items.findLast(item=>item.role==='assistant');
+    const outputText=lastOutput?.text??'尚无自我输出';
+    if(selfOutput.textContent!==outputText)selfOutput.textContent=outputText;
+    const previousTop=messages.scrollTop;
+    const followsLatest=messages.scrollHeight-messages.clientHeight-previousTop<=16;
+    const focusedOutput=document.activeElement?.dataset.outputMessageId;
     messages.replaceChildren();
     if(!items.length){
         const empty=document.createElement('div');
@@ -1195,7 +1206,10 @@ function render(items){
     for(const item of items){
         const message=document.createElement('div');
         message.className='message '+item.role;
-        message.textContent=item.text;
+        const author=document.createElement('span');
+        author.className='message-author';
+        author.textContent=item.role==='assistant'?'自我':'交互者';
+        message.append(author,document.createTextNode(item.text));
         if(item.questionContext?.kind==='textBoundary'){
             const quote=document.createElement('blockquote');
             quote.style.whiteSpace='pre-wrap';
@@ -1207,15 +1221,20 @@ function render(items){
             button.type='button';
             button.className='secondary reply-action';
             button.textContent='回复';
+            button.dataset.outputMessageId=item.outputMessageId;
             button.addEventListener('click',()=>{selectReply(item);input.focus();});
             message.append(button);
         }
         messages.append(message);
     }
-    messages.scrollTop=messages.scrollHeight;
+    messages.scrollTop=followsLatest?messages.scrollHeight:previousTop;
+    if(focusedOutput){
+        const replyButton=[...messages.querySelectorAll('button')].find(button=>button.dataset.outputMessageId===focusedOutput);
+        replyButton?.focus({preventScroll:true});
+    }
 }
 let refreshing=false;
-async function refresh(){if(refreshing||outputClosed)return;refreshing=true;try{if(!dialogueId)throw new Error();const headers={'X-HY-Dialogue-Id':dialogueId};const outbound=await fetch(base+'/api/outbound',{cache:'no-store',headers});if(outbound.status!==204){if(!outbound.ok)throw new Error();await outbound.json();}const r=await fetch(base+'/api/messages',{cache:'no-store',headers});if(!r.ok)throw new Error();render((await r.json()).messages);outputReady=true;renderInteractionConfirm();renderOutputReceipts();status.textContent='本机服务可访问';await outputRefreshStates();}catch{status.textContent=dialogueId?'本机服务取件异常':'浏览器不支持安全对话框标识';}finally{refreshing=false;}}
+async function refresh(){if(refreshing||outputClosed)return;refreshing=true;try{if(!dialogueId)throw new Error();const headers={'X-HY-Dialogue-Id':dialogueId};const outbound=await fetch(base+'/api/outbound',{cache:'no-store',headers});if(outbound.status!==204){if(!outbound.ok)throw new Error();await outbound.json();}const r=await fetch(base+'/api/messages',{cache:'no-store',headers});if(!r.ok)throw new Error();render((await r.json()).messages);outputReady=true;updateInputAvailability();renderOutputReceipts();status.textContent='本机服务可访问';await outputRefreshStates();}catch{status.textContent=dialogueId?'本机服务取件异常':'浏览器不支持安全对话框标识';}finally{refreshing=false;}}
 async function poll(){if(outputClosed)return;await refresh();if(!outputClosed)setTimeout(poll,750);}
 let expressionReceipt=null,expressionBusy=false;
 const expressionButton=document.getElementById('expression-generate');
@@ -1250,33 +1269,49 @@ expressionButton.addEventListener('click',async()=>{
 });
 form.addEventListener('submit',async event=>{
     event.preventDefault();
+    if(!dialogueId||submitButton.disabled)return;
     const text=input.value;
-    if(!text)return;
-    if(!dialogueId){status.textContent='浏览器不支持安全对话框标识，不能提交';return;}
-    const button=form.querySelector('button[type=submit]');
-    if(button.disabled)return;
+    if(!text.trim()){
+        submitStatus.textContent='请输入消息后提交';
+        input.focus();
+        return;
+    }
     const reply=selectedReply;
     const headers={'Content-Type':'text/plain;charset=utf-8','X-HY-Dialogue-Id':dialogueId};
     if(reply)headers['X-HY-Reply-To']=reply.outputMessageId;
-    button.disabled=true;
+    messageSubmitting=true;
+    updateInputAvailability();
+    submitStatus.textContent='正在提交';
     try{
         const response=await fetch(base+'/api/messages',{method:'POST',headers,body:text});
-        if(!response.ok)throw new Error();
+        if(outputClosed)return;
+        if(response.status===422){
+            submitStatus.textContent='回复的消息已不可用，输入已保留';
+            return;
+        }
+        if(response.status===503){
+            submitStatus.textContent='本次未接收，输入已保留';
+            return;
+        }
+        if(response.status!==202)throw new Error();
         const receipt=await response.json();
+        if(outputClosed)return;
+        if(receipt.accepted!==true)throw new Error();
         expressionReceipt=typeof receipt.ingressSequence==='string'?receipt.ingressSequence:null;
         if(!expressionBusy)expressionButton.disabled=!expressionReceipt;
         if(input.value===text)input.value='';
         if(selectedReply===reply)selectReply(null);
+        submitStatus.textContent='本机已接收';
         await refresh();
     }catch{
-        status.textContent='消息提交失败';
+        if(!outputClosed)submitStatus.textContent='未取得接收回执，输入已保留。再次提交前请核对历史记录';
     }finally{
-        button.disabled=false;
-        input.focus();
+        messageSubmitting=false;
+        updateInputAvailability();
+        if(!outputClosed)input.focus();
     }
 });
-input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();form.requestSubmit();}});
-document.getElementById('close').addEventListener('click',async()=>{controlClosed=true;controlAbort?.abort();outputClosed=true;outputReady=false;renderInteractionConfirm();outputSubmitAbort?.abort();outputStateAbort?.abort();renderOutputReceipts();try{await fetch(base+'/api/close',{method:'POST'});}finally{const ended=controlNode('main');ended.append(controlNode('h1','交互宿主已结束'),controlNode('p','现在可以关闭此页面。'));document.body.replaceChildren(ended);}});
+document.getElementById('close').addEventListener('click',async()=>{controlClosed=true;controlAbort?.abort();outputClosed=true;outputReady=false;updateInputAvailability();outputSubmitAbort?.abort();outputStateAbort?.abort();renderOutputReceipts();try{await fetch(base+'/api/close',{method:'POST'});}finally{const ended=controlNode('main');ended.append(controlNode('h1','交互宿主已结束'),controlNode('p','现在可以关闭此页面。'));document.body.replaceChildren(ended);}});
 )HTML";
     页面 += R"HTML(
 const serviceForm=document.getElementById('service-form');
@@ -1302,17 +1337,6 @@ serviceForm.addEventListener('submit',async event=>{event.preventDefault();if(se
 serviceRefresh.addEventListener('click',async()=>{if(!requestId||serviceBusy)return;serviceBusy=true;try{displayPartial(await partialRequest());}catch(error){serviceStatus.textContent=error.message;}finally{serviceBusy=false;}});
 document.getElementById('service-new').addEventListener('click',()=>{if(serviceBusy)return;serviceForm.reset();requestId=null;sourceId=crypto.randomUUID();serviceRefresh.disabled=true;invalidatePreview();selectServiceMode();});
 serviceConfirm.addEventListener('click',async()=>{if(!previewId||serviceBusy)return;const confirming=previewId;previewId=null;serviceBusy=true;serviceConfirm.disabled=true;serviceSubmit.disabled=true;serviceFields.disabled=true;try{const data=await serviceRequest('confirm',new URLSearchParams({preview:confirming}));displayServiceInfo(data.info);serviceStatus.textContent='内容已确认；'+deliveryText(data.delivery);if(requestId){try{displayPartial(await partialRequest(),data.delivery);}catch(error){serviceStatus.textContent='内容已确认；'+deliveryText(data.delivery)+' 材料刷新失败：'+error.message;}}}catch(error){serviceStatus.textContent=error.message+'；原要求保留，可刷新状态。';}finally{serviceBusy=false;serviceSubmit.disabled=false;serviceFields.disabled=false;selectServiceMode();}});
-const startInteraction=document.getElementById('start-interaction');
-startInteraction.addEventListener('click',()=>{
-    startInteraction.hidden=true;
-    status.textContent='正在访问本机服务';
-    input.disabled=false;
-    form.querySelector('button[type=submit]').disabled=false;
-    controlRefresh();
-    loadServiceOptions();
-    poll();
-},{once:true});
-
 const pageButtons=[...document.querySelectorAll('.console-tabs button')];
 for(const button of pageButtons){
     button.addEventListener('click',()=>{
@@ -1348,6 +1372,9 @@ localLogFile.addEventListener('change',async()=>{
         if(read===localLogRead)localLogStatus.textContent='无法读取 '+file.name+'，请重新选择。';
     }
 });
+controlRefresh();
+loadServiceOptions();
+poll();
 </script>
 </body>
 </html>)HTML";
