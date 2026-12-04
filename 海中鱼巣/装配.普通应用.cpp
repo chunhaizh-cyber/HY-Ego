@@ -2281,6 +2281,82 @@ public:
         const auto 长度 = static_cast<std::uint64_t>(std::ranges::count_if(消息->UTF8正文,
             [](unsigned char 字节) { return (字节 & 0xc0) != 0x80; }));
         const 新接收认知来源键 原消息键{消息->消息节点,0,长度,{}};
+        using A=新语言含义采用状态;
+        const auto 网=语言.读取接收需求含义(原消息键,true);
+        if(网.状态==A::前提已变化) return {S::待采集};
+        if(网.状态==A::资源失败) return {};
+        if(网.待决材料) {
+            const auto& U=*网.待决材料;
+            if(U.说话者!=角色.信息->说话者 || U.受话者!=角色.信息->受话者 || U.原文材料!=消息->正文材料节点)
+                return {};
+            const auto& 内容=U.网.内容项组;
+            const auto 根=std::ranges::find(内容,U.网.顶层项组.front().内容引用,&新含义内容项::编号);
+            const auto& 态度=std::get<新内容算子>(根->内容);
+            const auto 子=std::ranges::find(内容,态度.内容引用组.front(),&新含义内容项::编号);
+            const auto& 目标=std::get<新静态含义单元>(子->内容);
+            const auto& 谓项=std::get<新特征值谓项>(目标.谓项);
+            const auto 读指称=[](const 新表达指称& 指称) {
+                if(const auto* 已绑定=std::get_if<新绑定指称>(&指称))
+                    return "{\"node\":"+控制编码(已绑定->节点)+",\"unresolvedText\":null}";
+                const auto& 缺项=std::get<新名称描述指称>(指称);
+                return "{\"node\":null,\"unresolvedText\":"+控制JSON字符串(缺项.名称)+"}";
+            };
+            const auto* 值=std::get_if<新类型化表达值>(&谓项.值);
+            return {S::已读取,std::make_shared<const std::string>("{\"status\":\"ready\",\"ingressSequence\":"
+                +控制计数(查询.入站序号)+",\"message\":"+控制编码(消息->消息节点)
+                +",\"text\":"+控制JSON字符串(消息->UTF8正文)
+                +",\"unresolvedDemandMaterial\":{\"candidate\":"+控制编码(U.节点)
+                +",\"sourceStart\":"+控制计数(原消息键.原文起点)+",\"sourceEnd\":"+控制计数(原消息键.原文终点)
+                +",\"speaker\":"+控制编码(U.说话者)+",\"addressee\":"+控制编码(U.受话者)
+                +",\"target\":"+读指称(目标.主体)+",\"featureType\":"+读指称(谓项.特征类型)
+                +",\"integer\":"+(值 ? 控制JSON字符串(std::to_string(std::get<std::int64_t>(值->准确值))) : "null")
+                +",\"unit\":"+控制编码(值 ? std::optional{值->单位} : std::nullopt)
+                +",\"meaning\":null,\"demand\":null}}")};
+        }
+        if(网.状态==A::已采用 && 网.信息) {
+            const auto& U=*网.信息;
+            if(U.说话者!=角色.信息->说话者 || U.受话者!=角色.信息->受话者 || U.原文材料!=消息->正文材料节点)
+                return {};
+            const auto& 特征=当前_.世界事实.特征服务;
+            const auto 目标=语言.读取采用指定需求目标(U.节点,原消息键,特征);
+            if(目标.状态==A::前提已变化) return {S::待采集};
+            if(目标.状态!=A::已采用 || !目标.信息) return {};
+            const auto D=当前_.需求服务.查询接收认知来源需求({原消息键,U.节点},语言,特征);
+            using N=新需求操作状态;
+            if(D.状态==N::前提已变化 || D.状态==N::需求不存在) return {S::待采集};
+            if(D.状态!=N::已找到 || !D.信息 || !D.信息->已知目标 || !需求属于被认知需求(*D.信息))
+                return {};
+            const auto& 内容=U.网.内容项组;
+            const auto 根=std::ranges::find(内容,U.网.顶层项组.front().内容引用,&新含义内容项::编号);
+            const auto& 作用域=std::get<新内容算子>(根->内容);
+            const auto 子=std::ranges::find(内容,作用域.内容引用组.front(),&新含义内容项::编号);
+            const auto& 谓项=std::get<新特征值谓项>(std::get<新静态含义单元>(子->内容).谓项);
+            const auto 关系=关系概念类{}.读取首批特征取值身份();
+            if(关系.状态==统一关系状态::资源失败) return {};
+            if(关系.状态==统一关系状态::前提已变化) return {S::待采集};
+            if(!关系.身份 || 关系.身份!=谓项.统一关系->定义) return {};
+            const auto& T=*目标.信息;
+            const auto& 需求目标=*D.信息->已知目标;
+            return {S::已读取,std::make_shared<const std::string>("{\"status\":\"ready\",\"ingressSequence\":"
+                +控制计数(查询.入站序号)+",\"message\":"+控制编码(消息->消息节点)
+                +",\"text\":"+控制JSON字符串(消息->UTF8正文)
+                +",\"formalRecognizedDemand\":{\"sourceStart\":"+控制计数(原消息键.原文起点)
+                +",\"sourceEnd\":"+控制计数(原消息键.原文终点)+",\"sourcePath\":[]"
+                +",\"meaning\":"+控制编码(U.节点)+",\"scene\":"+控制编码(U.网.所属语言场景)
+                +",\"mode\":"+控制编码(根->所用知识组.front())
+                +",\"speaker\":"+控制编码(U.说话者)+",\"addressee\":"+控制编码(U.受话者)
+                +",\"holder\":"+控制编码(T.需求主体)+",\"requestee\":null"
+                +",\"target\":"+控制编码(T.目标存在)+",\"featureType\":"+控制编码(T.目标特征类型)
+                +",\"relation\":"+控制编码(谓项.统一关系->定义)
+                +",\"scope\":\"need-target\",\"integer\":"+(T.准确整数 ? 控制JSON字符串(*T.准确整数) : "null")
+                +",\"unit\":"+控制编码(T.单位)+",\"demand\":"+控制编码(D.信息->节点)
+                +",\"demandHolder\":"+控制编码(D.信息->需求主体存在节点)
+                +",\"demandTarget\":"+控制编码(需求目标.目标存在节点)
+                +",\"demandFeatureType\":"+控制编码(需求目标.目标特征类型概念节点)
+                +",\"domain\":"+控制编码(需求目标.目标值域概念节点)
+                +",\"comparison\":"+控制编码(需求目标.目标比较关系概念节点)
+                +",\"completeTarget\":"+控制布尔(D.信息->完整目标.has_value())+"}}")};
+        }
         std::string 正式请求JSON = "null";
         using U = 新语言含义采用状态;
         const auto 采用读取 = 语言.读取接收采用含义(原消息键,当前_.世界事实.特征服务);
@@ -5618,6 +5694,38 @@ static 新语言分界工程状态 初始化普通应用前置来源(新_语言�
         if (!目标域字段.类型根 || !取值登记.身份 || 取值读回.身份 != 取值登记.身份)
             throw std::logic_error("formal question relation or target-domain definition unavailable");
         登记关系补问组织知识(当前.世界事实.语言服务, *目标域字段.类型根, *取值读回.身份);
+        {
+            // 首个入站模式只登记词序、词项与含义角色，实际身份及值从当次原文取得。
+            auto& 世界=当前.世界事实;
+            const auto 中文=*当前.中文语言节点;
+            for(const auto* 固定词:{"需要","的","达到","。"}) {
+                const auto 词=世界.词服务.建立或取得词条({中文,严格UTF8字节精确规范化合同节点,固定词,{}});
+                if(!词.词条节点) throw std::logic_error("inbound demand mode word unavailable");
+            }
+            using R=新语言知识参数角色;
+            using K=新语言知识角色种类;
+            using C=新语言知识角色类别;
+            using W=新语言表达组成种类;
+            const std::string 版本="统一关系入站需求-v1";
+            const 新语言结构概念定义 结构{"SC-入站需求-准确值",新语言结构信息种类::需求,
+                新语言结构目的细目::陈述,新语言知识含义操作::需求描述,
+                {{"H",K::领域对象引用,R::主体,{C::存在}},{"E",K::领域对象引用,R::目标存在,{C::存在}},
+                 {"C",K::特征类型引用,R::特征类型,{C::正式特征类型}},{"V",K::准确值,R::特征值,{C::I64标量},true}}};
+            const auto 已登记=世界.语言服务.建立或取得结构概念(结构,版本);
+            if(已登记.状态!=新语言知识状态::已完成 || !已登记.信息)
+                throw std::logic_error("inbound demand structure registration failed");
+            新语言表达模式定义 模式;
+            模式.模式标识="需求陈述.目标准确值";
+            模式.槽位表={{"H"},{"E"},{"C"},{"V",true}};
+            模式.组成项组={{W::模式槽位,{},"H"},{W::固定词面,"需要",{}},
+                {W::模式槽位,{},"E"},{W::固定词面,"的",{}},
+                {W::模式槽位,{},"C"},{W::固定词面,"达到",{}},
+                {W::模式槽位,{},"V"},{W::固定词面,"。",{}}};
+            模式.映射组={{"H","H"},{"E","E"},{"C","C"},{"V","V"}};
+            const auto 结果=世界.语言服务.建立或取得表达模式(中文,已登记.信息->节点,模式,版本,世界.词服务);
+            if(结果.状态!=新语言知识状态::已完成 || !结果.信息)
+                throw std::logic_error("inbound demand mode registration failed");
+        }
         const auto& 支持定义 = 先天读回.信息->子类与支持定义;
         const auto 正式信息范围 = std::find_if(支持定义.begin(), 支持定义.end(),
             [](const auto& 项) { return 项.first == 405; });

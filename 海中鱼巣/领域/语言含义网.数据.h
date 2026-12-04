@@ -170,6 +170,11 @@ inline void 核验含义网结构(const 新语言含义网& 网,bool 模板=fals
     要求(项.contains(网.顶层项组.front().内容引用));
     const auto 根项=网.顶层项组.front().内容引用;
     要求((网.顶层项组.front().表达用途==新表达用途::招呼)==std::holds_alternative<新招呼含义单元>(项.at(根项)->内容));
+    const auto* 根算子=std::get_if<新内容算子>(&项.at(根项)->内容);
+    const bool 陈述目标=网.顶层项组.front().表达用途==新表达用途::陈述
+        && 根算子 && 根算子->种类==新内容算子种类::态度
+        && (根算子->态度种类==新态度种类::需要 || 根算子->态度种类==新态度种类::期望)
+        && 根算子->内容引用组.size()==1;
     std::map<std::int64_t,int> 路径;
     std::vector<std::int64_t> 查询作用域;
     std::function<void(std::int64_t,bool)> 检查;
@@ -211,8 +216,18 @@ inline void 核验含义网结构(const 新语言含义网& 网,bool 模板=fals
                 std::visit([&](const auto& p){using P=std::decay_t<decltype(p)>;
                     if constexpr(std::is_same_v<P,新特征值谓项>){
                         指称(p.特征类型,询问);值(p.值,询问);
-                        if(p.统一关系)要求(询问 && 有效(p.统一关系->定义)
-                            && (模板 || 有效(p.统一关系->单位)));
+                        if(p.统一关系){
+                            要求(有效(p.统一关系->定义));
+                            if(询问)要求(模板 || 有效(p.统一关系->单位));
+                            else {
+                                要求(陈述目标 && 根算子->内容引用组.front()==id);
+                                const auto* 绑定值=std::get_if<新类型化表达值>(&p.值);
+                                const auto* 指称值=std::get_if<新表达指称>(&p.值);
+                                const bool 明确未知=指称值 && std::holds_alternative<新明确未知>(*指称值);
+                                要求(明确未知 || (绑定值 && std::holds_alternative<std::int64_t>(绑定值->准确值)
+                                    && 有效(绑定值->单位) && 绑定值->单位==p.统一关系->单位));
+                            }
+                        }
                     }
                     else if constexpr(std::is_same_v<P,新概念归属谓项>)指称(p.概念,询问);
                     else 指称(p.另一指称,询问);
