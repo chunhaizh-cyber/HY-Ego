@@ -69,7 +69,8 @@ enum class 新需求来源类型 : std::int64_t {
     本能定义 = 1,
     任务子目标 = 2,
     外部服务要求 = 3,
-    行动请求 = 4
+    行动请求 = 4,
+    同源对方需求 = 5
 };
 
 enum class 新需求目标形式 : std::int64_t {
@@ -271,6 +272,7 @@ struct 新需求信息 final {
     std::optional<新行动请求承接来源> 行动请求来源{};
     // 仅补问需求（复合分解出的单字段内容目标）可有。
     std::optional<新补问需求答案> 补问答案;
+    std::optional<稳定编码> 同源原需求节点;
     friend bool operator==(const 新需求信息&, const 新需求信息&) = default;
 };
 
@@ -442,6 +444,7 @@ struct 新需求治理信息 final {
     // （内容来源记录）。只记录来源，不表示该节点已被采用为任何补问的答案。
     std::optional<稳定编码> 需求信息来源;
     std::optional<新同窗需求主体来源> 首次主体来源;
+    std::optional<稳定编码> 同源原需求节点;
     friend bool operator==(const 新需求治理信息&, const 新需求治理信息&) = default;
 };
 // 方案D（2026-11-12用户裁决）：先天需求下位概念的事实归属，由需求owner判定、不由本能写入。
@@ -1023,6 +1026,14 @@ public:
     新接收认知需求读取结果 查询接收认知来源需求(const 新接收认知来源键&) const noexcept;
     新接收认知需求读取结果 查询接收认知来源需求(const 新接收认知来源&,
         const 新_语言类&, const 新_特征类&) const noexcept;
+    新需求建立结果 建立或取得同源自我需求(const 新接收认知来源&,
+        稳定编码 原需求, 稳定编码 自我, 稳定编码 父需求,
+        const 新_语言类&, const 新_特征类&,
+        const std::optional<新需求目标定义>& 完善目标 = std::nullopt,
+        const std::vector<基础联合节点快照>& 父治理保护 = {},
+        std::optional<稳定编码> 父任务 = std::nullopt) noexcept;
+    新接收认知需求读取结果 读取同源自我需求来源(
+        稳定编码 自我需求, const 新_语言类&, const 新_特征类&) const noexcept;
     新被认知需求信息更新结果 更新被认知需求信息(const 新被认知需求信息更新请求&) noexcept;
     特征需求成员读取结果 读取需求集合成员身份(稳定编码) const noexcept override;
     特征需求引用读取结果 读取需求节点引用身份(稳定编码) const noexcept override;
@@ -1252,12 +1263,18 @@ private:
         const 新普通需求建立请求&, bool 允许任务子目标,
         std::optional<稳定编码> 初始服务要求确认,
         std::optional<稳定编码> 初始服务需求取得执行节点 = std::nullopt) noexcept;
+    struct 同源自我需求发布材料 final {
+        稳定编码 原需求, 自我;
+    };
+    新接收认知需求读取结果 读取同源对方原需求(
+        const 新接收认知来源&, 稳定编码 原需求, 稳定编码 自我,
+        const 新_语言类&, const 新_特征类&) const;
     新需求建立结果 建立或取得组合发布需求内部(const 新普通需求建立请求&,bool,
         const std::vector<基础联合节点快照>& 复合采用保护 = {},
         const 基础只读预期* 源前提 = nullptr,
         const 新词典归类需求来源* 词典来源 = nullptr,
         const 新前置词条归类需求来源* 前置来源 = nullptr,
-        bool 词条材料条件 = false) noexcept;
+        bool 词条材料条件 = false, const 同源自我需求发布材料* 同源 = nullptr) noexcept;
 
     新_特征值类& 特征值服务_;
     新_存在类& 存在服务_;
