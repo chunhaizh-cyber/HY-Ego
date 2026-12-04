@@ -98,7 +98,12 @@ struct 普通上下文作用域回收 final {
             装配失败阶段(装配.状态)};
     }
 
+    bool 验证生产身份入站 = false;
     if (选项.验证同窗需求主体) {
+        wchar_t 生产身份入站[2]{};
+        验证生产身份入站 = GetEnvironmentVariableW(
+            L"HY_EGO_VERIFY_IDENTITY_INBOUND_PRODUCTION", 生产身份入站, 2) == 1
+            && 生产身份入站[0] == L'1';
         wchar_t 受控水温[2]{};
         if (GetEnvironmentVariableW(L"HY_EGO_VERIFY_ISOLATED_WATER_TARGET",受控水温,2)==1
             && 受控水温[0]==L'1' && !准备同窗需求水温隔离验证())
@@ -128,7 +133,7 @@ struct 普通上下文作用域回收 final {
     }
 
     std::jthread 同窗主体验证;
-    if (选项.验证同窗需求主体) {
+    if (选项.验证同窗需求主体 && !验证生产身份入站) {
         同窗主体验证 = 启动同窗需求主体隔离验证();
         if (!同窗主体验证.joinable()) {
             (void)停止并回收普通应用治理线程();

@@ -153,6 +153,20 @@ static void 记录治理线程启动返回(const wchar_t* 线程名, const 线�
     } catch (...) { /* 不让观察改变原启动判断和失败回收。 */ }
 }
 
+static void 追踪指定接收(const 网页指定接收查询& 查询, const wchar_t* 阶段,
+    unsigned 状态 = 0, std::uint64_t 占用上行 = 0) noexcept {
+#ifdef HY_EGO_DEBUG_LOG_MAINLINE_PHASE
+    try {
+        (void)调试日志<调试切片::MAINLINE_PHASE>(L"同源接收读回", 阶段,
+            L"PID="+std::to_wstring(GetCurrentProcessId())+L" 上行="+std::to_wstring(查询.入站序号)
+            +L" 成文="+std::to_wstring(查询.成文 ? 1 : 0)
+            +L" 状态="+std::to_wstring(状态)+L" 占用上行="+std::to_wstring(占用上行));
+    } catch (...) {}
+#else
+    (void)查询; (void)阶段; (void)状态; (void)占用上行;
+#endif
+}
+
 struct 普通指定接收采集 final {
     std::shared_ptr<const 网页指定接收查询> 查询;
     std::optional<网页指定接收读回结果> 结果;
@@ -2258,22 +2272,29 @@ public:
         检查停止();
         auto& 外设 = 当前_.外设世界树;
         auto& 语言 = 当前_.世界事实.语言服务;
+        const auto 出点 = [&](S 状态, const wchar_t* 阶段, auto 所有者状态) -> 网页指定接收读回结果 {
+            追踪指定接收(查询, 阶段, static_cast<unsigned>(所有者状态));
+            return {状态};
+        };
         const auto 确认 = 外设.读取本次网页交互确认(查询.会话, 查询.对话框);
         if (确认.状态 == F::资源失败 || 确认.状态 == F::结构不一致 || 确认.状态 == F::未初始化)
-            return {};
+            return 出点(S::暂不可用,L"窗确认读取失败",确认.状态);
         if (确认.状态 != F::已完成 || !确认.确认 || !确认.场景 || !确认.窗口)
-            return {S::未找到};
+            return 出点(S::未找到,L"未找到确认窗",确认.状态);
         const 新外设消息来源键 来源{查询.会话, 查询.对话框, 新外设消息方向::接收, 查询.入站序号};
         const auto 消息 = 外设.查找消息(来源);
         检查停止();
         if (!消息 || 消息->来源 != 来源 || 消息->窗口节点 != *确认.窗口
             || 消息->场景节点 != *确认.场景
-            || 消息->正式记录时间.纳秒 < 确认.确认UTC纳秒) return {S::未找到};
+            || 消息->正式记录时间.纳秒 < 确认.确认UTC纳秒)
+            return 出点(S::未找到,L"未找到同窗同源原消息",0u);
 
         const auto 角色 = 语言.读取正式消息角色(消息->消息节点, 新外设消息方向::接收);
         检查停止();
-        if (角色.状态 == R::未找到 || 角色.状态 == R::材料未就绪) return {S::未找到};
-        if (角色.状态 != R::已完成 || !角色.信息) return {};
+        if (角色.状态 == R::未找到 || 角色.状态 == R::材料未就绪)
+            return 出点(S::未找到,L"消息角色未取得",角色.状态);
+        if (角色.状态 != R::已完成 || !角色.信息)
+            return 出点(S::暂不可用,L"消息角色读取失败",角色.状态);
         if (!角色.信息->事实 || !角色.信息->内部交互场景 || !角色.信息->说话者
             || !角色.信息->受话者 || 角色.信息->消息.来源 != 来源
             || 角色.信息->消息.窗口节点 != *确认.窗口) return {S::未找到};
@@ -2283,8 +2304,8 @@ public:
         const 新接收认知来源键 原消息键{消息->消息节点,0,长度,{}};
         using A=新语言含义采用状态;
         const auto 网=语言.读取接收需求含义(原消息键,true);
-        if(网.状态==A::前提已变化) return {S::待采集};
-        if(网.状态==A::资源失败) return {};
+        if(网.状态==A::前提已变化) return 出点(S::待采集,L"需求含义保护变化",网.状态);
+        if(网.状态==A::资源失败) return 出点(S::暂不可用,L"需求含义资源失败",网.状态);
         if(网.待决材料) {
             const auto& U=*网.待决材料;
             if(U.说话者!=角色.信息->说话者 || U.受话者!=角色.信息->受话者 || U.原文材料!=消息->正文材料节点)
@@ -2319,13 +2340,15 @@ public:
                 return {};
             const auto& 特征=当前_.世界事实.特征服务;
             const auto 目标=语言.读取采用指定需求目标(U.节点,原消息键,特征);
-            if(目标.状态==A::前提已变化) return {S::待采集};
-            if(目标.状态!=A::已采用 || !目标.信息) return {};
+            if(目标.状态==A::前提已变化) return 出点(S::待采集,L"需求目标保护变化",目标.状态);
+            if(目标.状态!=A::已采用 || !目标.信息)
+                return 出点(S::暂不可用,L"需求目标读取失败",目标.状态);
             const auto D=当前_.需求服务.查询接收认知来源需求({原消息键,U.节点},语言,特征);
             using N=新需求操作状态;
-            if(D.状态==N::前提已变化 || D.状态==N::需求不存在) return {S::待采集};
+            if(D.状态==N::前提已变化 || D.状态==N::需求不存在)
+                return 出点(S::待采集,L"同源需求尚未就绪",D.状态);
             if(D.状态!=N::已找到 || !D.信息 || !D.信息->已知目标 || !需求属于被认知需求(*D.信息))
-                return {};
+                return 出点(S::暂不可用,L"同源需求读取失败",D.状态);
             const auto& 内容=U.网.内容项组;
             const auto 根=std::ranges::find(内容,U.网.顶层项组.front().内容引用,&新含义内容项::编号);
             const auto& 作用域=std::get<新内容算子>(根->内容);
@@ -2337,6 +2360,26 @@ public:
             if(!关系.身份 || 关系.身份!=谓项.统一关系->定义) return {};
             const auto& T=*目标.信息;
             const auto& 需求目标=*D.信息->已知目标;
+            const auto 同窗 = 当前_.世界树.读取本窗身份认知(*角色.信息->内部交互场景);
+            std::optional<稳定编码> 当前服务对象;
+            if (当前_.装配结果 && 当前_.装配结果->自我
+                && 当前_.装配结果->自我->服务对象特征节点) {
+                const auto F = 特征.获取特征(*当前_.装配结果->自我->服务对象特征节点);
+                if (F && !F->上级特征节点 && F->当前值) {
+                    if (const auto* E = std::get_if<稳定编码>(&*F->当前值);
+                        E && 有效(*E) && std::ranges::find(F->历史不同值,*F->当前值) != F->历史不同值.end())
+                        当前服务对象 = *E;
+                }
+            }
+            const auto D主体 = D.信息->需求主体存在节点;
+            const bool 原主体同窗对应 = 同窗 && 同窗->原对端 == *角色.信息->说话者
+                && 同窗->原对端 == D主体 && 同窗->已知存在 == 当前服务对象;
+            const auto 主体对应 = R"(,"holderCorrespondence":{"originalSpeaker":)"+控制编码(角色.信息->说话者)
+                +R"(,"localCognition":)"+控制编码(同窗 ? std::optional{同窗->采用节点} : std::nullopt)
+                +R"(,"recognizedExistence":)"+控制编码(同窗 ? std::optional{同窗->已知存在} : std::nullopt)
+                +R"(,"registeredServiceObject":)"+控制编码(当前服务对象)
+                +R"(,"sameWindowCorrespondence":)"+控制布尔(原主体同窗对应)
+                +R"(,"exactDemandHolder":)"+控制布尔(D主体 == 当前服务对象)+"}";
             return {S::已读取,std::make_shared<const std::string>("{\"status\":\"ready\",\"ingressSequence\":"
                 +控制计数(查询.入站序号)+",\"message\":"+控制编码(消息->消息节点)
                 +",\"text\":"+控制JSON字符串(消息->UTF8正文)
@@ -2355,7 +2398,38 @@ public:
                 +",\"demandFeatureType\":"+控制编码(需求目标.目标特征类型概念节点)
                 +",\"domain\":"+控制编码(需求目标.目标值域概念节点)
                 +",\"comparison\":"+控制编码(需求目标.目标比较关系概念节点)
-                +",\"completeTarget\":"+控制布尔(D.信息->完整目标.has_value())+"}}")};
+                +",\"completeTarget\":"+控制布尔(D.信息->完整目标.has_value())+"}"+主体对应+"}")};
+        }
+        const auto 身份网 = 语言.读取接收身份含义(原消息键);
+        if (身份网.状态 == A::前提已变化) return 出点(S::待采集,L"身份含义保护变化",身份网.状态);
+        if (身份网.状态 == A::资源失败) return 出点(S::暂不可用,L"身份含义资源失败",身份网.状态);
+        if (身份网.状态 == A::已采用 && 身份网.信息) {
+            const auto& U = *身份网.信息;
+            if (U.说话者 != 角色.信息->说话者 || U.受话者 != 角色.信息->受话者
+                || U.原文材料 != 消息->正文材料节点) return {};
+            const auto& 项 = U.网.内容项组.front();
+            const auto& 单元 = std::get<新静态含义单元>(项.内容);
+            const auto& 谓项 = std::get<新同一指认谓项>(单元.谓项);
+            const auto 认知 = 当前_.世界树.读取本窗身份认知(*角色.信息->内部交互场景,消息->消息节点);
+            if (认知 && (认知->原对端 != U.说话者 || 认知->原角色 != 角色.信息->事实
+                || 认知->语言定义 != U.节点 || 消息->本窗身份自述语言定义 != U.节点))
+                return {S::待采集};
+            const auto 范围 = [](const 新含义原文范围& r) {
+                const auto 起点 = static_cast<std::uint64_t>(r.起始);
+                return "["+控制计数(起点)+","+控制计数(起点+static_cast<std::uint64_t>(r.长度))+"]";
+            };
+            return {S::已读取,std::make_shared<const std::string>(
+                R"({"status":"ready","ingressSequence":)"+控制计数(查询.入站序号)
+                +R"(,"message":)"+控制编码(消息->消息节点)+R"(,"text":)"+控制JSON字符串(消息->UTF8正文)
+                +R"(,"formalIdentity":{"meaning":)"+控制编码(U.节点)
+                +R"(,"scene":)"+控制编码(U.网.所属语言场景)+R"(,"mode":)"+控制编码(项.所用知识组.front())
+                +R"(,"speaker":)"+控制编码(U.说话者)+R"(,"addressee":)"+控制编码(U.受话者)
+                +R"(,"speakerTerm":)"+控制编码(std::get<新绑定指称>(单元.主体).节点)
+                +R"(,"nameTerm":)"+控制编码(std::get<新绑定指称>(谓项.另一指称).节点)
+                +R"(,"speakerRange":)"+范围(项.原文范围组[0])+R"(,"nameRange":)"+范围(项.原文范围组[1])
+                +R"(,"externalLink":)"+控制编码(消息->本窗身份自述语言定义)
+                +R"(,"cognition":)"+控制编码(认知 ? std::optional{认知->采用节点} : std::nullopt)
+                +R"(,"knownExistence":)"+控制编码(认知 ? std::optional{认知->已知存在} : std::nullopt)+"}}")};
         }
         std::string 正式请求JSON = "null";
         using U = 新语言含义采用状态;
@@ -2415,7 +2489,7 @@ public:
                     +控制计数(查询.入站序号)+",\"message\":"+控制编码(消息->消息节点)
                     +",\"formalActionAdoption\":"+正式请求JSON+"}")};
             const auto 答复=语言.按原消息读取整数答复(消息->消息节点);
-            if(!答复.信息) return {S::待采集};
+            if(!答复.信息) return 出点(S::待采集,L"该上行尚无可投影材料",正式.状态);
             const auto& A=*答复.信息;
             if(A.原文!=消息->UTF8正文 || A.结束标量!=长度) return {};
             return {S::已读取,std::make_shared<const std::string>("{\"status\":\"ready\",\"ingressSequence\":"+控制计数(查询.入站序号)
@@ -3228,6 +3302,7 @@ void 采集指定接收材料(普通应用上下文& 当前,
         结果 = {};
     }
 
+    追踪指定接收(*查询,L"正式投影采集完成",static_cast<unsigned>(结果.状态));
     std::lock_guard 锁(缓存->互斥);
     if (缓存->指定接收 && 缓存->指定接收->查询 == 查询)
         缓存->指定接收->结果 = std::move(结果);
@@ -5725,6 +5800,28 @@ static 新语言分界工程状态 初始化普通应用前置来源(新_语言�
             const auto 结果=世界.语言服务.建立或取得表达模式(中文,已登记.信息->节点,模式,版本,世界.词服务);
             if(结果.状态!=新语言知识状态::已完成 || !结果.信息)
                 throw std::logic_error("inbound demand mode registration failed");
+
+            const std::string 身份版本 = "统一关系入站身份-v1";
+            const auto 是 = 世界.词服务.建立或取得词条({中文,严格UTF8字节精确规范化合同节点,"是",{}});
+            if (!是.词条节点) throw std::logic_error("inbound identity mode word unavailable");
+            const 新语言结构概念定义 身份结构{"SC-入站-第一人称同一指认",新语言结构信息种类::同一指认,
+                新语言结构目的细目::陈述,新语言知识含义操作::身份自述,
+                {{"H",K::领域对象引用,R::主体,{C::存在}},{"E",K::领域对象引用,R::目标存在,{C::存在}}}};
+            const auto 身份登记 = 世界.语言服务.建立或取得结构概念(身份结构,身份版本);
+            if (身份登记.状态 != 新语言知识状态::已完成 || !身份登记.信息)
+                throw std::logic_error("inbound identity structure registration failed");
+            for (const bool 带句号 : {false,true}) {
+                新语言表达模式定义 身份模式;
+                身份模式.模式标识 = 带句号 ? "身份自述.有句号" : "身份自述.无句号";
+                身份模式.槽位表 = {{"H"},{"E"}};
+                身份模式.组成项组 = {{W::模式槽位,{},"H"},{W::固定词面,"是",{}},{W::模式槽位,{},"E"}};
+                if (带句号) 身份模式.组成项组.push_back({W::固定词面,"。",{}});
+                身份模式.映射组 = {{"H","H"},{"E","E"}};
+                const auto 登记 = 世界.语言服务.建立或取得表达模式(
+                    中文,身份登记.信息->节点,身份模式,身份版本,世界.词服务);
+                if (登记.状态 != 新语言知识状态::已完成 || !登记.信息)
+                    throw std::logic_error("inbound identity expression mode registration failed");
+            }
         }
         const auto& 支持定义 = 先天读回.信息->子类与支持定义;
         const auto 正式信息范围 = std::find_if(支持定义.begin(), 支持定义.end(),
@@ -7429,21 +7526,32 @@ bool 网页目标格式有效(const 网页对话框目标& 目标) noexcept {
         }, [缓存](网页指定接收查询 查询) -> 网页指定接收读回结果 {
             using S = 网页指定接收读回状态;
             try {
-                std::lock_guard 锁(缓存->互斥);
+                std::unique_lock 锁(缓存->互斥);
                 if (缓存->状态 == 网页控制快照状态::已停止) return {};
                 if (!缓存->入站后允许采集.load(std::memory_order_acquire)) return {S::未找到};
                 if (缓存->指定接收) {
                     const bool 同键 = *缓存->指定接收->查询 == 查询;
-                    if (!缓存->指定接收->结果) return {同键 ? S::待采集 : S::暂不可用};
+                    if (!缓存->指定接收->结果) {
+                        const auto 占用上行 = 缓存->指定接收->查询->入站序号;
+                        锁.unlock();
+                        const auto 状态 = 同键 ? S::待采集 : S::暂不可用;
+                        追踪指定接收(查询,同键 ? L"同键待完成" : L"异键占用",
+                            static_cast<unsigned>(状态),占用上行);
+                        return {状态};
+                    }
                     if (同键) {
                         const auto 结果 = std::move(*缓存->指定接收->结果);
                         缓存->指定接收.reset();
+                        锁.unlock();
+                        追踪指定接收(查询,L"交付正式投影",static_cast<unsigned>(结果.状态));
                         return 结果;
                     }
                 }
-                缓存->指定接收 = 普通指定接收采集{
-                    std::make_shared<const 网页指定接收查询>(std::move(查询)), {}};
+                const auto 在途 = std::make_shared<const 网页指定接收查询>(std::move(查询));
+                缓存->指定接收 = 普通指定接收采集{在途, {}};
                 缓存->唤醒.notify_all();
+                锁.unlock();
+                追踪指定接收(*在途,L"入队",static_cast<unsigned>(S::待采集));
                 return {S::待采集};
             } catch (const std::bad_alloc&) {
                 return {};

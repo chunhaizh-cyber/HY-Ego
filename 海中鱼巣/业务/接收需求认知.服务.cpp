@@ -730,6 +730,196 @@ struct 接收入站需求 final {
     return {{{},会话.语言,来源.固定文本材料,H,*角色.信息->受话者,来源.来源,std::move(网)},std::move(保护)};
 }
 
+
+bool 是身份专名语段(std::string_view 语段) {
+    constexpr std::string_view 分界组[]{"。","，","、","；","：","！","？",".",",",";","!","?","\r","\n"};
+    constexpr std::string_view 问句词尾[]{"吗","么","呢","吧","嘛"};
+    return !语段.empty() && std::ranges::none_of(分界组,[&](auto 字){ return 语段.find(字)!=std::string_view::npos; })
+        && std::ranges::none_of(问句词尾,[&](auto 字){ return 语段.ends_with(字); });
+}
+
+void 并入身份节点保护(std::vector<基础联合节点快照>& 保护, std::vector<稳定编码> 节点组) {
+    std::sort(节点组.begin(),节点组.end());
+    节点组.erase(std::unique(节点组.begin(),节点组.end()),节点组.end());
+    const auto 批=全局基础数据集.查询节点组完整结构(节点组);
+    using S=基础结构操作状态;
+    if(批.状态==S::资源失败) 资源();
+    if(批.状态==S::节点不存在) 漂移();
+    if(批.状态!=S::已完成 || 批.节点组.size()!=节点组.size())
+        throw std::logic_error("identity evidence batch unavailable");
+    for(const auto& 项:批.节点组) {
+        if(!项.快照) 漂移();
+        并保护(保护,{*项.快照});
+    }
+}
+
+std::optional<接收入站需求> 解释首批接收身份(认知依赖& d,const 接收需求认知会话语境& 会话,
+    const 新语言前置来源信息& 来源,std::stop_token 停止) {
+    if(!可读取无上下文外层共指(来源.固定UTF8原文)) return {};
+    using K=新语言知识状态;
+    const auto 核知识=[](K 状态) {
+        if(状态==K::工程未完成) 资源();
+        if(状态==K::读取漂移) 漂移();
+        if(状态!=K::已完成) throw std::logic_error("identity language knowledge read failed");
+    };
+    const auto 模式组=d.语言.枚举全部表达模式(会话.语言,d.词);
+    核知识(模式组.状态);
+    const 新语言表达模式信息* 选定模式=nullptr;
+    std::optional<新语言结构概念定义> 选定结构;
+    入站语段组 语段;
+    for(const auto& 模式:模式组.信息组) {
+        if(模式.定义.实现知识节点) continue;
+        const auto 结构=d.语言.获取结构概念(模式.结构概念节点);
+        核知识(结构.状态);
+        if(!结构.信息) throw std::logic_error("identity language concept missing");
+        const auto& 定义=结构.信息->定义;
+        if(定义.种类!=新语言结构信息种类::同一指认 || 定义.细目!=新语言结构目的细目::陈述
+            || 定义.操作!=新语言知识含义操作::身份自述) continue;
+        for(auto& 匹配:匹配需求表达模式(来源.固定UTF8原文,模式.定义,定义,停止)) {
+            if(!匹配.contains(入站角色::主体) || !匹配.contains(入站角色::目标存在)
+                || !是身份专名语段(匹配.at(入站角色::目标存在))) continue;
+            if(选定模式) throw 推进中断{阶段::对象未决,"正式身份模式存在多个匹配"};
+            选定模式=&模式;
+            选定结构=定义;
+            语段=std::move(匹配);
+        }
+    }
+    if(!选定模式) return {};
+    const auto 主体=读入站名称(d,会话.语言,语段.at(入站角色::主体));
+    if(主体.候选组.size()!=1) return {};
+    const auto* 指代=std::get_if<指代名称关系信息>(&主体.候选组.front());
+    if(!指代 || 指代->概念.定义.规则!=指代声明规则::作用域说话者) return {};
+
+    const auto M=来源.来源.接收消息节点;
+    const auto 角色=d.语言.读取正式消息角色(M,新外设消息方向::接收);
+    using R=新接收指代调用状态;
+    if(角色.状态==R::资源失败) 资源();
+    if(角色.状态==R::前提已变化) 漂移();
+    if(角色.状态==R::结构不一致) throw std::logic_error("identity message role evidence inconsistent");
+    if(角色.状态!=R::已完成 || !角色.信息 || !角色.信息->事实 || !角色.信息->内部交互场景
+        || !角色.信息->说话者 || !角色.信息->受话者)
+        throw 推进中断{阶段::语言解释待完善,"等待原消息的正式说话者及受话者"};
+    if(角色.信息->消息.来源.公开宿主会话!=会话.公开宿主会话
+        || 角色.信息->受话者!=会话.已绑定自我 || 角色.信息->受话者==角色.信息->说话者)
+        throw 推进中断{阶段::非本次人类需求,"原消息角色不属于本次会话"};
+
+    const auto 取范围=[&](入站角色 参数) {
+        const auto 文本=语段.at(参数);
+        const auto 偏移=static_cast<std::size_t>(文本.data()-来源.固定UTF8原文.data());
+        const auto 起点=偏移==0 ? 0 : 标量数(来源.固定UTF8原文.substr(0,偏移));
+        const auto 长度=标量数(std::string(文本));
+        return 新含义原文范围{static_cast<std::int64_t>(起点),static_cast<std::int64_t>(长度)};
+    };
+    const auto 主语范围=取范围(入站角色::主体);
+    const auto 专名范围=取范围(入站角色::目标存在);
+    using S=新来源子场景状态;
+    const auto 场景=d.语言世界.建立或取得接收来源场景(M);
+    if(场景.状态==S::资源失败) 资源();
+    if(场景.状态==S::前提已变化) 漂移();
+    if(!场景.信息) throw std::logic_error("identity source scene missing");
+    const auto 建取局部端=[&](const 新含义原文范围& 范围) {
+        检查认知停止(停止);
+        const auto 局部=d.语言世界.建立或取得接收局部对象(来源,
+            static_cast<std::uint64_t>(范围.起始),static_cast<std::uint64_t>(范围.起始+范围.长度),选定模式->节点);
+        if(局部.状态==S::资源失败) 资源();
+        if(局部.状态==S::前提已变化) 漂移();
+        if(!局部.信息 || 局部.信息->场景!=场景.信息->场景节点)
+            throw 推进中断{阶段::对象未决,"正式身份材料缺少本次语言局部端"};
+        return 局部.信息->存在;
+    };
+    const auto 主语=建取局部端(主语范围);
+    const auto 专名=建取局部端(专名范围);
+    if(主语==专名) throw std::logic_error("identity meanings share distinct role endpoint");
+
+    auto 保护=主体.完整保护;
+    auto 节点组=选定模式->固定词条节点组;
+    for(const auto 节点:{选定模式->节点,选定模式->结构概念节点,来源.节点,
+            场景.信息->场景节点,主语,专名,*角色.信息->事实})
+        节点组.push_back(节点);
+    并入身份节点保护(保护,std::move(节点组));
+    const auto 模式复读=d.语言.获取表达模式(选定模式->节点,d.词);
+    const auto 结构复读=d.语言.获取结构概念(选定模式->结构概念节点);
+    核知识(模式复读.状态);
+    核知识(结构复读.状态);
+    if(!模式复读.信息 || !结构复读.信息 || 模式复读.信息->结构概念节点!=选定模式->结构概念节点
+        || 模式复读.信息->定义!=选定模式->定义 || 模式复读.信息->固定词条节点组!=选定模式->固定词条节点组
+        || 结构复读.信息->定义!=*选定结构) 漂移();
+
+    新语言含义网 网;
+    网.所属语言场景=场景.信息->场景节点;
+    网.顶层项组.push_back({{},新表达用途::陈述,0});
+    新静态含义单元 指认{新绑定指称{新指称类别::存在,主语,{}},
+        新同一指认谓项{新绑定指称{新指称类别::存在,专名,{}}},{},{}};
+    网.内容项组.push_back({0,std::move(指认),{主语范围,专名范围},{选定模式->节点},{}});
+    return 接收入站需求{{{},会话.语言,来源.固定文本材料,*角色.信息->说话者,*角色.信息->受话者,
+        来源.来源,std::move(网)},std::move(保护)};
+}
+
+
+struct 接收身份语言读据 final {
+    稳定编码 定义, 语言节点, 原文材料, 来源场景, 主语, 专名, 说话者, 受话者;
+    std::uint64_t 专名起点, 专名终点;
+    std::vector<基础联合节点快照> 保护;
+};
+
+新语言分界调用结果<接收身份语言读据> 读取接收身份语言读据(
+    const 认知依赖& d,const 新接收认知来源键& 键) {
+    using A=新语言含义采用状态;
+    using L=新语言分界工程状态;
+    using S=新来源子场景状态;
+    auto 读=d.语言.读取接收身份含义(键);
+    if(读.状态==A::未找到) return {L::未找到};
+    if(读.状态==A::资源失败) return {L::资源失败};
+    if(读.状态==A::前提已变化) return {L::前提已变化};
+    if((读.状态!=A::已采用 && 读.状态!=A::精确重复) || !读.信息) return {L::输入拒绝};
+    const auto& 采用=*读.信息;
+    const auto& 网=采用.网;
+    if(采用.来源!=键 || 网.身份!=采用.节点 || !网.所属语言场景
+        || 网.顶层项组.size()!=1 || 网.顶层项组.front().表达用途!=新表达用途::陈述
+        || 网.内容项组.size()!=1) return {L::输入拒绝};
+    const auto& 内容=网.内容项组.front();
+    const auto* 静态=std::get_if<新静态含义单元>(&内容.内容);
+    if(!静态 || 静态->时间 || 静态->范围 || 网.顶层项组.front().内容引用!=内容.编号
+        || 内容.原文范围组.size()!=2 || 内容.所用知识组.size()!=1)
+        return {L::输入拒绝};
+    const auto* 同一=std::get_if<新同一指认谓项>(&静态->谓项);
+    const auto* 主语=std::get_if<新绑定指称>(&静态->主体);
+    const auto* 专名=同一 ? std::get_if<新绑定指称>(&同一->另一指称) : nullptr;
+    if(!主语 || !专名 || 主语->节点==专名->节点
+        || 主语->类别!=新指称类别::存在 || 专名->类别!=新指称类别::存在)
+        return {L::输入拒绝};
+    const auto& 主语范围=内容.原文范围组.front();
+    const auto& 专名范围=内容.原文范围组.back();
+    const auto 末=[](const 新含义原文范围& x) {
+        return static_cast<std::uint64_t>(x.起始)+static_cast<std::uint64_t>(x.长度);
+    };
+    if(主语范围.起始<0 || 主语范围.长度<=0 || 专名范围.起始<0 || 专名范围.长度<=0
+        || 末(主语范围)>static_cast<std::uint64_t>(专名范围.起始) || 末(专名范围)>键.原文终点)
+        return {L::输入拒绝};
+
+    const auto 前置=d.语言.读取前置来源(键,d.外设);
+    if(前置.状态==L::资源失败) return {L::资源失败};
+    if(前置.状态!=L::已完成 || !前置.信息 || 前置.信息->固定文本材料!=采用.原文材料)
+        return {L::前提已变化};
+    const auto 对象=d.语言世界.读取接收局部对象组(键.接收消息节点);
+    if(对象.状态==S::资源失败) return {L::资源失败};
+    if(对象.状态!=S::已存在) return {L::前提已变化};
+    const auto 模式=内容.所用知识组.front();
+    const auto 同局部端=[&](稳定编码 E,const 新含义原文范围& 范围) {
+        return std::ranges::count_if(对象.对象组,[&](const auto& 项){
+            return 项.场景==*网.所属语言场景 && 项.存在==E && 项.声明.前置来源==前置.信息->节点
+                && 项.声明.构式==模式 && 项.声明.起始标量==static_cast<std::uint64_t>(范围.起始)
+                && 项.声明.结束标量==末(范围);
+        })==1;
+    };
+    if(!同局部端(主语->节点,主语范围) || !同局部端(专名->节点,专名范围))
+        return {L::输入拒绝};
+
+    并入身份节点保护(读.完整保护,{采用.节点,前置.信息->节点,*网.所属语言场景,模式,主语->节点,专名->节点});
+    return {L::已完成,接收身份语言读据{采用.节点,采用.语言,采用.原文材料,*网.所属语言场景,
+        主语->节点,专名->节点,采用.说话者,采用.受话者,static_cast<std::uint64_t>(专名范围.起始),末(专名范围),std::move(读.完整保护)}};
+}
+
 新部分服务要求目标 取入站需求目标(认知依赖& d,const 新语言需求目标投影& P) {
     using C=特征概念规则状态;
     新部分服务要求目标 目标{P.目标存在,P.目标特征类型};
@@ -1476,112 +1666,97 @@ void 接收需求认知服务::封存会话(std::string_view c) noexcept {
         }}
     catch(...){工程异常终止(HY_EGO_WIDEN(__FILE__),__LINE__,L"封存接收认知会话",L"接收认知会话封存发生工程异常。");}
 }
+
 bool 接收需求认知服务::读取本窗身份认知材料(const 新接收认知来源键& 键, 稳定编码 自我,
     const 新_世界树类& 世界, 新本窗身份认知材料& 结果, std::stop_token 停止) {
     using L = 新语言分界工程状态;
     using R = 新接收指代调用状态;
     using F = 新外设事实状态;
     using N = 概念名称关系查询状态;
-    using C = 新语言知识角色类别;
-    using O = 新语言知识含义操作;
-    using P = 新语言知识参数角色;
-    using B = 基础结构操作状态;
     if (停止.stop_requested()) return false;
     auto& d = 实现_->依赖;
-    const auto 解释 = d.语言.读取接收语言解释(键,d.语言世界,d.外设);
-    if (解释.状态 == L::未找到 || 解释.状态 == L::材料未就绪 || 解释.状态 == L::前提已变化) return false;
-    if (解释.状态 == L::资源失败) throw std::bad_alloc{};
-    if (解释.状态 != L::已完成 || !解释.信息) throw std::logic_error("cognition source interpretation could not be read");
-    const auto& 语言 = *解释.信息;
-    const auto 自述 = [](const auto& 句) { return 句.静态结构 && 句.静态结构->操作 == O::身份自述; };
-    if (std::ranges::count_if(语言.内容.句段组,自述) != 1) return false;
-    const auto& 句 = *std::ranges::find_if(语言.内容.句段组,自述);
-    const auto& 结构 = *句.静态结构;
-    const auto 角色 = d.语言.读取正式消息角色(键.接收消息节点,新外设消息方向::接收);
-    if (角色.状态 == R::资源失败) throw std::bad_alloc{};
-    if (角色.状态 == R::结构不一致) throw std::logic_error("cognition original role evidence is corrupt");
-    if (角色.状态 != R::已完成 || !角色.信息 || !角色.信息->内部交互场景
-        || !角色.信息->说话者 || !角色.信息->事实 || 角色.信息->受话者 != 自我) return false;
-    const auto& 源 = *角色.信息;
-    const auto 根 = 世界.获取世界树根场景();
-    if (!根) return false;
-    const auto 场景组 = 世界.读取正式临时交互场景();
-    const auto 场景 = std::ranges::find_if(场景组,[&](const auto& 项) {
-        return 项.场景 == *源.内部交互场景 && 项.本窗对端 == *源.说话者 && 项.自我 == 自我
-            && 项.来源.外设场景 == 源.消息.场景节点 && 项.来源.外设窗口 == 源.消息.窗口节点;
-    });
-    if (场景 == 场景组.end()) return false;
+    try {
+        const auto 自述 = 读取接收身份语言读据(d,键);
+        if (自述.状态 == L::资源失败) throw std::bad_alloc{};
+        if (自述.状态 != L::已完成 || !自述.信息) return false;
+        const auto& 语言 = *自述.信息;
+        const auto 角色 = d.语言.读取正式消息角色(键.接收消息节点,新外设消息方向::接收);
+        if (角色.状态 == R::资源失败) throw std::bad_alloc{};
+        if (角色.状态 == R::结构不一致) throw std::logic_error("cognition original role evidence is corrupt");
+        if (角色.状态 != R::已完成 || !角色.信息 || !角色.信息->内部交互场景 || !角色.信息->事实
+            || 角色.信息->说话者 != 语言.说话者 || 角色.信息->受话者 != 语言.受话者
+            || 语言.受话者 != 自我) return false;
+        const auto& 源 = *角色.信息;
+        const auto 根 = 世界.获取世界树根场景();
+        if (!根) return false;
+        const auto 场景组 = 世界.读取正式临时交互场景();
+        const auto 场景 = std::ranges::find_if(场景组,[&](const auto& 项) {
+            return 项.场景 == *源.内部交互场景 && 项.本窗对端 == 语言.说话者 && 项.自我 == 自我
+                && 项.来源.外设场景 == 源.消息.场景节点 && 项.来源.外设窗口 == 源.消息.窗口节点;
+        });
+        if (场景 == 场景组.end()) return false;
 
-    const auto 对象 = d.语言世界.读取接收局部对象组(键.接收消息节点);
-    if (对象.状态 == 新来源子场景状态::资源失败) throw std::bad_alloc{};
-    if (对象.状态 == 新来源子场景状态::前提已变化) return false;
-    if (对象.状态 != 新来源子场景状态::已存在) throw std::logic_error("cognition language endpoints are unavailable");
-    std::vector<稳定编码> 证明节点{语言.解释定义节点,语言.记录节点,*源.事实};
-    for (const auto& 项 : 结构.角色组) {
-        const auto* e = 项.值 ? std::get_if<语言图引用值>(&*项.值) : nullptr;
-        if (!e || e->类别 != C::存在 || e->来源概念 || e->选用名称关系
-            || std::ranges::count_if(对象.对象组,[&](const auto& obj) {
-                return obj.场景 == 语言.内容.来源场景 && obj.存在 == e->节点
-                    && obj.声明.前置来源 == 语言.内容.前置来源 && obj.声明.构式 == 结构.所用构式
-                    && obj.声明.起始标量 == 项.起始标量 && obj.声明.结束标量 == 项.结束标量;
-            }) != 1) throw std::logic_error("cognition language endpoint proof is not local to the original message");
-        证明节点.push_back(e->节点);
-    }
-    const auto 快照 = 全局基础数据集.查询节点组完整结构(证明节点);
-    if (快照.状态 == B::资源失败) throw std::bad_alloc{};
-    if (快照.状态 != B::已完成) return false;
-    std::vector<基础联合节点快照> 语言保护;
-    for (const auto& 项 : 快照.节点组) {
-        if (!项.快照) return false;
-        语言保护.push_back(*项.快照);
-    }
-    const auto 关联 = d.外设.关联源窗身份自述定义(源.消息,场景->来源.确认,语言.解释定义节点,语言保护);
-    if (关联 == F::资源失败) throw std::bad_alloc{};
-    if (关联 == F::结构不一致) throw std::logic_error("peripheral identity source link publication failed");
-    if (关联 != F::已完成) return false;
-    const auto 外设 = d.外设.读取消息保护(键.接收消息节点);
-    if (外设.状态 == F::资源失败) throw std::bad_alloc{};
-    if (外设.状态 != F::已完成 || !外设.消息
-        || 外设.消息->本窗身份自述语言定义 != 语言.解释定义节点) return false;
+        const auto 原文 = 语言场景转换内部::解码语言场景原文(源.消息.UTF8正文);
+        if (!原文) throw std::logic_error("cognition source is not UTF-8");
+        const auto 词面 = 语言场景转换内部::读取语言场景原文范围(*原文,{语言.专名起点,语言.专名终点});
+        if (源.消息.正文材料节点 != 语言.原文材料) return false;
+        const auto W = d.词.按规范化词面查询保护(语言.语言节点,严格UTF8字节精确规范化合同节点,词面);
+        if (W.状态 == 新词条保护状态::资源失败) throw std::bad_alloc{};
+        if (W.状态 != 新词条保护状态::已读取 || !W.信息) return false;
+        const auto 名称 = d.名称.读取词条名称候选保护(W.信息->节点);
+        if (名称.状态 == N::资源失败) throw std::bad_alloc{};
+        if (名称.状态 == N::结构不一致 || 名称.状态 == N::工程未完成)
+            throw std::logic_error("cognition name owner could not read candidates");
+        if (名称.状态 != N::已找到) return false;
+        接收专名读取器 读取(d,*根,停止);
+        std::optional<稳定编码> 已有, 名称证明;
+        std::vector<基础联合节点快照> 名称保护;
+        并保护(名称保护,W.完整保护);
+        并保护(名称保护,名称.完整保护);
+        for (const auto& 候选 : 名称.候选组) {
+            const auto* 普通 = std::get_if<概念名称关系信息>(&候选);
+            if (!普通 || !d.存在概念.是存在概念节点(普通->概念节点)) continue;
+            const auto 专名 = 读取.读(普通->概念节点,{语言.专名起点,语言.专名终点});
+            if (专名.状态 == 语言图专名绑定状态::资源失败) throw std::bad_alloc{};
+            if (专名.状态 == 语言图专名绑定状态::前提已变化) return false;
+            并保护(名称保护,专名.保护);
+            if (专名.状态 != 语言图专名绑定状态::已绑定 || !专名.身份) continue;
+            if (已有 && *已有 != 专名.身份->存在节点) return false;
+            if (!已有) 名称证明 = 普通->节点;
+            已有 = 专名.身份->存在节点;
+        }
+        if (!已有 || !名称证明 || 停止.stop_requested()) return false;
+        if (语言.说话者 != *已有 && d.现实场景.存在属于场景范围(*根,语言.说话者)) return false;
 
-    const auto 目标 = std::ranges::find(结构.角色组,P::目标存在,&接收语言已解释角色::参数);
-    if (目标 == 结构.角色组.end()) throw std::logic_error("cognition has no source name role");
-    const auto 原文 = 语言场景转换内部::解码语言场景原文(外设.消息->UTF8正文);
-    if (!原文) throw std::logic_error("cognition source is not UTF-8");
-    const auto 词面 = 语言场景转换内部::读取语言场景原文范围(*原文,{目标->起始标量,目标->结束标量});
-    const auto W = d.词.按规范化词面查询保护(语言.内容.语言节点,严格UTF8字节精确规范化合同节点,词面);
-    if (W.状态 == 新词条保护状态::资源失败) throw std::bad_alloc{};
-    if (W.状态 != 新词条保护状态::已读取 || !W.信息) return false;
-    const auto 名称 = d.名称.读取词条名称候选保护(W.信息->节点);
-    if (名称.状态 == N::资源失败) throw std::bad_alloc{};
-    if (名称.状态 == N::结构不一致 || 名称.状态 == N::工程未完成)
-        throw std::logic_error("cognition name owner could not read candidates");
-    if (名称.状态 != N::已找到) return false;
-    接收专名读取器 读取(d,*根,停止);
-    std::optional<稳定编码> 已有, 名称证明;
-    std::vector<基础联合节点快照> 保护 = std::move(语言保护);
-    并保护(保护,外设.完整保护);
-    并保护(保护,W.完整保护);
-    并保护(保护,名称.完整保护);
-    for (const auto& 候选 : 名称.候选组) {
-        const auto* 普通 = std::get_if<概念名称关系信息>(&候选);
-        if (!普通) continue;
-        if (!d.存在概念.是存在概念节点(普通->概念节点)) continue;
-        const auto 专名 = 读取.读(普通->概念节点,{目标->起始标量,目标->结束标量});
-        if (专名.状态 == 语言图专名绑定状态::资源失败) throw std::bad_alloc{};
-        if (专名.状态 == 语言图专名绑定状态::前提已变化) return false;
-        并保护(保护,专名.保护);
-        if (专名.状态 != 语言图专名绑定状态::已绑定 || !专名.身份) continue;
-        if (已有 && *已有 != 专名.身份->存在节点) return false;
-        if (!已有) 名称证明 = 普通->节点;
-        已有 = 专名.身份->存在节点;
+        auto 关联保护=语言.保护;
+        并入身份节点保护(关联保护,{*源.事实});
+        // 外设关联入口自行取得原消息保护。
+        std::erase_if(关联保护,[&](const auto& 项){return 项.结构.节点.编码==键.接收消息节点;});
+        const auto 关联 = d.外设.关联源窗身份自述定义(源.消息,场景->来源.确认,语言.定义,std::move(关联保护));
+        if (关联 == F::资源失败) throw std::bad_alloc{};
+        if (关联 == F::结构不一致) throw std::logic_error("peripheral identity source link publication failed");
+        if (关联 != F::已完成) return false;
+        const auto 外设 = d.外设.读取消息保护(键.接收消息节点);
+        if (外设.状态 == F::资源失败) throw std::bad_alloc{};
+        if (外设.状态 != F::已完成 || !外设.消息 || !同消息(*外设.消息,源.消息)
+            || 外设.消息->本窗身份自述语言定义 != 语言.定义) return false;
+
+        // 原消息关联为定义新增入向引用，使用关联后重读的身份与来源保护。
+        auto 重读 = 读取接收身份语言读据(d,键);
+        if (重读.状态 == L::资源失败) throw std::bad_alloc{};
+        if (重读.状态 != L::已完成 || !重读.信息 || 重读.信息->定义 != 语言.定义
+            || 重读.信息->主语 != 语言.主语 || 重读.信息->专名 != 语言.专名) return false;
+        auto 保护 = std::move(重读.信息->保护);
+        并保护(保护,外设.完整保护);
+        并保护(保护,名称保护);
+        并入身份节点保护(保护,{*源.事实});
+        结果 = {{ {},场景->场景,语言.说话者,*已有,键.接收消息节点,*源.事实,语言.定义,*名称证明},
+            场景->来源,std::move(保护)};
+        return true;
+    } catch (const 推进中断& 失败) {
+        if (失败.状态 == 阶段::资源延后) throw std::bad_alloc{};
+        return false;
     }
-    if (!已有 || !名称证明 || 停止.stop_requested()) return false;
-    // 已有实际身份与本次自述冲突时，保留此前可知的更强依据。
-    if (*源.说话者 != *已有 && d.现实场景.存在属于场景范围(*根,*源.说话者)) return false;
-    结果 = {{ {},场景->场景,*源.说话者,*已有,键.接收消息节点,*源.事实,语言.解释定义节点,*名称证明},
-        场景->来源,std::move(保护)};
-    return true;
 }
 
 新语言分界调用结果<本窗自述对象对应> 接收需求认知服务::读取本窗自述对象对应(
@@ -1613,6 +1788,36 @@ bool 接收需求认知服务::读取本窗身份认知材料(const 新接收认
             || 角色.信息->消息.场景节点 != 外设.消息->场景节点)
             return {L::前提已变化};
 
+
+        auto 统一 = 读取接收身份语言读据(d,键);
+        if (统一.状态 != L::未找到) {
+            if (统一.状态 != L::已完成) return {统一.状态};
+            if (!统一.信息 || 统一.信息->定义 != 认知->语言定义
+                || 统一.信息->原文材料 != 外设.消息->正文材料节点
+                || 统一.信息->说话者 != 认知->原对端 || 统一.信息->受话者 != *角色.信息->受话者
+                || 统一.信息->专名 == 认知->已知存在 || 统一.信息->专名 == 认知->原对端)
+                return {L::输入拒绝};
+            const auto 根 = 世界.获取世界树根场景();
+            if (!根) return {L::前提已变化};
+            const auto 范围 = d.现实场景.读取指定场景范围保护(*根);
+            using S = 新场景范围成员读取状态;
+            if (范围.范围.状态 == S::资源失败) return {L::资源失败};
+            const auto& 成员=范围.范围.范围成员存在组;
+            if (范围.范围.状态 != S::已完成 || std::ranges::find(成员,认知->已知存在)==成员.end())
+                return {L::前提已变化};
+            auto 保护=std::move(统一.信息->保护);
+            并保护(保护,外设.完整保护);
+            并保护(保护,范围.完整保护);
+            并入身份节点保护(保护,{键.接收消息节点,内部场景,认知->采用节点,认知->原角色,
+                认知->原对端,认知->已知存在,认知->名称关系});
+            const auto 再读=世界.读取本窗身份认知(内部场景,键.接收消息节点);
+            if (!再读 || 再读->采用节点!=认知->采用节点) return {L::前提已变化};
+            return {L::已完成,本窗自述对象对应{键.接收消息节点,统一.信息->来源场景,
+                认知->语言定义,统一.信息->专名,统一.信息->专名起点,统一.信息->专名终点,内部场景,
+                认知->已知存在,认知->采用节点,认知->原角色,std::move(保护)}};
+        }
+
+        // 已由原外设消息及历史采用锚定的旧解释，只在独立读回时保留。
         const auto 解释 = d.语言.读取接收语言解释(键, d.语言世界, d.外设);
         if (解释.状态 != L::已完成) return {解释.状态};
         if (!解释.信息 || 解释.信息->解释定义节点 != 认知->语言定义)
@@ -1669,8 +1874,8 @@ bool 接收需求认知服务::读取本窗身份认知材料(const 新接收认
         return {L::已完成, 本窗自述对象对应{键.接收消息节点, 内容.来源场景,
             认知->语言定义, 对象->节点, 目标.起始标量, 目标.结束标量, 内部场景,
             认知->已知存在, 认知->采用节点, 认知->原角色, std::move(保护)}};
-    } catch (const 推进中断&) {
-        return {L::前提已变化};
+    } catch (const 推进中断& 失败) {
+        return {失败.状态==阶段::资源延后 ? L::资源失败 : L::前提已变化};
     } catch (const std::bad_alloc&) {
         return {L::资源失败};
     }
@@ -2429,8 +2634,35 @@ std::optional<接收需求认知观察> 接收需求认知服务::推进一次(s
         const auto& k=固定来源.来源;
         if(stop.stop_requested())throw 推进中断{阶段::停止未完成,"停止前保留已接纳消息"};
         out.被动解释来源=k;
-        进入步骤("读取或采用正式需求含义");
         using A=新语言含义采用状态;
+        进入步骤("读取或保存正式身份含义");
+        auto 身份=d.语言.读取接收身份含义(k);
+        bool 身份材料适用=身份.状态!=A::未找到;
+        if(!身份材料适用) {
+            if(auto 候选=解释首批接收身份(d,context,固定来源,stop)) {
+                身份材料适用=true;
+                身份=d.语言.建立或取得接收身份含义(候选->含义,候选->保护,d.语言世界,d.词);
+            }
+        }
+        if(身份材料适用) {
+            if(身份.状态==A::资源失败) 资源();
+            if(身份.状态==A::前提已变化) 漂移();
+            if((身份.状态!=A::已采用 && 身份.状态!=A::精确重复) || !身份.信息
+                || 身份.信息->来源!=k || !身份.信息->网.所属语言场景)
+                throw 推进中断{阶段::对象未决,"同源身份材料未完整发表"};
+            out.U=身份.信息->节点;
+            out.H=身份.信息->说话者;
+            out.S=身份.信息->网.所属语言场景;
+            out.阶段=阶段::已保存场景信息;
+            out.原因="已独立读回同源身份主张，待自我核验";
+            work.观察=out;
+            work.终结=true;
+            if(!提交进度()) return {};
+            保存观察(out);
+            return out;
+        }
+
+        进入步骤("读取或采用正式需求含义");
         auto U=d.语言.读取接收需求含义(k);
         if(U.状态==A::未找到) {
             auto 候选=解释首批入站需求(d,context,固定来源,stop);
