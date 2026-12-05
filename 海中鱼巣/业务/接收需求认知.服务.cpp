@@ -435,42 +435,51 @@ std::optional<稳定编码> 读入站词(认知依赖& d,稳定编码 语言,std
     return 名称;
 }
 
-struct 已读认知模式 final {
-    新认知表述语义 语义;
+struct 已读含义网模式 final {
+    新语言含义网 模板;
+    std::string 原文角色;
     稳定编码 模式;
     std::string 前段, 后段, 引文左界, 引文右界;
     std::vector<基础联合节点快照> 保护;
 };
 
-std::vector<已读认知模式> 读取正式认知模式(认知依赖& d, 稳定编码 语言, std::stop_token 停止) {
+std::vector<已读含义网模式> 读取原文槽模式(认知依赖& d, 稳定编码 语言, std::stop_token 停止) {
     using K = 新语言知识状态;
     using W = 新语言表达组成种类;
     const auto 核知识 = [](K 状态) {
         if (状态 == K::工程未完成 || 状态 == K::额度不足) 资源();
         if (状态 == K::读取漂移) 漂移();
-        if (状态 != K::已完成) throw std::logic_error("cognition language knowledge read failed");
+        if (状态 == K::未支持) throw 推进中断{阶段::语言解释待完善,"正式表达模式承载未支持"};
+        if (状态 != K::已完成) throw std::logic_error("meaning template mode read failed");
     };
-    const auto 模式组 = d.语言.枚举全部表达模式(语言, d.词);
+    const auto 模式组 = d.语言.枚举全部表达模式(语言, d.词, true);
     if (模式组.状态 == K::未找到) return {};
     核知识(模式组.状态);
-    std::vector<已读认知模式> 结果;
+    std::vector<已读含义网模式> 结果;
     for (const auto& 模式 : 模式组.信息组) {
         检查认知停止(停止);
         const auto 结构 = d.语言.获取结构概念(模式.结构概念节点);
         核知识(结构.状态);
         if (!结构.信息) throw std::logic_error("registered cognition structure missing");
         const auto& 定义 = 结构.信息->定义;
-        const auto 语义 = 读取认知构式语义(定义.操作);
-        if (!语义 || 模式.定义.实现知识节点 || !模式.定义.适用语法编号组.empty()
+        if (!定义.含义网模板 || 定义.种类 != 新语言结构信息种类::认知态度
+            || 定义.含义网模板->顶层项组.front().表达用途 != 新表达用途::陈述
+            || !模式.定义.适用语法编号组.empty()
             || !模式.定义.修饰槽标识组.empty()) continue;
-        const auto 内容角色 = std::ranges::find(定义.含义角色组, 入站角色::目标内容,
-            &新语言结构含义角色::参数角色);
-        if (内容角色 == 定义.含义角色组.end()) throw std::logic_error("cognition content role missing");
-        // 当前原文引用构式的持有者由正式话语作用域提供。精确的内容槽由角色映射决定。
+        const 新模板原文槽* 原文槽 = nullptr;
+        bool 多槽 = false;
+        for (const auto& 项 : 定义.含义网模板->内容项组) {
+            if (const auto* 槽 = std::get_if<新模板原文槽>(&项.内容)) {
+                if (原文槽) 多槽 = true;
+                原文槽 = 槽;
+            }
+        }
+        if (!原文槽 || 多槽) continue;
         const auto& 映射组 = 模式.定义.映射组;
-        const auto 映射 = std::ranges::find(映射组, 内容角色->局部编号, &新语言槽位含义映射::含义角色局部编号);
+        const auto 映射 = std::ranges::find(映射组, 原文槽->局部角色,
+            &新语言槽位含义映射::含义角色局部编号);
         if (映射 == 映射组.end()) continue;
-        已读认知模式 读{*语义, 模式.节点};
+        已读含义网模式 读{*定义.含义网模板, 原文槽->局部角色, 模式.节点};
         bool 已过内容 = false, 有效模式 = true;
         std::vector<基础联合节点快照> 角色保护;
         for (const auto& 项 : 模式.定义.组成项组) {
@@ -512,20 +521,22 @@ std::vector<已读认知模式> 读取正式认知模式(认知依赖& d, 稳定
         const auto 结构复读 = d.语言.获取结构概念(模式.结构概念节点);
         核知识(结构复读.状态);
         if (!结构复读.信息 || 结构复读.信息->定义 != 定义) 漂移();
+        并保护(角色保护, 结构.完整保护);
+        并保护(角色保护, 结构复读.完整保护);
         读.保护 = std::move(角色保护);
         结果.push_back(std::move(读));
     }
     return 结果;
 }
 
-struct 认知文面匹配 final {
-    const 已读认知模式* 定义;
+struct 原文槽匹配 final {
+    const 已读含义网模式* 定义;
     std::string_view 引文;
 };
 
-std::optional<认知文面匹配> 解析正式认知文面(
-    std::string_view 正文, const std::vector<已读认知模式>& 模式组) {
-    std::optional<认知文面匹配> 成果;
+std::optional<原文槽匹配> 匹配原文槽模式(
+    std::string_view 正文, const std::vector<已读含义网模式>& 模式组) {
+    std::optional<原文槽匹配> 成果;
     for (const auto& 模式 : 模式组) {
         if (!正文.starts_with(模式.前段) || 正文.size() <= 模式.前段.size()
             || 正文.size() - 模式.前段.size() <= 模式.后段.size()
@@ -549,23 +560,47 @@ std::optional<认知文面匹配> 解析正式认知文面(
         }
         if (!闭合 || 深度 != 0) continue;
         if (成果) throw 推进中断{阶段::对象未决,"认知表述存在多个正式构式匹配"};
-        成果 = 认知文面匹配{&模式, 引文};
+        成果 = 原文槽匹配{&模式, 引文};
     }
     return 成果;
 }
 
-std::optional<新认知表述语义> 读取陈述认知语义(const 新语言含义网& 网) {
-    const auto 查项 = [&](auto 编号) -> const 新内容算子* {
-        const auto 项 = std::ranges::find(网.内容项组, 编号, &新含义内容项::编号);
-        return 项 == 网.内容项组.end() ? nullptr : std::get_if<新内容算子>(&项->内容);
+// 逐层比对已知模板算子，原文槽边界以本次正式取材的内容为准。
+bool 模板适用原文取材(const 新语言含义网& 模板, const 新语言含义网& 网, 稳定编码 说话者) {
+    const auto& 模板顶层 = 模板.顶层项组.front();
+    const auto& 成品顶层 = 网.顶层项组.front();
+    if (模板顶层.表达用途 != 成品顶层.表达用途) return false;
+    const auto 查项 = [](const 新语言含义网& 数据, std::int64_t 编号) -> const 新含义内容项* {
+        const auto 项 = std::ranges::find(数据.内容项组, 编号, &新含义内容项::编号);
+        return 项 == 数据.内容项组.end() ? nullptr : &*项;
     };
-    if (网.顶层项组.size() != 1 || 网.顶层项组.front().表达用途 != 新表达用途::陈述) return {};
-    auto* 算子 = 查项(网.顶层项组.front().内容引用);
-    const bool 否定 = 算子 && 算子->种类 == 新内容算子种类::否定;
-    if (否定 && 算子->内容引用组.size() == 1) 算子 = 查项(算子->内容引用组.front());
-    if (!算子 || 算子->种类 != 新内容算子种类::态度
-        || (算子->态度种类 != 新态度种类::理解 && 算子->态度种类 != 新态度种类::知道)) return {};
-    return 新认知表述语义{*算子->态度种类, 否定};
+    std::map<std::int64_t,std::int64_t> 映射;
+    const auto 比较 = [&](auto&& 自身, std::int64_t 模板编号, std::int64_t 成品编号) -> bool {
+        if (const auto 已有 = 映射.find(模板编号); 已有 != 映射.end()) return 已有->second == 成品编号;
+        if (std::ranges::any_of(映射, [&](const auto& 对应) { return 对应.second == 成品编号; })) return false;
+        映射.emplace(模板编号, 成品编号);
+        const auto* 样板 = 查项(模板, 模板编号);
+        const auto* 成品 = 查项(网, 成品编号);
+        if (!样板 || !成品) return false;
+        if (std::holds_alternative<新模板原文槽>(样板->内容)) return true;
+        const auto* 样板算子 = std::get_if<新内容算子>(&样板->内容);
+        const auto* 成品算子 = std::get_if<新内容算子>(&成品->内容);
+        if (!样板算子 || !成品算子 || 样板->角色映射 != 成品->角色映射
+            || 样板算子->内容引用组.size() != 成品算子->内容引用组.size()) return false;
+        auto 规范 = *样板算子;
+        for (auto& 角色 : 规范.角色组) {
+            if (const auto* 变量 = std::get_if<新规则角色变量>(&角色.指称)) {
+                if (变量->角色 != 新组织绑定角色::说话者) return false;
+                角色.指称 = 新绑定指称{新指称类别::存在, 说话者};
+            }
+        }
+        规范.内容引用组 = 成品算子->内容引用组;
+        if (规范 != *成品算子) return false;
+        for (std::size_t i=0; i<规范.内容引用组.size(); ++i)
+            if (!自身(自身, 样板算子->内容引用组[i], 成品算子->内容引用组[i])) return false;
+        return true;
+    };
+    return 比较(比较, 模板顶层.内容引用, 成品顶层.内容引用);
 }
 
 std::optional<新接收统一含义结果> 采用接收认知表述(
@@ -574,8 +609,8 @@ std::optional<新接收统一含义结果> 采用接收认知表述(
     using S = 新语言分界工程状态;
     using U = 新语言含义采用状态;
     using R = 新接收指代调用状态;
-    const auto 模式组 = 读取正式认知模式(d, 会话.语言, 停止);
-    const auto 解释 = 解析正式认知文面(来源.固定UTF8原文, 模式组);
+    const auto 模式组 = 读取原文槽模式(d, 会话.语言, 停止);
+    const auto 解释 = 匹配原文槽模式(来源.固定UTF8原文, 模式组);
     if (!解释) return {};
     const auto& 原根 = 来源.来源;
     const auto 角色 = d.语言.读取正式消息角色(原根.接收消息节点, 新外设消息方向::接收);
@@ -610,26 +645,23 @@ std::optional<新接收统一含义结果> 采用接收认知表述(
     if (!std::in_range<std::int64_t>(引文定位.原文终点)) 资源();
 
     const auto H = *角色.信息->说话者;
-    const auto& 语义 = 解释->定义->语义;
-    新语言含义网 网;
-    网.所属语言场景 = 场景;
-    网.内容项组.push_back({0, 引文, {{static_cast<std::int64_t>(引文定位.原文起点),
-        static_cast<std::int64_t>(引文定位.原文终点 - 引文定位.原文起点)}}});
-    新内容算子 态度{新内容算子种类::态度};
-    态度.态度种类 = 语义.态度;
-    态度.角色组.push_back({"持有者", 新绑定指称{新指称类别::存在,H}});
-    态度.内容引用组.push_back(0);
-    网.内容项组.push_back({1,std::move(态度),{}, {解释->定义->模式}});
-    if (语义.否定) {
-        新内容算子 否定{新内容算子种类::否定};
-        否定.内容引用组.push_back(1);
-        网.内容项组.push_back({2,std::move(否定)});
+    const auto& 模式 = *解释->定义;
+    auto 网 = 实例化表达含义网(模式.模板,
+        {{新组织绑定角色::说话者, 新绑定指称{新指称类别::存在,H}}},
+        {}, std::nullopt, {{模式.原文角色, 引文}});
+    if (!网) throw 推进中断{阶段::语言解释待完善,"原文槽模板取材未支持"};
+    网->所属语言场景 = 场景;
+    for (auto& 项 : 网->内容项组) {
+        if (std::holds_alternative<新原始语言材料引用>(项.内容))
+            项.原文范围组.push_back({static_cast<std::int64_t>(引文定位.原文起点),
+                static_cast<std::int64_t>(引文定位.原文终点 - 引文定位.原文起点)});
     }
-    网.顶层项组.push_back({{},新表达用途::陈述,语义.否定 ? 2 : 1});
-    核验含义网结构(网);
+    auto 根项 = std::ranges::find(网->内容项组, 网->顶层项组.front().内容引用, &新含义内容项::编号);
+    根项->所用知识组.push_back(模式.模式);
+    核验含义网结构(*网);
     检查认知停止(停止);
     auto 采用 = d.语言.建立或取得接收认知主张(
-        {{},会话.语言,来源.固定文本材料,H,*角色.信息->受话者,原根,std::move(网)},
+        {{},会话.语言,来源.固定文本材料,H,*角色.信息->受话者,原根,std::move(*网)},
         解释->定义->保护,d.语言世界);
     if (采用.状态 == U::资源失败) 资源();
     if (采用.状态 == U::前提已变化) 漂移();
@@ -1625,22 +1657,20 @@ bool 接收需求认知服务::读取本窗身份认知材料(const 新接收认
         if (!组织.信息 || !组织.信息->含义网.所属语言场景)
             throw std::logic_error("cognition organized meaning unavailable");
         const auto& 网 = 组织.信息->含义网;
-        const auto 语义 = 读取陈述认知语义(网);
-        if (!语义) return {S::未支持};
         const auto& 引文 = 组织.信息->固定原文;
-        const auto 模式组 = 读取正式认知模式(d, 组织.信息->语言, 停止);
-        const 已读认知模式* 选用 = nullptr;
+        const auto 模式组 = 读取原文槽模式(d, 组织.信息->语言, 停止);
+        const 已读含义网模式* 选用 = nullptr;
         for (const auto& 模式 : 模式组) {
-            if (模式.语义 != *语义) continue;
+            if (!模板适用原文取材(模式.模板, 网, 交互.受话者E)) continue;
             if (选用) return {S::未支持};
             选用 = &模式;
         }
         if (!选用) return {S::未支持};
         auto 正文 = 选用->前段 + 引文 + 选用->后段;
-        const auto 正式回读 = 读取正式认知模式(d, 组织.信息->语言, 停止);
-        const auto 回读 = 解析正式认知文面(正文, 正式回读);
-        if (!回读 || 回读->定义->语义 != *语义 || 回读->定义->模式 != 选用->模式
-            || 回读->引文 != 引文) return {S::未支持};
+        const auto 正式回读 = 读取原文槽模式(d, 组织.信息->语言, 停止);
+        const auto 回读 = 匹配原文槽模式(正文, 正式回读);
+        if (!回读 || 回读->定义->模式 != 选用->模式 || 回读->引文 != 引文
+            || !模板适用原文取材(回读->定义->模板, 网, 交互.受话者E)) return {S::未支持};
         const auto 含义回读 = 组织实际认知表达(交互.受话者E, 来源, 分界范围,
             d.语言, d.语言世界, d.外设, d.特征值);
         if (含义回读.状态 != S::已完成) return {含义回读.状态};

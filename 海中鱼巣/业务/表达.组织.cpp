@@ -12,14 +12,10 @@
 #include "../领域/概念_特征类.h"
 
 namespace 海中鱼巣 {
-namespace {
-// 表达路径负责取材。这里只把正式角色、类型和关系单位代入数据模板。
-using 组织角色绑定 = std::map<新组织绑定角色,新绑定指称>;
-using 组织步骤绑定 = std::map<std::int64_t,新绑定指称>;
-
+// 表达路径负责取材。这里只把正式角色、类型、原文和关系单位代入数据模板。
 std::optional<新语言含义网> 实例化表达含义网(const 新语言含义网& 模板,
     const 组织角色绑定& 角色, const 组织步骤绑定& 步骤,
-    const std::optional<新特征值谓项::关系签名>& 关系 = std::nullopt) {
+    const std::optional<新特征值谓项::关系签名>& 关系, const 组织原文绑定& 原文) {
     auto 网 = 模板;
     const auto 绑定 = [&](新表达指称& 位置) {
         if (const auto* 变量 = std::get_if<新规则角色变量>(&位置)) {
@@ -49,6 +45,11 @@ std::optional<新语言含义网> 实例化表达含义网(const 新语言含义
 
     bool 已绑定关系 = false;
     for (auto& 项 : 网.内容项组) {
+        if (const auto* 槽 = std::get_if<新模板原文槽>(&项.内容)) {
+            const auto 取材 = 原文.find(槽->局部角色);
+            if (取材 == 原文.end() || !有效(取材->second.范围节点)) return {};
+            项.内容 = 取材->second;
+        }
         if (!绑角色组(项.角色映射)) return {};
         const bool 完备 = std::visit([&](auto& 内容) {
             using T = std::decay_t<decltype(内容)>;
@@ -93,6 +94,7 @@ std::optional<新语言含义网> 实例化表达含义网(const 新语言含义
     return 网;
 }
 
+namespace {
 // 招呼（CONV-EXPR-TEXT §3.5）：无条件、无取材；模板顶层招呼单元的种类与请求种类相同即成立。
 // 同一种类多条成立返回多规则待选：选用哪种说法属于自我意识，本函数不选。
 新表达结构组织结果 组织招呼(const 正式表达需求& 请求,const 正式表达招呼& g,const 新_语言类& 语言) {

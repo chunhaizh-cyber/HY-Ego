@@ -1469,7 +1469,7 @@ enum class 知识标识 : std::size_t {
     图项映射,模式实现知识,模式知识角色映射,模式知识映射类型,模式知识映射宿主,模式知识映射含义角色,
     模式知识映射图角色,对应表实现知识,
     图项指代概念,图项指代名称,图项概念前词,图项概念后词,图项查询词,
-    模式知识映射含义编号,
+    模式知识映射含义编号, 结构概念含义网模板,
     总数
 };
 constexpr auto 知识句柄数 = static_cast<std::size_t>(知识标识::总数);
@@ -3887,11 +3887,11 @@ bool 规范结构概念(新语言结构概念定义& d) {
     using 操作 = 新语言知识含义操作;
     using 种类 = 新语言结构信息种类;
     const bool 身份自述 = d.操作 == 操作::身份自述;
-    const bool 认知 = 读取认知构式语义(d.操作).has_value();
+    const bool 模板 = d.含义网模板.has_value();
     if (!结构非空UTF8(d.种子标识) || !结构枚举合法(d.种类, static_cast<int>(种类::认知态度))
-        || !结构枚举合法(d.细目, 4) || (!结构枚举合法(d.操作, 9) && !身份自述 && !认知)
+        || !结构枚举合法(d.细目, 4) || (!模板 && !结构枚举合法(d.操作, 9) && !身份自述)
         || !结构枚举合法(d.来源, 3) || (d.种类 == 种类::同一指认) != 身份自述
-        || (d.种类 == 种类::认知态度) != 认知) return false;
+        || (d.种类 == 种类::认知态度 && !模板)) return false;
     std::set<std::string> ids;
     for (auto& r : d.含义角色组) {
         if (!结构非空UTF8(r.局部编号) || !ids.insert(r.局部编号).second
@@ -3900,19 +3900,27 @@ bool 规范结构概念(新语言结构概念定义& d) {
         std::sort(r.允许类别组.begin(), r.允许类别组.end());
         r.允许类别组.erase(std::unique(r.允许类别组.begin(), r.允许类别组.end()), r.允许类别组.end());
     }
-    if (认知) {
-        using P = 新语言知识参数角色;
-        using K = 新语言知识角色种类;
-        using C = 新语言知识角色类别;
-        if (d.细目 != 新语言结构目的细目::陈述 || d.含义角色组.size() != 2) return false;
-        const auto 角色 = [&](P 参数, K 类别, C 范围, bool 作用域提供) {
-            return std::ranges::any_of(d.含义角色组, [&](const auto& r) {
-                return r.参数角色 == 参数 && r.种类 == 类别
-                    && r.允许类别组 == std::vector{范围} && r.可选 == 作用域提供;
-            });
-        };
-        return 角色(P::主体, K::领域对象引用, C::存在, true)
-            && 角色(P::目标内容, K::子含义引用, C::子含义, false);
+    if (模板) {
+        const auto& 网 = *d.含义网模板;
+        if (网.身份 || 网.所属语言场景 || 身份自述
+            || d.操作 != 操作::特征描述) return false;
+        try {
+            核验含义网结构(网, true);
+        } catch (const std::logic_error&) {
+            return false;
+        }
+        for (const auto& 项 : 网.内容项组) {
+            if (!项.原文范围组.empty() || !项.所用知识组.empty()) return false;
+            const auto* 原文 = std::get_if<新模板原文槽>(&项.内容);
+            if (!原文) continue;
+            const auto 角色 = std::ranges::find(d.含义角色组, 原文->局部角色,
+                &新语言结构含义角色::局部编号);
+            if (角色 == d.含义角色组.end() || 角色->可选
+                || 角色->种类 != 新语言知识角色种类::子含义引用
+                || 角色->参数角色 != 新语言知识参数角色::目标内容
+                || 角色->允许类别组 != std::vector{新语言知识角色类别::子含义}) return false;
+        }
+        return true;
     }
     if (身份自述) {
         using 参数 = 新语言知识参数角色;
@@ -3966,6 +3974,7 @@ bool 核结构模式(const 新语言表达模式定义& d, const 新语言结构
         std::set<std::string> unique;
         for (const auto& x : *group) if (!结构非空UTF8(x) || !unique.insert(x).second) return false;
     }
+    if (c.含义网模板 && d.实现知识节点) return false;
     if(!d.实现知识节点)return d.知识角色映射组.empty();
     if(!有效(*d.实现知识节点)||d.知识角色映射组.size()!=c.含义角色组.size())return false;
     std::set<std::string> 含义角色;std::set<std::pair<std::optional<std::int64_t>,std::int64_t>> 图角色;
@@ -4014,6 +4023,8 @@ bool 规范模式含义映射(新语言表达模式定义& d) {
             || !gaps.emplace(g.种类, g.细目).second) return fail();
     return 知识状态::已完成;
 }
+新语言含义网 读结构含义网模板(知识读取现场&, 稳定编码);
+基础组内节点引用 写结构含义网模板(基础节点组追加请求&, 知识读取现场&, const 新语言含义网&);
 新语言结构概念信息 读结构概念(知识读取现场& s, 稳定编码 id, std::vector<稳定编码>& blocked) {
     新语言结构概念信息 r{}; r.节点 = id;
     const auto types = s.字段(id, 节点类型字段);
@@ -4031,11 +4042,11 @@ bool 规范模式含义映射(新语言表达模式定义& d) {
         if (!s.字段(id, 知识键(k)).empty()) { s.拒绝("结构布局新旧字段混写"); return r; }
     const auto format = s.原始值<std::int64_t>(id, 结构键::结构概念布局格式);
     if (s.状态 != 知识状态::已完成) return r;
-    if (format != 2) { blocked.push_back(id); 整理受阻(blocked); s.拒绝("未支持的结构布局", 知识状态::未支持); return r; }
+    if (format != 2 && format != 3) { blocked.push_back(id); 整理受阻(blocked); s.拒绝("未支持的结构布局", 知识状态::未支持); return r; }
     if (!s.类型(id, 结构键::结构概念类型, {结构键::结构概念宿主, 结构键::结构概念标识,
         结构键::结构概念种类, 结构键::结构概念细目, 结构键::结构概念操作,
         结构键::结构概念来源, 结构键::结构概念版本, 结构键::结构概念布局格式,
-        结构键::结构概念角色节点})) return r;
+        结构键::结构概念角色节点, 结构键::结构概念含义网模板})) return r;
     稳定编码 catalog;
     if (查结构目录(s, catalog) != 知识状态::已完成) return r;
     if (!有效(catalog) || s.引用(id, 结构键::结构概念宿主) != catalog) s.拒绝("结构概念目录归属不一致");
@@ -4043,8 +4054,23 @@ bool 规范模式含义映射(新语言表达模式定义& d) {
     r.定义.种类 = s.枚举<新语言结构信息种类>(id, 结构键::结构概念种类,
         static_cast<int>(新语言结构信息种类::认知态度));
     r.定义.细目 = s.枚举<新语言结构目的细目>(id, 结构键::结构概念细目, 4);
-    r.定义.操作 = s.枚举<新语言知识含义操作>(id, 结构键::结构概念操作,
-        static_cast<int>(新语言知识含义操作::不知道陈述));
+    const auto 模板组 = s.字段(id, 知识键(结构键::结构概念含义网模板));
+    const auto 操作组 = s.字段(id, 知识键(结构键::结构概念操作));
+    if (format == 3) {
+        if (模板组.size() != 1 || !操作组.empty()) {
+            s.拒绝("结构模板与旧操作布局冲突"); return r;
+        }
+        const auto 模板节点 = s.引用(id, 结构键::结构概念含义网模板);
+        if (s.状态 != 知识状态::已完成) return r;
+        r.定义.含义网模板 = 读结构含义网模板(s, 模板节点);
+    } else {
+        if (!模板组.empty()) { s.拒绝("旧结构布局含模板"); return r; }
+        if (r.定义.种类 == 新语言结构信息种类::认知态度) {
+            s.拒绝("旧认知结构缺少正式含义模板", 知识状态::未支持); return r;
+        }
+        r.定义.操作 = s.枚举<新语言知识含义操作>(id, 结构键::结构概念操作,
+            static_cast<int>(新语言知识含义操作::身份自述));
+    }
     r.定义.来源 = s.枚举<新语言结构来源种类>(id, 结构键::结构概念来源, 3);
     r.种子版本 = s.原始值<std::string>(id, 结构键::结构概念版本);
     for (const auto rid : s.引用组(id, 结构键::结构概念角色节点)) {
@@ -4069,7 +4095,7 @@ bool 规范模式含义映射(新语言表达模式定义& d) {
         s.拒绝("保存的结构概念不是完整规范化声明");
     return r;
 }
-基础组内字段内容 加结构概念(基础节点组追加请求& req, 基础组内字段内容 catalog,
+基础组内字段内容 加结构概念(基础节点组追加请求& req, 知识读取现场& 知识, 基础组内字段内容 catalog,
     const 新语言结构概念定义& d, const std::string& version) {
     const auto ci = req.新节点组.size();
     req.新节点组.push_back(新结构节点(结构键::结构概念类型));
@@ -4077,9 +4103,14 @@ bool 规范模式含义映射(新语言表达模式定义& d) {
     加结构字段(n, 结构键::结构概念宿主, catalog);
     加结构字段(n, 结构键::结构概念标识, 基础值{d.种子标识});
     加结构整数(n, 结构键::结构概念种类, d.种类); 加结构整数(n, 结构键::结构概念细目, d.细目);
-    加结构整数(n, 结构键::结构概念操作, d.操作); 加结构整数(n, 结构键::结构概念来源, d.来源);
-    加结构整数(n, 结构键::结构概念布局格式, 2);
+    if (!d.含义网模板) 加结构整数(n, 结构键::结构概念操作, d.操作);
+    加结构整数(n, 结构键::结构概念来源, d.来源);
+    加结构整数(n, 结构键::结构概念布局格式, d.含义网模板 ? 3 : 2);
     加结构字段(n, 结构键::结构概念版本, 基础值{version});
+    if (d.含义网模板) {
+        const auto 引用 = 写结构含义网模板(req, 知识, *d.含义网模板);
+        加结构字段(req.新节点组[ci], 结构键::结构概念含义网模板, 引用);
+    }
     for (const auto& r : d.含义角色组) {
         const auto ri = req.新节点组.size();
         auto role = 新结构节点(结构键::结构含义角色类型);
@@ -4530,7 +4561,7 @@ std::optional<稳定编码> 找同键定义集(知识读取现场& s, const 新�
         } else {
             if (!catalog) catalog = 形成结构目录(req, s);
             if (s.状态 != 知识状态::已完成) return fail(s.状态);
-            ref = 加结构概念(req, *catalog, d, q.声明.种子版本);
+            ref = 加结构概念(req, s, *catalog, d, q.声明.种子版本);
         }
         conceptRefs.emplace(d.种子标识, ref); cs.push_back(ref);
     }
@@ -4911,7 +4942,7 @@ std::vector<新语言结构对应行> 派生集对应行(const 新语言结构�
     if (r.状态 != 知识状态::已完成) return r;
     知识读取现场 s; auto info = 读结构概念(s, id, r.受阻节点组);
     r.状态 = s.状态;
-    if (r.状态 == 知识状态::已完成) r.状态 = 核结构闭包(s.结构组);
+    if (r.状态 == 知识状态::已完成) r.状态 = 核结构闭包(s.结构组, &r.完整保护);
     if (r.状态 == 知识状态::已完成) r.信息 = std::move(info);
     return r;
 }
@@ -4965,7 +4996,7 @@ std::vector<新语言结构对应行> 派生集对应行(const 新语言结构�
     } else {
         基础节点组追加请求 req;
         const auto cref = 形成结构目录(req, s);
-        const auto ref = 加结构概念(req, cref, d, version);
+        const auto ref = 加结构概念(req, s, cref, d, version);
         if (s.状态 != 知识状态::已完成) { r.状态 = s.状态; return r; }
         r.状态 = 核结构闭包(s.结构组, &req.预期联合节点组);
         if (r.状态 != 知识状态::已完成) return r;
@@ -4998,7 +5029,7 @@ std::vector<新语言结构对应行> 派生集对应行(const 新语言结构�
     if (r.状态 == 知识状态::已完成) r.信息 = std::move(info);
     return r;
 }
-新语言表达模式列表结果 新_语言类::枚举全部表达模式(稳定编码 lang, const 新_词类& service) const {
+新语言表达模式列表结果 新_语言类::枚举全部表达模式(稳定编码 lang, const 新_词类& service, bool 仅含义网模板) const {
     新语言表达模式列表结果 r; if (!有效(lang)) return r;
     结构快照 raw;
     {
@@ -5008,6 +5039,16 @@ std::vector<新语言结构对应行> 派生集对应行(const 新语言结构�
         知识读取现场 s; (void)s.节点(lang);
         std::set<std::tuple<std::string, std::string, 稳定编码>> keys;
         for (auto id : 查结构反向(s, lang, 结构键::表达模式语言)) {
+            if (仅含义网模板) {
+                const auto 结构 = s.引用(id, 结构键::表达模式结构概念);
+                const auto 布局 = s.原始值<std::int64_t>(结构, 结构键::结构概念布局格式);
+                if (s.状态 != 知识状态::已完成) break;
+                if (布局 == 2) continue;
+                if (布局 != 3) {
+                    s.拒绝("表达模式的结构布局未支持", 知识状态::未支持);
+                    break;
+                }
+            }
             auto m = 读结构模式(s, id, r.受阻节点组);
             if (!keys.emplace(m.定义.模式标识, m.种子版本, m.结构概念节点).second) s.拒绝("模式枚举发现重复语义键");
             if (s.状态 != 知识状态::已完成) break;
@@ -6361,6 +6402,7 @@ auto 组织记录字段(新篇章组合& v){(void)v;return std::tie(v.种类,v.�
 auto 组织记录字段(新跨场景含义引用& v){(void)v;return std::tie(v.种类,v.目标语言场景,v.目标项或指代实例);}
 auto 组织记录字段(新招呼含义单元& v){(void)v;return std::tie(v.种类);}
 auto 组织记录字段(新原始语言材料引用& v){return std::tie(v.范围节点);}
+auto 组织记录字段(新模板原文槽& v){return std::tie(v.局部角色);}
 auto 组织记录字段(新含义原文范围& v){(void)v;return std::tie(v.起始,v.长度);}
 auto 组织记录字段(新含义内容项& v){(void)v;return std::tie(v.编号,v.内容,v.原文范围组,v.所用知识组,v.角色映射);}
 auto 组织记录字段(新含义顶层& v){(void)v;return std::tie(v.语言出现编号,v.表达用途,v.内容引用);}
@@ -6647,6 +6689,9 @@ template<class T> void 核验组织模板绑定(const T& v,const std::map<std::i
     }
 }
 void 核验组织定义(const 新表达组织知识定义& d){
+    组织要求(std::ranges::none_of(d.含义网模板.内容项组, [](const auto& 项) {
+        return std::holds_alternative<新模板原文槽>(项.内容);
+    }));
     // 对象种类：0 需求字段（陈述/疑问/祈使）；1 招呼（用途招呼，无条件、无取材，CONV-EXPR-TEXT §3.5）；
     if (d.关系字段) {
         组织要求(有效(d.关系字段->字段) && 有效(d.关系字段->定义)
@@ -6702,6 +6747,38 @@ void 核验组织定义(const 新表达组织知识定义& d){
             && 询问->态度种类==新态度种类::询问 && 询问->确认范围==新确认范围::真值);
     }
 }
+新语言含义网 读结构含义网模板(知识读取现场& 知识, 稳定编码 节点) {
+    组织读取现场 读取;
+    std::set<稳定编码> 路径;
+    新语言含义网 网;
+    try {
+        网 = 组织读值<新语言含义网>(读取, 节点, 路径);
+    } catch (const std::bad_alloc&) {
+        知识.拒绝("读取结构含义网模板资源不足", 知识状态::额度不足);
+        return {};
+    } catch (const std::bad_variant_access&) {
+        知识.拒绝("结构含义网模板存储类型不一致");
+        return {};
+    } catch (const std::logic_error&) {
+        知识.拒绝("结构含义网模板存储不完整");
+        return {};
+    }
+    for (const auto& [编码, 快照] : 读取.快照) {
+        const auto [位置, 插入] = 知识.结构组.emplace(编码, 快照.结构);
+        if (!插入 && !基础结构相等(位置->second, 快照.结构))
+            知识.拒绝("结构概念与含义网模板不同步", 知识状态::读取漂移);
+    }
+    return 网;
+}
+基础组内节点引用 写结构含义网模板(基础节点组追加请求& 请求, 知识读取现场& 知识, const 新语言含义网& 网) {
+    组织写入现场 写入;
+    写入.请求 = std::move(请求);
+    const auto 节点 = 写入.写(网);
+    for (const auto 编码 : 写入.引用组) (void)知识.节点(编码);
+    请求 = std::move(写入.请求);
+    return {节点};
+}
+
 新表达组织知识信息 读组织知识(组织读取现场& r,稳定编码 id){
     组织要求(r.整数(id,组织键::类型)==100);std::set<稳定编码> path;
     auto d=组织读值<新表达组织知识定义>(r,r.引用(id,组织键::定义),path);核验组织定义(d);

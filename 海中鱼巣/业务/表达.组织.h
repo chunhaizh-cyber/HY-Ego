@@ -4,6 +4,14 @@
 namespace 海中鱼巣 {
 class 概念_存在类; class 概念_特征类; class 新_存在类; class 新_特征类;
 
+using 组织角色绑定 = std::map<新组织绑定角色,新绑定指称>;
+using 组织步骤绑定 = std::map<std::int64_t,新绑定指称>;
+using 组织原文绑定 = std::map<std::string,新原始语言材料引用>;
+std::optional<新语言含义网> 实例化表达含义网(const 新语言含义网&,
+    const 组织角色绑定&, const 组织步骤绑定&,
+    const std::optional<新特征值谓项::关系签名>& = std::nullopt,
+    const 组织原文绑定& = {});
+
 // 只读；成文参数完全不参与组织条件、取材和模板绑定。工程故障向调用者上送。
 新表达结构组织结果 组织具体表达结构(const 正式表达需求&,const 新_语言类&,
     const 正式信息参数读取接口&,const 概念_存在类&,const 概念_特征类&);

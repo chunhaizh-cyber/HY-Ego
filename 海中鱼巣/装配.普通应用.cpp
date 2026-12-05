@@ -4464,6 +4464,120 @@ std::string 读取初始化标准文本(const wchar_t* 固定文件名) {
     return 原文;
 }
 
+struct 含义网模式种子 final {
+    std::string 版本;
+    新语言结构概念定义 结构;
+    新语言表达模式定义 模式;
+};
+std::vector<含义网模式种子> 解码含义网模式种子(const std::string& 原文) {
+    if (!新_语言类::严格UTF8字节串有效(原文) || 原文.find('\0') != std::string::npos)
+        throw std::logic_error("含义网模式种子不是完整 UTF-8 文本");
+    using K = 新语言知识角色种类;
+    using R = 新语言知识参数角色;
+    using C = 新语言知识角色类别;
+    using W = 新语言表达组成种类;
+    std::istringstream 文件(原文);
+    std::vector<含义网模式种子> 结果;
+    std::optional<含义网模式种子> 当前;
+    std::set<std::pair<std::string,std::string>> 结构键;
+    for (std::string 行; std::getline(文件, 行);) {
+        std::istringstream 字段(行);
+        std::string 命令, 多余;
+        if (!(字段 >> 命令)) continue;
+        const auto 要求 = [&](bool 成立) {
+            if (!成立) throw std::logic_error("含义网模式种子无法解码：" + 行);
+        };
+        if (命令 == "含义网模式") {
+            要求(!当前);
+            当前.emplace();
+            要求(static_cast<bool>(字段 >> 当前->结构.种子标识 >> 当前->模式.模式标识 >> 当前->版本));
+            std::string 类别;
+            要求(static_cast<bool>(字段 >> 类别) && 类别 == "认知态度");
+            当前->结构.种类 = 新语言结构信息种类::认知态度;
+            当前->结构.含义网模板.emplace();
+        } else if (当前) {
+            auto& 网 = *当前->结构.含义网模板;
+            if (命令 == "结束含义网模式") {
+                要求(!(字段 >> 多余));
+                核验含义网结构(网, true);
+                要求(结构键.emplace(当前->结构.种子标识, 当前->版本).second);
+                结果.push_back(std::move(*当前));
+                当前.reset();
+                continue;
+            }
+            if (命令 == "网根") {
+                std::int64_t 编号;
+                std::string 用途;
+                要求(static_cast<bool>(字段 >> 编号 >> 用途) && 用途 == "陈述");
+                网.顶层项组.push_back({{},新表达用途::陈述,编号});
+            } else if (命令 == "网原文") {
+                std::int64_t 编号;
+                std::string 角色;
+                要求(static_cast<bool>(字段 >> 编号 >> 角色));
+                网.内容项组.push_back({编号,新模板原文槽{角色}});
+                当前->结构.含义角色组.push_back({角色,K::子含义引用,R::目标内容,{C::子含义}});
+            } else if (命令 == "网态度") {
+                std::int64_t 编号, 子项;
+                std::string 态度名, 角色名, 来源;
+                要求(static_cast<bool>(字段 >> 编号 >> 态度名 >> 角色名 >> 子项 >> 来源));
+                新内容算子 算子{新内容算子种类::态度};
+                if (态度名 == "理解") 算子.态度种类 = 新态度种类::理解;
+                else if (态度名 == "知道") 算子.态度种类 = 新态度种类::知道;
+                else 要求(false);
+                要求(来源 == "说话者");
+                算子.角色组.push_back({角色名, 新规则角色变量{新组织绑定角色::说话者}});
+                算子.内容引用组.push_back(子项);
+                网.内容项组.push_back({编号,std::move(算子)});
+            } else if (命令 == "网否定") {
+                std::int64_t 编号, 子项;
+                要求(static_cast<bool>(字段 >> 编号 >> 子项));
+                新内容算子 算子{新内容算子种类::否定};
+                算子.内容引用组.push_back(子项);
+                网.内容项组.push_back({编号,std::move(算子)});
+            } else if (命令 == "网词" || 命令 == "网槽") {
+                std::string 内容, 角色;
+                要求(static_cast<bool>(字段 >> 内容));
+                if (命令 == "网词") 当前->模式.组成项组.push_back({W::固定词面,内容,{}});
+                else {
+                    要求(static_cast<bool>(字段 >> 角色));
+                    当前->模式.组成项组.push_back({W::模式槽位,{},内容});
+                    当前->模式.槽位表.push_back({内容});
+                    当前->模式.映射组.push_back({内容,角色});
+                }
+            } else 要求(false);
+        } else continue;
+        要求(!(字段 >> 多余));
+    }
+    if (当前 || 结果.empty()) throw std::logic_error("含义网模式种子的范围未闭合");
+    return 结果;
+}
+
+void 核验已登记含义网模式(const 普通应用上下文& 当前, const std::vector<含义网模式种子>& 种子组) {
+    using K = 新语言知识状态;
+    if (!当前.中文语言节点) throw std::logic_error("meaning template language unavailable");
+    const auto& 世界 = 当前.世界事实;
+    const auto 模式组 = 世界.语言服务.枚举全部表达模式(*当前.中文语言节点, 世界.词服务, true);
+    if (模式组.状态 == K::工程未完成 || 模式组.状态 == K::额度不足) throw std::bad_alloc{};
+    if (模式组.状态 != K::已完成) throw std::logic_error("meaning template mode readback failed");
+    std::set<std::pair<std::string,std::string>> 种子键;
+    for (const auto& 种子 : 种子组) {
+        if (!种子键.emplace(种子.模式.模式标识,种子.版本).second)
+            throw std::logic_error("meaning template seed mode duplicated");
+        const auto 同键 = [&](const auto& 模式) {
+            return 模式.种子版本 == 种子.版本 && 模式.定义.模式标识 == 种子.模式.模式标识;
+        };
+        const auto 模式 = std::ranges::find_if(模式组.信息组, 同键);
+        if (模式 == 模式组.信息组.end() || 模式->定义 != 种子.模式
+            || std::ranges::count_if(模式组.信息组, 同键) != 1)
+            throw std::logic_error("meaning template seed mode readback differs");
+        const auto 结构 = 世界.语言服务.获取结构概念(模式->结构概念节点);
+        if (结构.状态 == K::工程未完成 || 结构.状态 == K::额度不足) throw std::bad_alloc{};
+        if (结构.状态 != K::已完成 || !结构.信息 || 结构.信息->种子版本 != 种子.版本
+            || 结构.信息->定义 != 种子.结构)
+            throw std::logic_error("meaning template seed structure readback differs");
+    }
+}
+
 struct 基础语法种子组 final {
     std::string 版本;
     std::map<std::string, 新语言语法规则定义> 定义组;
@@ -5516,7 +5630,7 @@ void 推进普通应用表达任务(普通应用上下文& 当前,稳定编码 T
 普通应用装配结果 完成装配(普通应用上下文& 当前,
     const std::string& 标准文本, const std::string& 子概念文本,
     const std::string& 指代文本, const std::string& 表达组织文本,
-    const 基础语法种子组& 基础语法) noexcept {
+    const 基础语法种子组& 基础语法, const std::vector<含义网模式种子>& 含义网模式) noexcept {
 #if HY_EGO_STARTUP_TIMING
     const auto 观察起点 = std::chrono::steady_clock::now();
     auto 上一步观察 = 观察起点;
@@ -6074,47 +6188,21 @@ void 推进普通应用表达任务(普通应用上下文& 当前,稳定编码 T
                 if (登记.状态 != 新语言知识状态::已完成 || !登记.信息)
                     throw std::logic_error("inbound identity expression mode registration failed");
             }
-            const std::string 认知版本 = "M12-认知陈述-v1";
-            using O = 新语言知识含义操作;
-            struct 认知构式种子 {
-                const char* 结构标识;
-                const char* 模式标识;
-                O 操作;
-                std::vector<const char*> 谓语词面;
-            };
-            const std::array 认知种子组{
-                认知构式种子{"SC-认知-理解","认知陈述.理解引文",O::理解陈述,{"理解"}},
-                认知构式种子{"SC-认知-不理解","认知陈述.不理解引文",O::不理解陈述,{"不","理解"}},
-                认知构式种子{"SC-认知-知道","认知陈述.知道引文",O::知道陈述,{"知道"}},
-                认知构式种子{"SC-认知-不知道","认知陈述.不知道引文",O::不知道陈述,{"不","知道"}}
-            };
-            for (const auto& 种子 : 认知种子组) {
-                const 新语言结构概念定义 结构{种子.结构标识,新语言结构信息种类::认知态度,
-                    新语言结构目的细目::陈述,种子.操作,
-                    {{"H",K::领域对象引用,R::主体,{C::存在},true},{"P",K::子含义引用,R::目标内容,{C::子含义}}}};
-                const auto 登记 = 世界.语言服务.建立或取得结构概念(结构,认知版本);
-                if (登记.状态 != 新语言知识状态::已完成 || !登记.信息)
-                    throw std::logic_error("cognition structure unavailable");
-                新语言表达模式定义 模式;
-                模式.模式标识 = 种子.模式标识;
-                模式.槽位表 = {{"P"}};
-                模式.映射组 = {{"P","P"}};
-                模式.组成项组 = {{W::固定词面,"我",{}}};
-                for (const auto* 词面 : 种子.谓语词面)
-                    模式.组成项组.push_back({W::固定词面,词面,{}});
-                模式.组成项组.push_back({W::固定词面,"「",{}});
-                模式.组成项组.push_back({W::模式槽位,{},"P"});
-                模式.组成项组.push_back({W::固定词面,"」",{}});
-                模式.组成项组.push_back({W::固定词面,"。",{}});
-                for (const auto& 项 : 模式.组成项组) {
+            for (const auto& 种子 : 含义网模式) {
+                const auto 登记 = 世界.语言服务.建立或取得结构概念(种子.结构,种子.版本);
+                if (登记.状态 != 新语言知识状态::已完成 || !登记.信息
+                    || 登记.信息->定义 != 种子.结构)
+                    throw std::logic_error("meaning template structure unavailable");
+                for (const auto& 项 : 种子.模式.组成项组) {
                     if (项.种类 != W::固定词面) continue;
                     const auto 词条 = 世界.词服务.建立或取得词条({中文,严格UTF8字节精确规范化合同节点,项.词面,{}});
-                    if (!词条.词条节点) throw std::logic_error("cognition mode word unavailable");
+                    if (!词条.词条节点) throw std::logic_error("meaning template fixed word unavailable");
                 }
                 const auto 读回 = 世界.语言服务.建立或取得表达模式(
-                    中文,登记.信息->节点,模式,认知版本,世界.词服务);
-                if (读回.状态 != 新语言知识状态::已完成 || !读回.信息)
-                    throw std::logic_error("cognition mode unavailable");
+                    中文,登记.信息->节点,种子.模式,种子.版本,世界.词服务);
+                if (读回.状态 != 新语言知识状态::已完成 || !读回.信息
+                    || 读回.信息->定义 != 种子.模式)
+                    throw std::logic_error("meaning template mode unavailable");
             }
 
             登记枚举字段询问表达模式(世界.语言服务,世界.词服务,中文);
@@ -7129,12 +7217,15 @@ bool 普通应用治理操作结果::成功() const noexcept {
     std::string 指代文本;
     std::string 表达组织文本;
     基础语法种子组 基础语法;
+    std::vector<含义网模式种子> 含义网模式;
     try {
         标准文本 = 读取初始化标准文本(L"最小结构定义种子.txt");
         子概念文本 = 读取初始化标准文本(L"结构化子概念种子.txt");
         指代文本 = 读取初始化标准文本(L"指代定义种子.txt");
         表达组织文本 = 读取初始化标准文本(L"表达组织知识种子.txt");
-        基础语法 = 解码基础语法种子(读取初始化标准文本(L"最小语言知识种子.txt"));
+        const auto 语言种子 = 读取初始化标准文本(L"最小语言知识种子.txt");
+        基础语法 = 解码基础语法种子(语言种子);
+        含义网模式 = 解码含义网模式种子(语言种子);
     } catch (const std::exception& 异常) {
         工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"读取初始化标准文本",
             L"程序旁固定初始化资源读取或基础语法种子解码失败。", 异常.what());
@@ -7179,6 +7270,7 @@ bool 普通应用治理操作结果::成功() const noexcept {
             初始化所属整体类型(*当前, true);
             初始化普通应用指代种子(*当前, 结果, 指代文本, true);
             装配基础语法种子(*当前, 基础语法, true);
+            核验已登记含义网模式(*当前, 含义网模式);
             读取表达组织知识种子(表达组织文本,当前->世界事实.语言服务);
             const auto 同步绑定 = 当前->任务服务.绑定服务任务集合同步(
                 当前, *结果.自我->完成服务需求,
@@ -7194,7 +7286,7 @@ bool 普通应用治理操作结果::成功() const noexcept {
             return 结果;
         }
         上下文->装配结果 = 完成装配(*上下文, 标准文本, 子概念文本,
-            指代文本, 表达组织文本, 基础语法);
+            指代文本, 表达组织文本, 基础语法, 含义网模式);
         auto 结果 = 固定装配结果();
         auto* const 报告者 = &上下文->服务结算运行;
         锁.unlock();

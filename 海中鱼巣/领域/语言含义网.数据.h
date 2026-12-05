@@ -144,6 +144,10 @@ struct 新原始语言材料引用 final {
     稳定编码 范围节点;
     friend bool operator==(const 新原始语言材料引用&,const 新原始语言材料引用&)=default;
 };
+struct 新模板原文槽 final {
+    std::string 局部角色;
+    friend bool operator==(const 新模板原文槽&, const 新模板原文槽&) = default;
+};
 struct 新含义原文范围 final {
     std::int64_t 起始=0,长度=0;
     friend bool operator==(const 新含义原文范围&,const 新含义原文范围&)=default;
@@ -151,7 +155,7 @@ struct 新含义原文范围 final {
 struct 新含义内容项 final {
     std::int64_t 编号=0;
     std::variant<新静态含义单元,新事件含义单元,新内容算子,新篇章组合,新跨场景含义引用,新招呼含义单元,
-        新原始语言材料引用> 内容;
+        新原始语言材料引用,新模板原文槽> 内容;
     std::vector<新含义原文范围> 原文范围组; std::vector<稳定编码> 所用知识组;
     std::vector<新含义具名角色> 角色映射;
     friend bool operator==(const 新含义内容项&,const 新含义内容项&)=default;
@@ -315,6 +319,9 @@ inline void 核验含义网结构(const 新语言含义网& 网,bool 模板=fals
                 }
             } else if constexpr(std::is_same_v<T,新原始语言材料引用>){
                 要求(!模板&&直接认知内容&&有效(x.范围节点)&&i.角色映射.empty());
+            } else if constexpr(std::is_same_v<T,新模板原文槽>){
+                要求(模板 && 直接认知内容 && !x.局部角色.empty()
+                    && i.角色映射.empty() && i.原文范围组.empty());
             } else if constexpr(std::is_same_v<T,新招呼含义单元>){
                 要求(id==根项&&x.种类>=新招呼种类::发起&&x.种类<=新招呼种类::结束&&i.角色映射.empty());
             } else {
