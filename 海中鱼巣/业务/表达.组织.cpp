@@ -211,6 +211,8 @@ bool 正式模板角色材料符合(const 新语言结构含义角色& 角色, c
     using K = 新语言知识角色种类;
     using D = 新指称类别;
     if (std::ranges::find(角色.允许类别组, 材料.类别) == 角色.允许类别组.end()) return false;
+    if (有效(材料.待求单位) && (材料.类别 != C::查询特征值
+        || !std::holds_alternative<新疑问代词实例>(材料.材料))) return false;
     if (!std::ranges::all_of(材料.原文出现组, [](const auto& 区间) {
         return 区间.起始 >= 0 && 区间.长度 > 0
             && 区间.起始 <= (std::numeric_limits<std::int64_t>::max)() - 区间.长度;
@@ -404,8 +406,7 @@ std::optional<std::vector<新含义内容项>> 拼合闭合子网(const 新语�
 
 // 表达路径负责取材。这里只把正式材料代入数据模板。
 std::optional<新语言含义网> 实例化表达含义网(const 新语言含义网& 模板,
-    const 组织角色绑定& 角色, const 组织步骤绑定& 步骤,
-    const std::optional<新特征值谓项::关系签名>& 关系, const 正式模板绑定& 正式) {
+    const 组织角色绑定& 角色, const 组织步骤绑定& 步骤, const 正式模板绑定& 正式) {
     auto 网 = 模板;
     if (正式.所属语言场景) {
         if (网.所属语言场景 && 网.所属语言场景 != 正式.所属语言场景) return {};
@@ -469,7 +470,6 @@ std::optional<新语言含义网> 实例化表达含义网(const 新语言含义
         return true;
     };
 
-    bool 已绑定关系 = false;
     std::vector<基础联合节点快照> 已绑定关系读据;
     for (auto& 项 : 网.内容项组) {
         当前位置 = &项.原文范围组;
@@ -514,13 +514,6 @@ std::optional<新语言含义网> 实例化表达含义网(const 新语言含义
                 return std::visit([&](auto& 谓项) {
                     using P = std::decay_t<decltype(谓项)>;
                     if constexpr (std::is_same_v<P,新特征值谓项>) {
-                        if (谓项.统一关系 && 关系) {
-                            if (谓项.统一关系->定义 != 关系->定义) return false;
-                            if (有效(谓项.统一关系->单位) && 谓项.统一关系->单位 != 关系->单位)
-                                return false;
-                            谓项.统一关系->单位 = 关系->单位;
-                            已绑定关系 = true;
-                        }
                         return 绑定(谓项.特征类型) && 绑值(谓项.值);
                     } else if constexpr (std::is_same_v<P,新概念归属谓项>) {
                         return 绑定(谓项.概念);
@@ -529,9 +522,21 @@ std::optional<新语言含义网> 实例化表达含义网(const 新语言含义
                     }
                 }, 内容.谓项);
             } else if constexpr (std::is_same_v<T,新关系含义单元>) {
-                if (!正式.关系服务 || !正式.关系读据
-                    || !std::ranges::all_of(内容.参数组,[&](auto& 参数){return 绑定(参数.取值);})) return false;
+                if (!正式.关系服务 || !正式.关系读据) return false;
+                for (auto& 参数 : 内容.参数组) {
+                    if (const auto* 局部 = std::get_if<新模板局部指称>(&参数.取值)) {
+                        const auto 取材 = 正式.取材组.find(局部->局部角色);
+                        if (取材 == 正式.取材组.end()) return false;
+                        const auto 单位 = 取材->second.待求单位;
+                        if (有效(单位)) {
+                            if (有效(参数.待求单位) && 参数.待求单位 != 单位) return false;
+                            参数.待求单位 = 单位;
+                        }
+                    }
+                    if (!绑定(参数.取值)) return false;
+                }
                 auto 已读=绑定正式关系含义(内容,*正式.关系服务);
+                if (正式.关系结果) *正式.关系结果 = 已读.状态;
                 if (已读.状态==统一关系状态::资源失败) throw std::bad_alloc{};
                 if (已读.状态==统一关系状态::结构不一致) throw std::logic_error("formal relation evidence invalid");
                 if (已读.状态!=统一关系状态::已读取 || !已读.使用) return false;
@@ -553,7 +558,6 @@ std::optional<新语言含义网> 实例化表达含义网(const 新语言含义
         }, 项.内容);
         if (!完备) return {};
     }
-    if (关系 && !已绑定关系) return {};
     for (auto& 项 : 已拼子项) 网.内容项组.push_back(std::move(项));
     // 内容引用、组合及询问局部作用域由原模板决定，成品走同一闭包核验。
     核验含义网结构(网);
@@ -690,8 +694,10 @@ std::optional<新语言含义网> 实例化表达含义网(const 新语言含义
                         if (子 == 子组.end()) throw std::logic_error("subtree evidence is not in the parsed range");
                         读据.insert(读据.end(),子->关系读据.begin(),子->关系读据.end());
                     }
-                    const 正式模板绑定 正式{候选.正式->角色组,std::move(绑定),场景,关系服务,&读据};
-                    auto 网 = 实例化表达含义网(候选.正式->模板,{},{},std::nullopt,正式);
+                    auto 关系结果 = 统一关系状态::已读取;
+                    const 正式模板绑定 正式{候选.正式->角色组,std::move(绑定),场景,关系服务,&读据,&关系结果};
+                    auto 网 = 实例化表达含义网(候选.正式->模板,{},{},正式);
+                    if (关系结果 == 统一关系状态::前提已变化) return {S::前提变化};
                     if (!网) continue;
                     using A = 基础节点组追加状态;
                     if (!读据.empty()) {
@@ -1181,7 +1187,7 @@ namespace {
         模板.顶层项组.push_back({{},新表达用途::陈述,1});
         模板.内容项组.push_back({0,新模板子含义槽{"内容"}});
         模板.内容项组.push_back({1,std::move(理解)});
-        auto 网 = 实例化表达含义网(模板, {}, {}, std::nullopt,
+        auto 网 = 实例化表达含义网(模板, {}, {},
             {声明,{{"内容",{C::子含义,std::cref(内容.网)}}},内容.网.所属语言场景});
         if (!网) return {S::未支持};
         return {S::已完成, 新认知表达组织信息{std::move(*网), 来源.接收消息节点, 内容.节点, 内容.语言,
@@ -1327,10 +1333,8 @@ void 登记关系补问组织知识(新_语言类& 语言,稳定编码 字段,�
     期望.态度种类=新态度种类::期望;
     期望.角色组={{"持有者",变量(R::问题主体)}};
     期望.内容引用组={2};
-    新静态含义单元 内容{};
-    内容.主体=变量(R::正式信息);
-    内容.谓项=新特征值谓项{变量(R::字段值域概念),新表达指称{新疑问代词实例{3,{},0,3}},
-        新特征值谓项::关系签名{关系,{}}};
+    新关系含义单元 内容{关系,
+        {{0,变量(R::正式信息)},{1,变量(R::字段值域概念)},{2,新疑问代词实例{3,{},0,3}}}};
     新表达组织知识定义 规则;
     规则.适用类型={新表达用途::疑问,0};
     规则.适用条件组={新组织取材算子::需求字段内容状态};
@@ -1404,6 +1408,11 @@ void 登记关系补问组织知识(新_语言类& 语言,稳定编码 字段,�
     for(const auto& 项:候选.候选组) {
         if(!项.定义.关系字段 || 项.定义.关系字段->字段!=字段码
             || 项.定义.关系字段->定义!=*取值关系.身份)continue;
+        const auto& 内容组=项.定义.含义网模板.内容项组;
+        if (!std::ranges::any_of(内容组,[&](const auto& 项) {
+            const auto* 关系=std::get_if<新关系含义单元>(&项.内容);
+            return 关系 && 关系->定义==*取值关系.身份;
+        })) continue;
         if(规则)return 失败(S::多规则待选);
         规则=&项;
     }
@@ -1419,31 +1428,25 @@ void 登记关系补问组织知识(新_语言类& 语言,稳定编码 字段,�
         if (材料 == 角色.end()) return 失败(S::缺材);
         步骤值.emplace(步骤.编号, 材料->second);
     }
-    auto 网 = 实例化表达含义网(规则->定义.含义网模板, 角色, 步骤值,
-        新特征值谓项::关系签名{*取值关系.身份, *数值类型.信息->完整域.单位});
-    if (!网) return 失败(S::范围未支持);
-    // 现行字段询问的采用合同仍读特征值谓项。取其当次位置材料，交给共用关系参数绑定。
-    std::optional<新关系含义单元> 取值含义;
-    for (auto& 项 : 网->内容项组) {
-        项.所用知识组.push_back(规则->节点);
-        const auto* 单元=std::get_if<新静态含义单元>(&项.内容);
-        const auto* 谓项=单元 ? std::get_if<新特征值谓项>(&单元->谓项) : nullptr;
-        if (!谓项 || !谓项->统一关系) continue;
-        const auto* 值=std::get_if<新表达指称>(&谓项->值);
-        if (取值含义 || !值 || !std::holds_alternative<新疑问代词实例>(*值))
-            return 失败(S::范围未支持);
-        取值含义=新关系含义单元{谓项->统一关系->定义,
-            {{0,单元->主体},{1,谓项->特征类型},{2,*值,谓项->统一关系->单位}}};
-    }
-    if (!取值含义) return 失败(S::缺组织知识);
-    const auto 使用=绑定正式关系含义(*取值含义,关系);
-    if(使用.状态==统一关系状态::资源失败)throw std::bad_alloc{};
-    if(使用.状态==统一关系状态::前提已变化)return 失败(S::前提已变化);
-    if(使用.状态==统一关系状态::结构不一致)throw std::logic_error("question relation evidence invalid");
-    if(!使用.使用)return 失败(S::缺材);
+    auto 模板 = 规则->定义.含义网模板;
+    const auto 项 = std::ranges::find_if(模板.内容项组,[](const auto& x) {
+        return std::holds_alternative<新关系含义单元>(x.内容);
+    });
+    auto& 取值 = std::get<新关系含义单元>(项->内容);
+    if (取值.参数组.size() != 3 || 取值.参数组.back().逻辑位置 != 2
+        || !std::holds_alternative<新疑问代词实例>(取值.参数组.back().取值))
+        throw std::logic_error("question organization relation has no requested value");
+    取值.参数组.back().待求单位 = *数值类型.信息->完整域.单位;
+
+    std::vector<基础联合节点快照> 关系读据;
+    auto 关系结果 = 统一关系状态::已读取;
+    auto 网 = 实例化表达含义网(模板,角色,步骤值,{{},{},{},&关系,&关系读据,&关系结果});
+    if (关系结果 == 统一关系状态::前提已变化) return 失败(S::前提已变化);
+    if (!网) return 失败(S::缺材);
+    for (auto& 项 : 网->内容项组) 项.所用知识组.push_back(规则->节点);
     保护.insert(保护.end(),候选.完整保护.begin(),候选.完整保护.end());
     保护.insert(保护.end(),数值类型.保护.begin(),数值类型.保护.end());
-    保护.insert(保护.end(),使用.正式读据.begin(),使用.正式读据.end());
+    保护.insert(保护.end(),关系读据.begin(),关系读据.end());
     std::set<稳定编码> 节点组;
     for(const auto& 快照:保护)节点组.insert(快照.结构.节点.编码);
     auto 复核=全局基础数据集.查询节点组完整结构({节点组.begin(),节点组.end()});

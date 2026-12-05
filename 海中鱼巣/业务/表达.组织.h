@@ -34,20 +34,22 @@ struct 正式强类型角色取材 final {
     std::variant<新绑定指称,新类型化表达值,新原始语言材料引用,
         std::reference_wrapper<const 新语言含义网>,新疑问代词实例,新明确未知,新限域变量> 材料;
     std::vector<新含义原文范围> 原文出现组;
+    稳定编码 待求单位{};
 };
 using 正式模板角色取材组 = std::map<std::string,正式强类型角色取材,std::less<>>;
 bool 正式模板角色材料符合(const 新语言结构含义角色&, const 正式强类型角色取材&);
 class 关系处理服务;
+enum class 统一关系状态 : std::uint8_t;
 struct 正式模板绑定 final {
     std::span<const 新语言结构含义角色> 角色声明组;
     正式模板角色取材组 取材组;
     std::optional<稳定编码> 所属语言场景;
     const 关系处理服务* 关系服务 = nullptr;
     std::vector<基础联合节点快照>* 关系读据 = nullptr;
+    统一关系状态* 关系结果 = nullptr;
 };
 std::optional<新语言含义网> 实例化表达含义网(const 新语言含义网&,
     const 组织角色绑定&, const 组织步骤绑定&,
-    const std::optional<新特征值谓项::关系签名>& = std::nullopt,
     const 正式模板绑定& = {});
 
 struct 正式含义模式视图 final {

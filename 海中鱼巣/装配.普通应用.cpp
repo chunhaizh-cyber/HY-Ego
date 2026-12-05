@@ -8473,20 +8473,16 @@ bool 验证普通内存补问任务() {
             && 角色(*期望, "持有者", D前->需求主体存在节点), "speaker addressee and demand owner")) return false;
 
     const auto* 关系项 = 取项(期望->内容引用组.front());
-    const auto* 断言 = 关系项 ? std::get_if<新静态含义单元>(&关系项->内容) : nullptr;
-    const auto* 谓项 = 断言 ? std::get_if<新特征值谓项>(&断言->谓项) : nullptr;
-    const auto* 对象绑定 = 断言 ? std::get_if<新绑定指称>(&断言->主体) : nullptr;
-    const auto* 类型绑定 = 谓项 ? std::get_if<新绑定指称>(&谓项->特征类型) : nullptr;
-    const auto* 值指称 = 谓项 ? std::get_if<新表达指称>(&谓项->值) : nullptr;
-    const auto* 待求 = 值指称 ? std::get_if<新疑问代词实例>(值指称) : nullptr;
+    const auto* 断言 = 关系项 ? std::get_if<新关系含义单元>(&关系项->内容) : nullptr;
+    const auto 外参 = 断言 ? 读取特征取值外参(*断言) : std::nullopt;
+    const auto* 待求 = 外参 ? std::get_if<新疑问代词实例>(&外参->值->取值) : nullptr;
     const auto 定义 = 关系概念类{}.读取关系定义(*R);
     if (!核对(定义.状态 == 统一关系状态::已读取
             && std::ranges::find(定义.闭包, *R, &统一关系定义项::身份) != 定义.闭包.end()
-            && 对象绑定 && 对象绑定->类别 == 新指称类别::存在 && 对象绑定->节点 == E
-            && 类型绑定 && 类型绑定->类别 == 新指称类别::特征类型 && 类型绑定->节点 == C
+            && 外参 && 外参->对象->节点 == E && 外参->类型->节点 == C
             && 待求 && 待求->待求类型概念 == C && 待求->询问内容 == 问项->编号
-            && 谓项->统一关系 && 谓项->统一关系->定义 == *R
-            && 温度.信息->完整域.单位 == 谓项->统一关系->单位 && 组织.采用范围未决,
+            && 断言->定义 == *R
+            && 温度.信息->完整域.单位 == 外参->值->待求单位 && 组织.采用范围未决,
             "independent relation definition E C V unit and pending adoption range")) return false;
 
     const auto 队列后 = 当前->外设世界树.读取输出队列(*窗.定位);
@@ -8501,7 +8497,7 @@ bool 验证普通内存补问任务() {
             "D reality and output queue unchanged; no outbound action")) return false;
     std::printf("NL-01 readback X=%llu R=%llu unit=%llu\n",
         static_cast<unsigned long long>(X.值), static_cast<unsigned long long>(R->值),
-        static_cast<unsigned long long>(谓项->统一关系->单位.值));
+        static_cast<unsigned long long>(外参->值->待求单位.值));
     return 双视角通过;
 }
 
