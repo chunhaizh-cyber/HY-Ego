@@ -2304,6 +2304,27 @@ public:
         const auto 长度 = static_cast<std::uint64_t>(std::ranges::count_if(消息->UTF8正文,
             [](unsigned char 字节) { return (字节 & 0xc0) != 0x80; }));
         const 新接收认知来源键 原消息键{消息->消息节点,0,长度,{}};
+        if (查询.成文) {
+            const auto 根 = 当前_.世界树.获取世界树根场景();
+            if (!根 || !当前_.装配结果 || !当前_.装配结果->自我
+                || 当前_.装配结果->自我->自我存在 != 角色.信息->受话者)
+                return 出点(S::暂不可用,L"自我表达来源不可读",0u);
+            const auto 成文 = 当前_.接收认知.从正式接收信息成文(原消息键,
+                {消息->消息节点, *角色.信息->说话者, *角色.信息->受话者, *根}, 停止_);
+            检查停止();
+            if (成文.状态 == L::前提已变化 || 成文.状态 == L::材料未就绪 || 成文.状态 == L::未找到)
+                return 出点(S::待采集,L"等待正式理解成文材料",成文.状态);
+            if (成文.状态 == L::资源失败 || 成文.状态 == L::未初始化)
+                return 出点(S::暂不可用,L"正式理解成文读取未完成",成文.状态);
+            if (成文.状态 == L::已完成 && !成文.信息)
+                throw std::logic_error("understanding preview completed without text");
+            if (成文.状态 != L::已完成 && 成文.状态 != L::未支持)
+                return 出点(S::未找到,L"理解成文来源不适用",成文.状态);
+            return {S::已读取,std::make_shared<const std::string>(
+                "{\"status\":\"ready\",\"ingressSequence\":" + 控制计数(查询.入站序号)
+                + ",\"message\":" + 控制编码(消息->消息节点)
+                + ",\"expression\":" + (成文.信息 ? 控制JSON字符串(*成文.信息) : "null") + "}")};
+        }
         using A=新语言含义采用状态;
         const auto 网=语言.读取接收需求含义(原消息键,true);
         if(网.状态==A::前提已变化) return 出点(S::待采集,L"需求含义保护变化",网.状态);
@@ -2700,17 +2721,6 @@ public:
                 + ",\"currentKnownExistence\":" + 编码或空(当前身份,&新本窗身份认知::已知存在)
                 + ",\"human\":" + (人类 ? 控制布尔(*人类) : "null") + "}";
         }
-        std::string 成文JSON = "null";
-        if (查询.成文) {
-            const auto 根 = 当前_.世界树.获取世界树根场景();
-            if (!根) return {};
-            const auto 成文 = 当前_.接收认知.从正式接收信息成文({消息->消息节点, 0, 长度, {}},
-                {消息->消息节点, *角色.信息->说话者, *角色.信息->受话者, *根}, 停止_);
-            if (成文.状态 == L::前提已变化 || 成文.状态 == L::材料未就绪)
-                return {S::待采集};
-            if (成文.状态 == L::资源失败) return {};
-            if (成文.信息) 成文JSON = 字符串(*成文.信息);
-        }
         std::string 整条确认疑问="null";
         using 参=新语言知识参数角色;
         using 类=新语言知识角色类别;
@@ -2749,7 +2759,7 @@ public:
             + ",\"identityLanguageSource\":" + 控制编码(消息->本窗身份自述语言定义)
             + ",\"windowIdentityCognition\":" + 身份认知JSON
             + ",\"adoptedObjectCorrespondence\":" + 对象对应JSON
-            + ",\"expression\":" + 成文JSON
+            + ",\"expression\":null"
             + ",\"formalActionAdoption\":" + 正式请求JSON
             + ",\"selfSceneDemandReview\":" + 自我取用JSON
             + ",\"definitionNode\":" + 控制编码(信息.解释定义节点)
@@ -6025,6 +6035,28 @@ void 推进普通应用表达任务(普通应用上下文& 当前,稳定编码 T
                 if (登记.状态 != 新语言知识状态::已完成 || !登记.信息)
                     throw std::logic_error("inbound identity expression mode registration failed");
             }
+            const std::string 认知版本 = "M12-认知陈述-v1";
+            for (const auto* 固定词 : {"我","理解","「","」","。"}) {
+                const auto 词条 = 世界.词服务.建立或取得词条({中文,严格UTF8字节精确规范化合同节点,固定词,{}});
+                if (!词条.词条节点) throw std::logic_error("cognition mode word unavailable");
+            }
+            const 新语言结构概念定义 理解结构{"SC-认知-理解",新语言结构信息种类::认知态度,
+                新语言结构目的细目::陈述,新语言知识含义操作::理解陈述,
+                {{"H",K::领域对象引用,R::主体,{C::存在},true},{"P",K::子含义引用,R::目标内容,{C::子含义}}}};
+            const auto 理解登记 = 世界.语言服务.建立或取得结构概念(理解结构,认知版本);
+            if (理解登记.状态 != 新语言知识状态::已完成 || !理解登记.信息)
+                throw std::logic_error("cognition understanding structure unavailable");
+            新语言表达模式定义 理解模式;
+            理解模式.模式标识 = "认知陈述.理解引文";
+            理解模式.槽位表 = {{"P"}};
+            理解模式.组成项组 = {{W::固定词面,"我",{}},{W::固定词面,"理解",{}},{W::固定词面,"「",{}},
+                {W::模式槽位,{},"P"},{W::固定词面,"」",{}},{W::固定词面,"。",{}}};
+            理解模式.映射组 = {{"P","P"}};
+            const auto 理解读回 = 世界.语言服务.建立或取得表达模式(
+                中文,理解登记.信息->节点,理解模式,认知版本,世界.词服务);
+            if (理解读回.状态 != 新语言知识状态::已完成 || !理解读回.信息)
+                throw std::logic_error("cognition understanding mode unavailable");
+
             登记枚举字段询问表达模式(世界.语言服务,世界.词服务,中文);
         }
         const auto& 支持定义 = 先天读回.信息->子类与支持定义;

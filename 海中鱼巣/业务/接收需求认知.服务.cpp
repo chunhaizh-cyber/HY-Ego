@@ -1882,8 +1882,117 @@ bool 接收需求认知服务::读取本窗身份认知材料(const 新接收认
 }
 
 新语言分界调用结果<std::string> 接收需求认知服务::从正式接收信息成文(
-    const 新接收认知来源键&, const 语言图交互上下文&, std::stop_token) const {
-    return {新语言分界工程状态::未支持};
+    const 新接收认知来源键& 来源, const 语言图交互上下文& 交互, std::stop_token 停止) const {
+    using S = 新语言分界工程状态;
+    using W = 新语言表达组成种类;
+    using A = 基础节点组追加状态;
+    if (来源.接收消息节点 != 交互.接收消息M || !有效(交互.说话者H) || !有效(交互.受话者E))
+        return {};
+    auto& d = 实现_->依赖;
+    try {
+        检查认知停止(停止);
+        std::optional<新前置语言输入定位> 定位;
+        {
+            std::lock_guard 锁(实现_->锁);
+            const auto 进度 = 实现_->进度.find(来源.接收消息节点);
+            if (进度 != 实现_->进度.end()) 定位 = 进度->second.定位;
+        }
+        if (定位 && 定位->来源 != 来源) return {S::输入拒绝};
+        std::optional<新原始语言材料引用> 分界范围;
+        if (定位 && 定位->正式原文范围) 分界范围 = 新原始语言材料引用{*定位->正式原文范围};
+        const auto 组织 = 组织实际理解表达(交互.受话者E, 来源, 分界范围,
+            d.语言, d.语言世界, d.外设, d.特征值);
+        if (组织.状态 != S::已完成) return {组织.状态};
+        if (!组织.信息 || !组织.信息->含义网.所属语言场景)
+            throw std::logic_error("cognition organized meaning unavailable");
+        const auto& 网 = 组织.信息->含义网;
+        const auto 根 = std::ranges::find(网.内容项组, 网.顶层项组.front().内容引用, &新含义内容项::编号);
+        const auto* 态度 = 根 != 网.内容项组.end() ? std::get_if<新内容算子>(&根->内容) : nullptr;
+        if (!态度 || 态度->种类 != 新内容算子种类::态度 || 态度->态度种类 != 新态度种类::理解)
+            return {S::未支持};
+        const auto& 引文 = 组织.信息->固定原文;
+        const auto 核知识 = [](新语言知识状态 状态) {
+            using K = 新语言知识状态;
+            if (状态 == K::工程未完成 || 状态 == K::额度不足) 资源();
+            if (状态 == K::读取漂移) 漂移();
+            if (状态 != K::已完成) throw std::logic_error("cognition preview knowledge read failed");
+        };
+        const auto 模式组 = d.语言.枚举全部表达模式(组织.信息->语言, d.词);
+        if (模式组.状态 == 新语言知识状态::未找到) return {S::未支持};
+        核知识(模式组.状态);
+        const 新语言表达模式信息* 选用 = nullptr;
+        std::optional<新语言结构概念定义> 选用结构;
+        std::vector<基础联合节点快照> 持有者保护;
+        for (const auto& 模式 : 模式组.信息组) {
+            检查认知停止(停止);
+            const auto 结构 = d.语言.获取结构概念(模式.结构概念节点);
+            核知识(结构.状态);
+            if (!结构.信息) throw std::logic_error("cognition preview structure unavailable");
+            const auto& 定义 = 结构.信息->定义;
+            if (定义.操作 != 新语言知识含义操作::理解陈述) continue;
+            const auto& 项组 = 模式.定义.组成项组;
+            if (模式.定义.实现知识节点 || 模式.定义.槽位表.size() != 1 || 项组.size() != 6
+                || 项组[3].种类 != W::模式槽位 || !std::ranges::all_of(项组, [&](const auto& 项) {
+                    return &项 == &项组[3] || 项.种类 == W::固定词面;
+                })) continue;
+            // 只支持有显式成对边界的整段引用，避免引文篡入包裹结构。
+            if (项组[2].词面 == 项组[4].词面 || 引文.find(项组[2].词面) != std::string::npos
+                || 引文.find(项组[4].词面) != std::string::npos || 引文.find_first_of("\r\n") != std::string::npos)
+                continue;
+            auto 说话者词 = 读入站名称(d, 模式.语言节点, 项组.front().词面);
+            if (说话者词.候选组.size() != 1) continue;
+            const auto* 指代 = std::get_if<指代名称关系信息>(&说话者词.候选组.front());
+            if (!指代 || 指代->概念.定义.规则 != 指代声明规则::作用域说话者) continue;
+            if (选用) return {S::未支持};
+            选用 = &模式;
+            选用结构 = 定义;
+            持有者保护 = std::move(说话者词.完整保护);
+        }
+        if (!选用 || 持有者保护.empty()) return {S::未支持};
+
+        std::string 正文;
+        for (const auto& 项 : 选用->定义.组成项组)
+            正文 += 项.种类 == W::固定词面 ? 项.词面 : 引文;
+
+        // 反向重读正式模式及实际生成的正文，必须唯一恢复相同原消息的完整引用。
+        const auto 回读模式 = d.语言.获取表达模式(选用->节点, d.词);
+        核知识(回读模式.状态);
+        if (!回读模式.信息 || 回读模式.信息->定义 != 选用->定义
+            || 回读模式.信息->语言节点 != 选用->语言节点
+            || 回读模式.信息->结构概念节点 != 选用->结构概念节点)
+            return {S::前提已变化};
+        const auto 回读结构 = d.语言.获取结构概念(回读模式.信息->结构概念节点);
+        核知识(回读结构.状态);
+        if (!回读结构.信息 || 回读结构.信息->定义 != *选用结构) return {S::前提已变化};
+        const auto 回读 = 匹配需求表达模式(正文, 回读模式.信息->定义, 回读结构.信息->定义, 停止);
+        if (回读.size() != 1 || 回读.front().size() != 1
+            || !回读.front().contains(入站角色::目标内容)
+            || 回读.front().at(入站角色::目标内容) != 引文)
+            return {S::未支持};
+        const auto 含义回读 = 组织实际理解表达(交互.受话者E, 来源, 分界范围,
+            d.语言, d.语言世界, d.外设, d.特征值);
+        if (含义回读.状态 != S::已完成) return {含义回读.状态};
+        if (!含义回读.信息 || 含义回读.信息->接收消息 != 组织.信息->接收消息
+            || 含义回读.信息->已采用含义 != 组织.信息->已采用含义
+            || 含义回读.信息->固定原文 != 回读.front().at(入站角色::目标内容)
+            || 含义回读.信息->含义网 != 网)
+            return {S::前提已变化};
+        const auto 核验 = 全局基础数据集.核验联合节点预期(持有者保护);
+        if (核验 == A::资源失败) return {S::资源失败};
+        if (核验 == A::预期不符 || 核验 == A::节点不存在) return {S::前提已变化};
+        if (核验 != A::已完成) throw std::logic_error("cognition speaker evidence invalid");
+        检查认知停止(停止);
+        return {S::已完成,std::move(正文)};
+    } catch (const 推进中断& 中断) {
+        if (中断.状态 == 阶段::资源延后) return {S::资源失败};
+        if (中断.状态 == 阶段::前提变化) return {S::前提已变化};
+        if (中断.状态 == 阶段::停止未完成) return {S::材料未就绪};
+        return {S::未支持};
+    } catch (const std::bad_alloc&) {
+        return {S::资源失败};
+    } catch (const std::length_error&) {
+        return {S::资源失败};
+    }
 }
 
 std::optional<接收需求认知观察> 接收需求认知服务::读取最近观察() const {std::lock_guard g(实现_->锁);return 实现_->最近;}
