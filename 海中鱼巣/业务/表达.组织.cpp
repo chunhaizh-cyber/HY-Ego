@@ -13,6 +13,86 @@
 
 namespace 海中鱼巣 {
 namespace {
+// 表达路径负责取材。这里只把正式角色、类型和关系单位代入数据模板。
+using 组织角色绑定 = std::map<新组织绑定角色,新绑定指称>;
+using 组织步骤绑定 = std::map<std::int64_t,新绑定指称>;
+
+std::optional<新语言含义网> 实例化表达含义网(const 新语言含义网& 模板,
+    const 组织角色绑定& 角色, const 组织步骤绑定& 步骤,
+    const std::optional<新特征值谓项::关系签名>& 关系 = std::nullopt) {
+    auto 网 = 模板;
+    const auto 绑定 = [&](新表达指称& 位置) {
+        if (const auto* 变量 = std::get_if<新规则角色变量>(&位置)) {
+            const auto 材料 = 角色.find(变量->角色);
+            if (材料 == 角色.end() || !有效(材料->second.节点)) return false;
+            位置 = 材料->second;
+        } else if (auto* 待求 = std::get_if<新疑问代词实例>(&位置)) {
+            if (!待求->类型取材步骤)
+                throw std::logic_error("meaning template query lacks a type source");
+            const auto 类型 = 步骤.find(*待求->类型取材步骤);
+            if (类型 == 步骤.end() || !有效(类型->second.节点)) return false;
+            const auto 类别 = 类型->second.类别;
+            if (类别 != 新指称类别::概念 && 类别 != 新指称类别::特征类型) return false;
+            待求->待求类型概念 = 类型->second.节点;
+            待求->类型取材步骤.reset();
+        }
+        return true;
+    };
+    const auto 绑可选 = [&](std::optional<新表达指称>& 位置) { return !位置 || 绑定(*位置); };
+    const auto 绑角色组 = [&](std::vector<新含义具名角色>& 组) {
+        return std::ranges::all_of(组, [&](auto& 项) { return 绑定(项.指称); });
+    };
+    const auto 绑值 = [&](新表达特征值& 值) {
+        auto* 位置 = std::get_if<新表达指称>(&值);
+        return !位置 || 绑定(*位置);
+    };
+
+    bool 已绑定关系 = false;
+    for (auto& 项 : 网.内容项组) {
+        if (!绑角色组(项.角色映射)) return {};
+        const bool 完备 = std::visit([&](auto& 内容) {
+            using T = std::decay_t<decltype(内容)>;
+            if constexpr (std::is_same_v<T,新静态含义单元>) {
+                if (!绑定(内容.主体) || !绑可选(内容.时间) || !绑可选(内容.范围)) return false;
+                return std::visit([&](auto& 谓项) {
+                    using P = std::decay_t<decltype(谓项)>;
+                    if constexpr (std::is_same_v<P,新特征值谓项>) {
+                        if (谓项.统一关系 && 关系) {
+                            if (谓项.统一关系->定义 != 关系->定义) return false;
+                            if (有效(谓项.统一关系->单位) && 谓项.统一关系->单位 != 关系->单位)
+                                return false;
+                            谓项.统一关系->单位 = 关系->单位;
+                            已绑定关系 = true;
+                        }
+                        return 绑定(谓项.特征类型) && 绑值(谓项.值);
+                    } else if constexpr (std::is_same_v<P,新概念归属谓项>) {
+                        return 绑定(谓项.概念);
+                    } else {
+                        return 绑定(谓项.另一指称);
+                    }
+                }, 内容.谓项);
+            } else if constexpr (std::is_same_v<T,新内容算子>) {
+                return 绑角色组(内容.角色组);
+            } else if constexpr (std::is_same_v<T,新事件含义单元>) {
+                if (内容.动作发生 && (!绑可选(内容.动作发生->主体)
+                    || !绑角色组(内容.动作发生->对象角色组))) return false;
+                if (内容.状态变化) {
+                    auto& 状态 = *内容.状态变化;
+                    return 绑定(状态.对象) && 绑可选(状态.时间)
+                        && (!状态.前值 || 绑值(*状态.前值))
+                        && (!状态.后值或方向 || 绑值(*状态.后值或方向));
+                }
+            }
+            return true;
+        }, 项.内容);
+        if (!完备) return {};
+    }
+    if (关系 && !已绑定关系) return {};
+    // 内容引用、组合及询问局部作用域由原模板决定，成品走同一闭包核验。
+    核验含义网结构(网);
+    return 网;
+}
+
 // 招呼（CONV-EXPR-TEXT §3.5）：无条件、无取材；模板顶层招呼单元的种类与请求种类相同即成立。
 // 同一种类多条成立返回多规则待选：选用哪种说法属于自我意识，本函数不选。
 新表达结构组织结果 组织招呼(const 正式表达需求& 请求,const 正式表达招呼& g,const 新_语言类& 语言) {
@@ -73,7 +153,9 @@ namespace {
         || 句.信息->句段 != 解释证据.内容.句段组.front()) return {S::前提已变化};
     const auto& 证据 = *句.信息;
     switch (证据.句段.状态) {
-    case J::概念多义待解: case J::多规则待解: case J::构式多义待解: break;
+    case J::未知词: case J::缺名称: case J::缺规则: break;
+    case J::概念多义待解: case J::多规则待解: case J::构式多义待解:
+        return {S::材料未就绪};
     case J::额度不足: return {S::资源失败};
     case J::读取漂移: return {S::前提已变化};
     case J::场景建立未完成: case J::实例建立未完成: case J::写后读回未完成:
@@ -334,39 +416,9 @@ namespace {
         if(!有效(v.节点))return 失败(S::缺材);
         角色[t.输出角色]=v;步骤值.emplace(t.编号,v);out.取材材料组.push_back({t.编号,t.输出角色,v});
     }
-    out.含义网=k.定义.含义网模板;
-    const auto 绑定=[&](新表达指称& v)->bool {
-        if(const auto* r=std::get_if<新规则角色变量>(&v)){
-            const auto i=角色.find(r->角色);if(i==角色.end()||!有效(i->second.节点))return false;v=i->second;
-        } else if(auto* q=std::get_if<新疑问代词实例>(&v)){
-            if(!q->类型取材步骤)throw std::logic_error("组织模板疑问类型没有取材引用");
-            const auto i=步骤值.find(*q->类型取材步骤);if(i==步骤值.end())throw std::logic_error("组织模板引用未定义取材步骤");
-            q->待求类型概念=i->second.节点;q->类型取材步骤.reset();
-        }
-        return true;
-    };
-    bool 完备=true;
-    const auto 绑值=[&](新表达特征值& v){if(auto* p=std::get_if<新表达指称>(&v))if(!绑定(*p))完备=false;};
-    for(auto& i:out.含义网.内容项组){
-        for(auto& r:i.角色映射)if(!绑定(r.指称))完备=false;
-        std::visit([&](auto& x){using T=std::decay_t<decltype(x)>;
-            if constexpr(std::is_same_v<T,新静态含义单元>){
-                if(!绑定(x.主体))完备=false;
-                if(x.时间&&!绑定(*x.时间))完备=false;if(x.范围&&!绑定(*x.范围))完备=false;
-                std::visit([&](auto& p){using P=std::decay_t<decltype(p)>;
-                    if constexpr(std::is_same_v<P,新特征值谓项>){if(!绑定(p.特征类型))完备=false;绑值(p.值);}
-                    else if constexpr(std::is_same_v<P,新概念归属谓项>){if(!绑定(p.概念))完备=false;}
-                    else if(!绑定(p.另一指称))完备=false;
-                },x.谓项);
-            } else if constexpr(std::is_same_v<T,新内容算子>){for(auto& r:x.角色组)if(!绑定(r.指称))完备=false;}
-            else if constexpr(std::is_same_v<T,新事件含义单元>){
-                if(x.动作发生){if(x.动作发生->主体&&!绑定(*x.动作发生->主体))完备=false;for(auto& r:x.动作发生->对象角色组)if(!绑定(r.指称))完备=false;}
-                if(x.状态变化){auto& s=*x.状态变化;if(!绑定(s.对象))完备=false;if(s.前值)绑值(*s.前值);if(s.后值或方向)绑值(*s.后值或方向);if(s.时间&&!绑定(*s.时间))完备=false;}
-            }
-        },i.内容);
-    }
-    if(!完备)return 失败(S::缺材);
-    核验含义网结构(out.含义网);
+    auto 网 = 实例化表达含义网(k.定义.含义网模板, 角色, 步骤值);
+    if (!网) return 失败(S::缺材);
+    out.含义网 = std::move(*网);
     for(const auto& [id,v]:保护)out.完整保护.push_back(v);
     out.状态=S::已组织;out.所用组织知识节点=k.节点;return out;
 }
@@ -475,30 +527,16 @@ void 登记关系补问组织知识(新_语言类& 语言,稳定编码 字段,�
     const std::map<R,新绑定指称> 角色{{R::说话者,请求.说话者},{R::受话者,请求.受话者},
         {R::问题主体,绑定(新指称类别::存在,*主体)},{R::正式信息,绑定(新指称类别::存在,*E)},
         {R::字段值域概念,绑定(新指称类别::特征类型,*C)}};
-    auto 网=规则->定义.含义网模板;
-    const auto 代入=[&](新表达指称& v){
-        const auto* p=std::get_if<新规则角色变量>(&v);
-        if(!p || !角色.contains(p->角色))throw std::logic_error("question rule role mismatch");
-        v=角色.at(p->角色);
-    };
-    for(auto& 项:网.内容项组) {
-        if(auto* 算子=std::get_if<新内容算子>(&项.内容)) {
-            for(auto& x:算子->角色组)代入(x.指称);
-        }else {
-            auto& 静态=std::get<新静态含义单元>(项.内容);
-            auto& 谓项=std::get<新特征值谓项>(静态.谓项);
-            if(!谓项.统一关系 || 谓项.统一关系->定义!=使用.使用->定义)
-                return 失败(S::范围未支持);
-            代入(静态.主体);
-            代入(谓项.特征类型);
-            auto& 待求=std::get<新疑问代词实例>(std::get<新表达指称>(谓项.值));
-            待求.待求类型概念=*C;
-            待求.类型取材步骤.reset();
-            谓项.统一关系->单位=*数值类型.信息->完整域.单位;
-        }
-        项.所用知识组.push_back(规则->节点);
+    组织步骤绑定 步骤值;
+    for (const auto& 步骤 : 规则->定义.取材步骤组) {
+        const auto 材料 = 角色.find(步骤.输出角色);
+        if (材料 == 角色.end()) return 失败(S::缺材);
+        步骤值.emplace(步骤.编号, 材料->second);
     }
-    核验含义网结构(网);
+    auto 网 = 实例化表达含义网(规则->定义.含义网模板, 角色, 步骤值,
+        新特征值谓项::关系签名{使用.使用->定义, *数值类型.信息->完整域.单位});
+    if (!网) return 失败(S::范围未支持);
+    for (auto& 项 : 网->内容项组) 项.所用知识组.push_back(规则->节点);
     保护.insert(保护.end(),候选.完整保护.begin(),候选.完整保护.end());
     保护.insert(保护.end(),数值类型.保护.begin(),数值类型.保护.end());
     保护.insert(保护.end(),使用.正式读据.begin(),使用.正式读据.end());
@@ -521,7 +559,7 @@ void 登记关系补问组织知识(新_语言类& 语言,稳定编码 字段,�
     }
     新表达结构组织结果 out;
     out.状态=S::已组织;
-    out.含义网=std::move(网);
+    out.含义网=std::move(*网);
     out.所用组织知识节点=规则->节点;
     out.完整保护=std::move(保护);
     out.采用范围未决=true;
