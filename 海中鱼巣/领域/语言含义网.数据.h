@@ -139,13 +139,19 @@ struct 新招呼含义单元 final {
     新招呼种类 种类=新招呼种类::发起;
     friend bool operator==(const 新招呼含义单元&,const 新招呼含义单元&)=default;
 };
+// 引用语言所有者已登记的原文范围。字节、来源和区间均以该范围正式读回为准。
+struct 新原始语言材料引用 final {
+    稳定编码 范围节点;
+    friend bool operator==(const 新原始语言材料引用&,const 新原始语言材料引用&)=default;
+};
 struct 新含义原文范围 final {
     std::int64_t 起始=0,长度=0;
     friend bool operator==(const 新含义原文范围&,const 新含义原文范围&)=default;
 };
 struct 新含义内容项 final {
     std::int64_t 编号=0;
-    std::variant<新静态含义单元,新事件含义单元,新内容算子,新篇章组合,新跨场景含义引用,新招呼含义单元> 内容;
+    std::variant<新静态含义单元,新事件含义单元,新内容算子,新篇章组合,新跨场景含义引用,新招呼含义单元,
+        新原始语言材料引用> 内容;
     std::vector<新含义原文范围> 原文范围组; std::vector<稳定编码> 所用知识组;
     std::vector<新含义具名角色> 角色映射;
     friend bool operator==(const 新含义内容项&,const 新含义内容项&)=default;
@@ -179,7 +185,7 @@ inline void 核验含义网结构(const 新语言含义网& 网,bool 模板=fals
     std::map<std::int64_t,int> 路径;
     std::vector<std::int64_t> 查询作用域;
     std::optional<std::int64_t> 认知内容作用域;
-    std::function<void(std::int64_t,bool)> 检查;
+    std::function<void(std::int64_t,bool,bool)> 检查;
     std::function<void(const 新表达指称&,bool)> 指称;
     指称=[&](const 新表达指称& v,bool 询问){std::visit([&](const auto& x){
         using T=std::decay_t<decltype(x)>;
@@ -197,7 +203,7 @@ inline void 核验含义网结构(const 新语言含义网& 网,bool 模板=fals
             else 要求(有效(x.待求类型概念) && !x.类型取材步骤);
         }
         else if constexpr(std::is_same_v<T,新规则角色变量>)要求(模板);
-        else if constexpr(std::is_same_v<T,新名称描述指称>){要求(!x.名称.empty()||x.描述内容);if(x.描述内容)检查(*x.描述内容,询问);}
+        else if constexpr(std::is_same_v<T,新名称描述指称>){要求(!x.名称.empty()||x.描述内容);if(x.描述内容)检查(*x.描述内容,询问,false);}
         else if constexpr(std::is_same_v<T,新匿名表达对象>)要求(x.网内编号>=0&&有效(x.范围概念));
         else if constexpr(std::is_same_v<T,新类型化表达值>)要求(有效(x.类型));
     },v);};
@@ -208,7 +214,7 @@ inline void 核验含义网结构(const 新语言含义网& 网,bool 模板=fals
         else if constexpr(std::is_same_v<T,新表达概念条件>)要求(有效(x.概念));
         else if constexpr(std::is_same_v<T,新表达值域>)要求(有效(x.值域概念));
     },v);};
-    检查=[&](std::int64_t id,bool 询问){
+    检查=[&](std::int64_t id,bool 询问,bool 直接认知内容){
         要求(项.contains(id)&&路径[id]!=1);路径[id]=1;
         const auto& i=*项.at(id);
         for(const auto& r:i.角色映射)指称(r.指称,询问);
@@ -279,18 +285,18 @@ inline void 核验含义网结构(const 新语言含义网& 网,bool 模板=fals
                     要求(项.contains(子项));
                     const auto 原认知内容=std::exchange(认知内容作用域,子项);
                     auto 外部查询=std::exchange(查询作用域,std::vector<std::int64_t>{子项});
-                    检查(子项,false);
+                    检查(子项,false,true);
                     查询作用域=std::move(外部查询);
                     认知内容作用域=原认知内容;
                 } else {
                     if(q)查询作用域.push_back(id);
-                    for(auto c:x.内容引用组)检查(c,询问||q);
+                    for(auto c:x.内容引用组)检查(c,询问||q,false);
                     if(q)查询作用域.pop_back();
                 }
             } else if constexpr(std::is_same_v<T,新篇章组合>){
                 要求(x.种类>=新篇章组合种类::文本顺序&&x.种类<=新篇章组合种类::说明&&x.有序子项组.size()>=2);
                 if(x.种类>=新篇章组合种类::转折)要求(x.有序子项组.size()==2);
-                for(auto c:x.有序子项组)检查(c,询问);
+                for(auto c:x.有序子项组)检查(c,询问,false);
             } else if constexpr(std::is_same_v<T,新事件含义单元>){
                 要求(x.动作发生||x.状态变化||x.关联主张);
                 if(x.动作发生){要求(有效(x.动作发生->动作概念));if(x.动作发生->主体)指称(*x.动作发生->主体,询问);for(const auto& r:x.动作发生->对象角色组)指称(r.指称,询问);}
@@ -304,9 +310,11 @@ inline void 核验含义网结构(const 新语言含义网& 网,bool 模板=fals
                     const auto* 变化事件 = std::get_if<新事件含义单元>(&变化项->second->内容);
                     要求(动作事件 && 动作事件->动作发生);
                     要求(变化事件 && 变化事件->状态变化);
-                    检查(主张.动作发生引用, 询问);
-                    检查(主张.状态变化引用, 询问);
+                    检查(主张.动作发生引用, 询问,false);
+                    检查(主张.状态变化引用, 询问,false);
                 }
+            } else if constexpr(std::is_same_v<T,新原始语言材料引用>){
+                要求(!模板&&直接认知内容&&有效(x.范围节点)&&i.角色映射.empty());
             } else if constexpr(std::is_same_v<T,新招呼含义单元>){
                 要求(id==根项&&x.种类>=新招呼种类::发起&&x.种类<=新招呼种类::结束&&i.角色映射.empty());
             } else {
@@ -318,7 +326,7 @@ inline void 核验含义网结构(const 新语言含义网& 网,bool 模板=fals
         },i.内容);
         路径[id]=2;
     };
-    检查(网.顶层项组.front().内容引用,false);
+    检查(网.顶层项组.front().内容引用,false,false);
     for(const auto& [id,i]:项){(void)i;要求(路径[id]==2);}
 }
 

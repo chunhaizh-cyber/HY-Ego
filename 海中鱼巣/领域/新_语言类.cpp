@@ -6440,6 +6440,7 @@ auto 组织记录字段(新内容算子& v){(void)v;return std::tie(v.种类,v.�
 auto 组织记录字段(新篇章组合& v){(void)v;return std::tie(v.种类,v.有序子项组);}
 auto 组织记录字段(新跨场景含义引用& v){(void)v;return std::tie(v.种类,v.目标语言场景,v.目标项或指代实例);}
 auto 组织记录字段(新招呼含义单元& v){(void)v;return std::tie(v.种类);}
+auto 组织记录字段(新原始语言材料引用& v){return std::tie(v.范围节点);}
 auto 组织记录字段(新含义原文范围& v){(void)v;return std::tie(v.起始,v.长度);}
 auto 组织记录字段(新含义内容项& v){(void)v;return std::tie(v.编号,v.内容,v.原文范围组,v.所用知识组,v.角色映射);}
 auto 组织记录字段(新含义顶层& v){(void)v;return std::tie(v.语言出现编号,v.表达用途,v.内容引用);}
@@ -11191,6 +11192,93 @@ std::optional<稳定编码> 读取分界槽当前引用(const 新_特征类& 特
             return;
         }
         throw 分界状态::材料未就绪;
+    });
+}
+
+新语言分界调用结果<新语言范围原文信息> 新_语言类::读取认知原始语言材料(
+    const 新原始语言材料引用& 引用, 稳定编码 所属语言场景,
+    const 新_自然语言世界树类& 世界, const 新语言分界消息读取接口& 消息读取,
+    const 新_特征值类& 值服务) const {
+    using S = 新语言分界工程状态;
+    using B = 基础结构操作状态;
+    return 调用分界材料入口<新语言范围原文信息>(L"读取认知原始语言材料", [&](auto& 结果) {
+        if (!有效(引用.范围节点) || !有效(所属语言场景)) throw S::输入拒绝;
+        组织读取现场 保护;
+        新语言材料范围信息 范围;
+        分界来源记录 来源;
+        {
+            std::lock_guard 锁(新语言互斥);
+            if (!分界结构就绪已加锁()) throw S::未初始化;
+            const auto& 根 = 保护.读(语言组织根节点).结构;
+            const auto 登记数 = std::ranges::count_if(根.字段组, [&](const auto& 字段) {
+                return 字段.字段节点 == 分界键(语言分界键::范围登记)
+                    && 字段.内容 == 基础字段内容{引用.范围节点};
+            });
+            if (登记数 == 0) throw S::未找到;
+            if (登记数 != 1) throw std::logic_error("cognition raw range registered more than once");
+            try {
+                范围 = 解码语言范围(保护.读(引用.范围节点).结构);
+            } catch (const 分界输入拒绝&) {
+                throw std::logic_error("registered cognition raw range has wrong role");
+            }
+            if (范围.定位.所属语言场景 != 所属语言场景) throw S::未支持;
+            const auto 登记 = 读取分界登记(根);
+            if (!std::binary_search(登记.begin(), 登记.end(), 范围.定位.前置来源节点)
+                || 范围.定位.规范化合同节点 != 严格UTF8字节精确规范化合同节点)
+                throw std::logic_error("registered cognition raw range has invalid origin");
+            来源 = 解析分界来源(保护.读(范围.定位.前置来源节点).结构);
+            if (范围.定位.结束标量 > 来源.来源.原文终点)
+                throw std::logic_error("registered cognition raw range exceeds its original text");
+        }
+
+        // 跨所有者读取沿实际入站消息和语言场景；不要求产生解析或采用记录。
+        auto 消息 = 消息读取.读取分界消息正文(来源.来源.接收消息节点);
+        核验分界消息端口(消息, 来源.来源.接收消息节点);
+        if (消息.状态 != S::已完成) throw 消息.状态;
+        if (消息.消息->正文材料节点 != 来源.正文材料
+            || 计数分界原文标量(消息.消息->UTF8正文) != 来源.来源.原文终点)
+            throw std::logic_error("cognition raw source no longer agrees with its received text");
+
+        const auto 场景 = 世界.读取接收来源场景(来源.来源.接收消息节点);
+        switch (场景.状态) {
+        case 新来源子场景状态::资源失败: throw S::资源失败;
+        case 新来源子场景状态::前提已变化: throw S::前提已变化;
+        case 新来源子场景状态::未建立: throw S::材料未就绪;
+        case 新来源子场景状态::已存在: break;
+        default: throw std::logic_error("cognition raw source scene read failed");
+        }
+        if (!场景.信息 || 场景.完整保护.empty()
+            || 场景.信息->来源节点 != 来源.来源.接收消息节点
+            || 场景.信息->场景节点 != 所属语言场景)
+            throw std::logic_error("cognition raw source scene mismatch");
+
+        std::set<稳定编码> 节点组;
+        for (const auto& [节点, 快照] : 保护.快照) 节点组.insert(节点);
+        for (const auto& 快照 : 场景.完整保护) 节点组.insert(快照.结构.节点.编码);
+        for (const auto& 节点 : 消息.发布前提.节点组) 节点组.insert(节点.编码);
+        const auto 批 = 全局基础数据集.查询节点组完整结构({节点组.begin(), 节点组.end()});
+        if (批.状态 == B::资源失败) throw S::资源失败;
+        if (批.状态 == B::节点不存在) throw S::前提已变化;
+        if (批.状态 != B::已完成 || 批.节点组.size() != 节点组.size())
+            throw std::logic_error("cognition raw source protection could not be verified");
+        if (std::ranges::any_of(批.节点组, [](const auto& 项) { return !项.快照; }))
+            throw S::前提已变化;
+        for (const auto& [节点, 快照] : 保护.快照)
+            if (!同一联合(快照, 取分界快照(批, 节点))) throw S::前提已变化;
+        for (const auto& 快照 : 场景.完整保护)
+            if (!同一联合(快照, 取分界快照(批, 快照.结构.节点.编码))) throw S::前提已变化;
+        if (!分界消息投影相符(消息.发布前提, 批)) throw S::前提已变化;
+
+        auto 正文 = 值服务.解码特征值快照(取分界快照(批, 来源.正文材料).结构);
+        if (正文.状态 == 新特征值快照解码状态::未初始化) throw S::未初始化;
+        if (正文.状态 != 新特征值快照解码状态::已解码 || !正文.信息
+            || 正文.信息->物理类型 != 材料物理类型::UTF8字符串)
+            throw std::logic_error("cognition raw body is not fixed UTF8 material");
+        auto 文本 = std::get<std::string>(std::move(正文.信息->材料));
+        if (文本 != 消息.消息->UTF8正文) throw S::前提已变化;
+        auto 区间 = 截取已校验UTF8标量范围(文本, 范围.定位.起始标量, 范围.定位.结束标量);
+        结果.信息 = 新语言范围原文信息{std::move(范围), 来源.正文材料, std::move(文本), std::move(区间)};
+        结果.状态 = S::已完成;
     });
 }
 
