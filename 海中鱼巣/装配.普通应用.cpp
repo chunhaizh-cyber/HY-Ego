@@ -4707,7 +4707,9 @@ std::vector<含义网模式种子> 解码含义网模式种子(const std::string
                     std::int64_t 位置;
                     std::string 角色;
                     要求(static_cast<bool>(字段 >> 位置 >> 角色));
-                    关系.参数组.push_back({位置,新模板局部指称{std::move(角色)}});
+                    新表达指称 材料 = 角色 == "-" ? 新表达指称{新明确未知{}}
+                        : 新表达指称{新模板局部指称{std::move(角色)}};
+                    关系.参数组.push_back({位置,std::move(材料)});
                 }
                 网.内容项组.push_back({编号,std::move(关系)});
             } else if (命令 == "网态度" || 命令 == "网引述") {
@@ -6380,36 +6382,9 @@ void 推进普通应用表达任务(普通应用上下文& 当前,稳定编码 T
             throw std::logic_error("formal question relation or target-domain definition unavailable");
         登记关系补问组织知识(当前.世界事实.语言服务, *目标域字段.类型根, *取值读回.身份);
         {
-            // 首个入站模式只登记词序、词项与含义角色，实际身份及值从当次原文取得。
             auto& 世界=当前.世界事实;
             const auto 中文=*当前.中文语言节点;
-            for(const auto* 固定词:{"需要","的","达到","。"}) {
-                const auto 词=世界.词服务.建立或取得词条({中文,严格UTF8字节精确规范化合同节点,固定词,{}});
-                if(!词.词条节点) throw std::logic_error("inbound demand mode word unavailable");
-            }
-            using R=新语言知识参数角色;
-            using K=新语言知识角色种类;
-            using C=新语言知识角色类别;
             using W=新语言表达组成种类;
-            const std::string 版本="统一关系入站需求-v1";
-            const 新语言结构概念定义 结构{"SC-入站需求-准确值",新语言结构信息种类::需求,
-                新语言结构目的细目::陈述,新语言知识含义操作::需求描述,
-                {{"H",K::领域对象引用,R::主体,{C::存在}},{"E",K::领域对象引用,R::目标存在,{C::存在}},
-                 {"C",K::特征类型引用,R::特征类型,{C::正式特征类型}},{"V",K::准确值,R::特征值,{C::I64标量},true}}};
-            const auto 已登记=世界.语言服务.建立或取得结构概念(结构,版本);
-            if(已登记.状态!=新语言知识状态::已完成 || !已登记.信息)
-                throw std::logic_error("inbound demand structure registration failed");
-            新语言表达模式定义 模式;
-            模式.模式标识="需求陈述.目标准确值";
-            模式.槽位表={{"H"},{"E"},{"C"},{"V",true}};
-            模式.组成项组={{W::模式槽位,{},"H"},{W::固定词面,"需要",{}},
-                {W::模式槽位,{},"E"},{W::固定词面,"的",{}},
-                {W::模式槽位,{},"C"},{W::固定词面,"达到",{}},
-                {W::模式槽位,{},"V"},{W::固定词面,"。",{}}};
-            模式.映射组={{"H","H"},{"E","E"},{"C","C"},{"V","V"}};
-            const auto 结果=世界.语言服务.建立或取得表达模式(中文,已登记.信息->节点,模式,版本,世界.词服务);
-            if(结果.状态!=新语言知识状态::已完成 || !结果.信息)
-                throw std::logic_error("inbound demand mode registration failed");
 
             for (const auto& 种子 : 含义网模式) {
                 for (const auto& 规则 : 种子.语法组) {

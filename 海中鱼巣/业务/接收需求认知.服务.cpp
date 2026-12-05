@@ -15,6 +15,7 @@
 #include "../领域/语言分界.数据.h"
 #include "../领域/概念_二次特征类.h"
 #include "../领域/关系概念类.h"
+#include "../领域/关系处理服务.h"
 #include "../核心/容错检查.h"
 #include "../核心/日志系统.h"
 #ifdef HY_EGO_DEBUG_LOG_RECEIVED_DEMAND_PARSE
@@ -392,6 +393,74 @@ std::string_view 去输入间隔(std::string_view 内容) {
     return 内容.substr(首,内容.find_last_not_of(" \t")-首+1);
 }
 
+enum class 入站匹配范围 { 有主句的缺项, 目标片段缺项 };
+
+// 缺项模式只识别唯一可定位的句末目标槽，不作为完整句匹配。
+std::vector<入站语段组> 匹配需求缺项模式(std::string_view 原文,
+    const 新语言表达模式定义& 模式,const 新语言结构概念定义& 结构,std::stop_token 停止,
+    入站匹配范围 范围) {
+    using K=新语言表达组成种类;
+    const auto& 项组=模式.组成项组;
+    std::map<std::string,入站角色> 角色组;
+    for(const auto& 映射:模式.映射组) {
+        const auto 角色=std::ranges::find(结构.含义角色组,映射.含义角色局部编号,&新语言结构含义角色::局部编号);
+        if(角色==结构.含义角色组.end()) throw std::logic_error("inbound pattern role mapping missing");
+        角色组.emplace(映射.槽位字母,角色->参数角色);
+    }
+    std::size_t 首项=0;
+    if(范围==入站匹配范围::目标片段缺项) {
+        const auto 目标=std::ranges::find_if(项组,[&](const auto& 项){
+            return 项.种类==K::模式槽位 && 角色组.at(项.槽位字母)==入站角色::目标存在;
+        });
+        if(目标==项组.end() || 目标==项组.begin()) return {};
+        首项=static_cast<std::size_t>(目标-项组.begin());
+    }
+    std::vector<入站语段组> 匹配组;
+    入站语段组 当前;
+    const auto 走=[&](const auto& self,std::size_t i,std::string_view 余下)->void {
+        检查认知停止(停止);
+        if(匹配组.size()>1) return;
+        if(i==项组.size()) return;
+        const auto& 项=项组[i];
+        if(项.种类==K::固定词面) {
+            const auto 首=余下.find_first_not_of(" \t");
+            if(首!=std::string_view::npos && 余下.substr(首).starts_with(项.词面))
+                self(self,i+1,余下.substr(首+项.词面.size()));
+            return;
+        }
+        const auto 角色=角色组.at(项.槽位字母);
+        const auto 槽=std::ranges::find(模式.槽位表,项.槽位字母,&新语言表达模式槽位::字母);
+        if(角色==入站角色::特征值) {
+            const auto 剩余=去输入间隔(余下);
+            const bool 目标后可结束=i+1==项组.size()
+                || (i+2==项组.size() && 项组.back().种类==K::固定词面 && 项组.back().词面=="。");
+            if(!槽->可选 && 目标后可结束
+                && (剩余.empty() || (i+2==项组.size() && 剩余==项组.back().词面))) {
+                const auto 缺项位置=剩余.empty() ? 余下.data()+余下.size() : 剩余.data();
+                当前.emplace(角色,std::string_view{缺项位置,0});
+                匹配组.push_back(当前);
+                当前.erase(角色);
+            }
+            return;
+        }
+        const auto 尝试=[&](std::size_t 边界) {
+            const auto 材料=去输入间隔(余下.substr(0,边界));
+            if(材料.empty() && !槽->可选) return;
+            if(!当前.emplace(角色,材料).second) return;
+            self(self,i+1,余下.substr(边界));
+            当前.erase(角色);
+        };
+        if(i+1==项组.size()) 尝试(余下.size());
+        else if(项组[i+1].种类==K::固定词面) {
+            const auto& 固定=项组[i+1].词面;
+            for(auto n=余下.find(固定);n!=std::string_view::npos && 匹配组.size()<2;n=余下.find(固定,n+固定.size()))
+                尝试(n);
+        }
+    };
+    走(走,首项,原文);
+    return 匹配组;
+}
+
 std::optional<稳定编码> 读入站词(认知依赖& d,稳定编码 语言,std::string_view 词面) {
     if(词面.empty()) return {};
     const auto 词=d.词.按规范化词面查询(语言,严格UTF8字节精确规范化合同节点,std::string(词面));
@@ -709,15 +778,22 @@ struct 接收入站需求 final {
     std::vector<基础联合节点快照> 保护;
 };
 
-接收入站需求 解释首批入站需求(认知依赖& d,const 接收需求认知会话语境& 会话,
+std::variant<接收入站需求,接收语言句段解释> 解释首批入站需求(
+    认知依赖& d,const 接收需求认知会话语境& 会话,
     const 新语言前置来源信息& 来源,std::stop_token 停止) {
     const auto 模式组=d.语言.枚举全部表达模式(会话.语言,d.词);
     using K=新语言知识状态;
     if(模式组.状态==K::工程未完成) 资源();
     if(模式组.状态==K::读取漂移) 漂移();
     if(模式组.状态!=K::已完成) throw std::logic_error("inbound language knowledge read failed");
-    入站语段组 语段;
-    std::optional<稳定编码> 模式节点,结构节点;
+    struct 句式候选 final {
+        const 新语言表达模式信息* 模式;
+        新语言结构概念定义 定义;
+        入站语段组 语段;
+    };
+    std::vector<句式候选> 句式组;
+    std::optional<接收语言句段解释> 唯一缺项;
+    bool 缺项多义=false;
     for(const auto& 模式:模式组.信息组) {
         if(模式.定义.实现知识节点) continue;
         const auto 结构=d.语言.获取结构概念(模式.结构概念节点);
@@ -725,19 +801,62 @@ struct 接收入站需求 final {
         if(结构.状态==K::读取漂移) 漂移();
         if(结构.状态!=K::已完成 || !结构.信息) throw std::logic_error("inbound mode concept read failed");
         const auto& 定义=结构.信息->定义;
-        if(定义.细目!=新语言结构目的细目::陈述 || 定义.操作!=新语言知识含义操作::需求描述
-            || 定义.含义角色组.size()!=4) continue;
+        if(定义.种类!=新语言结构信息种类::需求 || 定义.细目!=新语言结构目的细目::陈述
+            || !定义.含义网模板) continue;
+        const auto 有角色=[&](入站角色 参数){
+            return std::ranges::count(定义.含义角色组,参数,&新语言结构含义角色::参数角色)==1;
+        };
+        const bool 声明目标值=有角色(入站角色::特征值);
+        if(!有角色(入站角色::主体) || !有角色(入站角色::目标存在)
+            || !有角色(入站角色::特征类型) || 定义.含义角色组.size()!=(声明目标值 ? 4u : 3u)) continue;
         auto 匹配=匹配整句结构槽(来源.固定UTF8原文,模式,定义,停止);
-        if(匹配.empty()) continue;
-        if(模式节点 || 匹配.size()!=1) throw 推进中断{阶段::对象未决,"正式语言模式存在多个匹配"};
-        auto& 候选=匹配.front();
-        if(!候选.contains(入站角色::主体) || !候选.contains(入站角色::目标存在)
-            || !候选.contains(入站角色::特征类型) || !候选.contains(入站角色::特征值)) continue;
-        模式节点=模式.节点;
-        结构节点=模式.结构概念节点;
-        语段=std::move(候选);
+        if(匹配.empty()) {
+            if(!声明目标值 || 缺项多义) continue;
+            const auto& 原文=来源.固定UTF8原文;
+            for(const auto 范围:{入站匹配范围::有主句的缺项,入站匹配范围::目标片段缺项}) {
+                const auto 待补组=匹配需求缺项模式(原文,模式.定义,定义,停止,范围);
+                if(待补组.empty()) continue;
+                for(const auto& 材料:待补组) {
+                    if(!材料.contains(入站角色::目标存在) || !材料.contains(入站角色::特征类型)
+                        || !材料.contains(入站角色::特征值)) continue;
+                    if(唯一缺项) {缺项多义=true;break;}
+                    const auto 边界=[&](const char* p){
+                        return 标量数(原文.substr(0,static_cast<std::size_t>(p-原文.data())));
+                    };
+                    接收语言静态结构 结构观察{模式.节点,
+                        范围==入站匹配范围::目标片段缺项 ? 新语言知识含义操作::特征描述
+                            : 新语言知识含义操作::需求描述,{}};
+                    for(std::size_t i=0;i<定义.含义角色组.size();++i) {
+                        const auto 参数=定义.含义角色组[i].参数角色;
+                        const auto 段=材料.find(参数);
+                        if(段==材料.end()) continue;
+                        const auto& 文面=段->second;
+                        结构观察.角色组.push_back({static_cast<std::int64_t>(i),参数,
+                            边界(文面.data()),边界(文面.data()+文面.size()),{}});
+                    }
+                    const auto 位置=边界(材料.at(入站角色::特征值).data());
+                    唯一缺项=接收语言句段解释{来源.来源.原文起点,来源.来源.原文终点,
+                        语言场景基础输入状态::已形成只读候选,{},
+                        {{新前置语言缺口种类::必需角色缺失,位置,位置,{模式.节点}}}};
+                    唯一缺项->静态结构=std::move(结构观察);
+                }
+                // 显式主句已匹配时，不把它并入后缀片段的目标名称。
+                break;
+            }
+            continue;
+        }
+        for (auto& 候选 : 匹配) {
+            if(!候选.contains(入站角色::主体) || !候选.contains(入站角色::目标存在)
+                || !候选.contains(入站角色::特征类型) || (声明目标值 && !候选.contains(入站角色::特征值)))
+                continue;
+            句式组.push_back({&模式,定义,std::move(候选)});
+        }
     }
-    if(!模式节点) throw 推进中断{阶段::非支持输入,"完整原文未匹配首批正式需求模式"};
+    if(句式组.empty()) {
+        if(缺项多义) throw 推进中断{阶段::对象未决,"必需目标槽存在多个句式候选"};
+        if(唯一缺项) return std::move(*唯一缺项);
+        throw 推进中断{阶段::非支持输入,"完整原文未匹配首批正式需求模式"};
+    }
     const auto 角色=d.语言.读取正式消息角色(来源.来源.接收消息节点,新外设消息方向::接收);
     using R=新接收指代调用状态;
     if(角色.状态==R::资源失败) 资源();
@@ -750,81 +869,172 @@ struct 接收入站需求 final {
         || 角色.信息->受话者!=会话.已绑定自我 || 角色.信息->受话者==角色.信息->说话者)
         throw 推进中断{阶段::非本次人类需求,"原消息角色不属于本次会话"};
 
-    std::vector<基础联合节点快照> 保护;
-    const auto 主体=读入站名称(d,会话.语言,语段.at(入站角色::主体));
-    const auto 说话者指代=std::ranges::count_if(主体.候选组,[](const auto& 项){
-        const auto* 指代=std::get_if<指代名称关系信息>(&项);
-        return 指代 && 指代->概念.定义.规则==指代声明规则::作用域说话者;
-    });
-    if(说话者指代!=1 || 主体.候选组.size()!=1)
-        throw 推进中断{阶段::对象未决,"需求持有者没有唯一同作用域说话者指代"};
-    并保护(保护,主体.完整保护);
-    const auto 目标=读入站名称(d,会话.语言,语段.at(入站角色::目标存在));
-    并保护(保护,目标.完整保护);
-    std::set<稳定编码> 正式目标组;
-    接收专名读取器 专名(d,会话.现实根,停止);
-    for(const auto& 项:目标.候选组) {
-        const auto* 名称=std::get_if<概念名称关系信息>(&项);
-        if(!名称) continue;
-        const auto 名称段=语段.at(入站角色::目标存在);
-        const auto 起点=标量数(std::string(来源.固定UTF8原文.data(),名称段.data()-来源.固定UTF8原文.data()));
-        const auto 名称读=专名.读(名称->概念节点,{起点,起点+标量数(std::string(名称段))});
-        if(名称读.状态==语言图专名绑定状态::资源失败) 资源();
-        if(名称读.状态==语言图专名绑定状态::前提已变化) 漂移();
-        并保护(保护,名称读.保护);
-        if(名称读.状态==语言图专名绑定状态::已绑定 && 名称读.身份)
-            正式目标组.insert(名称读.身份->存在节点);
+    struct 正式取材 final {
+        std::optional<稳定编码> E,C;
+        std::optional<新类型化表达值> 绑定值;
+        std::vector<基础联合节点快照> 保护;
+    };
+    const auto 读取候选材料 = [&](const 入站语段组& 语段) -> 正式取材 {
+        std::vector<基础联合节点快照> 保护;
+        const auto 主体=读入站名称(d,会话.语言,语段.at(入站角色::主体));
+        const auto 说话者指代=std::ranges::count_if(主体.候选组,[](const auto& 项){
+            const auto* 指代=std::get_if<指代名称关系信息>(&项);
+            return 指代 && 指代->概念.定义.规则==指代声明规则::作用域说话者;
+        });
+        if(说话者指代!=1 || 主体.候选组.size()!=1)
+            throw 推进中断{阶段::对象未决,"需求持有者没有唯一同作用域说话者指代"};
+        并保护(保护,主体.完整保护);
+        const auto 目标=读入站名称(d,会话.语言,语段.at(入站角色::目标存在));
+        并保护(保护,目标.完整保护);
+        std::set<稳定编码> 正式目标组;
+        接收专名读取器 专名(d,会话.现实根,停止);
+        for(const auto& 项:目标.候选组) {
+            const auto* 名称=std::get_if<概念名称关系信息>(&项);
+            if(!名称) continue;
+            const auto 名称段=语段.at(入站角色::目标存在);
+            const auto 起点=标量数(std::string(来源.固定UTF8原文.data(),名称段.data()-来源.固定UTF8原文.data()));
+            const auto 名称读=专名.读(名称->概念节点,{起点,起点+标量数(std::string(名称段))});
+            if(名称读.状态==语言图专名绑定状态::资源失败) 资源();
+            if(名称读.状态==语言图专名绑定状态::前提已变化) 漂移();
+            并保护(保护,名称读.保护);
+            if(名称读.状态==语言图专名绑定状态::已绑定 && 名称读.身份)
+                正式目标组.insert(名称读.身份->存在节点);
+        }
+        const auto E=正式目标组.size()==1 ? std::optional{*正式目标组.begin()} : std::nullopt;
+        const auto 类型名=读入站名称(d,会话.语言,语段.at(入站角色::特征类型));
+        并保护(保护,类型名.完整保护);
+        std::optional<稳定编码> C,类型单位;
+        bool 类型歧义=false;
+        for(const auto& 项:类型名.候选组) {
+            const auto* 名称=std::get_if<概念名称关系信息>(&项);
+            if(!名称) continue;
+            const auto 类型=d.特征.读取正式特征类型保护(名称->概念节点);
+            if(类型.状态==特征概念规则状态::资源失败) 资源();
+            if(类型.状态==特征概念规则状态::前提已变化) 漂移();
+            if(!类型.信息 || 类型.信息->完整域.材料类型!=特征概念材料物理类型::I64标量
+                || !类型.信息->完整域.单位 || 类型.保护.empty()) continue;
+            if(C && *C!=名称->概念节点) 类型歧义=true;
+            C=名称->概念节点;
+            类型单位=类型.信息->完整域.单位;
+            并保护(保护,类型.保护);
+        }
+        if(类型歧义) { C.reset(); 类型单位.reset(); }
+        const auto 目标值段=语段.find(入站角色::特征值);
+        const auto 值材料=目标值段!=语段.end() ? 目标值段->second : std::string_view{};
+        std::optional<新类型化表达值> 绑定值;
+        if(C && !值材料.empty()) {
+            std::int64_t 值=0;
+            const auto 读取=std::from_chars(值材料.data(),值材料.data()+值材料.size(),值);
+            if(读取.ec!=std::errc{}) throw 推进中断{阶段::非支持输入,"目标不是首批支持的 I64 准确值"};
+            const auto 单位词=读入站词(d,会话.语言,去输入间隔(std::string_view(读取.ptr,值材料.data()+值材料.size())));
+            if(!单位词) throw 推进中断{阶段::对象未决,"目标准确值缺少已登记单位词条"};
+            const auto 单位=d.语言.按词条读取计量单位(会话.语言,*单位词);
+            if(单位.状态==K::工程未完成) 资源();
+            if(单位.状态==K::读取漂移) 漂移();
+            if(单位.状态!=K::已完成 || 单位.匹配节点!=类型单位)
+                throw 推进中断{阶段::非支持输入,"目标单位不符合正式类型定义"};
+            绑定值=新类型化表达值{*C,*单位.匹配节点,值};
+        }
+        return {E,C,绑定值,std::move(保护)};
+    };
+
+    // 文面可切出多个候选时，先读各自的正式角色、对象、类型和单位，再决定采用。
+    const 句式候选* 选定 = nullptr;
+    std::optional<正式取材> 材料;
+    std::size_t 待决数 = 0;
+    std::optional<推进中断> 未通过;
+    for (const auto& 句式 : 句式组) {
+        检查认知停止(停止);
+        std::optional<正式取材> 候选;
+        try {
+            候选=读取候选材料(句式.语段);
+        } catch (const 推进中断& 失败) {
+            if (失败.状态!=阶段::对象未决 && 失败.状态!=阶段::非支持输入) throw;
+            未通过=失败;
+            continue;
+        }
+        if (候选->E && 候选->C) {
+            if (材料 && 材料->E && 材料->C)
+                throw 推进中断{阶段::对象未决,"存在多个已取得正式外参的需求解释"};
+        } else {
+            ++待决数;
+            if (材料) continue;
+        }
+        选定=&句式;
+        材料=std::move(候选);
     }
-    const auto E=正式目标组.size()==1 ? std::optional{*正式目标组.begin()} : std::nullopt;
-    const auto 类型名=读入站名称(d,会话.语言,语段.at(入站角色::特征类型));
-    并保护(保护,类型名.完整保护);
-    std::optional<稳定编码> C,类型单位;
-    bool 类型歧义=false;
-    for(const auto& 项:类型名.候选组) {
-        const auto* 名称=std::get_if<概念名称关系信息>(&项);
-        if(!名称) continue;
-        const auto 类型=d.特征.读取正式特征类型保护(名称->概念节点);
-        if(类型.状态==特征概念规则状态::资源失败) 资源();
-        if(类型.状态==特征概念规则状态::前提已变化) 漂移();
-        if(!类型.信息 || 类型.信息->完整域.材料类型!=特征概念材料物理类型::I64标量
-            || !类型.信息->完整域.单位 || 类型.保护.empty()) continue;
-        if(C && *C!=名称->概念节点) 类型歧义=true;
-        C=名称->概念节点;
-        类型单位=类型.信息->完整域.单位;
-        并保护(保护,类型.保护);
+    if (!材料 || !材料->E || !材料->C) {
+        if (缺项多义) throw 推进中断{阶段::对象未决,"必需目标槽存在多个句式候选"};
+        if (唯一缺项) return std::move(*唯一缺项);
+        if (待决数>1) throw 推进中断{阶段::对象未决,"存在多个未取得正式外参的需求解释"};
+        if (!材料) {
+            if (未通过) throw *未通过;
+            throw 推进中断{阶段::非支持输入,"完整原文未取得正式需求角色"};
+        }
     }
-    if(类型歧义) { C.reset(); 类型单位.reset(); }
-    const auto 值材料=语段.at(入站角色::特征值);
-    std::optional<新类型化表达值> 绑定值;
-    if(C && !值材料.empty()) {
-        std::int64_t 值=0;
-        const auto 读取=std::from_chars(值材料.data(),值材料.data()+值材料.size(),值);
-        if(读取.ec!=std::errc{}) throw 推进中断{阶段::非支持输入,"目标不是首批支持的 I64 准确值"};
-        const auto 单位词=读入站词(d,会话.语言,去输入间隔(std::string_view(读取.ptr,值材料.data()+值材料.size())));
-        if(!单位词) throw 推进中断{阶段::对象未决,"目标准确值缺少已登记单位词条"};
-        const auto 单位=d.语言.按词条读取计量单位(会话.语言,*单位词);
-        if(单位.状态==K::工程未完成) 资源();
-        if(单位.状态==K::读取漂移) 漂移();
-        if(单位.状态!=K::已完成 || 单位.匹配节点!=类型单位)
-            throw 推进中断{阶段::非支持输入,"目标单位不符合正式类型定义"};
-        绑定值=新类型化表达值{*C,*单位.匹配节点,值};
-    }
-    const auto 正式关系=关系概念类{}.读取首批特征取值身份();
-    if(正式关系.状态==统一关系状态::资源失败) 资源();
-    if(正式关系.状态==统一关系状态::前提已变化) 漂移();
-    if(!正式关系.身份) throw std::logic_error("inbound value relation unavailable");
+    const auto& 语段=选定->语段;
+    const auto* 选定模式=选定->模式;
+    const auto& 选定结构=选定->定义;
+    auto& [E,C,绑定值,保护]=*材料;
     const auto 场景=d.语言世界.建立或取得接收来源场景(来源.来源.接收消息节点);
     if(场景.状态==新来源子场景状态::资源失败) 资源();
     if(场景.状态==新来源子场景状态::前提已变化) 漂移();
     if(!场景.信息) throw std::logic_error("inbound source language scene unavailable");
-    const auto 知识读=全局基础数据集.查询节点组完整结构({*模式节点,*结构节点});
-    if(知识读.状态==基础结构操作状态::资源失败) 资源();
-    if(知识读.状态!=基础结构操作状态::已完成 || 知识读.节点组.size()!=2) 漂移();
-    for(const auto& 项:知识读.节点组) {
-        if(!项.快照) 漂移();
-        并保护(保护,{*项.快照});
+    const auto 模式复读=d.语言.获取表达模式(选定模式->节点,d.词);
+    const auto 结构复读=d.语言.获取结构概念(选定模式->结构概念节点);
+    for (const auto 状态 : {模式复读.状态,结构复读.状态}) {
+        if (状态==K::工程未完成 || 状态==K::额度不足) 资源();
+        if (状态==K::读取漂移) 漂移();
+        if (状态!=K::已完成) throw std::logic_error("inbound demand knowledge readback incomplete");
     }
+    if (!模式复读.信息 || !结构复读.信息
+        || 模式复读.信息->结构概念节点!=选定模式->结构概念节点
+        || 模式复读.信息->固定词条节点组!=选定模式->固定词条节点组
+        || 模式复读.信息->可执行语法!=选定模式->可执行语法
+        || 模式复读.信息->定义!=选定模式->定义 || 结构复读.信息->定义!=选定结构) 漂移();
+    并保护(保护,模式复读.完整保护);
+    并保护(保护,结构复读.完整保护);
+
     const auto H=*角色.信息->说话者;
+    const auto 场景节点=场景.信息->场景节点;
+    if (E && C) {
+        const auto& 定义=结构复读.信息->定义;
+        const std::array 正式模式{正式含义模式视图{*模式复读.信息,*定义.含义网模板,定义.含义角色组}};
+        const auto 读取角色=[&](const 新语言结构含义角色& 声明,std::optional<std::string_view> 字面,
+            std::span<const 新含义原文范围>) -> std::optional<正式强类型角色取材> {
+            const auto 原段=语段.find(声明.参数角色);
+            if (原段==语段.end() || 字面!=原段->second) return {};
+            using L=新语言知识角色类别;
+            using X=新指称类别;
+            switch (声明.参数角色) {
+            case 入站角色::主体:
+                return 正式强类型角色取材{L::存在,新绑定指称{X::存在,H}};
+            case 入站角色::目标存在:
+                return 正式强类型角色取材{L::存在,新绑定指称{X::存在,*E}};
+            case 入站角色::特征类型:
+                return 正式强类型角色取材{L::正式特征类型,新绑定指称{X::特征类型,*C}};
+            case 入站角色::特征值:
+                if (绑定值) return 正式强类型角色取材{L::I64标量,*绑定值};
+                return {};
+            default: return {};
+            }
+        };
+        const 关系概念类 登记;
+        const 关系处理服务 关系(登记,d.存在,d.特征);
+        auto 解释=解释正式含义网文本(来源.固定UTF8原文,正式模式,读取角色,场景节点,&关系,
+            停止,static_cast<std::int64_t>(来源.来源.原文起点),true);
+        using M=表达模式匹配状态;
+        if (解释.状态==M::停止) 检查认知停止(停止);
+        if (解释.状态==M::额度不足) 资源();
+        if (解释.状态==M::前提变化) 漂移();
+        if (解释.状态!=M::已完成 || 解释.候选组.size()!=1)
+            throw 推进中断{阶段::对象未决,"正式需求模板未得到唯一完整关系含义"};
+        auto& 候选=解释.候选组.front();
+        并保护(保护,候选.关系读据);
+        for (auto& 项 : 候选.含义网.内容项组) 项.所用知识组.push_back(候选.模式);
+        return 接收入站需求{{{},会话.语言,来源.固定文本材料,H,*角色.信息->受话者,
+            来源.来源,std::move(候选.含义网)},std::move(保护)};
+    }
     新语言含义网 网;
     网.所属语言场景=场景.信息->场景节点;
     网.顶层项组.push_back({{},新表达用途::陈述,0});
@@ -834,23 +1044,19 @@ struct 接收入站需求 final {
     态度.角色组.push_back({"持有者",新绑定指称{新指称类别::存在,H,{}}});
     态度.内容引用组.push_back(1);
     const auto 全长=static_cast<std::int64_t>(来源.来源.原文终点);
-    网.内容项组.push_back({0,态度,{{0,全长}},{*模式节点},{}});
+    网.内容项组.push_back({0,态度,{{0,全长}},{选定模式->节点},{}});
     const auto 指称=[&](std::optional<稳定编码> 节点,新指称类别 类别,入站角色 角色)->新表达指称 {
         if(节点) return 新绑定指称{类别,*节点,{}};
         return 新名称描述指称{std::string(语段.at(角色)),{}};
     };
     auto 对象=指称(E,新指称类别::存在,入站角色::目标存在);
     auto 类型=指称(C,新指称类别::特征类型,入站角色::特征类型);
-    if (E && C) {
-        auto 值=绑定值 ? 新表达指称{*绑定值} : 新表达指称{新明确未知{}};
-        网.内容项组.push_back({1,新关系含义单元{*正式关系.身份,
-            {{0,std::move(对象)},{1,std::move(类型)},{2,std::move(值)}}},{{0,全长}},{*模式节点},{}});
-    } else {
-        新特征值谓项 片段{std::move(类型),
-            绑定值 ? 新表达特征值{*绑定值} : 新表达特征值{新表达指称{新明确未知{}}},{}};
-        网.内容项组.push_back({1,新静态含义单元{std::move(对象),std::move(片段),{},{}},{{0,全长}},{*模式节点},{}});
-    }
-    return {{{},会话.语言,来源.固定文本材料,H,*角色.信息->受话者,来源.来源,std::move(网)},std::move(保护)};
+    // 名称仍待决时保留原正式待决材料合同，让后续采用按来源继续核实。
+    新特征值谓项 片段{std::move(类型),
+        绑定值 ? 新表达特征值{*绑定值} : 新表达特征值{新表达指称{新明确未知{}}},{}};
+    网.内容项组.push_back({1,新静态含义单元{std::move(对象),std::move(片段),{},{}},
+        {{0,全长}},{选定模式->节点},{}});
+    return 接收入站需求{{{},会话.语言,来源.固定文本材料,H,*角色.信息->受话者,来源.来源,std::move(网)},std::move(保护)};
 }
 
 
@@ -2567,7 +2773,19 @@ std::optional<接收需求认知观察> 接收需求认知服务::推进一次(s
         进入步骤("读取或采用正式需求含义");
         auto U=d.语言.读取接收需求含义(k);
         if(U.状态==A::未找到) {
-            auto 候选=解释首批入站需求(d,context,固定来源,stop);
+            auto 解释=解释首批入站需求(d,context,固定来源,stop);
+            if(auto* 待补=std::get_if<接收语言句段解释>(&解释)) {
+                检查认知停止(stop);
+                out.句段解释={std::move(*待补)};
+                out.阶段=阶段::语言解释待完善;
+                out.原因="句式缺少必需的目标值；已保留识别出的目标关系及原文位置";
+                work.观察=out;
+                work.终结=true;
+                if(!提交进度()) return {};
+                保存观察(out);
+                return out;
+            }
+            auto& 候选=std::get<接收入站需求>(解释);
             U=d.语言.建立或取得接收需求含义(候选.含义,候选.保护,d.语言世界,d.存在,d.特征);
         }
         if(U.状态==A::资源失败) 资源();
