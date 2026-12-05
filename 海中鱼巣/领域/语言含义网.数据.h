@@ -52,8 +52,14 @@ struct 新模板局部指称 final {
     std::string 局部角色;
     friend bool operator==(const 新模板局部指称&, const 新模板局部指称&) = default;
 };
+// 量化局部身份由绑定算子和该算子内的编号共同决定。
+struct 新限域变量 final {
+    std::int64_t 绑定算子{}, 局部编号{};
+    稳定编码 限域概念;
+    friend bool operator==(const 新限域变量&,const 新限域变量&)=default;
+};
 using 新表达指称=std::variant<新绑定指称,新指代实例引用,新疑问代词实例,新名称描述指称,
-    新类型化表达值,新匿名表达对象,新明确未知,新规则角色变量,新模板局部指称>;
+    新类型化表达值,新匿名表达对象,新明确未知,新规则角色变量,新模板局部指称,新限域变量>;
 enum class 新表达方向 : std::uint8_t { 增加=1, 减少 };
 struct 新表达值域 final {
     稳定编码 值域概念{};
@@ -114,8 +120,14 @@ enum class 新内容算子种类 : std::uint8_t { 否定=1, 条件, 引述, 态�
 enum class 新态度种类 : std::uint8_t { 需要=1, 期望, 请求执行, 请求达成, 询问, 知道, 理解 };
 enum class 新确认范围 : std::uint8_t { 真值=1, 填项内容 };
 enum class 新量化方式 : std::uint8_t { 全称=1, 存在, 任指 };
+struct 新共享角色端点 final {
+    std::int64_t 内容编号{};
+    std::string 局部角色;
+    friend bool operator==(const 新共享角色端点&,const 新共享角色端点&)=default;
+    friend auto operator<=>(const 新共享角色端点&,const 新共享角色端点&)=default;
+};
 struct 新共享角色映射 final {
-    std::int64_t 源角色=0,目标角色=0;
+    新共享角色端点 源角色,目标角色;
     friend bool operator==(const 新共享角色映射&,const 新共享角色映射&)=default;
 };
 struct 新内容算子 final {
@@ -172,6 +184,23 @@ struct 新关系含义单元 final {
     std::vector<新关系含义参数> 参数组;
     friend bool operator==(const 新关系含义单元&,const 新关系含义单元&)=default;
 };
+// 取值关系的外参角色。关系身份仍须同正式定义单独核对。
+struct 新特征取值外参 final {
+    const 新绑定指称* 对象;
+    const 新绑定指称* 类型;
+    const 新关系含义参数* 值;
+};
+inline std::optional<新特征取值外参> 读取特征取值外参(const 新关系含义单元& 关系) {
+    const auto& 参数=关系.参数组;
+    if (参数.size()!=3 || 参数[0].逻辑位置!=0 || 参数[1].逻辑位置!=1 || 参数[2].逻辑位置!=2)
+        return {};
+    const auto* 对象=std::get_if<新绑定指称>(&参数[0].取值);
+    const auto* 类型=std::get_if<新绑定指称>(&参数[1].取值);
+    if (!对象 || 对象->类别!=新指称类别::存在 || !有效(对象->节点) || 有效(对象->范围概念)
+        || !类型 || 类型->类别!=新指称类别::特征类型 || !有效(类型->节点) || 有效(类型->范围概念)
+        || 有效(参数[0].待求单位) || 有效(参数[1].待求单位)) return {};
+    return 新特征取值外参{对象,类型,&参数[2]};
+}
 struct 新含义内容项 final {
     std::int64_t 编号=0;
     std::variant<新静态含义单元,新事件含义单元,新内容算子,新篇章组合,新跨场景含义引用,新招呼含义单元,
@@ -208,7 +237,34 @@ inline void 核验含义网结构(const 新语言含义网& 网,bool 模板=fals
         && 根算子->内容引用组.size()==1;
     std::map<std::int64_t,int> 路径;
     std::vector<std::int64_t> 查询作用域;
+    std::map<std::pair<std::int64_t,std::int64_t>,新疑问代词实例> 待求声明;
+    std::vector<新限域变量> 量化变量组;
     std::optional<std::int64_t> 认知内容作用域;
+    const auto 内容可达=[&](std::int64_t 根, std::int64_t 目标) {
+        std::vector<std::int64_t> 待查{根};
+        std::set<std::int64_t> 已查;
+        while (!待查.empty()) {
+            const auto 编号=待查.back();
+            待查.pop_back();
+            if (编号==目标) return true;
+            if (!已查.insert(编号).second) continue;
+            const auto& 内容=项.at(编号)->内容;
+            if (const auto* 算子=std::get_if<新内容算子>(&内容))
+                待查.insert(待查.end(),算子->内容引用组.begin(),算子->内容引用组.end());
+            else if (const auto* 篇章=std::get_if<新篇章组合>(&内容))
+                待查.insert(待查.end(),篇章->有序子项组.begin(),篇章->有序子项组.end());
+        }
+        return false;
+    };
+    const auto 取共享角色=[&](const 新共享角色端点& 端点) -> const 新表达指称* {
+        const auto it=项.find(端点.内容编号);
+        if (it==项.end() || 端点.局部角色.empty()) return nullptr;
+        const auto& 角色组=it->second->角色映射;
+        const auto 角色=std::ranges::find(角色组,端点.局部角色,&新含义具名角色::名称);
+        if (角色==角色组.end() || std::ranges::count(角色组,端点.局部角色,&新含义具名角色::名称)!=1)
+            return nullptr;
+        return &角色->指称;
+    };
     std::function<void(std::int64_t,bool,bool)> 检查;
     std::function<void(const 新表达指称&,bool)> 指称;
     指称=[&](const 新表达指称& v,bool 询问){std::visit([&](const auto& x){
@@ -225,7 +281,11 @@ inline void 核验含义网结构(const 新语言含义网& 网,bool 模板=fals
             要求(x.网内编号>=0 && std::find(查询作用域.begin(),查询作用域.end(),x.询问内容)!=查询作用域.end());
             if(模板)要求(x.类型取材步骤.has_value());
             else 要求(有效(x.待求类型概念) && !x.类型取材步骤);
+            const auto [已有,插入]=待求声明.try_emplace(std::pair{x.询问内容,x.网内编号},x);
+            要求(插入 || 已有->second==x);
         }
+        else if constexpr(std::is_same_v<T,新限域变量>)
+            要求(std::ranges::find(量化变量组,x)!=量化变量组.end());
         else if constexpr(std::is_same_v<T,新规则角色变量>)要求(模板);
         else if constexpr(std::is_same_v<T,新模板局部指称>)要求(模板 && !x.局部角色.empty());
         else if constexpr(std::is_same_v<T,新名称描述指称>){要求(!x.名称.empty()||x.描述内容);if(x.描述内容)检查(*x.描述内容,询问,false);}
@@ -274,8 +334,13 @@ inline void 核验含义网结构(const 新语言含义网& 网,bool 模板=fals
                 要求(!认知 || x.种类==新内容算子种类::态度);
                 要求(!q || (id==根项 ? 网.顶层项组.front().表达用途==新表达用途::疑问
                     : 认知内容作用域.has_value()));
+                const bool 量化=x.种类==新内容算子种类::量化;
+                要求(x.种类==新内容算子种类::条件 || x.共享角色映射.empty());
                 std::set<std::string> 角色;
-                for(const auto& r:x.角色组){要求(角色.insert(r.名称).second);指称(r.指称,询问||q);}
+                for(const auto& r:x.角色组) {
+                    要求(角色.insert(r.名称).second);
+                    if (!(量化 && r.名称=="变量")) 指称(r.指称,询问||q);
+                }
                 const auto 有角色=[&](const char* n){要求(角色.contains(n));};
                 // 最小需求含义“持有者需要目标存在”（R120/R121用户裁决2026-11-12）：需要态度不带内容项、
                 // 直接以“目标存在”角色给出目标，目标特征类型、形式与值均未知。
@@ -305,20 +370,45 @@ inline void 核验含义网结构(const 新语言含义网& 网,bool 模板=fals
                     else if(x.态度种类==新态度种类::需要||x.态度种类==新态度种类::期望)有角色("持有者");
                     else {有角色("提出者");有角色("受请求者");}
                 }
-                if(x.种类==新内容算子种类::量化){要求(x.量化方式.has_value());有角色("变量");有角色("限制域");有角色("绑定范围");}
-                if(认知) {
+                if (量化) {
+                    要求(x.量化方式 && *x.量化方式>=新量化方式::全称 && *x.量化方式<=新量化方式::任指);
+                    有角色("变量");有角色("限制域");
+                    const auto& 声明=std::ranges::find(x.角色组,std::string{"变量"},&新含义具名角色::名称)->指称;
+                    const auto& 范围=std::ranges::find(x.角色组,std::string{"限制域"},&新含义具名角色::名称)->指称;
+                    const auto* 变量=std::get_if<新限域变量>(&声明);
+                    const auto* 概念=std::get_if<新绑定指称>(&范围);
+                    要求(变量 && 变量->绑定算子==id && 变量->局部编号>=0 && 有效(变量->限域概念));
+                    要求((概念 && 概念->类别==新指称类别::概念 && 概念->节点==变量->限域概念)
+                        || (模板 && std::holds_alternative<新模板局部指称>(范围)));
+                    if (x.数量值域) 要求(有效(x.数量值域->概念));
+                    // 单一谓词引用同时确定局部绑定范围。
+                    量化变量组.push_back(*变量);
+                    检查(x.内容引用组.front(),询问,false);
+                    量化变量组.pop_back();
+                } else if(认知) {
                     // 已显式指向子项的待求实例只在认知内容内绑定。实际询问仍由外层询问算子产生。
                     const auto 子项=x.内容引用组.front();
                     要求(项.contains(子项));
                     const auto 原认知内容=std::exchange(认知内容作用域,子项);
                     auto 外部查询=std::exchange(查询作用域,std::vector<std::int64_t>{子项});
+                    auto 外部量化=std::exchange(量化变量组,{});
                     检查(子项,false,true);
+                    量化变量组=std::move(外部量化);
                     查询作用域=std::move(外部查询);
                     认知内容作用域=原认知内容;
                 } else {
                     if(q)查询作用域.push_back(id);
                     for(auto c:x.内容引用组)检查(c,询问||q,false);
                     if(q)查询作用域.pop_back();
+                }
+                std::set<新共享角色端点> 已绑定目标;
+                for (const auto& 映射:x.共享角色映射) {
+                    const auto 前=x.内容引用组[0],后=x.内容引用组[1];
+                    const auto* 源=取共享角色(映射.源角色);
+                    const auto* 目标=取共享角色(映射.目标角色);
+                    要求(源 && 目标 && *源==*目标 && 已绑定目标.insert(映射.目标角色).second
+                        && 内容可达(前,映射.源角色.内容编号) && !内容可达(后,映射.源角色.内容编号)
+                        && 内容可达(后,映射.目标角色.内容编号) && !内容可达(前,映射.目标角色.内容编号));
                 }
             } else if constexpr(std::is_same_v<T,新关系含义单元>){
                 要求(有效(x.定义) && !x.参数组.empty());
@@ -333,7 +423,10 @@ inline void 核验含义网结构(const 新语言含义网& 网,bool 模板=fals
                     要求((引用 && (引用->类别==新指称类别::存在 || 引用->类别==新指称类别::特征
                         || 引用->类别==新指称类别::特征类型))
                         || (数值 && std::holds_alternative<std::int64_t>(数值->准确值) && 有效(数值->单位))
-                        || 待求 || (模板 && std::holds_alternative<新模板局部指称>(材料)));
+                        || 待求 || std::holds_alternative<新明确未知>(材料)
+                        || std::holds_alternative<新限域变量>(材料)
+                        || (模板 && (std::holds_alternative<新模板局部指称>(材料)
+                            || std::holds_alternative<新规则角色变量>(材料))));
                     要求(!有效(参数.待求单位) || 待求
                         || (模板 && std::holds_alternative<新模板局部指称>(材料)));
                     指称(材料,询问);

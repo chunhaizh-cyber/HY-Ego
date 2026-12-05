@@ -263,6 +263,10 @@ namespace {
             continue;
         }
         if (有效(材料.待求单位)) return {S::输入不合法};
+        if (const auto* 变量=std::get_if<新限域变量>(&材料.取值)) {
+            if (规格.类型!=T::存在 || !有效(变量->限域概念)) return {S::类型不适用};
+            continue;
+        }
         const auto* 指称=std::get_if<新绑定指称>(&材料.取值);
         const auto* 值=std::get_if<新类型化表达值>(&材料.取值);
         if (规格.类型==T::带单位I64) {
@@ -325,6 +329,8 @@ std::optional<std::vector<新含义内容项>> 拼合闭合子网(const 新语�
             待求->网内编号=位置->second;
             return true;
         }
+        if (auto* 变量=std::get_if<新限域变量>(&指称))
+            return 改内容编号(变量->绑定算子);
         if (auto* 名称 = std::get_if<新名称描述指称>(&指称))
             return !名称->描述内容 || 改内容编号(*名称->描述内容);
         if (const auto* 指代 = std::get_if<新指代实例引用>(&指称))
@@ -354,8 +360,10 @@ std::optional<std::vector<新含义内容项>> 拼合闭合子网(const 新语�
                         else return 改指称(p.另一指称);
                     }, x.谓项);
             } else if constexpr (std::is_same_v<T,新内容算子>) {
-                return x.共享角色映射.empty() && x.种类 != 新内容算子种类::量化 && 改角色(x.角色组)
-                    && std::ranges::all_of(x.内容引用组,改内容编号);
+                return 改角色(x.角色组) && std::ranges::all_of(x.内容引用组,改内容编号)
+                    && std::ranges::all_of(x.共享角色映射,[&](auto& 映射) {
+                        return 改内容编号(映射.源角色.内容编号) && 改内容编号(映射.目标角色.内容编号);
+                    });
             } else if constexpr (std::is_same_v<T,新关系含义单元>) {
                 return std::ranges::all_of(x.参数组,[&](auto& a){return 改指称(a.取值);});
             } else if constexpr (std::is_same_v<T,新篇章组合>) {

@@ -6441,6 +6441,7 @@ auto 组织记录字段(新匿名表达对象& v){(void)v;return std::tie(v.网�
 auto 组织记录字段(新明确未知& v){(void)v;return std::tie();}
 auto 组织记录字段(新规则角色变量& v){(void)v;return std::tie(v.角色);}
 auto 组织记录字段(新模板局部指称& v){return std::tie(v.局部角色);}
+auto 组织记录字段(新限域变量& v){return std::tie(v.绑定算子,v.局部编号,v.限域概念);}
 auto 组织记录字段(新表达值域& v){return std::tie(v.值域概念);}
 auto 组织记录字段(新表达概念条件& v){(void)v;return std::tie(v.概念);}
 auto 组织记录字段(新特征值谓项::关系签名& v){return std::tie(v.定义,v.单位);}
@@ -6453,7 +6454,8 @@ auto 组织记录字段(新动作发生含义& v){(void)v;return std::tie(v.主�
 auto 组织记录字段(新状态变化含义& v){(void)v;return std::tie(v.对象,v.特征类型,v.前值,v.后值或方向,v.时间);}
 auto 组织记录字段(新关联主张含义& v){(void)v;return std::tie(v.动作发生引用,v.状态变化引用);}
 auto 组织记录字段(新事件含义单元& v){(void)v;return std::tie(v.动作发生,v.状态变化,v.关联主张);}
-auto 组织记录字段(新共享角色映射& v){(void)v;return std::tie(v.源角色,v.目标角色);}
+auto 组织记录字段(新共享角色端点& v){return std::tie(v.内容编号,v.局部角色);}
+auto 组织记录字段(新共享角色映射& v){return std::tie(v.源角色,v.目标角色);}
 auto 组织记录字段(新内容算子& v){(void)v;return std::tie(v.种类,v.角色组,v.内容引用组,v.共享角色映射,v.态度种类,v.确认范围,v.量化方式,v.数量值域);}
 auto 组织记录字段(新篇章组合& v){(void)v;return std::tie(v.种类,v.有序子项组);}
 auto 组织记录字段(新跨场景含义引用& v){(void)v;return std::tie(v.种类,v.目标语言场景,v.目标项或指代实例);}
@@ -9618,19 +9620,15 @@ std::optional<接收需求网投影> 解码接收需求网(const 新接收统一
         || 态度->角色组.front().名称!="持有者" || 态度->内容引用组.size()!=1) return {};
     const auto* H=std::get_if<新绑定指称>(&态度->角色组.front().指称);
     const auto 子=std::ranges::find(网.内容项组,态度->内容引用组.front(),&新含义内容项::编号);
-    const auto* 目标=std::get_if<新静态含义单元>(&子->内容);
-    if(!H || H->类别!=新指称类别::存在 || H->节点!=采用.说话者 || !目标 || 目标->时间 || 目标->范围)
-        return {};
-    const auto* E=std::get_if<新绑定指称>(&目标->主体);
-    const auto* 取值=std::get_if<新特征值谓项>(&目标->谓项);
-    const auto* C=取值 ? std::get_if<新绑定指称>(&取值->特征类型) : nullptr;
-    if(!E || E->类别!=新指称类别::存在 || !C || C->类别!=新指称类别::特征类型 || !取值->统一关系)
-        return {};
-    接收需求网投影 投影{H->节点,E->节点,C->节点,取值->统一关系->定义,{}};
-    if(const auto* V=std::get_if<新类型化表达值>(&取值->值)) {
-        if(V->类型!=C->节点) return {};
+    const auto* 目标=std::get_if<新关系含义单元>(&子->内容);
+    if(!H || H->类别!=新指称类别::存在 || H->节点!=采用.说话者 || !目标) return {};
+    const auto 参数=读取特征取值外参(*目标);
+    if (!参数) return {};
+    接收需求网投影 投影{H->节点,参数->对象->节点,参数->类型->节点,目标->定义,{}};
+    if (const auto* V=std::get_if<新类型化表达值>(&参数->值->取值)) {
+        if(V->类型!=参数->类型->节点 || 有效(参数->值->待求单位)) return {};
         投影.V=*V;
-    }
+    } else if (!std::holds_alternative<新明确未知>(参数->值->取值)) return {};
     return 投影;
 }
 

@@ -1608,6 +1608,33 @@ public:
                     }
                     内容+=",\"kind\":\"featureValue\",\"feature\":"+指称JSON(特征->特征类型)+",\"value\":"+值;
                 }
+            } else if (const auto* 关系=std::get_if<新关系含义单元>(&项.内容)) {
+                std::string 参数组="[";
+                for (const auto& 参数:关系->参数组) {
+                    if (参数组.size()!=1) 参数组+=',';
+                    std::string 材料=指称JSON(参数.取值);
+                    if (const auto* 值=std::get_if<新类型化表达值>(&参数.取值)) {
+                        if (const auto* 整数=std::get_if<std::int64_t>(&值->准确值))
+                            材料="{\"kind\":\"integer\",\"value\":"+字符串(std::to_string(*整数))
+                                +",\"type\":"+控制编码(值->类型)+",\"unit\":"+控制编码(值->单位)+"}";
+                    } else if (const auto* 求=std::get_if<新疑问代词实例>(&参数.取值)) {
+                        材料="{\"kind\":\"query\",\"scope\":"+控制计数(求->询问内容)
+                            +",\"localId\":"+控制计数(求->网内编号)+",\"type\":"+控制编码(求->待求类型概念)
+                            +",\"unit\":"+控制编码(参数.待求单位)+"}";
+                    } else if (const auto* 局部=std::get_if<新限域变量>(&参数.取值)) {
+                        材料="{\"kind\":\"quantified\",\"scope\":"+控制计数(局部->绑定算子)
+                            +",\"localId\":"+控制计数(局部->局部编号)
+                            +",\"rangeConcept\":"+控制编码(局部->限域概念)+"}";
+                    }
+                    参数组+="{\"position\":"+控制计数(参数.逻辑位置)+",\"material\":"+材料+"}";
+                }
+                内容="\"kind\":\"relation\",\"definition\":"+控制编码(关系->定义)
+                    +",\"parameters\":"+参数组+"]";
+                if (!项.原文范围组.empty()) {
+                    const auto& 来源=项.原文范围组.front();
+                    内容+=",\"start\":"+控制计数(来源.起始)+",\"end\":"+控制计数(来源.起始+来源.长度);
+                }
+                if (!项.所用知识组.empty()) 内容+=",\"knowledge\":"+控制编码(项.所用知识组.front());
             } else if (const auto* 顺序=std::get_if<新篇章组合>(&项.内容)) {
                 std::string 子项="[";
                 for (const auto 子编号 : 顺序->有序子项组) {
@@ -1618,7 +1645,9 @@ public:
                 内容="\"kind\":\"textOrder\",\"items\":"+子项+"]";
             }
             if (内容组.size()!=1) 内容组+=',';
-            内容组+="{\"id\":"+控制计数(项.编号)+","+内容+"}";
+            内容组+="{\"id\":"+控制计数(项.编号);
+            if (!内容.empty()) 内容组+=","+内容;
+            内容组+="}";
         }
         const auto& 顶=网.顶层项组.front();
         return "{\"scene\":"+控制编码(网.所属语言场景)+",\"root\":"+控制计数(顶.内容引用)
@@ -2415,11 +2444,12 @@ public:
             const auto 根=std::ranges::find(内容,U.网.顶层项组.front().内容引用,&新含义内容项::编号);
             const auto& 作用域=std::get<新内容算子>(根->内容);
             const auto 子=std::ranges::find(内容,作用域.内容引用组.front(),&新含义内容项::编号);
-            const auto& 谓项=std::get<新特征值谓项>(std::get<新静态含义单元>(子->内容).谓项);
+            const auto* 取值=std::get_if<新关系含义单元>(&子->内容);
+            if (!取值) return {};
             const auto 关系=关系概念类{}.读取首批特征取值身份();
             if(关系.状态==统一关系状态::资源失败) return {};
             if(关系.状态==统一关系状态::前提已变化) return {S::待采集};
-            if(!关系.身份 || 关系.身份!=谓项.统一关系->定义) return {};
+            if(!关系.身份 || 关系.身份!=取值->定义) return {};
             const auto& T=*目标.信息;
             const auto& 需求目标=*D.信息->已知目标;
             const auto 同窗 = 当前_.世界树.读取本窗身份认知(*角色.信息->内部交互场景);
@@ -2452,7 +2482,7 @@ public:
                 +",\"speaker\":"+控制编码(U.说话者)+",\"addressee\":"+控制编码(U.受话者)
                 +",\"holder\":"+控制编码(T.需求主体)+",\"requestee\":null"
                 +",\"target\":"+控制编码(T.目标存在)+",\"featureType\":"+控制编码(T.目标特征类型)
-                +",\"relation\":"+控制编码(谓项.统一关系->定义)
+                +",\"relation\":"+控制编码(取值->定义)
                 +",\"scope\":\"need-target\",\"integer\":"+(T.准确整数 ? 控制JSON字符串(*T.准确整数) : "null")
                 +",\"unit\":"+控制编码(T.单位)+",\"demand\":"+控制编码(D.信息->节点)
                 +",\"demandHolder\":"+控制编码(D.信息->需求主体存在节点)
