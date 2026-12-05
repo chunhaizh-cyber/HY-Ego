@@ -114,36 +114,27 @@ struct 填项模式读取 final {
 }
 
 std::vector<模式材料> 解析完整模式(std::string_view 正文, const 填项模式& 模式) {
-    const auto& 组成项 = 模式.定义.组成项组;
+    const auto 匹配 = 匹配正式表达模式(正文, 模式.定义);
+    if (匹配.状态 == 表达模式匹配状态::额度不足) throw std::bad_alloc{};
     std::vector<模式材料> 结果;
-    模式材料 当前;
-    const auto 递进 = [&](const auto& self, std::size_t 位置, std::string_view 剩余) -> void {
-        if (结果.size() > 1) return;
-        if (位置 == 组成项.size()) {
-            if (剩余.empty()) 结果.push_back(当前);
-            return;
+    for (const auto& 候选 : 匹配.候选组) {
+        模式材料 角色材料;
+        bool 完备 = true;
+        for (const auto& [槽, 字面] : 候选.材料) {
+            const auto [位置, 新增] = 角色材料.try_emplace(模式.槽角色.at(槽), 字面);
+            if ((!新增 && 位置->second != 字面) || 字面.empty()) { 完备 = false; break; }
         }
-        const auto& 项 = 组成项[位置];
-        if (项.种类 == 组成::固定词面) {
-            if (剩余.starts_with(项.词面)) self(self, 位置 + 1, 剩余.substr(项.词面.size()));
-            return;
-        }
-        const auto 语义 = 模式.槽角色.at(项.槽位字母);
-        const auto 试槽 = [&](std::size_t 末尾) {
-            if (末尾 == 0 || !当前.emplace(语义, 剩余.substr(0, 末尾)).second) return;
-            self(self, 位置 + 1, 剩余.substr(末尾));
-            当前.erase(语义);
-        };
-        if (位置 + 1 == 组成项.size()) {
-            试槽(剩余.size());
-        } else if (组成项[位置 + 1].种类 == 组成::固定词面) {
-            const auto& 边界 = 组成项[位置 + 1].词面;
-            for (auto 末尾 = 剩余.find(边界); 末尾 != std::string_view::npos && 结果.size() < 2;
-                末尾 = 剩余.find(边界, 末尾 + 边界.size())) 试槽(末尾);
-        }
-    };
-    递进(递进, 0, 正文);
+        if (完备) 结果.push_back(std::move(角色材料));
+    }
     return 结果;
+}
+
+std::string 按模式成文(const 填项模式& 模式, const 模式材料& 材料) {
+    表达槽取材 槽材料;
+    for (const auto& [槽, 语义] : 模式.槽角色) 槽材料.emplace(槽, 材料.at(语义));
+    const auto 正文 = 按正式表达模式成文(模式.定义, 槽材料);
+    if (!正文) throw std::logic_error("field expression slot material is invalid");
+    return *正文;
 }
 
 struct 原问引用 final {
@@ -300,11 +291,7 @@ void 登记枚举字段询问表达模式(新_语言类& 语言, 新_词类& 词
     if (成文模式.模式组.size() != 1) return {文字状态::多义};
     const auto& 选用 = 成文模式.模式组.front();
     const 模式材料 正向取材{{角色::主体, *引文}, {角色::特征类型, *字段名}};
-    std::string 正文;
-    for (const auto& 项 : 选用.定义.组成项组) {
-        if (项.种类 == 组成::固定词面) 正文.append(项.词面);
-        else 正文.append(正向取材.at(选用.槽角色.at(项.槽位字母)));
-    }
+    auto 正文 = 按模式成文(选用, 正向取材);
 
     // 独立解释重新读取所有适用的正式模式，仅使用实际正文、语种和当前窗口。
     const auto 读回模式 = 读填项模式(目标.语言节点, 语言_, 词_);

@@ -433,7 +433,7 @@ struct 新语言结构概念定义 final {
     std::string 种子标识; // 如 SC-特征值-陈述；非词条
     新语言结构信息种类 种类 = 新语言结构信息种类::特征值;
     新语言结构目的细目 细目 = 新语言结构目的细目::陈述;
-    新语言知识含义操作 操作 = 新语言知识含义操作::特征描述;
+    std::optional<新语言知识含义操作> 操作;
     std::vector<新语言结构含义角色> 含义角色组;
     新语言结构来源种类 来源 = 新语言结构来源种类::种子;
     std::optional<新语言含义网> 含义网模板;
@@ -458,9 +458,14 @@ struct 新语言结构概念列表结果 final {
     std::vector<稳定编码> 受阻节点组;
 };
 
+struct 新表达槽配对边界 final {
+    std::string 左, 右;
+    friend bool operator==(const 新表达槽配对边界&, const 新表达槽配对边界&) = default;
+};
 struct 新语言表达模式槽位 final {
     std::string 字母; // 本模式局部；登记后本模式内固定
     bool 可选 = false;
+    std::optional<新表达槽配对边界> 配对边界;
     friend bool operator==(const 新语言表达模式槽位&,
         const 新语言表达模式槽位&) = default;
 };

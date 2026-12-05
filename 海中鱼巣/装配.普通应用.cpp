@@ -4534,6 +4534,12 @@ std::vector<含义网模式种子> 解码含义网模式种子(const std::string
                 新内容算子 算子{新内容算子种类::否定};
                 算子.内容引用组.push_back(子项);
                 网.内容项组.push_back({编号,std::move(算子)});
+            } else if (命令 == "网槽界") {
+                std::string 槽名, 左, 右;
+                要求(static_cast<bool>(字段 >> 槽名 >> 左 >> 右));
+                const auto 槽 = std::ranges::find(当前->模式.槽位表, 槽名, &新语言表达模式槽位::字母);
+                要求(槽 != 当前->模式.槽位表.end() && !槽->配对边界);
+                槽->配对边界 = 新表达槽配对边界{std::move(左),std::move(右)};
             } else if (命令 == "网词" || 命令 == "网槽") {
                 std::string 内容, 角色;
                 要求(static_cast<bool>(字段 >> 内容));

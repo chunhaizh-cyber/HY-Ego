@@ -1,8 +1,30 @@
 #pragma once
 #include "正式表达需求.h"
+#include <stop_token>
+#include <string_view>
 #include "../领域/新_语言类.h"
 namespace 海中鱼巣 {
 class 概念_存在类; class 概念_特征类; class 新_存在类; class 新_特征类;
+
+using 表达槽取材 = std::map<std::string,std::string_view,std::less<>>;
+enum class 表达模式匹配状态 { 已完成, 停止, 额度不足, 输入不合法 };
+struct 表达槽出现 final {
+    std::size_t 模式项;
+    std::size_t 字节起点, 字节长度;
+};
+struct 表达模式候选 final {
+    表达槽取材 材料;
+    std::vector<表达槽出现> 出现组;
+};
+struct 表达模式匹配结果 final {
+    表达模式匹配状态 状态 = 表达模式匹配状态::已完成;
+    std::vector<表达模式候选> 候选组;
+};
+// 只加载已核验的正式模式。槽值引用本次输入，其生命周期由调用者持有。
+表达模式匹配结果 匹配正式表达模式(std::string_view, const 新语言表达模式定义&,
+    bool 忽略横向间隔 = false, std::stop_token = {});
+std::optional<std::string> 按正式表达模式成文(const 新语言表达模式定义&, const 表达槽取材&);
+std::optional<表达槽取材> 绑定正式模式局部角色(const 新语言表达模式定义&, const 表达槽取材&);
 
 using 组织角色绑定 = std::map<新组织绑定角色,新绑定指称>;
 using 组织步骤绑定 = std::map<std::int64_t,新绑定指称>;
