@@ -956,14 +956,13 @@ bool 可进内容执行(const 新需求信息& D) { return 是本叶内容目标
     default: throw std::logic_error("field question answer status undefined");
     }
 }
-bool 有内容方法知识(const 新方法信息& M,const 新需求信息& D,const 概念_存在类& 概念,
-    const 概念_特征类& 特征概念) {
+bool 是停用的需求信息询问(const 新方法信息& 方法) {
+    return 方法.本能函数登记名 == 新本能函数登记名_询问需求信息;
+}
+bool 有内容方法知识(const 新方法信息& M,const 新需求信息& D,const 概念_存在类& 概念) {
+    // 停用入口也不进入候选、正式采用或条件配对。
+    if (是停用的需求信息询问(M)) return false;
     if (!是补问叶子(D)) return 有本叶内容知识(M,D,概念);
-    if (M.本能函数登记名==新本能函数登记名_询问需求信息) {
-        // 目标形式由具体字段询问承接。关系式询问的执行入口仍停用，不参与该字段的方法采用。
-        const auto 字段 = 特征概念.读取先天特征类型槽(先天特征类型槽::需求目标形式);
-        if (字段.类型根 && D.目标.引用内容定位->正式内容路径.front()==*字段.类型根) return false;
-    }
     return 有补问方法知识(M,D,概念);
 }
 template<class 场景批类型>
@@ -10873,7 +10872,7 @@ static void 调度项结构诊断(std::uint64_t, int) noexcept {}
         auto& 组 = 候选.方法节点组;
         组.erase(std::remove_if(组.begin(), 组.end(), [&](稳定编码 M) {
             const auto m = 方法服务_.获取方法(M);
-            return !m || !有内容方法知识(*m, *项.需求, 存在概念服务_,特征概念服务_);
+            return !m || !有内容方法知识(*m, *项.需求, 存在概念服务_);
         }), 组.end());
     }
     std::vector<稳定编码> 待查 = 候选.方法节点组;
@@ -13483,7 +13482,7 @@ namespace {
             }
             for(const auto M:请求.候选方法节点组) {
                 const auto 方法=方法服务_.获取方法(M);
-                if(!方法||!有内容方法知识(*方法,*需求,存在概念服务_,特征概念服务_)){
+                if(!方法||!有内容方法知识(*方法,*需求,存在概念服务_)){
                     结果.状态=新任务操作状态::依赖未实现;return 结果;
                 }
             }
@@ -13510,7 +13509,7 @@ namespace {
             候选.erase(std::remove_if(候选.begin(),候选.end(),[&](稳定编码 M){
                 const auto m=方法服务_.获取方法(M);
                 if(!m)throw std::logic_error("formal candidate unreadable during publication");
-                return !有内容方法知识(*m,*需求,存在概念服务_,特征概念服务_);
+                return !有内容方法知识(*m,*需求,存在概念服务_);
             }),候选.end());
         } else if(!是补问叶子(*需求)) {
             const auto 粗召回 = 权威候选.方法节点组;
@@ -22316,7 +22315,7 @@ void 新_任务类::按补问答案写入被认知需求(稳定编码 T,稳定�
             候选.erase(std::remove_if(候选.begin(),候选.end(),[&](稳定编码 M){
                 const auto m=方法服务_.获取方法(M);
                 if(!m)throw std::logic_error("content candidate method unreadable");
-                return !有内容方法知识(*m,*需求,存在概念服务_,特征概念服务_);
+                return !有内容方法知识(*m,*需求,存在概念服务_);
             }),候选.end());
             // 本叶/补问叶子当前没有具备内容知识的方法：这是业务上的“尚无方法”，不是内容学习发现，
             // 也不是工程故障。按完整无候选发布，任务进入等待，方法知识变化时由学习唤醒重新筹办。
@@ -22440,7 +22439,7 @@ void 新_任务类::按补问答案写入被认知需求(稳定编码 T,稳定�
             }
             if(需求->目标.引用内容定位) {
                 const auto 方法=方法服务_.获取方法(方法节点);
-                if(!方法||!有内容方法知识(*方法,*需求,存在概念服务_,特征概念服务_)){
+                if(!方法||!有内容方法知识(*方法,*需求,存在概念服务_)){
                     结果.状态=新任务治理候选读回状态::结构不一致;return 结果;
                 }
             }
@@ -30315,7 +30314,7 @@ bool 新_任务类::核同方法条件准备静态批已加锁(const 方法条�
                 throw std::logic_error("源本能方法结构不可读");
             }
             if (方法->启用状态 != 新方法启用状态::启用) { 恢复零动作(__LINE__); return 结果; }
-            if (*方法->本能函数登记名 == 新本能函数登记名_询问需求信息) {
+            if (是停用的需求信息询问(*方法)) {
                 结果.状态 = 新任务治理本能执行状态::转换已停用;
                 return 结果;
             }
