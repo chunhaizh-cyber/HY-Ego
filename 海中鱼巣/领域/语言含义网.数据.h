@@ -7,6 +7,7 @@
 #include <set>
 #include <stdexcept>
 #include <string>
+#include <utility>
 #include <variant>
 #include <vector>
 #include "../核心/基础数据集.h"
@@ -106,7 +107,7 @@ struct 新事件含义单元 final {
     friend bool operator==(const 新事件含义单元&,const 新事件含义单元&)=default;
 };
 enum class 新内容算子种类 : std::uint8_t { 否定=1, 条件, 引述, 态度, 量化 };
-enum class 新态度种类 : std::uint8_t { 需要=1, 期望, 请求执行, 请求达成, 询问 };
+enum class 新态度种类 : std::uint8_t { 需要=1, 期望, 请求执行, 请求达成, 询问, 知道, 理解 };
 enum class 新确认范围 : std::uint8_t { 真值=1, 填项内容 };
 enum class 新量化方式 : std::uint8_t { 全称=1, 存在, 任指 };
 struct 新共享角色映射 final {
@@ -177,6 +178,7 @@ inline void 核验含义网结构(const 新语言含义网& 网,bool 模板=fals
         && 根算子->内容引用组.size()==1;
     std::map<std::int64_t,int> 路径;
     std::vector<std::int64_t> 查询作用域;
+    std::optional<std::int64_t> 认知内容作用域;
     std::function<void(std::int64_t,bool)> 检查;
     std::function<void(const 新表达指称&,bool)> 指称;
     指称=[&](const 新表达指称& v,bool 询问){std::visit([&](const auto& x){
@@ -190,7 +192,7 @@ inline void 核验含义网结构(const 新语言含义网& 网,bool 模板=fals
             if(x.节点)要求(有效(*x.节点));else 要求(*x.网内编号>=0);
         }
         else if constexpr(std::is_same_v<T,新疑问代词实例>){
-            要求(询问 && x.网内编号>=0 && std::find(查询作用域.begin(),查询作用域.end(),x.询问内容)!=查询作用域.end());
+            要求(x.网内编号>=0 && std::find(查询作用域.begin(),查询作用域.end(),x.询问内容)!=查询作用域.end());
             if(模板)要求(x.类型取材步骤.has_value());
             else 要求(有效(x.待求类型概念) && !x.类型取材步骤);
         }
@@ -218,11 +220,13 @@ inline void 核验含义网结构(const 新语言含义网& 网,bool 模板=fals
                         指称(p.特征类型,询问);值(p.值,询问);
                         if(p.统一关系){
                             要求(有效(p.统一关系->定义));
-                            if(询问)要求(模板 || 有效(p.统一关系->单位));
+                            const auto* 指称值=std::get_if<新表达指称>(&p.值);
+                            const auto* 待求=指称值 ? std::get_if<新疑问代词实例>(指称值) : nullptr;
+                            const bool 认知填项=认知内容作用域 && 待求 && 待求->询问内容==*认知内容作用域;
+                            if(询问 || 认知填项)要求(模板 || 有效(p.统一关系->单位));
                             else {
-                                要求(陈述目标 && 根算子->内容引用组.front()==id);
+                                要求(认知内容作用域 || (陈述目标 && 根算子->内容引用组.front()==id));
                                 const auto* 绑定值=std::get_if<新类型化表达值>(&p.值);
-                                const auto* 指称值=std::get_if<新表达指称>(&p.值);
                                 const bool 明确未知=指称值 && std::holds_alternative<新明确未知>(*指称值);
                                 要求(明确未知 || (绑定值 && std::holds_alternative<std::int64_t>(绑定值->准确值)
                                     && 有效(绑定值->单位) && 绑定值->单位==p.统一关系->单位));
@@ -235,6 +239,9 @@ inline void 核验含义网结构(const 新语言含义网& 网,bool 模板=fals
             } else if constexpr(std::is_same_v<T,新内容算子>){
                 要求(x.种类>=新内容算子种类::否定&&x.种类<=新内容算子种类::量化);
                 const bool q=x.种类==新内容算子种类::态度&&x.态度种类==新态度种类::询问;
+                const bool 认知=x.态度种类==新态度种类::知道 || x.态度种类==新态度种类::理解;
+                要求(!认知 || x.种类==新内容算子种类::态度);
+                要求(!q || !认知内容作用域);
                 std::set<std::string> 角色;
                 for(const auto& r:x.角色组){要求(角色.insert(r.名称).second);指称(r.指称,询问||q);}
                 const auto 有角色=[&](const char* n){要求(角色.contains(n));};
@@ -246,15 +253,40 @@ inline void 核验含义网结构(const 新语言含义网& 网,bool 模板=fals
                 else if(!目标存在需要)要求(x.内容引用组.size()==1);
                 if(x.种类==新内容算子种类::引述)有角色("原说话者");
                 if(x.种类==新内容算子种类::态度){
-                    要求(x.态度种类.has_value()&&*x.态度种类>=新态度种类::需要&&*x.态度种类<=新态度种类::询问);
+                    要求(x.态度种类.has_value()&&*x.态度种类>=新态度种类::需要&&*x.态度种类<=新态度种类::理解);
                     if(q){有角色("询问者");有角色("受询者");要求(x.确认范围==新确认范围::真值||x.确认范围==新确认范围::填项内容);}
+                    else if(认知) {
+                        有角色("持有者");
+                        要求(角色.size()==1 && !x.确认范围 && x.共享角色映射.empty()
+                            && !x.量化方式 && !x.数量值域);
+                        const auto& 持有者=x.角色组.front().指称;
+                        if (const auto* 绑定=std::get_if<新绑定指称>(&持有者))
+                            要求(绑定->类别==新指称类别::存在);
+                        else 要求(std::holds_alternative<新规则角色变量>(持有者)
+                            || std::holds_alternative<新指代实例引用>(持有者)
+                            || std::holds_alternative<新疑问代词实例>(持有者));
+                        if (网.顶层项组.front().表达用途==新表达用途::疑问)
+                            要求(根算子 && 根算子->种类==新内容算子种类::态度
+                                && 根算子->态度种类==新态度种类::询问);
+                    }
                     else if(x.态度种类==新态度种类::需要||x.态度种类==新态度种类::期望)有角色("持有者");
                     else {有角色("提出者");有角色("受请求者");}
                 }
                 if(x.种类==新内容算子种类::量化){要求(x.量化方式.has_value());有角色("变量");有角色("限制域");有角色("绑定范围");}
-                if(q)查询作用域.push_back(id);
-                for(auto c:x.内容引用组)检查(c,询问||q);
-                if(q)查询作用域.pop_back();
+                if(认知) {
+                    // 已显式指向子项的待求实例只在认知内容内绑定。实际询问仍由外层询问算子产生。
+                    const auto 子项=x.内容引用组.front();
+                    要求(项.contains(子项));
+                    const auto 原认知内容=std::exchange(认知内容作用域,子项);
+                    auto 外部查询=std::exchange(查询作用域,std::vector<std::int64_t>{子项});
+                    检查(子项,false);
+                    查询作用域=std::move(外部查询);
+                    认知内容作用域=原认知内容;
+                } else {
+                    if(q)查询作用域.push_back(id);
+                    for(auto c:x.内容引用组)检查(c,询问||q);
+                    if(q)查询作用域.pop_back();
+                }
             } else if constexpr(std::is_same_v<T,新篇章组合>){
                 要求(x.种类>=新篇章组合种类::文本顺序&&x.种类<=新篇章组合种类::说明&&x.有序子项组.size()>=2);
                 if(x.种类>=新篇章组合种类::转折)要求(x.有序子项组.size()==2);

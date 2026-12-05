@@ -6635,6 +6635,9 @@ template<class T> T 组织读值(组织读取现场& r,稳定编码 id,std::set<
         const auto 原值=r.整数(id,组织键::值);
         if constexpr(std::is_same_v<T,新指称类别>)
             组织要求(原值>=1&&原值<=static_cast<std::int64_t>(新指称类别::正式信息));
+        else if constexpr(std::is_same_v<T,新态度种类>)
+            组织要求(原值>=static_cast<std::int64_t>(新态度种类::需要)
+                && 原值<=static_cast<std::int64_t>(新态度种类::理解));
         else if constexpr(std::is_same_v<T,新组织绑定角色>)
             组织要求(原值>=1&&原值<=static_cast<std::int64_t>(新组织绑定角色::正式信息));
         else if constexpr(std::is_same_v<T,新组织取材算子>)
