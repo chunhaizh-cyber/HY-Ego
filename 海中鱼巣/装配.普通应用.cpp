@@ -49,6 +49,7 @@
 #include "核心/容错检查.h"
 #include "界面/宿主.网页对话.h"
 
+#include <charconv>
 #include <chrono>
 
 #ifndef HY_EGO_STARTUP_TIMING
@@ -4414,6 +4415,105 @@ std::string 读取初始化标准文本(const wchar_t* 固定文件名) {
     return 原文;
 }
 
+struct 基础语法种子组 final {
+    std::string 版本;
+    std::map<std::string, 新语言语法规则定义> 定义组;
+};
+
+基础语法种子组 解码基础语法种子(const std::string& 原文) {
+    if (!新_语言类::严格UTF8字节串有效(原文) || 原文.find('\0') != std::string::npos)
+        throw std::logic_error("基础语法种子不是完整的 UTF-8 文本");
+
+    std::istringstream 文件(原文);
+    基础语法种子组 结果;
+    std::size_t 声明条数 = 0;
+    bool 已结束 = false;
+    bool 首行 = true;
+    for (std::string 行; std::getline(文件, 行);) {
+        if (首行 && 行.starts_with("\xEF\xBB\xBF")) 行.erase(0, 3);
+        首行 = false;
+        std::istringstream 字段(行);
+        std::string 命令;
+        if (!(字段 >> 命令)) continue;
+        if (命令 == "语法种子组") {
+            std::string 条数, 多余;
+            if (!结果.版本.empty() || !(字段 >> 结果.版本 >> 条数) || 字段 >> 多余)
+                throw std::logic_error("基础语法种子组头重复或格式不合法");
+            const auto 数尾 = 条数.data() + 条数.size();
+            const auto 读取 = std::from_chars(条数.data(), 数尾, 声明条数);
+            if (读取.ec != std::errc{} || 读取.ptr != 数尾 || 声明条数 == 0)
+                throw std::logic_error("基础语法种子组条数不合法");
+            continue;
+        }
+        if (命令 == "语法种子结束") {
+            std::string 多余;
+            if (结果.版本.empty() || 已结束 || 字段 >> 多余)
+                throw std::logic_error("基础语法种子组尾重复或格式不合法");
+            已结束 = true;
+            continue;
+        }
+        // 仅装配明确声明的语法组。文件中留存的旧定义不经过本入口。
+        if (结果.版本.empty() || 已结束) continue;
+
+        std::string 种类, 多余;
+        新语言语法规则定义 定义;
+        if (命令 != "语法" || !(字段 >> 定义.编号 >> 种类 >> 定义.条件 >> 定义.结果文本)
+            || 字段 >> 多余)
+            throw std::logic_error("基础语法种子行不符合语法规则定义合同");
+        if (种类 == "语序") 定义.种类 = 新语言语法种类::语序;
+        else if (种类 == "形态") 定义.种类 = 新语言语法种类::形态;
+        else if (种类 == "一致") 定义.种类 = 新语言语法种类::一致;
+        else throw std::logic_error("基础语法种子种类不合法：" + 定义.编号);
+        if (!结果.定义组.emplace(定义.编号, 定义).second)
+            throw std::logic_error("基础语法种子编号重复：" + 定义.编号);
+    }
+    if (!已结束 || 结果.定义组.size() != 声明条数)
+        throw std::logic_error("基础语法种子组范围未闭合或条数不符");
+    return 结果;
+}
+
+void 装配基础语法种子(普通应用上下文& 当前, const 基础语法种子组& 种子组, bool 只读复核) {
+    if (!当前.中文语言节点 || !有效(*当前.中文语言节点))
+        throw std::logic_error("基础语法装配缺少正式中文语言身份");
+    const auto 中文 = *当前.中文语言节点;
+    auto& 语言 = 当前.世界事实.语言服务;
+    const auto 已登记 = 语言.枚举全部语法规则(中文);
+    if (已登记.状态 != 新语言知识状态::已完成)
+        throw std::logic_error("无法完整读取语言所有者的既有语法规则");
+    const auto 定义一致 = [&](const 新语言语法规则信息& 信息, const 新语言语法规则定义& 定义) {
+        return 有效(信息.节点) && 信息.语言节点 == 中文 && 信息.种子版本 == 种子组.版本
+            && 信息.来源 == 新语言结构来源种类::种子 && 信息.定义 == 定义;
+    };
+
+    std::map<std::string, 稳定编码> 已有身份;
+    for (const auto& 信息 : 已登记.信息组) {
+        if (信息.种子版本 != 种子组.版本) continue;
+        const auto 定义 = 种子组.定义组.find(信息.定义.编号);
+        if (定义 == 种子组.定义组.end() || !定义一致(信息, 定义->second)
+            || !已有身份.emplace(信息.定义.编号, 信息.节点).second)
+            throw std::logic_error("基础语法种子的已登记材料冲突：" + 信息.定义.编号);
+    }
+    if (只读复核 && 已有身份.size() != 种子组.定义组.size())
+        throw std::logic_error("基础语法种子的重入只读复核发现缺项");
+
+    for (const auto& [编号, 定义] : 种子组.定义组) {
+        稳定编码 节点;
+        if (const auto 已有 = 已有身份.find(编号); 已有 != 已有身份.end()) {
+            节点 = 已有->second;
+        } else {
+            const auto 登记 = 语言.建立或取得语法规则(中文, 定义, 种子组.版本);
+            if (登记.状态 != 新语言知识状态::已完成 || !登记.发布种类 || !登记.信息
+                || !定义一致(*登记.信息, 定义))
+                throw std::logic_error("基础语法规则登记未完成：" + 编号);
+            节点 = 登记.信息->节点;
+        }
+        const auto 读回 = 语言.获取语法规则(节点);
+        if (读回.状态 != 新语言知识状态::已完成 || !读回.信息
+            || 读回.信息->节点 != 节点 || !定义一致(*读回.信息, 定义))
+            throw std::logic_error("基础语法规则正式读回不一致：" + 编号);
+    }
+}
+
 void 初始化普通应用概念名称(普通应用上下文& 当前, 普通应用装配结果& 结果,
     const std::string& 标准文本, bool 只读复核) noexcept {
     try {
@@ -5366,7 +5466,8 @@ void 推进普通应用表达任务(普通应用上下文& 当前,稳定编码 T
 
 普通应用装配结果 完成装配(普通应用上下文& 当前,
     const std::string& 标准文本, const std::string& 子概念文本,
-    const std::string& 指代文本, const std::string& 表达组织文本) noexcept {
+    const std::string& 指代文本, const std::string& 表达组织文本,
+    const 基础语法种子组& 基础语法) noexcept {
 #if HY_EGO_STARTUP_TIMING
     const auto 观察起点 = std::chrono::steady_clock::now();
     auto 上一步观察 = 观察起点;
@@ -5518,6 +5619,7 @@ void 推进普通应用表达任务(普通应用上下文& 当前,稳定编码 T
         if (语言结构 != 新语言知识状态::已完成)
             工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"初始化普通应用语言知识结构",
                 L"指代种子前语言知识结构未就绪；保留已发生结构身份。");
+        装配基础语法种子(当前, 基础语法, false);
         初始化水温具名概念(当前, false);
         初始化普通应用指代种子(当前, 结果, 指代文本, false);
 #if HY_EGO_STARTUP_TIMING
@@ -6934,17 +7036,19 @@ bool 普通应用治理操作结果::成功() const noexcept {
     std::string 子概念文本;
     std::string 指代文本;
     std::string 表达组织文本;
+    基础语法种子组 基础语法;
     try {
         标准文本 = 读取初始化标准文本(L"最小结构定义种子.txt");
         子概念文本 = 读取初始化标准文本(L"结构化子概念种子.txt");
         指代文本 = 读取初始化标准文本(L"指代定义种子.txt");
         表达组织文本 = 读取初始化标准文本(L"表达组织知识种子.txt");
+        基础语法 = 解码基础语法种子(读取初始化标准文本(L"最小语言知识种子.txt"));
     } catch (const std::exception& 异常) {
         工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"读取初始化标准文本",
-            L"程序旁四份固定初始化资源无法完整读取。", 异常.what());
+            L"程序旁固定初始化资源读取或基础语法种子解码失败。", 异常.what());
     } catch (...) {
         工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"读取初始化标准文本",
-            L"程序旁四份固定初始化资源读取发生未知工程异常。");
+            L"程序旁固定初始化资源读取或基础语法种子解码发生未知工程异常。");
     }
     std::unique_lock 锁(上下文锁);
     const auto 固定装配结果 = [&]() noexcept -> 普通应用装配结果 {
@@ -6982,6 +7086,7 @@ bool 普通应用治理操作结果::成功() const noexcept {
             初始化水温具名概念(*当前, true);
             初始化所属整体类型(*当前, true);
             初始化普通应用指代种子(*当前, 结果, 指代文本, true);
+            装配基础语法种子(*当前, 基础语法, true);
             读取表达组织知识种子(表达组织文本,当前->世界事实.语言服务);
             const auto 同步绑定 = 当前->任务服务.绑定服务任务集合同步(
                 当前, *结果.自我->完成服务需求,
@@ -6997,7 +7102,7 @@ bool 普通应用治理操作结果::成功() const noexcept {
             return 结果;
         }
         上下文->装配结果 = 完成装配(*上下文, 标准文本, 子概念文本,
-            指代文本, 表达组织文本);
+            指代文本, 表达组织文本, 基础语法);
         auto 结果 = 固定装配结果();
         auto* const 报告者 = &上下文->服务结算运行;
         锁.unlock();

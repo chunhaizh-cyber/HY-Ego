@@ -6840,7 +6840,6 @@ void 新_语言类::初始化表达组织知识结构(){
     组织要求(r.状态==基础结构操作状态::已完成&&r.节点组.size()==组织句柄.size());
     std::copy(r.节点组.begin(),r.节点组.end(),组织句柄.begin());
 }
-新表达组织知识信息 新_语言类::建立或取得表达组织知识(const 新表达组织知识定义& 输入){
 namespace {
 bool 是字段表达需求定义(const 正式表达需求& 值) {
     const auto* 字段=std::get_if<正式表达信息字段>(&值.表达对象);
@@ -6924,6 +6923,7 @@ std::optional<正式表达需求> 新_语言类::读取正式表达需求(稳定
     return 读字段表达需求(现场,节点);
 }
 
+新表达组织知识信息 新_语言类::建立或取得表达组织知识(const 新表达组织知识定义& 输入){
     auto d=输入;std::sort(d.含义网模板.内容项组.begin(),d.含义网模板.内容项组.end(),[](const auto& a,const auto& b){return a.编号<b.编号;});
     核验组织定义(d);std::lock_guard lock(新语言互斥);组织读取现场 r;
     const auto all=读全部组织知识(r);for(const auto& i:all)if(i.定义==d)return i;
