@@ -941,6 +941,9 @@ public:
     新接收统一含义结果 建立或取得接收身份含义(
         const 新接收统一含义&, std::span<const 基础联合节点快照>, const 新_自然语言世界树类&, const 新_词类&);
     新接收统一含义结果 读取接收身份含义(const 新接收认知来源键&) const;
+    新接收统一含义结果 建立或取得接收语言陈述(
+        const 新接收统一含义&, std::span<const 基础联合节点快照>, const 新_自然语言世界树类&,
+        const 新_存在类&, const 概念_存在类&, const 新_词类&);
     // 只返回同源已采用的统一含义，供不依赖业务形状的正式消费者读取。
     新接收统一含义结果 读取正式接收统一含义(const 新接收认知来源键&) const;
     新接收统一含义结果 读取接收认知主张(const 新接收认知来源键&) const;
@@ -1217,7 +1220,8 @@ public:
 private:
     新接收统一含义结果 建立或取得接收统一含义(
         const 新接收统一含义&, std::span<const 基础联合节点快照>, const 新_自然语言世界树类&,
-        const 新_存在类*, const 新_特征类*, const 新_词类*, bool 认知主张 = false);
+        const 新_存在类*, const 新_特征类*, const 新_词类*, bool 认知主张 = false,
+        const 概念_存在类* 陈述概念 = nullptr);
     std::optional<新整条需求确认答复> 处理正式整条需求确认答复(
         稳定编码 回复M,std::optional<稳定编码> 接收来源场景) const;
     新接收场景信息保存结果 保存接收场景信息(const 新接收场景信息&,
