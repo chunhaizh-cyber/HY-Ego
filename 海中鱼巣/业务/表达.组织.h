@@ -68,7 +68,7 @@ using 正式文本角色读取 = std::function<std::optional<正式强类型角�
     const 新语言结构含义角色&, std::optional<std::string_view>, std::span<const 新含义原文范围>)>;
 正式含义文本解释结果 解释正式含义网文本(std::string_view, std::span<const 正式含义模式视图>,
     const 正式文本角色读取&, std::optional<稳定编码> 语言场景,
-    const 关系处理服务*, std::stop_token = {}, std::int64_t 原文起点 = 0);
+    const 关系处理服务*, std::stop_token = {}, std::int64_t 原文起点 = 0, bool 忽略横向间隔 = false);
 
 // 只读；成文参数完全不参与组织条件、取材和模板绑定。工程故障向调用者上送。
 新表达结构组织结果 组织具体表达结构(const 正式表达需求&,const 新_语言类&,

@@ -4634,7 +4634,7 @@ std::vector<含义网模式种子> 解码含义网模式种子(const std::string
     std::istringstream 文件(原文);
     std::vector<含义网模式种子> 结果;
     std::optional<含义网模式种子> 当前;
-    std::set<std::pair<std::string,std::string>> 结构键;
+    std::map<std::pair<std::string,std::string>,std::size_t> 结构键;
     for (std::string 行; std::getline(文件, 行);) {
         std::istringstream 字段(行);
         std::string 命令, 多余;
@@ -4656,7 +4656,12 @@ std::vector<含义网模式种子> 解码含义网模式种子(const std::string
             if (命令 == "结束含义网模式") {
                 要求(!(字段 >> 多余));
                 if (当前->关系自键.empty()) 核验含义网结构(网,true);
-                要求(结构键.emplace(当前->结构.种子标识, 当前->版本).second);
+                const auto [已有,新增] = 结构键.try_emplace(
+                    std::pair{当前->结构.种子标识,当前->版本},结果.size());
+                if (!新增) {
+                    const auto& 前项 = 结果.at(已有->second);
+                    要求(前项.结构 == 当前->结构 && 前项.关系自键 == 当前->关系自键);
+                }
                 结果.push_back(std::move(*当前));
                 当前.reset();
                 continue;
@@ -4684,6 +4689,12 @@ std::vector<含义网模式种子> 解码含义网模式种子(const std::string
                 要求(static_cast<bool>(字段 >> 编号 >> 角色));
                 if (命令 == "网原文") 网.内容项组.push_back({编号,新模板原文槽{std::move(角色)}});
                 else 网.内容项组.push_back({编号,新模板子含义槽{std::move(角色)}});
+            } else if (命令 == "网同一") {
+                std::int64_t 编号;
+                std::string 主体, 对象;
+                要求(static_cast<bool>(字段 >> 编号 >> 主体 >> 对象));
+                网.内容项组.push_back({编号,新静态含义单元{新模板局部指称{std::move(主体)},
+                    新同一指认谓项{新模板局部指称{std::move(对象)}}}});
             } else if (命令 == "网关系") {
                 std::int64_t 编号;
                 std::string 自键;
@@ -6400,27 +6411,6 @@ void 推进普通应用表达任务(普通应用上下文& 当前,稳定编码 T
             if(结果.状态!=新语言知识状态::已完成 || !结果.信息)
                 throw std::logic_error("inbound demand mode registration failed");
 
-            const std::string 身份版本 = "统一关系入站身份-v1";
-            const auto 是 = 世界.词服务.建立或取得词条({中文,严格UTF8字节精确规范化合同节点,"是",{}});
-            if (!是.词条节点) throw std::logic_error("inbound identity mode word unavailable");
-            const 新语言结构概念定义 身份结构{"SC-入站-第一人称同一指认",新语言结构信息种类::同一指认,
-                新语言结构目的细目::陈述,新语言知识含义操作::身份自述,
-                {{"H",K::领域对象引用,R::主体,{C::存在}},{"E",K::领域对象引用,R::目标存在,{C::存在}}}};
-            const auto 身份登记 = 世界.语言服务.建立或取得结构概念(身份结构,身份版本);
-            if (身份登记.状态 != 新语言知识状态::已完成 || !身份登记.信息)
-                throw std::logic_error("inbound identity structure registration failed");
-            for (const bool 带句号 : {false,true}) {
-                新语言表达模式定义 身份模式;
-                身份模式.模式标识 = 带句号 ? "身份自述.有句号" : "身份自述.无句号";
-                身份模式.槽位表 = {{"H"},{"E"}};
-                身份模式.组成项组 = {{W::模式槽位,{},"H"},{W::固定词面,"是",{}},{W::模式槽位,{},"E"}};
-                if (带句号) 身份模式.组成项组.push_back({W::固定词面,"。",{}});
-                身份模式.映射组 = {{"H","H"},{"E","E"}};
-                const auto 登记 = 世界.语言服务.建立或取得表达模式(
-                    中文,身份登记.信息->节点,身份模式,身份版本,世界.词服务);
-                if (登记.状态 != 新语言知识状态::已完成 || !登记.信息)
-                    throw std::logic_error("inbound identity expression mode registration failed");
-            }
             for (const auto& 种子 : 含义网模式) {
                 for (const auto& 规则 : 种子.语法组) {
                     const auto 语法 = 世界.语言服务.建立或取得语法规则(中文,规则,种子.版本);

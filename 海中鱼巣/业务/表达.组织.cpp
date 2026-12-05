@@ -564,7 +564,7 @@ std::optional<新语言含义网> 实例化表达含义网(const 新语言含义
 
 正式含义文本解释结果 解释正式含义网文本(std::string_view 正文, std::span<const 正式含义模式视图> 模式组,
     const 正式文本角色读取& 读取角色, std::optional<稳定编码> 场景,
-    const 关系处理服务* 关系服务, std::stop_token 停止, std::int64_t 原文起点) {
+    const 关系处理服务* 关系服务, std::stop_token 停止, std::int64_t 原文起点, bool 忽略横向间隔) {
     using S = 表达模式匹配状态;
     try {
         if (原文起点 < 0 || 正文.empty() || !新_语言类::严格UTF8字节串有效(std::string(正文))
@@ -607,7 +607,7 @@ std::optional<新语言含义网> 实例化表达含义网(const 新语言含义
             auto& 记录 = 结果.at(当前);
             for (const auto& 正式 : 模式组) {
                 if (停止.stop_requested()) return {S::停止};
-                const auto 匹配 = 匹配正式表达模式(正文.substr(起点,长度),正式.模式,false,停止);
+                const auto 匹配 = 匹配正式表达模式(正文.substr(起点,长度),正式.模式,忽略横向间隔,停止);
                 if (匹配.状态 == S::语法未支持) { 记录.未决 = S::语法未支持; continue; }
                 if (匹配.状态 != S::已完成) return {匹配.状态};
                 for (const auto& 候选 : 匹配.候选组) {
