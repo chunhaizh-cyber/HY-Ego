@@ -7,6 +7,7 @@
 #include "../领域/关系处理服务.h"
 #include "../领域/新_特征类.h"
 #include <algorithm>
+#include <deque>
 #include <new>
 #include <set>
 #include <tuple>
@@ -566,6 +567,9 @@ std::optional<新语言含义网> 实例化表达含义网(const 新语言含义
     return 网;
 }
 
+namespace {
+void 合并等义出现(新语言含义网&, const 新语言含义网&, 稳定编码 模式);
+}
 正式含义文本解释结果 解释正式含义网文本(std::string_view 正文, std::span<const 正式含义模式视图> 模式组,
     const 正式文本角色读取& 读取角色, std::optional<稳定编码> 场景,
     const 关系处理服务* 关系服务, std::stop_token 停止, std::int64_t 原文起点, bool 忽略横向间隔) {
@@ -643,6 +647,8 @@ std::optional<新语言含义网> 实例化表达含义网(const 新语言含义
             for (const auto& 候选 : 记录.文面候选) {
                 if (停止.stop_requested()) return {S::停止};
                 std::vector<正式模板角色取材组> 绑定组(1);
+                std::deque<正式含义文本候选> 本次子项;
+                std::map<const 新语言含义网*,const std::vector<基础联合节点快照>*> 子读据;
                 for (const auto& 角色 : 候选.正式->角色组) {
                     std::vector<正式强类型角色取材> 材料组;
                     std::vector<新含义原文范围> 范围组;
@@ -650,14 +656,48 @@ std::optional<新语言含义网> 实例化表达含义网(const 新语言含义
                     if (出现 != 候选.出现组.end())
                         for (const auto& 项 : 出现->second) 范围组.push_back(范围(项));
                     if (候选.子含义角色.contains(角色.局部编号)) {
-                        if (出现 != 候选.出现组.end() && 出现->second.size()==1
-                            && 出现->second.front().first < 当前.first) {
-                            const auto& 子项 = 结果.at(出现->second.front());
-                            if (子项.未决 != S::已完成) 记录.未决 = 子项.未决;
-                            for (const auto& 子 : 子项.含义候选)
+                        if (出现 != 候选.出现组.end() && std::ranges::all_of(出现->second,[&](const auto& x) {
+                            return x.first < 当前.first;
+                        })) {
+                            const auto& 区间组 = 出现->second;
+                            for (const auto& 区间 : 区间组) {
+                                const auto& 子项 = 结果.at(区间);
+                                if (子项.未决 != S::已完成) 记录.未决 = 子项.未决;
+                            }
+                            for (const auto& 首项 : 结果.at(区间组.front()).含义候选) {
+                                if (停止.stop_requested()) return {S::停止};
+                                if (区间组.size() == 1) {
+                                    子读据.emplace(&首项.含义网,&首项.关系读据);
+                                    材料组.push_back({新语言知识角色类别::子含义,std::cref(首项.含义网),范围组});
+                                    continue;
+                                }
+                                auto 合并 = 首项;
+                                const auto 子根 = std::ranges::find(合并.含义网.内容项组,
+                                    合并.含义网.顶层项组.front().内容引用,&新含义内容项::编号);
+                                if (std::ranges::find(子根->所用知识组,首项.模式) == 子根->所用知识组.end())
+                                    子根->所用知识组.push_back(首项.模式);
+                                bool 闭合 = true;
+                                for (std::size_t j=1; j<区间组.size(); ++j) {
+                                    const 正式含义文本候选* 等义 = nullptr;
+                                    for (const auto& 本项 : 结果.at(区间组[j]).含义候选) {
+                                        if (!正式含义语义等价(首项.含义网,本项.含义网)) continue;
+                                        if (等义) {
+                                            记录.未决 = S::含义未支持;
+                                            闭合 = false;
+                                            break;
+                                        }
+                                        等义 = &本项;
+                                    }
+                                    if (!闭合 || !等义) { 闭合 = false; break; }
+                                    合并等义出现(合并.含义网,等义->含义网,等义->模式);
+                                    合并.关系读据.insert(合并.关系读据.end(),等义->关系读据.begin(),等义->关系读据.end());
+                                }
+                                if (!闭合) continue;
+                                auto& 子 = 本次子项.emplace_back(std::move(合并));
+                                子读据.emplace(&子.含义网,&子.关系读据);
                                 材料组.push_back({新语言知识角色类别::子含义,std::cref(子.含义网),范围组});
-                        } else {
-                            // 多处子含义还须核验各出现的来源和共享绑定，不能借用第一处结果。
+                            }
+                        } else if (出现 != 候选.出现组.end() || !角色.可选) {
                             记录.未决 = S::含义未支持;
                         }
                     } else {
@@ -687,12 +727,9 @@ std::optional<新语言含义网> 实例化表达含义网(const 新语言含义
                     for (const auto& [局部角色,材料] : 绑定) {
                         const auto* 子网 = std::get_if<std::reference_wrapper<const 新语言含义网>>(&材料.材料);
                         if (!子网 || !候选.子含义角色.contains(局部角色)) continue;
-                        const auto& 子组 = 结果.at(候选.出现组.at(局部角色).front()).含义候选;
-                        const auto 子 = std::ranges::find_if(子组,[&](const auto& 项) {
-                            return &项.含义网 == &子网->get();
-                        });
-                        if (子 == 子组.end()) throw std::logic_error("subtree evidence is not in the parsed range");
-                        读据.insert(读据.end(),子->关系读据.begin(),子->关系读据.end());
+                        const auto 读回 = 子读据.find(&子网->get());
+                        if (读回 == 子读据.end()) throw std::logic_error("subtree evidence is not in the parsed range");
+                        读据.insert(读据.end(),读回->second->begin(),读回->second->end());
                     }
                     auto 关系结果 = 统一关系状态::已读取;
                     const 正式模板绑定 正式{候选.正式->角色组,std::move(绑定),场景,关系服务,&读据,&关系结果};
@@ -782,7 +819,8 @@ using 含义项索引 = std::map<std::int64_t,const 新含义内容项*>;
     return 索引;
 }
 
-std::vector<新含义内容项> 规范语义项组(const 新语言含义网& 网) {
+std::vector<新含义内容项> 规范语义项组(const 新语言含义网& 网,
+    std::vector<std::int64_t>* 原编号序 = nullptr) {
     const auto 索引 = 索引含义项(网);
     std::map<std::int64_t,std::int64_t> 编号, 匿名, 指代;
     using 变量键 = std::pair<std::int64_t,std::int64_t>;
@@ -821,7 +859,29 @@ std::vector<新含义内容项> 规范语义项组(const 新语言含义网& 网
         },重编号);
         结果.push_back(std::move(项));
     }
+    if (原编号序) *原编号序 = std::move(遍历);
     return 结果;
+}
+
+// 调用方已确认两次出现完全等义。按根及有序引用对齐后保存所有原文区间。
+void 合并等义出现(新语言含义网& 目标, const 新语言含义网& 来源, 稳定编码 模式) {
+    std::vector<std::int64_t> 目标序,来源序;
+    if (规范语义项组(目标,&目标序) != 规范语义项组(来源,&来源序))
+        throw std::logic_error("cannot combine occurrences of different semantic subtrees");
+    const auto 来源索引 = 索引含义项(来源);
+    std::map<std::int64_t,新含义内容项*> 目标索引;
+    for (auto& 项 : 目标.内容项组) 目标索引.emplace(项.编号,&项);
+    const auto 合并 = [](auto& 到, const auto& 从) {
+        for (const auto& 值 : 从)
+            if (std::ranges::find(到,值) == 到.end()) 到.push_back(值);
+    };
+    for (std::size_t i=0; i<目标序.size(); ++i) {
+        auto& 到 = *目标索引.at(目标序[i]);
+        const auto& 从 = *来源索引.at(来源序[i]);
+        合并(到.原文范围组,从.原文范围组);
+        合并(到.所用知识组,从.所用知识组);
+    }
+    合并(目标索引.at(目标序.front())->所用知识组,std::array{模式});
 }
 
 struct 成文投影 final {
