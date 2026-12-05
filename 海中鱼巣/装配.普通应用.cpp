@@ -4499,7 +4499,43 @@ struct 含义网模式种子 final {
     新语言结构概念定义 结构;
     新语言表达模式定义 模式;
     std::vector<新语言语法规则定义> 语法组;
+    std::map<std::int64_t,std::string> 关系自键;
 };
+
+// 种子保留稳定自键。正式关系先于语言模板登记，两次均从正式所有者复核关系定义。
+新语言结构概念定义 解析含义网模式结构(const 含义网模式种子& 种子) {
+    auto 结构 = 种子.结构;
+    for (auto& 项 : 结构.含义网模板->内容项组) {
+        const auto* 声明 = std::get_if<新关系含义单元>(&项.内容);
+        if (!声明) continue;
+        using B = 基础结构操作状态;
+        using S = 统一关系状态;
+        const auto& 自键 = 种子.关系自键.at(项.编号);
+        const std::array<std::string_view,1> 键组{自键};
+        const auto 定位 = 读取基础结构自键(全局基础数据集,键组);
+        if (定位.状态 == B::资源失败) throw std::bad_alloc{};
+        if (定位.状态 != B::已完成 || 定位.节点组.size() != 1)
+            throw std::logic_error("含义网模式的正式关系自键缺失：" + 自键);
+        const auto 身份 = 定位.节点组.front();
+        const auto 正式 = 关系概念类{}.读取关系定义(身份);
+        if (正式.状态 == S::资源失败) throw std::bad_alloc{};
+        if (正式.状态 != S::已读取) throw std::logic_error("含义网模式的正式关系未完整读取：" + 自键);
+        const auto 定义 = std::ranges::find(正式.闭包,身份,&统一关系定义项::身份);
+        if (定义 == 正式.闭包.end()) throw std::logic_error("含义网模式缺少正式外参定义：" + 自键);
+        auto 参数 = 声明->参数组.begin();
+        for (const auto& 规格 : 定义->定义.角色) {
+            if (规格.可见性 != 统一关系可见性::对外) continue;
+            if (参数 == 声明->参数组.end() || 参数->逻辑位置 != 规格.逻辑位置)
+                throw std::logic_error("含义网模式外参位置不符：" + 自键);
+            ++参数;
+        }
+        if (参数 != 声明->参数组.end()) throw std::logic_error("含义网模式外参数量不符：" + 自键);
+        std::get<新关系含义单元>(项.内容).定义 = 身份;
+    }
+    核验含义网结构(*结构.含义网模板,true);
+    return 结构;
+}
+
 std::vector<含义网模式种子> 解码含义网模式种子(const std::string& 原文) {
     if (!新_语言类::严格UTF8字节串有效(原文) || 原文.find('\0') != std::string::npos)
         throw std::logic_error("含义网模式种子不是完整 UTF-8 文本");
@@ -4507,6 +4543,94 @@ std::vector<含义网模式种子> 解码含义网模式种子(const std::string
     using R = 新语言知识参数角色;
     using C = 新语言知识角色类别;
     using W = 新语言表达组成种类;
+    using S = 新语言结构信息种类;
+    using D = 新语言结构目的细目;
+    static constexpr std::pair<std::string_view, S> 类别值组[]{
+        {"特征值", S::特征值},
+        {"需求", S::需求},
+        {"任务", S::任务},
+        {"方法", S::方法},
+        {"归类", S::归类},
+        {"上下位", S::上下位},
+        {"拥有", S::拥有},
+        {"否定归类", S::否定归类},
+        {"否定特征有无", S::否定特征有无},
+        {"否定特征值", S::否定特征值},
+        {"请求执行方法", S::请求执行方法},
+        {"特征区间", S::特征区间},
+        {"特征方向", S::特征方向},
+        {"行动请求", S::行动请求},
+        {"同一指认", S::同一指认},
+        {"认知态度", S::认知态度}
+    };
+    static constexpr std::pair<std::string_view, D> 目的值组[]{
+        {"陈述", D::陈述},
+        {"填项问", D::填项问},
+        {"是非问", D::是非问},
+        {"指令", D::指令}
+    };
+    static constexpr std::pair<std::string_view, 新表达用途> 用途值组[]{
+        {"陈述", 新表达用途::陈述},
+        {"疑问", 新表达用途::疑问},
+        {"祈使", 新表达用途::祈使},
+        {"招呼", 新表达用途::招呼}
+    };
+    static constexpr std::pair<std::string_view, K> 种类值组[]{
+        {"领域对象引用", K::领域对象引用},
+        {"概念引用", K::概念引用},
+        {"特征类型引用", K::特征类型引用},
+        {"准确值", K::准确值},
+        {"查询变量", K::查询变量},
+        {"子含义引用", K::子含义引用}
+    };
+    static constexpr std::pair<std::string_view, R> 参数值组[]{
+        {"主体", R::主体},
+        {"归类概念", R::归类概念},
+        {"特征类型", R::特征类型},
+        {"特征值", R::特征值},
+        {"整体", R::整体},
+        {"部分", R::部分},
+        {"受询者", R::受询者},
+        {"询求者", R::询求者},
+        {"下界", R::下界},
+        {"上界", R::上界},
+        {"目标内容", R::目标内容},
+        {"被询内容", R::被询内容},
+        {"受请求者", R::受请求者},
+        {"目标存在", R::目标存在}
+    };
+    static constexpr std::pair<std::string_view, C> 材料值组[]{
+        {"存在", C::存在},
+        {"存在概念", C::存在概念},
+        {"特征概念", C::特征概念},
+        {"正式特征类型", C::正式特征类型},
+        {"I64标量特征类型", C::I64标量特征类型},
+        {"I64标量", C::I64标量},
+        {"查询特征值", C::查询特征值},
+        {"子含义", C::子含义},
+        {"十进制整数", C::十进制整数},
+        {"正式信息节点", C::正式信息节点},
+        {"查询存在", C::查询存在},
+        {"特征实例", C::特征实例}
+    };
+    static constexpr std::pair<std::string_view, 新态度种类> 态度值组[]{
+        {"需要", 新态度种类::需要},
+        {"期望", 新态度种类::期望},
+        {"请求执行", 新态度种类::请求执行},
+        {"请求达成", 新态度种类::请求达成},
+        {"询问", 新态度种类::询问},
+        {"知道", 新态度种类::知道},
+        {"理解", 新态度种类::理解}
+    };
+    static constexpr std::pair<std::string_view, 新确认范围> 确认值组[]{
+        {"真值", 新确认范围::真值},
+        {"填项内容", 新确认范围::填项内容}
+    };
+    const auto 解码枚举 = [](const auto& 值组, std::string_view 文本, const std::string& 行) {
+        const auto 项 = std::ranges::find_if(值组,[&](const auto& 值) { return 值.first == 文本; });
+        if (项 == std::ranges::end(值组)) throw std::logic_error("含义网模式种子枚举无效：" + 行);
+        return 项->second;
+    };
     std::istringstream 文件(原文);
     std::vector<含义网模式种子> 结果;
     std::optional<含义网模式种子> 当前;
@@ -4522,15 +4646,16 @@ std::vector<含义网模式种子> 解码含义网模式种子(const std::string
             要求(!当前);
             当前.emplace();
             要求(static_cast<bool>(字段 >> 当前->结构.种子标识 >> 当前->模式.模式标识 >> 当前->版本));
-            std::string 类别;
-            要求(static_cast<bool>(字段 >> 类别) && 类别 == "认知态度");
-            当前->结构.种类 = 新语言结构信息种类::认知态度;
+            std::string 类别, 目的;
+            要求(static_cast<bool>(字段 >> 类别 >> 目的));
+            当前->结构.种类 = 解码枚举(类别值组,类别,行);
+            当前->结构.细目 = 解码枚举(目的值组,目的,行);
             当前->结构.含义网模板.emplace();
         } else if (当前) {
             auto& 网 = *当前->结构.含义网模板;
             if (命令 == "结束含义网模式") {
                 要求(!(字段 >> 多余));
-                核验含义网结构(网, true);
+                if (当前->关系自键.empty()) 核验含义网结构(网,true);
                 要求(结构键.emplace(当前->结构.种子标识, 当前->版本).second);
                 结果.push_back(std::move(*当前));
                 当前.reset();
@@ -4539,28 +4664,75 @@ std::vector<含义网模式种子> 解码含义网模式种子(const std::string
             if (命令 == "网根") {
                 std::int64_t 编号;
                 std::string 用途;
-                要求(static_cast<bool>(字段 >> 编号 >> 用途) && 用途 == "陈述");
-                网.顶层项组.push_back({{},新表达用途::陈述,编号});
-            } else if (命令 == "网存在角色") {
-                std::string 角色;
-                要求(static_cast<bool>(字段 >> 角色));
-                当前->结构.含义角色组.push_back({角色,K::领域对象引用,R::主体,{C::存在},true});
-            } else if (命令 == "网原文") {
+                要求(static_cast<bool>(字段 >> 编号 >> 用途));
+                网.顶层项组.push_back({{},解码枚举(用途值组,用途,行),编号});
+            } else if (命令 == "网角色") {
+                新语言结构含义角色 角色;
+                std::string 种类, 参数, 是否可选;
+                要求(static_cast<bool>(字段 >> 角色.局部编号 >> 种类 >> 参数 >> 是否可选));
+                角色.种类 = 解码枚举(种类值组,种类,行);
+                角色.参数角色 = 解码枚举(参数值组,参数,行);
+                要求(是否可选 == "可省" || 是否可选 == "必需");
+                角色.可选 = 是否可选 == "可省";
+                for (std::string 类别; 字段 >> 类别;)
+                    角色.允许类别组.push_back(解码枚举(材料值组,类别,行));
+                要求(!角色.允许类别组.empty());
+                当前->结构.含义角色组.push_back(std::move(角色));
+            } else if (命令 == "网原文" || 命令 == "网子含义") {
                 std::int64_t 编号;
                 std::string 角色;
                 要求(static_cast<bool>(字段 >> 编号 >> 角色));
-                网.内容项组.push_back({编号,新模板原文槽{角色}});
-                当前->结构.含义角色组.push_back({角色,K::子含义引用,R::目标内容,{C::子含义}});
-            } else if (命令 == "网态度") {
+                if (命令 == "网原文") 网.内容项组.push_back({编号,新模板原文槽{std::move(角色)}});
+                else 网.内容项组.push_back({编号,新模板子含义槽{std::move(角色)}});
+            } else if (命令 == "网关系") {
+                std::int64_t 编号;
+                std::string 自键;
+                要求(static_cast<bool>(字段 >> 编号 >> 自键));
+                要求(当前->关系自键.emplace(编号,std::move(自键)).second);
+                新关系含义单元 关系{};
+                for (;;) {
+                    字段 >> std::ws;
+                    if (字段.eof()) break;
+                    std::int64_t 位置;
+                    std::string 角色;
+                    要求(static_cast<bool>(字段 >> 位置 >> 角色));
+                    关系.参数组.push_back({位置,新模板局部指称{std::move(角色)}});
+                }
+                网.内容项组.push_back({编号,std::move(关系)});
+            } else if (命令 == "网态度" || 命令 == "网引述") {
                 std::int64_t 编号, 子项;
-                std::string 态度名, 角色名, 来源;
-                要求(static_cast<bool>(字段 >> 编号 >> 态度名 >> 角色名 >> 子项 >> 来源));
-                新内容算子 算子{新内容算子种类::态度};
-                if (态度名 == "理解") 算子.态度种类 = 新态度种类::理解;
-                else if (态度名 == "知道") 算子.态度种类 = 新态度种类::知道;
-                else 要求(false);
-                算子.角色组.push_back({角色名, 新模板局部指称{std::move(来源)}});
-                算子.内容引用组.push_back(子项);
+                要求(static_cast<bool>(字段 >> 编号));
+                新内容算子 算子{命令 == "网态度" ? 新内容算子种类::态度 : 新内容算子种类::引述};
+                if (命令 == "网态度") {
+                    std::string 态度名;
+                    要求(static_cast<bool>(字段 >> 态度名));
+                    算子.态度种类 = 解码枚举(态度值组,态度名,行);
+                }
+                要求(static_cast<bool>(字段 >> 子项));
+                if (子项 >= 0) 算子.内容引用组.push_back(子项);
+                if (算子.态度种类 == 新态度种类::询问) {
+                    std::string 范围;
+                    要求(static_cast<bool>(字段 >> 范围));
+                    算子.确认范围 = 解码枚举(确认值组,范围,行);
+                }
+                for (std::string 名称, 来源; 字段 >> 名称;) {
+                    要求(static_cast<bool>(字段 >> 来源));
+                    算子.角色组.push_back({std::move(名称),新模板局部指称{std::move(来源)}});
+                }
+                网.内容项组.push_back({编号,std::move(算子)});
+            } else if (命令 == "网条件") {
+                std::int64_t 编号, 前件, 后件;
+                要求(static_cast<bool>(字段 >> 编号 >> 前件 >> 后件));
+                新内容算子 算子{新内容算子种类::条件};
+                算子.内容引用组 = {前件,后件};
+                for (;;) {
+                    字段 >> std::ws;
+                    if (字段.eof()) break;
+                    新共享角色映射 映射;
+                    要求(static_cast<bool>(字段 >> 映射.源角色.内容编号 >> 映射.源角色.局部角色
+                        >> 映射.目标角色.内容编号 >> 映射.目标角色.局部角色));
+                    算子.共享角色映射.push_back(std::move(映射));
+                }
                 网.内容项组.push_back({编号,std::move(算子)});
             } else if (命令 == "网否定") {
                 std::int64_t 编号, 子项;
@@ -4634,7 +4806,7 @@ void 核验已登记含义网模式(const 普通应用上下文& 当前, const s
         const auto 结构 = 世界.语言服务.获取结构概念(模式->结构概念节点);
         if (结构.状态 == K::工程未完成 || 结构.状态 == K::额度不足) throw std::bad_alloc{};
         if (结构.状态 != K::已完成 || !结构.信息 || 结构.信息->种子版本 != 种子.版本
-            || 结构.信息->定义 != 种子.结构)
+            || 结构.信息->定义 != 解析含义网模式结构(种子))
             throw std::logic_error("meaning template seed structure readback differs");
     }
 }
@@ -6255,9 +6427,10 @@ void 推进普通应用表达任务(普通应用上下文& 当前,稳定编码 T
                     if (语法.状态 != 新语言知识状态::已完成 || !语法.信息 || 语法.信息->定义 != 规则)
                         throw std::logic_error("meaning template executable grammar unavailable");
                 }
-                const auto 登记 = 世界.语言服务.建立或取得结构概念(种子.结构,种子.版本);
+                const auto 结构 = 解析含义网模式结构(种子);
+                const auto 登记 = 世界.语言服务.建立或取得结构概念(结构,种子.版本);
                 if (登记.状态 != 新语言知识状态::已完成 || !登记.信息
-                    || 登记.信息->定义 != 种子.结构)
+                    || 登记.信息->定义 != 结构)
                     throw std::logic_error("meaning template structure unavailable");
                 for (const auto& 项 : 种子.模式.组成项组) {
                     if (项.种类 != W::固定词面) continue;

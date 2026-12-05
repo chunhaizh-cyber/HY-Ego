@@ -237,6 +237,17 @@ bool 正式模板角色材料符合(const 新语言结构含义角色& 角色, c
     if (const auto* 待求=std::get_if<新疑问代词实例>(&材料.材料))
         return 角色.种类==K::查询变量 && (材料.类别==C::查询存在 || 材料.类别==C::查询特征值)
             && 待求->网内编号>=0 && 有效(待求->待求类型概念) && !待求->类型取材步骤;
+    if (const auto* 变量 = std::get_if<新限域变量>(&材料.材料))
+        return 角色.种类 == K::领域对象引用 && 材料.类别 == C::存在 && 有效(变量->限域概念);
+    if (std::holds_alternative<新明确未知>(材料.材料)) {
+        switch (材料.类别) {
+        case C::存在: case C::特征实例: case C::正式信息节点: return 角色.种类 == K::领域对象引用;
+        case C::存在概念: case C::特征概念: return 角色.种类 == K::概念引用;
+        case C::正式特征类型: case C::I64标量特征类型: return 角色.种类 == K::特征类型引用;
+        case C::I64标量: case C::十进制整数: return 角色.种类 == K::准确值;
+        default: return false;
+        }
+    }
     if (角色.种类 != K::子含义引用 || 材料.类别 != C::子含义) return false;
     if (const auto* 原文 = std::get_if<新原始语言材料引用>(&材料.材料)) return 有效(原文->范围节点);
     return std::holds_alternative<std::reference_wrapper<const 新语言含义网>>(材料.材料);
@@ -263,6 +274,7 @@ namespace {
             continue;
         }
         if (有效(材料.待求单位)) return {S::输入不合法};
+        if (std::holds_alternative<新明确未知>(材料.取值)) continue;
         if (const auto* 变量=std::get_if<新限域变量>(&材料.取值)) {
             if (规格.类型!=T::存在 || !有效(变量->限域概念)) return {S::类型不适用};
             continue;
@@ -283,7 +295,7 @@ namespace {
     }
     if (参数!=内容.参数组.end()) return {S::输入不合法};
 
-    auto 使用=服务.形成关系使用(内容.定义,std::move(外参));
+    auto 使用=服务.核验含义已知外参(内容.定义,std::move(外参));
     if (使用.状态!=S::已读取) return 使用;
     using A=基础节点组追加状态;
     switch (全局基础数据集.核验联合节点预期(正式.读据)) {
@@ -421,6 +433,8 @@ std::optional<新语言含义网> 实例化表达含义网(const 新语言含义
             if (const auto* 指称 = std::get_if<新绑定指称>(&材料->second.材料)) 位置 = *指称;
             else if (const auto* 值 = std::get_if<新类型化表达值>(&材料->second.材料)) 位置 = *值;
             else if (const auto* 待求 = std::get_if<新疑问代词实例>(&材料->second.材料)) 位置 = *待求;
+            else if (const auto* 变量 = std::get_if<新限域变量>(&材料->second.材料)) 位置 = *变量;
+            else if (std::holds_alternative<新明确未知>(材料->second.材料)) 位置 = 新明确未知{};
             else return false;
             for (const auto& 区间 : 材料->second.原文出现组)
                 if (std::ranges::find(*当前位置,区间) == 当前位置->end()) 当前位置->push_back(区间);
@@ -546,6 +560,157 @@ std::optional<新语言含义网> 实例化表达含义网(const 新语言含义
     if (正式.关系读据)
         正式.关系读据->insert(正式.关系读据->end(),已绑定关系读据.begin(),已绑定关系读据.end());
     return 网;
+}
+
+正式含义文本解释结果 解释正式含义网文本(std::string_view 正文, std::span<const 正式含义模式视图> 模式组,
+    const 正式文本角色读取& 读取角色, std::optional<稳定编码> 场景,
+    const 关系处理服务* 关系服务, std::stop_token 停止, std::int64_t 原文起点) {
+    using S = 表达模式匹配状态;
+    try {
+        if (原文起点 < 0 || 正文.empty() || !新_语言类::严格UTF8字节串有效(std::string(正文))
+            || 正文.size() > static_cast<std::size_t>((std::numeric_limits<std::int64_t>::max)()-原文起点))
+            return {S::输入不合法};
+
+        // 区间按长度在前排序。每个可达子项只解释一次，严格缩短区间避免同跨度递归。
+        using 区间 = std::pair<std::size_t,std::size_t>;
+        struct 模式候选 final {
+            const 正式含义模式视图* 正式;
+            表达槽取材 局部字面;
+            std::map<std::string,std::vector<区间>,std::less<>> 出现组;
+            std::set<std::string,std::less<>> 子含义角色;
+        };
+        struct 区间结果 final {
+            std::vector<模式候选> 文面候选;
+            std::vector<正式含义文本候选> 含义候选;
+            S 未决 = S::已完成;
+        };
+        const 区间 全文{正文.size(),0};
+        std::map<区间,区间结果> 结果;
+        结果.try_emplace(全文);
+        std::vector<区间> 待解释{全文};
+        std::vector<std::int64_t> 字节对应标量;
+        字节对应标量.reserve(正文.size()+1);
+        std::int64_t 标量 = 0;
+        for (unsigned char 字节 : 正文) {
+            字节对应标量.push_back(标量);
+            if ((字节 & 0xc0u) != 0x80u) ++标量;
+        }
+        字节对应标量.push_back(标量);
+        const auto 范围 = [&](区间 出现) {
+            const auto [长度,起点] = 出现;
+            const auto 起始 = 字节对应标量.at(起点);
+            return 新含义原文范围{原文起点+起始,字节对应标量.at(起点+长度)-起始};
+        };
+        for (std::size_t i=0; i<待解释.size(); ++i) {
+            const auto 当前 = 待解释[i];
+            const auto [长度,起点] = 当前;
+            auto& 记录 = 结果.at(当前);
+            for (const auto& 正式 : 模式组) {
+                if (停止.stop_requested()) return {S::停止};
+                const auto 匹配 = 匹配正式表达模式(正文.substr(起点,长度),正式.模式,false,停止);
+                if (匹配.状态 == S::语法未支持) { 记录.未决 = S::语法未支持; continue; }
+                if (匹配.状态 != S::已完成) return {匹配.状态};
+                for (const auto& 候选 : 匹配.候选组) {
+                    auto 角色材料 = 绑定正式模式局部角色(正式.模式.定义,候选.材料);
+                    if (!角色材料) continue;
+                    模式候选 项{&正式,std::move(*角色材料)};
+                    for (const auto& 出现 : 候选.出现组) {
+                        if (出现.字节长度 == 0) continue;
+                        const auto& 槽 = 正式.模式.定义.组成项组.at(出现.模式项).槽位字母;
+                        const auto& 映射组 = 正式.模式.定义.映射组;
+                        const auto 映射 = std::ranges::find(映射组,槽,&新语言槽位含义映射::槽位字母);
+                        if (映射 == 映射组.end()) throw std::logic_error("formal slot lacks a role mapping");
+                        项.出现组[映射->含义角色局部编号].emplace_back(出现.字节长度,起点+出现.字节起点);
+                    }
+                    for (const auto& 内容 : 正式.模板.内容项组) {
+                        const auto* 子槽 = std::get_if<新模板子含义槽>(&内容.内容);
+                        if (!子槽 || !项.子含义角色.insert(子槽->局部角色).second) continue;
+                        const auto 出现 = 项.出现组.find(子槽->局部角色);
+                        if (出现 == 项.出现组.end()) continue;
+                        for (const auto& 子区间 : 出现->second)
+                            if (子区间.first < 长度 && 结果.try_emplace(子区间).second)
+                                待解释.push_back(子区间);
+                    }
+                    记录.文面候选.push_back(std::move(项));
+                }
+            }
+        }
+        for (auto& [当前,记录] : 结果) {
+            for (const auto& 候选 : 记录.文面候选) {
+                if (停止.stop_requested()) return {S::停止};
+                std::vector<正式模板角色取材组> 绑定组(1);
+                for (const auto& 角色 : 候选.正式->角色组) {
+                    std::vector<正式强类型角色取材> 材料组;
+                    std::vector<新含义原文范围> 范围组;
+                    const auto 出现 = 候选.出现组.find(角色.局部编号);
+                    if (出现 != 候选.出现组.end())
+                        for (const auto& 项 : 出现->second) 范围组.push_back(范围(项));
+                    if (候选.子含义角色.contains(角色.局部编号)) {
+                        if (出现 != 候选.出现组.end() && 出现->second.size()==1
+                            && 出现->second.front().first < 当前.first) {
+                            const auto& 子项 = 结果.at(出现->second.front());
+                            if (子项.未决 != S::已完成) 记录.未决 = 子项.未决;
+                            for (const auto& 子 : 子项.含义候选)
+                                材料组.push_back({新语言知识角色类别::子含义,std::cref(子.含义网),范围组});
+                        } else {
+                            // 多处子含义还须核验各出现的来源和共享绑定，不能借用第一处结果。
+                            记录.未决 = S::含义未支持;
+                        }
+                    } else {
+                        const auto 字面 = 候选.局部字面.find(角色.局部编号);
+                        const auto 文面 = 字面 == 候选.局部字面.end()
+                            ? std::nullopt : std::optional{字面->second};
+                        if (auto 材料 = 读取角色(角色,文面,范围组)) {
+                            材料->原文出现组 = 范围组;
+                            材料组.push_back(std::move(*材料));
+                        }
+                    }
+                    if (材料组.empty() && 角色.可选 && 出现 == 候选.出现组.end()) continue;
+                    std::vector<正式模板角色取材组> 展开组;
+                    for (const auto& 已有 : 绑定组) {
+                        for (const auto& 材料 : 材料组) {
+                            if (!正式模板角色材料符合(角色,材料)) continue;
+                            auto 展开 = 已有;
+                            展开.emplace(角色.局部编号,材料);
+                            展开组.push_back(std::move(展开));
+                        }
+                    }
+                    绑定组 = std::move(展开组);
+                    if (绑定组.empty()) break;
+                }
+                for (auto& 绑定 : 绑定组) {
+                    std::vector<基础联合节点快照> 读据;
+                    for (const auto& [局部角色,材料] : 绑定) {
+                        const auto* 子网 = std::get_if<std::reference_wrapper<const 新语言含义网>>(&材料.材料);
+                        if (!子网 || !候选.子含义角色.contains(局部角色)) continue;
+                        const auto& 子组 = 结果.at(候选.出现组.at(局部角色).front()).含义候选;
+                        const auto 子 = std::ranges::find_if(子组,[&](const auto& 项) {
+                            return &项.含义网 == &子网->get();
+                        });
+                        if (子 == 子组.end()) throw std::logic_error("subtree evidence is not in the parsed range");
+                        读据.insert(读据.end(),子->关系读据.begin(),子->关系读据.end());
+                    }
+                    const 正式模板绑定 正式{候选.正式->角色组,std::move(绑定),场景,关系服务,&读据};
+                    auto 网 = 实例化表达含义网(候选.正式->模板,{},{},std::nullopt,正式);
+                    if (!网) continue;
+                    using A = 基础节点组追加状态;
+                    if (!读据.empty()) {
+                        const auto 核验 = 全局基础数据集.核验联合节点预期(读据);
+                        if (核验 == A::资源失败) return {S::额度不足};
+                        if (核验 == A::预期不符 || 核验 == A::节点不存在) return {S::前提变化};
+                        if (核验 != A::已完成) throw std::logic_error("formal text relation evidence invalid");
+                    }
+                    记录.含义候选.push_back({候选.正式->模式.节点,std::move(*网),std::move(读据)});
+                }
+            }
+        }
+        auto& 成品 = 结果.at(全文);
+        return {成品.未决,std::move(成品.含义候选)};
+    } catch (const std::bad_alloc&) {
+        return {S::额度不足};
+    } catch (const std::length_error&) {
+        return {S::额度不足};
+    }
 }
 
 namespace {

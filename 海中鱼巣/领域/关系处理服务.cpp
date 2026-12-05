@@ -302,6 +302,16 @@ struct 绑定端点 final {
 
 
 统一关系使用结果 关系处理服务::形成关系使用(稳定编码 R, std::vector<统一关系绑定> 绑定) const noexcept {
+    return 核验外参(R, std::move(绑定), true);
+}
+
+统一关系使用结果 关系处理服务::核验含义已知外参(稳定编码 R,
+    std::vector<统一关系绑定> 绑定) const noexcept {
+    return 核验外参(R, std::move(绑定), false);
+}
+
+统一关系使用结果 关系处理服务::核验外参(稳定编码 R,
+    std::vector<统一关系绑定> 绑定, bool 要求使用前提) const noexcept {
     try {
         auto 读 = 登记_.读取关系定义(R);
         if (读.状态 != RS::已读取) return {读.状态};
@@ -315,7 +325,7 @@ struct 绑定端点 final {
                 || !位置.insert(b.逻辑位置).second) return {RS::输入不合法};
             求值.核资格(角色->类型,b.值);
         }
-        if (d.定义.唯一见证位) {
+        if (要求使用前提 && d.定义.唯一见证位) {
             if (!位置.contains(d.输入位)) return {RS::未绑定};
             for (const auto& 规格 : d.定义.角色)
                 if (规格.可见性 == 统一关系可见性::对外 && 规格.类型 == 类型::正式特征类型

@@ -15,12 +15,15 @@ public:
 
 
     统一关系使用结果 形成关系使用(稳定编码, std::vector<统一关系绑定>) const noexcept;
+    // 含义绑定只校验已知材料和正式读据，保留未定外参。实际求值仍须通过使用入口的前提。
+    统一关系使用结果 核验含义已知外参(稳定编码, std::vector<统一关系绑定>) const noexcept;
 
     统一关系处理结果 补全关系参数(const 统一关系使用&, std::int64_t 角色位) const noexcept;
     统一关系处理结果 读取关系候选(const 统一关系使用&) const noexcept;
     统一关系处理结果 判断关系(const 统一关系使用&) const noexcept;
 
 private:
+    统一关系使用结果 核验外参(稳定编码, std::vector<统一关系绑定>, bool 要求使用前提) const noexcept;
     统一关系处理结果 执行(const 统一关系使用&,
         bool 判断, std::optional<std::int64_t> 待补位) const noexcept;
 
