@@ -1,5 +1,6 @@
 #include "表达.组织.h"
 #include "表达.基础语言.h"
+#include "转换.语言场景基础.h"
 #include "../领域/语言含义图.数据.h"
 #include <limits>
 #include "../领域/关系概念类.h"
@@ -49,9 +50,78 @@ namespace {
     }
     out.状态=S::已组织;out.所用组织知识节点=成立.front()->节点;return out;
 }
+新语言分界调用结果<新认知表达组织信息> 组织未理解表达(
+    稳定编码 自我, const 新接收认知来源键& 来源, const 新原始语言材料引用& 材料,
+    const 新_语言类& 语言, const 新_自然语言世界树类& 世界,
+    const 新语言分界消息读取接口& 消息读取, const 新_特征值类& 值服务) {
+    using S = 新语言分界工程状态;
+    using R = 新接收指代调用状态;
+    using P = 基础节点组追加状态;
+    using J = 语言场景基础输入状态;
+    const auto 解释 = 语言.读取接收语言解释(来源, 世界, 消息读取);
+    if (解释.状态 == S::未找到) return {S::材料未就绪};
+    if (解释.状态 != S::已完成) return {解释.状态};
+    if (!解释.信息) throw std::logic_error("cognition source lacks published interpretation");
+    const auto& 解释证据 = *解释.信息;
+    if (解释证据.篇章采用 || 解释证据.内容.含义候选 || 解释证据.内容.句段组.size() != 1)
+        return {S::材料未就绪};
+    const auto 句 = 语言.读取接收语言解释句段来源(解释证据.解释定义节点,
+        来源.原文起点, 来源.原文终点, 世界, 消息读取);
+    if (句.状态 != S::已完成) return {句.状态};
+    if (!句.信息 || 句.信息->前置来源.来源 != 来源
+        || 句.信息->记录节点 != 解释证据.记录节点
+        || 句.信息->句段 != 解释证据.内容.句段组.front()) return {S::前提已变化};
+    const auto& 证据 = *句.信息;
+    switch (证据.句段.状态) {
+    case J::概念多义待解: case J::多规则待解: case J::构式多义待解: break;
+    case J::额度不足: return {S::资源失败};
+    case J::读取漂移: return {S::前提已变化};
+    case J::场景建立未完成: case J::实例建立未完成: case J::写后读回未完成:
+    case J::引用不可读: case J::内部不一致: case J::工程未完成:
+        throw std::logic_error("cognition cannot use failed interpretation as a result");
+    default: return {S::材料未就绪};
+    }
+    if (证据.句段.关系观察 && 证据.句段.关系观察->读取未完成)
+        return {S::材料未就绪};
+    const auto 原文 = 语言.读取认知原始语言材料(材料, 证据.来源场景, 世界, 消息读取, 值服务);
+    if (原文.状态 != S::已完成) return {原文.状态};
+    if (!原文.信息 || 原文.信息->范围.定位.前置来源节点 != 证据.前置来源.节点
+        || 原文.信息->范围.定位.起始标量 != 来源.原文起点
+        || 原文.信息->范围.定位.结束标量 != 来源.原文终点
+        || 原文.信息->范围UTF8原文 != 证据.固定UTF8句段) return {S::前提已变化};
+    const auto 角色 = 语言.读取正式消息角色(来源.接收消息节点, 新外设消息方向::接收);
+    if (角色.状态 == R::资源失败) return {S::资源失败};
+    if (角色.状态 == R::前提已变化 || 角色.状态 == R::引用失效) return {S::前提已变化};
+    if (角色.状态 == R::结构不一致) throw std::logic_error("cognition original roles invalid");
+    if (角色.状态 != R::已完成 || !角色.信息 || !角色.信息->事实)
+        return {S::材料未就绪};
+    if (角色.信息->受话者 != 自我 || !角色.信息->说话者
+        || 角色.信息->消息.正文材料节点 != 证据.前置来源.固定文本材料)
+        return {S::输入拒绝};
+    const auto 核验 = 全局基础数据集.核验只读预期(角色.信息->证据预期);
+    if (核验 == P::资源失败) return {S::资源失败};
+    if (核验 == P::预期不符 || 核验 == P::节点不存在) return {S::前提已变化};
+    if (核验 != P::已完成) throw std::logic_error("cognition role evidence invalid");
+
+    新语言含义网 网;
+    网.所属语言场景 = 证据.来源场景;
+    网.内容项组.push_back({0, 材料});
+    新内容算子 态度{新内容算子种类::态度};
+    态度.态度种类 = 新态度种类::理解;
+    态度.角色组.push_back({"持有者", 新绑定指称{新指称类别::存在, 自我}});
+    态度.内容引用组.push_back(0);
+    网.内容项组.push_back({1, std::move(态度)});
+    新内容算子 否定{新内容算子种类::否定};
+    否定.内容引用组.push_back(1);
+    网.内容项组.push_back({2, std::move(否定)});
+    网.顶层项组.push_back({{}, 新表达用途::陈述, 2});
+    核验含义网结构(网);
+    return {S::已完成, 新认知表达组织信息{std::move(网), 来源.接收消息节点,
+        证据.解释定义节点, 原文.信息->范围.定位.语言节点, 证据.固定UTF8句段}};
+}
 } // namespace
 
-新语言分界调用结果<新理解表达组织信息> 组织实际理解表达(稳定编码 自我,
+新语言分界调用结果<新认知表达组织信息> 组织实际认知表达(稳定编码 自我,
     const 新接收认知来源键& 来源, const std::optional<新原始语言材料引用>& 原材料, const 新_语言类& 语言,
     const 新_自然语言世界树类& 世界, const 新语言分界消息读取接口& 消息读取, const 新_特征值类& 值服务) {
     using S = 新语言分界工程状态;
@@ -63,7 +133,9 @@ namespace {
         auto 已理解 = 语言.读取正式接收统一含义(来源);
         switch (已理解.状态) {
         case U::已采用: break;
-        case U::未找到: return {S::材料未就绪};
+        case U::未找到:
+            if (原材料) return 组织未理解表达(自我, 来源, *原材料, 语言, 世界, 消息读取, 值服务);
+            return {S::材料未就绪};
         case U::输入拒绝: return {S::输入拒绝};
         case U::资源失败: return {S::资源失败};
         case U::前提已变化: return {S::前提已变化};
@@ -139,7 +211,7 @@ namespace {
         网.内容项组.push_back({态度编号, std::move(理解)});
         网.顶层项组.front() = {{}, 新表达用途::陈述, 态度编号};
         核验含义网结构(网);
-        return {S::已完成, 新理解表达组织信息{std::move(网), 来源.接收消息节点, 内容.节点, 内容.语言,
+        return {S::已完成, 新认知表达组织信息{std::move(网), 来源.接收消息节点, 内容.节点, 内容.语言,
             std::move(原文.信息->固定UTF8原文)}};
     } catch (const std::bad_alloc&) {
         return {S::资源失败};

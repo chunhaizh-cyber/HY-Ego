@@ -1634,10 +1634,10 @@ public:
             return "{\"stage\":\"未处理\",\"reason\":\"尚无接收认知观察\",\"message\":null,\"speaker\":null,\"scene\":null,\"meaning\":null,\"demand\":null}";
         }
         auto item=*last;
-        static constexpr std::array<const char*,21> names{"未处理","已采用U","已建立D","已读回","非支持输入",
+        static constexpr std::array names{"未处理","已采用U","已建立D","已读回","非支持输入",
             "对象未决","非本次人类需求","D映射拒绝","D映射受阻","前提变化","资源延后","停止未完成","已读回行动请求",
-            "前置输入待治理","前置输入治理等待","已回答写回","已保存场景信息","已采用分界答复","分界答复不适用","语言解释待完善","转换已停用"};
-        static_assert(names.size() == static_cast<std::size_t>(接收需求认知阶段::转换已停用));
+            "前置输入待治理","前置输入治理等待","已回答写回","已保存场景信息","已采用分界答复","分界答复不适用","语言解释待完善","转换已停用","已读回认知主张"};
+        static_assert(names.size() == static_cast<std::size_t>(接收需求认知阶段::已读回认知主张));
         const auto n=static_cast<std::size_t>(item.阶段);
         if(n<1||n>names.size())throw std::logic_error("received cognition observation stage invalid");
         检查停止();
@@ -2326,6 +2326,38 @@ public:
                 + ",\"expression\":" + (成文.信息 ? 控制JSON字符串(*成文.信息) : "null") + "}")};
         }
         using A=新语言含义采用状态;
+        const auto 认知 = 语言.读取接收认知主张(原消息键);
+        if (认知.状态 == A::前提已变化) return 出点(S::待采集,L"认知含义保护变化",认知.状态);
+        if (认知.状态 == A::资源失败) return 出点(S::暂不可用,L"认知含义资源失败",认知.状态);
+        if (认知.状态 == A::已采用 && 认知.信息) {
+            const auto& U = *认知.信息;
+            if (U.说话者 != 角色.信息->说话者 || U.受话者 != 角色.信息->受话者
+                || U.原文材料 != 消息->正文材料节点) return {};
+            const auto& 网 = U.网;
+            const auto 读项 = [&](auto 编号) -> const 新含义内容项& {
+                const auto 项 = std::ranges::find(网.内容项组, 编号, &新含义内容项::编号);
+                if (项 == 网.内容项组.end()) throw std::logic_error("cognition claim reference missing");
+                return *项;
+            };
+            const auto& 根 = std::get<新内容算子>(读项(网.顶层项组.front().内容引用).内容);
+            const bool 未然 = 根.种类 == 新内容算子种类::否定;
+            const auto& 态度 = 未然 ? std::get<新内容算子>(读项(根.内容引用组.front()).内容) : 根;
+            const auto& 内容 = 读项(态度.内容引用组.front());
+            const auto 原文范围 = std::get<新原始语言材料引用>(内容.内容).范围节点;
+            const auto 所指 = 内容.原文范围组.front();
+            return {S::已读取,std::make_shared<const std::string>(
+                "{\"status\":\"ready\",\"ingressSequence\":" + 控制计数(查询.入站序号)
+                + ",\"message\":" + 控制编码(消息->消息节点)
+                + ",\"text\":" + 控制JSON字符串(消息->UTF8正文)
+                + ",\"cognitiveClaim\":{\"meaning\":" + 控制编码(U.节点)
+                + ",\"holder\":" + 控制编码(U.说话者)
+                + ",\"addressee\":" + 控制编码(U.受话者)
+                + ",\"attitude\":" + 控制JSON字符串(态度.态度种类 == 新态度种类::知道 ? "know" : "understand")
+                + ",\"negated\":" + (未然 ? "true" : "false")
+                + ",\"rawRange\":" + 控制编码(原文范围)
+                + ",\"rawStart\":" + 控制计数(static_cast<std::uint64_t>(所指.起始))
+                + ",\"rawLength\":" + 控制计数(static_cast<std::uint64_t>(所指.长度)) + "}}")};
+        }
         const auto 网=语言.读取接收需求含义(原消息键,true);
         if(网.状态==A::前提已变化) return 出点(S::待采集,L"需求含义保护变化",网.状态);
         if(网.状态==A::资源失败) return 出点(S::暂不可用,L"需求含义资源失败",网.状态);
@@ -6036,26 +6068,47 @@ void 推进普通应用表达任务(普通应用上下文& 当前,稳定编码 T
                     throw std::logic_error("inbound identity expression mode registration failed");
             }
             const std::string 认知版本 = "M12-认知陈述-v1";
-            for (const auto* 固定词 : {"我","理解","「","」","。"}) {
-                const auto 词条 = 世界.词服务.建立或取得词条({中文,严格UTF8字节精确规范化合同节点,固定词,{}});
-                if (!词条.词条节点) throw std::logic_error("cognition mode word unavailable");
+            using O = 新语言知识含义操作;
+            struct 认知构式种子 {
+                const char* 结构标识;
+                const char* 模式标识;
+                O 操作;
+                std::vector<const char*> 谓语词面;
+            };
+            const std::array 认知种子组{
+                认知构式种子{"SC-认知-理解","认知陈述.理解引文",O::理解陈述,{"理解"}},
+                认知构式种子{"SC-认知-不理解","认知陈述.不理解引文",O::不理解陈述,{"不","理解"}},
+                认知构式种子{"SC-认知-知道","认知陈述.知道引文",O::知道陈述,{"知道"}},
+                认知构式种子{"SC-认知-不知道","认知陈述.不知道引文",O::不知道陈述,{"不","知道"}}
+            };
+            for (const auto& 种子 : 认知种子组) {
+                const 新语言结构概念定义 结构{种子.结构标识,新语言结构信息种类::认知态度,
+                    新语言结构目的细目::陈述,种子.操作,
+                    {{"H",K::领域对象引用,R::主体,{C::存在},true},{"P",K::子含义引用,R::目标内容,{C::子含义}}}};
+                const auto 登记 = 世界.语言服务.建立或取得结构概念(结构,认知版本);
+                if (登记.状态 != 新语言知识状态::已完成 || !登记.信息)
+                    throw std::logic_error("cognition structure unavailable");
+                新语言表达模式定义 模式;
+                模式.模式标识 = 种子.模式标识;
+                模式.槽位表 = {{"P"}};
+                模式.映射组 = {{"P","P"}};
+                模式.组成项组 = {{W::固定词面,"我",{}}};
+                for (const auto* 词面 : 种子.谓语词面)
+                    模式.组成项组.push_back({W::固定词面,词面,{}});
+                模式.组成项组.push_back({W::固定词面,"「",{}});
+                模式.组成项组.push_back({W::模式槽位,{},"P"});
+                模式.组成项组.push_back({W::固定词面,"」",{}});
+                模式.组成项组.push_back({W::固定词面,"。",{}});
+                for (const auto& 项 : 模式.组成项组) {
+                    if (项.种类 != W::固定词面) continue;
+                    const auto 词条 = 世界.词服务.建立或取得词条({中文,严格UTF8字节精确规范化合同节点,项.词面,{}});
+                    if (!词条.词条节点) throw std::logic_error("cognition mode word unavailable");
+                }
+                const auto 读回 = 世界.语言服务.建立或取得表达模式(
+                    中文,登记.信息->节点,模式,认知版本,世界.词服务);
+                if (读回.状态 != 新语言知识状态::已完成 || !读回.信息)
+                    throw std::logic_error("cognition mode unavailable");
             }
-            const 新语言结构概念定义 理解结构{"SC-认知-理解",新语言结构信息种类::认知态度,
-                新语言结构目的细目::陈述,新语言知识含义操作::理解陈述,
-                {{"H",K::领域对象引用,R::主体,{C::存在},true},{"P",K::子含义引用,R::目标内容,{C::子含义}}}};
-            const auto 理解登记 = 世界.语言服务.建立或取得结构概念(理解结构,认知版本);
-            if (理解登记.状态 != 新语言知识状态::已完成 || !理解登记.信息)
-                throw std::logic_error("cognition understanding structure unavailable");
-            新语言表达模式定义 理解模式;
-            理解模式.模式标识 = "认知陈述.理解引文";
-            理解模式.槽位表 = {{"P"}};
-            理解模式.组成项组 = {{W::固定词面,"我",{}},{W::固定词面,"理解",{}},{W::固定词面,"「",{}},
-                {W::模式槽位,{},"P"},{W::固定词面,"」",{}},{W::固定词面,"。",{}}};
-            理解模式.映射组 = {{"P","P"}};
-            const auto 理解读回 = 世界.语言服务.建立或取得表达模式(
-                中文,理解登记.信息->节点,理解模式,认知版本,世界.词服务);
-            if (理解读回.状态 != 新语言知识状态::已完成 || !理解读回.信息)
-                throw std::logic_error("cognition understanding mode unavailable");
 
             登记枚举字段询问表达模式(世界.语言服务,世界.词服务,中文);
         }

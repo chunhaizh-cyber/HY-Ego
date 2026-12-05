@@ -3887,11 +3887,11 @@ bool 规范结构概念(新语言结构概念定义& d) {
     using 操作 = 新语言知识含义操作;
     using 种类 = 新语言结构信息种类;
     const bool 身份自述 = d.操作 == 操作::身份自述;
-    const bool 理解 = d.操作 == 操作::理解陈述;
+    const bool 认知 = 读取认知构式语义(d.操作).has_value();
     if (!结构非空UTF8(d.种子标识) || !结构枚举合法(d.种类, static_cast<int>(种类::认知态度))
-        || !结构枚举合法(d.细目, 4) || (!结构枚举合法(d.操作, 9) && !身份自述 && !理解)
+        || !结构枚举合法(d.细目, 4) || (!结构枚举合法(d.操作, 9) && !身份自述 && !认知)
         || !结构枚举合法(d.来源, 3) || (d.种类 == 种类::同一指认) != 身份自述
-        || (d.种类 == 种类::认知态度) != 理解) return false;
+        || (d.种类 == 种类::认知态度) != 认知) return false;
     std::set<std::string> ids;
     for (auto& r : d.含义角色组) {
         if (!结构非空UTF8(r.局部编号) || !ids.insert(r.局部编号).second
@@ -3900,7 +3900,7 @@ bool 规范结构概念(新语言结构概念定义& d) {
         std::sort(r.允许类别组.begin(), r.允许类别组.end());
         r.允许类别组.erase(std::unique(r.允许类别组.begin(), r.允许类别组.end()), r.允许类别组.end());
     }
-    if (理解) {
+    if (认知) {
         using P = 新语言知识参数角色;
         using K = 新语言知识角色种类;
         using C = 新语言知识角色类别;
@@ -4044,7 +4044,7 @@ bool 规范模式含义映射(新语言表达模式定义& d) {
         static_cast<int>(新语言结构信息种类::认知态度));
     r.定义.细目 = s.枚举<新语言结构目的细目>(id, 结构键::结构概念细目, 4);
     r.定义.操作 = s.枚举<新语言知识含义操作>(id, 结构键::结构概念操作,
-        static_cast<int>(新语言知识含义操作::理解陈述));
+        static_cast<int>(新语言知识含义操作::不知道陈述));
     r.定义.来源 = s.枚举<新语言结构来源种类>(id, 结构键::结构概念来源, 3);
     r.种子版本 = s.原始值<std::string>(id, 结构键::结构概念版本);
     for (const auto rid : s.引用组(id, 结构键::结构概念角色节点)) {
@@ -9633,8 +9633,58 @@ std::optional<接收身份网投影> 解码接收身份网(const 新接收统一
     return 接收身份网投影{主体->节点, 目标->节点, 项.所用知识组.front(), 主体范围, 目标范围};
 }
 
+enum class 入站统一种类 { 需求, 身份自述, 认知主张, 全部 };
+
+const 新含义内容项* 接收认知引文项(const 新接收统一含义& 采用) {
+    const auto& 网 = 采用.网;
+    核验含义网结构(网);
+    const auto& 顶 = 网.顶层项组.front();
+    if (顶.表达用途 != 新表达用途::陈述) return nullptr;
+    const auto 读项 = [&](auto 编号) -> const 新含义内容项& {
+        return *std::ranges::find(网.内容项组, 编号, &新含义内容项::编号);
+    };
+    auto* 态度 = std::get_if<新内容算子>(&读项(顶.内容引用).内容);
+    if (态度 && 态度->种类 == 新内容算子种类::否定)
+        态度 = std::get_if<新内容算子>(&读项(态度->内容引用组.front()).内容);
+    if (!态度 || 态度->种类 != 新内容算子种类::态度
+        || (态度->态度种类 != 新态度种类::理解 && 态度->态度种类 != 新态度种类::知道))
+        return nullptr;
+    const auto* 持有者 = std::get_if<新绑定指称>(&态度->角色组.front().指称);
+    if (!持有者 || 持有者->节点 != 采用.说话者) return nullptr;
+    const auto& 引文 = 读项(态度->内容引用组.front());
+    if (!std::holds_alternative<新原始语言材料引用>(引文.内容) || 引文.原文范围组.size() != 1)
+        return nullptr;
+    const auto& 范围 = 引文.原文范围组.front();
+    if (范围.起始 < 0 || 范围.长度 <= 0) return nullptr;
+    const auto 起点 = static_cast<std::uint64_t>(范围.起始);
+    const auto 长度 = static_cast<std::uint64_t>(范围.长度);
+    if (起点 > 采用.来源.原文终点 || 长度 > 采用.来源.原文终点 - 起点) return nullptr;
+    return &引文;
+}
+
+// 原文定位通过同一语言所有者闭包核验；稳定 ID 本身无法证明来源或范围。
+bool 接收认知引文同源(组织读取现场& 读, const 新接收统一含义& 采用, const 新含义内容项& 项) {
+    const auto id = std::get<新原始语言材料引用>(项.内容).范围节点;
+    const auto& 根 = 读.读(语言组织根节点).结构;
+    const 基础字段内容 引用{id};
+    if (std::ranges::count_if(根.字段组, [&](const auto& 字段) {
+            return 字段.字段节点 == 分界键(语言分界键::范围登记) && 字段.内容 == 引用;
+        }) != 1) return false;
+    const auto 范围 = 解码语言范围(读.读(id).结构).定位;
+    const auto& 对齐 = 项.原文范围组.front();
+    const auto 起点 = static_cast<std::uint64_t>(对齐.起始);
+    if (范围.所属语言场景 != 采用.网.所属语言场景 || 范围.语言节点 != 采用.语言
+        || 范围.规范化合同节点 != 严格UTF8字节精确规范化合同节点
+        || 范围.起始标量 != 起点 || 范围.结束标量 != 起点 + static_cast<std::uint64_t>(对齐.长度))
+        return false;
+    const auto 登记 = 读取分界登记(根);
+    if (!std::binary_search(登记.begin(), 登记.end(), 范围.前置来源节点)) return false;
+    const auto 来源 = 解析分界来源(读.读(范围.前置来源节点).结构);
+    return 来源.来源 == 采用.来源 && 来源.正文材料 == 采用.原文材料;
+}
+
 新接收统一含义结果 读取接收统一含义已加锁(
-    const 新接收认知来源键& 来源, bool 待决=false, std::optional<bool> 身份自述=false) {
+    const 新接收认知来源键& 来源, bool 待决=false, 入站统一种类 请求=入站统一种类::需求) {
     const auto U=查采用源已加锁(来源,待决 ? U键::待决来源消息 : U键::来源消息);
     if(!U) return {采用状态::未找到};
     组织读取现场 现场;
@@ -9657,9 +9707,16 @@ std::optional<接收身份网投影> 解码接收身份网(const 新接收统一
     if (待决) {
         组织要求(是同源待决需求网(信息));
     } else {
-        const bool 是身份 = 解码接收身份网(信息).has_value();
-        组织要求(是身份 || 解码接收需求网(信息).has_value());
-        if (身份自述 && 是身份 != *身份自述) return {采用状态::未找到};
+        auto 种类 = 入站统一种类::需求;
+        if (const auto* 引文 = 接收认知引文项(信息)) {
+            组织要求(接收认知引文同源(现场, 信息, *引文));
+            种类 = 入站统一种类::认知主张;
+        } else if (解码接收身份网(信息)) {
+            种类 = 入站统一种类::身份自述;
+        } else {
+            组织要求(解码接收需求网(信息).has_value());
+        }
+        if (请求 != 入站统一种类::全部 && 请求 != 种类) return {采用状态::未找到};
     }
     auto 保护=现场.保护();
     复核采用保护(保护);
@@ -9687,7 +9744,7 @@ std::optional<接收身份网投影> 解码接收身份网(const 新接收统一
         if (!有效(来源.接收消息节点) || 来源.原文起点 != 0 || 来源.原文终点 == 0 || !来源.根出现路径.empty())
             return {采用状态::输入拒绝};
         std::lock_guard 锁(新语言互斥);
-        return 读取接收统一含义已加锁(来源, false, true);
+        return 读取接收统一含义已加锁(来源, false, 入站统一种类::身份自述);
     } catch (采用状态 状态) { return {状态}; }
     catch (const std::bad_alloc&) { return {采用状态::资源失败}; }
     catch (const std::length_error&) { return {采用状态::资源失败}; }
@@ -9698,10 +9755,26 @@ std::optional<接收身份网投影> 解码接收身份网(const 新接收统一
         if (!有效(来源.接收消息节点) || 来源.原文起点 != 0 || !来源.原文终点 || !来源.根出现路径.empty())
             return {采用状态::输入拒绝};
         std::lock_guard 锁(新语言互斥);
-        return 读取接收统一含义已加锁(来源, false, std::nullopt);
+        return 读取接收统一含义已加锁(来源, false, 入站统一种类::全部);
     } catch (采用状态 状态) { return {状态}; }
     catch (const std::bad_alloc&) { return {采用状态::资源失败}; }
     catch (const std::length_error&) { return {采用状态::资源失败}; }
+}
+
+新接收统一含义结果 新_语言类::读取接收认知主张(const 新接收认知来源键& 来源) const {
+    if (!有效(来源.接收消息节点) || 来源.原文起点 != 0 || !来源.原文终点 || !来源.根出现路径.empty())
+        return {采用状态::输入拒绝};
+    try {
+        std::lock_guard 锁(新语言互斥);
+        return 读取接收统一含义已加锁(来源, false, 入站统一种类::认知主张);
+    } catch (采用状态 状态) { return {状态}; }
+    catch (const std::bad_alloc&) { return {采用状态::资源失败}; }
+    catch (const std::length_error&) { return {采用状态::资源失败}; }
+}
+
+新接收统一含义结果 新_语言类::建立或取得接收认知主张(
+    const 新接收统一含义& 采用, std::span<const 基础联合节点快照> 读据, const 新_自然语言世界树类& 世界) {
+    return 建立或取得接收统一含义(采用, 读据, 世界, nullptr, nullptr, nullptr, true);
 }
 
 新接收统一含义结果 新_语言类::建立或取得接收需求含义(
@@ -9718,7 +9791,7 @@ std::optional<接收身份网投影> 解码接收身份网(const 新接收统一
 
 新接收统一含义结果 新_语言类::建立或取得接收统一含义(
     const 新接收统一含义& 采用, std::span<const 基础联合节点快照> 解释读据,
-    const 新_自然语言世界树类& 世界, const 新_存在类* 存在, const 新_特征类* 特征, const 新_词类* 词) {
+    const 新_自然语言世界树类& 世界, const 新_存在类* 存在, const 新_特征类* 特征, const 新_词类* 词, bool 认知主张) {
     try {
         const auto& 来源=采用.来源;
         if(有效(采用.节点)||采用.网.身份||!采用.网.所属语言场景||!有效(采用.语言)||解释读据.empty()
@@ -9726,9 +9799,13 @@ std::optional<接收身份网投影> 解码接收身份网(const 新接收统一
             return {采用状态::输入拒绝};
         const bool 身份自述 = 词 != nullptr;
         const auto 身份 = 身份自述 ? 解码接收身份网(采用) : std::nullopt;
-        const auto 投影 = 身份自述 ? std::nullopt : 解码接收需求网(采用);
-        const bool 待决 = !身份自述 && !投影;
-        if ((身份自述 && !身份) || (待决 && !是同源待决需求网(采用))) return {采用状态::输入拒绝};
+        const auto 投影 = 身份自述 || 认知主张 ? std::nullopt : 解码接收需求网(采用);
+        const auto* 引文 = 认知主张 ? 接收认知引文项(采用) : nullptr;
+        const bool 待决 = !身份自述 && !认知主张 && !投影;
+        if ((身份自述 && !身份) || (认知主张 && !引文) || (待决 && !是同源待决需求网(采用)))
+            return {采用状态::输入拒绝};
+        const auto 种类 = 认知主张 ? 入站统一种类::认知主张
+            : 身份自述 ? 入站统一种类::身份自述 : 入站统一种类::需求;
         const auto 角色=读取正式消息角色(来源.接收消息节点,新外设消息方向::接收);
         using R=新接收指代调用状态;
         if(角色.状态==R::资源失败) return {采用状态::资源失败};
@@ -9795,7 +9872,7 @@ std::optional<接收身份网投影> 解码接收身份网(const 新接收统一
         }
 
         std::lock_guard 锁(新语言互斥);
-        auto 已有=读取接收统一含义已加锁(来源,false,身份自述);
+        auto 已有=读取接收统一含义已加锁(来源,false,种类);
         if(已有.信息) {
             auto 网=已有.信息->网;
             网.身份.reset();
@@ -9821,6 +9898,7 @@ std::optional<接收身份网投影> 解码接收身份网(const 新接收统一
         并读据(解释读据);
         并读据(场景.完整保护);
         并读据(关系读据);
+        if (引文 && !接收认知引文同源(现场, 采用, *引文)) return {采用状态::输入拒绝};
         组织写入现场 写;
         const auto 网节点=写.写(采用.网);
         const auto 根=写.请求.新节点组.size();
@@ -9846,7 +9924,7 @@ std::optional<接收身份网投影> 解码接收身份网(const 新接收统一
         if(发布.状态==P::预期不符 || 发布.状态==P::节点不存在 || 发布.状态==P::引用不存在)
             return {采用状态::前提已变化};
         组织要求(发布.状态==P::已完成 && 发布.新节点组.size()==写.请求.新节点组.size());
-        auto 读回=读取接收统一含义已加锁(来源,待决,身份自述);
+        auto 读回=读取接收统一含义已加锁(来源,待决,种类);
         const auto& 材料=待决 ? 读回.待决材料 : 读回.信息;
         组织要求(材料 && 材料->节点==发布.新节点组.at(根));
         return 读回;
