@@ -7,7 +7,7 @@ namespace 海中鱼巣 {
 class 概念_存在类; class 概念_特征类; class 新_存在类; class 新_特征类;
 
 using 表达槽取材 = std::map<std::string,std::string_view,std::less<>>;
-enum class 表达模式匹配状态 { 已完成, 停止, 额度不足, 输入不合法 };
+enum class 表达模式匹配状态 { 已完成, 停止, 额度不足, 输入不合法, 语法未支持 };
 struct 表达槽出现 final {
     std::size_t 模式项;
     std::size_t 字节起点, 字节长度;
@@ -21,9 +21,9 @@ struct 表达模式匹配结果 final {
     std::vector<表达模式候选> 候选组;
 };
 // 只加载已核验的正式模式。槽值引用本次输入，其生命周期由调用者持有。
-表达模式匹配结果 匹配正式表达模式(std::string_view, const 新语言表达模式定义&,
+表达模式匹配结果 匹配正式表达模式(std::string_view, const 新语言表达模式信息&,
     bool 忽略横向间隔 = false, std::stop_token = {});
-std::optional<std::string> 按正式表达模式成文(const 新语言表达模式定义&, const 表达槽取材&);
+std::optional<std::string> 按正式表达模式成文(const 新语言表达模式信息&, const 表达槽取材&);
 std::optional<表达槽取材> 绑定正式模式局部角色(const 新语言表达模式定义&, const 表达槽取材&);
 
 using 组织角色绑定 = std::map<新组织绑定角色,新绑定指称>;
@@ -31,15 +31,18 @@ using 组织步骤绑定 = std::map<std::int64_t,新绑定指称>;
 struct 正式强类型角色取材 final {
     新语言知识角色类别 类别;
     std::variant<新绑定指称,新类型化表达值,新原始语言材料引用,
-        std::reference_wrapper<const 新语言含义网>> 材料;
+        std::reference_wrapper<const 新语言含义网>,新疑问代词实例> 材料;
     std::vector<新含义原文范围> 原文出现组;
 };
 using 正式模板角色取材组 = std::map<std::string,正式强类型角色取材,std::less<>>;
 bool 正式模板角色材料符合(const 新语言结构含义角色&, const 正式强类型角色取材&);
+class 关系处理服务;
 struct 正式模板绑定 final {
     std::span<const 新语言结构含义角色> 角色声明组;
     正式模板角色取材组 取材组;
     std::optional<稳定编码> 所属语言场景;
+    const 关系处理服务* 关系服务 = nullptr;
+    std::vector<基础联合节点快照>* 关系读据 = nullptr;
 };
 std::optional<新语言含义网> 实例化表达含义网(const 新语言含义网&,
     const 组织角色绑定&, const 组织步骤绑定&,

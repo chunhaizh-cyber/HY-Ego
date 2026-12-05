@@ -147,7 +147,7 @@ enum class 新语言知识角色类别 : std::uint8_t {
     存在 = 1, 存在概念, 特征概念, 正式特征类型,
     I64标量特征类型, I64标量, 查询特征值, 子含义, 十进制整数, 正式信息节点,
     // 目标栏问题（R120“Y需要什么？”）中的待求目标存在。
-    查询存在
+    查询存在, 特征实例
 };
 enum class 新语言知识角色数量 : std::uint8_t { 单项 = 1 };
 // 这是7240的角色类别匹配约束；首叶不实现任意条件表达式。
@@ -501,6 +501,11 @@ struct 新语言表达模式定义 final {
     friend bool operator==(const 新语言表达模式定义&,
         const 新语言表达模式定义&) = default;
 };
+struct 新语法角色出现数约束 final {
+    std::string 局部角色;
+    std::int64_t 最少{}, 最多{};
+    friend bool operator==(const 新语法角色出现数约束&, const 新语法角色出现数约束&) = default;
+};
 struct 新语言表达模式信息 final {
     稳定编码 节点;
     稳定编码 语言节点;
@@ -508,12 +513,14 @@ struct 新语言表达模式信息 final {
     新语言表达模式定义 定义;
     std::string 种子版本;
     std::vector<稳定编码> 固定词条节点组; // 按固定词出现顺序，不含槽位项
+    std::vector<新语法角色出现数约束> 可执行语法;
 };
 struct 新语言表达模式结果 final {
     新语言知识状态 状态 = 新语言知识状态::输入拒绝;
     std::optional<新语言知识发布种类> 发布种类;
     std::optional<新语言表达模式信息> 信息;
     std::vector<稳定编码> 受阻节点组;
+    std::vector<基础联合节点快照> 完整保护;
 };
 struct 新语言表达模式列表结果 final {
     新语言知识状态 状态 = 新语言知识状态::输入拒绝;
@@ -521,11 +528,6 @@ struct 新语言表达模式列表结果 final {
     std::vector<稳定编码> 受阻节点组;
 };
 
-struct 新语法角色出现数约束 final {
-    std::string 局部角色;
-    std::int64_t 最少{}, 最多{};
-    friend bool operator==(const 新语法角色出现数约束&, const 新语法角色出现数约束&) = default;
-};
 struct 新语言语法规则定义 final {
     std::string 编号; // H-ORD-01
     新语言语法种类 种类 = 新语言语法种类::语序;

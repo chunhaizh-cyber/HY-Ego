@@ -62,7 +62,7 @@ std::uint64_t 标量长度(std::string_view 文字) {
 
 struct 填项模式 final {
     稳定编码 节点, 结构;
-    新语言表达模式定义 定义;
+    新语言表达模式信息 正式;
     std::map<std::string, 角色> 槽角色;
 };
 struct 填项模式读取 final {
@@ -96,7 +96,7 @@ struct 填项模式读取 final {
         if (!有角色(角色::主体, K::领域对象引用, C::正式信息节点)
             || !有角色(角色::特征类型, K::特征类型引用, C::正式特征类型)
             || !有角色(角色::特征值, K::查询变量, C::查询特征值)) continue;
-        填项模式 项{模式.节点, 模式.结构概念节点, 模式.定义};
+        填项模式 项{模式.节点, 模式.结构概念节点, 模式};
         for (const auto& 映射 : 模式.定义.映射组) {
             const auto 语义 = std::ranges::find(定义.含义角色组, 映射.含义角色局部编号,
                 &新语言结构含义角色::局部编号);
@@ -114,7 +114,7 @@ struct 填项模式读取 final {
 }
 
 std::vector<模式材料> 解析完整模式(std::string_view 正文, const 填项模式& 模式) {
-    const auto 匹配 = 匹配正式表达模式(正文, 模式.定义);
+    const auto 匹配 = 匹配正式表达模式(正文, 模式.正式);
     if (匹配.状态 == 表达模式匹配状态::额度不足) throw std::bad_alloc{};
     std::vector<模式材料> 结果;
     for (const auto& 候选 : 匹配.候选组) {
@@ -132,7 +132,7 @@ std::vector<模式材料> 解析完整模式(std::string_view 正文, const 填�
 std::string 按模式成文(const 填项模式& 模式, const 模式材料& 材料) {
     表达槽取材 槽材料;
     for (const auto& [槽, 语义] : 模式.槽角色) 槽材料.emplace(槽, 材料.at(语义));
-    const auto 正文 = 按正式表达模式成文(模式.定义, 槽材料);
+    const auto 正文 = 按正式表达模式成文(模式.正式, 槽材料);
     if (!正文) throw std::logic_error("field expression slot material is invalid");
     return *正文;
 }

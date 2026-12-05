@@ -308,16 +308,18 @@ struct 绑定端点 final {
         关系求值 求值(存在_, 特征_, 读.闭包);
         auto 使用 = 统一关系使用{R, std::move(绑定)};
         const auto& d = 求值.定义(R);
+        std::set<std::int64_t> 位置;
+        for (const auto& b : 使用.外参) {
+            const auto 角色 = std::ranges::find(d.定义.角色,b.逻辑位置,&统一关系角色规格::逻辑位置);
+            if (角色 == d.定义.角色.end() || 角色->可见性 != 统一关系可见性::对外
+                || !位置.insert(b.逻辑位置).second) return {RS::输入不合法};
+            求值.核资格(角色->类型,b.值);
+        }
         if (d.定义.唯一见证位) {
-            std::set<std::int64_t> 位置;
-            for (const auto& b : 使用.外参) {
-                if (b.逻辑位置 < 0 || b.逻辑位置 >= 3 || !位置.insert(b.逻辑位置).second)
-                    return {RS::输入不合法};
-                求值.核资格(d.定义.角色.at(static_cast<std::size_t>(b.逻辑位置)).类型,b.值);
-            }
-            if (!位置.contains(0) || !位置.contains(1)) return {RS::未绑定};
-        } else {
-            核绑定(求值,d,使用);
+            if (!位置.contains(d.输入位)) return {RS::未绑定};
+            for (const auto& 规格 : d.定义.角色)
+                if (规格.可见性 == 统一关系可见性::对外 && 规格.类型 == 类型::正式特征类型
+                    && !位置.contains(规格.逻辑位置)) return {RS::未绑定};
         }
         求值.并入(std::move(读.读据));
         auto 证据 = 求值.读据();

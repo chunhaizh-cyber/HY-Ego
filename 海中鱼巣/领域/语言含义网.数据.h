@@ -160,10 +160,22 @@ struct 新含义原文范围 final {
     std::int64_t 起始=0,长度=0;
     friend bool operator==(const 新含义原文范围&,const 新含义原文范围&)=default;
 };
+// 对外参数的位置沿正式关系定义；内部组合及共享映射由关系所有者持有。
+struct 新关系含义参数 final {
+    std::int64_t 逻辑位置{};
+    新表达指称 取值;
+    稳定编码 待求单位{};
+    friend bool operator==(const 新关系含义参数&,const 新关系含义参数&)=default;
+};
+struct 新关系含义单元 final {
+    稳定编码 定义;
+    std::vector<新关系含义参数> 参数组;
+    friend bool operator==(const 新关系含义单元&,const 新关系含义单元&)=default;
+};
 struct 新含义内容项 final {
     std::int64_t 编号=0;
     std::variant<新静态含义单元,新事件含义单元,新内容算子,新篇章组合,新跨场景含义引用,新招呼含义单元,
-        新原始语言材料引用,新模板原文槽,新模板子含义槽> 内容;
+        新原始语言材料引用,新模板原文槽,新模板子含义槽,新关系含义单元> 内容;
     std::vector<新含义原文范围> 原文范围组; std::vector<稳定编码> 所用知识组;
     std::vector<新含义具名角色> 角色映射;
     friend bool operator==(const 新含义内容项&,const 新含义内容项&)=default;
@@ -260,7 +272,8 @@ inline void 核验含义网结构(const 新语言含义网& 网,bool 模板=fals
                 const bool q=x.种类==新内容算子种类::态度&&x.态度种类==新态度种类::询问;
                 const bool 认知=x.态度种类==新态度种类::知道 || x.态度种类==新态度种类::理解;
                 要求(!认知 || x.种类==新内容算子种类::态度);
-                要求(!q || !认知内容作用域);
+                要求(!q || (id==根项 ? 网.顶层项组.front().表达用途==新表达用途::疑问
+                    : 认知内容作用域.has_value()));
                 std::set<std::string> 角色;
                 for(const auto& r:x.角色组){要求(角色.insert(r.名称).second);指称(r.指称,询问||q);}
                 const auto 有角色=[&](const char* n){要求(角色.contains(n));};
@@ -306,6 +319,24 @@ inline void 核验含义网结构(const 新语言含义网& 网,bool 模板=fals
                     if(q)查询作用域.push_back(id);
                     for(auto c:x.内容引用组)检查(c,询问||q,false);
                     if(q)查询作用域.pop_back();
+                }
+            } else if constexpr(std::is_same_v<T,新关系含义单元>){
+                要求(有效(x.定义) && !x.参数组.empty());
+                std::int64_t 上一位=-1;
+                for (const auto& 参数:x.参数组) {
+                    要求(参数.逻辑位置>上一位);
+                    上一位=参数.逻辑位置;
+                    const auto& 材料=参数.取值;
+                    const auto* 引用=std::get_if<新绑定指称>(&材料);
+                    const auto* 数值=std::get_if<新类型化表达值>(&材料);
+                    const bool 待求=std::holds_alternative<新疑问代词实例>(材料);
+                    要求((引用 && (引用->类别==新指称类别::存在 || 引用->类别==新指称类别::特征
+                        || 引用->类别==新指称类别::特征类型))
+                        || (数值 && std::holds_alternative<std::int64_t>(数值->准确值) && 有效(数值->单位))
+                        || 待求 || (模板 && std::holds_alternative<新模板局部指称>(材料)));
+                    要求(!有效(参数.待求单位) || 待求
+                        || (模板 && std::holds_alternative<新模板局部指称>(材料)));
+                    指称(材料,询问);
                 }
             } else if constexpr(std::is_same_v<T,新篇章组合>){
                 要求(x.种类>=新篇章组合种类::文本顺序&&x.种类<=新篇章组合种类::说明&&x.有序子项组.size()>=2);
