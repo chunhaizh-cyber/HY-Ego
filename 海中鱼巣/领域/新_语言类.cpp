@@ -3884,6 +3884,7 @@ bool 结构字段与声明相同(知识读取现场& s, 稳定编码 id, const �
     req.追加字段组.push_back({自然语言组织根节点, 知识键(结构键::结构概念宿主), 基础组内节点引用{i}});
     return 基础组内节点引用{i};
 }
+constexpr auto 结构目的末值=static_cast<int>(新语言结构目的细目::选择问);
 bool 核模板局部角色(const 新语言含义网&, std::span<const 新语言结构含义角色>);
 bool 规范结构概念(新语言结构概念定义& d) {
     using 操作 = 新语言知识含义操作;
@@ -3891,9 +3892,9 @@ bool 规范结构概念(新语言结构概念定义& d) {
     const bool 身份自述 = d.操作 == 操作::身份自述;
     const bool 模板 = d.含义网模板.has_value();
     if (!结构非空UTF8(d.种子标识) || !结构枚举合法(d.种类, static_cast<int>(种类::认知态度))
-        || !结构枚举合法(d.细目, 4) || !结构枚举合法(d.来源, 3)
+        || !结构枚举合法(d.细目, 结构目的末值) || !结构枚举合法(d.来源, 3)
         || 模板 == d.操作.has_value()) return false;
-    if (!模板 && ((!结构枚举合法(*d.操作, 9) && !身份自述)
+    if (!模板 && (d.细目==新语言结构目的细目::选择问 || (!结构枚举合法(*d.操作, 9) && !身份自述)
         || (d.种类 == 种类::同一指认) != 身份自述
         || d.种类 == 种类::认知态度)) return false;
     std::set<std::string> ids;
@@ -3916,7 +3917,11 @@ bool 规范结构概念(新语言结构概念定义& d) {
         }
         for (const auto& 项 : 网.内容项组)
             if (!项.原文范围组.empty() || !项.所用知识组.empty()) return false;
-        return 核模板局部角色(网, d.含义角色组);
+        const auto 根 = std::ranges::find(网.内容项组,网.顶层项组.front().内容引用,&新含义内容项::编号);
+        const auto* 算子 = 根 == 网.内容项组.end() ? nullptr : std::get_if<新内容算子>(&根->内容);
+        const bool 选择 = 算子 && 算子->态度种类 == 新态度种类::询问
+            && 算子->确认范围 == 新确认范围::单项选择;
+        return 选择 == (d.细目 == 新语言结构目的细目::选择问) && 核模板局部角色(网, d.含义角色组);
     }
     if (身份自述) {
         using 参数 = 新语言知识参数角色;
@@ -4029,7 +4034,7 @@ bool 规范模式含义映射(新语言表达模式定义& d) {
         defaultSeen = defaultSeen || q.是回退默认;
     }
     for (const auto& g : d.缺口组)
-        if (!结构枚举合法(g.种类, 14) || !结构枚举合法(g.细目, 4)
+        if (!结构枚举合法(g.种类, 14) || !结构枚举合法(g.细目, 结构目的末值)
             || !gaps.emplace(g.种类, g.细目).second) return fail();
     return 知识状态::已完成;
 }
@@ -4063,7 +4068,7 @@ bool 规范模式含义映射(新语言表达模式定义& d) {
     r.定义.种子标识 = s.原始值<std::string>(id, 结构键::结构概念标识);
     r.定义.种类 = s.枚举<新语言结构信息种类>(id, 结构键::结构概念种类,
         static_cast<int>(新语言结构信息种类::认知态度));
-    r.定义.细目 = s.枚举<新语言结构目的细目>(id, 结构键::结构概念细目, 4);
+    r.定义.细目 = s.枚举<新语言结构目的细目>(id, 结构键::结构概念细目, 结构目的末值);
     const auto 模板组 = s.字段(id, 知识键(结构键::结构概念含义网模板));
     const auto 操作组 = s.字段(id, 知识键(结构键::结构概念操作));
     if (format == 3) {
@@ -4531,7 +4536,7 @@ std::vector<稳定编码> 声明词引用(const 新语言表达模式定义& d, 
             || s.原始值<std::string>(node, 结构键::结构缺口声明版本) != r.声明.种子版本)
             s.拒绝("缺口声明语言或版本不一致");
         r.声明.缺口组.push_back({s.枚举<新语言结构信息种类>(node, 结构键::结构缺口声明种类, 14),
-            s.枚举<新语言结构目的细目>(node, 结构键::结构缺口声明细目, 4)});
+            s.枚举<新语言结构目的细目>(node, 结构键::结构缺口声明细目, 结构目的末值)});
     }
     auto normalized = r.声明;
     std::string why;
@@ -5504,7 +5509,7 @@ std::string 新_语言类::解析生成用量词(
 }
 新语言结构对应查询结果 新_语言类::查询结构对应_生成(const 新语言结构生成查询& q, const 新_词类& words) const {
     新语言结构对应查询结果 r;
-    if (!有效(q.语言节点) || !结构枚举合法(q.种类, 14) || !结构枚举合法(q.细目, 4)) return r;
+    if (!有效(q.语言节点) || !结构枚举合法(q.种类, 14) || !结构枚举合法(q.细目, 结构目的末值)) return r;
     std::optional<新语言结构采用引用> ref; 新语言结构定义集信息 set; 结构快照 raw;
     std::vector<新语言结构对应行> rows; std::string diag;
     r.状态 = 完整读取采用(q.语言节点, words, ref, set, rows, raw, r.受阻节点组, diag);
@@ -5529,7 +5534,7 @@ std::string 新_语言类::解析生成用量词(
 新语言结构对应列表结果 新_语言类::查询结构对应_覆盖缺口(const 新语言结构覆盖查询& q, const 新_词类& words) const {
     新语言结构对应列表结果 r;
     if (!有效(q.语言节点) || (q.种类过滤 && !结构枚举合法(*q.种类过滤, 11))
-        || (q.细目过滤 && !结构枚举合法(*q.细目过滤, 4))) return r;
+        || (q.细目过滤 && !结构枚举合法(*q.细目过滤, 结构目的末值))) return r;
     std::optional<新语言结构采用引用> ref; 新语言结构定义集信息 set; 结构快照 raw;
     std::vector<新语言结构对应行> rows; std::string diag;
     r.状态 = 完整读取采用(q.语言节点, words, ref, set, rows, raw, r.受阻节点组, diag);
@@ -6663,6 +6668,9 @@ template<class T> T 组织读值(组织读取现场& r,稳定编码 id,std::set<
         else if constexpr(std::is_same_v<T,新态度种类>)
             组织要求(原值>=static_cast<std::int64_t>(新态度种类::需要)
                 && 原值<=static_cast<std::int64_t>(新态度种类::理解));
+        else if constexpr(std::is_same_v<T,新确认范围>)
+            组织要求(原值>=static_cast<std::int64_t>(新确认范围::真值)
+                && 原值<=static_cast<std::int64_t>(新确认范围::单项选择));
         else if constexpr(std::is_same_v<T,新组织绑定角色>)
             组织要求(原值>=1&&原值<=static_cast<std::int64_t>(新组织绑定角色::正式信息));
         else if constexpr(std::is_same_v<T,新组织取材算子>)

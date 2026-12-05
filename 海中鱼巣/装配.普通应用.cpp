@@ -4605,7 +4605,8 @@ std::vector<含义网模式种子> 解码含义网模式种子(const std::string
         {"陈述", D::陈述},
         {"填项问", D::填项问},
         {"是非问", D::是非问},
-        {"指令", D::指令}
+        {"指令", D::指令},
+        {"选择问", D::选择问}
     };
     static constexpr std::pair<std::string_view, 新表达用途> 用途值组[]{
         {"陈述", 新表达用途::陈述},
@@ -4776,6 +4777,22 @@ std::vector<含义网模式种子> 解码含义网模式种子(const std::string
                     算子.角色组.push_back({std::move(名称),新模板局部指称{std::move(来源)}});
                 }
                 网.内容项组.push_back({编号,std::move(算子)});
+            } else if (命令 == "网单选") {
+                std::int64_t 编号, 个数;
+                要求(static_cast<bool>(字段 >> 编号 >> 个数) && 个数 >= 2);
+                新内容算子 问{新内容算子种类::态度};
+                问.态度种类 = 新态度种类::询问;
+                问.确认范围 = 新确认范围::单项选择;
+                for (std::int64_t i=0; i<个数; ++i) {
+                    std::int64_t 选项;
+                    要求(static_cast<bool>(字段 >> 选项) && 选项 >= 0);
+                    问.内容引用组.push_back(选项);
+                }
+                std::string 询问者, 受询者, 多余;
+                要求(static_cast<bool>(字段 >> 询问者 >> 受询者) && !(字段 >> 多余));
+                问.角色组 = {{"询问者",新模板局部指称{std::move(询问者)}},
+                    {"受询者",新模板局部指称{std::move(受询者)}}};
+                网.内容项组.push_back({编号,std::move(问)});
             } else if (命令 == "网条件") {
                 std::int64_t 编号, 前件, 后件;
                 要求(static_cast<bool>(字段 >> 编号 >> 前件 >> 后件));
