@@ -171,6 +171,56 @@ bool 语法角色出现符合(const 新语言表达模式信息& 正式, std::sp
     }
 }
 
+表达模式匹配结果 匹配正式表达缺项(std::string_view 正文, const 新语言表达模式信息& 正式,
+    std::span<const 新语言结构含义角色> 角色组, bool 忽略横向间隔, std::stop_token 停止) {
+    using S = 表达模式匹配状态;
+    try {
+        if (正式.可执行语法.size() != 正式.定义.适用语法编号组.size()) return {S::语法未支持};
+        auto 观察模式 = 正式;
+        auto& 定义 = 观察模式.定义;
+        std::set<std::string_view> 必需文面角色;
+        for (auto& 槽 : 定义.槽位表) {
+            const auto 映射 = std::ranges::find(定义.映射组, 槽.字母, &新语言槽位含义映射::槽位字母);
+            if (映射 == 定义.映射组.end()) throw std::logic_error("formal observation slot lacks mapping");
+            const auto 角色 = std::ranges::find(角色组, 映射->含义角色局部编号, &新语言结构含义角色::局部编号);
+            if (角色 == 角色组.end()) throw std::logic_error("formal observation role missing");
+            if (!槽.可选 && !角色->可选) 必需文面角色.insert(角色->局部编号);
+        }
+        for (auto& 槽 : 定义.槽位表) {
+            const auto 映射 = std::ranges::find(定义.映射组, 槽.字母, &新语言槽位含义映射::槽位字母);
+            if (必需文面角色.contains(映射->含义角色局部编号)) 槽.可选 = true;
+        }
+        for (auto& 约束 : 观察模式.可执行语法)
+            if (必需文面角色.contains(约束.局部角色)) 约束.最少 = 0;
+        auto 结果 = 匹配正式表达模式(正文, 观察模式, 忽略横向间隔, 停止);
+        if (结果.状态 != S::已完成) return 结果;
+        std::erase_if(结果.候选组, [&](const auto& 候选) {
+            const auto 材料 = 绑定正式模式局部角色(正式.定义, 候选.材料);
+            if (!材料 || std::ranges::none_of(*材料, [](const auto& 项){ return !项.second.empty(); })) return true;
+            std::optional<std::string_view> 缺项;
+            for (const auto& [角色, 字面] : *材料) {
+                if (!字面.empty() || !必需文面角色.contains(角色)) continue;
+                if (缺项) return true;
+                缺项 = 角色;
+            }
+            if (!缺项) return true;
+            auto 复核出现 = 候选.出现组;
+            for (auto& 出现 : 复核出现) {
+                const auto& 槽 = 定义.组成项组.at(出现.模式项).槽位字母;
+                const auto 映射 = std::ranges::find(定义.映射组, 槽, &新语言槽位含义映射::槽位字母);
+                if (映射->含义角色局部编号 == *缺项 && !出现.字节长度)
+                    出现.字节长度 = 1; // 只复核该槽位按模式应出现的次数，不回写原文范围。
+            }
+            return !语法角色出现符合(正式, 复核出现);
+        });
+        return 结果;
+    } catch (const std::bad_alloc&) {
+        return {S::额度不足};
+    } catch (const std::length_error&) {
+        return {S::额度不足};
+    }
+}
+
 std::optional<std::string> 按正式表达模式成文(const 新语言表达模式信息& 正式, const 表达槽取材& 材料) {
     const auto& 模式=正式.定义;
     if (正式.可执行语法.size()!=模式.适用语法编号组.size()) return {};
@@ -251,6 +301,11 @@ bool 正式模板角色材料符合(const 新语言结构含义角色& 角色, c
         default: return false;
         }
     }
+    if (const auto* 未绑定 = std::get_if<新名称描述指称>(&材料.材料))
+        return !未绑定->名称.empty() && !未绑定->描述内容
+            && ((材料.类别 == C::存在 && 角色.种类 == K::领域对象引用)
+                || (材料.类别 == C::正式特征类型 && 角色.种类 == K::特征类型引用)
+                || (材料.类别 == C::I64标量 && 角色.种类 == K::准确值));
     if (角色.种类 != K::子含义引用 || 材料.类别 != C::子含义) return false;
     if (const auto* 原文 = std::get_if<新原始语言材料引用>(&材料.材料)) return 有效(原文->范围节点);
     return std::holds_alternative<std::reference_wrapper<const 新语言含义网>>(材料.材料);
@@ -278,6 +333,12 @@ namespace {
         }
         if (有效(材料.待求单位)) return {S::输入不合法};
         if (std::holds_alternative<新明确未知>(材料.取值)) continue;
+        if (const auto* 未绑定 = std::get_if<新名称描述指称>(&材料.取值)) {
+            if (未绑定->名称.empty() || 未绑定->描述内容
+                || (规格.类型 != T::存在 && 规格.类型 != T::正式特征类型 && 规格.类型 != T::带单位I64))
+                return {S::类型不适用};
+            continue;
+        }
         if (const auto* 变量=std::get_if<新限域变量>(&材料.取值)) {
             if (规格.类型!=T::存在 || !有效(变量->限域概念)) return {S::类型不适用};
             continue;
@@ -436,6 +497,7 @@ std::optional<新语言含义网> 实例化表达含义网(const 新语言含义
             else if (const auto* 值 = std::get_if<新类型化表达值>(&材料->second.材料)) 位置 = *值;
             else if (const auto* 待求 = std::get_if<新疑问代词实例>(&材料->second.材料)) 位置 = *待求;
             else if (const auto* 变量 = std::get_if<新限域变量>(&材料->second.材料)) 位置 = *变量;
+            else if (const auto* 未绑定 = std::get_if<新名称描述指称>(&材料->second.材料)) 位置 = *未绑定;
             else if (std::holds_alternative<新明确未知>(材料->second.材料)) 位置 = 新明确未知{};
             else return false;
             for (const auto& 区间 : 材料->second.原文出现组)

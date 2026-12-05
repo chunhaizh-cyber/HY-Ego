@@ -9654,20 +9654,28 @@ bool 是同源待决需求网(const 新接收统一含义& 采用) {
         || 态度->角色组.front().名称!="持有者" || 态度->内容引用组.size()!=1) return false;
     const auto* H=std::get_if<新绑定指称>(&态度->角色组.front().指称);
     const auto 子=std::ranges::find(网.内容项组,态度->内容引用组.front(),&新含义内容项::编号);
-    const auto* 目标=std::get_if<新静态含义单元>(&子->内容);
-    if(!H || H->类别!=新指称类别::存在 || H->节点!=采用.说话者 || !目标 || 目标->时间 || 目标->范围)
-        return false;
-    const auto* 谓项=std::get_if<新特征值谓项>(&目标->谓项);
-    if(!谓项 || 谓项->统一关系) return false;
+    const auto* 目标=std::get_if<新关系含义单元>(&子->内容);
+    if(!H || H->类别!=新指称类别::存在 || H->节点!=采用.说话者 || !目标
+        || 目标->参数组.size()!=3) return false;
     const auto 名称待决=[](const 新表达指称& 指称) {
         const auto* 名称=std::get_if<新名称描述指称>(&指称);
         return 名称 && !名称->名称.empty() && !名称->描述内容;
     };
-    const bool E未决=名称待决(目标->主体), C未决=名称待决(谓项->特征类型);
-    const auto* E=std::get_if<新绑定指称>(&目标->主体);
-    const auto* C=std::get_if<新绑定指称>(&谓项->特征类型);
-    return (E未决 || C未决) && (E未决 || (E && E->类别==新指称类别::存在))
-        && (C未决 || (C && C->类别==新指称类别::特征类型));
+    const auto& E=目标->参数组[0];
+    const auto& C=目标->参数组[1];
+    const auto& V=目标->参数组[2];
+    if (E.逻辑位置!=0 || C.逻辑位置!=1 || V.逻辑位置!=2
+        || 有效(E.待求单位) || 有效(C.待求单位) || 有效(V.待求单位)) return false;
+    const auto 已绑定=[](const 新表达指称& 指称, 新指称类别 类别) {
+        const auto* 材料=std::get_if<新绑定指称>(&指称);
+        return 材料 && 材料->类别==类别 && 有效(材料->节点) && !有效(材料->范围概念);
+    };
+    const bool E未决=名称待决(E.取值), C未决=名称待决(C.取值);
+    if ((!E未决 && !C未决) || (!E未决 && !已绑定(E.取值, 新指称类别::存在))
+        || (!C未决 && !已绑定(C.取值, 新指称类别::特征类型))) return false;
+    if (const auto* 准确值=std::get_if<新类型化表达值>(&V.取值))
+        return !C未决 && 准确值->类型==std::get<新绑定指称>(C.取值).节点;
+    return std::holds_alternative<新明确未知>(V.取值) || (C未决 && 名称待决(V.取值));
 }
 
 struct 接收身份网投影 final {
@@ -9944,6 +9952,17 @@ bool 接收认知引文同源(组织读取现场& 读, const 新接收统一含�
                 || !是身份端(指认->另一指称,参数::目标存在)) return {采用状态::输入拒绝};
         }
         std::vector<基础联合节点快照> 关系读据;
+        if (待决) {
+            const auto 定义=关系概念类{}.读取首批特征取值身份();
+            using U=统一关系状态;
+            if (定义.状态==U::资源失败) return {采用状态::资源失败};
+            if (定义.状态==U::前提已变化) return {采用状态::前提已变化};
+            const auto 关系=std::ranges::find_if(采用.网.内容项组, [](const auto& 项) {
+                return std::holds_alternative<新关系含义单元>(项.内容);
+            });
+            if (定义.状态!=U::已读取 || !定义.身份 || 关系==采用.网.内容项组.end()
+                || *定义.身份!=std::get<新关系含义单元>(关系->内容).定义) return {采用状态::输入拒绝};
+        }
         if(投影) {
             const 关系概念类 登记;
             const auto 定义=登记.读取首批特征取值身份();

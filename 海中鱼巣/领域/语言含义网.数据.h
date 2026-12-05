@@ -424,6 +424,7 @@ inline void 核验含义网结构(const 新语言含义网& 网,bool 模板=fals
                         || 引用->类别==新指称类别::特征类型))
                         || (数值 && std::holds_alternative<std::int64_t>(数值->准确值) && 有效(数值->单位))
                         || 待求 || std::holds_alternative<新明确未知>(材料)
+                        || std::holds_alternative<新名称描述指称>(材料)
                         || std::holds_alternative<新限域变量>(材料)
                         || (模板 && (std::holds_alternative<新模板局部指称>(材料)
                             || std::holds_alternative<新规则角色变量>(材料))));

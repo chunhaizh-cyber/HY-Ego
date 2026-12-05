@@ -24,6 +24,9 @@ struct 表达模式匹配结果 final {
 // 只加载已核验的正式模式。槽值引用本次输入，其生命周期由调用者持有。
 表达模式匹配结果 匹配正式表达模式(std::string_view, const 新语言表达模式信息&,
     bool 忽略横向间隔 = false, std::stop_token = {});
+// 只读观察：同一正式文面中一个必需局部角色空缺，空出现保留定位。
+表达模式匹配结果 匹配正式表达缺项(std::string_view, const 新语言表达模式信息&,
+    std::span<const 新语言结构含义角色>, bool 忽略横向间隔, std::stop_token);
 std::optional<std::string> 按正式表达模式成文(const 新语言表达模式信息&, const 表达槽取材&);
 std::optional<表达槽取材> 绑定正式模式局部角色(const 新语言表达模式定义&, const 表达槽取材&);
 
@@ -32,7 +35,7 @@ using 组织步骤绑定 = std::map<std::int64_t,新绑定指称>;
 struct 正式强类型角色取材 final {
     新语言知识角色类别 类别;
     std::variant<新绑定指称,新类型化表达值,新原始语言材料引用,
-        std::reference_wrapper<const 新语言含义网>,新疑问代词实例,新明确未知,新限域变量> 材料;
+        std::reference_wrapper<const 新语言含义网>,新疑问代词实例,新明确未知,新限域变量,新名称描述指称> 材料;
     std::vector<新含义原文范围> 原文出现组;
     稳定编码 待求单位{};
 };
