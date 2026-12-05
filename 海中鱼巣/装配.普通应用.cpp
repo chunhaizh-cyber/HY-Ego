@@ -2405,24 +2405,39 @@ public:
             const auto 根=std::ranges::find(内容,U.网.顶层项组.front().内容引用,&新含义内容项::编号);
             const auto& 态度=std::get<新内容算子>(根->内容);
             const auto 子=std::ranges::find(内容,态度.内容引用组.front(),&新含义内容项::编号);
-            const auto& 目标=std::get<新静态含义单元>(子->内容);
-            const auto& 谓项=std::get<新特征值谓项>(目标.谓项);
+            const auto* 取值 = std::get_if<新关系含义单元>(&子->内容);
+            const auto 定义 = 关系概念类{}.读取首批特征取值身份();
+            if (定义.状态 == 统一关系状态::前提已变化)
+                return 出点(S::待采集, L"待决需求关系保护变化", 定义.状态);
+            if (定义.状态 != 统一关系状态::已读取 || !取值 || 定义.身份 != 取值->定义
+                || 取值->参数组.size() != 3 || 取值->参数组[0].逻辑位置 != 0
+                || 取值->参数组[1].逻辑位置 != 1 || 取值->参数组[2].逻辑位置 != 2)
+                return 出点(S::暂不可用, L"待决需求正式关系不可读", 定义.状态);
             const auto 读指称=[](const 新表达指称& 指称) {
-                if(const auto* 已绑定=std::get_if<新绑定指称>(&指称))
+                if (const auto* 已绑定 = std::get_if<新绑定指称>(&指称))
                     return "{\"node\":"+控制编码(已绑定->节点)+",\"unresolvedText\":null}";
-                const auto& 缺项=std::get<新名称描述指称>(指称);
-                return "{\"node\":null,\"unresolvedText\":"+控制JSON字符串(缺项.名称)+"}";
+                const auto* 缺项 = std::get_if<新名称描述指称>(&指称);
+                return std::string("{\"node\":null,\"unresolvedText\":")
+                    + (缺项 ? 控制JSON字符串(缺项->名称) : "null") + "}";
             };
-            const auto* 值=std::get_if<新类型化表达值>(&谓项.值);
+            const auto& 材料 = 取值->参数组[2].取值;
+            const auto* 值 = std::get_if<新类型化表达值>(&材料);
+            const auto* 整数 = 值 ? std::get_if<std::int64_t>(&值->准确值) : nullptr;
+            if (值 && !整数) return 出点(S::暂不可用, L"待决需求数值材料类型不符", 0u);
+            const auto* 未绑定 = std::get_if<新名称描述指称>(&材料);
             return {S::已读取,std::make_shared<const std::string>("{\"status\":\"ready\",\"ingressSequence\":"
                 +控制计数(查询.入站序号)+",\"message\":"+控制编码(消息->消息节点)
                 +",\"text\":"+控制JSON字符串(消息->UTF8正文)
                 +",\"unresolvedDemandMaterial\":{\"candidate\":"+控制编码(U.节点)
                 +",\"sourceStart\":"+控制计数(原消息键.原文起点)+",\"sourceEnd\":"+控制计数(原消息键.原文终点)
                 +",\"speaker\":"+控制编码(U.说话者)+",\"addressee\":"+控制编码(U.受话者)
-                +",\"target\":"+读指称(目标.主体)+",\"featureType\":"+读指称(谓项.特征类型)
-                +",\"integer\":"+(值 ? 控制JSON字符串(std::to_string(std::get<std::int64_t>(值->准确值))) : "null")
+                +",\"relation\":"+控制编码(取值->定义)
+                +",\"target\":"+读指称(取值->参数组[0].取值)
+                +",\"featureType\":"+读指称(取值->参数组[1].取值)
+                +",\"integer\":"+(整数 ? 控制JSON字符串(std::to_string(*整数)) : "null")
                 +",\"unit\":"+控制编码(值 ? std::optional{值->单位} : std::nullopt)
+                +",\"unresolvedValueText\":"+(未绑定 ? 控制JSON字符串(未绑定->名称) : "null")
+                +",\"valueExplicitlyUnknown\":"+控制布尔(std::holds_alternative<新明确未知>(材料))
                 +",\"meaning\":null,\"demand\":null}}")};
         }
         if(网.状态==A::已采用 && 网.信息) {
@@ -2491,6 +2506,29 @@ public:
                 +",\"domain\":"+控制编码(需求目标.目标值域概念节点)
                 +",\"comparison\":"+控制编码(需求目标.目标比较关系概念节点)
                 +",\"completeTarget\":"+控制布尔(D.信息->完整目标.has_value())+"}"+主体对应+"}")};
+        }
+        if (const auto 缺项 = 当前_.接收认知.读取同源需求缺项(原消息键)) {
+            const auto& 结构 = *缺项->静态结构;
+            std::string 角色JSON = "[";
+            for (const auto& 项 : 结构.角色组) {
+                if (角色JSON.size() > 1) 角色JSON += ',';
+                const bool 未取得 = std::ranges::any_of(缺项->缺口组, [&](const auto& 缺口) {
+                    return 项.起始标量 == 项.结束标量 && 缺口.起始标量 == 项.起始标量 && 缺口.结束标量 == 项.结束标量;
+                });
+                角色JSON += "{\"position\":"+std::to_string(项.角色编号)
+                    +",\"role\":"+控制计数(static_cast<std::uint64_t>(项.参数))
+                    +",\"start\":"+控制计数(项.起始标量)+",\"end\":"+控制计数(项.结束标量)
+                    +",\"missing\":"+控制布尔(未取得)+"}";
+            }
+            角色JSON += ']';
+            return {S::已读取,std::make_shared<const std::string>("{\"status\":\"ready\",\"ingressSequence\":"
+                +控制计数(查询.入站序号)+",\"message\":"+控制编码(消息->消息节点)
+                +",\"text\":"+控制JSON字符串(消息->UTF8正文)
+                +",\"demandGap\":{\"mode\":"+控制编码(结构.所用构式)
+                +",\"sourceStart\":"+控制计数(缺项->起始标量)+",\"sourceEnd\":"+控制计数(缺项->结束标量)
+                +",\"sourcePath\":[],\"speaker\":"+控制编码(角色.信息->说话者)
+                +",\"addressee\":"+控制编码(角色.信息->受话者)
+                +",\"roles\":"+角色JSON+",\"meaning\":null,\"demand\":null}}")};
         }
         const auto 身份网 = 语言.读取接收身份含义(原消息键);
         if (身份网.状态 == A::前提已变化) return 出点(S::待采集,L"身份含义保护变化",身份网.状态);
