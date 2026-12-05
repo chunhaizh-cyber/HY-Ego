@@ -55,6 +55,7 @@ struct 字段询问本能运行服务::实现 final {
     新_存在类& 存在;新_特征类& 特征;新_动态类& 动态;概念_存在类& 存在概念;概念_特征类& 特征概念;
     新_语言类& 语言owner;新_自然语言世界树类& 语言世界;
     std::shared_ptr<const 新字段询问语言接口> 语言;
+    新_任务类* const 表达任务所有者;
     mutable std::mutex 锁;mutable std::condition_variable 空闲;
     mutable std::size_t 活动=0;bool 已关闭=false;
     std::optional<新字段询问登记配置> 配置;
@@ -117,7 +118,6 @@ namespace {
     case 新问题答案来源::自我写入: return 新字段询问答案来源::自我写入;
     default: throw std::logic_error("question answer source undefined");
     }
-    新_任务类* const 表达任务所有者;
 }
 }
 新字段询问答案读回 字段询问本能运行服务::读取执行问题答案(稳定编码 出站来源) const noexcept {
@@ -159,20 +159,6 @@ namespace {
         }
     } catch (...) { 工程异常终止(HY_EGO_WIDEN(__FILE__),__LINE__,L"取得执行问题答案",L"问题答案登记工程错误。"); }
 }
-新字段询问材料读回 字段询问本能运行服务::读取询问材料(const 方法参数场景& scene) const {
-    auto& s=*实现_;实现::租约 lease(s);
-    // 方案乙：窗口副本经外设场景标识对应外设对话框；副本须是该外设场景在现实世界的唯一副本。
-    const auto 对应=[&](稳定编码 外设场景,稳定编码 副本)->std::optional<std::pair<稳定编码,稳定编码>> {
-        const auto 现实=s.世界.查找现实交互场景(外设场景,s.配置->外设场景标识类型);
-        if (现实.状态!=新场景操作状态::无变化 || 现实.存在节点!=std::optional{副本}) { 字段询问运行核对行=__LINE__; return std::nullopt; }
-        const auto 外设=s.外设.按场景读取交互场景(外设场景);
-        if (!外设 || !外设->来源.定位.输出队列特征) { 字段询问运行核对行=__LINE__; return std::nullopt; }
-        return std::pair{外设->来源.定位.窗口节点,*外设->来源.定位.输出队列特征};
-    };
-    字段询问运行核对行=0;
-    // §6.6：受话者＝自我当前交互者，直接读取自我的交互者特征当前值（不经参数窄读）。
-    const auto 当前交互者=[&](稳定编码 自我)->std::optional<稳定编码> {
-        const auto E=s.存在.获取存在(自我);
 新方法建立结果 字段询问本能运行服务::确保窗口表达方法登记(
     const 新方法知识建立请求& 声明) noexcept {
     try {
@@ -266,6 +252,20 @@ namespace {
     return 结果;
 }
 
+新字段询问材料读回 字段询问本能运行服务::读取询问材料(const 方法参数场景& scene) const {
+    auto& s=*实现_;实现::租约 lease(s);
+    // 方案乙：窗口副本经外设场景标识对应外设对话框；副本须是该外设场景在现实世界的唯一副本。
+    const auto 对应=[&](稳定编码 外设场景,稳定编码 副本)->std::optional<std::pair<稳定编码,稳定编码>> {
+        const auto 现实=s.世界.查找现实交互场景(外设场景,s.配置->外设场景标识类型);
+        if (现实.状态!=新场景操作状态::无变化 || 现实.存在节点!=std::optional{副本}) { 字段询问运行核对行=__LINE__; return std::nullopt; }
+        const auto 外设=s.外设.按场景读取交互场景(外设场景);
+        if (!外设 || !外设->来源.定位.输出队列特征) { 字段询问运行核对行=__LINE__; return std::nullopt; }
+        return std::pair{外设->来源.定位.窗口节点,*外设->来源.定位.输出队列特征};
+    };
+    字段询问运行核对行=0;
+    // §6.6：受话者＝自我当前交互者，直接读取自我的交互者特征当前值（不经参数窄读）。
+    const auto 当前交互者=[&](稳定编码 自我)->std::optional<稳定编码> {
+        const auto E=s.存在.获取存在(自我);
         if (!E) return std::nullopt;
         for (const auto f:E->特征节点组) {
             const auto F=s.特征.获取特征(f);
