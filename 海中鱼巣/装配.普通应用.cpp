@@ -4727,12 +4727,17 @@ std::vector<含义网模式种子> 解码含义网模式种子(const std::string
                 要求(static_cast<bool>(字段 >> 编号 >> 角色));
                 if (命令 == "网原文") 网.内容项组.push_back({编号,新模板原文槽{std::move(角色)}});
                 else 网.内容项组.push_back({编号,新模板子含义槽{std::move(角色)}});
-            } else if (命令 == "网同一") {
+            } else if (命令 == "网同一" || 命令 == "网类属") {
                 std::int64_t 编号;
                 std::string 主体, 对象;
                 要求(static_cast<bool>(字段 >> 编号 >> 主体 >> 对象));
-                网.内容项组.push_back({编号,新静态含义单元{新模板局部指称{std::move(主体)},
-                    新同一指认谓项{新模板局部指称{std::move(对象)}}}});
+                using 谓项类型 = decltype(新静态含义单元::谓项);
+                新模板局部指称 右项{std::move(对象)};
+                auto 谓项 = 命令 == "网同一"
+                    ? 谓项类型{新同一指认谓项{std::move(右项)}}
+                    : 谓项类型{新概念归属谓项{std::move(右项)}};
+                网.内容项组.push_back({编号,新静态含义单元{
+                    新模板局部指称{std::move(主体)},std::move(谓项)}});
             } else if (命令 == "网关系") {
                 std::int64_t 编号;
                 std::string 自键;
