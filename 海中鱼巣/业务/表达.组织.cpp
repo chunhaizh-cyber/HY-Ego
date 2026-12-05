@@ -59,15 +59,16 @@ bool 核配对边界(std::string_view 文面, const std::optional<新表达槽�
     return 槽;
 }
 
-bool 语法角色出现符合(const 新语言表达模式信息& 正式, std::span<const 表达槽出现> 出现组) {
+bool 语法角色出现符合(const 新语言表达模式信息& 正式, std::span<const 表达槽出现> 出现组,
+    const std::set<std::string_view>& 缺失角色 = {}) {
     const auto& 模式=正式.定义;
     std::map<std::string,std::size_t> 次数;
     for (const auto& 出现 : 出现组) {
-        if (!出现.字节长度) continue;
         const auto& 项=模式.组成项组.at(出现.模式项);
         const auto 映射=std::ranges::find(模式.映射组,项.槽位字母,&新语言槽位含义映射::槽位字母);
         if (映射==模式.映射组.end()) throw std::logic_error("formal grammar role mapping missing");
-        ++次数[映射->含义角色局部编号];
+        if (出现.字节长度 || 缺失角色.contains(映射->含义角色局部编号))
+            ++次数[映射->含义角色局部编号];
     }
     return std::ranges::all_of(正式.可执行语法,[&](const auto& 约束) {
         const auto n=次数[约束.局部角色];
@@ -196,22 +197,16 @@ bool 语法角色出现符合(const 新语言表达模式信息& 正式, std::sp
         if (结果.状态 != S::已完成) return 结果;
         std::erase_if(结果.候选组, [&](const auto& 候选) {
             const auto 材料 = 绑定正式模式局部角色(正式.定义, 候选.材料);
-            if (!材料 || std::ranges::none_of(*材料, [](const auto& 项){ return !项.second.empty(); })) return true;
-            std::optional<std::string_view> 缺项;
-            for (const auto& [角色, 字面] : *材料) {
-                if (!字面.empty() || !必需文面角色.contains(角色)) continue;
-                if (缺项) return true;
-                缺项 = 角色;
+            if (!材料) return true;
+            std::set<std::string_view> 缺项;
+            bool 有必需材料 = false;
+            for (const auto& 角色 : 必需文面角色) {
+                const auto 项 = 材料->find(角色);
+                if (项 != 材料->end() && !项->second.empty()) 有必需材料 = true;
+                else 缺项.insert(角色);
             }
-            if (!缺项) return true;
-            auto 复核出现 = 候选.出现组;
-            for (auto& 出现 : 复核出现) {
-                const auto& 槽 = 定义.组成项组.at(出现.模式项).槽位字母;
-                const auto 映射 = std::ranges::find(定义.映射组, 槽, &新语言槽位含义映射::槽位字母);
-                if (映射->含义角色局部编号 == *缺项 && !出现.字节长度)
-                    出现.字节长度 = 1; // 只复核该槽位按模式应出现的次数，不回写原文范围。
-            }
-            return !语法角色出现符合(正式, 复核出现);
+            // 复核模式允许的角色次数，缺项的原文区间仍保持零长度。
+            return !有必需材料 || 缺项.empty() || !语法角色出现符合(正式, 候选.出现组, 缺项);
         });
         return 结果;
     } catch (const std::bad_alloc&) {
