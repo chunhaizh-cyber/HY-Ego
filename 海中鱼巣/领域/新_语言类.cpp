@@ -9618,7 +9618,7 @@ std::optional<接收身份网投影> 解码接收身份网(const 新接收统一
 }
 
 新接收统一含义结果 读取接收统一含义已加锁(
-    const 新接收认知来源键& 来源, bool 待决=false, bool 身份自述=false) {
+    const 新接收认知来源键& 来源, bool 待决=false, std::optional<bool> 身份自述=false) {
     const auto U=查采用源已加锁(来源,待决 ? U键::待决来源消息 : U键::来源消息);
     if(!U) return {采用状态::未找到};
     组织读取现场 现场;
@@ -9643,7 +9643,7 @@ std::optional<接收身份网投影> 解码接收身份网(const 新接收统一
     } else {
         const bool 是身份 = 解码接收身份网(信息).has_value();
         组织要求(是身份 || 解码接收需求网(信息).has_value());
-        if (是身份 != 身份自述) return {采用状态::未找到};
+        if (身份自述 && 是身份 != *身份自述) return {采用状态::未找到};
     }
     auto 保护=现场.保护();
     复核采用保护(保护);
@@ -9672,6 +9672,17 @@ std::optional<接收身份网投影> 解码接收身份网(const 新接收统一
             return {采用状态::输入拒绝};
         std::lock_guard 锁(新语言互斥);
         return 读取接收统一含义已加锁(来源, false, true);
+    } catch (采用状态 状态) { return {状态}; }
+    catch (const std::bad_alloc&) { return {采用状态::资源失败}; }
+    catch (const std::length_error&) { return {采用状态::资源失败}; }
+}
+
+新接收统一含义结果 新_语言类::读取正式接收统一含义(const 新接收认知来源键& 来源) const {
+    try {
+        if (!有效(来源.接收消息节点) || 来源.原文起点 != 0 || !来源.原文终点 || !来源.根出现路径.empty())
+            return {采用状态::输入拒绝};
+        std::lock_guard 锁(新语言互斥);
+        return 读取接收统一含义已加锁(来源, false, std::nullopt);
     } catch (采用状态 状态) { return {状态}; }
     catch (const std::bad_alloc&) { return {采用状态::资源失败}; }
     catch (const std::length_error&) { return {采用状态::资源失败}; }
