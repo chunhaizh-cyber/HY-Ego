@@ -4468,6 +4468,7 @@ struct 含义网模式种子 final {
     std::string 版本;
     新语言结构概念定义 结构;
     新语言表达模式定义 模式;
+    std::vector<新语言语法规则定义> 语法组;
 };
 std::vector<含义网模式种子> 解码含义网模式种子(const std::string& 原文) {
     if (!新_语言类::严格UTF8字节串有效(原文) || 原文.find('\0') != std::string::npos)
@@ -4510,6 +4511,10 @@ std::vector<含义网模式种子> 解码含义网模式种子(const std::string
                 std::string 用途;
                 要求(static_cast<bool>(字段 >> 编号 >> 用途) && 用途 == "陈述");
                 网.顶层项组.push_back({{},新表达用途::陈述,编号});
+            } else if (命令 == "网存在角色") {
+                std::string 角色;
+                要求(static_cast<bool>(字段 >> 角色));
+                当前->结构.含义角色组.push_back({角色,K::领域对象引用,R::主体,{C::存在},true});
             } else if (命令 == "网原文") {
                 std::int64_t 编号;
                 std::string 角色;
@@ -4524,8 +4529,7 @@ std::vector<含义网模式种子> 解码含义网模式种子(const std::string
                 if (态度名 == "理解") 算子.态度种类 = 新态度种类::理解;
                 else if (态度名 == "知道") 算子.态度种类 = 新态度种类::知道;
                 else 要求(false);
-                要求(来源 == "说话者");
-                算子.角色组.push_back({角色名, 新规则角色变量{新组织绑定角色::说话者}});
+                算子.角色组.push_back({角色名, 新模板局部指称{std::move(来源)}});
                 算子.内容引用组.push_back(子项);
                 网.内容项组.push_back({编号,std::move(算子)});
             } else if (命令 == "网否定") {
@@ -4534,6 +4538,17 @@ std::vector<含义网模式种子> 解码含义网模式种子(const std::string
                 新内容算子 算子{新内容算子种类::否定};
                 算子.内容引用组.push_back(子项);
                 网.内容项组.push_back({编号,std::move(算子)});
+            } else if (命令 == "网按角色出现数") {
+                新语言语法规则定义 规则;
+                新语法角色出现数约束 约束;
+                要求(static_cast<bool>(字段 >> 规则.编号 >> 约束.局部角色 >> 约束.最少 >> 约束.最多));
+                要求(约束.最少 >= 0 && 约束.最少 <= 约束.最多);
+                规则.种类 = 新语言语法种类::一致;
+                规则.条件 = "局部角色出现数";
+                规则.结果文本 = "出现数须在声明区间内";
+                规则.角色出现数 = std::move(约束);
+                当前->模式.适用语法编号组.push_back(规则.编号);
+                当前->语法组.push_back(std::move(规则));
             } else if (命令 == "网槽界") {
                 std::string 槽名, 左, 右;
                 要求(static_cast<bool>(字段 >> 槽名 >> 左 >> 右));
@@ -4565,8 +4580,18 @@ void 核验已登记含义网模式(const 普通应用上下文& 当前, const s
     const auto 模式组 = 世界.语言服务.枚举全部表达模式(*当前.中文语言节点, 世界.词服务, true);
     if (模式组.状态 == K::工程未完成 || 模式组.状态 == K::额度不足) throw std::bad_alloc{};
     if (模式组.状态 != K::已完成) throw std::logic_error("meaning template mode readback failed");
+    const auto 语法组 = 世界.语言服务.枚举全部语法规则(*当前.中文语言节点);
+    if (语法组.状态 == K::工程未完成 || 语法组.状态 == K::额度不足) throw std::bad_alloc{};
+    if (语法组.状态 != K::已完成) throw std::logic_error("meaning template grammar readback failed");
     std::set<std::pair<std::string,std::string>> 种子键;
     for (const auto& 种子 : 种子组) {
+        for (const auto& 规则 : 种子.语法组) {
+            const auto 已读 = std::ranges::find_if(语法组.信息组,[&](const auto& 项) {
+                return 项.定义.编号==规则.编号 && 项.种子版本==种子.版本;
+            });
+            if (已读==语法组.信息组.end() || 已读->定义!=规则)
+                throw std::logic_error("meaning template grammar readback differs");
+        }
         if (!种子键.emplace(种子.模式.模式标识,种子.版本).second)
             throw std::logic_error("meaning template seed mode duplicated");
         const auto 同键 = [&](const auto& 模式) {
@@ -6195,6 +6220,11 @@ void 推进普通应用表达任务(普通应用上下文& 当前,稳定编码 T
                     throw std::logic_error("inbound identity expression mode registration failed");
             }
             for (const auto& 种子 : 含义网模式) {
+                for (const auto& 规则 : 种子.语法组) {
+                    const auto 语法 = 世界.语言服务.建立或取得语法规则(中文,规则,种子.版本);
+                    if (语法.状态 != 新语言知识状态::已完成 || !语法.信息 || 语法.信息->定义 != 规则)
+                        throw std::logic_error("meaning template executable grammar unavailable");
+                }
                 const auto 登记 = 世界.语言服务.建立或取得结构概念(种子.结构,种子.版本);
                 if (登记.状态 != 新语言知识状态::已完成 || !登记.信息
                     || 登记.信息->定义 != 种子.结构)

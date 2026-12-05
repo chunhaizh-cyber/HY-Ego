@@ -28,11 +28,23 @@ std::optional<表达槽取材> 绑定正式模式局部角色(const 新语言表
 
 using 组织角色绑定 = std::map<新组织绑定角色,新绑定指称>;
 using 组织步骤绑定 = std::map<std::int64_t,新绑定指称>;
-using 组织原文绑定 = std::map<std::string,新原始语言材料引用>;
+struct 正式强类型角色取材 final {
+    新语言知识角色类别 类别;
+    std::variant<新绑定指称,新类型化表达值,新原始语言材料引用,
+        std::reference_wrapper<const 新语言含义网>> 材料;
+    std::vector<新含义原文范围> 原文出现组;
+};
+using 正式模板角色取材组 = std::map<std::string,正式强类型角色取材,std::less<>>;
+bool 正式模板角色材料符合(const 新语言结构含义角色&, const 正式强类型角色取材&);
+struct 正式模板绑定 final {
+    std::span<const 新语言结构含义角色> 角色声明组;
+    正式模板角色取材组 取材组;
+    std::optional<稳定编码> 所属语言场景;
+};
 std::optional<新语言含义网> 实例化表达含义网(const 新语言含义网&,
     const 组织角色绑定&, const 组织步骤绑定&,
     const std::optional<新特征值谓项::关系签名>& = std::nullopt,
-    const 组织原文绑定& = {});
+    const 正式模板绑定& = {});
 
 // 只读；成文参数完全不参与组织条件、取材和模板绑定。工程故障向调用者上送。
 新表达结构组织结果 组织具体表达结构(const 正式表达需求&,const 新_语言类&,

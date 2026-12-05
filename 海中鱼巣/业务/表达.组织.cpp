@@ -178,13 +178,150 @@ std::optional<表达槽取材> 绑定正式模式局部角色(const 新语言表
     return 角色材料;
 }
 
-// 表达路径负责取材。这里只把正式角色、类型、原文和关系单位代入数据模板。
+bool 正式模板角色材料符合(const 新语言结构含义角色& 角色, const 正式强类型角色取材& 材料) {
+    using C = 新语言知识角色类别;
+    using K = 新语言知识角色种类;
+    using D = 新指称类别;
+    if (std::ranges::find(角色.允许类别组, 材料.类别) == 角色.允许类别组.end()) return false;
+    if (!std::ranges::all_of(材料.原文出现组, [](const auto& 区间) {
+        return 区间.起始 >= 0 && 区间.长度 > 0
+            && 区间.起始 <= (std::numeric_limits<std::int64_t>::max)() - 区间.长度;
+    })) return false;
+    if (const auto* 指称 = std::get_if<新绑定指称>(&材料.材料)) {
+        if (!有效(指称->节点)) return false;
+        switch (材料.类别) {
+        case C::存在: return 角色.种类 == K::领域对象引用 && 指称->类别 == D::存在;
+        case C::正式信息节点:
+            return 角色.种类 == K::领域对象引用 && 指称->类别 == D::正式信息 && 有效(指称->范围概念);
+        case C::存在概念: case C::特征概念:
+            return 角色.种类 == K::概念引用 && 指称->类别 == D::概念;
+        case C::正式特征类型: case C::I64标量特征类型:
+            return 角色.种类 == K::特征类型引用 && 指称->类别 == D::特征类型;
+        default: return false;
+        }
+    }
+    if (const auto* 值 = std::get_if<新类型化表达值>(&材料.材料)) {
+        return 角色.种类 == K::准确值 && 有效(值->类型)
+            && std::holds_alternative<std::int64_t>(值->准确值)
+            && ((材料.类别 == C::I64标量 && 有效(值->单位)) || 材料.类别 == C::十进制整数);
+    }
+    if (角色.种类 != K::子含义引用 || 材料.类别 != C::子含义) return false;
+    if (const auto* 原文 = std::get_if<新原始语言材料引用>(&材料.材料)) return 有效(原文->范围节点);
+    return std::holds_alternative<std::reference_wrapper<const 新语言含义网>>(材料.材料);
+}
+
+namespace {
+// 子网只带自己的正式来源。重新安置内容索引，跨场景和自由局部角色留待有显式作用域映射时接通。
+std::optional<std::vector<新含义内容项>> 拼合闭合子网(const 新语言含义网& 子网,
+    std::optional<稳定编码> 场景, std::int64_t 接入编号, std::int64_t& 最大,
+    const std::vector<新含义原文范围>& 外层出现) {
+    if (!场景 || 子网.所属语言场景 != 场景 || 子网.顶层项组.size() != 1
+        || 子网.顶层项组.front().表达用途 != 新表达用途::陈述) return {};
+    核验含义网结构(子网);
+    const auto 根 = 子网.顶层项组.front().内容引用;
+    std::map<std::int64_t,std::int64_t> 编号{{根,接入编号}};
+    for (const auto& 项 : 子网.内容项组) {
+        if (项.编号 == 根) continue;
+        if (最大 == (std::numeric_limits<std::int64_t>::max)()) throw std::length_error("meaning content IDs exhausted");
+        编号.emplace(项.编号,++最大);
+    }
+    const auto 改内容编号 = [&](std::int64_t& 编码) {
+        const auto 对应 = 编号.find(编码);
+        if (对应 == 编号.end()) return false;
+        编码 = 对应->second;
+        return true;
+    };
+    const auto 改指称 = [&](新表达指称& 指称) {
+        if (auto* 名称 = std::get_if<新名称描述指称>(&指称))
+            return !名称->描述内容 || 改内容编号(*名称->描述内容);
+        if (const auto* 指代 = std::get_if<新指代实例引用>(&指称))
+            return !指代->网内编号;
+        return std::holds_alternative<新绑定指称>(指称) || std::holds_alternative<新类型化表达值>(指称)
+            || std::holds_alternative<新明确未知>(指称);
+    };
+    const auto 改可选 = [&](std::optional<新表达指称>& x) { return !x || 改指称(*x); };
+    const auto 改值 = [&](新表达特征值& 值) {
+        auto* 指称 = std::get_if<新表达指称>(&值);
+        return !指称 || 改指称(*指称);
+    };
+    const auto 改角色 = [&](auto& 角色) {
+        return std::ranges::all_of(角色,[&](auto& 项) { return 改指称(项.指称); });
+    };
+    auto 结果 = 子网.内容项组;
+    for (auto& 项 : 结果) {
+        if (!改内容编号(项.编号) || !改角色(项.角色映射)) return {};
+        const bool 合格 = std::visit([&](auto& x) {
+            using T = std::decay_t<decltype(x)>;
+            if constexpr (std::is_same_v<T,新静态含义单元>) {
+                return 改指称(x.主体) && 改可选(x.时间) && 改可选(x.范围)
+                    && std::visit([&](auto& p) {
+                        using P = std::decay_t<decltype(p)>;
+                        if constexpr (std::is_same_v<P,新特征值谓项>) return 改指称(p.特征类型) && 改值(p.值);
+                        else if constexpr (std::is_same_v<P,新概念归属谓项>) return 改指称(p.概念);
+                        else return 改指称(p.另一指称);
+                    }, x.谓项);
+            } else if constexpr (std::is_same_v<T,新内容算子>) {
+                return x.共享角色映射.empty() && x.态度种类 != 新态度种类::询问
+                    && x.种类 != 新内容算子种类::量化 && 改角色(x.角色组)
+                    && std::ranges::all_of(x.内容引用组,改内容编号);
+            } else if constexpr (std::is_same_v<T,新篇章组合>) {
+                return std::ranges::all_of(x.有序子项组,改内容编号);
+            } else if constexpr (std::is_same_v<T,新事件含义单元>) {
+                if (x.动作发生 && (!改可选(x.动作发生->主体) || !改角色(x.动作发生->对象角色组))) return false;
+                if (x.状态变化) {
+                    auto& s = *x.状态变化;
+                    if (!改指称(s.对象) || !改可选(s.时间) || (s.前值 && !改值(*s.前值))
+                        || (s.后值或方向 && !改值(*s.后值或方向))) return false;
+                }
+                return !x.关联主张 || (改内容编号(x.关联主张->动作发生引用)
+                    && 改内容编号(x.关联主张->状态变化引用));
+            }
+            return std::is_same_v<T,新原始语言材料引用>;
+        },项.内容);
+        if (!合格) return {};
+        if (项.编号 == 接入编号) {
+            for (const auto& 区间 : 外层出现)
+                if (std::ranges::find(项.原文范围组,区间) == 项.原文范围组.end()) 项.原文范围组.push_back(区间);
+        }
+    }
+    return 结果;
+}
+} // namespace
+
+// 表达路径负责取材。这里只把正式材料代入数据模板。
 std::optional<新语言含义网> 实例化表达含义网(const 新语言含义网& 模板,
     const 组织角色绑定& 角色, const 组织步骤绑定& 步骤,
-    const std::optional<新特征值谓项::关系签名>& 关系, const 组织原文绑定& 原文) {
+    const std::optional<新特征值谓项::关系签名>& 关系, const 正式模板绑定& 正式) {
     auto 网 = 模板;
+    if (正式.所属语言场景) {
+        if (网.所属语言场景 && 网.所属语言场景 != 正式.所属语言场景) return {};
+        网.所属语言场景 = 正式.所属语言场景;
+    }
+    for (const auto& 声明 : 正式.角色声明组) {
+        const auto 材料 = 正式.取材组.find(声明.局部编号);
+        if (材料 == 正式.取材组.end()) {
+            if (!声明.可选) return {};
+        } else if (!正式模板角色材料符合(声明,材料->second)) return {};
+    }
+    for (const auto& [角色名,材料] : 正式.取材组) {
+        (void)材料;
+        if (std::ranges::find(正式.角色声明组,角色名,&新语言结构含义角色::局部编号)
+            == 正式.角色声明组.end()) return {};
+    }
+    std::vector<新含义内容项> 已拼子项;
+    std::int64_t 最大 = -1;
+    for (const auto& 项 : 网.内容项组) 最大 = (std::max)(最大,项.编号);
+    std::vector<新含义原文范围>* 当前位置 = nullptr;
     const auto 绑定 = [&](新表达指称& 位置) {
-        if (const auto* 变量 = std::get_if<新规则角色变量>(&位置)) {
+        if (const auto* 局部 = std::get_if<新模板局部指称>(&位置)) {
+            const auto 材料 = 正式.取材组.find(局部->局部角色);
+            if (材料 == 正式.取材组.end()) return false;
+            if (const auto* 指称 = std::get_if<新绑定指称>(&材料->second.材料)) 位置 = *指称;
+            else if (const auto* 值 = std::get_if<新类型化表达值>(&材料->second.材料)) 位置 = *值;
+            else return false;
+            for (const auto& 区间 : 材料->second.原文出现组)
+                if (std::ranges::find(*当前位置,区间) == 当前位置->end()) 当前位置->push_back(区间);
+        } else if (const auto* 变量 = std::get_if<新规则角色变量>(&位置)) {
             const auto 材料 = 角色.find(变量->角色);
             if (材料 == 角色.end() || !有效(材料->second.节点)) return false;
             位置 = 材料->second;
@@ -206,15 +343,40 @@ std::optional<新语言含义网> 实例化表达含义网(const 新语言含义
     };
     const auto 绑值 = [&](新表达特征值& 值) {
         auto* 位置 = std::get_if<新表达指称>(&值);
-        return !位置 || 绑定(*位置);
+        if (!位置) return true;
+        if (!绑定(*位置)) return false;
+        if (const auto* 准确值 = std::get_if<新类型化表达值>(位置)) {
+            auto 已绑定值 = *准确值;
+            值 = std::move(已绑定值);
+        }
+        return true;
     };
 
     bool 已绑定关系 = false;
     for (auto& 项 : 网.内容项组) {
+        当前位置 = &项.原文范围组;
         if (const auto* 槽 = std::get_if<新模板原文槽>(&项.内容)) {
-            const auto 取材 = 原文.find(槽->局部角色);
-            if (取材 == 原文.end() || !有效(取材->second.范围节点)) return {};
-            项.内容 = 取材->second;
+            const auto 取材 = 正式.取材组.find(槽->局部角色);
+            if (取材 == 正式.取材组.end()) return {};
+            const auto* 原文 = std::get_if<新原始语言材料引用>(&取材->second.材料);
+            if (!原文) return {};
+            项.内容 = *原文;
+            项.原文范围组 = 取材->second.原文出现组;
+        } else if (const auto* 槽 = std::get_if<新模板子含义槽>(&项.内容)) {
+            const auto 取材 = 正式.取材组.find(槽->局部角色);
+            if (取材 == 正式.取材组.end()) return {};
+            const auto* 子网 = std::get_if<std::reference_wrapper<const 新语言含义网>>(&取材->second.材料);
+            if (!子网) return {};
+            auto 子项 = 拼合闭合子网(子网->get(),网.所属语言场景,项.编号,最大,取材->second.原文出现组);
+            if (!子项) return {};
+            const auto 根 = std::ranges::find(*子项,项.编号,&新含义内容项::编号);
+            if (根 == 子项->end()) throw std::logic_error("meaning subtree root is not closed");
+            // 子网结构保留自己的局部角色。当前闭合合同没有跨网角色别名。
+            if (!项.角色映射.empty()) return {};
+            项 = std::move(*根);
+            子项->erase(根);
+            for (auto& 子 : *子项) 已拼子项.push_back(std::move(子));
+            continue;
         }
         if (!绑角色组(项.角色映射)) return {};
         const bool 完备 = std::visit([&](auto& 内容) {
@@ -255,6 +417,7 @@ std::optional<新语言含义网> 实例化表达含义网(const 新语言含义
         if (!完备) return {};
     }
     if (关系 && !已绑定关系) return {};
+    for (auto& 项 : 已拼子项) 网.内容项组.push_back(std::move(项));
     // 内容引用、组合及询问局部作用域由原模板决定，成品走同一闭包核验。
     核验含义网结构(网);
     return 网;
@@ -448,20 +611,22 @@ namespace {
         if (解释状态 == S::资源失败 || 角色状态 == S::资源失败) return {S::资源失败};
         if (解释状态 != S::已完成 || 角色状态 != S::已完成) return {S::前提已变化};
 
-        auto 网 = std::move(内容.网);
-        网.身份.reset();
-        const auto 根 = 网.顶层项组.front().内容引用;
-        const auto 最大 = std::ranges::max_element(网.内容项组, {}, &新含义内容项::编号)->编号;
-        if (最大 == std::numeric_limits<std::int64_t>::max()) return {S::资源失败};
-        const auto 态度编号 = 最大+1;
+        using C = 新语言知识角色类别;
+        using K = 新语言知识角色种类;
+        using R = 新语言知识参数角色;
+        const std::array 声明{新语言结构含义角色{"内容",K::子含义引用,R::目标内容,{C::子含义}}};
         新内容算子 理解{新内容算子种类::态度};
         理解.态度种类 = 新态度种类::理解;
         理解.角色组.push_back({"持有者", 新绑定指称{新指称类别::存在, 自我}});
-        理解.内容引用组.push_back(根);
-        网.内容项组.push_back({态度编号, std::move(理解)});
-        网.顶层项组.front() = {{}, 新表达用途::陈述, 态度编号};
-        核验含义网结构(网);
-        return {S::已完成, 新认知表达组织信息{std::move(网), 来源.接收消息节点, 内容.节点, 内容.语言,
+        理解.内容引用组.push_back(0);
+        新语言含义网 模板;
+        模板.顶层项组.push_back({{},新表达用途::陈述,1});
+        模板.内容项组.push_back({0,新模板子含义槽{"内容"}});
+        模板.内容项组.push_back({1,std::move(理解)});
+        auto 网 = 实例化表达含义网(模板, {}, {}, std::nullopt,
+            {声明,{{"内容",{C::子含义,std::cref(内容.网)}}},内容.网.所属语言场景});
+        if (!网) return {S::未支持};
+        return {S::已完成, 新认知表达组织信息{std::move(*网), 来源.接收消息节点, 内容.节点, 内容.语言,
             std::move(原文.信息->固定UTF8原文)}};
     } catch (const std::bad_alloc&) {
         return {S::资源失败};

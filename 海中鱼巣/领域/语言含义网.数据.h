@@ -48,8 +48,12 @@ struct 新规则角色变量 final {
     新组织绑定角色 角色=新组织绑定角色::需求D;
     friend bool operator==(const 新规则角色变量&,const 新规则角色变量&)=default;
 };
+struct 新模板局部指称 final {
+    std::string 局部角色;
+    friend bool operator==(const 新模板局部指称&, const 新模板局部指称&) = default;
+};
 using 新表达指称=std::variant<新绑定指称,新指代实例引用,新疑问代词实例,新名称描述指称,
-    新类型化表达值,新匿名表达对象,新明确未知,新规则角色变量>;
+    新类型化表达值,新匿名表达对象,新明确未知,新规则角色变量,新模板局部指称>;
 enum class 新表达方向 : std::uint8_t { 增加=1, 减少 };
 struct 新表达值域 final {
     稳定编码 值域概念{};
@@ -148,6 +152,10 @@ struct 新模板原文槽 final {
     std::string 局部角色;
     friend bool operator==(const 新模板原文槽&, const 新模板原文槽&) = default;
 };
+struct 新模板子含义槽 final {
+    std::string 局部角色;
+    friend bool operator==(const 新模板子含义槽&, const 新模板子含义槽&) = default;
+};
 struct 新含义原文范围 final {
     std::int64_t 起始=0,长度=0;
     friend bool operator==(const 新含义原文范围&,const 新含义原文范围&)=default;
@@ -155,7 +163,7 @@ struct 新含义原文范围 final {
 struct 新含义内容项 final {
     std::int64_t 编号=0;
     std::variant<新静态含义单元,新事件含义单元,新内容算子,新篇章组合,新跨场景含义引用,新招呼含义单元,
-        新原始语言材料引用,新模板原文槽> 内容;
+        新原始语言材料引用,新模板原文槽,新模板子含义槽> 内容;
     std::vector<新含义原文范围> 原文范围组; std::vector<稳定编码> 所用知识组;
     std::vector<新含义具名角色> 角色映射;
     friend bool operator==(const 新含义内容项&,const 新含义内容项&)=default;
@@ -207,6 +215,7 @@ inline void 核验含义网结构(const 新语言含义网& 网,bool 模板=fals
             else 要求(有效(x.待求类型概念) && !x.类型取材步骤);
         }
         else if constexpr(std::is_same_v<T,新规则角色变量>)要求(模板);
+        else if constexpr(std::is_same_v<T,新模板局部指称>)要求(模板 && !x.局部角色.empty());
         else if constexpr(std::is_same_v<T,新名称描述指称>){要求(!x.名称.empty()||x.描述内容);if(x.描述内容)检查(*x.描述内容,询问,false);}
         else if constexpr(std::is_same_v<T,新匿名表达对象>)要求(x.网内编号>=0&&有效(x.范围概念));
         else if constexpr(std::is_same_v<T,新类型化表达值>)要求(有效(x.类型));
@@ -273,6 +282,7 @@ inline void 核验含义网结构(const 新语言含义网& 网,bool 模板=fals
                         if (const auto* 绑定=std::get_if<新绑定指称>(&持有者))
                             要求(绑定->类别==新指称类别::存在);
                         else 要求(std::holds_alternative<新规则角色变量>(持有者)
+                            || std::holds_alternative<新模板局部指称>(持有者)
                             || std::holds_alternative<新指代实例引用>(持有者)
                             || std::holds_alternative<新疑问代词实例>(持有者));
                         if (网.顶层项组.front().表达用途==新表达用途::疑问)
@@ -321,6 +331,9 @@ inline void 核验含义网结构(const 新语言含义网& 网,bool 模板=fals
                 要求(!模板&&直接认知内容&&有效(x.范围节点)&&i.角色映射.empty());
             } else if constexpr(std::is_same_v<T,新模板原文槽>){
                 要求(模板 && 直接认知内容 && !x.局部角色.empty()
+                    && i.角色映射.empty() && i.原文范围组.empty());
+            } else if constexpr(std::is_same_v<T,新模板子含义槽>){
+                要求(模板 && id!=根项 && !x.局部角色.empty()
                     && i.角色映射.empty() && i.原文范围组.empty());
             } else if constexpr(std::is_same_v<T,新招呼含义单元>){
                 要求(id==根项&&x.种类>=新招呼种类::发起&&x.种类<=新招呼种类::结束&&i.角色映射.empty());

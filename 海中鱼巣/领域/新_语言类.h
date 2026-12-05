@@ -521,11 +521,17 @@ struct 新语言表达模式列表结果 final {
     std::vector<稳定编码> 受阻节点组;
 };
 
+struct 新语法角色出现数约束 final {
+    std::string 局部角色;
+    std::int64_t 最少{}, 最多{};
+    friend bool operator==(const 新语法角色出现数约束&, const 新语法角色出现数约束&) = default;
+};
 struct 新语言语法规则定义 final {
     std::string 编号; // H-ORD-01
     新语言语法种类 种类 = 新语言语法种类::语序;
     std::string 条件;
     std::string 结果文本;
+    std::optional<新语法角色出现数约束> 角色出现数;
     friend bool operator==(const 新语言语法规则定义&,
         const 新语言语法规则定义&) = default;
 };
@@ -544,6 +550,7 @@ struct 新语言语法规则结果 final {
 struct 新语言语法规则列表结果 final {
     新语言知识状态 状态 = 新语言知识状态::输入拒绝;
     std::vector<新语言语法规则信息> 信息组;
+    std::vector<基础联合节点快照> 完整保护;
 };
 
 struct 新语言量词搭配信息 final {

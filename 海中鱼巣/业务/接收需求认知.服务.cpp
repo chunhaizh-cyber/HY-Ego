@@ -418,6 +418,10 @@ struct 已读含义网模式 final {
     新语言表达模式定义 文面;
     std::string 原文槽;
     std::vector<基础联合节点快照> 保护;
+    std::vector<新语言结构含义角色> 角色声明;
+    std::string 说话角色;
+    std::vector<新语法角色出现数约束> 语法约束;
+    bool 语法可执行 = true;
 };
 
 std::vector<已读含义网模式> 读取原文槽模式(认知依赖& d, 稳定编码 语言, std::stop_token 停止) {
@@ -432,6 +436,7 @@ std::vector<已读含义网模式> 读取原文槽模式(认知依赖& d, 稳定
     const auto 模式组 = d.语言.枚举全部表达模式(语言, d.词, true);
     if (模式组.状态 == K::未找到) return {};
     核知识(模式组.状态);
+    std::optional<新语言语法规则列表结果> 语法组;
     std::vector<已读含义网模式> 结果;
     for (const auto& 模式 : 模式组.信息组) {
         检查认知停止(停止);
@@ -441,7 +446,6 @@ std::vector<已读含义网模式> 读取原文槽模式(认知依赖& d, 稳定
         const auto& 定义 = 结构.信息->定义;
         if (!定义.含义网模板 || 定义.种类 != 新语言结构信息种类::认知态度
             || 定义.含义网模板->顶层项组.front().表达用途 != 新表达用途::陈述
-            || !模式.定义.适用语法编号组.empty()
             || !模式.定义.修饰槽标识组.empty()) continue;
         const 新模板原文槽* 原文槽 = nullptr;
         bool 多槽 = false;
@@ -458,6 +462,13 @@ std::vector<已读含义网模式> 读取原文槽模式(认知依赖& d, 稳定
         if (映射 == 映射组.end()) continue;
         已读含义网模式 读{*定义.含义网模板, 原文槽->局部角色, 模式.节点,
             模式.定义, 映射->槽位字母};
+        for (const auto& 角色 : 定义.含义角色组) {
+            if (角色.参数角色 != 新语言知识参数角色::主体 || 角色.种类 != 新语言知识角色种类::领域对象引用
+                || std::ranges::find(角色.允许类别组,新语言知识角色类别::存在) == 角色.允许类别组.end()) continue;
+            if (!读.说话角色.empty()) { 读.说话角色.clear(); break; }
+            读.说话角色 = 角色.局部编号;
+        }
+        if (读.说话角色.empty()) continue;
         bool 已过内容 = false, 有效模式 = true;
         std::vector<基础联合节点快照> 角色保护;
         for (const auto& 项 : 模式.定义.组成项组) {
@@ -499,6 +510,20 @@ std::vector<已读含义网模式> 读取原文槽模式(认知依赖& d, 稳定
         并保护(角色保护, 结构.完整保护);
         并保护(角色保护, 结构复读.完整保护);
         读.保护 = std::move(角色保护);
+        读.角色声明 = 定义.含义角色组;
+        if (!模式.定义.适用语法编号组.empty()) {
+            if (!语法组) 语法组 = d.语言.枚举全部语法规则(语言);
+            核知识(语法组->状态);
+            for (const auto& 编号 : 模式.定义.适用语法编号组) {
+                const auto 规则 = std::ranges::find_if(语法组->信息组,[&](const auto& 项) {
+                    return 项.定义.编号 == 编号 && 项.种子版本 == 模式.种子版本;
+                });
+                if (规则 == 语法组->信息组.end()) 漂移();
+                if (!规则->定义.角色出现数) { 读.语法可执行 = false; break; }
+                读.语法约束.push_back(*规则->定义.角色出现数);
+            }
+            并保护(读.保护,语法组->完整保护);
+        }
         结果.push_back(std::move(读));
     }
     return 结果;
@@ -507,29 +532,49 @@ std::vector<已读含义网模式> 读取原文槽模式(认知依赖& d, 稳定
 struct 原文槽匹配 final {
     const 已读含义网模式* 定义;
     std::string_view 引文;
+    std::vector<表达槽出现> 出现组;
 };
 
-std::optional<原文槽匹配> 匹配原文槽模式(
+std::vector<原文槽匹配> 匹配原文槽模式(
     std::string_view 正文, const std::vector<已读含义网模式>& 模式组,
     std::stop_token 停止) {
-    std::optional<原文槽匹配> 成果;
+    std::vector<原文槽匹配> 成果;
     for (const auto& 模式 : 模式组) {
         const auto 匹配 = 匹配正式表达模式(正文, 模式.文面, false, 停止);
         using S = 表达模式匹配状态;
         if (匹配.状态 == S::停止) 检查认知停止(停止);
         if (匹配.状态 == S::额度不足) 资源();
-        if (匹配.候选组.empty()) continue;
-        if (成果 || 匹配.候选组.size() != 1)
-            throw 推进中断{阶段::对象未决,"原文槽存在多个正式构式匹配"};
-        const auto 角色材料 = 绑定正式模式局部角色(模式.文面, 匹配.候选组.front().材料);
-        if (!角色材料) continue;
-        成果 = 原文槽匹配{&模式, 角色材料->at(模式.原文角色)};
+        if (!匹配.候选组.empty() && !模式.语法可执行)
+            throw 推进中断{阶段::语言解释待完善,"命中模式的正式语法尚无执行合同"};
+        for (const auto& 候选 : 匹配.候选组) {
+            std::map<std::string,std::size_t> 角色出现数;
+            for (const auto& 出现 : 候选.出现组) {
+                const auto& 槽 = 模式.文面.组成项组.at(出现.模式项).槽位字母;
+                const auto 映射 = std::ranges::find(模式.文面.映射组,槽,&新语言槽位含义映射::槽位字母);
+                if (映射 == 模式.文面.映射组.end()) throw std::logic_error("grammar slot role mapping not closed");
+                if (出现.字节长度) ++角色出现数[映射->含义角色局部编号];
+            }
+            if (!std::ranges::all_of(模式.语法约束,[&](const auto& 规则) {
+                const auto 次数 = 角色出现数[规则.局部角色];
+                return std::cmp_greater_equal(次数,规则.最少) && std::cmp_less_equal(次数,规则.最多);
+            })) continue;
+            const auto 角色材料 = 绑定正式模式局部角色(模式.文面, 候选.材料);
+            if (!角色材料) continue;
+            const auto 材料 = 角色材料->find(模式.原文角色);
+            if (材料 == 角色材料->end() || 材料->second.empty()) continue;
+            std::vector<表达槽出现> 原文出现;
+            for (const auto& 出现 : 候选.出现组)
+                if (模式.文面.组成项组.at(出现.模式项).槽位字母 == 模式.原文槽)
+                    原文出现.push_back(出现);
+            if (!原文出现.empty()) 成果.push_back({&模式,材料->second,std::move(原文出现)});
+        }
     }
     return 成果;
 }
 
 // 逐层比对已知模板算子，原文槽边界以本次正式取材的内容为准。
-bool 模板适用原文取材(const 新语言含义网& 模板, const 新语言含义网& 网, 稳定编码 说话者) {
+bool 模板适用原文取材(const 已读含义网模式& 模式, const 新语言含义网& 网, 稳定编码 说话者) {
+    const auto& 模板 = 模式.模板;
     const auto& 模板顶层 = 模板.顶层项组.front();
     const auto& 成品顶层 = 网.顶层项组.front();
     if (模板顶层.表达用途 != 成品顶层.表达用途) return false;
@@ -552,9 +597,9 @@ bool 模板适用原文取材(const 新语言含义网& 模板, const 新语言�
             || 样板算子->内容引用组.size() != 成品算子->内容引用组.size()) return false;
         auto 规范 = *样板算子;
         for (auto& 角色 : 规范.角色组) {
-            if (const auto* 变量 = std::get_if<新规则角色变量>(&角色.指称)) {
-                if (变量->角色 != 新组织绑定角色::说话者) return false;
-                角色.指称 = 新绑定指称{新指称类别::存在, 说话者};
+            if (const auto* 局部 = std::get_if<新模板局部指称>(&角色.指称)) {
+                if (局部->局部角色 != 模式.说话角色) return false;
+                角色.指称 = 新绑定指称{新指称类别::存在,说话者};
             }
         }
         规范.内容引用组 = 成品算子->内容引用组;
@@ -573,8 +618,8 @@ std::optional<新接收统一含义结果> 采用接收认知表述(
     using U = 新语言含义采用状态;
     using R = 新接收指代调用状态;
     const auto 模式组 = 读取原文槽模式(d, 会话.语言, 停止);
-    const auto 解释 = 匹配原文槽模式(来源.固定UTF8原文, 模式组, 停止);
-    if (!解释) return {};
+    const auto 候选组 = 匹配原文槽模式(来源.固定UTF8原文, 模式组, 停止);
+    if (候选组.empty()) return {};
     const auto& 原根 = 来源.来源;
     const auto 角色 = d.语言.读取正式消息角色(原根.接收消息节点, 新外设消息方向::接收);
     if (角色.状态 == R::资源失败) 资源();
@@ -589,11 +634,31 @@ std::optional<新接收统一含义结果> 采用接收认知表述(
         return static_cast<std::uint64_t>(std::ranges::count_if(s,
             [](unsigned char b) { return (b & 0xc0u) != 0x80u; }));
     };
-    auto 引文定位 = 原根;
+    const auto H = *角色.信息->说话者;
+    const 正式强类型角色取材 说话者{新语言知识角色类别::存在,新绑定指称{新指称类别::存在,H}};
     const std::string_view 全文 = 来源.固定UTF8原文;
-    const auto 起始字节 = static_cast<std::size_t>(解释->引文.data() - 全文.data());
-    引文定位.原文起点 = 标量数(全文.substr(0, 起始字节));
-    引文定位.原文终点 = 引文定位.原文起点 + 标量数(解释->引文);
+    const 原文槽匹配* 解释 = nullptr;
+    auto 引文定位 = 原根;
+    for (const auto& 候选 : 候选组) {
+        检查认知停止(停止);
+        // 正式接收主张当前的原文证据只接受一个范围。多处出现必须保留未决。
+        if (候选.出现组.size() != 1) continue;
+        const auto& 出现 = 候选.出现组.front();
+        if (出现.字节起点 > 全文.size() || 出现.字节长度 > 全文.size() - 出现.字节起点
+            || 全文.substr(出现.字节起点, 出现.字节长度) != 候选.引文) continue;
+        const auto 主体 = std::ranges::find(候选.定义->角色声明,候选.定义->说话角色,
+            &新语言结构含义角色::局部编号);
+        if (主体 == 候选.定义->角色声明.end() || !正式模板角色材料符合(*主体,说话者)) continue;
+        const auto 偏移 = 标量数(全文.substr(0,出现.字节起点));
+        const auto 长度 = 标量数(候选.引文);
+        if (原根.原文终点 < 原根.原文起点 || 偏移 > 原根.原文终点 - 原根.原文起点
+            || 长度 > 原根.原文终点 - 原根.原文起点 - 偏移) continue;
+        if (解释) throw 推进中断{阶段::对象未决,"多条正式原文角色及作用域成立"};
+        解释 = &候选;
+        引文定位.原文起点 = 原根.原文起点 + 偏移;
+        引文定位.原文终点 = 引文定位.原文起点 + 长度;
+    }
+    if (!解释) throw 推进中断{阶段::语言解释待完善,"正式原文角色、类型或作用域未能闭合"};
     检查认知停止(停止);
     const auto 范围 = d.语言世界.建立或取得接收原文范围(d.语言, 引文定位, 来源.节点, 会话.语言);
     if (范围.状态 == S::资源失败) 资源();
@@ -609,18 +674,12 @@ std::optional<新接收统一含义结果> 采用接收认知表述(
         throw 推进中断{阶段::语言解释待完善,"认知表述的正式引文尚未对齐"};
     if (!std::in_range<std::int64_t>(引文定位.原文终点)) 资源();
 
-    const auto H = *角色.信息->说话者;
     const auto& 模式 = *解释->定义;
-    auto 网 = 实例化表达含义网(模式.模板,
-        {{新组织绑定角色::说话者, 新绑定指称{新指称类别::存在,H}}},
-        {}, std::nullopt, {{模式.原文角色, 引文}});
+    auto 网 = 实例化表达含义网(模式.模板, {}, {}, std::nullopt,
+        {模式.角色声明,{{模式.说话角色,说话者},{模式.原文角色,{新语言知识角色类别::子含义,引文,
+            {{static_cast<std::int64_t>(引文定位.原文起点),
+              static_cast<std::int64_t>(引文定位.原文终点 - 引文定位.原文起点)}}}}},场景});
     if (!网) throw 推进中断{阶段::语言解释待完善,"原文槽模板取材未支持"};
-    网->所属语言场景 = 场景;
-    for (auto& 项 : 网->内容项组) {
-        if (std::holds_alternative<新原始语言材料引用>(项.内容))
-            项.原文范围组.push_back({static_cast<std::int64_t>(引文定位.原文起点),
-                static_cast<std::int64_t>(引文定位.原文终点 - 引文定位.原文起点)});
-    }
     auto 根项 = std::ranges::find(网->内容项组, 网->顶层项组.front().内容引用, &新含义内容项::编号);
     根项->所用知识组.push_back(模式.模式);
     核验含义网结构(*网);
@@ -1626,7 +1685,7 @@ bool 接收需求认知服务::读取本窗身份认知材料(const 新接收认
         const auto 模式组 = 读取原文槽模式(d, 组织.信息->语言, 停止);
         const 已读含义网模式* 选用 = nullptr;
         for (const auto& 模式 : 模式组) {
-            if (!模板适用原文取材(模式.模板, 网, 交互.受话者E)) continue;
+            if (!模板适用原文取材(模式, 网, 交互.受话者E)) continue;
             if (选用) return {S::未支持};
             选用 = &模式;
         }
@@ -1634,9 +1693,11 @@ bool 接收需求认知服务::读取本窗身份认知材料(const 新接收认
         auto 正文 = 按正式表达模式成文(选用->文面, {{选用->原文槽, 引文}});
         if (!正文) return {S::未支持};
         const auto 正式回读 = 读取原文槽模式(d, 组织.信息->语言, 停止);
-        const auto 回读 = 匹配原文槽模式(*正文, 正式回读, 停止);
-        if (!回读 || 回读->定义->模式 != 选用->模式 || 回读->引文 != 引文
-            || !模板适用原文取材(回读->定义->模板, 网, 交互.受话者E)) return {S::未支持};
+        const auto 回读候选 = 匹配原文槽模式(*正文, 正式回读, 停止);
+        if (回读候选.size() != 1) return {S::未支持};
+        const auto* 回读 = &回读候选.front();
+        if (回读->出现组.size() != 1 || 回读->定义->模式 != 选用->模式 || 回读->引文 != 引文
+            || !模板适用原文取材(*回读->定义, 网, 交互.受话者E)) return {S::未支持};
         const auto 含义回读 = 组织实际认知表达(交互.受话者E, 来源, 分界范围,
             d.语言, d.语言世界, d.外设, d.特征值);
         if (含义回读.状态 != S::已完成) return {含义回读.状态};
