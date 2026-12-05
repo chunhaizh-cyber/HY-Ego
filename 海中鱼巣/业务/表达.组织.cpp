@@ -714,6 +714,274 @@ std::optional<新语言含义网> 实例化表达含义网(const 新语言含义
 }
 
 namespace {
+// 结构边和指称都由同一遍历器取得，成文及语义比较不各自猜测作用域。
+void 访问含义项(新含义内容项& 项, const auto& 指称, const auto& 引用) {
+    const auto 可选 = [&](auto& x) { if (x) 指称(*x); };
+    const auto 特征值 = [&](auto& x) { if (x) if (auto* p = std::get_if<新表达指称>(&*x)) 指称(*p); };
+    const auto 具名组 = [&](auto& x) {
+        std::ranges::sort(x,{},&新含义具名角色::名称);
+        for (auto& r : x) 指称(r.指称);
+    };
+    具名组(项.角色映射);
+    std::visit([&](auto& x) {
+        using T = std::decay_t<decltype(x)>;
+        if constexpr (std::is_same_v<T,新静态含义单元>) {
+            指称(x.主体);
+            可选(x.时间);
+            可选(x.范围);
+            std::visit([&](auto& p) {
+                using P = std::decay_t<decltype(p)>;
+                if constexpr (std::is_same_v<P,新特征值谓项>) {
+                    指称(p.特征类型);
+                    if (auto* v = std::get_if<新表达指称>(&p.值)) 指称(*v);
+                } else if constexpr (std::is_same_v<P,新概念归属谓项>) 指称(p.概念);
+                else 指称(p.另一指称);
+            },x.谓项);
+        } else if constexpr (std::is_same_v<T,新关系含义单元>) {
+            for (auto& p : x.参数组) 指称(p.取值);
+        } else if constexpr (std::is_same_v<T,新内容算子>) {
+            具名组(x.角色组);
+            for (auto& c : x.内容引用组) 引用(c);
+            for (auto& m : x.共享角色映射) {
+                引用(m.源角色.内容编号);
+                引用(m.目标角色.内容编号);
+            }
+        } else if constexpr (std::is_same_v<T,新篇章组合>) {
+            for (auto& c : x.有序子项组) 引用(c);
+        } else if constexpr (std::is_same_v<T,新事件含义单元>) {
+            if (x.动作发生) {
+                可选(x.动作发生->主体);
+                具名组(x.动作发生->对象角色组);
+            }
+            if (x.状态变化) {
+                auto& s = *x.状态变化;
+                指称(s.对象);
+                可选(s.时间);
+                特征值(s.前值);
+                特征值(s.后值或方向);
+            }
+            if (x.关联主张) {
+                引用(x.关联主张->动作发生引用);
+                引用(x.关联主张->状态变化引用);
+            }
+        }
+        // 跨场景的目标编号属于外部场景，保留原身份。
+    },项.内容);
+}
+
+using 含义项索引 = std::map<std::int64_t,const 新含义内容项*>;
+含义项索引 索引含义项(const 新语言含义网& 网) {
+    含义项索引 索引;
+    for (const auto& 项 : 网.内容项组) 索引.emplace(项.编号,&项);
+    return 索引;
+}
+
+std::vector<新含义内容项> 规范语义项组(const 新语言含义网& 网) {
+    const auto 索引 = 索引含义项(网);
+    std::map<std::int64_t,std::int64_t> 编号, 匿名, 指代;
+    using 变量键 = std::pair<std::int64_t,std::int64_t>;
+    std::map<变量键,std::int64_t> 待求, 量化;
+    std::vector<std::int64_t> 遍历;
+    const auto 重编号 = [&](std::int64_t& 引用) {
+        const auto [位置,新增] = 编号.try_emplace(引用,static_cast<std::int64_t>(编号.size()));
+        if (新增) 遍历.push_back(引用);
+        引用 = 位置->second;
+    };
+    const auto 局部编号 = [](auto& 表, const auto& 键) {
+        return 表.try_emplace(键,static_cast<std::int64_t>(表.size())).first->second;
+    };
+    auto 根 = 网.顶层项组.front().内容引用;
+    重编号(根);
+    std::vector<新含义内容项> 结果;
+    for (std::size_t i=0; i<遍历.size(); ++i) {
+        auto 项 = *索引.at(遍历[i]);
+        项.编号 = 编号.at(项.编号);
+        项.原文范围组.clear();
+        项.所用知识组.clear();
+        访问含义项(项,[&](新表达指称& c) {
+            if (auto* q = std::get_if<新疑问代词实例>(&c)) {
+                重编号(q->询问内容);
+                q->网内编号 = 局部编号(待求,变量键{q->询问内容,q->网内编号});
+            } else if (auto* v = std::get_if<新限域变量>(&c)) {
+                重编号(v->绑定算子);
+                v->局部编号 = 局部编号(量化,变量键{v->绑定算子,v->局部编号});
+            } else if (auto* n = std::get_if<新名称描述指称>(&c); n && n->描述内容) {
+                重编号(*n->描述内容);
+            } else if (auto* a = std::get_if<新匿名表达对象>(&c)) {
+                a->网内编号 = 局部编号(匿名,a->网内编号);
+            } else if (auto* d = std::get_if<新指代实例引用>(&c); d && d->网内编号) {
+                d->网内编号 = 局部编号(指代,*d->网内编号);
+            }
+        },重编号);
+        结果.push_back(std::move(项));
+    }
+    return 结果;
+}
+
+struct 成文投影 final {
+    std::map<std::string,正式成文角色材料,std::less<>> 材料;
+    std::map<std::string,std::int64_t,std::less<>> 子项;
+};
+std::optional<成文投影> 投影正式模板(const 新语言含义网& 模板, const 含义项索引& 含义,
+    std::int64_t 含义根) {
+    const auto 样板索引 = 索引含义项(模板);
+    using 节点对 = std::pair<std::int64_t,std::int64_t>;
+    std::vector<节点对> 待核{{模板.顶层项组.front().内容引用,含义根}};
+    std::map<std::int64_t,std::int64_t> 对应, 逆向;
+    成文投影 结果;
+    const auto 保存材料 = [&](const auto& 名, 正式成文角色材料 材料) {
+        const auto [位置,新增] = 结果.材料.try_emplace(名,std::move(材料));
+        return 新增 || 位置->second == 材料;
+    };
+    for (std::size_t i=0; i<待核.size(); ++i) {
+        const auto [模板号,目标号] = 待核[i];
+        const auto [位置,新增] = 对应.try_emplace(模板号,目标号);
+        if (!新增) {
+            if (位置->second != 目标号) return {};
+            continue;
+        }
+        if (!逆向.try_emplace(目标号,模板号).second) return {};
+        auto a = *样板索引.at(模板号);
+        auto b = *含义.at(目标号);
+        if (const auto* s = std::get_if<新模板子含义槽>(&a.内容)) {
+            const auto [子,首项] = 结果.子项.try_emplace(s->局部角色,目标号);
+            if (目标号 == 含义根 || (!首项 && 子->second != 目标号) || !a.角色映射.empty()) return {};
+            continue;
+        }
+        if (const auto* s = std::get_if<新模板原文槽>(&a.内容)) {
+            const auto* 原文 = std::get_if<新原始语言材料引用>(&b.内容);
+            if (!原文 || !a.角色映射.empty() || !b.角色映射.empty() || !保存材料(s->局部角色,*原文)) return {};
+            continue;
+        }
+        if (a.内容.index() != b.内容.index()) return {};
+        std::vector<新表达指称*> a角色,b角色;
+        std::vector<std::int64_t*> a引用,b引用;
+        访问含义项(a,[&](auto& x){a角色.push_back(&x);},[&](auto& x){a引用.push_back(&x);});
+        访问含义项(b,[&](auto& x){b角色.push_back(&x);},[&](auto& x){b引用.push_back(&x);});
+        if (a角色.size() != b角色.size() || a引用.size() != b引用.size()) return {};
+        for (std::size_t j=0; j<a引用.size(); ++j) {
+            待核.emplace_back(*a引用[j],*b引用[j]);
+            *a引用[j] = *b引用[j];
+        }
+        for (std::size_t j=0; j<a角色.size(); ++j) {
+            auto& 样板 = *a角色[j];
+            const auto& 实参 = *b角色[j];
+            if (const auto* s = std::get_if<新模板局部指称>(&样板)) {
+                if (!保存材料(s->局部角色,实参)) return {};
+                样板 = 实参;
+            } else if (auto* q = std::get_if<新疑问代词实例>(&样板)) {
+                const auto* v = std::get_if<新疑问代词实例>(&实参);
+                if (!v) return {};
+                待核.emplace_back(q->询问内容,v->询问内容);
+                q->询问内容 = v->询问内容;
+                q->网内编号 = v->网内编号;
+            } else if (auto* q = std::get_if<新限域变量>(&样板)) {
+                const auto* v = std::get_if<新限域变量>(&实参);
+                if (!v) return {};
+                待核.emplace_back(q->绑定算子,v->绑定算子);
+                q->绑定算子 = v->绑定算子;
+                q->局部编号 = v->局部编号;
+            } else if (auto* n = std::get_if<新名称描述指称>(&样板); n && n->描述内容) {
+                const auto* v = std::get_if<新名称描述指称>(&实参);
+                if (!v || !v->描述内容) return {};
+                待核.emplace_back(*n->描述内容,*v->描述内容);
+                n->描述内容 = v->描述内容;
+            }
+        }
+        if (a.内容 != b.内容 || a.角色映射 != b.角色映射) return {};
+    }
+    return 结果;
+}
+} // namespace
+
+bool 正式含义语义等价(const 新语言含义网& a, const 新语言含义网& b) {
+    核验含义网结构(a);
+    核验含义网结构(b);
+    return a.所属语言场景 == b.所属语言场景
+        && a.顶层项组.front().表达用途 == b.顶层项组.front().表达用途
+        && 规范语义项组(a) == 规范语义项组(b);
+}
+
+正式模板成文结果 按正式含义模板成文并回读(const 新语言含义网& 网,
+    std::span<const 正式含义模式视图> 模式组, const 正式文本角色成文& 角色成文,
+    const std::function<正式含义文本解释结果(std::string_view)>& 独立解释, std::stop_token 停止) {
+    using S = 表达模式匹配状态;
+    try {
+        核验含义网结构(网);
+        const auto 索引 = 索引含义项(网);
+        using 成文位置 = std::pair<std::int64_t,新表达用途>;
+        std::map<成文位置,std::vector<std::string>> 已成文;
+        std::set<成文位置> 路径;
+        const auto 展开 = [&](const auto& 自身, 成文位置 位置) -> std::vector<std::string> {
+            if (停止.stop_requested()) return {};
+            if (const auto 已有 = 已成文.find(位置); 已有 != 已成文.end()) return 已有->second;
+            if (!路径.insert(位置).second) return {};
+            std::vector<std::string> 结果;
+            for (const auto& 正式 : 模式组) {
+                if (停止.stop_requested()) break;
+                if (正式.模板.顶层项组.front().表达用途 != 位置.second) continue;
+                const auto 投影 = 投影正式模板(正式.模板,索引,位置.first);
+                if (!投影) continue;
+                using 槽文本组 = std::map<std::string,std::string,std::less<>>;
+                std::vector<槽文本组> 候选(1);
+                for (const auto& 映射 : 正式.模式.定义.映射组) {
+                    std::vector<std::string> 文本组;
+                    if (const auto 子 = 投影->子项.find(映射.含义角色局部编号); 子 != 投影->子项.end()) {
+                        const auto* 算子 = std::get_if<新内容算子>(&索引.at(子->second)->内容);
+                        const auto 用途 = 算子 && 算子->态度种类 == 新态度种类::询问
+                            ? 新表达用途::疑问 : 新表达用途::陈述;
+                        文本组 = 自身(自身,{子->second,用途});
+                    } else if (const auto 材料 = 投影->材料.find(映射.含义角色局部编号); 材料 != 投影->材料.end()) {
+                        const auto 声明 = std::ranges::find(正式.角色组,映射.含义角色局部编号,
+                            &新语言结构含义角色::局部编号);
+                        if (声明 == 正式.角色组.end()) throw std::logic_error("formal generation slot role missing");
+                        if (auto 文本 = 角色成文(*声明,材料->second)) 文本组.push_back(std::move(*文本));
+                    }
+                    const auto 槽 = std::ranges::find(正式.模式.定义.槽位表,映射.槽位字母,&新语言表达模式槽位::字母);
+                    if (槽 == 正式.模式.定义.槽位表.end()) throw std::logic_error("formal generation slot missing");
+                    if (文本组.empty() && 槽->可选 && !投影->材料.contains(映射.含义角色局部编号)
+                        && !投影->子项.contains(映射.含义角色局部编号)) continue;
+                    std::vector<槽文本组> 展开组;
+                    for (const auto& 原 : 候选) for (const auto& 文本 : 文本组) {
+                        auto 新 = 原;
+                        新.emplace(映射.槽位字母,文本);
+                        展开组.push_back(std::move(新));
+                    }
+                    候选 = std::move(展开组);
+                    if (候选.empty()) break;
+                }
+                for (const auto& 材料组 : 候选) {
+                    表达槽取材 槽;
+                    for (const auto& [名称,文本] : 材料组) 槽.emplace(名称,文本);
+                    if (auto 正文 = 按正式表达模式成文(正式.模式,槽))
+                        if (std::ranges::find(结果,*正文) == 结果.end()) 结果.push_back(std::move(*正文));
+                }
+            }
+            路径.erase(位置);
+            已成文.emplace(位置,结果);
+            return 结果;
+        };
+        const auto& 根 = 网.顶层项组.front();
+        for (auto& 正文 : 展开(展开,{根.内容引用,根.表达用途})) {
+            if (停止.stop_requested()) return {S::停止};
+            // 验证器仅收到实际正文，从正式语境重新取材及列举解释候选。
+            auto 回读 = 独立解释(正文);
+            if (回读.状态 == S::停止 || 回读.状态 == S::额度不足 || 回读.状态 == S::前提变化)
+                return {回读.状态};
+            if (回读.状态 != S::已完成 || 回读.候选组.size() != 1) continue;
+            auto& 唯一 = 回读.候选组.front();
+            if (正式含义语义等价(网,唯一.含义网))
+                return {S::已完成,std::move(正文),std::move(唯一)};
+        }
+        return {停止.stop_requested() ? S::停止 : S::含义未支持};
+    } catch (const std::bad_alloc&) {
+        return {S::额度不足};
+    } catch (const std::length_error&) {
+        return {S::额度不足};
+    }
+}
+
+namespace {
 // 招呼（CONV-EXPR-TEXT §3.5）：无条件、无取材；模板顶层招呼单元的种类与请求种类相同即成立。
 // 同一种类多条成立返回多规则待选：选用哪种说法属于自我意识，本函数不选。
 新表达结构组织结果 组织招呼(const 正式表达需求& 请求,const 正式表达招呼& g,const 新_语言类& 语言) {

@@ -70,6 +70,19 @@ using 正式文本角色读取 = std::function<std::optional<正式强类型角�
     const 正式文本角色读取&, std::optional<稳定编码> 语言场景,
     const 关系处理服务*, std::stop_token = {}, std::int64_t 原文起点 = 0, bool 忽略横向间隔 = false);
 
+using 正式成文角色材料 = std::variant<新表达指称,新原始语言材料引用>;
+using 正式文本角色成文 = std::function<std::optional<std::string>(
+    const 新语言结构含义角色&, const 正式成文角色材料&)>;
+struct 正式模板成文结果 final {
+    表达模式匹配状态 状态;
+    std::string 正文;
+    std::optional<正式含义文本候选> 独立回读;
+};
+bool 正式含义语义等价(const 新语言含义网&, const 新语言含义网&);
+正式模板成文结果 按正式含义模板成文并回读(const 新语言含义网&, std::span<const 正式含义模式视图>,
+    const 正式文本角色成文&, const std::function<正式含义文本解释结果(std::string_view)>& 独立解释,
+    std::stop_token = {});
+
 // 只读；成文参数完全不参与组织条件、取材和模板绑定。工程故障向调用者上送。
 新表达结构组织结果 组织具体表达结构(const 正式表达需求&,const 新_语言类&,
     const 正式信息参数读取接口&,const 概念_存在类&,const 概念_特征类&);
