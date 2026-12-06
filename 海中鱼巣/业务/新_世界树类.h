@@ -321,8 +321,6 @@ struct 新活动服务登记结果 final {
     std::optional<稳定编码> 被动动作, 认知来源, 认知存在;
 };
 
-class 新_世界树类 final {
-public:
 struct 新自我关注交互场景保护 final {
     bool 已配置 = false;
     bool 前提已变化 = false;
@@ -332,6 +330,8 @@ struct 新自我关注交互场景保护 final {
     std::uint64_t 读到版本 = 0;
 };
 
+class 新_世界树类 final {
+public:
     新世界需求引用依据读取结果 读取需求引用更新依据(稳定编码, 稳定编码, 稳定编码) const noexcept;
     新世界需求引用准备结果 准备需求引用改变(const 新世界需求引用组合请求&) noexcept;
     新世界需求引用准备材料 读取需求引用组合准备(const 新世界需求引用组合准备&) const noexcept;
@@ -410,9 +410,9 @@ struct 新自我关注交互场景保护 final {
     新场景操作状态 激活新入站消息关注场景(const 新外设消息信息& 消息);
     void 结束外设交互会话关注();
     std::optional<新临时交互场景信息> 读取自我关注交互场景() const;
+    新自我关注交互场景保护 读取自我关注交互场景保护() const;
     bool 以同窗关注执行(稳定编码 外设场景, 稳定编码 窗口, 稳定编码 自我, 稳定编码 对端,
         const std::function<void(const 新临时交互场景信息&)>& 执行) const;
-    新自我关注交互场景保护 读取自我关注交互场景保护() const;
     新世界特征变化结果 更新已关注交互者并形成动态(
         const 新临时交互场景信息& 预期场景, 稳定编码 特征, 稳定编码 动作);
     新原消息角色准备结果 准备原消息场景角色事实(const 新原消息角色来源&) const noexcept;
@@ -567,10 +567,10 @@ private:
     std::optional<稳定编码> 参与自我类型_;
     std::optional<稳定编码> 参与交互者类型_;
     std::optional<稳定编码> 自我关注交互场景特征类型_;
+    std::shared_ptr<std::atomic<std::uint64_t>> 关注交互场景版本_ = std::make_shared<std::atomic<std::uint64_t>>(1);
     std::set<稳定编码> 本次运行活动外设交互场景_;
     std::optional<std::pair<std::int64_t, std::uint64_t>> 最近关注入站顺序_;
     新场景操作状态 选定自我关注交互场景已加锁(const 新临时交互场景信息& 目标);
-    std::shared_ptr<std::atomic<std::uint64_t>> 关注交互场景版本_ = std::make_shared<std::atomic<std::uint64_t>>(1);
     std::optional<稳定编码> 角色外设场景标识类型_;
     // 登记、来源、现实场景、窗口副本、说话者、受话者。
     新活动服务登记结果 登记活动数据集服务对象实现(稳定编码 自我, 稳定编码 服务F, 稳定编码 对端,
