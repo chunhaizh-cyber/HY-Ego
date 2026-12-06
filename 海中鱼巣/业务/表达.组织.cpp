@@ -6,6 +6,8 @@
 #include "../领域/关系概念类.h"
 #include "../领域/关系处理服务.h"
 #include "../领域/新_特征类.h"
+#include "../领域/新_需求类.h"
+#include <array>
 #include <algorithm>
 #include <deque>
 #include <new>
@@ -1336,6 +1338,86 @@ namespace {
     }
 }
 
+namespace {
+// 原需求字段的通用合法范围和两个正式分支分别读取。结构成员证明只供组织与采用核验。
+新表达结构组织状态 核对需求目标形式范围(稳定编码 字段,稳定编码 根域,
+    const 概念_存在类& 存在概念,const 概念_特征类& 特征概念,
+    std::map<稳定编码,基础联合节点快照>& 保护) {
+    using S = 新表达结构组织状态;
+    using F = 特征概念规则状态;
+    using C = 正式结构操作状态;
+    using R = 正式结构有效内容读取状态;
+    const auto 并保护 = [&](const auto& 组) {
+        for (const auto& 新 : 组) {
+            const auto [位置,新增]=保护.try_emplace(新.结构.节点.编码,新);
+            const auto& 旧=位置->second;
+            if (!新增 && (旧.结构.节点!=新.结构.节点 || 旧.结构.字段组!=新.结构.字段组 || 旧.入向外部关系组!=新.入向外部关系组
+                || 旧.出向外部关系组!=新.出向外部关系组 || 旧.入向字段组!=新.入向字段组)) return false;
+        }
+        return true;
+    };
+    const auto 形式 = 特征概念.读取先天特征类型槽(先天特征类型槽::需求目标形式);
+    if (形式.状态==F::资源失败) throw std::bad_alloc{};
+    if (形式.状态==F::前提已变化) return S::前提已变化;
+    if (形式.状态!=F::已完成 || !形式.类型根) return S::缺材;
+    if (*形式.类型根!=字段) return S::已组织;
+    if (形式.完整保护组.empty() || !并保护(形式.完整保护组)) return S::前提已变化;
+
+    const auto 先天 = 存在概念.读取先天需求任务方法概念();
+    if (先天.状态==C::前提已变化) return S::前提已变化;
+    if (先天.状态==C::依赖未就绪 || 先天.状态==C::未找到) return S::缺材;
+    if (先天.状态!=C::已读取 || !先天.信息)
+        throw std::logic_error("demand form branch registration could not be read");
+
+    const auto 读范围 = [&](稳定编码 域,std::vector<std::int64_t>& 成员) {
+        const auto 定义=存在概念.读取正式结构概念保护(域);
+        if (定义.状态==C::前提已变化) return S::前提已变化;
+        if (定义.状态==C::未找到 || 定义.状态==C::依赖未就绪) return S::缺材;
+        if (定义.状态!=C::已读取 || !定义.信息)
+            throw std::logic_error("demand form range could not be read");
+        const auto* 枚举=std::get_if<基础范围概念定义>(&定义.信息->定义);
+        if (!枚举 || 枚举->原语!=基础概念原语::I64有限枚举) return S::范围未支持;
+        if (定义.完整保护组.empty() || !并保护(定义.完整保护组)) return S::前提已变化;
+        成员=枚举->整数参数;
+        std::ranges::sort(成员);
+        return S::已组织;
+    };
+    std::vector<std::int64_t> 全部;
+    const auto 根状态=读范围(根域,全部);
+    if (根状态!=S::已组织) return 根状态;
+
+    // 20261023_DEMAND-TARGET-CONCEPT-PROVIDER：正式登记槽 204、205 分别定位两支。
+    constexpr std::array 分支组{
+        std::pair{204u,新需求目标形式::值},
+        std::pair{205u,新需求目标形式::变化方向}};
+    const auto& 已登记=先天.信息->子类与支持定义;
+    std::vector<std::int64_t> 已核选项;
+    for (const auto& [登记槽,预期形式] : 分支组) {
+        const auto 分支=std::ranges::find(已登记,登记槽,&std::pair<std::uint32_t,稳定编码>::first);
+        if (分支==已登记.end()) return S::缺材;
+        if (std::ranges::count(已登记,登记槽,&std::pair<std::uint32_t,稳定编码>::first)!=1)
+            throw std::logic_error("duplicate demand form branch");
+        const auto 结构=存在概念.读取正式结构有效内容保护(分支->second);
+        if (结构.状态==R::资源失败) throw std::bad_alloc{};
+        if (结构.状态==R::前提已变化) return S::前提已变化;
+        if (结构.状态==R::未找到 || 结构.状态==R::依赖未就绪) return S::缺材;
+        if (结构.状态!=R::已读取 || !结构.信息) return S::范围未支持;
+        if (结构.完整保护组.empty() || !并保护(结构.完整保护组)) return S::前提已变化;
+        const auto& 内容=结构.信息->内容项组;
+        const auto 形态=std::ranges::find(内容,字段,&正式结构有效内容项::特征类型);
+        if (形态==内容.end() || !形态->读取路径.empty()
+            || std::ranges::count(内容,字段,&正式结构有效内容项::特征类型)!=1) return S::范围未支持;
+        std::vector<std::int64_t> 成员;
+        const auto 状态=读范围(形态->内容概念,成员);
+        if (状态!=S::已组织) return 状态;
+        if (成员.size()!=1 || 成员.front()!=static_cast<std::int64_t>(预期形式)) return S::范围未支持;
+        已核选项.push_back(成员.front());
+    }
+    std::ranges::sort(已核选项);
+    return 全部==已核选项 ? S::已组织 : S::范围未支持;
+}
+} // namespace
+
 新表达结构组织结果 组织具体表达结构(const 正式表达需求& 请求,const 新_语言类& 语言,
     const 正式信息参数读取接口& 读取,const 概念_存在类& 存在概念,const 概念_特征类& 特征概念) {
     using S=新表达结构组织状态;新表达结构组织结果 out;
@@ -1445,6 +1527,10 @@ namespace {
             if(r.状态==结构项概念保护状态::未取得正式概念证明||r.状态==结构项概念保护状态::输入拒绝)return 失败(S::范围未支持);
             if(r.状态!=结构项概念保护状态::已读取||!r.内容概念)throw std::logic_error("组织取材值域概念读取未完成");
             并保护(r.完整保护组);
+            if (请求.表达用途==新表达用途::疑问 && d->角色==正式表达字段角色::载荷栏) {
+                const auto 状态=核对需求目标形式范围(字段,*r.内容概念,存在概念,特征概念,保护);
+                if (状态!=S::已组织) return 失败(状态);
+            }
             v={新指称类别::概念,*r.内容概念,*r.内容概念};
         } else throw std::logic_error("组织取材算子未登记");
         if(!有效(v.节点))return 失败(S::缺材);
