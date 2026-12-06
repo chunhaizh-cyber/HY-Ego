@@ -2312,6 +2312,76 @@ public:
         检查停止();
         return JSON;
     }
+    std::string 完整原需求成文JSON(const 新完整被认知需求成文读回& 成文) {
+        const auto& 网 = 成文.回读;
+        const auto 读项 = [&](std::int64_t 编号) -> const 新含义内容项& {
+            const auto 项 = std::ranges::find(网.内容项组, 编号, &新含义内容项::编号);
+            if (项 == 网.内容项组.end()) throw std::logic_error("demand preview readback reference missing");
+            return *项;
+        };
+        if (成文.正文.empty() || !有效(成文.解释模式) || 网.顶层项组.size() != 1)
+            throw std::logic_error("demand preview readback missing");
+        const auto& 根 = 读项(网.顶层项组.front().内容引用);
+        const auto* 态度 = std::get_if<新内容算子>(&根.内容);
+        if (!态度 || 态度->种类 != 新内容算子种类::态度 || 态度->态度种类 != 新态度种类::需要
+            || 态度->内容引用组.size() != 1)
+            throw std::logic_error("demand preview readback attitude invalid");
+        const auto 持有者角色 = std::ranges::find(态度->角色组, "持有者", &新含义具名角色::名称);
+        const auto* 持有者 = 持有者角色 == 态度->角色组.end()
+            ? nullptr : std::get_if<新绑定指称>(&持有者角色->指称);
+        const auto& 关系项 = 读项(态度->内容引用组.front());
+        const auto* 关系 = std::get_if<新关系含义单元>(&关系项.内容);
+        const auto 外参 = 关系 ? 读取特征取值外参(*关系) : std::nullopt;
+        const auto* 值 = 外参 ? std::get_if<新类型化表达值>(&外参->值->取值) : nullptr;
+        const auto* 准确值 = 值 ? std::get_if<std::int64_t>(&值->准确值) : nullptr;
+        if (!持有者 || 持有者->类别 != 新指称类别::存在 || 持有者->节点 != 成文.说话者
+            || !关系 || !有效(关系->定义) || !外参 || !值 || !准确值
+            || 外参->对象->节点 != 成文.目标存在 || 外参->类型->节点 != 成文.特征类型
+            || 值->单位 != 成文.单位 || *准确值 != 成文.准确值)
+            throw std::logic_error("demand preview readback relation invalid");
+
+        const auto 正文长度 = std::ranges::count_if(成文.正文,
+            [](unsigned char 字节) { return (字节 & 0xc0) != 0x80; });
+        std::string 范围 = "[";
+        for (const auto* 项 : {&根, &关系项}) {
+            for (const auto& 来源 : 项->原文范围组) {
+                if (来源.起始 < 0 || 来源.长度 <= 0 || 来源.起始 > 正文长度
+                    || 来源.长度 > 正文长度 - 来源.起始)
+                    throw std::logic_error("demand preview readback span invalid");
+                if (范围.size() != 1) 范围 += ',';
+                范围 += "{\"start\":" + 控制计数(来源.起始)
+                    + ",\"end\":" + 控制计数(来源.起始 + 来源.长度) + "}";
+            }
+        }
+        if (范围.size() == 1) throw std::logic_error("demand preview readback span missing");
+        范围 += ']';
+
+        std::string 答复 = "null";
+        if (成文.答复) {
+            const auto& A = *成文.答复;
+            if (!有效(A.补问需求) || !有效(A.表达需求) || !有效(A.发送消息)
+                || !有效(A.答复消息) || !有效(A.采用答复))
+                throw std::logic_error("demand preview answer source invalid");
+            答复 = "{\"question\":" + 控制编码(A.补问需求) + ",\"expressionDemand\":" + 控制编码(A.表达需求)
+                + ",\"send\":" + 控制编码(A.发送消息) + ",\"reply\":" + 控制编码(A.答复消息)
+                + ",\"adoption\":" + 控制编码(A.采用答复) + "}";
+        }
+        if (!有效(成文.值域) || !有效(成文.比较) || !有效(成文.单位))
+            throw std::logic_error("demand preview target material missing");
+        const auto 单点 = 控制JSON字符串(std::to_string(成文.准确值));
+        return "{\"status\":\"ready\",\"demand\":" + 控制编码(成文.需求) + ",\"message\":" + 控制编码(成文.原消息)
+            + ",\"meaning\":" + 控制编码(成文.原含义) + ",\"speaker\":" + 控制编码(成文.说话者)
+            + ",\"recipient\":" + 控制编码(成文.受话者) + ",\"target\":{\"existence\":" + 控制编码(成文.目标存在)
+            + ",\"featureType\":" + 控制编码(成文.特征类型) + ",\"valueDomain\":" + 控制编码(成文.值域)
+            + ",\"comparison\":" + 控制编码(成文.比较) + ",\"unit\":" + 控制编码(成文.单位)
+            + ",\"lower\":" + 单点 + ",\"upper\":" + 单点 + "},\"answer\":" + 答复
+            + ",\"expression\":" + 控制JSON字符串(成文.正文, 停止_) + ",\"readback\":{\"mode\":" + 控制编码(成文.解释模式)
+            + ",\"relation\":" + 控制编码(关系->定义) + ",\"holder\":" + 控制编码(持有者->节点)
+            + ",\"existence\":" + 控制编码(外参->对象->节点) + ",\"featureType\":" + 控制编码(外参->类型->节点)
+            + ",\"unit\":" + 控制编码(值->单位) + ",\"value\":" + 控制JSON字符串(std::to_string(*准确值))
+            + ",\"attitude\":" + 控制JSON字符串("需要") + ",\"ranges\":" + 范围 + "}}";
+    }
+
     网页指定接收读回结果 指定接收材料(const 网页指定接收查询& 查询) {
         using S = 网页指定接收读回状态;
         using F = 新外设事实状态;
@@ -2329,6 +2399,77 @@ public:
             return 出点(S::暂不可用,L"窗确认读取失败",确认.状态);
         if (确认.状态 != F::已完成 || !确认.确认 || !确认.场景 || !确认.窗口)
             return 出点(S::未找到,L"未找到确认窗",确认.状态);
+        if (查询.原需求) {
+            const 稳定编码 D{*查询.原需求};
+            const auto 需求 = 当前_.需求服务.读取需求治理信息(D);
+            if (!需求 || 需求->节点 != D || 需求->执行域 != 新需求执行域::被认知 || !需求->首次接收认知来源)
+                return 出点(S::未找到, L"未找到原接收认知需求", 0u);
+            const auto& 原来源 = *需求->首次接收认知来源;
+            const auto M = 原来源.键.接收消息节点;
+            const auto 原消息 = 外设.读取消息保护(M);
+            if (原消息.状态 == F::资源失败 || 原消息.状态 == F::结构不一致 || 原消息.状态 == F::未初始化)
+                return 出点(S::暂不可用, L"原需求的消息读取失败", 原消息.状态);
+            if (原消息.状态 == F::未就绪)
+                return 出点(S::待采集, L"等待原需求的消息", 原消息.状态);
+            if (原消息.状态 != F::已完成 || !原消息.消息)
+                return 出点(S::未找到, L"未找到原需求的消息", 原消息.状态);
+            const auto& 消息 = *原消息.消息;
+            const auto& 来源 = 消息.来源;
+            if (消息.消息节点 != M || 来源.方向 != 新外设消息方向::接收
+                || 来源.公开宿主会话 != 查询.会话 || 来源.对话框标识 != 查询.对话框
+                || 消息.窗口节点 != *确认.窗口 || 消息.场景节点 != *确认.场景
+                || 消息.正式记录时间.纳秒 < 确认.确认UTC纳秒)
+                return 出点(S::未找到, L"原需求的消息不属于本次确认窗", 0u);
+            const auto 同源记录 = [&](const 新外设消息信息& 记录) {
+                return 记录.消息节点 == M && 记录.来源 == 来源 && 记录.窗口节点 == 消息.窗口节点
+                    && 记录.场景节点 == 消息.场景节点 && 记录.正文材料节点 == 消息.正文材料节点
+                    && 记录.正式记录时间 == 消息.正式记录时间;
+            };
+            const auto 按来源消息 = 外设.查找消息(来源);
+            if (!按来源消息 || !同源记录(*按来源消息))
+                return 出点(S::未找到, L"原需求的消息来源不符", 0u);
+
+            const auto 角色 = 语言.读取正式消息角色(M, 新外设消息方向::接收);
+            检查停止();
+            if (角色.状态 == R::未找到 || 角色.状态 == R::材料未就绪 || 角色.状态 == R::前提已变化)
+                return 出点(S::待采集, L"等待原需求的正式消息角色", 角色.状态);
+            if (角色.状态 != R::已完成 || !角色.信息)
+                return 出点(S::暂不可用, L"原需求的消息角色读取失败", 角色.状态);
+            const auto& 角色材料 = *角色.信息;
+            if (!角色材料.事实 || !角色材料.内部交互场景 || !角色材料.说话者 || !角色材料.受话者)
+                return 出点(S::待采集, L"等待原需求的场景角色事实", 角色.状态);
+            const auto 根 = 当前_.世界树.获取世界树根场景();
+            if (!根 || !当前_.装配结果 || !当前_.装配结果->自我)
+                return 出点(S::暂不可用, L"原需求的自我表达来源不可读", 0u);
+            if (!同源记录(角色材料.消息) || 角色材料.说话者 != 需求->需求主体存在节点
+                || 角色材料.受话者 != 当前_.装配结果->自我->自我存在)
+                return 出点(S::未找到, L"原需求主体或原消息角色不符", 0u);
+
+            const auto 成文 = 当前_.接收认知.从完整被认知需求成文(D, 原来源.键,
+                {M, *角色材料.说话者, *角色材料.受话者, *根}, 停止_);
+            检查停止();
+            if (成文.本次已发表身份) throw std::logic_error("read-only demand preview published an identity");
+            if (成文.状态 == L::前提已变化 || 成文.状态 == L::材料未就绪 || 成文.状态 == L::未找到)
+                return 出点(S::待采集, L"等待完整原需求成文材料", 成文.状态);
+            if (成文.状态 == L::资源失败 || 成文.状态 == L::未初始化)
+                return 出点(S::暂不可用, L"完整原需求成文读取失败", 成文.状态);
+            if (成文.状态 != L::已完成 && 成文.状态 != L::未支持)
+                return 出点(S::未找到, L"完整原需求成文来源不符", 成文.状态);
+            const auto 确认复读 = 外设.读取本次网页交互确认(查询.会话, 查询.对话框);
+            if (确认复读.状态 == F::资源失败 || 确认复读.状态 == F::结构不一致 || 确认复读.状态 == F::未初始化)
+                return 出点(S::暂不可用, L"原需求的窗确认复读失败", 确认复读.状态);
+            if (确认复读.状态 != F::已完成 || 确认复读.确认 != 确认.确认 || 确认复读.场景 != 确认.场景
+                || 确认复读.窗口 != 确认.窗口 || 确认复读.确认UTC纳秒 != 确认.确认UTC纳秒)
+                return 出点(S::待采集, L"原需求的窗确认已变化", 确认复读.状态);
+            if (成文.状态 == L::未支持)
+                return {S::已读取, std::make_shared<const std::string>("{\"status\":\"ready\",\"demand\":"
+                    + 控制编码(D) + ",\"expression\":null,\"reason\":\"unsupported\"}")};
+            if (!成文.信息 || 成文.信息->需求 != D || 成文.信息->原消息 != M
+                || 成文.信息->原含义 != 原来源.采用含义节点 || 成文.信息->说话者 != 角色材料.说话者
+                || 成文.信息->受话者 != 角色材料.受话者)
+                throw std::logic_error("demand preview returned the wrong source");
+            return {S::已读取, std::make_shared<const std::string>(完整原需求成文JSON(*成文.信息))};
+        }
         const 新外设消息来源键 来源{查询.会话, 查询.对话框, 新外设消息方向::接收, 查询.入站序号};
         const auto 消息 = 外设.查找消息(来源);
         检查停止();

@@ -949,6 +949,7 @@ body{display:block;background:#0e1520}main{width:min(1760px,96vw);margin:20px au
 #interaction-page{max-width:880px;margin:auto}
 .interaction-controls,.page-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:14px 16px}
 .interaction-controls button,.page-actions button{padding:8px 12px}
+.demand-restatement{white-space:pre-wrap;overflow-wrap:anywhere}
 #interaction-page #messages{height:clamp(180px,38vh,460px);max-height:none}
 .interaction-section+.interaction-section{border-top:1px solid #304157}
 .interaction-section #form{border-top:0}
@@ -1170,8 +1171,99 @@ function controlMethodDirectory(snapshot){const areas=[['methodCatalog','control
     页面 += R"HTML(
 controlLabels.taskDescription='由正式需求和任务状态生成';
 function controlSummary(d){const t=d.target;if(!t)return '待完善目标';return [controlText(t.existence),controlText(t.featureType),t.form,t.direction||controlText(t.valueDomain)].filter(Boolean).join(' · ');}
-function controlDetail(){const area=document.getElementById('control-detail');area.replaceChildren();if(!controlSelection){area.append(controlNode('p','选择需求或任务查看详情。','muted'));return;}const source=controlSelection.kind==='demand'?controlSnapshot?.demands:controlSnapshot?.tasks;const item=source?.items?.find(x=>x.id===controlSelection.id);document.getElementById('detail-title').textContent=(controlSelection.kind==='demand'?'需求':'任务')+' · #'+controlSelection.id;if(!item){area.append(controlNode('p','本次快照未包含该对象；保留原选择，不替换为其它对象。','notice'));return;}controlFields(area,item);if(controlSelection.kind==='task'){area.append(controlNode('p','方法返回不等于目标满足。候选排除理由、完整因果轨迹尚未接入。','notice'));}}
-function controlButton(item,kind,text){const button=controlNode('button',text,kind==='task'?'task':'');button.type='button';if(controlSelection?.kind===kind&&controlSelection.id===item.id)button.classList.add('selected');button.addEventListener('click',()=>{controlSelection={kind,id:item.id};controlRender(controlSnapshot);});return button;}
+let controlRestatement=null;
+function clearControlRestatement(){
+    const previous=controlRestatement;
+    controlRestatement=null;
+    previous?.abort?.abort();
+}
+async function requestControlRestatement(id){
+    if(controlClosed||!dialogueId||controlSelection?.kind!=='demand'||controlSelection.id!==id
+        ||controlRestatement?.abort)return;
+    const abort=new AbortController();
+    const request={abort,status:'正在重述原需求',expression:null};
+    controlRestatement=request;
+    const current=()=>!controlClosed&&controlRestatement===request;
+    const timer=setTimeout(()=>abort.abort(),20000);
+    controlDetail();
+    try{
+        for(let attempt=0;attempt<36&&current();++attempt){
+            const response=await fetch(base+'/api/control/received?demand='+encodeURIComponent(id),{
+                method:'POST',cache:'no-store',headers:{'X-HY-Dialogue-Id':dialogueId},signal:abort.signal});
+            if(!current())return;
+            if(response.status===202||response.status===503){
+                await new Promise(resolve=>setTimeout(resolve,500));
+                continue;
+            }
+            if(!response.ok)throw new Error('HTTP '+response.status);
+            const data=await response.json();
+            if(!current())return;
+            if(data?.demand!==id)throw new Error('返回的需求身份不一致');
+            if(data.status==='ready'&&typeof data.expression==='string'&&data.expression){
+                request.expression=data.expression;
+                request.status='已重述';
+            }else if(data.expression===null&&data.reason==='unsupported'){
+                request.status='当前需求暂不支持重述';
+            }else throw new Error('重述结果结构不一致');
+            return;
+        }
+        request.status='原需求重述仍在准备，可再次请求';
+    }catch(error){
+        request.status=error.name==='AbortError'?'重述等待超时，可再次请求':'未取得原需求重述：'+error.message;
+    }finally{
+        clearTimeout(timer);
+        request.abort=null;
+        if(current())controlDetail();
+    }
+}
+function controlDetail(){
+    const area=document.getElementById('control-detail');
+    area.replaceChildren();
+    if(!controlSelection){
+        area.append(controlNode('p','选择需求或任务查看详情。','muted'));
+        return;
+    }
+    const isDemand=controlSelection.kind==='demand';
+    const source=isDemand?controlSnapshot?.demands:controlSnapshot?.tasks;
+    const item=source?.items?.find(x=>x.id===controlSelection.id);
+    document.getElementById('detail-title').textContent=(isDemand?'需求':'任务')+' · #'+controlSelection.id;
+    if(!item){
+        area.append(controlNode('p','本次快照未包含该对象；保留原选择，不替换为其它对象。','notice'));
+        return;
+    }
+    controlFields(area,item);
+    if(!isDemand){
+        area.append(controlNode('p','方法返回不等于目标满足。候选排除理由、完整因果轨迹尚未接入。','notice'));
+    }else if(item.executionDomain==='被认知'){
+        const actions=controlNode('div',undefined,'page-actions');
+        const button=controlNode('button','按原说话者视角重述','secondary');
+        button.type='button';
+        button.disabled=controlClosed||!dialogueId||Boolean(controlRestatement?.abort);
+        button.addEventListener('click',()=>requestControlRestatement(item.id));
+        const status=controlNode('span',controlRestatement?.status,'muted');
+        status.setAttribute('aria-live','polite');
+        actions.append(button,status);
+        area.append(actions);
+        if(controlRestatement?.expression)
+            area.append(controlNode('p',controlRestatement.expression,'demand-restatement'));
+    }
+}
+function controlButton(item,kind,text){
+    const button=controlNode('button',text,kind==='task'?'task':'');
+    button.type='button';
+    const selected=controlSelection?.kind===kind&&controlSelection.id===item.id;
+    if(selected)button.classList.add('selected');
+    button.addEventListener('click',()=>{
+        if(controlSelection?.kind!==kind||controlSelection.id!==item.id){
+            clearControlRestatement();
+            controlSelection={kind,id:item.id};
+        }
+        controlRender(controlSnapshot);
+    });
+    return button;
+}
+)HTML";
+    页面 += R"HTML(
 function controlRender(snapshot){controlSnapshot=snapshot;const overview=document.getElementById('overview');overview.replaceChildren();for(const [key,value] of Object.entries(snapshot.overview||{})){const card=controlNode('div',undefined,'metric');card.append(controlNode('div',controlLabels[key]||key,'caption'));if(value!==null&&typeof value==='object'){controlFields(card,value);}else card.append(controlNode('div',controlText(value),'value'));overview.append(card);}if(snapshot.receivedDemandCognition){const card=controlNode('div',undefined,'metric');card.append(controlNode('div','真实接收需求认知','caption'));controlFields(card,snapshot.receivedDemandCognition);overview.append(card);}if(!overview.childNodes.length)overview.append(controlNode('p','运行总览尚无材料','notice'));document.getElementById('control-meta').textContent='采集开始：'+controlText(snapshot.readStartedAt)+' ｜ 完成：'+controlText(snapshot.readCompletedAt)+' ｜ '+controlText(snapshot.consistency);
 const tree=document.getElementById('control-tree');tree.replaceChildren();const demands=snapshot.demands,tasks=snapshot.tasks;tree.append(controlNode('p','需求：'+controlText(demands?.status)+'；任务：'+controlText(tasks?.status),'hint'));if(demands?.reason)tree.append(controlNode('p',demands.reason,'warning'));if(tasks?.reason)tree.append(controlNode('p',tasks.reason,'warning'));const ds=Array.isArray(demands?.items)?demands.items:[],ts=Array.isArray(tasks?.items)?tasks.items:[],shownTasks=new Set();const self=ds.filter(d=>d.executionDomain==='自我执行');const index=new Map(self.map(d=>[d.id,d]));const visited=new Set();
 function addDemand(parent,d,path){const li=controlNode('li');parent.append(li);if(path.has(d.id)){li.append(controlNode('p','父关系出现循环，停止展开 #'+d.id,'warning'));return;}if(visited.has(d.id))return;visited.add(d.id);li.append(controlButton(d,'demand',controlSummary(d)));li.append(controlNode('div',(d.complete?'完整':'待完善')+' · '+controlText(d.activity)+' · '+controlText(d.sourceType),'hint'));const children=controlNode('ul');for(const t of ts.filter(t=>t.demandId===d.id)){children.append(controlButton(t,'task','任务 #'+t.id+' · '+controlText(t.state)));shownTasks.add(t.id);}const next=new Set(path);next.add(d.id);for(const child of self.filter(x=>x.parentId===d.id))addDemand(children,child,next);if(children.childNodes.length)li.append(children);}
@@ -1179,7 +1271,7 @@ tree.append(controlNode('h3','自我需求树','section-label'));const roots=con
 controlDetail();controlLearning(snapshot);controlMethodDirectory(snapshot);controlTimeline(snapshot);}
 function controlRetainSections(snapshot){const retain=(block,previous)=>{if(block?.status==='已取得'){block.lastSuccessfulAt=snapshot.readCompletedAt;}else if(block&&Array.isArray(previous?.items)){block.items=previous.items;block.retained=true;block.lastSuccessfulAt=previous.lastSuccessfulAt||controlSnapshot.readCompletedAt;for(const key of ['thread','queuedCount','runningCount','awaitingAcknowledgementCount','latestEvidenceAt','root'])if(key in previous)block[key]=previous[key];block.reason=(block.reason||'本次读取未完成')+'；本区块保留上次成功材料，采集于 '+block.lastSuccessfulAt;}};for(const key of ['demands','tasks','timeline','methodCatalog','missingMethods'])retain(snapshot[key],controlSnapshot?.[key]);retain(snapshot.learning?.workSnapshot,controlSnapshot?.learning?.workSnapshot);return snapshot;}
 async function controlRefresh(){if(controlRefreshing||controlClosed)return;controlRefreshing=true;const abort=new AbortController();controlAbort=abort;const timer=setTimeout(()=>abort.abort(),4000);try{const response=await fetch(base+'/api/control',{cache:'no-store',signal:abort.signal});if(!response.ok)throw new Error('HTTP '+response.status);const data=await response.json();if(typeof data.status!=='string'||typeof data.sequence!=='string'||typeof data.ageMs!=='string')throw new Error('快照结构不一致');controlStatus.textContent='控制快照：'+data.status+' · #'+data.sequence+' · 距采集 '+data.ageMs+' ms'+(data.collecting?' · 正在采集':'')+(data.stale?' · 快照已陈旧':'');controlStatus.className=data.stale||data.status==='采集失败'?'warning':'';if(data.snapshot!==null)controlRender(controlRetainSections(data.snapshot));}catch(error){controlStatus.textContent='控制快照读取失败：'+(error.name==='AbortError'?'请求超时':error.message)+'；保留上次显示，不影响消息交互';controlStatus.className='warning';}finally{clearTimeout(timer);if(controlAbort===abort)controlAbort=null;controlRefreshing=false;if(!controlClosed)setTimeout(controlRefresh,2000);}}
-window.addEventListener('pagehide',()=>{controlClosed=true;controlAbort?.abort();outputClosed=true;outputReady=false;updateInputAvailability();outputSubmitAbort?.abort();outputStateAbort?.abort();renderOutputReceipts();});
+window.addEventListener('pagehide',()=>{controlClosed=true;controlAbort?.abort();clearControlRestatement();outputClosed=true;outputReady=false;updateInputAvailability();outputSubmitAbort?.abort();outputStateAbort?.abort();renderOutputReceipts();});
 const replySelectionBox=document.getElementById('reply-selection');
 const replySelectionText=document.getElementById('reply-selection-text');
 let selectedReply=null;
@@ -1401,7 +1493,7 @@ form.addEventListener('submit',async event=>{
         if(!outputClosed)input.focus();
     }
 });
-document.getElementById('close').addEventListener('click',async()=>{controlClosed=true;controlAbort?.abort();outputClosed=true;outputReady=false;updateInputAvailability();outputSubmitAbort?.abort();outputStateAbort?.abort();renderOutputReceipts();try{await fetch(base+'/api/close',{method:'POST'});}finally{const ended=controlNode('main');ended.append(controlNode('h1','交互宿主已结束'),controlNode('p','现在可以关闭此页面。'));document.body.replaceChildren(ended);}});
+document.getElementById('close').addEventListener('click',async()=>{controlClosed=true;controlAbort?.abort();clearControlRestatement();outputClosed=true;outputReady=false;updateInputAvailability();outputSubmitAbort?.abort();outputStateAbort?.abort();renderOutputReceipts();try{await fetch(base+'/api/close',{method:'POST'});}finally{const ended=controlNode('main');ended.append(controlNode('h1','交互宿主已结束'),controlNode('p','现在可以关闭此页面。'));document.body.replaceChildren(ended);}});
 )HTML";
     页面 += R"HTML(
 const serviceForm=document.getElementById('service-form');
@@ -1895,9 +1987,11 @@ bool 处理控制台指定接收请求(SOCKET 客户端, const HTTP请求& 请�
         (void)发送响应(客户端, HTTP状态, "application/json;charset=utf-8", JSON);
         return true;
     };
-    const std::string 前缀 = 路径 + "?id=";
+    const std::string 原需求前缀 = 路径 + "?demand=";
+    const bool 按原需求 = 请求.目标.starts_with(原需求前缀);
+    const std::string 前缀 = 按原需求 ? 原需求前缀 : 路径 + "?id=";
     const bool 成文 = 请求.方法 == "POST";
-    if ((!成文 && 请求.方法 != "GET") || !请求.正文.empty() || 请求.控制安全头无效
+    if ((!成文 && (按原需求 || 请求.方法 != "GET")) || !请求.正文.empty() || 请求.控制安全头无效
         || !请求.对话框标识 || !请求.主机 || !请求.目标.starts_with(前缀))
         return 回复("400 Bad Request", R"({"status":"invalid"})");
     if (!页面Origin.starts_with("http://127.0.0.1:"))
@@ -1912,7 +2006,9 @@ bool 处理控制台指定接收请求(SOCKET 客户端, const HTTP请求& 请�
         || 转换.ec != std::errc{} || 转换.ptr != ID.data() + ID.size())
         return 回复("400 Bad Request", R"({"status":"invalid"})");
     if (!回调.读取指定接收) return 回复("503 Service Unavailable", R"({"status":"unavailable"})");
-    const auto 结果 = 回调.读取指定接收({std::string(会话), *请求.对话框标识, 序号, 成文});
+    const std::optional<std::uint64_t> 原需求 = 按原需求 ? std::optional{序号} : std::nullopt;
+    const auto 结果 = 回调.读取指定接收({std::string(会话), *请求.对话框标识,
+        按原需求 ? 0 : 序号, 成文, 原需求});
     using S = 网页指定接收读回状态;
     switch (结果.状态) {
     case S::待采集: return 回复("202 Accepted", R"({"status":"pending"})");
