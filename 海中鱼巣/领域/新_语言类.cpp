@@ -10015,9 +10015,51 @@ struct 接收篇章端 final {
     std::vector<新含义原文范围> 子项范围;
 };
 
+struct 类属与需要条件子项 final {
+    const 新含义内容项* 类属;
+    const 新含义内容项* 需要;
+    std::array<const 新表达指称*,4> 指称;
+    bool 类属为前件;
+};
+
+std::optional<类属与需要条件子项> 读取类属与需要条件子项(const 新语言含义网& 网) {
+    if (网.内容项组.size() != 3) return {};
+    const auto 找项 = [&](std::int64_t 编号) -> const 新含义内容项& {
+        return *std::ranges::find(网.内容项组,编号,&新含义内容项::编号);
+    };
+    const auto& 根 = 找项(网.顶层项组.front().内容引用);
+    const auto* 条件 = std::get_if<新内容算子>(&根.内容);
+    if (!条件 || 条件->种类 != 新内容算子种类::条件 || 条件->内容引用组.size() != 2
+        || !条件->角色组.empty() || !条件->共享角色映射.empty() || 条件->态度种类 || 条件->确认范围
+        || 条件->量化方式 || 条件->数量值域 || !根.角色映射.empty()) return {};
+    const auto* 前 = &找项(条件->内容引用组[0]);
+    const auto* 后 = &找项(条件->内容引用组[1]);
+    const bool 类属为前件 = std::holds_alternative<新静态含义单元>(前->内容);
+    const auto* 类属 = 类属为前件 ? 前 : 后;
+    const auto* 需要 = 类属为前件 ? 后 : 前;
+    const auto* 静态 = std::get_if<新静态含义单元>(&类属->内容);
+    const auto* 概念归属 = 静态 ? std::get_if<新概念归属谓项>(&静态->谓项) : nullptr;
+    const auto* 态度 = std::get_if<新内容算子>(&需要->内容);
+    if (!概念归属 || 静态->时间 || 静态->范围 || !类属->角色映射.empty()
+        || !态度 || 态度->种类 != 新内容算子种类::态度 || 态度->态度种类 != 新态度种类::需要
+        || !态度->内容引用组.empty() || 态度->角色组.size() != 2 || 态度->确认范围
+        || 态度->量化方式 || 态度->数量值域 || !需要->角色映射.empty()) return {};
+    const auto 持有者 = std::ranges::find_if(态度->角色组,[](const auto& 项) { return 项.名称 == "持有者"; });
+    const auto 目标 = std::ranges::find_if(态度->角色组,[](const auto& 项) { return 项.名称 == "目标存在"; });
+    if (持有者 == 态度->角色组.end() || 目标 == 态度->角色组.end()) return {};
+    return 类属与需要条件子项{类属,需要,
+        {&静态->主体,&概念归属->概念,&持有者->指称,&目标->指称},类属为前件};
+}
+
+struct 接收条件端 final {
+    std::array<新绑定指称,4> 角色材料;
+    std::array<新含义原文范围,4> 原文范围;
+    bool 类属为前件;
+};
+
 struct 接收语言陈述项 final {
     稳定编码 模式;
-    std::variant<接收归类端,接收篇章端> 内容;
+    std::variant<接收归类端,接收篇章端,接收条件端> 内容;
 };
 
 std::optional<std::vector<接收语言陈述项>> 解码接收语言陈述网(const 新接收统一含义& 采用) {
@@ -10037,6 +10079,26 @@ std::optional<std::vector<接收语言陈述项>> 解码接收语言陈述网(co
     };
     std::map<std::int64_t,const 新含义内容项*> 内容索引;
     for (const auto& 项 : 网.内容项组) 内容索引.emplace(项.编号,&项);
+    const auto& 根 = *内容索引.at(顶.内容引用);
+    const auto* 根算子 = std::get_if<新内容算子>(&根.内容);
+    if (根算子 && 根算子->种类 == 新内容算子种类::条件) {
+        const auto 子项 = 读取类属与需要条件子项(网);
+        if (!子项 || !根.原文范围组.empty() || 根.所用知识组.size() != 1
+            || !子项->类属->所用知识组.empty() || !子项->需要->所用知识组.empty()) return {};
+        const auto& 类属范围 = 子项->类属->原文范围组;
+        const auto& 需要范围 = 子项->需要->原文范围组;
+        if (类属范围.size() != 2 || 需要范围.size() != 2) return {};
+        接收条件端 端{{},{类属范围[0],类属范围[1],需要范围[0],需要范围[1]},子项->类属为前件};
+        using C = 新指称类别;
+        const std::array 类别{C::存在,C::概念,C::存在,C::存在};
+        for (std::size_t i=0; i<类别.size(); ++i) {
+            const auto* 材料 = std::get_if<新绑定指称>(子项->指称[i]);
+            if (!材料 || 材料->类别 != 类别[i] || 有效(材料->范围概念)
+                || !合法范围(端.原文范围[i])) return {};
+            端.角色材料[i] = *材料;
+        }
+        return std::vector<接收语言陈述项>{{根.所用知识组.front(),端}};
+    }
     std::vector<接收语言陈述项> 结果;
     结果.reserve(网.内容项组.size());
     for (const auto& 项 : 网.内容项组) {
@@ -10081,6 +10143,39 @@ std::optional<std::vector<接收语言陈述项>> 解码接收语言陈述网(co
         结果.push_back({模式,接收归类端{主体->节点,类属->节点}});
     }
     return 结果;
+}
+
+bool 核对接收条件文面(const 接收条件端& 端,const 新语言结构概念定义& 定义,
+    const 新语言表达模式定义& 模式) {
+    const auto 子项 = 读取类属与需要条件子项(*定义.含义网模板);
+    if (!子项 || 子项->类属为前件 != 端.类属为前件 || 定义.含义角色组.size() != 端.角色材料.size())
+        return false;
+    using P = 新语言知识参数角色;
+    using K = 新语言知识角色种类;
+    using C = 新语言知识角色类别;
+    const std::array 参数{P::主体,P::归类概念,P::主体,P::目标存在};
+    std::map<std::string,新含义原文范围,std::less<>> 待核槽;
+    for (std::size_t i=0; i<参数.size(); ++i) {
+        const auto* 局部 = std::get_if<新模板局部指称>(子项->指称[i]);
+        if (!局部) return false;
+        const auto 角色 = std::ranges::find(定义.含义角色组,局部->局部角色,&新语言结构含义角色::局部编号);
+        const bool 概念 = 端.角色材料[i].类别 == 新指称类别::概念;
+        if (角色 == 定义.含义角色组.end() || 角色->可选 || 角色->参数角色 != 参数[i]
+            || 角色->种类 != (概念 ? K::概念引用 : K::领域对象引用)
+            || 角色->允许类别组 != std::vector{概念 ? C::存在概念 : C::存在}
+            || !待核槽.try_emplace(局部->局部角色,端.原文范围[i]).second) return false;
+    }
+    std::optional<std::int64_t> 上一槽末;
+    for (const auto& 组成 : 模式.组成项组) {
+        if (组成.种类 != 新语言表达组成种类::模式槽位) continue;
+        const auto 映射 = std::ranges::find(模式.映射组,组成.槽位字母,&新语言槽位含义映射::槽位字母);
+        if (映射 == 模式.映射组.end()) return false;
+        const auto 槽 = 待核槽.find(映射->含义角色局部编号);
+        if (槽 == 待核槽.end() || (上一槽末 && 槽->second.起始 < *上一槽末)) return false;
+        上一槽末 = 槽->second.起始 + 槽->second.长度;
+        待核槽.erase(槽);
+    }
+    return 待核槽.empty();
 }
 
 bool 核对接收篇章子项(const 接收篇章端& 端, const 新篇章组合& 篇章,
@@ -10366,6 +10461,23 @@ bool 接收认知引文同源(组织读取现场& 读, const 新接收统一含�
                 || !是身份端(指认->另一指称,参数::目标存在)) return {采用状态::输入拒绝};
         }
         std::vector<基础联合节点快照> 关系读据;
+        const auto 核对陈述端点 = [&](const 新绑定指称& 端) {
+            if (端.类别 == 新指称类别::存在) {
+                const auto E = 存在->读取存在身份保护(端.节点);
+                if (E.状态 == 基础结构操作状态::资源失败) return 采用状态::资源失败;
+                if (E.前提已变化) return 采用状态::前提已变化;
+                if (!E.信息 || E.预期节点组.empty()) return 采用状态::输入拒绝;
+                关系读据.insert(关系读据.end(),E.预期节点组.begin(),E.预期节点组.end());
+            } else {
+                const auto C = 陈述概念->读取普通存在概念定义保护(端.节点);
+                if (C.状态 == 正式概念读取状态::依赖未就绪) return 采用状态::资源失败;
+                if (C.状态 == 正式概念读取状态::前提已变化) return 采用状态::前提已变化;
+                if (!C.信息 || C.信息->种类 != 存在概念种类::抽象 || C.完整保护组.empty())
+                    return 采用状态::输入拒绝;
+                关系读据.insert(关系读据.end(),C.完整保护组.begin(),C.完整保护组.end());
+            }
+            return 采用状态::已采用;
+        };
         if (陈述) for (const auto& 项 : *陈述) {
             const auto 模式 = 获取表达模式(项.模式,*词);
             if (模式.状态 == 知识状态::工程未完成 || 模式.状态 == 知识状态::额度不足)
@@ -10388,20 +10500,23 @@ bool 接收认知引文同源(组织读取现场& 读, const 新接收统一含�
                 const auto* 静态 = std::get_if<新静态含义单元>(&根->内容);
                 if (定义.种类 != 新语言结构信息种类::归类 || !静态
                     || !std::holds_alternative<新概念归属谓项>(静态->谓项)) return {采用状态::输入拒绝};
-                const auto E = 存在->读取存在身份保护(端->主体);
-                const auto C = 陈述概念->读取普通存在概念定义保护(端->类属);
-                if (E.状态 == 基础结构操作状态::资源失败) return {采用状态::资源失败};
-                if (E.前提已变化 || C.状态 == 正式概念读取状态::前提已变化)
-                    return {采用状态::前提已变化};
-                if (!E.信息 || E.预期节点组.empty() || !C.信息 || C.信息->种类 != 存在概念种类::抽象
-                    || C.完整保护组.empty()) return {采用状态::输入拒绝};
-                for (const auto* 保护 : {&E.预期节点组,&C.完整保护组})
-                    关系读据.insert(关系读据.end(),保护->begin(),保护->end());
-            } else {
+                for (const auto& 材料 : {新绑定指称{新指称类别::存在,端->主体},新绑定指称{新指称类别::概念,端->类属}}) {
+                    const auto 状态 = 核对陈述端点(材料);
+                    if (状态 != 采用状态::已采用) return {状态};
+                }
+            } else if (const auto* 端 = std::get_if<接收篇章端>(&项.内容)) {
                 const auto* 篇章 = std::get_if<新篇章组合>(&根->内容);
                 if (定义.种类 != 新语言结构信息种类::复合含义 || !篇章
-                    || !核对接收篇章子项(std::get<接收篇章端>(项.内容),*篇章,网,模式.信息->定义))
+                    || !核对接收篇章子项(*端,*篇章,网,模式.信息->定义))
                     return {采用状态::输入拒绝};
+            } else {
+                const auto& 条件端 = std::get<接收条件端>(项.内容);
+                if (!核对接收条件文面(条件端,定义,模式.信息->定义))
+                    return {采用状态::输入拒绝};
+                for (const auto& 材料 : 条件端.角色材料) {
+                    const auto 状态 = 核对陈述端点(材料);
+                    if (状态 != 采用状态::已采用) return {状态};
+                }
             }
             for (const auto* 保护 : {&模式.完整保护,&结构.完整保护})
                 关系读据.insert(关系读据.end(),保护->begin(),保护->end());
