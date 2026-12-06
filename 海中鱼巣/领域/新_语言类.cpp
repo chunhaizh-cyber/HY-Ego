@@ -3888,12 +3888,39 @@ bool 结构字段与声明相同(知识读取现场& s, 稳定编码 id, const �
 }
 constexpr auto 结构目的末值=static_cast<int>(新语言结构目的细目::选择问);
 bool 核模板局部角色(const 新语言含义网&, std::span<const 新语言结构含义角色>);
+bool 核动作陈述模板(const 新语言含义网& 网, std::span<const 新语言结构含义角色> 声明) {
+    using K = 新语言知识角色种类;
+    using R = 新语言知识参数角色;
+    using C = 新语言知识角色类别;
+    if (网.顶层项组.front().表达用途 != 新表达用途::陈述
+        || 网.内容项组.size() != 1 || 声明.size() != 3) return false;
+    const auto& 根 = 网.内容项组.front();
+    const auto* 事件 = std::get_if<新事件含义单元>(&根.内容);
+    if (!事件 || !事件->动作发生 || 事件->状态变化 || 事件->关联主张
+        || 根.角色映射.size() != 1 || 根.角色映射.front().名称 != 动作概念模板槽) return false;
+    const auto& 动作 = *事件->动作发生;
+    if (!动作.主体 || 动作.对象角色组.size() != 1
+        || 动作.对象角色组.front().名称 != "作用目标") return false;
+    const auto 符合 = [&](const 新表达指称& 指称, K 种类, R 参数, C 类别) {
+        const auto* 局部 = std::get_if<新模板局部指称>(&指称);
+        if (!局部) return false;
+        const auto 角色 = std::ranges::find(声明,局部->局部角色,&新语言结构含义角色::局部编号);
+        return 角色 != 声明.end() && !角色->可选 && 角色->种类 == 种类
+            && 角色->参数角色 == 参数 && 角色->允许类别组 == std::vector{类别};
+    };
+    return 符合(根.角色映射.front().指称,K::概念引用,R::动作概念,C::动作概念)
+        && 符合(*动作.主体,K::领域对象引用,R::主体,C::存在)
+        && 符合(动作.对象角色组.front().指称,K::领域对象引用,R::目标存在,C::存在);
+}
+
 bool 规范结构概念(新语言结构概念定义& d) {
     using 操作 = 新语言知识含义操作;
     using 种类 = 新语言结构信息种类;
     const bool 身份自述 = d.操作 == 操作::身份自述;
     const bool 模板 = d.含义网模板.has_value();
-    if (!结构非空UTF8(d.种子标识) || !结构枚举合法(d.种类, static_cast<int>(种类::复合含义))
+    const bool 动作陈述 = d.种类 == 种类::动作陈述;
+    if (!结构非空UTF8(d.种子标识)
+        || !结构枚举合法(d.种类, static_cast<int>(模板 ? 种类::动作陈述 : 种类::复合含义))
         || !结构枚举合法(d.细目, 结构目的末值) || !结构枚举合法(d.来源, 3)
         || 模板 == d.操作.has_value()) return false;
     if (!模板 && (d.细目==新语言结构目的细目::选择问 || (!结构枚举合法(*d.操作, 9) && !身份自述)
@@ -3902,10 +3929,13 @@ bool 规范结构概念(新语言结构概念定义& d) {
     std::set<std::string> ids;
     for (auto& r : d.含义角色组) {
         if (!结构非空UTF8(r.局部编号) || !ids.insert(r.局部编号).second
-            || !结构枚举合法(r.种类, 6) || !结构枚举合法(r.参数角色, 14)) return false;
+            || !结构枚举合法(r.种类, 6)
+            || (!结构枚举合法(r.参数角色, 14)
+                && !(动作陈述 && r.参数角色 == 新语言知识参数角色::动作概念))) return false;
+        const auto 类别末值 = 动作陈述 ? 新语言知识角色类别::动作概念
+            : 模板 ? 新语言知识角色类别::特征实例 : 新语言知识角色类别::查询存在;
         for (auto c : r.允许类别组)
-            if (!结构枚举合法(c, static_cast<int>(模板 ? 新语言知识角色类别::特征实例
-                : 新语言知识角色类别::查询存在))) return false;
+            if (!结构枚举合法(c, static_cast<int>(类别末值))) return false;
         std::sort(r.允许类别组.begin(), r.允许类别组.end());
         r.允许类别组.erase(std::unique(r.允许类别组.begin(), r.允许类别组.end()), r.允许类别组.end());
     }
@@ -3917,8 +3947,12 @@ bool 规范结构概念(新语言结构概念定义& d) {
         } catch (const std::logic_error&) {
             return false;
         }
-        for (const auto& 项 : 网.内容项组)
+        for (const auto& 项 : 网.内容项组) {
             if (!项.原文范围组.empty() || !项.所用知识组.empty()) return false;
+            if (!动作陈述 && 查找动作概念模板槽(项.角色映射) != 项.角色映射.end()) return false;
+        }
+        if (动作陈述)
+            return d.细目 == 新语言结构目的细目::陈述 && 核动作陈述模板(网,d.含义角色组);
         const auto 根 = std::ranges::find(网.内容项组,网.顶层项组.front().内容引用,&新含义内容项::编号);
         const auto* 算子 = 根 == 网.内容项组.end() ? nullptr : std::get_if<新内容算子>(&根->内容);
         if (d.种类 == 种类::复合含义 && (根 == 网.内容项组.end()
@@ -4088,8 +4122,10 @@ bool 规范模式含义映射(新语言表达模式定义& d) {
     if (查结构目录(s, catalog) != 知识状态::已完成) return r;
     if (!有效(catalog) || s.引用(id, 结构键::结构概念宿主) != catalog) s.拒绝("结构概念目录归属不一致");
     r.定义.种子标识 = s.原始值<std::string>(id, 结构键::结构概念标识);
-    r.定义.种类 = s.枚举<新语言结构信息种类>(id, 结构键::结构概念种类,
-        static_cast<int>(新语言结构信息种类::复合含义));
+    using 种类 = 新语言结构信息种类;
+    r.定义.种类 = s.枚举<种类>(id, 结构键::结构概念种类,
+        static_cast<int>(format == 3 ? 种类::动作陈述 : 种类::复合含义));
+    const bool 动作陈述 = format == 3 && r.定义.种类 == 种类::动作陈述;
     r.定义.细目 = s.枚举<新语言结构目的细目>(id, 结构键::结构概念细目, 结构目的末值);
     const auto 模板组 = s.字段(id, 知识键(结构键::结构概念含义网模板));
     const auto 操作组 = s.字段(id, 知识键(结构键::结构概念操作));
@@ -4120,10 +4156,12 @@ bool 规范模式含义映射(新语言表达模式定义& d) {
         新语言结构含义角色 role{};
         role.局部编号 = s.原始值<std::string>(rid, 结构键::结构含义角色编号);
         role.种类 = s.枚举<新语言知识角色种类>(rid, 结构键::结构含义角色种类, 6);
-        role.参数角色 = s.枚举<新语言知识参数角色>(rid, 结构键::结构含义角色参数, 14);
+        role.参数角色 = s.枚举<新语言知识参数角色>(rid, 结构键::结构含义角色参数,
+            动作陈述 ? static_cast<int>(新语言知识参数角色::动作概念) : 14);
         role.可选 = 读结构布尔(s, rid, 结构键::结构含义角色可选);
+        const auto 类别末值 = 动作陈述 ? 新语言知识角色类别::动作概念 : 新语言知识角色类别::特征实例;
         for (auto v : s.原始值<std::vector<std::int64_t>>(rid, 结构键::结构含义角色类别组)) {
-            if (v < 1 || v > static_cast<std::int64_t>(新语言知识角色类别::特征实例))
+            if (v < 1 || v > static_cast<std::int64_t>(类别末值))
                 s.拒绝("结构角色类别越界");
             role.允许类别组.push_back(static_cast<新语言知识角色类别>(v));
         }
@@ -6462,6 +6500,9 @@ template<class T> T 组织读值(组织读取现场& r,稳定编码 id,std::set<
         const auto 原值=r.整数(id,组织键::值);
         if constexpr(std::is_same_v<T,新指称类别>)
             组织要求(原值>=1&&原值<=static_cast<std::int64_t>(新指称类别::正式信息));
+        else if constexpr(std::is_same_v<T,新动作表达方式>)
+            组织要求(原值==static_cast<std::int64_t>(新动作表达方式::尝试)
+                || 原值==static_cast<std::int64_t>(新动作表达方式::完成));
         else if constexpr(std::is_same_v<T,新态度种类>)
             组织要求(原值>=static_cast<std::int64_t>(新态度种类::需要)
                 && 原值<=static_cast<std::int64_t>(新态度种类::理解));

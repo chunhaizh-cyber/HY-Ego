@@ -215,7 +215,14 @@ struct 新含义内容项 final {
     std::vector<新含义具名角色> 角色映射;
     friend bool operator==(const 新含义内容项&,const 新含义内容项&)=default;
 };
+inline constexpr char 动作概念模板槽[] = "动作发生.动作概念";
 inline constexpr char 状态变化特征类型模板槽[] = "状态变化.特征类型";
+
+inline auto 查找动作概念模板槽(const auto& 角色组) {
+    return std::ranges::find_if(角色组, [](const 新含义具名角色& 角色) {
+        return 角色.名称 == 动作概念模板槽;
+    });
+}
 
 inline auto 查找状态变化特征类型模板槽(const auto& 角色组) {
     return std::ranges::find_if(角色组, [](const 新含义具名角色& 角色) {
@@ -273,7 +280,7 @@ inline void 核验含义网结构(const 新语言含义网& 网,bool 模板=fals
     const auto 取共享角色=[&](const 新共享角色端点& 端点) -> const 新表达指称* {
         const auto it=项.find(端点.内容编号);
         if (it==项.end() || 端点.局部角色.empty()
-            || 端点.局部角色==状态变化特征类型模板槽) return nullptr;
+            || 端点.局部角色==状态变化特征类型模板槽 || 端点.局部角色==动作概念模板槽) return nullptr;
         const auto& 角色组=it->second->角色映射;
         const auto 角色=std::ranges::find(角色组,端点.局部角色,&新含义具名角色::名称);
         if (角色==角色组.end() || std::ranges::count(角色组,端点.局部角色,&新含义具名角色::名称)!=1)
@@ -317,6 +324,13 @@ inline void 核验含义网结构(const 新语言含义网& 网,bool 模板=fals
     检查=[&](std::int64_t id,bool 询问,bool 直接认知内容){
         要求(项.contains(id)&&路径[id]!=1);路径[id]=1;
         const auto& i=*项.at(id);
+        const auto 动作槽 = 查找动作概念模板槽(i.角色映射);
+        if (动作槽 != i.角色映射.end()) {
+            const auto* 事件 = std::get_if<新事件含义单元>(&i.内容);
+            要求(模板 && 事件 && 事件->动作发生 && !有效(事件->动作发生->动作概念)
+                && std::holds_alternative<新模板局部指称>(动作槽->指称)
+                && std::ranges::count(i.角色映射,动作槽->名称,&新含义具名角色::名称) == 1);
+        }
         const auto 类型槽 = 查找状态变化特征类型模板槽(i.角色映射);
         if (类型槽 != i.角色映射.end()) {
             const auto* 事件 = std::get_if<新事件含义单元>(&i.内容);
@@ -468,7 +482,13 @@ inline void 核验含义网结构(const 新语言含义网& 网,bool 模板=fals
                 for(auto c:x.有序子项组)检查(c,询问,false);
             } else if constexpr(std::is_same_v<T,新事件含义单元>){
                 要求(x.动作发生||x.状态变化||x.关联主张);
-                if(x.动作发生){要求(有效(x.动作发生->动作概念));if(x.动作发生->主体)指称(*x.动作发生->主体,询问);for(const auto& r:x.动作发生->对象角色组)指称(r.指称,询问);}
+                if (x.动作发生) {
+                    const auto& 动作 = *x.动作发生;
+                    要求(有效(动作.动作概念) || 动作槽 != i.角色映射.end());
+                    要求(动作.方式 == 新动作表达方式::尝试 || 动作.方式 == 新动作表达方式::完成);
+                    if (动作.主体) 指称(*动作.主体,询问);
+                    for (const auto& 角色 : 动作.对象角色组) 指称(角色.指称,询问);
+                }
                 if (x.状态变化) {
                     const auto& s = *x.状态变化;
                     指称(s.对象,询问);
