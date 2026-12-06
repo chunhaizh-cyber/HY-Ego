@@ -37,6 +37,11 @@ struct 新类型化表达值 final {
     稳定编码 类型{},单位{}; std::variant<std::int64_t,std::string> 准确值;
     friend bool operator==(const 新类型化表达值&,const 新类型化表达值&)=default;
 };
+struct 新提问单选绑定 final {
+    std::int64_t 内容编号{};
+    新类型化表达值 成员;
+    friend bool operator==(const 新提问单选绑定&,const 新提问单选绑定&)=default;
+};
 struct 新匿名表达对象 final {
     std::int64_t 网内编号=0; 稳定编码 范围概念{};
     friend bool operator==(const 新匿名表达对象&,const 新匿名表达对象&)=default;

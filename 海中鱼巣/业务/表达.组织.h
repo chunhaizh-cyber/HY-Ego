@@ -86,6 +86,10 @@ struct 正式模板成文结果 final {
     std::optional<正式含义文本候选> 独立回读;
 };
 bool 正式含义语义等价(const 新语言含义网&, const 新语言含义网&);
+using 正式共同角色绑定 = std::map<新语言知识参数角色,新绑定指称>;
+正式共同角色绑定 读取正式选项共同角色(const 新语言含义网&, std::span<const std::int64_t> 选项,
+    std::span<const 正式含义模式视图>, std::stop_token);
+bool 正式选项语义等价(const 新语言含义网& 原问, std::int64_t 选项, const 新语言含义网& 答语);
 正式模板成文结果 按正式含义模板成文并回读(const 新语言含义网&, std::span<const 正式含义模式视图>,
     const 正式文本角色成文&, const std::function<正式含义文本解释结果(std::string_view)>& 独立解释,
     std::stop_token = {});

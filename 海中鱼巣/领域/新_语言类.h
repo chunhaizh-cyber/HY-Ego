@@ -921,6 +921,10 @@ struct 新提问回答 final {
     新语言含义网 含义;
     std::vector<基础联合节点快照> 完整保护;
 };
+struct 新正式提问单选项 final {
+    稳定编码 节点;
+    新提问单选绑定 绑定;
+};
 class 新_语言类 final {
 public:
     新语言知识状态 登记计量单位词条(稳定编码 语言, 稳定编码 单位, 稳定编码 词条,
@@ -1048,15 +1052,16 @@ public:
     新字段表达需求发布结果 建立或取得字段表达需求(const 正式表达需求&);
     std::optional<正式表达需求> 读取正式表达需求(稳定编码) const;
     基础节点组追加状态 保存提问原含义(稳定编码 表达需求, const 新语言含义网&,
-        std::span<const 基础联合节点快照> 取材保护);
+        std::span<const 基础联合节点快照> 取材保护, std::span<const 新提问单选绑定> 单选 = {});
     std::optional<新语言含义网> 读取提问原含义(稳定编码 表达需求,
-        std::vector<基础联合节点快照>& 完整保护) const;
+        std::vector<基础联合节点快照>& 完整保护, std::vector<新正式提问单选项>* 单选 = nullptr) const;
     void 登记类型化词义(稳定编码 词, const 新类型化表达值&);
     std::vector<新类型化表达值> 读取类型化词义(稳定编码 词,
         std::vector<基础联合节点快照>& 完整保护) const;
     std::optional<新提问回答> 读取提问回答(稳定编码 补问需求) const;
     基础节点组追加状态 保存提问回答(稳定编码 表达需求, 稳定编码 发送消息, 稳定编码 接收消息,
-        const 新语言含义网&, std::span<const 基础联合节点快照>, const 基础只读预期&);
+        const 新语言含义网&, std::span<const 基础联合节点快照>, const 基础只读预期&,
+        std::optional<稳定编码> 选中项 = {});
     std::optional<新出站具体表达信息> 建立或取得出站具体表达(稳定编码 场景,
         const 新语言含义网&,稳定编码 所用组织知识,const std::string& 原文,稳定编码 来源,
         std::optional<新出站正式被询定位> 正式被询定位={},

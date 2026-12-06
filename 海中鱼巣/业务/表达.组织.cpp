@@ -891,7 +891,7 @@ using 含义项索引 = std::map<std::int64_t,const 新含义内容项*>;
 }
 
 std::vector<新含义内容项> 规范语义项组(const 新语言含义网& 网,
-    std::vector<std::int64_t>* 原编号序 = nullptr) {
+    std::vector<std::int64_t>* 原编号序 = nullptr, std::optional<std::int64_t> 子根 = {}) {
     const auto 索引 = 索引含义项(网);
     std::map<std::int64_t,std::int64_t> 编号, 匿名, 指代;
     using 变量键 = std::pair<std::int64_t,std::int64_t>;
@@ -905,7 +905,7 @@ std::vector<新含义内容项> 规范语义项组(const 新语言含义网& 网
     const auto 局部编号 = [](auto& 表, const auto& 键) {
         return 表.try_emplace(键,static_cast<std::int64_t>(表.size())).first->second;
     };
-    auto 根 = 网.顶层项组.front().内容引用;
+    auto 根 = 子根.value_or(网.顶层项组.front().内容引用);
     重编号(根);
     std::vector<新含义内容项> 结果;
     for (std::size_t i=0; i<遍历.size(); ++i) {
@@ -1049,6 +1049,49 @@ bool 正式含义语义等价(const 新语言含义网& a, const 新语言含义
     return a.所属语言场景 == b.所属语言场景
         && a.顶层项组.front().表达用途 == b.顶层项组.front().表达用途
         && 规范语义项组(a) == 规范语义项组(b);
+}
+
+正式共同角色绑定 读取正式选项共同角色(const 新语言含义网& 原问, std::span<const std::int64_t> 选项,
+    std::span<const 正式含义模式视图> 模式组, std::stop_token 停止) {
+    核验含义网结构(原问);
+    const auto 索引 = 索引含义项(原问);
+    std::optional<正式共同角色绑定> 共同;
+    for (const auto 选项根 : 选项) {
+        if (停止.stop_requested()) return {};
+        正式共同角色绑定 本项;
+        std::set<新语言知识参数角色> 多义;
+        for (const auto& 模式 : 模式组) {
+            if (停止.stop_requested()) return {};
+            if (模式.仅子句) continue;
+            const auto 投影 = 投影正式模板(模式.模板,索引,选项根);
+            if (!投影) continue;
+            for (const auto& 声明 : 模式.角色组) {
+                const auto 材料 = 投影->材料.find(声明.局部编号);
+                if (材料 == 投影->材料.end()) continue;
+                const auto* 指称 = std::get_if<新表达指称>(&材料->second);
+                const auto* 绑定 = 指称 ? std::get_if<新绑定指称>(指称) : nullptr;
+                if (!绑定) continue;
+                const auto [已见,新增] = 本项.try_emplace(声明.参数角色,*绑定);
+                if (!新增 && 已见->second != *绑定) 多义.insert(声明.参数角色);
+            }
+        }
+        for (const auto 角色 : 多义) 本项.erase(角色);
+        if (!共同) 共同 = std::move(本项);
+        else std::erase_if(*共同,[&](const auto& 项) {
+            const auto 绑定 = 本项.find(项.first);
+            return 绑定 == 本项.end() || 绑定->second != 项.second;
+        });
+        if (共同->empty()) break;
+    }
+    return 共同.value_or(正式共同角色绑定{});
+}
+
+bool 正式选项语义等价(const 新语言含义网& 原问, std::int64_t 选项, const 新语言含义网& 答语) {
+    核验含义网结构(原问);
+    核验含义网结构(答语);
+    return 答语.顶层项组.front().表达用途 == 新表达用途::陈述
+        && 原问.所属语言场景 == 答语.所属语言场景
+        && 规范语义项组(原问,nullptr,选项) == 规范语义项组(答语);
 }
 
 正式模板成文结果 按正式含义模板成文并回读(const 新语言含义网& 网,
