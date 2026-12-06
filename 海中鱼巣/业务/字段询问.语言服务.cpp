@@ -67,12 +67,17 @@ struct 填项模式 final {
     稳定编码 节点, 结构;
     新语言表达模式信息 正式;
     std::map<std::string, 角色> 槽角色;
+    std::optional<新语言结构概念定义> 期望模板;
+    std::string 查询词面;
+    稳定编码 查询词条;
+    std::vector<基础联合节点快照> 保护;
 };
 struct 填项模式读取 final {
     文字状态 状态 = 文字状态::缺知识;
     std::vector<填项模式> 模式组;
 };
-填项模式读取 读填项模式(稳定编码 语种, const 新_语言类& 语言, const 新_词类& 词) {
+填项模式读取 读填项模式(稳定编码 语种, const 新_语言类& 语言, const 新_词类& 词,
+    bool 期望取值 = false) {
     const auto 模式组 = 语言.枚举全部表达模式(语种, 词);
     if (模式组.状态 == 新语言知识状态::读取漂移) return {文字状态::前提已变化};
     if (模式组.状态 == 新语言知识状态::未找到) return {};
@@ -85,9 +90,9 @@ struct 填项模式读取 final {
         if (结构.状态 != 新语言知识状态::已完成 || !结构.信息)
             throw std::logic_error("field question mode structure unavailable");
         const auto& 定义 = 结构.信息->定义;
-        if (定义.细目 != 新语言结构目的细目::填项问
-            || 定义.操作 != 新语言知识含义操作::特征描述
-            || 定义.含义角色组.size() != 3 || 模式.定义.实现知识节点) continue;
+        if (定义.细目 != 新语言结构目的细目::填项问 || 模式.定义.实现知识节点) continue;
+        if (期望取值 ? !定义.含义网模板
+            : 定义.操作 != 新语言知识含义操作::特征描述 || 定义.含义角色组.size() != 3) continue;
         const auto 有角色 = [&](角色 参数, 新语言知识角色种类 种类, 新语言知识角色类别 类别) {
             return std::ranges::any_of(定义.含义角色组, [&](const auto& 项) {
                 return 项.参数角色 == 参数 && 项.种类 == 种类
@@ -96,9 +101,14 @@ struct 填项模式读取 final {
         };
         using K = 新语言知识角色种类;
         using C = 新语言知识角色类别;
-        if (!有角色(角色::主体, K::领域对象引用, C::正式信息节点)
-            || !有角色(角色::特征类型, K::特征类型引用, C::正式特征类型)
-            || !有角色(角色::特征值, K::查询变量, C::查询特征值)) continue;
+        if (!有角色(角色::特征值, K::查询变量, C::查询特征值)) continue;
+        if (期望取值) {
+            if (!有角色(角色::主体,K::领域对象引用,C::存在)
+                || !有角色(角色::特征类型,K::特征类型引用,C::I64标量特征类型)
+                || !有角色(角色::询求者,K::领域对象引用,C::存在)
+                || !有角色(角色::受询者,K::领域对象引用,C::存在)) continue;
+        } else if (!有角色(角色::主体, K::领域对象引用, C::正式信息节点)
+            || !有角色(角色::特征类型, K::特征类型引用, C::正式特征类型)) continue;
         填项模式 项{模式.节点, 模式.结构概念节点, 模式};
         for (const auto& 映射 : 模式.定义.映射组) {
             const auto 语义 = std::ranges::find(定义.含义角色组, 映射.含义角色局部编号,
@@ -106,10 +116,37 @@ struct 填项模式读取 final {
             if (语义 == 定义.含义角色组.end()) throw std::logic_error("field question mode mapping is not closed");
             项.槽角色.emplace(映射.槽位字母, 语义->参数角色);
         }
-        // 本批只消费两个文面槽。待求角色由正式填项结构及字段范围表达。
-        if (项.槽角色.size() != 2
-            || !std::ranges::any_of(项.槽角色, [](const auto& 槽) { return 槽.second == 角色::主体; })
-            || !std::ranges::any_of(项.槽角色, [](const auto& 槽) { return 槽.second == 角色::特征类型; })) continue;
+        const auto 文面角色 = [&](角色 r) {
+            return std::ranges::count_if(项.槽角色, [r](const auto& 槽) { return 槽.second == r; }) == 1;
+        };
+        if (!文面角色(角色::主体) || !文面角色(角色::特征类型)
+            || 项.槽角色.size()!=(期望取值 ? 3u : 2u)) continue;
+        if (期望取值) {
+            if (!文面角色(角色::特征值)) continue;
+            std::size_t 词次序=0;
+            for (const auto& 组成项 : 模式.定义.组成项组) {
+                if (组成项.种类==组成::模式槽位) continue;
+                const auto 词条=模式.固定词条节点组.at(词次序++);
+                if (组成项.种类==组成::词条约束槽位 && 项.槽角色.at(组成项.槽位字母)==角色::特征值) {
+                    if (!项.查询词面.empty()) return {文字状态::多义};
+                    项.查询词面=组成项.词面;
+                    项.查询词条=词条;
+                }
+            }
+            if (项.查询词面.empty()) continue;
+            const auto 正式=语言.获取表达模式(模式.节点,词);
+            if (正式.状态==新语言知识状态::读取漂移) return {文字状态::前提已变化};
+            if (正式.状态==新语言知识状态::额度不足 || 正式.状态==新语言知识状态::工程未完成)
+                throw std::bad_alloc{};
+            if (正式.状态!=新语言知识状态::已完成 || !正式.信息 || 正式.完整保护.empty()
+                || 结构.完整保护.empty()) throw std::logic_error("formal query word pattern protection unavailable");
+            if (正式.信息->定义!=模式.定义 || 正式.信息->结构概念节点!=模式.结构概念节点)
+                return {文字状态::前提已变化};
+            项.正式=*正式.信息;
+            项.期望模板=定义;
+            项.保护=正式.完整保护;
+            if (!合并保护(项.保护,结构.完整保护)) return {文字状态::前提已变化};
+        }
         结果.模式组.push_back(std::move(项));
     }
     if (!结果.模式组.empty()) 结果.状态 = 文字状态::已生成且唯一回读;
@@ -138,6 +175,49 @@ std::string 按模式成文(const 填项模式& 模式, const 模式材料& 材�
     const auto 正文 = 按正式表达模式成文(模式.正式, 槽材料);
     if (!正文) throw std::logic_error("field expression slot material is invalid");
     return *正文;
+}
+
+
+struct 期望取值问题 final {
+    稳定编码 询问者, 受询者, 持有者, 对象, 类型, 关系, 单位;
+    friend bool operator==(const 期望取值问题&, const 期望取值问题&) = default;
+};
+
+std::optional<期望取值问题> 读期望取值问题(const 新语言含义网& 网) {
+    if (网.顶层项组.size() != 1 || 网.内容项组.size() != 3
+        || 网.顶层项组.front().表达用途 != 新表达用途::疑问) return {};
+    const auto 内容 = [&](std::int64_t 编号) -> const 新含义内容项* {
+        const auto 项 = std::ranges::find(网.内容项组, 编号, &新含义内容项::编号);
+        return 项 == 网.内容项组.end() || !项->角色映射.empty() ? nullptr : &*项;
+    };
+    const auto 态度 = [&](std::int64_t 编号, 新态度种类 种类) -> const 新内容算子* {
+        const auto* 项 = 内容(编号);
+        const auto* 算子 = 项 ? std::get_if<新内容算子>(&项->内容) : nullptr;
+        return 算子 && 算子->种类 == 新内容算子种类::态度 && 算子->态度种类 == 种类
+            && 算子->内容引用组.size() == 1 && 算子->共享角色映射.empty() ? 算子 : nullptr;
+    };
+    const auto 角色节点 = [](const 新内容算子& 算子, std::string_view 名称) {
+        const auto 项 = std::ranges::find_if(算子.角色组, [名称](const auto& r) { return r.名称 == 名称; });
+        const auto* 指称 = 项 == 算子.角色组.end() ? nullptr : std::get_if<新绑定指称>(&项->指称);
+        return 指称 && 指称->类别 == 新指称类别::存在 && !有效(指称->范围概念) ? 指称->节点 : 稳定编码{};
+    };
+    const auto 根 = 网.顶层项组.front().内容引用;
+    const auto* 问 = 态度(根, 新态度种类::询问);
+    if (!问 || 问->确认范围 != 新确认范围::填项内容 || 问->角色组.size() != 2) return {};
+    const auto* 期望 = 态度(问->内容引用组.front(), 新态度种类::期望);
+    if (!期望 || 期望->角色组.size() != 1 || 期望->确认范围) return {};
+    const auto* 项 = 内容(期望->内容引用组.front());
+    const auto* 关系 = 项 ? std::get_if<新关系含义单元>(&项->内容) : nullptr;
+    const auto 参数 = 关系 ? 读取特征取值外参(*关系) : std::nullopt;
+    if (!参数 || !有效(参数->值->待求单位)) return {};
+    const auto* 待求 = std::get_if<新疑问代词实例>(&参数->值->取值);
+    if (!待求 || 待求->待求类型概念 != 参数->类型->节点 || 待求->询问内容 != 根) return {};
+    const auto 询问者 = 角色节点(*问, "询问者");
+    const auto 受询者 = 角色节点(*问, "受询者");
+    const auto 持有者 = 角色节点(*期望, "持有者");
+    if (!有效(询问者) || !有效(受询者) || !有效(持有者)) return {};
+    return 期望取值问题{询问者, 受询者, 持有者, 参数->对象->节点, 参数->类型->节点,
+        关系->定义, 参数->值->待求单位};
 }
 
 struct 原问引用 final {
@@ -340,13 +420,11 @@ void 登记枚举字段询问表达模式(新_语言类& 语言, 新_词类& 词
     if (!原消息 || !同窗(*原消息) || 首来源.键.原文起点 != 0
         || 首来源.键.原文终点 != 标量长度(原消息->UTF8正文)
         || !首来源.键.根出现路径.empty()) return {文字状态::缺指称};
-    const auto 引文 = 可引用单句(原消息->UTF8正文);
-    if (!引文) return {文字状态::缺指称};
-
     const auto 形式类型=特征概念_.读取先天特征类型槽(先天特征类型槽::需求目标形式);
     if (形式类型.状态==特征概念规则状态::资源失败) throw std::bad_alloc{};
     if (形式类型.状态==特征概念规则状态::前提已变化) return {文字状态::前提已变化};
     if (形式类型.类型根==目标.被询内容.正式内容路径.front()) {
+        if (!可引用单句(原消息->UTF8正文)) return {文字状态::缺指称};
         using C=新语言知识角色类别;
         using I=新指称类别;
         using K=新语言知识角色种类;
@@ -505,6 +583,156 @@ void 登记枚举字段询问表达模式(新_语言类& 语言, 新_词类& 词
             std::move(*网),已组织.所用组织知识节点,std::move(保护),std::move(绑定组)};
     }
 
+    if (const auto 所求 = 读期望取值问题(已组织.含义网)) {
+        using I=新指称类别;
+        using C=新语言知识角色类别;
+        using T=特征概念规则状态;
+        using N=概念名称关系查询状态;
+        const auto 来源=读同源需求(*原消息,目标.语言节点,*外设_,*需求_,语言_,特征_);
+        if (!来源 || 来源->需求.节点!=来源需求->节点 || 来源->含义.受话者!=目标.说话者
+            || 来源->含义.说话者!=目标.受询者) return {文字状态::缺指称};
+        const auto& 原目标=*来源->需求.已知目标;
+        if (原目标.目标形式!=新需求目标形式::值 || 原目标.目标值域概念节点)
+            return {文字状态::范围未支持};
+        if (所求->持有者!=来源->需求.需求主体存在节点 || 所求->持有者!=来源->含义.说话者)
+            return {文字状态::缺指称};
+        auto 保护 = 已组织.完整保护;
+        if (!合并保护(保护,来源->保护)) return {文字状态::前提已变化};
+        const auto 模式组=读填项模式(目标.语言节点,语言_,词_,true);
+        if (模式组.状态!=文字状态::已生成且唯一回读) return {模式组.状态};
+        if (模式组.模式组.size()!=1) return {文字状态::多义};
+        const auto& 选用=模式组.模式组.front();
+        if (!合并保护(保护,选用.保护)) return {文字状态::前提已变化};
+        const auto 对象身份=存在_.读取存在身份保护(所求->对象);
+        if (对象身份.状态==基础结构操作状态::资源失败) throw std::bad_alloc{};
+        if (对象身份.前提已变化 || !合并保护(保护,对象身份.预期节点组)) return {文字状态::前提已变化};
+        if (!对象身份.信息) return {文字状态::缺指称};
+        using namespace 语言场景转换内部;
+        const auto 取名=[&](稳定编码 概念) {
+            return 读取概念当前名称完整(概念,目标.语言节点,词_,名称_,存在概念_,特征概念_);
+        };
+        const auto 对象名=取名(对象身份.信息->专属存在概念节点);
+        const auto 类型名=取名(所求->类型);
+        for (const auto* 名称 : {&对象名,&类型名}) {
+            if (名称->状态==读取状态::额度不足 || 名称->状态==读取状态::工程未完成) throw std::bad_alloc{};
+            if (名称->状态==读取状态::读取漂移) return {文字状态::前提已变化};
+            if (名称->状态!=读取状态::已完成 || 名称->完整普通名称材料组.size()!=1) return {文字状态::缺名称};
+        }
+        auto 正文=按模式成文(选用,{{角色::主体,对象名.完整普通名称材料组.front().词条.规范化词面},
+            {角色::特征类型,类型名.完整普通名称材料组.front().词条.规范化词面},{角色::特征值,选用.查询词面}});
+
+        // 从正文重新确定各槽的取材。原问仅用于最后核对含义。
+        const auto 读回模式=读填项模式(目标.语言节点,语言_,词_,true);
+        if (读回模式.状态!=文字状态::已生成且唯一回读) return {读回模式.状态};
+        bool 漂移=false;
+        const auto 读名称=[&](std::string_view 字面,bool 特征槽)->std::optional<稳定编码> {
+            const auto 词=词_.按规范化词面查询保护(目标.语言节点,严格UTF8字节精确规范化合同节点,std::string(字面));
+            if (词.状态==新词条保护状态::资源失败) throw std::bad_alloc{};
+            if (词.状态==新词条保护状态::前提已变化 || !合并保护(保护,词.完整保护)) {漂移=true;return {};}
+            if (!词.信息) return {};
+            const auto 名称=名称_.读取词条名称候选保护(词.信息->节点);
+            if (名称.状态==N::资源失败 || 名称.状态==N::工程未完成 || 名称.状态==N::读取未完成) throw std::bad_alloc{};
+            if (名称.状态==N::读取漂移 || 名称.状态==N::依赖已变化 || !合并保护(保护,名称.完整保护)) {
+                漂移=true;return {};
+            }
+            std::set<稳定编码> 候选;
+            for (const auto& 材料 : 名称.候选组) {
+                const auto* 概念=std::get_if<概念名称关系信息>(&材料);
+                if (!概念) continue;
+                if (特征槽) {
+                    const auto 类型=特征_.读取正式特征类型保护(概念->概念节点);
+                    if (类型.状态==T::资源失败) throw std::bad_alloc{};
+                    if (类型.状态==T::前提已变化 || !合并保护(保护,类型.保护)) {漂移=true;return {};}
+                    if (类型.信息) 候选.insert(概念->概念节点);
+                } else {
+                    const auto 定义=存在概念_.读取普通存在概念定义保护(概念->概念节点);
+                    if (定义.状态==正式概念读取状态::依赖未就绪) throw std::bad_alloc{};
+                    if (定义.状态==正式概念读取状态::前提已变化 || !合并保护(保护,定义.完整保护组)) {
+                        漂移=true;return {};
+                    }
+                    if (!定义.信息 || 定义.信息->种类!=存在概念种类::专属 || !定义.信息->对应存在节点) continue;
+                    const auto 身份=存在_.读取存在身份保护(*定义.信息->对应存在节点);
+                    if (身份.状态==基础结构操作状态::资源失败) throw std::bad_alloc{};
+                    if (身份.前提已变化 || !合并保护(保护,身份.预期节点组)) {漂移=true;return {};}
+                    if (身份.信息 && 身份.信息->专属存在概念节点==概念->概念节点)
+                        候选.insert(身份.信息->存在节点);
+                }
+            }
+            return 候选.size()==1 ? std::optional{*候选.begin()} : std::nullopt;
+        };
+        std::optional<新语言含义网> 回读;
+        std::vector<稳定编码> 知识;
+        const 关系概念类 登记;
+        const 关系处理服务 关系(登记,存在_,特征_);
+        for (const auto& 模式 : 读回模式.模式组) {
+            if (!合并保护(保护,模式.保护)) return {文字状态::前提已变化};
+            const auto 匹配=匹配正式表达模式(正文,模式.正式);
+            if (匹配.状态==表达模式匹配状态::额度不足) throw std::bad_alloc{};
+            if (匹配.状态!=表达模式匹配状态::已完成) return {文字状态::范围未支持};
+            const auto& 定义=*模式.期望模板;
+            const auto& 模板=*定义.含义网模板;
+            for (const auto& 文面 : 匹配.候选组) {
+                std::map<角色,std::string_view> 字面;
+                std::map<角色,std::vector<新含义原文范围>> 区间;
+                for (const auto& 出现 : 文面.出现组) {
+                    const auto& 项=模式.正式.定义.组成项组.at(出现.模式项);
+                    const auto R=模式.槽角色.at(项.槽位字母);
+                    const auto 词面=std::string_view(正文).substr(出现.字节起点,出现.字节长度);
+                    字面.try_emplace(R,词面);
+                    const auto 起点=标量长度(std::string_view(正文).substr(0,出现.字节起点));
+                    区间[R].push_back({static_cast<std::int64_t>(起点),static_cast<std::int64_t>(标量长度(词面))});
+                }
+                if (!字面.contains(角色::主体) || !字面.contains(角色::特征类型) || !字面.contains(角色::特征值)
+                    || 字面.at(角色::特征值)!=模式.查询词面 || 区间[角色::特征值].size()!=1) continue;
+                const auto E=读名称(字面.at(角色::主体),false);
+                const auto FT=读名称(字面.at(角色::特征类型),true);
+                if (漂移) return {文字状态::前提已变化};
+                if (!E || !FT) continue;
+                const auto 类型=特征_.读取正式特征类型保护(*FT);
+                if (类型.状态==T::资源失败) throw std::bad_alloc{};
+                if (类型.状态==T::前提已变化 || !合并保护(保护,类型.保护)) return {文字状态::前提已变化};
+                if (!类型.信息 || 类型.信息->完整域.材料类型!=特征概念材料物理类型::I64标量
+                    || !类型.信息->完整域.单位) continue;
+                正式模板角色取材组 材料;
+                const auto 绑定=[&](角色 R,正式强类型角色取材 值) {
+                    const auto 项=std::ranges::find(定义.含义角色组,R,&新语言结构含义角色::参数角色);
+                    if (项==定义.含义角色组.end()) throw std::logic_error("query word role absent from the formal template");
+                    材料.emplace(项->局部编号,std::move(值));
+                };
+                绑定(角色::询求者,{C::存在,新绑定指称{I::存在,来源->含义.受话者,{}}});
+                绑定(角色::受询者,{C::存在,新绑定指称{I::存在,来源->含义.说话者,{}}});
+                绑定(角色::主体,{C::存在,新绑定指称{I::存在,*E,{}},区间.at(角色::主体)});
+                绑定(角色::特征类型,{C::I64标量特征类型,新绑定指称{I::特征类型,*FT,{}},区间.at(角色::特征类型)});
+                绑定(角色::特征值,{C::查询特征值,新疑问代词实例{0,*FT,模板.顶层项组.front().内容引用,{}},
+                    区间.at(角色::特征值),*类型.信息->完整域.单位});
+                std::vector<基础联合节点快照> 关系读据;
+                auto 关系状态=统一关系状态::已读取;
+                auto 候选=实例化表达含义网(模板,{},{},
+                    {定义.含义角色组,std::move(材料),{},&关系,&关系读据,&关系状态});
+                if (关系状态==统一关系状态::前提已变化) return {文字状态::前提已变化};
+                if (!候选) continue;
+                if (回读) return {文字状态::多义};
+                if (!合并保护(保护,关系读据)) return {文字状态::前提已变化};
+                for (auto& 项 : 候选->内容项组) {
+                    if (项.编号==候选->顶层项组.front().内容引用) 项.所用知识组={模式.节点,模式.结构};
+                    if (std::holds_alternative<新关系含义单元>(项.内容)) 项.所用知识组.push_back(模式.查询词条);
+                }
+                回读=std::move(候选);
+                知识={模式.节点,模式.结构};
+            }
+        }
+        if (!回读 || !正式含义语义等价(已组织.含义网,*回读)) return {文字状态::范围未支持};
+        using P = 基础节点组追加状态;
+        const auto 核验 = 全局基础数据集.核验联合节点预期(保护);
+        if (核验 == P::资源失败) throw std::bad_alloc{};
+        if (核验 == P::预期不符) return {文字状态::前提已变化};
+        if (核验 != P::已完成) throw std::logic_error("expected value question evidence unavailable");
+        return {文字状态::已生成且唯一回读,std::move(正文),std::move(知识),
+            std::move(*回读),已组织.所用组织知识节点,std::move(保护)};
+    }
+
+    const auto 引文 = 可引用单句(原消息->UTF8正文);
+    if (!引文) return {文字状态::缺指称};
     using N = 概念名称关系查询状态;
     using W = 新词条查询状态;
     const auto 字段 = 目标.被询内容.正式内容路径.front();
