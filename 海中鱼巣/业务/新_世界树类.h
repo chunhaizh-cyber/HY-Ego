@@ -2,8 +2,11 @@
 
 #include <array>
 #include <cstdint>
+#include <functional>
 #include <memory>
 #include <optional>
+#include <set>
+#include <utility>
 #include <vector>
 
 #include "../领域/新_场景类.h"
@@ -393,6 +396,14 @@ public:
     新原消息角色状态 配置原消息角色事实(稳定编码 外设场景标识类型) noexcept;
     新临时交互场景结果 采用已确认临时交互场景(const 新临时交互场景来源&);
     std::vector<新临时交互场景信息> 读取正式临时交互场景() const;
+    新场景操作状态 配置自我关注交互场景特征(稳定编码 类型);
+    新场景操作状态 激活新入站消息关注场景(const 新外设消息信息& 消息);
+    void 结束外设交互会话关注();
+    std::optional<新临时交互场景信息> 读取自我关注交互场景() const;
+    bool 以同窗关注执行(稳定编码 外设场景, 稳定编码 窗口, 稳定编码 自我, 稳定编码 对端,
+        const std::function<void(const 新临时交互场景信息&)>& 执行) const;
+    新世界特征变化结果 更新已关注交互者并形成动态(
+        const 新临时交互场景信息& 预期场景, 稳定编码 特征, 稳定编码 动作);
     新原消息角色准备结果 准备原消息场景角色事实(const 新原消息角色来源&) const noexcept;
     std::optional<新本窗目标描述副本> 采用本窗目标描述(const 新外设消息信息&,
         稳定编码 场景, 稳定编码 原对端, 稳定编码 自我, const 新本窗目标描述来源&,
@@ -544,6 +555,10 @@ private:
     std::shared_ptr<新自我场景资源接收接口> 自我场景资源接收_;
     std::optional<稳定编码> 参与自我类型_;
     std::optional<稳定编码> 参与交互者类型_;
+    std::optional<稳定编码> 自我关注交互场景特征类型_;
+    std::set<稳定编码> 本次运行活动外设交互场景_;
+    std::optional<std::pair<std::int64_t, std::uint64_t>> 最近关注入站顺序_;
+    新场景操作状态 选定自我关注交互场景已加锁(const 新临时交互场景信息& 目标);
     std::optional<稳定编码> 角色外设场景标识类型_;
     // 登记、来源、现实场景、窗口副本、说话者、受话者。
     新活动服务登记结果 登记活动数据集服务对象实现(稳定编码 自我, 稳定编码 服务F, 稳定编码 对端,

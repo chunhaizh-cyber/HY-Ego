@@ -10,6 +10,7 @@ namespace 海中鱼巣
 class 新_世界树类;
 class 新_外设世界树类;
 struct 新外设网页临时场景来源结果;
+struct 新临时交互场景信息;
 class 新_任务类;
 class 新_动态类;
 
@@ -63,7 +64,8 @@ class 服务对象本能运行服务 final : public 新服务对象获取本能�
     bool 复核族条件(const 方法参数场景 &, 稳定编码, bool, const 新服务对象获取配置 &, 稳定编码,
         const std::vector<稳定编码> &) const;
     稳定编码 记录族动作(const 方法参数场景 &, 稳定编码, 稳定编码, 稳定编码, 稳定编码);
-    bool 写族结果(新本能函数本次条件结果对 &, 稳定编码, 稳定编码, 稳定编码, 稳定编码, 稳定编码);
+    bool 写族结果(新本能函数本次条件结果对 &, 稳定编码, 稳定编码, 稳定编码, 稳定编码, 稳定编码,
+        const 新临时交互场景信息* 关注场景 = nullptr);
     void 重读窗口资格(新窗口服务观察&) const;
     struct 实现;
     std::unique_ptr<实现> 实现_;

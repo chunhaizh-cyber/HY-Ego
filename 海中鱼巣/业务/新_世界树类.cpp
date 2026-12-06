@@ -1655,6 +1655,115 @@ std::vector<新临时交互场景信息> 新_世界树类::读取正式临时交
     return 已初始化_ ? 场景服务_.读取本树正式临时交互场景(参与交互者类型_, &特征服务_) : std::vector<新临时交互场景信息>{};
 }
 
+新场景操作状态 新_世界树类::配置自我关注交互场景特征(稳定编码 类型) {
+    using S = 新场景操作状态;
+    std::lock_guard 锁(新世界树互斥);
+    if (!已初始化_ || !有效(类型)) return S::入口拒绝;
+    if (自我关注交互场景特征类型_)
+        return *自我关注交互场景特征类型_ == 类型 ? S::无变化 : S::入口拒绝;
+    自我关注交互场景特征类型_ = 类型;
+    return S::已完成;
+}
+
+新场景操作状态 新_世界树类::激活新入站消息关注场景(const 新外设消息信息& 消息) {
+    using S = 新场景操作状态;
+    using 角色状态 = 新原消息角色状态;
+    std::lock_guard 锁(新世界树互斥);
+    if (消息.来源.方向 != 新外设消息方向::接收 || !消息.来源.来源序号
+        || 消息.正式记录时间.语义 != 新状态时间语义::实例绝对UTC) return S::入口拒绝;
+    const auto 顺序 = std::pair{消息.正式记录时间.纳秒, 消息.来源.来源序号};
+    if (最近关注入站顺序_ && 顺序 <= *最近关注入站顺序_) return S::无变化;
+
+    const auto 角色 = 读取原消息场景角色事实({消息.消息节点, 消息.场景节点, 消息.窗口节点,
+        消息.正文材料节点, 消息.来源.方向});
+    if (角色.状态 == 角色状态::结构不一致 || 角色.状态 == 角色状态::资源失败)
+        throw std::logic_error("inbound interaction roles are unreadable");
+    if (角色.状态 != 角色状态::已完成 || !角色.事实 || !角色.事实->说话者
+        || !自我节点_ || 角色.事实->受话者 != 自我节点_) return S::入口拒绝;
+
+    const auto 场景组 = 读取正式临时交互场景();
+    const auto 目标 = std::ranges::find(场景组, 角色.事实->场景, &新临时交互场景信息::场景);
+    if (目标 == 场景组.end() || 目标->来源.外设场景 != 消息.场景节点 || 目标->来源.外设窗口 != 消息.窗口节点
+        || 目标->窗口副本 != 角色.事实->窗口副本 || 目标->本窗对端 != *角色.事实->说话者
+        || 目标->自我 != *自我节点_) return S::入口拒绝;
+    本次运行活动外设交互场景_.insert(消息.场景节点);
+    const auto 状态 = 选定自我关注交互场景已加锁(*目标);
+    if (状态 == S::已完成 || 状态 == S::无变化) 最近关注入站顺序_ = 顺序;
+    return 状态;
+}
+
+void 新_世界树类::结束外设交互会话关注() {
+    std::lock_guard 锁(新世界树互斥);
+    本次运行活动外设交互场景_.clear();
+    最近关注入站顺序_.reset();
+}
+
+新场景操作状态 新_世界树类::选定自我关注交互场景已加锁(const 新临时交互场景信息& 目标) {
+    using S = 新场景操作状态;
+    if (!自我所在场景_ || !自我关注交互场景特征类型_)
+        throw std::logic_error("interaction focus is not configured");
+    if (目标.父场景 != *自我所在场景_) return S::入口拒绝;
+
+    const auto 类型 = *自我关注交互场景特征类型_;
+    const auto F = 查找顶层特征已加锁(目标.父场景, 类型);
+    const 新特征准确值 当前选择{目标.场景};
+    if (F) {
+        const auto 原 = 特征服务_.获取特征(*F);
+        if (!原) throw std::logic_error("interaction focus feature is unreadable");
+        if (原->当前值 == std::optional{当前选择}) return S::无变化;
+    }
+    const auto 时间 = 读取组合真实时间();
+    const auto 状态 = F ? 场景服务_.更新场景特征值(目标.父场景, *F, 当前选择, 时间).状态
+        : 场景服务_.添加场景特征(目标.父场景, 类型, 当前选择, 时间).状态;
+    if (状态 != S::已完成 && 状态 != S::无变化)
+        throw std::logic_error("interaction focus feature update failed");
+    const auto 读回 = 读取自我关注交互场景();
+    if (!读回 || 读回->场景 != 目标.场景)
+        throw std::logic_error("interaction focus feature readback failed");
+    return 状态;
+}
+
+std::optional<新临时交互场景信息> 新_世界树类::读取自我关注交互场景() const {
+    std::lock_guard 锁(新世界树互斥);
+    if (!已初始化_ || !自我所在场景_ || !自我节点_ || !自我关注交互场景特征类型_) return {};
+    const auto 特征 = 查找顶层特征已加锁(*自我所在场景_, *自我关注交互场景特征类型_);
+    if (!特征) return {};
+    const auto F = 特征服务_.获取特征(*特征);
+    if (!F) throw std::logic_error("interaction focus feature is unreadable");
+    if (!F->当前值) return {};
+    const auto* 选择 = std::get_if<稳定编码>(&*F->当前值);
+    if (!选择 || !有效(*选择)) throw std::logic_error("interaction focus feature is not a scene reference");
+    const auto 场景组 = 读取正式临时交互场景();
+    const auto 目标 = std::ranges::find(场景组, *选择, &新临时交互场景信息::场景);
+    if (目标 == 场景组.end() || 目标->父场景 != *自我所在场景_ || 目标->自我 != *自我节点_
+        || !本次运行活动外设交互场景_.contains(目标->来源.外设场景)) return {};
+    return *目标;
+}
+
+bool 新_世界树类::以同窗关注执行(稳定编码 外设场景, 稳定编码 窗口, 稳定编码 自我, 稳定编码 对端,
+    const std::function<void(const 新临时交互场景信息&)>& 执行) const {
+    std::lock_guard 锁(新世界树互斥);
+    const auto 当前 = 读取自我关注交互场景();
+    if (!当前 || 当前->来源.外设场景 != 外设场景 || 当前->来源.外设窗口 != 窗口
+        || 当前->自我 != 自我 || 当前->本窗对端 != 对端) return false;
+    执行(*当前);
+    return true;
+}
+
+新世界特征变化结果 新_世界树类::更新已关注交互者并形成动态(
+    const 新临时交互场景信息& 预期场景, 稳定编码 特征, 稳定编码 动作) {
+    std::lock_guard 锁(新世界树互斥);
+    const auto 当前 = 读取自我关注交互场景();
+    if (!当前 || 当前->场景 != 预期场景.场景 || 当前->父场景 != 预期场景.父场景
+        || 当前->自我 != 预期场景.自我 || 当前->本窗对端 != 预期场景.本窗对端
+        || 当前->窗口副本 != 预期场景.窗口副本 || 当前->来源 != 预期场景.来源) {
+        新世界特征变化结果 结果;
+        结果.状态 = 新世界特征变化状态::前提已变化;
+        return 结果;
+    }
+    return 更新存在引用并形成动态(当前->父场景, 当前->自我, 特征, 当前->本窗对端, 动作);
+}
+
 新原消息角色准备结果 新_世界树类::准备原消息场景角色事实(const 新原消息角色来源& 来源) const noexcept {
     using S = 新原消息角色状态;
     try {
