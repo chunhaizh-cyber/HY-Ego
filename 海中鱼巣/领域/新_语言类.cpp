@@ -1471,6 +1471,8 @@ enum class 知识标识 : std::size_t {
     图项指代概念,图项指代名称,图项概念前词,图项概念后词,图项查询词,
     模式知识映射含义编号, 结构概念含义网模板, 表达模式槽配对边界,
     语法角色出现约束角色, 语法角色出现约束范围,
+    语法子项根约束角色, 语法子项根约束算子,
+    语法子项引用相同左角色, 语法子项引用相同右角色, 语法子项引用相同端点,
     总数
 };
 constexpr auto 知识句柄数 = static_cast<std::size_t>(知识标识::总数);
@@ -4165,8 +4167,8 @@ bool 规范模式含义映射(新语言表达模式定义& d) {
     return 基础组内节点引用{ci};
 }
 void 核模式语法已加锁(知识读取现场& s, 稳定编码 language,
-    const std::string& version, const 新语言表达模式定义& 模式,
-    std::vector<新语法角色出现数约束>* 可执行 = nullptr);
+    const std::string& version, const 新语言表达模式定义& 模式, const 新语言结构概念定义& 结构,
+    std::vector<新语言可执行语法约束>* 可执行 = nullptr);
 void 核模式知识已加锁(知识读取现场& 现场,const 新语言表达模式信息& 模式,const 新语言结构概念定义& 结构) {
     if(!模式.定义.实现知识节点)return;
     const auto 知识=读取知识结构细节已加锁(*模式.定义.实现知识节点,现场);
@@ -4289,7 +4291,7 @@ void 核模式知识已加锁(知识读取现场& 现场,const 新语言表达�
     if (!核结构模式(r.定义, c.定义) || r.种子版本 != c.种子版本)
         s.拒绝("模式定义或结构概念版本不一致");
     if (s.状态 == 知识状态::已完成)
-        核模式语法已加锁(s, r.语言节点, r.种子版本, r.定义, &r.可执行语法);
+        核模式语法已加锁(s, r.语言节点, r.种子版本, r.定义, c.定义, &r.可执行语法);
     if(s.状态==知识状态::已完成)核模式知识已加锁(s,r,c.定义);
     return r;
 }
@@ -4335,12 +4337,39 @@ bool 模式字段与声明相同(知识读取现场& 现场,稳定编码 身份,
     for(auto 映射:现场.引用组(身份,结构键::模式知识角色映射))加结构字段(声明,结构键::模式知识角色映射,映射);
     return 结构字段与声明相同(现场,身份,声明);
 }
+bool 合法语法分支(新语法条件分支 分支) {
+    return 分支 == 新语法条件分支::前件 || 分支 == 新语法条件分支::后件;
+}
+
+bool 合法语法角色端点(const 新语法子项角色端点& 端点) {
+    return 结构非空UTF8(端点.子项角色) && 合法语法分支(端点.分支)
+        && 端点.角色 == 新语法端点角色::静态主体;
+}
+
+bool 核结构语法载荷(const 新语言语法规则定义& 定义) {
+    const auto 数量 = 定义.角色出现数.has_value() + 定义.子项根算子.has_value()
+        + 定义.子项角色引用相同.has_value();
+    if (数量 == 0) return true;
+    if (数量 != 1 || 定义.种类 != 新语言语法种类::一致) return false;
+    if (const auto& 约束 = 定义.角色出现数)
+        return 结构非空UTF8(约束->局部角色) && 约束->最少 >= 0 && 约束->最多 >= 约束->最少;
+    if (const auto& 约束 = 定义.子项根算子)
+        return 结构非空UTF8(约束->子项角色)
+            && 约束->根算子 >= 新内容算子种类::否定 && 约束->根算子 <= 新内容算子种类::量化;
+    const auto& 约束 = *定义.子项角色引用相同;
+    return 合法语法角色端点(约束.左) && 合法语法角色端点(约束.右)
+        && 约束.左.子项角色 != 约束.右.子项角色;
+}
+
 新语言语法规则信息 读结构语法(知识读取现场& s, 稳定编码 id) {
     新语言语法规则信息 r{}; r.节点 = id;
     if (!s.类型(id, 结构键::语法规则类型, {结构键::语法规则语言, 结构键::语法规则编号,
         结构键::语法规则种类, 结构键::语法规则条件, 结构键::语法规则结果,
         结构键::语法规则版本, 结构键::语法规则来源,
-        结构键::语法角色出现约束角色, 结构键::语法角色出现约束范围})) return r;
+        结构键::语法角色出现约束角色, 结构键::语法角色出现约束范围,
+        结构键::语法子项根约束角色, 结构键::语法子项根约束算子,
+        结构键::语法子项引用相同左角色, 结构键::语法子项引用相同右角色,
+        结构键::语法子项引用相同端点})) return r;
     r.语言节点 = s.引用(id, 结构键::语法规则语言);
     (void)s.节点(r.语言节点);
     if (!读取语言信息(r.语言节点)) s.拒绝("语法语言不可读", 知识状态::引用不可读);
@@ -4355,11 +4384,40 @@ bool 模式字段与声明相同(知识读取现场& 现场,稳定编码 身份,
         else {
             auto 角色 = s.原始值<std::string>(id,结构键::语法角色出现约束角色);
             const auto 范围 = s.原始值<std::vector<std::int64_t>>(id,结构键::语法角色出现约束范围);
-            if (!结构非空UTF8(角色) || 范围.size() != 2 || 范围[0] < 0 || 范围[1] < 范围[0]
-                || r.定义.种类 != 新语言语法种类::一致) s.拒绝("语法出现范围不合法");
+            if (范围.size() != 2) s.拒绝("语法出现范围不合法");
             else r.定义.角色出现数 = 新语法角色出现数约束{std::move(角色),范围[0],范围[1]};
         }
     }
+    const auto 根角色 = s.字段(id,知识键(结构键::语法子项根约束角色)).size();
+    const auto 根算子 = s.字段(id,知识键(结构键::语法子项根约束算子)).size();
+    if (根角色 || 根算子) {
+        if (根角色 != 1 || 根算子 != 1) s.拒绝("语法子项根载荷不完整");
+        else r.定义.子项根算子 = 新语法子项根算子约束{
+            s.原始值<std::string>(id,结构键::语法子项根约束角色),
+            s.枚举<新内容算子种类>(id,结构键::语法子项根约束算子,static_cast<int>(新内容算子种类::量化))};
+    }
+    const auto 左角色 = s.字段(id,知识键(结构键::语法子项引用相同左角色)).size();
+    const auto 右角色 = s.字段(id,知识键(结构键::语法子项引用相同右角色)).size();
+    const auto 端点字段 = s.字段(id,知识键(结构键::语法子项引用相同端点)).size();
+    if (左角色 || 右角色 || 端点字段) {
+        if (左角色 != 1 || 右角色 != 1 || 端点字段 != 1) s.拒绝("语法子项引用约束载荷不完整");
+        else {
+            const auto 端点 = s.原始值<std::vector<std::int64_t>>(id,结构键::语法子项引用相同端点);
+            const auto 合法分支值 = [](auto 值) {
+                return 值 == static_cast<std::int64_t>(新语法条件分支::前件)
+                    || 值 == static_cast<std::int64_t>(新语法条件分支::后件);
+            };
+            const auto 主体值 = static_cast<std::int64_t>(新语法端点角色::静态主体);
+            if (端点.size() != 4 || !合法分支值(端点[0]) || !合法分支值(端点[2])
+                || 端点[1] != 主体值 || 端点[3] != 主体值) s.拒绝("语法子项引用端点不合法");
+            else r.定义.子项角色引用相同 = 新语法子项角色引用相同约束{
+                {s.原始值<std::string>(id,结构键::语法子项引用相同左角色),
+                    static_cast<新语法条件分支>(端点[0]),新语法端点角色::静态主体},
+                {s.原始值<std::string>(id,结构键::语法子项引用相同右角色),
+                    static_cast<新语法条件分支>(端点[2]),新语法端点角色::静态主体}};
+        }
+    }
+    if (!核结构语法载荷(r.定义)) s.拒绝("语法约束载荷冲突或不合法");
     r.种子版本 = s.原始值<std::string>(id, 结构键::语法规则版本);
     r.来源 = s.枚举<新语言结构来源种类>(id, 结构键::语法规则来源, 3);
     if (!结构非空UTF8(r.定义.编号) || !结构非空UTF8(r.定义.结果文本)
@@ -4375,6 +4433,17 @@ bool 模式字段与声明相同(知识读取现场& 现场,稳定编码 身份,
     if (const auto& 约束 = d.角色出现数) {
         加结构字段(n,结构键::语法角色出现约束角色,基础值{约束->局部角色});
         加结构字段(n,结构键::语法角色出现约束范围,基础值{std::vector<std::int64_t>{约束->最少,约束->最多}});
+    }
+    if (const auto& 约束 = d.子项根算子) {
+        加结构字段(n,结构键::语法子项根约束角色,基础值{约束->子项角色});
+        加结构整数(n,结构键::语法子项根约束算子,约束->根算子);
+    }
+    if (const auto& 约束 = d.子项角色引用相同) {
+        加结构字段(n,结构键::语法子项引用相同左角色,基础值{约束->左.子项角色});
+        加结构字段(n,结构键::语法子项引用相同右角色,基础值{约束->右.子项角色});
+        加结构字段(n,结构键::语法子项引用相同端点,基础值{std::vector<std::int64_t>{
+            static_cast<std::int64_t>(约束->左.分支),static_cast<std::int64_t>(约束->左.角色),
+            static_cast<std::int64_t>(约束->右.分支),static_cast<std::int64_t>(约束->右.角色)}});
     }
     加结构整数(n, 结构键::语法规则来源, 新语言结构来源种类::种子); return n;
 }
@@ -4414,12 +4483,14 @@ std::vector<稳定编码> 查结构反向(知识读取现场& s, 稳定编码 ta
     return ids;
 }
 void 核模式语法已加锁(知识读取现场& s, 稳定编码 language,
-    const std::string& version, const 新语言表达模式定义& 模式,
-    std::vector<新语法角色出现数约束>* 可执行) {
+    const std::string& version, const 新语言表达模式定义& 模式, const 新语言结构概念定义& 结构,
+    std::vector<新语言可执行语法约束>* 可执行) {
     const auto& names = 模式.适用语法编号组;
     if (s.状态 != 知识状态::已完成 || names.empty()) return;
     const auto ids = 查结构反向(s, language, 结构键::语法规则语言);
     if (s.状态 != 知识状态::已完成) return;
+    std::vector<新语言可执行语法约束> 约束组;
+    std::map<std::string,新内容算子种类,std::less<>> 子项根组;
     for (const auto& name : names) {
         std::optional<稳定编码> found;
         for (auto id : ids) {
@@ -4441,9 +4512,63 @@ void 核模式语法已加锁(知识读取现场& s, 稳定编码 language,
                 == 模式.映射组.end()) {
                 s.拒绝("正式语法约束的局部角色未映射到表达槽"); return;
             }
-            if (可执行) 可执行->push_back(*约束);
+            约束组.emplace_back(*约束);
+        } else if (const auto& 约束 = grammar.定义.子项根算子) {
+            if (!子项根组.emplace(约束->子项角色,约束->根算子).second) {
+                s.拒绝("模式子项根约束重复"); return;
+            }
+            约束组.emplace_back(*约束);
+        } else if (const auto& 约束 = grammar.定义.子项角色引用相同) {
+            约束组.emplace_back(*约束);
         }
     }
+    const bool 有子项条件 = std::ranges::any_of(约束组,[](const auto& 约束) {
+        return !std::holds_alternative<新语法角色出现数约束>(约束);
+    });
+    if (有子项条件) {
+        if (结构.种类 != 新语言结构信息种类::复合含义
+            || 结构.细目 != 新语言结构目的细目::陈述 || !结构.含义网模板) {
+            s.拒绝("子项适用条件要求正式复合陈述模板"); return;
+        }
+        const auto& 网 = *结构.含义网模板;
+        const auto& 顶 = 网.顶层项组.front();
+        const auto 根 = std::ranges::find(网.内容项组,顶.内容引用,&新含义内容项::编号);
+        const auto* 篇章 = 根 == 网.内容项组.end() ? nullptr : std::get_if<新篇章组合>(&根->内容);
+        if (!篇章 || 顶.表达用途 != 新表达用途::陈述) {
+            s.拒绝("子项适用条件要求正式篇章根"); return;
+        }
+        const auto 核验子项角色 = [&](const std::string& 角色名) {
+            const auto 角色 = std::ranges::find(结构.含义角色组,角色名,&新语言结构含义角色::局部编号);
+            if (角色 == 结构.含义角色组.end() || 角色->可选 || 角色->种类 != 新语言知识角色种类::子含义引用
+                || 角色->允许类别组 != std::vector{新语言知识角色类别::子含义}) return false;
+            const auto 子槽数 = std::ranges::count_if(篇章->有序子项组,[&](auto 编号) {
+                const auto 子项 = std::ranges::find(网.内容项组,编号,&新含义内容项::编号);
+                const auto* 槽 = 子项 == 网.内容项组.end() ? nullptr : std::get_if<新模板子含义槽>(&子项->内容);
+                return 槽 && 槽->局部角色 == 角色名;
+            });
+            const auto 映射 = std::ranges::find(模式.映射组,角色名,&新语言槽位含义映射::含义角色局部编号);
+            if (子槽数 != 1 || 映射 == 模式.映射组.end()
+                || std::ranges::count(模式.映射组,角色名,&新语言槽位含义映射::含义角色局部编号) != 1) return false;
+            const auto 槽 = std::ranges::find(模式.槽位表,映射->槽位字母,&新语言表达模式槽位::字母);
+            return 槽 != 模式.槽位表.end() && !槽->可选 && std::ranges::count_if(模式.组成项组,[&](const auto& 项) {
+                return 项.种类 == 新语言表达组成种类::模式槽位 && 项.槽位字母 == 槽->字母;
+            }) == 1;
+        };
+        for (const auto& [角色,种类] : 子项根组) {
+            if (!核验子项角色(角色)) { s.拒绝("模式子项根约束缺少唯一必需子槽"); return; }
+        }
+        const auto 是条件根 = [&](const 新语法子项角色端点& 端点) {
+            const auto 根约束 = 子项根组.find(端点.子项角色);
+            return 根约束 != 子项根组.end() && 根约束->second == 新内容算子种类::条件;
+        };
+        for (const auto& 约束 : 约束组) {
+            const auto* 引用 = std::get_if<新语法子项角色引用相同约束>(&约束);
+            if (引用 && (!是条件根(引用->左) || !是条件根(引用->右))) {
+                s.拒绝("模式子项引用相同约束缺少条件根声明"); return;
+            }
+        }
+    }
+    if (可执行) *可执行 = std::move(约束组);
 }
 知识状态 核模式词(const std::vector<新语言表达模式信息>& modes, const 新_词类& service,
     std::vector<语言知识词端点快照>& snapshots, std::string& diag) {
@@ -4900,6 +5025,70 @@ std::vector<新语言结构对应行> 派生集对应行(const 新语言结构�
 }
 } // namespace
 
+新语法子项条件判定 判定正式语法子项条件(
+    std::span<const 新语言可执行语法约束> 约束组, std::span<const 新语法子项绑定> 绑定组) {
+    using 判定 = 新语法子项条件判定;
+    const auto 合取 = [](判定 左, 判定 右) {
+        if (左 == 判定::技术失败 || 右 == 判定::技术失败) return 判定::技术失败;
+        if (左 == 判定::不成立 || 右 == 判定::不成立) return 判定::不成立;
+        if (左 == 判定::未知 || 右 == 判定::未知) return 判定::未知;
+        return 判定::成立;
+    };
+    std::map<std::string_view,const 新语法子项绑定*,std::less<>> 按角色;
+    for (const auto& 绑定 : 绑定组) {
+        if (绑定.子项角色.empty() || !按角色.emplace(绑定.子项角色,&绑定).second) return 判定::技术失败;
+    }
+    const auto 找项 = [](const 新语言含义网& 网, std::int64_t 编号) -> const 新含义内容项* {
+        const auto 项 = std::ranges::find(网.内容项组,编号,&新含义内容项::编号);
+        return 项 == 网.内容项组.end() ? nullptr : &*项;
+    };
+    const auto 核根 = [&](const 新语法子项根算子约束& 约束) {
+        if (约束.子项角色.empty() || 约束.根算子 < 新内容算子种类::否定
+            || 约束.根算子 > 新内容算子种类::量化) return 判定::技术失败;
+        const auto 绑定 = 按角色.find(约束.子项角色);
+        if (绑定 == 按角色.end()) return 判定::未知;
+        const auto* 根 = 找项(绑定->second->含义网,绑定->second->根编号);
+        if (!根) return 判定::技术失败;
+        const auto* 算子 = std::get_if<新内容算子>(&根->内容);
+        return 算子 && 算子->种类 == 约束.根算子 ? 判定::成立 : 判定::不成立;
+    };
+    using 主体材料 = std::pair<判定,稳定编码>;
+    const auto 读端点主体 = [&](const 新语法子项角色端点& 端点) -> 主体材料 {
+        if (!合法语法角色端点(端点)) return {判定::技术失败,{}};
+        const auto 绑定 = 按角色.find(端点.子项角色);
+        if (绑定 == 按角色.end()) return {判定::未知,{}};
+        const auto& 网 = 绑定->second->含义网;
+        const auto* 根 = 找项(网,绑定->second->根编号);
+        if (!根) return {判定::技术失败,{}};
+        const auto* 算子 = std::get_if<新内容算子>(&根->内容);
+        if (!算子 || 算子->种类 != 新内容算子种类::条件) return {判定::不成立,{}};
+        if (算子->内容引用组.size() != 2) return {判定::技术失败,{}};
+        const auto* 项 = 找项(网,算子->内容引用组[端点.分支 == 新语法条件分支::前件 ? 0 : 1]);
+        if (!项) return {判定::技术失败,{}};
+        const auto* 静态 = std::get_if<新静态含义单元>(&项->内容);
+        if (!静态) return {判定::不成立,{}};
+        const auto* 主体 = std::get_if<新绑定指称>(&静态->主体);
+        if (!主体) return {判定::未知,{}};
+        if (!有效(主体->节点)) return {判定::技术失败,{}};
+        if (主体->类别 != 新指称类别::存在 || 有效(主体->范围概念)) return {判定::不成立,{}};
+        return {判定::成立,主体->节点};
+    };
+    auto 结果 = 判定::成立;
+    for (const auto& 约束 : 约束组) {
+        if (const auto* 根 = std::get_if<新语法子项根算子约束>(&约束)) {
+            结果 = 合取(结果,核根(*根));
+        } else if (const auto* 引用 = std::get_if<新语法子项角色引用相同约束>(&约束)) {
+            const auto [左状态,左] = 读端点主体(引用->左);
+            const auto [右状态,右] = 读端点主体(引用->右);
+            auto 本次 = 合取(左状态,右状态);
+            if (引用->左.子项角色 == 引用->右.子项角色) 本次 = 判定::技术失败;
+            if (本次 == 判定::成立 && 左 != 右) 本次 = 判定::不成立;
+            结果 = 合取(结果,本次);
+        }
+    }
+    return 结果;
+}
+
 新语言结构定义集结果 新_语言类::获取结构定义集(稳定编码 node, const 新_词类& words) const {
     新语言结构定义集结果 r; if (!有效(node)) return r;
     新语言结构定义集信息 info; 结构快照 raw;
@@ -5175,7 +5364,7 @@ std::vector<新语言结构对应行> 派生集对应行(const 新语言结构�
         const auto c = 读结构概念(s, conceptId, r.受阻节点组);
         if (s.状态 != 知识状态::已完成) { r.状态 = s.状态; return r; }
         if (c.定义 != conceptRead.信息->定义 || c.种子版本 != version) { r.状态 = 知识状态::读取漂移; return r; }
-        核模式语法已加锁(s, lang, version, d);
+        核模式语法已加锁(s, lang, version, d, c.定义);
         if (s.状态 != 知识状态::已完成) { r.状态 = s.状态; return r; }
         const auto n = 形成表达模式节点(lang, conceptId, d, version, refs);
         std::optional<稳定编码> match;
@@ -5247,10 +5436,7 @@ std::vector<新语言结构对应行> 派生集对应行(const 新语言结构�
     新语言语法规则结果 r;
     if (!有效(lang) || !结构非空UTF8(d.编号) || !结构非空UTF8(version) || !结构枚举合法(d.种类, 3)
         || !新_语言类::严格UTF8字节串有效(d.条件) || !结构非空UTF8(d.结果文本)) return r;
-    if (const auto& 约束 = d.角色出现数) {
-        if (d.种类 != 新语言语法种类::一致 || !结构非空UTF8(约束->局部角色)
-            || 约束->最少 < 0 || 约束->最多 < 约束->最少) return r;
-    }
+    if (!核结构语法载荷(d)) return r;
     std::lock_guard lock(新语言互斥); r.状态 = 知识模式状态已加锁();
     if (r.状态 != 知识状态::已完成) return r;
     if (!读取语言信息(lang)) { r.状态 = 知识状态::引用不可读; return r; }
@@ -10144,6 +10330,7 @@ struct 接收归类端 final {
 struct 接收篇章端 final {
     新篇章组合种类 种类;
     std::vector<新含义原文范围> 子项范围;
+    std::vector<std::int64_t> 子项编号;
 };
 
 struct 类属与需要条件子项 final {
@@ -10327,7 +10514,7 @@ std::optional<std::vector<接收语言陈述项>> 解码接收语言陈述网(co
             const auto& 本文 = 顶层 ? 全文 : 项.原文范围组.front();
             auto 范围 = 读子项范围(篇章->有序子项组,本文);
             if (!范围) return {};
-            结果.push_back({模式,接收篇章端{篇章->种类,std::move(*范围)}});
+            结果.push_back({模式,接收篇章端{篇章->种类,std::move(*范围),篇章->有序子项组}});
             continue;
         }
         const auto* 静态 = std::get_if<新静态含义单元>(&项.内容);
@@ -10719,6 +10906,24 @@ bool 接收认知引文同源(组织读取现场& 读, const 新接收统一含�
                 if (定义.种类 != 新语言结构信息种类::复合含义 || !篇章 || 篇章->种类 != 端->种类
                     || !核对接收子句文面(端->子项范围,篇章->有序子项组,网,模式.信息->定义))
                     return {采用状态::输入拒绝};
+                const auto& 语法 = 模式.信息->可执行语法;
+                if (语法.size() != 模式.信息->定义.适用语法编号组.size())
+                    return {采用状态::输入拒绝};
+                if (std::ranges::any_of(语法,[](const auto& 约束) {
+                    return !std::holds_alternative<新语法角色出现数约束>(约束);
+                })) {
+                    std::vector<新语法子项绑定> 子项绑定;
+                    子项绑定.reserve(篇章->有序子项组.size());
+                    for (std::size_t i=0; i<篇章->有序子项组.size(); ++i) {
+                        const auto 子项 = std::ranges::find(网.内容项组,篇章->有序子项组[i],&新含义内容项::编号);
+                        const auto& 槽 = std::get<新模板子含义槽>(子项->内容);
+                        子项绑定.push_back({槽.局部角色,采用.网,端->子项编号.at(i)});
+                    }
+                    const auto 判定 = 判定正式语法子项条件(语法,子项绑定);
+                    if (判定 == 新语法子项条件判定::技术失败)
+                        throw std::logic_error("formal discourse syntax binding invalid");
+                    if (判定 != 新语法子项条件判定::成立) return {采用状态::输入拒绝};
+                }
             } else if (const auto* 端 = std::get_if<接收条件子句端>(&项.内容)) {
                 const auto 引用 = 读取接收条件子句引用(网,*根);
                 if (定义.种类 != 新语言结构信息种类::复合含义 || !引用

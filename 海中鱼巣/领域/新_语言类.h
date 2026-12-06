@@ -10,6 +10,7 @@
 #include <optional>
 #include <span>
 #include <string>
+#include <string_view>
 #include <vector>
 #include <variant>
 
@@ -506,6 +507,35 @@ struct 新语法角色出现数约束 final {
     std::int64_t 最少{}, 最多{};
     friend bool operator==(const 新语法角色出现数约束&, const 新语法角色出现数约束&) = default;
 };
+struct 新语法子项根算子约束 final {
+    std::string 子项角色;
+    新内容算子种类 根算子;
+    friend bool operator==(const 新语法子项根算子约束&, const 新语法子项根算子约束&) = default;
+};
+enum class 新语法条件分支 : std::uint8_t { 前件 = 1, 后件 = 2 };
+enum class 新语法端点角色 : std::uint8_t { 静态主体 = 1 };
+struct 新语法子项角色端点 final {
+    std::string 子项角色;
+    新语法条件分支 分支;
+    新语法端点角色 角色;
+    friend bool operator==(const 新语法子项角色端点&, const 新语法子项角色端点&) = default;
+};
+struct 新语法子项角色引用相同约束 final {
+    新语法子项角色端点 左, 右;
+    friend bool operator==(const 新语法子项角色引用相同约束&, const 新语法子项角色引用相同约束&) = default;
+};
+using 新语言可执行语法约束 = std::variant<新语法角色出现数约束,
+    新语法子项根算子约束, 新语法子项角色引用相同约束>;
+
+enum class 新语法子项条件判定 { 成立, 不成立, 未知, 技术失败 };
+struct 新语法子项绑定 final {
+    std::string_view 子项角色;
+    const 新语言含义网& 含义网;
+    std::int64_t 根编号;
+};
+新语法子项条件判定 判定正式语法子项条件(
+    std::span<const 新语言可执行语法约束>, std::span<const 新语法子项绑定>);
+
 struct 新语言表达模式信息 final {
     稳定编码 节点;
     稳定编码 语言节点;
@@ -513,7 +543,7 @@ struct 新语言表达模式信息 final {
     新语言表达模式定义 定义;
     std::string 种子版本;
     std::vector<稳定编码> 固定词条节点组; // 按固定词面和词条约束槽位的出现顺序
-    std::vector<新语法角色出现数约束> 可执行语法;
+    std::vector<新语言可执行语法约束> 可执行语法;
 };
 struct 新语言表达模式结果 final {
     新语言知识状态 状态 = 新语言知识状态::输入拒绝;
@@ -534,6 +564,8 @@ struct 新语言语法规则定义 final {
     std::string 条件;
     std::string 结果文本;
     std::optional<新语法角色出现数约束> 角色出现数;
+    std::optional<新语法子项根算子约束> 子项根算子;
+    std::optional<新语法子项角色引用相同约束> 子项角色引用相同;
     friend bool operator==(const 新语言语法规则定义&,
         const 新语言语法规则定义&) = default;
 };

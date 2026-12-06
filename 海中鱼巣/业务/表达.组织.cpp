@@ -73,9 +73,17 @@ bool 语法角色出现符合(const 新语言表达模式信息& 正式, std::sp
         if (出现.字节长度 || 缺失角色.contains(映射->含义角色局部编号))
             ++次数[映射->含义角色局部编号];
     }
-    return std::ranges::all_of(正式.可执行语法,[&](const auto& 约束) {
-        const auto n=次数[约束.局部角色];
-        return std::cmp_greater_equal(n,约束.最少) && std::cmp_less_equal(n,约束.最多);
+    return std::ranges::all_of(正式.可执行语法,[&](const auto& 规则) {
+        const auto* 约束 = std::get_if<新语法角色出现数约束>(&规则);
+        if (!约束) return true;
+        const auto n=次数[约束->局部角色];
+        return std::cmp_greater_equal(n,约束->最少) && std::cmp_less_equal(n,约束->最多);
+    });
+}
+
+bool 有子项语法条件(const 新语言表达模式信息& 正式) {
+    return std::ranges::any_of(正式.可执行语法, [](const auto& 规则) {
+        return !std::holds_alternative<新语法角色出现数约束>(规则);
     });
 }
 }
@@ -193,7 +201,8 @@ bool 语法角色出现符合(const 新语言表达模式信息& 正式, std::sp
     std::span<const 新语言结构含义角色> 角色组, bool 忽略横向间隔, std::stop_token 停止) {
     using S = 表达模式匹配状态;
     try {
-        if (正式.可执行语法.size() != 正式.定义.适用语法编号组.size()) return {S::语法未支持};
+        if (正式.可执行语法.size() != 正式.定义.适用语法编号组.size()
+            || 有子项语法条件(正式)) return {S::语法未支持};
         auto 观察模式 = 正式;
         auto& 定义 = 观察模式.定义;
         std::set<std::string_view> 必需文面角色;
@@ -208,8 +217,10 @@ bool 语法角色出现符合(const 新语言表达模式信息& 正式, std::sp
             const auto 映射 = std::ranges::find(定义.映射组, 槽.字母, &新语言槽位含义映射::槽位字母);
             if (必需文面角色.contains(映射->含义角色局部编号)) 槽.可选 = true;
         }
-        for (auto& 约束 : 观察模式.可执行语法)
+        for (auto& 规则 : 观察模式.可执行语法) {
+            auto& 约束 = std::get<新语法角色出现数约束>(规则);
             if (必需文面角色.contains(约束.局部角色)) 约束.最少 = 0;
+        }
         auto 结果 = 匹配正式表达模式(正文, 观察模式, 忽略横向间隔, 停止);
         if (结果.状态 != S::已完成) return 结果;
         std::erase_if(结果.候选组, [&](const auto& 候选) {
@@ -233,7 +244,8 @@ bool 语法角色出现符合(const 新语言表达模式信息& 正式, std::sp
     }
 }
 
-std::optional<std::string> 按正式表达模式成文(const 新语言表达模式信息& 正式, const 表达槽取材& 材料) {
+namespace {
+std::optional<std::string> 成文正式模式文面(const 新语言表达模式信息& 正式, const 表达槽取材& 材料) {
     const auto& 模式=正式.定义;
     if (正式.可执行语法.size()!=模式.适用语法编号组.size()) return {};
     const auto 槽定义 = 读模式槽定义(模式);
@@ -257,6 +269,12 @@ std::optional<std::string> 按正式表达模式成文(const 新语言表达模�
     }
     if (!语法角色出现符合(正式,出现组)) return {};
     return 正文;
+}
+}
+
+std::optional<std::string> 按正式表达模式成文(const 新语言表达模式信息& 正式, const 表达槽取材& 材料) {
+    if (有子项语法条件(正式)) return {};
+    return 成文正式模式文面(正式,材料);
 }
 
 std::optional<表达槽取材> 绑定正式模式局部角色(const 新语言表达模式定义& 模式, const 表达槽取材& 材料) {
@@ -803,6 +821,25 @@ void 合并等义出现(新语言含义网&, const 新语言含义网&, 稳定�
                     if (绑定组.empty()) break;
                 }
                 for (auto& 绑定 : 绑定组) {
+                    const auto& 正式模式 = 候选.正式->模式;
+                    if (有子项语法条件(正式模式)) {
+                        std::vector<新语法子项绑定> 子项绑定;
+                        子项绑定.reserve(候选.子含义角色.size());
+                        for (const auto& [角色,材料] : 绑定) {
+                            if (!候选.子含义角色.contains(角色)) continue;
+                            const auto* 子网引用 = std::get_if<std::reference_wrapper<const 新语言含义网>>(&材料.材料);
+                            if (!子网引用 || 子网引用->get().顶层项组.size() != 1)
+                                throw std::logic_error("formal grammar subtree binding is invalid");
+                            const auto& 子网 = 子网引用->get();
+                            子项绑定.push_back({角色,子网,子网.顶层项组.front().内容引用});
+                        }
+                        using 判定 = 新语法子项条件判定;
+                        const auto 条件 = 判定正式语法子项条件(正式模式.可执行语法,子项绑定);
+                        if (条件 == 判定::技术失败)
+                            throw std::logic_error("formal grammar subtree condition is invalid");
+                        if (条件 == 判定::未知) 记录.未决 = S::含义未支持;
+                        if (条件 != 判定::成立) continue;
+                    }
                     std::vector<基础联合节点快照> 读据;
                     for (const auto& [局部角色,材料] : 绑定) {
                         const auto* 子网 = std::get_if<std::reference_wrapper<const 新语言含义网>>(&材料.材料);
@@ -1132,6 +1169,17 @@ bool 正式选项语义等价(const 新语言含义网& 原问, std::int64_t 选
                 if (正式.模板.顶层项组.front().表达用途 != 位置.second) continue;
                 const auto 投影 = 投影正式模板(正式.模板,索引,位置.first);
                 if (!投影) continue;
+                if (有子项语法条件(正式.模式)) {
+                    std::vector<新语法子项绑定> 子项绑定;
+                    子项绑定.reserve(投影->子项.size());
+                    for (const auto& [角色,编号] : 投影->子项)
+                        子项绑定.push_back({角色,网,编号});
+                    using 判定 = 新语法子项条件判定;
+                    const auto 条件 = 判定正式语法子项条件(正式.模式.可执行语法,子项绑定);
+                    if (条件 == 判定::技术失败)
+                        throw std::logic_error("formal grammar subtree condition is invalid");
+                    if (条件 != 判定::成立) continue;
+                }
                 using 槽文本组 = std::map<std::string,std::string,std::less<>>;
                 std::vector<槽文本组> 候选(1);
                 for (const auto& 映射 : 正式.模式.定义.映射组) {
@@ -1163,7 +1211,7 @@ bool 正式选项语义等价(const 新语言含义网& 原问, std::int64_t 选
                 for (const auto& 材料组 : 候选) {
                     表达槽取材 槽;
                     for (const auto& [名称,文本] : 材料组) 槽.emplace(名称,文本);
-                    if (auto 正文 = 按正式表达模式成文(正式.模式,槽))
+                    if (auto 正文 = 成文正式模式文面(正式.模式,槽))
                         if (std::ranges::find(结果,*正文) == 结果.end()) 结果.push_back(std::move(*正文));
                 }
             }
