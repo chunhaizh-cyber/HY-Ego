@@ -682,6 +682,7 @@ void 合并等义出现(新语言含义网&, const 新语言含义网&, 稳定�
             auto& 记录 = 结果.at(当前);
             for (const auto& 正式 : 模式组) {
                 if (停止.stop_requested()) return {S::停止};
+                if (正式.仅子句 && 当前 == 全文) continue;
                 const auto 匹配 = 匹配正式表达模式(正文.substr(起点,长度),正式.模式,忽略横向间隔,停止);
                 if (匹配.状态 == S::语法未支持) { 记录.未决 = S::语法未支持; continue; }
                 if (匹配.状态 != S::已完成) return {匹配.状态};
@@ -739,10 +740,6 @@ void 合并等义出现(新语言含义网&, const 新语言含义网&, 稳定�
                                     continue;
                                 }
                                 auto 合并 = 首项;
-                                const auto 子根 = std::ranges::find(合并.含义网.内容项组,
-                                    合并.含义网.顶层项组.front().内容引用,&新含义内容项::编号);
-                                if (std::ranges::find(子根->所用知识组,首项.模式) == 子根->所用知识组.end())
-                                    子根->所用知识组.push_back(首项.模式);
                                 bool 闭合 = true;
                                 for (std::size_t j=1; j<区间组.size(); ++j) {
                                     const 正式含义文本候选* 等义 = nullptr;
@@ -803,6 +800,13 @@ void 合并等义出现(新语言含义网&, const 新语言含义网&, 稳定�
                     auto 网 = 实例化表达含义网(候选.正式->模板,{},{},正式);
                     if (关系结果 == 统一关系状态::前提已变化) return {S::前提变化};
                     if (!网) continue;
+                    if (当前 != 全文) {
+                        const auto 根 = std::ranges::find(网->内容项组,
+                            网->顶层项组.front().内容引用,&新含义内容项::编号);
+                        const auto 模式 = 候选.正式->模式.节点;
+                        if (std::ranges::find(根->所用知识组,模式) == 根->所用知识组.end())
+                            根->所用知识组.push_back(模式);
+                    }
                     using A = 基础节点组追加状态;
                     if (!读据.empty()) {
                         const auto 核验 = 全局基础数据集.核验联合节点预期(读据);

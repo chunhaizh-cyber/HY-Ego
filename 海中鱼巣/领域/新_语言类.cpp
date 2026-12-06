@@ -9737,33 +9737,106 @@ std::optional<接收身份网投影> 解码接收身份网(const 新接收统一
     return 接收身份网投影{主体->节点, 目标->节点, 项.所用知识组.front(), 主体范围, 目标范围};
 }
 
-struct 接收语言陈述网投影 final {
-    稳定编码 主体, 类属, 模式;
+struct 接收归类端 final {
+    稳定编码 主体, 类属;
 };
 
-std::optional<接收语言陈述网投影> 解码接收语言陈述网(const 新接收统一含义& 采用) {
+struct 接收篇章端 final {
+    新篇章组合种类 种类;
+    std::vector<新含义原文范围> 子项范围;
+};
+
+struct 接收语言陈述项 final {
+    稳定编码 模式;
+    std::variant<接收归类端,接收篇章端> 内容;
+};
+
+std::optional<std::vector<接收语言陈述项>> 解码接收语言陈述网(const 新接收统一含义& 采用) {
     const auto& 网 = 采用.网;
     核验含义网结构(网);
-    if (网.顶层项组.front().表达用途 != 新表达用途::陈述 || 网.内容项组.size() != 1) return {};
-    const auto& 项 = 网.内容项组.front();
-    const auto* 静态 = std::get_if<新静态含义单元>(&项.内容);
-    if (!静态 || 静态->时间 || 静态->范围 || !项.角色映射.empty()
-        || 项.原文范围组.size() != 2 || 项.所用知识组.size() != 1) return {};
-    const auto& A = 项.原文范围组[0];
-    const auto& B = 项.原文范围组[1];
+    const auto& 顶 = 网.顶层项组.front();
+    if (顶.表达用途 != 新表达用途::陈述 || 采用.来源.原文起点 >= 采用.来源.原文终点
+        || 采用.来源.原文终点 > static_cast<std::uint64_t>((std::numeric_limits<std::int64_t>::max)()))
+        return {};
+    const 新含义原文范围 全文{static_cast<std::int64_t>(采用.来源.原文起点),
+        static_cast<std::int64_t>(采用.来源.原文终点-采用.来源.原文起点)};
     const auto 合法范围 = [&](const 新含义原文范围& R) {
         return R.起始 >= 0 && R.长度 > 0
             && static_cast<std::uint64_t>(R.起始) >= 采用.来源.原文起点
             && static_cast<std::uint64_t>(R.起始) <= 采用.来源.原文终点
             && static_cast<std::uint64_t>(R.长度) <= 采用.来源.原文终点 - static_cast<std::uint64_t>(R.起始);
     };
-    if (!合法范围(A) || !合法范围(B) || A.起始 >= B.起始 || A.长度 > B.起始 - A.起始) return {};
-    const auto* 主体 = std::get_if<新绑定指称>(&静态->主体);
-    const auto* 归属 = std::get_if<新概念归属谓项>(&静态->谓项);
-    const auto* 类属 = 归属 ? std::get_if<新绑定指称>(&归属->概念) : nullptr;
-    if (!主体 || !类属 || 主体->类别 != 新指称类别::存在 || 类属->类别 != 新指称类别::概念
-        || 主体->节点 == 类属->节点 || 有效(主体->范围概念) || 有效(类属->范围概念)) return {};
-    return 接收语言陈述网投影{主体->节点,类属->节点,项.所用知识组.front()};
+    std::map<std::int64_t,const 新含义内容项*> 内容索引;
+    for (const auto& 项 : 网.内容项组) 内容索引.emplace(项.编号,&项);
+    std::vector<接收语言陈述项> 结果;
+    结果.reserve(网.内容项组.size());
+    for (const auto& 项 : 网.内容项组) {
+        if (!项.角色映射.empty() || 项.所用知识组.size() != 1
+            || !std::ranges::all_of(项.原文范围组,合法范围)) return {};
+        const auto 模式 = 项.所用知识组.front();
+        const bool 顶层 = 项.编号 == 顶.内容引用;
+        if (const auto* 篇章 = std::get_if<新篇章组合>(&项.内容)) {
+            if (项.原文范围组.size() != (顶层 ? 0u : 1u)) return {};
+            const auto& 本文 = 顶层 ? 全文 : 项.原文范围组.front();
+            接收篇章端 端{篇章->种类,{}};
+            for (const auto 编号 : 篇章->有序子项组) {
+                const auto& 子项 = *内容索引.at(编号);
+                if (子项.原文范围组.empty()) return {};
+                const auto& 区间 = 子项.原文范围组.back();
+                if (!合法范围(区间) || 区间.起始 < 本文.起始
+                    || 区间.起始-本文.起始 >= 本文.长度
+                    || 区间.长度 > 本文.长度-(区间.起始-本文.起始)
+                    || 区间 == 本文) return {};
+                端.子项范围.push_back(区间);
+            }
+            结果.push_back({模式,std::move(端)});
+            continue;
+        }
+        const auto* 静态 = std::get_if<新静态含义单元>(&项.内容);
+        if (!静态 || 静态->时间 || 静态->范围
+            || 项.原文范围组.size() != (顶层 ? 2u : 3u)) return {};
+        const auto& A = 项.原文范围组[0];
+        const auto& B = 项.原文范围组[1];
+        if (A.起始 >= B.起始 || A.长度 > B.起始 - A.起始) return {};
+        if (!顶层) {
+            const auto& 子句 = 项.原文范围组[2];
+            if (子句.起始 > A.起始) return {};
+            const auto 右项偏移 = B.起始-子句.起始;
+            if (右项偏移 > 子句.长度 || B.长度 > 子句.长度-右项偏移) return {};
+        }
+        const auto* 主体 = std::get_if<新绑定指称>(&静态->主体);
+        const auto* 归属 = std::get_if<新概念归属谓项>(&静态->谓项);
+        const auto* 类属 = 归属 ? std::get_if<新绑定指称>(&归属->概念) : nullptr;
+        if (!主体 || !类属 || 主体->类别 != 新指称类别::存在 || 类属->类别 != 新指称类别::概念
+            || 主体->节点 == 类属->节点 || 有效(主体->范围概念) || 有效(类属->范围概念)) return {};
+        结果.push_back({模式,接收归类端{主体->节点,类属->节点}});
+    }
+    return 结果;
+}
+
+bool 核对接收篇章子项(const 接收篇章端& 端, const 新篇章组合& 篇章,
+    const 新语言含义网& 模板, const 新语言表达模式定义& 模式) {
+    if (篇章.种类 != 端.种类 || 篇章.有序子项组.size() != 端.子项范围.size()) return false;
+    // 模板的语义顺序与文面顺序各自有来源，例如先说结果的因果句。
+    std::vector<std::pair<std::size_t,新含义原文范围>> 文面顺序;
+    for (std::size_t i=0;i<篇章.有序子项组.size();++i) {
+        const auto 子项 = std::ranges::find(模板.内容项组,篇章.有序子项组[i],&新含义内容项::编号);
+        const auto* 槽 = std::get_if<新模板子含义槽>(&子项->内容);
+        if (!槽) return false;
+        const auto 映射 = std::ranges::find(模式.映射组,槽->局部角色,
+            &新语言槽位含义映射::含义角色局部编号);
+        if (映射 == 模式.映射组.end()) return false;
+        const auto 组成项 = std::ranges::find(模式.组成项组,映射->槽位字母,&新语言表达组成项::槽位字母);
+        if (组成项 == 模式.组成项组.end()) return false;
+        文面顺序.emplace_back(static_cast<std::size_t>(组成项-模式.组成项组.begin()),端.子项范围[i]);
+    }
+    std::ranges::sort(文面顺序,{},[](const auto& 项){return 项.first;});
+    for (std::size_t i=1;i<文面顺序.size();++i) {
+        const auto& [上槽,上段] = 文面顺序[i-1];
+        const auto& [本槽,本段] = 文面顺序[i];
+        if (上槽 == 本槽 || 本段.起始 < 上段.起始 || 本段.起始-上段.起始 < 上段.长度) return false;
+    }
+    return true;
 }
 
 enum class 入站统一种类 { 需求, 身份自述, 认知主张, 语言陈述, 全部 };
@@ -9847,9 +9920,13 @@ bool 接收认知引文同源(组织读取现场& 读, const 新接收统一含�
         } else if (解码接收身份网(信息)) {
             种类 = 入站统一种类::身份自述;
         } else if (const auto 陈述 = 解码接收语言陈述网(信息)) {
-            (void)现场.读(陈述->主体);
-            (void)现场.读(陈述->类属);
-            (void)现场.读(陈述->模式);
+            for (const auto& 项 : *陈述) {
+                (void)现场.读(项.模式);
+                if (const auto* 端 = std::get_if<接收归类端>(&项.内容)) {
+                    (void)现场.读(端->主体);
+                    (void)现场.读(端->类属);
+                }
+            }
             种类 = 入站统一种类::语言陈述;
         } else {
             组织要求(解码接收需求网(信息).has_value());
@@ -10020,25 +10097,44 @@ bool 接收认知引文同源(组织读取现场& 读, const 新接收统一含�
                 || !是身份端(指认->另一指称,参数::目标存在)) return {采用状态::输入拒绝};
         }
         std::vector<基础联合节点快照> 关系读据;
-        if (陈述) {
-            const auto E = 存在->读取存在身份保护(陈述->主体);
-            const auto C = 陈述概念->读取普通存在概念定义保护(陈述->类属);
-            const auto 模式 = 获取表达模式(陈述->模式,*词);
-            if (E.状态 == 基础结构操作状态::资源失败 || 模式.状态 == 知识状态::工程未完成
-                || 模式.状态 == 知识状态::额度不足) return {采用状态::资源失败};
-            if (E.前提已变化 || C.状态 == 正式概念读取状态::前提已变化
-                || 模式.状态 == 知识状态::读取漂移) return {采用状态::前提已变化};
-            if (!E.信息 || E.预期节点组.empty() || !C.信息 || C.信息->种类 != 存在概念种类::抽象
-                || C.完整保护组.empty() || !模式.信息 || 模式.信息->语言节点 != 采用.语言
+        if (陈述) for (const auto& 项 : *陈述) {
+            const auto 模式 = 获取表达模式(项.模式,*词);
+            if (模式.状态 == 知识状态::工程未完成 || 模式.状态 == 知识状态::额度不足)
+                return {采用状态::资源失败};
+            if (模式.状态 == 知识状态::读取漂移) return {采用状态::前提已变化};
+            if (!模式.信息 || 模式.信息->语言节点 != 采用.语言
                 || 模式.信息->定义.实现知识节点) return {采用状态::输入拒绝};
             const auto 结构 = 获取结构概念(模式.信息->结构概念节点);
             if (结构.状态 == 知识状态::工程未完成 || 结构.状态 == 知识状态::额度不足)
                 return {采用状态::资源失败};
             if (结构.状态 == 知识状态::读取漂移) return {采用状态::前提已变化};
-            if (!结构.信息 || 结构.信息->定义.种类 != 新语言结构信息种类::归类
-                || 结构.信息->定义.细目 != 新语言结构目的细目::陈述
+            if (!结构.信息 || 结构.信息->定义.细目 != 新语言结构目的细目::陈述
                 || !结构.信息->定义.含义网模板) return {采用状态::输入拒绝};
-            for (const auto* 保护 : {&E.预期节点组,&C.完整保护组,&模式.完整保护,&结构.完整保护})
+            const auto& 定义 = 结构.信息->定义;
+            const auto& 网 = *定义.含义网模板;
+            const auto& 顶 = 网.顶层项组.front();
+            const auto 根 = std::ranges::find(网.内容项组,顶.内容引用,&新含义内容项::编号);
+            if (顶.表达用途 != 新表达用途::陈述) return {采用状态::输入拒绝};
+            if (const auto* 端 = std::get_if<接收归类端>(&项.内容)) {
+                const auto* 静态 = std::get_if<新静态含义单元>(&根->内容);
+                if (定义.种类 != 新语言结构信息种类::归类 || !静态
+                    || !std::holds_alternative<新概念归属谓项>(静态->谓项)) return {采用状态::输入拒绝};
+                const auto E = 存在->读取存在身份保护(端->主体);
+                const auto C = 陈述概念->读取普通存在概念定义保护(端->类属);
+                if (E.状态 == 基础结构操作状态::资源失败) return {采用状态::资源失败};
+                if (E.前提已变化 || C.状态 == 正式概念读取状态::前提已变化)
+                    return {采用状态::前提已变化};
+                if (!E.信息 || E.预期节点组.empty() || !C.信息 || C.信息->种类 != 存在概念种类::抽象
+                    || C.完整保护组.empty()) return {采用状态::输入拒绝};
+                for (const auto* 保护 : {&E.预期节点组,&C.完整保护组})
+                    关系读据.insert(关系读据.end(),保护->begin(),保护->end());
+            } else {
+                const auto* 篇章 = std::get_if<新篇章组合>(&根->内容);
+                if (定义.种类 != 新语言结构信息种类::复合含义 || !篇章
+                    || !核对接收篇章子项(std::get<接收篇章端>(项.内容),*篇章,网,模式.信息->定义))
+                    return {采用状态::输入拒绝};
+            }
+            for (const auto* 保护 : {&模式.完整保护,&结构.完整保护})
                 关系读据.insert(关系读据.end(),保护->begin(),保护->end());
         }
         if (待决) {

@@ -1635,14 +1635,17 @@ public:
                     内容+=",\"start\":"+控制计数(来源.起始)+",\"end\":"+控制计数(来源.起始+来源.长度);
                 }
                 if (!项.所用知识组.empty()) 内容+=",\"knowledge\":"+控制编码(项.所用知识组.front());
-            } else if (const auto* 顺序=std::get_if<新篇章组合>(&项.内容)) {
+            } else if (const auto* 篇章=std::get_if<新篇章组合>(&项.内容)) {
                 std::string 子项="[";
-                for (const auto 子编号 : 顺序->有序子项组) {
+                for (const auto 子编号 : 篇章->有序子项组) {
                     检查停止();
                     if (子项.size()!=1) 子项+=',';
                     子项+=控制计数(子编号);
                 }
-                内容="\"kind\":\"textOrder\",\"items\":"+子项+"]";
+                const auto 类型 = 篇章->种类 == 新篇章组合种类::文本顺序 ? "textOrder" : "discourse";
+                内容="\"kind\":"+字符串(类型)+",\"compositionKind\":"
+                    +控制计数(static_cast<std::uint8_t>(篇章->种类))+",\"items\":"+子项+"]";
+                if (!项.所用知识组.empty()) 内容+=",\"knowledge\":"+控制编码(项.所用知识组.front());
             }
             if (内容组.size()!=1) 内容组+=',';
             内容组+="{\"id\":"+控制计数(项.编号);
@@ -1681,6 +1684,7 @@ public:
                 item.原因+="；当前正式消息读回暂不可用";
             } else 接纳绑定人 = m.消息->接纳会话绑定人;
         }
+        std::string 篇章陈述;
         if (item.U && item.阶段 != 接收需求认知阶段::已读回行动请求) {
             新接收统一含义结果 读回;
             if (item.被动解释来源 && item.被动解释来源->接收消息节点 == item.M) {
@@ -1692,6 +1696,12 @@ public:
                 && 读回.信息->网.所属语言场景) {
                 item.H = 读回.信息->说话者;
                 item.S = 读回.信息->网.所属语言场景;
+                auto& 网 = 读回.信息->网;
+                const auto 根 = std::ranges::find(网.内容项组,
+                    网.顶层项组.front().内容引用,&新含义内容项::编号);
+                if (item.阶段 == 接收需求认知阶段::已保存场景信息 && 根 != 网.内容项组.end()
+                    && std::holds_alternative<新篇章组合>(根->内容))
+                    篇章陈述 = ",\"compoundStatement\":"+接收候选含义JSON(std::move(网));
             } else {
                 item.U.reset();item.D.reset();item.受请求者.reset();item.需求来源.reset();item.待交接请求.reset();
                 item.原因 += "；当前正式含义读回暂不可用";
@@ -2289,7 +2299,7 @@ public:
             +",\"message\":"+控制编码(有效(item.M)?std::optional<稳定编码>{item.M}:std::nullopt)
             +",\"admissionBoundPerson\":"+控制编码(接纳绑定人)
             +",\"speaker\":"+控制编码(item.H)+",\"scene\":"+控制编码(item.S)
-            +",\"meaning\":"+控制编码(item.U)+",\"demand\":"+控制编码(item.D)
+            +",\"meaning\":"+控制编码(item.U)+篇章陈述+",\"demand\":"+控制编码(item.D)
             +",\"demandSubject\":"+控制编码(认知需求主体)
             +",\"demandSubjectCognition\":"+控制编码(主体认知采用)
             +",\"demandSubjectCognitionMessage\":"+控制编码(主体认知消息)

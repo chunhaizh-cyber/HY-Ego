@@ -59,6 +59,7 @@ struct 正式含义模式视图 final {
     const 新语言表达模式信息& 模式;
     const 新语言含义网& 模板;
     std::span<const 新语言结构含义角色> 角色组;
+    bool 仅子句 = false;
 };
 struct 正式含义文本候选 final {
     稳定编码 模式;
