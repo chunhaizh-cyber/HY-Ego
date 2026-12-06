@@ -6791,6 +6791,19 @@ bool 核模板局部角色(const 新语言含义网& 网, std::span<const 新语
         }
         return true;
     };
+    for (const auto& 项 : 网.内容项组) {
+        const auto 槽 = 查找状态变化特征类型模板槽(项.角色映射);
+        if (槽 == 项.角色映射.end()) continue;
+        const auto* 局部 = std::get_if<新模板局部指称>(&槽->指称);
+        if (!局部) return false;
+        const auto 角色 = std::ranges::find(声明,局部->局部角色,&新语言结构含义角色::局部编号);
+        if (角色 == 声明.end() || 角色->可选 || 角色->种类 != K::特征类型引用
+            || 角色->参数角色 != 新语言知识参数角色::特征类型
+            || 角色->允许类别组.empty()
+            || !std::ranges::all_of(角色->允许类别组, [](C 类别) {
+                return 类别 == C::正式特征类型 || 类别 == C::I64标量特征类型;
+            })) return false;
+    }
     return 核(核,网);
 }
 void 核验组织定义(const 新表达组织知识定义& d){

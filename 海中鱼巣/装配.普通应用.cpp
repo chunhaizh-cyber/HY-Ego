@@ -4803,6 +4803,15 @@ std::vector<含义网模式种子> 解码含义网模式种子(const std::string
                 问.角色组 = {{"询问者",新模板局部指称{std::move(询问者)}},
                     {"受询者",新模板局部指称{std::move(受询者)}}};
                 网.内容项组.push_back({编号,std::move(问)});
+            } else if (命令 == "网变化") {
+                std::int64_t 编号;
+                std::string 对象, 类型;
+                要求(static_cast<bool>(字段 >> 编号 >> 对象 >> 类型) && 编号 >= 0);
+                新事件含义单元 事件;
+                事件.状态变化 = 新状态变化含义{新模板局部指称{std::move(对象)}};
+                新含义内容项 项{编号,std::move(事件)};
+                项.角色映射.push_back({状态变化特征类型模板槽,新模板局部指称{std::move(类型)}});
+                网.内容项组.push_back(std::move(项));
             } else if (命令 == "网篇章") {
                 std::int64_t 编号;
                 std::string 种类;
