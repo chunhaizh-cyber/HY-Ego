@@ -682,7 +682,7 @@ void 合并等义出现(新语言含义网&, const 新语言含义网&, 稳定�
             auto& 记录 = 结果.at(当前);
             for (const auto& 正式 : 模式组) {
                 if (停止.stop_requested()) return {S::停止};
-                if (正式.仅子句 && 当前 == 全文) continue;
+                if (当前 == 全文 ? 正式.仅子句 : 正式.仅全文) continue;
                 const auto 匹配 = 匹配正式表达模式(正文.substr(起点,长度),正式.模式,忽略横向间隔,停止);
                 if (匹配.状态 == S::语法未支持) { 记录.未决 = S::语法未支持; continue; }
                 if (匹配.状态 != S::已完成) return {匹配.状态};
@@ -1058,6 +1058,7 @@ bool 正式含义语义等价(const 新语言含义网& a, const 新语言含义
     try {
         核验含义网结构(网);
         const auto 索引 = 索引含义项(网);
+        const auto& 根 = 网.顶层项组.front();
         using 成文位置 = std::pair<std::int64_t,新表达用途>;
         std::map<成文位置,std::vector<std::string>> 已成文;
         std::set<成文位置> 路径;
@@ -1068,6 +1069,7 @@ bool 正式含义语义等价(const 新语言含义网& a, const 新语言含义
             std::vector<std::string> 结果;
             for (const auto& 正式 : 模式组) {
                 if (停止.stop_requested()) break;
+                if (位置.first == 根.内容引用 ? 正式.仅子句 : 正式.仅全文) continue;
                 if (正式.模板.顶层项组.front().表达用途 != 位置.second) continue;
                 const auto 投影 = 投影正式模板(正式.模板,索引,位置.first);
                 if (!投影) continue;
@@ -1110,7 +1112,6 @@ bool 正式含义语义等价(const 新语言含义网& a, const 新语言含义
             已成文.emplace(位置,结果);
             return 结果;
         };
-        const auto& 根 = 网.顶层项组.front();
         for (auto& 正文 : 展开(展开,{根.内容引用,根.表达用途})) {
             if (停止.stop_requested()) return {S::停止};
             // 验证器仅收到实际正文，从正式语境重新取材及列举解释候选。

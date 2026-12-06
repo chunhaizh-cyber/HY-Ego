@@ -710,28 +710,30 @@ struct 接收入站需求 final {
     std::vector<基础联合节点快照> 保护;
 };
 
-// 语言知识决定槽位和结构。此入口只提供已有的正式专名和存在概念材料。
-std::optional<接收入站需求> 解释正式指称陈述(认知依赖& d,const 接收需求认知会话语境& 会话,
-    const 新语言前置来源信息& 来源,std::stop_token 停止) {
-    using K = 新语言知识状态;
-    using M = 表达模式匹配状态;
-    const auto 核知识 = [](K 状态) {
-        if (状态 == K::工程未完成 || 状态 == K::额度不足) 资源();
-        if (状态 == K::读取漂移) 漂移();
-        if (状态 != K::已完成) throw std::logic_error("formal statement knowledge read incomplete");
-    };
-    const auto 模式组 = d.语言.枚举全部表达模式(会话.语言,d.词,true);
-    if (模式组.状态 == K::未找到) return {};
-    核知识(模式组.状态);
+struct 正式陈述模式集 final {
+    std::vector<新语言表达模式信息> 模式组;
     std::vector<新语言结构概念结果> 结构组;
     std::vector<正式含义模式视图> 视图;
-    std::vector<基础联合节点快照> 保护;
-    结构组.reserve(模式组.信息组.size());
-    bool 有全文文面 = false;
-    for (const auto& 模式 : 模式组.信息组) {
+};
+
+void 核陈述知识(新语言知识状态 状态) {
+    using K = 新语言知识状态;
+    if (状态 == K::工程未完成 || 状态 == K::额度不足) 资源();
+    if (状态 == K::读取漂移) 漂移();
+    if (状态 != K::已完成) throw std::logic_error("formal statement knowledge read incomplete");
+}
+
+正式陈述模式集 读取正式陈述模式(认知依赖& d,稳定编码 语言,std::stop_token 停止,bool 含理解 = false) {
+    auto 列表 = d.语言.枚举全部表达模式(语言,d.词,true);
+    if (列表.状态 == 新语言知识状态::未找到) return {};
+    核陈述知识(列表.状态);
+    正式陈述模式集 集;
+    集.模式组 = std::move(列表.信息组);
+    集.结构组.reserve(集.模式组.size());
+    for (const auto& 模式 : 集.模式组) {
         检查认知停止(停止);
         auto 结构 = d.语言.获取结构概念(模式.结构概念节点);
-        核知识(结构.状态);
+        核陈述知识(结构.状态);
         if (!结构.信息) throw std::logic_error("formal statement structure missing");
         const auto& 定义 = 结构.信息->定义;
         if (!定义.含义网模板 || 定义.细目 != 新语言结构目的细目::陈述) continue;
@@ -744,19 +746,100 @@ std::optional<接收入站需求> 解释正式指称陈述(认知依赖& d,const
             && std::holds_alternative<新概念归属谓项>(静态->谓项);
         const bool 篇章 = 定义.种类 == 新语言结构信息种类::复合含义
             && std::holds_alternative<新篇章组合>(根->内容);
-        if (!类属 && !篇章) continue;
-        // 无句末标记的类属文面只供篇章子槽使用。
-        const bool 仅子句 = 类属 && 模式.定义.组成项组.back().种类 == 新语言表达组成种类::模式槽位;
-        if (!仅子句 && !有全文文面) {
-            const auto 文面 = 匹配正式表达模式(来源.固定UTF8原文,模式,true,停止);
-            if (文面.状态 == M::停止) 检查认知停止(停止);
-            if (文面.状态 == M::额度不足) 资源();
-            if (文面.状态 == M::语法未支持)
-                throw 推进中断{阶段::语言解释待完善,"命中陈述模式的正式语法尚不支持"};
-            有全文文面 = !文面.候选组.empty();
+        const auto* 态度 = std::get_if<新内容算子>(&根->内容);
+        const bool 理解 = 含理解 && 定义.种类 == 新语言结构信息种类::认知态度 && 态度
+            && 态度->种类 == 新内容算子种类::态度 && 态度->态度种类 == 新态度种类::理解
+            && std::ranges::any_of(网.内容项组,[](const auto& 项){
+                return std::holds_alternative<新模板子含义槽>(项.内容);
+            });
+        if (!类属 && !篇章 && !理解) continue;
+        const bool 仅子句 = (类属 || 篇章)
+            && 模式.定义.组成项组.back().种类 == 新语言表达组成种类::模式槽位;
+        const auto& 已读 = 集.结构组.emplace_back(std::move(结构)).信息->定义;
+        集.视图.push_back({模式,*已读.含义网模板,已读.含义角色组,仅子句,含理解 && !仅子句});
+    }
+    return 集;
+}
+
+void 保护正式陈述模式(认知依赖& d,const 正式陈述模式集& 集,
+    const std::set<稳定编码>& 所用模式,std::vector<基础联合节点快照>& 保护,std::stop_token 停止) {
+    for (std::size_t i=0;i<集.视图.size();++i) {
+        const auto& 模式 = 集.视图[i].模式;
+        if (!所用模式.contains(模式.节点)) continue;
+        检查认知停止(停止);
+        const auto 已读模式 = d.语言.获取表达模式(模式.节点,d.词);
+        核陈述知识(已读模式.状态);
+        if (!已读模式.信息 || 已读模式.完整保护.empty() || 集.结构组[i].完整保护.empty())
+            throw std::logic_error("formal statement mode protection unavailable");
+        const auto& 实际 = *已读模式.信息;
+        if (实际.语言节点 != 模式.语言节点 || 实际.结构概念节点 != 模式.结构概念节点
+            || 实际.定义 != 模式.定义 || 实际.可执行语法 != 模式.可执行语法
+            || 实际.固定词条节点组 != 模式.固定词条节点组) 漂移();
+        并保护(保护,已读模式.完整保护);
+        并保护(保护,集.结构组[i].完整保护);
+    }
+}
+
+std::optional<正式强类型角色取材> 读取陈述角色(认知依赖& d,稳定编码 语言,
+    接收专名读取器& 专名,std::vector<基础联合节点快照>& 保护,bool& 材料多义,
+    const 新语言结构含义角色& 声明,std::optional<std::string_view> 字面,
+    std::span<const 新含义原文范围> 范围,std::optional<稳定编码> 说话者 = {}) {
+    if (!字面 || 范围.empty()) return {};
+    auto 名称 = 读入站名称(d,语言,*字面);
+    并保护(保护,名称.完整保护);
+    using C = 新语言知识角色类别;
+    using I = 新指称类别;
+    if (说话者 && 名称.候选组.size() == 1
+        && std::ranges::find(声明.允许类别组,C::存在) != 声明.允许类别组.end()) {
+        const auto* 指代 = std::get_if<指代名称关系信息>(&名称.候选组.front());
+        if (指代 && 指代->概念.定义.规则 == 指代声明规则::作用域说话者)
+            return 正式强类型角色取材{C::存在,新绑定指称{I::存在,*说话者}};
+    }
+    std::set<std::pair<C,稳定编码>> 集合;
+    for (const auto& 候选 : 名称.候选组) {
+        const auto* 关系 = std::get_if<概念名称关系信息>(&候选);
+        if (!关系) continue;
+        if (std::ranges::find(声明.允许类别组,C::存在) != 声明.允许类别组.end()) {
+            const auto& 首 = 范围.front();
+            const auto 端 = 专名.读(关系->概念节点,{static_cast<std::uint64_t>(首.起始),
+                static_cast<std::uint64_t>(首.起始+首.长度)});
+            if (端.状态 == 语言图专名绑定状态::资源失败) 资源();
+            if (端.状态 == 语言图专名绑定状态::前提已变化) 漂移();
+            并保护(保护,端.保护);
+            if (端.状态 == 语言图专名绑定状态::已绑定 && 端.身份)
+                集合.emplace(C::存在,端.身份->存在节点);
         }
-        const auto& 已读 = 结构组.emplace_back(std::move(结构)).信息->定义;
-        视图.push_back({模式,*已读.含义网模板,已读.含义角色组,仅子句});
+        if (std::ranges::find(声明.允许类别组,C::存在概念) != 声明.允许类别组.end()) {
+            const auto C读 = d.存在概念.读取普通存在概念定义保护(关系->概念节点);
+            if (C读.状态 == 正式概念读取状态::前提已变化) 漂移();
+            if (C读.状态 == 正式概念读取状态::依赖未就绪) 资源();
+            if (C读.状态 == 正式概念读取状态::非本提供者概念) continue;
+            if (C读.状态 != 正式概念读取状态::已读取 || !C读.信息 || C读.完整保护组.empty())
+                throw std::logic_error("statement concept protection unavailable");
+            并保护(保护,C读.完整保护组);
+            if (C读.信息->种类 == 存在概念种类::抽象) 集合.emplace(C::存在概念,关系->概念节点);
+        }
+    }
+    if (集合.size() > 1) 材料多义 = true;
+    if (集合.size() != 1) return {};
+    const auto [种类,节点] = *集合.begin();
+    return 正式强类型角色取材{种类,新绑定指称{种类==C::存在 ? I::存在 : I::概念,节点}};
+}
+
+// 语言知识决定槽位和结构。此入口只提供已有的正式专名和存在概念材料。
+std::optional<接收入站需求> 解释正式指称陈述(认知依赖& d,const 接收需求认知会话语境& 会话,
+    const 新语言前置来源信息& 来源,std::stop_token 停止) {
+    using M = 表达模式匹配状态;
+    const auto 集 = 读取正式陈述模式(d,会话.语言,停止);
+    bool 有全文文面 = false;
+    for (const auto& 正式 : 集.视图) {
+        if (正式.仅子句) continue;
+        const auto 文面 = 匹配正式表达模式(来源.固定UTF8原文,正式.模式,true,停止);
+        if (文面.状态 == M::停止) 检查认知停止(停止);
+        if (文面.状态 == M::额度不足) 资源();
+        if (文面.状态 == M::语法未支持)
+            throw 推进中断{阶段::语言解释待完善,"命中陈述模式的正式语法尚不支持"};
+        if (!文面.候选组.empty()) { 有全文文面 = true; break; }
     }
     if (!有全文文面) return {};
     const auto 角色 = d.语言.读取正式消息角色(来源.来源.接收消息节点,新外设消息方向::接收);
@@ -774,46 +857,14 @@ std::optional<接收入站需求> 解释正式指称陈述(认知依赖& d,const
     if (场景.状态 == 新来源子场景状态::前提已变化) 漂移();
     if (!场景.信息) throw std::logic_error("statement source scene unavailable");
 
+    std::vector<基础联合节点快照> 保护;
     接收专名读取器 专名(d,会话.现实根,停止);
     bool 材料多义 = false;
     const auto 读取 = [&](const 新语言结构含义角色& 声明,std::optional<std::string_view> 字面,
-        std::span<const 新含义原文范围> 范围) -> std::optional<正式强类型角色取材> {
-        if (!字面 || 范围.empty()) return {};
-        auto 名称 = 读入站名称(d,会话.语言,*字面);
-        并保护(保护,名称.完整保护);
-        using C = 新语言知识角色类别;
-        using I = 新指称类别;
-        std::set<std::pair<C,稳定编码>> 集合;
-        for (const auto& 候选 : 名称.候选组) {
-            const auto* 关系 = std::get_if<概念名称关系信息>(&候选);
-            if (!关系) continue;
-            if (std::ranges::find(声明.允许类别组,C::存在) != 声明.允许类别组.end()) {
-                const auto& 首 = 范围.front();
-                const auto 端 = 专名.读(关系->概念节点,{static_cast<std::uint64_t>(首.起始),
-                    static_cast<std::uint64_t>(首.起始+首.长度)});
-                if (端.状态 == 语言图专名绑定状态::资源失败) 资源();
-                if (端.状态 == 语言图专名绑定状态::前提已变化) 漂移();
-                并保护(保护,端.保护);
-                if (端.状态 == 语言图专名绑定状态::已绑定 && 端.身份)
-                    集合.emplace(C::存在,端.身份->存在节点);
-            }
-            if (std::ranges::find(声明.允许类别组,C::存在概念) != 声明.允许类别组.end()) {
-                const auto C读 = d.存在概念.读取普通存在概念定义保护(关系->概念节点);
-                if (C读.状态 == 正式概念读取状态::前提已变化) 漂移();
-                if (C读.状态 == 正式概念读取状态::依赖未就绪) 资源();
-                if (C读.状态 == 正式概念读取状态::非本提供者概念) continue;
-                if (C读.状态 != 正式概念读取状态::已读取 || !C读.信息 || C读.完整保护组.empty())
-                    throw std::logic_error("statement concept protection unavailable");
-                并保护(保护,C读.完整保护组);
-                if (C读.信息->种类 == 存在概念种类::抽象) 集合.emplace(C::存在概念,关系->概念节点);
-            }
-        }
-        if (集合.size() > 1) 材料多义 = true;
-        if (集合.size() != 1) return {};
-        const auto [种类,节点] = *集合.begin();
-        return 正式强类型角色取材{种类,新绑定指称{种类==C::存在 ? I::存在 : I::概念,节点}};
+        std::span<const 新含义原文范围> 范围) {
+        return 读取陈述角色(d,会话.语言,专名,保护,材料多义,声明,字面,范围);
     };
-    auto 解析 = 解释正式含义网文本(来源.固定UTF8原文,视图,读取,场景.信息->场景节点,
+    auto 解析 = 解释正式含义网文本(来源.固定UTF8原文,集.视图,读取,场景.信息->场景节点,
         nullptr,停止,static_cast<std::int64_t>(来源.来源.原文起点),true);
     if (解析.状态 == M::停止) 检查认知停止(停止);
     if (解析.状态 == M::额度不足) 资源();
@@ -827,21 +878,7 @@ std::optional<接收入站需求> 解释正式指称陈述(认知依赖& d,const
     std::set<稳定编码> 所用模式;
     for (const auto& 项 : 唯一.含义网.内容项组)
         所用模式.insert(项.所用知识组.begin(),项.所用知识组.end());
-    for (std::size_t i=0;i<视图.size();++i) {
-        const auto& 模式 = 视图[i].模式;
-        if (!所用模式.contains(模式.节点)) continue;
-        检查认知停止(停止);
-        const auto 已读模式 = d.语言.获取表达模式(模式.节点,d.词);
-        核知识(已读模式.状态);
-        if (!已读模式.信息 || 已读模式.完整保护.empty() || 结构组[i].完整保护.empty())
-            throw std::logic_error("formal statement mode protection unavailable");
-        const auto& 实际 = *已读模式.信息;
-        if (实际.语言节点 != 模式.语言节点 || 实际.结构概念节点 != 模式.结构概念节点
-            || 实际.定义 != 模式.定义 || 实际.可执行语法 != 模式.可执行语法
-            || 实际.固定词条节点组 != 模式.固定词条节点组) 漂移();
-        并保护(保护,已读模式.完整保护);
-        并保护(保护,结构组[i].完整保护);
-    }
+    保护正式陈述模式(d,集,所用模式,保护,停止);
     return 接收入站需求{{{},会话.语言,来源.固定文本材料,*角色.信息->说话者,*角色.信息->受话者,
         来源.来源,std::move(唯一.含义网)},std::move(保护)};
 }
@@ -1950,6 +1987,96 @@ bool 接收需求认知服务::读取本窗身份认知材料(const 新接收认
     }
 }
 
+namespace {
+正式模板成文结果 成文正式理解陈述(认知依赖& d,const 新认知表达组织信息& 组织,
+    const 语言图交互上下文& 交互,std::vector<基础联合节点快照>& 保护,std::stop_token 停止) {
+    using M = 表达模式匹配状态;
+    using C = 新语言知识角色类别;
+    using N = 语言场景转换内部::读取状态;
+    const auto 语言 = 组织.语言;
+    const auto 场景 = *组织.含义网.所属语言场景;
+    const auto 集 = 读取正式陈述模式(d,语言,停止,true);
+    std::set<稳定编码> 模式身份;
+    for (const auto& 项 : 集.视图) 模式身份.insert(项.模式.节点);
+    保护正式陈述模式(d,集,模式身份,保护,停止);
+
+    // 现有认知文面按名称关系核验说话者指代。成文取同一语种的正式首选。
+    std::set<std::string> 第一人称;
+    for (const auto& 模式 : 读取原文槽模式(d,语言,停止)) {
+        并保护(保护,模式.保护);
+        for (const auto& 项 : 模式.文面.定义.组成项组) {
+            if (项.种类 != 新语言表达组成种类::固定词面) continue;
+            auto 名称 = 读入站名称(d,语言,项.词面);
+            if (名称.候选组.size() != 1) continue;
+            const auto* 指代 = std::get_if<指代名称关系信息>(&名称.候选组.front());
+            if (!指代 || 指代->概念.定义.规则 != 指代声明规则::作用域说话者
+                || 指代->角色 != 指代名称角色::首选名称) continue;
+            并保护(保护,名称.完整保护);
+            第一人称.insert(项.词面);
+        }
+    }
+
+    const auto 角色成文 = [&](const 新语言结构含义角色& 声明,
+        const 正式成文角色材料& 材料) -> std::optional<std::string> {
+        const auto* 指称 = std::get_if<新表达指称>(&材料);
+        const auto* 绑定 = 指称 ? std::get_if<新绑定指称>(指称) : nullptr;
+        if (!绑定 || 有效(绑定->范围概念)) return {};
+        const auto 类别 = 绑定->类别 == 新指称类别::存在 ? C::存在 : C::存在概念;
+        if (std::ranges::find(声明.允许类别组,类别) == 声明.允许类别组.end()) return {};
+        auto 概念 = 绑定->节点;
+        if (绑定->类别 == 新指称类别::存在) {
+            if (绑定->节点 == 交互.受话者E && 第一人称.size() == 1) return *第一人称.begin();
+            const auto 身份 = d.存在.读取存在身份保护(绑定->节点);
+            if (身份.状态 == 基础结构操作状态::资源失败) 资源();
+            if (身份.前提已变化) 漂移();
+            if (!身份.信息 || 身份.预期节点组.empty()) return {};
+            概念 = 身份.信息->专属存在概念节点;
+            并保护(保护,身份.预期节点组);
+        } else if (绑定->类别 != 新指称类别::概念) {
+            return {};
+        }
+        const auto 名称组 = 语言场景转换内部::读取概念当前名称完整(概念,语言,
+            d.词,d.名称,d.存在概念,d.特征概念);
+        if (名称组.状态 == N::工程未完成 || 名称组.状态 == N::额度不足) 资源();
+        if (名称组.状态 == N::读取漂移) 漂移();
+        if (名称组.状态 == N::内部不一致) throw std::logic_error("generation name material inconsistent");
+        if (名称组.状态 != N::已完成 || 名称组.完整普通名称材料组.size() != 1) return {};
+        const auto& 材料名 = 名称组.完整普通名称材料组.front();
+        const auto 当前 = 读入站名称(d,语言,材料名.词条.规范化词面);
+        if (std::ranges::none_of(当前.候选组,[&](const auto& 候选) {
+            const auto* 名 = std::get_if<概念名称关系信息>(&候选);
+            return 名 && *名 == 材料名.名称关系;
+        })) 漂移();
+        并保护(保护,当前.完整保护);
+        return 材料名.词条.规范化词面;
+    };
+    return 按正式含义模板成文并回读(组织.含义网,集.视图,角色成文,[&](std::string_view 正文) {
+        const auto 角色 = d.语言.读取正式消息角色(交互.接收消息M,新外设消息方向::接收);
+        using R = 新接收指代调用状态;
+        if (角色.状态 == R::资源失败) return 正式含义文本解释结果{M::额度不足};
+        if (角色.状态 == R::前提已变化 || 角色.状态 == R::引用失效)
+            return 正式含义文本解释结果{M::前提变化};
+        if (角色.状态 == R::结构不一致) throw std::logic_error("statement round-trip role evidence invalid");
+        if (角色.状态 != R::已完成 || !角色.信息 || !角色.信息->事实
+            || 角色.信息->受话者 != 交互.受话者E || 角色.信息->说话者 != 交互.说话者H)
+            return 正式含义文本解释结果{M::含义未支持};
+        接收专名读取器 专名(d,交互.现实范围根,停止);
+        bool 多义 = false;
+        const auto 读取 = [&](const 新语言结构含义角色& 声明,std::optional<std::string_view> 字面,
+            std::span<const 新含义原文范围> 范围) {
+            return 读取陈述角色(d,语言,专名,保护,多义,声明,字面,范围,角色.信息->受话者);
+        };
+        const auto 回读集 = 读取正式陈述模式(d,语言,停止,true);
+        std::set<稳定编码> 回读模式;
+        for (const auto& 项 : 回读集.视图) 回读模式.insert(项.模式.节点);
+        保护正式陈述模式(d,回读集,回读模式,保护,停止);
+        auto 读回 = 解释正式含义网文本(正文,回读集.视图,读取,场景,nullptr,停止,0,true);
+        if (多义 && 读回.状态 == M::已完成) 读回.状态 = M::含义未支持;
+        return 读回;
+    },停止);
+}
+} // namespace
+
 新语言分界调用结果<std::string> 接收需求认知服务::从正式接收信息成文(
     const 新接收认知来源键& 来源, const 语言图交互上下文& 交互, std::stop_token 停止) const {
     using S = 新语言分界工程状态;
@@ -1976,27 +2103,35 @@ bool 接收需求认知服务::读取本窗身份认知材料(const 新接收认
         const auto& 网 = 组织.信息->含义网;
         const auto 语言 = 组织.信息->语言;
         const auto 场景 = *网.所属语言场景;
-        const auto 正式知识 = 读取原文槽模式(d,语言,停止);
-        std::vector<正式含义模式视图> 模式组;
         std::vector<基础联合节点快照> 保护;
-        for (const auto& 模式 : 正式知识) {
-            模式组.push_back({模式.文面,模式.模板,模式.角色声明});
-            并保护(保护,模式.保护);
-        }
-        const auto 角色成文 = [&](const 新语言结构含义角色& 声明,
-            const 正式成文角色材料& 材料) -> std::optional<std::string> {
-            if (声明.种类 != 新语言知识角色种类::子含义引用) return {};
-            const auto* 引文 = std::get_if<新原始语言材料引用>(&材料);
-            if (!引文) return {};
-            const auto 原文 = d.语言.读取认知原始语言材料(*引文,场景,d.语言世界,d.外设,d.特征值);
-            if (原文.状态 == S::资源失败) 资源();
-            if (原文.状态 == S::前提已变化) 漂移();
-            if (原文.状态 != S::已完成 || !原文.信息) return {};
-            return 原文.信息->范围UTF8原文;
+        const auto 成文引文 = [&] {
+            const auto 正式知识 = 读取原文槽模式(d,语言,停止);
+            std::vector<正式含义模式视图> 模式组;
+            for (const auto& 模式 : 正式知识) {
+                模式组.push_back({模式.文面,模式.模板,模式.角色声明});
+                并保护(保护,模式.保护);
+            }
+            const auto 角色成文 = [&](const 新语言结构含义角色& 声明,
+                const 正式成文角色材料& 材料) -> std::optional<std::string> {
+                if (声明.种类 != 新语言知识角色种类::子含义引用) return {};
+                const auto* 引文 = std::get_if<新原始语言材料引用>(&材料);
+                if (!引文) return {};
+                const auto 原文 = d.语言.读取认知原始语言材料(*引文,场景,d.语言世界,d.外设,d.特征值);
+                if (原文.状态 == S::资源失败) 资源();
+                if (原文.状态 == S::前提已变化) 漂移();
+                if (原文.状态 != S::已完成 || !原文.信息) return {};
+                return 原文.信息->范围UTF8原文;
+            };
+            return 按正式含义模板成文并回读(网,模式组,角色成文,[&](std::string_view 正文) {
+                return 独立回读认知正文(d,语言,来源,场景,分界范围,正文,停止);
+            },停止);
         };
-        auto 成文 = 按正式含义模板成文并回读(网,模式组,角色成文,[&](std::string_view 正文) {
-            return 独立回读认知正文(d,语言,来源,场景,分界范围,正文,停止);
-        },停止);
+        const bool 有结构陈述 = std::ranges::any_of(网.内容项组,[](const auto& 项) {
+            if (std::holds_alternative<新篇章组合>(项.内容)) return true;
+            const auto* 单元 = std::get_if<新静态含义单元>(&项.内容);
+            return 单元 && std::holds_alternative<新概念归属谓项>(单元->谓项);
+        });
+        auto 成文 = 有结构陈述 ? 成文正式理解陈述(d,*组织.信息,交互,保护,停止) : 成文引文();
         using M = 表达模式匹配状态;
         if (成文.状态 == M::停止) 检查认知停止(停止);
         if (成文.状态 == M::额度不足) return {S::资源失败};
