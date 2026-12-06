@@ -32,14 +32,10 @@ bool 特征概念关系相同(const 单特征概念关系结果& 左,
     const 单特征概念关系结果& 右);
 bool S02候选顺序(const 基础概念上下位候选& 左, const 基础概念上下位候选& 右);
 bool S02候选相同(const 基础概念上下位候选& 左, const 基础概念上下位候选& 右);
-bool 是概念归类确认图(const 语言图含义材料& 图);
-bool 是目标存在需求节点(const 新语言图含义节点& 节点);
 std::optional<std::string> 规范整数词面(std::string_view 词面);
 // 两端均为规范整数；按十进制文本比较，保留超出机器整数范围的值。
 int 比较规范整数(std::string_view 左, std::string_view 右);
 
-bool 图含义操作是招呼(新语言知识含义操作 操作);
-bool 图招呼零角色节点(const 新语言图含义节点& 节点);
 bool 依据快照相同(const 基础联合节点快照&, const 基础联合节点快照&);
 bool 正式候选组相同(const std::vector<概念名称候选正式信息>&,
     const std::vector<概念名称候选正式信息>&);

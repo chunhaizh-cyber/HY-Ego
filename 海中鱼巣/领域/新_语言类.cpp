@@ -4458,11 +4458,6 @@ bool 核结构语法载荷(const 新语言语法规则定义& 定义) {
     if (!结构非空UTF8(r.量词词面) || !结构非空UTF8(r.种子版本)) s.拒绝("量词文本不合法");
     return r;
 }
-基础组内新节点 形成结构缺口声明(稳定编码 lang, const 新语言结构缺口声明& d, const std::string& v) {
-    auto n = 新结构节点(结构键::结构缺口声明类型);
-    加结构字段(n, 结构键::结构缺口声明语言, lang); 加结构整数(n, 结构键::结构缺口声明种类, d.种类);
-    加结构整数(n, 结构键::结构缺口声明细目, d.细目); 加结构字段(n, 结构键::结构缺口声明版本, 基础值{v}); return n;
-}
 // 反向索引只发现身份；现场保留每个来源节点供最终原子预期。
 std::vector<稳定编码> 查结构反向(知识读取现场& s, 稳定编码 target, 结构键 key) {
     std::vector<稳定编码> ids;
@@ -4855,29 +4850,6 @@ std::vector<新语言结构对应行> 派生集对应行(const 新语言结构�
     return 结果;
 }
 
-新语言结构定义集结果 新_语言类::获取结构定义集(稳定编码 node, const 新_词类& words) const {
-    新语言结构定义集结果 r; if (!有效(node)) return r;
-    新语言结构定义集信息 info; 结构快照 raw;
-    {
-        std::lock_guard lock(新语言互斥);
-        r.状态 = 知识模式状态已加锁(); if (r.状态 != 知识状态::已完成) return r;
-        r.状态 = 读取结构定义集原始已加锁(node, info, raw, r.受阻节点组, r.诊断说明);
-        if (r.状态 != 知识状态::已完成) return r;
-    }
-    std::vector<语言知识词端点快照> snapshots;
-    r.状态 = 核模式词(info.模式组, words, snapshots, r.诊断说明);
-    if (r.状态 != 知识状态::已完成) return r;
-    std::lock_guard lock(新语言互斥);
-    r.状态 = 复核结构词准备已加锁(raw, snapshots, r.受阻节点组, r.诊断说明);
-    if (r.状态 == 知识状态::已完成) r.信息 = std::move(info);
-    return r;
-}
-新语言结构采用结果 新_语言类::读取当前结构采用(稳定编码 lang, const 新_词类& words) const {
-    新语言结构采用结果 r; if (!有效(lang)) return r;
-    新语言结构定义集信息 set; std::vector<新语言结构对应行> rows; 结构快照 raw;
-    r.状态 = 完整读取采用(lang, words, r.采用, set, rows, raw, r.受阻节点组, r.诊断说明);
-    return r;
-}
 新语言结构概念结果 新_语言类::获取结构概念(稳定编码 id) const {
     新语言结构概念结果 r; if (!有效(id)) return r;
     std::lock_guard lock(新语言互斥); r.状态 = 知识模式状态已加锁();
@@ -5340,49 +5312,6 @@ std::string 新_语言类::解析生成用量词(
 
 
 
-新语言结构对应结果 新_语言类::建立或取得结构对应缺口(稳定编码 lang,
-    新语言结构信息种类 kind, 新语言结构目的细目 detail, const std::string& version) {
-    新语言结构对应结果 r;
-    if (!有效(lang) || !结构非空UTF8(version) || !结构枚举合法(kind, 11) || !结构枚举合法(detail, 4)) return r;
-    std::lock_guard lock(新语言互斥); r.状态 = 知识模式状态已加锁();
-    if (r.状态 != 知识状态::已完成) return r;
-    if (!读取语言信息(lang)) { r.状态 = 知识状态::引用不可读; return r; }
-    知识读取现场 s; (void)s.节点(lang);
-    基础节点组追加请求 req;
-    const auto declaration = 形成结构缺口声明(lang, {kind, detail}, version);
-    std::optional<稳定编码> gap;
-    for (auto id : 查结构反向(s, lang, 结构键::结构缺口声明语言))
-        if (结构字段与声明相同(s, id, declaration)) {
-            if (gap) { s.拒绝("独立缺口声明同键重复"); break; } gap = id;
-        }
-    if (!gap) req.新节点组.push_back(declaration);
-    新语言结构对应行 row{}; row.语言节点 = lang; row.种类 = kind; row.细目 = detail;
-    row.状态 = 新语言结构对应状态::缺口; row.种子版本 = version;
-    const auto n = 形成结构行(row); std::optional<稳定编码> match;
-    for (auto id : 查结构反向(s, lang, 结构键::对应表语言)) if (结构字段与声明相同(s, id, n)) {
-        if (match) { s.拒绝("对应缺口行同键重复"); break; } match = id;
-    }
-    if (s.状态 != 知识状态::已完成) { r.状态 = s.状态; return r; }
-    std::optional<std::size_t> index;
-    if (!match) { index = req.新节点组.size(); req.新节点组.push_back(n); }
-    if (!req.新节点组.empty()) {
-        r.状态 = 核结构闭包(s.结构组, &req.预期联合节点组); if (r.状态 != 知识状态::已完成) return r;
-        const auto p = 全局基础数据集.原子追加节点组(req); r.状态 = 结构追加状态(p.状态);
-        if (r.状态 != 知识状态::已完成) return r;
-        if (index) {
-            if (*index >= p.新节点组.size()) throw std::logic_error("对应缺口发布回执不完整");
-            row.节点 = p.新节点组[*index];
-        }
-    }
-    if (match) row.节点 = *match;
-    知识读取现场 read;
-    if (!结构字段与声明相同(read, row.节点, n)) { r.状态 = 知识状态::内部不一致; return r; }
-    r.状态 = 核结构闭包(read.结构组);
-    if (r.状态 == 知识状态::已完成) {
-        r.发布种类 = index ? 新语言知识发布种类::已建立 : 新语言知识发布种类::已复用; r.信息 = std::move(row);
-    }
-    return r;
-}
 新语言结构对应列表结果 新_语言类::枚举结构对应行(稳定编码 lang, std::size_t max, const 新_词类& words) const {
     新语言结构对应列表结果 r; if (!有效(lang) || max == 0) return r;
     std::optional<新语言结构采用引用> ref; 新语言结构定义集信息 set; 结构快照 raw; std::string diag;
@@ -5464,22 +5393,6 @@ std::string 新_语言类::解析生成用量词(
     else r.状态 = 核结构闭包(all);
     if (r.状态 != 知识状态::已完成) r.信息组.clear(); return r;
 }
-新语言结构对应重建结果 新_语言类::重建语言结构对应表(稳定编码 lang, const std::string& version, const 新_词类& words) {
-    新语言结构对应重建结果 r;
-    if (!有效(lang) || !结构非空UTF8(version)) return r;
-    std::optional<新语言结构采用引用> ref; 新语言结构定义集信息 set;
-    std::vector<新语言结构对应行> rows; 结构快照 raw; std::string diag;
-    r.状态 = 完整读取采用(lang, words, ref, set, rows, raw, r.受阻节点组, diag);
-    if (r.状态 != 知识状态::已完成) return r;
-    if (set.声明.种子版本 != version) { r.状态 = 知识状态::输入拒绝; return r; }
-    for (const auto& row : rows) {
-        if (row.状态 == 新语言结构对应状态::缺口) ++r.缺口行数;
-        else ++r.已登记行数;
-        if (row.来源 == 新语言结构来源种类::规则派生) ++r.派生行数;
-    }
-    return r;
-}
-
 namespace {
 using 采用状态 = 新语言含义采用状态;
 using U键 = 接收含义键;
