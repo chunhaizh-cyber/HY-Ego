@@ -35,6 +35,8 @@ struct 新词典归类参数批次结果 final {
 class 新_词类;
 class 新_特征值类;
 class 概念_存在类;
+class 概念_动态类;
+class 概念_名称关系类;
 struct 新词典归类信息概念组;
 class 新_特征类;
 class 新_存在类;
@@ -1094,6 +1096,8 @@ public:
         const 新_自然语言世界树类&, const 新语言分界消息读取接口&) const;
     using 正式消息角色读取 = std::function<新接收指代调用结果<新正式消息角色材料>(稳定编码, 新外设消息方向)>;
     新接收指代调用状态 配置正式消息角色读取(正式消息角色读取);
+    bool 配置接收动作陈述读取(const 新_自然语言世界树类&, const 新_存在类&, const 概念_存在类&,
+        const 概念_动态类&, const 新_词类&, const 概念_名称关系类&) noexcept;
     新接收指代调用结果<新正式消息角色材料> 读取正式消息角色(稳定编码, 新外设消息方向) const;
     新接收指代调用结果<std::vector<新接收指代读回项>> 读取当前正式发送指代关系组(
         稳定编码 M, const 新_自然语言世界树类&) const;
@@ -1224,6 +1228,18 @@ public:
         稳定编码 语言节点, std::size_t 最大条目数, const 新_词类& 词服务) const;
 
 private:
+    struct 接收动作陈述读取依赖 final {
+        const 新_自然语言世界树类* 世界;
+        const 新_存在类* 存在;
+        const 概念_存在类* 存在概念;
+        const 概念_动态类* 动作概念;
+        const 新_词类* 词;
+        const 概念_名称关系类* 名称;
+        friend bool operator==(const 接收动作陈述读取依赖&, const 接收动作陈述读取依赖&) = default;
+    };
+    std::optional<接收动作陈述读取依赖> 接收动作陈述依赖_;
+    新语言含义采用状态 核验接收动作陈述(const 新接收统一含义&, const 新正式消息角色材料&,
+        std::vector<基础联合节点快照>&) const;
     新接收统一含义结果 建立或取得接收统一含义(
         const 新接收统一含义&, std::span<const 基础联合节点快照>, const 新_自然语言世界树类&,
         const 新_存在类*, const 新_特征类*, const 新_词类*, bool 认知主张 = false,
