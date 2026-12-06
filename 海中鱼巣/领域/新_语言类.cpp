@@ -10188,9 +10188,50 @@ struct 接收条件端 final {
     bool 类属为前件;
 };
 
+struct 接收条件子句引用 final {
+    std::array<std::int64_t,2> 子项;
+    std::array<std::optional<std::int64_t>,2> 否定节点;
+};
+
+std::optional<接收条件子句引用> 读取接收条件子句引用(
+    const 新语言含义网& 网, const 新含义内容项& 根) {
+    const auto 核对算子 = [](const 新含义内容项& 项, 新内容算子种类 种类,
+        std::size_t 引用数) -> const 新内容算子* {
+        const auto* 算子 = std::get_if<新内容算子>(&项.内容);
+        if (!算子 || 算子->种类 != 种类 || 算子->内容引用组.size() != 引用数
+            || !算子->角色组.empty() || !算子->共享角色映射.empty() || 算子->态度种类
+            || 算子->确认范围 || 算子->量化方式 || 算子->数量值域 || !项.角色映射.empty())
+            return nullptr;
+        return 算子;
+    };
+    const auto* 条件 = 核对算子(根,新内容算子种类::条件,2);
+    if (!条件) return {};
+    接收条件子句引用 结果{};
+    for (std::size_t i=0;i<结果.子项.size();++i) {
+        auto 编号 = 条件->内容引用组[i];
+        const auto& 项 = *std::ranges::find(网.内容项组,编号,&新含义内容项::编号);
+        const auto* 算子 = std::get_if<新内容算子>(&项.内容);
+        // 条件模板的否定包装没有自己的文面。子句自身的否定保留在子网内。
+        if (项.所用知识组.empty() && 算子 && 算子->种类 == 新内容算子种类::否定) {
+            const auto* 否定 = 核对算子(项,新内容算子种类::否定,1);
+            if (!否定 || !项.原文范围组.empty()) return {};
+            结果.否定节点[i] = 编号;
+            编号 = 否定->内容引用组.front();
+        }
+        结果.子项[i] = 编号;
+    }
+    if (结果.子项.front() == 结果.子项.back()) return {};
+    return 结果;
+}
+
+struct 接收条件子句端 final {
+    接收条件子句引用 引用;
+    std::vector<新含义原文范围> 子项范围;
+};
+
 struct 接收语言陈述项 final {
     稳定编码 模式;
-    std::variant<接收归类端,接收篇章端,接收条件端> 内容;
+    std::variant<接收归类端,接收篇章端,接收条件端,接收条件子句端> 内容;
 };
 
 std::optional<std::vector<接收语言陈述项>> 解码接收语言陈述网(const 新接收统一含义& 采用) {
@@ -10212,9 +10253,10 @@ std::optional<std::vector<接收语言陈述项>> 解码接收语言陈述网(co
     for (const auto& 项 : 网.内容项组) 内容索引.emplace(项.编号,&项);
     const auto& 根 = *内容索引.at(顶.内容引用);
     const auto* 根算子 = std::get_if<新内容算子>(&根.内容);
-    if (根算子 && 根算子->种类 == 新内容算子种类::条件) {
-        const auto 子项 = 读取类属与需要条件子项(网);
-        if (!子项 || !根.原文范围组.empty() || 根.所用知识组.size() != 1
+    const bool 是条件 = 根算子 && 根算子->种类 == 新内容算子种类::条件;
+    const auto 子项 = 是条件 ? 读取类属与需要条件子项(网) : std::nullopt;
+    if (子项) {
+        if (!根.原文范围组.empty() || 根.所用知识组.size() != 1
             || !子项->类属->所用知识组.empty() || !子项->需要->所用知识组.empty()) return {};
         const auto& 类属范围 = 子项->类属->原文范围组;
         const auto& 需要范围 = 子项->需要->原文范围组;
@@ -10230,28 +10272,45 @@ std::optional<std::vector<接收语言陈述项>> 解码接收语言陈述网(co
         }
         return std::vector<接收语言陈述项>{{根.所用知识组.front(),端}};
     }
+    const auto 条件子句 = 是条件 ? 读取接收条件子句引用(网,根) : std::nullopt;
+    if (是条件 && !条件子句) return {};
+    const auto 读子项范围 = [&](std::span<const std::int64_t> 引用,
+        const 新含义原文范围& 本文) -> std::optional<std::vector<新含义原文范围>> {
+        std::vector<新含义原文范围> 范围;
+        for (const auto 编号 : 引用) {
+            const auto& 子 = *内容索引.at(编号);
+            if (子.原文范围组.empty()) return {};
+            const auto& 区间 = 子.原文范围组.back();
+            if (!合法范围(区间) || 区间.起始 < 本文.起始
+                || 区间.起始-本文.起始 >= 本文.长度
+                || 区间.长度 > 本文.长度-(区间.起始-本文.起始)
+                || 区间 == 本文) return {};
+            范围.push_back(区间);
+        }
+        return 范围;
+    };
     std::vector<接收语言陈述项> 结果;
     结果.reserve(网.内容项组.size());
     for (const auto& 项 : 网.内容项组) {
+        if (条件子句 && std::ranges::any_of(条件子句->否定节点,
+            [&](const auto& 编号) { return 编号 == 项.编号; })) continue;
         if (!项.角色映射.empty() || 项.所用知识组.size() != 1
             || !std::ranges::all_of(项.原文范围组,合法范围)) return {};
         const auto 模式 = 项.所用知识组.front();
         const bool 顶层 = 项.编号 == 顶.内容引用;
+        if (顶层 && 条件子句) {
+            if (!项.原文范围组.empty()) return {};
+            auto 范围 = 读子项范围(条件子句->子项,全文);
+            if (!范围) return {};
+            结果.push_back({模式,接收条件子句端{*条件子句,std::move(*范围)}});
+            continue;
+        }
         if (const auto* 篇章 = std::get_if<新篇章组合>(&项.内容)) {
             if (项.原文范围组.size() != (顶层 ? 0u : 1u)) return {};
             const auto& 本文 = 顶层 ? 全文 : 项.原文范围组.front();
-            接收篇章端 端{篇章->种类,{}};
-            for (const auto 编号 : 篇章->有序子项组) {
-                const auto& 子项 = *内容索引.at(编号);
-                if (子项.原文范围组.empty()) return {};
-                const auto& 区间 = 子项.原文范围组.back();
-                if (!合法范围(区间) || 区间.起始 < 本文.起始
-                    || 区间.起始-本文.起始 >= 本文.长度
-                    || 区间.长度 > 本文.长度-(区间.起始-本文.起始)
-                    || 区间 == 本文) return {};
-                端.子项范围.push_back(区间);
-            }
-            结果.push_back({模式,std::move(端)});
+            auto 范围 = 读子项范围(篇章->有序子项组,本文);
+            if (!范围) return {};
+            结果.push_back({模式,接收篇章端{篇章->种类,std::move(*范围)}});
             continue;
         }
         const auto* 静态 = std::get_if<新静态含义单元>(&项.内容);
@@ -10309,13 +10368,13 @@ bool 核对接收条件文面(const 接收条件端& 端,const 新语言结构�
     return 待核槽.empty();
 }
 
-bool 核对接收篇章子项(const 接收篇章端& 端, const 新篇章组合& 篇章,
+bool 核对接收子句文面(std::span<const 新含义原文范围> 区间, std::span<const std::int64_t> 引用,
     const 新语言含义网& 模板, const 新语言表达模式定义& 模式) {
-    if (篇章.种类 != 端.种类 || 篇章.有序子项组.size() != 端.子项范围.size()) return false;
+    if (引用.size() != 区间.size()) return false;
     // 模板的语义顺序与文面顺序各自有来源，例如先说结果的因果句。
     std::vector<std::pair<std::size_t,新含义原文范围>> 文面顺序;
-    for (std::size_t i=0;i<篇章.有序子项组.size();++i) {
-        const auto 子项 = std::ranges::find(模板.内容项组,篇章.有序子项组[i],&新含义内容项::编号);
+    for (std::size_t i=0;i<引用.size();++i) {
+        const auto 子项 = std::ranges::find(模板.内容项组,引用[i],&新含义内容项::编号);
         const auto* 槽 = std::get_if<新模板子含义槽>(&子项->内容);
         if (!槽) return false;
         const auto 映射 = std::ranges::find(模式.映射组,槽->局部角色,
@@ -10323,7 +10382,7 @@ bool 核对接收篇章子项(const 接收篇章端& 端, const 新篇章组合&
         if (映射 == 模式.映射组.end()) return false;
         const auto 组成项 = std::ranges::find(模式.组成项组,映射->槽位字母,&新语言表达组成项::槽位字母);
         if (组成项 == 模式.组成项组.end()) return false;
-        文面顺序.emplace_back(static_cast<std::size_t>(组成项-模式.组成项组.begin()),端.子项范围[i]);
+        文面顺序.emplace_back(static_cast<std::size_t>(组成项-模式.组成项组.begin()),区间[i]);
     }
     std::ranges::sort(文面顺序,{},[](const auto& 项){return 项.first;});
     for (std::size_t i=1;i<文面顺序.size();++i) {
@@ -10637,8 +10696,15 @@ bool 接收认知引文同源(组织读取现场& 读, const 新接收统一含�
                 }
             } else if (const auto* 端 = std::get_if<接收篇章端>(&项.内容)) {
                 const auto* 篇章 = std::get_if<新篇章组合>(&根->内容);
-                if (定义.种类 != 新语言结构信息种类::复合含义 || !篇章
-                    || !核对接收篇章子项(*端,*篇章,网,模式.信息->定义))
+                if (定义.种类 != 新语言结构信息种类::复合含义 || !篇章 || 篇章->种类 != 端->种类
+                    || !核对接收子句文面(端->子项范围,篇章->有序子项组,网,模式.信息->定义))
+                    return {采用状态::输入拒绝};
+            } else if (const auto* 端 = std::get_if<接收条件子句端>(&项.内容)) {
+                const auto 引用 = 读取接收条件子句引用(网,*根);
+                if (定义.种类 != 新语言结构信息种类::复合含义 || !引用
+                    || 引用->否定节点[0].has_value() != 端->引用.否定节点[0].has_value()
+                    || 引用->否定节点[1].has_value() != 端->引用.否定节点[1].has_value()
+                    || !核对接收子句文面(端->子项范围,引用->子项,网,模式.信息->定义))
                     return {采用状态::输入拒绝};
             } else {
                 const auto& 条件端 = std::get<接收条件端>(项.内容);

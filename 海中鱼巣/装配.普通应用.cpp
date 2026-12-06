@@ -1591,9 +1591,12 @@ public:
             检查停止();
             std::string 内容;
             if (const auto* 静态=std::get_if<新静态含义单元>(&项.内容)) {
-                const auto& 来源=项.原文范围组.front();
-                内容="\"start\":"+控制计数(来源.起始)+",\"end\":"+控制计数(来源.起始+来源.长度)
-                    +",\"knowledge\":"+控制编码(项.所用知识组.front())+",\"subject\":"+指称JSON(静态->主体);
+                内容="\"subject\":"+指称JSON(静态->主体);
+                if (!项.原文范围组.empty()) {
+                    const auto& 来源=项.原文范围组.front();
+                    内容+=",\"start\":"+控制计数(来源.起始)+",\"end\":"+控制计数(来源.起始+来源.长度);
+                }
+                if (!项.所用知识组.empty()) 内容+=",\"knowledge\":"+控制编码(项.所用知识组.front());
                 if (const auto* 归类=std::get_if<新概念归属谓项>(&静态->谓项)) {
                     内容+=",\"kind\":\"membership\",\"concept\":"+指称JSON(归类->概念);
                 } else if (const auto* 特征=std::get_if<新特征值谓项>(&静态->谓项)) {
@@ -1646,10 +1649,28 @@ public:
                 内容="\"kind\":"+字符串(类型)+",\"compositionKind\":"
                     +控制计数(static_cast<std::uint8_t>(篇章->种类))+",\"items\":"+子项+"]";
                 if (!项.所用知识组.empty()) 内容+=",\"knowledge\":"+控制编码(项.所用知识组.front());
+            } else if (const auto* 算子=std::get_if<新内容算子>(&项.内容);
+                算子 && (算子->种类 == 新内容算子种类::条件 || 算子->种类 == 新内容算子种类::否定)) {
+                std::string 子项="[";
+                for (const auto 编号 : 算子->内容引用组) {
+                    if (子项.size()!=1) 子项+=',';
+                    子项+=控制计数(编号);
+                }
+                const auto 类型 = 算子->种类 == 新内容算子种类::条件 ? "condition" : "negation";
+                内容="\"kind\":"+字符串(类型)+",\"items\":"+子项+"]";
+                if (!项.所用知识组.empty()) 内容+=",\"knowledge\":"+控制编码(项.所用知识组.front());
             }
             if (内容组.size()!=1) 内容组+=',';
             内容组+="{\"id\":"+控制计数(项.编号);
             if (!内容.empty()) 内容组+=","+内容;
+            if (!项.原文范围组.empty()) {
+                std::string 范围组="[";
+                for (const auto& 范围 : 项.原文范围组) {
+                    if (范围组.size()!=1) 范围组+=',';
+                    范围组+="{\"start\":"+控制计数(范围.起始)+",\"end\":"+控制计数(范围.起始+范围.长度)+"}";
+                }
+                内容组+=",\"ranges\":"+范围组+"]";
+            }
             内容组+="}";
         }
         const auto& 顶=网.顶层项组.front();
@@ -1699,8 +1720,10 @@ public:
                 auto& 网 = 读回.信息->网;
                 const auto 根 = std::ranges::find(网.内容项组,
                     网.顶层项组.front().内容引用,&新含义内容项::编号);
+                const auto* 算子 = 根 == 网.内容项组.end() ? nullptr : std::get_if<新内容算子>(&根->内容);
                 if (item.阶段 == 接收需求认知阶段::已保存场景信息 && 根 != 网.内容项组.end()
-                    && std::holds_alternative<新篇章组合>(根->内容))
+                    && (std::holds_alternative<新篇章组合>(根->内容)
+                        || (算子 && 算子->种类 == 新内容算子种类::条件)))
                     篇章陈述 = ",\"compoundStatement\":"+接收候选含义JSON(std::move(网));
             } else {
                 item.U.reset();item.D.reset();item.受请求者.reset();item.需求来源.reset();item.待交接请求.reset();
