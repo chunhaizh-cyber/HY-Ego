@@ -53,9 +53,10 @@ bool 核配对边界(std::string_view 文面, const std::optional<新表达槽�
             throw std::logic_error("formal expression slot definition is not unique");
     }
     for (const auto& 项 : 模式.组成项组) {
-        if (项.种类 == 表达组成::固定词面 && !项.词面.empty()
-            && 新_语言类::严格UTF8字节串有效(项.词面)) continue;
-        if (项.种类 == 表达组成::模式槽位 && 槽.contains(项.槽位字母)) continue;
+        const bool 正式词面=!项.词面.empty() && 新_语言类::严格UTF8字节串有效(项.词面);
+        if (项.种类 == 表达组成::固定词面 && 正式词面) continue;
+        if (槽.contains(项.槽位字母) && (项.种类==表达组成::模式槽位
+            || (项.种类==表达组成::词条约束槽位 && 正式词面))) continue;
         throw std::logic_error("formal expression component is invalid");
     }
     return 槽;
@@ -122,7 +123,7 @@ bool 语法角色出现符合(const 新语言表达模式信息& 正式, std::sp
                 continue;
             }
             const auto& 项 = 模式.组成项组[i];
-            if (项.种类 == 表达组成::固定词面) {
+            if (项.种类 == 表达组成::固定词面 || 项.种类 == 表达组成::词条约束槽位) {
                 if (帧.已尝试) { 回退(); continue; }
                 帧.已尝试 = true;
                 if (忽略横向间隔) {
@@ -130,7 +131,20 @@ bool 语法角色出现符合(const 新语言表达模式信息& 正式, std::sp
                     if (起点 == std::string_view::npos) continue;
                     余文.remove_prefix(起点);
                 }
-                if (余文.starts_with(项.词面)) 栈.push_back({余文.substr(项.词面.size())});
+                if (!余文.starts_with(项.词面)) continue;
+                auto 后文=余文.substr(项.词面.size());
+                if (项.种类==表达组成::固定词面) {
+                    栈.push_back({后文});
+                } else {
+                    const auto 材料=余文.substr(0,项.词面.size());
+                    if (!核配对边界(材料,槽定义.at(项.槽位字母)->配对边界)) continue;
+                    const auto [已知,新增]=已绑定.try_emplace(项.槽位字母,材料);
+                    if (新增 || 已知->second==材料) {
+                        const auto 字节起点=static_cast<std::size_t>(材料.data()-正文.data());
+                        出现组.push_back({i,字节起点,材料.size()});
+                        栈.push_back({后文,0,false,新增 ? &项.槽位字母 : nullptr,true});
+                    }
+                }
                 continue;
             }
 
@@ -138,7 +152,8 @@ bool 语法角色出现符合(const 新语言表达模式信息& 正式, std::sp
             if (i+1 == 模式.组成项组.size()) {
                 if (!帧.已尝试) 边界 = 余文.size();
                 帧.已尝试 = true;
-            } else if (const auto& 后项 = 模式.组成项组[i+1]; 后项.种类 == 表达组成::固定词面) {
+            } else if (const auto& 后项 = 模式.组成项组[i+1]; 后项.种类 == 表达组成::固定词面
+                || 后项.种类 == 表达组成::词条约束槽位) {
                 边界 = 余文.find(后项.词面, 帧.下一边界);
                 if (边界 != std::string_view::npos) 帧.下一边界 = 边界+1;
             } else if (帧.下一边界 <= 余文.size()) {
@@ -232,6 +247,7 @@ std::optional<std::string> 按正式表达模式成文(const 新语言表达模�
         if (项.种类 == 表达组成::固定词面) 正文.append(项.词面);
         else {
             const auto 槽 = 材料.find(项.槽位字母);
+            if (项.种类==表达组成::词条约束槽位 && (槽==材料.end() || 槽->second!=项.词面)) return {};
             if ((槽 == 材料.end() || 槽->second.empty()) && !槽定义.at(项.槽位字母)->可选) return {};
             if (槽 != 材料.end()) {
                 出现组.push_back({i,正文.size(),槽->second.size()});

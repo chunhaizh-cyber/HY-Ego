@@ -3952,7 +3952,12 @@ bool 规范结构概念(新语言结构概念定义& d) {
     }
     return true;
 }
+bool 组成项有正式词面(新语言表达组成种类 种类) noexcept {
+    using W=新语言表达组成种类;
+    return 种类==W::固定词面 || 种类==W::词条约束槽位;
+}
 bool 核结构模式(const 新语言表达模式定义& d, const 新语言结构概念定义& c) {
+    using W=新语言表达组成种类;
     if (!结构非空UTF8(d.模式标识) || d.组成项组.empty()) return false;
     std::map<std::string, bool> slots, roles;
     for (const auto& r : c.含义角色组) roles.emplace(r.局部编号, r.可选);
@@ -3963,7 +3968,8 @@ bool 核结构模式(const 新语言表达模式定义& d, const 新语言结构
                 || 边界->左.starts_with(边界->右) || 边界->右.starts_with(边界->左)) return false;
             for (std::size_t i = 0; i < d.组成项组.size(); ++i) {
                 const auto& 项 = d.组成项组[i];
-                if (项.种类 != 新语言表达组成种类::模式槽位 || 项.槽位字母 != x.字母) continue;
+                if (项.槽位字母 != x.字母) continue;
+                if (项.种类 == W::词条约束槽位) return false;
                 if (i == 0 || i+1 == d.组成项组.size()) return false;
                 const auto& 左 = d.组成项组[i-1];
                 const auto& 右 = d.组成项组[i+1];
@@ -3973,17 +3979,28 @@ bool 核结构模式(const 新语言表达模式定义& d, const 新语言结构
         }
     }
     std::set<std::string> used, mapped, bound;
+    std::map<std::string_view,std::string_view> 查询词槽;
     for (const auto& x : d.组成项组) {
-        if (x.种类 == 新语言表达组成种类::固定词面) {
+        if (x.种类 == W::固定词面) {
             if (!结构非空UTF8(x.词面) || !x.槽位字母.empty()) return false;
-        } else if (x.种类 == 新语言表达组成种类::模式槽位) {
+        } else if (x.种类 == W::模式槽位) {
             if (!x.词面.empty() || !slots.contains(x.槽位字母)) return false;
             used.insert(x.槽位字母);
+        } else if (x.种类 == W::词条约束槽位) {
+            if (!c.含义网模板 || !结构非空UTF8(x.词面) || !slots.contains(x.槽位字母)
+                || slots.at(x.槽位字母)) return false;
+            used.insert(x.槽位字母);
+            const auto [词面,新增]=查询词槽.try_emplace(x.槽位字母,x.词面);
+            if (!新增 && 词面->second!=x.词面) return false;
         } else return false;
     }
     for (const auto& x : d.映射组) {
         if (!slots.contains(x.槽位字母) || !roles.contains(x.含义角色局部编号)
             || !mapped.insert(x.槽位字母).second) return false;
+        if (查询词槽.contains(x.槽位字母)) {
+            const auto 角色=std::ranges::find(c.含义角色组,x.含义角色局部编号,&新语言结构含义角色::局部编号);
+            if (角色->可选 || 角色->种类!=新语言知识角色种类::查询变量) return false;
+        }
         if (!slots.at(x.槽位字母)) bound.insert(x.含义角色局部编号);
     }
     if (used.size() != slots.size() || mapped.size() != slots.size()) return false;
@@ -4241,6 +4258,8 @@ void 核模式知识已加锁(知识读取现场& 现场,const 新语言表达�
     for (auto k : kinds) {
         if (k == 1 && wi < words.size()) r.定义.组成项组.push_back({新语言表达组成种类::固定词面, words[wi++], {}});
         else if (k == 2 && si < slots.size()) r.定义.组成项组.push_back({新语言表达组成种类::模式槽位, {}, slots[si++]});
+        else if (k == 3 && wi < words.size() && si < slots.size())
+            r.定义.组成项组.push_back({新语言表达组成种类::词条约束槽位, words[wi++], slots[si++]});
         else s.拒绝("模式组成载荷不合法");
     }
     if (wi != words.size() || si != slots.size()) s.拒绝("模式组成字段多余");
@@ -4290,8 +4309,8 @@ void 核模式知识已加锁(知识读取现场& 现场,const 新语言表达�
     }
     for (const auto& x : d.组成项组) {
         加结构整数(n, 结构键::表达模式组成种类, x.种类);
-        if (x.种类 == 新语言表达组成种类::固定词面) 加结构字段(n, 结构键::表达模式组成词面, 基础值{x.词面});
-        else 加结构字段(n, 结构键::表达模式组成槽, 基础值{x.槽位字母});
+        if (组成项有正式词面(x.种类)) 加结构字段(n, 结构键::表达模式组成词面, 基础值{x.词面});
+        if (x.种类 != 新语言表达组成种类::固定词面) 加结构字段(n, 结构键::表达模式组成槽, 基础值{x.槽位字母});
     }
     for (auto id : words) 加结构字段(n, 结构键::表达模式固定词条, id);
     for (const auto& x : d.映射组) {
@@ -4431,7 +4450,7 @@ void 核模式语法已加锁(知识读取现场& s, 稳定编码 language,
     std::map<std::pair<稳定编码, 稳定编码>, std::string> expected;
     for (const auto& m : modes) {
         std::size_t i = 0;
-        for (const auto& x : m.定义.组成项组) if (x.种类 == 新语言表达组成种类::固定词面) {
+        for (const auto& x : m.定义.组成项组) if (组成项有正式词面(x.种类)) {
             if (i >= m.固定词条节点组.size()) return 知识状态::内部不一致;
             const auto key = std::make_pair(m.语言节点, m.固定词条节点组[i++]);
             const auto old = expected.find(key);
@@ -4457,7 +4476,7 @@ void 核模式语法已加锁(知识读取现场& s, 稳定编码 language,
     std::vector<新语言表达模式信息> inputs;
     for (const auto& m : modes) {
         新语言表达模式信息 info{}; info.语言节点 = lang; info.定义 = m.定义;
-        for (const auto& x : m.定义.组成项组) if (x.种类 == 新语言表达组成种类::固定词面) {
+        for (const auto& x : m.定义.组成项组) if (组成项有正式词面(x.种类)) {
             const auto r = service.按规范化词面查询(lang, 严格UTF8字节精确规范化合同节点, x.词面);
             if (r.状态 != 新词条查询状态::已找到 || !r.信息) {
                 diag = "声明固定词不是可读正式词条";
@@ -4472,7 +4491,7 @@ void 核模式语法已加锁(知识读取现场& s, 稳定编码 language,
 }
 std::vector<稳定编码> 声明词引用(const 新语言表达模式定义& d, const std::vector<语言知识词端点快照>& snapshots) {
     std::vector<稳定编码> ids;
-    for (const auto& x : d.组成项组) if (x.种类 == 新语言表达组成种类::固定词面) {
+    for (const auto& x : d.组成项组) if (组成项有正式词面(x.种类)) {
         const auto it = std::find_if(snapshots.begin(), snapshots.end(),
             [&](const auto& w) { return w.信息.规范化词面 == x.词面; });
         if (it == snapshots.end()) throw std::logic_error("声明词准备缺少已核固定词");

@@ -418,7 +418,7 @@ enum class 新语言结构信息种类 : std::uint8_t {
 enum class 新语言语法种类 : std::uint8_t { 语序 = 1, 形态, 一致 };
 enum class 新语言结构对应状态 : std::uint8_t { 已登记 = 1, 缺口, 已替代 };
 enum class 新语言结构来源种类 : std::uint8_t { 种子 = 1, 规则派生, 交互纠正 };
-enum class 新语言表达组成种类 : std::uint8_t { 固定词面 = 1, 模式槽位 };
+enum class 新语言表达组成种类 : std::uint8_t { 固定词面 = 1, 模式槽位, 词条约束槽位 = 3 };
 
 struct 新语言结构含义角色 final {
     std::string 局部编号; // E1 / FT1 / H1 / M1 …；本结构概念内固定
@@ -512,7 +512,7 @@ struct 新语言表达模式信息 final {
     稳定编码 结构概念节点;
     新语言表达模式定义 定义;
     std::string 种子版本;
-    std::vector<稳定编码> 固定词条节点组; // 按固定词出现顺序，不含槽位项
+    std::vector<稳定编码> 固定词条节点组; // 按固定词面和词条约束槽位的出现顺序
     std::vector<新语法角色出现数约束> 可执行语法;
 };
 struct 新语言表达模式结果 final {

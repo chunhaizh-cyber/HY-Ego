@@ -4872,13 +4872,17 @@ std::vector<含义网模式种子> 解码含义网模式种子(const std::string
                 const auto 槽 = std::ranges::find(当前->模式.槽位表, 槽名, &新语言表达模式槽位::字母);
                 要求(槽 != 当前->模式.槽位表.end() && !槽->配对边界);
                 槽->配对边界 = 新表达槽配对边界{std::move(左),std::move(右)};
-            } else if (命令 == "网词" || 命令 == "网槽") {
+            } else if (命令 == "网词" || 命令 == "网槽" || 命令 == "网查询词槽") {
                 std::string 内容, 角色;
                 要求(static_cast<bool>(字段 >> 内容));
                 if (命令 == "网词") 当前->模式.组成项组.push_back({W::固定词面,内容,{}});
                 else {
                     要求(static_cast<bool>(字段 >> 角色));
-                    当前->模式.组成项组.push_back({W::模式槽位,{},内容});
+                    if (命令 == "网查询词槽") {
+                        std::string 词面;
+                        要求(static_cast<bool>(字段 >> 词面));
+                        当前->模式.组成项组.push_back({W::词条约束槽位,std::move(词面),内容});
+                    } else 当前->模式.组成项组.push_back({W::模式槽位,{},内容});
                     当前->模式.槽位表.push_back({内容});
                     当前->模式.映射组.push_back({内容,角色});
                 }
@@ -6510,7 +6514,7 @@ void 推进普通应用表达任务(普通应用上下文& 当前,稳定编码 T
                     || 登记.信息->定义 != 结构)
                     throw std::logic_error("meaning template structure unavailable");
                 for (const auto& 项 : 种子.模式.组成项组) {
-                    if (项.种类 != W::固定词面) continue;
+                    if (项.种类 != W::固定词面 && 项.种类 != W::词条约束槽位) continue;
                     const auto 词条 = 世界.词服务.建立或取得词条({中文,严格UTF8字节精确规范化合同节点,项.词面,{}});
                     if (!词条.词条节点) throw std::logic_error("meaning template fixed word unavailable");
                 }
