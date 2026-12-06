@@ -1722,43 +1722,91 @@ std::vector<新临时交互场景信息> 新_场景类::读取本树正式临时
 
 新临时交互场景结果 新_场景类::建立或取得临时交互场景(
     const 新临时交互场景来源& 来源, 稳定编码 父场景, 稳定编码 自我,
-    稳定编码 参与类型, const 新状态强时间& 时间, const 新_特征类& 特征) {
+    稳定编码 参与类型, 稳定编码 窗口标识类型,
+    const 新状态强时间& 时间, const 新_特征类& 特征) {
     using S = 新场景范围成员读取状态;
     using L1 = 基础节点组追加状态;
     std::lock_guard 锁(新场景互斥);
-    if (!有效(参与类型) || !有效(来源.外设场景) || !有效(来源.外设窗口) || !有效(来源.确认) || !有效(来源.外设对端)
+    if (!有效(参与类型) || !有效(窗口标识类型)
+        || !有效(来源.外设场景) || !有效(来源.外设窗口) || !有效(来源.确认) || !有效(来源.外设对端)
+        || 来源.外设场景.值 > static_cast<std::uint64_t>((std::numeric_limits<std::int64_t>::max)())
         || !获取根场景() || 查询所属场景(自我) != std::optional{父场景}
         || !存在属于场景范围(场景树根节点_, 父场景)) return {S::起点不可读};
+    const 新特征准确值 标识值{static_cast<std::int64_t>(来源.外设场景.值)};
+    const auto 读窗口标识 = [&](const 新存在信息& 窗口) {
+        std::optional<新特征信息> 标识;
+        for (const auto F : 窗口.特征节点组) {
+            const auto 类型 = 特征.读取当前特征类型(F);
+            if (类型.状态 == 新特征类型读取状态::资源失败) throw std::bad_alloc{};
+            if (类型.状态 != 新特征类型读取状态::已读取)
+                治理场景工程失败("temporary window feature type unreadable");
+            if (类型.特征类型根 != 窗口标识类型) continue;
+            auto 信息 = 特征.获取特征(F);
+            if (标识 || !信息 || 信息->当前值 != std::optional{标识值})
+                治理场景工程失败("temporary window identifier invalid");
+            标识 = std::move(信息);
+        }
+        if (!标识) 治理场景工程失败("temporary window identifier missing");
+        return std::move(*标识);
+    };
+    const auto 是窗口初态 = [&](const 新状态信息& 状态, 稳定编码 W, const 新特征信息& F) {
+        return 状态.被描述存在节点 == W && 状态.来源实例特征节点 == F.节点
+            && 状态.特征类型概念节点 == F.特征概念节点
+            && 状态.固定准确值 == std::optional{标识值}
+            && 状态.强时间.语义 == 新状态时间语义::实例绝对UTC;
+    };
     const auto 查同窗 = [&]() -> 新临时交互场景结果 {
         for (const auto& 项 : 读取本树正式临时交互场景(参与类型, &特征)) {
             if (项.来源.外设场景 != 来源.外设场景 && 项.来源.外设窗口 != 来源.外设窗口) continue;
             if (项.来源 != 来源 || 项.父场景 != 父场景 || 项.自我 != 自我) return {S::读取已变化};
+            const auto 窗口 = 存在服务_.获取存在(项.窗口副本);
+            const auto 场景 = 获取场景(项.场景);
+            if (!窗口 || !场景) 治理场景工程失败("temporary window or scene unreadable");
+            const auto F = 读窗口标识(*窗口);
+            bool 已有初态 = false;
+            for (const auto 节点 : 场景->状态节点组) {
+                const auto 状态 = 状态服务_.获取状态(节点);
+                if (!状态) 治理场景工程失败("temporary scene state unreadable");
+                if (状态->来源实例特征节点 != F.节点) continue;
+                if (已有初态 || !是窗口初态(*状态, 项.窗口副本, F) || 状态->被引用次数 <= 0)
+                    治理场景工程失败("temporary window initial state invalid");
+                已有初态 = true;
+            }
+            if (!已有初态) 治理场景工程失败("temporary window initial state missing");
             return {S::已完成, 项};
         }
         return {S::起点不可读};
     };
-    if (auto 已有 = 查同窗(); 已有.状态 != S::起点不可读) return 已有;
+    try {
+        if (auto 已有 = 查同窗(); 已有.状态 != S::起点不可读) return 已有;
+    } catch (const std::bad_alloc&) {
+        return {S::资源失败};
+    }
 
-    // 两个私有候选不在按窗索引或场景成员中。参与值经正式特征 owner 初始化。
+    // 候选在场景成员、状态挂接和按窗索引同组发表之前不具备可见的窗口身份。
     const auto 候选 = 全局基础数据集.新建节点();
     if (!有效(候选)) return {S::资源失败};
-    稳定编码 对端{};
-    bool 已初始化候选 = false, 已初始化对端 = false, 已发表 = false, 状态已保护 = false;
-    std::optional<稳定编码> 初始状态;
+    稳定编码 对端{}, 窗口{};
+    bool 已初始化候选 = false, 已初始化对端 = false, 已初始化窗口 = false, 已发表 = false;
+    struct 初态材料 final {
+        std::optional<稳定编码> 节点;
+        bool 已保护 = false;
+    } 参与初态, 窗口初态;
     const auto 撤销 = [&] {
         if (已发表) return;
-        if (状态已保护 && 状态服务_.撤销增加引用(*初始状态) != 新状态操作状态::已完成)
-            治理场景工程失败("candidate participant state protection rollback failed");
-        if (初始状态 && 状态服务_.删除状态(*初始状态) != 新状态操作状态::已完成)
-            治理场景工程失败("candidate participant state rollback failed");
-        if (已初始化候选 && 存在服务_.清理存在节点内容(候选) != 新存在操作状态::已完成)
-            治理场景工程失败("temporary interaction candidate existence cleanup failed");
-        if (!全局基础数据集.删除节点(候选))
-            治理场景工程失败("temporary interaction candidate cleanup failed");
-        if (已初始化对端 && 存在服务_.清理存在节点内容(对端) != 新存在操作状态::已完成)
-            治理场景工程失败("temporary participant existence cleanup failed");
-        if (有效(对端) && !全局基础数据集.删除节点(对端))
-            治理场景工程失败("temporary participant cleanup failed");
+        for (const auto* 初态 : {&窗口初态, &参与初态}) {
+            if (初态->已保护 && 状态服务_.撤销增加引用(*初态->节点) != 新状态操作状态::已完成)
+                治理场景工程失败("temporary initial state protection rollback failed");
+            if (初态->节点 && 状态服务_.删除状态(*初态->节点) != 新状态操作状态::已完成)
+                治理场景工程失败("temporary initial state rollback failed");
+        }
+        for (const auto& [节点, 已初始化] : {std::pair{窗口, 已初始化窗口},
+                std::pair{候选, 已初始化候选}, std::pair{对端, 已初始化对端}}) {
+            if (已初始化 && 存在服务_.清理存在节点内容(节点) != 新存在操作状态::已完成)
+                治理场景工程失败("temporary interaction candidate existence cleanup failed");
+            if (有效(节点) && !全局基础数据集.删除节点(节点))
+                治理场景工程失败("temporary interaction candidate cleanup failed");
+        }
     };
     try {
         对端 = 全局基础数据集.新建节点();
@@ -1779,34 +1827,54 @@ std::vector<新临时交互场景信息> 新_场景类::读取本树正式临时
         }
         if (!建立.专属存在概念节点 || 建立.初始状态节点组.size() != 1)
             治理场景工程失败("participant feature initial state is missing");
+        参与初态.节点 = 建立.初始状态节点组.front();
         const auto 场景存在 = 存在服务_.获取存在(候选);
         if (!场景存在 || 场景存在->特征节点组.size() != 1)
             治理场景工程失败("candidate participant feature identity is missing");
-        初始状态 = 建立.初始状态节点组.front();
-        const auto 状态引用 = 状态服务_.增加引用(*初始状态);
-        if (状态引用 != 新状态操作状态::已完成) {
+
+        窗口 = 全局基础数据集.新建节点();
+        if (!有效(窗口)) { 撤销(); return {S::资源失败}; }
+        const auto 窗口建立 = 存在服务_.初始化存在节点(
+            窗口, {std::nullopt, {{窗口标识类型, 标识值}}}, false, 时间);
+        已初始化窗口 = 窗口建立.状态 == 新存在操作状态::已完成;
+        if (!已初始化窗口) {
             撤销();
-            return {状态引用 == 新状态操作状态::资源失败 ? S::资源失败 : S::结构不一致};
+            return {窗口建立.状态 == 新存在操作状态::资源失败 ? S::资源失败
+                : 窗口建立.状态 == 新存在操作状态::前提已变化 ? S::读取已变化 : S::结构不一致};
         }
-        状态已保护 = true;
+        if (!窗口建立.专属存在概念节点 || 窗口建立.初始状态节点组.size() != 1)
+            治理场景工程失败("candidate window feature initial state is missing");
+        窗口初态.节点 = 窗口建立.初始状态节点组.front();
+        const auto 窗口存在 = 存在服务_.获取存在(窗口);
+        if (!窗口存在 || 窗口存在->专属存在概念节点 != *窗口建立.专属存在概念节点)
+            治理场景工程失败("candidate window existence unreadable");
+        const auto 标识特征 = 读窗口标识(*窗口存在);
+        const auto 窗口状态 = 状态服务_.获取状态(*窗口初态.节点);
+        if (!窗口状态 || !是窗口初态(*窗口状态, 窗口, 标识特征) || 窗口状态->强时间 != 时间)
+            治理场景工程失败("candidate window state does not match its identifier");
+
+        for (auto* 初态 : {&参与初态, &窗口初态}) {
+            const auto 状态引用 = 状态服务_.增加引用(*初态->节点);
+            if (状态引用 != 新状态操作状态::已完成) {
+                撤销();
+                return {状态引用 == 新状态操作状态::资源失败 ? S::资源失败 : S::结构不一致};
+            }
+            初态->已保护 = true;
+        }
 
         基础节点组追加请求 请求;
-        请求.新节点组.resize(1);
-        const 基础组内节点引用 窗口{0};
-        const auto 准备 = 存在服务_.准备零特征存在追加(请求, 窗口);
-        if (准备 != 新存在操作状态::已完成) {
-            撤销();
-            return {准备 == 新存在操作状态::前提已变化 ? S::读取已变化 : S::结构不一致};
-        }
         请求.追加字段组 = {
             {候选, 场景身份字段, 场景节点类型},
             {候选, 临时交互来源字段, 基础值{std::vector<std::uint64_t>{
                 来源.外设场景.值, 来源.外设窗口.值, 来源.确认.值, 来源.外设对端.值}}},
             {候选, 临时交互自我字段, 自我}, {候选, 临时交互窗口字段, 窗口},
             {候选, 临时交互对端字段, 对端}, {候选, 成员存在字段, 窗口}, {候选, 成员存在字段, 对端},
-            {候选, 状态列表字段, *初始状态}, {场景树根节点_, 临时交互索引字段, 候选}};
+            {候选, 状态列表字段, *参与初态.节点}, {候选, 状态列表字段, *窗口初态.节点},
+            {场景树根节点_, 临时交互索引字段, 候选}};
         请求.追加外部关系组.push_back({父场景, 候选, 基础外部关系类型::父子, 场景组成子场景关系角色});
-        std::vector<稳定编码> 预期节点{场景树根节点_, 父场景, 候选, 自我, 对端, *初始状态, *建立.专属存在概念节点, 场景存在->特征节点组.front()};
+        std::vector<稳定编码> 预期节点{场景树根节点_, 父场景, 候选, 自我, 对端, 窗口,
+            *参与初态.节点, *窗口初态.节点, *建立.专属存在概念节点, *窗口建立.专属存在概念节点,
+            场景存在->特征节点组.front(), 标识特征.节点};
         排序去重(预期节点);
         const auto 快照 = 全局基础数据集.查询节点组完整结构(预期节点);
         if (快照.状态 == 基础结构操作状态::资源失败) { 撤销(); return {S::资源失败}; }
@@ -1828,7 +1896,16 @@ std::vector<新临时交互场景信息> 新_场景类::读取本树正式临时
             return {S::结构不一致};
         }
         const auto 回读 = 查同窗();
-        if (!回读.信息 || 回读.信息->场景 != 候选 || !回读.信息->参与交互者特征)
+        const auto 已发表场景 = 获取场景(候选);
+        const auto 已发表参与 = 状态服务_.获取状态(*参与初态.节点);
+        if (!回读.信息 || 回读.信息->场景 != 候选 || 回读.信息->窗口副本 != 窗口
+            || 回读.信息->参与交互者特征 != 场景存在->特征节点组.front()
+            || !已发表场景 || std::ranges::count(已发表场景->状态节点组, *参与初态.节点) != 1
+            || std::ranges::count(已发表场景->状态节点组, *窗口初态.节点) != 1
+            || !已发表参与 || 已发表参与->被描述存在节点 != 候选
+            || 已发表参与->来源实例特征节点 != 回读.信息->参与交互者特征
+            || 已发表参与->固定准确值 != std::optional{新特征准确值{对端}}
+            || 已发表参与->强时间 != 时间 || 已发表参与->被引用次数 <= 0)
             治理场景工程失败("temporary interaction published but cannot be read back");
         return 回读;
     } catch (const std::bad_alloc&) {

@@ -179,6 +179,7 @@ private:
 
     friend class 新_本能函数集;
     friend class 新_方法类;
+    friend class 新_任务类;
 };
 
 } // namespace 海中鱼巣

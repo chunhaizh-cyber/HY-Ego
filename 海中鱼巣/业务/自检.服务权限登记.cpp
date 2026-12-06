@@ -144,8 +144,12 @@ bool 运行服务权限登记工程验证() {
             "passive-self-owner");
         const auto 参与 = FT.建立或取得特征概念({特征概念材料物理类型::存在节点引用,
             特征概念存在引用值域{根.信息->节点}, {}, 特征概念比较规则::存在身份精确}, 值);
+        const auto 窗口标识 = FT.建立或取得特征概念({
+            特征概念材料物理类型::I64标量,
+            std::vector<特征概念I64闭区间>{{1, (std::numeric_limits<std::int64_t>::max)()}},
+            {}, 特征概念比较规则::I64数值}, 值);
         核验(世界.配置现实交互场景特征(服务类型,参与) == 新场景操作状态::已完成
-            && 世界.配置原消息角色事实(参与) == 新原消息角色状态::已完成, "passive-scene-contract");
+            && 世界.配置原消息角色事实(窗口标识) == 新原消息角色状态::已完成, "passive-scene-contract");
         const auto 建窗 = [&](std::optional<稳定编码> E) {
             const auto 输入 = 全局基础数据集.原子建立节点组(std::vector<基础组内新节点>(8));
             核验(输入.节点组.size()==8,"passive-fixture-provenance");

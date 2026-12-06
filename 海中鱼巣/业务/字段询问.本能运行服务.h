@@ -24,6 +24,7 @@ public:
     bool 初始化(const 新字段询问登记配置&) noexcept;
     void 关闭() noexcept;
     std::optional<新字段询问登记配置> 读取登记材料() const noexcept override;
+    新补问同窗副本读回 读取补问同窗副本(稳定编码 原接收消息) const override;
     新方法建立结果 确保方法登记(const 新方法知识建立请求&) noexcept override;
     新方法建立结果 确保需求信息询问方法登记(const 新方法知识建立请求&) noexcept override;
     新方法建立结果 确保窗口表达方法登记(const 新方法知识建立请求&) noexcept override;

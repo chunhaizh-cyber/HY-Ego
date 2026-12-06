@@ -1,7 +1,9 @@
 #pragma once
 
+#include <atomic>
 #include <cstdint>
 #include <functional>
+#include <memory>
 #include <optional>
 #include <string_view>
 #include <vector>
@@ -119,10 +121,21 @@ class 新字段询问登记端口 {
 public:
     virtual ~新字段询问登记端口()=default;
     virtual std::optional<新字段询问登记配置> 读取登记材料() const noexcept=0;
+enum class 新补问同窗副本状态 : std::uint8_t { 已读取, 同窗材料未取得, 前提已变化, 未装配 };
+struct 新补问同窗副本读回 final {
+    新补问同窗副本状态 状态 = 新补问同窗副本状态::未装配;
+    稳定编码 直接父{}, 临时场景{}, 自我{}, 窗口副本{}, 标识特征{};
+    稳定编码 外设场景{}, 外部窗口{}, 输出队列{}, 本窗对端{};
+    std::vector<基础联合节点快照> 完整保护;
+    基础只读预期 原角色读据;
+    std::shared_ptr<const std::atomic<std::uint64_t>> 关注版本;
+    std::uint64_t 读到版本 = 0;
+};
     virtual 新方法建立结果 确保方法登记(const 新方法知识建立请求&) noexcept=0;
     // 独立键 builtin.demand.info.ask.v1；与 确保方法登记(field.ask) 并存，非别名。
     virtual 新方法建立结果 确保需求信息询问方法登记(const 新方法知识建立请求&) noexcept=0;
     // 只读：按出站来源读取问题及其答案情况，不写入。
+    virtual 新补问同窗副本读回 读取补问同窗副本(稳定编码 原接收消息) const=0;
     virtual 新字段询问答案读回 读取执行问题答案(稳定编码 出站来源) const noexcept=0;
     // 结果检测：找到答案且问题尚无答案时按查得来源登记第一条答案（7240 §5.5 第4项）；返回登记后的情况。
     virtual 新字段询问答案读回 取得执行问题答案(稳定编码 出站来源) noexcept=0;

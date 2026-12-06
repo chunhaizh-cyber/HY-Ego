@@ -62,8 +62,19 @@ struct 字段询问本能运行服务::实现 final {
     std::map<稳定编码,稳定编码> 自建调用;
     struct 租约 final {
         const 实现& s;
-        explicit 租约(const 实现& v):s(v) { std::lock_guard lock(s.锁);要求(!s.已关闭 && s.配置.has_value(),"field question runtime closed");++s.活动; }
-        ~租约() { std::lock_guard lock(s.锁);--s.活动;s.空闲.notify_all(); }
+        bool 已取得 = false;
+        explicit 租约(const 实现& v, bool 允许未装配 = false):s(v) {
+            std::lock_guard lock(s.锁);
+            已取得 = !s.已关闭 && s.配置.has_value();
+            要求(已取得 || 允许未装配,"field question runtime closed");
+            if (已取得) ++s.活动;
+        }
+        ~租约() {
+            if (!已取得) return;
+            std::lock_guard lock(s.锁);
+            --s.活动;
+            s.空闲.notify_all();
+        }
     };
 };
 字段询问本能运行服务::字段询问本能运行服务(新_世界树类& w,新_外设世界树类& p,
@@ -158,6 +169,113 @@ namespace {
             throw std::logic_error("question answer found by structure match was rejected");
         }
     } catch (...) { 工程异常终止(HY_EGO_WIDEN(__FILE__),__LINE__,L"取得执行问题答案",L"问题答案登记工程错误。"); }
+
+新补问同窗副本读回 字段询问本能运行服务::读取补问同窗副本(稳定编码 原接收消息) const {
+    using S = 新补问同窗副本状态;
+    using E = 新外设事实状态;
+    using R = 新接收指代调用状态;
+    using P = 基础节点组追加状态;
+    auto& 服务 = *实现_;
+    实现::租约 租用(服务, true);
+    if (!租用.已取得) return {};
+    const auto 关注 = 服务.世界.读取自我关注交互场景保护();
+    if (!关注.已配置) return {};
+    新补问同窗副本读回 结果;
+    结果.状态 = S::同窗材料未取得;
+    结果.关注版本 = 关注.版本;
+    结果.读到版本 = 关注.读到版本;
+    const auto 已变化 = [&]() {
+        新补问同窗副本读回 变化;
+        变化.状态 = S::前提已变化;
+        return 变化;
+    };
+    if (关注.前提已变化) return 已变化();
+    if (!关注.场景) return 结果;
+    const auto& 场景 = *关注.场景;
+
+    const auto 消息 = 服务.外设.读取消息保护(原接收消息);
+    if (消息.状态 == E::资源失败) throw std::bad_alloc{};
+    if (消息.状态 == E::未找到 || 消息.状态 == E::未就绪) return 结果;
+    要求(消息.状态 == E::已完成 && 消息.消息.has_value(),"original question source unreadable");
+    if (消息.消息->来源.方向 != 新外设消息方向::接收
+        || 消息.消息->场景节点 != 场景.来源.外设场景 || 消息.消息->窗口节点 != 场景.来源.外设窗口) return 结果;
+    auto 角色 = 服务.语言owner.读取正式消息角色(原接收消息, 新外设消息方向::接收);
+    if (角色.状态 == R::资源失败) throw std::bad_alloc{};
+    if (角色.状态 == R::前提已变化 || 角色.状态 == R::引用失效) return 已变化();
+    if (角色.状态 == R::未找到 || 角色.状态 == R::材料未就绪) return 结果;
+    要求(角色.状态 == R::已完成 && 角色.信息.has_value(),"original question roles unreadable");
+    if (!角色.信息->事实 || 角色.信息->内部交互场景 != 场景.场景
+        || 角色.信息->消息.消息节点 != 原接收消息 || 角色.信息->消息.场景节点 != 场景.来源.外设场景
+        || 角色.信息->消息.窗口节点 != 场景.来源.外设窗口
+        || 角色.信息->受话者 != 场景.自我 || 角色.信息->说话者 != 场景.本窗对端) return 结果;
+
+    const auto 外部窗口 = 服务.外设.读取对话框来源(场景.来源.外设窗口);
+    if (!外部窗口 || 外部窗口->定位.场景节点 != 场景.来源.外设场景 || !外部窗口->定位.输出队列特征) return 结果;
+    const auto 确认 = 服务.外设.读取已确认临时场景来源(外部窗口->公开宿主会话, 外部窗口->对话框标识, true);
+    if (确认.确认.状态 == E::资源失败) throw std::bad_alloc{};
+    if (确认.确认.状态 == E::未找到 || 确认.确认.状态 == E::未就绪) return 结果;
+    要求(确认.确认.状态 == E::已完成 || 确认.确认.状态 == E::无变化,"question window confirmation unreadable");
+    if (!确认.本窗角色就绪 || 确认.确认.确认 != 场景.来源.确认 || 确认.确认.场景 != 场景.来源.外设场景
+        || 确认.确认.窗口 != 场景.来源.外设窗口 || 确认.本窗外设对端 != 场景.来源.外设对端) return 结果;
+
+    const auto 标识类型 = 服务.配置->外设场景标识类型;
+    // 正式临时场景索引已核对窗口角色唯一且窗口直接属于此场景。
+    const auto 模型 = 服务.存在.获取存在(场景.窗口副本);
+    const auto 窗口 = 服务.存在.获取存在(场景.来源.外设窗口);
+    if (!模型 || !窗口) return 已变化();
+    const auto 队列 = *外部窗口->定位.输出队列特征;
+    if (std::ranges::count(窗口->特征节点组, 队列) != 1 || !服务.特征.获取特征(队列)) return 已变化();
+
+    std::optional<稳定编码> 标识特征;
+    for (const auto 特征节点 : 模型->特征节点组) {
+        const auto 特征 = 服务.特征.获取特征(特征节点);
+        if (!特征) return 已变化();
+        const auto 类型 = 服务.特征概念.比较单特征概念(特征->特征概念节点, 特征->特征概念节点);
+        if (类型.特征类型根 != 标识类型) continue;
+        const auto* 值 = 特征->当前值 ? std::get_if<std::int64_t>(&*特征->当前值) : nullptr;
+        要求(!标识特征,"focused window model identifier is not unique");
+        if (!值 || *值 <= 0 || static_cast<std::uint64_t>(*值) != 场景.来源.外设场景.值) return 已变化();
+        标识特征 = 特征节点;
+    }
+    if (!标识特征) return 已变化();
+
+    std::vector<稳定编码> 节点{场景.来源.外设场景, 场景.来源.外设窗口, 场景.来源.外设对端,
+        场景.来源.确认, 队列, *标识特征, *角色.信息->事实};
+    for (const auto* 保护 : {&关注.完整保护, &消息.完整保护})
+        for (const auto& 快照 : *保护) 节点.push_back(快照.结构.节点.编码);
+    std::sort(节点.begin(), 节点.end());
+    节点.erase(std::unique(节点.begin(), 节点.end()), 节点.end());
+    auto 读取 = 全局基础数据集.查询节点组完整结构(节点);
+    if (读取.状态 == 基础结构操作状态::资源失败) throw std::bad_alloc{};
+    要求(读取.状态 == 基础结构操作状态::已完成 && 读取.节点组.size() == 节点.size(),"question window evidence unreadable");
+    for (auto& 项 : 读取.节点组) {
+        if (!项.快照) return 已变化();
+        结果.完整保护.push_back(std::move(*项.快照));
+    }
+    const auto 核验 = [](P 状态) {
+        if (状态 == P::资源失败) throw std::bad_alloc{};
+        if (状态 == P::预期不符) return false;
+        要求(状态 == P::已完成,"question window evidence verification unavailable");
+        return true;
+    };
+    if (!核验(全局基础数据集.核验联合节点预期(关注.完整保护))
+        || !核验(全局基础数据集.核验联合节点预期(消息.完整保护))
+        || !核验(全局基础数据集.核验只读预期(角色.信息->证据预期))
+        || 关注.版本->load(std::memory_order_acquire) != 关注.读到版本) return 已变化();
+    结果.状态 = S::已读取;
+    结果.直接父 = 场景.父场景;
+    结果.临时场景 = 场景.场景;
+    结果.自我 = 场景.自我;
+    结果.窗口副本 = 场景.窗口副本;
+    结果.标识特征 = *标识特征;
+    结果.外设场景 = 场景.来源.外设场景;
+    结果.外部窗口 = 场景.来源.外设窗口;
+    结果.输出队列 = 队列;
+    结果.本窗对端 = 场景.本窗对端;
+    结果.原角色读据 = std::move(角色.信息->证据预期);
+    return 结果;
+}
+
 }
 新方法建立结果 字段询问本能运行服务::确保窗口表达方法登记(
     const 新方法知识建立请求& 声明) noexcept {
@@ -273,7 +391,18 @@ namespace {
 
 新字段询问材料读回 字段询问本能运行服务::读取询问材料(const 方法参数场景& scene) const {
     auto& s=*实现_;实现::租约 lease(s);
-    // 方案乙：窗口副本经外设场景标识对应外设对话框；副本须是该外设场景在现实世界的唯一副本。
+    using F = 正式信息参数读取状态;
+    using P = 基础节点组追加状态;
+    using M = 新字段询问材料状态;
+    std::optional<新补问同窗副本读回> 同窗材料;
+    std::optional<新需求治理信息> 原需求;
+    std::optional<正式内容引用定位> 原定位;
+    std::vector<基础联合节点快照> 原补问保护;
+    const auto 核验 = [](P 状态) {
+        if (状态 == P::资源失败) throw std::bad_alloc{};
+        要求(状态 == P::已完成 || 状态 == P::预期不符, "field question execution evidence unreadable");
+        return 状态 == P::已完成;
+    };
     const auto 对应=[&](稳定编码 外设场景,稳定编码 副本)->std::optional<std::pair<稳定编码,稳定编码>> {
         const auto 现实=s.世界.查找现实交互场景(外设场景,s.配置->外设场景标识类型);
         if (现实.状态!=新场景操作状态::无变化 || 现实.存在节点!=std::optional{副本}) { 字段询问运行核对行=__LINE__; return std::nullopt; }
@@ -317,7 +446,7 @@ namespace {
         }
         const auto 原 = s.需求.读取需求治理信息(m.定位.信息节点);
         要求(原.has_value(),"field question original demand is unreadable");
-        if (原->首次接收认知来源) {
+        if (!同窗材料 && 原->首次接收认知来源) {
             const auto 原消息 = s.外设.读取消息(原->首次接收认知来源->键.接收消息节点);
             const auto 关注 = s.世界.读取自我关注交互场景();
             if (!原消息 || 原消息->来源.方向 != 新外设消息方向::接收
@@ -357,6 +486,37 @@ std::optional<新字段表达任务交接> 字段询问本能运行服务::交�
         return 新字段表达任务交接{};
     return 新字段表达任务交接{*需求.表达需求,*任务.任务节点};
 }
+        auto Q = scene.读取正式信息参数保护(1);
+        if (Q.状态 == F::资源失败) throw std::bad_alloc{};
+        if (Q.状态 == F::前提已变化 || Q.状态 == F::信息不存在) return {};
+        要求(Q.状态 == F::已读取 && Q.信息 && !Q.完整保护组.empty()
+            && Q.信息->类别概念 == s.配置->补问需求概念
+            && Q.信息->信息节点 == scene.查询参数(1)->信息节点
+            && Q.信息->引用概念语义 && Q.信息->引用概念语义->引用内容定位,
+            "field question execution locator unreadable");
+        const auto& 定位 = *Q.信息->引用概念语义->引用内容定位;
+        if (定位.正式内容路径.size() == 1
+            && (定位.正式内容路径.front() == s.配置->需求目标形式类型
+                || 定位.正式内容路径.front() == s.配置->需求目标值域类型)) {
+            原需求 = s.需求.读取需求治理信息(定位.信息节点);
+            if (!原需求 || 原需求->执行域 != 新需求执行域::被认知
+                || !原需求->首次接收认知来源) return {};
+            auto 同窗 = 读取补问同窗副本(原需求->首次接收认知来源->键.接收消息节点);
+            if (同窗.状态 == 新补问同窗副本状态::未装配 && 已请求停止()) return {};
+            要求(同窗.状态 != 新补问同窗副本状态::未装配, "field question window reader unavailable");
+            if (同窗.状态 != 新补问同窗副本状态::已读取) return {};
+            const auto& 实参 = scene.全部角色绑定();
+            if (同窗.外设场景 != 外设场景 || 同窗.窗口副本 != 副本
+                || 同窗.自我 != scene.查询参数(2)->信息节点
+                || 同窗.标识特征 != scene.查询参数(4)->信息节点
+                || 实参[1].世界场景节点 != 同窗.直接父
+                || 实参[2].世界场景节点 != 同窗.临时场景
+                || 实参[3].世界场景节点 != 同窗.临时场景) return {};
+            原定位 = 定位;
+            原补问保护 = std::move(Q.完整保护组);
+            同窗材料 = std::move(同窗);
+            return std::pair{同窗材料->外部窗口, 同窗材料->输出队列};
+        }
 
 std::optional<新表达结构组织结果> 字段询问本能运行服务::组织询问含义(
     const 新正式字段询问目标& target,const 新字段询问材料& 材料) const {
@@ -381,6 +541,20 @@ bool 字段询问本能运行服务::已请求停止() const noexcept {
     bool own=false;
     if (!source) { const auto call=s.方法.建立直接调用身份(scene.方法节点(),scene.全部角色绑定(),m.执行场景,m.外设场景);source=call.节点;own=true; }
     const auto time=UTC时钟适配器{}.读取当前UTC时间证据_v1({});要求(time.成功(),"field question UTC unavailable");
+    if (同窗材料) {
+        const auto& 同窗 = *同窗材料;
+        if (原定位 != m.定位 || m.交互者 != 同窗.本窗对端 || !同窗.关注版本
+            || 同窗.关注版本->load(std::memory_order_acquire) != 同窗.读到版本
+            || s.需求.读取需求治理信息(m.定位.信息节点) != 原需求
+            || !核验(全局基础数据集.核验联合节点预期(原补问保护))
+            || !核验(全局基础数据集.核验联合节点预期(m.待完善需求.完整保护组))
+            || !核验(全局基础数据集.核验联合节点预期(同窗.完整保护))
+            || !核验(全局基础数据集.核验只读预期(同窗.原角色读据))
+            || 同窗.关注版本->load(std::memory_order_acquire) != 同窗.读到版本) {
+            字段询问运行核对行=__LINE__;
+            return {M::前提已变化,{}};
+        }
+    }
     // 内部场景的说话动作作用于交互窗口（窗口副本，现实交互场景中的存在）及其输出队列特征（登记结果组：参数3的输出队列，
     // 5380 v1.14 §4第1项）；外设窗口只在入列时按外设场景标识对应（三场景分工，7240 §1）。
     const auto 副本输出=s.世界.确保交互窗口输出队列特征(m.窗口副本,s.配置->输出队列类型);
