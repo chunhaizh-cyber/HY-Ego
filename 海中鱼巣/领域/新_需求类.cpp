@@ -2043,6 +2043,49 @@ bool 答案值相同(const 新问题答案信息& a,const 新问题答案信息&
     catch(const std::exception& e){工程异常终止(HY_EGO_WIDEN(__FILE__),__LINE__,L"写入补问需求答案",L"补问答案写入工程故障",e.what());}
     catch(...){工程异常终止(HY_EGO_WIDEN(__FILE__),__LINE__,L"写入补问需求答案",L"补问答案写入工程故障");}
 }
+新需求操作状态 新_需求类::取得表达补问答案(稳定编码 Qn,稳定编码 E) noexcept {
+    using S=新需求操作状态;
+    try {
+        if (!接收认知语言读取接口_) throw std::logic_error("demand owner language reader not installed");
+        const auto 答复=接收认知语言读取接口_->读取提问回答(Qn);
+        if (!答复) return S::正式材料暂不可用;
+        if (答复->表达需求!=E) return S::入口拒绝;
+        const auto 表达=接收认知语言读取接口_->读取正式表达需求(E);
+        const auto* 字段=表达 ? std::get_if<正式表达信息字段>(&表达->表达对象) : nullptr;
+        if (!字段 || 表达->来源关联.触发需求节点!=Qn) return S::入口拒绝;
+        std::lock_guard 锁(新需求互斥);
+        const auto Q=读取需求治理信息(Qn);
+        if (!Q || !是补问需求形状(*Q)) return S::前提已变化;
+        const auto& 位置=*Q->完整目标->目标.引用内容定位;
+        if (位置.引用需求节点!=字段->定位.信息节点 || 位置.正式内容路径!=字段->定位.正式内容路径)
+            return S::入口拒绝;
+        const 新补问需求答案 本次{答复->节点,新补问答案来源::消息转换};
+        if (Q->补问答案) return *Q->补问答案==本次 ? S::无变化 : S::同来源目标冲突;
+        基础节点组追加请求 请求;
+        请求.预期联合节点组=答复->完整保护;
+        const auto 现场=全局基础数据集.查询节点组完整结构({Qn});
+        if (现场.状态==基础结构操作状态::资源失败) return S::资源失败;
+        if (现场.状态!=基础结构操作状态::已完成 || 现场.节点组.size()!=1 || !现场.节点组.front().快照
+            || 读取需求治理信息(Qn)!=Q || !并需求保护(请求.预期联合节点组,{*现场.节点组.front().快照}))
+            return S::前提已变化;
+        请求.追加字段组.push_back({Qn,补问答案信息字段,本次.答案信息});
+        请求.追加字段组.push_back({Qn,补问答案来源字段,基础值{static_cast<std::int64_t>(本次.来源)}});
+        const auto P=全局基础数据集.原子追加节点组(请求);
+        if (P.状态==基础节点组追加状态::预期不符) return S::前提已变化;
+        if (P.状态==基础节点组追加状态::资源失败) return S::资源失败;
+        要求需求物理(P.状态==基础节点组追加状态::已完成);
+        const auto 回读=读取需求治理信息(Qn);
+        要求需求物理(回读 && 回读->补问答案==本次);
+        return S::已修改;
+    } catch (const std::bad_alloc&) {return S::资源失败;}
+    catch (const std::length_error&) {return S::资源失败;}
+    catch (const std::exception& e) {
+        工程异常终止(HY_EGO_WIDEN(__FILE__),__LINE__,L"取得表达补问答案",L"正式回答写入补问需求失败",e.what());
+    } catch (...) {
+        工程异常终止(HY_EGO_WIDEN(__FILE__),__LINE__,L"取得表达补问答案",L"正式回答写入补问需求失败");
+    }
+}
+
 新补问答案写入结果 新_需求类::按补问答案写入被认知需求(稳定编码 Qn) noexcept {
     using W=新补问答案写入状态;
     新补问答案写入结果 out;
@@ -2059,6 +2102,65 @@ bool 答案值相同(const 新问题答案信息& a,const 新问题答案信息&
         const auto D=读取需求治理信息(Dn);
         if(!D||D->执行域!=新需求执行域::被认知||!D->已知目标)return 结束(W::前提已变化);
         const auto& t=*D->已知目标;
+        if (const auto 答复=接收认知语言读取接口_->读取提问回答(Qn)) {
+            if (Q->补问答案->来源!=新补问答案来源::消息转换 || 答复->节点!=*out.答案信息
+                || !D->首次接收认知来源) return 结束(W::前提已变化);
+            const auto 表达=接收认知语言读取接口_->读取正式表达需求(答复->表达需求);
+            const auto* 字段=表达 ? std::get_if<正式表达信息字段>(&表达->表达对象) : nullptr;
+            if (!字段 || 字段->定位.信息节点!=Dn
+                || 字段->定位.正式内容路径!=Q->完整目标->目标.引用内容定位->正式内容路径)
+                return 结束(W::答案不可用,L"正式表达需求和补问目标定位不一致");
+            const auto 类型=特征概念服务_.读取先天特征类型槽(先天特征类型槽::需求目标形式);
+            if (类型.状态==特征概念规则状态::资源失败) return 结束(W::资源失败);
+            if (类型.状态==特征概念规则状态::前提已变化) return 结束(W::前提已变化);
+            if (!类型.类型根 || 栏!=*类型.类型根) return 结束(W::答案不可用,L"字段采用暂仅支持目标形式");
+            if (t.目标形式) return 结束(W::栏已有值);
+            const auto 定义=存在概念服务_.读取先天需求任务方法概念();
+            if (定义.状态==正式结构操作状态::前提已变化) return 结束(W::前提已变化);
+            if (定义.状态!=正式结构操作状态::已读取 || !定义.信息) return 结束(W::目标内容依赖未就绪);
+            const auto& 支持=定义.信息->子类与支持定义;
+            const auto 范围=std::ranges::find_if(支持,[](const auto& 项){return 项.first==412;});
+            if (范围==支持.end()) return 结束(W::目标内容依赖未就绪);
+            const 新类型化表达值* 值=nullptr;
+            for (const auto& 项:答复->含义.内容项组) {
+                const auto* 单元=std::get_if<新静态含义单元>(&项.内容);
+                const auto* 谓项=单元 ? std::get_if<新特征值谓项>(&单元->谓项) : nullptr;
+                if (!谓项) continue;
+                const auto* 绑定=std::get_if<新绑定指称>(&单元->主体);
+                if (值 || !绑定 || 绑定->节点!=Dn) return 结束(W::答案不可用);
+                值=std::get_if<新类型化表达值>(&谓项->值);
+            }
+            const auto* 材料=值 ? std::get_if<std::int64_t>(&值->准确值) : nullptr;
+            const auto 目标形式=材料 ? 转换目标形式(*材料) : std::nullopt;
+            if (!目标形式 || 值->类型!=范围->second || 有效(值->单位))
+                return 结束(W::答案不可用,L"答案不属于正式目标形式值域");
+            const auto 现场=全局基础数据集.查询节点组完整结构({Qn});
+            if (现场.状态==基础结构操作状态::资源失败) return 结束(W::资源失败);
+            if (现场.状态!=基础结构操作状态::已完成 || 现场.节点组.size()!=1 || !现场.节点组.front().快照
+                || 读取需求治理信息(Qn)!=Q) return 结束(W::前提已变化);
+            auto 保护=答复->完整保护;
+            const auto 正式域=存在概念服务_.读取正式结构概念保护(范围->second);
+            if (正式域.状态==正式结构操作状态::前提已变化) return 结束(W::前提已变化);
+            if (正式域.状态!=正式结构操作状态::已读取 || !正式域.信息) return 结束(W::目标内容依赖未就绪);
+            const auto* 枚举=std::get_if<基础范围概念定义>(&正式域.信息->定义);
+            if (!枚举 || 枚举->原语!=基础概念原语::I64有限枚举
+                || std::ranges::find(枚举->整数参数,*材料)==枚举->整数参数.end())
+                return 结束(W::答案不可用,L"答案不在字段的当前正式允许范围");
+            if (!并需求保护(保护,类型.完整保护组) || !并需求保护(保护,正式域.完整保护组))
+                return 结束(W::前提已变化);
+            const 原所求项首次采用准备 采用{*现场.节点组.front().快照,std::move(保护),{},答复->节点};
+            auto 新目标=t;
+            新目标.目标形式=目标形式;
+            const auto 写=更新被认知需求信息内部({Dn,*D,新目标,std::nullopt},答复->节点,std::nullopt,&采用);
+            using S=新需求操作状态;
+            switch (写.状态) {
+            case S::已修改:发出需求就绪通知(Dn);return 结束(W::已写入);
+            case S::前提已变化:case S::需求不存在:return 结束(W::前提已变化);
+            case S::资源失败:return 结束(W::资源失败);
+            case S::目标内容依赖未就绪:return 结束(W::目标内容依赖未就绪);
+            default:return 结束(W::答案不可用,L"需求所有者未采用本次字段答案");
+            }
+        }
         using L=新正式整数补问答复状态;
         auto 正式=接收认知语言读取接口_->按历史答复读取正式整数补问答复(Q->补问答案->答案信息);
         if(正式.状态==L::资源失败)return 结束(W::资源失败);

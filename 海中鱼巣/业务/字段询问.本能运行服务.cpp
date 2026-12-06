@@ -224,6 +224,13 @@ namespace {
     目标.触发需求=表达->来源关联.触发需求节点;
     目标.触发方法=表达->来源关联.触发方法节点;
     目标.调用来源=X;
+    const auto 语言场景=s.语言世界.建立或取得出站来源场景(*执行->表达需求节点);
+    if (语言场景.状态==新来源子场景状态::资源失败) throw std::bad_alloc{};
+    if (!语言场景.信息) {
+        (void)记录运行日志(L"表达任务",L"提问自然语言场景未就绪",
+            L"E="+std::to_wstring(执行->表达需求节点->值)+L" 状态="+std::to_wstring(static_cast<int>(语言场景.状态)));
+        return 结果;
+    }
     const auto 含义=s.语言->组织枚举字段询问(目标,s.需求);
     if (含义.状态!=新表达结构组织状态::已组织) {
         结果.结果.状态=新本能函数执行状态::条件未具备;
@@ -242,6 +249,18 @@ namespace {
     要求(保护==P::已完成,"expression readback protection unavailable");
     const auto 当前执行=s.表达任务所有者->获取执行实例(*X);
     if (当前执行!=执行) return 结果;
+    auto 原含义=成文.含义网;
+    原含义.所属语言场景=语言场景.信息->场景节点;
+    auto 含义保护=成文.完整保护;
+    含义保护.insert(含义保护.end(),语言场景.完整保护.begin(),语言场景.完整保护.end());
+    const auto 保存=s.语言owner.保存提问原含义(*执行->表达需求节点,原含义,含义保护);
+    if (保存==P::资源失败) throw std::bad_alloc{};
+    if (保存==P::预期不符) {
+        (void)记录运行日志(L"表达任务",L"提问原含义保护变化",
+            L"E="+std::to_wstring(执行->表达需求节点->值));
+        return 结果;
+    }
+    要求(保存==P::已完成,"question meaning publication unavailable");
     // 句子入原场景的正式输出队列。外设自动发送，表达执行只等待同一输出的窗口显示事实。
     const auto 提交=s.外设.提交输出({窗口->定位,成文.UTF8正文,{},{},{},*执行->表达需求节点});
     using O=新外设输出队列状态;

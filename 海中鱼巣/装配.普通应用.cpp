@@ -6529,6 +6529,17 @@ void 推进普通应用表达任务(普通应用上下文& 当前,稳定编码 T
             }
 
             登记枚举字段询问表达模式(世界.语言服务,世界.词服务,中文);
+            // 语言词义是数据。材料身份来自先天需求字段的正式枚举范围。
+            const auto& 支持=先天读回.信息->子类与支持定义;
+            const auto 值域=std::ranges::find_if(支持,[](const auto& 项){return 项.first==412;});
+            if (值域==支持.end()) throw std::logic_error("field enumeration vocabulary range missing");
+            for (const auto& [词面,成员] : std::array{
+                    std::pair{"值",新需求目标形式::值},std::pair{"值目标",新需求目标形式::值},
+                    std::pair{"变化方向",新需求目标形式::变化方向}}) {
+                const auto 词=世界.词服务.建立或取得词条({中文,严格UTF8字节精确规范化合同节点,词面,{}});
+                if (!词.词条节点) throw std::logic_error("enumeration word unavailable");
+                世界.语言服务.登记类型化词义(*词.词条节点,{值域->second,{},static_cast<std::int64_t>(成员)});
+            }
         }
         const auto& 支持定义 = 先天读回.信息->子类与支持定义;
         const auto 正式信息范围 = std::find_if(支持定义.begin(), 支持定义.end(),

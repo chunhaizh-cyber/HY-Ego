@@ -403,6 +403,198 @@ std::optional<稳定编码> 读入站词(认知依赖& d,稳定编码 语言,std
     return {};
 }
 
+// 首批支持一个正式字段关系中的类型化标量。其它内容结构由现有语言入口处理。
+std::optional<新语言含义网> 尝试绑定待求标量(const 新语言含义网& 原问,
+    const 正式表达需求& 表达,const 正式表达信息字段& 字段,const 新类型化表达值& 值) {
+    const auto 题=原问.顶层项组.front().内容引用;
+    const auto 找=[&](auto 编号){return std::ranges::find(原问.内容项组,编号,&新含义内容项::编号);};
+    const auto 问=std::get_if<新内容算子>(&找(题)->内容);
+    if (!问 || 问->态度种类!=新态度种类::询问 || 问->确认范围!=新确认范围::填项内容
+        || 问->内容引用组.size()!=1 || !问->共享角色映射.empty()) return {};
+    const auto 对应角色=[&](std::string_view 名称,const 新绑定指称& 预期) {
+        const auto 角色=std::ranges::find_if(问->角色组,[&](const auto& 项){return 项.名称==名称;});
+        return 角色!=问->角色组.end() && 角色->指称==新表达指称{预期};
+    };
+    if (!对应角色("询问者",表达.说话者) || !对应角色("受询者",表达.受话者)) return {};
+    auto 项=找(问->内容引用组.front());
+    if (const auto* 态度=std::get_if<新内容算子>(&项->内容)) {
+        if (态度->种类!=新内容算子种类::态度 || 态度->态度种类!=新态度种类::期望
+            || 态度->内容引用组.size()!=1 || !态度->共享角色映射.empty()) return {};
+        项=找(态度->内容引用组.front());
+    }
+    const auto* 单元=std::get_if<新静态含义单元>(&项->内容);
+    if (!单元 || 单元->时间 || 单元->范围 || !项->角色映射.empty()) return {};
+    const auto* 主体=std::get_if<新绑定指称>(&单元->主体);
+    const auto* 谓项=std::get_if<新特征值谓项>(&单元->谓项);
+    if (!主体 || 主体->节点!=字段.定位.信息节点 || !谓项 || 字段.定位.正式内容路径.size()!=1) return {};
+    const auto* 字段角色=std::get_if<新绑定指称>(&谓项->特征类型);
+    const auto* 参数=std::get_if<新表达指称>(&谓项->值);
+    const auto* 待求=参数 ? std::get_if<新疑问代词实例>(参数) : nullptr;
+    if (!字段角色 || (字段角色->节点!=字段.定位.正式内容路径.front() && 字段角色->节点!=值.类型)
+        || !待求 || 待求->询问内容!=题 || 待求->待求类型概念!=值.类型
+        || (谓项->统一关系 ? 谓项->统一关系->单位 : 稳定编码{})!=值.单位) return {};
+    auto 回答=原问;
+    回答.身份.reset();
+    回答.顶层项组.front()={std::nullopt,新表达用途::陈述,问->内容引用组.front()};
+    auto& 回答项=*std::ranges::find(回答.内容项组,项->编号,&新含义内容项::编号);
+    std::get<新特征值谓项>(std::get<新静态含义单元>(回答项.内容).谓项).值=值;
+    std::erase_if(回答.内容项组,[&](const auto& 内容){return 内容.编号==题;});
+    核验含义网结构(回答);
+    return 回答;
+}
+
+struct 来话关联结果 final {
+    std::optional<新提问回答> 回答;
+    std::string 未决原因;
+};
+
+来话关联结果 关联所求信息(认知依赖& d,const 接收需求认知会话语境& context,
+    const 新语言前置来源信息& 来源,const 新外设消息信息& 接收,std::stop_token stop) {
+    auto 词面=去输入间隔(来源.固定UTF8原文);
+    for (const std::string_view 句止 : {"。","！","？",".","!","?"}) {
+        if (词面.ends_with(句止)) {词面=去输入间隔(词面.substr(0,词面.size()-句止.size()));break;}
+    }
+    const auto 词=读入站词(d,context.语言,词面);
+    std::vector<基础联合节点快照> 词义保护;
+    const auto 值组=词 ? d.语言.读取类型化词义(*词,词义保护) : std::vector<新类型化表达值>{};
+    if (!接收.回应消息节点 && 值组.empty()) return {};
+    using R=新接收指代调用状态;
+    const auto 接收角色=d.语言.读取正式消息角色(接收.消息节点,新外设消息方向::接收);
+    if (接收角色.状态==R::资源失败) 资源();
+    if (接收角色.状态==R::前提已变化) 漂移();
+    if (接收角色.状态!=R::已完成 || !接收角色.信息)
+        throw std::logic_error("answer source role read incomplete");
+    if (!接收角色.信息->事实 || !接收角色.信息->内部交互场景
+        || !接收角色.信息->说话者 || 接收角色.信息->受话者!=context.已绑定自我)
+        return {{}, "来话缺少本交互的正式双方依据"};
+    struct 匹配 final {
+        稳定编码 Q,E,发送;
+        新语言含义网 网;
+        std::vector<基础联合节点快照> 保护;
+        基础只读预期 来源保护;
+    };
+    std::optional<匹配> 唯一;
+    bool 有原问=false,范围不符=false,未支持=false;
+    const auto 发送组=d.外设.读取当前消息(接收.窗口节点,新外设消息方向::发送);
+    for (const auto& 发送 : 发送组) {
+        检查认知停止(stop);
+        if (!发送.对应输出消息节点 || 发送.正式记录时间.纳秒>=接收.正式记录时间.纳秒
+            || 发送.来源.公开宿主会话!=接收.来源.公开宿主会话
+            || 发送.来源.对话框标识!=接收.来源.对话框标识 || 发送.场景节点!=接收.场景节点
+            || (接收.回应消息节点 && 接收.回应消息节点!=发送.对应输出消息节点)) continue;
+        const auto 输出=d.外设.读取消息(*发送.对应输出消息节点);
+        if (!输出) 漂移();
+        if (!输出->表达需求) continue;
+        const auto E=*输出->表达需求;
+        const auto 表达=d.语言.读取正式表达需求(E);
+        if (!表达 || !表达->来源关联.触发需求节点 || 表达->表达用途!=新表达用途::疑问) continue;
+        const auto Q=*表达->来源关联.触发需求节点;
+        const auto 反读输出=d.外设.读取表达输出(E);
+        if (!反读输出 || 反读输出->消息节点!=输出->消息节点
+            || 输出->来源.来源序号!=发送.来源.来源序号 || 输出->UTF8正文!=发送.UTF8正文
+            || 表达->成文参数.交互窗口!=接收.窗口节点 || 表达->成文参数.交互作用域!=接收.场景节点) continue;
+        const auto 发送角色=d.语言.读取正式消息角色(发送.消息节点,新外设消息方向::发送);
+        if (发送角色.状态==R::资源失败) 资源();
+        if (发送角色.状态==R::前提已变化) 漂移();
+        if (发送角色.状态!=R::已完成 || !发送角色.信息)
+            throw std::logic_error("sent question role read incomplete");
+        const auto& 双方=*发送角色.信息;
+        if (!双方.事实 || 双方.内部交互场景!=接收角色.信息->内部交互场景
+            || 双方.说话者!=接收角色.信息->受话者 || 双方.受话者!=接收角色.信息->说话者
+            || 双方.说话者!=表达->说话者.节点 || 双方.受话者!=表达->受话者.节点) continue;
+        const auto Q读=d.需求.读取需求治理信息(Q);
+        const auto* 字段=std::get_if<正式表达信息字段>(&表达->表达对象);
+        if (!Q读 || !Q读->完整目标 || !Q读->完整目标->目标.引用内容定位
+            || !字段 || 字段->定位.正式内容路径.size()!=1) continue;
+        const auto& 所求=*Q读->完整目标->目标.引用内容定位;
+        if (所求.引用需求节点!=字段->定位.信息节点 || 所求.正式内容路径!=字段->定位.正式内容路径) continue;
+        const auto 旧答=d.语言.读取提问回答(Q);
+        if (旧答) {
+            if (旧答->表达需求==E && 旧答->发送消息==发送.消息节点
+                && 旧答->接收消息==接收.消息节点) return {旧答,{}};
+            if (接收.回应消息节点) return {{}, "原问题已有正式关联，保留本次来话"};
+            continue;
+        }
+        if (Q读->补问答案) continue;
+        std::vector<基础联合节点快照> 保护;
+        const auto 原问=d.语言.读取提问原含义(E,保护);
+        if (!原问) {未支持=true;continue;}
+        有原问=true;
+        const auto 正式字段=d.需求.读取正式信息参数保护(字段->定位.信息节点,字段->范围概念);
+        using F=正式信息参数读取状态;
+        if (正式字段.状态==F::资源失败) 资源();
+        if (正式字段.状态==F::前提已变化) 漂移();
+        if (正式字段.状态!=F::已读取 || !正式字段.信息)
+            throw std::logic_error("pending question field read incomplete");
+        const auto 字段码=字段->定位.正式内容路径.front();
+        const auto 本栏=std::ranges::find(正式字段.信息->直接内容组,字段码,&正式直接内容项::特征类型);
+        if (本栏==正式字段.信息->直接内容组.end() || 本栏->内容.状态!=正式内容值状态::当前未知) continue;
+        const auto 范围=读取正式字段询问范围(正式字段,字段码,d.存在概念,d.特征概念);
+        using C=结构项概念保护状态;
+        if (范围.状态==C::前提已变化) 漂移();
+        if (范围.状态!=C::已读取 || !范围.内容概念) {未支持=true;continue;}
+        const auto 定义=d.存在概念.读取正式结构概念保护(*范围.内容概念);
+        if (定义.状态==正式结构操作状态::前提已变化) 漂移();
+        if (定义.状态!=正式结构操作状态::已读取 || !定义.信息)
+            throw std::logic_error("pending question enumeration definition unavailable");
+        const auto* 枚举=std::get_if<基础范围概念定义>(&定义.信息->定义);
+        if (!枚举 || 枚举->原语!=基础概念原语::I64有限枚举) {未支持=true;continue;}
+        for (const auto& 值 : 值组) {
+            const auto* 成员=std::get_if<std::int64_t>(&值.准确值);
+            if (值.类型!=*范围.内容概念 || 有效(值.单位) || !成员
+                || std::ranges::find(枚举->整数参数,*成员)==枚举->整数参数.end()) {范围不符=true;continue;}
+            auto 答网=尝试绑定待求标量(*原问,*表达,*字段,值);
+            if (!答网) {未支持=true;continue;}
+            if (唯一) return {{}, "本次来话存在多个正式绑定，未关联"};
+            const std::array<const std::vector<基础联合节点快照>*,4> 保护组{
+                &词义保护,&正式字段.完整保护组,&范围.完整保护组,&定义.完整保护组};
+            for (const auto* 读据 : 保护组)
+                保护.insert(保护.end(),读据->begin(),读据->end());
+            auto 角色保护=双方.证据预期;
+            const auto& 来话保护=接收角色.信息->证据预期;
+            角色保护.节点组.insert(角色保护.节点组.end(),来话保护.节点组.begin(),来话保护.节点组.end());
+            角色保护.字段集合组.insert(角色保护.字段集合组.end(),来话保护.字段集合组.begin(),来话保护.字段集合组.end());
+            角色保护.外部关系集合组.insert(角色保护.外部关系集合组.end(),
+                来话保护.外部关系集合组.begin(),来话保护.外部关系集合组.end());
+            唯一=匹配{Q,E,发送.消息节点,std::move(*答网),保护,std::move(角色保护)};
+        }
+    }
+    if (未支持) return {{}, "待答问题含有暂未支持或未完整取得的所求结构，保留来话"};
+    if (!唯一) {
+        if (有原问)
+            return {{}, 范围不符 ? "来话的类型或成员不在本次所求范围" : "来话未取得合法的待求绑定"};
+        return {};
+    }
+    检查认知停止(stop);
+    const auto 语言场景=d.语言世界.建立或取得接收来源场景(接收.消息节点);
+    if (语言场景.状态==新来源子场景状态::资源失败) 资源();
+    if (语言场景.状态==新来源子场景状态::前提已变化) 漂移();
+    if (!语言场景.信息) throw std::logic_error("answer source scene unavailable");
+    唯一->网.所属语言场景=语言场景.信息->场景节点;
+    // 原问中的场景参数沿用；本次回答的原文范围和词条来自实际来话。
+    for (auto& 项:唯一->网.内容项组) {
+        项.原文范围组.clear();
+        if (auto* 单元=std::get_if<新静态含义单元>(&项.内容);
+            单元 && std::holds_alternative<新特征值谓项>(单元->谓项)) {
+            项.原文范围组.push_back({static_cast<std::int64_t>(来源.来源.原文起点),
+                static_cast<std::int64_t>(来源.来源.原文终点-来源.来源.原文起点)});
+            if (词) 项.所用知识组.push_back(*词);
+        }
+    }
+    const auto 发表=d.语言.保存提问回答(唯一->E,唯一->发送,接收.消息节点,唯一->网,唯一->保护,唯一->来源保护);
+    using P=基础节点组追加状态;
+    if (发表==P::资源失败) 资源();
+    if (发表==P::预期不符) 漂移();
+    if (发表==P::入口拒绝) return {{}, "本次待求项已经改变，保留原来话"};
+    if (发表!=P::已完成) throw std::logic_error("formal answer publication failed");
+    auto 复读=d.语言.读取提问回答(唯一->Q);
+    if (!复读 || 复读->表达需求!=唯一->E || 复读->接收消息!=接收.消息节点 || 复读->发送消息!=唯一->发送)
+        throw std::logic_error("answer association readback mismatch");
+    唯一->网.身份=复读->节点;
+    if (复读->含义!=唯一->网) throw std::logic_error("answer meaning readback mismatch");
+    return {std::move(复读),{}};
+}
+
 概念名称候选保护结果 读入站名称(认知依赖& d,稳定编码 语言,std::string_view 词面) {
     const auto 词=读入站词(d,语言,词面);
     using S=概念名称关系查询状态;
@@ -2930,6 +3122,27 @@ std::optional<接收需求认知观察> 接收需求认知服务::推进一次(s
         const auto& k=固定来源.来源;
         if(stop.stop_requested())throw 推进中断{阶段::停止未完成,"停止前保留已接纳消息"};
         out.被动解释来源=k;
+        进入步骤("读取原问并尝试绑定所求信息");
+        auto 关联=关联所求信息(d,context,固定来源,m,stop);
+        if (关联.回答 || !关联.未决原因.empty()) {
+            if (关联.回答) {
+                out.U=关联.回答->节点;
+                out.S=关联.回答->含义.所属语言场景;
+                out.阶段=阶段::已保存场景信息;
+                out.原因="正式读回同一来话、实际发送与原问的回答关联";
+                (void)记录运行日志(L"回答关联",L"语言所有者读回",
+                    L"E="+std::to_wstring(关联.回答->表达需求.值)+L" M发="+std::to_wstring(关联.回答->发送消息.值)
+                    +L" M答="+std::to_wstring(关联.回答->接收消息.值)+L" A="+std::to_wstring(关联.回答->节点.值));
+            } else {
+                out.阶段=阶段::对象未决;
+                out.原因=std::move(关联.未决原因);
+            }
+            work.观察=out;
+            work.终结=true;
+            if (!提交进度()) return {};
+            保存观察(out);
+            return out;
+        }
         using A=新语言含义采用状态;
         进入步骤("读取或保存正式认知主张");
         auto 认知 = d.语言.读取接收认知主张(k);

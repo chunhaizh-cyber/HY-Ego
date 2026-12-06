@@ -558,6 +558,9 @@ struct 新_任务管理线程类::实现 final {
     std::set<std::uint64_t> 阻塞任务;
     // 只承载可以被新的筹办输入替代的W1/W2来源；其它保护仍在阻塞任务。
     std::set<std::uint64_t> 筹办阻塞任务;
+    // Q -> 本次零动作交接留下的原任务与正式表达需求。邮箱通知只调度读取。
+    std::map<稳定编码,std::pair<稳定编码,稳定编码>> 等待表达补问答案;
+    std::set<稳定编码> 待读取表达补问答案;
     // W0是完整只读快照，不授予执行许可；接受新工作后移出本轮就绪集合。
     std::map<std::uint64_t, 新任务调度材料项> 调度材料;
     bool 已有完整调度材料 = false, 调度待触发 = true;
@@ -3275,7 +3278,7 @@ struct 新_任务管理线程类::实现 final {
         bool 转换已停用 = false;
         bool 补问已组织等待成文 = false;
         bool 补问已交表达任务 = false;
-        std::optional<稳定编码> 待唤起表达任务;
+        std::optional<稳定编码> 待唤起表达任务, 原补问需求, 原表达需求;
         try {
             处理.原工作 = 占用.请求;
             处理.工作结果 = 占用.结果.get();
@@ -3427,6 +3430,8 @@ struct 新_任务管理线程类::实现 final {
                                         throw std::logic_error("field question expression task handoff readback mismatch");
                                     补问已交表达任务=true;
                                     待唤起表达任务 = 交接.表达任务;
+                                    原补问需求 = 当前任务->需求节点;
+                                    原表达需求 = 交接.表达需求;
                                 }
                                 补问已组织等待成文 = 本次补问含义
                                     && r.字段询问->含义组织->状态 == 新表达结构组织状态::已组织;
@@ -3584,6 +3589,11 @@ struct 新_任务管理线程类::实现 final {
                 if (零动作已回筹办 || 零动作定位失效) {
                     // 成文仍停用，避免同一补问立即反复组织；保留任务及其筹办等待。
                     if (零动作已回筹办 && (补问已组织等待成文 || 补问已交表达任务)) 筹办阻塞任务.insert(t);
+                    if (零动作已回筹办 && 原补问需求 && 原表达需求) {
+                        等待表达补问答案.insert_or_assign(*原补问需求,
+                            std::pair{占用.请求.任务节点,*原表达需求});
+                        待读取表达补问答案.insert(*原补问需求);
+                    }
                     for (const auto& w : 活动工作)
                         if (w.请求.种类 == 新任务工作种类::读取任务调度材料)
                             零动作失效调度工作.insert(w.请求.工作编号);
@@ -4983,6 +4993,31 @@ struct 新_任务管理线程类::实现 final {
     }
 
     // 消费后释放锁，回调期间同一 T 的新事件可再登记一次。
+    void 推进表达补问答案() {
+        std::map<稳定编码,std::pair<稳定编码,稳定编码>> 本批;
+        {
+            std::lock_guard 锁(互斥);
+            if (停止 || 停止源.stop_requested()) return;
+            for (const auto Q:待读取表达补问答案)
+                if (auto 等待=等待表达补问答案.find(Q);等待!=等待表达补问答案.end()) 本批.emplace(*等待);
+            待读取表达补问答案.clear();
+        }
+        for (const auto& [Q,定位]:本批) {
+            if (停止源.stop_requested()) return;
+            const auto [T,E]=定位;
+            const auto 状态=任务服务->取得本次补问答案(T,Q,E);
+            using S=新需求操作状态;
+            if (状态!=S::已修改 && 状态!=S::无变化) continue;
+            (void)记录运行日志(L"回答关联",L"原补问任务取得答案",
+                L"T="+std::to_wstring(T.值)+L" Q="+std::to_wstring(Q.值)+L" E="+std::to_wstring(E.值));
+            std::lock_guard 锁(互斥);
+            const auto 等待=等待表达补问答案.find(Q);
+            if (等待==等待表达补问答案.end() || 等待->second!=定位) continue;
+            等待表达补问答案.erase(等待);
+            触发父任务条件复核已加锁(Q,T);
+        }
+    }
+
     void 推进一个表达任务事件() noexcept {
         try {
             稳定编码 T{};
@@ -5050,6 +5085,7 @@ struct 新_任务管理线程类::实现 final {
 #endif
                     };
                     计时(L"推进表达任务事件", [&] { 推进一个表达任务事件(); });
+                    推进表达补问答案();
                     计时(L"处理最终工作通知", [&] { 处理最终工作通知(); });
                     计时(L"推进服务结算来源事件", [&] { 推进服务结算来源事件(); });
                     计时(L"推进依赖就绪换算", [&] { 推进依赖就绪换算(); });
@@ -5432,7 +5468,7 @@ struct 新_任务管理线程类::实现 final {
                     停止源.request_stop(); 停止 = true;
                     continue;
                 }
-                if (!待推进表达任务.empty()) continue;
+                if (!待推进表达任务.empty() || !待读取表达补问答案.empty()) continue;
                 生命周期 = 新任务管理生命周期::等待消息;
                 变化.wait_for(锁, (std::min)(等待时长(配置.资源重试间隔毫秒),
                     等待时长(配置.调度复核间隔毫秒)));
@@ -7027,6 +7063,10 @@ void 新_任务管理线程类::解除自我筹办反馈(const void* 所有者) 
         // ASK-READ-SCENE v0.5 §3.2：问题可能已有答案只提示重读；以问题节点为节点键唤醒补问等答案的结果等待。
         新任务依赖就绪事实 事实;
         事实.节点组.push_back(问题节点);
+        if (实现_->等待表达补问答案.contains(问题节点)) {
+            实现_->待读取表达补问答案.insert(问题节点);
+            实现_->变化.notify_all();
+        }
         实现_->接纳依赖就绪已加锁(事实);
         return 新任务结果状态接收状态::已接收待异步检测;
     } catch (const std::bad_alloc&) {
