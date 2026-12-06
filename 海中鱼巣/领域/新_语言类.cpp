@@ -10272,8 +10272,17 @@ std::optional<std::vector<接收语言陈述项>> 解码接收语言陈述网(co
         }
         return std::vector<接收语言陈述项>{{根.所用知识组.front(),端}};
     }
-    const auto 条件子句 = 是条件 ? 读取接收条件子句引用(网,根) : std::nullopt;
-    if (是条件 && !条件子句) return {};
+    std::map<std::int64_t,接收条件子句引用> 条件子句组;
+    std::set<std::int64_t> 条件否定包装;
+    for (const auto& 项 : 网.内容项组) {
+        const auto* 算子 = std::get_if<新内容算子>(&项.内容);
+        if (!算子 || 算子->种类 != 新内容算子种类::条件) continue;
+        const auto 子句 = 读取接收条件子句引用(网,项);
+        if (!子句) return {};
+        for (const auto& 编号 : 子句->否定节点)
+            if (编号) 条件否定包装.insert(*编号);
+        条件子句组.emplace(项.编号,*子句);
+    }
     const auto 读子项范围 = [&](std::span<const std::int64_t> 引用,
         const 新含义原文范围& 本文) -> std::optional<std::vector<新含义原文范围>> {
         std::vector<新含义原文范围> 范围;
@@ -10292,17 +10301,17 @@ std::optional<std::vector<接收语言陈述项>> 解码接收语言陈述网(co
     std::vector<接收语言陈述项> 结果;
     结果.reserve(网.内容项组.size());
     for (const auto& 项 : 网.内容项组) {
-        if (条件子句 && std::ranges::any_of(条件子句->否定节点,
-            [&](const auto& 编号) { return 编号 == 项.编号; })) continue;
+        if (条件否定包装.contains(项.编号)) continue;
         if (!项.角色映射.empty() || 项.所用知识组.size() != 1
             || !std::ranges::all_of(项.原文范围组,合法范围)) return {};
         const auto 模式 = 项.所用知识组.front();
         const bool 顶层 = 项.编号 == 顶.内容引用;
-        if (顶层 && 条件子句) {
-            if (!项.原文范围组.empty()) return {};
-            auto 范围 = 读子项范围(条件子句->子项,全文);
+        if (const auto 条件子句 = 条件子句组.find(项.编号); 条件子句 != 条件子句组.end()) {
+            if (项.原文范围组.size() != (顶层 ? 0u : 1u)) return {};
+            const auto& 本文 = 顶层 ? 全文 : 项.原文范围组.front();
+            auto 范围 = 读子项范围(条件子句->second.子项,本文);
             if (!范围) return {};
-            结果.push_back({模式,接收条件子句端{*条件子句,std::move(*范围)}});
+            结果.push_back({模式,接收条件子句端{条件子句->second,std::move(*范围)}});
             continue;
         }
         if (const auto* 篇章 = std::get_if<新篇章组合>(&项.内容)) {
