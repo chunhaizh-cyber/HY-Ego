@@ -10153,12 +10153,11 @@ struct 类属与需要条件子项 final {
     bool 类属为前件;
 };
 
-std::optional<类属与需要条件子项> 读取类属与需要条件子项(const 新语言含义网& 网) {
-    if (网.内容项组.size() != 3) return {};
+std::optional<类属与需要条件子项> 读取类属与需要条件子项(
+    const 新语言含义网& 网, const 新含义内容项& 根) {
     const auto 找项 = [&](std::int64_t 编号) -> const 新含义内容项& {
         return *std::ranges::find(网.内容项组,编号,&新含义内容项::编号);
     };
-    const auto& 根 = 找项(网.顶层项组.front().内容引用);
     const auto* 条件 = std::get_if<新内容算子>(&根.内容);
     if (!条件 || 条件->种类 != 新内容算子种类::条件 || 条件->内容引用组.size() != 2
         || !条件->角色组.empty() || !条件->共享角色映射.empty() || 条件->态度种类 || 条件->确认范围
@@ -10251,49 +10250,38 @@ std::optional<std::vector<接收语言陈述项>> 解码接收语言陈述网(co
     };
     std::map<std::int64_t,const 新含义内容项*> 内容索引;
     for (const auto& 项 : 网.内容项组) 内容索引.emplace(项.编号,&项);
-    const auto& 根 = *内容索引.at(顶.内容引用);
-    const auto* 根算子 = std::get_if<新内容算子>(&根.内容);
-    const bool 是条件 = 根算子 && 根算子->种类 == 新内容算子种类::条件;
-    const auto 子项 = 是条件 ? 读取类属与需要条件子项(网) : std::nullopt;
-    if (子项) {
-        if (!根.原文范围组.empty() || 根.所用知识组.size() != 1
-            || !子项->类属->所用知识组.empty() || !子项->需要->所用知识组.empty()) return {};
-        const auto& 类属范围 = 子项->类属->原文范围组;
-        const auto& 需要范围 = 子项->需要->原文范围组;
-        if (类属范围.size() != 2 || 需要范围.size() != 2) return {};
-        接收条件端 端{{},{类属范围[0],类属范围[1],需要范围[0],需要范围[1]},子项->类属为前件};
-        using C = 新指称类别;
-        const std::array 类别{C::存在,C::概念,C::存在,C::存在};
-        for (std::size_t i=0; i<类别.size(); ++i) {
-            const auto* 材料 = std::get_if<新绑定指称>(子项->指称[i]);
-            if (!材料 || 材料->类别 != 类别[i] || 有效(材料->范围概念)
-                || !合法范围(端.原文范围[i])) return {};
-            端.角色材料[i] = *材料;
-        }
-        return std::vector<接收语言陈述项>{{根.所用知识组.front(),端}};
-    }
+    std::map<std::int64_t,类属与需要条件子项> 条件角色组;
     std::map<std::int64_t,接收条件子句引用> 条件子句组;
-    std::set<std::int64_t> 条件否定包装;
+    std::set<std::int64_t> 条件内部项;
     for (const auto& 项 : 网.内容项组) {
         const auto* 算子 = std::get_if<新内容算子>(&项.内容);
         if (!算子 || 算子->种类 != 新内容算子种类::条件) continue;
+        if (const auto 子项 = 读取类属与需要条件子项(网,项)) {
+            if (!子项->类属->所用知识组.empty() || !子项->需要->所用知识组.empty()
+                || !条件内部项.insert(子项->类属->编号).second
+                || !条件内部项.insert(子项->需要->编号).second) return {};
+            条件角色组.emplace(项.编号,*子项);
+            continue;
+        }
         const auto 子句 = 读取接收条件子句引用(网,项);
         if (!子句) return {};
         for (const auto& 编号 : 子句->否定节点)
-            if (编号) 条件否定包装.insert(*编号);
+            if (编号 && !条件内部项.insert(*编号).second) return {};
         条件子句组.emplace(项.编号,*子句);
     }
+    const auto 在本文内 = [&](const 新含义原文范围& 区间, const 新含义原文范围& 本文) {
+        return 合法范围(区间) && 区间.起始 >= 本文.起始
+            && 区间.起始-本文.起始 < 本文.长度
+            && 区间.长度 <= 本文.长度-(区间.起始-本文.起始);
+    };
     const auto 读子项范围 = [&](std::span<const std::int64_t> 引用,
         const 新含义原文范围& 本文) -> std::optional<std::vector<新含义原文范围>> {
         std::vector<新含义原文范围> 范围;
         for (const auto 编号 : 引用) {
             const auto& 子 = *内容索引.at(编号);
-            if (子.原文范围组.empty()) return {};
+            if (子.原文范围组.empty() || 子.所用知识组.size() != 1) return {};
             const auto& 区间 = 子.原文范围组.back();
-            if (!合法范围(区间) || 区间.起始 < 本文.起始
-                || 区间.起始-本文.起始 >= 本文.长度
-                || 区间.长度 > 本文.长度-(区间.起始-本文.起始)
-                || 区间 == 本文) return {};
+            if (!在本文内(区间,本文) || 区间 == 本文) return {};
             范围.push_back(区间);
         }
         return 范围;
@@ -10301,11 +10289,31 @@ std::optional<std::vector<接收语言陈述项>> 解码接收语言陈述网(co
     std::vector<接收语言陈述项> 结果;
     结果.reserve(网.内容项组.size());
     for (const auto& 项 : 网.内容项组) {
-        if (条件否定包装.contains(项.编号)) continue;
+        if (条件内部项.contains(项.编号)) continue;
         if (!项.角色映射.empty() || 项.所用知识组.size() != 1
             || !std::ranges::all_of(项.原文范围组,合法范围)) return {};
         const auto 模式 = 项.所用知识组.front();
         const bool 顶层 = 项.编号 == 顶.内容引用;
+        if (const auto 条件 = 条件角色组.find(项.编号); 条件 != 条件角色组.end()) {
+            if (项.原文范围组.size() != (顶层 ? 0u : 1u)
+                || (顶层 && 网.内容项组.size() != 3)) return {};
+            const auto& 本文 = 顶层 ? 全文 : 项.原文范围组.front();
+            const auto& 子项 = 条件->second;
+            const auto& 类属范围 = 子项.类属->原文范围组;
+            const auto& 需要范围 = 子项.需要->原文范围组;
+            if (类属范围.size() != 2 || 需要范围.size() != 2) return {};
+            接收条件端 端{{},{类属范围[0],类属范围[1],需要范围[0],需要范围[1]},子项.类属为前件};
+            using C = 新指称类别;
+            const std::array 类别{C::存在,C::概念,C::存在,C::存在};
+            for (std::size_t i=0; i<类别.size(); ++i) {
+                const auto* 材料 = std::get_if<新绑定指称>(子项.指称[i]);
+                if (!材料 || 材料->类别 != 类别[i] || 有效(材料->范围概念)
+                    || !在本文内(端.原文范围[i],本文)) return {};
+                端.角色材料[i] = *材料;
+            }
+            结果.push_back({模式,端});
+            continue;
+        }
         if (const auto 条件子句 = 条件子句组.find(项.编号); 条件子句 != 条件子句组.end()) {
             if (项.原文范围组.size() != (顶层 ? 0u : 1u)) return {};
             const auto& 本文 = 顶层 ? 全文 : 项.原文范围组.front();
@@ -10346,7 +10354,10 @@ std::optional<std::vector<接收语言陈述项>> 解码接收语言陈述网(co
 
 bool 核对接收条件文面(const 接收条件端& 端,const 新语言结构概念定义& 定义,
     const 新语言表达模式定义& 模式) {
-    const auto 子项 = 读取类属与需要条件子项(*定义.含义网模板);
+    const auto& 网 = *定义.含义网模板;
+    if (网.内容项组.size() != 3) return false;
+    const auto 根 = std::ranges::find(网.内容项组,网.顶层项组.front().内容引用,&新含义内容项::编号);
+    const auto 子项 = 读取类属与需要条件子项(网,*根);
     if (!子项 || 子项->类属为前件 != 端.类属为前件 || 定义.含义角色组.size() != 端.角色材料.size())
         return false;
     using P = 新语言知识参数角色;
