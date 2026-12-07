@@ -6293,9 +6293,16 @@ static 新语言分界工程状态 初始化普通应用前置来源(新_语言�
         }
         const auto 完成=当前.任务服务.结束表达方法执行(T,X->节点,
             {输出->窗口节点,输出->消息节点},*输出->窗口收件时间);
+        if (完成==O::预期已变化) return P::保护变化需重读;
         if (完成==O::资源失败) throw std::bad_alloc{};
-        if (完成!=O::已结束执行 && 完成!=O::精确重复 && 完成!=O::已修改)
-            throw std::logic_error("expression execution could not close on display receipt");
+        if (完成!=O::已结束执行 && 完成!=O::精确重复 && 完成!=O::已修改) {
+            throw std::logic_error("expression execution could not close on display receipt: status="
+                + std::to_string(static_cast<int>(完成)) + ", task=" + std::to_string(T.值)
+                + ", execution=" + std::to_string(X->节点.值) + ", expression=" + std::to_string(E.值)
+                + ", window=" + std::to_string(输出->窗口节点.值) + ", output=" + std::to_string(输出->消息节点.值)
+                + ", startUtcNs=" + std::to_string(X->开始时间.纳秒)
+                + ", receiptUtcNs=" + std::to_string(输出->窗口收件时间->纳秒));
+        }
 #ifdef HY_EGO_DEBUG_LOG_PARAM_BINDING
         const auto 已结束=当前.任务服务.获取执行实例(X->节点);
         const auto 已完成=当前.任务服务.获取任务(T);
