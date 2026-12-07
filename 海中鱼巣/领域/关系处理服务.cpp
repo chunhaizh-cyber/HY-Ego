@@ -104,6 +104,9 @@ public:
                 return 并入(std::move(r.保护));
             }
             break;
+        case 类型::语言问题:
+        case 类型::消息:
+            throw RS::未支持;
         case 类型::带单位I64:
             if (const auto* V = std::get_if<统一关系带单位I64>(&值)) {
                 if (!有效(V->单位)) throw RS::输入不合法;
@@ -177,6 +180,7 @@ private:
     }
 
     std::vector<参数> 基础候选(选择器 契约, const 参数& 输入, const std::optional<参数>& 目标) {
+        if (契约 == 选择器::语言问题实际答复消息) throw RS::未支持;
         if (契约 == 选择器::存在直接组成) return 组成候选(std::get<稳定编码>(输入));
         if (契约 == 选择器::顶层特征持有) {
             auto r = 存在_.读取存在顶层特征定位保护(std::get<稳定编码>(输入));
@@ -233,6 +237,11 @@ private:
     std::map<稳定编码, 基础联合节点快照> 快照_;
 };
 
+bool 是语言问题实际答复(const 统一关系定义项& 项) {
+    const auto* 体 = std::get_if<统一关系基础体>(&项.定义.体);
+    return 体 && 体->选择器 == 选择器::语言问题实际答复消息;
+}
+
 void 核验正式读据(const std::vector<基础联合节点快照>& 保护) {
     using A = 基础节点组追加状态;
     switch (全局基础数据集.核验联合节点预期(保护)) {
@@ -266,7 +275,7 @@ struct 绑定端点 final {
         if (读.状态 != RS::已读取) return {读.状态};
         关系求值 求值(存在_, 特征_, 读.闭包);
         const auto& d = 求值.定义(使用.定义);
-        if (d.定义.唯一见证位) return {RS::未支持};
+        if (d.定义.唯一见证位 || 是语言问题实际答复(d)) return {RS::未支持};
         if (待补位 && *待补位 != d.输出位) return {RS::未支持};
         const auto 绑定 = 核绑定(求值, d, 使用);
         if (!绑定.源 || (判断 && !绑定.目标)) return {RS::未绑定};
@@ -318,6 +327,7 @@ struct 绑定端点 final {
         关系求值 求值(存在_, 特征_, 读.闭包);
         auto 使用 = 统一关系使用{R, std::move(绑定)};
         const auto& d = 求值.定义(R);
+        if (是语言问题实际答复(d)) return {RS::未支持};
         std::set<std::int64_t> 位置;
         for (const auto& b : 使用.外参) {
             const auto 角色 = std::ranges::find(d.定义.角色,b.逻辑位置,&统一关系角色规格::逻辑位置);

@@ -7030,6 +7030,17 @@ static 新语言分界工程状态 初始化普通应用前置来源(新_语言�
         const auto 取值读回 = 关系登记.读取首批特征取值身份();
         if (!目标域字段.类型根 || !取值登记.身份 || 取值读回.身份 != 取值登记.身份)
             throw std::logic_error("formal question relation or target-domain definition unavailable");
+        using 关系状态 = 统一关系状态;
+        auto 答复登记 = 关系登记.登记语言问题实际答复关系定义(自然语言组织根节点);
+        if (答复登记.状态 == 关系状态::前提已变化)
+            答复登记 = 关系登记.登记语言问题实际答复关系定义(自然语言组织根节点);
+        const auto 答复读回 = 关系登记.读取语言问题实际答复关系定义();
+        if ((答复登记.状态 != 关系状态::已建立 && 答复登记.状态 != 关系状态::已复用)
+            || !答复登记.身份 || 答复读回.状态 != 关系状态::已读取
+            || 答复读回.闭包.size() != 1 || 答复读回.读据.empty()
+            || 答复读回.闭包.front().身份 != *答复登记.身份
+            || 答复读回.闭包.front().输入位 != 0 || 答复读回.闭包.front().输出位 != 1)
+            throw std::logic_error("formal question actual reply relation definition unavailable");
         登记关系补问组织知识(当前.世界事实.语言服务, *目标域字段.类型根, *取值读回.身份);
         {
             auto& 世界=当前.世界事实;

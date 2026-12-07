@@ -353,6 +353,9 @@ namespace {
     if (正式.状态!=S::已读取) return {正式.状态};
     const auto 定义=std::ranges::find(正式.闭包,内容.定义,&统一关系定义项::身份);
     if (定义==正式.闭包.end()) return {S::结构不一致};
+    const auto* 基础 = std::get_if<统一关系基础体>(&定义->定义.体);
+    if (基础 && 基础->选择器 == 统一关系选择器::语言问题实际答复消息)
+        return {S::未支持};
 
     auto 参数=内容.参数组.begin();
     std::vector<统一关系绑定> 外参;
