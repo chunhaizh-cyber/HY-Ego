@@ -60,15 +60,6 @@ private:
 using 语言场景转换内部::解释读取依据;
 using 采集状态=语言场景转换内部::读取状态;
 
-新语言知识候选列表结果 读取解释知识(稳定编码 lang,std::size_t limit,
-    const 新_语言类& service,const 新_词类& words,const 概念_存在类& es,语言解释读取模式 mode) {
-    if(mode==语言解释读取模式::显式额度)return service.枚举语言知识候选(lang,limit,words,es);
-    const auto p=service.读取解释资源保护(lang,words,es);
-    if(p.状态==新语言解释资源保护状态::已读取)return {新语言知识状态::已完成,p.候选知识组};
-    return {p.状态==新语言解释资源保护状态::前提已变化 ? 新语言知识状态::读取漂移:
-        p.状态==新语言解释资源保护状态::资源失败 ? 新语言知识状态::工程未完成:新语言知识状态::引用不可读,{}};
-}
-
 struct 原文标量 final {
     std::vector<std::uint32_t> 码点;
     std::vector<std::size_t> 字节边界{0};

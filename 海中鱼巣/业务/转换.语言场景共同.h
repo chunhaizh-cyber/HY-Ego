@@ -20,7 +20,6 @@ struct 普通名称材料 final {
     std::variant<存在概念信息, 特征概念信息> 目标概念;
 };
 struct 名称读取结果 final { 读取状态 状态; std::vector<普通名称材料> 完整普通名称材料组; };
-struct 知识读取结果 final { 读取状态 状态; std::vector<新语言知识信息> 完整知识组; };
 inline bool 范围相同(解释原文范围 左, 解释原文范围 右) noexcept {
     return 左.起始标量 == 右.起始标量 && 左.结束标量 == 右.结束标量;
 }
@@ -75,9 +74,6 @@ std::string 读取语言场景原文范围(const 原文映射&, 解释原文范�
     解释读取依据* = nullptr);
 名称读取结果 读取概念当前名称完整(稳定编码, 稳定编码,
     const 新_词类&, const 概念_名称关系类&, const 概念_存在类&, const 概念_特征类&);
-知识读取结果 读取语言场景基础知识完整(稳定编码, std::size_t,
-    const 新_语言类&, const 新_词类&, const 概念_存在类&,
-    语言解释读取模式 = 语言解释读取模式::显式额度);
 读取状态 核验语言场景命名来源(const 原文映射&, const std::vector<命名来源项>&,
     稳定编码, const 新_词类&, const 概念_名称关系类&);
 bool 是S01结构(const 新语言知识信息& 知识);
