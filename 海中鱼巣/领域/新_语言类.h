@@ -837,6 +837,7 @@ struct 新原所求项答复信息 final {
     std::string 原文;
     std::optional<std::int64_t> 指明原整数;
     新原所求项答复状态 保存状态 = 新原所求项答复状态::待确认;
+    std::optional<稳定编码> 发送;
 };
 struct 新原所求项答复结果 final {
     新原所求项答复状态 状态=新原所求项答复状态::输入拒绝;
@@ -1091,6 +1092,10 @@ public:
         std::span<const 基础联合节点快照> 成文读据);
     新场景期望问留档结果 读取正式场景期望问留档(稳定编码 场景或原条目) const;
     bool 是登记的原文分界问题(稳定编码) const;
+    static std::string_view 读取短答词面(std::string_view 正文) noexcept;
+    static std::optional<std::int64_t> 读取无单位整数答语(std::string_view 词面);
+    新原所求项答复结果 保存正式整数所求答复(稳定编码 发送, 稳定编码 回复, 稳定编码 语言,
+        const std::vector<基础联合节点快照>& 候选保护, const 基础只读预期& 传输保护);
     新原所求项答复结果 按原消息读取整数答复(稳定编码 M) const;
     std::optional<稳定编码> 补全说话者场景期望值(稳定编码 M,稳定编码 自我);
     新正式整数补问答复结果 读取已补场景期望值(稳定编码 场景需求) const;
