@@ -562,9 +562,13 @@ struct 新_任务管理线程类::实现 final {
     std::set<std::uint64_t> 阻塞任务;
     // 只承载可以被新的筹办输入替代的W1/W2来源；其它保护仍在阻塞任务。
     std::set<std::uint64_t> 筹办阻塞任务;
-    // Q -> 本次零动作交接留下的原任务与正式表达需求。邮箱通知只调度读取。
-    std::map<稳定编码,std::pair<稳定编码,稳定编码>> 等待表达补问答案;
-    std::set<稳定编码> 待读取表达补问答案;
+    struct 表达补问等待 final {
+        稳定编码 任务;
+        稳定编码 表达需求;
+        std::optional<std::chrono::steady_clock::time_point> 下次读取;
+    };
+    // Q -> 原任务与正式表达需求。没有读取时点时由原 Q 的通知唤醒。
+    std::map<稳定编码,表达补问等待> 等待表达补问答案;
     // W0是完整只读快照，不授予执行许可；接受新工作后移出本轮就绪集合。
     std::map<std::uint64_t, 新任务调度材料项> 调度材料;
     bool 已有完整调度材料 = false, 调度待触发 = true;
@@ -3595,8 +3599,8 @@ struct 新_任务管理线程类::实现 final {
                     if (零动作已回筹办 && (补问已组织等待成文 || 补问已交表达任务)) 筹办阻塞任务.insert(t);
                     if (零动作已回筹办 && 原补问需求 && 原表达需求) {
                         等待表达补问答案.insert_or_assign(*原补问需求,
-                            std::pair{占用.请求.任务节点,*原表达需求});
-                        待读取表达补问答案.insert(*原补问需求);
+                            表达补问等待{占用.请求.任务节点,*原表达需求,
+                                std::chrono::steady_clock::time_point::min()});
                     }
                     for (const auto& w : 活动工作)
                         if (w.请求.种类 == 新任务工作种类::读取任务调度材料)
@@ -5006,29 +5010,51 @@ struct 新_任务管理线程类::实现 final {
         }
     }
 
-    // 消费后释放锁，回调期间同一 T 的新事件可再登记一次。
+    auto 查找已到期表达补问答案已加锁() {
+        const auto 此刻 = std::chrono::steady_clock::now();
+        return std::ranges::find_if(等待表达补问答案,[此刻](const auto& 项) {
+            const auto& 时点 = 项.second.下次读取;
+            return 时点 && *时点 <= 此刻;
+        });
+    }
+
     void 推进表达补问答案() {
-        std::map<稳定编码,std::pair<稳定编码,稳定编码>> 本批;
+        稳定编码 Q{}, T{}, E{};
         {
             std::lock_guard 锁(互斥);
             if (停止 || 停止源.stop_requested()) return;
-            for (const auto Q:待读取表达补问答案)
-                if (auto 等待=等待表达补问答案.find(Q);等待!=等待表达补问答案.end()) 本批.emplace(*等待);
-            待读取表达补问答案.clear();
+            const auto 等待 = 查找已到期表达补问答案已加锁();
+            if (等待 == 等待表达补问答案.end()) return;
+            Q = 等待->first;
+            T = 等待->second.任务;
+            E = 等待->second.表达需求;
+            等待->second.下次读取.reset();
         }
-        for (const auto& [Q,定位]:本批) {
-            if (停止源.stop_requested()) return;
-            const auto [T,E]=定位;
-            const auto 状态=任务服务->取得本次补问答案(T,Q,E);
-            using S=新需求操作状态;
-            if (状态!=S::已修改 && 状态!=S::无变化) continue;
+        if (停止源.stop_requested()) return;
+        const auto 状态 = 任务服务->取得本次补问答案(T,Q,E);
+        using S = 新需求操作状态;
+        {
+            std::lock_guard 锁(互斥);
+            const auto 等待 = 等待表达补问答案.find(Q);
+            if (等待 == 等待表达补问答案.end() || 等待->second.任务 != T || 等待->second.表达需求 != E)
+                return;
+            if (状态 != S::已修改 && 状态 != S::无变化) {
+                auto& 下次读取 = 等待->second.下次读取;
+                // 锁外读回期间到达的通知已标记立即复核。
+                if ((状态 == S::资源失败 || 状态 == S::前提已变化) && !下次读取
+                    && !停止 && !停止源.stop_requested()) {
+                    下次读取 = std::chrono::steady_clock::now() + 等待时长(配置.资源重试间隔毫秒);
+                }
+                return;
+            }
+            触发父任务条件复核已加锁(Q,T);
+            等待表达补问答案.erase(等待);
+        }
+        try {
             (void)记录运行日志(L"回答关联",L"原补问任务取得答案",
                 L"T="+std::to_wstring(T.值)+L" Q="+std::to_wstring(Q.值)+L" E="+std::to_wstring(E.值));
-            std::lock_guard 锁(互斥);
-            const auto 等待=等待表达补问答案.find(Q);
-            if (等待==等待表达补问答案.end() || 等待->second!=定位) continue;
-            等待表达补问答案.erase(等待);
-            触发父任务条件复核已加锁(Q,T);
+        } catch (...) {
+            // 已交付的补问答案不依赖运行观察。
         }
     }
 
@@ -5492,7 +5518,7 @@ struct 新_任务管理线程类::实现 final {
                     continue;
                 }
                 if (查找已到期表达任务事件已加锁() != 待推进表达任务.end()
-                    || !待读取表达补问答案.empty()) continue;
+                    || 查找已到期表达补问答案已加锁() != 等待表达补问答案.end()) continue;
                 生命周期 = 新任务管理生命周期::等待消息;
                 变化.wait_for(锁, (std::min)(等待时长(配置.资源重试间隔毫秒),
                     等待时长(配置.调度复核间隔毫秒)));
@@ -7086,12 +7112,13 @@ void 新_任务管理线程类::解除自我筹办反馈(const void* 所有者) 
         if (实现_->停止 || 实现_->已完成)
             return 新任务结果状态接收状态::已停止接收;
         // ASK-READ-SCENE v0.5 §3.2：问题可能已有答案只提示重读；以问题节点为节点键唤醒补问等答案的结果等待。
-        新任务依赖就绪事实 事实;
-        事实.节点组.push_back(问题节点);
-        if (实现_->等待表达补问答案.contains(问题节点)) {
-            实现_->待读取表达补问答案.insert(问题节点);
+        const auto 等待 = 实现_->等待表达补问答案.find(问题节点);
+        if (等待 != 实现_->等待表达补问答案.end()) {
+            等待->second.下次读取 = std::chrono::steady_clock::time_point::min();
             实现_->变化.notify_all();
         }
+        新任务依赖就绪事实 事实;
+        事实.节点组.push_back(问题节点);
         实现_->接纳依赖就绪已加锁(事实);
         return 新任务结果状态接收状态::已接收待异步检测;
     } catch (const std::bad_alloc&) {

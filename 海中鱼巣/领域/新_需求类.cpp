@@ -2045,6 +2045,7 @@ bool 答案值相同(const 新问题答案信息& a,const 新问题答案信息&
 }
 新需求操作状态 新_需求类::取得表达补问答案(稳定编码 Qn,稳定编码 E) noexcept {
     using S=新需求操作状态;
+    using R=新需求目标定义核验状态;
     try {
         if (!接收认知语言读取接口_) throw std::logic_error("demand owner language reader not installed");
         const auto 答复=接收认知语言读取接口_->读取提问回答(Qn);
@@ -2054,8 +2055,9 @@ bool 答案值相同(const 新问题答案信息& a,const 新问题答案信息&
         const auto* 字段=表达 ? std::get_if<正式表达信息字段>(&表达->表达对象) : nullptr;
         if (!字段 || 表达->来源关联.触发需求节点!=Qn) return S::入口拒绝;
         std::lock_guard 锁(新需求互斥);
-        const auto Q=读取需求治理信息(Qn);
-        if (!Q || !是补问需求形状(*Q)) return S::前提已变化;
+        const auto Q=读取当前需求治理信息(Qn);
+        if (!Q) return S::需求不存在;
+        if (!是补问需求形状(*Q)) return S::入口拒绝;
         const auto& 位置=*Q->完整目标->目标.引用内容定位;
         if (位置.引用需求节点!=字段->定位.信息节点 || 位置.正式内容路径!=字段->定位.正式内容路径)
             return S::入口拒绝;
@@ -2065,20 +2067,29 @@ bool 答案值相同(const 新问题答案信息& a,const 新问题答案信息&
         请求.预期联合节点组=答复->完整保护;
         const auto 现场=全局基础数据集.查询节点组完整结构({Qn});
         if (现场.状态==基础结构操作状态::资源失败) return S::资源失败;
-        if (现场.状态!=基础结构操作状态::已完成 || 现场.节点组.size()!=1 || !现场.节点组.front().快照
-            || 读取需求治理信息(Qn)!=Q || !并需求保护(请求.预期联合节点组,{*现场.节点组.front().快照}))
+        要求需求物理(现场.状态==基础结构操作状态::已完成 && 现场.节点组.size()==1
+            && 现场.节点组.front().查询节点==Qn);
+        if (!现场.节点组.front().快照) return S::需求不存在;
+        if (读取当前需求治理信息(Qn)!=Q || !并需求保护(请求.预期联合节点组,{*现场.节点组.front().快照}))
             return S::前提已变化;
         请求.追加字段组.push_back({Qn,补问答案信息字段,本次.答案信息});
         请求.追加字段组.push_back({Qn,补问答案来源字段,基础值{static_cast<std::int64_t>(本次.来源)}});
         const auto P=全局基础数据集.原子追加节点组(请求);
-        if (P.状态==基础节点组追加状态::预期不符) return S::前提已变化;
+        if (P.状态==基础节点组追加状态::预期不符 || P.状态==基础节点组追加状态::节点不存在)
+            return S::前提已变化;
         if (P.状态==基础节点组追加状态::资源失败) return S::资源失败;
         要求需求物理(P.状态==基础节点组追加状态::已完成);
-        const auto 回读=读取需求治理信息(Qn);
+        const auto 回读=读取当前需求治理信息(Qn);
         要求需求物理(回读 && 回读->补问答案==本次);
         return S::已修改;
     } catch (const std::bad_alloc&) {return S::资源失败;}
     catch (const std::length_error&) {return S::资源失败;}
+    catch (R 状态) {
+        if (状态==R::资源失败) return S::资源失败;
+        if (状态==R::前提已变化) return S::前提已变化;
+        if (状态==R::依赖未就绪) return S::目标内容依赖未就绪;
+        工程异常终止(HY_EGO_WIDEN(__FILE__),__LINE__,L"取得表达补问答案",L"补问需求定义核验失败");
+    }
     catch (const std::exception& e) {
         工程异常终止(HY_EGO_WIDEN(__FILE__),__LINE__,L"取得表达补问答案",L"正式回答写入补问需求失败",e.what());
     } catch (...) {
