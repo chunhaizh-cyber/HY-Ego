@@ -3900,7 +3900,8 @@ bool 读结构布尔(知识读取现场& s, 稳定编码 id, 结构键 k) {
     return 知识状态::已完成;
 }
 知识状态 复核结构词准备已加锁(const 结构快照& 原,
-    const std::vector<语言知识词端点快照>& 词, std::vector<稳定编码>& 受阻, std::string& 诊断) {
+    const std::vector<语言知识词端点快照>& 词, std::vector<稳定编码>& 受阻, std::string& 诊断,
+    std::vector<基础联合节点快照>* 联合 = nullptr) {
     (void)受阻;
     结构快照 all = 原;
     for (const auto& p : 词) {
@@ -3910,7 +3911,7 @@ bool 读结构布尔(知识读取现场& s, 稳定编码 id, 结构键 k) {
         }
         all[p.信息.节点] = p.结构;
     }
-    const auto s = 核结构闭包(all);
+    const auto s = 核结构闭包(all, 联合);
     if (s != 知识状态::已完成) 诊断 = "完整结构或正式词端点已漂移";
     return s;
 }
@@ -4599,6 +4600,43 @@ std::vector<稳定编码> 查结构反向(知识读取现场& s, 稳定编码 ta
     }
     return ids;
 }
+知识状态 核表达模式全集(稳定编码 语言, std::vector<稳定编码>& 发现源,
+    const std::vector<基础联合节点快照>& 联合) {
+    std::map<稳定编码, const 基础节点结构*> 结构组;
+    const 基础联合节点快照* 语言快照 = nullptr;
+    for (const auto& 节点 : 联合) {
+        const auto 编码 = 节点.结构.节点.编码;
+        if (!结构组.emplace(编码, &节点.结构).second) return 知识状态::内部不一致;
+        if (编码 == 语言) 语言快照 = &节点;
+    }
+    if (!语言快照) return 知识状态::内部不一致;
+
+    const auto 语言键 = 知识键(结构键::表达模式语言);
+    std::map<稳定编码, const 基础字段关系*> 成员;
+    for (const auto& 入向 : 语言快照->入向字段组) {
+        if (入向.字段节点 != 语言键) continue;
+        const auto* 目标 = std::get_if<稳定编码>(&入向.内容);
+        if (!有效(入向.编码) || !有效(入向.所属节点) || !目标 || *目标 != 语言
+            || !成员.emplace(入向.所属节点, &入向).second) return 知识状态::内部不一致;
+    }
+    // 用过滤前的成员比较入向全集，空集也依赖语种节点自己的联合读回。
+    std::sort(发现源.begin(), 发现源.end());
+    if (发现源.size() != 成员.size() || !std::equal(发现源.begin(), 发现源.end(), 成员.begin(),
+        [](稳定编码 源, const auto& 成员项) { return 源 == 成员项.first; })) return 知识状态::读取漂移;
+
+    for (const auto& [源, 入向] : 成员) {
+        const auto 节点 = 结构组.find(源);
+        if (节点 == 结构组.end()) return 知识状态::内部不一致;
+        const 基础字段关系* 引用 = nullptr;
+        for (const auto& 字段 : 节点->second->字段组) {
+            if (字段.字段节点 != 语言键) continue;
+            if (引用 || 字段 != *入向) return 知识状态::内部不一致;
+            引用 = &字段;
+        }
+        if (!引用) return 知识状态::内部不一致;
+    }
+    return 知识状态::已完成;
+}
 void 核模式语法已加锁(知识读取现场& s, 稳定编码 language,
     const std::string& version, const 新语言表达模式定义& 模式, const 新语言结构概念定义& 结构,
     std::vector<新语言可执行语法约束>* 可执行) {
@@ -5071,16 +5109,20 @@ std::vector<新语言结构对应行> 派生集对应行(const 新语言结构�
     if (r.状态 == 知识状态::已完成) r.信息 = std::move(info);
     return r;
 }
-新语言表达模式列表结果 新_语言类::枚举全部表达模式(稳定编码 lang, const 新_词类& service, bool 仅含义网模板) const {
+新语言表达模式列表结果 新_语言类::枚举全部表达模式(稳定编码 lang, const 新_词类& service,
+    bool 仅含义网模板, std::vector<基础联合节点快照>* 完整保护) const try {
+    if (完整保护) 完整保护->clear();
     新语言表达模式列表结果 r; if (!有效(lang)) return r;
     结构快照 raw;
+    std::vector<稳定编码> 发现源;
     {
         std::lock_guard lock(新语言互斥); r.状态 = 知识模式状态已加锁();
         if (r.状态 != 知识状态::已完成) return r;
         if (!读取语言信息(lang)) { r.状态 = 知识状态::引用不可读; return r; }
         知识读取现场 s; (void)s.节点(lang);
         std::set<std::tuple<std::string, std::string, 稳定编码>> keys;
-        for (auto id : 查结构反向(s, lang, 结构键::表达模式语言)) {
+        发现源 = 查结构反向(s, lang, 结构键::表达模式语言);
+        for (auto id : 发现源) {
             if (仅含义网模板) {
                 const auto 结构 = s.引用(id, 结构键::表达模式结构概念);
                 const auto 布局 = s.原始值<std::int64_t>(结构, 结构键::结构概念布局格式);
@@ -5102,10 +5144,22 @@ std::vector<新语言结构对应行> 派生集对应行(const 新语言结构�
     std::vector<语言知识词端点快照> words; std::string diag;
     r.状态 = 核模式词(r.信息组, service, words, diag);
     if (r.状态 == 知识状态::已完成) {
-        std::lock_guard lock(新语言互斥); r.状态 = 复核结构词准备已加锁(raw, words, r.受阻节点组, diag);
+        std::vector<基础联合节点快照> 联合;
+        std::lock_guard lock(新语言互斥);
+        r.状态 = 复核结构词准备已加锁(raw, words, r.受阻节点组, diag, 完整保护 ? &联合 : nullptr);
+        if (完整保护 && r.状态 == 知识状态::已完成) {
+            r.状态 = 核表达模式全集(lang, 发现源, 联合);
+            if (r.状态 == 知识状态::已完成) 完整保护->swap(联合);
+        }
     }
     if (r.状态 != 知识状态::已完成) r.信息组.clear();
     return r;
+} catch (const std::bad_alloc&) {
+    if (!完整保护) throw;
+    return {知识状态::工程未完成, {}, {}};
+} catch (const std::length_error&) {
+    if (!完整保护) throw;
+    return {知识状态::工程未完成, {}, {}};
 }
 新语言表达模式列表结果 新_语言类::枚举表达模式(稳定编码 lang, std::size_t max, const 新_词类& words) const {
     if (max == 0) return {};
