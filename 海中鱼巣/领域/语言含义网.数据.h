@@ -296,6 +296,12 @@ inline bool 是普通双子句篇章(const 新语言含义网& 网, const 新含
         && !读取内联并列归类(网,项) && !读取内联转折否定归类(网,项);
 }
 
+inline bool 是双分支条件算子(const 新含义内容项& 项) noexcept {
+    const auto* 条件 = std::get_if<新内容算子>(&项.内容);
+    return 条件 && 条件->种类 == 新内容算子种类::条件 && 条件->内容引用组.size() == 2
+        && 条件->内容引用组.front() != 条件->内容引用组.back();
+}
+
 struct 新认知内嵌类属真值成员 final {
     const 新含义内容项* 根;
     const 新含义内容项* 知道项;
