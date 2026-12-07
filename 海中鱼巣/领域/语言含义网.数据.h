@@ -240,6 +240,50 @@ struct 新语言含义网 final {
     friend bool operator==(const 新语言含义网&,const 新语言含义网&)=default;
 };
 
+struct 新认知内嵌类属真值成员 final {
+    const 新含义内容项* 根;
+    const 新含义内容项* 知道项;
+    const 新含义内容项* 类属项;
+    const 新表达指称* 持有者;
+    const 新表达指称* 内层主体;
+    const 新表达指称* 类属;
+    bool 外层否定;
+};
+
+inline std::optional<新认知内嵌类属真值成员> 读取认知内嵌类属真值(const 新语言含义网& 网) {
+    if (网.顶层项组.size() != 1 || 网.顶层项组.front().表达用途 != 新表达用途::陈述) return {};
+    const auto 读项 = [&](std::int64_t 编号) -> const 新含义内容项* {
+        const auto 项 = std::ranges::find(网.内容项组,编号,&新含义内容项::编号);
+        return 项 == 网.内容项组.end() || !项->角色映射.empty() ? nullptr : &*项;
+    };
+    const auto 读一元算子 = [](const 新含义内容项* 项) -> const 新内容算子* {
+        const auto* 算子 = 项 ? std::get_if<新内容算子>(&项->内容) : nullptr;
+        return 算子 && 算子->内容引用组.size() == 1 && 算子->共享角色映射.empty()
+            && !算子->量化方式 && !算子->数量值域 ? 算子 : nullptr;
+    };
+    const auto* 根 = 读项(网.顶层项组.front().内容引用);
+    const auto* 知道项 = 根;
+    const auto* 知道 = 读一元算子(知道项);
+    if (!知道) return {};
+    const bool 否定 = 知道->种类 == 新内容算子种类::否定;
+    if (网.内容项组.size() != (否定 ? 4u : 3u)) return {};
+    if (否定) {
+        if (!知道->角色组.empty() || 知道->态度种类 || 知道->确认范围) return {};
+        知道项 = 读项(知道->内容引用组.front());
+        知道 = 读一元算子(知道项);
+    }
+    if (!知道 || 知道->种类 != 新内容算子种类::态度 || 知道->态度种类 != 新态度种类::知道
+        || 知道->确认范围 || 知道->角色组.size() != 1 || 知道->角色组.front().名称 != "持有者") return {};
+    const auto* 疑问 = 读一元算子(读项(知道->内容引用组.front()));
+    if (!疑问 || 疑问->种类 != 新内容算子种类::态度 || 疑问->态度种类 != 新态度种类::询问
+        || 疑问->确认范围 != 新确认范围::真值 || !疑问->角色组.empty()) return {};
+    const auto* 类属项 = 读项(疑问->内容引用组.front());
+    const auto* 静态 = 类属项 ? std::get_if<新静态含义单元>(&类属项->内容) : nullptr;
+    const auto* 类属 = 静态 ? std::get_if<新概念归属谓项>(&静态->谓项) : nullptr;
+    if (!类属 || 静态->时间 || 静态->范围) return {};
+    return 新认知内嵌类属真值成员{根,知道项,类属项,&知道->角色组.front().指称,&静态->主体,&类属->概念,否定};
+}
+
 // 数据结构自身的不变式，header-only，供模板预检与具体实例共用；不读写owner。
 inline void 核验含义网结构(const 新语言含义网& 网,bool 模板=false) {
     const auto 要求=[](bool 条件){if(!条件)throw std::logic_error("含义网结构不合法");};
