@@ -3185,7 +3185,22 @@ struct 准确需求文面 final {
     新语言结构概念定义 结构;
 };
 
-std::vector<准确需求文面> 读取准确需求文面(认知依赖& d,稳定编码 语言,
+const 新状态变化含义* 读需要方向事件(const 新语言含义网& 网) {
+    if (网.顶层项组.size()!=1 || 网.顶层项组.front().表达用途!=新表达用途::陈述) return nullptr;
+    const auto 根=std::ranges::find(网.内容项组,网.顶层项组.front().内容引用,&新含义内容项::编号);
+    const auto* 态度=根==网.内容项组.end() ? nullptr : std::get_if<新内容算子>(&根->内容);
+    if (!态度 || 态度->种类!=新内容算子种类::态度 || 态度->态度种类!=新态度种类::需要
+        || 态度->内容引用组.size()!=1) return nullptr;
+    const auto 子=std::ranges::find(网.内容项组,态度->内容引用组.front(),&新含义内容项::编号);
+    const auto* 事件=子==网.内容项组.end() ? nullptr : std::get_if<新事件含义单元>(&子->内容);
+    if (!事件 || 事件->动作发生 || 事件->关联主张 || !事件->状态变化) return nullptr;
+    const auto& 变化=*事件->状态变化;
+    if (变化.前值 || 变化.时间 || !变化.后值或方向
+        || !std::holds_alternative<新表达方向>(*变化.后值或方向)) return nullptr;
+    return &变化;
+}
+
+std::vector<准确需求文面> 读取完整需求文面(认知依赖& d,稳定编码 语言,bool 方向需求,
     std::vector<基础联合节点快照>& 保护,std::stop_token 停止) {
     using K = 新语言知识状态;
     const auto 核状态=[](K 状态) {
@@ -3206,11 +3221,13 @@ std::vector<准确需求文面> 读取准确需求文面(认知依赖& d,稳定�
         if (!结构.信息) throw std::logic_error("formal demand expression structure missing");
         const auto& 定义=结构.信息->定义;
         if (定义.种类!=新语言结构信息种类::需求 || 定义.细目!=新语言结构目的细目::陈述
-            || !定义.含义网模板 || 定义.含义角色组.size()!=4) continue;
-        const std::array 角色{入站角色::主体,入站角色::目标存在,入站角色::特征类型,入站角色::特征值};
-        if (!std::ranges::all_of(角色,[&](auto 参数) {
+            || !定义.含义网模板 || 定义.含义角色组.size()!=(方向需求 ? 3u : 4u)) continue;
+        const std::array 共用角色{入站角色::主体,入站角色::目标存在,入站角色::特征类型};
+        const auto 角色唯一=[&](入站角色 参数) {
             return std::ranges::count(定义.含义角色组,参数,&新语言结构含义角色::参数角色)==1;
-        })) continue;
+        };
+        if (!std::ranges::all_of(共用角色,角色唯一)) continue;
+        if (方向需求 ? !读需要方向事件(*定义.含义网模板) : !角色唯一(入站角色::特征值)) continue;
         const auto 复读=d.语言.获取表达模式(模式.节点,d.词);
         核状态(复读.状态);
         if (!复读.信息 || 复读.信息->定义!=模式.定义
@@ -3224,17 +3241,20 @@ std::vector<准确需求文面> 读取准确需求文面(认知依赖& d,稳定�
     return 结果;
 }
 
-正式强类型角色取材 准确需求绑定(入站角色 角色,稳定编码 H,稳定编码 E,
-    const 新类型化表达值& 值) {
+正式强类型角色取材 完整需求绑定(入站角色 角色,稳定编码 H,稳定编码 E,稳定编码 类型,
+    const std::optional<新类型化表达值>& 值) {
     using C = 新语言知识角色类别;
     using X = 新指称类别;
     switch (角色) {
     case 入站角色::主体: return {C::存在,新绑定指称{X::存在,H}};
     case 入站角色::目标存在: return {C::存在,新绑定指称{X::存在,E}};
-    case 入站角色::特征类型: return {C::正式特征类型,新绑定指称{X::特征类型,值.类型}};
-    case 入站角色::特征值: return {C::I64标量,值};
-    default: throw std::logic_error("unexpected exact demand role");
+    case 入站角色::特征类型: return {C::正式特征类型,新绑定指称{X::特征类型,类型}};
+    case 入站角色::特征值:
+        if (值) return {C::I64标量,*值};
+        break;
+    default: break;
     }
+    throw std::logic_error("unexpected complete demand role");
 }
 
 std::optional<std::string> 读取需求成文名称(认知依赖& d,稳定编码 语言,稳定编码 概念,
@@ -3257,22 +3277,28 @@ std::optional<std::string> 读取需求成文名称(认知依赖& d,稳定编码
     return 词面;
 }
 
-正式模板成文结果 成文准确需求(认知依赖& d,稳定编码 语言,稳定编码 场景,
+正式模板成文结果 成文完整需求(认知依赖& d,稳定编码 语言,稳定编码 场景,
     const 语言图交互上下文& 交互,const 新完整被认知需求成文读回& D,
     std::vector<基础联合节点快照>& 保护,std::stop_token 停止) {
     using S = 表达模式匹配状态;
-    const auto 组=读取准确需求文面(d,语言,保护,停止);
+    const auto 组=读取完整需求文面(d,语言,D.方向.has_value(),保护,停止);
     std::vector<正式含义模式视图> 成文模式;
     for (const auto& 项 : 组) {
-        if (项.结构.种子标识!="SC-入站需求-准确值") continue;
+        if (D.方向) {
+            const auto* 变化=读需要方向事件(*项.结构.含义网模板);
+            if (!变化 || std::get<新表达方向>(*变化->后值或方向)!=*D.方向) continue;
+        } else if (项.结构.种子标识!="SC-入站需求-准确值") {
+            continue;
+        }
         成文模式.push_back({项.模式,*项.结构.含义网模板,项.结构.含义角色组});
     }
     if (成文模式.empty()) return {S::含义未支持};
     const auto& 首=成文模式.front();
-    const 新类型化表达值 目标值{D.特征类型,D.单位,D.准确值};
+    std::optional<新类型化表达值> 目标值;
+    if (!D.方向) 目标值=新类型化表达值{D.特征类型,D.单位,D.准确值};
     正式模板角色取材组 取材;
     for (const auto& 角色 : 首.角色组)
-        取材.emplace(角色.局部编号,准确需求绑定(角色.参数角色,D.说话者,D.目标存在,目标值));
+        取材.emplace(角色.局部编号,完整需求绑定(角色.参数角色,D.说话者,D.目标存在,D.特征类型,目标值));
     const 关系概念类 登记;
     const 关系处理服务 关系(登记,d.存在,d.特征);
     std::vector<基础联合节点快照> 关系保护;
@@ -3298,9 +3324,8 @@ std::optional<std::string> 读取需求成文名称(认知依赖& d,稳定编码
             }
         }
     }
-    const auto 单位词面 = 成文带单位整数(d,语言,D.单位,D.准确值,保护);
-    if (!单位词面) return {S::含义未支持};
-    const auto& 值词面 = 单位词面->正文;
+    const auto 单位词面 = D.方向 ? std::nullopt : 成文带单位整数(d,语言,D.单位,D.准确值,保护);
+    if (!D.方向 && !单位词面) return {S::含义未支持};
 
     const auto 角色成文=[&](const 新语言结构含义角色& 声明,
         const 正式成文角色材料& 材料) -> std::optional<std::string> {
@@ -3308,7 +3333,7 @@ std::optional<std::string> 读取需求成文名称(认知依赖& d,稳定编码
         if (!指称) return {};
         if (声明.参数角色==入站角色::特征值) {
             const auto* 值=std::get_if<新类型化表达值>(指称);
-            return 值 && *值==目标值 ? std::optional{值词面} : std::nullopt;
+            return 值 && *值==目标值 && 单位词面 ? std::optional{单位词面->正文} : std::nullopt;
         }
         const auto* 绑定=std::get_if<新绑定指称>(指称);
         if (!绑定 || 有效(绑定->范围概念)) return {};
@@ -3331,8 +3356,24 @@ std::optional<std::string> 读取需求成文名称(认知依赖& d,稳定编码
     auto 成文=按正式含义模板成文并回读(*网,成文模式,角色成文,[&](std::string_view 正文) {
         const auto 原角色=读取重述原角色(d,交互.接收消息M,新外设消息方向::接收);
         if (原角色.说话者!=交互.说话者H || 原角色.受话者!=交互.受话者E) 漂移();
+        const auto 回读组=读取完整需求文面(d,语言,D.方向.has_value(),保护,停止);
+        if (D.方向) {
+            std::vector<正式含义模式视图> 读模式;
+            for (const auto& 项 : 回读组)
+                读模式.push_back({项.模式,*项.结构.含义网模板,项.结构.含义角色组});
+            bool 多义=false;
+            接收专名读取器 专名(d,交互.现实范围根,停止);
+            const auto 取角色=[&](const 新语言结构含义角色& 声明,std::optional<std::string_view> 字面,
+                std::span<const 新含义原文范围> 范围) {
+                return 读取陈述角色(d,语言,专名,保护,多义,声明,字面,范围,原角色.说话者,原角色.受话者);
+            };
+            auto 结果=解释正式含义网文本(正文,读模式,取角色,场景,&关系,停止,0,true);
+            if (多义 && 结果.状态==S::已完成) return 正式含义文本解释结果{S::含义未支持};
+            for (const auto& 候选 : 结果.候选组) 并保护(保护,候选.关系读据);
+            核验重述预期(全局基础数据集.核验只读预期(原角色.证据预期));
+            return 结果;
+        }
         正式含义文本解释结果 结果;
-        const auto 回读组=读取准确需求文面(d,语言,保护,停止);
         for (const auto& 项 : 回读组) {
             const std::array 读模式{正式含义模式视图{项.模式,*项.结构.含义网模板,项.结构.含义角色组}};
             for (const auto& 语段 : 匹配整句结构槽(正文,项.模式,项.结构,停止)) {
@@ -3349,7 +3390,7 @@ std::optional<std::string> 读取需求成文名称(认知依赖& d,稳定编码
                     std::span<const 新含义原文范围>) -> std::optional<正式强类型角色取材> {
                     const auto 槽=语段.find(声明.参数角色);
                     if (槽==语段.end() || 字面!=槽->second) return {};
-                    return 准确需求绑定(声明.参数角色,*原角色.说话者,*材料.E,*材料.绑定值);
+                    return 完整需求绑定(声明.参数角色,*原角色.说话者,*材料.E,*材料.C,材料.绑定值);
                 };
                 auto 读=解释正式含义网文本(正文,读模式,取角色,场景,&关系,停止,0,true);
                 if (读.状态==S::额度不足 || 读.状态==S::前提变化 || 读.状态==S::停止) return 读;
@@ -3364,9 +3405,9 @@ std::optional<std::string> 读取需求成文名称(认知依赖& d,稳定编码
         核验重述预期(全局基础数据集.核验只读预期(原角色.证据预期));
         return 结果;
     },停止);
-    if (成文.状态==S::已完成) {
+    if (成文.状态==S::已完成 && 单位词面) {
         if (读取重述单位词(d,语言,D.单位)!=单位词面->词条) 漂移();
-        const auto 反读=读取显式带单位整数(d,语言,值词面);
+        const auto 反读=读取显式带单位整数(d,语言,单位词面->正文);
         if (!反读 || 反读->单位!=D.单位 || 反读->词条!=单位词面->词条 || 反读->值!=D.准确值) 漂移();
         并保护(保护,反读->保护);
     }
@@ -3426,8 +3467,6 @@ namespace {
     const auto& 完整=*D.完整目标;
     const auto& 目标=完整.目标;
     const auto FT=目标.目标特征类型概念节点;
-    const auto VD=*目标.目标值域概念节点;
-    const auto RC=*目标.目标比较关系概念节点;
     const auto 核内容=[&](std::uint32_t 槽,正式内容值种类 种类,const 正式内容准确值& 值) {
         const auto 根=读取重述字段根(d,槽,保护);
         const auto 项=std::ranges::find(投影.直接内容组,根,&正式直接内容项::特征类型);
@@ -3446,7 +3485,21 @@ namespace {
     if (对象项->内容.状态!=正式内容值状态::已知 || 对象项->内容.值!=正式内容准确值{完整.目标存在节点})
         throw std::logic_error("complete demand target does not match governance evidence");
     核内容(需求目标FT,C::概念引用,FT);
-    核内容(需求目标形式,C::I64数值,static_cast<std::int64_t>(新需求目标形式::值));
+    核内容(需求目标形式,C::I64数值,static_cast<std::int64_t>(目标.目标形式));
+    if (目标.目标形式==新需求目标形式::变化方向) {
+        const auto 方向=*目标.目标变化方向;
+        核内容(目标方向,C::I64数值,static_cast<std::int64_t>(方向));
+        新完整被认知需求成文读回 输出{D.节点,D.首次接收认知来源->键.接收消息节点,
+            D.首次接收认知来源->采用含义节点,D.需求主体存在节点,受话者,完整.目标存在节点,FT};
+        switch (方向) {
+        case 新需求变化方向::增加: 输出.方向=新表达方向::增加; break;
+        case 新需求变化方向::减少: 输出.方向=新表达方向::减少; break;
+        default: throw std::logic_error("complete demand direction invalid");
+        }
+        return 输出;
+    }
+    const auto VD=*目标.目标值域概念节点;
+    const auto RC=*目标.目标比较关系概念节点;
     核内容(目标域,C::概念引用,VD);
     核内容(目标比较,C::概念引用,RC);
 
@@ -3479,7 +3532,7 @@ namespace {
         D.需求主体存在节点,受话者,完整.目标存在节点,FT,VD,RC,*类型.定义.单位,区间->front().下界};
 }
 
-void 核同准确需求含义(const 新语言含义网& 网,const 新完整被认知需求成文读回& D,新态度种类 预期态度) {
+void 核同完整需求含义(const 新语言含义网& 网,const 新完整被认知需求成文读回& D,新态度种类 预期态度) {
     const auto 找=[&](std::int64_t 编号) -> const 新含义内容项& {
         const auto 项=std::ranges::find(网.内容项组,编号,&新含义内容项::编号);
         if (项==网.内容项组.end()) throw std::logic_error("exact demand meaning content missing");
@@ -3492,6 +3545,15 @@ void 核同准确需求含义(const 新语言含义网& 网,const 新完整被�
         || 态度->角色组.front().名称!="持有者" || 态度->内容引用组.size()!=1)
         throw std::logic_error("exact demand meaning attitude inconsistent");
     const auto* H=std::get_if<新绑定指称>(&态度->角色组.front().指称);
+    if (D.方向) {
+        const auto* 变化=读需要方向事件(网);
+        const auto* E=变化 ? std::get_if<新绑定指称>(&变化->对象) : nullptr;
+        if (!H || H->类别!=新指称类别::存在 || H->节点!=D.说话者
+            || !E || E->类别!=新指称类别::存在 || E->节点!=D.目标存在 || 变化->特征类型!=D.特征类型
+            || std::get<新表达方向>(*变化->后值或方向)!=*D.方向)
+            throw std::logic_error("direction demand meaning differs from complete demand");
+        return;
+    }
     const auto* 关系=std::get_if<新关系含义单元>(&找(态度->内容引用组.front()).内容);
     const auto 取值=关系 ? 读取特征取值外参(*关系) : std::nullopt;
     const auto* 值=取值 ? std::get_if<新类型化表达值>(&取值->值->取值) : nullptr;
@@ -3515,8 +3577,8 @@ void 核同准确需求含义(const 新语言含义网& 网,const 新完整被�
     const auto& 答复=答案.信息->答复;
     const auto Q=答案.信息->补问需求;
     const auto E=答复.表达需求;
-    const auto 值域栏=读取重述字段根(d,先天特征类型槽::目标域,保护);
-    const 正式内容引用定位 预期{D.需求,{值域栏}};
+    const auto 被问栏=读取重述字段根(d,D.方向 ? 先天特征类型槽::目标方向 : 先天特征类型槽::目标域,保护);
+    const 正式内容引用定位 预期{D.需求,{被问栏}};
     const auto Q投影=读取重述需求投影(d,Q,根,保护);
     const auto 问=d.需求.读取需求治理信息(Q);
     if (!问) 漂移();
@@ -3546,7 +3608,29 @@ void 核同准确需求含义(const 新语言含义网& 网,const 新完整被�
         || Send.消息.对应输出消息节点!=Send.对应待发输出->消息节点
         || (Reply.消息.回应消息节点 && Reply.消息.回应消息节点!=Send.消息.对应输出消息节点))
         throw std::logic_error("adopted answer lacks the original sent window and role evidence");
-    核同准确需求含义(答复.含义,D,新态度种类::期望);
+    if (D.方向) {
+        const auto 定义=d.存在概念.读取先天需求任务方法概念();
+        if (定义.状态==正式结构操作状态::前提已变化) 漂移();
+        if (定义.状态!=正式结构操作状态::已读取 || !定义.信息) 等待重述材料();
+        const auto& 支持=定义.信息->子类与支持定义;
+        const auto 范围=std::ranges::find_if(支持,[](const auto& 项){return 项.first==414;});
+        if (范围==支持.end()) 等待重述材料();
+        const auto& 内容=答复.含义.内容项组;
+        const auto* 单元=内容.size()==1 ? std::get_if<新静态含义单元>(&内容.front().内容) : nullptr;
+        const auto* 主体=单元 ? std::get_if<新绑定指称>(&单元->主体) : nullptr;
+        const auto* 谓项=单元 ? std::get_if<新特征值谓项>(&单元->谓项) : nullptr;
+        const auto* 类型=谓项 ? std::get_if<新绑定指称>(&谓项->特征类型) : nullptr;
+        const auto* 值=谓项 ? std::get_if<新类型化表达值>(&谓项->值) : nullptr;
+        const auto* 成员=值 ? std::get_if<std::int64_t>(&值->准确值) : nullptr;
+        const auto 方向成员=*D.方向==新表达方向::增加 ? 新需求变化方向::增加 : 新需求变化方向::减少;
+        if (!主体 || 主体->类别!=新指称类别::需求 || 主体->节点!=D.需求
+            || !类型 || 类型->类别!=新指称类别::特征类型 || 类型->节点!=被问栏
+            || !值 || 值->类型!=范围->second || 有效(值->单位) || !成员
+            || *成员!=static_cast<std::int64_t>(方向成员))
+            throw std::logic_error("adopted direction answer differs from the original demand");
+    } else {
+        核同完整需求含义(答复.含义,D,新态度种类::期望);
+    }
     并保护(保护,答复.完整保护);
     发送保护=Send.证据预期;
     回复保护=Reply.证据预期;
@@ -3568,8 +3652,14 @@ void 核同准确需求含义(const 新语言含义网& 网,const 新完整被�
             || D.首次接收认知来源->键!=来源 || D.需求主体存在节点!=交互.说话者H) return {S::输入拒绝};
         if (D.首次主体来源 || !D.完整目标) return {S::未支持};
         const auto& 目标=D.完整目标->目标;
-        if (目标.目标形式!=新需求目标形式::值 || 目标.取值位置!=特征取值位置::当前值
-            || 目标.引用内容定位 || !目标.目标值域概念节点 || !目标.目标比较关系概念节点) return {S::未支持};
+        if (目标.取值位置!=特征取值位置::当前值 || 目标.引用内容定位) return {S::未支持};
+        if (目标.目标形式==新需求目标形式::变化方向) {
+            if (!目标.目标变化方向 || !D.目标形式内容来源 || 目标.目标值域概念节点
+                || 目标.目标比较关系概念节点) return {S::未支持};
+        } else if (目标.目标形式!=新需求目标形式::值
+            || !目标.目标值域概念节点 || !目标.目标比较关系概念节点) {
+            return {S::未支持};
+        }
 
         const auto 原角色=读取重述原角色(d,来源.接收消息节点,新外设消息方向::接收);
         if (原角色.说话者!=交互.说话者H || 原角色.受话者!=交互.受话者E) return {S::输入拒绝};
@@ -3601,7 +3691,7 @@ void 核同准确需求含义(const 新语言含义网& 网,const 新完整被�
         基础只读预期 发送保护,回复保护;
         if (D.目标形式内容来源)
             输出.答复=读取重述答复(d,*D.目标形式内容来源,根,输出,原角色,保护,发送保护,回复保护);
-        auto 成文=成文准确需求(d,原含义.信息->语言,原场景.信息->场景节点,交互,输出,保护,停止);
+        auto 成文=成文完整需求(d,原含义.信息->语言,原场景.信息->场景节点,交互,输出,保护,停止);
         using M = 表达模式匹配状态;
         if (成文.状态==M::停止) 检查认知停止(停止);
         if (成文.状态==M::额度不足) 资源();
@@ -3609,7 +3699,7 @@ void 核同准确需求含义(const 新语言含义网& 网,const 新完整被�
         if (成文.状态!=M::已完成) return {S::材料未就绪};
         if (!成文.独立回读 || 成文.正文.empty()) throw std::logic_error("complete demand preview lacks independent reading");
 
-        核同准确需求含义(成文.独立回读->含义网,输出,新态度种类::需要);
+        核同完整需求含义(成文.独立回读->含义网,输出,新态度种类::需要);
         const auto 最后资格=读取重述资格(d,原D,交互.说话者H);
         if (最后资格.信息->需求!=D) 漂移();
         并保护(保护,最后资格.完整保护);

@@ -2359,21 +2359,51 @@ public:
         const auto 持有者角色 = std::ranges::find(态度->角色组, "持有者", &新含义具名角色::名称);
         const auto* 持有者 = 持有者角色 == 态度->角色组.end()
             ? nullptr : std::get_if<新绑定指称>(&持有者角色->指称);
-        const auto& 关系项 = 读项(态度->内容引用组.front());
-        const auto* 关系 = std::get_if<新关系含义单元>(&关系项.内容);
-        const auto 外参 = 关系 ? 读取特征取值外参(*关系) : std::nullopt;
-        const auto* 值 = 外参 ? std::get_if<新类型化表达值>(&外参->值->取值) : nullptr;
-        const auto* 准确值 = 值 ? std::get_if<std::int64_t>(&值->准确值) : nullptr;
-        if (!持有者 || 持有者->类别 != 新指称类别::存在 || 持有者->节点 != 成文.说话者
-            || !关系 || !有效(关系->定义) || !外参 || !值 || !准确值
-            || 外参->对象->节点 != 成文.目标存在 || 外参->类型->节点 != 成文.特征类型
-            || 值->单位 != 成文.单位 || *准确值 != 成文.准确值)
-            throw std::logic_error("demand preview readback relation invalid");
+        if (!持有者 || 持有者->类别 != 新指称类别::存在 || 持有者->节点 != 成文.说话者)
+            throw std::logic_error("demand preview holder invalid");
+        const auto& 子项 = 读项(态度->内容引用组.front());
+        稳定编码 读回对象, 读回类型;
+        std::string 目标附加, 读回关系, 读回载荷;
+        if (成文.方向) {
+            const auto* 事件 = std::get_if<新事件含义单元>(&子项.内容);
+            const auto* 变化 = 事件 && 事件->状态变化 ? &*事件->状态变化 : nullptr;
+            const auto* 对象 = 变化 ? std::get_if<新绑定指称>(&变化->对象) : nullptr;
+            const auto* 方向 = 变化 && 变化->后值或方向 ? std::get_if<新表达方向>(&*变化->后值或方向) : nullptr;
+            if (!对象 || 对象->类别 != 新指称类别::存在 || 对象->节点 != 成文.目标存在
+                || 变化->特征类型 != 成文.特征类型 || !方向 || *方向 != 成文.方向
+                || 变化->前值 || 变化->时间 || 事件->动作发生 || 事件->关联主张)
+                throw std::logic_error("demand preview readback direction invalid");
+            读回对象 = 对象->节点;
+            读回类型 = 变化->特征类型;
+            const auto 方向词面 = 控制JSON字符串(*方向 == 新表达方向::增加 ? "增加" : "减少");
+            目标附加 = ",\"valueDomain\":null,\"comparison\":null,\"unit\":null,\"lower\":null,\"upper\":null,\"direction\":" + 方向词面;
+            读回关系 = ",\"relation\":null";
+            读回载荷 = ",\"unit\":null,\"value\":null,\"direction\":" + 方向词面;
+        } else {
+            const auto* 关系 = std::get_if<新关系含义单元>(&子项.内容);
+            const auto 外参 = 关系 ? 读取特征取值外参(*关系) : std::nullopt;
+            const auto* 值 = 外参 ? std::get_if<新类型化表达值>(&外参->值->取值) : nullptr;
+            const auto* 准确值 = 值 ? std::get_if<std::int64_t>(&值->准确值) : nullptr;
+            if (!关系 || !有效(关系->定义) || !外参 || !值 || !准确值
+                || 外参->对象->节点 != 成文.目标存在 || 外参->类型->节点 != 成文.特征类型
+                || 值->单位 != 成文.单位 || *准确值 != 成文.准确值)
+                throw std::logic_error("demand preview readback relation invalid");
+            if (!有效(成文.值域) || !有效(成文.比较) || !有效(成文.单位))
+                throw std::logic_error("demand preview target material missing");
+            读回对象 = 外参->对象->节点;
+            读回类型 = 外参->类型->节点;
+            const auto 单点 = 控制JSON字符串(std::to_string(成文.准确值));
+            目标附加 = ",\"valueDomain\":" + 控制编码(成文.值域)
+                + ",\"comparison\":" + 控制编码(成文.比较) + ",\"unit\":" + 控制编码(成文.单位)
+                + ",\"lower\":" + 单点 + ",\"upper\":" + 单点;
+            读回关系 = ",\"relation\":" + 控制编码(关系->定义);
+            读回载荷 = ",\"unit\":" + 控制编码(值->单位) + ",\"value\":" + 控制JSON字符串(std::to_string(*准确值));
+        }
 
         const auto 正文长度 = std::ranges::count_if(成文.正文,
             [](unsigned char 字节) { return (字节 & 0xc0) != 0x80; });
         std::string 范围 = "[";
-        for (const auto* 项 : {&根, &关系项}) {
+        for (const auto* 项 : {&根, &子项}) {
             for (const auto& 来源 : 项->原文范围组) {
                 if (来源.起始 < 0 || 来源.长度 <= 0 || 来源.起始 > 正文长度
                     || 来源.长度 > 正文长度 - 来源.起始)
@@ -2396,19 +2426,13 @@ public:
                 + ",\"send\":" + 控制编码(A.发送消息) + ",\"reply\":" + 控制编码(A.答复消息)
                 + ",\"adoption\":" + 控制编码(A.采用答复) + "}";
         }
-        if (!有效(成文.值域) || !有效(成文.比较) || !有效(成文.单位))
-            throw std::logic_error("demand preview target material missing");
-        const auto 单点 = 控制JSON字符串(std::to_string(成文.准确值));
         return "{\"status\":\"ready\",\"demand\":" + 控制编码(成文.需求) + ",\"message\":" + 控制编码(成文.原消息)
             + ",\"meaning\":" + 控制编码(成文.原含义) + ",\"speaker\":" + 控制编码(成文.说话者)
             + ",\"recipient\":" + 控制编码(成文.受话者) + ",\"target\":{\"existence\":" + 控制编码(成文.目标存在)
-            + ",\"featureType\":" + 控制编码(成文.特征类型) + ",\"valueDomain\":" + 控制编码(成文.值域)
-            + ",\"comparison\":" + 控制编码(成文.比较) + ",\"unit\":" + 控制编码(成文.单位)
-            + ",\"lower\":" + 单点 + ",\"upper\":" + 单点 + "},\"answer\":" + 答复
+            + ",\"featureType\":" + 控制编码(成文.特征类型) + 目标附加 + "},\"answer\":" + 答复
             + ",\"expression\":" + 控制JSON字符串(成文.正文, 停止_) + ",\"readback\":{\"mode\":" + 控制编码(成文.解释模式)
-            + ",\"relation\":" + 控制编码(关系->定义) + ",\"holder\":" + 控制编码(持有者->节点)
-            + ",\"existence\":" + 控制编码(外参->对象->节点) + ",\"featureType\":" + 控制编码(外参->类型->节点)
-            + ",\"unit\":" + 控制编码(值->单位) + ",\"value\":" + 控制JSON字符串(std::to_string(*准确值))
+            + 读回关系 + ",\"holder\":" + 控制编码(持有者->节点)
+            + ",\"existence\":" + 控制编码(读回对象) + ",\"featureType\":" + 控制编码(读回类型) + 读回载荷
             + ",\"attitude\":" + 控制JSON字符串("需要") + ",\"ranges\":" + 范围 + "}}";
     }
 
