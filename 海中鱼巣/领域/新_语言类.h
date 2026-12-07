@@ -842,6 +842,7 @@ struct 新原所求项答复信息 final {
 struct 新原所求项答复结果 final {
     新原所求项答复状态 状态=新原所求项答复状态::输入拒绝;
     std::optional<新原所求项答复信息> 信息;
+    std::optional<稳定编码> 本次已发表身份{};
 };
 
 enum class 新正式整数补问答复状态 : std::uint8_t {
