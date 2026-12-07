@@ -10577,7 +10577,20 @@ struct 接收归类端 final {
     稳定编码 主体, 类属;
     std::array<新含义原文范围,2> 原文范围;
     新含义原文范围 本文;
+    std::optional<std::int64_t> 否定所引类属;
 };
+
+const 新含义内容项* 读取否定归类子项(const 新语言含义网& 网, const 新含义内容项& 根) {
+    const auto* 否定 = std::get_if<新内容算子>(&根.内容);
+    if (!否定 || 否定->种类 != 新内容算子种类::否定 || 否定->内容引用组.size() != 1
+        || !否定->角色组.empty() || !否定->共享角色映射.empty() || !根.角色映射.empty()
+        || 否定->态度种类 || 否定->确认范围 || 否定->量化方式 || 否定->数量值域) return nullptr;
+    const auto 叶 = std::ranges::find(网.内容项组,否定->内容引用组.front(),&新含义内容项::编号);
+    if (叶 == 网.内容项组.end() || !叶->角色映射.empty()) return nullptr;
+    const auto* 归类 = std::get_if<新静态含义单元>(&叶->内容);
+    if (!归类 || 归类->时间 || 归类->范围 || !std::holds_alternative<新概念归属谓项>(归类->谓项)) return nullptr;
+    return &*叶;
+}
 
 struct 接收篇章端 final {
     新篇章组合种类 种类;
@@ -10692,9 +10705,14 @@ bool 是中性句组(const 接收语言陈述项& 项) {
     return 篇章 && 篇章->种类 == 新篇章组合种类::文本顺序;
 }
 
+bool 是否定归类陈述(const 接收语言陈述项& 项) {
+    const auto* 端 = std::get_if<接收归类端>(&项.内容);
+    return 端 && 端->否定所引类属.has_value();
+}
+
 bool 需复核结构化陈述(const 接收语言陈述项& 项) {
     return std::holds_alternative<接收动作端>(项.内容)
-        || std::holds_alternative<接收共享主体归类端>(项.内容) || 是中性句组(项);
+        || std::holds_alternative<接收共享主体归类端>(项.内容) || 是中性句组(项) || 是否定归类陈述(项);
 }
 
 std::optional<std::vector<接收语言陈述项>> 解码接收语言陈述网(const 新接收统一含义& 采用) {
@@ -10730,6 +10748,12 @@ std::optional<std::vector<接收语言陈述项>> 解码接收语言陈述网(co
             for (const auto* 叶 : *叶组)
                 if (直接引用次数.at(叶->编号) != 1 || !内部项.insert(叶->编号).second) return {};
             内联归类组.emplace(项.编号,*叶组);
+        }
+        if (项.所用知识组.size() == 1) {
+            if (const auto* 叶 = 读取否定归类子项(网,项)) {
+                if (直接引用次数.at(叶->编号) != 1 || !叶->所用知识组.empty()
+                    || !内部项.insert(叶->编号).second) return {};
+            }
         }
         const auto* 算子 = std::get_if<新内容算子>(&项.内容);
         if (!算子 || 算子->种类 != 新内容算子种类::条件) continue;
@@ -10858,24 +10882,25 @@ std::optional<std::vector<接收语言陈述项>> 解码接收语言陈述网(co
             结果.push_back({模式,接收动作端{动作.动作概念,主体->节点,目标->节点,动作.方式,范围,本文},项.编号});
             continue;
         }
-        const auto* 静态 = std::get_if<新静态含义单元>(&项.内容);
-        if (!静态 || 静态->时间 || 静态->范围
-            || 项.原文范围组.size() != (顶层 ? 2u : 3u)) return {};
-        const auto& A = 项.原文范围组[0];
-        const auto& B = 项.原文范围组[1];
-        if (A.起始 >= B.起始 || A.长度 > B.起始 - A.起始) return {};
-        if (!顶层) {
-            const auto& 子句 = 项.原文范围组[2];
-            if (子句.起始 > A.起始) return {};
-            const auto 右项偏移 = B.起始-子句.起始;
-            if (右项偏移 > 子句.长度 || B.长度 > 子句.长度-右项偏移) return {};
-        }
+        const auto* 否定子项 = 读取否定归类子项(网,项);
+        const auto& 类属项 = 否定子项 ? *否定子项 : 项;
+        const auto* 静态 = std::get_if<新静态含义单元>(&类属项.内容);
+        if (!静态 || 静态->时间 || 静态->范围) return {};
+        if (否定子项) {
+            if (项.原文范围组.size() != (顶层 ? 0u : 1u) || 类属项.原文范围组.size() != 2
+                || (顶层 && (网.顶层项组.size() != 1 || 网.内容项组.size() != 2))) return {};
+        } else if (项.原文范围组.size() != (顶层 ? 2u : 3u)) return {};
+        const auto& 本文 = 顶层 ? 全文 : 项.原文范围组.back();
+        const auto& A = 类属项.原文范围组[0];
+        const auto& B = 类属项.原文范围组[1];
+        if (!在本文内(A,本文) || !在本文内(B,本文) || A.起始 >= B.起始 || A.长度 > B.起始 - A.起始) return {};
         const auto* 主体 = std::get_if<新绑定指称>(&静态->主体);
         const auto* 归属 = std::get_if<新概念归属谓项>(&静态->谓项);
         const auto* 类属 = 归属 ? std::get_if<新绑定指称>(&归属->概念) : nullptr;
         if (!主体 || !类属 || 主体->类别 != 新指称类别::存在 || 类属->类别 != 新指称类别::概念
             || 主体->节点 == 类属->节点 || 有效(主体->范围概念) || 有效(类属->范围概念)) return {};
-        结果.push_back({模式,接收归类端{主体->节点,类属->节点,{A,B},顶层 ? 全文 : 项.原文范围组.back()},项.编号});
+        结果.push_back({模式,接收归类端{主体->节点,类属->节点,{A,B},本文,
+            否定子项 ? std::optional{否定子项->编号} : std::nullopt},项.编号});
     }
     return 结果;
 }
@@ -12139,8 +12164,32 @@ bool 新_语言类::是正式接收统一含义节点(稳定编码 U) const {
         if (const auto* 端 = std::get_if<接收归类端>(&项.内容)) {
             using R = 新语言知识参数角色;
             const auto& 定义 = 结构.信息->定义;
-            if (定义.种类 != 新语言结构信息种类::归类 || 定义.细目 != 新语言结构目的细目::陈述)
+            const auto 结构种类 = 端->否定所引类属 ? 新语言结构信息种类::否定归类 : 新语言结构信息种类::归类;
+            if (定义.种类 != 结构种类 || 定义.细目 != 新语言结构目的细目::陈述)
                 return 采用状态::输入拒绝;
+            if (端->否定所引类属) {
+                if (!定义.含义网模板 || 定义.含义角色组.size() != 2) return 采用状态::输入拒绝;
+                const auto& 模板 = *定义.含义网模板;
+                if (模板.顶层项组.size() != 1 || 模板.顶层项组.front().表达用途 != 新表达用途::陈述
+                    || 模板.内容项组.size() != 2) return 采用状态::输入拒绝;
+                const auto 根 = std::ranges::find(模板.内容项组,模板.顶层项组.front().内容引用,&新含义内容项::编号);
+                const auto* 叶 = 根 == 模板.内容项组.end() ? nullptr : 读取否定归类子项(模板,*根);
+                if (!叶) return 采用状态::输入拒绝;
+                const auto& 归类 = std::get<新静态含义单元>(叶->内容);
+                const auto 核模板角色 = [&](const 新表达指称& 指称, R 参数) {
+                    const auto* 局部 = std::get_if<新模板局部指称>(&指称);
+                    if (!局部) return false;
+                    const auto 声明 = std::ranges::find(定义.含义角色组,局部->局部角色,&新语言结构含义角色::局部编号);
+                    return 声明 != 定义.含义角色组.end() && !声明->可选 && 声明->参数角色 == 参数;
+                };
+                if (!核模板角色(归类.主体,R::主体)
+                    || !核模板角色(std::get<新概念归属谓项>(归类.谓项).概念,R::归类概念)) return 采用状态::输入拒绝;
+                const auto& 组成 = 模式.信息->定义.组成项组;
+                if (组成.empty()) return 采用状态::输入拒绝;
+                const bool 仅子句 = 组成.back().种类 == 新语言表达组成种类::模式槽位;
+                const bool 顶层 = 项.编号 == 采用.网.顶层项组.front().内容引用;
+                if (仅子句 == 顶层) return 采用状态::输入拒绝;
+            }
             const auto 字面 = 读取接收正式槽词面(端->原文范围,端->本文,std::array{R::主体,R::归类概念},
                 定义,模式.信息->定义,原文);
             if (!字面 || !核验接收存在词面(端->主体,角色,读名称((*字面)[0]),
@@ -12517,6 +12566,7 @@ bool 新_语言类::是正式接收统一含义节点(稳定编码 U) const {
             const auto* 事件 = std::get_if<新事件含义单元>(&项.内容);
             const auto* 篇章 = std::get_if<新篇章组合>(&项.内容);
             return (事件 && 事件->动作发生) || (篇章 && 篇章->种类 == 新篇章组合种类::文本顺序)
+                || (项.所用知识组.size() == 1 && 读取否定归类子项(网,项))
                 || 读取内联并列归类(网,项).has_value();
         })) return 结果;
         const auto 角色 = 读取正式消息角色(来源.接收消息节点,新外设消息方向::接收);
@@ -12609,7 +12659,9 @@ bool 新_语言类::是正式接收统一含义节点(稳定编码 U) const {
             : 陈述概念 ? 入站统一种类::语言陈述 : 入站统一种类::需求;
         const bool 复核正式语言 = 疑问 || 准确值 || 认知 || 场景调整
             || (陈述 && std::ranges::any_of(*陈述,需复核结构化陈述));
-        const bool 中性句组 = 陈述 && std::ranges::any_of(*陈述,是中性句组);
+        const bool 需要完整模式读据 = 陈述 && std::ranges::any_of(*陈述,[](const auto& 项) {
+            return 是中性句组(项) || 是否定归类陈述(项);
+        });
         const auto 同次采用 = [&](const 新接收统一含义& 已有) {
             auto 网 = 已有.网;
             网.身份.reset();
@@ -12698,19 +12750,19 @@ bool 新_语言类::是正式接收统一含义节点(稳定编码 U) const {
                 : 核验接收结构化陈述(采用,*角色.信息,关系读据);
             if (状态 != 采用状态::已采用) return {状态};
         }
-        if (中性句组 && 首次采用) {
-            if (!词) throw std::logic_error("formal sentence group word provider unavailable");
+        if (需要完整模式读据 && 首次采用) {
+            if (!词) throw std::logic_error("formal statement word provider unavailable");
             std::vector<基础联合节点快照> 当前全集;
             const auto 当前模式 = 枚举全部表达模式(采用.语言,*词,true,&当前全集);
             if (当前模式.状态 == 知识状态::读取漂移) return {采用状态::前提已变化};
             if (当前模式.状态 == 知识状态::工程未完成 || 当前模式.状态 == 知识状态::额度不足)
                 return {采用状态::资源失败};
             if (当前模式.状态 != 知识状态::已完成 || 当前全集.empty())
-                throw std::logic_error("formal sentence group mode catalog unavailable");
+                throw std::logic_error("formal statement mode catalog unavailable");
             const auto 编码 = [](const 基础联合节点快照& 快照) { return 快照.结构.节点.编码; };
             const auto 原语种 = std::ranges::find(解释读据,采用.语言,编码);
             const auto 现语种 = std::ranges::find(当前全集,采用.语言,编码);
-            if (现语种 == 当前全集.end()) throw std::logic_error("formal sentence group catalog omitted its language");
+            if (现语种 == 当前全集.end()) throw std::logic_error("formal statement catalog omitted its language");
             if (原语种 == 解释读据.end()) return {采用状态::输入拒绝};
             if (!同采用联合(*原语种,*现语种)) return {采用状态::前提已变化};
             for (const auto& 快照 : 当前全集) {
@@ -12848,7 +12900,7 @@ bool 新_语言类::是正式接收统一含义节点(稳定编码 U) const {
             return 已有;
         }
         if(查采用源已加锁(来源)) return {采用状态::来源冲突};
-        if ((场景调整 || 中性句组) && !首次采用) return {采用状态::前提已变化};
+        if ((场景调整 || 需要完整模式读据) && !首次采用) return {采用状态::前提已变化};
         if(待决) {
             auto 原材料=读取接收统一含义已加锁(来源,true);
             if(原材料.待决材料) return 原材料;

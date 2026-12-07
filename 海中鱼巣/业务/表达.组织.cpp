@@ -948,8 +948,16 @@ std::vector<std::int64_t> 取字节对应标量(std::string_view 正文) {
             }
         }
         const auto 是组内单项 = [](const 新语言含义网& 网) {
-            if (网.顶层项组.size() != 1 || 网.顶层项组.front().表达用途 != 新表达用途::陈述
-                || 网.内容项组.size() != 1) return false;
+            if (网.顶层项组.size() != 1 || 网.顶层项组.front().表达用途 != 新表达用途::陈述) return false;
+            if (网.内容项组.size() == 2) {
+                const auto 根 = std::ranges::find(网.内容项组,网.顶层项组.front().内容引用,&新含义内容项::编号);
+                const auto* 否定 = 根 == 网.内容项组.end() ? nullptr : std::get_if<新内容算子>(&根->内容);
+                if (!否定 || 否定->种类 != 新内容算子种类::否定 || 否定->内容引用组.size() != 1) return false;
+                const auto 叶 = std::ranges::find(网.内容项组,否定->内容引用组.front(),&新含义内容项::编号);
+                const auto* 归类 = 叶 == 网.内容项组.end() ? nullptr : std::get_if<新静态含义单元>(&叶->内容);
+                return 归类 && !归类->时间 && !归类->范围 && std::holds_alternative<新概念归属谓项>(归类->谓项);
+            }
+            if (网.内容项组.size() != 1) return false;
             const auto& 内容 = 网.内容项组.front().内容;
             if (const auto* 归类 = std::get_if<新静态含义单元>(&内容))
                 return std::holds_alternative<新概念归属谓项>(归类->谓项);
