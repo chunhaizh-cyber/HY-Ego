@@ -12335,6 +12335,7 @@ bool 新_语言类::是正式接收统一含义节点(稳定编码 U) const {
                 句组单项.insert(子项->编号);
             } else if (std::holds_alternative<接收动作端>(子项->内容)
                 || 是普通双子句篇章(*子项)
+                || 是条件陈述(*子项)
                 || std::holds_alternative<接收内联转折否定归类端>(子项->内容)
                 || std::holds_alternative<接收共享主体归类端>(子项->内容)) {
                 句组单项.insert(子项->编号);

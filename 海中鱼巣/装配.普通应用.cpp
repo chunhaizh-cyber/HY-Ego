@@ -1673,6 +1673,24 @@ public:
                     +",\"items\":["+控制计数(算子->内容引用组.front())+"]";
                 if (!项.所用知识组.empty()) 内容+=",\"knowledge\":"+控制编码(项.所用知识组.front());
             } else if (const auto* 算子=std::get_if<新内容算子>(&项.内容);
+                算子 && 算子->种类 == 新内容算子种类::态度 && 算子->态度种类 == 新态度种类::需要
+                && 算子->内容引用组.empty() && 算子->角色组.size() == 2) {
+                const auto 读存在角色 = [&](std::string_view 名称) -> const 新绑定指称* {
+                    const auto 角色 = std::ranges::find(算子->角色组,名称,&新含义具名角色::名称);
+                    if (角色 == 算子->角色组.end()) return nullptr;
+                    const auto* 绑定 = std::get_if<新绑定指称>(&角色->指称);
+                    if (!绑定 || 绑定->类别 != 新指称类别::存在 || !有效(绑定->节点) || 有效(绑定->范围概念))
+                        return nullptr;
+                    return 绑定;
+                };
+                const auto* 持有者 = 读存在角色("持有者");
+                const auto* 目标 = 读存在角色("目标存在");
+                if (持有者 && 目标) {
+                    内容 = "\"kind\":\"need\",\"holder\":"+指称JSON(*持有者)
+                        +",\"target\":"+指称JSON(*目标)+",\"items\":[]";
+                    if (!项.所用知识组.empty()) 内容+=",\"knowledge\":"+控制编码(项.所用知识组.front());
+                }
+            } else if (const auto* 算子=std::get_if<新内容算子>(&项.内容);
                 算子 && (算子->种类 == 新内容算子种类::条件 || 算子->种类 == 新内容算子种类::否定)) {
                 std::string 子项="[";
                 for (const auto 编号 : 算子->内容引用组) {
