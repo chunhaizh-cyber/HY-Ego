@@ -62,6 +62,7 @@ struct 正式含义模式视图 final {
     bool 仅子句 = false;
     bool 仅全文 = false;
     新句号闭合句组文面 句组文面 = 新句号闭合句组文面::非本类;
+    bool 有界句组理解 = false;
 };
 表达模式匹配结果 匹配正式含义模式(std::string_view, const 正式含义模式视图&,
     bool 忽略横向间隔, std::stop_token);

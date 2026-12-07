@@ -964,6 +964,11 @@ std::vector<std::int64_t> 取字节对应标量(std::string_view 正文) {
             const auto* 动作 = std::get_if<新事件含义单元>(&内容);
             return 动作 && 动作->动作发生 && !动作->状态变化 && !动作->关联主张;
         };
+        const auto 是句号子句 = [&](稳定编码 模式) {
+            return std::ranges::any_of(模式组, [&](const auto& 视图) {
+                return 视图.模式.节点 == 模式 && 视图.句组文面 == W::子项;
+            });
+        };
         for (auto& [当前,记录] : 结果) {
             for (const auto& 候选 : 记录.文面候选) {
                 if (停止.stop_requested()) return {S::停止};
@@ -993,12 +998,11 @@ std::vector<std::int64_t> 取字节对应标量(std::string_view 正文) {
                             }
                             for (const auto& 首项 : 结果.at(区间组.front()).含义候选) {
                                 if (停止.stop_requested()) return {S::停止};
+                                if (候选.正式->有界句组理解
+                                    && (区间组.size() != 1 || !是句号子句(首项.模式))) continue;
                                 if (候选.正式->句组文面 != W::非本类
                                     && (!单项文面 || !是组内单项(首项.含义网))) {
-                                    const bool 右折子句 = 角色.局部编号 == "Q"
-                                        && std::ranges::any_of(模式组, [&](const auto& 视图) {
-                                            return 视图.模式.节点 == 首项.模式 && 视图.句组文面 == W::子项;
-                                        });
+                                    const bool 右折子句 = 角色.局部编号 == "Q" && 是句号子句(首项.模式);
                                     if (!右折子句) continue;
                                 }
                                 if (区间组.size() == 1) {

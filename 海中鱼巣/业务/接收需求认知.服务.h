@@ -148,6 +148,12 @@ struct 本窗自述对象对应 final {
 // 服务与依赖必须存活到全部相关self/manager/worker最终join。
 class 离线词典数据源;
 
+struct 新理解预览独立读回证据 final {
+    新接收认知来源键 来源;
+    稳定编码 原含义, 原正文材料, 原说话者, 原受话者, 原全文模式, 理解模式;
+    新语言含义网 含义网;
+};
+
 class 接收需求认知服务 final : public 新前置语言输入读取接口 {
 public:
     接收需求认知服务(新_外设世界树类&,新_自然语言世界树类&,
@@ -178,7 +184,8 @@ public:
     新语言分界调用结果<本窗自述对象对应> 读取本窗自述对象对应(
         const 新接收认知来源键&, 稳定编码 内部场景, const 新_世界树类&) const;
     新语言分界调用结果<std::string> 从正式接收信息成文(
-        const 新接收认知来源键&, const 语言图交互上下文&, std::stop_token) const;
+        const 新接收认知来源键&, const 语言图交互上下文&, std::stop_token,
+        std::optional<新理解预览独立读回证据>* 独读证据 = nullptr) const;
     新语言分界调用结果<新完整被认知需求成文读回> 从完整被认知需求成文(
         稳定编码 原需求, const 新接收认知来源键&, const 语言图交互上下文&, std::stop_token) const;
     std::optional<接收需求认知观察> 读取最近观察() const;

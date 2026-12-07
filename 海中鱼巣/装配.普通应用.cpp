@@ -1613,6 +1613,18 @@ public:
                     }
                     内容+=",\"kind\":\"featureValue\",\"feature\":"+指称JSON(特征->特征类型)+",\"value\":"+值;
                 }
+            } else if (const auto* 事件=std::get_if<新事件含义单元>(&项.内容);
+                事件 && 事件->动作发生 && !事件->状态变化 && !事件->关联主张) {
+                const auto& 动作 = *事件->动作发生;
+                std::string 角色组="[";
+                for (const auto& 角色 : 动作.对象角色组) {
+                    if (角色组.size()!=1) 角色组+=',';
+                    角色组+="{\"name\":"+字符串(角色.名称)+",\"material\":"+指称JSON(角色.指称)+"}";
+                }
+                内容="\"kind\":\"action\",\"action\":"+控制编码(动作.动作概念)
+                    +",\"subject\":"+(动作.主体 ? 指称JSON(*动作.主体) : "null")
+                    +",\"roles\":"+角色组+"],\"manner\":"+控制计数(static_cast<std::uint8_t>(动作.方式));
+                if (!项.所用知识组.empty()) 内容+=",\"knowledge\":"+控制编码(项.所用知识组.front());
             } else if (const auto* 关系=std::get_if<新关系含义单元>(&项.内容)) {
                 std::string 参数组="[";
                 for (const auto& 参数:关系->参数组) {
@@ -1652,10 +1664,12 @@ public:
                     +控制计数(static_cast<std::uint8_t>(篇章->种类))+",\"items\":"+子项+"]";
                 if (!项.所用知识组.empty()) 内容+=",\"knowledge\":"+控制编码(项.所用知识组.front());
             } else if (const auto* 算子=std::get_if<新内容算子>(&项.内容);
-                算子 && 算子->种类 == 新内容算子种类::态度 && 算子->态度种类 == 新态度种类::需要
+                算子 && 算子->种类 == 新内容算子种类::态度
+                && (算子->态度种类 == 新态度种类::需要 || 算子->态度种类 == 新态度种类::理解)
                 && 算子->内容引用组.size() == 1 && 算子->角色组.size() == 1
                 && 算子->角色组.front().名称 == "持有者") {
-                内容="\"kind\":\"need\",\"holder\":"+指称JSON(算子->角色组.front().指称)
+                const auto 类型 = 算子->态度种类 == 新态度种类::理解 ? "understanding" : "need";
+                内容="\"kind\":"+字符串(类型)+",\"holder\":"+指称JSON(算子->角色组.front().指称)
                     +",\"items\":["+控制计数(算子->内容引用组.front())+"]";
                 if (!项.所用知识组.empty()) 内容+=",\"knowledge\":"+控制编码(项.所用知识组.front());
             } else if (const auto* 算子=std::get_if<新内容算子>(&项.内容);
@@ -1686,6 +1700,33 @@ public:
         return "{\"scene\":"+控制编码(网.所属语言场景)+",\"root\":"+控制计数(顶.内容引用)
             +",\"purpose\":"+控制计数(static_cast<std::uint64_t>(顶.表达用途))
             +",\"items\":"+内容组+"]}";
+    }
+
+    std::string 理解预览读回JSON(新理解预览独立读回证据 证据) {
+        auto& 网 = 证据.含义网;
+        const auto 找项 = [&](std::int64_t 编号) {
+            return std::ranges::find(网.内容项组,编号,&新含义内容项::编号);
+        };
+        const auto 根 = 找项(网.顶层项组.front().内容引用);
+        const auto* 态度 = 根 == 网.内容项组.end() ? nullptr : std::get_if<新内容算子>(&根->内容);
+        if (!态度 || 态度->态度种类 != 新态度种类::理解 || 态度->内容引用组.size() != 1
+            || 态度->角色组.size() != 1 || 态度->角色组.front().名称 != "持有者")
+            throw std::logic_error("bounded preview readback root invalid");
+        const auto* 理解者 = std::get_if<新绑定指称>(&态度->角色组.front().指称);
+        const auto 内容 = 找项(态度->内容引用组.front());
+        const auto* 篇章 = 内容 == 网.内容项组.end() ? nullptr : std::get_if<新篇章组合>(&内容->内容);
+        if (!理解者 || 理解者->类别 != 新指称类别::存在 || 理解者->节点 != 证据.原受话者
+            || !篇章 || 篇章->种类 != 新篇章组合种类::文本顺序 || 内容->所用知识组.size() != 1)
+            throw std::logic_error("bounded preview readback scope or holder invalid");
+        const auto 实际理解者 = 理解者->节点;
+        const auto 子句模式 = 内容->所用知识组.front();
+        const auto& 来源 = 证据.来源;
+        return "{\"source\":{\"message\":"+控制编码(来源.接收消息节点)+",\"meaning\":"+控制编码(证据.原含义)
+            +",\"material\":"+控制编码(证据.原正文材料)+",\"start\":"+控制计数(来源.原文起点)
+            +",\"end\":"+控制计数(来源.原文终点)+",\"speaker\":"+控制编码(证据.原说话者)
+            +",\"recipient\":"+控制编码(证据.原受话者)+",\"mode\":"+控制编码(证据.原全文模式)+"}"
+            +",\"understander\":"+控制编码(实际理解者)+",\"mode\":"+控制编码(证据.理解模式)
+            +",\"embeddedMode\":"+控制编码(子句模式)+",\"meaning\":"+接收候选含义JSON(std::move(网))+"}";
     }
 
     std::string 接收认知材料() {
@@ -2559,8 +2600,9 @@ public:
             if (!根 || !当前_.装配结果 || !当前_.装配结果->自我
                 || 当前_.装配结果->自我->自我存在 != 角色.信息->受话者)
                 return 出点(S::暂不可用,L"自我表达来源不可读",0u);
+            std::optional<新理解预览独立读回证据> 证据;
             const auto 成文 = 当前_.接收认知.从正式接收信息成文(原消息键,
-                {消息->消息节点, *角色.信息->说话者, *角色.信息->受话者, *根}, 停止_);
+                {消息->消息节点, *角色.信息->说话者, *角色.信息->受话者, *根}, 停止_,&证据);
             检查停止();
             if (成文.状态 == L::前提已变化 || 成文.状态 == L::材料未就绪 || 成文.状态 == L::未找到)
                 return 出点(S::待采集,L"等待正式理解成文材料",成文.状态);
@@ -2570,10 +2612,11 @@ public:
                 throw std::logic_error("understanding preview completed without text");
             if (成文.状态 != L::已完成 && 成文.状态 != L::未支持)
                 return 出点(S::未找到,L"理解成文来源不适用",成文.状态);
+            auto 独读 = 证据 ? ",\"understandingReadback\":" + 理解预览读回JSON(std::move(*证据)) : std::string{};
             return {S::已读取,std::make_shared<const std::string>(
                 "{\"status\":\"ready\",\"ingressSequence\":" + 控制计数(查询.入站序号)
                 + ",\"message\":" + 控制编码(消息->消息节点)
-                + ",\"expression\":" + (成文.信息 ? 控制JSON字符串(*成文.信息) : "null") + "}")};
+                + ",\"expression\":" + (成文.信息 ? 控制JSON字符串(*成文.信息) : "null") + 独读 + "}")};
         }
         using A=新语言含义采用状态;
         const auto 认知 = 语言.读取接收认知主张(原消息键);
