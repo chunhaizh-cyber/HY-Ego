@@ -106,6 +106,7 @@ struct 接收需求认知观察 final {
     std::optional<接收部分成文观察> 部分成文{};
     std::optional<稳定编码> 局部具名特征对象{};
     std::optional<稳定编码> 局部组成子{};
+    std::optional<稳定编码> 待取用场景答复{};
 };
 struct 现实交互指代项 final {
     稳定编码 实例;
@@ -162,6 +163,7 @@ public:
     void 提交场景期望值询问(const 新接收认知来源键&, const 新值陈述信息&,
         稳定编码 自我,std::stop_token);
     std::optional<接收需求认知观察> 推进一次(std::stop_token);
+    接收行动请求交接确认状态 确认场景答复已取用(稳定编码 M,稳定编码 A,稳定编码 原条目);
     // 与推进一次相同，由self唯一消费者串行调用；只确认邮箱接纳。
     接收行动请求交接确认状态 确认行动请求已交接(
         const 新行动请求承接来源&) noexcept;

@@ -4151,6 +4151,34 @@ void 接收需求认知服务::设置交互者特征类型(稳定编码 t) noexc
     std::lock_guard g(实现_->锁);实现_->交互者特征类型=t;
 }
 
+接收行动请求交接确认状态 接收需求认知服务::确认场景答复已取用(
+    稳定编码 M,稳定编码 A,稳定编码 原条目) {
+    using S=接收行动请求交接确认状态;
+    using R=新正式整数补问答复状态;
+    if (!有效(M) || !有效(A) || !有效(原条目)) return S::输入拒绝;
+    try {
+        const auto 读回=实现_->依赖.语言.读取已补场景期望值(原条目);
+        if (读回.状态==R::资源失败) return S::资源失败;
+        if (读回.状态==R::等待 || 读回.状态==R::正式材料暂不可用 || 读回.状态==R::前提已变化)
+            return S::输入拒绝;
+        if (读回.状态==R::结构不一致)
+            throw std::logic_error("adopted scene answer cannot be verified");
+        if (读回.状态!=R::已读取 || !读回.信息 || 读回.信息->被问信息!=原条目
+            || 读回.信息->答复.答复!=A || 读回.信息->答复.原消息!=M || !读回.信息->答复.发送)
+            return S::来源冲突;
+
+        std::lock_guard 锁(实现_->锁);
+        const auto 位置=实现_->进度.find(M);
+        if (位置==实现_->进度.end() || !位置->second.终结 || 位置->second.观察.M!=M
+            || 位置->second.观察.U!=A) return S::来源冲突;
+        auto& 待办=位置->second.观察.待取用场景答复;
+        if (!待办) return S::精确重复;
+        if (待办!=A) return S::来源冲突;
+        待办.reset();
+        return S::已确认;
+    } catch (const std::bad_alloc&) { return S::资源失败; }
+      catch (const std::length_error&) { return S::资源失败; }
+}
 接收行动请求交接确认状态 接收需求认知服务::确认行动请求已交接(
     const 新行动请求承接来源& source) noexcept {
     using S=接收行动请求交接确认状态;
@@ -4960,7 +4988,7 @@ std::optional<接收需求认知观察> 接收需求认知服务::推进一次(s
     const auto now=std::chrono::steady_clock::now();
     const auto 已到处理时间 = [&](const 实现::调度& 工作) {
         if (工作.下次 > now) return false;
-        if (工作.场景期望问条目) return true;
+        if (工作.场景期望问条目 || 工作.观察.待取用场景答复) return true;
         if (工作.前置 == 实现::前置阶段::待筹办 || 工作.前置 == 实现::前置阶段::已停用
             || 工作.前置 == 实现::前置阶段::转换已停用)
             return false;
@@ -4984,7 +5012,8 @@ std::optional<接收需求认知观察> 接收需求认知服务::推进一次(s
         for (const auto& [M, 工作] : impl.进度) {
             if (!已到处理时间(工作)) continue;
             if (会话仍活跃_已加锁(工作.公开宿主会话)) 续办消息.push_back(M);
-            else if (工作.场景期望问条目) 封存续办.emplace_back(M,工作.公开宿主会话);
+            else if (工作.场景期望问条目 || 工作.观察.待取用场景答复)
+                封存续办.emplace_back(M,工作.公开宿主会话);
         }
         上次=impl.上次;
     }
@@ -5028,7 +5057,8 @@ std::optional<接收需求认知观察> 接收需求认知服务::推进一次(s
             const auto& m=records.消息组[(start+i)%records.消息组.size()];
             const bool 封存 = !会话仍活跃_已加锁(m.来源.公开宿主会话);
             auto it=impl.进度.find(m.消息节点);
-            if (封存 && (it == impl.进度.end() || !it->second.场景期望问条目)) continue;
+            if (封存 && (it == impl.进度.end()
+                || (!it->second.场景期望问条目 && !it->second.观察.待取用场景答复))) continue;
             if (it!=impl.进度.end() && !已到处理时间(it->second)) continue;
             if (it==impl.进度.end()) {
                 实现::调度 初始;
@@ -5072,12 +5102,43 @@ std::optional<接收需求认知观察> 接收需求认知服务::推进一次(s
         }
         return {};
     }
+    if (const auto 待取用=work.观察.待取用场景答复) {
+        {
+            std::lock_guard 锁(impl.锁);
+            auto& 当前=impl.进度.at(m.消息节点);
+            if (当前.观察.待取用场景答复!=待取用 || stop.stop_requested()) return {};
+            当前.下次=std::chrono::steady_clock::now()+std::chrono::milliseconds(500);
+        }
+        try {
+            const auto 答复=d.语言.按原消息读取整数答复(m.消息节点);
+            if (答复.状态==新原所求项答复状态::资源失败 || 答复.状态==新原所求项答复状态::前提已变化)
+                return {};
+            if (答复.状态!=新原所求项答复状态::已关联 || !答复.信息 || !答复.信息->发送
+                || 答复.信息->答复!=待取用 || 答复.信息->原消息!=m.消息节点
+                || 答复.信息->原文!=m.UTF8正文 || 答复.信息->UTC纳秒!=m.正式记录时间.纳秒)
+                throw std::logic_error("pending scene answer no longer matches the formal reception");
+            return work.观察;
+        } catch (const std::bad_alloc&) { return {}; }
+          catch (const std::length_error&) { return {}; }
+    }
     const auto 原阶段=work.前置;const auto 原定位=work.定位;const auto 原交接=work.行动请求已交接;
     const auto 提交进度=[&]() {
         std::lock_guard g(impl.锁);auto& actual=impl.进度.at(m.消息节点);
-        if(actual.前置!=原阶段||actual.定位!=原定位||actual.行动请求已交接!=原交接)return false;
         const auto c=impl.会话组.find(m.来源.公开宿主会话);
-        if(c!=impl.会话组.end()&&c->second.封存){actual.前置=实现::前置阶段::已停用;actual.观察.待交接前置输入.reset();return false;}
+        const bool 封存=c!=impl.会话组.end() && c->second.封存;
+        if (封存 && work.观察.待取用场景答复 && !actual.终结
+            && actual.定位==原定位 && actual.行动请求已交接==原交接) {
+            work.前置=实现::前置阶段::已停用;
+            work.观察.待交接前置输入.reset();
+            actual=work;
+            return true;
+        }
+        if(actual.前置!=原阶段||actual.定位!=原定位||actual.行动请求已交接!=原交接)return false;
+        if(封存) {
+            actual.前置=实现::前置阶段::已停用;
+            actual.观察.待交接前置输入.reset();
+            return false;
+        }
         actual=work;return true;
     };
     auto out=work.观察;out.M=m.消息节点;
@@ -5302,6 +5363,8 @@ std::optional<接收需求认知观察> 接收需求认知服务::推进一次(s
         if (关联.回答 || 关联.场景答复 || !关联.未决原因.empty()) {
             if (关联.场景答复) {
                 out.U=关联.场景答复->答复;
+                out.待取用场景答复=关联.场景答复->答复;
+                work.下次=std::chrono::steady_clock::now()+std::chrono::milliseconds(500);
                 out.S=关联.场景答复->来源场景;
                 out.阶段=阶段::已保存场景信息;
                 out.原因="正式读回同一来话、实际发送与原场景所求项的回答关联";

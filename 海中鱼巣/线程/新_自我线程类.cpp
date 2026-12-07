@@ -6626,7 +6626,8 @@ struct 新_自我线程类::实现 final {
                             &&observed->阶段==接收需求认知阶段::已保存场景信息&&本自我&&世界树服务) {
                             auto& 语言=世界树服务->获取事实服务引用().语言服务;
                             新本窗身份认知材料 身份;
-                            if (provider->读取本窗身份认知材料(*observed->被动解释来源,*本自我,*世界树服务,身份,token)
+                            if (!observed->待取用场景答复
+                                && provider->读取本窗身份认知材料(*observed->被动解释来源,*本自我,*世界树服务,身份,token)
                                 && !token.stop_requested()) {
                                 const auto 外设场景 = 身份.外设来源.外设场景;
                                 const auto 当前场景 = 身份.对应.场景;
@@ -6637,45 +6638,70 @@ struct 新_自我线程类::实现 final {
                                         处理本窗新认知(外设场景);
                                 }
                             }
-                            const auto 已补需求=语言.补全说话者场景期望值(observed->M,*本自我);
-                            const auto 角色=语言.读取正式消息角色(observed->M,新外设消息方向::接收);
-                            if(角色.状态==新接收指代调用状态::结构不一致)
-                                throw std::logic_error("scene demand role evidence is inconsistent");
-                            if(角色.信息&&角色.信息->事实&&角色.信息->说话者&&角色.信息->内部交互场景
-                                &&角色.信息->受话者==本自我) {
-                                const auto& 来源=*角色.信息;
-                                for(const auto& 条目:语言.读取说话者场景需求(*来源.说话者,*来源.内部交互场景)) {
-                                    if(已补需求==条目.陈述节点) {
-                                        const auto 回读=语言.读取已补场景期望值(*已补需求);
-                                        const auto 原角色=语言.读取正式消息角色(条目.内容.来源消息,新外设消息方向::接收);
-                                        if(!回读.信息||!原角色.信息||!条目.说话者调整需求
-                                            ||原角色.信息->事实!=条目.说话者调整需求->原消息角色事实
-                                            ||原角色.信息->内部交互场景!=来源.内部交互场景
-                                            ||原角色.信息->说话者!=来源.说话者||原角色.信息->受话者!=本自我)
-                                            throw std::logic_error("scene demand answer source is inconsistent");
-                                        const auto& 材料=*回读.信息;
-                                        const auto& 答复=材料.答复;
-                                        if(材料.被问信息!=条目.陈述节点||材料.内部交互场景!=来源.内部交互场景
-                                            ||材料.询问者!=本自我||材料.受询者!=来源.说话者
-                                            ||答复.原消息!=observed->M||答复.答复!=条目.期望值答复
-                                            ||答复.所求项!=材料.所求项||!答复.关系概念)
-                                            throw std::logic_error("scene demand answer does not match current reply");
-                                        场景需求取用=新自我场景需求取用观察{
-                                            条目.内容.来源消息,条目.陈述节点,*来源.内部交互场景,
-                                            条目.说话者调整需求->原消息角色事实,*来源.说话者,*本自我,
-                                            false,!条目.内容.特征类型,{},新自我场景需求取用观察::后答材料{
-                                                材料.原提问,材料.发送,材料.所求项,答复.答复,答复.原消息,
-                                                *答复.关系概念,答复.单位,答复.准确整数}};
-                                        continue;
+                            try {
+                                using S=新正式整数补问答复状态;
+                                const auto 采用=语言.补全说话者场景期望值(observed->M,*本自我);
+                                if (采用.状态==S::结构不一致 || (observed->待取用场景答复 && 采用.状态==S::非本类)
+                                    || ((采用.状态==S::已读取) != 采用.信息.has_value()))
+                                    throw std::logic_error("scene answer adoption result is inconsistent");
+                                const auto 已补需求=采用.信息 ? std::optional{采用.信息->被问信息} : std::nullopt;
+                                if (!observed->待取用场景答复 || 已补需求) {
+                                    const auto 角色=语言.读取正式消息角色(observed->M,新外设消息方向::接收);
+                                    if(角色.状态==新接收指代调用状态::结构不一致)
+                                        throw std::logic_error("scene demand role evidence is inconsistent");
+                                    if(角色.信息&&角色.信息->事实&&角色.信息->说话者&&角色.信息->内部交互场景
+                                        &&角色.信息->受话者==本自我) {
+                                        const auto& 来源=*角色.信息;
+                                        for(const auto& 条目:语言.读取说话者场景需求(*来源.说话者,*来源.内部交互场景)) {
+                                            if(已补需求==条目.陈述节点) {
+                                                const auto 原角色=语言.读取正式消息角色(条目.内容.来源消息,新外设消息方向::接收);
+                                                using R=新接收指代调用状态;
+                                                if (observed->待取用场景答复 && (原角色.状态==R::资源失败
+                                                    || 原角色.状态==R::前提已变化 || 原角色.状态==R::材料未就绪
+                                                    || 原角色.状态==R::未找到 || 原角色.状态==R::引用失效)) continue;
+                                                if(!原角色.信息||!条目.说话者调整需求
+                                                    ||原角色.信息->事实!=条目.说话者调整需求->原消息角色事实
+                                                    ||原角色.信息->内部交互场景!=来源.内部交互场景
+                                                    ||原角色.信息->说话者!=来源.说话者||原角色.信息->受话者!=本自我)
+                                                    throw std::logic_error("scene demand answer source is inconsistent");
+                                                const auto& 材料=*采用.信息;
+                                                const auto& 答复=材料.答复;
+                                                if(材料.被问信息!=条目.陈述节点||材料.内部交互场景!=来源.内部交互场景
+                                                    ||材料.询问者!=本自我||材料.受询者!=来源.说话者
+                                                    ||答复.原消息!=observed->M||答复.答复!=条目.期望值答复
+                                                    ||答复.所求项!=材料.所求项||!答复.关系概念)
+                                                    throw std::logic_error("scene demand answer does not match current reply");
+                                                场景需求取用=新自我场景需求取用观察{
+                                                    条目.内容.来源消息,条目.陈述节点,*来源.内部交互场景,
+                                                    条目.说话者调整需求->原消息角色事实,*来源.说话者,*本自我,
+                                                    false,!条目.内容.特征类型,{},新自我场景需求取用观察::后答材料{
+                                                        材料.原提问,材料.发送,材料.所求项,答复.答复,答复.原消息,
+                                                        *答复.关系概念,答复.单位,答复.准确整数}};
+                                                if (const auto 待取用=observed->待取用场景答复) {
+                                                    if (*待取用!=答复.答复 || !答复.发送)
+                                                        throw std::logic_error("scene answer delivery disagrees with the adopted answer");
+                                                    if (!token.stop_requested()) {
+                                                        const auto 确认=provider->确认场景答复已取用(observed->M,*待取用,条目.陈述节点);
+                                                        if (确认==接收行动请求交接确认状态::来源冲突)
+                                                            throw std::logic_error("scene answer adoption acknowledgement source mismatch");
+                                                    }
+                                                }
+                                                continue;
+                                            }
+                                            if(条目.内容.来源消息!=observed->M)continue;
+                                            if(场景需求取用||条目.说话者调整需求->原消息角色事实!=*来源.事实)
+                                                throw std::logic_error("scene demand did not match the unique formal message source");
+                                            场景需求取用=新自我场景需求取用观察{
+                                                observed->M,条目.陈述节点,*来源.内部交互场景,*来源.事实,
+                                                *来源.说话者,*本自我,!条目.期望值答复,!条目.内容.特征类型,observed->D};
+                                            provider->提交场景期望值询问(*observed->被动解释来源,条目,*本自我,token);
+                                        }
                                     }
-                                    if(条目.内容.来源消息!=observed->M)continue;
-                                    if(场景需求取用||条目.说话者调整需求->原消息角色事实!=*来源.事实)
-                                        throw std::logic_error("scene demand did not match the unique formal message source");
-                                    场景需求取用=新自我场景需求取用观察{
-                                        observed->M,条目.陈述节点,*来源.内部交互场景,*来源.事实,
-                                        *来源.说话者,*本自我,!条目.期望值答复,!条目.内容.特征类型,observed->D};
-                                    provider->提交场景期望值询问(*observed->被动解释来源,条目,*本自我,token);
                                 }
+                            } catch (const std::bad_alloc&) {
+                                if (!observed->待取用场景答复) throw;
+                            } catch (const std::length_error&) {
+                                if (!observed->待取用场景答复) throw;
                             }
                         }
                         if(!token.stop_requested()&&observed&&observed->待交接前置输入) {
