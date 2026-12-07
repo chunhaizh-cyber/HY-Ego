@@ -1376,10 +1376,15 @@ bool 正式选项语义等价(const 新语言含义网& 原问, std::int64_t 选
                         const auto 声明 = std::ranges::find(正式.角色组,映射.含义角色局部编号,
                             &新语言结构含义角色::局部编号);
                         if (声明 == 正式.角色组.end()) throw std::logic_error("formal generation slot role missing");
-                        if (查询槽 && 声明->局部编号 == 查询槽->查询角色) {
+                        const auto& 组成项组 = 正式.模式.定义.组成项组;
+                        const auto 约束词 = std::ranges::find_if(组成项组,[&](const auto& 项) {
+                            return 项.种类 == 表达组成::词条约束槽位 && 项.槽位字母 == 映射.槽位字母;
+                        });
+                        if (约束词 != 组成项组.end()) {
                             const auto* 指称 = std::get_if<新表达指称>(&材料->second);
-                            if (指称 && std::holds_alternative<新疑问代词实例>(*指称))
-                                文本组.emplace_back(查询槽->词面);
+                            if (声明->种类 == 新语言知识角色种类::查询变量
+                                && 指称 && std::holds_alternative<新疑问代词实例>(*指称))
+                                文本组.emplace_back(约束词->词面);
                         } else if (auto 文本 = 角色成文(*声明,材料->second)) {
                             文本组.push_back(std::move(*文本));
                         }
