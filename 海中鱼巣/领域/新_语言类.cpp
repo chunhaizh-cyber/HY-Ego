@@ -4025,16 +4025,38 @@ bool 结构字段与声明相同(知识读取现场& s, 稳定编码 id, const �
 }
 constexpr auto 结构目的末值=static_cast<int>(新语言结构目的细目::选择问);
 bool 核模板局部角色(const 新语言含义网&, std::span<const 新语言结构含义角色>);
+
+const 新含义内容项* 读取单项否定所引(const 新语言含义网& 网, const 新含义内容项& 根) {
+    const auto* 否定 = std::get_if<新内容算子>(&根.内容);
+    if (!否定 || 否定->种类 != 新内容算子种类::否定 || 否定->内容引用组.size() != 1
+        || !否定->角色组.empty() || !否定->共享角色映射.empty() || !根.角色映射.empty()
+        || 否定->态度种类 || 否定->确认范围 || 否定->量化方式 || 否定->数量值域) return nullptr;
+    const auto 叶 = std::ranges::find(网.内容项组,否定->内容引用组.front(),&新含义内容项::编号);
+    return 叶 == 网.内容项组.end() ? nullptr : &*叶;
+}
+
+const 新含义内容项* 读取完成动作否定子项(const 新语言含义网& 网, const 新含义内容项& 根) {
+    const auto* 叶 = 读取单项否定所引(网,根);
+    const auto* 事件 = 叶 ? std::get_if<新事件含义单元>(&叶->内容) : nullptr;
+    if (!事件 || !事件->动作发生 || 事件->状态变化 || 事件->关联主张
+        || 事件->动作发生->方式 != 新动作表达方式::完成) return nullptr;
+    return 叶;
+}
+
 bool 核动作陈述模板(const 新语言含义网& 网, std::span<const 新语言结构含义角色> 声明) {
     using K = 新语言知识角色种类;
     using R = 新语言知识参数角色;
     using C = 新语言知识角色类别;
-    if (网.顶层项组.front().表达用途 != 新表达用途::陈述
-        || 网.内容项组.size() != 1 || 声明.size() != 3) return false;
-    const auto& 根 = 网.内容项组.front();
-    const auto* 事件 = std::get_if<新事件含义单元>(&根.内容);
+    if (网.顶层项组.size() != 1 || 网.顶层项组.front().表达用途 != 新表达用途::陈述
+        || 声明.size() != 3) return false;
+    const auto 根 = std::ranges::find(网.内容项组,网.顶层项组.front().内容引用,&新含义内容项::编号);
+    if (根 == 网.内容项组.end()) return false;
+    const auto* 否定所引 = 读取完成动作否定子项(网,*根);
+    if (网.内容项组.size() != (否定所引 ? 2u : 1u)) return false;
+    const auto& 动作项 = 否定所引 ? *否定所引 : *根;
+    const auto* 事件 = std::get_if<新事件含义单元>(&动作项.内容);
     if (!事件 || !事件->动作发生 || 事件->状态变化 || 事件->关联主张
-        || 根.角色映射.size() != 1 || 根.角色映射.front().名称 != 动作概念模板槽) return false;
+        || 动作项.角色映射.size() != 1 || 动作项.角色映射.front().名称 != 动作概念模板槽) return false;
     const auto& 动作 = *事件->动作发生;
     if (!动作.主体 || 动作.对象角色组.size() != 1
         || 动作.对象角色组.front().名称 != "作用目标") return false;
@@ -4045,7 +4067,7 @@ bool 核动作陈述模板(const 新语言含义网& 网, std::span<const 新语
         return 角色 != 声明.end() && !角色->可选 && 角色->种类 == 种类
             && 角色->参数角色 == 参数 && 角色->允许类别组 == std::vector{类别};
     };
-    return 符合(根.角色映射.front().指称,K::概念引用,R::动作概念,C::动作概念)
+    return 符合(动作项.角色映射.front().指称,K::概念引用,R::动作概念,C::动作概念)
         && 符合(*动作.主体,K::领域对象引用,R::主体,C::存在)
         && 符合(动作.对象角色组.front().指称,K::领域对象引用,R::目标存在,C::存在);
 }
@@ -10581,15 +10603,11 @@ struct 接收归类端 final {
 };
 
 const 新含义内容项* 读取否定归类子项(const 新语言含义网& 网, const 新含义内容项& 根) {
-    const auto* 否定 = std::get_if<新内容算子>(&根.内容);
-    if (!否定 || 否定->种类 != 新内容算子种类::否定 || 否定->内容引用组.size() != 1
-        || !否定->角色组.empty() || !否定->共享角色映射.empty() || !根.角色映射.empty()
-        || 否定->态度种类 || 否定->确认范围 || 否定->量化方式 || 否定->数量值域) return nullptr;
-    const auto 叶 = std::ranges::find(网.内容项组,否定->内容引用组.front(),&新含义内容项::编号);
-    if (叶 == 网.内容项组.end() || !叶->角色映射.empty()) return nullptr;
+    const auto* 叶 = 读取单项否定所引(网,根);
+    if (!叶 || !叶->角色映射.empty()) return nullptr;
     const auto* 归类 = std::get_if<新静态含义单元>(&叶->内容);
     if (!归类 || 归类->时间 || 归类->范围 || !std::holds_alternative<新概念归属谓项>(归类->谓项)) return nullptr;
-    return &*叶;
+    return 叶;
 }
 
 struct 接收篇章端 final {
@@ -10686,6 +10704,7 @@ struct 接收动作端 final {
     新动作表达方式 方式;
     std::array<新含义原文范围,3> 原文范围;
     新含义原文范围 本文;
+    std::optional<std::int64_t> 否定所引动作;
 };
 
 struct 接收共享主体归类端 final {
@@ -10705,14 +10724,15 @@ bool 是中性句组(const 接收语言陈述项& 项) {
     return 篇章 && 篇章->种类 == 新篇章组合种类::文本顺序;
 }
 
-bool 是否定归类陈述(const 接收语言陈述项& 项) {
-    const auto* 端 = std::get_if<接收归类端>(&项.内容);
-    return 端 && 端->否定所引类属.has_value();
+bool 是否定陈述(const 接收语言陈述项& 项) {
+    if (const auto* 端 = std::get_if<接收归类端>(&项.内容)) return 端->否定所引类属.has_value();
+    const auto* 端 = std::get_if<接收动作端>(&项.内容);
+    return 端 && 端->否定所引动作.has_value();
 }
 
 bool 需复核结构化陈述(const 接收语言陈述项& 项) {
     return std::holds_alternative<接收动作端>(项.内容)
-        || std::holds_alternative<接收共享主体归类端>(项.内容) || 是中性句组(项) || 是否定归类陈述(项);
+        || std::holds_alternative<接收共享主体归类端>(项.内容) || 是中性句组(项) || 是否定陈述(项);
 }
 
 std::optional<std::vector<接收语言陈述项>> 解码接收语言陈述网(const 新接收统一含义& 采用) {
@@ -10750,9 +10770,11 @@ std::optional<std::vector<接收语言陈述项>> 解码接收语言陈述网(co
             内联归类组.emplace(项.编号,*叶组);
         }
         if (项.所用知识组.size() == 1) {
-            if (const auto* 叶 = 读取否定归类子项(网,项)) {
+            const auto* 叶 = 读取否定归类子项(网,项);
+            if (!叶) 叶 = 读取完成动作否定子项(网,项);
+            if (叶) {
                 if (直接引用次数.at(叶->编号) != 1 || !叶->所用知识组.empty()
-                    || !内部项.insert(叶->编号).second) return {};
+                    || !叶->角色映射.empty() || !内部项.insert(叶->编号).second) return {};
             }
         }
         const auto* 算子 = std::get_if<新内容算子>(&项.内容);
@@ -10860,9 +10882,14 @@ std::optional<std::vector<接收语言陈述项>> 解码接收语言陈述网(co
             结果.push_back({模式,接收篇章端{篇章->种类,std::move(*范围),篇章->有序子项组,本文},项.编号});
             continue;
         }
-        if (const auto* 事件 = std::get_if<新事件含义单元>(&项.内容)) {
-            if (!事件->动作发生 || 事件->状态变化 || 事件->关联主张
-                || 项.原文范围组.size() != (顶层 ? 3u : 4u)) return {};
+        const auto* 否定所引 = 读取完成动作否定子项(网,项);
+        const auto& 动作项 = 否定所引 ? *否定所引 : 项;
+        if (const auto* 事件 = std::get_if<新事件含义单元>(&动作项.内容)) {
+            if (!事件->动作发生 || 事件->状态变化 || 事件->关联主张) return {};
+            if (否定所引) {
+                if (项.原文范围组.size() != (顶层 ? 0u : 1u) || 动作项.原文范围组.size() != 3
+                    || (顶层 && (网.顶层项组.size() != 1 || 网.内容项组.size() != 2))) return {};
+            } else if (项.原文范围组.size() != (顶层 ? 3u : 4u)) return {};
             const auto& 动作 = *事件->动作发生;
             if (!动作.主体 || 动作.对象角色组.size() != 1
                 || 动作.对象角色组.front().名称 != "作用目标") return {};
@@ -10873,13 +10900,15 @@ std::optional<std::vector<接收语言陈述项>> 解码接收语言陈述网(co
             };
             if (!是存在(主体) || !是存在(目标)) return {};
             const auto& 本文 = 顶层 ? 全文 : 项.原文范围组.back();
-            const std::array 范围{项.原文范围组[0],项.原文范围组[1],项.原文范围组[2]};
+            const auto& 角色范围 = 动作项.原文范围组;
+            const std::array 范围{角色范围[0],角色范围[1],角色范围[2]};
             if (!std::ranges::all_of(范围,[&](const auto& 项范围) { return 在本文内(项范围,本文); })) return {};
             auto 排序范围 = 范围;
             std::ranges::sort(排序范围,{},&新含义原文范围::起始);
             for (std::size_t i=1; i<排序范围.size(); ++i)
                 if (排序范围[i-1].长度 > 排序范围[i].起始-排序范围[i-1].起始) return {};
-            结果.push_back({模式,接收动作端{动作.动作概念,主体->节点,目标->节点,动作.方式,范围,本文},项.编号});
+            结果.push_back({模式,接收动作端{动作.动作概念,主体->节点,目标->节点,动作.方式,范围,本文,
+                否定所引 ? std::optional{否定所引->编号} : std::nullopt},项.编号});
             continue;
         }
         const auto* 否定子项 = 读取否定归类子项(网,项);
@@ -11070,8 +11099,12 @@ std::optional<std::array<std::string,3>> 读取接收动作词面(const 接收�
     if (定义.种类 != 新语言结构信息种类::动作陈述 || 定义.细目 != 新语言结构目的细目::陈述
         || !定义.含义网模板 || 模式.组成项组.empty()
         || (模式.组成项组.back().种类 == W::模式槽位) == 全文) return {};
-    const auto& 根 = 定义.含义网模板->内容项组.front();
-    const auto* 事件 = std::get_if<新事件含义单元>(&根.内容);
+    const auto& 网 = *定义.含义网模板;
+    const auto 根 = std::ranges::find(网.内容项组,网.顶层项组.front().内容引用,&新含义内容项::编号);
+    if (根 == 网.内容项组.end()) return {};
+    const auto* 否定所引 = 读取完成动作否定子项(网,*根);
+    if (端.否定所引动作.has_value() != (否定所引 != nullptr)) return {};
+    const auto* 事件 = std::get_if<新事件含义单元>(&(否定所引 ? 否定所引->内容 : 根->内容));
     if (!事件 || !事件->动作发生 || 事件->动作发生->方式 != 端.方式) return {};
     return 读取接收正式槽词面(端.原文范围,端.本文,std::array{R::动作概念,R::主体,R::目标存在},定义,模式,原文);
 }
@@ -12660,7 +12693,7 @@ bool 新_语言类::是正式接收统一含义节点(稳定编码 U) const {
         const bool 复核正式语言 = 疑问 || 准确值 || 认知 || 场景调整
             || (陈述 && std::ranges::any_of(*陈述,需复核结构化陈述));
         const bool 需要完整模式读据 = 陈述 && std::ranges::any_of(*陈述,[](const auto& 项) {
-            return 是中性句组(项) || 是否定归类陈述(项);
+            return 是中性句组(项) || 是否定陈述(项);
         });
         const auto 同次采用 = [&](const 新接收统一含义& 已有) {
             auto 网 = 已有.网;

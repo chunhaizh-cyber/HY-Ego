@@ -954,8 +954,12 @@ std::vector<std::int64_t> 取字节对应标量(std::string_view 正文) {
                 const auto* 否定 = 根 == 网.内容项组.end() ? nullptr : std::get_if<新内容算子>(&根->内容);
                 if (!否定 || 否定->种类 != 新内容算子种类::否定 || 否定->内容引用组.size() != 1) return false;
                 const auto 叶 = std::ranges::find(网.内容项组,否定->内容引用组.front(),&新含义内容项::编号);
-                const auto* 归类 = 叶 == 网.内容项组.end() ? nullptr : std::get_if<新静态含义单元>(&叶->内容);
-                return 归类 && !归类->时间 && !归类->范围 && std::holds_alternative<新概念归属谓项>(归类->谓项);
+                if (叶 == 网.内容项组.end()) return false;
+                if (const auto* 归类 = std::get_if<新静态含义单元>(&叶->内容))
+                    return !归类->时间 && !归类->范围 && std::holds_alternative<新概念归属谓项>(归类->谓项);
+                const auto* 动作 = std::get_if<新事件含义单元>(&叶->内容);
+                return 动作 && 动作->动作发生 && 动作->动作发生->方式 == 新动作表达方式::完成
+                    && !动作->状态变化 && !动作->关联主张;
             }
             if (网.内容项组.size() != 1) return false;
             const auto& 内容 = 网.内容项组.front().内容;
