@@ -1596,16 +1596,11 @@ public:
                     const auto& 来源=项.原文范围组.front();
                     内容+=",\"start\":"+控制计数(来源.起始)+",\"end\":"+控制计数(来源.起始+来源.长度);
                 }
-                内容+=",\"ranges\":[";
-                for (std::size_t i=0; i<项.原文范围组.size(); ++i) {
-                    if (i != 0) 内容+=',';
-                    const auto& 来源=项.原文范围组[i];
-                    内容+="{\"start\":"+控制计数(来源.起始)+",\"end\":"+控制计数(来源.起始+来源.长度)+"}";
-                }
-                内容+=']';
                 if (!项.所用知识组.empty()) 内容+=",\"knowledge\":"+控制编码(项.所用知识组.front());
                 if (const auto* 归类=std::get_if<新概念归属谓项>(&静态->谓项)) {
                     内容+=",\"kind\":\"membership\",\"concept\":"+指称JSON(归类->概念);
+                } else if (const auto* 同一=std::get_if<新同一指认谓项>(&静态->谓项)) {
+                    内容+=",\"kind\":\"identityClaim\",\"target\":"+指称JSON(同一->另一指称);
                 } else if (const auto* 特征=std::get_if<新特征值谓项>(&静态->谓项)) {
                     std::string 值="{\"kind\":\"unknown\"}";
                     if (const auto* 概念=std::get_if<新表达概念条件>(&特征->值)) {
@@ -1655,6 +1650,13 @@ public:
                 const auto 类型 = 篇章->种类 == 新篇章组合种类::文本顺序 ? "textOrder" : "discourse";
                 内容="\"kind\":"+字符串(类型)+",\"compositionKind\":"
                     +控制计数(static_cast<std::uint8_t>(篇章->种类))+",\"items\":"+子项+"]";
+                if (!项.所用知识组.empty()) 内容+=",\"knowledge\":"+控制编码(项.所用知识组.front());
+            } else if (const auto* 算子=std::get_if<新内容算子>(&项.内容);
+                算子 && 算子->种类 == 新内容算子种类::态度 && 算子->态度种类 == 新态度种类::需要
+                && 算子->内容引用组.size() == 1 && 算子->角色组.size() == 1
+                && 算子->角色组.front().名称 == "持有者") {
+                内容="\"kind\":\"need\",\"holder\":"+指称JSON(算子->角色组.front().指称)
+                    +",\"items\":["+控制计数(算子->内容引用组.front())+"]";
                 if (!项.所用知识组.empty()) 内容+=",\"knowledge\":"+控制编码(项.所用知识组.front());
             } else if (const auto* 算子=std::get_if<新内容算子>(&项.内容);
                 算子 && (算子->种类 == 新内容算子种类::条件 || 算子->种类 == 新内容算子种类::否定)) {
@@ -2823,9 +2825,47 @@ public:
                 +",\"version\":"+控制编码(A.内容版本)+",\"demand\":"+控制编码(A.被认知需求)
                 +",\"confirmed\":"+控制布尔(A.确认)+"}}")};
         }
-        const auto 正式 = 语言.读取接收语言解释(原消息键, 当前_.自然语言世界树, 外设);
+        const auto 同源网 = 语言.读取正式接收统一含义(原消息键);
         检查停止();
-        if (正式.状态 == L::未找到 || 正式.状态 == L::材料未就绪) {
+        if (同源网.状态 == A::前提已变化) return 出点(S::待采集,L"正式含义保护变化",同源网.状态);
+        if (同源网.状态 == A::资源失败) return 出点(S::暂不可用,L"正式含义资源失败",同源网.状态);
+        const bool 现代场景需求 = 同源网.状态 == A::已采用 && 同源网.信息
+            && 新_语言类::是场景调整需求复合含义(*同源网.信息);
+        std::vector<新值陈述信息> 场景条目组;
+        if (现代场景需求) {
+            const auto& 现代 = *同源网.信息;
+            if (现代.来源 != 原消息键 || 现代.说话者 != 角色.信息->说话者
+                || 现代.受话者 != 角色.信息->受话者 || 现代.原文材料 != 消息->正文材料节点)
+                throw std::logic_error("scene adjustment source roles or original text mismatch");
+            const auto& 网 = 现代.网;
+            const auto 取项 = [&](std::int64_t 编号) -> const 新含义内容项& {
+                return *std::ranges::find(网.内容项组,编号,&新含义内容项::编号);
+            };
+            const auto& 根 = std::get<新篇章组合>(取项(网.顶层项组.front().内容引用).内容);
+            const auto& Q = 取项(根.有序子项组[1]);
+            const auto 范围 = std::ranges::max(Q.原文范围组,{},&新含义原文范围::长度);
+            const auto& Q叶 = 取项(std::get<新内容算子>(Q.内容).内容引用组.front());
+            const auto& 特征 = std::get<新特征值谓项>(std::get<新静态含义单元>(Q叶.内容).谓项);
+            const auto C = std::get<新绑定指称>(特征.特征类型).节点;
+            auto 条目 = 语言.按来源消息读取接收场景信息(消息->消息节点);
+            if (!条目) return 出点(S::待采集,L"等待同源场景调整需求",0u);
+            const auto& 内容 = 条目->内容;
+            if (!条目->说话者调整需求 || 条目->说话者调整需求->解释定义 != 现代.节点
+                || 条目->说话者调整需求->原消息角色事实 != 角色.信息->事实
+                || 条目->说话者调整需求->内部交互场景 != 角色.信息->内部交互场景
+                || 条目->说话者调整需求->目标特征概念 != C
+                || 内容.种类 != 新接收场景信息种类::需求信息 || 内容.来源消息 != 消息->消息节点
+                || 内容.来源场景 != 网.所属语言场景 || 内容.交互场景 != 消息->场景节点
+                || 内容.说话者 != 现代.说话者 || 内容.主体存在 != 现代.说话者
+                || 内容.原文起点 != 范围.起始 || 内容.原文终点 != 范围.起始 + 范围.长度
+                || 内容.目标存在 || 内容.特征类型 || 内容.值种类 || 内容.方向)
+                throw std::logic_error("scene adjustment claim and recorded item mismatch");
+            场景条目组.push_back(std::move(*条目));
+        }
+        const auto 正式 = 现代场景需求 ? 新语言分界调用结果<新接收语言解释信息>{}
+            : 语言.读取接收语言解释(原消息键, 当前_.自然语言世界树, 外设);
+        检查停止();
+        if (!现代场景需求 && (正式.状态 == L::未找到 || 正式.状态 == L::材料未就绪)) {
             if (正式请求JSON != "null")
                 return {S::已读取,std::make_shared<const std::string>("{\"status\":\"ready\",\"ingressSequence\":"
                     +控制计数(查询.入站序号)+",\"message\":"+控制编码(消息->消息节点)
@@ -2840,7 +2880,7 @@ public:
                 +",\"relation\":"+控制编码(A.关系概念)+",\"integer\":"+std::to_string(A.准确整数)
                 +",\"unit\":"+控制编码(A.单位)+"}}")};
         }
-        if (正式.状态 != L::已完成 || !正式.信息) return {};
+        if (!现代场景需求 && (正式.状态 != L::已完成 || !正式.信息)) return {};
 
         const auto 收件数量 = 外设.读取接收数量变化(来源, 消息->消息节点);
         if (收件数量.状态 != F::已完成 && 收件数量.状态 != F::未找到) return {};
@@ -2861,11 +2901,11 @@ public:
                 + ",\"after\":" + 状态JSON(变化.后) + "}";
         }
 
-        const auto& 信息 = *正式.信息;
-        const auto& 采用 = 信息.篇章采用;
         std::string 说话者需求JSON="null";
         std::string 自我取用JSON="null";
-        for(const auto& 需求:语言.读取说话者场景需求(*角色.信息->说话者,*角色.信息->内部交互场景)){
+        if (!现代场景需求)
+            场景条目组 = 语言.读取说话者场景需求(*角色.信息->说话者,*角色.信息->内部交互场景);
+        for(const auto& 需求:场景条目组){
             检查停止();
             if(需求.内容.来源消息!=消息->消息节点)continue;
             const auto& 依据=*需求.说话者调整需求;
@@ -2961,6 +3001,8 @@ public:
                 +",\"target\":"+控制编码(内容.目标存在)
                 +",\"featureConcept\":"+控制编码(依据.目标特征概念)
                 +",\"formalTargetType\":"+控制编码(内容.特征类型)
+                +(现代场景需求 ? ",\"sourceStart\":"+控制计数(内容.原文起点)
+                    +",\"sourceEnd\":"+控制计数(内容.原文终点) : std::string{})
                 +",\"intent\":\"adjust\",\"targetValue\":"+目标值
                 +",\"internalTargetCopy\":"+目标副本JSON+",\"internalTargetCorrespondence\":"+目标对应JSON
                 +",\"sceneAnswerAdoptedDemand\":"+治理后答JSON+"}";
@@ -2991,6 +3033,23 @@ public:
             }
             break;
         }
+        if (现代场景需求) {
+            const auto& 现代 = *同源网.信息;
+            const auto 角色核验 = 全局基础数据集.核验只读预期(角色.信息->证据预期);
+            using B = 基础节点组追加状态;
+            if (角色核验 == B::预期不符) return 出点(S::待采集,L"场景需求角色变化",角色核验);
+            if (角色核验 == B::资源失败) return 出点(S::暂不可用,L"场景需求角色读取资源失败",角色核验);
+            if (角色核验 != B::已完成) throw std::logic_error("scene adjustment source role protection unreadable");
+            检查停止();
+            return {S::已读取,std::make_shared<const std::string>("{\"status\":\"ready\",\"ingressSequence\":"
+                +控制计数(查询.入站序号)+",\"message\":"+控制编码(消息->消息节点)
+                +",\"text\":"+控制JSON字符串(消息->UTF8正文)+",\"adoption\":"+控制编码(现代.节点)
+                +",\"speaker\":"+控制编码(现代.说话者)+",\"addressee\":"+控制编码(现代.受话者)
+                +",\"receiptCountChange\":"+数量变化+",\"compoundStatement\":"+接收候选含义JSON(现代.网)
+                +",\"speakerSceneDemand\":"+说话者需求JSON+",\"selfSceneDemandReview\":"+自我取用JSON+"}")};
+        }
+        const auto& 信息 = *正式.信息;
+        const auto& 采用 = 信息.篇章采用;
         std::string 身份认知JSON = "null";
         const auto 场景 = *角色.信息->内部交互场景;
         const auto 身份采用 = 当前_.世界树.读取本窗身份认知(场景,消息->消息节点);
@@ -7066,7 +7125,8 @@ static 新语言分界工程状态 初始化普通应用前置来源(新_语言�
         }
         if (!当前.世界事实.语言服务.配置接收正式语言读取(
             当前.自然语言世界树,当前.世界事实.存在服务,当前.世界事实.存在概念服务,
-            当前.世界事实.动态概念服务,当前.世界事实.词服务,当前.世界事实.名称关系服务,当前.世界事实.特征服务)) {
+            当前.世界事实.动态概念服务,当前.世界事实.词服务,当前.世界事实.名称关系服务,
+            当前.世界事实.特征服务,当前.世界事实.特征概念服务)) {
             结果.状态 = 普通应用装配状态::本能函数端口装配失败;
             return 结果;
         }

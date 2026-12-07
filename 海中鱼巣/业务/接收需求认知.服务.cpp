@@ -1862,6 +1862,178 @@ bool 是身份专名语段(std::string_view 语段) {
         && std::ranges::none_of(问句词尾,[&](auto 字){ return 语段.ends_with(字); });
 }
 
+std::optional<接收入站需求> 解释场景调整需求复合含义(认知依赖& d,
+    const 接收需求认知会话语境& 会话, const 新语言前置来源信息& 来源, std::stop_token 停止) {
+    using K = 新语言知识状态;
+    using M = 表达模式匹配状态;
+    using P = 新语言知识参数角色;
+    using C = 新语言知识角色类别;
+    using X = 新指称类别;
+    using R = 新接收指代调用状态;
+    using F = 新外设事实状态;
+    using T = 特征概念规则状态;
+    using B = 基础结构操作状态;
+    constexpr std::array<std::string_view,3> 模式名{
+        "篇章文本顺序.半角逗号双子句", "身份自述.无句号", "场景需求.改变容器特征"};
+    constexpr std::array<std::string_view,3> 结构名{
+        "SC-篇章-文本顺序", "SC-入站-第一人称同一指认", "SC-场景需求-容器缺期望值"};
+    constexpr std::array<std::string_view,3> 版本{
+        "统一篇章-v1", "统一关系入站身份-v2", "统一场景需求-v1"};
+    constexpr std::array 结构种类{新语言结构信息种类::复合含义,
+        新语言结构信息种类::同一指认, 新语言结构信息种类::特征值};
+
+    const auto 列表 = d.语言.枚举全部表达模式(会话.语言,d.词,true);
+    if (列表.状态 == K::未找到) return {};
+    核陈述知识(列表.状态);
+    const auto 匹配 = [&](std::string_view 文本, const 新语言表达模式信息& 模式) {
+        auto 结果 = 匹配正式表达模式(文本,模式,true,停止);
+        if (结果.状态 == M::停止) 检查认知停止(停止);
+        if (结果.状态 == M::额度不足) 资源();
+        if (结果.状态 == M::前提变化) 漂移();
+        if (结果.状态 != M::已完成) throw std::logic_error("scene adjustment formal surface unreadable");
+        return 结果.候选组;
+    };
+    std::array<新语言表达模式结果,3> 模式组;
+    std::array<新语言结构概念结果,3> 结构组;
+    for (std::size_t i=0; i<模式组.size(); ++i) {
+        检查认知停止(停止);
+        const auto 同键 = [&](const auto& 模式) {
+            return 模式.定义.模式标识 == 模式名[i] && 模式.种子版本 == 版本[i];
+        };
+        const auto 条目 = std::ranges::find_if(列表.信息组,同键);
+        if (i == 0 && 条目 == 列表.信息组.end()) return {};
+        if (条目 == 列表.信息组.end() || std::ranges::count_if(列表.信息组,同键) != 1)
+            throw std::logic_error("scene adjustment formal mode is missing or duplicated");
+        模式组[i] = d.语言.获取表达模式(条目->节点,d.词);
+        核陈述知识(模式组[i].状态);
+        const auto& 模式 = 模式组[i];
+        if (!模式.信息 || 模式.完整保护.empty() || 模式.信息->语言节点 != 会话.语言
+            || 模式.信息->定义.实现知识节点)
+            throw std::logic_error("scene adjustment formal mode evidence invalid");
+        if (模式.信息->定义 != 条目->定义 || 模式.信息->种子版本 != 条目->种子版本
+            || 模式.信息->结构概念节点 != 条目->结构概念节点
+            || 模式.信息->固定词条节点组 != 条目->固定词条节点组
+            || 模式.信息->可执行语法 != 条目->可执行语法) 漂移();
+        结构组[i] = d.语言.获取结构概念(模式.信息->结构概念节点);
+        const auto& 结构 = 结构组[i];
+        核陈述知识(结构.状态);
+        if (!结构.信息 || 结构.完整保护.empty() || 结构.信息->种子版本 != 版本[i]
+            || 结构.信息->定义.种子标识 != 结构名[i] || 结构.信息->定义.种类 != 结构种类[i]
+            || 结构.信息->定义.细目 != 新语言结构目的细目::陈述 || !结构.信息->定义.含义网模板)
+            throw std::logic_error("scene adjustment formal structure evidence invalid");
+    }
+    const auto& 全文 = 来源.固定UTF8原文;
+    bool 有双叶文面 = false;
+    for (const auto& 分段 : 匹配(全文,*模式组[0].信息)) {
+        const auto 槽 = 绑定正式模式局部角色(模式组[0].信息->定义,分段.材料);
+        if (!槽 || 槽->size() != 2 || !槽->contains("P") || !槽->contains("Q"))
+            throw std::logic_error("scene adjustment discourse slots invalid");
+        if (!匹配(槽->at("P"),*模式组[1].信息).empty() && !匹配(槽->at("Q"),*模式组[2].信息).empty()) {
+            有双叶文面 = true;
+            break;
+        }
+    }
+    if (!有双叶文面) return {};
+    const auto M节点 = 来源.来源.接收消息节点;
+    const auto 角色 = d.语言.读取正式消息角色(M节点,新外设消息方向::接收);
+    if (角色.状态 == R::资源失败) 资源();
+    if (角色.状态 == R::前提已变化 || 角色.状态 == R::引用失效) 漂移();
+    if (角色.状态 == R::结构不一致) throw std::logic_error("scene adjustment source roles invalid");
+    if (角色.状态 != R::已完成 || !角色.信息 || !角色.信息->事实 || !角色.信息->内部交互场景
+        || !角色.信息->说话者 || !角色.信息->受话者 || 角色.信息->说话者 == 角色.信息->受话者
+        || 角色.信息->受话者 != 会话.已绑定自我)
+        throw 推进中断{阶段::语言解释待完善,"场景调整需求缺同窗角色"};
+    const auto& 原消息 = 角色.信息->消息;
+    if (原消息.消息节点 != M节点 || 原消息.正文材料节点 != 来源.固定文本材料
+        || 原消息.UTF8正文 != 全文 || 原消息.来源.方向 != 新外设消息方向::接收
+        || 原消息.来源.公开宿主会话 != 会话.公开宿主会话)
+        throw 推进中断{阶段::语言解释待完善,"场景调整需求原消息来源不符"};
+    const auto 窗 = d.外设.读取本次网页交互确认(原消息.来源.公开宿主会话,原消息.来源.对话框标识);
+    if (窗.状态 == F::资源失败) 资源();
+    if (窗.状态 == F::结构不一致 || 窗.状态 == F::未初始化)
+        throw std::logic_error("scene adjustment window confirmation unreadable");
+    if (窗.状态 != F::已完成 || !窗.确认 || 窗.窗口 != 原消息.窗口节点 || 窗.场景 != 原消息.场景节点
+        || 原消息.正式记录时间.纳秒 < 窗.确认UTC纳秒)
+        throw 推进中断{阶段::语言解释待完善,"场景调整需求缺原窗确认"};
+
+    const auto 场景 = d.语言世界.建立或取得接收来源场景(M节点);
+    if (场景.状态 == 新来源子场景状态::资源失败) 资源();
+    if (场景.状态 == 新来源子场景状态::前提已变化) 漂移();
+    if (!场景.信息) throw std::logic_error("scene adjustment source scene unreadable");
+    const auto 生成视图 = [&](std::size_t i) -> 正式含义模式视图 {
+        const auto& 定义 = 结构组[i].信息->定义;
+        return {*模式组[i].信息,*定义.含义网模板,定义.含义角色组,i != 0,i == 0};
+    };
+    const std::array 视图{生成视图(0),生成视图(1),生成视图(2)};
+    std::vector<基础联合节点快照> 保护;
+    bool 名称多义 = false;
+    const auto 取材 = [&](const 新语言结构含义角色& 声明, std::optional<std::string_view> 字面,
+        std::span<const 新含义原文范围> 范围) -> std::optional<正式强类型角色取材> {
+        if (!字面 || 字面->empty() || 范围.size() != 1) return {};
+        if (声明.参数角色 == P::目标存在) {
+            const bool 是自述 = std::ranges::any_of(视图[1].角色组,[&](const auto& 项) { return &项 == &声明; });
+            if (是自述 && !是身份专名语段(*字面)) return {};
+            return 正式强类型角色取材{C::存在,新名称描述指称{std::string(*字面),{}}};
+        }
+        auto 名称 = 读入站名称(d,会话.语言,*字面);
+        并保护(保护,名称.完整保护);
+        if (声明.参数角色 == P::主体) {
+            const auto* 指代 = 名称.候选组.size() == 1
+                ? std::get_if<指代名称关系信息>(&名称.候选组.front()) : nullptr;
+            if (!指代 || 指代->概念.定义.规则 != 指代声明规则::作用域说话者) return {};
+            return 正式强类型角色取材{C::存在,新绑定指称{X::存在,*角色.信息->说话者}};
+        }
+        if (声明.参数角色 != P::特征类型) return {};
+        std::optional<稳定编码> 概念;
+        for (const auto& 候选 : 名称.候选组) {
+            const auto* 关系 = std::get_if<概念名称关系信息>(&候选);
+            if (!关系) continue;
+            const auto C读 = d.特征概念.按节点读取待完善特征概念(关系->概念节点);
+            if (C读.状态 == T::资源失败) 资源();
+            if (C读.状态 == T::前提已变化) 漂移();
+            if (C读.状态 == T::值不存在) continue;
+            if (C读.状态 != T::已完成 || !C读.信息 || !C读.节点快照)
+                throw std::logic_error("scene adjustment feature concept unreadable");
+            if (C读.信息->已完善 || !C读.信息->I64声明上位) continue;
+            const auto 上位 = d.特征概念.读取特征概念定义保护(*C读.信息->I64声明上位);
+            if (上位.状态 == B::资源失败) 资源();
+            if (上位.前提已变化) 漂移();
+            if (上位.状态 != B::已完成 || !上位.信息 || 上位.预期节点组.empty())
+                throw std::logic_error("scene adjustment parent feature type unreadable");
+            if (上位.信息->定义.材料类型 != 特征概念材料物理类型::I64标量
+                || !上位.信息->定义.单位 || !有效(*上位.信息->定义.单位)) continue;
+            if (概念) {
+                名称多义 = true;
+                return {};
+            }
+            概念 = C读.信息->节点;
+            并保护(保护,{*C读.节点快照});
+            并保护(保护,上位.预期节点组);
+        }
+        if (!概念) return {};
+        return 正式强类型角色取材{C::特征概念,新绑定指称{X::概念,*概念}};
+    };
+    auto 解释 = 解释正式含义网文本(全文,视图,取材,场景.信息->场景节点,nullptr,停止,0,true);
+    if (解释.状态 == M::停止) 检查认知停止(停止);
+    if (解释.状态 == M::额度不足) 资源();
+    if (解释.状态 == M::前提变化) 漂移();
+    if (解释.状态 != M::已完成 || 名称多义 || 解释.候选组.size() != 1)
+        throw 推进中断{阶段::语言解释待完善,"场景调整需求的原文及正式角色尚未唯一闭合"};
+    auto& 候选 = 解释.候选组.front();
+    const auto 根 = std::ranges::find(候选.含义网.内容项组,候选.含义网.顶层项组.front().内容引用,
+        &新含义内容项::编号);
+    if (根 == 候选.含义网.内容项组.end() || 候选.模式 != 模式组[0].信息->节点)
+        throw std::logic_error("scene adjustment discourse root mismatch");
+    根->所用知识组.push_back(候选.模式);
+    for (std::size_t i=0; i<模式组.size(); ++i) {
+        并保护(保护,模式组[i].完整保护);
+        并保护(保护,结构组[i].完整保护);
+    }
+    并保护(保护,场景.完整保护);
+    return 接收入站需求{{{},会话.语言,来源.固定文本材料,*角色.信息->说话者,*角色.信息->受话者,
+        来源.来源,std::move(候选.含义网)},std::move(保护)};
+}
+
 void 并入身份节点保护(std::vector<基础联合节点快照>& 保护, std::vector<稳定编码> 节点组) {
     std::sort(节点组.begin(),节点组.end());
     节点组.erase(std::unique(节点组.begin(),节点组.end()),节点组.end());
@@ -4064,6 +4236,7 @@ void 接收需求认知服务::提交场景期望值询问(const 新接收认知
     if(stop.stop_requested() || !条目.说话者调整需求 || 条目.期望值答复
         || 条目.内容.来源消息!=键.接收消息节点) return;
     const auto& 依据=*条目.说话者调整需求;
+    if (d.语言.是正式接收统一含义节点(依据.解释定义)) return;
     const auto 角色=d.语言.读取正式消息角色(键.接收消息节点,新外设消息方向::接收);
     if(!角色.信息 || 角色.信息->事实!=依据.原消息角色事实
         || 角色.信息->内部交互场景!=依据.内部交互场景
@@ -4581,23 +4754,109 @@ std::optional<接收需求认知观察> 接收需求认知服务::推进一次(s
                 return (事件 && 事件->动作发生) || 读取内联并列归类(网,项).has_value();
             });
         };
-        const auto 报告表达 = [&](const 新接收统一含义& 已采用) -> std::optional<接收需求认知观察> {
+        const auto 报告表达 = [&](const 新接收统一含义& 已采用,
+            bool 已保存调整需求 = false) -> std::optional<接收需求认知观察> {
             out.U = 已采用.节点;
             out.H = 已采用.说话者;
             out.S = 已采用.网.所属语言场景;
             out.阶段 = 阶段::已保存场景信息;
-            out.原因 = 是疑问(已采用) ? "已独立读回同源正式语言疑问" : "已独立读回同源正式语言陈述";
+            out.原因 = 已保存调整需求 ? "已独立读回同源复合含义与场景调整需求"
+                : 是疑问(已采用) ? "已独立读回同源正式语言疑问" : "已独立读回同源正式语言陈述";
             work.观察 = out;
             work.终结 = true;
             if (!提交进度()) return {};
             保存观察(out);
             return out;
         };
-        const auto 已有表达 = d.语言.读取正式接收统一含义(固定来源.来源);
+        const auto 核场景发表前 = [&] {
+            检查认知停止(stop);
+            if (!会话仍活跃(m))
+                throw 推进中断{阶段::非本次人类需求,"场景调整需求的原会话已封存"};
+        };
+        const auto 保存场景调整需求 = [&](const 新接收统一含义& 已采用)
+            -> std::optional<接收需求认知观察> {
+            out.U = 已采用.节点;
+            out.H = 已采用.说话者;
+            out.S = 已采用.网.所属语言场景;
+            进入步骤("保存同源场景调整需求");
+            核场景发表前();
+            const auto 保存 = d.语言.建立或取得说话者调整需求(k,已采用.节点);
+            using S = 新接收场景信息保存状态;
+            if (保存.状态 == S::资源失败) 资源();
+            if (保存.状态 == S::前提已变化) 漂移();
+            if (保存.状态 == S::来源冲突)
+                throw 推进中断{阶段::对象未决,"同一来话已有不同来源的场景需求"};
+            if ((保存.状态 != S::已保存 && 保存.状态 != S::精确重复) || !保存.陈述节点)
+                throw std::logic_error("scene adjustment publication rejected adopted meaning");
+
+            const auto 角色 = d.语言.读取正式消息角色(k.接收消息节点,新外设消息方向::接收);
+            using R = 新接收指代调用状态;
+            if (角色.状态 == R::资源失败) 资源();
+            if (角色.状态 == R::前提已变化 || 角色.状态 == R::引用失效
+                || 角色.状态 == R::未找到 || 角色.状态 == R::材料未就绪) 漂移();
+            if (角色.状态 != R::已完成 || !角色.信息 || !角色.信息->事实
+                || !角色.信息->内部交互场景 || 角色.信息->说话者 != 已采用.说话者
+                || 角色.信息->受话者 != 已采用.受话者)
+                throw std::logic_error("scene adjustment readback source roles invalid");
+
+            const auto 条目 = d.语言.按来源消息读取接收场景信息(k.接收消息节点);
+            const auto& 网 = 已采用.网;
+            const auto 取项 = [&](std::int64_t 编号) -> const 新含义内容项& {
+                return *std::ranges::find(网.内容项组,编号,&新含义内容项::编号);
+            };
+            const auto& 根 = std::get<新篇章组合>(取项(网.顶层项组.front().内容引用).内容);
+            const auto& Q = 取项(根.有序子项组[1]);
+            const auto 范围 = std::ranges::max(Q.原文范围组,{},&新含义原文范围::长度);
+            const auto& Q叶 = 取项(std::get<新内容算子>(Q.内容).内容引用组.front());
+            const auto& 特征 = std::get<新特征值谓项>(std::get<新静态含义单元>(Q叶.内容).谓项);
+            const auto C = std::get<新绑定指称>(特征.特征类型).节点;
+            if (!条目 || 条目->陈述节点 != 保存.陈述节点 || !条目->说话者调整需求
+                || 条目->说话者调整需求->解释定义 != 已采用.节点
+                || 条目->说话者调整需求->内部交互场景 != 角色.信息->内部交互场景
+                || 条目->说话者调整需求->原消息角色事实 != 角色.信息->事实
+                || 条目->说话者调整需求->目标特征概念 != C
+                || 条目->内容.来源消息 != k.接收消息节点 || 条目->内容.来源场景 != 已采用.网.所属语言场景
+                || 条目->内容.交互场景 != m.场景节点 || 条目->内容.说话者 != 已采用.说话者
+                || 条目->内容.主体存在 != 已采用.说话者 || 条目->内容.原文起点 != 范围.起始
+                || 条目->内容.原文终点 != 范围.起始 + 范围.长度)
+                throw std::logic_error("scene adjustment publication differs from owner readback");
+            return 报告表达(已采用,true);
+        };
+        const auto 已有表达 = d.语言.读取正式接收统一含义(k);
         if (已有表达.状态 == A::资源失败) 资源();
         if (已有表达.状态 == A::前提已变化) 漂移();
-        if (已有表达.状态 == A::已采用 && 已有表达.信息 && 需公开读回(*已有表达.信息))
-            return 报告表达(*已有表达.信息);
+        if (已有表达.状态 == A::已采用 && 已有表达.信息) {
+            if (新_语言类::是场景调整需求复合含义(*已有表达.信息))
+                return 保存场景调整需求(*已有表达.信息);
+            if (需公开读回(*已有表达.信息)) return 报告表达(*已有表达.信息);
+        }
+        if (auto 候选 = 解释场景调整需求复合含义(d,context,固定来源,stop)) {
+            进入步骤("发表场景调整需求复合含义");
+            核场景发表前();
+            const auto 采用 = d.语言.建立或取得接收语言陈述(候选->含义,候选->保护,
+                d.语言世界,d.存在,d.存在概念,d.词);
+            if (采用.状态 == A::资源失败) 资源();
+            if (采用.状态 == A::前提已变化) 漂移();
+            if (采用.状态 == A::来源冲突) {
+                out.阶段 = 阶段::对象未决;
+                out.原因 = "场景调整需求的原消息已有正式含义";
+                work.观察 = out;
+                work.终结 = true;
+                if (!提交进度()) return {};
+                保存观察(out);
+                return out;
+            }
+            if ((采用.状态 != A::已采用 && 采用.状态 != A::精确重复) || !采用.信息)
+                throw 推进中断{阶段::语言解释待完善,"场景调整需求复合含义未发表"};
+            out.U = 采用.信息->节点;
+            const auto 读回 = d.语言.读取正式接收统一含义(k);
+            if (读回.状态 == A::资源失败) 资源();
+            if (读回.状态 == A::前提已变化 || 读回.状态 == A::未找到) 漂移();
+            if (读回.状态 != A::已采用 || !读回.信息 || 读回.信息->节点 != 采用.信息->节点
+                || 读回.信息->网 != 采用.信息->网 || !新_语言类::是场景调整需求复合含义(*读回.信息))
+                throw std::logic_error("scene adjustment meaning differs from owner readback");
+            return 保存场景调整需求(*读回.信息);
+        }
         std::optional<接收入站需求> 表达;
         std::optional<std::string> 陈述待完善;
         for (const auto 用途 : 普通陈述解释用途组) {
