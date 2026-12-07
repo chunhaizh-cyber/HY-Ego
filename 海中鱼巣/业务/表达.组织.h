@@ -102,6 +102,13 @@ bool 正式选项语义等价(const 新语言含义网& 原问, std::int64_t 选
 正式模板成文结果 按正式含义模板成文并回读(const 新语言含义网&, std::span<const 正式含义模式视图>,
     const 正式文本角色成文&, const std::function<正式含义文本解释结果(std::string_view)>& 独立解释,
     std::stop_token = {});
+struct 正式成文原模式 final {
+    std::int64_t 内容项编号;
+    稳定编码 模式;
+};
+正式模板成文结果 按正式含义模板成文并回读(const 新语言含义网&, std::span<const 正式含义模式视图>,
+    const 正式文本角色成文&, const std::function<正式含义文本解释结果(std::string_view)>& 独立解释,
+    std::stop_token, std::span<const 正式成文原模式>);
 
 // 只读；成文参数完全不参与组织条件、取材和模板绑定。工程故障向调用者上送。
 新表达结构组织结果 组织具体表达结构(const 正式表达需求&,const 新_语言类&,

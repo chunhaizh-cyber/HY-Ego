@@ -533,14 +533,20 @@ struct 新语法子项角色引用相同约束 final {
     新语法子项角色端点 左, 右;
     friend bool operator==(const 新语法子项角色引用相同约束&, const 新语法子项角色引用相同约束&) = default;
 };
+struct 新语法子项模式约束 final {
+    std::string 子项角色;
+    稳定编码 子句模式;
+    friend bool operator==(const 新语法子项模式约束&, const 新语法子项模式约束&) = default;
+};
 using 新语言可执行语法约束 = std::variant<新语法角色出现数约束,
-    新语法子项根算子约束, 新语法子项角色引用相同约束>;
+    新语法子项根算子约束, 新语法子项角色引用相同约束, 新语法子项模式约束>;
 
 enum class 新语法子项条件判定 { 成立, 不成立, 未知, 技术失败 };
 struct 新语法子项绑定 final {
     std::string_view 子项角色;
     const 新语言含义网& 含义网;
     std::int64_t 根编号;
+    std::optional<稳定编码> 实际子模式{};
 };
 新语法子项条件判定 判定正式语法子项条件(
     std::span<const 新语言可执行语法约束>, std::span<const 新语法子项绑定>);
@@ -582,6 +588,7 @@ struct 新语言语法规则定义 final {
     std::optional<新语法子项根算子约束> 子项根算子;
     std::optional<新语法子项角色引用相同约束> 子项角色引用相同;
     std::optional<稳定编码> 依据语法规则;
+    std::optional<新语法子项模式约束> 子项模式{};
     friend bool operator==(const 新语言语法规则定义&,
         const 新语言语法规则定义&) = default;
 };

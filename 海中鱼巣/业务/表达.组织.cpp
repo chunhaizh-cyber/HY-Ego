@@ -245,7 +245,8 @@ bool 有子项语法条件(const 新语言表达模式信息& 正式) {
 }
 
 namespace {
-std::optional<std::string> 成文正式模式文面(const 新语言表达模式信息& 正式, const 表达槽取材& 材料) {
+std::optional<std::string> 成文正式模式文面(const 新语言表达模式信息& 正式, const 表达槽取材& 材料,
+    std::vector<表达槽出现>* 实际出现 = nullptr) {
     const auto& 模式=正式.定义;
     if (正式.可执行语法.size()!=模式.适用语法编号组.size()) return {};
     const auto 槽定义 = 读模式槽定义(模式);
@@ -268,6 +269,7 @@ std::optional<std::string> 成文正式模式文面(const 新语言表达模式�
         }
     }
     if (!语法角色出现符合(正式,出现组)) return {};
+    if (实际出现) *实际出现 = std::move(出现组);
     return 正文;
 }
 }
@@ -981,7 +983,7 @@ std::vector<std::int64_t> 取字节对应标量(std::string_view 正文) {
                 if (停止.stop_requested()) return {S::停止};
                 std::vector<正式模板角色取材组> 绑定组(1);
                 std::deque<正式含义文本候选> 本次子项;
-                std::map<const 新语言含义网*,const std::vector<基础联合节点快照>*> 子读据;
+                std::map<const 新语言含义网*,const 正式含义文本候选*> 子候选;
                 for (const auto& 角色 : 候选.正式->角色组) {
                     std::vector<正式强类型角色取材> 材料组;
                     std::vector<新含义原文范围> 范围组;
@@ -1013,7 +1015,7 @@ std::vector<std::int64_t> 取字节对应标量(std::string_view 正文) {
                                     if (!右折子句) continue;
                                 }
                                 if (区间组.size() == 1) {
-                                    子读据.emplace(&首项.含义网,&首项.关系读据);
+                                    子候选.emplace(&首项.含义网,&首项);
                                     材料组.push_back({新语言知识角色类别::子含义,std::cref(首项.含义网),范围组});
                                     continue;
                                 }
@@ -1036,7 +1038,7 @@ std::vector<std::int64_t> 取字节对应标量(std::string_view 正文) {
                                 }
                                 if (!闭合) continue;
                                 auto& 子 = 本次子项.emplace_back(std::move(合并));
-                                子读据.emplace(&子.含义网,&子.关系读据);
+                                子候选.emplace(&子.含义网,&子);
                                 材料组.push_back({新语言知识角色类别::子含义,std::cref(子.含义网),范围组});
                             }
                         } else if (出现 != 候选.出现组.end() || !角色.可选) {
@@ -1075,7 +1077,21 @@ std::vector<std::int64_t> 取字节对应标量(std::string_view 正文) {
                             if (!子网引用 || 子网引用->get().顶层项组.size() != 1)
                                 throw std::logic_error("formal grammar subtree binding is invalid");
                             const auto& 子网 = 子网引用->get();
-                            子项绑定.push_back({角色,子网,子网.顶层项组.front().内容引用});
+                            const auto 子根编号 = 子网.顶层项组.front().内容引用;
+                            std::optional<稳定编码> 实际模式;
+                            if (std::ranges::any_of(正式模式.可执行语法,[&](const auto& 规则) {
+                                const auto* 模式 = std::get_if<新语法子项模式约束>(&规则);
+                                return 模式 && 模式->子项角色 == 角色;
+                            })) {
+                                const auto 子 = 子候选.find(&子网);
+                                if (子 == 子候选.end()) throw std::logic_error("formal child mode has no parsed candidate");
+                                const auto 子根 = std::ranges::find(子网.内容项组,子根编号,&新含义内容项::编号);
+                                if (子根 != 子网.内容项组.end() && 材料.原文出现组.size() == 1
+                                    && 材料.原文出现组.front().长度 > 0
+                                    && 子根->所用知识组 == std::vector{子->second->模式})
+                                    实际模式 = 子->second->模式;
+                            }
+                            子项绑定.push_back({角色,子网,子根编号,实际模式});
                         }
                         using 判定 = 新语法子项条件判定;
                         const auto 条件 = 判定正式语法子项条件(正式模式.可执行语法,子项绑定);
@@ -1088,9 +1104,10 @@ std::vector<std::int64_t> 取字节对应标量(std::string_view 正文) {
                     for (const auto& [局部角色,材料] : 绑定) {
                         const auto* 子网 = std::get_if<std::reference_wrapper<const 新语言含义网>>(&材料.材料);
                         if (!子网 || !候选.子含义角色.contains(局部角色)) continue;
-                        const auto 读回 = 子读据.find(&子网->get());
-                        if (读回 == 子读据.end()) throw std::logic_error("subtree evidence is not in the parsed range");
-                        读据.insert(读据.end(),读回->second->begin(),读回->second->end());
+                        const auto 读回 = 子候选.find(&子网->get());
+                        if (读回 == 子候选.end()) throw std::logic_error("subtree evidence is not in the parsed range");
+                        const auto& 子读据 = 读回->second->关系读据;
+                        读据.insert(读据.end(),子读据.begin(),子读据.end());
                     }
                     auto 关系结果 = 统一关系状态::已读取;
                     const 正式模板绑定 正式{候选.正式->角色组,std::move(绑定),场景,关系服务,&读据,&关系结果};
@@ -1429,46 +1446,104 @@ bool 正式选项语义等价(const 新语言含义网& 原问, std::int64_t 选
 正式模板成文结果 按正式含义模板成文并回读(const 新语言含义网& 网,
     std::span<const 正式含义模式视图> 模式组, const 正式文本角色成文& 角色成文,
     const std::function<正式含义文本解释结果(std::string_view)>& 独立解释, std::stop_token 停止) {
+    return 按正式含义模板成文并回读(网,模式组,角色成文,独立解释,停止,{});
+}
+
+正式模板成文结果 按正式含义模板成文并回读(const 新语言含义网& 网,
+    std::span<const 正式含义模式视图> 模式组, const 正式文本角色成文& 角色成文,
+    const std::function<正式含义文本解释结果(std::string_view)>& 独立解释,
+    std::stop_token 停止, std::span<const 正式成文原模式> 原模式组) {
     using S = 表达模式匹配状态;
     try {
         核验含义网结构(网);
         const auto 索引 = 索引含义项(网);
         const auto& 根 = 网.顶层项组.front();
         using 成文位置 = std::pair<std::int64_t,新表达用途>;
-        std::map<成文位置,std::vector<std::string>> 已成文;
+        struct 成文子句证据 final {
+            稳定编码 父模式, 子模式;
+            std::string 子项角色;
+            std::size_t 父起点{}, 父长度{}, 子起点{}, 子长度{};
+            bool operator==(const 成文子句证据&) const = default;
+        };
+        struct 成文候选 final {
+            std::string 正文;
+            稳定编码 模式{};
+            std::vector<成文子句证据> 子句证据;
+            bool operator==(const 成文候选&) const = default;
+        };
+        const auto 是子模式约束 = [](const auto& 规则) {
+            return std::holds_alternative<新语法子项模式约束>(规则);
+        };
+        const auto 按身份找模式 = [&](稳定编码 身份) {
+            return std::ranges::find_if(模式组,[&](const auto& 视图) { return 视图.模式.节点 == 身份; });
+        };
+        const auto 同子模式约束 = [&](const auto& 左, const auto& 右) {
+            return std::ranges::count_if(左,是子模式约束) == std::ranges::count_if(右,是子模式约束)
+                && std::ranges::all_of(左,[&](const auto& 规则) {
+                    return !是子模式约束(规则) || std::ranges::find(右,规则) != 右.end();
+                });
+        };
+        std::map<成文位置,std::vector<成文候选>> 已成文;
         std::set<成文位置> 路径;
-        const auto 展开 = [&](const auto& 自身, 成文位置 位置) -> std::vector<std::string> {
+        const auto 展开 = [&](const auto& 自身, 成文位置 位置) -> std::vector<成文候选> {
             if (停止.stop_requested()) return {};
             if (const auto 已有 = 已成文.find(位置); 已有 != 已成文.end()) return 已有->second;
             if (!路径.insert(位置).second) return {};
-            std::vector<std::string> 结果;
-            for (const auto& 正式 : 模式组) {
+            std::vector<成文候选> 结果;
+            std::vector<const 正式含义模式视图*> 顺序;
+            顺序.reserve(模式组.size());
+            for (const auto& 正式 : 模式组) 顺序.push_back(&正式);
+            const auto 保存 = std::ranges::find(原模式组,位置.first,&正式成文原模式::内容项编号);
+            if (保存 != 原模式组.end()) {
+                const auto 原 = 按身份找模式(保存->模式);
+                if (原 != 模式组.end() && std::ranges::any_of(原->模式.可执行语法,是子模式约束)) {
+                    std::stable_partition(顺序.begin(),顺序.end(),[&](const auto* 候选) {
+                        if (候选->模式.节点 == 原->模式.节点) return true;
+                        return 位置.first != 根.内容引用 && 原->仅全文 && 候选->仅子句
+                            && 候选->模式.语言节点 == 原->模式.语言节点
+                            && 候选->模式.结构概念节点 == 原->模式.结构概念节点
+                            && 同子模式约束(原->模式.可执行语法,候选->模式.可执行语法);
+                    });
+                }
+            }
+            for (const auto* 视图 : 顺序) {
+                const auto& 正式 = *视图;
                 if (停止.stop_requested()) break;
                 if (位置.first == 根.内容引用 ? 正式.仅子句 : 正式.仅全文) continue;
                 if (正式.模板.顶层项组.front().表达用途 != 位置.second) continue;
                 const auto 查询槽 = 读特征取值查询槽(正式);
                 const auto 投影 = 投影正式模板(正式,索引,位置.first,查询槽);
                 if (!投影) continue;
-                if (有子项语法条件(正式.模式)) {
+                const auto& 语法组 = 正式.模式.可执行语法;
+                const bool 核子模式 = std::ranges::any_of(语法组,是子模式约束);
+                const auto 核子项条件 = [&](std::span<const 新语法子项绑定> 子项绑定) {
+                    using 判定 = 新语法子项条件判定;
+                    const auto 条件 = 判定正式语法子项条件(语法组,子项绑定);
+                    if (条件 == 判定::技术失败)
+                        throw std::logic_error("formal grammar subtree condition is invalid");
+                    return 条件 == 判定::成立;
+                };
+                if (!核子模式 && 有子项语法条件(正式.模式)) {
                     std::vector<新语法子项绑定> 子项绑定;
                     子项绑定.reserve(投影->子项.size());
                     for (const auto& [角色,编号] : 投影->子项)
                         子项绑定.push_back({角色,网,编号});
-                    using 判定 = 新语法子项条件判定;
-                    const auto 条件 = 判定正式语法子项条件(正式.模式.可执行语法,子项绑定);
-                    if (条件 == 判定::技术失败)
-                        throw std::logic_error("formal grammar subtree condition is invalid");
-                    if (条件 != 判定::成立) continue;
+                    if (!核子项条件(子项绑定)) continue;
                 }
-                using 槽文本组 = std::map<std::string,std::string,std::less<>>;
+                using 槽文本组 = std::map<std::string,成文候选,std::less<>>;
                 std::vector<槽文本组> 候选(1);
                 for (const auto& 映射 : 正式.模式.定义.映射组) {
-                    std::vector<std::string> 文本组;
+                    std::vector<成文候选> 文本组;
                     if (const auto 子 = 投影->子项.find(映射.含义角色局部编号); 子 != 投影->子项.end()) {
                         const auto* 算子 = std::get_if<新内容算子>(&索引.at(子->second)->内容);
                         const auto 用途 = 算子 && 算子->态度种类 == 新态度种类::询问
                             ? 新表达用途::疑问 : 新表达用途::陈述;
                         文本组 = 自身(自身,{子->second,用途});
+                        for (const auto& 规则 : 语法组) {
+                            const auto* 模式 = std::get_if<新语法子项模式约束>(&规则);
+                            if (模式 && 模式->子项角色 == 映射.含义角色局部编号)
+                                std::erase_if(文本组,[&](const auto& 文本) { return 文本.模式 != 模式->子句模式; });
+                        }
                     } else if (const auto 材料 = 投影->材料.find(映射.含义角色局部编号); 材料 != 投影->材料.end()) {
                         const auto 声明 = std::ranges::find(正式.角色组,映射.含义角色局部编号,
                             &新语言结构含义角色::局部编号);
@@ -1481,9 +1556,9 @@ bool 正式选项语义等价(const 新语言含义网& 原问, std::int64_t 选
                             const auto* 指称 = std::get_if<新表达指称>(&材料->second);
                             if (声明->种类 == 新语言知识角色种类::查询变量
                                 && 指称 && std::holds_alternative<新疑问代词实例>(*指称))
-                                文本组.emplace_back(约束词->词面);
+                                文本组.push_back({约束词->词面});
                         } else if (auto 文本 = 角色成文(*声明,材料->second)) {
-                            文本组.push_back(std::move(*文本));
+                            文本组.push_back({std::move(*文本)});
                         }
                     }
                     const auto 槽 = std::ranges::find(正式.模式.定义.槽位表,映射.槽位字母,&新语言表达模式槽位::字母);
@@ -1501,25 +1576,95 @@ bool 正式选项语义等价(const 新语言含义网& 原问, std::int64_t 选
                 }
                 for (const auto& 材料组 : 候选) {
                     表达槽取材 槽;
-                    for (const auto& [名称,文本] : 材料组) 槽.emplace(名称,文本);
-                    if (auto 正文 = 成文正式模式文面(正式.模式,槽))
-                        if (std::ranges::find(结果,*正文) == 结果.end()) 结果.push_back(std::move(*正文));
+                    for (const auto& [名称,文本] : 材料组) 槽.emplace(名称,文本.正文);
+                    if (核子模式) {
+                        std::vector<新语法子项绑定> 子项绑定;
+                        子项绑定.reserve(投影->子项.size());
+                        for (const auto& 映射 : 正式.模式.定义.映射组) {
+                            const auto 子 = 投影->子项.find(映射.含义角色局部编号);
+                            if (子 == 投影->子项.end()) continue;
+                            const auto 材料 = 材料组.find(映射.槽位字母);
+                            if (材料 == 材料组.end()) continue;
+                            子项绑定.push_back({子->first,网,子->second,材料->second.模式});
+                        }
+                        if (!核子项条件(子项绑定)) continue;
+                    }
+                    std::vector<表达槽出现> 出现组;
+                    auto 正文 = 成文正式模式文面(正式.模式,槽,&出现组);
+                    if (!正文) continue;
+                    成文候选 值{std::move(*正文),正式.模式.节点,{}};
+                    for (const auto& 出现 : 出现组) {
+                        const auto& 字母 = 正式.模式.定义.组成项组.at(出现.模式项).槽位字母;
+                        const auto& 文本 = 材料组.at(字母);
+                        for (auto 证据 : 文本.子句证据) {
+                            证据.父起点 += 出现.字节起点;
+                            证据.子起点 += 出现.字节起点;
+                            值.子句证据.push_back(std::move(证据));
+                        }
+                        if (!核子模式) continue;
+                        const auto 映射 = std::ranges::find(正式.模式.定义.映射组,字母,
+                            &新语言槽位含义映射::槽位字母);
+                        if (映射 == 正式.模式.定义.映射组.end()) continue;
+                        for (const auto& 规则 : 语法组) {
+                            const auto* 模式 = std::get_if<新语法子项模式约束>(&规则);
+                            if (模式 && 模式->子项角色 == 映射->含义角色局部编号)
+                                值.子句证据.push_back({值.模式,文本.模式,模式->子项角色,
+                                    0,值.正文.size(),出现.字节起点,出现.字节长度});
+                        }
+                    }
+                    if (std::ranges::find(结果,值) == 结果.end()) 结果.push_back(std::move(值));
                 }
             }
             路径.erase(位置);
             已成文.emplace(位置,结果);
             return 结果;
         };
-        for (auto& 正文 : 展开(展开,{根.内容引用,根.表达用途})) {
+        const auto 核成文子句证据 = [&](const 成文候选& 候选,const 正式含义文本候选& 独读) {
+            if (候选.子句证据.empty()) return true;
+            const auto 标量 = 取字节对应标量(候选.正文);
+            const auto 区间 = [&](std::size_t 起点,std::size_t 长度) {
+                const auto 起 = 标量.at(起点);
+                return 新含义原文范围{起,标量.at(起点+长度)-起};
+            };
+            const auto 实际索引 = 索引含义项(独读.含义网);
+            const auto 实际根 = 独读.含义网.顶层项组.front().内容引用;
+            for (const auto& 证据 : 候选.子句证据) {
+                const auto 父范围 = 区间(证据.父起点,证据.父长度);
+                const auto 子范围 = 区间(证据.子起点,证据.子长度);
+                const 新含义内容项* 父 = nullptr;
+                if (证据.父起点 == 0 && 证据.父长度 == 候选.正文.size()) {
+                    if (独读.模式 != 证据.父模式) return false;
+                    父 = 实际索引.at(实际根);
+                } else {
+                    for (const auto& 项 : 独读.含义网.内容项组) {
+                        if (项.所用知识组 != std::vector{证据.父模式} || 项.原文范围组.empty()
+                            || 项.原文范围组.back() != 父范围) continue;
+                        if (父) return false;
+                        父 = &项;
+                    }
+                }
+                const auto 父视图 = 按身份找模式(证据.父模式);
+                if (!父 || 父视图 == 模式组.end()) return false;
+                const auto 父投影 = 投影正式模板(*父视图,实际索引,父->编号);
+                if (!父投影) return false;
+                const auto 子定位 = 父投影->子项.find(证据.子项角色);
+                if (子定位 == 父投影->子项.end()) return false;
+                const auto* 子 = 实际索引.at(子定位->second);
+                if (子->所用知识组 != std::vector{证据.子模式} || 子->原文范围组.empty()
+                    || 子->原文范围组.back() != 子范围) return false;
+            }
+            return true;
+        };
+        for (auto& 候选 : 展开(展开,{根.内容引用,根.表达用途})) {
             if (停止.stop_requested()) return {S::停止};
             // 验证器仅收到实际正文，从正式语境重新取材及列举解释候选。
-            auto 回读 = 独立解释(正文);
+            auto 回读 = 独立解释(候选.正文);
             if (回读.状态 == S::停止 || 回读.状态 == S::额度不足 || 回读.状态 == S::前提变化)
                 return {回读.状态};
             if (回读.状态 != S::已完成 || 回读.候选组.size() != 1) continue;
             auto& 唯一 = 回读.候选组.front();
-            if (正式含义语义等价(网,唯一.含义网))
-                return {S::已完成,std::move(正文),std::move(唯一)};
+            if (正式含义语义等价(网,唯一.含义网) && 核成文子句证据(候选,唯一))
+                return {S::已完成,std::move(候选.正文),std::move(唯一)};
         }
         return {停止.stop_requested() ? S::停止 : S::含义未支持};
     } catch (const std::bad_alloc&) {
