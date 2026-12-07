@@ -17,8 +17,6 @@ class 关系概念类 final {
 public:
     关系概念类() = default;
 
-    bool 已装配() const noexcept;
-
     关系概念读取结果 按种子键读取(const std::string& 稳定种子键) const noexcept;
     关系概念读取结果 按节点读取(稳定编码 节点) const noexcept;
     关系概念列表结果 列出全部() const noexcept;

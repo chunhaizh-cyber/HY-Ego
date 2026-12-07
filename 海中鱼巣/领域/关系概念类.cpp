@@ -270,11 +270,6 @@ std::optional<关系连接描述> 解码连接字段(稳定编码 节点) {
 } // namespace
 
 
-bool 关系概念类::已装配() const noexcept {
-    std::lock_guard 锁(互斥_);
-    return 已初始化_ && 结构仍存在();
-}
-
 
 关系概念读取结果 关系概念类::按种子键读取(const std::string& 键) const noexcept {
     using S = 关系概念操作状态;
