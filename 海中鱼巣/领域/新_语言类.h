@@ -554,6 +554,12 @@ struct 新语言表达模式信息 final {
     std::vector<稳定编码> 固定词条节点组; // 按固定词面和词条约束槽位的出现顺序
     std::vector<新语言可执行语法约束> 可执行语法;
 };
+enum class 新句号闭合句组文面 : std::uint8_t { 非本类, 全文, 子项 };
+新句号闭合句组文面 识别正式句号闭合句组(
+    const 新语言表达模式信息&, const 新语言结构概念定义&);
+std::optional<std::vector<bool>> 读取原文引号外侧(std::span<const std::uint32_t> 标量);
+std::optional<std::vector<新含义原文范围>> 读取外层句号范围(
+    const std::string& 正文, std::int64_t 原文起点);
 struct 新语言表达模式结果 final {
     新语言知识状态 状态 = 新语言知识状态::输入拒绝;
     std::optional<新语言知识发布种类> 发布种类;

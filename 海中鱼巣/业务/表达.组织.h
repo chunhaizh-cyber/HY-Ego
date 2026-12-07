@@ -61,7 +61,10 @@ struct 正式含义模式视图 final {
     std::span<const 新语言结构含义角色> 角色组;
     bool 仅子句 = false;
     bool 仅全文 = false;
+    新句号闭合句组文面 句组文面 = 新句号闭合句组文面::非本类;
 };
+表达模式匹配结果 匹配正式含义模式(std::string_view, const 正式含义模式视图&,
+    bool 忽略横向间隔, std::stop_token);
 struct 正式含义文本候选 final {
     稳定编码 模式;
     新语言含义网 含义网;

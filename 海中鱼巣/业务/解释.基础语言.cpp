@@ -463,6 +463,8 @@ std::vector<接收篇章句段候选> 投影接收篇章句界(const std::string
     if (!原文) return {};
 
     const auto& 码点 = 原文->码点;
+    const auto 引号外侧 = 读取原文引号外侧(码点);
+    if (!引号外侧) return {};
     const auto 是终止符 = [](std::uint32_t 字) {
         return 字 == 0x3002 || 字 == 0xFF01 || 字 == 0xFF1F || 字 == U'!' || 字 == U'?';
     };
@@ -471,7 +473,6 @@ std::vector<接收篇章句段候选> 投影接收篇章句界(const std::string
     };
 
     std::vector<接收篇章句段候选> 结果;
-    std::vector<std::uint32_t> 待闭合引号;
     std::size_t 段起点 = 0;
     const auto 加入句段 = [&](std::size_t 段终点) {
         auto 起点 = 段起点;
@@ -490,17 +491,7 @@ std::vector<接收篇章句段候选> 投影接收篇章句界(const std::string
 
     for (std::size_t i = 0; i < 码点.size(); ++i) {
         const auto 字 = 码点[i];
-        if (是英文词内撇号(码点, i)) continue;
-        if (!待闭合引号.empty() && 待闭合引号.back() == 字) {
-            待闭合引号.pop_back();
-            continue;
-        }
-        if (const auto 结束符 = 引号闭合符(字)) {
-            待闭合引号.push_back(结束符);
-            continue;
-        }
-        if (独立闭合引号(字)) return {};
-        if (!待闭合引号.empty()) continue;
+        if (!(*引号外侧)[i]) continue;
 
         if (是终止符(字)) {
             while (i + 1 < 码点.size() && 是终止符(码点[i + 1])) ++i;
@@ -509,7 +500,6 @@ std::vector<接收篇章句段候选> 投影接收篇章句界(const std::string
             加入句段(i + 1);
         }
     }
-    if (!待闭合引号.empty()) return {};
     加入句段(码点.size());
     if (结果.size() < 2) 结果.clear();
     return 结果;

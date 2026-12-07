@@ -759,6 +759,42 @@ std::vector<std::int64_t> 取字节对应标量(std::string_view 正文) {
 }
 }
 
+表达模式匹配结果 匹配正式含义模式(std::string_view 正文, const 正式含义模式视图& 正式,
+    bool 忽略横向间隔, std::stop_token 停止) {
+    using S = 表达模式匹配状态;
+    using W = 新句号闭合句组文面;
+    auto 结果 = 匹配正式表达模式(正文, 正式.模式, 忽略横向间隔, 停止);
+    if (正式.句组文面 == W::非本类 || 结果.状态 != S::已完成 || 结果.候选组.empty()) return 结果;
+    try {
+        const auto 句号 = 读取外层句号范围(std::string(正文), 0);
+        if (!句号) return {S::含义未支持};
+        const auto 字节对应标量 = 取字节对应标量(正文);
+        const auto 是分隔 = [&](std::size_t 起点, std::size_t 终点) {
+            const auto 原间隔 = 正文.substr(起点, 终点 - 起点);
+            const auto 间隔 = 忽略横向间隔 ? 去横向间隔(原间隔) : 原间隔;
+            if (间隔 != "。") return false;
+            const auto 标量 = 字节对应标量.at(static_cast<std::size_t>(间隔.data() - 正文.data()));
+            return std::ranges::binary_search(*句号, 标量, {}, &新含义原文范围::起始);
+        };
+        std::erase_if(结果.候选组, [&](const auto& 候选) {
+            if (候选.出现组.size() != 2) throw std::logic_error("formal sentence group did not take two slots");
+            const auto& 左 = 候选.出现组[0];
+            const auto& 右 = 候选.出现组[1];
+            const auto 左尾 = 左.字节起点 + 左.字节长度;
+            const auto 右尾 = 右.字节起点 + 右.字节长度;
+            if (!左.字节长度 || !右.字节长度 || 左尾 >= 右.字节起点
+                || !是分隔(左尾, 右.字节起点)) return true;
+            return 正式.句组文面 == W::全文 && !是分隔(右尾, 正文.size());
+        });
+        if (停止.stop_requested()) return {S::停止};
+        return 结果;
+    } catch (const std::bad_alloc&) {
+        return {S::额度不足};
+    } catch (const std::length_error&) {
+        return {S::额度不足};
+    }
+}
+
 正式含义文本解释结果 解释正式特征取值填项(std::string_view 正文, const 正式含义模式视图& 正式,
     const 正式文本角色读取& 读取角色,const 新_特征类& 特征,const 关系处理服务& 关系,
     std::optional<稳定编码> 场景,std::stop_token 停止,std::int64_t 原文起点,bool 忽略横向间隔) {
@@ -844,6 +880,7 @@ std::vector<std::int64_t> 取字节对应标量(std::string_view 正文) {
     const 正式文本角色读取& 读取角色, std::optional<稳定编码> 场景,
     const 关系处理服务* 关系服务, std::stop_token 停止, std::int64_t 原文起点, bool 忽略横向间隔) {
     using S = 表达模式匹配状态;
+    using W = 新句号闭合句组文面;
     try {
         if (原文起点 < 0 || 正文.empty() || !新_语言类::严格UTF8字节串有效(std::string(正文))
             || 正文.size() > static_cast<std::size_t>((std::numeric_limits<std::int64_t>::max)()-原文起点))
@@ -879,8 +916,11 @@ std::vector<std::int64_t> 取字节对应标量(std::string_view 正文) {
             for (const auto& 正式 : 模式组) {
                 if (停止.stop_requested()) return {S::停止};
                 if (当前 == 全文 ? 正式.仅子句 : 正式.仅全文) continue;
-                const auto 匹配 = 匹配正式表达模式(正文.substr(起点,长度),正式.模式,忽略横向间隔,停止);
-                if (匹配.状态 == S::语法未支持) { 记录.未决 = S::语法未支持; continue; }
+                const auto 匹配 = 匹配正式含义模式(正文.substr(起点,长度),正式,忽略横向间隔,停止);
+                if (匹配.状态 == S::语法未支持 || 匹配.状态 == S::含义未支持) {
+                    记录.未决 = 匹配.状态;
+                    continue;
+                }
                 if (匹配.状态 != S::已完成) return {匹配.状态};
                 for (const auto& 候选 : 匹配.候选组) {
                     auto 角色材料 = 绑定正式模式局部角色(正式.模式.定义,候选.材料);
@@ -907,6 +947,15 @@ std::vector<std::int64_t> 取字节对应标量(std::string_view 正文) {
                 }
             }
         }
+        const auto 是组内单项 = [](const 新语言含义网& 网) {
+            if (网.顶层项组.size() != 1 || 网.顶层项组.front().表达用途 != 新表达用途::陈述
+                || 网.内容项组.size() != 1) return false;
+            const auto& 内容 = 网.内容项组.front().内容;
+            if (const auto* 归类 = std::get_if<新静态含义单元>(&内容))
+                return std::holds_alternative<新概念归属谓项>(归类->谓项);
+            const auto* 动作 = std::get_if<新事件含义单元>(&内容);
+            return 动作 && 动作->动作发生 && !动作->状态变化 && !动作->关联主张;
+        };
         for (auto& [当前,记录] : 结果) {
             for (const auto& 候选 : 记录.文面候选) {
                 if (停止.stop_requested()) return {S::停止};
@@ -924,12 +973,26 @@ std::vector<std::int64_t> 取字节对应标量(std::string_view 正文) {
                             return x.first < 当前.first;
                         })) {
                             const auto& 区间组 = 出现->second;
+                            bool 单项文面 = true;
+                            if (候选.正式->句组文面 != W::非本类) {
+                                const auto [子长度,子起点] = 区间组.front();
+                                const auto 句号 = 读取外层句号范围(std::string(正文.substr(子起点,子长度)),0);
+                                单项文面 = 句号 && 句号->empty();
+                            }
                             for (const auto& 区间 : 区间组) {
                                 const auto& 子项 = 结果.at(区间);
                                 if (子项.未决 != S::已完成) 记录.未决 = 子项.未决;
                             }
                             for (const auto& 首项 : 结果.at(区间组.front()).含义候选) {
                                 if (停止.stop_requested()) return {S::停止};
+                                if (候选.正式->句组文面 != W::非本类
+                                    && (!单项文面 || !是组内单项(首项.含义网))) {
+                                    const bool 右折子句 = 角色.局部编号 == "Q"
+                                        && std::ranges::any_of(模式组, [&](const auto& 视图) {
+                                            return 视图.模式.节点 == 首项.模式 && 视图.句组文面 == W::子项;
+                                        });
+                                    if (!右折子句) continue;
+                                }
                                 if (区间组.size() == 1) {
                                     子读据.emplace(&首项.含义网,&首项.关系读据);
                                     材料组.push_back({新语言知识角色类别::子含义,std::cref(首项.含义网),范围组});
