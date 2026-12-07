@@ -1486,6 +1486,35 @@ std::optional<新外设消息信息> 新_外设世界树类::读取表达输出(
     }
 }
 
+新外设消息保护结果 新_外设世界树类::读取关联问题输出保护(稳定编码 Q) const noexcept {
+    using S = 新外设事实状态;
+    try {
+        std::lock_guard 锁(外设互斥);
+        if (!有效(消息根)) return {S::未初始化};
+        if (!有效(Q)) return {S::入口拒绝};
+        const auto 匹配 = 全局基础数据集.查询目标字段(Q,消息字段[输出关联问题字段]);
+        if (匹配.empty()) return {S::未找到};
+        if (匹配.size() != 1 || 匹配.front().字段节点 != 消息字段[输出关联问题字段]
+            || 匹配.front().内容 != 基础字段内容{Q})
+            throw std::logic_error("scene question output relation is not unique");
+        新外设消息保护结果 结果;
+        结果.消息 = 读取正式消息(匹配.front().所属节点,&结果.完整保护);
+        if (!结果.消息 || 结果.消息->来源.方向 != 新外设消息方向::输出 || 结果.消息->关联问题 != Q
+            || 结果.完整保护.empty())
+            throw std::logic_error("scene question output does not match registered transport fact");
+        结果.状态 = S::已完成;
+        return 结果;
+    } catch (const std::bad_alloc&) {
+        return {S::资源失败};
+    } catch (const std::length_error&) {
+        return {S::资源失败};
+    } catch (const std::exception& 异常) {
+        工程异常终止(HY_EGO_WIDEN(__FILE__),__LINE__,L"读取关联问题输出保护",L"原问题的正式外设输出关系异常。",异常.what());
+    } catch (...) {
+        工程异常终止(HY_EGO_WIDEN(__FILE__),__LINE__,L"读取关联问题输出保护",L"读取原问题的正式外设输出发生未知异常。");
+    }
+}
+
 std::optional<新外设消息信息> 新_外设世界树类::读取消息(稳定编码 节点) const noexcept {
     try {
         std::lock_guard 锁(外设互斥);

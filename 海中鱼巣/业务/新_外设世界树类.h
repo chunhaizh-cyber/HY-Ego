@@ -150,6 +150,7 @@ public:
         std::uint64_t 提交序号, std::string_view 正文, const 新状态强时间&) noexcept;
     // 从正式表达需求的单一关联读回原输出。只有本窗显示反馈后才有窗口收件时间。
     std::optional<新外设消息信息> 读取表达输出(稳定编码 表达需求) const noexcept;
+    新外设消息保护结果 读取关联问题输出保护(稳定编码 Q) const noexcept;
     std::optional<新外设消息信息> 读取消息(稳定编码 消息节点) const noexcept;
     新外设接收记录完整结果 读取场景当前及指定接收记录(
         std::span<const std::string> 活跃会话, std::span<const 稳定编码> 续办消息) const noexcept;

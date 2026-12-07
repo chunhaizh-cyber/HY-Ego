@@ -2592,6 +2592,7 @@ struct 接收需求认知服务::实现 final {
         std::optional<新任务前置语言输入结果> 已确认结果;
         bool 分界询问已收束=false;
         std::optional<稳定编码> 分界询问输出;
+        std::optional<稳定编码> 场景期望问条目;
         // 本消息首次确定的说话者（当前交互者）；重入沿用，不随交互者后续变化改写。
         std::optional<稳定编码> 说话者;
     };
@@ -2604,6 +2605,7 @@ struct 接收需求认知服务::实现 final {
     std::optional<接收分界询问配置> 分界询问配置;
     std::shared_ptr<const 离线词典数据源> 可信词头来源;
     explicit 实现(认知依赖 d):依赖(d){}
+    bool 续办正式场景期望问(const 新外设消息信息&,稳定编码,bool,std::stop_token);
     新前置语言输入读取结果 读取前置材料内部(const 新前置语言输入定位&,bool,std::stop_token);
     std::optional<新前置有效分界目标> 读取当前分界缺口(const 新前置语言输入材料&) const;
 };
@@ -4352,6 +4354,456 @@ void 接收需求认知服务::提交场景期望值询问(const 新接收认知
     if(入列.状态==新外设输出队列状态::目标不符) throw std::logic_error("scene question transport conflict");
 }
 
+namespace {
+struct 场景期望问材料 final {
+    稳定编码 语言, 自我, 对端;
+    std::string 容器词面, 特征词面;
+    新出站整数所求规格 规格;
+};
+
+std::optional<场景期望问材料> 读取场景期望问成文材料(认知依赖& d,const 新外设消息信息& M,
+    const 新值陈述信息& 条目,std::vector<基础联合节点快照>& 保护) {
+    using A = 新语言含义采用状态;
+    using R = 新接收指代调用状态;
+    using C = 特征概念规则状态;
+    using B = 基础结构操作状态;
+    const auto 当前条目 = d.语言.按来源消息读取接收场景信息(M.消息节点);
+    if (!当前条目 || 当前条目->陈述节点 != 条目.陈述节点 || 当前条目->期望值答复) return {};
+    if (!当前条目->说话者调整需求 || 当前条目->内容.来源消息 != M.消息节点)
+        throw std::logic_error("original scene demand has no exact message source");
+    const auto& 依据 = *当前条目->说话者调整需求;
+    const auto 角色 = d.语言.读取正式消息角色(M.消息节点,新外设消息方向::接收);
+    if (角色.状态 == R::资源失败) 资源();
+    if (角色.状态 == R::前提已变化 || 角色.状态 == R::引用失效 || 角色.状态 == R::未找到
+        || 角色.状态 == R::材料未就绪) 漂移();
+    if (角色.状态 != R::已完成 || !角色.信息)
+        throw std::logic_error("original scene demand role evidence unreadable");
+    const auto& 当时 = *角色.信息;
+    if (!当时.受话者 || !当时.说话者 || 当时.事实 != 依据.原消息角色事实
+        || 当时.内部交互场景 != 依据.内部交互场景 || 当时.说话者 != 当前条目->内容.说话者
+        || 当时.消息.来源 != M.来源 || 当时.消息.正文材料节点 != M.正文材料节点
+        || 当时.消息.场景节点 != M.场景节点 || 当时.消息.窗口节点 != M.窗口节点)
+        漂移();
+    const auto& 本文 = 当时.消息.UTF8正文;
+    if (!新_语言类::严格UTF8字节串有效(本文))
+        throw std::logic_error("scene demand message is not valid UTF8");
+    const auto 长度 = static_cast<std::uint64_t>(std::ranges::count_if(本文,
+        [](unsigned char 字节){ return (字节 & 0xc0u) != 0x80u; }));
+    const 新接收认知来源键 原键{M.消息节点,0,长度,{}};
+    const auto 原含义 = d.语言.读取正式接收统一含义(原键);
+    if (原含义.状态 == A::资源失败) 资源();
+    if (原含义.状态 == A::前提已变化 || 原含义.状态 == A::未找到) 漂移();
+    if (原含义.状态 != A::已采用 || !原含义.信息 || 原含义.信息->节点 != 依据.解释定义
+        || 原含义.信息->说话者 != 当时.说话者 || 原含义.信息->受话者 != 当时.受话者
+        || 原含义.信息->原文材料 != M.正文材料节点 || 原含义.信息->网.所属语言场景 != 当前条目->内容.来源场景
+        || !新_语言类::是场景调整需求复合含义(*原含义.信息))
+        throw std::logic_error("scene demand compound source differs from original item");
+    const auto& 网 = 原含义.信息->网;
+    const auto 取项 = [&](std::int64_t 编号) -> const 新含义内容项& {
+        return *std::ranges::find(网.内容项组,编号,&新含义内容项::编号);
+    };
+    const auto& 根 = std::get<新篇章组合>(取项(网.顶层项组.front().内容引用).内容);
+    const auto& 后段 = 取项(根.有序子项组[1]);
+    const auto 段 = std::ranges::max(后段.原文范围组,{},&新含义原文范围::长度);
+    const auto& 目标项 = 取项(std::get<新内容算子>(后段.内容).内容引用组.front());
+    const auto& 静态 = std::get<新静态含义单元>(目标项.内容);
+    const auto& 名称 = std::get<新名称描述指称>(静态.主体);
+    const auto& 特征 = std::get<新特征值谓项>(静态.谓项);
+    if (段.起始 != 当前条目->内容.原文起点 || 段.起始 + 段.长度 != 当前条目->内容.原文终点
+        || std::get<新绑定指称>(特征.特征类型).节点 != 依据.目标特征概念
+        || 目标项.原文范围组.size() != 2)
+        throw std::logic_error("scene demand spans differ from original item");
+    auto 槽 = 目标项.原文范围组;
+    std::ranges::sort(槽,{},&新含义原文范围::起始);
+    const auto 原文 = 语言场景转换内部::解码语言场景原文(本文);
+    if (!原文) throw std::logic_error("scene demand original material could not be decoded");
+    const auto 词面 = [&](std::int64_t 起始,std::int64_t 结束) {
+        return 语言场景转换内部::读取语言场景原文范围(*原文,
+            {static_cast<std::size_t>(起始),static_cast<std::size_t>(结束)});
+    };
+    const auto 容器 = 词面(槽[0].起始,槽[0].起始 + 槽[0].长度);
+    const auto 特征词 = 词面(槽[1].起始,槽[1].起始 + 槽[1].长度);
+    auto 连接词 = 词面(槽[0].起始 + 槽[0].长度,槽[1].起始);
+    const auto 起字 = 连接词.find_first_not_of(" \t");
+    const auto 末字 = 连接词.find_last_not_of(" \t");
+    if (容器 != 名称.名称 || 特征词.empty() || 起字 == std::string::npos
+        || 连接词.substr(起字,末字 - 起字 + 1) != "中")
+        throw std::logic_error("scene demand container is not the original target phrase");
+    auto 特征名称 = 读入站名称(d,原含义.信息->语言,特征词);
+    并保护(保护,特征名称.完整保护);
+    std::optional<待完善特征概念结果> 唯一概念;
+    for (const auto& 候选 : 特征名称.候选组) {
+        const auto* 关系 = std::get_if<概念名称关系信息>(&候选);
+        if (!关系) continue;
+        auto 概念 = d.特征概念.按节点读取待完善特征概念(关系->概念节点);
+        if (概念.状态 == C::资源失败) 资源();
+        if (概念.状态 == C::前提已变化) 漂移();
+        if (概念.状态 == C::值不存在) continue;
+        if (概念.状态 != C::已完成 || !概念.信息 || !概念.节点快照)
+            throw std::logic_error("scene expectation feature candidate unreadable");
+        并保护(保护,{*概念.节点快照});
+        if (概念.信息->已完善 || !概念.信息->I64声明上位
+            || std::ranges::find(概念.信息->名称关系,关系->节点) == 概念.信息->名称关系.end()) continue;
+        if (唯一概念) return {};
+        唯一概念 = std::move(概念);
+    }
+    if (!唯一概念 || 唯一概念->信息->节点 != 依据.目标特征概念) return {};
+    const auto& C证 = *唯一概念->信息;
+    const auto 上位 = d.特征概念.读取特征概念定义保护(*C证.I64声明上位);
+    if (上位.状态 == B::资源失败) 资源();
+    if (上位.前提已变化 || 上位.状态 == B::节点不存在) 漂移();
+    if (上位.状态 != B::已完成 || !上位.信息 || 上位.预期节点组.empty())
+        throw std::logic_error("scene expectation parent feature unavailable");
+    if (上位.信息->定义.材料类型 != 特征概念材料物理类型::I64标量 || !上位.信息->定义.单位
+        || !有效(*上位.信息->定义.单位)) return {};
+    并保护(保护,原含义.完整保护);
+    并保护(保护,上位.预期节点组);
+    return 场景期望问材料{原含义.信息->语言,*当时.受话者,*当时.说话者,容器,特征词,
+        {{},*C证.I64声明上位,*上位.信息->定义.单位,C证.节点,C证.采用来源,0,0,{},条目.陈述节点}};
+}
+
+using 场景期望问模式材料 = std::pair<新语言表达模式结果,新语言结构概念结果>;
+场景期望问模式材料 读取场景期望问正式模式(认知依赖& d,稳定编码 语言,
+    std::vector<基础联合节点快照>& 保护) {
+    constexpr std::string_view 版本 = "统一场景期望取值问-v1";
+    const auto 模式组 = d.语言.枚举全部表达模式(语言,d.词,true);
+    核陈述知识(模式组.状态);
+    const auto 是正式容器问 = [&](const auto& 项) {
+        return 项.定义.模式标识 == "场景期望询问.容器特征" && 项.种子版本 == 版本;
+    };
+    const auto 项 = std::ranges::find_if(模式组.信息组,是正式容器问);
+    if (项 == 模式组.信息组.end() || std::ranges::count_if(模式组.信息组,是正式容器问) != 1)
+        throw std::logic_error("formal scene expectation mode is absent or ambiguous");
+    auto 模式 = d.语言.获取表达模式(项->节点,d.词);
+    核陈述知识(模式.状态);
+    if (!模式.信息 || 模式.完整保护.empty() || 模式.信息->语言节点 != 语言)
+        throw std::logic_error("scene expectation formal mode evidence unavailable");
+    if (模式.信息->定义 != 项->定义 || 模式.信息->种子版本 != 项->种子版本
+        || 模式.信息->结构概念节点 != 项->结构概念节点) 漂移();
+    auto 结构 = d.语言.获取结构概念(模式.信息->结构概念节点);
+    核陈述知识(结构.状态);
+    if (!结构.信息 || 结构.完整保护.empty() || 结构.信息->种子版本 != 版本
+        || 结构.信息->定义.种子标识 != "SC-场景期望静态取值填项" || !结构.信息->定义.含义网模板
+        || 结构.信息->定义.种类 != 新语言结构信息种类::特征值
+        || 结构.信息->定义.细目 != 新语言结构目的细目::填项问)
+        throw std::logic_error("scene expectation formal template unavailable");
+    并保护(保护,模式.完整保护);
+    并保护(保护,结构.完整保护);
+    return {std::move(模式),std::move(结构)};
+}
+
+正式表达需求 形成场景期望问表达(const 场景期望问材料& 材料) {
+    正式表达需求 表达;
+    表达.表达对象 = 正式表达场景期望值{*材料.规格.场景需求来源,{},材料.规格.待完善字段,
+        材料.规格.特征类型,材料.容器词面,材料.特征词面,true};
+    表达.说话者 = {新指称类别::存在,材料.自我,{}};
+    表达.受话者 = {新指称类别::存在,材料.对端,{}};
+    return 表达;
+}
+
+std::optional<正式强类型角色取材> 取场景期望问角色(const 新语言结构含义角色& 角色,
+    const 正式表达需求& 表达, 稳定编码 单位, std::int64_t 根, std::optional<std::string_view> 实际文面,
+    std::span<const 新含义原文范围> 范围, bool 独立解释) {
+    using P = 新语言知识参数角色;
+    using C = 新语言知识角色类别;
+    using X = 新指称类别;
+    const auto& 所求 = std::get<正式表达场景期望值>(表达.表达对象);
+    const auto 核文面 = [&](std::string_view 词) {
+        return !独立解释 || (实际文面 == 词 && 范围.size() == 1);
+    };
+    switch (角色.参数角色) {
+    case P::询求者:
+    case P::受询者:
+        if (实际文面 || !范围.empty()) return {};
+        return 正式强类型角色取材{C::存在,角色.参数角色 == P::询求者 ? 表达.说话者 : 表达.受话者};
+    case P::主体:
+        if (!核文面(所求.目标词面)) return {};
+        return 正式强类型角色取材{C::存在,新名称描述指称{所求.目标词面,{}}};
+    case P::特征类型:
+        if (!核文面(所求.特征词面)) return {};
+        return 正式强类型角色取材{C::特征概念,新绑定指称{X::概念,所求.特征概念}};
+    case P::特征值:
+        if (!核文面("多少")) return {};
+        return 正式强类型角色取材{C::查询特征值,新疑问代词实例{0,所求.上位类型,根,{}},{},单位};
+    default:
+        return {};
+    }
+}
+
+正式模板成文结果 组织正式场景期望问(认知依赖& d,const 新外设消息信息& 原消息,const 新值陈述信息& 原条目,
+    const 场景期望问材料& 材料,稳定编码 出站场景,std::vector<基础联合节点快照>& 保护,std::stop_token 停止) {
+    using M = 表达模式匹配状态;
+    using P = 新语言知识参数角色;
+    const auto [模式,结构] = 读取场景期望问正式模式(d,材料.语言,保护);
+    const auto& 定义 = 结构.信息->定义;
+    const auto& 模板 = *定义.含义网模板;
+    const auto 询问根 = 模板.顶层项组.front().内容引用;
+    const auto 表达 = 形成场景期望问表达(材料);
+    正式模板绑定 绑定{定义.含义角色组,{},出站场景};
+    for (const auto& 角色 : 定义.含义角色组) {
+        auto 取材 = 取场景期望问角色(角色,表达,材料.规格.单位,询问根,std::nullopt,{},false);
+        if (!取材 || !绑定.取材组.emplace(角色.局部编号,std::move(*取材)).second)
+            throw std::logic_error("scene expectation template has unsupported role bindings");
+    }
+    const auto 网 = 实例化表达含义网(模板,{},{},绑定);
+    if (!网) throw std::logic_error("scene expectation template could not be instantiated");
+    const std::array 视图{正式含义模式视图{*模式.信息,模板,定义.含义角色组,false,true}};
+    const auto 成文槽 = [&](const 新语言结构含义角色& 角色,const 正式成文角色材料& 取材)
+        -> std::optional<std::string> {
+        const auto* 指称 = std::get_if<新表达指称>(&取材);
+        if (!指称) return {};
+        if (角色.参数角色 == P::主体) {
+            const auto* 描述 = std::get_if<新名称描述指称>(指称);
+            if (描述 && 描述->名称 == 材料.容器词面) return 材料.容器词面;
+        }
+        if (角色.参数角色 == P::特征类型) {
+            const auto* C = std::get_if<新绑定指称>(指称);
+            if (C && C->节点 == 材料.规格.待完善字段) return 材料.特征词面;
+        }
+        return {};
+    };
+    auto 成文 = 按正式含义模板成文并回读(*网,视图,成文槽,[&](std::string_view 正文) {
+        const auto 新鲜材料 = 读取场景期望问成文材料(d,原消息,原条目,保护);
+        if (!新鲜材料 || 新鲜材料->规格 != 材料.规格) return 正式含义文本解释结果{M::前提变化};
+        const auto [回读模式,回读结构] = 读取场景期望问正式模式(d,新鲜材料->语言,保护);
+        const auto 新鲜表达 = 形成场景期望问表达(*新鲜材料);
+        const auto& 回读定义 = 回读结构.信息->定义;
+        const auto& 回读模板 = *回读定义.含义网模板;
+        const auto 回读根 = 回读模板.顶层项组.front().内容引用;
+        const std::array 独读视图{正式含义模式视图{*回读模式.信息,回读模板,回读定义.含义角色组,false,true}};
+        return 解释正式含义网文本(正文,独读视图,[&](const 新语言结构含义角色& 角色,
+            std::optional<std::string_view> 文面,std::span<const 新含义原文范围> 范围) {
+            return 取场景期望问角色(角色,新鲜表达,新鲜材料->规格.单位,回读根,文面,范围,true);
+        },出站场景,nullptr,停止,0,true);
+    },停止);
+    if (成文.状态 != M::已完成 || !成文.独立回读) return 成文;
+    auto& 独读 = *成文.独立回读;
+    if (独读.模式 != 模式.信息->节点 || !正式含义语义等价(*网,独读.含义网))
+        throw std::logic_error("scene expectation production readback disagrees with its source");
+    auto& 实际网 = 独读.含义网;
+    const auto 根 = std::ranges::find(实际网.内容项组,实际网.顶层项组.front().内容引用,&新含义内容项::编号);
+    if (根 == 实际网.内容项组.end() || !根->所用知识组.empty())
+        throw std::logic_error("scene expectation readback lacks a clean formal root");
+    根->所用知识组.push_back(独读.模式);
+    并保护(保护,独读.关系读据);
+    return 成文;
+}
+}
+
+bool 接收需求认知服务::实现::续办正式场景期望问(const 新外设消息信息& 原消息,稳定编码 原条目,
+    bool 原会话已封存,std::stop_token 停止) {
+    using A = 新语言含义采用状态;
+    using R = 新接收指代调用状态;
+    using Q = 新语言问题建立状态;
+    using F = 新外设事实状态;
+    using O = 新外设输出队列状态;
+    using S = 新正式发送原提问状态;
+    auto& d = 依赖;
+    if (停止.stop_requested()) return false;
+    const auto 可发布_已加锁 = [&] {
+        const auto 会话 = 会话组.find(原消息.来源.公开宿主会话);
+        return !原会话已封存 && !停止.stop_requested() && 会话 != 会话组.end() && !会话->second.封存;
+    };
+    const auto 条目 = d.语言.按来源消息读取接收场景信息(原消息.消息节点);
+    if (!条目) return false;
+    if (条目->陈述节点 != 原条目 || !条目->说话者调整需求)
+        throw std::logic_error("scene question pending item differs from original message");
+    const auto& 依据 = *条目->说话者调整需求;
+    const auto 当时角色 = d.语言.读取正式消息角色(原消息.消息节点,新外设消息方向::接收);
+    if (当时角色.状态 == R::资源失败) 资源();
+    if (当时角色.状态 == R::前提已变化 || 当时角色.状态 == R::未找到
+        || 当时角色.状态 == R::材料未就绪 || 当时角色.状态 == R::引用失效) 漂移();
+    if (当时角色.状态 != R::已完成 || !当时角色.信息)
+        throw std::logic_error("scene question original roles unreadable");
+    const auto& 角色 = *当时角色.信息;
+    if (!角色.说话者 || !角色.受话者 || 角色.事实 != 依据.原消息角色事实
+        || 角色.内部交互场景 != 依据.内部交互场景 || 角色.说话者 != 条目->内容.说话者
+        || 角色.消息.来源 != 原消息.来源 || 角色.消息.正文材料节点 != 原消息.正文材料节点
+        || 角色.消息.窗口节点 != 原消息.窗口节点 || 角色.消息.场景节点 != 原消息.场景节点
+        || 条目->内容.交互场景 != 原消息.场景节点) 漂移();
+
+    const auto 取留档 = [&]() -> std::optional<新出站具体表达信息> {
+        auto 读取 = d.语言.读取正式场景期望问留档(原条目);
+        if (读取.状态 == A::资源失败) 资源();
+        if (读取.状态 == A::前提已变化) 漂移();
+        if (读取.状态 == A::未找到) return {};
+        if (读取.状态 != A::已采用 || !读取.信息 || 读取.信息->来源 != 原条目 || !读取.信息->整数所求)
+            throw std::logic_error("scene question frozen record did not read back");
+        return std::move(读取.信息);
+    };
+    auto 留档 = 取留档();
+    if (!留档) {
+        if (d.语言.读取出站具体表达(原条目))
+            throw std::logic_error("scene question source is occupied by legacy evidence");
+        if (原会话已封存 || 条目->期望值答复) return true;
+        if (!d.本窗世界) throw std::logic_error("scene question focus provider is not configured");
+        const auto 同窗关注 = [&](const 新自我关注交互场景保护& 关注) {
+            if (!关注.已配置) throw std::logic_error("scene question focus protection is not configured");
+            if (关注.前提已变化 || !关注.场景 || 关注.场景->场景 != 依据.内部交互场景
+                || 关注.场景->来源.外设场景 != 原消息.场景节点 || 关注.场景->来源.外设窗口 != 原消息.窗口节点
+                || 关注.场景->自我 != *角色.受话者 || 关注.场景->本窗对端 != *角色.说话者) return false;
+            if (!关注.版本 || 关注.完整保护.empty())
+                throw std::logic_error("scene question focus readback lacks guard");
+            return true;
+        };
+        const auto 原关注 = d.本窗世界->读取自我关注交互场景保护();
+        if (!同窗关注(原关注)) return false;
+        std::vector<基础联合节点快照> 保护;
+        auto 材料 = 读取场景期望问成文材料(d,原消息,*条目,保护);
+        if (!材料) return false;
+        新来源子场景结果 场景;
+        {
+            std::lock_guard 事务锁(锁);
+            if (!可发布_已加锁() || 原关注.版本->load(std::memory_order_acquire) != 原关注.读到版本) return false;
+            场景 = d.语言世界.建立或取得出站来源场景(原条目);
+        }
+        using C = 新来源子场景状态;
+        if (场景.状态 == C::资源失败) 资源();
+        if (场景.状态 == C::前提已变化) 漂移();
+        if (!场景.信息 || (场景.状态 != C::已建立 && 场景.状态 != C::已存在))
+            throw std::logic_error("scene question source scene establishment failed");
+        if (场景.状态 == C::已建立) {
+            保护.clear();
+            材料 = 读取场景期望问成文材料(d,原消息,*条目,保护);
+            if (!材料) return false;
+        }
+        并保护(保护,场景.完整保护);
+        auto 成文 = 组织正式场景期望问(d,原消息,*条目,*材料,场景.信息->场景节点,保护,停止);
+        using M = 表达模式匹配状态;
+        if (成文.状态 == M::额度不足) 资源();
+        if (成文.状态 == M::前提变化) 漂移();
+        if (成文.状态 != M::已完成 || !成文.独立回读 || 停止.stop_requested()) return false;
+
+        const auto 关注 = d.本窗世界->读取自我关注交互场景保护();
+        if (!同窗关注(关注)) return false;
+        并保护(保护,关注.完整保护);
+        {
+            std::lock_guard 事务锁(锁);
+            if (!可发布_已加锁() || 关注.版本->load(std::memory_order_acquire) != 关注.读到版本) return false;
+            const auto 写入 = d.语言.建立或取得正式场景期望问留档(场景.信息->场景节点,原条目,
+                成文.独立回读->含义网,成文.正文,材料->规格,保护);
+            if (写入.状态 == A::资源失败) 资源();
+            if (写入.状态 == A::前提已变化) 漂移();
+            if ((写入.状态 != A::已采用 && 写入.状态 != A::精确重复) || !写入.信息)
+                throw std::logic_error("scene question frozen publication rejected a verified result");
+        }
+        留档 = 取留档();
+        if (!留档) 漂移();
+    }
+
+    const auto 取Q = [&] {
+        auto 问题 = d.语言.按出站来源读取问题(原条目);
+        if (!问题) return 问题;
+        const auto& 定义 = 问题->定义;
+        if (!有效(问题->问题节点) || 定义.出站来源场景 != 留档->场景 || 定义.出站来源 != 原条目
+            || 定义.交互场景 != 原消息.场景节点 || 定义.交互者 != *角色.说话者 || 定义.主体 != *角色.说话者
+            || 定义.被问栏 != 依据.目标特征概念 || 定义.被问种类 != 新问题被问种类::场景期望值
+            || 定义.场景需求 != 原条目 || 定义.分界目标 || 定义.整数短答规格 || 有效(定义.被认知需求)
+            || 定义.提问时刻 <= 0)
+            throw std::logic_error("scene question original frozen Q differs from source");
+        return 问题;
+    };
+    auto 问题 = 取Q();
+    if (!问题) {
+        if (原会话已封存) return true;
+        {
+            std::lock_guard 事务锁(锁);
+            if (!可发布_已加锁()) return false;
+            const auto 时间 = UTC时钟适配器{}.读取当前UTC时间证据_v1({});
+            if (!时间.成功()) throw std::logic_error("scene question UTC unavailable");
+            const 新语言问题定义 定义{留档->场景,原条目,原消息.场景节点,*角色.说话者,{},
+                *角色.说话者,依据.目标特征概念,时间.证据->UTC纳秒,新问题被问种类::场景期望值,{},{},原条目};
+            const auto 写入 = d.语言.建立或取得出站问题(定义);
+            if (写入.状态 == Q::前提已变化) 漂移();
+            if (写入.状态 != Q::已建立 && 写入.状态 != Q::已存在 && 写入.状态 != Q::来源冲突)
+                throw std::logic_error("scene question Q could not use its frozen expression");
+        }
+        问题 = 取Q();
+        if (!问题) 漂移();
+    }
+
+    const auto 取O = [&]() -> std::optional<新外设消息信息> {
+        auto 读取 = d.外设.读取关联问题输出保护(问题->问题节点);
+        if (读取.状态 == F::资源失败) 资源();
+        if (读取.状态 == F::未找到) return {};
+        if (读取.状态 != F::已完成 || !读取.消息 || 读取.消息->窗口节点 != 原消息.窗口节点
+            || 读取.消息->场景节点 != 原消息.场景节点 || 读取.消息->关联问题 != 问题->问题节点
+            || 读取.消息->来源.公开宿主会话 != 原消息.来源.公开宿主会话
+            || 读取.消息->来源.对话框标识 != 原消息.来源.对话框标识
+            || 读取.消息->UTF8正文 != 留档->候选话语原文)
+            throw std::logic_error("scene question O differs from frozen text or original window");
+        return std::move(读取.消息);
+    };
+    const auto 取Send = [&](const 新外设消息信息& 输出) {
+        auto 来源 = 输出.来源;
+        来源.方向 = 新外设消息方向::发送;
+        auto Send = d.外设.查找消息(来源);
+        if (Send && (Send->来源 != 来源 || Send->对应输出消息节点 != 输出.消息节点
+            || Send->场景节点 != 输出.场景节点 || Send->窗口节点 != 输出.窗口节点
+            || Send->UTF8正文 != 输出.UTF8正文 || Send->正式记录时间.纳秒 < 输出.正式记录时间.纳秒))
+            throw std::logic_error("scene question observed Send disagrees with its registered O");
+        return Send;
+    };
+    auto 输出 = 取O();
+    auto Send = 输出 ? 取Send(*输出) : std::nullopt;
+    if (!Send) {
+        if (原会话已封存) return true;
+        const auto 窗口 = d.外设.读取对话框来源(原消息.窗口节点);
+        if (!窗口) return false;
+        if (窗口->定位.场景节点 != 原消息.场景节点 || 窗口->定位.窗口节点 != 原消息.窗口节点
+            || 窗口->公开宿主会话 != 原消息.来源.公开宿主会话
+            || 窗口->对话框标识 != 原消息.来源.对话框标识)
+            throw std::logic_error("scene question attempted to move the frozen output to another window");
+        std::optional<稳定编码> 回执O;
+        {
+            std::lock_guard 事务锁(锁);
+            if (!可发布_已加锁()) return false;
+            if (输出) Send = 取Send(*输出);
+            if (!Send) {
+                const auto 入列 = d.外设.提交输出({窗口->定位,留档->候选话语原文,{},{},问题->问题节点});
+                if (入列.状态 == O::资源失败) 资源();
+                if (入列.状态 == O::来源不存在) 漂移();
+                if ((入列.状态 != O::已入列 && 入列.状态 != O::已复用) || !入列.消息)
+                    throw std::logic_error("scene question queue rejected frozen source");
+                回执O = 入列.消息->消息节点;
+            }
+        }
+        if (!Send) {
+            auto 后读 = 取O();
+            if (!后读) 漂移();
+            if (后读->消息节点 != 回执O || (输出 && 输出->消息节点 != 后读->消息节点))
+                throw std::logic_error("scene question O identity changed on replay");
+            输出 = std::move(后读);
+            Send = 取Send(*输出);
+            if (!Send) return false;
+        }
+    }
+    if (停止.stop_requested()) return false;
+    auto 正式 = d.语言.读取正式发送原提问(Send->消息节点);
+    if (正式.状态 == S::未找到) {
+        const auto 同步 = d.语言.同步正式发送原提问(Send->消息节点);
+        if (同步.状态 == S::未找到 || 同步.状态 == S::前提已变化) return false;
+        if (同步.状态 == S::资源失败) 资源();
+        if (同步.状态 != S::已完成)
+            throw std::logic_error("actual Send cannot be associated with valid scene question");
+        正式 = d.语言.读取正式发送原提问(Send->消息节点);
+    }
+    if (正式.状态 == S::资源失败) 资源();
+    if (正式.状态 == S::前提已变化 || 正式.状态 == S::未找到) return false;
+    if (正式.状态 != S::已完成 || !正式.信息 || !输出
+        || 正式.信息->发送M != Send->消息节点 || 正式.信息->对应O != 输出->消息节点
+        || 正式.信息->外设场景 != 原消息.场景节点 || 正式.信息->外设窗口 != 原消息.窗口节点
+        || 正式.信息->原提问.节点 != 留档->节点 || 正式.信息->原提问.来源 != 原条目
+        || 正式.信息->原提问.候选话语原文 != 留档->候选话语原文
+        || 正式.信息->原提问.整数所求 != 留档->整数所求
+        || 正式.信息->所求项.所求角色 != 新正式所求项角色::场景期望值
+        || 正式.信息->所求项.询问者 != *角色.受话者 || 正式.信息->所求项.受询者 != *角色.说话者
+        || 正式.信息->所求项.被询特征类型 != 依据.目标特征概念
+        || 正式.信息->所求项.待求类型概念 != 留档->整数所求->特征类型)
+        throw std::logic_error("actual scene question Send failed independent association readback");
+    return true;
+}
+
 std::optional<接收需求认知观察> 接收需求认知服务::推进一次(std::stop_token stop){
     auto& impl=*实现_;auto& d=impl.依赖;
     std::optional<稳定编码> 本次消息;
@@ -4376,8 +4828,10 @@ std::optional<接收需求认知观察> 接收需求认知服务::推进一次(s
     }
     const auto now=std::chrono::steady_clock::now();
     const auto 已到处理时间 = [&](const 实现::调度& 工作) {
+        if (工作.下次 > now) return false;
+        if (工作.场景期望问条目) return true;
         if (工作.前置 == 实现::前置阶段::待筹办 || 工作.前置 == 实现::前置阶段::已停用
-            || 工作.前置 == 实现::前置阶段::转换已停用 || 工作.下次 > now)
+            || 工作.前置 == 实现::前置阶段::转换已停用)
             return false;
         if (工作.前置 == 实现::前置阶段::具名等待)
             return impl.分界询问配置 && !工作.观察.词条准入 && 工作.观察.前置输入等待材料
@@ -4389,18 +4843,23 @@ std::optional<接收需求认知观察> 接收需求认知服务::推进一次(s
         return it!=impl.会话组.end()&&!it->second.封存;
     };
     std::vector<std::string> 活跃会话;
+    std::vector<std::pair<稳定编码,std::string>> 封存续办;
     std::vector<稳定编码> 续办消息;
     std::optional<实现::接收来源顺序> 上次;
     {
         std::lock_guard 锁(impl.锁);
         for (const auto& [键, 会话] : impl.会话组)
             if (!会话.封存) 活跃会话.push_back(键);
-        for (const auto& [M, 工作] : impl.进度)
-            if (已到处理时间(工作) && 会话仍活跃_已加锁(工作.公开宿主会话)) 续办消息.push_back(M);
+        for (const auto& [M, 工作] : impl.进度) {
+            if (!已到处理时间(工作)) continue;
+            if (会话仍活跃_已加锁(工作.公开宿主会话)) 续办消息.push_back(M);
+            else if (工作.场景期望问条目) 封存续办.emplace_back(M,工作.公开宿主会话);
+        }
         上次=impl.上次;
     }
-    if (活跃会话.empty()) return {};
-    const auto records=d.外设.读取场景当前及指定接收记录(活跃会话, 续办消息);
+    if (活跃会话.empty() && 封存续办.empty()) return {};
+    auto records = 活跃会话.empty() ? 新外设接收记录完整结果{新外设事实状态::已完成}
+        : d.外设.读取场景当前及指定接收记录(活跃会话,续办消息);
     if(records.状态==新外设事实状态::资源失败){
         接收需求认知观察 out{{},{},{},{},{},阶段::资源延后,"接收记录完整读取资源未完成"};
         保存观察(out);return out;
@@ -4414,6 +4873,15 @@ std::optional<接收需求认知观察> 接收需求认知服务::推进一次(s
     const auto 来源顺序 = [](const 新外设消息信息& m) {
         return std::tie(m.来源.公开宿主会话,m.来源.对话框标识,m.来源.来源序号,m.消息节点);
     };
+    for (const auto& [M,原会话] : 封存续办) {
+        auto 保留 = d.外设.读取消息保护(M);
+        if (保留.状态 == 新外设事实状态::资源失败) continue;
+        if (保留.状态 != 新外设事实状态::已完成 || !保留.消息 || 保留.消息->消息节点 != M
+            || 保留.消息->来源.方向 != 新外设消息方向::接收 || 保留.消息->来源.公开宿主会话 != 原会话)
+            throw std::logic_error("sealed scene question does not resolve its original message");
+        records.消息组.push_back(std::move(*保留.消息));
+    }
+    if (!封存续办.empty()) std::ranges::sort(records.消息组,{},来源顺序);
     std::size_t start=0;
     if (上次) {
         const auto 下一=std::upper_bound(records.消息组.begin(),records.消息组.end(),*上次,
@@ -4421,13 +4889,15 @@ std::optional<接收需求认知观察> 接收需求认知服务::推进一次(s
         start=static_cast<std::size_t>(下一-records.消息组.begin());
     }
     实现::调度 work;
+    bool 原会话已封存 = false;
     std::optional<接收分界询问配置> 分界配置;
     {
         std::lock_guard 锁(impl.锁);
         for (std::size_t i=0; i<records.消息组.size(); ++i) {
             const auto& m=records.消息组[(start+i)%records.消息组.size()];
-            if (!会话仍活跃_已加锁(m.来源.公开宿主会话)) continue;
+            const bool 封存 = !会话仍活跃_已加锁(m.来源.公开宿主会话);
             auto it=impl.进度.find(m.消息节点);
+            if (封存 && (it == impl.进度.end() || !it->second.场景期望问条目)) continue;
             if (it!=impl.进度.end() && !已到处理时间(it->second)) continue;
             if (it==impl.进度.end()) {
                 实现::调度 初始;
@@ -4436,6 +4906,7 @@ std::optional<接收需求认知观察> 接收需求认知服务::推进一次(s
             }
             chosen=&m;
             impl.上次=实现::接收来源顺序(来源顺序(m));
+            原会话已封存 = 封存;
             work=it->second;
             分界配置=impl.分界询问配置;
             break;
@@ -4446,6 +4917,30 @@ std::optional<接收需求认知观察> 接收需求认知服务::推进一次(s
             (void)调试日志<调试切片::RECEIVED_DEMAND_SCHED>(L"接收需求认知",L"推进一次",t.str());}catch(...){}
         return {};}
     const auto& m=*chosen;本次消息=m.消息节点;
+    if (work.场景期望问条目) {
+        bool 已收束 = false;
+        std::optional<std::string> 原因;
+        try {
+            已收束 = impl.续办正式场景期望问(m,*work.场景期望问条目,原会话已封存,stop);
+        } catch (const 推进中断& 中断) {
+            if (中断.状态 != 阶段::资源延后 && 中断.状态 != 阶段::前提变化
+                && 中断.状态 != 阶段::停止未完成) throw;
+            原因 = 中断.原因;
+        } catch (const std::bad_alloc&) {
+            原因 = "正式场景问句资源延后";
+        } catch (const std::length_error&) {
+            原因 = "正式场景问句材料资源延后";
+        }
+        std::lock_guard 锁(impl.锁);
+        auto& 当前 = impl.进度.at(m.消息节点);
+        if (当前.场景期望问条目 == work.场景期望问条目 && !stop.stop_requested()) {
+            const bool 仍活动 = 会话仍活跃_已加锁(m.来源.公开宿主会话);
+            if (已收束 && (仍活动 || 原会话已封存)) 当前.场景期望问条目.reset();
+            if (原因) 当前.观察.原因 = std::move(*原因);
+            当前.下次 = std::chrono::steady_clock::now() + std::chrono::milliseconds(500);
+        }
+        return {};
+    }
     const auto 原阶段=work.前置;const auto 原定位=work.定位;const auto 原交接=work.行动请求已交接;
     const auto 提交进度=[&]() {
         std::lock_guard g(impl.锁);auto& actual=impl.进度.at(m.消息节点);
@@ -4820,6 +5315,7 @@ std::optional<接收需求认知观察> 接收需求认知服务::推进一次(s
                 || 条目->内容.主体存在 != 已采用.说话者 || 条目->内容.原文起点 != 范围.起始
                 || 条目->内容.原文终点 != 范围.起始 + 范围.长度)
                 throw std::logic_error("scene adjustment publication differs from owner readback");
+            if (!条目->期望值答复) work.场景期望问条目 = 条目->陈述节点;
             return 报告表达(已采用,true);
         };
         const auto 已有表达 = d.语言.读取正式接收统一含义(k);
