@@ -1171,8 +1171,9 @@ struct 成文投影 final {
     std::map<std::string,正式成文角色材料,std::less<>> 材料;
     std::map<std::string,std::int64_t,std::less<>> 子项;
 };
-std::optional<成文投影> 投影正式模板(const 新语言含义网& 模板, const 含义项索引& 含义,
-    std::int64_t 含义根) {
+std::optional<成文投影> 投影正式模板(const 正式含义模式视图& 正式, const 含义项索引& 含义,
+    std::int64_t 含义根, const std::optional<特征取值查询槽>& 查询槽 = {}) {
+    const auto& 模板 = 正式.模板;
     const auto 样板索引 = 索引含义项(模板);
     using 节点对 = std::pair<std::int64_t,std::int64_t>;
     std::vector<节点对> 待核{{模板.顶层项组.front().内容引用,含义根}};
@@ -1203,6 +1204,16 @@ std::optional<成文投影> 投影正式模板(const 新语言含义网& 模板,
             continue;
         }
         if (a.内容.index() != b.内容.index()) return {};
+        if (查询槽 && 模板号 == 查询槽->取值项) {
+            auto& 样板值 = std::get<新关系含义单元>(a.内容).参数组[2];
+            const auto 外参 = 读取特征取值外参(std::get<新关系含义单元>(b.内容));
+            if (!外参 || !有效(外参->值->待求单位)) return {};
+            const auto* 待求 = std::get_if<新疑问代词实例>(&外参->值->取值);
+            if (!待求 || 待求->类型取材步骤 || 待求->待求类型概念 != 外参->类型->节点
+                || 待求->询问内容 != 含义根
+                || (有效(样板值.待求单位) && 样板值.待求单位 != 外参->值->待求单位)) return {};
+            样板值.待求单位 = 外参->值->待求单位;
+        }
         const auto 动作槽 = 查找动作概念模板槽(a.角色映射);
         if (动作槽 != a.角色映射.end()) {
             auto* 样板 = std::get_if<新事件含义单元>(&a.内容);
@@ -1287,7 +1298,7 @@ bool 正式含义语义等价(const 新语言含义网& a, const 新语言含义
         for (const auto& 模式 : 模式组) {
             if (停止.stop_requested()) return {};
             if (模式.仅子句) continue;
-            const auto 投影 = 投影正式模板(模式.模板,索引,选项根);
+            const auto 投影 = 投影正式模板(模式,索引,选项根);
             if (!投影) continue;
             for (const auto& 声明 : 模式.角色组) {
                 const auto 材料 = 投影->材料.find(声明.局部编号);
@@ -1338,7 +1349,8 @@ bool 正式选项语义等价(const 新语言含义网& 原问, std::int64_t 选
                 if (停止.stop_requested()) break;
                 if (位置.first == 根.内容引用 ? 正式.仅子句 : 正式.仅全文) continue;
                 if (正式.模板.顶层项组.front().表达用途 != 位置.second) continue;
-                const auto 投影 = 投影正式模板(正式.模板,索引,位置.first);
+                const auto 查询槽 = 读特征取值查询槽(正式);
+                const auto 投影 = 投影正式模板(正式,索引,位置.first,查询槽);
                 if (!投影) continue;
                 if (有子项语法条件(正式.模式)) {
                     std::vector<新语法子项绑定> 子项绑定;
@@ -1364,7 +1376,13 @@ bool 正式选项语义等价(const 新语言含义网& 原问, std::int64_t 选
                         const auto 声明 = std::ranges::find(正式.角色组,映射.含义角色局部编号,
                             &新语言结构含义角色::局部编号);
                         if (声明 == 正式.角色组.end()) throw std::logic_error("formal generation slot role missing");
-                        if (auto 文本 = 角色成文(*声明,材料->second)) 文本组.push_back(std::move(*文本));
+                        if (查询槽 && 声明->局部编号 == 查询槽->查询角色) {
+                            const auto* 指称 = std::get_if<新表达指称>(&材料->second);
+                            if (指称 && std::holds_alternative<新疑问代词实例>(*指称))
+                                文本组.emplace_back(查询槽->词面);
+                        } else if (auto 文本 = 角色成文(*声明,材料->second)) {
+                            文本组.push_back(std::move(*文本));
+                        }
                     }
                     const auto 槽 = std::ranges::find(正式.模式.定义.槽位表,映射.槽位字母,&新语言表达模式槽位::字母);
                     if (槽 == 正式.模式.定义.槽位表.end()) throw std::logic_error("formal generation slot missing");

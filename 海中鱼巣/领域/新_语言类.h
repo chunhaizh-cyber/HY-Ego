@@ -1239,8 +1239,8 @@ private:
         const 概念_动态类* 动作概念;
         const 新_词类* 词;
         const 概念_名称关系类* 名称;
-        friend bool operator==(const 接收正式语言读取依赖&, const 接收正式语言读取依赖&) = default;
         const 新_特征类* 特征;
+        friend bool operator==(const 接收正式语言读取依赖&, const 接收正式语言读取依赖&) = default;
     };
     std::optional<接收正式语言读取依赖> 接收正式语言依赖_;
     新语言含义采用状态 核验接收动作陈述(const 新接收统一含义&, const 新正式消息角色材料&,
