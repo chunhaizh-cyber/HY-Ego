@@ -63,6 +63,69 @@ std::uint64_t 标量长度(std::string_view 文字) {
         [](unsigned char 字节) { return (字节 & 0xc0u) != 0x80u; }));
 }
 
+struct 期望取值结构 final {
+    std::int64_t 询问根;
+    const 新内容算子* 询问;
+    const 新内容算子* 期望;
+    const 新关系含义单元* 取值;
+};
+
+std::optional<期望取值结构> 读期望取值结构(const 新语言含义网& 网) {
+    if (网.顶层项组.size() != 1 || 网.内容项组.size() != 3
+        || 网.顶层项组.front().表达用途 != 新表达用途::疑问) return {};
+    const auto 内容 = [&](std::int64_t 编号) -> const 新含义内容项* {
+        const auto 项 = std::ranges::find(网.内容项组, 编号, &新含义内容项::编号);
+        return 项 == 网.内容项组.end() || !项->角色映射.empty() ? nullptr : &*项;
+    };
+    const auto 态度 = [&](std::int64_t 编号, 新态度种类 种类) -> const 新内容算子* {
+        const auto* 项 = 内容(编号);
+        const auto* 算子 = 项 ? std::get_if<新内容算子>(&项->内容) : nullptr;
+        return 算子 && 算子->种类 == 新内容算子种类::态度 && 算子->态度种类 == 种类
+            && 算子->内容引用组.size() == 1 && 算子->共享角色映射.empty() ? 算子 : nullptr;
+    };
+    const auto 根 = 网.顶层项组.front().内容引用;
+    const auto* 问 = 态度(根, 新态度种类::询问);
+    if (!问 || 问->确认范围 != 新确认范围::填项内容 || 问->角色组.size() != 2) return {};
+    const auto* 期望 = 态度(问->内容引用组.front(), 新态度种类::期望);
+    if (!期望 || 期望->角色组.size() != 1 || 期望->确认范围) return {};
+    const auto* 项 = 内容(期望->内容引用组.front());
+    const auto* 关系 = 项 ? std::get_if<新关系含义单元>(&项->内容) : nullptr;
+    if (!关系) return {};
+    return 期望取值结构{根, 问, 期望, 关系};
+}
+
+const 新表达指称* 读具名角色(const 新内容算子& 算子, std::string_view 名称) {
+    const auto 项 = std::ranges::find(算子.角色组, 名称, &新含义具名角色::名称);
+    return 项 == 算子.角色组.end() ? nullptr : &项->指称;
+}
+
+bool 是期望取值模板(const 新语言结构概念定义& 定义, 稳定编码 取值身份) {
+    if (!定义.含义网模板) return false;
+    const auto 结构 = 读期望取值结构(*定义.含义网模板);
+    if (!结构 || 结构->取值->定义 != 取值身份) return false;
+    const auto 核角色 = [&](const 新表达指称* 指称, 角色 参数,
+        新语言知识角色种类 种类, 新语言知识角色类别 类别) {
+        const auto* 局部 = 指称 ? std::get_if<新模板局部指称>(指称) : nullptr;
+        if (!局部) return false;
+        const auto 项 = std::ranges::find(定义.含义角色组, 局部->局部角色, &新语言结构含义角色::局部编号);
+        return 项 != 定义.含义角色组.end() && 项->参数角色 == 参数 && 项->种类 == 种类
+            && 项->允许类别组 == std::vector{类别};
+    };
+    using K = 新语言知识角色种类;
+    using C = 新语言知识角色类别;
+    const auto* 询问者 = 读具名角色(*结构->询问, "询问者");
+    const auto* 受询者 = 读具名角色(*结构->询问, "受询者");
+    const auto* 持有者 = 读具名角色(*结构->期望, "持有者");
+    if (!核角色(询问者, 角色::询求者, K::领域对象引用, C::存在)
+        || !核角色(受询者, 角色::受询者, K::领域对象引用, C::存在)
+        || !持有者 || *持有者 != *受询者) return false;
+    const auto& 参数 = 结构->取值->参数组;
+    return 参数.size() == 3 && 参数[0].逻辑位置 == 0 && 参数[1].逻辑位置 == 1 && 参数[2].逻辑位置 == 2
+        && 核角色(&参数[0].取值, 角色::主体, K::领域对象引用, C::存在)
+        && 核角色(&参数[1].取值, 角色::特征类型, K::特征类型引用, C::I64标量特征类型)
+        && 核角色(&参数[2].取值, 角色::特征值, K::查询变量, C::查询特征值);
+}
+
 struct 填项模式 final {
     稳定编码 节点, 结构;
     新语言表达模式信息 正式;
@@ -78,6 +141,17 @@ struct 填项模式读取 final {
 };
 填项模式读取 读填项模式(稳定编码 语种, const 新_语言类& 语言, const 新_词类& 词,
     bool 期望取值 = false) {
+    std::optional<稳定编码> 取值身份;
+    if (期望取值) {
+        const auto 取值 = 关系概念类{}.读取首批特征取值身份();
+        using R = 统一关系状态;
+        if (取值.状态 == R::资源失败) throw std::bad_alloc{};
+        if (取值.状态 == R::前提已变化) return {文字状态::前提已变化};
+        if (取值.状态 == R::定义未登记) return {};
+        if (取值.状态 != R::已读取 || !取值.身份)
+            throw std::logic_error("expected value relation identity unavailable");
+        取值身份 = 取值.身份;
+    }
     const auto 模式组 = 语言.枚举全部表达模式(语种, 词);
     if (模式组.状态 == 新语言知识状态::读取漂移) return {文字状态::前提已变化};
     if (模式组.状态 == 新语言知识状态::未找到) return {};
@@ -91,7 +165,7 @@ struct 填项模式读取 final {
             throw std::logic_error("field question mode structure unavailable");
         const auto& 定义 = 结构.信息->定义;
         if (定义.细目 != 新语言结构目的细目::填项问 || 模式.定义.实现知识节点) continue;
-        if (期望取值 ? !定义.含义网模板
+        if (期望取值 ? !是期望取值模板(定义, *取值身份)
             : 定义.操作 != 新语言知识含义操作::特征描述 || 定义.含义角色组.size() != 3) continue;
         const auto 有角色 = [&](角色 参数, 新语言知识角色种类 种类, 新语言知识角色类别 类别) {
             return std::ranges::any_of(定义.含义角色组, [&](const auto& 项) {
@@ -101,14 +175,9 @@ struct 填项模式读取 final {
         };
         using K = 新语言知识角色种类;
         using C = 新语言知识角色类别;
-        if (!有角色(角色::特征值, K::查询变量, C::查询特征值)) continue;
-        if (期望取值) {
-            if (!有角色(角色::主体,K::领域对象引用,C::存在)
-                || !有角色(角色::特征类型,K::特征类型引用,C::I64标量特征类型)
-                || !有角色(角色::询求者,K::领域对象引用,C::存在)
-                || !有角色(角色::受询者,K::领域对象引用,C::存在)) continue;
-        } else if (!有角色(角色::主体, K::领域对象引用, C::正式信息节点)
-            || !有角色(角色::特征类型, K::特征类型引用, C::正式特征类型)) continue;
+        if (!期望取值 && (!有角色(角色::特征值, K::查询变量, C::查询特征值)
+            || !有角色(角色::主体, K::领域对象引用, C::正式信息节点)
+            || !有角色(角色::特征类型, K::特征类型引用, C::正式特征类型))) continue;
         填项模式 项{模式.节点, 模式.结构概念节点, 模式};
         for (const auto& 映射 : 模式.定义.映射组) {
             const auto 语义 = std::ranges::find(定义.含义角色组, 映射.含义角色局部编号,
@@ -184,40 +253,23 @@ struct 期望取值问题 final {
 };
 
 std::optional<期望取值问题> 读期望取值问题(const 新语言含义网& 网) {
-    if (网.顶层项组.size() != 1 || 网.内容项组.size() != 3
-        || 网.顶层项组.front().表达用途 != 新表达用途::疑问) return {};
-    const auto 内容 = [&](std::int64_t 编号) -> const 新含义内容项* {
-        const auto 项 = std::ranges::find(网.内容项组, 编号, &新含义内容项::编号);
-        return 项 == 网.内容项组.end() || !项->角色映射.empty() ? nullptr : &*项;
-    };
-    const auto 态度 = [&](std::int64_t 编号, 新态度种类 种类) -> const 新内容算子* {
-        const auto* 项 = 内容(编号);
-        const auto* 算子 = 项 ? std::get_if<新内容算子>(&项->内容) : nullptr;
-        return 算子 && 算子->种类 == 新内容算子种类::态度 && 算子->态度种类 == 种类
-            && 算子->内容引用组.size() == 1 && 算子->共享角色映射.empty() ? 算子 : nullptr;
-    };
+    const auto 结构 = 读期望取值结构(网);
+    if (!结构) return {};
     const auto 角色节点 = [](const 新内容算子& 算子, std::string_view 名称) {
-        const auto 项 = std::ranges::find_if(算子.角色组, [名称](const auto& r) { return r.名称 == 名称; });
-        const auto* 指称 = 项 == 算子.角色组.end() ? nullptr : std::get_if<新绑定指称>(&项->指称);
+        const auto* 项 = 读具名角色(算子, 名称);
+        const auto* 指称 = 项 ? std::get_if<新绑定指称>(项) : nullptr;
         return 指称 && 指称->类别 == 新指称类别::存在 && !有效(指称->范围概念) ? 指称->节点 : 稳定编码{};
     };
-    const auto 根 = 网.顶层项组.front().内容引用;
-    const auto* 问 = 态度(根, 新态度种类::询问);
-    if (!问 || 问->确认范围 != 新确认范围::填项内容 || 问->角色组.size() != 2) return {};
-    const auto* 期望 = 态度(问->内容引用组.front(), 新态度种类::期望);
-    if (!期望 || 期望->角色组.size() != 1 || 期望->确认范围) return {};
-    const auto* 项 = 内容(期望->内容引用组.front());
-    const auto* 关系 = 项 ? std::get_if<新关系含义单元>(&项->内容) : nullptr;
-    const auto 参数 = 关系 ? 读取特征取值外参(*关系) : std::nullopt;
+    const auto 参数 = 读取特征取值外参(*结构->取值);
     if (!参数 || !有效(参数->值->待求单位)) return {};
     const auto* 待求 = std::get_if<新疑问代词实例>(&参数->值->取值);
-    if (!待求 || 待求->待求类型概念 != 参数->类型->节点 || 待求->询问内容 != 根) return {};
-    const auto 询问者 = 角色节点(*问, "询问者");
-    const auto 受询者 = 角色节点(*问, "受询者");
-    const auto 持有者 = 角色节点(*期望, "持有者");
+    if (!待求 || 待求->待求类型概念 != 参数->类型->节点 || 待求->询问内容 != 结构->询问根) return {};
+    const auto 询问者 = 角色节点(*结构->询问, "询问者");
+    const auto 受询者 = 角色节点(*结构->询问, "受询者");
+    const auto 持有者 = 角色节点(*结构->期望, "持有者");
     if (!有效(询问者) || !有效(受询者) || !有效(持有者)) return {};
     return 期望取值问题{询问者, 受询者, 持有者, 参数->对象->节点, 参数->类型->节点,
-        关系->定义, 参数->值->待求单位};
+        结构->取值->定义, 参数->值->待求单位};
 }
 
 struct 原问引用 final {
