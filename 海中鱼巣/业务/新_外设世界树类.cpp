@@ -233,7 +233,7 @@ template<class 正文读取>
 template<class 正文读取>
 std::optional<新外设消息信息> 读取正式消息结构(稳定编码 节点, const 基础数据集& 数据,
     std::span<const 稳定编码> 字段键, 稳定编码 登记根, 正文读取&& 读取正文,
-    std::vector<基础联合节点快照>* 保护) {
+    std::vector<基础联合节点快照>* 保护, const std::set<稳定编码>* 已核验根成员 = nullptr) {
     const auto 结构 = 数据.查询完整节点结构(节点);
     if (结构.状态 == 基础结构操作状态::资源失败) throw std::bad_alloc{};
     if (结构.状态 == 基础结构操作状态::节点不存在) return std::nullopt;
@@ -245,18 +245,24 @@ std::optional<新外设消息信息> 读取正式消息结构(稳定编码 节�
     if (类型字段 == 结构.结构->字段组.end() || 类型字段->内容 != 基础字段内容{字段键[11]})
         return std::nullopt;
     const auto 消息 = 读取消息快照(节点, 数据);
-    const auto 根 = 读取消息快照(登记根, 数据);
-    std::size_t 持有数 = 0;
-    for (const auto& 字段 : 根.结构.字段组)
-        if (字段.字段节点 == 字段键[10] && 字段.内容 == 基础字段内容{节点}) ++持有数;
-    if (持有数 != 1) throw std::runtime_error("peripheral message source ownership corrupt");
+    if (已核验根成员) {
+        if (!已核验根成员->contains(节点))
+            throw std::runtime_error("peripheral message absent from the verified root");
+    } else {
+        const auto 根 = 读取消息快照(登记根, 数据);
+        std::size_t 持有数 = 0;
+        for (const auto& 字段 : 根.结构.字段组)
+            if (字段.字段节点 == 字段键[10] && 字段.内容 == 基础字段内容{节点}) ++持有数;
+        if (持有数 != 1) throw std::runtime_error("peripheral message source ownership corrupt");
+    }
     auto 结果 = 解码外设消息(消息.结构, 字段键, 登记根, std::forward<正文读取>(读取正文));
     // 入口读取仅定位不可变端点；全部保护来自一次L1联合读取，不能把正常的
     // 其它消息追加导致的根变化当作消息损坏，也不跨批拼接保护快照。
-    const auto 批 = 数据.查询节点组完整结构(
-        {节点, 登记根, 结果.场景节点, 结果.窗口节点, 结果.正文材料节点});
+    std::vector<稳定编码> 待核{节点, 结果.场景节点, 结果.窗口节点, 结果.正文材料节点};
+    if (!已核验根成员) 待核.push_back(登记根);
+    const auto 批 = 数据.查询节点组完整结构(待核);
     if (批.状态 == 基础结构操作状态::资源失败) throw std::bad_alloc{};
-    if (批.状态 != 基础结构操作状态::已完成 || 批.节点组.size() != 5)
+    if (批.状态 != 基础结构操作状态::已完成 || 批.节点组.size() != 待核.size())
         throw std::runtime_error("peripheral message joint identity read failed");
     std::vector<基础联合节点快照> 快照;
     for (const auto& 项 : 批.节点组) {
@@ -1693,6 +1699,155 @@ std::optional<新外设消息信息> 新_外设世界树类::读取消息(稳定
     } catch (...) {
         工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"读取外设消息保护",
             L"消息保护读取发生未知工程异常。");
+    }
+}
+
+新外设回复前先发候选结果 新_外设世界树类::读取回复前同窗实发候选(稳定编码 接收消息节点) const noexcept {
+    using S = 新外设事实状态;
+    using A = 基础节点组追加状态;
+    if (!有效(接收消息节点)) return {S::入口拒绝};
+
+    try {
+        std::lock_guard 锁(外设互斥);
+        if (!有效(消息根) || !消息值服务) return {S::未初始化};
+        const auto 根 = 读取消息快照(消息根);
+        if (核验外设消息根字段(根, 消息根, 消息字段[10]) != 基础结构操作状态::已完成)
+            throw std::logic_error("peripheral message root invalid");
+        std::set<稳定编码> 根成员;
+        for (const auto& 字段 : 根.结构.字段组) 根成员.insert(std::get<稳定编码>(字段.内容));
+
+        新外设回复前先发候选结果 结果;
+        auto& 预期 = 结果.证据预期;
+        预期.字段集合组.push_back({消息根, std::nullopt, {}, 根.结构.字段组});
+        std::map<稳定编码, 基础节点> 节点预期{{消息根, 根.结构.节点}};
+        const std::array 排除字段{消息字段[本窗身份自述字段], 消息字段[输出窗口收件时间字段]};
+        for (const auto 键 : 排除字段) 节点预期.emplace(键, 读取消息快照(键).结构.节点);
+        std::map<稳定编码, 基础只读字段集合预期> 字段预期;
+        const auto 读正式材料 = [&](稳定编码 节点) {
+            std::vector<基础联合节点快照> 快照组;
+            auto 消息 = 读取正式消息结构(节点, 全局基础数据集, 消息字段, 消息根,
+                [&](稳定编码 正文节点) {
+                    using V = 新特征值保护读取状态;
+                    auto 正文 = 消息值服务->读取特征值保护(正文节点);
+                    if (正文.状态 == V::资源失败) throw std::bad_alloc{};
+                    if (正文.状态 != V::已读取 || !正文.信息 || 正文.窄预期.字段集合组.empty())
+                        throw std::logic_error("peripheral message text evidence unavailable");
+                    预期.节点组.insert(预期.节点组.end(), 正文.窄预期.节点组.begin(), 正文.窄预期.节点组.end());
+                    for (auto& 项 : 正文.窄预期.字段集合组)
+                        预期.字段集合组.push_back(std::move(项));
+                    return std::move(正文.信息);
+                }, &快照组, &根成员);
+            if (!消息) {
+                if (根成员.contains(节点)) throw std::logic_error("peripheral member lost message identity");
+                return 消息;
+            }
+            for (const auto& 快照 : 快照组) {
+                const auto& 身份 = 快照.结构.节点;
+                const auto [已有, 新增] = 节点预期.try_emplace(身份.编码, 身份);
+                if (!新增 && 已有->second != 身份)
+                    throw std::logic_error("peripheral message endpoint identity conflicts");
+                if (身份.编码 != 节点) continue;
+                基础只读字段集合预期 字段{身份.编码, std::nullopt,
+                    {排除字段.begin(), 排除字段.end()}, 快照.结构.字段组};
+                std::erase_if(字段.字段组, [&](const auto& 项) {
+                    return std::ranges::find(排除字段, 项.字段节点) != 排除字段.end();
+                });
+                const auto [原字段, 新字段] = 字段预期.try_emplace(身份.编码, std::move(字段));
+                if (!新字段 && (原字段->second.字段组 != 字段.字段组
+                    || 原字段->second.排除字段键组 != 字段.排除字段键组))
+                    throw std::logic_error("peripheral message protected fields conflict");
+            }
+            return 消息;
+        };
+        结果.接收 = 读正式材料(接收消息节点);
+        if (!结果.接收) return {S::未找到};
+        const auto& 接收 = *结果.接收;
+        if (接收.来源.方向 != 新外设消息方向::接收) return {S::入口拒绝};
+
+        const auto 同来源窗 = [&](const 新外设消息来源键& 来源) {
+            return 来源.公开宿主会话 == 接收.来源.公开宿主会话
+                && 来源.对话框标识 == 接收.来源.对话框标识;
+        };
+        const auto 读输出 = [&](稳定编码 节点) {
+            auto 输出 = 读正式材料(节点);
+            if (!输出 || 输出->来源.方向 != 新外设消息方向::输出 || !同来源窗(输出->来源)
+                || 输出->场景节点 != 接收.场景节点 || 输出->窗口节点 != 接收.窗口节点)
+                throw std::logic_error("peripheral reply output has incompatible window source");
+            return std::move(*输出);
+        };
+        std::optional<新外设消息信息> 标记输出;
+        if (接收.回应消息节点) 标记输出 = 读输出(*接收.回应消息节点);
+
+        using 来源键 = std::tuple<std::string, std::string, 新外设消息方向, std::uint64_t>;
+        std::set<来源键> 已读来源;
+        std::set<稳定编码> 已关联输出;
+        for (const auto& 成员 : 根.结构.字段组) {
+            const auto 节点 = std::get<稳定编码>(成员.内容);
+            const auto 读取 = 全局基础数据集.查询完整节点结构(节点);
+            if (读取.状态 == 基础结构操作状态::资源失败) return {S::资源失败};
+            if (读取.状态 != 基础结构操作状态::已完成 || !读取.结构)
+                throw std::logic_error("peripheral root member structure unavailable");
+            const auto& 结构 = *读取.结构;
+            const auto 来源 = 解码外设消息来源(结构, 消息字段, 消息根);
+            if (!已读来源.emplace(来源.公开宿主会话, 来源.对话框标识, 来源.方向, 来源.来源序号).second)
+                throw std::logic_error("peripheral message source repeated in root");
+            if (来源.方向 != 新外设消息方向::发送 || !同来源窗(来源)) continue;
+
+            const auto 场景 = std::get<稳定编码>(取外设字段(结构, 消息字段[2]));
+            const auto 窗口 = std::get<稳定编码>(取外设字段(结构, 消息字段[3]));
+            const auto UTC = std::get<std::int64_t>(std::get<基础值>(取外设字段(结构, 消息字段[9])).材料);
+            if (场景 != 接收.场景节点 || 窗口 != 接收.窗口节点 || UTC < 0)
+                throw std::logic_error("peripheral send has incompatible source identity");
+            if (UTC >= 接收.正式记录时间.纳秒) continue;
+            const auto* 对应 = 查唯一外设字段(结构, 消息字段[发送对应输出字段]);
+            if (!对应) continue;
+            const auto 输出节点 = std::get<稳定编码>(*对应);
+            if (!有效(输出节点) || 输出节点 == 节点)
+                throw std::logic_error("peripheral send output identity invalid");
+            if (标记输出 && 标记输出->消息节点 != 输出节点) continue;
+
+            auto 实发 = 读正式材料(节点);
+            if (!实发 || 实发->来源 != 来源 || 实发->场景节点 != 场景 || 实发->窗口节点 != 窗口
+                || 实发->正式记录时间.纳秒 != UTC || 实发->对应输出消息节点 != 输出节点)
+                throw std::logic_error("peripheral send material differs from source identity");
+            auto 输出 = 标记输出 ? *标记输出 : 读输出(输出节点);
+            if (输出.来源.来源序号 != 来源.来源序号 || 输出.UTF8正文 != 实发->UTF8正文
+                || !已关联输出.insert(输出节点).second)
+                throw std::logic_error("peripheral actual send has conflicting output");
+            if (输出.关联问题 || 输出.表达需求)
+                结果.候选组.push_back({std::move(*实发), std::move(输出)});
+        }
+
+        std::ranges::sort(结果.候选组, [](const auto& 左, const auto& 右) {
+            const auto& a = 左.实际发送;
+            const auto& b = 右.实际发送;
+            return std::tie(a.正式记录时间.纳秒, a.来源.来源序号, a.消息节点)
+                < std::tie(b.正式记录时间.纳秒, b.来源.来源序号, b.消息节点);
+        });
+        for (const auto& [_, 身份] : 节点预期) 预期.节点组.push_back(身份);
+        for (auto& [_, 字段] : 字段预期) 预期.字段集合组.push_back(std::move(字段));
+        switch (全局基础数据集.核验只读预期(预期)) {
+        case A::已完成: 结果.状态 = S::已完成; return 结果;
+        case A::预期不符:
+        case A::引用不存在:
+        case A::节点不存在: return {S::未就绪};
+        case A::资源失败: return {S::资源失败};
+        default: throw std::logic_error("peripheral prior send evidence cannot be verified");
+        }
+    } catch (const std::bad_alloc&) {
+        return {S::资源失败};
+    } catch (const std::length_error&) {
+        return {S::资源失败};
+    } catch (const std::exception& 异常) {
+        wchar_t 原因[128]{};
+        (void)swprintf_s(原因, L"正式接收或实发来源读取失败，接收消息=%llu。",
+            static_cast<unsigned long long>(接收消息节点.值));
+        工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"读取回复前同窗实发候选", 原因, 异常.what());
+    } catch (...) {
+        wchar_t 原因[128]{};
+        (void)swprintf_s(原因, L"正式接收或实发来源读取发生未知工程异常，接收消息=%llu。",
+            static_cast<unsigned long long>(接收消息节点.值));
+        工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"读取回复前同窗实发候选", 原因);
     }
 }
 
