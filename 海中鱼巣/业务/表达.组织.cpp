@@ -1094,9 +1094,21 @@ std::vector<std::int64_t> 取字节对应标量(std::string_view 正文) {
                     auto 网 = 实例化表达含义网(候选.正式->模板,{},{},正式);
                     if (关系结果 == 统一关系状态::前提已变化) return {S::前提变化};
                     if (!网) continue;
+                    const auto 根 = std::ranges::find(网->内容项组,
+                        网->顶层项组.front().内容引用,&新含义内容项::编号);
+                    if (const auto 内联 = 读取内联转折否定归类(*网,*根)) {
+                        const auto& [前项,后项,叶] = *内联;
+                        if (前项->原文范围组.empty() || 叶->原文范围组.size() != 2
+                            || !后项->原文范围组.empty()) continue;
+                        const auto& 前段 = 前项->原文范围组.back();
+                        const auto& 主体 = 叶->原文范围组[0];
+                        const auto& 类属 = 叶->原文范围组[1];
+                        if (前段.长度 <= 0 || 主体.长度 <= 0 || 类属.长度 <= 0
+                            || 前段.长度 > 主体.起始-前段.起始 || 主体.长度 > 类属.起始-主体.起始) continue;
+                        const auto 后项位置 = std::ranges::find(网->内容项组,后项->编号,&新含义内容项::编号);
+                        后项位置->原文范围组.push_back({主体.起始,类属.起始-主体.起始+类属.长度});
+                    }
                     if (当前 != 全文) {
-                        const auto 根 = std::ranges::find(网->内容项组,
-                            网->顶层项组.front().内容引用,&新含义内容项::编号);
                         const auto 模式 = 候选.正式->模式.节点;
                         if (std::ranges::find(根->所用知识组,模式) == 根->所用知识组.end())
                             根->所用知识组.push_back(模式);

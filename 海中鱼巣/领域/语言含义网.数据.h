@@ -260,6 +260,29 @@ inline std::optional<std::array<const 新含义内容项*,2>> 读取内联并列
     return 叶;
 }
 
+inline std::optional<std::array<const 新含义内容项*,3>> 读取内联转折否定归类(
+    const 新语言含义网& 网, const 新含义内容项& 父项) {
+    const auto* 篇章 = std::get_if<新篇章组合>(&父项.内容);
+    if (!篇章 || 篇章->种类 != 新篇章组合种类::转折 || 篇章->有序子项组.size() != 2
+        || !父项.角色映射.empty()) return {};
+    const auto 读项 = [&](std::int64_t 编号) -> const 新含义内容项* {
+        const auto 项 = std::ranges::find(网.内容项组,编号,&新含义内容项::编号);
+        return 项 == 网.内容项组.end() || 编号 == 父项.编号 ? nullptr : &*项;
+    };
+    const auto* 前项 = 读项(篇章->有序子项组[0]);
+    const auto* 后项 = 读项(篇章->有序子项组[1]);
+    if (!前项 || !后项 || 前项 == 后项 || !后项->所用知识组.empty() || !后项->角色映射.empty()) return {};
+    const auto* 否定 = std::get_if<新内容算子>(&后项->内容);
+    if (!否定 || 否定->种类 != 新内容算子种类::否定 || 否定->内容引用组.size() != 1
+        || !否定->角色组.empty() || !否定->共享角色映射.empty() || 否定->态度种类
+        || 否定->确认范围 || 否定->量化方式 || 否定->数量值域) return {};
+    const auto* 叶 = 读项(否定->内容引用组.front());
+    if (!叶 || 叶 == 前项 || 叶 == 后项 || !叶->所用知识组.empty() || !叶->角色映射.empty()) return {};
+    const auto* 静态 = std::get_if<新静态含义单元>(&叶->内容);
+    if (!静态 || 静态->时间 || 静态->范围 || !std::holds_alternative<新概念归属谓项>(静态->谓项)) return {};
+    return std::array{前项,后项,叶};
+}
+
 struct 新认知内嵌类属真值成员 final {
     const 新含义内容项* 根;
     const 新含义内容项* 知道项;

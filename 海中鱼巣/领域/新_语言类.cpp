@@ -10713,9 +10713,17 @@ struct 接收共享主体归类端 final {
     新含义原文范围 本文;
 };
 
+struct 接收内联转折否定归类端 final {
+    std::int64_t 前项;
+    稳定编码 主体, 类属;
+    std::array<新含义原文范围,3> 原文范围;
+    新含义原文范围 本文;
+};
+
 struct 接收语言陈述项 final {
     稳定编码 模式;
-    std::variant<接收归类端,接收篇章端,接收条件端,接收条件子句端,接收动作端,接收共享主体归类端> 内容;
+    std::variant<接收归类端,接收篇章端,接收条件端,接收条件子句端,接收动作端,
+        接收共享主体归类端,接收内联转折否定归类端> 内容;
     std::int64_t 编号;
 };
 
@@ -10732,7 +10740,8 @@ bool 是否定陈述(const 接收语言陈述项& 项) {
 
 bool 需复核结构化陈述(const 接收语言陈述项& 项) {
     return std::holds_alternative<接收动作端>(项.内容)
-        || std::holds_alternative<接收共享主体归类端>(项.内容) || 是中性句组(项) || 是否定陈述(项);
+        || std::holds_alternative<接收共享主体归类端>(项.内容)
+        || std::holds_alternative<接收内联转折否定归类端>(项.内容) || 是中性句组(项) || 是否定陈述(项);
 }
 
 std::optional<std::vector<接收语言陈述项>> 解码接收语言陈述网(const 新接收统一含义& 采用) {
@@ -10755,6 +10764,7 @@ std::optional<std::vector<接收语言陈述项>> 解码接收语言陈述网(co
     std::map<std::int64_t,类属与需要条件子项> 条件角色组;
     std::map<std::int64_t,接收条件子句引用> 条件子句组;
     std::map<std::int64_t,std::array<const 新含义内容项*,2>> 内联归类组;
+    std::map<std::int64_t,std::array<const 新含义内容项*,3>> 内联转折组;
     std::set<std::int64_t> 内部项;
     std::map<std::int64_t,std::size_t> 直接引用次数;
     for (const auto& 项 : 网.内容项组) {
@@ -10764,6 +10774,12 @@ std::optional<std::vector<接收语言陈述项>> 解码接收语言陈述网(co
             for (const auto 编号 : 算子->内容引用组) ++直接引用次数[编号];
     }
     for (const auto& 项 : 网.内容项组) {
+        if (const auto 内联 = 读取内联转折否定归类(网,项)) {
+            const auto& [前项,后项,叶] = *内联;
+            if (直接引用次数.at(后项->编号) != 1 || 直接引用次数.at(叶->编号) != 1
+                || !内部项.insert(后项->编号).second || !内部项.insert(叶->编号).second) return {};
+            内联转折组.emplace(项.编号,*内联);
+        }
         if (const auto 叶组 = 读取内联并列归类(网,项)) {
             for (const auto* 叶 : *叶组)
                 if (直接引用次数.at(叶->编号) != 1 || !内部项.insert(叶->编号).second) return {};
@@ -10848,6 +10864,26 @@ std::optional<std::vector<接收语言陈述项>> 解码接收语言陈述网(co
         if (const auto* 篇章 = std::get_if<新篇章组合>(&项.内容)) {
             if (项.原文范围组.size() != (顶层 ? 0u : 1u)) return {};
             const auto& 本文 = 顶层 ? 全文 : 项.原文范围组.front();
+            if (const auto 内联 = 内联转折组.find(项.编号); 内联 != 内联转折组.end()) {
+                const auto& [前项,后项,叶] = 内联->second;
+                const std::array 前项引用{前项->编号};
+                const auto 前段 = 读子项范围(前项引用,本文);
+                if (!前段 || 内部项.contains(前项->编号) || 后项->原文范围组.size() != 1
+                    || 叶->原文范围组.size() != 2) return {};
+                const std::array 范围{前段->front(),叶->原文范围组[0],叶->原文范围组[1]};
+                for (std::size_t i=1; i<范围.size(); ++i)
+                    if (!在本文内(范围[i],本文) || 范围[i-1].长度 > 范围[i].起始-范围[i-1].起始) return {};
+                const 新含义原文范围 后段{范围[1].起始,范围[2].起始-范围[1].起始+范围[2].长度};
+                if (后项->原文范围组.front() != 后段) return {};
+                const auto& 静态 = std::get<新静态含义单元>(叶->内容);
+                const auto* 主体 = std::get_if<新绑定指称>(&静态.主体);
+                const auto* 类属 = std::get_if<新绑定指称>(&std::get<新概念归属谓项>(静态.谓项).概念);
+                if (!主体 || 主体->类别 != 新指称类别::存在 || 有效(主体->范围概念)
+                    || !类属 || 类属->类别 != 新指称类别::概念 || 有效(类属->范围概念)
+                    || 主体->节点 == 类属->节点) return {};
+                结果.push_back({模式,接收内联转折否定归类端{前项->编号,主体->节点,类属->节点,范围,本文},项.编号});
+                continue;
+            }
             if (const auto 内联 = 内联归类组.find(项.编号); 内联 != 内联归类组.end()) {
                 const auto& [左,右] = 内联->second;
                 const auto& 左范围 = 左->原文范围组;
@@ -11107,6 +11143,50 @@ std::optional<std::array<std::string,3>> 读取接收动作词面(const 接收�
     const auto* 事件 = std::get_if<新事件含义单元>(&(否定所引 ? 否定所引->内容 : 根->内容));
     if (!事件 || !事件->动作发生 || 事件->动作发生->方式 != 端.方式) return {};
     return 读取接收正式槽词面(端.原文范围,端.本文,std::array{R::动作概念,R::主体,R::目标存在},定义,模式,原文);
+}
+
+std::optional<std::array<std::string,3>> 读取接收内联转折词面(
+    const 接收内联转折否定归类端& 端, const 新语言结构概念定义& 定义,
+    const 新语言表达模式信息& 模式, const std::string& 原文, bool 全文) {
+    using W = 新语言表达组成种类;
+    const auto& 组成 = 模式.定义.组成项组;
+    if (定义.种类 != 新语言结构信息种类::复合含义 || 定义.细目 != 新语言结构目的细目::陈述
+        || !定义.含义网模板 || 定义.含义角色组.size() != 3 || 模式.可执行语法.size() != 3
+        || 模式.定义.适用语法编号组.size() != 模式.可执行语法.size() || 组成.size() != (全文 ? 7u : 6u)) return {};
+    const auto& 网 = *定义.含义网模板;
+    if (网.顶层项组.size() != 1 || 网.顶层项组.front().表达用途 != 新表达用途::陈述
+        || 网.内容项组.size() != 4) return {};
+    const auto 根 = std::ranges::find(网.内容项组,网.顶层项组.front().内容引用,&新含义内容项::编号);
+    if (根 == 网.内容项组.end()) return {};
+    const auto 内联 = 读取内联转折否定归类(网,*根);
+    if (!内联) return {};
+    const auto* 前槽 = std::get_if<新模板子含义槽>(&(*内联)[0]->内容);
+    const auto& 归类 = std::get<新静态含义单元>((*内联)[2]->内容);
+    const auto* 主体槽 = std::get_if<新模板局部指称>(&归类.主体);
+    const auto* 类属槽 = std::get_if<新模板局部指称>(&std::get<新概念归属谓项>(归类.谓项).概念);
+    if (!前槽 || !主体槽 || !类属槽) return {};
+    const std::array 局部角色{前槽->局部角色,主体槽->局部角色,类属槽->局部角色};
+    if (局部角色[0] == 局部角色[1] || 局部角色[0] == 局部角色[2] || 局部角色[1] == 局部角色[2]) return {};
+    using R = 新语言知识参数角色;
+    using K = 新语言知识角色种类;
+    using C = 新语言知识角色类别;
+    const std::array 参数{R::目标内容,R::主体,R::归类概念};
+    const std::array 种类{K::子含义引用,K::领域对象引用,K::概念引用};
+    const std::array 类别{C::子含义,C::存在,C::存在概念};
+    const std::array<std::size_t,3> 槽位{0,2,5};
+    for (std::size_t i=0; i<局部角色.size(); ++i) {
+        const auto 角色 = std::ranges::find(定义.含义角色组,局部角色[i],&新语言结构含义角色::局部编号);
+        const auto& 槽 = 组成[槽位[i]];
+        const auto 映射 = std::ranges::find(模式.定义.映射组,槽.槽位字母,&新语言槽位含义映射::槽位字母);
+        if (角色 == 定义.含义角色组.end() || 角色->可选 || 角色->参数角色 != 参数[i]
+            || 角色->种类 != 种类[i] || 角色->允许类别组 != std::vector{类别[i]}
+            || 槽.种类 != W::模式槽位 || 映射 == 模式.定义.映射组.end() || 映射->含义角色局部编号 != 局部角色[i]
+            || !std::ranges::any_of(模式.可执行语法,[&](const auto& 规则) {
+                const auto* 次数 = std::get_if<新语法角色出现数约束>(&规则);
+                return 次数 && 次数->局部角色 == 局部角色[i] && 次数->最少 == 1 && 次数->最多 == 1;
+            })) return {};
+    }
+    return 读取接收正式槽词面(端.原文范围,端.本文,局部角色,定义,模式.定义,原文);
 }
 
 bool 动作陈述端符合概念(const 概念_存在类& 服务, 稳定编码 起点, 稳定编码 约束,
@@ -11488,6 +11568,9 @@ bool 接收认知引文同源(组织读取现场& 读, const 新接收统一含�
                     (void)现场.读(端->作用目标);
                 } else if (const auto* 端 = std::get_if<接收共享主体归类端>(&项.内容)) {
                     for (const auto 节点 : 端->主体及类属) (void)现场.读(节点);
+                } else if (const auto* 端 = std::get_if<接收内联转折否定归类端>(&项.内容)) {
+                    (void)现场.读(端->主体);
+                    (void)现场.读(端->类属);
                 }
             }
             种类 = 入站统一种类::语言陈述;
@@ -12124,9 +12207,14 @@ bool 新_语言类::是正式接收统一含义节点(稳定编码 U) const {
     const auto& 原文 = 角色.消息.UTF8正文;
     const auto 陈述 = 解码接收语言陈述网(采用);
     if (!陈述) return 采用状态::输入拒绝;
-    std::set<std::int64_t> 句组归类项;
+    std::set<std::int64_t> 组合归类项;
     std::set<std::int64_t> 句组单项;
     for (const auto& 项 : *陈述) {
+        if (const auto* 内联 = std::get_if<接收内联转折否定归类端>(&项.内容)) {
+            const auto 前项 = std::ranges::find(*陈述,内联->前项,&接收语言陈述项::编号);
+            if (前项 == 陈述->end()) return 采用状态::输入拒绝;
+            if (std::holds_alternative<接收归类端>(前项->内容)) 组合归类项.insert(前项->编号);
+        }
         if (!是中性句组(项)) continue;
         const auto& 子项组 = std::get<接收篇章端>(项.内容).子项编号;
         if (子项组.size() != 2 || 子项组[0] == 子项组[1]) return 采用状态::输入拒绝;
@@ -12134,7 +12222,7 @@ bool 新_语言类::是正式接收统一含义节点(稳定编码 U) const {
             const auto 子项 = std::ranges::find(*陈述,子项组[位置],&接收语言陈述项::编号);
             if (子项 == 陈述->end()) return 采用状态::输入拒绝;
             if (std::holds_alternative<接收归类端>(子项->内容)) {
-                句组归类项.insert(子项->编号);
+                组合归类项.insert(子项->编号);
                 句组单项.insert(子项->编号);
             } else if (std::holds_alternative<接收动作端>(子项->内容)) {
                 句组单项.insert(子项->编号);
@@ -12151,7 +12239,7 @@ bool 新_语言类::是正式接收统一含义节点(稳定编码 U) const {
         return C && 动作陈述端符合概念(*依赖.存在概念,*C,约束,保护);
     };
     for (const auto& 项 : *陈述) {
-        if (!需复核结构化陈述(项) && !句组归类项.contains(项.编号)) continue;
+        if (!需复核结构化陈述(项) && !组合归类项.contains(项.编号)) continue;
         const auto 模式 = 获取表达模式(项.模式,*依赖.词);
         if (模式.状态 == 知识状态::工程未完成 || 模式.状态 == 知识状态::额度不足)
             return 采用状态::资源失败;
@@ -12239,6 +12327,15 @@ bool 新_语言类::是正式接收统一含义节点(稳定编码 U) const {
                 const auto 状态 = 核验接收抽象类属词面(端->主体及类属[i],读名称((*字面)[i]),*依赖.存在概念,保护);
                 if (状态 != 采用状态::已采用) return 状态;
             }
+            continue;
+        }
+        if (const auto* 端 = std::get_if<接收内联转折否定归类端>(&项.内容)) {
+            const auto 字面 = 读取接收内联转折词面(*端,结构.信息->定义,*模式.信息,原文,
+                项.编号 == 采用.网.顶层项组.front().内容引用);
+            if (!字面 || !核验接收存在词面(端->主体,角色,读名称((*字面)[1]),
+                *依赖.存在,*依赖.存在概念,保护)) return 采用状态::输入拒绝;
+            const auto 状态 = 核验接收抽象类属词面(端->类属,读名称((*字面)[2]),*依赖.存在概念,保护);
+            if (状态 != 采用状态::已采用) return 状态;
             continue;
         }
         const auto* 端 = &std::get<接收动作端>(项.内容);
@@ -12600,7 +12697,7 @@ bool 新_语言类::是正式接收统一含义节点(稳定编码 U) const {
             const auto* 篇章 = std::get_if<新篇章组合>(&项.内容);
             return (事件 && 事件->动作发生) || (篇章 && 篇章->种类 == 新篇章组合种类::文本顺序)
                 || (项.所用知识组.size() == 1 && 读取否定归类子项(网,项))
-                || 读取内联并列归类(网,项).has_value();
+                || 读取内联并列归类(网,项).has_value() || 读取内联转折否定归类(网,项).has_value();
         })) return 结果;
         const auto 角色 = 读取正式消息角色(来源.接收消息节点,新外设消息方向::接收);
         using R = 新接收指代调用状态;
@@ -12693,7 +12790,7 @@ bool 新_语言类::是正式接收统一含义节点(稳定编码 U) const {
         const bool 复核正式语言 = 疑问 || 准确值 || 认知 || 场景调整
             || (陈述 && std::ranges::any_of(*陈述,需复核结构化陈述));
         const bool 需要完整模式读据 = 陈述 && std::ranges::any_of(*陈述,[](const auto& 项) {
-            return 是中性句组(项) || 是否定陈述(项);
+            return 是中性句组(项) || 是否定陈述(项) || std::holds_alternative<接收内联转折否定归类端>(项.内容);
         });
         const auto 同次采用 = [&](const 新接收统一含义& 已有) {
             auto 网 = 已有.网;
