@@ -1705,7 +1705,7 @@ public:
                 item.原因+="；当前正式消息读回暂不可用";
             } else 接纳绑定人 = m.消息->接纳会话绑定人;
         }
-        std::string 篇章陈述;
+        std::string 正式陈述证据;
         if (item.U && item.阶段 != 接收需求认知阶段::已读回行动请求) {
             新接收统一含义结果 读回;
             if (item.被动解释来源 && item.被动解释来源->接收消息节点 == item.M) {
@@ -1724,7 +1724,14 @@ public:
                 if (item.阶段 == 接收需求认知阶段::已保存场景信息 && 根 != 网.内容项组.end()
                     && (std::holds_alternative<新篇章组合>(根->内容)
                         || (算子 && 算子->种类 == 新内容算子种类::条件)))
-                    篇章陈述 = ",\"compoundStatement\":"+接收候选含义JSON(std::move(网));
+                    正式陈述证据 = ",\"compoundStatement\":"+接收候选含义JSON(std::move(网));
+                else if (item.阶段 == 接收需求认知阶段::已保存场景信息
+                    && 网.顶层项组.front().表达用途 == 新表达用途::陈述 && 网.内容项组.size() == 1
+                    && std::holds_alternative<新关系含义单元>(网.内容项组.front().内容)) {
+                    正式陈述证据 = ",\"formalFeatureValueStatement\":{\"speaker\":" + 控制编码(读回.信息->说话者)
+                        + ",\"recipient\":" + 控制编码(读回.信息->受话者)
+                        + ",\"meaning\":" + 接收候选含义JSON(std::move(网)) + "}";
+                }
             } else {
                 item.U.reset();item.D.reset();item.受请求者.reset();item.需求来源.reset();item.待交接请求.reset();
                 item.原因 += "；当前正式含义读回暂不可用";
@@ -2322,7 +2329,7 @@ public:
             +",\"message\":"+控制编码(有效(item.M)?std::optional<稳定编码>{item.M}:std::nullopt)
             +",\"admissionBoundPerson\":"+控制编码(接纳绑定人)
             +",\"speaker\":"+控制编码(item.H)+",\"scene\":"+控制编码(item.S)
-            +",\"meaning\":"+控制编码(item.U)+篇章陈述+",\"demand\":"+控制编码(item.D)
+            +",\"meaning\":"+控制编码(item.U)+正式陈述证据+",\"demand\":"+控制编码(item.D)
             +",\"demandSubject\":"+控制编码(认知需求主体)
             +",\"demandSubjectCognition\":"+控制编码(主体认知采用)
             +",\"demandSubjectCognitionMessage\":"+控制编码(主体认知消息)
