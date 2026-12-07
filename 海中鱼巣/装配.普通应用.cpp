@@ -4711,6 +4711,7 @@ struct 含义网模式种子 final {
     新语言结构概念定义 结构;
     新语言表达模式定义 模式;
     std::vector<新语言语法规则定义> 语法组;
+    std::map<std::string,std::pair<std::string,std::string>> 语法依据组;
     std::map<std::int64_t,std::string> 关系自键;
 };
 
@@ -5082,6 +5083,12 @@ std::vector<含义网模式种子> 解码含义网模式种子(const std::string
                 }
                 当前->模式.适用语法编号组.push_back(规则.编号);
                 当前->语法组.push_back(std::move(规则));
+            } else if (命令 == "网语法依据") {
+                std::string 局部编号, 原编号, 原版本;
+                要求(static_cast<bool>(字段 >> 局部编号 >> 原编号 >> 原版本));
+                要求(std::ranges::count(当前->语法组,局部编号,&新语言语法规则定义::编号) == 1);
+                要求(当前->语法依据组.try_emplace(std::move(局部编号),
+                    std::move(原编号),std::move(原版本)).second);
             } else if (命令 == "网槽界") {
                 std::string 槽名, 左, 右;
                 要求(static_cast<bool>(字段 >> 槽名 >> 左 >> 右));
@@ -5103,11 +5110,30 @@ std::vector<含义网模式种子> 解码含义网模式种子(const std::string
                     当前->模式.映射组.push_back({内容,角色});
                 }
             } else 要求(false);
-        } else continue;
+        } else {
+            要求(命令 != "网语法依据");
+            continue;
+        }
         要求(!(字段 >> 多余));
     }
     if (当前 || 结果.empty()) throw std::logic_error("含义网模式种子的范围未闭合");
     return 结果;
+}
+
+新语言语法规则定义 解析含义网语法(const 含义网模式种子& 种子,
+    const 新语言语法规则定义& 规则, std::span<const 新语言语法规则信息> 已登记) {
+    const auto 依据 = 种子.语法依据组.find(规则.编号);
+    if (依据 == 种子.语法依据组.end()) return 规则;
+    const auto& [原编号,原版本] = 依据->second;
+    const auto 同依据 = [&](const auto& 项) {
+        return 项.定义.编号 == 原编号 && 项.种子版本 == 原版本;
+    };
+    const auto 原规则 = std::ranges::find_if(已登记,同依据);
+    if (原规则 == 已登记.end() || !有效(原规则->节点) || std::ranges::count_if(已登记,同依据) != 1)
+        throw std::logic_error("meaning template grammar source unavailable: " + 原编号);
+    auto 正式规则 = 规则;
+    正式规则.依据语法规则 = 原规则->节点;
+    return 正式规则;
 }
 
 void 核验已登记含义网模式(const 普通应用上下文& 当前, const std::vector<含义网模式种子>& 种子组) {
@@ -5126,7 +5152,7 @@ void 核验已登记含义网模式(const 普通应用上下文& 当前, const s
             const auto 已读 = std::ranges::find_if(语法组.信息组,[&](const auto& 项) {
                 return 项.定义.编号==规则.编号 && 项.种子版本==种子.版本;
             });
-            if (已读==语法组.信息组.end() || 已读->定义!=规则)
+            if (已读==语法组.信息组.end() || 已读->定义!=解析含义网语法(种子,规则,语法组.信息组))
                 throw std::logic_error("meaning template grammar readback differs");
         }
         if (!种子键.emplace(种子.模式.模式标识,种子.版本).second)
@@ -6792,12 +6818,23 @@ void 推进普通应用表达任务(普通应用上下文& 当前,稳定编码 T
             const auto 中文=*当前.中文语言节点;
             using W=新语言表达组成种类;
 
+            const auto 原语法 = 世界.语言服务.枚举全部语法规则(中文);
+            if (原语法.状态 != 新语言知识状态::已完成)
+                throw std::logic_error("meaning template grammar sources unavailable");
             std::size_t 种子次序 = 0;
             for (const auto& 种子 : 含义网模式) {
                 for (const auto& 规则 : 种子.语法组) {
-                    const auto 语法 = 世界.语言服务.建立或取得语法规则(中文,规则,种子.版本);
-                    if (语法.状态 != 新语言知识状态::已完成 || !语法.信息 || 语法.信息->定义 != 规则)
+                    const auto 正式规则 = 解析含义网语法(种子,规则,原语法.信息组);
+                    const auto 语法 = 世界.语言服务.建立或取得语法规则(中文,正式规则,种子.版本);
+                    if (语法.状态 != 新语言知识状态::已完成 || !语法.信息 || 语法.信息->定义 != 正式规则)
                         throw std::logic_error("meaning template executable grammar unavailable");
+                    if (正式规则.依据语法规则) {
+                        const auto 独立 = 世界.语言服务.获取语法规则(语法.信息->节点);
+                        if (独立.状态 != 新语言知识状态::已完成 || !独立.信息
+                            || 独立.信息->定义 != 正式规则 || 独立.信息->语言节点 != 中文
+                            || 独立.信息->种子版本 != 种子.版本)
+                            throw std::logic_error("meaning template grammar source readback differs");
+                    }
                 }
                 const auto 结构 = 解析含义网模式结构(种子);
                 const auto 登记 = 世界.语言服务.建立或取得结构概念(结构,种子.版本);

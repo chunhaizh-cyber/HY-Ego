@@ -569,6 +569,7 @@ struct 新语言语法规则定义 final {
     std::optional<新语法角色出现数约束> 角色出现数;
     std::optional<新语法子项根算子约束> 子项根算子;
     std::optional<新语法子项角色引用相同约束> 子项角色引用相同;
+    std::optional<稳定编码> 依据语法规则;
     friend bool operator==(const 新语言语法规则定义&,
         const 新语言语法规则定义&) = default;
 };
