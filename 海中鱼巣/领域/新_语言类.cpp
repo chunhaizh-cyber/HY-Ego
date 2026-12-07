@@ -8234,9 +8234,9 @@ bool 接收指代条目范围有效(const 接收指代条目数据& 项, const �
 
 bool 新_语言类::配置接收正式语言读取(const 新_自然语言世界树类& 世界, const 新_存在类& 存在,
     const 概念_存在类& 存在概念, const 概念_动态类& 动作概念, const 新_词类& 词,
-    const 概念_名称关系类& 名称) noexcept {
+    const 概念_名称关系类& 名称, const 新_特征类& 特征) noexcept {
     std::lock_guard 锁(新语言互斥);
-    const 接收正式语言读取依赖 依赖{&世界,&存在,&存在概念,&动作概念,&词,&名称};
+    const 接收正式语言读取依赖 依赖{&世界,&存在,&存在概念,&动作概念,&词,&名称,&特征};
     if (接收正式语言依赖_) return *接收正式语言依赖_ == 依赖;
     接收正式语言依赖_ = 依赖;
     return true;
@@ -10300,7 +10300,8 @@ template<std::size_t N>
 std::optional<std::array<std::string,N>> 读取接收正式槽词面(
     const std::array<新含义原文范围,N>& 原文范围, const 新含义原文范围& 本文,
     const std::array<新语言知识参数角色,N>& 参数, const 新语言结构概念定义& 定义,
-    const 新语言表达模式定义& 模式, const std::string& 原文) {
+    const 新语言表达模式定义& 模式, const std::string& 原文,
+    std::optional<新语言知识参数角色> 查询角色 = {}) {
     using W = 新语言表达组成种类;
     const auto 截取 = [&](std::int64_t 起点,std::int64_t 终点) {
         return 起点 == 终点 ? std::string{} : 截取已校验UTF8标量范围(原文,
@@ -10325,13 +10326,15 @@ std::optional<std::array<std::string,N>> 读取接收正式槽词面(
             固定词.push_back(组成.词面);
             continue;
         }
-        if (组成.种类 != W::模式槽位) return {};
+        if (组成.种类 != W::模式槽位 && 组成.种类 != W::词条约束槽位) return {};
         const auto 映射 = std::ranges::find(模式.映射组,组成.槽位字母,&新语言槽位含义映射::槽位字母);
         if (映射 == 模式.映射组.end()) return {};
         const auto 角色 = std::ranges::find(定义.含义角色组,映射->含义角色局部编号,
             &新语言结构含义角色::局部编号);
         if (角色 == 定义.含义角色组.end()) return {};
         const auto 参数位 = std::ranges::find(参数,角色->参数角色);
+        const bool 查询 = 查询角色 && 角色->参数角色 == *查询角色;
+        if (查询 != (组成.种类 == W::词条约束槽位)) return {};
         if (参数位 == 参数.end()) return {};
         const auto i = static_cast<std::size_t>(参数位-参数.begin());
         const auto& 范围 = 原文范围[i];
@@ -10339,6 +10342,7 @@ std::optional<std::array<std::string,N>> 读取接收正式槽词面(
         游标 = 范围.起始 + 范围.长度;
         词面[i] = 截取(范围.起始,游标);
         if (词面[i].empty() || 词面[i].front() == ' ' || 词面[i].front() == '\t'
+        if (查询 && 词面[i] != 组成.词面) return {};
             || 词面[i].back() == ' ' || 词面[i].back() == '\t') return {};
     }
     if (std::ranges::any_of(词面,[](const auto& 词) { return 词.empty(); })
@@ -10398,27 +10402,42 @@ struct 接收类属真值端 final {
     新含义原文范围 本文;
 };
 
-const 新静态含义单元* 读取类属真值内容(const 新语言含义网& 网, const 新含义内容项*& 根,
-    const 新含义内容项*& 子项) {
+const 新含义内容项* 读取单项疑问内容(const 新语言含义网& 网, 新确认范围 确认,
+    const 新含义内容项*& 根) {
     if (网.顶层项组.size() != 1 || 网.顶层项组.front().表达用途 != 新表达用途::疑问
         || 网.内容项组.size() != 2) return nullptr;
     const auto 根项 = std::ranges::find(网.内容项组,网.顶层项组.front().内容引用,&新含义内容项::编号);
     if (根项 == 网.内容项组.end() || !根项->角色映射.empty()) return nullptr;
     const auto* 算子 = std::get_if<新内容算子>(&根项->内容);
     if (!算子 || 算子->种类 != 新内容算子种类::态度 || 算子->态度种类 != 新态度种类::询问
-        || 算子->确认范围 != 新确认范围::真值 || 算子->角色组.size() != 2 || 算子->内容引用组.size() != 1
+        || 算子->确认范围 != 确认 || 算子->角色组.size() != 2 || 算子->内容引用组.size() != 1
         || !算子->共享角色映射.empty() || 算子->量化方式 || 算子->数量值域) return nullptr;
     const auto 被询项 = std::ranges::find(网.内容项组,算子->内容引用组.front(),&新含义内容项::编号);
     if (被询项 == 网.内容项组.end() || !被询项->角色映射.empty()) return nullptr;
-    const auto* 静态 = std::get_if<新静态含义单元>(&被询项->内容);
+    根 = &*根项;
+    return &*被询项;
+}
+
+const 新静态含义单元* 读取类属真值内容(const 新语言含义网& 网, const 新含义内容项*& 根,
+    const 新含义内容项*& 子项) {
+    子项 = 读取单项疑问内容(网,新确认范围::真值,根);
+    const auto* 静态 = 子项 ? std::get_if<新静态含义单元>(&子项->内容) : nullptr;
     if (!静态 || 静态->时间 || 静态->范围 || !std::holds_alternative<新概念归属谓项>(静态->谓项))
         return nullptr;
-    根 = &*根项;
-    子项 = &*被询项;
     return 静态;
 }
 
 std::optional<接收类属真值端> 解码接收语言疑问网(const 新接收统一含义& 采用) {
+bool 接收疑问双方一致(const 新含义内容项& 根, const 新接收统一含义& 采用) {
+    const auto& 双方 = std::get<新内容算子>(根.内容).角色组;
+    const auto 一致 = [&](std::string_view 名称, 稳定编码 E) {
+        const auto 项 = std::ranges::find(双方,名称,&新含义具名角色::名称);
+        const auto* 指称 = 项 == 双方.end() ? nullptr : std::get_if<新绑定指称>(&项->指称);
+        return 指称 && 指称->类别 == 新指称类别::存在 && 指称->节点 == E && !有效(指称->范围概念);
+    };
+    return 一致("询问者",采用.说话者) && 一致("受询者",采用.受话者);
+}
+
     const 新含义内容项 *根{}, *子项{};
     const auto* 类属 = 读取类属真值内容(采用.网,根,子项);
     if (!类属 || 采用.来源.原文起点 != 0 || !采用.来源.原文终点
@@ -10433,15 +10452,8 @@ std::optional<接收类属真值端> 解码接收语言疑问网(const 新接收
     })) return {};
     if (std::max(范围[0].起始,范围[1].起始) < std::min(范围[0].起始+范围[0].长度,范围[1].起始+范围[1].长度))
         return {};
-    const auto& 双方 = std::get<新内容算子>(根->内容).角色组;
     using D = 新指称类别;
-    const auto 一致 = [&](std::string_view 名称, 稳定编码 E) {
-        const auto 项 = std::ranges::find_if(双方,[&](const auto& 角色) { return 角色.名称 == 名称; });
-        if (项 == 双方.end()) return false;
-        const auto* 指称 = std::get_if<新绑定指称>(&项->指称);
-        return 指称 && 指称->类别 == D::存在 && 指称->节点 == E && !有效(指称->范围概念);
-    };
-    if (!一致("询问者",采用.说话者) || !一致("受询者",采用.受话者)) return {};
+    if (!接收疑问双方一致(*根,采用)) return {};
     const auto* E = std::get_if<新绑定指称>(&类属->主体);
     const auto* C = std::get_if<新绑定指称>(&std::get<新概念归属谓项>(类属->谓项).概念);
     if (!E || !C || E->类别 != D::存在 || C->类别 != D::概念
@@ -10450,6 +10462,40 @@ std::optional<接收类属真值端> 解码接收语言疑问网(const 新接收
 }
 
 enum class 入站统一种类 { 需求, 身份自述, 认知主张, 语言陈述, 语言疑问, 全部 };
+struct 接收事实取值端 final {
+    稳定编码 模式, 主体, 类型, 关系, 单位, 查询词条;
+    std::array<新含义原文范围,3> 原文范围;
+    新含义原文范围 本文;
+};
+
+std::optional<接收事实取值端> 解码接收事实填项问(const 新接收统一含义& 采用) {
+    const 新含义内容项* 根{};
+    const auto* 子项 = 读取单项疑问内容(采用.网,新确认范围::填项内容,根);
+    const auto* 关系 = 子项 ? std::get_if<新关系含义单元>(&子项->内容) : nullptr;
+    if (!关系 || 采用.来源.原文起点 != 0 || !采用.来源.原文终点
+        || 采用.来源.原文终点 > static_cast<std::uint64_t>((std::numeric_limits<std::int64_t>::max)())
+        || 根->所用知识组.size() != 1 || !根->原文范围组.empty()
+        || 子项->所用知识组.size() != 1 || 子项->原文范围组.size() != 3) return {};
+    核验含义网结构(采用.网);
+    if (!接收疑问双方一致(*根,采用)) return {};
+    const auto 参数 = 读取特征取值外参(*关系);
+    if (!参数 || !有效(参数->值->待求单位)) return {};
+    const auto* 待求 = std::get_if<新疑问代词实例>(&参数->值->取值);
+    if (!待求 || 待求->询问内容 != 根->编号 || 待求->待求类型概念 != 参数->类型->节点
+        || 待求->类型取材步骤) return {};
+    const auto 全长 = static_cast<std::int64_t>(采用.来源.原文终点);
+    const std::array 范围{子项->原文范围组[0],子项->原文范围组[1],子项->原文范围组[2]};
+    if (!std::ranges::all_of(范围,[&](const auto& R) {
+        return R.起始 >= 0 && R.起始 < 全长 && R.长度 > 0 && R.长度 <= 全长 - R.起始;
+    })) return {};
+    auto 排序 = 范围;
+    std::ranges::sort(排序,{},&新含义原文范围::起始);
+    for (std::size_t i = 1; i < 排序.size(); ++i)
+        if (排序[i-1].长度 > 排序[i].起始 - 排序[i-1].起始) return {};
+    return 接收事实取值端{根->所用知识组.front(),参数->对象->节点,参数->类型->节点,
+        关系->定义,参数->值->待求单位,子项->所用知识组.front(),范围,{0,全长}};
+}
+
 
 const 新含义内容项* 接收认知引文项(const 新接收统一含义& 采用) {
     const auto& 网 = 采用.网;
@@ -10548,6 +10594,10 @@ bool 接收认知引文同源(组织读取现场& 读, const 新接收统一含�
             (void)现场.读(疑问->类属);
             种类 = 入站统一种类::语言疑问;
         } else {
+        } else if (const auto 事实 = 解码接收事实填项问(信息)) {
+            for (const auto 节点 : {事实->模式,事实->主体,事实->类型,事实->关系,事实->单位,事实->查询词条})
+                (void)现场.读(节点);
+            种类 = 入站统一种类::语言疑问;
             组织要求(解码接收需求网(信息).has_value());
         }
         if (请求 != 入站统一种类::全部 && 请求 != 种类) return {采用状态::未找到};
@@ -10732,7 +10782,7 @@ std::optional<稳定编码> 核验接收存在词面(稳定编码 E, const 新�
     return 采用状态::已采用;
 }
 
-新语言含义采用状态 新_语言类::核验接收类属真值问(const 新接收统一含义& 采用,
+新语言含义采用状态 新_语言类::核验接收语言疑问(const 新接收统一含义& 采用,
     const 新正式消息角色材料& 角色, std::vector<基础联合节点快照>& 保护) const {
     const auto 依赖 = [&] {
         std::lock_guard 锁(新语言互斥);
@@ -10742,7 +10792,8 @@ std::optional<稳定编码> 核验接收存在词面(稳定编码 E, const 新�
     const auto 来源状态 = 核验接收正式语言来源(采用,角色,*依赖.世界,保护);
     if (来源状态 != 采用状态::已采用) return 来源状态;
     const auto 被询 = 解码接收语言疑问网(采用);
-    if (!被询) return 采用状态::输入拒绝;
+    const auto 事实 = 被询 ? std::nullopt : 解码接收事实填项问(采用);
+    if (!被询 && !事实) return 采用状态::输入拒绝;
     const auto 归语法状态 = [](知识状态 状态) {
         if (状态 == 知识状态::工程未完成 || 状态 == 知识状态::额度不足) return 采用状态::资源失败;
         if (状态 == 知识状态::读取漂移) return 采用状态::前提已变化;
@@ -10750,7 +10801,7 @@ std::optional<稳定编码> 核验接收存在词面(稳定编码 E, const 新�
             throw std::logic_error("formal question knowledge read invalid");
         return 状态 == 知识状态::已完成 ? 采用状态::已采用 : 采用状态::输入拒绝;
     };
-    const auto 模式 = 获取表达模式(被询->模式,*依赖.词);
+    const auto 模式 = 获取表达模式(被询 ? 被询->模式 : 事实->模式,*依赖.词);
     if (const auto S = 归语法状态(模式.状态); S != 采用状态::已采用) return S;
     if (!模式.信息 || 模式.信息->语言节点 != 采用.语言 || 模式.信息->定义.实现知识节点)
         return 采用状态::输入拒绝;
@@ -10758,11 +10809,10 @@ std::optional<稳定编码> 核验接收存在词面(稳定编码 E, const 新�
     if (const auto S = 归语法状态(结构.状态); S != 采用状态::已采用) return S;
     if (!结构.信息 || !结构.信息->定义.含义网模板) return 采用状态::输入拒绝;
     const auto& 定义 = 结构.信息->定义;
-    if (定义.种类 != 新语言结构信息种类::归类 || 定义.细目 != 新语言结构目的细目::是非问)
-        return 采用状态::输入拒绝;
-    const 新含义内容项 *根{}, *子项{};
-    const auto* 类属 = 读取类属真值内容(*定义.含义网模板,根,子项);
-    if (!类属 || 定义.含义角色组.size() != 4) return 采用状态::输入拒绝;
+    const 新含义内容项* 根{};
+    const auto* 子项 = 读取单项疑问内容(*定义.含义网模板,
+        事实 ? 新确认范围::填项内容 : 新确认范围::真值,根);
+    if (!子项 || 定义.含义角色组.size() != (事实 ? 5u : 4u)) return 采用状态::输入拒绝;
     using R = 新语言知识参数角色;
     using K = 新语言知识角色种类;
     using C = 新语言知识角色类别;
@@ -10778,15 +10828,91 @@ std::optional<稳定编码> 核验接收存在词面(稳定编码 E, const 新�
     const auto 受询者 = std::ranges::find_if(双方,[](const auto& 项) { return 项.名称 == "受询者"; });
     if (询问者 == 双方.end() || 受询者 == 双方.end()
         || !核模板角色(询问者->指称,R::询求者,K::领域对象引用,C::存在)
-        || !核模板角色(受询者->指称,R::受询者,K::领域对象引用,C::存在)
-        || !核模板角色(类属->主体,R::主体,K::领域对象引用,C::存在)
-        || !核模板角色(std::get<新概念归属谓项>(类属->谓项).概念,R::归类概念,K::概念引用,C::存在概念))
+        || !核模板角色(受询者->指称,R::受询者,K::领域对象引用,C::存在))
         return 采用状态::输入拒绝;
     if (模式.完整保护.empty() || 结构.完整保护.empty())
         throw std::logic_error("question mode protection unavailable");
     合并采用保护(保护,模式.完整保护);
     合并采用保护(保护,结构.完整保护);
     const auto 词面 = 读取接收正式槽词面(被询->原文范围,被询->本文,
+    if (事实) {
+        if (定义.种类 != 新语言结构信息种类::特征值 || 定义.细目 != 新语言结构目的细目::填项问)
+            return 采用状态::输入拒绝;
+        const auto* 模板关系 = std::get_if<新关系含义单元>(&子项->内容);
+        if (!模板关系 || 模板关系->定义 != 事实->关系 || 模板关系->参数组.size() != 3)
+            return 采用状态::输入拒绝;
+        const auto& 参数 = 模板关系->参数组;
+        if (参数[0].逻辑位置 != 0 || 参数[1].逻辑位置 != 1 || 参数[2].逻辑位置 != 2
+            || !核模板角色(参数[0].取值,R::主体,K::领域对象引用,C::存在)
+            || !核模板角色(参数[1].取值,R::特征类型,K::特征类型引用,C::I64标量特征类型)
+            || !核模板角色(参数[2].取值,R::特征值,K::查询变量,C::查询特征值))
+            return 采用状态::输入拒绝;
+        const auto& 文面 = 模式.信息->定义;
+        const auto 词面 = 读取接收正式槽词面(事实->原文范围,事实->本文,
+            std::array{R::主体,R::特征类型,R::特征值},定义,文面,角色.消息.UTF8正文,R::特征值);
+        if (!词面) return 采用状态::输入拒绝;
+        const auto& V = std::get<新模板局部指称>(参数[2].取值).局部角色;
+        const auto 映射 = std::ranges::find(文面.映射组,V,&新语言槽位含义映射::含义角色局部编号);
+        if (映射 == 文面.映射组.end()) return 采用状态::输入拒绝;
+        using W = 新语言表达组成种类;
+        std::size_t 词次序 = 0;
+        std::optional<稳定编码> 查询词条;
+        for (const auto& 组成 : 文面.组成项组) {
+            if (组成.种类 == W::模式槽位) continue;
+            const auto 词条 = 模式.信息->固定词条节点组.at(词次序++);
+            if (组成.种类 == W::词条约束槽位 && 组成.槽位字母 == 映射->槽位字母) {
+                if (查询词条) return 采用状态::输入拒绝;
+                查询词条 = 词条;
+            }
+        }
+        if (查询词条 != 事实->查询词条) return 采用状态::输入拒绝;
+        const auto 主体名称 = 读取接收词面名称(采用.语言,(*词面)[0],*依赖.词,*依赖.名称,保护);
+        if (!核验接收存在词面(事实->主体,角色,主体名称,*依赖.存在,*依赖.存在概念,保护))
+            return 采用状态::输入拒绝;
+        const auto 类型名称 = 读取接收词面名称(采用.语言,(*词面)[1],*依赖.词,*依赖.名称,保护);
+        if (!std::ranges::any_of(类型名称,[&](const auto& 项) {
+            const auto* 名称 = std::get_if<概念名称关系信息>(&项);
+            return 名称 && 名称->概念节点 == 事实->类型;
+        })) return 采用状态::输入拒绝;
+        const auto 类型 = 依赖.特征->读取正式特征类型保护(事实->类型);
+        using T = 特征概念规则状态;
+        if (类型.状态 == T::资源失败) return 采用状态::资源失败;
+        if (类型.状态 == T::前提已变化) return 采用状态::前提已变化;
+        if (类型.状态 == T::规则不支持 || 类型.状态 == T::值不存在 || 类型.状态 == T::材料类型不相容)
+            return 采用状态::输入拒绝;
+        if (类型.状态 != T::已完成 || !类型.信息 || 类型.保护.empty())
+            throw std::logic_error("formal fact question feature evidence unavailable");
+        if (类型.信息->完整域.材料类型 != 特征概念材料物理类型::I64标量
+            || 类型.信息->完整域.单位 != 事实->单位) return 采用状态::输入拒绝;
+        合并采用保护(保护,类型.保护);
+
+        using RS = 统一关系状态;
+        const 关系概念类 关系登记;
+        const auto 正式关系 = 关系登记.读取首批特征取值身份();
+        if (正式关系.状态 == RS::资源失败) return 采用状态::资源失败;
+        if (正式关系.状态 == RS::前提已变化) return 采用状态::前提已变化;
+        if (正式关系.状态 == RS::定义未登记) return 采用状态::输入拒绝;
+        if (正式关系.状态 != RS::已读取 || !正式关系.身份)
+            throw std::logic_error("formal fact question relation identity unavailable");
+        if (正式关系.身份 != 事实->关系) return 采用状态::输入拒绝;
+        const 关系处理服务 关系(关系登记,*依赖.存在,*依赖.特征);
+        const auto 读据 = 关系.核验含义已知外参(事实->关系,
+            {{0,事实->主体},{1,统一关系正式特征类型{事实->类型}}});
+        if (读据.状态 == RS::资源失败) return 采用状态::资源失败;
+        if (读据.状态 == RS::前提已变化) return 采用状态::前提已变化;
+        if (读据.状态 == RS::结构不一致 || 读据.状态 == RS::定义冲突)
+            throw std::logic_error("formal fact question relation evidence invalid");
+        if (读据.状态 != RS::已读取) return 采用状态::输入拒绝;
+        if (!读据.使用 || 读据.正式读据.empty()) throw std::logic_error("formal fact question relation evidence missing");
+        合并采用保护(保护,读据.正式读据);
+        return 采用状态::已采用;
+    }
+    if (定义.种类 != 新语言结构信息种类::归类 || 定义.细目 != 新语言结构目的细目::是非问)
+        return 采用状态::输入拒绝;
+    const auto* 类属 = 读取类属真值内容(*定义.含义网模板,根,子项);
+    if (!类属 || !核模板角色(类属->主体,R::主体,K::领域对象引用,C::存在)
+        || !核模板角色(std::get<新概念归属谓项>(类属->谓项).概念,R::归类概念,K::概念引用,C::存在概念))
+        return 采用状态::输入拒绝;
         std::array{R::主体,R::归类概念},定义,模式.信息->定义,角色.消息.UTF8正文);
     if (!词面) return 采用状态::输入拒绝;
     const auto 主体名称 = 读取接收词面名称(采用.语言,(*词面)[0],*依赖.词,*依赖.名称,保护);
@@ -10831,7 +10957,7 @@ std::optional<稳定编码> 核验接收存在词面(稳定编码 E, const 新�
             return {采用状态::前提已变化};
         if (角色.状态 != R::已完成 || !角色.信息)
             throw std::logic_error("formal language source role evidence invalid");
-        const auto 状态 = 疑问 ? 核验接收类属真值问(*结果.信息,*角色.信息,结果.完整保护)
+        const auto 状态 = 疑问 ? 核验接收语言疑问(*结果.信息,*角色.信息,结果.完整保护)
             : 核验接收动作陈述(*结果.信息,*角色.信息,结果.完整保护);
         if (状态 != 采用状态::已采用)
             return {状态 == 采用状态::输入拒绝 ? 采用状态::前提已变化 : 状态};
@@ -10894,7 +11020,7 @@ std::optional<稳定编码> 核验接收存在词面(稳定编码 E, const 新�
         const bool 身份自述 = 词 && !陈述概念;
         const auto 身份 = 身份自述 ? 解码接收身份网(采用) : std::nullopt;
         const auto 陈述 = 陈述概念 && !疑问 ? 解码接收语言陈述网(采用) : std::nullopt;
-        const auto 被询 = 疑问 ? 解码接收语言疑问网(采用) : std::nullopt;
+        const bool 被询 = 疑问 && (解码接收语言疑问网(采用) || 解码接收事实填项问(采用));
         const auto 投影 = 身份自述 || 认知主张 || 陈述概念 ? std::nullopt : 解码接收需求网(采用);
         const auto* 引文 = 认知主张 ? 接收认知引文项(采用) : nullptr;
         const bool 待决 = !身份自述 && !认知主张 && !陈述概念 && !投影;
@@ -10988,7 +11114,7 @@ std::optional<稳定编码> 核验接收存在词面(稳定编码 E, const 新�
         }
         std::vector<基础联合节点快照> 关系读据;
         if (复核正式语言) {
-            const auto 状态 = 疑问 ? 核验接收类属真值问(采用,*角色.信息,关系读据)
+            const auto 状态 = 疑问 ? 核验接收语言疑问(采用,*角色.信息,关系读据)
                 : 核验接收动作陈述(采用,*角色.信息,关系读据);
             if (状态 != 采用状态::已采用) return {状态};
         }

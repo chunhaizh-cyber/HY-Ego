@@ -1101,7 +1101,7 @@ public:
     using 正式消息角色读取 = std::function<新接收指代调用结果<新正式消息角色材料>(稳定编码, 新外设消息方向)>;
     新接收指代调用状态 配置正式消息角色读取(正式消息角色读取);
     bool 配置接收正式语言读取(const 新_自然语言世界树类&, const 新_存在类&, const 概念_存在类&,
-        const 概念_动态类&, const 新_词类&, const 概念_名称关系类&) noexcept;
+        const 概念_动态类&, const 新_词类&, const 概念_名称关系类&, const 新_特征类&) noexcept;
     新接收指代调用结果<新正式消息角色材料> 读取正式消息角色(稳定编码, 新外设消息方向) const;
     新接收指代调用结果<std::vector<新接收指代读回项>> 读取当前正式发送指代关系组(
         稳定编码 M, const 新_自然语言世界树类&) const;
@@ -1240,11 +1240,12 @@ private:
         const 新_词类* 词;
         const 概念_名称关系类* 名称;
         friend bool operator==(const 接收正式语言读取依赖&, const 接收正式语言读取依赖&) = default;
+        const 新_特征类* 特征;
     };
     std::optional<接收正式语言读取依赖> 接收正式语言依赖_;
     新语言含义采用状态 核验接收动作陈述(const 新接收统一含义&, const 新正式消息角色材料&,
         std::vector<基础联合节点快照>&) const;
-    新语言含义采用状态 核验接收类属真值问(const 新接收统一含义&, const 新正式消息角色材料&,
+    新语言含义采用状态 核验接收语言疑问(const 新接收统一含义&, const 新正式消息角色材料&,
         std::vector<基础联合节点快照>&) const;
     新接收统一含义结果 建立或取得接收统一含义(
         const 新接收统一含义&, std::span<const 基础联合节点快照>, const 新_自然语言世界树类&,
