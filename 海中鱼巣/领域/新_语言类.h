@@ -957,6 +957,9 @@ public:
         const 新接收统一含义&, std::span<const 基础联合节点快照>, const 新_自然语言世界树类&,
         const 新_存在类&, const 概念_存在类&, const 新_词类&);
     // 只返回同源已采用的统一含义，供不依赖业务形状的正式消费者读取。
+    新接收统一含义结果 建立或取得接收语言疑问(
+        const 新接收统一含义&, std::span<const 基础联合节点快照>, const 新_自然语言世界树类&,
+        const 新_存在类&, const 概念_存在类&, const 新_词类&);
     新接收统一含义结果 读取正式接收统一含义(const 新接收认知来源键&) const;
     新接收统一含义结果 读取接收认知主张(const 新接收认知来源键&) const;
     新接收统一含义结果 建立或取得接收认知主张(
@@ -1097,7 +1100,7 @@ public:
         const 新_自然语言世界树类&, const 新语言分界消息读取接口&) const;
     using 正式消息角色读取 = std::function<新接收指代调用结果<新正式消息角色材料>(稳定编码, 新外设消息方向)>;
     新接收指代调用状态 配置正式消息角色读取(正式消息角色读取);
-    bool 配置接收动作陈述读取(const 新_自然语言世界树类&, const 新_存在类&, const 概念_存在类&,
+    bool 配置接收正式语言读取(const 新_自然语言世界树类&, const 新_存在类&, const 概念_存在类&,
         const 概念_动态类&, const 新_词类&, const 概念_名称关系类&) noexcept;
     新接收指代调用结果<新正式消息角色材料> 读取正式消息角色(稳定编码, 新外设消息方向) const;
     新接收指代调用结果<std::vector<新接收指代读回项>> 读取当前正式发送指代关系组(
@@ -1229,22 +1232,24 @@ public:
         稳定编码 语言节点, std::size_t 最大条目数, const 新_词类& 词服务) const;
 
 private:
-    struct 接收动作陈述读取依赖 final {
+    struct 接收正式语言读取依赖 final {
         const 新_自然语言世界树类* 世界;
         const 新_存在类* 存在;
         const 概念_存在类* 存在概念;
         const 概念_动态类* 动作概念;
         const 新_词类* 词;
         const 概念_名称关系类* 名称;
-        friend bool operator==(const 接收动作陈述读取依赖&, const 接收动作陈述读取依赖&) = default;
+        friend bool operator==(const 接收正式语言读取依赖&, const 接收正式语言读取依赖&) = default;
     };
-    std::optional<接收动作陈述读取依赖> 接收动作陈述依赖_;
+    std::optional<接收正式语言读取依赖> 接收正式语言依赖_;
     新语言含义采用状态 核验接收动作陈述(const 新接收统一含义&, const 新正式消息角色材料&,
+        std::vector<基础联合节点快照>&) const;
+    新语言含义采用状态 核验接收类属真值问(const 新接收统一含义&, const 新正式消息角色材料&,
         std::vector<基础联合节点快照>&) const;
     新接收统一含义结果 建立或取得接收统一含义(
         const 新接收统一含义&, std::span<const 基础联合节点快照>, const 新_自然语言世界树类&,
         const 新_存在类*, const 新_特征类*, const 新_词类*, bool 认知主张 = false,
-        const 概念_存在类* 陈述概念 = nullptr);
+        const 概念_存在类* 陈述概念 = nullptr, bool 疑问 = false);
     std::optional<新整条需求确认答复> 处理正式整条需求确认答复(
         稳定编码 回复M,std::optional<稳定编码> 接收来源场景) const;
     新接收场景信息保存结果 保存接收场景信息(const 新接收场景信息&,
