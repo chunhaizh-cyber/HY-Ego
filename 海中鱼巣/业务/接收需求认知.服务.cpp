@@ -4573,9 +4573,9 @@ std::optional<接收需求认知观察> 接收需求认知服务::推进一次(s
             if (网.内容项组.size() == 1 && std::holds_alternative<新关系含义单元>(网.内容项组.front().内容))
                 return true;
             if (读取认知内嵌类属真值(网)) return true;
-            return 是疑问(表达) || std::ranges::any_of(网.内容项组,[](const auto& 项) {
+            return 是疑问(表达) || std::ranges::any_of(网.内容项组,[&](const auto& 项) {
                 const auto* 事件 = std::get_if<新事件含义单元>(&项.内容);
-                return 事件 && 事件->动作发生;
+                return (事件 && 事件->动作发生) || 读取内联并列归类(网,项).has_value();
             });
         };
         const auto 报告表达 = [&](const 新接收统一含义& 已采用) -> std::optional<接收需求认知观察> {

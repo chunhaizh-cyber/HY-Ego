@@ -1,6 +1,7 @@
 ﻿#pragma once
 
 #include <algorithm>
+#include <array>
 #include <functional>
 #include <map>
 #include <optional>
@@ -239,6 +240,25 @@ struct 新语言含义网 final {
     std::vector<新含义顶层> 顶层项组; std::vector<新含义内容项> 内容项组;
     friend bool operator==(const 新语言含义网&,const 新语言含义网&)=default;
 };
+
+inline std::optional<std::array<const 新含义内容项*,2>> 读取内联并列归类(
+    const 新语言含义网& 网, const 新含义内容项& 父项) {
+    const auto* 篇章 = std::get_if<新篇章组合>(&父项.内容);
+    if (!篇章 || 篇章->种类 != 新篇章组合种类::并列 || 篇章->有序子项组.size() != 2
+        || 篇章->有序子项组.front() == 篇章->有序子项组.back() || !父项.角色映射.empty()) return {};
+    std::array<const 新含义内容项*,2> 叶{};
+    const 新表达指称* 主体 = nullptr;
+    for (std::size_t i=0; i<叶.size(); ++i) {
+        const auto 项 = std::ranges::find(网.内容项组,篇章->有序子项组[i],&新含义内容项::编号);
+        if (项 == 网.内容项组.end() || !项->所用知识组.empty() || !项->角色映射.empty()) return {};
+        const auto* 静态 = std::get_if<新静态含义单元>(&项->内容);
+        if (!静态 || 静态->时间 || 静态->范围 || !std::holds_alternative<新概念归属谓项>(静态->谓项)
+            || (主体 && *主体 != 静态->主体)) return {};
+        主体 = &静态->主体;
+        叶[i] = &*项;
+    }
+    return 叶;
+}
 
 struct 新认知内嵌类属真值成员 final {
     const 新含义内容项* 根;

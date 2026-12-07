@@ -1251,7 +1251,7 @@ private:
         friend bool operator==(const 接收正式语言读取依赖&, const 接收正式语言读取依赖&) = default;
     };
     std::optional<接收正式语言读取依赖> 接收正式语言依赖_;
-    新语言含义采用状态 核验接收动作陈述(const 新接收统一含义&, const 新正式消息角色材料&,
+    新语言含义采用状态 核验接收结构化陈述(const 新接收统一含义&, const 新正式消息角色材料&,
         std::vector<基础联合节点快照>&) const;
     新语言含义采用状态 核验接收事实准确值陈述(const 新接收统一含义&, const 新正式消息角色材料&,
         std::vector<基础联合节点快照>&) const;
