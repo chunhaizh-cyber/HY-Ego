@@ -77,6 +77,11 @@ using 正式文本角色读取 = std::function<std::optional<正式强类型角�
     const 正式文本角色读取&, std::optional<稳定编码> 语言场景,
     const 关系处理服务*, std::stop_token = {}, std::int64_t 原文起点 = 0, bool 忽略横向间隔 = false);
 
+// 调用方持有已核验的全文模式及角色读据。待求类型、单位和作用域由每个实际匹配候选决定。
+正式含义文本解释结果 解释正式特征取值填项(std::string_view, const 正式含义模式视图&,
+    const 正式文本角色读取&, const 新_特征类&, const 关系处理服务&, std::optional<稳定编码> 语言场景,
+    std::stop_token = {}, std::int64_t 原文起点 = 0, bool 忽略横向间隔 = false);
+
 using 正式成文角色材料 = std::variant<新表达指称,新原始语言材料引用>;
 using 正式文本角色成文 = std::function<std::optional<std::string>(
     const 新语言结构含义角色&, const 正式成文角色材料&)>;

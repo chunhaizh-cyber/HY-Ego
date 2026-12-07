@@ -683,6 +683,159 @@ std::optional<新语言含义网> 实例化表达含义网(const 新语言含义
 
 namespace {
 void 合并等义出现(新语言含义网&, const 新语言含义网&, 稳定编码 模式);
+
+struct 特征取值查询槽 final {
+    std::string_view 类型角色, 查询角色, 词面;
+    稳定编码 词条;
+    std::int64_t 询问根, 取值项;
+};
+
+std::optional<特征取值查询槽> 读特征取值查询槽(const 正式含义模式视图& 正式) {
+    using R = 新语言知识参数角色;
+    using K = 新语言知识角色种类;
+    using C = 新语言知识角色类别;
+    const auto& 网 = 正式.模板;
+    if (正式.仅子句 || 网.顶层项组.size() != 1
+        || 网.顶层项组.front().表达用途 != 新表达用途::疑问) return {};
+    const auto 根 = std::ranges::find(网.内容项组, 网.顶层项组.front().内容引用, &新含义内容项::编号);
+    const auto* 问 = 根 == 网.内容项组.end() ? nullptr : std::get_if<新内容算子>(&根->内容);
+    if (!问 || 问->种类 != 新内容算子种类::态度 || 问->态度种类 != 新态度种类::询问
+        || 问->确认范围 != 新确认范围::填项内容 || 问->内容引用组.size() != 1) return {};
+    const auto 关系项 = [](const 新含义内容项& 项) { return std::holds_alternative<新关系含义单元>(项.内容); };
+    const auto 取值 = std::ranges::find_if(网.内容项组, 关系项);
+    if (取值 == 网.内容项组.end() || std::ranges::count_if(网.内容项组, 关系项) != 1) return {};
+    if (问->内容引用组.front() == 取值->编号) {
+        if (网.内容项组.size() != 2) return {};
+    } else {
+        if (网.内容项组.size() != 3) return {};
+        const auto 被询 = std::ranges::find(网.内容项组, 问->内容引用组.front(), &新含义内容项::编号);
+        const auto* 期望 = 被询 == 网.内容项组.end() ? nullptr : std::get_if<新内容算子>(&被询->内容);
+        if (!期望 || 期望->种类 != 新内容算子种类::态度 || 期望->态度种类 != 新态度种类::期望
+            || 期望->内容引用组 != std::vector{取值->编号}) return {};
+    }
+    const auto& 参数 = std::get<新关系含义单元>(取值->内容).参数组;
+    if (参数.size() != 3 || 参数[0].逻辑位置 != 0 || 参数[1].逻辑位置 != 1 || 参数[2].逻辑位置 != 2) return {};
+    const auto 读局部 = [&](const 新表达指称& 指称, R 角色, K 种类, C 类别) -> const 新语言结构含义角色* {
+        const auto* 局部 = std::get_if<新模板局部指称>(&指称);
+        if (!局部) return nullptr;
+        const auto 声明 = std::ranges::find(正式.角色组, 局部->局部角色, &新语言结构含义角色::局部编号);
+        return 声明 != 正式.角色组.end() && 声明->参数角色 == 角色 && 声明->种类 == 种类
+            && std::ranges::find(声明->允许类别组, 类别) != 声明->允许类别组.end() ? &*声明 : nullptr;
+    };
+    const auto* 类型 = 读局部(参数[1].取值, R::特征类型, K::特征类型引用, C::I64标量特征类型);
+    const auto* 查询 = 读局部(参数[2].取值, R::特征值, K::查询变量, C::查询特征值);
+    if (!类型 || !查询 || !读局部(参数[0].取值, R::主体, K::领域对象引用, C::存在)) return {};
+
+    const auto& 文面 = 正式.模式.定义;
+    const auto 映射 = std::ranges::find(文面.映射组, 查询->局部编号, &新语言槽位含义映射::含义角色局部编号);
+    if (映射 == 文面.映射组.end()
+        || std::ranges::count(文面.映射组, 查询->局部编号, &新语言槽位含义映射::含义角色局部编号) != 1) return {};
+    std::optional<特征取值查询槽> 结果;
+    std::size_t 词次序 = 0;
+    for (const auto& 项 : 文面.组成项组) {
+        if (项.种类 == 表达组成::模式槽位) continue;
+        const auto 词条 = 正式.模式.固定词条节点组.at(词次序++);
+        if (项.种类 != 表达组成::词条约束槽位 || 项.槽位字母 != 映射->槽位字母) continue;
+        if (结果 || 项.词面.empty() || !有效(词条)) return {};
+        结果 = 特征取值查询槽{类型->局部编号, 查询->局部编号, 项.词面, 词条, 根->编号, 取值->编号};
+    }
+    return 结果;
+}
+
+// 正式匹配器的区间以字节定位。含义网统一保存 Unicode 标量范围。
+std::vector<std::int64_t> 取字节对应标量(std::string_view 正文) {
+    std::vector<std::int64_t> 对应;
+    对应.reserve(正文.size() + 1);
+    std::int64_t 标量 = 0;
+    for (unsigned char 字节 : 正文) {
+        对应.push_back(标量);
+        if ((字节 & 0xc0u) != 0x80u) ++标量;
+    }
+    对应.push_back(标量);
+    return 对应;
+}
+}
+
+正式含义文本解释结果 解释正式特征取值填项(std::string_view 正文, const 正式含义模式视图& 正式,
+    const 正式文本角色读取& 读取角色,const 新_特征类& 特征,const 关系处理服务& 关系,
+    std::optional<稳定编码> 场景,std::stop_token 停止,std::int64_t 原文起点,bool 忽略横向间隔) {
+    using S = 表达模式匹配状态;
+    using T = 特征概念规则状态;
+    using C = 新语言知识角色类别;
+    try {
+        if (原文起点 < 0 || 正文.size() > static_cast<std::size_t>((std::numeric_limits<std::int64_t>::max)()-原文起点))
+            return {S::输入不合法};
+        const auto 查询 = 读特征取值查询槽(正式);
+        if (!查询) return {S::含义未支持};
+        const auto 匹配 = 匹配正式表达模式(正文, 正式.模式, 忽略横向间隔, 停止);
+        if (匹配.状态 != S::已完成) return {匹配.状态};
+        const auto 标量 = 取字节对应标量(正文);
+        正式含义文本解释结果 结果;
+        for (const auto& 文面 : 匹配.候选组) {
+            if (停止.stop_requested()) return {S::停止};
+            const auto 字面 = 绑定正式模式局部角色(正式.模式.定义, 文面.材料);
+            if (!字面) continue;
+            std::map<std::string_view,std::vector<新含义原文范围>,std::less<>> 范围;
+            for (const auto& 出现 : 文面.出现组) {
+                const auto& 项 = 正式.模式.定义.组成项组.at(出现.模式项);
+                const auto& 映射组 = 正式.模式.定义.映射组;
+                const auto 映射 = std::ranges::find(映射组, 项.槽位字母, &新语言槽位含义映射::槽位字母);
+                if (映射 == 映射组.end()) throw std::logic_error("formal query slot mapping missing");
+                const auto 起点 = 标量.at(出现.字节起点);
+                范围[映射->含义角色局部编号].push_back({原文起点 + 起点,
+                    标量.at(出现.字节起点 + 出现.字节长度) - 起点});
+            }
+            const auto 词面 = 字面->find(查询->查询角色);
+            const auto 词面范围 = 范围.find(查询->查询角色);
+            if (词面 == 字面->end() || 词面->second != 查询->词面
+                || 词面范围 == 范围.end() || 词面范围->second.size() != 1) continue;
+
+            正式模板角色取材组 绑定;
+            bool 完整 = true;
+            for (const auto& 角色 : 正式.角色组) {
+                if (角色.局部编号 == 查询->查询角色) continue;
+                const auto 字 = 字面->find(角色.局部编号);
+                const auto R = 范围.find(角色.局部编号);
+                const auto 原文 = R == 范围.end() ? std::span<const 新含义原文范围>{}
+                    : std::span<const 新含义原文范围>{R->second};
+                auto 材料 = 读取角色(角色, 字 == 字面->end() ? std::nullopt : std::optional{字->second}, 原文);
+                if (!材料 && 角色.可选 && 原文.empty()) continue;
+                if (!材料) {完整 = false; break;}
+                材料->原文出现组.assign(原文.begin(), 原文.end());
+                if (!正式模板角色材料符合(角色, *材料)) {完整 = false; break;}
+                绑定.emplace(角色.局部编号, std::move(*材料));
+            }
+            if (!完整) continue;
+            const auto FT = 绑定.find(查询->类型角色);
+            const auto* 指称 = FT == 绑定.end() ? nullptr : std::get_if<新绑定指称>(&FT->second.材料);
+            if (!指称 || 指称->类别 != 新指称类别::特征类型) continue;
+            const auto 类型 = 特征.读取正式特征类型保护(指称->节点);
+            if (类型.状态 == T::资源失败) return {S::额度不足};
+            if (类型.状态 == T::前提已变化) return {S::前提变化};
+            if (类型.状态 == T::规则不支持 || 类型.状态 == T::值不存在 || 类型.状态 == T::材料类型不相容) continue;
+            if (类型.状态 != T::已完成 || !类型.信息 || 类型.保护.empty())
+                throw std::logic_error("formal query feature type evidence unavailable");
+            const auto& 域 = 类型.信息->完整域;
+            if (域.材料类型 != 特征概念材料物理类型::I64标量 || !域.单位 || !有效(*域.单位)) continue;
+            绑定.emplace(查询->查询角色,正式强类型角色取材{C::查询特征值,
+                新疑问代词实例{0,指称->节点,查询->询问根,{}}, 词面范围->second, *域.单位});
+            auto 读据 = 类型.保护;
+            auto 关系状态 = 统一关系状态::已读取;
+            auto 含义 = 实例化表达含义网(正式.模板,{},{},
+                {正式.角色组,std::move(绑定),场景,&关系,&读据,&关系状态});
+            if (关系状态 == 统一关系状态::前提已变化) return {S::前提变化};
+            if (!含义) continue;
+            const auto 项 = std::ranges::find(含义->内容项组, 查询->取值项, &新含义内容项::编号);
+            if (项 == 含义->内容项组.end()) throw std::logic_error("instantiated query relation missing");
+            项->所用知识组.push_back(查询->词条);
+            结果.候选组.push_back({正式.模式.节点,std::move(*含义),std::move(读据)});
+        }
+        return 结果;
+    } catch (const std::bad_alloc&) {
+        return {S::额度不足};
+    } catch (const std::length_error&) {
+        return {S::额度不足};
+    }
 }
 正式含义文本解释结果 解释正式含义网文本(std::string_view 正文, std::span<const 正式含义模式视图> 模式组,
     const 正式文本角色读取& 读取角色, std::optional<稳定编码> 场景,
@@ -710,14 +863,7 @@ void 合并等义出现(新语言含义网&, const 新语言含义网&, 稳定�
         std::map<区间,区间结果> 结果;
         结果.try_emplace(全文);
         std::vector<区间> 待解释{全文};
-        std::vector<std::int64_t> 字节对应标量;
-        字节对应标量.reserve(正文.size()+1);
-        std::int64_t 标量 = 0;
-        for (unsigned char 字节 : 正文) {
-            字节对应标量.push_back(标量);
-            if ((字节 & 0xc0u) != 0x80u) ++标量;
-        }
-        字节对应标量.push_back(标量);
+        const auto 字节对应标量 = 取字节对应标量(正文);
         const auto 范围 = [&](区间 出现) {
             const auto [长度,起点] = 出现;
             const auto 起始 = 字节对应标量.at(起点);
