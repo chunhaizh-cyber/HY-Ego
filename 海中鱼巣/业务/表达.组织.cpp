@@ -949,9 +949,12 @@ std::vector<std::int64_t> 取字节对应标量(std::string_view 正文) {
         }
         const auto 是组内单项 = [](const 新语言含义网& 网) {
             if (网.顶层项组.size() != 1 || 网.顶层项组.front().表达用途 != 新表达用途::陈述) return false;
+            const auto 根 = std::ranges::find(网.内容项组,网.顶层项组.front().内容引用,&新含义内容项::编号);
+            if (根 == 网.内容项组.end()) return false;
+            if (是普通双子句因果或转折(网,*根)
+                || 读取内联转折否定归类(网,*根) || 读取内联并列归类(网,*根)) return true;
             if (网.内容项组.size() == 2) {
-                const auto 根 = std::ranges::find(网.内容项组,网.顶层项组.front().内容引用,&新含义内容项::编号);
-                const auto* 否定 = 根 == 网.内容项组.end() ? nullptr : std::get_if<新内容算子>(&根->内容);
+                const auto* 否定 = std::get_if<新内容算子>(&根->内容);
                 if (!否定 || 否定->种类 != 新内容算子种类::否定 || 否定->内容引用组.size() != 1) return false;
                 const auto 叶 = std::ranges::find(网.内容项组,否定->内容引用组.front(),&新含义内容项::编号);
                 if (叶 == 网.内容项组.end()) return false;
