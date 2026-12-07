@@ -439,8 +439,12 @@ struct 新_任务管理线程类::实现 final {
     bool 创建已尝试 = false, 已进入 = false, 停止 = false, 已完成 = false, 已加入 = false;
     std::stop_source 停止源;
     bool 内部错误发生 = false;
-    std::function<void(稳定编码)> 表达任务推进;
-    std::vector<稳定编码> 待推进表达任务;
+    std::function<新表达任务推进结果(稳定编码)> 表达任务推进;
+    struct 表达任务事件 final {
+        稳定编码 任务;
+        std::chrono::steady_clock::time_point 可推进时点;
+    };
+    std::vector<表达任务事件> 待推进表达任务;
     struct 消息项 final {
         新任务承接消息 消息;
         std::optional<新任务筹办反馈定位> 父筹办定位;
@@ -4972,15 +4976,25 @@ struct 新_任务管理线程类::实现 final {
             // 先完成待办分配，再移除原消息；资源恢复后重试同一来源。
         } catch (...) { 报告工程停止("结算来源消息串行推进失败"); }
     }
+    auto 查找已到期表达任务事件已加锁() {
+        const auto 此刻 = std::chrono::steady_clock::now();
+        return std::ranges::find_if(待推进表达任务,[此刻](const 表达任务事件& 事件) {
+            return 事件.可推进时点 <= 此刻;
+        });
+    }
+
     bool 排队表达任务推进(稳定编码 T) noexcept {
         if (!有效(T)) return false;
         try {
             std::lock_guard 锁(互斥);
             if (!已进入 || 停止 || 已完成 || 停止源.stop_requested() || !表达任务推进) return false;
-            if (std::ranges::find(待推进表达任务, T) == 待推进表达任务.end()) {
-                待推进表达任务.push_back(T);
-                变化.notify_all();
+            const auto 已排队 = std::ranges::find(待推进表达任务,T,&表达任务事件::任务);
+            if (已排队 == 待推进表达任务.end()) {
+                待推进表达任务.push_back({T,{}});
+            } else {
+                已排队->可推进时点 = {};
             }
+            变化.notify_all();
             return true;
         } catch (const std::bad_alloc&) {
             return false;
@@ -5023,12 +5037,21 @@ struct 新_任务管理线程类::实现 final {
             稳定编码 T{};
             {
                 std::lock_guard 锁(互斥);
-                if (停止 || 已完成 || 停止源.stop_requested() || 待推进表达任务.empty()) return;
-                T = 待推进表达任务.front();
-                待推进表达任务.erase(待推进表达任务.begin());
+                if (停止 || 已完成 || 停止源.stop_requested()) return;
+                const auto 事件 = 查找已到期表达任务事件已加锁();
+                if (事件 == 待推进表达任务.end()) return;
+                T = 事件->任务;
+                待推进表达任务.erase(事件);
             }
             // 回调在启动前唯一装配，整个工作线程租约内固定。
-            表达任务推进(T);
+            if (表达任务推进(T) != 新表达任务推进结果::保护变化需重读) return;
+
+            std::lock_guard 锁(互斥);
+            if (停止 || 已完成 || 停止源.stop_requested()) return;
+            // 回调期间收到的定向事件已经登记，保留它的即时推进资格。
+            if (std::ranges::find(待推进表达任务,T,&表达任务事件::任务) != 待推进表达任务.end()) return;
+            待推进表达任务.push_back({T,std::chrono::steady_clock::now()
+                + 等待时长(配置.资源重试间隔毫秒)});
         } catch (...) {
             报告工程停止("表达任务推进回调发生工程错误");
         }
@@ -5468,7 +5491,8 @@ struct 新_任务管理线程类::实现 final {
                     停止源.request_stop(); 停止 = true;
                     continue;
                 }
-                if (!待推进表达任务.empty() || !待读取表达补问答案.empty()) continue;
+                if (查找已到期表达任务事件已加锁() != 待推进表达任务.end()
+                    || !待读取表达补问答案.empty()) continue;
                 生命周期 = 新任务管理生命周期::等待消息;
                 变化.wait_for(锁, (std::min)(等待时长(配置.资源重试间隔毫秒),
                     等待时长(配置.调度复核间隔毫秒)));
@@ -5510,7 +5534,8 @@ struct 新_任务管理线程类::实现 final {
 新_任务管理线程类::新_任务管理线程类(新_任务类& 任务服务) noexcept
     : 实现_(new (std::nothrow) 实现(任务服务)) {}
 
-bool 新_任务管理线程类::装配表达任务推进(std::function<void(稳定编码)> 推进) noexcept {
+bool 新_任务管理线程类::装配表达任务推进(
+    std::function<新表达任务推进结果(稳定编码)> 推进) noexcept {
     if (!实现_ || !推进) return false;
     try {
         std::lock_guard 锁(实现_->互斥);

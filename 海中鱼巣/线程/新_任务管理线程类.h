@@ -431,6 +431,8 @@ struct 新贡献治理工作接收结果 final {
     std::shared_future<新任务工作处理结果> 处理结果;
 };
 
+enum class 新表达任务推进结果 : std::uint8_t { 本次推进结束, 保护变化需重读 };
+
 class 新_任务管理线程类 final {
 public:
     新前置语言筹办接收结果 提交前置语言输入筹办(const 新任务前置语言输入请求&) noexcept;
@@ -454,7 +456,7 @@ public:
     新任务承接接收结果 提交消息(const 新任务承接消息& 消息) noexcept;
     新任务承接接收结果 提交词条学习子需求(const 新任务承接消息& 消息) noexcept;
     // 启动前唯一装配。推进只消费现有表达任务事件，在本线程锁外执行。
-    bool 装配表达任务推进(std::function<void(稳定编码)> 推进) noexcept;
+    bool 装配表达任务推进(std::function<新表达任务推进结果(稳定编码)> 推进) noexcept;
     // 仅登记推进提示。同一任务未消费的提示合并，实际任务状态由正式读取决定。
     bool 提交表达任务推进(稳定编码 T) noexcept;
     新任务管理操作结果 请求停止() noexcept;
