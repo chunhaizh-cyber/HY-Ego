@@ -283,6 +283,13 @@ inline std::optional<std::array<const 新含义内容项*,3>> 读取内联转折
     return std::array{前项,后项,叶};
 }
 
+inline bool 是普通双子句因果或转折(const 新语言含义网& 网, const 新含义内容项& 项) {
+    const auto* 篇章 = std::get_if<新篇章组合>(&项.内容);
+    return 篇章 && 篇章->有序子项组.size() == 2 && 篇章->有序子项组[0] != 篇章->有序子项组[1]
+        && (篇章->种类 == 新篇章组合种类::因果 || 篇章->种类 == 新篇章组合种类::转折)
+        && !读取内联转折否定归类(网,项);
+}
+
 struct 新认知内嵌类属真值成员 final {
     const 新含义内容项* 根;
     const 新含义内容项* 知道项;
