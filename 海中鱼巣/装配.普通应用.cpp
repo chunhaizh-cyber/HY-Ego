@@ -1734,7 +1734,7 @@ public:
         const auto 内容 = 找项(态度->内容引用组.front());
         const auto* 篇章 = 内容 == 网.内容项组.end() ? nullptr : std::get_if<新篇章组合>(&内容->内容);
         if (!理解者 || 理解者->类别 != 新指称类别::存在 || 理解者->节点 != 证据.原受话者
-            || !篇章 || 篇章->种类 != 新篇章组合种类::文本顺序 || 内容->所用知识组.size() != 1)
+            || !篇章 || 内容->所用知识组.size() != 1)
             throw std::logic_error("bounded preview readback scope or holder invalid");
         const auto 实际理解者 = 理解者->节点;
         const auto 子句模式 = 内容->所用知识组.front();
