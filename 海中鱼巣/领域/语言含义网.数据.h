@@ -296,6 +296,13 @@ inline bool 是普通双子句篇章(const 新语言含义网& 网, const 新含
         && !读取内联并列归类(网,项) && !读取内联转折否定归类(网,项);
 }
 
+inline const 新状态变化含义* 读取未限定状态变化(const 新含义内容项& 项) noexcept {
+    const auto* 事件 = std::get_if<新事件含义单元>(&项.内容);
+    if (!事件 || !事件->状态变化 || 事件->动作发生 || 事件->关联主张) return nullptr;
+    const auto& 变化 = *事件->状态变化;
+    return !变化.前值 && !变化.后值或方向 && !变化.时间 ? &变化 : nullptr;
+}
+
 inline bool 是双分支条件算子(const 新含义内容项& 项) noexcept {
     const auto* 条件 = std::get_if<新内容算子>(&项.内容);
     return 条件 && 条件->种类 == 新内容算子种类::条件 && 条件->内容引用组.size() == 2

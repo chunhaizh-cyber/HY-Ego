@@ -1646,6 +1646,10 @@ public:
                     +",\"subject\":"+(动作.主体 ? 指称JSON(*动作.主体) : "null")
                     +",\"roles\":"+角色组+"],\"manner\":"+控制计数(static_cast<std::uint8_t>(动作.方式));
                 if (!项.所用知识组.empty()) 内容+=",\"knowledge\":"+控制编码(项.所用知识组.front());
+            } else if (const auto* 变化 = 读取未限定状态变化(项)) {
+                内容 = "\"kind\":\"stateChange\",\"object\":" + 指称JSON(变化->对象)
+                    + ",\"featureType\":" + 控制编码(变化->特征类型);
+                if (!项.所用知识组.empty()) 内容 += ",\"knowledge\":" + 控制编码(项.所用知识组.front());
             } else if (const auto* 关系=std::get_if<新关系含义单元>(&项.内容)) {
                 std::string 参数组="[";
                 for (const auto& 参数:关系->参数组) {
@@ -1781,6 +1785,7 @@ public:
         const auto* 理解者 = std::get_if<新绑定指称>(&态度->角色组.front().指称);
         const auto 内容 = 找项(态度->内容引用组.front());
         const auto* 篇章 = 内容 == 网.内容项组.end() ? nullptr : std::get_if<新篇章组合>(&内容->内容);
+        const auto* 变化 = 内容 == 网.内容项组.end() ? nullptr : 读取未限定状态变化(*内容);
         const auto* 内层 = 内容 == 网.内容项组.end() ? nullptr : std::get_if<新内容算子>(&内容->内容);
         if (内层 && 内层->种类 == 新内容算子种类::否定 && 内层->内容引用组.size() == 1) {
             const auto 被否定项 = 找项(内层->内容引用组.front());
@@ -1798,7 +1803,7 @@ public:
                     && 项->原文范围组.size() == 1;
             }();
         if (!理解者 || 理解者->类别 != 新指称类别::存在 || 理解者->节点 != 证据.原受话者
-            || (!篇章 && !知态引文) || 内容->所用知识组.size() != 1)
+            || (!篇章 && !知态引文 && !变化) || 内容->所用知识组.size() != 1)
             throw std::logic_error("bounded preview readback scope or holder invalid");
         const auto 实际理解者 = 理解者->节点;
         const auto 子句模式 = 内容->所用知识组.front();
@@ -2956,6 +2961,23 @@ public:
         检查停止();
         if (同源网.状态 == A::前提已变化) return 出点(S::待采集,L"正式含义保护变化",同源网.状态);
         if (同源网.状态 == A::资源失败) return 出点(S::暂不可用,L"正式含义资源失败",同源网.状态);
+        if (同源网.状态 == A::已采用 && 同源网.信息) {
+            const auto& 采用 = *同源网.信息;
+            const auto& 原网 = 采用.网;
+            const auto& 顶 = 原网.顶层项组.front();
+            const auto* 根 = 读取认知内容项(原网,顶.内容引用);
+            if (顶.表达用途 == 新表达用途::陈述 && 根 && (读取未限定状态变化(*根)
+                || (是普通双子句篇章(原网,*根) && std::ranges::any_of(原网.内容项组,读取未限定状态变化)))) {
+                if (采用.来源 != 原消息键 || 采用.说话者 != 角色.信息->说话者
+                    || 采用.受话者 != 角色.信息->受话者 || 采用.原文材料 != 消息->正文材料节点)
+                    return {S::待采集};
+                return {S::已读取, std::make_shared<const std::string>("{\"status\":\"ready\",\"ingressSequence\":"
+                    + 控制计数(查询.入站序号) + ",\"message\":" + 控制编码(消息->消息节点)
+                    + ",\"text\":" + 控制JSON字符串(消息->UTF8正文) + ",\"adoption\":" + 控制编码(采用.节点)
+                    + ",\"speaker\":" + 控制编码(采用.说话者) + ",\"addressee\":" + 控制编码(采用.受话者)
+                    + ",\"adoptedMeaning\":" + 接收候选含义JSON(原网) + "}")};
+            }
+        }
         const bool 现代场景需求 = 同源网.状态 == A::已采用 && 同源网.信息
             && 新_语言类::是场景调整需求复合含义(*同源网.信息);
         std::vector<新值陈述信息> 场景条目组;
