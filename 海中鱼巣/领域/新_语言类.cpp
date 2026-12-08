@@ -11166,8 +11166,10 @@ std::optional<std::vector<接收语言陈述项>> 解码接收语言陈述网(co
                 if (左范围.size() != 3 || 右范围.size() != 3 || 左范围[1] != 右范围[1]) return {};
                 const std::array 范围{左范围[1],左范围[2],左范围[0],右范围[2],右范围[0]};
                 if (!std::ranges::all_of(范围,[&](const auto& R) { return 在本文内(R,本文); })) return {};
-                for (std::size_t i = 1; i < 范围.size(); ++i)
-                    if (范围[i-1].长度 > 范围[i].起始-范围[i-1].起始) return {};
+                auto 词位顺序 = 范围;
+                std::ranges::sort(词位顺序,{},&新含义原文范围::起始);
+                for (std::size_t i = 1; i < 词位顺序.size(); ++i)
+                    if (词位顺序[i-1].长度 > 词位顺序[i].起始-词位顺序[i-1].起始) return {};
                 const auto& 第一动作 = *std::get<新事件含义单元>(左->内容).动作发生;
                 const auto& 第二动作 = *std::get<新事件含义单元>(右->内容).动作发生;
                 const auto* 主体 = std::get_if<新绑定指称>(&*第一动作.主体);
