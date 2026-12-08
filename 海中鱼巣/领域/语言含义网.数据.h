@@ -315,37 +315,63 @@ struct 新认知内嵌类属成员 final {
     bool 外层否定;
 };
 
-inline std::optional<新认知内嵌类属成员> 读取认知内嵌类属(const 新语言含义网& 网) {
+struct 新知态内容成员 final {
+    const 新含义内容项* 根;
+    const 新含义内容项* 知道项;
+    const 新含义内容项* 内容项;
+    const 新表达指称* 持有者;
+    bool 外层否定;
+};
+
+inline const 新含义内容项* 读取认知内容项(const 新语言含义网& 网,std::int64_t 编号) {
+    const auto 项 = std::ranges::find(网.内容项组,编号,&新含义内容项::编号);
+    return 项 == 网.内容项组.end() || !项->角色映射.empty() ? nullptr : &*项;
+}
+
+inline const 新内容算子* 读取认知一元算子(const 新含义内容项* 项) {
+    const auto* 算子 = 项 ? std::get_if<新内容算子>(&项->内容) : nullptr;
+    return 算子 && 算子->内容引用组.size() == 1 && 算子->共享角色映射.empty()
+        && !算子->量化方式 && !算子->数量值域 ? 算子 : nullptr;
+}
+
+inline bool 是认知单内容否定(const 新内容算子& 算子) {
+    return 算子.种类 == 新内容算子种类::否定 && 算子.角色组.empty()
+        && !算子.态度种类 && !算子.确认范围;
+}
+
+inline std::optional<新知态内容成员> 读取知态内容(const 新语言含义网& 网) {
     if (网.顶层项组.size() != 1 || 网.顶层项组.front().表达用途 != 新表达用途::陈述) return {};
-    const auto 读项 = [&](std::int64_t 编号) -> const 新含义内容项* {
-        const auto 项 = std::ranges::find(网.内容项组,编号,&新含义内容项::编号);
-        return 项 == 网.内容项组.end() || !项->角色映射.empty() ? nullptr : &*项;
-    };
-    const auto 读一元算子 = [](const 新含义内容项* 项) -> const 新内容算子* {
-        const auto* 算子 = 项 ? std::get_if<新内容算子>(&项->内容) : nullptr;
-        return 算子 && 算子->内容引用组.size() == 1 && 算子->共享角色映射.empty()
-            && !算子->量化方式 && !算子->数量值域 ? 算子 : nullptr;
-    };
-    const auto* 根 = 读项(网.顶层项组.front().内容引用);
+    const auto* 根 = 读取认知内容项(网,网.顶层项组.front().内容引用);
     const auto* 知道项 = 根;
-    const auto* 知道 = 读一元算子(知道项);
+    const auto* 知道 = 读取认知一元算子(知道项);
     if (!知道) return {};
-    const auto 是否定 = [](const 新内容算子& 算子) {
-        return 算子.种类 == 新内容算子种类::否定 && 算子.角色组.empty()
-            && !算子.态度种类 && !算子.确认范围;
-    };
-    const bool 外层否定 = 是否定(*知道);
+    const bool 外层否定 = 是认知单内容否定(*知道);
     if (外层否定) {
-        知道项 = 读项(知道->内容引用组.front());
-        知道 = 读一元算子(知道项);
+        知道项 = 读取认知内容项(网,知道->内容引用组.front());
+        知道 = 读取认知一元算子(知道项);
     }
     if (!知道 || 知道->种类 != 新内容算子种类::态度 || 知道->态度种类 != 新态度种类::知道
         || 知道->确认范围 || 知道->角色组.size() != 1 || 知道->角色组.front().名称 != "持有者") return {};
+    const auto* 内容 = 读取认知内容项(网,知道->内容引用组.front());
+    if (!内容) return {};
+    return 新知态内容成员{根,知道项,内容,&知道->角色组.front().指称,外层否定};
+}
+
+inline std::optional<新知态内容成员> 读取认知内嵌关系(const 新语言含义网& 网) {
+    const auto 知态 = 读取知态内容(网);
+    if (!知态 || 网.内容项组.size() != (知态->外层否定 ? 3u : 2u)
+        || !std::holds_alternative<新关系含义单元>(知态->内容项->内容)) return {};
+    return 知态;
+}
+
+inline std::optional<新认知内嵌类属成员> 读取认知内嵌类属(const 新语言含义网& 网) {
+    const auto 知态 = 读取知态内容(网);
+    if (!知态) return {};
     using 内容种类 = 新认知类属内容种类;
     auto 内层形状 = 内容种类::类属主张;
-    const auto* 类属项 = 读项(知道->内容引用组.front());
-    if (const auto* 包装 = 读一元算子(类属项)) {
-        if (是否定(*包装)) {
+    const auto* 类属项 = 知态->内容项;
+    if (const auto* 包装 = 读取认知一元算子(类属项)) {
+        if (是认知单内容否定(*包装)) {
             内层形状 = 内容种类::否定类属;
         } else if (包装->种类 == 新内容算子种类::态度 && 包装->态度种类 == 新态度种类::询问
             && 包装->确认范围 == 新确认范围::真值 && 包装->角色组.empty()) {
@@ -353,15 +379,15 @@ inline std::optional<新认知内嵌类属成员> 读取认知内嵌类属(const
         } else {
             return {};
         }
-        类属项 = 读项(包装->内容引用组.front());
+        类属项 = 读取认知内容项(网,包装->内容引用组.front());
     }
-    if (网.内容项组.size() != 2u + (外层否定 ? 1u : 0u)
+    if (网.内容项组.size() != 2u + (知态->外层否定 ? 1u : 0u)
         + (内层形状 == 内容种类::类属主张 ? 0u : 1u)) return {};
     const auto* 静态 = 类属项 ? std::get_if<新静态含义单元>(&类属项->内容) : nullptr;
     const auto* 类属 = 静态 ? std::get_if<新概念归属谓项>(&静态->谓项) : nullptr;
     if (!类属 || 静态->时间 || 静态->范围) return {};
-    return 新认知内嵌类属成员{根,知道项,类属项,&知道->角色组.front().指称,&静态->主体,&类属->概念,
-        内层形状,外层否定};
+    return 新认知内嵌类属成员{知态->根,知态->知道项,类属项,知态->持有者,&静态->主体,&类属->概念,
+        内层形状,知态->外层否定};
 }
 
 // 数据结构自身的不变式，header-only，供模板预检与具体实例共用；不读写owner。

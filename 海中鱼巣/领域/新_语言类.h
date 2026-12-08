@@ -1286,7 +1286,7 @@ private:
     新语言含义采用状态 核验接收认知内嵌类属(const 新接收统一含义&, const 新正式消息角色材料&,
         std::vector<基础联合节点快照>&) const;
     新语言含义采用状态 核验接收语言疑问(const 新接收统一含义&, const 新正式消息角色材料&,
-        std::vector<基础联合节点快照>&) const;
+        std::vector<基础联合节点快照>&, bool 内嵌取值 = false) const;
     新接收统一含义结果 建立或取得接收统一含义(
         const 新接收统一含义&, std::span<const 基础联合节点快照>, const 新_自然语言世界树类&,
         const 新_存在类*, const 新_特征类*, const 新_词类*, bool 认知主张 = false,
