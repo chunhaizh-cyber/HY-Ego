@@ -49,10 +49,6 @@ struct 解释读取依据 final {
         const std::vector<语言词面查询依据>&,
         const std::vector<语言名称候选读取依据>&);
 };
-struct 命名来源项 final {
-    解释原文范围 范围;
-    稳定编码 词条节点, 名称关系节点, 概念节点;
-};
 std::optional<原文映射> 解码语言场景原文(const std::string&);
 std::string 读取语言场景原文范围(const 原文映射&, 解释原文范围);
 名称读取结果 读取词条普通名称完整(稳定编码, 稳定编码,
@@ -60,6 +56,4 @@ std::string 读取语言场景原文范围(const 原文映射&, 解释原文范�
     解释读取依据* = nullptr);
 名称读取结果 读取概念当前名称完整(稳定编码, 稳定编码,
     const 新_词类&, const 概念_名称关系类&, const 概念_存在类&, const 概念_特征类&);
-读取状态 核验语言场景命名来源(const 原文映射&, const std::vector<命名来源项>&,
-    稳定编码, const 新_词类&, const 概念_名称关系类&);
 } // namespace 海中鱼巣::语言场景转换内部
