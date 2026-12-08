@@ -2580,36 +2580,6 @@ struct 接收身份语言读据 final {
     return 目标;
 }
 
-std::vector<语言场景局部称名> 读取同源局部称名(认知依赖& d,
-    const 新接收认知来源键& 来源, std::stop_token 停止,
-    std::optional<std::uint64_t> 截止标量 = {}) {
-    using L = 新语言分界工程状态;
-    using S = 新来源子场景状态;
-    检查认知停止(停止);
-    const auto 成员 = d.语言世界.读取接收局部对象组(来源.接收消息节点);
-    if (成员.状态 == S::资源失败) 资源();
-    if (成员.状态 == S::前提已变化 || 成员.状态 == S::未建立) 漂移();
-    if (成员.状态 != S::已存在) throw std::logic_error("adopted statement scene unreadable");
-    if (成员.对象组.empty()) return {};
-    const auto 固定 = d.语言.读取前置来源(来源, d.外设);
-    if (固定.状态 == L::资源失败) 资源();
-    if (固定.状态 == L::前提已变化 || 固定.状态 == L::未找到 || 固定.状态 == L::材料未就绪) 漂移();
-    if (固定.状态 != L::已完成 || !固定.信息) throw std::logic_error("adopted statement text unreadable");
-
-    using namespace 语言场景转换内部;
-    const auto 原文 = 解码语言场景原文(固定.信息->固定UTF8原文);
-    if (!原文) throw std::logic_error("adopted statement source is not UTF-8");
-    std::vector<语言场景局部称名> 结果;
-    for (const auto& 对象 : 成员.对象组) {
-        检查认知停止(停止);
-        if (对象.声明.前置来源 != 固定.信息->节点
-            || (截止标量 && 对象.声明.结束标量 > *截止标量)) continue;
-        结果.push_back({对象.存在, 读取语言场景原文范围(*原文,
-            {对象.声明.起始标量, 对象.声明.结束标量})});
-    }
-    return 结果;
-}
-
 // A local object stays in its original language scene. This view reads only the
 // confirmed window's earlier, already saved declarations.
 std::vector<语言场景局部称名> 读取同窗已声明局部称名(
