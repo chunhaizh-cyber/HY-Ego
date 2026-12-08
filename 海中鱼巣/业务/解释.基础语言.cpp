@@ -206,39 +206,6 @@ bool 名称相同(const 语言名称候选读回& 左, const 语言名称候选�
 
 
 } // namespace
-void 合并词条类别共识(std::optional<std::vector<新语言词条类型依据>>& 共识,
-    std::vector<新语言词条类型依据> 本候选) {
-    const auto 同一词用=[](const auto& 左,const auto& 右) {
-        return 左.起始标量==右.起始标量 && 左.结束标量==右.结束标量 && 左.词条==右.词条;
-    };
-    const auto 加构式=[](auto& 已有,const auto& 新组) {
-        for (const auto 构式 : 新组)
-            if (std::ranges::find(已有,构式)==已有.end()) 已有.push_back(构式);
-    };
-    std::vector<新语言词条类型依据> 一致项;
-    for (const auto& 项 : 本候选) {
-        if (std::ranges::any_of(本候选,[&](const auto& 其它) {
-            return 同一词用(项,其它) && 项.所需类别!=其它.所需类别;
-        })) continue;
-        const auto 同项=std::ranges::find_if(一致项,[&](const auto& 其它) { return 同一词用(项,其它); });
-        if (同项==一致项.end()) 一致项.push_back(项);
-        else 加构式(同项->构式依据组,项.构式依据组);
-    }
-    if (!共识) {
-        共识=std::move(一致项);
-        return;
-    }
-    std::vector<新语言词条类型依据> 交集;
-    for (auto& 项 : *共识) {
-        const auto 同类=std::ranges::find_if(一致项,[&](const auto& 其它) {
-            return 同一词用(项,其它) && 项.所需类别==其它.所需类别;
-        });
-        if (同类==一致项.end()) continue;
-        加构式(项.构式依据组,同类->构式依据组);
-        交集.push_back(std::move(项));
-    }
-    共识=std::move(交集);
-}
 
 namespace {
 std::uint32_t 引号闭合符(std::uint32_t 字) {
