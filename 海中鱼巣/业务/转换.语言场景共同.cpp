@@ -368,25 +368,4 @@ bool 特征概念关系相同(const 单特征概念关系结果& 左,
         && 左.最近共同上位 == 右.最近共同上位;
 }
 
-std::optional<std::string> 规范整数词面(std::string_view 词面) {
-    const bool 负数 = 词面.starts_with('-');
-    if (负数 || 词面.starts_with('+')) 词面.remove_prefix(1);
-    if (词面.empty() || 词面.find_first_not_of("0123456789") != std::string_view::npos) return {};
-    const auto 首个非零 = 词面.find_first_not_of('0');
-    if (首个非零 == std::string_view::npos) return std::string{"0"};
-    std::string 结果 = 负数 ? "-" : "";
-    结果.append(词面.substr(首个非零));
-    return 结果;
-}
-
-int 比较规范整数(std::string_view 左, std::string_view 右) {
-    const bool 左负 = 左.starts_with('-');
-    const bool 右负 = 右.starts_with('-');
-    if (左负 != 右负) return 左负 ? -1 : 1;
-    if (左 == 右) return 0;
-    const bool 绝对值较小 = 左.size() == 右.size() ? 左 < 右 : 左.size() < 右.size();
-    const int 绝对值次序 = 绝对值较小 ? -1 : 1;
-    return 左负 ? -绝对值次序 : 绝对值次序;
-}
-
 } // namespace 海中鱼巣::语言场景转换内部

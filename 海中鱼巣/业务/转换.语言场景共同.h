@@ -26,10 +26,6 @@ bool 知识列表相同(const std::vector<新语言知识信息>& 左,
     const std::vector<新语言知识信息>& 右);
 bool 特征概念关系相同(const 单特征概念关系结果& 左,
     const 单特征概念关系结果& 右);
-std::optional<std::string> 规范整数词面(std::string_view 词面);
-// 两端均为规范整数；按十进制文本比较，保留超出机器整数范围的值。
-int 比较规范整数(std::string_view 左, std::string_view 右);
-
 bool 依据快照相同(const 基础联合节点快照&, const 基础联合节点快照&);
 bool 正式候选组相同(const std::vector<概念名称候选正式信息>&,
     const std::vector<概念名称候选正式信息>&);
