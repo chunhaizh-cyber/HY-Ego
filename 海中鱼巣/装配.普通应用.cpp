@@ -1786,6 +1786,8 @@ public:
         const auto 内容 = 找项(态度->内容引用组.front());
         const auto* 篇章 = 内容 == 网.内容项组.end() ? nullptr : std::get_if<新篇章组合>(&内容->内容);
         const auto* 变化 = 内容 == 网.内容项组.end() ? nullptr : 读取未限定状态变化(*内容);
+        const bool 条件含共享动作 = 内容 != 网.内容项组.end() && 是双分支条件算子(*内容)
+            && std::ranges::any_of(网.内容项组,[&](const auto& 项) { return 读取内联并列动作(网,项).has_value(); });
         const auto* 内层 = 内容 == 网.内容项组.end() ? nullptr : std::get_if<新内容算子>(&内容->内容);
         if (内层 && 内层->种类 == 新内容算子种类::否定 && 内层->内容引用组.size() == 1) {
             const auto 被否定项 = 找项(内层->内容引用组.front());
@@ -1803,7 +1805,7 @@ public:
                     && 项->原文范围组.size() == 1;
             }();
         if (!理解者 || 理解者->类别 != 新指称类别::存在 || 理解者->节点 != 证据.原受话者
-            || (!篇章 && !知态引文 && !变化) || 内容->所用知识组.size() != 1)
+            || (!篇章 && !知态引文 && !变化 && !条件含共享动作) || 内容->所用知识组.size() != 1)
             throw std::logic_error("bounded preview readback scope or holder invalid");
         const auto 实际理解者 = 理解者->节点;
         const auto 子句模式 = 内容->所用知识组.front();
@@ -2977,7 +2979,9 @@ public:
                         return 值 && 有效(值->单位) && std::holds_alternative<std::int64_t>(值->准确值);
                     });
             });
-            if (顶.表达用途 == 新表达用途::陈述 && 根 && (读取未限定状态变化(*根)
+            const bool 含共享动作 = 根 && (std::holds_alternative<新篇章组合>(根->内容) || 是双分支条件算子(*根))
+                && std::ranges::any_of(原网.内容项组,[&](const auto& 项) { return 读取内联并列动作(原网,项).has_value(); });
+            if (顶.表达用途 == 新表达用途::陈述 && 根 && (读取未限定状态变化(*根) || 含共享动作
                 || (是普通双子句篇章(原网,*根) && (含因果准确值
                     || std::ranges::any_of(原网.内容项组,读取未限定状态变化))))) {
                 if (采用.来源 != 原消息键 || 采用.说话者 != 角色.信息->说话者

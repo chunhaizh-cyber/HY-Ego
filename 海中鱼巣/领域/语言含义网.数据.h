@@ -260,6 +260,40 @@ inline std::optional<std::array<const 新含义内容项*,2>> 读取内联并列
     return 叶;
 }
 
+inline std::optional<std::array<const 新含义内容项*,2>> 读取内联并列动作(
+    const 新语言含义网& 网, const 新含义内容项& 父项) {
+    const auto* 篇章 = std::get_if<新篇章组合>(&父项.内容);
+    if (!篇章 || 篇章->种类 != 新篇章组合种类::并列 || 篇章->有序子项组.size() != 2
+        || 篇章->有序子项组[0] == 篇章->有序子项组[1] || !父项.角色映射.empty()) return {};
+    const auto 是存在 = [](const 新表达指称& 指称) {
+        const auto* 绑定 = std::get_if<新绑定指称>(&指称);
+        return 绑定 && 绑定->类别 == 新指称类别::存在 && 有效(绑定->节点) && !有效(绑定->范围概念);
+    };
+    std::array<const 新含义内容项*,2> 叶{};
+    const 新表达指称* 共同主体 = nullptr;
+    for (std::size_t i = 0; i < 叶.size(); ++i) {
+        const auto 项 = std::ranges::find(网.内容项组,篇章->有序子项组[i],&新含义内容项::编号);
+        if (项 == 网.内容项组.end() || 项->编号 == 父项.编号 || !项->所用知识组.empty()) return {};
+        const auto* 事件 = std::get_if<新事件含义单元>(&项->内容);
+        if (!事件 || !事件->动作发生 || 事件->状态变化 || 事件->关联主张) return {};
+        const auto& 动作 = *事件->动作发生;
+        if (动作.方式 != 新动作表达方式::完成 || !动作.主体 || 动作.对象角色组.size() != 1
+            || 动作.对象角色组.front().名称 != "作用目标" || (共同主体 && *共同主体 != *动作.主体)) return {};
+        const auto& 目标 = 动作.对象角色组.front().指称;
+        if (std::holds_alternative<新模板局部指称>(*动作.主体)) {
+            const auto 槽 = 查找动作概念模板槽(项->角色映射);
+            if (有效(动作.动作概念) || 项->角色映射.size() != 1 || 槽 == 项->角色映射.end()
+                || !std::holds_alternative<新模板局部指称>(槽->指称)
+                || !std::holds_alternative<新模板局部指称>(目标)) return {};
+        } else if (!项->角色映射.empty() || !有效(动作.动作概念) || !是存在(*动作.主体) || !是存在(目标)) {
+            return {};
+        }
+        共同主体 = &*动作.主体;
+        叶[i] = &*项;
+    }
+    return 叶;
+}
+
 inline std::optional<std::array<const 新含义内容项*,3>> 读取内联转折否定归类(
     const 新语言含义网& 网, const 新含义内容项& 父项) {
     const auto* 篇章 = std::get_if<新篇章组合>(&父项.内容);
@@ -293,7 +327,7 @@ inline bool 是普通双子句篇章(const 新语言含义网& 网, const 新含
     const auto* 篇章 = std::get_if<新篇章组合>(&项.内容);
     return 篇章 && 篇章->有序子项组.size() == 2 && 篇章->有序子项组[0] != 篇章->有序子项组[1]
         && 是普通双子句篇章种类(篇章->种类)
-        && !读取内联并列归类(网,项) && !读取内联转折否定归类(网,项);
+        && !读取内联并列归类(网,项) && !读取内联并列动作(网,项) && !读取内联转折否定归类(网,项);
 }
 
 inline const 新状态变化含义* 读取未限定状态变化(const 新含义内容项& 项) noexcept {

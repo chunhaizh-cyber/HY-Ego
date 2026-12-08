@@ -10852,6 +10852,13 @@ struct 接收共享主体归类端 final {
     新含义原文范围 本文;
 };
 
+struct 接收共享主体动作端 final {
+    稳定编码 主体;
+    std::array<稳定编码,2> 动作, 作用目标;
+    std::array<新含义原文范围,5> 原文范围;
+    新含义原文范围 本文;
+};
+
 struct 接收内联转折否定归类端 final {
     std::int64_t 前项;
     稳定编码 主体, 类属;
@@ -10894,7 +10901,7 @@ std::optional<接收事实准确值端> 解码接收准确值叶(const 新含义
 struct 接收语言陈述项 final {
     稳定编码 模式;
     std::variant<接收归类端,接收篇章端,接收条件端,接收条件子句端,接收动作端,
-        接收共享主体归类端,接收内联转折否定归类端,接收状态变化端,接收事实准确值端> 内容;
+        接收共享主体归类端,接收共享主体动作端,接收内联转折否定归类端,接收状态变化端,接收事实准确值端> 内容;
     std::int64_t 编号;
 };
 
@@ -10924,6 +10931,7 @@ bool 需复核结构化陈述(const 接收语言陈述项& 项) {
         || std::holds_alternative<接收状态变化端>(项.内容)
         || std::holds_alternative<接收事实准确值端>(项.内容)
         || std::holds_alternative<接收共享主体归类端>(项.内容)
+        || std::holds_alternative<接收共享主体动作端>(项.内容)
         || std::holds_alternative<接收内联转折否定归类端>(项.内容) || 是中性句组(项) || 是否定陈述(项)
         || 是普通双子句篇章(项) || 是条件陈述(项);
 }
@@ -10948,6 +10956,7 @@ std::optional<std::vector<接收语言陈述项>> 解码接收语言陈述网(co
     std::map<std::int64_t,类属与需要条件子项> 条件角色组;
     std::map<std::int64_t,接收条件子句引用> 条件子句组;
     std::map<std::int64_t,std::array<const 新含义内容项*,2>> 内联归类组;
+    std::map<std::int64_t,std::array<const 新含义内容项*,2>> 内联动作组;
     std::map<std::int64_t,std::array<const 新含义内容项*,3>> 内联转折组;
     std::set<std::int64_t> 内部项;
     std::set<std::int64_t> 因果子项;
@@ -10972,6 +10981,11 @@ std::optional<std::vector<接收语言陈述项>> 解码接收语言陈述网(co
             for (const auto* 叶 : *叶组)
                 if (直接引用次数.at(叶->编号) != 1 || !内部项.insert(叶->编号).second) return {};
             内联归类组.emplace(项.编号,*叶组);
+        }
+        if (const auto 叶组 = 读取内联并列动作(网,项)) {
+            for (const auto* 叶 : *叶组)
+                if (直接引用次数.at(叶->编号) != 1 || !内部项.insert(叶->编号).second) return {};
+            内联动作组.emplace(项.编号,*叶组);
         }
         if (项.所用知识组.size() == 1) {
             const auto* 叶 = 读取否定归类子项(网,项);
@@ -11096,6 +11110,25 @@ std::optional<std::vector<接收语言陈述项>> 解码接收语言陈述网(co
                     端.主体及类属[i+1] = 类属->节点;
                 }
                 结果.push_back({模式,端,项.编号});
+                continue;
+            }
+            if (const auto 内联 = 内联动作组.find(项.编号); 内联 != 内联动作组.end()) {
+                const auto& [左,右] = 内联->second;
+                const auto& 左范围 = 左->原文范围组;
+                const auto& 右范围 = 右->原文范围组;
+                if (左范围.size() != 3 || 右范围.size() != 3 || 左范围[1] != 右范围[1]) return {};
+                const std::array 范围{左范围[1],左范围[2],左范围[0],右范围[2],右范围[0]};
+                if (!std::ranges::all_of(范围,[&](const auto& R) { return 在本文内(R,本文); })) return {};
+                for (std::size_t i = 1; i < 范围.size(); ++i)
+                    if (范围[i-1].长度 > 范围[i].起始-范围[i-1].起始) return {};
+                const auto& 第一动作 = *std::get<新事件含义单元>(左->内容).动作发生;
+                const auto& 第二动作 = *std::get<新事件含义单元>(右->内容).动作发生;
+                const auto* 主体 = std::get_if<新绑定指称>(&*第一动作.主体);
+                const auto* 第一目标 = std::get_if<新绑定指称>(&第一动作.对象角色组.front().指称);
+                const auto* 第二目标 = std::get_if<新绑定指称>(&第二动作.对象角色组.front().指称);
+                if (!主体 || !第一目标 || !第二目标) return {};
+                结果.push_back({模式,接收共享主体动作端{主体->节点,{第一动作.动作概念,第二动作.动作概念},
+                    {第一目标->节点,第二目标->节点},范围,本文},项.编号});
                 continue;
             }
             auto 范围 = 读子项范围(篇章->有序子项组,本文);
@@ -11427,6 +11460,49 @@ std::optional<std::array<std::string,3>> 读取接收共享主体归类词面(
         局部角色[i] = 局部->局部角色;
     }
     if (局部角色[1] == 局部角色[2]) return {};
+    return 读取接收正式槽词面(端.原文范围,端.本文,局部角色,定义,模式.定义,原文);
+}
+
+std::optional<std::array<std::string,5>> 读取接收共享主体动作词面(const 接收共享主体动作端& 端,
+    const 新语言结构概念定义& 定义, const 新语言表达模式信息& 模式, const std::string& 原文, bool 全文) {
+    using W = 新语言表达组成种类;
+    using R = 新语言知识参数角色;
+    using K = 新语言知识角色种类;
+    using C = 新语言知识角色类别;
+    if (定义.种类 != 新语言结构信息种类::复合含义 || 定义.细目 != 新语言结构目的细目::陈述
+        || !定义.含义网模板 || 定义.含义角色组.size() != 5 || 模式.可执行语法.size() != 5
+        || 模式.定义.适用语法编号组.size() != 5 || 模式.定义.组成项组.empty()) return {};
+    const auto& 末项 = 模式.定义.组成项组.back();
+    if (全文 ? (末项.种类 != W::固定词面 || 末项.词面 != "。") : 末项.种类 != W::模式槽位) return {};
+    const auto& 网 = *定义.含义网模板;
+    if (网.顶层项组.size() != 1 || 网.顶层项组.front().表达用途 != 新表达用途::陈述
+        || 网.内容项组.size() != 3) return {};
+    const auto 根 = std::ranges::find(网.内容项组,网.顶层项组.front().内容引用,&新含义内容项::编号);
+    if (根 == 网.内容项组.end()) return {};
+    const auto 两叶 = 读取内联并列动作(网,*根);
+    if (!两叶) return {};
+    const auto& [左,右] = *两叶;
+    const auto& 第一动作 = *std::get<新事件含义单元>(左->内容).动作发生;
+    const auto& 第二动作 = *std::get<新事件含义单元>(右->内容).动作发生;
+    const std::array 指称{&*第一动作.主体,&第一动作.对象角色组.front().指称,&左->角色映射.front().指称,
+        &第二动作.对象角色组.front().指称,&右->角色映射.front().指称};
+    const std::array 参数{R::主体,R::目标存在,R::动作概念,R::目标存在,R::动作概念};
+    const std::array 种类{K::领域对象引用,K::领域对象引用,K::概念引用,K::领域对象引用,K::概念引用};
+    const std::array 类别{C::存在,C::存在,C::动作概念,C::存在,C::动作概念};
+    std::array<std::string_view,5> 局部角色;
+    std::set<std::string_view> 已见;
+    for (std::size_t i = 0; i < 指称.size(); ++i) {
+        const auto* 局部 = std::get_if<新模板局部指称>(指称[i]);
+        if (!局部 || !已见.insert(局部->局部角色).second) return {};
+        const auto 角色 = std::ranges::find(定义.含义角色组,局部->局部角色,&新语言结构含义角色::局部编号);
+        if (角色 == 定义.含义角色组.end() || 角色->可选 || 角色->参数角色 != 参数[i]
+            || 角色->种类 != 种类[i] || 角色->允许类别组 != std::vector{类别[i]}
+            || !std::ranges::any_of(模式.可执行语法,[&](const auto& 规则) {
+                const auto* 次数 = std::get_if<新语法角色出现数约束>(&规则);
+                return 次数 && 次数->局部角色 == 局部->局部角色 && 次数->最少 == 1 && 次数->最多 == 1;
+            })) return {};
+        局部角色[i] = 局部->局部角色;
+    }
     return 读取接收正式槽词面(端.原文范围,端.本文,局部角色,定义,模式.定义,原文);
 }
 
@@ -11928,6 +12004,10 @@ bool 接收认知引文同源(组织读取现场& 读, const 新接收统一含�
                     (void)现场.读(端->单位);
                 } else if (const auto* 端 = std::get_if<接收共享主体归类端>(&项.内容)) {
                     for (const auto 节点 : 端->主体及类属) (void)现场.读(节点);
+                } else if (const auto* 端 = std::get_if<接收共享主体动作端>(&项.内容)) {
+                    (void)现场.读(端->主体);
+                    for (const auto 节点 : 端->动作) (void)现场.读(节点);
+                    for (const auto 节点 : 端->作用目标) (void)现场.读(节点);
                 } else if (const auto* 端 = std::get_if<接收内联转折否定归类端>(&项.内容)) {
                     (void)现场.读(端->主体);
                     (void)现场.读(端->类属);
@@ -12685,10 +12765,34 @@ namespace {
         const auto C = 核验接收存在词面(E,角色,读名称(字面),*依赖.存在,*依赖.存在概念,保护);
         return C && 接收概念符合类属限制(*依赖.存在概念,*C,约束,保护);
     };
+    const auto 核动作材料 = [&](稳定编码 动作节点, 稳定编码 主体节点, 稳定编码 目标节点,
+        const std::string& 动作词面, const std::string& 主体词面, const std::string& 目标词面) {
+        if (!std::ranges::any_of(读名称(动作词面),[&](const auto& 项) {
+            const auto* 候选 = std::get_if<概念名称关系信息>(&项);
+            return 候选 && 候选->概念节点 == 动作节点;
+        }) || !依赖.动作概念->是动作概念节点(动作节点)) return 采用状态::输入拒绝;
+        const auto 动作 = 依赖.动作概念->读取动作概念定义保护(动作节点);
+        using D = 动作概念定义保护状态;
+        if (动作.状态 == D::前提已变化 || 动作.状态 == D::概念不存在) return 采用状态::前提已变化;
+        if (动作.状态 != D::已读取 || !动作.信息 || 动作.信息->节点 != 动作节点
+            || !动作.信息->动作定义 || 动作.完整保护组.empty())
+            throw std::logic_error("statement action definition evidence invalid");
+        合并采用保护(保护,动作.完整保护组);
+        const auto& 定义 = *动作.信息->动作定义;
+        const auto& 主体 = 定义.执行主体;
+        const auto& 目标 = 定义.作用目标;
+        using C = 动作参数对象类别;
+        if (主体.对象类别 != C::普通世界 || 目标.对象类别 != C::普通世界
+            || !主体.存在概念节点 || !目标.存在概念节点 || !定义.参数规格组.empty() || 定义.信息关系规格
+            || !核存在端(主体节点,*主体.存在概念节点,主体词面)
+            || !核存在端(目标节点,*目标.存在概念节点,目标词面)) return 采用状态::输入拒绝;
+        return 采用状态::已采用;
+    };
     for (const auto& 项 : *陈述) {
         const bool 普通双子句 = 是普通双子句篇章(项);
         const bool 条件 = 是条件陈述(项);
         const bool 双子句归类 = 双子句归类项.contains(项.编号);
+        const auto* 共享动作 = std::get_if<接收共享主体动作端>(&项.内容);
         if (!需复核结构化陈述(项) && !组合归类项.contains(项.编号) && !双子句归类) continue;
         if (const auto* 端 = std::get_if<接收事实准确值端>(&项.内容)) {
             const auto 状态 = 核验接收准确值叶(*this,采用.语言,*端,角色,*依赖.词,*依赖.名称,
@@ -12697,7 +12801,7 @@ namespace {
             continue;
         }
         const auto 核知识状态 = [&](知识状态 状态) {
-            if ((普通双子句 || 条件 || 双子句归类)
+            if ((普通双子句 || 条件 || 双子句归类 || 共享动作)
                 && (状态 == 知识状态::内部不一致 || 状态 == 知识状态::尚未初始化))
                 throw std::logic_error("formal composite statement knowledge unavailable or inconsistent");
         };
@@ -12861,6 +12965,17 @@ namespace {
             }
             continue;
         }
+        if (共享动作) {
+            const auto 字面 = 读取接收共享主体动作词面(*共享动作,结构.信息->定义,*模式.信息,原文,
+                项.编号 == 采用.网.顶层项组.front().内容引用);
+            if (!字面) return 采用状态::输入拒绝;
+            for (std::size_t i = 0; i < 共享动作->动作.size(); ++i) {
+                const auto 状态 = 核动作材料(共享动作->动作[i],共享动作->主体,共享动作->作用目标[i],
+                    (*字面)[2+2*i],(*字面)[0],(*字面)[1+2*i]);
+                if (状态 != 采用状态::已采用) return 状态;
+            }
+            continue;
+        }
         if (const auto* 端 = std::get_if<接收内联转折否定归类端>(&项.内容)) {
             const auto 字面 = 读取接收内联转折词面(*端,结构.信息->定义,*模式.信息,原文,
                 项.编号 == 采用.网.顶层项组.front().内容引用);
@@ -12874,26 +12989,8 @@ namespace {
         const auto 字面 = 读取接收动作词面(*端,结构.信息->定义,模式.信息->定义,原文,
             端->本文.起始 == 0 && static_cast<std::uint64_t>(端->本文.长度) == 来源.原文终点);
         if (!字面) return 采用状态::输入拒绝;
-        if (!std::ranges::any_of(读名称((*字面)[0]),[&](const auto& 项) {
-            const auto* 候选 = std::get_if<概念名称关系信息>(&项);
-            return 候选 && 候选->概念节点 == 端->动作;
-        })) return 采用状态::输入拒绝;
-        if (!依赖.动作概念->是动作概念节点(端->动作)) return 采用状态::输入拒绝;
-        const auto 动作 = 依赖.动作概念->读取动作概念定义保护(端->动作);
-        using D = 动作概念定义保护状态;
-        if (动作.状态 == D::前提已变化 || 动作.状态 == D::概念不存在) return 采用状态::前提已变化;
-        if (动作.状态 != D::已读取 || !动作.信息 || 动作.信息->节点 != 端->动作
-            || !动作.信息->动作定义 || 动作.完整保护组.empty())
-            throw std::logic_error("statement action definition evidence invalid");
-        合并采用保护(保护,动作.完整保护组);
-        const auto& 定义 = *动作.信息->动作定义;
-        const auto& 主体 = 定义.执行主体;
-        const auto& 目标 = 定义.作用目标;
-        using C = 动作参数对象类别;
-        if (主体.对象类别 != C::普通世界 || 目标.对象类别 != C::普通世界
-            || !主体.存在概念节点 || !目标.存在概念节点 || !定义.参数规格组.empty() || 定义.信息关系规格
-            || !核存在端(端->主体,*主体.存在概念节点,(*字面)[1])
-            || !核存在端(端->作用目标,*目标.存在概念节点,(*字面)[2])) return 采用状态::输入拒绝;
+        const auto 状态 = 核动作材料(端->动作,端->主体,端->作用目标,(*字面)[0],(*字面)[1],(*字面)[2]);
+        if (状态 != 采用状态::已采用) return 状态;
     }
     return 采用状态::已采用;
 }
@@ -13301,7 +13398,8 @@ namespace {
             return (事件 && 事件->动作发生) || 读取未限定状态变化(项)
                 || (篇章 && 篇章->种类 == 新篇章组合种类::文本顺序)
                 || (项.所用知识组.size() == 1 && 读取否定归类子项(网,项))
-                || 读取内联并列归类(网,项).has_value() || 读取内联转折否定归类(网,项).has_value()
+                || 读取内联并列归类(网,项).has_value() || 读取内联并列动作(网,项).has_value()
+                || 读取内联转折否定归类(网,项).has_value()
                 || 是普通双子句篇章(网,项)
                 || (网.顶层项组.front().表达用途 == 新表达用途::陈述 && 是双分支条件算子(项));
         })) return 结果;
@@ -13402,6 +13500,7 @@ namespace {
             || (陈述 && std::ranges::any_of(*陈述,需复核结构化陈述));
         const bool 需要完整模式读据 = 人项填问 || (陈述 && std::ranges::any_of(*陈述,[](const auto& 项) {
             return 是中性句组(项) || 是否定陈述(项) || std::holds_alternative<接收内联转折否定归类端>(项.内容)
+                || std::holds_alternative<接收共享主体动作端>(项.内容)
                 || std::holds_alternative<接收状态变化端>(项.内容)
                 || 是普通双子句篇章(项) || 是条件陈述(项);
         }));
