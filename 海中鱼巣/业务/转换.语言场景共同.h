@@ -20,17 +20,12 @@ struct 普通名称材料 final {
     std::variant<存在概念信息, 特征概念信息> 目标概念;
 };
 struct 名称读取结果 final { 读取状态 状态; std::vector<普通名称材料> 完整普通名称材料组; };
-inline bool 范围相同(解释原文范围 左, 解释原文范围 右) noexcept {
-    return 左.起始标量 == 右.起始标量 && 左.结束标量 == 右.结束标量;
-}
 bool 同一指代名称关系(const 指代名称关系信息& 左, const 指代名称关系信息& 右);
 bool 知识相同(const 新语言知识信息& 左, const 新语言知识信息& 右);
 bool 知识列表相同(const std::vector<新语言知识信息>& 左,
     const std::vector<新语言知识信息>& 右);
 bool 特征概念关系相同(const 单特征概念关系结果& 左,
     const 单特征概念关系结果& 右);
-bool S02候选顺序(const 基础概念上下位候选& 左, const 基础概念上下位候选& 右);
-bool S02候选相同(const 基础概念上下位候选& 左, const 基础概念上下位候选& 右);
 std::optional<std::string> 规范整数词面(std::string_view 词面);
 // 两端均为规范整数；按十进制文本比较，保留超出机器整数范围的值。
 int 比较规范整数(std::string_view 左, std::string_view 右);

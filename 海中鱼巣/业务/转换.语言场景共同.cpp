@@ -477,22 +477,6 @@ bool 特征概念关系相同(const 单特征概念关系结果& 左,
         && 左.最近共同上位 == 右.最近共同上位;
 }
 
-namespace {
-auto S02候选身份(const 基础概念上下位候选& 候选) {
-    return std::tie(候选.所用知识节点, 候选.类别, 候选.主体概念节点, 候选.归类概念节点,
-        候选.主体名称关系节点, 候选.归类名称关系节点);
-}
-} // namespace
-
-bool S02候选顺序(const 基础概念上下位候选& 左, const 基础概念上下位候选& 右) {
-    return S02候选身份(左) < S02候选身份(右);
-}
-
-bool S02候选相同(const 基础概念上下位候选& 左, const 基础概念上下位候选& 右) {
-    return S02候选身份(左) == S02候选身份(右) && 范围相同(左.主体范围, 右.主体范围)
-        && 范围相同(左.归类范围, 右.归类范围);
-}
-
 std::optional<std::string> 规范整数词面(std::string_view 词面) {
     const bool 负数 = 词面.starts_with('-');
     if (负数 || 词面.starts_with('+')) 词面.remove_prefix(1);
