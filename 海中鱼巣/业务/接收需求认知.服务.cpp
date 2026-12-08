@@ -2650,37 +2650,9 @@ std::vector<语言场景局部称名> 读取同源局部称名(认知依赖& d,
 
 // A local object stays in its original language scene. This view reads only the
 // confirmed window's earlier, already saved declarations.
-bool 仅含类型词面引号(const std::string& 正文, const 接收语言句段解释& 句,
-    bool 允许后续句 = false) {
-    using P = 新语言知识参数角色;
-    using O = 新语言知识含义操作;
-    if (句.起始标量 != 0 || !句.静态结构) return false;
-    const auto 操作 = 允许后续句 ? O::任务用途描述 : O::特征新增请求;
-    if (句.静态结构->操作 != 操作) return false;
-    const auto& 角色组 = 句.静态结构->角色组;
-    const auto 类型 = std::ranges::find(角色组, P::特征类型, &接收语言已解释角色::参数);
-    if (类型 == 角色组.end() || 类型->起始标量 == 0 || 类型->起始标量 >= 类型->结束标量
-        || 类型->结束标量 >= 句.结束标量) return false;
-    using namespace 语言场景转换内部;
-    const auto 原文 = 解码语言场景原文(正文);
-    if (!原文 || 原文->标量字节边界.size() - 1 < 句.结束标量
-        || (!允许后续句 && 原文->标量字节边界.size() - 1 != 句.结束标量)) return false;
-    const auto 开引 = static_cast<std::size_t>(类型->起始标量 - 1);
-    const auto 闭引 = static_cast<std::size_t>(类型->结束标量);
-    if (读取语言场景原文范围(*原文, {开引, 开引 + 1}) != "「"
-        || 读取语言场景原文范围(*原文, {闭引, 闭引 + 1}) != "」") return false;
-    // 只屏蔽已由构式确定的一对名称边界；额外的引号或转述仍由统一门禁拒绝。
-    const auto& 边界 = 原文->标量字节边界;
-    auto 外层 = 正文;
-    外层.replace(边界[闭引], 边界[闭引 + 1] - 边界[闭引], " ");
-    外层.replace(边界[开引], 边界[开引 + 1] - 边界[开引], " ");
-    return 可读取无上下文外层共指(外层);
-}
-
 std::vector<语言场景局部称名> 读取同窗已声明局部称名(
     认知依赖& d, const 新正式消息角色材料& 本次, std::stop_token 停止,
-    std::map<稳定编码, 稳定编码>* 声明消息组 = nullptr,
-    const 接收语言句段解释* 新增请求引号依据 = nullptr) {
+    std::map<稳定编码, 稳定编码>* 声明消息组 = nullptr) {
     using L = 新语言分界工程状态;
     using R = 新接收指代调用状态;
     using O = 新语言知识含义操作;
@@ -2689,8 +2661,7 @@ std::vector<语言场景局部称名> 读取同窗已声明局部称名(
     std::vector<语言场景局部称名> 结果;
     const auto& 当前消息 = 本次.消息;
     if (!本次.事实 || !本次.内部交互场景 || !本次.说话者 || !本次.受话者
-        || (!可读取无上下文外层共指(当前消息.UTF8正文)
-            && (!新增请求引号依据 || !仅含类型词面引号(当前消息.UTF8正文, *新增请求引号依据)))) return 结果;
+        || !可读取无上下文外层共指(当前消息.UTF8正文)) return 结果;
 
     const auto 保留消息 = d.外设.读取当前消息(当前消息.窗口节点, 新外设消息方向::接收);
     for (const auto& 前文 : 保留消息) {
