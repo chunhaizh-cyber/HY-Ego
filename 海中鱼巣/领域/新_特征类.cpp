@@ -5218,11 +5218,44 @@ private:
             || 定义.信息->定义.材料类型 != 特征概念材料物理类型::I64标量) return S::材料类型不相容;
         if (!关系特征单字段(特征, 当前值字段)) return S::值不存在;
         const auto 值 = 关系特征必需值<std::int64_t>(特征, 当前值字段);
-        预期.节点组.push_back({F});
+        基础只读预期 本次预期;
+        本次预期.节点组.push_back({F});
         for (const auto 键 : {节点类型字段, 特征概念字段, 当前值字段}) {
-            预期.节点组.push_back({键});
-            预期.字段集合组.push_back({F, 键, {}, {*关系特征单字段(特征, 键)}});
+            本次预期.节点组.push_back({键});
+            本次预期.字段集合组.push_back({F, 键, {}, {*关系特征单字段(特征, 键)}});
         }
+
+        // 类型沿本次定义快照的入向父子关系确定。普通入向字段是概念的使用引用。
+        std::set<稳定编码> 定义路径;
+        for (auto 概念 = FC;;) {
+            if (!定义路径.insert(概念).second) return S::内部不一致;
+            const auto 快照 = std::ranges::find_if(定义.预期节点组, [概念](const auto& 项) {
+                return 项.结构.节点.编码 == 概念;
+            });
+            if (快照 == 定义.预期节点组.end()) return S::内部不一致;
+
+            基础只读外部关系集合预期 父子{概念, false, 基础外部关系类型::父子, {}, {}, {}};
+            for (const auto& 关系 : 快照->入向外部关系组) {
+                if (关系.类型 == 基础外部关系类型::父子) 父子.关系组.push_back(关系);
+            }
+            if (父子.关系组.size() != 1) return S::内部不一致;
+            const auto 父 = 父子.关系组.front().源节点;
+            本次预期.节点组.push_back(快照->结构.节点);
+            本次预期.字段集合组.push_back({概念, {}, {}, 快照->结构.字段组});
+            本次预期.外部关系集合组.push_back(std::move(父子));
+            if (概念 == 所需类型根) break;
+            概念 = 父;
+        }
+        std::erase_if(定义.预期节点组, [&](const auto& 项) {
+            return 定义路径.contains(项.结构.节点.编码);
+        });
+
+        预期.节点组.reserve(预期.节点组.size() + 本次预期.节点组.size());
+        预期.字段集合组.reserve(预期.字段集合组.size() + 本次预期.字段集合组.size());
+        预期.外部关系集合组.reserve(预期.外部关系集合组.size() + 本次预期.外部关系集合组.size());
+        预期.节点组.insert(预期.节点组.end(), 本次预期.节点组.begin(), 本次预期.节点组.end());
+        for (auto& 字段 : 本次预期.字段集合组) 预期.字段集合组.push_back(std::move(字段));
+        for (auto& 关系 : 本次预期.外部关系集合组) 预期.外部关系集合组.push_back(std::move(关系));
         概念保护 = std::move(定义.预期节点组);
         当前值 = 值;
         return S::已完成;
