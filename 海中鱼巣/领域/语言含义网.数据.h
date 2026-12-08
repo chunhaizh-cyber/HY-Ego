@@ -286,7 +286,7 @@ inline std::optional<std::array<const 新含义内容项*,3>> 读取内联转折
 inline bool 是普通双子句篇章种类(新篇章组合种类 种类) noexcept {
     using K = 新篇章组合种类;
     return 种类 == K::并列 || 种类 == K::时间顺序 || 种类 == K::说明
-        || 种类 == K::因果 || 种类 == K::转折;
+        || 种类 == K::因果 || 种类 == K::转折 || 种类 == K::目的;
 }
 
 inline bool 是普通双子句篇章(const 新语言含义网& 网, const 新含义内容项& 项) {
