@@ -5670,30 +5670,54 @@ std::optional<新需求列表项信息> 新_需求类::获取需求列表项(
 }
 
 新需求列表项读取结果 新_需求类::读取需求所在列表项(稳定编码 D) const noexcept {
-    新需求列表项读取结果 r;
     try {
-        if (!结构已初始化() || !节点仍存在(D) || !是需求类型节点(D)) return r;
-        std::vector<稳定编码> 项组;
-        for (const auto& f : 全局基础数据集.查询目标字段(D, 列表成员字段)) 项组.push_back(f.所属节点);
-        std::sort(项组.begin(), 项组.end());
-        项组.erase(std::unique(项组.begin(), 项组.end()), 项组.end());
-        if (项组.empty()) { r.状态 = 新需求列表项读取状态::不在列表项; return r; }
-        if (项组.size() != 1 || !是列表项类型节点(项组.front())) return r;
-        auto 成员 = 读取多节点字段(项组.front(), 列表成员字段);
-        std::sort(成员.begin(), 成员.end());
-        if (std::adjacent_find(成员.begin(), 成员.end()) != 成员.end()
-            || !std::binary_search(成员.begin(), 成员.end(), D)
-            || std::any_of(成员.begin(), 成员.end(), [](稳定编码 m) { return !是需求类型节点(m); }))
-            return r;
-        r.状态 = 新需求列表项读取状态::已读取;
-        r.列表项节点 = 项组.front();
-        r.成员组 = std::move(成员);
-        return r;
+        return 读取需求所在列表项内部(D, nullptr);
     } catch (const std::bad_alloc&) {
-        r.状态 = 新需求列表项读取状态::资源失败; return r;
+        return {新需求列表项读取状态::资源失败};
     } catch (...) {
-        r.状态 = 新需求列表项读取状态::结构不一致; return r;
+        return {新需求列表项读取状态::结构不一致};
     }
+}
+
+新需求列表项读取结果 新_需求类::读取需求所在列表项内部(
+    稳定编码 D, std::vector<基础联合节点快照>* 保护) const {
+    using S = 新需求列表项读取状态;
+    if (!结构已初始化() || !节点仍存在(D)) return {};
+    const auto 快照 = [&](稳定编码 节点) -> const 基础联合节点快照& {
+        const auto 已有 = std::ranges::find_if(*保护, [&](const auto& 项) {
+            return 项.结构.节点.编码 == 节点;
+        });
+        if (已有 != 保护->end()) return *已有;
+        (void)取得服务实例物理保护(节点, *保护);
+        return 保护->back();
+    };
+    const auto 有类型 = [&](稳定编码 节点, 稳定编码 类型) {
+        if (!保护) return 读取唯一节点字段(节点, 节点类型字段) == 类型;
+        return 需求物理游标{快照(节点).结构, {}}.引用(节点类型字段, false) == 类型;
+    };
+    if (!有类型(D, 需求节点类型)) return {};
+    const auto 入向 = 保护 ? 快照(D).入向字段组 : 全局基础数据集.查询目标字段(D, 列表成员字段);
+    std::vector<稳定编码> 项组;
+    for (const auto& 字段 : 入向)
+        if (字段.字段节点 == 列表成员字段) 项组.push_back(字段.所属节点);
+    std::sort(项组.begin(), 项组.end());
+    项组.erase(std::unique(项组.begin(), 项组.end()), 项组.end());
+    if (项组.empty()) return {S::不在列表项};
+    if (项组.size() != 1 || !有类型(项组.front(), 需求列表项节点类型)) return {};
+
+    const auto 项 = 项组.front();
+    const auto 字段组 = 保护 ? 快照(项).结构.字段组 : 全局基础数据集.查询字段(项, 列表成员字段);
+    std::vector<稳定编码> 成员;
+    for (const auto& 字段 : 字段组) {
+        if (字段.字段节点 != 列表成员字段) continue;
+        if (const auto* 目标 = std::get_if<稳定编码>(&字段.内容)) 成员.push_back(*目标);
+    }
+    std::sort(成员.begin(), 成员.end());
+    成员.erase(std::unique(成员.begin(), 成员.end()), 成员.end());
+    if (!std::binary_search(成员.begin(), 成员.end(), D)
+        || std::ranges::any_of(成员, [&](稳定编码 成员节点) { return !有类型(成员节点, 需求节点类型); }))
+        return {};
+    return {S::已读取, 项, std::move(成员)};
 }
 
 std::optional<稳定编码> 新_需求类::查询根需求(
