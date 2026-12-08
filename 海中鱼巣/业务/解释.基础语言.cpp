@@ -267,27 +267,6 @@ enum class 对象类名语义 : std::uint8_t {
         名称服务, 存在概念服务, 特征概念服务)};
 }
 
-template<class 下游>
-下游 映射对象短语状态(基础现实对象短语候选状态 状态, 下游 未知词结果, 下游 缺名称结果) noexcept {
-    using 上游 = 基础现实对象短语候选状态;
-    switch (状态) {
-    case 上游::未知词: return 未知词结果;
-    case 上游::缺名称: return 缺名称结果;
-    case 上游::无抽象存在概念名称:
-    case 上游::短语结构未支持: return 下游::对象短语未解;
-    case 上游::世界能力未支持: return 下游::世界能力未支持;
-    case 上游::世界根不可读: return 下游::世界根不可读;
-    case 上游::输入拒绝: return 下游::输入拒绝;
-    case 上游::格式失败: return 下游::格式失败;
-    case 上游::引用不可读: return 下游::引用不可读;
-    case 上游::资源失败: return 下游::资源失败;
-    case 上游::读取漂移: return 下游::读取漂移;
-    case 上游::内部不一致: return 下游::内部不一致;
-    case 上游::工程未完成: return 下游::工程未完成;
-    default: return 下游::内部不一致;
-    }
-}
-
 } // namespace
 void 合并词条类别共识(std::optional<std::vector<新语言词条类型依据>>& 共识,
     std::vector<新语言词条类型依据> 本候选) {
