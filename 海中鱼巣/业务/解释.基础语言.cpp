@@ -236,32 +236,6 @@ bool 潜在转述标记(const std::vector<std::uint32_t>& 文本, std::size_t i)
     return (字 == U'说' || 字 == U'问' || 字 == U'称')
         && (i == 0 || (文本[i - 1] != U'请' && 文本[i - 1] != U'询'));
 }
-std::vector<新接收指代作用域段> 本次人称作用域(
-    const std::vector<std::uint32_t>& 文本, std::size_t 首, std::size_t 末) {
-    std::vector<std::pair<std::size_t, std::uint32_t>> 栈;
-    std::vector<新接收指代作用域段> 路径;
-    bool 转述边界不明 = false;
-    for (std::size_t i = 0; i < 文本.size(); ++i) {
-        const auto 字 = 文本[i];
-        if (是英文词内撇号(文本, i)) continue;
-        if (!栈.empty() && 栈.back().second == 字) {
-            const auto 起 = 栈.back().first;
-            栈.pop_back();
-            if (起 < 首 && 末 <= i) 路径.push_back({起, i + 1});
-            if (栈.empty() && i < 首) 转述边界不明 = false;
-        } else if (const auto 终止 = 引号闭合符(字)) {
-            栈.emplace_back(i, 终止);
-        } else if (独立闭合引号(字)) {
-            return {{0, 文本.size()}};
-        } else if (栈.empty() && i < 首 && 潜在转述标记(文本, i)) {
-            转述边界不明 = true;
-        }
-    }
-    if (!栈.empty()) return {{0, 文本.size()}};
-    std::ranges::reverse(路径);
-    if (转述边界不明 && 路径.empty()) 路径.push_back({0, 文本.size()});
-    return 路径;
-}
 }
 
 bool 可读取无上下文外层共指(const std::string& 固定原文) {
@@ -274,83 +248,6 @@ bool 可读取无上下文外层共指(const std::string& 固定原文) {
             return false;
     }
     return true;
-}
-
-std::vector<接收篇章句段候选> 投影接收篇章句界(const std::string& 固定原文) {
-    const auto 原文 = 解码标准UTF8(固定原文);
-    if (!原文) return {};
-
-    const auto& 码点 = 原文->码点;
-    const auto 引号外侧 = 读取原文引号外侧(码点);
-    if (!引号外侧) return {};
-    const auto 是终止符 = [](std::uint32_t 字) {
-        return 字 == 0x3002 || 字 == 0xFF01 || 字 == 0xFF1F || 字 == U'!' || 字 == U'?';
-    };
-    const auto 是空白 = [](std::uint32_t 字) {
-        return 字 == U' ' || 字 == U'\t' || 字 == U'\r' || 字 == U'\n' || 字 == 0x3000;
-    };
-
-    std::vector<接收篇章句段候选> 结果;
-    std::size_t 段起点 = 0;
-    const auto 加入句段 = [&](std::size_t 段终点) {
-        auto 起点 = 段起点;
-        auto 终点 = 段终点;
-        段起点 = 段终点;
-        while (起点 < 终点 && 是空白(码点[起点])) ++起点;
-        while (终点 > 起点 && 是空白(码点[终点 - 1])) --终点;
-        const auto 首 = 码点.begin() + 起点;
-        const auto 尾 = 码点.begin() + 终点;
-        if (std::all_of(首, 尾, 是终止符)) return;
-
-        const auto 首字节 = 原文->字节边界[起点];
-        const auto 尾字节 = 原文->字节边界[终点];
-        结果.push_back({{起点, 终点}, 固定原文.substr(首字节, 尾字节 - 首字节)});
-    };
-
-    for (std::size_t i = 0; i < 码点.size(); ++i) {
-        const auto 字 = 码点[i];
-        if (!(*引号外侧)[i]) continue;
-
-        if (是终止符(字)) {
-            while (i + 1 < 码点.size() && 是终止符(码点[i + 1])) ++i;
-            加入句段(i + 1);
-        } else if (字 == U'\n' || (字 == U'\r' && (i + 1 == 码点.size() || 码点[i + 1] != U'\n'))) {
-            加入句段(i + 1);
-        }
-    }
-    加入句段(码点.size());
-    if (结果.size() < 2) 结果.clear();
-    return 结果;
-}
-
-std::vector<解释原文范围> 核对接收篇章句间分隔(const std::string& 固定原文,
-    const std::vector<接收篇章句段候选>& 句段组, const 新语言词条准入定义& 准入) {
-    std::vector<解释原文范围> 冲突组;
-    const auto 原文 = 解码标准UTF8(固定原文);
-    if (!原文 || 句段组.empty()) return 冲突组;
-    auto 段 = 准入.词段组.begin();
-    const auto 核对 = [&](std::size_t 起点, std::size_t 终点) {
-        if (起点 >= 终点) return;
-        auto 游标 = 起点;
-        while (段 != 准入.词段组.end() && 段->结束标量 <= 游标) ++段;
-        while (段 != 准入.词段组.end() && 游标 < 终点) {
-            if (段->起始标量 != 游标 || 段->结束标量 <= 游标 || 段->结束标量 > 终点
-                || 段->用途 != 新语言分界段用途::分隔 || 段->词条) break;
-            游标 = static_cast<std::size_t>(段->结束标量);
-            ++段;
-        }
-        const auto& 码点 = 原文->码点;
-        if (游标 != 终点 || !std::all_of(码点.begin()+起点, 码点.begin()+终点, [](auto 字) {
-                return 字 == U' ' || 字 == U'\t' || 字 == U'\r' || 字 == U'\n' || 字 == 0x3000;
-            })) 冲突组.push_back({起点, 终点});
-    };
-    std::size_t 上句结束 = 0;
-    for (const auto& 句 : 句段组) {
-        核对(上句结束, 句.全文范围.起始标量);
-        上句结束 = 句.全文范围.结束标量;
-    }
-    核对(上句结束, 原文->码点.size());
-    return 冲突组;
 }
 
 namespace {
