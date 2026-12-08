@@ -24595,7 +24595,7 @@ bool 新_任务类::核同本次场景核验批(const 新任务本次场景核�
     }
     if (const auto* 失配 = 读取补问同窗取材失配项(批.补问同窗副本)) {
         记录动作前同窗复核失配(批.T, 批.X, L"核同本次场景核验批", 失配);
-        记录("联合保护核同");
+        记录("同窗保护核同");
         return false;
     }
     if(!需求服务_.核同提议源(源)){记录("提议源核同");return false;}
@@ -24666,7 +24666,7 @@ bool 新_任务类::核同本次场景核验批(const 新任务本次场景核�
                 if (!核同观测) return -1;
                 constexpr std::string_view 表[]{"场景批已读取","场景批分支有效","任务信息核同","新增成员目标核同",
                     "冲突候选清单核同","需求准备保护核同","内容必要性投影核同","目标需求核同","执行实例核同",
-                    "方法组织核同","候选材料核同","联合保护核同","提议源核同","纯筹办核同"};
+                    "方法组织核同","候选材料核同","联合保护核同","提议源核同","纯筹办核同","同窗保护核同"};
                 for (int i = 0; i < static_cast<int>(std::size(表)); ++i) if (表[i] == 核同观测->阶段) return i;
                 return 99;
             }();
@@ -30495,6 +30495,26 @@ bool 新_任务类::核同方法条件准备静态批已加锁(const 方法条�
                 ? P::未动作等待条件 : P::未动作需要重新组织); return 结果;
         }
         {
+#ifdef HY_EGO_DEBUG_LOG_PARAM_BINDING_DETAIL
+            // 核同只保存首项。局部任务锁释放后再输出已取得的状态。
+            struct 参数场景核同观察 final {
+                稳定编码 任务, 方法;
+                std::optional<新任务筹办观测诊断> 核同{};
+                新方法操作状态 建立状态{};
+                ~参数场景核同观察() noexcept {
+                    if (!核同) return;
+                    std::array<wchar_t,64> 阶段名{};
+                    const auto 阶段 = 核同->阶段;
+                    const int 长度 = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS,
+                        阶段.data(), static_cast<int>(阶段.size()), 阶段名.data(), static_cast<int>(阶段名.size()));
+                    const auto 检查 = 长度 > 0
+                        ? std::wstring_view(阶段名.data(), static_cast<std::size_t>(长度)) : std::wstring_view(L"阶段名不可读");
+                    海中鱼巣参数绑定诊断(L"参数场景建立后核同失配 T=" << 任务.值 << L" M=" << 方法.值
+                        << L" 检查=" << 检查 << L" 参数场景状态=" << static_cast<int>(建立状态)
+                        << (核同->状态编码 ? L" 检查状态=" + std::to_wstring(*核同->状态编码) : std::wstring{}));
+                }
+            } 参数场景观察{请求.任务节点,请求.方法节点};
+#endif
             std::unique_lock 锁(新任务互斥);
             if (!治理已初始化_) {
                 throw std::logic_error("本能执行治理尚未初始化");
@@ -30580,7 +30600,13 @@ bool 新_任务类::核同方法条件准备静态批已加锁(const 方法条�
             const auto 场景结果 = 方法服务_.建立参数场景(
                 请求.方法节点, 请求.参数绑定组, this, nullptr, 请求.本能采用->任务成员绑定,请求.本能采用->执行分支节点);
             锁.lock();
-            if(!核同本次场景核验批(场景批)) { 恢复零动作(__LINE__);return 结果; }
+#ifdef HY_EGO_DEBUG_LOG_PARAM_BINDING_DETAIL
+            参数场景观察.建立状态 = 场景结果.状态;
+            auto* 核同观测 = 方法->本能函数登记名 == 新本能函数登记名_询问指定需求字段 ? &参数场景观察.核同 : nullptr;
+#else
+            constexpr auto 核同观测 = nullptr;
+#endif
+            if (!核同本次场景核验批(场景批, 核同观测)) { 恢复零动作(__LINE__);return 结果; }
             if (场景结果.状态 == 新方法操作状态::参数材料未到
                 || 场景结果.状态 == 新方法操作状态::参数概念不相容
                 || 场景结果.状态 == 新方法操作状态::定义前提已变化) {
