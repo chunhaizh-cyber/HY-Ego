@@ -5197,6 +5197,41 @@ private:
 
 } // namespace
 
+特征概念规则状态 新_特征类::读取直接I64当前预期(
+    稳定编码 F, 稳定编码 所需类型根, std::int64_t& 当前值,
+    基础只读预期& 预期, std::vector<基础联合节点快照>& 概念保护) const noexcept {
+    using S = 关系特征状态;
+    try {
+        std::lock_guard 锁(新特征互斥);
+        if (!结构已初始化()) return S::读取接口未装配;
+        if (!有效(F) || !有效(所需类型根)) return S::入口拒绝;
+        关系特征读据 读据;
+        const auto& 特征 = 读据.取(F, true);
+        if (关系特征必需引用(特征, 节点类型字段) != 特征节点类型) return S::材料类型不相容;
+        const auto FC = 关系特征必需引用(特征, 特征概念字段);
+        auto 定义 = 特征概念服务_.读取特征概念定义保护(FC);
+        if (定义.状态 == 基础结构操作状态::资源失败) return S::资源失败;
+        if (定义.前提已变化) return S::前提已变化;
+        if (定义.状态 != 基础结构操作状态::已完成 || !定义.信息 || 定义.预期节点组.empty())
+            return S::内部不一致;
+        if (定义.信息->类型根 != 所需类型根
+            || 定义.信息->定义.材料类型 != 特征概念材料物理类型::I64标量) return S::材料类型不相容;
+        if (!关系特征单字段(特征, 当前值字段)) return S::值不存在;
+        const auto 值 = 关系特征必需值<std::int64_t>(特征, 当前值字段);
+        预期.节点组.push_back({F});
+        for (const auto 键 : {节点类型字段, 特征概念字段, 当前值字段}) {
+            预期.节点组.push_back({键});
+            预期.字段集合组.push_back({F, 键, {}, {*关系特征单字段(特征, 键)}});
+        }
+        概念保护 = std::move(定义.预期节点组);
+        当前值 = 值;
+        return S::已完成;
+    } catch (S 状态) { return 状态; }
+    catch (const std::bad_alloc&) { return S::资源失败; }
+    catch (const std::length_error&) { return S::资源失败; }
+    catch (...) { return S::内部不一致; }
+}
+
 正式特征类型保护结果 新_特征类::读取正式特征类型保护(稳定编码 类型根) const noexcept {
     using S = 关系特征状态;
     using B = 基础结构操作状态;

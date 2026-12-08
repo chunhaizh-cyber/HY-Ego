@@ -812,6 +812,9 @@ private:
         稳定编码, const std::variant<稳定编码, 基础组内节点引用>&, 基础组内节点引用&) const;
     friend class 新_外设世界树类;
     friend class 新_任务类;
+    特征概念规则状态 读取直接I64当前预期(
+        稳定编码 特征, 稳定编码 所需类型根, std::int64_t& 当前值,
+        基础只读预期&, std::vector<基础联合节点快照>& 概念保护) const noexcept;
     基础片段封存结果 准备所属整体首值追加(基础节点组追加请求&,
         稳定编码 类型, 稳定编码 父, 基础组内节点引用& 特征) const;
     friend class 新_自然语言世界树类;
