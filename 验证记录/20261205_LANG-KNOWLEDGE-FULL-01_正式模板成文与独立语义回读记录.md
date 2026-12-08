@@ -656,3 +656,13 @@ Chrome 原窗 `45354` 接收「我是周春海。」和「我需要调整周春�
 
 - `字段询问本能运行服务::执行窗口表达(const 方法参数场景&)` 保持原公开接口和一次本能调用，增加同租约内的一次成文读据重取。
 - `字段询问本能运行服务::实现::准备并提交窗口表达(const 方法参数场景&, const 字段询问本能运行服务&)` 为原办理代码的私有实现，空结果只表示入列前明确的严格成文保护失配。既有角色、所求字段、原问保存、外设提交和窗口回执调用沿原边。无新持久状态、槽位或日志切片。用途卡待按发布基线复核。
+
+#### 单窗首问在共同发表执行记录时退回
+
+按具名授权启动主工程默认 Release x64。条件子句模式登记修复后，实际启动读回 311 个模式，其中 2 个来自既有在制。255 项构建输入前后核同。隔离场次 `web-20261208-135148800` 只接收一条原消息「我需要调整周春海的温度。」。原窗 `57958`，内部场景 `58259`，原消息、正式理解和入站需求分别为 `M58360/U58892/D59169`。原治理需求及任务为 `D59228/T59365`，首问为 `Q59676/T59829`，唯一候选 `51327`。最终新鲜快照序列 `651`，原需求目标形式及方向均未取得值。隔离进程经正式关闭入口正常退出，退出码 0。 [最终独立读回](/D:/TEMP/海中鱼巣/LANG-KNOWLEDGE-FULL-01/s2-current-direction-negative-20261208-134540789/web-20261208-135148800/final-control.json) · [关闭回执](/D:/TEMP/海中鱼巣/LANG-KNOWLEDGE-FULL-01/s2-current-direction-negative-20261208-134540789/web-20261208-135148800/stop-request.json)
+
+匹配产物 PDB 的实际断点显示，`W571` 在工作线程与管理线程均返回已完成、完整核验、已选定。`W618` 自我选择和方向核验均通过，裁决已接收。`W676` 由工作线程执行，返回 15「零动作已回筹办」，执行开始为 16「任务状态不允许」，未建立 X。紧接着对同一任务的重现定位到 X 和任务迁移记录的共同发表，底座返回 `03 05 01`，外层是前提已变化，结构是预期不符。 [筹办](/D:/TEMP/海中鱼巣/LANG-KNOWLEDGE-FULL-01/s2-current-direction-negative-20261208-134540789/web-20261208-135148800/first-question-condition-return.log) · [裁决](/D:/TEMP/海中鱼巣/LANG-KNOWLEDGE-FULL-01/s2-current-direction-negative-20261208-134540789/web-20261208-135148800/first-question-self-dispatch.log) · [执行返回](/D:/TEMP/海中鱼巣/LANG-KNOWLEDGE-FULL-01/s2-current-direction-negative-20261208-134540789/web-20261208-135148800/first-question-execution-return.log) · [共同发表](/D:/TEMP/海中鱼巣/LANG-KNOWLEDGE-FULL-01/s2-current-direction-negative-20261208-134540789/web-20261208-135148800/first-question-atomic-migration.log)
+
+首个严格失配节点是任务状态特征概念 `6843`，入向字段由 300 条增到 301 条。唯一新增引用 `80487` 来自变化项宿主 `80484` 的特征类型概念字段 `396`。同场第二次重现再次命中该字段，动态变化项经本次动态概念和实际动态追到补问任务 `T59829` 的虚拟存在 `59830`。此引用属于该任务的状态变化记录。类型定义读取所用的是概念本体字段和入向父子定义，当前全量快照把此次新增使用引用也纳入了严格比较。 [首次差异](/D:/TEMP/海中鱼巣/LANG-KNOWLEDGE-FULL-01/s2-current-direction-negative-20261208-134540789/web-20261208-135148800/first-question-atomic-incoming-delta.json) · [正式字段身份](/D:/TEMP/海中鱼巣/LANG-KNOWLEDGE-FULL-01/s2-current-direction-negative-20261208-134540789/web-20261208-135148800/dynamic-state-item-identity.log) · [动态归属](/D:/TEMP/海中鱼巣/LANG-KNOWLEDGE-FULL-01/s2-current-direction-negative-20261208-134540789/web-20261208-135148800/lookup-dynamic-link-origin.log)
+
+两段网页观察分别在 1080 秒和 600 秒后结束，均无首问实际送达。本场未提交「发生变化」、无关陈述或「减少」。续问成文同次重读、有效答案采用、同一原需求写回及独立重述仍待现场实证。复验先查首问 Q/T 的两次发表及原窗唯一实际发送，再提交方向答复链。36℃ 不在本用例范围。
