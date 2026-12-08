@@ -204,17 +204,6 @@ bool 名称相同(const 语言名称候选读回& 左, const 语言名称候选�
     return 语言场景转换内部::同一指代名称关系(std::get<指代名称关系信息>(左), std::get<指代名称关系信息>(右));
 }
 
-std::optional<新语言知识角色类别> 普通名称概念引用类别(
-    const 普通名称候选读回& 名称, std::optional<新语言知识角色类别> 待完善类别 = {}) {
-    using C = 新语言知识角色类别;
-    if (std::holds_alternative<存在概念信息>(名称.目标概念)
-        || (待完善类别 == C::存在概念 && std::holds_alternative<待完善存在名称目标>(名称.目标概念)))
-        return C::存在概念;
-    if (std::holds_alternative<特征概念信息>(名称.目标概念)
-        || (待完善类别 == C::特征概念 && std::holds_alternative<待完善特征名称目标>(名称.目标概念)))
-        return C::特征概念;
-    return std::nullopt;
-}
 
 } // namespace
 void 合并词条类别共识(std::optional<std::vector<新语言词条类型依据>>& 共识,

@@ -228,20 +228,6 @@ void 解释读取依据::核特征读取(稳定编码 id,const 特征概念信�
     const auto i=std::find_if(特征概念依据组.begin(),特征概念依据组.end(),[&](const auto&x){return x.概念节点==id;});
     if(i==特征概念依据组.end()||!特征定义语义相同(i->信息.定义,原读))失败=读取状态::读取漂移;
 }
-新语言词条匹配结果 解释读取依据::匹配词条(稳定编码 lang,const std::string& text) {
-    const auto r=语言.按已登记词条最长匹配(lang,text,词);
-    if(r.状态!=新语言查询状态::已找到)return r;
-    // 最长匹配实际读取本语言全词典；保留其成员/负查询依据，而非只保留选中的词。
-    const auto all=词.查询语言词条(lang);
-    if(all.状态!=新词条查询状态::已找到&&all.状态!=新词条查询状态::未找到){失败=all.状态==新词条查询状态::资源失败 ? 读取状态::工程未完成:读取状态::引用不可读;return r;}
-    for(auto id:all.词条节点组)(void)读词(id);
-    for(const auto& p:r.片段组)if(!p.词条节点&&!p.原文.empty())
-        (void)查词(lang,严格UTF8字节精确规范化合同节点,p.原文);
-    const auto 再读=语言.按已登记词条最长匹配(lang,text,词);
-    if(再读.状态!=新语言查询状态::已找到||再读.片段组!=r.片段组)
-        失败=再读.状态==新语言查询状态::资源失败 ? 读取状态::工程未完成:读取状态::读取漂移;
-    return r;
-}
 void 解释读取依据::合并依据(const std::vector<语言特征概念读取依据>& fs,
     const std::vector<语言词面查询依据>& ws,const std::vector<语言名称候选读取依据>& ns) {
     for(const auto& p:ws) {

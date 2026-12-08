@@ -44,7 +44,6 @@ struct 解释读取依据 final {
     概念名称关系列表查询结果 读名称(稳定编码);
     void 读特征(稳定编码);
     void 核特征读取(稳定编码, const 特征概念信息&);
-    新语言词条匹配结果 匹配词条(稳定编码, const std::string&);
     void 合并依据(const std::vector<语言特征概念读取依据>&,
         const std::vector<语言词面查询依据>&,
         const std::vector<语言名称候选读取依据>&);
