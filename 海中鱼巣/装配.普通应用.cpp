@@ -1568,10 +1568,22 @@ public:
         检查停止();
         return 结果;
     }
+    static const 新含义内容项* 读取类属主体填项根(const 新语言含义网& 网) {
+        if (网.顶层项组.size() != 1 || 网.顶层项组.front().表达用途 != 新表达用途::疑问) return nullptr;
+        const auto* 根 = 读取认知内容项(网,网.顶层项组.front().内容引用);
+        const auto* 问 = 读取认知一元算子(根);
+        if (!问 || 问->种类 != 新内容算子种类::态度 || 问->态度种类 != 新态度种类::询问
+            || 问->确认范围 != 新确认范围::填项内容) return nullptr;
+        const auto* 叶 = 读取认知内容项(网,问->内容引用组.front());
+        const auto* 静态 = 叶 ? std::get_if<新静态含义单元>(&叶->内容) : nullptr;
+        return 静态 && std::holds_alternative<新疑问代词实例>(静态->主体)
+            && std::holds_alternative<新概念归属谓项>(静态->谓项) ? 根 : nullptr;
+    }
     std::string 接收候选含义JSON(const std::optional<新语言含义网>& 候选) {
         if (!候选) return "null";
         const auto& 网=*候选;
         std::optional<std::int64_t> 真值询问项;
+        const auto* 人项询问 = 读取类属主体填项根(网);
         if (const auto 认知类属 = 读取认知内嵌类属(网);
             认知类属 && 认知类属->内层形状 == 新认知类属内容种类::类属真值问) {
             const auto& 知道 = std::get<新内容算子>(认知类属->知道项->内容);
@@ -1585,6 +1597,9 @@ public:
             if (const auto* 指代=std::get_if<新指代实例引用>(&指称))
                 return "{\"kind\":\"reference\",\"instance\":"+控制编码(指代->节点)+",\"localId\":"
                     +(指代->网内编号 ? 控制计数(static_cast<std::uint64_t>(*指代->网内编号)) : "null")+"}";
+            if (const auto* 求=std::get_if<新疑问代词实例>(&指称))
+                return "{\"kind\":\"query\",\"scope\":"+控制计数(求->询问内容)+",\"localId\":"
+                    +控制计数(求->网内编号)+",\"type\":"+控制编码(求->待求类型概念)+"}";
             if (const auto* 局部=std::get_if<新匿名表达对象>(&指称))
                 return "{\"kind\":\"local\",\"localId\":"+控制计数(局部->网内编号)
                     +",\"rangeConcept\":"+控制编码(局部->范围概念)+"}";
@@ -1708,6 +1723,16 @@ public:
                 const auto 类型 = 算子->种类 == 新内容算子种类::条件 ? "condition" : "negation";
                 内容="\"kind\":"+字符串(类型)+",\"items\":"+子项+"]";
                 if (!项.所用知识组.empty()) 内容+=",\"knowledge\":"+控制编码(项.所用知识组.front());
+            } else if (人项询问 == &项) {
+                const auto& 询问 = std::get<新内容算子>(项.内容);
+                std::string 角色组 = "[";
+                for (const auto& 角色 : 询问.角色组) {
+                    if (角色组.size() != 1) 角色组 += ',';
+                    角色组 += "{\"name\":"+字符串(角色.名称)+",\"material\":"+指称JSON(角色.指称)+"}";
+                }
+                内容 = "\"kind\":\"fillQuestion\",\"roles\":"+角色组+"],\"items\":["
+                    +控制计数(询问.内容引用组.front())+"]";
+                if (!项.所用知识组.empty()) 内容 += ",\"knowledge\":" + 控制编码(项.所用知识组.front());
             } else if (真值询问项 == 项.编号) {
                 const auto& 询问 = std::get<新内容算子>(项.内容);
                 内容 = "\"kind\":\"truthQuestion\",\"items\":[" + 控制计数(询问.内容引用组.front()) + "]";
@@ -1742,7 +1767,7 @@ public:
             +",\"end\":"+控制计数(来源.原文终点)+",\"speaker\":"+控制编码(证据.原说话者)
             +",\"recipient\":"+控制编码(证据.原受话者)+",\"mode\":"+控制编码(证据.原全文模式)+"}";
         const auto 模式JSON = ",\"mode\":" + 控制编码(证据.理解模式);
-        if (读取认知内嵌类属(网) || 读取认知内嵌关系(网))
+        if (读取认知内嵌类属(网) || 读取认知内嵌关系(网) || 读取类属主体填项根(网))
             return 来源JSON + 模式JSON + ",\"meaning\":" + 接收候选含义JSON(std::move(网)) + "}";
 
         const auto 找项 = [&](std::int64_t 编号) {
@@ -1830,7 +1855,11 @@ public:
                         || 认知类属.has_value()
                         || 读取认知内嵌关系(网).has_value()))
                     正式陈述证据 = ",\"compoundStatement\":"+接收候选含义JSON(std::move(网));
-                else if (item.阶段 == 接收需求认知阶段::已保存场景信息
+                else if (item.阶段 == 接收需求认知阶段::已保存场景信息 && 读取类属主体填项根(网)) {
+                    正式陈述证据 = ",\"formalIdentityQuestion\":{\"speaker\":" + 控制编码(读回.信息->说话者)
+                        + ",\"recipient\":" + 控制编码(读回.信息->受话者)
+                        + ",\"meaning\":" + 接收候选含义JSON(std::move(网)) + "}";
+                } else if (item.阶段 == 接收需求认知阶段::已保存场景信息
                     && 网.顶层项组.front().表达用途 == 新表达用途::陈述 && 网.内容项组.size() == 1
                     && std::holds_alternative<新关系含义单元>(网.内容项组.front().内容)) {
                     正式陈述证据 = ",\"formalFeatureValueStatement\":{\"speaker\":" + 控制编码(读回.信息->说话者)
@@ -7375,7 +7404,7 @@ static 新语言分界工程状态 初始化普通应用前置来源(新_语言�
         if (!当前.世界事实.语言服务.配置接收正式语言读取(
             当前.自然语言世界树,当前.世界事实.存在服务,当前.世界事实.存在概念服务,
             当前.世界事实.动态概念服务,当前.世界事实.词服务,当前.世界事实.名称关系服务,
-            当前.世界事实.特征服务,当前.世界事实.特征概念服务)) {
+            当前.世界事实.特征服务,当前.世界事实.特征概念服务,*当前.人类存在概念节点)) {
             结果.状态 = 普通应用装配状态::本能函数端口装配失败;
             return 结果;
         }
