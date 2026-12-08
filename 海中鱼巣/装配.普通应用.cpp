@@ -1571,6 +1571,12 @@ public:
     std::string 接收候选含义JSON(const std::optional<新语言含义网>& 候选) {
         if (!候选) return "null";
         const auto& 网=*候选;
+        std::optional<std::int64_t> 真值询问项;
+        if (const auto 认知类属 = 读取认知内嵌类属(网);
+            认知类属 && 认知类属->内层形状 == 新认知类属内容种类::类属真值问) {
+            const auto& 知道 = std::get<新内容算子>(认知类属->知道项->内容);
+            真值询问项 = 知道.内容引用组.front();
+        }
         const auto 指称JSON=[&](const 新表达指称& 指称) -> std::string {
             if (const auto* 绑定=std::get_if<新绑定指称>(&指称))
                 return "{\"kind\":\"bound\",\"category\":"+控制计数(static_cast<std::uint64_t>(绑定->类别))
@@ -1702,6 +1708,10 @@ public:
                 const auto 类型 = 算子->种类 == 新内容算子种类::条件 ? "condition" : "negation";
                 内容="\"kind\":"+字符串(类型)+",\"items\":"+子项+"]";
                 if (!项.所用知识组.empty()) 内容+=",\"knowledge\":"+控制编码(项.所用知识组.front());
+            } else if (真值询问项 == 项.编号) {
+                const auto& 询问 = std::get<新内容算子>(项.内容);
+                内容 = "\"kind\":\"truthQuestion\",\"items\":[" + 控制计数(询问.内容引用组.front()) + "]";
+                if (!项.所用知识组.empty()) 内容 += ",\"knowledge\":" + 控制编码(项.所用知识组.front());
             } else if (const auto* 原文=std::get_if<新原始语言材料引用>(&项.内容)) {
                 内容="\"kind\":\"quotation\",\"range\":"+控制编码(原文->范围节点);
             }
@@ -1726,6 +1736,15 @@ public:
 
     std::string 理解预览读回JSON(新理解预览独立读回证据 证据) {
         auto& 网 = 证据.含义网;
+        const auto& 来源 = 证据.来源;
+        const auto 来源JSON = "{\"source\":{\"message\":"+控制编码(来源.接收消息节点)+",\"meaning\":"+控制编码(证据.原含义)
+            +",\"material\":"+控制编码(证据.原正文材料)+",\"start\":"+控制计数(来源.原文起点)
+            +",\"end\":"+控制计数(来源.原文终点)+",\"speaker\":"+控制编码(证据.原说话者)
+            +",\"recipient\":"+控制编码(证据.原受话者)+",\"mode\":"+控制编码(证据.原全文模式)+"}";
+        const auto 模式JSON = ",\"mode\":" + 控制编码(证据.理解模式);
+        if (读取认知内嵌类属(网) || 读取认知内嵌关系(网))
+            return 来源JSON + 模式JSON + ",\"meaning\":" + 接收候选含义JSON(std::move(网)) + "}";
+
         const auto 找项 = [&](std::int64_t 编号) {
             return std::ranges::find(网.内容项组,编号,&新含义内容项::编号);
         };
@@ -1758,12 +1777,7 @@ public:
             throw std::logic_error("bounded preview readback scope or holder invalid");
         const auto 实际理解者 = 理解者->节点;
         const auto 子句模式 = 内容->所用知识组.front();
-        const auto& 来源 = 证据.来源;
-        return "{\"source\":{\"message\":"+控制编码(来源.接收消息节点)+",\"meaning\":"+控制编码(证据.原含义)
-            +",\"material\":"+控制编码(证据.原正文材料)+",\"start\":"+控制计数(来源.原文起点)
-            +",\"end\":"+控制计数(来源.原文终点)+",\"speaker\":"+控制编码(证据.原说话者)
-            +",\"recipient\":"+控制编码(证据.原受话者)+",\"mode\":"+控制编码(证据.原全文模式)+"}"
-            +",\"understander\":"+控制编码(实际理解者)+",\"mode\":"+控制编码(证据.理解模式)
+        return 来源JSON+",\"understander\":"+控制编码(实际理解者)+模式JSON
             +",\"embeddedMode\":"+控制编码(子句模式)+",\"meaning\":"+接收候选含义JSON(std::move(网))+"}";
     }
 
@@ -1813,7 +1827,7 @@ public:
                 if (item.阶段 == 接收需求认知阶段::已保存场景信息 && 根 != 网.内容项组.end()
                     && (std::holds_alternative<新篇章组合>(根->内容)
                         || (算子 && 算子->种类 == 新内容算子种类::条件)
-                        || (认知类属 && 认知类属->内层形状 != 新认知类属内容种类::类属真值问)
+                        || 认知类属.has_value()
                         || 读取认知内嵌关系(网).has_value()))
                     正式陈述证据 = ",\"compoundStatement\":"+接收候选含义JSON(std::move(网));
                 else if (item.阶段 == 接收需求认知阶段::已保存场景信息
