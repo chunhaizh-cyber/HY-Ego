@@ -4075,7 +4075,14 @@ bool 核动作陈述模板(const 新语言含义网& 网, std::span<const 新语
         && 符合(动作.对象角色组.front().指称,K::领域对象引用,R::目标存在,C::存在);
 }
 
-std::optional<std::array<std::string_view,5>> 读取共享主体动作模板角色(const 新语言结构概念定义& 定义) {
+struct 共享主体动作形状 final {
+    新篇章组合种类 篇章;
+    std::array<新动作表达方式,2> 方式;
+    friend bool operator==(const 共享主体动作形状&, const 共享主体动作形状&) = default;
+};
+
+std::optional<std::array<std::string_view,5>> 读取共享主体动作模板角色(
+    const 新语言结构概念定义& 定义, std::optional<共享主体动作形状> 期望 = std::nullopt) {
     using R = 新语言知识参数角色;
     using K = 新语言知识角色种类;
     using C = 新语言知识角色类别;
@@ -4086,12 +4093,14 @@ std::optional<std::array<std::string_view,5>> 读取共享主体动作模板角�
         || 网.内容项组.size() != 3) return {};
     const auto 根 = std::ranges::find(网.内容项组,网.顶层项组.front().内容引用,&新含义内容项::编号);
     if (根 == 网.内容项组.end()) return {};
-    const auto 两叶 = 读取内联并列动作(网,*根);
+    const auto 两叶 = 读取内联共享主体动作(网,*根);
     if (!两叶) return {};
     const auto& [左,右] = *两叶;
     const auto& 第一动作 = *std::get<新事件含义单元>(左->内容).动作发生;
     const auto& 第二动作 = *std::get<新事件含义单元>(右->内容).动作发生;
     if (!std::holds_alternative<新模板局部指称>(*第一动作.主体)) return {};
+    const 共享主体动作形状 形状{std::get<新篇章组合>(根->内容).种类,{第一动作.方式,第二动作.方式}};
+    if (期望 && *期望 != 形状) return {};
     const std::array 指称{&*第一动作.主体,&第一动作.对象角色组.front().指称,&左->角色映射.front().指称,
         &第二动作.对象角色组.front().指称,&右->角色映射.front().指称};
     const std::array 参数{R::主体,R::目标存在,R::动作概念,R::目标存在,R::动作概念};
@@ -10890,6 +10899,7 @@ struct 接收共享主体归类端 final {
 };
 
 struct 接收共享主体动作端 final {
+    共享主体动作形状 形状;
     稳定编码 主体;
     std::array<稳定编码,2> 动作, 作用目标;
     std::array<新含义原文范围,5> 原文范围;
@@ -11019,7 +11029,7 @@ std::optional<std::vector<接收语言陈述项>> 解码接收语言陈述网(co
                 if (直接引用次数.at(叶->编号) != 1 || !内部项.insert(叶->编号).second) return {};
             内联归类组.emplace(项.编号,*叶组);
         }
-        if (const auto 叶组 = 读取内联并列动作(网,项)) {
+        if (const auto 叶组 = 读取内联共享主体动作(网,项)) {
             for (const auto* 叶 : *叶组)
                 if (直接引用次数.at(叶->编号) != 1 || !内部项.insert(叶->编号).second) return {};
             内联动作组.emplace(项.编号,*叶组);
@@ -11164,7 +11174,8 @@ std::optional<std::vector<接收语言陈述项>> 解码接收语言陈述网(co
                 const auto* 第一目标 = std::get_if<新绑定指称>(&第一动作.对象角色组.front().指称);
                 const auto* 第二目标 = std::get_if<新绑定指称>(&第二动作.对象角色组.front().指称);
                 if (!主体 || !第一目标 || !第二目标) return {};
-                结果.push_back({模式,接收共享主体动作端{主体->节点,{第一动作.动作概念,第二动作.动作概念},
+                const 共享主体动作形状 形状{篇章->种类,{第一动作.方式,第二动作.方式}};
+                结果.push_back({模式,接收共享主体动作端{形状,主体->节点,{第一动作.动作概念,第二动作.动作概念},
                     {第一目标->节点,第二目标->节点},范围,本文},项.编号});
                 continue;
             }
@@ -11503,7 +11514,7 @@ std::optional<std::array<std::string,3>> 读取接收共享主体归类词面(
 std::optional<std::array<std::string,5>> 读取接收共享主体动作词面(const 接收共享主体动作端& 端,
     const 新语言结构概念定义& 定义, const 新语言表达模式信息& 模式, const std::string& 原文, bool 全文) {
     using W = 新语言表达组成种类;
-    const auto 局部角色 = 读取共享主体动作模板角色(定义);
+    const auto 局部角色 = 读取共享主体动作模板角色(定义,端.形状);
     if (!局部角色 || 模式.可执行语法.size() != 局部角色->size()
         || 模式.定义.适用语法编号组.size() != 5 || 模式.定义.组成项组.empty()) return {};
     const auto& 末项 = 模式.定义.组成项组.back();
@@ -13409,7 +13420,7 @@ namespace {
             return (事件 && 事件->动作发生) || 读取未限定状态变化(项)
                 || (篇章 && 篇章->种类 == 新篇章组合种类::文本顺序)
                 || (项.所用知识组.size() == 1 && 读取否定归类子项(网,项))
-                || 读取内联并列归类(网,项).has_value() || 读取内联并列动作(网,项).has_value()
+                || 读取内联并列归类(网,项).has_value() || 读取内联共享主体动作(网,项).has_value()
                 || 读取内联转折否定归类(网,项).has_value()
                 || 是普通双子句篇章(网,项)
                 || (网.顶层项组.front().表达用途 == 新表达用途::陈述 && 是双分支条件算子(项));

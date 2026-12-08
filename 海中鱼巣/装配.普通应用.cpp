@@ -1798,7 +1798,7 @@ public:
         const auto* 篇章 = 内容 == 网.内容项组.end() ? nullptr : std::get_if<新篇章组合>(&内容->内容);
         const auto* 变化 = 内容 == 网.内容项组.end() ? nullptr : 读取未限定状态变化(*内容);
         const bool 条件含共享动作 = 内容 != 网.内容项组.end() && 是双分支条件算子(*内容)
-            && std::ranges::any_of(网.内容项组,[&](const auto& 项) { return 读取内联并列动作(网,项).has_value(); });
+            && std::ranges::any_of(网.内容项组,[&](const auto& 项) { return 读取内联共享主体动作(网,项).has_value(); });
         const auto* 内层 = 内容 == 网.内容项组.end() ? nullptr : std::get_if<新内容算子>(&内容->内容);
         if (内层 && 内层->种类 == 新内容算子种类::否定 && 内层->内容引用组.size() == 1) {
             const auto 被否定项 = 找项(内层->内容引用组.front());
@@ -2992,7 +2992,7 @@ public:
                     });
             });
             const bool 含共享动作 = 根 && (std::holds_alternative<新篇章组合>(根->内容) || 是双分支条件算子(*根))
-                && std::ranges::any_of(原网.内容项组,[&](const auto& 项) { return 读取内联并列动作(原网,项).has_value(); });
+                && std::ranges::any_of(原网.内容项组,[&](const auto& 项) { return 读取内联共享主体动作(原网,项).has_value(); });
             const bool 含单动作 = 根 && (是单动作主张(原网,*根) || (是普通双子句篇章(原网,*根)
                 && std::ranges::any_of(原网.内容项组,[&](const auto& 项) { return 是单动作主张(原网,项); })));
             if (顶.表达用途 == 新表达用途::陈述 && 根 && (读取未限定状态变化(*根) || 含共享动作
