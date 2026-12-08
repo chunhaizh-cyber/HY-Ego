@@ -1190,6 +1190,12 @@ private:
         std::optional<新同窗需求主体来源> 首次主体来源 = std::nullopt,
         const std::optional<新场景后答首次来源>& 场景后答 = {}, const 基础只读预期& 后答预期 = {}) noexcept;
     新需求操作状态 确保目标特征实例承载内部(稳定编码) noexcept;
+    struct 正式参数承接读据 final {
+        std::optional<稳定编码> 仅身份父任务;
+        std::vector<基础联合节点快照> 分类保护;
+    };
+    特征需求引用读取结果 读取需求节点引用身份内部(
+        稳定编码, 正式参数承接读据*) const noexcept;
     // 向上送出：共享技术读取及旧采用链保留明确漂移/资源异常，不经旧工程包装。
     std::optional<新需求治理信息> 读取需求治理信息可抛内部(稳定编码,
         来源候选枚举保护批* 保护=nullptr,const 基础只读预期* = nullptr,

@@ -7414,6 +7414,7 @@ std::optional<先天需求范围种类> 识别先天需求范围(const 先天信
         if(!有效(D))return {S::信息不存在,{},{}};
         std::vector<基础联合节点快照> 保护=范围.身份->完整保护组;
         std::vector<基础联合节点快照> 解码保护;
+        正式参数承接读据 承接读据;
         新需求治理信息 需求;
         {
             std::lock_guard 锁(新需求互斥);
@@ -7431,7 +7432,7 @@ std::optional<先天需求范围种类> 识别先天需求范围(const 先天信
                 return 项.字段节点==节点类型字段&&值&&*值==需求节点类型;
             });
             if(类型==原D.结构.字段组.end())return {S::信息不存在,{},{}};
-            const auto 身份=读取需求节点引用身份(D);
+            const auto 身份=读取需求节点引用身份内部(D, &承接读据);
             if(身份.状态==特征概念规则状态::资源失败)throw std::bad_alloc{};
             if(身份.状态==特征概念规则状态::读取接口未装配)return {S::依赖未就绪,{},{}};
             if(身份.状态==特征概念规则状态::值不存在)return {S::信息不存在,{},{}};
@@ -7463,8 +7464,12 @@ std::optional<先天需求范围种类> 识别先天需求范围(const 先天信
             if(需求.执行域==新需求执行域::自我执行) {
                 // 只保护本需求明确引用的节点；不解析其它owner私有字段或伪造确认来源。
                 std::set<稳定编码> 引用组{需求树根节点};
-                for(const auto& 项:原D.结构.字段组)
-                    if(const auto* 引用=std::get_if<稳定编码>(&项.内容))引用组.insert(*引用);
+                for (const auto& 项 : 原D.结构.字段组) {
+                    const auto* 引用 = std::get_if<稳定编码>(&项.内容);
+                    if (!引用 || (项.字段节点 == 来源承接字段 && 承接读据.仅身份父任务 == *引用))
+                        continue;
+                    引用组.insert(*引用);
+                }
                 if(需求.父需求节点)引用组.insert(*需求.父需求节点);
                 const auto 引用=全局基础数据集.查询节点组完整结构({引用组.begin(),引用组.end()});
                 if(引用.状态==基础结构操作状态::资源失败)throw std::bad_alloc{};
@@ -7509,7 +7514,8 @@ std::optional<先天需求范围种类> 识别先天需求范围(const 先天信
         if(语义状态==新需求操作状态::尚未初始化
             ||语义状态==新需求操作状态::目标内容依赖未就绪)return {S::依赖未就绪,{},{}};
         要求需求物理(语义状态==新需求操作状态::已找到);
-        if (!并需求保护(保护, 解码保护)) return {S::前提已变化, {}, {}};
+        if (!并需求保护(保护, 解码保护) || !并需求保护(保护, 承接读据.分类保护))
+            return {S::前提已变化, {}, {}};
 
         return {S::已读取,std::move(输出),std::move(保护)};
     }catch(新需求目标定义核验状态 状态) {
@@ -10940,6 +10946,11 @@ std::optional<std::int64_t> 新_需求类::查询需求权重(
 }
 
 特征需求引用读取结果 新_需求类::读取需求节点引用身份(稳定编码 需求节点) const noexcept {
+    return 读取需求节点引用身份内部(需求节点, nullptr);
+}
+
+特征需求引用读取结果 新_需求类::读取需求节点引用身份内部(
+    稳定编码 需求节点, 正式参数承接读据* 承接读据) const noexcept {
     特征需求引用读取结果 结果;
     const auto 校验 = [&]() -> 特征概念规则状态 {
     try {
@@ -11034,9 +11045,45 @@ std::optional<std::int64_t> 新_需求类::查询需求权重(
                 return 特征概念规则状态::内部不一致;
             if((请求来源||新增目标||同源来源)&&(registered!=0||std::count_if(快照.入向字段组.begin(),快照.入向字段组.end(),[&](const auto& f){return f.字段节点==列表成员字段;})!=1))
                 return 特征概念规则状态::内部不一致;
+            if (承接读据 && 内容目标 && d.复合来源) {
+                using R = 特征概念规则状态;
+                const auto 来源节点 = 节点字段(复合分解来源字段);
+                const auto 来源快照 = std::ranges::find_if(结果.身份保护,
+                    [&](const auto& 项) { return 项.结构.节点.编码 == 来源节点; });
+                if (!形状正确 || 来源快照 == 结果.身份保护.end()) return R::内部不一致;
+                const auto 父任务 = d.复合来源->父任务节点;
+                const bool 另有取材 = std::ranges::any_of(来源快照->结构.字段组, [&](const auto& 项) {
+                    const auto* 引用 = std::get_if<稳定编码>(&项.内容);
+                    return 项.字段节点 != 复合父任务字段 && 引用 && *引用 == 父任务;
+                });
+                if (!另有取材) {
+                    std::vector<基础联合节点快照> 分类保护{快照, *来源快照};
+                    const auto 属于补问 = 需求属于补问需求(d,
+                        [&](稳定编码 原需求) -> std::optional<新需求执行域> {
+                            const auto 原需求快照 = 取得服务实例物理保护(原需求, 分类保护);
+                            需求物理游标 字段{原需求快照.结构, {}};
+                            if (字段.引用(节点类型字段, false) != 需求节点类型)
+                                return std::nullopt;
+                            const auto 执行域 = static_cast<新需求执行域>(*字段.数值(需求执行域字段));
+                            要求需求物理(执行域 == 新需求执行域::自我执行 || 执行域 == 新需求执行域::被认知);
+                            return 执行域;
+                        });
+                    if (属于补问.value_or(false)) {
+                        if (!并需求保护(结果.身份保护, 分类保护)) return R::前提已变化;
+                        // Q 与来源记录已核同父任务。原引用保证存在，任务所有者另行复核当前办理依据。
+                        承接读据->仅身份父任务 = 父任务;
+                        承接读据->分类保护 = std::move(分类保护);
+                    }
+                }
+            }
             std::set<稳定编码> references;
             if(新增目标){references.insert(需求树根节点);references.insert(d.完整目标->目标.新增成员来源见证->基准材料节点);}
-            for(const auto& f:字段组)if(const auto* ref=std::get_if<稳定编码>(&f.内容))references.insert(*ref);
+            for (const auto& 项 : 字段组) {
+                const auto* 引用 = std::get_if<稳定编码>(&项.内容);
+                if (!引用 || (承接读据 && 项.字段节点 == 来源承接字段 && 承接读据->仅身份父任务 == *引用))
+                    continue;
+                references.insert(*引用);
+            }
             const auto refs=全局基础数据集.查询节点组完整结构({references.begin(),references.end()});
             if(refs.状态==基础结构操作状态::资源失败)return 特征概念规则状态::资源失败;
             if(refs.状态!=基础结构操作状态::已完成||refs.节点组.size()!=references.size())return 特征概念规则状态::内部不一致;
