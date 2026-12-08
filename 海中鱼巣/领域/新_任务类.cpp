@@ -23456,6 +23456,36 @@ std::optional<新需求信息> 新_任务类::读取本次提议需求(稳定编
     稳定编码 T,std::optional<稳定编码> X,const 新任务本能采用材料* 固定,
     bool 允许执行,bool 部分,const std::shared_ptr<新方法内容核验上下文>& 上下文,bool 仅查找目标) const {
     新任务本次场景核验批 批;
+#ifdef HY_EGO_DEBUG_LOG_PARAM_BINDING_DETAIL
+    // 保存已得值，等 try 内原任务锁析构后才写诊断。
+    struct 准备失配观察 final {
+        稳定编码 T;
+        std::optional<稳定编码> X;
+        const wchar_t* 检查 = nullptr;
+        新补问同窗副本状态 同窗状态{};
+        std::optional<unsigned> 返回状态{};
+        ~准备失配观察() noexcept {
+            if (!检查 || !X) return;
+            海中鱼巣参数绑定诊断(L"动作前同窗准备首次失配 T=" << T.值 << L" X=" << X->值
+                << L" 检查=" << 检查 << L" 同窗副本状态=" << static_cast<unsigned>(同窗状态)
+                << (返回状态 ? L" 返回状态=" + std::to_wstring(*返回状态) : std::wstring{}));
+        }
+    } 观察{T,X};
+#endif
+    const auto 作废准备批 = [&]([[maybe_unused]] const wchar_t* 检查,
+        [[maybe_unused]] std::optional<unsigned> 返回状态 = std::nullopt) noexcept {
+#ifdef HY_EGO_DEBUG_LOG_PARAM_BINDING_DETAIL
+        const bool 首次失配 = 批.分支有效;
+#endif
+        批.分支有效 = false;
+#ifdef HY_EGO_DEBUG_LOG_PARAM_BINDING_DETAIL
+        if (首次失配 && X && 上下文 && 上下文->动作前同窗复核 && 批.补问同窗副本) {
+            观察.检查 = 检查;
+            观察.同窗状态 = 批.补问同窗副本->状态;
+            观察.返回状态 = 返回状态;
+        }
+#endif
+    };
     try {
     std::unique_lock 锁(新任务互斥);
     if(!上下文)throw std::logic_error("内容核验缺调用上下文");
@@ -23558,13 +23588,11 @@ std::optional<新需求信息> 新_任务类::读取本次提议需求(稳定编
                 auto 取材 = 端口->读取补问同窗副本(D->首次接收认知来源->键.接收消息节点);
                 if (取材.状态 == S::未装配) { 批.结构依赖未就绪 = true; return 批; }
                 if (取材.状态 == S::前提已变化) {
-                    记录动作前同窗复核失配(T, X, L"准备本次场景核验批", L"读取补问同窗副本返回前提已变化");
-                    批.分支有效 = false;
+                    作废准备批(L"读取补问同窗副本返回前提已变化",static_cast<unsigned>(取材.状态));
                     return 批;
                 }
                 if (!合并需求结果保护(批.保护, 取材.完整保护)) {
-                    记录动作前同窗复核失配(T, X, L"准备本次场景核验批", L"合并同窗完整保护");
-                    批.分支有效 = false;
+                    作废准备批(L"合并同窗完整保护",static_cast<unsigned>(取材.状态));
                     return 批;
                 }
                 批.补问同窗副本 = std::move(取材);
@@ -23587,7 +23615,9 @@ std::optional<新需求信息> 新_任务类::读取本次提议需求(稳定编
         case L::未找到:break;
         case L::资源失败:throw std::bad_alloc{};
         case L::前提已变化:
-        case L::材料未就绪:批.分支有效=false;return 批;
+        case L::材料未就绪:
+            作废准备批(L"读取语言目标范围",static_cast<unsigned>(读取.状态));
+            return 批;
         case L::未初始化:批.结构依赖未就绪=true;return 批;
         default:throw std::logic_error("formal language target range lookup failed");
         }
@@ -23616,7 +23646,10 @@ std::optional<新需求信息> 新_任务类::读取本次提议需求(稳定编
         for(const auto& p:方法.参数规格组)if(p.有序规格&&p.有序规格->信息类型==新方法参数信息类型::存在) {
             const auto& 规格=*p.有序规格;
             const auto 定义=存在概念服务_.读取正式结构概念保护(规格.范围概念节点);
-            if(定义.状态==正式结构操作状态::前提已变化){批.分支有效=false;return 批;}
+            if(定义.状态==正式结构操作状态::前提已变化){
+                作废准备批(L"读取正式参数结构定义",static_cast<unsigned>(定义.状态));
+                return 批;
+            }
             if(定义.状态!=正式结构操作状态::已读取||!定义.信息
                 ||!std::holds_alternative<信息结构概念定义>(定义.信息->定义))continue;
             新任务本次场景核验批::正式参数项 q;q.方法=方法.节点;q.范围=规格.范围概念节点;q.位置=规格.序号;
@@ -23648,7 +23681,10 @@ std::optional<新需求信息> 新_任务类::读取本次提议需求(稳定编
                 批.正式参数组.push_back(std::move(q));
                 continue;
             }
-            if(!批.仅读取当前&&!合并需求结果保护(批.保护,定义.完整保护组)){批.分支有效=false;return 批;}
+            if(!批.仅读取当前&&!合并需求结果保护(批.保护,定义.完整保护组)){
+                作废准备批(L"合并正式参数结构定义保护",static_cast<unsigned>(定义.状态));
+                return 批;
+            }
             if(q.是语言范围) {
                 if(批.固定采用 && 批.固定采用->来源方法节点==方法.节点) {
                     if(const auto* 对应=内容参数绑定(批.固定采用->参数绑定组,规格.序号,规格.信息类型))
@@ -23669,7 +23705,10 @@ std::optional<新需求信息> 新_任务类::读取本次提议需求(稳定编
                 auto r=q.是语言范围 ? 语言分界结果读取_->读取分界参数保护(*q.指定信息,C)
                     : 需求服务_.读取正式信息参数保护(*q.指定信息,C);
                 if(r.状态==正式信息参数读取状态::资源失败)throw std::bad_alloc{};
-                if(r.状态==正式信息参数读取状态::前提已变化||(!批.仅读取当前&&!合并需求结果保护(批.保护,r.完整保护组)))批.分支有效=false;
+                if(r.状态==正式信息参数读取状态::前提已变化)
+                    作废准备批(L"读取正式信息参数",static_cast<unsigned>(r.状态));
+                else if(!批.仅读取当前&&!合并需求结果保护(批.保护,r.完整保护组))
+                    作废准备批(L"合并正式信息参数保护",static_cast<unsigned>(r.状态));
                 return r;
             };
             q.读取=读(q.范围);
@@ -23687,7 +23726,10 @@ std::optional<新需求信息> 新_任务类::读取本次提议需求(稳定编
             if(!根)throw std::logic_error("E+FT声明类型根不可读");
             if(std::any_of(批.附属声明组.begin(),批.附属声明组.end(),[&](const auto& x){return x.方法==方法.节点&&x.分支==支&&x.位置==项.参数序号&&x.特征类型根==*根;}))return;
             auto 声明=方法服务_.读取存在参数特征声明(方法.节点,支,项.参数序号,*根);
-            if(声明.状态==新方法参数特征读取状态::定义前提已变化){批.分支有效=false;return;}
+            if(声明.状态==新方法参数特征读取状态::定义前提已变化){
+                作废准备批(L"读取存在参数附属特征声明",static_cast<unsigned>(声明.状态));
+                return;
+            }
             if(声明.状态!=新方法参数特征读取状态::已读取||!声明.特征定义)
                 throw std::logic_error("正式E+FT条件结果缺少原方法声明 M="
                     +std::to_string(方法.节点.值)+" B="+std::to_string(支 ? 支->值 : 0)
@@ -23717,10 +23759,14 @@ std::optional<新需求信息> 新_任务类::读取本次提议需求(稳定编
     for(const auto& [M,支]:批.分支定义组){
         auto 投影=方法服务_.读取执行分支必要条件(M,支.节点);
         if (批.仅读取当前 && 投影.状态 != 新方法执行分支读取状态::已读取) {
-            if (投影.状态 == 新方法执行分支读取状态::前提已变化) 批.分支有效=false;
+            if (投影.状态 == 新方法执行分支读取状态::前提已变化)
+                作废准备批(L"读取当前执行分支投影",static_cast<unsigned>(投影.状态));
             else 批.业务材料未形成=true;
-        } else if (投影.状态!=新方法执行分支读取状态::已读取
-            || (!批.仅读取当前 && 投影.分支!=std::optional<新方法执行分支信息>{支})) 批.分支有效=false;
+        } else if (投影.状态 != 新方法执行分支读取状态::已读取) {
+            作废准备批(L"读取执行分支投影",static_cast<unsigned>(投影.状态));
+        } else if (!批.仅读取当前 && 投影.分支 != std::optional<新方法执行分支信息>{支}) {
+            作废准备批(L"执行分支投影与原定义核同",static_cast<unsigned>(投影.状态));
+        }
         批.分支投影组.push_back(std::move(投影));
     }
     锁.lock();
@@ -23730,17 +23776,26 @@ std::optional<新需求信息> 新_任务类::读取本次提议需求(稳定编
         if (当前任务->需求节点!=批.任务->需求节点
             ||当前任务->方法执行组织节点!=批.任务->方法执行组织节点
             ||当前任务->当前候选方法材料节点!=批.任务->当前候选方法材料节点) {
-            批.分支有效=false; return 批;
+            作废准备批(L"回锁核同当前任务字段");
+            return 批;
         }
-    } else if(批.任务!=获取任务(T)||!需求服务_.提议需求值相同(批.需求,需求服务_.获取需求(批.任务->需求节点),取得提议源(上下文))
-        ||(批.组织&&批.组织!=读取任务方法执行组织(T).组织)
-        ||(X&&批.执行!=获取执行实例(*X))){批.分支有效=false;return 批;}
+    } else {
+        const wchar_t* 检查 = nullptr;
+        if(批.任务!=获取任务(T)) 检查 = L"回锁核同任务";
+        else if(!需求服务_.提议需求值相同(批.需求,需求服务_.获取需求(批.任务->需求节点),取得提议源(上下文)))
+            检查 = L"回锁核同需求";
+        else if(批.组织&&批.组织!=读取任务方法执行组织(T).组织) 检查 = L"回锁核同方法执行组织";
+        else if(X&&批.执行!=获取执行实例(*X)) 检查 = L"回锁核同执行实例";
+        if (检查) {
+            作废准备批(检查);
+            return 批;
+        }
+    }
     // 锁外采集（正式参数、E+FT附属声明、分支投影）任一处判定前提已变化时，本批已作废：
     // 附属声明组可能缺项，纯筹办会把缺项误当工程故障；直接交调用者按核同失败重读。
     if(!批.分支有效||批.业务材料未形成)return 批;
     if (const auto* 失配 = 读取补问同窗取材失配项(批.补问同窗副本)) {
-        记录动作前同窗复核失配(T, X, L"准备本次场景核验批", 失配);
-        批.分支有效 = false;
+        作废准备批(失配);
         return 批;
     }
     // 内部只用已捕获完整方法值采集绑定和缺项，不发表任何事实。
@@ -23937,10 +23992,16 @@ std::optional<新需求信息> 新_任务类::读取本次提议需求(稳定编
     for(const auto& 项:联合.节点组){if(!项.快照)throw std::logic_error("场景核验保护节点缺失");批.保护.push_back(*项.快照);}
     return 批;
     } catch(新需求目标定义核验状态 s){
-        if(s==新需求目标定义核验状态::依赖未就绪){批.结构依赖未就绪=true;批.分支有效=false;批.已读取=true;return 批;}
+        if(s==新需求目标定义核验状态::依赖未就绪){
+            批.结构依赖未就绪=true;
+            作废准备批(L"目标定义核验依赖未就绪",static_cast<unsigned>(s));
+            批.已读取=true;
+            return 批;
+        }
         if(s!=新需求目标定义核验状态::前提已变化)throw;
         批.内容核验上下文->需要重读=true;
-        批.分支有效=false;return 批;
+        作废准备批(L"目标定义核验前提已变化",static_cast<unsigned>(s));
+        return 批;
     } catch(const std::bad_alloc&){throw;}
     catch(const std::length_error&){throw;}
     catch(const std::exception& 异常) {
