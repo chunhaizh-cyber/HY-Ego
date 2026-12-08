@@ -71,15 +71,4 @@ std::string 读取语言场景原文范围(const 原文映射&, 解释原文范�
     const 新_词类&, const 概念_名称关系类&, const 概念_存在类&, const 概念_特征类&);
 读取状态 核验语言场景命名来源(const 原文映射&, const std::vector<命名来源项>&,
     稳定编码, const 新_词类&, const 概念_名称关系类&);
-bool 是S01结构(const 新语言知识信息& 知识);
-bool 是双概念引用角色组(const 新语言知识目标描述& 目标);
-bool 是S09结构(const 新语言知识信息& 知识, 稳定编码 语言节点);
-bool 是S01知识(const 新语言知识信息&, 稳定编码);
-struct S01只读结果 final {
-    语言场景归类输入状态 状态;
-    std::vector<语言场景归类候选> 完整候选组;
-    std::vector<语言特征概念读取依据> 特征概念依据组;
-    std::vector<语言词面查询依据> 词面查询依据组;
-    std::vector<语言名称候选读取依据> 名称候选依据组;
-};
 } // namespace 海中鱼巣::语言场景转换内部
