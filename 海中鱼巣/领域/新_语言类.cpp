@@ -4863,14 +4863,21 @@ void 核模式语法已加锁(知识读取现场& s, 稳定编码 language,
         const auto& 顶 = 网.顶层项组.front();
         const auto 根 = std::ranges::find(网.内容项组,顶.内容引用,&新含义内容项::编号);
         const auto* 篇章 = 根 == 网.内容项组.end() ? nullptr : std::get_if<新篇章组合>(&根->内容);
-        if (!篇章 || 顶.表达用途 != 新表达用途::陈述) {
-            s.拒绝("子项适用条件要求正式篇章根"); return;
+        const auto* 条件 = 根 != 网.内容项组.end() && 是双分支条件算子(*根)
+            ? std::get_if<新内容算子>(&根->内容) : nullptr;
+        const bool 仅子模式约束 = std::ranges::all_of(约束组,[](const auto& 约束) {
+            return std::holds_alternative<新语法角色出现数约束>(约束)
+                || std::holds_alternative<新语法子项模式约束>(约束);
+        });
+        if ((!篇章 && (!条件 || !仅子模式约束)) || 顶.表达用途 != 新表达用途::陈述) {
+            s.拒绝("子项适用条件要求正式篇章根或带直接子句模式约束的双分支条件根"); return;
         }
+        const auto& 直接子项组 = 篇章 ? 篇章->有序子项组 : 条件->内容引用组;
         const auto 核验子项角色 = [&](const std::string& 角色名) {
             const auto 角色 = std::ranges::find(结构.含义角色组,角色名,&新语言结构含义角色::局部编号);
             if (角色 == 结构.含义角色组.end() || 角色->可选 || 角色->种类 != 新语言知识角色种类::子含义引用
                 || 角色->允许类别组 != std::vector{新语言知识角色类别::子含义}) return false;
-            const auto 子槽数 = std::ranges::count_if(篇章->有序子项组,[&](auto 编号) {
+            const auto 子槽数 = std::ranges::count_if(直接子项组,[&](auto 编号) {
                 const auto 子项 = std::ranges::find(网.内容项组,编号,&新含义内容项::编号);
                 const auto* 槽 = 子项 == 网.内容项组.end() ? nullptr : std::get_if<新模板子含义槽>(&子项->内容);
                 return 槽 && 槽->局部角色 == 角色名;
