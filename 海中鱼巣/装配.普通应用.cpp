@@ -1665,10 +1665,12 @@ public:
                 if (!项.所用知识组.empty()) 内容+=",\"knowledge\":"+控制编码(项.所用知识组.front());
             } else if (const auto* 算子=std::get_if<新内容算子>(&项.内容);
                 算子 && 算子->种类 == 新内容算子种类::态度
-                && (算子->态度种类 == 新态度种类::需要 || 算子->态度种类 == 新态度种类::理解)
+                && (算子->态度种类 == 新态度种类::需要 || 算子->态度种类 == 新态度种类::理解
+                    || 算子->态度种类 == 新态度种类::知道)
                 && 算子->内容引用组.size() == 1 && 算子->角色组.size() == 1
                 && 算子->角色组.front().名称 == "持有者") {
-                const auto 类型 = 算子->态度种类 == 新态度种类::理解 ? "understanding" : "need";
+                const auto 类型 = 算子->态度种类 == 新态度种类::理解 ? "understanding"
+                    : 算子->态度种类 == 新态度种类::知道 ? "knowing" : "need";
                 内容="\"kind\":"+字符串(类型)+",\"holder\":"+指称JSON(算子->角色组.front().指称)
                     +",\"items\":["+控制计数(算子->内容引用组.front())+"]";
                 if (!项.所用知识组.empty()) 内容+=",\"knowledge\":"+控制编码(项.所用知识组.front());
@@ -1700,6 +1702,8 @@ public:
                 const auto 类型 = 算子->种类 == 新内容算子种类::条件 ? "condition" : "negation";
                 内容="\"kind\":"+字符串(类型)+",\"items\":"+子项+"]";
                 if (!项.所用知识组.empty()) 内容+=",\"knowledge\":"+控制编码(项.所用知识组.front());
+            } else if (const auto* 原文=std::get_if<新原始语言材料引用>(&项.内容)) {
+                内容="\"kind\":\"quotation\",\"range\":"+控制编码(原文->范围节点);
             }
             if (内容组.size()!=1) 内容组+=',';
             内容组+="{\"id\":"+控制计数(项.编号);
@@ -1733,8 +1737,24 @@ public:
         const auto* 理解者 = std::get_if<新绑定指称>(&态度->角色组.front().指称);
         const auto 内容 = 找项(态度->内容引用组.front());
         const auto* 篇章 = 内容 == 网.内容项组.end() ? nullptr : std::get_if<新篇章组合>(&内容->内容);
+        const auto* 内层 = 内容 == 网.内容项组.end() ? nullptr : std::get_if<新内容算子>(&内容->内容);
+        if (内层 && 内层->种类 == 新内容算子种类::否定 && 内层->内容引用组.size() == 1) {
+            const auto 被否定项 = 找项(内层->内容引用组.front());
+            内层 = 被否定项 == 网.内容项组.end() ? nullptr : std::get_if<新内容算子>(&被否定项->内容);
+        }
+        const auto* 知态持有者 = 内层 && 内层->种类 == 新内容算子种类::态度
+            && 内层->态度种类 == 新态度种类::知道 && 内层->角色组.size() == 1
+            && 内层->角色组.front().名称 == "持有者"
+            ? std::get_if<新绑定指称>(&内层->角色组.front().指称) : nullptr;
+        const bool 知态引文 = 知态持有者 && 知态持有者->类别 == 新指称类别::存在
+            && 知态持有者->节点 == 证据.原说话者 && 内层->内容引用组.size() == 1
+            && [&] {
+                const auto 项 = 找项(内层->内容引用组.front());
+                return 项 != 网.内容项组.end() && std::holds_alternative<新原始语言材料引用>(项->内容)
+                    && 项->原文范围组.size() == 1;
+            }();
         if (!理解者 || 理解者->类别 != 新指称类别::存在 || 理解者->节点 != 证据.原受话者
-            || !篇章 || 内容->所用知识组.size() != 1)
+            || (!篇章 && !知态引文) || 内容->所用知识组.size() != 1)
             throw std::logic_error("bounded preview readback scope or holder invalid");
         const auto 实际理解者 = 理解者->节点;
         const auto 子句模式 = 内容->所用知识组.front();
