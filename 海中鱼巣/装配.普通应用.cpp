@@ -7254,6 +7254,19 @@ static 新语言分界工程状态 初始化普通应用前置来源(新_语言�
         if (!目标域字段.类型根 || !取值登记.身份 || 取值读回.身份 != 取值登记.身份)
             throw std::logic_error("formal question relation or target-domain definition unavailable");
         using 关系状态 = 统一关系状态;
+        auto 组成登记 = 关系登记.登记存在直接组成关系定义(自然语言组织根节点);
+        if (组成登记.状态 == 关系状态::前提已变化)
+            组成登记 = 关系登记.登记存在直接组成关系定义(自然语言组织根节点);
+        if ((组成登记.状态 != 关系状态::已建立 && 组成登记.状态 != 关系状态::已复用) || !组成登记.身份)
+            throw std::logic_error("formal direct composition relation registration failed");
+        const auto 组成读回 = 关系登记.读取关系定义(*组成登记.身份);
+        if (组成读回.状态 != 关系状态::已读取 || 组成读回.读据.empty() || 组成读回.闭包.size() != 1)
+            throw std::logic_error("formal direct composition relation readback unavailable");
+        const auto& 组成项 = 组成读回.闭包.front();
+        const auto* 组成定义 = std::get_if<统一关系基础体>(&组成项.定义.体);
+        if (组成项.身份 != *组成登记.身份 || 组成项.输入位 != 0 || 组成项.输出位 != 1
+            || !组成定义 || 组成定义->选择器 != 统一关系选择器::存在直接组成)
+            throw std::logic_error("formal direct composition relation readback differs");
         auto 答复登记 = 关系登记.登记语言问题实际答复关系定义(自然语言组织根节点);
         if (答复登记.状态 == 关系状态::前提已变化)
             答复登记 = 关系登记.登记语言问题实际答复关系定义(自然语言组织根节点);

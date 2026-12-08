@@ -837,6 +837,7 @@ void 核读据(const std::vector<基础联合节点快照>& 读据) {
 
 namespace {
 constexpr std::string_view 特征取值自键 = "HY-Ego/7280/统一关系/定义/存在当前特征唯一取值";
+constexpr std::string_view 直接组成自键 = "HY-Ego/7280/统一关系/定义/直接组成";
 constexpr std::string_view 问题实际答复自键 = "HY-Ego/7280/统一关系/定义/语言问题实际答复";
 
 统一关系定义 问题实际答复定义() {
@@ -896,6 +897,31 @@ constexpr std::string_view 问题实际答复自键 = "HY-Ego/7280/统一关系/
     catch (const std::bad_alloc&) { return {RS::资源失败}; }
     catch (const std::length_error&) { return {RS::资源失败}; }
     catch (...) { return {RS::结构不一致}; }
+}
+
+统一关系登记结果 关系概念类::登记存在直接组成关系定义(稳定编码 组织根) const noexcept {
+    using V = 统一关系可见性;
+    try {
+        std::lock_guard 锁(互斥_);
+        const auto 登记 = 登记隔离关系定义(组织根, {
+            {{0, 信息类型::存在, V::对外, 1, 1}, {1, 信息类型::存在, V::对外, 0, -1}},
+            统一关系基础体{选择器::存在直接组成, 0, 1}
+        }, 直接组成自键);
+        if (登记.状态 != RS::已建立 && 登记.状态 != RS::已复用) return 登记;
+        需(登记.身份.has_value());
+        关系结构读取 读;
+        if (读.自键(直接组成自键) != 登记.身份) return {RS::定义冲突};
+        核读据(读.读据());
+        return 登记;
+    } catch (RS 状态) {
+        return {状态};
+    } catch (const std::bad_alloc&) {
+        return {RS::资源失败};
+    } catch (const std::length_error&) {
+        return {RS::资源失败};
+    } catch (...) {
+        return {RS::结构不一致};
+    }
 }
 
 统一关系登记结果 关系概念类::登记语言问题实际答复关系定义(稳定编码 组织根) const noexcept {
