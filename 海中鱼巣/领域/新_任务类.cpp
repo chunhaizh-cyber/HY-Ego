@@ -31965,6 +31965,10 @@ std::optional<新任务完成结算信息>
                     ? 新任务治理承接状态::资源失败 : 新任务治理承接状态::任务操作未完成;HY_条件承接未完成诊断(__LINE__);
                 return 结果;
             }
+        } else if (域->材料类型 == 特征概念材料物理类型::存在节点引用
+            && std::holds_alternative<特征概念存在引用值域>(域->值域)) {
+            const auto* 引用 = std::get_if<稳定编码>(&*当前特征->当前值);
+            if (!引用 || !有效(*引用)) return 结果;
         } else if (域->材料类型!=特征概念材料物理类型::信息节点引用
             && !std::holds_alternative<特征概念概念集合值域>(域->值域)
             && !std::holds_alternative<std::int64_t>(*当前特征->当前值)) return 结果;
