@@ -4075,6 +4075,41 @@ bool 核动作陈述模板(const 新语言含义网& 网, std::span<const 新语
         && 符合(动作.对象角色组.front().指称,K::领域对象引用,R::目标存在,C::存在);
 }
 
+std::optional<std::array<std::string_view,5>> 读取共享主体动作模板角色(const 新语言结构概念定义& 定义) {
+    using R = 新语言知识参数角色;
+    using K = 新语言知识角色种类;
+    using C = 新语言知识角色类别;
+    if (定义.种类 != 新语言结构信息种类::复合含义 || 定义.细目 != 新语言结构目的细目::陈述
+        || !定义.含义网模板 || 定义.含义角色组.size() != 5) return {};
+    const auto& 网 = *定义.含义网模板;
+    if (网.顶层项组.size() != 1 || 网.顶层项组.front().表达用途 != 新表达用途::陈述
+        || 网.内容项组.size() != 3) return {};
+    const auto 根 = std::ranges::find(网.内容项组,网.顶层项组.front().内容引用,&新含义内容项::编号);
+    if (根 == 网.内容项组.end()) return {};
+    const auto 两叶 = 读取内联并列动作(网,*根);
+    if (!两叶) return {};
+    const auto& [左,右] = *两叶;
+    const auto& 第一动作 = *std::get<新事件含义单元>(左->内容).动作发生;
+    const auto& 第二动作 = *std::get<新事件含义单元>(右->内容).动作发生;
+    if (!std::holds_alternative<新模板局部指称>(*第一动作.主体)) return {};
+    const std::array 指称{&*第一动作.主体,&第一动作.对象角色组.front().指称,&左->角色映射.front().指称,
+        &第二动作.对象角色组.front().指称,&右->角色映射.front().指称};
+    const std::array 参数{R::主体,R::目标存在,R::动作概念,R::目标存在,R::动作概念};
+    const std::array 种类{K::领域对象引用,K::领域对象引用,K::概念引用,K::领域对象引用,K::概念引用};
+    const std::array 类别{C::存在,C::存在,C::动作概念,C::存在,C::动作概念};
+    std::array<std::string_view,5> 局部角色{};
+    std::set<std::string_view> 已见;
+    for (std::size_t i = 0; i < 指称.size(); ++i) {
+        const auto* 局部 = std::get_if<新模板局部指称>(指称[i]);
+        if (!局部 || !已见.insert(局部->局部角色).second) return {};
+        const auto 角色 = std::ranges::find(定义.含义角色组,局部->局部角色,&新语言结构含义角色::局部编号);
+        if (角色 == 定义.含义角色组.end() || 角色->可选 || 角色->参数角色 != 参数[i]
+            || 角色->种类 != 种类[i] || 角色->允许类别组 != std::vector{类别[i]}) return {};
+        局部角色[i] = 局部->局部角色;
+    }
+    return 局部角色;
+}
+
 bool 规范结构概念(新语言结构概念定义& d) {
     using 操作 = 新语言知识含义操作;
     using 种类 = 新语言结构信息种类;
@@ -4088,13 +4123,14 @@ bool 规范结构概念(新语言结构概念定义& d) {
     if (!模板 && (d.细目==新语言结构目的细目::选择问 || (!结构枚举合法(*d.操作, 9) && !身份自述)
         || (d.种类 == 种类::同一指认) != 身份自述
         || d.种类 == 种类::认知态度 || d.种类 == 种类::复合含义)) return false;
+    const bool 允许动作角色 = 动作陈述 || 读取共享主体动作模板角色(d).has_value();
     std::set<std::string> ids;
     for (auto& r : d.含义角色组) {
         if (!结构非空UTF8(r.局部编号) || !ids.insert(r.局部编号).second
             || !结构枚举合法(r.种类, 6)
             || (!结构枚举合法(r.参数角色, 14)
-                && !(动作陈述 && r.参数角色 == 新语言知识参数角色::动作概念))) return false;
-        const auto 类别末值 = 动作陈述 ? 新语言知识角色类别::动作概念
+                && !(允许动作角色 && r.参数角色 == 新语言知识参数角色::动作概念))) return false;
+        const auto 类别末值 = 允许动作角色 ? 新语言知识角色类别::动作概念
             : 模板 ? 新语言知识角色类别::特征实例 : 新语言知识角色类别::查询存在;
         for (auto c : r.允许类别组)
             if (!结构枚举合法(c, static_cast<int>(类别末值))) return false;
@@ -4111,7 +4147,7 @@ bool 规范结构概念(新语言结构概念定义& d) {
         }
         for (const auto& 项 : 网.内容项组) {
             if (!项.原文范围组.empty() || !项.所用知识组.empty()) return false;
-            if (!动作陈述 && 查找动作概念模板槽(项.角色映射) != 项.角色映射.end()) return false;
+            if (!允许动作角色 && 查找动作概念模板槽(项.角色映射) != 项.角色映射.end()) return false;
         }
         if (动作陈述)
             return d.细目 == 新语言结构目的细目::陈述 && 核动作陈述模板(网,d.含义角色组);
@@ -4287,8 +4323,9 @@ bool 规范模式含义映射(新语言表达模式定义& d) {
     using 种类 = 新语言结构信息种类;
     r.定义.种类 = s.枚举<种类>(id, 结构键::结构概念种类,
         static_cast<int>(format == 3 ? 种类::动作陈述 : 种类::复合含义));
-    const bool 动作陈述 = format == 3 && r.定义.种类 == 种类::动作陈述;
     r.定义.细目 = s.枚举<新语言结构目的细目>(id, 结构键::结构概念细目, 结构目的末值);
+    const bool 可读取动作角色 = format == 3 && (r.定义.种类 == 种类::动作陈述
+        || (r.定义.种类 == 种类::复合含义 && r.定义.细目 == 新语言结构目的细目::陈述));
     const auto 模板组 = s.字段(id, 知识键(结构键::结构概念含义网模板));
     const auto 操作组 = s.字段(id, 知识键(结构键::结构概念操作));
     if (format == 3) {
@@ -4319,9 +4356,9 @@ bool 规范模式含义映射(新语言表达模式定义& d) {
         role.局部编号 = s.原始值<std::string>(rid, 结构键::结构含义角色编号);
         role.种类 = s.枚举<新语言知识角色种类>(rid, 结构键::结构含义角色种类, 6);
         role.参数角色 = s.枚举<新语言知识参数角色>(rid, 结构键::结构含义角色参数,
-            动作陈述 ? static_cast<int>(新语言知识参数角色::动作概念) : 14);
+            可读取动作角色 ? static_cast<int>(新语言知识参数角色::动作概念) : 14);
         role.可选 = 读结构布尔(s, rid, 结构键::结构含义角色可选);
-        const auto 类别末值 = 动作陈述 ? 新语言知识角色类别::动作概念 : 新语言知识角色类别::特征实例;
+        const auto 类别末值 = 可读取动作角色 ? 新语言知识角色类别::动作概念 : 新语言知识角色类别::特征实例;
         for (auto v : s.原始值<std::vector<std::int64_t>>(rid, 结构键::结构含义角色类别组)) {
             if (v < 1 || v > static_cast<std::int64_t>(类别末值))
                 s.拒绝("结构角色类别越界");
@@ -11466,44 +11503,18 @@ std::optional<std::array<std::string,3>> 读取接收共享主体归类词面(
 std::optional<std::array<std::string,5>> 读取接收共享主体动作词面(const 接收共享主体动作端& 端,
     const 新语言结构概念定义& 定义, const 新语言表达模式信息& 模式, const std::string& 原文, bool 全文) {
     using W = 新语言表达组成种类;
-    using R = 新语言知识参数角色;
-    using K = 新语言知识角色种类;
-    using C = 新语言知识角色类别;
-    if (定义.种类 != 新语言结构信息种类::复合含义 || 定义.细目 != 新语言结构目的细目::陈述
-        || !定义.含义网模板 || 定义.含义角色组.size() != 5 || 模式.可执行语法.size() != 5
+    const auto 局部角色 = 读取共享主体动作模板角色(定义);
+    if (!局部角色 || 模式.可执行语法.size() != 局部角色->size()
         || 模式.定义.适用语法编号组.size() != 5 || 模式.定义.组成项组.empty()) return {};
     const auto& 末项 = 模式.定义.组成项组.back();
     if (全文 ? (末项.种类 != W::固定词面 || 末项.词面 != "。") : 末项.种类 != W::模式槽位) return {};
-    const auto& 网 = *定义.含义网模板;
-    if (网.顶层项组.size() != 1 || 网.顶层项组.front().表达用途 != 新表达用途::陈述
-        || 网.内容项组.size() != 3) return {};
-    const auto 根 = std::ranges::find(网.内容项组,网.顶层项组.front().内容引用,&新含义内容项::编号);
-    if (根 == 网.内容项组.end()) return {};
-    const auto 两叶 = 读取内联并列动作(网,*根);
-    if (!两叶) return {};
-    const auto& [左,右] = *两叶;
-    const auto& 第一动作 = *std::get<新事件含义单元>(左->内容).动作发生;
-    const auto& 第二动作 = *std::get<新事件含义单元>(右->内容).动作发生;
-    const std::array 指称{&*第一动作.主体,&第一动作.对象角色组.front().指称,&左->角色映射.front().指称,
-        &第二动作.对象角色组.front().指称,&右->角色映射.front().指称};
-    const std::array 参数{R::主体,R::目标存在,R::动作概念,R::目标存在,R::动作概念};
-    const std::array 种类{K::领域对象引用,K::领域对象引用,K::概念引用,K::领域对象引用,K::概念引用};
-    const std::array 类别{C::存在,C::存在,C::动作概念,C::存在,C::动作概念};
-    std::array<std::string_view,5> 局部角色;
-    std::set<std::string_view> 已见;
-    for (std::size_t i = 0; i < 指称.size(); ++i) {
-        const auto* 局部 = std::get_if<新模板局部指称>(指称[i]);
-        if (!局部 || !已见.insert(局部->局部角色).second) return {};
-        const auto 角色 = std::ranges::find(定义.含义角色组,局部->局部角色,&新语言结构含义角色::局部编号);
-        if (角色 == 定义.含义角色组.end() || 角色->可选 || 角色->参数角色 != 参数[i]
-            || 角色->种类 != 种类[i] || 角色->允许类别组 != std::vector{类别[i]}
-            || !std::ranges::any_of(模式.可执行语法,[&](const auto& 规则) {
-                const auto* 次数 = std::get_if<新语法角色出现数约束>(&规则);
-                return 次数 && 次数->局部角色 == 局部->局部角色 && 次数->最少 == 1 && 次数->最多 == 1;
-            })) return {};
-        局部角色[i] = 局部->局部角色;
+    for (const auto 角色 : *局部角色) {
+        if (!std::ranges::any_of(模式.可执行语法,[&](const auto& 规则) {
+            const auto* 次数 = std::get_if<新语法角色出现数约束>(&规则);
+            return 次数 && 次数->局部角色 == 角色 && 次数->最少 == 1 && 次数->最多 == 1;
+        })) return {};
     }
-    return 读取接收正式槽词面(端.原文范围,端.本文,局部角色,定义,模式.定义,原文);
+    return 读取接收正式槽词面(端.原文范围,端.本文,*局部角色,定义,模式.定义,原文);
 }
 
 std::optional<std::array<std::string,3>> 读取接收动作词面(const 接收动作端& 端,
