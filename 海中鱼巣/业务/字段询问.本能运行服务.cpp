@@ -60,6 +60,8 @@ struct 字段询问本能运行服务::实现 final {
     mutable std::size_t 活动=0;bool 已关闭=false;
     std::optional<新字段询问登记配置> 配置;
     std::map<稳定编码,稳定编码> 自建调用;
+    std::optional<新本能函数本次条件结果对> 准备并提交窗口表达(
+        const 方法参数场景&, const 字段询问本能运行服务&);
     struct 租约 final {
         const 实现& s;
         bool 已取得 = false;
@@ -290,10 +292,23 @@ namespace {
 }
 
 新本能函数本次条件结果对 字段询问本能运行服务::执行窗口表达(const 方法参数场景& 场景) {
+    auto& s = *实现_;
+    实现::租约 lease(s);
+    auto 结果 = s.准备并提交窗口表达(场景, *this);
+    // 空值只来自原问保存和输出提交以前的严格读据失配。
+    if (!结果 && !已请求停止())
+        结果 = s.准备并提交窗口表达(场景, *this);
+    if (结果) return std::move(*结果);
+    新本能函数本次条件结果对 未提交;
+    未提交.条件.执行分支节点 = 场景.执行分支节点();
+    return 未提交;
+}
+
+std::optional<新本能函数本次条件结果对> 字段询问本能运行服务::实现::准备并提交窗口表达(
+    const 方法参数场景& 场景, const 字段询问本能运行服务& 服务) {
     新本能函数本次条件结果对 结果;
     结果.条件.执行分支节点=场景.执行分支节点();
-    auto& s=*实现_;
-    实现::租约 lease(s);
+    auto& s=*this;
     const auto X=新_本能函数管理类::读取本次执行实例(场景);
     const auto* 窗口实参=场景.查询参数(1);
     if (!s.表达任务所有者 || !X || !窗口实参 || 窗口实参->信息类型!=新方法参数信息类型::存在)
@@ -379,11 +394,11 @@ namespace {
         结果.结果.状态=新本能函数执行状态::条件未具备;
         return 结果;
     }
-    if (已请求停止()) return 结果;
+    if (服务.已请求停止()) return 结果;
     using P=基础节点组追加状态;
     const auto 保护=全局基础数据集.核验联合节点预期(成文.完整保护);
     if (保护==P::资源失败) throw std::bad_alloc{};
-    if (保护==P::预期不符) return 结果;
+    if (保护==P::预期不符) return std::nullopt;
     要求(保护==P::已完成,"expression readback protection unavailable");
     const auto 当前执行=s.表达任务所有者->获取执行实例(*X);
     if (当前执行!=执行) return 结果;
