@@ -216,12 +216,6 @@ std::optional<新语言知识角色类别> 普通名称概念引用类别(
     return std::nullopt;
 }
 
-稳定编码 名称关系身份(const 语言名称候选读回& 候选) {
-    if (const auto* 普通 = std::get_if<普通名称候选读回>(&候选))
-        return 普通->名称关系.节点;
-    return std::get<指代名称关系信息>(候选).节点;
-}
-
 enum class 对象类名语义 : std::uint8_t {
     单一抽象概念, 多抽象概念, 尚有其它存在路线, 结构不一致
 };
