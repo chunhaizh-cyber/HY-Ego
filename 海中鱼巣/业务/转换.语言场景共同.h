@@ -21,11 +21,6 @@ struct 普通名称材料 final {
 };
 struct 名称读取结果 final { 读取状态 状态; std::vector<普通名称材料> 完整普通名称材料组; };
 bool 同一指代名称关系(const 指代名称关系信息& 左, const 指代名称关系信息& 右);
-bool 知识相同(const 新语言知识信息& 左, const 新语言知识信息& 右);
-bool 知识列表相同(const std::vector<新语言知识信息>& 左,
-    const std::vector<新语言知识信息>& 右);
-bool 特征概念关系相同(const 单特征概念关系结果& 左,
-    const 单特征概念关系结果& 右);
 bool 依据快照相同(const 基础联合节点快照&, const 基础联合节点快照&);
 bool 正式候选组相同(const std::vector<概念名称候选正式信息>&,
     const std::vector<概念名称候选正式信息>&);
