@@ -2966,8 +2966,20 @@ public:
             const auto& 原网 = 采用.网;
             const auto& 顶 = 原网.顶层项组.front();
             const auto* 根 = 读取认知内容项(原网,顶.内容引用);
+            const bool 含因果准确值 = std::ranges::any_of(原网.内容项组,[&](const auto& 项) {
+                const auto* 父 = std::get_if<新篇章组合>(&项.内容);
+                return 父 && 父->种类 == 新篇章组合种类::因果 && 是普通双子句篇章(原网,项)
+                    && std::ranges::any_of(父->有序子项组,[&](const auto 编号) {
+                        const auto* 叶 = 读取认知内容项(原网,编号);
+                        const auto* 关系 = 叶 ? std::get_if<新关系含义单元>(&叶->内容) : nullptr;
+                        const auto 外参 = 关系 ? 读取特征取值外参(*关系) : std::nullopt;
+                        const auto* 值 = 外参 ? std::get_if<新类型化表达值>(&外参->值->取值) : nullptr;
+                        return 值 && 有效(值->单位) && std::holds_alternative<std::int64_t>(值->准确值);
+                    });
+            });
             if (顶.表达用途 == 新表达用途::陈述 && 根 && (读取未限定状态变化(*根)
-                || (是普通双子句篇章(原网,*根) && std::ranges::any_of(原网.内容项组,读取未限定状态变化)))) {
+                || (是普通双子句篇章(原网,*根) && (含因果准确值
+                    || std::ranges::any_of(原网.内容项组,读取未限定状态变化))))) {
                 if (采用.来源 != 原消息键 || 采用.说话者 != 角色.信息->说话者
                     || 采用.受话者 != 角色.信息->受话者 || 采用.原文材料 != 消息->正文材料节点)
                     return {S::待采集};

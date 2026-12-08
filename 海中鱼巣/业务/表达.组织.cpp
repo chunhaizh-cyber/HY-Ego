@@ -882,9 +882,16 @@ std::vector<std::int64_t> 取字节对应标量(std::string_view 正文) {
         return {S::额度不足};
     }
 }
+static bool 是普通因果父模板(const 新语言含义网& 模板) {
+    const auto 根 = std::ranges::find(模板.内容项组,模板.顶层项组.front().内容引用,&新含义内容项::编号);
+    return 根 != 模板.内容项组.end() && 是普通双子句篇章(模板,*根)
+        && std::get<新篇章组合>(根->内容).种类 == 新篇章组合种类::因果;
+}
+
 正式含义文本解释结果 解释正式含义网文本(std::string_view 正文, std::span<const 正式含义模式视图> 模式组,
     const 正式文本角色读取& 读取角色, std::optional<稳定编码> 场景,
-    const 关系处理服务* 关系服务, std::stop_token 停止, std::int64_t 原文起点, bool 忽略横向间隔) {
+    const 关系处理服务* 关系服务, std::stop_token 停止, std::int64_t 原文起点, bool 忽略横向间隔,
+    const 正式嵌入叶候选解释& 解释嵌入叶) {
     using S = 表达模式匹配状态;
     using W = 新句号闭合句组文面;
     try {
@@ -903,6 +910,7 @@ std::vector<std::int64_t> 取字节对应标量(std::string_view 正文) {
         struct 区间结果 final {
             std::vector<模式候选> 文面候选;
             std::vector<正式含义文本候选> 含义候选;
+            std::optional<正式含义文本解释结果> 因果叶候选;
             S 未决 = S::已完成;
         };
         const 区间 全文{正文.size(),0};
@@ -921,6 +929,7 @@ std::vector<std::int64_t> 取字节对应标量(std::string_view 正文) {
             auto& 记录 = 结果.at(当前);
             for (const auto& 正式 : 模式组) {
                 if (停止.stop_requested()) return {S::停止};
+                if (正式.仅因果父槽) continue;
                 if (当前 == 全文 ? 正式.仅子句 : 正式.仅全文) continue;
                 const auto 匹配 = 匹配正式含义模式(正文.substr(起点,长度),正式,忽略横向间隔,停止);
                 if (匹配.状态 == S::语法未支持 || 匹配.状态 == S::含义未支持) {
@@ -1008,6 +1017,32 @@ std::vector<std::int64_t> 取字节对应标量(std::string_view 正文) {
                             for (const auto& 区间 : 区间组) {
                                 const auto& 子项 = 结果.at(区间);
                                 if (子项.未决 != S::已完成) 记录.未决 = 子项.未决;
+                            }
+                            if (解释嵌入叶 && !角色.可选 && 区间组.size() == 1
+                                && 是普通因果父模板(候选.正式->模板)) {
+                                const auto& 区间 = 区间组.front();
+                                auto& 缓存 = 结果.at(区间).因果叶候选;
+                                if (!缓存) {
+                                    const auto [子长度,子起点] = 区间;
+                                    缓存 = 解释嵌入叶(正文.substr(子起点,子长度),范围(区间).起始);
+                                    for (auto& 子 : 缓存->候选组) {
+                                        auto& 网 = 子.含义网;
+                                        if (网.所属语言场景 != 场景 || 网.顶层项组.size() != 1 || 网.内容项组.size() != 1
+                                            || 网.顶层项组.front().表达用途 != 新表达用途::陈述
+                                            || 网.顶层项组.front().内容引用 != 网.内容项组.front().编号
+                                            || !std::holds_alternative<新关系含义单元>(网.内容项组.front().内容)
+                                            || !网.内容项组.front().所用知识组.empty() || !有效(子.模式))
+                                            throw std::logic_error("formal causal leaf candidate invalid");
+                                        网.内容项组.front().所用知识组.push_back(子.模式);
+                                    }
+                                }
+                                if (缓存->状态 == S::语法未支持 || 缓存->状态 == S::含义未支持)
+                                    记录.未决 = 缓存->状态;
+                                else if (缓存->状态 != S::已完成) return {缓存->状态};
+                                for (const auto& 子 : 缓存->候选组) {
+                                    子候选.emplace(&子.含义网,&子);
+                                    材料组.push_back({新语言知识角色类别::子含义,std::cref(子.含义网),范围组});
+                                }
                             }
                             for (const auto& 首项 : 结果.at(区间组.front()).含义候选) {
                                 if (停止.stop_requested()) return {S::停止};
@@ -1561,6 +1596,13 @@ bool 正式选项语义等价(const 新语言含义网& 原问, std::int64_t 选
                         const auto 用途 = 算子 && 算子->态度种类 == 新态度种类::询问
                             ? 新表达用途::疑问 : 新表达用途::陈述;
                         文本组 = 自身(自身,{子->second,用途});
+                        if (!是普通因果父模板(正式.模板)) {
+                            std::erase_if(文本组,[&](const auto& 文本) {
+                                return std::ranges::any_of(模式组,[&](const auto& 模式) {
+                                    return 模式.仅因果父槽 && 模式.模式.节点 == 文本.模式;
+                                });
+                            });
+                        }
                         for (const auto& 规则 : 语法组) {
                             const auto* 模式 = std::get_if<新语法子项模式约束>(&规则);
                             if (模式 && 模式->子项角色 == 映射.含义角色局部编号)

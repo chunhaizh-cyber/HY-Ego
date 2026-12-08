@@ -63,6 +63,7 @@ struct 正式含义模式视图 final {
     bool 仅全文 = false;
     新句号闭合句组文面 句组文面 = 新句号闭合句组文面::非本类;
     bool 有界句组理解 = false;
+    bool 仅因果父槽 = false;
 };
 表达模式匹配结果 匹配正式含义模式(std::string_view, const 正式含义模式视图&,
     bool 忽略横向间隔, std::stop_token);
@@ -77,9 +78,11 @@ struct 正式含义文本解释结果 final {
 };
 using 正式文本角色读取 = std::function<std::optional<正式强类型角色取材>(
     const 新语言结构含义角色&, std::optional<std::string_view>, std::span<const 新含义原文范围>)>;
+using 正式嵌入叶候选解释 = std::function<正式含义文本解释结果(std::string_view, std::int64_t)>;
 正式含义文本解释结果 解释正式含义网文本(std::string_view, std::span<const 正式含义模式视图>,
     const 正式文本角色读取&, std::optional<稳定编码> 语言场景,
-    const 关系处理服务*, std::stop_token = {}, std::int64_t 原文起点 = 0, bool 忽略横向间隔 = false);
+    const 关系处理服务*, std::stop_token = {}, std::int64_t 原文起点 = 0, bool 忽略横向间隔 = false,
+    const 正式嵌入叶候选解释& 解释嵌入叶 = {});
 
 // 调用方持有已核验的全文模式及角色读据。待求类型、单位和作用域由每个实际匹配候选决定。
 正式含义文本解释结果 解释正式特征取值填项(std::string_view, const 正式含义模式视图&,
