@@ -3397,9 +3397,12 @@ std::optional<新语言范围原文信息> 读取预览认知原引文(
             const auto 原视图 = std::ranges::find_if(集.视图,[&](const auto& 视图) {
                 return 视图.模式.节点 == 项.所用知识组.front();
             });
-            if (原视图 != 集.视图.end() && std::ranges::any_of(原视图->模式.可执行语法,[](const auto& 规则) {
+            if (原视图 == 集.视图.end()) continue;
+            const auto 有子模式约束 = std::ranges::any_of(原视图->模式.可执行语法,[](const auto& 规则) {
                 return std::holds_alternative<新语法子项模式约束>(规则);
-            })) 原模式组.push_back({项.编号,原视图->模式.节点});
+            });
+            if (有子模式约束 || 是普通双子句篇章(网,项))
+                原模式组.push_back({项.编号,原视图->模式.节点});
         }
         if (!原模式组.empty()) {
             using U = 新语言含义采用状态;
