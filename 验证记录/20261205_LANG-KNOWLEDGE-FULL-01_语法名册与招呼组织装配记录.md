@@ -2730,3 +2730,10 @@ S0 对照主区和 15 个附加工作树，实际改动限于两个正式种子�
 复用隔离场 `web-20261209-071228512` 已有的语言所有者回执，为 `NL-GF-1-014.03` 补回「没有对 T 完成 A」两模式 `36370/47265`、`36370/47304` 与同次来源。原附有局部登记的定义数不变。本次未以已登记证据提升任何实际使用字段。 [原定义台账](20261205_LANG-KNOWLEDGE-FULL-01_逐项登记与使用核销.csv#L59) · [同场正式回执](/D:/TEMP/海中鱼巣/LANG-KNOWLEDGE-FULL-01/s3-raw-quote-coverage-v1181-20261209-070842875/ordinary-direction-20261209-071228380/web-20261209-071228512/slice-运行.log:920)
 
 默认 Release x64 增量生成通过，用时 4.51 秒，0 警告、0 错误。255 项实际构建输入前后核同，较上次只改语言种子。EXE 和 PDB 摘要相同。发布候选 498 个模式，含原主区 52 行在制的实际输入 500 个模式。源种子和部署种子 SHA-256 同为 `DD9022598C613D82F9D506AEC763018FDCDFEE89C28A0A9A65FA15E548D74731`。未启动应用或运行测试。新四项仍待正式登记、同源理解、实际成文及正文独读。无新增或修改生产函数和运行接口。 [生成日志](/D:/TEMP/海中鱼巣/LANG-KNOWLEDGE-FULL-01/s3-negative-completion-mei-v1183/Release-x64.log) · [构建身份](/D:/TEMP/海中鱼巣/LANG-KNOWLEDGE-FULL-01/s3-negative-completion-mei-v1183/构建身份.txt)
+
+
+### 两方面与递进追加的共享施事完成动作
+
+按 v1.184 §6.173 在 `49375c0a0` 追加「一方面……另一方面（也）……」与「不光／不仅……而且……」的四种共享施事文面，各有全文和嵌入两式。每项保留一个实写 S、两组分别有来源的 T/A、两项肯定完成和一处 GR-A03 依据。两方面并列采取同一主体的观察范围，递进使用实际连接词呈现后项追加。原例的模态、程度及不同施事沿各自范围。八新键和词槽签名在主区及词典工作树无重复。 [原计划](../计划/20261205_LANG-KNOWLEDGE-FULL-01_基础自然语言知识全量建设实施计划.md#6173-两方面与递进追加的共享施事完成动作) · [八模式静态读回](/D:/TEMP/海中鱼巣/LANG-KNOWLEDGE-FULL-01/s3-shared-actor-aspects-addition-v1184/静态读回.json)
+
+实际主工程默认 Release x64 增量生成用时 4.40 秒，0 警告、0 错误。255 项构建输入前后相同，与上一构建只差语言种子，原 EXE 和 PDB 摘要一致。发布种子 506 个模式，含主区原 52 行在制的实际种子 508 个。种子输入与部署 SHA-256 均为 `AEFD33DB9E2EDDC30F7527104E05E2B9FD875AE8BC442F85F0DD1DBC6B39EE92`。本轮未运行应用，正式所有者登记和普通实际理解、成文及正文独读待取证。无新增或修改函数与运行接口。 [构建日志](/D:/TEMP/海中鱼巣/LANG-KNOWLEDGE-FULL-01/s3-shared-actor-aspects-addition-v1184/Release-x64.log) · [构建身份](/D:/TEMP/海中鱼巣/LANG-KNOWLEDGE-FULL-01/s3-shared-actor-aspects-addition-v1184/构建身份.txt) · [部署种子身份](/D:/TEMP/海中鱼巣/LANG-KNOWLEDGE-FULL-01/s3-shared-actor-aspects-addition-v1184/部署种子身份.txt)
