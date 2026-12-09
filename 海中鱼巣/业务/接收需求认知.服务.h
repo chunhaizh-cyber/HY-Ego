@@ -166,8 +166,6 @@ public:
     bool 装配可信词头来源(std::shared_ptr<const 离线词典数据源>);
     接收认知语境接纳状态 登记会话语境(const 接收需求认知会话语境&);
     void 封存会话(std::string_view) noexcept;
-    void 提交场景期望值询问(const 新接收认知来源键&, const 新值陈述信息&,
-        稳定编码 自我,std::stop_token);
     std::optional<接收需求认知观察> 推进一次(std::stop_token);
     接收行动请求交接确认状态 确认场景答复已取用(稳定编码 M,稳定编码 A,稳定编码 原条目);
     // 与推进一次相同，由self唯一消费者串行调用；只确认邮箱接纳。

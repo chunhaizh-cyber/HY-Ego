@@ -580,3 +580,19 @@ D06 的 `生成候选话语` 仍有两处源码引用，其实现固定返回「
 一个隔离普通窗只提交一条原需求「我是周春海,我需要改变实验量杯中水的温度」。按原来话独读取 `M63412/U63981` 和场景条目 `64379`。原窗实际显示「你希望把实验量杯中水的温度调到多少？」，独立重读 `Q65018`、留档 `64502`、输出 `O65093`、实际发送 `Send65348`、期望值所求角色及摄氏度单位 `9`。 [原问独立读回](/D:/TEMP/海中鱼巣/LANG-KNOWLEDGE-FULL-01/s3-r126-direct-composition-e650643b3/web-20261208-235531274/question-source-readback.json) · [原窗发送流水](/D:/TEMP/海中鱼巣/LANG-KNOWLEDGE-FULL-01/s3-r126-direct-composition-e650643b3/web-20261208-235531274/question-transport.json)
 
 从该输出先答无关陈述 `M65768`，原条目和原问题逐字段核同，期望值仍空。再答「41 摄氏度」，按答复序号独立取得 `M66404/A66760`、所求项 `64587`、关系 `17405` 及单位 `9`。另按原来话序号读回，同一条目 `64379` 采用了该答复并保留原留档和 Send。目标存在、正式特征类型和后续治理 D 仍为空。网页及宿主正常结束，退出码 0，逻辑错误和标准错误增量均为 0 字节。 [无关回复读回](/D:/TEMP/海中鱼巣/LANG-KNOWLEDGE-FULL-01/s3-r126-direct-composition-e650643b3/web-20261208-235531274/unrelated-original-entry-readback.json) · [答复独读](/D:/TEMP/海中鱼巣/LANG-KNOWLEDGE-FULL-01/s3-r126-direct-composition-e650643b3/web-20261208-235531274/reply-owner-readback.json) · [原条目写后独读](/D:/TEMP/海中鱼巣/LANG-KNOWLEDGE-FULL-01/s3-r126-direct-composition-e650643b3/web-20261208-235531274/answer-owner-readback.json)
+
+### 旧场景期望值拼接问句退出
+
+按原计划 v1.159 §6.149 从 `main 5c215fbe2` 施工。当前唯一带说话者调整依据的写口只保存正式 U，旧提交则遇正式 U 直接返回。普通启动按 4015 §15 新建进程内数据集，已撤出的旧调整条目写口也没有恢复来源。本次移除旧提交、拼接成文和其专属辅助，主线源码无剩余引用。自我原观察、正式场景问的入列和实际 Send 续办、语言答复 A 和原条目采用均通过现有生产入口。普通字段补问和正式分界仍使用通用组织知识 100 及出站留档 101。 [现行计划](/D:/海中鱼巣/计划/20261205_LANG-KNOWLEDGE-FULL-01_基础自然语言知识全量建设实施计划.md#6149-退出旧场景期望值拼接问句) · [寿命规范](/D:/海中鱼巣/规范/4015_子规范_基础数据集.md:443)
+
+核对 16 棵工作树。两个旧分离基线保留历史符号且相关路径无在制，其它在制没有新增或修改本次退役符号的语义。主区接收认知已有的独立诊断区段不交。五份候选分别在发布基线和实际输入上进行同一窄删减，逆向逐字节恢复各自起点。正式 Release x64 编译链接耗时 1 分 03.60 秒，0 警告、0 错误。255 个实际输入构建前后核同，相对前次仅五份本段生产文件变化。 [编译日志](/D:/TEMP/海中鱼巣/LANG-KNOWLEDGE-FULL-01/s3-retire-legacy-scene-question-ddb9f8b97/Release-x64.log) · [构建身份](/D:/TEMP/海中鱼巣/LANG-KNOWLEDGE-FULL-01/s3-retire-legacy-scene-question-ddb9f8b97/构建身份.txt)
+
+本次实际构建完成后在一个隔离普通窗提交「我是周春海,我需要改变样品玻璃杯中水的温度」。沿原来话读回 `M63080/U63649/条目64047`，正式实际送达「你希望把样品玻璃杯中水的温度调到多少？」，对应 `Q64686/留档64170/O64761/Send65016`。从同一输出送入无关陈述 `M65436`，原条目仍待补，随后以「43 摄氏度」取得 `M66072/A66428`。按答复序号独立读回 `A66428`、正式所求项 `64255`、关系 `17405` 和单位 `9`，另按原来话序号重读同一条目，核对采用的值和同一原问来源。后继目标存在、正式特征类型和治理 D 仍为空。 [原问及实发读回](/D:/TEMP/海中鱼巣/LANG-KNOWLEDGE-FULL-01/s3-retire-legacy-scene-question-ddb9f8b97/web-regression/web-20261209-000249016/question-source-readback.json) · [无关回复对照](/D:/TEMP/海中鱼巣/LANG-KNOWLEDGE-FULL-01/s3-retire-legacy-scene-question-ddb9f8b97/web-regression/web-20261209-000249016/unrelated-original-entry-readback.json) · [答复及条目对账](/D:/TEMP/海中鱼巣/LANG-KNOWLEDGE-FULL-01/s3-retire-legacy-scene-question-ddb9f8b97/web-regression/web-20261209-000249016/旧路径退出后复验核对.json)
+
+网页显示结束后，宿主仍在同一回环端口监听。对已核进程重发正式关闭请求，收到 HTTP 200，随后宿主退出码 0，逻辑错误和标准错误增量均为 0 字节。首次关闭响应未采集。 [关闭回执](/D:/TEMP/海中鱼巣/LANG-KNOWLEDGE-FULL-01/s3-retire-legacy-scene-question-ddb9f8b97/web-regression/web-20261209-000249016/stop-request.json) · [运行身份](/D:/TEMP/海中鱼巣/LANG-KNOWLEDGE-FULL-01/s3-retire-legacy-scene-question-ddb9f8b97/web-regression/web-20261209-000249016/run.json)
+
+#### 代码知识变更清单
+
+- 退出 `接收需求认知服务::提交场景期望值询问(const 新接收认知来源键&, const 新值陈述信息&, 稳定编码, std::stop_token)` 及自我观察中的唯一调用。该方法只办理旧解释来源的场景问追加，退出后由既有定向续办消费正式 U 和原条目。
+- 退出 `表达.组织.cpp` 的 `组织场景期望值询问(const 正式表达需求&, 新_语言类&)` 与结果类型 `新场景期望值成文`。原专用方式注册组织知识并直接拼接问句，本次同时移除其唯一调用边。
+- 退出接收认知私有 `采用场景需求局部目标(认知依赖&, const 新正式消息角色材料&, const 新值陈述信息&, const 接收语言已解释角色&, std::stop_token)` 和 `读取同窗已声明局部称名(认知依赖&, const 新正式消息角色材料&, std::stop_token, std::map<稳定编码, 稳定编码>*)`。它们只为旧入口收集带来源的局部称名与采用，通用世界和语言场景所有者的读写仍可供各自正式消费者调用。用途资料需按发布代码核销上述符号和调用边。无调试切片改动。
