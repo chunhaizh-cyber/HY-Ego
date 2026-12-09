@@ -369,6 +369,18 @@ inline bool 是双分支条件算子(const 新含义内容项& 项) noexcept {
         && 条件->内容引用组.front() != 条件->内容引用组.back();
 }
 
+inline bool 是普通双子句条件(const 新语言含义网& 网, const 新含义内容项& 父项) {
+    if (!是双分支条件算子(父项) || !父项.角色映射.empty()) return false;
+    const auto& 条件 = std::get<新内容算子>(父项.内容);
+    if (!条件.角色组.empty() || !条件.共享角色映射.empty() || 条件.态度种类
+        || 条件.确认范围 || 条件.量化方式 || 条件.数量值域) return false;
+    return std::ranges::all_of(条件.内容引用组,[&](std::int64_t 编号) {
+        const auto 子项 = std::ranges::find(网.内容项组,编号,&新含义内容项::编号);
+        return 编号 != 父项.编号 && 子项 != 网.内容项组.end()
+            && 子项->所用知识组.size() == 1 && 有效(子项->所用知识组.front());
+    });
+}
+
 struct 条件内联子项 final {
     const 新含义内容项* 闭合;
     const 新含义内容项* 内联;
