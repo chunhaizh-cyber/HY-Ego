@@ -966,7 +966,7 @@ static bool 是普通因果父模板(const 新语言含义网& 模板) {
             if (网.顶层项组.size() != 1 || 网.顶层项组.front().表达用途 != 新表达用途::陈述) return false;
             const auto 根 = std::ranges::find(网.内容项组,网.顶层项组.front().内容引用,&新含义内容项::编号);
             if (根 == 网.内容项组.end()) return false;
-            if (是普通双子句篇章(网,*根) || 是双分支条件算子(*根)
+            if (是普通子句篇章(网,*根) || 是双分支条件算子(*根)
                 || 读取内联转折否定归类(网,*根) || 读取内联并列归类(网,*根)) return true;
             if (网.内容项组.size() == 2) {
                 const auto* 否定 = std::get_if<新内容算子>(&根->内容);

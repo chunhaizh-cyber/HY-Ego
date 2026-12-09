@@ -356,6 +356,18 @@ inline bool 是普通双子句篇章(const 新语言含义网& 网, const 新含
         && !读取内联并列归类(网,项) && !读取内联共享主体动作(网,项) && !读取内联转折否定归类(网,项);
 }
 
+inline bool 是普通多项并列(const 新篇章组合& 篇章) {
+    if (篇章.种类 != 新篇章组合种类::并列 || 篇章.有序子项组.size() < 3) return false;
+    const std::set<std::int64_t> 子项(篇章.有序子项组.begin(),篇章.有序子项组.end());
+    return 子项.size() == 篇章.有序子项组.size();
+}
+
+inline bool 是普通子句篇章(const 新语言含义网& 网, const 新含义内容项& 项) {
+    if (是普通双子句篇章(网,项)) return true;
+    const auto* 篇章 = std::get_if<新篇章组合>(&项.内容);
+    return 篇章 && 项.角色映射.empty() && 是普通多项并列(*篇章);
+}
+
 inline const 新状态变化含义* 读取未限定状态变化(const 新含义内容项& 项) noexcept {
     const auto* 事件 = std::get_if<新事件含义单元>(&项.内容);
     if (!事件 || !事件->状态变化 || 事件->动作发生 || 事件->关联主张) return nullptr;
