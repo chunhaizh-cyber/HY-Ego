@@ -4119,6 +4119,40 @@ std::optional<std::array<std::string_view,5>> 读取共享主体动作模板角�
     return 局部角色;
 }
 
+std::optional<std::array<std::string_view,4>> 读取条件内联动作模板角色(
+    const 新语言结构概念定义& 定义, std::optional<bool> 动作为前件 = std::nullopt) {
+    using R = 新语言知识参数角色;
+    using K = 新语言知识角色种类;
+    using C = 新语言知识角色类别;
+    if (定义.种类 != 新语言结构信息种类::复合含义 || 定义.细目 != 新语言结构目的细目::陈述
+        || !定义.含义网模板 || 定义.含义角色组.size() != 4) return {};
+    const auto& 网 = *定义.含义网模板;
+    if (网.顶层项组.size() != 1 || 网.顶层项组.front().表达用途 != 新表达用途::陈述
+        || 网.内容项组.size() != 3) return {};
+    const auto 根 = std::ranges::find(网.内容项组,网.顶层项组.front().内容引用,&新含义内容项::编号);
+    if (根 == 网.内容项组.end()) return {};
+    const auto 子项 = 读取条件内联动作(网,*根);
+    if (!子项 || (动作为前件 && *动作为前件 != 子项->内联为前件)) return {};
+    const auto* 闭合槽 = std::get_if<新模板子含义槽>(&子项->闭合->内容);
+    if (!闭合槽) return {};
+    const auto& 动作 = *std::get<新事件含义单元>(子项->内联->内容).动作发生;
+    const auto& 主体槽 = std::get<新模板局部指称>(*动作.主体);
+    const auto& 目标槽 = std::get<新模板局部指称>(动作.对象角色组.front().指称);
+    const auto& 动作槽 = std::get<新模板局部指称>(子项->内联->角色映射.front().指称);
+    const std::array<std::string_view,4> 局部角色{闭合槽->局部角色,主体槽.局部角色,目标槽.局部角色,动作槽.局部角色};
+    const std::array 参数{R::目标内容,R::主体,R::目标存在,R::动作概念};
+    const std::array 种类{K::子含义引用,K::领域对象引用,K::领域对象引用,K::概念引用};
+    const std::array 类别{C::子含义,C::存在,C::存在,C::动作概念};
+    std::set<std::string_view> 已见;
+    for (std::size_t i = 0; i < 局部角色.size(); ++i) {
+        if (局部角色[i].empty() || !已见.insert(局部角色[i]).second) return {};
+        const auto 角色 = std::ranges::find(定义.含义角色组,局部角色[i],&新语言结构含义角色::局部编号);
+        if (角色 == 定义.含义角色组.end() || 角色->可选 || 角色->参数角色 != 参数[i]
+            || 角色->种类 != 种类[i] || 角色->允许类别组 != std::vector{类别[i]}) return {};
+    }
+    return 局部角色;
+}
+
 bool 规范结构概念(新语言结构概念定义& d) {
     using 操作 = 新语言知识含义操作;
     using 种类 = 新语言结构信息种类;
@@ -4132,7 +4166,8 @@ bool 规范结构概念(新语言结构概念定义& d) {
     if (!模板 && (d.细目==新语言结构目的细目::选择问 || (!结构枚举合法(*d.操作, 9) && !身份自述)
         || (d.种类 == 种类::同一指认) != 身份自述
         || d.种类 == 种类::认知态度 || d.种类 == 种类::复合含义)) return false;
-    const bool 允许动作角色 = 动作陈述 || 读取共享主体动作模板角色(d).has_value();
+    const bool 允许动作角色 = 动作陈述 || 读取共享主体动作模板角色(d).has_value()
+        || 读取条件内联动作模板角色(d).has_value();
     std::set<std::string> ids;
     for (auto& r : d.含义角色组) {
         if (!结构非空UTF8(r.局部编号) || !ids.insert(r.局部编号).second
@@ -10936,6 +10971,14 @@ struct 接收条件内联归类端 final {
     新含义原文范围 本文;
 };
 
+struct 接收条件内联动作端 final {
+    std::int64_t 闭合项编号;
+    稳定编码 主体, 作用目标, 动作;
+    std::array<新含义原文范围,4> 原文范围;
+    bool 动作为前件;
+    新含义原文范围 本文;
+};
+
 struct 接收直接组成端 final {
     稳定编码 关系, 整体, 部分;
     std::array<新含义原文范围,2> 原文范围;
@@ -10944,7 +10987,8 @@ struct 接收直接组成端 final {
 
 struct 接收语言陈述项 final {
     稳定编码 模式;
-    std::variant<接收归类端,接收篇章端,接收条件端,接收条件子句端,接收条件内联归类端,接收动作端,
+    std::variant<接收归类端,接收篇章端,接收条件端,接收条件子句端,接收条件内联归类端,接收条件内联动作端,
+        接收动作端,
         接收共享主体归类端,接收共享主体动作端,接收内联转折否定归类端,接收状态变化端,接收事实准确值端,接收直接组成端> 内容;
     std::int64_t 编号;
 };
@@ -10968,7 +11012,7 @@ bool 是否定陈述(const 接收语言陈述项& 项) {
 
 bool 是条件陈述(const 接收语言陈述项& 项) {
     return std::holds_alternative<接收条件端>(项.内容) || std::holds_alternative<接收条件子句端>(项.内容)
-        || std::holds_alternative<接收条件内联归类端>(项.内容);
+        || std::holds_alternative<接收条件内联归类端>(项.内容) || std::holds_alternative<接收条件内联动作端>(项.内容);
 }
 
 bool 需复核结构化陈述(const 接收语言陈述项& 项) {
@@ -11001,6 +11045,7 @@ std::optional<std::vector<接收语言陈述项>> 解码接收语言陈述网(co
     for (const auto& 项 : 网.内容项组) 内容索引.emplace(项.编号,&项);
     std::map<std::int64_t,类属与需要条件子项> 条件角色组;
     std::map<std::int64_t,接收条件子句引用> 条件子句组;
+    std::map<std::int64_t,条件内联子项> 条件内联动作组;
     std::map<std::int64_t,条件内联归类子项> 条件内联归类组;
     std::map<std::int64_t,std::array<const 新含义内容项*,2>> 内联归类组;
     std::map<std::int64_t,std::array<const 新含义内容项*,2>> 内联动作组;
@@ -11058,6 +11103,14 @@ std::optional<std::vector<接收语言陈述项>> 解码接收语言陈述网(co
                 || 直接引用次数.at(内联->闭合->编号) != 1 || 直接引用次数.at(内联->类属->编号) != 1
                 || !内部项.insert(内联->类属->编号).second) return {};
             条件内联归类组.emplace(项.编号,*内联);
+            continue;
+        }
+        if (const auto 内联 = 读取条件内联动作(网,项)) {
+            const bool 顶层 = 项.编号 == 顶.内容引用;
+            if (直接引用次数[项.编号] != (顶层 ? 0u : 1u)
+                || 直接引用次数.at(内联->闭合->编号) != 1 || 直接引用次数.at(内联->内联->编号) != 1
+                || !内部项.insert(内联->内联->编号).second) return {};
+            条件内联动作组.emplace(项.编号,*内联);
             continue;
         }
         const auto 子句 = 读取接收条件子句引用(网,项);
@@ -11127,6 +11180,27 @@ std::optional<std::vector<接收语言陈述项>> 解码接收语言陈述网(co
             const auto* 概念 = std::get_if<新绑定指称>(&std::get<新概念归属谓项>(归类.谓项).概念);
             if (!主体 || !概念) return {};
             结果.push_back({模式,接收条件内联归类端{闭合->编号,主体->节点,概念->节点,范围,类属为前件,本文},项.编号});
+            continue;
+        }
+        if (const auto 条件 = 条件内联动作组.find(项.编号); 条件 != 条件内联动作组.end()) {
+            const auto& [闭合,动作项,动作为前件] = 条件->second;
+            if (项.原文范围组.size() != (顶层 ? 0u : 1u) || 动作项->原文范围组.size() != 3
+                || 内部项.contains(闭合->编号)) return {};
+            const auto& 本文 = 顶层 ? 全文 : 项.原文范围组.front();
+            const auto 闭合范围 = 读子项范围(std::array{闭合->编号},本文);
+            if (!闭合范围) return {};
+            // 动作实例保留 A/S/T 的来源顺序，父正文按闭合子句/S/T/A 核词位。
+            const auto& 叶范围 = 动作项->原文范围组;
+            const std::array 范围{闭合范围->front(),叶范围[1],叶范围[2],叶范围[0]};
+            for (std::size_t i = 1; i < 范围.size(); ++i) {
+                if (!在本文内(范围[i],本文) || 范围[i] == 本文
+                    || 范围[i-1].长度 > 范围[i].起始 - 范围[i-1].起始) return {};
+            }
+            const auto& 动作 = *std::get<新事件含义单元>(动作项->内容).动作发生;
+            const auto& 主体 = std::get<新绑定指称>(*动作.主体);
+            const auto& 目标 = std::get<新绑定指称>(动作.对象角色组.front().指称);
+            结果.push_back({模式,接收条件内联动作端{闭合->编号,主体.节点,目标.节点,
+                动作.动作概念,范围,动作为前件,本文},项.编号});
             continue;
         }
         if (const auto 条件子句 = 条件子句组.find(项.编号); 条件子句 != 条件子句组.end()) {
@@ -11561,6 +11635,49 @@ std::optional<std::array<std::string,3>> 读取接收条件内联归类词面(
             })) return {};
     }
     return 读取接收正式槽词面(端.原文范围,端.本文,局部角色,定义,模式.定义,原文);
+}
+
+std::optional<std::array<std::string,4>> 读取接收条件内联动作词面(
+    const 接收条件内联动作端& 端, const 新语言结构概念定义& 定义,
+    const 新语言表达模式信息& 模式, const std::string& 原文) {
+    using W = 新语言表达组成种类;
+    const auto 角色组 = 读取条件内联动作模板角色(定义,端.动作为前件);
+    const auto& 模式定义 = 模式.定义;
+    if (!角色组 || 模式定义.槽位表.size() != 4 || 模式定义.映射组.size() != 4
+        || 模式.可执行语法.size() != 4 || 模式定义.适用语法编号组.size() != 4) return {};
+
+    const auto& 组成 = 模式定义.组成项组;
+    const auto 逗号 = std::ranges::find_if(组成,[](const auto& 项) {
+        return 项.种类 == W::固定词面 && 项.词面 == "，";
+    });
+    if (逗号 == 组成.end()) return {};
+    const auto 闭合部分 = std::span{组成.begin(),逗号};
+    const auto 闭合槽 = std::ranges::find(闭合部分,W::模式槽位,&新语言表达组成项::种类);
+    if (闭合槽 == 闭合部分.end() || 闭合槽-闭合部分.begin() > 1 || 闭合部分.end()-闭合槽 > 2
+        || !std::ranges::all_of(闭合部分,[&](const auto& 项) { return &项 == &*闭合槽 || 项.种类 == W::固定词面; }))
+        return {};
+
+    const auto 动作部分 = std::span{逗号+1,组成.end()};
+    const std::array 动作成分{W::模式槽位,W::固定词面,W::固定词面,W::模式槽位,W::固定词面,W::模式槽位};
+    if ((动作部分.size() != 动作成分.size() && 动作部分.size() != 动作成分.size()+1)
+        || !std::ranges::equal(动作成分,动作部分.first(动作成分.size()),{},std::identity{},&新语言表达组成项::种类)
+        || (动作部分.size() > 动作成分.size()
+            && (动作部分.back().种类 != W::固定词面 || 动作部分.back().词面 != "。"))) return {};
+
+    const std::array 槽位{闭合槽->槽位字母,动作部分[0].槽位字母,动作部分[3].槽位字母,动作部分[5].槽位字母};
+    for (std::size_t i = 0; i < 角色组->size(); ++i) {
+        const auto& 字母 = 槽位[i];
+        const auto 角色 = (*角色组)[i];
+        const auto 槽 = std::ranges::find(模式定义.槽位表,字母,&新语言表达模式槽位::字母);
+        const auto 映射 = std::ranges::find(模式定义.映射组,字母,&新语言槽位含义映射::槽位字母);
+        if (槽 == 模式定义.槽位表.end() || 槽->可选
+            || 映射 == 模式定义.映射组.end() || 映射->含义角色局部编号 != 角色
+            || !std::ranges::any_of(模式.可执行语法,[&](const auto& 规则) {
+                const auto* 次数 = std::get_if<新语法角色出现数约束>(&规则);
+                return 次数 && 次数->局部角色 == 角色 && 次数->最少 == 1 && 次数->最多 == 1;
+            })) return {};
+    }
+    return 读取接收正式槽词面(端.原文范围,端.本文,*角色组,定义,模式定义,原文);
 }
 
 std::optional<std::array<std::string,3>> 读取接收共享主体归类词面(
@@ -12127,6 +12244,10 @@ bool 接收认知引文同源(组织读取现场& 读, const 新接收统一含�
                 } else if (const auto* 端 = std::get_if<接收条件内联归类端>(&项.内容)) {
                     (void)现场.读(端->主体);
                     (void)现场.读(端->类属);
+                } else if (const auto* 端 = std::get_if<接收条件内联动作端>(&项.内容)) {
+                    (void)现场.读(端->主体);
+                    (void)现场.读(端->作用目标);
+                    (void)现场.读(端->动作);
                 } else if (const auto* 端 = std::get_if<接收内联转折否定归类端>(&项.内容)) {
                     (void)现场.读(端->主体);
                     (void)现场.读(端->类属);
@@ -12940,6 +13061,8 @@ namespace {
         else if (const auto* 条件 = std::get_if<接收条件子句端>(&项.内容)) 双子句 = 条件->引用.子项;
         else if (const auto* 条件 = std::get_if<接收条件内联归类端>(&项.内容))
             双子句 = std::span{&条件->闭合项编号,1u};
+        else if (const auto* 条件 = std::get_if<接收条件内联动作端>(&项.内容))
+            双子句 = std::span{&条件->闭合项编号,1u};
         for (const auto 编号 : 双子句) {
             const auto 子项 = std::ranges::find(*陈述,编号,&接收语言陈述项::编号);
             if (子项 == 陈述->end()) return 采用状态::输入拒绝;
@@ -13098,6 +13221,11 @@ namespace {
                 if (!字面 || !核验接收存在词面(端->主体,角色,读名称((*字面)[1]),
                     *依赖.存在,*依赖.存在概念,保护)) return 采用状态::输入拒绝;
                 const auto 状态 = 核验接收抽象类属词面(端->类属,读名称((*字面)[2]),*依赖.存在概念,保护);
+                if (状态 != 采用状态::已采用) return 状态;
+            } else if (const auto* 端 = std::get_if<接收条件内联动作端>(&项.内容)) {
+                const auto 字面 = 读取接收条件内联动作词面(*端,结构.信息->定义,*模式.信息,原文);
+                if (!字面) return 采用状态::输入拒绝;
+                const auto 状态 = 核动作材料(端->动作,端->主体,端->作用目标,(*字面)[3],(*字面)[1],(*字面)[2]);
                 if (状态 != 采用状态::已采用) return 状态;
             } else {
                 const auto& 角色端 = std::get<接收条件端>(项.内容);

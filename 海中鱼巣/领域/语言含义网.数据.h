@@ -274,6 +274,30 @@ inline std::optional<std::array<const 新含义内容项*,2>> 读取内联并列
     return 叶;
 }
 
+inline const 新动作发生含义* 读取内联动作叶(const 新含义内容项& 项, bool 允许尝试) {
+    const auto* 事件 = std::get_if<新事件含义单元>(&项.内容);
+    if (!项.所用知识组.empty() || !事件 || !事件->动作发生 || 事件->状态变化 || 事件->关联主张)
+        return nullptr;
+    const auto& 动作 = *事件->动作发生;
+    if ((动作.方式 != 新动作表达方式::完成 && !(允许尝试 && 动作.方式 == 新动作表达方式::尝试))
+        || !动作.主体 || 动作.对象角色组.size() != 1 || 动作.对象角色组.front().名称 != "作用目标") return nullptr;
+    const auto& 目标 = 动作.对象角色组.front().指称;
+    if (std::holds_alternative<新模板局部指称>(*动作.主体)) {
+        const auto 槽 = 查找动作概念模板槽(项.角色映射);
+        if (有效(动作.动作概念) || 项.角色映射.size() != 1 || 槽 == 项.角色映射.end()
+            || !std::holds_alternative<新模板局部指称>(槽->指称)
+            || !std::holds_alternative<新模板局部指称>(目标)) return nullptr;
+    } else {
+        const auto 是存在 = [](const 新表达指称& 指称) {
+            const auto* 绑定 = std::get_if<新绑定指称>(&指称);
+            return 绑定 && 绑定->类别 == 新指称类别::存在 && 有效(绑定->节点) && !有效(绑定->范围概念);
+        };
+        if (!项.角色映射.empty() || !有效(动作.动作概念) || !是存在(*动作.主体) || !是存在(目标))
+            return nullptr;
+    }
+    return &动作;
+}
+
 inline std::optional<std::array<const 新含义内容项*,2>> 读取内联共享主体动作(
     const 新语言含义网& 网, const 新含义内容项& 父项) {
     const auto* 篇章 = std::get_if<新篇章组合>(&父项.内容);
@@ -282,33 +306,15 @@ inline std::optional<std::array<const 新含义内容项*,2>> 读取内联共享
     const bool 是目的 = 篇章->种类 == 新篇章组合种类::目的;
     const bool 是时序 = 篇章->种类 == 新篇章组合种类::时间顺序;
     if (!是目的 && !是时序 && 篇章->种类 != 新篇章组合种类::并列) return {};
-    const auto 是存在 = [](const 新表达指称& 指称) {
-        const auto* 绑定 = std::get_if<新绑定指称>(&指称);
-        return 绑定 && 绑定->类别 == 新指称类别::存在 && 有效(绑定->节点) && !有效(绑定->范围概念);
-    };
     std::array<const 新含义内容项*,2> 叶{};
     const 新表达指称* 共同主体 = nullptr;
     for (std::size_t i = 0; i < 叶.size(); ++i) {
         const auto 项 = std::ranges::find(网.内容项组,篇章->有序子项组[i],&新含义内容项::编号);
-        if (项 == 网.内容项组.end() || 项->编号 == 父项.编号 || !项->所用知识组.empty()) return {};
-        const auto* 事件 = std::get_if<新事件含义单元>(&项->内容);
-        if (!事件 || !事件->动作发生 || 事件->状态变化 || 事件->关联主张) return {};
-        const auto& 动作 = *事件->动作发生;
+        if (项 == 网.内容项组.end() || 项->编号 == 父项.编号) return {};
         const bool 允许尝试 = (是目的 && i == 0) || (是时序 && i == 1);
-        const bool 方式支持 = 动作.方式 == 新动作表达方式::完成
-            || (允许尝试 && 动作.方式 == 新动作表达方式::尝试);
-        if (!方式支持 || !动作.主体 || 动作.对象角色组.size() != 1
-            || 动作.对象角色组.front().名称 != "作用目标" || (共同主体 && *共同主体 != *动作.主体)) return {};
-        const auto& 目标 = 动作.对象角色组.front().指称;
-        if (std::holds_alternative<新模板局部指称>(*动作.主体)) {
-            const auto 槽 = 查找动作概念模板槽(项->角色映射);
-            if (有效(动作.动作概念) || 项->角色映射.size() != 1 || 槽 == 项->角色映射.end()
-                || !std::holds_alternative<新模板局部指称>(槽->指称)
-                || !std::holds_alternative<新模板局部指称>(目标)) return {};
-        } else if (!项->角色映射.empty() || !有效(动作.动作概念) || !是存在(*动作.主体) || !是存在(目标)) {
-            return {};
-        }
-        共同主体 = &*动作.主体;
+        const auto* 动作 = 读取内联动作叶(*项,允许尝试);
+        if (!动作 || (共同主体 && *共同主体 != *动作->主体)) return {};
+        共同主体 = &*动作->主体;
         叶[i] = &*项;
     }
     return 叶;
@@ -363,13 +369,13 @@ inline bool 是双分支条件算子(const 新含义内容项& 项) noexcept {
         && 条件->内容引用组.front() != 条件->内容引用组.back();
 }
 
-struct 条件内联归类子项 final {
+struct 条件内联子项 final {
     const 新含义内容项* 闭合;
-    const 新含义内容项* 类属;
-    bool 类属为前件;
+    const 新含义内容项* 内联;
+    bool 内联为前件;
 };
 
-inline std::optional<条件内联归类子项> 读取条件内联归类(
+inline std::optional<条件内联子项> 读取条件内联子项(
     const 新语言含义网& 网, const 新含义内容项& 父项) {
     if (!是双分支条件算子(父项) || !父项.角色映射.empty()) return {};
     const auto& 条件 = std::get<新内容算子>(父项.内容);
@@ -382,34 +388,59 @@ inline std::optional<条件内联归类子项> 读取条件内联归类(
     const auto* 前件 = 读项(条件.内容引用组.front());
     const auto* 后件 = 读项(条件.内容引用组.back());
     if (!前件 || !后件) return {};
-    const auto 读归类 = [](const 新含义内容项& 项) -> const 新静态含义单元* {
-        if (!项.所用知识组.empty() || !项.角色映射.empty()) return nullptr;
-        const auto* 内容 = std::get_if<新静态含义单元>(&项.内容);
-        return 内容 && !内容->时间 && !内容->范围 && std::holds_alternative<新概念归属谓项>(内容->谓项)
-            ? 内容 : nullptr;
+    const auto 是闭合 = [](const 新含义内容项& 项) {
+        if (const auto* 槽 = std::get_if<新模板子含义槽>(&项.内容))
+            return !槽->局部角色.empty() && 项.所用知识组.empty() && 项.角色映射.empty();
+        return 项.所用知识组.size() == 1;
     };
-    const auto* 前类属 = 读归类(*前件);
-    const auto* 后类属 = 读归类(*后件);
-    if ((前类属 != nullptr) == (后类属 != nullptr)) return {};
-    const auto* 闭合 = 前类属 ? 后件 : 前件;
-    const auto& 归类 = *(前类属 ? 前类属 : 后类属);
+    const bool 前件闭合 = 是闭合(*前件);
+    if (前件闭合 == 是闭合(*后件)) return {};
+    const auto* 内联 = 前件闭合 ? 后件 : 前件;
+    if (!内联->所用知识组.empty()) return {};
+    return 条件内联子项{前件闭合 ? 前件 : 后件,内联,!前件闭合};
+}
+
+struct 条件内联归类子项 final {
+    const 新含义内容项* 闭合;
+    const 新含义内容项* 类属;
+    bool 类属为前件;
+};
+
+inline std::optional<条件内联归类子项> 读取条件内联归类(
+    const 新语言含义网& 网, const 新含义内容项& 父项) {
+    const auto 子项 = 读取条件内联子项(网,父项);
+    if (!子项 || !子项->内联->角色映射.empty()) return {};
+    const auto* 闭合 = 子项->闭合;
+    const auto* 静态 = std::get_if<新静态含义单元>(&子项->内联->内容);
+    if (!静态 || 静态->时间 || 静态->范围 || !std::holds_alternative<新概念归属谓项>(静态->谓项))
+        return {};
+    const auto& 归类 = *静态;
     const auto& 概念 = std::get<新概念归属谓项>(归类.谓项).概念;
     if (const auto* 子句 = std::get_if<新模板子含义槽>(&闭合->内容)) {
         const auto* 主体 = std::get_if<新模板局部指称>(&归类.主体);
         const auto* 类属 = std::get_if<新模板局部指称>(&概念);
-        if (!闭合->所用知识组.empty() || !闭合->角色映射.empty() || 子句->局部角色.empty()
-            || !主体 || !类属 || 主体->局部角色.empty() || 类属->局部角色.empty()
+        if (!主体 || !类属 || 主体->局部角色.empty() || 类属->局部角色.empty()
             || 主体->局部角色 == 类属->局部角色 || 主体->局部角色 == 子句->局部角色
             || 类属->局部角色 == 子句->局部角色) return {};
     } else {
         const auto* 主体 = std::get_if<新绑定指称>(&归类.主体);
         const auto* 类属 = std::get_if<新绑定指称>(&概念);
-        if (闭合->所用知识组.size() != 1 || !主体 || !类属
+        if (!主体 || !类属
             || 主体->类别 != 新指称类别::存在 || 类属->类别 != 新指称类别::概念
             || !有效(主体->节点) || !有效(类属->节点) || 主体->节点 == 类属->节点
             || 有效(主体->范围概念) || 有效(类属->范围概念)) return {};
     }
-    return 条件内联归类子项{闭合,前类属 ? 前件 : 后件,前类属 != nullptr};
+    return 条件内联归类子项{闭合,子项->内联,子项->内联为前件};
+}
+
+inline std::optional<条件内联子项> 读取条件内联动作(
+    const 新语言含义网& 网, const 新含义内容项& 父项) {
+    const auto 子项 = 读取条件内联子项(网,父项);
+    if (!子项) return {};
+    const auto* 动作 = 读取内联动作叶(*子项->内联,false);
+    if (!动作 || std::holds_alternative<新模板局部指称>(*动作->主体)
+        != std::holds_alternative<新模板子含义槽>(子项->闭合->内容)) return {};
+    return 子项;
 }
 
 enum class 新认知类属内容种类 { 类属主张, 否定类属, 类属真值问 };
