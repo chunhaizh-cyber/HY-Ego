@@ -191,6 +191,20 @@ struct 新关系含义单元 final {
     std::vector<新关系含义参数> 参数组;
     friend bool operator==(const 新关系含义单元&,const 新关系含义单元&)=default;
 };
+inline std::optional<std::array<const 新绑定指称*,2>> 读取二元存在关系外参(
+    const 新关系含义单元& 关系) {
+    if (!有效(关系.定义) || 关系.参数组.size() != 2) return {};
+    std::array<const 新绑定指称*,2> 结果{};
+    for (std::size_t i = 0; i < 结果.size(); ++i) {
+        const auto& 参数 = 关系.参数组[i];
+        const auto* 引用 = std::get_if<新绑定指称>(&参数.取值);
+        if (参数.逻辑位置 != static_cast<std::int64_t>(i) || 有效(参数.待求单位) || !引用
+            || 引用->类别 != 新指称类别::存在 || !有效(引用->节点) || 有效(引用->范围概念)) return {};
+        结果[i] = 引用;
+    }
+    return 结果;
+}
+
 // 取值关系的外参角色。关系身份仍须同正式定义单独核对。
 struct 新特征取值外参 final {
     const 新绑定指称* 对象;
