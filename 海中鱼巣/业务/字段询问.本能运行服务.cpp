@@ -175,12 +175,34 @@ namespace {
 
 namespace {
 
-bool 核同同窗直接父场景(const 基础只读预期& 读据) {
+void 取关注节点自身读据(std::vector<基础联合节点快照>& 关注保护,
+    稳定编码 节点, 基础只读预期& 读据) {
+    const auto 同节点 = [节点](const auto& 快照) { return 快照.结构.节点.编码 == 节点; };
+    const auto 原快照 = std::ranges::find_if(关注保护, 同节点);
+    要求(有效(节点) && 原快照 != 关注保护.end()
+        && std::find_if(原快照 + 1, 关注保护.end(), 同节点) == 关注保护.end(),
+        "focused interaction evidence is missing or ambiguous");
+    读据.节点组.push_back(原快照->结构.节点);
+    读据.字段集合组.push_back({节点, {}, {}, std::move(原快照->结构.字段组)});
+    for (const bool 出向 : {false, true}) {
+        const auto& 关系组 = 出向 ? 原快照->出向外部关系组 : 原快照->入向外部关系组;
+        for (const auto 类型 : {基础外部关系类型::父子, 基础外部关系类型::兄弟}) {
+            auto& 预期 = 读据.外部关系集合组.emplace_back(
+                基础只读外部关系集合预期{节点, 出向, 类型, {}, {}, {}});
+            for (const auto& 关系 : 关系组) {
+                if (关系.类型 == 类型) 预期.关系组.push_back(关系);
+            }
+        }
+    }
+    关注保护.erase(原快照);
+}
+
+bool 核同同窗关注读据(const 基础只读预期& 读据) {
     using S = 基础节点组追加状态;
     const auto 状态 = 全局基础数据集.核验只读预期(读据);
     if (状态 == S::资源失败) throw std::bad_alloc{};
     if (状态 == S::预期不符 || 状态 == S::节点不存在 || 状态 == S::引用不存在) return false;
-    要求(状态 == S::已完成, "question window parent evidence verification unavailable");
+    要求(状态 == S::已完成, "question window focus evidence verification unavailable");
     return true;
 }
 
@@ -208,25 +230,9 @@ bool 核同同窗直接父场景(const 基础只读预期& 读据) {
     if (关注.前提已变化) return 已变化();
     if (!关注.场景) return 结果;
     const auto& 场景 = *关注.场景;
-    const auto 父场景原快照 = std::ranges::find_if(关注.完整保护, [&](const auto& 快照) {
-        return 快照.结构.节点.编码 == 场景.父场景;
-    });
-    要求(父场景原快照 != 关注.完整保护.end(), "focused interaction parent snapshot missing");
-    auto& 父场景读据 = 结果.直接父场景读据;
-    父场景读据.节点组.push_back(父场景原快照->结构.节点);
-    父场景读据.字段集合组.push_back({场景.父场景, {}, {}, std::move(父场景原快照->结构.字段组)});
-    for (const bool 出向 : {false, true}) {
-        const auto& 关系组 = 出向 ? 父场景原快照->出向外部关系组 : 父场景原快照->入向外部关系组;
-        for (const auto 类型 : {基础外部关系类型::父子, 基础外部关系类型::兄弟}) {
-            auto& 预期 = 父场景读据.外部关系集合组.emplace_back(
-                基础只读外部关系集合预期{场景.父场景, 出向, 类型, {}, {}, {}});
-            for (const auto& 关系 : 关系组) {
-                if (关系.类型 == 类型) 预期.关系组.push_back(关系);
-            }
-        }
-    }
-    // 只把本次关注来源的父场景换成只读证据。其它来源仍保留其完整保护。
-    关注.完整保护.erase(父场景原快照);
+    // 只转换关注来源，其他读取来源的完整快照仍按原合同复核。
+    取关注节点自身读据(关注.完整保护, 场景.父场景, 结果.直接父场景读据);
+    取关注节点自身读据(关注.完整保护, 场景.自我, 结果.关注自我读据);
 
     const auto 消息 = 服务.外设.读取消息保护(原接收消息);
     if (消息.状态 == E::资源失败) throw std::bad_alloc{};
@@ -295,7 +301,8 @@ bool 核同同窗直接父场景(const 基础只读预期& 读据) {
         return true;
     };
     if (!核验(全局基础数据集.核验联合节点预期(关注.完整保护))
-        || !核同同窗直接父场景(父场景读据)
+        || !核同同窗关注读据(结果.直接父场景读据)
+        || !核同同窗关注读据(结果.关注自我读据)
         || !核验(全局基础数据集.核验联合节点预期(消息.完整保护))
         || !核验(全局基础数据集.核验只读预期(角色.信息->证据预期))
         || 关注.版本->load(std::memory_order_acquire) != 关注.读到版本) return 已变化();
@@ -543,7 +550,8 @@ std::optional<新本能函数本次条件结果对> 字段询问本能运行服�
             || 记录失效位置(!核验(全局基础数据集.核验联合节点预期(原补问保护)), __LINE__)
             || 记录失效位置(!核验(全局基础数据集.核验联合节点预期(m.待完善需求.完整保护组)), __LINE__)
             || 记录失效位置(!核验(全局基础数据集.核验联合节点预期(同窗.完整保护)), __LINE__)
-            || 记录失效位置(!核同同窗直接父场景(同窗.直接父场景读据), __LINE__)
+            || 记录失效位置(!核同同窗关注读据(同窗.直接父场景读据), __LINE__)
+            || 记录失效位置(!核同同窗关注读据(同窗.关注自我读据), __LINE__)
             || 记录失效位置(!核验(全局基础数据集.核验只读预期(同窗.原角色读据)), __LINE__)
             || 记录失效位置(同窗.关注版本->load(std::memory_order_acquire) != 同窗.读到版本, __LINE__)) {
             return {M::前提已变化,{}};
