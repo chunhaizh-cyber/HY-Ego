@@ -1183,13 +1183,8 @@ std::optional<bool> 读取直接组成陈述文面(const 新语言结构概念�
         || !根.角色映射.empty()) return {};
     using W = 新语言表达组成种类;
     const auto& 组成 = 模式.定义.组成项组;
-    const bool 仅子句 = 组成.size() == 6;
-    if ((!仅子句 && (组成.size() != 7 || 组成.back().种类 != W::固定词面 || 组成.back().词面 != "。"))
-        || 模式.定义.映射组.size() != 2) return {};
-    if (std::ranges::count(组成,W::模式槽位,&新语言表达组成项::种类) != 2
-        || !std::ranges::all_of(组成,[](const auto& 项) {
-            return 项.种类 == W::固定词面 || 项.种类 == W::模式槽位;
-        })) return {};
+    const auto 仅子句 = 读取双槽陈述是否嵌入(模式.定义);
+    if (!仅子句 || 模式.定义.映射组.size() != 2) return {};
     using R = 新语言知识参数角色;
     using K = 新语言知识角色种类;
     using C = 新语言知识角色类别;

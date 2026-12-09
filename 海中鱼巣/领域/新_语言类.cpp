@@ -5511,6 +5511,24 @@ std::vector<新语言结构对应行> 派生集对应行(const 新语言结构�
     return 全文 ? 文面::全文 : 文面::子项;
 }
 
+std::optional<bool> 读取双槽陈述是否嵌入(const 新语言表达模式定义& 定义) {
+    using W = 新语言表达组成种类;
+    const auto& 组成 = 定义.组成项组;
+    if (组成.empty()) return {};
+    const auto& 末项 = 组成.back();
+    const bool 全文 = 末项.种类 == W::固定词面 && 末项.词面 == "。";
+    const auto 正文 = std::span{组成}.first(组成.size() - (全文 ? 1u : 0u));
+    if (正文.size() <= 2 || std::ranges::count(正文,W::模式槽位,&新语言表达组成项::种类) != 2)
+        return {};
+    if (!std::ranges::all_of(正文,[](const auto& 项) {
+            if (项.种类 == W::模式槽位) return true;
+            if (项.种类 != W::固定词面 || 项.词面.empty()) return false;
+            return 项.词面 != "。" && 项.词面 != "？" && 项.词面 != "！"
+                && 项.词面 != "." && 项.词面 != "?" && 项.词面 != "!";
+        })) return {};
+    return !全文;
+}
+
 新语言表达模式结果 新_语言类::建立或取得表达模式(稳定编码 lang, 稳定编码 conceptId,
     const 新语言表达模式定义& 输入定义, const std::string& version, const 新_词类& service) {
     auto d=输入定义;
@@ -13096,16 +13114,12 @@ namespace {
     using C = 新语言知识角色类别;
     using W = 新语言表达组成种类;
     const auto& 组成 = 模式.定义.组成项组;
+    const auto 仅子句 = 读取双槽陈述是否嵌入(模式.定义);
     if (定义.种类 != 新语言结构信息种类::特征值 || 定义.细目 != 新语言结构目的细目::陈述
         || !定义.含义网模板 || 定义.含义角色组.size() != 2 || 模式.定义.槽位表.size() != 2
         || 模式.定义.映射组.size() != 2 || 模式.可执行语法.size() != 2
         || 模式.定义.适用语法编号组.size() != 模式.可执行语法.size()
-        || 组成.size() != (全文 ? 7u : 6u)
-        || (全文 && (组成.back().种类 != W::固定词面 || 组成.back().词面 != "。"))) return S::输入拒绝;
-    if (std::ranges::count(组成,W::模式槽位,&新语言表达组成项::种类) != 2
-        || !std::ranges::all_of(组成,[](const auto& 项) {
-            return 项.种类 == W::固定词面 || 项.种类 == W::模式槽位;
-        })) return S::输入拒绝;
+        || !仅子句 || *仅子句 == 全文) return S::输入拒绝;
 
     const auto& 模板 = *定义.含义网模板;
     if (模板.顶层项组.size() != 1 || 模板.顶层项组.front().表达用途 != 新表达用途::陈述
