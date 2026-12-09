@@ -1104,7 +1104,6 @@ public:
         const 新语言含义网& 独立读回网, const std::string& 正文, const 新出站整数所求规格& 所求,
         std::span<const 基础联合节点快照> 成文读据);
     新场景期望问留档结果 读取正式场景期望问留档(稳定编码 场景或原条目) const;
-    bool 是登记的原文分界问题(稳定编码) const;
     static std::string_view 读取短答词面(std::string_view 正文) noexcept;
     static std::optional<std::int64_t> 读取无单位整数答语(std::string_view 词面);
     新原所求项答复结果 保存正式整数所求答复(稳定编码 发送, 稳定编码 回复, 稳定编码 语言,

@@ -10086,20 +10086,6 @@ std::optional<新问题答案查询结果> 投影原所求项答复(组织读取
       catch (const std::bad_variant_access&) { return {S::结构不一致}; }
 }
 
-bool 新_语言类::是登记的原文分界问题(稳定编码 Q) const {
-    std::lock_guard 锁(新语言互斥);
-    组织读取现场 读;
-    读.展开值引用=false;
-    const auto 问题组=读.字段(组键(组织键::登记根),组织键::问题登记);
-    if(std::ranges::none_of(问题组,[&](const auto& f){return std::get<稳定编码>(f)==Q;}))return false;
-    组织要求(读.整数(Q,组织键::类型)==103);
-    std::set<稳定编码> 路径;
-    const auto 定义=组织读值<新语言问题定义>(读,读.引用(Q,组织键::定义),路径);
-    return 定义.被问种类==新问题被问种类::原文分界;
-}
-
-
-
 新原所求项答复结果 新_语言类::保存正式整数所求答复(稳定编码 Send,稳定编码 M,稳定编码 语言,
     const std::vector<基础联合节点快照>& 候选保护,const 基础只读预期& 传输保护) {
     using S=新原所求项答复状态;
