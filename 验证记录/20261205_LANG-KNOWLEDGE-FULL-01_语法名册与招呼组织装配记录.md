@@ -2507,3 +2507,12 @@ R126 变体复验中，实际启动的 391 个含义网模式全部取得所有�
 
 
 显式双施事原回执在 180 秒内未返回可消费的所有者读回，验收脚本因此退出码为 1。网页首次关闭取得 HTTP 200 和 `closed=true`，宿主退出码 0，标准错误和逻辑错误日志增量均为零。 [脚本结果](/D:/TEMP/海中鱼巣/LANG-KNOWLEDGE-FULL-01/s3-shared-actor-sequence-453a9f548/temporal-web/web-20261209-004605939/temporal-web-result.json) · [网页关闭回执](/D:/TEMP/海中鱼巣/LANG-KNOWLEDGE-FULL-01/s3-shared-actor-sequence-453a9f548/temporal-web/web-20261209-004605939/browser-close-receipts.json)
+
+
+### 同一主体的也字追加
+
+按计划 v1.162 §6.153，在 `main 9604f9255` 增加共享主体双类属和共享施事双完成动作的「也」字文面，每组各一全文和一嵌入子句。两组沿原并列网，主体只有一个实写槽，各项单独保存概念或动作及目标。两类母版的通用角色恰一规则和 `GR-A03@zh-base-grammar-v1` 依据各自复用。原标准中的性质、程度、喜欢和不同主体形状继续沿 `NL-GF-1-039.03` 取材。 [计划 §6.153](../计划/20261205_LANG-KNOWLEDGE-FULL-01_基础自然语言知识全量建设实施计划.md#6153-同一主体的也字追加) · [四模式静态核对](/D:/TEMP/海中鱼巣/LANG-KNOWLEDGE-FULL-01/s3-shared-also-9604f9255/正式模式核对.json)
+
+四键、文面组成、角色次数和同一主体绑定已核对。主工作区默认 Release x64 增量生成通过，4.48 秒，0 警告、0 错误。255 项实际输入前后核同，较上一实际构建仅变语言种子，沿用已编译链接的 EXE 和 PDB。实际输入含原主区在制，正式发布候选 401 个模式，实际构建输入 403 个模式。部署种子和实际输入 SHA-256 同为 `7964EC073D35EF4A9838E0902F81F39B29F1B362E906FA7D3BB481EF009BEA2C`。 [构建日志](/D:/TEMP/海中鱼巣/LANG-KNOWLEDGE-FULL-01/s3-shared-also-9604f9255/Release-x64.log) · [构建身份](/D:/TEMP/海中鱼巣/LANG-KNOWLEDGE-FULL-01/s3-shared-also-9604f9255/构建身份.txt)
+
+发布候选的 `GR-A03` 绑定为 50 处，前 46 处已有独立读回。本批四个新增绑定的正式登记、普通理解、实际成文及正文独读待具名取证。代码知识变更清单为空。 [规则矩阵](20261205_LANG-KNOWLEDGE-FULL-01_语法规则覆盖矩阵.csv#L23)
