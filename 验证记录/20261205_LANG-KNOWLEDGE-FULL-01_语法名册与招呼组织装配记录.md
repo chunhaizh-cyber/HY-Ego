@@ -2758,3 +2758,9 @@ S0 对照主区和 15 个附加工作树，实际改动限于两个正式种子�
 从 `0ab2fb0d1` 按 v1.186 §6.175 新增十二个原义项 `NL-EQ-HYP-IMP` 的条件文面。「倘若」「假设」「假使」分别接闭合「就由」后件及主体后的「就完成」后件，全文与嵌入各一式。两类均保存 P→Q，闭合子句保留准确前后子模式及 GR-O11 依据，内联后件保留独立明示的 S/T/A 及 GR-A01 依据。静态核同母版的语义与绑定，十二个键和实际词槽签名在主区及词典工作树均唯一。 [原计划](../计划/20261205_LANG-KNOWLEDGE-FULL-01_基础自然语言知识全量建设实施计划.md#6175-倘若假设与假使连接完成动作) · [逐模式静态读回](/D:/TEMP/海中鱼巣/LANG-KNOWLEDGE-FULL-01/s3-hypothesis-action-markers-v1186/静态读回.json)
 
 实际主工程默认 Release x64 增量生成用时 4.50 秒，0 警告、0 错误。255 个构建输入首尾核同、相对上一构建只变语言种子；原 EXE、PDB 摘要一致。发布种子含 527 个模式，实际种子含原在制共 529 个，工作种子和部署种子的 SHA-256 均为 `EE630633BEC337FC4CA027621E3B0E1E666649BD47DDF1022A610DF9223F96AB`。本轮未启动应用。新增文面的正式登记、普通理解、成文和正文独读待具名取证，无函数与运行接口改动。 [构建日志](/D:/TEMP/海中鱼巣/LANG-KNOWLEDGE-FULL-01/s3-hypothesis-action-markers-v1186/Release-x64.log) · [实际项目输入](/D:/TEMP/海中鱼巣/LANG-KNOWLEDGE-FULL-01/s3-hypothesis-action-markers-v1186/构建身份.txt)
+
+### 新增 37 个发布模式的同场正式登记
+
+在 `bd595a95f` 的主工程默认 Release x64 普通方向闭环复验中，逐项核对 255 个实际构建输入、EXE 和部署种子。语言所有者在同一中文节点 `760` 下独立读回 529 个模式。实际种子的前 492 个与上一场归档逐块一致，包含两条主区原在制。实际序号 493–529 与发布序号 491–527 的 37 个新增模式逐块核同，保留每项结构节点、模式节点、语法依据和对应义项。 [运行身份](/D:/TEMP/海中鱼巣/LANG-KNOWLEDGE-FULL-01/s3-hypothesis-action-markers-v1186/ordinary-direction-current-527/web-20261209-082052962/run.json) · [逐项核对](/D:/TEMP/海中鱼巣/LANG-KNOWLEDGE-FULL-01/s3-hypothesis-action-markers-v1186/ordinary-direction-current-527/web-20261209-082052962/新增三十七个模式同源登记核对.json) · [所有者回执](/D:/TEMP/海中鱼巣/LANG-KNOWLEDGE-FULL-01/s3-hypothesis-action-markers-v1186/ordinary-direction-current-527/web-20261209-082052962/正式登记同场回执.log#L1493)
+
+四项语法规则的发布绑定已分别独立读回 GR-A01 157/157、GR-A03 90/90、GR-A04 22/22、GR-O11 186/186。另有两处既有角色规则依据随实际序号 510 同源读回。新增证据回链 8 条原义项、2 条角色依据和 9 个已有局部锚点。完整登记及实际理解、成文和正文独读仍按原义项逐项核销。代码知识变更清单为空，本次只补验证证据。 [逐项登记与使用核销](20261205_LANG-KNOWLEDGE-FULL-01_逐项登记与使用核销.csv) · [结构锚点](20261205_LANG-KNOWLEDGE-FULL-01_结构锚点覆盖矩阵.csv) · [语法规则](20261205_LANG-KNOWLEDGE-FULL-01_语法规则覆盖矩阵.csv)
