@@ -12790,7 +12790,8 @@ std::optional<稳定编码> 核验接收存在词面(稳定编码 E, const 新�
         const auto 位置 = std::ranges::find(子项,原网->需求->编号);
         组织要求(位置 != 子项.end() && std::ranges::count(子项,原网->需求->编号) == 1);
         需求出现->emplace(新场景期望需求出现{
-            U.来源,U.节点,*原需求范围,static_cast<std::uint64_t>(位置-子项.begin())});
+            U.来源,U.节点,*原需求范围,static_cast<std::uint64_t>(位置-子项.begin()),
+            原词槽->front(),原词槽->back()});
     }
     return 采用状态::已采用;
 }
