@@ -832,3 +832,14 @@ Chrome 原窗 `45354` 接收「我是周春海。」和「我需要调整周春�
 方向续问生成的实际正文「你希望周春海的温度增加，还是减少？」逐字核同原窗实际发送的 `Q73623/E79645/Send81411`。从该正文独立解释取得模式 `37800`，根为单选，选项编号 1、3 分别引用方向增加、减少，两项独立核同目标存在 `1032`、特征类型 `1465`、持有者 `64123` 和对象、特征的原文范围。无关来话 `M82070` 未补方向；原窗的「减少。」`M82491` 捕获模式 `38496`、选项 3 和同一对象、类型、持有者及减少方向，随后语言所有者独立读回字段答复 `A82934`。短答被恢复的角色仍属原问语境，未给省略成分增加实写词位。 [问句与答话候选](/D:/TEMP/海中鱼巣/LANG-KNOWLEDGE-FULL-01/s2-original-question-and-answer-readback-7e3ab7183/web-20261209-010330583/原问正文与来话候选采集.json) · [与实际收发及原需求对账](/D:/TEMP/海中鱼巣/LANG-KNOWLEDGE-FULL-01/s2-original-question-and-answer-readback-7e3ab7183/web-20261209-010330583/方向原问原答语与原需求核对.json)
 
 原需求写后为完整的 `D65032`，实际重述「我需要让周春海的温度减少。」，正文独立读回模式 `39216`。网页关闭取得 HTTP 200，宿主与调试器均正常退出，标准错误及逻辑错误日志增量为空。此证据支撑「还是」同维度两项期望选择和「减少」短答的局部使用；其余选择形态及系统短答成文继续按原义项取证。代码知识变更清单为空。 [原需求和正文](/D:/TEMP/海中鱼巣/LANG-KNOWLEDGE-FULL-01/s2-original-question-and-answer-readback-7e3ab7183/web-20261209-010330583/direction-case-result.json) · [关闭回执](/D:/TEMP/海中鱼巣/LANG-KNOWLEDGE-FULL-01/s2-original-question-and-answer-readback-7e3ab7183/web-20261209-010330583/browser-close-receipts.json)
+
+
+### 当前 449 模式构建的同窗方向复验
+
+以启动时的 `8dd621275` 使用默认 Release x64，独立核对全部 255 个实际构建输入和部署种子。隔离宿主 PID `32896` 的监听地址由同一已开浏览器页面核实，使用一个普通验收窗 `67826` 提交一条原需求「我需要调整周春海的温度。」。原 `M68228/U68760/D69037` 独立读回目标对象 `1032`、温度类型 `1465`，原目标形式为空。 [运行身份](/D:/TEMP/海中鱼巣/LANG-KNOWLEDGE-FULL-01/s3-shared-actor-follow-v1169/web-20261209-032011090/run.json) · [原需求读回](/D:/TEMP/海中鱼巣/LANG-KNOWLEDGE-FULL-01/s3-shared-actor-follow-v1169/web-20261209-032011090/change-case-result.json)
+
+原窗收到首问「你希望周春海的温度达到某个状态，还是发生变化？」。快照 43 独立读回原窗实际发送 `Send76284` 及提交序号 1。经同一首问入口回复「发生变化。」，语言所有者独立关联 `E74429/Send76284/M76856/A77309`。快照 47 确认同一 `D69037` 的目标形式已是变化方向，具体方向仍为空。 [首问发送回执](/D:/TEMP/海中鱼巣/LANG-KNOWLEDGE-FULL-01/s3-shared-actor-follow-v1169/web-20261209-032011090/choice-actual-send.json) · [语言所有者回执](/D:/TEMP/海中鱼巣/LANG-KNOWLEDGE-FULL-01/s3-shared-actor-follow-v1169/web-20261209-032011090/slice-运行.log:1456)
+
+方向续问子需求 `Q77628`、任务 `T77783` 已存在。方法 `61652` 的条件独立读回为具备。11:30:18 与 11:34:01，两次在动作开始前、参数场景返回后的场景批核同处退出，回到筹办，记录指向当前 `新_任务类.cpp:30845`。第二次之后附加匹配 EXE/PDB 的只读断点，监看同一 T 的任务信息、保护和同窗比较失败；截止关闭未再观察到该 T 的同一点退回，具体失配子项仍未证实。18 分钟的续问观察期到限。超时后的非陈旧快照 170 中同一 D 仍待完善，原窗最后实际发送仍为序号 1。当前复验停在方向续问实际送达之前，无关回答、有效方向答复、写后独读和重述仍待后续取证。 [两次零动作退回](/D:/TEMP/海中鱼巣/LANG-KNOWLEDGE-FULL-01/s3-shared-actor-follow-v1169/web-20261209-032011090/slice-运行.log:1474) · [断点记录](/D:/TEMP/海中鱼巣/LANG-KNOWLEDGE-FULL-01/s3-shared-actor-follow-v1169/web-20261209-032011090/direction-scene-readonly.log) · [超时后的独立读回](/D:/TEMP/海中鱼巣/LANG-KNOWLEDGE-FULL-01/s3-shared-actor-follow-v1169/web-20261209-032011090/方向续问超时后的原窗读回.json)
+
+浏览器验收脚本因未等到续问退出码 1。经同一宿主会话请求关闭，独立回执 HTTP 200、`closed=true`。宿主和调试器各退出 0，标准错误及逻辑错误日志增量为空。此记录无生产代码或函数用途变更。 [关闭回执](/D:/TEMP/海中鱼巣/LANG-KNOWLEDGE-FULL-01/s3-shared-actor-follow-v1169/web-20261209-032011090/isolated-close-receipt.json)
