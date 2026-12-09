@@ -812,3 +812,12 @@ Chrome 原窗 `45354` 接收「我是周春海。」和「我需要调整周春�
 实际回复按原问的共同角色解释。`解释正式单选答语` 从「减少。」的匹配结果核语义唯一并匹配原问选项，返回选项号、读据保护和所用模式。关联服务从原问、正式字段及选中值构造交给需求治理的答网，并携带匹配所得的所用模式。语言所有者独立读回的是该答网，复核实际收发、原问单选项及写回投影一致。实际来话匹配得到的那份完整含义网在调用期使用，`A75025` 的正式读口没有该网。 [来话实际解释](../海中鱼巣/业务/接收需求认知.服务.cpp#L1542) · [写回答网](../海中鱼巣/业务/接收需求认知.服务.cpp#L555) · [语言所有者读回答网](../海中鱼巣/领域/新_语言类.cpp#L7818)
 
 后续如需独立取得原答语的完整含义网，取证可从已保存的原问、实际发送、原回答原文和当时双方重新解释、复核所选项并保存当次读回证据。原需求写回、正式承接与原答语完整网分别取证。本段只做源码及归档核对，代码知识变更清单为空，未运行应用。
+
+
+### 共享施事时序构建的同窗方向复验
+
+从主工作区 `main fab642b4f` 的联合构建，在一扇隔离普通网页窗口提交原来话「我需要调整周春海的温度。」。独立读回窗 `63696`、原消息 `M64098`、含义 `U64630` 和未定目标形式的原需求 `D64907`。首问 `Q65414` 实发 `Send72154`；答「发生变化」后，快照 36 独立读回同一 D 为变化方向，方向值仍空。续问任务已建立，快照 60 显示候选条件具备、无执行实例，随后原窗实际收到续问。 [原需求](/D:/TEMP/海中鱼巣/LANG-KNOWLEDGE-FULL-01/s3-shared-actor-sequence-453a9f548/web-20261209-002849631/change-original-demand.json) · [首问实发](/D:/TEMP/海中鱼巣/LANG-KNOWLEDGE-FULL-01/s3-shared-actor-sequence-453a9f548/web-20261209-002849631/choice-actual-send.json) · [首答写后读回](/D:/TEMP/海中鱼巣/LANG-KNOWLEDGE-FULL-01/s3-shared-actor-sequence-453a9f548/web-20261209-002849631/change-case-result.json) · [派发前快照](/D:/TEMP/海中鱼巣/LANG-KNOWLEDGE-FULL-01/s3-shared-actor-sequence-453a9f548/web-20261209-002849631/direction-wait-readback.json)
+
+续问 `Q73498 / E80264` 对应 `Send82030`。用同一续问的回复入口先交无关陈述，快照 95 独立读回 `M82689` 未取得有效待求绑定，原方向仍空；再答「减少」，正确回复 `M83110` 对应正式采用 `A83553`。快照 98 独立核同一 `D64907` 已完整，方向为减少。从该 D 实际生成「我需要让周春海的温度减少。」，正文独立读回模式 `39216`、同一原 M/U/D、原说话者、对象、特征、方向、原问及答复采用链。 [续问发送](/D:/TEMP/海中鱼巣/LANG-KNOWLEDGE-FULL-01/s3-shared-actor-sequence-453a9f548/web-20261209-002849631/direction-actual-send.json) · [无关回答](/D:/TEMP/海中鱼巣/LANG-KNOWLEDGE-FULL-01/s3-shared-actor-sequence-453a9f548/web-20261209-002849631/direction-unrelated-readback.json) · [完整原需求及重述](/D:/TEMP/海中鱼巣/LANG-KNOWLEDGE-FULL-01/s3-shared-actor-sequence-453a9f548/web-20261209-002849631/direction-case-result.json)
+
+首次关闭请求取得 HTTP 200 和 `closed=true`，宿主退出码 0。标准错误和逻辑错误日志增量为零。本轮只复验该方向分支，未运行 36℃ 正例。运行输入含主区既有在制，源码另随 `a53d8c875` 发布。本记录无新增代码知识变更。 [关闭回执](/D:/TEMP/海中鱼巣/LANG-KNOWLEDGE-FULL-01/s3-shared-actor-sequence-453a9f548/web-20261209-002849631/browser-close-receipts.json) · [运行身份](/D:/TEMP/海中鱼巣/LANG-KNOWLEDGE-FULL-01/s3-shared-actor-sequence-453a9f548/web-20261209-002849631/run.json)
