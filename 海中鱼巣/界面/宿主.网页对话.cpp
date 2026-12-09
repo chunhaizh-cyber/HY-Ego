@@ -1493,7 +1493,41 @@ form.addEventListener('submit',async event=>{
         if(!outputClosed)input.focus();
     }
 });
-document.getElementById('close').addEventListener('click',async()=>{controlClosed=true;controlAbort?.abort();clearControlRestatement();outputClosed=true;outputReady=false;updateInputAvailability();outputSubmitAbort?.abort();outputStateAbort?.abort();renderOutputReceipts();try{await fetch(base+'/api/close',{method:'POST'});}finally{const ended=controlNode('main');ended.append(controlNode('h1','交互宿主已结束'),controlNode('p','现在可以关闭此页面。'));document.body.replaceChildren(ended);}});
+const closeButton=document.getElementById('close');
+const closingPage=controlNode('main');
+const closingTitle=controlNode('h1','结束交互');
+const closingStatus=controlNode('p');
+closingStatus.setAttribute('role','status');
+
+closeButton.addEventListener('click',async()=>{
+    if(closeButton.disabled)return;
+    closeButton.disabled=true;
+    if(!closingPage.isConnected){
+        controlClosed=true;
+        controlAbort?.abort();
+        clearControlRestatement();
+        outputClosed=true;
+        outputReady=false;
+        updateInputAvailability();
+        outputSubmitAbort?.abort();
+        outputStateAbort?.abort();
+        renderOutputReceipts();
+        closingPage.append(closingTitle,closingStatus,closeButton);
+        document.body.replaceChildren(closingPage);
+    }
+    closingStatus.textContent='正在请求结束交互。';
+    try{
+        const response=await fetch(base+'/api/close',{method:'POST',signal:AbortSignal.timeout(5000)});
+        if(response.status!==200||(await response.json())?.closed!==true)throw new Error();
+        closingTitle.textContent='已收到宿主关闭回执';
+        closingStatus.textContent='现在可以关闭此页面。';
+        closeButton.remove();
+    }catch{
+        closingStatus.textContent='尚未收到宿主的关闭回执。';
+        closeButton.textContent='重试结束';
+        closeButton.disabled=false;
+    }
+});
 )HTML";
     页面 += R"HTML(
 const serviceForm=document.getElementById('service-form');

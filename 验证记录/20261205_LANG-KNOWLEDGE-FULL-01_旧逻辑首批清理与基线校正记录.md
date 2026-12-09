@@ -596,3 +596,17 @@ D06 的 `生成候选话语` 仍有两处源码引用，其实现固定返回「
 - 退出 `接收需求认知服务::提交场景期望值询问(const 新接收认知来源键&, const 新值陈述信息&, 稳定编码, std::stop_token)` 及自我观察中的唯一调用。该方法只办理旧解释来源的场景问追加，退出后由既有定向续办消费正式 U 和原条目。
 - 退出 `表达.组织.cpp` 的 `组织场景期望值询问(const 正式表达需求&, 新_语言类&)` 与结果类型 `新场景期望值成文`。原专用方式注册组织知识并直接拼接问句，本次同时移除其唯一调用边。
 - 退出接收认知私有 `采用场景需求局部目标(认知依赖&, const 新正式消息角色材料&, const 新值陈述信息&, const 接收语言已解释角色&, std::stop_token)` 和 `读取同窗已声明局部称名(认知依赖&, const 新正式消息角色材料&, std::stop_token, std::map<稳定编码, 稳定编码>*)`。它们只为旧入口收集带来源的局部称名与采用，通用世界和语言场景所有者的读写仍可供各自正式消费者调用。用途资料需按发布代码核销上述符号和调用边。无调试切片改动。
+
+### 普通网页从实际关闭回执确认结束
+
+按原计划 v1.160 §6.150，从 `main 62cfb6dda` 施工。原网页结束回调会在缺少成功响应时显示宿主已结束。上轮页面显示结束但同一宿主仍监听，首次响应未记录。现行页面发出关闭请求后切换为只接受结束操作的界面，HTTP 200 及 `closed:true` 核对同时成立才显示已收到回执。非成功、回执缺失或超时可用同一按钮显式重试。运行期实际退出按原进程独立核验。 [原上轮现场](#旧场景期望值拼接问句退出) · [实现](/D:/海中鱼巣/海中鱼巣/界面/宿主.网页对话.cpp:1496)
+
+主工作区默认 Release x64 编译链接通过，用时 42.87 秒，0 警告、0 错误。255 项输入编译前后相同，比前次只改网页宿主文件及本批语言种子。提取该页内联脚本进行语法检查，保留已有构建在制。 [构建日志](/D:/TEMP/海中鱼巣/LANG-KNOWLEDGE-FULL-01/s2-web-close-receipt-90757deba/Release-x64.log) · [构建身份](/D:/TEMP/海中鱼巣/LANG-KNOWLEDGE-FULL-01/s2-web-close-receipt-90757deba/构建身份.txt)
+
+在该构建中以一个隔离普通窗提交「我是周春海,我需要改变试料量杯中水的温度」。原来话 `M63196/U63765` 对应条目 `64163`，实际补问 `Q64802/留档64286/O64877/Send65132`。无关回复 `M65552` 后原期望值为空。随后以「44 摄氏度」形成 `M66188/A66616`，按答复序号和原来话序号分别独读，核同正式所求项 `64371`、单位 `9`、同一条目和原问。治理 D 的目标存在和正式特征类型仍未取得。 [原问读回](/D:/TEMP/海中鱼巣/LANG-KNOWLEDGE-FULL-01/s2-web-close-receipt-90757deba/web-regression/web-20261209-001523751/question-source-readback.json) · [无关回复读回](/D:/TEMP/海中鱼巣/LANG-KNOWLEDGE-FULL-01/s2-web-close-receipt-90757deba/web-regression/web-20261209-001523751/unrelated-original-entry-readback.json) · [原条目写后读回](/D:/TEMP/海中鱼巣/LANG-KNOWLEDGE-FULL-01/s2-web-close-receipt-90757deba/web-regression/web-20261209-001523751/answer-owner-readback.json)
+
+本轮点击「结束」前启用浏览器网络记录。只发出一次正式 `POST /api/close`，真实响应 HTTP 200，正文 `{"closed":true}`，页面显示已收到宿主关闭回执。核同运行身份的 PID `28416` 自然结束，退出码 0。标准错误及逻辑错误增量为 0 字节，无需补发关闭请求。失败与超时分支仅静态核对。 [浏览器关闭回执](/D:/TEMP/海中鱼巣/LANG-KNOWLEDGE-FULL-01/s2-web-close-receipt-90757deba/web-regression/web-20261209-001523751/browser-close-receipts.json) · [进程退出记录](/D:/TEMP/海中鱼巣/LANG-KNOWLEDGE-FULL-01/s2-web-close-receipt-90757deba/web-regression/web-20261209-001523751/run.json) · [原窗口全链核对](/D:/TEMP/海中鱼巣/LANG-KNOWLEDGE-FULL-01/s2-web-close-receipt-90757deba/web-regression/web-20261209-001523751/关闭回执与动作对照核对.json)
+
+#### 代码知识变更清单
+
+- 修改网页宿主内部 `std::string 构造页面(std::string_view 基础路径)` 的结束按钮事件。页面按既有严格关闭回执报告成功，失败保留继续结束的入口，关闭期间冻结其余页面业务操作。调用边仍为结束按钮到原本地关闭路由，宿主生命周期/协议与数据持久结构沿原合同。用途资料需更新普通控制台的结束按钮及回执读取范围。无调试切片改动。
