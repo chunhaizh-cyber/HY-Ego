@@ -2493,3 +2493,17 @@ R126 变体复验中，实际启动的 391 个含义网模式全部取得所有�
 
 
 同次隔离网页启动的 399 个模式均有语言所有者独立登记回执，397 个发布候选与实际种子逐块核同。第 396、397 项为完成全文和子句，结构 `52823`、模式 `53221/53283`。第 398、399 项为尝试全文和子句，结构 `53342`、模式 `53729/53791`。原规则节点 `GR-A03=4097` 的 46 处发布绑定均有独立登记回执。普通原文采用、实际成文和正文独读沿具名时序验收取证。 [第 396 项登记回执](/D:/TEMP/海中鱼巣/LANG-KNOWLEDGE-FULL-01/s3-shared-actor-sequence-453a9f548/web-20261209-002849631/启动登记运行片段.log#L1202) · [发布种子和规则逐项核对](/D:/TEMP/海中鱼巣/LANG-KNOWLEDGE-FULL-01/s3-shared-actor-sequence-453a9f548/web-20261209-002849631/共享施事时序正式登记核对.json)
+
+
+#### 共享施事时序的普通网页采用与独立正文回读
+
+以已发布的 `a53d8c875` 对应 Release x64 联合构建，在一个隔离普通窗口 `64238` 验收。入站两条原文共享施事 `54287`，动作概念 `59195` 在两项各自的词位读取。原始验收脚本把接口里的数字字符串按数值比较，首次断言提前结束。修正验收脚本后，沿该窗口已有的两条回执重读和成文，未重发原文。 [运行身份](/D:/TEMP/海中鱼巣/LANG-KNOWLEDGE-FULL-01/s3-shared-actor-sequence-453a9f548/temporal-web/web-20261209-004605939/run.json) · [实证逐项核对](/D:/TEMP/海中鱼巣/LANG-KNOWLEDGE-FULL-01/s3-shared-actor-sequence-453a9f548/temporal-web/web-20261209-004605939/共享施事时序网页实证.json)
+
+- 「完成后再完成」的原消息 `M64640/U65191` 采用全文模式 `53221`。实际生成「我理解我完成对我的同步正式服务任务投影后再完成了对我的同步正式服务任务投影。」，正文独读到嵌入模式 `53283`，两项均为完成。 [原窗同源读回](/D:/TEMP/海中鱼巣/LANG-KNOWLEDGE-FULL-01/s3-shared-actor-sequence-453a9f548/temporal-web/web-20261209-004605939/then-complete-same-window-source.json) · [实际正文及独读](/D:/TEMP/海中鱼巣/LANG-KNOWLEDGE-FULL-01/s3-shared-actor-sequence-453a9f548/temporal-web/web-20261209-004605939/then-complete-preview.json)
+- 「完成后再尝试」的原消息 `M65530/U66076` 采用全文模式 `53729`。实际生成「我理解我完成对我的同步正式服务任务投影后再尝试对我进行同步正式服务任务投影。」，正文独读到嵌入模式 `53791`，前项为完成，后项为尝试。 [原窗同源读回](/D:/TEMP/海中鱼巣/LANG-KNOWLEDGE-FULL-01/s3-shared-actor-sequence-453a9f548/temporal-web/web-20261209-004605939/then-attempt-same-window-source.json) · [实际正文及独读](/D:/TEMP/海中鱼巣/LANG-KNOWLEDGE-FULL-01/s3-shared-actor-sequence-453a9f548/temporal-web/web-20261209-004605939/then-attempt-preview.json)
+- 明示「周春海」为后项施事的原消息 `M66415` 已由该窗收件。非陈旧快照 34 显示「语言解释待完善」，没有可独立读回的已采用含义，按原回执查询为 HTTP 202。此对照只证明该次未把显式后项施事折入共享施事模式，双施事的定向采用和成文未取证。 [原窗消息及认知快照](/D:/TEMP/海中鱼巣/LANG-KNOWLEDGE-FULL-01/s3-shared-actor-sequence-453a9f548/temporal-web/web-20261209-004605939/explicit-other-actor-cognition-readback.json)
+
+逐项核销表和结构锚点矩阵回填 `NL-GF-3-016.01`、`ZH-R12` 和 `ZH-K02` 的这两条局部文面，`GR-A03` 回填本次作用域证据。累计 176/964 条定义和 51/190 个锚点有局部登记独读证据，完整登记和完整实际双向使用各为 0/964。此次无生产源码或代码知识新增。 [原定义核销表](20261205_LANG-KNOWLEDGE-FULL-01_逐项登记与使用核销.csv#L297) · [语法规则覆盖矩阵](20261205_LANG-KNOWLEDGE-FULL-01_语法规则覆盖矩阵.csv#L23)
+
+
+显式双施事原回执在 180 秒内未返回可消费的所有者读回，验收脚本因此退出码为 1。网页首次关闭取得 HTTP 200 和 `closed=true`，宿主退出码 0，标准错误和逻辑错误日志增量均为零。 [脚本结果](/D:/TEMP/海中鱼巣/LANG-KNOWLEDGE-FULL-01/s3-shared-actor-sequence-453a9f548/temporal-web/web-20261209-004605939/temporal-web-result.json) · [网页关闭回执](/D:/TEMP/海中鱼巣/LANG-KNOWLEDGE-FULL-01/s3-shared-actor-sequence-453a9f548/temporal-web/web-20261209-004605939/browser-close-receipts.json)
