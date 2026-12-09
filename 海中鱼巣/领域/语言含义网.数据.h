@@ -349,6 +349,55 @@ inline bool 是双分支条件算子(const 新含义内容项& 项) noexcept {
         && 条件->内容引用组.front() != 条件->内容引用组.back();
 }
 
+struct 条件内联归类子项 final {
+    const 新含义内容项* 闭合;
+    const 新含义内容项* 类属;
+    bool 类属为前件;
+};
+
+inline std::optional<条件内联归类子项> 读取条件内联归类(
+    const 新语言含义网& 网, const 新含义内容项& 父项) {
+    if (!是双分支条件算子(父项) || !父项.角色映射.empty()) return {};
+    const auto& 条件 = std::get<新内容算子>(父项.内容);
+    if (!条件.角色组.empty() || !条件.共享角色映射.empty() || 条件.态度种类
+        || 条件.确认范围 || 条件.量化方式 || 条件.数量值域) return {};
+    const auto 读项 = [&](std::int64_t 编号) -> const 新含义内容项* {
+        const auto 项 = std::ranges::find(网.内容项组,编号,&新含义内容项::编号);
+        return 项 == 网.内容项组.end() || 编号 == 父项.编号 ? nullptr : &*项;
+    };
+    const auto* 前件 = 读项(条件.内容引用组.front());
+    const auto* 后件 = 读项(条件.内容引用组.back());
+    if (!前件 || !后件) return {};
+    const auto 读归类 = [](const 新含义内容项& 项) -> const 新静态含义单元* {
+        if (!项.所用知识组.empty() || !项.角色映射.empty()) return nullptr;
+        const auto* 内容 = std::get_if<新静态含义单元>(&项.内容);
+        return 内容 && !内容->时间 && !内容->范围 && std::holds_alternative<新概念归属谓项>(内容->谓项)
+            ? 内容 : nullptr;
+    };
+    const auto* 前类属 = 读归类(*前件);
+    const auto* 后类属 = 读归类(*后件);
+    if ((前类属 != nullptr) == (后类属 != nullptr)) return {};
+    const auto* 闭合 = 前类属 ? 后件 : 前件;
+    const auto& 归类 = *(前类属 ? 前类属 : 后类属);
+    const auto& 概念 = std::get<新概念归属谓项>(归类.谓项).概念;
+    if (const auto* 子句 = std::get_if<新模板子含义槽>(&闭合->内容)) {
+        const auto* 主体 = std::get_if<新模板局部指称>(&归类.主体);
+        const auto* 类属 = std::get_if<新模板局部指称>(&概念);
+        if (!闭合->所用知识组.empty() || !闭合->角色映射.empty() || 子句->局部角色.empty()
+            || !主体 || !类属 || 主体->局部角色.empty() || 类属->局部角色.empty()
+            || 主体->局部角色 == 类属->局部角色 || 主体->局部角色 == 子句->局部角色
+            || 类属->局部角色 == 子句->局部角色) return {};
+    } else {
+        const auto* 主体 = std::get_if<新绑定指称>(&归类.主体);
+        const auto* 类属 = std::get_if<新绑定指称>(&概念);
+        if (闭合->所用知识组.size() != 1 || !主体 || !类属
+            || 主体->类别 != 新指称类别::存在 || 类属->类别 != 新指称类别::概念
+            || !有效(主体->节点) || !有效(类属->节点) || 主体->节点 == 类属->节点
+            || 有效(主体->范围概念) || 有效(类属->范围概念)) return {};
+    }
+    return 条件内联归类子项{闭合,前类属 ? 前件 : 后件,前类属 != nullptr};
+}
+
 enum class 新认知类属内容种类 { 类属主张, 否定类属, 类属真值问 };
 
 struct 新认知内嵌类属成员 final {
