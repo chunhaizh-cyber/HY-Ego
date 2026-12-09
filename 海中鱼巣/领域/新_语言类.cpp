@@ -6097,23 +6097,6 @@ const 语言图含义出现& 取采用需求出现(const 语言图含义材料& 
     return 结果;
 }
 
-bool 同采用图(const 语言图含义材料& a,const 语言图含义材料& b) {
-    // 原文只保存M材料引用；不把瞬时显示封套误当第二份含义。
-    return a.语言节点==b.语言节点 && a.定义图==b.定义图
-        && a.根出现编号==b.根出现编号 && a.出现组==b.出现组
-        && a.正式指称作用域==b.正式指称作用域;
-}
-bool 同采用定位(const std::vector<语言图角色原文定位>& a,const std::vector<语言图角色原文定位>& b) {
-    return a.size()==b.size() && std::equal(a.begin(),a.end(),b.begin(),[](const auto& x,const auto& y){
-        return std::tie(x.出现编号,x.角色编号,x.原文起点,x.原文终点)
-            ==std::tie(y.出现编号,y.角色编号,y.原文起点,y.原文终点);
-    });
-}
-bool 同采用请求(const 新语言含义采用信息& a,const 新语言含义采用请求& b) {
-    return a.来源==b.来源 && a.场景节点==b.场景节点 && a.说话者节点==b.说话者节点
-        && a.现实范围根==b.现实范围根 && a.原文材料节点==b.原文材料节点
-        && 同采用图(a.含义,b.含义) && 同采用定位(a.角色原文定位组,b.角色原文定位组);
-}
 void 核采用图结构(const 新语言含义采用请求& q) {
     const auto& g=q.含义;
     if(!有效(q.来源.接收消息节点)||q.来源.原文起点!=0||q.来源.原文终点==0||!q.来源.根出现路径.empty()
