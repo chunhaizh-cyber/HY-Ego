@@ -563,6 +563,8 @@ struct 新语言表达模式信息 final {
 enum class 新句号闭合句组文面 : std::uint8_t { 非本类, 全文, 子项 };
 新句号闭合句组文面 识别正式句号闭合句组(
     const 新语言表达模式信息&, const 新语言结构概念定义&);
+// 借用原网或根中的关系项，纯形状读取。
+const 新含义内容项* 读取单叶关系陈述(const 新语言含义网&, const 新含义内容项&);
 std::optional<bool> 读取双槽陈述是否嵌入(const 新语言表达模式定义&);
 std::optional<std::vector<bool>> 读取原文引号外侧(std::span<const std::uint32_t> 标量);
 std::optional<std::vector<新含义原文范围>> 读取外层句号范围(

@@ -5511,6 +5511,12 @@ std::vector<新语言结构对应行> 派生集对应行(const 新语言结构�
     return 全文 ? 文面::全文 : 文面::子项;
 }
 
+const 新含义内容项* 读取单叶关系陈述(const 新语言含义网& 网, const 新含义内容项& 根) {
+    if (std::holds_alternative<新关系含义单元>(根.内容)) return &根;
+    const auto* 叶 = 读取单项否定所引(网,根);
+    return 叶 && std::holds_alternative<新关系含义单元>(叶->内容) ? 叶 : nullptr;
+}
+
 std::optional<bool> 读取双槽陈述是否嵌入(const 新语言表达模式定义& 定义) {
     using W = 新语言表达组成种类;
     const auto& 组成 = 定义.组成项组;
@@ -11012,6 +11018,7 @@ struct 接收直接组成端 final {
     稳定编码 关系, 整体, 部分;
     std::array<新含义原文范围,2> 原文范围;
     新含义原文范围 本文;
+    bool 否定;
 };
 
 struct 接收语言陈述项 final {
@@ -11035,6 +11042,7 @@ bool 是普通双子句篇章(const 接收语言陈述项& 项) {
 
 bool 是否定陈述(const 接收语言陈述项& 项) {
     if (const auto* 端 = std::get_if<接收归类端>(&项.内容)) return 端->否定所引类属.has_value();
+    if (const auto* 端 = std::get_if<接收直接组成端>(&项.内容)) return 端->否定;
     const auto* 端 = std::get_if<接收动作端>(&项.内容);
     return 端 && 端->否定所引动作.has_value();
 }
@@ -11111,6 +11119,10 @@ std::optional<std::vector<接收语言陈述项>> 解码接收语言陈述网(co
         if (项.所用知识组.size() == 1) {
             const auto* 叶 = 读取否定归类子项(网,项);
             if (!叶) 叶 = 读取完成动作否定子项(网,项);
+            if (!叶) {
+                const auto* 关系叶 = 读取单叶关系陈述(网,项);
+                if (关系叶 != &项) 叶 = 关系叶;
+            }
             if (叶) {
                 if (直接引用次数.at(叶->编号) != 1 || !叶->所用知识组.empty()
                     || !叶->角色映射.empty() || !内部项.insert(叶->编号).second) return {};
@@ -11326,17 +11338,21 @@ std::optional<std::vector<接收语言陈述项>> 解码接收语言陈述网(co
             结果.push_back({模式,*端,项.编号});
             continue;
         }
-        if (const auto* 关系 = std::get_if<新关系含义单元>(&项.内容)) {
-            const auto 外参 = 读取二元存在关系外参(*关系);
-            if (!外参 || 项.原文范围组.size() != (顶层 ? 2u : 3u)
-                || (顶层 && 网.内容项组.size() != 1)) return {};
+        if (const auto* 叶 = 读取单叶关系陈述(网,项)) {
+            const bool 否定 = 叶 != &项;
+            const auto& 关系 = std::get<新关系含义单元>(叶->内容);
+            const auto 外参 = 读取二元存在关系外参(关系);
+            const auto& 叶范围 = 叶->原文范围组;
+            if (!外参 || 叶范围.size() != (顶层 || 否定 ? 2u : 3u)
+                || (否定 && 项.原文范围组.size() != (顶层 ? 0u : 1u))
+                || (顶层 && 网.内容项组.size() != (否定 ? 2u : 1u))) return {};
             const auto& 本文 = 顶层 ? 全文 : 项.原文范围组.back();
-            const std::array 范围{项.原文范围组[0],项.原文范围组[1]};
+            const std::array 范围{叶范围[0],叶范围[1]};
             const auto [前,后] = std::ranges::minmax(范围,{},&新含义原文范围::起始);
             if (!在本文内(前,本文) || !在本文内(后,本文)
                 || 前.长度 > 后.起始 - 前.起始) return {};
             // 范围按正式关系的 W/P 参数顺序保存，词面强读沿实际正文顺序核对。
-            结果.push_back({模式,接收直接组成端{关系->定义,(*外参)[0]->节点,(*外参)[1]->节点,范围,本文},项.编号});
+            结果.push_back({模式,接收直接组成端{关系.定义,(*外参)[0]->节点,(*外参)[1]->节点,范围,本文,否定},项.编号});
             continue;
         }
         if (const auto* 变化 = 读取未限定状态变化(项)) {
@@ -13124,15 +13140,17 @@ namespace {
 
     const auto& 模板 = *定义.含义网模板;
     if (模板.顶层项组.size() != 1 || 模板.顶层项组.front().表达用途 != 新表达用途::陈述
-        || 模板.内容项组.size() != 1) return S::输入拒绝;
-    const auto& 根 = 模板.内容项组.front();
-    const auto* 关系 = std::get_if<新关系含义单元>(&根.内容);
-    if (根.编号 != 模板.顶层项组.front().内容引用 || !根.角色映射.empty()
-        || !关系 || 关系->定义 != 端.关系 || 关系->参数组.size() != 2) return S::输入拒绝;
+        || 模板.内容项组.size() != (端.否定 ? 2u : 1u)) return S::输入拒绝;
+    const auto 根 = std::ranges::find(模板.内容项组,模板.顶层项组.front().内容引用,&新含义内容项::编号);
+    if (根 == 模板.内容项组.end()) return S::输入拒绝;
+    const auto* 叶 = 读取单叶关系陈述(模板,*根);
+    if (!叶 || (叶 != &*根) != 端.否定 || !叶->角色映射.empty()) return S::输入拒绝;
+    const auto& 关系 = std::get<新关系含义单元>(叶->内容);
+    if (关系.定义 != 端.关系 || 关系.参数组.size() != 2) return S::输入拒绝;
     const std::array 角色类别{R::整体,R::部分};
     std::array<std::string,2> 局部角色;
     for (std::size_t i = 0; i < 局部角色.size(); ++i) {
-        const auto& 参数 = 关系->参数组[i];
+        const auto& 参数 = 关系.参数组[i];
         const auto* 局部 = std::get_if<新模板局部指称>(&参数.取值);
         if (!局部 || 参数.逻辑位置 != static_cast<std::int64_t>(i) || 有效(参数.待求单位)) return S::输入拒绝;
         局部角色[i] = 局部->局部角色;
