@@ -6527,14 +6527,6 @@ std::optional<稳定编码> 查采用源已加锁(const 新接收认知来源键
     catch(const std::length_error&){return {采用状态::资源失败,{},{}};}
 }
 
-新语言需求目标投影结果 新_语言类::读取采用需求目标(稳定编码 u,const 新_特征类& f) const {
-    auto r=读取采用含义(u,f);
-    if(r.状态!=采用状态::已采用)return {r.状态,{},{}};
-    if(!r.信息)throw std::logic_error("adopted demand read succeeded without payload");
-    if(是采用行动请求(r.信息->含义))return {采用状态::输入拒绝,{},{}};
-    return {r.状态,投影采用需求(u,r.信息->含义,r.信息->来源),std::move(r.完整保护)};
-}
-
 namespace {
 新语言需求目标投影 投影接收需求网(const 新接收统一含义&);
 }
