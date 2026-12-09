@@ -2884,3 +2884,9 @@ GR-A01 多八处已独读的发布依据，累计 173/173，GR-O11 多八处，�
 仅复验原明示异施事对照，已验证的两条共享施事原消息沿原证据读取。正式网页消息序号 1 收录「你完成对你的同步正式服务任务投影后，周春海再完成了对你的同步正式服务任务投影。」。双施事完成全文模式 62139 已登记。75 秒内未取得可用的同源消息及采用读回，成文未触发，本轮未取得实际分支的拒绝返回。「同步正式服务任务投影」的正式施事和目标均限定当前自我的专属存在概念，普通装配另以专属存在概念登记「周春海」，并核对其归为人类。语言采用会按动作定义独立核验主体和目标的概念归属。该原句适合作为角色约束对照。普通启动未找到已经命名且具备另一施事资格的动作。两个子句均明写「你」可以检验两槽独立取材，实际异施事正例仍须取具备正式资格的动作材料。 [同窗收件](/D:/TEMP/海中鱼巣/LANG-KNOWLEDGE-FULL-01/s3-across-sentence-addition-negation-v1197/distinct-actor-web/web-20261209-124208972/different-actors-complete-transport.json) · [本次读回结果](/D:/TEMP/海中鱼巣/LANG-KNOWLEDGE-FULL-01/s3-across-sentence-addition-negation-v1197/distinct-actor-web/web-20261209-124208972/different-actors-complete-capture.json) · [动作定义](../海中鱼巣/业务/内部治理.先天因果初始化服务.cpp#L85) · [人类身份校验](../海中鱼巣/装配.普通应用.cpp#L4858) · [动作角色强核](../海中鱼巣/领域/新_语言类.cpp#L13079)
 
 网页首次关闭取得 HTTP 200 和 closed=true，宿主正常退出，标准错误和逻辑错误日志增量均为零。代码知识变更清单为空，本轮仅记录实际验证证据。 [关闭回执](/D:/TEMP/海中鱼巣/LANG-KNOWLEDGE-FULL-01/s3-across-sentence-addition-negation-v1197/distinct-actor-web/web-20261209-124208972/browser-close-receipts.json)
+
+### 跨句也就是说的说明性改述
+
+按 v1.198 §6.186 从 `9cfebac21` 施工。沿原「。就是说，」两个母版增加「。也就是说，」的全文和嵌入子句。两个闭合槽各恰一，父级保留实际句号、显式改述标记及原说明方向 P 到 Q。独立内容仍各自取材。十六个工作区已核新键与固定词槽签名，发布种子 608 个模式，实际联合构建种子含主区原两项在制，共 610 个。 [原计划](../计划/20261205_LANG-KNOWLEDGE-FULL-01_基础自然语言知识全量建设实施计划.md#6186-跨句也就是说的说明性改述) · [静态逐项核对](/D:/TEMP/海中鱼巣/LANG-KNOWLEDGE-FULL-01/s3-across-sentence-reformulation-v1198/静态读回.json)
+
+主工程默认 Release x64 合组编译、链接通过，11 分 19 秒，0 警告、0 错误。链接器自动切换到 64 位并完成全量代码生成。255 项实际输入前后核同，较前次只变语言种子和旧包装头源，部署种子与实际输入摘要一致。新模式正式登记、普通理解、成文及正文独读待具名验收。此段无函数级知识变更。 [实际构建身份](/D:/TEMP/海中鱼巣/LANG-KNOWLEDGE-FULL-01/s3-across-sentence-reformulation-v1198/构建身份.json) · [Release x64 日志](/D:/TEMP/海中鱼巣/LANG-KNOWLEDGE-FULL-01/s3-across-sentence-reformulation-v1198/Release-x64.log)
