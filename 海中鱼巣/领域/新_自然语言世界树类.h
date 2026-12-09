@@ -184,8 +184,6 @@ public:
         const 新接收认知来源键&, const 新语言分界消息读取接口&);
     bool 合并接收指代实例挂接(const 新接收语言解释场景绑定&,
         基础节点组追加请求&, 基础组内节点引用) const;
-    bool 合并接收语言解释首次挂接(const 新接收语言解释场景绑定&,
-        基础节点组追加请求&, 基础组内节点引用) const;
     std::optional<新自然语言场景信息> 获取场景(
         稳定编码 场景节点) const noexcept;
     std::vector<稳定编码> 查询全部场景() const noexcept;
