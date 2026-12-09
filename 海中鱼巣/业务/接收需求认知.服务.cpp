@@ -1185,15 +1185,15 @@ std::optional<bool> 读取直接组成陈述文面(const 新语言结构概念�
     const auto& 组成 = 模式.定义.组成项组;
     const bool 仅子句 = 组成.size() == 6;
     if ((!仅子句 && (组成.size() != 7 || 组成.back().种类 != W::固定词面 || 组成.back().词面 != "。"))
-        || 组成.front().种类 != W::模式槽位 || 组成[5].种类 != W::模式槽位 || 模式.定义.映射组.size() != 2)
-        return {};
-    for (std::size_t i = 1; i < 5; ++i)
-        if (组成[i].种类 != W::固定词面) return {};
+        || 模式.定义.映射组.size() != 2) return {};
+    if (std::ranges::count(组成,W::模式槽位,&新语言表达组成项::种类) != 2
+        || !std::ranges::all_of(组成,[](const auto& 项) {
+            return 项.种类 == W::固定词面 || 项.种类 == W::模式槽位;
+        })) return {};
     using R = 新语言知识参数角色;
     using K = 新语言知识角色种类;
     using C = 新语言知识角色类别;
     const std::array 参数角色{R::整体,R::部分};
-    const std::array<std::size_t,2> 组成位置{0,5};
     for (std::size_t i = 0; i < 参数角色.size(); ++i) {
         const auto& 参数 = 关系->参数组[i];
         const auto* 局部 = std::get_if<新模板局部指称>(&参数.取值);
@@ -1202,7 +1202,11 @@ std::optional<bool> 读取直接组成陈述文面(const 新语言结构概念�
         const auto 映射 = std::ranges::find(模式.定义.映射组,局部->局部角色,&新语言槽位含义映射::含义角色局部编号);
         if (声明 == 定义.含义角色组.end() || 声明->可选 || 声明->种类 != K::领域对象引用
             || 声明->参数角色 != 参数角色[i] || 声明->允许类别组 != std::vector{C::存在}
-            || 映射 == 模式.定义.映射组.end() || 映射->槽位字母 != 组成[组成位置[i]].槽位字母) return {};
+            || 映射 == 模式.定义.映射组.end()
+            || std::ranges::count(模式.定义.映射组,映射->槽位字母,&新语言槽位含义映射::槽位字母) != 1
+            || std::ranges::count_if(组成,[&](const auto& 项) {
+                return 项.种类 == W::模式槽位 && 项.槽位字母 == 映射->槽位字母;
+            }) != 1) return {};
     }
     using S = 统一关系状态;
     using T = 统一关系信息类型;
