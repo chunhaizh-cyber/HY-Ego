@@ -6504,6 +6504,58 @@ struct 新_自我线程类::实现 final {
         活动消息.clear();
     }
 
+    新自我场景需求取用观察 取用现代场景后答(接收需求认知服务& 接收服务,std::stop_token 停止,
+        const 接收需求认知观察& 交付,稳定编码 自我,const 新正式整数补问答复材料& 材料,
+        const 新值陈述信息& 条目) {
+        const auto& 答复 = 材料.答复;
+        const auto& 需求 = 条目.说话者调整需求;
+        if (!交付.待取用场景答复 || 交付.待取用场景答复 != 答复.答复 || 答复.原消息 != 交付.M
+            || !答复.发送 || 答复.发送 != 材料.发送 || 答复.所求项 != 材料.所求项 || !答复.关系概念
+            || 条目.陈述节点 != 材料.被问信息 || 条目.期望值答复 != 答复.答复
+            || !需求 || !有效(需求->原消息角色事实) || 需求->内部交互场景 != 材料.内部交互场景
+            || 条目.内容.说话者 != 材料.受询者 || 材料.询问者 != 自我)
+            throw std::logic_error("scene answer delivery disagrees with its verified source");
+
+        新自我场景需求取用观察 观察{条目.内容.来源消息,条目.陈述节点,材料.内部交互场景,
+            需求->原消息角色事实,材料.受询者,自我,false,!条目.内容.特征类型,{},
+            新自我场景需求取用观察::后答材料{材料.原提问,材料.发送,材料.所求项,答复.答复,
+                答复.原消息,*答复.关系概念,答复.单位,答复.准确整数}};
+
+        if (停止.stop_requested()) return 观察;
+        const auto 目标 = 接收服务.读取场景后答现实目标(条目.陈述节点,答复.答复,停止);
+        using 目标状态 = 场景后答现实目标状态;
+        if (目标.状态 == 目标状态::非本类 || (目标.状态 == 目标状态::已读取) != 目标.信息.has_value())
+            throw std::logic_error("scene answer target result is inconsistent");
+        auto& 后答 = *观察.后答;
+        后答.现实目标状态 = 目标.状态;
+        if (目标.状态 == 目标状态::资源失败 || 目标.状态 == 目标状态::前提已变化
+            || 目标.状态 == 目标状态::停止 || 停止.stop_requested()) return 观察;
+
+        if (目标.信息) {
+            const auto& 读据 = *目标.信息;
+            后答.现实目标 = 新自我场景需求取用观察::后答材料::目标身份{
+                读据.容器,读据.成员,读据.组成关系,读据.正式特征类型};
+            if (需求服务) {
+                const auto D = 需求服务->读取场景后答首次需求(观察.原消息,观察.场景需求);
+                const 新现代场景后答首次来源 固定来源{观察.场景需求,答复.答复};
+                if (D && D->现代场景后答首次来源 == 固定来源 && D->执行域 == 新需求执行域::被认知
+                    && D->完整目标 && D->完整目标->目标存在节点 == 读据.成员
+                    && D->完整目标->目标.目标特征类型概念节点 == 读据.正式特征类型
+                    && D->完整目标->目标.目标形式 == 新需求目标形式::值)
+                    观察.被认知需求 = D->节点;
+            }
+        }
+        if (停止.stop_requested()) return 观察;
+        if (!观察.被认知需求) {
+            接收服务.延后场景答复取用(交付.M,答复.答复);
+            return 观察;
+        }
+        const auto 确认 = 接收服务.确认场景答复已取用(交付.M,答复.答复,观察.场景需求);
+        if (确认 == 接收行动请求交接确认状态::来源冲突)
+            throw std::logic_error("scene answer adoption acknowledgement source mismatch");
+        return 观察;
+    }
+
     void 运行() noexcept {
         try {
             std::unique_lock 锁(状态互斥);
@@ -6640,12 +6692,20 @@ struct 新_自我线程类::实现 final {
                             }
                             try {
                                 using S=新正式整数补问答复状态;
-                                const auto 采用=语言.补全说话者场景期望值(observed->M,*本自我);
+                                std::optional<新值陈述信息> 现代原条目;
+                                const auto 采用=语言.补全说话者场景期望值(observed->M,*本自我,
+                                    observed->待取用场景答复 ? &现代原条目 : nullptr);
                                 if (采用.状态==S::结构不一致 || (observed->待取用场景答复 && 采用.状态==S::非本类)
                                     || ((采用.状态==S::已读取) != 采用.信息.has_value()))
                                     throw std::logic_error("scene answer adoption result is inconsistent");
-                                const auto 已补需求=采用.信息 ? std::optional{采用.信息->被问信息} : std::nullopt;
-                                if (!observed->待取用场景答复 || 已补需求) {
+                                if (observed->待取用场景答复) {
+                                    if (采用.信息) {
+                                        if (!现代原条目)
+                                            throw std::logic_error("modern scene answer adoption lacks its verified entry");
+                                        场景需求取用=取用现代场景后答(*provider,token,*observed,*本自我,*采用.信息,*现代原条目);
+                                    }
+                                } else {
+                                    const auto 已补需求=采用.信息 ? std::optional{采用.信息->被问信息} : std::nullopt;
                                     const auto 角色=语言.读取正式消息角色(observed->M,新外设消息方向::接收);
                                     if(角色.状态==新接收指代调用状态::结构不一致)
                                         throw std::logic_error("scene demand role evidence is inconsistent");
@@ -6655,10 +6715,6 @@ struct 新_自我线程类::实现 final {
                                         for(const auto& 条目:语言.读取说话者场景需求(*来源.说话者,*来源.内部交互场景)) {
                                             if(已补需求==条目.陈述节点) {
                                                 const auto 原角色=语言.读取正式消息角色(条目.内容.来源消息,新外设消息方向::接收);
-                                                using R=新接收指代调用状态;
-                                                if (observed->待取用场景答复 && (原角色.状态==R::资源失败
-                                                    || 原角色.状态==R::前提已变化 || 原角色.状态==R::材料未就绪
-                                                    || 原角色.状态==R::未找到 || 原角色.状态==R::引用失效)) continue;
                                                 if(!原角色.信息||!条目.说话者调整需求
                                                     ||原角色.信息->事实!=条目.说话者调整需求->原消息角色事实
                                                     ||原角色.信息->内部交互场景!=来源.内部交互场景
@@ -6687,40 +6743,6 @@ struct 新_自我线程类::实现 final {
                                                         后答.现实目标=新自我场景需求取用观察::后答材料::目标身份{
                                                             读据.容器,读据.成员,读据.组成关系,读据.正式特征类型};
                                                     }
-                                                }
-                                                if (const auto 待取用=observed->待取用场景答复;
-                                                    待取用 && !token.stop_requested()) {
-                                                    if (*待取用!=答复.答复 || !答复.发送)
-                                                        throw std::logic_error("scene answer delivery disagrees with the adopted answer");
-                                                    using 目标读回状态 = 场景后答现实目标状态;
-                                                    const auto& 后答 = *场景需求取用->后答;
-                                                    const auto 目标状态 = 后答.现实目标状态;
-                                                    if (目标状态 == 目标读回状态::资源失败 || 目标状态 == 目标读回状态::前提已变化
-                                                        || 目标状态 == 目标读回状态::停止)
-                                                        continue;
-                                                    if (!目标状态 || 目标状态 == 目标读回状态::非本类
-                                                        || (目标状态 == 目标读回状态::已读取) != 后答.现实目标.has_value())
-                                                        throw std::logic_error("scene answer target result is inconsistent");
-
-                                                    if (后答.现实目标 && 需求服务) {
-                                                        const auto 需求 = 需求服务->读取场景后答首次需求(
-                                                            条目.内容.来源消息,条目.陈述节点);
-                                                        const 新现代场景后答首次来源 固定来源{条目.陈述节点,*待取用};
-                                                        if (需求 && 需求->现代场景后答首次来源 == 固定来源
-                                                            && 需求->执行域 == 新需求执行域::被认知 && 需求->完整目标
-                                                            && 需求->完整目标->目标存在节点 == 后答.现实目标->持有者
-                                                            && 需求->完整目标->目标.目标特征类型概念节点 == 后答.现实目标->正式特征类型
-                                                            && 需求->完整目标->目标.目标形式 == 新需求目标形式::值)
-                                                            场景需求取用->被认知需求 = 需求->节点;
-                                                    }
-                                                    if (token.stop_requested()) continue;
-                                                    if (!场景需求取用->被认知需求) {
-                                                        provider->延后场景答复取用(observed->M,*待取用);
-                                                        continue;
-                                                    }
-                                                    const auto 确认=provider->确认场景答复已取用(observed->M,*待取用,条目.陈述节点);
-                                                    if (确认==接收行动请求交接确认状态::来源冲突)
-                                                        throw std::logic_error("scene answer adoption acknowledgement source mismatch");
                                                 }
                                                 continue;
                                             }
