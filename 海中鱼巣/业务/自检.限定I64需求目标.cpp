@@ -4,10 +4,13 @@
 #include "解释.基础语言.h"
 #include "../领域/新_需求类.h"
 #include "../领域/新_自然语言世界树类.h"
+#include "../适配/适配器.UTC时钟.h"
 
+#include <algorithm>
 #include <array>
 #include <fstream>
 #include <limits>
+#include <sstream>
 #include <stdexcept>
 #include <string>
 
@@ -247,6 +250,146 @@ bool 运行限定I64需求目标准入验证() {
 
 bool 准备隔离第六组水温(新_世界树类& 世界, std::optional<隔离第六组目标选定>& 选定) {
     return 验证限定I64需求目标(世界,true,&选定);
+}
+
+bool 准备隔离R126水温(新_世界树类& 世界) {
+    std::ofstream 输出("r126-water-fixture-verification.txt",std::ios::trunc);
+    if (!输出) return false;
+    const auto 核验 = [&](bool 条件,const char* 标识) {
+        输出 << 标识 << ' ' << (条件 ? "PASS" : "FAIL") << std::endl;
+        if (!条件) throw std::runtime_error(标识);
+    };
+    try {
+        std::ifstream 配置("r126-water-fixture.txt");
+        std::string 首行;
+        核验(static_cast<bool>(std::getline(配置,首行)),"fixture-configuration-line");
+        std::istringstream 字段(首行);
+        std::string 合同,试验,样本来源,杯名,水样名,词义出处,多余;
+        std::int64_t 杯壁温度{};
+        constexpr std::string_view 已核水义出处 =
+            "32a232f557d644be5336699a83c9c80de5af972676feb8b56e315cb3142da27d:988487:1";
+        const bool 已读取 = static_cast<bool>(字段 >> 合同 >> 试验 >> 样本来源 >> 杯名 >> 水样名
+            >> 杯壁温度 >> 词义出处);
+        核验(已读取 && 合同 == "ISOLATED-R126-WATER-V1" && 试验.starts_with("R126-") && 试验.size() > 5
+            && 样本来源.starts_with("AUTHORIZED-FIXTURE-") && 样本来源.size() > 19
+            && 杯名 != 水样名 && 杯名 != "水" && 水样名 != "水" && 词义出处 == 已核水义出处
+            && !(字段 >> 多余) && !(配置 >> 多余),
+            "explicit-isolated-water-sample");
+        输出 << "scope=ISOLATED_R126_SAMPLE run=" << 试验 << " reference=" << 样本来源
+            << " lexical-reference=" << 词义出处 << " cup=" << 杯名 << " sample=" << 水样名
+            << " cup-wall-temperature=" << 杯壁温度 << std::endl;
+
+        const auto 场景 = 世界.获取世界树根场景();
+        auto 事实 = 世界.获取事实服务引用();
+        const auto 中文 = 事实.语言服务.按登记键查询("zh-CN");
+        核验(场景 && 中文.状态 == 新语言查询状态::已找到 && 中文.信息.has_value(),"scenario-and-language-owner");
+        const auto 语言 = 中文.信息->节点;
+        const auto 来源 = 事实.语言服务.查询知识先天来源(
+            {新语言知识来源种类::经确认先天定义,语言,"水温是水的温度。"});
+        核验(来源.信息.has_value(),"water-temperature-definition-owner");
+        const auto 前态 = 事实.特征概念服务.按来源读取待完善特征概念(来源.信息->节点);
+        核验(前态.信息 && !前态.信息->已完善 && 前态.信息->I64声明上位,"water-temperature-pending-before");
+        const auto 温度 = 事实.特征服务.读取正式特征类型保护(*前态.信息->I64声明上位);
+        const auto 整体 = 事实.特征概念服务.读取先天特征类型槽(先天特征类型槽::所属整体);
+        核验(温度.状态 == 特征概念规则状态::已完成 && 温度.信息 && 温度.信息->完整域.单位
+            && 温度.信息->节点 == *前态.信息->I64声明上位
+            && 整体.状态 == 特征概念规则状态::已完成 && 整体.类型根,"temperature-and-parent-feature-types");
+        const auto* 温度域 = std::get_if<std::vector<特征概念I64闭区间>>(&温度.信息->完整域.值域);
+        核验(温度域 && std::ranges::any_of(*温度域,[&](const auto& 区间) {
+            return 区间.下界 <= 杯壁温度 && 杯壁温度 <= 区间.上界;
+        }),"known-cup-wall-temperature-in-formal-domain");
+
+        const auto 规范化 = 严格UTF8字节精确规范化合同节点;
+        const auto& 名称 = 事实.名称关系服务;
+        for (const auto& 词面 : std::array<std::string_view,3>{杯名,水样名,"水"}) {
+            const auto 旧词 = 事实.词服务.按规范化词面查询(语言,规范化,std::string(词面));
+            if (旧词.状态 == 新词条查询状态::未找到) continue;
+            核验(旧词.状态 == 新词条查询状态::已找到 && 旧词.信息.has_value(),"fixture-word-owner");
+            const auto 候选 = 名称.查询词条候选概念(旧词.信息->节点);
+            核验(候选.状态 == 概念名称关系查询状态::未找到 && 候选.名称关系节点组.empty(),
+                "fixture-name-has-no-existing-binding");
+        }
+        const auto 建成员 = [&](const 新存在建立请求& 请求) {
+            const auto 时钟 = UTC时钟适配器{}.读取当前UTC时间证据_v1({});
+            核验(时钟.成功(),"fixture-utc-source");
+            return 世界.建立场景内存在(*场景,请求,
+                {新状态时间语义::实例绝对UTC,时钟.证据->UTC纳秒});
+        };
+        const auto 杯 = 建成员({{},{{温度.信息->节点,新特征准确值{杯壁温度}}}});
+        核验(杯.状态 == 新场景操作状态::已完成 && 杯.存在节点 && 杯.专属存在概念节点
+            && 杯.初始状态节点组.size() == 1,"cup-created-by-scene-owner");
+        const auto 水样 = 建成员({杯.存在节点,{{*整体.类型根,新特征准确值{*杯.存在节点}}}});
+        核验(水样.状态 == 新场景操作状态::已完成 && 水样.存在节点 && 水样.专属存在概念节点
+            && 水样.初始状态节点组.size() == 1,"water-created-by-scene-owner");
+        const auto 组成 = 事实.存在服务.读取存在直接组成保护(*杯.存在节点);
+        核验(事实.场景服务.查询所属场景(*杯.存在节点) == 场景
+            && 事实.场景服务.查询所属场景(*水样.存在节点) == 场景
+            && 组成.状态 == 基础结构操作状态::已完成 && 组成.组成边组.size() == 1
+            && 组成.组成边组.front().目标节点 == 水样.存在节点 && !组成.前提已变化 && !组成.预期节点组.empty(),
+            "same-scene-direct-composition");
+        const auto 杯壁状态 = 事实.状态服务.获取状态(杯.初始状态节点组.front());
+        const auto 初始所属整体 = 事实.状态服务.获取状态(水样.初始状态节点组.front());
+        const auto 场景状态 = 事实.场景服务.查询状态列表(*场景);
+        核验(杯壁状态 && 杯壁状态->被描述存在节点 == 杯.存在节点
+            && 杯壁状态->固定准确值 == 新特征准确值{杯壁温度}
+            && std::ranges::find(场景状态,杯壁状态->节点) != 场景状态.end()
+            && 初始所属整体 && std::ranges::find(场景状态,初始所属整体->节点) != 场景状态.end(),
+            "fixture-initial-states-listed-in-the-scene");
+        const auto 子水 = 事实.存在服务.获取存在(*水样.存在节点);
+        核验(初始所属整体 && 初始所属整体->被描述存在节点 == 水样.存在节点
+            && 初始所属整体->固定准确值 == 新特征准确值{*杯.存在节点}
+            && 子水 && 子水->父存在节点 == 杯.存在节点
+            && 子水->特征节点组 == std::vector{初始所属整体->来源实例特征节点},
+            "water-has-parent-state-and-no-temperature");
+        const auto 当前整体 = 事实.特征服务.获取特征(初始所属整体->来源实例特征节点);
+        核验(当前整体 && 当前整体->当前值 == 新特征准确值{*杯.存在节点}
+            && 事实.特征概念服务.读取所属类型根概念(当前整体->特征概念节点) == 整体.类型根,
+            "water-parent-feature-owner-readback");
+
+        auto& 概念 = 事实.存在概念服务;
+        const auto 类别 = 概念.建立人工抽象存在概念({*水样.专属存在概念节点});
+        核验(类别.状态 == 存在概念操作状态::已建立 && 类别.概念节点,"declared-water-category-owner");
+        const auto 类别读回 = 概念.读取普通存在概念定义保护(*类别.概念节点);
+        const auto 上位读回 = 概念.读取存在概念上位保护(*水样.专属存在概念节点);
+        const auto 归属 = 事实.存在服务.比较存在与概念信息(*水样.存在节点,*类别.概念节点,true);
+        核验(类别读回.状态 == 正式概念读取状态::已读取 && 类别读回.信息
+            && 类别读回.信息->种类 == 存在概念种类::抽象 && !类别读回.完整保护组.empty()
+            && 类别读回.信息->下位概念组 == std::vector{*水样.专属存在概念节点}
+            && 上位读回.状态 == 基础结构操作状态::已完成 && 上位读回.信息
+            && std::ranges::find(上位读回.信息->上位概念组,*类别.概念节点) != 上位读回.信息->上位概念组.end()
+            && 归属.状态 == 特征概念规则状态::已完成 && 归属.归属 == 特征成员概念归属::属于
+            && 归属.路径 == 存在概念归属路径::实例关系 && !归属.依据保护.empty(),"explicit-water-membership-readback");
+
+        const auto 命名 = [&](稳定编码 C,const std::string& 词面) {
+            const auto 词 = 事实.词服务.建立或取得词条({语言,规范化,词面,{}});
+            核验(词.词条节点.has_value(),"fixture-name-word-source");
+            const auto 名 = 事实.名称关系服务.建立或取得名称关系(C,*词.词条节点);
+            核验(名.名称关系节点.has_value(),"fixture-name-publication");
+            const auto 读词 = 事实.词服务.按规范化词面查询(语言,规范化,词面);
+            const auto 读名 = 名称.获取名称关系(*名.名称关系节点);
+            const auto 反查 = 名称.查询词条候选概念(*词.词条节点);
+            核验(读词.状态 == 新词条查询状态::已找到 && 读词.信息 && 读词.信息->节点 == *词.词条节点
+                && 读名.状态 == 概念名称关系查询状态::已找到 && 读名.信息
+                && 读名.信息->概念节点 == C && 读名.信息->词条节点 == *词.词条节点
+                && 反查.状态 == 概念名称关系查询状态::已找到
+                && 反查.名称关系节点组 == std::vector{*名.名称关系节点},"fixture-name-source-readback");
+        };
+        命名(*杯.专属存在概念节点,杯名);
+        命名(*水样.专属存在概念节点,水样名);
+        命名(*类别.概念节点,"水");
+        const auto 后态 = 事实.特征概念服务.按来源读取待完善特征概念(来源.信息->节点);
+        核验(后态.信息 && !后态.信息->已完善 && 后态.信息->节点 == 前态.信息->节点
+            && 后态.信息->I64声明上位 == 前态.信息->I64声明上位,"water-temperature-pending-after");
+        输出 << "scene=" << 场景->值 << " cup-node=" << 杯.存在节点->值
+            << " water-node=" << 水样.存在节点->值 << " water-category=" << 类别.概念节点->值
+            << " composition-edge=" << 组成.组成边组.front().编码.值
+            << " parent-state=" << 初始所属整体->节点.值
+            << " feature-type=" << 温度.信息->节点.值 << " pending-concept=" << 前态.信息->节点.值 << std::endl;
+        return static_cast<bool>(输出);
+    } catch (const std::exception& 错误) {
+        输出 << 错误.what() << std::endl;
+        return false;
+    }
 }
 
 } // namespace 海中鱼巣

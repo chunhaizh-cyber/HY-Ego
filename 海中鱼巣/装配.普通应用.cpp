@@ -3248,7 +3248,21 @@ public:
                         +",\"answerMessage\":"+控制编码(答.原消息)
                         +",\"relation\":"+控制编码(答.关系)
                         +",\"unit\":"+控制编码(答.单位)
-                        +",\"integer\":"+std::to_string(答.准确整数)+"}";
+                        +",\"integer\":"+std::to_string(答.准确整数);
+                    if (现代场景需求) {
+                        后答JSON += ",\"realityTargetStatus\":";
+                        后答JSON += 答.现实目标状态 ? 控制计数(static_cast<std::uint64_t>(*答.现实目标状态)) : "null";
+                        后答JSON += ",\"realityTarget\":";
+                        if (const auto& 现实 = 答.现实目标) {
+                            后答JSON += "{\"container\":" + 控制编码(现实->容器)
+                                + ",\"holder\":" + 控制编码(现实->持有者)
+                                + ",\"composition\":" + 控制编码(现实->组成关系)
+                                + ",\"featureType\":" + 控制编码(现实->正式特征类型) + "}";
+                        } else {
+                            后答JSON += "null";
+                        }
+                    }
+                    后答JSON += '}';
                 }
                 自我取用JSON="{\"sourceMessage\":"+控制编码(取用->原消息)
                     +",\"sceneDemand\":"+控制编码(取用->场景需求)
@@ -9694,12 +9708,14 @@ void 验证同窗第六组目标选定(普通应用上下文& 当前, const 新�
 
 } // namespace
 
-bool 准备同窗需求水温隔离验证() noexcept {
+bool 准备同窗需求水温隔离验证(bool 现代R126) noexcept {
     using namespace 普通应用装配内部;
     try {
         std::lock_guard 锁(上下文锁);
-        return 上下文 && 上下文->装配结果 && 上下文->装配结果->成功()
-            && 准备隔离第六组水温(上下文->世界树,上下文->隔离目标选定);
+        if (!上下文 || !上下文->装配结果 || !上下文->装配结果->成功()) return false;
+        if (现代R126)
+            return !上下文->隔离目标选定 && 准备隔离R126水温(上下文->世界树);
+        return 准备隔离第六组水温(上下文->世界树,上下文->隔离目标选定);
     } catch (...) { return false; }
 }
 
