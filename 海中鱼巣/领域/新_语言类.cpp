@@ -5709,6 +5709,58 @@ std::optional<bool> 读取双槽陈述是否嵌入(const 新语言表达模式�
     return !全文;
 }
 
+std::optional<bool> 读取受约束文本顺序是否嵌入(const 新语言表达模式信息& 模式,
+    const 新语言结构概念定义& 结构) {
+    using W = 新语言表达组成种类;
+    const auto& 定义 = 模式.定义;
+    if (结构.种类 != 新语言结构信息种类::复合含义 || 结构.细目 != 新语言结构目的细目::陈述
+        || !结构.含义网模板 || 定义.实现知识节点 || 结构.含义角色组.size() != 2
+        || 定义.槽位表.size() != 2 || 定义.映射组.size() != 2) return {};
+    const auto& 网 = *结构.含义网模板;
+    if (网.顶层项组.size() != 1 || 网.顶层项组.front().表达用途 != 新表达用途::陈述
+        || 网.内容项组.size() != 3) return {};
+    const auto 根 = std::ranges::find(网.内容项组,网.顶层项组.front().内容引用,&新含义内容项::编号);
+    const auto* 篇章 = 根 == 网.内容项组.end() ? nullptr : std::get_if<新篇章组合>(&根->内容);
+    if (!篇章 || 篇章->种类 != 新篇章组合种类::文本顺序 || 篇章->有序子项组.size() != 2
+        || 篇章->有序子项组.front() == 篇章->有序子项组.back()) return {};
+
+    const auto& 组成 = 定义.组成项组;
+    const bool 全文 = 组成.size() == 4;
+    if ((!全文 && 组成.size() != 3) || 组成[0].种类 != W::模式槽位 || 组成[2].种类 != W::模式槽位
+        || 组成[0].槽位字母 == 组成[2].槽位字母 || 组成[1].种类 != W::固定词面 || 组成[1].词面 != "，"
+        || (全文 && (组成.back().种类 != W::固定词面 || 组成.back().词面 != "。"))
+        || 模式.固定词条节点组.size() != (全文 ? 2u : 1u)
+        || !std::ranges::all_of(模式.固定词条节点组,[](稳定编码 节点) { return 有效(节点); })) return {};
+
+    std::array<std::string_view,2> 局部角色;
+    for (std::size_t i = 0; i < 局部角色.size(); ++i) {
+        const auto 子 = std::ranges::find(网.内容项组,篇章->有序子项组[i],&新含义内容项::编号);
+        const auto* 子槽 = 子 == 网.内容项组.end() ? nullptr : std::get_if<新模板子含义槽>(&子->内容);
+        if (!子槽) return {};
+        局部角色[i] = 子槽->局部角色;
+        const auto 角色 = std::ranges::find(结构.含义角色组,局部角色[i],&新语言结构含义角色::局部编号);
+        const auto& 字母 = 组成[i * 2].槽位字母;
+        const auto 槽 = std::ranges::find(定义.槽位表,字母,&新语言表达模式槽位::字母);
+        const auto 映射 = std::ranges::find(定义.映射组,字母,&新语言槽位含义映射::槽位字母);
+        if (角色 == 结构.含义角色组.end() || 角色->可选 || 角色->种类 != 新语言知识角色种类::子含义引用
+            || 角色->参数角色 != 新语言知识参数角色::目标内容
+            || 角色->允许类别组 != std::vector{新语言知识角色类别::子含义}
+            || 槽 == 定义.槽位表.end() || 槽->可选 || 槽->配对边界
+            || 映射 == 定义.映射组.end() || 映射->含义角色局部编号 != 局部角色[i]) return {};
+        const auto 有恰一 = std::ranges::any_of(模式.可执行语法,[&](const auto& 规则) {
+            const auto* 次数 = std::get_if<新语法角色出现数约束>(&规则);
+            return 次数 && 次数->局部角色 == 局部角色[i] && 次数->最少 == 1 && 次数->最多 == 1;
+        });
+        const auto 子模式数 = std::ranges::count_if(模式.可执行语法,[&](const auto& 规则) {
+            const auto* 子模式 = std::get_if<新语法子项模式约束>(&规则);
+            return 子模式 && 子模式->子项角色 == 局部角色[i] && 有效(子模式->子句模式);
+        });
+        if (!有恰一 || 子模式数 != 1) return {};
+    }
+    if (局部角色.front() == 局部角色.back()) return {};
+    return !全文;
+}
+
 新语言表达模式结果 新_语言类::建立或取得表达模式(稳定编码 lang, 稳定编码 conceptId,
     const 新语言表达模式定义& 输入定义, const std::string& version, const 新_词类& service) {
     auto d=输入定义;
@@ -14083,8 +14135,17 @@ namespace {
         if (是中性句组(项)) {
             using W = 新句号闭合句组文面;
             const auto& 端 = std::get<接收篇章端>(项.内容);
-            const auto 文面 = 识别正式句号闭合句组(*模式.信息,结构.信息->定义);
             const bool 顶层 = 项.编号 == 采用.网.顶层项组.front().内容引用;
+            if (const auto 嵌入 = 读取受约束文本顺序是否嵌入(*模式.信息,结构.信息->定义)) {
+                const auto& 模板 = *结构.信息->定义.含义网模板;
+                const auto 根 = std::ranges::find(模板.内容项组,模板.顶层项组.front().内容引用,
+                    &新含义内容项::编号);
+                const auto& 篇章 = std::get<新篇章组合>(根->内容);
+                if (*嵌入 == 顶层 || !核验接收子句槽词面(篇章.有序子项组,端.子项编号,端.子项范围,
+                    端.本文,结构.信息->定义,*模式.信息,采用.网,原文)) return 采用状态::输入拒绝;
+                continue;
+            }
+            const auto 文面 = 识别正式句号闭合句组(*模式.信息,结构.信息->定义);
             if (文面 != (顶层 ? W::全文 : W::子项)) return 采用状态::输入拒绝;
             const std::array 范围{端.子项范围[0],端.子项范围[1]};
             const auto 字面 = 读取接收正式槽词面(范围,端.本文,std::array{std::string("P"),std::string("Q")},
