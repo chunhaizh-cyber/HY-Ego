@@ -305,7 +305,8 @@ inline std::optional<std::array<const 新含义内容项*,2>> 读取内联共享
         || !父项.角色映射.empty()) return {};
     const bool 是目的 = 篇章->种类 == 新篇章组合种类::目的;
     const bool 是时序 = 篇章->种类 == 新篇章组合种类::时间顺序;
-    if (!是目的 && !是时序 && 篇章->种类 != 新篇章组合种类::并列) return {};
+    if (!是目的 && !是时序 && 篇章->种类 != 新篇章组合种类::并列
+        && 篇章->种类 != 新篇章组合种类::因果) return {};
     std::array<const 新含义内容项*,2> 叶{};
     const 新表达指称* 共同主体 = nullptr;
     for (std::size_t i = 0; i < 叶.size(); ++i) {
