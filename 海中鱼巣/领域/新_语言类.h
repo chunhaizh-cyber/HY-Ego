@@ -415,12 +415,12 @@ struct 新语言知识缺口列表结果 final {
 
 // —— 结构概念 / 表达模式 / 语法 / 语言结构对应表 DTO（按现有 新语言知识* 风格提案）——
 enum class 新语言结构目的细目 : std::uint8_t {
-    陈述 = 1, 填项问, 是非问, 指令, 选择问
+    无语句目的 = 0, 陈述 = 1, 填项问, 是非问, 指令, 选择问
 };
 enum class 新语言结构信息种类 : std::uint8_t {
     特征值 = 1, 需求, 任务, 方法, 归类, 上下位, 拥有,
     否定归类, 否定特征有无, 否定特征值, 请求执行方法, 特征区间, 特征方向, 行动请求,
-    同一指认, 认知态度, 复合含义, 动作陈述 = 18
+    同一指认, 认知态度, 复合含义, 动作陈述 = 18, 局部特征短语 = 19
 };
 enum class 新语言语法种类 : std::uint8_t { 语序 = 1, 形态, 一致 };
 enum class 新语言结构对应状态 : std::uint8_t { 已登记 = 1, 缺口, 已替代 };
@@ -495,6 +495,11 @@ struct 新语言模式知识角色映射 final {
     std::optional<std::int64_t> 知识图含义编号;
     friend bool operator==(const 新语言模式知识角色映射&,const 新语言模式知识角色映射&)=default;
 };
+struct 新特征短语槽约束 final {
+    std::string 局部角色;
+    稳定编码 描述模式;
+    friend bool operator==(const 新特征短语槽约束&, const 新特征短语槽约束&) = default;
+};
 struct 新语言表达模式定义 final {
     std::string 模式标识; // 如 SC-特征值-陈述.整数 / 请用M
     std::vector<新语言表达模式槽位> 槽位表;
@@ -505,6 +510,7 @@ struct 新语言表达模式定义 final {
     std::vector<std::string> 修饰槽标识组;
     std::optional<稳定编码> 实现知识节点;
     std::vector<新语言模式知识角色映射> 知识角色映射组;
+    std::vector<新特征短语槽约束> 短语约束组;
     friend bool operator==(const 新语言表达模式定义&,
         const 新语言表达模式定义&) = default;
 };
@@ -606,6 +612,7 @@ struct 新语言表达模式列表结果 final {
     新语言知识状态 状态 = 新语言知识状态::输入拒绝;
     std::vector<新语言表达模式信息> 信息组;
     std::vector<稳定编码> 受阻节点组;
+    std::vector<新语言表达模式信息> 局部特征短语组;
 };
 
 struct 新语言语法规则定义 final {
