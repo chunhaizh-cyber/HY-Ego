@@ -6080,19 +6080,6 @@ std::string 新_语言类::解析生成用量词(
         r.信息组.push_back(row);
     return r;
 }
-新语言结构对应查询结果 新_语言类::查询结构对应_理解(const 新语言结构理解查询& q, const 新_词类& words) const {
-    新语言结构对应查询结果 r;
-    if (!有效(q.语言节点) || (!q.表达模式节点 && q.模式标识.empty())
-        || (q.表达模式节点 && !有效(*q.表达模式节点))) return r;
-    std::optional<新语言结构采用引用> ref; 新语言结构定义集信息 set; 结构快照 raw;
-    std::vector<新语言结构对应行> rows; std::string diag;
-    r.状态 = 完整读取采用(q.语言节点, words, ref, set, rows, raw, r.受阻节点组, diag);
-    if (r.状态 != 知识状态::已完成) return r;
-    for (const auto& row : rows) if (row.状态 == 新语言结构对应状态::已登记
-        && (!q.表达模式节点 || row.表达模式节点 == q.表达模式节点)
-        && (q.模式标识.empty() || row.模式标识 == q.模式标识)) r.信息组.push_back(row);
-    return r;
-}
 新语言结构对应列表结果 新_语言类::查询结构对应_覆盖缺口(const 新语言结构覆盖查询& q, const 新_词类& words) const {
     新语言结构对应列表结果 r;
     if (!有效(q.语言节点) || (q.种类过滤 && !结构枚举合法(*q.种类过滤, 11))
