@@ -17,6 +17,7 @@ namespace 海中鱼巣 { class 新_外设世界树类; class 服务对象本能�
 namespace 海中鱼巣 {
 class 接收需求认知服务;
 class 词典语言学习服务;
+enum class 场景后答现实目标状态 : std::uint8_t;
 
 // 只缓存进程内已经正式建立并读回的世界事实身份；稳定编码本身就是
 // self 身份，不再建立运行代次、逻辑线程身份或第二份 self 事实。
@@ -339,6 +340,11 @@ struct 新自我场景需求取用观察 final {
     struct 后答材料 final {
         稳定编码 原提问, 发送, 所求项, 答复, 原消息, 关系, 单位;
         std::int64_t 准确整数;
+        std::optional<场景后答现实目标状态> 现实目标状态{};
+        struct 目标身份 final {
+            稳定编码 容器, 持有者, 组成关系, 正式特征类型;
+        };
+        std::optional<目标身份> 现实目标{};
     };
     std::optional<后答材料> 后答;
 };

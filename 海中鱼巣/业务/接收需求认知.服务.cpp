@@ -4628,6 +4628,210 @@ void 接收需求认知服务::设置交互者特征类型(稳定编码 t) noexc
     std::lock_guard g(实现_->锁);实现_->交互者特征类型=t;
 }
 
+场景后答现实目标结果 接收需求认知服务::读取场景后答现实目标(
+    稳定编码 原条目, 稳定编码 A, std::stop_token 停止) const try {
+    using S = 场景后答现实目标状态;
+    using D = 新正式整数补问答复状态;
+    using M = 新接收指代调用状态;
+    using U = 新语言含义采用状态;
+    using B = 基础结构操作状态;
+    using P = 新特征短语取材状态;
+    检查认知停止(停止);
+    auto& d = 实现_->依赖;
+    std::optional<新场景期望值答复来源读据> 源;
+    auto 答复 = d.语言.读取场景期望值答复来源(原条目,A,&源);
+    switch (答复.状态) {
+    case D::非本类: return {S::非本类};
+    case D::等待: case D::正式材料暂不可用: return {S::来源未就绪};
+    case D::前提已变化: 漂移();
+    case D::资源失败: 资源();
+    case D::结构不一致: throw std::logic_error("scene answer target source is inconsistent");
+    case D::已读取: break;
+    }
+    if (!源 || !答复.信息 || !源->原条目.说话者调整需求 || 源->完整保护.empty())
+        throw std::logic_error("scene answer target source evidence missing");
+    if (源->原条目.期望值答复 != A || 源->当前有效答复 != A) 漂移();
+    const auto& 出现 = 源->原需求出现;
+    const auto 原消息 = 出现.全文来源.接收消息节点;
+    const auto 当时 = d.语言.读取正式消息角色(原消息,新外设消息方向::接收);
+    if (当时.状态 == M::资源失败) 资源();
+    if (当时.状态 == M::前提已变化 || 当时.状态 == M::引用失效 || 当时.状态 == M::未找到) 漂移();
+    if (当时.状态 == M::材料未就绪 || 当时.状态 == M::目标保护未装配) return {S::来源未就绪};
+    if (当时.状态 != M::已完成 || !当时.信息)
+        throw std::logic_error("original scene target message roles unreadable");
+    const auto& 角色 = *当时.信息;
+    const auto& 材料 = *答复.信息;
+    if (角色.事实 != 源->原条目.说话者调整需求->原消息角色事实
+        || 角色.内部交互场景 != 材料.内部交互场景 || 角色.说话者 != 材料.受询者
+        || 角色.受话者 != 材料.询问者 || 角色.消息.消息节点 != 原消息) 漂移();
+    const auto U读 = d.语言.读取正式接收统一含义(出现.全文来源);
+    if (U读.状态 == U::资源失败) 资源();
+    if (U读.状态 == U::前提已变化 || U读.状态 == U::未找到) 漂移();
+    if (U读.状态 != U::已采用 || !U读.信息 || U读.完整保护.empty())
+        throw std::logic_error("scene target original accepted meaning unreadable");
+    const auto& 原含义 = *U读.信息;
+    if (原含义.节点 != 出现.采用含义 || 原含义.原文材料 != 角色.消息.正文材料节点
+        || 原含义.说话者 != 角色.说话者 || 原含义.受话者 != 角色.受话者) 漂移();
+    if (!新_语言类::是场景调整需求复合含义(原含义))
+        throw std::logic_error("scene target original occurrence has a different meaning shape");
+    const auto& 网 = 原含义.网;
+    const auto 取项 = [&](std::int64_t 编号) -> const 新含义内容项& {
+        const auto 项 = std::ranges::find(网.内容项组,编号,&新含义内容项::编号);
+        if (项 == 网.内容项组.end()) throw std::logic_error("scene target occurrence node missing");
+        return *项;
+    };
+    const auto& 篇章 = std::get<新篇章组合>(取项(网.顶层项组.front().内容引用).内容);
+    const auto& 原需求 = 取项(篇章.有序子项组.at(static_cast<std::size_t>(出现.有序子项序号)));
+    if (原需求.所用知识组.size() != 1
+        || std::ranges::find(原需求.原文范围组,出现.需求范围) == 原需求.原文范围组.end())
+        throw std::logic_error("scene target occurrence and phrase host disagree");
+    const auto 短语 = d.语言.读取正式特征短语(
+        原需求.所用知识组.front(),"C",角色.消息.UTF8正文,出现.特征范围,停止);
+    switch (短语.状态) {
+    case P::已读取: break;
+    case P::材料未决: case P::未匹配: case P::输入拒绝: return {S::短语未决};
+    case P::多义: return {S::短语多义};
+    case P::前提已变化: 漂移();
+    case P::资源失败: 资源();
+    case P::停止: return {S::停止};
+    }
+    if (!短语.角色.限定存在概念 || !短语.角色.中心特征类型 || 短语.完整保护.empty())
+        throw std::logic_error("resolved scene target phrase has incomplete roles");
+    const auto 类型 = *短语.角色.中心特征类型;
+    if (类型 != 材料.规格.特征类型) return {S::类型冲突};
+    const auto FT = d.特征概念.读取特征概念定义保护(类型);
+    if (FT.状态 == B::资源失败) 资源();
+    if (FT.前提已变化 || FT.状态 == B::节点不存在) 漂移();
+    if (FT.状态 != B::已完成 || !FT.信息 || FT.预期节点组.empty())
+        throw std::logic_error("scene target formal feature path is inconsistent");
+    if (FT.信息->实例所属特征类型 != 类型 || FT.信息->定义.单位 != 材料.答复.单位
+        || FT.信息->定义.材料类型 != 特征概念材料物理类型::I64标量)
+        return {S::类型冲突};
+
+    稳定编码 现实根;
+    {
+        std::lock_guard 锁(实现_->锁);
+        const auto 会话 = 实现_->会话组.find(角色.消息.来源.公开宿主会话);
+        if (会话 == 实现_->会话组.end()) return {S::来源未就绪};
+        const auto& 语境 = 会话->second.语境;
+        if (语境.语言 != 原含义.语言 || 语境.已绑定自我 != 角色.受话者) 漂移();
+        现实根 = 语境.现实根;
+    }
+    const auto 本文 = 语言场景转换内部::解码语言场景原文(角色.消息.UTF8正文);
+    if (!本文) throw std::logic_error("scene target original text could not be decoded");
+    const 解释原文范围 容器范围{static_cast<std::size_t>(出现.容器范围.起始),
+        static_cast<std::size_t>(出现.容器范围.起始 + 出现.容器范围.长度)};
+    const auto 容器词面 = 语言场景转换内部::读取语言场景原文范围(*本文,容器范围);
+    if (容器词面.empty()) throw std::logic_error("scene target container word slot is empty");
+    using W = 新词条保护状态;
+    const auto 词 = d.词.按规范化词面查询保护(原含义.语言,严格UTF8字节精确规范化合同节点,容器词面);
+    if (词.状态 == W::未找到) return {S::容器未决};
+    if (词.状态 == W::前提已变化) 漂移();
+    if (词.状态 == W::资源失败) 资源();
+    if (词.状态 != W::已读取 || !词.信息 || 词.完整保护.empty())
+        throw std::logic_error("scene target container word evidence unreadable");
+    const auto 名称 = d.名称.读取词条名称候选保护(词.信息->节点);
+    using N = 概念名称关系查询状态;
+    if (名称.状态 == N::未找到) return {S::容器未决};
+    if (名称.状态 == N::依赖已变化 || 名称.状态 == N::读取漂移) 漂移();
+    if (名称.状态 == N::资源失败 || 名称.状态 == N::读取未完成 || 名称.状态 == N::工程未完成) 资源();
+    if (名称.状态 != N::已找到 || 名称.完整保护.empty())
+        throw std::logic_error("scene target container name set unreadable");
+    auto 保护 = std::move(源->完整保护);
+    并保护(保护,U读.完整保护);
+    并保护(保护,短语.完整保护);
+    并保护(保护,FT.预期节点组);
+    并保护(保护,词.完整保护);
+    并保护(保护,名称.完整保护);
+    auto 有效预期 = std::move(答复.信息->有效预期);
+    并保护(有效预期,角色.证据预期);
+    const auto 完成核验 = [&] {
+        检查认知停止(停止);
+        using V = 基础节点组追加状态;
+        for (const auto 状态 : {全局基础数据集.核验联合节点预期(保护),
+                 全局基础数据集.核验只读预期(有效预期)}) {
+            if (状态 == V::资源失败) 资源();
+            if (状态 == V::预期不符 || 状态 == V::节点不存在 || 状态 == V::引用不存在) 漂移();
+            if (状态 != V::已完成) throw std::logic_error("scene target validity evidence inconsistent");
+        }
+    };
+    接收专名读取器 专名(d,现实根,停止);
+    std::set<稳定编码> 容器组;
+    for (const auto& 候选 : 名称.候选组) {
+        const auto* 普通名称 = std::get_if<概念名称关系信息>(&候选);
+        if (!普通名称) continue;
+        const auto 绑定 = 专名.读(普通名称->概念节点,容器范围);
+        using J = 语言图专名绑定状态;
+        if (绑定.状态 == J::前提已变化) 漂移();
+        if (绑定.状态 == J::资源失败) 资源();
+        并保护(保护,绑定.保护);
+        if (绑定.状态 == J::已绑定 && 绑定.身份) 容器组.insert(绑定.身份->存在节点);
+    }
+    if (容器组.size() != 1) {
+        完成核验();
+        return {容器组.empty() ? S::容器未决 : S::容器多义};
+    }
+    const auto 容器 = *容器组.begin();
+    const auto 范围 = d.现实场景.读取指定场景范围保护(现实根);
+    using R = 新场景范围成员读取状态;
+    if (范围.范围.状态 == R::资源失败) 资源();
+    if (范围.范围.状态 == R::读取已变化 || 范围.范围.状态 == R::起点不可读) 漂移();
+    if (范围.范围.状态 != R::已完成 || 范围.完整保护.empty())
+        throw std::logic_error("scene target reality scope is inconsistent");
+    并保护(保护,范围.完整保护);
+    const auto 找直接场景 = [&](稳定编码 对象) -> std::optional<稳定编码> {
+        for (const auto& 场景 : 范围.范围.场景成员组)
+            if (std::ranges::find(场景.直接成员存在组,对象) != 场景.直接成员存在组.end())
+                return 场景.场景节点;
+        return {};
+    };
+    const auto 直接场景 = 找直接场景(容器);
+    if (!直接场景) 漂移();
+    const auto 组成 = d.存在.读取存在直接组成保护(容器);
+    if (组成.状态 == B::资源失败) 资源();
+    if (组成.前提已变化 || 组成.状态 == B::节点不存在) 漂移();
+    if (组成.状态 != B::已完成 || 组成.预期节点组.empty())
+        throw std::logic_error("scene target direct composition is inconsistent");
+    并保护(保护,组成.预期节点组);
+    const auto 限定概念 = *短语.角色.限定存在概念;
+    const 基础外部关系* 命中 = nullptr;
+    bool 有未判成员 = false;
+    for (const auto& 边 : 组成.组成边组) {
+        检查认知停止(停止);
+        const auto 子场景 = 找直接场景(边.目标节点);
+        if (!子场景) { 有未判成员 = true; continue; }
+        if (子场景 != 直接场景) continue;
+        const auto 归属 = d.存在.比较存在与概念信息(边.目标节点,限定概念,true);
+        using C = 特征概念规则状态;
+        using G = 特征成员概念归属;
+        if (归属.状态 == C::资源失败) 资源();
+        if (归属.状态 == C::前提已变化) 漂移();
+        if (归属.状态 != C::已完成 || 归属.依据保护.empty()) {
+            完成核验();
+            throw std::logic_error("scene target member classification evidence unreadable");
+        }
+        并保护(保护,归属.依据保护);
+        const bool 定义未足 = 归属.路径 == 存在概念归属路径::定义匹配 && 归属.归属 == G::属于
+            && (!归属.采集 || !归属.采集->材料 || 归属.采集->材料->必需特征组.empty());
+        if (归属.归属 == G::未知 || 定义未足) { 有未判成员 = true; continue; }
+        if (归属.归属 == G::不属于) continue;
+        if (命中) { 完成核验(); return {S::成员多义}; }
+        命中 = &边;
+    }
+    完成核验();
+    if (有未判成员) return {S::成员未决};
+    if (!命中) return {S::无合格成员};
+    return {S::已读取,场景后答现实目标材料{原条目,A,原消息,出现.采用含义,*直接场景,
+        容器,命中->目标节点,命中->编码,限定概念,类型,std::move(保护),std::move(有效预期)}};
+} catch (const 推进中断& 中断) {
+    using S = 场景后答现实目标状态;
+    if (中断.状态 == 阶段::前提变化) return {S::前提已变化};
+    if (中断.状态 == 阶段::资源延后) return {S::资源失败};
+    if (中断.状态 == 阶段::停止未完成) return {S::停止};
+    throw;
+} catch (const std::bad_alloc&) { return {场景后答现实目标状态::资源失败}; }
+  catch (const std::length_error&) { return {场景后答现实目标状态::资源失败}; }
+
 接收行动请求交接确认状态 接收需求认知服务::确认场景答复已取用(
     稳定编码 M,稳定编码 A,稳定编码 原条目) {
     using S=接收行动请求交接确认状态;

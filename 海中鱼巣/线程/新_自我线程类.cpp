@@ -6677,6 +6677,17 @@ struct 新_自我线程类::实现 final {
                                                     false,!条目.内容.特征类型,{},新自我场景需求取用观察::后答材料{
                                                         材料.原提问,材料.发送,材料.所求项,答复.答复,答复.原消息,
                                                         *答复.关系概念,答复.单位,答复.准确整数}};
+                                                if (答复.发送 && !token.stop_requested()) {
+                                                    const auto 目标=provider->读取场景后答现实目标(
+                                                        条目.陈述节点,答复.答复,token);
+                                                    auto& 后答=*场景需求取用->后答;
+                                                    后答.现实目标状态=目标.状态;
+                                                    if (目标.信息) {
+                                                        const auto& 读据=*目标.信息;
+                                                        后答.现实目标=新自我场景需求取用观察::后答材料::目标身份{
+                                                            读据.容器,读据.成员,读据.组成关系,读据.正式特征类型};
+                                                    }
+                                                }
                                                 if (const auto 待取用=observed->待取用场景答复) {
                                                     if (*待取用!=答复.答复 || !答复.发送)
                                                         throw std::logic_error("scene answer delivery disagrees with the adopted answer");
