@@ -1,0 +1,3 @@
+[2026-10-31 07:52:58] 类别=逻辑错误 模块=工程异常 入口=推进接收需求认知
+入口：推进接收需求认知
+异常：adopted existence role feature value publication failed

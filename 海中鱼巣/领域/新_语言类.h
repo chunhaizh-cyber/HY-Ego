@@ -46,6 +46,7 @@ class 新_场景类;
 class 新_自然语言世界树类;
 class 新_状态类;
 class 概念_特征类;
+class 单位节点类;
 struct 新接收认知来源键;
 struct 新语言含义采用请求;
 struct 新语言含义采用结果;
@@ -1033,7 +1034,7 @@ struct 新接收人项填问材料 final {
 class 新_语言类 final {
 public:
     新语言知识状态 登记计量单位词条(稳定编码 语言, 稳定编码 单位, 稳定编码 词条,
-        const 概念_特征类&, const 新_词类&) noexcept;
+        const 单位节点类&, const 新_词类&) noexcept;
     新语言计量单位名称结果 按词条读取计量单位(稳定编码 语言, 稳定编码 词条) const noexcept;
     新语言计量单位名称结果 按计量单位读取词条(稳定编码 语言, 稳定编码 单位) const noexcept;
     新语言分界调用结果<新语言显式带单位I64> 读取显式带单位I64(

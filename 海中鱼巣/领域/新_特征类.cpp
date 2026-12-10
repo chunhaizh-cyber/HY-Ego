@@ -1,4 +1,5 @@
 #include "新_特征类.h"
+#include "单位节点类.h"
 #include "概念_存在类.h"
 #include "新_存在类.h"
 #include "新_内部治理对象引用.h"
@@ -1422,6 +1423,8 @@ std::int64_t 计算饱和有向差值(
     if (右值 < 0 && 左值 > 最大 + 右值) return 最大;
     return 左值 - 右值;
 }
+
+constexpr std::int64_t I64归组相似度阈值 = 9000;
 
 std::uint64_t I64绝对量(std::int64_t 值) noexcept {
     if (值 >= 0) return static_cast<std::uint64_t>(值);
@@ -3149,8 +3152,8 @@ bool 新特征I64更新准备::核心有变化() const noexcept {
 
 新_特征类::新_特征类(
     新_特征值类& 特征值服务,
-    概念_特征类& 特征概念服务) noexcept
-    : 特征值服务_(特征值服务), 特征概念服务_(特征概念服务) {}
+    概念_特征类& 特征概念服务, const 单位节点类& 单位服务) noexcept
+    : 特征值服务_(特征值服务), 特征概念服务_(特征概念服务), 单位服务_(单位服务) {}
 
 void 新_特征类::装配存在引用读取接口(
     const 特征存在引用读取接口& 读取接口) noexcept {
@@ -3162,7 +3165,7 @@ bool 新_特征类::初始化() noexcept {
     try {
         std::lock_guard 锁(新特征互斥);
         if (!特征值服务_.初始化()
-            || !特征概念服务_.初始化(特征值服务_)) return false;
+            || !特征概念服务_.初始化(特征值服务_, 单位服务_)) return false;
         if (结构已初始化())
             return 结构仍存在();
 
@@ -3319,9 +3322,9 @@ bool 新_特征类::初始化() noexcept {
     using S = 特征概念规则状态;
     try {
         for (;;) {
-            const auto 先天 = 特征概念服务_.获取先天特征概念();
-            if (!先天) return {S::读取接口未装配};
-            const auto 单位 = 先天->摄氏度单位;
+            const auto 先天单位 = 单位服务_.获取先天单位();
+            if (!先天单位) return {S::读取接口未装配};
+            const auto 单位 = 先天单位->摄氏度;
             特征概念定义 定义;
             定义.材料类型 = 特征概念材料物理类型::I64标量;
             定义.单位 = 单位;
@@ -8970,7 +8973,7 @@ void 新_特征类::取消顶层I64更新(新特征I64更新准备& 准备) noex
             || !类型定位.特征类型根) {
             return 收尾失败(__LINE__);
         }
-        constexpr std::int64_t 初始归组相似度阈值 = 9000;
+        const auto 初始归组相似度阈值 = I64归组相似度阈值;
         const bool 连续连接归组 =
             概念->材料类型 == 特征概念材料物理类型::I64标量;
         const auto 计算归组相似度 = [&](const 新特征准确值& 左,

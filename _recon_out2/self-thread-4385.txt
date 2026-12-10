@@ -1,0 +1,151 @@
+        活动消息.clear();
+    }
+
+    void 运行() noexcept {
+        try {
+            std::unique_lock 锁(状态互斥);
+            // 入口就绪不等待首次业务工作；消息可入队，但仍在首次准备后处理。
+            线程已进入 = true;
+            生命周期 = 停止已请求
+                ? 新自我线程生命周期::正在停止
+                : 新自我线程生命周期::启动中;
+            状态变化.notify_all();
+            std::optional<std::chrono::steady_clock::time_point> 首次重试;
+            if (!停止已请求) {
+                // 跨owner的复核不能持状态互斥，启动方须能及时取得入口见证。
+                锁.unlock();
+                const auto 首次结果 = 复核需求();
+                锁.lock();
+                首次需求复核 = 首次结果;
+                if (!停止已请求) {
+                    安排自动承接(首次结果);
+                    (void)提交需求工作已加锁(新自我工作种类::需求树全局扫描);
+                    if (消息配置 && 首次结果.状态 == 新自我需求复核状态::资源失败) {
+                        首次重试 = std::chrono::steady_clock::now()
+                            + 有界等待时长(消息配置->资源重试间隔毫秒);
+                    }
+                }
+            }
+            生命周期 = 停止已请求
+                ? 新自我线程生命周期::正在停止
+                : 新自我线程生命周期::等待治理消息;
+            状态变化.notify_all();
+            const auto 等待推进 = [&](std::optional<std::chrono::steady_clock::time_point> 时点 = std::nullopt) {
+                if (有关联变化通知() || 最终服务工作待唤醒.load() || 接收认知待唤醒) return;
+                if (需求扫描阶段 == 新自我需求扫描阶段::等待扫描结果
+                    && 扫描工作结果.valid()
+                    && 扫描工作结果.wait_for(std::chrono::milliseconds(0)) == std::future_status::ready) return;
+                if (首次重试 && (!时点 || *首次重试 < *时点)) 时点 = 首次重试;
+                if(接收认知) {
+                    const auto next=最近接收认知推进+std::chrono::milliseconds(500);
+                    if(!时点||next<*时点)时点=next;
+                }
+                时点 = 合并后台推进时点已加锁(时点);
+                生命周期 = 新自我线程生命周期::等待治理消息;
+                if (时点) 状态变化.wait_until(锁, *时点);
+                else 状态变化.wait(锁, [this] {
+                    return 停止已请求 || 有关联变化通知() || 最终服务工作待唤醒.load() || 接收认知待唤醒
+                        || !活动消息.empty() || 有学习结果已就绪()
+                        || (需求扫描阶段 == 新自我需求扫描阶段::等待扫描结果
+                            && 扫描工作结果.valid()
+                            && 扫描工作结果.wait_for(std::chrono::milliseconds(0)) == std::future_status::ready)
+                        || std::any_of(自动承接.begin(), 自动承接.end(),
+                            [](const auto& 项) { return 项.has_value(); });
+                });
+            };
+            bool 扫描需要让出 = false;
+            while (!停止已请求 && !停止源.stop_requested()) {
+                if(接收认知&&(接收认知待唤醒||std::chrono::steady_clock::now()>=最近接收认知推进+std::chrono::milliseconds(500))) {
+                    // 清标志在扫描前，锁外调用后不覆盖其间新通知。
+                    接收认知待唤醒=false;最近接收认知推进=std::chrono::steady_clock::now();
+                    auto* provider=接收认知;const auto token=停止源.get_token();
+                    锁.unlock();
+                    try {
+                        const auto observed=provider->推进一次(token);
+                        if(!token.stop_requested()&&observed
+                            &&observed->阶段==接收需求认知阶段::已读回行动请求&&observed->待交接请求) {
+                            const auto accepted=接纳行动请求(*observed->待交接请求);
+                            if(accepted.状态==新自我消息接收状态::已接收
+                                ||accepted.状态==新自我消息接收状态::精确重复) {
+                                if(!accepted.处理结果.valid())throw std::logic_error("action request self mailbox future missing");
+                                if(!token.stop_requested()) {
+                                    const auto ack=provider->确认行动请求已交接(*observed->待交接请求);
+                                    if(ack!=接收行动请求交接确认状态::已确认
+                                        &&ack!=接收行动请求交接确认状态::精确重复
+                                        &&ack!=接收行动请求交接确认状态::资源失败)
+                                        throw std::logic_error("action request cognition handoff acknowledgement mismatch");
+                                }
+                            } else if(accepted.状态!=新自我消息接收状态::邮箱已满
+                                &&accepted.状态!=新自我消息接收状态::资源失败
+                                &&accepted.状态!=新自我消息接收状态::尚未启动
+                                &&accepted.状态!=新自我消息接收状态::尚未配置
+                                &&accepted.状态!=新自我消息接收状态::已停止接收)
+                                throw std::logic_error("formal action request mailbox rejected source");
+                        }
+                    }
+                    catch(const std::exception& e){工程异常终止(HY_EGO_WIDEN(__FILE__),__LINE__,L"推进接收需求认知",L"真实消息认知结构或内部不变量错误，不当作业务缺项重试。",e.what());}
+                    catch(...){工程异常终止(HY_EGO_WIDEN(__FILE__),__LINE__,L"推进接收需求认知",L"真实消息认知发生未知工程异常。");}
+                    锁.lock();
+                    if(停止已请求||停止源.stop_requested())break;
+                    // 本轮继续原治理工作，不因认知推进直接continue。
+                }
+                if (最终服务工作待唤醒.exchange(false)) {
+                    const auto 当前 = std::chrono::steady_clock::now();
+                    for (const auto& 项 : 活动消息)
+                        if (项->最终消费来源 || 项->贡献工作已交接阶段.load()) 项->可处理时点 = 当前;
+                }
+                if (关联检查桥 && 关联检查桥->待复核.exchange(false))
+                    请求关联复核已加锁(true);
+                if (待记录扫描诊断) {
+                    const auto 诊断 = *待记录扫描诊断;
+                    const auto 报告 = 最近已消费检查结果;
+                    待记录扫描诊断.reset();
+                    锁.unlock();
+                    记录扫描诊断(诊断, 报告);
+                    锁.lock();
+                    continue;
+                }
+                if (!扫描需要让出 && 扫描恢复 == 扫描恢复方式::资源延后 && 扫描重试时点
+                    && 待恢复工作种类 && *扫描重试时点 <= std::chrono::steady_clock::now()) {
+                    const auto 种类 = *待恢复工作种类;
+                    (void)提交需求工作已加锁(种类);
+                    扫描需要让出 = true;
+                    continue;
+                }
+                const auto 学习位置=std::find_if(在途学习.begin(),在途学习.end(),[](const auto& 项) {
+                    const auto& 占用 = 项.second;
+                    if (占用.阶段 == 学习交接阶段::硬失败) return false;
+                    if (占用.阶段 != 学习交接阶段::等待结果)
+                        return 占用.可处理时点 <= std::chrono::steady_clock::now();
+                    return 占用.处理结果.valid()
+                        && 占用.处理结果.wait_for(std::chrono::milliseconds(0)) == std::future_status::ready;
+                });
+                if (学习位置!=在途学习.end()) {
+                    const auto 方法节点=学习位置->first;
+                    auto 占用 = 学习位置->second;
+                    锁.unlock();
+                    const bool 已回收 = 推进学习交接(方法节点, 占用);
+                    锁.lock();
+                    if (占用.通知) {
+                        最近学习结束 = 占用.通知;
+                        学习结束已交接管理 = 占用.管理已接纳;
+                    }
+                    if (占用.异常) 最近学习运行异常 = 占用.异常;
+                    if (已回收) 在途学习.erase(学习位置);
+                    else 学习位置->second = std::move(占用);
+                    continue;
+                }
+                const auto 问题位置=std::find_if(问题学习组.begin(),问题学习组.end(),[](const auto& 项) {
+                    if (项.second.已消费) return false;
+                    return 项.second.处理结果.valid()
+                        ? 项.second.处理结果.wait_for(std::chrono::milliseconds(0))==std::future_status::ready
+                        : 项.second.可投递时点<=std::chrono::steady_clock::now();
+                });
+                if (问题位置!=问题学习组.end()) {
+                    auto& 项=问题位置->second;
+                    const auto 消息=项.消息;
+                    if (!项.处理结果.valid()) {
+                        锁.unlock();
+                        const auto 接收=学习线程->提交方法问题学习(消息);
+                        锁.lock();
+                        if ((接收.状态==新学习操作状态::已完成 || 接收.状态==新学习操作状态::精确重复)

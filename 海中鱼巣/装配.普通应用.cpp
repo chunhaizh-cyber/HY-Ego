@@ -6798,7 +6798,16 @@ static 新语言分界工程状态 初始化普通应用前置来源(新_语言�
     const auto 表达=当前.世界事实.语言服务.读取正式表达需求(E);
     if (!表达) throw std::logic_error("expression task source cannot be read");
     const auto 窗口=当前.外设世界树.读取对话框来源(表达->成文参数.交互窗口);
-    if (!窗口 || 窗口->定位.场景节点!=表达->成文参数.交互作用域 || !窗口->定位.输出队列特征) return P::本次推进结束;
+    if (!窗口 || 窗口->定位.场景节点!=表达->成文参数.交互作用域 || !窗口->定位.输出队列特征) {
+#ifdef HY_EGO_DEBUG_LOG_PARAM_BINDING
+        (void)调试日志<调试切片::PARAM_BINDING>(L"表达任务",L"窗口前提未具备",
+            L"任务="+std::to_wstring(T.值)+L" 表达="+std::to_wstring(E.值)
+            +L" 窗口="+std::to_wstring(窗口.has_value())
+            +L" 同场景="+std::to_wstring(窗口 && 窗口->定位.场景节点==表达->成文参数.交互作用域)
+            +L" 输出队列="+std::to_wstring(窗口 && 窗口->定位.输出队列特征.has_value()));
+#endif
+        return P::本次推进结束;
+    }
 
     using O=新任务操作状态;
     if (任务->当前状态==新任务状态::执行中) {
@@ -6887,6 +6896,14 @@ static 新语言分界工程状态 初始化普通应用前置来源(新_语言�
     查询.涉及特征类型概念组={输出类型};
     查询.可能结果概念组={输出类型};
     const auto 候选=当前.任务服务.查询表达任务候选并发布(T,查询);
+#ifdef HY_EGO_DEBUG_LOG_PARAM_BINDING
+    (void)调试日志<调试切片::PARAM_BINDING>(L"表达任务",L"候选召回返回",
+        L"任务="+std::to_wstring(T.值)+L" 表达="+std::to_wstring(E.值)
+        +L" 召回="+std::to_wstring(static_cast<int>(候选.状态))
+        +L" 查询="+std::to_wstring(候选.方法查询 ? static_cast<int>(候选.方法查询->状态) : -1)
+        +L" 候选数="+std::to_wstring(候选.方法查询 ? 候选.方法查询->方法节点组.size() : 0)
+        +L" 发表="+std::to_wstring(候选.发布结果 ? static_cast<int>(候选.发布结果->状态) : -1));
+#endif
     using R=新任务治理方法召回状态;
     if (候选.状态==R::资源失败) throw std::bad_alloc{};
     if (候选.状态==R::候选发布未完成 && 候选.发布结果
@@ -6894,6 +6911,11 @@ static 新语言分界工程状态 初始化普通应用前置来源(新_语言�
     if (候选.状态!=R::已发布有候选 || !候选.方法查询 || 候选.方法查询->方法节点组.size()!=1) return P::本次推进结束;
     const auto M=候选.方法查询->方法节点组.front();
     const auto 交付=当前.自我线程.提交表达方法执行筹办({T,E,M,窗口->定位.窗口节点});
+#ifdef HY_EGO_DEBUG_LOG_PARAM_BINDING
+    (void)调试日志<调试切片::PARAM_BINDING>(L"表达任务",L"筹办交付返回",
+        L"任务="+std::to_wstring(T.值)+L" 表达="+std::to_wstring(E.值)+L" 方法="+std::to_wstring(M.值)
+        +L" 返回="+std::to_wstring(static_cast<int>(交付.状态)));
+#endif
     using F=新自我消息接收状态;
     if (交付.状态==F::资源失败 || 交付.状态==F::邮箱已满) throw std::bad_alloc{};
     if (交付.状态!=F::已接收 && 交付.状态!=F::精确重复 && 交付.状态!=F::已停止接收)
@@ -7007,15 +7029,15 @@ static 新语言分界工程状态 初始化普通应用前置来源(新_语言�
         {
             auto& 世界 = 当前.世界事实;
             auto& 特征概念 = 世界.特征概念服务;
-            const auto 单位身份 = 特征概念.获取先天特征概念();
+            const auto 单位身份 = 世界.单位服务.获取先天单位();
             if (!单位身份 || !当前.中文语言节点)
                 throw std::logic_error("temperature unit context unavailable");
             const auto 中文 = *当前.中文语言节点;
-            const auto 摄氏度 = 单位身份->摄氏度单位;
+            const auto 摄氏度 = 单位身份->摄氏度;
             const auto 单位词 = 世界.词服务.建立或取得词条(
                 {中文, 严格UTF8字节精确规范化合同节点, "摄氏度", std::nullopt});
             if (!单位词.词条节点 || 世界.语言服务.登记计量单位词条(
-                    中文, 摄氏度, *单位词.词条节点, 特征概念, 世界.词服务) != 新语言知识状态::已完成)
+                    中文, 摄氏度, *单位词.词条节点, 世界.单位服务, 世界.词服务) != 新语言知识状态::已完成)
                 throw std::logic_error("temperature unit word publication failed");
             const auto 单位正向 = 世界.语言服务.按词条读取计量单位(中文, *单位词.词条节点);
             const auto 单位反向 = 世界.语言服务.按计量单位读取词条(中文, 摄氏度);
@@ -9334,6 +9356,33 @@ std::optional<网页原文分界引文> 读取普通应用原文分界引文(
             if (原提问.状态 != 问::已完成 && 原提问.状态 != 问::未找到
                 && 原提问.状态 != 问::范围未支持 && 原提问.状态 != 问::前提已变化)
                 throw std::logic_error("actual sent question source linkage did not complete");
+            if (原提问.状态==问::已完成 && 原提问.信息 && M->关联问题
+                && !原提问.信息->原提问.整数所求) {
+                const auto 独立 = 所有者.读取正式发送原提问(M->消息节点);
+                const auto 问题 = 所有者.读取问题(*M->关联问题);
+                if (独立.状态==问::已完成 && 独立.信息 && 问题 && !问题->答案
+                    && 问题->定义.出站来源==独立.信息->原提问.来源
+                    && 独立.信息->对应O==M->对应输出消息节点
+                    && 独立.信息->原提问.候选话语原文==M->UTF8正文) {
+                    const auto& 证据 = *独立.信息;
+                    const auto& 所求 = 证据.所求项;
+                    const auto 字段 = 当前.世界事实.特征概念服务.读取先天特征类型槽(
+                        先天特征类型槽::需求目标形式);
+                    if (字段.类型根 && 所求.被询特征类型==字段.类型根) {
+                        const auto X = 当前.任务服务.获取执行实例(证据.原提问.来源);
+                        const auto T = X ? 当前.任务服务.获取任务(X->任务节点) : std::nullopt;
+                        std::wostringstream 记录;
+                        记录 << L"M=" << 证据.发送M.值 << L" O=" << 证据.对应O.值
+                            << L" 问题=" << 问题->问题节点.值 << L" D=" << 问题->定义.被认知需求.值
+                            << L" X=" << 证据.原提问.来源.值 << L" T=" << (X ? X->任务节点.值 : 0)
+                            << L" Q=" << (T ? T->需求节点.值 : 0)
+                            << L" 字段=" << 字段.类型根->值 << L" 所求域=" << 所求.待求类型概念.值
+                            << L" 询问者=" << 所求.询问者.值 << L" 受询者=" << 所求.受询者.值
+                            << L" 场景=" << 证据.外设场景.值 << L" 窗口=" << 证据.外设窗口.值;
+                        (void)记录运行日志(L"字段询问",L"正式枚举原问发送后独立读回",记录.str());
+                    }
+                }
+            }
         };
         return 回调;
     } catch (...) {

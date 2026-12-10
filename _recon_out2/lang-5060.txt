@@ -1,0 +1,46 @@
+        const auto& child=*childPointer;
+        if(是采用行动请求(g)) {
+            const auto& def=找采用定义(g,graphRoot.定义含义编号);
+            const auto rp=std::find_if(def.参数组.begin(),def.参数组.end(),[](const auto& p){return p.参数==新语言知识参数角色::受请求者;});
+            if(rp==def.参数组.end()||原.受请求者定位组!=std::vector{std::pair{graphRoot.出现编号,rp->规则角色}})
+                throw std::logic_error("adopted request addressee tag missing or misplaced");
+            // 历史采用只恢复已绑定强类型引用，不声称今日E身份仍可读。
+            g.正式指称作用域=原.信息.来源.接收消息节点;
+        }else if(!原.受请求者定位组.empty())throw std::logic_error("plain adopted demand contains addressee tag");
+        const auto subjectRole=[&](std::int64_t n) {
+            const auto& d=找采用定义(g,找采用出现(g,n).定义含义编号);
+            const auto p=std::find_if(d.参数组.begin(),d.参数组.end(),[](const auto& x){return x.参数==新语言知识参数角色::主体;});
+            if(p==d.参数组.end())throw std::logic_error("adopted existence subject role missing");
+            return p->规则角色;
+        };
+        if(原.角色特征组.size()!=2)throw std::logic_error("adopted demand must own two existence role features");
+        std::set<稳定编码> 已读F;
+        for(const auto& p:原.角色特征组) {
+            const bool isH=p.出现==root.出现编号&&p.角色==subjectRole(root.出现编号);
+            const bool isE=p.出现==child.出现编号&&p.角色==subjectRole(child.出现编号);
+            if((!isH&&!isE)||!已读F.insert(p.特征).second)throw std::logic_error("adopted existence role feature reused or misplaced");
+            const auto f=特征.读取特征完整保护(p.特征);
+            if(f.状态==新特征完整读取状态::资源失败)throw 采用状态::资源失败;
+            if(f.状态==新特征完整读取状态::前提已变化)throw 采用状态::前提已变化;
+            if(f.状态!=新特征完整读取状态::已读取||!f.信息||f.信息->完整保护组.empty())
+                throw std::logic_error("adopted existence role feature unreadable");
+            const auto& fi=f.信息->特征;
+            const auto* e = fi.当前值 ? std::get_if<稳定编码>(&*fi.当前值) : nullptr;
+            if(!e||!有效(*e)||fi.上级特征节点||fi.历史不同值!=std::vector<新特征准确值>{新特征准确值{*e}})
+                throw std::logic_error("adopted existence role feature value changed");
+            // FT语义由先天槽正式owner核验，下面使用其已初始化的槽身份。
+            概念_特征类 槽读取;
+            const auto ft=槽读取.读取先天特征类型槽(isH?先天特征类型槽::需求主体:先天特征类型槽::需求目标存在);
+            if(ft.状态==特征概念规则状态::资源失败)throw 采用状态::资源失败;
+            if(ft.状态!=特征概念规则状态::已完成||!ft.类型根||*ft.类型根!=f.信息->特征类型根)
+                throw std::logic_error("adopted existence role feature type differs");
+            合并采用保护(保护,ft.完整保护组);合并采用保护(保护,f.信息->完整保护组);
+            auto& o=*std::find_if(g.出现组.begin(),g.出现组.end(),[&](const auto& x){return x.出现编号==p.出现;});
+            auto& r=*std::find_if(o.角色组.begin(),o.角色组.end(),[&](const auto& x){return x.角色编号==p.角色;});
+            std::get<语言图引用值>(r.值).节点=*e;
+            if(isH)原.信息.说话者节点=*e;
+        }
+        新语言含义采用请求 q{原.信息.来源,原.信息.场景节点,原.信息.说话者节点,
+            原.信息.现实范围根,原.信息.原文材料节点,g,原.信息.角色原文定位组};
+        核采用图结构(q);
+        {

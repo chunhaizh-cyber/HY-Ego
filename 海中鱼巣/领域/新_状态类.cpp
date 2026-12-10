@@ -352,15 +352,9 @@ namespace {
     参与.请求_ = std::move(附加请求);
     参与.状态槽_ = 参与.请求_.新节点组.size();
     const auto& k = 绑定.字段_;
-    基础组内新节点 状态;
-    状态.字段组 = {{k[0], k[1]},
-        {k[2], std::visit([](const auto& x) -> 基础组内字段内容 { return x; }, 持有者)},
-        {k[3], 候选.特征_}, {k[4], 候选.概念_},
-        {k[6], 编码强时间(时间)}, {k[7], 基础值{std::int64_t{1}}}};
-    if (候选.当前值_) 状态.字段组.push_back({k[5], std::visit([](const auto& x) -> 基础组内字段内容 {
-        if constexpr (std::is_same_v<std::decay_t<decltype(x)>, 稳定编码>) return x;
-        else return 基础值{x};
-    }, *候选.当前值_)});
+    auto 状态 = 构造特征状态节点(k,
+        std::visit([](const auto& x) -> 基础组内字段内容 { return x; }, 持有者),
+        候选.特征_, 候选.概念_, 候选.当前值_, 时间, 1);
     for (const auto n : {k[1], 候选.特征_, 候选.概念_})
         参与.请求_.只读预期.节点组.push_back({n});
     if (const auto* w = std::get_if<稳定编码>(&持有者))
@@ -369,6 +363,36 @@ namespace {
         参与.请求_.只读预期.节点组.push_back({*v});
     参与.请求_.新节点组.push_back(std::move(状态));
     return 参与;
+}
+
+基础节点组追加状态 新_状态类::准备增加同组状态保持(
+    基础节点组追加请求& 请求, 基础组内节点引用 状态, std::int64_t 新增保持数) const {
+    using S = 基础节点组追加状态;
+    if (状态.索引 >= 请求.新节点组.size() || 新增保持数 <= 0)
+        return S::入口拒绝;
+    try {
+        const auto 绑定 = 取得特征状态构造绑定();
+        auto& 字段 = 请求.新节点组[状态.索引].字段组;
+        const auto 取唯一字段 = [&](稳定编码 键) -> 基础组内初始字段* {
+            const auto 属于此键 = [键](const auto& 项) { return 项.字段节点 == 键; };
+            const auto 项 = std::ranges::find_if(字段, 属于此键);
+            if (项 == 字段.end() || std::find_if(std::next(项), 字段.end(), 属于此键) != 字段.end())
+                return nullptr;
+            return &*项;
+        };
+        const auto* 类型 = 取唯一字段(绑定.字段_[0]);
+        auto* 计数 = 取唯一字段(绑定.字段_[7]);
+        const auto* 类型节点 = 类型 ? std::get_if<稳定编码>(&类型->内容) : nullptr;
+        if (!类型节点 || *类型节点 != 绑定.字段_[1] || !计数) return S::入口拒绝;
+        const auto* 值 = std::get_if<基础值>(&计数->内容);
+        const auto* 原数 = 值 ? std::get_if<std::int64_t>(&值->材料) : nullptr;
+        if (!原数 || *原数 < 0 || *原数 > (std::numeric_limits<std::int64_t>::max)() - 新增保持数)
+            return S::入口拒绝;
+        计数->内容 = 基础值{*原数 + 新增保持数};
+        return S::已完成;
+    } catch (const std::bad_alloc&) { return S::资源失败; }
+    catch (const std::length_error&) { return S::资源失败; }
+    catch (...) { return S::入口拒绝; }
 }
 
 void 新_状态类::合并结果引用(新特征状态参与材料& 材料,

@@ -297,6 +297,7 @@ std::optional<原问引用> 读同源需求(const 新外设消息信息& 消息,
     if (!合并保护(保护, 含义.完整保护) || !合并保护(保护, M.完整保护)) return {};
     return 原问引用{*M.消息, *D.信息, *含义.信息, std::move(保护)};
 }
+
 struct 正式选择模式 final {
     新语言表达模式信息 文面;
     新语言结构概念定义 结构;
@@ -431,6 +432,28 @@ void 登记枚举字段询问表达模式(新_语言类& 语言, 新_词类& 词
     const auto 结果 = 语言.建立或取得表达模式(语种, 已登记.信息->节点, 模式, 版本, 词);
     if (结果.状态 != 新语言知识状态::已完成 || !结果.信息)
         throw std::logic_error("formal field question expression mode unavailable");
+
+    constexpr auto 期望问词 = "，您希望达到多少？";
+    if (!词.建立或取得词条({语种, 严格UTF8字节精确规范化合同节点, 期望问词, {}}).词条节点)
+        throw std::logic_error("expected value question wording unavailable");
+    const 新语言结构概念定义 期望结构{"SC-引述期望特征取值问", 新语言结构信息种类::特征值,
+        新语言结构目的细目::填项问, 新语言知识含义操作::信息请求,
+        {{"H", K::子含义引用, 角色::被询内容, {C::子含义}},
+         {"V", K::查询变量, 角色::特征值, {C::查询特征值}, true}}};
+    const auto 期望登记 = 语言.建立或取得结构概念(期望结构, 版本);
+    if (期望登记.状态 != 新语言知识状态::已完成 || !期望登记.信息)
+        throw std::logic_error("expected value question structure unavailable");
+    新语言表达模式定义 期望模式;
+    期望模式.模式标识 = "期望特征取值.同窗引述";
+    期望模式.槽位表 = {{"H"}};
+    期望模式.组成项组 = {{组成::固定词面, 前引, {}}, {组成::模式槽位, {}, "H"},
+        {组成::固定词面, "”", {}}, {组成::固定词面, 期望问词, {}}};
+    期望模式.映射组 = {{"H", "H"}};
+    if (!词.建立或取得词条({语种, 严格UTF8字节精确规范化合同节点, "”", {}}).词条节点)
+        throw std::logic_error("expected value quote delimiter unavailable");
+    const auto 期望结果 = 语言.建立或取得表达模式(语种, 期望登记.信息->节点, 期望模式, 版本, 词);
+    if (期望结果.状态 != 新语言知识状态::已完成 || !期望结果.信息)
+        throw std::logic_error("expected value question expression mode unavailable");
 }
 
 字段询问语言服务::字段询问语言服务(const 新_语言类& 语言,const 新_词类& 词,

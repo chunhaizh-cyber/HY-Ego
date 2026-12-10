@@ -36,6 +36,8 @@ public:
     新字段询问材料读回 读取询问材料(const 方法参数场景&) const override;
     std::optional<新字段表达任务交接> 交付字段表达任务(const 新正式字段询问目标&) override;
     新字段询问文字结果 生成询问文字(const 新正式字段询问目标&) const override;
+    新字段询问文字结果 生成已组织询问文字(
+        const 新正式字段询问目标&,const 新表达结构组织结果&) const override;
     新字段询问文字结果 生成需求信息询问文字(const 新字段询问材料&) const;
     bool 已请求停止() const noexcept override;
     稳定编码 建立输出动作(const 方法参数场景&,const 新字段询问材料&) override;

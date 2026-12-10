@@ -1,0 +1,40 @@
+            std::int64_t count=0;
+            if(!知识来源UTF8有效(s.固定原文,count)||static_cast<std::uint64_t>(count)!=q.来源.原文终点
+                ||(q.含义.固定原文&&*q.含义.固定原文!=s.固定原文))
+                throw 采用状态::前提已变化;
+            if(s.特征概念依据组.empty())throw std::logic_error("adoption lacks actual feature definition protection");
+            if(是采用行动请求(q.含义)) {
+                const auto& 根=找采用出现(q.含义,q.含义.根出现编号);
+                const auto& e=std::get<语言图引用值>(采用参数(q.含义,根,新语言知识参数角色::受请求者));
+                if(s.受话者节点!=e.节点)throw 采用状态::前提已变化;
+            }else if(s.受话者节点)throw 采用状态::前提已变化;
+        };
+        auto before=source.读取采用来源保护(q.来源,q.场景节点);核来源(before);
+        const auto p=投影采用需求({},q.含义,q.来源);
+        const auto& root=取采用需求出现(q.含义);
+        const auto& child=std::get<语言图子出现引用>(采用参数(q.含义,root,新语言知识参数角色::目标内容));
+        struct F角色 final {std::int64_t 出现,角色;稳定编码 节点,E,FT;};
+        std::vector<F角色> roles;
+        candidates.reserve(2);roles.reserve(2);
+        for(const auto [n,e,slot]:{std::tuple{root.出现编号,p.需求主体,先天特征类型槽::需求主体},
+                std::tuple{child.出现编号,p.目标存在,先天特征类型槽::需求目标存在}}) {
+            const auto type=ft.读取先天特征类型槽(slot);
+            if(type.状态==特征概念规则状态::资源失败)throw 采用状态::资源失败;
+            if(type.状态!=特征概念规则状态::已完成||!type.类型根||type.完整保护组.empty())
+                throw std::logic_error("adopted existence role innate feature slot unavailable");
+            const auto created=f.建立特征强类型(*type.类型根,std::nullopt);
+            if(created.状态==新特征写入状态::资源失败)throw 采用状态::资源失败;
+            if(created.状态==新特征写入状态::前提已变化)throw 采用状态::前提已变化;
+            if(created.状态==新特征写入状态::入口拒绝
+                ||created.状态==新特征写入状态::材料类型不相容)throw 采用状态::输入拒绝;
+            if(created.状态!=新特征写入状态::已完成||!created.特征节点)
+                throw std::logic_error("adopted existence role feature creation failed");
+            candidates.push_back(*created.特征节点);
+            const auto written=f.添加特征值(*created.特征节点,新特征准确值{e});
+            if(written.状态==新特征写入状态::资源失败)throw 采用状态::资源失败;
+            if(written.状态==新特征写入状态::前提已变化)throw 采用状态::前提已变化;
+            if(written.状态==新特征写入状态::入口拒绝
+                ||written.状态==新特征写入状态::材料类型不相容)throw 采用状态::输入拒绝;
+            if(written.状态!=新特征写入状态::已完成&&written.状态!=新特征写入状态::无变化)
+                throw std::logic_error("adopted existence role feature value publication failed");
+            const auto& def=找采用定义(q.含义,找采用出现(q.含义,n).定义含义编号);

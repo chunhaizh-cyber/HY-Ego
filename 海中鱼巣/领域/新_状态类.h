@@ -184,6 +184,8 @@ public:
         const 新特征状态构造绑定&, const 新特征当前值候选&,
         const std::variant<稳定编码, 基础组内节点引用>& 持有者,
         const 新状态强时间&, 基础节点组追加请求 附加请求 = {}) const;
+    基础节点组追加状态 准备增加同组状态保持(基础节点组追加请求&,
+        基础组内节点引用 状态, std::int64_t 新增保持数 = 1) const;
     void 合并结果引用(新特征状态参与材料&, const 新状态结果引用参与接口&) const;
 private:
     std::optional<新状态信息> 读取词条前状态(

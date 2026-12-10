@@ -1,4 +1,5 @@
 #include "新_语言类.h"
+#include "单位节点类.h"
 #include "新_词类.h"
 #include "概念_存在类.h"
 #include "概念_动态类.h"
@@ -957,14 +958,14 @@ std::optional<std::int64_t> 新_语言类::读取无单位整数答语(std::stri
 }
 
 新语言知识状态 新_语言类::登记计量单位词条(稳定编码 语言, 稳定编码 单位,
-    稳定编码 词条, const 概念_特征类& 特征概念, const 新_词类& 词) noexcept {
+    稳定编码 词条, const 单位节点类& 单位服务, const 新_词类& 词) noexcept {
     using S = 新语言知识状态;
     using A = 基础节点组追加状态;
     try {
         for (;;) {
-            const auto 单位身份 = 特征概念.获取先天特征概念();
+            const auto 单位身份 = 单位服务.获取先天单位();
             if (!单位身份) return S::尚未初始化;
-            if (单位 != 单位身份->毫米单位 && 单位 != 单位身份->摄氏度单位)
+            if (单位 != 单位身份->毫米 && 单位 != 单位身份->摄氏度)
                 return S::输入拒绝;
             const auto W = 词.获取词条(词条);
             if (W.状态 == 新词条查询状态::资源失败) return S::工程未完成;
@@ -6829,8 +6830,8 @@ enum class 组织键 : std::size_t { 登记根,类型,序号,值,引用,子项,�
     单选选项,选中选项,总数 };
 std::array<稳定编码,static_cast<std::size_t>(组织键::总数)> 组织句柄{};
 稳定编码 组键(组织键 k){return 组织句柄[static_cast<std::size_t>(k)];}
-void 组织要求(bool ok){if(!ok)throw std::logic_error("表达组织知识或出站含义记录结构不一致");}
 constexpr std::int64_t 字段表达需求记录类型=118;
+void 组织要求(bool ok){if(!ok)throw std::logic_error("表达组织知识或出站含义记录结构不一致");}
 struct 组织读取现场 {
     std::map<稳定编码,基础联合节点快照> 快照;
     bool 展开值引用=true;
@@ -7003,7 +7004,6 @@ auto 组织记录字段(新语言分界依据定义& v) { return std::tie(v.候�
 auto 组织记录字段(新语言有效分界定义& v) { return std::tie(v.正式依据); }
 auto 组织记录字段(新语言词条准入定义& v) { return std::tie(v.有效结果, v.词段组); }
 
-template<class T> struct 组织可选 : std::false_type {};
 
 auto 组织记录字段(正式内容引用定位& v) { return std::tie(v.信息节点,v.正式内容路径); }
 auto 组织记录字段(正式表达信息字段& v) { return std::tie(v.定位,v.范围概念,v.角色); }
@@ -7017,6 +7017,7 @@ auto 组织记录字段(正式表达成文参数& v) {
 auto 组织记录字段(正式表达来源关联& v) { return std::tie(v.触发需求节点,v.触发方法节点,v.动作来源); }
 auto 组织记录字段(正式表达需求& v) { return std::tie(v.表达用途,v.表达对象,v.说话者,v.受话者,v.来源关联,v.成文参数); }
 
+template<class T> struct 组织可选 : std::false_type {};
 template<class T> struct 组织可选<std::optional<T>> : std::true_type {};
 template<class T> struct 组织数组 : std::false_type {};
 template<class T> struct 组织数组<std::vector<T>> : std::true_type {};
@@ -7057,10 +7058,10 @@ struct 组织写入现场 {
                     if constexpr(std::is_same_v<字段,std::optional<稳定编码>>)
                         if(!项)return;
                 }
-                if constexpr(std::is_same_v<T,新出站整数所求规格>){
                 if constexpr(std::is_same_v<T,新表达组织知识定义> || std::is_same_v<T,新特征值谓项>){
                     if constexpr(组织可选<std::decay_t<decltype(项)>>::value) if(!项)return;
                 }
+                if constexpr(std::is_same_v<T,新出站整数所求规格>){
                     using 字段=std::decay_t<decltype(项)>;
                     if constexpr(std::is_same_v<字段,std::vector<稳定编码>>)
                         if(项.empty()&&!v.场景需求来源)return;
@@ -7120,13 +7121,13 @@ template<class T> T 组织读值(组织读取现场& r,稳定编码 id,std::set<
         组织要求(值==0||值==1);
         v=值!=0;
     }
-    else if constexpr(std::is_same_v<T,std::int64_t>){组织要求(tag==1&&children.empty());v=r.整数(id,组织键::值);}
     else if constexpr(std::is_same_v<T,std::uint8_t>){
         组织要求(tag==2 && children.empty());
         const auto 值=r.整数(id,组织键::值);
         组织要求(值>=0 && 值<=(std::numeric_limits<std::uint8_t>::max)());
         v=static_cast<std::uint8_t>(值);
     }
+    else if constexpr(std::is_same_v<T,std::int64_t>){组织要求(tag==1&&children.empty());v=r.整数(id,组织键::值);}
     else if constexpr(std::is_same_v<T,std::uint64_t>){
         组织要求(tag==9&&children.empty());
         const auto 字段=r.唯一(id,组织键::值);
@@ -7241,7 +7242,6 @@ void 核验组织定义(const 新表达组织知识定义& d){
         return std::holds_alternative<新模板原文槽>(项.内容)
             || std::holds_alternative<新模板子含义槽>(项.内容);
     }));
-    // 对象种类：0 需求字段（陈述/疑问/祈使）；1 招呼（用途招呼，无条件、无取材，CONV-EXPR-TEXT §3.5）；
     if (d.关系字段) {
         组织要求(有效(d.关系字段->字段) && 有效(d.关系字段->定义)
             && d.适用类型.用途==新表达用途::疑问 && d.适用类型.对象种类==0
@@ -7258,6 +7258,7 @@ void 核验组织定义(const 新表达组织知识定义& d){
         组织要求(d.含义网模板.顶层项组.front().表达用途==新表达用途::疑问);
         return;
     }
+    // 对象种类：0 需求字段（陈述/疑问/祈使）；1 招呼（用途招呼，无条件、无取材，CONV-EXPR-TEXT §3.5）；
     // 2 需求目标栏、3 正式信息字段、4 场景期望值、5 整条需求确认均用于疑问。
     组织要求((d.适用类型.对象种类==0&&d.适用类型.用途>=新表达用途::陈述&&d.适用类型.用途<=新表达用途::祈使)
         ||(d.适用类型.对象种类==2&&d.适用类型.用途==新表达用途::疑问)
@@ -10929,7 +10930,7 @@ std::optional<新出站具体表达信息> 新_语言类::建立或取得出站�
         }
         w.子(root,组织键::整数所求规格,w.写(*规格));
     }
-    if(被询 && !规格 && !取材保护.empty()){
+    if(!规格 && !取材保护.empty()){
         for(const auto& 快照:取材保护) {
             const auto [it,新增]=r.快照.try_emplace(快照.结构.节点.编码,快照);
             if(!新增&&!同一联合(it->second,快照))return std::nullopt;

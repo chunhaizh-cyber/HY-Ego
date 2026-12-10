@@ -1989,7 +1989,9 @@ std::optional<接收入站需求> 解释正式指称表达(认知依赖& d,const
         return {};
     }
     if (!唯一成立)
-        throw 推进中断{阶段::语言解释待完善,"陈述所需正式指称尚未唯一成立"};
+        throw 推进中断{阶段::语言解释待完善,"陈述含义尚未唯一成立；解释状态="
+            + std::to_string(static_cast<unsigned>(解析.状态)) + "；正式候选数="
+            + std::to_string(解析.候选组.size()) + "；指称材料多义=" + (材料多义 ? "是" : "否")};
     auto& 唯一 = 解析.候选组.front();
     并保护(保护,唯一.关系读据);
     const auto 根 = std::ranges::find(唯一.含义网.内容项组,

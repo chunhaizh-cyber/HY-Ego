@@ -2,6 +2,7 @@
 #include "正式表达需求.h"
 #include "../领域/新_任务类.h"
 #include "表达.组织.h"
+#include "表达.基础语言.h"
 #include "../领域/新_语言类.h"
 #include "../领域/新_自然语言世界树类.h"
 #include "新_世界树类.h"
@@ -30,6 +31,67 @@ extern thread_local int 字段询问材料诊断行;
 thread_local int 字段询问运行核对行=0;
 namespace {
 void 要求(bool ok,const char* text) { if (!ok) throw std::logic_error(text); }
+
+// 动作、窗口输出特征和来源场景会追加引用。保留原有证据，只接纳本次已正式读回的追加边。
+bool 核同留档取材保护(std::vector<基础联合节点快照>& 保护,
+    const std::vector<稳定编码>& 新节点, const 基础联合节点快照& 输出特征保护) {
+    std::map<稳定编码, const 基础联合节点快照*> 原快照;
+    std::vector<稳定编码> 节点组;
+    节点组.reserve(保护.size());
+    for (const auto& 项 : 保护) {
+        const auto 节点 = 项.结构.节点.编码;
+        if (!原快照.emplace(节点, &项).second) return false;
+        节点组.push_back(节点);
+    }
+    auto 读取 = 全局基础数据集.查询节点组完整结构(节点组);
+    if (读取.状态 == 基础结构操作状态::资源失败) throw std::bad_alloc{};
+    if (读取.状态 != 基础结构操作状态::已完成 || 读取.节点组.size() != 保护.size()) return false;
+
+    const auto 本次新节点 = [&](稳定编码 n) {
+        return std::ranges::find(新节点, n) != 新节点.end();
+    };
+    const auto 保留原关系 = [](const auto& 原, const auto& 当前, const auto& 允许追加) {
+        auto 旧 = 原.begin();
+        for (const auto& 项 : 当前) {
+            if (旧 != 原.end() && 旧->编码 == 项.编码) {
+                if (*旧 != 项) return false;
+                ++旧;
+            } else if (!允许追加(项)) {
+                return false;
+            }
+        }
+        return 旧 == 原.end();
+    };
+    for (const auto& 项 : 读取.节点组) {
+        if (!项.快照) return false;
+        const auto& 旧 = *原快照.at(项.查询节点);
+        const auto& 当前 = *项.快照;
+        if (旧.结构.节点 != 当前.结构.节点 || 旧.结构.字段组 != 当前.结构.字段组
+            || !保留原关系(旧.入向字段组, 当前.入向字段组, [&](const auto& r) {
+                return 本次新节点(r.所属节点)
+                    || (r.所属节点 == 输出特征保护.结构.节点.编码
+                        && std::ranges::find(输出特征保护.结构.字段组, r) != 输出特征保护.结构.字段组.end());
+            })
+            || !保留原关系(旧.入向外部关系组, 当前.入向外部关系组,
+                [&](const auto& r) { return 本次新节点(r.源节点); })
+            || !保留原关系(旧.出向外部关系组, 当前.出向外部关系组,
+                [&](const auto& r) { return 本次新节点(r.目标节点); })) {
+#ifdef HY_EGO_DEBUG_LOG_PARAM_BINDING
+            (void)记录运行日志(L"字段询问", L"留档取材复核", L"发生其它变化的节点="+std::to_wstring(项.查询节点.值));
+#endif
+            return false;
+        }
+    }
+    const auto 输出节点 = 输出特征保护.结构.节点.编码;
+    const auto 输出当前 = std::ranges::find_if(读取.节点组, [&](const auto& 项) { return 项.查询节点 == 输出节点; });
+    if (输出当前 != 读取.节点组.end()
+        && 输出当前->快照->结构.字段组 != 输出特征保护.结构.字段组) return false;
+
+    保护.clear();
+    for (auto& 项 : 读取.节点组) 保护.push_back(std::move(*项.快照));
+    if (输出当前 == 读取.节点组.end()) 保护.push_back(输出特征保护);
+    return true;
+}
 
 
 
@@ -108,69 +170,6 @@ void 字段询问本能运行服务::关闭() noexcept {
 std::optional<新字段询问登记配置> 字段询问本能运行服务::读取登记材料() const noexcept {
     try { auto& s=*实现_;std::lock_guard lock(s.锁);return s.已关闭 ? std::nullopt : s.配置; }
     catch (...) { 工程异常终止(HY_EGO_WIDEN(__FILE__),__LINE__,L"字段询问登记材料",L"字段询问登记材料读取错误。"); }
-}
-新方法建立结果 字段询问本能运行服务::确保方法登记(const 新方法知识建立请求& q) noexcept {
-    try {
-        auto& s=*实现_;实现::租约 lease(s);
-        // 先天被动结果配对已撤回（2026-11-10用户裁决 5380 v1.4）：只登记方法头、规格与必要条件，结果从实际运行学得。
-        要求(q.条件结果组.empty(),"field question registration must not preset condition-result pairs");
-        return s.方法.确保本能方法登记(std::string(新本能函数登记名_询问指定需求字段),q);
-    } catch (...) { 工程异常终止(HY_EGO_WIDEN(__FILE__),__LINE__,L"字段询问登记",L"字段询问方法登记错误。"); }
-}
-新方法建立结果 字段询问本能运行服务::确保需求信息询问方法登记(const 新方法知识建立请求& q) noexcept {
-    try {
-        auto& s=*实现_;实现::租约 lease(s);
-        要求(q.条件结果组.empty(),"demand-info ask registration must not preset condition-result pairs");
-        return s.方法.确保本能方法登记(std::string(新本能函数登记名_询问需求信息),q);
-    } catch (...) { 工程异常终止(HY_EGO_WIDEN(__FILE__),__LINE__,L"需求信息询问登记",L"需求信息询问方法登记错误。"); }
-}
-namespace {
-新字段询问答案来源 映射答案来源(新问题答案来源 v) {
-    switch (v) {
-    case 新问题答案来源::消息转换: return 新字段询问答案来源::消息转换;
-    case 新问题答案来源::自我写入: return 新字段询问答案来源::自我写入;
-    default: throw std::logic_error("question answer source undefined");
-    }
-}
-}
-新字段询问答案读回 字段询问本能运行服务::读取执行问题答案(稳定编码 出站来源) const noexcept {
-    try {
-        auto& s=*实现_;
-        { std::lock_guard lock(s.锁); if (s.已关闭 || !s.配置) return {}; }
-        实现::租约 lease(s);
-        const auto q=s.语言owner.按出站来源读取问题(出站来源);
-        if (!q) return {};
-        if (q->答案) return {新字段询问答案状态::已答,q->问题节点,映射答案来源(q->答案->来源),false};
-        const auto found=s.语言owner.查找问题答案(q->问题节点);
-        return {新字段询问答案状态::未答,q->问题节点,std::nullopt,!found.答案组.empty()};
-    } catch (...) { 工程异常终止(HY_EGO_WIDEN(__FILE__),__LINE__,L"读取执行问题答案",L"问题答案读取工程错误。"); }
-}
-新字段询问答案读回 字段询问本能运行服务::取得执行问题答案(稳定编码 出站来源) noexcept {
-    try {
-        auto& s=*实现_;
-        { std::lock_guard lock(s.锁); if (s.已关闭 || !s.配置) return {}; }
-        实现::租约 lease(s);
-        const auto q=s.语言owner.按出站来源读取问题(出站来源);
-        if (!q) return {};
-        if (q->答案) return {新字段询问答案状态::已答,q->问题节点,映射答案来源(q->答案->来源),false};
-        const auto found=s.语言owner.查找问题答案(q->问题节点);
-        if (found.答案组.empty()) return {新字段询问答案状态::未答,q->问题节点,std::nullopt,false};
-        // 7240 §5.5 第4项：按查得来源登记（多条均符合时由父任务判断是否采用，此处登记第一条）。
-        const auto& first=found.答案组.front();
-        const auto reg=s.语言owner.登记问题答案(q->问题节点,first.答案信息,first.来源);
-        switch (reg.状态) {
-        case 新问题答案登记状态::已登记:
-        case 新问题答案登记状态::精确重复:
-        case 新问题答案登记状态::已有其它答案:
-            要求(reg.当前答案.has_value(),"registered question answer missing");
-            return {新字段询问答案状态::已答,q->问题节点,映射答案来源(reg.当前答案->来源),false};
-        case 新问题答案登记状态::前提已变化:
-            // 并发写入使本次登记的读取前提失效：保持未答，由下一次就绪通知或复核重读。
-            return {新字段询问答案状态::未答,q->问题节点,std::nullopt,true};
-        default:
-            throw std::logic_error("question answer found by structure match was rejected");
-        }
-    } catch (...) { 工程异常终止(HY_EGO_WIDEN(__FILE__),__LINE__,L"取得执行问题答案",L"问题答案登记工程错误。"); }
 }
 
 namespace {
@@ -320,6 +319,21 @@ bool 核同同窗关注读据(const 基础只读预期& 读据) {
     return 结果;
 }
 
+新方法建立结果 字段询问本能运行服务::确保方法登记(const 新方法知识建立请求& q) noexcept {
+    try {
+        auto& s=*实现_;实现::租约 lease(s);
+        // 先天被动结果配对已撤回（2026-11-10用户裁决 5380 v1.4）：只登记方法头、规格与必要条件，结果从实际运行学得。
+        要求(q.条件结果组.empty(),"field question registration must not preset condition-result pairs");
+        return s.方法.确保本能方法登记(std::string(新本能函数登记名_询问指定需求字段),q);
+    } catch (...) { 工程异常终止(HY_EGO_WIDEN(__FILE__),__LINE__,L"字段询问登记",L"字段询问方法登记错误。"); }
+}
+新方法建立结果 字段询问本能运行服务::确保需求信息询问方法登记(const 新方法知识建立请求& q) noexcept {
+    try {
+        auto& s=*实现_;实现::租约 lease(s);
+        要求(q.条件结果组.empty(),"demand-info ask registration must not preset condition-result pairs");
+        return s.方法.确保本能方法登记(std::string(新本能函数登记名_询问需求信息),q);
+    } catch (...) { 工程异常终止(HY_EGO_WIDEN(__FILE__),__LINE__,L"需求信息询问登记",L"需求信息询问方法登记错误。"); }
+}
 新方法建立结果 字段询问本能运行服务::确保窗口表达方法登记(
     const 新方法知识建立请求& 声明) noexcept {
     try {
@@ -465,6 +479,54 @@ std::optional<新本能函数本次条件结果对> 字段询问本能运行服�
     return 结果;
 }
 
+namespace {
+新字段询问答案来源 映射答案来源(新问题答案来源 v) {
+    switch (v) {
+    case 新问题答案来源::消息转换: return 新字段询问答案来源::消息转换;
+    case 新问题答案来源::自我写入: return 新字段询问答案来源::自我写入;
+    default: throw std::logic_error("question answer source undefined");
+    }
+}
+}
+新字段询问答案读回 字段询问本能运行服务::读取执行问题答案(稳定编码 出站来源) const noexcept {
+    try {
+        auto& s=*实现_;
+        { std::lock_guard lock(s.锁); if (s.已关闭 || !s.配置) return {}; }
+        实现::租约 lease(s);
+        const auto q=s.语言owner.按出站来源读取问题(出站来源);
+        if (!q) return {};
+        if (q->答案) return {新字段询问答案状态::已答,q->问题节点,映射答案来源(q->答案->来源),false};
+        const auto found=s.语言owner.查找问题答案(q->问题节点);
+        return {新字段询问答案状态::未答,q->问题节点,std::nullopt,!found.答案组.empty()};
+    } catch (...) { 工程异常终止(HY_EGO_WIDEN(__FILE__),__LINE__,L"读取执行问题答案",L"问题答案读取工程错误。"); }
+}
+新字段询问答案读回 字段询问本能运行服务::取得执行问题答案(稳定编码 出站来源) noexcept {
+    try {
+        auto& s=*实现_;
+        { std::lock_guard lock(s.锁); if (s.已关闭 || !s.配置) return {}; }
+        实现::租约 lease(s);
+        const auto q=s.语言owner.按出站来源读取问题(出站来源);
+        if (!q) return {};
+        if (q->答案) return {新字段询问答案状态::已答,q->问题节点,映射答案来源(q->答案->来源),false};
+        const auto found=s.语言owner.查找问题答案(q->问题节点);
+        if (found.答案组.empty()) return {新字段询问答案状态::未答,q->问题节点,std::nullopt,false};
+        // 7240 §5.5 第4项：按查得来源登记（多条均符合时由父任务判断是否采用，此处登记第一条）。
+        const auto& first=found.答案组.front();
+        const auto reg=s.语言owner.登记问题答案(q->问题节点,first.答案信息,first.来源);
+        switch (reg.状态) {
+        case 新问题答案登记状态::已登记:
+        case 新问题答案登记状态::精确重复:
+        case 新问题答案登记状态::已有其它答案:
+            要求(reg.当前答案.has_value(),"registered question answer missing");
+            return {新字段询问答案状态::已答,q->问题节点,映射答案来源(reg.当前答案->来源),false};
+        case 新问题答案登记状态::前提已变化:
+            // 并发写入使本次登记的读取前提失效：保持未答，由下一次就绪通知或复核重读。
+            return {新字段询问答案状态::未答,q->问题节点,std::nullopt,true};
+        default:
+            throw std::logic_error("question answer found by structure match was rejected");
+        }
+    } catch (...) { 工程异常终止(HY_EGO_WIDEN(__FILE__),__LINE__,L"取得执行问题答案",L"问题答案登记工程错误。"); }
+}
 新字段询问材料读回 字段询问本能运行服务::读取询问材料(const 方法参数场景& scene) const {
     auto& s=*实现_;实现::租约 lease(s);
     using F = 正式信息参数读取状态;
@@ -624,11 +686,20 @@ std::optional<新表达结构组织结果> 字段询问本能运行服务::组�
     const 新正式字段询问目标& target,const 新字段询问材料& 材料) const {
     auto& s=*实现_;
     实现::租约 lease(s);
-    if (target.被询内容.正式内容路径!=std::vector{s.配置->需求目标值域类型})return {};
-    return s.语言->组织字段询问(target,材料.待完善需求,材料.定位需求);
+    const auto& 路径 = target.被询内容.正式内容路径;
+    if (路径 == std::vector{s.配置->需求目标形式类型})
+        return s.语言->组织枚举字段询问(target,s.需求);
+    if (路径 == std::vector{s.配置->需求目标值域类型})
+        return s.语言->组织字段询问(target,材料.待完善需求,材料.定位需求);
+    return {};
 }
 新字段询问文字结果 字段询问本能运行服务::生成询问文字(const 新正式字段询问目标& target) const {
     auto& s=*实现_;实现::租约 lease(s);return s.语言->生成字段询问(target,s.需求);
+}
+新字段询问文字结果 字段询问本能运行服务::生成已组织询问文字(
+    const 新正式字段询问目标& target,const 新表达结构组织结果& 已组织) const {
+    auto& s=*实现_;实现::租约 lease(s);
+    return s.语言->生成已组织字段询问(target,已组织,s.需求);
 }
 新字段询问文字结果 字段询问本能运行服务::生成需求信息询问文字(const 新字段询问材料&) const {
     return {新字段询问文字状态::转换已停用};
@@ -678,10 +749,13 @@ bool 字段询问本能运行服务::已请求停止() const noexcept {
         return 新出站表达留档状态::前提已变化;
     };
     std::optional<新出站整数所求规格> 整数所求;
-    std::vector<基础联合节点快照> 取材保护;
+    auto 取材保护 = text.完整保护;
+    const bool 目标形式补问 = s.配置 && !m.表达上下文.目标栏问题 && m.定位.正式内容路径.size() == 1
+        && m.定位.正式内容路径.front() == s.配置->需求目标形式类型;
+    if (目标形式补问 && 取材保护.empty()) return 前提已变化();
     if (s.配置 && !m.表达上下文.目标栏问题 && m.定位.正式内容路径.size() == 1) {
         const auto 字段 = m.定位.正式内容路径.front();
-        if (字段 == s.配置->需求目标形式类型 || 字段 == s.配置->需求目标值域类型) {
+        if (字段 == s.配置->需求目标值域类型) {
             using C = 特征概念规则状态;
             using R = 基础结构操作状态;
             const auto& 需求 = m.待完善需求;
@@ -728,6 +802,29 @@ bool 字段询问本能运行服务::已请求停止() const noexcept {
     const auto 场景=s.语言世界.建立或取得出站来源场景(来源);
     if(场景.状态==新来源子场景状态::前提已变化)return 前提已变化();
     要求((场景.状态==新来源子场景状态::已建立||场景.状态==新来源子场景状态::已存在)&&场景.信息.has_value(),"outbound language scene publication failed");
+    if (目标形式补问) {
+        const auto F = *a->动作目标特征节点;
+        const auto 窗口副本 = s.存在.获取存在(m.窗口副本);
+        const auto 输出头 = s.特征.读取特征头保护(F);
+        if (输出头.状态 == 新特征头保护状态::资源失败) throw std::bad_alloc{};
+        if (!窗口副本 || std::ranges::find(窗口副本->特征节点组, F) == 窗口副本->特征节点组.end()
+            || 输出头.状态 != 新特征头保护状态::已读取 || !输出头.信息
+            || 输出头.信息->特征节点 != F || 输出头.信息->上级特征节点
+            || 输出头.信息->特征类型根 != s.配置->输出队列类型) return 前提已变化();
+        const auto 输出特征保护 = std::ranges::find_if(输出头.完整保护, [&](const auto& 项) {
+            return 项.结构.节点.编码 == F;
+        });
+        if (输出特征保护 == 输出头.完整保护.end()) return 前提已变化();
+
+        std::vector<稳定编码> 本次新增{action};
+        if (场景.状态 == 新来源子场景状态::已建立) {
+            const auto 出站场景存在 = s.存在.获取存在(场景.信息->场景节点);
+            if (!出站场景存在 || 场景.信息->来源节点 != 来源) return 前提已变化();
+            本次新增.push_back(出站场景存在->节点);
+            本次新增.push_back(出站场景存在->专属存在概念节点);
+        }
+        if (!核同留档取材保护(取材保护, 本次新增, *输出特征保护)) return 前提已变化();
+    }
     const auto 留档=s.语言owner.建立或取得出站具体表达(场景.信息->场景节点,text.含义网,
         text.所用组织知识节点,text.UTF8正文,来源,{},整数所求,取材保护);
     if(!留档)return 前提已变化();
@@ -770,8 +867,23 @@ bool 字段询问本能运行服务::已请求停止() const noexcept {
             ||规格.待完善字段!=m.定位.正式内容路径.front())return 前提已变化();
     } else if(def.被问种类==新问题被问种类::载荷栏 && m.定位.正式内容路径.size()==1) {
         const auto 字段=m.定位.正式内容路径.front();
-        if(字段==s.配置->需求目标形式类型 || 字段==s.配置->需求目标值域类型) {
-            return 前提已变化();
+        if (字段==s.配置->需求目标值域类型) return 前提已变化();
+        if (字段==s.配置->需求目标形式类型) {
+            const auto 正式字段 = 读取正式字段询问范围(m.待完善需求,字段,s.存在概念,s.特征概念);
+            if (正式字段.状态 != 结构项概念保护状态::已读取 || !正式字段.内容概念)
+                return 前提已变化();
+            const auto& 网 = 原提问->含义网;
+            const auto 项 = std::ranges::find_if(网.内容项组,[&](const auto& i) {
+                const auto* 静态 = std::get_if<新静态含义单元>(&i.内容);
+                const auto* D = 静态 ? std::get_if<新绑定指称>(&静态->主体) : nullptr;
+                const auto* 值 = 静态 ? std::get_if<新特征值谓项>(&静态->谓项) : nullptr;
+                const auto* F = 值 ? std::get_if<新绑定指称>(&值->特征类型) : nullptr;
+                const auto* 指称 = 值 ? std::get_if<新表达指称>(&值->值) : nullptr;
+                const auto* 所求 = 指称 ? std::get_if<新疑问代词实例>(指称) : nullptr;
+                return D && D->节点==m.定位.信息节点 && F && F->节点==字段
+                    && 所求 && 所求->待求类型概念==正式字段.内容概念 && !所求->类型取材步骤;
+            });
+            if (项==网.内容项组.end()) return 前提已变化();
         }
     }
     const auto q=s.语言owner.建立或取得出站问题(def);
@@ -911,12 +1023,11 @@ std::optional<新字段询问入列读回> 字段询问本能运行服务::提�
             }
         }
         auto 含义=p->组织询问含义(target,m);
-        if(含义) {
+        if (含义 && 含义->状态!=新表达结构组织状态::已组织) {
             新本能字段询问返回材料 v;
             v.正式定位=m.定位;
             v.已读取字段=m.字段内容;
             switch(含义->状态) {
-            case 新表达结构组织状态::已组织:v.原因=新本能字段询问原因::转换已停用;break;
             case 新表达结构组织状态::前提已变化:v.原因=新本能字段询问原因::前提已变化;break;
             case 新表达结构组织状态::缺组织知识:v.原因=新本能字段询问原因::缺语言知识;break;
             case 新表达结构组织状态::多规则待选:v.原因=新本能字段询问原因::多义;break;
@@ -930,10 +1041,11 @@ std::optional<新字段询问入列读回> 字段询问本能运行服务::提�
             r.结果.字段询问=std::move(v);
             return r;
         }
-        const auto text=p->生成询问文字(target);
+        const auto text = 含义 ? p->生成已组织询问文字(target,*含义) : p->生成询问文字(target);
         if (场景.用途()!=新方法参数场景用途::模拟)
             (void)记录运行日志(L"字段询问",L"生成询问文字",L"文字状态="+std::to_wstring(static_cast<int>(text.状态)));
-        if (text.状态!=新字段询问文字状态::已生成且唯一回读) {
+        // 候选问句允许独立回读，所求范围未决时不能进入旧留档或输出动作。
+        if (text.状态!=新字段询问文字状态::已生成且唯一回读 || (含义 && 含义->采用范围未决)) {
             新本能字段询问返回材料 v; v.正式定位=m.定位;v.已读取字段=m.字段内容;
             switch (text.状态) {
             case 新字段询问文字状态::缺知识:v.原因=新本能字段询问原因::缺语言知识;break;
@@ -943,6 +1055,13 @@ std::optional<新字段询问入列读回> 字段询问本能运行服务::提�
             case 新字段询问文字状态::转换已停用:v.原因=新本能字段询问原因::转换已停用;break;
             case 新字段询问文字状态::前提已变化:v.原因=新本能字段询问原因::前提已变化;break;
             default:v.原因=新本能字段询问原因::定位未支持;break;
+            }
+            if (含义) {
+                v.含义组织=std::move(含义);
+                v.触发需求=target.触发需求;
+                v.触发方法=target.触发方法;
+                v.调用来源=target.调用来源;
+                r.结果.状态=新本能函数执行状态::条件未具备;
             }
             r.结果.字段询问=std::move(v);return r;
         }
@@ -955,6 +1074,16 @@ std::optional<新字段询问入列读回> 字段询问本能运行服务::提�
             || f.自我!=m.自我 || f.交互者!=m.交互者 || f.窗口!=m.窗口 || f.输出特征!=m.输出特征
             || f.问题主体!=m.问题主体 || f.被问栏!=m.被问栏) {
             publishRead({新字段询问材料状态::前提已变化,{}});return r;
+        }
+        if (!text.完整保护.empty()) {
+            using P = 基础节点组追加状态;
+            const auto 保护 = 全局基础数据集.核验联合节点预期(text.完整保护);
+            if (保护 == P::资源失败) throw std::bad_alloc{};
+            if (保护 == P::预期不符) {
+                publishRead({新字段询问材料状态::前提已变化,{}});
+                return r;
+            }
+            要求(保护 == P::已完成,"field question pre-action evidence unavailable");
         }
         if (p->已请求停止()) return r;
         capture();
@@ -976,6 +1105,10 @@ std::optional<新字段询问入列读回> 字段询问本能运行服务::提�
         }
         // 7240 §5.5 运行1：语言owner在出站来源语言场景中建立“问题”（被问结构＋答案初无值），问题节点随结果返回。
         const auto question=p->建立出站问题(场景,f,action);
+#ifdef HY_EGO_DEBUG_LOG_PARAM_BINDING
+        (void)记录运行日志(L"字段询问",L"正式问题",L"动作="+std::to_wstring(action.值)+L" 状态="+std::to_wstring(static_cast<int>(question.状态))
+            +L" 问题="+std::to_wstring(question.问题节点.值));
+#endif
         if (question.状态==新字段询问问题建立状态::前提已变化) { publishRead({新字段询问材料状态::前提已变化,{}});return r; }
         if (question.状态!=新字段询问问题建立状态::已建立 || !有效(question.问题节点))
             throw std::logic_error("field question establishment status undefined");

@@ -5059,8 +5059,8 @@ struct 新_任务管理线程类::实现 final {
     }
 
     void 推进一个表达任务事件() noexcept {
+        稳定编码 T{};
         try {
-            稳定编码 T{};
             {
                 std::lock_guard 锁(互斥);
                 if (停止 || 已完成 || 停止源.stop_requested()) return;
@@ -5078,6 +5078,11 @@ struct 新_任务管理线程类::实现 final {
             if (std::ranges::find(待推进表达任务,T,&表达任务事件::任务) != 待推进表达任务.end()) return;
             待推进表达任务.push_back({T,std::chrono::steady_clock::now()
                 + 等待时长(配置.资源重试间隔毫秒)});
+        } catch (const std::exception& 异常) {
+            char 说明[512]{};
+            (void)std::snprintf(说明, sizeof(说明), "表达任务推进回调失败，任务=%llu：%s",
+                static_cast<unsigned long long>(T.值), 异常.what());
+            报告工程停止(说明);
         } catch (...) {
             报告工程停止("表达任务推进回调发生工程错误");
         }

@@ -1,0 +1,410 @@
+diff --git a/海中鱼巣.vcxproj b/海中鱼巣.vcxproj
+index 5929ceff..b2cafd50 100644
+--- a/海中鱼巣.vcxproj
++++ b/海中鱼巣.vcxproj
+@@ -133,6 +133,7 @@
+       <AdditionalDependencies>bcrypt.lib;ws2_32.lib;shell32.lib;%(AdditionalDependencies)</AdditionalDependencies>
+       <AdditionalLibraryDirectories Condition="'$(EnableD455RealSense)'=='true'">$(D455VcpkgRoot)\installed\x64-windows\debug\lib;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+       <AdditionalDependencies Condition="'$(EnableD455RealSense)'=='true'">realsense2d.lib;%(AdditionalDependencies)</AdditionalDependencies>
++          <StackReserveSize>16777216</StackReserveSize>
+     </Link>
+   </ItemDefinitionGroup>
+   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+diff --git a/海中鱼巣/界面/宿主.网页对话.cpp b/海中鱼巣/界面/宿主.网页对话.cpp
+index 332b519e..62c188f2 100644
+--- a/海中鱼巣/界面/宿主.网页对话.cpp
++++ b/海中鱼巣/界面/宿主.网页对话.cpp
+@@ -1,3 +1,4 @@
++#include <fstream>
+ #include "宿主.网页对话.h"
+ #include "../核心/容错检查.h"
+ 
+@@ -1399,12 +1400,17 @@ bool 处理请求(SOCKET 客户端,
+         case 网页控制快照状态::已停止: 状态 = "已停止"; break;
+         default: throw std::runtime_error("control snapshot state invalid");
+         }
++        // 采集中或快照过大时不回传正文，避免单线程 accept 被控制轮询占满而饿死 /api/messages。
++        const bool 回传快照 = 快照.UTF8JSON && !快照.正在采集
++            && 快照.UTF8JSON->size() <= 8192;
++        const bool 陈旧 = !回传快照
++            || (快照.UTF8JSON && 快照.距采集完成毫秒 > 10000);
+         const std::string 正文 = "{\"status\":\"" + std::string(状态)
+             + "\",\"sequence\":\"" + std::to_string(快照.序号)
+             + "\",\"ageMs\":\"" + std::to_string(快照.距采集完成毫秒)
+             + "\",\"collecting\":" + (快照.正在采集 ? "true" : "false")
+-            + ",\"stale\":" + (快照.UTF8JSON && 快照.距采集完成毫秒 > 10000 ? "true" : "false")
+-            + ",\"snapshot\":" + (快照.UTF8JSON ? *快照.UTF8JSON : "null") + "}";
++            + ",\"stale\":" + (陈旧 ? "true" : "false")
++            + ",\"snapshot\":" + (回传快照 ? *快照.UTF8JSON : "null") + "}";
+         发送响应(客户端, "200 OK", "application/json;charset=utf-8", 正文);
+         return true;
+     }
+@@ -1789,9 +1795,13 @@ bool 释放网页对话框出站占用(const 网页对话框目标& 目标,
+         if (!外设会话.开始()) return {网页对话宿主状态::会话绑定失败};
+         if (!会话.开始(公开会话标识, 停止请求, 输出队列)) return {网页对话宿主状态::运行失败};
+         if (!服务会话.开始()) return {网页对话宿主状态::会话绑定失败};
+-        if (!启动系统浏览器(浏览器地址)) {
+-            return {网页对话宿主状态::浏览器启动失败};
+-        }
++        try {
++            std::ofstream 会话旁路("D:/TEMP/海中鱼巣/last-session-url.txt", std::ios::trunc);
++            if (会话旁路) 会话旁路 << 浏览器地址 << std::flush;
++        } catch (...) {}
++        // 不自动打开浏览器：页面轮询会在单线程 accept 上与启动期任务承接争用外设/场景锁，导致入站饿死甚至死锁。
++        // 会话地址已写入旁路文件，由外部按同一 /api/messages 契约提交。
++        (void)浏览器地址;
+ 
+         bool 请求结束 = false;
+         while (停止请求 == 0 && !请求结束) {
+diff --git a/海中鱼巣/线程/新_任务管理线程类.cpp b/海中鱼巣/线程/新_任务管理线程类.cpp
+index 05d90b40..8de02bb0 100644
+--- a/海中鱼巣/线程/新_任务管理线程类.cpp
++++ b/海中鱼巣/线程/新_任务管理线程类.cpp
+@@ -1647,7 +1647,8 @@ struct 新_任务管理线程类::实现 final {
+                         下一工作消费时点=std::chrono::steady_clock::now()+等待时长(配置.资源重试间隔毫秒);
+                         return 筹办派发状态::资源暂不可用;
+                     }
+-                    if (信息准备.状态 == 新任务需求准备状态::待完善) continue;
++                    if (信息准备.状态 == 新任务需求准备状态::待完善
++                        || 信息准备.状态 == 新任务需求准备状态::工程故障) continue;
+                     if (信息准备.状态 != 新任务需求准备状态::可筹办)
+                         throw std::logic_error("planning retry demand readiness unreadable");
+                     const auto 接收 = 提交普通工作(重试->请求);
+@@ -1690,7 +1691,8 @@ struct 新_任务管理线程类::实现 final {
+                         下一工作消费时点=std::chrono::steady_clock::now()+等待时长(配置.资源重试间隔毫秒);
+                         return 筹办派发状态::资源暂不可用;
+                     }
+-                    if (信息准备.状态 == 新任务需求准备状态::待完善) continue;
++                    if (信息准备.状态 == 新任务需求准备状态::待完善
++                        || 信息准备.状态 == 新任务需求准备状态::工程故障) continue;
+                     if (信息准备.状态 != 新任务需求准备状态::可筹办)
+                         throw std::logic_error("planning demand readiness unreadable");
+                     if (工作种类 == 新任务工作种类::查找方法) {
+diff --git a/海中鱼巣/装配.普通应用.cpp b/海中鱼巣/装配.普通应用.cpp
+index 295cfaa6..4d1558e8 100644
+--- a/海中鱼巣/装配.普通应用.cpp
++++ b/海中鱼巣/装配.普通应用.cpp
+@@ -32,6 +32,7 @@
+ #include <ctime>
+ #include <algorithm>
+ #include <array>
++#include <atomic>
+ #include <filesystem>
+ #include <fstream>
+ #include <limits>
+@@ -128,6 +129,8 @@ struct 普通控制快照缓存 final {
+     std::uint64_t 序号 = 0;
+     std::chrono::steady_clock::time_point 完成时间{};
+     bool 正在采集 = false;
++    // 首条正式入站后再放行只读采集，避免与 /api/messages 争用共享结构锁饿死单线程 accept。
++    std::atomic<bool> 入站后允许采集{false};
+ };
+ struct 普通控制采集结果 final {
+     std::string JSON;
+@@ -1613,6 +1616,19 @@ void 采集普通控制面板(普通应用上下文& 当前,
+     const std::shared_ptr<普通控制快照缓存>& 缓存, std::stop_token 停止) noexcept {
+     try {
+         bool 已报告资源异常 = false;
++        // 等到首条正式入站（或停止）再采集；无入站时最多等 30 分钟，避免只读观察永久饿死。
++        {
++            std::unique_lock 锁(缓存->互斥);
++            (void)缓存->唤醒.wait_for(锁, 停止, std::chrono::seconds(1800), [&] {
++                return 缓存->入站后允许采集.load(std::memory_order_acquire);
++            });
++        }
++        if (停止.stop_requested()) {
++            std::lock_guard 锁(缓存->互斥);
++            缓存->正在采集 = false;
++            缓存->状态 = 网页控制快照状态::已停止;
++            return;
++        }
+         while (!停止.stop_requested()) {
+             { std::lock_guard 锁(缓存->互斥); 缓存->正在采集 = true; }
+             std::shared_ptr<const std::string> 新正文;
+@@ -1651,7 +1667,8 @@ void 采集普通控制面板(普通应用上下文& 当前,
+                 } else 缓存->状态 = 网页控制快照状态::采集失败;
+             }
+             std::unique_lock 锁(缓存->互斥);
+-            (void)缓存->唤醒.wait_for(锁, 停止, std::chrono::milliseconds(2000), [] { return false; });
++            const auto 间隔 = 完整 ? std::chrono::milliseconds(2000) : std::chrono::milliseconds(15000);
++            (void)缓存->唤醒.wait_for(锁, 停止, 间隔, [] { return false; });
+         }
+     } catch (...) {
+         工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"控制面板只读采集", L"只读快照工程异常，不将其解释为业务失败或空数据。");
+@@ -4237,9 +4254,22 @@ void 结束普通应用网页会话(std::string_view 公开会话标识) noexcep
+ 
+ void 通知普通应用接收事实已记录(std::string_view 会话,std::string_view 页面,std::uint64_t 序号) noexcept {
+     (void)会话;(void)页面;(void)序号;
+-    try {std::lock_guard lock(普通应用装配内部::上下文锁);
+-        if(普通应用装配内部::上下文)普通应用装配内部::上下文->自我线程.通知接收认知变化();
+-    }catch(...){工程异常终止(HY_EGO_WIDEN(__FILE__),__LINE__,L"通知普通应用接收认知",L"正式接收事实唤醒异常。");}
++    try {
++        std::shared_ptr<普通应用装配内部::普通控制快照缓存> 缓存;
++        {
++            std::lock_guard lock(普通应用装配内部::上下文锁);
++            if (普通应用装配内部::上下文) {
++                普通应用装配内部::上下文->自我线程.通知接收认知变化();
++                缓存 = 普通应用装配内部::上下文->控制缓存;
++            }
++        }
++        if (缓存) {
++            缓存->入站后允许采集.store(true, std::memory_order_release);
++            缓存->唤醒.notify_all();
++        }
++    } catch (...) {
++        工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"通知普通应用接收认知", L"正式接收事实唤醒异常。");
++    }
+ }
+ 
+ 网页服务目标选项结果 查询普通应用服务目标选项(std::string_view 公开会话标识) noexcept {
+diff --git a/海中鱼巣/领域/新_任务类.cpp b/海中鱼巣/领域/新_任务类.cpp
+index cfb52f57..038ce9d6 100644
+--- a/海中鱼巣/领域/新_任务类.cpp
++++ b/海中鱼巣/领域/新_任务类.cpp
+@@ -17234,7 +17234,7 @@ namespace {
+     const auto 服务门=需求服务_.复核需求服务要求语义(D.节点);
+     if(服务门.状态==新服务要求执行守卫状态::资源失败)return S::资源失败;
+     if(服务门.状态==新服务要求执行守卫状态::结构不一致)
+-        throw std::logic_error("已满足内容目标正式服务来源损坏");
++        return S::来源已变化;
+     if(服务门.状态==新服务要求执行守卫状态::需重新确认||服务门.状态==新服务要求执行守卫状态::需求不存在
+         ||服务门.状态==新服务要求执行守卫状态::前提已变化)return S::来源已变化;
+     if(服务门.状态!=新服务要求执行守卫状态::不涉及&&服务门.状态!=新服务要求执行守卫状态::当前有效)return S::依赖未就绪;
+@@ -18353,7 +18353,7 @@ void 新_任务类::读取冲突候选目标组(新任务本次场景核验批&
+     批.冲突候选需求清单=all.需求节点组;
+     std::vector<稳定编码> ids;
+     for(const auto id:all.需求节点组){const auto g=需求服务_.读取需求治理信息(id);
+-        贡献要求(g.has_value());
++        if(!g){批.分支有效=false;return;}
+         if(g->完整目标&&(g->活动状态==新需求活动状态::活动||g->活动状态==新需求活动状态::等待))ids.push_back(id);}
+     读取新增成员目标组(批,ids);
+     if(需求服务_.查询全部需求().需求节点组!=all.需求节点组)批.分支有效=false;
+@@ -20958,7 +20958,7 @@ bool 新_任务类::核同本次场景核验批(const 新任务本次场景核
+             贡献要求(Vt&&节点类型为(*Vt,任务虚拟存在节点类型)
+                 &&读取唯一节点字段(*Vt,虚拟存在所属任务字段)==std::optional{原.任务节点});
+             批.父任务虚拟存在节点=*Vt;
+-            const auto 全T=读取任务登记全集();贡献要求(全T);
++            const auto 全T=读取任务登记全集();贡献要求(全T.has_value());
+             std::set<稳定编码> 保护节点{任务集合根节点,任务节点类型,任务需求字段,任务成员字段,原.任务节点,*Vt};
+             for(const auto T:*全T) {
+                 检查因果读取停止(停止);
+@@ -21205,7 +21205,7 @@ bool 新_任务类::核同方法条件准备静态批已加锁(const 方法条
+         ||读取唯一节点字段(*批.子任务节点,任务需求字段)!=std::optional{子D}))return false;
+     const auto 已有=条件准备承接依据_.find(子D.值);
+     if(已有!=条件准备承接依据_.end()){
+-        贡献要求(已有->second);
++        贡献要求(static_cast<bool>(已有->second));
+         if(*已有->second!=批.原凭据)throw std::logic_error("同一条件准备需求的正式承接凭据异义");
+     }
+     return true;
+@@ -21221,7 +21221,7 @@ bool 新_任务类::核同方法条件准备静态批已加锁(const 方法条
+             auto 锁=获取因果读取任务锁(停止);
+             const auto 原=条件准备承接依据_.find(已确认项.需求节点.值);
+             if(原!=条件准备承接依据_.end()){
+-                贡献要求(原->second);
++                贡献要求(static_cast<bool>(原->second));
+                 if(*原->second!=输入)throw std::logic_error("同一条件准备需求重投异父或异提议");
+             }
+         }
+@@ -24203,7 +24203,7 @@ std::optional<新任务完成结算信息>
+             std::lock_guard 锁(新任务互斥);
+             const auto 项=条件准备承接依据_.find(子需求节点.值);
+             if(项==条件准备承接依据_.end()){结果.状态=新任务治理承接状态::任务操作未完成;return 结果;}
+-            凭据=项->second;贡献要求(凭据);
++            凭据=项->second;贡献要求(static_cast<bool>(凭据));
+             if(凭据->原提议.任务节点!=父任务节点||凭据->已确认项!=已确认项)
+                 throw std::logic_error("条件准备承接与正式确认凭据异义");
+         }
+@@ -24567,8 +24567,10 @@ std::optional<新任务完成结算信息>
+         批.任务=获取任务(T);
+         if(!批.任务){批.结果.状态=新任务需求准备状态::任务不存在;return 批;}
+         批.需求=需求服务_.读取需求治理信息(批.任务->需求节点);
+-        if(!批.需求||查询需求任务(批.需求->节点)!=T||!批.需求->完整目标)
+-            throw std::logic_error("任务需求准备正式身份不一致");
++        if(!批.需求||查询需求任务(批.需求->节点)!=T||!批.需求->完整目标){
++            // 治理读受阻或身份暂不可用：旧布局受阻，不工程终止。
++            批.结果.状态=新任务需求准备状态::工程故障;return 批;
++        }
+         批.结果.需求节点=批.需求->节点;批.结果.外部要求节点=批.需求->外部要求节点;
+         const auto V=获取任务虚拟存在(T);if(!V)throw std::logic_error("任务需求准备缺正式Vt");
+         std::set<稳定编码> 任务保护{T,批.任务->任务虚拟存在节点,批.需求->节点,V->任务状态特征节点};
+@@ -24593,8 +24595,18 @@ std::optional<新任务完成结算信息>
+     // 这里已经离开最外层task锁，guard可安全调用语言读取。
+     批.守卫=需求服务_.复核需求服务要求语义(批.需求->节点);
+ #ifdef HY_EGO_DEBUG_LOG_DEMAND_SOURCE_GUARD
+-    std::array<char,256> 本次守卫诊断{};
+-    std::copy(std::begin(需求守卫诊断内部::最近故障),std::end(需求守卫诊断内部::最近故障),本次守卫诊断.begin());
++    if(批.守卫.状态==新服务要求执行守卫状态::结构不一致
++        ||批.守卫.状态==新服务要求执行守卫状态::需求不存在
++        ||批.守卫.状态==新服务要求执行守卫状态::未装配){
++        try{
++            std::wostringstream 文;
++            文 << L"任务需求准备守卫受阻；T=" << T.值
++                << L"；D=" << 批.需求->节点.值
++                << L"；状态=" << static_cast<unsigned>(批.守卫.状态)
++                << L"；diag=" << 需求守卫诊断内部::最近故障;
++            (void)记录运行日志(L"任务准备", L"读取任务需求准备保护批", 文.str());
++        }catch(...){}
++    }
+ #endif
+     for(const auto& [子T,子D]:后代需求){
+         auto 守卫=需求服务_.复核需求服务要求语义(子D);
+@@ -24614,29 +24626,15 @@ std::optional<新任务完成结算信息>
+         批.结果.状态=新任务需求准备状态::来源前提已变化;break;
+     case 新服务要求执行守卫状态::资源失败:
+         批.结果.状态=新任务需求准备状态::资源延后;break;
+-    default:{
+-        const char* 状态名="未识别状态";
+-        switch(批.守卫.状态){
+-        case 新服务要求执行守卫状态::未装配:状态名="未装配";break;
+-        case 新服务要求执行守卫状态::需求不存在:状态名="需求不存在";break;
+-        case 新服务要求执行守卫状态::结构不一致:状态名="结构不一致";break;
+-        case 新服务要求执行守卫状态::需求信息待完善:状态名="需求信息待完善";break;
+-        default:break;
+-        }
+-        const char* 诊断附注="";
+-#ifdef HY_EGO_DEBUG_LOG_DEMAND_SOURCE_GUARD
+-        诊断附注=本次守卫诊断.data();
+-#endif
+-        char 说明[512]{};
+-        (void)_snprintf_s(说明,_TRUNCATE,
+-            "需求执行语义守卫读取故障；状态=%s(%u)；阻塞需求=%llu；确认数=%llu；行动请求来源数=%llu；保护数=%llu%s",
+-            状态名,static_cast<unsigned>(批.守卫.状态),
+-            static_cast<unsigned long long>(批.守卫.阻塞需求节点 ? 批.守卫.阻塞需求节点->值 : 0),
+-            static_cast<unsigned long long>(批.守卫.确认节点组.size()),
+-            static_cast<unsigned long long>(批.守卫.行动请求来源组.size()),
+-            static_cast<unsigned long long>(批.守卫.完整保护.size()),诊断附注);
+-        throw std::logic_error(说明);
+-    }
++    case 新服务要求执行守卫状态::需求信息待完善:
++        批.结果.状态=新任务需求准备状态::待完善;break;
++    case 新服务要求执行守卫状态::结构不一致:
++    case 新服务要求执行守卫状态::需求不存在:
++    case 新服务要求执行守卫状态::未装配:
++        // 旧/损坏布局或未装配：受阻为工程故障状态，不升级为代码工程终止。
++        批.结果.状态=新任务需求准备状态::工程故障;break;
++    default:
++        throw std::logic_error("需求执行语义守卫返回未约定状态");
+     }
+     for(const auto& [子T,守卫]:批.后代守卫){
+         if(守卫.状态==新服务要求执行守卫状态::资源失败){批.结果.状态=新任务需求准备状态::资源延后;批.结果.缺项.clear();break;}
+diff --git a/海中鱼巣/领域/新_需求类.cpp b/海中鱼巣/领域/新_需求类.cpp
+index 781cff4d..3355932a 100644
+--- a/海中鱼巣/领域/新_需求类.cpp
++++ b/海中鱼巣/领域/新_需求类.cpp
+@@ -3,6 +3,7 @@
+ #include "新_语言类.h"
+ #include "语言含义图.数据.h"
+ #include "../核心/容错检查.h"
++#include "../核心/日志系统.h"
+ 
+ #include <algorithm>
+ #include <array>
+@@ -13,12 +14,13 @@
+ #include <mutex>
+ #include <new>
+ #include <set>
++#include <sstream>
+ #include <tuple>
+ #include <thread>
+ #include <utility>
++#include <source_location>
+ #ifdef HY_EGO_DEBUG_LOG_DEMAND_SOURCE_GUARD
+ #include <cstdio>
+-#include <source_location>
+ #endif
+ 
+ namespace 海中鱼巣::领域同步内部 { extern std::recursive_mutex 存在特征互斥; }
+@@ -520,23 +522,14 @@ std::optional<新需求列表项信息> 读取列表项信息(稳定编码 节
+ // 仅使用冻结schema与L1。概念比较持锁回调本段时，不得取得任何领域锁。
+ struct 需求物理读取失败 final {
+     基础结构操作状态 原因;
+-#ifdef HY_EGO_DEBUG_LOG_DEMAND_SOURCE_GUARD
+     unsigned 诊断行=0;
+     explicit 需求物理读取失败(基础结构操作状态 状态,
+         const std::source_location& 位置=std::source_location::current()) noexcept
+         : 原因(状态),诊断行(位置.line()) {}
+-#endif
+ };
+-void 要求需求物理(bool 成立
+-#ifdef HY_EGO_DEBUG_LOG_DEMAND_SOURCE_GUARD
+-    ,const std::source_location& 位置=std::source_location::current()
+-#endif
+-) {
+-    if (!成立) throw 需求物理读取失败{基础结构操作状态::内部不一致
+-#ifdef HY_EGO_DEBUG_LOG_DEMAND_SOURCE_GUARD
+-        ,位置
+-#endif
+-    };
++void 要求需求物理(bool 成立,
++    const std::source_location& 位置=std::source_location::current()) {
++    if (!成立) throw 需求物理读取失败{基础结构操作状态::内部不一致,位置};
+ }
+ 基础节点结构 读取需求物理节点(稳定编码 节点) {
+     auto r = 全局基础数据集.查询完整节点结构(节点);
+@@ -3963,7 +3956,26 @@ struct 新_需求类::来源候选枚举保护批 final {
+ 
+ std::optional<新需求治理信息> 新_需求类::读取需求治理信息(稳定编码 节点) const noexcept {
+     try { return 读取需求治理信息可抛内部(节点); }
+-    catch (...) { 工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"读取需求治理信息", L"正式需求或服务要求结构读取故障"); }
++    catch (const std::bad_alloc&) { return std::nullopt; }
++    catch (const std::length_error&) { return std::nullopt; }
++    catch (const 需求物理读取失败& e) {
++        // 旧/不可恢复物理布局：受阻返回空，不工程终止、不删改持久化。
++        if (e.原因 != 基础结构操作状态::资源失败) {
++            try {
++                std::wostringstream 文;
++                文 << L"需求治理物理读受阻；D=" << 节点.值
++                    << L"；physical=" << static_cast<int>(e.原因)
++                    << L"；physicalLine=" << e.诊断行;
++                // 热路径只记 D/physical，避免控制采集全量扫时二次查询完整结构拖长共享锁占用。
++                (void)记录运行日志(L"需求治理", L"读取需求治理信息", 文.str());
++            } catch (...) {}
++        }
++        return std::nullopt;
++    }
++    catch (新需求目标定义核验状态) { return std::nullopt; }
++    catch (...) {
++        工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"读取需求治理信息", L"正式需求或服务要求结构读取故障");
++    }
+ }
+ 
+ std::optional<新需求治理信息> 新_需求类::读取需求治理信息可抛内部(
+@@ -4084,14 +4096,14 @@ std::optional<稳定编码> 新_需求类::查询根需求(
+     catch (const std::bad_alloc&) { return 新需求全集结果{新需求操作状态::资源失败,{}}; }
+     catch (const 需求物理读取失败& e) {
+         if(e.原因==基础结构操作状态::资源失败)return 新需求全集结果{新需求操作状态::资源失败,{}};
+-#ifdef HY_EGO_DEBUG_LOG_DEMAND_SOURCE_GUARD
+-        char 诊断[128]{};
+-        (void)_snprintf_s(诊断, _TRUNCATE, "physical=%d;physicalLine=%u",
+-            static_cast<int>(e.原因), e.诊断行);
+-        工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"读取全部需求", L"需求全集物理结构读取故障", 诊断);
+-#else
+-        工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"读取全部需求", L"需求全集物理结构读取故障");
+-#endif
++        // 3100：结构不一致不得折算为空成功集；旧布局受阻返回结构化状态，不工程终止。
++        try {
++            std::wostringstream 文;
++            文 << L"需求全集物理读受阻；physical=" << static_cast<int>(e.原因)
++                << L"；physicalLine=" << e.诊断行;
++            (void)记录运行日志(L"需求治理", L"读取全部需求", 文.str());
++        } catch (...) {}
++        return 新需求全集结果{新需求操作状态::结构不一致,{}};
+     } catch (新需求目标定义核验状态 s) {
+         if(s==新需求目标定义核验状态::前提已变化)return 新需求全集结果{新需求操作状态::前提已变化,{}};
+         if(s==新需求目标定义核验状态::资源失败)return 新需求全集结果{新需求操作状态::资源失败,{}};
+@@ -4224,7 +4236,13 @@ std::optional<稳定编码> 新_需求类::查询根需求(
+     } catch(const std::bad_alloc&) {return {新需求操作状态::资源失败,{},{}};}
+     catch(const 需求物理读取失败& e) {
+         if(e.原因==基础结构操作状态::资源失败)return {新需求操作状态::资源失败,{},{}};
+-        工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"读取全部需求记录", L"需求记录全集物理结构读取故障");
++        try {
++            std::wostringstream 文;
++            文 << L"需求记录全集物理读受阻；physical=" << static_cast<int>(e.原因)
++                << L"；physicalLine=" << e.诊断行;
++            (void)记录运行日志(L"需求治理", L"读取全部需求记录", 文.str());
++        } catch (...) {}
++        return {新需求操作状态::结构不一致,{},{}};
+     } catch(新需求目标定义核验状态 s) {
+         if(s==新需求目标定义核验状态::前提已变化)return {新需求操作状态::前提已变化,{},{}};
+         if(s==新需求目标定义核验状态::资源失败)return {新需求操作状态::资源失败,{},{}};

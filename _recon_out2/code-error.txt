@@ -1,0 +1,6 @@
+D:\海中鱼巣\海中鱼巣\领域\新_语言类.cpp:5061:            if((!isH&&!isE)||!已读F.insert(p.特征).second)throw std::logic_error("adopted existence role feature reused or misplaced");
+D:\海中鱼巣\海中鱼巣\领域\新_语言类.cpp:5066:                throw std::logic_error("adopted existence role feature unreadable");
+D:\海中鱼巣\海中鱼巣\领域\新_语言类.cpp:5070:                throw std::logic_error("adopted existence role feature value changed");
+D:\海中鱼巣\海中鱼巣\领域\新_语言类.cpp:5076:                throw std::logic_error("adopted existence role feature type differs");
+D:\海中鱼巣\海中鱼巣\领域\新_语言类.cpp:5231:                throw std::logic_error("adopted existence role feature creation failed");
+D:\海中鱼巣\海中鱼巣\领域\新_语言类.cpp:5239:                throw std::logic_error("adopted existence role feature value publication failed");

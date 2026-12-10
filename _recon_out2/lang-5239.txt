@@ -1,0 +1,61 @@
+            std::int64_t count=0;
+            if(!知识来源UTF8有效(s.固定原文,count)||static_cast<std::uint64_t>(count)!=q.来源.原文终点
+                ||(q.含义.固定原文&&*q.含义.固定原文!=s.固定原文))
+                throw 采用状态::前提已变化;
+            if(s.特征概念依据组.empty())throw std::logic_error("adoption lacks actual feature definition protection");
+            if(是采用行动请求(q.含义)) {
+                const auto& 根=找采用出现(q.含义,q.含义.根出现编号);
+                const auto& e=std::get<语言图引用值>(采用参数(q.含义,根,新语言知识参数角色::受请求者));
+                if(s.受话者节点!=e.节点)throw 采用状态::前提已变化;
+            }else if(s.受话者节点)throw 采用状态::前提已变化;
+        };
+        auto before=source.读取采用来源保护(q.来源,q.场景节点);核来源(before);
+        const auto p=投影采用需求({},q.含义,q.来源);
+        const auto& root=取采用需求出现(q.含义);
+        const auto& child=std::get<语言图子出现引用>(采用参数(q.含义,root,新语言知识参数角色::目标内容));
+        struct F角色 final {std::int64_t 出现,角色;稳定编码 节点,E,FT;};
+        std::vector<F角色> roles;
+        candidates.reserve(2);roles.reserve(2);
+        for(const auto [n,e,slot]:{std::tuple{root.出现编号,p.需求主体,先天特征类型槽::需求主体},
+                std::tuple{child.出现编号,p.目标存在,先天特征类型槽::需求目标存在}}) {
+            const auto type=ft.读取先天特征类型槽(slot);
+            if(type.状态==特征概念规则状态::资源失败)throw 采用状态::资源失败;
+            if(type.状态!=特征概念规则状态::已完成||!type.类型根||type.完整保护组.empty())
+                throw std::logic_error("adopted existence role innate feature slot unavailable");
+            const auto created=f.建立特征强类型(*type.类型根,std::nullopt);
+            if(created.状态==新特征写入状态::资源失败)throw 采用状态::资源失败;
+            if(created.状态==新特征写入状态::前提已变化)throw 采用状态::前提已变化;
+            if(created.状态==新特征写入状态::入口拒绝
+                ||created.状态==新特征写入状态::材料类型不相容)throw 采用状态::输入拒绝;
+            if(created.状态!=新特征写入状态::已完成||!created.特征节点)
+                throw std::logic_error("adopted existence role feature creation failed");
+            candidates.push_back(*created.特征节点);
+            const auto written=f.添加特征值(*created.特征节点,新特征准确值{e});
+            if(written.状态==新特征写入状态::资源失败)throw 采用状态::资源失败;
+            if(written.状态==新特征写入状态::前提已变化)throw 采用状态::前提已变化;
+            if(written.状态==新特征写入状态::入口拒绝
+                ||written.状态==新特征写入状态::材料类型不相容)throw 采用状态::输入拒绝;
+            if(written.状态!=新特征写入状态::已完成&&written.状态!=新特征写入状态::无变化)
+                throw std::logic_error("adopted existence role feature value publication failed");
+            const auto& def=找采用定义(q.含义,找采用出现(q.含义,n).定义含义编号);
+            const auto r=std::find_if(def.参数组.begin(),def.参数组.end(),[](const auto& x){return x.参数==新语言知识参数角色::主体;});
+            if(r==def.参数组.end())throw std::logic_error("adopted role subject definition missing");
+            roles.push_back({n,r->规则角色,*created.特征节点,e,*type.类型根});
+        }
+        // S、F使入向引用发生自致变化；reader机械核原含义依据而不是重新解释。
+        auto now=source.读取采用来源保护(q.来源,q.场景节点);核来源(now);
+        基础节点组追加请求 req;
+        合并采用保护(req.预期联合节点组,now.完整保护);
+        for(const auto& basis:now.特征概念依据组)合并采用保护(req.预期联合节点组,basis.完整保护);
+        for(const auto& r:roles) {
+            const auto read=f.读取特征完整保护(r.节点);
+            if(read.状态==新特征完整读取状态::资源失败)throw 采用状态::资源失败;
+            if(read.状态==新特征完整读取状态::前提已变化)throw 采用状态::前提已变化;
+            if(read.状态!=新特征完整读取状态::已读取||!read.信息
+                ||read.信息->特征类型根!=r.FT||read.信息->特征.当前值!=std::optional<新特征准确值>{r.E})
+                throw std::logic_error("adopted role feature complete read differs");
+            合并采用保护(req.预期联合节点组,read.信息->完整保护组);
+        }
+        const auto 新节点=[&](U键 t){const auto n=req.新节点组.size();req.新节点组.push_back({{{节点类型字段,采用键(t)}}});return n;};
+        const auto add=[&](std::size_t n,U键 k,基础组内字段内容 v){req.新节点组[n].字段组.push_back({采用键(k),std::move(v)});};
+        const auto integer=[&](std::size_t n,U键 k,auto v){add(n,k,基础值{static_cast<std::int64_t>(v)});};

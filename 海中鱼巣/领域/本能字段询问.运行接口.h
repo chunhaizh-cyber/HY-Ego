@@ -75,6 +75,10 @@ public:
     virtual std::optional<新字段表达任务交接> 交付字段表达任务(const 新正式字段询问目标&) { return {}; }
     virtual 新本能函数本次条件结果对 执行窗口表达(const 方法参数场景&);
     virtual 新字段询问文字结果 生成询问文字(const 新正式字段询问目标&) const=0;
+    virtual 新字段询问文字结果 生成已组织询问文字(
+        const 新正式字段询问目标&,const 新表达结构组织结果&) const {
+        return {新字段询问文字状态::转换已停用};
+    }
     virtual bool 已请求停止() const noexcept=0;
     virtual 稳定编码 建立输出动作(const 方法参数场景&, const 新字段询问材料&)=0;
     virtual 新出站表达留档状态 留档出站具体表达(
