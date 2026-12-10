@@ -7,6 +7,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <functional>
+#include <map>
 #include <optional>
 #include <span>
 #include <string>
@@ -556,6 +557,35 @@ struct 新语言表达模式信息 final {
     std::vector<稳定编码> 固定词条节点组; // 按固定词面和词条约束槽位的出现顺序
     std::vector<新语言可执行语法约束> 可执行语法;
 };
+using 表达槽取材 = std::map<std::string,std::string_view,std::less<>>;
+enum class 表达模式匹配状态 { 已完成, 停止, 额度不足, 输入不合法, 语法未支持, 含义未支持, 前提变化 };
+struct 表达槽出现 final {
+    std::size_t 模式项;
+    std::size_t 字节起点, 字节长度;
+};
+struct 表达模式候选 final {
+    表达槽取材 材料;
+    std::vector<表达槽出现> 出现组;
+};
+struct 表达模式匹配结果 final {
+    表达模式匹配状态 状态 = 表达模式匹配状态::已完成;
+    std::vector<表达模式候选> 候选组;
+};
+// 只加载已核验的正式模式。槽值引用本次输入，其生命周期由调用者持有。
+表达模式匹配结果 匹配正式表达模式(std::string_view, const 新语言表达模式信息&,
+    bool 忽略横向间隔 = false, std::stop_token = {});
+// 只读观察：同一正式文面中一个必需局部角色空缺，空出现保留定位。
+表达模式匹配结果 匹配正式表达缺项(std::string_view, const 新语言表达模式信息&,
+    std::span<const 新语言结构含义角色>, bool 忽略横向间隔, std::stop_token);
+std::optional<std::string> 按正式表达模式成文(const 新语言表达模式信息&, const 表达槽取材&);
+std::optional<表达槽取材> 绑定正式模式局部角色(const 新语言表达模式定义&, const 表达槽取材&);
+
+std::string_view 去横向间隔(std::string_view);
+bool 有子项语法条件(const 新语言表达模式信息&);
+// 含义成文调用方先核验子项语法条件，此处只成文并交槽位字节范围。
+std::optional<std::string> 成文正式模式文面(const 新语言表达模式信息&, const 表达槽取材&,
+    std::vector<表达槽出现>* 实际出现 = nullptr);
+
 enum class 新句号闭合句组文面 : std::uint8_t { 非本类, 全文, 子项 };
 新句号闭合句组文面 识别正式句号闭合句组(
     const 新语言表达模式信息&, const 新语言结构概念定义&);
