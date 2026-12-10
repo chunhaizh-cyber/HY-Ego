@@ -9500,9 +9500,35 @@ std::vector<新值陈述信息> 新_语言类::读取说话者场景需求(
 }
 std::optional<新值陈述信息> 新_语言类::按来源消息读取接收场景信息(稳定编码 来源消息) const {
     组织要求(有效(来源消息));
-    std::lock_guard lock(新语言互斥);组织读取现场 r;
-    for(auto& x:读全部场景信息(r))if(x.内容.来源消息==来源消息)return std::move(x);
-    return std::nullopt;
+    std::lock_guard lock(新语言互斥);
+    const auto 登记根 = 组键(组织键::登记根);
+    const auto 来源键 = 组键(组织键::来源);
+    const auto 登记键 = 组键(组织键::场景信息登记);
+    for (const auto 键 : {登记根, 来源键, 登记键})
+        组织要求(有效(键) && 全局基础数据集.查询节点(键).has_value());
+
+    const auto 源 = 全局基础数据集.查询节点组完整结构({来源消息});
+    if (源.状态 == 基础结构操作状态::资源失败) throw std::bad_alloc{};
+    组织要求(源.状态 == 基础结构操作状态::已完成 && 源.节点组.size() == 1);
+    const auto& 原消息 = 源.节点组.front().快照;
+    if (!原消息) return std::nullopt;
+
+    组织读取现场 读;
+    std::optional<新值陈述信息> 结果;
+    for (const auto& 引用 : 原消息->入向字段组) {
+        if (引用.字段节点 != 来源键) continue;
+        const auto 条目 = 引用.所属节点;
+        const auto& 候选 = 读.读(条目);
+        const auto 登记次数 = std::ranges::count_if(候选.入向字段组, [&](const auto& 字段) {
+            return 字段.所属节点 == 登记根 && 字段.字段节点 == 登记键;
+        });
+        if (登记次数 == 0) continue;
+        组织要求(登记次数 == 1 && !结果);
+        auto 信息 = 读场景信息(读, 条目);
+        组织要求(信息.内容.来源消息 == 来源消息);
+        结果 = std::move(信息);
+    }
+    return 结果;
 }
 新自我写入信息保存结果 新_语言类::建立或取得自我写入信息(const 新自我写入语言信息& v){
     using S=新接收场景信息保存状态;
