@@ -6691,7 +6691,11 @@ struct 新_自我线程类::实现 final {
                                                 if (const auto 待取用=observed->待取用场景答复) {
                                                     if (*待取用!=答复.答复 || !答复.发送)
                                                         throw std::logic_error("scene answer delivery disagrees with the adopted answer");
-                                                    if (!token.stop_requested()) {
+                                                    using 目标读回状态 = 场景后答现实目标状态;
+                                                    const auto 目标状态 = 场景需求取用->后答->现实目标状态;
+                                                    const bool 目标读取暂未完成 = 目标状态 == 目标读回状态::资源失败
+                                                        || 目标状态 == 目标读回状态::前提已变化 || 目标状态 == 目标读回状态::停止;
+                                                    if (!token.stop_requested() && !目标读取暂未完成) {
                                                         const auto 确认=provider->确认场景答复已取用(observed->M,*待取用,条目.陈述节点);
                                                         if (确认==接收行动请求交接确认状态::来源冲突)
                                                             throw std::logic_error("scene answer adoption acknowledgement source mismatch");
