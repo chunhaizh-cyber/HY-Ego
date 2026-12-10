@@ -9504,14 +9504,6 @@ std::optional<新值陈述信息> 新_语言类::按来源消息读取接收场�
     for(auto& x:读全部场景信息(r))if(x.内容.来源消息==来源消息)return std::move(x);
     return std::nullopt;
 }
-std::vector<新值陈述信息> 新_语言类::查询值陈述(稳定编码 交互场景,稳定编码 说话者,std::int64_t 起始时刻) const {
-    组织要求(有效(交互场景)&&有效(说话者));
-    std::lock_guard lock(新语言互斥);组织读取现场 r;std::vector<新值陈述信息> out;
-    for(auto& x:读全部场景信息(r))
-        if(x.内容.种类==新接收场景信息种类::值陈述&&x.内容.交互场景==交互场景
-            &&x.内容.说话者==说话者&&x.内容.时刻>起始时刻)out.push_back(std::move(x));
-    return out;
-}
 新自我写入信息保存结果 新_语言类::建立或取得自我写入信息(const 新自我写入语言信息& v){
     using S=新接收场景信息保存状态;
     核自我写入信息(v);
