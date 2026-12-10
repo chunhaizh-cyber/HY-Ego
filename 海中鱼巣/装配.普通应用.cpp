@@ -63,6 +63,7 @@
 #include <atomic>
 #include <filesystem>
 #include <fstream>
+#include <iomanip>
 #include <limits>
 #include <map>
 #include <memory>
@@ -5101,6 +5102,10 @@ struct 子模式引用种子 final {
     std::string 子项角色, 子结构标识, 子模式标识, 子模式版本;
 };
 
+struct 短语词义种子 final {
+    std::string 词面, 先天定义原文;
+    新含义原文范围 被释词范围, 定义短语范围;
+};
 struct 含义网模式种子 final {
     std::string 版本;
     新语言结构概念定义 结构;
@@ -5109,6 +5114,7 @@ struct 含义网模式种子 final {
     std::map<std::string,std::pair<std::string,std::string>> 语法依据组;
     std::map<std::string,子模式引用种子> 子句模式语法组;
     std::vector<子模式引用种子> 短语约束组;
+    std::vector<短语词义种子> 短语词义组;
     std::map<std::int64_t,std::string> 关系自键;
 };
 
@@ -5312,7 +5318,7 @@ std::vector<含义网模式种子> 解码含义网模式种子(const std::string
                 当前.reset();
                 continue;
             }
-            if (局部短语) 要求(命令 == "网角色" || 命令 == "网词" || 命令 == "网槽");
+            if (局部短语) 要求(命令 == "网角色" || 命令 == "网词" || 命令 == "网槽" || 命令 == "网短语词义");
             if (命令 == "网根") {
                 std::int64_t 编号;
                 std::string 用途;
@@ -5517,6 +5523,13 @@ std::vector<含义网模式种子> 解码含义网模式种子(const std::string
                 规则.结果文本 = "实际子句须采用指定的正式表达模式";
                 当前->模式.适用语法编号组.push_back(规则.编号);
                 当前->语法组.push_back(std::move(规则));
+            } else if (命令 == "网短语词义") {
+                短语词义种子 词义;
+                要求(局部短语 && static_cast<bool>(字段 >> 词义.词面 >> 词义.被释词范围.起始
+                    >> 词义.被释词范围.长度 >> 词义.定义短语范围.起始 >> 词义.定义短语范围.长度 >> std::ws));
+                要求(字段.peek() == '"' && static_cast<bool>(字段 >> std::quoted(词义.先天定义原文))
+                    && !词义.先天定义原文.empty());
+                当前->短语词义组.push_back(std::move(词义));
             } else if (命令 == "网短语约束") {
                 子模式引用种子 约束;
                 要求(static_cast<bool>(字段 >> 约束.子项角色 >> 约束.子结构标识
@@ -5551,7 +5564,7 @@ std::vector<含义网模式种子> 解码含义网模式种子(const std::string
             } else 要求(false);
         } else {
             要求(命令 != "网语法依据" && 命令 != "网按子项模式"
-                && 命令 != "网短语约束" && 命令 != "结束特征短语模式");
+                && 命令 != "网短语约束" && 命令 != "网短语词义" && 命令 != "结束特征短语模式");
             continue;
         }
         要求(!(字段 >> 多余));
@@ -5616,7 +5629,34 @@ std::vector<含义网模式种子> 解码含义网模式种子(const std::string
     return 定义;
 }
 
-void 核验已登记含义网模式(const 普通应用上下文& 当前, const std::vector<含义网模式种子>& 种子组) {
+void 装配种子短语词义(普通应用上下文& 当前, const 含义网模式种子& 种子,
+    稳定编码 模式, bool 只读) {
+    using K = 新语言知识状态;
+    using W = 新词条保护状态;
+    auto& 世界 = 当前.世界事实;
+    for (const auto& 词义 : 种子.短语词义组) {
+        const auto 来源 = 世界.语言服务.查询知识先天来源(
+            {新语言知识来源种类::经确认先天定义,*当前.中文语言节点,词义.先天定义原文});
+        if (来源.状态 == K::工程未完成 || 来源.状态 == K::额度不足) throw std::bad_alloc{};
+        if (来源.状态 != K::已完成 || !来源.信息)
+            throw std::logic_error("feature word seed requires its confirmed definition source");
+        const auto 词条 = 世界.词服务.按规范化词面查询保护(*当前.中文语言节点,
+            严格UTF8字节精确规范化合同节点,词义.词面);
+        if (词条.状态 == W::资源失败) throw std::bad_alloc{};
+        if (词条.状态 != W::已读取 || !词条.信息 || 词条.完整保护.empty())
+            throw std::logic_error("feature word seed requires its formal word");
+        const 新特征短语词义声明 声明{词条.信息->节点,来源.信息->节点,模式,词义.被释词范围,词义.定义短语范围};
+        const auto 证据 = 只读 ? 世界.语言服务.读取特征短语词义(声明.词条,世界.词服务)
+            : 世界.语言服务.建立或取得特征短语词义(声明,世界.词服务);
+        if (证据.状态 == K::工程未完成 || 证据.状态 == K::额度不足) throw std::bad_alloc{};
+        if (证据.状态 != K::已完成 || 证据.完整保护.empty()
+            || std::ranges::count_if(证据.信息组,[&](const auto& 项) {
+                return 有效(项.节点) && 项.声明 == 声明 && 项.定义原文 == 词义.先天定义原文;
+            }) != 1) throw std::logic_error("feature word seed definition differs from independent readback");
+    }
+}
+
+void 核验已登记含义网模式(普通应用上下文& 当前, const std::vector<含义网模式种子>& 种子组) {
     using K = 新语言知识状态;
     if (!当前.中文语言节点) throw std::logic_error("meaning template language unavailable");
     const auto& 世界 = 当前.世界事实;
@@ -5656,6 +5696,7 @@ void 核验已登记含义网模式(const 普通应用上下文& 当前, const s
         if (结构.状态 != K::已完成 || !结构.信息 || 结构.信息->种子版本 != 种子.版本
             || 结构.信息->定义 != 解析含义网模式结构(种子))
             throw std::logic_error("meaning template seed structure readback differs");
+        装配种子短语词义(当前,种子,模式->节点,true);
     }
     using B = 基础节点组追加状态;
     const auto 核验 = 全局基础数据集.核验联合节点预期(模式全集保护);
@@ -7385,6 +7426,7 @@ static 新语言分界工程状态 初始化普通应用前置来源(新_语言�
                     || 读回.信息->定义 != 定义 || 读回.完整保护.empty())
                     throw std::logic_error("meaning template mode unavailable");
                 if (结构.种类 == 新语言结构信息种类::局部特征短语) {
+                    装配种子短语词义(当前,种子,读回.信息->节点,false);
                     已登记短语.push_back(*读回.信息);
                     continue;
                 }
