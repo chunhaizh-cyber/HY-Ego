@@ -1070,3 +1070,13 @@ Chrome 原窗 `45354` 接收「我是周春海。」和「我需要调整周春�
 以 `f0ff3b018` 的正式 Release x64 主工程，只为 `新_任务类.cpp` 启用既有参数绑定明细切片。诊断与恢复默认的实际输入均核同 255 项。普通隔离窗 `75713` 的来话为 `M78506/U79038/D79315`。首问实发 `86536` 后，从原输出的回复入口提交「发生变化。」，语言所有者核同 `M87108/A87561`。原需求读回目标形式为变化方向，具体方向为空。 [诊断构建身份](/D:/TEMP/海中鱼巣/LANG-KNOWLEDGE-FULL-01/s2-direction-two-zero-exits-f0ff3b018/构建身份.json) · [原需求](/D:/TEMP/海中鱼巣/LANG-KNOWLEDGE-FULL-01/s2-direction-two-zero-exits-f0ff3b018/isolated-web/web-20261210-015925021/original-demand-control.json) · [首答回执](/D:/TEMP/海中鱼巣/LANG-KNOWLEDGE-FULL-01/s2-direction-two-zero-exits-f0ff3b018/isolated-web/web-20261210-015925021/slice-运行.log#L2093)
 
 方向续问任务 `T88035/Q87880` 在本场实际发出 `Send91118`。快照 68 的读回与原窗口、双方及角色记录 `91124` 核同。该任务在增量诊断日志中没有出现「参数场景建立后核同失配」和「待执行确认拒绝」。上一默认场的具体失败条件仍待同次捕获。由于本轮聚焦执行前及实发，方向答复和重述采用上一场的完整复验。隔离宿主 HTTP 200 关闭，退出 0；标准错误及逻辑错误日志增量为空。恢复默认 Release x64 编译链接通过，任务源码编译命令无本次诊断宏。代码知识变更清单为空。 [续问实发](/D:/TEMP/海中鱼巣/LANG-KNOWLEDGE-FULL-01/s2-direction-two-zero-exits-f0ff3b018/isolated-web/web-20261210-015925021/direction-actual-send.json) · [明细增量](/D:/TEMP/海中鱼巣/LANG-KNOWLEDGE-FULL-01/s2-direction-two-zero-exits-f0ff3b018/isolated-web/web-20261210-015925021/slice-调试_PARAM_BINDING_DETAIL.log) · [关闭回执](/D:/TEMP/海中鱼巣/LANG-KNOWLEDGE-FULL-01/s2-direction-two-zero-exits-f0ff3b018/isolated-web/web-20261210-015925021/stop-request.json) · [默认构建](/D:/TEMP/海中鱼巣/LANG-KNOWLEDGE-FULL-01/s2-direction-two-zero-exits-f0ff3b018/restore-default/构建身份.json)
+
+### 普通准确值需求按正式关系选择重述文面
+
+从 `d62e46a0f` 接续 §6.227，计划登记 `f60b3ee18`，源码提交 `afd83fbc4`。普通准确值重述以关系所有者登记的「存在当前特征唯一取值」身份筛选正式模式。先核单一顶层陈述、一元「需要」及明确持有者，再核取值关系的三个实际参数位。H、E、FT、V 各须绑定正确的必需局部角色，值使用 I64，待求单位不参与完整值重述。已符合这一结构但使用其它种子标识的模式进入同一成文候选。实际正文仍独立读取原双方、正式名称、目标、类型、值和单位，以唯一且等价的解释作为完成依据。方向需求继续使用既有方向事件过滤。 [施工计划](../计划/20261205_LANG-KNOWLEDGE-FULL-01_基础自然语言知识全量建设实施计划.md#6227-普通准确值需求按正式关系选择重述文面) · [当前筛选](../海中鱼巣/业务/接收需求认知.服务.cpp#L3985)
+
+主工作区 Release x64 重编接收需求认知模块并链接，56.51 秒，0 警告、0 错误。255 项实际输入前后核同，较上一构建仅改本片源文件和同批语言种子。主区同文件的原指称输入修改逐行保全，提交只带本片。已编译，未运行测试。新结构候选选择、值形状反例和旧方向调度依既有授权范围另行取证。 [构建身份](/D:/TEMP/海中鱼巣/LANG-KNOWLEDGE-FULL-01/s23-restate-shape-and-explicit-questions-v1241/构建身份.json) · [构建日志](/D:/TEMP/海中鱼巣/LANG-KNOWLEDGE-FULL-01/s23-restate-shape-and-explicit-questions-v1241/Release-x64.log)
+
+#### 代码知识变更清单
+
+- 新增文件私有 `是准确值需求模板(const 新语言结构概念定义&, 稳定编码) -> bool`，检查正式模板的需要态度、关系及四个角色位。`读取完整需求文面(认知依赖&, 稳定编码, bool, std::vector<基础联合节点快照>&, std::stop_token) -> std::vector<准确需求文面>` 在准确值分支调用关系身份读口和形状核验，沿原权威枚举及复读保护。`成文完整需求(认知依赖&, 稳定编码, 稳定编码, const 语言图交互上下文&, const 新完整被认知需求成文读回&, std::vector<基础联合节点快照>&, std::stop_token) -> 正式模板成文结果` 消费同一正式候选组。没有新的数据写入、锁序或持久字段。调试切片无变更。
