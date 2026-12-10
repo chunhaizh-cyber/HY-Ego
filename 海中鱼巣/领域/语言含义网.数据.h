@@ -274,6 +274,32 @@ inline std::optional<std::array<const 新含义内容项*,2>> 读取内联并列
     return 叶;
 }
 
+inline std::optional<std::array<const 新含义内容项*,2>> 读取内联类属单选(
+    const 新语言含义网& 网, const 新含义内容项& 根) {
+    const auto* 问 = std::get_if<新内容算子>(&根.内容);
+    if (!问 || 问->种类 != 新内容算子种类::态度 || 问->态度种类 != 新态度种类::询问
+        || 问->确认范围 != 新确认范围::单项选择 || 问->内容引用组.size() != 2
+        || 问->内容引用组.front() == 问->内容引用组.back() || 问->角色组.size() != 2
+        || !根.角色映射.empty() || !问->共享角色映射.empty() || 问->量化方式 || 问->数量值域)
+        return {};
+
+    std::array<const 新含义内容项*,2> 叶{};
+    for (std::size_t i=0; i<叶.size(); ++i) {
+        const auto 项 = std::ranges::find(网.内容项组,问->内容引用组[i],&新含义内容项::编号);
+        if (项 == 网.内容项组.end() || !项->所用知识组.empty() || !项->角色映射.empty()) return {};
+        const auto* 类属 = std::get_if<新静态含义单元>(&项->内容);
+        if (!类属 || 类属->时间 || 类属->范围 || !std::holds_alternative<新概念归属谓项>(类属->谓项))
+            return {};
+        叶[i] = &*项;
+    }
+    const auto& 第一 = std::get<新静态含义单元>(叶[0]->内容);
+    const auto& 第二 = std::get<新静态含义单元>(叶[1]->内容);
+    if (第一.主体 != 第二.主体
+        || std::get<新概念归属谓项>(第一.谓项).概念 == std::get<新概念归属谓项>(第二.谓项).概念)
+        return {};
+    return 叶;
+}
+
 inline const 新动作发生含义* 读取内联动作叶(const 新含义内容项& 项, bool 允许尝试) {
     const auto* 事件 = std::get_if<新事件含义单元>(&项.内容);
     if (!项.所用知识组.empty() || !事件 || !事件->动作发生 || 事件->状态变化 || 事件->关联主张)
