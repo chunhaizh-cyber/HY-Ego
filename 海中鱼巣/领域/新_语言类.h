@@ -4,6 +4,7 @@
 
 #include <stop_token>
 #include <atomic>
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <functional>
@@ -1004,6 +1005,21 @@ struct 新正式提问单选项 final {
     稳定编码 节点;
     新提问单选绑定 绑定;
 };
+enum class 新特征短语取材状态 : std::uint8_t {
+    已读取 = 1, 未匹配, 材料未决, 多义, 停止, 输入拒绝, 前提已变化, 资源失败
+};
+struct 新特征短语角色材料 final {
+    稳定编码 描述模式;
+    std::optional<稳定编码> 限定存在概念, 中心特征类型;
+    friend bool operator==(const 新特征短语角色材料&, const 新特征短语角色材料&) = default;
+};
+struct 新明示特征短语结果 final {
+    新特征短语取材状态 状态 = 新特征短语取材状态::输入拒绝;
+    新特征短语角色材料 角色;
+    std::optional<std::array<新含义原文范围,3>> 原文范围组;
+    std::vector<基础联合节点快照> 完整保护;
+};
+
 struct 新接收人项填问材料 final {
     稳定编码 限制概念, 指代定义;
     std::vector<基础联合节点快照> 完整保护;
@@ -1193,6 +1209,8 @@ public:
     bool 配置接收正式语言读取(const 新_自然语言世界树类&, const 新_存在类&, const 概念_存在类&,
         const 概念_动态类&, const 新_词类&, const 概念_名称关系类&, const 新_特征类&, const 概念_特征类&,
         稳定编码 人类存在概念 = {}) noexcept;
+    新明示特征短语结果 读取明示特征短语(稳定编码 宿主模式, std::string_view 局部角色,
+        std::string_view 正文, 新含义原文范围 特征槽, std::stop_token = {}) const;
     新接收指代调用结果<新接收人项填问材料> 读取接收人项填问材料(
         稳定编码 语言, 稳定编码 查询词条, std::string_view 类属词面) const;
     新接收指代调用结果<新正式消息角色材料> 读取正式消息角色(稳定编码, 新外设消息方向) const;

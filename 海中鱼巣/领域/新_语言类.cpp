@@ -12699,6 +12699,134 @@ std::optional<稳定编码> 核验接收存在词面(稳定编码 E, const 新�
 }
 }
 
+新明示特征短语结果 新_语言类::读取明示特征短语(稳定编码 宿主模式, std::string_view 局部角色,
+    std::string_view 正文, 新含义原文范围 特征槽, std::stop_token 停止) const try {
+    using S = 新特征短语取材状态;
+    using M = 表达模式匹配状态;
+    if (停止.stop_requested()) return {S::停止};
+    if (!有效(宿主模式) || 局部角色.empty() || 特征槽.起始 < 0 || 特征槽.长度 <= 0) return {};
+    const std::string 原文(正文);
+    if (!严格UTF8字节串有效(原文)
+        || 原文.size() > static_cast<std::size_t>((std::numeric_limits<std::int64_t>::max)())) return {};
+    const auto 标量数 = [](std::string_view 文面) {
+        return static_cast<std::int64_t>(std::ranges::count_if(文面,
+            [](unsigned char 字节) { return (字节 & 0xc0u) != 0x80u; }));
+    };
+    const auto 长度 = 标量数(原文);
+    if (特征槽.起始 >= 长度 || 特征槽.长度 > 长度 - 特征槽.起始) return {};
+    const auto 依赖 = [&] {
+        std::lock_guard 锁(新语言互斥);
+        if (!接收正式语言依赖_) throw std::logic_error("formal language providers unavailable");
+        return *接收正式语言依赖_;
+    }();
+    const auto 核模式 = [](const 新语言表达模式结果& 读) {
+        if (读.状态 == 知识状态::工程未完成 || 读.状态 == 知识状态::额度不足) throw 采用状态::资源失败;
+        if (读.状态 == 知识状态::读取漂移 || 读.状态 == 知识状态::引用不可读
+            || 读.状态 == 知识状态::未找到) throw 采用状态::前提已变化;
+        if (读.状态 != 知识状态::已完成 || !读.信息 || 读.完整保护.empty())
+            throw std::logic_error("formal feature phrase pattern evidence unavailable");
+    };
+    const auto 宿主 = 获取表达模式(宿主模式,*依赖.词);
+    核模式(宿主);
+    const auto& 约束组 = 宿主.信息->定义.短语约束组;
+    const auto 约束 = std::ranges::find(约束组,局部角色,&新特征短语槽约束::局部角色);
+    if (约束 == 约束组.end()) return {};
+    const auto 短语 = 获取表达模式(约束->描述模式,*依赖.词);
+    核模式(短语);
+    const auto 槽词 = 截取已校验UTF8标量范围(原文,特征槽.起始,特征槽.起始+特征槽.长度);
+    const auto 匹配 = 匹配正式表达模式(槽词,*短语.信息,false,停止);
+    if (匹配.状态 == M::停止) return {S::停止};
+    if (匹配.状态 == M::额度不足) return {S::资源失败};
+    if (匹配.状态 != M::已完成) throw std::logic_error("formal feature phrase matching failed");
+
+    新明示特征短语结果 结果{S::未匹配,{约束->描述模式}};
+    合并采用保护(结果.完整保护,宿主.完整保护);
+    合并采用保护(结果.完整保护,短语.完整保护);
+    if (匹配.候选组.size() > 1) 结果.状态 = S::多义;
+    if (匹配.候选组.size() == 1) {
+        const auto& 出现 = 匹配.候选组.front().出现组;
+        if (出现.size() != 2 || 出现.front().模式项 != 0 || 出现.back().模式项 != 2
+            || 出现.front().字节起点 != 0 || 出现.front().字节长度 >= 出现.back().字节起点
+            || 出现.back().字节起点 + 出现.back().字节长度 != 槽词.size())
+            throw std::logic_error("formal feature phrase ranges do not cover the feature slot");
+        const auto 限定词 = 槽词.substr(0,出现.front().字节长度);
+        const auto 连接词 = 槽词.substr(出现.front().字节长度,出现.back().字节起点-出现.front().字节长度);
+        const auto 中心词 = 槽词.substr(出现.back().字节起点);
+        if (连接词 != 短语.信息->定义.组成项组.at(1).词面)
+            throw std::logic_error("formal feature phrase connector differs");
+        const auto 限定长度 = 标量数(限定词);
+        const auto 连接长度 = 标量数(连接词);
+        结果.原文范围组 = std::array{
+            新含义原文范围{特征槽.起始,限定长度},
+            新含义原文范围{特征槽.起始+限定长度,连接长度},
+            新含义原文范围{特征槽.起始+限定长度+连接长度,标量数(中心词)}
+        };
+
+        std::set<稳定编码> 限定组, 中心组;
+        const auto 读名称 = [&](const std::string& 词) {
+            return 读取接收词面名称(宿主.信息->语言节点,词,*依赖.词,*依赖.名称,结果.完整保护);
+        };
+        for (const auto& 项 : 读名称(限定词)) {
+            const auto* 名称 = std::get_if<概念名称关系信息>(&项);
+            if (!名称) continue;
+            const auto 状态 = 核验接收抽象类属(名称->概念节点,*依赖.存在概念,结果.完整保护);
+            if (状态 == 采用状态::资源失败 || 状态 == 采用状态::前提已变化) throw 状态;
+            if (状态 == 采用状态::已采用) 限定组.insert(名称->概念节点);
+        }
+        using T = 特征概念规则状态;
+        for (const auto& 项 : 读名称(中心词)) {
+            const auto* 名称 = std::get_if<概念名称关系信息>(&项);
+            if (!名称) continue;
+            const auto 类型 = 依赖.特征->读取正式特征类型保护(名称->概念节点);
+            if (类型.状态 == T::资源失败) return {S::资源失败};
+            if (类型.状态 == T::前提已变化) return {S::前提已变化};
+            if (类型.状态 == T::规则不支持 || 类型.状态 == T::值不存在 || 类型.状态 == T::材料类型不相容) continue;
+            if (类型.状态 != T::已完成 || !类型.信息 || 类型.保护.empty())
+                throw std::logic_error("formal feature phrase type evidence unavailable");
+            合并采用保护(结果.完整保护,类型.保护);
+            中心组.insert(名称->概念节点);
+        }
+        if (限定组.size() == 1) 结果.角色.限定存在概念 = *限定组.begin();
+        if (中心组.size() == 1) 结果.角色.中心特征类型 = *中心组.begin();
+        if (限定组.size() > 1 || 中心组.size() > 1) 结果.状态 = S::多义;
+        else if (结果.角色.限定存在概念 && 结果.角色.中心特征类型) 结果.状态 = S::已读取;
+        else 结果.状态 = S::材料未决;
+    }
+    if (停止.stop_requested()) return {S::停止};
+    using B = 基础节点组追加状态;
+    const auto 复核 = 全局基础数据集.核验联合节点预期(结果.完整保护);
+    if (复核 == B::资源失败) return {S::资源失败};
+    if (复核 == B::预期不符 || 复核 == B::节点不存在 || 复核 == B::引用不存在) return {S::前提已变化};
+    if (复核 != B::已完成) throw std::logic_error("formal feature phrase combined evidence invalid");
+    return 结果;
+} catch (采用状态 状态) {
+    if (状态 == 采用状态::资源失败) return {新特征短语取材状态::资源失败};
+    if (状态 == 采用状态::前提已变化) return {新特征短语取材状态::前提已变化};
+    throw;
+} catch (const std::bad_alloc&) {
+    return {新特征短语取材状态::资源失败};
+} catch (const std::length_error&) {
+    return {新特征短语取材状态::资源失败};
+}
+
+namespace {
+采用状态 核场景特征短语读据(const 新明示特征短语结果& 取材, 稳定编码 所求类型,
+    std::vector<基础联合节点快照>& 保护) {
+    using S = 新特征短语取材状态;
+    switch (取材.状态) {
+    case S::已读取: case S::材料未决: case S::未匹配:
+        if (取材.状态 != S::未匹配 && 取材.角色.中心特征类型 != 所求类型) return 采用状态::输入拒绝;
+        合并采用保护(保护,取材.完整保护);
+        return 采用状态::已采用;
+    case S::多义: case S::输入拒绝: return 采用状态::输入拒绝;
+    case S::前提已变化: return 采用状态::前提已变化;
+    case S::资源失败: return 采用状态::资源失败;
+    case S::停止: break;
+    }
+    throw std::logic_error("unexpected stop in scene feature phrase read");
+}
+}
+
 新接收指代调用结果<新接收人项填问材料> 新_语言类::读取接收人项填问材料(
     稳定编码 语言, 稳定编码 查询词条, std::string_view 类属词面) const {
     using S = 新接收指代调用状态;
@@ -12867,7 +12995,8 @@ std::optional<稳定编码> 核验接收存在词面(稳定编码 E, const 新�
     if (上位.信息->定义.材料类型 != 特征概念材料物理类型::I64标量
         || !上位.信息->定义.单位 || !有效(*上位.信息->定义.单位)) return 采用状态::输入拒绝;
     合并采用保护(保护,上位.预期节点组);
-    return 采用状态::已采用;
+    const auto 短语 = 读取明示特征短语(端->需求->所用知识组.front(),"C",原文,后槽->back());
+    return 核场景特征短语读据(短语,*选中->信息->I64声明上位,保护);
 }
 
 新语言含义采用状态 新_语言类::核验正式场景期望问留档(const 新出站具体表达信息& 记录, bool 首次发表,
@@ -12996,6 +13125,16 @@ std::optional<稳定编码> 核验接收存在词面(稳定编码 E, const 新�
         return 首次发表 ? 采用状态::输入拒绝 : 采用状态::前提已变化;
 
     if (首次发表) {
+        if (原网->需求->所用知识组.size() != 1) return 采用状态::输入拒绝;
+        const auto 原短语 = 读取明示特征短语(原网->需求->所用知识组.front(),"C",原文,原特征范围);
+        const auto 原状态 = 核场景特征短语读据(原短语,规格.特征类型,保护);
+        if (原状态 != 采用状态::已采用) return 原状态;
+        const auto 正文短语 = 读取明示特征短语(问->模式,"C",记录.候选话语原文,(*词槽)[1]);
+        const auto 正文状态 = 核场景特征短语读据(正文短语,规格.特征类型,保护);
+        if (正文状态 != 采用状态::已采用) return 正文状态;
+        if (原短语.状态 != 正文短语.状态 || 原短语.角色 != 正文短语.角色)
+            return 采用状态::输入拒绝;
+
         std::optional<稳定编码> 唯一概念;
         const auto 名称材料 = 读取接收词面名称(U.语言,原特征词,*依赖.词,*依赖.名称,保护);
         for (const auto& 项 : 名称材料) {
