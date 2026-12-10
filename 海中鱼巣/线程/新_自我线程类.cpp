@@ -6688,18 +6688,39 @@ struct 新_自我线程类::实现 final {
                                                             读据.容器,读据.成员,读据.组成关系,读据.正式特征类型};
                                                     }
                                                 }
-                                                if (const auto 待取用=observed->待取用场景答复) {
+                                                if (const auto 待取用=observed->待取用场景答复;
+                                                    待取用 && !token.stop_requested()) {
                                                     if (*待取用!=答复.答复 || !答复.发送)
                                                         throw std::logic_error("scene answer delivery disagrees with the adopted answer");
                                                     using 目标读回状态 = 场景后答现实目标状态;
-                                                    const auto 目标状态 = 场景需求取用->后答->现实目标状态;
-                                                    const bool 目标读取暂未完成 = 目标状态 == 目标读回状态::资源失败
-                                                        || 目标状态 == 目标读回状态::前提已变化 || 目标状态 == 目标读回状态::停止;
-                                                    if (!token.stop_requested() && !目标读取暂未完成) {
-                                                        const auto 确认=provider->确认场景答复已取用(observed->M,*待取用,条目.陈述节点);
-                                                        if (确认==接收行动请求交接确认状态::来源冲突)
-                                                            throw std::logic_error("scene answer adoption acknowledgement source mismatch");
+                                                    const auto& 后答 = *场景需求取用->后答;
+                                                    const auto 目标状态 = 后答.现实目标状态;
+                                                    if (目标状态 == 目标读回状态::资源失败 || 目标状态 == 目标读回状态::前提已变化
+                                                        || 目标状态 == 目标读回状态::停止)
+                                                        continue;
+                                                    if (!目标状态 || 目标状态 == 目标读回状态::非本类
+                                                        || (目标状态 == 目标读回状态::已读取) != 后答.现实目标.has_value())
+                                                        throw std::logic_error("scene answer target result is inconsistent");
+
+                                                    if (后答.现实目标 && 需求服务) {
+                                                        const auto 需求 = 需求服务->读取场景后答首次需求(
+                                                            条目.内容.来源消息,条目.陈述节点);
+                                                        const 新现代场景后答首次来源 固定来源{条目.陈述节点,*待取用};
+                                                        if (需求 && 需求->现代场景后答首次来源 == 固定来源
+                                                            && 需求->执行域 == 新需求执行域::被认知 && 需求->完整目标
+                                                            && 需求->完整目标->目标存在节点 == 后答.现实目标->持有者
+                                                            && 需求->完整目标->目标.目标特征类型概念节点 == 后答.现实目标->正式特征类型
+                                                            && 需求->完整目标->目标.目标形式 == 新需求目标形式::值)
+                                                            场景需求取用->被认知需求 = 需求->节点;
                                                     }
+                                                    if (token.stop_requested()) continue;
+                                                    if (!场景需求取用->被认知需求) {
+                                                        provider->延后场景答复取用(observed->M,*待取用);
+                                                        continue;
+                                                    }
+                                                    const auto 确认=provider->确认场景答复已取用(observed->M,*待取用,条目.陈述节点);
+                                                    if (确认==接收行动请求交接确认状态::来源冲突)
+                                                        throw std::logic_error("scene answer adoption acknowledgement source mismatch");
                                                 }
                                                 continue;
                                             }

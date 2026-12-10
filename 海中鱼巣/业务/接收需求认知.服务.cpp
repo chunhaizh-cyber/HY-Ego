@@ -4917,6 +4917,17 @@ void 接收需求认知服务::设置交互者特征类型(稳定编码 t) noexc
 } catch (const std::bad_alloc&) { return {场景后答现实目标状态::资源失败}; }
   catch (const std::length_error&) { return {场景后答现实目标状态::资源失败}; }
 
+void 接收需求认知服务::延后场景答复取用(稳定编码 M,稳定编码 A) {
+    std::lock_guard 锁(实现_->锁);
+    const auto 位置 = 实现_->进度.find(M);
+    if (!有效(M) || !有效(A) || 位置 == 实现_->进度.end() || !位置->second.终结
+        || 位置->second.观察.M != M || 位置->second.观察.U != A
+        || 位置->second.观察.待取用场景答复 != A)
+        throw std::logic_error("deferred scene answer delivery does not match the pending source");
+    auto& 下次 = 位置->second.下次;
+    下次 = (std::max)(下次,std::chrono::steady_clock::now()+std::chrono::seconds(5));
+}
+
 接收行动请求交接确认状态 接收需求认知服务::确认场景答复已取用(
     稳定编码 M,稳定编码 A,稳定编码 原条目) {
     using S=接收行动请求交接确认状态;
