@@ -1824,18 +1824,18 @@ namespace {
         return {身份.状态, {}, {}, 身份.前提已变化};
     if (!身份.信息 || 身份.预期节点组.size() != 1)
         return {S::内部不一致};
-    std::vector<稳定编码> 子存在;
+    std::vector<基础外部关系> 组成边;
     for (const auto& 边 : 身份.预期节点组.front().出向外部关系组) {
         if (边.类型 != 基础外部关系类型::父子 || 边.角色或顺序 != 存在组成子存在关系角色)
             continue;
-        if (边.源节点 != 父 || !有效(边.目标节点) || 边.目标节点 == 父)
+        if (!有效(边.编码) || 边.源节点 != 父 || !有效(边.目标节点) || 边.目标节点 == 父)
             return {S::内部不一致};
-        子存在.push_back(边.目标节点);
+        组成边.push_back(边);
     }
-    std::sort(子存在.begin(), 子存在.end());
-    if (std::adjacent_find(子存在.begin(), 子存在.end()) != 子存在.end())
+    std::ranges::sort(组成边, std::less<>{}, &基础外部关系::目标节点);
+    if (std::ranges::adjacent_find(组成边, {}, &基础外部关系::目标节点) != 组成边.end())
         return {S::内部不一致};
-    return {S::已完成, std::move(子存在), std::move(身份.预期节点组)};
+    return {S::已完成, std::move(组成边), std::move(身份.预期节点组)};
 }
 } // namespace
 

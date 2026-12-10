@@ -217,14 +217,14 @@ private:
         if (r.预期节点组.empty()) throw RS::范围未完成;
         并入(std::move(r.预期节点组));
         std::vector<参数> 结果;
-        结果.reserve(r.子存在组.size());
-        for (auto p : r.子存在组) {
-            try { 核存在资格(p); }
+        结果.reserve(r.组成边组.size());
+        for (const auto& 边 : r.组成边组) {
+            try { 核存在资格(边.目标节点); }
             catch (RS s) {
                 if (s == RS::身份不存在 || s == RS::类型不适用) throw RS::结构不一致;
                 throw;
             }
-            结果.push_back(p);
+            结果.push_back(边.目标节点);
         }
         return 结果;
     }

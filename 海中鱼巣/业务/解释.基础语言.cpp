@@ -750,7 +750,8 @@ bool 对象快照相同(const 对象读取快照& a, const 对象读取快照& b
                 std::make_move_iterator(组成.预期节点组.end()));
         std::optional<稳定编码> 候选;
         bool 尚有未定 = false;
-        for (const auto 子 : 组成.子存在组) {
+        for (const auto& 边 : 组成.组成边组) {
+            const auto 子 = 边.目标节点;
             const auto 归属 = 读归属(子);
             if (归属 == M::未知) 尚有未定 = true;
             if (归属 != M::属于) continue;

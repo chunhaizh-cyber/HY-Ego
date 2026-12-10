@@ -1553,7 +1553,7 @@ std::optional<新局部组成信息> 新_场景类::读取接收局部组成(
         || std::ranges::count(状态组, *状态节点) != 1
         || 查询所属场景(父) != 场景
         || 边.状态 != 基础结构操作状态::已完成
-        || std::ranges::count(边.子存在组, 子) != 1)
+        || std::ranges::count(边.组成边组, 子, &基础外部关系::目标节点) != 1)
         治理场景工程失败("published local composition participants disagree");
     return 新局部组成信息{*场景, 父, 子, 特征->特征概念节点, 特征->节点,
         子读回->专属存在概念节点, *状态节点,

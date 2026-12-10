@@ -147,7 +147,8 @@ bool 验证限定I64需求目标(新_世界树类& 世界,bool 具名网页前�
             "independent-domain-source-and-type");
         if(具名网页前态) {
             const auto 组成=事实.存在服务.读取存在直接组成保护(*受试杯);
-            核验(组成.状态==基础结构操作状态::已完成 && 组成.子存在组==std::vector{*子水},
+            核验(组成.状态==基础结构操作状态::已完成 && 组成.组成边组.size()==1
+                && 组成.组成边组.front().目标节点==*子水,
                 "isolated-cup-unique-direct-child");
             const auto 命中=定位语言图限定主体(*受试杯,*分类.抽象概念节点,事实.存在服务,true);
             const auto 不符=定位语言图限定主体(*错对象,*分类.抽象概念节点,事实.存在服务,true);

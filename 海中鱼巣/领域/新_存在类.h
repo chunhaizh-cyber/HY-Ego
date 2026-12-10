@@ -145,7 +145,7 @@ struct 新存在身份保护结果 final {
 };
 struct 新存在直接组成保护结果 final {
     基础结构操作状态 状态 = 基础结构操作状态::入口拒绝;
-    std::vector<稳定编码> 子存在组;
+    std::vector<基础外部关系> 组成边组;
     std::vector<基础联合节点快照> 预期节点组;
     bool 前提已变化 = false;
 };
