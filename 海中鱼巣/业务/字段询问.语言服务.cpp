@@ -131,12 +131,12 @@ struct 填项模式 final {
     新语言表达模式信息 正式;
     std::map<std::string, 角色> 槽角色;
     std::optional<新语言结构概念定义> 期望模板;
-    std::string 查询词面;
     std::vector<基础联合节点快照> 保护;
 };
 struct 填项模式读取 final {
     文字状态 状态 = 文字状态::缺知识;
     std::vector<填项模式> 模式组;
+    std::vector<基础联合节点快照> 完整保护;
 };
 填项模式读取 读填项模式(稳定编码 语种, const 新_语言类& 语言, const 新_词类& 词,
     bool 期望取值 = false) {
@@ -151,12 +151,14 @@ struct 填项模式读取 final {
             throw std::logic_error("expected value relation identity unavailable");
         取值身份 = 取值.身份;
     }
-    const auto 模式组 = 语言.枚举全部表达模式(语种, 词);
+    填项模式读取 结果;
+    const auto 模式组 = 语言.枚举全部表达模式(语种,词,期望取值,期望取值 ? &结果.完整保护 : nullptr);
+    if (模式组.状态 == 新语言知识状态::额度不足 || 模式组.状态 == 新语言知识状态::工程未完成)
+        throw std::bad_alloc{};
     if (模式组.状态 == 新语言知识状态::读取漂移) return {文字状态::前提已变化};
     if (模式组.状态 == 新语言知识状态::未找到) return {};
     if (模式组.状态 != 新语言知识状态::已完成)
         throw std::logic_error("field question expression modes not completely read");
-    填项模式读取 结果;
     for (const auto& 模式 : 模式组.信息组) {
         const auto 结构 = 语言.获取结构概念(模式.结构概念节点);
         if (结构.状态 == 新语言知识状态::读取漂移) return {文字状态::前提已变化};
@@ -191,13 +193,12 @@ struct 填项模式读取 final {
             || 项.槽角色.size()!=(期望取值 ? 3u : 2u)) continue;
         if (期望取值) {
             if (!文面角色(角色::特征值)) continue;
-            for (const auto& 组成项 : 模式.定义.组成项组) {
-                if (组成项.种类==组成::词条约束槽位 && 项.槽角色.at(组成项.槽位字母)==角色::特征值) {
-                    if (!项.查询词面.empty()) return {文字状态::多义};
-                    项.查询词面=组成项.词面;
-                }
-            }
-            if (项.查询词面.empty()) continue;
+            const auto 查询词位 = std::ranges::count_if(模式.定义.组成项组,[&](const auto& 组成项) {
+                return 组成项.种类==组成::词条约束槽位 && !组成项.词面.empty()
+                    && 项.槽角色.at(组成项.槽位字母)==角色::特征值;
+            });
+            if (查询词位>1) return {文字状态::多义};
+            if (!查询词位) continue;
             const auto 正式=语言.获取表达模式(模式.节点,词);
             if (正式.状态==新语言知识状态::读取漂移) return {文字状态::前提已变化};
             if (正式.状态==新语言知识状态::额度不足 || 正式.状态==新语言知识状态::工程未完成)
@@ -508,7 +509,6 @@ void 登记枚举字段询问表达模式(新_语言类& 语言, 新_词类& 词
     }
     const bool 方向问=方向类型.类型根==被问字段;
     if (形式问 || 方向问) {
-        if (!可引用单句(原消息->UTF8正文)) return {文字状态::缺指称};
         using C=新语言知识角色类别;
         using I=新指称类别;
         using K=新语言知识角色种类;
@@ -724,9 +724,13 @@ void 登记枚举字段询问表达模式(新_语言类& 语言, 新_词类& 词
         if (!合并保护(保护,来源->保护)) return {文字状态::前提已变化};
         const auto 模式组=读填项模式(目标.语言节点,语言_,词_,true);
         if (模式组.状态!=文字状态::已生成且唯一回读) return {模式组.状态};
-        if (模式组.模式组.size()!=1) return {文字状态::多义};
-        const auto& 选用=模式组.模式组.front();
-        if (!合并保护(保护,选用.保护)) return {文字状态::前提已变化};
+        if (!合并保护(保护,模式组.完整保护)) return {文字状态::前提已变化};
+        std::vector<正式含义模式视图> 成文视图;
+        for (const auto& 模式 : 模式组.模式组) {
+            if (!合并保护(保护,模式.保护)) return {文字状态::前提已变化};
+            const auto& 定义 = *模式.期望模板;
+            成文视图.push_back({模式.正式,*定义.含义网模板,定义.含义角色组,false,true});
+        }
         const auto 对象身份=存在_.读取存在身份保护(所求->对象);
         if (对象身份.状态==基础结构操作状态::资源失败) throw std::bad_alloc{};
         if (对象身份.前提已变化 || !合并保护(保护,对象身份.预期节点组)) return {文字状态::前提已变化};
@@ -742,12 +746,6 @@ void 登记枚举字段询问表达模式(新_语言类& 语言, 新_词类& 词
             if (名称->状态==读取状态::读取漂移) return {文字状态::前提已变化};
             if (名称->状态!=读取状态::已完成 || 名称->完整普通名称材料组.size()!=1) return {文字状态::缺名称};
         }
-        auto 正文=按模式成文(选用,{{角色::主体,对象名.完整普通名称材料组.front().词条.规范化词面},
-            {角色::特征类型,类型名.完整普通名称材料组.front().词条.规范化词面},{角色::特征值,选用.查询词面}});
-
-        // 从正文重新确定各槽的取材。原问仅用于最后核对含义。
-        const auto 读回模式=读填项模式(目标.语言节点,语言_,词_,true);
-        if (读回模式.状态!=文字状态::已生成且唯一回读) return {读回模式.状态};
         bool 漂移=false;
         const auto 读名称=[&](std::string_view 字面,bool 特征槽)->std::optional<稳定编码> {
             const auto 词=词_.按规范化词面查询保护(目标.语言节点,严格UTF8字节精确规范化合同节点,std::string(字面));
@@ -801,38 +799,68 @@ void 登记枚举字段询问表达模式(新_语言类& 语言, 新_词类& 词
             return 正式强类型角色取材{特征槽 ? C::I64标量特征类型 : C::存在,
                 新绑定指称{特征槽 ? I::特征类型 : I::存在,*对象,{}}};
         };
-        std::optional<新语言含义网> 回读;
-        std::vector<稳定编码> 知识;
+        const auto 角色成文 = [&](const 新语言结构含义角色& 声明,
+            const 正式成文角色材料& 材料) -> std::optional<std::string> {
+            const auto* 指称 = std::get_if<新表达指称>(&材料);
+            const auto* 绑定 = 指称 ? std::get_if<新绑定指称>(指称) : nullptr;
+            if (!绑定 || 有效(绑定->范围概念)) return {};
+            if (声明.参数角色==角色::主体 && 绑定->类别==I::存在 && 绑定->节点==所求->对象)
+                return 对象名.完整普通名称材料组.front().词条.规范化词面;
+            if (声明.参数角色==角色::特征类型 && 绑定->类别==I::特征类型 && 绑定->节点==所求->类型)
+                return 类型名.完整普通名称材料组.front().词条.规范化词面;
+            return {};
+        };
+        using S = 表达模式匹配状态;
         const 关系概念类 登记;
         const 关系处理服务 关系(登记,存在_,特征_);
-        for (const auto& 模式 : 读回模式.模式组) {
-            if (!合并保护(保护,模式.保护)) return {文字状态::前提已变化};
-            const auto& 定义=*模式.期望模板;
-            const 正式含义模式视图 视图{模式.正式,*定义.含义网模板,定义.含义角色组,false,true};
-            auto 解释 = 解释正式特征取值填项(正文,视图,读角色,特征_,关系,{});
-            using S = 表达模式匹配状态;
-            if (解释.状态 == S::额度不足) throw std::bad_alloc{};
-            if (漂移 || 解释.状态 == S::前提变化) return {文字状态::前提已变化};
-            if (解释.状态 != S::已完成) return {文字状态::范围未支持};
-            for (auto& 候选 : 解释.候选组) {
-                if (回读) return {文字状态::多义};
-                if (!合并保护(保护,候选.关系读据)) return {文字状态::前提已变化};
-                auto& 含义网 = 候选.含义网;
-                const auto 根 = std::ranges::find(含义网.内容项组,含义网.顶层项组.front().内容引用,&新含义内容项::编号);
-                if (根 == 含义网.内容项组.end()) throw std::logic_error("formal expected value query root missing");
-                根->所用知识组 = {模式.节点,模式.结构};
-                回读 = std::move(含义网);
-                知识={模式.节点,模式.结构};
-            }
-        }
-        if (!回读 || !正式含义语义等价(已组织.含义网,*回读)) return {文字状态::范围未支持};
+        bool 有多义正文 = false;
+        auto 成文 = 按正式含义模板成文并回读(已组织.含义网,成文视图,角色成文,
+            [&](std::string_view 正文) -> 正式含义文本解释结果 {
+                const auto 独立模式 = 读填项模式(目标.语言节点,语言_,词_,true);
+                if (独立模式.状态==文字状态::多义) {
+                    有多义正文 = true;
+                    return {S::含义未支持};
+                }
+                if (独立模式.状态!=文字状态::已生成且唯一回读 || !合并保护(保护,独立模式.完整保护))
+                    return {S::前提变化};
+                正式含义文本解释结果 结果;
+                for (const auto& 模式 : 独立模式.模式组) {
+                    if (!合并保护(保护,模式.保护)) return {S::前提变化};
+                    const auto& 定义 = *模式.期望模板;
+                    const 正式含义模式视图 视图{模式.正式,*定义.含义网模板,定义.含义角色组,false,true};
+                    auto 解释 = 解释正式特征取值填项(正文,视图,读角色,特征_,关系,{});
+                    if (漂移 || 解释.状态==S::前提变化) return {S::前提变化};
+                    if (解释.状态==S::停止 || 解释.状态==S::额度不足) return {解释.状态};
+                    if (解释.状态!=S::已完成) continue;
+                    for (auto& 候选 : 解释.候选组) {
+                        auto& 含义网 = 候选.含义网;
+                        const auto 根 = std::ranges::find(含义网.内容项组,
+                            含义网.顶层项组.front().内容引用,&新含义内容项::编号);
+                        if (根==含义网.内容项组.end()) throw std::logic_error("formal expected value query root missing");
+                        根->所用知识组 = {模式.节点,模式.结构};
+                        结果.候选组.push_back(std::move(候选));
+                    }
+                }
+                有多义正文 = 有多义正文 || 结果.候选组.size()>1;
+                return 结果;
+            });
+        if (成文.状态==S::额度不足) throw std::bad_alloc{};
+        if (成文.状态==S::前提变化) return {文字状态::前提已变化};
+        if (成文.状态!=S::已完成 || !成文.独立回读)
+            return {有多义正文 ? 文字状态::多义 : 文字状态::范围未支持};
+        auto& 回读 = *成文.独立回读;
+        if (!合并保护(保护,回读.关系读据)) return {文字状态::前提已变化};
+        const auto 根 = std::ranges::find(回读.含义网.内容项组,
+            回读.含义网.顶层项组.front().内容引用,&新含义内容项::编号);
+        if (根==回读.含义网.内容项组.end()) throw std::logic_error("readback query root missing");
+        auto 知识 = 根->所用知识组;
         using P = 基础节点组追加状态;
         const auto 核验 = 全局基础数据集.核验联合节点预期(保护);
         if (核验 == P::资源失败) throw std::bad_alloc{};
         if (核验 == P::预期不符) return {文字状态::前提已变化};
         if (核验 != P::已完成) throw std::logic_error("expected value question evidence unavailable");
-        return {文字状态::已生成且唯一回读,std::move(正文),std::move(知识),
-            std::move(*回读),已组织.所用组织知识节点,std::move(保护)};
+        return {文字状态::已生成且唯一回读,std::move(成文.正文),std::move(知识),
+            std::move(回读.含义网),已组织.所用组织知识节点,std::move(保护)};
     }
 
     const auto 引文 = 可引用单句(原消息->UTF8正文);
