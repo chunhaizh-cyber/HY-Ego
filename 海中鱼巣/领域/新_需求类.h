@@ -410,6 +410,10 @@ struct 新场景后答首次来源 final {
     std::uint64_t 原始, 原末, 目标始, 目标末;
     friend bool operator==(const 新场景后答首次来源&, const 新场景后答首次来源&) = default;
 };
+struct 新现代场景后答首次来源 final {
+    稳定编码 原场景条目, 首次采用答复;
+    friend bool operator==(const 新现代场景后答首次来源&, const 新现代场景后答首次来源&) = default;
+};
 struct 新需求治理信息 final {
     稳定编码 节点;
     std::optional<新需求根角色> 根角色;
@@ -445,6 +449,7 @@ struct 新需求治理信息 final {
     std::optional<稳定编码> 需求信息来源;
     std::optional<新同窗需求主体来源> 首次主体来源;
     std::optional<稳定编码> 同源原需求节点;
+    std::optional<新现代场景后答首次来源> 现代场景后答首次来源{};
     friend bool operator==(const 新需求治理信息&, const 新需求治理信息&) = default;
 };
 // 方案D（2026-11-12用户裁决）：先天需求下位概念的事实归属，由需求owner判定、不由本能写入。
@@ -578,6 +583,18 @@ struct 新接收认知需求读取结果 final {
     新需求操作状态 状态=新需求操作状态::入口拒绝;
     std::optional<新需求治理信息> 信息;
     std::vector<基础联合节点快照> 完整保护;
+};
+struct 新现代场景后答需求读回材料 final {
+    新需求治理信息 需求;
+    新接收认知来源键 原全文来源;
+    稳定编码 原含义, 原问题, 实际发送, 所求项, 答复消息;
+    std::uint64_t 需求起点, 需求终点, 有序子项序号;
+    std::vector<基础联合节点快照> 完整保护;
+    基础只读预期 来源预期;
+};
+struct 新现代场景后答需求读回结果 final {
+    新需求操作状态 状态 = 新需求操作状态::入口拒绝;
+    std::optional<新现代场景后答需求读回材料> 信息;
 };
 
 struct 新词典归类需求来源读取结果 final {
@@ -1014,6 +1031,7 @@ public:
     新需求建立结果 建立或取得场景后答首次需求(const 新场景后答首次来源&,
         稳定编码 内部目标, 稳定编码 类型, const 新_语言类&) noexcept;
     std::optional<新需求治理信息> 读取场景后答首次需求(稳定编码 原消息, 稳定编码 场景需求) const;
+    新现代场景后答需求读回结果 读取现代场景后答首次需求(稳定编码 需求) const noexcept;
     std::optional<新场景需求确认版本> 准备场景需求确认版本(稳定编码 D);
     std::optional<新场景需求确认版本> 读取场景需求确认版本(稳定编码 D) const;
     新需求操作状态 写回场景需求整条确认(稳定编码 D, 稳定编码 版本, 稳定编码 回复M);
