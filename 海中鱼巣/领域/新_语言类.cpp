@@ -6069,17 +6069,6 @@ std::string 新_语言类::解析生成用量词(
     if (r.状态 == 知识状态::已完成 && r.信息组.size() > max) { r.状态 = 知识状态::工程未完成; r.信息组.clear(); }
     return r;
 }
-新语言结构对应查询结果 新_语言类::查询结构对应_生成(const 新语言结构生成查询& q, const 新_词类& words) const {
-    新语言结构对应查询结果 r;
-    if (!有效(q.语言节点) || !结构枚举合法(q.种类, 14) || !结构枚举合法(q.细目, 结构目的末值)) return r;
-    std::optional<新语言结构采用引用> ref; 新语言结构定义集信息 set; 结构快照 raw;
-    std::vector<新语言结构对应行> rows; std::string diag;
-    r.状态 = 完整读取采用(q.语言节点, words, ref, set, rows, raw, r.受阻节点组, diag);
-    if (r.状态 != 知识状态::已完成) return r;
-    for (const auto& row : rows) if (row.状态 == 新语言结构对应状态::已登记 && row.种类 == q.种类 && row.细目 == q.细目)
-        r.信息组.push_back(row);
-    return r;
-}
 新语言结构对应列表结果 新_语言类::查询结构对应_覆盖缺口(const 新语言结构覆盖查询& q, const 新_词类& words) const {
     新语言结构对应列表结果 r;
     if (!有效(q.语言节点) || (q.种类过滤 && !结构枚举合法(*q.种类过滤, 11))
