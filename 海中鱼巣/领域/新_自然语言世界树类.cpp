@@ -907,23 +907,6 @@ std::optional<新自然语言概念实例信息>
     }
 }
 
-std::vector<稳定编码> 新_自然语言世界树类::查询场景概念实例(
-    稳定编码 场景节点) const noexcept {
-    try {
-        std::lock_guard 锁(自然语言世界树互斥);
-        std::vector<稳定编码> 结果;
-        if (!结构仍存在(场景服务_) || !获取场景(场景节点)) return 结果;
-        const auto 实例组 = 读取场景全部概念实例(
-            场景节点, 场景服务_, 存在服务_, 特征服务_,
-            特征概念服务_, 存在概念服务_);
-        if (!实例组) return {};
-        for (const auto& 实例 : *实例组) 结果.push_back(实例.节点);
-        return 结果;
-    } catch (...) {
-        return {};
-    }
-}
-
 bool 新_自然语言世界树类::是自然语言概念实例节点(
     稳定编码 节点) const noexcept {
     return 获取概念实例(节点).has_value();

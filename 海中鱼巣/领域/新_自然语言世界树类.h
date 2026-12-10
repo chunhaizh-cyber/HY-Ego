@@ -196,8 +196,6 @@ public:
         稳定编码 概念节点) noexcept;
     std::optional<新自然语言概念实例信息> 获取概念实例(
         稳定编码 实例节点) const noexcept;
-    std::vector<稳定编码> 查询场景概念实例(
-        稳定编码 场景节点) const noexcept;
     bool 是自然语言概念实例节点(稳定编码 节点) const noexcept;
 
     // 当前语言场景尚未保存角色、顺序和实例间关系，因此这里只比较无序

@@ -5,13 +5,6 @@
 #include "../领域/新_场景类.h"
 #include "../领域/新_存在类.h"
 
-#ifdef HY_EGO_DEBUG_LOG_LANGUAGE_INPUT_PHASE
-#include "../核心/日志系统.h"
-#include <atomic>
-#include <chrono>
-#include <exception>
-#endif
-
 #include <algorithm>
 #include <array>
 #include <charconv>
@@ -27,36 +20,6 @@
 
 namespace 海中鱼巣 {
 namespace {
-#ifdef HY_EGO_DEBUG_LOG_LANGUAGE_INPUT_PHASE
-std::atomic_uint64_t 含义图诊断序号{0};
-class 含义图阶段观察 final {
-public:
-    explicit 含义图阶段观察(稳定编码 语言) noexcept
-        : 序号_(含义图诊断序号.fetch_add(1, std::memory_order_relaxed) + 1),
-          语言_(语言), 开始_(std::chrono::steady_clock::now()), 上次_(开始_) {}
-    ~含义图阶段观察() noexcept { 记录(L"含义图入口离开", std::uncaught_exceptions()); }
-    void 记录(const wchar_t* 阶段, int 状态 = -1, std::size_t 数量 = 0, 稳定编码 根知识 = {}) noexcept {
-        if (序号_ > 64 || 条数_ >= 128) return;
-        ++条数_;
-        try {
-            const auto 当前 = std::chrono::steady_clock::now();
-            std::wostringstream 文本;
-            文本 << L"图调用序号=" << 序号_ << L"；语言=" << 语言_.值
-                << L"；阶段=" << 阶段 << L"；状态或离开时异常展开数=" << 状态
-                << L"；数量=" << 数量 << L"；根知识=" << 根知识.值
-                << L"；累计毫秒=" << std::chrono::duration_cast<std::chrono::milliseconds>(当前 - 开始_).count()
-                << L"；阶段间隔毫秒=" << std::chrono::duration_cast<std::chrono::milliseconds>(当前 - 上次_).count();
-            上次_ = 当前;
-            (void)调试日志<调试切片::LANGUAGE_INPUT_PHASE>(L"含义图解释", L"解释单句含义图实现", 文本.str());
-        } catch (...) {} // 只隔离诊断失败，不消费原解释异常。
-    }
-private:
-    std::uint64_t 序号_;
-    std::size_t 条数_ = 0;
-    稳定编码 语言_;
-    std::chrono::steady_clock::time_point 开始_, 上次_;
-};
-#endif
 using 语言场景转换内部::解释读取依据;
 using 采集状态=语言场景转换内部::读取状态;
 
