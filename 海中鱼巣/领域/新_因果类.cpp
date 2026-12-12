@@ -1568,6 +1568,55 @@ std::vector<稳定编码> 查询概念节点()
     }
 }
 
+特征概念规则状态 新_因果类::读取固定概念因果定义保护(
+    稳定编码 K,std::optional<新概念因果定义>& 定义,std::vector<基础联合节点快照>& 保护) const noexcept {
+    using S = 特征概念规则状态;
+    using B = 基础结构操作状态;
+    try {
+        if (!有效(K)) return S::入口拒绝;
+        std::lock_guard 锁(新因果互斥);
+        if (!结构仍存在()) return S::读取接口未装配;
+        if (!节点类型为(K,概念因果节点类型)) return S::材料类型不相容;
+        const auto root = 全局基础数据集.查询节点组完整结构(
+            {新因果信息图根节点,K,概念因果节点类型,节点类型字段,概念场景字段,
+                概念形状字段,概念引用字段,概念角色治理种类字段});
+        if (root.状态 != B::已完成) return root.状态 == B::资源失败 ? S::资源失败 : S::内部不一致;
+        if (root.节点组.size() != 8) return S::内部不一致;
+        std::vector<基础联合节点快照> p;
+        std::set<稳定编码> ids;
+        for (const auto& x : root.节点组) {
+            if (!x.快照) return S::前提已变化;
+            if (x.查询节点 == K) {
+                for (const auto& f : x.快照->结构.字段组) if (f.字段节点 == 概念场景字段
+                    || f.字段节点 == 概念动作字段 || f.字段节点 == 概念引用字段) {
+                    const auto* n = std::get_if<稳定编码>(&f.内容);
+                    if (!n || !有效(*n)) return S::内部不一致;
+                    ids.insert(*n);
+                }
+            }
+            p.push_back(*x.快照);
+        }
+        for (const auto& snap : p) ids.erase(snap.结构.节点.编码);
+        if (!ids.empty()) {
+            const auto bytes = 全局基础数据集.查询节点组完整结构({ids.begin(),ids.end()});
+            if (bytes.状态 == B::资源失败) return S::资源失败;
+            if (bytes.状态 != B::已完成 || bytes.节点组.size() != ids.size()) return S::前提已变化;
+            for (const auto& x : bytes.节点组) {
+                if (!x.快照) return S::前提已变化;
+                p.push_back(*x.快照);
+            }
+        }
+        auto d = 解码概念(K);
+        const auto check = 全局基础数据集.核验联合节点预期(p);
+        if (check == 基础节点组追加状态::资源失败) return S::资源失败;
+        if (check != 基础节点组追加状态::已完成) return S::前提已变化;
+        定义 = std::move(d);
+        保护 = std::move(p);
+        return S::已完成;
+    } catch (const std::bad_alloc&) { return S::资源失败; }
+    catch (...) { return S::内部不一致; }
+}
+
 新因果共同抽象结果 新_因果类::获取概念因果(稳定编码 因果编码) const noexcept
 {
     try
@@ -2146,6 +2195,253 @@ bool 新_因果类::初始化() noexcept
     if (!动作)
         return 新因果处理结果{新因果操作状态::动作证据不存在};
     return 处理发生(发生, 新因果形成来源::外部动作动态反向, 动作);
+}
+
+特征概念规则状态 新_因果类::判断当前世界具体因果成员保护(
+    稳定编码 世界,稳定编码 K,bool& 成员,std::vector<基础联合节点快照>& 保护) const noexcept {
+    using S = 特征概念规则状态;
+    using B = 基础结构操作状态;
+    try {
+        if (!有效(世界) || !有效(K)) return S::入口拒绝;
+        if (!场景服务_) return S::读取接口未装配;
+        // 遵循领域锁顺序：完整场景读口返回后再读具体因果。
+        auto scope = 场景服务_->读取指定场景范围保护(世界);
+        using R = 新场景范围成员读取状态;
+        switch (scope.范围.状态) {
+        case R::已完成: break;
+        case R::读取已变化: return S::前提已变化;
+        case R::资源失败: return S::资源失败;
+        case R::不属本树: case R::起点不可读: return S::材料类型不相容;
+        default: return S::内部不一致;
+        }
+        if (scope.范围.根场景节点 != 世界) return S::规则不支持;
+        if (scope.完整保护.empty()) return S::内部不一致;
+        std::lock_guard 锁(新因果互斥);
+        if (!结构仍存在()) return S::读取接口未装配;
+        if (节点类型为(K,概念因果节点类型)) return S::规则不支持;
+        if (!节点类型为(K,因果节点类型) || !在因果根下(K)) return S::材料类型不相容;
+        const auto 发生 = 读取可选节点字段(K,发生场景字段);
+        if (!发生) return S::内部不一致;
+        std::set<稳定编码> ids{K,新因果信息图根节点,因果节点类型,节点类型字段,发生场景字段};
+        if (有效(*发生)) ids.insert(*发生);
+        auto joint = 全局基础数据集.查询节点组完整结构({ids.begin(),ids.end()});
+        if (joint.状态 != B::已完成) return joint.状态 == B::资源失败 ? S::资源失败 : S::内部不一致;
+        if (joint.节点组.size() != ids.size()) return S::内部不一致;
+        auto proof = std::move(scope.完整保护);
+        for (auto& item : joint.节点组) {
+            if (!item.快照) return S::前提已变化;
+            const auto 此节点 = std::ranges::find_if(proof,[&](const auto& p) {
+                return p.结构.节点.编码 == item.查询节点;
+            });
+            if (此节点 == proof.end()) {
+                proof.push_back(std::move(*item.快照));
+            } else {
+                const auto& p = *此节点;
+                const auto& q = *item.快照;
+                if (p.结构.节点 != q.结构.节点 || p.结构.字段组 != q.结构.字段组
+                    || p.入向字段组 != q.入向字段组 || p.入向外部关系组 != q.入向外部关系组
+                    || p.出向外部关系组 != q.出向外部关系组) return S::前提已变化;
+            }
+        }
+        if (!节点类型为(K,因果节点类型) || !在因果根下(K)
+            || 读取可选节点字段(K,发生场景字段) != 发生) return S::前提已变化;
+        const auto check = 全局基础数据集.核验联合节点预期(proof);
+        if (check == 基础节点组追加状态::资源失败) return S::资源失败;
+        if (check != 基础节点组追加状态::已完成) return S::前提已变化;
+        保护 = std::move(proof);
+        // 缺少原始场景不等于已知不在该世界。
+        if (!有效(*发生)) return S::值不存在;
+        成员 = std::ranges::find(scope.范围.场景成员组,*发生,&新场景范围成员项::场景节点)
+            != scope.范围.场景成员组.end();
+        return S::已完成;
+    } catch (const std::bad_alloc&) { return S::资源失败; }
+    catch (...) { return S::内部不一致; }
+}
+
+特征概念规则状态 新_因果类::读取具体因果动作保护(
+    稳定编码 k,std::optional<新因果动作定义>& 动作,
+    std::vector<基础联合节点快照>& 保护,std::optional<稳定编码>* 动作定义身份) const noexcept {
+    using S = 特征概念规则状态;
+    using B = 基础结构操作状态;
+    try {
+        if (!有效(k)) return S::入口拒绝;
+        std::lock_guard 锁(新因果互斥);
+        if (!结构仍存在()) return S::读取接口未装配;
+        if (!节点类型为(k,因果节点类型) || !在因果根下(k)) return S::材料类型不相容;
+        const auto rule = 读取因果信息(k);
+        if (!rule) return S::内部不一致;
+        bool complete = false;
+        const auto rows = 读取多节点字段(k,因果动作字段,complete);
+        if (!complete || rows.size() != (rule->定义.动作 ? 1u : 0u)) return S::内部不一致;
+        std::set<稳定编码> ids{k,新因果信息图根节点,因果节点类型,节点类型字段,
+            因果类型字段,因果动作字段,动作触发方式字段};
+        if (const auto& a = rule->定义.动作) {
+            ids.insert({rows.front(),a->动作概念节点,a->执行主体存在节点,动作概念字段});
+            if (a->作用部位存在节点) ids.insert(*a->作用部位存在节点);
+            if (a->作用对象存在节点) ids.insert(*a->作用对象存在节点);
+            if (a->本能方法节点) ids.insert(*a->本能方法节点);
+            if (a->作用对象任务虚拟存在) {
+                const auto& ref = *a->作用对象任务虚拟存在;
+                ids.insert({ref.任务节点,ref.虚拟存在节点,ref.状态特征节点});
+            }
+            if (a->作用对象方法虚拟存在) {
+                const auto& ref = *a->作用对象方法虚拟存在;
+                ids.insert({ref.方法节点,ref.虚拟存在节点,ref.启用特征节点});
+            }
+        }
+        auto batch = 全局基础数据集.查询节点组完整结构(std::vector<稳定编码>(ids.begin(),ids.end()));
+        if (batch.状态 != B::已完成) return batch.状态 == B::资源失败 ? S::资源失败 : S::内部不一致;
+        if (batch.节点组.size() != ids.size()) return S::内部不一致;
+        std::vector<基础联合节点快照> proof;
+        for (auto& item : batch.节点组) {
+            if (!item.快照) return S::前提已变化;
+            proof.push_back(std::move(*item.快照));
+        }
+        if (读取因果信息(k) != rule) return S::前提已变化;
+        const auto check = 全局基础数据集.核验联合节点预期(proof);
+        if (check == 基础节点组追加状态::资源失败) return S::资源失败;
+        if (check != 基础节点组追加状态::已完成) return S::前提已变化;
+        动作 = rule->定义.动作;
+        if (动作定义身份) *动作定义身份 = rows.empty() ? std::nullopt : std::optional{rows.front()};
+        保护 = std::move(proof);
+        return S::已完成;
+    } catch (const std::bad_alloc&) { return S::资源失败; }
+    catch (...) { return S::内部不一致; }
+}
+
+特征概念规则状态 新_因果类::读取具体因果形成来源保护(
+    稳定编码 K,std::vector<新因果形成来源>& 来源组,std::optional<稳定编码>& 场景,
+    std::vector<基础联合节点快照>& 保护) const noexcept {
+    using S = 特征概念规则状态;
+    using B = 基础结构操作状态;
+    try {
+        if (!有效(K)) return S::入口拒绝;
+        std::lock_guard 锁(新因果互斥);
+        if (!结构仍存在()) return S::读取接口未装配;
+        if (!节点类型为(K,因果节点类型) || !在因果根下(K)) return S::材料类型不相容;
+        const auto r = 读取因果信息(K);
+        if (!r || r->节点 != K || r->形成来源组.empty()) return S::内部不一致;
+        std::set<稳定编码> ids{K,新因果信息图根节点,因果节点类型,节点类型字段,因果形成来源字段,发生场景字段};
+        if (r->发生场景节点) ids.insert(*r->发生场景节点);
+        const auto batch = 全局基础数据集.查询节点组完整结构({ids.begin(),ids.end()});
+        if (batch.状态 != B::已完成) return batch.状态 == B::资源失败 ? S::资源失败 : S::内部不一致;
+        if (batch.节点组.size() != ids.size()) return S::内部不一致;
+        std::vector<基础联合节点快照> p;
+        for (const auto& x : batch.节点组) {
+            if (!x.快照) return S::前提已变化;
+            p.push_back(*x.快照);
+        }
+        if (读取因果信息(K) != r) return S::前提已变化;
+        const auto check = 全局基础数据集.核验联合节点预期(p);
+        if (check == 基础节点组追加状态::资源失败) return S::资源失败;
+        if (check != 基础节点组追加状态::已完成) return S::前提已变化;
+        来源组 = r->形成来源组;
+        场景 = r->发生场景节点;
+        保护 = std::move(p);
+        return S::已完成;
+    } catch (const std::bad_alloc&) { return S::资源失败; }
+    catch (...) { return S::内部不一致; }
+}
+
+特征概念规则状态 新_因果类::读取具体因果已计数发生保护(
+    稳定编码 k,std::vector<稳定编码>& 发生组,std::vector<基础联合节点快照>& 保护) const noexcept {
+    using S = 特征概念规则状态;
+    using B = 基础结构操作状态;
+    try {
+        if (!有效(k)) return S::入口拒绝;
+        std::lock_guard 锁(新因果互斥);
+        if (!结构仍存在()) return S::读取接口未装配;
+        if (!节点类型为(k,因果节点类型) || !在因果根下(k)) return S::材料类型不相容;
+        const auto r = 读取因果信息(k);
+        if (!r) return S::内部不一致;
+        std::set<稳定编码> ids{k,新因果信息图根节点,因果节点类型,节点类型字段,因果已计数发生字段};
+        ids.insert(r->已计数发生身份组.begin(),r->已计数发生身份组.end());
+        auto result = 全局基础数据集.查询节点组完整结构({ids.begin(),ids.end()});
+        if (result.状态 != B::已完成) return result.状态 == B::资源失败 ? S::资源失败 : S::内部不一致;
+        if (result.节点组.size() != ids.size()) return S::内部不一致;
+        std::vector<基础联合节点快照> proof;
+        for (auto& i : result.节点组) {
+            if (!i.快照) return S::前提已变化;
+            proof.push_back(std::move(*i.快照));
+        }
+        if (读取因果信息(k) != r) return S::前提已变化;
+        const auto check = 全局基础数据集.核验联合节点预期(proof);
+        if (check == 基础节点组追加状态::资源失败) return S::资源失败;
+        if (check != 基础节点组追加状态::已完成) return S::前提已变化;
+        发生组 = r->已计数发生身份组;
+        保护 = std::move(proof);
+        return S::已完成;
+    } catch (const std::bad_alloc&) { return S::资源失败; }
+    catch (...) { return S::内部不一致; }
+}
+
+特征概念规则状态 新_因果类::判断具体因果模式保护(
+    稳定编码 k,稳定编码 sample,具体因果模式角色 role,bool& 匹配,
+    std::vector<基础联合节点快照>& 保护) const noexcept {
+    using S = 特征概念规则状态;
+    using B = 基础结构操作状态;
+    try {
+        匹配 = false;
+        if (!有效(k) || !有效(sample)) return S::入口拒绝;
+        std::lock_guard 锁(新因果互斥);
+        if (!结构仍存在()) return S::读取接口未装配;
+        if (!节点类型为(k,因果节点类型) || !在因果根下(k)) return S::材料类型不相容;
+        const auto actual = 读取因果信息(k);
+        if (!actual) return S::内部不一致;
+        using R = 具体因果模式角色;
+        const bool dynamic = role == R::条件动态;
+        const bool result = role == R::结果状态;
+        const auto projected = dynamic ? std::nullopt : 从状态形成模式(状态服务_,sample);
+        const auto projectedDyn = dynamic ? 从动态形成模式(动态服务_,sample) : std::nullopt;
+        if (dynamic && !projectedDyn) return S::材料类型不相容;
+        if (!dynamic && !projected) return 状态服务_.获取状态(sample) ? S::值不存在 : S::材料类型不相容;
+        // 模式按正式对象、概念和值判断，不拿当前样本节点身份充当模式。
+        const auto field = dynamic ? 因果条件动态字段 : result ? 因果结果状态字段 : 因果条件状态字段;
+        bool complete = false;
+        const auto rows = 读取多节点字段(k,field,complete);
+        if (!complete) return S::内部不一致;
+        std::set<稳定编码> ids{k,sample,新因果信息图根节点,因果节点类型,节点类型字段,
+            因果类型字段,field};
+        if (dynamic) {
+            ids.insert({动态模式主题字段,动态模式概念字段,projectedDyn->主题存在节点,projectedDyn->动态概念节点});
+            for (const auto item : rows) {
+                const auto mode = 读动态模式(item);
+                if (!mode) return S::内部不一致;
+                ids.insert({item,mode->主题存在节点,mode->动态概念节点});
+            }
+        } else {
+            ids.insert({状态模式存在字段,状态模式特征类型字段,状态模式准确值字段,
+                projected->被描述存在节点,projected->特征类型概念节点});
+            if (const auto* id = std::get_if<稳定编码>(&projected->准确值)) ids.insert(*id);
+            for (const auto item : rows) {
+                const auto mode = 读状态模式(item);
+                if (!mode) return S::内部不一致;
+                ids.insert({item,mode->被描述存在节点,mode->特征类型概念节点});
+                if (const auto* id = std::get_if<稳定编码>(&mode->准确值)) ids.insert(*id);
+            }
+        }
+        auto batch = 全局基础数据集.查询节点组完整结构(std::vector<稳定编码>(ids.begin(),ids.end()));
+        if (batch.状态 != B::已完成) return batch.状态 == B::资源失败 ? S::资源失败 : S::内部不一致;
+        if (batch.节点组.size() != ids.size()) return S::内部不一致;
+        std::vector<基础联合节点快照> proof;
+        for (auto& item : batch.节点组) {
+            if (!item.快照) return S::前提已变化;
+            proof.push_back(std::move(*item.快照));
+        }
+        if (读取因果信息(k) != actual || (dynamic
+            ? 从动态形成模式(动态服务_,sample) != projectedDyn
+            : 从状态形成模式(状态服务_,sample) != projected)) return S::前提已变化;
+        const auto check = 全局基础数据集.核验联合节点预期(proof);
+        if (check == 基础节点组追加状态::资源失败) return S::资源失败;
+        if (check != 基础节点组追加状态::已完成) return S::前提已变化;
+        const auto& def = actual->定义;
+        匹配 = dynamic ? std::ranges::find(def.条件动态组,*projectedDyn) != def.条件动态组.end()
+            : result ? def.结果状态 == *projected
+            : std::ranges::find(def.条件状态组,*projected) != def.条件状态组.end();
+        保护 = std::move(proof);
+        return S::已完成;
+    } catch (const std::bad_alloc&) { return S::资源失败; }
+    catch (...) { return S::内部不一致; }
 }
 
 std::optional<新因果信息> 新_因果类::获取因果(稳定编码 因果节点) const noexcept
@@ -3376,6 +3672,77 @@ std::optional<新关系先天因果信息> 新_因果类::读取关系先天因�
     auto 局部结果=关系先天解码(局部节点,&批次);const auto 局部元数据=读取规则元数据(局部结果.定义,&批次);
     核验关系元数据外部引用(局部元数据.材料,存在概念服务_,特征概念服务_,场景服务_,存在服务_,状态服务_,动态服务_);核验关系动作(局部结果.定义,局部元数据,动态概念服务_);return 局部结果;
 }
+特征概念规则状态 新_因果类::读取关系先天定义保护(
+    稳定编码 K,std::optional<新关系先天因果信息>& 信息,std::vector<基础联合节点快照>& 保护) const noexcept {
+    using namespace 关系先天存储;
+    using S = 特征概念规则状态;
+    using B = 基础结构操作状态;
+    try {
+        if (!有效(K)) return S::入口拒绝;
+        std::lock_guard 锁(新因果互斥);
+        if (!结构仍存在() || !已登记()) return S::读取接口未装配;
+        auto 根 = 先天快照(新因果信息图根节点);
+        const auto 登记 = 先天引用组(根,取(键::规则列表));
+        if (std::ranges::find(登记,K) == 登记.end()) return S::材料类型不相容;
+        auto 起点 = 先天快照(K);
+        const auto 条件 = 先天引用组(起点,取(键::条件成员));
+        std::set<稳定编码> ids(条件.begin(),条件.end());
+        ids.insert(先天引用(起点,取(键::结果引用)));
+        ids.insert(取(键::规则列表));
+        ids.insert(取(键::条件成员));
+        ids.insert(取(键::结果引用));
+        const auto 规则概念 = 先天引用(起点,取(键::规则概念));
+        const auto 规则快照 = 先天快照(规则概念);
+        const auto 所属元数据 = 先天引用(规则快照,取(键::所属元数据));
+        ids.insert(所属元数据);
+        ids.insert(取(键::所属元数据));
+        if (ids.contains(规则概念) || ids.contains(K) || ids.contains(新因果信息图根节点)) return S::内部不一致;
+        const auto child = 全局基础数据集.查询节点组完整结构({ids.begin(),ids.end()});
+        if (child.状态 == B::资源失败) return S::资源失败;
+        if (child.状态 != B::已完成 || child.节点组.size() != ids.size()) return S::前提已变化;
+        std::vector<基础联合节点快照> p;
+        p.push_back(std::move(根));
+        p.push_back(std::move(起点));
+        p.push_back(规则快照);
+        std::set<稳定编码> 外围;
+        const auto 加引用 = [&](const auto& s,std::initializer_list<稳定编码> names) {
+            for (const auto& f : s.结构.字段组) {
+                if (std::ranges::find(names,f.字段节点) == names.end()) continue;
+                if (const auto* v = std::get_if<稳定编码>(&f.内容); v && 有效(*v)) 外围.insert(*v);
+            }
+        };
+        加引用(p[1],{取(键::治理定义),取(键::作用范围),取(键::动作),取(键::范围引用)});
+        for (const auto& n : child.节点组) {
+            if (!n.快照) return S::前提已变化;
+            if (std::ranges::find(条件,n.查询节点) != 条件.end())
+                加引用(*n.快照,{取(键::关系),取(键::概念参数)});
+            if (n.查询节点 == 先天引用(p[1],取(键::结果引用)))
+                加引用(*n.快照,{取(键::结果特征),取(键::结果范围),取(键::关系)});
+            p.push_back(*n.快照);
+        }
+        for (const auto& snap : p) 外围.erase(snap.结构.节点.编码);
+        if (!外围.empty()) {
+            const auto 端点 = 全局基础数据集.查询节点组完整结构({外围.begin(),外围.end()});
+            if (端点.状态 == B::资源失败) return S::资源失败;
+            if (端点.状态 != B::已完成 || 端点.节点组.size() != 外围.size()) return S::前提已变化;
+            for (const auto& n : 端点.节点组) {
+                if (!n.快照) return S::前提已变化;
+                p.push_back(*n.快照);
+            }
+        }
+        auto result = 读取关系先天因果(K);
+        if (!result || result->节点 != K || result->定义.全部条件.size() != 条件.size())
+            return S::前提已变化;
+        const auto check = 全局基础数据集.核验联合节点预期(p);
+        if (check == 基础节点组追加状态::资源失败) return S::资源失败;
+        if (check != 基础节点组追加状态::已完成) return S::前提已变化;
+        保护 = std::move(p);
+        信息 = std::move(result);
+        return S::已完成;
+    } catch (const std::bad_alloc&) { return S::资源失败; }
+    catch (...) { return S::内部不一致; }
+}
+
 std::vector<新关系先天因果信息> 新_因果类::查询关系先天结果(稳定编码 局部投影特征类型,std::optional<新关系先天结果种类> 种类) const {
     using namespace 关系先天存储;std::lock_guard 锁(新因果互斥);if(!已登记())return {};核验已登记架构();
     要求(结构仍存在()&&特征概念服务_&&特征概念服务_->获取特征概念(局部投影特征类型),"relation innate query FT unavailable");

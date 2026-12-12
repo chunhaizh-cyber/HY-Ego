@@ -42,6 +42,23 @@ struct 正式含义模式视图 final {
     bool 有界句组理解 = false;
     bool 仅因果父槽 = false;
 };
+// 临时投影，正式归属由现有模板和先天登记读据决定。
+class 关系概念类;
+struct 正式句式句型对应项 final {
+    稳定编码 模式,关系,句型;
+    std::vector<std::size_t> 有序路径;
+    std::int64_t 内容编号;
+    新表达用途 用途;
+    std::vector<std::pair<std::int64_t,std::string>> 局部槽位;
+    friend bool operator==(const 正式句式句型对应项&,const 正式句式句型对应项&)=default;
+};
+struct 正式句式句型对应结果 final {
+    统一关系状态 状态;
+    std::vector<正式句式句型对应项> 项组;
+    std::vector<基础联合节点快照> 句型读据;
+};
+正式句式句型对应结果 投影正式句式句型对应(const 正式含义模式视图&,const 关系概念类&,
+    std::stop_token = {});
 表达模式匹配结果 匹配正式含义模式(std::string_view, const 正式含义模式视图&,
     bool 忽略横向间隔, std::stop_token);
 struct 正式含义文本候选 final {

@@ -20,6 +20,7 @@ public:
     bool 装配方法读取(const 新方法治理对象读取接口&) noexcept;
     bool 初始化() noexcept;
     std::optional<稳定编码> 获取根场景() const noexcept;
+    const 新_场景类& 治理场景读取服务() const noexcept { return 治理场景_; }
     新方法治理场景发布结果 发布新方法治理场景组(
         const std::vector<新方法虚拟存在引用>&, const 基础封存追加片段&,
         新特征I64更新准备* 联动特征准备 = nullptr) noexcept override;

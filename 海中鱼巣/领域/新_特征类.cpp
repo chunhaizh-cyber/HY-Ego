@@ -5470,6 +5470,26 @@ private:
     }
 }
 
+特征概念定义保护结果 新_特征类::读取关系特征概念定义保护(稳定编码 FC) const noexcept {
+    return 特征概念服务_.读取特征概念定义保护(FC);
+}
+基础结构操作状态 新_特征类::读取关系正式单位保护(
+    稳定编码 单位,std::vector<基础联合节点快照>& 保护) const noexcept {
+    using S = 基础结构操作状态;
+    try {
+        const auto 先天 = 单位服务_.获取先天单位();
+        if (!先天 || (单位 != 先天->毫米 && 单位 != 先天->摄氏度)) return S::入口拒绝;
+        const auto r = 全局基础数据集.查询节点组完整结构({单位});
+        if (r.状态 != S::已完成) return r.状态;
+        if (r.节点组.size() != 1 || r.节点组.front().查询节点 != 单位 || !r.节点组.front().快照)
+            return S::节点不存在;
+        保护 = {*r.节点组.front().快照};
+        return S::已完成;
+    } catch (const std::bad_alloc&) { return S::资源失败; }
+    catch (const std::length_error&) { return S::资源失败; }
+    catch (...) { return S::内部不一致; }
+}
+
 新特征完整读取结果 新_特征类::读取特征完整保护(稳定编码 F) const noexcept {
     using S = 新特征完整读取状态;
     try {

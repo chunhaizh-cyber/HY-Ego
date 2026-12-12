@@ -53,7 +53,7 @@ public:
     // 把世界根挂到全局根下并写入其所属世界类型；同类型同根为无变化。
     static 全局根操作状态 挂接世界根(世界类型登记键 键, 稳定编码 世界根) noexcept;
     static std::optional<稳定编码> 查询世界根(世界类型登记键 键) noexcept;
-    static 全局根读回结果 完整读回() noexcept;
+    static 全局根读回结果 完整读回(std::vector<基础联合节点快照>* 保护 = nullptr) noexcept;
 };
 
 } // namespace 海中鱼巣

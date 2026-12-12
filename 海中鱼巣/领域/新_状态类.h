@@ -123,6 +123,11 @@ struct 新状态计数准备结果 final {
     std::optional<新状态计数准备> 准备;
 };
 
+struct 新状态关系完整读取 final {
+    基础结构操作状态 状态 = 基础结构操作状态::入口拒绝;
+    std::optional<新状态信息> 信息;
+    std::vector<基础联合节点快照> 保护;
+};
 class 新_状态类 final {
 public:
     explicit 新_状态类(新_特征类& 特征服务) noexcept;
@@ -131,6 +136,7 @@ public:
     std::optional<新状态信息> 获取状态(
         稳定编码 状态节点) const noexcept;
     bool 是状态节点(稳定编码 节点) const noexcept;
+    新状态关系完整读取 读取状态关系字段保护(稳定编码) const noexcept;
 
     std::vector<稳定编码> 按存在查询状态(
         稳定编码 被描述存在节点) const noexcept;

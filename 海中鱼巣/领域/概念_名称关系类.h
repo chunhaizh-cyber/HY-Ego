@@ -250,6 +250,8 @@ public:
         const std::function<bool()>& 停止 = {}) const;
     新名称快照发现结果 从词条快照发现名称(const 基础联合节点快照&) const;
     新名称快照解码结果 解码名称快照(const 基础联合节点快照&) const;
+    概念名称关系查询状态 判断名称候选关系保护(稳定编码 概念, 稳定编码 词条, bool 指代, bool& 匹配,
+        std::vector<基础联合节点快照>&) const noexcept;
     bool 是概念名称关系节点(稳定编码 节点) const noexcept;
     std::vector<新词条当前概念候选> 读取词条当前归类候选(稳定编码) const;
 

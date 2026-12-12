@@ -165,9 +165,18 @@ public:
 
     std::optional<动态概念信息> 获取动态概念(
         稳定编码 概念节点) const noexcept;
+    std::optional<稳定编码> 读取状态变化项身份(稳定编码,std::size_t) const noexcept;
+    std::optional<稳定编码> 读取动态二次特征项身份(稳定编码,std::int64_t,稳定编码) const noexcept;
+    基础结构操作状态 读取动态二次特征项保护(稳定编码,稳定编码&,动态概念特征项&,
+        std::vector<基础联合节点快照>&) const noexcept;
+    基础结构操作状态 读取动态定义项保护(稳定编码,动态概念状态项&,
+        std::vector<基础联合节点快照>&,稳定编码* 所属定义 = nullptr,
+        std::size_t* 逻辑顺位 = nullptr) const noexcept;
     bool 是动态概念节点(稳定编码 节点) const noexcept;
     bool 是实例动态概念节点(稳定编码 节点) const noexcept;
     bool 是聚合动态概念节点(稳定编码 节点) const noexcept;
+    基础节点组追加状态 判断登记上位动态概念保护(稳定编码 下,稳定编码 上,bool&,
+        std::vector<基础联合节点快照>&) const noexcept;
     std::vector<稳定编码> 查询上位动态概念(
         稳定编码 概念节点) const noexcept;
     std::vector<稳定编码> 查询下位动态概念(

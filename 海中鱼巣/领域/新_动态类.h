@@ -177,6 +177,12 @@ struct 新动态动作来源查询结果 final {
     std::optional<新动态信息> 动作;
 };
 
+struct 新动态关系读取 final {
+    基础结构操作状态 状态 = 基础结构操作状态::入口拒绝;
+    std::optional<新动态信息> 信息;
+    std::vector<基础联合节点快照> 保护;
+    bool 前提已变化 = false;
+};
 struct 新动态建立结果 final {
     新动态操作状态 状态 = 新动态操作状态::入口拒绝;
     std::optional<稳定编码> 动态节点;
@@ -277,6 +283,30 @@ public:
 
     std::optional<新动态信息> 获取动态(
         稳定编码 动态节点) const noexcept;
+    新动态关系读取 读取原子动态关系保护(稳定编码) const noexcept;
+    特征概念规则状态 判断复合动态时差保护(稳定编码,稳定编码,稳定编码,std::int64_t,
+        bool&,std::vector<基础联合节点快照>&) const noexcept;
+    特征概念规则状态 判断复合动态成员保护(稳定编码,稳定编码,bool&,
+        std::vector<基础联合节点快照>&) const noexcept;
+    特征概念规则状态 判断治理动作定义保护(稳定编码,稳定编码,bool&,
+        std::vector<基础联合节点快照>&) const noexcept;
+    特征概念规则状态 判断动作冻结能力保护(稳定编码,稳定编码,std::optional<bool>&,
+        std::vector<基础联合节点快照>&) const noexcept;
+    特征概念规则状态 读取治理动作来源保护(稳定编码,稳定编码&,新动作目标种类&,
+        std::vector<基础联合节点快照>&) const noexcept;
+    特征概念规则状态 读取动作身份字段保护(稳定编码,新动态信息&,
+        std::vector<基础联合节点快照>&) const noexcept;
+    特征概念规则状态 判断动作结果关系保护(稳定编码,稳定编码,新动作结果关系类型,
+        bool&,std::vector<基础联合节点快照>&) const noexcept;
+    基础结构操作状态 核动态概念关系身份保护(稳定编码,std::vector<基础联合节点快照>&) const noexcept;
+    动作概念定义保护结果 读取动作概念关系定义保护(稳定编码) const noexcept;
+    基础结构操作状态 读取动态二次特征项保护(稳定编码,稳定编码&,动态概念特征项&,
+        std::vector<基础联合节点快照>&) const noexcept;
+    基础结构操作状态 读取动态定义项保护(稳定编码,动态概念状态项&,
+        std::vector<基础联合节点快照>&,稳定编码* 所属定义 = nullptr,
+        std::size_t* 逻辑顺位 = nullptr) const noexcept;
+    基础节点组追加状态 判断登记上位动态概念保护(稳定编码,稳定编码,bool&,
+        std::vector<基础联合节点快照>&) const noexcept;
     新动态动作来源查询结果 按来源查询动作(
         稳定编码 来源节点) const noexcept;
     bool 是动态节点(稳定编码 节点) const noexcept;

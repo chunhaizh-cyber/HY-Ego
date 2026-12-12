@@ -4581,6 +4581,11 @@ bool 新_方法类::初始化() noexcept {
 }
 
 std::vector<新缺失方法信息> 新_方法类::查询缺失方法列表() const noexcept {
+    return 查询缺失方法列表内部({},nullptr);
+}
+
+std::vector<新缺失方法信息> 新_方法类::查询缺失方法列表内部(稳定编码 指定,
+    std::vector<基础联合节点快照>* 保护) const noexcept {
     try {
         std::lock_guard 锁(新方法互斥);
         if (!结构仍存在() || !有效(缺失方法列表节点))
@@ -4598,6 +4603,7 @@ std::vector<新缺失方法信息> 新_方法类::查询缺失方法列表() con
             if (!项.快照) throw std::runtime_error("missing-method snapshot absent");
             const auto& s = *项.快照;
             const auto n = s.结构.节点.编码;
+            if (保护 && (n == 指定 || n == 缺失方法列表节点)) 保护->push_back(s);
             if (n == 缺失方法列表节点) {
                 std::vector<稳定编码> 当前;
                 for (const auto& f : s.结构.字段组) {
@@ -4657,6 +4663,26 @@ std::vector<新缺失方法信息> 新_方法类::查询缺失方法列表() con
     } catch (...) {
         工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"读取缺失方法列表", L"列表或方法头结构损坏，不得作为空列表继续筹办。");
     }
+}
+
+新_方法类::方法谱系判断状态 新_方法类::读取缺失方法来源保护(
+    稳定编码 n,std::optional<新缺失方法信息>& 信息,std::vector<基础联合节点快照>& 保护) const noexcept {
+    using S = 方法谱系判断状态;
+    try {
+        if (!有效(n)) return S::入口拒绝;
+        std::lock_guard 锁(新方法互斥);
+        if (!有效(缺失方法列表节点)) return S::依赖未就绪;
+        if (!结构仍存在()) return S::结构不一致;
+        std::vector<基础联合节点快照> p;
+        const auto 全部 = 查询缺失方法列表内部(n,&p);
+        const auto i = std::ranges::find(全部,n,&新缺失方法信息::方法头节点);
+        if (i == 全部.end()) return S::错型;
+        if (p.size() != 2) return S::结构不一致;
+        信息 = *i;
+        保护 = std::move(p);
+        return S::成立;
+    } catch (const std::bad_alloc&) { return S::资源失败; }
+    catch (...) { return S::结构不一致; }
 }
 
 std::optional<新缺失方法信息> 新_方法类::读取缺失方法(稳定编码 方法头节点) const noexcept {
@@ -6586,6 +6612,291 @@ std::optional<新方法信息> 新_方法类::获取方法(
         catch (...) {
             return std::nullopt;
         }
+    }
+}
+
+新_方法类::执行结构读取结果 新_方法类::读取抽象方法配对保护(稳定编码 配对) const noexcept {
+    using S = 执行结构读取状态;
+    try {
+        if (!有效(配对)) return {S::入口拒绝};
+        std::lock_guard 锁(新方法互斥);
+        if (!结构已分配()) return {S::尚未初始化};
+        if (!结构仍存在()) return {S::前提已变化};
+        if (!节点类型为(配对,条件结果配对节点类型)) return {S::方法不存在};
+        const auto 归属组 = 全局基础数据集.查询目标字段(配对,方法条件结果字段);
+        if (归属组.size() != 1 || !方法属于根(归属组.front().所属节点)) return {S::前提已变化};
+        const auto M = 归属组.front().所属节点;
+        auto r = 读取方法执行结构闭包({M});
+        if (r.状态 != S::已读取) return r;
+        const auto i = std::ranges::find(r.方法组,M,&新方法信息::节点);
+        if (i == r.方法组.end() || r.完整保护组.empty() ||
+            std::ranges::find(i->条件结果组,配对,&新方法条件结果信息::配对节点) == i->条件结果组.end())
+            return {S::前提已变化};
+        return r;
+    } catch (...) {
+        return {S::前提已变化};
+    }
+}
+
+新_方法类::配对项保护读取结果 新_方法类::读取抽象方法配对项保护(
+    稳定编码 身份, bool 取条件, bool 按项) const noexcept {
+    using S = 执行结构读取状态;
+    try {
+        if (!有效(身份)) return {S::入口拒绝};
+        std::lock_guard 锁(新方法互斥);
+        if (!结构已分配()) return {S::尚未初始化};
+        if (!结构仍存在()) return {S::前提已变化};
+        const auto 列表字段 = 取条件 ? 条件项字段 : 结果项字段;
+        const auto 所属字段 = 取条件 ? 配对条件字段 : 配对结果字段;
+        const auto 项型 = 取条件 ? 条件项节点类型 : 结果项节点类型;
+        auto 配对 = 身份;
+        if (按项) {
+            if (!节点类型为(身份,项型)) return {S::方法不存在};
+            const auto 一级 = 全局基础数据集.查询目标字段(身份,列表字段);
+            if (一级.empty()) return {S::方法不存在}; // 不把禁止结果项或独立声明当成配对项。
+            if (一级.size() != 1) return {S::前提已变化};
+            const auto 二级 = 全局基础数据集.查询目标字段(一级.front().所属节点,所属字段);
+            if (二级.empty()) return {S::方法不存在};
+            if (二级.size() != 1) return {S::前提已变化};
+            配对 = 二级.front().所属节点;
+        }
+        auto p = 读取抽象方法配对保护(配对);
+        if (p.状态 != S::已读取) return {p.状态};
+        if (p.根方法节点组.size() != 1) return {S::前提已变化};
+        const auto m = std::ranges::find(p.方法组,p.根方法节点组.front(),&新方法信息::节点);
+        if (m == p.方法组.end()) return {S::前提已变化};
+        const auto i = std::ranges::find(m->条件结果组,配对,&新方法条件结果信息::配对节点);
+        if (i == m->条件结果组.end()) return {S::前提已变化};
+        const auto 容器 = 取条件 ? i->条件节点 : i->结果节点;
+        auto 项 = 读取有序子节点(容器,列表字段,特征概念服务_);
+        const auto 数量 = 取条件 ? i->条件.条件项组.size() : i->结果.结果项组.size();
+        if (!项 || 项->size() != 数量 || (按项 && std::ranges::find(*项,身份) == 项->end()))
+            return {S::前提已变化};
+        for (const auto n : *项) {
+            if (!节点类型为(n,项型)) return {S::前提已变化};
+            const auto own = 全局基础数据集.查询目标字段(n,列表字段);
+            if (own.size() != 1 || own.front().所属节点 != 容器 ||
+                std::ranges::none_of(p.完整保护组,[&](const auto& s) { return s.结构.节点.编码 == n; }))
+                return {S::前提已变化};
+        }
+        if (全局基础数据集.核验联合节点预期(p.完整保护组) != 基础节点组追加状态::已完成)
+            return {S::前提已变化};
+        return {S::已读取,配对,std::move(*项),std::move(p.完整保护组)};
+    } catch (...) {
+        return {S::前提已变化};
+    }
+}
+
+新_方法类::模拟输入方案保护读取结果 新_方法类::读取模拟输入方案保护(稳定编码 身份,bool 按方案) const noexcept {
+    using S = 执行结构读取状态;
+    try {
+        if (!有效(身份)) return {S::入口拒绝};
+        std::lock_guard 锁(新方法互斥);
+        if (!结构已分配()) return {S::尚未初始化};
+        if (!结构仍存在()) return {S::前提已变化};
+        auto M = 身份;
+        if (按方案) {
+            if (!节点类型为(身份,模拟输入方案节点类型)) return {S::方法不存在};
+            const auto Vm = 读取唯一节点字段(身份,初始声明所属字段);
+            const auto 方法 = Vm ? 读取唯一节点字段(*Vm,虚拟存在所属方法字段) : std::nullopt;
+            if (!方法 || !方法属于根(*方法)) return {S::前提已变化};
+            M = *方法;
+        }
+        auto p = 读取方法执行结构闭包({M});
+        if (p.状态 != S::已读取) return {p.状态};
+        const auto m = std::ranges::find(p.方法组,M,&新方法信息::节点);
+        if (m == p.方法组.end() || p.完整保护组.empty()) return {S::前提已变化};
+        const auto Vm = m->方法虚拟存在节点;
+        const auto plans = 读取有序子节点(Vm,模拟输入方案字段,特征概念服务_);
+        if (!plans || plans->size() != m->初始模拟输入方案组.size()) return {S::前提已变化};
+        const auto 有证 = [&](稳定编码 n) {
+            return std::ranges::any_of(p.完整保护组,[&](const auto& s) { return s.结构.节点.编码 == n; });
+        };
+        if (!有证(Vm)) return {S::前提已变化};
+        std::vector<std::pair<稳定编码,新方法模拟输入方案定义>> 方案;
+        for (std::size_t i=0; i<plans->size(); ++i) {
+            const auto P = (*plans)[i];
+            const auto owners = 全局基础数据集.查询目标字段(P,模拟输入方案字段);
+            if (!有证(P) || !节点类型为(P,模拟输入方案节点类型) || owners.size()!=1
+                || owners.front().所属节点 != Vm || 读取唯一节点字段(P,初始声明所属字段) != std::optional{Vm}
+                || m->初始模拟输入方案组[i].顺序 != i) return {S::前提已变化};
+            const auto items = 读取有序子节点(P,模拟消息输入字段,特征概念服务_);
+            if (!items || items->size() != m->初始模拟输入方案组[i].消息组.size()
+                || !std::ranges::all_of(*items,有证)) return {S::前提已变化};
+            for (const auto n : *items) {
+                const auto in = 全局基础数据集.查询目标字段(n,模拟消息输入字段);
+                if (in.size()!=1 || in.front().所属节点!=P) return {S::前提已变化};
+            }
+            方案.emplace_back(P,m->初始模拟输入方案组[i]);
+        }
+        if (按方案 && std::ranges::none_of(方案,[&](const auto& x){return x.first==身份;}))
+            return {S::前提已变化};
+        if (全局基础数据集.核验联合节点预期(p.完整保护组) != 基础节点组追加状态::已完成)
+            return {S::前提已变化};
+        return {S::已读取,M,std::move(方案),std::move(p.完整保护组)};
+    } catch (...) { return {S::前提已变化}; }
+}
+
+新_方法类::分支条件项保护读取结果 新_方法类::读取分支条件项保护(稳定编码 身份,bool 按项) const noexcept {
+    using S = 执行结构读取状态;
+    try {
+        if (!有效(身份)) return {S::入口拒绝};
+        std::lock_guard 锁(新方法互斥);
+        if (!结构已分配()) return {S::尚未初始化};
+        if (!结构仍存在()) return {S::前提已变化};
+        auto B = 身份;
+        if (按项) {
+            if (!节点类型为(身份,条件项节点类型)) return {S::方法不存在};
+            const auto 条件 = 全局基础数据集.查询目标字段(身份,条件项字段);
+            if (条件.empty()) return {S::方法不存在};
+            if (条件.size() != 1) return {S::前提已变化};
+            const auto 被用 = 全局基础数据集.查询目标字段(条件.front().所属节点,分支条件字段);
+            if (被用.empty()) return {S::方法不存在};
+            if (被用.size() != 1) return {S::前提已变化};
+            B = 被用.front().所属节点;
+        }
+        if (!节点类型为(B,分支节点类型)) return {S::方法不存在};
+        const auto M = 读取唯一节点字段(B,分支所属方法字段);
+        const auto C = 读取唯一节点字段(B,分支条件字段);
+        if (!M || !C) return {S::前提已变化};
+        auto p = 读取方法执行结构闭包({*M});
+        if (p.状态 != S::已读取) return {p.状态};
+        const auto method = std::ranges::find(p.方法组,*M,&新方法信息::节点);
+        if (method == p.方法组.end()) return {S::前提已变化};
+        const auto b = std::ranges::find(method->执行分支组,B,&新方法执行分支信息::节点);
+        if (b == method->执行分支组.end()) return {S::前提已变化};
+        auto items = 读取有序子节点(*C,条件项字段,特征概念服务_);
+        if (!items || items->size() != b->定义.必要条件.条件项组.size()
+            || (按项 && std::ranges::find(*items,身份) == items->end())) return {S::前提已变化};
+        const auto 包含 = [&](稳定编码 n) {
+            return std::ranges::any_of(p.完整保护组,[&](const auto& s){return s.结构.节点.编码 == n;});
+        };
+        if (!包含(B) || !包含(*C)) return {S::前提已变化};
+        for (const auto n : *items) {
+            const auto own = 全局基础数据集.查询目标字段(n,条件项字段);
+            if (!节点类型为(n,条件项节点类型) || own.size() != 1 || own.front().所属节点 != *C || !包含(n))
+                return {S::前提已变化};
+        }
+        if (全局基础数据集.核验联合节点预期(p.完整保护组) != 基础节点组追加状态::已完成)
+            return {S::前提已变化};
+        return {S::已读取,*M,B,std::move(*items),std::move(p.完整保护组)};
+    } catch (...) { return {S::前提已变化}; }
+}
+
+新_方法类::执行结构读取结果 新_方法类::读取抽象方法步骤保护(稳定编码 步骤) const noexcept {
+    using S = 执行结构读取状态;
+    try {
+        if (!有效(步骤)) return {S::入口拒绝};
+        std::lock_guard 锁(新方法互斥);
+        if (!结构已分配()) return {S::尚未初始化};
+        if (!结构仍存在()) return {S::前提已变化};
+        if (!节点类型为(步骤,组合步骤节点类型)) return {S::方法不存在};
+        const auto 归属 = 全局基础数据集.查询目标字段(步骤,方法组合步骤字段);
+        if (归属.size() != 1) return {S::前提已变化};
+        const auto M = 归属.front().所属节点;
+        if (读取唯一节点字段(步骤,步骤所属组合方法字段) != std::optional{M} || !方法属于根(M))
+            return {S::前提已变化};
+        auto r = 读取方法执行结构闭包({M});
+        if (r.状态 != S::已读取) return r;
+        const auto i = std::ranges::find(r.方法组,M,&新方法信息::节点);
+        if (i == r.方法组.end() || r.完整保护组.empty() ||
+            std::ranges::find(i->组合步骤组,步骤,&新方法组合步骤信息::步骤节点) == i->组合步骤组.end())
+            return {S::前提已变化};
+        return r;
+    } catch (...) {
+        return {S::前提已变化};
+    }
+}
+
+新_方法类::方法谱系判断状态 新_方法类::判断混合实例候选入口保护(
+    稳定编码 root,稳定编码 candidate,std::vector<基础联合节点快照>& proof) const noexcept {
+    using S = 方法谱系判断状态;
+    try {
+        if (!有效(root) || !有效(candidate)) return S::入口拒绝;
+        std::lock_guard 锁(新方法互斥);
+        std::vector<基础联合节点快照> p;
+        const auto qualified = 判断方法副本关系保护(candidate,root,true,p);
+        if (qualified != S::成立 && qualified != S::不成立) return qualified;
+        if (p.empty()) return S::结构不一致;
+        const auto source = 读取可选节点字段(candidate,方法来源字段);
+        const auto instance = 读取可选节点字段(candidate,方法实例根字段);
+        if (!source || !instance) return S::结构不一致;
+        if (!有效(*source) || !有效(*instance)) return S::错型;
+        const auto x = 读取实例根结构(root,特征概念服务_);
+        if (!x) return S::前提已变化;
+        const bool isEntry = std::ranges::find(x->候选方法实例根组,candidate) != x->候选方法实例根组.end();
+        if (isEntry && qualified != S::成立) return S::结构不一致;
+        const auto check = 全局基础数据集.核验联合节点预期(p);
+        if (check == 基础节点组追加状态::资源失败) return S::资源失败;
+        if (check != 基础节点组追加状态::已完成) return S::前提已变化;
+        proof = std::move(p);
+        return isEntry ? S::成立 : S::不成立;
+    } catch (const std::bad_alloc&) { return S::资源失败; }
+    catch (...) { return S::结构不一致; }
+}
+
+新_方法类::方法谱系判断状态 新_方法类::判断方法副本关系保护(
+    稳定编码 副本, 稳定编码 对照, bool 核实例根, std::vector<基础联合节点快照>& 证明) const noexcept {
+    using S = 方法谱系判断状态;
+    try {
+        if (!有效(副本) || !有效(对照)) return S::入口拒绝;
+        std::lock_guard 锁(新方法互斥);
+        if (!结构已分配()) return S::依赖未就绪;
+        if (!结构仍存在()) return S::结构不一致;
+        if (!节点类型为(副本,方法节点类型) || !方法属于根(副本)) return S::错型;
+        std::set<稳定编码> 身份组{副本,对照,新方法组织根节点,节点类型字段,方法成员字段,
+            方法来源字段,方法实例根字段,方法节点类型,混合方法实例根类型,混合方法实例成员字段,
+            混合方法候选入口字段,方法组合步骤字段,步骤所属组合方法字段,步骤调用方法字段,组合步骤节点类型};
+        const auto 核原件 = [&](稳定编码 n) {
+            return 节点类型为(n,方法节点类型) && 方法属于根(n)
+                && 全局基础数据集.查询字段(n,方法来源字段).empty()
+                && 全局基础数据集.查询字段(n,方法实例根字段).empty();
+        };
+        const auto 核根 = [&](稳定编码 n) {
+            const auto 根 = 读取实例根结构(n,特征概念服务_);
+            if (!根) return false;
+            身份组.insert(n);
+            for (const auto& x : 全局基础数据集.查询目标字段(n,方法实例根字段)) {
+                身份组.insert(x.所属节点);
+                const auto 来源 = 读取唯一节点字段(x.所属节点,方法来源字段);
+                const auto 步骤 = 读取多节点字段(x.所属节点,方法组合步骤字段,特征概念服务_);
+                if (!来源 || !步骤 || !核原件(*来源)) return false;
+                身份组.insert(*来源);
+                身份组.insert(步骤->begin(),步骤->end());
+            }
+            return true;
+        };
+        const auto 核关系 = [&]() -> S {
+            const auto 源 = 读取可选节点字段(副本,方法来源字段);
+            const auto 根 = 读取可选节点字段(副本,方法实例根字段);
+            if (!源 || !根 || 有效(*源) != 有效(*根)) return S::结构不一致;
+            if (核实例根 ? !核根(对照) : !核原件(对照)) return S::错型;
+            if (有效(*源)) {
+                if (!核原件(*源) || !核根(*根)) return S::结构不一致;
+                身份组.insert(*源);
+            }
+            return (核实例根 ? *根 == 对照 : *源 == 对照) ? S::成立 : S::不成立;
+        };
+        const auto 结果 = 核关系();
+        if (结果 != S::成立 && 结果 != S::不成立) return 结果;
+        const std::vector<稳定编码> 快照身份{身份组.begin(),身份组.end()};
+        auto snapshots = 全局基础数据集.查询节点组完整结构(快照身份);
+        if (snapshots.状态 == 基础结构操作状态::资源失败) return S::资源失败;
+        if (snapshots.状态 != 基础结构操作状态::已完成 || snapshots.节点组.size() != 快照身份.size()) return S::结构不一致;
+        std::vector<基础联合节点快照> p;
+        for (auto& n : snapshots.节点组) {
+            if (!n.快照) return S::结构不一致;
+            p.push_back(std::move(*n.快照));
+        }
+        if (核关系() != 结果 || 身份组.size() != 快照身份.size()
+            || 全局基础数据集.核验联合节点预期(p) != 基础节点组追加状态::已完成)
+            return S::前提已变化;
+        证明 = std::move(p);
+        return 结果;
+    } catch (const std::bad_alloc&) {
+        return S::资源失败;
+    } catch (...) {
+        return S::结构不一致;
     }
 }
 
@@ -10211,6 +10522,138 @@ std::optional<新方法状态变化定义> 新_方法类::读取方法状态变�
     } catch (...) {
         工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"读取方法状态变化定义", L"未知工程读取异常。");
     }
+}
+
+std::optional<std::vector<稳定编码>> 新_方法类::读取方法学习记录身份组(稳定编码 m) const noexcept {
+    try {
+        std::lock_guard 锁(新方法互斥);
+        if (!结构仍存在() || !方法属于根(m) || !有效(方法状态治理根)) return {};
+        const auto list = 读取多节点字段(方法状态治理根,学习记录成员字段,特征概念服务_);
+        if (!list) return {};
+        std::vector<稳定编码> out;
+        for (const auto n : *list)
+            if (读取唯一节点字段(n,记录方法字段) == std::optional{m}) {
+                const auto record = 读取方法学习记录(n);
+                if (!record || record->方法引用.方法节点 != m) return {};
+                out.push_back(n);
+            }
+        return out;
+    } catch (...) {
+        return {};
+    }
+}
+
+新_方法类::方法谱系判断状态 新_方法类::判断学习记录方法归属保护(
+    稳定编码 n, 稳定编码 m, std::vector<基础联合节点快照>& 证明) const noexcept {
+    using S = 方法谱系判断状态;
+    try {
+        if (!有效(n) || !有效(m)) return S::入口拒绝;
+        std::lock_guard 锁(新方法互斥);
+        if (!结构已分配() || !有效(方法状态治理根)) return S::依赖未就绪;
+        if (!结构仍存在()) return S::结构不一致;
+        if (!节点类型为(m,方法节点类型) || !方法属于根(m) || !节点类型为(n,学习记录类型)) return S::错型;
+        const auto r = 读取方法学习记录(n);
+        if (!r) return S::结构不一致;
+        const auto M = r->方法引用.方法节点;
+        const auto vm = 读取方法虚拟存在引用(r->方法引用);
+        if (!vm) return S::结构不一致;
+        std::set<稳定编码> ids{n,m,M,方法状态治理根,新方法组织根节点,节点类型字段,方法成员字段,
+            方法节点类型,学习记录类型,学习记录成员字段,记录方法字段,记录虚拟存在字段,记录启用特征字段,
+            记录学习种类字段,记录特征种类字段,记录特征字段,记录前值字段,记录后值字段,记录前状态字段,
+            记录时间字段,记录动作定义字段,记录主体字段,记录现实场景字段,记录来源材料字段,
+            r->方法引用.虚拟存在节点,r->方法引用.启用特征节点,r->特征节点,r->前状态节点,
+            r->动作定义节点,r->执行主体节点,r->现实来源场景节点,vm->专属存在概念节点,vm->当前特征概念节点};
+        const std::vector<稳定编码> in(ids.begin(),ids.end());
+        auto snapshots = 全局基础数据集.查询节点组完整结构(in);
+        if (snapshots.状态 == 基础结构操作状态::资源失败) return S::资源失败;
+        if (snapshots.状态 != 基础结构操作状态::已完成 || snapshots.节点组.size() != in.size()) return S::结构不一致;
+        std::vector<基础联合节点快照> p;
+        for (auto& item : snapshots.节点组) {
+            if (!item.快照) return S::结构不一致;
+            p.push_back(std::move(*item.快照));
+        }
+        const auto again = 读取方法学习记录(n);
+        if (!again || again->方法引用 != r->方法引用 || again->来源材料引用组 != r->来源材料引用组
+            || 全局基础数据集.核验联合节点预期(p) != 基础节点组追加状态::已完成)
+            return S::前提已变化;
+        证明 = std::move(p);
+        return M == m ? S::成立 : S::不成立;
+    } catch (const std::bad_alloc&) {
+        return S::资源失败;
+    } catch (...) {
+        return S::结构不一致;
+    }
+}
+
+新_方法类::模拟学习作用配对状态 新_方法类::判断模拟学习记录作用配对保护(
+    稳定编码 n,稳定编码 P,std::vector<基础联合节点快照>& 证明) const noexcept {
+    using S=模拟学习作用配对状态;
+    using M=方法谱系判断状态;
+    using E=执行结构读取状态;
+    using A=基础节点组追加状态;
+    try {
+        if (!有效(n) || !有效(P)) return S::输入拒绝;
+        std::lock_guard 锁(新方法互斥);
+        if (!结构已分配() || !有效(方法状态治理根)) return S::依赖未就绪;
+        if (!结构仍存在()) return S::结构不一致;
+        if (!节点类型为(n,学习记录类型) || !节点类型为(P,条件结果配对节点类型)) return S::错型;
+        const auto r=读取方法学习记录(n);
+        if (!r) return S::结构不一致;
+        if (r->学习种类!=新方法学习种类::模拟发布
+            || r->特征种类!=新方法状态特征种类::条件结果配对数) return S::未支持;
+        if (r->来源材料引用组.empty()) return S::结构不一致;
+        const auto 方法=r->方法引用.方法节点;
+        std::vector<基础联合节点快照> p;
+        switch (判断学习记录方法归属保护(n,方法,p)) {
+        case M::成立: break;
+        case M::资源失败: return S::资源失败;
+        case M::依赖未就绪: return S::依赖未就绪;
+        case M::前提已变化: return S::前提已变化;
+        default: return S::结构不一致;
+        }
+        if (p.empty()) return S::结构不一致;
+        const auto 并入=[&](const auto& other) {
+            for (const auto& b:other) {
+                const auto a=std::ranges::find_if(p,[&](const auto& row) {
+                    return row.结构.节点.编码==b.结构.节点.编码;
+                });
+                if (a==p.end()) p.push_back(b);
+                else if (a->结构.节点!=b.结构.节点 || a->结构.字段组!=b.结构.字段组
+                    || a->入向字段组!=b.入向字段组 || a->入向外部关系组!=b.入向外部关系组
+                    || a->出向外部关系组!=b.出向外部关系组) return false;
+            }
+            return true;
+        };
+        const auto 取配对=[&](稳定编码 ID,bool 源) -> S {
+            const auto q=读取抽象方法配对保护(ID);
+            switch(q.状态) {
+            case E::已读取: break;
+            case E::尚未初始化: return S::依赖未就绪;
+            case E::方法不存在: case E::前提已变化: return S::前提已变化;
+            default: return S::结构不一致;
+            }
+            const auto owner=std::ranges::find_if(q.方法组,[&](const auto& def) {
+                return std::ranges::find(def.条件结果组,ID,&新方法条件结果信息::配对节点)!=def.条件结果组.end();
+            });
+            if (owner==q.方法组.end() || q.完整保护组.empty()) return S::结构不一致;
+            if (源 && owner->节点!=方法) return S::前提已变化;
+            return 并入(q.完整保护组) ? S::成立 : S::前提已变化;
+        };
+        std::set<稳定编码> 源组;
+        for (const auto id:r->来源材料引用组) {
+            if (!源组.insert(id).second) return S::结构不一致;
+            if (const auto s=取配对(id,true);s!=S::成立) return s;
+        }
+        const bool 命中=源组.contains(P);
+        if (!命中) if (const auto s=取配对(P,false);s!=S::成立) return s;
+        const auto 验=全局基础数据集.核验联合节点预期(p);
+        if (验==A::资源失败) return S::资源失败;
+        if (验!=A::已完成) return S::前提已变化;
+        证明=std::move(p);
+        return 命中 ? S::成立 : S::不成立;
+    } catch (const std::bad_alloc&) { return S::资源失败; }
+      catch (const std::length_error&) { return S::资源失败; }
+      catch (...) { return S::结构不一致; }
 }
 
 std::optional<新方法学习记录> 新_方法类::读取方法学习记录(稳定编码 n) const noexcept {

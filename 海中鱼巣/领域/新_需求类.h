@@ -177,12 +177,19 @@ struct 新服务要求确认读取结果 final {
     新服务要求确认状态 状态 = 新服务要求确认状态::未装配;
     std::optional<新服务要求确认目标> 确认;
 };
+struct 新服务要求确认固定保护结果 final {
+    新服务要求确认状态 状态 = 新服务要求确认状态::未装配;
+    std::optional<新服务要求确认目标> 确认;
+    std::optional<bool> 同义;
+    std::vector<基础联合节点快照> 完整保护;
+    bool 前提已变化 = false;
+};
 struct 新服务要求确认同义结果 final {
     新服务要求确认状态 状态 = 新服务要求确认状态::未装配;
     std::optional<bool> 同义;
 };
 enum class 新服务要求确认保护状态 : std::uint8_t {
-    已准备 = 1, 确认不存在, 需重新确认, 前提已变化, 未装配, 结构不一致, 资源失败
+    已准备 = 1, 确认不存在, 需重新确认, 前提已变化, 未装配, 结构不一致, 资源失败, 候选来源不合格
 };
 class 新服务要求确认语义保护 final {
 public:
@@ -206,8 +213,11 @@ struct 新服务要求确认保护结果 final {
 class 新服务要求确认读取接口 {
 public:
     virtual ~新服务要求确认读取接口() = default;
-    virtual 新服务要求确认保护结果 准备服务要求确认语义保护(稳定编码) const noexcept = 0;
+    virtual 新服务要求确认保护结果 准备服务要求确认语义保护(稳定编码,
+        std::optional<稳定编码> 额外来源人类 = std::nullopt) const noexcept = 0;
     virtual 新服务要求确认读取结果 读取服务要求确认身份(稳定编码) const noexcept = 0;
+    virtual 新服务要求确认固定保护结果 读取服务要求确认固定保护(
+        稳定编码, 稳定编码) const noexcept { return {}; }
     virtual 新服务要求确认读取结果 复核服务要求确认语义(稳定编码) const noexcept = 0;
     virtual 新服务要求确认同义结果 比较服务要求确认固定语义(
         稳定编码, 稳定编码) const noexcept = 0;
@@ -388,6 +398,11 @@ struct 新引用内容目标判定 final {
             &&a.必要项目组==b.必要项目组&&a.分支组==b.分支组;
     }
 };
+struct 新需求正式引用路径保护结果 final {
+    新引用内容目标状态 状态 = 新引用内容目标状态::依赖未就绪;
+    std::optional<正式内容引用定位> 定位;
+    std::vector<基础联合节点快照> 完整保护;
+};
 struct 服务对象需求发生保护结果;
 
 class 新引用内容目标读取接口 {
@@ -413,6 +428,25 @@ struct 新场景后答首次来源 final {
 struct 新现代场景后答首次来源 final {
     稳定编码 原场景条目, 首次采用答复;
     friend bool operator==(const 新现代场景后答首次来源&, const 新现代场景后答首次来源&) = default;
+};
+struct 新需求关系正式字段保护结果 final {
+    特征概念规则状态 状态 = 特征概念规则状态::读取接口未装配;
+    稳定编码 主体;
+    bool 有完整目标 = false;
+    std::optional<稳定编码> 目标FT;
+    std::vector<基础联合节点快照> 完整保护;
+    std::optional<新需求执行域> 执行域;
+    std::optional<新需求变化方向> 目标方向;
+    std::optional<稳定编码> 目标值域, 目标比较, 根需求;
+    std::optional<新需求活动状态> 活动状态;
+    std::optional<新需求信息完善阶段> 信息完善阶段;
+    std::optional<std::int64_t> 权重;
+    std::optional<稳定编码> 复合来源身份;
+};
+struct 新需求目标存在保护结果 final {
+    特征概念规则状态 状态 = 特征概念规则状态::读取接口未装配;
+    std::optional<稳定编码> 目标存在;
+    std::vector<基础联合节点快照> 完整保护;
 };
 struct 新需求治理信息 final {
     稳定编码 节点;
@@ -815,7 +849,7 @@ struct 新需求集合发布准备结果 final {
 };
 
 enum class 新服务要求采用关系状态 : std::uint8_t {
-    已读取 = 1, 未装配, 确认不存在, 结构不一致, 资源失败
+    已读取 = 1, 未装配, 确认不存在, 结构不一致, 资源失败, 前提已变化
 };
 struct 新服务要求采用关系结果 final {
     新服务要求采用关系状态 状态 = 新服务要求采用关系状态::未装配;
@@ -1056,8 +1090,22 @@ public:
     新被认知需求信息更新结果 更新被认知需求信息(const 新被认知需求信息更新请求&) noexcept;
     特征需求成员读取结果 读取需求集合成员身份(稳定编码) const noexcept override;
     特征需求引用读取结果 读取需求节点引用身份(稳定编码) const noexcept override;
+    // 只取正式 D 的目标 E；合法目标尚未给定则为空，不将其当作否定。
+    新需求目标存在保护结果 读取关系目标存在保护(稳定编码) const noexcept;
+    新需求关系正式字段保护结果 读取需求关系正式字段保护(稳定编码,bool 读复合来源=false) const noexcept;
+    新需求正式引用路径保护结果 读取需求正式引用路径保护(稳定编码) const noexcept;
+    特征概念规则状态 判断需求目标归组保护(稳定编码 列表,稳定编码 D,bool&,
+        std::vector<基础联合节点快照>&) const noexcept;
+    新需求关系正式字段保护结果 读取正式自我根目标保护(新需求根角色) const noexcept;
+    基础结构操作状态 核需求比较概念保护(稳定编码,std::vector<基础联合节点快照>&,bool&) const noexcept;
+    std::pair<特征概念规则状态,bool> 判断需求直接父子保护(稳定编码 父, 稳定编码 子,
+        std::vector<基础联合节点快照>& 输出) const noexcept;
     // R102（SET-DOMAIN-MEMBER-CONCEPT §4）：需求成员是否属于需求类别概念（槽1或其下位）；不取需求锁。
     特征成员概念归属结果 判定需求集合成员概念(稳定编码 需求节点, 稳定编码 概念) const noexcept override;
+    特征成员概念归属结果 判定需求集合成员概念内部(
+        稳定编码,稳定编码,std::vector<基础联合节点快照>*) const noexcept;
+    特征成员概念归属结果 判定先天需求归属保护(
+        稳定编码,稳定编码,std::vector<基础联合节点快照>&) const noexcept;
     // 无锁直接内容：冻结schema+L1读取，全部需求（不限被认知），按先天需求槽FT投影；保护含D快照与槽保护。
     特征概念规则状态 读取需求直接内容无锁(稳定编码 需求节点,
         std::vector<std::pair<稳定编码, 正式内容值>>& 内容组,
@@ -1106,11 +1154,15 @@ public:
     void 装配服务要求确认读取接口(const 新服务要求确认读取接口*) noexcept;
     // 概念比较回调可调用：只读L1和冻结schema，不取得需求/业务锁。
     新服务要求采用关系结果 查询服务要求采用关系(稳定编码 确认节点) const noexcept;
+    新服务要求采用关系结果 读取服务要求采用保护(
+        稳定编码, std::vector<基础联合节点快照>&) const noexcept;
     新服务要求采用关系结果 查询服务需求取得来源(稳定编码 取得执行节点) const noexcept;
     新服务要求确认读取结果 读取服务要求确认身份(稳定编码 确认节点) const noexcept;
     // 调用方须在任务锁外使用；确认owner提供语义及完整保护，本类不另行解释。
-    新服务要求确认保护结果 准备服务要求确认语义保护(稳定编码 确认节点) const noexcept;
+    新服务要求确认保护结果 准备服务要求确认语义保护(稳定编码 确认节点,
+        std::optional<稳定编码> 额外来源人类 = std::nullopt) const noexcept;
     新部分服务要求读取结果 读取部分服务要求(稳定编码 要求节点) const noexcept;
+    std::optional<新部分服务要求读取结果> 读取部分服务要求关系保护(稳定编码) const noexcept;
     新服务要求确认读取结果 复核服务要求确认语义(稳定编码 确认节点) const noexcept;
     新服务要求执行守卫结果 复核需求服务要求语义(稳定编码 需求节点) const noexcept;
     新行动请求来源读取结果 读取行动请求承接来源保护(const 新行动请求承接来源&) const noexcept;
@@ -1178,8 +1230,9 @@ private:
         新引用内容目标判定 判定;
         std::optional<新需求信息> 需求;
         基础只读预期 源前提;
+        std::optional<正式内容引用定位> 正式定位;
     };
-    引用内容提议读取 读取引用内容提议(稳定编码, bool 完整源 = false) const noexcept;
+    引用内容提议读取 读取引用内容提议(稳定编码, bool 完整源 = false, bool 带正式定位 = false) const noexcept;
     bool 核同引用内容提议源(const 引用内容提议读取&) const;
     新服务取得目标实例结果 建立或取得服务取得目标实例(const 新服务取得目标实例请求&) noexcept;
     新服务取得目标实例结果 读取服务取得目标实例可抛内部(const 新服务取得目标实例键&,
@@ -1248,7 +1301,8 @@ private:
     新需求列表全集可停止结果 查询全部需求列表可抛内部(std::stop_token,
         来源候选枚举保护批* 保护=nullptr) const;
     新需求精确查询结果 按完整目标查询可抛内部(稳定编码,const 新需求目标定义&) const;
-    新服务要求采用关系结果 查询服务要求采用关系可抛内部(稳定编码) const;
+    新服务要求采用关系结果 查询服务要求采用关系可抛内部(
+        稳定编码, std::vector<基础联合节点快照>* = nullptr) const;
     新服务要求采用关系结果 查询服务需求取得来源可抛内部(稳定编码) const;
     新需求操作状态 配置服务要求采用来源可抛内部(
         稳定编码,稳定编码,const 特征任务成员读取接口&);
@@ -1261,6 +1315,7 @@ private:
     bool 目标特征实例承载已启用_ = false;
     新需求操作状态 迁移既有自我需求归属(稳定编码 唯一自我) noexcept;
     friend class 新_自我线程类;
+    friend bool 验证已登记采用需求服务联接();
     新外部服务需求采用结果 建立或取得外部服务需求已核验(
         const 新完整服务需求材料包&,
         std::optional<稳定编码> 取得执行节点 = std::nullopt,

@@ -14,12 +14,147 @@
 #include <array>
 #include <cstdio>
 #include <optional>
+#include <set>
 #include <utility>
 #include <vector>
 
 namespace 海中鱼巣 {
 
 bool 验证普通内存补问任务();
+bool 验证隔离教学句式学习();
+bool 验证全量关系定义初始化();
+bool 验证已登记存在量化求值(bool 验证唯一);
+bool 验证已登记需求目标求值();
+bool 验证已登记组成需求共享角色();
+bool 验证已登记采用需求服务联接();
+bool 验证先天句型实际调用();
+bool 验证已登记专属概念求值();
+
+bool 验证底册先天关系句型() {
+    using R = 统一关系状态;
+    using U = 新表达用途;
+    const auto 核 = [](bool 真, const char* 阶段) {
+        std::printf("REL-INNATE %s %s\n",真 ? "PASS" : "FAIL",阶段);
+        std::fflush(stdout);
+        return 真;
+    };
+    // 只调用组织根与领域结构初始化，不建立中文或任何语种、词条、表达模式。
+    新_世界树类 世界;
+    const auto 初 = 世界.初始化();
+    auto 服务 = 世界.获取事实服务引用();
+    if (!核(世界.已初始化() && 初.世界树根场景 && 服务.语言服务.初始化()
+        && 有效(自然语言组织根节点), "structure owners and no language seed")) return false;
+    const auto 根 = 自然语言组织根节点;
+    关系概念类 登记;
+    const auto 建成 = [](R s){return s == R::已建立 || s == R::已复用;};
+    if (!核(建成(登记.登记存在直接组成关系定义(根).状态)
+        && 建成(登记.登记首批特征取值定义(根).状态)
+        && 建成(登记.登记语言问题实际答复关系定义(根).状态)
+        && 登记.初始化底册关系定义(根) == R::已建立,
+        "existing 252 catalog definitions")) return false;
+    const auto 读 = [&](std::string_view key) -> 稳定编码 {
+        const auto r = 登记.按底册编号读取关系定义(key);
+        return r.状态 == R::已读取 && r.闭包.size() == 1 ? r.闭包.front().身份 : 稳定编码{};
+    };
+    std::vector<std::pair<std::string_view,std::string>> 编号组;
+#define 复用(编号, 自键) 编号组.emplace_back(编号, 自键)
+#define 声明(编号, ...) 编号组.emplace_back(编号, std::string("HY-Ego/7280/统一关系/底册定义/") + 编号)
+#include "../领域/关系概念.底册声明.inc"
+#undef 声明
+#undef 复用
+    const auto B1 = 读("B001-1");
+    if (!核(编号组.size() == 252 && 有效(B1)
+        && 登记.读取先天句型组(B1).句型组.empty()
+        && 登记.初始化底册先天句型(*初.世界树根场景) == R::写入拒绝,
+        "catalog size, pre-binding state, invalid root rejected")) return false;
+    if (!核(登记.初始化底册先天句型(根) == R::已建立,
+        "catalog bindings registered")) return false;
+    关系概念类 独立;
+    using 行 = std::pair<稳定编码, std::vector<先天关系句型项>>;
+    std::vector<行> 首次;
+    std::set<稳定编码> 关系身份, 句型身份;
+    std::size_t 齐全 = 0;
+    std::array<std::size_t,3> 总数{};
+    bool 全部有效 = true;
+    for (const auto& [编号, 自键] : 编号组) {
+        const auto 定义组 = 独立.按底册编号读取关系定义(编号);
+        const std::array<std::string_view,1> 键组{自键};
+        const auto 键读回 = 读取基础结构自键(全局基础数据集,键组);
+        if (定义组.状态 != R::已读取 || 键读回.节点组.size() != 1 || !有效(键读回.节点组.front())) {
+            std::printf("REL-INNATE missing %.*s statement question imperative (definition)\n",
+                static_cast<int>(编号.size()),编号.data());
+            全部有效 = false;
+            continue;
+        }
+        const auto 身份 = 键读回.节点组.front();
+        const auto 定义 = std::ranges::find_if(定义组.闭包,[&](const auto& x){return x.身份 == 身份;});
+        if (定义 == 定义组.闭包.end() || !关系身份.insert(身份).second) return false;
+        const auto 回读 = 独立.读取先天句型组(身份);
+        if (回读.状态 != R::已读取
+            || 全局基础数据集.核验联合节点预期(回读.读据) != 基础节点组追加状态::已完成) {
+            std::printf("REL-INNATE missing %.*s statement question imperative (read)\n",
+                static_cast<int>(编号.size()),编号.data());
+            全部有效 = false;
+            continue;
+        }
+        std::vector<统一关系角色规格> 对外;
+        for (const auto& 位 : 定义->定义.角色)
+            if (位.可见性 == 统一关系可见性::对外) 对外.push_back(位);
+        bool 槽位正确 = !对外.empty();
+        std::array<std::size_t,3> 分项{};
+        for (const auto& s : 回读.句型组) {
+            if (s.用途 == U::陈述) ++分项[0];
+            else if (s.用途 == U::疑问) ++分项[1];
+            else if (s.用途 == U::祈使) ++分项[2];
+            else 槽位正确 = false;
+            槽位正确 &= 有效(s.身份) && s.关系 == 身份
+                && 句型身份.insert(s.身份).second && s.对外角色组 == 对外
+                && s.输入角色位.size() + s.待求角色位.size() == 对外.size()
+                && (s.用途 != U::陈述 || s.待求角色位.empty());
+            for (const auto& 位 : 对外) {
+                const auto p = 位.逻辑位置;
+                槽位正确 &= std::ranges::count(s.输入角色位,p)
+                    + std::ranges::count(s.待求角色位,p) == 1;
+            }
+        }
+        const auto 有形状 = [&](U 用途, std::vector<std::int64_t> 待求){
+            return std::ranges::any_of(回读.句型组,[&](const auto& s){
+                return s.用途 == 用途 && s.待求角色位 == 待求;
+            });
+        };
+        槽位正确 &= 有形状(U::陈述,{}) && 有形状(U::疑问,{}) && 有形状(U::祈使,{});
+        if (编号 == "B001-1" || 编号 == "B002-1") 槽位正确 &= 有形状(U::疑问,{1});
+        if (编号 == "B062-2") 槽位正确 &= 有形状(U::祈使,{0}) && 有形状(U::疑问,{1});
+        if (编号 == "C030-1") 槽位正确 &= 有形状(U::疑问,{2}) && 有形状(U::祈使,{2});
+        if (编号 == "C030-2") 槽位正确 &= 分项[1] == 1 && 分项[2] == 1;
+        constexpr std::array<const char*,3> 名{"statement","question","imperative"};
+        for (std::size_t i = 0; i < 分项.size(); ++i) {
+            总数[i] += 分项[i];
+            if (!分项[i]) std::printf("REL-INNATE missing %.*s %s\n",
+                static_cast<int>(编号.size()),编号.data(),名[i]);
+        }
+        const auto 完整 = 槽位正确 && std::ranges::all_of(分项,[](auto n){return n > 0;});
+        if (完整) ++齐全;
+        else {
+            全部有效 = false;
+            std::printf("REL-INNATE FAIL %.*s slots=%d\n",static_cast<int>(编号.size()),编号.data(),槽位正确 ? 1 : 0);
+        }
+        首次.emplace_back(身份,回读.句型组);
+    }
+    std::printf("REL-INNATE SUMMARY catalog=%zu complete=%zu statement=%zu question=%zu imperative=%zu total=%zu\n",
+        编号组.size(),齐全,总数[0],总数[1],总数[2],句型身份.size());
+    if (!核(全部有效 && 齐全 == 编号组.size() && 总数 == std::array<std::size_t,3>{252,265,265},
+        "independent readback of every relation and all three uses")) return false;
+    if (!核(独立.初始化底册先天句型(根) == R::已复用
+        && 独立.初始化底册关系定义(根) == R::已复用
+        && std::ranges::all_of(首次,[&](const auto& x){
+            const auto y = 独立.读取先天句型组(x.first);
+            return y.状态 == R::已读取 && y.句型组 == x.second;
+        }), "repeat initialization preserves all relation-pattern identities and slots")) return false;
+    return 核(独立.读取先天句型组({}).状态 == R::输入不合法
+        && 独立.读取先天句型组(首次.front().second.front().身份).状态 == R::定义未登记,
+        "invalid or non-relation identity rejected");
+}
 
 struct 正式隔离内存关系夹具 final {
     static bool 核对B();
@@ -480,6 +615,16 @@ bool 运行当前内存结构工程验证(std::string_view 用例) noexcept {
         const bool 成功 = 用例 == "reference" ? 验证内存指代引用()
             : 用例 == "task-candidate" ? 验证内存真实任务候选()
             : 用例 == "nl-question" ? 验证普通内存补问任务()
+            : 用例 == "nl-learn-structure" ? 验证隔离教学句式学习()
+            : 用例 == "relation-catalog" ? 验证全量关系定义初始化()
+            : 用例 == "relation-exists" ? 验证已登记存在量化求值(false)
+            : 用例 == "relation-quantifiers" ? 验证已登记存在量化求值(true)
+            : 用例 == "relation-demand-target" ? 验证已登记需求目标求值()
+            : 用例 == "relation-shared-target" ? 验证已登记组成需求共享角色()
+            : 用例 == "relation-adopted-service" ? 验证已登记采用需求服务联接()
+            : 用例 == "relation-innate-pattern-call" ? 验证先天句型实际调用()
+            : 用例 == "relation-exclusive-concept" ? 验证已登记专属概念求值()
+            : 用例 == "relation-innate-pattern" ? 验证底册先天关系句型()
             : 用例 == "relation-a" ? 正式隔离内存关系夹具::核对A()
             : 用例 == "relation-b" ? 正式隔离内存关系夹具::核对B()
             : 用例 == "compound-publication" && 验证内存组合发表();

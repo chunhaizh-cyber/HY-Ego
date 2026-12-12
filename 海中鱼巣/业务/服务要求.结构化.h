@@ -81,8 +81,11 @@ public:
         稳定编码 来源人类节点, 稳定编码 理解节点) noexcept;
     服务要求确认查询结果 查询已确认要求(稳定编码 来源人类节点) const noexcept;
     新服务要求确认读取结果 读取服务要求确认身份(稳定编码) const noexcept override;
+    新服务要求确认固定保护结果 读取服务要求确认固定保护(
+        稳定编码, 稳定编码) const noexcept override;
     新服务要求确认读取结果 复核服务要求确认语义(稳定编码) const noexcept override;
-    新服务要求确认保护结果 准备服务要求确认语义保护(稳定编码) const noexcept override;
+    新服务要求确认保护结果 准备服务要求确认语义保护(稳定编码,
+        std::optional<稳定编码> 额外来源人类 = std::nullopt) const noexcept override;
     新服务要求确认同义结果 比较服务要求确认固定语义(
         稳定编码, 稳定编码) const noexcept override;
     新模拟需求来源结果<服务要求理解信息> 读取模拟理解来源(稳定编码) const;
@@ -90,7 +93,7 @@ public:
     新模拟需求来源结果<新部分服务要求材料> 读取模拟要求来源(稳定编码) const;
     新模拟需求来源结果<新模拟需求构造依据> 读取模拟构造依据() const;
 private:
-    std::optional<std::vector<基础联合节点快照>> 读取模拟自有结构(稳定编码,std::size_t) const;
+    std::optional<std::vector<基础联合节点快照>> 读取自有结构保护(稳定编码,std::size_t) const;
     std::vector<基础联合节点快照> 读取模拟目标定义保护(const 新需求目标定义&) const;
     struct 实现;
     新_自然语言世界树类& 语言_;

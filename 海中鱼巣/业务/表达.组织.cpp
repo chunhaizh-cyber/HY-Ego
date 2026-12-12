@@ -20,6 +20,84 @@ namespace {
 using 表达组成 = 新语言表达组成种类;
 }
 
+正式句式句型对应结果 投影正式句式句型对应(
+    const 正式含义模式视图& 视图,const 关系概念类& 登记,std::stop_token 停止) {
+    using S = 统一关系状态;
+    try {
+        if (!有效(视图.模式.节点) || 视图.模板.顶层项组.empty()) return {S::输入不合法};
+        std::map<std::int64_t,const 新含义内容项*> 项字典;
+        for (const auto& x : 视图.模板.内容项组)
+            if (!项字典.emplace(x.编号,&x).second) return {S::结构不一致};
+        std::map<稳定编码,基础联合节点快照> 保护;
+        正式句式句型对应结果 r{S::已读取};
+        std::set<std::int64_t> 活动;
+        std::vector<std::size_t> 路径;
+        const auto 走 = [&](auto&& 自身,std::int64_t 编号,新表达用途 用途) -> void {
+            if (停止.stop_requested()) throw S::前提已变化;
+            const auto i = 项字典.find(编号);
+            if (i == 项字典.end() || !活动.insert(编号).second) throw S::结构不一致;
+            const auto& 内容 = i->second->内容;
+            if (const auto* 子组 = std::get_if<新篇章组合>(&内容)) {
+                for (std::size_t j = 0; j < 子组->有序子项组.size(); ++j) {
+                    路径.push_back(j); 自身(自身,子组->有序子项组[j],用途); 路径.pop_back();
+                }
+            } else if (const auto* 算子 = std::get_if<新内容算子>(&内容)) {
+                // 作用域和有序组合仍留在原含义网；本投影不执行子关系。
+                const bool 透明 = 算子->种类 == 新内容算子种类::否定
+                    || (用途 == 新表达用途::疑问 && 算子->种类 == 新内容算子种类::态度
+                        && 算子->态度种类 == 新态度种类::询问
+                        && (算子->确认范围 == 新确认范围::真值 || 算子->确认范围 == 新确认范围::填项内容));
+                if (!透明 || 算子->内容引用组.size() != 1) throw S::未支持;
+                路径.push_back(0); 自身(自身,算子->内容引用组.front(),用途); 路径.pop_back();
+            } else if (const auto* 关系 = std::get_if<新关系含义单元>(&内容)) {
+                const auto 读 = 登记.读取先天句型组(关系->定义);
+                if (读.状态 != S::已读取) throw 读.状态;
+                if (读.读据.empty()) throw S::范围未完成;
+                std::vector<std::int64_t> 待求,输入;
+                正式句式句型对应项 对应{视图.模式.节点,关系->定义,{},路径,编号,用途,{}};
+                for (const auto& p : 关系->参数组) {
+                    const auto* 局部 = std::get_if<新模板局部指称>(&p.取值);
+                    if (!局部) throw S::未支持;
+                    const auto 角色 = std::ranges::find(视图.角色组,局部->局部角色,&新语言结构含义角色::局部编号);
+                    if (角色 == 视图.角色组.end()) throw S::结构不一致;
+                    对应.局部槽位.emplace_back(p.逻辑位置,局部->局部角色);
+                    (角色->种类 == 新语言知识角色种类::查询变量 ? 待求 : 输入).push_back(p.逻辑位置);
+                }
+                std::ranges::sort(待求);
+                std::ranges::sort(输入);
+                const auto 符合 = [&](const auto& q) {
+                    return q.关系 == 关系->定义 && q.用途 == 用途 && q.待求角色位 == 待求 && q.输入角色位 == 输入;
+                };
+                const auto n = std::ranges::count_if(读.句型组,符合);
+                if (n == 0) throw S::未支持;
+                if (n != 1) throw S::定义冲突;
+                对应.句型 = std::ranges::find_if(读.句型组,符合)->身份;
+                for (const auto& p : 读.读据) {
+                    const auto [it,新] = 保护.try_emplace(p.结构.节点.编码,p);
+                    const auto& a = it->second;
+                    if (!新 && (a.结构.节点 != p.结构.节点 || a.结构.字段组 != p.结构.字段组
+                        || a.入向字段组 != p.入向字段组 || a.入向外部关系组 != p.入向外部关系组
+                        || a.出向外部关系组 != p.出向外部关系组)) throw S::前提已变化;
+                }
+                r.项组.push_back(std::move(对应));
+            } else throw S::未支持;
+            活动.erase(编号);
+        };
+        for (std::size_t i = 0; i < 视图.模板.顶层项组.size(); ++i) {
+            const auto& t = 视图.模板.顶层项组[i];
+            路径 = {i}; 走(走,t.内容引用,t.表达用途);
+        }
+        if (r.项组.empty() || 保护.empty()) return {S::未支持};
+        for (auto& [id,p] : 保护) r.句型读据.push_back(std::move(p));
+        const auto 核验 = 全局基础数据集.核验联合节点预期(r.句型读据);
+        if (核验 == 基础节点组追加状态::资源失败) return {S::资源失败};
+        if (核验 != 基础节点组追加状态::已完成) return {S::前提已变化};
+        return r;
+    } catch (S s) { return {s}; }
+      catch (const std::bad_alloc&) { return {S::资源失败}; }
+      catch (const std::length_error&) { return {S::资源失败}; }
+}
+
 bool 正式模板角色材料符合(const 新语言结构含义角色& 角色, const 正式强类型角色取材& 材料) {
     using C = 新语言知识角色类别;
     using K = 新语言知识角色种类;

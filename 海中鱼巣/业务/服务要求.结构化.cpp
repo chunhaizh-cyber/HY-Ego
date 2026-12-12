@@ -24,7 +24,7 @@ void 检查基础(基础结构操作状态 结果) {
 }
 std::vector<基础联合节点快照> 校验模拟完整保护(const std::vector<基础联合节点快照>& input) {
     std::map<稳定编码,基础联合节点快照> unique;
-    const auto same=[](const auto& a,const auto& b){return a.结构.字段组==b.结构.字段组&&a.入向字段组==b.入向字段组
+    const auto same=[](const auto& a,const auto& b){return a.结构.节点==b.结构.节点&&a.结构.字段组==b.结构.字段组&&a.入向字段组==b.入向字段组
         &&a.入向外部关系组==b.入向外部关系组&&a.出向外部关系组==b.出向外部关系组;};
     for(const auto& n:input){const auto [it,added]=unique.emplace(n.结构.节点.编码,n);if(!added&&!same(it->second,n))throw 模拟来源漂移{};}
     std::vector<稳定编码> ids;for(const auto& [id,n]:unique)ids.push_back(id);
@@ -1010,6 +1010,43 @@ namespace {
     catch (...) { return {S::结构不一致, {}}; }
 }
 
+新服务要求确认固定保护结果 结构化服务要求服务::读取服务要求确认固定保护(
+    稳定编码 左, 稳定编码 右) const noexcept {
+    using S = 新服务要求确认状态;
+    using B = 基础结构操作状态;
+    try {
+        if (!实现_ || !实现_->就绪) return {S::未装配};
+        if (!有效(左) || !有效(右)) return {S::确认不存在};
+        auto 图 = 读取自有结构保护(左, 下标(种类::确认));
+        if (!图) return {S::确认不存在};
+        const auto a = 实现::解码器{*实现_, *图}.确认(左);
+        auto b = a;
+        if (左 != 右) {
+            auto 另图 = 读取自有结构保护(右, 下标(种类::确认));
+            if (!另图) return {S::确认不存在};
+            b = 实现::解码器{*实现_, *另图}.确认(右);
+            图->insert(图->end(), 另图->begin(), 另图->end());
+        }
+        for (const auto* c : {&a, static_cast<const 服务要求确认信息*>(&b)}) {
+            const auto 来源 = 全局基础数据集.查询节点组完整结构({c->理解.来源人类节点});
+            检查基础(来源.状态);
+            必须(来源.节点组.size() == 1 && 来源.节点组.front().快照.has_value());
+            图->push_back(*来源.节点组.front().快照);
+            const auto 目标 = 存在_.读取存在身份保护(c->理解.目标存在节点);
+            if (目标.前提已变化) throw 模拟来源漂移{};
+            检查基础(目标.状态);
+            必须(目标.信息 && 目标.信息->存在节点 == c->理解.目标存在节点 && !目标.预期节点组.empty());
+            图->insert(图->end(), 目标.预期节点组.begin(), 目标.预期节点组.end());
+        }
+        return {S::已读取, 确认目标(b), a.理解.来源人类节点 == b.理解.来源人类节点
+            && a.理解.目标存在节点 == b.理解.目标存在节点 && a.理解.目标 == b.理解.目标
+            && a.理解.固定语义 == b.理解.固定语义, 校验模拟完整保护(*图)};
+    } catch (const 模拟来源漂移&) { return {S::结构不一致, {}, {}, {}, true}; }
+    catch (const 材料失败& e) { return {映射确认读取失败(e.原因)}; }
+    catch (const std::bad_alloc&) { return {S::资源失败}; }
+    catch (...) { return {S::结构不一致}; }
+}
+
 新服务要求确认读取结果 结构化服务要求服务::复核服务要求确认语义(
     稳定编码 确认节点) const noexcept {
     using S = 新服务要求确认状态;
@@ -1038,7 +1075,7 @@ const 新服务要求确认目标& 新服务要求确认语义保护::确认() c
 const std::vector<基础联合节点快照>& 新服务要求确认语义保护::预期节点组() const noexcept { return 实现_->预期; }
 
 新服务要求确认保护结果 结构化服务要求服务::准备服务要求确认语义保护(
-    稳定编码 确认节点) const noexcept {
+    稳定编码 确认节点,std::optional<稳定编码> 额外来源人类) const noexcept {
     using S = 新服务要求确认保护状态;
     struct 漂移 {};
     try {
@@ -1104,6 +1141,19 @@ const std::vector<基础联合节点快照>& 新服务要求确认语义保护::
         必须(人类判定.状态 == 特征概念规则状态::已完成);
         合并(人类判定.依据保护);
         必须(人类判定.归属 == 特征成员概念归属::属于);
+        if (额外来源人类 && *额外来源人类 != e.存在节点) {
+            if (!有效(*额外来源人类)) return {S::候选来源不合格, {}};
+            const auto 候选身份 = 存在_.读取存在身份保护(*额外来源人类);
+            if (候选身份.状态 == 基础结构操作状态::节点不存在) return {S::候选来源不合格, {}};
+            (void)接收(候选身份);
+            const auto 候选人类 = 存在_.比较存在与概念信息(*额外来源人类,s.人类,true);
+            if (候选人类.状态 == 特征概念规则状态::前提已变化) throw 漂移{};
+            if (候选人类.状态 == 特征概念规则状态::资源失败) throw std::bad_alloc{};
+            必须(候选人类.状态 == 特征概念规则状态::已完成);
+            if (候选人类.归属 != 特征成员概念归属::属于) return {S::候选来源不合格, {}};
+            必须(!候选人类.依据保护.empty());
+            合并(候选人类.依据保护);
+        }
         (void)接收(存在_.读取存在身份保护(c.理解.目标存在节点));
         const auto& t = c.理解.目标;
         检查形状(t);
@@ -1147,7 +1197,7 @@ const std::vector<基础联合节点快照>& 新服务要求确认语义保护::
     catch (...) { return {S::结构不一致, {}}; }
 }
 
-std::optional<std::vector<基础联合节点快照>> 结构化服务要求服务::读取模拟自有结构(
+std::optional<std::vector<基础联合节点快照>> 结构化服务要求服务::读取自有结构保护(
     稳定编码 node,std::size_t expected) const {
     if(!实现_||!实现_->就绪)throw std::runtime_error("structured source provider not initialized");
     const auto& s=*实现_;
@@ -1203,11 +1253,11 @@ std::vector<基础联合节点快照> 结构化服务要求服务::读取模拟�
     std::lock_guard lock(互斥_);
     try {
     if(!实现_||!实现_->就绪)return {新模拟需求状态::正式定义未就绪};
-    const auto graph=读取模拟自有结构(n,下标(种类::理解));if(!graph)return {};
+    const auto graph=读取自有结构保护(n,下标(种类::理解));if(!graph)return {};
     auto u=实现::解码器{*实现_,*graph}.理解(n);
     auto protection=*graph;const auto target=读取模拟目标定义保护(u.目标);
     protection.insert(protection.end(),target.begin(),target.end());
-    const auto fresh=读取模拟自有结构(n,下标(种类::理解));
+    const auto fresh=读取自有结构保护(n,下标(种类::理解));
     if(!fresh||实现::解码器{*实现_,*fresh}.理解(n)!=u)return {新模拟需求状态::前提已变化};
     return {新模拟需求状态::已完成,std::move(u),校验模拟完整保护(protection)};
     } catch(const 模拟来源漂移&){return {新模拟需求状态::前提已变化};}
@@ -1218,7 +1268,7 @@ std::vector<基础联合节点快照> 结构化服务要求服务::读取模拟�
     std::lock_guard lock(互斥_);
     try {
     if(!实现_||!实现_->就绪)return {新模拟需求状态::正式定义未就绪};
-    const auto graph=读取模拟自有结构(n,下标(种类::确认));if(!graph)return {};
+    const auto graph=读取自有结构保护(n,下标(种类::确认));if(!graph)return {};
     auto c=实现::解码器{*实现_,*graph}.确认(n);
     const auto definitions=读取模拟目标定义保护(c.理解.目标);
     c.需重新确认=!实现_->语义仍相同(c.理解);
@@ -1232,7 +1282,7 @@ std::vector<基础联合节点快照> 结构化服务要求服务::读取模拟�
     std::lock_guard lock(互斥_);
     try {
     if(!实现_||!实现_->就绪)return {新模拟需求状态::正式定义未就绪};
-    const auto graph=读取模拟自有结构(n,下标(种类::部分要求));if(!graph)return {};
+    const auto graph=读取自有结构保护(n,下标(种类::部分要求));if(!graph)return {};
     auto material=实现::解码器{*实现_,*graph}.部分要求(n);auto protection=*graph;
     新需求目标定义 partial;partial.目标特征类型概念节点=material.已知目标.目标特征类型概念节点.value_or(稳定编码{});
     partial.目标值域概念节点=material.已知目标.目标值域概念节点;partial.目标比较关系概念节点=material.已知目标.目标比较关系概念节点;

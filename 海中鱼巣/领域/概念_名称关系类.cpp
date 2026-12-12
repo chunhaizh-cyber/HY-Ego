@@ -1862,6 +1862,51 @@ std::vector<新词条当前概念候选> 概念_名称关系类::读取词条当
     }
 }
 
+概念名称关系查询状态 概念_名称关系类::判断名称候选关系保护(
+    稳定编码 概念, 稳定编码 词条, bool 指代, bool& 匹配,
+    std::vector<基础联合节点快照>& 输出) const noexcept {
+    using S = 概念名称关系查询状态;
+    try {
+        匹配 = false;
+        if (!有效(概念) || !有效(词条)) return S::输入不合法;
+        名称保护读集 保护;
+        const auto W = 词服务_.读取词条保护(词条);
+        switch (W.状态) {
+        case 新词条保护状态::已读取: break;
+        case 新词条保护状态::未找到: return S::未找到;
+        case 新词条保护状态::前提已变化: return S::读取漂移;
+        case 新词条保护状态::资源失败: return S::资源失败;
+        default: return S::输入不合法;
+        }
+        if (!W.信息 || W.完整保护.empty()) return S::读取未完成;
+        并名称保护(保护,W.完整保护);
+        if (指代) {
+            const auto P = 存在概念服务_.读取指代概念保护(概念);
+            if (P.状态 != 指代概念查询状态::已找到)
+                return 普通查询状态(映射指代状态(P.状态));
+            if (!P.信息 || P.信息->节点 != 概念 || P.完整保护.empty()) return S::读取未完成;
+            并名称保护(保护,P.完整保护);
+        }
+        const auto r = 读取词条名称候选保护(词条);
+        if (r.状态 != S::已找到 && r.状态 != S::未找到) return r.状态;
+        if (r.完整保护.empty()) return S::读取未完成;
+        并名称保护(保护,r.完整保护);
+        匹配 = std::ranges::any_of(r.候选组,[&](const auto& 行) {
+            if (指代) {
+                const auto* x = std::get_if<指代名称关系信息>(&行);
+                return x && x->概念.节点 == 概念 && x->词条.节点 == 词条;
+            }
+            const auto* x = std::get_if<概念名称关系信息>(&行);
+            return x && x->概念节点 == 概念 && x->词条节点 == 词条;
+        });
+        输出 = 完成名称保护(保护);
+        return S::已找到;
+    } catch (S s) { return s; }
+    catch (const std::bad_alloc&) { return S::资源失败; }
+    catch (const std::length_error&) { return S::资源失败; }
+    catch (...) { return S::结构不一致; }
+}
+
 bool 概念_名称关系类::是概念名称关系节点(
     稳定编码 节点) const noexcept {
     return 获取名称关系(节点).状态 == 概念名称关系查询状态::已找到;

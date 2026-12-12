@@ -137,16 +137,16 @@ enum class 统一关系状态 : std::uint8_t {
     已读取, 已建立, 已复用, 已完整枚举, 成立, 不成立,
     未绑定, 输入不合法, 类型不适用, 身份不存在, 定义未登记,
     依赖未就绪, 未支持, 定义冲突, 结构不一致, 范围未完成,
-    写入拒绝, 前提已变化, 资源失败, 当前值未知, 单位不适用
+    写入拒绝, 前提已变化, 资源失败, 当前值未知, 单位不适用, 无对应特征, 候选多义, 目标未知, 确认未采用, 需求无服务任务
 };
 
 enum class 统一关系选择器 : std::uint8_t {
     存在直接组成 = 1, 顶层特征持有, 实例正式类型, 直接I64当前准确值,
-    语言问题实际答复消息 = 5
+    语言问题实际答复消息 = 5, 需求目标存在, 确认正式采用需求, 任务服务需求集, 实例专属存在概念
 };
 enum class 统一关系信息类型 : std::int64_t {
     存在 = 1, 特征实例 = 2, 正式特征类型 = 3, 带单位I64 = 4,
-    语言问题 = 5, 消息 = 6
+    语言问题 = 5, 消息 = 6, 声明材料 = 7, 需求 = 8, 存在概念 = 9
 };
 enum class 统一关系可见性 : std::int64_t { 对外 = 1, 内部 = 2 };
 
@@ -155,6 +155,7 @@ struct 统一关系角色规格 final {
     统一关系信息类型 类型;
     统一关系可见性 可见性;
     std::int64_t 最小, 最大;
+    std::string 声明角色名{}, 声明类型{};
     friend bool operator==(const 统一关系角色规格&, const 统一关系角色规格&) = default;
 };
 
@@ -176,9 +177,19 @@ struct 统一关系子项 final {
     friend bool operator==(const 统一关系子项&, const 统一关系子项&) = default;
 };
 
+// 已登记的定义不等同于已经开放领域求值；依据不得解释成脚本。
+struct 统一关系声明体 final {
+    std::string 底册编号, 正式依据;
+    std::vector<统一关系子项> 子项;
+    std::optional<std::int64_t> 存在见证位;
+    std::optional<统一关系选择器> 基础读口;
+    std::optional<std::int64_t> 合取共享输出位;
+    friend bool operator==(const 统一关系声明体&, const 统一关系声明体&) = default;
+};
+
 struct 统一关系定义 final {
     std::vector<统一关系角色规格> 角色;
-    std::variant<统一关系基础体, std::vector<统一关系子项>> 体;
+    std::variant<统一关系基础体, std::vector<统一关系子项>, 统一关系声明体> 体;
     std::optional<std::int64_t> 唯一见证位;
     friend bool operator==(const 统一关系定义&, const 统一关系定义&) = default;
 };
@@ -194,6 +205,23 @@ struct 统一关系定义项 final {
 struct 统一关系定义读取 final {
     统一关系状态 状态 = 统一关系状态::依赖未就绪;
     std::vector<统一关系定义项> 闭包;
+    std::vector<基础联合节点快照> 读据;
+};
+
+// 这里只描述先天句型，不含语种、词面及基础数据处理入口。
+struct 先天关系句型项 final {
+    稳定编码 身份;
+    稳定编码 关系;
+    新表达用途 用途{};
+    std::vector<std::int64_t> 待求角色位;
+    std::vector<统一关系角色规格> 对外角色组;
+    std::vector<std::int64_t> 输入角色位; // 由正式对外角色减去待求角色，无持久副本。
+    friend bool operator==(const 先天关系句型项&, const 先天关系句型项&) = default;
+};
+
+struct 先天关系句型读取结果 final {
+    统一关系状态 状态 = 统一关系状态::定义未登记;
+    std::vector<先天关系句型项> 句型组;
     std::vector<基础联合节点快照> 读据;
 };
 

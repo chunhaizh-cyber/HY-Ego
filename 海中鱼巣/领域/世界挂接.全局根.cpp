@@ -6,6 +6,7 @@
 #include <array>
 #include <mutex>
 #include <new>
+#include <set>
 
 namespace 海中鱼巣 {
 
@@ -216,7 +217,7 @@ std::optional<稳定编码> 新_全局根类::查询世界根(世界类型登记
     return std::nullopt;
 }
 
-全局根读回结果 新_全局根类::完整读回() noexcept {
+全局根读回结果 新_全局根类::完整读回(std::vector<基础联合节点快照>* 保护) noexcept {
     全局根读回结果 结果;
     try {
         std::lock_guard 锁(全局根互斥);
@@ -225,6 +226,27 @@ std::optional<稳定编码> 新_全局根类::查询世界根(世界类型登记
             结果.挂接组.clear();
             结果.状态 = 全局根操作状态::结构不一致;
             return 结果;
+        }
+        if (保护) {
+            std::set<稳定编码> ids{全局根场景节点,全局根类型字段,全局根类型,世界类型登记键字段,所属世界类型字段};
+            ids.insert(世界类型节点.begin(),世界类型节点.end());
+            for (const auto& g : 结果.挂接组) ids.insert(g.世界根节点);
+            auto batch = 全局基础数据集.查询节点组完整结构({ids.begin(),ids.end()});
+            if (batch.状态 != 基础结构操作状态::已完成) {
+                return {batch.状态 == 基础结构操作状态::资源失败
+                    ? 全局根操作状态::资源失败 : 全局根操作状态::结构不一致};
+            }
+            std::vector<基础联合节点快照> proof;
+            for (auto& i : batch.节点组) {
+                if (!i.快照) return {全局根操作状态::结构不一致};
+                proof.push_back(std::move(*i.快照));
+            }
+            std::vector<世界根挂接信息> 再读;
+            if (proof.size() != ids.size() || !全局根结构完整已加锁()
+                || !读取挂接已加锁(再读) || 再读 != 结果.挂接组) return {全局根操作状态::结构不一致};
+            const auto check = 全局基础数据集.核验联合节点预期(proof);
+            if (check != 基础节点组追加状态::已完成) return {映射追加状态(check)};
+            *保护 = std::move(proof);
         }
         结果.全局根节点 = 全局根场景节点;
         结果.状态 = 全局根操作状态::已完成;

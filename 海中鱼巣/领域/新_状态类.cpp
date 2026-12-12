@@ -661,6 +661,53 @@ std::optional<新状态信息> 新_状态类::获取状态(
     }
 }
 
+新状态关系完整读取 新_状态类::读取状态关系字段保护(稳定编码 id) const noexcept {
+    using S = 基础结构操作状态;
+    try {
+        std::lock_guard 锁(新状态互斥);
+        if (!有效(状态节点类型字段) || !有效(状态节点类型) || !有效(id)) return {S::入口拒绝};
+        auto b = 全局基础数据集.查询节点组完整结构({id});
+        if (b.状态 != S::已完成) return {b.状态};
+        if (b.节点组.size() != 1 || b.节点组.front().查询节点 != id) return {S::内部不一致};
+        if (!b.节点组.front().快照) return {S::节点不存在};
+        auto s = std::move(*b.节点组.front().快照);
+        const auto 字段 = [&](稳定编码 k) -> const 基础字段关系* {
+            const 基础字段关系* 找到 = nullptr;
+            for (const auto& f : s.结构.字段组) {
+                if (f.字段节点 != k) continue;
+                if (找到 || f.所属节点 != id) throw std::logic_error("state field cardinality");
+                找到 = &f;
+            }
+            return 找到;
+        };
+        const auto 引用 = [&](稳定编码 k) -> 稳定编码 {
+            const auto* f = 字段(k);
+            const auto* n = f ? std::get_if<稳定编码>(&f->内容) : nullptr;
+            return n ? *n : 稳定编码{};
+        };
+        if (引用(状态节点类型字段) != 状态节点类型) return {S::入口拒绝};
+        const auto E = 引用(状态被描述存在字段), F = 引用(状态来源实例特征字段), FC = 引用(状态特征类型字段);
+        const auto* 时间字段 = 字段(状态强时间字段);
+        const auto 时间 = 时间字段 ? 解码强时间(*时间字段) : std::nullopt;
+        const auto* 次数字段 = 字段(状态被引用次数字段);
+        const auto* 次数值 = 次数字段 ? std::get_if<基础值>(&次数字段->内容) : nullptr;
+        const auto* 次数 = 次数值 ? std::get_if<std::int64_t>(&次数值->材料) : nullptr;
+        if (!有效(E) || !有效(F) || !有效(FC) || !时间 || !次数 || *次数 < 0) return {S::内部不一致};
+        std::optional<新特征准确值> 值;
+        if (const auto* f = 字段(状态固定准确值字段)) {
+            if (const auto* n = std::get_if<稳定编码>(&f->内容); n && 有效(*n)) 值 = *n;
+            else if (const auto* v = std::get_if<基础值>(&f->内容)) {
+                const auto* i = std::get_if<std::int64_t>(&v->材料);
+                if (!i) return {S::内部不一致};
+                值 = *i;
+            } else return {S::内部不一致};
+        }
+        return {S::已完成,新状态信息{id,E,F,FC,值,*时间,*次数},{std::move(s)}};
+    } catch (const std::bad_alloc&) { return {S::资源失败}; }
+    catch (const std::length_error&) { return {S::资源失败}; }
+    catch (...) { return {S::内部不一致}; }
+}
+
 bool 新_状态类::是状态节点(稳定编码 节点) const noexcept {
     try {
         std::lock_guard 锁(新状态互斥);

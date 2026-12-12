@@ -1239,7 +1239,26 @@ bool 新_场景类::合并接收指代实例挂接(const 新接收语言解释�
     return true;
 }
 
-新接收局部对象组结果 新_场景类::读取接收局部对象组(const 新来源子场景结果& 来源) const {
+新接收局部对象组结果 新_场景类::读取接收局部对象组按场景保护(
+    稳定编码 根,稳定编码 场景,稳定编码& 来源消息) const {
+    using S = 新来源子场景状态;
+    try {
+        if (!有效(根) || !有效(场景)) return {};
+        std::lock_guard 锁(新场景互斥);
+        if (查询父场景(场景) != std::optional{根}) return {};
+        const auto 候选 = 读取唯一节点字段(场景,来源子场景来源字段);
+        if (!候选) return {};
+        const auto 来源 = 读取来源子场景(根,*候选);
+        if (来源.状态 != S::已存在) return {来源.状态,{}};
+        if (!来源.信息 || 来源.信息->场景节点 != 场景) return {S::前提已变化,{}};
+        auto 结果 = 读取接收局部对象组(来源,true);
+        if (结果.状态 == S::已存在) 来源消息 = *候选;
+        return 结果;
+    } catch (const std::bad_alloc&) { return {S::资源失败,{}}; }
+      catch (const std::length_error&) { return {S::资源失败,{}}; }
+}
+
+新接收局部对象组结果 新_场景类::读取接收局部对象组(const 新来源子场景结果& 来源, bool 带保护) const {
     using S = 新来源子场景状态;
     using L1 = 基础结构操作状态;
     if (来源.状态 != S::已存在) return {来源.状态, {}};
@@ -1259,7 +1278,7 @@ bool 新_场景类::合并接收指代实例挂接(const 新接收语言解释�
             if (!E || !有效(*E)) 治理场景工程失败("received scene member is invalid");
             成员.push_back(*E);
         }
-        if (成员.empty()) return {S::已存在, {}};
+        if (成员.empty()) return {S::已存在, {},带保护 ? 来源.完整保护 : std::vector<基础联合节点快照>{}};
         const auto 批 = 全局基础数据集.查询节点组完整结构(成员);
         if (批.状态 == L1::资源失败) return {S::资源失败, {}};
         if (批.状态 == L1::节点不存在) return {S::前提已变化, {}};
@@ -1267,9 +1286,20 @@ bool 新_场景类::合并接收指代实例挂接(const 新接收语言解释�
             治理场景工程失败("received local object batch cannot be read");
 
         新接收局部对象组结果 结果{S::已存在, {}};
+        if (带保护) 结果.完整保护 = 来源.完整保护;
+        const auto 并入 = [&](const 基础联合节点快照& s) {
+            if (!带保护) return true;
+            const auto i = std::ranges::find_if(结果.完整保护,[&](const auto& p) {
+                return p.结构.节点.编码 == s.结构.节点.编码;
+            });
+            if (i == 结果.完整保护.end()) { 结果.完整保护.push_back(s); return true; }
+            return i->结构.节点 == s.结构.节点 && i->结构.字段组 == s.结构.字段组
+                && i->入向字段组 == s.入向字段组 && i->入向外部关系组 == s.入向外部关系组
+                && i->出向外部关系组 == s.出向外部关系组;
+        };
         std::set<std::tuple<稳定编码, std::uint64_t, std::uint64_t>> 锚点组;
         for (const auto& 项 : 批.节点组) {
-            if (!项.快照) return {S::前提已变化, {}};
+            if (!项.快照 || !并入(*项.快照)) return {S::前提已变化, {}};
             新接收局部对象声明 声明;
             for (const auto& 字段 : 项.快照->结构.字段组) {
                 const auto 键 = 字段.字段节点;
@@ -1305,8 +1335,15 @@ bool 新_场景类::合并接收指代实例挂接(const 新接收语言解释�
                 return {S::前提已变化, {}};
             if (身份.状态 != E::已完成 || 身份.存在节点 != 项.查询节点 || !身份.当前概念引用)
                 治理场景工程失败("published local object has no formal existence identity");
+            if (带保护 && (身份.身份保护.empty() || !std::ranges::all_of(身份.身份保护,并入)))
+                return {S::前提已变化, {}};
             结果.对象组.push_back({场景, 项.查询节点, *身份.当前概念引用,
                 身份.引用存在根 ? std::nullopt : 身份.当前概念引用, 声明});
+        }
+        if (带保护) {
+            const auto 核验 = 全局基础数据集.核验联合节点预期(结果.完整保护);
+            if (核验 == 基础节点组追加状态::资源失败) return {S::资源失败,{}};
+            if (核验 != 基础节点组追加状态::已完成) return {S::前提已变化,{}};
         }
         return 结果;
     } catch (const std::bad_alloc&) { return {S::资源失败, {}}; }
@@ -1610,6 +1647,68 @@ std::optional<新局部组成信息> 新_场景类::读取接收局部组成(
         新局部具名特征来源 来源_;
     } 持有{std::move(请求), E, 声明};
     return 特征.建立并挂接待完善空特征(C, 持有);
+}
+
+新临时交互场景保护读取 新_场景类::读取本树临时场景来源保护(
+    稳定编码 目标,bool 按窗口) const noexcept {
+    using S = 新场景范围成员读取状态;
+    using B = 基础结构操作状态;
+    try {
+        if (!有效(目标)) return {S::起点不可读};
+        std::lock_guard 锁(新场景互斥);
+        if (!结构仍存在() || !获取根场景()) return {S::根不可读};
+        const auto root = 全局基础数据集.查询节点组完整结构({场景树根节点_});
+        if (root.状态 == B::资源失败) return {S::资源失败};
+        if (root.状态 != B::已完成 || root.节点组.size() != 1 || !root.节点组.front().快照)
+            return {S::结构不一致};
+        const auto& 根 = *root.节点组.front().快照;
+        std::set<稳定编码> idx;
+        for (const auto& f : 根.结构.字段组) if (f.字段节点 == 临时交互索引字段) {
+            const auto* value = std::get_if<稳定编码>(&f.内容);
+            if (!value || !有效(*value) || !idx.insert(*value).second) return {S::结构不一致};
+        }
+        std::vector<基础联合节点快照> proof{根};
+        if (!idx.empty()) {
+            const auto batch = 全局基础数据集.查询节点组完整结构({idx.begin(),idx.end()});
+            if (batch.状态 == B::资源失败) return {S::资源失败};
+            if (batch.状态 != B::已完成 || batch.节点组.size() != idx.size()) return {S::读取已变化};
+            for (const auto& x : batch.节点组) {
+                if (!x.快照 || !idx.contains(x.查询节点)) return {S::读取已变化};
+                proof.push_back(*x.快照);
+            }
+        }
+        const auto records = 读取本树正式临时交互场景();
+        if (records.size() != idx.size()) return {S::读取已变化};
+        std::optional<新临时交互场景信息> hit;
+        for (const auto& record : records) {
+            if (!idx.erase(record.场景)) return {S::读取已变化};
+            if ((按窗口 ? record.来源.外设窗口 : record.场景) != 目标) continue;
+            if (hit) return {S::结构不一致};
+            hit = record;
+        }
+        if (hit) {
+            const std::set<稳定编码> roles{hit->自我,hit->本窗对端,hit->窗口副本,hit->父场景};
+            const auto l1 = 全局基础数据集.查询节点组完整结构({roles.begin(),roles.end()});
+            if (l1.状态 == B::资源失败) return {S::资源失败};
+            if (l1.状态 != B::已完成 || l1.节点组.size() != roles.size()) return {S::读取已变化};
+            for (const auto& x : l1.节点组) {
+                if (!x.快照) return {S::读取已变化};
+                const auto old = std::ranges::find_if(proof,[&](const auto& p){
+                    return p.结构.节点.编码 == x.查询节点;
+                });
+                if (old == proof.end()) proof.push_back(*x.快照);
+            }
+            if (!存在服务_.是存在节点(hit->自我) || !存在服务_.是存在节点(hit->本窗对端)
+                || 查询所属场景(hit->本窗对端) != std::optional{hit->场景}
+                || 查询所属场景(hit->窗口副本) != std::optional{hit->场景}
+                || 查询父场景(hit->场景) != std::optional{hit->父场景}) return {S::读取已变化};
+        }
+        const auto check = 全局基础数据集.核验联合节点预期(proof);
+        if (check == 基础节点组追加状态::资源失败) return {S::资源失败};
+        if (check != 基础节点组追加状态::已完成) return {S::读取已变化};
+        return {S::已完成,std::move(hit),std::move(proof)};
+    } catch (const std::bad_alloc&) { return {S::资源失败}; }
+    catch (...) { return {S::结构不一致}; }
 }
 
 std::vector<新临时交互场景信息> 新_场景类::读取本树正式临时交互场景(
@@ -2230,6 +2329,126 @@ void 新_场景类::撤销未发布任务治理场景(const 新任务治理场�
             || !全局基础数据集.删除节点(场景))
             治理场景工程失败("candidate scene rollback failed");
     } catch (...) { 报告治理场景工程异常(); }
+}
+
+特征概念规则状态 新_场景类::判断治理虚拟参与保护(
+    稳定编码 scene,新治理参与者种类 kind,稳定编码 member,bool& 匹配,
+    std::vector<基础联合节点快照>& 保护) const noexcept {
+    using S = 特征概念规则状态;
+    using B = 基础结构操作状态;
+    try {
+        匹配 = false;
+        if (!有效(scene) || !有效(member)) return S::入口拒绝;
+        if (kind != 新治理参与者种类::任务虚拟存在 && kind != 新治理参与者种类::方法虚拟存在)
+            return S::规则不支持;
+        const bool method = kind == 新治理参与者种类::方法虚拟存在;
+        std::lock_guard 锁(新场景互斥);
+        const auto root = 获取根场景();
+        if (用途_ != 新场景树用途::内部治理 || !root) return S::读取接口未装配;
+        if (!是场景节点(scene) || 读取组织根(scene) != root || scene == *root) return S::材料类型不相容;
+        // 先由正式归属核候选资格，不能将裸编码不存在于局部组直接当作否定。
+        const auto inverse = 全局基础数据集.查询目标字段(member,
+            method ? 治理所属方法虚拟存在字段 : 治理所属虚拟存在字段);
+        if (inverse.empty()) return S::材料类型不相容;
+        if (inverse.size() != 1) return S::内部不一致;
+        const auto origin = inverse.front().所属节点;
+        if (!是场景节点(origin) || 读取组织根(origin) != root) return S::内部不一致;
+        const auto rows = 读取治理引用组(scene);
+        const auto originRows = 读取治理引用组(origin);
+        const auto own = std::ranges::find_if(originRows,[&](const auto& row) {
+            return row.参与节点 == member && row.种类 == kind;
+        });
+        if (own == originRows.end()) return S::内部不一致;
+        std::set<稳定编码> ids{*root,scene,origin,member,场景身份字段,场景节点类型,根用途字段,
+            所属治理场景字段,治理引用类型字段,治理引用类型,治理引用种类字段,治理参与节点字段,
+            治理所属虚拟存在字段,治理所属方法虚拟存在字段};
+        const auto add = [&](const auto& row) {
+            if (有效(row.节点)) ids.insert(row.节点);
+            ids.insert(row.参与节点);
+            if (row.任务) {
+                ids.insert(row.任务->任务节点);
+                ids.insert(row.任务->状态特征节点);
+            }
+            if (row.方法) {
+                ids.insert(row.方法->方法节点);
+                ids.insert(row.方法->启用特征节点);
+            }
+            if (row.来源场景) ids.insert(*row.来源场景);
+        };
+        for (const auto& row : rows) add(row);
+        for (const auto& row : originRows) add(row);
+        auto batch = 全局基础数据集.查询节点组完整结构(std::vector<稳定编码>(ids.begin(),ids.end()));
+        if (batch.状态 != B::已完成) return batch.状态 == B::资源失败 ? S::资源失败 : S::内部不一致;
+        if (batch.节点组.size() != ids.size()) return S::内部不一致;
+        std::vector<基础联合节点快照> proof;
+        for (auto& item : batch.节点组) {
+            if (!item.快照) return S::前提已变化;
+            proof.push_back(std::move(*item.快照));
+        }
+        if (读取治理引用组(scene) != rows || 读取治理引用组(origin) != originRows) return S::前提已变化;
+        const auto check = 全局基础数据集.核验联合节点预期(proof);
+        if (check == 基础节点组追加状态::资源失败) return S::资源失败;
+        if (check != 基础节点组追加状态::已完成) return S::前提已变化;
+        匹配 = std::ranges::any_of(rows,[&](const auto& row){return row.参与节点 == member && row.种类 == kind;});
+        保护 = std::move(proof);
+        return S::已完成;
+    } catch (const std::bad_alloc&) { return S::资源失败; }
+    catch (...) { return S::内部不一致; }
+}
+
+特征概念规则状态 新_场景类::判断治理场景归属保护(
+    稳定编码 owner,稳定编码 candidate,bool 方法场景,bool& 匹配,
+    std::vector<基础联合节点快照>& 保护) const noexcept {
+    using S = 特征概念规则状态;
+    using B = 基础结构操作状态;
+    try {
+        匹配 = false;
+        if (!有效(owner) || !有效(candidate)) return S::入口拒绝;
+        std::lock_guard 锁(新场景互斥);
+        if (用途_ != 新场景树用途::内部治理) return S::材料类型不相容;
+        const auto root = 获取根场景();
+        if (!root) return S::读取接口未装配;
+        const auto ownerKey = 方法场景 ? 治理所属方法字段 : 治理所属任务字段;
+        const auto candidateOwner = 读取唯一节点字段(candidate,ownerKey);
+        if (!candidateOwner || candidate == *root) return S::材料类型不相容;
+        using Row = std::array<稳定编码,4>;
+        const auto get = [&](稳定编码 id) -> std::optional<Row> {
+            if (方法场景) {
+                const auto r = 读取方法治理场景(id);
+                if (!r) return {};
+                return Row{r->根场景节点,r->场景节点,r->方法引用.虚拟存在节点,r->方法引用.启用特征节点};
+            }
+            const auto r = 读取任务治理场景(id);
+            if (!r) return {};
+            return Row{r->根场景节点,r->场景节点,r->任务引用.虚拟存在节点,r->任务引用.状态特征节点};
+        };
+        const auto actual = get(owner);
+        if (!actual) return S::值不存在;
+        const auto expected = get(*candidateOwner);
+        if (!expected || (*expected)[1] != candidate || (*actual)[0] != *root || (*expected)[0] != *root)
+            return S::内部不一致;
+        std::set<稳定编码> ids{owner,*candidateOwner,ownerKey,场景身份字段,场景节点类型,
+            方法场景 ? 治理所属方法虚拟存在字段 : 治理所属虚拟存在字段,
+            方法场景 ? 治理所属方法启用特征字段 : 治理所属状态特征字段};
+        ids.insert(actual->begin(),actual->end());
+        ids.insert(expected->begin(),expected->end());
+        auto batch = 全局基础数据集.查询节点组完整结构(std::vector<稳定编码>(ids.begin(),ids.end()));
+        if (batch.状态 != B::已完成) return batch.状态 == B::资源失败 ? S::资源失败 : S::内部不一致;
+        if (batch.节点组.size() != ids.size()) return S::内部不一致;
+        std::vector<基础联合节点快照> proof;
+        for (auto& item : batch.节点组) {
+            if (!item.快照) return S::前提已变化;
+            proof.push_back(std::move(*item.快照));
+        }
+        if (get(owner) != actual || get(*candidateOwner) != expected) return S::前提已变化;
+        const auto check = 全局基础数据集.核验联合节点预期(proof);
+        if (check == 基础节点组追加状态::资源失败) return S::资源失败;
+        if (check != 基础节点组追加状态::已完成) return S::前提已变化;
+        匹配 = (*actual)[1] == candidate;
+        保护 = std::move(proof);
+        return S::已完成;
+    } catch (const std::bad_alloc&) { return S::资源失败; }
+    catch (...) { return S::内部不一致; }
 }
 
 std::optional<新任务治理场景信息> 新_场景类::读取任务治理场景(稳定编码 任务) const noexcept {
@@ -3189,6 +3408,53 @@ std::vector<稳定编码> 新_场景类::查询直接成员存在(
     新指定场景范围保护结果 结果;
     结果.范围 = 读取指定场景范围实现(起始场景, &结果.完整保护);
     return 结果;
+}
+
+新场景范围成员读取状态 新_场景类::判断场景正式引用组保护(
+    稳定编码 场景, 新场景引用组种类 种类, 稳定编码 引用, bool& 匹配,
+    std::vector<基础联合节点快照>& 保护) const noexcept {
+    using S = 新场景范围成员读取状态;
+    using B = 基础结构操作状态;
+    using J = 新场景引用组种类;
+    try {
+        匹配 = false;
+        auto r = 读取指定场景范围保护(场景);
+        if (r.范围.状态 != S::已完成) return r.范围.状态;
+        if (std::ranges::find(r.范围.场景成员组,场景,&新场景范围成员项::场景节点)
+            == r.范围.场景成员组.end()) return S::起点不可读;
+        const auto host = std::ranges::find_if(r.完整保护,[&](const auto& n){return n.结构.节点.编码 == 场景;});
+        if (host == r.完整保护.end()) return S::结构不一致;
+        const auto 键 = 种类 == J::边界 ? 边界存在字段 : 种类 == J::状态 ? 状态列表字段
+            : 种类 == J::动态 ? 动态列表字段 : 稳定编码{};
+        if (!有效(键) || !有效(引用)) return S::起点不可读;
+        std::set<稳定编码> 范围;
+        for (const auto& f : host->结构.字段组) {
+            if (f.字段节点 != 键) continue;
+            const auto* id = std::get_if<稳定编码>(&f.内容);
+            if (!id || !有效(*id) || !范围.insert(*id).second) return S::结构不一致;
+        }
+        std::vector<稳定编码> 查询{范围.begin(),范围.end()};
+        if (!范围.contains(引用)) 查询.push_back(引用);
+        std::sort(查询.begin(),查询.end()); // 联合查询按稳定身份升序返回。
+        auto 批 = 全局基础数据集.查询节点组完整结构(查询);
+        if (批.状态 == B::资源失败) return S::资源失败;
+        if (批.状态 != B::已完成 || 批.节点组.size() != 查询.size()) return S::结构不一致;
+        for (std::size_t i = 0; i != 查询.size(); ++i) {
+            auto& 项 = 批.节点组[i];
+            const auto id = 查询[i];
+            if (项.查询节点 != id) return S::结构不一致;
+            if (!项.快照) return 范围.contains(id) ? S::结构不一致 : S::起点不可读;
+            const auto 合格 = 种类 == J::边界 ? 存在服务_.是存在节点(id) :
+                种类 == J::状态 ? 状态服务_.是状态节点(id) : 动态服务_.是动态节点(id);
+            if (!合格) return 范围.contains(id) ? S::结构不一致 : S::不属本树;
+            r.完整保护.push_back(std::move(*项.快照));
+        }
+        匹配 = 范围.contains(引用);
+        保护 = std::move(r.完整保护);
+        return S::已完成;
+    } catch (const std::bad_alloc&) { return S::资源失败; }
+    catch (const std::length_error&) { return S::资源失败; }
+    catch (...) { return S::结构不一致; }
 }
 
 新指定场景范围读取结果 新_场景类::读取指定场景范围实现(

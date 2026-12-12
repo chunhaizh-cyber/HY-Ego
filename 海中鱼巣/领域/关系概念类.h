@@ -32,6 +32,12 @@ public:
     统一关系登记结果 登记语言问题实际答复关系定义(稳定编码 组织根) const noexcept;
     统一关系定义读取 读取语言问题实际答复关系定义() const noexcept;
 
+    // 普通内存初始化；由同一关系所有者完成定义登记和独立读回。
+    统一关系状态 初始化底册关系定义(稳定编码 组织根) const noexcept;
+    统一关系定义读取 按底册编号读取关系定义(std::string_view 底册编号) const noexcept;
+    统一关系状态 初始化底册先天句型(稳定编码 组织根) const noexcept;
+    先天关系句型读取结果 读取先天句型组(稳定编码 关系) const noexcept;
+
 private:
     friend struct 正式隔离内存关系夹具;
 

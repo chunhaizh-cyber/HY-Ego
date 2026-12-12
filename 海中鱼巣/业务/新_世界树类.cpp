@@ -1462,6 +1462,39 @@ void 新_世界树类::装配自我场景资源接收(std::shared_ptr<新自我�
     if (通知) 通知->接收自我场景就绪();
 }
 
+统一关系状态 新_世界树类::判断正式自我场景(
+    稳定编码 self,稳定编码 candidate,bool original,std::vector<基础联合节点快照>& 证明) const noexcept {
+    using S = 统一关系状态;
+    using B = 基础结构操作状态;
+    try {
+        if (!有效(self) || !有效(candidate)) return S::输入不合法;
+        std::lock_guard 锁(新世界树互斥);
+        if (!已初始化_ || !自我节点_) return S::依赖未就绪;
+        if (self != *自我节点_) return S::类型不适用;
+        if (!自我所在场景_ || !自我原场景_) return S::目标未知;
+        const auto actual = original ? *自我原场景_ : *自我所在场景_;
+        if (!场景服务_.获取场景(candidate)) return S::类型不适用;
+        if (!场景服务_.获取场景(actual) || !存在服务_.是存在节点(self)) return S::结构不一致;
+        // 原场景只在同一 owner 首次登记时写入；当前场景另校正式成员入边，不反推原场景。
+        std::set<稳定编码> ids{self,candidate,actual,*自我所在场景_,世界树根场景_};
+        auto batch = 全局基础数据集.查询节点组完整结构(std::vector<稳定编码>(ids.begin(),ids.end()));
+        if (batch.状态 == B::资源失败) return S::资源失败;
+        if (batch.状态 != B::已完成 || batch.节点组.size() != ids.size()) return S::结构不一致;
+        std::vector<基础联合节点快照> proof;
+        for (auto& item : batch.节点组) {
+            if (!item.快照) return S::前提已变化;
+            proof.push_back(std::move(*item.快照));
+        }
+        if (场景服务_.查询所属场景(self) != 自我所在场景_) return S::前提已变化;
+        const auto check = 全局基础数据集.核验联合节点预期(proof);
+        if (check == 基础节点组追加状态::资源失败) return S::资源失败;
+        if (check != 基础节点组追加状态::已完成) return S::前提已变化;
+        证明 = std::move(proof);
+        return candidate == actual ? S::成立 : S::不成立;
+    } catch (const std::bad_alloc&) { return S::资源失败; }
+    catch (...) { return S::结构不一致; }
+}
+
 std::optional<稳定编码> 新_世界树类::读取自我所在场景() const noexcept {
     try {
         std::lock_guard 锁(新世界树互斥);
@@ -1654,6 +1687,19 @@ std::vector<std::uint64_t> 原消息角色来源材料(const 新原消息角色�
         return {新场景范围成员读取状态::结构不一致};
     return 场景服务_.建立或取得临时交互场景(
         来源, *父, *自我节点_, *参与交互者类型_, *角色外设场景标识类型_, 读取组合真实时间(), 特征服务_);
+}
+
+新临时交互场景保护读取 新_世界树类::读取正式临时交互场景来源保护(
+    稳定编码 id,bool 按窗口) const noexcept {
+    try {
+        std::lock_guard 锁(新世界树互斥);
+        if (!已初始化_ || !自我节点_) return {};
+        auto r = 场景服务_.读取本树临时场景来源保护(id,按窗口);
+        if (r.信息 && r.信息->自我 != *自我节点_)
+            return {新场景范围成员读取状态::结构不一致};
+        return r;
+    } catch (const std::bad_alloc&) { return {新场景范围成员读取状态::资源失败}; }
+    catch (...) { return {新场景范围成员读取状态::结构不一致}; }
 }
 
 std::vector<新临时交互场景信息> 新_世界树类::读取正式临时交互场景() const {
@@ -1987,7 +2033,8 @@ bool 新_世界树类::采用本窗身份认知(新本窗身份认知材料 材�
     throw std::logic_error("identity cognition publication rejected by dataset, status=" + std::to_string(static_cast<unsigned>(写.状态)));
 }
 
-新原消息角色读取结果 新_世界树类::读取原消息场景角色事实(const 新原消息角色来源& 来源) const noexcept {
+新原消息角色读取结果 新_世界树类::读取原消息场景角色事实(const 新原消息角色来源& 来源,
+    std::vector<基础联合节点快照>* 保护) const noexcept {
     using S = 新原消息角色状态;
     using B = 基础结构操作状态;
     try {
@@ -2005,7 +2052,10 @@ bool 新_世界树类::采用本窗身份认知(新本窗身份认知材料 材�
             const auto* n = std::get_if<稳定编码>(&f.内容);
             if (!n || !有效(*n) || !记录节点.insert(*n).second) return {S::结构不一致};
         }
-        if (记录节点.empty()) return {S::未找到};
+        if (记录节点.empty()) {
+            if (保护) *保护 = {*根.节点组.front().快照};
+            return {S::未找到};
+        }
         const auto 批 = 全局基础数据集.查询节点组完整结构({记录节点.begin(), 记录节点.end()});
         if (批.状态 == B::资源失败) return {S::资源失败};
         if (批.状态 != B::已完成 || 批.节点组.size() != 记录节点.size()) return {S::结构不一致};
@@ -2036,6 +2086,14 @@ bool 新_世界树类::采用本窗身份认知(新本窗身份认知材料 材�
             const auto 受话者 = 引用(键[5]);
             if (!场景 || !窗口 || (说话者 && 说话者 == 受话者)) return {S::结构不一致};
             结果 = 新原消息场景角色事实{item.查询节点, *场景, *窗口, 说话者, 受话者};
+        }
+        if (保护) {
+            std::vector<基础联合节点快照> p{*根.节点组.front().快照};
+            for (const auto& item : 批.节点组) p.push_back(*item.快照);
+            const auto check = 全局基础数据集.核验联合节点预期(p);
+            if (check == 基础节点组追加状态::资源失败) return {S::资源失败};
+            if (check != 基础节点组追加状态::已完成) return {S::前提已变化};
+            *保护 = std::move(p);
         }
         return 结果 ? 新原消息角色读取结果{S::已完成, 结果} : 新原消息角色读取结果{S::未找到};
     } catch (S 状态) {

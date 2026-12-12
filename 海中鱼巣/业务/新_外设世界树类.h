@@ -2,6 +2,7 @@
 
 #include "新_世界树类.h"
 #include "../领域/消息交互.数据.h"
+#include "../领域/关系处理服务.h"
 #include "../领域/语言分界.数据.h"
 #include <array>
 #include <span>
@@ -121,7 +122,7 @@ struct 新外设对话框建立结果 final {
 };
 
 // 借用共享事实服务，只拥有独立外设根及其对话框组织；不解释对方身份。
-class 新_外设世界树类 final : public 新语言分界消息读取接口 {
+class 新_外设世界树类 final : public 新语言分界消息读取接口, public 外设消息关系读取接口 {
 public:
     explicit 新_外设世界树类(新_世界树类&) noexcept;
     新世界初始化结果 初始化() noexcept;
@@ -170,6 +171,16 @@ public:
     新外设事实状态 关联源窗身份自述定义(const 新外设消息信息& 预期消息,
         稳定编码 确认, 稳定编码 语言定义, std::vector<基础联合节点快照> 定义保护);
     新外设消息保护结果 读取消息保护(稳定编码 消息节点) const noexcept;
+    外设消息关系投影 读取正式消息关系字段(稳定编码,外设消息关系字段) const noexcept override;
+    外设消息关系投影 核消息字段角色材料(外设消息关系字段,稳定编码) const noexcept override;
+    外设正式窗口关系投影 读取正式网页确认原窗保护(稳定编码) const noexcept override;
+    外设正式临时场景关系投影 读取确认临时场景关系保护(
+        稳定编码, std::optional<稳定编码>) const noexcept override;
+    外设正式窗口关系投影 读取正式接收数量变化窗口保护(稳定编码,稳定编码) const noexcept override;
+    外设正式窗口关系投影 读取正式窗口关系保护(稳定编码,bool 按场景) const noexcept override;
+    外设消息关系投影 判断正式窗口接收数量状态(稳定编码,稳定编码) const noexcept override;
+    外设消息关系投影 判断正式窗口当前消息(稳定编码,统一关系当前消息方向,稳定编码,
+        std::optional<稳定编码> 指定集合材料 = std::nullopt) const noexcept override;
     新外设回复前先发候选结果 读取回复前同窗实发候选(稳定编码 接收消息节点) const noexcept;
     新分界消息读取结果 读取分界消息正文(稳定编码 消息节点) const override;
     std::optional<新外设消息信息> 查找消息(const 新外设消息来源键&) const noexcept;

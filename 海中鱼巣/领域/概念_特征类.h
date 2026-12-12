@@ -510,6 +510,8 @@ class 特征任务成员读取接口 {
 public:
     virtual ~特征任务成员读取接口() = default;
     virtual 特征任务成员读取结果 读取任务所属需求(稳定编码) const noexcept = 0;
+    virtual 特征任务成员读取结果 读取任务所属需求保护(
+        稳定编码, std::vector<基础联合节点快照>&) const noexcept { return {}; }
     virtual 特征概念规则状态 验证正式需求(稳定编码) const noexcept = 0;
     virtual 特征概念规则状态 验证正式服务要求(稳定编码) const noexcept = 0;
     // 已读取+空需求表示确认合法但尚未采用；与读取失败分账。

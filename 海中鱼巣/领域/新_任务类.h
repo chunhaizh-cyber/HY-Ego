@@ -1169,7 +1169,7 @@ struct 新任务重启来源 final {
 // R108：同一需求列表项（完整目标相同）的需求由同一任务服务。
 // 服务关系只读基础数据，不取任务锁或需求锁；任务owner与需求owner均可调用。
 enum class 新需求服务任务状态 : std::uint8_t {
-    无任务 = 1, 唯一任务, 资源失败, 结构损坏
+    无任务 = 1, 唯一任务, 资源失败, 结构损坏, 前提已变化
 };
 struct 新需求服务任务结果 final {
     新需求服务任务状态 状态 = 新需求服务任务状态::结构损坏;
@@ -1797,6 +1797,19 @@ public:
         稳定编码 任务节点, const std::vector<稳定编码>& 来源方法节点组) noexcept;
     新任务执行组织结果 读取任务方法执行组织(稳定编码 任务节点) const noexcept;
     特征任务成员读取结果 读取任务所属需求(稳定编码 任务节点) const noexcept override;
+    特征任务成员读取结果 读取任务所属需求保护(
+        稳定编码, std::vector<基础联合节点快照>&) const noexcept override;
+    特征概念规则状态 判断任务当前治理状态保护(
+        稳定编码, std::int64_t, bool&, std::vector<基础联合节点快照>&) const noexcept;
+    std::optional<std::vector<稳定编码>> 读取任务状态迁移身份组(稳定编码) const noexcept;
+    特征概念规则状态 判断任务迁移归属保护(稳定编码,稳定编码,bool&,
+        std::vector<基础联合节点快照>&) const noexcept;
+    基础结构操作状态 判断任务虚拟存在关系保护(
+        稳定编码 任务, 稳定编码 虚拟, bool& 匹配,
+        std::vector<基础联合节点快照>& 保护) const noexcept;
+    新需求服务任务结果 读取需求唯一服务任务保护(
+        稳定编码 需求节点, std::vector<基础联合节点快照>& 输出,
+        bool 允许未入列表的正式需求 = false) const noexcept;
     std::vector<稳定编码> 读取任务服务需求组(稳定编码) const noexcept override;
     bool 需求属于任务服务需求集(稳定编码, 稳定编码) const noexcept override;
     特征概念规则状态 验证正式需求(稳定编码 需求节点) const noexcept override;
@@ -1943,6 +1956,8 @@ public:
     新任务操作状态 核验复合子目标采用(const 新任务复合采用请求&) const noexcept;
     新任务治理候选读回结果 读回任务方法候选(
         稳定编码 任务节点, 稳定编码 材料节点) const noexcept;
+    新任务治理候选读回结果 读取关系候选来源保护(稳定编码 身份, bool 按材料,
+        std::vector<基础联合节点快照>&) const noexcept;
     新任务治理候选消费结果 消费任务方法候选(
         稳定编码 任务节点, 稳定编码 材料节点) noexcept;
     // 按任务执行组织筹办，将所需条件保留在采用材料；不改源方法、真实值或任务状态。
@@ -2042,12 +2057,18 @@ public:
 
     新任务操作状态 绑定方法实例(
         稳定编码 任务节点, 稳定编码 方法实例根节点) noexcept;
+    特征概念规则状态 读取任务采用方法实例保护(稳定编码,std::optional<稳定编码>&,
+        std::vector<基础联合节点快照>&) const noexcept;
 
     std::optional<新任务信息> 获取任务(
         稳定编码 任务节点) const noexcept;
     新任务单读可停止结果 获取任务(稳定编码, std::stop_token) const;
     std::optional<新任务虚拟存在信息> 获取任务虚拟存在(
         稳定编码 任务节点) const noexcept;
+    特征概念规则状态 读取关系执行归属保护(稳定编码 X,稳定编码& T,稳定编码& M,
+        std::vector<基础联合节点快照>& 保护,新任务执行状态* 状态=nullptr) const noexcept;
+    特征概念规则状态 读取关系任务最近执行保护(稳定编码 T,std::optional<稳定编码>& X,
+        std::vector<基础联合节点快照>& 保护) const noexcept;
     std::optional<新任务执行信息> 获取执行实例(
         稳定编码 执行实例节点) const noexcept;
     新任务需求结果读取结果 读取执行已发布需求(
@@ -2073,6 +2094,8 @@ public:
     新服务需求补问父治理读取结果 读取服务需求补问父治理(
         稳定编码 完成服务需求, 稳定编码 自我) const noexcept;
     新任务服务需求集结果 读取任务服务需求集(稳定编码 任务节点) const noexcept;
+    新任务服务需求集结果 读取任务服务需求集保护(
+        稳定编码 任务节点, std::vector<基础联合节点快照>& 输出) const noexcept;
     // R108：存在进行中X时取X的执行服务需求；否则按“后代优先→启用需求→建立需求→编码最小”
     // 从活动成员中选择。目标满足由同项共同目标决定，不在此判定。
     新当前满足需求结果 读取当前满足需求(稳定编码 任务节点) const noexcept;
@@ -2481,6 +2504,8 @@ private:
     };
     struct 新任务服务集读据;
     新任务服务需求集结果 读取任务服务需求集(稳定编码, 新任务服务集读据*) const;
+    特征任务成员读取结果 读取任务所属需求内部(
+        稳定编码, std::vector<基础联合节点快照>*) const noexcept;
     新当前满足需求结果 读取当前满足需求(稳定编码, 新任务服务集读据*) const noexcept;
     新任务状态 读取服务选择任务状态(稳定编码, 新任务服务集读据&) const;
     // 公开旧口保完整保护合同；friend生产消费分开源前提与外部完整材料。

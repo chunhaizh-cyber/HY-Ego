@@ -7892,6 +7892,16 @@ bool 新_任务类::需求属于任务服务需求集(稳定编码 T, 稳定编�
 }
 
 特征任务成员读取结果 新_任务类::读取任务所属需求(稳定编码 任务节点) const noexcept {
+    return 读取任务所属需求内部(任务节点, nullptr);
+}
+
+特征任务成员读取结果 新_任务类::读取任务所属需求保护(
+    稳定编码 任务节点, std::vector<基础联合节点快照>& 保护) const noexcept {
+    return 读取任务所属需求内部(任务节点, &保护);
+}
+
+特征任务成员读取结果 新_任务类::读取任务所属需求内部(
+    稳定编码 任务节点, std::vector<基础联合节点快照>* 保护) const noexcept {
     // schema在启动阶段冻结。反向调用不得取得任务锁，也不读取Vt的可变状态。
     try {
         if (!结构已初始化()) return {};
@@ -7911,7 +7921,19 @@ bool 新_任务类::需求属于任务服务需求集(稳定编码 T, 稳定编�
             }
             return 值;
         };
-        const auto 任务 = 全局基础数据集.查询完整节点结构(任务节点);
+        const auto 读取结构 = [&](稳定编码 n) -> 基础节点结构结果 {
+            using B = 基础结构操作状态;
+            if (!保护) return 全局基础数据集.查询完整节点结构(n);
+            auto q = 全局基础数据集.查询节点组完整结构({n});
+            if (q.状态 != B::已完成) return {q.状态};
+            if (q.节点组.size() != 1 || q.节点组.front().查询节点 != n) return {B::内部不一致};
+            if (!q.节点组.front().快照) return {B::节点不存在};
+            auto s = std::move(*q.节点组.front().快照);
+            auto 结构 = s.结构;
+            保护->push_back(std::move(s));
+            return {B::已完成, std::move(结构)};
+        };
+        const auto 任务 = 读取结构(任务节点);
         if (任务.状态 != 基础结构操作状态::已完成 || !任务.结构) return 失败(任务.状态);
         const auto 需求 = 唯一引用(*任务.结构, 任务需求字段);
         const auto 虚拟 = 唯一引用(*任务.结构, 任务虚拟存在字段);
@@ -7919,13 +7941,18 @@ bool 新_任务类::需求属于任务服务需求集(稳定编码 T, 稳定编�
             return 失败(基础结构操作状态::内部不一致);
         if (!需求 && 是正式表达来源任务(任务节点))
             return {特征任务成员读取状态::节点不存在, {}};
-        if (!需求 || !全局基础数据集.查询字段(任务节点, 任务表达需求字段).empty())
+        if (!需求 || (保护 ? std::ranges::any_of(任务.结构->字段组, [](const auto& f) {
+            return f.字段节点 == 任务表达需求字段;
+        }) : !全局基础数据集.查询字段(任务节点, 任务表达需求字段).empty()))
             return 失败(基础结构操作状态::内部不一致);
-        const auto 身份 = 验证正式需求(*需求);
+        const auto 需求身份 = 保护 ? 需求服务_.读取需求节点引用身份(*需求) : 特征需求引用读取结果{};
+        const auto 身份 = 保护 ? 需求身份.状态 : 验证正式需求(*需求);
         if (身份 != 特征概念规则状态::已完成)
             return {身份 == 特征概念规则状态::资源失败 ? 特征任务成员读取状态::资源失败
                 : 特征任务成员读取状态::结构不一致, {}};
-        const auto 根 = 全局基础数据集.查询完整节点结构(任务集合根节点);
+        if (保护 && (!需求身份.身份 || 需求身份.身份保护.empty()))
+            return 失败(基础结构操作状态::内部不一致);
+        const auto 根 = 读取结构(任务集合根节点);
         if (根.状态 != 基础结构操作状态::已完成 || !根.结构) return 失败(根.状态);
         if (唯一引用(*根.结构, 节点类型字段) != 任务集合根类型)
             return 失败(基础结构操作状态::内部不一致);
@@ -7940,11 +7967,25 @@ bool 新_任务类::需求属于任务服务需求集(稳定编码 T, 稳定编�
             return 数量 == 1;
         };
         if (!已登记(任务节点)) return 失败(基础结构操作状态::内部不一致);
-        const auto Vt = 全局基础数据集.查询完整节点结构(*虚拟);
+        const auto Vt = 读取结构(*虚拟);
         if (Vt.状态 != 基础结构操作状态::已完成 || !Vt.结构) return 失败(Vt.状态);
         if (唯一引用(*Vt.结构, 节点类型字段) != 任务虚拟存在节点类型
             || 唯一引用(*Vt.结构, 虚拟存在所属任务字段) != 任务节点)
             return 失败(基础结构操作状态::内部不一致);
+        if (保护) {
+            const auto q = std::ranges::find_if(需求身份.身份保护, [&](const auto& n) { return n.结构.节点.编码 == *需求; });
+            if (q == 需求身份.身份保护.end()) return 失败(基础结构操作状态::内部不一致);
+            std::size_t 次数 = 0;
+            for (const auto& f : q->入向字段组) if (f.字段节点 == 任务需求字段) {
+                if (f.所属节点 != 任务节点 || f.内容 != 基础字段内容{*需求}
+                    || std::ranges::find(任务.结构->字段组, f) == 任务.结构->字段组.end())
+                    return 失败(基础结构操作状态::内部不一致);
+                ++次数;
+            }
+            if (次数 != 1) return 失败(基础结构操作状态::内部不一致);
+            保护->insert(保护->end(), 需求身份.身份保护.begin(), 需求身份.身份保护.end());
+            return {特征任务成员读取状态::已读取, 需求};
+        }
         const auto 反向 = 全局基础数据集.查询字段引用节点结构(*需求, 任务需求字段);
         if (反向.状态 != 基础结构操作状态::已完成) return 失败(反向.状态);
         if (反向.引用字段组.size() != 1 || 反向.来源节点组.size() != 1)
@@ -7959,6 +8000,106 @@ bool 新_任务类::需求属于任务服务需求集(稳定编码 T, 稳定编�
     } catch (...) {
         return {特征任务成员读取状态::资源失败, {}};
     }
+}
+
+特征概念规则状态 新_任务类::判断任务当前治理状态保护(
+    稳定编码 T, std::int64_t 预期, bool& 匹配, std::vector<基础联合节点快照>& P) const noexcept {
+    using S = 特征概念规则状态;
+    using R = 特征任务成员读取状态;
+    try {
+        匹配 = false;
+        if (!有效(T) || !是任务状态值(预期)) return S::入口拒绝;
+        switch (读取任务所属需求保护(T,P).状态) {
+        case R::已读取: break;
+        case R::未装配: return S::读取接口未装配;
+        case R::节点不存在: return S::值不存在;
+        case R::资源失败: return S::资源失败;
+        default: return S::内部不一致;
+        }
+        const auto 取 = [&](稳定编码 n, 稳定编码 字段) -> std::optional<稳定编码> {
+            const auto i = std::ranges::find_if(P,[&](const auto& x){return x.结构.节点.编码 == n;});
+            if (i == P.end()) return {};
+            std::optional<稳定编码> v;
+            for (const auto& f : i->结构.字段组) {
+                if (f.字段节点 != 字段) continue;
+                const auto* id = std::get_if<稳定编码>(&f.内容);
+                if (v || !id || !有效(*id)) return {};
+                v = *id;
+            }
+            return v;
+        };
+        const auto Vt = 取(T,任务虚拟存在字段);
+        const auto F = Vt ? 取(*Vt,虚拟存在状态特征字段) : std::nullopt;
+        if (!F) return S::内部不一致;
+        auto r = 特征服务_.读取特征完整保护(*F);
+        using J = 新特征完整读取状态;
+        switch (r.状态) {
+        case J::已读取: break;
+        case J::前提已变化: return S::前提已变化;
+        case J::依赖未就绪: return S::读取接口未装配;
+        case J::资源失败: return S::资源失败;
+        default: return S::内部不一致;
+        }
+        if (!r.信息 || r.信息->特征.节点 != *F || r.信息->特征类型根 != 任务状态特征概念
+            || !r.信息->特征.当前值 || r.信息->完整保护组.empty()) return S::内部不一致;
+        const auto* 实际 = std::get_if<std::int64_t>(&*r.信息->特征.当前值);
+        if (!实际 || !是任务状态值(*实际)) return S::内部不一致;
+        匹配 = *实际 == 预期;
+        P.insert(P.end(),r.信息->完整保护组.begin(),r.信息->完整保护组.end());
+        return S::已完成;
+    } catch (const std::bad_alloc&) { return S::资源失败; }
+    catch (const std::length_error&) { return S::资源失败; }
+    catch (...) { return S::内部不一致; }
+}
+
+基础结构操作状态 新_任务类::判断任务虚拟存在关系保护(
+    稳定编码 任务, 稳定编码 虚拟, bool& 匹配,
+    std::vector<基础联合节点快照>& 保护) const noexcept {
+    using S = 基础结构操作状态;
+    using R = 特征任务成员读取状态;
+    try {
+        匹配 = false;
+        if (!有效(任务) || !有效(虚拟)) return S::入口拒绝;
+        const auto 核任务 = [&](稳定编码 id) -> S {
+            const auto r = 读取任务所属需求保护(id, 保护);
+            switch (r.状态) {
+            case R::已读取: return S::已完成;
+            case R::节点不存在: return S::节点不存在;
+            case R::资源失败: return S::资源失败;
+            default: return S::内部不一致;
+            }
+        };
+        if (const auto s = 核任务(任务); s != S::已完成) return s;
+        auto q = 全局基础数据集.查询节点组完整结构({虚拟});
+        if (q.状态 != S::已完成) return q.状态;
+        if (q.节点组.size() != 1 || q.节点组.front().查询节点 != 虚拟) return S::内部不一致;
+        if (!q.节点组.front().快照) return S::节点不存在;
+        auto 快照 = std::move(*q.节点组.front().快照);
+        const auto 取 = [](const 基础节点结构& 结构, 稳定编码 字段) -> std::optional<稳定编码> {
+            std::optional<稳定编码> 值;
+            for (const auto& 项 : 结构.字段组) {
+                if (项.字段节点 != 字段) continue;
+                const auto* id = std::get_if<稳定编码>(&项.内容);
+                if (值 || !id || !有效(*id)) return {};
+                值 = *id;
+            }
+            return 值;
+        };
+        if (取(快照.结构,节点类型字段) != 任务虚拟存在节点类型) return S::入口拒绝;
+        const auto 所属 = 取(快照.结构,虚拟存在所属任务字段);
+        if (!所属) return S::内部不一致;
+        保护.push_back(std::move(快照));
+        if (*所属 != 任务) {
+            if (const auto s = 核任务(*所属); s != S::已完成) return s;
+        }
+        const auto 所属快照 = std::ranges::find_if(保护,[&](const auto& n) {return n.结构.节点.编码 == *所属;});
+        if (所属快照 == 保护.end() || 取(所属快照->结构,任务虚拟存在字段) != 虚拟)
+            return S::内部不一致;
+        匹配 = *所属 == 任务;
+        return S::已完成;
+    } catch (const std::bad_alloc&) { return S::资源失败; }
+    catch (const std::length_error&) { return S::资源失败; }
+    catch (...) { return S::内部不一致; }
 }
 
 新任务操作状态 新_任务类::增加状态引用组(
@@ -9110,6 +9251,79 @@ std::optional<新任务虚拟存在信息> 新_任务类::获取任务虚拟存�
     }
 }
 
+特征概念规则状态 新_任务类::读取关系执行归属保护(稳定编码 X,稳定编码& T,稳定编码& M,
+    std::vector<基础联合节点快照>& 保护,新任务执行状态* 状态) const noexcept {
+    using R = 特征概念规则状态;
+    using B = 基础结构操作状态;
+    using A = 基础节点组追加状态;
+    try {
+        std::lock_guard 锁(新任务互斥);
+        if (!结构仍存在()) return R::读取接口未装配;
+        if (!有效(X)) return R::入口拒绝;
+        auto a = 全局基础数据集.查询节点组完整结构({X});
+        if (a.状态==B::资源失败) return R::资源失败;
+        if (a.状态==B::节点不存在) return R::值不存在;
+        if (a.状态!=B::已完成 || a.节点组.size()!=1 || !a.节点组.front().快照) return R::前提已变化;
+        const auto x = 读取执行信息(X,状态服务_,特征服务_,特征概念服务_);
+        if (!x) return R::材料类型不相容;
+        // 首片只使用具备正式调用发起记录的表达执行，不判断已经调用、发送或完成。
+        if (!x->表达需求节点 || !x->表达窗口节点 || !x->表达执行场景节点) return R::规则不支持;
+        if (x->节点!=X || !有效(x->任务节点) || !有效(x->方法节点)) return R::内部不一致;
+        auto b = 全局基础数据集.查询节点组完整结构({x->任务节点,x->方法节点,*x->表达需求节点});
+        if (b.状态==B::资源失败) return R::资源失败;
+        if (b.状态!=B::已完成 || b.节点组.size()!=3) return R::前提已变化;
+        const auto t = 读取任务信息(x->任务节点,特征服务_);
+        if (!t || t->节点!=x->任务节点 || t->表达需求节点!=x->表达需求节点) return R::内部不一致;
+        std::vector<基础联合节点快照> p{*a.节点组.front().快照};
+        for (auto& row : b.节点组) {
+            if (!row.快照) return R::前提已变化;
+            p.push_back(std::move(*row.快照));
+        }
+        const auto v = 全局基础数据集.核验联合节点预期(p);
+        if (v==A::资源失败) return R::资源失败;
+        if (v!=A::已完成) return R::前提已变化;
+        T=x->任务节点; M=x->方法节点; 保护=std::move(p);
+        if (状态) *状态=x->状态;
+        return R::已完成;
+    } catch (const std::bad_alloc&) { return R::资源失败; }
+    catch (const std::length_error&) { return R::资源失败; }
+    catch (...) { 工程异常终止(HY_EGO_WIDEN(__FILE__),__LINE__,L"读取关系执行归属保护",L"正式执行归属读取故障"); }
+}
+特征概念规则状态 新_任务类::读取关系任务最近执行保护(稳定编码 T,std::optional<稳定编码>& X,
+    std::vector<基础联合节点快照>& 保护) const noexcept {
+    using R = 特征概念规则状态;
+    using B = 基础结构操作状态;
+    using A = 基础节点组追加状态;
+    try {
+        std::lock_guard 锁(新任务互斥);
+        if (!结构仍存在()) return R::读取接口未装配;
+        if (!有效(T)) return R::入口拒绝;
+        auto a=全局基础数据集.查询节点组完整结构({T});
+        if (a.状态==B::资源失败) return R::资源失败;
+        if (a.状态==B::节点不存在) return R::值不存在;
+        if (a.状态!=B::已完成 || a.节点组.size()!=1 || !a.节点组.front().快照) return R::前提已变化;
+        const auto t=读取任务信息(T,特征服务_);
+        if (!t || t->节点!=T) return R::材料类型不相容;
+        auto& 固定=*a.节点组.front().快照;
+        std::optional<稳定编码> 最近;
+        for (const auto& 字段 : 固定.结构.字段组) {
+            if (字段.字段节点!=任务最近执行字段) continue;
+            const auto* id=std::get_if<稳定编码>(&字段.内容);
+            if (最近 || !id || !有效(*id)) return R::内部不一致;
+            最近=*id;
+        }
+        if (最近!=t->最近执行实例节点) return R::前提已变化;
+        std::vector<基础联合节点快照> p;
+        p.push_back(std::move(固定));
+        const auto v=全局基础数据集.核验联合节点预期(p);
+        if (v==A::资源失败) return R::资源失败;
+        if (v!=A::已完成) return R::前提已变化;
+        X=最近; 保护=std::move(p);
+        return R::已完成;
+    } catch (const std::bad_alloc&) { return R::资源失败; }
+    catch (const std::length_error&) { return R::资源失败; }
+    catch (...) { 工程异常终止(HY_EGO_WIDEN(__FILE__),__LINE__,L"读取关系任务最近执行保护",L"任务登记引用读取故障"); }
+}
 std::optional<新任务执行信息> 新_任务类::获取执行实例(
     稳定编码 执行实例节点) const noexcept {
     try {
@@ -9786,6 +10000,40 @@ std::optional<稳定编码> 新_任务类::查询需求任务(
     catch (...) { r.状态 = S::结构损坏; return r; }
 }
 
+新需求服务任务结果 新_任务类::读取需求唯一服务任务保护(
+    稳定编码 D, std::vector<基础联合节点快照>& 输出, bool 允许未入列表的正式需求) const noexcept {
+    using S = 新需求服务任务状态;
+    try {
+        if (!结构已初始化()) return {};
+        std::vector<基础联合节点快照> 保护;
+        auto 列表 = 需求服务_.读取需求所在列表项内部(D, &保护);
+        if (列表.状态 == 新需求列表项读取状态::资源失败) return {S::资源失败};
+        if (允许未入列表的正式需求 && 列表.状态 == 新需求列表项读取状态::不在列表项)
+            列表.成员组 = {D}; // 与正向读取的正式单项约定一致。
+        else if (列表.状态 != 新需求列表项读取状态::已读取 || 列表.成员组.empty()) return {};
+        std::optional<稳定编码> 任务, 建立;
+        for (const auto m : 列表.成员组) {
+            const auto n = std::ranges::find_if(保护, [&](const auto& x) { return x.结构.节点.编码 == m; });
+            if (n == 保护.end()) return {};
+            for (const auto& f : n->入向字段组) if (f.字段节点 == 任务需求字段) {
+                if (任务 || !有效(f.所属节点) || f.内容 != 基础字段内容{m}) return {};
+                任务 = f.所属节点;
+                建立 = m;
+            }
+        }
+        if (!任务) { 输出 = std::move(保护); return {S::无任务}; }
+        auto r = 读取任务所属需求保护(*任务, 保护);
+        if (r.状态 == 特征任务成员读取状态::资源失败) return {S::资源失败};
+        if (r.状态 != 特征任务成员读取状态::已读取 || r.需求节点 != 建立) return {};
+        输出 = std::move(保护);
+        return {S::唯一任务, *任务, *建立 == D};
+    } catch (新需求目标定义核验状态 s) {
+        return {s == 新需求目标定义核验状态::前提已变化 ? S::前提已变化
+            : s == 新需求目标定义核验状态::资源失败 ? S::资源失败 : S::结构损坏};
+    } catch (const std::bad_alloc&) { return {S::资源失败}; }
+    catch (...) { return {}; }
+}
+
 新任务服务需求集结果 新_任务类::读取任务服务需求集(稳定编码 T) const noexcept {
     try {
         return 读取任务服务需求集(T, nullptr);
@@ -9794,6 +10042,26 @@ std::optional<稳定编码> 新_任务类::查询需求任务(
     } catch (...) {
         return {新任务服务需求集状态::结构损坏};
     }
+}
+
+新任务服务需求集结果 新_任务类::读取任务服务需求集保护(
+    稳定编码 T, std::vector<基础联合节点快照>& 输出) const noexcept {
+    using S = 新任务服务需求集状态;
+    try {
+        std::vector<基础联合节点快照> 任务保护;
+        const auto 起点 = 读取任务所属需求保护(T,任务保护);
+        if (起点.状态 == 特征任务成员读取状态::资源失败) return {S::资源失败};
+        if (起点.状态 != 特征任务成员读取状态::已读取 || !起点.需求节点) return {};
+        新任务服务集读据 前提;
+        auto r = 读取任务服务需求集(T,&前提);
+        if (r.状态 != S::已读取) return r;
+        if (r.建立需求节点 != *起点.需求节点 || !前提.核同()) return {};
+        任务保护.insert(任务保护.end(),std::make_move_iterator(前提.严格成员保护.begin()),
+            std::make_move_iterator(前提.严格成员保护.end()));
+        输出 = std::move(任务保护);
+        return r;
+    } catch (const std::bad_alloc&) { return {S::资源失败}; }
+    catch (...) { return {}; }
 }
 
 新任务服务需求集结果 新_任务类::读取任务服务需求集(稳定编码 T, 新任务服务集读据* 读据) const {
@@ -11624,6 +11892,89 @@ std::optional<新任务状态迁移定义> 新_任务类::读取任务状态迁�
         贡献要求(持有.size() == 1 && 持有.front().所属节点 == n);
         return 新任务状态迁移定义{n, 任务状态特征概念, 角色, 前, 后};
     } catch (...) { 贡献要求(false); return {}; }
+}
+
+std::optional<std::vector<稳定编码>> 新_任务类::读取任务状态迁移身份组(稳定编码 t) const noexcept {
+    try {
+        std::lock_guard 锁(新任务互斥);
+        namespace m = 状态迁移存储;
+        if (!结构仍存在() || !有效(m::记录列表) || !读取任务虚拟存在信息(t,特征服务_)) return {};
+        std::vector<稳定编码> ids;
+        for (const auto& item : 全局基础数据集.查询字段(t,m::记录列表)) {
+            const auto* n = std::get_if<稳定编码>(&item.内容);
+            if (!n || !有效(*n)) return {};
+            const auto record = 读取任务状态迁移记录(*n);
+            if (!record || record->任务引用.任务节点 != t) return {};
+            ids.push_back(*n);
+        }
+        return ids;
+    } catch (...) { return {}; }
+}
+
+特征概念规则状态 新_任务类::判断任务迁移归属保护(
+    稳定编码 t, 稳定编码 n, bool& 匹配,
+    std::vector<基础联合节点快照>& 保护) const noexcept {
+    using S = 特征概念规则状态; using BS = 基础结构操作状态;
+    using R = 特征任务成员读取状态;
+    try {
+        匹配 = false;
+        if (!有效(t) || !有效(n)) return S::入口拒绝;
+        std::lock_guard 锁(新任务互斥);
+        namespace m = 状态迁移存储;
+        if (!结构仍存在() || !有效(m::记录类型)) return S::内部不一致;
+        if (!节点类型为(n,m::记录类型)) return S::入口拒绝;
+        auto proof = std::vector<基础联合节点快照>{};
+        const auto 核任务 = [&](稳定编码 id) -> S {
+            switch (读取任务所属需求保护(id,proof).状态) {
+            case R::已读取: return S::已完成;
+            case R::节点不存在: return S::值不存在;
+            case R::资源失败: return S::资源失败;
+            default: return S::内部不一致;
+            }
+        };
+        if (const auto s = 核任务(t); s != S::已完成) return s;
+        const auto record = 读取任务状态迁移记录(n);
+        if (!record) return S::内部不一致;
+        const auto owner = record->任务引用.任务节点;
+        if (owner != t) if (const auto s = 核任务(owner); s != S::已完成) return s;
+        const auto def = 读取任务状态迁移定义(record->动作定义节点);
+        if (!def) return S::内部不一致;
+        std::set<稳定编码> ids{n,owner,record->任务引用.虚拟存在节点,
+            record->任务引用.状态特征节点,record->前状态节点,record->动作定义节点,
+            record->执行主体节点,record->现实来源场景节点,def->任务参数角色节点,
+            def->目标特征类型概念节点};
+        for (const auto* key : m::键组()) if (有效(*key)) ids.insert(*key); else return S::内部不一致;
+        auto batch = 全局基础数据集.查询节点组完整结构(std::vector<稳定编码>(ids.begin(),ids.end()));
+        if (batch.状态 != BS::已完成) return batch.状态 == BS::资源失败 ? S::资源失败 : S::内部不一致;
+        if (batch.节点组.size() != ids.size()) return S::内部不一致;
+        for (auto& item : batch.节点组) {
+            if (!item.快照) return S::内部不一致;
+            proof.push_back(std::move(*item.快照));
+        }
+        // 两个正式端点和记录读据可能共享节点；只合并同一结构，不能丢弃不一致版本。
+        std::map<稳定编码,基础联合节点快照> unique;
+        for (auto& s : proof) {
+            const auto [it, inserted] = unique.try_emplace(s.结构.节点.编码,std::move(s));
+            if (!inserted) {
+                const auto& p = it->second;
+                if (p.结构.节点 != s.结构.节点 || p.结构.字段组 != s.结构.字段组
+                    || p.入向字段组 != s.入向字段组 || p.入向外部关系组 != s.入向外部关系组
+                    || p.出向外部关系组 != s.出向外部关系组) return S::前提已变化;
+            }
+        }
+        proof.clear();
+        for (auto& [id,s] : unique) proof.push_back(std::move(s));
+        const auto checked = 读取任务状态迁移记录(n);
+        if (!checked || checked->任务引用.任务节点 != owner || checked->前状态节点 != record->前状态节点
+            || checked->动作定义节点 != record->动作定义节点
+            || checked->前状态值 != record->前状态值 || checked->后状态值 != record->后状态值
+            || 全局基础数据集.核验联合节点预期(proof) != 基础节点组追加状态::已完成)
+            return S::前提已变化;
+        匹配 = owner == t;
+        保护 = std::move(proof);
+        return S::已完成;
+    } catch (const std::bad_alloc&) { return S::资源失败; }
+    catch (...) { return S::内部不一致; }
 }
 
 std::optional<新任务状态迁移记录> 新_任务类::读取任务状态迁移记录(稳定编码 n) const noexcept {
@@ -13898,6 +14249,55 @@ namespace {
     } catch (...) {
         return 新任务操作状态::资源失败;
     }
+}
+
+特征概念规则状态 新_任务类::读取任务采用方法实例保护(稳定编码 T,std::optional<稳定编码>& 结果,
+    std::vector<基础联合节点快照>& 保护) const noexcept {
+    using S = 特征概念规则状态;
+    using Q = 特征任务成员读取状态;
+    using B = 基础结构操作状态;
+    try {
+        if (!有效(T)) return S::入口拒绝;
+        std::vector<基础联合节点快照> p;
+        const auto typed = 读取任务所属需求保护(T,p);
+        switch (typed.状态) {
+        case Q::已读取: break;
+        case Q::节点不存在: return S::值不存在;
+        case Q::未装配: return S::读取接口未装配;
+        case Q::资源失败: return S::资源失败;
+        default: return S::内部不一致;
+        }
+        const auto t = std::ranges::find_if(p,[&](const auto& n){return n.结构.节点.编码==T;});
+        if (t == p.end() || !typed.需求节点) return S::内部不一致;
+        std::optional<稳定编码> M;
+        for (const auto& f : t->结构.字段组) {
+            if (f.字段节点 != 任务方法实例字段) continue;
+            const auto* ref = std::get_if<稳定编码>(&f.内容);
+            if (M || !ref || !有效(*ref)) return S::内部不一致;
+            M = *ref;
+        }
+        if (M) {
+            auto q = 全局基础数据集.查询节点组完整结构({*M});
+            if (q.状态 == B::资源失败) return S::资源失败;
+            if (q.状态 != B::已完成 || q.节点组.size() != 1
+                || q.节点组.front().查询节点 != *M) return S::内部不一致;
+            if (!q.节点组.front().快照) return S::前提已变化;
+            const auto& snapshot = *q.节点组.front().快照;
+            std::size_t links = 0;
+            for (const auto& f : snapshot.入向字段组) if (f.字段节点 == 任务方法实例字段) {
+                if (f.所属节点 != T || f.内容 != 基础字段内容{*M}
+                    || std::ranges::find(t->结构.字段组,f)==t->结构.字段组.end()) return S::前提已变化;
+                ++links;
+            }
+            if (links != 1 || !合并需求结果保护(p,{snapshot})) return S::前提已变化;
+        }
+        if (全局基础数据集.核验联合节点预期(p) != 基础节点组追加状态::已完成) return S::前提已变化;
+        结果 = M;
+        保护 = std::move(p);
+        return S::已完成;
+    } catch (const std::bad_alloc&) { return S::资源失败; }
+    catch (const std::length_error&) { return S::资源失败; }
+    catch (...) { return S::内部不一致; }
 }
 
 新任务操作状态 新_任务类::绑定方法实例(
@@ -22730,6 +23130,70 @@ void 新_任务类::按补问答案写入被认知需求(稳定编码 T,稳定�
         结果.状态 = 新任务治理候选读回状态::资源失败;
         return 结果;
     }
+}
+
+新任务治理候选读回结果 新_任务类::读取关系候选来源保护(稳定编码 身份, bool 按材料,
+    std::vector<基础联合节点快照>& 证明) const noexcept {
+    using S = 新任务治理候选读回状态;
+    using Q = 特征任务成员读取状态;
+    using B = 基础结构操作状态;
+    try {
+        std::lock_guard 锁(新任务互斥);
+        if (!治理已初始化_) return {S::尚未初始化};
+        if (!结构仍存在()) return {S::结构不一致};
+        if (!有效(身份)) return {S::任务不存在};
+        auto T = 身份;
+        if (按材料) {
+            if (!节点类型为(身份,任务候选方法材料节点类型)) return {S::材料不存在};
+            const auto 所属 = 读取唯一节点字段(身份,候选所属任务字段);
+            if (!所属) return {S::结构不一致};
+            T = *所属;
+        }
+        std::vector<基础联合节点快照> p;
+        const auto 资格 = 读取任务所属需求保护(T,p);
+        switch (资格.状态) {
+        case Q::已读取: break;
+        case Q::未装配: return {S::尚未初始化};
+        case Q::节点不存在: return {S::任务不存在};
+        case Q::资源失败: return {S::资源失败};
+        default: return {S::结构不一致};
+        }
+        if (!资格.需求节点 || p.empty()) return {S::结构不一致};
+        const auto t = 获取任务(T);
+        if (!t) return {S::任务状态已变化};
+        if (!t->当前候选方法材料节点) {
+            if (按材料 || !核同需求结果保护(p)) return {S::任务状态已变化};
+            证明 = std::move(p);
+            return {S::材料不存在,T};
+        }
+        const auto I = *t->当前候选方法材料节点;
+        if (按材料 && I != 身份) return {S::任务状态已变化};
+        auto 完整 = 全局基础数据集.查询节点组完整结构({I,*资格.需求节点});
+        if (完整.状态 == B::资源失败) return {S::资源失败};
+        if (完整.状态 != B::已完成 || 完整.节点组.size() != 2) return {S::结构不一致};
+        for (auto& n : 完整.节点组) {
+            if (!n.快照) return {S::任务状态已变化};
+            if (n.查询节点 == I) {
+                const auto& in = n.快照->入向字段组;
+                const auto links = std::ranges::count_if(in,[](const auto& f) { return f.字段节点 == 任务候选方法材料字段; });
+                const auto owner = std::ranges::count_if(in,[&](const auto& f) {
+                    return f.字段节点 == 任务候选方法材料字段 && f.所属节点 == T;
+                });
+                if (links != 1 || owner != 1) return {S::结构不一致};
+            }
+            if (!合并需求结果保护(p,{*n.快照})) return {S::任务状态已变化};
+        }
+        auto r = 读回任务方法候选(T,I);
+        if (!核同需求结果保护(p)) return {S::任务状态已变化};
+        if (r.状态 == S::材料不存在 || r.状态 == S::任务不存在) return {S::结构不一致};
+        if (r.状态 != S::已读回有候选 && r.状态 != S::已读回完整无候选) return r;
+        if (!r.材料 || r.材料->任务节点 != T || r.材料->节点 != I || r.材料->需求节点 != *资格.需求节点)
+            return {S::结构不一致};
+        证明 = std::move(p);
+        return r;
+    } catch (const std::bad_alloc&) { return {S::资源失败}; }
+    catch (const std::length_error&) { return {S::资源失败}; }
+    catch (...) { return {S::结构不一致}; }
 }
 
 新任务治理候选消费结果 新_任务类::消费任务方法候选(

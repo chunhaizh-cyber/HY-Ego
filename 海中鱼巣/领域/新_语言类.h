@@ -1036,6 +1036,8 @@ public:
     新语言知识状态 登记计量单位词条(稳定编码 语言, 稳定编码 单位, 稳定编码 词条,
         const 单位节点类&, const 新_词类&) noexcept;
     新语言计量单位名称结果 按词条读取计量单位(稳定编码 语言, 稳定编码 词条) const noexcept;
+    新语言计量单位名称结果 读取计量单位名称关系保护(稳定编码,稳定编码,const 新_词类&,
+        std::vector<基础联合节点快照>&) const noexcept;
     新语言计量单位名称结果 按计量单位读取词条(稳定编码 语言, 稳定编码 单位) const noexcept;
     新语言分界调用结果<新语言显式带单位I64> 读取显式带单位I64(
         稳定编码 语言, std::string_view 词面, const 新_词类&) const;
@@ -1114,7 +1116,8 @@ public:
     // 从原接收语言场景回读固定材料。未完成语言理解的原文也适用。
     新语言分界调用结果<新语言范围原文信息> 读取认知原始语言材料(
         const 新原始语言材料引用&, 稳定编码 所属语言场景,
-        const 新_自然语言世界树类&, const 新语言分界消息读取接口&, const 新_特征值类&) const;
+        const 新_自然语言世界树类&, const 新语言分界消息读取接口&, const 新_特征值类&,
+        新语言原文范围关系证据* = nullptr) const;
     新语言分界调用结果<新语言词条准入取材> 读取词条准入取材(
         稳定编码 范围, 稳定编码 有效结果, const 新_特征值类&) const;
     新语言分界调用结果<新语言分界候选定义> 生成分词候选(
@@ -1136,6 +1139,8 @@ public:
     新语言建立结果 建立或取得语言(
         const 新语言建立请求& 请求) noexcept;
     新语言查询结果 获取语言(稳定编码 语言节点) const noexcept;
+    新语言查询状态 判断语言登记键保护(稳定编码, const std::string&, bool&,
+        std::vector<基础联合节点快照>&) const noexcept;
     新语言查询结果 按登记键查询(
         const std::string& 登记键) const noexcept;
     bool 是语言节点(稳定编码 节点) const noexcept;
@@ -1364,7 +1369,7 @@ private:
     新语言含义采用状态 核验接收场景调整复合含义(const 新接收统一含义&, const 新正式消息角色材料&,
         std::vector<基础联合节点快照>&, bool 首次采用) const;
     新语言含义采用状态 核验接收结构化陈述(const 新接收统一含义&, const 新正式消息角色材料&,
-        std::vector<基础联合节点快照>&) const;
+        std::vector<基础联合节点快照>&,bool 首次登记句型 = false) const;
     新语言含义采用状态 核验接收事实准确值陈述(const 新接收统一含义&, const 新正式消息角色材料&,
         std::vector<基础联合节点快照>&) const;
     新语言含义采用状态 核验接收认知内嵌类属(const 新接收统一含义&, const 新正式消息角色材料&,

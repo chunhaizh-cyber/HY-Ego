@@ -28,6 +28,8 @@ class 新_因果类 final
     新关系先天元数据 确保关系先天元数据(const 新关系先天元数据请求&);
     新关系先天因果信息 确保关系先天因果(const 新关系先天因果定义&);
     std::optional<新关系先天因果信息> 读取关系先天因果(稳定编码) const;
+    特征概念规则状态 读取关系先天定义保护(稳定编码,std::optional<新关系先天因果信息>&,
+        std::vector<基础联合节点快照>&) const noexcept;
     std::vector<新关系先天因果信息> 查询关系先天结果(稳定编码 特征类型,
         std::optional<新关系先天结果种类> 种类=std::nullopt) const;
     // 独立来源前驱族；只发布规则知识，不产生采用、任务或动作发生事实。
@@ -47,10 +49,15 @@ class 新_因果类 final
               const 新治理参与者读取接口 * = nullptr) noexcept;
     新因果共同抽象结果 抽象共同因果(const std::vector<稳定编码> &) noexcept;
     新因果共同抽象结果 获取概念因果(稳定编码) const noexcept;
+    特征概念规则状态 读取固定概念因果定义保护(稳定编码,std::optional<新概念因果定义>&,
+        std::vector<基础联合节点快照>&) const noexcept;
     // 完整具体规律全集；不包含概念因果，不形成规律或更新统计。
     std::vector<稳定编码> 查询具体因果() const noexcept;
     std::vector<稳定编码> 查询概念因果() const noexcept;
     新因果世界范围 查询当前场景树因果() const noexcept;
+    // 仅判断给定具体因果，不将节点全局存在或概念分支当作场景成员。
+    特征概念规则状态 判断当前世界具体因果成员保护(稳定编码,稳定编码,bool&,
+        std::vector<基础联合节点快照>&) const noexcept;
 
     新因果处理结果 处理结果状态(const 新因果发生记录 &发生) noexcept;
     新因果处理结果 处理结果动态(const 新因果发生记录 &发生) noexcept;
@@ -58,6 +65,15 @@ class 新_因果类 final
     新因果处理结果 处理外部动作动态(const 新因果发生记录 &发生) noexcept;
 
     std::optional<新因果信息> 获取因果(稳定编码 因果节点) const noexcept;
+    特征概念规则状态 读取具体因果动作保护(稳定编码,std::optional<新因果动作定义>&,
+        std::vector<基础联合节点快照>&,std::optional<稳定编码>* 动作定义身份 = nullptr) const noexcept;
+    特征概念规则状态 读取具体因果形成来源保护(稳定编码,std::vector<新因果形成来源>&,
+        std::optional<稳定编码>&,std::vector<基础联合节点快照>&) const noexcept;
+    特征概念规则状态 读取具体因果已计数发生保护(稳定编码,std::vector<稳定编码>&,
+        std::vector<基础联合节点快照>&) const noexcept;
+    enum class 具体因果模式角色 { 条件状态, 条件动态, 结果状态 };
+    特征概念规则状态 判断具体因果模式保护(稳定编码,稳定编码,具体因果模式角色,bool&,
+        std::vector<基础联合节点快照>&) const noexcept;
     bool 是因果节点(稳定编码 节点) const noexcept;
 
     新因果查询结果 根据结果状态查询(const 新因果状态模式 &结果状态) const noexcept;

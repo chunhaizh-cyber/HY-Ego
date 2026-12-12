@@ -2377,6 +2377,149 @@ std::optional<动态概念信息> 概念_动态类::获取动态概念(
     }
 }
 
+std::optional<稳定编码> 概念_动态类::读取动态二次特征项身份(
+    稳定编码 C,std::int64_t 位置,稳定编码 二次类型) const noexcept {
+    try {
+        if (!有效(C) || 位置 < 0 || !有效(二次类型)) return {};
+        std::lock_guard 锁(动态概念图互斥);
+        const auto info = 获取动态概念(C);
+        if (!info || info->定义类别 != 动态概念定义类别::变化
+            || std::ranges::none_of(info->动态特征组,[&](const auto& x){
+                return x.状态间位置 == 位置 && x.二次特征类型概念节点 == 二次类型;
+            })) return {};
+        std::optional<稳定编码> id;
+        for (const auto& f : 全局基础数据集.查询字段(C,动态特征项字段)) {
+            const auto* n = std::get_if<稳定编码>(&f.内容);
+            if (!n || !有效(*n)) return {};
+            if (读取唯一I64字段(*n,顺序字段) != 位置
+                || 读取唯一节点字段(*n,二次特征类型概念字段) != 二次类型) continue;
+            if (id || 读取唯一节点字段(*n,节点类型字段) != 动态特征项节点类型) return {};
+            id = *n;
+        }
+        return id;
+    } catch (...) { return {}; }
+}
+
+基础结构操作状态 概念_动态类::读取动态二次特征项保护(
+    稳定编码 id,稳定编码& 所属,动态概念特征项& 项,
+    std::vector<基础联合节点快照>& 保护) const noexcept {
+    using S = 基础结构操作状态;
+    try {
+        if (!有效(id)) return S::入口拒绝;
+        std::lock_guard 锁(动态概念图互斥);
+        if (!结构仍存在()) return S::内部不一致;
+        std::vector<基础联合节点快照> p;
+        const auto 捕获 = [&](稳定编码 n) {
+            if (std::ranges::any_of(p,[&](const auto& x){return x.结构.节点.编码 == n;})) return;
+            auto batch = 全局基础数据集.查询节点组完整结构({n});
+            if (batch.状态 != S::已完成) throw batch.状态;
+            if (batch.节点组.size() != 1 || batch.节点组.front().查询节点 != n) throw S::内部不一致;
+            if (!batch.节点组.front().快照) throw S::节点不存在;
+            p.push_back(std::move(*batch.节点组.front().快照));
+        };
+        捕获(id);
+        if (读取唯一节点字段(id,节点类型字段) != 动态特征项节点类型) return S::入口拒绝;
+        std::optional<基础字段关系> link;
+        for (const auto& f : p.front().入向字段组) {
+            if (f.字段节点 != 动态特征项字段) continue;
+            if (link || !有效(f.所属节点) || f.内容 != 基础字段内容{id}) return S::内部不一致;
+            link = f;
+        }
+        if (!link) return S::内部不一致;
+        const auto C = link->所属节点;
+        捕获(C);
+        if (std::ranges::count(p.back().结构.字段组,*link) != 1) return S::内部不一致;
+        const auto 序位 = 读取唯一I64字段(id,顺序字段);
+        const auto 类型 = 读取唯一节点字段(id,二次特征类型概念字段);
+        const auto 信息 = 获取动态概念(C);
+        if (!信息 || 信息->定义类别 != 动态概念定义类别::变化 || !序位 || *序位 < 0 || !类型
+            || 读取动态二次特征项身份(C,*序位,*类型) != id) return S::内部不一致;
+        const auto it = std::ranges::find_if(信息->动态特征组,[&](const auto& x){
+            return x.状态间位置 == *序位 && x.二次特征类型概念节点 == *类型;
+        });
+        if (it == 信息->动态特征组.end()) return S::内部不一致;
+        for (const auto n : {std::optional{*类型},std::optional{it->结果值域概念节点},
+            it->前来源状态节点,it->后来源状态节点}) if (n) 捕获(*n);
+        const auto check = 全局基础数据集.核验联合节点预期(p);
+        if (check == 基础节点组追加状态::资源失败) return S::资源失败;
+        if (check != 基础节点组追加状态::已完成) return S::内部不一致;
+        所属 = C;
+        项 = *it;
+        保护 = std::move(p);
+        return S::已完成;
+    } catch (S s) { return s; }
+    catch (const std::bad_alloc&) { return S::资源失败; }
+    catch (...) { return S::内部不一致; }
+}
+
+std::optional<稳定编码> 概念_动态类::读取状态变化项身份(稳定编码 C,std::size_t 顺位) const noexcept {
+    try {
+        std::lock_guard 锁(动态概念图互斥);
+        const auto info = 获取动态概念(C);
+        if (!info || info->定义类别 != 动态概念定义类别::变化 || 顺位 >= info->状态变化组.size()) return {};
+        std::optional<稳定编码> id;
+        for (const auto& f : 全局基础数据集.查询字段(C,状态变化项字段)) {
+            const auto* n = std::get_if<稳定编码>(&f.内容);
+            if (!n) return {};
+            if (读取唯一I64字段(*n,顺序字段) != static_cast<std::int64_t>(顺位)) continue;
+            if (id) return {};
+            id = *n;
+        }
+        return id;
+    } catch (...) { return {}; }
+}
+
+基础结构操作状态 概念_动态类::读取动态定义项保护(
+    稳定编码 id,动态概念状态项& 项,std::vector<基础联合节点快照>& 输出,
+    稳定编码* 所属定义,std::size_t* 逻辑顺位) const noexcept {
+    using S = 基础结构操作状态;
+    try {
+        if (!有效(id)) return S::入口拒绝;
+        std::lock_guard 锁(动态概念图互斥);
+        if (!结构仍存在()) return S::内部不一致;
+        std::vector<基础联合节点快照> P;
+        const auto 捕获 = [&](稳定编码 n) {
+            auto b = 全局基础数据集.查询节点组完整结构({n});
+            if (b.状态 != S::已完成) throw b.状态;
+            if (b.节点组.size() != 1 || b.节点组.front().查询节点 != n) throw S::内部不一致;
+            if (!b.节点组.front().快照) throw S::节点不存在;
+            P.push_back(std::move(*b.节点组.front().快照));
+        };
+        捕获(id);
+        if (读取唯一节点字段(id,节点类型字段) != 状态变化项节点类型) return S::入口拒绝;
+        std::optional<基础字段关系> 归属;
+        for (const auto& f : P.front().入向字段组) {
+            if (f.字段节点 != 状态变化项字段) continue;
+            if (归属 || !有效(f.所属节点) || f.内容 != 基础字段内容{id}) return S::内部不一致;
+            归属 = f;
+        }
+        if (!归属) return S::内部不一致;
+        const auto C = 归属->所属节点;
+        捕获(C);
+        if (std::ranges::count(P.back().结构.字段组,*归属) != 1) return S::内部不一致;
+        const auto 顺序 = 读取唯一I64字段(id,顺序字段);
+        const auto 信息 = 获取动态概念(C);
+        if (!信息 || 信息->定义类别 != 动态概念定义类别::变化 || !顺序 || *顺序 < 0
+            || static_cast<std::size_t>(*顺序) >= 信息->状态变化组.size()) return S::内部不一致;
+        if (读取状态变化项身份(C,static_cast<std::size_t>(*顺序)) != id) return S::内部不一致;
+        for (const auto n : {信息->状态变化组[*顺序].前值域概念节点,信息->状态变化组[*顺序].后值域概念节点}) {
+            if (!n) continue;
+            auto d = 特征概念服务_.读取特征概念定义保护(*n);
+            if (d.状态 != S::已完成 || d.前提已变化 || !d.信息 || d.预期节点组.empty())
+                return d.状态 == S::资源失败 ? S::资源失败 : S::内部不一致;
+            P.insert(P.end(),d.预期节点组.begin(),d.预期节点组.end());
+        }
+        项 = 信息->状态变化组[*顺序];
+        if (所属定义) *所属定义 = C;
+        if (逻辑顺位) *逻辑顺位 = static_cast<std::size_t>(*顺序);
+        输出 = std::move(P);
+        return S::已完成;
+    } catch (S s) { return s; }
+    catch (const std::bad_alloc&) { return S::资源失败; }
+    catch (const std::length_error&) { return S::资源失败; }
+    catch (...) { return S::内部不一致; }
+}
+
 bool 概念_动态类::是动态概念节点(稳定编码 节点) const noexcept {
     return 获取动态概念(节点).has_value();
 }
@@ -2453,6 +2596,59 @@ bool 概念_动态类::是实例动态概念节点(稳定编码 节点) const no
 bool 概念_动态类::是聚合动态概念节点(稳定编码 节点) const noexcept {
     const auto 信息 = 获取动态概念(节点);
     return 信息 && 信息->种类 == 动态概念种类::聚合;
+}
+
+基础节点组追加状态 概念_动态类::判断登记上位动态概念保护(
+    稳定编码 下,稳定编码 上,bool& 匹配,std::vector<基础联合节点快照>& 保护) const noexcept {
+    using S = 基础节点组追加状态;
+    using Q = 基础结构操作状态;
+    try {
+        if (!有效(下) || !有效(上)) return S::入口拒绝;
+        std::lock_guard 锁(动态概念图互斥);
+        if (!结构仍存在()) return S::内部不一致;
+        const auto 根 = 登记动态根();
+        if (!根) return S::内部不一致;
+        const auto 低项 = 获取动态概念(下);
+        if (!低项) return 节点仍存在(下) ? S::入口拒绝 : S::节点不存在;
+        if (上 != *根) {
+            const auto 高项 = 获取动态概念(上);
+            if (!高项) return 节点仍存在(上) ? S::入口拒绝 : S::节点不存在;
+            if (低项->定义类别 != 高项->定义类别) return S::入口拒绝;
+        }
+        // 动作概念的公开投影不提供上位组；不把空投影视作否定。
+        if (低项->定义类别 != 动态概念定义类别::变化) return S::入口拒绝;
+        const std::set<稳定编码> ids{下,上,*根,动态概念图根节点,节点类型字段,实例动态概念节点类型,
+            聚合动态概念节点类型,定义类别字段,动态根概念节点类型,动态语义根字段};
+        auto batch = 全局基础数据集.查询节点组完整结构({ids.begin(),ids.end()});
+        if (batch.状态 != Q::已完成)
+            return batch.状态 == Q::资源失败 ? S::资源失败 : S::内部不一致;
+        if (batch.节点组.size() != ids.size()) return S::内部不一致;
+        std::vector<基础联合节点快照> proof;
+        for (auto& i : batch.节点组) {
+            if (!i.快照) return S::节点不存在;
+            proof.push_back(std::move(*i.快照));
+        }
+        const auto 低 = std::ranges::find_if(proof,[&](const auto& p) { return p.结构.节点.编码 == 下; });
+        const auto 高 = std::ranges::find_if(proof,[&](const auto& p) { return p.结构.节点.编码 == 上; });
+        if (低 == proof.end() || 高 == proof.end()) return S::内部不一致;
+        const auto 此边 = [&](const 基础外部关系& x) {
+            return x.类型 == 基础外部关系类型::父子 && x.角色或顺序 == 概念上下位关系角色
+                && x.源节点 == 上 && x.目标节点 == 下;
+        };
+        const auto 入 = std::ranges::count_if(低->入向外部关系组,此边);
+        const auto 出 = std::ranges::count_if(高->出向外部关系组,此边);
+        if (入 != 出 || 入 > 1 || (入 != 0 && 上 == 下)) return S::内部不一致;
+        if (登记动态根() != 根 || 获取动态概念(下) != 低项
+            || (std::ranges::find(低项->上位概念组,上) != 低项->上位概念组.end()) != (入 == 1))
+            return S::预期不符;
+        const auto check = 全局基础数据集.核验联合节点预期(proof);
+        if (check == 基础节点组追加状态::资源失败) return S::资源失败;
+        if (check != 基础节点组追加状态::已完成) return S::预期不符;
+        匹配 = 入 == 1;
+        保护 = std::move(proof);
+        return S::已完成;
+    } catch (const std::bad_alloc&) { return S::资源失败; }
+    catch (...) { return S::内部不一致; }
 }
 
 std::vector<稳定编码> 概念_动态类::查询上位动态概念(
