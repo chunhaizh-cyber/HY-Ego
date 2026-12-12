@@ -1,4 +1,4 @@
 interface:
   display_name: "海中鱼巣执行"
-  short_description: "Execute plans and react to formal notices"
-  default_prompt: "Use $hai-zhong-yu-chao-execute to continuously execute eligible Sea Nest plans and re-evaluate formal state when a plan-availability, support, or yield wakeup arrives."
+  short_description: "按可执行计划或授权切片核对开工条件、实施并报告验证边界"
+  default_prompt: "请用 $hai-zhong-yu-chao-execute 核对当前获准切片的 S0，条件满足后实施，按项目授权范围验证并报告未覆盖项。"

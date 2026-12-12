@@ -1,4 +1,4 @@
 interface:
   display_name: "海中鱼巣计划"
-  short_description: "Create new plans or support complete existing packages"
-  default_prompt: "Use $hai-zhong-yu-chao-plan either as a plan agent to create one new Sea Nest plan package without editing the plan index, or as plan support to complete, register, and revise an existing package, including all in-scope design materials and provider plans required by missing functions, while keeping truthful interface-skeleton and consumer-gate boundaries."
+  short_description: "为新目标建立并登记设计包，或处理执行方具名退回的设计问题"
+  default_prompt: "请用 $hai-zhong-yu-chao-plan 为当前新目标核对依赖，由计划智能体完成设计、验证、发布后登记索引，不改代码。"

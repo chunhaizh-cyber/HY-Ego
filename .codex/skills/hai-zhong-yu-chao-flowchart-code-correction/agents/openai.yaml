@@ -1,4 +1,4 @@
 interface:
   display_name: "海中鱼巣流程图纠偏"
-  short_description: "Map code functions, calls, and correction plans"
-  default_prompt: "Use $hai-zhong-yu-chao-flowchart-code-correction to map current Sea Nest code into single-function flowcharts, rebuild project-source call relationships under the correct artifact root, and route deviations within the current owned design package."
+  short_description: "从源码核对单函数流程图、调用关系、逐行映射与设计偏差"
+  default_prompt: "请用 $hai-zhong-yu-chao-flowchart-code-correction 根据当前源码核对指定函数的现状图、逐行映射和非成功返回，不改代码。"

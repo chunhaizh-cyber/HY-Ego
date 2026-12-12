@@ -1,13 +1,13 @@
 ---
 name: hai-zhong-yu-chao-plan
-description: Create, validate and register a new 海中鱼巣 design-ready plan, or let plan support resolve and revise a plan problem returned by execution. Use outcome-based design gates, current code evidence, precise ownership, and the main-workspace or task-worktree integration rules.
+description: 海中鱼巣计划智能体创建、验证并登记新计划，或计划支撑处理执行方具名退回的设计问题。不用于代码实施或普通进度查询。
 ---
 
 # 海中鱼巣制定与支撑计划
 
 ## 1. 适用角色
 
-只在计划智能体或计划支撑智能体任务树中使用。遵守 `AGENTS.md`、智能体协作规则和单工作区发布规则。
+只在计划智能体或计划支撑智能体任务树中使用。按 `AGENTS.md` 和 `.codex/rules/单工作区串行执行与发布规则.md` 核对角色、所有权与发布边界。
 
 - 计划智能体处理尚未进入既有计划范围的新目标，建立、验证并登记新设计包；可以写新计划对应的计划索引项，不写代码。
 - 计划支撑智能体只处理执行智能体具名退回且无法裁决的计划 / 设计问题，在原目标内给出裁决并修订受影响材料和索引项；不预审新计划、不写代码。
@@ -28,7 +28,7 @@ description: Create, validate and register a new 海中鱼巣 design-ready plan,
 -> 形成足够的详细设计、施工范围和验证合同
 -> 从头复核设计包是否可机械施工
 -> 验证、精确提交并普通推送
--> 登记精确计划版本和状态
+-> 按计划索引第 2 节核对已发布文件，登记精确路径、版本、blob、状态和具名依赖，验证并发布索引变更
 -> 通知执行智能体重新扫描正式状态
 ```
 
