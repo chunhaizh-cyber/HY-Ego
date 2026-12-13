@@ -2560,6 +2560,8 @@ private:
 
     friend class 新_任务管理线程类;
     friend class 新_自我线程类;
+    std::optional<新任务治理承接结果> 尝试取得来话父任务(稳定编码 self,稳定编码 D);
+    std::optional<bool> 尝试核来话父域(const 新任务来话模式请求&) const;
     新任务治理承接结果 承接启动结算需求任务(稳定编码 需求节点) noexcept;
     struct 复合提议读取 final {
         新任务复合目标分解提议 提议;

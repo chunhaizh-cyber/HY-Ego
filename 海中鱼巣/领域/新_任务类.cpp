@@ -12126,6 +12126,21 @@ bool 新_任务类::是前置语言材料父任务(稳定编码 T) const noexcep
     catch(const std::exception& 异常){工程异常终止(HY_EGO_WIDEN(__FILE__),__LINE__,L"建立前置材料父任务",L"正式服务根父域或D/T关联异常，保留正式事实",异常.what());}
     catch(...){工程异常终止(HY_EGO_WIDEN(__FILE__),__LINE__,L"建立前置材料父任务",L"正式服务根父域或D/T关联发生未知工程异常，保留正式事实");}
 }
+std::optional<新任务治理承接结果> 新_任务类::尝试取得来话父任务(稳定编码 self,稳定编码 D) {
+    std::unique_lock 锁(新任务互斥,std::try_to_lock);
+    if(!锁.owns_lock())return std::nullopt;
+    return 建立前置语言材料父任务(self,D);
+}
+
+std::optional<bool> 新_任务类::尝试核来话父域(const 新任务来话模式请求& q) const {
+    std::unique_lock 锁(新任务互斥,std::try_to_lock);
+    if(!锁.owns_lock())return std::nullopt;
+    if(!是前置语言材料父任务(q.父任务节点))return false;
+    const auto t=读取任务信息(q.父任务节点,特征服务_);
+    if(!t||t->需求节点!=q.父需求节点)throw std::logic_error("material parent request inconsistent");
+    return true;
+}
+
 新任务来话模式结果 新_任务类::筹办来话模式段(const 新任务来话模式请求& q,std::stop_token stop) const {
     using R=新前置语言读取状态;
     新任务来话模式结果 out{q};

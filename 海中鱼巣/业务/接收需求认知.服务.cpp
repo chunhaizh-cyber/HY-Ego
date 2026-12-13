@@ -6149,12 +6149,17 @@ std::optional<接收需求认知观察> 接收需求认知服务::推进内部(
     std::vector<std::pair<稳定编码,std::string>> 封存续办;
     std::vector<稳定编码> 续办消息;
     std::optional<实现::接收来源顺序> 上次;
+    bool 取材在途=false;
+    const auto 等派发位=[&](const 实现::调度& 工作){
+        return 取材在途&&工作.续段&&!工作.就绪&&!封存可续办(工作);
+    };
     {
         std::lock_guard 锁(impl.锁);
+        取材在途=待派&&std::ranges::any_of(impl.进度,[](const auto& i){return i.second.待收.has_value();});
         for (const auto& [键, 会话] : impl.会话组)
             if (!会话.封存) 活跃会话.push_back(键);
         for (const auto& [M, 工作] : impl.进度) {
-            if (!已到处理时间(工作)) continue;
+            if (!已到处理时间(工作)||等派发位(工作)) continue;
             if (会话仍活跃_已加锁(工作.公开宿主会话)) 续办消息.push_back(M);
             else if (封存可续办(工作))
                 封存续办.emplace_back(M,工作.公开宿主会话);
@@ -6205,7 +6210,7 @@ std::optional<接收需求认知观察> 接收需求认知服务::推进内部(
             const bool 封存 = !会话仍活跃_已加锁(m.来源.公开宿主会话);
             auto it=impl.进度.find(m.消息节点);
             if (封存 && (it==impl.进度.end() || !封存可续办(it->second))) continue;
-            if(it!=impl.进度.end()&&it->second.待收)continue;
+            if(it!=impl.进度.end()&&(it->second.待收||等派发位(it->second)))continue;
             const bool 冷=it!=impl.进度.end()&&it->second.观察.阶段==阶段::语言解释待完善
                 &&!it->second.依据变化续办&&!it->second.待首次读回场景答复&&!封存可续办(it->second);
             if(待派&&冷!=(pass==0 ? 先冷 : !先冷))continue;
@@ -6627,24 +6632,26 @@ std::optional<接收需求认知观察> 接收需求认知服务::推进内部(
             if(!本次材料) {
                 新来话模式段 q{p,新来话模式工序::全集,{}};
                 if(work.续段&&work.续段->定位==p)q=*work.续段;
-                else {
-                    std::lock_guard 锁(impl.锁);
-                    const auto it=impl.来话库.find(p.语言节点);
-                    if(it!=impl.来话库.end()) {
-                        q.工序=新来话模式工序::复核;
-                        q.前段=std::make_shared<新来话模式材料>(新来话模式材料{p,it->second});
-                    }
-                }
                 bool 已占用=false;
+                std::shared_ptr<const 来话模式库> 就绪库;
                 {
                     std::lock_guard 锁(impl.锁);
                     已占用=std::ranges::any_of(impl.进度,[](const auto& i){return i.second.待收.has_value();});
+                    const auto it=impl.来话库.find(p.语言节点);
+                    if(it!=impl.来话库.end())就绪库=it->second;
                 }
                 if(已占用) {
                     work.续段=std::move(q);
-                    work.下次=std::chrono::steady_clock::now()+std::chrono::milliseconds(500);
+                    // 等待唯一交接位置，不滚动延后到期时点或反复占用优先次数。
+                    work.下次=std::chrono::steady_clock::now();
                     if(!stop.stop_requested())(void)提交进度();
                     return {};
+                }
+                // 让出期间另一条消息可能已完成同语种取材。只复用受保护的库，
+                // 按本 M 重新核源，不能继承另一消息的角色、定位或未命中见证。
+                if(就绪库&&(!q.前段||q.前段->库!=就绪库)) {
+                    q.工序=新来话模式工序::复核;
+                    q.前段=std::make_shared<新来话模式材料>(新来话模式材料{p,std::move(就绪库)});
                 }
                 work.续段.reset();
                 static_assert(std::is_nothrow_move_constructible_v<新来话模式段>);

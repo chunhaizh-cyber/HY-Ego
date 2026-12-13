@@ -6613,7 +6613,9 @@ struct 新_自我线程类::实现 final {
                 if(!j.父任务) {
                     j.根=需求服务->查询根需求(新需求根角色::服务);
                     if(!j.根)throw std::logic_error("missing inbound service root");
-                    const auto 父=任务服务->建立前置语言材料父任务(j.待派->定位.自我存在节点,*j.根);
+                    const auto 取得=任务服务->尝试取得来话父任务(j.待派->定位.自我存在节点,*j.根);
+                    if(!取得)return false;
+                    const auto& 父=*取得;
                     if(父.状态==新任务治理承接状态::尚未初始化||父.状态==新任务治理承接状态::资源失败)return false;
                     if((父.状态!=新任务治理承接状态::已读回&&父.状态!=新任务治理承接状态::既有终结任务)||!父.任务)
                         throw std::logic_error("invalid inbound parent");
