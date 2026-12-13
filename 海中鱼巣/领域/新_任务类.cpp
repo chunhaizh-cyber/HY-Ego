@@ -3164,7 +3164,8 @@ void 追加执行冻结采用(基础节点组追加请求& 请求,std::size_t X,
     请求.新节点组.at(X).字段组.push_back({取(字段::执行采用引用),基础组内节点引用{偏移+根}});
     for(auto& 节点:写.节点组)请求.新节点组.push_back(std::move(节点));
 }
-std::optional<新任务本能采用材料> 读取执行采用已加锁(稳定编码 X,稳定编码 T,稳定编码 M) {
+std::optional<新任务本能采用材料> 读取执行采用已加锁(稳定编码 X,稳定编码 T,稳定编码 M,
+    std::vector<基础联合节点快照>* 保护 = nullptr) {
     const auto 采用字段=全局基础数据集.查询字段(X,取(字段::执行采用引用));
     if(采用字段.empty())return {};
     要求(采用字段.size()==1&&std::get_if<稳定编码>(&采用字段.front().内容),"执行采用字段错误");
@@ -3276,7 +3277,26 @@ std::optional<新任务本能采用材料> 读取执行采用已加锁(稳定编
     const auto 引用读回=全局基础数据集.查询节点组完整结构({读.引用目标.begin(),读.引用目标.end()});
     要求(引用读回.状态==基础结构操作状态::已完成&&引用读回.节点组.size()==读.引用目标.size(),"执行采用引用批读失败");
     for(const auto& 项:引用读回.节点组)要求(项.快照.has_value(),"执行采用引用失效");
-    核对采用定义(*组织,采用);return 采用;
+    核对采用定义(*组织,采用);
+    if (保护) {
+        std::set<稳定编码> ids{X,T,M,定位.组织节点,定位.方法作用域节点,定位.配对要求节点};
+        for (const auto& [id,_] : 读.节点组) ids.insert(id);
+        ids.insert(读.引用目标.begin(),读.引用目标.end());
+        const auto p = 全局基础数据集.查询节点组完整结构({ids.begin(),ids.end()});
+        using B = 基础结构操作状态;
+        using R = 特征概念规则状态;
+        if (p.状态 == B::资源失败) throw R::资源失败;
+        if (p.状态 != B::已完成 || p.节点组.size() != ids.size()) throw R::前提已变化;
+        for (const auto& v : p.节点组) {
+            if (!v.快照) throw R::前提已变化;
+            if (const auto prev = 读.节点组.find(v.查询节点); prev != 读.节点组.end() &&
+                (prev->second.节点 != v.快照->结构.节点 || prev->second.字段组 != v.快照->结构.字段组))
+                throw R::前提已变化;
+        }
+        保护->reserve(保护->size()+p.节点组.size());
+        for (const auto& v : p.节点组) 保护->push_back(*v.快照);
+    }
+    return 采用;
 }
 void 清理执行采用已加锁(稳定编码 X) {
     const auto 字段组=全局基础数据集.查询字段(X,取(字段::执行采用引用));
@@ -7716,6 +7736,10 @@ void 新_任务类::完成执行问题采集(稳定编码 任务节点, 稳定�
 // R102（SET-DOMAIN-MEMBER-CONCEPT §4、§4.1、§4.2）：不取任务锁；只读L1与Vt，前后核同T/Vt快照。
 // 任务虚拟存在、执行组织、执行实例、评估与结算节点以“任务引用”内容表示；状态与服务值经路径值给出。
 特征成员概念归属结果 新_任务类::判定任务集合成员概念(稳定编码 T, 稳定编码 C) const noexcept {
+    return 判定任务集合成员概念保护(T,C,nullptr);
+}
+特征成员概念归属结果 新_任务类::判定任务集合成员概念保护(
+    稳定编码 T, 稳定编码 C, std::vector<基础联合节点快照>* 保护) const noexcept {
     using R = 特征概念规则状态; using F = 正式内容符合状态; using G = 特征成员概念归属;
     try {
         if (!有效(T) || !有效(C)) return {R::入口拒绝, G::未知};
@@ -7724,6 +7748,23 @@ void 新_任务类::完成执行问题采集(稳定编码 任务节点, 稳定�
         if (!结构已初始化()) return {R::读取接口未装配, G::未知};
         const auto 先天 = 存在概念服务_.读取先天需求任务方法概念();
         if (先天.状态 != 正式结构操作状态::已读取 || !先天.信息) return {R::读取接口未装配, G::未知};
+        if (保护) {
+            std::set<稳定编码> 已查;
+            std::vector<稳定编码> 路径{C,先天.信息->任务};
+            while (!路径.empty()) {
+                const auto n = 路径.back();
+                路径.pop_back();
+                if (!已查.insert(n).second) continue;
+                auto 定义 = 存在概念服务_.读取正式结构概念保护(n);
+                using H = 正式结构操作状态;
+                if (定义.状态 == H::前提已变化) return {R::前提已变化,G::未知};
+                if (定义.状态 != H::已读取 || !定义.信息 || 定义.完整保护组.empty())
+                    return {R::材料类型不相容,G::未知};
+                if (const auto* v = std::get_if<信息结构概念定义>(&定义.信息->定义))
+                    路径.insert(路径.end(),v->上位结构概念组.begin(),v->上位结构概念组.end());
+                for (auto& s : 定义.完整保护组) 保护->push_back(std::move(s));
+            }
+        }
         const auto 合法 = 存在概念服务_.正式结构概念属于(C, 先天.信息->任务);
         if (!合法) return {R::前提已变化, G::未知};
         if (!*合法) return {R::入口拒绝, G::未知};
@@ -7859,11 +7900,12 @@ void 新_任务类::完成执行问题采集(稳定编码 任务节点, 稳定�
             for (const auto& [ft, v] : 内容组) if (ft == FT) return v;
             throw F::未支持;
         };
-        const auto 结果 = 存在概念服务_.判定正式结构内容(C, T, 读取, 身份, {}, 路径值, 嵌套);
+        auto 结果 = 存在概念服务_.判定正式结构内容(C, T, 读取, 身份, {}, 路径值, 嵌套);
         if (结果.状态 == F::资源失败) return {R::资源失败, G::未知};
         if (结果.状态 == F::前提已变化) return {R::前提已变化, G::未知};
         // 路径值与内容来自同次无锁读取：判定后核同T/Vt快照，变化即前提已变化。
         if (快照组({T, 任务->任务虚拟存在节点}) != 前) return {R::前提已变化, G::未知};
+        if (保护) for (auto& s : 结果.完整保护组) 保护->push_back(std::move(s));
         if (结果.状态 == F::符合) return {R::已完成, G::属于};
         if (结果.状态 == F::不符合) return {R::已完成, G::不属于};
         if (依赖未就绪) return {R::读取接口未装配, G::未知};
@@ -8050,6 +8092,988 @@ bool 新_任务类::需求属于任务服务需求集(稳定编码 T, 稳定编�
     } catch (const std::bad_alloc&) { return S::资源失败; }
     catch (const std::length_error&) { return S::资源失败; }
     catch (...) { return S::内部不一致; }
+}
+
+特征概念规则状态 新_任务类::判断执行正式结果保护(
+    稳定编码 X, 新任务正式执行结果类别 类别, 稳定编码 结果节点,
+    std::optional<bool>& 匹配, std::vector<基础联合节点快照>& 保护) const noexcept {
+    using R = 特征概念规则状态;
+    using B = 基础结构操作状态;
+    using V = 基础节点组追加状态;
+    using K = 新任务正式执行结果类别;
+    namespace q = 任务执行组织存储;
+    匹配.reset();
+    if (!有效(X) || !有效(结果节点)) return R::入口拒绝;
+    try {
+        std::lock_guard 锁(新任务互斥);
+        if (!结构已初始化()) return R::读取接口未装配;
+        稳定编码 字段{}, 类型{};
+        switch (类别) {
+        case K::需求发布:
+            字段 = q::取(q::字段::执行需求结果成员字段);
+            类型 = q::取(q::字段::执行需求结果节点类型);
+            break;
+        case K::词典读取:
+            字段 = q::取(q::字段::词典回执引用); 类型 = q::取(q::类型::词典回执); break;
+        case K::词条归类:
+            字段 = q::取(q::字段::归类记录引用); 类型 = q::取(q::类型::归类记录); break;
+        default: return R::规则不支持;
+        }
+        if (!有效(字段) || !有效(类型)) return R::读取接口未装配;
+        std::map<稳定编码,基础联合节点快照> 材料;
+        const auto 合入 = [&](const 基础联合节点快照& s) {
+            const auto [i,新] = 材料.try_emplace(s.结构.节点.编码,s);
+            if (!新 && !贡献快照相同(i->second,s)) throw R::前提已变化;
+        };
+        const auto 读 = [&](稳定编码 n,bool 外部 = false) -> const 基础联合节点快照& {
+            if (const auto i = 材料.find(n); i != 材料.end()) return i->second;
+            auto r = 全局基础数据集.查询节点组完整结构({n});
+            if (r.状态 == B::资源失败) throw R::资源失败;
+            if (r.状态 != B::已完成 || r.节点组.size()!=1 ||
+                r.节点组.front().查询节点 != n) throw R::前提已变化;
+            if (!r.节点组.front().快照) throw (外部 ? R::值不存在 : R::前提已变化);
+            return 材料.emplace(n,std::move(*r.节点组.front().快照)).first->second;
+        };
+        const auto 核执行 = [&](稳定编码 id, bool 输入) -> std::pair<std::optional<稳定编码>,bool> {
+            const auto& 原 = 读(id,输入);
+            if (q::词典引用(原.结构,节点类型字段) != 任务执行实例节点类型)
+                throw (输入 ? R::材料类型不相容 : R::内部不一致);
+            const auto T = q::词典引用(原.结构,执行所属任务字段);
+            if (!T || q::词典引用(读(*T).结构,节点类型字段) != 任务节点类型)
+                throw R::内部不一致;
+            const auto 发布引用 = q::词典引用(原.结构,字段);
+            const auto 状态 = 读取唯一I64字段记录(id,执行状态字段);
+            if (!状态) throw R::内部不一致;
+            bool 已盖全 = 状态->值 == static_cast<std::int64_t>(新任务执行状态::已评估) ||
+                状态->值 == static_cast<std::int64_t>(新任务执行状态::显示已确认);
+            std::optional<稳定编码> 公开结果;
+            switch (类别) {
+            case K::需求发布: {
+                std::vector<稳定编码> 节点;
+                std::vector<基础联合节点快照> 读据;
+                const auto r = q::读取执行需求结果(id,&节点,nullptr,&读据);
+                for (const auto& s : 读据) 合入(s);
+                if (r) {
+                    if (节点.size()!=1 || 节点.front()!=发布引用) throw R::前提已变化;
+                    公开结果 = 节点.front();
+                    for (const auto n : {r->需求节点,r->主体存在节点,r->需求特征节点,
+                        r->结果场景节点,r->本次动作节点,r->首次发布动作节点}) (void)读(n);
+                }
+                break;
+            }
+            case K::词典读取: {
+                const auto r = q::读取词典执行(id);
+                if (!r) throw R::前提已变化;
+                合入(r->X);
+                if (r->记录) 合入(*r->记录);
+                if (r->回执 && r->记录) 公开结果 = r->记录->结构.节点.编码;
+                break;
+            }
+            case K::词条归类: {
+                const auto r = q::读取归类执行(id);
+                if (!r) throw R::前提已变化;
+                合入(r->X);
+                if (r->记录) 合入(*r->记录);
+                if (r->材料 && r->材料->回执 && r->记录) 公开结果 = r->记录->结构.节点.编码;
+                if (r->记录 && !公开结果) 已盖全 = false; // 输入记录不等于已发表的归类回执
+                break;
+            }
+            default: throw R::规则不支持;
+            }
+            if (公开结果 && 公开结果 != 发布引用) throw R::前提已变化;
+            if (公开结果) {
+                const auto& 结果 = 读(*公开结果);
+                if (q::词典引用(结果.结构,节点类型字段) != 类型) throw R::内部不一致;
+                for (const auto& f : 结果.结构.字段组)
+                    if (const auto* n = std::get_if<稳定编码>(&f.内容)) (void)读(*n);
+            }
+            return {公开结果,已盖全};
+        };
+        const auto& 候选 = 读(结果节点,true);
+        if (q::词典引用(候选.结构,节点类型字段) != 类型) return R::材料类型不相容;
+        std::optional<稳定编码> 来源;
+        for (const auto& f : 候选.入向字段组) {
+            if (f.字段节点 != 字段) continue;
+            if (来源) return R::内部不一致;
+            来源 = f.所属节点;
+        }
+        if (!来源) return R::内部不一致;
+        const auto [实际,完整] = 核执行(X,true);
+        if (来源 != X && 核执行(*来源,false).first != 结果节点) return R::值不存在;
+        if (来源 == X && 实际 && *实际 != 结果节点) return R::内部不一致;
+        std::vector<基础联合节点快照> 快照;
+        快照.reserve(材料.size());
+        for (auto& [_,s] : 材料) 快照.push_back(std::move(s));
+        const auto 复核 = 全局基础数据集.核验联合节点预期(快照);
+        if (复核 != V::已完成) return 复核 == V::资源失败 ? R::资源失败 : R::前提已变化;
+        保护.reserve(保护.size()+快照.size());
+        for (auto& s : 快照) 保护.push_back(std::move(s));
+        if (实际 || 完整) 匹配 = 实际 == 结果节点;
+        return R::已完成;
+    } catch (R 状态) { return 状态; }
+      catch (const std::bad_alloc&) { return R::资源失败; }
+      catch (const std::length_error&) { return R::资源失败; }
+      catch (...) { return R::内部不一致; }
+}
+
+特征概念规则状态 新_任务类::读取执行参数绑定保护(
+    稳定编码 X, std::uint32_t 序号, 稳定编码 角色,
+    std::optional<新方法参数角色绑定>& 绑定,
+    std::vector<基础联合节点快照>& 保护) const noexcept {
+    using R = 特征概念规则状态;
+    using B = 基础结构操作状态;
+    using V = 基础节点组追加状态;
+    绑定.reset();
+    if (!有效(X) || (序号 != 0) == 有效(角色)) return R::入口拒绝;
+    try {
+        std::lock_guard 锁(新任务互斥);
+        if (!结构已初始化()) return R::读取接口未装配;
+        const auto 快照 = 全局基础数据集.查询节点组完整结构({X});
+        if (快照.状态 == B::资源失败) return R::资源失败;
+        if (快照.状态 != B::已完成 || 快照.节点组.size()!=1) return R::前提已变化;
+        if (!快照.节点组.front().快照) return R::值不存在;
+        const auto& 原 = *快照.节点组.front().快照;
+        const auto 引用 = [&](稳定编码 f) {
+            std::optional<稳定编码> n;
+            for (const auto& v : 原.结构.字段组) {
+                if (v.字段节点 != f) continue;
+                const auto* id = std::get_if<稳定编码>(&v.内容);
+                if (n || !id || !有效(*id)) throw R::内部不一致;
+                n = *id;
+            }
+            return n;
+        };
+        if (引用(节点类型字段) != 任务执行实例节点类型) return R::材料类型不相容;
+        const auto T = 引用(执行所属任务字段), M = 引用(执行方法字段);
+        if (!T || !M) return R::内部不一致;
+        std::vector<基础联合节点快照> 事实;
+        const auto 采用 = 任务执行组织存储::读取执行采用已加锁(X,*T,*M,&事实);
+        if (!采用) return R::规则不支持;
+        const auto 现 = std::ranges::find_if(事实,[&](const auto& s){return s.结构.节点.编码 == X;});
+        if (现 == 事实.end() || !贡献快照相同(*现,原)) return R::前提已变化;
+        const auto 目标 = [&](const 新方法参数角色绑定& p) {
+            return 序号 ? p.有序引用 && p.有序引用->序号 == 序号
+                        : !p.有序引用 && p.参数角色节点 == 角色;
+        };
+        const auto i = std::ranges::find_if(采用->参数绑定组,目标);
+        if (i != 采用->参数绑定组.end() &&
+            std::find_if(std::next(i),采用->参数绑定组.end(),目标) != 采用->参数绑定组.end())
+            return R::内部不一致;
+        const auto r = 全局基础数据集.核验联合节点预期(事实);
+        if (r != V::已完成) return r == V::资源失败 ? R::资源失败 : R::前提已变化;
+        保护.reserve(保护.size()+事实.size());
+        for (auto& s : 事实) 保护.push_back(std::move(s));
+        if (i != 采用->参数绑定组.end()) 绑定 = *i;
+        return R::已完成;
+    } catch (R 状态) { return 状态; }
+      catch (const std::bad_alloc&) { return R::资源失败; }
+      catch (const std::length_error&) { return R::资源失败; }
+      catch (...) { return R::内部不一致; }
+}
+
+特征概念规则状态 新_任务类::判断执行取证或禁止结果保护(
+    稳定编码 执行, 稳定编码 项, std::optional<稳定编码> 渠道,
+    std::optional<新方法项关系规则> 禁止规则, bool& 匹配,
+    std::vector<基础联合节点快照>& 保护) const noexcept {
+    using R = 特征概念规则状态;
+    using B = 基础结构操作状态;
+    using V = 基础节点组追加状态;
+    匹配 = false;
+    if (!有效(执行) || !有效(项) || 渠道.has_value() == 禁止规则.has_value() ||
+        (渠道 && !有效(*渠道)) ||
+        (禁止规则 && !是方法项关系规则值(static_cast<std::int64_t>(*禁止规则))))
+        return R::入口拒绝;
+    try {
+        std::lock_guard 锁(新任务互斥);
+        if (!结构已初始化()) return R::读取接口未装配;
+        std::map<稳定编码,基础联合节点快照> 证据;
+        const auto 读 = [&](稳定编码 n, bool 外部 = false) -> const 基础联合节点快照& {
+            if (const auto i = 证据.find(n); i != 证据.end()) return i->second;
+            auto r = 全局基础数据集.查询节点组完整结构({n});
+            if (r.状态 == B::资源失败) throw R::资源失败;
+            if (r.状态 != B::已完成 || r.节点组.size() != 1 ||
+                r.节点组.front().查询节点 != n) throw R::前提已变化;
+            if (!r.节点组.front().快照) throw (外部 ? R::值不存在 : R::前提已变化);
+            return 证据.emplace(n,std::move(*r.节点组.front().快照)).first->second;
+        };
+        const auto 引用组 = [](const 基础联合节点快照& s,稳定编码 字段) {
+            std::set<稳定编码> 结果;
+            for (const auto& v : s.结构.字段组) {
+                if (v.字段节点 != 字段) continue;
+                const auto* n = std::get_if<稳定编码>(&v.内容);
+                if (!n || !有效(*n) || !结果.insert(*n).second) throw R::内部不一致;
+            }
+            return 结果;
+        };
+        const auto 查整数 = [](const 基础联合节点快照& s,稳定编码 字段) {
+            std::optional<std::int64_t> 结果;
+            for (const auto& v : s.结构.字段组) {
+                if (v.字段节点 != 字段) continue;
+                const auto* 值 = std::get_if<基础值>(&v.内容);
+                const auto* n = 值 ? std::get_if<std::int64_t>(&值->材料) : nullptr;
+                if (!n || 结果) throw R::内部不一致;
+                结果 = *n;
+            }
+            return 结果;
+        };
+        const auto& X = 读(执行,true);
+        const auto X型 = std::set<稳定编码>{任务执行实例节点类型};
+        if (引用组(X,节点类型字段) != X型) return R::材料类型不相容;
+        if (!引用组(X,执行表达需求字段).empty()) return R::规则不支持;
+        const auto 方案 = 读取结果获取方案(执行);
+        if (!方案 || !方案->完整()) return R::内部不一致;
+        const auto 资格 = [&](稳定编码 n,稳定编码 类型,稳定编码 持有字段,bool 外部 = false) {
+            const auto& s = 读(n,外部);
+            if (引用组(s,节点类型字段) != std::set<稳定编码>{类型})
+                throw (外部 ? R::材料类型不相容 : R::内部不一致);
+            std::optional<稳定编码> 持有者;
+            for (const auto& f : s.入向字段组) {
+                if (f.字段节点 != 持有字段) continue;
+                if (持有者) throw R::内部不一致;
+                持有者 = f.所属节点;
+            }
+            if (!持有者) throw R::内部不一致;
+            const auto& 宿主 = 读(*持有者);
+            if (引用组(宿主,节点类型字段) != X型 ||
+                !引用组(宿主,持有字段).contains(n)) throw R::内部不一致;
+            return *持有者;
+        };
+        const auto 处理组 = [&](稳定编码 字段,稳定编码 类型,稳定编码 顺序字段,std::size_t 数量) {
+            const auto 组 = 引用组(X,字段);
+            if (组.size() != 数量) throw R::内部不一致;
+            std::set<std::int64_t> 序号;
+            for (const auto n : 组) {
+                if (资格(n,类型,字段) != 执行) throw R::内部不一致;
+                const auto 位置 = 查整数(读(n),顺序字段);
+                if (!位置 || *位置 < 0 || static_cast<std::uint64_t>(*位置) >= 数量 ||
+                    !序号.insert(*位置).second) throw R::内部不一致;
+            }
+            return 组;
+        };
+        bool 结果 = false;
+        if (渠道) {
+            const auto 目标宿主 = 资格(项,任务结果获取目标节点类型,执行结果获取目标字段,true);
+            const auto 渠道宿主 = 资格(*渠道,任务结果获取渠道方案节点类型,执行结果获取渠道方案字段,true);
+            const auto 目标组 = 处理组(执行结果获取目标字段,任务结果获取目标节点类型,
+                结果目标顺序字段,方案->目标组.size());
+            const auto 渠道组 = 处理组(执行结果获取渠道方案字段,任务结果获取渠道方案节点类型,
+                渠道方案顺序字段,方案->渠道方案组.size());
+            for (const auto n : 渠道组) {
+                const auto pos = *查整数(读(n),渠道方案顺序字段);
+                const auto& v = 方案->渠道方案组[static_cast<std::size_t>(pos)];
+                if (查整数(读(n),渠道方案类型字段) != static_cast<std::int64_t>(v.渠道) ||
+                    查整数(读(n),渠道方案证据质量字段) != static_cast<std::int64_t>(v.证据质量))
+                    return R::内部不一致;
+            }
+            结果 = 目标宿主 == 执行 && 渠道宿主 == 执行 &&
+                目标组.contains(项) && 渠道组.contains(*渠道);
+        } else {
+            const auto 目标宿主 = 资格(项,任务禁止结果目标节点类型,执行禁止结果目标字段,true);
+            const auto 禁止组 = 处理组(执行禁止结果目标字段,任务禁止结果目标节点类型,
+                禁止目标顺序字段,方案->禁止结果组.size());
+            if (查整数(X,执行禁止结果关系规则字段) != static_cast<std::int64_t>(方案->禁止结果关系规则))
+                return R::内部不一致;
+            结果 = 目标宿主 == 执行 && 禁止组.contains(项) && 方案->禁止结果关系规则 == *禁止规则;
+        }
+        std::vector<基础联合节点快照> 快照;
+        快照.reserve(证据.size());
+        for (auto& [_,s] : 证据) 快照.push_back(std::move(s));
+        const auto 复核 = 全局基础数据集.核验联合节点预期(快照);
+        if (复核 != V::已完成) return 复核 == V::资源失败 ? R::资源失败 : R::前提已变化;
+        保护.reserve(保护.size()+快照.size());
+        for (auto& s : 快照) 保护.push_back(std::move(s));
+        匹配 = 结果;
+        return R::已完成;
+    } catch (R 状态) { return 状态; }
+      catch (const std::bad_alloc&) { return R::资源失败; }
+      catch (const std::length_error&) { return R::资源失败; }
+      catch (...) { return R::内部不一致; }
+}
+
+特征概念规则状态 新_任务类::判断执行有序材料保护(
+    稳定编码 执行, 稳定编码 材料, std::size_t 序位, bool 预计阶段,
+    std::optional<bool>& 匹配, std::vector<基础联合节点快照>& 保护) const noexcept {
+    using R = 特征概念规则状态;
+    using B = 基础结构操作状态;
+    using V = 基础节点组追加状态;
+    匹配.reset();
+    if (!有效(执行) || !有效(材料)) return R::入口拒绝;
+    try {
+        std::lock_guard 锁(新任务互斥);
+        if (!结构已初始化()) return R::读取接口未装配;
+        std::map<稳定编码,基础联合节点快照> 证据;
+        const auto 读 = [&](稳定编码 n, bool 外部 = false) -> const 基础联合节点快照& {
+            if (const auto i = 证据.find(n); i != 证据.end()) return i->second;
+            auto r = 全局基础数据集.查询节点组完整结构({n});
+            if (r.状态 == B::资源失败) throw R::资源失败;
+            if (r.状态 != B::已完成 || r.节点组.size() != 1 ||
+                r.节点组.front().查询节点 != n) throw R::前提已变化;
+            if (!r.节点组.front().快照) throw (外部 ? R::值不存在 : R::前提已变化);
+            return 证据.emplace(n,std::move(*r.节点组.front().快照)).first->second;
+        };
+        const auto 引用组 = [](const 基础联合节点快照& s,稳定编码 字段) {
+            std::set<稳定编码> 结果;
+            for (const auto& v : s.结构.字段组) {
+                if (v.字段节点 != 字段) continue;
+                const auto* n = std::get_if<稳定编码>(&v.内容);
+                if (!n || !有效(*n) || !结果.insert(*n).second) throw R::内部不一致;
+            }
+            return 结果;
+        };
+        const auto 整数 = [](const 基础联合节点快照& s,稳定编码 字段) {
+            std::optional<std::int64_t> 结果;
+            for (const auto& v : s.结构.字段组) {
+                if (v.字段节点 != 字段) continue;
+                const auto* 值 = std::get_if<基础值>(&v.内容);
+                const auto* n = 值 ? std::get_if<std::int64_t>(&值->材料) : nullptr;
+                if (!n || 结果) throw R::内部不一致;
+                结果 = *n;
+            }
+            return 结果;
+        };
+        const auto& X = 读(执行,true);
+        if (引用组(X,节点类型字段) != std::set<稳定编码>{任务执行实例节点类型})
+            return R::材料类型不相容;
+        if (!引用组(X,执行表达需求字段).empty()) return R::规则不支持;
+        const auto 执行读回 = 读取执行信息(执行,状态服务_,特征服务_,特征概念服务_);
+        if (!执行读回 ||
+            引用组(X,执行所属任务字段) != std::set<稳定编码>{执行读回->任务节点} ||
+            整数(X,执行状态字段) != static_cast<std::int64_t>(执行读回->状态))
+            return R::内部不一致;
+        const auto& T = 读(执行读回->任务节点);
+        if (引用组(T,节点类型字段) != std::set<稳定编码>{任务节点类型})
+            return R::内部不一致;
+        std::set<稳定编码> 持有;
+        std::vector<稳定编码> 顺序结果;
+        if (预计阶段) {
+            const auto& 候选 = 读(材料,true);
+            if (引用组(候选,节点类型字段) != std::set<稳定编码>{任务预计变化阶段节点类型})
+                return R::材料类型不相容;
+            std::optional<稳定编码> 实际宿主;
+            for (const auto& f : 候选.入向字段组) {
+                if (f.字段节点 != 执行预计阶段字段) continue;
+                if (实际宿主) return R::内部不一致;
+                实际宿主 = f.所属节点;
+            }
+            if (!实际宿主 ||
+                引用组(读(*实际宿主),节点类型字段) != std::set<稳定编码>{任务执行实例节点类型} ||
+                !引用组(读(*实际宿主),执行预计阶段字段).contains(材料))
+                return R::内部不一致;
+            const auto 阶段组 = 读取预计阶段物理组(执行);
+            if (!阶段组 || 阶段组->size() != 执行读回->预计变化阶段组.size())
+                return R::内部不一致;
+            for (const auto& 阶段 : *阶段组) {
+                const auto& 节点 = 读(阶段.节点);
+                if (!持有.insert(阶段.节点).second || 整数(节点,阶段顺序字段) != 阶段.顺序)
+                    return R::内部不一致;
+                std::set<稳定编码> 变化项;
+                for (const auto& 项 : 阶段.变化组) {
+                    if (!变化项.insert(项.节点).second ||
+                        引用组(读(项.节点),节点类型字段) != std::set<稳定编码>{任务预计变化项节点类型})
+                        return R::内部不一致;
+                }
+                if (引用组(节点,阶段变化项字段) != 变化项) return R::内部不一致;
+                顺序结果.push_back(阶段.节点);
+            }
+            if (引用组(X,执行预计阶段字段) != 持有) return R::内部不一致;
+        } else {
+            const auto 候选 = 状态服务_.读取状态关系字段保护(材料);
+            if (候选.状态 == B::资源失败) return R::资源失败;
+            if (候选.状态 == B::节点不存在) return R::值不存在;
+            if (候选.状态 == B::入口拒绝) return R::材料类型不相容;
+            if (候选.状态 != B::已完成 || !候选.信息 || 候选.保护.empty()) return R::内部不一致;
+            for (const auto& s : 候选.保护) {
+                const auto& p = 读(s.结构.节点.编码);
+                if (p.结构.节点 != s.结构.节点 || p.结构.字段组 != s.结构.字段组 ||
+                    p.入向字段组 != s.入向字段组 || p.入向外部关系组 != s.入向外部关系组 ||
+                    p.出向外部关系组 != s.出向外部关系组) return R::前提已变化;
+            }
+            const auto 实际组 = 读取实际状态物理组(执行,状态服务_);
+            if (!实际组 || 实际组->size() != 执行读回->实际状态节点组.size()) return R::内部不一致;
+            for (const auto& 项 : *实际组) {
+                const auto& 节点 = 读(项.项节点);
+                if (!持有.insert(项.项节点).second ||
+                    整数(节点,实际状态顺序字段) != static_cast<std::int64_t>(顺序结果.size()) ||
+                    引用组(节点,实际状态节点字段) != std::set<稳定编码>{项.状态节点})
+                    return R::内部不一致;
+                (void)读(项.状态节点);
+                顺序结果.push_back(项.状态节点);
+            }
+            if (引用组(X,执行实际状态项字段) != 持有 ||
+                顺序结果 != 执行读回->实际状态节点组) return R::内部不一致;
+        }
+        std::vector<基础联合节点快照> 快照;
+        快照.reserve(证据.size());
+        for (auto& [_,s] : 证据) 快照.push_back(std::move(s));
+        const auto 复核 = 全局基础数据集.核验联合节点预期(快照);
+        if (复核 != V::已完成) return 复核 == V::资源失败 ? R::资源失败 : R::前提已变化;
+        保护.reserve(保护.size()+快照.size());
+        for (auto& s : 快照) 保护.push_back(std::move(s));
+        if (序位 < 顺序结果.size()) 匹配 = 顺序结果[序位] == 材料;
+        else if (预计阶段 || 执行读回->状态 != 新任务执行状态::执行中) 匹配 = false;
+        return R::已完成;
+    } catch (R 状态) { return 状态; }
+      catch (const std::bad_alloc&) { return R::资源失败; }
+      catch (const std::length_error&) { return R::资源失败; }
+      catch (...) { return R::内部不一致; }
+}
+
+特征概念规则状态 新_任务类::读取正式接收及来源结算保护(
+    稳定编码 R, std::optional<新任务直接子结算接收信息>& 接收,
+    std::vector<基础联合节点快照>& 保护) const noexcept {
+    using S = 特征概念规则状态;
+    using B = 基础结构操作状态;
+    接收.reset();
+    if (!有效(R)) return S::入口拒绝;
+    try {
+        std::lock_guard 锁(新任务互斥);
+        if (!治理已初始化_ || !结构已初始化()) return S::读取接口未装配;
+        const auto 初读 = 全局基础数据集.查询节点组完整结构({R});
+        if (初读.状态 == B::资源失败) return S::资源失败;
+        if (初读.状态 == B::节点不存在) return S::值不存在;
+        if (初读.状态 != B::已完成 || 初读.节点组.size() != 1) return S::前提已变化;
+        if (!初读.节点组.front().快照) return S::值不存在;
+        if (!节点类型为(R,子结算接收节点类型)) return S::材料类型不相容;
+        const auto 原 = 读取贡献接收(R);
+        const auto 状态 = 读取来源结算接收保护(原.来源完成结算节点,R,接收,保护);
+        if (状态 != S::已完成) return 状态;
+        if (!接收 || *接收 != 原) return S::前提已变化;
+        return S::已完成;
+    } catch (const std::bad_alloc&) { return S::资源失败; }
+      catch (const std::length_error&) { return S::资源失败; }
+      catch (...) { return S::内部不一致; }
+}
+
+特征概念规则状态 新_任务类::读取来源结算接收保护(
+    稳定编码 来源, std::optional<稳定编码> 指定接收,
+    std::optional<新任务直接子结算接收信息>& 接收,
+    std::vector<基础联合节点快照>& 保护) const noexcept {
+    using R = 特征概念规则状态;
+    using B = 基础结构操作状态;
+    using V = 基础节点组追加状态;
+    接收.reset();
+    if (!有效(来源) || (指定接收 && !有效(*指定接收))) return R::入口拒绝;
+    try {
+        std::lock_guard 锁(新任务互斥);
+        if (!治理已初始化_ || !结构已初始化()) return R::读取接口未装配;
+        std::map<稳定编码,基础联合节点快照> 材料;
+        const auto 读取 = [&](稳定编码 n,bool 外部 = false) -> const 基础联合节点快照& {
+            if (const auto i = 材料.find(n); i != 材料.end()) return i->second;
+            auto r = 全局基础数据集.查询节点组完整结构({n});
+            if (r.状态 == B::资源失败) throw R::资源失败;
+            if (r.状态 != B::已完成 || r.节点组.size() != 1 ||
+                r.节点组.front().查询节点 != n) throw R::前提已变化;
+            if (!r.节点组.front().快照) throw (外部 ? R::值不存在 : R::前提已变化);
+            return 材料.emplace(n,std::move(*r.节点组.front().快照)).first->second;
+        };
+        const auto 引用 = [](const 基础联合节点快照& s,稳定编码 f) {
+            std::optional<稳定编码> id;
+            for (const auto& v : s.结构.字段组) {
+                if (v.字段节点 != f) continue;
+                const auto* n = std::get_if<稳定编码>(&v.内容);
+                if (!n || !有效(*n) || id) throw R::内部不一致;
+                id = *n;
+            }
+            return id;
+        };
+        const auto& K = 读取(来源,true);
+        if (引用(K,节点类型字段) != 任务完成结算节点类型) return R::材料类型不相容;
+        const auto 本次接收 = 引用(K,结算唯一接收字段);
+        const auto 核接收 = [&](稳定编码 id,bool 外部) {
+            const auto& 快照 = 读取(id,外部);
+            if (引用(快照,节点类型字段) != 子结算接收节点类型)
+                throw (外部 ? R::材料类型不相容 : R::内部不一致);
+            const auto 已验 = 读取贡献接收(id);
+            const auto& 源 = 读取(已验.来源完成结算节点);
+            const auto& 父 = 读取(已验.父任务节点);
+            (void)读取(已验.子任务节点);
+            if (引用(快照,接收父任务字段) != 已验.父任务节点 ||
+                引用(快照,接收子任务字段) != 已验.子任务节点 ||
+                引用(快照,接收来源结算字段) != 已验.来源完成结算节点 ||
+                引用(源,结算所属任务字段) != 已验.子任务节点 ||
+                引用(源,结算唯一接收字段) != id)
+                throw R::内部不一致;
+            const auto 入列次数 = std::ranges::count_if(父.结构.字段组,[&](const auto& f) {
+                const auto* n = std::get_if<稳定编码>(&f.内容);
+                return f.字段节点 == 任务直接子接收字段 && n && *n == id;
+            });
+            if (入列次数 != 1) throw R::内部不一致;
+            return 已验;
+        };
+        if (指定接收 && 指定接收 != 本次接收) (void)核接收(*指定接收,true);
+        std::optional<新任务直接子结算接收信息> 结果;
+        if (本次接收) {
+            结果 = 核接收(*本次接收,false);
+            if (结果->来源完成结算节点 != 来源) return R::内部不一致;
+        }
+        std::vector<基础联合节点快照> 快照;
+        快照.reserve(材料.size());
+        for (auto& [_,s] : 材料) 快照.push_back(std::move(s));
+        const auto 状态 = 全局基础数据集.核验联合节点预期(快照);
+        if (状态 != V::已完成) return 状态 == V::资源失败 ? R::资源失败 : R::前提已变化;
+        保护.reserve(保护.size()+快照.size());
+        for (auto& s : 快照) 保护.push_back(std::move(s));
+        接收 = std::move(结果);
+        return R::已完成;
+    } catch (R 状态) { return 状态; }
+      catch (const std::bad_alloc&) { return R::资源失败; }
+      catch (const std::length_error&) { return R::资源失败; }
+      catch (...) { return R::内部不一致; }
+}
+
+特征概念规则状态 新_任务类::读取最终消费来源结算保护(
+    稳定编码 消费, 稳定编码& 结算,
+    std::vector<基础联合节点快照>& 保护, std::optional<稳定编码>* 动作) const noexcept {
+    using R = 特征概念规则状态;
+    using B = 基础结构操作状态;
+    using V = 基础节点组追加状态;
+    namespace q = 最终消费存储;
+    结算 = {};
+    if (动作) 动作->reset();
+    if (!有效(消费)) return R::入口拒绝;
+    try {
+        std::lock_guard 锁(新任务互斥);
+        if (!治理已初始化_ || !结构已初始化() || !有效(q::消费类型))
+            return R::读取接口未装配;
+        std::map<稳定编码,基础联合节点快照> 材料;
+        const auto 读取 = [&](稳定编码 n,bool 外部 = false) -> const 基础联合节点快照& {
+            if (const auto i = 材料.find(n); i != 材料.end()) return i->second;
+            auto r = 全局基础数据集.查询节点组完整结构({n});
+            if (r.状态 == B::资源失败) throw R::资源失败;
+            if (r.状态 != B::已完成 || r.节点组.size() != 1 ||
+                r.节点组.front().查询节点 != n) throw R::前提已变化;
+            if (!r.节点组.front().快照) throw (外部 ? R::值不存在 : R::前提已变化);
+            return 材料.emplace(n,std::move(*r.节点组.front().快照)).first->second;
+        };
+        const auto 引用 = [](const 基础联合节点快照& s,稳定编码 f) {
+            std::optional<稳定编码> id;
+            for (const auto& v : s.结构.字段组) {
+                if (v.字段节点 != f) continue;
+                const auto* n = std::get_if<稳定编码>(&v.内容);
+                if (!n || !有效(*n) || id) throw R::内部不一致;
+                id = *n;
+            }
+            return id;
+        };
+        const auto& U = 读取(消费,true);
+        if (引用(U,节点类型字段) != q::消费类型) return R::材料类型不相容;
+        const auto K = 引用(U,q::结算);
+        const auto P = 引用(U,q::准备引用);
+        if (!K || !P) return R::内部不一致;
+        const auto& K读据 = 读取(*K);
+        const auto& P读据 = 读取(*P);
+        if (引用(K读据,节点类型字段) != 任务完成结算节点类型 ||
+            引用(K读据,q::准备关联) != P || 引用(K读据,q::消费关联) != 消费 ||
+            引用(P读据,节点类型字段) != q::准备类型 || 引用(P读据,q::消费关联) != 消费 ||
+            引用(P读据,q::结算) != K) return R::内部不一致;
+        // 读取已发布消费核心，不把准备记录、贡献接收当作消费，也不要求消费已收尾。
+        const auto 已发表 = 读取最终消费核心原始(*K);
+        if (!已发表 || 已发表->消费节点 != 消费 || 已发表->准备节点 != *P ||
+            已发表->来源.来源.完成结算节点 != *K) return R::内部不一致;
+        (void)读取(已发表->来源.来源.来源任务节点);
+        (void)读取(已发表->来源.来源.直接接收节点);
+        if (动作) {
+            if (引用(U,q::动作) != 已发表->普通动作节点) return R::前提已变化;
+            if (已发表->普通动作节点) (void)读取(*已发表->普通动作节点);
+        }
+        for (const auto& f : U.入向字段组)
+            if (f.字段节点 == q::消费关联) (void)读取(f.所属节点);
+        std::vector<基础联合节点快照> 快照;
+        快照.reserve(材料.size());
+        for (auto& [_,s] : 材料) 快照.push_back(std::move(s));
+        const auto 状态 = 全局基础数据集.核验联合节点预期(快照);
+        if (状态 != V::已完成) return 状态 == V::资源失败 ? R::资源失败 : R::前提已变化;
+        保护.reserve(保护.size()+快照.size());
+        for (auto& s : 快照) 保护.push_back(std::move(s));
+        结算 = *K;
+        if (动作) *动作 = 已发表->普通动作节点;
+        return R::已完成;
+    } catch (R 状态) { return 状态; }
+      catch (const std::bad_alloc&) { return R::资源失败; }
+      catch (const std::length_error&) { return R::资源失败; }
+      catch (...) { return R::内部不一致; }
+}
+
+特征概念规则状态 新_任务类::判断任务最近重启来源保护(
+    稳定编码 任务, 稳定编码 重启记录, 稳定编码 启用需求,
+    std::optional<bool>& 匹配, std::vector<基础联合节点快照>& 保护) const noexcept {
+    using R = 特征概念规则状态;
+    using B = 基础结构操作状态;
+    using V = 基础节点组追加状态;
+    匹配.reset();
+    if (!有效(任务) || !有效(重启记录) || !有效(启用需求)) return R::入口拒绝;
+    try {
+        std::lock_guard 锁(新任务互斥);
+        if (!治理已初始化_ || !结构已初始化()) return R::读取接口未装配;
+        std::map<稳定编码,基础联合节点快照> 材料;
+        const auto 读取 = [&](稳定编码 n,bool 外部 = false) -> const 基础联合节点快照& {
+            if (const auto i = 材料.find(n); i != 材料.end()) return i->second;
+            auto r = 全局基础数据集.查询节点组完整结构({n});
+            if (r.状态 == B::资源失败) throw R::资源失败;
+            if (r.状态 != B::已完成 || r.节点组.size() != 1 ||
+                r.节点组.front().查询节点 != n) throw R::前提已变化;
+            if (!r.节点组.front().快照) throw (外部 ? R::值不存在 : R::前提已变化);
+            return 材料.emplace(n,std::move(*r.节点组.front().快照)).first->second;
+        };
+        const auto 字段 = [](const 基础联合节点快照& s,稳定编码 f)
+            -> const 基础字段内容* {
+            const 基础字段内容* 结果 = nullptr;
+            for (const auto& v : s.结构.字段组) {
+                if (v.字段节点 != f) continue;
+                if (结果) throw R::内部不一致;
+                结果 = &v.内容;
+            }
+            return 结果;
+        };
+        const auto 引用 = [&](const 基础联合节点快照& s,稳定编码 f)
+            -> std::optional<稳定编码> {
+            const auto* v = 字段(s,f);
+            if (!v) return {};
+            const auto* n = std::get_if<稳定编码>(v);
+            if (!n || !有效(*n)) throw R::内部不一致;
+            return *n;
+        };
+        const auto 整数 = [&](const 基础联合节点快照& s,稳定编码 f) {
+            const auto* v = 字段(s,f);
+            const auto* 值 = v ? std::get_if<基础值>(v) : nullptr;
+            const auto* 整 = 值 ? std::get_if<std::int64_t>(&值->材料) : nullptr;
+            if (!整) throw R::内部不一致;
+            return *整;
+        };
+        const auto& T = 读取(任务,true);
+        const auto& I = 读取(重启记录,true);
+        if (引用(T,节点类型字段) != 任务节点类型 ||
+            引用(I,节点类型字段) != 任务重启记录节点类型) return R::材料类型不相容;
+        const auto 正式任务登记 = [](const 基础联合节点快照& s) {
+            unsigned 次数 = 0;
+            for (const auto& f : s.入向字段组) {
+                if (f.字段节点 != 任务成员字段) continue;
+                if (f.所属节点 != 任务集合根节点 || ++次数 != 1) return false;
+            }
+            return 次数 == 1;
+        };
+        if (!正式任务登记(T)) return R::内部不一致;
+        std::vector<基础联合节点快照> 需求读据;
+        const auto 核需求 = [&](稳定编码 n,bool 外部) {
+            auto r = 需求服务_.读取需求节点引用身份(n);
+            if (r.状态 == R::资源失败) throw R::资源失败;
+            if (r.状态 != R::已完成 || !r.身份 || r.身份保护.empty())
+                throw (外部 && r.状态 == R::值不存在 ? R::值不存在 : R::内部不一致);
+            for (auto& s : r.身份保护) {
+                const auto id = s.结构.节点.编码;
+                if (std::ranges::none_of(需求读据,[&](const auto& p) {return p.结构.节点.编码 == id;}))
+                    需求读据.push_back(std::move(s));
+                else if (全局基础数据集.核验联合节点预期({s}) != V::已完成)
+                    throw R::前提已变化;
+            }
+        };
+        核需求(启用需求,true);
+        const auto 核记录 = [&](const 基础联合节点快照& s) {
+            const auto 宿主 = 引用(s,重启所属任务字段);
+            const auto D = 引用(s,重启启用需求字段);
+            if (!宿主 || !D || 引用(s,节点类型字段) != 任务重启记录节点类型 ||
+                引用(读取(*宿主),节点类型字段) != 任务节点类型 ||
+                !正式任务登记(读取(*宿主)))
+                throw R::内部不一致;
+            const auto 来源 = 整数(s,重启来源种类字段);
+            const auto 前状态 = static_cast<新任务状态>(整数(s,重启前状态字段));
+            const auto 时刻 = 整数(s,重启时间字段);
+            const auto K = 引用(s,重启依据结算字段);
+            if (!是终结状态(前状态) || 时刻 < 0 ||
+                (来源 != static_cast<std::int64_t>(新任务重启来源种类::承接请求) &&
+                 来源 != static_cast<std::int64_t>(新任务重启来源种类::同T续行)) ||
+                (来源 == static_cast<std::int64_t>(新任务重启来源种类::同T续行) && !K))
+                throw R::内部不一致;
+            if (K &&
+                (引用(读取(*K),节点类型字段) != 任务完成结算节点类型 ||
+                 引用(读取(*K),结算所属任务字段) != 宿主)) throw R::内部不一致;
+            核需求(*D,false);
+            return std::pair{*宿主,*D};
+        };
+        const auto [记录任务,记录需求] = 核记录(I);
+        const auto 最新 = 引用(T,任务最近重启字段);
+        if (最新 && *最新 != 重启记录 && 核记录(读取(*最新)).first != 任务)
+            return R::内部不一致;
+        if (最新 && *最新 == 重启记录 && 记录任务 != 任务) return R::内部不一致;
+        std::vector<基础联合节点快照> 快照;
+        快照.reserve(材料.size()+需求读据.size());
+        for (auto& [_,s] : 材料) 快照.push_back(std::move(s));
+        for (auto& s : 需求读据) 快照.push_back(std::move(s));
+        const auto 复核 = 全局基础数据集.核验联合节点预期(快照);
+        if (复核 != V::已完成)
+            return 复核 == V::资源失败 ? R::资源失败 : R::前提已变化;
+        保护.reserve(保护.size()+快照.size());
+        for (auto& s : 快照) 保护.push_back(std::move(s));
+        if (最新) 匹配 = *最新 == 重启记录 && 记录需求 == 启用需求;
+        return R::已完成;
+    } catch (R 状态) { return 状态; }
+      catch (const std::bad_alloc&) { return R::资源失败; }
+      catch (const std::length_error&) { return R::资源失败; }
+      catch (...) { return R::内部不一致; }
+}
+
+特征概念规则状态 新_任务类::读取任务完成结算关系保护(
+    std::optional<稳定编码> 所问任务, 稳定编码 指定结算,
+    std::optional<稳定编码>& 当前结算, 稳定编码& 结算需求,
+    std::vector<基础联合节点快照>& 保护, std::optional<稳定编码>* 前次) const noexcept {
+    using R = 特征概念规则状态;
+    using B = 基础结构操作状态;
+    using V = 基础节点组追加状态;
+    当前结算.reset();
+    结算需求 = {};
+    if (前次) 前次->reset();
+    if ((所问任务 && !有效(*所问任务)) || !有效(指定结算)) return R::入口拒绝;
+    try {
+        std::lock_guard 锁(新任务互斥);
+        if (!治理已初始化_ || !结构已初始化()) return R::读取接口未装配;
+        std::map<稳定编码,基础联合节点快照> 材料;
+        const auto 读取 = [&](稳定编码 n, bool 外部 = false) -> const 基础联合节点快照& {
+            if (const auto i = 材料.find(n); i != 材料.end()) return i->second;
+            auto r = 全局基础数据集.查询节点组完整结构({n});
+            if (r.状态 == B::资源失败) throw R::资源失败;
+            if (r.状态 != B::已完成 || r.节点组.size() != 1 ||
+                r.节点组.front().查询节点 != n) throw R::前提已变化;
+            if (!r.节点组.front().快照)
+                throw (外部 ? R::值不存在 : R::前提已变化);
+            return 材料.emplace(n,std::move(*r.节点组.front().快照)).first->second;
+        };
+        const auto 引用 = [](const 基础联合节点快照& s, 稳定编码 字段) {
+            std::optional<稳定编码> 值;
+            for (const auto& f : s.结构.字段组) {
+                if (f.字段节点 != 字段) continue;
+                const auto* n = std::get_if<稳定编码>(&f.内容);
+                if (!n || !有效(*n) || 值) throw R::内部不一致;
+                值 = *n;
+            }
+            return 值;
+        };
+        const auto& K = 读取(指定结算,true);
+        if (引用(K,节点类型字段) != 任务完成结算节点类型) return R::材料类型不相容;
+        const auto 所属任务 = 引用(K,结算所属任务字段);
+        const auto D = 引用(K,结算需求字段);
+        const auto X = 引用(K,结算执行实例字段);
+        const auto A = 引用(K,结算影响评估字段);
+        if (!所属任务 || !D || !X || !A) return R::内部不一致;
+        const auto 任务当前 = [&](稳定编码 t, bool 外部) {
+            const auto& T = 读取(t,外部);
+            if (引用(T,节点类型字段) != 任务节点类型)
+                throw (外部 ? R::材料类型不相容 : R::内部不一致);
+            unsigned 根登记数 = 0;
+            for (const auto& f : T.入向字段组) {
+                if (f.字段节点 != 任务成员字段) continue;
+                if (f.所属节点 != 任务集合根节点 || ++根登记数 != 1)
+                    throw R::内部不一致;
+            }
+            if (根登记数 != 1) throw R::内部不一致;
+            return 引用(T,任务完成结算字段);
+        };
+        const auto 原任务当前 = 任务当前(*所属任务,false);
+        if (!原任务当前) return R::内部不一致;
+        // 确定指定 K 是正式链成员；历史 K 不套用只接受当前 K 的严格读取。
+        std::set<稳定编码> 已读链;
+        auto 游标 = 原任务当前;
+        for (; 游标; 游标 = 引用(读取(*游标),前次完成结算字段)) {
+            if (!已读链.insert(*游标).second ||
+                引用(读取(*游标),结算所属任务字段) != 所属任务 ||
+                引用(读取(*游标),节点类型字段) != 任务完成结算节点类型)
+                return R::内部不一致;
+            if (*游标 == 指定结算) break;
+        }
+        if (!游标) return R::内部不一致;
+        std::optional<稳定编码> 确认前次;
+        if (前次) {
+            确认前次 = 引用(K,前次完成结算字段);
+            if (确认前次 &&
+                (已读链.contains(*确认前次) ||
+                 引用(读取(*确认前次),节点类型字段) != 任务完成结算节点类型 ||
+                 引用(读取(*确认前次),结算所属任务字段) != 所属任务))
+                return R::内部不一致;
+        }
+        const auto 本次当前 = 所问任务 && 所问任务 != 所属任务
+            ? 任务当前(*所问任务,true) : 原任务当前;
+        if (所问任务 && 本次当前 && 本次当前 != 指定结算) {
+            // 否定前也核当前 K 是同一任务的正式结算，不用一个裸头指针推出否定。
+            const auto& 头 = 读取(*本次当前);
+            const auto 头结果 = 读取完成结算信息(*本次当前,状态服务_);
+            if (!头结果 || 头结果->任务节点 != *所问任务 ||
+                头结果->完成来源 != 新任务完成来源::自我后继决议 ||
+                引用(头,节点类型字段) != 任务完成结算节点类型 ||
+                引用(头,结算所属任务字段) != 所问任务) return R::内部不一致;
+            const auto& 头X = 读取(头结果->执行实例节点);
+            const auto& 头A = 读取(头结果->影响评估节点);
+            const auto 头冻结 = 引用(头X,执行服务需求字段);
+            if (!头冻结) return R::规则不支持;
+            if (引用(头X,执行所属任务字段) != 所问任务 ||
+                引用(头X,执行评估字段) != 头结果->影响评估节点 ||
+                引用(头A,节点类型字段) != 任务影响评估节点类型 ||
+                引用(头A,评估所属任务字段) != 所问任务 ||
+                引用(头A,评估执行实例字段) != 头结果->执行实例节点 ||
+                引用(头A,评估需求字段) != 头冻结 || 头冻结 != 头结果->需求节点)
+                return R::内部不一致;
+            for (const auto n : 头结果->结果状态节点组) (void)读取(n);
+        }
+        const auto& 执行 = 读取(*X);
+        const auto& 评估 = 读取(*A);
+        if (引用(执行,节点类型字段) != 任务执行实例节点类型 ||
+            引用(执行,执行所属任务字段) != 所属任务 || 引用(执行,执行评估字段) != A ||
+            引用(评估,节点类型字段) != 任务影响评估节点类型 ||
+            引用(评估,评估所属任务字段) != 所属任务 ||
+            引用(评估,评估执行实例字段) != X || 引用(评估,评估需求字段) != D)
+            return R::内部不一致;
+        const auto 冻结需求 = 引用(执行,执行服务需求字段);
+        if (!冻结需求) return R::规则不支持;
+        if (冻结需求 != D) return R::内部不一致;
+        const auto 读回 = 读取完成结算信息(指定结算,状态服务_);
+        if (!读回 || 读回->任务节点 != *所属任务 || 读回->执行实例节点 != *X ||
+            读回->需求节点 != *D || 读回->影响评估节点 != *A ||
+            读回->完成来源 != 新任务完成来源::自我后继决议)
+            return R::内部不一致;
+        for (const auto n : 读回->结果状态节点组) (void)读取(n);
+        auto 需求 = 需求服务_.读取需求节点引用身份(*D);
+        if (需求.状态 != R::已完成 || !需求.身份 || 需求.身份保护.empty())
+            return 需求.状态 == R::资源失败 ? R::资源失败 : R::内部不一致;
+        std::vector<基础联合节点快照> 快照;
+        快照.reserve(材料.size()+需求.身份保护.size());
+        for (auto& [_,s] : 材料) 快照.push_back(std::move(s));
+        for (auto& s : 需求.身份保护) 快照.push_back(std::move(s));
+        const auto 复核 = 全局基础数据集.核验联合节点预期(快照);
+        if (复核 != V::已完成)
+            return 复核 == V::资源失败 ? R::资源失败 : R::前提已变化;
+        保护.reserve(保护.size()+快照.size());
+        for (auto& s : 快照) 保护.push_back(std::move(s));
+        当前结算 = 本次当前;
+        结算需求 = *D;
+        if (前次) *前次 = 确认前次;
+        return R::已完成;
+    } catch (R 状态) { return 状态; }
+      catch (const std::bad_alloc&) { return R::资源失败; }
+      catch (const std::length_error&) { return R::资源失败; }
+      catch (...) { return R::内部不一致; }
+}
+
+基础结构操作状态 新_任务类::读取任务影响评估关系保护(
+    std::optional<稳定编码> 任务, 稳定编码 评估,
+    bool& 匹配, 稳定编码& 评估需求,
+    std::vector<基础联合节点快照>& 保护,
+    std::optional<稳定编码> 所问执行, std::optional<稳定编码>* 执行评估) const noexcept {
+    using S = 基础结构操作状态;
+    匹配 = false;
+    评估需求 = {};
+    if (执行评估) 执行评估->reset();
+    if ((任务 && !有效(*任务)) || !有效(评估) ||
+        (所问执行 && !有效(*所问执行)) ||
+        所问执行.has_value() != (执行评估 != nullptr) || (任务 && 所问执行))
+        return S::入口拒绝;
+    try {
+        std::lock_guard 锁(新任务互斥);
+        if (!结构已初始化() || !节点类型为(任务集合根节点, 任务集合根类型))
+            return S::内部不一致;
+        std::vector<基础联合节点快照> 材料;
+        const auto 读取 = [&](稳定编码 身份, bool 外部输入 = false) -> 基础节点结构 {
+            const auto 已读 = std::ranges::find_if(材料,[&](const auto& 项) {
+                return 项.结构.节点.编码 == 身份;
+            });
+            if (已读 != 材料.end()) return 已读->结构;
+            auto 视图 = 全局基础数据集.查询节点组完整结构({身份});
+            if (视图.状态 != S::已完成) throw 视图.状态;
+            if (视图.节点组.size() != 1 || 视图.节点组.front().查询节点 != 身份)
+                throw S::内部不一致;
+            if (!视图.节点组.front().快照)
+                throw (外部输入 ? S::节点不存在 : S::内部不一致);
+            材料.push_back(std::move(*视图.节点组.front().快照));
+            return 材料.back().结构;
+        };
+        const auto 引用组 = [](const 基础节点结构& 结构, 稳定编码 字段) {
+            std::vector<稳定编码> 结果;
+            for (const auto& 项 : 结构.字段组) {
+                if (项.字段节点 != 字段) continue;
+                const auto* 身份 = std::get_if<稳定编码>(&项.内容);
+                if (!身份 || !有效(*身份) || std::ranges::find(结果,*身份) != 结果.end())
+                    throw S::内部不一致;
+                结果.push_back(*身份);
+            }
+            return 结果;
+        };
+        const auto 恰一 = [&](const 基础节点结构& 结构, 稳定编码 字段, 稳定编码 身份) {
+            const auto 组 = 引用组(结构,字段);
+            return 组.size() == 1 && 组.front() == 身份;
+        };
+        const auto 评估结构 = 读取(评估,true);
+        if (!恰一(评估结构,节点类型字段,任务影响评估节点类型)) return S::入口拒绝;
+        const auto 原评估 = 读取评估信息(评估);
+        if (!原评估) return S::内部不一致;
+        const auto 原任务 = 原评估->任务节点;
+        const auto 核完整评估组 = [&](稳定编码 宿主,const 基础节点结构& 结构) {
+            if (!恰一(结构,节点类型字段,任务节点类型)) throw S::内部不一致;
+            auto 组 = 引用组(结构,任务影响评估字段);
+            for (const auto n : 组) {
+                const auto A = 读取(n);
+                const auto 记录 = 读取评估信息(n);
+                if (!记录 || 记录->任务节点 != 宿主 ||
+                    !恰一(A,评估所属任务字段,宿主) ||
+                    !恰一(A,评估执行实例字段,记录->执行实例节点)) throw S::内部不一致;
+                const auto X = 读取(记录->执行实例节点);
+                if (!恰一(X,节点类型字段,任务执行实例节点类型) ||
+                    !恰一(X,执行所属任务字段,宿主) ||
+                    !恰一(X,执行评估字段,n)) throw S::内部不一致;
+            }
+            return std::ranges::find(组,评估) != 组.end();
+        };
+        const auto 所问任务 = 任务.value_or(原任务);
+        const auto 任务结构 = 读取(所问任务,任务.has_value());
+        if (!恰一(任务结构,节点类型字段,任务节点类型))
+            return 任务 ? S::入口拒绝 : S::内部不一致;
+        const bool 找到 = 核完整评估组(所问任务,任务结构);
+        if (原任务 == 所问任务 ? !找到 : 找到 || !核完整评估组(原任务,读取(原任务)))
+            return S::内部不一致;
+        std::optional<稳定编码> 指定执行的评估;
+        if (所问执行) {
+            const auto X = 读取(*所问执行,true);
+            if (!恰一(X,节点类型字段,任务执行实例节点类型)) return S::入口拒绝;
+            const auto 所属 = 引用组(X,执行所属任务字段);
+            if (所属.size() != 1 ||
+                !恰一(读取(所属.front()),节点类型字段,任务节点类型))
+                return S::内部不一致;
+            const auto 评估组 = 引用组(X,执行评估字段);
+            if (评估组.size() > 1) return S::内部不一致;
+            if (!评估组.empty()) {
+                const auto 实际 = 读取评估信息(评估组.front());
+                if (!实际 || 实际->执行实例节点 != *所问执行 || 实际->任务节点 != 所属.front())
+                    return S::内部不一致;
+                const auto A = 读取(实际->节点);
+                const auto T = 读取(实际->任务节点);
+                if (!恰一(A,节点类型字段,任务影响评估节点类型) ||
+                    !恰一(A,评估执行实例字段,*所问执行) ||
+                    !恰一(A,评估所属任务字段,实际->任务节点) ||
+                    !恰一(T,节点类型字段,任务节点类型)) return S::内部不一致;
+                const auto 登记 = 引用组(T,任务影响评估字段);
+                if (std::ranges::find(登记,实际->节点) == 登记.end()) return S::内部不一致;
+                指定执行的评估 = 实际->节点;
+            }
+        }
+        if (!任务 && !所问执行) {
+            // 按评估时的执行冻结需求核验，不从任务当前活动需求回填。
+            const auto X = 读取(原评估->执行实例节点);
+            const auto 冻结需求 = 引用组(X,执行服务需求字段);
+            if (冻结需求.empty()) return S::引用不存在;
+            if (冻结需求.size() != 1 || 冻结需求.front() != 原评估->需求节点 ||
+                !恰一(评估结构,评估需求字段,冻结需求.front())) return S::内部不一致;
+            const auto 身份 = 需求服务_.读取需求节点引用身份(冻结需求.front());
+            if (身份.状态 == 特征概念规则状态::资源失败) return S::资源失败;
+            if (身份.状态 != 特征概念规则状态::已完成 || !身份.身份 ||
+                身份.身份保护.empty()) return S::内部不一致;
+            材料.insert(材料.end(),身份.身份保护.begin(),身份.身份保护.end());
+        }
+        保护.reserve(保护.size()+材料.size());
+        for (auto& 项 : 材料) 保护.push_back(std::move(项));
+        匹配 = 找到;
+        评估需求 = 原评估->需求节点;
+        if (执行评估) *执行评估 = 指定执行的评估;
+        return S::已完成;
+    } catch (S 状态) { return 状态; }
+      catch (const std::bad_alloc&) { return S::资源失败; }
+      catch (const std::length_error&) { return S::资源失败; }
+      catch (...) { return S::内部不一致; }
 }
 
 基础结构操作状态 新_任务类::判断任务虚拟存在关系保护(
@@ -9289,6 +10313,63 @@ std::optional<新任务虚拟存在信息> 新_任务类::获取任务虚拟存�
     catch (const std::length_error&) { return R::资源失败; }
     catch (...) { 工程异常终止(HY_EGO_WIDEN(__FILE__),__LINE__,L"读取关系执行归属保护",L"正式执行归属读取故障"); }
 }
+特征概念规则状态 新_任务类::读取任务正式等待问题键保护(
+    稳定编码 T,稳定编码 Q,稳定编码& X,bool& 候选可登记,
+    std::vector<基础联合节点快照>& 保护) const noexcept {
+    using S = 特征概念规则状态;
+    using V = 基础节点组追加状态;
+    if (!有效(T) || !有效(Q)) return S::入口拒绝;
+    try {
+        std::optional<稳定编码> 最新;
+        std::vector<基础联合节点快照> 任务保护, 执行保护;
+        const auto t = 读取关系任务最近执行保护(T,最新,任务保护);
+        if (t != S::已完成) return t;
+        if (!最新) return S::值不存在;
+        稳定编码 所属{}, 服务D{};
+        std::optional<稳定编码> 被动D;
+        const auto x = 读取关系执行冻结需求保护(*最新,所属,服务D,被动D,执行保护,false);
+        if (x != S::已完成) return x;
+        if (所属 != T || 任务保护.empty() || 执行保护.empty()) return S::前提已变化;
+        if (!被动D) return S::规则不支持;
+        const auto 当前执行 = 获取执行实例(*最新);
+        if (!当前执行 || 当前执行->任务节点 != T) return S::前提已变化;
+        const auto 快照 = std::ranges::find_if(执行保护,[&](const auto& n){return n.结构.节点.编码 == *最新;});
+        if (快照 == 执行保护.end() || std::ranges::count_if(快照->结构.字段组,[&](const auto& f){
+            return f.字段节点 == 执行状态字段 &&
+                f.内容 == 基础字段内容{基础值{static_cast<std::int64_t>(当前执行->状态)}};
+        }) != 1) return S::前提已变化;
+        if (当前执行->状态 != 新任务执行状态::已结束待评估) return S::规则不支持;
+        const auto 答案 = 新_本能函数集::读取字段询问执行问题答案(*最新);
+        if (答案.状态 == 新字段询问答案状态::无问题 || 答案.问题节点 != Q) return S::值不存在;
+        std::map<稳定编码,基础联合节点快照> 批;
+        const auto 合入 = [&](std::vector<基础联合节点快照> 输入) {
+            for (auto& n : 输入) {
+                const auto [i,新] = 批.try_emplace(n.结构.节点.编码,std::move(n));
+                if (!新) {
+                    const auto& a = i->second;
+                    if (a.结构.节点 != n.结构.节点 || a.结构.字段组 != n.结构.字段组 ||
+                        a.入向字段组 != n.入向字段组 || a.入向外部关系组 != n.入向外部关系组 ||
+                        a.出向外部关系组 != n.出向外部关系组) throw S::前提已变化;
+                }
+            }
+        };
+        合入(std::move(任务保护));
+        合入(std::move(执行保护));
+        std::vector<基础联合节点快照> 证据;
+        for (auto& [_,n] : 批) 证据.push_back(std::move(n));
+        const auto 检查 = 全局基础数据集.核验联合节点预期(证据);
+        if (检查 == V::资源失败) return S::资源失败;
+        if (检查 != V::已完成) return S::前提已变化;
+        X = *最新;
+        候选可登记 = 答案.可登记 || 答案.状态 == 新字段询问答案状态::已答;
+        保护 = std::move(证据);
+        return S::已完成;
+    } catch (S s) { return s; }
+      catch (const std::bad_alloc&) { return S::资源失败; }
+      catch (const std::length_error&) { return S::资源失败; }
+      catch (...) { return S::内部不一致; }
+}
+
 特征概念规则状态 新_任务类::读取关系任务最近执行保护(稳定编码 T,std::optional<稳定编码>& X,
     std::vector<基础联合节点快照>& 保护) const noexcept {
     using R = 特征概念规则状态;
@@ -9323,6 +10404,82 @@ std::optional<新任务虚拟存在信息> 新_任务类::获取任务虚拟存�
     } catch (const std::bad_alloc&) { return R::资源失败; }
     catch (const std::length_error&) { return R::资源失败; }
     catch (...) { 工程异常终止(HY_EGO_WIDEN(__FILE__),__LINE__,L"读取关系任务最近执行保护",L"任务登记引用读取故障"); }
+}
+特征概念规则状态 新_任务类::读取关系执行冻结需求保护(稳定编码 X,稳定编码& T,稳定编码& 服务D,
+    std::optional<稳定编码>& 被动D,std::vector<基础联合节点快照>& 保护,
+    bool 核被动结果) const noexcept {
+    using R=特征概念规则状态;
+    using B=基础结构操作状态;
+    using A=基础节点组追加状态;
+    try {
+        std::lock_guard 锁(新任务互斥);
+        if (!结构仍存在()) return R::读取接口未装配;
+        if (!有效(X)) return R::入口拒绝;
+        auto a=全局基础数据集.查询节点组完整结构({X});
+        if (a.状态==B::资源失败) return R::资源失败;
+        if (a.状态==B::节点不存在) return R::值不存在;
+        if (a.状态!=B::已完成 || a.节点组.size()!=1 || !a.节点组.front().快照) return R::前提已变化;
+        auto& 固定X=*a.节点组.front().快照;
+        bool 形状正确=true;
+        const auto 取唯一=[&](稳定编码 key)->std::optional<稳定编码> {
+            std::optional<稳定编码> v;
+            for (const auto& f:固定X.结构.字段组) {
+                if (f.字段节点!=key) continue;
+                const auto* k=std::get_if<稳定编码>(&f.内容);
+                if (v || !k || !有效(*k)) { 形状正确=false; return {}; }
+                v=*k;
+            }
+            return v;
+        };
+        const auto 型=取唯一(节点类型字段);
+        if (!形状正确) return R::内部不一致;
+        if (型!=任务执行实例节点类型) return R::材料类型不相容;
+        const auto 所属=取唯一(执行所属任务字段);
+        const auto 正式D=取唯一(执行服务需求字段);
+        const auto 被动=取唯一(执行被动达成需求字段);
+        const auto 表达=取唯一(执行表达需求字段);
+        if (!形状正确 || !所属) return R::内部不一致;
+        // 本次只开放实际带显式字段的普通X。不要重查当前服务对象，不以旧回退值补写。
+        if (表达 || !正式D) return R::规则不支持;
+        const auto x=读取执行信息(X,状态服务_,特征服务_,特征概念服务_);
+        if (!x || x->节点!=X || x->任务节点!=*所属 || x->表达需求节点 || !x->本能采用
+            || x->执行服务需求!=*正式D || x->结果获取方案.被动达成需求节点!=被动)
+            return R::内部不一致;
+        std::set<稳定编码> refs{*所属,*正式D};
+        if (被动) refs.insert(*被动);
+        std::optional<稳定编码> 已实证被动 = 核被动结果 ? std::nullopt : 被动;
+        if (核被动结果 && 被动) {
+            if (被动 != 正式D) return R::规则不支持; // 原评估只验证本次实际服务需求。
+            const auto A = 取唯一(执行评估字段);
+            if (!形状正确 || x->影响评估节点 != A) return R::内部不一致;
+            if (A) {
+                refs.insert(*A);
+                const auto 评估 = 读取评估信息(*A);
+                if (!评估 || 评估->任务节点 != *所属 || 评估->执行实例节点 != X ||
+                    评估->需求节点 != *被动 || 评估->方法节点 != x->方法节点) return R::内部不一致;
+                if (评估->允许形成完成决议()) 已实证被动 = 被动;
+                else if (评估->目标需求结果.状态 == 新需求当前满足状态::资源失败) return R::资源失败;
+            }
+        }
+        const auto batch=全局基础数据集.查询节点组完整结构({refs.begin(),refs.end()});
+        if (batch.状态==B::资源失败) return R::资源失败;
+        if (batch.状态!=B::已完成 || batch.节点组.size()!=refs.size()) return R::前提已变化;
+        const auto t=读取任务信息(*所属,特征服务_);
+        if (!t || t->节点!=*所属 || t->表达需求节点) return R::内部不一致;
+        std::vector<基础联合节点快照> p;
+        p.push_back(std::move(固定X));
+        for (const auto& item:batch.节点组) {
+            if (!item.快照) return R::前提已变化;
+            p.push_back(*item.快照);
+        }
+        const auto v=全局基础数据集.核验联合节点预期(p);
+        if (v==A::资源失败) return R::资源失败;
+        if (v!=A::已完成) return R::前提已变化;
+        T=*所属; 服务D=*正式D; 被动D=已实证被动; 保护=std::move(p);
+        return R::已完成;
+    } catch (const std::bad_alloc&) { return R::资源失败; }
+    catch (const std::length_error&) { return R::资源失败; }
+    catch (...) { 工程异常终止(HY_EGO_WIDEN(__FILE__),__LINE__,L"读取关系执行冻结需求保护",L"普通执行冻结需求读回故障"); }
 }
 std::optional<新任务执行信息> 新_任务类::获取执行实例(
     稳定编码 执行实例节点) const noexcept {

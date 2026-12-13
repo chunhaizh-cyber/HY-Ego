@@ -2523,6 +2523,73 @@ std::optional<稳定编码> 新_模拟世界类::读取模拟需求来源(稳定
     if(!实现_)return {};auto& s=*实现_;std::lock_guard lock(s.互斥);
     const auto it=s.本地需求.find(n);return it==s.本地需求.end()?std::nullopt:it->second;
 }
+新模拟世界状态 新_模拟世界类::判断关闭调用实读来源I64(
+    稳定编码 N,稳定编码 来源,bool 是特征,std::int64_t 值,稳定编码 单位,
+    std::optional<bool>& 匹配,std::vector<基础联合节点快照>& 保护) const noexcept {
+    using S = 新模拟世界状态;
+    using B = 基础结构操作状态;
+    using V = 基础节点组追加状态;
+    匹配.reset();
+    if (!实现_ || !有效(N) || !有效(来源)) return S::入口拒绝;
+    try {
+        const auto& s = *实现_;
+        std::lock_guard 锁(s.互斥);
+        if (!s.通用 || !s.样例就绪 || !s.写回窗口已关闭 || s.记录写回 || s.当前调用 != N)
+            return S::能力未支持;
+        const auto 已关闭 = 读值(N,调用窗口状态值), 取消 = 读值(N,调用取消值);
+        if (已关闭 != 1 || !取消 || (*取消 != 0 && *取消 != 1)) return S::结构不一致;
+        if (*取消) return S::能力未支持;
+        bool 已见 = false, 未知 = false, 命中 = false;
+        std::set<稳定编码> ids{N,s.通用场景};
+        for (const auto& r : s.内容读取组) {
+            // 读取轨迹中的动作前数值才是本次参数来源，不读取动作或运行之后的值。
+            if (!r.动作前 || r.参数位置组.empty()) continue;
+            const auto* f = std::get_if<新特征信息>(&r.投影);
+            if (!f || r.节点 != f->节点) continue;
+            bool 同源 = false;
+            if (是特征) {
+                if (s.本地语言范围) {
+                    const auto& map = *s.本地语言范围;
+                    for (std::size_t i=0; i<map.本地特征.size(); ++i)
+                        if (map.本地特征[i] == r.节点 && map.来源特征[i] == 来源) 同源 = true;
+                }
+            } else if (const auto p = s.通用参数.find(r.节点); p != s.通用参数.end()) {
+                const auto pos = p->second.所属存在参数;
+                if (pos && pos <= s.通用输入节点.size()) {
+                    const auto e = s.通用输入节点[pos-1];
+                    const auto o = s.通用参数.find(e);
+                    if (o != s.通用参数.end() && s.是普通存在参数(e) && o->second.来源存在 == 来源) {
+                        同源 = true;
+                        ids.insert(e);
+                    }
+                }
+            }
+            if (!同源) continue;
+            已见 = true;
+            ids.insert(r.节点);
+            const auto* n = f->当前值 ? std::get_if<std::int64_t>(&*f->当前值) : nullptr;
+            if (!n || f->实例单位.value_or(稳定编码{}) != 单位) { 未知 = true; continue; }
+            if (*n == 值) 命中 = true;
+        }
+        auto 批 = 全局基础数据集.查询节点组完整结构({ids.begin(),ids.end()});
+        if (批.状态 == B::资源失败) return S::资源失败;
+        if (批.状态 != B::已完成 || 批.节点组.size() != ids.size()) return S::定义前提已变化;
+        std::vector<基础联合节点快照> 证据;
+        for (auto& item : 批.节点组) {
+            if (!item.快照) return S::定义前提已变化;
+            证据.push_back(std::move(*item.快照));
+        }
+        const auto 核验 = 全局基础数据集.核验联合节点预期(证据);
+        if (核验 == V::资源失败) return S::资源失败;
+        if (核验 != V::已完成) return S::定义前提已变化;
+        if (命中 || (已见 && !未知)) 匹配 = 命中;
+        保护 = std::move(证据);
+        return S::已完成;
+    } catch (const std::bad_alloc&) { return S::资源失败; }
+      catch (const std::length_error&) { return S::资源失败; }
+      catch (...) { return S::结构不一致; }
+}
+
 std::vector<新模拟内容读取记录> 新_模拟世界类::读取本次内容读取组() const {
     if(!实现_)return {};std::lock_guard lock(实现_->互斥);return 实现_->内容读取组;
 }

@@ -45,6 +45,8 @@ struct 新外设输出提交请求 final {
     std::optional<稳定编码> 来源动作窗口副本;
     std::optional<稳定编码> 关联问题;
     std::optional<稳定编码> 表达需求{};
+    std::optional<稳定编码> 答复原消息{}, 答复正式表达{};
+    std::span<const 基础联合节点快照> 答复读据{};
 };
 struct 新外设输出队列结果 final {
     新外设输出队列状态 状态;
@@ -55,10 +57,6 @@ struct 新外设输出队列读取结果 final {
     新外设输出队列状态 状态;
     std::optional<稳定编码> 特征节点;
     std::vector<新外设消息信息> 消息组;
-};
-enum class 新外设事实状态 : std::uint8_t {
-    已完成, 无变化, 入口拒绝, 未初始化, 结构不一致, 资源失败, 未找到, 未就绪,
-    发布结果未知, 发布后内部不一致
 };
 struct 新外设词典来源定位 final {
     稳定编码 场景节点, 词典说话者, 接收消息特征, 批次特征;
@@ -83,11 +81,6 @@ struct 新外设接收数量变化 final {
 struct 新外设接收数量变化读取结果 final {
     新外设事实状态 状态;
     std::optional<新外设接收数量变化> 变化{};
-};
-struct 新外设消息保护结果 final {
-    新外设事实状态 状态 = 新外设事实状态::未初始化;
-    std::optional<新外设消息信息> 消息;
-    std::vector<基础联合节点快照> 完整保护;
 };
 struct 新外设先发候选 final {
     新外设消息信息 实际发送;
@@ -161,7 +154,7 @@ public:
         std::uint64_t 提交序号, std::string_view 正文, const 新状态强时间&) noexcept;
     // 从正式表达需求的单一关联读回原输出。只有本窗显示反馈后才有窗口收件时间。
     std::optional<新外设消息信息> 读取表达输出(稳定编码 表达需求) const noexcept;
-    新外设消息保护结果 读取关联问题输出保护(稳定编码 Q) const noexcept;
+    新外设消息保护结果 读取关联问题输出保护(稳定编码 Q) const noexcept override;
     std::optional<新外设消息信息> 读取消息(稳定编码 消息节点) const noexcept;
     新外设接收记录完整结果 读取场景当前及指定接收记录(
         std::span<const std::string> 活跃会话, std::span<const 稳定编码> 续办消息) const noexcept;
@@ -170,7 +163,7 @@ public:
         const 新外设消息来源键&, 稳定编码 消息节点) const noexcept;
     新外设事实状态 关联源窗身份自述定义(const 新外设消息信息& 预期消息,
         稳定编码 确认, 稳定编码 语言定义, std::vector<基础联合节点快照> 定义保护);
-    新外设消息保护结果 读取消息保护(稳定编码 消息节点) const noexcept;
+    新外设消息保护结果 读取消息保护(稳定编码 消息节点) const noexcept override;
     外设消息关系投影 读取正式消息关系字段(稳定编码,外设消息关系字段) const noexcept override;
     外设消息关系投影 核消息字段角色材料(外设消息关系字段,稳定编码) const noexcept override;
     外设正式窗口关系投影 读取正式网页确认原窗保护(稳定编码) const noexcept override;
@@ -207,7 +200,8 @@ private:
         operator 新外设事实状态() const noexcept { return 状态; }
     };
     新外设输出队列结果 输出入列_已加锁(const 新外设输出入列请求&, std::optional<稳定编码> 来源动作={},
-        std::optional<稳定编码> 关联问题={}, std::optional<稳定编码> 表达需求={});
+        std::optional<稳定编码> 关联问题={}, std::optional<稳定编码> 表达需求={},
+        const 新外设输出提交请求* 答复=nullptr);
     新外设对话框定位 补齐消息集合(const 新外设对话框定位&);
     新外设事实状态 记录消息(const 新外设对话框定位&, 新外设消息方向,
         std::uint64_t, std::string_view, const 新状态强时间&, std::optional<稳定编码> 关联输出,
@@ -222,7 +216,7 @@ private:
         const std::vector<新外设消息信息>&, std::optional<稳定编码> 来源动作={});
     新外设消息信息 建立输出消息(const 新外设对话框定位&,
         const 新外设消息来源键&, std::string_view, std::optional<稳定编码> 关联问题,
-        std::optional<稳定编码> 表达需求);
+        std::optional<稳定编码> 表达需求, const 新外设输出提交请求* 答复);
     void 完成消息集合变化(const 新外设对话框定位&, 稳定编码 特征节点,
         稳定编码 新材料, const 新特征值添加结果&,
         const std::optional<新状态信息>& 前, const 新状态强时间&);

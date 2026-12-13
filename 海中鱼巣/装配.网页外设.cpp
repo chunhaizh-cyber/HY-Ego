@@ -70,7 +70,7 @@ bool 事实发布完成(新外设事实状态 状态) noexcept {
             || 消息.场景节点 != 定位.场景节点 || 消息.窗口节点 != 定位.窗口节点)
             throw std::runtime_error("peripheral queue receipt identity or text invalid");
         结果.项.emplace(网页输出队列项{目标, 消息.来源.来源序号,
-            消息.消息节点.值, std::move(消息.UTF8正文), 消息.表达需求.has_value()});
+            消息.消息节点.值, std::move(消息.UTF8正文), 消息.表达需求.has_value() || 消息.答复原消息.has_value()});
     }
     return 结果;
 }

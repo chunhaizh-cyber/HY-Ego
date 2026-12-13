@@ -34,7 +34,9 @@ constexpr std::size_t 接纳会话绑定人字段 = 15;
 constexpr std::size_t 本窗身份自述字段 = 16;
 constexpr std::size_t 输出表达需求字段 = 17;
 constexpr std::size_t 输出窗口收件时间字段 = 18;
-std::array<稳定编码, 19> 消息字段{};
+constexpr std::size_t 输出答复原消息字段 = 19;
+constexpr std::size_t 输出答复正式表达字段 = 20;
+std::array<稳定编码, 21> 消息字段{};
 稳定编码 消息根{};
 enum class 交互确认键 : std::size_t { 窗口确认, 场景, 窗口, 会话, 对话框, 时间, 数量 };
 std::array<稳定编码, static_cast<std::size_t>(交互确认键::数量)> 交互确认字段{};
@@ -174,15 +176,25 @@ template<class 正文读取>
     const auto* 身份自述 = 查(本窗身份自述字段);
     const auto* 表达需求 = 查(输出表达需求字段);
     const auto* 收件时间 = 查(输出窗口收件时间字段);
+    const auto* 答复原消息 = 查(输出答复原消息字段);
+    const auto* 答复表达 = 查(输出答复正式表达字段);
     if (消息.字段组.size() != 10 + static_cast<std::size_t>(回应 != nullptr)
             + static_cast<std::size_t>(对应输出 != nullptr) + static_cast<std::size_t>(问题 != nullptr)
             + static_cast<std::size_t>(绑定人 != nullptr) + static_cast<std::size_t>(身份自述 != nullptr)
-            + static_cast<std::size_t>(表达需求 != nullptr) + static_cast<std::size_t>(收件时间 != nullptr)
+             + static_cast<std::size_t>(表达需求 != nullptr) + static_cast<std::size_t>(收件时间 != nullptr)
+            + static_cast<std::size_t>(答复原消息 != nullptr) + static_cast<std::size_t>(答复表达 != nullptr)
         || ((回应 || 绑定人 || 身份自述) && 结果.来源.方向 != 新外设消息方向::接收)
         || (对应输出 && 结果.来源.方向 != 新外设消息方向::发送)
-        || ((问题 || 表达需求 || 收件时间) && 结果.来源.方向 != 新外设消息方向::输出)
-        || (收件时间 && !表达需求))
+        || ((问题 || 表达需求 || 收件时间 || 答复原消息 || 答复表达) && 结果.来源.方向 != 新外设消息方向::输出)
+        || ((答复原消息 != nullptr) != (答复表达 != nullptr))
+        || (答复原消息 && (问题 || 表达需求)) || (收件时间 && !表达需求 && !答复原消息))
         throw std::runtime_error("peripheral reply field shape invalid");
+    if (答复原消息) {
+        const auto M=std::get<稳定编码>(*答复原消息), A=std::get<稳定编码>(*答复表达);
+        if (!有效(M) || !有效(A) || M==A || M==节点 || A==节点)
+            throw std::runtime_error("peripheral output reply endpoint invalid");
+        结果.答复原消息=M; 结果.答复正式表达=A;
+    }
     if (回应) {
         const auto 编码 = std::get<稳定编码>(*回应);
         if (!有效(编码) || 编码 == 节点) throw std::runtime_error("peripheral reply endpoint invalid");
@@ -2614,7 +2626,7 @@ std::vector<新外设消息信息> 新_外设世界树类::读取输出队列材
 
 新外设消息信息 新_外设世界树类::建立输出消息(const 新外设对话框定位& 定位,
     const 新外设消息来源键& 来源, std::string_view 正文, std::optional<稳定编码> 关联问题,
-    std::optional<稳定编码> 表达需求) {
+    std::optional<稳定编码> 表达需求, const 新外设输出提交请求* 答复) {
     const auto 正文材料 = 服务_.特征值服务.保存或取得特征值(
         材料物理类型::UTF8字符串, std::string(正文));
     const auto 裸节点 = 全局基础数据集.新建节点();
@@ -2642,6 +2654,17 @@ std::vector<新外设消息信息> 新_外设世界树类::读取输出队列材
     }
     if (关联问题) 加入预期(*关联问题);
     if (表达需求) 加入预期(*表达需求);
+    if (答复) for (const auto& 快照 : 答复->答复读据) {
+        const auto ID=快照.结构.节点.编码;
+        if (已保护.insert(ID).second) 请求.预期联合节点组.push_back(快照);
+        else {
+            const auto 现=std::ranges::find_if(请求.预期联合节点组,[&](const auto& p){
+                return p.结构.节点.编码==ID;
+            });
+            if (现==请求.预期联合节点组.end() || !消息快照相同(*现,快照))
+                throw 新外设输出队列状态::目标不符;
+        }
+    }
     const auto& 裸 = 请求.预期联合节点组[1];
     if (!裸.结构.字段组.empty() || !裸.入向字段组.empty()
         || !裸.入向外部关系组.empty() || !裸.出向外部关系组.empty())
@@ -2658,16 +2681,24 @@ std::vector<新外设消息信息> 新_外设世界树类::读取输出队列材
         请求.追加字段组.push_back({裸节点, 消息字段[序号], 值[序号]});
     if (关联问题) 请求.追加字段组.push_back({裸节点, 消息字段[输出关联问题字段], *关联问题});
     if (表达需求) 请求.追加字段组.push_back({裸节点, 消息字段[输出表达需求字段], *表达需求});
+    if (答复) {
+        请求.追加字段组.push_back({裸节点,消息字段[输出答复原消息字段],*答复->答复原消息});
+        请求.追加字段组.push_back({裸节点,消息字段[输出答复正式表达字段],*答复->答复正式表达});
+    }
     请求.追加字段组.push_back({消息根, 消息字段[10], 裸节点});
     const auto 发布 = 全局基础数据集.原子追加节点组(请求);
-    if ((关联问题 || 表达需求) && 发布.状态 == 基础节点组追加状态::资源失败) throw std::bad_alloc{};
+    if ((关联问题 || 表达需求 || 答复) && 发布.状态 == 基础节点组追加状态::资源失败) throw std::bad_alloc{};
+    if (答复 && (发布.状态==基础节点组追加状态::预期不符 || 发布.状态==基础节点组追加状态::节点不存在))
+        throw 新外设输出队列状态::目标不符;
     if (发布.状态 != 基础节点组追加状态::已完成)
         throw std::runtime_error("peripheral output message publication failed; status="
             + std::to_string(static_cast<unsigned>(发布.状态)));
     const auto 消息 = 读取正式消息(裸节点);
     if (!消息 || 消息->来源 != 来源 || 消息->场景节点 != 定位.场景节点
         || 消息->窗口节点 != 定位.窗口节点 || 消息->UTF8正文 != 正文 || 消息->关联问题 != 关联问题
-        || 消息->表达需求 != 表达需求 || 消息->窗口收件时间)
+        || 消息->表达需求 != 表达需求 || 消息->窗口收件时间
+        || 消息->答复原消息 != (答复 ? 答复->答复原消息 : std::nullopt)
+        || 消息->答复正式表达 != (答复 ? 答复->答复正式表达 : std::nullopt))
         throw std::runtime_error("peripheral output message readback failed");
     return *消息;
 }
@@ -2692,6 +2723,12 @@ std::vector<新外设消息信息> 新_外设世界树类::读取输出队列材
 
 新外设输出队列结果 新_外设世界树类::提交输出(
     const 新外设输出提交请求& 请求) noexcept {
+    const bool 回答=请求.答复原消息.has_value();
+    if (回答!=请求.答复正式表达.has_value() || (!回答 && !请求.答复读据.empty()) ||
+        (回答 && (!有效(*请求.答复原消息) || !有效(*请求.答复正式表达) ||
+            *请求.答复原消息==*请求.答复正式表达 || 请求.答复读据.empty() ||
+            请求.关联问题 || 请求.表达需求 || 请求.来源动作 || 请求.来源动作窗口副本)))
+        return {新外设输出队列状态::目标不符, {}};
     if (请求.UTF8正文.empty() || (请求.关联问题 && !有效(*请求.关联问题))
         || (请求.表达需求 && (!有效(*请求.表达需求) || 请求.来源动作 || 请求.来源动作窗口副本)))
         return {新外设输出队列状态::目标不符, {}};
@@ -2725,6 +2762,19 @@ std::vector<新外设消息信息> 新_外设世界树类::读取输出队列材
         if (!场景) throw std::runtime_error("peripheral output scene unavailable");
         const auto 会话 = 读取文本特征(读取类型特征(场景->特征节点组, 类型[0]));
         const auto 页面 = 读取文本特征(读取类型特征(场景->特征节点组, 类型[1]));
+        if (回答) {
+            const auto 原=读取正式消息(*请求.答复原消息);
+            const auto 保含=[&](稳定编码 ID) {
+                return std::ranges::count_if(请求.答复读据,[&](const auto& p) {
+                    return p.结构.节点.编码==ID;
+                })==1;
+            };
+            if (!原 || 原->来源.方向!=新外设消息方向::接收 ||
+                原->场景节点!=请求.定位.场景节点 || 原->窗口节点!=请求.定位.窗口节点 ||
+                原->来源.公开宿主会话!=会话 || 原->来源.对话框标识!=页面 ||
+                !保含(*请求.答复原消息) || !保含(*请求.答复正式表达))
+                return {新外设输出队列状态::目标不符, {}};
+        }
         // 消息本体保留来源身份；已领取、取消或清空的记录仍占用序号。
         // 高水位只从正式记录重建，与入列共用外设锁，不维护第二计数权威。
         std::uint64_t 最大序号 = 0;
@@ -2739,10 +2789,12 @@ std::vector<新外设消息信息> 新_外设世界树类::读取输出队列材
             const auto 消息 = 读取正式消息(std::get<稳定编码>(字段.内容));
             if (!消息) throw std::runtime_error("peripheral message root holds invalid message");
             if ((请求.关联问题 && 消息->关联问题 == 请求.关联问题)
-                || (请求.表达需求 && 消息->表达需求 == 请求.表达需求)) {
+                || (请求.表达需求 && 消息->表达需求 == 请求.表达需求)
+                || (回答 && 消息->答复原消息 == 请求.答复原消息)) {
                 if (同题输出 || 消息->场景节点 != 请求.定位.场景节点
                     || 消息->窗口节点 != 请求.定位.窗口节点 || 消息->UTF8正文 != 请求.UTF8正文
-                    || 消息->关联问题 != 请求.关联问题 || 消息->表达需求 != 请求.表达需求)
+                    || 消息->关联问题 != 请求.关联问题 || 消息->表达需求 != 请求.表达需求
+                    || 消息->答复原消息 != 请求.答复原消息 || 消息->答复正式表达 != 请求.答复正式表达)
                     return {新外设输出队列状态::目标不符, {}};
                 同题输出 = *消息;
             }
@@ -2778,12 +2830,22 @@ std::vector<新外设消息信息> 新_外设世界树类::读取输出队列材
         if (最大序号 == (std::numeric_limits<std::uint64_t>::max)())
             throw std::runtime_error("peripheral output source sequence exhausted");
         阶段 = L"正式输出消息建立、队列更新或状态动态读回失败；保留已发生事实，不重试。";
-        return 输出入列_已加锁({请求.定位, 最大序号 + 1, 请求.UTF8正文},请求.来源动作,请求.关联问题,请求.表达需求);
+        if (回答) {
+            using S=基础节点组追加状态;
+            const std::vector<基础联合节点快照> 读据(请求.答复读据.begin(),请求.答复读据.end());
+            const auto 核=全局基础数据集.核验联合节点预期(读据);
+            if (核!=S::已完成) return {核==S::资源失败 ? 新外设输出队列状态::资源失败 :
+                新外设输出队列状态::目标不符,{}};
+        }
+        return 输出入列_已加锁({请求.定位, 最大序号 + 1, 请求.UTF8正文},请求.来源动作,请求.关联问题,
+            请求.表达需求,回答 ? &请求 : nullptr);
+    } catch (新外设输出队列状态 状态) {
+        return {状态,{}};
     } catch (const std::bad_alloc&) {
-        if (请求.关联问题 || 请求.表达需求) return {新外设输出队列状态::资源失败, {}};
+        if (请求.关联问题 || 请求.表达需求 || 回答) return {新外设输出队列状态::资源失败, {}};
         工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"提交外设输出", 阶段);
     } catch (const std::length_error&) {
-        if (请求.关联问题 || 请求.表达需求) return {新外设输出队列状态::资源失败, {}};
+        if (请求.关联问题 || 请求.表达需求 || 回答) return {新外设输出队列状态::资源失败, {}};
         工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"提交外设输出", 阶段);
     } catch (const std::exception& 异常) {
         工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"提交外设输出", 阶段, 异常.what());
@@ -2794,7 +2856,7 @@ std::vector<新外设消息信息> 新_外设世界树类::读取输出队列材
 
 新外设输出队列结果 新_外设世界树类::输出入列_已加锁(
     const 新外设输出入列请求& 请求, std::optional<稳定编码> 来源动作, std::optional<稳定编码> 关联问题,
-    std::optional<稳定编码> 表达需求) {
+    std::optional<稳定编码> 表达需求, const 新外设输出提交请求* 答复) {
     // 两个公开入口均已核验正文并持有外设互斥，此处不得再次获取同锁。
     if (!有效(外设根) || !有效(消息根))
         return {新外设输出队列状态::未初始化, {}};
@@ -2813,14 +2875,16 @@ std::vector<新外设消息信息> 新_外设世界树类::读取输出队列材
     if (auto 旧 = 按来源查找消息(来源)) {
         if (旧->场景节点 != 请求.定位.场景节点
             || 旧->窗口节点 != 请求.定位.窗口节点
-            || 旧->UTF8正文 != 请求.UTF8正文 || 旧->关联问题 != 关联问题 || 旧->表达需求 != 表达需求)
+            || 旧->UTF8正文 != 请求.UTF8正文 || 旧->关联问题 != 关联问题 || 旧->表达需求 != 表达需求
+            || 旧->答复原消息 != (答复 ? 答复->答复原消息 : std::nullopt)
+            || 旧->答复正式表达 != (答复 ? 答复->答复正式表达 : std::nullopt))
             return {新外设输出队列状态::目标不符, {}};
         const auto 在列 = std::find_if(成员.begin(), 成员.end(),
             [&](const auto& 项) { return 项.消息节点 == 旧->消息节点; });
         return {在列 == 成员.end() ? 新外设输出队列状态::不在队列
             : 新外设输出队列状态::已复用, std::move(*旧)};
     }
-    auto 消息 = 建立输出消息(请求.定位, 来源, 请求.UTF8正文, 关联问题, 表达需求);
+    auto 消息 = 建立输出消息(请求.定位, 来源, 请求.UTF8正文, 关联问题, 表达需求,答复);
     成员.push_back(消息);
     const auto change=更新输出队列(请求.定位, 成员,来源动作);
     return {新外设输出队列状态::已入列, std::move(消息),change.状态节点,change.动态节点};
@@ -2835,7 +2899,7 @@ std::vector<新外设消息信息> 新_外设世界树类::读取输出队列材
         std::lock_guard 锁(外设互斥);
         if (!有效(消息根)) return S::未初始化;
         const auto 输出=读取正式消息(输出节点);
-        if (!输出 || 输出->来源.方向!=新外设消息方向::输出 || !输出->表达需求
+        if (!输出 || 输出->来源.方向!=新外设消息方向::输出 || (!输出->表达需求 && !输出->答复原消息)
             || 输出->来源.来源序号!=提交序号 || 输出->场景节点!=定位.场景节点
             || 输出->窗口节点!=定位.窗口节点 || 输出->UTF8正文!=正文) return S::入口拒绝;
         auto 发送来源=输出->来源;

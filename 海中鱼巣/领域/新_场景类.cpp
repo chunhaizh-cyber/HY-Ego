@@ -1451,6 +1451,50 @@ std::optional<新本窗目标对应> 新_场景类::读取本窗目标对应(
     return 新本窗目标对应{{编码[0]},{编码[1]},{编码[2]},名称};
 }
 
+新场景范围成员读取状态 新_场景类::读取本窗目标对应保护(稳定编码 场景,稳定编码 语言存在,
+    std::optional<新本窗目标描述副本>& 副本,std::optional<新本窗目标对应>& 对应,
+    std::vector<基础联合节点快照>& 保护) const {
+    using S = 新场景范围成员读取状态;
+    using B = 基础结构操作状态;
+    using V = 基础节点组追加状态;
+    if (!有效(场景) || !有效(语言存在)) return S::起点不可读;
+    try {
+        std::lock_guard 锁(新场景互斥);
+        if (!是场景节点(场景)) return S::起点不可读;
+        const auto 取 = [&](稳定编码 id) -> 基础联合节点快照 {
+            auto r = 全局基础数据集.查询节点组完整结构({id});
+            if (r.状态 == B::资源失败) throw S::资源失败;
+            if (r.状态 != B::已完成 || r.节点组.size() != 1 || !r.节点组.front().快照)
+                throw S::读取已变化;
+            return std::move(*r.节点组.front().快照);
+        };
+        auto s = 取(场景);
+        if (!临时交互根标记(s)) return S::不属本树;
+        std::vector<基础联合节点快照> 读据;
+        std::set<稳定编码> 已见;
+        for (const auto& f : s.结构.字段组) {
+            if (f.字段节点 != 本窗目标描述索引) continue;
+            const auto* id = std::get_if<稳定编码>(&f.内容);
+            if (!id || !有效(*id) || !已见.insert(*id).second) return S::结构不一致;
+            读据.push_back(取(*id));
+        }
+        读据.push_back(std::move(s));
+        auto d = 读取本窗目标描述副本(场景,语言存在);
+        auto t = d ? 读取本窗目标对应(场景,语言存在) : std::nullopt;
+        if (d && !已见.contains(d->存在)) return S::读取已变化;
+        const auto 核验 = 全局基础数据集.核验联合节点预期(读据);
+        if (核验 == V::资源失败) return S::资源失败;
+        if (核验 != V::已完成) return S::读取已变化;
+        副本 = std::move(d);
+        对应 = std::move(t);
+        保护 = std::move(读据);
+        return S::已完成;
+    } catch (S s) { return s; }
+      catch (const std::bad_alloc&) { return S::资源失败; }
+      catch (const std::length_error&) { return S::资源失败; }
+      catch (...) { return S::结构不一致; }
+}
+
 std::optional<新本窗目标对应> 新_场景类::采用本窗目标对应(
     const 新本窗目标描述副本& 预期, const 新本窗目标对应& 对应,
     基础只读预期 角色, std::vector<基础联合节点快照> 来源) {
@@ -1562,6 +1606,81 @@ std::optional<新局部具名特征信息> 新_场景类::读取接收局部具�
         {M, 定义, 范围->front(), 范围->back()}, !正式->当前值};
 }
 
+新来源子场景状态 新_场景类::读取接收局部具名特征保护(稳定编码 根,稳定编码 E,
+    const 新_特征类& 特征,稳定编码& 场景,std::optional<新局部具名特征信息>& 信息,
+    std::vector<基础联合节点快照>& 保护) const {
+    using S = 新来源子场景状态;
+    using V = 基础节点组追加状态;
+    信息.reset();
+    if (!有效(根) || !有效(E)) return S::输入不合法;
+    try {
+        std::lock_guard 锁(新场景互斥);
+        const auto 所属 = 查询所属场景(E);
+        if (!所属) return S::输入不合法;
+        稳定编码 原消息{};
+        auto 对象组 = 读取接收局部对象组按场景保护(根,*所属,原消息);
+        if (对象组.状态 != S::已存在) return 对象组.状态;
+        if (std::ranges::none_of(对象组.对象组,[&](const auto& x){return x.存在 == E;}))
+            return S::输入不合法;
+        auto 证据 = std::move(对象组.完整保护);
+        const auto e = std::ranges::find_if(证据,[&](const auto& s){return s.结构.节点.编码 == E;});
+        if (e == 证据.end() || !有效(原消息)) return S::前提已变化;
+        const auto 字段 = [&](稳定编码 键) -> const 基础字段内容* {
+            const 基础字段内容* p = nullptr;
+            for (const auto& f : e->结构.字段组) {
+                if (f.字段节点 != 键) continue;
+                if (p) throw S::输入不合法;
+                p = &f.内容;
+            }
+            return p;
+        };
+        const auto* pF = 字段(局部具名特征字段);
+        const auto* pM = 字段(局部具名特征消息字段);
+        const auto* pI = 字段(局部具名特征定义字段);
+        const auto* pR = 字段(局部具名特征范围字段);
+        if (!pF && (pM || pI || pR)) return S::输入不合法;
+        std::optional<新局部具名特征信息> 结果;
+        if (pF) {
+            const auto* F = std::get_if<稳定编码>(pF);
+            const auto* M = pM ? std::get_if<稳定编码>(pM) : nullptr;
+            const auto* I = pI ? std::get_if<稳定编码>(pI) : nullptr;
+            const auto* val = pR ? std::get_if<基础值>(pR) : nullptr;
+            const auto* range = val ? std::get_if<std::vector<std::uint64_t>>(&val->材料) : nullptr;
+            if (!F || !M || !I || !有效(*F) || !有效(*M) || !有效(*I) ||
+                !range || range->size() != 2 || range->front() >= range->back()) return S::输入不合法;
+            using F状态 = 新特征完整读取状态;
+            auto f = 特征.读取特征完整保护(*F);
+            if (f.状态 == F状态::资源失败) return S::资源失败;
+            if (f.状态 != F状态::已读取 || !f.信息 || f.信息->完整保护组.empty()) return S::前提已变化;
+            const auto& 事实 = f.信息->特征;
+            if (事实.节点 != *F || 事实.上级特征节点 || !有效(事实.特征概念节点)) return S::输入不合法;
+            结果 = 新局部具名特征信息{E,事实.特征概念节点,*F,{*M,*I,range->front(),range->back()},!事实.当前值};
+            for (auto& s : f.信息->完整保护组) 证据.push_back(std::move(s));
+        }
+        std::map<稳定编码,基础联合节点快照> 唯一;
+        for (auto& s : 证据) {
+            const auto [it,新] = 唯一.try_emplace(s.结构.节点.编码,std::move(s));
+            if (!新) {
+                const auto& a = it->second;
+                if (a.结构.节点 != s.结构.节点 || a.结构.字段组 != s.结构.字段组 ||
+                    a.入向字段组 != s.入向字段组 || a.入向外部关系组 != s.入向外部关系组 ||
+                    a.出向外部关系组 != s.出向外部关系组) return S::前提已变化;
+            }
+        }
+        证据.clear();
+        for (auto& [_,s] : 唯一) 证据.push_back(std::move(s));
+        const auto 核验 = 全局基础数据集.核验联合节点预期(证据);
+        if (核验 == V::资源失败) return S::资源失败;
+        if (核验 != V::已完成) return S::前提已变化;
+        场景 = *所属;
+        信息 = std::move(结果);
+        保护 = std::move(证据);
+        return S::已存在;
+    } catch (S s) { return s; }
+      catch (const std::bad_alloc&) { return S::资源失败; }
+      catch (const std::length_error&) { return S::资源失败; }
+}
+
 std::optional<新局部组成信息> 新_场景类::读取接收局部组成(
     稳定编码 子, const 新_特征类& 特征服务) const {
     std::lock_guard 锁(新场景互斥);
@@ -1595,6 +1714,88 @@ std::optional<新局部组成信息> 新_场景类::读取接收局部组成(
     return 新局部组成信息{*场景, 父, 子, 特征->特征概念节点, 特征->节点,
         子读回->专属存在概念节点, *状态节点,
         {*消息, *定义, 范围->front(), 范围->back()}, 证据->强时间};
+}
+
+新来源子场景状态 新_场景类::读取接收局部组成保护(
+    稳定编码 根,稳定编码 整体,稳定编码 部分,const 新_特征类& 特征,
+    std::optional<新局部组成信息>& 结果,std::vector<基础联合节点快照>& 保护) const {
+    using S = 新来源子场景状态;
+    using B = 基础结构操作状态;
+    using V = 基础节点组追加状态;
+    结果.reset();
+    if (!有效(根) || !有效(整体) || !有效(部分)) return S::输入不合法;
+    try {
+        std::lock_guard 锁(新场景互斥);
+        const auto 场 = 查询所属场景(部分);
+        if (!场 || 查询所属场景(整体) != 场) return S::输入不合法;
+        稳定编码 原消息{};
+        auto 范围 = 读取接收局部对象组按场景保护(根,*场,原消息);
+        if (范围.状态 != S::已存在) return 范围.状态;
+        const auto 成员 = [&](稳定编码 e) {
+            return std::ranges::find(范围.对象组,e,&新接收局部对象信息::存在) != 范围.对象组.end();
+        };
+        if (!成员(整体) || !成员(部分) || !有效(原消息) || 范围.完整保护.empty()) return S::输入不合法;
+        std::map<稳定编码,基础联合节点快照> 批;
+        const auto 核入 = [&](std::vector<基础联合节点快照> in) {
+            for (auto& s : in) {
+                const auto [it,新] = 批.try_emplace(s.结构.节点.编码,std::move(s));
+                if (!新) {
+                    const auto& a = it->second;
+                    if (a.结构.节点 != s.结构.节点 || a.结构.字段组 != s.结构.字段组 ||
+                        a.入向字段组 != s.入向字段组 || a.入向外部关系组 != s.入向外部关系组 ||
+                        a.出向外部关系组 != s.出向外部关系组) throw S::前提已变化;
+                }
+            }
+        };
+        核入(std::move(范围.完整保护));
+        const auto 部分快照 = 批.find(部分);
+        if (部分快照 == 批.end()) return S::前提已变化;
+        const auto& 字段 = 部分快照->second.结构.字段组;
+        const auto 引用数 = [&](稳定编码 键) {
+            return std::ranges::count_if(字段,[&](const auto& 项){return 项.字段节点 == 键;});
+        };
+        const auto 消息数 = 引用数(局部组成消息字段), 定义数 = 引用数(局部组成定义字段);
+        const auto 范围数 = 引用数(局部组成范围字段), 状态数 = 引用数(局部组成状态字段);
+        const bool 无记录 = 消息数 == 0 && 定义数 == 0 && 范围数 == 0 && 状态数 == 0;
+        if (!无记录 && (消息数 != 1 || 定义数 != 1 || 范围数 != 1 || 状态数 != 1))
+            return S::结构不一致;
+        auto 实际 = 读取接收局部组成(部分,特征);
+        if (无记录 == 实际.has_value()) return S::前提已变化;
+        if (实际) {
+            if (实际->场景 != *场 || 实际->子 != 部分 || !成员(实际->父)) return S::前提已变化;
+            const auto 空间 = 批.find(部分);
+            if (空间 == 批.end() || std::ranges::count_if(空间->second.结构.字段组,[&](const auto& f){
+                return f.字段节点 == 局部组成状态字段 && f.内容 == 基础字段内容{实际->状态};
+            }) != 1) return S::前提已变化;
+            auto 结构 = 存在服务_.读取存在直接组成保护(实际->父);
+            if (结构.状态 == B::资源失败) return S::资源失败;
+            if (结构.状态 != B::已完成 || 结构.前提已变化 || 结构.预期节点组.empty() ||
+                std::ranges::count(结构.组成边组,部分,&基础外部关系::目标节点) != 1) return S::前提已变化;
+            核入(std::move(结构.预期节点组));
+            auto st = 状态服务_.读取状态关系字段保护(实际->状态);
+            if (st.状态 == B::资源失败) return S::资源失败;
+            if (st.状态 != B::已完成 || !st.信息 || st.保护.empty() ||
+                st.信息->被描述存在节点 != 部分 || st.信息->来源实例特征节点 != 实际->特征 ||
+                st.信息->固定准确值 != 新特征准确值{实际->父}) return S::前提已变化;
+            核入(std::move(st.保护));
+            auto f = 特征.读取特征完整保护(实际->特征);
+            using F = 新特征完整读取状态;
+            if (f.状态 == F::资源失败) return S::资源失败;
+            if (f.状态 != F::已读取 || !f.信息 || f.信息->完整保护组.empty() ||
+                f.信息->特征.当前值 != 新特征准确值{实际->父}) return S::前提已变化;
+            核入(std::move(f.信息->完整保护组));
+        }
+        std::vector<基础联合节点快照> 读据;
+        for (auto& [_,x] : 批) 读据.push_back(std::move(x));
+        const auto 状态 = 全局基础数据集.核验联合节点预期(读据);
+        if (状态 == V::资源失败) return S::资源失败;
+        if (状态 != V::已完成) return S::前提已变化;
+        结果 = std::move(实际);
+        保护 = std::move(读据);
+        return S::已存在;
+    } catch (S s) { return s; }
+      catch (const std::bad_alloc&) { return S::资源失败; }
+      catch (const std::length_error&) { return S::资源失败; }
 }
 
 新特征建立结果 新_场景类::采用接收局部具名特征(const 新来源子场景结果& 来源,

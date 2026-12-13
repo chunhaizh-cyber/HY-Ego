@@ -442,6 +442,9 @@ struct 新需求关系正式字段保护结果 final {
     std::optional<新需求信息完善阶段> 信息完善阶段;
     std::optional<std::int64_t> 权重;
     std::optional<稳定编码> 复合来源身份;
+    std::optional<新接收认知来源> 首次接收来源;
+    std::optional<新行动请求承接来源> 行动请求来源;
+    std::optional<稳定编码> 新增成员基准;
 };
 struct 新需求目标存在保护结果 final {
     特征概念规则状态 状态 = 特征概念规则状态::读取接口未装配;
@@ -980,6 +983,7 @@ struct 新行动请求筹办资格保护结果 final {
 class 新_需求类 final : public 特征需求成员读取接口, public 正式信息参数读取接口 {
 public:
     新服务取得目标实例结果 读取服务取得目标实例(const 新服务取得目标实例键&) const noexcept;
+    新服务取得目标实例结果 按原父目标读取服务取得实例保护(稳定编码) const noexcept;
     新服务取得目标实例结果 读取服务取得目标槽实例(稳定编码 父取得任务,稳定编码 目标槽类型,
         const std::vector<稳定编码>& 正式根路径) const noexcept;
     bool 装配新增成员读取接口(const 新需求新增成员读取接口*) noexcept;
@@ -1092,7 +1096,8 @@ public:
     特征需求引用读取结果 读取需求节点引用身份(稳定编码) const noexcept override;
     // 只取正式 D 的目标 E；合法目标尚未给定则为空，不将其当作否定。
     新需求目标存在保护结果 读取关系目标存在保护(稳定编码) const noexcept;
-    新需求关系正式字段保护结果 读取需求关系正式字段保护(稳定编码,bool 读复合来源=false) const noexcept;
+    新需求关系正式字段保护结果 读取需求关系正式字段保护(稳定编码,bool 读复合来源=false,bool 读首次接收来源=false,
+        bool 读行动或基准=false) const noexcept;
     新需求正式引用路径保护结果 读取需求正式引用路径保护(稳定编码) const noexcept;
     特征概念规则状态 判断需求目标归组保护(稳定编码 列表,稳定编码 D,bool&,
         std::vector<基础联合节点快照>&) const noexcept;
@@ -1116,6 +1121,9 @@ public:
     新需求集合发布准备结果 准备主体需求再次需要(
         稳定编码,稳定编码,稳定编码,稳定编码,稳定编码,const 基础联合节点快照&) noexcept;
     void 完成主体需求再次需要(const 新需求集合发布准备&,const 基础片段发布回执&) noexcept;
+    特征概念规则状态 读取主体需求发生身份保护(
+        稳定编码 发生记录, std::optional<新需求发生关联>& 发生,
+        std::vector<基础联合节点快照>& 保护) const noexcept;
     新需求发生关联读取结果 读取主体需求发生关联按动作(稳定编码) const noexcept;
     新需求发生关联读取结果 读取主体需求发生关联按来源(稳定编码) const noexcept;
     新需求发生关联读取结果 读取主体需求发生关联按状态(稳定编码) const noexcept;
@@ -1130,6 +1138,8 @@ public:
     void 完成需求特征迁移核心(const 新需求特征迁移准备&, const 基础片段发布回执&) noexcept;
     新需求操作状态 完成需求特征迁移状态(稳定编码, const 新需求特征事实凭据&) noexcept;
     新需求特征迁移读取结果 读取需求特征迁移(稳定编码) const noexcept;
+    新需求特征迁移读取结果 读取需求特征迁移身份保护(稳定编码,
+        std::vector<基础联合节点快照>&) const noexcept;
     新需求特征迁移派生准备结果 准备需求特征迁移派生(稳定编码, const 新需求特征事实凭据&) const noexcept;
     新需求记录全集结果 查询全部需求记录() const noexcept;
     新需求记录全集结果 查询主体需求(稳定编码 主体存在, 新需求执行域 域) const noexcept;
@@ -1177,6 +1187,13 @@ public:
         稳定编码 需求节点,
         新需求活动状态 新状态) noexcept;
     bool 是需求节点(稳定编码 节点) const noexcept;
+    特征概念规则状态 读取补问关系答案保护(
+        稳定编码 补问需求, 稳定编码& 被问需求, 稳定编码& 栏位,
+        std::optional<新补问需求答案>& 答案,
+        std::vector<基础联合节点快照>& 保护) const noexcept;
+    特征概念规则状态 判断词典归类来源记录保护(
+        稳定编码 需求, 稳定编码 来源记录, bool& 匹配,
+        std::vector<基础联合节点快照>& 保护) const noexcept;
     新词典归类需求来源读取结果 读取词典归类需求来源组(
         稳定编码 需求节点) const noexcept;
     新前置词条归类需求来源读取结果 读取前置词条归类需求来源组(

@@ -122,17 +122,36 @@ std::map<std::pair<std::int64_t, std::int64_t>, 稳定编码> 方法状态变化
 稳定编码 直接调用信息类型字段{}, 直接调用类别概念字段{}, 直接调用信息引用字段{}, 直接调用动作字段{};
 稳定编码 直接调用收束字段{};
 
+auto 直接调用结构键组() noexcept {
+    return std::array{&直接调用根类型, &直接调用类型, &直接调用参数类型,
+        &直接调用成员字段, &直接调用方法字段, &直接调用现实场景字段,
+        &直接调用外设场景字段, &直接调用参数字段, &直接调用序号字段,
+        &直接调用信息类型字段, &直接调用类别概念字段, &直接调用信息引用字段,
+        &直接调用动作字段, &直接调用收束字段};
+}
+
+void 核验直接调用结构() {
+    const auto 键 = 直接调用结构键组();
+    for (const auto* p : 键)
+        if (!有效(*p) || !全局基础数据集.查询节点(*p))
+            throw std::runtime_error("direct invocation schema key missing");
+    std::set<稳定编码> 唯一键;
+    for (const auto* p : 键)
+        if (!唯一键.insert(*p).second || *p == 直接调用根 || *p == 节点类型字段)
+            throw std::runtime_error("direct invocation schema key collision");
+    const auto 类型 = 全局基础数据集.查询字段(直接调用根, 节点类型字段);
+    if (类型.size() != 1 || 类型.front().内容 != 基础字段内容{直接调用根类型}
+        || !全局基础数据集.查询目标关系(直接调用根, 基础外部关系类型::父子).empty())
+        throw std::runtime_error("direct invocation root damaged");
+}
+
 void 确保直接调用结构() {
     if (有效(直接调用根) && !有效(直接调用类别概念字段)) {
         直接调用类别概念字段 = 全局基础数据集.新建节点();
         if (!有效(直接调用类别概念字段))
             throw std::runtime_error("direct invocation category key unavailable");
     }
-    std::vector<稳定编码*> 键{&直接调用根类型, &直接调用类型, &直接调用参数类型,
-        &直接调用成员字段, &直接调用方法字段, &直接调用现实场景字段,
-        &直接调用外设场景字段, &直接调用参数字段, &直接调用序号字段,
-        &直接调用信息类型字段, &直接调用类别概念字段, &直接调用信息引用字段,
-        &直接调用动作字段, &直接调用收束字段};
+    const auto 键 = 直接调用结构键组();
     if (!有效(直接调用根)) {
         if (std::any_of(键.begin(), 键.end(), [](auto* p) { return 有效(*p); }))
             throw std::runtime_error("partial direct invocation schema");
@@ -144,17 +163,7 @@ void 确保直接调用结构() {
         for (std::size_t i = 0; i < 键.size(); ++i) *键[i] = r.节点组[i];
         直接调用根 = r.节点组.back();
     }
-    for (auto* p : 键)
-        if (!全局基础数据集.查询节点(*p))
-            throw std::runtime_error("direct invocation schema key missing");
-    std::set<稳定编码> 唯一键;
-    for (const auto* p : 键)
-        if (!唯一键.insert(*p).second || *p == 直接调用根 || *p == 节点类型字段)
-            throw std::runtime_error("direct invocation schema key collision");
-    const auto 类型 = 全局基础数据集.查询字段(直接调用根, 节点类型字段);
-    if (类型.size() != 1 || 类型.front().内容 != 基础字段内容{直接调用根类型}
-        || !全局基础数据集.查询目标关系(直接调用根, 基础外部关系类型::父子).empty())
-        throw std::runtime_error("direct invocation root damaged");
+    核验直接调用结构();
 }
 
 void 确保缺失方法列表() {
@@ -6681,7 +6690,12 @@ std::optional<新方法信息> 新_方法类::获取方法(
         }
         if (全局基础数据集.核验联合节点预期(p.完整保护组) != 基础节点组追加状态::已完成)
             return {S::前提已变化};
-        return {S::已读取,配对,std::move(*项),std::move(p.完整保护组)};
+        if (!取条件 && std::ranges::none_of(p.完整保护组,[&](const auto& s) {
+            return s.结构.节点.编码==i->结果节点;
+        })) return {S::前提已变化};
+        return {S::已读取,配对,std::move(*项),std::move(p.完整保护组),m->节点,
+            取条件 ? 稳定编码{} : i->结果节点,
+            取条件 ? std::nullopt : std::optional<新方法结果确认要求>{i->结果.确认要求}};
     } catch (...) {
         return {S::前提已变化};
     }
@@ -6833,6 +6847,71 @@ std::optional<新方法信息> 新_方法类::获取方法(
         return isEntry ? S::成立 : S::不成立;
     } catch (const std::bad_alloc&) { return S::资源失败; }
     catch (...) { return S::结构不一致; }
+}
+
+新_方法类::方法谱系判断状态 新_方法类::判断方法定义父代保护(
+    稳定编码 定义,稳定编码 对照,std::vector<基础联合节点快照>& 证明) const noexcept {
+    using S = 方法谱系判断状态;
+    using B = 基础结构操作状态;
+    using A = 基础节点组追加状态;
+    if (!有效(定义) || !有效(对照)) return S::入口拒绝;
+    try {
+        std::lock_guard 锁(新方法互斥);
+        if (!结构已分配() || !有效(方法父代字段)) return S::依赖未就绪;
+        if (!结构仍存在()) return S::结构不一致;
+        std::map<稳定编码,基础联合节点快照> 材料;
+        const auto 读 = [&](稳定编码 n,bool 输入 = false) -> const 基础联合节点快照& {
+            if (const auto i = 材料.find(n); i != 材料.end()) return i->second;
+            const auto q = 全局基础数据集.查询节点组完整结构({n});
+            if (q.状态 == B::资源失败) throw S::资源失败;
+            if (q.状态 != B::已完成 || q.节点组.size()!=1 || q.节点组.front().查询节点!=n)
+                throw S::前提已变化;
+            if (!q.节点组.front().快照) throw (输入 ? S::错型 : S::前提已变化);
+            return 材料.emplace(n,*q.节点组.front().快照).first->second;
+        };
+        const auto 引用 = [](const 基础联合节点快照& s,稳定编码 f) {
+            std::optional<稳定编码> id;
+            for (const auto& v : s.结构.字段组) {
+                if (v.字段节点 != f) continue;
+                const auto* n = std::get_if<稳定编码>(&v.内容);
+                if (!n || !有效(*n) || id) throw S::结构不一致;
+                id = *n;
+            }
+            return id;
+        };
+        const auto 核定义 = [&](稳定编码 n,bool 输入) {
+            const auto& s = 读(n,输入);
+            if (引用(s,节点类型字段) != 方法节点类型 ||
+                引用(s,方法来源字段) || 引用(s,方法实例根字段))
+                throw (输入 ? S::错型 : S::结构不一致);
+            std::size_t 根登记 = 0;
+            for (const auto& f : s.入向字段组) {
+                if (f.字段节点 != 方法成员字段) continue;
+                if (f.所属节点 != 新方法组织根节点) throw S::结构不一致;
+                ++根登记;
+            }
+            if (根登记 != 1) throw S::结构不一致;
+            return 引用(s,方法父代字段);
+        };
+        const auto 直接父代 = 核定义(定义,true);
+        (void)核定义(对照,true);
+        std::set<稳定编码> 已查{定义};
+        for (auto n = 直接父代; n; n = 核定义(*n,false))
+            if (!已查.insert(*n).second) return S::结构不一致;
+        (void)读(方法父代字段);
+        (void)读(新方法组织根节点);
+        std::vector<基础联合节点快照> 快照;
+        快照.reserve(材料.size());
+        for (auto& [_,s] : 材料) 快照.push_back(std::move(s));
+        const auto 复核 = 全局基础数据集.核验联合节点预期(快照);
+        if (复核 != A::已完成) return 复核 == A::资源失败 ? S::资源失败 : S::前提已变化;
+        证明.reserve(证明.size()+快照.size());
+        for (auto& s : 快照) 证明.push_back(std::move(s));
+        return 直接父代 == 对照 ? S::成立 : S::不成立;
+    } catch (S 状态) { return 状态; }
+      catch (const std::bad_alloc&) { return S::资源失败; }
+      catch (const std::length_error&) { return S::资源失败; }
+      catch (...) { return S::结构不一致; }
 }
 
 新_方法类::方法谱系判断状态 新_方法类::判断方法副本关系保护(
@@ -9382,12 +9461,36 @@ bool 新_方法类::解除字段询问运行接口(const 新本能字段询问�
 }
 
 std::optional<新方法直接调用身份> 新_方法类::读取直接调用身份(
-    稳定编码 调用) const {
+    稳定编码 调用, std::vector<基础联合节点快照>* 只读保护) const {
+    if (只读保护) 只读保护->clear();
     for (;;) {
     try {
     std::unique_lock 锁(新方法互斥);
     if (!有效(调用) || !有效(直接调用根)) return std::nullopt;
-    确保直接调用结构();
+    // 关系读不初始化直接调用根，也不补持久旧键。
+    if (只读保护) {
+        if (!有效(直接调用类别概念字段)) return std::nullopt;
+        核验直接调用结构();
+    } else {
+        确保直接调用结构();
+    }
+    std::map<稳定编码,基础联合节点快照> 读取批;
+    const auto 追加批 = [&](std::vector<稳定编码> 节点) {
+        if (!只读保护) return;
+        std::erase_if(节点,[&](稳定编码 n){return !有效(n) || 读取批.contains(n);});
+        std::ranges::sort(节点,{},&稳定编码::值);
+        节点.erase(std::unique(节点.begin(),节点.end()),节点.end());
+        if (节点.empty()) return;
+        auto r = 全局基础数据集.查询节点组完整结构(节点);
+        using B = 基础结构操作状态;
+        if (r.状态 == B::资源失败) throw std::bad_alloc{};
+        if (r.状态 != B::已完成 || r.节点组.size() != 节点.size()) throw 引用内容定义前提变化{};
+        for (auto& n : r.节点组) {
+            if (!n.快照) throw 引用内容定义前提变化{};
+            读取批.emplace(n.查询节点,std::move(*n.快照));
+        }
+    };
+    追加批({直接调用根,调用});
     const auto 成员 = 读取多节点字段(直接调用根, 直接调用成员字段, 特征概念服务_);
     if (!成员) throw std::runtime_error("direct invocation membership damaged");
     if (std::find(成员->begin(), 成员->end(), 调用) == 成员->end()) return std::nullopt;
@@ -9399,6 +9502,10 @@ std::optional<新方法直接调用身份> 新_方法类::读取直接调用身�
     const auto 收束 = 读取唯一I64字段(调用, 直接调用收束字段);
     const auto 动作 = 读取可选节点字段(调用, 直接调用动作字段);
     const auto 参数节点组 = 读取多节点字段(调用, 直接调用参数字段, 特征概念服务_);
+    std::vector<稳定编码> 端点{方法.value_or(稳定编码{}),现实.value_or(稳定编码{}),
+        外设.value_or(稳定编码{}),动作.value_or(稳定编码{})};
+    if (参数节点组) 端点.insert(端点.end(),参数节点组->begin(),参数节点组->end());
+    追加批(std::move(端点));
     const auto 方法信息 = 方法 ? 读取当前方法信息(*方法, 特征概念服务_, *this, 存在概念服务_)
         : std::nullopt;
     if (!方法 || !现实 || !外设 || !收束 || !动作 || !参数节点组
@@ -9433,6 +9540,7 @@ std::optional<新方法直接调用身份> 新_方法类::读取直接调用身�
             || 结果.参数引用组[i].信息类型 != 规格->信息类型)
             throw std::runtime_error("direct invocation parameter order damaged");
         const auto 引用 = 结果.参数引用组[i].信息节点;
+        追加批({引用,规格->范围概念节点});
         if (规格->信息类型 == 新方法参数信息类型::词条) {
             const auto* reader=词条读取_;
             const auto 当前规格=*规格;
@@ -9463,8 +9571,27 @@ std::optional<新方法直接调用身份> 新_方法类::读取直接调用身�
                 throw std::runtime_error("direct invocation reference identity damaged");
         } else if (!特征服务_.获取特征(引用)) throw std::runtime_error("direct invocation reference identity damaged");
     }
+    if (只读保护) {
+        for (auto& s : 类别保护) {
+            const auto [i,新] = 读取批.try_emplace(s.结构.节点.编码,std::move(s));
+            if (!新) {
+                const auto& a = i->second;
+                if (a.结构.节点 != s.结构.节点 || a.结构.字段组 != s.结构.字段组 ||
+                    a.入向字段组 != s.入向字段组 || a.入向外部关系组 != s.入向外部关系组 ||
+                    a.出向外部关系组 != s.出向外部关系组) throw 引用内容定义前提变化{};
+            }
+        }
+        std::vector<基础联合节点快照> 证据;
+        for (auto& [_,s] : 读取批) 证据.push_back(std::move(s));
+        using V = 基础节点组追加状态;
+        const auto 状态 = 全局基础数据集.核验联合节点预期(证据);
+        if (状态 == V::资源失败) throw std::bad_alloc{};
+        if (状态 != V::已完成) throw 引用内容定义前提变化{};
+        *只读保护 = std::move(证据);
+    }
     return 结果;
     } catch(const 引用内容定义前提变化&) {
+        if (只读保护) return std::nullopt;
         // 仅重读本次身份，没有动作或知识发布。
     }
     std::this_thread::yield();

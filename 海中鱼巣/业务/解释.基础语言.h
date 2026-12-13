@@ -3,6 +3,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <optional>
+#include <stop_token>
 #include <string>
 #include <variant>
 #include <vector>
@@ -204,4 +205,16 @@ struct 语言图解释结果 final {
     std::vector<带原文定位的语言图候选> 陈述候选原文组{};
     std::vector<语言图原消息人称出现> 原消息人称组{};
 };
+
+struct 正式句式句型对应项;
+struct 正式句式句型对应结果;
+struct 统一关系处理结果;
+class 关系处理服务;
+
+// 输入是正式模板投影和唯一实例化网；以有序路径定位实例节点，保护共享槽及作用域。
+正式句式句型对应结果 核对正式入站句型组合(const 新语言含义网&,
+    正式句式句型对应结果, std::stop_token = {});
+// 陈述只做正式角色核验；疑问、已准入只读祈使才调用领域读取。结果带原状态与正式保护。
+统一关系处理结果 处理已匹配入站句型(const 新语言含义网&, const 正式句式句型对应项&,
+    const 关系处理服务&, std::stop_token = {});
 } // namespace 海中鱼巣

@@ -644,6 +644,8 @@ struct 新任务贡献交接读取结果 final {
     新任务贡献交接读取状态 状态 = 新任务贡献交接读取状态::工程故障;
     std::optional<新任务贡献交接投影> 交接;
 };
+// 只读投影类别；不是持久结构、确认证据或新的通用无类别入口。
+enum class 新任务正式执行结果类别 : std::int64_t { 需求发布 = 1, 词典读取 = 2, 词条归类 = 3 };
 struct 新任务完成结算信息 final {
     稳定编码 节点;
     稳定编码 任务节点;
@@ -1804,6 +1806,45 @@ public:
     std::optional<std::vector<稳定编码>> 读取任务状态迁移身份组(稳定编码) const noexcept;
     特征概念规则状态 判断任务迁移归属保护(稳定编码,稳定编码,bool&,
         std::vector<基础联合节点快照>&) const noexcept;
+    特征概念规则状态 判断执行正式结果保护(
+        稳定编码 执行, 新任务正式执行结果类别 类别, 稳定编码 结果节点,
+        std::optional<bool>& 匹配, std::vector<基础联合节点快照>& 保护) const noexcept;
+    特征概念规则状态 读取执行参数绑定保护(
+        稳定编码 执行, std::uint32_t 序号, 稳定编码 角色,
+        std::optional<新方法参数角色绑定>& 绑定,
+        std::vector<基础联合节点快照>& 保护) const noexcept;
+    特征概念规则状态 判断执行取证或禁止结果保护(
+        稳定编码 执行, 稳定编码 项, std::optional<稳定编码> 渠道,
+        std::optional<新方法项关系规则> 禁止规则, bool& 匹配,
+        std::vector<基础联合节点快照>& 保护) const noexcept;
+    特征概念规则状态 判断执行有序材料保护(
+        稳定编码 执行, 稳定编码 材料, std::size_t 序位, bool 预计阶段,
+        std::optional<bool>& 匹配, std::vector<基础联合节点快照>& 保护) const noexcept;
+    特征概念规则状态 读取正式接收及来源结算保护(稳定编码 接收,
+        std::optional<新任务直接子结算接收信息>&,
+        std::vector<基础联合节点快照>&) const noexcept;
+    特征概念规则状态 读取来源结算接收保护(
+        稳定编码 来源, std::optional<稳定编码> 指定接收,
+        std::optional<新任务直接子结算接收信息>& 接收,
+        std::vector<基础联合节点快照>& 保护) const noexcept;
+    特征概念规则状态 读取最终消费来源结算保护(
+        稳定编码 消费, 稳定编码& 结算,
+        std::vector<基础联合节点快照>& 保护,
+        std::optional<稳定编码>* 动作 = nullptr) const noexcept;
+    特征概念规则状态 判断任务最近重启来源保护(
+        稳定编码 任务, 稳定编码 重启记录, 稳定编码 启用需求,
+        std::optional<bool>& 匹配, std::vector<基础联合节点快照>& 保护) const noexcept;
+    特征概念规则状态 读取任务完成结算关系保护(
+        std::optional<稳定编码> 所问任务, 稳定编码 指定结算,
+        std::optional<稳定编码>& 当前结算, 稳定编码& 结算需求,
+        std::vector<基础联合节点快照>& 保护,
+        std::optional<稳定编码>* 前次 = nullptr) const noexcept;
+    基础结构操作状态 读取任务影响评估关系保护(
+        std::optional<稳定编码> 任务, 稳定编码 评估,
+        bool& 匹配, 稳定编码& 评估需求,
+        std::vector<基础联合节点快照>& 保护,
+        std::optional<稳定编码> 所问执行 = std::nullopt,
+        std::optional<稳定编码>* 执行评估 = nullptr) const noexcept;
     基础结构操作状态 判断任务虚拟存在关系保护(
         稳定编码 任务, 稳定编码 虚拟, bool& 匹配,
         std::vector<基础联合节点快照>& 保护) const noexcept;
@@ -1817,6 +1858,9 @@ public:
     特征任务成员读取结果 读取服务要求对应需求(稳定编码 确认节点) const noexcept override;
     // R102（SET-DOMAIN-MEMBER-CONCEPT §4）：任务成员是否属于任务类别概念（槽2或其下位）；不取任务锁。
     特征成员概念归属结果 判定任务集合成员概念(稳定编码 任务节点, 稳定编码 概念) const noexcept override;
+    特征成员概念归属结果 判定任务集合成员概念保护(
+        稳定编码 任务节点, 稳定编码 概念,
+        std::vector<基础联合节点快照>* 保护) const noexcept;
     // 启用执行问题材料交付（装配期、首个执行前一次）；未启用时不保留执行问题材料。
     bool 启用方法问题反馈() noexcept;
     // 只读轻量回执，不在self读取或复制大场景材料。
@@ -2067,8 +2111,14 @@ public:
         稳定编码 任务节点) const noexcept;
     特征概念规则状态 读取关系执行归属保护(稳定编码 X,稳定编码& T,稳定编码& M,
         std::vector<基础联合节点快照>& 保护,新任务执行状态* 状态=nullptr) const noexcept;
+    特征概念规则状态 读取任务正式等待问题键保护(稳定编码 T,稳定编码 Q,
+        稳定编码& X,bool& 候选可登记,std::vector<基础联合节点快照>&) const noexcept;
     特征概念规则状态 读取关系任务最近执行保护(稳定编码 T,std::optional<稳定编码>& X,
         std::vector<基础联合节点快照>& 保护) const noexcept;
+    // 窄读普通执行 X 的显式冻结需求；不以任务当前活动需求或结果状态补材料。
+    特征概念规则状态 读取关系执行冻结需求保护(稳定编码 X,稳定编码& T,稳定编码& 服务D,
+        std::optional<稳定编码>& 被动D,std::vector<基础联合节点快照>& 保护,
+        bool 核被动结果 = false) const noexcept;
     std::optional<新任务执行信息> 获取执行实例(
         稳定编码 执行实例节点) const noexcept;
     新任务需求结果读取结果 读取执行已发布需求(

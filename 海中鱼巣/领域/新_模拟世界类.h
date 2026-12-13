@@ -260,6 +260,9 @@ public:
     新模拟需求关联读回<新模拟语言场景信息> 读取模拟语言场景(稳定编码) const override;
     std::optional<稳定编码> 读取模拟需求来源(稳定编码) const;
     std::vector<新模拟内容读取记录> 读取本次内容读取组() const;
+    新模拟世界状态 判断关闭调用实读来源I64(稳定编码 调用,稳定编码 来源,bool 是特征,
+        std::int64_t 值,稳定编码 单位,std::optional<bool>&,
+        std::vector<基础联合节点快照>&) const noexcept;
     std::vector<稳定编码> 读取本地实例身份组() const;
     std::optional<新外设消息信息> 读取模拟消息(稳定编码 消息节点) const;
     std::vector<新外设消息信息> 读取模拟消息组(稳定编码 消息特征节点) const;

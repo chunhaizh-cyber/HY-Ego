@@ -300,6 +300,10 @@ public:
         bool&,std::vector<基础联合节点快照>&) const noexcept;
     基础结构操作状态 核动态概念关系身份保护(稳定编码,std::vector<基础联合节点快照>&) const noexcept;
     动作概念定义保护结果 读取动作概念关系定义保护(稳定编码) const noexcept;
+    基础结构操作状态 读取实例动态二次特征完整保护(
+        稳定编码 C, 稳定编码 Δ, bool& 是本实例,
+        std::vector<动态概念特征项>& 组,
+        std::vector<基础联合节点快照>& p) const noexcept;
     基础结构操作状态 读取动态二次特征项保护(稳定编码,稳定编码&,动态概念特征项&,
         std::vector<基础联合节点快照>&) const noexcept;
     基础结构操作状态 读取动态定义项保护(稳定编码,动态概念状态项&,

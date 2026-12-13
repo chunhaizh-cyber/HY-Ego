@@ -190,6 +190,15 @@
     <ClCompile Include="海中鱼巣\装配.普通应用.cpp">
       <Filter>源文件</Filter>
     </ClCompile>
+    <ClInclude Include="海中鱼巣\验证.先天句型.内部.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
+    <ClCompile Include="海中鱼巣\验证.先天句型.基础.cpp">
+      <Filter>源文件</Filter>
+    </ClCompile>
+    <ClCompile Include="海中鱼巣\验证.先天句型.语言.cpp">
+      <Filter>源文件</Filter>
+    </ClCompile>
     <ClInclude Include="海中鱼巣\装配.网页外设.h">
       <Filter>头文件</Filter>
     </ClInclude>

@@ -199,6 +199,7 @@ struct 新接收指代读回项 final {
     std::optional<std::int64_t> 采用内容项;
     std::string 角色;
     std::optional<稳定编码> 原消息角色事实{};
+    稳定编码 已登记实例{};
 };
 
 struct 新接收语言解释内容 final {

@@ -1,5 +1,7 @@
 #include "解释.基础语言.h"
 #include "转换.语言场景共同.h"
+#include "表达.组织.h"
+#include "../领域/关系处理服务.h"
 
 #include "新_世界树类.h"
 #include "../领域/新_场景类.h"
@@ -771,5 +773,164 @@ bool 对象快照相同(const 对象读取快照& a, const 对象读取快照& b
     catch (const std::length_error&) { return {S::资源失败}; }
 }
 
+
+
+namespace {
+using 入站关系状态 = 统一关系状态;
+
+const 新含义内容项* 定位入站句型内容(
+    const 新语言含义网& 网, const 正式句式句型对应项& 对应, bool 只读取) {
+    const auto& 路径=对应.有序路径;
+    if (路径.empty() || 路径.front()>=网.顶层项组.size()) return nullptr;
+    const auto& 顶层=网.顶层项组[路径.front()];
+    if (顶层.表达用途!=对应.用途) return nullptr;
+    const auto* 项=读取认知内容项(网,顶层.内容引用);
+    bool 有询问作用域=false;
+    for (std::size_t i=1; 项 && i<路径.size(); ++i) {
+        const auto 顺位=路径[i];
+        if (const auto* 组合=std::get_if<新篇章组合>(&项->内容)) {
+            if (顺位>=组合->有序子项组.size()) return nullptr;
+            // 证据读取不替代因果、目的、时间顺序或其他组合的整体求值。
+            if (只读取 && 组合->种类!=新篇章组合种类::文本顺序
+                && 组合->种类!=新篇章组合种类::并列) return nullptr;
+            项=读取认知内容项(网,组合->有序子项组[顺位]);
+        } else if (const auto* 算子=std::get_if<新内容算子>(&项->内容)) {
+            if (顺位>=算子->内容引用组.size()) return nullptr;
+            if (只读取) {
+                const bool 真实询问=算子->种类==新内容算子种类::态度
+                    && 算子->态度种类==新态度种类::询问
+                    && (算子->确认范围==新确认范围::真值
+                        || 算子->确认范围==新确认范围::填项内容)
+                    && 算子->内容引用组.size()==1;
+                if (!真实询问 || 有询问作用域) return nullptr;
+                有询问作用域=true;
+            }
+            项=读取认知内容项(网,算子->内容引用组[顺位]);
+        } else return nullptr;
+    }
+    return 只读取 && !有询问作用域 ? nullptr : 项;
+}
+
+入站关系状态 核验入站联合读据(const std::vector<基础联合节点快照>& 读据) {
+    using A=基础节点组追加状态;
+    if (读据.empty()) return 入站关系状态::范围未完成;
+    switch (全局基础数据集.核验联合节点预期(读据)) {
+    case A::已完成: return 入站关系状态::已读取;
+    case A::资源失败: return 入站关系状态::资源失败;
+    case A::预期不符: case A::节点不存在: return 入站关系状态::前提已变化;
+    default: return 入站关系状态::结构不一致;
+    }
+}
+
+void 并入入站关系读据(std::vector<基础联合节点快照>& 目标,
+    std::vector<基础联合节点快照> 来源) {
+    for (auto& 项:来源) {
+        const auto 现=std::ranges::find_if(目标,[&](const auto& x) {
+            return x.结构.节点.编码==项.结构.节点.编码;
+        });
+        if (现==目标.end()) {
+            目标.push_back(std::move(项));
+        } else if (现->结构.节点!=项.结构.节点 || 现->结构.字段组!=项.结构.字段组
+            || 现->入向字段组!=项.入向字段组 || 现->入向外部关系组!=项.入向外部关系组
+            || 现->出向外部关系组!=项.出向外部关系组) {
+            throw 入站关系状态::前提已变化;
+        }
+    }
+}
+} // namespace
+
+正式句式句型对应结果 核对正式入站句型组合(
+    const 新语言含义网& 网, 正式句式句型对应结果 对应, std::stop_token 停止) {
+    using S=入站关系状态;
+    if (对应.状态!=S::已读取) return 对应;
+    try {
+        if (对应.项组.empty() || 对应.句型读据.empty()) return {S::范围未完成};
+        核验含义网结构(网);
+        std::vector<std::size_t> 前项路径;
+        std::set<std::int64_t> 已覆盖;
+        std::map<std::string,const 新关系含义参数*> 共享槽;
+        const auto 模式=对应.项组.front().模式;
+        for (auto& 记录:对应.项组) {
+            if (停止.stop_requested()) return {S::前提已变化};
+            if (!有效(记录.模式) || 记录.模式!=模式 || !有效(记录.关系) || !有效(记录.句型)
+                || 记录.有序路径.empty() || (!前项路径.empty() && !(前项路径<记录.有序路径)))
+                return {S::结构不一致};
+            前项路径=记录.有序路径;
+            const auto* 项=定位入站句型内容(网,记录,false);
+            const auto* 关系=项 ? std::get_if<新关系含义单元>(&项->内容) : nullptr;
+            if (!关系 || 关系->定义!=记录.关系 || 关系->参数组.size()!=记录.局部槽位.size()) return {S::类型不适用};
+            记录.内容编号=项->编号;
+            已覆盖.insert(项->编号);
+            std::set<std::int64_t> 已验位置;
+            for (const auto& [位置,局部]:记录.局部槽位) {
+                if (局部.empty() || !已验位置.insert(位置).second) return {S::结构不一致};
+                const auto 参数=std::ranges::find(关系->参数组,位置,&新关系含义参数::逻辑位置);
+                if (参数==关系->参数组.end()
+                    || std::holds_alternative<新模板局部指称>(参数->取值)) return {S::未绑定};
+                const auto [原,新增]=共享槽.try_emplace(局部,&*参数);
+                if (!新增 && (原->second->取值!=参数->取值 || 原->second->待求单位!=参数->待求单位))
+                    return {S::定义冲突};
+            }
+        }
+        // 映射不能只证实部分已实例化关系，遗漏的关系项保留为未决。
+        if (std::ranges::any_of(网.内容项组,[&](const auto& 项) {
+            return std::holds_alternative<新关系含义单元>(项.内容) && !已覆盖.contains(项.编号);
+        })) return {S::未支持};
+        const auto 核=核验入站联合读据(对应.句型读据);
+        if (核!=S::已读取) return {核};
+        return 对应;
+    } catch (const std::bad_alloc&) { return {S::资源失败}; }
+      catch (const std::length_error&) { return {S::资源失败}; }
+      catch (const std::logic_error&) { return {S::结构不一致}; }
+}
+
+统一关系处理结果 处理已匹配入站句型(
+    const 新语言含义网& 网, const 正式句式句型对应项& 对应,
+    const 关系处理服务& 服务, std::stop_token 停止) {
+    using S=入站关系状态;
+    try {
+        if (停止.stop_requested()) return {S::前提已变化};
+        const bool 陈述=对应.用途==新表达用途::陈述;
+        if (!陈述 && 对应.用途!=新表达用途::疑问 && 对应.用途!=新表达用途::祈使) return {S::未支持};
+        const auto* 项=定位入站句型内容(网,对应,!陈述);
+        const auto* 关系=项 ? std::get_if<新关系含义单元>(&项->内容) : nullptr;
+        if (!关系 || 项->编号!=对应.内容编号 || 关系->定义!=对应.关系) return {S::未支持};
+        if (对应.用途==新表达用途::祈使) {
+            // 目前只有正式语义结构明确准入的只读祈使可以执行，不能把一般祈使当读请求。
+            const auto 只读=读取直接只读祈使取值形状(网);
+            if (!只读 || 只读->取值!=项) return {S::未支持};
+        }
+        auto 外参=绑定正式关系含义(*关系,服务);
+        if (外参.状态!=S::已读取) return {外参.状态};
+        if (!外参.使用 || 外参.使用->定义!=对应.关系 || 外参.正式读据.empty()) return {S::范围未完成};
+        if (停止.stop_requested()) return {S::前提已变化};
+        统一关系处理结果 结果;
+        if (陈述) {
+            // 陈述仅核验句型资格及已绑定角色，不读取陈述关系真值，也不采用事实。
+            auto 资格=服务.核验已登记陈述外参(对应.关系,对应.句型,std::move(外参.使用->外参));
+            结果={资格.状态,{},{},std::move(资格.正式读据),std::move(资格.使用)};
+        } else {
+            结果=服务.按已登记句型读取(对应.关系,对应.句型,std::move(外参.使用->外参));
+        }
+        if (停止.stop_requested()) return {S::前提已变化};
+        if (!结果.已核使用) return 结果;
+        if (结果.已核使用->定义!=对应.关系 || 结果.正式读据.empty()) return {S::范围未完成};
+        并入入站关系读据(结果.正式读据,std::move(外参.正式读据));
+        const auto 核=核验入站联合读据(结果.正式读据);
+        if (核!=S::已读取) return {核};
+        // 只核返回材料；缺值或否定不回头影响已经独选的含义。
+        for (const auto& 参数:关系->参数组) {
+            if (!std::holds_alternative<新疑问代词实例>(参数.取值) || !有效(参数.待求单位)) continue;
+            for (const auto& 候选:结果.候选) {
+                const auto* 数值=std::get_if<统一关系带单位I64>(&候选);
+                if (!数值 || 数值->单位!=参数.待求单位) return {S::结构不一致};
+            }
+        }
+        return 结果;
+    } catch (S s) { return {s}; }
+      catch (const std::bad_alloc&) { return {S::资源失败}; }
+      catch (const std::length_error&) { return {S::资源失败}; }
+      catch (const std::logic_error&) { return {S::结构不一致}; }
+}
 
 } // namespace 海中鱼巣

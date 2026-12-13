@@ -256,6 +256,9 @@ public:
         std::vector<基础联合节点快照>&) const noexcept;
     方法谱系判断状态 判断混合实例候选入口保护(稳定编码,稳定编码,
         std::vector<基础联合节点快照>&) const noexcept;
+    方法谱系判断状态 判断方法定义父代保护(
+        稳定编码 定义, 稳定编码 对照,
+        std::vector<基础联合节点快照>& 证明) const noexcept;
     方法谱系判断状态 判断方法副本关系保护(稳定编码,稳定编码,bool 核实例根,
         std::vector<基础联合节点快照>&) const noexcept;
     struct 配对项保护读取结果 final {
@@ -263,6 +266,8 @@ public:
         稳定编码 配对;
         std::vector<稳定编码> 项组;
         std::vector<基础联合节点快照> 完整保护组;
+        稳定编码 所属方法{}, 结果确认宿主{};
+        std::optional<新方法结果确认要求> 结果确认;
     };
     配对项保护读取结果 读取抽象方法配对项保护(稳定编码, bool 取条件, bool 按项 = false) const noexcept;
     struct 分支条件项保护读取结果 final {
@@ -342,7 +347,8 @@ public:
     新方法直接调用身份 建立直接调用身份(
         稳定编码 方法节点, const std::vector<新方法参数角色绑定>&,
         稳定编码 现实场景, 稳定编码 外设场景);
-    std::optional<新方法直接调用身份> 读取直接调用身份(稳定编码) const;
+    std::optional<新方法直接调用身份> 读取直接调用身份(稳定编码,
+        std::vector<基础联合节点快照>* 只读保护 = nullptr) const;
     void 绑定直接调用动作(稳定编码 调用, 稳定编码 动作);
     void 收束直接调用身份(稳定编码 调用);
 

@@ -19,6 +19,8 @@ struct 正式强类型角色取材 final {
 using 正式模板角色取材组 = std::map<std::string,正式强类型角色取材,std::less<>>;
 bool 正式模板角色材料符合(const 新语言结构含义角色&, const 正式强类型角色取材&);
 class 关系处理服务;
+struct 统一关系使用结果;
+统一关系使用结果 绑定正式关系含义(const 新关系含义单元&,const 关系处理服务&);
 enum class 统一关系状态 : std::uint8_t;
 struct 正式模板绑定 final {
     std::span<const 新语言结构含义角色> 角色声明组;
@@ -52,6 +54,10 @@ struct 正式句式句型对应项 final {
     std::vector<std::pair<std::int64_t,std::string>> 局部槽位;
     friend bool operator==(const 正式句式句型对应项&,const 正式句式句型对应项&)=default;
 };
+struct 统一关系处理结果;
+std::optional<新语言含义网> 形成正式关系补项回答陈述(const 新语言含义网&,const 正式句式句型对应项&,
+    const 统一关系处理结果&,const 关系处理服务&,std::vector<基础联合节点快照>& 陈述读据,
+    std::string_view* 未完成环节=nullptr);
 struct 正式句式句型对应结果 final {
     统一关系状态 状态;
     std::vector<正式句式句型对应项> 项组;

@@ -2,6 +2,7 @@
 #pragma once
 
 #include "关系处理.数据.h"
+#include "消息交互.数据.h"
 
 namespace 海中鱼巣 {
 class 关系概念类;
@@ -45,6 +46,8 @@ struct 外设正式临时场景关系投影 final {
 class 外设消息关系读取接口 {
 public:
     virtual ~外设消息关系读取接口() = default;
+    virtual 新外设消息保护结果 读取消息保护(稳定编码) const noexcept = 0;
+    virtual 新外设消息保护结果 读取关联问题输出保护(稳定编码) const noexcept = 0;
     virtual 外设消息关系投影 读取正式消息关系字段(稳定编码,外设消息关系字段) const noexcept = 0;
     virtual 外设消息关系投影 核消息字段角色材料(外设消息关系字段,稳定编码) const noexcept = 0;
     virtual 外设正式窗口关系投影 读取正式网页确认原窗保护(稳定编码) const noexcept = 0;
@@ -64,6 +67,8 @@ public:
         std::vector<基础联合节点快照>&) const noexcept = 0;
 };
 
+class 新_模拟世界类;
+class 词典材料类;
 class 关系处理服务 final {
 public:
     关系处理服务(const 关系概念类& 登记, const 新_存在类& 存在, const 新_特征类& 特征,
@@ -75,6 +80,8 @@ public:
 
     统一关系使用结果 形成关系使用(稳定编码, std::vector<统一关系绑定>) const noexcept;
     // 含义绑定只校验已知材料和正式读据，保留未定外参。实际求值仍须通过使用入口的前提。
+    // 本体读口类型判定；用于正式表达模板准入，不查询任何领域事实。
+    static bool 是存在实例归类定义(const 统一关系定义项&);
     统一关系使用结果 核验含义已知外参(稳定编码, std::vector<统一关系绑定>) const noexcept;
 
     统一关系处理结果 补全关系参数(const 统一关系使用&, std::int64_t 角色位) const noexcept;
@@ -86,12 +93,14 @@ public:
     统一关系使用结果 核验已登记陈述外参(稳定编码 关系,稳定编码 句型,
         std::vector<统一关系绑定> 实参) const noexcept;
     统一关系处理结果 按已登记句型读取(稳定编码 关系, 稳定编码 句型,
-        std::vector<统一关系绑定> 输入) const noexcept;
+        std::vector<统一关系绑定> 输入, const 新_模拟世界类* 本次模拟 = nullptr,
+        const 词典材料类* 正式词典材料 = nullptr) const noexcept;
 
 private:
     统一关系使用结果 核验外参(稳定编码, std::vector<统一关系绑定>, bool 要求使用前提) const noexcept;
     统一关系处理结果 执行(const 统一关系使用&,
-        bool 判断, std::optional<std::int64_t> 待补位) const noexcept;
+        bool 判断, std::optional<std::int64_t> 待补位, const 新_模拟世界类* 本次模拟 = nullptr,
+        const 词典材料类* 正式词典材料 = nullptr) const noexcept;
 
     const 关系概念类& 登记_;
     const 新_存在类& 存在_;

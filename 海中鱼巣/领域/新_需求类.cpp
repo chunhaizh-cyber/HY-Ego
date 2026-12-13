@@ -3445,6 +3445,42 @@ struct 新_需求类::服务取得角色核验批 final {
     return 读取服务取得目标实例核心可抛内部(key.父取得任务,key.目标槽类型,key.正式根路径,key.服务对象,out);
 }
 
+新服务取得目标实例结果 新_需求类::按原父目标读取服务取得实例保护(稳定编码 来源) const noexcept {
+    using S = 新服务取得目标实例状态;
+    using B = 基础结构操作状态;
+    using V = 基础节点组追加状态;
+    if (!有效(来源)) return {S::输入不适用};
+    try {
+        std::lock_guard 锁(新需求互斥);
+        if (!有效(实例原父目标类型) || !有效(服务取得实例登记字段)) return {S::依赖未就绪};
+        const auto r = 全局基础数据集.查询节点组完整结构({来源});
+        if (r.状态 == B::资源失败) return {S::资源失败};
+        if (r.状态 == B::节点不存在) return {S::未找到};
+        if (r.状态 != B::已完成 || r.节点组.size() != 1 || !r.节点组.front().快照)
+            return {S::前提已变化};
+        const auto& s = *r.节点组.front().快照;
+        const auto 类型 = std::ranges::find(s.结构.字段组,节点类型字段,&基础字段关系::字段节点);
+        if (类型 == s.结构.字段组.end() || 类型->内容 != 基础字段内容{实例原父目标类型})
+            return {S::输入不适用};
+        const auto 链 = std::ranges::find(s.结构.字段组,所属实例记录字段,&基础字段关系::字段节点);
+        if (链 == s.结构.字段组.end() ||
+            std::ranges::count(s.结构.字段组,所属实例记录字段,&基础字段关系::字段节点) != 1)
+            return {S::绑定冲突};
+        const auto* R = std::get_if<稳定编码>(&链->内容);
+        if (!R || !有效(*R)) return {S::绑定冲突};
+        std::vector<基础联合节点快照> 保护{s};
+        auto i = 解码服务取得实例记录物理(*R,保护);
+        const auto 核验 = 全局基础数据集.核验联合节点预期(保护);
+        if (核验 == V::资源失败) return {S::资源失败};
+        if (核验 != V::已完成) return {S::前提已变化};
+        return {S::已复用,std::move(i),std::move(保护)};
+    } catch (const 需求物理读取失败& e) {
+        return {e.原因 == B::资源失败 ? S::资源失败 : S::前提已变化};
+    } catch (const std::bad_alloc&) { return {S::资源失败}; }
+      catch (const std::length_error&) { return {S::资源失败}; }
+      catch (...) { return {S::绑定冲突}; }
+}
+
 新服务取得目标实例结果 新_需求类::读取服务取得目标实例(const 新服务取得目标实例键& key) const noexcept {
     using S=新服务取得目标实例状态;
     新服务取得目标实例结果 out;
@@ -5576,6 +5612,132 @@ std::optional<新需求治理信息> 新_需求类::读取当前需求治理信�
         if(e.原因==基础结构操作状态::资源失败)throw std::bad_alloc{};
         throw;
     }
+}
+
+特征概念规则状态 新_需求类::读取补问关系答案保护(
+    稳定编码 Q, 稳定编码& 被问需求, 稳定编码& 栏位,
+    std::optional<新补问需求答案>& 答案,
+    std::vector<基础联合节点快照>& 保护) const noexcept {
+    using R = 特征概念规则状态;
+    using B = 基础结构操作状态;
+    using N = 新需求目标定义核验状态;
+    被问需求 = {}; 栏位 = {}; 答案.reset();
+    if (!有效(Q)) return R::入口拒绝;
+    try {
+        std::lock_guard 锁(新需求互斥);
+        if (!结构已初始化()) return R::读取接口未装配;
+        const auto 读 = [&](稳定编码 id) {
+            auto r = 读取需求节点引用身份(id);
+            if (r.状态 != R::已完成) throw r.状态;
+            if (!r.身份 || r.身份保护.empty() || !并需求保护(保护,r.身份保护))
+                throw R::前提已变化;
+            const auto p = std::ranges::find_if(r.身份保护,[&](const auto& s) {
+                return s.结构.节点.编码 == id;
+            });
+            if (p == r.身份保护.end()) throw R::内部不一致;
+            return 解码需求治理物理(需求目标读取上下文{特征服务_,特征概念服务_},p->结构,false,&保护);
+        };
+        const auto 补问 = 读(Q);
+        if (!是补问需求形状(补问)) return R::材料类型不相容;
+        const auto& 定位 = *补问.完整目标->目标.引用内容定位;
+        if (!有效(定位.引用需求节点) || !有效(定位.正式内容路径.front()))
+            return R::内部不一致;
+        const auto 目标 = 读(定位.引用需求节点);
+        if (目标.执行域 != 新需求执行域::被认知) return R::材料类型不相容;
+        if (!需求内容保护未变(保护)) return R::前提已变化;
+        被问需求 = 定位.引用需求节点;
+        栏位 = 定位.正式内容路径.front();
+        答案 = 补问.补问答案;
+        return R::已完成;
+    } catch (R 状态) { return 状态; }
+      catch (N 状态) {
+        if (状态 == N::依赖未就绪) return R::读取接口未装配;
+        if (状态 == N::资源失败) return R::资源失败;
+        if (状态 == N::前提已变化) return R::前提已变化;
+        return R::内部不一致;
+      } catch (const 需求物理读取失败& 错误) {
+        if (错误.原因 == B::资源失败) return R::资源失败;
+        if (错误.原因 == B::节点不存在) return R::前提已变化;
+        return R::内部不一致;
+      } catch (const std::bad_alloc&) { return R::资源失败; }
+        catch (const std::length_error&) { return R::资源失败; }
+        catch (...) { return R::内部不一致; }
+}
+
+特征概念规则状态 新_需求类::判断词典归类来源记录保护(
+    稳定编码 D, 稳定编码 来源记录, bool& 匹配,
+    std::vector<基础联合节点快照>& 保护) const noexcept {
+    using R = 特征概念规则状态;
+    using B = 基础结构操作状态;
+    匹配 = false;
+    if (!有效(D) || !有效(来源记录)) return R::入口拒绝;
+    try {
+        std::lock_guard 锁(新需求互斥);
+        if (!结构已初始化()) return R::读取接口未装配;
+        const auto 资格 = 读取需求节点引用身份(D);
+        if (资格.状态 != R::已完成) return 资格.状态;
+        if (!资格.身份 || 资格.身份保护.empty()) return R::内部不一致;
+        auto 快照 = 资格.身份保护;
+        const auto 读 = [&](稳定编码 n,bool 外部 = false) -> 基础联合节点快照 {
+            const auto p = std::ranges::find_if(快照,[&](const auto& s) {return s.结构.节点.编码 == n;});
+            if (p != 快照.end()) return *p;
+            auto q = 全局基础数据集.查询节点组完整结构({n});
+            if (q.状态 == B::资源失败) throw R::资源失败;
+            if (q.状态 != B::已完成 || q.节点组.size()!=1 ||
+                q.节点组.front().查询节点 != n) throw R::前提已变化;
+            if (!q.节点组.front().快照) throw (外部 ? R::值不存在 : R::前提已变化);
+            快照.push_back(std::move(*q.节点组.front().快照));
+            return 快照.back();
+        };
+        const auto 持有记录 = [](const 基础联合节点快照& s) {
+            std::set<稳定编码> 组;
+            for (const auto& f : s.结构.字段组) {
+                if (f.字段节点 != 词典归类来源字段) continue;
+                const auto* id = std::get_if<稳定编码>(&f.内容);
+                if (!id || !有效(*id) || !组.insert(*id).second) throw R::内部不一致;
+            }
+            return 组;
+        };
+        const auto 核记录 = [&](稳定编码 n,bool 外部) {
+            const auto 快 = 读(n,外部);
+            需求物理游标 c{快.结构, {}};
+            if (c.引用(节点类型字段,false) != 词典归类来源类型)
+                throw (外部 ? R::材料类型不相容 : R::内部不一致);
+            const auto 材料 = 读取词典归类来源记录(n);
+            std::optional<稳定编码> 归属;
+            for (const auto& f : 快.入向字段组) {
+                if (f.字段节点 != 词典归类来源字段) continue;
+                if (归属) throw R::内部不一致;
+                归属 = f.所属节点;
+            }
+            if (!归属 || !持有记录(读(*归属)).contains(n)) throw R::内部不一致;
+            const auto 宿主 = 读取需求节点引用身份(*归属);
+            if (宿主.状态 == R::资源失败) throw R::资源失败;
+            if (宿主.状态 != R::已完成 || !宿主.身份 || 宿主.身份保护.empty()) throw R::内部不一致;
+            if (!并需求保护(快照,宿主.身份保护)) throw R::前提已变化;
+            for (const auto id : {材料.材料Q,材料.材料组,材料.行节点,材料.词条W,材料.词条N})
+                (void)读(id);
+            return *归属;
+        };
+        const auto 源组 = 持有记录(读(D));
+        const auto 候选所属 = 核记录(来源记录,true);
+        for (const auto n : 源组)
+            if (n != 来源记录 && 核记录(n,false) != D) return R::内部不一致;
+        const bool 存在 = 源组.contains(来源记录);
+        if (存在 != (候选所属 == D)) return R::内部不一致;
+        if (!需求内容保护未变(快照)) return R::前提已变化;
+        保护.reserve(保护.size()+快照.size());
+        for (auto& s : 快照) 保护.push_back(std::move(s));
+        匹配 = 存在;
+        return R::已完成;
+    } catch (R 状态) { return 状态; }
+      catch (const 需求物理读取失败& 错误) {
+        if (错误.原因 == B::资源失败) return R::资源失败;
+        if (错误.原因 == B::节点不存在) return R::前提已变化;
+        return R::内部不一致;
+      } catch (const std::bad_alloc&) { return R::资源失败; }
+        catch (const std::length_error&) { return R::资源失败; }
+        catch (...) { return R::内部不一致; }
 }
 
 新词典归类需求来源读取结果 新_需求类::读取词典归类需求来源组(
@@ -9174,6 +9336,71 @@ namespace {
     return 读取需求发生关联物理(索引.front().所属节点);
 }
 }
+特征概念规则状态 新_需求类::读取主体需求发生身份保护(
+    稳定编码 I, std::optional<新需求发生关联>& 发生,
+    std::vector<基础联合节点快照>& 保护) const noexcept {
+    using R = 特征概念规则状态;
+    using B = 基础结构操作状态;
+    发生.reset();
+    if (!有效(I)) return R::入口拒绝;
+    try {
+        std::lock_guard 锁(新需求互斥);
+        if (!结构已初始化()) return R::读取接口未装配;
+        const auto 锁定 = [&](稳定编码 n,bool 外部 = false) {
+            auto r = 全局基础数据集.查询节点组完整结构({n});
+            if (r.状态 == B::资源失败) throw R::资源失败;
+            if (r.状态 != B::已完成 || r.节点组.size()!=1 ||
+                r.节点组.front().查询节点 != n) throw R::前提已变化;
+            if (!r.节点组.front().快照) throw (外部 ? R::值不存在 : R::前提已变化);
+            return std::move(*r.节点组.front().快照);
+        };
+        auto 原记录 = 锁定(I,true);
+        需求物理游标 c{原记录.结构, {}};
+        if (c.引用(节点类型字段,false) != 需求发生关联类型) return R::材料类型不相容;
+        const auto 读回 = 读取需求发生关联物理(I);
+        if (!读回.关联 || 读回.记录节点 != I) return R::内部不一致;
+        const auto& v = *读回.关联;
+        const auto& loc = v.定位;
+        const auto d = 读取需求节点引用身份(loc.需求节点);
+        if (d.状态 == R::资源失败) return R::资源失败;
+        if (d.状态 != R::已完成 || !d.身份 || d.身份保护.empty()) return R::前提已变化;
+        auto 快照 = d.身份保护;
+        if (!并需求保护(快照,{原记录})) return R::前提已变化;
+        const auto 原D = std::ranges::find_if(快照,[&](const auto& s) {return s.结构.节点.编码 == loc.需求节点;});
+        if (原D == 快照.end()) return R::内部不一致;
+        需求物理游标 dc{原D->结构, {}};
+        if (dc.引用(需求主体字段) != loc.主体存在节点 ||
+            dc.数值(需求执行域字段) != static_cast<std::int64_t>(新需求执行域::被认知))
+            return R::内部不一致;
+        for (const auto n : {loc.场景节点,loc.主体存在节点,loc.特征节点})
+            if (!并需求保护(快照,{锁定(n)})) return R::前提已变化;
+        for (const auto& [n,字段] : std::array<std::pair<稳定编码,稳定编码>,3>{{
+            {loc.动作节点,发生动作字段},{v.动作来源节点,发生来源字段},{v.状态节点,发生状态字段}}}) {
+            const auto 端点 = 锁定(n);
+            std::size_t 索引数 = 0;
+            for (const auto& ref : 端点.入向字段组) {
+                if (ref.字段节点 != 字段) continue;
+                if (ref.所属节点 != I) return R::内部不一致;
+                ++索引数;
+            }
+            if (索引数 != 1) return R::内部不一致;
+            if (!并需求保护(快照,{端点})) return R::前提已变化;
+        }
+        if (!需求内容保护未变(快照)) return R::前提已变化;
+        保护.reserve(保护.size()+快照.size());
+        for (auto& s : 快照) 保护.push_back(std::move(s));
+        发生 = v;
+        return R::已完成;
+    } catch (R 状态) { return 状态; }
+      catch (const 需求物理读取失败& 错误) {
+        if (错误.原因 == B::资源失败) return R::资源失败;
+        if (错误.原因 == B::节点不存在) return R::前提已变化;
+        return R::内部不一致;
+      } catch (const std::bad_alloc&) { return R::资源失败; }
+        catch (const std::length_error&) { return R::资源失败; }
+        catch (...) { return R::内部不一致; }
+}
+
 新需求发生关联读取结果 新_需求类::读取主体需求发生关联按动作(稳定编码 A) const noexcept {
     try{std::lock_guard 锁(新需求互斥);return 按需求发生引用读取(A,发生动作字段);}
     catch(...){工程异常终止(HY_EGO_WIDEN(__FILE__),__LINE__,L"按动作读需求发生",L"发生来源引用损坏");}
@@ -9384,6 +9611,113 @@ const 基础封存追加片段& 新需求特征迁移准备::片段() const noex
         for (const auto D : D组) 要求需求物理(std::find(当前F->历史不同值.begin(), 当前F->历史不同值.end(), 新特征准确值{D}) != 当前F->历史不同值.end());
         return {新需求操作状态::已找到, std::move(out)};
     } catch (...) { 工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"读取需求迁移映射", L"迁移结构或来源读回故障"); }
+}
+
+新需求特征迁移读取结果 新_需求类::读取需求特征迁移身份保护(
+    稳定编码 R, std::vector<基础联合节点快照>& 保护) const noexcept {
+    using S = 新需求操作状态;
+    using B = 基础结构操作状态;
+    using V = 基础节点组追加状态;
+    if (!有效(R)) return {S::入口拒绝};
+    try {
+        std::lock_guard 锁(新需求互斥);
+        if (!有效(需求迁移记录类型) || !有效(需求迁移登记字段)) return {S::尚未初始化};
+        std::map<稳定编码,基础联合节点快照> 批;
+        const auto 取 = [&](稳定编码 n) -> const 基础联合节点快照& {
+            if (const auto i = 批.find(n); i != 批.end()) return i->second;
+            auto r = 全局基础数据集.查询节点组完整结构({n});
+            if (r.状态 == B::资源失败) throw S::资源失败;
+            if (r.状态 == B::节点不存在 || (r.状态 == B::已完成 && r.节点组.size() == 1 &&
+                !r.节点组.front().快照)) throw (n == R ? S::需求不存在 : S::前提已变化);
+            if (r.状态 != B::已完成 || r.节点组.size() != 1 || !r.节点组.front().快照)
+                throw S::结构不一致;
+            return 批.emplace(n,std::move(*r.节点组.front().快照)).first->second;
+        };
+        const auto& 根 = 取(R);
+        // 先核真的迁移物理类型，不能将任务迁移或索引条目当成这条事实。
+        const auto 类型 = std::ranges::find(根.结构.字段组,节点类型字段,&基础字段关系::字段节点);
+        if (类型 == 根.结构.字段组.end() || 类型->内容 != 基础字段内容{需求迁移记录类型})
+            return {S::入口拒绝};
+        需求物理游标 c{根.结构,{}};
+        (void)c.引用(节点类型字段);
+        新需求特征迁移信息 out;
+        out.迁移记录节点 = R;
+        out.场景节点 = *c.引用(迁移场景字段);
+        out.主体存在节点 = *c.引用(迁移主体字段);
+        out.原特征节点 = *c.引用(迁移原特征字段);
+        out.新特征节点 = *c.引用(迁移新特征字段);
+        out.当前需求节点 = *c.引用(迁移当前需求字段);
+        out.迁移当前状态节点 = c.引用(迁移当前状态字段,false);
+        const auto& F = 取(out.新特征节点);
+        bool 登记 = false;
+        for (const auto& f : F.结构.字段组) if (f.字段节点 == 需求迁移登记字段) {
+            if (登记 || f.内容 != 基础字段内容{R}) return {S::结构不一致};
+            登记 = true;
+        }
+        if (!登记) return {S::正式材料暂不可用};
+        (void)取(out.原特征节点); (void)取(out.场景节点); (void)取(out.主体存在节点);
+        if (out.迁移当前状态节点) (void)取(*out.迁移当前状态节点);
+        std::map<std::int64_t,新需求特征迁移来源项> 有序;
+        std::set<稳定编码> D组;
+        for (const auto I : c.引用组(迁移来源项字段)) {
+            需求物理游标 v{取(I).结构,{}};
+            要求需求物理(v.引用(节点类型字段) == 需求迁移来源项类型);
+            const auto n = *v.数值(迁移项序号字段);
+            新需求特征迁移来源项 x{*v.引用(迁移项需求字段),*v.引用(迁移项动作字段),
+                *v.引用(迁移项前状态字段),*v.引用(迁移项后状态字段)};
+            v.完成();
+            if (n < 0 || !有序.emplace(n,x).second || !D组.insert(x.需求节点).second)
+                return {S::结构不一致};
+            const auto& D = 取(x.需求节点);
+            const auto 已发表 = 读取主体需求集合发布关联(x.需求节点);
+            if (已发表.状态 != S::已找到) return {已发表.状态};
+            if (!已发表.关联 || 已发表.关联->主体存在节点 != out.主体存在节点 ||
+                已发表.关联->场景节点 != out.场景节点 || 已发表.关联->动作节点 != x.动作节点)
+                return {S::结构不一致};
+            const auto 持有 = [&](稳定编码 key,稳定编码 id) {
+                return std::ranges::count_if(D.结构.字段组,[&](const auto& f){
+                    return f.字段节点 == key && f.内容 == 基础字段内容{id};
+                }) == 1;
+            };
+            if (!持有(集合发布场景字段,out.场景节点) || !持有(集合发布动作字段,x.动作节点))
+                return {S::前提已变化};
+            (void)取(x.动作节点); (void)取(x.前状态节点); (void)取(x.后状态节点);
+        }
+        c.完成();
+        for (const auto& [i,x] : 有序) {
+            if (i != static_cast<std::int64_t>(out.有序来源组.size())) return {S::结构不一致};
+            out.有序来源组.push_back(x);
+        }
+        if (out.有序来源组.empty() || out.有序来源组.back().需求节点 != out.当前需求节点)
+            return {S::结构不一致};
+        auto 实例 = 特征服务_.读取特征完整保护(out.新特征节点);
+        using F状态 = 新特征完整读取状态;
+        if (实例.状态 == F状态::资源失败) return {S::资源失败};
+        if (实例.状态 != F状态::已读取 || !实例.信息 || 实例.信息->完整保护组.empty())
+            return {S::前提已变化};
+        for (const auto D : D组)
+            if (std::ranges::find(实例.信息->特征.历史不同值,新特征准确值{D}) ==
+                实例.信息->特征.历史不同值.end()) return {S::结构不一致};
+        for (auto& s : 实例.信息->完整保护组) {
+            const auto [it,新] = 批.try_emplace(s.结构.节点.编码,std::move(s));
+            if (!新) {
+                const auto& old = it->second;
+                if (old.结构.节点 != s.结构.节点 || old.结构.字段组 != s.结构.字段组 ||
+                    old.入向字段组 != s.入向字段组 || old.入向外部关系组 != s.入向外部关系组 ||
+                    old.出向外部关系组 != s.出向外部关系组) return {S::前提已变化};
+            }
+        }
+        std::vector<基础联合节点快照> 证据;
+        for (auto& [_,s] : 批) 证据.push_back(std::move(s));
+        const auto 核验 = 全局基础数据集.核验联合节点预期(证据);
+        if (核验 == V::资源失败) return {S::资源失败};
+        if (核验 != V::已完成) return {S::前提已变化};
+        保护 = std::move(证据);
+        return {S::已找到,std::move(out)};
+    } catch (S s) { return {s}; }
+      catch (const std::bad_alloc&) { return {S::资源失败}; }
+      catch (const std::length_error&) { return {S::资源失败}; }
+      catch (...) { return {S::结构不一致}; }
 }
 
 新需求特征迁移准备结果 新_需求类::准备需求特征迁移(const 新需求特征事实凭据& 凭据) noexcept {
@@ -11480,7 +11814,8 @@ std::pair<特征概念规则状态,bool> 新_需求类::判断需求直接父子
     catch (...) { return {S::内部不一致,false}; }
 }
 
-新需求关系正式字段保护结果 新_需求类::读取需求关系正式字段保护(稳定编码 D,bool 读复合来源) const noexcept {
+新需求关系正式字段保护结果 新_需求类::读取需求关系正式字段保护(稳定编码 D,bool 读复合来源,bool 读首次接收来源,
+    bool 读行动或基准) const noexcept {
     using S = 特征概念规则状态;
     using B = 基础结构操作状态;
     using N = 新需求目标定义核验状态;
@@ -11506,6 +11841,21 @@ std::pair<特征概念规则状态,bool> 新_需求类::判断需求直接父子
         result.活动状态 = d.活动状态;
         result.信息完善阶段 = d.信息完善阶段;
         result.权重 = d.权重;
+        if (读首次接收来源) result.首次接收来源 = d.首次接收认知来源;
+        if (读行动或基准) {
+            result.行动请求来源 = d.行动请求来源;
+            if (d.完整目标 && d.完整目标->目标.新增成员来源见证) {
+                const auto 定义 = 核验新增成员目标定义保护(*d.完整目标);
+                if (定义.状态 == N::资源失败) return {S::资源失败};
+                if (定义.状态 == N::依赖未就绪) return {S::读取接口未装配};
+                if (定义.状态 == N::未支持) return {S::规则不支持};
+                if (定义.状态 == N::前提已变化) return {S::前提已变化};
+                if (定义.状态 != N::已完成 || 定义.完整保护.empty()) return {S::内部不一致};
+                if (!并需求保护(result.完整保护,定义.完整保护) ||
+                    !需求内容保护未变(result.完整保护)) return {S::前提已变化};
+                result.新增成员基准 = d.完整目标->目标.新增成员来源见证->基准材料节点;
+            }
+        }
         if (读复合来源) {
         for (const auto& field : 结构.字段组) {
             if (field.字段节点 != 复合分解来源字段) continue;

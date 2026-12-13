@@ -8,6 +8,7 @@
 #include <set>
 #include <stdexcept>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <variant>
 #include <vector>
@@ -202,6 +203,22 @@ inline std::optional<std::array<const 新绑定指称*,2>> 读取二元存在关
             || 引用->类别 != 新指称类别::存在 || !有效(引用->节点) || 有效(引用->范围概念)) return {};
         结果[i] = 引用;
     }
+    return 结果;
+}
+
+// 纯语义角色形状；关系身份、抽象概念类别和完整读据另由正式 owner 验证。
+inline std::optional<std::array<const 新绑定指称*,2>> 读取实例归类关系外参(const 新关系含义单元& 关系) {
+    if (!有效(关系.定义) || 关系.参数组.size()!=2) return {};
+    std::array<const 新绑定指称*,2> 结果{};
+    for (std::size_t i=0;i<结果.size();++i) {
+        const auto& p=关系.参数组[i];
+        const auto* v=std::get_if<新绑定指称>(&p.取值);
+        const auto 类型=i==0 ? 新指称类别::存在 : 新指称类别::概念;
+        if (p.逻辑位置!=static_cast<std::int64_t>(i) || 有效(p.待求单位)
+            || !v || v->类别!=类型 || !有效(v->节点) || 有效(v->范围概念)) return {};
+        结果[i]=v;
+    }
+    if (结果[0]->节点==结果[1]->节点) return {};
     return 结果;
 }
 
@@ -582,6 +599,57 @@ inline std::optional<新认知内嵌类属成员> 读取认知内嵌类属(const
         内层形状,知态->外层否定};
 }
 
+// 只读祈使填项请求的物理形状；正式模板角色类别、关系定义及领域证据仍由各 owner 复核。
+struct 新直接只读祈使取值形状 final {
+    const 新含义内容项* 根;
+    const 新含义内容项* 取值;
+    const 新内容算子* 询问;
+    const 新关系含义单元* 关系;
+};
+
+inline std::optional<新直接只读祈使取值形状> 读取直接只读祈使取值形状(
+    const 新语言含义网& 网, bool 模板 = false) {
+    if (网.顶层项组.size()!=1 || 网.顶层项组.front().表达用途!=新表达用途::祈使
+        || 网.内容项组.size()!=2) return {};
+    const auto* 根=读取认知内容项(网,网.顶层项组.front().内容引用);
+    const auto* 问=根 ? std::get_if<新内容算子>(&根->内容) : nullptr;
+    if (!问 || 问->种类!=新内容算子种类::态度 || 问->态度种类!=新态度种类::询问
+        || 问->确认范围!=新确认范围::填项内容 || 问->内容引用组.size()!=1
+        || 问->角色组.size()!=2 || !问->共享角色映射.empty()
+        || 问->量化方式 || 问->数量值域 || !根->角色映射.empty()) return {};
+    const auto* 叶=读取认知内容项(网,问->内容引用组.front());
+    const auto* 关系=叶 ? std::get_if<新关系含义单元>(&叶->内容) : nullptr;
+    if (!关系 || 叶==根 || !有效(关系->定义) || !叶->角色映射.empty()) return {};
+    const auto& 参数=关系->参数组;
+    if (参数.size()!=3 || 参数[0].逻辑位置!=0 || 参数[1].逻辑位置!=1 || 参数[2].逻辑位置!=2)
+        return {};
+    const auto H=std::ranges::find(问->角色组,std::string_view{"询问者"},&新含义具名角色::名称);
+    const auto L=std::ranges::find(问->角色组,std::string_view{"受询者"},&新含义具名角色::名称);
+    if (H==问->角色组.end() || L==问->角色组.end()) return {};
+    if (模板) {
+        for (const auto& p : 参数) if (有效(p.待求单位)) return {};
+        const std::array 指称{&H->指称,&L->指称,&参数[0].取值,&参数[1].取值,&参数[2].取值};
+        std::array<std::string_view,5> 已用{};
+        for (std::size_t i=0;i<指称.size();++i) {
+            const auto* 局部=std::get_if<新模板局部指称>(指称[i]);
+            if (!局部 || 局部->局部角色.empty()
+                || std::find(已用.begin(),已用.begin()+i,局部->局部角色)!=已用.begin()+i) return {};
+            已用[i]=局部->局部角色;
+        }
+    } else {
+        const auto 具体存在=[](const 新表达指称& 指称) {
+            const auto* E=std::get_if<新绑定指称>(&指称);
+            return E && E->类别==新指称类别::存在 && 有效(E->节点) && !有效(E->范围概念);
+        };
+        if (!具体存在(H->指称) || !具体存在(L->指称)) return {};
+        const auto 外参=读取特征取值外参(*关系);
+        const auto* 待求=外参 ? std::get_if<新疑问代词实例>(&外参->值->取值) : nullptr;
+        if (!待求 || 待求->网内编号<0 || 待求->询问内容!=根->编号 || 待求->类型取材步骤
+            || 待求->待求类型概念!=外参->类型->节点 || !有效(外参->值->待求单位)) return {};
+    }
+    return 新直接只读祈使取值形状{根,叶,问,关系};
+}
+
 // 数据结构自身的不变式，header-only，供模板预检与具体实例共用；不读写owner。
 inline void 核验含义网结构(const 新语言含义网& 网,bool 模板=false) {
     const auto 要求=[](bool 条件){if(!条件)throw std::logic_error("含义网结构不合法");};
@@ -710,8 +778,8 @@ inline void 核验含义网结构(const 新语言含义网& 网,bool 模板=fals
                 const bool q=x.种类==新内容算子种类::态度&&x.态度种类==新态度种类::询问;
                 const bool 认知=x.态度种类==新态度种类::知道 || x.态度种类==新态度种类::理解;
                 要求(!认知 || x.种类==新内容算子种类::态度);
-                要求(!q || (id==根项 ? 网.顶层项组.front().表达用途==新表达用途::疑问
-                    : 认知内容作用域.has_value()));
+                要求(!q || (id==根项 ? (网.顶层项组.front().表达用途==新表达用途::疑问
+                    || 读取直接只读祈使取值形状(网,模板).has_value()) : 认知内容作用域.has_value()));
                 const bool 量化=x.种类==新内容算子种类::量化;
                 要求(x.种类==新内容算子种类::条件 || x.共享角色映射.empty());
                 std::set<std::string> 角色;
@@ -812,7 +880,8 @@ inline void 核验含义网结构(const 新语言含义网& 网,bool 模板=fals
                     const auto* 数值=std::get_if<新类型化表达值>(&材料);
                     const bool 待求=std::holds_alternative<新疑问代词实例>(材料);
                     要求((引用 && (引用->类别==新指称类别::存在 || 引用->类别==新指称类别::特征
-                        || 引用->类别==新指称类别::特征类型))
+                        || 引用->类别==新指称类别::特征类型
+                        || (引用->类别==新指称类别::概念 && 读取实例归类关系外参(x).has_value())))
                         || (数值 && std::holds_alternative<std::int64_t>(数值->准确值) && 有效(数值->单位))
                         || 待求 || std::holds_alternative<新明确未知>(材料)
                         || std::holds_alternative<新名称描述指称>(材料)
@@ -944,6 +1013,7 @@ struct 新出站具体表达信息 final {
     稳定编码 节点{},场景{},所用组织知识{},来源{}; 新语言含义网 含义网; std::string 候选话语原文;
     std::optional<新出站正式被询定位> 正式被询定位;
     std::optional<新出站整数所求规格> 整数所求;
+    std::optional<稳定编码> 所用回答句式{};
 };
 // CONV-INPUT 最小切片：出站具体表达中对某受话者就需求D某字段的填项询问（按登记顺序）。
 struct 新出站字段询问 final {

@@ -28,6 +28,8 @@ bool 验证已登记需求目标求值();
 bool 验证已登记组成需求共享角色();
 bool 验证已登记采用需求服务联接();
 bool 验证先天句型实际调用();
+bool 验证先天句型定向基础调用(std::string_view);
+bool 验证先天句型定向语言调用(std::string_view);
 bool 验证已登记专属概念求值();
 
 bool 验证底册先天关系句型() {
@@ -612,7 +614,11 @@ bool 验证内存真实任务候选() {
 bool 运行当前内存结构工程验证(std::string_view 用例) noexcept {
     try {
         // 全局 owner 的具名用例各自使用独立进程；一个调用只分派一个用例。
-        const bool 成功 = 用例 == "reference" ? 验证内存指代引用()
+        constexpr std::string_view 定向前缀="relation-innate-pattern-call-base:";
+        constexpr std::string_view 语言前缀="relation-innate-pattern-call-language:";
+        const bool 成功 = 用例.starts_with(语言前缀) ? 验证先天句型定向语言调用(用例.substr(语言前缀.size()))
+            : 用例.starts_with(定向前缀) ? 验证先天句型定向基础调用(用例.substr(定向前缀.size()))
+            : 用例 == "reference" ? 验证内存指代引用()
             : 用例 == "task-candidate" ? 验证内存真实任务候选()
             : 用例 == "nl-question" ? 验证普通内存补问任务()
             : 用例 == "nl-learn-structure" ? 验证隔离教学句式学习()
