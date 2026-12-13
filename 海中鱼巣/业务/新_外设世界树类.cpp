@@ -982,6 +982,18 @@ std::optional<新外设交互场景读取> 新_外设世界树类::按场景读�
     }
 }
 
+void 新_外设世界树类::绑定交互变化通知(
+    std::function<void(const 新外设变化通知&)> 端口) noexcept {
+    std::lock_guard 锁(交互通知互斥);
+    交互通知端口 = std::move(端口);
+}
+
+void 新_外设世界树类::投递交互变化(新外设通知类型 类型值, const 新外设对话框定位& 定位) noexcept {
+    // 外设事实锁已释放。端口仅转交给管理邮箱，解绑与在途投递互斥。
+    std::lock_guard 锁(交互通知互斥);
+    if (交互通知端口) 交互通知端口({类型值, 定位.场景节点, 定位.窗口节点});
+}
+
 新外设网页交互确认结果 新_外设世界树类::明确确认本次网页交互(
     std::string_view 会话, std::string_view 对话框) noexcept {
     using S = 新外设事实状态;
@@ -1019,6 +1031,8 @@ std::optional<新外设交互场景读取> 新_外设世界树类::按场景读�
         const auto 回读 = 读取窗口确认(*定位,会话,对话框,读取消息快照(定位->窗口节点));
         if (回读.状态!=S::已完成 || 回读.确认!=发布.新节点组.front() || 回读.确认UTC纳秒!=时间.纳秒)
             return {S::结构不一致};
+        锁.unlock();
+        投递交互变化(新外设通知类型::交互确认, *定位);
         return 回读;
     } catch (const std::bad_alloc&) {
         return {S::资源失败};
@@ -1063,7 +1077,10 @@ std::optional<新外设交互场景读取> 新_外设世界树类::按场景读�
         const auto 交互者 = 场景_.建立区间成员存在(*场景材料.场景节点, {std::nullopt, {}});
         if (交互者.状态 != 新场景操作状态::已完成 || !交互者.存在节点)
             throw std::runtime_error("peripheral interactor derivation at window open failed");
-        return {新外设事实状态::已完成, 补齐消息集合(读取窗口定位(*场景材料.场景节点))};
+        const auto 新窗 = 补齐消息集合(读取窗口定位(*场景材料.场景节点));
+        锁.unlock();
+        投递交互变化(新外设通知类型::窗口建立, 新窗);
+        return {新外设事实状态::已完成, 新窗};
     } catch (const std::exception& e) {
         工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"取得外设对话框", L"定位或场景成员不完整，保留现场。", e.what());
     } catch (...) {
@@ -1369,18 +1386,18 @@ void 新_外设世界树类::完成消息集合变化(const 新外设对话框�
 
 namespace {
 std::mutex 外设事实变化端口互斥;
-std::function<void(稳定编码)> 外设事实变化端口;
+std::function<void(稳定编码, bool)> 外设事实变化端口;
 // 调用者已释放外设互斥；端口调用期间持端口互斥，解除绑定等待在途投递结束。
-void 投递外设事实变化(const std::vector<稳定编码>& 状态组) {
+void 投递外设事实变化(const std::vector<稳定编码>& 状态组, bool 外设接收 = false) {
     std::lock_guard 锁(外设事实变化端口互斥);
     if (!外设事实变化端口) return;
-    for (const auto 节点 : 状态组) 外设事实变化端口(节点);
+    for (const auto 节点 : 状态组) 外设事实变化端口(节点, 外设接收);
 }
 }
 
 // DEP-READY-WAKE B（设计4.3②）：外设接收形成状态后投递“事实变化”的端口。装配阶段在治理线程
 // 启动前绑定，上下文回收前以空函数解除；端口只转交状态身份，不携带结论。
-void 绑定外设世界树事实变化端口(std::function<void(稳定编码)> 端口) noexcept {
+void 绑定外设世界树事实变化端口(std::function<void(稳定编码, bool)> 端口) noexcept {
     try {
         std::lock_guard 锁(外设事实变化端口互斥);
         外设事实变化端口 = std::move(端口);
@@ -1442,7 +1459,8 @@ void 绑定外设世界树事实变化端口(std::function<void(稳定编码)> �
             || 当前内容 != 实际UTF8正文)
             throw std::runtime_error("peripheral receive readback failed");
         }
-        投递外设事实变化(新状态组);
+        投递交互变化(新外设通知类型::接收信息, 定位);
+        投递外设事实变化(新状态组, true);
         return 新外设事实状态::已完成;
     } catch (const std::exception& e) {
         工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"记录外设接收",
@@ -1459,7 +1477,7 @@ void 绑定外设世界树事实变化端口(std::function<void(稳定编码)> �
     try {
         if (!新_语言类::严格UTF8字节串有效(std::string(实际UTF8正文)))
             return 新外设事实状态::入口拒绝;
-        std::lock_guard 锁(外设互斥);
+        std::unique_lock 锁(外设互斥);
         if (!有效(外设根)) return 新外设事实状态::未初始化;
         if (读取窗口定位(定位.场景节点) != 定位 || !定位.发送数量特征 || !定位.发送内容特征)
             throw std::runtime_error("outbound current page missing formal send features");
@@ -1477,6 +1495,8 @@ void 绑定外设世界树事实变化端口(std::function<void(稳定编码)> �
         if (!后 || !后->当前值 || *后->当前值 != 新特征准确值{*数量 + 1}
             || 读取文本特征(*定位.发送内容特征) != 实际UTF8正文)
             throw std::runtime_error("outbound formal publication readback failed");
+        锁.unlock();
+        投递交互变化(新外设通知类型::发送信息, 定位);
         return 新外设事实状态::已完成;
     } catch (const std::exception& e) {
         工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"记录外设发送",
@@ -2710,8 +2730,11 @@ std::vector<新外设消息信息> 新_外设世界树类::读取输出队列材
     try {
         if (!新_语言类::严格UTF8字节串有效(请求.UTF8正文))
             return {新外设输出队列状态::目标不符, {}};
-        std::lock_guard 锁(外设互斥);
-        return 输出入列_已加锁(请求);
+        std::unique_lock 锁(外设互斥);
+        auto 结果 = 输出入列_已加锁(请求);
+        锁.unlock();
+        if (结果.状态 == 新外设输出队列状态::已入列) 投递交互变化(新外设通知类型::输出队列变化, 请求.定位);
+        return 结果;
     } catch (const std::exception& 异常) {
         工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"外设输出入列",
             L"正式消息或输出队列发布失败，保留已发生事实，不伪称发送或重试。", 异常.what());
@@ -2736,7 +2759,7 @@ std::vector<新外设消息信息> 新_外设世界树类::读取输出队列材
     try {
         if (!新_语言类::严格UTF8字节串有效(请求.UTF8正文))
             return {新外设输出队列状态::目标不符, {}};
-        std::lock_guard 锁(外设互斥);
+        std::unique_lock 锁(外设互斥);
         if (!有效(外设根) || !有效(消息根))
             return {新外设输出队列状态::未初始化, {}};
         if (!场景_.是场景节点(请求.定位.场景节点))
@@ -2825,6 +2848,8 @@ std::vector<新外设消息信息> 新_外设世界树类::读取输出队列材
             auto 成员 = 读取输出队列成员(请求.定位);
             成员.push_back(*同题输出);
             const auto 更新 = 更新输出队列(请求.定位, 成员, 请求.来源动作);
+            锁.unlock();
+            投递交互变化(新外设通知类型::输出队列变化, 请求.定位);
             return {新外设输出队列状态::已入列, std::move(同题输出), 更新.状态节点, 更新.动态节点};
         }
         if (最大序号 == (std::numeric_limits<std::uint64_t>::max)())
@@ -2837,8 +2862,11 @@ std::vector<新外设消息信息> 新_外设世界树类::读取输出队列材
             if (核!=S::已完成) return {核==S::资源失败 ? 新外设输出队列状态::资源失败 :
                 新外设输出队列状态::目标不符,{}};
         }
-        return 输出入列_已加锁({请求.定位, 最大序号 + 1, 请求.UTF8正文},请求.来源动作,请求.关联问题,
+        auto 结果 = 输出入列_已加锁({请求.定位, 最大序号 + 1, 请求.UTF8正文},请求.来源动作,请求.关联问题,
             请求.表达需求,回答 ? &请求 : nullptr);
+        锁.unlock();
+        if (结果.状态 == 新外设输出队列状态::已入列) 投递交互变化(新外设通知类型::输出队列变化, 请求.定位);
+        return 结果;
     } catch (新外设输出队列状态 状态) {
         return {状态,{}};
     } catch (const std::bad_alloc&) {
@@ -2932,7 +2960,7 @@ std::vector<新外设消息信息> 新_外设世界树类::读取输出队列材
 新外设输出队列结果 新_外设世界树类::领取输出队首(
     const 新外设对话框定位& 定位) noexcept {
     try {
-        std::lock_guard 锁(外设互斥);
+        std::unique_lock 锁(外设互斥);
         if (!有效(外设根)) return {新外设输出队列状态::未初始化, {}};
         if (!场景_.是场景节点(定位.场景节点))
             return {新外设输出队列状态::来源不存在, {}};
@@ -2943,6 +2971,8 @@ std::vector<新外设消息信息> 新_外设世界树类::读取输出队列材
         auto 消息 = std::move(成员.front());
         成员.erase(成员.begin());
         更新输出队列(定位, 成员);
+        锁.unlock();
+        投递交互变化(新外设通知类型::输出队列变化, 定位);
         return {新外设输出队列状态::已领取, std::move(消息)};
     } catch (...) {
         工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"领取外设输出队首",
@@ -2954,7 +2984,7 @@ std::vector<新外设消息信息> 新_外设世界树类::读取输出队列材
     const 新外设对话框定位& 定位, std::uint64_t 提交序号) noexcept {
     if (!提交序号) return {新外设输出队列状态::目标不符, {}};
     try {
-        std::lock_guard 锁(外设互斥);
+        std::unique_lock 锁(外设互斥);
         if (!有效(外设根)) return {新外设输出队列状态::未初始化, {}};
         if (!场景_.是场景节点(定位.场景节点))
             return {新外设输出队列状态::来源不存在, {}};
@@ -2977,6 +3007,8 @@ std::vector<新外设消息信息> 新_外设世界树类::读取输出队列材
             return {新外设输出队列状态::不在队列, std::move(消息)};
         成员.erase(位置);
         更新输出队列(定位, 成员);
+        锁.unlock();
+        投递交互变化(新外设通知类型::输出队列变化, 定位);
         return {新外设输出队列状态::已移除, std::move(消息)};
     } catch (...) {
         工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"移除待发外设输出",
@@ -2987,14 +3019,18 @@ std::vector<新外设消息信息> 新_外设世界树类::读取输出队列材
 新外设输出队列结果 新_外设世界树类::清空待发输出(
     const 新外设对话框定位& 定位) noexcept {
     try {
-        std::lock_guard 锁(外设互斥);
+        std::unique_lock 锁(外设互斥);
         if (!有效(外设根)) return {新外设输出队列状态::未初始化, {}};
         if (!场景_.是场景节点(定位.场景节点))
             return {新外设输出队列状态::来源不存在, {}};
         if (读取窗口定位(定位.场景节点) != 定位)
             return {新外设输出队列状态::目标不符, {}};
         const auto 成员 = 读取输出队列成员(定位);
-        if (!成员.empty()) 更新输出队列(定位, {});
+        if (!成员.empty()) {
+            更新输出队列(定位, {});
+            锁.unlock();
+            投递交互变化(新外设通知类型::输出队列变化, 定位);
+        }
         return {新外设输出队列状态::已清空, {}};
     } catch (...) {
         工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"清空待发外设输出",

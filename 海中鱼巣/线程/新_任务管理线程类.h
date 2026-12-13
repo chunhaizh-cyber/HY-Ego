@@ -9,6 +9,7 @@
 #include <variant>
 #include <vector>
 #include "../领域/新_任务类.h"
+#include "../领域/消息交互.数据.h"
 #include "新_任务工作线程类.h"
 #include "../领域/服务值结算.本能合同.h"
 #include "../业务/模拟学习.服务.h"
@@ -431,7 +432,7 @@ struct 新贡献治理工作接收结果 final {
     std::shared_future<新任务工作处理结果> 处理结果;
 };
 
-enum class 新表达任务推进结果 : std::uint8_t { 本次推进结束, 保护变化需重读 };
+enum class 新表达任务推进结果 : std::uint8_t { 本次推进结束, 保护变化需重读, 等待输出变化 };
 
 class 新_任务管理线程类 final {
 public:
@@ -456,6 +457,8 @@ public:
     新任务承接接收结果 提交消息(const 新任务承接消息& 消息) noexcept;
     新任务承接接收结果 提交词条学习子需求(const 新任务承接消息& 消息) noexcept;
     // 启动前唯一装配。推进只消费现有表达任务事件，在本线程锁外执行。
+    void 绑定外设窗口读取(std::function<std::optional<稳定编码>(const 新任务调度材料项&)> 读取);
+    新任务结果状态接收状态 提交外设变化通知(const 新外设变化通知&) noexcept;
     bool 装配表达任务推进(std::function<新表达任务推进结果(稳定编码)> 推进) noexcept;
     // 仅登记推进提示。同一任务未消费的提示合并，实际任务状态由正式读取决定。
     bool 提交表达任务推进(稳定编码 T) noexcept;
@@ -534,7 +537,7 @@ private:
     新任务操作状态 提交已确认复合子需求(const 新任务筹办反馈定位&,
         const 新任务复合采用请求&) noexcept;
     新任务结果状态接收状态 提交结果状态通知(
-        稳定编码 状态节点) noexcept;
+        稳定编码 状态节点, bool 外设接收 = false) noexcept;
     // R111：父任务因子需求不合法挂起；仅接纳父任务处于待查找方法、待检查条件、
     // 等待条件时写入“子需求不合法”，否则按任务状态已变化丢弃。重复通知幂等。
     新子需求合法性通知接收状态 提交子需求不合法通知(

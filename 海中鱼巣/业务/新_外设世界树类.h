@@ -5,6 +5,8 @@
 #include "../领域/关系处理服务.h"
 #include "../领域/语言分界.数据.h"
 #include <array>
+#include <functional>
+#include <mutex>
 #include <span>
 #include <string>
 #include <string_view>
@@ -118,6 +120,7 @@ struct 新外设对话框建立结果 final {
 class 新_外设世界树类 final : public 新语言分界消息读取接口, public 外设消息关系读取接口 {
 public:
     explicit 新_外设世界树类(新_世界树类&) noexcept;
+    void 绑定交互变化通知(std::function<void(const 新外设变化通知&)>) noexcept;
     新世界初始化结果 初始化() noexcept;
     std::optional<稳定编码> 获取输出队列特征类型() const noexcept;
     std::optional<稳定编码> 获取接收消息特征类型() const noexcept;
@@ -191,6 +194,9 @@ public:
     新外设输出队列读取结果 读取输出队列(
         const 新外设对话框定位&) const noexcept;
 private:
+    std::mutex 交互通知互斥;
+    std::function<void(const 新外设变化通知&)> 交互通知端口;
+    void 投递交互变化(新外设通知类型, const 新外设对话框定位&) noexcept;
     struct 场景来源身份;
     场景来源身份 读取场景来源身份(稳定编码) const;
     新外设词典来源结果 读取词典来源已加锁(稳定编码) const;
