@@ -4,6 +4,7 @@
 #include "语言含义网.数据.h"
 #include "消息交互.数据.h"
 #include <cstdint>
+#include <memory>
 #include <optional>
 #include <span>
 #include <stop_token>
@@ -254,9 +255,33 @@ struct 新前置语言输入读取结果 final {
     新前置语言读取状态 状态=新前置语言读取状态::输入不适用;
     std::optional<新前置语言输入材料> 材料;
 };
+// 仅传递在途取材进度，不作为正式认知依据。
+struct 新来话模式材料;
+
+struct 新来话模式定位 {
+    新接收认知来源键 来源;
+    新外设消息来源键 外设来源;
+    稳定编码 外设场景, 窗口, 前置来源节点, 固定文本材料, 语言节点, 自我存在节点, 现实根;
+    std::optional<稳定编码> 接纳绑定人;
+    friend bool operator==(const 新来话模式定位&,const 新来话模式定位&)=default;
+};
+enum class 新来话模式工序 : std::uint8_t { 全集, 模板, 结构, 复核 };
+struct 新来话模式段 {
+    新来话模式定位 定位;
+    新来话模式工序 工序;
+    std::shared_ptr<const 新来话模式材料> 前段;
+    friend bool operator==(const 新来话模式段&,const 新来话模式段&)=default;
+};
+struct 新来话模式段结果 {
+    新前置语言读取状态 状态 = 新前置语言读取状态::输入不适用;
+    std::shared_ptr<const 新来话模式材料> 材料;
+    std::optional<新来话模式工序> 后续;
+    friend bool operator==(const 新来话模式段结果&,const 新来话模式段结果&)=default;
+};
 class 新前置语言输入读取接口 {
 public:
     virtual ~新前置语言输入读取接口()=default;
+    virtual 新来话模式段结果 读取来话模式段(const 新来话模式段&,std::stop_token) const=0;
     virtual 新前置语言输入读取结果 读取前置语言输入材料(
         const 新前置语言输入定位&,std::stop_token) const=0;
     virtual 新前置语言输入读取结果 复读已筹办分界缺口(

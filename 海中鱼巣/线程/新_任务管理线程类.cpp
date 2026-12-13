@@ -526,6 +526,7 @@ struct 新_任务管理线程类::实现 final {
         std::shared_future<新任务工作处理结果> 结果;
         std::optional<新任务工作处理结果> 前置已读回;
         std::uint64_t 派发代次 = 0;
+        bool 来话停止移交 = false;
     };
     static_assert(std::is_nothrow_move_constructible_v<新任务工作请求>);
     static_assert(std::is_nothrow_move_constructible_v<工作占用>);
@@ -571,7 +572,7 @@ struct 新_任务管理线程类::实现 final {
                 ||std::any_of(最终工作组.begin(),最终工作组.end(),[&](const auto& 项){
                     return 项.second.提交中&&项.second.工作.请求.任务节点==请求.任务节点;
                 }))return {新任务工作接收状态::任务已占用,{}};
-            if(请求.种类==新任务工作种类::筹办前置语言输入
+            if((请求.种类==新任务工作种类::筹办前置语言输入||请求.种类==新任务工作种类::筹办来话模式段)
                 &&(任务有执行保护已加锁(请求.任务节点.值)||待反馈任务.contains(请求.任务节点.值)
                     ||等待复核占用.contains(请求.任务节点.值)
                     ||有服务结算来源待处理已加锁(请求.任务节点.值)))
@@ -3939,6 +3940,29 @@ struct 新_任务管理线程类::实现 final {
         try { if (收回本能执行工作(占用)) return; }
         catch (const std::bad_alloc&) { 延后工作消费(); return; }
         catch (...) { 报告工程停止("词典执行工作交接工程错误"); return; }
+        if(占用.请求.种类==新任务工作种类::筹办来话模式段) {
+            try {
+                if(占用.来话停止移交&&占用.前置已读回) {
+                    const auto ack=工作线程->确认结果已接收(占用.请求.工作编号,占用.请求.任务节点);
+                    if(ack!=新任务工作操作状态::已完成&&ack!=新任务工作操作状态::无变化)
+                        throw std::logic_error("inbound stop acknowledgement failed");
+                    std::lock_guard 锁(互斥);
+                    std::erase_if(活动工作,[&](const auto& w){return w.请求==占用.请求;});
+                    调度待触发=true;变化.notify_all();return;
+                }
+                const auto& r=占用.结果.get();
+                if(r.原请求!=占用.请求||!占用.请求.来话模式段||!r.来话模式段
+                    ||r.来话模式段->原请求!=*占用.请求.来话模式段
+                    ||r.状态!=新任务工作处理状态::来话模式段已返回
+                    ||!任务服务->是前置语言材料父任务(占用.请求.任务节点))
+                    throw std::logic_error("inbound result identity mismatch");
+                std::lock_guard 锁(互斥);
+                const auto i=std::find_if(活动工作.begin(),活动工作.end(),[&](const auto& w){return w.请求==占用.请求;});
+                if(i!=活动工作.end())i->前置已读回=r;
+                变化.notify_all();return;
+            }catch(const std::bad_alloc&){延后工作消费();return;}
+            catch(...){工程异常终止(HY_EGO_WIDEN(__FILE__),__LINE__,L"来话取材收件",L"工作身份或结果不一致");}
+        }
         if(占用.请求.种类==新任务工作种类::筹办前置语言输入) {
             try {
                 const auto r=占用.结果.get();
@@ -5096,8 +5120,9 @@ struct 新_任务管理线程类::实现 final {
                     });
                     continue;
                 }
-            } else if(占用.请求.种类==新任务工作种类::筹办前置语言输入) {
-                处理已完成工作(占用);
+            } else if(占用.请求.种类==新任务工作种类::筹办前置语言输入
+                ||占用.请求.种类==新任务工作种类::筹办来话模式段) {
+                if(!占用.前置已读回)处理已完成工作(占用);
                 const auto 确认=工作线程->确认结果已接收(占用.请求.工作编号,占用.请求.任务节点);
                 if(确认!=新任务工作操作状态::已完成&&确认!=新任务工作操作状态::无变化){完整=false;break;}
                 std::lock_guard 锁(互斥);std::erase_if(活动工作,[&](const auto& w){return w.请求==占用.请求;});
@@ -5284,7 +5309,7 @@ struct 新_任务管理线程类::实现 final {
                     const auto 已完成工作 = std::find_if(
                         活动工作.begin(), 活动工作.end(), [](const auto& 占用) {
                             return 占用.请求.种类 != 新任务工作种类::执行最终服务消费
-                                && 占用.请求.种类 != 新任务工作种类::执行任务贡献治理 && !占用.前置已读回 && 占用.结果.valid()
+                                && 占用.请求.种类 != 新任务工作种类::执行任务贡献治理 && (!占用.前置已读回||占用.来话停止移交) && 占用.结果.valid()
                                 && 占用.结果.wait_for(std::chrono::milliseconds(0))
                                     == std::future_status::ready;
                         });
@@ -8468,5 +8493,100 @@ std::optional<新任务工作处理结果> 新_任务管理线程类::读取前�
         实现_->调度待触发=true;实现_->变化.notify_all();return S::已完成;
     }catch(...){工程异常终止(HY_EGO_WIDEN(__FILE__),__LINE__,L"确认前置输入筹办",L"只读工作资源释放不变量异常");}
 }
+新前置语言筹办接收结果 新_任务管理线程类::提交来话模式段(const 新任务来话模式请求& q) noexcept {
+    using S=新任务工作接收状态;
+    新前置语言筹办接收结果 out;
+    if(!实现_||!有效(q.父任务节点)||!有效(q.父需求节点))return out;
+    try {
+        if(!实现_->任务服务->是前置语言材料父任务(q.父任务节点))return out;
+        const auto t=实现_->任务服务->获取任务(q.父任务节点);
+        if(!t||t->需求节点!=q.父需求节点)throw std::logic_error("material parent request inconsistent");
+        新任务工作请求 w;
+        {
+            std::lock_guard 锁(实现_->互斥);
+            if(实现_->停止||实现_->已完成){out.状态=S::已停止接收;return out;}
+            if(!实现_->已进入||!实现_->工作线程){out.状态=S::尚未启动;return out;}
+            for(const auto& item:实现_->活动工作) {
+                if(item.请求.来话模式段&&item.请求.来话模式段->输入.定位.来源.接收消息节点==q.输入.定位.来源.接收消息节点) {
+                    if(*item.请求.来话模式段!=q){out.状态=S::身份冲突;return out;}
+                    out.状态=S::精确重复;out.工作=item.请求;out.处理结果=item.结果;return out;
+                }
+            }
+            for(const auto& 项:实现_->活动工作) {
+                if(项.请求.任务节点==q.父任务节点){out.状态=S::任务已占用;return out;}
+            }
+            if(实现_->普通工作提交中.contains(q.父任务节点.值)
+                ||实现_->任务有执行保护已加锁(q.父任务节点.值)
+                ||实现_->待反馈任务.contains(q.父任务节点.值)
+                ||实现_->等待复核占用.contains(q.父任务节点.值)
+                ||实现_->有服务结算来源待处理已加锁(q.父任务节点.值)
+                ||std::any_of(实现_->最终工作组.begin(),实现_->最终工作组.end(),[&](const auto& 项){
+                    return 项.second.提交中&&项.second.工作.请求.任务节点==q.父任务节点;
+                })){out.状态=S::任务已占用;return out;}
+            if(实现_->活动工作.size()>=实现_->配置.邮箱容量){out.状态=S::邮箱已满;return out;}
+            if(!实现_->下一工作编号||实现_->下一工作编号==(std::numeric_limits<std::uint64_t>::max)())throw std::logic_error("material work identity exhausted");
+            w.工作编号=实现_->下一工作编号++;w.种类=新任务工作种类::筹办来话模式段;w.任务节点=q.父任务节点;w.来话模式段=q;
+            out.工作=w;
+        }
+        const auto r=实现_->提交普通工作(w);out.状态=r.状态;
+        if(r.状态==S::已接收||r.状态==S::精确重复)out.处理结果=r.处理结果;
+        else out.工作.reset();
+        return out;
+    }catch(const std::bad_alloc&){out.状态=S::资源失败;return out;}
+    catch(const std::length_error&){out.状态=S::资源失败;return out;}
+    catch(...){工程异常终止(HY_EGO_WIDEN(__FILE__),__LINE__,L"接纳来话模式段",L"同工作接纳或父域结构异常");}
+}
+std::optional<新任务工作处理结果> 新_任务管理线程类::读取来话模式段结果(const 新任务工作请求& q) const noexcept {
+    try {
+        if(!实现_||q.种类!=新任务工作种类::筹办来话模式段||!q.来话模式段)return {};
+        std::optional<新任务工作处理结果> r;
+        {
+            std::lock_guard 锁(实现_->互斥);
+            const auto i=std::find_if(实现_->活动工作.begin(),实现_->活动工作.end(),[&](const auto& w){return w.请求.工作编号==q.工作编号;});
+            if(i==实现_->活动工作.end()) {
+                if(实现_->停止||实现_->已完成)return {};
+                throw std::logic_error("accepted material work disappeared before acknowledgement");
+            }
+            if(i->来话停止移交||i->请求!=q)throw std::logic_error("material readback request conflict");
+            r=i->前置已读回;
+        }
+        if(r&&(!r->来话模式段||r->原请求!=q||r->来话模式段->原请求!=*q.来话模式段
+            ||!实现_->任务服务->是前置语言材料父任务(q.任务节点)))throw std::logic_error("material result readback corrupt");
+        return r;
+    }catch(const std::bad_alloc&){return {};}
+    catch(const std::length_error&){return {};}
+    catch(...){工程异常终止(HY_EGO_WIDEN(__FILE__),__LINE__,L"读取来话模式段",L"完整原结果或父域不变量异常");}
+}
+新任务工作操作状态 新_任务管理线程类::确认来话模式段已读回(const 新任务工作请求& q) noexcept {
+    using S=新任务工作操作状态;
+    try {
+        if(!实现_||q.种类!=新任务工作种类::筹办来话模式段||!q.来话模式段)return S::入口拒绝;
+        {
+            std::lock_guard 锁(实现_->互斥);
+            const auto i=std::find_if(实现_->活动工作.begin(),实现_->活动工作.end(),[&](const auto& w){return w.请求.工作编号==q.工作编号;});
+            if(i==实现_->活动工作.end())return S::无变化;
+            if(i->来话停止移交||i->请求!=q||!i->前置已读回)throw std::logic_error("unread material work acknowledgement");
+        }
+        const auto ack=实现_->工作线程->确认结果已接收(q.工作编号,q.任务节点);
+        if(ack!=S::已完成&&ack!=S::无变化)throw std::logic_error("material worker acknowledgement failed");
+        std::lock_guard 锁(实现_->互斥);
+        std::erase_if(实现_->活动工作,[&](const auto& w){return w.请求==q;});
+        实现_->调度待触发=true;实现_->变化.notify_all();return S::已完成;
+    }catch(...){工程异常终止(HY_EGO_WIDEN(__FILE__),__LINE__,L"确认来话模式段",L"只读工作资源释放不变量异常");}
+}
+新任务工作操作状态 新_任务管理线程类::移交停止来话模式段(const 新任务工作请求& q) noexcept {
+    using S=新任务工作操作状态;
+    if(!实现_||q.种类!=新任务工作种类::筹办来话模式段||!q.来话模式段)return S::入口拒绝;
+    std::lock_guard 锁(实现_->互斥);
+    for(auto& item:实现_->活动工作) {
+        if(item.请求.工作编号!=q.工作编号)continue;
+        if(item.请求!=q)工程异常终止(HY_EGO_WIDEN(__FILE__),__LINE__,L"停止来话取材",L"移交工作身份冲突");
+        item.来话停止移交=true;
+        实现_->变化.notify_all();
+        return S::已完成;
+    }
+    return S::无变化;
+}
+
 
 } // namespace 海中鱼巣

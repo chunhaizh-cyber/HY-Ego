@@ -12126,6 +12126,37 @@ bool 新_任务类::是前置语言材料父任务(稳定编码 T) const noexcep
     catch(const std::exception& 异常){工程异常终止(HY_EGO_WIDEN(__FILE__),__LINE__,L"建立前置材料父任务",L"正式服务根父域或D/T关联异常，保留正式事实",异常.what());}
     catch(...){工程异常终止(HY_EGO_WIDEN(__FILE__),__LINE__,L"建立前置材料父任务",L"正式服务根父域或D/T关联发生未知工程异常，保留正式事实");}
 }
+新任务来话模式结果 新_任务类::筹办来话模式段(const 新任务来话模式请求& q,std::stop_token stop) const {
+    using R=新前置语言读取状态;
+    新任务来话模式结果 out{q};
+    try {
+        if(stop.stop_requested())return {q,{R::停止取消}};
+        const 新前置语言输入读取接口* reader=nullptr;
+        const auto 核父域=[&]{
+            const auto t=读取任务信息(q.父任务节点,特征服务_);
+            return t&&t->需求节点==q.父需求节点&&是前置语言材料父任务(q.父任务节点)
+                &&自我服务结算配置_&&q.输入.定位.自我存在节点==自我服务结算配置_->自我存在节点;
+        };
+        {
+            std::lock_guard 锁(新任务互斥);
+            reader=前置语言读取_;
+            if(!reader)throw std::logic_error("missing inbound reader");
+            if(!核父域())return out;
+        }
+        auto r=reader->读取来话模式段(q.输入,stop);
+        if(stop.stop_requested())return {q,{R::停止取消}};
+        {
+            std::lock_guard 锁(新任务互斥);
+            if(前置语言读取_!=reader||!核父域())return {q,{R::前提已变化}};
+        }
+        if((r.状态==R::已读取)!=bool(r.材料)||(!r.材料&&r.后续))
+            throw std::logic_error("invalid inbound work material");
+        out.读回=std::move(r);
+    }catch(const std::bad_alloc&){out.读回={R::资源失败};}
+    catch(const std::length_error&){out.读回={R::资源失败};}
+    return out;
+}
+
 新任务前置语言输入结果 新_任务类::筹办前置语言输入材料(const 新任务前置语言输入请求& q,std::stop_token stop) const {
     using R=新前置语言读取状态;
     新任务前置语言输入结果 out{q};

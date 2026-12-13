@@ -436,6 +436,10 @@ enum class 新表达任务推进结果 : std::uint8_t { 本次推进结束, 保�
 
 class 新_任务管理线程类 final {
 public:
+    新前置语言筹办接收结果 提交来话模式段(const 新任务来话模式请求&) noexcept;
+    std::optional<新任务工作处理结果> 读取来话模式段结果(const 新任务工作请求&) const noexcept;
+    新任务工作操作状态 确认来话模式段已读回(const 新任务工作请求&) noexcept;
+    新任务工作操作状态 移交停止来话模式段(const 新任务工作请求&) noexcept;
     新前置语言筹办接收结果 提交前置语言输入筹办(const 新任务前置语言输入请求&) noexcept;
     std::optional<新任务工作处理结果> 读取前置语言输入筹办结果(const 新任务工作请求&) const noexcept;
     新任务工作操作状态 确认前置语言输入筹办已读回(const 新任务工作请求&) noexcept;

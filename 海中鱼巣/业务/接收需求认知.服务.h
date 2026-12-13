@@ -180,6 +180,10 @@ public:
     bool 装配可信词头来源(std::shared_ptr<const 离线词典数据源>);
     接收认知语境接纳状态 登记会话语境(const 接收需求认知会话语境&);
     void 封存会话(std::string_view) noexcept;
+    新来话模式段结果 读取来话模式段(const 新来话模式段&,std::stop_token) const override;
+    std::optional<接收需求认知观察> 分段推进一次(std::stop_token,std::optional<新来话模式段>& 待派);
+    void 接收来话模式段(const 新来话模式段&, const 新来话模式段结果&);
+    bool 核准待派来话段(const 新来话模式段&) const;
     std::optional<接收需求认知观察> 推进一次(std::stop_token);
     场景后答现实目标结果 读取场景后答现实目标(
         稳定编码 原条目, 稳定编码 答复, std::stop_token) const;
@@ -212,6 +216,7 @@ public:
     // ASK-READ-SCENE v0.4 §3.3 第4项：说话者取自我的交互者特征当前值；须在首次推进前由装配设置一次。
     void 设置交互者特征类型(稳定编码) noexcept;
 private:
+    std::optional<接收需求认知观察> 推进内部(std::stop_token,std::optional<新来话模式段>* 待派);
     struct 实现;
     std::unique_ptr<实现> 实现_;
 };

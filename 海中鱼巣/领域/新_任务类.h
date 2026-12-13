@@ -41,6 +41,16 @@ struct 新任务词条特征落实结果 final {
     std::vector<新词典学习缺口> 缺口组;
 };
 
+struct 新任务来话模式请求 final {
+    新来话模式段 输入;
+    稳定编码 父需求节点, 父任务节点;
+    friend bool operator==(const 新任务来话模式请求&,const 新任务来话模式请求&)=default;
+};
+struct 新任务来话模式结果 final {
+    新任务来话模式请求 原请求;
+    新来话模式段结果 读回;
+    friend bool operator==(const 新任务来话模式结果&,const 新任务来话模式结果&)=default;
+};
 struct 新任务前置语言输入请求 final {
     新前置语言输入定位 输入;
     稳定编码 父需求节点,父任务节点;
@@ -1777,6 +1787,7 @@ public:
     新任务治理承接结果 建立前置语言材料父任务(稳定编码 输入自我存在,稳定编码 服务根D) noexcept;
     // 只判断前置语言读取的父域资格，不把同一T限制为排他的材料任务。
     bool 是前置语言材料父任务(稳定编码 T) const noexcept;
+    新任务来话模式结果 筹办来话模式段(const 新任务来话模式请求&,std::stop_token) const;
     新任务前置语言输入结果 筹办前置语言输入材料(const 新任务前置语言输入请求&,std::stop_token) const;
     新任务治理承接结果 承接前置有效分界子需求(
         const 新任务前置语言输入结果&,稳定编码,std::stop_token) noexcept;
