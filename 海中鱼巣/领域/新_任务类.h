@@ -2535,7 +2535,8 @@ private:
         bool = false, bool = false) const;
     新任务本次场景核验批 准备本次场景核验批(稳定编码,
         std::optional<稳定编码>,const 新任务本能采用材料*,bool,bool,
-        const std::shared_ptr<新方法内容核验上下文>&,bool 仅查找目标 = false) const;
+        const std::shared_ptr<新方法内容核验上下文>&,bool 仅查找目标 = false,
+        bool 调度投影 = false) const;
     void 读取本次场景核验批(新任务本次场景核验批&, bool 复核新增成员筹办资格 = true) const;
     void 读取新增成员目标组(新任务本次场景核验批&,const std::vector<稳定编码>&) const;
     void 读取冲突候选目标组(新任务本次场景核验批&) const;
@@ -2584,7 +2585,7 @@ private:
     复合提议读取 读取当前复合目标提议(
         稳定编码, bool 完整源 = false, 新任务服务集读据* = nullptr) const noexcept;
     新主动目标栏同窗读回 读取主动目标栏同窗内部(稳定编码 补问任务,
-        std::optional<新任务复合分解状态>& 已核必要性) const;
+        std::optional<新任务复合分解状态>& 已核必要性, 新任务本次场景核验批* 本批 = nullptr) const;
     新任务复合分解状态 复核复合子目标当前必要性(
         const 新需求信息&, 新_需求类::引用内容提议读取* 父读据, 新任务服务集读据* = nullptr) const;
     // R114（5260 §5.2第7项）：父任务筹办中按补问需求答案写入被认知需求。
