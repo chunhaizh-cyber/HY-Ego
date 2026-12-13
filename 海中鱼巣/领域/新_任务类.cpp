@@ -7948,7 +7948,8 @@ bool 新_任务类::需求属于任务服务需求集(稳定编码 T, 稳定编�
 }
 
 特征任务成员读取结果 新_任务类::读取任务所属需求内部(
-    稳定编码 任务节点, std::vector<基础联合节点快照>* 保护) const noexcept {
+    稳定编码 任务节点, std::vector<基础联合节点快照>* 保护, bool* 前提变化) const noexcept {
+    if (前提变化) *前提变化 = false;
     // schema在启动阶段冻结。反向调用不得取得任务锁，也不读取Vt的可变状态。
     try {
         if (!结构已初始化()) return {};
@@ -7994,6 +7995,10 @@ bool 新_任务类::需求属于任务服务需求集(稳定编码 T, 稳定编�
             return 失败(基础结构操作状态::内部不一致);
         const auto 需求身份 = 保护 ? 需求服务_.读取需求节点引用身份(*需求) : 特征需求引用读取结果{};
         const auto 身份 = 保护 ? 需求身份.状态 : 验证正式需求(*需求);
+        if (前提变化 && 身份 == 特征概念规则状态::前提已变化) {
+            *前提变化 = true;
+            return {};
+        }
         if (身份 != 特征概念规则状态::已完成)
             return {身份 == 特征概念规则状态::资源失败 ? 特征任务成员读取状态::资源失败
                 : 特征任务成员读取状态::结构不一致, {}};
@@ -12138,11 +12143,32 @@ std::optional<新任务治理承接结果> 新_任务类::尝试取得来话父�
 }
 
 std::optional<bool> 新_任务类::尝试核来话父域(const 新任务来话模式请求& q) const {
-    std::unique_lock 锁(新任务互斥,std::try_to_lock);
-    if(!锁.owns_lock())return std::nullopt;
-    if(!是前置语言材料父任务(q.父任务节点))return false;
-    const auto t=读取任务信息(q.父任务节点,特征服务_);
-    if(!t||t->需求节点!=q.父需求节点)throw std::logic_error("material parent request inconsistent");
+    // 交接只需固定当前归属，不读取调度状态。首次取得和 worker 两次完整核验仍在任务锁内。
+    using T = 特征任务成员读取状态;
+    using D = 新_需求类::来源准备治理读取状态;
+    std::vector<基础联合节点快照> 保护;
+    bool 变化 = false;
+    const auto t = 读取任务所属需求内部(q.父任务节点, &保护, &变化);
+    if (变化) return std::nullopt;
+    if (t.状态 == T::资源失败) throw std::bad_alloc{};
+    if (t.状态 == T::节点不存在) return false;
+    if (t.状态 != T::已读取 || !t.需求节点 || 保护.empty())
+        throw std::logic_error("inbound task membership unavailable");
+    if (t.需求节点 != q.父需求节点) throw std::logic_error("material parent request inconsistent");
+    auto 批 = 需求服务_.读取来源准备单需求治理保护(q.父需求节点, {});
+    const auto& r = std::get<新_需求类::来源准备单需求治理保护结果>(批);
+    if (r.状态 == D::前提已变化) return std::nullopt;
+    if (r.状态 == D::资源失败) throw std::bad_alloc{};
+    if (r.状态 != D::已读取 || !r.信息 || r.完整保护.empty())
+        throw std::logic_error("inbound root demand unavailable");
+    const auto& d = *r.信息;
+    if (d.根角色 != 新需求根角色::服务) return false;
+    const auto self = q.输入.定位.自我存在节点;
+    if (d.节点 != q.父需求节点 || d.父需求节点 || !d.完整目标 || d.执行域 != 新需求执行域::自我执行
+        || d.需求主体存在节点 != self || d.完整目标->目标存在节点 != self
+        || 需求服务_.查询根需求(新需求根角色::服务) != d.节点)
+        throw std::logic_error("inbound service root identity changed");
+    if (!合并需求结果保护(保护, r.完整保护) || !核同因果节点保护(保护)) return std::nullopt;
     return true;
 }
 
@@ -12158,7 +12184,7 @@ std::optional<bool> 新_任务类::尝试核来话父域(const 新任务来话�
                 &&自我服务结算配置_&&q.输入.定位.自我存在节点==自我服务结算配置_->自我存在节点;
         };
         {
-            std::lock_guard 锁(新任务互斥);
+            auto 锁=获取因果读取任务锁(stop);
             reader=前置语言读取_;
             if(!reader)throw std::logic_error("missing inbound reader");
             if(!核父域())return out;
@@ -12166,13 +12192,14 @@ std::optional<bool> 新_任务类::尝试核来话父域(const 新任务来话�
         auto r=reader->读取来话模式段(q.输入,stop);
         if(stop.stop_requested())return {q,{R::停止取消}};
         {
-            std::lock_guard 锁(新任务互斥);
+            auto 锁=获取因果读取任务锁(stop);
             if(前置语言读取_!=reader||!核父域())return {q,{R::前提已变化}};
         }
         if((r.状态==R::已读取)!=bool(r.材料)||(!r.材料&&r.后续))
             throw std::logic_error("invalid inbound work material");
         out.读回=std::move(r);
-    }catch(const std::bad_alloc&){out.读回={R::资源失败};}
+    }catch(const 因果读取停止信号&){out.读回={R::停止取消};}
+    catch(const std::bad_alloc&){out.读回={R::资源失败};}
     catch(const std::length_error&){out.读回={R::资源失败};}
     return out;
 }
