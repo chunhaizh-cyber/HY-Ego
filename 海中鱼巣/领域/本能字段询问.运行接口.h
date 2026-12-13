@@ -133,11 +133,27 @@ struct 新补问同窗副本读回 final {
     std::shared_ptr<const std::atomic<std::uint64_t>> 关注版本;
     std::uint64_t 读到版本 = 0;
 };
+// 主动取得的需求没有首次来话。身份消息只证明本窗登记，不是需求来源。
+struct 新主动登记同窗读回 final {
+    新补问同窗副本读回 同窗;
+    稳定编码 身份消息{}, 原角色{}, 身份采用{}, 登记动作{}, 登记状态{};
+};
+enum class 新主动目标栏取材状态 : std::uint8_t {
+    不适用, 原事项未取得, 同窗未取得, 前提已变化, 结构依赖未就绪, 已读取
+};
+struct 新主动目标栏同窗读回 final {
+    新主动目标栏取材状态 状态 = 新主动目标栏取材状态::不适用;
+    稳定编码 补问任务{}, 补问需求{}, 字段{}, 内容父任务{}, 内容父需求{};
+    稳定编码 取得任务{}, 取得需求{}, 出生记录{}, 被问需求{}, 服务对象{}, 服务特征{};
+    std::optional<新主动登记同窗读回> 来源;
+    std::vector<基础联合节点快照> 完整保护;
+};
 class 新字段询问登记端口 {
 public:
     virtual ~新字段询问登记端口()=default;
     virtual std::optional<新字段询问登记配置> 读取登记材料() const noexcept=0;
     virtual 新补问同窗副本读回 读取补问同窗副本(稳定编码 原接收消息) const=0;
+    virtual 新主动登记同窗读回 读取主动登记同窗(稳定编码 自我, 稳定编码 服务对象, 稳定编码 登记状态) const=0;
     virtual 新方法建立结果 确保方法登记(const 新方法知识建立请求&) noexcept=0;
     // 独立键 builtin.demand.info.ask.v1；与 确保方法登记(field.ask) 并存，非别名。
     virtual 新方法建立结果 确保需求信息询问方法登记(const 新方法知识建立请求&) noexcept=0;
