@@ -387,6 +387,14 @@ private:
         const std::vector<新方法条件结果定义>& 新配对定义组,新方法知识来源种类 来源,
         const 执行结构读取结果* 学习基线 = nullptr) noexcept;
     friend class 新_任务类;
+    // 仅供一次全量调度在方法锁内复核未命中。保留全部成员，包括停用方法和副本。
+    struct 调度方法头 final {
+        稳定编码 方法, 头;
+        std::vector<稳定编码> 特征类型;
+    };
+    using 调度方法头组 = std::vector<调度方法头>;
+    bool 复核调度未命中已加锁(const 调度方法头组&, const std::vector<稳定编码>&, 稳定编码) const;
+    新方法候选结果 查询候选方法内部(const 新方法候选查询&, 调度方法头组*) const noexcept;
     // 仅标记本次私有准备是否已经完整交付，不作为长期业务状态。
     struct 方法虚拟存在准备 final {
         新方法虚拟存在读回 信息;

@@ -2286,6 +2286,9 @@ public:
 
 private:
     friend class 新_需求类;
+    struct 任务对应根需求 final { 稳定编码 服务{}, 安全{}; };
+    新需求任务对应可停止结果 读取需求列表任务对应内部(
+        std::stop_token, 任务对应根需求*) const noexcept;
     新需求新增成员基准结果 读取新增成员目标基准内部(稳定编码,稳定编码,
         新_需求类::提议源收集批*) const noexcept;
     新需求新增成员判定结果 判定新增成员来源内部(const 新需求完整目标&,
@@ -2418,9 +2421,11 @@ private:
         const 新任务需求准备保护批&) const;
     新结算因果候选可停止结果 读取结算因果候选事实已加锁(稳定编码,
         const 新先天因果信息&,std::stop_token,const 新任务需求准备保护批&) const;
+    enum class 因果取材范围 { 完整请求, 仅核恢复前父目标与基准 };
     新因果筹办请求 构造因果筹办请求(稳定编码, 稳定编码 本次需求D,
         const std::optional<新先天因果信息>&, const std::vector<新因果任务等待边>&, std::stop_token 停止,
-        std::vector<基础联合节点快照>* 完整保护输出=nullptr) const;
+        std::vector<基础联合节点快照>* 完整保护输出=nullptr,
+        因果取材范围 范围=因果取材范围::完整请求) const;
     std::optional<新因果派生源上下文> 构造因果派生源上下文(const 新需求信息&, std::stop_token 停止 = {},
         std::vector<基础联合节点快照>* 完整保护输出=nullptr,
         新来源前驱当前集合材料* 当前集合输出=nullptr) const;
@@ -2511,7 +2516,7 @@ private:
     bool 任务治理场景组织已就绪_ = false;
     新任务调度材料项 读取任务调度项已加锁(
         稳定编码 任务节点, bool& 资源失败,
-        const 新任务本次场景核验批&) const;
+        const 新任务本次场景核验批&, 新_方法类::调度方法头组* 同轮头 = nullptr) const;
     新任务调度材料项 业务材料未形成调度项已加锁(const 新任务本次场景核验批&) const;
     新_方法类::新方法实例交付状态 切换学习方法实例(
         稳定编码 任务节点, 稳定编码 旧根, 稳定编码 新根) noexcept;
