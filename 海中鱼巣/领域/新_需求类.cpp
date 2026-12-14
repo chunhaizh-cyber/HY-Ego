@@ -9974,6 +9974,22 @@ void 新_需求类::完成需求特征迁移核心(const 新需求特征迁移�
     }
 }
 
+std::vector<稳定编码> 新_需求类::从父需求保护读取直接子项(稳定编码 P, const 基础联合节点快照& 父) {
+    const auto& 字段=父.结构.字段组;
+    const auto 类型=std::ranges::find(字段,节点类型字段,&基础字段关系::字段节点);
+    if (!有效(P) || 父.结构.节点.编码!=P || 类型==字段.end()
+        || std::ranges::count(字段,节点类型字段,&基础字段关系::字段节点)!=1
+        || 类型->内容!=基础字段内容{需求节点类型})
+        throw std::logic_error("invalid protected parent demand");
+    std::set<稳定编码> 直接;
+    for (const auto& 边:父.出向外部关系组) {
+        if (边.类型!=基础外部关系类型::父子 || 边.角色或顺序!=需求父子关系角色) continue;
+        if (边.源节点!=P || !有效(边.目标节点) || 边.目标节点==P || !直接.insert(边.目标节点).second)
+            throw std::logic_error("invalid protected demand edge");
+    }
+    return {直接.begin(),直接.end()};
+}
+
 std::vector<稳定编码> 新_需求类::查询直接子需求(
     稳定编码 需求节点) const noexcept {
     try {

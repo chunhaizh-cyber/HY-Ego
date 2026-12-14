@@ -66,6 +66,13 @@ struct 新字段表达需求发布结果 final {
     std::optional<稳定编码> 表达需求;
 };
 
+// 仅调用期。两条单栏需求仍有独立身份，表达只登记实际触发者。
+struct 新主动双栏定位 final {
+    稳定编码 内容父任务{}, 内容父需求{}, 被问需求{}, 需求主体{};
+    稳定编码 存在补问{}, 存在字段{}, 类型补问{}, 类型字段{};
+    friend bool operator==(const 新主动双栏定位&,const 新主动双栏定位&)=default;
+};
+
 struct 新字段表达任务交接 final {
     稳定编码 表达需求, 表达任务;
     friend bool operator==(const 新字段表达任务交接&,const 新字段表达任务交接&)=default;

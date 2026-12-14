@@ -1,6 +1,7 @@
 ﻿#include "新_任务管理线程类.h"
 #include "../领域/新_本能函数集.h"
 #include "../领域/新_本能函数管理类.h"
+#include "../领域/本能字段询问.运行接口.h"
 #include "../领域/新_方法类.h"
 #include "../业务/新_世界树类.h"
 #include "../核心/日志系统.h"
@@ -623,9 +624,11 @@ struct 新_任务管理线程类::实现 final {
         稳定编码 表达需求;
         std::optional<std::chrono::steady_clock::time_point> 下次读取;
         std::optional<稳定编码> 接收窗{};
+        std::optional<稳定编码> 双栏表达任务{};
     };
     // Q -> 原任务与正式表达需求。没有读取时点时由原 Q 的通知唤醒。
     std::map<稳定编码,表达补问等待> 等待表达补问答案;
+    std::map<std::uint64_t,稳定编码> 同事项暂停询问;
     // W0是完整只读快照，不授予执行许可；接受新工作后移出本轮就绪集合。
     std::map<std::uint64_t, 新任务调度材料项> 调度材料;
     bool 已有完整调度材料 = false, 调度待触发 = true;
@@ -1693,6 +1696,7 @@ struct 新_任务管理线程类::实现 final {
 
     void 终结待办(新任务承接处理状态 状态) noexcept {
         待推进表达任务.clear();
+        同事项暂停询问.clear();
         for (const auto& 项 : 活动) {
             try { 项->承诺.set_value({项->消息, 状态, std::nullopt}); }
             catch (...) {}
@@ -2206,6 +2210,56 @@ struct 新_任务管理线程类::实现 final {
     }
 
     // 只消费完整W0。所有可能分配失败的副本先构造，最后在邮箱锁内交换。
+    void 恢复主动双栏交接(稳定编码 T,稳定编码 Q) {
+        using S=新主动双栏交付状态;
+        const auto 可处理=[&] {
+            const auto i=调度材料.find(T.值);
+            return !停止 && !已完成 && !停止源.stop_requested() && i!=调度材料.end()
+                && i->second.定位.需求节点==Q && i->second.定位.任务状态==新任务状态::待查找方法
+                && !任务有执行保护已加锁(T.值) && !待反馈任务.contains(T.值)
+                && !等待复核占用.contains(T.值) && !等待表达补问答案.contains(Q);
+        };
+        {
+            std::lock_guard 锁(互斥);
+            if (!可处理()) return;
+        }
+        const auto t=任务服务->获取任务(T);
+        if (!t || t->需求节点!=Q || t->当前状态!=新任务状态::待查找方法) return;
+        const auto r=任务服务->读取主动双栏交付(T,{});
+        if (r.状态==S::前提已变化 || 停止源.stop_requested()) return;
+        if (r.状态!=S::本问已冻结) {
+            std::lock_guard 锁(互斥);
+            if (!可处理()) return;
+            if (r.状态==S::同事项已有问) 同事项暂停询问.insert_or_assign(T.值,Q);
+            else 同事项暂停询问.erase(T.值);
+            return;
+        }
+        if (r.冻结触发!=Q || !外设窗口读取) throw std::logic_error("invalid recovered expression handoff");
+        const auto 建立=任务服务->建立或取得表达任务(r.表达需求);
+        using O=新任务操作状态;
+        if (建立.状态==O::资源失败) throw std::bad_alloc{};
+        if ((建立.状态!=O::已建立 && 建立.状态!=O::已复用) || !建立.任务节点) return;
+        const auto TE=*建立.任务节点;
+        新任务调度材料项 项;
+        项.任务=任务服务->获取任务(TE);
+        if (!项.任务 || 项.任务->表达需求节点!=r.表达需求 || 任务服务->查询表达需求任务(r.表达需求)!=TE)
+            throw std::logic_error("recovered expression task mismatch");
+        const auto 窗=外设窗口读取(项);
+        if (窗!=r.原窗 || 任务服务->获取任务(T)!=t || 停止源.stop_requested()) return;
+        const auto 状态=项.任务->当前状态;
+        if (状态==新任务状态::已取消 || 状态==新任务状态::已失败 || 状态==新任务状态::放弃结算) return;
+        std::lock_guard 锁(互斥);
+        if (!可处理()) return;
+        // 仅插入缺失事件，不得改动输出等待的时点或覆盖并发通知。
+        if (状态!=新任务状态::已完成 && 状态!=新任务状态::已结算
+            && std::ranges::find(待推进表达任务,TE,&表达任务事件::任务)==待推进表达任务.end())
+            待推进表达任务.push_back({TE,{}});
+        同事项暂停询问.erase(T.值);
+        筹办阻塞任务.insert(T.值);
+        等待表达补问答案.try_emplace(Q,表达补问等待{T,r.表达需求,std::chrono::steady_clock::time_point::min(),窗,TE});
+        变化.notify_all();
+    }
+
     void 处理调度扫描结果(const 工作占用& 占用) noexcept {
         try {
             const auto& 返回 = 占用.结果.get();
@@ -2217,11 +2271,13 @@ struct 新_任务管理线程类::实现 final {
                 return;
             }
             std::map<std::uint64_t, 新任务调度材料项> 新材料;
+            std::vector<std::pair<稳定编码,稳定编码>> 交接提示;
             decltype(筹办外设监听) 新监听;
             std::vector<稳定编码> 异常任务;
             const bool 已读取 = 返回.状态 == 新任务工作处理状态::调度材料已返回
                 && 返回.调度材料->状态 == 新任务调度读取状态::已读取;
             if (已读取) {
+                交接提示.reserve(返回.调度材料->项组.size());
                 for (const auto& 项 : 返回.调度材料->项组) {
                     if (!有效(项.定位.任务节点)
                         || !新材料.emplace(项.定位.任务节点.值, 项).second) {
@@ -2411,6 +2467,33 @@ struct 新_任务管理线程类::实现 final {
                 }
                 筹办外设监听.swap(新监听);
                 调度材料.swap(新材料);
+                // 只清理由已接受调度批明确证明撤销或终结的双栏等待，缺项不视作取消。
+                std::erase_if(等待表达补问答案,[&](const auto& x) {
+                    if (!x.second.双栏表达任务) return false;
+                    const auto i=调度材料.find(x.second.任务.值);
+                    if (i==调度材料.end() || i->second.定位.需求节点!=x.first) return false;
+                    const auto 状态=i->second.定位.任务状态;
+                    if (状态!=新任务状态::已取消 && 状态!=新任务状态::已失败 && 状态!=新任务状态::已结算
+                        && 状态!=新任务状态::已完成 && 状态!=新任务状态::放弃结算
+                        && 状态!=新任务状态::未执行但目标已满足) return false;
+                    筹办阻塞任务.erase(i->first);
+                    return true;
+                });
+                std::erase_if(同事项暂停询问,[&](const auto& x) {
+                    const auto i=调度材料.find(x.first);
+                    return i==调度材料.end() || i->second.定位.需求节点!=x.second
+                        || i->second.定位.任务状态!=新任务状态::待查找方法
+                        || !i->second.需求 || i->second.需求->补问答案;
+                });
+                for (const auto& [值,项]:调度材料) {
+                    if (!项.需求 || !项.任务 || !项.需求->复合来源 || 项.需求->补问答案
+                        || 项.定位.任务状态!=新任务状态::待查找方法 || !项.定位.完整()
+                        || 项.状态==新任务调度项状态::结构不一致 || 项.状态==新任务调度项状态::旧执行待结果
+                        || 项.状态==新任务调度项状态::仅材料治理 || 任务有执行保护已加锁(值)
+                        || 等待表达补问答案.contains(项.定位.需求节点)) continue;
+                    const auto& z=项.需求->目标.引用内容定位;
+                    if (z && z->正式内容路径.size()==1) 交接提示.emplace_back(项.定位.任务节点,项.定位.需求节点);
+                }
                 上次等待材料.swap(新上次);
                 等待复核组.swap(新记录);
                 等待复核占用.swap(新占用);
@@ -2445,9 +2528,10 @@ struct 新_任务管理线程类::实现 final {
                 } catch (...) {} // 诊断不能改变已ack工作或调度资格。
             }
             变化.notify_all();
+            锁.unlock();
+            for (const auto& [T,Q]:交接提示) 恢复主动双栏交接(T,Q);
 #ifdef HY_EGO_DEBUG_LOG_TASK_SCHEDULING
             // 只投影已返回材料；不持邮箱/业务锁写日志，不追加领域查询。
-            锁.unlock();
             if (返回.调度材料) {
                 try {
                     static thread_local std::wstring 上次调度诊断;
@@ -2953,6 +3037,7 @@ struct 新_任务管理线程类::实现 final {
                         if (停止 || 已完成 || 贡献占用任务已加锁(任务节点.值) || 阻塞任务.contains(任务节点.值)
                             || 有服务结算来源待处理已加锁(任务节点.值)
                             || 筹办阻塞任务.contains(任务节点.值)
+                            || (同事项暂停询问.contains(任务节点.值) && 同事项暂停询问.at(任务节点.值)==定位.需求节点)
                             || 等待复核占用.contains(任务节点.值)
                             || 筹办延后重入.contains(任务节点.值)
                             || std::any_of(活动工作.begin(), 活动工作.end(),
@@ -3017,6 +3102,7 @@ struct 新_任务管理线程类::实现 final {
                             if (旧 != 就绪.end() && !等待复核占用.contains(旧->任务节点.值)
                                 && !有服务结算来源待处理已加锁(旧->任务节点.值)
                                 && !筹办阻塞任务.contains(旧->任务节点.值)
+                                && (!同事项暂停询问.contains(旧->任务节点.值) || 同事项暂停询问.at(旧->任务节点.值)!=旧->需求节点)
                                 && !阻塞任务.contains(旧->任务节点.值)) {
                                 派发诊断(任务节点.值, L"让位待派=" << 待派筹办工作->任务节点.值 << L" 种类=" << static_cast<int>(工作种类));
                                 continue;
@@ -3447,6 +3533,7 @@ struct 新_任务管理线程类::实现 final {
         bool 补问已组织等待成文 = false;
         bool 补问已交表达任务 = false;
         std::optional<稳定编码> 待唤起表达任务, 原补问需求, 原表达需求, 原补问窗;
+        std::optional<稳定编码> 双栏表达任务;
         try {
             处理.原工作 = 占用.请求;
             处理.工作结果 = 占用.结果.get();
@@ -3600,6 +3687,13 @@ struct 新_任务管理线程类::实现 final {
                                     待唤起表达任务 = 交接.表达任务;
                                     原补问需求 = 当前任务->需求节点;
                                     原表达需求 = 交接.表达需求;
+                                    if (r.字段询问->已读取字段
+                                        && (r.字段询问->已读取字段->种类==正式内容值种类::存在引用
+                                            || r.字段询问->已读取字段->种类==正式内容值种类::概念引用)) {
+                                        const auto 读=任务服务->读取主动双栏交付(当前任务->节点,{});
+                                        if (读.状态==新主动双栏交付状态::本问已冻结 && 读.表达需求==交接.表达需求)
+                                            双栏表达任务=交接.表达任务;
+                                    }
                                     if (外设窗口读取) {
                                         新任务调度材料项 项;
                                         项.任务 = 表达任务;
@@ -3765,7 +3859,7 @@ struct 新_任务管理线程类::实现 final {
                     if (零动作已回筹办 && 原补问需求 && 原表达需求) {
                         等待表达补问答案.insert_or_assign(*原补问需求,
                             表达补问等待{占用.请求.任务节点,*原表达需求,
-                                std::chrono::steady_clock::time_point::min(), 原补问窗});
+                                std::chrono::steady_clock::time_point::min(), 原补问窗, 双栏表达任务});
                     }
                     for (const auto& w : 活动工作)
                         if (w.请求.种类 == 新任务工作种类::读取任务调度材料)
