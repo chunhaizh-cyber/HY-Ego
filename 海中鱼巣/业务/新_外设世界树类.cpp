@@ -2539,15 +2539,25 @@ std::vector<新外设消息信息> 新_外设世界树类::读取当前消息(
     }
 }
 
+namespace {
+稳定编码 读取输出队列材料节点(
+    const 新_特征类& 特征服务, const 新外设对话框定位& 定位) {
+    if (!定位.输出队列特征)
+        throw std::runtime_error("peripheral output queue location invalid");
+    const auto 特征 = 特征服务.获取特征(*定位.输出队列特征);
+    const auto* 材料节点 = 特征 && 特征->当前值
+        ? std::get_if<稳定编码>(&*特征->当前值) : nullptr;
+    if (!材料节点 || !有效(*材料节点))
+        throw std::runtime_error("peripheral output queue current material unavailable");
+    return *材料节点;
+}
+}
+
 std::vector<新外设消息信息> 新_外设世界树类::读取输出队列成员(
     const 新外设对话框定位& 定位) const {
     if (!定位.输出队列特征 || 读取窗口定位(定位.场景节点) != 定位)
         throw std::runtime_error("peripheral output queue location invalid");
-    const auto 特征 = 服务_.特征服务.获取特征(*定位.输出队列特征);
-    const auto* 材料节点 = 特征 && 特征->当前值
-        ? std::get_if<稳定编码>(&*特征->当前值) : nullptr;
-    if (!材料节点) throw std::runtime_error("peripheral output queue current material unavailable");
-    return 读取输出队列材料成员(定位, *材料节点);
+    return 读取输出队列材料成员(定位, 读取输出队列材料节点(服务_.特征服务, 定位));
 }
 
 std::vector<新外设消息信息> 新_外设世界树类::读取输出队列材料成员(
@@ -2964,9 +2974,12 @@ std::vector<新外设消息信息> 新_外设世界树类::读取输出队列材
         if (!有效(外设根)) return {新外设输出队列状态::未初始化, {}};
         if (!场景_.是场景节点(定位.场景节点))
             return {新外设输出队列状态::来源不存在, {}};
-        if (读取窗口定位(定位.场景节点) != 定位)
+        const auto 当前 = 读取窗口定位(定位.场景节点);
+        if (当前 != 定位)
             return {新外设输出队列状态::目标不符, {}};
-        auto 成员 = 读取输出队列成员(定位);
+        // 同一把外设锁内复用刚核过的定位，非空出列仍由更新输出队列重新核对。
+        const auto 材料节点 = 读取输出队列材料节点(服务_.特征服务, 当前);
+        auto 成员 = 读取输出队列材料成员(当前, 材料节点);
         if (成员.empty()) return {新外设输出队列状态::队列为空, {}};
         auto 消息 = std::move(成员.front());
         成员.erase(成员.begin());
@@ -2974,6 +2987,9 @@ std::vector<新外设消息信息> 新_外设世界树类::读取输出队列材
         锁.unlock();
         投递交互变化(新外设通知类型::输出队列变化, 定位);
         return {新外设输出队列状态::已领取, std::move(消息)};
+    } catch (const std::exception& 异常) {
+        工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"领取外设输出队首",
+            L"正式输出队列出列或读回失败，保留已发生事实，不伪称空队列。", 异常.what());
     } catch (...) {
         工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"领取外设输出队首",
             L"正式输出队列出列或读回失败，保留已发生事实，不伪称空队列。");
