@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <limits>
 #include <map>
+#include <memory>
 #include <set>
 #include <stdexcept>
 #ifdef HY_EGO_DEBUG_LOG_SIMULATION_PROGRESS
@@ -636,6 +637,8 @@ std::vector<新先天因果信息> 因果任务筹办服务::读取先天结果�
         std::sort(投影分支组.begin(),投影分支组.end(),[](const auto& 左,const auto& 右){
             return 左.正式定义.唯一结果.变化<右.正式定义.唯一结果.变化;
         });
+        // 各候选、各阶段读取同一组完整保护。路径自身仍保留原值用于末尾核同及后续复核。
+        const auto 条件保护=std::make_shared<const std::vector<基础联合节点快照>>(结果.完整保护);
         for(const auto* 材料:候选) {
             const auto D=材料 ? std::optional{材料->D} : 固定D;
             const auto Ds=材料&&材料->同源自我需求 ? std::optional{材料->同源自我需求->节点} : std::nullopt;
@@ -661,7 +664,7 @@ std::vector<新先天因果信息> 因果任务筹办服务::读取先天结果�
             };
             const auto 求条件=[&](const 新来源前驱条件& 项,
                 const std::vector<新来源前驱角色绑定>& 输入)->新来源前驱条件读回 {
-                新来源前驱条件读回 回;回.正式条件=项;回.完整保护=结果.完整保护;
+                新来源前驱条件读回 回;回.正式条件=项;回.完整保护=条件保护;
                 bool 缺角色=false;
                 for(const auto 谁:项.角色组) {
                     const auto 位=std::find_if(输入.begin(),输入.end(),[&](const auto& 值){return 值.角色==谁;});
@@ -774,7 +777,7 @@ std::vector<新先天因果信息> 因果任务筹办服务::读取先天结果�
                     {新来源前驱规则族::原投影,原投影.规则节点,阶段::动作前输入,新来源连接槽::投影对应项任务,投影条件->角色组.front()}});
                 路径.连接组.push_back(std::move(第二));
                 for(const auto& 定义:元回.链条件组) {
-                    新来源前驱链条件读回 回;回.正式条件=定义;回.完整保护=结果.完整保护;
+                    新来源前驱链条件读回 回;回.正式条件=定义;回.完整保护=条件保护;
                     for(const auto 谁:定义.角色组)回.参与角色.push_back(绑定(谁,阶段::动作前输入));
                     if(定义.种类==条件::主体需求引用) {
                         回.状态=!H||!材料 ? 状态::角色未绑定 : 材料->H当前需求特征引用本D ? 状态::满足 : 状态::尚未具备;

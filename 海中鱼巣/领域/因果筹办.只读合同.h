@@ -7,6 +7,7 @@
 #include "因果反向查询.数据.h"
 #include <cstddef>
 #include <cstdint>
+#include <memory>
 #include <optional>
 #include <string_view>
 #include <utility>
@@ -318,7 +319,8 @@ struct 新来源前驱条件读回 final {
     新来源前驱条件状态 状态{};
     std::vector<新来源前驱角色绑定> 参与角色;
     std::vector<稳定编码> 正式依据节点组;
-    std::vector<基础联合节点快照> 完整保护;
+    // 同次逆推的条件共用不可变快照，脱离路径单独复制后仍可读取。
+    std::shared_ptr<const std::vector<基础联合节点快照>> 完整保护;
     friend bool operator==(const 新来源前驱条件读回& a,const 新来源前驱条件读回& b) {
         return a.正式条件==b.正式条件&&a.状态==b.状态&&a.参与角色==b.参与角色
             &&a.正式依据节点组==b.正式依据节点组;
@@ -377,7 +379,7 @@ struct 新来源前驱链条件读回 final {
     新来源前驱条件状态 状态{};
     std::vector<新来源前驱角色绑定> 参与角色;
     std::vector<稳定编码> 正式依据节点组;
-    std::vector<基础联合节点快照> 完整保护;
+    std::shared_ptr<const std::vector<基础联合节点快照>> 完整保护;
     friend bool operator==(const 新来源前驱链条件读回& a,const 新来源前驱链条件读回& b) {
         return a.正式条件==b.正式条件&&a.状态==b.状态
             &&a.参与角色==b.参与角色&&a.正式依据节点组==b.正式依据节点组;
