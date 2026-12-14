@@ -457,45 +457,6 @@ void 登记枚举字段询问表达模式(新_语言类& 语言, 新_词类& 词
 }
 
 namespace {
-// 模板和实例均沿问根、需要、静态目标逐项取位。调用期间借用网内指称。
-struct 双栏位置 final {
-    std::int64_t 问,需要,目标;
-    const 新表达指称 *询问者,*受询者,*主体,*对象,*类型;
-};
-std::optional<双栏位置> 读双栏位置(const 新语言含义网& 网) {
-    if (网.顶层项组.size()!=1 || 网.顶层项组.front().表达用途!=新表达用途::疑问
-        || 网.内容项组.size()!=3) return {};
-    const auto 找=[&](std::int64_t id)->const 新含义内容项* {
-        const auto it=std::ranges::find(网.内容项组,id,&新含义内容项::编号);
-        return it!=网.内容项组.end() && it->角色映射.empty() ? &*it : nullptr;
-    };
-    const auto 态度=[&](std::int64_t id,新态度种类 种类)->const 新内容算子* {
-        const auto* 项=找(id);
-        const auto* p=项 ? std::get_if<新内容算子>(&项->内容) : nullptr;
-        return p && p->种类==新内容算子种类::态度 && p->态度种类==种类
-            && p->内容引用组.size()==1 && p->共享角色映射.empty() && !p->量化方式 && !p->数量值域
-            ? p : nullptr;
-    };
-    const auto 问号=网.顶层项组.front().内容引用;
-    const auto* 问=态度(问号,新态度种类::询问);
-    if (!问 || 问->确认范围!=新确认范围::填项内容 || 问->角色组.size()!=2) return {};
-    const auto A=std::ranges::find(问->角色组,"询问者",&新含义具名角色::名称);
-    const auto B=std::ranges::find(问->角色组,"受询者",&新含义具名角色::名称);
-    if (A==问->角色组.end() || B==问->角色组.end()) return {};
-    const auto 需号=问->内容引用组.front();
-    const auto* 需=态度(需号,新态度种类::需要);
-    if (!需 || 需->确认范围 || 需->角色组.size()!=1 || 需->角色组.front().名称!="持有者") return {};
-    const auto 目标号=需->内容引用组.front();
-    const auto* 项=找(目标号);
-    const auto* 目标=项 ? std::get_if<新静态含义单元>(&项->内容) : nullptr;
-    if (!目标 || 目标->时间 || 目标->范围) return {};
-    const auto* 谓项=std::get_if<新特征值谓项>(&目标->谓项);
-    const auto* 值=谓项 ? std::get_if<新表达指称>(&谓项->值) : nullptr;
-    if (!值 || !std::holds_alternative<新明确未知>(*值) || 谓项->统一关系) return {};
-    return 双栏位置{问号,需号,目标号,&A->指称,&B->指称,&需->角色组.front().指称,
-        &目标->主体,&谓项->特征类型};
-}
-
 bool 是双栏模式(const 新语言结构概念定义& d,const 新语言表达模式信息& m) {
     using K=新语言知识角色种类;
     using C=新语言知识角色类别;
@@ -528,25 +489,6 @@ bool 是双栏模式(const 新语言结构概念定义& d,const 新语言表达�
         && 核(p->类型,角色::特征类型,K::查询变量,C::正式特征类型);
 }
 } // namespace
-
-std::optional<双栏原问所求> 读取双栏原问所求(const 新语言含义网& 网) {
-    核验含义网结构(网);
-    const auto p=读双栏位置(网);
-    if (!p) return {};
-    const auto 存在=[](const 新表达指称* 指称) {
-        const auto* x=std::get_if<新绑定指称>(指称);
-        return x && x->类别==新指称类别::存在 ? x->节点 : 稳定编码{};
-    };
-    const auto A=存在(p->询问者),B=存在(p->受询者),H=存在(p->主体);
-    if (!有效(A) || !有效(B) || !有效(H) || A==B) return {};
-    const auto* X=std::get_if<新疑问代词实例>(p->对象);
-    const auto* Y=std::get_if<新疑问代词实例>(p->类型);
-    for (const auto* 问项 : {X,Y})
-        if (!问项 || 问项->询问内容!=p->问 || 问项->网内编号<0
-            || !有效(问项->待求类型概念) || 问项->类型取材步骤) return {};
-    if (X->网内编号==Y->网内编号) return {};
-    return 双栏原问所求{A,B,H,p->问,p->需要,p->目标,*X,*Y};
-}
 
 字段询问语言服务::字段询问语言服务(const 新_语言类& 语言,const 新_词类& 词,
     const 概念_名称关系类& 名称,const 概念_存在类& 存在概念,const 概念_特征类& 特征概念,

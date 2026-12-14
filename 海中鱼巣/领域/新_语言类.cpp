@@ -38,6 +38,59 @@
 
 namespace 海中鱼巣 {
 
+std::optional<双栏位置> 读双栏位置(const 新语言含义网& 网) {
+    if (网.顶层项组.size()!=1 || 网.顶层项组.front().表达用途!=新表达用途::疑问
+        || 网.内容项组.size()!=3) return {};
+    const auto 找=[&](std::int64_t id)->const 新含义内容项* {
+        const auto it=std::ranges::find(网.内容项组,id,&新含义内容项::编号);
+        return it!=网.内容项组.end() && it->角色映射.empty() ? &*it : nullptr;
+    };
+    const auto 态度=[&](std::int64_t id,新态度种类 种类)->const 新内容算子* {
+        const auto* 项=找(id);
+        const auto* p=项 ? std::get_if<新内容算子>(&项->内容) : nullptr;
+        return p && p->种类==新内容算子种类::态度 && p->态度种类==种类
+            && p->内容引用组.size()==1 && p->共享角色映射.empty() && !p->量化方式 && !p->数量值域
+            ? p : nullptr;
+    };
+    const auto 问号=网.顶层项组.front().内容引用;
+    const auto* 问=态度(问号,新态度种类::询问);
+    if (!问 || 问->确认范围!=新确认范围::填项内容 || 问->角色组.size()!=2) return {};
+    const auto A=std::ranges::find(问->角色组,"询问者",&新含义具名角色::名称);
+    const auto B=std::ranges::find(问->角色组,"受询者",&新含义具名角色::名称);
+    if (A==问->角色组.end() || B==问->角色组.end()) return {};
+    const auto 需号=问->内容引用组.front();
+    const auto* 需=态度(需号,新态度种类::需要);
+    if (!需 || 需->确认范围 || 需->角色组.size()!=1 || 需->角色组.front().名称!="持有者") return {};
+    const auto 目标号=需->内容引用组.front();
+    const auto* 项=找(目标号);
+    const auto* 目标=项 ? std::get_if<新静态含义单元>(&项->内容) : nullptr;
+    if (!目标 || 目标->时间 || 目标->范围) return {};
+    const auto* 谓项=std::get_if<新特征值谓项>(&目标->谓项);
+    const auto* 值=谓项 ? std::get_if<新表达指称>(&谓项->值) : nullptr;
+    if (!值 || !std::holds_alternative<新明确未知>(*值) || 谓项->统一关系) return {};
+    return 双栏位置{问号,需号,目标号,&A->指称,&B->指称,&需->角色组.front().指称,
+        &目标->主体,&谓项->特征类型};
+}
+
+std::optional<双栏原问所求> 读取双栏原问所求(const 新语言含义网& 网) {
+    核验含义网结构(网);
+    const auto p=读双栏位置(网);
+    if (!p) return {};
+    const auto 存在=[](const 新表达指称* 指称) {
+        const auto* x=std::get_if<新绑定指称>(指称);
+        return x && x->类别==新指称类别::存在 ? x->节点 : 稳定编码{};
+    };
+    const auto A=存在(p->询问者),B=存在(p->受询者),H=存在(p->主体);
+    if (!有效(A) || !有效(B) || !有效(H) || A==B) return {};
+    const auto* X=std::get_if<新疑问代词实例>(p->对象);
+    const auto* Y=std::get_if<新疑问代词实例>(p->类型);
+    for (const auto* 问项 : {X,Y})
+        if (!问项 || 问项->询问内容!=p->问 || 问项->网内编号<0
+            || !有效(问项->待求类型概念) || 问项->类型取材步骤) return {};
+    if (X->网内编号==Y->网内编号) return {};
+    return 双栏原问所求{A,B,H,p->问,p->需要,p->目标,*X,*Y};
+}
+
 稳定编码 自然语言组织根节点{};
 稳定编码 语言组织根节点{};
 
@@ -7876,9 +7929,21 @@ bool 期望取值答复一致(const 新语言含义网& 原问,const 新语言�
     return *答关系==预期;
 }
 
+bool 完整双栏答网(const 新语言含义网& 网,稳定编码 说话者);
 bool 答复所求投影一致(组织读取现场& 读,稳定编码 E,std::span<const 新正式提问单选项> 单选,
     std::optional<稳定编码> 选中项,const 新语言含义网& 原问,const 新语言含义网& 答网) {
-    if (单选.empty()) return !选中项 && 期望取值答复一致(原问,答网,读字段表达需求(读,E));
+    if (单选.empty()) {
+        if (选中项) return false;
+        const auto 定义=读字段表达需求(读,E);
+        const auto* 字段=std::get_if<正式表达信息字段>(&定义.表达对象);
+        if (字段 && 字段->角色==正式表达字段角色::目标栏) {
+            const auto p=读取双栏原问所求(原问);
+            return p && p->询问者==定义.说话者.节点 && p->受询者==定义.受话者.节点
+                && p->目标存在.待求类型概念!=p->目标特征类型.待求类型概念
+                && 完整双栏答网(答网,p->受询者);
+        }
+        return 期望取值答复一致(原问,答网,定义);
+    }
     if (!选中项 || 答网.内容项组.size()!=1) return false;
     const auto 对应=std::ranges::find(单选,*选中项,&新正式提问单选项::节点);
     if (对应==单选.end()) return false;
@@ -8353,6 +8418,27 @@ std::optional<新提问回答> 新_语言类::读取提问回答(稳定编码 Q)
     合入指代只读字段(只读保护,问.证据预期);
     合入指代只读字段(只读保护,答.证据预期);
 
+    // 完整需求答复必须逐项来自本次接收的正式含义，不用原问补出任何目标。
+    const auto 已发定义=读取正式表达需求(E);
+    if (!已发定义) return S::预期不符;
+    const auto* 字段=std::get_if<正式表达信息字段>(&已发定义->表达对象);
+    const bool 双栏=字段 && 字段->角色==正式表达字段角色::目标栏;
+    std::vector<基础联合节点快照> 含义保护;
+    if (双栏) {
+        const auto 长度=static_cast<std::uint64_t>(std::ranges::count_if(答.消息.UTF8正文,
+            [](unsigned char b){return (b & 0xc0)!=0x80;}));
+        auto U=读取接收需求含义({接收,0,长度,{}});
+        if (U.状态==采用状态::资源失败) return S::资源失败;
+        if (U.状态==采用状态::前提已变化) return S::预期不符;
+        if (U.状态!=采用状态::已采用 || !U.信息 || U.完整保护.empty()
+            || U.信息->说话者!=答.说话者 || U.信息->受话者!=答.受话者
+            || U.信息->原文材料!=答.消息.正文材料节点 || U.信息->语言!=已发定义->成文参数.语言节点)
+            return S::入口拒绝;
+        U.信息->网.身份.reset();
+        if (U.信息->网!=网) return S::入口拒绝;
+        含义保护=std::move(U.完整保护);
+    }
+
     稳定编码 Q;
     {
         std::lock_guard 锁(新语言互斥);
@@ -8371,6 +8457,19 @@ std::optional<新提问回答> 新_语言类::读取提问回答(稳定编码 Q)
         核验含义网结构(原问);
         const auto 单选=读原问单选(读,E,原网,原问);
         if (!答复所求投影一致(读,E,单选,选中项,原问,网)) return S::入口拒绝;
+        if (双栏) {
+            if (表达!=*已发定义) return S::预期不符;
+            for (const auto& 项:登记) {
+                const auto 其他=std::get<稳定编码>(项);
+                if (其他==E) continue;
+                for (const auto& a:读.字段(其他,组织键::答案))
+                    if (读.引用(std::get<稳定编码>(a),组织键::来源)==接收) return S::入口拒绝;
+            }
+            for (const auto& 快照:含义保护)
+                if (!同采用联合(读.读(快照.结构.节点.编码),快照)) return S::预期不符;
+            for (const auto& 快照:匹配保护)
+                if (!同采用联合(读.读(快照.结构.节点.编码),快照)) return S::预期不符;
+        }
         const auto 答案组=读.字段(E,组织键::答案);
         if (!答案组.empty()) {
             组织要求(答案组.size()==1);
@@ -8385,7 +8484,7 @@ std::optional<新提问回答> 新_语言类::读取提问回答(稳定编码 Q)
             return 全局基础数据集.核验只读预期(只读保护);
         }
         // 合流至同一读取现场，每个稳定编码只生成一份联合预期。
-        for (const auto& 快照 : 匹配保护)
+        if (!双栏) for (const auto& 快照 : 匹配保护)
             if (!同采用联合(读.读(快照.结构.节点.编码),快照)) return S::预期不符;
         组织写入现场 写;
         const auto A=写.节点(0,0);
@@ -11681,6 +11780,14 @@ std::optional<接收需求网投影> 解码接收需求网(const 新接收统一
         投影.V=*V;
     } else if (!std::holds_alternative<新明确未知>(参数->值->取值)) return {};
     return 投影;
+}
+
+bool 完整双栏答网(const 新语言含义网& 网,稳定编码 说话者) {
+    新接收统一含义 候选{};
+    候选.说话者=说话者;
+    候选.网=网;
+    const auto 目标=解码接收需求网(候选);
+    return 目标 && 有效(目标->E) && 有效(目标->C);
 }
 
 新语言需求目标投影 投影接收需求网(const 新接收统一含义& 采用) {

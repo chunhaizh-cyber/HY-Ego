@@ -1037,6 +1037,7 @@ public:
         const std::vector<稳定编码>& 正式内容FT组) const noexcept;
     void 装配接收认知语言读取接口(const 新_语言类*) noexcept;
     void 装配同窗需求主体读口(新同窗需求主体读口);
+    新同窗需求主体读取结果 读取双栏答复主体(稳定编码 M) const;
     void 装配同窗需求目标读口(新同窗需求目标读口);
     新同窗需求主体读取结果 读取首次同窗需求目标(
         稳定编码 请求消息, 稳定编码 语言目标, 稳定编码 自我) const noexcept;
