@@ -17,6 +17,7 @@ struct 新本能函数本次条件结果对;
 class 新字段询问语言接口 {
 public:
     virtual ~新字段询问语言接口()=default;
+    virtual 新字段询问文字结果 生成双栏原问(const 正式表达需求& 请求) const=0;
     virtual 新表达结构组织结果 组织字段询问(const 新正式字段询问目标&,
         const 正式信息参数读取结果&,const 正式信息参数读取结果&) const { return {}; }
     virtual 新表达结构组织结果 组织枚举字段询问(

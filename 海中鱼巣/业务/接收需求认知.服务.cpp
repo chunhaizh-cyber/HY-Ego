@@ -121,6 +121,11 @@ bool 核来话保护(基础节点组追加状态 s) {
     }
     return d.语言.获取结构概念(id);
 }
+解释原文范围 专名标量范围(std::uint64_t 起点,std::uint64_t 终点) {
+    if (起点>终点 || !std::in_range<std::size_t>(终点))
+        throw std::logic_error("name range cannot be represented in the source text");
+    return {static_cast<std::size_t>(起点),static_cast<std::size_t>(终点)};
+}
 struct 专名现场项 final {
     稳定编码 C;解释原文范围 范围;
     std::optional<存在概念信息> 概念;
@@ -1314,7 +1319,21 @@ std::optional<bool> 读取直接组成陈述文面(const 新语言结构概念�
     集.结构组.reserve(集.模式组.size());
     for (const auto& 模式 : 集.模式组) {
         检查认知停止(停止);
-        auto 结构 = 取来话结构(d,模式.结构概念节点);
+        // 同语种库在本次推进中固定。未选中的结构只借读，避免每种用途复制整套保护。
+        // 入选时仍为每个模式保留独立定义，下游按角色地址区分不同模式。
+        const 新语言结构概念结果* 缓存=nullptr;
+        if (d.来话) {
+            const auto& 结构表=d.来话->库->结构;
+            const auto it=结构表.find(模式.结构概念节点);
+            if (it!=结构表.end()) 缓存=it->second.get();
+        }
+        新语言结构概念结果 当次;
+        if (!缓存) 当次=d.语言.获取结构概念(模式.结构概念节点);
+        const auto& 结构=缓存 ? *缓存 : 当次;
+        const auto 保留结构=[&]() -> const 新语言结构概念定义& {
+            auto& 已选=缓存 ? 集.结构组.emplace_back(*缓存) : 集.结构组.emplace_back(std::move(当次));
+            return 已选.信息->定义;
+        };
         核陈述知识(结构.状态);
         if (!结构.信息) throw std::logic_error("formal statement structure missing");
         const auto& 定义 = 结构.信息->定义;
@@ -1322,14 +1341,14 @@ std::optional<bool> 读取直接组成陈述文面(const 新语言结构概念�
             using T = 认知引文模式作用域;
             const auto 范围 = 识别认知引文预览模式(模式.定义,定义);
             if (范围 != T::无) {
-                const auto& 已读 = 集.结构组.emplace_back(std::move(结构)).信息->定义;
+                const auto& 已读 = 保留结构();
                 集.视图.push_back({模式,*已读.含义网模板,已读.含义角色组,范围 == T::子句,范围 == T::全文});
             }
             continue;
         }
         if (是有界句组理解模式(模式,定义)) {
             if (有界理解) {
-                const auto& 已读 = 集.结构组.emplace_back(std::move(结构)).信息->定义;
+                const auto& 已读 = 保留结构();
                 集.视图.push_back({模式,*已读.含义网模板,已读.含义角色组,false,true,新句号闭合句组文面::非本类,true});
             }
             continue;
@@ -1337,7 +1356,7 @@ std::optional<bool> 读取直接组成陈述文面(const 新语言结构概念�
         using W = 新句号闭合句组文面;
         const auto 句组文面 = 允许中性句组 ? 识别正式句号闭合句组(模式,定义) : W::非本类;
         if (句组文面 != W::非本类) {
-            const auto& 已读 = 集.结构组.emplace_back(std::move(结构)).信息->定义;
+            const auto& 已读 = 保留结构();
             集.视图.push_back({模式,*已读.含义网模板,已读.含义角色组,
                 句组文面 == W::子项,句组文面 == W::全文,句组文面});
             continue;
@@ -1357,7 +1376,7 @@ std::optional<bool> 读取直接组成陈述文面(const 新语言结构概念�
                         return 映射.槽位字母 == 末项.槽位字母 && 映射.含义角色局部编号 == (*角色)[2]->局部编号;
                     });
                 if ((事实陈述 && 是全文) || (含因果准确值 && 是子句)) {
-                    const auto& 已读 = 集.结构组.emplace_back(std::move(结构)).信息->定义;
+                    const auto& 已读 = 保留结构();
                     集.视图.push_back({模式,*已读.含义网模板,已读.含义角色组,是子句,是全文,W::非本类,false,是子句});
                 }
                 continue;
@@ -1367,7 +1386,7 @@ std::optional<bool> 读取直接组成陈述文面(const 新语言结构概念�
         if (取值关系) {
             const bool 启用 = 是正式事实取值填项(定义,模式.定义,*取值关系,内嵌取值);
             if (启用) {
-                const auto& 已读 = 集.结构组.emplace_back(std::move(结构)).信息->定义;
+                const auto& 已读 = 保留结构();
                 集.视图.push_back({模式,*已读.含义网模板,已读.含义角色组,false,true});
             }
             continue;
@@ -1378,7 +1397,7 @@ std::optional<bool> 读取直接组成陈述文面(const 新语言结构概念�
                 || 网.内容项组.size() != 3) continue;
             const auto* 根 = 读取认知内容项(网,网.顶层项组.front().内容引用);
             if (!根 || !读取内联类属单选(网,*根)) continue;
-            const auto& 已读 = 集.结构组.emplace_back(std::move(结构)).信息->定义;
+            const auto& 已读 = 保留结构();
             集.视图.push_back({模式,*已读.含义网模板,已读.含义角色组,false,true});
             continue;
         }
@@ -1386,7 +1405,7 @@ std::optional<bool> 读取直接组成陈述文面(const 新语言结构概念�
             const auto* 根 = 读取认知内容项(网,网.顶层项组.front().内容引用);
             if (定义.种类 != 新语言结构信息种类::归类 || 定义.细目 != 新语言结构目的细目::填项问
                 || !是类属主体填项模板(根,网,定义.含义角色组)) continue;
-            const auto& 已读 = 集.结构组.emplace_back(std::move(结构)).信息->定义;
+            const auto& 已读 = 保留结构();
             集.视图.push_back({模式,*已读.含义网模板,已读.含义角色组,false,true});
             continue;
         }
@@ -1400,7 +1419,7 @@ std::optional<bool> 读取直接组成陈述文面(const 新语言结构概念�
             const auto 子项 = std::ranges::find(网.内容项组,问->内容引用组.front(),&新含义内容项::编号);
             const auto* 类属 = std::get_if<新静态含义单元>(&子项->内容);
             if (!类属 || !std::holds_alternative<新概念归属谓项>(类属->谓项)) continue;
-            const auto& 已读 = 集.结构组.emplace_back(std::move(结构)).信息->定义;
+            const auto& 已读 = 保留结构();
             集.视图.push_back({模式,*已读.含义网模板,已读.含义角色组,false,true});
             continue;
         }
@@ -1408,7 +1427,7 @@ std::optional<bool> 读取直接组成陈述文面(const 新语言结构概念�
         if (网.顶层项组.front().表达用途 != 新表达用途::陈述) continue;
         if (用途 == 陈述模板用途::认知内嵌类属) {
             if (定义.种类 == 新语言结构信息种类::认知态度 && 读取认知内嵌类属(网)) {
-                const auto& 已读 = 集.结构组.emplace_back(std::move(结构)).信息->定义;
+                const auto& 已读 = 保留结构();
                 集.视图.push_back({模式,*已读.含义网模板,已读.含义角色组,false,true});
             }
             continue;
@@ -1419,7 +1438,7 @@ std::optional<bool> 读取直接组成陈述文面(const 新语言结构概念�
             const auto 嵌入 = 读取直接组成陈述文面(定义,*根,模式,集.完整模式保护);
             if (嵌入) {
                 if (*嵌入 && 用途 == 陈述模板用途::正常陈述) continue;
-                const auto& 已读 = 集.结构组.emplace_back(std::move(结构)).信息->定义;
+                const auto& 已读 = 保留结构();
                 集.视图.push_back({模式,*已读.含义网模板,已读.含义角色组,*嵌入,!*嵌入});
                 集.直接组成模式.insert(模式.节点);
                 continue;
@@ -1464,7 +1483,7 @@ std::optional<bool> 读取直接组成陈述文面(const 新语言结构概念�
                     throw std::logic_error("formal class claim has no unique registered pattern");
                 并保护(对应.句型读据,R.读据);
                 集.实例归类陈述模式.emplace(模式.节点,std::move(对应));
-                const auto& 已读=集.结构组.emplace_back(std::move(结构)).信息->定义;
+                const auto& 已读=保留结构();
                 集.视图.push_back({模式,*已读.含义网模板,已读.含义角色组,false,true});
                 continue;
             }
@@ -1485,7 +1504,7 @@ std::optional<bool> 读取直接组成陈述文面(const 新语言结构概念�
             if (用途 != 陈述模板用途::正常陈述 && 用途 != 陈述模板用途::理解成文) continue;
             const auto 嵌入 = 读取受约束文本顺序是否嵌入(模式,定义);
             if (!嵌入) continue;
-            const auto& 已读 = 集.结构组.emplace_back(std::move(结构)).信息->定义;
+            const auto& 已读 = 保留结构();
             集.视图.push_back({模式,*已读.含义网模板,已读.含义角色组,*嵌入,!*嵌入});
             continue;
         }
@@ -1524,7 +1543,7 @@ std::optional<bool> 读取直接组成陈述文面(const 新语言结构概念�
         const bool 有子句模式约束 = std::ranges::any_of(模式.可执行语法,[](const auto& 规则) {
             return std::holds_alternative<新语法子项模式约束>(规则);
         });
-        const auto& 已读 = 集.结构组.emplace_back(std::move(结构)).信息->定义;
+        const auto& 已读 = 保留结构();
         集.视图.push_back({模式,*已读.含义网模板,已读.含义角色组,
             仅子句,(含理解 || 条件 || 动作 || 变化 || 否定归类 || 内联转折 || 共享动作 || 有子句模式约束) && !仅子句});
     }
@@ -1722,8 +1741,7 @@ std::optional<正式强类型角色取材> 读取陈述角色(认知依赖& d,�
             集合.emplace(C::动作概念,关系->概念节点);
         if (std::ranges::find(声明.允许类别组,C::存在) != 声明.允许类别组.end()) {
             const auto& 首 = 范围.front();
-            const auto 端 = 专名.读(关系->概念节点,{static_cast<std::uint64_t>(首.起始),
-                static_cast<std::uint64_t>(首.起始+首.长度)});
+            const auto 端 = 专名.读(关系->概念节点,专名标量范围(首.起始,首.起始+首.长度));
             if (正式取材诊断) *正式取材诊断 += ";专名="+std::to_string(static_cast<unsigned>(端.状态));
             if (端.状态 == 语言图专名绑定状态::资源失败) 资源();
             if (端.状态 == 语言图专名绑定状态::前提已变化) 漂移();
@@ -2285,7 +2303,7 @@ struct 正式取材 final {
         if(!名称) continue;
         const auto 名称段=语段.at(入站角色::目标存在);
         const auto 起点=标量数(std::string(正文.data(),名称段.data()-正文.data()));
-        const auto 名称读=专名.读(名称->概念节点,{起点,起点+标量数(std::string(名称段))});
+        const auto 名称读=专名.读(名称->概念节点,专名标量范围(起点,起点+标量数(std::string(名称段))));
         if(名称读.状态==语言图专名绑定状态::资源失败) 资源();
         if(名称读.状态==语言图专名绑定状态::前提已变化) 漂移();
         并保护(保护,名称读.保护);
@@ -3223,7 +3241,8 @@ bool 接收需求认知服务::读取本窗身份认知材料(const 新接收认
 
         const auto 原文 = 语言场景转换内部::解码语言场景原文(源.消息.UTF8正文);
         if (!原文) throw std::logic_error("cognition source is not UTF-8");
-        const auto 词面 = 语言场景转换内部::读取语言场景原文范围(*原文,{语言.专名起点,语言.专名终点});
+        const auto 专名范围 = 专名标量范围(语言.专名起点,语言.专名终点);
+        const auto 词面 = 语言场景转换内部::读取语言场景原文范围(*原文,专名范围);
         if (源.消息.正文材料节点 != 语言.原文材料) return false;
         const auto W = d.词.按规范化词面查询保护(语言.语言节点,严格UTF8字节精确规范化合同节点,词面);
         if (W.状态 == 新词条保护状态::资源失败) throw std::bad_alloc{};
@@ -3241,7 +3260,7 @@ bool 接收需求认知服务::读取本窗身份认知材料(const 新接收认
         for (const auto& 候选 : 名称.候选组) {
             const auto* 普通 = std::get_if<概念名称关系信息>(&候选);
             if (!普通 || !d.存在概念.是存在概念节点(普通->概念节点)) continue;
-            const auto 专名 = 读取.读(普通->概念节点,{语言.专名起点,语言.专名终点});
+            const auto 专名 = 读取.读(普通->概念节点,专名范围);
             if (专名.状态 == 语言图专名绑定状态::资源失败) throw std::bad_alloc{};
             if (专名.状态 == 语言图专名绑定状态::前提已变化) return false;
             并保护(名称保护,专名.保护);

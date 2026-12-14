@@ -2612,7 +2612,138 @@ bool 验证先天句型定向基础调用(std::string_view 文本) {
     return 验证先天句型实际调用();
 }
 
+// 只验已登记模板和按正文独读的两项所求。不建立需求、执行或消息。
+static bool 验证双栏原问语言() {
+    using namespace 句型隔离验收内部;
+    using namespace 语言场景转换内部;
+    using C=新语言知识角色类别;
+    using R=新语言知识参数角色;
+    using I=新指称类别;
+    using M=表达模式匹配状态;
+    const auto 核=[](bool ok,const char* phase) {
+        std::printf("DUAL-ASK %s %s\n",ok?"PASS":"FAIL",phase);
+        std::fflush(stdout);
+        return ok;
+    };
+    const auto 装配=构造普通应用上下文();
+    struct 回收作用域 { ~回收作用域(){回收普通应用上下文();} } 回收;
+    const auto 当前=取得已装配句型夹具借用();
+    if (!核(装配.成功() && 当前 && 当前->中文语言节点 && 装配.自我 && 装配.自我->自我存在
+        && 装配.第一权限人存在节点,"formal owners")) return false;
+    auto& s=当前->世界事实;
+    const auto 语种=*当前->中文语言节点;
+    const auto A=*装配.自我->自我存在,B=*装配.第一权限人存在节点;
+    const auto 根=s.存在概念服务.读取先天需求任务方法概念();
+    if (!核(根.信息.has_value() && A!=B,"demand root and distinct participants")) return false;
+    const auto 结构=s.存在概念服务.读取正式结构有效内容保护(根.信息->需求);
+    if (!核(结构.信息.has_value(),"demand schema")) return false;
+    const auto 范围=[&](std::uint32_t 槽)->稳定编码 {
+        const auto ft=s.特征概念服务.读取先天特征类型槽(槽);
+        if (!ft.类型根) return {};
+        稳定编码 r{};
+        for (const auto& 项:结构.信息->内容项组) if (项.特征类型==*ft.类型根) {
+            if (有效(r)) return {};
+            r=项.内容概念;
+        }
+        return r;
+    };
+    const auto X=范围(先天特征类型槽::需求目标存在),Y=范围(先天特征类型槽::需求目标FT);
+    if (!核(有效(X) && 有效(Y) && X!=Y,"distinct target domains")) return false;
+    const auto 读模式=[&]()->std::optional<新语言表达模式信息> {
+        const auto 全部=s.语言服务.枚举全部表达模式(语种,s.词服务,true);
+        if (全部.状态!=新语言知识状态::已完成) return {};
+        std::optional<新语言表达模式信息> 结果;
+        for (const auto& m:全部.信息组) if (m.定义.模式标识=="需求询问.对象与特征"
+            && m.种子版本=="统一需求目标双栏问-v1") {
+            if (结果) return {};
+            结果=m;
+        }
+        return 结果;
+    };
+    const auto 模式=读模式();
+    if (!核(模式 && 模式->可执行语法.size()==3,"registered dual-slot pattern and grammar")) return false;
+    const auto 原=s.语言服务.获取结构概念(模式->结构概念节点);
+    if (!核(原.信息 && 原.信息->定义.含义网模板,"registered semantic template")) return false;
+    const auto& d=原.信息->定义;
+    const auto& 模板=*d.含义网模板;
+    const auto 根项=模板.顶层项组.front().内容引用;
+    正式模板角色取材组 材料;
+    for (const auto& r:d.含义角色组) {
+        if (r.参数角色==R::目标存在)
+            材料.emplace(r.局部编号,正式强类型角色取材{C::查询存在,新疑问代词实例{0,X,根项,{}}});
+        else if (r.参数角色==R::特征类型)
+            材料.emplace(r.局部编号,正式强类型角色取材{C::正式特征类型,新疑问代词实例{1,Y,根项,{}}});
+        else if (r.参数角色==R::主体 || r.参数角色==R::询求者 || r.参数角色==R::受询者)
+            材料.emplace(r.局部编号,正式强类型角色取材{C::存在,新绑定指称{I::存在,(r.参数角色 == R::询求者) ? A : B,{}}});
+    }
+    const auto 网=实例化表达含义网(模板,{}, {},{d.含义角色组,std::move(材料),{}});
+    const auto 核所求=[&](const 新语言含义网& v) {
+        const auto p=读取双栏原问所求(v);
+        return p && p->询问者==A && p->受询者==B && p->需求主体==B
+            && p->目标存在.待求类型概念==X && p->目标特征类型.待求类型概念==Y
+            && p->目标存在.网内编号!=p->目标特征类型.网内编号;
+    };
+    if (!核(网 && 核所求(*网),"two independent questions under one root")) return false;
+    const auto 成词=[&](const 新语言结构含义角色& r,const 正式成文角色材料& v)->std::optional<std::string> {
+        if (r.参数角色!=R::主体) return {};
+        const auto& H=std::get<新绑定指称>(std::get<新表达指称>(v));
+        const auto 身份=s.存在服务.读取存在身份保护(H.节点);
+        if (!身份.信息) return {};
+        const auto 名=读取概念当前名称完整(身份.信息->专属存在概念节点,语种,s.词服务,
+            s.名称关系服务,s.存在概念服务,s.特征概念服务);
+        if (!核(名.状态==读取状态::已完成 && 名.完整普通名称材料组.size()==1,"unique formal holder name")) return {};
+        return 名.完整普通名称材料组.front().词条.规范化词面;
+    };
+    const auto 独读=[&](std::string_view 文)->正式含义文本解释结果 {
+        std::printf("DUAL-ASK text=%.*s\n",static_cast<int>(文.size()),文.data());
+        std::fflush(stdout);
+        const auto 复=读模式();
+        if (!复) return {M::前提变化};
+        const auto 知识=s.语言服务.获取结构概念(复->结构概念节点);
+        if (!知识.信息 || !知识.信息->定义.含义网模板) return {M::前提变化};
+        const auto& 定义=知识.信息->定义;
+        const auto& t=*定义.含义网模板;
+        const auto id=t.顶层项组.front().内容引用;
+        const auto 读角色=[&](const 新语言结构含义角色& r,std::optional<std::string_view> 字面,
+            std::span<const 新含义原文范围> 区)->std::optional<正式强类型角色取材> {
+            if (!字面 && 区.empty() && (r.参数角色==R::询求者 || r.参数角色==R::受询者))
+                return 正式强类型角色取材{C::存在,新绑定指称{I::存在,(r.参数角色 == R::询求者) ? A : B,{}}};
+            if (!字面 || 字面->empty() || 区.size()!=1 || 区.front().长度<=0) return {};
+            if (r.参数角色==R::主体) {
+                const auto 词=s.词服务.按规范化词面查询保护(语种,严格UTF8字节精确规范化合同节点,std::string(*字面));
+                if (!词.信息) return {};
+                const auto 候选=s.名称关系服务.读取词条名称候选保护(词.信息->节点);
+                std::set<稳定编码> 身份;
+                for (const auto& c:候选.候选组) if (const auto* 名=std::get_if<概念名称关系信息>(&c)) {
+                    const auto 定=s.存在概念服务.读取普通存在概念定义保护(名->概念节点);
+                    if (定.信息 && 定.信息->种类==存在概念种类::专属 && 定.信息->对应存在节点)
+                        身份.insert(*定.信息->对应存在节点);
+                }
+                if (身份.size()!=1) return {};
+                return 正式强类型角色取材{C::存在,新绑定指称{I::存在,*身份.begin(),{}}};
+            }
+            const bool 对象=r.参数角色==R::目标存在;
+            if (!对象 && r.参数角色!=R::特征类型) return {};
+            std::printf("DUAL-ASK %s offset=%lld count=%lld\n",对象 ? "object":"feature",
+                static_cast<long long>(区.front().起始),static_cast<long long>(区.front().长度));
+            const auto 类型=范围(对象 ? 先天特征类型槽::需求目标存在 : 先天特征类型槽::需求目标FT);
+            return 正式强类型角色取材{对象 ? C::查询存在 : C::正式特征类型,
+                新疑问代词实例{对象 ? 0 : 1,类型,id,{}}};
+        };
+        const 正式含义模式视图 v{*复,t,定义.含义角色组};
+        return 解释正式含义网文本(文,std::span{&v,1},读角色,{},nullptr);
+    };
+    const 正式含义模式视图 v{*模式,模板,d.含义角色组};
+    const auto 问=按正式含义模板成文并回读(*网,std::span{&v,1},成词,独读,{});
+    std::printf("DUAL-ASK mode=%llu A=%llu B=%llu X=%llu Y=%llu state=%d\n",
+        模式->节点.值,A.值,B.值,X.值,Y.值,static_cast<int>(问.状态));
+    return 核(问.状态==M::已完成 && !问.正文.empty() && 问.独立回读
+        && 问.独立回读->模式==模式->节点 && 核所求(问.独立回读->含义网)
+        && 正式含义语义等价(*网,问.独立回读->含义网),"formal text independently read with both domains");
+}
+
 bool 验证先天句型定向语言调用(std::string_view 文本) {
+    if (文本=="active-ask-dual") return 验证双栏原问语言();
     const bool 主张=文本=="24471-claim";
     const bool 接收=文本=="24471-intake";
     const bool 出站=文本=="24471-outbound";

@@ -456,6 +456,98 @@ void 登记枚举字段询问表达模式(新_语言类& 语言, 新_词类& 词
         throw std::logic_error("expected value question expression mode unavailable");
 }
 
+namespace {
+// 模板和实例均沿问根、需要、静态目标逐项取位。调用期间借用网内指称。
+struct 双栏位置 final {
+    std::int64_t 问,需要,目标;
+    const 新表达指称 *询问者,*受询者,*主体,*对象,*类型;
+};
+std::optional<双栏位置> 读双栏位置(const 新语言含义网& 网) {
+    if (网.顶层项组.size()!=1 || 网.顶层项组.front().表达用途!=新表达用途::疑问
+        || 网.内容项组.size()!=3) return {};
+    const auto 找=[&](std::int64_t id)->const 新含义内容项* {
+        const auto it=std::ranges::find(网.内容项组,id,&新含义内容项::编号);
+        return it!=网.内容项组.end() && it->角色映射.empty() ? &*it : nullptr;
+    };
+    const auto 态度=[&](std::int64_t id,新态度种类 种类)->const 新内容算子* {
+        const auto* 项=找(id);
+        const auto* p=项 ? std::get_if<新内容算子>(&项->内容) : nullptr;
+        return p && p->种类==新内容算子种类::态度 && p->态度种类==种类
+            && p->内容引用组.size()==1 && p->共享角色映射.empty() && !p->量化方式 && !p->数量值域
+            ? p : nullptr;
+    };
+    const auto 问号=网.顶层项组.front().内容引用;
+    const auto* 问=态度(问号,新态度种类::询问);
+    if (!问 || 问->确认范围!=新确认范围::填项内容 || 问->角色组.size()!=2) return {};
+    const auto A=std::ranges::find(问->角色组,"询问者",&新含义具名角色::名称);
+    const auto B=std::ranges::find(问->角色组,"受询者",&新含义具名角色::名称);
+    if (A==问->角色组.end() || B==问->角色组.end()) return {};
+    const auto 需号=问->内容引用组.front();
+    const auto* 需=态度(需号,新态度种类::需要);
+    if (!需 || 需->确认范围 || 需->角色组.size()!=1 || 需->角色组.front().名称!="持有者") return {};
+    const auto 目标号=需->内容引用组.front();
+    const auto* 项=找(目标号);
+    const auto* 目标=项 ? std::get_if<新静态含义单元>(&项->内容) : nullptr;
+    if (!目标 || 目标->时间 || 目标->范围) return {};
+    const auto* 谓项=std::get_if<新特征值谓项>(&目标->谓项);
+    const auto* 值=谓项 ? std::get_if<新表达指称>(&谓项->值) : nullptr;
+    if (!值 || !std::holds_alternative<新明确未知>(*值) || 谓项->统一关系) return {};
+    return 双栏位置{问号,需号,目标号,&A->指称,&B->指称,&需->角色组.front().指称,
+        &目标->主体,&谓项->特征类型};
+}
+
+bool 是双栏模式(const 新语言结构概念定义& d,const 新语言表达模式信息& m) {
+    using K=新语言知识角色种类;
+    using C=新语言知识角色类别;
+    if (d.种类!=新语言结构信息种类::需求 || d.细目!=新语言结构目的细目::填项问
+        || !d.含义网模板 || d.含义角色组.size()!=5 || m.定义.实现知识节点
+        || m.定义.映射组.size()!=3) return false;
+    const auto p=读双栏位置(*d.含义网模板);
+    if (!p) return false;
+    const auto 核=[&](const 新表达指称* 指称,角色 r,K k,C c,bool 可省=false) {
+        const auto* v=std::get_if<新模板局部指称>(指称);
+        if (!v) return false;
+        const auto 声明=std::ranges::find(d.含义角色组,v->局部角色,&新语言结构含义角色::局部编号);
+        if (声明==d.含义角色组.end() || 声明->种类!=k || 声明->参数角色!=r
+            || 声明->可选!=可省 || 声明->允许类别组!=std::vector{c}) return false;
+        const auto 映射=std::ranges::find(m.定义.映射组,v->局部角色,&新语言槽位含义映射::含义角色局部编号);
+        if (可省) return 映射==m.定义.映射组.end();
+        if (映射==m.定义.映射组.end()) return false;
+        const auto 种类=k==K::查询变量 ? 组成::词条约束槽位 : 组成::模式槽位;
+        return std::ranges::count_if(m.定义.组成项组,[&](const auto& x) {
+            return x.种类==种类 && x.槽位字母==映射->槽位字母;
+        })==1 && std::ranges::any_of(m.可执行语法,[&](const auto& 规则) {
+            const auto* t=std::get_if<新语法角色出现数约束>(&规则);
+            return t && t->局部角色==v->局部角色 && t->最少==1 && t->最多==1;
+        });
+    };
+    return 核(p->询问者,角色::询求者,K::领域对象引用,C::存在,true)
+        && 核(p->受询者,角色::受询者,K::领域对象引用,C::存在,true)
+        && 核(p->主体,角色::主体,K::领域对象引用,C::存在)
+        && 核(p->对象,角色::目标存在,K::查询变量,C::查询存在)
+        && 核(p->类型,角色::特征类型,K::查询变量,C::正式特征类型);
+}
+} // namespace
+
+std::optional<双栏原问所求> 读取双栏原问所求(const 新语言含义网& 网) {
+    核验含义网结构(网);
+    const auto p=读双栏位置(网);
+    if (!p) return {};
+    const auto 存在=[](const 新表达指称* 指称) {
+        const auto* x=std::get_if<新绑定指称>(指称);
+        return x && x->类别==新指称类别::存在 ? x->节点 : 稳定编码{};
+    };
+    const auto A=存在(p->询问者),B=存在(p->受询者),H=存在(p->主体);
+    if (!有效(A) || !有效(B) || !有效(H) || A==B) return {};
+    const auto* X=std::get_if<新疑问代词实例>(p->对象);
+    const auto* Y=std::get_if<新疑问代词实例>(p->类型);
+    for (const auto* 问项 : {X,Y})
+        if (!问项 || 问项->询问内容!=p->问 || 问项->网内编号<0
+            || !有效(问项->待求类型概念) || 问项->类型取材步骤) return {};
+    if (X->网内编号==Y->网内编号) return {};
+    return 双栏原问所求{A,B,H,p->问,p->需要,p->目标,*X,*Y};
+}
+
 字段询问语言服务::字段询问语言服务(const 新_语言类& 语言,const 新_词类& 词,
     const 概念_名称关系类& 名称,const 概念_存在类& 存在概念,const 概念_特征类& 特征概念,
     const 新_存在类& 存在,const 新_自然语言世界树类& 语言世界,const 新_特征类& 特征,
@@ -486,6 +578,302 @@ void 登记枚举字段询问表达模式(新_语言类& 语言, 新_词类& 词
         return {组织状态::范围未支持};
     if (!合并保护(组织.完整保护, 定义.完整保护组)) return {组织状态::前提已变化};
     return 组织;
+}
+
+新字段询问文字结果 字段询问语言服务::生成双栏原问(const 正式表达需求& 请求) const {
+    using S=新字段询问文字状态;
+    using C=新语言知识角色类别;
+    using I=新指称类别;
+    using M=表达模式匹配状态;
+    const auto* 字段=std::get_if<正式表达信息字段>(&请求.表达对象);
+    const auto& 来源=请求.来源关联;
+    const auto 语种=请求.成文参数.语言节点;
+    if (请求.表达用途!=新表达用途::疑问 || !字段 || 字段->角色!=正式表达字段角色::目标栏
+        || !有效(字段->定位.信息节点) || 字段->定位.正式内容路径.size()!=1 || !有效(字段->范围概念)
+        || !来源.触发需求节点 || !有效(*来源.触发需求节点) || !来源.触发方法节点 || !有效(*来源.触发方法节点)
+        || 来源.动作来源 || !有效(语种) || !有效(请求.成文参数.交互窗口) || !有效(请求.成文参数.交互作用域)
+        || 请求.说话者.类别!=I::存在 || 请求.受话者.类别!=I::存在 || !有效(请求.说话者.节点)
+        || !有效(请求.受话者.节点) || 请求.说话者.节点==请求.受话者.节点) return {S::范围未支持};
+    if (!需求_) return {S::缺知识};
+
+    std::vector<基础联合节点快照> 保护;
+    std::map<稳定编码,std::size_t> 已读;
+    S 失败=S::范围未支持;
+    const auto 拒绝=[&](S 状态) {
+        if (失败!=S::前提已变化 && (状态==S::前提已变化 || 失败!=S::多义)) 失败=状态;
+        return false;
+    };
+    const auto 并入=[&](const std::vector<基础联合节点快照>& 组) {
+        for (const auto& 项:组) {
+            const auto [it,新增]=已读.try_emplace(项.结构.节点.编码,保护.size());
+            if (新增) 保护.push_back(项);
+            else if (!语言场景转换内部::依据快照相同(保护[it->second],项)) return 拒绝(S::前提已变化);
+        }
+        return true;
+    };
+    struct 本次取材 {
+        稳定编码 主体,对象范围,类型范围;
+        std::vector<正式选择模式> 模式组;
+    };
+    const auto 取材=[&](本次取材& 本次) {
+        using T=正式结构操作状态;
+        using F=正式信息参数读取状态;
+        using V=正式内容值状态;
+        using K=新语言知识状态;
+        const auto 根=存在概念_.读取先天需求任务方法概念();
+        const auto 补问=存在概念_.读取补问需求概念保护();
+        for (auto 状态:{根.状态,补问.状态}) {
+            if (状态==T::前提已变化) return 拒绝(S::前提已变化);
+            if (状态==T::未找到 || 状态==T::依赖未就绪) return 拒绝(S::缺知识);
+            if (状态!=T::已读取) throw std::logic_error("dual question definition unavailable");
+        }
+        if (!根.信息 || !补问.信息 || 补问.完整保护组.empty()) throw std::logic_error("missing question roots");
+        if (字段->范围概念!=根.信息->需求 || !并入(补问.完整保护组)) return false;
+        const auto Q=需求_->读取正式信息参数保护(*来源.触发需求节点,补问.信息->节点);
+        const auto D=需求_->读取正式信息参数保护(字段->定位.信息节点,根.信息->需求);
+        for (const auto* r:{&Q,&D}) {
+            if (r->状态==F::资源失败) throw std::bad_alloc{};
+            if (r->状态==F::依赖未就绪) return 拒绝(S::缺知识);
+            if (r->状态==F::范围未支持) return false;
+            if (r->状态==F::前提已变化 || r->状态==F::信息不存在) return 拒绝(S::前提已变化);
+            if (r->状态!=F::已读取 || !r->信息 || r->完整保护组.empty())
+                throw std::logic_error("missing formal question material");
+            if (!并入(r->完整保护组)) return false;
+        }
+        const auto q=需求_->读取需求治理信息(*来源.触发需求节点);
+        const auto d=需求_->读取需求治理信息(字段->定位.信息节点);
+        if (!q || q->补问答案 || !d || Q.信息->信息节点!=*来源.触发需求节点
+            || Q.信息->类别概念!=补问.信息->节点 || !Q.信息->引用概念语义
+            || Q.信息->引用概念语义->引用内容定位!=字段->定位
+            || D.信息->信息节点!=字段->定位.信息节点 || D.信息->类别概念!=根.信息->需求)
+            return 拒绝(S::前提已变化);
+        if (d->执行域!=新需求执行域::被认知 || d->活动状态!=新需求活动状态::活动
+            || d->信息完善阶段!=新需求信息完善阶段::待完善) return false;
+        using namespace 先天特征类型槽;
+        std::array<稳定编码,2> 两栏{};
+        for (std::uint32_t 槽:std::array<std::uint32_t,7>{需求主体,需求目标存在,需求目标FT,
+            需求目标形式,目标域,目标比较,目标方向}) {
+            const auto 类=特征概念_.读取先天特征类型槽(槽);
+            using P=特征概念规则状态;
+            if (类.状态==P::资源失败) throw std::bad_alloc{};
+            if (类.状态==P::前提已变化) return 拒绝(S::前提已变化);
+            if (类.状态==P::值不存在 || 类.状态==P::读取接口未装配) return 拒绝(S::缺知识);
+            if (类.状态!=P::已完成 || !类.类型根) throw std::logic_error("invalid demand field definition");
+            if (!并入(类.完整保护组)) return false;
+            const 正式内容值* 值=nullptr;
+            for (const auto& i:D.信息->直接内容组) if (i.特征类型==*类.类型根) {
+                if (值) throw std::logic_error("duplicate formal demand field");
+                值=&i.内容;
+            }
+            if (!值) throw std::logic_error("formal demand field missing");
+            if (槽==需求主体) {
+                if (值->状态!=V::已知 || !值->值) return false;
+                const auto* H=std::get_if<稳定编码>(&*值->值);
+                if (!H || !有效(*H) || 值->种类!=正式内容值种类::存在引用)
+                    throw std::logic_error("invalid demand holder");
+                本次.主体=*H;
+            } else if (槽==需求目标存在 || 槽==需求目标FT) {
+                const bool 对象=槽==需求目标存在;
+                if (值->状态!=V::当前未知 || 值->值 || 值->种类!=(对象
+                    ? 正式内容值种类::存在引用 : 正式内容值种类::概念引用)) return false;
+                两栏[对象 ? 0 : 1]=*类.类型根;
+            } else if (值->值 || (值->状态!=V::当前未知 && 值->状态!=V::不适用)) return false;
+        }
+        if (两栏[0]==两栏[1]) throw std::logic_error("dual question fields alias");
+        if (std::ranges::find(两栏,字段->定位.正式内容路径.front())==两栏.end()) return false;
+        for (auto 栏:两栏) {
+            const auto r=读取正式字段询问范围(D,栏,存在概念_,特征概念_);
+            using R=结构项概念保护状态;
+            if (r.状态==R::前提已变化) return 拒绝(S::前提已变化);
+            if (r.状态!=R::已读取) return 拒绝(S::缺知识);
+            if (!r.内容概念 || !有效(*r.内容概念) || r.完整保护组.empty())
+                throw std::logic_error("dual question domain missing");
+            if (!并入(r.完整保护组)) return false;
+            (栏==两栏.front() ? 本次.对象范围 : 本次.类型范围)=*r.内容概念;
+        }
+        if (需求_->读取需求治理信息(字段->定位.信息节点)!=d
+            || 需求_->读取需求治理信息(*来源.触发需求节点)!=q) return 拒绝(S::前提已变化);
+
+        const auto 核知识=[&](K 状态) {
+            if (状态==K::额度不足) throw std::bad_alloc{};
+            if (状态==K::读取漂移) return 拒绝(S::前提已变化);
+            if (状态==K::未找到 || 状态==K::尚未初始化) return 拒绝(S::缺知识);
+            if (状态!=K::已完成) throw std::logic_error("dual question knowledge unreadable");
+            return true;
+        };
+        std::vector<基础联合节点快照> 全集;
+        const auto 列表=语言_.枚举全部表达模式(语种,词_,true,&全集);
+        if (列表.状态==K::工程未完成) throw std::bad_alloc{};
+        if (!核知识(列表.状态) || !并入(全集)) return false;
+        for (const auto& m:列表.信息组) {
+            const auto 结构=语言_.获取结构概念(m.结构概念节点);
+            if (!核知识(结构.状态)) return false;
+            if (!结构.信息) throw std::logic_error("missing expression structure");
+            if (!是双栏模式(结构.信息->定义,m)) continue;
+            const auto 模式=语言_.获取表达模式(m.节点,词_);
+            if (!核知识(模式.状态)) return false;
+            if (!模式.信息 || 模式.完整保护.empty() || 结构.完整保护.empty() || 全集.empty())
+                throw std::logic_error("unprotected dual question pattern");
+            if (模式.信息->定义!=m.定义 || 模式.信息->结构概念节点!=m.结构概念节点
+                || 模式.信息->固定词条节点组!=m.固定词条节点组 || 模式.信息->可执行语法!=m.可执行语法)
+                return 拒绝(S::前提已变化);
+            if (!并入(模式.完整保护) || !并入(结构.完整保护)) return false;
+            本次.模式组.push_back({*模式.信息,结构.信息->定义});
+        }
+        return !本次.模式组.empty() || 拒绝(S::缺知识);
+    };
+
+    const auto 读主体=[&](std::string_view 字面,const 语言场景转换内部::普通名称材料* 核名)
+        ->std::optional<稳定编码> {
+        using W=新词条保护状态;
+        using N=概念名称关系查询状态;
+        const auto 词=词_.按规范化词面查询保护(语种,严格UTF8字节精确规范化合同节点,std::string(字面));
+        if (词.状态==W::资源失败) throw std::bad_alloc{};
+        if (词.状态==W::前提已变化 || !并入(词.完整保护)) {拒绝(S::前提已变化);return {};}
+        if (词.状态==W::未找到) {拒绝(S::缺名称);return {};}
+        if (词.状态!=W::已读取 || !词.信息) throw std::logic_error("dual question word unavailable");
+        const auto 关系=名称_.读取词条名称候选保护(词.信息->节点);
+        if (关系.状态==N::资源失败) throw std::bad_alloc{};
+        if (关系.状态==N::读取漂移 || 关系.状态==N::依赖已变化 || !并入(关系.完整保护)) {
+            拒绝(S::前提已变化);return {};
+        }
+        if (关系.状态!=N::已找到 && 关系.状态!=N::未找到)
+            throw std::logic_error("dual question names unreadable");
+        bool 核同=false;
+        std::set<稳定编码> 候选;
+        for (const auto& 项:关系.候选组) {
+            const auto* 名=std::get_if<概念名称关系信息>(&项);
+            if (!名) continue;
+            const auto 定义=存在概念_.读取普通存在概念定义保护(名->概念节点);
+            if (定义.状态==正式概念读取状态::依赖未就绪) {拒绝(S::缺知识);return {};}
+            if (定义.状态==正式概念读取状态::前提已变化 || !并入(定义.完整保护组)) {
+                拒绝(S::前提已变化);return {};
+            }
+            if (定义.状态==正式概念读取状态::非本提供者概念) continue;
+            if (!定义.信息) throw std::logic_error("missing name definition");
+            if (定义.信息->种类!=存在概念种类::专属) continue;
+            if (!定义.信息->对应存在节点) throw std::logic_error("missing individual");
+            const auto 身份=存在_.读取存在身份保护(*定义.信息->对应存在节点);
+            if (身份.状态==基础结构操作状态::资源失败) throw std::bad_alloc{};
+            if (身份.前提已变化 || !并入(身份.预期节点组)) {拒绝(S::前提已变化);return {};}
+            if (!身份.信息 || 身份.信息->专属存在概念节点!=名->概念节点)
+                throw std::logic_error("inconsistent individual");
+            候选.insert(身份.信息->存在节点);
+            if (核名 && 核名->词条.节点==词.信息->节点 && 核名->名称关系==*名) 核同=true;
+        }
+        if (核名 && !核同) {拒绝(S::前提已变化);return {};}
+        if (候选.size()!=1) {拒绝(候选.empty()?S::缺指称:S::多义);return {};}
+        return *候选.begin();
+    };
+
+    const auto 绑定=[&](const 本次取材& 材料,角色 r,std::int64_t 问,稳定编码 主体)->正式强类型角色取材 {
+        switch (r) {
+        case 角色::询求者:return {C::存在,请求.说话者};
+        case 角色::受询者:return {C::存在,请求.受话者};
+        case 角色::主体:return {C::存在,新绑定指称{I::存在,主体,{}}};
+        case 角色::目标存在:return {C::查询存在,新疑问代词实例{0,材料.对象范围,问,{}}};
+        case 角色::特征类型:return {C::正式特征类型,新疑问代词实例{1,材料.类型范围,问,{}}};
+        default:throw std::logic_error("unexpected dual question role");
+        }
+    };
+    const auto 核所求=[&](const 本次取材& 材料,const 新语言含义网& 网) {
+        const auto r=读取双栏原问所求(网);
+        return r && r->询问者==请求.说话者.节点 && r->受询者==请求.受话者.节点
+            && r->需求主体==材料.主体 && r->目标存在.待求类型概念==材料.对象范围
+            && r->目标特征类型.待求类型概念==材料.类型范围;
+    };
+
+    本次取材 组织;
+    if (!取材(组织)) return {失败};
+    std::optional<新语言含义网> 原网;
+    for (const auto& m:组织.模式组) {
+        const auto& 模板=*m.结构.含义网模板;
+        正式模板角色取材组 角色组;
+        for (const auto& r:m.结构.含义角色组)
+            角色组.emplace(r.局部编号,绑定(组织,r.参数角色,模板.顶层项组.front().内容引用,组织.主体));
+        auto 网=实例化表达含义网(模板,{}, {},{m.结构.含义角色组,std::move(角色组),{}});
+        if (!网 || !核所求(组织,*网)) return {S::范围未支持};
+        if (原网 && !正式含义语义等价(*原网,*网)) return {S::多义};
+        if (!原网) 原网=std::move(网);
+    }
+    const auto 身份=存在_.读取存在身份保护(组织.主体);
+    if (身份.状态==基础结构操作状态::资源失败) throw std::bad_alloc{};
+    if (身份.前提已变化 || !并入(身份.预期节点组)) return {S::前提已变化};
+    if (!身份.信息) return {S::缺指称};
+    const auto 取名=[&] {
+        using R=语言场景转换内部::读取状态;
+        auto 名称=语言场景转换内部::读取概念当前名称完整(身份.信息->专属存在概念节点,语种,
+            词_,名称_,存在概念_,特征概念_);
+        if (名称.状态==R::额度不足) throw std::bad_alloc{};
+        if (名称.状态==R::读取漂移) 拒绝(S::前提已变化);
+        else if (名称.状态==R::缺名称 || 名称.状态==R::未知词) 拒绝(S::缺名称);
+        else if (名称.状态!=R::已完成) throw std::logic_error("question holder name lookup failed");
+        else if (名称.完整普通名称材料组.size()!=1)
+            拒绝(名称.完整普通名称材料组.empty()?S::缺名称:S::多义);
+        else return std::optional{名称.完整普通名称材料组.front()};
+        return std::optional<语言场景转换内部::普通名称材料>{};
+    };
+    const auto 名称=取名();
+    if (!名称 || 读主体(名称->词条.规范化词面,&*名称)!=组织.主体) return {失败};
+    const auto 出词=[&](const 新语言结构含义角色& 声明,const 正式成文角色材料& 值)
+        ->std::optional<std::string> {
+        const auto* 指称=std::get_if<新表达指称>(&值);
+        const auto* H=指称 ? std::get_if<新绑定指称>(指称) : nullptr;
+        if (声明.参数角色!=角色::主体 || !H || H->类别!=I::存在 || H->节点!=组织.主体) return {};
+        return 名称->词条.规范化词面;
+    };
+    // 独读只从正文、正式请求和重新读取的知识出发。先独立解出专名，再核原需求主体。
+    const auto 独读=[&](std::string_view 正文)->正式含义文本解释结果 {
+        本次取材 复读;
+        if (!取材(复读)) return {失败==S::前提已变化 ? M::前提变化 : M::含义未支持};
+        正式含义文本解释结果 总;
+        for (const auto& 视图:取选择模式视图(复读.模式组)) {
+            const auto 读角色=[&](const 新语言结构含义角色& 声明,std::optional<std::string_view> 字面,
+                std::span<const 新含义原文范围> 区间)->std::optional<正式强类型角色取材> {
+                const auto r=声明.参数角色;
+                const auto 问=视图.模板.顶层项组.front().内容引用;
+                if (r==角色::询求者 || r==角色::受询者) {
+                    if (字面 || !区间.empty()) return {};
+                    return 绑定(复读,r,问,{});
+                }
+                if (!字面 || 字面->empty() || 区间.size()!=1 || 区间.front().长度<=0) return {};
+                if (r==角色::主体) {
+                    const auto H=读主体(*字面,nullptr);
+                    if (!H) return {};
+                    return 绑定(复读,r,问,*H);
+                }
+                const auto& d=视图.模式.定义;
+                const auto slot=std::ranges::find(d.映射组,声明.局部编号,&新语言槽位含义映射::含义角色局部编号);
+                if (slot==d.映射组.end() || !std::ranges::any_of(d.组成项组,[&](const auto& x) {
+                    return x.种类==组成::词条约束槽位 && x.槽位字母==slot->槽位字母 && x.词面==*字面;
+                })) return {};
+                return 绑定(复读,r,问,{});
+            };
+            auto 解=解释正式含义网文本(正文,std::span{&视图,1},读角色,{},nullptr);
+            if (解.状态==M::前提变化 || 解.状态==M::额度不足 || 解.状态==M::停止) return 解;
+            if (失败==S::前提已变化) return {M::前提变化};
+            if (解.状态!=M::已完成) return {解.状态};
+            for (auto& 项:解.候选组) 总.候选组.push_back(std::move(项));
+        }
+        // 竞争模式可以从同一正文取出另一个合法专名。原 D 不能消除此歧义。
+        if (总.候选组.size()>1) 拒绝(S::多义);
+        if (总.候选组.size()==1 && !核所求(复读,总.候选组.front().含义网)) return {M::含义未支持};
+        return 总;
+    };
+    const auto 视图=取选择模式视图(组织.模式组);
+    auto 成文=按正式含义模板成文并回读(*原网,视图,出词,独读,{});
+    if (成文.状态==M::额度不足) throw std::bad_alloc{};
+    if (成文.状态==M::停止 || 成文.状态==M::前提变化 || 失败==S::前提已变化) return {S::前提已变化};
+    if (成文.状态!=M::已完成 || !成文.独立回读 || 失败==S::多义) return {失败};
+    const auto 复名=取名();
+    if (!复名 || 复名->名称关系!=名称->名称关系 || 复名->词条.节点!=名称->词条.节点
+        || 复名->词条.规范化词面!=名称->词条.规范化词面 || !合并保护(保护)) return {S::前提已变化};
+    const auto 最终=全局基础数据集.核验联合节点预期(保护);
+    if (最终==基础节点组追加状态::资源失败) throw std::bad_alloc{};
+    if (最终==基础节点组追加状态::预期不符) return {S::前提已变化};
+    if (最终!=基础节点组追加状态::已完成) throw std::logic_error("dual question protection unreadable");
+    return {S::已生成且唯一回读,std::move(成文.正文),{成文.独立回读->模式},
+        std::move(*原网),{},std::move(保护),{}};
 }
 
 新字段询问文字结果 字段询问语言服务::生成字段询问(
