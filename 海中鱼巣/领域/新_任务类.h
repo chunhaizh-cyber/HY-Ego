@@ -2398,9 +2398,9 @@ private:
     std::optional<新因果筹办请求> 构造来源前端自身发布后请求(
         const 新任务因果筹办依据&,const 新来源前驱内容模板&,
         const std::optional<新服务取得目标实例信息>&,std::optional<稳定编码> 已确认子G,
-        std::stop_token,std::vector<基础联合节点快照>*) const;
+        std::stop_token,std::vector<基础联合节点快照>*,const 新任务因果筹办依据* 重办依据=nullptr) const;
     std::optional<新因果筹办请求> 构造已采用来源前端当前请求(
-        const 因果子需求采用&,稳定编码,std::stop_token,std::vector<基础联合节点快照>*) const;
+        const 因果子需求采用&,const 新任务因果筹办依据&,稳定编码,std::stop_token,std::vector<基础联合节点快照>*) const;
     新任务因果承接可停止结果 承接已确认来源前端子需求(
         const 新任务因果筹办依据&,稳定编码,std::stop_token);
     bool 任务因果候选形成循环(稳定编码, 稳定编码,
