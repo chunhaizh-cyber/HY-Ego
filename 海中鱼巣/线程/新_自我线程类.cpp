@@ -6598,6 +6598,25 @@ struct 新_自我线程类::实现 final {
         using A=新任务工作操作状态;
         using namespace std::chrono;
         if(!任务管理||!任务服务||!需求服务||!接收认知)throw std::logic_error("inbound work not wired");
+#ifdef HY_EGO_DEBUG_LOG_RECEIVED_DEMAND_SCHED
+        // 只记录交接已有值。入口相对上轮期限的偏差用于区分计划退让和实际调度延迟。
+        const auto 交接起=steady_clock::now();
+        const auto 原定时点=j.下次;
+        const auto 记交接=[&](std::wstring_view 阶段,const 新来话模式段& 段,
+            int 状态,std::uint64_t 工作=0) noexcept {
+            try {
+                std::wostringstream 文;
+                文 << L"PID=" << ::GetCurrentProcessId() << L" M=" << 段.定位.来源.接收消息节点.值 << L" 工序=" << static_cast<int>(段.工序)
+                   << L" D=" << j.根.value_or(稳定编码{}).值 << L" T=" << j.父任务.value_or(稳定编码{}).值
+                   << L" 工作=" << 工作 << L" 状态=" << 状态
+                   << L" 入口毫秒=" << duration_cast<milliseconds>(交接起.time_since_epoch()).count()
+                   << L" 计划时点毫秒=" << duration_cast<milliseconds>(原定时点.time_since_epoch()).count()
+                   << L" 到期偏差毫秒=" << duration_cast<milliseconds>(交接起-原定时点).count()
+                   << L" 本次耗时毫秒=" << duration_cast<milliseconds>(steady_clock::now()-交接起).count();
+                (void)调试日志<调试切片::RECEIVED_DEMAND_SCHED>(L"自我线程", 阶段, 文.str());
+            } catch (...) {}
+        };
+#endif
         j.下次=steady_clock::now()+milliseconds(500);
         try {
             if(j.在途.工作) {
@@ -6615,11 +6634,17 @@ struct 新_自我线程类::实现 final {
                 j.已收=原.来话模式段;
                 const auto ack=任务管理->确认来话模式段已读回(w);
                 if(ack!=A::已完成&&ack!=A::无变化)throw std::logic_error("inbound acknowledgement failed");
+#ifdef HY_EGO_DEBUG_LOG_RECEIVED_DEMAND_SCHED
+                记交接(L"来话工作核收",w.来话模式段->输入,static_cast<int>(ack),w.工作编号);
+#endif
                 j.在途={};
             }
             if(stop.stop_requested())return false;
             if(j.已收) {
                 接收认知->接收来话模式段(j.已收->原请求.输入,j.已收->读回);
+#ifdef HY_EGO_DEBUG_LOG_RECEIVED_DEMAND_SCHED
+                记交接(L"来话交回认知",j.已收->原请求.输入,static_cast<int>(j.已收->读回.状态));
+#endif
                 j.已收.reset();j.下次=steady_clock::now();
                 return true;
             }
@@ -6631,15 +6656,27 @@ struct 新_自我线程类::实现 final {
             const auto 放回封存=[&]{
                 接收认知->接收来话模式段(*j.待派,{新前置语言读取状态::来源停用});
                 j.待派.reset();j.请求.reset();
+                if(!j.父任务)j.根.reset();
             };
             if(已封存()){放回封存();return true;}
             if(!j.请求) {
                 if(!j.父任务) {
-                    j.根=需求服务->查询根需求(新需求根角色::服务);
+                    // 待派段只保留长期根的定位，取得任务锁后仍由任务所有者完整核根。
+                    if(!j.根)j.根=需求服务->查询根需求(新需求根角色::服务);
                     if(!j.根)throw std::logic_error("missing inbound service root");
                     const auto 取得=任务服务->尝试取得来话父任务(j.待派->定位.自我存在节点,*j.根);
-                    if(!取得)return false;
+                    if(!取得) {
+                        // 任务锁忙时在两次定时认知扫描间让出并重试，不占用自我线程等待。
+                        j.下次=steady_clock::now()+milliseconds(50);
+#ifdef HY_EGO_DEBUG_LOG_RECEIVED_DEMAND_SCHED
+                        记交接(L"来话父任务锁忙",*j.待派,-1);
+#endif
+                        return false;
+                    }
                     const auto& 父=*取得;
+#ifdef HY_EGO_DEBUG_LOG_RECEIVED_DEMAND_SCHED
+                    记交接(L"来话父任务核验",*j.待派,static_cast<int>(父.状态));
+#endif
                     if(父.状态==新任务治理承接状态::尚未初始化||父.状态==新任务治理承接状态::资源失败)return false;
                     if((父.状态!=新任务治理承接状态::已读回&&父.状态!=新任务治理承接状态::既有终结任务)||!父.任务)
                         throw std::logic_error("invalid inbound parent");
@@ -6650,6 +6687,9 @@ struct 新_自我线程类::实现 final {
             if(stop.stop_requested())return false;
             if(已封存()||!接收认知->核准待派来话段(*j.待派)){放回封存();return true;}
             auto ret=任务管理->提交来话模式段(*j.请求);
+#ifdef HY_EGO_DEBUG_LOG_RECEIVED_DEMAND_SCHED
+            记交接(L"来话派发返回",*j.待派,static_cast<int>(ret.状态),ret.工作 ? ret.工作->工作编号 : 0);
+#endif
             switch(ret.状态) {
             case S::已接收:case S::精确重复:
                 if(!ret.工作||!ret.处理结果.valid()||ret.工作->来话模式段!=j.请求)
@@ -6796,6 +6836,7 @@ struct 新_自我线程类::实现 final {
                     接收认知待唤醒=false;
                     auto* provider=接收认知;const auto token=停止源.get_token();
                     bool 行动请求已入邮箱=false;
+                    bool 本拍新待派=false;
                     const auto 本自我=初始化结果 ? 初始化结果->自我存在 : std::nullopt;
                     std::optional<新自我场景需求取用观察> 场景需求取用;
                     锁.unlock();
@@ -6810,6 +6851,7 @@ struct 新_自我线程类::实现 final {
                         if(本次待派) {
                             if(来话.有事())throw std::logic_error("duplicate inbound dispatch");
                             来话.待派=std::move(本次待派);
+                            本拍新待派=true;
                             来话.下次=std::chrono::steady_clock::now();
                         }
                         if(!token.stop_requested()&&observed&&observed->被动解释来源
@@ -6956,8 +6998,8 @@ struct 新_自我线程类::实现 final {
                     最近接收认知推进=std::chrono::steady_clock::now();
                     if(场景需求取用 && !停止源.stop_requested())最近场景需求取用=std::move(场景需求取用);
                     if(停止已请求||停止源.stop_requested())break;
-                    // 普通认知拍仍继续原治理；前U材料或行动请求入邮箱后优先排干。
-                    if(行动请求已入邮箱)continue;
+                    // 新待派先回交接入口一次，避免先进入长治理。旧待派重试不再据此让出。
+                    if(行动请求已入邮箱||本拍新待派)continue;
                 }
                 if (最终服务工作待唤醒.exchange(false)) {
                     const auto 当前 = std::chrono::steady_clock::now();
