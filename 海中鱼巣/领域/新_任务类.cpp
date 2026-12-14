@@ -23986,7 +23986,8 @@ bool 复合子目标与需求相符(const 新任务复合子目标& 提议, cons
     const auto 登记 = 端口 ? 端口->读取登记材料() : std::nullopt;
     if (!登记) return {S::结构依赖未就绪};
     const bool 形式=字段==登记->需求目标形式类型;
-    if (!形式 && 字段 != 登记->需求目标存在类型 && 字段 != 登记->需求目标特征类型) return {};
+    const bool 方向=字段==登记->需求目标方向类型;
+    if (!形式 && !方向 && 字段 != 登记->需求目标存在类型 && 字段 != 登记->需求目标特征类型) return {};
 
     新主动目标栏同窗读回 out;
     const auto 合并 = [&](const std::vector<基础联合节点快照>& 组) {
@@ -24021,11 +24022,13 @@ bool 复合子目标与需求相符(const 新任务复合子目标& 提议, cons
         if (!有效(H) || 源.父任务节点 == T) return {S::原事项未取得};
         std::optional<新正式消息角色材料> 回;
         基础只读预期 答复读据;
-        if (形式) {
+        if (形式 || 方向) {
             using D状态=新需求操作状态;
             新接收统一含义 义;
             std::vector<基础联合节点快照> 保护;
-            const auto r=需求服务_.读取主动形式补问来源(Q.节点,D.节点,回.emplace(),义,保护,答复读据);
+            const auto r=方向
+                ? 需求服务_.读取主动方向补问来源(Q.节点,D.节点,回.emplace(),义,保护,答复读据)
+                : 需求服务_.读取主动形式补问来源(Q.节点,D.节点,回.emplace(),义,保护,答复读据);
             if (r==D状态::资源失败) throw std::bad_alloc{};
             if (r==D状态::尚未初始化) return {S::结构依赖未就绪};
             if (r==D状态::前提已变化) return {S::前提已变化};
@@ -24218,9 +24221,10 @@ bool 同一询问四参(const std::vector<新方法参数角色绑定>& 绑定,�
         新任务本次场景核验批 批;
         auto out=读取主动目标栏同窗内部(T,批.主动已核必要性,&批);
         if (out.状态!=S::已读取) return out;
-        if (out.字段!=cfg->需求目标形式类型 || out.补问需求!=t->需求节点) return {};
+        if ((out.字段!=cfg->需求目标形式类型 && out.字段!=cfg->需求目标方向类型)
+            || out.补问需求!=t->需求节点) return {};
         if (!out.来源 || !批.补问父提议 || !批.补问父服务集 || 批.主动已核必要性!=R::已形成)
-            throw std::logic_error("missing active form question evidence");
+            throw std::logic_error("missing active choice question evidence");
         const auto& 窗=out.来源->同窗;
         if (!同一询问四参(采用.参数绑定组,t->需求节点,窗)) return {S::前提已变化};
         const auto TP=获取任务(out.内容父任务);
@@ -26077,10 +26081,10 @@ std::optional<新需求信息> 新_任务类::读取本次提议需求(稳定编
                 || Q->复合来源 != 批.需求->复合来源) { 批.分支有效 = false; return 批; }
             const auto D = 读原需求(定位.引用需求节点);
             if (!D) return 批;
-            const bool 主动形式=!调度投影 && 字段==配置->需求目标形式类型
+            const bool 主动单选=!调度投影 && (字段==配置->需求目标形式类型 || 字段==配置->需求目标方向类型)
                 && D->执行域==新需求执行域::被认知 && !D->首次接收认知来源
                 && !D->行动请求来源 && !D->场景后答首次来源 && !D->现代场景后答首次来源;
-            if (主动形式) {
+            if (主动单选) {
                 if (!取主动同窗()) return 批;
             } else if (D->执行域 == 新需求执行域::被认知 && D->首次接收认知来源) {
                 using S = 新补问同窗副本状态;
