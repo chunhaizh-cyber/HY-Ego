@@ -387,6 +387,22 @@ private:
         const std::vector<新方法条件结果定义>& 新配对定义组,新方法知识来源种类 来源,
         const 执行结构读取结果* 学习基线 = nullptr) noexcept;
     friend class 新_任务类;
+    // 只在一次全量调度调用栈上持有。正式信息、词条端口沿用应用装配期。
+    struct 调度参数端口 {
+        const 正式信息参数读取接口* 正式信息;
+        const 新_词类* 词条;
+        std::shared_ptr<新本能字段询问运行接口> 字段询问;
+    };
+    调度参数端口 读取调度参数端口() const;
+    新方法参数场景结果 建立参数场景内部(
+        const 新方法信息* 已读方法, const 调度参数端口* 端口,
+        稳定编码 方法节点, std::vector<新方法参数角色绑定> 角色绑定组,
+        const 新内部治理对象读取接口* 治理对象读取,
+        const 新服务要求材料读取接口* 服务要求读取,
+        std::optional<新方法任务成员绑定> 任务成员绑定, std::optional<稳定编码> 执行分支,
+        std::shared_ptr<新本能需求运行接口> 需求运行,
+        std::shared_ptr<新本能词典运行接口> 词典运行,
+        std::shared_ptr<新本能词条归类运行接口> 词条归类运行) const noexcept;
     // 仅供一次全量调度在方法锁内复核未命中。保留全部成员，包括停用方法和副本。
     struct 调度方法头 final {
         稳定编码 方法, 头;

@@ -2525,7 +2525,8 @@ private:
     bool 读取调度项方法(新任务调度材料项&, bool& 资源失败, 新_方法类::调度方法头组*) const;
     新任务调度材料项 读取任务调度项已加锁(
         稳定编码 任务节点, bool& 资源失败,
-        const 新任务本次场景核验批&, 调度方法预读* 预读 = nullptr) const;
+        const 新任务本次场景核验批&, 调度方法预读* 预读 = nullptr,
+        const 新_方法类::调度参数端口* 参数端口 = nullptr) const;
     新任务调度材料项 业务材料未形成调度项已加锁(const 新任务本次场景核验批&) const;
     新_方法类::新方法实例交付状态 切换学习方法实例(
         稳定编码 任务节点, 稳定编码 旧根, 稳定编码 新根) noexcept;
@@ -2545,13 +2546,14 @@ private:
     新任务本次场景核验批 准备本次场景核验批(稳定编码,
         std::optional<稳定编码>,const 新任务本能采用材料*,bool,bool,
         const std::shared_ptr<新方法内容核验上下文>&,bool 仅查找目标 = false,
-        bool 调度投影 = false) const;
+        bool 调度投影 = false, const 新_方法类::调度参数端口* 参数端口 = nullptr) const;
     void 读取本次场景核验批(新任务本次场景核验批&, bool 复核新增成员筹办资格 = true) const;
     void 读取新增成员目标组(新任务本次场景核验批&,const std::vector<稳定编码>&) const;
     void 读取冲突候选目标组(新任务本次场景核验批&) const;
     新需求当前满足结果 读取批需求满足(const 新任务本次场景核验批&,const 新需求信息&) const;
     bool 核同本次场景核验批(const 新任务本次场景核验批&,
-        std::optional<新任务筹办观测诊断>* 观测=nullptr) const;
+        std::optional<新任务筹办观测诊断>* 观测=nullptr,
+        const 新_方法类::调度参数端口* 参数端口 = nullptr) const;
     新方法参数特征读取结果 读取本次存在参数特征(const 新任务本次场景核验批&,
         稳定编码,std::optional<稳定编码>,std::uint32_t,稳定编码,稳定编码) const;
     const 新方法场景事实读取接口* 场景事实读取_ = nullptr;
@@ -2562,6 +2564,7 @@ private:
         const 新任务本能采用材料* 固定采用, bool 允许当前执行中,
         bool 允许未实现条件形状,
         const 新任务本次场景核验批&,
+        const 新_方法类::调度参数端口* 参数端口 = nullptr,
         std::source_location 调用点 = std::source_location::current()) const noexcept;
     // 受新任务互斥保护；销毁即释放，不是需求、方法或执行事实的第二账。
     std::map<稳定编码, std::shared_ptr<const 新任务前置方法材料>> 前置方法筹办材料组_;
