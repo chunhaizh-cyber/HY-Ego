@@ -2565,6 +2565,7 @@ private:
         bool 允许未实现条件形状,
         const 新任务本次场景核验批&,
         const 新_方法类::调度参数端口* 参数端口 = nullptr,
+        bool 锁内已核同任务组织 = false,
         std::source_location 调用点 = std::source_location::current()) const noexcept;
     // 受新任务互斥保护；销毁即释放，不是需求、方法或执行事实的第二账。
     std::map<稳定编码, std::shared_ptr<const 新任务前置方法材料>> 前置方法筹办材料组_;
