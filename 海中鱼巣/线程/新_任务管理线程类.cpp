@@ -5935,7 +5935,11 @@ struct 新_任务管理线程类::实现 final {
                     停止源.request_stop(); 停止 = true;
                     continue;
                 }
-                // 锁外重读期间的 notify 可能早于 wait。仅多走一轮，不循环消费挂起位。
+                // 锁外办理或派发期间的通知可能早于 wait；已有到期承接则回到正常调度。
+                // 每轮仍先回收工作、只办一条承接并尝试派发，未到期的资源重试不触发空转。
+                const auto 现在 = std::chrono::steady_clock::now();
+                if (std::any_of(活动.begin(), 活动.end(),
+                    [&](const auto& 项) { return 项->可处理时点 <= 现在; })) continue;
                 if (本轮又有外设提示 || 查找已到期表达任务事件已加锁() != 待推进表达任务.end()
                     || 查找已到期表达补问答案已加锁() != 等待表达补问答案.end()) continue;
                 生命周期 = 新任务管理生命周期::等待消息;
