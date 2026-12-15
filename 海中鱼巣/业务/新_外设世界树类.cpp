@@ -743,10 +743,11 @@ std::string 新_外设世界树类::读取文本特征(稳定编码 特征) cons
 }
 
 std::pair<稳定编码, std::optional<稳定编码>> 新_外设世界树类::区分窗口与交互者(
-    const 新场景信息& 场景材料) const {
+    const 新场景信息& 场景材料, 新外设对话框定位* 同次定位) const {
     const auto& 成员 = 场景材料.直接成员存在组;
     if (成员.empty() || 成员.size() > 2) throw std::runtime_error("peripheral dialogue member count invalid");
     const auto 分类 = 窗口类型组(类型, 消息类型, 输出队列类型);
+    std::optional<新外设对话框定位> 定位;
     const auto 读取成员角色 = [&](稳定编码 存在节点) {
         const auto 存在材料 = 服务_.存在服务.获取存在(存在节点);
         if (!存在材料) throw std::runtime_error("peripheral dialogue member unreadable");
@@ -759,7 +760,16 @@ std::pair<稳定编码, std::optional<稳定编码>> 新_外设世界树类::区
             if (!根) throw std::runtime_error("peripheral dialogue member feature type unreadable");
             特征组.push_back({特征节点, *根});
         }
-        return 读取窗口角色(特征组, 分类);
+        const auto 角色 = 读取窗口角色(特征组, 分类);
+        // 同一次外设持锁读取内，定位和角色使用同一成员及其完整特征头。
+        if (同次定位 && 角色 == 外设窗口角色::窗口) {
+            if (存在材料->父存在节点 || !存在材料->子存在节点组.empty()
+                || 特征组.size() < 2 || 特征组.size() > 7)
+                throw std::runtime_error("peripheral window structure incomplete");
+            定位 = 解码窗口特征定位(场景材料.节点, 存在材料->节点, 特征组, 分类);
+            if (!定位) throw std::runtime_error("peripheral window feature roles invalid");
+        }
+        return 角色;
     };
     std::optional<稳定编码> 窗口, 交互者;
     for (const auto 存在节点 : 成员) {
@@ -773,6 +783,7 @@ std::pair<稳定编码, std::optional<稳定编码>> 新_外设世界树类::区
         }
     }
     if (!窗口) throw std::runtime_error("peripheral dialogue window missing");
+    if (同次定位) *同次定位 = 定位.value();
     return {*窗口, 交互者};
 }
 
@@ -783,24 +794,9 @@ std::pair<稳定编码, std::optional<稳定编码>> 新_外设世界树类::区
         throw std::runtime_error("peripheral dialogue scene incomplete");
     (void)读取文本特征(读取类型特征(场景材料->特征节点组, 类型[0]));
     (void)读取文本特征(读取类型特征(场景材料->特征节点组, 类型[1]));
-    const auto 存在材料 = 服务_.存在服务.获取存在(区分窗口与交互者(*场景材料).first);
-    if (!存在材料 || 存在材料->父存在节点
-        || 存在材料->特征节点组.size() < 2 || 存在材料->特征节点组.size() > 7
-        || !存在材料->子存在节点组.empty())
-        throw std::runtime_error("peripheral window structure incomplete");
-    std::vector<新外设顶层特征头> 特征组;
-    特征组.reserve(存在材料->特征节点组.size());
-    for (const auto 特征节点 : 存在材料->特征节点组) {
-        const auto 特征 = 服务_.特征服务.获取特征(特征节点);
-        const auto 根 = 特征 ? 服务_.特征概念服务.比较单特征概念(
-            特征->特征概念节点, 特征->特征概念节点).特征类型根 : std::nullopt;
-        if (!根) throw std::runtime_error("peripheral window feature type unreadable");
-        特征组.push_back({特征节点, *根});
-    }
-    const auto 结果 = 解码窗口特征定位(场景节点, 存在材料->节点,
-        特征组, 窗口类型组(类型, 消息类型, 输出队列类型));
-    if (!结果) throw std::runtime_error("peripheral window feature roles invalid");
-    return *结果;
+    新外设对话框定位 定位{};
+    (void)区分窗口与交互者(*场景材料, &定位);
+    return 定位;
 }
 
 新外设对话框定位 新_外设世界树类::补齐消息集合(const 新外设对话框定位& 定位) {

@@ -232,7 +232,8 @@ private:
     void 核验并处理已发布动态(稳定编码 场景节点, 稳定编码 动态节点);
     新外设对话框定位 读取窗口定位(稳定编码 场景节点) const;
     // 按角色区分成员：窗口是唯一持有接收数量特征的成员；其余至多一个成员为交互者。
-    std::pair<稳定编码, std::optional<稳定编码>> 区分窗口与交互者(const 新场景信息& 场景材料) const;
+    std::pair<稳定编码, std::optional<稳定编码>> 区分窗口与交互者(
+        const 新场景信息& 场景材料, 新外设对话框定位* 同次定位 = nullptr) const;
     std::optional<新外设对话框定位> 查找正式窗口(
         std::string_view 公开宿主会话, std::string_view 对话框标识) const;
     新外设网页交互确认结果 读取本次网页交互确认已加锁(
