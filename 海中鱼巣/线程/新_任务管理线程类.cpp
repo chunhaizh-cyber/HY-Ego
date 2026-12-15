@@ -1758,27 +1758,30 @@ struct 新_任务管理线程类::实现 final {
         等待复核占用.clear();
     }
 
-    void 尝试反馈筹办结果() noexcept {
+    void 尝试反馈筹办结果(const 新任务工作请求* 刚发布 = nullptr) noexcept {
         新任务筹办反馈定位 定位;
         新_任务管理线程类::筹办反馈接收函数 接收;
         try {
             {
                 std::lock_guard 锁(互斥);
                 if (!自我反馈接收 || 待反馈任务.empty() || 停止 || 已完成) return;
-                const auto 待反馈 = std::find_if(待反馈任务.begin(), 待反馈任务.end(),
-                    [&](const auto 任务值) {
-                        const auto 位置 = 最近筹办结果.find(任务值);
-                        return 位置 == 最近筹办结果.end()
-                            || !复核占用或旧筹办已失效已加锁(
-                                {稳定编码{任务值}, 位置->second.原工作});
-                    });
-                if (待反馈 == 待反馈任务.end()) return;
+                const auto 可通知 = [&](const auto 任务值) {
+                    const auto 位置 = 最近筹办结果.find(任务值);
+                    return 位置 == 最近筹办结果.end()
+                        || !复核占用或旧筹办已失效已加锁(
+                            {稳定编码{任务值}, 位置->second.原工作});
+                };
+                const auto 待反馈 = 刚发布
+                    ? 待反馈任务.find(刚发布->任务节点.值)
+                    : std::find_if(待反馈任务.begin(), 待反馈任务.end(), 可通知);
+                if (待反馈 == 待反馈任务.end() || (刚发布 && !可通知(*待反馈))) return;
                 const auto 任务值 = *待反馈;
                 const auto 结果位置 = 最近筹办结果.find(任务值);
                 if (结果位置 == 最近筹办结果.end()) {
                     待反馈任务.erase(任务值);
                     return;
                 }
+                if (刚发布 && 结果位置->second.原工作 != *刚发布) return;
                 定位 = {稳定编码{任务值}, 结果位置->second.原工作};
                 接收 = 自我反馈接收;
             }
@@ -4520,7 +4523,7 @@ struct 新_任务管理线程类::实现 final {
 #ifdef HY_EGO_DEBUG_LOG_LEARNING_HANDOFF
         日志系统内部::学习交接计时::时点 管理发布点;
 #endif
-        std::lock_guard 锁(互斥);
+        std::unique_lock 锁(互斥);
         const auto 位置 = std::find_if(活动工作.begin(), 活动工作.end(),
             [&](const auto& 当前) {
                 return 当前.请求.工作编号 == 占用.请求.工作编号;
@@ -4539,6 +4542,9 @@ struct 新_任务管理线程类::实现 final {
         if (!需要反馈) 待反馈任务.erase(占用.请求.任务节点.值);
         调度待触发 = true;
         变化.notify_all();
+        锁.unlock();
+        // 池已确认、活动工作已撤下，按本次发布的原工作先通知自我。待反馈仍由裁决收口，周期重试保留。
+        if (需要反馈) 尝试反馈筹办结果(&占用.请求);
         } catch (const std::bad_alloc&) { 延后工作消费(); }
         catch (...) { 报告工程停止("筹办工作结果交接失败"); }
     }
