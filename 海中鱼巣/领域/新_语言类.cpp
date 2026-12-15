@@ -33,6 +33,7 @@
 #include <tuple>
 #include <thread>
 #include <type_traits>
+#include <unordered_map>
 #include <utility>
 #include <vector>
 
@@ -5933,6 +5934,84 @@ std::optional<bool> 读取受约束文本顺序是否嵌入(const 新语言表�
     return !全文;
 }
 
+namespace {
+struct 表达模式登记键 final {
+    稳定编码 语种;
+    std::string 标识,版本;
+    稳定编码 结构;
+    bool operator==(const 表达模式登记键&) const = default;
+};
+struct 登记键哈希 final {
+    std::size_t operator()(const 表达模式登记键& k) const noexcept {
+        auto h=std::hash<std::uint64_t>{}(k.语种.值);
+        const auto 合入=[&](std::size_t x){h^=x+0x9e3779b9u+(h<<6)+(h>>2);};
+        合入(std::hash<std::string>{}(k.标识));
+        合入(std::hash<std::string>{}(k.版本));
+        合入(std::hash<std::uint64_t>{}(k.结构.值));
+        return h;
+    }
+};
+
+// 只在新语言互斥内使用，保留最近一个语种。仅从已正式读回的成员建表，绝不预填待发表节点。
+struct 表达模式登记索引 final {
+    稳定编码 语种{};
+    std::vector<基础节点结构> 已核;
+    std::unordered_multimap<表达模式登记键,稳定编码,登记键哈希> 候选;
+};
+std::optional<稳定编码> 查登记模式已加锁(知识读取现场& s,const 表达模式登记键& k,
+    std::vector<稳定编码>& 发现源) {
+    static 表达模式登记索引 表;
+    auto r=全局基础数据集.查询字段引用节点结构(k.语种,知识键(结构键::表达模式语言));
+    if(r.状态!=基础结构操作状态::已完成) {
+        s.拒绝("结构反查失败",基础知识状态(r.状态));return {};
+    }
+    // 反查在同一视图返回成员和完整结构。核对全部旧成员，绝不用条数或哈希相同代替结构核同。
+    if(表.语种!=k.语种||表.已核.size()>r.来源节点组.size()
+        ||!std::equal(表.已核.begin(),表.已核.end(),r.来源节点组.begin(),基础结构相等)) {
+        表={};表.语种=k.语种;
+    }
+    发现源.reserve(r.来源节点组.size());
+    for(auto& n:r.来源节点组) {
+        const auto id=n.节点.编码;
+        if(!有效(id)||(!发现源.empty()&&!(发现源.back()<id))) {
+            s.拒绝("结构反查重复或无效身份");return {};
+        }
+        发现源.push_back(id);
+        const auto [it,新增]=s.结构组.try_emplace(id,std::move(n));
+        if(!新增&&!基础结构相等(it->second,n)) {
+            s.拒绝("结构反查读取漂移",知识状态::读取漂移);return {};
+        }
+    }
+    for(auto i=表.已核.size();i<发现源.size();++i) {
+        const auto id=发现源[i];
+        const auto& 节点=s.结构组.at(id);
+        // 仅解析索引所需三项。异常字段仍交原来的短路读法裁决，不能把异常键当作未找到。
+        知识读取现场 键读;
+        键读.结构组.emplace(id,节点);
+        表达模式登记键 键{k.语种,键读.原始值<std::string>(id,结构键::表达模式标识),
+            键读.原始值<std::string>(id,结构键::表达模式版本),键读.引用(id,结构键::表达模式结构概念)};
+        if(键读.状态!=知识状态::已完成) {
+            std::optional<稳定编码> match;
+            for(auto node:发现源) {
+                if(s.原始值<std::string>(node,结构键::表达模式标识)!=k.标识
+                    ||s.原始值<std::string>(node,结构键::表达模式版本)!=k.版本
+                    ||s.引用(node,结构键::表达模式结构概念)!=k.结构)continue;
+                if(match){s.拒绝("模式同键重复");break;}
+                match=node;
+            }
+            return match;
+        }
+        表.已核.push_back(std::move(键读.结构组.at(id)));
+        try {表.候选.emplace(std::move(键),id);}
+        catch(...) {表.已核.pop_back();throw;}
+    }
+    const auto [首,尾]=表.候选.equal_range(k);
+    if(首==尾)return {};
+    if(std::next(首)!=尾){s.拒绝("模式同键重复");return {};}
+    return 首->second;
+}
+} // namespace
+
 新语言表达模式结果 新_语言类::建立或取得表达模式(稳定编码 lang, 稳定编码 conceptId,
     const 新语言表达模式定义& 输入定义, const std::string& version, const 新_词类& service) {
     auto d=输入定义;
@@ -5975,13 +6054,8 @@ std::optional<bool> 读取受约束文本顺序是否嵌入(const 新语言表�
             if (r.状态 != 知识状态::已完成) return r;
         }
         const auto n = 形成表达模式节点(lang, conceptId, d, version, refs);
-        std::optional<稳定编码> match;
-        for (auto node : 查结构反向(s, lang, 结构键::表达模式语言)) {
-            if (s.原始值<std::string>(node, 结构键::表达模式标识) != d.模式标识
-                || s.原始值<std::string>(node, 结构键::表达模式版本) != version
-                || s.引用(node, 结构键::表达模式结构概念) != conceptId) continue;
-            if (match) { s.拒绝("模式同键重复"); break; } match = node;
-        }
+        std::vector<稳定编码> 发现源;
+        const auto match=查登记模式已加锁(s,{lang,d.模式标识,version,conceptId},发现源);
         if (s.状态 != 知识状态::已完成) { r.状态 = s.状态; return r; }
         if (match) {
             const auto old = 读结构模式(s, *match, r.受阻节点组);
@@ -6001,6 +6075,8 @@ std::optional<bool> 读取受约束文本顺序是否嵌入(const 新语言表�
             if(s.状态!=知识状态::已完成){r.状态=s.状态;return r;}
             for (const auto& w : words) s.结构组[w.信息.节点] = w.结构;
             r.状态 = 核结构闭包(s.结构组, &req.预期联合节点组);
+            if (r.状态 == 知识状态::已完成)
+                r.状态 = 核表达模式全集(lang,发现源,req.预期联合节点组);
             if (r.状态 != 知识状态::已完成) return r;
             const auto published = 全局基础数据集.原子追加节点组(req);
             r.状态 = 结构追加状态(published.状态); if (r.状态 != 知识状态::已完成) return r;
