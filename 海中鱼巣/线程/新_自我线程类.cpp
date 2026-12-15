@@ -5576,6 +5576,26 @@ struct 新_自我线程类::实现 final {
             结果.状态 = 新自我消息处理状态::任务筹办定位已变化;
             return 结果;
         }
+        const auto 收束旧内容反馈 = [&]() -> std::optional<新自我消息处理结果> {
+            新自我筹办裁决 变化裁决;
+            变化裁决.定位 = 定位;
+            变化裁决.状态 = 新自我筹办裁决状态::任务状态变化;
+            结果.筹办裁决 = 变化裁决;
+            const auto 接收 = 任务管理->提交自我筹办裁决(变化裁决);
+            结果.筹办裁决接收状态 = 接收;
+            switch (接收) {
+            case 新自我筹办裁决接收状态::已接收:
+            case 新自我筹办裁决接收状态::精确重复:
+                结果.状态 = 新自我消息处理状态::任务筹办已裁决; return 结果;
+            case 新自我筹办裁决接收状态::定位已变化:
+                结果.状态 = 新自我消息处理状态::任务筹办定位已变化; return 结果;
+            case 新自我筹办裁决接收状态::资源失败: return std::nullopt;
+            case 新自我筹办裁决接收状态::已停止接收:
+                结果.状态 = 新自我消息处理状态::停止取消; return 结果;
+            default:
+                工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"收束内容旧工作", L"内容发现变化裁决未被可靠接收。");
+            }
+        };
         if ((!项.复合子需求采用 || 项.复合子需求采用->采用组.empty())
             && 结果.筹办独立读回->状态 == 新任务筹办处理状态::内容结果定位未支持) {
             const auto& 工作 = 结果.筹办独立读回->工作结果;
@@ -5593,24 +5613,7 @@ struct 新_自我线程类::实现 final {
                 || *当前.发现 != 原发现 || 原发现.任务节点 != 定位.任务节点) {
                 if (当前.状态 == 新任务内容学习发现状态::已形成 && !当前.发现)
                     工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"消费内容学习发现", L"成功发现缺少完整材料。");
-                新自我筹办裁决 变化裁决;
-                变化裁决.定位 = 定位;
-                变化裁决.状态 = 新自我筹办裁决状态::任务状态变化;
-                结果.筹办裁决 = 变化裁决;
-                const auto 接收 = 任务管理->提交自我筹办裁决(变化裁决);
-                结果.筹办裁决接收状态 = 接收;
-                switch (接收) {
-                case 新自我筹办裁决接收状态::已接收:
-                case 新自我筹办裁决接收状态::精确重复:
-                    结果.状态 = 新自我消息处理状态::任务筹办已裁决; return 结果;
-                case 新自我筹办裁决接收状态::定位已变化:
-                    结果.状态 = 新自我消息处理状态::任务筹办定位已变化; return 结果;
-                case 新自我筹办裁决接收状态::资源失败: return std::nullopt;
-                case 新自我筹办裁决接收状态::已停止接收:
-                    结果.状态 = 新自我消息处理状态::停止取消; return 结果;
-                default:
-                    工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"收束内容旧工作", L"内容发现变化裁决未被可靠接收。");
-                }
+                return 收束旧内容反馈();
             }
             for (const auto M : 原发现.可学习方法节点组) {
                 if (项.已处理内容学习方法.contains(M)) continue;
@@ -5631,6 +5634,137 @@ struct 新_自我线程类::实现 final {
         if (停止源.stop_requested()) {
             标记因果停止并移交进度(项, 结果);
             return 结果;
+        }
+        // 整体目标的执行候选已按结果知识筛过。这里只发现学习兴趣，不回填候选。
+        enum class 整体发现进度 { 原路继续, 暂缓, 停止取消, 定位变化, 来源变化 };
+        const auto 发现整体内容方法 = [&]() -> 整体发现进度 {
+            using S = 整体发现进度;
+            const auto& B = *结果.筹办独立读回;
+            const auto& W = 定位.原工作;
+            if (B.状态 != 新任务筹办处理状态::完整无候选并进入等待
+                || W.种类 != 新任务工作种类::查找方法 || !W.筹办排除.空()
+                || !B.独立消费 || !B.独立消费->读回.材料) return S::原路继续;
+            const auto& 读回 = B.独立消费->读回;
+            const auto& C = *读回.材料;
+            const auto& 引用 = C.需求目标.引用内容定位;
+            if (!引用 || !引用->正式内容路径.empty() || !有效(引用->引用需求节点))
+                return S::原路继续;
+            const auto T = 定位.任务节点, P = C.需求节点, D = 引用->引用需求节点;
+            const auto FT = C.需求目标.目标特征类型概念节点;
+            if (!定位.完整() || W.任务节点 != T || !B.工作结果 || B.工作结果->原请求 != W
+                || B.工作结果->状态 != 新任务工作处理状态::已发布完整无候选
+                || !B.工作结果->方法召回 || B.独立消费->状态 != 新任务治理候选消费状态::已进入等待条件
+                || 读回.状态 != 新任务治理候选读回状态::已读回完整无候选
+                || 读回.任务节点 != T || !读回.任务 || 读回.任务->节点 != T || 读回.任务->需求节点 != P
+                || 读回.材料节点 != C.节点 || C.任务节点 != T || !C.查询完整
+                || C.查询状态 != 新方法操作状态::已找到 || !C.候选方法节点组.empty())
+                throw std::logic_error("inconsistent whole content recall receipt");
+            const auto& R = *B.工作结果->方法召回;
+            if (R.状态 != 新任务治理方法召回状态::已发布完整无候选 || R.任务节点 != T
+                || R.需求节点 != P || !R.发布已尝试 || R.候选材料节点 != C.节点
+                || !R.方法查询 || R.方法查询->状态 != 新方法操作状态::已找到
+                || !R.方法查询->方法节点组.empty() || !R.发布结果 || R.发布结果->材料节点 != C.节点
+                || (R.发布结果->状态 != 新任务操作状态::已建立 && R.发布结果->状态 != 新任务操作状态::已修改
+                    && R.发布结果->状态 != 新任务操作状态::精确重复)
+                || !R.复合目标提议 || R.复合目标提议 != B.工作结果->复合目标提议)
+                throw std::logic_error("inconsistent whole content candidate publication");
+            const auto& 原 = *R.复合目标提议;
+            if (原.状态 != 新任务复合分解状态::已形成 || 原.判定.状态 != 新引用内容目标状态::未满足
+                || !原.子目标组.empty() || !C.需求目标.目标值域概念节点) return S::原路继续;
+            if (原.任务节点 != T || 原.父需求节点 != P || 原.父目标.目标 != C.需求目标
+                || C.查询.作用域 || C.查询.实现方式 || !C.查询.作用存在概念组.empty()
+                || !C.查询.可能结果概念组.empty() || C.查询.涉及特征类型概念组.size() != 1
+                || C.查询.涉及特征类型概念组.front() != FT)
+                throw std::logic_error("whole content root query mismatch");
+
+            std::optional<新需求治理信息> 原内容;
+            const auto 复核来源 = [&]() -> S {
+                if (停止源.stop_requested()) return S::停止取消;
+                { std::lock_guard 锁(状态互斥); if (接收认知 && 接收认知待唤醒) return S::暂缓; }
+                const auto t = 任务服务->获取任务(T);
+                const auto p = 需求服务->获取需求(P);
+                if (!t || t->节点 != T || t->需求节点 != P || t->当前状态 != 新任务状态::等待条件
+                    || t->当前候选方法材料节点 != C.节点 || 任务服务->查询需求任务(P) != T
+                    || !p || p->节点 != P || p->活动状态 != 新需求活动状态::活动 || p->复合来源
+                    || p->目标存在节点 != 原.父目标.目标存在节点 || p->目标 != C.需求目标)
+                    return S::来源变化;
+                auto d = 需求服务->读取需求治理信息(D);
+                if (!d || d->节点 != D || d->需求主体存在节点 != p->目标存在节点
+                    || d->活动状态 != 新需求活动状态::活动 || d->执行域 != 新需求执行域::被认知
+                    || (原内容 && (原内容->完整目标 != d->完整目标 || 原内容->已知目标 != d->已知目标
+                        || 原内容->信息完善阶段 != d->信息完善阶段))) return S::来源变化;
+                if (!原内容) 原内容 = std::move(d);
+                const auto 当前 = 任务服务->提议任务复合目标(T);
+                if (当前.状态 == 新任务复合分解状态::结构依赖未就绪) {
+                    (void)结构依赖未就绪已停止(L"整体内容学习发现/提议任务复合目标", static_cast<int>(当前.状态), T.值);
+                    return S::停止取消;
+                }
+                if (当前.状态 == 新任务复合分解状态::资源失败 || 当前.状态 == 新任务复合分解状态::依赖未就绪)
+                    return S::暂缓;
+                const auto 最近 = 任务管理->读取最近筹办结果(T);
+                if (!最近 || 最近->原工作 != W) return S::定位变化;
+                if (当前 != 原 || 任务服务->获取当前候选方法材料(T) != C) return S::来源变化;
+                return S::原路继续;
+            };
+            if (const auto s = 复核来源(); s != S::原路继续) return s;
+            新方法候选查询 查询;
+            查询.涉及特征类型概念组.push_back(FT);
+            auto 粗查 = 方法服务->查询候选方法(查询);
+            if (粗查.状态 == 新方法操作状态::资源失败 || 粗查.状态 == 新方法操作状态::定义前提已变化)
+                return S::暂缓;
+            if (粗查.状态 != 新方法操作状态::已找到)
+                throw std::logic_error("whole content method head query failed");
+            auto& 组 = 粗查.方法节点组;
+            std::sort(组.begin(), 组.end());
+            组.erase(std::unique(组.begin(), 组.end()), 组.end());
+            const auto 可学习 = [&](稳定编码 M) -> std::optional<bool> {
+                const auto m = 方法服务->获取方法(M);
+                if (!m || m->节点 != M) throw std::logic_error("whole content method unreadable");
+                const auto& 类型 = m->方法头.涉及特征类型概念组;
+                if (m->来源方法节点 || m->启用状态 != 新方法启用状态::启用
+                    || std::find(类型.begin(), 类型.end(), FT) == 类型.end()) return std::nullopt;
+                if (m->实例根节点 || m->实现方式 != 新方法实现方式::本能) return false;
+                if (!m->本能函数登记名 || m->本能函数登记名->empty())
+                    throw std::logic_error("whole content instinct registration missing");
+                return m->条件结果组.empty();
+            };
+            std::vector<稳定编码> 待学习;
+            for (const auto M : 组) {
+                const auto 核 = 可学习(M);
+                if (!核) return S::暂缓;
+                if (*核 && !项.已处理内容学习方法.contains(M)) 待学习.push_back(M);
+            }
+            if (待学习.empty()) return 复核来源();
+            for (const auto M : 待学习) {
+                if (const auto s = 复核来源(); s != S::原路继续) return s;
+                const auto 核 = 可学习(M);
+                if (!核) return S::暂缓;
+                if (停止源.stop_requested()) return S::停止取消;
+                { std::lock_guard 锁(状态互斥); if (接收认知 && 接收认知待唤醒) return S::暂缓; }
+                if (*核) {
+                    const auto 学习 = 发现方法学习(M);
+                    if (学习 == 方法学习发现状态::暂缓) return S::暂缓;
+                    if (学习 == 方法学习发现状态::停止取消) return S::停止取消;
+                    if (学习 == 方法学习发现状态::等待分界取材)
+                        throw std::logic_error("unexpected segmentation work in whole content learning");
+                }
+                项.已处理内容学习方法.insert(M);
+            }
+            return S::原路继续;
+        };
+        try {
+            switch (发现整体内容方法()) {
+            case 整体发现进度::原路继续: break;
+            case 整体发现进度::暂缓: return std::nullopt;
+            case 整体发现进度::停止取消: 结果.状态 = 新自我消息处理状态::停止取消; return 结果;
+            case 整体发现进度::定位变化: 结果.状态 = 新自我消息处理状态::任务筹办定位已变化; return 结果;
+            case 整体发现进度::来源变化: return 收束旧内容反馈();
+            }
+        } catch (const std::bad_alloc&) { return std::nullopt; }
+        catch (const std::exception& e) {
+            工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"整体内容学习发现", L"无法核实完整候选与方法头。", e.what());
+        } catch (...) {
+            工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"整体内容学习发现", L"发现学习时出现未知工程异常。");
         }
         std::vector<新任务依赖键> 附加等待键;
         bool 词典条件暂缺 = false;
