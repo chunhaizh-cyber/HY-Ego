@@ -1,6 +1,9 @@
 // 文件规则：日志系统只做人读诊断、运行观察、调试定位和审计辅助；不得承载机器事实或修复结构。
 #pragma once
 
+#ifdef HY_EGO_DEBUG_LOG_MANAGER_REPLY
+#include <atomic>
+#endif
 #include <chrono>
 #include <cstdint>
 #include <cwchar>
@@ -311,6 +314,85 @@ bool 调试日志(std::wstring_view 模块, std::wstring_view 入口, 内容型&
     }
 }
 
+#if defined(HY_EGO_DEBUG_LOG_LEARNING_HANDOFF) || defined(HY_EGO_DEBUG_LOG_MANAGER_REPLY)
+
+// 仅用于一次条件检查到模拟学习接收的跨线程计时。所有时间均取自同一进程的单调时钟。
+// 锁等待为本线程在任务互斥的条件变量上累计的争用时长，不代表其余时间全是计算。
+namespace 日志系统内部 {
+namespace 学习交接计时 {
+using 时钟 = std::chrono::steady_clock;
+inline thread_local 时钟::duration 任务锁等待{};
+inline thread_local std::uint64_t 等待次数{};
+struct 争用计时 {
+    bool 争用;
+    时钟::time_point 起点;
+    explicit 争用计时(bool 忙) noexcept : 争用(忙), 起点(忙 ? 时钟::now() : 时钟::time_point{}) {}
+    ~争用计时() noexcept {
+        if (争用) {
+            任务锁等待 += 时钟::now() - 起点;
+            ++等待次数;
+        }
+    }
+};
+
+#ifdef HY_EGO_DEBUG_LOG_LEARNING_HANDOFF
+// 只在同步调用栈上传递本次 W/T。异步交接从消费方已持有的请求重建。
+struct 定位;
+inline thread_local const 定位* 当前 = nullptr;
+struct 定位 {
+    const 定位* 上层 = 当前;
+    std::uint64_t 工作, 任务;
+    explicit 定位(std::uint64_t W, std::uint64_t T) noexcept : 工作(W), 任务(T) { 当前 = this; }
+    ~定位() noexcept { 当前 = 上层; }
+    定位(const 定位&) = delete;
+    定位& operator=(const 定位&) = delete;
+};
+
+struct 时点 {
+    const wchar_t* 阶段 = nullptr;
+    std::uint64_t 方法 = 0;
+    时钟::time_point 时间{};
+    时钟::duration 等待{};
+    std::uint64_t 次数 = 0;
+    void 取(const wchar_t* 名, std::uint64_t M = 0) noexcept {
+        if (!当前 || !当前->工作) return;
+        时间 = 时钟::now();
+        等待 = 任务锁等待;
+        次数 = 等待次数;
+        阶段 = 名;
+        方法 = M;
+    }
+    // 锁内只取时点，局部变量先于业务锁声明，析构时已解锁。
+    ~时点() noexcept {
+        if (!阶段 || !当前) return;
+        try {
+            using namespace std::chrono;
+            (void)调试日志<调试切片::LEARNING_HANDOFF>(L"筹办学习", 阶段, [&] {
+                std::wostringstream 文;
+                文 << L"PID=" << ::GetCurrentProcessId() << L" tid=" << ::GetCurrentThreadId()
+                   << L" W=" << 当前->工作 << L" T=" << 当前->任务 << L" M=" << 方法
+                   << L" us=" << duration_cast<microseconds>(时间.time_since_epoch()).count()
+                   << L" wait_us=" << duration_cast<microseconds>(等待).count() << L" waits=" << 次数;
+                return 文.str();
+            });
+        } catch (...) {} // 诊断失败不能改变工作、发布和回执。
+    }
+};
+inline void 记(const wchar_t* 名, std::uint64_t M = 0) noexcept {
+    时点 点;
+    点.取(名, M);
+}
+#endif
+} // namespace 学习交接计时
+#ifdef HY_EGO_DEBUG_LOG_MANAGER_REPLY
+inline std::atomic<unsigned> 工作执行数{};
+struct 工作执行计数 {
+    工作执行计数() noexcept { 工作执行数.fetch_add(1, std::memory_order_relaxed); }
+    ~工作执行计数() noexcept { 工作执行数.fetch_sub(1, std::memory_order_relaxed); }
+};
+#endif
+} // namespace 日志系统内部
+#endif
 }
 
 #ifdef HY_EGO_DEBUG_LOG_MIN_LOOP

@@ -77,6 +77,13 @@ enum class 调试切片 : std::uint8_t {
     // 目的：任务工作线程每项工作起止与耗时。启用宏：HY_EGO_DEBUG_LOG_WORKER_EXECUTION。
     // 影响文件：线程/新_任务工作线程类.cpp。关闭条件：工作耗时排查结束。验证方式：诊断版运行读 调试_WORKER_EXECUTION.log。
     WORKER_EXECUTION,
+    // 目的：分段核对检查条件到模拟学习入队及任务锁等待。宏 HY_EGO_DEBUG_LOG_LEARNING_HANDOFF。
+    // 范围：日志系统.h、任务类及任务工作、管理、自我、学习线程。验证：调试_LEARNING_HANDOFF.log
+    // 按进程、W/T/M 和单调微秒对齐，核对原任务回执。定位交接延迟并复测后关闭。
+    LEARNING_HANDOFF,
+    // 管理承接消息入队、实际处理、任务锁等待和回执，宏 HY_EGO_DEBUG_LOG_MANAGER_REPLY。
+    // 任务管理/任务工作线程、任务类和日志系统.h。按 PID、消息及需求核调试_MANAGER_REPLY.log，响应复测后关闭。
+    MANAGER_REPLY,
 };
 
 template <调试切片 切片> struct 调试切片信息;
@@ -178,6 +185,18 @@ HY_调试切片登记(TASK_STATE_PREMISE, false);
 HY_调试切片登记(WORKER_EXECUTION, true);
 #else
 HY_调试切片登记(WORKER_EXECUTION, false);
+#endif
+
+#ifdef HY_EGO_DEBUG_LOG_LEARNING_HANDOFF
+HY_调试切片登记(LEARNING_HANDOFF, true);
+#else
+HY_调试切片登记(LEARNING_HANDOFF, false);
+#endif
+
+#ifdef HY_EGO_DEBUG_LOG_MANAGER_REPLY
+HY_调试切片登记(MANAGER_REPLY, true);
+#else
+HY_调试切片登记(MANAGER_REPLY, false);
 #endif
 
 #undef HY_调试切片登记

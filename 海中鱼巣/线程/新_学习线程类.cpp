@@ -171,6 +171,10 @@ struct 新_学习线程类::实现 final {
 }
 新学习接收结果 新_学习线程类::提交学习(const 新方法学习请求& 请求) noexcept {
     const auto 方法=请求.方法节点;
+#ifdef HY_EGO_DEBUG_LOG_LEARNING_HANDOFF
+    日志系统内部::学习交接计时::记(L"学习入口", 方法.值);
+    日志系统内部::学习交接计时::时点 学习入队点;
+#endif
     新学习接收结果 结果;
     if (!实现_ || !有效(方法)) return 结果;
     try {
@@ -191,10 +195,16 @@ struct 新_学习线程类::实现 final {
             实现_->工作组.emplace(方法,项);
             try { 实现_->待处理.push_back(项); }
             catch (...) { 实现_->工作组.erase(方法); throw; }
+#ifdef HY_EGO_DEBUG_LOG_LEARNING_HANDOFF
+            学习入队点.取(L"学习新入队", 方法.值);
+#endif
             结果.状态=新学习操作状态::已完成; 结果.处理结果=项->结果;
             实现_->变化.notify_all();
         }
         锁.unlock();
+#ifdef HY_EGO_DEBUG_LOG_LEARNING_HANDOFF
+        日志系统内部::学习交接计时::记(L"学习解锁", 方法.值);
+#endif
         记录学习观察(方法,结果.状态==新学习操作状态::精确重复 ? L"重复接收" : L"接收");
     } catch (...) { 结果.状态=新学习操作状态::资源失败; }
     return 结果;

@@ -509,6 +509,49 @@ struct 新_任务管理线程类::实现 final {
         std::shared_future<新任务承接处理结果> 结果 = 承诺.get_future().share();
         std::chrono::steady_clock::time_point 可处理时点;
         bool 扫描资源失败已记录 = false;
+#ifdef HY_EGO_DEBUG_LOG_MANAGER_REPLY
+        using 钟 = std::chrono::steady_clock;
+        钟::time_point 入队{}, 首次{}, 本次{}, 回执{};
+        钟::duration 办理{}, 等锁{}, 等锁起点{};
+        unsigned 次数 = 0, 入队忙 = 0, 开始忙 = 0;
+        void 记入队() noexcept {
+            入队 = 钟::now();
+            入队忙 = 日志系统内部::工作执行数.load(std::memory_order_relaxed);
+        }
+        void 记开始() noexcept {
+            本次 = 钟::now();
+            等锁起点 = 日志系统内部::学习交接计时::任务锁等待;
+            if (++次数 == 1) {
+                首次 = 本次;
+                开始忙 = 日志系统内部::工作执行数.load(std::memory_order_relaxed);
+            }
+        }
+        void 记返回() noexcept {
+            回执 = 钟::now();
+            办理 += 回执 - 本次;
+            等锁 += 日志系统内部::学习交接计时::任务锁等待 - 等锁起点;
+        }
+        void 输出回执计时() const noexcept {
+            try {
+                const auto 微秒 = [](钟::duration 值) {
+                    return std::chrono::duration_cast<std::chrono::microseconds>(值).count();
+                };
+                (void)调试日志<调试切片::MANAGER_REPLY>(L"任务管理", L"承接回执", [&] {
+                    std::wostringstream 文;
+                    文 << L"PID=" << ::GetCurrentProcessId() << L" msg=" << 消息.消息编号
+                       << L" kind=" << static_cast<int>(消息.依据) << L" D=" << 消息.需求节点.值
+                       << L" T=" << (父筹办定位 ? 父筹办定位->任务节点.值 : 0)
+                       << L" W=" << (父筹办定位 ? 父筹办定位->原工作.工作编号 : 0)
+                       << L" queued=" << 微秒(入队.time_since_epoch()) << L" start=" << 微秒(首次.time_since_epoch())
+                       << L" reply=" << 微秒(回执.time_since_epoch()) << L" queue_us=" << 微秒(首次 - 入队)
+                       << L" work_us=" << 微秒(办理) << L" wait_us=" << 微秒(等锁)
+                       << L" retry_us=" << 微秒(回执 - 首次 - 办理) << L" attempts=" << 次数
+                       << L" workers_in=" << 入队忙 << L" workers_start=" << 开始忙;
+                    return 文.str();
+                });
+            } catch (...) {} // 不改变已交付的承接回执。
+        }
+#endif
     };
     std::vector<std::shared_ptr<消息项>> 活动;
     std::size_t 普通消息数量已加锁() const noexcept {
@@ -1740,7 +1783,14 @@ struct 新_任务管理线程类::实现 final {
                 接收 = 自我反馈接收;
             }
             // 回调可能进入self邮箱，绝不持manager互斥调用。
+#ifdef HY_EGO_DEBUG_LOG_LEARNING_HANDOFF
+            日志系统内部::学习交接计时::定位 计时定位(定位.原工作.种类 == 新任务工作种类::检查条件 ? 定位.原工作.工作编号 : 0, 定位.原工作.任务节点.值);
+            日志系统内部::学习交接计时::记(L"管理通知开始");
+#endif
             (void)接收(定位);
+#ifdef HY_EGO_DEBUG_LOG_LEARNING_HANDOFF
+        日志系统内部::学习交接计时::记(L"管理通知返回");
+#endif
         } catch (...) {
             // 定位仍保留在待反馈集合；后续按具名重试间隔再次尝试。
         }
@@ -4056,6 +4106,10 @@ struct 新_任务管理线程类::实现 final {
     }
 
     void 处理已完成工作(const 工作占用& 占用) noexcept {
+#ifdef HY_EGO_DEBUG_LOG_LEARNING_HANDOFF
+        日志系统内部::学习交接计时::定位 计时定位(占用.请求.种类 == 新任务工作种类::检查条件 ? 占用.请求.工作编号 : 0, 占用.请求.任务节点.值);
+        日志系统内部::学习交接计时::记(L"管理接手");
+#endif
         [[maybe_unused]] int 读回失败行 = 0;
         try { if (收回本能执行工作(占用)) return; }
         catch (const std::bad_alloc&) { 延后工作消费(); return; }
@@ -4228,8 +4282,14 @@ struct 新_任务管理线程类::实现 final {
                         && !条件筹办为业务等待(*处理.条件筹办))) {
                     { 处理.状态 = 新任务筹办处理状态::独立读回失败; 读回失败行 = __LINE__; }
                 } else {
+#ifdef HY_EGO_DEBUG_LOG_LEARNING_HANDOFF
+                    日志系统内部::学习交接计时::记(L"管理独读开始");
+#endif
                     处理.独立条件筹办 = 任务服务->筹办任务条件和参数(
                         占用.请求.任务节点);
+#ifdef HY_EGO_DEBUG_LOG_LEARNING_HANDOFF
+                    日志系统内部::学习交接计时::记(L"管理独读返回");
+#endif
                     // 结构依赖未就绪改在边界判定（DEP-READY-WAKE A），不再按“尚未初始化”延后轮询。
                     if (处理.独立条件筹办->状态 == 新任务治理条件筹办状态::结构依赖未就绪) {
                         (void)结构依赖未就绪已停止(L"筹办任务条件和参数", static_cast<int>(处理.独立条件筹办->状态), 占用.请求.任务节点.值);
@@ -4254,8 +4314,14 @@ struct 新_任务管理线程类::实现 final {
                                 ? 新任务筹办处理状态::任务状态已变化
                                 : 新任务筹办处理状态::独立读回失败));
                     if (处理.状态 == 新任务筹办处理状态::条件筹办已完成) {
+#ifdef HY_EGO_DEBUG_LOG_LEARNING_HANDOFF
+                        日志系统内部::学习交接计时::记(L"管理子提议开始");
+#endif
                         处理.独立子需求提议 = 任务服务->提议任务条件子需求(
                             占用.请求.任务节点);
+#ifdef HY_EGO_DEBUG_LOG_LEARNING_HANDOFF
+                        日志系统内部::学习交接计时::记(L"管理子提议返回");
+#endif
                         if (处理.独立子需求提议->状态 == 新任务条件子需求提议状态::结构依赖未就绪) {
                             (void)结构依赖未就绪已停止(L"提议任务条件子需求", static_cast<int>(处理.独立子需求提议->状态), 占用.请求.任务节点.值);
                             停止取消回收工作(占用); return;
@@ -4446,8 +4512,14 @@ struct 新_任务管理线程类::实现 final {
                 处理.因果子需求提议 && 处理.因果子需求提议->状态 == 新任务因果子需求提议状态::材料已变化
                     ? 新任务等待原因::需求材料未到 : 新任务等待原因::尚无方法, 占用.请求);
         }
+#ifdef HY_EGO_DEBUG_LOG_LEARNING_HANDOFF
+        日志系统内部::学习交接计时::记(L"管理确认开始");
+#endif
         const auto 确认 = 工作线程->确认结果已接收(
             占用.请求.工作编号, 占用.请求.任务节点);
+#ifdef HY_EGO_DEBUG_LOG_LEARNING_HANDOFF
+        日志系统内部::学习交接计时::时点 管理发布点;
+#endif
         std::lock_guard 锁(互斥);
         const auto 位置 = std::find_if(活动工作.begin(), 活动工作.end(),
             [&](const auto& 当前) {
@@ -4461,6 +4533,9 @@ struct 新_任务管理线程类::实现 final {
         }
         if (位置 != 活动工作.end()) 活动工作.erase(位置);
         最近筹办结果[占用.请求.任务节点.值] = std::move(处理);
+#ifdef HY_EGO_DEBUG_LOG_LEARNING_HANDOFF
+        管理发布点.取(L"管理反馈发布");
+#endif
         if (!需要反馈) 待反馈任务.erase(占用.请求.任务节点.值);
         调度待触发 = true;
         变化.notify_all();
@@ -5490,6 +5565,9 @@ struct 新_任务管理线程类::实现 final {
                     }
                 }
                 if (项) {
+#ifdef HY_EGO_DEBUG_LOG_MANAGER_REPLY
+                    项->记开始();
+#endif
                     生命周期 = 新任务管理生命周期::处理消息;
                     锁.unlock();
                     新任务承接处理结果 结果;
@@ -5661,6 +5739,9 @@ struct 新_任务管理线程类::实现 final {
                         锁.lock();
                         if (!停止) 项->可处理时点 = std::chrono::steady_clock::now()
                             + 等待时长(配置.调度复核间隔毫秒);
+#ifdef HY_EGO_DEBUG_LOG_MANAGER_REPLY
+                        项->记返回();
+#endif
                         continue;
                     }
                     switch (结果.承接->状态) {
@@ -5717,6 +5798,9 @@ struct 新_任务管理线程类::实现 final {
                         if (!停止) {
                             项->可处理时点 = std::chrono::steady_clock::now()
                                 + 等待时长(配置.资源重试间隔毫秒);
+#ifdef HY_EGO_DEBUG_LOG_MANAGER_REPLY
+                            项->记返回();
+#endif
                             continue;
                         }
                         结果.状态 = 新任务承接处理状态::停止取消;
@@ -5776,6 +5860,9 @@ struct 新_任务管理线程类::实现 final {
                         登记等待来源已加锁(*结果.承接->任务, 新任务等待原因::首次关联待许可);
                     调度待触发 = true;
                     项->承诺.set_value(std::move(结果));
+#ifdef HY_EGO_DEBUG_LOG_MANAGER_REPLY
+                    项->记返回();
+#endif
                     标记贡献复核待触发();
                     if (自动决议) {
                         auto 位置 = std::find_if(最近自动决议.begin(),
@@ -5797,6 +5884,9 @@ struct 新_任务管理线程类::实现 final {
                 }
 
                 锁.unlock();
+#ifdef HY_EGO_DEBUG_LOG_MANAGER_REPLY
+                if (项) 项->输出回执计时();
+#endif
                 const auto 普通派发 = [&]() {
                     int 扫=-1,执=-1,筹=-1;
                     auto 状态 = 尝试派发调度扫描(); 扫=static_cast<int>(状态);
@@ -8164,6 +8254,9 @@ std::optional<新任务筹办排除集> 新_任务管理线程类::读取筹办�
             结果.状态 = 新任务承接接收状态::邮箱已满; return 结果;
         }
         实现_->活动.push_back(项);
+#ifdef HY_EGO_DEBUG_LOG_MANAGER_REPLY
+        项->记入队();
+#endif
         记录.子需求承接组[序号] = 项;
         结果.状态 = 新任务承接接收状态::已接收;
         结果.处理结果 = 项->结果;
@@ -8256,6 +8349,9 @@ std::optional<新任务筹办排除集> 新_任务管理线程类::读取筹办�
         项->消息 = 消息;
         项->可处理时点 = std::chrono::steady_clock::now();
         实现_->活动.push_back(项);
+#ifdef HY_EGO_DEBUG_LOG_MANAGER_REPLY
+        项->记入队();
+#endif
         结果.处理结果 = 项->结果;
         结果.状态 = 新任务承接接收状态::已接收;
         实现_->变化.notify_all();
@@ -8286,6 +8382,9 @@ std::optional<新任务筹办排除集> 新_任务管理线程类::读取筹办�
         项->消息 = 消息;
         项->可处理时点 = std::chrono::steady_clock::now();
         实现_->活动.push_back(项);
+#ifdef HY_EGO_DEBUG_LOG_MANAGER_REPLY
+        项->记入队();
+#endif
         实现_->变化.notify_all();
         return {新任务承接接收状态::已接收, 项->结果};
     } catch (const std::bad_alloc&) { return {新任务承接接收状态::资源失败, {}};
@@ -8317,6 +8416,9 @@ std::optional<新任务筹办排除集> 新_任务管理线程类::读取筹办�
         const auto item=std::make_shared<实现::消息项>();
         item->消息=message;item->可处理时点=std::chrono::steady_clock::now();
         实现_->活动.push_back(item);实现_->变化.notify_all();
+#ifdef HY_EGO_DEBUG_LOG_MANAGER_REPLY
+        item->记入队();
+#endif
         return {新任务承接接收状态::已接收,item->结果};
     }catch(const std::bad_alloc&){return {新任务承接接收状态::资源失败,{}};}
     catch(const std::length_error&){return {新任务承接接收状态::资源失败,{}};}

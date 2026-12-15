@@ -12,6 +12,10 @@
 #include <thread>
 #include <vector>
 // 仅具名排查构建开启；默认构建不编译本诊断，不改变工作结果。
+#if defined(HY_EGO_DEBUG_LOG_LEARNING_HANDOFF) || defined(HY_EGO_DEBUG_LOG_MANAGER_REPLY)
+#include "../核心/日志系统.h"
+#endif
+
 #if defined(HY_EGO_DEBUG_LOG_TASK_METHOD_RECALL) || defined(HY_EGO_DEBUG_LOG_WORKER_EXECUTION)
 #include "../核心/日志系统.h"
 #include <atomic>
@@ -505,6 +509,9 @@ struct 新_任务工作线程类::实现 final {
             记录召回诊断(项->请求, &结果);
 #endif
         } else if (项->请求.种类 == 新任务工作种类::检查条件) {
+#ifdef HY_EGO_DEBUG_LOG_LEARNING_HANDOFF
+            日志系统内部::学习交接计时::记(L"工作检查开始");
+#endif
             结果.执行组织交付 = 任务服务->交付候选方法执行组织(项->请求.任务节点);
             const auto 交付 = 结果.执行组织交付->状态;
             if(交付==新任务执行组织状态::定义前提已变化) {
@@ -553,12 +560,21 @@ struct 新_任务工作线程类::实现 final {
                         ? 新任务治理条件筹办状态::尚未初始化
                         : 新任务治理条件筹办状态::结构不一致;
             }
+#ifdef HY_EGO_DEBUG_LOG_LEARNING_HANDOFF
+            日志系统内部::学习交接计时::记(L"工作条件返回");
+#endif
             switch (结果.条件筹办->状态) {
             case 新任务治理条件筹办状态::仅材料治理:
                 结果.状态=新任务工作处理状态::组织能力暂不支持;break;
             case 新任务治理条件筹办状态::已完成:
                 结果.状态 = 新任务工作处理状态::已完成条件筹办;
+#ifdef HY_EGO_DEBUG_LOG_LEARNING_HANDOFF
+                日志系统内部::学习交接计时::记(L"工作子提议开始");
+#endif
                 结果.条件子需求提议 = 任务服务->提议任务条件子需求(项->请求.任务节点);
+#ifdef HY_EGO_DEBUG_LOG_LEARNING_HANDOFF
+日志系统内部::学习交接计时::记(L"工作子提议返回");
+#endif
 #ifdef HY_EGO_DEBUG_LOG_PARAM_BINDING
                 try {
                     const auto& 提 = *结果.条件子需求提议;
@@ -641,15 +657,40 @@ struct 新_任务工作线程类::实现 final {
                 刷新生命周期已加锁();
                 锁.unlock();
 
+#ifdef HY_EGO_DEBUG_LOG_LEARNING_HANDOFF
+                日志系统内部::学习交接计时::定位 计时定位(当前->请求.种类 == 新任务工作种类::检查条件 ? 当前->请求.工作编号 : 0, 当前->请求.任务节点.值);
+#endif
+#ifdef HY_EGO_DEBUG_LOG_MANAGER_REPLY
+                {
+                    日志系统内部::工作执行计数 执行计数;
+#endif
                 处理工作(当前, 返回结果);
+#ifdef HY_EGO_DEBUG_LOG_MANAGER_REPLY
+                }
+#endif
+#ifdef HY_EGO_DEBUG_LOG_LEARNING_HANDOFF
+                {
+                日志系统内部::学习交接计时::记(L"工作处理返回");
+                日志系统内部::学习交接计时::时点 工作发布点;
+#endif
 
                 锁.lock();
                 发布结果已加锁(*当前, std::move(返回结果));
+#ifdef HY_EGO_DEBUG_LOG_LEARNING_HANDOFF
+                工作发布点.取(L"工作回执发布");
+#endif
                 当前.reset();
                 刷新生命周期已加锁();
                 变化.notify_all();
                 锁.unlock();
+#ifdef HY_EGO_DEBUG_LOG_LEARNING_HANDOFF
+                }
+                日志系统内部::学习交接计时::记(L"工作通知开始");
+#endif
                 发出完成通知();
+#ifdef HY_EGO_DEBUG_LOG_LEARNING_HANDOFF
+                日志系统内部::学习交接计时::记(L"工作通知返回");
+#endif
                 锁.lock();
             }
         } catch (...) { 异常退出 = true; }

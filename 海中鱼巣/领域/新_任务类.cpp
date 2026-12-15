@@ -39,6 +39,10 @@
 #include <source_location>
 #include <utility>
 
+#if defined(HY_EGO_DEBUG_LOG_LEARNING_HANDOFF) || defined(HY_EGO_DEBUG_LOG_MANAGER_REPLY)
+#include "../核心/日志系统.h"
+#endif
+
 #ifdef HY_EGO_DEBUG_LOG_CAUSAL_ADOPTION
 #include "../核心/日志系统.h"
 #include <exception>
@@ -408,7 +412,14 @@ public:
         std::unique_lock 守{内部_};
         const auto 本线程 = std::this_thread::get_id();
         if (层数_ != 0 && 持有者_ == 本线程) { ++层数_; return; }
+#if defined(HY_EGO_DEBUG_LOG_LEARNING_HANDOFF) || defined(HY_EGO_DEBUG_LOG_MANAGER_REPLY)
+        {
+            日志系统内部::学习交接计时::争用计时 等待计时(层数_ != 0);
+#endif
         可用_.wait(守, [&] { return 层数_ == 0; });
+#if defined(HY_EGO_DEBUG_LOG_LEARNING_HANDOFF) || defined(HY_EGO_DEBUG_LOG_MANAGER_REPLY)
+        }
+#endif
         持有者_ = 本线程; 层数_ = 1;
     }
     // 取得返回true；停止令牌先于取得触发返回false。
@@ -416,7 +427,14 @@ public:
         std::unique_lock 守{内部_};
         const auto 本线程 = std::this_thread::get_id();
         if (层数_ != 0 && 持有者_ == 本线程) { ++层数_; return true; }
+#if defined(HY_EGO_DEBUG_LOG_LEARNING_HANDOFF) || defined(HY_EGO_DEBUG_LOG_MANAGER_REPLY)
+        {
+            日志系统内部::学习交接计时::争用计时 等待计时(层数_ != 0);
+#endif
         if (!可用_.wait(守, 停止, [&] { return 层数_ == 0; })) return false;
+#if defined(HY_EGO_DEBUG_LOG_LEARNING_HANDOFF) || defined(HY_EGO_DEBUG_LOG_MANAGER_REPLY)
+        }
+#endif
         持有者_ = 本线程; 层数_ = 1;
         return true;
     }

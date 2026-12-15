@@ -1618,9 +1618,15 @@ struct 新_自我线程类::实现 final {
         bool 本次标记 = false;
         bool 已接纳 = false;
         try {
+#ifdef HY_EGO_DEBUG_LOG_LEARNING_HANDOFF
+            日志系统内部::学习交接计时::记(L"方法读取开始", 方法节点.值);
+#endif
             auto 方法=方法服务->获取方法(方法节点);
             // 筹办反馈可能定位任务副本；学习只补抽象方法，不改冻结副本。
             if (方法 && 方法->来源方法节点) 方法=方法服务->获取方法(*方法->来源方法节点);
+#ifdef HY_EGO_DEBUG_LOG_LEARNING_HANDOFF
+            日志系统内部::学习交接计时::记(L"方法读取返回", 方法节点.值);
+#endif
             if (!方法) return S::无需学习;
             if (方法->来源方法节点 || 方法->实例根节点
                 || 方法->启用状态 != 新方法启用状态::启用
@@ -1639,6 +1645,9 @@ struct 新_自我线程类::实现 final {
                 return S::无需学习;
             if (!方法->条件结果组.empty()) return S::已有配对;
             方法节点=方法->节点;
+#ifdef HY_EGO_DEBUG_LOG_LEARNING_HANDOFF
+            日志系统内部::学习交接计时::记(L"学习去重开始", 方法节点.值);
+#endif
             std::unique_lock 锁(状态互斥);
             if (停止已请求) return S::停止取消;
             if (在途学习.contains(方法节点)) return S::已在途;
@@ -1652,7 +1661,13 @@ struct 新_自我线程类::实现 final {
             if (!本次标记)
                 工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"预留方法学习", L"同锁检查后学习去重身份意外已存在。");
             锁.unlock();
+#ifdef HY_EGO_DEBUG_LOG_LEARNING_HANDOFF
+            日志系统内部::学习交接计时::记(L"提交学习开始", 方法节点.值);
+#endif
             const auto 接收=学习线程->提交学习({方法节点,{}});
+#ifdef HY_EGO_DEBUG_LOG_LEARNING_HANDOFF
+            日志系统内部::学习交接计时::记(L"提交学习返回", 方法节点.值);
+#endif
             已接纳 = 接收.状态==新学习操作状态::已完成 || 接收.状态==新学习操作状态::精确重复;
             if (已接纳 && !接收.处理结果.valid())
                 工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"提交方法学习", L"学习线程已接纳但未交付有效future。");
@@ -1921,9 +1936,15 @@ struct 新_自我线程类::实现 final {
         std::vector<新任务依赖键>& 等待键, std::optional<新词典学习处置>& 词典处置) noexcept {
         try {
             const auto 读 = 读取当前词典学习发现(T, M);
+#ifdef HY_EGO_DEBUG_LOG_LEARNING_HANDOFF
+            日志系统内部::学习交接计时::记(L"词典发现返回", M.值);
+#endif
             if (!读.发现) {
                 if(读.状态!=新词典学习发现状态::不涉及)return 方法学习发现状态::无需学习;
                 if(const auto 分界=接纳候选分界学习(T,候选需求,M,等待键,true))return *分界;
+#ifdef HY_EGO_DEBUG_LOG_LEARNING_HANDOFF
+                日志系统内部::学习交接计时::记(L"分界筛选返回", M.值);
+#endif
                 return 发现方法学习(M);
             }
             const auto& 当前 = *读.发现;
@@ -2646,6 +2667,11 @@ struct 新_自我线程类::实现 final {
     新任务筹办反馈接收状态 接收筹办反馈(
         const 新任务筹办反馈定位& 定位) noexcept {
         if (!定位.完整()) return 新任务筹办反馈接收状态::入口拒绝;
+#ifdef HY_EGO_DEBUG_LOG_LEARNING_HANDOFF
+        日志系统内部::学习交接计时::定位 计时定位(定位.原工作.种类 == 新任务工作种类::检查条件 ? 定位.原工作.工作编号 : 0, 定位.原工作.任务节点.值);
+        日志系统内部::学习交接计时::记(L"自我接收开始");
+        日志系统内部::学习交接计时::时点 入队点;
+#endif
         try {
             std::lock_guard 锁(状态互斥);
             if (停止已请求 || 线程已完成)
@@ -2670,6 +2696,9 @@ struct 新_自我线程类::实现 final {
             项->消息.筹办反馈 = 定位;
             项->可处理时点 = std::chrono::steady_clock::now();
             活动消息.push_back(项);
+#ifdef HY_EGO_DEBUG_LOG_LEARNING_HANDOFF
+            入队点.取(L"自我入队");
+#endif
             状态变化.notify_all();
             return 新任务筹办反馈接收状态::已接收;
         } catch (const std::bad_alloc&) {
@@ -5528,6 +5557,12 @@ struct 新_自我线程类::实现 final {
 
     // 空结果只表示manager暂时不能接纳裁决；保留原反馈定位后重试。
     std::optional<新自我消息处理结果> 处理筹办反馈(消息项& 项, 来话交接& 来话) noexcept {
+#ifdef HY_EGO_DEBUG_LOG_LEARNING_HANDOFF
+        const auto* 计时原工作 = 项.消息.筹办反馈 ? &项.消息.筹办反馈->原工作 : nullptr;
+        日志系统内部::学习交接计时::定位 计时定位(计时原工作 && 计时原工作->种类 == 新任务工作种类::检查条件 ? 计时原工作->工作编号 : 0,
+            计时原工作 ? 计时原工作->任务节点.值 : 0);
+        日志系统内部::学习交接计时::记(L"自我处理开始");
+#endif
         新自我消息处理结果 结果;
         结果.原消息 = 项.消息;
         if (停止源.stop_requested()) {
@@ -5562,7 +5597,13 @@ struct 新_自我线程类::实现 final {
                 return std::nullopt;
             return 采用;
         }
+#ifdef HY_EGO_DEBUG_LOG_LEARNING_HANDOFF
+        日志系统内部::学习交接计时::记(L"自我正式读回开始");
+#endif
         结果.筹办独立读回 = 任务管理->读取最近筹办结果(定位.任务节点);
+#ifdef HY_EGO_DEBUG_LOG_LEARNING_HANDOFF
+        日志系统内部::学习交接计时::记(L"自我正式读回返回");
+#endif
         if (停止源.stop_requested()) {
             标记因果停止并移交进度(项, 结果);
             return 结果;
@@ -5771,14 +5812,26 @@ struct 新_自我线程类::实现 final {
         bool 词典需要学习 = false;
         bool 词典已有知识 = false;
         bool 分界等待取材 = false;
+#ifdef HY_EGO_DEBUG_LOG_LEARNING_HANDOFF
+        日志系统内部::学习交接计时::记(L"候选读取开始");
+#endif
         if (const auto 候选=任务服务->获取当前候选方法材料(定位.任务节点)) {
+#ifdef HY_EGO_DEBUG_LOG_LEARNING_HANDOFF
+            日志系统内部::学习交接计时::记(L"候选读取成功");
+#endif
             for (const auto 方法节点:候选->候选方法节点组) {
                 if (停止源.stop_requested()) {
                     标记因果停止并移交进度(项, 结果);
                     return 结果;
                 }
                 std::optional<新词典学习处置> 处置;
+#ifdef HY_EGO_DEBUG_LOG_LEARNING_HANDOFF
+                日志系统内部::学习交接计时::记(L"候选发现开始", 方法节点.值);
+#endif
                 const auto 学习 = 发现候选方法学习(定位.任务节点, 候选->需求节点, 方法节点, 附加等待键, 处置);
+#ifdef HY_EGO_DEBUG_LOG_LEARNING_HANDOFF
+                日志系统内部::学习交接计时::记(L"候选发现返回", 方法节点.值);
+#endif
                 if (学习 == 方法学习发现状态::暂缓) return std::nullopt;
                 if (学习 == 方法学习发现状态::停止取消) {
                     结果.状态 = 新自我消息处理状态::停止取消; return 结果;
