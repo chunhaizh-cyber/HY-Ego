@@ -7324,9 +7324,21 @@ std::optional<新名称挂接概念解码结构> 概念_特征类::读取名称�
             if (f.字段节点 != 先天类型槽字段) continue;
             const auto* id = std::get_if<稳定编码>(&f.内容);
             if (!id || !有效(*id)) throw S::内部不一致;
-            const auto record = 快照(*id); if (!record) throw S::内部不一致;
+            // 每条登记都核完整字段和序号。温度槽保护全部登记，其余仅交付命中项的联合快照。
+            std::optional<基础联合节点快照> record;
+            基础节点结构结果 登记;
+            if (number == 先天特征类型槽::温度) {
+                record = 快照(*id);
+                if (!record) throw S::内部不一致;
+            } else {
+                登记 = 数据.查询完整节点结构(*id);
+                if (登记.状态 == R::资源失败) throw S::资源失败;
+                if (登记.状态 != R::已完成 || !登记.结构 || 登记.结构->节点.编码 != *id)
+                    throw S::内部不一致;
+            }
+            const auto& 字段组 = record ? record->结构.字段组 : 登记.结构->字段组;
             std::optional<稳定编码> type, ft; std::optional<std::int64_t> ordinal;
-            for (const auto& field : record->结构.字段组) {
+            for (const auto& field : 字段组) {
                 if (field.字段节点 == 节点类型字段 || field.字段节点 == 先天类型槽根字段) {
                     const auto* p = std::get_if<稳定编码>(&field.内容);
                     auto& dest = field.字段节点 == 节点类型字段 ? type : ft;
@@ -7339,9 +7351,16 @@ std::optional<新名称挂接概念解码结构> 概念_特征类::读取名称�
             if (type != 先天类型槽记录类型 || !ft || !ordinal || *ordinal < 0 || *ordinal > UINT32_MAX
                 || !是固定先天槽(static_cast<std::uint32_t>(*ordinal)) || !已见序号.insert(static_cast<std::uint32_t>(*ordinal)).second)
                 throw S::内部不一致;
-            if (number == 先天特征类型槽::温度 || static_cast<std::uint32_t>(*ordinal) == number)
-                protections.push_back(*record);
-            if (static_cast<std::uint32_t>(*ordinal) == number) found = *ft;
+            if (static_cast<std::uint32_t>(*ordinal) == number) {
+                if (!record) {
+                    record = 快照(*id);
+                    if (!record) throw S::内部不一致;
+                    if (record->结构.节点 != 登记.结构->节点 || record->结构.字段组 != 登记.结构->字段组)
+                        return {S::前提已变化, {}, {}};
+                }
+                found = *ft;
+            }
+            if (record) protections.push_back(std::move(*record));
         }
         if (!found) {
             const auto now = 快照(特征概念树);
