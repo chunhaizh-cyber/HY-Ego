@@ -2723,6 +2723,8 @@ struct 知识读取现场 final {
     std::string 诊断;
     std::map<稳定编码, 基础节点结构> 结构组;
     std::set<稳定编码> 活动知识;
+    // 仅由成功前必经完整闭包复核的表达模式入口启用，局限于本次读取。
+    bool 语法目录由闭包复核 = false;
     std::set<稳定编码> 活动表达模式;
     std::map<稳定编码, 新语言表达模式信息> 已读表达模式;
     void 拒绝(const char* 原因, 知识状态 新状态 = 知识状态::内部不一致) {
@@ -4920,18 +4922,28 @@ void 核语法子句模式(知识读取现场& s, 稳定编码 语言, const 新
     if (!结构非空UTF8(r.量词词面) || !结构非空UTF8(r.种子版本)) s.拒绝("量词文本不合法");
     return r;
 }
-// 反向索引只发现身份；现场保留每个来源节点供最终原子预期。
+// 反向索引只发现身份。完整来源节点留在本次现场，供最终联合复核或原子预期。
 std::vector<稳定编码> 查结构反向(知识读取现场& s, 稳定编码 target, 结构键 key) {
     HY_EGO_TIME_FUNCTION(L"查结构反向");
     std::vector<稳定编码> ids;
-    const auto r = 全局基础数据集.查询字段引用节点结构(target, 知识键(key));
+    auto r = 全局基础数据集.查询字段引用节点结构(target, 知识键(key));
     if (r.状态 != 基础结构操作状态::已完成) { s.拒绝("结构反查失败", 基础知识状态(r.状态)); return ids; }
     std::set<稳定编码> seen;
-    for (const auto& n : r.来源节点组) {
-        if (!seen.insert(n.节点.编码).second) { s.拒绝("结构反查重复身份"); break; }
-        const auto* prev = s.节点(n.节点.编码);
-        if (!prev || !基础结构相等(*prev, n)) { s.拒绝("结构反查读取漂移", 知识状态::读取漂移); break; }
-        ids.push_back(n.节点.编码);
+    for (auto& n : r.来源节点组) {
+        const auto id = n.节点.编码;
+        if (!seen.insert(id).second) { s.拒绝("结构反查重复身份"); break; }
+        if (s.语法目录由闭包复核 && key == 结构键::语法规则语言) {
+            // 反查已在一次共享锁内取回完整结构。旧材料逐项核同，新材料留待联合复读。
+            if (!有效(id)) { s.拒绝("结构含有零节点引用"); break; }
+            const auto [it, 新增] = s.结构组.try_emplace(id, std::move(n));
+            if (!新增 && !基础结构相等(it->second, n)) {
+                s.拒绝("结构反查读取漂移", 知识状态::读取漂移); break;
+            }
+        } else {
+            const auto* prev = s.节点(id);
+            if (!prev || !基础结构相等(*prev, n)) { s.拒绝("结构反查读取漂移", 知识状态::读取漂移); break; }
+        }
+        ids.push_back(id);
     }
     return ids;
 }
@@ -5473,7 +5485,9 @@ std::vector<新语言结构对应行> 派生集对应行(const 新语言结构�
     {
         std::lock_guard lock(新语言互斥); r.状态 = 知识模式状态已加锁();
         if (r.状态 != 知识状态::已完成) return r;
-        知识读取现场 s; info = 读结构模式(s, id, r.受阻节点组);
+        知识读取现场 s;
+        s.语法目录由闭包复核 = true;
+        info = 读结构模式(s, id, r.受阻节点组);
         r.状态 = s.状态; raw = std::move(s.结构组);
         if (r.状态 != 知识状态::已完成) return r;
         闭包 = 取已读模式闭包(s);
@@ -6063,6 +6077,7 @@ std::optional<稳定编码> 查登记模式已加锁(知识读取现场& s,const
         if (r.状态 != 知识状态::已完成) return r;
         if (!读取语言信息(lang)) { r.状态 = 知识状态::引用不可读; return r; }
         知识读取现场 s; (void)s.节点(lang);
+        s.语法目录由闭包复核 = true;
         const auto c = 读结构概念(s, conceptId, r.受阻节点组);
         if (s.状态 != 知识状态::已完成) { r.状态 = s.状态; return r; }
         if (c.定义 != conceptRead.信息->定义 || c.种子版本 != version) { r.状态 = 知识状态::读取漂移; return r; }
