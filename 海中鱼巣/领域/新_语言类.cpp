@@ -3899,16 +3899,17 @@ bool 读结构布尔(知识读取现场& s, 稳定编码 id, 结构键 k) {
     auto r = 全局基础数据集.查询节点组完整结构(ids);
     if (r.状态 != 基础结构操作状态::已完成) return 基础知识状态(r.状态);
     if (r.节点组.size() != ids.size()) return 知识状态::内部不一致;
-    std::set<稳定编码> seen;
+    // 原映射与查询节点组完整结构均按编码升序排列，等长逐项核同也检查缺项和重复。
+    auto it = 原.begin();
     if (联合) {
         联合->clear();
         联合->reserve(r.节点组.size());
     }
     for (auto& p : r.节点组) {
-        const auto it = 原.find(p.查询节点);
-        if (!p.快照 || it == 原.end() || !seen.insert(p.查询节点).second)
+        if (!p.快照 || p.查询节点 != it->first)
             return 知识状态::内部不一致;
         if (!基础结构相等(p.快照->结构, it->second)) return 知识状态::读取漂移;
+        ++it;
         // 联合查询返回本次独占的副本。核同后直接交给调用方，原发现材料保持不变。
         if (联合) 联合->push_back(std::move(*p.快照));
     }
