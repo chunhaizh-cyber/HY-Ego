@@ -1374,15 +1374,34 @@ std::vector<先天关系句型项> 解码句型组(关系结构读取& 读, cons
     return 结果;
 }
 
+// 同组都是必需标记。一次共享锁内查全，自键和联合读据仍逐项核实。
+// 不用于尚可缺失的句型，也不将写前的身份带到发表后的独立读回。
+std::vector<稳定编码> 批核底册必需自键(关系结构读取& 读,
+    const std::vector<std::string>& 标记, RS 缺失) {
+    const std::vector<std::string_view> 名组(标记.begin(), 标记.end());
+    auto 批 = 读取基础结构自键(全局基础数据集, 名组);
+    if (批.状态 == BS::资源失败) throw RS::资源失败;
+    if (批.状态 == BS::节点不存在) throw 缺失;
+    需(批.状态 == BS::已完成 && 批.节点组.size() == 标记.size());
+    for (std::size_t i = 0; i < 标记.size(); ++i)
+        读.核自键(标记[i], 批.节点组[i]);
+    return std::move(批.节点组);
+}
+
 void 核底册句型组(关系结构读取& 读, std::string_view 编号,
     const std::vector<先天关系句型项>& 实际) {
     const auto 预期 = 底册句型材料(编号);
     需(实际.size() == 预期.size(), RS::定义冲突);
-    for (const auto& s : 预期) {
+    std::vector<std::string> 标记;
+    标记.reserve(预期.size());
+    for (const auto& s : 预期) 标记.push_back(先天句型自键(编号,s));
+    const auto 身份 = 批核底册必需自键(读,标记,RS::定义冲突);
+    for (std::size_t j = 0; j < 预期.size(); ++j) {
+        const auto& s = 预期[j];
         const auto i = std::ranges::find_if(实际,[&](const auto& v){
             return v.用途 == s.用途 && v.待求角色位 == s.待求;
         });
-        需(i != 实际.end() && 读.自键(先天句型自键(编号,s)) == i->身份, RS::定义冲突);
+        需(i != 实际.end() && 身份[j] == i->身份, RS::定义冲突);
     }
 }
 } // namespace
@@ -1414,17 +1433,20 @@ void 核底册句型组(关系结构读取& 读, std::string_view 编号,
         核组织父(读.取(根),组织根);
         基础节点组追加请求 请求;
         const auto 底册 = 全量底册材料();
+        std::vector<std::string> 关系标记;
+        关系标记.reserve(底册.size());
+        for (const auto& 项 : 底册) 关系标记.push_back(底册关系自键(项.编号));
+        const auto 关系组 = 批核底册必需自键(读,关系标记,RS::定义未登记);
         std::set<稳定编码> 核过关系;
-        for (const auto& 项 : 底册) {
-            const auto 编号 = 项.编号;
-            const auto R = 读.自键(底册关系自键(编号));
-            需(R.has_value(),RS::定义未登记);
+        for (std::size_t i = 0; i < 底册.size(); ++i) {
+            const auto 编号 = 底册[i].编号;
+            const auto R = 关系组[i];
             std::set<稳定编码> 路径;
             关系闭包 闭包;
-            需(核过关系.insert(*R).second, RS::定义冲突);
-            解码关系(读,k,根,*R,路径,闭包);
-            const auto& 定义 = 闭包.at(*R).定义;
-            const auto 实际 = 解码句型组(读,k,*R,定义);
+            需(核过关系.insert(R).second, RS::定义冲突);
+            解码关系(读,k,根,R,路径,闭包);
+            const auto& 定义 = 闭包.at(R).定义;
+            const auto 实际 = 解码句型组(读,k,R,定义);
             const auto 预期 = 底册句型材料(编号);
             for (const auto& 已绑定 : 实际) {
                 const 句型结构规格 结构{已绑定.用途,已绑定.待求角色位};
@@ -1439,9 +1461,9 @@ void 核底册句型组(关系结构读取& 读, std::string_view 编号,
                 auto key = 先天句型自键(编号,s);
                 需(!读.自键(key),RS::定义冲突);
                 const auto id = 增节点(请求,{{k.类型字段,k.键[先天句型型]},
-                    {k.键[句型所属关系键],*R},{k.键[句型用途键],基础值{static_cast<std::int64_t>(s.用途)}},
+                    {k.键[句型所属关系键],R},{k.键[句型用途键],基础值{static_cast<std::int64_t>(s.用途)}},
                     {k.键[句型待求位键],基础值{s.待求}}},std::move(key));
-                请求.追加字段组.push_back({*R,k.键[句型引用键],id});
+                请求.追加字段组.push_back({R,k.键[句型引用键],id});
             }
         }
         if (请求.新节点组.empty()) {
@@ -1453,11 +1475,10 @@ void 核底册句型组(关系结构读取& 读, std::string_view 编号,
         if (s != AS::已完成) return 追加状态(s);
 
         关系结构读取 回读;
-        for (const auto& 项 : 底册) {
-            const auto 编号 = 项.编号;
-            const auto R = 回读.自键(底册关系自键(编号));
-            需(R.has_value(),RS::定义未登记);
-            const auto 实际 = 读取先天句型组(*R);
+        const auto 回读关系组 = 批核底册必需自键(回读,关系标记,RS::定义未登记);
+        for (std::size_t i = 0; i < 底册.size(); ++i) {
+            const auto 编号 = 底册[i].编号;
+            const auto 实际 = 读取先天句型组(回读关系组[i]);
             if (实际.状态 != RS::已读取) return 实际.状态;
             核底册句型组(回读,编号,实际.句型组);
         }
