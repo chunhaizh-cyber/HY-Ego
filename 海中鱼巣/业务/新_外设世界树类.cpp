@@ -1586,9 +1586,13 @@ std::optional<新外设消息信息> 新_外设世界树类::读取消息(稳定
         for (const auto 场景 : 根->直接子场景组) {
             const auto 身份 = 读取场景来源身份(场景);
             if (身份.种类 != 场景来源身份::类别::网页) continue;
+            if (!身份.场景 || 身份.场景->节点 != 场景)
+                throw std::runtime_error("peripheral dialogue scene incomplete");
             auto 会话 = 读取文本特征(读取类型特征(身份.场景->特征节点组, 类型[0]));
             if (std::ranges::find(活跃会话, 会话) == 活跃会话.end()) continue;
-            const auto 定位 = 读取窗口定位(场景);
+            // 同次持外设锁，复用来源场景，仍逐项核验窗口标识和成员角色。
+            新外设对话框定位 定位{};
+            (void)区分窗口与交互者(*身份.场景, &定位);
             if (!定位.接收消息特征) continue;
             auto 对话框 = 读取文本特征(读取类型特征(身份.场景->特征节点组, 类型[1]));
             for (auto& 消息 : 读取窗口消息_已加锁({定位, std::move(会话), std::move(对话框)}, 新外设消息方向::接收))
