@@ -4995,15 +4995,34 @@ void 核模式语法已加锁(知识读取现场& s, 稳定编码 language,
     std::vector<新语言可执行语法约束> 约束组;
     std::map<std::string,新内容算子种类,std::less<>> 子项根组;
     std::set<std::string,std::less<>> 子项模式角色;
-    for (const auto& name : names) {
+    // 首次扫描仍核全部键。后续只保留所求编号的同版本命中，按声明顺序裁决重复或缺失。
+    struct 语法候选 { std::optional<稳定编码> 节点; bool 重复 = false; };
+    std::vector<语法候选> 后续候选;
+    for (std::size_t 序号 = 0; 序号 < names.size(); ++序号) {
+        const auto& name = names[序号];
         std::optional<稳定编码> found;
-        for (auto id : ids) {
-            const auto savedName = s.原始值<std::string>(id, 结构键::语法规则编号);
-            const auto savedVersion = s.原始值<std::string>(id, 结构键::语法规则版本);
-            if (s.状态 != 知识状态::已完成) return;
-            if (savedName != name || savedVersion != version) continue;
-            if (found) { s.拒绝("模式所用同语言同版本语法存在重复键"); return; }
-            found = id;
+        if (序号 == 0) {
+            if (names.size() > 1) 后续候选.resize(names.size() - 1);
+            for (auto id : ids) {
+                const auto savedName = s.原始值<std::string>(id, 结构键::语法规则编号);
+                const auto savedVersion = s.原始值<std::string>(id, 结构键::语法规则版本);
+                if (s.状态 != 知识状态::已完成) return;
+                if (savedVersion != version) continue;
+                if (savedName == name) {
+                    if (found) { s.拒绝("模式所用同语言同版本语法存在重复键"); return; }
+                    found = id;
+                }
+                for (std::size_t j = 1; j < names.size(); ++j) {
+                    if (savedName != names[j]) continue;
+                    auto& 候选 = 后续候选[j - 1];
+                    if (候选.节点) 候选.重复 = true;
+                    else 候选.节点 = id;
+                }
+            }
+        } else {
+            const auto& 候选 = 后续候选[序号 - 1];
+            if (候选.重复) { s.拒绝("模式所用同语言同版本语法存在重复键"); return; }
+            found = 候选.节点;
         }
         if (!found) { s.拒绝("模式所用同语言同版本正式语法不可读", 知识状态::引用不可读); return; }
         const auto grammar = 读结构语法(s, *found);
