@@ -337,8 +337,16 @@ bool 读取标量(std::string_view 文本, std::size_t& 位置, std::uint32_t& �
 }
 
 bool 字段有效(std::string_view 字段, bool 身份字段) noexcept {
+    // 可打印 ASCII 自身就是合法标量。其余字节仍按完整 UTF-8 和字段规则判断。
+    const auto* 数据 = 字段.data();
+    const auto 长度 = 字段.size();
     std::size_t 位置 = 0;
-    while (位置 < 字段.size()) {
+    while (位置 < 长度) {
+        const auto 字节 = static_cast<unsigned char>(数据[位置]);
+        if (字节 >= 0x20 && 字节 < 0x7F) {
+            ++位置;
+            continue;
+        }
         std::uint32_t 码点 = 0;
         if (!读取标量(字段, 位置, 码点)
             || 码点 == 0 || 码点 == 0xFEFF || 码点 == 0xFFFD || 码点 == 0x7F) {
@@ -358,23 +366,26 @@ bool 身份有效(std::string_view 字段) noexcept {
 
 bool 解转义(std::string_view 原字段, std::string& 字段) {
     字段.clear();
-    字段.reserve(原字段.size());
-    for (std::size_t 位置 = 0; 位置 < 原字段.size(); ++位置) {
-        const auto 字节 = static_cast<unsigned char>(原字段[位置]);
+    const auto* 数据 = 原字段.data();
+    const auto 长度 = 原字段.size();
+    字段.reserve(长度);
+    std::size_t 段首 = 0;
+    for (std::size_t 位置 = 0; 位置 < 长度; ++位置) {
+        const auto 字节 = static_cast<unsigned char>(数据[位置]);
         if (字节 < 0x20 || 字节 == 0x7F) return false;
-        if (字节 != '\\') {
-            字段.push_back(static_cast<char>(字节));
-            continue;
-        }
-        if (++位置 == 原字段.size()) return false;
-        switch (原字段[位置]) {
+        if (字节 != '\\') continue;
+        if (位置 > 段首) 字段.append(数据 + 段首, 位置 - 段首);
+        if (++位置 == 长度) return false;
+        switch (数据[位置]) {
         case '\\': 字段.push_back('\\'); break;
         case 't': 字段.push_back('\t'); break;
         case 'n': 字段.push_back('\n'); break;
         case 'r': 字段.push_back('\r'); break;
         default: return false;
         }
+        段首 = 位置 + 1;
     }
+    if (段首 < 长度) 字段.append(数据 + 段首, 长度 - 段首);
     return true;
 }
 
