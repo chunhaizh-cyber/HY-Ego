@@ -744,6 +744,13 @@ std::string 新_外设世界树类::读取文本特征(稳定编码 特征) cons
 
 std::pair<稳定编码, std::optional<稳定编码>> 新_外设世界树类::区分窗口与交互者(
     const 新场景信息& 场景材料, 新外设对话框定位* 同次定位) const {
+    if (同次定位) {
+        if (场景材料.父场景节点 != 外设根 || !场景材料.直接子场景组.empty()
+            || 场景材料.特征节点组.size() != 2)
+            throw std::runtime_error("peripheral dialogue scene incomplete");
+        (void)读取文本特征(读取类型特征(场景材料.特征节点组, 类型[0]));
+        (void)读取文本特征(读取类型特征(场景材料.特征节点组, 类型[1]));
+    }
     const auto& 成员 = 场景材料.直接成员存在组;
     if (成员.empty() || 成员.size() > 2) throw std::runtime_error("peripheral dialogue member count invalid");
     const auto 分类 = 窗口类型组(类型, 消息类型, 输出队列类型);
@@ -789,11 +796,7 @@ std::pair<稳定编码, std::optional<稳定编码>> 新_外设世界树类::区
 
 新外设对话框定位 新_外设世界树类::读取窗口定位(稳定编码 场景节点) const {
     const auto 场景材料 = 场景_.获取场景(场景节点);
-    if (!场景材料 || 场景材料->父场景节点 != 外设根
-        || !场景材料->直接子场景组.empty() || 场景材料->特征节点组.size() != 2)
-        throw std::runtime_error("peripheral dialogue scene incomplete");
-    (void)读取文本特征(读取类型特征(场景材料->特征节点组, 类型[0]));
-    (void)读取文本特征(读取类型特征(场景材料->特征节点组, 类型[1]));
+    if (!场景材料) throw std::runtime_error("peripheral dialogue scene incomplete");
     新外设对话框定位 定位{};
     (void)区分窗口与交互者(*场景材料, &定位);
     return 定位;
@@ -825,8 +828,13 @@ std::optional<新外设对话框定位> 新_外设世界树类::查找正式窗�
     if (!根) throw std::runtime_error("peripheral root unreadable");
     std::optional<新外设对话框定位> 命中;
     for (const auto 节点 : 根->直接子场景组) {
-        if (读取场景来源身份(节点).种类 != 场景来源身份::类别::网页) continue;
-        const auto 定位 = 读取窗口定位(节点);
+        const auto 来源 = 读取场景来源身份(节点);
+        if (来源.种类 != 场景来源身份::类别::网页) continue;
+        // 同次持外设锁，按来源已读的场景定位成员。随后独立重读会话和对话框标识。
+        if (!来源.场景 || 来源.场景->节点 != 节点)
+            throw std::runtime_error("peripheral dialogue scene incomplete");
+        新外设对话框定位 定位{};
+        (void)区分窗口与交互者(*来源.场景, &定位);
         const auto 场景材料 = 场景_.获取场景(节点);
         if (!场景材料) throw std::runtime_error("peripheral scene disappeared");
         if (读取文本特征(读取类型特征(场景材料->特征节点组, 类型[0])) != 公开宿主会话
