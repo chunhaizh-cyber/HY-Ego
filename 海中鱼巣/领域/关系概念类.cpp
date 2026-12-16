@@ -764,9 +764,9 @@ void 解码关系(关系结构读取& 读, const 关系键组& 键,
         [&](const auto& f) { return f.字段节点 == 键.键[唯一见证键]; }))
         核已知字段(对象, {键.类型字段, 键.键[唯一见证键]}, true, 键.键[句型引用键]);
     else 核已知字段(对象, {键.类型字段}, true, 键.键[句型引用键]);
-    const auto R自键 = std::find_if(对象.结构.字段组.begin(), 对象.结构.字段组.end(),
-        [&](const auto& f) { return f.字段节点 == 身份; });
-    if (R自键 != 对象.结构.字段组.end()) {
+    // 声明型下文按底册编号核对完整标记、唯一身份及本次快照，无须先按原文再查一次。
+    if (!声明 && std::ranges::find(对象.结构.字段组, 身份, &基础字段关系::字段节点)
+        != 对象.结构.字段组.end()) {
         const auto 文本 = 节点字段<std::string>(对象, 身份);
         需(文本.starts_with(前缀) && 读.自键(文本) == 身份);
     }
@@ -1337,6 +1337,20 @@ void 核先天句型结构(const 统一关系定义& 定义, const 句型结构�
     for (auto 位 : 结构.待求) 需(核角色(定义,位).可见性 == 统一关系可见性::对外);
 }
 
+// 同组都是必需标记。一次共享锁内查全，自键和联合读据仍逐项核实。
+// 不用于尚可缺失的句型，也不将写前的身份带到发表后的独立读回。
+std::vector<稳定编码> 批核底册必需自键(关系结构读取& 读,
+    const std::vector<std::string>& 标记, RS 缺失) {
+    const std::vector<std::string_view> 名组(标记.begin(), 标记.end());
+    auto 批 = 读取基础结构自键(全局基础数据集, 名组);
+    if (批.状态 == BS::资源失败) throw RS::资源失败;
+    if (批.状态 == BS::节点不存在) throw 缺失;
+    需(批.状态 == BS::已完成 && 批.节点组.size() == 标记.size());
+    for (std::size_t i = 0; i < 标记.size(); ++i)
+        读.核自键(标记[i], 批.节点组[i]);
+    return std::move(批.节点组);
+}
+
 std::vector<先天关系句型项> 解码句型组(关系结构读取& 读, const 关系键组& k,
     稳定编码 R, const 统一关系定义& 定义) {
     std::vector<先天关系句型项> 结果;
@@ -1347,6 +1361,7 @@ std::vector<先天关系句型项> 解码句型组(关系结构读取& 读, cons
     需(!对外.empty());
     const auto& 关系 = 读.取(R);
     std::vector<句型结构规格> 已见;
+    std::vector<std::string> 标记;
     for (const auto& f : 关系.结构.字段组) {
         if (f.字段节点 != k.键[句型引用键]) continue;
         const auto* id = std::get_if<稳定编码>(&f.内容);
@@ -1363,29 +1378,20 @@ std::vector<先天关系句型项> 解码句型组(关系结构读取& 读, cons
         核先天句型结构(定义,结构);
         需(std::ranges::find(已见,结构) == 已见.end(),RS::定义冲突);
         已见.push_back(结构);
-        const auto 自键 = 节点字段<std::string>(项,*id);
-        需(自键.starts_with(std::string(前缀) + "先天句型/") && 读.自键(自键) == *id);
+        标记.push_back(节点字段<std::string>(项,*id));
+        需(标记.back().starts_with(std::string(前缀) + "先天句型/"));
         std::vector<std::int64_t> 输入;
         for (const auto& 位 : 对外)
             if (!std::ranges::binary_search(结构.待求, 位.逻辑位置)) 输入.push_back(位.逻辑位置);
         结果.push_back({*id,R,结构.用途,std::move(结构.待求),对外,std::move(输入)});
     }
+    if (!标记.empty()) {
+        // 先按引用次序对齐每个实际标记与身份，确认后才按身份排序。
+        const auto 身份 = 批核底册必需自键(读,标记,RS::结构不一致);
+        for (std::size_t i = 0; i < 身份.size(); ++i) 需(身份[i] == 结果[i].身份);
+    }
     std::sort(结果.begin(),结果.end(),[](const auto& a,const auto& b){return a.身份 < b.身份;});
     return 结果;
-}
-
-// 同组都是必需标记。一次共享锁内查全，自键和联合读据仍逐项核实。
-// 不用于尚可缺失的句型，也不将写前的身份带到发表后的独立读回。
-std::vector<稳定编码> 批核底册必需自键(关系结构读取& 读,
-    const std::vector<std::string>& 标记, RS 缺失) {
-    const std::vector<std::string_view> 名组(标记.begin(), 标记.end());
-    auto 批 = 读取基础结构自键(全局基础数据集, 名组);
-    if (批.状态 == BS::资源失败) throw RS::资源失败;
-    if (批.状态 == BS::节点不存在) throw 缺失;
-    需(批.状态 == BS::已完成 && 批.节点组.size() == 标记.size());
-    for (std::size_t i = 0; i < 标记.size(); ++i)
-        读.核自键(标记[i], 批.节点组[i]);
-    return std::move(批.节点组);
 }
 
 void 核底册句型组(关系结构读取& 读, std::string_view 编号,
@@ -1450,8 +1456,10 @@ void 核底册句型组(关系结构读取& 读, std::string_view 编号,
             const auto 预期 = 底册句型材料(编号);
             for (const auto& 已绑定 : 实际) {
                 const 句型结构规格 结构{已绑定.用途,已绑定.待求角色位};
+                // 解码已核实际标记的唯一身份。这里只核同一份快照的标记是否符合底册。
                 需(std::ranges::find(预期,结构) != 预期.end()
-                    && 读.自键(先天句型自键(编号,结构)) == 已绑定.身份,RS::定义冲突);
+                    && 节点字段<std::string>(读.取(已绑定.身份),已绑定.身份)
+                        == 先天句型自键(编号,结构),RS::定义冲突);
             }
             for (const auto& s : 预期) {
                 if (std::ranges::any_of(实际,[&](const auto& v){
