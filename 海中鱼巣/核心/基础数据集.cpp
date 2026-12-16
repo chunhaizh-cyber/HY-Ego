@@ -654,8 +654,24 @@ void 基础数据集::读取节点字段已加锁(
     读取节点字段已加锁(节点,结果.结构.字段组);
     读取节点关系已加锁(节点,false,std::nullopt,结果.入向外部关系组);
     读取节点关系已加锁(节点,true,std::nullopt,结果.出向外部关系组);
-    for(auto it=入向字段索引_.lower_bound({节点.值,0});it!=入向字段索引_.end()&&it->first==节点.值;++it)
-        结果.入向字段组.push_back(字段关系_.at(it->second));
+    // 索引按目标、关系编码排序。在当前锁内收齐主表引用，再一次分配快照字段组。
+    auto it = 入向字段索引_.lower_bound({节点.值,0});
+    const auto end = 入向字段索引_.end();
+    if (it == end || it->first != 节点.值) return 结果;
+    const 基础字段关系* 短组[32];
+    std::size_t 数量 = 0;
+    for (; it != end && it->first == 节点.值 && 数量 < std::size(短组); ++it)
+        短组[数量++] = &字段关系_.at(it->second);
+    if (it == end || it->first != 节点.值) {
+        结果.入向字段组.reserve(数量);
+        for (std::size_t i = 0; i < 数量; ++i) 结果.入向字段组.push_back(*短组[i]);
+    } else {
+        std::vector<const 基础字段关系*> 长组(短组,短组 + 数量);
+        for (; it != end && it->first == 节点.值; ++it)
+            长组.push_back(&字段关系_.at(it->second));
+        结果.入向字段组.reserve(长组.size());
+        for (const auto* 字段 : 长组) 结果.入向字段组.push_back(*字段);
+    }
     return 结果;
 }
 

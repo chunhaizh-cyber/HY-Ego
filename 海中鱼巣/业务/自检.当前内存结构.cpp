@@ -635,10 +635,34 @@ bool 验证内存组合发表() {
             && 联合.节点组.front().快照->出向外部关系组 == 关系,
         "append-only forward reverse and joint readback")) return false;
     const auto 重复 = 数据.提交结构变化(追加);
-    return 核验(重复.状态 == P::前提已变化 && 重复.回执组.empty()
+    if (!核验(重复.状态 == P::前提已变化 && 重复.回执组.empty()
             && 数据.查询目标字段(宿主, 字段键) == 反向 && 数据.查询源关系(宿主, 父子) == 关系
             && 数据.新建节点().值 == 关系.front().编码.值 + 1,
-        "stale append-only premise keeps indexes and allocator");
+        "stale append-only premise keeps indexes and allocator")) return false;
+
+    // 交错两个字段键，独立按关系编码读回，覆盖空组、短组边界及长组。
+    const auto 目标 = 数据.新建节点();
+    const auto 另一键 = 数据.新建节点();
+    std::vector<基础字段关系> 预期;
+    const auto 核入向 = [&] {
+        const auto 批 = 数据.查询节点组完整结构({目标});
+        return 批.状态 == A::已完成 && 批.节点组.size() == 1 && 批.节点组.front().快照
+            && 批.节点组.front().快照->结构.节点.编码 == 目标
+            && 批.节点组.front().快照->入向字段组 == 预期;
+    };
+    if (!核验(核入向(), "empty incoming field group")) return false;
+    for (std::size_t 数量 : {1, 31, 32, 33, 96}) {
+        while (预期.size() < 数量) {
+            const auto 键 = 预期.size() % 2 ? 另一键 : 字段键;
+            const auto 码 = 数据.添加字段节点(子, 键, 目标);
+            const auto 单项 = 数据.查询字段关系(码);
+            if (!单项 || 单项->所属节点 != 子 || 单项->字段节点 != 键
+                || 单项->内容 != 基础字段内容{目标}) return false;
+            预期.push_back(*单项);
+        }
+        if (数量 < 96 && !核入向()) return false;
+    }
+    return 核验(预期.size() == 96 && 核入向(), "joint incoming fields match independent reads at 1/31/32/33/96");
 }
 
 bool 验证内存真实任务候选() {
