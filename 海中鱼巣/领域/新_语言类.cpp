@@ -2723,7 +2723,7 @@ struct 知识读取现场 final {
     std::string 诊断;
     std::map<稳定编码, 基础节点结构> 结构组;
     std::set<稳定编码> 活动知识;
-    // 仅由成功前必经完整闭包复核的表达模式入口启用，局限于本次读取。
+    // 仅在成功前必经完整闭包复核的读取现场启用。语法登记的候选发现阶段仍逐项核对。
     bool 语法目录由闭包复核 = false;
     std::set<稳定编码> 活动表达模式;
     std::map<稳定编码, 新语言表达模式信息> 已读表达模式;
@@ -6141,7 +6141,9 @@ std::optional<稳定编码> 查登记模式已加锁(知识读取现场& s,const
     新语言语法规则结果 r; if (!有效(id)) return r;
     std::lock_guard lock(新语言互斥); r.状态 = 知识模式状态已加锁();
     if (r.状态 != 知识状态::已完成) return r;
-    知识读取现场 s; auto g = 读结构语法(s, id); r.状态 = s.状态;
+    知识读取现场 s;
+    s.语法目录由闭包复核 = true;
+    auto g = 读结构语法(s, id); r.状态 = s.状态;
     if (r.状态 == 知识状态::已完成) r.状态 = 核结构闭包(s.结构组);
     if (r.状态 == 知识状态::已完成) r.信息 = std::move(g);
     return r;
@@ -6205,7 +6207,9 @@ std::optional<稳定编码> 查登记模式已加锁(知识读取现场& s,const
         if (published.新节点组.size() != 1) throw std::logic_error("语法发布回执不完整");
         id = published.新节点组.front(); r.发布种类 = 新语言知识发布种类::已建立;
     }
-    知识读取现场 read; auto g = 读结构语法(read, id); r.状态 = read.状态;
+    知识读取现场 read;
+    read.语法目录由闭包复核 = true;
+    auto g = 读结构语法(read, id); r.状态 = read.状态;
     if (r.状态 == 知识状态::已完成) r.状态 = 核结构闭包(read.结构组);
     if (r.状态 == 知识状态::已完成) r.信息 = std::move(g);
     return r;

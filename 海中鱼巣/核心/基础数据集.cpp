@@ -634,7 +634,18 @@ void 基础数据集::读取节点字段已加锁(
     const auto 大小 = 长组.empty() ? 数量 : 长组.size();
     if (!std::is_sorted(首, 首 + 大小)) std::sort(首, 首 + 大小);
     结果.reserve(大小);
-    for (std::size_t i = 0; i < 大小; ++i) 结果.push_back(字段关系_.at(首[i]));
+    // 同一把锁内按编码顺序取材。连续字段只定位一次，跳号或不相符仍按完整主键查找。
+    if (大小 == 1) { 结果.push_back(字段关系_.at(首[0])); return; }
+    auto 字段 = 字段关系_.find(首[0]);
+    const auto 表尾 = 字段关系_.end();
+    for (std::size_t i = 0; i < 大小; ++i) {
+        if (i != 0) {
+            if (首[i] == 首[i - 1] + 1) ++字段;
+            if (字段 == 表尾 || 字段->first != 首[i]) 字段 = 字段关系_.find(首[i]);
+        }
+        if (字段 == 表尾) throw std::out_of_range("field index references missing field");
+        结果.push_back(字段->second);
+    }
 }
 
 基础联合节点快照 基础数据集::读取联合快照已加锁(稳定编码 节点) const {
