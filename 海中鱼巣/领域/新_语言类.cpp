@@ -2723,8 +2723,6 @@ struct 知识读取现场 final {
     std::string 诊断;
     std::map<稳定编码, 基础节点结构> 结构组;
     std::set<稳定编码> 活动知识;
-    // 仅在成功前必经完整闭包复核的读取现场启用。语法登记的候选发现阶段仍逐项核对。
-    bool 语法目录由闭包复核 = false;
     std::set<稳定编码> 活动表达模式;
     std::map<稳定编码, 新语言表达模式信息> 已读表达模式;
     void 拒绝(const char* 原因, 知识状态 新状态 = 知识状态::内部不一致) {
@@ -4932,17 +4930,8 @@ std::vector<稳定编码> 查结构反向(知识读取现场& s, 稳定编码 ta
     for (auto& n : r.来源节点组) {
         const auto id = n.节点.编码;
         if (!seen.insert(id).second) { s.拒绝("结构反查重复身份"); break; }
-        if (s.语法目录由闭包复核 && key == 结构键::语法规则语言) {
-            // 反查已在一次共享锁内取回完整结构。旧材料逐项核同，新材料留待联合复读。
-            if (!有效(id)) { s.拒绝("结构含有零节点引用"); break; }
-            const auto [it, 新增] = s.结构组.try_emplace(id, std::move(n));
-            if (!新增 && !基础结构相等(it->second, n)) {
-                s.拒绝("结构反查读取漂移", 知识状态::读取漂移); break;
-            }
-        } else {
-            const auto* prev = s.节点(id);
-            if (!prev || !基础结构相等(*prev, n)) { s.拒绝("结构反查读取漂移", 知识状态::读取漂移); break; }
-        }
+        const auto* prev = s.节点(id);
+        if (!prev || !基础结构相等(*prev, n)) { s.拒绝("结构反查读取漂移", 知识状态::读取漂移); break; }
         ids.push_back(id);
     }
     return ids;
@@ -4990,40 +4979,46 @@ void 核模式语法已加锁(知识读取现场& s, 稳定编码 language,
     std::vector<新语言可执行语法约束>* 可执行) {
     const auto& names = 模式.适用语法编号组;
     if (s.状态 != 知识状态::已完成 || names.empty()) return;
-    const auto ids = 查结构反向(s, language, 结构键::语法规则语言);
-    if (s.状态 != 知识状态::已完成) return;
+    // 语种反查只定位来源。未形成所求键的条目不参与模式保护，命中后仍按正式定义读取。
+    struct 语法候选 { std::optional<稳定编码> 节点; bool 重复 = false; };
+    std::vector<语法候选> 候选组(names.size());
+    const auto 编号键 = 知识键(结构键::语法规则编号);
+    const auto 版本键 = 知识键(结构键::语法规则版本);
+    const auto 文本 = [](const 基础字段关系& 字段) {
+        const auto* 值 = std::get_if<基础值>(&字段.内容);
+        return 值 ? std::get_if<std::string>(&值->材料) : nullptr;
+    };
+    try {
+        for (const auto& 引用 : 全局基础数据集.查询目标字段(language, 知识键(结构键::语法规则语言))) {
+            const auto id = 引用.所属节点;
+            for (const auto& 项 : 全局基础数据集.查询字段(id, 编号键)) {
+                const auto* 编号 = 文本(项);
+                if (!编号) continue;
+                const auto 位置 = std::ranges::find(names, *编号);
+                if (位置 == names.end()) continue;
+                const auto 版本组 = 全局基础数据集.查询字段(id, 版本键);
+                if (!std::ranges::any_of(版本组, [&](const auto& 字段) {
+                    const auto* 版本 = 文本(字段);
+                    return 版本 && *版本 == version;
+                })) continue;
+                auto& 候选 = 候选组[static_cast<std::size_t>(位置 - names.begin())];
+                if (候选.节点 && *候选.节点 != id) 候选.重复 = true;
+                else 候选.节点 = id;
+            }
+        }
+    } catch (const std::bad_alloc&) {
+        s.拒绝("语法候选读取资源不足", 知识状态::工程未完成); return;
+    } catch (const std::length_error&) {
+        s.拒绝("语法候选读取超出容量", 知识状态::工程未完成); return;
+    }
     std::vector<新语言可执行语法约束> 约束组;
     std::map<std::string,新内容算子种类,std::less<>> 子项根组;
     std::set<std::string,std::less<>> 子项模式角色;
-    // 首次扫描仍核全部键。后续只保留所求编号的同版本命中，按声明顺序裁决重复或缺失。
-    struct 语法候选 { std::optional<稳定编码> 节点; bool 重复 = false; };
-    std::vector<语法候选> 后续候选;
     for (std::size_t 序号 = 0; 序号 < names.size(); ++序号) {
         const auto& name = names[序号];
-        std::optional<稳定编码> found;
-        if (序号 == 0) {
-            if (names.size() > 1) 后续候选.resize(names.size() - 1);
-            for (auto id : ids) {
-                const auto savedName = s.原始值<std::string>(id, 结构键::语法规则编号);
-                const auto savedVersion = s.原始值<std::string>(id, 结构键::语法规则版本);
-                if (s.状态 != 知识状态::已完成) return;
-                if (savedVersion != version) continue;
-                if (savedName == name) {
-                    if (found) { s.拒绝("模式所用同语言同版本语法存在重复键"); return; }
-                    found = id;
-                }
-                for (std::size_t j = 1; j < names.size(); ++j) {
-                    if (savedName != names[j]) continue;
-                    auto& 候选 = 后续候选[j - 1];
-                    if (候选.节点) 候选.重复 = true;
-                    else 候选.节点 = id;
-                }
-            }
-        } else {
-            const auto& 候选 = 后续候选[序号 - 1];
-            if (候选.重复) { s.拒绝("模式所用同语言同版本语法存在重复键"); return; }
-            found = 候选.节点;
-        }
+        const auto& 候选 = 候选组[序号];
+        if (候选.重复) { s.拒绝("模式所用同语言同版本语法存在重复键"); return; }
+        const auto found = 候选.节点;
         if (!found) { s.拒绝("模式所用同语言同版本正式语法不可读", 知识状态::引用不可读); return; }
         const auto grammar = 读结构语法(s, *found);
         if (s.状态 != 知识状态::已完成) return;
@@ -5505,7 +5500,6 @@ std::vector<新语言结构对应行> 派生集对应行(const 新语言结构�
         std::lock_guard lock(新语言互斥); r.状态 = 知识模式状态已加锁();
         if (r.状态 != 知识状态::已完成) return r;
         知识读取现场 s;
-        s.语法目录由闭包复核 = true;
         info = 读结构模式(s, id, r.受阻节点组);
         r.状态 = s.状态; raw = std::move(s.结构组);
         if (r.状态 != 知识状态::已完成) return r;
@@ -6096,7 +6090,6 @@ std::optional<稳定编码> 查登记模式已加锁(知识读取现场& s,const
         if (r.状态 != 知识状态::已完成) return r;
         if (!读取语言信息(lang)) { r.状态 = 知识状态::引用不可读; return r; }
         知识读取现场 s; (void)s.节点(lang);
-        s.语法目录由闭包复核 = true;
         const auto c = 读结构概念(s, conceptId, r.受阻节点组);
         if (s.状态 != 知识状态::已完成) { r.状态 = s.状态; return r; }
         if (c.定义 != conceptRead.信息->定义 || c.种子版本 != version) { r.状态 = 知识状态::读取漂移; return r; }
@@ -6161,7 +6154,6 @@ std::optional<稳定编码> 查登记模式已加锁(知识读取现场& s,const
     std::lock_guard lock(新语言互斥); r.状态 = 知识模式状态已加锁();
     if (r.状态 != 知识状态::已完成) return r;
     知识读取现场 s;
-    s.语法目录由闭包复核 = true;
     auto g = 读结构语法(s, id); r.状态 = s.状态;
     if (r.状态 == 知识状态::已完成) r.状态 = 核结构闭包(s.结构组);
     if (r.状态 == 知识状态::已完成) r.信息 = std::move(g);
@@ -6227,7 +6219,6 @@ std::optional<稳定编码> 查登记模式已加锁(知识读取现场& s,const
         id = published.新节点组.front(); r.发布种类 = 新语言知识发布种类::已建立;
     }
     知识读取现场 read;
-    read.语法目录由闭包复核 = true;
     auto g = 读结构语法(read, id); r.状态 = read.状态;
     if (r.状态 == 知识状态::已完成) r.状态 = 核结构闭包(read.结构组);
     if (r.状态 == 知识状态::已完成) r.信息 = std::move(g);
