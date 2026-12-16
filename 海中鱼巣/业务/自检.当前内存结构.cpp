@@ -442,6 +442,110 @@ bool 验证内存指代引用() {
             "reference-current-values-and-type");
 }
 
+bool 验证语言登记依赖() {
+    using S = 新语言知识状态;
+    using P = 新语言知识发布种类;
+    using A = 基础节点组追加状态;
+    新_语言类 语言;
+    新_词类 词(语言);
+    if (!核验(语言.初始化() && 词.初始化() && 语言.初始化语言知识结构() == S::已完成,
+        "language registry owners")) return false;
+    const auto 中文 = 语言.建立或取得语言({"zh-CN", {}});
+    if (!中文.语言节点) return false;
+    const auto lang = *中文.语言节点;
+    const std::string 版本 = "registry-v1";
+    新语言语法规则定义 规则;
+    规则.编号 = "order-A";
+    规则.条件 = "陈述";
+    规则.结果文本 = "主体在前";
+    const auto 建规则 = [&] { return 语言.建立或取得语法规则(lang, 规则, 版本); };
+    const auto 初 = 建规则();
+    if (!核验(初.状态 == S::已完成 && 初.发布种类 == P::已建立 && 初.信息
+        && 初.信息->定义 == 规则, "grammar registered and independently read")) return false;
+
+    新语言结构概念定义 概念;
+    概念.种子标识 = "SC-registry";
+    概念.操作 = 新语言知识含义操作::特征描述;
+    概念.含义角色组 = {{"E", 新语言知识角色种类::领域对象引用,
+        新语言知识参数角色::主体, {新语言知识角色类别::存在}, false}};
+    const auto 结构 = 语言.建立或取得结构概念(概念, 版本);
+    if (!核验(结构.状态 == S::已完成 && 结构.信息, "registry structure")) return false;
+    新语言表达模式定义 模式;
+    模式.模式标识 = "pattern-A";
+    模式.槽位表 = {{"E"}};
+    模式.组成项组 = {{新语言表达组成种类::模式槽位, {}, "E"}};
+    模式.映射组 = {{"E","E"}};
+    模式.适用语法编号组 = {"missing"};
+    const auto 建模式 = [&] { return 语言.建立或取得表达模式(lang, 结构.信息->节点, 模式, 版本, 词); };
+    const auto 缺 = 建模式();
+    if (!核验(缺.状态 == S::引用不可读 && !缺.发布种类 && !缺.信息, "missing grammar blocks pattern")) return false;
+    模式.适用语法编号组 = {规则.编号};
+    const auto 首 = 建模式();
+    if (!核验(首.状态 == S::已完成 && 首.发布种类 == P::已建立 && 首.信息
+        && 首.信息->定义 == 模式, "pattern registered and independently read")) return false;
+
+    // 仅在此独立内存用例中按正式回读的键构造缺项与冲突，不使用私有句柄或编号顺序。
+    auto& 数据 = 全局基础数据集;
+    const auto 原 = 数据.查询完整节点结构(初.信息->节点);
+    if (!原.结构) return false;
+    稳定编码 语种键{}, 编号键{}, 版本键{}, 结果关系{};
+    for (const auto& 项 : 原.结构->字段组) {
+        if (const auto* 引用 = std::get_if<稳定编码>(&项.内容); 引用 && *引用 == lang)
+            语种键 = 项.字段节点;
+        const auto* 值 = std::get_if<基础值>(&项.内容);
+        const auto* 文本 = 值 ? std::get_if<std::string>(&值->材料) : nullptr;
+        if (!文本) continue;
+        if (*文本 == 规则.编号) 编号键 = 项.字段节点;
+        if (*文本 == 版本) 版本键 = 项.字段节点;
+        if (*文本 == 规则.结果文本) 结果关系 = 项.编码;
+    }
+    const auto 另 = 数据.新建节点();
+    const auto 编号关系 = 数据.添加字段值(另, 编号键, 基础值{std::string("unrelated")});
+    if (!有效(编号关系) || !有效(版本键) || !有效(结果关系)
+        || !有效(数据.添加字段节点(另, 语种键, lang))) return false;
+    const auto 复 = 建规则();
+    const auto 重用 = 建模式();
+    if (!核验(复.发布种类 == P::已复用 && 复.信息 && 复.信息->节点 == 初.信息->节点
+        && 重用.发布种类 == P::已复用 && 重用.信息 && 重用.信息->节点 == 首.信息->节点,
+        "unrelated incomplete grammar allows both original identities")) return false;
+    模式.槽位表.front().字母 = "X";
+    模式.组成项组.front().槽位字母 = "X";
+    模式.映射组.front().槽位字母 = "X";
+    const auto 模式冲突 = 建模式();
+    if (!核验(模式冲突.状态 == S::输入拒绝 && !模式冲突.发布种类,
+        "same pattern key different slots")) return false;
+    模式 = 首.信息->定义;
+    auto 变化 = 规则;
+    变化.结果文本 = "主体在后";
+    const auto 冲突 = 语言.建立或取得语法规则(lang, 变化, 版本);
+    if (!核验(冲突.状态 == S::输入拒绝 && !冲突.发布种类, "same key different definition")) return false;
+    变化.编号 = "order-B";
+    if (!核验(语言.建立或取得语法规则(lang, 变化, 版本).发布种类 == P::已建立,
+        "unrelated incomplete grammar allows new key")) return false;
+    if (!数据.修改字段值(编号关系, 基础值{规则.编号})) return false;
+    const auto 未定 = 建规则();
+    const auto 引用未定 = 建模式();
+    if (!核验(未定.状态 == S::引用不可读 && !未定.发布种类
+        && 引用未定.状态 == S::引用不可读 && !引用未定.发布种类,
+        "ambiguous version blocks registration and use")) return false;
+    if (!有效(数据.添加字段值(另, 版本键, 基础值{版本}))) return false;
+    const auto 重键 = 建规则();
+    const auto 引用重键 = 建模式();
+    if (!核验(重键.状态 == S::内部不一致 && !重键.发布种类
+        && 引用重键.状态 == S::内部不一致 && !引用重键.发布种类
+        && 数据.查询目标字段(lang, 语种键).size() == 3, "duplicate blocks registration and use")) return false;
+
+    基础节点组追加请求 请求;
+    请求.只读预期.节点组.push_back(原.结构->节点);
+    请求.只读预期.字段集合组.push_back({初.信息->节点, {}, {}, 原.结构->字段组});
+    请求.新节点组.resize(1);
+    if (数据.核验只读预期(请求.只读预期) != A::已完成
+        || !数据.修改字段值(结果关系, 基础值{变化.结果文本})) return false;
+    const auto 过期 = 数据.原子追加节点组(请求);
+    return 核验(过期.状态 == A::预期不符 && 过期.新节点组.empty(),
+        "atomic append rejects changed definition");
+}
+
 bool 验证内存组合发表() {
     using P = 基础组合发表状态;
     using A = 基础结构操作状态;
@@ -656,6 +760,7 @@ bool 运行当前内存结构工程验证(std::string_view 用例) noexcept {
         constexpr std::string_view 语言前缀="relation-innate-pattern-call-language:";
         const bool 成功 = 用例.starts_with(语言前缀) ? 验证先天句型定向语言调用(用例.substr(语言前缀.size()))
             : 用例.starts_with(定向前缀) ? 验证先天句型定向基础调用(用例.substr(定向前缀.size()))
+            : 用例 == "language-registration" ? 验证语言登记依赖()
             : 用例 == "reference" ? 验证内存指代引用()
             : 用例 == "task-candidate" ? 验证内存真实任务候选()
             : 用例 == "nl-question" ? 验证普通内存补问任务()
