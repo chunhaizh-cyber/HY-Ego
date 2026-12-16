@@ -91,6 +91,13 @@ bool 联合快照相等(const 基础联合节点快照& 左,
         && 左.入向字段组 == 右.入向字段组;
 }
 
+// 正式快照按关系编码严格递增。外部传入的乱序或重复关系仍按原有成员语义核对。
+bool 编码严格递增(const auto& 组) {
+    for (std::size_t i = 1; i < 组.size(); ++i)
+        if (!(组[i - 1].编码 < 组[i].编码)) return false;
+    return true;
+}
+
 // 容许变化：本体字段相同；原外部关系全部仍在，新增关系另一端不在读取组；原入向字段中来源属于读取组者全部仍在。
 bool 联合快照容许新增入向(const 基础联合节点快照& 当前,
     const 基础联合节点快照& 预期, const std::set<稳定编码>& 读取组节点) {
@@ -98,11 +105,23 @@ bool 联合快照容许新增入向(const 基础联合节点快照& 当前,
         std::sort(组.begin(), 组.end(), [](const auto& 左, const auto& 右) { return 左.编码 < 右.编码; });
         return 组;
     };
-    if (当前.结构.节点 != 预期.结构.节点 || 按编码(当前.结构.字段组) != 按编码(预期.结构.字段组))
-        return false;
+    if (当前.结构.节点 != 预期.结构.节点) return false;
+    if (当前.结构.字段组 != 预期.结构.字段组
+        && 按编码(当前.结构.字段组) != 按编码(预期.结构.字段组)) return false;
     // 外部关系：原关系（含类型、角色或顺序）须全部仍在——删除或改变即变化（③）；新增关系只在另一端不属于
     // 读取组时容许（新成员、新下位，①），读取组内节点之间新增关系视为结构变化。
     const auto 关系仍在 = [&](const std::vector<基础外部关系>& 原组, const std::vector<基础外部关系>& 今组, bool 入向) {
+        if (原组 == 今组) return true;
+        if (编码严格递增(原组) && 编码严格递增(今组)) {
+            std::size_t i = 0;
+            for (const auto& 今 : 今组) {
+                if (i < 原组.size() && !(今.编码 < 原组[i].编码)) {
+                    if (原组[i] != 今) return false;
+                    ++i;
+                } else if (读取组节点.contains(入向 ? 今.源节点 : 今.目标节点)) return false;
+            }
+            return i == 原组.size();
+        }
         for (const auto& 原 : 原组)
             if (std::find(今组.begin(), 今组.end(), 原) == 今组.end()) return false;
         for (const auto& 今 : 今组) {
@@ -114,6 +133,16 @@ bool 联合快照容许新增入向(const 基础联合节点快照& 当前,
     if (!关系仍在(预期.入向外部关系组, 当前.入向外部关系组, true)
         || !关系仍在(预期.出向外部关系组, 当前.出向外部关系组, false))
         return false;
+    if (预期.入向字段组 == 当前.入向字段组) return true;
+    if (编码严格递增(预期.入向字段组) && 编码严格递增(当前.入向字段组)) {
+        std::size_t i = 0;
+        for (const auto& 原 : 预期.入向字段组) {
+            if (!读取组节点.contains(原.所属节点)) continue;
+            while (i < 当前.入向字段组.size() && 当前.入向字段组[i].编码 < 原.编码) ++i;
+            if (i == 当前.入向字段组.size() || 当前.入向字段组[i] != 原) return false;
+        }
+        return true;
+    }
     for (const auto& 原 : 预期.入向字段组)
         if (读取组节点.contains(原.所属节点)
             && std::find(当前.入向字段组.begin(), 当前.入向字段组.end(), 原) == 当前.入向字段组.end())
@@ -129,9 +158,9 @@ bool 封存字段内容合法(const 基础字段内容& 内容) noexcept {
 
 template<class 项>
 bool 按编码规范排序(std::vector<项>& 组) {
-    std::sort(组.begin(), 组.end(), [](const auto& 左, const auto& 右) {
-        return 左.编码 < 右.编码;
-    });
+    const auto 按编码 = [](const auto& 左, const auto& 右) { return 左.编码 < 右.编码; };
+    if (!std::is_sorted(组.begin(), 组.end(), 按编码))
+        std::sort(组.begin(), 组.end(), 按编码);
     稳定编码 前{};
     for (const auto& 值 : 组) {
         if (!有效(值.编码) || 值.编码 == 前) return false;
@@ -341,8 +370,11 @@ const std::string* 读取自键字符串(const 基础字段关系& 字段) noexc
             if (!有效(关系.类型) || !有效(关系.目标节点)
                 || 关系.源节点 != 宿主) return 状态::入口拒绝;
     }
-    std::sort(请求.预期联合节点组.begin(), 请求.预期联合节点组.end(),
-        [](const auto& 左, const auto& 右) { return 左.结构.节点.编码 < 右.结构.节点.编码; });
+    const auto 按宿主编码 = [](const auto& 左, const auto& 右) {
+        return 左.结构.节点.编码 < 右.结构.节点.编码;
+    };
+    if (!std::is_sorted(请求.预期联合节点组.begin(), 请求.预期联合节点组.end(), 按宿主编码))
+        std::sort(请求.预期联合节点组.begin(), 请求.预期联合节点组.end(), 按宿主编码);
     for (std::size_t i = 1; i < 请求.预期联合节点组.size(); ++i)
         if (请求.预期联合节点组[i - 1].结构.节点.编码 == 请求.预期联合节点组[i].结构.节点.编码
             && !联合快照相等(请求.预期联合节点组[i - 1], 请求.预期联合节点组[i]))
@@ -568,18 +600,21 @@ void 基础数据集::读取节点关系已加锁(稳定编码 节点,bool 出�
         it!=索引.end()&&std::get<0>(*it)==节点.值&&(!类型||std::get<1>(*it)==类型值);++it)
         结果.push_back(外部关系_.at(std::get<2>(*it)));
     // 跨关系类型仍维持正式编码顺序，自环在入出两组分别保留。
-    if(!类型)std::sort(结果.begin(),结果.end(),[](const auto& a,const auto& b){return a.编码.值<b.编码.值;});
+    // 单一关系类型的索引区间本来就按关系编码递增。
+    if(!类型 && 结果.size()>1 && 结果.front().类型!=结果.back().类型)
+        std::sort(结果.begin(),结果.end(),[](const auto& a,const auto& b){return a.编码.值<b.编码.值;});
 }
 
 void 基础数据集::读取节点字段已加锁(
     稳定编码 节点, std::vector<基础字段关系>& 结果) const {
+    // 在当前锁内按关系编码建立临时索引，先排编码，避免反复移动含向量的字段值。
+    std::vector<std::uint64_t> 编码组;
     for (auto 位置 = 所属字段索引_.lower_bound({节点.值, 0, 0});
         位置 != 所属字段索引_.end() && std::get<0>(*位置) == 节点.值; ++位置)
-        结果.push_back(字段关系_.at(std::get<2>(*位置)));
-    // 跨字段类型的索引顺序不是旧表的编码顺序；对外仍保持原顺序。
-    std::sort(结果.begin(), 结果.end(), [](const auto& 左, const auto& 右) {
-        return 左.编码.值 < 右.编码.值;
-    });
+        编码组.push_back(std::get<2>(*位置));
+    if (!std::is_sorted(编码组.begin(), 编码组.end())) std::sort(编码组.begin(), 编码组.end());
+    结果.reserve(编码组.size());
+    for (const auto 编码 : 编码组) 结果.push_back(字段关系_.at(编码));
 }
 
 基础联合节点快照 基础数据集::读取联合快照已加锁(稳定编码 节点) const {
@@ -1096,13 +1131,20 @@ std::optional<基础节点> 基础数据集::查询节点(稳定编码 节点) c
     };
     for (const auto& s : 正规.字段集合组) {
         for (const auto& f : s.字段组) if (!检查预期材料(f)) return 状态::引用不存在;
-        const auto 键命中 = [&](稳定编码 key) {
-            return (!s.字段节点 || key == *s.字段节点)
-                && !std::binary_search(s.排除字段键组.begin(), s.排除字段键组.end(), key);
-        };
         std::vector<基础字段关系> 当前;
-        读取节点字段已加锁(s.节点, 当前);
-        std::erase_if(当前, [&](const auto& f) { return !键命中(f.字段节点); });
+        if (s.字段节点) {
+            // 规范化已排除同时指定排除键。只读取此宿主、此字段的全部正式关系。
+            for (auto it = 所属字段索引_.lower_bound({s.节点.值, s.字段节点->值, 0});
+                it != 所属字段索引_.end() && std::get<0>(*it) == s.节点.值
+                    && std::get<1>(*it) == s.字段节点->值; ++it)
+                当前.push_back(字段关系_.at(std::get<2>(*it)));
+        } else {
+            读取节点字段已加锁(s.节点, 当前);
+            if (!s.排除字段键组.empty())
+                std::erase_if(当前, [&](const auto& f) {
+                    return std::binary_search(s.排除字段键组.begin(), s.排除字段键组.end(), f.字段节点);
+                });
+        }
         // 保留会阻止过期材料发布的真实前提检查；索引一致性由写端维护。
         for (const auto& f : 当前) {
             if (!有效(f.编码) || !有效(f.字段节点)
@@ -1228,14 +1270,17 @@ std::optional<基础节点> 基础数据集::查询节点(稳定编码 节点) c
         // 读取组为本请求读取并预期的全部节点：容许预期组与严格联合预期组。
         std::set<稳定编码> 容许组节点;
         for (const auto& 快照 : 请求.容许新增入向预期组) 容许组节点.insert(快照.结构.节点.编码);
-        for (const auto& 快照 : 请求.预期联合节点组) 容许组节点.insert(快照.结构.节点.编码);
+        if (!请求.容许新增入向预期组.empty())
+            for (const auto& 快照 : 请求.预期联合节点组) 容许组节点.insert(快照.结构.节点.编码);
         for (const auto& 快照 : 请求.容许新增入向预期组) {
             const auto 宿主 = 快照.结构.节点.编码;
             if (!有效(宿主)) return {状态::入口拒绝, {}, {}};
             // 入向字段身份不得重复（重复会让同一当前字段被两次命中）。
-            for (std::size_t i = 1; i < 快照.入向字段组.size(); ++i)
-                for (std::size_t j = 0; j < i; ++j)
-                    if (快照.入向字段组[j].编码 == 快照.入向字段组[i].编码) return {状态::入口拒绝, {}, {}};
+            if (!编码严格递增(快照.入向字段组)) {
+                std::set<稳定编码> 已见;
+                for (const auto& 字段 : 快照.入向字段组)
+                    if (!已见.insert(字段.编码).second) return {状态::入口拒绝, {}, {}};
+            }
             if (!节点存在(宿主)) return {状态::节点不存在, {}, {}};
             if (!联合快照容许新增入向(读取联合快照已加锁(宿主), 快照, 容许组节点))
                 return {状态::预期不符, {}, {}};
@@ -1462,8 +1507,9 @@ std::optional<基础节点> 基础数据集::查询节点(稳定编码 节点) c
             const auto 编码 = 预分配编码();
             if (!有效(编码)) return 编码;
             if (已占用(编码)) throw std::logic_error("append field identity collision");
-            候选字段.emplace(编码.值, 基础字段关系{编码, 宿主, 键, std::move(内容)});
-            加字段索引(候选字段.at(编码.值),候选所属索引,候选目标索引,候选入向索引,候选字段键索引);
+            const auto 位置 = 候选字段.emplace_hint(候选字段.end(), 编码.值,
+                基础字段关系{编码, 宿主, 键, std::move(内容)});
+            加字段索引(位置->second,候选所属索引,候选目标索引,候选入向索引,候选字段键索引);
             return 编码;
         };
         for (std::size_t i = 0; i < 请求.新节点组.size(); ++i) {
@@ -1886,14 +1932,18 @@ namespace {
     try {
         std::shared_lock 锁(互斥_);
         if (节点组.empty()) return {状态::入口拒绝, {}};
-        std::set<std::uint64_t> 身份;
-        for (const auto 编码 : 节点组)
-            if (!有效(编码) || !身份.insert(编码.值).second)
-                return {状态::入口拒绝, {}};
+        // 名称和特征保护通常已按编码排好。仍在取材前拒绝无效或重复身份。
+        std::vector<稳定编码> 排序副本;
+        if (!std::is_sorted(节点组.begin(), 节点组.end())) {
+            排序副本 = 节点组;
+            std::sort(排序副本.begin(), 排序副本.end());
+        }
+        const auto& 身份 = 排序副本.empty() ? 节点组 : 排序副本;
+        if (!有效(身份.front()) || std::adjacent_find(身份.begin(), 身份.end()) != 身份.end())
+            return {状态::入口拒绝, {}};
         基础联合节点查询结果 结果{状态::已完成, {}};
         结果.节点组.reserve(身份.size());
-        for (const auto 编码 : 身份) {
-            const 稳定编码 节点{编码};
+        for (const auto 节点 : 身份) {
             if (节点存在(节点)) 结果.节点组.push_back({节点,读取联合快照已加锁(节点)});
             else {
                 if(节点被引用(节点))return {状态::内部不一致,{}};
@@ -2485,11 +2535,13 @@ std::vector<基础字段关系> 基础数据集::查询字段(
     稳定编码 节点, 稳定编码 字段节点) const {
     std::shared_lock 锁(互斥_);
     std::vector<基础字段关系> 结果;
-    if (!节点存在(节点) || !节点存在(字段节点)) return 结果;
     for (auto 位置 = 所属字段索引_.lower_bound({节点.值, 字段节点.值, 0});
         位置 != 所属字段索引_.end() && std::get<0>(*位置) == 节点.值
-            && std::get<1>(*位置) == 字段节点.值; ++位置)
+            && std::get<1>(*位置) == 字段节点.值; ++位置) {
+        // 无匹配关系时结果必为空；命中后仍在同一共享锁内核验端点并读取正式字段。
+        if (结果.empty() && (!节点存在(节点) || !节点存在(字段节点))) return 结果;
         结果.push_back(字段关系_.at(std::get<2>(*位置)));
+    }
     return 结果;
 }
 
@@ -2497,11 +2549,12 @@ std::vector<基础字段关系> 基础数据集::查询目标字段(
     稳定编码 目标节点, 稳定编码 字段节点) const {
     std::shared_lock 锁(互斥_);
     std::vector<基础字段关系> 结果;
-    if (!节点存在(目标节点) || !节点存在(字段节点)) return 结果;
     for (auto 位置 = 目标字段索引_.lower_bound({字段节点.值, 目标节点.值, 0});
         位置 != 目标字段索引_.end() && std::get<0>(*位置) == 字段节点.值
-            && std::get<1>(*位置) == 目标节点.值; ++位置)
+            && std::get<1>(*位置) == 目标节点.值; ++位置) {
+        if (结果.empty() && (!节点存在(目标节点) || !节点存在(字段节点))) return 结果;
         结果.push_back(字段关系_.at(std::get<2>(*位置)));
+    }
     return 结果;
 }
 

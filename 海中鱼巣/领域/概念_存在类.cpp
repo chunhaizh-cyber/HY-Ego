@@ -1854,21 +1854,21 @@ bool 同一候选快照(const 指代候选快照& 左, const 指代候选快照&
 }
 
 指代内部状态 读取指代定义(稳定编码 节点, 指代候选快照& 快照) {
-    基础节点结构 主;
     const auto 首读 = 全局基础数据集.查询节点组完整结构({节点});
     if (首读.状态 != 基础结构操作状态::已完成)
         return 映射基础状态(首读.状态);
     if (首读.节点组.size() != 1 || !首读.节点组.front().快照)
         return 指代内部状态::依赖缺失;
-    主 = 首读.节点组.front().快照->结构;
+    const auto& 主 = 首读.节点组.front().快照->结构;
     std::vector<稳定编码> 名称;
     for (const auto& 字段 : 主.字段组) if (字段.字段节点 == 名称关系字段) {
         const auto* 引用 = std::get_if<稳定编码>(&字段.内容);
-        if (!引用 || !有效(*引用)
-            || std::find(名称.begin(), 名称.end(), *引用) != 名称.end())
-            return 指代内部状态::结构不一致;
+        if (!引用 || !有效(*引用)) return 指代内部状态::结构不一致;
         名称.push_back(*引用);
     }
+    std::sort(名称.begin(), 名称.end());
+    if (std::adjacent_find(名称.begin(), 名称.end()) != 名称.end())
+        return 指代内部状态::结构不一致;
     std::vector<稳定编码> 联合节点{节点};
     联合节点.insert(联合节点.end(), 名称.begin(), 名称.end());
     const auto 联合 = 全局基础数据集.查询节点组完整结构(联合节点);
@@ -1892,7 +1892,6 @@ bool 同一候选快照(const 指代候选快照& 左, const 指代候选快照&
         }
     }
     if (!主已核对) return 指代内部状态::结构不一致;
-    std::sort(名称.begin(), 名称.end());
     auto 状态 = 指代内部状态::完成;
     const auto 类型 = 唯一引用(主, 节点类型字段);
     if (!类型 || *类型 != 指代键[定义类型]
@@ -2316,32 +2315,28 @@ std::vector<基础组内新节点> 构造指代节点组(const 指代概念定�
         结果.状态 = 查询状态(状态);
         return 结果;
     }
-    if (std::none_of(准备.候选.信息.begin(), 准备.候选.信息.end(),
-        [&](const auto& 项) { return 项.节点 == 概念节点; })) {
+    const auto 命中 = std::find_if(准备.候选.信息.begin(), 准备.候选.信息.end(),
+        [&](const auto& 项) { return 项.节点 == 概念节点; });
+    if (命中 == 准备.候选.信息.end()) {
         结果.状态 = 指代概念查询状态::结构不一致;
         return 结果;
     }
-    std::optional<指代概念信息> 命中;
     {
         std::lock_guard 锁(存在概念图互斥);
+        // 复核独立读取当前材料，不改动准备中的候选位置。
         状态 = 复核基础准备(准备);
         if (状态 != 指代内部状态::完成) {
             结果.状态 = 查询状态(状态);
             return 结果;
         }
-        for (const auto& 候选 : 准备.候选.信息) if (候选.节点 == 概念节点) {
-            命中 = 候选;
-            break;
-        }
     }
-    if (!命中) { 结果.状态 = 指代概念查询状态::未找到; return 结果; }
     状态 = 发布后FT复核(特征概念服务_, 命中->定义);
     if (状态 != 指代内部状态::完成) {
         结果.状态 = 查询状态(状态);
         return 结果;
     }
     结果.状态 = 指代概念查询状态::已找到;
-    结果.信息 = std::move(命中);
+    结果.信息 = std::move(*命中);
     return 结果;
 }
 
@@ -2609,8 +2604,7 @@ struct 正式读取上下文 final {
     // 正式登记、存在根证明也会追加快照，每次先补齐这些入口留下的增量。
     std::map<稳定编码,std::size_t> 保护位置;
     std::size_t 已编入=0;
-    const 基础联合节点快照& 读取并入(稳定编码 n,std::vector<基础联合节点快照>& 保护) {
-        const auto& 当前=读取(n);
+    void 并入(const 基础联合节点快照& 当前,std::vector<基础联合节点快照>& 保护) {
         while(已编入<保护.size()) {
             保护位置.emplace(保护[已编入].结构.节点.编码,已编入);
             ++已编入;
@@ -2620,6 +2614,10 @@ struct 正式读取上下文 final {
             保护.push_back(当前);
             ++已编入;
         } else if(!正式快照相同(保护.at(it->second),当前))throw 正式状态::前提已变化;
+    }
+    const 基础联合节点快照& 读取并入(稳定编码 n,std::vector<基础联合节点快照>& 保护) {
+        const auto& 当前=读取(n);
+        并入(当前,保护);
         return 当前;
     }
 };
@@ -2632,25 +2630,26 @@ void 并保护(std::vector<基础联合节点快照>&all,const std::vector<基�
 }
 bool 正式保护未变(const std::vector<基础联合节点快照>&all) {
     if(all.empty()) return true;
-    std::set<稳定编码> 身份;
+    std::map<稳定编码,const 基础联合节点快照*> 身份;
+    bool 相同=true;
     for(const auto&s:all) {
         if(!有效(s.结构.节点.编码)) 正式定义故障("formal endpoint unreadable");
-        身份.insert(s.结构.节点.编码);
+        const auto [it,新增]=身份.emplace(s.结构.节点.编码,&s);
+        if(!新增&&!正式快照相同(*it->second,s))相同=false;
     }
-    const std::vector<稳定编码> 节点组(身份.begin(),身份.end());
+    std::vector<稳定编码> 节点组;
+    节点组.reserve(身份.size());
+    for(const auto& 项:身份)节点组.push_back(项.first);
     const auto 联合=全局基础数据集.查询节点组完整结构(节点组);
     if(联合.状态!=基础结构操作状态::已完成||联合.节点组.size()!=节点组.size())
         正式定义故障("formal endpoint unreadable");
-    std::map<稳定编码,const 基础联合节点快照*> 当前;
-    for(std::size_t i=0;i<节点组.size();++i) {
+    auto 同位=身份.begin();
+    for(std::size_t i=0;i<节点组.size();++i,++同位) {
         const auto&项=联合.节点组[i];
         if(项.查询节点!=节点组[i]||!项.快照||项.快照->结构.节点.编码!=节点组[i])
             正式定义故障("formal endpoint unreadable");
-        当前.emplace(项.查询节点,&*项.快照);
+        if(!正式快照相同(*同位->second,*项.快照))相同=false;
     }
-    bool 相同=true;
-    for(const auto&s:all)
-        if(!正式快照相同(s,*当前.at(s.结构.节点.编码))) 相同=false;
     return 相同;
 }
 std::vector<稳定编码> 正式引用组(const 基础节点结构&s,稳定编码 key) {
@@ -3015,7 +3014,7 @@ using 正式结构图展开结果=std::map<稳定编码,正式结构图有效定
     std::set<稳定编码>active;
     std::function<const 正式结构图有效定义&(稳定编码)> expand=
         [&](稳定编码 n)->const 正式结构图有效定义& {
-        if(effective.count(n))return effective.at(n);
+        if(const auto found=effective.find(n);found!=effective.end())return found->second;
         if(!active.insert(n).second)正式定义故障("classification cycle");
         auto it=definitions.find(n);
         if(it==definitions.end()) {
@@ -3128,7 +3127,8 @@ struct 正式结构工作读取结果 final {
             auto r=特征概念服务.读取正式概念身份保护(id);
             if(r.状态==正式概念读取状态::前提已变化)throw 正式状态::前提已变化;
             if(!r.身份||r.身份->概念节点!=id)正式定义故障("referenced FT protection unavailable");
-            并保护(protect,r.身份->完整保护组);
+            // 沿用解码阶段同一追加式保护组的位置索引，仍逐份核同外部 FT 读据。
+            for(const auto& s:r.身份->完整保护组)上下文.并入(s,protect);
         }
     }
     if(!正式保护未变(protect))return {正式状态::前提已变化,{},{},{}};
@@ -3142,8 +3142,9 @@ struct 正式结构工作读取结果 final {
         if(!结构已初始化())return {S::依赖未就绪,{},{}};
         if(!有效(n)||!节点仍存在(n))return {};
         const auto first=正式快照(n);
-        if(!读取概念种类(n))return {};
-        存在概念信息 value;value.节点=n;value.种类=*读取概念种类(n);
+        const auto 种类=读取概念种类(n);
+        if(!种类)return {};
+        存在概念信息 value;value.节点=n;value.种类=*种类;
         if(value.种类==存在概念种类::专属)value.对应存在节点=正式单引用(first.结构,对应存在字段);
         else if(!正式引用组(first.结构,对应存在字段).empty())正式定义故障("abstract definition has concrete existence");
         value.名称关系=正式引用组(first.结构,名称关系字段);

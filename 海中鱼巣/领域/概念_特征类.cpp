@@ -1909,9 +1909,9 @@ std::optional<稳定编码> 读取唯一节点字段(
     return 目标 ? std::optional<稳定编码>{*目标} : std::nullopt;
 }
 
-std::vector<稳定编码> 读取多节点字段(稳定编码 节点, 稳定编码 字段) {
+std::vector<稳定编码> 解码多节点字段(const std::vector<基础字段关系>& 字段组) {
     std::vector<稳定编码> 结果;
-    for (const auto& 关系 : 全局基础数据集.查询字段(节点, 字段)) {
+    for (const auto& 关系 : 字段组) {
         const auto* 目标 = std::get_if<稳定编码>(&关系.内容);
         if (!目标) return {};
         结果.push_back(*目标);
@@ -1919,6 +1919,10 @@ std::vector<稳定编码> 读取多节点字段(稳定编码 节点, 稳定编�
     std::sort(结果.begin(), 结果.end());
     结果.erase(std::unique(结果.begin(), 结果.end()), 结果.end());
     return 结果;
+}
+
+std::vector<稳定编码> 读取多节点字段(稳定编码 节点, 稳定编码 字段) {
+    return 解码多节点字段(全局基础数据集.查询字段(节点, 字段));
 }
 
 void 回滚字段和节点(
@@ -2179,10 +2183,25 @@ bool 合并正式定义保护(std::vector<基础联合节点快照>&, const std:
 
 std::optional<特征概念信息> 读取信息引用材料定义(稳定编码 n,
     std::vector<基础联合节点快照>* 保护 = nullptr) {
-    const auto s = 信息定义快照(n); if (!s) return {};
+    // 普通定义只解码本体；保护读取仍取包含全部入向和出向关系的独立联合快照。
+    std::optional<基础联合节点快照> s;
+    std::optional<基础节点结构> 本体;
+    if (!保护) {
+        auto 读 = 全局基础数据集.查询完整节点结构(n);
+        if (读.状态 == 基础结构操作状态::已完成 && 读.结构 && 读.结构->节点.编码 == n)
+            本体 = std::move(读.结构);
+        else if (读.状态 != 基础结构操作状态::节点不存在)
+            信息引用定义故障(L"定义完整快照读取工程故障。");
+    }
+    if (!本体) {
+        // 联合读取可区分节点缺失与仍被引用的异常节点。
+        s = 信息定义快照(n);
+        if (!s) return {};
+    }
+    const auto& 字段组 = 本体 ? 本体->字段组 : s->结构.字段组;
     const auto ref = [&](稳定编码 key) {
         std::optional<稳定编码> v;
-        for (const auto& f : s->结构.字段组) if (f.字段节点 == key) {
+        for (const auto& f : 字段组) if (f.字段节点 == key) {
             const auto* p = std::get_if<稳定编码>(&f.内容);
             if (!p || !有效(*p) || v) 信息引用定义故障(L"信息引用定义引用字段损坏。"); v = *p;
         }
@@ -2190,7 +2209,7 @@ std::optional<特征概念信息> 读取信息引用材料定义(稳定编码 n,
     };
     const auto num = [&](稳定编码 key) {
         std::optional<std::int64_t> v;
-        for (const auto& f : s->结构.字段组) if (f.字段节点 == key) {
+        for (const auto& f : 字段组) if (f.字段节点 == key) {
             const auto* p = std::get_if<基础值>(&f.内容);
             const auto* i = p ? std::get_if<std::int64_t>(&p->材料) : nullptr;
             if (!i || v) 信息引用定义故障(L"信息引用定义数值字段损坏。"); v = *i;
@@ -2204,17 +2223,17 @@ std::optional<特征概念信息> 读取信息引用材料定义(稳定编码 n,
     const auto semantics = num(信息引用语义字段);
     if (semantics != 1 && semantics != 2) 信息引用定义故障(L"信息引用语义非法。");
     const auto content = ref(信息引用内容概念字段);
-    if (!信息定义快照(content)) 信息引用定义故障(L"信息引用的正式内容概念丢失。");
+    if (!节点仍存在(content)) 信息引用定义故障(L"信息引用的正式内容概念丢失。");
     const auto count = num(当前引用实例数字段);
     if (count < 0) 信息引用定义故障(L"信息引用实例计数非法。");
     特征概念信息 out{n, 特征概念材料物理类型::信息节点引用,
         特征概念信息引用值域{static_cast<信息引用语义>(semantics), content}, {},
         特征概念比较规则::信息引用身份精确, 特征概念聚合规则::不自动聚合, {}, count};
     bool 已读历史指代定义引用 = false;
-    for (const auto& f : s->结构.字段组) {
+    for (const auto& f : 字段组) {
         if (f.字段节点 == 名称关系字段) {
             const auto* p = std::get_if<稳定编码>(&f.内容);
-            if (!p || !有效(*p) || !信息定义快照(*p)) 信息引用定义故障(L"信息引用名称端点损坏。");
+            if (!p || !有效(*p) || !节点仍存在(*p)) 信息引用定义故障(L"信息引用名称端点损坏。");
             out.名称关系.push_back(*p);
         } else if (f.字段节点 != 节点类型字段 && f.字段节点 != 材料类型字段
             && f.字段节点 != 比较规则字段 && f.字段节点 != 聚合规则字段 && f.字段节点 != 当前引用实例数字段
@@ -4327,9 +4346,8 @@ std::optional<特征概念信息> 概念_特征类::获取特征概念(
     bool 已识别需求引用 = false;
     try {
         std::lock_guard 锁(特征概念树互斥);
-        if (!结构仍存在() || !节点仍存在(特征概念节点)) return std::nullopt;
         const auto 类型 = 读取唯一节点字段(特征概念节点, 节点类型字段);
-        if (!类型 || *类型 != 特征概念节点类型) return std::nullopt;
+        if (!类型 || *类型 != 特征概念节点类型 || !结构仍存在()) return std::nullopt;
 
         const auto 材料 = 读取唯一I64字段(特征概念节点, 材料类型字段);
         if (材料 == static_cast<std::int64_t>(特征概念材料物理类型::信息节点引用))
@@ -4343,37 +4361,44 @@ std::optional<特征概念信息> 概念_特征类::获取特征概念(
         已识别需求引用 = 定义.材料类型 == 特征概念材料物理类型::需求节点引用;
         定义.比较规则 = static_cast<特征概念比较规则>(*比较);
         定义.聚合规则 = static_cast<特征概念聚合规则>(*聚合);
-        const auto I64字段组 = 全局基础数据集.查询字段(
-            特征概念节点, I64值域字段);
-        const auto I64已知成员组 = 全局基础数据集.查询字段(特征概念节点, I64已知成员字段);
-        const auto 全材料字段组 = 全局基础数据集.查询字段(
-            特征概念节点, 全材料值域字段);
-        const auto 非I64字段组 = 全局基础数据集.查询字段(
-            特征概念节点, 非I64值域字段);
-        const auto 结构化字段组 = 全局基础数据集.查询字段(
-            特征概念节点, 结构化分量字段);
-        const auto 存在引用字段组 = 全局基础数据集.查询字段(
-            特征概念节点, 存在引用值域字段);
-        const auto 集合字段组 = 全局基础数据集.查询字段(特征概念节点, 任务集合值域字段);
-        const auto 任意任务字段组 = 全局基础数据集.查询字段(特征概念节点, 至少一个任务字段);
-        const auto 指定任务字段组 = 全局基础数据集.查询字段(特征概念节点, 必含任务字段);
-        const auto 需求任务字段组 = 全局基础数据集.查询字段(特征概念节点, 必含需求任务字段);
-        const auto 服务要求任务字段组 = 全局基础数据集.查询字段(特征概念节点, 必含服务要求任务字段);
-        const auto 需求集合字段组 = 全局基础数据集.查询字段(特征概念节点, 需求集合值域字段);
-        const auto 任意需求字段组 = 全局基础数据集.查询字段(特征概念节点, 至少一个需求字段);
-        const auto 指定需求字段组 = 全局基础数据集.查询字段(特征概念节点, 必含需求字段);
-        const auto 存在集合字段组 = 全局基础数据集.查询字段(特征概念节点, 存在集合值域字段);
-        const auto 概念集合字段组 = 全局基础数据集.查询字段(特征概念节点, 概念集合值域字段);
-        const auto 任意存在字段组 = 全局基础数据集.查询字段(特征概念节点, 至少一个存在字段);
-        const auto 指定存在字段组 = 全局基础数据集.查询字段(特征概念节点, 必含存在字段);
-        const auto 含概念字段组 = 全局基础数据集.查询字段(特征概念节点, 集合含概念成员字段);
-        const auto 全部属于字段组 = 全局基础数据集.查询字段(特征概念节点, 集合全部属于概念字段);
+        // 一次读取本节点全部字段，按键分组，保留每键的关系顺序和重复项。
+        // 分量、成员、引用保护和跨服务核验仍分别读取其正式材料。
+        auto 读 = 全局基础数据集.查询完整节点结构(特征概念节点);
+        if (读.状态 == 基础结构操作状态::资源失败) throw std::bad_alloc{};
+        if (读.状态 != 基础结构操作状态::已完成 || !读.结构) return std::nullopt;
+        std::map<稳定编码, std::vector<基础字段关系>> 本次字段;
+        for (auto& 项 : 读.结构->字段组) 本次字段[项.字段节点].push_back(std::move(项));
+        const std::vector<基础字段关系> 空组;
+        const auto 按键 = [&](稳定编码 键) -> const std::vector<基础字段关系>& {
+            const auto it = 本次字段.find(键);
+            return it == 本次字段.end() ? 空组 : it->second;
+        };
+        const auto& I64字段组 = 按键(I64值域字段);
+        const auto& I64已知成员组 = 按键(I64已知成员字段);
+        const auto& 全材料字段组 = 按键(全材料值域字段);
+        const auto& 非I64字段组 = 按键(非I64值域字段);
+        const auto& 结构化字段组 = 按键(结构化分量字段);
+        const auto& 存在引用字段组 = 按键(存在引用值域字段);
+        const auto& 集合字段组 = 按键(任务集合值域字段);
+        const auto& 任意任务字段组 = 按键(至少一个任务字段);
+        const auto& 指定任务字段组 = 按键(必含任务字段);
+        const auto& 需求任务字段组 = 按键(必含需求任务字段);
+        const auto& 服务要求任务字段组 = 按键(必含服务要求任务字段);
+        const auto& 需求集合字段组 = 按键(需求集合值域字段);
+        const auto& 任意需求字段组 = 按键(至少一个需求字段);
+        const auto& 指定需求字段组 = 按键(必含需求字段);
+        const auto& 存在集合字段组 = 按键(存在集合值域字段);
+        const auto& 概念集合字段组 = 按键(概念集合值域字段);
+        const auto& 任意存在字段组 = 按键(至少一个存在字段);
+        const auto& 指定存在字段组 = 按键(必含存在字段);
+        const auto& 含概念字段组 = 按键(集合含概念成员字段);
+        const auto& 全部属于字段组 = 按键(集合全部属于概念字段);
         // R102：概念项只能挂在三种集合值域之一的标记下。
         if ((!含概念字段组.empty() || !全部属于字段组.empty()) && 存在集合字段组.empty()
             && 需求集合字段组.empty() && 集合字段组.empty()) return std::nullopt;
         const auto 读概念组 = [&](auto& 域) {
-            域.含概念成员组 = 读取多节点字段(特征概念节点, 集合含概念成员字段);
-            域.全部属于概念组 = 读取多节点字段(特征概念节点, 集合全部属于概念字段);
+            域.含概念成员组 = 解码多节点字段(含概念字段组);
+            域.全部属于概念组 = 解码多节点字段(全部属于字段组);
             return 域.含概念成员组.size() == 含概念字段组.size() && 域.全部属于概念组.size() == 全部属于字段组.size();
         };
         if (存在集合字段组.empty() && (!任意存在字段组.empty() || !指定存在字段组.empty()))
@@ -4429,7 +4454,7 @@ std::optional<特征概念信息> 概念_特征类::获取特征概念(
             if (!标记 || *标记 != 1) return std::nullopt;
             定义.值域 = 特征概念全材料值域{};
         } else if (!非I64字段组.empty()) {
-            auto 值域 = 读取多节点字段(特征概念节点, 非I64值域字段);
+            auto 值域 = 解码多节点字段(非I64字段组);
             if (值域.empty() || 值域.size() != 非I64字段组.size()) {
                 return std::nullopt;
             }
@@ -4443,12 +4468,12 @@ std::optional<特征概念信息> 概念_特征类::获取特征概念(
         } else if (!概念集合字段组.empty()) {
             const auto flag=读取唯一I64字段(特征概念节点,至少一个概念字段);
             if(!flag)throw 特征运算技术拒绝{特征概念规则状态::内部不一致};
-            定义.值域=特征概念概念集合值域{读取多节点字段(特征概念节点,必含概念字段),*flag!=0};
+            定义.值域=特征概念概念集合值域{解码多节点字段(按键(必含概念字段)),*flag!=0};
         } else if (!存在集合字段组.empty()) {
             const auto 标记 = 读取唯一I64字段(特征概念节点, 存在集合值域字段);
             const auto 任意 = 读取唯一I64字段(特征概念节点, 至少一个存在字段);
             if (!标记 || *标记 != 1 || !任意 || (*任意 != 0 && *任意 != 1)) return {};
-            特征概念存在集合值域 域{读取多节点字段(特征概念节点, 必含存在字段), *任意 != 0};
+            特征概念存在集合值域 域{解码多节点字段(指定存在字段组), *任意 != 0};
             if (域.必含存在节点组.size() != 指定存在字段组.size()) return {};
             if (!读概念组(域)) return {};
             定义.值域 = std::move(域);
@@ -4457,7 +4482,7 @@ std::optional<特征概念信息> 概念_特征类::获取特征概念(
             const auto 任意 = 读取唯一I64字段(特征概念节点, 至少一个需求字段);
             if (!标记 || *标记 != 1 || !任意 || (*任意 != 0 && *任意 != 1))
                 return std::nullopt;
-            特征概念需求集合值域 域{读取多节点字段(特征概念节点, 必含需求字段), *任意 != 0};
+            特征概念需求集合值域 域{解码多节点字段(指定需求字段组), *任意 != 0};
             if (域.必含需求节点组.size() != 指定需求字段组.size()) return std::nullopt;
             if (!读概念组(域)) return std::nullopt;
             定义.值域 = std::move(域);
@@ -4469,9 +4494,9 @@ std::optional<特征概念信息> 概念_特征类::获取特征概念(
             }
             特征概念任务集合值域 集合;
             集合.至少一个任务 = *任意 != 0;
-            集合.必含任务节点组 = 读取多节点字段(特征概念节点, 必含任务字段);
-            集合.必含需求任务组 = 读取多节点字段(特征概念节点, 必含需求任务字段);
-            集合.必含服务要求任务组 = 读取多节点字段(特征概念节点, 必含服务要求任务字段);
+            集合.必含任务节点组 = 解码多节点字段(指定任务字段组);
+            集合.必含需求任务组 = 解码多节点字段(需求任务字段组);
+            集合.必含服务要求任务组 = 解码多节点字段(服务要求任务字段组);
             if (集合.必含任务节点组.size() != 指定任务字段组.size()
                 || 集合.必含需求任务组.size() != 需求任务字段组.size()
                 || 集合.必含服务要求任务组.size() != 服务要求任务字段组.size()) return std::nullopt;
@@ -4531,16 +4556,16 @@ std::optional<特征概念信息> 概念_特征类::获取特征概念(
             定义.值域 = std::move(结构化);
         }
 
-        const auto 单位组 = 全局基础数据集.查询字段(特征概念节点, 单位字段);
+        const auto& 单位组 = 按键(单位字段);
         if (单位组.size() > 1) return std::nullopt;
         if (!单位组.empty()) {
             const auto* 单位 = std::get_if<稳定编码>(&单位组.front().内容);
             if (!单位) return std::nullopt;
             定义.单位 = *单位;
         }
-        定义.名称关系 = 读取多节点字段(特征概念节点, 名称关系字段);
-        if (定义.名称关系.size()
-            != 全局基础数据集.查询字段(特征概念节点, 名称关系字段).size()) {
+        const auto& 名称组 = 按键(名称关系字段);
+        定义.名称关系 = 解码多节点字段(名称组);
+        if (定义.名称关系.size() != 名称组.size()) {
             return std::nullopt;
         }
         const auto 当前引用实例数 = 读取唯一I64字段(
@@ -4551,8 +4576,8 @@ std::optional<特征概念信息> 概念_特征类::获取特征概念(
         if (!规范定义) return std::nullopt;
         if (规范定义->材料类型 == 特征概念材料物理类型::需求节点引用) {
             const auto* 域 = std::get_if<std::vector<稳定编码>>(&规范定义->值域);
-            const auto 保护字段 = 全局基础数据集.查询字段(特征概念节点, 需求域引用保护键);
-            auto 保护目标 = 读取多节点字段(特征概念节点, 需求域引用保护键);
+            const auto& 保护字段 = 按键(需求域引用保护键);
+            auto 保护目标 = 解码多节点字段(保护字段);
             if (保护目标.size() != 保护字段.size()
                 || 保护目标 != (域 ? *域 : std::vector<稳定编码>{}))
                 工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"读取需求引用概念", L"有限D域与正式保护不一致。");
@@ -5874,9 +5899,9 @@ std::optional<bool> 概念_特征类::判定特征概念节点(稳定编码 节�
 bool 概念_特征类::是特征概念节点(稳定编码 节点) const noexcept {
     try {
         std::lock_guard 锁(特征概念树互斥);
-        if (!结构仍存在() || !节点仍存在(节点)) return false;
+        // 查询字段在同一共享锁内核验命中的宿主和键。非本类节点无需遍历整组结构键。
         const auto 类型 = 读取唯一节点字段(节点, 节点类型字段);
-        return 类型 && *类型 == 特征概念节点类型;
+        return 类型 && *类型 == 特征概念节点类型 && 结构仍存在();
     } catch (...) {
         return false;
     }
@@ -6634,18 +6659,15 @@ bool 概念_特征类::是特征概念节点(稳定编码 节点) const noexcept
         std::lock_guard 锁(特征概念树互斥);
         std::set<稳定编码> 编码组;
         std::map<稳定编码, 基础联合节点快照> 枚举;
-        std::vector<稳定编码> 路径;
         稳定编码 根{};
         auto 当前 = 节点;
         for (;;) {
             if (!编码组.insert(当前).second) return {基础结构操作状态::内部不一致, {}, {}, false};
-            const auto b = 数据.查询节点组完整结构({当前});
+            auto b = 数据.查询节点组完整结构({当前});
             if (b.状态 != 基础结构操作状态::已完成) return {b.状态, {}, {}, false};
             if (b.节点组.size() != 1 || !b.节点组.front().快照)
                 return {基础结构操作状态::节点不存在, {}, {}, false};
-            const auto& s = *b.节点组.front().快照;
-            枚举.emplace(当前, s);
-            路径.push_back(当前);
+            const auto& s = 枚举.emplace(当前, std::move(*b.节点组.front().快照)).first->second;
             std::vector<稳定编码> 父;
             for (const auto& r : s.入向外部关系组)
                 if (r.类型 == 基础外部关系类型::父子) 父.push_back(r.源节点);
@@ -6706,28 +6728,34 @@ bool 概念_特征类::是特征概念节点(稳定编码 节点) const noexcept
             }
             out.预期节点组.push_back(*x.快照);
         }
-        const auto 字段组 = [&](稳定编码 n, 稳定编码 key) {
-            std::vector<基础字段内容> v;
-            for (const auto& f : 图.at(n)->结构.字段组) if (f.字段节点 == key) v.push_back(f.内容);
-            return v;
+        // 按需索引本次联合批中的定义和分量。批次不变，字段内容指针只在本次解码期间使用。
+        using 内容组 = std::vector<const 基础字段内容*>;
+        std::map<稳定编码, std::map<稳定编码, 内容组>> 字段索引;
+        const 内容组 空组;
+        const auto 字段组 = [&](稳定编码 n, 稳定编码 key) -> const 内容组& {
+            const auto [it, 新增] = 字段索引.try_emplace(n);
+            if (新增) for (const auto& f : 图.at(n)->结构.字段组)
+                it->second[f.字段节点].push_back(&f.内容);
+            const auto 位置 = it->second.find(key);
+            return 位置 == it->second.end() ? 空组 : 位置->second;
         };
-        const auto 单项 = [&](稳定编码 n, 稳定编码 key) {
-            const auto v = 字段组(n, key);
+        const auto 单项 = [&](稳定编码 n, 稳定编码 key) -> const 基础字段内容& {
+            const auto& v = 字段组(n, key);
             if (v.size() != 1) throw std::logic_error("feature definition cardinality");
-            return v.front();
+            return *v.front();
         };
         const auto 数 = [&](稳定编码 n, 稳定编码 key) {
             return std::get<std::int64_t>(std::get<基础值>(单项(n, key)).材料);
         };
         const auto 引用组 = [&](稳定编码 n, 稳定编码 key) {
             std::vector<稳定编码> v;
-            for (const auto& x : 字段组(n, key)) v.push_back(std::get<稳定编码>(x));
+            for (const auto* x : 字段组(n, key)) v.push_back(std::get<稳定编码>(*x));
             std::sort(v.begin(), v.end());
             if (std::adjacent_find(v.begin(), v.end()) != v.end()) throw std::logic_error("duplicate definition reference");
             return v;
         };
         const auto 区间 = [&](稳定编码 n, 稳定编码 key) {
-            const auto v = std::get<std::vector<std::int64_t>>(std::get<基础值>(单项(n, key)).材料);
+            const auto& v = std::get<std::vector<std::int64_t>>(std::get<基础值>(单项(n, key)).材料);
             if (v.empty() || v.size() % 2) throw std::logic_error("invalid interval");
             std::vector<特征概念I64闭区间> r;
             for (std::size_t i = 0; i < v.size(); i += 2) r.push_back({v[i], v[i + 1]});
@@ -7057,7 +7085,7 @@ bool 概念_特征类::装配概念身份范围读取(const 概念_存在类* ow
                 return {正式概念读取状态::前提已变化, {}};
             return {正式概念读取状态::已读取, 正式概念身份保护{n, root.完整保护组}};
         }
-        const auto p = 读取特征概念定义保护(n);
+        auto p = 读取特征概念定义保护(n);
         if (p.前提已变化) return {正式概念读取状态::前提已变化, {}};
         if (p.状态 != 基础结构操作状态::已完成 || !p.信息 || p.预期节点组.empty())
             信息引用定义故障(L"正式材料概念已识别但完整保护读取失败。");
@@ -7066,7 +7094,7 @@ bool 概念_特征类::装配概念身份范围读取(const 概念_存在类* ow
         if (snapshot == p.预期节点组.end()) 信息引用定义故障(L"正式概念完整保护漏目标。");
         if (!信息定义快照相同(*start, *snapshot)) return {正式概念读取状态::前提已变化, {}};
         if(!信息定义保护仍相同(p.预期节点组))return {正式概念读取状态::前提已变化,{}};
-        return {正式概念读取状态::已读取, 正式概念身份保护{n, p.预期节点组}};
+        return {正式概念读取状态::已读取, 正式概念身份保护{n, std::move(p.预期节点组)}};
     } catch (...) { 信息引用定义故障(L"正式材料概念身份读取工程异常。"); }
 }
 

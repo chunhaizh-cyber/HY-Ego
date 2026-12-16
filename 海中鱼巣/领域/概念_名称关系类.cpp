@@ -17,6 +17,7 @@
 #include <stdexcept>
 #include <tuple>
 #include <thread>
+#include <unordered_map>
 #include <utility>
 
 namespace 海中鱼巣 {
@@ -260,11 +261,12 @@ struct 名称正式读取上下文 final {
         if(当前.状态!=基础结构操作状态::已完成||当前.节点组.size()!=身份.size())
             工程异常终止(HY_EGO_WIDEN(__FILE__),__LINE__,L"名称正式读取复用",L"完整保护批量读取失败。");
         bool 相同=true;
-        for(std::size_t i=0;i<身份.size();++i) {
+        auto 同位=保护.begin();
+        for(std::size_t i=0;i<身份.size();++i,++同位) {
             const auto& item=当前.节点组[i];
             if(item.查询节点!=身份[i]||(item.快照&&item.快照->结构.节点.编码!=身份[i]))
                 工程异常终止(HY_EGO_WIDEN(__FILE__),__LINE__,L"名称正式读取复用",L"完整保护批量回执身份无效。");
-            if(!item.快照||!同一联合节点(*保护.at(身份[i]),*item.快照))相同=false;
+            if(!item.快照||!同一联合节点(*同位->second,*item.快照))相同=false;
         }
         if(相同)return {old->second.状态,old->second.信息};
     }
@@ -463,19 +465,24 @@ auto 按实时名称材料执行(操作&& 执行) {
         自然语言组织根节点, 概念名称关系根节点,
         节点类型字段, 名称关系根类型, 名称关系节点类型,
         被命名概念字段, 目标词条字段};
-    std::set<稳定编码> 根成员;
+    // 仅索引本次根快照，定向反查按边位置恢复原序，不再为少量命中重扫所有根边。
+    const bool 定向 = 目标概念.has_value() || 目标名称.has_value() || 目标词条.has_value();
+    std::unordered_map<std::uint64_t, std::size_t> 根边位置;
+    if (定向) 根边位置.reserve(根.出向外部关系组.size());
     for (const auto& 边 : 根.出向外部关系组) {
         if (边.源节点 != 概念名称关系根节点
-            || 边.类型 != 基础外部关系类型::父子 || 边.角色或顺序 != 0
-            || 身份.contains(边.目标节点) || !根成员.insert(边.目标节点).second)
+            || 边.类型 != 基础外部关系类型::父子 || 边.角色或顺序 != 0)
             return 结果;
+        if (!定向) {
+            if (!身份.insert(边.目标节点).second) return 结果;
+        } else if (身份.contains(边.目标节点)
+            || !根边位置.emplace(边.目标节点.值, 根边位置.size()).second) return 结果;
     }
-    const bool 定向 = 目标概念.has_value() || 目标名称.has_value() || 目标词条.has_value();
     auto 查询概念 = 目标概念;
     std::optional<基础联合节点快照> 名称首读, 概念首读, 词条首读;
     if (目标名称) {
         查询概念.reset();
-        if (根成员.contains(*目标名称)) {
+        if (根边位置.contains(目标名称->值)) {
             const auto 读取 = 数据.查询节点组完整结构({*目标名称});
             if (读取.状态 == 基础结构操作状态::资源失败) {
                 结果.状态 = 指代名称读取状态::资源失败; return 结果;
@@ -487,10 +494,15 @@ auto 按实时名称材料执行(操作&& 执行) {
             if (!查询概念) return 结果;
         }
     }
-    std::set<稳定编码> 选择名称;
+    std::vector<std::size_t> 选中边;
+    const auto 选择名称 = [&](稳定编码 节点) {
+        const auto it = 根边位置.find(节点.值);
+        if (it == 根边位置.end()) return false;
+        选中边.push_back(it->second);
+        return true;
+    };
     std::vector<基础字段关系> 索引字段;
-    if (!定向) 选择名称 = 根成员;
-    else if (目标词条) {
+    if (目标词条) {
         const auto 读取 = 数据.查询节点组完整结构({*目标词条});
         if (读取.状态 == 基础结构操作状态::资源失败) {
             结果.状态 = 指代名称读取状态::资源失败; return 结果;
@@ -513,8 +525,7 @@ auto 按实时名称材料执行(操作&& 执行) {
         for (const auto& 字段 : 索引字段) {
             const auto* 引用 = std::get_if<稳定编码>(&字段.内容);
             if (字段.字段节点 != 目标词条字段 || !引用 || *引用 != *目标词条
-                || !根成员.contains(字段.所属节点)
-                || !选择名称.insert(字段.所属节点).second) return 结果;
+                || !选择名称(字段.所属节点)) return 结果;
         }
         身份.insert(*目标词条);
     }
@@ -538,14 +549,18 @@ auto 按实时名称材料执行(操作&& 执行) {
             for (const auto& 字段 : 索引字段) {
                 const auto* 引用 = std::get_if<稳定编码>(&字段.内容);
                 if (字段.字段节点 != 被命名概念字段 || !引用 || *引用 != *查询概念
-                    || !根成员.contains(字段.所属节点)
-                    || !选择名称.insert(字段.所属节点).second) return 结果;
+                    || !选择名称(字段.所属节点)) return 结果;
             }
             身份.insert(*查询概念);
         }
-        if (目标名称 && 名称首读 && !选择名称.contains(*目标名称)) return 结果;
     }
-    身份.insert(选择名称.begin(), 选择名称.end());
+    if (定向) {
+        std::sort(选中边.begin(), 选中边.end());
+        if (std::adjacent_find(选中边.begin(), 选中边.end()) != 选中边.end()) return 结果;
+        if (目标名称 && 名称首读 && !目标词条
+            && !std::binary_search(选中边.begin(), 选中边.end(), 根边位置.at(目标名称->值))) return 结果;
+        for (const auto i : 选中边) 身份.insert(根.出向外部关系组[i].目标节点);
+    }
     const std::vector<稳定编码> 查询身份(身份.begin(), 身份.end());
     auto 联合 = 数据.查询节点组完整结构(查询身份);
     if (联合.状态 == 基础结构操作状态::资源失败) {
@@ -585,9 +600,10 @@ auto 按实时名称材料执行(操作&& 执行) {
         结果.快照组.push_back(std::move(*项.快照));
     }
     // 联合查询按稳定编码返回。只在本次已核对的读据内定位，名称输出仍沿原根边顺序。
-    结果.项组.reserve(选择名称.size());
-    for (const auto& 边 : 根.出向外部关系组) {
-        if (!选择名称.contains(边.目标节点)) continue;
+    const auto 数量 = 定向 ? 选中边.size() : 根.出向外部关系组.size();
+    结果.项组.reserve(数量);
+    for (std::size_t i = 0; i < 数量; ++i) {
+        const auto& 边 = 根.出向外部关系组[定向 ? 选中边[i] : i];
         const auto 位置 = std::lower_bound(结果.快照组.begin(), 结果.快照组.end(), 边.目标节点,
             [](const auto& 项, 稳定编码 id) { return 项.结构.节点.编码 < id; });
         if (位置 == 结果.快照组.end() || 位置->结构.节点.编码 != 边.目标节点) return 结果;
@@ -818,25 +834,25 @@ struct 名称核验全集 final {
             结果.状态 = 指代名称读取状态::结构不一致; return 结果;
         }
     }
-    for (std::size_t i = 0; i < 结果.指代.size(); ++i) {
-        const auto& 左 = 结果.指代[i];
-        for (std::size_t j = i + 1; j < 结果.指代.size(); ++j) {
-            const auto& 右 = 结果.指代[j];
-            if (左.概念.节点 != 右.概念.节点
-                || 左.语言.节点 != 右.语言.节点) continue;
-            if ((左.词条.节点 == 右.词条.节点 && 左.角色 == 右.角色)
-                || (左.角色 == 指代名称角色::首选名称
-                    && 右.角色 == 指代名称角色::首选名称)) {
+    // 键只用于本次查重，结果仍按根边顺序保留，首选名称另按概念和语言约束。
+    if (结果.指代.size() > 1) {
+        std::set<std::tuple<稳定编码, 稳定编码, 稳定编码, 指代名称角色>> 指代键;
+        std::set<std::pair<稳定编码, 稳定编码>> 首选键;
+        for (const auto& 项 : 结果.指代) {
+            if (!指代键.emplace(项.概念.节点, 项.语言.节点, 项.词条.节点, 项.角色).second
+                || (项.角色 == 指代名称角色::首选名称
+                    && !首选键.emplace(项.概念.节点, 项.语言.节点).second)) {
                 结果.状态 = 指代名称读取状态::结构不一致; return 结果;
             }
         }
     }
-    for (std::size_t i = 0; i < 结果.普通.size(); ++i)
-        for (std::size_t j = i + 1; j < 结果.普通.size(); ++j)
-            if (结果.普通[i].概念节点 == 结果.普通[j].概念节点
-                && 结果.普通[i].词条节点 == 结果.普通[j].词条节点) {
+    if (结果.普通.size() > 1) {
+        std::set<std::pair<稳定编码, 稳定编码>> 普通键;
+        for (const auto& 项 : 结果.普通)
+            if (!普通键.emplace(项.概念节点, 项.词条节点).second) {
                 结果.状态 = 指代名称读取状态::结构不一致; return 结果;
             }
+    }
     {
         std::lock_guard 锁(概念名称关系互斥);
         const auto 当前 = 读取名称原始全集(目标概念,目标名称);
@@ -847,6 +863,8 @@ struct 名称核验全集 final {
             结果.状态 = 指代名称读取状态::读取漂移; return 结果;
         }
     }
+    // 两次读取按同一原始项组和范围筛选；独立读回的节点及完整材料仍须相同。
+    auto 同位 = 结果.指代.begin();
     for (const auto& 原始 : 结果.原始.项组) if (原始.角色 && 属于核验范围(原始)) {
         const auto 再读 = 完整读取指代项(原始, 词服务, 存在服务);
         if (再读.状态 != 指代名称读取状态::已读取 || !再读.信息) {
@@ -854,11 +872,10 @@ struct 名称核验全集 final {
                 ? 指代名称读取状态::结构不一致 : 再读.状态;
             return 结果;
         }
-        const auto 位置 = std::find_if(结果.指代.begin(), 结果.指代.end(),
-            [&](const auto& 项) { return 项.节点 == 再读.信息->节点; });
-        if (位置 == 结果.指代.end() || !同一指代名称信息(*位置, *再读.信息)) {
+        if (同位 == 结果.指代.end() || !同一指代名称信息(*同位, *再读.信息)) {
             结果.状态 = 指代名称读取状态::依赖已变化; return 结果;
         }
+        ++同位;
     }
     结果.状态 = 指代名称读取状态::已读取;
     return 结果;
@@ -915,7 +932,7 @@ void 并名称保护(名称保护读集& 输出,
     for (const auto& 快照 : 读集) {
         if (!有效(快照.结构.节点.编码))
             throw std::logic_error("name protection closure identity invalid");
-        const auto [位置, 新增] = 输出.emplace(快照.结构.节点.编码, 快照);
+        const auto [位置, 新增] = 输出.try_emplace(快照.结构.节点.编码, 快照);
         if (!新增 && !同一联合节点(位置->second, 快照))
             throw 概念名称关系查询状态::读取漂移;
     }
@@ -923,20 +940,23 @@ void 并名称保护(名称保护读集& 输出,
 
 std::vector<基础联合节点快照> 完成名称保护(const 名称保护读集& 读集) {
     std::vector<稳定编码> 身份;
+    身份.reserve(读集.size());
     for (const auto& [节点, 快照] : 读集) 身份.push_back(节点);
-    const auto 当前 = 全局基础数据集.查询节点组完整结构(身份);
+    auto 当前 = 全局基础数据集.查询节点组完整结构(身份);
     if (当前.状态 == 基础结构操作状态::资源失败)
         throw 概念名称关系查询状态::资源失败;
     if (当前.状态 != 基础结构操作状态::已完成 || 当前.节点组.size() != 身份.size())
         throw std::logic_error("name protection final receipt invalid");
     std::vector<基础联合节点快照> 结果;
-    for (std::size_t i = 0; i < 身份.size(); ++i) {
-        const auto& 项 = 当前.节点组[i];
+    结果.reserve(读集.size());
+    auto 同位 = 读集.begin();
+    for (std::size_t i = 0; i < 身份.size(); ++i, ++同位) {
+        auto& 项 = 当前.节点组[i];
         if (项.查询节点 != 身份[i])
             throw std::logic_error("name protection final identity mismatch");
-        if (!项.快照 || !同一联合节点(读集.at(身份[i]), *项.快照))
+        if (!项.快照 || !同一联合节点(同位->second, *项.快照))
             throw 概念名称关系查询状态::读取漂移;
-        结果.push_back(*项.快照);
+        结果.push_back(std::move(*项.快照));
     }
     return 结果;
 }

@@ -84,6 +84,10 @@ enum class 调试切片 : std::uint8_t {
     // 管理承接消息入队、实际处理、任务锁等待和回执，宏 HY_EGO_DEBUG_LOG_MANAGER_REPLY。
     // 任务管理/任务工作线程、任务类和日志系统.h。按 PID、消息及需求核调试_MANAGER_REPLY.log，响应复测后关闭。
     MANAGER_REPLY,
+    // 目的：每个函数的运行时长与调用次数（编译器 /Gh /GH 在函数进入、退出时调用记录钩子，按函数汇总调用次数、总时长、自身时长）。
+    // 启用宏：HY_EGO_DEBUG_LOG_FUNCTION_TIMING，且诊断编译须另加 /Gh /GH；记录钩子不在工程内，默认构建不链接。
+    // 关闭条件：函数耗时排查结束。验证方式：诊断版运行读 调试_FUNCTION_TIMING.log。
+    FUNCTION_TIMING,
 };
 
 template <调试切片 切片> struct 调试切片信息;
@@ -197,6 +201,12 @@ HY_调试切片登记(LEARNING_HANDOFF, false);
 HY_调试切片登记(MANAGER_REPLY, true);
 #else
 HY_调试切片登记(MANAGER_REPLY, false);
+#endif
+
+#ifdef HY_EGO_DEBUG_LOG_FUNCTION_TIMING
+HY_调试切片登记(FUNCTION_TIMING, true);
+#else
+HY_调试切片登记(FUNCTION_TIMING, false);
 #endif
 
 #undef HY_调试切片登记
