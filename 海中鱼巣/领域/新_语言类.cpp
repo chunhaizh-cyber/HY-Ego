@@ -210,13 +210,16 @@ std::optional<稳定编码> 读取唯一节点字段(
     return 值 ? std::optional<稳定编码>{*值} : std::nullopt;
 }
 
+const std::string* 唯一字符串值(const std::vector<基础字段关系>& 字段组) noexcept {
+    if (字段组.size() != 1) return nullptr;
+    const auto* 值 = std::get_if<基础值>(&字段组.front().内容);
+    return 值 ? std::get_if<std::string>(&值->材料) : nullptr;
+}
+
 std::optional<std::string> 读取唯一字符串字段(
     稳定编码 节点, 稳定编码 字段) {
     const auto 字段组 = 全局基础数据集.查询字段(节点, 字段);
-    if (字段组.size() != 1) return std::nullopt;
-    const auto* 值 = std::get_if<基础值>(&字段组.front().内容);
-    if (!值) return std::nullopt;
-    const auto* 文本 = std::get_if<std::string>(&值->材料);
+    const auto* 文本 = 唯一字符串值(字段组);
     return 文本 ? std::optional<std::string>{*文本} : std::nullopt;
 }
 
@@ -4991,10 +4994,16 @@ std::vector<std::optional<稳定编码>> 查登记同键已加锁(知识读取�
         std::vector<std::optional<稳定编码>> 命中组(标识组.size());
         for (const auto& 来源 : 全局基础数据集.查询目标字段(语种, 语言键)) {
             const auto id = 来源.所属节点;
-            const auto 名 = 读取唯一字符串字段(id, 标识键);
-            const auto 位置 = 名 ? std::ranges::find(标识组, *名) : 标识组.end();
-            if (名 && 位置 == 标识组.end()) continue;
-            const auto 版 = 读取唯一字符串字段(id, 版本键);
+            // 字符串只借用本次查询返回的副本，不保存到下一次迭代。
+            const auto 标识字段 = 全局基础数据集.查询字段(id, 标识键);
+            const auto* 名 = 唯一字符串值(标识字段);
+            std::size_t 位置 = 0;
+            if (名) {
+                while (位置 < 标识组.size() && 标识组[位置] != *名) ++位置;
+                if (位置 == 标识组.size()) continue;
+            }
+            const auto 版本字段 = 全局基础数据集.查询字段(id, 版本键);
+            const auto* 版 = 唯一字符串值(版本字段);
             if (版 && *版 != 版本) continue;
             if (结构) {
                 const auto 概念 = 读取唯一节点字段(id, 知识键(结构键::表达模式结构概念));
@@ -5002,7 +5011,7 @@ std::vector<std::optional<稳定编码>> 查登记同键已加锁(知识读取�
                 if (!概念) { s.拒绝("模式登记结构键不明确", 知识状态::引用不可读); return {}; }
             }
             if (!名 || !版) { s.拒绝("登记标识或版本不明确", 知识状态::引用不可读); return {}; }
-            auto& 命中 = 命中组[static_cast<std::size_t>(位置 - 标识组.begin())];
+            auto& 命中 = 命中组[位置];
             if (命中) { s.拒绝(结构 ? "模式同键重复" : "语法同键重复"); return {}; }
             命中 = id;
         }
