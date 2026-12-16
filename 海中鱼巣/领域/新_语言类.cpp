@@ -7100,7 +7100,19 @@ struct 组织读取现场 {
     std::map<稳定编码,基础联合节点快照> 快照;
     bool 展开值引用=true;
     std::vector<std::pair<稳定编码,新疑问代词实例>>* 收集所求项=nullptr;
+    // 模板解码只交出节点和字段，完整保护仍由知识读取现场最终核取。
+    结构快照* 模板结构 = nullptr;
+    const 基础节点结构& 读值结构(稳定编码 id) {
+        if (!模板结构) return 读(id).结构;
+        const auto 位置 = 模板结构->lower_bound(id);
+        if (位置 != 模板结构->end() && 位置->first == id) return 位置->second;
+        auto r = 全局基础数据集.查询完整节点结构(id);
+        if (r.状态 == 基础结构操作状态::资源失败) throw std::bad_alloc{};
+        组织要求(r.状态 == 基础结构操作状态::已完成 && r.结构 && r.结构->节点.编码 == id);
+        return 模板结构->emplace_hint(位置, id, std::move(*r.结构))->second;
+    }
     const 基础联合节点快照& 读(稳定编码 id){
+        组织要求(!模板结构);
         if(auto i=快照.find(id);i!=快照.end())return i->second;
         const auto r=全局基础数据集.查询节点组完整结构({id});
         if(r.状态==基础结构操作状态::资源失败)throw std::bad_alloc{};
@@ -7108,12 +7120,12 @@ struct 组织读取现场 {
         return 快照.emplace(id,*r.节点组.front().快照).first->second;
     }
     std::vector<基础字段内容> 字段(稳定编码 id,组织键 k){
-        std::vector<基础字段内容> r;for(const auto& f:读(id).结构.字段组)if(f.字段节点==组键(k))r.push_back(f.内容);return r;
+        std::vector<基础字段内容> r;for(const auto& f:读值结构(id).字段组)if(f.字段节点==组键(k))r.push_back(f.内容);return r;
     }
     基础字段内容 唯一(稳定编码 id,组织键 k){const auto r=字段(id,k);组织要求(r.size()==1);return r.front();}
     std::int64_t 整数(稳定编码 id,组织键 k){return std::get<std::int64_t>(std::get<基础值>(唯一(id,k)).材料);}
     稳定编码 引用(稳定编码 id,组织键 k){return std::get<稳定编码>(唯一(id,k));}
-    std::vector<基础联合节点快照> 保护() const {std::vector<基础联合节点快照> r;for(const auto& [id,v]:快照){(void)id;r.push_back(v);}return r;}
+    std::vector<基础联合节点快照> 保护() const {组织要求(!模板结构);std::vector<基础联合节点快照> r;for(const auto& [id,v]:快照){(void)id;r.push_back(v);}return r;}
 };
 struct 接收指代条目数据 final {
     新接收指代作用域段 范围, 句段范围;
@@ -7400,7 +7412,7 @@ template<class T> T 组织读值(组织读取现场& r,稳定编码 id,std::set<
         v=数组.front();
     }
     else if constexpr(std::is_same_v<T,std::string>){组织要求(tag==3&&children.empty());v=std::get<std::string>(std::get<基础值>(r.唯一(id,组织键::值)).材料);}
-    else if constexpr(std::is_same_v<T,稳定编码>){组织要求(tag==4&&children.empty());const auto a=r.字段(id,组织键::引用);组织要求(a.size()<=1);if(!a.empty()){v=std::get<稳定编码>(a.front());if(r.展开值引用)r.读(v);}}
+    else if constexpr(std::is_same_v<T,稳定编码>){组织要求(tag==4&&children.empty());const auto a=r.字段(id,组织键::引用);组织要求(a.size()<=1);if(!a.empty()){v=std::get<稳定编码>(a.front());if(r.展开值引用)r.读值结构(v);}}
     else if constexpr(组织数组<T>::value){组织要求(tag==6);for(auto c:children)v.push_back(组织读值<typename T::value_type>(r,c,path));}
     else if constexpr(组织可选<T>::value){组织要求(tag==7&&children.size()<=1);if(!children.empty())v=组织读值<typename T::value_type>(r,children.front(),path);}
     else if constexpr(组织变体<T>::value){组织要求(tag==8&&children.size()==1);const auto index=r.整数(id,组织键::值);组织要求(index>=0);组织读变体(v,static_cast<std::size_t>(index),r,children.front(),path);}
@@ -7436,7 +7448,7 @@ template<class T> T 组织读值(组织读取现场& r,稳定编码 id,std::set<
         扩展字段数=当前.size()+历史.size();
         if(r.收集所求项)r.收集所求项->emplace_back(id,v);
     }
-    组织要求(r.读(id).结构.字段组.size()==2+children.size()+scalars+refs+扩展字段数);
+    组织要求(r.读值结构(id).字段组.size()==2+children.size()+scalars+refs+扩展字段数);
     组织要求(scalars==static_cast<std::size_t>(tag==1||tag==2||tag==3||tag==8||tag==9));
     组织要求(tag==4||refs==0);
     path.erase(id);return v;
@@ -7562,7 +7574,9 @@ void 核验组织定义(const 新表达组织知识定义& d){
     }
 }
 新语言含义网 读结构含义网模板(知识读取现场& 知识, 稳定编码 节点) {
+    结构快照 模板结构;
     组织读取现场 读取;
+    读取.模板结构 = &模板结构;
     std::set<稳定编码> 路径;
     新语言含义网 网;
     try {
@@ -7577,9 +7591,9 @@ void 核验组织定义(const 新表达组织知识定义& d){
         知识.拒绝("结构含义网模板存储不完整");
         return {};
     }
-    for (const auto& [编码, 快照] : 读取.快照) {
-        const auto [位置, 插入] = 知识.结构组.emplace(编码, 快照.结构);
-        if (!插入 && !基础结构相等(位置->second, 快照.结构))
+    for (auto& [编码, 结构] : 模板结构) {
+        const auto [位置, 插入] = 知识.结构组.try_emplace(编码, std::move(结构));
+        if (!插入 && !基础结构相等(位置->second, 结构))
             知识.拒绝("结构概念与含义网模板不同步", 知识状态::读取漂移);
     }
     return 网;
