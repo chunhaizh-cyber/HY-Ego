@@ -547,13 +547,14 @@ auto 按实时名称材料执行(操作&& 执行) {
     }
     身份.insert(选择名称.begin(), 选择名称.end());
     const std::vector<稳定编码> 查询身份(身份.begin(), 身份.end());
-    const auto 联合 = 数据.查询节点组完整结构(查询身份);
+    auto 联合 = 数据.查询节点组完整结构(查询身份);
     if (联合.状态 == 基础结构操作状态::资源失败) {
         结果.状态 = 指代名称读取状态::资源失败; return 结果;
     }
     if (联合.状态 != 基础结构操作状态::已完成
         || 联合.节点组.size() != 身份.size()) return 结果;
-    for (const auto& 项 : 联合.节点组) {
+    结果.快照组.reserve(联合.节点组.size());
+    for (auto& 项 : 联合.节点组) {
         if (!项.快照) return 结果;
         if (项.查询节点 == 概念名称关系根节点
             && !同一联合节点(根, *项.快照)) {
@@ -581,13 +582,15 @@ auto 按实时名称材料执行(操作&& 执行) {
                 结果.状态 = 指代名称读取状态::读取漂移; return 结果;
             }
         }
-        结果.快照组.push_back(*项.快照);
+        结果.快照组.push_back(std::move(*项.快照));
     }
+    // 联合查询按稳定编码返回。只在本次已核对的读据内定位，名称输出仍沿原根边顺序。
+    结果.项组.reserve(选择名称.size());
     for (const auto& 边 : 根.出向外部关系组) {
         if (!选择名称.contains(边.目标节点)) continue;
-        const auto 位置 = std::find_if(结果.快照组.begin(), 结果.快照组.end(),
-            [&](const auto& 项) { return 项.结构.节点.编码 == 边.目标节点; });
-        if (位置 == 结果.快照组.end()) return 结果;
+        const auto 位置 = std::lower_bound(结果.快照组.begin(), 结果.快照组.end(), 边.目标节点,
+            [](const auto& 项, 稳定编码 id) { return 项.结构.节点.编码 < id; });
+        if (位置 == 结果.快照组.end() || 位置->结构.节点.编码 != 边.目标节点) return 结果;
         const auto& 快照 = *位置;
         if (快照.入向外部关系组.size() != 1
             || 快照.入向外部关系组.front() != 边
