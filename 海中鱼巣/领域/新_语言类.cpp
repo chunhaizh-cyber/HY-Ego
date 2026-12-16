@@ -1,4 +1,5 @@
 #include "新_语言类.h"
+#include "../核心/日志系统.h"
 #include "单位节点类.h"
 #include "新_词类.h"
 #include "概念_存在类.h"
@@ -3876,26 +3877,33 @@ bool 读结构布尔(知识读取现场& s, 稳定编码 id, 结构键 k) {
 }
 // discovery只确定范围；同一底座共享锁重读该范围并逐节点对比，才形成完整材料。
 知识状态 核结构闭包(const 结构快照& 原, std::vector<基础联合节点快照>* 联合 = nullptr) {
+    HY_EGO_TIME_FUNCTION(L"核结构闭包");
     std::vector<稳定编码> ids;
+    ids.reserve(原.size());
     for (const auto& [id, n] : 原) { (void)n; ids.push_back(id); }
     if (ids.empty()) return 知识状态::已完成;
-    const auto r = 全局基础数据集.查询节点组完整结构(ids);
+    auto r = 全局基础数据集.查询节点组完整结构(ids);
     if (r.状态 != 基础结构操作状态::已完成) return 基础知识状态(r.状态);
     if (r.节点组.size() != ids.size()) return 知识状态::内部不一致;
     std::set<稳定编码> seen;
-    if (联合) 联合->clear();
-    for (const auto& p : r.节点组) {
+    if (联合) {
+        联合->clear();
+        联合->reserve(r.节点组.size());
+    }
+    for (auto& p : r.节点组) {
         const auto it = 原.find(p.查询节点);
         if (!p.快照 || it == 原.end() || !seen.insert(p.查询节点).second)
             return 知识状态::内部不一致;
         if (!基础结构相等(p.快照->结构, it->second)) return 知识状态::读取漂移;
-        if (联合) 联合->push_back(*p.快照);
+        // 联合查询返回本次独占的副本。核同后直接交给调用方，原发现材料保持不变。
+        if (联合) 联合->push_back(std::move(*p.快照));
     }
     return 知识状态::已完成;
 }
 知识状态 复核结构词准备已加锁(const 结构快照& 原,
     const std::vector<语言知识词端点快照>& 词, std::vector<稳定编码>& 受阻, std::string& 诊断,
     std::vector<基础联合节点快照>* 联合 = nullptr) {
+    HY_EGO_TIME_FUNCTION(L"复核结构词准备已加锁");
     (void)受阻;
     结构快照 all = 原;
     for (const auto& p : 词) {
@@ -4532,6 +4540,7 @@ void 核模式短语约束已加锁(知识读取现场&, 稳定编码 语言,
     const 新语言表达模式定义&, std::vector<稳定编码>& 受阻);
 
 新语言表达模式信息 读结构模式(知识读取现场& s, 稳定编码 id, std::vector<稳定编码>& blocked) {
+    HY_EGO_TIME_FUNCTION(L"读结构模式");
     新语言表达模式信息 r{}; r.节点 = id;
     if (s.状态 != 知识状态::已完成) return r;
     if (const auto 已读 = s.已读表达模式.find(id); 已读 != s.已读表达模式.end())
@@ -4915,6 +4924,7 @@ std::vector<稳定编码> 查结构反向(知识读取现场& s, 稳定编码 ta
 }
 知识状态 核表达模式全集(稳定编码 语言, std::vector<稳定编码>& 发现源,
     const std::vector<基础联合节点快照>& 联合) {
+    HY_EGO_TIME_FUNCTION(L"核表达模式全集");
     std::map<稳定编码, const 基础节点结构*> 结构组;
     const 基础联合节点快照* 语言快照 = nullptr;
     for (const auto& 节点 : 联合) {
@@ -5056,6 +5066,7 @@ void 核模式语法已加锁(知识读取现场& s, 稳定编码 language,
 }
 知识状态 核模式词(const std::vector<新语言表达模式信息>& modes, const 新_词类& service,
     std::vector<语言知识词端点快照>& snapshots, std::string& diag) {
+    HY_EGO_TIME_FUNCTION(L"核模式词");
     std::map<std::pair<稳定编码, 稳定编码>, std::string> expected;
     for (const auto& m : modes) {
         std::size_t i = 0;
@@ -5088,6 +5099,7 @@ std::vector<新语言表达模式信息> 取已读模式闭包(知识读取现�
 }
 知识状态 准备声明词(稳定编码 lang, const std::vector<新语言结构模式声明>& modes,
     const 新_词类& service, std::vector<语言知识词端点快照>& snapshots, std::string& diag) {
+    HY_EGO_TIME_FUNCTION(L"准备声明词");
     std::vector<新语言表达模式信息> inputs;
     for (const auto& m : modes) {
         新语言表达模式信息 info{}; info.语言节点 = lang; info.定义 = m.定义;
@@ -5363,6 +5375,7 @@ std::vector<新语言结构对应行> 派生集对应行(const 新语言结构�
 }
 
 新语言结构概念结果 新_语言类::获取结构概念(稳定编码 id) const {
+    HY_EGO_TIME_FUNCTION(L"获取结构概念");
     新语言结构概念结果 r; if (!有效(id)) return r;
     std::lock_guard lock(新语言互斥); r.状态 = 知识模式状态已加锁();
     if (r.状态 != 知识状态::已完成) return r;
@@ -5398,6 +5411,7 @@ std::vector<新语言结构对应行> 派生集对应行(const 新语言结构�
     return r;
 }
 新语言结构概念结果 新_语言类::建立或取得结构概念(const 新语言结构概念定义& input, const std::string& version) {
+    HY_EGO_TIME_FUNCTION(L"建立或取得结构概念");
     新语言结构概念结果 r; auto d = input;
     if (!规范结构概念(d) || !结构非空UTF8(version)) return r;
     std::lock_guard lock(新语言互斥); r.状态 = 知识模式状态已加锁();
@@ -5439,6 +5453,7 @@ std::vector<新语言结构对应行> 派生集对应行(const 新语言结构�
     return r;
 }
 新语言表达模式结果 新_语言类::获取表达模式(稳定编码 id, const 新_词类& service) const {
+    HY_EGO_TIME_FUNCTION(L"获取表达模式");
     新语言表达模式结果 r; if (!有效(id)) return r;
     新语言表达模式信息 info; 结构快照 raw;
     std::vector<新语言表达模式信息> 闭包;
@@ -5960,6 +5975,7 @@ struct 表达模式登记索引 final {
 };
 std::optional<稳定编码> 查登记模式已加锁(知识读取现场& s,const 表达模式登记键& k,
     std::vector<稳定编码>& 发现源) {
+    HY_EGO_TIME_FUNCTION(L"查登记模式已加锁");
     static 表达模式登记索引 表;
     auto r=全局基础数据集.查询字段引用节点结构(k.语种,知识键(结构键::表达模式语言));
     if(r.状态!=基础结构操作状态::已完成) {
@@ -6014,6 +6030,7 @@ std::optional<稳定编码> 查登记模式已加锁(知识读取现场& s,const
 
 新语言表达模式结果 新_语言类::建立或取得表达模式(稳定编码 lang, 稳定编码 conceptId,
     const 新语言表达模式定义& 输入定义, const std::string& version, const 新_词类& service) {
+    HY_EGO_TIME_FUNCTION(L"建立或取得表达模式");
     auto d=输入定义;
     新语言表达模式结果 r;
     if (!有效(lang) || !有效(conceptId) || !结构非空UTF8(version)) return r;
@@ -6092,6 +6109,7 @@ std::optional<稳定编码> 查登记模式已加锁(知识读取现场& s,const
     return r;
 }
 新语言语法规则结果 新_语言类::获取语法规则(稳定编码 id) const {
+    HY_EGO_TIME_FUNCTION(L"获取语法规则");
     新语言语法规则结果 r; if (!有效(id)) return r;
     std::lock_guard lock(新语言互斥); r.状态 = 知识模式状态已加锁();
     if (r.状态 != 知识状态::已完成) return r;
@@ -6124,6 +6142,7 @@ std::optional<稳定编码> 查登记模式已加锁(知识读取现场& s,const
 }
 新语言语法规则结果 新_语言类::建立或取得语法规则(稳定编码 lang,
     const 新语言语法规则定义& d, const std::string& version) {
+    HY_EGO_TIME_FUNCTION(L"建立或取得语法规则");
     新语言语法规则结果 r;
     if (!有效(lang) || !结构非空UTF8(d.编号) || !结构非空UTF8(version) || !结构枚举合法(d.种类, 3)
         || !新_语言类::严格UTF8字节串有效(d.条件) || !结构非空UTF8(d.结果文本)) return r;

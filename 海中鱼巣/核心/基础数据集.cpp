@@ -492,6 +492,7 @@ std::set<稳定编码> 联合快照组节点(const std::vector<基础联合节�
 namespace {
 // 索引只存正式编码；所有插入先完成分配，失败只撤销本次成功插入的键。
 void 加字段索引(const 基础字段关系& 字段, auto& 所属, auto& 反向, auto& 入向, auto& 字段键) {
+    HY_EGO_TIME_FUNCTION(L"加字段索引");
     bool a=false,b=false,c=false,d=false;
     const auto* 目标=std::get_if<稳定编码>(&字段.内容);
     try {
@@ -514,6 +515,7 @@ void 加字段索引(const 基础字段关系& 字段, auto& 所属, auto& 反�
     }
 }
 void 删字段索引(const 基础字段关系& 字段, auto& 所属, auto& 反向, auto& 入向, auto& 字段键) noexcept {
+    HY_EGO_TIME_FUNCTION(L"删字段索引");
     所属.erase({字段.所属节点.值,字段.字段节点.值,字段.编码.值});
     字段键.erase({字段.字段节点.值,字段.编码.值});
     if(const auto* 目标=std::get_if<稳定编码>(&字段.内容)) {
@@ -522,6 +524,7 @@ void 删字段索引(const 基础字段关系& 字段, auto& 所属, auto& 反�
     }
 }
 void 加关系索引(const 基础外部关系& 关系, auto& 源, auto& 目标) {
+    HY_EGO_TIME_FUNCTION(L"加关系索引");
     const auto 类型=static_cast<std::uint64_t>(关系.类型);
     bool 已加源=false;
     try {
@@ -535,6 +538,7 @@ void 加关系索引(const 基础外部关系& 关系, auto& 源, auto& 目标) 
     }
 }
 void 删关系索引(const 基础外部关系& 关系, auto& 源, auto& 目标) noexcept {
+    HY_EGO_TIME_FUNCTION(L"删关系索引");
     const auto 类型=static_cast<std::uint64_t>(关系.类型);
     源.erase({关系.源节点.值,类型,关系.编码.值});
     目标.erase({关系.目标节点.值,类型,关系.编码.值});
@@ -1208,6 +1212,9 @@ std::optional<基础节点> 基础数据集::查询节点(稳定编码 节点) c
     using 状态 = 基础节点组追加状态;
     try {
         std::unique_lock 锁(互斥_);
+#ifdef HY_EGO_DEBUG_LOG_FUNCTION_TIMING
+        本次函数计时.已取锁();
+#endif
         if (请求.新节点组.empty() && 请求.追加字段组.empty()
             && 请求.替换字段组.empty() && 请求.追加外部关系组.empty()
             && 请求.删除字段关系组.empty()
@@ -1327,6 +1334,12 @@ std::optional<基础节点> 基础数据集::查询节点(稳定编码 节点) c
             核验字段索引已加锁(字段);
 #endif
         }
+        // 单个直接整数替换不会改变字段身份、键、引用或自键字符串。
+        // 在原校验中保留锁内位置和待发布值；到最后发布区之前不修改正式记录。
+        const bool 可增量 = 请求.删除节点组.empty() && 请求.删除字段关系组.empty()
+            && 请求.删除外部关系组.empty() && 请求.当前字段赋值组.empty() && 请求.当前整数递增组.empty();
+        std::int64_t* 整数位置 = nullptr;
+        std::int64_t 待写整数{};
         std::set<稳定编码> 替换字段码;
         for (const auto& 项 : 请求.替换字段组) {
             if (!有效(项.字段关系) || !替换字段码.insert(项.字段关系).second
@@ -1340,6 +1353,19 @@ std::optional<基础节点> 基础数据集::查询节点(稳定编码 节点) c
             const auto 内容 = std::visit([](const auto& 值) -> 基础组内字段内容 { return 值; }, 项.新内容);
             const auto 检查 = 检查字段(位置->second.字段节点, 内容);
             if (检查 != 状态::已完成) return {检查, {}, {}};
+            if (可增量 && !请求.新节点组.empty() && 请求.替换字段组.size() == 1) {
+                auto& 旧 = 位置->second;
+                auto* 前 = std::get_if<基础值>(&旧.内容);
+                const auto* 后 = std::get_if<基础值>(&项.新内容);
+                auto* 原整数 = 前 ? std::get_if<std::int64_t>(&前->材料) : nullptr;
+                const auto* 新整数 = 后 ? std::get_if<std::int64_t>(&后->材料) : nullptr;
+                if (原整数 && 新整数 && 旧.编码 == 项.字段关系
+                    && 所属字段索引_.contains({旧.所属节点.值, 旧.字段节点.值, 旧.编码.值})
+                    && 字段节点索引_.contains({旧.字段节点.值, 旧.编码.值})) {
+                    整数位置 = 原整数;
+                    待写整数 = *新整数;
+                }
+            }
             const auto& 旧内容 = std::as_const(位置->second.内容);
             if (const auto* 旧目标 = std::get_if<稳定编码>(&旧内容); 旧目标 && !节点存在(*旧目标))
                 throw std::logic_error("追加替换字段的当前引用目标缺失");
@@ -1459,12 +1485,21 @@ std::optional<基础节点> 基础数据集::查询节点(稳定编码 节点) c
         };
         for(const auto id:请求.删除字段关系组)if(旧键冲突(id))return {状态::入口拒绝,{},{}};
         for(const auto& item:请求.替换字段组)if(旧键冲突(item.字段关系))return {状态::入口拒绝,{},{}};
-        // 只新增时，锁内当前表与本批新编码互斥，两者合起来就是完整候选。
-        // 删除、替换或当前值更新仍在整表副本上核对最终状态。
-        const bool 纯追加 = 请求.删除节点组.empty() && 请求.删除字段关系组.empty()
-            && 请求.删除外部关系组.empty() && 请求.替换字段组.empty() && 当前操作.empty();
-        const auto 准备候选 = [纯追加]<class 表>(const 表& 当前) {
-            return 纯追加 ? 表{} : 当前;
+        // 纯追加和带单个整数替换的新增共用同一批私有候选。其余混合写仍核完整副本。
+        const bool 纯追加 = 可增量 && 请求.替换字段组.empty();
+        const bool 增量候选 = 纯追加 || 整数位置 != nullptr;
+#ifdef HY_EGO_DEBUG_LOG_FUNCTION_TIMING
+        using namespace 日志系统内部::函数计时;
+        static thread_local 统计 追加计时{L"纯追加候选至返回"}, 混合计时{L"混合候选至返回"};
+        static thread_local 统计 索引计时{L"准备候选索引"}, 记录计时{L"准备候选记录"};
+        static thread_local 统计 整数计时{L"新增并替换整数至返回"};
+        作用域 候选计时{纯追加 ? 追加计时 : (整数位置 ? 整数计时 : 混合计时)};
+#endif
+        const auto 准备候选 = [增量候选]<class 表>(const 表& 当前) {
+#ifdef HY_EGO_DEBUG_LOG_FUNCTION_TIMING
+            作用域 表计时{(requires { typename 表::mapped_type; }) ? 记录计时 : 索引计时};
+#endif
+            return 增量候选 ? 表{} : 当前;
         };
         auto 候选节点 = 准备候选(节点_);
         auto 候选字段 = 准备候选(字段关系_);
@@ -1492,7 +1527,7 @@ std::optional<基础节点> 基础数据集::查询节点(稳定编码 节点) c
             return {候选高水位++};
         };
         const auto 已占用 = [&](稳定编码 编码) {
-            if (纯追加) return 节点_.contains(编码.值) || 字段关系_.contains(编码.值) || 外部关系_.contains(编码.值);
+            if (增量候选) return 节点_.contains(编码.值) || 字段关系_.contains(编码.值) || 外部关系_.contains(编码.值);
             return 候选节点.contains(编码.值) || 候选字段.contains(编码.值)
                 || (候选关系 ? 候选关系->contains(编码.值) : 外部关系_.contains(编码.值));
         };
@@ -1511,11 +1546,13 @@ std::optional<基础节点> 基础数据集::查询节点(稳定编码 节点) c
             删字段索引(字段,候选所属索引,候选目标索引,候选入向索引,候选字段键索引);
             候选字段.erase(位置);
         }
-        for (const auto& 项 : 请求.替换字段组) {
-            auto& 字段 = 候选字段.at(项.字段关系.值);
-            删字段索引(字段,候选所属索引,候选目标索引,候选入向索引,候选字段键索引);
-            字段.内容 = 项.新内容;
-            加字段索引(字段,候选所属索引,候选目标索引,候选入向索引,候选字段键索引);
+        if (!增量候选) {
+            for (const auto& 项 : 请求.替换字段组) {
+                auto& 字段 = 候选字段.at(项.字段关系.值);
+                删字段索引(字段,候选所属索引,候选目标索引,候选入向索引,候选字段键索引);
+                字段.内容 = 项.新内容;
+                加字段索引(字段,候选所属索引,候选目标索引,候选入向索引,候选字段键索引);
+            }
         }
         for (const auto 编码 : 请求.删除外部关系组) {
             const auto 位置 = 候选关系->find(编码.值);
@@ -1631,7 +1668,7 @@ std::optional<基础节点> 基础数据集::查询节点(稳定编码 节点) c
             }
             if (已核自键 != 自键标记组->size()) return {状态::内部不一致, {}, {}};
         }
-        if (纯追加) {
+        if (增量候选) {
             // 预分配编码严格递增，已逐码核对三张原表。原有自键冲突也在准备前排除。
             结果.有变化 = 候选高水位 != 下一个编码_;
             if (!结果.有变化) return 结果;
@@ -1652,6 +1689,7 @@ std::optional<基础节点> 基础数据集::查询节点(稳定编码 节点) c
                 return {状态::资源失败, {}, {}};
             // 唯一发布区。相同默认分配器的有序容器转移已分配节点，比较仅含无符号整数。
             // 容量和全键冲突均已排除，不在此处分配、回调或返回部分成功。
+            HY_EGO_TIME_FUNCTION(L"合入新增记录与索引");
             节点_.merge(候选节点);
             字段关系_.merge(候选字段);
             所属字段索引_.merge(候选所属索引);
@@ -1663,6 +1701,8 @@ std::optional<基础节点> 基础数据集::查询节点(稳定编码 节点) c
                 源关系索引_.merge(*候选源关系索引);
                 目标关系索引_.merge(*候选目标关系索引);
             }
+            // 同一独占锁内 map::merge 保持原元素地址，整数赋值不分配且不改变索引。
+            if (整数位置) *整数位置 = 待写整数;
             下一个编码_ = 候选高水位;
             return 结果;
         }
@@ -1955,6 +1995,7 @@ namespace {
 
 基础引用节点结构结果 基础数据集::查询字段引用节点结构(
     稳定编码 目标节点, 稳定编码 字段节点) const noexcept {
+    HY_EGO_TIME_FUNCTION(L"查询字段引用节点结构");
     using 状态 = 基础结构操作状态;
     try {
         std::shared_lock 锁(互斥_);
