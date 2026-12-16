@@ -2753,12 +2753,25 @@ struct 知识读取现场 final {
     bool 类型(稳定编码 身份, 知识标识 预期, std::initializer_list<知识标识> 允许) {
         const auto* 结构 = 节点(身份);
         if (!结构) return false;
-        std::set<稳定编码> 字段编码;
+        // 读回通常按字段编码有序，直接比较相邻编码。乱序材料仍按原顺序用集合判重。
+        std::optional<std::set<稳定编码>> 乱序编码;
+        if (!std::is_sorted(结构->字段组.begin(), 结构->字段组.end(),
+                [](const auto& 左, const auto& 右) { return 左.编码 < 右.编码; }))
+            乱序编码.emplace();
+        稳定编码 前码{};
+        const 基础字段关系* 类型项 = nullptr;
+        bool 类型重复 = false;
         for (const auto& 项 : 结构->字段组) {
-            if (!有效(项.编码) || 项.所属节点 != 身份 || !字段编码.insert(项.编码).second
+            if (!有效(项.编码) || 项.所属节点 != 身份
+                || (乱序编码 ? !乱序编码->insert(项.编码).second : 项.编码 == 前码)
                 || (项.字段节点 != 节点类型字段 && std::none_of(允许.begin(), 允许.end(),
                     [&](auto 键) { return 项.字段节点 == 知识键(键); }))) {
                 拒绝("知识节点有陌生字段、重复字段身份或错误归属"); return false;
+            }
+            前码 = 项.编码;
+            if (项.字段节点 == 节点类型字段) {
+                类型重复 = 类型项 != nullptr;
+                类型项 = &项;
             }
             if (const auto* 引用 = std::get_if<稳定编码>(&项.内容)) {
                 const auto 存在 = 全局基础数据集.查询完整节点结构(*引用);
@@ -2768,8 +2781,7 @@ struct 知识读取现场 final {
                 if (!存在.结构 || 存在.结构->节点.编码 != *引用) { 拒绝("知识强引用身份不一致"); return false; }
             }
         }
-        const auto 类型组 = 字段(身份, 节点类型字段);
-        const auto* 值 = 类型组.size() == 1 ? std::get_if<稳定编码>(&类型组.front()->内容) : nullptr;
+        const auto* 值 = 类型项 && !类型重复 ? std::get_if<稳定编码>(&类型项->内容) : nullptr;
         if (!值 || *值 != 知识键(预期)) { 拒绝("知识节点类型不相容"); return false; }
         return true;
     }
