@@ -6662,6 +6662,7 @@ bool 概念_特征类::是特征概念节点(稳定编码 节点) const noexcept
         std::set<稳定编码> 编码组;
         std::map<稳定编码, 基础联合节点快照> 枚举;
         稳定编码 根{};
+        特征概念定义 d;
         auto 当前 = 节点;
         for (;;) {
             if (!编码组.insert(当前).second) return {基础结构操作状态::内部不一致, {}, {}, false};
@@ -6677,6 +6678,9 @@ bool 概念_特征类::是特征概念节点(稳定编码 节点) const noexcept
             const bool 有已知成员 = std::ranges::any_of(s.结构.字段组, [](const auto& f) {
                 return f.字段节点 == I64已知成员字段;
             });
+            // 只暂存目标概念的解码结果。祖先成员参与保护，不混入目标值域。
+            auto* 目标已知 = 当前 == 节点 && 有已知成员
+                ? &d.值域.emplace<特征概念I64已知值集>() : nullptr;
             if (有已知成员) for (const auto& 字段 : s.结构.字段组) {
                 if (字段.字段节点 == I64定义来源字段) {
                     const auto* 引用 = std::get_if<稳定编码>(&字段.内容);
@@ -6698,6 +6702,7 @@ bool 概念_特征类::是特征概念节点(稳定编码 节点) const noexcept
                     return {基础结构操作状态::内部不一致, {}, {}, false};
                 编码组.insert(*引用);
                 编码组.insert(成员->采用来源);
+                if (目标已知) 目标已知->成员组.push_back(*成员);
             }
             // 只沿owner定义边取得分量、单位、有限材料；不沿名称或实例入向引用。
             for (const auto& f : s.结构.字段组)
@@ -6765,7 +6770,6 @@ bool 概念_特征类::是特征概念节点(稳定编码 节点) const noexcept
         };
         if (std::get<稳定编码>(单项(节点, 节点类型字段)) != 特征概念节点类型)
             return {基础结构操作状态::内部不一致, {}, {}, false};
-        特征概念定义 d;
         d.材料类型 = static_cast<特征概念材料物理类型>(数(节点, 材料类型字段));
         d.比较规则 = static_cast<特征概念比较规则>(数(节点, 比较规则字段));
         d.聚合规则 = static_cast<特征概念聚合规则>(数(节点, 聚合规则字段));
@@ -6783,17 +6787,13 @@ bool 概念_特征类::是特征概念节点(稳定编码 节点) const noexcept
         else if (!字段组(节点, I64已知成员字段).empty()) {
             if (字段组(节点, I64定义来源字段).size() != 1)
                 throw std::logic_error("known domain definition source missing");
-            特征概念I64已知值集 已知;
-            const auto 成员引用组 = 引用组(节点, I64已知成员字段);
-            for (const auto n : 成员引用组) {
-                const auto 成员 = 解码I64已知成员(*图.at(n), 节点);
-                if (!成员 || !图.contains(成员->采用来源))
+            // 枚举已拒绝重复成员引用，联合读回已核同目标和各成员的完整快照。
+            for (const auto* 引用 : 字段组(节点, I64已知成员字段))
+                if (!图.contains(std::get<稳定编码>(*引用)))
+                    throw std::logic_error("known domain member missing");
+            for (const auto& 成员 : std::get<特征概念I64已知值集>(d.值域).成员组)
+                if (!图.contains(成员.采用来源))
                     throw std::logic_error("known domain member source missing");
-                已知.成员组.push_back(*成员);
-            }
-            if (!规范化I64已知成员(已知) || 已知.成员组.size() != 成员引用组.size())
-                throw std::logic_error("known domain members invalid");
-            d.值域 = std::move(已知);
         }
         else if (!字段组(节点, I64值域字段).empty()) d.值域 = 区间(节点, I64值域字段);
         else if (!字段组(节点, 全材料值域字段).empty()) {
@@ -6848,6 +6848,10 @@ bool 概念_特征类::是特征概念节点(稳定编码 节点) const noexcept
         const auto 命中 = 数(节点, 当前引用实例数字段);
         const auto 规范 = 规范化定义(d);
         if (!规范 || 命中 < 0) throw std::logic_error("invalid feature definition");
+        // 规范化定义已经排序并核过同值来源，不能让去重掩盖重复登记。
+        if (const auto* 已知 = std::get_if<特征概念I64已知值集>(&规范->值域);
+            已知 && 已知->成员组.size() != 字段组(节点, I64已知成员字段).size())
+            throw std::logic_error("known domain members invalid");
         if (d.材料类型 == 特征概念材料物理类型::信息节点引用) {
             const auto strict = 读取信息引用材料定义(节点,&out.预期节点组);
             if (!strict) return {基础结构操作状态::已完成, {}, {}, true};
