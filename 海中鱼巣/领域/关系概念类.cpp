@@ -2,6 +2,7 @@
 #include "新_语言类.h"
 
 #include "../核心/基础数据集.h"
+#include "../核心/日志系统.h"
 #include <array>
 #include <initializer_list>
 
@@ -405,7 +406,10 @@ public:
         if (r.状态 == BS::节点不存在) return {};
         if (r.状态 == BS::资源失败) throw RS::资源失败;
         需(r.状态 == BS::已完成 && r.节点组.size() == 1);
-        const auto id = r.节点组.front();
+        return 核自键(文本, r.节点组.front());
+    }
+
+    稳定编码 核自键(std::string_view 文本, 稳定编码 id) {
         const auto& 快照 = 取(id);
         const auto f = std::ranges::find(快照.结构.字段组, id, &基础字段关系::字段节点);
         需(f != 快照.结构.字段组.end()
@@ -489,13 +493,34 @@ struct 关系键组 final {
 };
 
 关系键组 定位键组(关系结构读取& 读) {
+    HY_EGO_TIME_FUNCTION(L"定位关系键组");
     关系键组 r;
-    const auto 类型 = 读.自键(语言类型键);
+    // 固定标记随程序定义，只复用文本。身份仍由本次基础结构读回并逐项纳入读据。
+    static const auto 标记 = [] {
+        std::array<std::string, 键数 + 2> 组;
+        组.front() = 语言类型键;
+        for (std::size_t i = 0; i < 键数; ++i)
+            组[i + 1] = std::string(前缀) + std::string(后缀[i]);
+        组.back() = std::string(前缀) + "根";
+        return 组;
+    }();
+    std::array<std::string_view, 键数 + 2> 名组;
+    std::copy(标记.begin(), 标记.end(), 名组.begin());
+    const auto 批 = 读取基础结构自键(全局基础数据集, 名组);
+    if (批.状态 == BS::资源失败) throw RS::资源失败;
+    // 首次装配时部分键尚未建立。批读不返回缺项位置，仍须逐项区分必需和可选。
+    const bool 缺项 = 批.状态 == BS::节点不存在;
+    需(缺项 || (批.状态 == BS::已完成 && 批.节点组.size() == 名组.size()));
+    const auto 取键 = [&](std::size_t i) -> std::optional<稳定编码> {
+        if (缺项) return 读.自键(名组[i]);
+        return 读.核自键(名组[i], 批.节点组[i]);
+    };
+    const auto 类型 = 取键(0);
     需(类型.has_value(), RS::依赖未就绪);
     r.类型字段 = *类型;
     for (std::size_t i = 0; i < 键数; ++i)
-        r.键[i] = 读.自键(std::string(前缀) + std::string(后缀[i])).value_or(稳定编码{});
-    r.登记根 = 读.自键(std::string(前缀) + "根");
+        r.键[i] = 取键(i + 1).value_or(稳定编码{});
+    r.登记根 = 取键(名组.size() - 1);
     const auto n = std::count_if(r.键.begin(), r.键.begin() + 唯一见证键, 有效);
     需(n == 0 || n == 唯一见证键);
     需(!r.登记根 || n == 唯一见证键);
@@ -1363,6 +1388,7 @@ void 核底册句型组(关系结构读取& 读, std::string_view 编号,
 } // namespace
 
 统一关系状态 关系概念类::初始化底册先天句型(稳定编码 组织根) const noexcept {
+    HY_EGO_TIME_FUNCTION(L"初始化底册先天句型");
     try {
         std::lock_guard 锁(互斥_);
         需(有效(组织根) && 组织根 == 自然语言组织根节点, RS::写入拒绝);

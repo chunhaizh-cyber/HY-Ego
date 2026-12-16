@@ -1,4 +1,5 @@
 #include "新_词类.h"
+#include "../核心/日志系统.h"
 #include "数据操作.执行结果参与.h"
 #include "../核心/容错检查.h"
 
@@ -637,6 +638,7 @@ bool 新_词类::初始化() noexcept {
 
 新词条建立结果 新_词类::建立或取得词条(
     const 新词条建立请求& 请求) noexcept {
+    HY_EGO_TIME_FUNCTION(L"建立或取得词条");
     for (;;) {
         bool 已发布 = false;
         try {
@@ -1044,6 +1046,7 @@ bool 新_词类::已装配概念挂接() const {
 
 新词条挂接发布结果 新_词类::发布名称挂接变化(稳定编码 词条,
     稳定编码 概念, const std::vector<基础封存追加片段>& 附加, bool 删除) {
+    HY_EGO_TIME_FUNCTION(L"发布名称挂接变化");
     bool 已发布 = false;
     try {
         std::lock_guard 锁(新词互斥);

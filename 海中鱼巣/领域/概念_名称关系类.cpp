@@ -1,4 +1,5 @@
 #include "概念_名称关系类.h"
+#include "../核心/日志系统.h"
 
 #include "新_词类.h"
 #include "新_存在类.h"
@@ -440,6 +441,7 @@ auto 按实时名称材料执行(操作&& 执行) {
     std::optional<稳定编码> 目标名称=std::nullopt,
     std::optional<稳定编码> 目标词条=std::nullopt,
     bool 保护读取=false) {
+    HY_EGO_TIME_FUNCTION(L"读取名称原始全集");
     名称原始全集 结果;
     const auto& 数据 = 全局基础数据集;
     结果.指代键快照 = 指代名称键;
@@ -771,6 +773,7 @@ struct 名称核验全集 final {
     名称正式读取上下文* 上下文=nullptr,
     std::optional<稳定编码> 目标概念=std::nullopt,
     std::optional<稳定编码> 目标名称=std::nullopt) {
+    HY_EGO_TIME_FUNCTION(L"准备名称核验全集");
     名称核验全集 结果;
     {
         std::lock_guard 锁(概念名称关系互斥);
@@ -1537,6 +1540,7 @@ std::vector<新词条当前概念候选> 概念_名称关系类::读取词条当
 
 概念名称关系组建立结果 概念_名称关系类::建立或取得名称关系组(
     稳定编码 词条节点, const std::vector<稳定编码>& 概念组) noexcept {
+    HY_EGO_TIME_FUNCTION(L"建立或取得名称关系组");
     return 按实时名称材料执行([&]() -> 概念名称关系组建立结果 {
         bool 已发布 = false;
         try {
@@ -1789,6 +1793,7 @@ std::vector<新词条当前概念候选> 概念_名称关系类::读取词条当
 
 概念名称候选保护结果 概念_名称关系类::读取词条名称候选保护(
     稳定编码 词条) const noexcept {
+    HY_EGO_TIME_FUNCTION(L"读取词条名称候选保护");
     using S = 概念名称关系查询状态;
     try {
         if (!有效(词条)) return {};

@@ -1,4 +1,5 @@
 #include "概念_特征类.h"
+#include "../核心/日志系统.h"
 #include "单位节点类.h"
 #include "新_特征类.h"
 #include "新_存在类.h"
@@ -6655,6 +6656,7 @@ bool 概念_特征类::是特征概念节点(稳定编码 节点) const noexcept
 
 特征概念定义保护结果 概念_特征类::读取特征概念定义保护内部(
     稳定编码 节点, const 基础数据集& 数据) const noexcept {
+    HY_EGO_TIME_FUNCTION(L"读取特征概念定义保护内部");
     try {
         std::lock_guard 锁(特征概念树互斥);
         std::set<稳定编码> 编码组;

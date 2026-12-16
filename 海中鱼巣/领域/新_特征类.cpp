@@ -2702,6 +2702,7 @@ struct 新_特征类::普通存在引用完整读取批 final {
 
 特征概念规则状态 新_特征类::读取概念引用值保护(const 特征概念信息& 定义,
     const 新特征准确值& 值, std::vector<基础联合节点快照>& 输出) const {
+    HY_EGO_TIME_FUNCTION(L"读取概念引用值保护");
     using S = 特征概念规则状态;
     if (!是正式概念引用形状(定义)) return S::规则不支持;
     const auto* 目标 = std::get_if<稳定编码>(&值);
@@ -7780,6 +7781,7 @@ std::optional<新特征准确值> 新_特征类::读取准备原当前值(const 
 
 新特征当前值组准备结果 新_特征类::准备特征当前值组(
     const std::vector<新特征当前值设置项>& 请求组) noexcept {
+    HY_EGO_TIME_FUNCTION(L"准备特征当前值组");
     using S = 新特征I64准备状态;
     try {
         std::lock_guard 锁(新特征互斥);
@@ -7979,6 +7981,7 @@ std::optional<新特征准确值> 新_特征类::读取准备原当前值(
 
 新特征I64提交结果 新_特征类::提交特征当前值组(
     新特征当前值组准备& 准备, const std::vector<基础封存追加片段>& 附加片段组) noexcept {
+    HY_EGO_TIME_FUNCTION(L"提交特征当前值组");
     新特征I64提交结果 out;
     try {
         if (!准备.实现_) return out;
@@ -8058,6 +8061,7 @@ std::optional<新特征准确值> 新_特征类::读取准备原当前值(
 }
 
 新特征当前值组完成结果 新_特征类::完成特征当前值组(新特征当前值组准备& 准备) noexcept {
+    HY_EGO_TIME_FUNCTION(L"完成特征当前值组");
     try {
         if (!准备.实现_) 特征联合更新故障(L"当前值组收尾缺少凭据");
         auto& p = *准备.实现_;
@@ -8079,6 +8083,7 @@ std::optional<新特征准确值> 新_特征类::读取准备原当前值(
 }
 
 void 新_特征类::结束特征当前值组(新特征当前值组准备& 准备) noexcept {
+    HY_EGO_TIME_FUNCTION(L"结束特征当前值组");
     if (!准备.实现_) 特征联合更新故障(L"当前值组结束缺少凭据");
     auto& p = *准备.实现_;
     p.核对线程();

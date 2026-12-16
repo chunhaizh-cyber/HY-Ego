@@ -1,7 +1,9 @@
 #include "基础数据集.h"
+#include "日志系统.h"
 #include "容错检查.h"
 
 #include <algorithm>
+#include <iterator>
 #include <limits>
 #include <mutex>
 #include <set>
@@ -607,14 +609,28 @@ void 基础数据集::读取节点关系已加锁(稳定编码 节点,bool 出�
 
 void 基础数据集::读取节点字段已加锁(
     稳定编码 节点, std::vector<基础字段关系>& 结果) const {
-    // 在当前锁内按关系编码建立临时索引，先排编码，避免反复移动含向量的字段值。
-    std::vector<std::uint64_t> 编码组;
-    for (auto 位置 = 所属字段索引_.lower_bound({节点.值, 0, 0});
-        位置 != 所属字段索引_.end() && std::get<0>(*位置) == 节点.值; ++位置)
-        编码组.push_back(std::get<2>(*位置));
-    if (!std::is_sorted(编码组.begin(), 编码组.end())) std::sort(编码组.begin(), 编码组.end());
-    结果.reserve(编码组.size());
-    for (const auto 编码 : 编码组) 结果.push_back(字段关系_.at(编码));
+    HY_EGO_TIME_FUNCTION(L"读取节点字段已加锁");
+    // 常见短组直接收集在栈上。超出后保留全部编码，仍按字段关系编码返回。
+    std::uint64_t 短组[16];
+    std::size_t 数量 = 0;
+    std::vector<std::uint64_t> 长组;
+    auto 位置 = 所属字段索引_.lower_bound({节点.值, 0, 0});
+    const auto 末尾 = 所属字段索引_.end();
+    for (; 位置 != 末尾 && std::get<0>(*位置) == 节点.值; ++位置) {
+        if (数量 == std::size(短组)) {
+            长组.assign(短组, 短组 + 数量);
+            for (; 位置 != 末尾 && std::get<0>(*位置) == 节点.值; ++位置)
+                长组.push_back(std::get<2>(*位置));
+            break;
+        }
+        短组[数量++] = std::get<2>(*位置);
+    }
+    if (!数量) return;
+    auto* 首 = 长组.empty() ? 短组 : 长组.data();
+    const auto 大小 = 长组.empty() ? 数量 : 长组.size();
+    if (!std::is_sorted(首, 首 + 大小)) std::sort(首, 首 + 大小);
+    结果.reserve(大小);
+    for (std::size_t i = 0; i < 大小; ++i) 结果.push_back(字段关系_.at(首[i]));
 }
 
 基础联合节点快照 基础数据集::读取联合快照已加锁(稳定编码 节点) const {
@@ -674,6 +690,7 @@ void 基础数据集::读取节点字段已加锁(
 
 基础结构自键读回 读取基础结构自键(
     const 基础数据集& 数据, std::span<const std::string_view> 标记组) {
+    HY_EGO_TIME_FUNCTION(L"读取基础结构自键");
     using S = 基础结构操作状态;
     if (标记组.empty()) return {S::入口拒绝};
     try {
@@ -1187,6 +1204,7 @@ std::optional<基础节点> 基础数据集::查询节点(稳定编码 节点) c
 
 基础节点组追加结果 基础数据集::原子追加节点组(
     const 基础节点组追加请求& 请求) noexcept {
+    HY_EGO_TIME_FUNCTION(L"原子追加节点组");
     using 状态 = 基础节点组追加状态;
     try {
         std::unique_lock 锁(互斥_);
@@ -1441,19 +1459,25 @@ std::optional<基础节点> 基础数据集::查询节点(稳定编码 节点) c
         };
         for(const auto id:请求.删除字段关系组)if(旧键冲突(id))return {状态::入口拒绝,{},{}};
         for(const auto& item:请求.替换字段组)if(旧键冲突(item.字段关系))return {状态::入口拒绝,{},{}};
-        auto 候选节点 = 节点_;
-        auto 候选字段 = 字段关系_;
-        auto 候选所属索引 = 所属字段索引_;
-        auto 候选目标索引 = 目标字段索引_;
-        auto 候选入向索引 = 入向字段索引_;
-        auto 候选字段键索引 = 字段节点索引_;
-        // 外部边发生增删时才复制关系表及两份关系索引。
+        // 只新增时，锁内当前表与本批新编码互斥，两者合起来就是完整候选。
+        // 删除、替换或当前值更新仍在整表副本上核对最终状态。
+        const bool 纯追加 = 请求.删除节点组.empty() && 请求.删除字段关系组.empty()
+            && 请求.删除外部关系组.empty() && 请求.替换字段组.empty() && 当前操作.empty();
+        const auto 准备候选 = [纯追加]<class 表>(const 表& 当前) {
+            return 纯追加 ? 表{} : 当前;
+        };
+        auto 候选节点 = 准备候选(节点_);
+        auto 候选字段 = 准备候选(字段关系_);
+        auto 候选所属索引 = 准备候选(所属字段索引_);
+        auto 候选目标索引 = 准备候选(目标字段索引_);
+        auto 候选入向索引 = 准备候选(入向字段索引_);
+        auto 候选字段键索引 = 准备候选(字段节点索引_);
         std::optional<decltype(外部关系_)> 候选关系;
         std::optional<decltype(源关系索引_)> 候选源关系索引,候选目标关系索引;
         if (!请求.追加外部关系组.empty() || !请求.删除外部关系组.empty()) {
-            候选关系 = 外部关系_;
-            候选源关系索引 = 源关系索引_;
-            候选目标关系索引 = 目标关系索引_;
+            候选关系.emplace(准备候选(外部关系_));
+            候选源关系索引.emplace(准备候选(源关系索引_));
+            候选目标关系索引.emplace(准备候选(目标关系索引_));
         }
         基础节点组追加结果 结果{状态::已完成, {}, {}};
         结果.新节点组.reserve(请求.新节点组.size());
@@ -1468,6 +1492,7 @@ std::optional<基础节点> 基础数据集::查询节点(稳定编码 节点) c
             return {候选高水位++};
         };
         const auto 已占用 = [&](稳定编码 编码) {
+            if (纯追加) return 节点_.contains(编码.值) || 字段关系_.contains(编码.值) || 外部关系_.contains(编码.值);
             return 候选节点.contains(编码.值) || 候选字段.contains(编码.值)
                 || (候选关系 ? 候选关系->contains(编码.值) : 外部关系_.contains(编码.值));
         };
@@ -1605,6 +1630,41 @@ std::optional<基础节点> 基础数据集::查询节点(稳定编码 节点) c
                 ++已核自键;
             }
             if (已核自键 != 自键标记组->size()) return {状态::内部不一致, {}, {}};
+        }
+        if (纯追加) {
+            // 预分配编码严格递增，已逐码核对三张原表。原有自键冲突也在准备前排除。
+            结果.有变化 = 候选高水位 != 下一个编码_;
+            if (!结果.有变化) return 结果;
+            const auto 核容量 = [](const auto& 当前, const auto& 新增) {
+                return 新增.size() <= 当前.max_size() - 当前.size();
+            };
+            const auto 核索引 = [&](const auto& 当前, const auto& 新增) {
+                if (!核容量(当前, 新增)) return false;
+                for (const auto& 键 : 新增)
+                    if (当前.contains(键)) throw std::logic_error("append index collision");
+                return true;
+            };
+            if (!核容量(节点_, 候选节点) || !核容量(字段关系_, 候选字段)
+                || !核索引(所属字段索引_, 候选所属索引) || !核索引(目标字段索引_, 候选目标索引)
+                || !核索引(入向字段索引_, 候选入向索引) || !核索引(字段节点索引_, 候选字段键索引)
+                || (候选关系 && (!核容量(外部关系_, *候选关系)
+                    || !核索引(源关系索引_, *候选源关系索引) || !核索引(目标关系索引_, *候选目标关系索引))))
+                return {状态::资源失败, {}, {}};
+            // 唯一发布区。相同默认分配器的有序容器转移已分配节点，比较仅含无符号整数。
+            // 容量和全键冲突均已排除，不在此处分配、回调或返回部分成功。
+            节点_.merge(候选节点);
+            字段关系_.merge(候选字段);
+            所属字段索引_.merge(候选所属索引);
+            目标字段索引_.merge(候选目标索引);
+            入向字段索引_.merge(候选入向索引);
+            字段节点索引_.merge(候选字段键索引);
+            if (候选关系) {
+                外部关系_.merge(*候选关系);
+                源关系索引_.merge(*候选源关系索引);
+                目标关系索引_.merge(*候选目标关系索引);
+            }
+            下一个编码_ = 候选高水位;
+            return 结果;
         }
         结果.有变化 = 候选高水位 != 下一个编码_ || 候选节点 != 节点_ || 候选字段 != 字段关系_
             || (候选关系 && *候选关系 != 外部关系_);
@@ -1928,9 +1988,13 @@ namespace {
 
 基础联合节点查询结果 基础数据集::查询节点组完整结构(
     const std::vector<稳定编码>& 节点组) const noexcept {
+    HY_EGO_TIME_FUNCTION(L"查询节点组完整结构");
     using 状态 = 基础结构操作状态;
     try {
         std::shared_lock 锁(互斥_);
+#ifdef HY_EGO_DEBUG_LOG_FUNCTION_TIMING
+        本次函数计时.已取锁();
+#endif
         if (节点组.empty()) return {状态::入口拒绝, {}};
         // 名称和特征保护通常已按编码排好。仍在取材前拒绝无效或重复身份。
         std::vector<稳定编码> 排序副本;

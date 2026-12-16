@@ -5142,6 +5142,7 @@ std::filesystem::path 读取普通应用程序目录() {
 }
 
 std::string 读取初始化标准文本(const wchar_t* 固定文件名) {
+    HY_EGO_TIME_FUNCTION(L"读取初始化标准文本");
     const auto 路径 = 读取普通应用程序目录() / L"初始化材料" / 固定文件名;
     std::ifstream 文件(路径, std::ios::binary);
     if (!文件.is_open()) throw std::runtime_error("无法打开程序旁的固定初始化资源");
@@ -5212,6 +5213,7 @@ struct 含义网模式种子 final {
 }
 
 std::vector<含义网模式种子> 解码含义网模式种子(const std::string& 原文) {
+    HY_EGO_TIME_FUNCTION(L"解码含义网模式种子");
     if (!新_语言类::严格UTF8字节串有效(原文) || 原文.find('\0') != std::string::npos)
         throw std::logic_error("含义网模式种子不是完整 UTF-8 文本");
     using K = 新语言知识角色种类;
@@ -5935,6 +5937,7 @@ struct 基础语法种子组 final {
 };
 
 基础语法种子组 解码基础语法种子(const std::string& 原文) {
+    HY_EGO_TIME_FUNCTION(L"解码基础语法种子");
     if (!新_语言类::严格UTF8字节串有效(原文) || 原文.find('\0') != std::string::npos)
         throw std::logic_error("基础语法种子不是完整的 UTF-8 文本");
 
@@ -6780,6 +6783,10 @@ std::optional<稳定编码> 确保单引用交互者特征(
 void 命名并读回先天信息概念(普通应用上下文& 当前, const 先天信息概念组& 组) {
     if (!当前.中文语言节点)
         工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"先天信息概念命名", L"正式中文身份未就绪。");
+#ifdef HY_EGO_DEBUG_LOG_FUNCTION_TIMING
+    std::size_t 命名序号 = 0;
+    日志系统内部::函数计时::汇报(L"先天命名开始");
+#endif
     const auto 命名 = [&](稳定编码 节点, std::string_view 名, bool 材料FT) {
         const auto 词 = 当前.世界事实.词服务.建立或取得词条({*当前.中文语言节点,
             严格UTF8字节精确规范化合同节点, std::string(名), std::nullopt});
@@ -6805,6 +6812,11 @@ void 命名并读回先天信息概念(普通应用上下文& 当前, const 先�
             || 名称读回.状态 != 概念名称关系查询状态::已找到 || !名称读回.信息
             || 名称读回.信息->概念节点 != 节点 || 名称读回.信息->词条节点 != *词.词条节点)
             工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"先天信息概念命名", L"名称及正式反向关联不一致。");
+#ifdef HY_EGO_DEBUG_LOG_FUNCTION_TIMING
+        ++命名序号;
+        if (命名序号 == 1 || 命名序号 % 8 == 0)
+            日志系统内部::函数计时::汇报(L"先天命名", 命名序号);
+#endif
     };
     命名(组.需求, "需求", false); 命名(组.任务, "任务", false); 命名(组.方法, "方法", false);
     const std::pair<std::uint32_t, std::string_view> 定义名称[] = {
@@ -7270,6 +7282,9 @@ std::optional<稳定编码> 读取任务外设窗口(普通应用上下文& 当�
         const auto elapsed = std::chrono::duration<double, std::milli>(now - 上一步观察).count();
         const auto total = std::chrono::duration<double, std::milli>(now - 观察起点).count();
         上一步观察 = now;
+#ifdef HY_EGO_DEBUG_LOG_FUNCTION_TIMING
+        日志系统内部::函数计时::汇报(步骤);
+#endif
         try {
             std::wostringstream text;
             text << L"阶段=结束；耗时毫秒=" << elapsed << L"；装配累计毫秒=" << total << L"；返回值=" << 返回值;
@@ -7759,6 +7774,9 @@ std::optional<稳定编码> 读取任务外设窗口(普通应用上下文& 当�
         观察阶段(L"引用内容筹办概念", 1);
 #endif
         初始化表达组织知识(表达组织文本,当前.世界事实.语言服务);
+#ifdef HY_EGO_DEBUG_LOG_FUNCTION_TIMING
+        日志系统内部::函数计时::汇报(L"表达组织知识");
+#endif
         const auto 目标域字段 = 当前.世界事实.特征概念服务.读取先天特征类型槽(先天特征类型槽::目标域);
         关系概念类 关系登记;
         const auto 取值登记 = 关系登记.登记首批特征取值定义(自然语言组织根节点);
@@ -7789,14 +7807,23 @@ std::optional<稳定编码> 读取任务外设窗口(普通应用上下文& 当�
             || 答复读回.闭包.front().身份 != *答复登记.身份
             || 答复读回.闭包.front().输入位 != 0 || 答复读回.闭包.front().输出位 != 1)
             throw std::logic_error("formal question actual reply relation definition unavailable");
+#ifdef HY_EGO_DEBUG_LOG_FUNCTION_TIMING
+        日志系统内部::函数计时::汇报(L"问题与答复关系");
+#endif
         const auto 底册登记 = 关系登记.初始化底册关系定义(自然语言组织根节点);
         if (底册登记 != 关系状态::已建立 && 底册登记 != 关系状态::已复用)
             throw std::logic_error("full relation definition initialization failed: "
                 + std::to_string(static_cast<unsigned>(底册登记)));
+#ifdef HY_EGO_DEBUG_LOG_FUNCTION_TIMING
+        日志系统内部::函数计时::汇报(L"底册关系定义");
+#endif
         const auto 句型登记 = 关系登记.初始化底册先天句型(自然语言组织根节点);
         if (句型登记 != 关系状态::已建立 && 句型登记 != 关系状态::已复用)
             throw std::logic_error("innate relation sentence initialization failed: "
                 + std::to_string(static_cast<unsigned>(句型登记)));
+#ifdef HY_EGO_DEBUG_LOG_FUNCTION_TIMING
+        日志系统内部::函数计时::汇报(L"底册先天句型");
+#endif
         登记关系补问组织知识(当前.世界事实.语言服务, *目标域字段.类型根, *取值读回.身份);
         {
             auto& 世界=当前.世界事实;
@@ -7809,6 +7836,9 @@ std::optional<稳定编码> 读取任务外设窗口(普通应用上下文& 当�
             std::size_t 种子次序 = 0;
             std::vector<新语言表达模式信息> 已登记模式, 已登记短语;
             已登记模式.reserve(含义网模式.size());
+#ifdef HY_EGO_DEBUG_LOG_FUNCTION_TIMING
+            日志系统内部::函数计时::汇报(L"含义网模式登记前");
+#endif
             for (const auto& 种子 : 含义网模式) {
                 for (const auto& 规则 : 种子.语法组) {
                     const auto 正式规则 = 解析含义网语法(
@@ -7848,6 +7878,10 @@ std::optional<稳定编码> 读取任务外设窗口(普通应用上下文& 当�
                     continue;
                 }
                 已登记模式.push_back(*读回.信息);
+#ifdef HY_EGO_DEBUG_LOG_FUNCTION_TIMING
+                if (已登记模式.size() == 1 || 已登记模式.size() % 32 == 0)
+                    日志系统内部::函数计时::汇报(L"非局部含义网模式", 已登记模式.size());
+#endif
                 (void)记录运行日志(L"语言知识", L"含义网模式正式登记独立读回",
                     L"种子次序=" + std::to_wstring(++种子次序)
                     + L" 中文=" + std::to_wstring(读回.信息->语言节点.值)
@@ -8966,6 +9000,9 @@ bool 普通应用治理操作结果::成功() const noexcept {
             if (结果.状态 != 普通应用装配状态::已装配) 记录普通装配观察(结果);
             return 结果;
         }
+#ifdef HY_EGO_DEBUG_LOG_FUNCTION_TIMING
+        日志系统内部::函数计时::汇报(L"装配前");
+#endif
         上下文->装配结果 = 完成装配(*上下文, 标准文本, 子概念文本,
             指代文本, 表达组织文本, 基础语法, 含义网模式);
         auto 结果 = 固定装配结果();

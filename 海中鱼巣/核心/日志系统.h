@@ -314,6 +314,63 @@ bool 调试日志(std::wstring_view 模块, std::wstring_view 入口, 内容型&
     }
 }
 
+#ifdef HY_EGO_DEBUG_LOG_FUNCTION_TIMING
+// 本线程每个具名点只登记一次。计时期间不分配、不加锁、不写日志。
+namespace 日志系统内部::函数计时 {
+using 时钟 = std::chrono::steady_clock;
+struct 统计;
+inline thread_local 统计* 首项 = nullptr;
+struct 统计 final {
+    const wchar_t* 名;
+    统计* 下项;
+    std::uint64_t 次数{};
+    时钟::duration 累计{}, 自身{}, 取锁{};
+    explicit 统计(const wchar_t* 名称) noexcept : 名(名称), 下项(首项) { 首项 = this; }
+};
+struct 作用域;
+inline thread_local 作用域* 当前 = nullptr;
+struct 作用域 final {
+    统计& 项;
+    作用域* 父;
+    时钟::time_point 起;
+    时钟::duration 子调用{};
+    explicit 作用域(统计& 记录) noexcept : 项(记录), 父(当前), 起(时钟::now()) { 当前 = this; }
+    作用域(const 作用域&) = delete;
+    作用域& operator=(const 作用域&) = delete;
+    void 已取锁() noexcept { 项.取锁 += 时钟::now() - 起; }
+    ~作用域() noexcept {
+        const auto 总 = 时钟::now() - 起;
+        当前 = 父;
+        if (父) 父->子调用 += 总;
+        ++项.次数;
+        项.累计 += 总;
+        项.自身 += 总 - 子调用;
+    }
+};
+// 只在批次边界输出本线程已结束调用的累计值。自身仍包括未布点的下游及等待。
+inline void 汇报(const wchar_t* 阶段, std::size_t 序号 = 0) noexcept {
+    try {
+        const auto 微秒 = [](时钟::duration t) { return std::chrono::duration_cast<std::chrono::microseconds>(t).count(); };
+        std::wostringstream 文本;
+        文本 << L"线程=" << GetCurrentThreadId() << L" 批次=" << 序号
+             << L" UTC毫秒=" << std::chrono::duration_cast<std::chrono::milliseconds>(
+                    std::chrono::system_clock::now().time_since_epoch()).count()
+             << L" 函数 次数 累计微秒 自身微秒 取锁微秒";
+        for (auto* p = 首项; p; p = p->下项) {
+            文本 << L'\n' << p->名 << L' ' << p->次数 << L' ' << 微秒(p->累计)
+                 << L' ' << 微秒(p->自身) << L' ' << 微秒(p->取锁);
+        }
+        (void)调试日志<调试切片::FUNCTION_TIMING>(L"函数计时", 阶段, 文本.str());
+    } catch (...) {}
+}
+}
+#define HY_EGO_TIME_FUNCTION(名称) \
+    static thread_local ::海中鱼巣::日志系统内部::函数计时::统计 本函数统计{名称}; \
+    ::海中鱼巣::日志系统内部::函数计时::作用域 本次函数计时{本函数统计}
+#else
+#define HY_EGO_TIME_FUNCTION(名称) ((void)0)
+#endif
+
 #if defined(HY_EGO_DEBUG_LOG_LEARNING_HANDOFF) || defined(HY_EGO_DEBUG_LOG_MANAGER_REPLY)
 
 // 仅用于一次条件检查到模拟学习接收的跨线程计时。所有时间均取自同一进程的单调时钟。

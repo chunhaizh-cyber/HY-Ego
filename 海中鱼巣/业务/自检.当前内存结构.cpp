@@ -8,6 +8,7 @@
 #include "../领域/关系概念类.h"
 #include "../领域/关系处理服务.h"
 #include "../核心/基础数据集.h"
+#include "../核心/日志系统.h"
 #include "../线程/新_自我线程类.h"
 
 #include <algorithm>
@@ -71,6 +72,9 @@ bool 验证底册先天关系句型() {
         "catalog size, pre-binding state, invalid root rejected")) return false;
     if (!核(登记.初始化底册先天句型(根) == R::已建立,
         "catalog bindings registered")) return false;
+#ifdef HY_EGO_DEBUG_LOG_FUNCTION_TIMING
+    日志系统内部::函数计时::汇报(L"底册首次登记自检");
+#endif
     关系概念类 独立;
     using 行 = std::pair<稳定编码, std::vector<先天关系句型项>>;
     std::vector<行> 首次;
@@ -494,9 +498,43 @@ bool 验证内存组合发表() {
     无变化.替换字段组 = 请求.替换字段组;
     const auto 无改 = 数据.提交结构变化(无变化);
     const auto 新码 = 数据.新建节点();
-    return 核验(无改.状态 == P::无变化 && 数据.查询字段关系(原字段) == 后字段内容
+    if (!核验(无改.状态 == P::无变化 && 数据.查询字段关系(原字段) == 后字段内容
             && 数据.查询字段(预期新节点, 字段键) == 新字段组 && 新码.值 == 新字段组.front().编码.值 + 1,
-        "no-change memory commit preserves fields and allocator");
+        "no-change memory commit preserves fields and allocator")) return false;
+
+    // 纯追加既要保留旧入向字段，又要同时提供新字段、外部关系及各自的双向索引。
+    基础节点组追加请求 追加;
+    追加.预期联合节点组.push_back(*后证据.节点组.front().快照);
+    追加.新节点组.push_back({{{字段键, 宿主}}});
+    constexpr auto 父子 = 基础外部关系类型::父子;
+    追加.追加外部关系组.push_back({宿主, 基础组内节点引用{0}, 父子});
+    const auto 新增 = 数据.提交结构变化(追加);
+    if (!核验(新增.状态 == P::已发表 && 新增.回执组.size() == 1,
+        "append-only publication")) return false;
+    const auto& 回执 = 新增.回执组.front();
+    if (!核验(回执.新节点组().size() == 1 && 回执.新节点初始字段关系组().size() == 1
+            && 回执.新节点初始字段关系组().front().size() == 1 && 回执.追加外部关系组().size() == 1,
+        "append-only receipt")) return false;
+    const auto 子 = 回执.新节点组().front();
+    const auto 字段 = 数据.查询字段(子, 字段键);
+    const auto 反向 = 数据.查询目标字段(宿主, 字段键);
+    const auto 关系 = 数据.查询源关系(宿主, 父子);
+    const auto 联合 = 数据.查询节点组完整结构({宿主});
+    if (!核验(子.值 == 新码.值 + 1 && 字段.size() == 1
+            && 字段.front().编码 == 回执.新节点初始字段关系组().front().front()
+            && 字段.front().内容 == 基础字段内容{宿主}
+            && 反向 == std::vector<基础字段关系>{新字段组.front(), 字段.front()}
+            && 关系.size() == 1 && 关系.front().编码 == 回执.追加外部关系组().front()
+            && 关系.front().目标节点 == 子 && 数据.查询目标关系(子, 父子) == 关系
+            && 联合.状态 == A::已完成 && 联合.节点组.size() == 1 && 联合.节点组.front().快照
+            && 联合.节点组.front().快照->入向字段组 == 反向
+            && 联合.节点组.front().快照->出向外部关系组 == 关系,
+        "append-only forward reverse and joint readback")) return false;
+    const auto 重复 = 数据.提交结构变化(追加);
+    return 核验(重复.状态 == P::前提已变化 && 重复.回执组.empty()
+            && 数据.查询目标字段(宿主, 字段键) == 反向 && 数据.查询源关系(宿主, 父子) == 关系
+            && 数据.新建节点().值 == 关系.front().编码.值 + 1,
+        "stale append-only premise keeps indexes and allocator");
 }
 
 bool 验证内存真实任务候选() {
