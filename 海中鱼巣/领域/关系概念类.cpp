@@ -1394,20 +1394,30 @@ std::vector<先天关系句型项> 解码句型组(关系结构读取& 读, cons
     return 结果;
 }
 
+std::vector<先天关系句型项> 解码已登记句型组(关系结构读取& 读, const 关系键组& k,
+    稳定编码 根, const std::vector<稳定编码>& 定义组, 稳定编码 R) {
+    // 组织子节点按稳定编码升序返回，同批共享根的成员范围。
+    if (!std::binary_search(定义组.begin(),定义组.end(),R)) {
+        核读据(读.读据());
+        throw RS::定义未登记;
+    }
+    关系闭包 闭包;
+    std::set<稳定编码> 路径;
+    解码关系(读,k,根,R,路径,闭包);
+    return 解码句型组(读,k,R,闭包.at(R).定义);
+}
+
 void 核底册句型组(关系结构读取& 读, std::string_view 编号,
     const std::vector<先天关系句型项>& 实际) {
     const auto 预期 = 底册句型材料(编号);
     需(实际.size() == 预期.size(), RS::定义冲突);
-    std::vector<std::string> 标记;
-    标记.reserve(预期.size());
-    for (const auto& s : 预期) 标记.push_back(先天句型自键(编号,s));
-    const auto 身份 = 批核底册必需自键(读,标记,RS::定义冲突);
-    for (std::size_t j = 0; j < 预期.size(); ++j) {
-        const auto& s = 预期[j];
+    // 解码句型组已逐项核过实际自键的唯一身份，再用同一快照比对底册要求的标记。
+    for (const auto& s : 预期) {
         const auto i = std::ranges::find_if(实际,[&](const auto& v){
             return v.用途 == s.用途 && v.待求角色位 == s.待求;
         });
-        需(i != 实际.end() && 身份[j] == i->身份, RS::定义冲突);
+        需(i != 实际.end() && 节点字段<std::string>(读.取(i->身份),i->身份)
+            == 先天句型自键(编号,s), RS::定义冲突);
     }
 }
 } // namespace
@@ -1482,13 +1492,15 @@ void 核底册句型组(关系结构读取& 读, std::string_view 编号,
         const auto s = 全局基础数据集.原子追加节点组(请求).状态;
         if (s != AS::已完成) return 追加状态(s);
 
+        // 发布后重新定位一次。整批读据包含键、登记根、关系闭包与句型，返回前一并核同。
         关系结构读取 回读;
         const auto 回读关系组 = 批核底册必需自键(回读,关系标记,RS::定义未登记);
+        const auto 回读键 = 定位键组(回读);
+        const auto 回读根 = 核登记根(回读,回读键);
+        const auto 定义组 = 组织子节点(回读.取(回读根));
         for (std::size_t i = 0; i < 底册.size(); ++i) {
-            const auto 编号 = 底册[i].编号;
-            const auto 实际 = 读取先天句型组(回读关系组[i]);
-            if (实际.状态 != RS::已读取) return 实际.状态;
-            核底册句型组(回读,编号,实际.句型组);
+            const auto 实际 = 解码已登记句型组(回读,回读键,回读根,定义组,回读关系组[i]);
+            核底册句型组(回读,底册[i].编号,实际);
         }
         核读据(回读.读据());
         return RS::已建立;
@@ -1506,14 +1518,7 @@ void 核底册句型组(关系结构读取& 读, std::string_view 编号,
         const auto k = 定位键组(读);
         const auto 根 = 核登记根(读,k);
         const auto 定义组 = 组织子节点(读.取(根));
-        if (std::ranges::find(定义组,R) == 定义组.end()) {
-            核读据(读.读据());
-            return {RS::定义未登记};
-        }
-        关系闭包 闭包;
-        std::set<稳定编码> 路径;
-        解码关系(读,k,根,R,路径,闭包);
-        auto 结果 = 解码句型组(读,k,R,闭包.at(R).定义);
+        auto 结果 = 解码已登记句型组(读,k,根,定义组,R);
         auto 读据 = 读.读据();
         核读据(读据);
         return {RS::已读取,std::move(结果),std::move(读据)};
