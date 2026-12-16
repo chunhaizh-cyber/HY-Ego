@@ -617,21 +617,21 @@ void 基础数据集::读取节点字段已加锁(
     // 常见短组直接收集在栈上。超出后保留全部编码，仍按字段关系编码返回。
     std::uint64_t 短组[16];
     std::size_t 数量 = 0;
-    std::vector<std::uint64_t> 长组;
+    std::optional<std::vector<std::uint64_t>> 长组;
     auto 位置 = 所属字段索引_.lower_bound({节点.值, 0, 0});
     const auto 末尾 = 所属字段索引_.end();
     for (; 位置 != 末尾 && std::get<0>(*位置) == 节点.值; ++位置) {
         if (数量 == std::size(短组)) {
-            长组.assign(短组, 短组 + 数量);
+            长组.emplace(短组, 短组 + 数量);
             for (; 位置 != 末尾 && std::get<0>(*位置) == 节点.值; ++位置)
-                长组.push_back(std::get<2>(*位置));
+                长组->push_back(std::get<2>(*位置));
             break;
         }
         短组[数量++] = std::get<2>(*位置);
     }
     if (!数量) return;
-    auto* 首 = 长组.empty() ? 短组 : 长组.data();
-    const auto 大小 = 长组.empty() ? 数量 : 长组.size();
+    auto* 首 = 长组 ? 长组->data() : 短组;
+    const auto 大小 = 长组 ? 长组->size() : 数量;
     if (!std::is_sorted(首, 首 + 大小)) std::sort(首, 首 + 大小);
     结果.reserve(大小);
     // 同一把锁内按编码顺序取材。连续字段只定位一次，跳号或不相符仍按完整主键查找。
