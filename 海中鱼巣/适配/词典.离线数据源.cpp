@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <array>
 #include <charconv>
+#include <cstring>
 #include <fstream>
 #include <limits>
 #include <map>
@@ -73,23 +74,84 @@ struct 批次文件 final {
     std::string 摘要;
 };
 
+// 主表准入与按需查询共用一个文件对象。允许替换路径，不允许原地写入，
+// 旧来源仍指向原文件。同步句柄的每次 ReadFile 都显式给出绝对偏移。
+class 只读主表 final {
+public:
+    explicit 只读主表(const std::filesystem::path& 路径)
+        : 文件_(CreateFileW(路径.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_DELETE,
+            nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr)) {
+        if (文件_ == INVALID_HANDLE_VALUE) throw std::runtime_error("无法打开词典主表");
+    }
+    ~只读主表() { CloseHandle(文件_); }
+    只读主表(const 只读主表&) = delete;
+    只读主表& operator=(const 只读主表&) = delete;
+
+    std::size_t 读取(std::uint64_t 起点, char* 目标, std::size_t 长度) const {
+        std::size_t 已读 = 0;
+        while (已读 < 长度) {
+            OVERLAPPED 位置{};
+            const auto 偏移 = 起点 + 已读;
+            位置.Offset = static_cast<DWORD>(偏移);
+            位置.OffsetHigh = static_cast<DWORD>(偏移 >> 32);
+            const auto 请求 = static_cast<DWORD>(std::min<std::size_t>(长度 - 已读, 1u << 20));
+            DWORD 数 = 0;
+            if (!ReadFile(文件_, 目标 + 已读, 请求, &数, &位置)) {
+                if (GetLastError() == ERROR_HANDLE_EOF) break;
+                throw std::runtime_error("词典主表读取失败");
+            }
+            if (!数) break;
+            已读 += 数;
+        }
+        return 已读;
+    }
+private:
+    HANDLE 文件_;
+};
+
+struct 义项位置 final {
+    std::uint64_t 起点;
+    std::size_t 长度;
+};
+
 // 摘要计算位于解析器实际读取的字节流下方，避免核验后重开文件的间隙。
 class 核验缓冲 final : public std::streambuf {
 public:
     explicit 核验缓冲(const std::filesystem::path& 文件) : 文件_(文件, std::ios::binary) {
         if (!文件_.is_open()) throw std::runtime_error("无法打开词典批次文件");
     }
+    explicit 核验缓冲(const 只读主表& 主表) : 主表_(&主表) {}
+    // 与摘要共享同一输入流。偏移计入原始 CR/LF，索引长度只含正文。
+    bool 读取主表行(std::string& 行, std::uint64_t& 起点) {
+        行.clear();
+        起点 = 字节数_ - (gptr() ? egptr() - gptr() : 0);
+        for (;;) {
+            if (traits_type::eq_int_type(underflow(), traits_type::eof())) return !行.empty();
+            const auto 尾 = static_cast<const char*>(std::memchr(gptr(), '\n', egptr() - gptr()));
+            const auto 长 = (尾 ? 尾 : egptr()) - gptr();
+            行.append(gptr(), static_cast<std::size_t>(长));
+            gbump(static_cast<int>(长) + (尾 ? 1 : 0));
+            if (尾) return true;
+        }
+    }
     void 核验(const 批次文件& 预期) {
-        if (!文件_.eof() || 字节数_ != 预期.字节数 || 摘要_.完成() != 预期.摘要)
+        if (!(主表_ ? 主表已读完_ : 文件_.eof()) || 字节数_ != 预期.字节数 || 摘要_.完成() != 预期.摘要)
             throw 批次数据错误("批次文件长度或摘要不符");
     }
 protected:
     int_type underflow() override {
         if (gptr() && gptr() < egptr()) return traits_type::to_int_type(*gptr());
-        文件_.read(缓冲_.data(), static_cast<std::streamsize>(缓冲_.size()));
-        const auto 数 = 文件_.gcount();
-        if (文件_.bad() || (文件_.fail() && !文件_.eof()))
-            throw std::runtime_error("词典批次读取失败");
+        std::size_t 数 = 0;
+        if (主表_) {
+            if (主表已读完_) return traits_type::eof();
+            数 = 主表_->读取(字节数_, 缓冲_.data(), 缓冲_.size());
+            主表已读完_ = 数 < 缓冲_.size();
+        } else {
+            文件_.read(缓冲_.data(), static_cast<std::streamsize>(缓冲_.size()));
+            if (文件_.bad() || (文件_.fail() && !文件_.eof()))
+                throw std::runtime_error("词典批次读取失败");
+            数 = static_cast<std::size_t>(文件_.gcount());
+        }
         if (数 == 0) return traits_type::eof();
         if (static_cast<std::uint64_t>(数) > std::numeric_limits<std::uint64_t>::max() - 字节数_)
             throw std::length_error("词典文件长度溢出");
@@ -99,6 +161,8 @@ protected:
         return traits_type::to_int_type(*gptr());
     }
 private:
+    const 只读主表* 主表_ = nullptr;
+    bool 主表已读完_ = false;
     std::ifstream 文件_;
     摘要计算 摘要_;
     std::array<char, 65536> 缓冲_{};
@@ -314,8 +378,8 @@ bool 解转义(std::string_view 原字段, std::string& 字段) {
     return true;
 }
 
-template<std::size_t 字段数>
-bool 拆分行(std::string_view 行, std::array<std::string, 字段数>& 字段组) {
+template<std::size_t 字段数, class 处理>
+bool 逐列读取(std::string_view 行, 处理&& 读列) {
     std::size_t 起点 = 0;
     for (std::size_t 序号 = 0; 序号 < 字段数; ++序号) {
         const auto 终点 = 行.find('\t', 起点);
@@ -324,10 +388,17 @@ bool 拆分行(std::string_view 行, std::array<std::string, 字段数>& 字段�
             return false;
         }
         const auto 长度 = 终点 == std::string_view::npos ? 行.size() - 起点 : 终点 - 起点;
-        if (!解转义(行.substr(起点, 长度), 字段组[序号])) return false;
+        if (!读列(序号, 行.substr(起点, 长度))) return false;
         if (终点 != std::string_view::npos) 起点 = 终点 + 1;
     }
     return true;
+}
+
+template<std::size_t 字段数>
+bool 拆分行(std::string_view 行, std::array<std::string, 字段数>& 字段组) {
+    return 逐列读取<字段数>(行, [&](std::size_t 序号, std::string_view 列) {
+        return 解转义(列, 字段组[序号]);
+    });
 }
 
 template<class 结果类型>
@@ -537,8 +608,31 @@ bool 读辅助表(const std::filesystem::path& 文件, std::string_view 包头�
 struct 离线词典数据源::实现 final {
     std::string 包标识;
     std::optional<std::string> 可信批次标识;
-    std::map<词面键, std::vector<词典义项材料>, 词面键比较> 索引;
+    std::unique_ptr<const 只读主表> 主表;
+    std::map<词面键, std::vector<义项位置>, 词面键比较> 索引;
     释义辅助表 辅助;
+
+    std::vector<词典义项材料> 读取义项(const std::vector<义项位置>& 位置组) const {
+        std::vector<词典义项材料> 结果;
+        结果.reserve(位置组.size());
+        std::string 行;
+        for (const auto& 位置 : 位置组) {
+            行.resize(位置.长度);
+            std::array<std::string, 13> 字段组;
+            if (主表->读取(位置.起点, 行.data(), 行.size()) != 行.size() || !拆分行(行, 字段组))
+                throw std::runtime_error("无法读回已核验的词典义项");
+            结果.push_back({
+                std::move(字段组[0]), std::move(字段组[1]), std::move(字段组[2]),
+                std::move(字段组[3]), std::move(字段组[4]), std::move(字段组[5]),
+                std::move(字段组[6]), std::move(字段组[7]), std::move(字段组[8]),
+                std::move(字段组[9]), std::move(字段组[10]), std::move(字段组[11]),
+                std::move(字段组[12])});
+        }
+        std::sort(结果.begin(), 结果.end(), [](const auto& 左, const auto& 右) {
+            return 查询键{左.记录键, 左.义项键} < 查询键{右.记录键, 右.义项键};
+        });
+        return 结果;
+    }
 };
 
 离线词典数据源::离线词典数据源(std::shared_ptr<const 实现> 内容)
@@ -609,12 +703,12 @@ struct 离线词典数据源::实现 final {
         if (错误 || !普通文件) {
             return 失败(词典操作状态::读取失败, {}, 文件, 0, "词典不是普通可读文件");
         }
-        核验输入 输入(文件);
-
+        auto 主表 = std::make_unique<只读主表>(文件);
+        核验缓冲 输入(*主表);
         std::string 行;
-        if (!std::getline(输入, 行)) {
-            return 失败(输入.bad() || !输入.eof() ? 词典操作状态::读取失败 : 词典操作状态::数据错误,
-                {}, 文件, 1, "无法读取包头");
+        std::uint64_t 行起点 = 0;
+        if (!输入.读取主表行(行, 行起点)) {
+            return 失败(词典操作状态::数据错误, {}, 文件, 1, "无法读取包头");
         }
         行号 = 1;
         if (!行.empty() && 行.back() == '\r') 行.pop_back();
@@ -631,54 +725,44 @@ struct 离线词典数据源::实现 final {
         候选->包标识 = 包标识;
         std::set<词面键> 义项唯一键;
         std::size_t 义项数 = 0;
-        while (std::getline(输入, 行)) {
+        std::array<std::string, 4> 字段组;
+        std::string 转义正文;
+        while (输入.读取主表行(行, 行起点)) {
             if (行号 == std::numeric_limits<std::size_t>::max()) {
                 throw std::length_error("词典行号不可表示");
             }
             ++行号;
             if (!行.empty() && 行.back() == '\r') 行.pop_back();
-            std::array<std::string, 13> 字段组;
-            if (!拆分行(行, 字段组)) {
-                return 失败(词典操作状态::数据错误, 包标识, 文件, 行号, "必须为13列且仅使用四种合法转义");
-            }
-            for (std::size_t 序号 = 0; 序号 < 字段组.size(); ++序号) {
-                const bool 必填 = 序号 < 5 || 序号 >= 8;
-                if ((必填 && 字段组[序号].empty()) || !字段有效(字段组[序号], 序号 < 4)) {
-                    return 失败(词典操作状态::数据错误, 包标识, 文件, 行号, "必填字段为空或字段编码、字符不合法");
-                }
-            }
+            // 准入只取四个键。其余九列直接核原行，原始控制字符一律拒绝，
+            // 仅含转义的列需要解码后再按正文规则核验。
+            const bool 合法 = 逐列读取<13>(行, [&](std::size_t 序号, std::string_view 列) {
+                if (序号 < 4)
+                    return 解转义(列, 字段组[序号]) && 身份有效(字段组[序号]);
+                if (列.empty()) return 序号 >= 5 && 序号 <= 7;
+                if (列.find('\\') == std::string_view::npos) return 字段有效(列, true);
+                return 解转义(列, 转义正文) && 字段有效(转义正文, false);
+            });
+            if (!合法)
+                return 失败(词典操作状态::数据错误, 包标识, 文件, 行号,
+                    "必须为13列，必填字段非空且编码、字符、转义合法");
             if (批次 && !字段组[0].starts_with(批次->来源摘要 + ":"))
                 throw 批次数据错误("词典记录来源与批次不符");
             if (!义项唯一键.emplace(字段组[0], 字段组[3]).second) {
                 return 失败(词典操作状态::数据错误, 包标识, 文件, 行号, "记录键与义项键重复");
             }
-            词面键 键{字段组[1], 字段组[2]};
-            词典义项材料 材料{
-                std::move(字段组[0]), std::move(字段组[1]), std::move(字段组[2]),
-                std::move(字段组[3]), std::move(字段组[4]), std::move(字段组[5]),
-                std::move(字段组[6]), std::move(字段组[7]), std::move(字段组[8]),
-                std::move(字段组[9]), std::move(字段组[10]), std::move(字段组[11]),
-                std::move(字段组[12])};
-            候选->索引[std::move(键)].push_back(std::move(材料));
+            候选->索引[{字段组[1], 字段组[2]}].push_back({行起点, 行.size()});
             if (义项数 == std::numeric_limits<std::size_t>::max()) {
                 throw std::length_error("词典义项数不可表示");
             }
             ++义项数;
         }
-        if (输入.bad() || !输入.eof()) {
-            return 失败(词典操作状态::读取失败, 包标识, 文件, 行号, "读取词典未完整结束");
-        }
+        候选->主表 = std::move(主表);
         if (批次) {
             const auto& 声明 = 批次->文件组.at("词典.简体.tsv");
             输入.核验(声明);
             if (义项数 != 声明.数据行数) throw 批次数据错误("词典义项数与批次清单不符");
         }
-        for (auto& [键, 义项组] : 候选->索引) {
-            (void)键;
-            std::sort(义项组.begin(), 义项组.end(), [](const auto& 左, const auto& 右) {
-                return 查询键{左.记录键, 左.义项键} < 查询键{右.记录键, 右.义项键};
-            });
-        }
+
         if (批次) {
             候选->辅助 = 载入释义辅助表(*批次);
             if (!候选->辅助.就绪) throw 批次数据错误(候选->辅助.诊断);
@@ -716,7 +800,7 @@ struct 离线词典数据源::实现 final {
         if (位置 == 实现_->索引.end()) {
             结果.状态 = 词典操作状态::未命中;
         } else {
-            结果.义项组 = 位置->second;
+            结果.义项组 = 实现_->读取义项(位置->second);
             结果.状态 = 词典操作状态::已完成;
         }
         return 结果;
@@ -745,7 +829,7 @@ struct 离线词典数据源::实现 final {
             const auto 前缀 = 原文.substr(起始字节, 边界组[结束标量] - 起始字节);
             const auto 位置 = 实现_->索引.find(查询键{请求.词头语种, 前缀});
             if (位置 != 实现_->索引.end()) {
-                结果.命中组.push_back(词典前缀命中{请求.起始标量, 结束标量, 位置->second});
+                结果.命中组.push_back(词典前缀命中{请求.起始标量, 结束标量, 实现_->读取义项(位置->second)});
             }
         }
         结果.状态 = 结果.命中组.empty() ? 词典操作状态::未命中 : 词典操作状态::已完成;
