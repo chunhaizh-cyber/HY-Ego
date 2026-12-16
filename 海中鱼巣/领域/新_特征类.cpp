@@ -5828,19 +5828,21 @@ private:
                 if (const auto* ref = std::get_if<稳定编码>(&f.内容)) 节点组.insert(*ref);
             }
         }
-        const auto 批 = 全局基础数据集.查询节点组完整结构({节点组.begin(), 节点组.end()});
+        auto 批 = 全局基础数据集.查询节点组完整结构({节点组.begin(), 节点组.end()});
         if (批.状态 == 基础结构操作状态::资源失败) return {S::资源失败, {}};
         if (批.状态 != 基础结构操作状态::已完成 || 批.节点组.size() != 节点组.size())
             特征联合更新故障(L"完整特征联合读取未覆盖保护闭包");
         新特征完整保护信息 out{*顶层, 类型根, {}};
         std::map<稳定编码, const 基础联合节点快照*> 图;
-        for (const auto& x : 批.节点组) {
+        // 图中的历史记录指向交付组，预留整批容量以保持地址稳定。
+        out.完整保护组.reserve(批.节点组.size());
+        for (auto& x : 批.节点组) {
             if (!x.快照) return {S::前提已变化, {}};
-            if (x.快照->结构.节点.编码 != x.查询节点 || !图.emplace(x.查询节点, &*x.快照).second)
+            const auto& 快照 = out.完整保护组.emplace_back(std::move(*x.快照));
+            if (快照.结构.节点.编码 != x.查询节点 || !图.emplace(x.查询节点, &快照).second)
                 特征联合更新故障(L"完整特征联合快照身份损坏");
             if (const auto p = 既有保护.find(x.查询节点);
-                p != 既有保护.end() && !联合快照相等(p->second, *x.快照)) return {S::前提已变化, {}};
-            out.完整保护组.push_back(*x.快照);
+                p != 既有保护.end() && !联合快照相等(p->second, 快照)) return {S::前提已变化, {}};
         }
         for (const auto& [n, v] : 特征组) {
             const auto 普通批=普通批组.find(n);
