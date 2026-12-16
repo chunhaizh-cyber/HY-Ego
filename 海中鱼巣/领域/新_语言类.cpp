@@ -2704,6 +2704,7 @@ bool 子规则角色映射完整(const 新语言知识定义& 外层,
 namespace {
 
 知识状态 知识模式状态已加锁() {
+    HY_EGO_TIME_FUNCTION(L"知识模式状态已加锁");
     if (std::all_of(知识句柄.begin(), 知识句柄.end(), [](auto 值) { return !有效(值); })) return 知识状态::尚未初始化;
     if (!结构仍存在()) return 知识状态::内部不一致;
     for (const auto 句柄 : 知识句柄) {
@@ -2730,14 +2731,16 @@ struct 知识读取现场 final {
     const 基础节点结构* 节点(稳定编码 身份) {
         if (状态 != 知识状态::已完成) return nullptr;
         if (!有效(身份)) { 拒绝("结构含有零节点引用"); return nullptr; }
-        const auto 已有 = 结构组.find(身份);
-        if (已有 != 结构组.end()) return &已有->second;
-        const auto 读取 = 全局基础数据集.查询完整节点结构(身份);
+        // 保留独立读回。此现场按编码有序，未命中时复用同次查找的插入位置。
+        const auto 位置 = 结构组.lower_bound(身份);
+        if (位置 != 结构组.end() && 位置->first == 身份) return &位置->second;
+        HY_EGO_TIME_FUNCTION(L"知识节点取材入组");
+        auto 读取 = 全局基础数据集.查询完整节点结构(身份);
         if (读取.状态 != 基础结构操作状态::已完成) {
             拒绝("完整基础节点无法读回", 基础知识状态(读取.状态)); return nullptr;
         }
         if (!读取.结构 || 读取.结构->节点.编码 != 身份) { 拒绝("完整基础节点身份不一致"); return nullptr; }
-        return &结构组.emplace(身份, *读取.结构).first->second;
+        return &结构组.emplace_hint(位置, 身份, std::move(*读取.结构))->second;
     }
     std::vector<const 基础字段关系*> 字段(稳定编码 身份, 稳定编码 键) {
         std::vector<const 基础字段关系*> 组;
@@ -2787,8 +2790,17 @@ struct 知识读取现场 final {
         return 组.empty() ? 稳定编码{} : 组.front();
     }
     template<class T> T 原始值(稳定编码 身份, 知识标识 键) {
-        const auto 组 = 字段(身份, 知识键(键));
-        const auto* 值 = 组.size() == 1 ? std::get_if<基础值>(&组.front()->内容) : nullptr;
+        // 单值只保留唯一命中项。仍检查同一结构中的重复、缺失和物理类型。
+        const auto* 结构 = 节点(身份);
+        if (!结构) return {};
+        const auto 目标键 = 知识键(键);
+        const 基础字段关系* 唯一 = nullptr;
+        for (const auto& 项 : 结构->字段组) {
+            if (项.字段节点 != 目标键) continue;
+            if (唯一) { 拒绝("知识原始字段基数或物理类型不合法"); return {}; }
+            唯一 = &项;
+        }
+        const auto* 值 = 唯一 ? std::get_if<基础值>(&唯一->内容) : nullptr;
         const auto* 材料 = 值 ? std::get_if<T>(&值->材料) : nullptr;
         if (!材料) { 拒绝("知识原始字段基数或物理类型不合法"); return {}; }
         return *材料;
@@ -4910,6 +4922,7 @@ void 核语法子句模式(知识读取现场& s, 稳定编码 语言, const 新
 }
 // 反向索引只发现身份；现场保留每个来源节点供最终原子预期。
 std::vector<稳定编码> 查结构反向(知识读取现场& s, 稳定编码 target, 结构键 key) {
+    HY_EGO_TIME_FUNCTION(L"查结构反向");
     std::vector<稳定编码> ids;
     const auto r = 全局基础数据集.查询字段引用节点结构(target, 知识键(key));
     if (r.状态 != 基础结构操作状态::已完成) { s.拒绝("结构反查失败", 基础知识状态(r.状态)); return ids; }
