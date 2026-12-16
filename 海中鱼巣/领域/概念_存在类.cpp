@@ -2605,6 +2605,23 @@ struct 正式读取上下文 final {
         const auto it=快照组.emplace(n,正式快照(n)).first;
         return it->second;
     }
+    // 只索引本轮追加式保护组的位置，不持有可能因扩容失效的引用。
+    // 正式登记、存在根证明也会追加快照，每次先补齐这些入口留下的增量。
+    std::map<稳定编码,std::size_t> 保护位置;
+    std::size_t 已编入=0;
+    const 基础联合节点快照& 读取并入(稳定编码 n,std::vector<基础联合节点快照>& 保护) {
+        const auto& 当前=读取(n);
+        while(已编入<保护.size()) {
+            保护位置.emplace(保护[已编入].结构.节点.编码,已编入);
+            ++已编入;
+        }
+        const auto [it,新增]=保护位置.emplace(当前.结构.节点.编码,保护.size());
+        if(新增) {
+            保护.push_back(当前);
+            ++已编入;
+        } else if(!正式快照相同(保护.at(it->second),当前))throw 正式状态::前提已变化;
+        return 当前;
+    }
 };
 void 并保护(std::vector<基础联合节点快照>&all,const std::vector<基础联合节点快照>&add) {
     for(const auto&s:add) {
@@ -2855,17 +2872,27 @@ void 读取词条同键索引(const 概念_存在类& owner, const 新_词类* r
             正式定义故障("formal captured endpoint missing");
         return *it->second;
     };
-    auto s=读取(n); 并保护(protect,{s});
+    // 有上下文时借用其稳定快照；独读与显式已读组仍走各自的取材和合并检查。
+    using 临时快照=std::optional<基础联合节点快照>;
+    const auto 取并保护=[&](稳定编码 x,临时快照& 临时)->const 基础联合节点快照& {
+        if(上下文&&!已读组)return 上下文->读取并入(x,protect);
+        临时=读取(x);
+        并保护(protect,{*临时});
+        return *临时;
+    };
+    临时快照 本项;
+    const auto& s=取并保护(n,本项);
     auto shape=正式形状(s.结构); if(!shape) 正式定义故障("not a formal definition");
     正式结构概念信息 info; info.节点=n;
     info.名称关系=正式引用组(s.结构,名称关系字段);
     auto names=info.名称关系; 排序去重(names);
     if(names.size()!=info.名称关系.size()) 正式定义故障("duplicate name relationship");
-    for(auto name:names) 并保护(protect,{读取(name)});
+    for(auto name:names){临时快照 名称;(void)取并保护(name,名称);}
     const auto rootCount=std::count_if(s.入向外部关系组.begin(),s.入向外部关系组.end(),[](const auto&r){
         return r.源节点==存在概念图根节点&&r.类型==基础外部关系类型::父子&&r.角色或顺序==组织归属关系角色;});
     if(rootCount!=1) 正式定义故障("formal definition root membership");
-    auto record=[&](稳定编码 x,正式定义键序 type){auto t=读取(x);并保护(protect,{t});
+    auto record=[&](稳定编码 x,正式定义键序 type){临时快照 临时;
+        const auto& t=取并保护(x,临时);
         if(正式单引用(t.结构,节点类型字段)!=正式键[type]) 正式定义故障("owned record type");return t.结构;};
     if(*shape==基础类型键) {
         核正式字段(s.结构,{节点类型字段,名称关系字段,正式键[原语键],正式键[整数键],正式键[引用键]});
@@ -2905,7 +2932,8 @@ void 读取词条同键索引(const 概念_存在类& owner, const 新_词类* r
         d.约束概念组=正式引用组(s.结构,正式键[约束键]);info.定义=std::move(d);
     }
     if(visited.insert(n).second&&展开引用) {
-        auto follow=[&](稳定编码 x){auto t=读取(x);并保护(protect,{t});
+        auto follow=[&](稳定编码 x){临时快照 临时;
+            const auto& t=取并保护(x,临时);
             if(正式形状(t.结构)&&!visited.count(x)) (void)解码正式定义(x,protect,visited,true,已读组,上下文);};
         std::visit([&](const auto&d){using D=std::decay_t<decltype(d)>;
             if constexpr(std::is_same_v<D,基础范围概念定义>){
@@ -3085,7 +3113,7 @@ struct 正式结构工作读取结果 final {
     if(!正式schema就绪())return {正式状态::依赖未就绪,{},{},{}};
     if(!有效(n)||!节点仍存在(n))return {};
     正式读取上下文 上下文;
-    auto first=上下文.读取(n);if(!正式形状(first.结构))return {};
+    const auto& first=上下文.读取(n);if(!正式形状(first.结构))return {};
     std::vector<基础联合节点快照> protect;std::set<稳定编码>visited;
     auto info=解码正式定义(n,protect,visited,true,nullptr,&上下文);
     auto 有效定义组=核正式结构图(protect,&上下文,词条读取);
