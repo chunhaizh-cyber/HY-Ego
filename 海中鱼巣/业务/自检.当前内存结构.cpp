@@ -471,6 +471,7 @@ bool 验证语言登记依赖() {
     const std::string 版本 = "registry-v1";
     新语言语法规则定义 规则;
     规则.编号 = "order-A";
+    规则.种类 = 新语言语法种类::一致;
     规则.条件 = "陈述";
     规则.结果文本 = "主体在前";
     const auto 建规则 = [&] { return 语言.建立或取得语法规则(lang, 规则, 版本); };
@@ -499,11 +500,45 @@ bool 验证语言登记依赖() {
     if (!核验(首.状态 == S::已完成 && 首.发布种类 == P::已建立 && 首.信息
         && 首.信息->定义 == 模式, "pattern registered and independently read")) return false;
 
+    const std::string 另批 = "registry-v2";
+    const auto 跨批规则 = 语言.建立或取得语法规则(lang,规则,另批);
+    const auto 跨批结构 = 语言.建立或取得结构概念(概念,另批);
+    const auto 跨批模式 = 语言.建立或取得表达模式(lang,结构.信息->节点,模式,另批,词);
+    if (!核验(跨批规则.发布种类 == P::已复用 && 跨批规则.信息 && 跨批规则.信息->节点 == 初.信息->节点
+        && 跨批结构.发布种类 == P::已复用 && 跨批结构.信息 && 跨批结构.信息->节点 == 结构.信息->节点
+        && 跨批模式.发布种类 == P::已复用 && 跨批模式.信息 && 跨批模式.信息->节点 == 首.信息->节点,
+        "cross-batch declarations reuse three formal identities")) return false;
+    const auto 读规则 = 语言.获取语法规则(初.信息->节点);
+    const auto 读结构 = 语言.获取结构概念(结构.信息->节点);
+    const auto 读模式 = 语言.获取表达模式(首.信息->节点,词);
+    if (!核验(读规则.信息 && 读规则.信息->种子版本 == 版本 && 读规则.信息->定义 == 规则
+        && 读结构.信息 && 读结构.信息->种子版本 == 版本 && 读结构.信息->定义 == 结构.信息->定义
+        && 读模式.信息 && 读模式.信息->种子版本 == 版本 && 读模式.信息->定义 == 模式
+        && 读模式.信息->结构概念节点 == 结构.信息->节点 && !读模式.完整保护.empty(),
+        "independent reads keep original provenance and structure")) return false;
+    auto 引用规则 = 规则;
+    引用规则.编号 = "role-count";
+    引用规则.依据语法规则 = 初.信息->节点;
+    引用规则.角色出现数 = 新语法角色出现数约束{"E",1,1};
+    const auto 派生 = 语言.建立或取得语法规则(lang,引用规则,另批);
+    if (!派生.信息) return false;
+    const auto 依据读回 = 语言.获取语法规则(派生.信息->节点);
+    if (!核验(依据读回.信息 && 依据读回.信息->定义 == 引用规则,
+        "formal grammar reference across batches")) return false;
+    auto 同名概念 = 概念;
+    同名概念.种子标识 += "-other";
+    const auto 另一结构 = 语言.建立或取得结构概念(同名概念,另批);
+    if (!另一结构.信息) return false;
+    const auto 同名模式 = 语言.建立或取得表达模式(lang,另一结构.信息->节点,模式,{},词);
+    if (!核验(同名模式.发布种类 == P::已建立 && 同名模式.信息 && 同名模式.信息->节点 != 首.信息->节点
+        && 同名模式.信息->结构概念节点 == 另一结构.信息->节点,
+        "same pattern name under another structure is distinct")) return false;
+
     // 仅在此独立内存用例中按正式回读的键构造缺项与冲突，不使用私有句柄或编号顺序。
     auto& 数据 = 全局基础数据集;
     const auto 原 = 数据.查询完整节点结构(初.信息->节点);
     if (!原.结构) return false;
-    稳定编码 语种键{}, 编号键{}, 版本键{}, 结果关系{};
+    稳定编码 语种键{}, 编号键{}, 版本键{}, 版本关系{}, 结果关系{};
     for (const auto& 项 : 原.结构->字段组) {
         if (const auto* 引用 = std::get_if<稳定编码>(&项.内容); 引用 && *引用 == lang)
             语种键 = 项.字段节点;
@@ -511,7 +546,7 @@ bool 验证语言登记依赖() {
         const auto* 文本 = 值 ? std::get_if<std::string>(&值->材料) : nullptr;
         if (!文本) continue;
         if (*文本 == 规则.编号) 编号键 = 项.字段节点;
-        if (*文本 == 版本) 版本键 = 项.字段节点;
+        if (*文本 == 版本) { 版本键 = 项.字段节点; 版本关系 = 项.编码; }
         if (*文本 == 规则.结果文本) 结果关系 = 项.编码;
     }
     const auto 另 = 数据.新建节点();
@@ -526,13 +561,13 @@ bool 验证语言登记依赖() {
     模式.槽位表.front().字母 = "X";
     模式.组成项组.front().槽位字母 = "X";
     模式.映射组.front().槽位字母 = "X";
-    const auto 模式冲突 = 建模式();
+    const auto 模式冲突 = 语言.建立或取得表达模式(lang,结构.信息->节点,模式,另批,词);
     if (!核验(模式冲突.状态 == S::输入拒绝 && !模式冲突.发布种类,
         "same pattern key different slots")) return false;
     模式 = 首.信息->定义;
     auto 变化 = 规则;
     变化.结果文本 = "主体在后";
-    const auto 冲突 = 语言.建立或取得语法规则(lang, 变化, 版本);
+    const auto 冲突 = 语言.建立或取得语法规则(lang, 变化, 另批);
     if (!核验(冲突.状态 == S::输入拒绝 && !冲突.发布种类, "same key different definition")) return false;
     变化.编号 = "order-B";
     if (!核验(语言.建立或取得语法规则(lang, 变化, 版本).发布种类 == P::已建立,
@@ -540,15 +575,15 @@ bool 验证语言登记依赖() {
     if (!数据.修改字段值(编号关系, 基础值{规则.编号})) return false;
     const auto 未定 = 建规则();
     const auto 引用未定 = 建模式();
-    if (!核验(未定.状态 == S::引用不可读 && !未定.发布种类
-        && 引用未定.状态 == S::引用不可读 && !引用未定.发布种类,
-        "ambiguous version blocks registration and use")) return false;
-    if (!有效(数据.添加字段值(另, 版本键, 基础值{版本}))) return false;
+    if (!核验(未定.状态 == S::内部不一致 && !未定.发布种类
+        && 引用未定.状态 == S::内部不一致 && !引用未定.发布种类,
+        "duplicate without provenance blocks registration and use")) return false;
+    if (!有效(数据.添加字段值(另, 版本键, 基础值{另批}))) return false;
     const auto 重键 = 建规则();
     const auto 引用重键 = 建模式();
     if (!核验(重键.状态 == S::内部不一致 && !重键.发布种类
         && 引用重键.状态 == S::内部不一致 && !引用重键.发布种类
-        && 数据.查询目标字段(lang, 语种键).size() == 3, "duplicate blocks registration and use")) return false;
+        && 数据.查询目标字段(lang, 语种键).size() == 4, "duplicate blocks registration and use")) return false;
 
     基础节点组追加请求 请求;
     请求.只读预期.节点组.push_back(原.结构->节点);
@@ -557,8 +592,35 @@ bool 验证语言登记依赖() {
     if (数据.核验只读预期(请求.只读预期) != A::已完成
         || !数据.修改字段值(结果关系, 基础值{变化.结果文本})) return false;
     const auto 过期 = 数据.原子追加节点组(请求);
-    return 核验(过期.状态 == A::预期不符 && 过期.新节点组.empty(),
-        "atomic append rejects changed definition");
+    if (!核验(过期.状态 == A::预期不符 && 过期.新节点组.empty(),
+        "atomic append rejects changed definition")) return false;
+    if (!数据.修改字段值(编号关系,基础值{std::string("unrelated")})
+        || !数据.修改字段值(结果关系,基础值{规则.结果文本}) || !数据.删除字段(版本关系)) return false;
+    const auto 无批次 = 建规则();
+    const auto 依赖无批次 = 建模式();
+    if (!核验(无批次.发布种类 == P::已复用 && 无批次.信息 && 无批次.信息->节点 == 初.信息->节点
+        && 无批次.信息->种子版本.empty() && 依赖无批次.发布种类 == P::已复用
+        && 依赖无批次.信息 && 依赖无批次.信息->节点 == 首.信息->节点,
+        "missing provenance alone does not remove a formal grammar")) return false;
+
+    // 两份声明只改变约束所指的局部角色。模式槽字母相同不代表角色相同。
+    新语言语法规则定义 次数;
+    次数.编号 = "网.角色出现一次";
+    次数.种类 = 新语言语法种类::一致;
+    次数.条件 = "局部角色出现数";
+    次数.结果文本 = "出现数须在声明区间内";
+    次数.角色出现数 = 新语法角色出现数约束{"P",1,1};
+    const auto 先登 = 语言.建立或取得语法规则(lang,次数,"M12-含义网-v3");
+    if (!先登.信息 || 先登.发布种类 != P::已建立) return false;
+    auto 引文 = 次数;
+    引文.角色出现数->局部角色 = "原文";
+    const auto 异义 = 语言.建立或取得语法规则(lang,引文,"M12-显式引文-v1");
+    const auto 原规则 = 语言.获取语法规则(先登.信息->节点);
+    const auto 再查 = 语言.建立或取得语法规则(lang,次数,另批);
+    return 核验(异义.状态 == S::输入拒绝 && !异义.发布种类 && !异义.信息
+        && 原规则.信息 && 原规则.信息->定义 == 次数 && 原规则.信息->种子版本 == "M12-含义网-v3"
+        && 再查.发布种类 == P::已复用 && 再查.信息 && 再查.信息->节点 == 先登.信息->节点,
+        "role-name conflict rejected without overwriting or duplicating the original");
 }
 
 bool 验证节点组自有结构() {

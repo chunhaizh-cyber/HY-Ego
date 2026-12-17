@@ -5340,7 +5340,7 @@ std::vector<含义网模式种子> 解码含义网模式种子(const std::string
     std::istringstream 文件(原文);
     std::vector<含义网模式种子> 结果;
     std::optional<含义网模式种子> 当前;
-    std::map<std::pair<std::string,std::string>,std::size_t> 结构键;
+    std::map<std::string,std::size_t> 结构键;
     for (std::string 行; std::getline(文件, 行);) {
         std::istringstream 字段(行);
         std::string 命令, 多余;
@@ -5369,7 +5369,7 @@ std::vector<含义网模式种子> 解码含义网模式种子(const std::string
                 要求(局部短语 == (命令 == "结束特征短语模式") && !(字段 >> 多余));
                 if (网 && 当前->关系自键.empty()) 核验含义网结构(*网,true);
                 const auto [已有,新增] = 结构键.try_emplace(
-                    std::pair{当前->结构.种子标识,当前->版本},结果.size());
+                    当前->结构.种子标识,结果.size());
                 if (!新增) {
                     const auto& 前项 = 结果.at(已有->second);
                     要求(前项.结构 == 当前->结构 && 前项.关系自键 == 当前->关系自键);
@@ -5667,12 +5667,14 @@ void 追加无后标假设模式(std::vector<含义网模式种子>& 模式组) 
     加入必需子项("Q", "网.条件.后果子含义.恰一");
     核验含义网结构(网, true);
 
-    const auto 已有同结构 = std::ranges::find_if(模式组, [&](const auto& 项) {
-        return 项.版本 == 基本.版本 && 项.结构.种子标识 == 基本.结构.种子标识;
-    });
-    if (已有同结构 == 模式组.end() || 已有同结构->结构 != 基本.结构
-        || !已有同结构->关系自键.empty() || 已有同结构->语法组 != 基本.语法组)
-        throw std::logic_error("无后标假设模式与已有正式结构或规则不一致");
+    bool 已有同结构 = false;
+    for (const auto& 项 : 模式组) {
+        if (项.结构.种子标识 != 基本.结构.种子标识) continue;
+        if (项.结构 != 基本.结构 || !项.关系自键.empty())
+            throw std::logic_error("无后标假设模式与已有正式结构不一致");
+        if (项.语法组 == 基本.语法组) 已有同结构 = true;
+    }
+    if (!已有同结构) throw std::logic_error("无后标假设模式缺少正式结构或规则");
 
     struct 文面条目 { const char* 标识; const char* 前标; bool 全文; bool 保留原位置 = false; };
     constexpr 文面条目 文面组[]{
@@ -5680,7 +5682,7 @@ void 追加无后标假设模式(std::vector<含义网模式种子>& 模式组) 
         {"假设条件.倘若无后标子句", "倘若", false},
         {"假设条件.若无后标全文", "若", true},
         {"假设条件.若无后标子句", "若", false},
-        // GF-7-9-109.01：沿用原登记位置、名称和版本。
+        // GF-7-9-109.01：沿用原登记位置、名称和来源。
         {"假设条件.假设无后标全文", "假设", true, true},
         {"假设条件.假设无后标子句", "假设", false, true},
         {"假设条件.假使无后标全文", "假使", true, true},
@@ -5688,7 +5690,7 @@ void 追加无后标假设模式(std::vector<含义网模式种子>& 模式组) 
     };
     for (const auto& 文面 : 文面组) {
         if (std::ranges::any_of(模式组, [&](const auto& 项) {
-            return 项.版本 == 基本.版本 && 项.模式.模式标识 == 文面.标识;
+            return 项.结构.种子标识 == 基本.结构.种子标识 && 项.模式.模式标识 == 文面.标识;
         })) throw std::logic_error("无后标假设模式重复定义");
         auto 记录 = 基本;
         记录.模式.模式标识 = 文面.标识;
@@ -5698,10 +5700,12 @@ void 追加无后标假设模式(std::vector<含义网模式种子>& 模式组) 
         };
         if (文面.全文) 记录.模式.组成项组.push_back({W::固定词面, "。", {}});
         if (文面.保留原位置) {
-            const auto 位置 = std::ranges::find_if(模式组, [](const auto& 项) {
-                return 项.模式.模式标识 == "类属询问.到底谁" && 项.版本 == "统一类属填项问-v1";
-            });
-            if (位置 == 模式组.end()) throw std::logic_error("保序登记位置缺失");
+            const auto 保序锚点 = [](const auto& 项) {
+                return 项.模式.模式标识 == "类属询问.到底谁" && 项.结构.种子标识 == "SC-类属-主体填问";
+            };
+            const auto 位置 = std::ranges::find_if(模式组, 保序锚点);
+            if (位置 == 模式组.end() || std::ranges::count_if(模式组, 保序锚点) != 1)
+                throw std::logic_error("保序登记位置缺失或不唯一");
             模式组.insert(位置, std::move(记录));
         } else {
             模式组.push_back(std::move(记录));
@@ -5714,12 +5718,11 @@ void 追加无后标假设模式(std::vector<含义网模式种子>& 模式组) 
 // NL-EQ-CONC-ACK / GF-7-9-119.01：只接入有正式读据的类属前件和类属后件。
 void 追加固然类属转折模式(std::vector<含义网模式种子>& 模式组) {
     using W = 新语言表达组成种类;
-    const auto 已有转折 = std::ranges::find_if(模式组, [](const auto& 项) {
-        return 项.结构.种子标识 == "SC-篇章-转折"
-            && 项.版本 == "统一篇章-v1"
-            && 项.模式.模式标识 == "篇章转折.虽说但是全文";
-    });
-    if (已有转折 == 模式组.end() || 已有转折->语法组.size() != 2
+    const auto 是母式 = [](const auto& 项) {
+        return 项.结构.种子标识 == "SC-篇章-转折" && 项.模式.模式标识 == "篇章转折.虽说但是全文";
+    };
+    const auto 已有转折 = std::ranges::find_if(模式组, 是母式);
+    if (已有转折 == 模式组.end() || std::ranges::count_if(模式组, 是母式) != 1 || 已有转折->语法组.size() != 2
         || !已有转折->子句模式语法组.empty() || !已有转折->关系自键.empty())
         throw std::logic_error("类属转折缺少既有篇章结构或基数规则");
     auto 基本 = *已有转折;
@@ -5749,7 +5752,7 @@ void 追加固然类属转折模式(std::vector<含义网模式种子>& 模式�
     };
     for (const auto& 文面 : 文面组) {
         if (std::ranges::any_of(模式组, [&](const auto& 项) {
-            return 项.版本 == 基本.版本 && 项.模式.模式标识 == 文面.标识;
+            return 项.结构.种子标识 == 基本.结构.种子标识 && 项.模式.模式标识 == 文面.标识;
         })) throw std::logic_error("类属转折模式重复定义");
         auto 记录 = 基本;
         记录.模式.模式标识 = 文面.标识;
@@ -5774,15 +5777,16 @@ void 追加无内逗号的共享施事因果模式(std::vector<含义网模式�
     };
     for (const auto& 对应 : 对应组) {
         const auto 同结构 = [&](const 含义网模式种子& 项) {
-            return 项.结构.种子标识 == "SC-篇章-共享主体动作因果"
-                && 项.版本 == "统一篇章共享主体动作-v1";
+            return 项.结构.种子标识 == "SC-篇章-共享主体动作因果";
         };
-        const auto 现有 = std::ranges::find_if(模式组, [&](const auto& 项) {
+        const auto 是母式 = [&](const auto& 项) {
             return 同结构(项) && 项.模式.模式标识 == 对应.已有键;
-        });
-        if (现有 == 模式组.end() || std::ranges::any_of(模式组, [&](const auto& 项) {
-            return 项.版本 == "统一篇章共享主体动作-v1" && 项.模式.模式标识 == 对应.新键;
-        })) throw std::logic_error("共享施事因果模式的定义缺失或重名");
+        };
+        const auto 现有 = std::ranges::find_if(模式组, 是母式);
+        if (现有 == 模式组.end() || std::ranges::count_if(模式组, 是母式) != 1
+            || std::ranges::any_of(模式组, [&](const auto& 项) {
+                return 同结构(项) && 项.模式.模式标识 == 对应.新键;
+            })) throw std::logic_error("共享施事因果模式的定义缺失或重名");
         auto 新项 = *现有;
         auto& 成分 = 新项.模式.组成项组;
         const auto 是逗号 = [](const auto& 项) {
@@ -5800,15 +5804,36 @@ void 追加无内逗号的共享施事因果模式(std::vector<含义网模式�
 }
 
 
+// 候选已按语种取出。名称相同的模式还需沿正式节点核对所属结构。
+const 新语言表达模式信息* 定位种子模式(std::span<const 新语言表达模式信息> 候选,
+    std::string_view 结构名, std::string_view 模式名, const 新_语言类& 语言,
+    新语言结构概念结果& 所属结构) {
+    using K = 新语言知识状态;
+    const 新语言表达模式信息* 命中 = nullptr;
+    for (const auto& 模式 : 候选) {
+        if (模式.定义.模式标识 != 模式名) continue;
+        auto 结构 = 语言.获取结构概念(模式.结构概念节点);
+        if (结构.状态 == K::工程未完成 || 结构.状态 == K::额度不足) throw std::bad_alloc{};
+        if (结构.状态 != K::已完成 || !结构.信息)
+            throw std::logic_error("meaning template mode structure unreadable");
+        if (结构.信息->定义.种子标识 != 结构名) continue;
+        if (!有效(模式.节点) || (命中 && 命中->节点 != 模式.节点))
+            throw std::logic_error("meaning template mode identity ambiguous");
+        命中 = &模式;
+        所属结构 = std::move(结构);
+    }
+    return 命中;
+}
+
 新语言语法规则定义 解析含义网语法(const 含义网模式种子& 种子,
     const 新语言语法规则定义& 规则, std::span<const 新语言语法规则信息> 已登记,
     std::span<const 新语言表达模式信息> 已登记模式, const 新_语言类& 语言) {
     auto 正式规则 = 规则;
     const auto 依据 = 种子.语法依据组.find(规则.编号);
     if (依据 != 种子.语法依据组.end()) {
-        const auto& [原编号,原版本] = 依据->second;
+        const auto& 原编号 = 依据->second.first;
         const auto 同依据 = [&](const auto& 项) {
-            return 项.定义.编号 == 原编号 && 项.种子版本 == 原版本;
+            return 项.定义.编号 == 原编号;
         };
         const auto 原规则 = std::ranges::find_if(已登记,同依据);
         if (原规则 == 已登记.end() || !有效(原规则->节点) || std::ranges::count_if(已登记,同依据) != 1)
@@ -5817,40 +5842,22 @@ void 追加无内逗号的共享施事因果模式(std::vector<含义网模式�
     }
     if (const auto 子规则 = 种子.子句模式语法组.find(规则.编号); 子规则 != 种子.子句模式语法组.end()) {
         const auto& 子 = 子规则->second;
-        std::optional<稳定编码> 实际子模式;
-        for (const auto& 模式 : 已登记模式) {
-            if (模式.定义.模式标识 != 子.子模式标识 || 模式.种子版本 != 子.子模式版本) continue;
-            const auto 结构 = 语言.获取结构概念(模式.结构概念节点);
-            if (结构.状态 != 新语言知识状态::已完成 || !结构.信息)
-                throw std::logic_error("meaning template child mode structure unreadable");
-            if (结构.信息->定义.种子标识 != 子.子结构标识) continue;
-            if (实际子模式 || !有效(模式.节点))
-                throw std::logic_error("meaning template child mode is not unique");
-            实际子模式 = 模式.节点;
-        }
+        新语言结构概念结果 所属结构;
+        const auto* 实际子模式 = 定位种子模式(已登记模式,子.子结构标识,子.子模式标识,语言,所属结构);
         if (!实际子模式) throw std::logic_error("meaning template child mode must be registered first: " + 子.子模式标识);
-        正式规则.子项模式 = 新语法子项模式约束{子.子项角色,*实际子模式};
+        正式规则.子项模式 = 新语法子项模式约束{子.子项角色,实际子模式->节点};
     }
     return 正式规则;
 }
 
 新语言表达模式定义 解析种子短语约束(const 含义网模式种子& 种子,
     std::span<const 新语言表达模式信息> 已登记短语, const 新_语言类& 语言) {
-    using K = 新语言知识状态;
     auto 定义 = 种子.模式;
     for (const auto& 约束 : 种子.短语约束组) {
-        const auto 同键 = [&](const auto& 项) {
-            return 项.定义.模式标识 == 约束.子模式标识 && 项.种子版本 == 约束.子模式版本;
-        };
-        const auto 短语 = std::ranges::find_if(已登记短语,同键);
-        if (短语 == 已登记短语.end() || std::ranges::count_if(已登记短语,同键) != 1)
-            throw std::logic_error("feature phrase seed reference missing or ambiguous");
-        const auto 结构 = 语言.获取结构概念(短语->结构概念节点);
-        if (结构.状态 == K::工程未完成 || 结构.状态 == K::额度不足) throw std::bad_alloc{};
-        if (结构.状态 != K::已完成 || !结构.信息
-            || 结构.信息->定义.种类 != 新语言结构信息种类::局部特征短语
-            || 结构.信息->定义.种子标识 != 约束.子结构标识)
-            throw std::logic_error("feature phrase seed structure identity differs");
+        新语言结构概念结果 所属结构;
+        const auto* 短语 = 定位种子模式(已登记短语,约束.子结构标识,约束.子模式标识,语言,所属结构);
+        if (!短语 || 所属结构.信息->定义.种类 != 新语言结构信息种类::局部特征短语)
+            throw std::logic_error("feature phrase seed reference missing or invalid");
         定义.短语约束组.push_back({约束.子项角色,短语->节点});
     }
     return 定义;
@@ -5896,33 +5903,22 @@ void 核验已登记含义网模式(普通应用上下文& 当前, const std::ve
     if (语法组.状态 == K::工程未完成 || 语法组.状态 == K::额度不足) throw std::bad_alloc{};
     if (语法组.状态 != K::已完成) throw std::logic_error("meaning template grammar readback failed");
     const auto& 已登记短语 = 模式组.局部特征短语组;
-    std::set<std::pair<std::string,std::string>> 种子键;
     for (const auto& 种子 : 种子组) {
         for (const auto& 规则 : 种子.语法组) {
             const auto 已读 = std::ranges::find_if(语法组.信息组,[&](const auto& 项) {
-                return 项.定义.编号==规则.编号 && 项.种子版本==种子.版本;
+                return 项.定义.编号==规则.编号;
             });
             if (已读==语法组.信息组.end() || 已读->定义!=解析含义网语法(
                 种子,规则,语法组.信息组,模式组.信息组,世界.语言服务))
                 throw std::logic_error("meaning template grammar readback differs");
         }
-        if (!种子键.emplace(种子.模式.模式标识,种子.版本).second)
-            throw std::logic_error("meaning template seed mode duplicated");
-        const auto 同键 = [&](const auto& 模式) {
-            return 模式.种子版本 == 种子.版本 && 模式.定义.模式标识 == 种子.模式.模式标识;
-        };
         const auto& 同类模式 = 种子.结构.种类 == 新语言结构信息种类::局部特征短语
             ? 已登记短语 : 模式组.信息组;
-        const auto 模式 = std::ranges::find_if(同类模式, 同键);
-        if (模式 == 同类模式.end()
-            || 模式->定义 != 解析种子短语约束(种子,已登记短语,世界.语言服务)
-            || std::ranges::count_if(同类模式, 同键) != 1)
-            throw std::logic_error("meaning template seed mode readback differs");
-        const auto 结构 = 世界.语言服务.获取结构概念(模式->结构概念节点);
-        if (结构.状态 == K::工程未完成 || 结构.状态 == K::额度不足) throw std::bad_alloc{};
-        if (结构.状态 != K::已完成 || !结构.信息 || 结构.信息->种子版本 != 种子.版本
-            || 结构.信息->定义 != 解析含义网模式结构(种子))
-            throw std::logic_error("meaning template seed structure readback differs");
+        新语言结构概念结果 所属结构;
+        const auto* 模式 = 定位种子模式(同类模式,种子.结构.种子标识,种子.模式.模式标识,世界.语言服务,所属结构);
+        if (!模式 || 模式->定义 != 解析种子短语约束(种子,已登记短语,世界.语言服务)
+            || 所属结构.信息->定义 != 解析含义网模式结构(种子))
+            throw std::logic_error("meaning template seed mode or structure readback differs");
         装配种子短语词义(当前,种子,模式->节点,true);
     }
     using B = 基础节点组追加状态;
@@ -5998,15 +5994,15 @@ void 装配基础语法种子(普通应用上下文& 当前, const 基础语法�
     if (已登记.状态 != 新语言知识状态::已完成)
         throw std::logic_error("无法完整读取语言所有者的既有语法规则");
     const auto 定义一致 = [&](const 新语言语法规则信息& 信息, const 新语言语法规则定义& 定义) {
-        return 有效(信息.节点) && 信息.语言节点 == 中文 && 信息.种子版本 == 种子组.版本
+        return 有效(信息.节点) && 信息.语言节点 == 中文
             && 信息.来源 == 新语言结构来源种类::种子 && 信息.定义 == 定义;
     };
 
     std::map<std::string, 稳定编码> 已有身份;
     for (const auto& 信息 : 已登记.信息组) {
-        if (信息.种子版本 != 种子组.版本) continue;
         const auto 定义 = 种子组.定义组.find(信息.定义.编号);
-        if (定义 == 种子组.定义组.end() || !定义一致(信息, 定义->second)
+        if (定义 == 种子组.定义组.end()) continue;
+        if (!定义一致(信息, 定义->second)
             || !已有身份.emplace(信息.定义.编号, 信息.节点).second)
             throw std::logic_error("基础语法种子的已登记材料冲突：" + 信息.定义.编号);
     }
@@ -7871,7 +7867,7 @@ std::optional<稳定编码> 读取任务外设窗口(普通应用上下文& 当�
                         const auto 独立 = 世界.语言服务.获取语法规则(语法.信息->节点);
                         if (独立.状态 != 新语言知识状态::已完成 || !独立.信息
                             || 独立.信息->定义 != 正式规则 || 独立.信息->语言节点 != 中文
-                            || 独立.信息->种子版本 != 种子.版本)
+                            || 独立.信息->节点 != 语法.信息->节点)
                             throw std::logic_error("meaning template grammar source readback differs");
                     }
                 }
@@ -7890,7 +7886,6 @@ std::optional<稳定编码> 读取任务外设窗口(普通应用上下文& 当�
                     中文,登记.信息->节点,定义,种子.版本,世界.词服务);
                 if (读回.状态 != 新语言知识状态::已完成 || !读回.信息
                     || 读回.信息->语言节点 != 中文 || 读回.信息->结构概念节点 != 登记.信息->节点
-                    || 登记.信息->种子版本 != 种子.版本 || 读回.信息->种子版本 != 种子.版本
                     || 读回.信息->定义 != 定义 || 读回.完整保护.empty())
                     throw std::logic_error("meaning template mode unavailable");
                 if (结构.种类 == 新语言结构信息种类::局部特征短语) {
@@ -10221,14 +10216,10 @@ bool 验证隔离教学句式学习() {
     const auto 场景 = *装配.世界树->世界树根场景;
     const auto 模式组 = 语言.枚举全部表达模式(中文, 服务.词服务, true);
     if (!核验(模式组.状态 == K::已完成, "before census")) return false;
-    const auto 母式 = std::ranges::find_if(模式组.信息组, [](const auto& 项) {
-        return 项.定义.模式标识 == "直接组成.部分是整体的一个直接组成部分全文"
-            && 项.种子版本 == "统一直接组成陈述-v1";
-    });
-    if (!核验(母式 != 模式组.信息组.end(), "existing typed scheme")) return false;
-    const auto 结构 = 语言.获取结构概念(母式->结构概念节点);
-    if (!核验(结构.状态 == K::已完成 && 结构.信息 && 结构.信息->定义.含义网模板,
-        "formal structure readback")) return false;
+    新语言结构概念结果 结构;
+    const auto* 母式 = 定位种子模式(模式组.信息组,"SC-关系-直接组成",
+        "直接组成.部分是整体的一个直接组成部分全文",语言,结构);
+    if (!核验(母式 && 结构.信息 && 结构.信息->定义.含义网模板, "formal structure readback")) return false;
     const auto& 模板 = *结构.信息->定义.含义网模板;
     if (!核验(模板.顶层项组.size() == 1
         && 模板.顶层项组.front().表达用途 == 新表达用途::陈述

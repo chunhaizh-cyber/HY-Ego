@@ -1230,13 +1230,13 @@ std::optional<稳定编码> 读取事实取值关系() {
 bool 是有界句组理解模式(const 新语言表达模式信息& 模式, const 新语言结构概念定义& 结构) {
     using W = 新语言表达组成种类;
     const auto& 定义 = 模式.定义;
-    if (定义.模式标识 != "认知陈述.理解有界句组" || 模式.种子版本 != "M12-子含义-v1") return false;
+    if (定义.模式标识 != "认知陈述.理解有界句组" || 结构.种子标识 != "SC-M12-理解-子含义") return false;
     const std::array<新语言表达组成项,8> 组成{{
         {W::模式槽位,{},"S"}, {W::固定词面,"理解",{}}, {W::固定词面,"以下",{}},
         {W::固定词面,"内容",{}}, {W::固定词面,"：",{}}, {W::固定词面,"“",{}},
         {W::模式槽位,{},"C"}, {W::固定词面,"。”",{}}
     }};
-    if (结构.种子标识 != "SC-M12-理解-子含义" || 结构.种类 != 新语言结构信息种类::认知态度
+    if (结构.种类 != 新语言结构信息种类::认知态度
         || 结构.细目 != 新语言结构目的细目::陈述 || !结构.含义网模板 || 定义.实现知识节点
         || 结构.含义角色组.size() != 2 || 定义.槽位表.size() != 2 || 定义.映射组.size() != 2
         || !std::ranges::equal(定义.组成项组,组成)) throw std::logic_error("bounded understanding mode definition invalid");
@@ -2670,8 +2670,6 @@ std::optional<接收入站需求> 解释场景调整需求复合含义(认知依
         "篇章文本顺序.半角逗号双子句", "身份自述.无句号", "场景需求.改变容器特征"};
     constexpr std::array<std::string_view,3> 结构名{
         "SC-篇章-文本顺序", "SC-入站-第一人称同一指认", "SC-场景需求-容器缺期望值"};
-    constexpr std::array<std::string_view,3> 版本{
-        "统一篇章-v1", "统一关系入站身份-v2", "统一场景需求-v1"};
     constexpr std::array 结构种类{新语言结构信息种类::复合含义,
         新语言结构信息种类::同一指认, 新语言结构信息种类::特征值};
 
@@ -2691,12 +2689,19 @@ std::optional<接收入站需求> 解释场景调整需求复合含义(认知依
     std::array<新语言结构概念结果,3> 结构组;
     for (std::size_t i=0; i<模式组.size(); ++i) {
         检查认知停止(停止);
-        const auto 同键 = [&](const auto& 模式) {
-            return 模式.定义.模式标识 == 模式名[i] && 模式.种子版本 == 版本[i];
-        };
-        const auto 条目 = std::ranges::find_if(列表.信息组,同键);
-        if (i == 0 && 条目 == 列表.信息组.end()) return {};
-        if (条目 == 列表.信息组.end() || std::ranges::count_if(列表.信息组,同键) != 1)
+        const 新语言表达模式信息* 条目 = nullptr;
+        for (const auto& 模式 : 列表.信息组) {
+            if (模式.定义.模式标识 != 模式名[i]) continue;
+            auto 读 = d.语言.获取结构概念(模式.结构概念节点);
+            核陈述知识(读.状态);
+            if (!读.信息) throw std::logic_error("scene adjustment mode structure unreadable");
+            if (读.信息->定义.种子标识 != 结构名[i]) continue;
+            if (条目) throw std::logic_error("scene adjustment formal mode duplicated");
+            条目 = &模式;
+            结构组[i] = std::move(读);
+        }
+        if (i == 0 && !条目) return {};
+        if (!条目)
             throw std::logic_error("scene adjustment formal mode is missing or duplicated");
         模式组[i] = d.语言.获取表达模式(条目->节点,d.词);
         核陈述知识(模式组[i].状态);
@@ -2704,14 +2709,13 @@ std::optional<接收入站需求> 解释场景调整需求复合含义(认知依
         if (!模式.信息 || 模式.完整保护.empty() || 模式.信息->语言节点 != 会话.语言
             || 模式.信息->定义.实现知识节点)
             throw std::logic_error("scene adjustment formal mode evidence invalid");
-        if (模式.信息->定义 != 条目->定义 || 模式.信息->种子版本 != 条目->种子版本
+        if (模式.信息->定义 != 条目->定义
             || 模式.信息->结构概念节点 != 条目->结构概念节点
             || 模式.信息->固定词条节点组 != 条目->固定词条节点组
             || 模式.信息->可执行语法 != 条目->可执行语法) 漂移();
-        结构组[i] = d.语言.获取结构概念(模式.信息->结构概念节点);
         const auto& 结构 = 结构组[i];
         核陈述知识(结构.状态);
-        if (!结构.信息 || 结构.完整保护.empty() || 结构.信息->种子版本 != 版本[i]
+        if (!结构.信息 || 结构.完整保护.empty()
             || 结构.信息->定义.种子标识 != 结构名[i] || 结构.信息->定义.种类 != 结构种类[i]
             || 结构.信息->定义.细目 != 新语言结构目的细目::陈述 || !结构.信息->定义.含义网模板)
             throw std::logic_error("scene adjustment formal structure evidence invalid");
@@ -5726,26 +5730,32 @@ std::optional<场景期望问材料> 读取场景期望问成文材料(认知依
 using 场景期望问模式材料 = std::pair<新语言表达模式结果,新语言结构概念结果>;
 场景期望问模式材料 读取场景期望问正式模式(认知依赖& d,稳定编码 语言,
     std::vector<基础联合节点快照>& 保护) {
-    constexpr std::string_view 版本 = "统一场景期望取值问-v1";
     std::vector<基础联合节点快照> 候选保护;
     const auto 模式组 = d.语言.枚举全部表达模式(语言,d.词,true,&候选保护);
     核陈述知识(模式组.状态);
     并保护(保护,候选保护);
-    const auto 是正式容器问 = [&](const auto& 项) {
-        return 项.定义.模式标识 == "场景期望询问.容器特征" && 项.种子版本 == 版本;
-    };
-    const auto 项 = std::ranges::find_if(模式组.信息组,是正式容器问);
-    if (项 == 模式组.信息组.end() || std::ranges::count_if(模式组.信息组,是正式容器问) != 1)
+    新语言结构概念结果 结构;
+    const 新语言表达模式信息* 项 = nullptr;
+    for (const auto& 候选 : 模式组.信息组) {
+        if (候选.定义.模式标识 != "场景期望询问.容器特征") continue;
+        auto 读 = d.语言.获取结构概念(候选.结构概念节点);
+        核陈述知识(读.状态);
+        if (!读.信息) throw std::logic_error("scene expectation mode structure unreadable");
+        if (读.信息->定义.种子标识 != "SC-场景期望静态取值填项") continue;
+        if (项) throw std::logic_error("scene expectation formal mode duplicated");
+        项 = &候选;
+        结构 = std::move(读);
+    }
+    if (!项)
         throw std::logic_error("formal scene expectation mode is absent or ambiguous");
     auto 模式 = d.语言.获取表达模式(项->节点,d.词);
     核陈述知识(模式.状态);
     if (!模式.信息 || 模式.完整保护.empty() || 模式.信息->语言节点 != 语言)
         throw std::logic_error("scene expectation formal mode evidence unavailable");
-    if (模式.信息->定义 != 项->定义 || 模式.信息->种子版本 != 项->种子版本
+    if (模式.信息->定义 != 项->定义
         || 模式.信息->结构概念节点 != 项->结构概念节点) 漂移();
-    auto 结构 = d.语言.获取结构概念(模式.信息->结构概念节点);
     核陈述知识(结构.状态);
-    if (!结构.信息 || 结构.完整保护.empty() || 结构.信息->种子版本 != 版本
+    if (!结构.信息 || 结构.完整保护.empty()
         || 结构.信息->定义.种子标识 != "SC-场景期望静态取值填项" || !结构.信息->定义.含义网模板
         || 结构.信息->定义.种类 != 新语言结构信息种类::特征值
         || 结构.信息->定义.细目 != 新语言结构目的细目::填项问)
