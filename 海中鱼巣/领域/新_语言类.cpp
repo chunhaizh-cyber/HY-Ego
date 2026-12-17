@@ -2719,8 +2719,17 @@ namespace {
     return 知识状态::已完成;
 }
 
+// 仅在建立或取得语法规则的一次连续语言锁内使用。子句查适用规则时，
+// 对本次待登记编号一并筛选来源。编号不明或同号多项交原路径完整判定。
+struct 语法登记范围 final {
+    稳定编码 语种;
+    std::string_view 编号;
+    std::vector<基础字段关系> 来源;
+    bool 已查全 = false;
+};
 // 仅在同一语言锁内使用；完整字段与逆向归属校验，不取得锁、不回调上层。
 struct 知识读取现场 final {
+    语法登记范围* 待查登记 = nullptr;
     知识状态 状态 = 知识状态::已完成;
     std::string 诊断;
     std::map<稳定编码, 基础节点结构> 结构组;
@@ -5014,18 +5023,31 @@ std::vector<稳定编码> 查结构反向(知识读取现场& s, 稳定编码 ta
 // 两个登记入口从查重至原子追加连续持有新语言互斥。正式登记键只由语言所有者写入。
 // 多条语法编号共用一次反查。任一确定不同的键分量即可排除，无法排除时缺项不等于未命中。
 std::vector<std::optional<稳定编码>> 查登记同键已加锁(知识读取现场& s, 稳定编码 语种,
-    std::span<const std::string> 标识组, const std::string& 版本, std::optional<稳定编码> 结构 = {}) {
+    std::span<const std::string> 标识组, const std::string& 版本, std::optional<稳定编码> 结构 = {},
+    const 语法登记范围* 登记 = nullptr) {
     HY_EGO_TIME_FUNCTION(L"查登记同键已加锁");
     const auto 语言键 = 知识键(结构 ? 结构键::表达模式语言 : 结构键::语法规则语言);
     const auto 标识键 = 知识键(结构 ? 结构键::表达模式标识 : 结构键::语法规则编号);
     const auto 版本键 = 知识键(结构 ? 结构键::表达模式版本 : 结构键::语法规则版本);
     try {
         std::vector<std::optional<稳定编码>> 命中组(标识组.size());
-        for (const auto& 来源 : 全局基础数据集.查询目标字段(语种, 语言键)) {
+        const bool 使用同次范围 = 登记 && 登记->已查全 && !结构 && 登记->语种 == 语种
+            && 标识组.size() == 1 && 登记->编号 == 标识组.front();
+        auto* 伴查 = !结构 && !登记 && s.待查登记 && s.待查登记->语种 == 语种
+            ? std::exchange(s.待查登记, nullptr) : nullptr;
+        // 只缩小第二次的来源范围，登记编号、版本及命中定义仍在原时点正式核验。
+        std::vector<基础字段关系> 反查;
+        if (!使用同次范围) 反查 = 全局基础数据集.查询目标字段(语种, 语言键);
+        const auto& 来源组 = 使用同次范围 ? 登记->来源 : 反查;
+        for (const auto& 来源 : 来源组) {
             const auto id = 来源.所属节点;
             // 字符串只借用本次查询返回的副本，不保存到下一次迭代。
             const auto 标识字段 = 全局基础数据集.查询字段(id, 标识键);
             const auto* 名 = 唯一字符串值(标识字段);
+            if (伴查 && (!名 || *名 == 伴查->编号)) {
+                if (!名 || !伴查->来源.empty()) 伴查 = nullptr;
+                else 伴查->来源.push_back(来源);
+            }
             std::size_t 位置 = 0;
             if (名) {
                 while (位置 < 标识组.size() && 标识组[位置] != *名) ++位置;
@@ -5044,6 +5066,7 @@ std::vector<std::optional<稳定编码>> 查登记同键已加锁(知识读取�
             if (命中) { s.拒绝(结构 ? "模式同键重复" : "语法同键重复"); return {}; }
             命中 = id;
         }
+        if (伴查) 伴查->已查全 = true;
         return 命中组;
     } catch (const std::bad_alloc&) {
         s.拒绝("登记查重资源不足", 知识状态::工程未完成); return {};
@@ -6196,11 +6219,15 @@ namespace {
     知识读取现场 s; (void)s.节点(lang);
     if (s.状态 == 知识状态::已完成 && d.依据语法规则)
         核结构语法依据(s,*d.依据语法规则,lang,d.种类);
-    if (s.状态 == 知识状态::已完成 && d.子项模式)
+    语法登记范围 登记{lang,d.编号};
+    if (s.状态 == 知识状态::已完成 && d.子项模式) {
+        s.待查登记 = &登记;
         核语法子句模式(s,lang,*d.子项模式);
+        s.待查登记 = nullptr;
+    }
     if (s.状态 != 知识状态::已完成) { r.状态 = s.状态; return r; }
     const auto n = 形成结构语法(lang, d, version);
-    const auto 候选 = 查登记同键已加锁(s, lang, {&d.编号, 1}, version);
+    const auto 候选 = 查登记同键已加锁(s, lang, {&d.编号, 1}, version, {}, &登记);
     if (s.状态 != 知识状态::已完成) { r.状态 = s.状态; return r; }
     const auto match = 候选.front();
     稳定编码 id;
