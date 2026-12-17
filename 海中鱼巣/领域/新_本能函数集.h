@@ -171,6 +171,8 @@ struct 新本能函数本次结果 final {
     std::optional<新任务贡献治理返回材料> 任务贡献治理;
     std::vector<新方法本次场景事实引用> 已取得场景事实组;
     std::optional<新本能已发布需求结果> 已发布需求;
+    // 同源整体目标已满足的只读定位，不是发布回执。
+    std::optional<稳定编码> 已核完整需求;
     std::optional<新本能字段询问返回材料> 字段询问;
     std::optional<新正式表达提交回执> 表达提交;
     std::optional<新本能词典读取回执> 词典读取;
@@ -233,6 +235,10 @@ public:
         const 方法参数场景& 场景) noexcept;
     static 新本能函数本次条件结果对 获取服务对象(
         const 方法参数场景&) noexcept;
+    static 新本能函数本次条件结果对 补全指定需求(const 方法参数场景&) noexcept;
+    static bool 核同补全指定需求声明(const 新方法信息&,const 新方法知识建立请求&);
+    static 新方法知识建立请求 补全指定需求声明(const 新服务对象新需求配置&);
+    static std::optional<std::uint32_t> 补全指定需求必要字段(const 新部分服务要求目标&) noexcept;
     static 新本能函数本次条件结果对 获取服务对象新需求(
         const 方法参数场景&) noexcept;
     static 新本能函数本次条件结果对 询问指定需求字段(const 方法参数场景&) noexcept;

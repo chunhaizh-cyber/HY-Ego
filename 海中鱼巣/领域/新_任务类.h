@@ -804,6 +804,7 @@ struct 新任务复合目标分解提议 final {
     新需求完整目标 父目标;
     新引用内容目标判定 判定;
     std::vector<新任务复合子目标> 子目标组;
+    std::optional<稳定编码> 声明方法节点; // 仅指提出必要条件的正式方法，非执行采用。
     friend bool operator==(const 新任务复合目标分解提议&,const 新任务复合目标分解提议&)=default;
 };
 struct 新任务复合子目标采用 final {

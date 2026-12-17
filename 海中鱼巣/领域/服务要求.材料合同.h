@@ -126,6 +126,8 @@ inline std::vector<新方法有序参数规格> 服务对象新需求有序规�
 class 新服务对象新需求本能端口 {
 public:
     virtual ~新服务对象新需求本能端口() = default;
+    virtual 新方法建立结果 确保补全指定需求登记(const 新方法知识建立请求&) noexcept = 0;
+    virtual 新本能函数本次条件结果对 读取补全指定需求(const 方法参数场景&) noexcept = 0;
     virtual std::optional<新服务对象新需求配置> 读取登记材料() const noexcept = 0;
     virtual 新方法建立结果 确保方法登记(const 新方法知识建立请求&) noexcept = 0;
     virtual 新本能函数本次条件结果对 执行(const 方法参数场景&) noexcept = 0;

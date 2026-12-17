@@ -34,6 +34,8 @@ inline constexpr std::string_view 新本能函数登记名_旧四参数获取服
     "builtin.service_object.acquire.v2";
 inline constexpr std::string_view 新本能函数登记名_获取服务对象新需求 =
     "builtin.service_object.demand.acquire_new.v1";
+inline constexpr std::string_view 新本能函数登记名_补全指定需求 =
+    "builtin.demand.complete.v1";
 inline constexpr std::string_view 新本能函数登记名_获取服务对象需求节点 =
     "builtin.service_object.demand.acquire_node.v1";
 inline constexpr std::string_view 新本能函数登记名_旧两参数获取服务对象 =
