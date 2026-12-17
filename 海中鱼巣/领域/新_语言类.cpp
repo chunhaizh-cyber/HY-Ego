@@ -3951,9 +3951,27 @@ bool 读结构布尔(知识读取现场& s, 稳定编码 id, 结构键 k) {
     }
     return 知识状态::已完成;
 }
+// 只供模式登记前不交付联合保护的核同。按原闭包顺序逐项区分缺项和读取漂移。
+知识状态 核登记自有闭包(const 结构快照& 原) {
+    if (原.empty()) return 知识状态::已完成;
+    std::vector<稳定编码> 编码组;
+    编码组.reserve(原.size());
+    for (const auto& 项 : 原) 编码组.push_back(项.first);
+    std::vector<std::pair<稳定编码, std::optional<基础节点结构>>> 本批;
+    const auto 状态 = 全局基础数据集.查询节点组自有结构(编码组, 本批);
+    if (状态 != 基础结构操作状态::已完成) return 基础知识状态(状态);
+    if (本批.size() != 原.size()) return 知识状态::内部不一致;
+    auto 预期 = 原.begin();
+    for (const auto& [身份, 结构] : 本批) {
+        if (!结构 || 身份 != 预期->first) return 知识状态::内部不一致;
+        if (!基础结构相等(*结构, 预期->second)) return 知识状态::读取漂移;
+        ++预期;
+    }
+    return 知识状态::已完成;
+}
 知识状态 复核结构词准备已加锁(const 结构快照& 原,
     const std::vector<语言知识词端点快照>& 词, std::vector<稳定编码>& 受阻, std::string& 诊断,
-    std::vector<基础联合节点快照>* 联合 = nullptr) {
+    std::vector<基础联合节点快照>* 联合 = nullptr, bool 登记前 = false) {
     HY_EGO_TIME_FUNCTION(L"复核结构词准备已加锁");
     (void)受阻;
     结构快照 all = 原;
@@ -3964,7 +3982,7 @@ bool 读结构布尔(知识读取现场& s, 稳定编码 id, 结构键 k) {
         }
         all[p.信息.节点] = p.结构;
     }
-    const auto s = 核结构闭包(all, 联合);
+    const auto s = 登记前 && !联合 ? 核登记自有闭包(all) : 核结构闭包(all, 联合);
     if (s != 知识状态::已完成) 诊断 = "完整结构或正式词端点已漂移";
     return s;
 }
@@ -5482,16 +5500,20 @@ std::vector<新语言结构对应行> 派生集对应行(const 新语言结构�
     return 结果;
 }
 
-新语言结构概念结果 新_语言类::获取结构概念(稳定编码 id) const {
+static 新语言结构概念结果 读取单项结构概念(稳定编码 id, bool 登记前) {
     HY_EGO_TIME_FUNCTION(L"获取结构概念");
     新语言结构概念结果 r; if (!有效(id)) return r;
     std::lock_guard lock(新语言互斥); r.状态 = 知识模式状态已加锁();
     if (r.状态 != 知识状态::已完成) return r;
     知识读取现场 s; auto info = 读结构概念(s, id, r.受阻节点组);
     r.状态 = s.状态;
-    if (r.状态 == 知识状态::已完成) r.状态 = 核结构闭包(s.结构组, &r.完整保护);
+    if (r.状态 == 知识状态::已完成)
+        r.状态 = 登记前 ? 核登记自有闭包(s.结构组) : 核结构闭包(s.结构组, &r.完整保护);
     if (r.状态 == 知识状态::已完成) r.信息 = std::move(info);
     return r;
+}
+新语言结构概念结果 新_语言类::获取结构概念(稳定编码 id) const {
+    return 读取单项结构概念(id, false);
 }
 新语言结构概念列表结果 新_语言类::枚举全部结构概念() const {
     新语言结构概念列表结果 r;
@@ -6103,7 +6125,7 @@ namespace {
     新语言表达模式结果 r;
     if (!有效(lang) || !有效(conceptId) || !结构非空UTF8(version)) return r;
     if(!规范模式含义映射(d))return r;
-    const auto conceptRead = 获取结构概念(conceptId);
+    const auto conceptRead = 读取单项结构概念(conceptId, true);
     if (conceptRead.状态 != 知识状态::已完成 || !conceptRead.信息) {
         r.状态 = conceptRead.状态; r.受阻节点组 = conceptRead.受阻节点组; return r;
     }
@@ -6135,7 +6157,7 @@ namespace {
             lock.lock();
             r.状态 = 知识模式状态已加锁();
             if (r.状态 != 知识状态::已完成) return r;
-            r.状态 = 复核结构词准备已加锁(s.结构组,words,r.受阻节点组,diag);
+            r.状态 = 复核结构词准备已加锁(s.结构组,words,r.受阻节点组,diag,nullptr,true);
             if (r.状态 != 知识状态::已完成) return r;
         }
         const auto n = 形成表达模式节点(lang, conceptId, d, version, refs);
@@ -6148,7 +6170,7 @@ namespace {
             if (old.定义 != d || old.固定词条节点组 != refs || !模式字段与声明相同(s, *match, n)) {
                 r.状态 = 知识状态::输入拒绝; return r;
             }
-            r.状态 = 复核结构词准备已加锁(s.结构组, words, r.受阻节点组, diag);
+            r.状态 = 复核结构词准备已加锁(s.结构组, words, r.受阻节点组, diag, nullptr, true);
             if (r.状态 != 知识状态::已完成) return r;
             id = *match; r.发布种类 = 新语言知识发布种类::已复用;
         } else {

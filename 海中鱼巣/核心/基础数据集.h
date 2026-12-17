@@ -400,6 +400,10 @@ public:
     基础节点结构结果 查询完整节点结构(稳定编码 节点) const noexcept;
     基础引用节点结构结果 查询字段引用节点结构(
         稳定编码 目标节点, 稳定编码 字段节点) const noexcept;
+    // 仅返回一次共享读下的节点和自有字段副本，不能据此判断入向引用或外部关系。
+    // 成功按编码升序逐项返回，缺节点保留请求编码和空值；批失败清空结果。
+    基础结构操作状态 查询节点组自有结构(const std::vector<稳定编码>& 节点组,
+        std::vector<std::pair<稳定编码, std::optional<基础节点结构>>>& 结果) const noexcept;
     基础联合节点查询结果 查询节点组完整结构(
         const std::vector<稳定编码>& 节点组) const noexcept;
     基础字段组合变化结果 原子比较变更字段组(
@@ -463,6 +467,8 @@ private:
         std::optional<基础外部关系类型> 类型, std::vector<基础外部关系>& 结果) const;
     void 核验字段索引已加锁(const 基础字段关系& 字段) const;
     void 删除字段已加锁(const 基础字段关系& 字段) noexcept;
+    template<class 项>
+    基础结构操作状态 读取节点组已加锁(const std::vector<稳定编码>& 节点组, std::vector<项>& 结果) const;
     void 读取节点字段已加锁(稳定编码 节点, std::vector<基础字段关系>& 结果) const;
     基础联合节点快照 读取联合快照已加锁(稳定编码 节点) const;
     基础互引节点操作状态 复核联合预期已加锁(

@@ -12,6 +12,9 @@
 #include "../线程/新_自我线程类.h"
 
 #include <algorithm>
+#include <atomic>
+#include <chrono>
+#include <thread>
 #include <array>
 #include <cstdio>
 #include <optional>
@@ -558,6 +561,116 @@ bool 验证语言登记依赖() {
         "atomic append rejects changed definition");
 }
 
+bool 验证节点组自有结构() {
+    using 状态 = 基础结构操作状态;
+    using 批次 = std::vector<std::pair<稳定编码, std::optional<基础节点结构>>>;
+    基础数据集 数据;
+    const auto 键 = 数据.新建节点(), 甲 = 数据.新建节点(), 乙 = 数据.新建节点();
+    const auto 空 = 数据.新建节点(), 缺 = 数据.新建节点();
+    const auto 首项 = 数据.添加字段值(甲, 键, 基础值{std::int64_t{1}});
+    if (!核验(有效(首项) && 数据.删除节点(缺) && 有效(数据.添加字段节点(甲, 键, 乙))
+        && 有效(数据.添加关系(乙, 空, 基础外部关系类型::父子, 0)), "own batch setup")) return false;
+    for (std::int64_t i = 0; i < 20; ++i)
+        if (!有效(数据.添加字段值(甲, 键, 基础值{std::vector<std::int64_t>{i, i}}))) return false;
+    const std::vector<稳定编码> 请求{缺, 空, 乙, 甲};
+    批次 批;
+    const auto 核同 = [&](const 基础联合节点查询结果& 全) {
+        if (全.状态 != 状态::已完成 || 全.节点组.size() != 批.size()) return false;
+        for (std::size_t i = 0; i < 批.size(); ++i) {
+            const auto& 项 = 全.节点组[i];
+            const auto& [编码, 自有] = 批[i];
+            if (项.查询节点 != 编码 || 项.快照.has_value() != 自有.has_value()) return false;
+            if (自有 && (自有->节点 != 项.快照->结构.节点 || 自有->字段组 != 项.快照->结构.字段组)) return false;
+        }
+        return true;
+    };
+    const auto 原 = 数据.查询节点组完整结构(请求);
+    if (!核验(数据.查询节点组自有结构(请求, 批) == 状态::已完成 && 核同(原)
+        && 批.size() == 4 && 批[0].first == 甲 && 批[0].second && 批[0].second->字段组.size() == 22
+        && 批[1].second && 批[1].second->字段组.empty() && 批[2].second && !批[3].second
+        && 原.节点组[1].快照->入向字段组.size() == 1 && 原.节点组[1].快照->出向外部关系组.size() == 1
+        && 原.节点组[2].快照->入向外部关系组.size() == 1, "own batch ordered projection and absence")) return false;
+    const auto 前批 = 批;
+    if (!核验(数据.修改字段值(首项, 基础值{std::int64_t{2}})
+        && 数据.查询节点组自有结构(请求, 批) == 状态::已完成 && !核同(原)
+        && 核同(数据.查询节点组完整结构(请求)) && 前批[0].second->字段组 == 原.节点组[0].快照->结构.字段组
+        && 数据.删除字段(首项) && 数据.查询节点组自有结构(请求, 批) == 状态::已完成
+        && 批[0].second && 批[0].second->字段组.size() == 21, "own batch changes and deletion")) return false;
+    for (const auto& 非法 : std::vector<std::vector<稳定编码>>{{}, {乙, {}}, {乙, 甲, 乙}}) {
+        批 = 前批;
+        const auto 全 = 数据.查询节点组完整结构(非法);
+        if (!核验(数据.查询节点组自有结构(非法, 批) == 状态::入口拒绝 && 批.empty()
+            && 全.状态 == 状态::入口拒绝 && 全.节点组.empty(), "own batch invalid input")) return false;
+    }
+
+    const auto 左 = 数据.新建节点(), 右 = 数据.新建节点();
+    const auto 左值 = 数据.添加字段值(左, 键, 基础值{std::int64_t{0}});
+    const auto 右值 = 数据.添加字段值(右, 键, 基础值{std::int64_t{0}});
+    if (!有效(左值) || !有效(右值)) return false;
+    std::atomic<bool> 就绪{false}, 结束{false}, 写成功{true};
+    std::jthread 写者([&] {
+        就绪.wait(false);
+        for (std::int64_t i = 1; i <= 64; ++i) {
+            auto 全 = 数据.查询节点组完整结构({左, 右});
+            if (全.状态 != 状态::已完成 || 全.节点组.size() != 2 || !全.节点组[0].快照 || !全.节点组[1].快照) {
+                写成功 = false; break;
+            }
+            基础字段组合变化请求 变更;
+            for (auto& 项 : 全.节点组) 变更.预期节点组.push_back(std::move(*项.快照));
+            变更.替换字段组 = {{左值, 基础值{i}}, {右值, 基础值{i}}};
+            if (数据.原子比较变更字段组(变更).状态 != 基础字段组合变化状态::已完成) {
+                写成功 = false; break;
+            }
+        }
+        结束 = true;
+    });
+    就绪 = true;
+    就绪.notify_one();
+    std::size_t 读取次数 = 0;
+    do {
+        if (数据.查询节点组自有结构({右, 左}, 批) != 状态::已完成 || 批.size() != 2
+            || !批[0].second || !批[1].second || 批[0].second->字段组.size() != 1
+            || 批[1].second->字段组.size() != 1 || 批[0].second->字段组.front().内容 != 批[1].second->字段组.front().内容)
+            return 核验(false, "own batch shared view");
+        ++读取次数;
+        std::this_thread::yield();
+    } while (!结束);
+    写者.join();
+    if (!核验(写成功 && 数据.查询节点组自有结构({左, 右}, 批) == 状态::已完成 && 批.size() == 2
+        && 批[0].second && !批[0].second->字段组.empty()
+        && 批[0].second->字段组.front().内容 == 基础字段内容{基础值{std::int64_t{64}}}, "own batch shared view")) return false;
+    std::printf("reads=%zu writes=64\n", 读取次数);
+
+    // 用相同请求逐次比较值副本。计时不包含造数、结果判等和输出。
+    using 时钟 = std::chrono::steady_clock;
+    for (const int 新增 : {0, 512}) {
+        for (int i = 0; i < 新增; ++i)
+            if (!有效(数据.添加字段节点(数据.新建节点(), 键, 乙))) return false;
+        时钟::duration 联合耗时{}, 自有耗时{};
+        for (int i = 0; i < 128; ++i) {
+            基础联合节点查询结果 全;
+            状态 读 = 状态::入口拒绝;
+            批.clear();
+            const auto 联合读 = [&] {
+                const auto 起 = 时钟::now();
+                全 = 数据.查询节点组完整结构(请求);
+                联合耗时 += 时钟::now() - 起;
+            };
+            const auto 自有读 = [&] {
+                const auto 起 = 时钟::now();
+                读 = 数据.查询节点组自有结构(请求, 批);
+                自有耗时 += 时钟::now() - 起;
+            };
+            if (i % 2) { 联合读(); 自有读(); } else { 自有读(); 联合读(); }
+            if (读 != 状态::已完成 || !核同(全)) return 核验(false, "own batch paired");
+        }
+        std::printf("incoming=%d pairs=128 full_us=%.3f own_us=%.3f\n", 新增 + 1,
+            std::chrono::duration<double, std::micro>(联合耗时).count(),
+            std::chrono::duration<double, std::micro>(自有耗时).count());
+    }
+    return 核验(true, "own batch paired");
+}
+
 bool 验证内存组合发表() {
     using P = 基础组合发表状态;
     using A = 基础结构操作状态;
@@ -796,6 +909,7 @@ bool 运行当前内存结构工程验证(std::string_view 用例) noexcept {
         constexpr std::string_view 语言前缀="relation-innate-pattern-call-language:";
         const bool 成功 = 用例.starts_with(语言前缀) ? 验证先天句型定向语言调用(用例.substr(语言前缀.size()))
             : 用例.starts_with(定向前缀) ? 验证先天句型定向基础调用(用例.substr(定向前缀.size()))
+            : 用例 == "owned-fields" ? 验证节点组自有结构()
             : 用例 == "language-registration" ? 验证语言登记依赖()
             : 用例 == "reference" ? 验证内存指代引用()
             : 用例 == "task-candidate" ? 验证内存真实任务候选()

@@ -2054,6 +2054,60 @@ namespace {
     }
 }
 
+template<class 项>
+基础结构操作状态 基础数据集::读取节点组已加锁(
+    const std::vector<稳定编码>& 节点组, std::vector<项>& 结果) const {
+    using 状态 = 基础结构操作状态;
+    if (节点组.empty()) return 状态::入口拒绝;
+    std::vector<稳定编码> 排序副本;
+    if (!std::is_sorted(节点组.begin(), 节点组.end())) {
+        排序副本 = 节点组;
+        std::sort(排序副本.begin(), 排序副本.end());
+    }
+    const auto& 身份 = 排序副本.empty() ? 节点组 : 排序副本;
+    if (!有效(身份.front()) || std::adjacent_find(身份.begin(), 身份.end()) != 身份.end())
+        return 状态::入口拒绝;
+    结果.reserve(身份.size());
+    for (const auto 节点 : 身份) {
+        const auto 位置 = 节点_.find(节点.值);
+        if (位置 == 节点_.end()) {
+            if (节点被引用(节点)) return 状态::内部不一致;
+            结果.push_back({节点, std::nullopt});
+        } else if constexpr (std::is_same_v<项, 基础联合节点读取项>) {
+            结果.push_back({节点, 读取联合快照已加锁(节点)});
+        } else {
+            基础节点结构 结构{位置->second, {}};
+            读取节点字段已加锁(节点, 结构.字段组);
+            结果.emplace_back(节点, std::move(结构));
+        }
+    }
+    return 状态::已完成;
+}
+
+基础结构操作状态 基础数据集::查询节点组自有结构(const std::vector<稳定编码>& 节点组,
+    std::vector<std::pair<稳定编码, std::optional<基础节点结构>>>& 结果) const noexcept {
+    using 状态 = 基础结构操作状态;
+    结果.clear();
+    try {
+        std::vector<std::pair<稳定编码, std::optional<基础节点结构>>> 本批;
+        {
+            std::shared_lock 锁(互斥_);
+            const auto 读取 = 读取节点组已加锁(节点组, 本批);
+            if (读取 != 状态::已完成) return 读取;
+        }
+        结果.swap(本批);
+        return 状态::已完成;
+    } catch (const std::bad_alloc&) { return 状态::资源失败;
+    } catch (const std::length_error&) { return 状态::资源失败;
+    } catch (const std::exception& 异常) {
+        工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"查询节点组自有结构",
+            L"节点及自有字段读取异常。", 异常.what());
+    } catch (...) {
+        工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"查询节点组自有结构",
+            L"节点及自有字段读取未知异常。");
+    }
+}
+
 基础联合节点查询结果 基础数据集::查询节点组完整结构(
     const std::vector<稳定编码>& 节点组) const noexcept {
     HY_EGO_TIME_FUNCTION(L"查询节点组完整结构");
@@ -2063,25 +2117,9 @@ namespace {
 #ifdef HY_EGO_DEBUG_LOG_FUNCTION_TIMING
         本次函数计时.已取锁();
 #endif
-        if (节点组.empty()) return {状态::入口拒绝, {}};
-        // 名称和特征保护通常已按编码排好。仍在取材前拒绝无效或重复身份。
-        std::vector<稳定编码> 排序副本;
-        if (!std::is_sorted(节点组.begin(), 节点组.end())) {
-            排序副本 = 节点组;
-            std::sort(排序副本.begin(), 排序副本.end());
-        }
-        const auto& 身份 = 排序副本.empty() ? 节点组 : 排序副本;
-        if (!有效(身份.front()) || std::adjacent_find(身份.begin(), 身份.end()) != 身份.end())
-            return {状态::入口拒绝, {}};
-        基础联合节点查询结果 结果{状态::已完成, {}};
-        结果.节点组.reserve(身份.size());
-        for (const auto 节点 : 身份) {
-            if (节点存在(节点)) 结果.节点组.push_back({节点,读取联合快照已加锁(节点)});
-            else {
-                if(节点被引用(节点))return {状态::内部不一致,{}};
-                结果.节点组.push_back({节点,std::nullopt});
-            }
-        }
+        基础联合节点查询结果 结果;
+        结果.状态 = 读取节点组已加锁(节点组, 结果.节点组);
+        if (结果.状态 != 状态::已完成) 结果.节点组.clear();
         return 结果;
     } catch (const std::bad_alloc&) { return {状态::资源失败, {}};
     } catch (const std::length_error&) { return {状态::资源失败, {}};
