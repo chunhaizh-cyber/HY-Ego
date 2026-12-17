@@ -374,6 +374,31 @@ std::optional<新筹办来源行动请求候选> 读取唯一筹办来源行动�
     return 唯一候选;
 }
 
+bool 核服务查找结论(const 新任务筹办处理结果& b,const 新任务候选方法材料& c) {
+    const auto& w=b.原工作;
+    const auto& 因果=b.因果子需求提议;
+    if (!w.工作编号 || !w.筹办排除.空() || !b.工作结果 || b.工作结果->原请求!=w
+        || c.需求目标.引用内容定位 || c.需求目标.新增成员来源见证 || c.任务节点!=w.任务节点
+        || !c.查询完整 || c.查询状态!=新方法操作状态::已找到 || !有效(c.节点) || !有效(c.需求节点)
+        || !因果 || 因果->状态!=新任务因果子需求提议状态::无路径 || 因果->路径选择未确定
+        || !因果->子需求项组.empty() || !因果->继续推进任务组.empty() || !因果->能力缺口组.empty()
+        || !因果->未满足关系组.empty() || !因果->来源前驱前端组.empty()) return false;
+    if (b.状态==新任务筹办处理状态::完整无候选并进入等待) {
+        const auto& r=b.工作结果->方法召回;
+        if (w.种类!=新任务工作种类::查找方法 || !c.候选方法节点组.empty()
+            || b.工作结果->状态!=新任务工作处理状态::已发布完整无候选
+            || !r || r->状态!=新任务治理方法召回状态::已发布完整无候选 || r->任务节点!=c.任务节点
+            || r->需求节点!=c.需求节点 || !r->发布已尝试 || r->候选材料节点!=c.节点
+            || !r->方法查询 || r->方法查询->状态!=新方法操作状态::已找到 || !r->方法查询->方法节点组.empty()
+            || !r->发布结果 || r->发布结果->材料节点!=c.节点 || !b.独立消费
+            || b.独立消费->状态!=新任务治理候选消费状态::已进入等待条件
+            || b.独立消费->读回.状态!=新任务治理候选读回状态::已读回完整无候选
+            || b.独立消费->读回.材料!=c) return false;
+        return true;
+    }
+    return false;
+}
+
 bool 新任务筹办反馈定位::完整() const noexcept {
     return 有效(任务节点)
         && 原工作.工作编号 != 0
@@ -499,6 +524,8 @@ struct 新_任务管理线程类::实现 final {
         稳定编码 任务;
         std::chrono::steady_clock::time_point 可推进时点;
         std::optional<稳定编码> 输出窗{};
+        std::optional<新服务反馈工作> 告知{};
+        std::uint64_t 在途号{};
     };
     std::vector<表达任务事件> 待推进表达任务;
     struct 消息项 final {
@@ -616,7 +643,8 @@ struct 新_任务管理线程类::实现 final {
                 ||std::any_of(最终工作组.begin(),最终工作组.end(),[&](const auto& 项){
                     return 项.second.提交中&&项.second.工作.请求.任务节点==请求.任务节点;
                 }))return {新任务工作接收状态::任务已占用,{}};
-            if((请求.种类==新任务工作种类::筹办前置语言输入||请求.种类==新任务工作种类::筹办来话模式段)
+            if((请求.种类==新任务工作种类::筹办前置语言输入||请求.种类==新任务工作种类::筹办来话模式段
+                || (请求.服务反馈 && !请求.服务反馈->执行))
                 &&(任务有执行保护已加锁(请求.任务节点.值)||待反馈任务.contains(请求.任务节点.值)
                     ||等待复核占用.contains(请求.任务节点.值)
                     ||有服务结算来源待处理已加锁(请求.任务节点.值)))
@@ -4113,7 +4141,77 @@ struct 新_任务管理线程类::实现 final {
         if(通知)通知(请求.工作编号);
     }
 
+    void 核收服务反馈(const 工作占用& 占用) {
+        using S=新服务反馈状态;
+        const auto& w=占用.请求;
+        const auto& q=*w.服务反馈;
+        const auto& r=占用.结果.get();
+        if (r.原请求!=w || (r.状态!=新任务工作处理状态::停止取消
+            && (r.状态!=新任务工作处理状态::服务反馈已返回 || !r.告知回执)))
+            throw std::logic_error("notice work receipt inconsistent");
+        const auto 状态=r.状态==新任务工作处理状态::停止取消 ? S::已停止 : r.告知回执->状态;
+        if (状态==S::依据齐备) throw std::logic_error("notice evidence is not a work result");
+        if (状态==S::已发表) {
+            const auto E=r.告知回执->表达需求;
+            if (q.执行 || !有效(E)) throw std::logic_error("missing notice identity");
+            if (!停止源.stop_requested()) {
+                const auto t=任务服务->建立或取得表达任务(E);
+                using O=新任务操作状态;
+                if (t.状态==O::资源失败 || t.状态==O::预期已变化) throw std::bad_alloc{};
+                if ((t.状态!=O::已建立 && t.状态!=O::已复用) || !t.任务节点
+                    || 任务服务->查询表达需求任务(E)!=t.任务节点)
+                    throw std::logic_error("notice expression task unavailable");
+                const auto te=任务服务->获取任务(*t.任务节点);
+                if (!te || te->表达需求节点!=E) throw std::logic_error("notice expression linkage inconsistent");
+                if (te->当前状态!=新任务状态::已完成 && !排队表达任务推进(*t.任务节点)
+                    && !停止源.stop_requested()) throw std::bad_alloc{};
+            }
+        } else if (状态==S::已提交) {
+            const auto& o=r.告知回执->提交;
+            if (!q.执行 || !o || r.告知回执->表达需求!=o->表达需求 || o->表达需求!=q.执行->表达需求 || o->窗口!=q.执行->窗口
+                || !有效(o->输出消息) || !o->提交序号) throw std::logic_error("notice delivery mismatch");
+            const auto x=任务服务->获取执行实例(q.执行->执行实例);
+            if (!x || x->任务节点!=w.任务节点 || x->表达需求节点!=o->表达需求
+                || x->表达窗口节点!=o->窗口) throw std::logic_error("notice execution mismatch");
+        }
+        const auto ack=工作线程->确认结果已接收(w.工作编号,w.任务节点);
+        if (ack!=新任务工作操作状态::已完成) throw std::logic_error("notice ack failed");
+        {
+            std::lock_guard 锁(互斥);
+            std::erase_if(活动工作,[&](const auto& i){return i.请求==w;});
+            const auto i=std::ranges::find(待推进表达任务,w.工作编号,&表达任务事件::在途号);
+            if (i!=待推进表达任务.end()) {
+                i->在途号=0;
+                if (i->告知!=q) i->可推进时点={};
+                else if (状态==S::已提交) {
+                    // 进入普通输出复核，覆盖在途期间已送达的提示，不能再次执行。
+                    i->告知.reset();
+                    i->可推进时点={};
+                } else if (状态==S::暂缺)
+                    i->可推进时点=std::chrono::steady_clock::now()+等待时长(配置.资源重试间隔毫秒);
+                else 待推进表达任务.erase(i);
+            }
+            变化.notify_all();
+        }
+        if (状态==S::已发表 || 状态==S::已提交) try {
+            (void)记录运行日志(L"任务管理",L"服务反馈核收",L"原T="+std::to_wstring(q.授权.任务.值)
+                +L" 原W="+std::to_wstring(q.授权.原工作号)+L" C="+std::to_wstring(q.授权.材料.值)
+                +L" S="+std::to_wstring(q.授权.服务需求.值)+L" H="+std::to_wstring(q.授权.缺失方法头.值)+L" D="+std::to_wstring(q.授权.原需求.值)
+                +L" W="+std::to_wstring(w.工作编号)+L" T="+std::to_wstring(w.任务节点.值)
+                +L" E="+std::to_wstring(r.告知回执->表达需求.值)+L" 输出="
+                +std::to_wstring(r.告知回执->提交 ? r.告知回执->提交->输出消息.值 : 0)
+                +L" 序号="+std::to_wstring(r.告知回执->提交 ? r.告知回执->提交->提交序号 : 0));
+        } catch (...) { /* 已核收，观察不参与裁决。 */ }
+    }
+
     void 处理已完成工作(const 工作占用& 占用) noexcept {
+        if (占用.请求.服务反馈) {
+            try { 核收服务反馈(占用); }
+            catch (const std::bad_alloc&) { 延后工作消费(); }
+            catch (const std::exception& e) { 报告工程停止(e.what()); }
+            catch (...) { 报告工程停止("服务反馈核收异常"); }
+            return;
+        }
 #ifdef HY_EGO_DEBUG_LOG_LEARNING_HANDOFF
         日志系统内部::学习交接计时::定位 计时定位(占用.请求.种类 == 新任务工作种类::检查条件 ? 占用.请求.工作编号 : 0, 占用.请求.任务节点.值);
         日志系统内部::学习交接计时::记(L"管理接手");
@@ -5380,7 +5478,7 @@ struct 新_任务管理线程类::实现 final {
     auto 查找已到期表达任务事件已加锁() {
         const auto 此刻 = std::chrono::steady_clock::now();
         return std::ranges::find_if(待推进表达任务,[此刻](const 表达任务事件& 事件) {
-            return 事件.可推进时点 <= 此刻;
+            return !事件.在途号 && 事件.可推进时点 <= 此刻;
         });
     }
 
@@ -5457,6 +5555,7 @@ struct 新_任务管理线程类::实现 final {
 
     void 推进一个表达任务事件() noexcept {
         稳定编码 T{};
+        新任务工作请求 w;
         try {
             {
                 std::lock_guard 锁(互斥);
@@ -5464,7 +5563,29 @@ struct 新_任务管理线程类::实现 final {
                 const auto 事件 = 查找已到期表达任务事件已加锁();
                 if (事件 == 待推进表达任务.end()) return;
                 T = 事件->任务;
+                if (事件->告知) {
+                    if (!下一工作编号 || 下一工作编号==(std::numeric_limits<std::uint64_t>::max)())
+                        throw std::overflow_error("notice work id exhausted");
+                    w.工作编号=事件->在途号=下一工作编号++;
+                    w.种类=新任务工作种类::办理服务反馈;
+                    w.任务节点=T;
+                    w.服务反馈=事件->告知;
+                }
                 事件->可推进时点 = (std::chrono::steady_clock::time_point::max)();
+            }
+            if (w.服务反馈) {
+                const auto 接收=提交普通工作(w);
+                using A=新任务工作接收状态;
+                if (接收.状态==A::已接收 || 接收.状态==A::精确重复) return;
+                if (接收.状态!=A::任务已占用 && 接收.状态!=A::邮箱已满 && 接收.状态!=A::资源失败
+                    && 接收.状态!=A::已停止接收) throw std::logic_error("notice work rejected");
+                std::lock_guard 锁(互斥);
+                const auto i=std::ranges::find(待推进表达任务,w.工作编号,&表达任务事件::在途号);
+                if (i!=待推进表达任务.end()) {
+                    i->在途号=0;
+                    i->可推进时点=std::chrono::steady_clock::now()+等待时长(配置.资源重试间隔毫秒);
+                }
+                return;
             }
             // 先登记冻结窗，再由原推进回调重读输出。回调中到达的变化合并到同一事件。
             if (外设窗口读取) {
@@ -6029,6 +6150,21 @@ void 新_任务管理线程类::绑定外设窗口读取(
     } catch (...) {
         工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"提交外设变化通知", L"外设变化接纳失败");
     }
+}
+
+bool 新_任务管理线程类::装配服务反馈(新服务反馈端口 端口) {
+    return 实现_ && 实现_->工作线程 && 实现_->工作线程->装配服务反馈(std::move(端口));
+}
+
+bool 新_任务管理线程类::提交服务反馈执行(const 新服务反馈工作& q) {
+    if (!实现_ || !q.执行) return false;
+    std::lock_guard 锁(实现_->互斥);
+    const auto i=std::ranges::find(实现_->待推进表达任务,q.执行->表达任务,&实现::表达任务事件::任务);
+    if (i==实现_->待推进表达任务.end() || 实现_->停止 || i->在途号 || (i->告知 && i->告知!=q)) return false;
+    i->告知=q;
+    i->可推进时点={};
+    实现_->变化.notify_all();
+    return true;
 }
 
 bool 新_任务管理线程类::装配表达任务推进(
@@ -6722,6 +6858,7 @@ void 新_任务管理线程类::解除自我筹办反馈(const void* 所有者) 
     if (std::holds_alternative<新任务因果读取取消>(读取)) throw 新任务因果读取取消{};
     const auto& 等待任务 = std::get<std::optional<新任务信息>>(读取);
     if (!等待任务) return 新自我筹办裁决接收状态::资源失败;
+    const auto 告知候选=裁决.服务反馈 ? 任务服务->获取当前候选方法材料(等待任务->节点) : std::nullopt;
     检查因果提交停止(停止);
     const auto 任务值 = 裁决.定位.任务节点.值;
     auto 锁 = 获取因果提交锁(互斥, 停止);
@@ -6746,6 +6883,16 @@ void 新_任务管理线程类::解除自我筹办反馈(const void* 所有者) 
     记录.裁决 = 裁决;
     记录.已完成接收 = true;
     const bool 登记等待 = 学习筹办安全状态(等待任务->当前状态);
+    if (裁决.服务反馈) {
+        if (!登记等待 || !告知候选 || 裁决.状态!=新自我筹办裁决状态::当前无可用方法
+            || 等待任务->当前候选方法材料节点!=裁决.服务反馈->材料
+            || 等待任务->需求节点!=裁决.服务反馈->服务需求
+            || 裁决.服务反馈->任务!=等待任务->节点 || 裁决.服务反馈->原工作号!=当前->second.原工作.工作编号
+            || !有效(裁决.服务反馈->缺失方法头) || !有效(裁决.服务反馈->原需求)
+            || !核服务查找结论(当前->second,*告知候选))
+            return 新自我筹办裁决接收状态::定位已变化;
+        待推进表达任务.reserve(待推进表达任务.size()+1);
+    }
     const bool 条件筹办变化需复核 = 登记等待
         && 等待任务->当前状态 != 新任务状态::待查找方法
         && 裁决.状态 == 新自我筹办裁决状态::任务状态变化
@@ -6821,6 +6968,15 @@ void 新_任务管理线程类::解除自我筹办反馈(const void* 所有者) 
     if (条件筹办变化需复核 || 附有材料依赖的条件等待)
         等待目标复核.insert(任务值);
     最近自我筹办裁决.emplace(任务值, std::move(记录));
+    if (裁决.服务反馈) {
+        const auto t=裁决.定位.任务节点;
+        const auto i=std::ranges::find(待推进表达任务,t,&表达任务事件::任务);
+        if (i==待推进表达任务.end()) 待推进表达任务.push_back({t,{},{},新服务反馈工作{*裁决.服务反馈,{}}});
+        else {
+            i->告知=新服务反馈工作{*裁决.服务反馈,{}};
+            i->可推进时点={};
+        }
+    }
     最近任务后继决议.erase(任务值);
     待反馈任务.erase(任务值);
     变化.notify_all();

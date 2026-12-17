@@ -7,6 +7,9 @@
 
 namespace 海中鱼巣 {
 struct 新任务因果子需求提议;
+class 新_任务管理线程类;
+struct 新服务反馈回执;
+struct 新服务反馈授权;
 class 新_世界树类; class 新_外设世界树类; class 新_方法类;
 class 新_需求类; class 新_存在类; class 新_特征类; class 新_动态类;
 class 概念_存在类; class 概念_特征类;
@@ -21,7 +24,9 @@ public:
     字段询问本能运行服务(新_世界树类&,新_外设世界树类&,新_方法类&,
         新_需求类&,新_存在类&,新_特征类&,新_动态类&,
         概念_存在类&,概念_特征类&,新_语言类&,新_自然语言世界树类&,
-        std::shared_ptr<const 新字段询问语言接口>, 新_任务类* 表达任务所有者=nullptr) noexcept;
+        std::shared_ptr<const 新字段询问语言接口>, 新_任务类* 表达任务所有者=nullptr,
+        新_任务管理线程类* 管理=nullptr,稳定编码 完成服务={}) noexcept;
+    新服务反馈回执 准备服务反馈(const 新服务反馈授权&,std::stop_token);
     ~字段询问本能运行服务();
     bool 初始化(const 新字段询问登记配置&) noexcept;
     void 关闭() noexcept;

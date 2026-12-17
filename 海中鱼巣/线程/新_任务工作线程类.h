@@ -8,6 +8,8 @@
 
 #include "../领域/新_任务类.h"
 #include "../领域/服务值结算.本能合同.h"
+#include "../领域/字段询问.数据.h"
+#include <stop_token>
 #include "../领域/新_本能函数集.h"
 
 namespace 海中鱼巣 {
@@ -45,7 +47,8 @@ enum class 新任务工作种类 : std::uint8_t {
     执行任务贡献治理 = 8,
     筹办前置语言输入 = 9,
     续接本能执行 = 10,
-    筹办来话模式段 = 11
+    筹办来话模式段 = 11,
+    办理服务反馈 = 12
 };
 
 struct 新任务结果检测请求 final {
@@ -70,6 +73,29 @@ struct 新任务结果检测结果 final {
     std::optional<新任务治理结果获取结果> 结果获取;
 };
 
+struct 新服务反馈授权 final {
+    稳定编码 任务, 服务需求, 原需求, 材料;
+    std::uint64_t 原工作号{};
+    稳定编码 缺失方法头{};
+    friend bool operator==(const 新服务反馈授权&,const 新服务反馈授权&)=default;
+};
+struct 新服务反馈执行 final {
+    稳定编码 表达需求, 表达任务, 执行实例, 方法, 窗口;
+    friend bool operator==(const 新服务反馈执行&,const 新服务反馈执行&)=default;
+};
+struct 新服务反馈工作 final {
+    新服务反馈授权 授权;
+    std::optional<新服务反馈执行> 执行;
+    friend bool operator==(const 新服务反馈工作&,const 新服务反馈工作&)=default;
+};
+enum class 新服务反馈状态 { 已发表, 已提交, 暂缺, 已失效, 已停止, 依据齐备 };
+struct 新服务反馈回执 final {
+    新服务反馈状态 状态;
+    稳定编码 表达需求{};
+    std::optional<新正式表达提交回执> 提交;
+};
+using 新服务反馈端口=std::function<新服务反馈回执(const 新服务反馈工作&,std::stop_token)>;
+
 struct 新任务工作请求 final {
     std::uint64_t 工作编号 = 0;
     新任务工作种类 种类 = 新任务工作种类::查找方法;
@@ -85,6 +111,7 @@ struct 新任务工作请求 final {
     新任务筹办排除集 筹办排除{};
     std::optional<新任务本能续接定位> 本能续接;
     std::optional<新任务来话模式请求> 来话模式段{};
+    std::optional<新服务反馈工作> 服务反馈{};
     friend bool operator==(const 新任务工作请求&,
         const 新任务工作请求&) = default;
 };
@@ -111,7 +138,7 @@ enum class 新任务工作处理状态 : std::uint8_t {
     // 领域入口返回运行期结构依赖未就绪（装配缺陷）：独立工程状态，由任务管理线程消费边界判定。
     结构依赖未就绪,
     本能推进已返回,
-    来话模式段已返回
+    来话模式段已返回, 服务反馈已返回
 };
 
 struct 新任务工作处理结果 final {
@@ -132,6 +159,7 @@ struct 新任务工作处理结果 final {
     std::optional<新任务前置语言输入结果> 前置语言输入;
     std::optional<新任务本能推进结果> 本能推进;
     std::optional<新任务来话模式结果> 来话模式段{};
+    std::optional<新服务反馈回执> 告知回执{};
 };
 
 enum class 新任务工作接收状态 : std::uint8_t {
@@ -171,6 +199,7 @@ public:
 
     新任务工作操作结果 启动(
         const 新任务工作运行配置& 配置, std::uint64_t 等待毫秒) noexcept;
+    bool 装配服务反馈(新服务反馈端口);
     新任务工作操作状态 绑定最终服务消费端口(
         新服务值结算确认接口& 端口) noexcept;
     新任务工作接收结果 提交工作(const 新任务工作请求& 请求) noexcept;

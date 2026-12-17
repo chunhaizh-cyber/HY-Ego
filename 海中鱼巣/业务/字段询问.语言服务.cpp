@@ -276,8 +276,10 @@ struct 原问引用 final {
 };
 std::optional<原问引用> 读同源需求(const 新外设消息信息& 消息, 稳定编码 语种,
     const 新_外设世界树类& 外设, const 新_需求类& 需求, const 新_语言类& 语言,
-    const 新_特征类& 特征) {
-    const 新接收认知来源键 键{消息.消息节点, 0, 标量长度(消息.UTF8正文), {}};
+    const 新_特征类& 特征,const 新接收认知来源键* 已采用范围=nullptr) {
+    const auto 键=已采用范围 ? *已采用范围 : 新接收认知来源键{消息.消息节点,0,标量长度(消息.UTF8正文),{}};
+    if (键.接收消息节点!=消息.消息节点 || 键.原文起点>=键.原文终点
+        || 键.原文终点>标量长度(消息.UTF8正文)) return {};
     const auto 含义 = 语言.读取接收需求含义(键);
     using H = 新语言含义采用状态;
     if (含义.状态 == H::资源失败) throw std::bad_alloc{};
@@ -546,6 +548,100 @@ bool 是需求原问模式(const 新语言结构概念定义& d,const 新语言�
     if (!std::holds_alternative<正式表达信息字段>(请求.表达对象)) return {新字段询问文字状态::范围未支持};
     return 生成需求原问(请求);
 }
+新字段询问文字结果 字段询问语言服务::生成服务结果陈述(稳定编码 E,const 正式表达需求& e,
+    std::span<const 基础联合节点快照> 来源保护) const {
+    using S=新字段询问文字状态;
+    using K=新语言知识状态;
+    using M=表达模式匹配状态;
+    using C=新语言知识角色类别;
+    const auto* x=std::get_if<正式表达外部服务结果>(&e.表达对象);
+    if (!x || !需求_ || !外设_ || 来源保护.empty() || e.表达用途!=新表达用途::陈述) return {S::范围未支持};
+    std::vector<基础联合节点快照> 保护(来源保护.begin(),来源保护.end());
+    const auto 语种=e.成文参数.语言节点;
+    const auto 取引文=[&]() -> std::optional<std::string> {
+        if (语言_.读取正式表达需求(E)!=e) return {};
+        const auto d=需求_->读取需求治理信息(x->原需求);
+        const auto m=外设_->读取消息(x->原消息);
+        if (!d || !d->完整目标 || d->信息完善阶段!=新需求信息完善阶段::已完善
+            || !d->首次接收认知来源 || !m || m->窗口节点!=e.成文参数.交互窗口
+            || m->场景节点!=e.成文参数.交互作用域 || m->来源.方向!=新外设消息方向::接收) return {};
+        const auto& k=d->首次接收认知来源->键;
+        const auto 源=读同源需求(*m,语种,*外设_,*需求_,语言_,特征_,&k);
+        if (!源 || 源->需求.完整目标!=d->完整目标 || 源->需求.节点!=x->原需求 || 源->含义.节点!=x->采用含义
+            || 源->需求.需求主体存在节点!=e.受话者.节点 || !合并保护(保护,源->保护)) return {};
+        // M 的范围是 Unicode 标量下标，不能当成 UTF-8 字节偏移。
+        const auto& 文=m->UTF8正文;
+        std::uint64_t 序=0;
+        std::size_t 起=0,止=文.size();
+        for (std::size_t i=0;i<文.size();++i) {
+            if ((static_cast<unsigned char>(文[i])&0xc0u)==0x80u) continue;
+            if (序==k.原文起点) 起=i;
+            if (序++==k.原文终点) {止=i;break;}
+        }
+        return 文.substr(起,止-起);
+    };
+    const auto 引文=取引文();
+    if (!引文) return {S::前提已变化};
+    auto 组织=组织具体表达结构(e,语言_,*需求_,存在概念_,特征概念_);
+    if (组织.状态!=新表达结构组织状态::已组织)
+        return {组织.状态==新表达结构组织状态::多规则待选 ? S::多义 : S::缺知识};
+    if (!合并保护(保护,组织.完整保护)) return {S::前提已变化};
+    const auto 读模式=[&](std::vector<正式选择模式>& 组) {
+        const auto 核=[](K k) {
+            if (k==K::额度不足 || k==K::工程未完成) throw std::bad_alloc{};
+            if (k==K::读取漂移) return false;
+            if (k!=K::已完成) throw std::logic_error("notice knowledge unavailable");
+            return true;
+        };
+        std::vector<基础联合节点快照> 全集;
+        const auto 列表=语言_.枚举全部表达模式(语种,词_,true,&全集);
+        if (!核(列表.状态) || !合并保护(保护,全集)) return false;
+        for (const auto& m:列表.信息组) {
+            const auto 结构=语言_.获取结构概念(m.结构概念节点);
+            if (!核(结构.状态)) return false;
+            if (!结构.信息) throw std::logic_error("missing statement structure");
+            const auto& d=结构.信息->定义;
+            if (d.种类!=新语言结构信息种类::任务 || d.细目!=新语言结构目的细目::陈述
+                || !d.含义网模板 || d.含义网模板->内容项组.size()!=1
+                || !std::holds_alternative<新当前无法履行服务>(d.含义网模板->内容项组[0].内容)) continue;
+            const auto 模式=语言_.获取表达模式(m.节点,词_);
+            if (!核(模式.状态)) return false;
+            if (!模式.信息 || 模式.完整保护.empty() || 结构.完整保护.empty() || 全集.empty())
+                throw std::logic_error("notice pattern has no protection");
+            if (模式.信息->结构概念节点!=m.结构概念节点 || 模式.信息->定义!=m.定义
+                || !合并保护(保护,模式.完整保护) || !合并保护(保护,结构.完整保护)) return false;
+            组.push_back({*模式.信息,d});
+        }
+        return true;
+    };
+    std::vector<正式选择模式> 组;
+    if (!读模式(组)) return {S::前提已变化};
+    if (组.empty()) return {S::缺知识};
+    const auto 出词=[&](const 新语言结构含义角色& r,const 正式成文角色材料& v)->std::optional<std::string>{
+        const auto* p=std::get_if<新表达指称>(&v);
+        if (r.参数角色!=角色::目标内容 || !p || *p!=组织.含义网.内容项组.front().角色映射[1].指称) return {};
+        return 引文;
+    };
+    const auto 独读=[&](std::string_view 正文)->正式含义文本解释结果 {
+        const auto 原句=取引文();
+        std::vector<正式选择模式> 复读;
+        if (!原句 || !读模式(复读)) return {M::前提变化};
+        const auto 角色材料=[&](const 新语言结构含义角色& r,std::optional<std::string_view> 字面,
+            std::span<const 新含义原文范围> 区间)->std::optional<正式强类型角色取材>{
+            if (r.参数角色==角色::主体 && !字面 && 区间.empty()) return 正式强类型角色取材{C::存在,e.说话者};
+            if (r.参数角色!=角色::目标内容 || !字面 || 区间.size()!=1 || *字面!=*原句) return {};
+            return 正式强类型角色取材{C::正式信息节点,新绑定指称{新指称类别::正式信息,x->原需求,x->需求范围概念}};
+        };
+        return 解释正式含义网文本(正文,取选择模式视图(复读),角色材料,{},nullptr);
+    };
+    auto 文=按正式含义模板成文并回读(组织.含义网,取选择模式视图(组),出词,独读,{});
+    if (文.状态==M::额度不足) throw std::bad_alloc{};
+    if (文.状态==M::停止 || 文.状态==M::前提变化) return {S::前提已变化};
+    if (文.状态!=M::已完成 || !文.独立回读) return {S::范围未支持};
+    return {S::已生成且唯一回读,std::move(文.正文),{文.独立回读->模式},
+        std::move(组织.含义网),组织.所用组织知识节点,std::move(保护),{}};
+}
+
 新字段询问文字结果 字段询问语言服务::生成服务需求开放询问(const 正式表达需求& 请求) const {
     if (!std::holds_alternative<正式表达服务需求内容>(请求.表达对象)) return {新字段询问文字状态::范围未支持};
     return 生成需求原问(请求);
