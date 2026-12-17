@@ -1352,6 +1352,7 @@ struct 新_任务管理线程类::实现 final {
     新_任务管理线程类::等待复核接收函数 自我等待反馈接收;
     新_任务管理线程类::贡献反馈接收函数 自我贡献反馈接收;
     std::function<void()> 自我最终工作唤醒;
+    std::function<void(std::uint64_t)> 自我来话结果就绪;
     bool 工程停止已报告 = false;
     std::uint64_t 下一工作编号 = 1;
 
@@ -4082,10 +4083,10 @@ struct 新_任务管理线程类::实现 final {
         调度待触发=true;变化.notify_all();return true;
     }
 
-    // 管理循环与独立读回都只核管理侧保存的同一份 future。
+    // 管理循环核收原 future 后通知自我线程，独立读口只取已核收槽。
     // 核父域时不占管理锁，迟到的核验不能重建已经确认的工作。
     void 核收来话结果(const 新任务工作请求& 请求,
-        const std::shared_future<新任务工作处理结果>& 结果,bool 自我轮询) {
+        const std::shared_future<新任务工作处理结果>& 结果) {
         if(!结果.valid())throw std::logic_error("missing inbound work future");
         if(结果.wait_for(std::chrono::milliseconds(0))!=std::future_status::ready)return;
         const auto& r=结果.get();
@@ -4094,18 +4095,22 @@ struct 新_任务管理线程类::实现 final {
             ||r.状态!=新任务工作处理状态::来话模式段已返回
             ||请求.任务节点!=请求.来话模式段->父任务节点)
             throw std::logic_error("inbound result identity mismatch");
-        const auto 有效父域=自我轮询 ? 任务服务->尝试核来话父域(*请求.来话模式段)
-            : std::optional<bool>{任务服务->是前置语言材料父任务(请求.任务节点)};
-        if(!有效父域.has_value())return;
-        if(!*有效父域)throw std::logic_error("invalid inbound receipt parent");
-        std::lock_guard 锁(互斥);
-        const auto i=std::find_if(活动工作.begin(),活动工作.end(),
-            [&](const auto& w){return w.请求.工作编号==请求.工作编号;});
-        if(i==活动工作.end())return;
-        if(i->请求!=请求)throw std::logic_error("inbound receipt allocation mismatch");
-        if(i->前置已读回)return;
-        i->前置已读回.emplace(r);
-        变化.notify_all();
+        if(!任务服务->是前置语言材料父任务(请求.任务节点))
+            throw std::logic_error("invalid inbound receipt parent");
+        std::function<void(std::uint64_t)> 通知;
+        {
+            std::lock_guard 锁(互斥);
+            const auto i=std::find_if(活动工作.begin(),活动工作.end(),
+                [&](const auto& w){return w.请求.工作编号==请求.工作编号;});
+            if(i==活动工作.end())return;
+            if(i->请求!=请求)throw std::logic_error("inbound receipt allocation mismatch");
+            if(i->前置已读回)return;
+            // 先取得回调，再发布槽位。分配失败仍可重试，绝不在管理锁内进入 self。
+            if(!i->来话停止移交)通知=自我来话结果就绪;
+            i->前置已读回.emplace(r);
+            变化.notify_all();
+        }
+        if(通知)通知(请求.工作编号);
     }
 
     void 处理已完成工作(const 工作占用& 占用) noexcept {
@@ -4127,7 +4132,7 @@ struct 新_任务管理线程类::实现 final {
                     std::erase_if(活动工作,[&](const auto& w){return w.请求==占用.请求;});
                     调度待触发=true;变化.notify_all();return;
                 }
-                核收来话结果(占用.请求,占用.结果,false);
+                核收来话结果(占用.请求,占用.结果);
                 return;
             }catch(const std::bad_alloc&){延后工作消费();return;}
             catch(const std::length_error&){延后工作消费();return;}
@@ -6362,9 +6367,10 @@ bool 新_任务管理线程类::使用任务服务(const 新_任务类& 任务�
     等待复核接收函数 等待接收,
     贡献反馈接收函数 贡献接收,
     std::function<void()> 最终服务工作唤醒,
+    std::function<void(std::uint64_t)> 来话结果就绪,
     const 新长期服务值结算配置& 服务结算配置) noexcept {
     if (!实现_ || !所有者 || !筹办接收 || !结果接收 || !等待接收 || !贡献接收
-        || !最终服务工作唤醒 || !服务结算配置.完整()) {
+        || !最终服务工作唤醒 || !来话结果就绪 || !服务结算配置.完整()) {
         return 新任务管理操作状态::入口拒绝;
     }
     try {
@@ -6382,6 +6388,7 @@ bool 新_任务管理线程类::使用任务服务(const 新_任务类& 任务�
         实现_->自我等待反馈接收 = std::move(等待接收);
         实现_->自我贡献反馈接收 = std::move(贡献接收);
         实现_->自我最终工作唤醒 = std::move(最终服务工作唤醒);
+        实现_->自我来话结果就绪 = std::move(来话结果就绪);
         实现_->最终消费端口 = 服务结算配置.工程诊断端口;
         实现_->标记贡献复核待触发();
         实现_->自我反馈所有者 = 所有者;
@@ -6405,6 +6412,7 @@ void 新_任务管理线程类::解除自我筹办反馈(const void* 所有者) 
         实现_->自我等待反馈接收 = {};
         实现_->自我贡献反馈接收 = {};
         实现_->自我最终工作唤醒 = {};
+        实现_->自我来话结果就绪 = {};
         实现_->自我反馈所有者 = nullptr;
         // 端口、L配置必须保留到pool join和专属最终结果收束结束。
         实现_->变化.notify_all();
@@ -7985,6 +7993,7 @@ std::optional<新任务筹办排除集> 新_任务管理线程类::读取筹办�
                 实现_->自我等待反馈接收 = {};
             实现_->自我贡献反馈接收 = {};
             实现_->自我最终工作唤醒 = {};
+            实现_->自我来话结果就绪 = {};
             实现_->自我反馈所有者 = nullptr;
         }
         std::lock_guard 所有者锁(管理所有者互斥);
@@ -8782,22 +8791,15 @@ std::optional<新任务工作处理结果> 新_任务管理线程类::读取来�
     try {
         if(!实现_||q.种类!=新任务工作种类::筹办来话模式段||!q.来话模式段)return {};
         std::optional<新任务工作处理结果> r;
-        std::shared_future<新任务工作处理结果> 待核;
-        const auto 读槽=[&](bool 可核收) {
+        {
             std::lock_guard 锁(实现_->互斥);
             const auto i=std::find_if(实现_->活动工作.begin(),实现_->活动工作.end(),[&](const auto& w){return w.请求.工作编号==q.工作编号;});
             if(i==实现_->活动工作.end()) {
-                if(实现_->停止||实现_->已完成)return;
+                if(实现_->停止||实现_->已完成)return {};
                 throw std::logic_error("accepted material work disappeared before acknowledgement");
             }
             if(i->来话停止移交||i->请求!=q)throw std::logic_error("material readback request conflict");
             r=i->前置已读回;
-            if(!r&&可核收&&!实现_->停止&&!实现_->已完成)待核=i->结果;
-        };
-        读槽(true);
-        if(待核.valid()) {
-            实现_->核收来话结果(q,待核,true);
-            读槽(false);
         }
         if(r&&(!r->来话模式段||r->原请求!=q||r->来话模式段->原请求!=*q.来话模式段
             ||r->状态!=新任务工作处理状态::来话模式段已返回||q.任务节点!=q.来话模式段->父任务节点))

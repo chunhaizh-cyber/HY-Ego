@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstddef>
 #include <cstdint>
 #include <future>
 #include <memory>
@@ -253,6 +254,13 @@ enum class 新自我消息处理状态 : std::uint8_t {
     需求不合法未承接
 };
 
+// 只保留交接信封和终结状态。不得用历史替代领域读回或恢复任务。
+struct 新自我历史消息 final {
+    新自我治理消息 原消息;
+    bool 外设接收 = false;
+    新自我消息处理状态 状态 = 新自我消息处理状态::内部错误;
+};
+
 struct 新自我消息处理结果 final {
     新自我治理消息 原消息;
     新自我消息处理状态 状态 = 新自我消息处理状态::内部错误;
@@ -445,6 +453,8 @@ public:
     新自我线程操作结果 请求停止() noexcept;
     std::stop_token 读取停止令牌() const noexcept;
     新自我线程操作结果 等待停止(std::uint64_t 等待毫秒) noexcept;
+    // 本实例按终结顺序从 0 计，越界返回空。读者只取得不可变记录。
+    std::shared_ptr<const 新自我历史消息> 读取历史消息(std::size_t 序号) const;
     新自我线程快照 读取快照() const noexcept;
     新学习工作快照 读取学习工作快照() const noexcept;
 

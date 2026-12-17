@@ -527,6 +527,7 @@ private:
         等待复核接收函数 等待接收,
         贡献反馈接收函数 贡献接收,
         std::function<void()> 最终服务工作唤醒,
+        std::function<void(std::uint64_t)> 来话结果就绪,
         const 新长期服务值结算配置& 服务结算配置) noexcept;
     新任务承接接收结果 提交外部服务需求承接(const 新任务承接消息&) noexcept;
     新任务承接接收结果 提交行动请求需求承接(const 新任务承接消息&) noexcept;

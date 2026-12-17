@@ -762,8 +762,6 @@ bool 新自我线程操作结果::成功() const noexcept {
         || 状态 == 新自我线程操作状态::无变化;
 }
 
-struct 接收认知让出最终 final {};
-
 // 仅表示业务判定。必要依据未就绪由判断结果的空判定表达。
 enum class 自我需求合法性判定 : std::uint8_t { 合法 = 1, 不合法 = 2 };
 // 发送点的承接依据：标明本次为哪一种需求向任务管理线程请求建立任务。
@@ -788,6 +786,7 @@ struct 新_自我线程类::实现 final {
     新服务值结算确认接口* 服务结算确认端口 = nullptr;
     接收需求认知服务* 接收认知 = nullptr;
     bool 接收认知待唤醒 = false;
+    std::uint64_t 来话待核工作 = 0;
     const 服务对象本能运行服务* 交互取材本能 = nullptr;
     const 新_外设世界树类* 外设世界 = nullptr;
     稳定编码 外设场景标识类型{};
@@ -964,8 +963,12 @@ struct 新_自我线程类::实现 final {
     };
     std::map<std::pair<稳定编码, 稳定编码>, 词条学习承接项> 词条材料承接组;
     struct 消息项 final {
-        bool 外设接收 = false;
-        新自我治理消息 消息;
+        // 入队前备好历史原件，终结后只保留这一份信封，不保留消息项及其 future。
+        std::shared_ptr<新自我历史消息> 原件 = std::make_shared<新自我历史消息>();
+        新自我治理消息& 消息 = 原件->原消息;
+        bool& 外设接收 = 原件->外设接收;
+        std::optional<新任务结果状态接收状态> 已通知事实;
+        bool 已处理同窗材料 = false;
         std::promise<新自我消息处理结果> 承诺;
         std::shared_future<新自我消息处理结果> 结果 = 承诺.get_future().share();
         std::chrono::steady_clock::time_point 可处理时点{};
@@ -1020,6 +1023,31 @@ struct 新_自我线程类::实现 final {
     };
     // 处理中项仍留在活动组，接收方查重与容量计算不会漏算。
     std::vector<std::shared_ptr<消息项>> 活动消息;
+    std::vector<std::shared_ptr<const 新自我历史消息>> 历史消息;
+
+    void 预留终结位置已加锁() {
+        // 每一活动项预留一个归档位置，避免已经交付结果后才申请空间。
+        const auto 上限 = 历史消息.max_size();
+        if (活动消息.size() >= 上限 - 历史消息.size())
+            throw std::length_error("self message history exhausted");
+        const auto 所需 = 历史消息.size() + 活动消息.size() + 1;
+        if (所需 > 历史消息.capacity())
+            历史消息.reserve(所需 + (std::min)(所需, 上限 - 所需));
+    }
+
+    void 接纳消息已加锁(const std::shared_ptr<消息项>& 项) {
+        预留终结位置已加锁();
+        活动消息.push_back(项);
+    }
+
+    void 终结消息已加锁(消息项& 项, 新自我消息处理结果&& 结果) {
+        if (!项.原件 || 历史消息.size() >= 历史消息.capacity())
+            throw std::logic_error("missing self message history reservation");
+        项.原件->状态 = 结果.状态;
+        项.承诺.set_value(std::move(结果));
+        历史消息.emplace_back(std::move(项.原件));
+    }
+
     std::size_t 普通消息数量已加锁() const noexcept {
         return 活动消息.size();
     }
@@ -1040,7 +1068,7 @@ struct 新_自我线程类::实现 final {
             项->消息.来源状态节点 = 待转交事实变化[已转].状态;
             项->外设接收 = 待转交事实变化[已转].外设接收;
             项->可处理时点 = std::chrono::steady_clock::now();
-            活动消息.push_back(项);
+            接纳消息已加锁(项);
             ++已转;
         }
         待转交事实变化.erase(待转交事实变化.begin(), 待转交事实变化.begin() + static_cast<std::ptrdiff_t>(已转));
@@ -1223,7 +1251,7 @@ struct 新_自我线程类::实现 final {
         项->消息.类型 = 新自我消息类型::需求承接;
         项->消息.需求节点 = D;
         项->可处理时点 = std::chrono::steady_clock::now();
-        活动消息.push_back(项);
+        接纳消息已加锁(项);
         状态变化.notify_all();
     }
 
@@ -2463,7 +2491,7 @@ struct 新_自我线程类::实现 final {
             项->消息.类型 = 新自我消息类型::等待任务复核;
             项->消息.等待复核 = 定位;
             项->可处理时点 = std::chrono::steady_clock::now();
-            活动消息.push_back(项);
+            接纳消息已加锁(项);
             状态变化.notify_all();
             return 新任务等待复核反馈接收状态::已接收;
         } catch (const std::bad_alloc&) { return 新任务等待复核反馈接收状态::资源失败; }
@@ -2619,8 +2647,7 @@ struct 新_自我线程类::实现 final {
         return 出口(__LINE__);
     }
 
-    struct 来话交接;
-    std::optional<新自我消息处理结果> 处理等待复核(消息项& 项, 来话交接& 来话) noexcept {
+    std::optional<新自我消息处理结果> 处理等待复核(消息项& 项) noexcept {
         新自我消息处理结果 结果;
         结果.原消息 = 项.消息;
         结果.状态 = 新自我消息处理状态::等待复核需核查;
@@ -2644,7 +2671,6 @@ struct 新_自我线程类::实现 final {
                 *项.消息.等待复核, 新自我等待复核状态::需核查, {}};
         }
         结果.等待复核决议 = 项.等待决议;
-        检查点核收来话(来话);
         const auto 接收 = 任务管理->提交等待复核决议(*项.等待决议);
         结果.等待复核接收状态 = 接收;
         if (接收 == 新自我等待复核接收状态::筹办材料已变化) {
@@ -2695,7 +2721,7 @@ struct 新_自我线程类::实现 final {
             项->消息.类型 = 新自我消息类型::任务筹办反馈;
             项->消息.筹办反馈 = 定位;
             项->可处理时点 = std::chrono::steady_clock::now();
-            活动消息.push_back(项);
+            接纳消息已加锁(项);
 #ifdef HY_EGO_DEBUG_LOG_LEARNING_HANDOFF
             入队点.取(L"自我入队");
 #endif
@@ -2734,7 +2760,7 @@ struct 新_自我线程类::实现 final {
             项->消息.类型 = 新自我消息类型::任务结果反馈;
             项->消息.结果反馈 = 定位;
             项->可处理时点 = std::chrono::steady_clock::now();
-            活动消息.push_back(项);
+            接纳消息已加锁(项);
             状态变化.notify_all();
             return 新任务结果反馈接收状态::已接收;
         } catch (const std::bad_alloc&) {
@@ -2770,7 +2796,7 @@ struct 新_自我线程类::实现 final {
             const auto 项 = std::make_shared<消息项>();
             项->消息.消息编号 = 取得自动消息编号(); 项->消息.类型 = 新自我消息类型::任务完成贡献复核;
             项->消息.完成贡献复核 = 定位; 项->可处理时点 = std::chrono::steady_clock::now();
-            活动消息.push_back(项); 状态变化.notify_all();
+            接纳消息已加锁(项); 状态变化.notify_all();
             return 新任务结果反馈接收状态::已接收;
         } catch (const std::bad_alloc&) { return 新任务结果反馈接收状态::资源失败; }
         catch (...) { return 新任务结果反馈接收状态::内部错误; }
@@ -2934,6 +2960,13 @@ struct 新_自我线程类::实现 final {
     }
 
     新自我消息接收结果 接纳行动请求(const 新行动请求承接来源& source) noexcept {
+        std::lock_guard 锁(状态互斥);
+        return 接纳行动请求已加锁(source, nullptr);
+    }
+
+    // 原事实终结时可将腾出的容量直接交给新消息。锁内先备好后继，不能重投原事实。
+    新自我消息接收结果 接纳行动请求已加锁(const 新行动请求承接来源& source,
+        std::shared_ptr<消息项>* 后继) noexcept {
         const auto& key=source.需求来源.键;
         if(!有效(key.接收消息节点)||!有效(source.需求来源.采用含义节点)
             ||(source.本次发生状态 && !有效(*source.本次发生状态))
@@ -2941,7 +2974,6 @@ struct 新_自我线程类::实现 final {
             ||key.原文起点>=key.原文终点||key.根出现路径.empty()
             ||std::any_of(key.根出现路径.begin(),key.根出现路径.end(),[](auto n){return n<0;}))return {};
         try {
-            std::lock_guard lock(状态互斥);
             if(停止已请求||线程已完成)return {新自我消息接收状态::已停止接收,{}};
             if(!线程已进入)return {新自我消息接收状态::尚未启动,{}};
             if(!消息配置)return {新自我消息接收状态::尚未配置,{}};
@@ -2953,13 +2985,19 @@ struct 新_自我线程类::实现 final {
                 if(*item->消息.行动请求来源!=source)return {新自我消息接收状态::身份冲突,{}};
                 return {新自我消息接收状态::精确重复,item->结果};
             }
-            if(普通消息数量已加锁()>=消息配置->邮箱容量)return {新自我消息接收状态::邮箱已满,{}};
+            if(!后继 && 普通消息数量已加锁()>=消息配置->邮箱容量)return {新自我消息接收状态::邮箱已满,{}};
             const auto item=std::make_shared<消息项>();
             item->消息.消息编号=取得自动消息编号();
             if(!item->消息.消息编号)throw std::logic_error("action request self message identity exhausted");
             item->消息.类型=新自我消息类型::行动请求承接;item->消息.行动请求来源=source;
             item->可处理时点=std::chrono::steady_clock::now();
-            活动消息.push_back(item);状态变化.notify_all();
+            if (后继) {
+                预留终结位置已加锁();
+                *后继 = item;
+            } else {
+                接纳消息已加锁(item);
+                状态变化.notify_all();
+            }
             return {新自我消息接收状态::已接收,item->结果};
         }catch(const std::bad_alloc&){return {新自我消息接收状态::资源失败,{}};}
         catch(const std::length_error&){return {新自我消息接收状态::资源失败,{}};}
@@ -2985,7 +3023,7 @@ struct 新_自我线程类::实现 final {
             item->消息.消息编号=取得自动消息编号();
             if(!item->消息.消息编号)throw std::logic_error("preunderstanding self mailbox identity exhausted");
             item->消息.类型=新自我消息类型::前置语言输入材料;item->消息.前置语言输入=p;
-            item->可处理时点=std::chrono::steady_clock::now();活动消息.push_back(item);状态变化.notify_all();
+            item->可处理时点=std::chrono::steady_clock::now();接纳消息已加锁(item);状态变化.notify_all();
             return {S::已接收,item->结果};
         }catch(const std::bad_alloc&){return {S::资源失败,{}};}
         catch(...){工程异常终止(HY_EGO_WIDEN(__FILE__),__LINE__,L"接纳前置输入",L"同M输入邮箱定位不变量异常");}
@@ -3711,14 +3749,20 @@ struct 新_自我线程类::实现 final {
         }
     }
 
-    bool 接纳已发表需求发生(const 新需求发生关联& 发生) {
-        if (!需求服务 || !初始化结果 || !初始化结果->自我存在) return true;
+    std::optional<新行动请求承接来源> 读取发生承接来源(const 新需求发生关联& 发生) {
+        if (!需求服务 || !初始化结果 || !初始化结果->自我存在) return {};
         // 再次需要必须核验这次动作自己的正式来源，不能以原 D 的首次消息代替。
-        if (发生.定位.方式 != 新需求发生方式::新需求) return true;
+        if (发生.定位.方式 != 新需求发生方式::新需求) return {};
         const auto D = 需求服务->读取需求治理信息(发生.定位.需求节点);
-        if (!D || !D->首次接收认知来源) return true;
-        const auto 接收 = 接纳行动请求({*D->首次接收认知来源, D->节点,
-            发生.定位.主体存在节点, *初始化结果->自我存在, 发生.状态节点});
+        if (!D || !D->首次接收认知来源) return {};
+        return 新行动请求承接来源{*D->首次接收认知来源, D->节点,
+            发生.定位.主体存在节点, *初始化结果->自我存在, 发生.状态节点};
+    }
+
+    bool 接纳已发表需求发生(const 新需求发生关联& 发生) {
+        const auto 来源 = 读取发生承接来源(发生);
+        if (!来源) return true;
+        const auto 接收 = 接纳行动请求(*来源);
         if (接收.状态 == 新自我消息接收状态::邮箱已满
             || 接收.状态 == 新自我消息接收状态::资源失败) return false;
         if (接收.状态 != 新自我消息接收状态::已接收 && 接收.状态 != 新自我消息接收状态::精确重复
@@ -3744,24 +3788,29 @@ struct 新_自我线程类::实现 final {
         return 结果;
     }
 
-    新自我消息处理结果 处理消息(const 新自我治理消息& 消息, bool 外设接收) noexcept {
+    新自我消息处理结果 处理消息(消息项& 项, std::optional<新行动请求承接来源>& 后继来源) noexcept {
+        const auto& 消息 = 项.消息;
         新自我消息处理结果 结果;
         结果.原消息 = 消息;
         switch (消息.类型) {
         case 新自我消息类型::事实变化:
-            if (任务管理) {
-                // 回执仅确认异步唤醒已接纳，不证明该状态已匹配某个执行。
-                结果.结果状态接收状态 =
-                    任务管理->提交结果状态通知(消息.来源状态节点, 外设接收);
+            if (任务管理 && !项.已通知事实) {
+                const auto 接收 = 任务管理->提交结果状态通知(消息.来源状态节点, 项.外设接收);
+                if (接收 == 新任务结果状态接收状态::资源失败) {
+                    结果.结果状态接收状态 = 接收;
+                    return 结果;
+                }
+                项.已通知事实 = 接收;
             }
+            结果.结果状态接收状态 = 项.已通知事实;
             try {
-                处理同窗状态材料(消息.来源状态节点);
+                if (!项.已处理同窗材料) {
+                    处理同窗状态材料(消息.来源状态节点);
+                    项.已处理同窗材料 = true;
+                }
                 if (需求服务) {
                     const auto 发生 = 需求服务->读取主体需求发生关联按状态(消息.来源状态节点);
-                    if (发生.关联 && !接纳已发表需求发生(*发生.关联)) {
-                        std::lock_guard 锁(状态互斥);
-                        if (!停止已请求) 待转交事实变化.push_back({消息.来源状态节点, 外设接收});
-                    }
+                    if (发生.关联) 后继来源 = 读取发生承接来源(*发生.关联);
                 }
             } catch (...) {
                 工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"同窗状态材料接收", L"续判准备未正常完成。");
@@ -4659,7 +4708,7 @@ struct 新_自我线程类::实现 final {
 
     // 因果子需求不持有M/C/R或实际F；目标由正式因果提议及原D限定。
     新自我消息处理结果 处理因果子需求提议(
-        消息项& 项, const 新任务筹办处理结果& 筹办, 来话交接& 来话) noexcept {
+        消息项& 项, const 新任务筹办处理结果& 筹办) noexcept {
         新自我消息处理结果 结果;
         结果.原消息 = 项.消息;
         结果.状态 = 新自我消息处理状态::任务筹办需核查;
@@ -4668,18 +4717,9 @@ struct 新_自我线程类::实现 final {
 #endif
         HY_SELF_CAUSAL_PHASE(L"处理入口", nullptr, std::nullopt);
         const auto 停止 = 停止源.get_token();
-        // §8.1/8.2：收件通知置位后，长筹办须有界让回 while 入口，否则 500ms 补扫无法兑现。
         try {
             const auto 检查停止 = [&] {
                 if (停止.stop_requested()) throw 新任务因果读取取消{};
-                检查点核收来话(来话);
-                if (停止.stop_requested()) throw 新任务因果读取取消{};
-                bool 让出 = false;
-                {
-                    std::lock_guard 锁(状态互斥);
-                    让出 = 接收认知 && 接收认知待唤醒;
-                }
-                if (让出) throw 接收认知让出最终{};
             };
             const auto 完整提议 = [](新任务因果提议可停止结果 读取) {
                 if (std::holds_alternative<新任务因果读取取消>(读取)) throw 新任务因果读取取消{};
@@ -5326,10 +5366,8 @@ struct 新_自我线程类::实现 final {
                         ? 新子需求采用状态::已建立 : 新子需求采用状态::已复用;
                     检查停止();
                     {
-                        // 已持状态互斥：不可再调检查停止()（其内部会再 lock → resource_deadlock_would_occur）。
                         std::lock_guard 锁(状态互斥);
                         if (停止.stop_requested()) throw 新任务因果读取取消{};
-                        if (接收认知 && 接收认知待唤醒) throw 接收认知让出最终{};
                         请求关联复核已加锁(建立.状态 == 新需求操作状态::已建立||续接已成立前缀);
                     }
                     检查停止();
@@ -5390,11 +5428,6 @@ struct 新_自我线程类::实现 final {
         } catch (const 新任务因果读取取消&) {
             标记因果停止并移交进度(项, 结果);
             return 结果;
-        } catch (const 接收认知让出最终&) {
-            try { (void)调试日志<调试切片::RECEIVED_DEMAND_SCHED>(L"自我线程", L"筹办让出接收认知",
-                L"因果筹办检查点见接收认知待唤醒，交回运行循环入口。"); } catch (...) {}
-            结果.状态 = 新自我消息处理状态::已交接未收回;
-            return 结果;
         } catch (const std::bad_alloc&) {
             结果.状态 = 新自我消息处理状态::已交接未收回;
             return 结果;
@@ -5409,7 +5442,7 @@ struct 新_自我线程类::实现 final {
     }
 
     std::optional<新自我消息处理结果> 处理复合目标提议(
-        消息项& 项, const 新任务筹办处理结果& 筹办, 来话交接& 来话) noexcept {
+        消息项& 项, const 新任务筹办处理结果& 筹办) noexcept {
         新自我消息处理结果 结果;
         结果.原消息 = 项.消息;
         结果.筹办独立读回 = 筹办;
@@ -5499,7 +5532,6 @@ struct 新_自我线程类::实现 final {
                     || 新需求完整目标{D->目标存在节点,D->目标}
                         != 新需求完整目标{建立请求.目标存在节点, 建立请求.目标})
                     throw std::logic_error("复合子需求正式独立读回不一致");
-                检查点核收来话(来话);
                 if (停止源.stop_requested()) {
                     结果.状态 = 新自我消息处理状态::停止取消; return 结果;
                 }
@@ -5556,7 +5588,7 @@ struct 新_自我线程类::实现 final {
     }
 
     // 空结果只表示manager暂时不能接纳裁决；保留原反馈定位后重试。
-    std::optional<新自我消息处理结果> 处理筹办反馈(消息项& 项, 来话交接& 来话) noexcept {
+    std::optional<新自我消息处理结果> 处理筹办反馈(消息项& 项) noexcept {
 #ifdef HY_EGO_DEBUG_LOG_LEARNING_HANDOFF
         const auto* 计时原工作 = 项.消息.筹办反馈 ? &项.消息.筹办反馈->原工作 : nullptr;
         日志系统内部::学习交接计时::定位 计时定位(计时原工作 && 计时原工作->种类 == 新任务工作种类::检查条件 ? 计时原工作->工作编号 : 0,
@@ -5569,14 +5601,6 @@ struct 新_自我线程类::实现 final {
             标记因果停止并移交进度(项, 结果);
             return 结果;
         }
-        {
-            std::lock_guard 锁(状态互斥);
-            if (接收认知 && 接收认知待唤醒) {
-                try { (void)调试日志<调试切片::RECEIVED_DEMAND_SCHED>(L"自我线程", L"筹办入口让出",
-                    L"处理筹办反馈入口见接收认知待唤醒，先回运行循环。"); } catch (...) {}
-                return std::nullopt;
-            }
-        }
         if (!任务管理 || !项.消息.筹办反馈) {
             结果.状态 = 新自我消息处理状态::任务管理未就绪;
             return 结果;
@@ -5585,7 +5609,7 @@ struct 新_自我线程类::实现 final {
         if (项.来源请求续办 || 项.因果子需求回执) {
             // 即使manager最近定位已变，已发布前缀仍须带原回执收口，
             // 不能先按旧定位退出而丢失本消息已发生的发布记录。
-            auto 采用 = 处理因果子需求提议(项, {}, 来话);
+            auto 采用 = 处理因果子需求提议(项, {});
             if (采用.状态 == 新自我消息处理状态::已交接未收回) return std::nullopt;
             return 采用;
         }
@@ -5671,7 +5695,7 @@ struct 新_自我线程类::实现 final {
         if (项.复合子需求采用
             || 结果.筹办独立读回->状态 == 新任务筹办处理状态::复合目标需自我确认
             || 结果.筹办独立读回->状态 == 新任务筹办处理状态::内容结果定位未支持)
-            return 处理复合目标提议(项, *结果.筹办独立读回, 来话);
+            return 处理复合目标提议(项, *结果.筹办独立读回);
         if (停止源.stop_requested()) {
             标记因果停止并移交进度(项, 结果);
             return 结果;
@@ -5721,7 +5745,6 @@ struct 新_自我线程类::实现 final {
             std::optional<新需求治理信息> 原内容;
             const auto 复核来源 = [&]() -> S {
                 if (停止源.stop_requested()) return S::停止取消;
-                { std::lock_guard 锁(状态互斥); if (接收认知 && 接收认知待唤醒) return S::暂缓; }
                 const auto t = 任务服务->获取任务(T);
                 const auto p = 需求服务->获取需求(P);
                 if (!t || t->节点 != T || t->需求节点 != P || t->当前状态 != 新任务状态::等待条件
@@ -5781,7 +5804,6 @@ struct 新_自我线程类::实现 final {
                 const auto 核 = 可学习(M);
                 if (!核) return S::暂缓;
                 if (停止源.stop_requested()) return S::停止取消;
-                { std::lock_guard 锁(状态互斥); if (接收认知 && 接收认知待唤醒) return S::暂缓; }
                 if (*核) {
                     const auto 学习 = 发现方法学习(M);
                     if (学习 == 方法学习发现状态::暂缓) return S::暂缓;
@@ -5866,7 +5888,7 @@ struct 新_自我线程类::实现 final {
                 || 结果.筹办独立读回->因果子需求提议->状态 == 新任务因果子需求提议状态::无需子需求
                 || 结果.筹办独立读回->因果子需求提议->状态 == 新任务因果子需求提议状态::路径待选择
                 || 结果.筹办独立读回->因果子需求提议->状态 == 新任务因果子需求提议状态::能力未支持))) {
-            auto 采用 = 处理因果子需求提议(项, *结果.筹办独立读回, 来话);
+            auto 采用 = 处理因果子需求提议(项, *结果.筹办独立读回);
             if (采用.状态 == 新自我消息处理状态::已交接未收回) return std::nullopt;
             return 采用;
         }
@@ -6700,7 +6722,7 @@ struct 新_自我线程类::实现 final {
                 结果.未确认直接最终消费 = 项->直接最终消费结果;
             }
             移交因果采用进度(*项, 结果);
-            项->承诺.set_value(std::move(结果));
+            if (项->原件) 终结消息已加锁(*项, std::move(结果));
         }
         活动消息.clear();
     }
@@ -6767,19 +6789,6 @@ struct 新_自我线程类::实现 final {
         std::chrono::steady_clock::time_point 下次{};
         bool 有事() const {return 待派||在途.工作||已收;}
     };
-    // 长筹办只在锁外核收原工作。新派发和业务采用仍由运行循环办理。
-    void 检查点核收来话(来话交接& 来话) noexcept {
-        try {
-            if ((!来话.在途.工作 && !来话.已收) || 停止源.stop_requested()
-                || std::chrono::steady_clock::now() < 来话.下次) return;
-            if (办理来话交接(来话, 停止源.get_token())) {
-                std::lock_guard 锁(状态互斥);
-                最近接收认知推进 = {};
-            }
-        } catch (...) {
-            工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"检查点核收来话", L"来话工作原请求或回执交接异常");
-        }
-    }
     bool 办理来话交接(来话交接& j,std::stop_token stop) {
         using S=新任务工作接收状态;
         using A=新任务工作操作状态;
@@ -6809,8 +6818,10 @@ struct 新_自我线程类::实现 final {
             if(j.在途.工作) {
                 const auto& w=*j.在途.工作;
                 if(!j.在途.处理结果.valid())throw std::logic_error("missing inbound future");
-                j.下次=steady_clock::now()+milliseconds(50);
-                if(j.在途.处理结果.wait_for(milliseconds(0))!=std::future_status::ready)return false;
+                if(j.在途.处理结果.wait_for(milliseconds(0))!=std::future_status::ready)
+                    throw std::logic_error("inbound notification before result");
+                // 仅已通知后的独立读取缺资源才重读；不重派原工作。
+                j.下次=steady_clock::now()+有界等待时长(消息配置->资源重试间隔毫秒);
                 const auto 已读=任务管理->读取来话模式段结果(w);
                 if(!已读)return false;
                 const auto& 原=j.在途.处理结果.get();
@@ -6882,7 +6893,7 @@ struct 新_自我线程类::实现 final {
                 if(!ret.工作||!ret.处理结果.valid()||ret.工作->来话模式段!=j.请求)
                     throw std::logic_error("invalid inbound allocation");
                 j.在途=std::move(ret);j.待派.reset();j.请求.reset();
-                j.下次=steady_clock::now()+milliseconds(50);break;
+                j.下次=steady_clock::time_point::max();break;
             case S::任务已占用:case S::邮箱已满:case S::尚未启动:case S::资源失败:case S::已停止接收:break;
             default:throw std::logic_error("inbound dispatch rejected");
             }
@@ -6893,7 +6904,6 @@ struct 新_自我线程类::实现 final {
 
     void 运行() noexcept {
         来话交接 来话;
-        bool 上次让出=false;
         const auto 收束取材=[&]{
             if(来话.在途.工作&&任务管理) {
                 (void)任务管理->移交停止来话模式段(*来话.在途.工作);
@@ -6929,12 +6939,14 @@ struct 新_自我线程类::实现 final {
                 : 新自我线程生命周期::等待治理消息;
             状态变化.notify_all();
             const auto 等待推进 = [&](std::optional<std::chrono::steady_clock::time_point> 时点 = std::nullopt) {
-                if (有关联变化通知() || 最终服务工作待唤醒.load() || 接收认知待唤醒 || !待处理新外设场景.empty() || !待核临时交互确认.empty()) return;
+                if (!待转交事实变化.empty() && 普通消息数量已加锁() < 消息配置->邮箱容量) return;
+                if (来话待核工作 || 有关联变化通知() || 最终服务工作待唤醒.load() || 接收认知待唤醒 || !待处理新外设场景.empty() || !待核临时交互确认.empty()) return;
                 if (需求扫描阶段 == 新自我需求扫描阶段::等待扫描结果
                     && 扫描工作结果.valid()
                     && 扫描工作结果.wait_for(std::chrono::milliseconds(0)) == std::future_status::ready) return;
                 if (首次重试 && (!时点 || *首次重试 < *时点)) 时点 = 首次重试;
-                if(来话.有事()&&(!时点||来话.下次<*时点))时点=来话.下次;
+                if(来话.有事() && 来话.下次 != std::chrono::steady_clock::time_point::max()
+                    && (!时点||来话.下次<*时点))时点=来话.下次;
                 if(接收认知) {
                     const auto next=最近接收认知推进+std::chrono::milliseconds(500);
                     if(!时点||next<*时点)时点=next;
@@ -6943,7 +6955,7 @@ struct 新_自我线程类::实现 final {
                 生命周期 = 新自我线程生命周期::等待治理消息;
                 if (时点) 状态变化.wait_until(锁, *时点);
                 else 状态变化.wait(锁, [this] {
-                    return 停止已请求 || 有关联变化通知() || 最终服务工作待唤醒.load() || 接收认知待唤醒
+                    return 来话待核工作 || 停止已请求 || 有关联变化通知() || 最终服务工作待唤醒.load() || 接收认知待唤醒
                         || !待处理新外设场景.empty() || !待核临时交互确认.empty()
                         || 有未停放消息已加锁()
                         || (!待转交事实变化.empty() && 普通消息数量已加锁() < 消息配置->邮箱容量)
@@ -6955,8 +6967,145 @@ struct 新_自我线程类::实现 final {
                             [](const auto& 项) { return 项.has_value(); });
                 });
             };
+            std::vector<std::shared_ptr<消息项>> 本轮;
             bool 扫描需要让出 = false;
             while (!停止已请求 && !停止源.stop_requested()) {
+                // 只在轮首合入通知。活动表始终覆盖处理中和等待项，供去重、容量及停止收口。
+                转入待转交事实变化已加锁();
+                if (来话待核工作) {
+                    if (!来话.在途.工作 || 来话.在途.工作->工作编号 != 来话待核工作)
+                        throw std::logic_error("unexpected inbound completion");
+                    来话待核工作 = 0;
+                    来话.下次 = std::chrono::steady_clock::now();
+                }
+                if (最终服务工作待唤醒.exchange(false)) {
+                    const auto 当前 = std::chrono::steady_clock::now();
+                    for (const auto& 项 : 活动消息)
+                        if (项->最终消费来源 || 项->贡献工作已交接阶段.load()) 项->可处理时点 = 当前;
+                }
+                if (关联检查桥 && 关联检查桥->待复核.exchange(false))
+                    请求关联复核已加锁(true);
+                const auto 轮首 = std::chrono::steady_clock::now();
+                本轮.reserve(活动消息.size());
+                const auto 优先级 = [](新自我消息类型 类型) {
+                    using M = 新自我消息类型;
+                    switch (类型) {
+                    case M::事实变化: case M::任务结果反馈: return 0;
+                    case M::任务筹办反馈: case M::等待任务复核: case M::表达方法执行筹办: return 1;
+                    case M::任务完成贡献复核: return 2;
+                    default: return 3;
+                    }
+                };
+                // 等优先级保持投递顺序，不引用可能因新投递而失效的 vector 迭代器。
+                for (int 级 = 0; 级 <= 3; ++级)
+                    for (const auto& 项 : 活动消息)
+                        if (!项->因果能力已停放 && 项->可处理时点 <= 轮首 && 优先级(项->消息.类型) == 级)
+                            本轮.push_back(项);
+                for (const auto& 项 : 本轮) {
+                    if (停止已请求 || 停止源.stop_requested()) break;
+                    生命周期 = 新自我线程生命周期::正在处理消息;
+                    锁.unlock();
+                    std::optional<新行动请求承接来源> 后继来源;
+                    std::optional<新自我消息处理结果> 单次结果;
+                    if (项->消息.类型 == 新自我消息类型::需求承接)
+                        单次结果 = 处理任务承接(*项);
+                    else if (项->消息.类型 == 新自我消息类型::任务筹办反馈)
+                        单次结果 = 处理筹办反馈(*项);
+                    else if (项->消息.类型 == 新自我消息类型::任务结果反馈)
+                        单次结果 = 处理任务结果反馈(*项);
+                    else if (项->消息.类型 == 新自我消息类型::任务完成贡献复核)
+                        单次结果 = 处理任务完成贡献复核(*项);
+                    else if (项->消息.类型 == 新自我消息类型::完整服务需求材料)
+                        单次结果 = 处理完整服务需求材料(*项);
+                    else if (项->消息.类型 == 新自我消息类型::行动请求承接)
+                        单次结果 = 处理行动请求承接(*项);
+                    else if(项->消息.类型==新自我消息类型::前置语言输入材料)
+                        单次结果=处理前置语言输入材料(*项);
+                    else if (项->消息.类型 == 新自我消息类型::等待任务复核)
+                        单次结果 = 处理等待复核(*项);
+                    else if (项->消息.类型 == 新自我消息类型::同源需求内容就绪)
+                        单次结果 = 处理同源需求内容就绪(项->消息);
+                    else if (项->消息.类型 == 新自我消息类型::表达方法执行筹办)
+                        单次结果 = 裁决表达方法执行(项->消息);
+                    else {
+                        单次结果 = 处理消息(*项, 后继来源);
+                        // DEP-READY-WAKE B：就绪通知接纳资源失败不丢弃，按资源重试间隔重投。
+                        if (单次结果->结果状态接收状态 == 新任务结果状态接收状态::资源失败) 单次结果.reset();
+                    }
+                    if (服务结算确认端口) 服务结算确认端口->报告待处理工程异常();
+                    锁.lock();
+                    if (!单次结果) {
+                        if (项->因果能力已停放) continue;
+                        if (项->因果能力复核登记 && 项->因果能力期间事件) {
+                            项->可处理时点 = std::chrono::steady_clock::now();
+                            continue;
+                        }
+                        项->可处理时点 = std::chrono::steady_clock::now()
+                            + 有界等待时长(消息配置->资源重试间隔毫秒);
+                        continue;
+                    }
+                    auto& 结果 = *单次结果;
+                    if (结果.状态 == 新自我消息处理状态::工程停止) {
+                        停止源.request_stop(); 停止已请求 = true;
+                    }
+                    // request_stop先于请求方取得状态锁；本线程重新持锁后也须锁存
+                    // 已观察到的停止，不能趁请求方尚未写bool继续调度下一消息。
+                    if (停止源.stop_requested()) 停止已请求 = true;
+                    if (结果.需求复核) 安排自动承接(*结果.需求复核);
+                    // 只有已核验并处理的真实治理消息允许重新探测依赖；学习回流、
+                    // 轮询、拒绝/结构异常和停止不解除扫描等待，更不解除硬失败。
+                    const bool 有效治理事件 = 结果.原消息 == 项->消息
+                        && 结果.管理接收状态 != 新任务承接接收状态::已停止接收
+                        && (结果.状态 == 新自我消息处理状态::已复核
+                            || 结果.状态 == 新自我消息处理状态::等待材料
+                            || 结果.状态 == 新自我消息处理状态::任务已承接
+                            || 结果.状态 == 新自我消息处理状态::既有终结任务
+                            || 结果.状态 == 新自我消息处理状态::任务管理未就绪
+                            || 结果.状态 == 新自我消息处理状态::任务筹办已裁决
+                            || 结果.状态 == 新自我消息处理状态::任务结果已裁决);
+                    if (结果.需求复核
+                        && 结果.需求复核->状态 == 新自我需求复核状态::资源失败
+                        && !停止已请求) {
+                        项->可处理时点 = std::chrono::steady_clock::now()
+                            + 有界等待时长(消息配置->资源重试间隔毫秒);
+                        continue;
+                    }
+                    const bool 前置转换停用 = 结果.前置语言输入
+                        && 结果.前置语言输入->状态 == 新前置语言读取状态::转换已停用;
+                    if (!前置转换停用 && !停止源.stop_requested()
+                        && 结果.状态 != 新自我消息处理状态::停止取消)
+                        请求关联复核已加锁(有效治理事件);
+                    if (停止已请求 && 结果.需求复核
+                        && 结果.需求复核->状态 == 新自我需求复核状态::资源失败) {
+                        结果.状态 = 新自我消息处理状态::停止取消;
+                    }
+                    if (项->贡献复核再次唤醒 && !停止已请求) {
+                        项->贡献复核再次唤醒 = false;
+                        项->可处理时点 = std::chrono::steady_clock::now();
+                        continue; // 最后一次处理出队时才兑现promise，绝不重复set_value。
+                    }
+                    std::shared_ptr<消息项> 后继;
+                    if (后继来源 && !停止已请求) {
+                        using S = 新自我消息接收状态;
+                        const auto 接收 = 接纳行动请求已加锁(*后继来源, &后继);
+                        if (接收.状态 == S::资源失败) {
+                            项->可处理时点 = std::chrono::steady_clock::now()
+                                + 有界等待时长(消息配置->资源重试间隔毫秒);
+                            continue;
+                        }
+                        if (接收.状态 != S::已接收 && 接收.状态 != S::精确重复)
+                            throw std::logic_error("invalid successor for demand occurrence");
+                    }
+                    const auto 位置 = std::find(活动消息.begin(), 活动消息.end(), 项);
+                    if (位置 == 活动消息.end()) throw std::logic_error("missing current self message");
+                    终结消息已加锁(*项, std::move(结果));
+                    活动消息.erase(位置);
+                    if (后继) 活动消息.push_back(std::move(后继)); // 复用刚释放的位置，本轮不再选取。
+                    生命周期 = 新自我线程生命周期::等待治理消息;
+                }
+                本轮.clear();
+                if (停止已请求 || 停止源.stop_requested()) break;
+
                 if (!待处理新外设场景.empty()) {
                     auto 待办 = 待处理新外设场景.extract(待处理新外设场景.begin());
                     const auto 场景 = 待办.value();
@@ -7010,14 +7159,7 @@ struct 新_自我线程类::实现 final {
                     if(已交付)最近接收认知推进={};
                 }
                 const auto 此拍=std::chrono::steady_clock::now();
-                const bool 反馈就绪=std::ranges::any_of(活动消息,[&](const auto& m){
-                    return !m->因果能力已停放&&m->可处理时点<=此拍
-                        &&(m->消息.类型==新自我消息类型::任务筹办反馈||m->消息.类型==新自我消息类型::任务结果反馈);
-                });
-                const bool 认知到期=接收认知
-                    &&(接收认知待唤醒||此拍>=最近接收认知推进+std::chrono::milliseconds(500));
-                上次让出=认知到期&&!接收认知待唤醒&&反馈就绪&&!上次让出;
-                if(认知到期&&!上次让出) {
+                if (接收认知 && (接收认知待唤醒 || 此拍 >= 最近接收认知推进 + std::chrono::milliseconds(500))) {
                     // 清标志在扫描前，锁外调用后不覆盖其间新通知。
                     const bool 由唤醒=接收认知待唤醒;
                     接收认知待唤醒=false;
@@ -7185,16 +7327,9 @@ struct 新_自我线程类::实现 final {
                     最近接收认知推进=std::chrono::steady_clock::now();
                     if(场景需求取用 && !停止源.stop_requested())最近场景需求取用=std::move(场景需求取用);
                     if(停止已请求||停止源.stop_requested())break;
-                    // 新待派先回交接入口一次，避免先进入长治理。旧待派重试不再据此让出。
+                    // 新交接与新入队消息由下一轮推进。
                     if(行动请求已入邮箱||本拍新待派)continue;
                 }
-                if (最终服务工作待唤醒.exchange(false)) {
-                    const auto 当前 = std::chrono::steady_clock::now();
-                    for (const auto& 项 : 活动消息)
-                        if (项->最终消费来源 || 项->贡献工作已交接阶段.load()) 项->可处理时点 = 当前;
-                }
-                if (关联检查桥 && 关联检查桥->待复核.exchange(false))
-                    请求关联复核已加锁(true);
                 if (待记录扫描诊断) {
                     const auto 诊断 = *待记录扫描诊断;
                     const auto 报告 = 最近已消费检查结果;
@@ -7353,7 +7488,6 @@ struct 新_自我线程类::实现 final {
                 }
                 // 即使扫描重试间隔很短，每次推进后也给治理消息一次处理机会。
                 扫描需要让出 = false;
-                转入待转交事实变化已加锁();
                 if (首次重试 && *首次重试 <= std::chrono::steady_clock::now()) {
                     锁.unlock();
                     const auto 重试结果 = 复核需求();
@@ -7368,162 +7502,33 @@ struct 新_自我线程类::实现 final {
                     }
                     continue;
                 }
-                const bool 有自动承接 = std::any_of(
-                    自动承接.begin(), 自动承接.end(),
-                    [](const auto& 项) { return 项.has_value(); });
-                if (!有未停放消息已加锁() && !有自动承接) {
-                    等待推进();
-                    continue;
+                // 轮内新到或重新就绪的消息只能回轮首选取，休眠前在同一把锁下复查。
+                const auto 当前时点 = std::chrono::steady_clock::now();
+                std::optional<std::chrono::steady_clock::time_point> 最近时点;
+                for (const auto& 项 : 活动消息) {
+                    if (!项->因果能力已停放 && (!最近时点 || 项->可处理时点 < *最近时点))
+                        最近时点 = 项->可处理时点;
                 }
-                auto 自动位置 = std::min_element(
-                    自动承接.begin(), 自动承接.end(),
+                if (最近时点 && *最近时点 <= 当前时点) continue;
+                auto 自动位置 = std::min_element(自动承接.begin(), 自动承接.end(),
                     [](const auto& 左, const auto& 右) {
-                        if (!左) return false;
-                        if (!右) return true;
-                        return 左->可处理时点 < 右->可处理时点;
+                        return 左 && (!右 || 左->可处理时点 < 右->可处理时点);
                     });
                 if (自动位置 != 自动承接.end() && *自动位置) {
                     auto& 自动项 = **自动位置;
-                    // 邮箱中已就绪的行动请求承接优先于自动承接扫描，避免交接后被长自动路径饿死。
-                    const bool 有就绪行动请求 = std::any_of(活动消息.begin(), 活动消息.end(),
-                        [](const auto& m) {
-                            return (m->消息.类型 == 新自我消息类型::行动请求承接||m->消息.类型==新自我消息类型::前置语言输入材料)
-                                && m->可处理时点 <= std::chrono::steady_clock::now();
-                        });
-                    if (有就绪行动请求||反馈就绪) {
-                        // fall through to 活动消息 prefer path
-                    } else if (自动项.可处理时点 <= std::chrono::steady_clock::now()) {
+                    if (自动项.可处理时点 <= 当前时点) {
                         生命周期 = 新自我线程生命周期::正在处理消息;
                         锁.unlock();
                         const bool 已终结 = 处理自动承接(自动项);
                         锁.lock();
-                        if (已终结) {
-                            自动位置->reset();
-                        } else {
-                            自动项.可处理时点 = std::chrono::steady_clock::now()
-                                + 有界等待时长(消息配置->资源重试间隔毫秒);
-                        }
+                        if (已终结) 自动位置->reset();
+                        else 自动项.可处理时点 = std::chrono::steady_clock::now()
+                            + 有界等待时长(消息配置->资源重试间隔毫秒);
                         continue;
                     }
-                    if (!有未停放消息已加锁()) {
-                        等待推进(自动项.可处理时点);
-                        continue;
-                    }
+                    if (!最近时点 || 自动项.可处理时点 < *最近时点) 最近时点 = 自动项.可处理时点;
                 }
-                // 已就绪行动请求承接优先于更早入队的筹办反馈：阶段13交接后先建Ds/T（§5 确认≠已建Ds/T）。
-                const auto 选信时点 = std::chrono::steady_clock::now();
-                const auto 最早 = std::min_element(活动消息.begin(), 活动消息.end(),
-                    [&](const auto& 左, const auto& 右) {
-                        if (左->因果能力已停放 != 右->因果能力已停放) return !左->因果能力已停放;
-                        const bool 左就绪 = 左->可处理时点 <= 选信时点;
-                        const bool 右就绪 = 右->可处理时点 <= 选信时点;
-                        const bool 左请求 = 左就绪
-                            && (左->消息.类型 == 新自我消息类型::行动请求承接||左->消息.类型==新自我消息类型::前置语言输入材料);
-                        const bool 右请求 = 右就绪
-                            && (右->消息.类型 == 新自我消息类型::行动请求承接||右->消息.类型==新自我消息类型::前置语言输入材料);
-                        if (左请求 != 右请求) return 左请求;
-                        return 左->可处理时点 < 右->可处理时点;
-                    });
-                if (最早 == 活动消息.end() || (*最早)->因果能力已停放) {
-                    等待推进();
-                    continue;
-                }
-                const auto 项 = *最早;
-                if (项->可处理时点 > std::chrono::steady_clock::now()) {
-                    生命周期 = 新自我线程生命周期::等待治理消息;
-                    // 新消息、停止或时点到达都重新检查条件；通知不代表依赖成功。
-                    auto 唤醒时点 = 首次重试
-                        ? (std::min)(*首次重试, 项->可处理时点)
-                        : 项->可处理时点;
-                    if (自动位置 != 自动承接.end() && *自动位置) {
-                        唤醒时点 = (std::min)(唤醒时点, (*自动位置)->可处理时点);
-                    }
-                    等待推进(唤醒时点);
-                    continue;
-                }
-                生命周期 = 新自我线程生命周期::正在处理消息;
-                锁.unlock();
-                std::optional<新自我消息处理结果> 单次结果;
-                if (项->消息.类型 == 新自我消息类型::需求承接)
-                    单次结果 = 处理任务承接(*项);
-                else if (项->消息.类型 == 新自我消息类型::任务筹办反馈)
-                    单次结果 = 处理筹办反馈(*项, 来话);
-                else if (项->消息.类型 == 新自我消息类型::任务结果反馈)
-                    单次结果 = 处理任务结果反馈(*项);
-                else if (项->消息.类型 == 新自我消息类型::任务完成贡献复核)
-                    单次结果 = 处理任务完成贡献复核(*项);
-                else if (项->消息.类型 == 新自我消息类型::完整服务需求材料)
-                    单次结果 = 处理完整服务需求材料(*项);
-                else if (项->消息.类型 == 新自我消息类型::行动请求承接)
-                    单次结果 = 处理行动请求承接(*项);
-                else if(项->消息.类型==新自我消息类型::前置语言输入材料)
-                    单次结果=处理前置语言输入材料(*项);
-                else if (项->消息.类型 == 新自我消息类型::等待任务复核)
-                    单次结果 = 处理等待复核(*项, 来话);
-                else if (项->消息.类型 == 新自我消息类型::同源需求内容就绪)
-                    单次结果 = 处理同源需求内容就绪(项->消息);
-                else if (项->消息.类型 == 新自我消息类型::表达方法执行筹办)
-                    单次结果 = 裁决表达方法执行(项->消息);
-                else {
-                    单次结果 = 处理消息(项->消息, 项->外设接收);
-                    // DEP-READY-WAKE B：就绪通知接纳资源失败不丢弃，按资源重试间隔重投。
-                    if (单次结果->结果状态接收状态 == 新任务结果状态接收状态::资源失败) 单次结果.reset();
-                }
-                if (服务结算确认端口) 服务结算确认端口->报告待处理工程异常();
-                锁.lock();
-                if (!单次结果) {
-                    if (项->因果能力已停放) continue;
-                    if (项->因果能力复核登记 && 项->因果能力期间事件) {
-                        项->可处理时点 = std::chrono::steady_clock::now();
-                        continue;
-                    }
-                    项->可处理时点 = std::chrono::steady_clock::now()
-                        + 有界等待时长(消息配置->资源重试间隔毫秒);
-                    continue;
-                }
-                auto& 结果 = *单次结果;
-                if (结果.状态 == 新自我消息处理状态::工程停止) {
-                    停止源.request_stop(); 停止已请求 = true;
-                }
-                // request_stop先于请求方取得状态锁；本线程重新持锁后也须锁存
-                // 已观察到的停止，不能趁请求方尚未写bool继续调度下一消息。
-                if (停止源.stop_requested()) 停止已请求 = true;
-                if (结果.需求复核) 安排自动承接(*结果.需求复核);
-                // 只有已核验并处理的真实治理消息允许重新探测依赖；学习回流、
-                // 轮询、拒绝/结构异常和停止不解除扫描等待，更不解除硬失败。
-                const bool 有效治理事件 = 结果.原消息 == 项->消息
-                    && 结果.管理接收状态 != 新任务承接接收状态::已停止接收
-                    && (结果.状态 == 新自我消息处理状态::已复核
-                        || 结果.状态 == 新自我消息处理状态::等待材料
-                        || 结果.状态 == 新自我消息处理状态::任务已承接
-                        || 结果.状态 == 新自我消息处理状态::既有终结任务
-                        || 结果.状态 == 新自我消息处理状态::任务管理未就绪
-                        || 结果.状态 == 新自我消息处理状态::任务筹办已裁决
-                        || 结果.状态 == 新自我消息处理状态::任务结果已裁决);
-                if (结果.需求复核
-                    && 结果.需求复核->状态 == 新自我需求复核状态::资源失败
-                    && !停止已请求) {
-                    项->可处理时点 = std::chrono::steady_clock::now()
-                        + 有界等待时长(消息配置->资源重试间隔毫秒);
-                    continue;
-                }
-                const bool 前置转换停用 = 结果.前置语言输入
-                    && 结果.前置语言输入->状态 == 新前置语言读取状态::转换已停用;
-                if (!前置转换停用 && !停止源.stop_requested()
-                    && 结果.状态 != 新自我消息处理状态::停止取消)
-                    请求关联复核已加锁(有效治理事件);
-                if (停止已请求 && 结果.需求复核
-                    && 结果.需求复核->状态 == 新自我需求复核状态::资源失败) {
-                    结果.状态 = 新自我消息处理状态::停止取消;
-                }
-                if (项->贡献复核再次唤醒 && !停止已请求) {
-                    项->贡献复核再次唤醒 = false;
-                    项->可处理时点 = std::chrono::steady_clock::now();
-                    continue; // 最后一次处理出队时才兑现promise，绝不重复set_value。
-                }
-                项->承诺.set_value(std::move(结果));
-                活动消息.erase(std::find(活动消息.begin(), 活动消息.end(), 项));
-                生命周期 = 新自我线程生命周期::等待治理消息;
+                等待推进(最近时点);
             }
             生命周期 = 新自我线程生命周期::正在停止;
             停止源.request_stop();
@@ -8514,6 +8519,13 @@ void 新_自我线程类::通知窗口来源会话结束(std::string_view 会话
     }
 }
 
+std::shared_ptr<const 新自我历史消息> 新_自我线程类::读取历史消息(std::size_t 序号) const {
+    if (!实现_) return {};
+    std::lock_guard 锁(实现_->状态互斥);
+    if (序号 >= 实现_->历史消息.size()) return {};
+    return 实现_->历史消息[序号];
+}
+
 std::vector<新窗口服务观察> 新_自我线程类::读取窗口服务观察() const {
     std::lock_guard 锁(实现_->状态互斥);
     std::vector<新窗口服务观察> 结果;
@@ -8611,6 +8623,16 @@ void 新_自我线程类::通知接收认知变化() noexcept {
                     已锁定->目标->最终服务工作待唤醒.store(true);
                     已锁定->目标->状态变化.notify_all();
                 }
+            }, [弱桥](std::uint64_t 工作号) noexcept {
+                const auto 已锁定 = 弱桥.lock();
+                if (!已锁定) return;
+                std::lock_guard 桥锁(已锁定->互斥);
+                if (auto* self = 已锁定->目标) {
+                    std::lock_guard 锁(self->状态互斥);
+                    if (self->停止已请求 || self->线程已完成) return;
+                    self->来话待核工作 = 工作号;
+                    self->状态变化.notify_all();
+                }
             }, 新长期服务值结算配置{
                 实现_->世界树服务,
                 *实现_->初始化结果->自我所在场景,
@@ -8703,7 +8725,7 @@ void 新_自我线程类::通知接收认知变化() noexcept {
         const auto 项 = std::make_shared<实现::消息项>();
         项->消息 = 消息;
         项->可处理时点 = std::chrono::steady_clock::now();
-        实现_->活动消息.push_back(项);
+        实现_->接纳消息已加锁(项);
         结果.处理结果 = 项->结果;
         结果.状态 = 新自我消息接收状态::已接收;
         实现_->状态变化.notify_all();
@@ -8736,7 +8758,7 @@ void 新_自我线程类::通知接收认知变化() noexcept {
         项->消息.完整服务需求材料 = 材料包;
         项->可处理时点 = std::chrono::steady_clock::now();
         // 不按R合并在途包：后来的U/C必须独立读回，不能沿用旧包的结论。
-        实现_->活动消息.push_back(项);
+        实现_->接纳消息已加锁(项);
         实现_->状态变化.notify_all();
         return {新自我消息接收状态::已接收, 项->结果};
     } catch (const std::bad_alloc&) { return {新自我消息接收状态::资源失败, {}};
@@ -8779,7 +8801,7 @@ void 新_自我线程类::通知接收认知变化() noexcept {
         项->消息.类型=新自我消息类型::表达方法执行筹办;
         项->消息.表达方法执行筹办=材料;
         项->可处理时点=std::chrono::steady_clock::now();
-        实现_->活动消息.push_back(项);
+        实现_->接纳消息已加锁(项);
         实现_->状态变化.notify_all();
         return {新自我消息接收状态::已接收,项->结果};
     } catch (const std::bad_alloc&) {
@@ -8799,7 +8821,7 @@ void 新_自我线程类::通知同源需求内容就绪(稳定编码 需求节�
         项->消息.类型 = 新自我消息类型::同源需求内容就绪;
         项->消息.需求节点 = 需求节点;
         项->可处理时点 = std::chrono::steady_clock::now();
-        实现_->活动消息.push_back(项);
+        实现_->接纳消息已加锁(项);
         实现_->状态变化.notify_all();
     } catch (const std::bad_alloc&) {
         (void)记录运行日志(L"自我线程", L"同源需求内容就绪", L"正式需求变化通知未接纳，资源不足");
