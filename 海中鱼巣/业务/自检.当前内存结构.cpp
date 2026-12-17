@@ -617,10 +617,41 @@ bool 验证语言登记依赖() {
     const auto 异义 = 语言.建立或取得语法规则(lang,引文,"M12-显式引文-v1");
     const auto 原规则 = 语言.获取语法规则(先登.信息->节点);
     const auto 再查 = 语言.建立或取得语法规则(lang,次数,另批);
-    return 核验(异义.状态 == S::输入拒绝 && !异义.发布种类 && !异义.信息
+    if (!核验(异义.状态 == S::输入拒绝 && !异义.发布种类 && !异义.信息
         && 原规则.信息 && 原规则.信息->定义 == 次数 && 原规则.信息->种子版本 == "M12-含义网-v3"
         && 再查.发布种类 == P::已复用 && 再查.信息 && 再查.信息->节点 == 先登.信息->节点,
-        "role-name conflict rejected without overwriting or duplicating the original");
+        "role-name conflict rejected without overwriting or duplicating the original")) return false;
+
+    // 只在本自检的独立数据内改变已读标识，验证命中后仍核同目录的其它来源。
+    auto 异定义 = 概念;
+    异定义.含义角色组.front().局部编号 = "Other";
+    const auto 结构冲突 = 语言.建立或取得结构概念(异定义,另批);
+    if (!核验(结构冲突.状态 == S::输入拒绝 && !结构冲突.发布种类 && !结构冲突.信息,
+        "same structure key with a different role is rejected")) return false;
+    const auto 另一节点 = 另一结构.信息->节点;
+    const auto 材料 = 数据.查询完整节点结构(另一节点);
+    if (!材料.结构) return false;
+    稳定编码 标识关系{}, 标识键{};
+    for (const auto& 项 : 材料.结构->字段组) {
+        const auto* 值 = std::get_if<基础值>(&项.内容);
+        const auto* 文本 = 值 ? std::get_if<std::string>(&值->材料) : nullptr;
+        if (!文本 || *文本 != 同名概念.种子标识) continue;
+        if (有效(标识关系)) return false;
+        标识关系 = 项.编码;
+        标识键 = 项.字段节点;
+    }
+    if (!有效(标识关系) || !数据.修改字段值(标识关系,基础值{概念.种子标识})) return false;
+    const auto 同键 = 语言.建立或取得结构概念(概念,另批);
+    if (!核验(同键.状态 == S::内部不一致 && !同键.发布种类 && !同键.信息,
+        "duplicate concept after a valid match blocks reuse")) return false;
+    if (!数据.删除字段(标识关系)) return false;
+    const auto 缺键 = 语言.建立或取得结构概念(概念,版本);
+    if (!核验(缺键.状态 == S::内部不一致 && !缺键.发布种类 && !缺键.信息,
+        "unresolved concept key blocks reuse")) return false;
+    if (!有效(数据.添加字段值(另一节点,标识键,基础值{同名概念.种子标识}))) return false;
+    const auto 复核 = 语言.建立或取得结构概念(概念,另批);
+    return 核验(复核.发布种类 == P::已复用 && 复核.信息 && 复核.信息->节点 == 结构.信息->节点
+        && 复核.信息->定义 == 结构.信息->定义, "restored directory reuses original concept");
 }
 
 bool 验证节点组自有结构() {

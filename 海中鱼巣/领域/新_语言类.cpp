@@ -5557,11 +5557,36 @@ static 新语言结构概念结果 读取单项结构概念(稳定编码 id, boo
     知识读取现场 s; 稳定编码 catalog;
     r.状态 = 查结构目录(s, catalog); if (r.状态 != 知识状态::已完成) return r;
     std::optional<稳定编码> match;
-    if (有效(catalog)) for (auto id : 查结构反向(s, catalog, 结构键::结构概念宿主)) {
-        if (id == 自然语言组织根节点) continue;
-        if (s.原始值<std::string>(id, 结构键::结构概念标识) != d.种子标识) continue;
-        if (match) { s.拒绝("结构概念同键重复"); break; }
-        match = id;
+    if (有效(catalog)) {
+        // 语言锁内查清目录中的全部标识。复用只需完整读取命中概念，不能取首项即返回。
+        try {
+            const auto 来源组 = 全局基础数据集.查询目标字段(catalog, 知识键(结构键::结构概念宿主));
+            const auto 标识键 = 知识键(结构键::结构概念标识);
+            for (const auto& 来源 : 来源组) {
+                const auto id = 来源.所属节点;
+                if (id == 自然语言组织根节点) continue;
+                const auto 字段 = 全局基础数据集.查询字段(id, 标识键);
+                const auto* 名 = 唯一字符串值(字段);
+                if (!名) { s.拒绝("结构概念标识缺失、重复或类型不合法"); break; }
+                if (*名 != d.种子标识) continue;
+                if (match && *match != id) { s.拒绝("结构概念同键重复"); break; }
+                match = id;
+            }
+        } catch (const std::bad_alloc&) {
+            s.拒绝("结构概念查重资源不足", 知识状态::工程未完成);
+        } catch (const std::length_error&) {
+            s.拒绝("结构概念查重超出容量", 知识状态::工程未完成);
+        }
+        // 新建仍须取得原联合写入预期。定位未命中不能单独证明可追加。
+        if (!match && s.状态 == 知识状态::已完成) {
+            for (auto id : 查结构反向(s, catalog, 结构键::结构概念宿主)) {
+                if (id == 自然语言组织根节点) continue;
+                if (s.原始值<std::string>(id, 结构键::结构概念标识) == d.种子标识) {
+                    s.拒绝("结构概念查重范围变化", 知识状态::读取漂移);
+                    break;
+                }
+            }
+        }
     }
     if (s.状态 != 知识状态::已完成) { r.状态 = s.状态; return r; }
     稳定编码 id;
