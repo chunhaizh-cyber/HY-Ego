@@ -340,6 +340,8 @@ struct 新筹办来源行动请求候选 final {
 std::optional<新筹办来源行动请求候选> 读取唯一筹办来源行动请求(
     const 新任务因果子需求提议& 提议);
 
+// 仅判定本次查找范围是否闭合。正式需求、原窗与主体仍由本次授权指定的工作复核。
+std::optional<新完善告知授权> 核完善查找结论(const 新任务筹办处理结果&,const 新任务候选方法材料&);
 struct 新自我筹办裁决 final {
     新任务筹办反馈定位 定位;
     新自我筹办裁决状态 状态 = 新自我筹办裁决状态::需核查;
@@ -370,6 +372,7 @@ struct 新自我筹办裁决 final {
         friend bool operator==(const 来源行动请求回执材料&, const 来源行动请求回执材料&) = default;
     };
     std::optional<来源行动请求回执材料> 来源行动请求回执;
+    std::optional<新完善告知授权> 完善告知{};
     friend bool operator==(const 新自我筹办裁决&,
         const 新自我筹办裁决&) = default;
 };
@@ -436,6 +439,8 @@ enum class 新表达任务推进结果 : std::uint8_t { 本次推进结束, 保�
 
 class 新_任务管理线程类 final {
 public:
+    bool 装配完善告知(新完善告知端口);
+    bool 提交完善告知执行(const 新完善告知工作&);
     新前置语言筹办接收结果 提交来话模式段(const 新任务来话模式请求&) noexcept;
     std::optional<新任务工作处理结果> 读取来话模式段结果(const 新任务工作请求&) const noexcept;
     新任务工作操作状态 确认来话模式段已读回(const 新任务工作请求&) noexcept;

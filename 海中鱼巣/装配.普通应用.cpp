@@ -5402,6 +5402,12 @@ std::vector<含义网模式种子> 解码含义网模式种子(const std::string
                 要求(static_cast<bool>(字段 >> 编号 >> 角色));
                 if (命令 == "网原文") 网->内容项组.push_back({编号,新模板原文槽{std::move(角色)}});
                 else 网->内容项组.push_back({编号,新模板子含义槽{std::move(角色)}});
+            } else if (命令 == "网完善查全无适用方法") {
+                std::int64_t 编号;
+                std::string 主体, 需求;
+                要求(static_cast<bool>(字段 >> 编号 >> 主体 >> 需求) && 编号>=0 && 主体!=需求);
+                网->内容项组.push_back({编号,新完善阶段无适用方法{},{},{},
+                    {{"主体",新模板局部指称{主体}},{"需求",新模板局部指称{需求}}}});
             } else if (命令 == "网同一" || 命令 == "网类属") {
                 std::int64_t 编号;
                 std::string 主体, 对象;
@@ -7031,6 +7037,50 @@ std::optional<稳定编码> 读取任务外设窗口(普通应用上下文& 当�
 }
 
 // 处理正式表达任务的实际进度事件，收件等待期间不占用管理线程。
+新完善告知授权 取告知授权(const 正式表达需求& e) {
+    const auto& n=std::get<正式表达完善阶段结果>(e.表达对象);
+    return {n.完善任务,e.来源关联.触发需求节点.value(),n.原需求,n.候选材料,n.原工作号,n.依据};
+}
+
+新完善告知回执 办理普通应用完善告知(普通应用上下文& 当前,const 新完善告知工作& q,std::stop_token stop) {
+    using S=新完善告知状态;
+    if (stop.stop_requested()) return {S::已停止};
+    if (!q.执行) return 当前.字段询问运行->准备完善告知(q.授权,stop);
+    const auto& k=*q.执行;
+    const auto E=k.表达需求;
+    const auto e=当前.世界事实.语言服务.读取正式表达需求(E);
+    if (!e || 取告知授权(*e)!=q.授权 || e->成文参数.交互窗口!=k.窗口)
+        throw std::logic_error("notice execution source inconsistent");
+    const auto 已提交=[&](const 新外设消息信息& o) -> 新完善告知回执 {
+        if (o.表达需求!=E || o.窗口节点!=k.窗口 || o.场景节点!=e->成文参数.交互作用域
+            || o.来源.方向!=新外设消息方向::输出 || !o.来源.来源序号)
+            throw std::logic_error("notice output source inconsistent");
+        return {S::已提交,E,新正式表达提交回执{E,k.窗口,o.消息节点,o.来源.来源序号}};
+    };
+    if (const auto o=当前.外设世界树.读取表达输出(E)) return 已提交(*o);
+    const auto t=当前.任务服务.获取任务(k.表达任务);
+    const auto x=当前.任务服务.获取执行实例(k.执行实例);
+    const auto r=当前.任务管理线程.读取最近自我筹办裁决(q.授权.任务);
+    if (!r || r->完善告知!=q.授权 || !t || !x || t->表达需求节点!=E || t->最近执行实例节点!=k.执行实例
+        || t->当前状态!=新任务状态::执行中 || x->任务节点!=k.表达任务 || x->表达需求节点!=E
+        || x->表达窗口节点!=k.窗口 || x->方法节点!=k.方法 || x->状态!=新任务执行状态::执行中
+        || !x->表达执行场景节点 || x->表达显示回执) return {S::已失效};
+    新方法参数角色绑定 绑定;
+    绑定.有序引用=新方法有序参数引用{1,新方法参数信息类型::存在,k.窗口};
+    const auto 参数=当前.方法服务.建立参数场景(k.方法,{绑定},&当前.任务服务);
+    if (!参数.参数场景) return {S::暂缺};
+    if (stop.stop_requested()) return {S::已停止};
+    新_本能函数管理类::本能执行守卫 守卫(*参数.参数场景,k.执行实例);
+    const auto 调用=当前.方法服务.调用本能函数(k.方法,*参数.参数场景);
+    if (调用.状态!=新方法本能调用状态::已调用 || !调用.本次条件结果对)
+        throw std::logic_error("notice method did not return a formal invocation");
+    const auto& 回=调用.本次条件结果对->结果.表达提交;
+    if (!回) return {stop.stop_requested() ? S::已停止 : S::暂缺};
+    const auto o=当前.外设世界树.读取表达输出(E);
+    if (!o || 已提交(*o).提交!=回) throw std::logic_error("notice receipt mismatch");
+    return {S::已提交,E,回};
+}
+
 新表达任务推进结果 推进普通应用表达任务(普通应用上下文& 当前,稳定编码 T,稳定编码 输出类型) {
     using P = 新表达任务推进结果;
     const auto 任务=当前.任务服务.获取任务(T);
@@ -7038,6 +7088,12 @@ std::optional<稳定编码> 读取任务外设窗口(普通应用上下文& 当�
     const auto E=*任务->表达需求节点;
     const auto 表达=当前.世界事实.语言服务.读取正式表达需求(E);
     if (!表达) throw std::logic_error("expression task source cannot be read");
+    const auto* 告知=std::get_if<正式表达完善阶段结果>(&表达->表达对象);
+    const auto 派发告知=[&](稳定编码 方法,稳定编码 X) {
+        return 当前.任务管理线程.提交完善告知执行({取告知授权(*表达),
+            新完善告知执行{E,T,X,方法,表达->成文参数.交互窗口}})
+            ? P::等待输出变化 : P::保护变化需重读;
+    };
     const auto 窗口=当前.外设世界树.读取对话框来源(表达->成文参数.交互窗口);
     if (!窗口 || 窗口->定位.场景节点!=表达->成文参数.交互作用域 || !窗口->定位.输出队列特征) {
 #ifdef HY_EGO_DEBUG_LOG_PARAM_BINDING
@@ -7047,7 +7103,7 @@ std::optional<稳定编码> 读取任务外设窗口(普通应用上下文& 当�
             +L" 同场景="+std::to_wstring(窗口 && 窗口->定位.场景节点==表达->成文参数.交互作用域)
             +L" 输出队列="+std::to_wstring(窗口 && 窗口->定位.输出队列特征.has_value()));
 #endif
-        return P::本次推进结束;
+        return 告知 ? P::保护变化需重读 : P::本次推进结束;
     }
 
     using O=新任务操作状态;
@@ -7055,7 +7111,7 @@ std::optional<稳定编码> 读取任务外设窗口(普通应用上下文& 当�
     const auto* 开放=std::get_if<正式表达服务需求内容>(&表达->表达对象);
     const bool 主动问=开放 || (字段 && 字段->角色==正式表达字段角色::目标栏);
     const auto 停止=当前.任务管理线程.读取停止令牌();
-    if (主动问 && (停止.stop_requested() || 任务->当前状态==新任务状态::已取消
+    if ((主动问 || 告知) && (停止.stop_requested() || 任务->当前状态==新任务状态::已取消
         || 任务->当前状态==新任务状态::已失败 || 任务->当前状态==新任务状态::已结算
         || 任务->当前状态==新任务状态::放弃结算)) return P::本次推进结束;
     const auto 复核冻结=[&]() -> std::optional<P> {
@@ -7100,6 +7156,13 @@ std::optional<稳定编码> 读取任务外设窗口(普通应用上下文& 当�
     };
     if (任务->当前状态==新任务状态::执行中) {
         const auto 输出=当前.外设世界树.读取表达输出(E);
+        if (告知 && !输出) {
+            if (!任务->最近执行实例节点) throw std::logic_error("notice execution missing");
+            const auto x=当前.任务服务.获取执行实例(*任务->最近执行实例节点);
+            if (!x || x->任务节点!=T || x->表达需求节点!=E || x->表达窗口节点!=窗口->定位.窗口节点)
+                throw std::logic_error("notice execution mismatch");
+            return 派发告知(x->方法节点,x->节点);
+        }
         if (主动问 && !输出) {
             if (const auto 终止=复核冻结()) return *终止;
             if (!任务->最近执行实例节点) throw std::logic_error("expression execution missing");
@@ -7116,6 +7179,34 @@ std::optional<稳定编码> 读取任务外设窗口(普通应用上下文& 当�
             return 提交表达(x->方法节点,x->节点,参数);
         }
         if (!输出) return P::等待输出变化;
+        稳定编码 告知发送{};
+        if (告知) {
+            if (输出->表达需求!=E || 输出->来源.方向!=新外设消息方向::输出 || !输出->来源.来源序号
+                || 输出->来源.公开宿主会话!=窗口->公开宿主会话 || 输出->来源.对话框标识!=窗口->对话框标识
+                || 输出->窗口节点!=窗口->定位.窗口节点 || 输出->场景节点!=窗口->定位.场景节点)
+                throw std::logic_error("notice delivered to wrong window");
+            if (!输出->窗口收件时间) return P::等待输出变化;
+            auto 来源=输出->来源;
+            来源.方向=新外设消息方向::发送;
+            const auto 发送=当前.外设世界树.查找消息(来源);
+            if (!发送 || 发送->对应输出消息节点!=输出->消息节点 || 发送->UTF8正文!=输出->UTF8正文
+                || 发送->窗口节点!=输出->窗口节点 || 发送->场景节点!=输出->场景节点
+                || 发送->正式记录时间.纳秒>输出->窗口收件时间->纳秒)
+                throw std::logic_error("notice transport evidence mismatch");
+            告知发送=发送->消息节点;
+            const auto 场=当前.自然语言世界树.读取出站表达解释场景(E);
+            if (场.状态==新来源子场景状态::资源失败) throw std::bad_alloc{};
+            if (场.状态==新来源子场景状态::前提已变化) return P::保护变化需重读;
+            const auto 文=当前.世界事实.语言服务.读取出站具体表达(E);
+            if (!场.绑定 || !文 || 文->来源!=E || 文->场景!=场.绑定->场景() || 文->含义网.所属语言场景!=文->场景
+                || 文->候选话语原文!=输出->UTF8正文 || 文->正式被询定位 || 文->整数所求
+                || 文->含义网.内容项组.size()!=1) throw std::logic_error("notice text archive mismatch");
+            const auto& 项=文->含义网.内容项组.front();
+            if (!std::holds_alternative<新完善阶段无适用方法>(项.内容) || 项.角色映射.size()!=2
+                || 项.角色映射[0].指称!=新表达指称{表达->说话者}
+                || 项.角色映射[1].指称!=新表达指称{新绑定指称{新指称类别::正式信息,告知->原需求,告知->需求范围概念}})
+                throw std::logic_error("notice matter mismatch");
+        }
         if (主动问) {
             if (输出->表达需求!=E || 输出->来源.方向!=新外设消息方向::输出
                 || 输出->来源.公开宿主会话!=窗口->公开宿主会话 || 输出->来源.对话框标识!=窗口->对话框标识
@@ -7179,6 +7270,7 @@ std::optional<稳定编码> 读取任务外设窗口(普通应用上下文& 当�
         const auto X=当前.任务服务.获取执行实例(*任务->最近执行实例节点);
         if (!X || X->表达需求节点!=E || !X->表达执行场景节点
             || X->表达窗口节点!=输出->窗口节点) throw std::logic_error("expression receipt does not match execution");
+        if (告知 && !X->普通动作节点) throw std::logic_error("notice action missing");
         if (!X->普通动作节点) {
             const auto 动作=当前.世界树.建立动作动态(*X->表达执行场景节点,
                 {表达->说话者.节点,X->方法节点,X->节点,输出->窗口节点,窗口->定位.输出队列特征,X->开始时间});
@@ -7207,10 +7299,18 @@ std::optional<稳定编码> 读取任务外设窗口(普通应用上下文& 当�
         }
         const auto 已结束=当前.任务服务.获取执行实例(X->节点);
         const auto 已完成=当前.任务服务.获取任务(T);
-        if (主动问 && (!已结束 || !已完成 || !已结束->普通动作节点 || 已结束->表达需求节点!=E
+        if ((主动问 || 告知) && (!已结束 || !已完成 || !已结束->普通动作节点 || 已结束->表达需求节点!=E
             || 已完成->当前状态!=新任务状态::已完成 || 已完成->最近执行实例节点!=X->节点
             || 已结束->表达显示回执!=新任务表达显示回执{输出->窗口节点,输出->消息节点}))
-            throw std::logic_error("dual question display readback mismatch");
+            throw std::logic_error("expression display readback mismatch");
+        if (告知) try {
+            (void)记录运行日志(L"表达任务",L"完善告知窗口收件独读",
+            L"D="+std::to_wstring(告知->原需求.值)+L" T="+std::to_wstring(告知->完善任务.值)
+            +L" E="+std::to_wstring(E.值)+L" TE="+std::to_wstring(T.值)+L" X="+std::to_wstring(X->节点.值)
+            +L" 窗口="+std::to_wstring(输出->窗口节点.值)+L" 输出="+std::to_wstring(输出->消息节点.值)
+            +L" 序号="+std::to_wstring(输出->来源.来源序号)+L" 发送="+std::to_wstring(告知发送.值)
+            +L" 消息="+std::to_wstring(告知->原消息.值)+L" 含义="+std::to_wstring(告知->采用含义.值));
+        } catch (...) { /* 记录不参与已核实的收件裁决。 */ }
 #ifdef HY_EGO_DEBUG_LOG_PARAM_BINDING
         if (已结束 && 已完成 && 已结束->普通动作节点 && 已结束->表达显示回执
             && 已完成->当前状态==新任务状态::已完成)
@@ -7227,19 +7327,21 @@ std::optional<稳定编码> 读取任务外设窗口(普通应用上下文& 当�
         const auto 批准=当前.任务服务.读取表达方法批准(T);
         if (!批准 || 批准->表达需求节点!=E || 批准->窗口!=窗口->定位.窗口节点) return P::本次推进结束;
         const auto 场景=当前.世界树.读取自我所在场景();
-        if (!场景) return P::本次推进结束;
+        if (!场景) return 告知 ? P::保护变化需重读 : P::本次推进结束;
         新方法参数角色绑定 绑定;
         绑定.有序引用=新方法有序参数引用{1,新方法参数信息类型::存在,批准->窗口};
-        const auto 参数=当前.方法服务.建立参数场景(批准->方法节点,{绑定},&当前.任务服务);
-        if (!参数.参数场景) return P::本次推进结束;
+        using 参数结果=decltype(当前.方法服务.建立参数场景(批准->方法节点,{绑定},&当前.任务服务));
+        const auto 参数=告知 ? 参数结果{} : 当前.方法服务.建立参数场景(批准->方法节点,{绑定},&当前.任务服务);
+        if (!告知 && !参数.参数场景) return P::本次推进结束;
         const auto 时钟=UTC时钟适配器{}.读取当前UTC时间证据_v1({});
         if (!时钟.成功()) throw std::logic_error("expression execution clock unavailable");
         const 新状态强时间 开始{新状态时间语义::实例绝对UTC,时钟.证据->UTC纳秒};
-        if (主动问 && 停止.stop_requested()) return P::本次推进结束;
+        if ((主动问 || 告知) && 停止.stop_requested()) return P::本次推进结束;
         const auto 执行=当前.任务服务.开始表达方法执行(T,E,批准->方法节点,开始,*场景);
         if (执行.状态==O::资源失败) throw std::bad_alloc{};
         if (执行.状态==O::预期已变化 && !执行.执行实例节点) return P::保护变化需重读;
         if (执行.状态!=O::已开始执行 || !执行.执行实例节点) return P::本次推进结束;
+        if (告知) return 派发告知(批准->方法节点,*执行.执行实例节点);
         return 提交表达(批准->方法节点,*执行.执行实例节点,参数);
     }
 
@@ -7261,7 +7363,8 @@ std::optional<稳定编码> 读取任务外设窗口(普通应用上下文& 当�
     if (候选.状态==R::资源失败) throw std::bad_alloc{};
     if (候选.状态==R::候选发布未完成 && 候选.发布结果
         && 候选.发布结果->状态==O::预期已变化) return P::保护变化需重读;
-    if (候选.状态!=R::已发布有候选 || !候选.方法查询 || 候选.方法查询->方法节点组.size()!=1) return P::本次推进结束;
+    if (候选.状态!=R::已发布有候选 || !候选.方法查询 || 候选.方法查询->方法节点组.size()!=1)
+        return 告知 ? P::保护变化需重读 : P::本次推进结束;
     const auto M=候选.方法查询->方法节点组.front();
     const auto 交付=当前.自我线程.提交表达方法执行筹办({T,E,M,窗口->定位.窗口节点});
 #ifdef HY_EGO_DEBUG_LOG_PARAM_BINDING
@@ -8401,7 +8504,11 @@ std::optional<稳定编码> 读取任务外设窗口(普通应用上下文& 当�
             if (!当前.字段询问运行) 当前.字段询问运行=std::make_shared<字段询问本能运行服务>(当前.世界树,当前.外设世界树,
                 当前.方法服务,当前.需求服务,当前.世界事实.存在服务,当前.世界事实.特征服务,
                 当前.世界事实.动态服务,当前.世界事实.存在概念服务,当前.世界事实.特征概念服务,
-                当前.世界事实.语言服务,当前.自然语言世界树,当前.字段询问语言,&当前.任务服务);
+                当前.世界事实.语言服务,当前.自然语言世界树,当前.字段询问语言,&当前.任务服务,
+                &当前.任务管理线程,*结果.自我->完成服务需求);
+            if (!当前.任务管理线程.装配完善告知([&当前](const 新完善告知工作& q,std::stop_token stop) {
+                    return 办理普通应用完善告知(当前,q,stop);
+                })) throw std::logic_error("notice worker binding failed");
             if (!当前.任务服务.装配表达需求资格读取([语言=&当前.世界事实.语言服务](稳定编码 E) {
                     return 语言->读取正式表达需求(E).has_value();
                 }))

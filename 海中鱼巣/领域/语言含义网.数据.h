@@ -239,10 +239,14 @@ inline std::optional<新特征取值外参> 读取特征取值外参(const 新�
         || 有效(参数[0].待求单位) || 有效(参数[1].待求单位)) return {};
     return 新特征取值外参{对象,类型,&参数[2]};
 }
+// 仅否定本次完善所指需求有适用方法。具名角色随内容项绑定。
+struct 新完善阶段无适用方法 final {
+    friend bool operator==(const 新完善阶段无适用方法&,const 新完善阶段无适用方法&)=default;
+};
 struct 新含义内容项 final {
     std::int64_t 编号=0;
     std::variant<新静态含义单元,新事件含义单元,新内容算子,新篇章组合,新跨场景含义引用,新招呼含义单元,
-        新原始语言材料引用,新模板原文槽,新模板子含义槽,新关系含义单元> 内容;
+        新原始语言材料引用,新模板原文槽,新模板子含义槽,新关系含义单元,新完善阶段无适用方法> 内容;
     std::vector<新含义原文范围> 原文范围组; std::vector<稳定编码> 所用知识组;
     std::vector<新含义具名角色> 角色映射;
     friend bool operator==(const 新含义内容项&,const 新含义内容项&)=default;
@@ -951,6 +955,14 @@ inline void 核验含义网结构(const 新语言含义网& 网,bool 模板=fals
             } else if constexpr(std::is_same_v<T,新模板子含义槽>){
                 要求(模板 && id!=根项 && !x.局部角色.empty()
                     && i.角色映射.empty() && i.原文范围组.empty());
+            } else if constexpr(std::is_same_v<T,新完善阶段无适用方法>){
+                要求(id==根项 && 网.顶层项组.front().表达用途==新表达用途::陈述
+                    && i.角色映射.size()==2 && i.角色映射[0].名称=="主体" && i.角色映射[1].名称=="需求");
+                if(!模板){
+                    const auto* a=std::get_if<新绑定指称>(&i.角色映射[0].指称);
+                    const auto* d=std::get_if<新绑定指称>(&i.角色映射[1].指称);
+                    要求(a && a->类别==新指称类别::存在 && d && d->类别==新指称类别::正式信息);
+                }
             } else if constexpr(std::is_same_v<T,新招呼含义单元>){
                 要求(id==根项&&x.种类>=新招呼种类::发起&&x.种类<=新招呼种类::结束&&i.角色映射.empty());
             } else {
@@ -976,7 +988,7 @@ struct 新组织取材步骤 final {
 };
 struct 新表达需求类型 final {
     新表达用途 用途=新表达用途::疑问;
-    // 表达对象的variant索引：0 需求字段，1 招呼，2 需求目标栏，3 正式信息字段（正式表达需求.h）。
+    // 组织知识语义分类，独立于表达对象变体序号。6 为完善阶段查全无适用方法。
     std::int64_t 对象种类=0;
     friend bool operator==(const 新表达需求类型&,const 新表达需求类型&)=default;
 };

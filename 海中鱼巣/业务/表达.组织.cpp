@@ -2079,6 +2079,27 @@ namespace {
     using S=新表达结构组织状态;新表达结构组织结果 out;
     const auto 失败=[&](S s){新表达结构组织结果 r;r.状态=s;return r;};
     if(const auto* g=std::get_if<正式表达招呼>(&请求.表达对象))return 组织招呼(请求,*g,语言);
+    if (const auto* r=std::get_if<正式表达完善阶段结果>(&请求.表达对象)) {
+        if (请求.表达用途!=新表达用途::陈述 || !有效(r->原需求) || !有效(r->需求范围概念)
+            || 请求.说话者.类别!=新指称类别::存在 || !有效(请求.说话者.节点)) return 失败(S::缺材);
+        auto 知识=语言.查询适用表达组织知识({请求.表达用途,6});
+        if (知识.候选组.empty()) return 失败(S::缺组织知识);
+        if (知识.候选组.size()!=1) return 失败(S::多规则待选);
+        const auto& k=知识.候选组.front();
+        out.含义网=k.定义.含义网模板;
+        for (auto& 角色:out.含义网.内容项组.front().角色映射) {
+            const auto 绑定=std::get<新规则角色变量>(角色.指称).角色;
+            if (绑定==新组织绑定角色::说话者) 角色.指称=请求.说话者;
+            else if (绑定==新组织绑定角色::需求D)
+                角色.指称=新绑定指称{新指称类别::正式信息,r->原需求,r->需求范围概念};
+            else throw std::logic_error("unsupported notice role");
+        }
+        核验含义网结构(out.含义网);
+        out.所用组织知识节点=k.节点;
+        out.完整保护=std::move(知识.完整保护);
+        out.状态=S::已组织;
+        return out;
+    }
     const auto* d=std::get_if<正式表达信息字段>(&请求.表达对象);
     if(!d || d->定位.正式内容路径.size()!=1)return 失败(S::范围未支持);
     const auto 字段=d->定位.正式内容路径.front();
