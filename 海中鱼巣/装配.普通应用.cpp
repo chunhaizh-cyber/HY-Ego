@@ -7052,17 +7052,23 @@ std::optional<稳定编码> 读取任务外设窗口(普通应用上下文& 当�
 
     using O=新任务操作状态;
     const auto* 字段=std::get_if<正式表达信息字段>(&表达->表达对象);
-    const bool 双栏=字段 && 字段->角色==正式表达字段角色::目标栏;
+    const auto* 开放=std::get_if<正式表达服务需求内容>(&表达->表达对象);
+    const bool 主动问=开放 || (字段 && 字段->角色==正式表达字段角色::目标栏);
     const auto 停止=当前.任务管理线程.读取停止令牌();
-    if (双栏 && (停止.stop_requested() || 任务->当前状态==新任务状态::已取消
+    if (主动问 && (停止.stop_requested() || 任务->当前状态==新任务状态::已取消
         || 任务->当前状态==新任务状态::已失败 || 任务->当前状态==新任务状态::已结算
         || 任务->当前状态==新任务状态::放弃结算)) return P::本次推进结束;
     const auto 复核冻结=[&]() -> std::optional<P> {
-        if (!双栏) return {};
+        if (!主动问) return {};
         if (停止.stop_requested()) return P::本次推进结束;
         const auto Q=*表达->来源关联.触发需求节点;
         const auto 原任务=当前.任务服务.查询需求任务(Q);
         if (!原任务) return P::本次推进结束;
+        if (开放) {
+            if (开放->原任务!=*原任务 || 当前.世界事实.语言服务.查询服务需求表达(*原任务,Q,开放->服务对象)!=E)
+                return P::本次推进结束;
+            return {};
+        }
         const auto r=当前.任务服务.读取主动双栏交付(*原任务,{});
         if (r.状态==新主动双栏交付状态::前提已变化) return P::保护变化需重读;
         if (r.状态!=新主动双栏交付状态::本问已冻结 || r.冻结触发!=Q || r.表达需求!=E
@@ -7071,7 +7077,7 @@ std::optional<稳定编码> 读取任务外设窗口(普通应用上下文& 当�
         return {};
     };
     const auto 提交表达=[&](稳定编码 M,稳定编码 X,const auto& 参数) {
-        if (双栏 && 停止.stop_requested()) return P::本次推进结束;
+        if (主动问 && 停止.stop_requested()) return P::本次推进结束;
         新_本能函数管理类::本能执行守卫 守卫(*参数.参数场景,X);
         const auto 调用=当前.方法服务.调用本能函数(M,*参数.参数场景);
         if (调用.状态!=新方法本能调用状态::已调用 || !调用.本次条件结果对)
@@ -7085,8 +7091,8 @@ std::optional<稳定编码> 读取任务外设窗口(普通应用上下文& 当�
             +L" 返回="+std::to_wstring(static_cast<int>(回执.状态))
             +L" 本次输出="+std::to_wstring(输出 ? 输出->输出消息.值 : 0));
 #endif
-        if (双栏 && 停止.stop_requested()) return P::本次推进结束;
-        if (双栏 && !回执.表达提交 && 回执.状态==新本能函数执行状态::入口拒绝)
+        if (主动问 && 停止.stop_requested()) return P::本次推进结束;
+        if (主动问 && !回执.表达提交 && 回执.状态==新本能函数执行状态::入口拒绝)
             return P::保护变化需重读;
         // 快速回执可能在本次调用尚未收回时已到，重读同一正式结果而不再调用成文。
         if (回执.表达提交 && !当前.任务管理线程.提交表达任务推进(T) && !停止.stop_requested()) throw std::bad_alloc{};
@@ -7094,7 +7100,7 @@ std::optional<稳定编码> 读取任务外设窗口(普通应用上下文& 当�
     };
     if (任务->当前状态==新任务状态::执行中) {
         const auto 输出=当前.外设世界树.读取表达输出(E);
-        if (双栏 && !输出) {
+        if (主动问 && !输出) {
             if (const auto 终止=复核冻结()) return *终止;
             if (!任务->最近执行实例节点) throw std::logic_error("expression execution missing");
             const auto x=当前.任务服务.获取执行实例(*任务->最近执行实例节点);
@@ -7110,7 +7116,7 @@ std::optional<稳定编码> 读取任务外设窗口(普通应用上下文& 当�
             return 提交表达(x->方法节点,x->节点,参数);
         }
         if (!输出) return P::等待输出变化;
-        if (双栏) {
+        if (主动问) {
             if (输出->表达需求!=E || 输出->来源.方向!=新外设消息方向::输出
                 || 输出->来源.公开宿主会话!=窗口->公开宿主会话 || 输出->来源.对话框标识!=窗口->对话框标识
                 || 输出->窗口节点!=窗口->定位.窗口节点 || 输出->场景节点!=窗口->定位.场景节点
@@ -7125,23 +7131,27 @@ std::optional<稳定编码> 读取任务外设窗口(普通应用上下文& 当�
             if (!来源.绑定 || !原网 || !原网->身份 || !有效(*原网->身份) || !单选.empty() || 保护.empty()
                 || 原网->所属语言场景!=来源.绑定->场景()) throw std::logic_error("dual question source missing");
             const auto r=读取双栏原问所求(*原网);
-            const auto D=当前.需求服务.读取需求治理信息(字段->定位.信息节点);
-            if (!r || !D || r->需求主体!=D->需求主体存在节点 || r->询问者!=表达->说话者.节点
-                || r->受询者!=表达->受话者.节点) throw std::logic_error("dual question role mismatch");
-            const auto 材料=当前.需求服务.读取正式信息参数保护(D->节点,字段->范围概念);
-            const auto 核范围=[&](std::uint32_t n,稳定编码 范围) {
-                const auto 槽=当前.世界事实.特征概念服务.读取先天特征类型槽(n);
-                if (槽.状态==特征概念规则状态::资源失败) throw std::bad_alloc{};
-                if (槽.状态==特征概念规则状态::前提已变化) return false;
-                if (!槽.类型根) throw std::logic_error("dual question field missing");
-                const auto 读=读取正式字段询问范围(材料,*槽.类型根,当前.世界事实.存在概念服务,当前.世界事实.特征概念服务);
-                if (读.状态==结构项概念保护状态::前提已变化) return false;
-                if (读.状态!=结构项概念保护状态::已读取 || 读.内容概念!=范围)
-                    throw std::logic_error("published question domain mismatch");
-                return true;
-            };
-            if (!核范围(先天特征类型槽::需求目标存在,r->目标存在.待求类型概念)
-                || !核范围(先天特征类型槽::需求目标FT,r->目标特征类型.待求类型概念)) return P::保护变化需重读;
+            if (开放) {
+                if (!服务需求原问核同(*原网,*表达)) throw std::logic_error("open question meaning mismatch");
+            } else {
+                const auto D=当前.需求服务.读取需求治理信息(字段->定位.信息节点);
+                if (!r || !D || r->需求主体!=D->需求主体存在节点 || r->询问者!=表达->说话者.节点
+                    || r->受询者!=表达->受话者.节点) throw std::logic_error("dual question role mismatch");
+                const auto 材料=当前.需求服务.读取正式信息参数保护(D->节点,字段->范围概念);
+                const auto 核范围=[&](std::uint32_t n,稳定编码 范围) {
+                    const auto 槽=当前.世界事实.特征概念服务.读取先天特征类型槽(n);
+                    if (槽.状态==特征概念规则状态::资源失败) throw std::bad_alloc{};
+                    if (槽.状态==特征概念规则状态::前提已变化) return false;
+                    if (!槽.类型根) throw std::logic_error("dual question field missing");
+                    const auto 读=读取正式字段询问范围(材料,*槽.类型根,当前.世界事实.存在概念服务,当前.世界事实.特征概念服务);
+                    if (读.状态==结构项概念保护状态::前提已变化) return false;
+                    if (读.状态!=结构项概念保护状态::已读取 || 读.内容概念!=范围)
+                        throw std::logic_error("published question domain mismatch");
+                    return true;
+                };
+                if (!核范围(先天特征类型槽::需求目标存在,r->目标存在.待求类型概念)
+                    || !核范围(先天特征类型槽::需求目标FT,r->目标特征类型.待求类型概念)) return P::保护变化需重读;
+            }
             if (!输出->窗口收件时间) return P::等待输出变化;
             auto 键=输出->来源;
             键.方向=新外设消息方向::发送;
@@ -7150,7 +7160,7 @@ std::optional<稳定编码> 读取任务外设窗口(普通应用上下文& 当�
                 || 发->场景节点!=输出->场景节点 || 发->来源.来源序号!=输出->来源.来源序号
                 || 发->UTF8正文!=输出->UTF8正文) throw std::logic_error("display receipt lacks matching actual send");
 #ifdef HY_EGO_DEBUG_LOG_PARAM_BINDING
-            try {
+            if (!开放) try {
                 std::wostringstream 文;
                 文 << L"D=" << 字段->定位.信息节点.值 << L" Q=" << 表达->来源关联.触发需求节点->值
                     << L" E=" << E.值 << L" TE=" << T.值 << L" W=" << 输出->窗口节点.值
@@ -7197,7 +7207,7 @@ std::optional<稳定编码> 读取任务外设窗口(普通应用上下文& 当�
         }
         const auto 已结束=当前.任务服务.获取执行实例(X->节点);
         const auto 已完成=当前.任务服务.获取任务(T);
-        if (双栏 && (!已结束 || !已完成 || !已结束->普通动作节点 || 已结束->表达需求节点!=E
+        if (主动问 && (!已结束 || !已完成 || !已结束->普通动作节点 || 已结束->表达需求节点!=E
             || 已完成->当前状态!=新任务状态::已完成 || 已完成->最近执行实例节点!=X->节点
             || 已结束->表达显示回执!=新任务表达显示回执{输出->窗口节点,输出->消息节点}))
             throw std::logic_error("dual question display readback mismatch");
@@ -7225,7 +7235,7 @@ std::optional<稳定编码> 读取任务外设窗口(普通应用上下文& 当�
         const auto 时钟=UTC时钟适配器{}.读取当前UTC时间证据_v1({});
         if (!时钟.成功()) throw std::logic_error("expression execution clock unavailable");
         const 新状态强时间 开始{新状态时间语义::实例绝对UTC,时钟.证据->UTC纳秒};
-        if (双栏 && 停止.stop_requested()) return P::本次推进结束;
+        if (主动问 && 停止.stop_requested()) return P::本次推进结束;
         const auto 执行=当前.任务服务.开始表达方法执行(T,E,批准->方法节点,开始,*场景);
         if (执行.状态==O::资源失败) throw std::bad_alloc{};
         if (执行.状态==O::预期已变化 && !执行.执行实例节点) return P::保护变化需重读;
@@ -8644,7 +8654,8 @@ std::optional<稳定编码> 读取任务外设窗口(普通应用上下文& 当�
             结果.状态 = 普通应用装配状态::线程绑定失败;
             return 结果;
         }
-        if(!当前.自我线程.绑定接收需求认知(当前.接收认知).成功()) {
+        if (!当前.字段询问运行 || !当前.自我线程.绑定服务需求开放询问(*当前.字段询问运行).成功()
+            || !当前.自我线程.绑定接收需求认知(当前.接收认知).成功()) {
             结果.状态=普通应用装配状态::线程绑定失败;return 结果;
         }
         if (!当前.外设场景标识类型 || !当前.外设存在标识类型

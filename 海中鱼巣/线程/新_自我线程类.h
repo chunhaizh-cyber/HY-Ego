@@ -17,6 +17,7 @@ namespace 海中鱼巣 { class 新_外设世界树类; class 服务对象本能�
 
 namespace 海中鱼巣 {
 class 接收需求认知服务;
+class 字段询问本能运行服务;
 class 词典语言学习服务;
 enum class 场景后答现实目标状态 : std::uint8_t;
 
@@ -425,6 +426,7 @@ public:
         const 新自我消息运行配置& 配置) noexcept;
     // 启动前绑定，manager必须存活到self回收后；world须同时覆盖两者。
     新自我线程操作结果 绑定任务管理(新_任务管理线程类& 任务管理) noexcept;
+    新自我线程操作结果 绑定服务需求开放询问(字段询问本能运行服务&) noexcept;
     新自我线程操作结果 绑定接收需求认知(接收需求认知服务&) noexcept;
     void 通知接收认知变化() noexcept;
     // 启动前绑定；两服务保活至自我归并。明确确认后由本能按窗取材。

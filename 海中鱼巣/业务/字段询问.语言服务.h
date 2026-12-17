@@ -28,6 +28,7 @@ public:
         const 正式信息参数读取结果&,const 正式信息参数读取结果&) const override;
     新表达结构组织结果 组织枚举字段询问(
         const 新正式字段询问目标&,const 正式信息参数读取接口&) const override;
+    新字段询问文字结果 生成服务需求开放询问(const 正式表达需求&) const override;
     新字段询问文字结果 生成双栏原问(const 正式表达需求& 请求) const override;
     新字段询问文字结果 生成已组织字段询问(
         const 新正式字段询问目标&,const 新表达结构组织结果&,const 正式信息参数读取接口&) const override;
@@ -36,6 +37,7 @@ public:
     新字段询问文字结果 生成字段询问(
         const 新正式字段询问目标&,const 正式信息参数读取接口&) const override;
 private:
+    新字段询问文字结果 生成需求原问(const 正式表达需求&) const;
     const 新_语言类& 语言_;
     const 新_词类& 词_;
     const 概念_名称关系类& 名称_;

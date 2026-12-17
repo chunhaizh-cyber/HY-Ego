@@ -1,10 +1,12 @@
 #pragma once
 
 #include <memory>
+#include <stop_token>
 #include "../领域/本能字段询问.运行接口.h"
 #include "../领域/新_本能函数集.h"
 
 namespace 海中鱼巣 {
+struct 新任务因果子需求提议;
 class 新_世界树类; class 新_外设世界树类; class 新_方法类;
 class 新_需求类; class 新_存在类; class 新_特征类; class 新_动态类;
 class 概念_存在类; class 概念_特征类;
@@ -29,6 +31,7 @@ public:
     新方法建立结果 确保方法登记(const 新方法知识建立请求&) noexcept override;
     新方法建立结果 确保需求信息询问方法登记(const 新方法知识建立请求&) noexcept override;
     新方法建立结果 确保窗口表达方法登记(const 新方法知识建立请求&) noexcept override;
+    新字段表达需求发布结果 准备服务需求开放询问(const 新任务因果子需求提议&,稳定编码 自我,std::stop_token);
     新本能函数本次条件结果对 执行窗口表达(const 方法参数场景&) override;
     新字段询问答案读回 读取执行问题答案(稳定编码) const noexcept override;
     新字段询问答案读回 取得执行问题答案(稳定编码) noexcept override;

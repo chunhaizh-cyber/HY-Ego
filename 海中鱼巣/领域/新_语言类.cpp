@@ -39,6 +39,41 @@
 
 namespace 海中鱼巣 {
 
+std::optional<服务需求问位置> 读服务需求问位置(const 新语言含义网& 网) {
+    if (网.顶层项组.size()!=1 || 网.顶层项组.front().表达用途!=新表达用途::疑问
+        || 网.内容项组.size()!=2) return {};
+    const auto 找=[&](std::int64_t id,新态度种类 t)->const 新内容算子* {
+        const auto i=std::ranges::find(网.内容项组,id,&新含义内容项::编号);
+        if (i==网.内容项组.end() || !i->角色映射.empty()) return nullptr;
+        const auto* p=std::get_if<新内容算子>(&i->内容);
+        return p && p->种类==新内容算子种类::态度 && p->态度种类==t && p->角色组.size()==2
+            && p->共享角色映射.empty() && !p->量化方式 && !p->数量值域 ? p : nullptr;
+    };
+    const auto id=网.顶层项组.front().内容引用;
+    const auto* q=找(id,新态度种类::询问);
+    if (!q || q->确认范围!=新确认范围::填项内容 || q->内容引用组.size()!=1) return {};
+    const auto* n=找(q->内容引用组.front(),新态度种类::需要);
+    if (!n || n->确认范围 || !n->内容引用组.empty()) return {};
+    const auto 取=[](const 新内容算子* p,const char* k)->const 新表达指称* {
+        const auto i=std::ranges::find(p->角色组,k,&新含义具名角色::名称);
+        return i==p->角色组.end()?nullptr:&i->指称;
+    };
+    服务需求问位置 r{id,取(q,"询问者"),取(q,"受询者"),取(n,"持有者"),取(n,"目标内容")};
+    if (!r.询问者 || !r.受询者 || !r.主体 || !r.内容) return {};
+    return r;
+}
+
+bool 服务需求原问核同(const 新语言含义网& 网,const 正式表达需求& e) {
+    const auto* d=std::get_if<正式表达服务需求内容>(&e.表达对象);
+    const auto r=读服务需求问位置(网);
+    if (!r || !d) return false;
+    const auto* x=std::get_if<新疑问代词实例>(r->内容);
+    return *r->询问者==新表达指称{e.说话者} && *r->受询者==新表达指称{e.受话者}
+        && *r->主体==新表达指称{新绑定指称{新指称类别::存在,d->服务对象,{}}}
+        && x && x->询问内容==r->问 && x->网内编号>=0 && !x->类型取材步骤
+        && x->待求类型概念==d->需求范围概念;
+}
+
 std::optional<双栏位置> 读双栏位置(const 新语言含义网& 网) {
     if (网.顶层项组.size()!=1 || 网.顶层项组.front().表达用途!=新表达用途::疑问
         || 网.内容项组.size()!=3) return {};
@@ -7423,6 +7458,9 @@ auto 组织记录字段(新语言词条准入定义& v) { return std::tie(v.有�
 
 
 auto 组织记录字段(正式内容引用定位& v) { return std::tie(v.信息节点,v.正式内容路径); }
+auto 组织记录字段(正式表达服务需求内容& v) {
+    return std::tie(v.原任务,v.服务对象,v.内部场景,v.登记来源,v.需求范围概念);
+}
 auto 组织记录字段(正式表达信息字段& v) { return std::tie(v.定位,v.范围概念,v.角色); }
 auto 组织记录字段(正式表达招呼& v) { return std::tie(v.种类); }
 auto 组织记录字段(正式表达场景期望值& v) {
@@ -7926,6 +7964,13 @@ bool 是字段表达需求定义(const 正式表达需求& 值) {
     const auto 是有效指称=[](const 新绑定指称& 指称) {
         return 指称.类别==新指称类别::存在 && 有效(指称.节点);
     };
+    if (const auto* d=std::get_if<正式表达服务需求内容>(&值.表达对象))
+        return 值.表达用途==新表达用途::疑问 && 有效(d->原任务) && 有效(d->服务对象)
+            && 有效(d->内部场景) && 有效(d->登记来源) && 有效(d->需求范围概念)
+            && 是有效指称(值.说话者) && 是有效指称(值.受话者) && 值.说话者.节点!=值.受话者.节点
+            && 有效(值.成文参数.语言节点) && 有效(值.成文参数.交互窗口) && 有效(值.成文参数.交互作用域)
+            && 值.来源关联.触发需求节点 && 有效(*值.来源关联.触发需求节点)
+            && !值.来源关联.触发方法节点 && !值.来源关联.动作来源;
     return 值.表达用途==新表达用途::疑问 && 字段
         && (字段->角色==正式表达字段角色::载荷栏 || 字段->角色==正式表达字段角色::目标栏)
         && 有效(字段->定位.信息节点) && 字段->定位.正式内容路径.size()==1
@@ -7951,11 +7996,28 @@ bool 是字段表达需求定义(const 正式表达需求& 值) {
     return 建立或取得字段表达需求(定义,{},{});
 }
 
-新字段表达需求发布结果 新_语言类::建立或取得字段表达需求(const 正式表达需求& 定义,
+namespace {
+std::optional<稳定编码> 查服务需求表达(组织读取现场& 读,稳定编码 T,稳定编码 P,稳定编码 H) {
+    const auto 登记=读.字段(组键(组织键::登记根),组织键::字段表达需求登记);
+    std::optional<稳定编码> 结果;
+    for (const auto& f:读.读(P).入向字段组) {
+        if (f.字段节点!=组键(组织键::来源)) continue;
+        const auto n=std::ranges::count(登记,基础字段内容{f.所属节点});
+        if (!n) continue;
+        const auto e=读字段表达需求(读,f.所属节点);
+        const auto* d=std::get_if<正式表达服务需求内容>(&e.表达对象);
+        组织要求(n==1 && d && e.来源关联.触发需求节点==P);
+        if (d->原任务!=T || d->服务对象!=H) continue;
+        组织要求(!结果);
+        结果=f.所属节点;
+    }
+    return 结果;
+}
+
+新字段表达需求发布结果 发表提问表达(const 正式表达需求& 定义,
     std::span<const 基础联合节点快照> 保护,const 基础只读预期& 预期) {
     using S=新字段表达需求发布状态;
-    if (!是字段表达需求定义(定义)
-        || std::get<正式表达信息字段>(定义.表达对象).角色!=正式表达字段角色::载荷栏) return {};
+    if (!是字段表达需求定义(定义)) return {};
     try {
         std::lock_guard 锁(新语言互斥);
         const auto 登记根=组键(组织键::登记根);
@@ -7965,7 +8027,9 @@ bool 是字段表达需求定义(const 正式表达需求& 值) {
         std::optional<稳定编码> 已有;
         const auto 补问=*定义.来源关联.触发需求节点;
         const auto 登记=现场.字段(登记根,组织键::字段表达需求登记);
-        for (const auto& 项 : 现场.读(补问).入向字段组) {
+        if (const auto* d=std::get_if<正式表达服务需求内容>(&定义.表达对象))
+            已有=查服务需求表达(现场,d->原任务,补问,d->服务对象);
+        else for (const auto& 项 : 现场.读(补问).入向字段组) {
             if (项.字段节点!=组键(组织键::来源)
                 || std::ranges::find(登记,基础字段内容{项.所属节点})==登记.end()) continue;
             组织要求(!已有);
@@ -8002,9 +8066,32 @@ bool 是字段表达需求定义(const 正式表达需求& 值) {
     }
 }
 
+} // namespace
+
+新字段表达需求发布结果 新_语言类::建立或取得字段表达需求(const 正式表达需求& 定义,
+    std::span<const 基础联合节点快照> 保护,const 基础只读预期& 预期) {
+    const auto* f=std::get_if<正式表达信息字段>(&定义.表达对象);
+    if (!f || f->角色!=正式表达字段角色::载荷栏) return {};
+    return 发表提问表达(定义,保护,预期);
+}
+
+新字段表达需求发布结果 新_语言类::建立或取得服务需求表达(const 正式表达需求& 定义,
+    std::span<const 基础联合节点快照> 保护,const 基础只读预期& 预期) {
+    if (!std::holds_alternative<正式表达服务需求内容>(定义.表达对象)
+        || 保护.empty() || 预期.字段集合组.empty()) return {};
+    return 发表提问表达(定义,保护,预期);
+}
+
+std::optional<稳定编码> 新_语言类::查询服务需求表达(稳定编码 T,稳定编码 P,稳定编码 H) const {
+    std::lock_guard 锁(新语言互斥);
+    if (!有效(T) || !有效(P) || !有效(H) || !有效(组键(组织键::登记根))) return {};
+    组织读取现场 读;
+    return 查服务需求表达(读,T,P,H);
+}
+
 namespace {
 bool 对应双栏定位(const 正式表达需求& 定义,const 新主动双栏定位& p) {
-    if (!是字段表达需求定义(定义)) return false;
+    if (!是字段表达需求定义(定义) || !std::holds_alternative<正式表达信息字段>(定义.表达对象)) return false;
     const auto& f=std::get<正式表达信息字段>(定义.表达对象);
     const auto Q=*定义.来源关联.触发需求节点;
     const auto 栏=f.定位.正式内容路径.front();
@@ -8191,12 +8278,15 @@ bool 期望取值答复一致(const 新语言含义网& 原问,const 新语言�
     return *答关系==预期;
 }
 
+bool 是本人需求答网(const 新语言含义网&,稳定编码);
 bool 完整双栏答网(const 新语言含义网& 网,稳定编码 说话者);
 bool 答复所求投影一致(组织读取现场& 读,稳定编码 E,std::span<const 新正式提问单选项> 单选,
     std::optional<稳定编码> 选中项,const 新语言含义网& 原问,const 新语言含义网& 答网) {
     if (单选.empty()) {
         if (选中项) return false;
         const auto 定义=读字段表达需求(读,E);
+        if (std::holds_alternative<正式表达服务需求内容>(定义.表达对象))
+            return 服务需求原问核同(原问,定义) && 是本人需求答网(答网,定义.受话者.节点);
         const auto* 字段=std::get_if<正式表达信息字段>(&定义.表达对象);
         if (字段 && 字段->角色==正式表达字段角色::目标栏) {
             const auto p=读取双栏原问所求(原问);
@@ -8259,6 +8349,9 @@ std::optional<新语言含义网> 新_语言类::读取提问原含义(稳定编
     组织读取现场 读;
     const auto 登记=读.字段(组键(组织键::登记根),组织键::字段表达需求登记);
     if (std::ranges::find(登记,基础字段内容{E})==登记.end()) return S::预期不符;
+    const auto 定义=读字段表达需求(读,E);
+    if (std::holds_alternative<正式表达服务需求内容>(定义.表达对象)
+        && !服务需求原问核同(网,定义)) return S::入口拒绝;
     const auto 旧网=读.字段(E,组织键::含义网);
     if (!旧网.empty()) {
         组织要求(旧网.size()==1);
@@ -8603,6 +8696,7 @@ std::optional<std::pair<稳定编码,稳定编码>> 读取字段答复定位(
         if (项.字段节点!=组键(组织键::来源)
             || std::ranges::find(登记,基础字段内容{项.所属节点})==登记.end()) continue;
         const auto E=项.所属节点;
+        if (std::holds_alternative<正式表达服务需求内容>(读字段表达需求(读,E).表达对象)) continue;
         const auto 答案组=读.字段(E,组织键::答案);
         if (答案组.empty()) continue;
         组织要求(!结果 && 答案组.size()==1);
@@ -8630,6 +8724,21 @@ std::optional<std::pair<稳定编码,稳定编码>> 读取字段答复定位(
     return {A,E,发送,接收,std::move(网),读.保护()};
 }
 } // namespace
+
+std::optional<新提问回答> 新_语言类::读取服务需求表达回答(稳定编码 E) const {
+    std::lock_guard 锁(新语言互斥);
+    if (!有效(E) || !有效(组键(组织键::登记根))) return {};
+    组织读取现场 读;
+    const auto 登记=读.字段(组键(组织键::登记根),组织键::字段表达需求登记);
+    const auto n=std::ranges::count(登记,基础字段内容{E});
+    if (!n) return {};
+    组织要求(n==1);
+    if (!std::holds_alternative<正式表达服务需求内容>(读字段表达需求(读,E).表达对象)) return {};
+    const auto 答案=读.字段(E,组织键::答案);
+    if (答案.empty()) return {};
+    组织要求(答案.size()==1);
+    return 读字段答复(读,E,std::get<稳定编码>(答案.front()));
+}
 
 std::optional<新提问回答> 新_语言类::读取提问回答(稳定编码 Q) const {
     std::lock_guard 锁(新语言互斥);
@@ -8684,9 +8793,11 @@ std::optional<新提问回答> 新_语言类::读取提问回答(稳定编码 Q)
     const auto 已发定义=读取正式表达需求(E);
     if (!已发定义) return S::预期不符;
     const auto* 字段=std::get_if<正式表达信息字段>(&已发定义->表达对象);
-    const bool 双栏=字段 && 字段->角色==正式表达字段角色::目标栏;
+    const auto* 开放=std::get_if<正式表达服务需求内容>(&已发定义->表达对象);
+    if (开放 && 开放->内部场景!=问.内部交互场景) return S::入口拒绝;
+    const bool 需求陈述=开放 || (字段 && 字段->角色==正式表达字段角色::目标栏);
     std::vector<基础联合节点快照> 含义保护;
-    if (双栏) {
+    if (需求陈述) {
         const auto 长度=static_cast<std::uint64_t>(std::ranges::count_if(答.消息.UTF8正文,
             [](unsigned char b){return (b & 0xc0)!=0x80;}));
         auto U=读取接收需求含义({接收,0,长度,{}});
@@ -8719,7 +8830,7 @@ std::optional<新提问回答> 新_语言类::读取提问回答(稳定编码 Q)
         核验含义网结构(原问);
         const auto 单选=读原问单选(读,E,原网,原问);
         if (!答复所求投影一致(读,E,单选,选中项,原问,网)) return S::入口拒绝;
-        if (双栏) {
+        if (需求陈述) {
             if (表达!=*已发定义) return S::预期不符;
             for (const auto& 项:登记) {
                 const auto 其他=std::get<稳定编码>(项);
@@ -8746,7 +8857,7 @@ std::optional<新提问回答> 新_语言类::读取提问回答(稳定编码 Q)
             return 全局基础数据集.核验只读预期(只读保护);
         }
         // 合流至同一读取现场，每个稳定编码只生成一份联合预期。
-        if (!双栏) for (const auto& 快照 : 匹配保护)
+        if (!需求陈述) for (const auto& 快照 : 匹配保护)
             if (!同采用联合(读.读(快照.结构.节点.编码),快照)) return S::预期不符;
         组织写入现场 写;
         const auto A=写.节点(0,0);
@@ -8760,7 +8871,7 @@ std::optional<新提问回答> 新_语言类::读取提问回答(稳定编码 Q)
         const auto 发表=全局基础数据集.原子追加节点组(写.请求);
         if (发表.状态!=S::已完成) return 发表.状态;
     }
-    发出问题答案就绪通知({&Q,1});
+    if (!开放) 发出问题答案就绪通知({&Q,1});
     return S::已完成;
 }
 
@@ -11739,6 +11850,8 @@ std::optional<新问题答案查询结果> 投影原所求项答复(组织读取
             return {S::未支持};
         }
 
+        if (std::holds_alternative<正式表达服务需求内容>(读字段表达需求(读,*表达需求).表达对象))
+            return {S::未支持};
         const auto Q=读.引用(*表达需求,组织键::来源);
         const auto 定位=读取字段答复定位(读,Q,登记);
         组织要求(定位 && 定位->first==*表达需求 && 定位->second==A);
@@ -12042,6 +12155,13 @@ std::optional<接收需求网投影> 解码接收需求网(const 新接收统一
         投影.V=*V;
     } else if (!std::holds_alternative<新明确未知>(参数->值->取值)) return {};
     return 投影;
+}
+
+bool 是本人需求答网(const 新语言含义网& 网,稳定编码 说话者) {
+    新接收统一含义 候选{};
+    候选.说话者=说话者;
+    候选.网=网;
+    return 解码接收需求网(候选).has_value();
 }
 
 bool 完整双栏答网(const 新语言含义网& 网,稳定编码 说话者) {

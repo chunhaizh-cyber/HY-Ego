@@ -20355,6 +20355,7 @@ thread_local int 发布后请求失败行 = 0;
             if(需求特征&&需求特征->当前值) {
                 const auto* 引用=std::get_if<稳定编码>(&*需求特征->当前值);贡献要求(引用&&有效(*引用));当前需求=*引用;
             }
+            结果.主体当前需求=当前需求;
             std::map<稳定编码,新需求治理信息> 全候选;
             const auto 加候选=[&](const 新需求治理信息& 需求) {
                 检查因果读取停止(停止);贡献要求(有效(需求.节点));
@@ -24181,6 +24182,111 @@ bool 复合子目标与需求相符(const 新任务复合子目标& 提议, cons
 新主动目标栏同窗读回 新_任务类::读取主动目标栏同窗(稳定编码 T) const {
     std::optional<新任务复合分解状态> 已核;
     return 读取主动目标栏同窗内部(T, 已核);
+}
+
+// 调用者已按当前等待边、排除集重取完整提议。只有同一批原事项的正式读据可用于首次发表。
+新主动目标栏取材状态 新_任务类::读取服务需求询问依据(const 新任务因果子需求提议& p,
+    稳定编码 自我,std::stop_token 停止,新主动登记同窗读回& 来源,
+    std::vector<基础联合节点快照>& 保护,基础只读预期& 预期) const {
+    using S=新主动目标栏取材状态;
+    if (停止.stop_requested() || p.状态!=新任务因果子需求提议状态::无需子需求
+        || !p.依据 || p.候选依据组.size()!=1 || p.候选依据组.front()!=*p.依据
+        || p.路径选择未确定 || !p.子需求项组.empty() || !p.继续推进任务组.empty()
+        || !p.来源前驱前端组.empty() || !p.依据->读回.来源前驱读回
+        || !p.依据->读回.来源前驱读回->行动前端组.empty()) return S::不适用;
+    const auto& q=p.依据->请求;
+    if (!q.来源前驱上下文 || !q.目标.新增成员来源见证 || q.目标存在节点!=自我) return S::不适用;
+    const auto& c=*q.来源前驱上下文;
+    const auto& a=c.交互者;
+    if (c.构造诊断 || c.当前集合.状态!=新来源前驱材料状态::已读取
+        || a.状态!=新来源前驱材料状态::已读取 || a.自我存在节点!=自我
+        || !a.交互者特征节点 || a.已验证人类组.size()!=1 || c.主体当前需求
+        || c.本槽既有实例 || !c.完整候选组.empty()) return S::原事项未取得;
+    const auto H=a.已验证人类组.front(),T=q.父任务节点,P=q.父需求节点;
+    const auto& 要求=q.目标.新增成员来源见证->要求;
+    if (a.当前准确值!=新特征准确值{H} || 要求.指定被认知需求
+        || (要求.指定来源主体 && 要求.指定来源主体!=H)) return S::原事项未取得;
+    const auto 任务=获取任务(T);
+    if (!任务 || 任务->需求节点!=P || 是终结状态(任务->当前状态)) return S::原事项未取得;
+    新任务服务集读据 集;
+    const auto 当前=读取当前满足需求(T,&集);
+    using R=新当前满足需求状态;
+    if (当前.状态==R::资源失败) throw std::bad_alloc{};
+    if (当前.状态==R::结构损坏) throw std::logic_error("open question task service set corrupt");
+    if (当前.状态!=R::已选定 || 当前.需求节点!=P) return S::前提已变化;
+    const auto 端口=新_本能函数管理类::租用字段询问端口();
+    if (!端口) return S::结构依赖未就绪;
+    std::vector<基础联合节点快照> 证;
+    const auto 合并=[&](const std::vector<基础联合节点快照>& g) {
+        if (g.empty()) throw std::logic_error("open question evidence missing");
+        if (!合并需求结果保护(证,g)) throw S::前提已变化;
+    };
+    try {
+        合并(c.完整保护);
+        if (!集.严格成员保护.empty()) 合并(集.严格成员保护);
+        if (!p.依据->读回.来源前驱读回->完整保护.empty()) 合并(p.依据->读回.来源前驱读回->完整保护);
+        using G=新_需求类::来源准备治理读取状态;
+        auto 读=需求服务_.读取来源准备单需求治理保护(P,{});
+        const auto& d=std::get<新_需求类::来源准备单需求治理保护结果>(读);
+        if (d.状态==G::资源失败) throw std::bad_alloc{};
+        if (d.状态==G::依赖未就绪 || d.状态==G::尚未初始化) return S::结构依赖未就绪;
+        if (d.状态!=G::已读取 || !d.信息 || d.信息->节点!=P || d.信息->活动状态!=新需求活动状态::活动
+            || d.信息->完整目标!=新需求完整目标{自我,q.目标}) return S::前提已变化;
+        合并(d.完整保护);
+        const auto 判定=判定新增成员来源(*d.信息->完整目标);
+        using J=新需求新增成员读取状态;
+        if (判定.状态==J::资源失败) throw std::bad_alloc{};
+        if (判定.状态==J::前提已变化) return S::前提已变化;
+        if (判定.状态!=J::已读取) return S::结构依赖未就绪;
+        if (!判定.见证组.empty()) return S::原事项未取得;
+        合并(判定.完整保护);
+
+        // 自我 F 已在同次来源前驱上下文按唯一顶层类型与当前值核过，另查对应的登记状态。
+        const auto F=*a.交互者特征节点;
+        const auto 状态组=状态服务_.按实例特征查询状态(F);
+        std::optional<稳定编码> 登记;
+        for (const auto n:状态组) {
+            const auto r=状态服务_.读取状态关系字段保护(n);
+            if (r.状态==基础结构操作状态::资源失败) throw std::bad_alloc{};
+            if (r.状态!=基础结构操作状态::已完成 || !r.信息 || r.信息->节点!=n
+                || r.信息->来源实例特征节点!=F || r.信息->被描述存在节点!=自我) {
+                if (!核同因果节点保护(证)) return S::前提已变化;
+                throw std::logic_error("invalid open question registration");
+            }
+            合并(r.保护);
+            if (r.信息->固定准确值!=新特征准确值{H}) continue;
+            if (登记) return S::原事项未取得;
+            登记=n;
+        }
+        if (!登记 || 停止.stop_requested()) return S::原事项未取得;
+        auto m=端口->读取主动登记同窗(自我,H,*登记);
+        const auto& w=m.同窗;
+        using W=新补问同窗副本状态;
+        if (w.状态==W::前提已变化) return S::前提已变化;
+        if (w.状态==W::未装配) return S::结构依赖未就绪;
+        if (w.状态!=W::已读取) return S::同窗未取得;
+        if (!w.关注版本 || w.自我!=自我 || m.登记状态!=登记 || !有效(m.身份采用)
+            || !有效(m.登记动作) || !有效(w.本窗对端)) throw std::logic_error("missing registered peer");
+        合并(w.完整保护);
+        if (w.本窗对端!=H) {
+            const auto b=需求服务_.读取服务取得主体被认知需求候选保护(w.本窗对端);
+            using B=新来源前驱候选枚举状态;
+            if (b.状态==B::资源失败) throw std::bad_alloc{};
+            if (b.状态==B::前提已变化) return S::前提已变化;
+            if (b.状态!=B::已读取 || b.主体存在节点!=w.本窗对端) return S::结构依赖未就绪;
+            if (!b.需求组.empty() || !b.待完善需求组.empty()) return S::原事项未取得;
+            合并(b.完整保护);
+        }
+        auto 据=集.字段前提;
+        for (const auto* g:{&w.原角色读据,&w.直接父场景读据,&w.关注自我读据})
+            需求服务_.合并提议源前提(据,*g);
+        if (停止.stop_requested() || 获取任务(T)!=任务 || !集.核同() || 状态服务_.按实例特征查询状态(F)!=状态组
+            || !核同因果节点保护(证) || 读取补问同窗取材失配项(&w)) return S::前提已变化;
+        保护=std::move(证);
+        预期=std::move(据);
+        来源=std::move(m);
+        return S::已读取;
+    } catch (S 状态) { return 状态; }
 }
 
 新主动目标栏同窗读回 新_任务类::读取主动目标栏同窗内部(

@@ -471,14 +471,12 @@ void 登记枚举字段询问表达模式(新_语言类& 语言, 新_词类& 词
 }
 
 namespace {
-bool 是双栏模式(const 新语言结构概念定义& d,const 新语言表达模式信息& m) {
+bool 是需求原问模式(const 新语言结构概念定义& d,const 新语言表达模式信息& m,bool 开放) {
     using K=新语言知识角色种类;
     using C=新语言知识角色类别;
     if (d.种类!=新语言结构信息种类::需求 || d.细目!=新语言结构目的细目::填项问
-        || !d.含义网模板 || d.含义角色组.size()!=5 || m.定义.实现知识节点
-        || m.定义.映射组.size()!=3) return false;
-    const auto p=读双栏位置(*d.含义网模板);
-    if (!p) return false;
+        || !d.含义网模板 || d.含义角色组.size()!=(开放 ? 4u : 5u) || m.定义.实现知识节点
+        || m.定义.映射组.size()!=(开放 ? 2u : 3u)) return false;
     const auto 核=[&](const 新表达指称* 指称,角色 r,K k,C c,bool 可省=false) {
         const auto* v=std::get_if<新模板局部指称>(指称);
         if (!v) return false;
@@ -496,7 +494,15 @@ bool 是双栏模式(const 新语言结构概念定义& d,const 新语言表达�
             return t && t->局部角色==v->局部角色 && t->最少==1 && t->最多==1;
         });
     };
-    return 核(p->询问者,角色::询求者,K::领域对象引用,C::存在,true)
+    if (开放) {
+        const auto r=读服务需求问位置(*d.含义网模板);
+        return r && 核(r->询问者,角色::询求者,K::领域对象引用,C::存在,true)
+            && 核(r->受询者,角色::受询者,K::领域对象引用,C::存在,true)
+            && 核(r->主体,角色::主体,K::领域对象引用,C::存在)
+            && 核(r->内容,角色::目标内容,K::查询变量,C::正式信息节点);
+    }
+    const auto p=读双栏位置(*d.含义网模板);
+    return p && 核(p->询问者,角色::询求者,K::领域对象引用,C::存在,true)
         && 核(p->受询者,角色::受询者,K::领域对象引用,C::存在,true)
         && 核(p->主体,角色::主体,K::领域对象引用,C::存在)
         && 核(p->对象,角色::目标存在,K::查询变量,C::查询存在)
@@ -537,6 +543,15 @@ bool 是双栏模式(const 新语言结构概念定义& d,const 新语言表达�
 }
 
 新字段询问文字结果 字段询问语言服务::生成双栏原问(const 正式表达需求& 请求) const {
+    if (!std::holds_alternative<正式表达信息字段>(请求.表达对象)) return {新字段询问文字状态::范围未支持};
+    return 生成需求原问(请求);
+}
+新字段询问文字结果 字段询问语言服务::生成服务需求开放询问(const 正式表达需求& 请求) const {
+    if (!std::holds_alternative<正式表达服务需求内容>(请求.表达对象)) return {新字段询问文字状态::范围未支持};
+    return 生成需求原问(请求);
+}
+
+新字段询问文字结果 字段询问语言服务::生成需求原问(const 正式表达需求& 请求) const {
     using S=新字段询问文字状态;
     using C=新语言知识角色类别;
     using I=新指称类别;
@@ -544,9 +559,14 @@ bool 是双栏模式(const 新语言结构概念定义& d,const 新语言表达�
     const auto* 字段=std::get_if<正式表达信息字段>(&请求.表达对象);
     const auto& 来源=请求.来源关联;
     const auto 语种=请求.成文参数.语言节点;
-    if (请求.表达用途!=新表达用途::疑问 || !字段 || 字段->角色!=正式表达字段角色::目标栏
-        || !有效(字段->定位.信息节点) || 字段->定位.正式内容路径.size()!=1 || !有效(字段->范围概念)
-        || !来源.触发需求节点 || !有效(*来源.触发需求节点) || !来源.触发方法节点 || !有效(*来源.触发方法节点)
+    const auto* 开放=std::get_if<正式表达服务需求内容>(&请求.表达对象);
+    if (开放) {
+        if (来源.触发方法节点 || !有效(开放->原任务) || !有效(开放->服务对象) || !有效(开放->登记来源)
+            || !有效(开放->内部场景) || !有效(开放->需求范围概念)) return {S::范围未支持};
+    } else if (!字段 || 字段->角色!=正式表达字段角色::目标栏 || !有效(字段->定位.信息节点)
+        || 字段->定位.正式内容路径.size()!=1 || !有效(字段->范围概念)
+        || !来源.触发方法节点 || !有效(*来源.触发方法节点)) return {S::范围未支持};
+    if (请求.表达用途!=新表达用途::疑问 || !来源.触发需求节点 || !有效(*来源.触发需求节点)
         || 来源.动作来源 || !有效(语种) || !有效(请求.成文参数.交互窗口) || !有效(请求.成文参数.交互作用域)
         || 请求.说话者.类别!=I::存在 || 请求.受话者.类别!=I::存在 || !有效(请求.说话者.节点)
         || !有效(请求.受话者.节点) || 请求.说话者.节点==请求.受话者.节点) return {S::范围未支持};
@@ -577,78 +597,85 @@ bool 是双栏模式(const 新语言结构概念定义& d,const 新语言表达�
         using V=正式内容值状态;
         using K=新语言知识状态;
         const auto 根=存在概念_.读取先天需求任务方法概念();
-        const auto 补问=存在概念_.读取补问需求概念保护();
-        for (auto 状态:{根.状态,补问.状态}) {
-            if (状态==T::前提已变化) return 拒绝(S::前提已变化);
-            if (状态==T::未找到 || 状态==T::依赖未就绪) return 拒绝(S::缺知识);
-            if (状态!=T::已读取) throw std::logic_error("dual question definition unavailable");
-        }
-        if (!根.信息 || !补问.信息 || 补问.完整保护组.empty()) throw std::logic_error("missing question roots");
-        if (字段->范围概念!=根.信息->需求 || !并入(补问.完整保护组)) return false;
-        const auto Q=需求_->读取正式信息参数保护(*来源.触发需求节点,补问.信息->节点);
-        const auto D=需求_->读取正式信息参数保护(字段->定位.信息节点,根.信息->需求);
-        for (const auto* r:{&Q,&D}) {
-            if (r->状态==F::资源失败) throw std::bad_alloc{};
-            if (r->状态==F::依赖未就绪) return 拒绝(S::缺知识);
-            if (r->状态==F::范围未支持) return false;
-            if (r->状态==F::前提已变化 || r->状态==F::信息不存在) return 拒绝(S::前提已变化);
-            if (r->状态!=F::已读取 || !r->信息 || r->完整保护组.empty())
-                throw std::logic_error("missing formal question material");
-            if (!并入(r->完整保护组)) return false;
-        }
-        const auto q=需求_->读取需求治理信息(*来源.触发需求节点);
-        const auto d=需求_->读取需求治理信息(字段->定位.信息节点);
-        if (!q || q->补问答案 || !d || Q.信息->信息节点!=*来源.触发需求节点
-            || Q.信息->类别概念!=补问.信息->节点 || !Q.信息->引用概念语义
-            || Q.信息->引用概念语义->引用内容定位!=字段->定位
-            || D.信息->信息节点!=字段->定位.信息节点 || D.信息->类别概念!=根.信息->需求)
-            return 拒绝(S::前提已变化);
-        if (d->执行域!=新需求执行域::被认知 || d->活动状态!=新需求活动状态::活动
-            || d->信息完善阶段!=新需求信息完善阶段::待完善) return false;
-        using namespace 先天特征类型槽;
-        std::array<稳定编码,2> 两栏{};
-        for (std::uint32_t 槽:std::array<std::uint32_t,7>{需求主体,需求目标存在,需求目标FT,
-            需求目标形式,目标域,目标比较,目标方向}) {
-            const auto 类=特征概念_.读取先天特征类型槽(槽);
-            using P=特征概念规则状态;
-            if (类.状态==P::资源失败) throw std::bad_alloc{};
-            if (类.状态==P::前提已变化) return 拒绝(S::前提已变化);
-            if (类.状态==P::值不存在 || 类.状态==P::读取接口未装配) return 拒绝(S::缺知识);
-            if (类.状态!=P::已完成 || !类.类型根) throw std::logic_error("invalid demand field definition");
-            if (!并入(类.完整保护组)) return false;
-            const 正式内容值* 值=nullptr;
-            for (const auto& i:D.信息->直接内容组) if (i.特征类型==*类.类型根) {
-                if (值) throw std::logic_error("duplicate formal demand field");
-                值=&i.内容;
+        if (开放) {
+            if (根.状态==T::前提已变化) return 拒绝(S::前提已变化);
+            if (根.状态!=T::已读取 || !根.信息) return 拒绝(S::缺知识);
+            if (根.信息->需求!=开放->需求范围概念) return false;
+            本次.主体=开放->服务对象;
+        } else {
+            const auto 补问=存在概念_.读取补问需求概念保护();
+            for (auto 状态:{根.状态,补问.状态}) {
+                if (状态==T::前提已变化) return 拒绝(S::前提已变化);
+                if (状态==T::未找到 || 状态==T::依赖未就绪) return 拒绝(S::缺知识);
+                if (状态!=T::已读取) throw std::logic_error("dual question definition unavailable");
             }
-            if (!值) throw std::logic_error("formal demand field missing");
-            if (槽==需求主体) {
-                if (值->状态!=V::已知 || !值->值) return false;
-                const auto* H=std::get_if<稳定编码>(&*值->值);
-                if (!H || !有效(*H) || 值->种类!=正式内容值种类::存在引用)
-                    throw std::logic_error("invalid demand holder");
-                本次.主体=*H;
-            } else if (槽==需求目标存在 || 槽==需求目标FT) {
-                const bool 对象=槽==需求目标存在;
-                if (值->状态!=V::当前未知 || 值->值 || 值->种类!=(对象
-                    ? 正式内容值种类::存在引用 : 正式内容值种类::概念引用)) return false;
-                两栏[对象 ? 0 : 1]=*类.类型根;
-            } else if (值->值 || (值->状态!=V::当前未知 && 值->状态!=V::不适用)) return false;
+            if (!根.信息 || !补问.信息 || 补问.完整保护组.empty()) throw std::logic_error("missing question roots");
+            if (字段->范围概念!=根.信息->需求 || !并入(补问.完整保护组)) return false;
+            const auto Q=需求_->读取正式信息参数保护(*来源.触发需求节点,补问.信息->节点);
+            const auto D=需求_->读取正式信息参数保护(字段->定位.信息节点,根.信息->需求);
+            for (const auto* r:{&Q,&D}) {
+                if (r->状态==F::资源失败) throw std::bad_alloc{};
+                if (r->状态==F::依赖未就绪) return 拒绝(S::缺知识);
+                if (r->状态==F::范围未支持) return false;
+                if (r->状态==F::前提已变化 || r->状态==F::信息不存在) return 拒绝(S::前提已变化);
+                if (r->状态!=F::已读取 || !r->信息 || r->完整保护组.empty())
+                    throw std::logic_error("missing formal question material");
+                if (!并入(r->完整保护组)) return false;
+            }
+            const auto q=需求_->读取需求治理信息(*来源.触发需求节点);
+            const auto d=需求_->读取需求治理信息(字段->定位.信息节点);
+            if (!q || q->补问答案 || !d || Q.信息->信息节点!=*来源.触发需求节点
+                || Q.信息->类别概念!=补问.信息->节点 || !Q.信息->引用概念语义
+                || Q.信息->引用概念语义->引用内容定位!=字段->定位
+                || D.信息->信息节点!=字段->定位.信息节点 || D.信息->类别概念!=根.信息->需求)
+                return 拒绝(S::前提已变化);
+            if (d->执行域!=新需求执行域::被认知 || d->活动状态!=新需求活动状态::活动
+                || d->信息完善阶段!=新需求信息完善阶段::待完善) return false;
+            using namespace 先天特征类型槽;
+            std::array<稳定编码,2> 两栏{};
+            for (std::uint32_t 槽:std::array<std::uint32_t,7>{需求主体,需求目标存在,需求目标FT,
+                需求目标形式,目标域,目标比较,目标方向}) {
+                const auto 类=特征概念_.读取先天特征类型槽(槽);
+                using P=特征概念规则状态;
+                if (类.状态==P::资源失败) throw std::bad_alloc{};
+                if (类.状态==P::前提已变化) return 拒绝(S::前提已变化);
+                if (类.状态==P::值不存在 || 类.状态==P::读取接口未装配) return 拒绝(S::缺知识);
+                if (类.状态!=P::已完成 || !类.类型根) throw std::logic_error("invalid demand field definition");
+                if (!并入(类.完整保护组)) return false;
+                const 正式内容值* 值=nullptr;
+                for (const auto& i:D.信息->直接内容组) if (i.特征类型==*类.类型根) {
+                    if (值) throw std::logic_error("duplicate formal demand field");
+                    值=&i.内容;
+                }
+                if (!值) throw std::logic_error("formal demand field missing");
+                if (槽==需求主体) {
+                    if (值->状态!=V::已知 || !值->值) return false;
+                    const auto* H=std::get_if<稳定编码>(&*值->值);
+                    if (!H || !有效(*H) || 值->种类!=正式内容值种类::存在引用)
+                        throw std::logic_error("invalid demand holder");
+                    本次.主体=*H;
+                } else if (槽==需求目标存在 || 槽==需求目标FT) {
+                    const bool 对象=槽==需求目标存在;
+                    if (值->状态!=V::当前未知 || 值->值 || 值->种类!=(对象
+                        ? 正式内容值种类::存在引用 : 正式内容值种类::概念引用)) return false;
+                    两栏[对象 ? 0 : 1]=*类.类型根;
+                } else if (值->值 || (值->状态!=V::当前未知 && 值->状态!=V::不适用)) return false;
+            }
+            if (两栏[0]==两栏[1]) throw std::logic_error("dual question fields alias");
+            if (std::ranges::find(两栏,字段->定位.正式内容路径.front())==两栏.end()) return false;
+            for (auto 栏:两栏) {
+                const auto r=读取正式字段询问范围(D,栏,存在概念_,特征概念_);
+                using R=结构项概念保护状态;
+                if (r.状态==R::前提已变化) return 拒绝(S::前提已变化);
+                if (r.状态!=R::已读取) return 拒绝(S::缺知识);
+                if (!r.内容概念 || !有效(*r.内容概念) || r.完整保护组.empty())
+                    throw std::logic_error("dual question domain missing");
+                if (!并入(r.完整保护组)) return false;
+                (栏==两栏.front() ? 本次.对象范围 : 本次.类型范围)=*r.内容概念;
+            }
+            if (需求_->读取需求治理信息(字段->定位.信息节点)!=d
+                || 需求_->读取需求治理信息(*来源.触发需求节点)!=q) return 拒绝(S::前提已变化);
         }
-        if (两栏[0]==两栏[1]) throw std::logic_error("dual question fields alias");
-        if (std::ranges::find(两栏,字段->定位.正式内容路径.front())==两栏.end()) return false;
-        for (auto 栏:两栏) {
-            const auto r=读取正式字段询问范围(D,栏,存在概念_,特征概念_);
-            using R=结构项概念保护状态;
-            if (r.状态==R::前提已变化) return 拒绝(S::前提已变化);
-            if (r.状态!=R::已读取) return 拒绝(S::缺知识);
-            if (!r.内容概念 || !有效(*r.内容概念) || r.完整保护组.empty())
-                throw std::logic_error("dual question domain missing");
-            if (!并入(r.完整保护组)) return false;
-            (栏==两栏.front() ? 本次.对象范围 : 本次.类型范围)=*r.内容概念;
-        }
-        if (需求_->读取需求治理信息(字段->定位.信息节点)!=d
-            || 需求_->读取需求治理信息(*来源.触发需求节点)!=q) return 拒绝(S::前提已变化);
 
         const auto 核知识=[&](K 状态) {
             if (状态==K::额度不足) throw std::bad_alloc{};
@@ -665,7 +692,7 @@ bool 是双栏模式(const 新语言结构概念定义& d,const 新语言表达�
             const auto 结构=语言_.获取结构概念(m.结构概念节点);
             if (!核知识(结构.状态)) return false;
             if (!结构.信息) throw std::logic_error("missing expression structure");
-            if (!是双栏模式(结构.信息->定义,m)) continue;
+            if (!是需求原问模式(结构.信息->定义,m,开放!=nullptr)) continue;
             const auto 模式=语言_.获取表达模式(m.节点,词_);
             if (!核知识(模式.状态)) return false;
             if (!模式.信息 || 模式.完整保护.empty() || 结构.完整保护.empty() || 全集.empty())
@@ -727,12 +754,16 @@ bool 是双栏模式(const 新语言结构概念定义& d,const 新语言表达�
         case 角色::询求者:return {C::存在,请求.说话者};
         case 角色::受询者:return {C::存在,请求.受话者};
         case 角色::主体:return {C::存在,新绑定指称{I::存在,主体,{}}};
+        case 角色::目标内容:
+            if (!开放) throw std::logic_error("missing open question source");
+            return {C::正式信息节点,新疑问代词实例{0,开放->需求范围概念,问,{}}};
         case 角色::目标存在:return {C::查询存在,新疑问代词实例{0,材料.对象范围,问,{}}};
         case 角色::特征类型:return {C::正式特征类型,新疑问代词实例{1,材料.类型范围,问,{}}};
         default:throw std::logic_error("unexpected dual question role");
         }
     };
     const auto 核所求=[&](const 本次取材& 材料,const 新语言含义网& 网) {
+        if (开放) return 服务需求原问核同(网,请求);
         const auto r=读取双栏原问所求(网);
         return r && r->询问者==请求.说话者.节点 && r->受询者==请求.受话者.节点
             && r->需求主体==材料.主体 && r->目标存在.待求类型概念==材料.对象范围
