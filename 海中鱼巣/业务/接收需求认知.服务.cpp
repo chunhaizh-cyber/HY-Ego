@@ -1,5 +1,6 @@
 #include "表达.组织.h"
 #include "接收需求认知.服务.h"
+#include "解释.来话词出现.h"
 #include "新_外设世界树类.h"
 #include "字段询问.语言服务.h"
 #include "新_世界树类.h"
@@ -1136,6 +1137,7 @@ struct 接收入站需求 final {
     新接收统一含义 含义;
     std::vector<基础联合节点快照> 保护;
     std::vector<正式句式句型对应项> 句型组合{}; // 选定含义并核对句式后，才执行正式读口。
+    std::optional<新接收词序凭据> 词序{};
 };
 
 struct 正式陈述模式集 final {
@@ -2649,13 +2651,27 @@ std::variant<接收入站需求,接收语言句段解释> 解释首批入站需�
     const auto 场景节点=场景.信息->场景节点;
     const auto& 定义=结构复读.信息->定义;
     const std::array 正式模式{正式含义模式视图{*模式复读.信息,*定义.含义网模板,定义.含义角色组}};
+    std::vector<接收语言已解释角色> 未绑定位置;
+    bool 位置唯一=true;
     const auto 读取角色=[&](const 新语言结构含义角色& 声明,std::optional<std::string_view> 字面,
-        std::span<const 新含义原文范围>) -> std::optional<正式强类型角色取材> {
+        std::span<const 新含义原文范围> 范围) -> std::optional<正式强类型角色取材> {
         const auto 原段=语段.find(声明.参数角色);
         if (原段==语段.end() || 字面!=原段->second) return {};
         using L=新语言知识角色类别;
         using X=新指称类别;
         const auto 未绑定 = [&](L 类别) -> 正式强类型角色取材 {
+            if (声明.参数角色==入站角色::目标存在 || 声明.参数角色==入站角色::特征类型) {
+                const auto it=std::ranges::find(定义.含义角色组,声明.局部编号,&新语言结构含义角色::局部编号);
+                if (it==定义.含义角色组.end() || *it!=声明 || 范围.size()!=1 || 范围[0].起始<0
+                    || 范围[0].长度<=0 || std::ranges::any_of(未绑定位置,[&](const auto& x){
+                        return x.参数==声明.参数角色;
+                    })) 位置唯一=false;
+                else {
+                    const auto 起=static_cast<std::uint64_t>(范围[0].起始);
+                    未绑定位置.push_back({static_cast<std::int64_t>(it-定义.含义角色组.begin()),
+                        声明.参数角色,起,起+static_cast<std::uint64_t>(范围[0].长度),{}});
+                }
+            }
             return {类别, 新名称描述指称{std::string(原段->second), {}}};
         };
         switch (声明.参数角色) {
@@ -2687,8 +2703,19 @@ std::variant<接收入站需求,接收语言句段解释> 解释首批入站需�
     auto& 候选=解释.候选组.front();
     并保护(保护,候选.关系读据);
     for (auto& 项 : 候选.含义网.内容项组) 项.所用知识组.push_back(候选.模式);
+    std::optional<新接收词序凭据> 词序;
+    if (位置唯一 && 待决数==1 && !未通过 && !缺项多义 && (!E || !C) && d.来话) {
+        std::vector<基础联合节点快照> 读据;
+        const auto s=来话词出现::确认(来源,*模式复读.信息,定义,候选.含义网,未绑定位置,d.词,停止,词序,读据);
+        using R=新前置语言读取状态;
+        if (s==R::资源失败) 资源();
+        if (s==R::前提已变化) 漂移();
+        if (s==R::停止取消) 检查认知停止(停止);
+        if (s!=R::已读取) throw std::logic_error("invalid occurrence preparation result");
+        if (词序) 并保护(保护,读据);
+    }
     return 接收入站需求{{{},会话.语言,来源.固定文本材料,H,*角色.信息->受话者,
-        来源.来源,std::move(候选.含义网)},std::move(保护)};
+        来源.来源,std::move(候选.含义网)},std::move(保护),{},std::move(词序)};
 }
 
 
@@ -3292,6 +3319,7 @@ struct 接收需求认知服务::实现 final {
         // 本消息首次确定的说话者（当前交互者）；重入沿用，不随交互者后续变化改写。
         std::optional<稳定编码> 说话者;
         std::optional<新来话模式段> 待收,续段;
+        std::optional<稳定编码> 已核词序;
         std::shared_ptr<const 新来话模式材料> 就绪;
         std::shared_ptr<const 来话未命中见证> 见证;
         bool 依据变化续办=false;
@@ -6169,6 +6197,12 @@ bool 接收需求认知服务::实现::续办正式场景期望问(const 新外�
     if(auto s=核源();s!=R::已读取)return {s};
     if((q.工序==P::全集)==bool(q.前段)||(q.前段&&(!q.前段->库||q.前段->定位!=p)))
         throw std::logic_error("inbound segment identity mismatch");
+    if(q.工序==P::词出现复核) {
+        auto r=来话词出现::复核(q,d.语言,d.词,d.特征概念,d.名称,d.特征,d.特征值,stop);
+        if (r.状态!=R::已读取) return r;
+        if (auto s=核源();s!=R::已读取) return {s};
+        return r;
+    }
     if(q.工序==P::复核) {
         const auto& 库=*q.前段->库;
         if(!库.保护||!库.可复用)throw std::logic_error("incomplete inbound material for review");
@@ -6269,6 +6303,14 @@ void 接收需求认知服务::接收来话模式段(const 新来话模式段& q
     switch(r.状态) {
     case R::已读取:
         if(!r.材料||r.材料->定位!=p||!r.材料->库)throw std::logic_error("inbound receipt identity invalid");
+        if(q.工序==新来话模式工序::词出现复核) {
+            if(!r.名称读据 || r.后续 || r.材料!=q.前段)
+                throw std::logic_error("invalid word occurrence receipt");
+            w.已核词序=q.词序;
+            w.续段.reset();
+            w.下次=now+std::chrono::milliseconds(500);
+            break;
+        }
         if(r.后续)w.续段=新来话模式段{p,*r.后续,r.材料};
         else {
             if(r.材料->库->可复用)实现_->来话库.insert_or_assign(p.语言节点,r.材料->库);
@@ -6848,7 +6890,7 @@ std::optional<接收需求认知观察> 接收需求认知服务::推进内部(
                 }
                 // 让出期间另一条消息可能已完成同语种取材。只复用受保护的库，
                 // 按本 M 重新核源，不能继承另一消息的角色、定位或未命中见证。
-                if(就绪库&&(!q.前段||q.前段->库!=就绪库)) {
+                if(q.工序!=新来话模式工序::词出现复核 && 就绪库&&(!q.前段||q.前段->库!=就绪库)) {
                     q.工序=新来话模式工序::复核;
                     q.前段=std::make_shared<新来话模式材料>(新来话模式材料{p,std::move(就绪库)});
                 }
@@ -7269,7 +7311,18 @@ std::optional<接收需求认知观察> 接收需求认知服务::推进内部(
                 return out;
             }
             auto& 候选=std::get<接收入站需求>(解释);
-            U=d.语言.建立或取得接收需求含义(候选.含义,候选.保护,d.语言世界,d.存在,d.特征);
+            U=d.语言.建立或取得接收需求含义(候选.含义,候选.保护,d.语言世界,d.存在,d.特征,
+                候选.词序 ? &*候选.词序 : nullptr);
+            if (待派 && 本次材料 && U.状态==A::未找到 && U.待决材料 && U.词序节点
+                && U.词序节点!=work.已核词序 && 候选.词序 && U.词序==候选.词序->词序()) {
+                const auto& 原=*U.待决材料;
+                const auto& 新=候选.含义;
+                auto 网=原.网;
+                网.身份.reset();
+                if (原.网.身份==原.节点 && 原.来源==k && 原.语言==新.语言 && 原.原文材料==新.原文材料
+                    && 原.说话者==新.说话者 && 原.受话者==新.受话者 && 网==新.网)
+                    work.续段=新来话模式段{本次材料->定位,新来话模式工序::词出现复核,本次材料,原.节点,*U.词序节点};
+            }
         }
         if(U.状态==A::资源失败) 资源();
         if(U.状态==A::前提已变化) 漂移();

@@ -38,7 +38,9 @@
     <ClCompile Include="海中鱼巣\业务\语言分界.本能运行服务.cpp"><Filter>业务</Filter></ClCompile>
     <ClCompile Include="海中鱼巣\业务\本能需求.执行核心.cpp"><Filter>业务</Filter></ClCompile>
     <ClCompile Include="海中鱼巣\业务\接收需求认知.服务.cpp"><Filter>业务</Filter></ClCompile>
+    <ClCompile Include="海中鱼巣\业务\解释.来话词出现.cpp"><Filter>业务</Filter></ClCompile>
     <ClInclude Include="海中鱼巣\业务\接收需求认知.服务.h"><Filter>业务</Filter></ClInclude>
+    <ClInclude Include="海中鱼巣\业务\解释.来话词出现.h"><Filter>业务</Filter></ClInclude>
     <ClInclude Include="海中鱼巣\业务\本能需求.执行核心.h"><Filter>业务</Filter></ClInclude>
     <ClInclude Include="海中鱼巣\领域\本能需求.运行接口.h"><Filter>领域</Filter></ClInclude>
     <ClCompile Include="海中鱼巣\领域\消息连接.规则.cpp"><Filter>领域</Filter></ClCompile>
@@ -441,6 +443,9 @@
     <ClInclude Include="海中鱼巣\线程\自我.独立学习交接.h">
       <Filter>头文件</Filter>
     </ClInclude>
+    <ClInclude Include="海中鱼巣\线程\自我.来话学习.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
     <ClInclude Include="海中鱼巣\线程\自我.学习查找反馈.h">
       <Filter>头文件</Filter>
     </ClInclude>
@@ -471,6 +476,9 @@
     <ClCompile Include="海中鱼巣\线程\任务管理.学习激活.cpp"><Filter>源文件</Filter></ClCompile>
     <ClCompile Include="海中鱼巣\线程\任务管理.学习查找.cpp"><Filter>源文件</Filter></ClCompile>
     <ClCompile Include="海中鱼巣\线程\自我.独立学习交接.cpp">
+      <Filter>源文件</Filter>
+    </ClCompile>
+    <ClCompile Include="海中鱼巣\线程\自我.来话学习.cpp">
       <Filter>源文件</Filter>
     </ClCompile>
     <ClCompile Include="海中鱼巣\线程\自我.学习查找反馈.cpp">

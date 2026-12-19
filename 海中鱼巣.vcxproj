@@ -260,6 +260,7 @@
     <ClCompile Include="海中鱼巣\线程\任务管理.学习激活.cpp" />
     <ClCompile Include="海中鱼巣\线程\任务管理.学习查找.cpp" />
     <ClCompile Include="海中鱼巣\线程\自我.独立学习交接.cpp" />
+    <ClCompile Include="海中鱼巣\线程\自我.来话学习.cpp" />
     <ClCompile Include="海中鱼巣\线程\自我.学习查找反馈.cpp" />
     <ClCompile Include="海中鱼巣\线程\自我.学习材料子项.cpp" />
     <ClCompile Include="海中鱼巣\线程\自我.学习材料承接.cpp" />
@@ -290,6 +291,7 @@
     <ClCompile Include="海中鱼巣\领域\消息连接.规则.cpp" />
     <ClCompile Include="海中鱼巣\业务\本能需求.执行核心.cpp" />
     <ClCompile Include="海中鱼巣\业务\接收需求认知.服务.cpp" />
+    <ClCompile Include="海中鱼巣\业务\解释.来话词出现.cpp" />
     <ClCompile Include="海中鱼巣\业务\内部治理.世界.cpp" />
     <ClCompile Include="海中鱼巣\业务\内部治理.先天因果初始化服务.cpp" />
     <ClCompile Include="海中鱼巣\业务\服务需求.本能运行服务.cpp" />
@@ -313,6 +315,7 @@
     <ClInclude Include="海中鱼巣\线程\任务管理.学习激活.h" />
     <ClInclude Include="海中鱼巣\线程\任务管理.学习查找.h" />
     <ClInclude Include="海中鱼巣\线程\自我.独立学习交接.h" />
+    <ClInclude Include="海中鱼巣\线程\自我.来话学习.h" />
     <ClInclude Include="海中鱼巣\线程\自我.学习查找反馈.h" />
     <ClInclude Include="海中鱼巣\线程\自我.学习材料子项.h" />
     <ClInclude Include="海中鱼巣\线程\自我.学习材料承接.h" />
@@ -375,6 +378,7 @@
     <ClInclude Include="海中鱼巣\领域\信息内容.数据.h" />
     <ClInclude Include="海中鱼巣\领域\接收认知来源.数据.h" />
     <ClInclude Include="海中鱼巣\业务\接收需求认知.服务.h" />
+    <ClInclude Include="海中鱼巣\业务\解释.来话词出现.h" />
     <ClInclude Include="海中鱼巣\领域\语言含义图.数据.h" />
     <ClInclude Include="海中鱼巣\领域\新_存在类.h" />
     <ClInclude Include="海中鱼巣\领域\新_场景类.h" />

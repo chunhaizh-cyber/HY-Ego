@@ -1,5 +1,6 @@
 #include "新_自我线程类.h"
 #include "自我.独立学习交接.h"
+#include "自我.来话学习.h"
 #include "自我.学习查找反馈.h"
 #include "../业务/接收需求认知.服务.h"
 #include "../业务/字段询问.本能运行服务.h"
@@ -6973,7 +6974,23 @@ struct 新_自我线程类::实现 final {
             }
             if(stop.stop_requested())return false;
             if(j.已收) {
-                接收认知->接收来话模式段(j.已收->原请求.输入,j.已收->读回);
+                const auto& 段=j.已收->原请求.输入;
+                using R=新前置语言读取状态;
+                if (段.工序==新来话模式工序::词出现复核 && j.已收->读回.状态==R::已读取) {
+                    bool 封存;
+                    {
+                        std::lock_guard 锁(状态互斥);
+                        封存=停止已请求 || 已结束窗口来源会话.contains(段.定位.外设来源.公开宿主会话);
+                    }
+                    const auto s=封存 || !接收认知->核准待派来话段(段) ? R::来源停用
+                        : 交付来话首次名称(*j.已收,独立学习.get(),stop);
+                    if (s==R::资源失败) {
+                        j.下次=steady_clock::now()+有界等待时长(消息配置->资源重试间隔毫秒);
+                        return false;
+                    }
+                    if (s!=R::已读取) j.已收->读回={s};
+                }
+                接收认知->接收来话模式段(段,j.已收->读回);
 #ifdef HY_EGO_DEBUG_LOG_RECEIVED_DEMAND_SCHED
                 记交接(L"来话交回认知",j.已收->原请求.输入,static_cast<int>(j.已收->读回.状态));
 #endif

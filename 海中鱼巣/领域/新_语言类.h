@@ -986,12 +986,29 @@ struct 新接收统一含义 final {
     新接收认知来源键 来源;
     新语言含义网 网;
 };
+// 同源待决需求的部分解析。无词条的段明确保留为未解析，位置按固定原文的标量计。
+struct 新接收词序 final {
+    稳定编码 前置来源, 模式;
+    std::vector<新语言分界词段> 词段组;
+    std::vector<接收语言已解释角色> 角色组;
+    friend bool operator==(const 新接收词序&,const 新接收词序&)=default;
+};
+// 只有完成本次角色分界核对的解释入口可交付。独读出的词序本身没有发表权。
+class 新接收词序凭据 final {
+    friend class 来话词出现;
+    新接收词序凭据()=default;
+    新接收词序 序_;
+public:
+    const 新接收词序& 词序() const noexcept { return 序_; }
+};
 struct 新接收统一含义结果 final {
     新语言含义采用状态 状态{};
     std::optional<新接收统一含义> 信息;
     std::vector<基础联合节点快照> 完整保护;
     // 仅供明确请求读取材料的调用者使用。候选不具备采用身份。
     std::optional<新接收统一含义> 待决材料;
+    std::optional<稳定编码> 词序节点{};
+    std::optional<新接收词序> 词序{};
 };
 struct 新场景期望问留档结果 final {
     新语言含义采用状态 状态{};
@@ -1079,7 +1096,7 @@ public:
         std::vector<基础联合节点快照>&) const;
     新接收统一含义结果 建立或取得接收需求含义(
         const 新接收统一含义&, std::span<const 基础联合节点快照>,
-        const 新_自然语言世界树类&, const 新_存在类&, const 新_特征类&);
+        const 新_自然语言世界树类&, const 新_存在类&, const 新_特征类&, const 新接收词序凭据* = nullptr);
     新接收统一含义结果 读取接收需求含义(const 新接收认知来源键&, bool 包含待决材料=false) const;
     新接收统一含义结果 建立或取得接收身份含义(
         const 新接收统一含义&, std::span<const 基础联合节点快照>, const 新_自然语言世界树类&, const 新_词类&);
@@ -1439,7 +1456,7 @@ private:
     新接收统一含义结果 建立或取得接收统一含义(
         const 新接收统一含义&, std::span<const 基础联合节点快照>, const 新_自然语言世界树类&,
         const 新_存在类*, const 新_特征类*, const 新_词类*, bool 认知主张 = false,
-        const 概念_存在类* 陈述概念 = nullptr, bool 疑问 = false);
+        const 概念_存在类* 陈述概念 = nullptr, bool 疑问 = false, const 新接收词序* = nullptr);
     std::optional<新整条需求确认答复> 处理正式整条需求确认答复(
         稳定编码 回复M,std::optional<稳定编码> 接收来源场景) const;
     新接收场景信息保存结果 保存接收场景信息(const 新接收场景信息&,
