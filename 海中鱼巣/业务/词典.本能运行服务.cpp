@@ -3,6 +3,8 @@
 #include "查询.词典候选.h"
 #include "../领域/数据服务.外设词典记录类.h"
 #include "../领域/数据服务.词典材料类.h"
+#include "../领域/任务.学习词典.h"
+#include "../领域/新_语言类.h"
 #include "../领域/新_模拟世界类.h"
 #include "../适配/词典.离线数据源.h"
 #include "../适配/适配器.UTC时钟.h"
@@ -308,6 +310,39 @@ using 记录状态 = 新词典记录操作状态;
 void 词典要求(bool ok, const char* why) {
     if (!ok) throw std::logic_error(why);
 }
+// 正式接收与随后独读取同一组记录键。多个义项可共用一条词头记录。
+template<class 义项>
+std::optional<新可信词头来源定义> 取词头定义(const 新词典查询键& k,
+    const std::string& 批次, const std::string& 包, const std::vector<义项>& 项组) {
+    if (项组.empty()) return {};
+    新可信词头来源定义 d{k.词条语言,k.规范化合同,批次,包,k.源语种,k.查询词面,{}};
+    for (const auto& 项 : 项组) {
+        const auto& x=项.内容;
+        if (!项.外设消息标识 || x.词头语种!=k.源语种 || x.词面!=k.查询词面 || x.记录键.empty()) return {};
+        d.记录键组.push_back(x.记录键);
+    }
+    auto& keys=d.记录键组;
+    std::sort(keys.begin(),keys.end());
+    keys.erase(std::unique(keys.begin(),keys.end()),keys.end());
+    return d;
+}
+
+运行状态 核学习查阅词头(新_语言类& 语言,const 新词典内部材料建立请求& r) {
+    using L=新语言分界工程状态;
+    const auto d=取词头定义(r.查询键,r.可信批次标识,r.原包标识,r.义项组);
+    词典要求(d.has_value(),"dictionary received headword differs from query");
+    const auto h=语言.建立或取得可信词头来源(*d);
+    if (h.状态==L::资源失败) throw std::bad_alloc{};
+    if (h.状态==L::前提已变化) return 运行状态::需重新组织;
+    词典要求(h.状态==L::已完成 && h.信息 && h.信息->定义==*d,"dictionary headword registration failed");
+    const auto 回=语言.读取可信词头来源(h.信息->节点);
+    if (回.状态==L::资源失败) throw std::bad_alloc{};
+    if (回.状态==L::未找到 || 回.状态==L::前提已变化) return 运行状态::需重新组织;
+    词典要求(回.状态==L::已完成 && 回.信息 && 回.信息->节点==h.信息->节点 && 回.信息->定义==*d,
+        "dictionary headword independent read mismatch");
+    return 运行状态::已就绪;
+}
+
 bool 词典零发表变化(基础节点组追加状态 s) {
     return s == 基础节点组追加状态::预期不符 || s == 基础节点组追加状态::节点不存在
         || s == 基础节点组追加状态::引用不存在;
@@ -453,6 +488,7 @@ struct 词典本能运行服务::实现::调用 final : 新本能词典运行接
     新本能词典任务参数请求 请求;
     std::optional<新方法任务成员绑定> 成员绑定;
     稳定编码 T, D, 原目标, 原目标类型;
+    bool 学习来源 = false;
     mutable std::mutex 阶段锁;
     std::optional<新词典本能输入> 实际输入;
     std::optional<新本能函数本次条件> 实际条件;
@@ -766,6 +802,11 @@ struct 词典本能运行服务::实现::调用 final : 新本能词典运行接
                     "dictionary miss receipt publication failed");
                 return 推进结果(运行状态::已收束, 读取回执(*s));
             }
+            auto request=组装词典内部材料(s->执行.材料组织,input,s->执行.释义语言,source,*r.信息,s->记录);
+            if (学习来源) {
+                const auto 核=核学习查阅词头(s->执行.语言,request);
+                if (核!=运行状态::已就绪) return 推进结果(核);
+            }
             auto participant = s->执行.任务.准备执行词典材料参与(T, 请求.执行实例节点, source);
             if (participant.状态 == 材料状态::资源失败) throw std::bad_alloc{};
             if (participant.已有回执) continue;
@@ -780,7 +821,6 @@ struct 词典本能运行服务::实现::调用 final : 新本能词典运行接
                 新词典结果参与准备& p; bool 完成 = false;
                 ~参与清理() { if (!完成) p.取消未发表准备(); }
             } cleanup{*participant.准备};
-            auto request=组装词典内部材料(s->执行.材料组织,input,s->执行.释义语言,source,*r.信息,s->记录);
             auto material = s->执行.材料.准备内部材料(request);
             if (material.状态 == 材料状态::资源失败) throw std::bad_alloc{};
             词典要求((material.状态 == 材料状态::已完成 || material.状态 == 材料状态::已复用)
@@ -1042,6 +1082,65 @@ struct 词典本能运行服务::实现::隔离调用 final : 新本能词典运
     world->设置词典运行(std::move(runtime));return 运行状态::已就绪;
 }
 
+新词典运行状态 词典本能运行服务::读取学习词典依据(const 新词条信息& w,稳定编码 Q,
+    std::shared_ptr<const 新学习词典依赖>& out) const try {
+    using S=新词典运行状态;
+    using L=新语言分界工程状态;
+    out.reset();
+    if (!w.节点.值 || !Q.值) return S::输入拒绝;
+    auto& s=*实现_;
+    实现::租约 lease(s);
+    if (!lease.已取得) return S::已停止;
+    稳定编码 M,范围;
+    std::shared_ptr<const 离线词典数据源> source;
+    std::string package;
+    {
+        std::lock_guard lock(s.来源锁);
+        if (!s.登记方法 || !s.配置) return S::未装配;
+        M=*s.登记方法;
+        范围=s.配置->词典材料全域;
+        source=s.来源;
+        package=s.原包标识;
+    }
+    const auto read=读取定向学习来源(M);
+    if (read.状态!=S::已就绪) return read.状态;
+    if (!read.来源 || !source || !范围.值) return S::未装配;
+    const auto& origin=*read.来源;
+    const auto lang=s.执行.语言.获取语言(w.语言节点);
+    if (lang.状态==新语言查询状态::资源失败) return S::资源失败;
+    if (lang.状态!=新语言查询状态::已找到 || !lang.信息) return S::输入拒绝;
+    新词典查询键 k{w.语言节点,w.规范化合同节点,w.规范化词面,w.规范化词面,{}};
+    if (lang.信息->登记键=="zh-CN") {
+        k.源语种="zh";
+        const auto normalized=source->繁简规范化(k.原规范化词面);
+        if (!normalized) return S::条件未具备;
+        k.查询词面=*normalized;
+    } else if (lang.信息->登记键=="en") k.源语种="en";
+    else return S::条件未具备;
+
+    const auto r=s.执行.材料.读取材料(Q);
+    if (r.状态==材料状态::资源失败) return S::资源失败;
+    if (r.状态==材料状态::未装配 || r.状态==材料状态::未支持) return S::未装配;
+    if (r.状态!=材料状态::已完成 || !r.信息) return S::输入拒绝;
+    const auto& a=*r.信息;
+    if (a.节点!=Q || a.内部组织!=s.执行.材料组织 || a.内部词典来源!=origin.来源存在
+        || a.释义语言!=s.执行.释义语言 || a.查询键!=k || a.可信批次标识!=origin.可信批次标识
+        || a.原包标识!=package || a.外设来源.场景!=origin.来源场景标识 || !a.外设来源.查询记录)
+        return S::输入拒绝;
+    const auto d=取词头定义(k,a.可信批次标识,package,a.义项组);
+    if (!d) return S::输入拒绝;
+    const auto h=s.执行.语言.按定义读取可信词头来源(*d);
+    if (h.状态==L::资源失败) return S::资源失败;
+    if (h.状态==L::未初始化) return S::未装配;
+    if (h.状态==L::前提已变化) return S::需重新组织;
+    if (h.状态!=L::已完成 || !h.信息 || h.信息->定义!=*d) return S::输入拒绝;
+    out=std::make_shared<const 新学习词典依赖>(新学习词典依赖{
+        s.执行.材料,a.内部组织,范围,a.内部词典来源,a.释义语言,h.信息->节点,
+        std::move(k),a.可信批次标识,std::move(package)});
+    return S::已就绪;
+} catch (const std::bad_alloc&) { return 运行状态::资源失败; }
+  catch (const std::length_error&) { return 运行状态::资源失败; }
+
 bool 词典本能运行服务::支持任务方法(稳定编码 M) const noexcept {
     try {
         auto& s = *实现_; 实现::租约 lease(s);
@@ -1155,6 +1254,7 @@ bool 词典本能运行服务::支持任务方法(稳定编码 M) const noexcept
             if (!d) return {运行状态::需重新组织, {}, {}, {}};
             auto candidate = std::make_shared<实现::注册项>();
             candidate->上下文 = std::make_shared<实现::调用>(实现_, request, *x, *d);
+            candidate->上下文->学习来源 = 学习.has_value();
             { std::lock_guard lock(s.注册锁);
               entry = s.调用组.emplace(request.执行实例节点, std::move(candidate)).first->second; }
         }

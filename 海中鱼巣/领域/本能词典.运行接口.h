@@ -57,11 +57,15 @@ struct 新词典学习来源读取结果 final {
     std::vector<稳定编码> 变化依赖节点组;
 };
 
+struct 新词条信息;
+struct 新学习词典依赖;
 class 新本能词典任务参数工厂 {
 public:
     virtual ~新本能词典任务参数工厂() = default;
     virtual bool 支持任务方法(稳定编码) const noexcept = 0;
     virtual 新词典学习来源读取结果 读取定向学习来源(稳定编码) const noexcept = 0;
+    virtual 新词典运行状态 读取学习词典依据(const 新词条信息&, 稳定编码 Q,
+        std::shared_ptr<const 新学习词典依赖>&) const = 0;
     virtual 新词典任务参数场景结果 建立任务参数场景(
         const 新本能词典任务参数请求&, const 新内部治理对象读取接口*,
         std::optional<新方法任务成员绑定>) = 0;

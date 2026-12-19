@@ -1,4 +1,5 @@
 #include "任务.学习词典.h"
+#include "本能词典.运行接口.h"
 #include "新_词类.h"
 #include "新_语言类.h"
 #include <set>
@@ -104,7 +105,8 @@ struct 材料现场 final {
 
 新学习词典取材 读取学习词典参数(std::map<稳定编码,基础联合节点快照>& 批,
     std::stop_token 停,稳定编码 W,const 新_词类& 词,const 概念_特征类& 类型,
-    const 新_特征类& 特征,const 新学习词典依赖* dep) {
+    const 新_特征类& 特征,const 新学习词典依赖* dep,
+    const 新本能词典任务参数工厂* 工厂) {
     材料现场 场{批,停};
     新学习词典取材 d{W};
     using C=特征概念规则状态;
@@ -146,7 +148,24 @@ struct 材料现场 final {
     const auto q=std::get_if<稳定编码>(&*v);
     if (!q || !q->值) throw S::结构不一致;
     d.当前引用=*q;
-    if (!dep) throw S::依赖未就绪;
+    std::shared_ptr<const 新学习词典依赖> 本次;
+    if (!dep) {
+        if (!工厂) throw S::依赖未就绪;
+        if (停.stop_requested()) throw S::已停止;
+        using R=新词典运行状态;
+        switch (工厂->读取学习词典依据(w.信息->词条,*q,本次)) {
+        case R::已就绪: break;
+        case R::已停止: throw S::已停止;
+        case R::资源失败: throw S::资源失败;
+        case R::需重新组织: throw S::需重读;
+        case R::条件未具备:
+        case R::未装配: throw S::依赖未就绪;
+        case R::输入拒绝: throw S::关联不符;
+        default: throw S::结构不一致;
+        }
+        if (!本次) throw S::结构不一致;
+        dep=本次.get();
+    }
     场.核实来源(d,w.信息->词条,词,*dep);
     return d;
 }
