@@ -285,6 +285,7 @@ enum class 待完善存在概念状态 : std::uint8_t {
 struct 待完善存在概念来源 final {
     稳定编码 前置来源, 词条, 构式;
     std::size_t 起始标量, 结束标量;
+    std::optional<稳定编码> 词典依据;
     friend bool operator==(const 待完善存在概念来源&, const 待完善存在概念来源&) = default;
 };
 
@@ -292,6 +293,7 @@ struct 待完善存在概念信息 final {
     稳定编码 节点, 所属存在根;
     待完善存在概念来源 来源;
     std::vector<稳定编码> 名称关系;
+    std::optional<稳定编码> 归属父端;
 };
 
 struct 待完善存在概念结果 final {
@@ -594,6 +596,9 @@ public:
         稳定编码 存在根, const std::vector<稳定编码>& 具体特征概念组,
         std::optional<稳定编码> 已命名概念) noexcept;
 
+    待完善存在概念结果 建立或取得词典待完善概念(const 待完善存在概念来源&,
+        稳定编码 上位,const std::vector<基础联合节点快照>&);
+    std::vector<待完善存在概念信息> 读取词典待完善概念组(稳定编码 词条) const;
     待完善存在概念结果 建立或取得待完善存在概念(
         const 待完善存在概念来源& 来源) noexcept;
     待完善存在概念结果 读取待完善存在概念(稳定编码 节点) const noexcept;

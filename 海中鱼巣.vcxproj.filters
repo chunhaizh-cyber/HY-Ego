@@ -640,6 +640,9 @@
     <ClInclude Include="海中鱼巣\业务\词典.递归查阅.h">
       <Filter>头文件</Filter>
     </ClInclude>
+    <ClInclude Include="海中鱼巣\业务\学习.词典概念.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
     <ClCompile Include="海中鱼巣\业务\词典.本能运行服务.cpp">
       <Filter>源文件</Filter>
     </ClCompile>
@@ -647,6 +650,9 @@
       <Filter>源文件</Filter>
     </ClCompile>
     <ClCompile Include="海中鱼巣\业务\词典.递归查阅.cpp">
+      <Filter>源文件</Filter>
+    </ClCompile>
+    <ClCompile Include="海中鱼巣\业务\学习.词典概念.cpp">
       <Filter>源文件</Filter>
     </ClCompile>
     <ClCompile Include="海中鱼巣\业务\服务对象.本能运行服务.cpp">

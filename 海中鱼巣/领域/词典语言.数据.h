@@ -97,6 +97,21 @@ struct 新词典递归取材 final {
     friend bool operator==(const 新词典递归取材&, const 新词典递归取材&) = default;
 };
 
+// 语言事实按原行或递归来源定位。外设消息仅记录普通编号。
+// 行号从零开始，原义项内的标量范围为左闭右开，保留空行与换行占位。
+struct 新词典概念依据 final {
+    稳定编码 主动作, 交互场景, 材料Q, 语言场景, 行或递归来源, 可信词头;
+    稳定编码 词条, 中心词条, 上位;
+    std::uint64_t 消息{};
+    std::string 记录键, 义项键;
+    std::int64_t 行号{}, 起点{}, 终点{}, 结构{};
+    friend bool operator==(const 新词典概念依据&,const 新词典概念依据&)=default;
+};
+struct 新词典概念依据读回 final {
+    新词典概念依据 信息;
+    std::vector<基础联合节点快照> 保护;
+};
+
 enum class 新词典归类需求来源用途 : std::int64_t {
     词条挂接 = 1,
     中心词归类 = 2

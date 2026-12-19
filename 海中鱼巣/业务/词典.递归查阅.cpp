@@ -1,5 +1,6 @@
 ﻿#include "词典.递归查阅.h"
 #include "词典.本能运行服务.h"
+#include "学习.词典概念.h"
 #include "解释.词典释义.h"
 #include "查询.词典候选.h"
 #include "../领域/新_语言类.h"
@@ -45,6 +46,8 @@ struct 查阅层 {
     稳定编码 来源; // 仅内部层有 E
     新词典递归取材 取材;
     std::vector<释义行> 行组;
+    std::vector<std::pair<std::string,std::string>> 义项键组;
+    std::optional<稳定编码> 已核词头;
     std::size_t 下一行=0;
 };
 
@@ -56,7 +59,8 @@ struct 解释现场 {
     const std::shared_ptr<新词典接收场景提供接口>& 接收;
     const std::function<bool()>& 停止;
     const 新词典材料信息& Q;
-    稳定编码 A,外设场景,说话者,语言场景;
+    稳定编码 A,外设场景,说话者,交互场景,语言场景;
+    std::size_t 已学习=0,未决=0;
     std::set<词键> 在途;
     std::size_t 查阅数=0,回环数=0,根数=0,最深=0,查无数=0;
 
@@ -120,6 +124,7 @@ struct 解释现场 {
     void 解析(查阅层& 层,std::uint64_t 消息,const 词典义项材料& m) const {
         核(m.词头语种==层.键.first && m.词面==层.键.second && 消息,"sense identity mismatch");
         const auto i=层.取材.义项组.size();
+        层.义项键组.emplace_back(m.记录键,m.义项键);
         层.取材.义项组.push_back({消息,m.汉语释义,m.例句原文,m.例句汉译,{}});
         const auto 词性=源->读取记录词性(m.记录键);
         const std::string_view 文=m.汉语释义;
@@ -216,6 +221,7 @@ struct 解释现场 {
         if (w.状态==新词条建立状态::资源失败) throw std::bad_alloc{};
         核(w.词条节点 && 当前词(头.词面)==w.词条节点,"recursive word readback mismatch");
         子.取材.词条=w.词条节点;
+        子.已核词头=回.信息->节点;
         return 子;
     }
 
@@ -248,6 +254,48 @@ struct 解释现场 {
         return nullptr;
     }
 
+    void 被动学习(const 查阅层& 层,稳定编码 W,const 新词典语言材料组信息* 根组) {
+        auto H=层.已核词头;
+        for (std::size_t i=0;i<层.行组.size();++i) {
+            查停();
+            const auto& 行=层.行组[i];
+            const auto& 义项=层.取材.义项组.at(行.义项序);
+            const auto& [记录键,义项键]=层.义项键组.at(行.义项序);
+            if (!行.内容.结构 || !行.内容.中心词 || !行.内容.中心词->是词头
+                || 在途.contains({"zh",行.内容.中心词->规范化词面}) || 记录键.empty() || 义项键.empty()
+                || std::ranges::count(层.行组,行.义项序,&释义行::义项序)!=1
+                || std::ranges::count(层.义项键组,层.义项键组.at(行.义项序))!=1) { ++未决; continue; }
+            const auto& 义=根组 ? 根组->行组.at(i).概念解读 : 义项.行组.at(0).解读;
+            if (义.状态!=归类态::已明确 || !义.依据词条N || !义.采用概念 || *义.依据词条N==W) {
+                ++未决; continue;
+            }
+            if (!H) {
+                const auto 词=执行.词条.获取词条(W);
+                if (词.状态==新词条查询状态::资源失败) throw std::bad_alloc{};
+                核(词.信息 && 词.信息->规范化词面==层.键.second,"dictionary learning word mismatch");
+                新可信词头来源定义 头{词.信息->语言节点,词.信息->规范化合同节点,
+                    Q.可信批次标识,Q.原包标识,层.键.first,层.键.second,{}};
+                for (const auto& k:层.义项键组) 头.记录键组.push_back(k.first);
+                auto& keys=头.记录键组;
+                std::sort(keys.begin(),keys.end());
+                keys.erase(std::unique(keys.begin(),keys.end()),keys.end());
+                const auto 建=执行.语言.建立或取得可信词头来源(头);
+                using L=新语言分界工程状态;
+                if (建.状态==L::前提已变化) throw 需续接{};
+                if (建.状态==L::资源失败) throw std::bad_alloc{};
+                核(建.信息 && 建.信息->定义==头,"dictionary concept headword mismatch");
+                H=建.信息->节点;
+            }
+            const 新词典概念依据 d{A,交互场景,Q.节点,语言场景,根组 ? 根组->行组.at(i).节点 : 层.来源,*H,
+                W,*义.依据词条N,*义.采用概念,义项.消息,记录键,义项键,行.行号,行.起点,行.终点,
+                static_cast<std::int64_t>(*行.内容.结构)};
+            const auto 结果=学习词典概念(执行.语言,依赖.名称,d,停止);
+            if (结果==词典概念学习状态::需重读) throw 需续接{};
+            if (结果==词典概念学习状态::未决) ++未决;
+            else ++已学习;
+        }
+    }
+
     void 交回子层(查阅层& 层) {
         for (const auto& 行:层.行组) {
             const auto& p=行.内容;
@@ -257,8 +305,19 @@ struct 解释现场 {
             v.解读=解读(p.中心词);
             层.取材.义项组.at(行.义项序).行组.push_back(std::move(v));
         }
+        // 已发表的解读保留当时的候选，续接时不能用后来新增的名称覆盖原始读据。
+        if (auto old=执行.语言.读取词典递归取材(层.来源)) {
+            核(old->义项组.size()==层.取材.义项组.size(),"recursive sense count changed");
+            for (std::size_t i=0;i<old->义项组.size();++i) {
+                auto& 新行=层.取材.义项组[i].行组;
+                const auto& 原行=old->义项组[i].行组;
+                核(新行.size()==原行.size(),"recursive line count changed");
+                for (std::size_t j=0;j<新行.size();++j) 新行[j].解读=原行[j].解读;
+            }
+        }
         执行.语言.记录词典递归取材(层.来源,层.取材);
         核(执行.语言.读取词典递归取材(层.来源)==层.取材,"recursive material readback mismatch");
+        if (层.取材.词条) 被动学习(层,*层.取材.词条,nullptr);
     }
 
     void 交回根层(const 查阅层& 层,稳定编码 W) {
@@ -293,6 +352,13 @@ struct 解释现场 {
             行组.push_back(std::move(v));
         }
         查停();
+        if (const auto old=执行.语言.读取词典语言材料组(Q.节点)) {
+            核(old->行组.size()==行组.size(),"dictionary root line count changed");
+            for (std::size_t i=0;i<行组.size();++i) {
+                行组[i].定义.词条N=old->行组[i].定义.词条N;
+                行组[i].概念解读=old->行组[i].概念解读;
+            }
+        }
         const auto G=执行.语言.发表词典语言行组(Q.节点,语言场景,行组);
         const auto 回=执行.语言.读取词典语言材料组(Q.节点);
         核(回 && 回->节点==G && 回->材料Q==Q.节点 && 回->来源场景==语言场景
@@ -300,10 +366,12 @@ struct 解释现场 {
         for (std::size_t i=0;i<行组.size();++i)
             核(回->行组[i].定义==行组[i].定义 && 回->行组[i].概念解读==行组[i].概念解读,
                 "dictionary line mismatch");
+        被动学习(层,W,&*回);
 #ifdef HY_EGO_DEBUG_LOG_WORKER_EXECUTION
         (void)调试日志<调试切片::WORKER_EXECUTION>(L"查词典",L"语言场景独读",[&] {
             return L"A="+std::to_wstring(A.值)+L" W="+std::to_wstring(W.值)+L" Q="+std::to_wstring(Q.节点.值)
-                +L" scene="+std::to_wstring(语言场景.值)+L" group="+std::to_wstring(G.值)
+                +L" interaction="+std::to_wstring(交互场景.值)+L" learned="+std::to_wstring(已学习)
+                +L" unresolved="+std::to_wstring(未决)+L" scene="+std::to_wstring(语言场景.值)+L" group="+std::to_wstring(G.值)
                 +L" lines="+std::to_wstring(行组.size())+L" sub="+std::to_wstring(查阅数)
                 +L" depth="+std::to_wstring(最深)+L" loop="+std::to_wstring(回环数)
                 +L" root="+std::to_wstring(根数)+L" miss="+std::to_wstring(查无数);
@@ -365,7 +433,7 @@ struct 解释现场 {
 
 bool 解释本次词典材料(新词典任务执行依赖& 执行,外设词典记录类& 记录,
     const std::shared_ptr<const 离线词典数据源>& 源,const std::shared_ptr<新词典接收场景提供接口>& 接收,
-    稳定编码 A,稳定编码 W,稳定编码 材料,稳定编码 外设场景,稳定编码 说话者,
+    稳定编码 A,稳定编码 W,稳定编码 材料,稳定编码 外设场景,稳定编码 说话者,稳定编码 交互场景,
     const std::function<bool()>& 停止) try {
     const auto 依赖=执行.语言.取得词典解释依赖(执行.词条);
     if (!依赖) return true; // 未装配自然语言世界的材料调用不创建语言场景。
@@ -378,7 +446,7 @@ bool 解释本次词典材料(新词典任务执行依赖& 执行,外设词典�
         && w.信息->规范化合同节点==q.查询键.规范化合同 && q.释义语言==执行.释义语言
         && q.外设来源.场景==外设场景.值 && q.可信批次标识==源->读取可信批次标识()
         && !q.义项组.empty(),"root dictionary word mismatch");
-    解释现场 现场{执行,*依赖,记录,源,接收,停止,q,A,外设场景,说话者,{},{}};
+    解释现场 现场{执行,*依赖,记录,源,接收,停止,q,A,外设场景,说话者,交互场景,{}};
     现场.执行解读(W);
     return true;
 } catch (const 需续接&) { return false; }
