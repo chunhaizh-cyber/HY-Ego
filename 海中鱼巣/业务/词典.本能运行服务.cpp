@@ -1,4 +1,5 @@
 #include "词典.本能运行服务.h"
+#include "词典.递归查阅.h"
 #include "新_外设世界树类.h"
 #include "查询.词典候选.h"
 #include "../领域/数据服务.外设词典记录类.h"
@@ -840,6 +841,17 @@ struct 词典本能运行服务::实现::调用 final : 新本能词典运行接
             return 推进结果(运行状态::已推进, 读取回执(*s));
         }
         词典要求(receipt->材料Q.has_value(), "dictionary pending adoption has no Q");
+        if (!解释本次词典材料(s->执行,s->记录,查询源,接收,*A,input.词条,*receipt->材料Q,
+                原来源->场景节点,原来源->词典说话者,[this]{return 已请求停止();})) {
+            if (已请求停止()) {
+                收束=新词典推进收束原因::主动停止;
+                return 推进结果(运行状态::已停止,receipt);
+            }
+            return 推进结果(运行状态::已推进,receipt);
+        }
+        // 解释期间原任务或词条可能已变化。回到同一执行的正式复核，再交词条所有者采用。
+        if (已请求停止()) { 收束=新词典推进收束原因::主动停止; return 推进结果(运行状态::已停止,receipt); }
+        if (auto 结束=读取治理收束(*s)) { 收束=结束; return 推进结果(运行状态::已收束,receipt); }
         auto word = s->执行.词条.准备词典材料采用(input.词条, input.材料特征, *receipt->材料Q);
         if (word.状态 == 材料状态::资源失败) throw std::bad_alloc{};
         if (word.状态 == 材料状态::未找到 || word.状态 == 材料状态::输入拒绝) {

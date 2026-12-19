@@ -297,6 +297,8 @@
     <ClCompile Include="海中鱼巣\业务\服务需求.本能运行服务.cpp" />
     <ClCompile Include="海中鱼巣\业务\服务对象.本能运行服务.cpp" />
     <ClCompile Include="海中鱼巣\业务\词典.本能运行服务.cpp" />
+    <ClCompile Include="海中鱼巣\业务\解释.词典释义.cpp" />
+    <ClCompile Include="海中鱼巣\业务\词典.递归查阅.cpp" />
     <ClCompile Include="海中鱼巣\业务\词条归类.本能运行服务.cpp" />
     <ClCompile Include="海中鱼巣\业务\词典.语言学习服务.cpp" />
     <ClCompile Include="海中鱼巣\业务\信息参数.读取服务.cpp" />
@@ -409,6 +411,8 @@
     <ClInclude Include="海中鱼巣\领域\服务对象.材料合同.h" />
     <ClInclude Include="海中鱼巣\业务\服务对象.本能运行服务.h" />
     <ClInclude Include="海中鱼巣\业务\词典.本能运行服务.h" />
+    <ClInclude Include="海中鱼巣\业务\解释.词典释义.h" />
+    <ClInclude Include="海中鱼巣\业务\词典.递归查阅.h" />
     <ClInclude Include="海中鱼巣\业务\词典.语言学习服务.h" />
     <ClInclude Include="海中鱼巣\业务\信息参数.读取服务.h" />
     <ClInclude Include="海中鱼巣\领域\词典语言.数据.h" />

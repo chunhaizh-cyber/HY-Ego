@@ -64,6 +64,39 @@ struct 新词典语言材料组信息 final {
     std::vector<新词典归类材料信息> 行组;
 };
 
+// 父为根义项 I 或上层来源。外设消息和记录保留普通编号，不作跨世界强引用。
+struct 新词典递归来源 final {
+    稳定编码 主动作, 材料Q, 父, 语言;
+    std::uint64_t 父消息 = 0;
+    std::int64_t 行号 = 0, 行起点 = 0;
+    新词典语言词段 词段;
+    std::string 语种;
+    friend bool operator==(const 新词典递归来源&, const 新词典递归来源&) = default;
+};
+
+struct 新词典内层解读 final {
+    std::int64_t 行号 = 0;
+    std::optional<std::int64_t> 结构;
+    std::optional<新词典语言词段> 中心词;
+    新词典归类概念解读 解读;
+    friend bool operator==(const 新词典内层解读&, const 新词典内层解读&) = default;
+};
+
+struct 新词典释义依据 final {
+    std::uint64_t 消息 = 0;
+    std::string 释义, 例句原文, 例句汉译;
+    std::vector<新词典内层解读> 行组;
+    friend bool operator==(const 新词典释义依据&, const 新词典释义依据&) = default;
+};
+
+struct 新词典递归取材 final {
+    std::uint64_t 查询记录 = 0;
+    bool 命中 = false;
+    std::optional<稳定编码> 词条;
+    std::vector<新词典释义依据> 义项组;
+    friend bool operator==(const 新词典递归取材&, const 新词典递归取材&) = default;
+};
+
 enum class 新词典归类需求来源用途 : std::int64_t {
     词条挂接 = 1,
     中心词归类 = 2

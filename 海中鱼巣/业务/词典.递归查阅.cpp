@@ -1,0 +1,386 @@
+﻿#include "词典.递归查阅.h"
+#include "词典.本能运行服务.h"
+#include "解释.词典释义.h"
+#include "查询.词典候选.h"
+#include "../领域/新_语言类.h"
+#include "../领域/新_词类.h"
+#include "../领域/新_自然语言世界树类.h"
+#include "../领域/概念_名称关系类.h"
+#include "../领域/概念_存在类.h"
+#include "../领域/概念_特征类.h"
+#include "../领域/数据服务.词典材料类.h"
+#include "../适配/适配器.UTC时钟.h"
+#ifdef HY_EGO_DEBUG_LOG_WORKER_EXECUTION
+#include "../核心/日志系统.h"
+#endif
+#include <algorithm>
+#include <set>
+#include <stdexcept>
+#include <utility>
+
+namespace 海中鱼巣 {
+namespace {
+using 记录态=新词典记录操作状态;
+using 归类态=新词典归类概念状态;
+using 词键=std::pair<std::string,std::string>;
+struct 需续接 {};
+void 核(bool 条件,const char* 原因) {
+    if (!条件) throw std::logic_error(原因);
+}
+void 核资源(记录态 s) {
+    if (s==记录态::资源失败) throw std::bad_alloc{};
+}
+新词典语言词段 转段(const 词典释义词段& v) {
+    return {static_cast<std::int64_t>(v.起始标量),static_cast<std::int64_t>(v.结束标量),
+        v.规范化词面,v.是词头 ? 新词典词段依据::同批词头表 : 新词典词段依据::单标量回退};
+}
+
+struct 释义行 {
+    std::size_t 义项序;
+    std::int64_t 行号,起点,终点;
+    词典释义解读结果 内容;
+};
+struct 查阅层 {
+    词键 键;
+    稳定编码 来源; // 仅内部层有 E
+    新词典递归取材 取材;
+    std::vector<释义行> 行组;
+    std::size_t 下一行=0;
+};
+
+struct 解释现场 {
+    新词典任务执行依赖& 执行;
+    新_语言类::词典解释依赖 依赖;
+    外设词典记录类& 记录;
+    const std::shared_ptr<const 离线词典数据源>& 源;
+    const std::shared_ptr<新词典接收场景提供接口>& 接收;
+    const std::function<bool()>& 停止;
+    const 新词典材料信息& Q;
+    稳定编码 A,外设场景,说话者,语言场景;
+    std::set<词键> 在途;
+    std::size_t 查阅数=0,回环数=0,根数=0,最深=0,查无数=0;
+
+    void 查停() const { if (停止()) throw 需续接{}; }
+
+    // 已有 R 只续接实际接收。未发表准备由原线程撤销，提交后不再因停止丢弃收尾责任。
+    新词典查询记录信息 查阅(稳定编码 E,const 词键& 键) const {
+        const 新词典查询定位 定位{外设场景,E.值};
+        auto r=记录.按调用来源读取查询记录(定位);
+        核资源(r.状态);
+        if (r.状态==记录态::未找到) {
+            查停();
+            auto 读=词典查询服务{源}.查询词义({键.first,键.second});
+            if (读.状态==词典操作状态::资源失败) throw std::bad_alloc{};
+            核(读.状态==词典操作状态::已完成 || 读.状态==词典操作状态::未命中,"recursive dictionary query failed");
+            const auto t=UTC时钟适配器{}.读取当前UTC时间证据_v1({});
+            核(t.成功(),"recursive query clock unavailable");
+            新词典查询事实 事实{定位,说话者,键.first,键.second,Q.可信批次标识,Q.原包标识,
+                {新状态时间语义::实例绝对UTC,t.证据->UTC纳秒},
+                读.状态==词典操作状态::已完成 ? 新词典查阅结局::命中 : 新词典查阅结局::正式未命中,
+                std::move(读.义项组)};
+            auto p=记录.准备查询记录(事实,接收);
+            核资源(p.状态);
+            if (p.状态!=记录态::已复用) {
+                核(p.状态==记录态::已完成 && p.准备,"recursive query preparation failed");
+                struct 清理 {
+                    外设词典记录类& 记录;
+                    新词典查询准备& 准备;
+                    ~清理(){记录.取消未发表查询(准备);}
+                } guard{记录,*p.准备};
+                const auto 完成=记录.提交查询接收(*p.准备);
+                核资源(完成.状态);
+                核(完成.状态==记录态::已完成 || 完成.状态==记录态::尚需续接,"recursive receipt rejected");
+            }
+            r=记录.按调用来源读取查询记录(定位);
+            核资源(r.状态);
+        }
+        核(r.状态==记录态::已完成 && r.信息,"recursive receipt missing");
+        auto& v=*r.信息;
+        核(v.定位.调用来源标识==E.值 && v.定位.外设场景==外设场景 && v.词典说话者==说话者
+            && v.清单摘要==Q.可信批次标识 && v.原始包标识==Q.原包标识
+            && v.查询语种==键.first && v.查询词面==键.second,"recursive origin mismatch");
+        if (v.结局==新词典查阅结局::正式未命中) {
+            核(v.有序义项消息.empty(),"recursive miss with senses");
+            return std::move(v);
+        }
+        using P=新词典接收处理阶段;
+        const auto 收尾=[](const 新词典查询记录信息& q){
+            return q.接收处理 && (q.接收处理->阶段==P::场景已挂接 || q.接收处理->阶段==P::无需动态);
+        };
+        if (!收尾(v)) {
+            auto 回=记录.续接查询变化(v.查询记录,*接收);
+            核资源(回.状态);
+            核(回.状态==记录态::已完成 && 回.信息 && 回.信息->查询记录==v.查询记录 && 收尾(*回.信息),
+                "recursive receipt incomplete");
+            v=std::move(*回.信息);
+        }
+        return std::move(v);
+    }
+
+    void 解析(查阅层& 层,std::uint64_t 消息,const 词典义项材料& m) const {
+        核(m.词头语种==层.键.first && m.词面==层.键.second && 消息,"sense identity mismatch");
+        const auto i=层.取材.义项组.size();
+        层.取材.义项组.push_back({消息,m.汉语释义,m.例句原文,m.例句汉译,{}});
+        const auto 词性=源->读取记录词性(m.记录键);
+        const std::string_view 文=m.汉语释义;
+        std::int64_t 起=0,行=0;
+        for (std::size_t b=0;b<文.size();++行) {
+            const auto e=文.find('\n',b);
+            const auto s=文.substr(b,e==文.npos ? 文.npos : e-b);
+            const auto 止=起+std::count_if(s.begin(),s.end(),[](unsigned char c){return (c&0xc0)!=0x80;});
+            if (s.find_first_not_of(" \t\r")!=s.npos) {
+                auto 结果=解读词典释义行(*源,层.键.second,s,词性);
+                核(结果.状态==词典释义解读状态::已解读 || 结果.状态==词典释义解读状态::缺规则,
+                    "dictionary gloss cannot be decoded");
+                层.行组.push_back({i,行,起,止,std::move(结果)});
+            }
+            if (e==文.npos) break;
+            b=e+1;
+            起=止+1;
+        }
+    }
+
+    std::optional<稳定编码> 当前词(const std::string& 面) const {
+        auto w=执行.词条.按规范化词面查询(Q.释义语言,严格UTF8字节精确规范化合同节点,面);
+        if (w.状态==新词条查询状态::未找到) return {};
+        if (w.状态==新词条查询状态::资源失败) throw std::bad_alloc{};
+        核(w.状态==新词条查询状态::已找到 && w.信息,"dictionary word read failed");
+        return w.信息->节点;
+    }
+
+    新词典归类概念解读 解读(const std::optional<词典释义词段>& 中心) const {
+        新词典归类概念解读 v;
+        if (!中心) { v.状态=归类态::缺规则; return v; }
+        v.依据词条N=当前词(中心->规范化词面);
+        if (!v.依据词条N) { v.状态=归类态::中心词未取得; return v; }
+        auto 候选=依赖.名称.读取词条当前归类候选(*v.依据词条N);
+        for (const auto& c:候选) v.候选概念组.push_back(c.概念节点);
+        if (候选.empty()) v.状态=归类态::中心词待归类;
+        else if (候选.size()>1) v.状态=归类态::多义待解;
+        else if (!候选.front().有普通名称) v.状态=归类态::不适用归类;
+        else {
+            v.状态=归类态::已明确;
+            v.采用概念=候选.front().概念节点;
+        }
+        return v;
+    }
+
+    查阅层 取子层(const 查阅层& 父,const 释义行& 行,const 词典释义词段& 段) {
+        const auto i=行.义项序;
+        const auto 上文=父.来源.值 ? 父.来源 : Q.义项组.at(i).节点;
+        const 新词典递归来源 定位{A,Q.节点,上文,Q.释义语言,父.取材.义项组.at(i).消息,
+            行.行号,行.起点,转段(段),"zh"};
+        查阅层 子;
+        子.键={定位.语种,段.规范化词面};
+        子.来源=执行.语言.登记词典递归来源(定位);
+        核(执行.语言.读取词典递归来源(子.来源)==定位,"recursive source readback mismatch");
+        auto r=查阅(子.来源,子.键);
+        ++查阅数;
+#ifdef HY_EGO_DEBUG_LOG_WORKER_EXECUTION
+        (void)调试日志<调试切片::WORKER_EXECUTION>(L"查词典",L"词段来源独读",[&] {
+            return L"A="+std::to_wstring(A.值)+L" E="+std::to_wstring(子.来源.值)
+                +L" parent="+std::to_wstring(上文.值)+L" M="+std::to_wstring(定位.父消息)
+                +L" line="+std::to_wstring(行.行号)+L" begin="+std::to_wstring(段.起始标量)
+                +L" end="+std::to_wstring(段.结束标量)+L" R="+std::to_wstring(r.查询记录.值);
+        });
+#endif
+        子.取材.查询记录=r.查询记录.值;
+        if (r.结局==新词典查阅结局::正式未命中) { ++查无数; return 子; }
+        核(r.结局==新词典查阅结局::命中 && !r.有序义项消息.empty(),"empty recursive hit");
+        子.取材.命中=true;
+        新可信词头来源定义 头{Q.释义语言,严格UTF8字节精确规范化合同节点,
+            Q.可信批次标识,Q.原包标识,子.键.first,子.键.second,{}};
+        for (const auto m:r.有序义项消息) {
+            查停();
+            const auto 回=记录.读取义项消息(m);
+            核资源(回.状态);
+            核(回.状态==记录态::已完成 && 回.信息 && 回.信息->消息==m
+                && 回.信息->查询记录==r.查询记录 && 回.信息->外设场景==外设场景
+                && 回.信息->词典说话者==说话者 && 回.信息->义项顺序==子.取材.义项组.size()+1,
+                "recursive message correspondence failed");
+            头.记录键组.push_back(回.信息->材料.记录键);
+            解析(子,m.值,回.信息->材料);
+        }
+        auto& keys=头.记录键组;
+        std::sort(keys.begin(),keys.end());
+        keys.erase(std::unique(keys.begin(),keys.end()),keys.end());
+        const auto 登记=执行.语言.建立或取得可信词头来源(头);
+        using L=新语言分界工程状态;
+        if (登记.状态==L::前提已变化) throw 需续接{};
+        if (登记.状态==L::资源失败) throw std::bad_alloc{};
+        核(登记.状态==L::已完成 && 登记.信息,"recursive headword registration failed");
+        const auto 回=执行.语言.读取可信词头来源(登记.信息->节点);
+        核(回.状态==L::已完成 && 回.信息 && 回.信息->定义==头,"recursive headword readback mismatch");
+        const auto w=执行.词条.建立或取得词条({头.语言节点,头.规范化合同,头.词面,回.信息->节点});
+        if (w.状态==新词条建立状态::依赖已变化) throw 需续接{};
+        if (w.状态==新词条建立状态::资源失败) throw std::bad_alloc{};
+        核(w.词条节点 && 当前词(头.词面)==w.词条节点,"recursive word readback mismatch");
+        子.取材.词条=w.词条节点;
+        return 子;
+    }
+
+    // 每行独立。结构已知只追中心词。结构未知时先取第一个妨碍解释的有据词头。
+    // 上层词尚有多个义项时，不替它选义或把每个歧义解释的任意修饰都当作必要条件。
+    const 词典释义词段* 待查词段(const 查阅层& 层,const 释义行& 行) {
+        const auto& p=行.内容;
+        if (!p.中心词 && 层.来源.值 && 层.取材.义项组.size()>1) {
+            // 多义并不阻断结构已明或只有一个正文词头的独立释义。
+            // 无结构且含多个词头时，上层未指定义项，保留本行待消歧。
+            if (std::count_if(p.词段组.begin(),p.词段组.end(),
+                    [](const auto& s){return s.可作正文取材;})>1) return nullptr;
+        }
+        for (const auto& 段:p.词段组) {
+            if (!段.可作正文取材 || (p.中心词 && 段.起始标量!=p.中心词->起始标量)) continue;
+            if (在途.contains({"zh",段.规范化词面})) { ++回环数; return nullptr; }
+            const auto 义=解读(段);
+            if (义.候选概念组.empty()) return &段;
+            if (义.采用概念) {
+                const auto 存在根=依赖.存在概念.读取存在根概念保护();
+                const auto 特征根=依赖.特征概念.读取特征类别根概念保护();
+                if ((存在根.信息 && 存在根.信息->节点==*义.采用概念)
+                    || (特征根.信息 && 特征根.信息->节点==*义.采用概念)) {
+                    ++根数;
+                    return nullptr;
+                }
+            }
+            if (p.中心词 || !义.采用概念) return nullptr;
+        }
+        return nullptr;
+    }
+
+    void 交回子层(查阅层& 层) {
+        for (const auto& 行:层.行组) {
+            const auto& p=行.内容;
+            新词典内层解读 v{行.行号};
+            if (p.结构) v.结构=static_cast<std::int64_t>(*p.结构);
+            if (p.中心词) v.中心词=转段(*p.中心词);
+            v.解读=解读(p.中心词);
+            层.取材.义项组.at(行.义项序).行组.push_back(std::move(v));
+        }
+        执行.语言.记录词典递归取材(层.来源,层.取材);
+        核(执行.语言.读取词典递归取材(层.来源)==层.取材,"recursive material readback mismatch");
+    }
+
+    void 交回根层(const 查阅层& 层,稳定编码 W) {
+        std::vector<新词典归类材料信息> 行组;
+        for (const auto& 行:层.行组) {
+            const auto& 义项=Q.义项组.at(行.义项序);
+            const auto& p=行.内容;
+            新词典归类材料信息 v{};
+            auto& d=v.定义;
+            d.材料Q=Q.节点;
+            d.义项I=义项.节点;
+            d.来源场景=语言场景;
+            d.说话者=Q.内部词典来源;
+            d.释义语言=Q.释义语言;
+            d.词条X=W;
+            d.原行号=行.行号;
+            d.原文起始标量=行.起点;
+            d.原文结束标量=行.终点;
+            d.释义原文=p.释义原文;
+            d.规范化释义=p.规范化释义;
+            d.诊断=p.诊断;
+            if (p.结构) {
+                d.状态=新词典语言理解状态::已识别结构;
+                d.结构编号=static_cast<std::int64_t>(*p.结构);
+            }
+            for (const auto& 段:p.词段组) d.词段组.push_back(转段(段));
+            if (p.中心词) d.中心词=转段(*p.中心词);
+            if (p.修饰起始标量) d.修饰起始标量=static_cast<std::int64_t>(*p.修饰起始标量);
+            if (p.修饰结束标量) d.修饰结束标量=static_cast<std::int64_t>(*p.修饰结束标量);
+            v.概念解读=解读(p.中心词);
+            d.词条N=v.概念解读.依据词条N;
+            行组.push_back(std::move(v));
+        }
+        查停();
+        const auto G=执行.语言.发表词典语言行组(Q.节点,语言场景,行组);
+        const auto 回=执行.语言.读取词典语言材料组(Q.节点);
+        核(回 && 回->节点==G && 回->材料Q==Q.节点 && 回->来源场景==语言场景
+            && 回->行组.size()==行组.size(),"dictionary group mismatch");
+        for (std::size_t i=0;i<行组.size();++i)
+            核(回->行组[i].定义==行组[i].定义 && 回->行组[i].概念解读==行组[i].概念解读,
+                "dictionary line mismatch");
+#ifdef HY_EGO_DEBUG_LOG_WORKER_EXECUTION
+        (void)调试日志<调试切片::WORKER_EXECUTION>(L"查词典",L"语言场景独读",[&] {
+            return L"A="+std::to_wstring(A.值)+L" W="+std::to_wstring(W.值)+L" Q="+std::to_wstring(Q.节点.值)
+                +L" scene="+std::to_wstring(语言场景.值)+L" group="+std::to_wstring(G.值)
+                +L" lines="+std::to_wstring(行组.size())+L" sub="+std::to_wstring(查阅数)
+                +L" depth="+std::to_wstring(最深)+L" loop="+std::to_wstring(回环数)
+                +L" root="+std::to_wstring(根数)+L" miss="+std::to_wstring(查无数);
+        });
+#endif
+    }
+
+    void 执行解读(稳定编码 W) {
+        const auto 场=依赖.世界.建立或取得词典来源场景(Q.节点);
+        using S=新来源子场景状态;
+        if (场.状态==S::前提已变化 || 场.状态==S::未建立) throw 需续接{};
+        if (场.状态==S::资源失败) throw std::bad_alloc{};
+        核(场.信息 && 场.信息->父场景节点==自然语言世界树根节点,"dictionary language scene missing");
+        语言场景=场.信息->场景节点;
+        const auto 场回=依赖.世界.读取接收来源场景(Q.节点);
+        if (场回.状态==S::前提已变化) throw 需续接{};
+        核(场回.信息 && 场回.信息->场景节点==语言场景 && 场回.信息->来源节点==Q.节点,
+            "dictionary scene readback mismatch");
+        const auto r=记录.按调用来源读取查询记录({外设场景,A.值});
+        核资源(r.状态);
+        核(r.状态==记录态::已完成 && r.信息 && r.信息->查询记录.值==Q.外设来源.查询记录
+            && r.信息->词典说话者==说话者 && r.信息->有序义项消息.size()==Q.义项组.size()
+            && r.信息->清单摘要==Q.可信批次标识 && r.信息->原始包标识==Q.原包标识
+            && r.信息->查询语种==Q.查询键.源语种 && r.信息->查询词面==Q.查询键.查询词面,
+            "root dictionary source mismatch");
+        std::vector<查阅层> 栈(1);
+        栈.front().键={Q.查询键.源语种,Q.查询键.查询词面};
+        在途.insert(栈.front().键);
+        for (std::size_t i=0;i<Q.义项组.size();++i) {
+            const auto& I=Q.义项组[i];
+            const auto M=r.信息->有序义项消息[i];
+            const auto m=记录.读取义项消息(M);
+            核资源(m.状态);
+            核(I.所属材料==Q.节点 && M.值==I.外设消息标识 && m.信息 && m.信息->材料==I.内容
+                && m.信息->查询记录==r.信息->查询记录 && m.信息->义项顺序==i+1,"root sense mismatch");
+            解析(栈.front(),M.值,I.内容);
+        }
+        while (!栈.empty()) {
+            查停();
+            auto& 层=栈.back();
+            if (层.下一行<层.行组.size()) {
+                const auto& 行=层.行组[层.下一行++];
+                if (const auto* 段=待查词段(层,行)) {
+                    auto 子=取子层(层,行,*段);
+                    核(在途.insert(子.键).second,"duplicate active lookup");
+                    栈.push_back(std::move(子));
+                    最深=std::max(最深,栈.size()-1);
+                }
+                continue;
+            }
+            if (层.来源.值) 交回子层(层);
+            else 交回根层(层,W);
+            在途.erase(层.键);
+            栈.pop_back();
+        }
+    }
+};
+} // namespace
+
+bool 解释本次词典材料(新词典任务执行依赖& 执行,外设词典记录类& 记录,
+    const std::shared_ptr<const 离线词典数据源>& 源,const std::shared_ptr<新词典接收场景提供接口>& 接收,
+    稳定编码 A,稳定编码 W,稳定编码 材料,稳定编码 外设场景,稳定编码 说话者,
+    const std::function<bool()>& 停止) try {
+    const auto 依赖=执行.语言.取得词典解释依赖(执行.词条);
+    if (!依赖) return true; // 未装配自然语言世界的材料调用不创建语言场景。
+    const auto 读=执行.材料.读取材料(材料);
+    if (读.状态==新词典材料操作状态::资源失败) throw std::bad_alloc{};
+    核(读.状态==新词典材料操作状态::已完成 && 读.信息 && 读.信息->节点==材料,"root dictionary material missing");
+    const auto& q=*读.信息;
+    const auto w=执行.词条.获取词条(W);
+    核(w.信息 && w.信息->语言节点==q.查询键.词条语言 && w.信息->规范化词面==q.查询键.原规范化词面
+        && w.信息->规范化合同节点==q.查询键.规范化合同 && q.释义语言==执行.释义语言
+        && q.外设来源.场景==外设场景.值 && q.可信批次标识==源->读取可信批次标识()
+        && !q.义项组.empty(),"root dictionary word mismatch");
+    解释现场 现场{执行,*依赖,记录,源,接收,停止,q,A,外设场景,说话者,{},{}};
+    现场.执行解读(W);
+    return true;
+} catch (const 需续接&) { return false; }
+
+} // namespace 海中鱼巣
