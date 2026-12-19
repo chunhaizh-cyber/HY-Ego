@@ -40,6 +40,7 @@ struct 普通应用配置 final {
     std::string 第一权限人姓名 = "周春海";
     // 仅可信本机启动者设置；空字符串保留匿名文本会话。
     std::string 本次网页会话服务对象登录名;
+    std::int64_t 学习初始权重 = 1;
 
     friend bool operator==(const 普通应用配置&, const 普通应用配置&) = default;
 };

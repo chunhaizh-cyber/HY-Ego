@@ -7,6 +7,7 @@
 #include <optional>
 
 #include "../领域/新_任务类.h"
+#include "../领域/任务.学习查找.h"
 #include "../领域/服务值结算.本能合同.h"
 #include "../领域/字段询问.数据.h"
 #include <stop_token>
@@ -112,6 +113,8 @@ struct 新任务工作请求 final {
     std::optional<新任务本能续接定位> 本能续接;
     std::optional<新任务来话模式请求> 来话模式段{};
     std::optional<新服务反馈工作> 服务反馈{};
+    std::optional<新学习激活定位> 学习复核;
+    std::optional<新学习查找定位> 学习查找;
     friend bool operator==(const 新任务工作请求&,
         const 新任务工作请求&) = default;
 };
@@ -160,6 +163,9 @@ struct 新任务工作处理结果 final {
     std::optional<新任务本能推进结果> 本能推进;
     std::optional<新任务来话模式结果> 来话模式段{};
     std::optional<新服务反馈回执> 告知回执{};
+    std::shared_ptr<const 新学习激活回执> 学习复核;
+    bool 学习回执资源失败 = false;
+    std::shared_ptr<const 新学习查找回执> 学习查找;
 };
 
 enum class 新任务工作接收状态 : std::uint8_t {

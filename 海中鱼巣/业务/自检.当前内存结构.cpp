@@ -1,4 +1,16 @@
 #include "自检.当前内存结构.h"
+#include "自检.学习激活.h"
+#include "自检.学习查找.h"
+#include "自检.学习词典.h"
+#include <cstdlib>
+#include "新_外设世界树类.h"
+#include "服务值结算.本能运行服务.h"
+#include "因果.任务筹办服务.h"
+#include "../领域/新_自然语言世界树类.h"
+#include "../领域/学习.需求治理.h"
+#include "../领域/学习.正式需求.h"
+#include "../领域/任务.学习来源.h"
+#include <limits>
 
 #include "动作概念.方法投影服务.h"
 #include "信息参数.读取服务.h"
@@ -10,9 +22,12 @@
 #include "../核心/基础数据集.h"
 #include "../核心/日志系统.h"
 #include "../线程/新_自我线程类.h"
+#include "../线程/新_任务管理线程类.h"
+#include <future>
 
 #include <algorithm>
 #include <atomic>
+#include <barrier>
 #include <chrono>
 #include <thread>
 #include <array>
@@ -993,6 +1008,862 @@ bool 验证内存真实任务候选() {
         "task candidate reference identities retained in live memory");
 }
 
+namespace 学习隔离验收 {
+using S = 新学习治理状态;
+using O = 新学习操作;
+using P = 新学习进度;
+
+bool 核(bool 通过, const char* 项, unsigned 状态 = 0) {
+    std::printf("learning-gap %s %s status=%u\n", 通过 ? "PASS" : "FAIL", 项, 状态);
+    std::fflush(stdout);
+    return 通过;
+}
+
+// 用隔离外设实际保存的两条材料验证记录级输入，不启动语言生产者或宣称取得来话核收。
+bool 核未决(新_学习类& 学习, 新学习提交 原, const 新学习来源& 另, 新学习出生请求& 请求) {
+    auto 错 = 原;
+    错.已查全且确实未知 = false;
+    if (!核(学习.登记或补充(错).状态 == S::输入不合法, "S1 incomplete")) return false;
+    错 = 原;
+    错.队列 = 原.自我;
+    if (!核(学习.登记或补充(错).状态 == S::输入不合法, "S1 wrong queue")) return false;
+    错 = 原;
+    错.实例号 = 0;
+    if (!核(学习.登记或补充(错).状态 == S::前提已变化, "S1 stale instance")) return false;
+    错 = 原;
+    错.来源.结束标量 = 错.来源.起始标量;
+    if (!核(学习.登记或补充(错).状态 == S::输入不合法, "S1 empty span")) return false;
+    错 = 原;
+    错.来源.查验依据.clear();
+    if (!核(学习.登记或补充(错).状态 == S::输入不合法 && 学习.读取待推进项({}, 1).项组.empty(),
+        "S1 missing proof no publication")) return false;
+    const auto 首 = 学习.登记或补充(原);
+    const auto 重 = 学习.登记或补充(原);
+    const auto 旧页 = 学习.读取待推进项({}, 1);
+    if (!核(首.状态 == S::已建立 && 首.来源序号 == 1 && 首.记录.号 && 重.状态 == S::已复用
+        && 重.记录 == 首.记录 && 重.修订 == 首.修订 && 旧页.项组.size() == 1, "S1 exact repeat")) return false;
+    auto 次 = 原;
+    次.来源 = 另;
+    const auto 补 = 学习.登记或补充(次);
+    const auto 读 = 学习.读取(首.记录);
+    const auto 页 = 学习.读取待推进项({}, 1);
+    const auto 续 = 学习.读取待推进项(页.续读, 1);
+    if (!核(补.状态 == S::已补充 && 补.记录 == 首.记录 && 补.来源序号 == 2
+        && 读.状态 == S::已读取 && 读.记录 && 读.记录->来源组.size() == 2
+        && 读.记录->来源组[0].来源 == 原.来源 && 读.记录->来源组[1].来源 == 另
+        && 页.还有 && 页.项组.size() == 1 && 页.项组.front().来源序号 == 1
+        && !续.还有 && 续.项组.size() == 1 && 续.项组.front().来源序号 == 2
+        && 学习.读取待推进项(旧页.续读, 1).状态 == S::前提已变化, "S1 sources and cursor")) return false;
+    const 新学习变更 归档{首.记录, 1, 补.修订, 0, O::归档, 页.项组.front().步骤};
+    if (!核(学习.核对并更新(归档).状态 == S::已更新, "S1 archive")) return false;
+    const auto 档 = 学习.读取(首.记录);
+    const auto 再 = 学习.登记或补充(原);
+    const auto 新 = 学习.读取(首.记录);
+    if (!核(档.记录 && 档.记录->来源组.at(0).进度 == P::已归档 && 再.记录 == 首.记录
+        && 再.状态 == S::已补充 && 新.记录 && 新.记录->来源组.at(0).进度 == P::未决
+        && 新.记录->来源组.at(0).步骤 == 归档.步骤 + 1 && 新.记录->来源组.size() == 2
+        && 学习.核对并更新(归档).状态 == S::前提已变化, "S1 reactivate and reject stale step")) return false;
+    新学习变更 领{首.记录, 1, 再.修订, 1, O::认领, 归档.步骤 + 1};
+    const auto 初领 = 学习.核对并更新(领);
+    新学习变更 退 = 领;
+    退.预期修订 = 初领.修订;
+    退.操作 = O::明确拒收;
+    const auto 退回 = 学习.核对并更新(退);
+    if (!核(初领.状态 == S::已更新 && 退回.状态 == S::已更新
+        && 学习.核对并更新(退).状态 == S::已复用, "S1 reject once")) return false;
+    领.预期修订 = 退回.修订;
+    ++领.交接号;
+    const auto 认 = 学习.核对并更新(领);
+    std::stop_source 停;
+    停.request_stop();
+    if (!核(认.状态 == S::已更新 && 学习.核对并更新(领).状态 == S::已复用
+        && 学习.核对并更新(退).状态 == S::前提已变化
+        && 学习.重建待推进项(停.get_token()).状态 == S::已停止
+        && 学习.重建待推进项({}).状态 == S::已更新, "S1 claim stale-reply and rebuild")) return false;
+    const auto 留 = 学习.读取待推进项({}, 3);
+    const auto 独读 = 学习.读取(首.记录);
+    if (!核(留.状态 == S::已读取 && 留.项组.size() == 1 && 留.项组.front().来源序号 == 2
+        && 独读.记录 && 独读.记录->来源组.at(0).进度 == P::已认领
+        && !有效(独读.记录->来源组.at(0).任务), "S1 in-flight not reissued")) return false;
+    学习.停止接单();
+    if (!核(学习.登记或补充(次).状态 == S::已停止 && 学习.读取待推进项({}, 1).状态 == S::已停止
+        && 学习.读取(首.记录).状态 == S::已读取, "S1 stopped intake still readable")) return false;
+    请求 = {首.记录, 1, 认.修订, 领.步骤, 领.交接号};
+    return true;
+}
+
+bool 核学习任务(新_任务类& 任务, 稳定编码 D, 稳定编码 普通D) {
+    using R = 新任务操作状态;
+    const auto 空 = 任务.读取学习任务(D);
+    const auto 拒 = 任务.建立或取得学习任务(普通D);
+    const auto 初 = 任务.查询全部任务();
+    if (!核(空.状态 == R::任务不存在 && !空.任务节点 && !空.任务虚拟存在节点
+        && 拒.状态 == R::结构不一致 && !拒.任务节点 && !拒.任务虚拟存在节点
+        && 初.状态 == R::已找到 && 初.任务节点组.empty(),
+        "S4 read-only absent and ordinary D rejected", unsigned(拒.状态))) return false;
+    新任务建立结果 甲, 乙;
+    {
+        std::barrier<> 起跑{2};
+        std::jthread 并发([&] {
+            起跑.arrive_and_wait();
+            甲 = 任务.建立或取得学习任务(D);
+        });
+        起跑.arrive_and_wait();
+        乙 = 任务.建立或取得学习任务(D);
+    }
+    std::printf("S4 publication states %u %u D=%llu T=%llu,%llu Vt=%llu,%llu\n",
+        unsigned(甲.状态), unsigned(乙.状态), D.值, 甲.任务节点.value_or(稳定编码{}).值,
+        乙.任务节点.value_or(稳定编码{}).值, 甲.任务虚拟存在节点.value_or(稳定编码{}).值,
+        乙.任务虚拟存在节点.value_or(稳定编码{}).值);
+    if (乙.状态 == R::已建立) std::swap(甲, 乙);
+    const auto 同号 = [&](const 新任务建立结果& r) {
+        return r.任务节点 == 甲.任务节点 && r.任务虚拟存在节点 == 甲.任务虚拟存在节点;
+    };
+    if (!核(甲.状态 == R::已建立 && 甲.任务节点 && 有效(*甲.任务节点)
+        && 甲.任务虚拟存在节点 && 有效(*甲.任务虚拟存在节点)
+        && 乙.状态 == R::已复用 && 同号(乙), "S4 concurrent T created and reused", unsigned(乙.状态))) return false;
+    const auto T = *甲.任务节点;
+    const auto 再 = 任务.建立或取得学习任务(D);
+    const auto 读 = 任务.读取学习任务(D);
+    const auto 信息 = 任务.获取任务(T);
+    std::vector<基础联合节点快照> 保护;
+    const auto 属 = 任务.读取任务所属需求保护(T, 保护);
+    const auto 直 = 任务.读取任务所属需求(T);
+    const auto 全 = 任务.查询全部任务();
+    std::printf("S4 repeat=%u read=%u T->D=%llu protected=%zu registered=%zu\n",
+        unsigned(再.状态), unsigned(读.状态), 属.需求节点.value_or(稳定编码{}).值,
+        保护.size(), 全.任务节点组.size());
+    if (!核(再.状态 == R::已复用 && 同号(再) && 读.状态 == R::已找到 && 同号(读)
+        && 信息 && 信息->节点 == T && 信息->需求节点 == D && !信息->表达需求节点
+        && 信息->当前状态 == 新任务状态::已建立 && 信息->任务虚拟存在节点 == 甲.任务虚拟存在节点
+        && 属.状态 == 特征任务成员读取状态::已读取 && 属.需求节点 == D && !保护.empty()
+        && 直.状态 == 特征任务成员读取状态::已读取 && 直.需求节点 == D
+        && 全.状态 == R::已找到 && 全.任务节点组 == std::vector<稳定编码>{T},
+        "S4 same T Vt, D to T to D and unique registration", unsigned(属.状态))) return false;
+    const auto 单 = 任务.读取任务调度材料(T);
+    const auto 总 = 任务.读取任务调度材料();
+    const auto 查找 = 任务.查询可查找方法任务();
+    return 核(单.状态 == 新任务调度读取状态::已读取 && 单.项组.empty()
+        && 总.状态 == 新任务调度读取状态::已读取 && 总.项组.empty()
+        && 查找.状态 == R::已找到 && 查找.任务节点组.empty(),
+        "S4 unactivated T excluded from ordinary scheduling and lookup", unsigned(总.状态));
+}
+
+bool 核管理承接(新_任务类& 任务, 稳定编码 D) {
+    using A = 新任务承接接收状态;
+    using B = 新任务管理操作状态;
+    using R = 新任务操作状态;
+    std::atomic<unsigned> 提示数{0};
+    if (!核(任务.绑定关联检查通知(&提示数, [&] { ++提示数; }), "S5 observe ordinary association")) return false;
+    struct 通知范围 final {
+        新_任务类& 服务;
+        const void* 所有者;
+        ~通知范围() { 服务.解除关联检查通知(所有者); }
+    } 范围{任务, &提示数};
+    新_任务管理线程类 管理(任务);
+    新任务承接消息 消息{1, D, 新任务承接依据::自我独立学习需求};
+    const auto 未启 = 管理.提交独立学习需求(消息);
+    if (!核(未启.状态 == A::尚未启动 && !未启.处理结果.valid(),
+        "S5 before start", unsigned(未启.状态))) return false;
+    const auto 启 = 管理.启动({4, 10, 1000}, 5000);
+    if (!核(启.状态 == B::已完成, "S5 manager started", unsigned(启.状态))) return false;
+    auto 混 = 消息;
+    混.来源状态节点 = D;
+    auto 错 = 消息;
+    错.依据 = 新任务承接依据::自我词条学习子需求;
+    const auto 拒收 = [](const 新任务承接接收结果& r) {
+        return r.状态 == A::入口拒绝 && !r.处理结果.valid();
+    };
+    if (!核(拒收(管理.提交消息(消息)) && 拒收(管理.提交词条学习子需求(消息))
+        && 拒收(管理.提交独立学习需求(错)) && 拒收(管理.提交独立学习需求(混))
+        && 任务.读取学习任务(D).状态 == R::任务不存在, "S5 wrong routes rejected and no T")) return false;
+    稳定编码 T{}, Vt{};
+    const auto 验回执 = [&](R 期望) {
+        const auto 收 = 管理.提交独立学习需求(消息);
+        if (!核(收.状态 == A::已接收 && 收.处理结果.valid()
+            && 收.处理结果.wait_for(std::chrono::seconds(5)) == std::future_status::ready,
+            "S5 mailbox reply ready", unsigned(收.状态))) return false;
+        const auto& 回 = 收.处理结果.get();
+        if (!核(回.原消息 == 消息 && 回.状态 == 新任务承接处理状态::已承接 && 回.承接
+            && 回.承接->状态 == 新任务治理承接状态::已读回 && 回.承接->需求节点 == D
+            && 回.承接->建立结果 && 回.承接->任务 && 回.承接->虚拟存在,
+            "S5 correlated reply", unsigned(回.状态))) return false;
+        const auto& 建 = *回.承接->建立结果;
+        const auto& 项 = *回.承接->任务;
+        const auto& 虚 = *回.承接->虚拟存在;
+        std::printf("S5 message=%llu D=%llu T=%llu Vt=%llu creation=%u\n",
+            消息.消息编号, D.值, 项.节点.值, 虚.节点.值, unsigned(建.状态));
+        if (期望 == R::已建立) { T = 项.节点; Vt = 虚.节点; }
+        return 核(建.状态 == 期望 && 有效(T) && 有效(Vt) && 建.任务节点 == T && 建.任务虚拟存在节点 == Vt
+            && 项.节点 == T && 项.需求节点 == D && !项.表达需求节点 && 项.任务虚拟存在节点 == Vt
+            && 虚.节点 == Vt && 虚.任务节点 == T && 虚.当前状态 == 新任务状态::已建立
+            && 项.当前状态 == 虚.当前状态, "S5 T and Vt", unsigned(建.状态));
+    };
+    if (!验回执(R::已建立)) return false;
+    ++消息.消息编号;
+    if (!验回执(R::已复用)) return false;
+    const auto 停 = 管理.请求停止();
+    const auto 等 = 管理.等待停止(5000);
+    const auto 终 = 管理.读取快照();
+    ++消息.消息编号;
+    const auto 后 = 管理.提交独立学习需求(消息);
+    if (!核(停.状态 == B::已完成 && 等.状态 == B::已完成 && 终.线程已完成
+        && 终.生命周期 == 新任务管理生命周期::已停止 && !终.活动消息数
+        && 后.状态 == A::已停止接收 && !后.处理结果.valid(),
+        "S5 stopped, joined and closed", unsigned(等.状态))) return false;
+    if (!核(提示数.load() == 0, "S5 no ordinary association notification", 提示数.load())) return false;
+    const auto 读 = 任务.读取学习任务(D);
+    const auto 属 = 任务.读取任务所属需求(T);
+    const auto 全 = 任务.查询全部任务();
+    const auto 项 = 任务.获取任务(T);
+    return 核(读.状态 == R::已找到 && 读.任务节点 == T && 读.任务虚拟存在节点 == Vt
+        && 属.状态 == 特征任务成员读取状态::已读取 && 属.需求节点 == D
+        && 全.状态 == R::已找到 && 全.任务节点组 == std::vector<稳定编码>{T}
+        && 项 && 项->当前状态 == 新任务状态::已建立 && !项->最近执行实例节点,
+        "S5 independent D to T to D, unique and inactive", unsigned(读.状态));
+}
+
+bool 核建读(新_学习类& 学习, const 新学习读据服务& 据, 新_任务类& 任务, 新_需求类& 需求,
+    新学习出生请求 请求, 稳定编码 E, 稳定编码 W, 稳定编码 普通D, const 新需求目标定义& 子目标,
+    bool 管理承接) {
+    auto 错 = 请求;
+    错.目标.取值位置 = 特征取值位置::当前值;
+    const auto 位置 = 学习.建立或取得正式学习需求(据, 错);
+    错 = 请求;
+    // 上一步明确拒收后以递增交接号重领，仅替换为该次真实旧号。
+    if (!核(请求.交接号 > 1, "S2 previous handoff exists")) return false;
+    --错.交接号;
+    const auto 过时 = 学习.建立或取得正式学习需求(据, 错);
+    if (!核(位置.状态 == S::输入不合法 && !位置.信息 && 过时.状态 == S::前提已变化 && !过时.信息,
+        "S2 wrong target and stale handoff", unsigned(位置.状态))) return false;
+    新正式学习结果 甲{}, 乙{};
+    {
+        std::barrier<> 起跑{2};
+        std::jthread 并发([&] {
+            起跑.arrive_and_wait();
+            甲 = 学习.建立或取得正式学习需求(据, 请求);
+        });
+        起跑.arrive_and_wait();
+        乙 = 学习.建立或取得正式学习需求(据, 请求);
+    }
+    std::printf("S2 publication states %u %u D=%llu,%llu\n", unsigned(甲.状态), unsigned(乙.状态),
+        甲.信息 ? 甲.信息->需求.值 : 0ULL, 乙.信息 ? 乙.信息->需求.值 : 0ULL);
+    if (乙.状态 == S::已建立) std::swap(甲, 乙);
+    const bool 并发同号 = 核(甲.状态 == S::已建立 && 甲.信息 && 有效(甲.信息->需求)
+        && 乙.状态 == S::已复用 && 乙.信息 && 甲.信息->需求 == 乙.信息->需求
+        && 乙.信息->记录 == 请求.记录 && 乙.信息->目标 == 请求.目标 && !乙.保护.empty(),
+        "S2 concurrent D created and reused", unsigned(乙.状态));
+    if (!甲.信息 || !有效(甲.信息->需求)) return false;
+    const auto D = 甲.信息->需求;
+    const auto 读 = 学习.读取正式学习需求(据, D);
+    if (!核(读.状态 == S::已读取 && 读.信息 && 读.信息->需求 == D && 读.信息->自我 == E
+        && 读.信息->词条 == W && 读.信息->记录 == 请求.记录 && 读.信息->目标 == 请求.目标
+        && !读.信息->子项 && 读.信息->活动 && 读.信息->权重 == 1 && !读.保护.empty(),
+        "S2 independent D", unsigned(读.状态))) return false;
+    const auto 队 = std::ranges::find_if(读.保护, [&](const auto& n) {
+        return n.结构.节点.编码 == 请求.记录.队列;
+    });
+    if (!核(队 != 读.保护.end() && 队->出向外部关系组.size() == 1
+        && 队->出向外部关系组.front().源节点 == 请求.记录.队列
+        && 队->出向外部关系组.front().目标节点 == D, "S2 one Q to D edge")) return false;
+    const auto 再 = 学习.建立或取得正式学习需求(据, 请求);
+    if (!核(再.状态 == S::已复用 && 再.信息 && 再.信息->需求 == D, "S2 same D")) return false;
+    const auto 迟到 = 学习.建立或取得正式学习需求(据, 错);
+    if (!核(迟到.状态 == S::前提已变化 && !迟到.信息, "S2 stale handoff cannot reuse D",
+        unsigned(迟到.状态)) || !并发同号) return false;
+    // 无真实父任务、筹办工作号，只能核拒绝，不借普通任务替代。
+    auto 子 = 请求;
+    子.目标 = 子目标;
+    子.子项.emplace();
+    子.子项->父需求 = D;
+    子.子项->种类 = 新词典学习缺口种类::参数特征未形成;
+    const auto 缺父 = 学习.建立或取得正式学习需求(据, 子);
+    const auto 父复读 = 学习.读取正式学习需求(据, D);
+    if (!核(缺父.状态 == S::输入不合法 && !缺父.信息 && 父复读.信息
+        && std::ranges::any_of(父复读.保护, [&](const auto& n) {
+            return n.结构.节点.编码 == D && n.出向外部关系组.empty();
+        }), "S2 dictionary missing parent task and work", unsigned(缺父.状态))) return false;
+    const auto 源 = 读取任务来源需求身份(&学习, 据.存在, 需求, D);
+    const auto 错源 = 读取任务来源需求身份(&学习, 据.存在, 需求, 请求.记录.队列);
+    if (!核(源.状态 == 特征概念规则状态::已完成 && 源.身份 && 源.身份->需求节点 == D
+        && 源.身份->主体存在节点 == E && !源.身份->被认知 && !源.身份保护.empty()
+        && 错源.状态 == 特征概念规则状态::内部不一致 && !错源.身份
+        && !学习.读取学习来源身份(据.存在, 普通D), "S3 D identity and Q rejection", unsigned(错源.状态))) return false;
+    const auto 拒 = 任务.建立或取得任务(D);
+    if (!核(!拒.任务节点 && 拒.状态 == 新任务操作状态::需求不存在, "S3 ordinary builder rejects learning D",
+        unsigned(拒.状态))) return false;
+    if (管理承接) return 核管理承接(任务, D);
+    if (!核学习任务(任务, D, 普通D)) return false;
+    const auto 真 = 任务.建立或取得任务(普通D);
+    if (!核(真.任务节点.has_value(), "S3 ordinary T", unsigned(真.状态))) return false;
+    std::vector<基础联合节点快照> 保护, 无关;
+    const auto 属 = 任务.读取任务所属需求保护(*真.任务节点, 保护);
+    const auto 无保护 = 任务.读取任务所属需求(*真.任务节点);
+    const auto 非任务 = 任务.读取任务所属需求保护(D, 无关);
+    const auto 学 = 任务.读取学习任务(D);
+    const auto 全 = 任务.查询全部任务();
+    if (!核(学.状态 == 新任务操作状态::已找到 && 学.任务节点 && 学.任务节点 != 真.任务节点
+        && 全.状态 == 新任务操作状态::已找到 && 全.任务节点组.size() == 2
+        && std::ranges::count(全.任务节点组, *真.任务节点) == 1
+        && std::ranges::count(全.任务节点组, *学.任务节点) == 1,
+        "S4 ordinary and learning tasks coexist", unsigned(全.状态))) return false;
+    std::printf("record=%llu learning-D=%llu proof=%zu ordinary-T=%llu ordinary-D=%llu\n",
+        请求.记录.号, D.值, 源.身份保护.size(), 真.任务节点->值, 普通D.值);
+    return 核(属.状态 == 特征任务成员读取状态::已读取 && 属.需求节点 == 普通D && !保护.empty()
+        && 无保护.状态 == 特征任务成员读取状态::已读取 && 无保护.需求节点 == 普通D
+        && 任务.读取任务所属需求(请求.记录.队列).状态 == 特征任务成员读取状态::结构不一致
+        && 非任务.状态 == 特征任务成员读取状态::结构不一致 && !非任务.需求节点,
+        "S3 ordinary T to D and non-task rejection", unsigned(属.状态));
+}
+
+// 只向学习所有者提供已经核过的同词异消息来源。自我和管理双方走正式邮箱。
+bool 核自我交接(新_学习类& 学习, const 新学习读据服务& 据, 新_任务类& 任务,
+    新_自我线程类& 自我, 新_任务管理线程类& 管理, 新学习提交 原, const 新学习来源& 另, const 新学习提交& 末项) {
+    using namespace std::chrono;
+    using R = 新任务操作状态;
+    using B = 新任务管理操作状态;
+    using H = 新自我消息处理状态;
+    auto 错 = 原;
+    错.队列 = 原.自我;
+    const auto 错队 = 学习.登记或补充(错);
+    错 = 原;
+    错.来源.查验依据.clear();
+    if (!核(错队.状态 == S::输入不合法 && 学习.登记或补充(错).状态 == S::输入不合法
+        && 学习.读取待推进项({}, 1).项组.empty(), "S6 wrong queue and missing proof")) return false;
+    const auto 首 = 学习.登记或补充(原);
+    const auto id = 首.记录;
+    if (!核(首.状态 == S::已建立 && id.号 && 首.来源序号 == 1
+        && 自我.绑定任务管理(管理).成功() && 自我.配置消息处理({16, 10}).成功()
+        && 自我.绑定独立学习交接(学习), "S6 registered before binding")) return false;
+    const auto 重 = 学习.登记或补充(原);
+    const auto 前 = 学习.读取(id);
+    if (!核(重.状态 == S::已复用 && 重.记录 == id && 重.修订 == 首.修订
+        && 前.记录 && 前.记录->来源组.size() == 1 && 前.记录->来源组[0].进度 == P::未决
+        && 学习.按记录读取直属学习需求(据, id).状态 == S::未找到,
+        "S6 repeat while inbox closed, no D")) return false;
+    const auto 启管 = 管理.启动({16, 10, 1000}, 5000);
+    if (!核(启管.状态 == B::已完成, "S6 manager started", unsigned(启管.状态))) return false;
+    const auto 启自 = 自我.启动(5000);
+    if (!核(启自.成功(), "S6 self started", unsigned(启自.状态))) return false;
+    const auto 截止 = steady_clock::now() + seconds(25);
+    std::size_t 历史序 = 0;
+    稳定编码 D{}, T{}, Vt{};
+    auto 等归档 = [&](std::size_t 数, H 预期) {
+        std::uint64_t 旧修订 = 0;
+        while (steady_clock::now() < 截止) {
+            const auto 读 = 学习.读取(id);
+            if (读.状态 != S::已读取 || !读.记录 || 读.记录->来源组.size() != 数) return false;
+            const auto& r = *读.记录;
+            const auto& p = r.来源组.back();
+            if (r.修订 != 旧修订) {
+                std::printf("S6 R=%llu rev=%llu M=%llu step=%llu claim=%llu progress=%u D=%llu T=%llu\n",
+                    id.号, r.修订, p.来源.原消息.值, p.步骤, p.交接号, unsigned(p.进度), p.需求.值, p.任务.值);
+                std::fflush(stdout);
+                旧修订 = r.修订;
+            }
+            while (auto 历史 = 自我.读取历史消息(历史序)) {
+                ++历史序;
+                const auto& m = 历史->原消息;
+                if (m.学习记录 != id) continue;
+                std::printf("S6 envelope=%llu state=%u expected=%u\n",
+                    m.消息编号, unsigned(历史->状态), unsigned(预期));
+                if (!m.消息编号 || m.类型 != 新自我消息类型::学习需求待处理 || 历史->状态 != 预期)
+                    return false;
+                const auto 终 = 学习.读取(id);
+                if (!终.记录 || 终.记录->来源组.size() != 数) return false;
+                for (std::size_t i = 0; i < 数; ++i) {
+                    const auto& 项 = 终.记录->来源组[i];
+                    if (项.来源 != (i ? 另 : 原.来源) || 项.进度 != P::已承接
+                        || !项.交接号 || 项.步骤 != 项.交接步骤 || !有效(项.需求) || !有效(项.任务))
+                        return false;
+                    if (!i && !有效(D)) { D = 项.需求; T = 项.任务; }
+                    if (项.需求 != D || 项.任务 != T) return false;
+                }
+                return true;
+            }
+            std::this_thread::sleep_for(milliseconds(2));
+        }
+        const auto 快照 = 自我.读取快照();
+        std::printf("S6 timeout activity=%llu history=%zu finished=%u\n",
+            快照.活动消息数, 历史序, unsigned(快照.线程已完成));
+        return false;
+    };
+    const auto 核关联 = [&] {
+        const auto 属 = 学习.按记录读取直属学习需求(据, id);
+        const auto 需 = 学习.读取正式学习需求(据, D);
+        const auto 关 = 任务.读取学习任务(D);
+        const auto 项 = 任务.获取任务(T);
+        const auto 虚 = 任务.获取任务虚拟存在(T);
+        std::vector<基础联合节点快照> 保护;
+        const auto 反 = 任务.读取任务所属需求保护(T, 保护);
+        if (虚 && !有效(Vt)) Vt = 虚->节点;
+        std::printf("S6 independent D=%llu T=%llu Vt=%llu byR=%u byD=%u byT=%u reverse=%u\n",
+            D.值, T.值, Vt.值, unsigned(属.状态), unsigned(需.状态), unsigned(关.状态), unsigned(反.状态));
+        return 属.状态 == S::已读取 && 属.信息 && 属.信息->需求 == D && !属.保护.empty()
+            && 需.状态 == S::已读取 && 需.信息 && !需.保护.empty() && 需.信息->记录 == id
+            && 需.信息->需求 == D && 需.信息->词条 == 原.所求.对象 && 需.信息->自我 == 原.自我
+            && 需.信息->活动 && !需.信息->子项 && 关.状态 == R::已找到 && 关.任务节点 == T
+            && 关.任务虚拟存在节点 == Vt && 有效(Vt) && 项 && 项->需求节点 == D
+            && 项->任务虚拟存在节点 == Vt && 项->当前状态 == 新任务状态::已建立 && !项->最近执行实例节点
+            && 虚 && 虚->节点 == Vt && 虚->任务节点 == T && 虚->当前状态 == 项->当前状态
+            && 反.状态 == 特征任务成员读取状态::已读取 && 反.需求节点 == D && !保护.empty();
+    };
+    const bool 完成 = [&] {
+        if (!核(等归档(1, H::任务已承接) && 核关联(), "S6 pre-bind source accepted and inactive")) return false;
+        auto 次 = 原;
+        次.来源 = 另;
+        学习.停止接单();
+        const auto 停 = 学习.登记或补充(次);
+        const auto 未变 = 学习.读取(id);
+        if (!核(停.状态 == S::已停止 && 未变.记录 && 未变.记录->来源组.size() == 1
+            && 学习.恢复接单(据.存在, 原.自我) == S::已更新
+            && 学习.读取自我学习队列(据.存在, 原.自我).实例号 == 原.实例号,
+            "S6 stopped intake and resumed same instance")) return false;
+        const auto 增 = 学习.登记或补充(次);
+        if (!核(增.状态 == S::已补充 && 增.记录 == id && 增.来源序号 == 2
+            && 等归档(2, H::任务已承接) && 核关联(), "S6 second source same D T Vt")) return false;
+        const auto 旧 = 学习.读取(id);
+        const auto 再 = 学习.登记或补充(次);
+        if (!核(旧.记录 && 再.状态 == S::已复用 && 再.记录 == id && 再.修订 == 旧.记录->修订
+            && 等归档(2, H::已复核), "S6 repeated notice reviewed")) return false;
+        const auto 后 = 学习.读取(id);
+        return 核(后.记录 && 后.记录->修订 == 再.修订 && 核关联()
+            && !自我.核收停止前学习交接(管理), "S6 unchanged record, early drain refused");
+    }();
+    // 第二个已核词条提供真实在途请求。只读正式关联，观察到 T 就请求停机，
+    // 不暂停线程、不拦截回执，也不把“已经全部处理”判为退出核收命中。
+    新学习登记结果 末{};
+    稳定编码 末D{}, 末T{}, 末V{};
+    const auto 等关联 = [&] {
+        末 = 学习.登记或补充(末项);
+        if (末.状态 != S::已建立 || 末.记录 == id) return false;
+        while (steady_clock::now() < 截止) {
+            std::this_thread::sleep_for(milliseconds(2));
+            if (!有效(末D)) {
+                const auto 读 = 学习.按记录读取直属学习需求(据, 末.记录);
+                if (读.状态 == S::未找到 || 读.状态 == S::前提已变化) continue;
+                if (读.状态 != S::已读取 || !读.信息 || 读.信息->词条 != 末项.所求.对象) return false;
+                末D = 读.信息->需求;
+            }
+            const auto 关 = 任务.读取学习任务(末D);
+            if (关.状态 == R::任务不存在 || 关.状态 == R::预期已变化) continue;
+            if (关.状态 != R::已找到 || !关.任务节点 || !关.任务虚拟存在节点) return false;
+            末T = *关.任务节点;
+            末V = *关.任务虚拟存在节点;
+            return 末D != D && 末T != T && 末V != Vt;
+        }
+        return false;
+    };
+    const bool 见关联 = 完成 && 等关联();
+    学习.停止接单();
+    (void)学习.绑定学习提醒({});
+    (void)自我.请求停止();
+    (void)管理.请求停止();
+    const auto 自停 = 自我.等待停止(5000);
+    const auto 管停 = 管理.等待停止(5000);
+    std::printf("S6 joins self=%u manager=%u\n", unsigned(自停.状态), unsigned(管停.状态));
+    const auto 收前 = 学习.读取(末.记录);
+    const bool 已加入 = 自停.成功() && 自停.生命周期 == 新自我线程生命周期::已停止
+        && 管停.状态 == B::已完成 && 管停.生命周期 == 新任务管理生命周期::已停止;
+    const bool 收齐 = 已加入 && 自我.核收停止前学习交接(管理);
+    const auto 收后 = 学习.读取(末.记录);
+    const bool 再收 = 收齐 && 自我.核收停止前学习交接(管理);
+    const auto 收终 = 学习.读取(末.记录);
+    if (!核(再收, "S6 joined and repeated drain") || !完成 || !核(见关联, "S6 distinct source T observed")
+        || !收前.记录 || !收后.记录 || !收终.记录 || 收前.记录->来源组.size() != 1
+        || 收后.记录->来源组.size() != 1 || 收终.记录->来源组.size() != 1) return false;
+    const auto& 前项 = 收前.记录->来源组.front();
+    const auto& 后项 = 收后.记录->来源组.front();
+    const auto& 终项 = 收终.记录->来源组.front();
+    auto 终态 = H::内部错误;
+    while (auto 历史 = 自我.读取历史消息(历史序++)) {
+        if (历史->原消息.学习记录 != 末.记录) continue;
+        终态 = 历史->状态;
+        std::printf("S6 stop envelope=%llu state=%u\n", 历史->原消息.消息编号, unsigned(终态));
+    }
+    const bool 命中 = 前项.进度 == P::已认领 && 终态 == H::已交接未收回;
+    std::printf("S6 stop R=%llu M=%llu claim=%llu progress=%u/%u/%u rev=%llu/%llu/%llu D=%llu T=%llu Vt=%llu drain_hit=%u\n",
+        末.记录.号, 末项.来源.原消息.值, 前项.交接号, unsigned(前项.进度), unsigned(后项.进度), unsigned(终项.进度),
+        收前.记录->修订, 收后.记录->修订, 收终.记录->修订, 末D.值, 末T.值, 末V.值, unsigned(命中));
+    const auto 末需 = 学习.读取正式学习需求(据, 末D);
+    const auto 末关 = 任务.读取学习任务(末D);
+    const auto 项 = 任务.获取任务(末T);
+    return 核((命中 || 前项.进度 == P::已承接) && 前项.交接号 && 前项.交接号 == 后项.交接号
+        && 后项.进度 == P::已承接 && 后项.需求 == 末D && 后项.任务 == 末T && 后项.来源 == 末项.来源
+        && 收终.记录->修订 == 收后.记录->修订 && 终项.进度 == P::已承接 && 终项.交接号 == 后项.交接号
+        && 终项.需求 == 末D && 终项.任务 == 末T && 末需.状态 == S::已读取 && 末需.信息
+        && 末需.信息->记录 == 末.记录 && 末需.信息->词条 == 末项.所求.对象
+        && 末关.状态 == R::已找到 && 末关.任务节点 == 末T && 末关.任务虚拟存在节点 == 末V
+        && 项 && 项->当前状态 == 新任务状态::已建立 && !项->最近执行实例节点 && 核关联(),
+        "S6 final independent read");
+}
+
+// S7A 只借用正式线程建立承接事实。停止加入后固定现场，供料与资格读取分开。
+bool 核学习资格(新_学习类& 学习, const 新学习读据服务& 据, 新_任务类& 任务,
+    新_自我线程类& 自我, 新_任务管理线程类& 管理, 概念_名称关系类& 名称,
+    稳定编码 C, 新学习提交 原, const 新学习来源& 另, const 新学习提交& 乙) {
+    using namespace std::chrono;
+    using B = 新任务管理操作状态;
+    using A = 基础节点组追加状态;
+    using R = 新学习激活读取状态;
+    using J = 新学习激活判断;
+    const auto 首 = 学习.登记或补充(原);
+    if (!核(首.状态 == S::已建立 && 自我.绑定任务管理(管理).成功()
+        && 自我.配置消息处理({16, 10}).成功() && 自我.绑定独立学习交接(学习)
+        && 管理.启动({16, 10, 1000}, 5000).状态 == B::已完成, "S7A bind and manager")) return false;
+    const auto 启 = 自我.启动(5000);
+    const auto 截止 = steady_clock::now() + seconds(25);
+    const auto 等 = [&](新学习记录标识 id, std::size_t 数) -> std::optional<新学习来源进度> {
+        while (steady_clock::now() < 截止) {
+            const auto r = 学习.读取(id);
+            if (r.状态 != S::已读取 || !r.记录 || r.记录->来源组.size() != 数) return {};
+            const auto& p = r.记录->来源组.back();
+            if (p.进度 == P::已承接) return p;
+            std::this_thread::sleep_for(milliseconds(2));
+        }
+        return {};
+    };
+    新学习登记结果 末{};
+    const bool 完成 = 启.成功() && [&] {
+        const auto 初 = 等(首.记录, 1);
+        const auto 重 = 学习.登记或补充(原);
+        if (!核(初 && 重.状态 == S::已复用 && 重.记录 == 首.记录 && 重.来源序号 == 1,
+            "S7A same message reused", unsigned(重.状态))) return false;
+        auto 次 = 原;
+        次.来源 = 另;
+        const auto 增 = 学习.登记或补充(次);
+        if (增.状态 != S::已补充 || 增.记录 != 首.记录 || 增.来源序号 != 2) return false;
+        const auto 二 = 等(首.记录, 2);
+        if (!核(二 && 二->需求 == 初->需求 && 二->任务 == 初->任务, "S7A second message same D T")) return false;
+        末 = 学习.登记或补充(乙);
+        return 核(末.状态 == S::已建立 && 末.记录 != 首.记录 && 等(末.记录, 1), "S7A independent W");
+    }();
+    const auto 普 = 管理.读取快照();
+    学习.停止接单();
+    (void)学习.绑定学习提醒({});
+    (void)自我.请求停止();
+    (void)管理.请求停止();
+    const auto 自停 = 自我.等待停止(5000);
+    const auto 管停 = 管理.等待停止(5000);
+    if (!核(自停.成功() && 自停.生命周期 == 新自我线程生命周期::已停止
+        && 管停.状态 == B::已完成 && 管停.生命周期 == 新任务管理生命周期::已停止
+        && 自我.核收停止前学习交接(管理), "S7A joined and drained") || !完成) return false;
+    if (!核(普.服务值结算需求 && 普.服务值结算任务, "S7A ordinary pair")) return false;
+    const auto 普D = *普.服务值结算需求, 普T = *普.服务值结算任务;
+    const auto 队 = 学习.读取自我学习队列(据.存在, 原.自我);
+    const auto 甲记 = 学习.读取(首.记录), 乙记 = 学习.读取(末.记录);
+    if (!核(队.状态 == S::已读取 && 队.实例号 == 原.实例号 && 队.队列 == 原.队列
+        && 甲记.记录 && 甲记.记录->来源组.size() == 2 && 乙记.记录 && 乙记.记录->来源组.size() == 1
+        && 甲记.记录->来源组[0].来源 == 原.来源 && 甲记.记录->来源组[1].来源 == 另
+        && 乙记.记录->来源组[0].来源 == 乙.来源, "S7A independent records")) return false;
+    const auto& 甲源 = 甲记.记录->来源组[0];
+    const auto& 乙源 = 乙记.记录->来源组[0];
+    const auto D = 甲源.需求, T = 甲源.任务, D2 = 乙源.需求, T2 = 乙源.任务;
+    const auto 普项 = 任务.获取任务(普T);
+    const auto 普虚 = 任务.获取任务虚拟存在(普T);
+    const auto 普单 = 任务.读取任务调度材料(普T);
+    std::printf("S7A ordinary D=%llu T=%llu single=%u count=%zu\n", 普D.值, 普T.值,
+        unsigned(普单.状态), 普单.项组.size());
+    if (!核(D != D2 && T != T2 && 普项 && 普项->需求节点 == 普D && 普虚
+        && 任务.读取任务所属需求(普T).需求节点 == 普D, "S7A ordinary source")) return false;
+
+    const auto 核未改 = [&](const 新学习记录& 基, const 新正式学习结果& d,
+        const std::optional<新任务信息>& t, const std::optional<新任务虚拟存在信息>& v) {
+        const auto& p = 基.来源组.front();
+        const auto r = 学习.读取(基.标识);
+        const auto 后 = 学习.读取正式学习需求(据, p.需求);
+        if (!r.记录 || r.记录->修订 != 基.修订 || r.记录->所求 != 基.所求
+            || r.记录->来源组.size() != 基.来源组.size() || !t || !v || !d.信息 || !后.信息
+            || 后.状态 != S::已读取 || 后.信息->记录 != 基.标识 || 后.信息->需求 != p.需求
+            || 后.信息->目标 != d.信息->目标 || 后.信息->权重 != d.信息->权重 || !后.信息->活动
+            || t->当前状态 != 新任务状态::已建立 || t->需求节点 != p.需求 || t->完成结算节点
+            || t->最近执行实例节点 || 任务.获取任务(p.任务) != t || 任务.获取任务虚拟存在(p.任务) != v
+            || 全局基础数据集.核验联合节点预期(d.保护) != A::已完成) return false;
+        for (std::size_t i = 0; i < 基.来源组.size(); ++i) {
+            const auto& a = 基.来源组[i];
+            const auto& b = r.记录->来源组[i];
+            if (b.进度 != P::已承接 || b.来源 != a.来源 || b.步骤 != a.步骤 || b.交接号 != a.交接号
+                || b.需求 != p.需求 || b.任务 != p.任务) return false;
+        }
+        const auto 单 = 任务.读取任务调度材料(p.任务);
+        const auto 全 = 任务.读取任务调度材料();
+        const auto 查 = 任务.查询可查找方法任务();
+        return 单.状态 == 新任务调度读取状态::已读取 && 单.项组.empty()
+            && 全.状态 == 新任务调度读取状态::已读取 && std::ranges::none_of(全.项组,
+                [&](const auto& x) { return x.定位.任务节点 == p.任务; })
+            && 查.状态 == 新任务操作状态::已找到 && std::ranges::find(查.任务节点组, p.任务) == 查.任务节点组.end();
+    };
+    const auto 试读 = [&](稳定编码 d, 稳定编码 t, R 预期, std::stop_token 停,
+        std::optional<J> 判 = {}, std::optional<稳定编码> 关系 = {}) -> 新学习激活读取结果 {
+        const auto 甲前 = 学习.读取正式学习需求(据, D), 乙前 = 学习.读取正式学习需求(据, D2);
+        const auto 甲T = 任务.获取任务(T), 乙T = 任务.获取任务(T2);
+        const auto 甲V = 任务.获取任务虚拟存在(T), 乙V = 任务.获取任务虚拟存在(T2);
+        const auto 甲账 = 学习.读取(首.记录), 乙账 = 学习.读取(末.记录);
+        auto r = 任务.读取学习激活资格(d, t, 停);
+        const auto 后单 = 任务.读取任务调度材料(普T);
+        const bool 未改 = 甲账.记录 && 乙账.记录 && 甲账.记录->修订 == 甲记.记录->修订
+            && 乙账.记录->修订 == 乙记.记录->修订
+            && 核未改(*甲记.记录, 甲前, 甲T, 甲V) && 核未改(*乙记.记录, 乙前, 乙T, 乙V)
+            && 任务.获取任务(普T) == 普项 && 任务.获取任务虚拟存在(普T) == 普虚
+            && 任务.读取任务所属需求(普T).需求节点 == 普D
+            && 后单.状态 == 普单.状态 && 后单.项组.size() == 普单.项组.size()
+            && std::ranges::equal(后单.项组, 普单.项组, [](const auto& a, const auto& b) {
+                return a.定位 == b.定位 && a.状态 == b.状态 && a.等待原因 == b.等待原因;
+            });
+        const auto 后T = 任务.获取任务(T);
+        std::printf("S7A D=%llu T=%llu expected=%u actual=%u before=%u after=%u unchanged+filtered=%d\n",
+            d.值, t.值, unsigned(预期), unsigned(r.状态), 甲T ? unsigned(甲T->当前状态) : 0,
+            后T ? unsigned(后T->当前状态) : 0, int(未改));
+        if (!核(未改 && r.状态 == 预期 && r.信息.has_value() == 判.has_value(), "S7A read-only", unsigned(r.状态))) return {};
+        if (!判) return r;
+        const auto& x = *r.信息;
+        const auto& 记 = d == D ? *甲记.记录 : *乙记.记录;
+        const auto& 前 = d == D ? *甲前.信息 : *乙前.信息;
+        const auto& v = d == D ? *甲V : *乙V;
+        const auto F = 记.来源组.front().来源.查验依据.at(2);
+        const auto 头 = 据.特征.读取特征头保护(F);
+        const auto 状 = 据.特征.读取特征完整保护(v.任务状态特征节点);
+        const auto 同 = 全局基础数据集.核验联合节点预期(x.保护);
+        std::printf("S7A Vt=%llu stateF=%llu W=%llu FT=%llu F=%llu weight=%lld rev=%llu judgment=%u hits=%zu nodes=%zu check=%u\n",
+            x.虚拟存在.值, x.状态特征.值, x.需求.词条.值, x.所求.特征类型.值, F.值, x.需求.权重,
+            x.记录修订, unsigned(x.判断), x.命中关系与概念.size(), x.保护.size(), unsigned(同));
+        if (!核(x.判断 == *判 && x.需求.记录 == 记.标识 && x.需求.自我 == 队.自我 && x.实例号 == 队.实例号
+            && x.需求.需求 == d && x.需求.目标 == 前.目标 && x.需求.活动 && !x.需求.子项
+            && x.需求.权重 == 前.权重 && x.需求.词条 == 记.所求.对象 && x.所求 == 记.所求
+            && x.记录修订 == 记.修订 && x.已承接来源.size() == 记.来源组.size()
+            && x.任务 == t && x.虚拟存在 == v.节点 && x.状态特征 == v.任务状态特征节点
+            && x.当前状态 == v.当前状态 && 状.信息 && 状.信息->特征.当前值 == 新特征准确值{std::int64_t(v.当前状态)}
+            && x.名称特征 == F && 头.信息 && 头.信息->特征类型根 == x.所求.特征类型
+            && !x.保护.empty() && 同 == A::已完成
+            && (关系 ? x.命中关系与概念.size() == 1 && x.命中关系与概念.front() == std::pair{*关系, C}
+                : x.命中关系与概念.empty()), "S7A identity and protection")) return {};
+        for (std::size_t i = 0; i < x.已承接来源.size(); ++i) {
+            const auto& a = x.已承接来源[i];
+            const auto& p = 记.来源组[i];
+            std::printf("S7A source=%llu M=%llu step=%llu handoff=%llu\n", a.来源序号, a.来源.原消息.值, a.步骤, a.交接号);
+            if (a.来源序号 != i + 1 || a.来源 != p.来源 || a.步骤 != p.步骤 || a.交接号 != p.交接号) return {};
+        }
+        return r;
+    };
+    const auto 空 = 试读(D, T, R::已读取, {}, J::首次目标未满足);
+    std::stop_source 停;
+    停.request_stop();
+    if (!空.信息 || !试读(D, T, R::已读取, {}, J::首次目标未满足).信息
+        || 试读({}, T, R::输入不合法, {}).状态 != R::输入不合法
+        || 试读(D, T2, R::关联不符, {}).状态 != R::关联不符
+        || 试读(D2, T, R::关联不符, {}).状态 != R::关联不符
+        || 试读(普D, 普T, R::来源不适用, {}).状态 != R::来源不适用
+        || 试读(D, T, R::已停止, 停.get_token()).状态 != R::已停止) return false;
+    const auto W = 原.所求.对象;
+    const auto 建 = 名称.建立或取得名称关系(C, W);
+    if (!核(建.状态 == 概念名称关系建立状态::已建立 && 建.名称关系节点,
+        "S7A owner supplied name", unsigned(建.状态))) return false;
+    const auto 名 = 名称.获取名称关系(*建.名称关系节点);
+    const auto 特 = 据.特征.读取特征完整保护(*空.信息->名称特征);
+    const auto 旧 = 全局基础数据集.核验联合节点预期(空.信息->保护);
+    std::printf("S7A relation=%llu C=%llu prior=%u\n", 建.名称关系节点->值, C.值, unsigned(旧));
+    return 核(名.信息 && 名.信息->词条节点 == W && 名.信息->概念节点 == C && 旧 == A::预期不符
+        && 特.信息 && std::ranges::find(特.信息->特征.历史不同值, 新特征准确值{C}) != 特.信息->特征.历史不同值.end(),
+        "S7A independently verified name, history and stale protection")
+        && 试读(D, T, R::已读取, {}, J::目标已满足, 建.名称关系节点).信息
+        && 试读(D2, T2, R::已读取, {}, J::首次目标未满足).信息;
+}
+
+bool 验证(bool 管理承接, bool 自我交接 = false, bool 资格读据 = false, bool 首次激活 = false, bool 学习查找 = false) {
+    新_世界树类 世界;
+    const auto 初 = 世界.初始化();
+    if (!核(世界.已初始化() && 初.世界树根场景, "fixture world")) return false;
+    auto w = 世界.获取事实服务引用();
+    auto& 类型 = w.特征概念服务;
+    auto& 比较 = w.二次特征概念服务;
+    新_自然语言世界树类 语言世界{类型, w.存在概念服务, w.特征服务, w.存在服务, w.状态服务, w.动态服务};
+    (void)语言世界.初始化();
+    const std::array<const 正式概念身份读取接口*, 4> 提供者{&类型, &比较, &w.存在概念服务, &w.动态概念服务};
+    if (!核(语言世界.已初始化() && w.特征服务.装配正式概念引用读取接口(&w.存在概念服务, 提供者)
+        && 语言世界.接入词条概念挂接(w.词服务, w.名称关系服务, w.特征值服务), "fixture concepts")) return false;
+    新_学习类 学习;
+    新_需求类 需求(w.特征值服务, w.存在服务, w.特征服务, 类型, 比较, w.存在概念服务);
+    新_方法类 方法(w.存在服务, w.场景服务, w.特征值服务, w.特征服务, w.存在概念服务, 类型, w.状态服务);
+    新_任务类 任务(需求, 方法, w.特征值服务, w.特征服务, 类型, w.状态服务, w.场景服务,
+        w.存在服务, 比较, w.存在概念服务, &学习, &w.名称关系服务);
+    任务.装配词条读取(w.词服务);
+    新_内部治理世界类 治理(w.特征值服务, 类型, w.特征服务, w.存在概念服务,
+        w.动态概念服务, w.状态服务, w.存在服务, w.动态服务, w.场景服务);
+    动作方法投影服务 投影(方法, 任务, w.存在概念服务, 类型);
+    w.动态服务.设置动作方法定义提供者(投影, w.特征服务);
+    服务值结算本能运行服务 结算(世界, 方法, 任务, 需求, w.场景服务, w.动态服务, w.特征服务,
+        类型, 比较, 治理, [](std::string_view 原因) noexcept {
+            std::fprintf(stderr, "fixture governance: %.*s\n", int(原因.size()), 原因.data());
+        });
+    // 真实管理线程还负责普通任务。沿普通应用配置因果查询，禁止用空回执替代。
+    std::optional<因果反向查询服务> 反查;
+    std::optional<因果任务筹办服务> 筹办;
+    std::optional<新_任务管理线程类> 管理;
+    if (自我交接 || 资格读据) {
+        反查.emplace(w.因果服务, w.特征服务, 类型, w.存在概念服务, w.动态概念服务,
+            w.动态服务, w.存在服务, w.场景服务);
+        筹办.emplace(*反查, w.因果服务, 方法, w.动态概念服务, 比较, 类型, w.特征值服务);
+        任务.配置因果筹办读取(*筹办);
+        管理.emplace(任务);
+    }
+    新_自我线程类 自我(世界, 需求, 方法, 任务);
+    const auto 基 = 自我.建立或取得治理基础();
+    if (!核(基.成功() && 需求.初始化() && 方法.初始化() && 任务.初始化治理()
+        && 治理.装配任务读取(任务) && 任务.装配内部治理世界(治理)
+        && 治理.装配方法读取(方法) && 方法.装配内部治理世界(治理) && 治理.初始化()
+        && 自我.绑定服务值结算确认端口(结算).成功(), "fixture governance")) return false;
+    const auto 时 = [] {
+        return 新状态强时间{新状态时间语义::实例绝对UTC, std::chrono::duration_cast<std::chrono::nanoseconds>(
+            std::chrono::system_clock::now().time_since_epoch()).count()};
+    };
+    const auto 人 = 世界.建立场景内存在(*初.世界树根场景, {{}, {{*基.安全值特征类型根, 0}}}, 时());
+    if (!核(人.专属存在概念节点.has_value(), "fixture member")) return false;
+    const auto 人类 = w.存在概念服务.建立人工抽象存在概念({*人.专属存在概念节点});
+    if (!核(人类.概念节点.has_value(), "fixture category")) return false;
+    新自我线程初始化请求 启;
+    启.新场景父节点 = *初.世界树根场景;
+    constexpr auto 初值 = (std::numeric_limits<std::int64_t>::max)() / 2;
+    启.自我建立请求.初始特征组 = {{*基.安全值特征类型根, 新特征准确值{初值}},
+        {*基.服务值特征类型根, 新特征准确值{初值}}};
+    启.初始状态时间 = 时();
+    启.人类存在概念节点 = *人类.概念节点;
+    启.本能双根 = {{*基.安全值特征类型根, *基.安全值目标概念, *基.安全值目标比较关系, 1},
+        {*基.服务值特征类型根, *基.服务值目标概念, *基.服务值目标比较关系, 1}};
+    const auto 根 = 自我.初始化(启);
+    if (!核(根.成功() && 根.自我存在 && 根.服务根需求 && 根.安全根需求, "fixture self", unsigned(根.状态))) return false;
+    任务.初始化任务治理场景组织();
+    const auto E = *根.自我存在;
+    if (学习查找) {
+        wchar_t 模式[32]{};
+        std::size_t n=0;
+        if (_wgetenv_s(&n,模式,32,L"HY_EGO_S7D_FIXTURE")) return false;
+        if (std::wstring_view(模式)==L"offline") {
+            const auto 中文=w.语言服务.建立或取得语言({"zh-CN",{}});
+            const auto 名=类型.读取先天特征类型槽(先天特征类型槽::概念名称挂接);
+            if (!中文.语言节点 || !名.类型根) return false;
+            新_外设世界树类 外设(世界);
+            (void)外设.初始化();
+            return 核学习词典登记({世界,语言世界,外设,投影,学习,w,任务,自我,*管理,需求,方法,
+                E,*人类.概念节点,*中文.语言节点,*名.类型根});
+        }
+    }
+    const auto 建队 = [&] { return 学习.建立或取得自我学习队列(w.存在服务, E, 1); };
+    新学习队列结果 左, 右;
+    {
+        std::jthread 并发([&] { 左 = 建队(); });
+        右 = 建队();
+    }
+    if (右.状态 == S::已建立) std::swap(左, 右);
+    const auto 队 = 学习.读取自我学习队列(w.存在服务, E);
+    if (!核(左.状态 == S::已建立 && 右.状态 == S::已复用 && 队.状态 == S::已读取
+        && 队.自我 == E && 有效(队.队列) && 队.队列 == 左.队列 && 右.队列 == 左.队列
+        && 队.实例号 && 队.实例号 == 左.实例号 && 队.实例号 == 右.实例号 && 队.基础权重 == 1
+        && 学习.建立或取得自我学习队列(w.存在服务, E, 2).状态 == S::输入不合法,
+        "S1 concurrent Q independent read and weight conflict", unsigned(队.状态))) return false;
+    const auto 中文 = w.语言服务.建立或取得语言({"zh-CN", {}});
+    const auto 槽 = 类型.读取先天特征类型槽(先天特征类型槽::概念名称挂接);
+    if (!核(中文.语言节点 && 槽.类型根, "fixture language and FT")) return false;
+    const auto FT = *槽.类型根;
+    const std::string 词面 = "隔离样词";
+    const auto 词 = w.词服务.建立或取得词条({*中文.语言节点, 严格UTF8字节精确规范化合同节点, 词面, {}});
+    if (!核(词.词条节点.has_value(), "fixture W")) return false;
+    const auto W = *词.词条节点;
+    const auto 定位 = w.词服务.按类型读取词条特征(W, FT);
+    if (!核(定位.状态 == 新词条查询状态::已找到 && 定位.特征, "fixture F")) return false;
+    const auto F = 定位.特征->特征节点;
+    const auto 特征 = w.特征服务.读取特征完整保护(F);
+    const auto 名 = w.名称关系服务.读取词条名称候选保护(W);
+    if (!核(特征.状态 == 新特征完整读取状态::已读取 && 特征.信息 && 特征.信息->特征类型根 == FT
+        && !特征.信息->特征.当前值 && 特征.信息->特征.历史不同值.empty() && 特征.信息->特征.历史值命中信息.empty()
+        && 名.状态 == 概念名称关系查询状态::未找到 && 名.候选组.empty(), "fixture empty names")) return false;
+    新_外设世界树类 外设(世界);
+    (void)外设.初始化();
+    const auto 窗 = 外设.建立或取得对话框场景("learning-gap", "local");
+    if (!核(窗.定位.has_value(), "fixture local window")) return false;
+    const auto 场 = 外设.按场景读取交互场景(窗.定位->场景节点);
+    if (!核(场 && 场->交互者节点 && 窗.定位->接收消息特征, "fixture peer")) return false;
+    std::array<新学习来源, 2> 来源;
+    for (std::size_t i = 0; i < 来源.size(); ++i) {
+        const auto 接 = 外设.更新接收(*窗.定位, i+1, 词面, 时());
+        const auto m = 外设.查找消息({"learning-gap", "local", 新外设消息方向::接收, i+1});
+        if (!核(接 == 新外设事实状态::已完成 && m && m->UTF8正文 == 词面 && m->窗口节点 == 窗.定位->窗口节点
+            && m->场景节点 == 窗.定位->场景节点, "fixture isolated source", unsigned(接))) return false;
+        来源[i] = {m->正文材料节点, m->消息节点, m->窗口节点, *场->交互者节点, E,
+            *窗.定位->接收消息特征, 0, 4, {W, FT, F}};
+    }
+    std::printf("E=%llu Q=%llu instance=%llu W=%llu FT=%llu F=%llu M=%llu,%llu\n",
+        E.值, 队.队列.值, 队.实例号, W.值, FT.值, F.值, 来源[0].原消息.值, 来源[1].原消息.值);
+    if (自我交接 || 资格读据) {
+        const std::string 另词面 = "另项样词";
+        const auto 另词 = w.词服务.建立或取得词条({*中文.语言节点, 严格UTF8字节精确规范化合同节点, 另词面, {}});
+        if (!另词.词条节点 || *另词.词条节点 == W) return false;
+        const auto 另W = *另词.词条节点;
+        const auto 另位 = w.词服务.按类型读取词条特征(另W, FT);
+        if (另位.状态 != 新词条查询状态::已找到 || !另位.特征) return false;
+        const auto 另F = 另位.特征->特征节点;
+        const auto 另特征 = w.特征服务.读取特征完整保护(另F);
+        const auto 另名 = w.名称关系服务.读取词条名称候选保护(另W);
+        const auto 接 = 外设.更新接收(*窗.定位, 3, 另词面, 时());
+        const auto m = 外设.查找消息({"learning-gap", "local", 新外设消息方向::接收, 3});
+        if (!核(另特征.状态 == 新特征完整读取状态::已读取 && 另特征.信息 && 另特征.信息->特征类型根 == FT
+            && !另特征.信息->特征.当前值 && 另特征.信息->特征.历史不同值.empty()
+            && 另特征.信息->特征.历史值命中信息.empty() && 另名.状态 == 概念名称关系查询状态::未找到
+            && 另名.候选组.empty() && 接 == 新外设事实状态::已完成 && m && m->UTF8正文 == 另词面
+            && m->窗口节点 == 窗.定位->窗口节点 && m->场景节点 == 窗.定位->场景节点,
+            "S6 separate stop source with empty names")) return false;
+        新学习来源 末源{m->正文材料节点, m->消息节点, m->窗口节点, *场->交互者节点, E,
+            *窗.定位->接收消息特征, 0, 4, {另W, FT, 另F}};
+        if (学习查找) return 核独立学习查找(学习, w, 任务, 自我, *管理, 需求, 方法, *人类.概念节点,
+            {E, 队.队列, {新学习缺口::首次名称, W, FT, *中文.语言节点}, 来源[0], {}, true, 队.实例号}, 来源[1],
+            {E, 队.队列, {新学习缺口::首次名称, 另W, FT, *中文.语言节点}, 末源, {}, true, 队.实例号});
+        if (资格读据) return (首次激活 ? 核独立学习激活 : 核学习资格)(学习,
+            {w.存在服务, w.词服务, w.名称关系服务, w.特征服务, 类型, 比较, 任务}, 任务, 自我, *管理,
+            w.名称关系服务, *人类.概念节点,
+            {E, 队.队列, {新学习缺口::首次名称, W, FT, *中文.语言节点}, 来源[0], {}, true, 队.实例号}, 来源[1],
+            {E, 队.队列, {新学习缺口::首次名称, 另W, FT, *中文.语言节点}, 末源, {}, true, 队.实例号});
+        return 核自我交接(学习,
+            {w.存在服务, w.词服务, w.名称关系服务, w.特征服务, 类型, 比较, 任务}, 任务, 自我, *管理,
+            {E, 队.队列, {新学习缺口::首次名称, W, FT, *中文.语言节点}, 来源[0], {}, true, 队.实例号}, 来源[1],
+            {E, 队.队列, {新学习缺口::首次名称, 另W, FT, *中文.语言节点}, 末源, {}, true, 队.实例号});
+    }
+    新学习出生请求 请求{};
+    if (!核未决(学习, {E, 队.队列, {新学习缺口::首次名称, W, FT, *中文.语言节点}, 来源[0], {}, true, 队.实例号},
+        来源[1], 请求)) return false;
+    if (!核(学习.恢复接单(w.存在服务, E) == S::已更新 && 建队().实例号 == 队.实例号
+        && 学习.读取待推进项({}, 3).项组.size() == 1, "S1 resume same instance")) return false;
+    const auto 材料范围 = w.存在概念服务.建立或取得词典材料身份范围概念();
+    if (!核(材料范围.信息.has_value(), "fixture dictionary range")) return false;
+    特征概念定义 材料定义;
+    材料定义.材料类型 = 特征概念材料物理类型::信息节点引用;
+    材料定义.值域 = 特征概念信息引用值域{信息引用语义::信息对象, 材料范围.信息->节点};
+    材料定义.比较规则 = 特征概念比较规则::信息引用身份精确;
+    材料定义.聚合规则 = 特征概念聚合规则::不自动聚合;
+    const auto 材料 = 类型.建立或取得先天特征类型槽(
+        {先天特征类型槽::词典材料, 材料定义}, w.特征值服务, 提供者);
+    if (!核(材料.类型根.has_value(), "fixture dictionary FT", unsigned(材料.状态))) return false;
+    const auto 未挂 = w.词服务.按类型读取词条特征(W, *材料.类型根);
+    if (!核(未挂.状态 == 新词条查询状态::特征未建立 && !未挂.特征,
+        "fixture dictionary F absent", unsigned(未挂.状态))) return false;
+    const auto 目标 = [&](稳定编码 根型, 特征取值位置 位置) -> std::optional<新需求目标定义> {
+        const auto 定义 = 比较.建立或取得默认二次特征概念(二次特征算法::特征材料相似度,
+            {{0, 二次特征输入角色::左输入, 二次特征输入来源种类::特征准确值, 根型},
+             {1, 二次特征输入角色::右输入, 二次特征输入来源种类::特征准确值, 根型}}, 根型);
+        if (!定义.概念节点) return {};
+        const auto 域 = 比较.建立或取得参照结果域概念(*定义.概念节点, 二次特征结果域种类::包含于参照值域);
+        if (!域.概念节点) return {};
+        新需求目标定义 t{根型, 新需求目标形式::值, 根型, 域.概念节点};
+        t.取值位置 = 位置;
+        return t;
+    };
+    const auto 主 = 目标(FT, 特征取值位置::历史不同值);
+    const auto 子 = 目标(*材料.类型根, 特征取值位置::当前值);
+    if (!核(主 && 子, "fixture name and dictionary goals")) return false;
+    请求.目标 = *主;
+    return 核建读(学习, {w.存在服务, w.词服务, w.名称关系服务, w.特征服务, 类型, 比较, 任务},
+        任务, 需求, 请求, E, W, *根.服务根需求, *子, 管理承接);
+}
+} // namespace 学习隔离验收
+
 } // namespace
 
 bool 运行当前内存结构工程验证(std::string_view 用例) noexcept {
@@ -1006,6 +1877,12 @@ bool 运行当前内存结构工程验证(std::string_view 用例) noexcept {
             : 用例 == "language-registration" ? 验证语言登记依赖()
             : 用例 == "reference" ? 验证内存指代引用()
             : 用例 == "task-candidate" ? 验证内存真实任务候选()
+            : 用例 == "learning-gap" ? 学习隔离验收::验证(false)
+            : 用例 == "learning-handoff" ? 学习隔离验收::验证(true)
+            : 用例 == "learning-method-lookup" ? 学习隔离验收::验证(false, false, true, true, true)
+            : 用例 == "learning-activation" ? 学习隔离验收::验证(false, false, true, true)
+            : 用例 == "learning-activation-evidence" ? 学习隔离验收::验证(false, false, true)
+            : 用例 == "learning-self-handoff" ? 学习隔离验收::验证(false, true)
             : 用例 == "nl-question" ? 验证普通内存补问任务()
             : 用例 == "nl-learn-structure" ? 验证隔离教学句式学习()
             : 用例 == "relation-catalog" ? 验证全量关系定义初始化()

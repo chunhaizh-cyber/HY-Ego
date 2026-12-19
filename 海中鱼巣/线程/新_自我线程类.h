@@ -11,11 +11,13 @@
 #include "../业务/新_世界树类.h"
 namespace 海中鱼巣 { class 新_外设世界树类; class 服务对象本能运行服务; struct 新窗口服务观察; }
 #include "新_自我工作线程类.h"
+#include "../领域/学习.未决记录.h"
 #include "新_学习线程类.h"
 #include "新_任务管理线程类.h"
 #include "../领域/服务值结算.本能合同.h"
 
 namespace 海中鱼巣 {
+class 新_学习类;
 class 接收需求认知服务;
 class 字段询问本能运行服务;
 class 词典语言学习服务;
@@ -209,7 +211,8 @@ enum class 新自我消息类型 : std::uint8_t {
     行动请求承接 = 10,
     前置语言输入材料 = 11,
     同源需求内容就绪 = 12,
-    表达方法执行筹办 = 13
+    表达方法执行筹办 = 13,
+    学习需求待处理 = 14
 };
 
 struct 新表达方法执行筹办 final {
@@ -236,6 +239,7 @@ struct 新自我治理消息 final {
     std::optional<新行动请求承接来源> 行动请求来源{};
     std::optional<新前置语言输入定位> 前置语言输入{};
     std::optional<新表达方法执行筹办> 表达方法执行筹办;
+    std::optional<新学习记录标识> 学习记录;
     friend bool operator==(const 新自我治理消息&,
         const 新自我治理消息&) = default;
 };
@@ -446,6 +450,8 @@ public:
     // 留在转交队列不丢弃。只提示重读，不携带结论。装配阶段经投递端口绑定。
     新自我消息接收结果 提交事实变化(稳定编码 来源状态节点, bool 外设接收 = false) noexcept;
     // 正式需求所有者发布字段后提示self重读原来源及完整性。
+    bool 绑定独立学习交接(新_学习类&, bool 材料子项=false, bool 材料任务=false) noexcept;
+    bool 核收停止前学习交接(新_任务管理线程类&) noexcept;
     void 通知同源需求内容就绪(稳定编码 需求节点) noexcept;
     // 仅提交完整且明确确认的R/U/C定位；处理时独立读回，不同步等待建任务。
     新自我消息接收结果 提交完整服务需求材料(const 新完整服务需求材料包&) noexcept;

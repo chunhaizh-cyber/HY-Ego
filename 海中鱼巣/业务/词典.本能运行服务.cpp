@@ -521,6 +521,16 @@ struct 词典本能运行服务::实现::调用 final : 新本能词典运行接
             || x->本能采用->执行分支节点 != 请求.执行分支节点
             || x->本能采用->任务成员绑定 != 成员绑定)
             return 新词典推进收束原因::输入身份已更换;
+        if (const auto 学习=s.执行.任务.读取学习词典执行目标(T,D,请求.执行实例节点)) {
+            using S=新需求筹办资格状态;
+            if (学习->状态==S::结构不一致) throw std::logic_error("invalid dictionary learning task source");
+            if (!学习->需求 || 学习->需求->目标存在节点!=原目标
+                || 学习->需求->目标.目标特征类型概念节点!=原目标类型)
+                return 新词典推进收束原因::输入身份已更换;
+            if (学习->状态==S::目标已满足) return 新词典推进收束原因::当前目标已满足;
+            if (学习->状态!=S::允许筹办) return 新词典推进收束原因::需求不再活动;
+            return {};
+        }
         const auto d = s.执行.需求.获取需求(D);
         if (!d || d->活动状态 == 新需求活动状态::失活) return 新词典推进收束原因::需求不再活动;
         if (d->目标存在节点 != 原目标 || d->目标.目标特征类型概念节点 != 原目标类型)
@@ -1138,7 +1148,10 @@ bool 词典本能运行服务::支持任务方法(稳定编码 M) const noexcept
           if (it != s.调用组.end()) entry = it->second; }
         if (!entry) {
             词典要求(!x->普通动作节点, "dictionary X action lost its original context");
-            const auto d = s.执行.需求.获取需求(x->执行服务需求);
+            const auto 学习=s.执行.任务.读取学习词典执行目标(x->任务节点,x->执行服务需求,request.执行实例节点);
+            if (学习 && 学习->状态==新需求筹办资格状态::结构不一致)
+                throw std::logic_error("invalid dictionary learning X source");
+            const auto d = 学习 ? 学习->需求 : s.执行.需求.获取需求(x->执行服务需求);
             if (!d) return {运行状态::需重新组织, {}, {}, {}};
             auto candidate = std::make_shared<实现::注册项>();
             candidate->上下文 = std::make_shared<实现::调用>(实现_, request, *x, *d);

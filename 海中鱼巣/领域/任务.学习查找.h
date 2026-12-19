@@ -1,0 +1,80 @@
+#pragma once
+#include "新_任务类.h"
+#include "任务.学习来源.h"
+#include <atomic>
+
+namespace 海中鱼巣 {
+
+enum class 新学习查找用途 : std::uint8_t { 准派, 等待复核, 实际查找, 检查条件 };
+class 新学习材料检查票 final {
+    friend class 新_任务管理线程类;
+    friend class 新_任务类;
+    mutable std::atomic_flag 已用{};
+    新学习材料检查票(std::uint64_t n, std::shared_ptr<const 新学习查找回执> r)
+        : 工作号(n), 查找(std::move(r)) {}
+public:
+    const std::uint64_t 工作号;
+    const std::shared_ptr<const 新学习查找回执> 查找;
+};
+struct 新学习查找定位 final {
+    新学习激活定位 来源;
+    新学习查找用途 用途 = 新学习查找用途::准派;
+    std::optional<稳定编码> 当前材料;
+    std::uint64_t 原查找号 = 0;
+    std::shared_ptr<const 新学习材料检查票> 检查票;
+    std::shared_ptr<const 新学习查找回执> 等待依据;
+    friend bool operator==(const 新学习查找定位&, const 新学习查找定位&) = default;
+};
+enum class 新学习查找判断 : std::uint8_t {
+    不适用, 未活动, 已满足, 可查, 仍等知识, 知识已变化, 已发表, 条件已核
+};
+// 缺口只供后续判断是否需要取材。语言行观察不能代替词典所有者的来源核证。
+enum class 新学习条件判断 : std::uint8_t {
+    分支未确定, 参数特征未形成, 参数当前值未取得, 未见归类依据, 词条不符,
+    归类未明确, 明确行待核, 材料查阅条件已核
+};
+enum class 新学习配对判断 : std::uint8_t { 无配对, 结果不合, 适用性待核 };
+struct 新学习条件读据 final {
+    新学习条件判断 判断=新学习条件判断::分支未确定;
+    新学习配对判断 配对判断=新学习配对判断::无配对;
+    稳定编码 词条{},名称特征{},方法{},分支{},材料类型{};
+    std::optional<稳定编码> 材料特征,当前引用;
+    std::vector<稳定编码> 配对,观察行;
+    std::shared_ptr<const 新词典材料信息> 词典材料;
+    std::optional<新词典学习发现> 查阅发现;
+    新方法初始必要条件定义 必要条件;
+    std::vector<基础联合节点快照> 保护;
+};
+class 新学习查找回执 final {
+    friend class 新_任务类;
+    新学习查找回执() = default;
+    新学习查找回执(const 新学习查找回执&) = delete;
+public:
+    std::uint64_t 工作号 = 0;
+    新学习查找定位 定位;
+    新学习激活读取状态 状态 = 新学习激活读取状态::依赖未就绪;
+    新学习查找判断 判断 = 新学习查找判断::不适用;
+    std::shared_ptr<const 新学习激活回执> 依据;
+    std::optional<新任务候选方法材料> 当前;
+    std::vector<新方法信息> 闭包;
+    新任务治理方法召回结果 召回;
+    std::optional<新学习条件读据> 条件;
+    std::optional<新任务治理执行方向核验结果> 执行方向;
+};
+// 只有管理线程核收工作后才向自我公开。来源是本次不可变回执，不接受调用者拼装字段。
+class 新学习材料核收 final {
+    friend class 新_任务管理线程类;
+    explicit 新学习材料核收(std::shared_ptr<const 新学习查找回执> r) : 原工作(std::move(r)) {}
+public:
+    const std::shared_ptr<const 新学习查找回执> 原工作;
+    static bool 可提议(const 新学习查找回执&) noexcept;
+};
+
+struct 新学习查找采用结果 final {
+    新学习激活读取状态 状态 = 新学习激活读取状态::输入不合法;
+    bool 重排 = false;
+    std::optional<新任务治理候选消费结果> 消费;
+    std::optional<新学习迁移结果> 迁移;
+};
+
+} // namespace 海中鱼巣

@@ -26,7 +26,7 @@ struct 新自我工作操作结果 final {
 };
 
 enum class 新自我工作种类 : std::uint8_t {
-    需求树全局扫描 = 2
+    需求树全局扫描 = 2, 独立学习交接取材 = 3
 };
 
 struct 新自我需求树扫描请求 final {
@@ -71,9 +71,17 @@ struct 新自我工作接收结果 final {
     std::shared_future<新自我需求树扫描结果> 处理结果;
 };
 
+struct 新学习取材请求;
+struct 新学习取材结果;
+struct 新自我学习接收结果 final {
+    新自我工作接收状态 状态 = 新自我工作接收状态::入口拒绝;
+    std::shared_future<std::shared_ptr<const 新学习取材结果>> 处理结果;
+};
+
 struct 新自我工作快照 final {
     新自我工作生命周期 生命周期 = 新自我工作生命周期::未启动;
     bool 有活动扫描 = false;
+    bool 有学习取材 = false;
     bool 停止已请求 = false;
     bool 线程已完成 = false;
 };
@@ -93,6 +101,8 @@ public:
     新自我工作操作结果 启动(std::uint64_t 等待毫秒) noexcept;
     新自我工作接收结果 提交工作(
         const 新自我需求树扫描请求& 请求) noexcept;
+    新自我学习接收结果 提交学习取材(std::shared_ptr<const 新学习取材请求>) noexcept;
+    新自我工作操作状态 确认学习取材(const 新学习取材请求&) noexcept;
     新自我工作操作状态 确认结果已接收(std::uint64_t 工作编号) noexcept;
     新自我工作操作结果 请求停止() noexcept;
     新自我工作操作结果 等待停止(std::uint64_t 等待毫秒) noexcept;

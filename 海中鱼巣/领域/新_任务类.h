@@ -31,6 +31,18 @@
 namespace 海中鱼巣 {
 
 struct 基础结构自键读回;
+class 新_学习类;
+class 概念_名称关系类;
+struct 新正式学习结果;
+struct 新学习激活读取结果;
+struct 新学习激活定位;
+class 新学习激活回执;
+struct 新学习查找定位;
+struct 新学习词典依赖;
+class 新学习查找回执;
+struct 新学习查找采用结果;
+struct 新学习迁移结果;
+enum class 新学习治理状态 : std::uint8_t;
 enum class 新任务词条特征落实状态 : std::uint8_t {
     已建立 = 1, 已复用, 不涉及, 条件未具备, 任务已退出,
     已停止, 未装配, 资源失败
@@ -1906,6 +1918,8 @@ public:
     bool 卸载本能需求任务参数工厂(新本能需求任务参数工厂&) noexcept;
     bool 配置本能词条归类任务参数工厂(新本能词条归类任务参数工厂&) noexcept;
     bool 卸载本能词条归类任务参数工厂(新本能词条归类任务参数工厂&) noexcept;
+    bool 配置学习词典依赖(const 新学习词典依赖&) noexcept;
+    bool 卸载学习词典依赖(const 新学习词典依赖&) noexcept;
     bool 配置本能词典任务参数工厂(新本能词典任务参数工厂&) noexcept;
     bool 卸载本能词典任务参数工厂(新本能词典任务参数工厂&) noexcept;
     新任务本能推进结果 继续任务本能执行(const 新任务本能续接定位&) noexcept;
@@ -1941,7 +1955,8 @@ public:
         新_场景类& 场景服务,
         新_存在类& 存在服务,
         概念_二次特征类& 二次特征概念服务,
-        概念_存在类& 存在概念服务) noexcept;
+        概念_存在类& 存在概念服务, const 新_学习类* 学习治理 = nullptr,
+        const 概念_名称关系类* 学习名称 = nullptr) noexcept;
 
     // 建立扁平任务集合根、类型/字段节点及任务状态特征概念。
     bool 初始化() noexcept;
@@ -2105,6 +2120,22 @@ public:
 
     // 一个需求最多建立一个任务；重复调用返回既有任务。
     新任务建立结果 建立或取得任务(稳定编码 需求节点) noexcept;
+    // 只认学习所有者正式发表的 D，独立于普通需求列表与表达需求。
+    新任务建立结果 建立或取得学习任务(稳定编码 D) noexcept;
+    新任务建立结果 读取学习任务(稳定编码 D) noexcept;
+    // 只有非学习来源返回空。资格的值式目标只供同一 X 的词典调用使用。
+    std::optional<新需求筹办资格结果> 读取学习词典执行目标(稳定编码 T,稳定编码 D,稳定编码 X) const;
+    std::shared_ptr<const 新学习查找回执> 读取学习查找材料(std::uint64_t,
+        const 新学习查找定位&, std::stop_token) const noexcept;
+    std::shared_ptr<const 新学习查找回执> 查找学习任务方法并发布(std::uint64_t,
+        const 新学习查找定位&, std::stop_token) noexcept;
+    新学习查找采用结果 采用学习查找回执(std::uint64_t, const 新学习查找回执&, std::stop_token) noexcept;
+    std::shared_ptr<const 新学习激活回执> 读取学习激活回执(
+        std::uint64_t 工作号, const 新学习激活定位&, std::stop_token) const noexcept;
+    新学习迁移结果 采用学习激活回执(
+        std::uint64_t 工作号, const 新学习激活回执&, std::stop_token) noexcept;
+    新学习激活读取结果 读取学习激活资格(
+        稳定编码 D, 稳定编码 T, std::stop_token 停止) const noexcept;
     // 只在启动装配中绑定一次。读口属于正式表达需求所有者，必须只读。
     bool 装配表达需求资格读取(std::function<bool(稳定编码)> 读取) noexcept;
     新任务建立结果 建立或取得表达任务(稳定编码 表达需求节点) noexcept;
@@ -2294,6 +2325,9 @@ public:
 
 private:
     friend class 新_需求类;
+    friend class 新_任务工作线程类;
+    std::shared_ptr<const 新学习查找回执> 检查学习材料子项(
+        std::uint64_t,const 新学习查找定位&,std::stop_token) noexcept;
     struct 任务对应根需求 final { 稳定编码 服务{}, 安全{}; };
     新需求任务对应可停止结果 读取需求列表任务对应内部(
         std::stop_token, 任务对应根需求*) const noexcept;
@@ -2416,7 +2450,12 @@ private:
         std::vector<基础联合节点快照>* 字面目标域保护输出=nullptr) const;
     bool 核对因果执行许可(稳定编码, const 因果执行许可&) const;
     新任务建立结果 建立或取得任务内部(稳定编码 来源节点,
-        const 基础联合节点快照* 表达来源读据) noexcept;
+        const 基础联合节点快照* 表达来源读据,
+        const 新正式学习结果* 学习读据 = nullptr, bool 只读 = false) noexcept;
+    新任务建立结果 办理学习任务(稳定编码 D, bool 只读) noexcept;
+    // 无值仅代表非学习来源。已找到代表验证通过，其余是明确的读取失败。
+    std::optional<新任务操作状态> 核学习任务来源(稳定编码 T, 稳定编码 D) const noexcept;
+    std::optional<新任务操作状态> 核学习任务来源(稳定编码 T) const;
     新任务执行结果 开始方法执行内部(const 新任务执行开始请求&, const 因果执行许可&,
         const 新任务本次场景核验批&) noexcept;
     新任务治理待执行确认状态 确认任务进入待执行内部(
@@ -2496,7 +2535,8 @@ private:
         std::optional<新词条归类未提交原因>) noexcept;
     void 记录执行本能结果(稳定编码,稳定编码,const 新本能函数本次结果&) noexcept;
     新任务执行组织结果 实施任务方法执行组织(
-        稳定编码 任务节点, const std::vector<稳定编码>& 来源方法节点组, bool 允许增补) noexcept;
+        稳定编码 任务节点, const std::vector<稳定编码>& 来源方法节点组, bool 允许增补,
+        const 新学习查找回执* 子项=nullptr) noexcept;
     void 确保任务虚拟存在语义(稳定编码 任务节点) noexcept;
     // 与治理迁移记录在同一原子发布中共同发布的调用方结构（如开始执行的X）；发布后回填新节点组。
     struct 新任务迁移共同发布 final {
@@ -2505,13 +2545,22 @@ private:
         // 仅确认与开始连续执行时借用，指向本次调用方的回执槽。
         基础字段关系* 本次确认关系 = nullptr;
     };
+    新学习激活读取结果 读取学习资格内部(稳定编码,稳定编码,std::stop_token,const 新学习查找定位*,bool 执行现场=false) const noexcept;
+    std::shared_ptr<const struct 新学习激活读据> 读取子项执行现场(const 新任务信息&) const;
+    std::shared_ptr<const 新学习激活回执> 学习资格回执内部(std::uint64_t, const 新学习激活定位&,
+        std::stop_token,const 新学习查找定位*) const noexcept;
+    新任务候选方法发布结果 发布候选方法材料内部(新任务候选方法发布请求,const 新学习查找回执*,std::stop_token) noexcept;
+    bool 过滤学习方法(std::vector<稳定编码>&,稳定编码) const;
+    void 取学习查找材料(新学习查找回执&,std::stop_token) const;
     // 统一迁移入口本体。保护为调用方本次核验依据的完整快照，作为治理迁移记录原子发布的预期；
     // 共同发布非空时合入原保护；其原有严格预期由底座与合并后的保护一同核验。
     新任务操作状态 迁移任务状态受保护(稳定编码 任务节点, 新任务状态 后状态,
         const 新任务状态迁移原因& 原因, std::vector<基础联合节点快照> 保护,
         新任务迁移共同发布* 共同发布 = nullptr,
         bool 前置语义已完成 = false, bool* 零迁移发布冲突 = nullptr,
-        bool 表达显示已核验 = false) noexcept;
+        bool 表达显示已核验 = false, const 新学习激活回执* 学习回执 = nullptr,
+        std::stop_token 停止 = {}, 新学习治理状态* 许可结果 = nullptr,
+        const 新学习查找回执* 查找 = nullptr) noexcept;
     // 初始化：按修订后迁移表逐对登记迁移动作定义（缺则追加），并建立“前→后”到定义的索引。
     void 确保任务状态迁移定义();
     std::optional<稳定编码> 查找任务状态迁移定义已加锁(新任务状态 前, 新任务状态 后) const;
@@ -2635,6 +2684,9 @@ private:
     const 正式信息参数读取接口* 正式信息读取_ = nullptr;
     std::optional<新词典归类信息概念组> 归类参数范围_;
     const 新_词类* 词条读取_=nullptr; // 启动前装配；线程join前owner持续存活。
+    const 新学习词典依赖* 学习词典_=nullptr;
+    const 新_学习类* const 学习治理_;
+    const 概念_名称关系类* const 学习名称_;
     const 新_语言类* 语言分界结果读取_ = nullptr;
     稳定编码 语言分界参数结构_{};
     新词条材料特征写入接口* 词条材料写入_ = nullptr;

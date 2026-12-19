@@ -311,6 +311,9 @@
     <ClInclude Include="海中鱼巣\领域\关系处理服务.h"><Filter>头文件</Filter></ClInclude>
     <ClInclude Include="海中鱼巣\领域\关系处理.数据.h"><Filter>头文件</Filter></ClInclude>
 
+    <ClInclude Include="海中鱼巣\业务\自检.学习激活.h"><Filter>头文件</Filter></ClInclude>
+    <ClInclude Include="海中鱼巣\业务\自检.学习查找.h"><Filter>头文件</Filter></ClInclude>
+    <ClInclude Include="海中鱼巣\业务\自检.学习词典.h"><Filter>头文件</Filter></ClInclude>
     <ClInclude Include="海中鱼巣\业务\自检.当前内存结构.h"><Filter>头文件</Filter></ClInclude>
     <ClInclude Include="海中鱼巣\核心\基础数据集.h">
       <Filter>头文件</Filter>
@@ -318,6 +321,9 @@
     <ClCompile Include="海中鱼巣\领域\关系概念类.cpp"><Filter>源文件</Filter></ClCompile>
     <ClCompile Include="海中鱼巣\领域\关系处理服务.cpp"><Filter>源文件</Filter></ClCompile>
 
+    <ClCompile Include="海中鱼巣\业务\自检.学习激活.cpp"><Filter>源文件</Filter></ClCompile>
+    <ClCompile Include="海中鱼巣\业务\自检.学习查找.cpp"><Filter>源文件</Filter></ClCompile>
+    <ClCompile Include="海中鱼巣\业务\自检.学习词典.cpp"><Filter>源文件</Filter></ClCompile>
     <ClCompile Include="海中鱼巣\业务\自检.当前内存结构.cpp"><Filter>源文件</Filter></ClCompile>
     <ClCompile Include="海中鱼巣\核心\基础数据集.cpp">
       <Filter>源文件</Filter>
@@ -430,6 +436,20 @@
     <ClInclude Include="海中鱼巣\线程\新_自我工作线程类.h">
       <Filter>头文件</Filter>
     </ClInclude>
+    <ClInclude Include="海中鱼巣\线程\任务管理.学习激活.h"><Filter>头文件</Filter></ClInclude>
+    <ClInclude Include="海中鱼巣\线程\任务管理.学习查找.h"><Filter>头文件</Filter></ClInclude>
+    <ClInclude Include="海中鱼巣\线程\自我.独立学习交接.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
+    <ClInclude Include="海中鱼巣\线程\自我.学习查找反馈.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
+    <ClInclude Include="海中鱼巣\线程\自我.学习材料子项.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
+    <ClInclude Include="海中鱼巣\线程\自我.学习材料承接.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
     <ClInclude Include="海中鱼巣\线程\新_任务管理线程类.h">
       <Filter>头文件</Filter>
     </ClInclude>
@@ -446,6 +466,20 @@
       <Filter>源文件</Filter>
     </ClCompile>
     <ClCompile Include="海中鱼巣\线程\新_自我工作线程类.cpp">
+      <Filter>源文件</Filter>
+    </ClCompile>
+    <ClCompile Include="海中鱼巣\线程\任务管理.学习激活.cpp"><Filter>源文件</Filter></ClCompile>
+    <ClCompile Include="海中鱼巣\线程\任务管理.学习查找.cpp"><Filter>源文件</Filter></ClCompile>
+    <ClCompile Include="海中鱼巣\线程\自我.独立学习交接.cpp">
+      <Filter>源文件</Filter>
+    </ClCompile>
+    <ClCompile Include="海中鱼巣\线程\自我.学习查找反馈.cpp">
+      <Filter>源文件</Filter>
+    </ClCompile>
+    <ClCompile Include="海中鱼巣\线程\自我.学习材料子项.cpp">
+      <Filter>源文件</Filter>
+    </ClCompile>
+    <ClCompile Include="海中鱼巣\线程\自我.学习材料承接.cpp">
       <Filter>源文件</Filter>
     </ClCompile>
     <ClInclude Include="海中鱼巣\领域\概念_存在类.h">
@@ -497,6 +531,42 @@
       <Filter>头文件</Filter>
     </ClInclude>
     <ClCompile Include="海中鱼巣\领域\新_需求类.cpp">
+      <Filter>源文件</Filter>
+    </ClCompile>
+    <ClInclude Include="海中鱼巣\领域\学习.需求治理.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
+    <ClCompile Include="海中鱼巣\领域\学习.需求治理.cpp">
+      <Filter>源文件</Filter>
+    </ClCompile>
+    <ClInclude Include="海中鱼巣\领域\学习.未决记录.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
+    <ClCompile Include="海中鱼巣\领域\学习.未决记录.cpp">
+      <Filter>源文件</Filter>
+    </ClCompile>
+    <ClInclude Include="海中鱼巣\领域\学习.正式需求.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
+    <ClCompile Include="海中鱼巣\领域\学习.正式需求.cpp">
+      <Filter>源文件</Filter>
+    </ClCompile>
+    <ClInclude Include="海中鱼巣\领域\任务.学习来源.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
+    <ClInclude Include="海中鱼巣\领域\任务.学习查找.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
+    <ClInclude Include="海中鱼巣\领域\任务.学习词典.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
+    <ClCompile Include="海中鱼巣\领域\任务.学习来源.cpp">
+      <Filter>源文件</Filter>
+    </ClCompile>
+    <ClCompile Include="海中鱼巣\领域\任务.学习查找.cpp">
+      <Filter>源文件</Filter>
+    </ClCompile>
+    <ClCompile Include="海中鱼巣\领域\任务.学习词典.cpp">
       <Filter>源文件</Filter>
     </ClCompile>
     <ClInclude Include="海中鱼巣\领域\新_内部治理对象引用.h">

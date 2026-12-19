@@ -234,6 +234,9 @@
     <ClCompile Include="海中鱼巣\领域\关系概念类.cpp" />
     <ClCompile Include="海中鱼巣\领域\关系处理服务.cpp" />
 
+    <ClCompile Include="海中鱼巣\业务\自检.学习激活.cpp" />
+    <ClCompile Include="海中鱼巣\业务\自检.学习查找.cpp" />
+    <ClCompile Include="海中鱼巣\业务\自检.学习词典.cpp" />
     <ClCompile Include="海中鱼巣\业务\自检.当前内存结构.cpp" />
     <ClCompile Include="海中鱼巣\核心\基础数据集.cpp" />
     <ClCompile Include="海中鱼巣\领域\新_自然语言世界树类.cpp" />
@@ -254,6 +257,12 @@
     <ClCompile Include="海中鱼巣\业务\因果.反向查询服务.cpp" />
     <ClCompile Include="海中鱼巣\线程\新_自我线程类.cpp" />
     <ClCompile Include="海中鱼巣\线程\新_自我工作线程类.cpp" />
+    <ClCompile Include="海中鱼巣\线程\任务管理.学习激活.cpp" />
+    <ClCompile Include="海中鱼巣\线程\任务管理.学习查找.cpp" />
+    <ClCompile Include="海中鱼巣\线程\自我.独立学习交接.cpp" />
+    <ClCompile Include="海中鱼巣\线程\自我.学习查找反馈.cpp" />
+    <ClCompile Include="海中鱼巣\线程\自我.学习材料子项.cpp" />
+    <ClCompile Include="海中鱼巣\线程\自我.学习材料承接.cpp" />
     <ClCompile Include="海中鱼巣\线程\新_任务管理线程类.cpp" />
     <ClCompile Include="海中鱼巣\线程\新_任务工作线程类.cpp" />
     <ClCompile Include="海中鱼巣\领域\概念_存在类.cpp" />
@@ -263,6 +272,12 @@
     <ClCompile Include="海中鱼巣\领域\概念_动态类.cpp" />
     <ClCompile Include="海中鱼巣\领域\新_动态类.cpp" />
     <ClCompile Include="海中鱼巣\领域\新_需求类.cpp" />
+    <ClCompile Include="海中鱼巣\领域\学习.需求治理.cpp" />
+    <ClCompile Include="海中鱼巣\领域\学习.未决记录.cpp" />
+    <ClCompile Include="海中鱼巣\领域\学习.正式需求.cpp" />
+    <ClCompile Include="海中鱼巣\领域\任务.学习来源.cpp" />
+    <ClCompile Include="海中鱼巣\领域\任务.学习查找.cpp" />
+    <ClCompile Include="海中鱼巣\领域\任务.学习词典.cpp" />
     <ClCompile Include="海中鱼巣\领域\新_任务类.cpp" />
     <ClCompile Include="海中鱼巣\领域\任务时序可达性.领域服务.cpp" />
     <ClCompile Include="海中鱼巣\业务\治理二次特征.应用服务.cpp" />
@@ -295,6 +310,12 @@
     </ClCompile>
     <ClInclude Include="海中鱼巣\线程\新_自我线程类.h" />
     <ClInclude Include="海中鱼巣\线程\新_自我工作线程类.h" />
+    <ClInclude Include="海中鱼巣\线程\任务管理.学习激活.h" />
+    <ClInclude Include="海中鱼巣\线程\任务管理.学习查找.h" />
+    <ClInclude Include="海中鱼巣\线程\自我.独立学习交接.h" />
+    <ClInclude Include="海中鱼巣\线程\自我.学习查找反馈.h" />
+    <ClInclude Include="海中鱼巣\线程\自我.学习材料子项.h" />
+    <ClInclude Include="海中鱼巣\线程\自我.学习材料承接.h" />
     <ClInclude Include="海中鱼巣\线程\新_任务管理线程类.h" />
     <ClInclude Include="海中鱼巣\线程\新_任务工作线程类.h" />
     <ClCompile Include="海中鱼巣\入口.cpp" />
@@ -326,6 +347,9 @@
     <ClInclude Include="海中鱼巣\领域\关系处理服务.h" />
     <ClInclude Include="海中鱼巣\领域\关系处理.数据.h" />
 
+    <ClInclude Include="海中鱼巣\业务\自检.学习激活.h" />
+    <ClInclude Include="海中鱼巣\业务\自检.学习查找.h" />
+    <ClInclude Include="海中鱼巣\业务\自检.学习词典.h" />
     <ClInclude Include="海中鱼巣\业务\自检.当前内存结构.h" />
     <ClInclude Include="海中鱼巣\核心\基础数据集.h" />
     <ClInclude Include="海中鱼巣\领域\新_自然语言世界树类.h" />
@@ -358,6 +382,12 @@
     <ClInclude Include="海中鱼巣\领域\概念_动态类.h" />
     <ClInclude Include="海中鱼巣\领域\新_动态类.h" />
     <ClInclude Include="海中鱼巣\领域\新_需求类.h" />
+    <ClInclude Include="海中鱼巣\领域\学习.需求治理.h" />
+    <ClInclude Include="海中鱼巣\领域\学习.未决记录.h" />
+    <ClInclude Include="海中鱼巣\领域\学习.正式需求.h" />
+    <ClInclude Include="海中鱼巣\领域\任务.学习来源.h" />
+    <ClInclude Include="海中鱼巣\领域\任务.学习查找.h" />
+    <ClInclude Include="海中鱼巣\领域\任务.学习词典.h" />
     <ClInclude Include="海中鱼巣\领域\新_任务类.h" />
     <ClInclude Include="海中鱼巣\领域\任务执行采用.数据.h" />
     <ClInclude Include="海中鱼巣\领域\新_内部治理对象引用.h" />

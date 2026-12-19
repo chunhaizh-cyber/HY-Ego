@@ -27,8 +27,14 @@ struct 新任务管理运行配置 final {
     std::uint64_t 邮箱容量 = 0;
     std::uint64_t 资源重试间隔毫秒 = 0;
     std::uint64_t 调度复核间隔毫秒 = 1000;
+    bool 启用直属学习激活 = false;
+    bool 启用直属学习查找 = false;
     friend bool operator==(const 新任务管理运行配置&,
         const 新任务管理运行配置&) = default;
+};
+
+enum class 新学习提示接收 : std::uint8_t {
+    未启用, 已接收, 已合并, 暂忙, 已停止, 身份冲突
 };
 
 enum class 新任务管理生命周期 : std::uint8_t {
@@ -54,7 +60,8 @@ enum class 新任务承接依据 : std::uint8_t {
     外部服务要求 = 7,
     行动请求 = 8,
     自我前置分界 = 9,
-    自我词条学习子需求 = 10
+    自我词条学习子需求 = 10,
+    自我独立学习需求 = 11
 };
 
 
@@ -110,6 +117,8 @@ struct 新任务管理快照 final {
     std::uint64_t 等待复核任务数 = 0;
     bool 调度扫描在途 = false;
     std::uint64_t 就绪工作数 = 0;
+    bool 直属学习已开放 = false;
+    std::uint64_t 待复核学习任务数 = 0;
 };
 
 // self初始化后、manager启动前锁定。它只描述长期内部治理任务使用的
@@ -143,6 +152,7 @@ enum class 新任务筹办处理状态 : std::uint8_t {
     组织能力暂不支持, 复合目标需自我确认, 内容结果定位未支持, 未执行目标已满足
 };
 
+class 新学习材料核收;
 struct 新任务筹办处理结果 final {
     新任务工作请求 原工作;
     新任务筹办处理状态 状态 = 新任务筹办处理状态::内部错误;
@@ -154,6 +164,7 @@ struct 新任务筹办处理结果 final {
     std::optional<新任务因果子需求提议> 因果子需求提议;
     std::optional<新任务复合目标分解提议> 复合目标提议;
     std::optional<新任务执行前目标收束结果> 执行前目标收束;
+    std::shared_ptr<const 新学习材料核收> 学习材料核收;
 };
 
 // manager只向self交付当前筹办结果的稳定定位；正式筹办内容必须由
@@ -465,6 +476,9 @@ public:
         const 新任务管理运行配置& 配置, std::uint64_t 等待毫秒) noexcept;
     新任务承接接收结果 提交消息(const 新任务承接消息& 消息) noexcept;
     新任务承接接收结果 提交词条学习子需求(const 新任务承接消息& 消息) noexcept;
+    新学习提示接收 提示学习已承接(const 新学习激活定位&) noexcept;
+    新任务管理操作结果 开放直属学习激活() noexcept;
+    新任务承接接收结果 提交独立学习需求(const 新任务承接消息& 消息) noexcept;
     // 启动前唯一装配。推进只消费现有表达任务事件，在本线程锁外执行。
     void 绑定外设窗口读取(std::function<std::optional<稳定编码>(const 新任务调度材料项&)> 读取);
     新任务结果状态接收状态 提交外设变化通知(const 新外设变化通知&) noexcept;
@@ -499,7 +513,8 @@ public:
         稳定编码 方法虚拟存在节点) noexcept;
 
 private:
-    新任务承接接收结果 提交承接消息内部(const 新任务承接消息&, bool 词条学习) noexcept;
+    enum class 承接入口 { 普通, 词条学习子需求, 独立学习需求 };
+    新任务承接接收结果 提交承接消息内部(const 新任务承接消息&, 承接入口) noexcept;
     friend class 新_自我线程类;
     using 筹办反馈接收函数 = std::function<新任务筹办反馈接收状态(
         const 新任务筹办反馈定位&)>;

@@ -1,0 +1,76 @@
+#include "任务管理.学习查找.h"
+#include <algorithm>
+#include <stdexcept>
+
+namespace 海中鱼巣 {
+void 新学习查找管理::预留(const 新学习激活定位& p) {
+    auto& x=项.try_emplace(p.T.值).first->second;
+    if (x.当前==阶段::预留) x.定位.来源=p;
+    else if (x.定位.来源.实例号!=p.实例号 || x.定位.来源.D!=p.D
+        || x.定位.来源.Vt!=p.Vt || x.定位.来源.记录!=p.记录 || x.定位.来源.子项!=p.子项)
+        throw std::logic_error("conflicting learning task reservation");
+}
+bool 新学习查找管理::激活交回(const 新学习激活定位& p,新学习迁移状态 s,const 新学习激活回执* r) noexcept {
+    const auto i=项.find(p.T.值);
+    if (i==项.end()) return false;
+    auto& x=i->second;
+    const bool 已在制=s==新学习迁移状态::无需迁移 && r && r->资格.信息
+        && r->资格.信息->需求.活动 && r->资格.信息->当前状态==新任务状态::待查找方法;
+    if (s==新学习迁移状态::已激活 || 已在制) {
+        if (x.当前!=阶段::预留 && x.当前!=阶段::待核 && x.当前!=阶段::就绪) return false;
+        if (x.定位.来源.修订>p.修订) return false;
+        x.定位={p,新学习查找用途::准派,已在制 ? r->资格.信息->当前材料:std::nullopt};
+        x.当前=阶段::待核;
+        x.材料.reset();
+        return true;
+    }
+    if (x.当前==阶段::预留) 项.erase(i);
+    return false;
+}
+void 新学习查找管理::加入轮转(std::vector<新任务调度定位>& v) const {
+    const auto n=v.size();
+    for (const auto& [key,x]:项) {
+        if (x.当前!=阶段::就绪 || !x.材料) continue;
+        const auto& p=x.定位;
+        新任务调度定位 d;
+        d.任务节点=p.来源.T; d.需求节点=p.来源.D;
+        d.候选材料节点=p.当前材料; d.任务状态=p.用途==新学习查找用途::检查条件 ?
+            新任务状态::待检查条件 : 新任务状态::待查找方法;
+        v.push_back(d);
+    }
+    if (v.size()==n) return;
+    std::ranges::sort(v,{},[](const auto& d){return d.任务节点.值;});
+    for (std::size_t i=1;i<v.size();++i)
+        if (v[i-1].任务节点==v[i].任务节点) throw std::logic_error("learning task also in ordinary scheduling");
+}
+bool 新学习查找管理::匹配(const 新任务工作处理结果& r) const noexcept {
+    const auto& q=r.原请求;
+    if (!q.学习查找) return !r.学习查找;
+    const auto& p=*q.学习查找;
+    const auto i=项.find(p.来源.T.值);
+    if (i==项.end() || i->second.定位!=p) return false;
+    const bool 检查=p.用途==新学习查找用途::检查条件;
+    if (检查 || p.用途==新学习查找用途::实际查找) {
+        const auto& x=i->second;
+        if (x.当前!=阶段::查找中 || x.工作号!=q.工作编号 || q.任务节点!=p.来源.T
+            || q.种类!=(检查 ? 新任务工作种类::检查条件 : 新任务工作种类::查找方法)) return false;
+        if (检查 && (!x.材料 || x.材料->工作号!=p.原查找号 || p.原查找号==q.工作编号
+            || x.材料->定位.来源!=p.来源 || x.材料->判断!=新学习查找判断::已发表
+            || !x.材料->当前 || x.材料->当前->候选方法节点组.empty()
+            || x.材料->召回.候选材料节点!=p.当前材料)) return false;
+    }
+    return !r.学习查找 || (r.学习查找->工作号==q.工作编号 && r.学习查找->定位==p);
+}
+void 新学习查找管理::更新修订(进度& x,const 新学习查找回执& r) {
+    if (!r.依据 || !r.依据->新定位) return;
+    const auto& 后=*r.依据->新定位;
+    auto p=x.定位.来源;
+    if (后.修订<=p.修订) return;
+    p.修订=后.修订;
+    if (后==p) x.定位.来源=后;
+}
+bool 新学习查找管理::需退回(新学习激活读取状态 s) noexcept {
+    using R=新学习激活读取状态;
+    return s==R::材料未齐 || s==R::尚未承接 || s==R::需重读 || s==R::资源失败 || s==R::已停止;
+}
+} // namespace 海中鱼巣

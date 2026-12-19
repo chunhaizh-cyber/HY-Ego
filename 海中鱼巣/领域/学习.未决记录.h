@@ -1,0 +1,126 @@
+#pragma once
+
+#include "../核心/基础数据集.h"
+#include <map>
+#include <mutex>
+#include <set>
+#include <stop_token>
+
+namespace 海中鱼巣 {
+
+class 新_学习类;
+
+enum class 新学习治理状态 : std::uint8_t {
+    已建立, 已读取, 已复用, 已补充, 已更新, 未找到, 未就绪, 输入不合法,
+    前提已变化, 结构不一致, 结果待核, 资源失败, 已停止, 编号耗尽
+};
+
+struct 新学习队列结果 final {
+    新学习治理状态 状态 = 新学习治理状态::未就绪;
+    稳定编码 自我, 队列;
+    std::int64_t 基础权重 = 0;
+    std::uint64_t 实例号 = 0;
+};
+
+struct 新学习记录标识 final {
+    稳定编码 队列;
+    std::uint64_t 号 = 0;
+    friend bool operator==(const 新学习记录标识&, const 新学习记录标识&) = default;
+};
+
+enum class 新学习缺口 : std::uint8_t { 首次名称, 词条, 句型, 句式, 方法, 其他 };
+struct 新学习所求 final {
+    新学习缺口 种类 = 新学习缺口::其他;
+    稳定编码 对象, 特征类型, 适用范围;
+    friend bool operator==(const 新学习所求&, const 新学习所求&) = default;
+};
+
+// 来源引用由自我在原工作核收后交付。这里不解析正文，也不从查找失败推断未知。
+struct 新学习来源 final {
+    稳定编码 材料, 原消息, 原窗, 说话者, 受话者, 阶段;
+    std::uint64_t 起始标量 = 0, 结束标量 = 0;
+    std::vector<稳定编码> 查验依据;
+    friend bool operator==(const 新学习来源&, const 新学习来源&) = default;
+};
+
+struct 新学习提交 final {
+    稳定编码 自我, 队列;
+    新学习所求 所求;
+    新学习来源 来源;
+    std::vector<稳定编码> 压力依据;
+    bool 已查全且确实未知 = false;
+    std::uint64_t 实例号 = 0;
+};
+
+enum class 新学习进度 : std::uint8_t { 未决, 已认领, 已承接, 已归档, 已解决 };
+enum class 新学习操作 : std::uint8_t { 认领, 明确拒收, 承接, 归档, 解决, 反证重开 };
+struct 新学习来源进度 final {
+    新学习来源 来源;
+    新学习进度 进度 = 新学习进度::未决;
+    std::uint64_t 步骤 = 1, 交接号 = 0, 交接步骤 = 0;
+    稳定编码 需求, 任务, 解决依据;
+    std::vector<稳定编码> 压力依据, 反证组, 历次解决依据;
+};
+struct 新学习记录 final {
+    新学习记录标识 标识;
+    新学习所求 所求;
+    std::uint64_t 修订 = 1;
+    std::vector<新学习来源进度> 来源组;
+};
+
+struct 新学习变更 final {
+    新学习记录标识 记录;
+    std::uint64_t 来源序号 = 0, 预期修订 = 0, 交接号 = 0;
+    新学习操作 操作{};
+    std::uint64_t 步骤 = 0;
+    稳定编码 需求, 任务, 依据;
+};
+struct 新学习登记结果 final {
+    新学习治理状态 状态;
+    新学习记录标识 记录;
+    std::uint64_t 来源序号 = 0, 修订 = 0;
+};
+struct 新学习读取结果 final {
+    新学习治理状态 状态;
+    std::optional<新学习记录> 记录;
+};
+struct 新学习续读位置 final {
+    稳定编码 队列;
+    std::uint64_t 修订 = 0, 记录号 = 0, 来源序号 = 0;
+    std::uint64_t 实例号 = 0;
+};
+struct 新学习待推进项 final {
+    新学习记录标识 记录;
+    std::uint64_t 来源序号, 步骤, 记录修订;
+};
+struct 新学习投影结果 final {
+    新学习治理状态 状态;
+    std::vector<新学习待推进项> 项组;
+    新学习续读位置 续读;
+    bool 还有 = false;
+};
+struct 新学习更新结果 final {
+    新学习治理状态 状态;
+    std::uint64_t 修订 = 0;
+};
+using 新学习队列重建结果 = 新学习更新结果;
+
+class 新学习未决记录集 final {
+    friend class 新_学习类;
+    static std::uint64_t 分配编号() noexcept;
+    新学习登记结果 登记或补充(const 新学习提交&) noexcept;
+    新学习读取结果 读取(新学习记录标识) const noexcept;
+    新学习投影结果 读取待推进项(新学习续读位置, std::size_t) const noexcept;
+    新学习更新结果 核对并更新(const 新学习变更&) noexcept;
+    新学习队列重建结果 重建待推进项(std::stop_token) noexcept;
+
+    using 推进键 = std::pair<std::uint64_t, std::uint64_t>;
+    mutable std::mutex 记录锁_;
+    新学习队列结果 绑定_;
+    bool 停止_ = false;
+    std::uint64_t 修订_ = 1;
+    std::map<std::uint64_t, 新学习记录> 记录组_;
+    std::set<推进键> 待推进_;
+};
+
+} // namespace 海中鱼巣
