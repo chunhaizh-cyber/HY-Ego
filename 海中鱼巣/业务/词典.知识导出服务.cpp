@@ -35,11 +35,16 @@ void 要求词典执行证据(bool 成立, const char* 诊断) {
     const 新本能词典读取回执& 终态, 概念_存在类& 存在概念,
     概念_特征类& 特征概念, const 新_特征值类& 值) {
     // 下列判断仅关联同一次执行的值式证据，不证明后来世界仍未变化。
-    要求词典执行证据(终态.查阅结局 == 新词典查阅结局::命中
+    const bool 命中 = 终态.查阅结局 == 新词典查阅结局::命中
         && 终态.采用阶段 == 新词典材料采用阶段::已采用 && 终态.材料Q
-        && 有效(终态.动作) && 终态.词条 == 输入.词条 && 终态.材料特征 == 输入.材料特征
-        && 终态.变化阶段 && *终态.变化阶段 != 新词典变化处理阶段::待处理,
-        "dictionary knowledge requires an adopted terminal receipt of this invocation");
+        && 终态.变化阶段 && *终态.变化阶段 != 新词典变化处理阶段::待处理;
+    const bool 查无 = 终态.查阅结局 == 新词典查阅结局::正式未命中
+        && 终态.采用阶段 == 新词典材料采用阶段::未取得 && !终态.材料Q
+        && !终态.前状态 && !终态.后状态 && !终态.本次形成新状态
+        && !终态.变化阶段 && !终态.变化动态 && !终态.无需形成原因 && 动作前条件.执行分支节点;
+    要求词典执行证据((命中 || 查无) && 终态.查询来源.场景 && 终态.查询来源.查询记录
+        && 有效(终态.动作) && 终态.词条 == 输入.词条 && 终态.材料特征 == 输入.材料特征,
+        "dictionary knowledge requires a terminal receipt of this invocation");
     要求词典执行证据(!输入.批次摘要.empty() && 输入.外设场景标识 > 0
         && 输入.外设场景标识 <= static_cast<std::uint64_t>((std::numeric_limits<std::int64_t>::max)()),
         "dictionary knowledge source input malformed");
@@ -136,9 +141,12 @@ void 要求词典执行证据(bool 成立, const char* 诊断) {
     location.精确数值域 = 特征概念I64闭区间{number, number};
     if (std::find(pair.条件.条件项组.begin(), pair.条件.条件项组.end(), location) == pair.条件.条件项组.end())
         pair.条件.条件项组.push_back(std::move(location));
-    新方法结果项定义 result;
-    result.参数序号 = 2; result.特征类型概念节点 = 材料FT; result.特征值域概念节点 = 材料FT;
-    pair.结果.结果项组.push_back(std::move(result));
+    // 模拟查无只证明这个来源和词键可以被查询，没有任何材料效果可预测。
+    if (命中) {
+        新方法结果项定义 result;
+        result.参数序号 = 2; result.特征类型概念节点 = 材料FT; result.特征值域概念节点 = 材料FT;
+        pair.结果.结果项组.push_back(std::move(result));
+    }
     if (动作前条件.执行分支节点) pair.来源执行分支节点组.push_back(*动作前条件.执行分支节点);
     return {新词典知识导出状态::已形成, std::move(pair)};
 }

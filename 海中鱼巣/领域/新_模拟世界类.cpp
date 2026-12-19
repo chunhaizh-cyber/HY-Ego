@@ -932,7 +932,11 @@ void 新_模拟世界类::配置词典材料(词典材料类& owner) {
             基础节点组追加请求 q;q.新节点组.push_back(构造本地词典首次记录(source,false));
             q.追加字段组.push_back({N,字段组[词典回执引用],基础组内节点引用{0}});
             q.追加外部关系组.push_back({s.通用场景,基础组内节点引用{0},基础外部关系类型::父子});
-            补齐隔离追加联合预期(q);q.预期联合节点组.push_back(read->N);s.预留追加(q);
+            // 追加回执引用也会捕获 N。原读据须在补齐时一并核同，直接追加不接受重复宿主。
+            q.预期联合节点组.push_back(read->N);
+            try { 补齐隔离追加联合预期(q); }
+            catch (const 模拟联合预期变化&) { lock.unlock();std::this_thread::yield();continue; }
+            s.预留追加(q);
             const auto published=全局基础数据集.原子追加节点组(q);
             if(published.状态==基础节点组追加状态::已完成){s.收集追加(published);return S::已完成;}
             if(published.状态==基础节点组追加状态::资源失败)return S::资源失败;

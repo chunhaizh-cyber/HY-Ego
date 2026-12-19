@@ -958,8 +958,10 @@ namespace 海中鱼巣 {
         }
         if(!evidence->词典读取)throw std::logic_error("closed dictionary invocation receipt missing");
         const auto& receipt=*evidence->词典读取;
-        if(receipt.查阅结局==新词典查阅结局::正式未命中)
-            return {新定向学习结局::正式未命中,{},{}};
+        const bool 查无=receipt.查阅结局==新词典查阅结局::正式未命中;
+        if (查无 && (actual.条件.执行分支节点!=分支 || receipt.动作!=evidence->身份.主动作
+            || actual.结果.词典读取!=evidence->词典读取))
+            throw std::logic_error("dictionary miss differs from closed invocation");
         if(!actual.结果.词典实际输入)throw std::logic_error("dictionary invocation actual input missing");
         for(;;) {
             停止();
@@ -970,6 +972,7 @@ namespace 海中鱼巣 {
             const auto currentBranch=方法_.读取执行分支必要条件(method->节点,分支);
             if(currentBranch.状态==新方法执行分支读取状态::前提已变化)continue;
             if(currentBranch.状态!=新方法执行分支读取状态::已读取)return 重组();
+            if (currentBranch.有效必要条件!=声明.有效必要条件) return 重组();
             const auto derived=导出词典条件结果(声明.有效必要条件.条件,actual.条件,
                 *actual.结果.词典实际输入,W,receipt,*词典概念_,概念_,*词典值_);
             if(derived.状态==新词典知识导出状态::正式来源已退出)return 重组();
@@ -979,7 +982,7 @@ namespace 海中鱼巣 {
             if(published.状态==新方法学习发布状态::方法不可用)return 重组();
             if(published.状态==新方法学习发布状态::资源失败)throw std::bad_alloc{};
             if(published.状态==新方法学习发布状态::已发布 || published.状态==新方法学习发布状态::精确重复)
-                return {新定向学习结局::已完成学习,{},{}};
+                return {查无 ? 新定向学习结局::正式未命中 : 新定向学习结局::已完成学习,{},{}};
             if(published.状态==新方法学习发布状态::发布结果未知)
                 throw 新学习运行异常(method->节点,新学习运行异常原因::发布结果未知);
             if(published.状态==新方法学习发布状态::条件结果不合法 && 拒绝后需要重组())return 重组();

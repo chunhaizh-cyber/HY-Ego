@@ -23,6 +23,8 @@ struct 新学习查找定位 final {
     std::uint64_t 原查找号 = 0;
     std::shared_ptr<const 新学习材料检查票> 检查票;
     std::shared_ptr<const 新学习查找回执> 等待依据;
+    // 只传回子任务及实际执行的定位，父任务重新读正式查阅回执。
+    std::optional<std::pair<稳定编码,稳定编码>> 查无子任务与执行;
     friend bool operator==(const 新学习查找定位&, const 新学习查找定位&) = default;
 };
 enum class 新学习查找判断 : std::uint8_t {
@@ -31,7 +33,7 @@ enum class 新学习查找判断 : std::uint8_t {
 // 缺口只供后续判断是否需要取材。语言行观察不能代替词典所有者的来源核证。
 enum class 新学习条件判断 : std::uint8_t {
     分支未确定, 参数特征未形成, 参数当前值未取得, 未见归类依据, 词条不符,
-    归类未明确, 明确行待核, 材料查阅条件已核
+    归类未明确, 明确行待核, 材料查阅条件已核, 本次来源查无
 };
 enum class 新学习配对判断 : std::uint8_t { 无配对, 结果不合, 适用性待核 };
 struct 新学习条件读据 final {
@@ -44,6 +46,11 @@ struct 新学习条件读据 final {
     std::optional<新词典学习发现> 查阅发现;
     新方法初始必要条件定义 必要条件;
     std::vector<基础联合节点快照> 保护;
+    bool 唯一查阅配对() const noexcept {
+        if (!查阅发现 || 配对.size()!=1 || 查阅发现->适用配对节点组!=配对) return false;
+        return 查阅发现->处置==新词典学习处置::已有覆盖知识
+            || 查阅发现->处置==新词典学习处置::已有空结果配对;
+    }
 };
 class 新学习查找回执 final {
     friend class 新_任务类;
