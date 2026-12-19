@@ -61,7 +61,7 @@ namespace {
         const auto E = 存在服务.获取存在概念(名称.信息->概念节点);
         const auto F = 特征服务.获取特征概念(名称.信息->概念节点);
         if (E.has_value() == F.has_value()) return {读取状态::引用不可读, {}};
-        if (词.信息->语言节点 != 语言节点) continue;
+        if (词.信息->语言节点 != 语言节点 || !名称.信息->是整体名()) continue;
         if (E) 结果.完整普通名称材料组.push_back({*词.信息, *名称.信息, *E});
         else 结果.完整普通名称材料组.push_back({*词.信息, *名称.信息, *F});
     }
@@ -280,6 +280,7 @@ std::string 读取语言场景原文范围(const 原文映射& 原文, 解释原
         名称读取结果 r{读取状态::已完成,{}};
         const auto stored=std::find_if(依据->名称候选依据组.begin(),依据->名称候选依据组.end(),[&](const auto&x){return x.词条节点==词条节点;});
         for(const auto& v:stored->完整候选组)if(const auto* name=std::get_if<概念名称关系信息>(&v)) {
+            if (!name->是整体名()) continue;
             const auto e=存在服务.获取存在概念(name->概念节点);const auto f=特征服务.获取特征概念(name->概念节点);
             if(f)依据->核特征读取(name->概念节点,*f);
             if(e)r.完整普通名称材料组.push_back({*term.信息,*name,*e});
@@ -303,7 +304,11 @@ std::string 读取语言场景原文范围(const 原文映射& 原文, 解释原
     const auto 名称 = 名称服务.查询概念名称(概念节点);
     if (名称.状态 != 概念名称关系查询状态::已找到) return {名称状态(名称.状态), {}};
     auto 结果 = 读取名称组(名称.名称关系节点组, {}, 概念节点, 语言节点, 词服务, 名称服务, 存在服务, 特征服务);
-    if (结果.状态 == 读取状态::已完成 && 结果.完整普通名称材料组.empty()) 结果.状态 = 读取状态::缺名称;
+    // 仅在按概念成文时选本语种的整体首选名，词条反查仍保留完整依据。
+    auto& 组 = 结果.完整普通名称材料组;
+    if (std::ranges::any_of(组, [](const auto& 项) { return 项.名称关系.角色 == 概念名称角色::首选名称; }))
+        std::erase_if(组, [](const auto& 项) { return 项.名称关系.角色 != 概念名称角色::首选名称; });
+    if (结果.状态 == 读取状态::已完成 && 组.empty()) 结果.状态 = 读取状态::缺名称;
     return 结果;
 }
 bool 同一指代名称关系(const 指代名称关系信息& 左,

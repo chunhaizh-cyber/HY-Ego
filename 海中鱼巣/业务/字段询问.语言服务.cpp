@@ -1200,6 +1200,7 @@ bool 是需求原问模式(const 新语言结构概念定义& d,const 新语言�
                         continue;
                     }
                     const auto& 概念=std::get<概念名称关系信息>(材料);
+                    if (!概念.是整体名()) continue;
                     if (特征槽) {
                         const auto 类型=特征_.读取正式特征类型保护(概念.概念节点);
                         if (类型.状态==特征概念规则状态::资源失败) throw std::bad_alloc{};
@@ -1298,7 +1299,7 @@ bool 是需求原问模式(const 新语言结构概念定义& d,const 新语言�
             std::set<稳定编码> 候选;
             for (const auto& 材料 : 名称.候选组) {
                 const auto* 概念=std::get_if<概念名称关系信息>(&材料);
-                if (!概念) continue;
+                if (!概念 || !概念->是整体名()) continue;
                 if (特征槽) {
                     const auto 类型=特征_.读取正式特征类型保护(概念->概念节点);
                     if (类型.状态==T::资源失败) throw std::bad_alloc{};
@@ -1412,18 +1413,23 @@ bool 是需求原问模式(const 新语言结构概念定义& d,const 新语言�
         return {文字状态::前提已变化};
     if (名称组.状态 == N::未找到) return {文字状态::缺名称};
     if (名称组.状态 != N::已找到) throw std::logic_error("formal field name read failed");
-    std::optional<std::string> 字段名;
+    std::optional<std::string> 字段名, 首选;
+    bool 多名 = false;
     for (const auto 名称 : 名称组.名称关系节点组) {
         const auto 关系 = 名称_.获取名称关系(名称);
         if (关系.状态 == N::资源失败) throw std::bad_alloc{};
         if (关系.状态 != N::已找到 || !关系.信息) return {文字状态::前提已变化};
+        if (!关系.信息->是整体名()) continue;
         const auto 词 = 词_.获取词条(关系.信息->词条节点);
         if (词.状态 == W::资源失败) throw std::bad_alloc{};
         if (词.状态 != W::已找到 || !词.信息) return {文字状态::前提已变化};
         if (词.信息->语言节点 != 目标.语言节点 || !可引用单句(词.信息->规范化词面)) continue;
-        if (字段名 && *字段名 != 词.信息->规范化词面) return {文字状态::多义};
+        if (关系.信息->角色 == 概念名称角色::首选名称) 首选 = 词.信息->规范化词面;
+        if (字段名 && *字段名 != 词.信息->规范化词面) 多名 = true;
         字段名 = 词.信息->规范化词面;
     }
+    if (首选) 字段名 = 首选;
+    else if (多名) return {文字状态::多义};
     if (!字段名) return {文字状态::缺名称};
 
     const auto 成文模式 = 读填项模式(目标.语言节点, 语言_, 词_);
@@ -1476,7 +1482,7 @@ bool 是需求原问模式(const 新语言结构概念定义& d,const 新语言�
             if (!引用) continue;
             for (const auto& 候选 : 名称.候选组) {
                 const auto* 正式名称 = std::get_if<概念名称关系信息>(&候选);
-                if (!正式名称) continue;
+                if (!正式名称 || !正式名称->是整体名()) continue;
                 新正式字段询问目标 解释目标;
                 解释目标.被询内容 = {引用->需求.节点, {正式名称->概念节点}};
                 解释目标.需求范围概念 = 先天.信息->需求;

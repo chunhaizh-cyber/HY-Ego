@@ -1045,7 +1045,7 @@ bool 新_词类::已装配概念挂接() const {
 }
 
 新词条挂接发布结果 新_词类::发布名称挂接变化(稳定编码 词条,
-    稳定编码 概念, const std::vector<基础封存追加片段>& 附加, bool 删除) {
+    稳定编码 概念, const std::vector<基础封存追加片段>& 附加, bool 删除, bool 仍有同概念名称) {
     HY_EGO_TIME_FUNCTION(L"发布名称挂接变化");
     bool 已发布 = false;
     try {
@@ -1064,7 +1064,7 @@ bool 新_词类::已装配概念挂接() const {
         const auto 前态 = 原->当前值
             ? 状态服务_->读取词条前状态(词条, f, *原->当前值) : std::nullopt;
         const auto 新当前值 = 删除
-            ? (原->当前值 == std::optional<新特征准确值>{新特征准确值{概念}}
+            ? (!仍有同概念名称 && 原->当前值 == std::optional<新特征准确值>{新特征准确值{概念}}
                 ? std::nullopt : 原->当前值)
             : std::optional<新特征准确值>{新特征准确值{概念}};
         const auto 场景准备 = 场景绑定_->owner_->取得场景状态参与绑定(场景绑定_->场景_);

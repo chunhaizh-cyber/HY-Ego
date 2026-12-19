@@ -14123,7 +14123,7 @@ std::optional<稳定编码> 核验接收存在词面(稳定编码 E, const 新�
     const auto C = 身份.信息->专属存在概念节点;
     const auto 绑定专名 = std::ranges::any_of(名称,[&](const auto& 项) {
         const auto* 普通 = std::get_if<概念名称关系信息>(&项);
-        return 普通 && 普通->概念节点 == C;
+        return 普通 && 普通->是整体名() && 普通->概念节点 == C;
     });
     const auto 绑定指代 = std::ranges::any_of(名称,[&](const auto& 项) {
         const auto* 指代 = std::get_if<指代名称关系信息>(&项);
@@ -14165,7 +14165,7 @@ std::optional<稳定编码> 核验接收存在词面(稳定编码 E, const 新�
     const 概念_存在类& 概念服务, std::vector<基础联合节点快照>& 保护) {
     if (!std::ranges::any_of(名称,[C](const auto& 项) {
         const auto* 关系 = std::get_if<概念名称关系信息>(&项);
-        return 关系 && 关系->概念节点 == C;
+        return 关系 && 关系->是整体名() && 关系->概念节点 == C;
     })) return 采用状态::输入拒绝;
     return 核验接收抽象类属(C,概念服务,保护);
 }
@@ -14460,7 +14460,7 @@ void 核词义联合读据(const std::vector<基础联合节点快照>& 保护) 
         };
         for (const auto& 项 : 读名称(限定词)) {
             const auto* 名称 = std::get_if<概念名称关系信息>(&项);
-            if (!名称) continue;
+            if (!名称 || !名称->是整体名()) continue;
             const auto 状态 = 核验接收抽象类属(名称->概念节点,*依赖.存在概念,结果.完整保护);
             if (状态 == 采用状态::资源失败 || 状态 == 采用状态::前提已变化) throw 状态;
             if (状态 == 采用状态::已采用) 限定组.insert(名称->概念节点);
@@ -14468,7 +14468,7 @@ void 核词义联合读据(const std::vector<基础联合节点快照>& 保护) 
         using T = 特征概念规则状态;
         for (const auto& 项 : 读名称(中心词)) {
             const auto* 名称 = std::get_if<概念名称关系信息>(&项);
-            if (!名称) continue;
+            if (!名称 || !名称->是整体名()) continue;
             const auto 类型 = 依赖.特征->读取正式特征类型保护(名称->概念节点);
             if (类型.状态 == T::资源失败) return {S::资源失败};
             if (类型.状态 == T::前提已变化) return {S::前提已变化};
@@ -14558,7 +14558,7 @@ namespace {
         std::set<稳定编码> 已看, 可采用;
         for (const auto& 名称 : 类属名称) {
             const auto* 关系 = std::get_if<概念名称关系信息>(&名称);
-            if (!关系 || !已看.insert(关系->概念节点).second) continue;
+            if (!关系 || !关系->是整体名() || !已看.insert(关系->概念节点).second) continue;
             const auto C = 关系->概念节点;
             const auto 状态 = C == 人类 ? 根状态 : 核验接收抽象类属(C,*依赖->存在概念,保护);
             if (状态 == 采用状态::资源失败) return {S::资源失败};
@@ -14665,7 +14665,7 @@ namespace {
     std::optional<待完善特征概念结果> 选中;
     for (const auto& 项 : 名称材料(后词->back())) {
         const auto* 名称 = std::get_if<概念名称关系信息>(&项);
-        if (!名称) continue;
+        if (!名称 || !名称->是整体名()) continue;
         auto 候选 = 依赖.特征概念->按节点读取待完善特征概念(名称->概念节点);
         if (候选.状态 == C::资源失败) return 采用状态::资源失败;
         if (候选.状态 == C::前提已变化) return 采用状态::前提已变化;
@@ -14831,7 +14831,7 @@ namespace {
         const auto 名称材料 = 读取接收词面名称(U.语言,原特征词,*依赖.词,*依赖.名称,保护);
         for (const auto& 项 : 名称材料) {
             const auto* 名称 = std::get_if<概念名称关系信息>(&项);
-            if (!名称) continue;
+            if (!名称 || !名称->是整体名()) continue;
             const auto 候选 = 依赖.特征概念->按节点读取待完善特征概念(名称->概念节点);
             if (候选.状态 == C::资源失败) return 采用状态::资源失败;
             if (候选.状态 == C::前提已变化) return 采用状态::前提已变化;
@@ -15369,7 +15369,7 @@ namespace {
         using T = 特征概念规则状态;
         for (const auto& 候选 : 读名称((*词面)[2])) {
             const auto* 名称 = std::get_if<概念名称关系信息>(&候选);
-            if (!名称) continue;
+            if (!名称 || !名称->是整体名()) continue;
             const auto 类型 = 依赖.特征->读取正式特征类型保护(名称->概念节点);
             if (类型.状态 == T::资源失败) return 采用状态::资源失败;
             if (类型.状态 == T::前提已变化) return 采用状态::前提已变化;
@@ -15437,7 +15437,7 @@ namespace {
         const std::string& 动作词面, const std::string& 主体词面, const std::string& 目标词面) {
         if (!std::ranges::any_of(读名称(动作词面),[&](const auto& 项) {
             const auto* 候选 = std::get_if<概念名称关系信息>(&项);
-            return 候选 && 候选->概念节点 == 动作节点;
+            return 候选 && 候选->是整体名() && 候选->概念节点 == 动作节点;
         }) || !依赖.动作概念->是动作概念节点(动作节点)) return 采用状态::输入拒绝;
         const auto 动作 = 依赖.动作概念->读取动作概念定义保护(动作节点);
         using D = 动作概念定义保护状态;
@@ -15532,7 +15532,7 @@ namespace {
             using T = 特征概念规则状态;
             for (const auto& 候选 : 读名称((*字面)[1])) {
                 const auto* 名称 = std::get_if<概念名称关系信息>(&候选);
-                if (!名称) continue;
+                if (!名称 || !名称->是整体名()) continue;
                 const auto 类型 = 依赖.特征->读取正式特征类型保护(名称->概念节点);
                 if (类型.状态 == T::资源失败) return 采用状态::资源失败;
                 if (类型.状态 == T::前提已变化) return 采用状态::前提已变化;
@@ -15865,7 +15865,7 @@ namespace {
     using T = 特征概念规则状态;
     for (const auto& 项 : 类型名称) {
         const auto* 名称 = std::get_if<概念名称关系信息>(&项);
-        if (!名称) continue;
+        if (!名称 || !名称->是整体名()) continue;
         const auto 类型 = 特征.读取正式特征类型保护(名称->概念节点);
         if (类型.状态 == T::资源失败) return 采用状态::资源失败;
         if (类型.状态 == T::前提已变化) return 采用状态::前提已变化;
@@ -16202,7 +16202,7 @@ namespace {
         const auto 类型名称 = 读取接收词面名称(采用.语言,(*词面)[1],*依赖.词,*依赖.名称,保护);
         if (!std::ranges::any_of(类型名称,[&](const auto& 项) {
             const auto* 名称 = std::get_if<概念名称关系信息>(&项);
-            return 名称 && 名称->概念节点 == 事实->类型;
+            return 名称 && 名称->是整体名() && 名称->概念节点 == 事实->类型;
         })) return 采用状态::输入拒绝;
         const auto 类型 = 依赖.特征->读取正式特征类型保护(事实->类型);
         using T = 特征概念规则状态;
