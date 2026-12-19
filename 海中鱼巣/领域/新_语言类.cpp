@@ -16952,6 +16952,23 @@ namespace {
     }
     throw std::logic_error("dictionary claim formal field path missing");
 }
+
+// 归类解读确认的是中心词的概念。只有同一正式词条才能直接复用该概念。
+// 空返回表示材料自相矛盾。材料有效但只说明上位归属时，采用参数保持未知。
+std::optional<正式信息参数投影> 投影词典归类参数(
+    稳定编码 R, const 新词典归类信息概念组& 概念组, 稳定编码 X,
+    std::optional<稳定编码> N, 新词典归类概念状态 状态,
+    std::optional<稳定编码> 所据词条, std::optional<稳定编码> C) {
+    if (!有效(X) || (N && !有效(*N))) return std::nullopt;
+    正式内容值 采用{正式内容值种类::概念引用,正式内容值状态::当前未知,{}};
+    if (状态 == 新词典归类概念状态::已明确) {
+        if (!N || 所据词条 != N || !C || !有效(*C)) return std::nullopt;
+        if (*N == X) 采用 = {正式内容值种类::概念引用,正式内容值状态::已知,正式内容准确值{*C}};
+    }
+    return 正式信息参数投影{R,概念组.材料范围,{
+        {概念组.目标词条FT,{正式内容值种类::词条引用,正式内容值状态::已知,正式内容准确值{X}}},
+        {概念组.采用概念FT,std::move(采用)}},std::nullopt};
+}
 } // namespace
 
 新词典归类参数批次结果 新_语言类::解码词典归类参数批次(
@@ -17026,10 +17043,22 @@ namespace {
             if(number(node,组织键::类型)!=4 || !fields(node,组织键::子项).empty())throw 不可解码{};
             return reference(single(node,组织键::引用));
         };
+        const auto optionalRef=[&](稳定编码 id)->std::optional<稳定编码> {
+            const auto& node=read(id);
+            if(number(node,组织键::类型)!=7)throw 不可解码{};
+            const auto children=fields(node,组织键::子项);
+            if(children.empty())return {};
+            if(children.size()!=1)throw 不可解码{};
+            const auto child=reference(*children.front());
+            if(number(read(child),组织键::序号)!=0)throw 不可解码{};
+            return directRef(child);
+        };
         if(number(*root->快照,组织键::类型)!=106)return {状态::信息不存在};
         const auto definition=reference(single(*root->快照,组织键::定义));
         const auto W=directRef(recordItem(definition,5));
-        std::optional<稳定编码> C;
+        const auto N=optionalRef(recordItem(definition,17));
+        auto 解读状态=新词典归类概念状态::未解析;
+        std::optional<稳定编码> 所据词条,C;
         const auto interpretations=fields(*root->快照,组织键::词典归类解读);
         if(interpretations.size()>1)throw 不可解码{};
         if(!interpretations.empty()) {
@@ -17039,27 +17068,19 @@ namespace {
             if(number(statusNode,组织键::类型)!=2 || !fields(statusNode,组织键::子项).empty())throw 不可解码{};
             const auto v=number(statusNode,组织键::值);
             if(v<1 || v>7)throw 不可解码{};
-            if(v==static_cast<std::int64_t>(新词典归类概念状态::已明确)) {
-                const auto optionalId=recordItem(interpretation,3);
-                const auto& optionalNode=read(optionalId);
-                if(number(optionalNode,组织键::类型)!=7)throw 不可解码{};
-                const auto children=fields(optionalNode,组织键::子项);
-                if(children.size()>1)throw 不可解码{};
-                if(!children.empty()) {
-                    const auto child=reference(*children.front());
-                    if(number(read(child),组织键::序号)!=0)throw 不可解码{};
-                    C=directRef(child);
-                }
+            解读状态=static_cast<新词典归类概念状态>(v);
+            if(解读状态==新词典归类概念状态::已明确) {
+                所据词条=optionalRef(recordItem(interpretation,1));
+                C=optionalRef(recordItem(interpretation,3));
             }
         }
-        (void)read(W);if(C)(void)read(*C);
+        auto out=投影词典归类参数(R,概念组,W,N,解读状态,所据词条,C);
+        if(!out)throw 不可解码{};
+        (void)read(W);
+        if(N)(void)read(*N);
+        if(C)(void)read(*C);
         for(const auto id:{概念组.材料范围,概念组.目标词条FT,概念组.采用概念FT})(void)read(id);
-        正式内容值 adopted{正式内容值种类::概念引用,正式内容值状态::当前未知,{}};
-        if(C)adopted={正式内容值种类::概念引用,正式内容值状态::已知,正式内容准确值{*C}};
-        正式信息参数投影 out{R,概念组.材料范围,{
-            {概念组.目标词条FT,{正式内容值种类::词条引用,正式内容值状态::已知,正式内容准确值{W}}},
-            {概念组.采用概念FT,std::move(adopted)}},std::nullopt};
-        return {状态::已解码,std::move(out),{}};
+        return {状态::已解码,std::move(*out),{}};
     } catch(const 待补& missing) {return {状态::需补快照,{},missing.节点};}
     catch(const 不可解码&) {return {状态::结构不可解码,{},{}};}
 }
@@ -17077,27 +17098,23 @@ namespace {
         std::set<稳定编码> 路径;
         const auto 定义 = 读.引用(R,组织键::定义);
         const auto X = 组织读值<稳定编码>(读,读取词典组织项(读,定义,5),路径);
-        组织要求(有效(X));
         const auto N = 组织读值<std::optional<稳定编码>>(读,读取词典组织项(读,定义,17),路径);
-        正式内容值 采用{正式内容值种类::概念引用,正式内容值状态::当前未知,{}};
+        auto 状态 = 新词典归类概念状态::未解析;
+        std::optional<稳定编码> 所据词条,C;
         const auto 解读组 = 读.字段(R,组织键::词典归类解读);
         if (!解读组.empty()) {
             组织要求(解读组.size() == 1);
             const auto 解读 = std::get<稳定编码>(解读组.front());
-            const auto 状态 = 组织读值<新词典归类概念状态>(读,读取词典组织项(读,解读,0),路径);
+            状态 = 组织读值<新词典归类概念状态>(读,读取词典组织项(读,解读,0),路径);
             if (状态 == 新词典归类概念状态::已明确) {
-                const auto 所据词条 = 组织读值<std::optional<稳定编码>>(读,读取词典组织项(读,解读,1),路径);
-                const auto C = 组织读值<std::optional<稳定编码>>(读,读取词典组织项(读,解读,3),路径);
-                组织要求(N && 所据词条 == N && C && 有效(*C));
-                // D01–D03 中的已明确是中心词上位证据，不能直接给另一个词条挂名称。
-                if (N == X) 采用 = {正式内容值种类::概念引用,正式内容值状态::已知,正式内容准确值{*C}};
+                所据词条 = 组织读值<std::optional<稳定编码>>(读,读取词典组织项(读,解读,1),路径);
+                C = 组织读值<std::optional<稳定编码>>(读,读取词典组织项(读,解读,3),路径);
             }
         }
+        auto 输出 = 投影词典归类参数(R,概念组,X,N,状态,所据词条,C);
+        组织要求(输出.has_value());
         for (const auto 节点 : {概念组.材料范围,概念组.目标词条FT,概念组.采用概念FT}) 读.读(节点);
-        正式信息参数投影 输出{R,概念组.材料范围,{
-            {概念组.目标词条FT,{正式内容值种类::词条引用,正式内容值状态::已知,正式内容准确值{X}}},
-            {概念组.采用概念FT,std::move(采用)}},std::nullopt};
-        return {S::已读取,std::move(输出),读.保护()};
+        return {S::已读取,std::move(*输出),读.保护()};
     } catch (const std::bad_alloc&) { return {S::资源失败,{},{}}; }
     catch (const std::exception& 错误) {
         工程异常终止(HY_EGO_WIDEN(__FILE__),__LINE__,L"读取词典归类参数",L"正式归类材料参数读取发生工程错误。",错误.what());
