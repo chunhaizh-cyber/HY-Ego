@@ -29,6 +29,20 @@ struct 新任务管理运行配置 final {
     std::uint64_t 调度复核间隔毫秒 = 1000;
     bool 启用直属学习激活 = false;
     bool 启用直属学习查找 = false;
+    bool 启动时开放直属学习 = false;
+
+    constexpr 新任务管理运行配置() noexcept = default;
+    // 普通程序沿默认周期启动。自动开放仅安排已承接任务的资格复核，不授予方法执行许可。
+    constexpr 新任务管理运行配置(std::uint64_t 容量, std::uint64_t 重试) noexcept
+        : 邮箱容量(容量), 资源重试间隔毫秒(重试),
+          启用直属学习激活(true), 启用直属学习查找(true), 启动时开放直属学习(true) {}
+
+    // 显式控制周期和能力的调用方仍自行决定开放时点。
+    constexpr 新任务管理运行配置(std::uint64_t 容量, std::uint64_t 重试, std::uint64_t 周期,
+        bool 激活 = false, bool 查找 = false) noexcept
+        : 邮箱容量(容量), 资源重试间隔毫秒(重试), 调度复核间隔毫秒(周期),
+          启用直属学习激活(激活), 启用直属学习查找(查找) {}
+
     friend bool operator==(const 新任务管理运行配置&,
         const 新任务管理运行配置&) = default;
 };
@@ -118,6 +132,7 @@ struct 新任务管理快照 final {
     bool 调度扫描在途 = false;
     std::uint64_t 就绪工作数 = 0;
     bool 直属学习已开放 = false;
+    bool 自动学习已开放 = false;
     std::uint64_t 待复核学习任务数 = 0;
 };
 
