@@ -64,6 +64,9 @@ struct 解释现场 {
     std::set<词键> 在途;
     std::size_t 查阅数=0,回环数=0,根数=0,最深=0,查无数=0;
 
+    std::vector<词典归类模式> 归类模式;
+    std::size_t 匹配行数=0;
+
     void 查停() const { if (停止()) throw 需续接{}; }
 
     // 已有 R 只续接实际接收。未发表准备由原线程撤销，提交后不再因停止丢弃收尾责任。
@@ -121,7 +124,7 @@ struct 解释现场 {
         return std::move(v);
     }
 
-    void 解析(查阅层& 层,std::uint64_t 消息,const 词典义项材料& m) const {
+    void 解析(查阅层& 层,std::uint64_t 消息,const 词典义项材料& m) {
         核(m.词头语种==层.键.first && m.词面==层.键.second && 消息,"sense identity mismatch");
         const auto i=层.取材.义项组.size();
         层.义项键组.emplace_back(m.记录键,m.义项键);
@@ -134,7 +137,9 @@ struct 解释现场 {
             const auto s=文.substr(b,e==文.npos ? 文.npos : e-b);
             const auto 止=起+std::count_if(s.begin(),s.end(),[](unsigned char c){return (c&0xc0)!=0x80;});
             if (s.find_first_not_of(" \t\r")!=s.npos) {
-                auto 结果=解读词典释义行(*源,层.键.second,s,词性);
+                查停();
+                auto 结果=解读词典释义行(*源,层.键.second,s,词性,归类模式);
+                if (结果.状态==词典释义解读状态::已解读) ++匹配行数;
                 核(结果.状态==词典释义解读状态::已解读 || 结果.状态==词典释义解读状态::缺规则,
                     "dictionary gloss cannot be decoded");
                 层.行组.push_back({i,行,起,止,std::move(结果)});
@@ -373,6 +378,7 @@ struct 解释现场 {
                 +L" interaction="+std::to_wstring(交互场景.值)+L" learned="+std::to_wstring(已学习)
                 +L" unresolved="+std::to_wstring(未决)+L" scene="+std::to_wstring(语言场景.值)+L" group="+std::to_wstring(G.值)
                 +L" lines="+std::to_wstring(行组.size())+L" sub="+std::to_wstring(查阅数)
+                +L" glossModes="+std::to_wstring(归类模式.size())+L" classifiedLines="+std::to_wstring(匹配行数)
                 +L" depth="+std::to_wstring(最深)+L" loop="+std::to_wstring(回环数)
                 +L" root="+std::to_wstring(根数)+L" miss="+std::to_wstring(查无数);
         });
@@ -397,6 +403,10 @@ struct 解释现场 {
             && r.信息->清单摘要==Q.可信批次标识 && r.信息->原始包标识==Q.原包标识
             && r.信息->查询语种==Q.查询键.源语种 && r.信息->查询词面==Q.查询键.查询词面,
             "root dictionary source mismatch");
+        查停();
+        auto 模式=读取词典归类模式(执行.语言,执行.词条,Q.释义语言);
+        if (!模式) throw 需续接{};
+        归类模式=std::move(*模式);
         std::vector<查阅层> 栈(1);
         栈.front().键={Q.查询键.源语种,Q.查询键.查询词面};
         在途.insert(栈.front().键);

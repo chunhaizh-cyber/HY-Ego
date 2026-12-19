@@ -10,6 +10,8 @@
 namespace 海中鱼巣 {
 
 enum class 新词典语言理解状态 : std::uint8_t { 已识别结构 = 1, 缺规则 };
+// 归类结构 1–3 保留给历史释义。新行按含义网的语义关系记录，文面模式可独立增补。
+inline constexpr std::int64_t 词典上下位结构 = 4;
 enum class 新词典词段依据 : std::uint8_t { 同批词头表 = 1, 单标量回退 };
 
 struct 新词典语言词段 final {
