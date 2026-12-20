@@ -78,7 +78,7 @@ public:
     virtual 新字段询问材料读回 读取询问材料(const 方法参数场景&) const=0;
     // 空值表示本调用无需走表达任务；缺交接身份的回执表示适用但未交付，不再走原出站。
     virtual std::optional<新字段表达任务交接> 交付字段表达任务(const 新正式字段询问目标&) { return {}; }
-    virtual 新本能函数本次条件结果对 执行方向询问(const 方法参数场景&);
+    virtual 新本能函数本次条件结果对 执行询问学习(const 方法参数场景&);
     virtual 新本能函数本次条件结果对 执行窗口表达(const 方法参数场景&);
     virtual 新字段询问文字结果 生成询问文字(const 新正式字段询问目标&) const=0;
     virtual 新字段询问文字结果 生成已组织询问文字(
@@ -180,7 +180,7 @@ public:
     virtual std::optional<新字段询问登记配置> 读取登记材料() const noexcept=0;
     virtual 新补问同窗副本读回 读取补问同窗副本(稳定编码 原接收消息) const=0;
     virtual 新主动登记同窗读回 读取主动登记同窗(稳定编码 自我, 稳定编码 服务对象, 稳定编码 登记状态) const=0;
-    virtual 新方法建立结果 登记确认名称方向方法() noexcept=0;
+    virtual 新方法建立结果 登记询问学习方法() noexcept=0;
     virtual 新方向比较读回 读取方向比较(const 新学习来源&) const=0;
     virtual 新方法建立结果 确保方法登记(const 新方法知识建立请求&) noexcept=0;
     // 独立键 builtin.demand.info.ask.v1；与 确保方法登记(field.ask) 并存，非别名。

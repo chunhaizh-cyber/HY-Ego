@@ -18,7 +18,7 @@ inline constexpr std::string_view 新本能函数登记名_按归类材料挂接
 inline constexpr std::string_view 新本能函数登记名_语言片段分词 = "builtin.language.segment.v1";
 inline constexpr std::string_view 新本能函数登记名_未登记片段建立或取得词条 = "builtin.language.word.admit.v1";
 inline constexpr std::string_view 新本能函数登记名_查词典 = "builtin.dictionary.lookup.v1";
-inline constexpr std::string_view 新本能函数登记名_确认名称方向 = "builtin.name.direction.confirm.v1";
+inline constexpr std::string_view 新本能函数登记名_询问学习 = "builtin.learning.ask.v1";
 inline constexpr std::string_view 新本能函数登记名_询问指定需求字段 = "builtin.demand.field.ask.v1";
 inline constexpr std::string_view 新本能函数登记名_向交互窗口表达 = "builtin.expression.window.send.v1";
 // 独立候选：关系概念+表达知识驱动的需求信息询问（t234u）；与 field.ask.v1 并存，非别名。

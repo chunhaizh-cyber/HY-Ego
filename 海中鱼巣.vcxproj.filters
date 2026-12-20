@@ -641,7 +641,13 @@
     <ClInclude Include="海中鱼巣\领域\新_本能函数集.h">
       <Filter>头文件</Filter>
     </ClInclude>
-    <ClCompile Include="海中鱼巣\领域\本能.确认名称方向.cpp">
+    <ClInclude Include="海中鱼巣\领域\询问学习.决策.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
+    <ClCompile Include="海中鱼巣\领域\本能.询问学习.cpp">
+      <Filter>源文件</Filter>
+    </ClCompile>
+    <ClCompile Include="海中鱼巣\领域\询问学习.决策.cpp">
       <Filter>源文件</Filter>
     </ClCompile>
     <ClCompile Include="海中鱼巣\领域\新_本能函数集.cpp">

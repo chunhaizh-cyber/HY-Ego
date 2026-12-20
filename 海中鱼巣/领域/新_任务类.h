@@ -450,7 +450,7 @@ struct 新任务结果获取方案 final {
     // CONV-INSTINCT 6.3：先天被动结果。非空时目标组为空，结果由需求owner复核该需求目标得到。
     std::optional<稳定编码> 被动达成需求节点;
     std::vector<新方法初始场景事实限定> 必需场景事实组;
-    // 5260 §6.2 仅限确认名称方向的询问分支。D 定位正式登记，E 要在动作后独读。
+    // 5260 §6.2 仅限询问学习的发问分支。D 与问题共同定位登记，E 要在动作后独读。
     std::optional<稳定编码> 方向询问需求节点;
     static 新任务结果获取方案 方向询问(稳定编码 D);
     bool 无特征预计() const noexcept {
@@ -2343,6 +2343,8 @@ public:
 private:
     friend class 新_需求类;
     friend class 新_任务工作线程类;
+    新任务治理执行方向核验结果 核验方向询问许可(const std::shared_ptr<const 新学习查找回执>&,
+        const 新任务本能采用材料&) const noexcept;
     新任务治理条件筹办结果 筹办方向询问(const std::shared_ptr<const 新学习查找回执>&,
         const 新任务方法执行组织&,新任务方法选择结果&) const noexcept;
     新任务治理条件筹办结果 筹办任务条件和参数内部(稳定编码,
@@ -2429,10 +2431,11 @@ private:
         const std::shared_ptr<新方法内容核验上下文>&,std::vector<基础联合节点快照>&) const;
     新任务需求准备保护批 读取任务需求准备保护批(稳定编码,
         const std::shared_ptr<新方法内容核验上下文>& = {},
-        std::optional<稳定编码> 本次需求D = std::nullopt) const;
+        std::optional<稳定编码> 本次需求D = std::nullopt, std::optional<稳定编码> 询问结果X={}) const;
     bool 核同任务需求准备保护批(const 新任务需求准备保护批&) const;
     新冲突需求查找结果 查找冲突需求已加锁(稳定编码,
-        const std::vector<新任务预计变化阶段>&,const 新任务需求准备保护批&,const 新任务本次场景核验批&) const noexcept;
+        const std::vector<新任务预计变化阶段>&,const 新任务需求准备保护批&,const 新任务本次场景核验批&,
+        const 新任务结果获取方案* 询问方案=nullptr) const noexcept;
     新任务执行前目标收束结果 收束执行前已满足目标内部(
         稳定编码, const 新任务本次场景核验批&, bool* 需要重读 = nullptr) noexcept;
     新任务复合分解状态 核验已满足内容目标静态来源(

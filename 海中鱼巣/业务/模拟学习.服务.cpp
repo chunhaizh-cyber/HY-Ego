@@ -321,7 +321,7 @@ void 模拟学习服务::配置词典学习(std::shared_ptr<词典本能运行�
         if (!方法->本能函数登记名 || 方法->本能函数登记名->empty())
             throw 新学习运行异常(方法节点, 原因::结构不一致,"structure inconsistent at line 152");
         if (请求.方向定向输入) {
-            if (*方法->本能函数登记名!=新本能函数登记名_确认名称方向)
+            if (*方法->本能函数登记名!=新本能函数登记名_询问学习)
                 throw 新学习运行异常(方法节点,原因::输入不合法);
             if (!来源身份_ || !存在概念_ || !动作定义_ || !动态定义_ || !动态概念_)
                 throw std::logic_error("direction simulation dependencies unavailable");

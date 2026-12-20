@@ -242,9 +242,9 @@ public:
     static std::optional<std::uint32_t> 补全指定需求必要字段(const 新部分服务要求目标&) noexcept;
     static 新本能函数本次条件结果对 获取服务对象新需求(
         const 方法参数场景&) noexcept;
-    static 新本能函数本次条件结果对 确认名称方向(const 方法参数场景&) noexcept;
-    static 新方法知识建立请求 确认名称方向声明(稳定编码 范围, 稳定编码 方向类型, const 新字段询问登记配置&);
-    static bool 核同确认名称方向声明(const 新方法信息&, const 新方法知识建立请求&);
+    static 新本能函数本次条件结果对 询问学习(const 方法参数场景&) noexcept;
+    static 新方法知识建立请求 询问学习声明(稳定编码 范围, 稳定编码 所求类型, const 新字段询问登记配置&);
+    static bool 核同询问学习声明(const 新方法信息&, const 新方法知识建立请求&);
     static 新本能函数本次条件结果对 询问指定需求字段(const 方法参数场景&) noexcept;
     static 新本能函数本次条件结果对 向交互窗口表达(const 方法参数场景&) noexcept;
     // t234u：关系概念驱动的「询问需求信息」；与询问指定需求字段并存候选。
