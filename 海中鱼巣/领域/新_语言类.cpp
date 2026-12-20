@@ -1,5 +1,6 @@
 #include "新_语言类.h"
 #include "语言.方向称名.h"
+#include "语言.方向答语.h"
 #include "概念_二次特征类.h"
 #include "../核心/日志系统.h"
 #include "单位节点类.h"
@@ -8480,6 +8481,8 @@ bool 答复所求投影一致(组织读取现场& 读,稳定编码 E,std::span<c
     const auto 对应=std::ranges::find(单选,*选中项,&新正式提问单选项::节点);
     if (对应==单选.end()) return false;
     const auto 表达=读字段表达需求(读,E);
+    if (std::holds_alternative<正式表达名称方向>(表达.表达对象))
+        return 方向答网核同(表达,原问,对应->绑定,答网);
     const auto* 字段=std::get_if<正式表达信息字段>(&表达.表达对象);
     const auto& 项=取原问根(答网);
     const auto* 陈述=std::get_if<新静态含义单元>(&项.内容);
@@ -8932,9 +8935,50 @@ std::optional<新提问回答> 新_语言类::读取提问回答(稳定编码 Q)
     return 读字段答复(读,定位->first,定位->second);
 }
 
+std::optional<新提问回答> 新_语言类::读取名称方向回答(稳定编码 E) const {
+    std::lock_guard 锁(新语言互斥);
+    if (!有效(E) || !有效(组键(组织键::登记根))) return {};
+    组织读取现场 读;
+    const auto 登记=读.字段(组键(组织键::登记根),组织键::字段表达需求登记);
+    const auto n=std::ranges::count(登记,基础字段内容{E});
+    if (!n) return {};
+    组织要求(n==1);
+    if (!核名称方向表达定义(读字段表达需求(读,E))) return {};
+    const auto 答案=读.字段(E,组织键::答案);
+    if (答案.empty()) return {};
+    组织要求(答案.size()==1);
+    return 读字段答复(读,E,std::get<稳定编码>(答案.front()));
+}
+
+基础节点组追加状态 新_语言类::关联名称方向回答(稳定编码 E,稳定编码 发送,稳定编码 接收,
+    const 基础只读预期& 来源保护,std::stop_token 停止) {
+    using S=基础节点组追加状态;
+    if (!有效(E) || !有效(发送) || !有效(接收) || 发送==接收
+        || 来源保护.节点组.empty() || 来源保护.字段集合组.empty()) return S::入口拒绝;
+    const auto e=读取正式表达需求(E);
+    if (!e || !核名称方向表达定义(*e)) return S::入口拒绝;
+    if (停止.stop_requested()) return S::预期不符;
+    if (const auto 已存=读取名称方向回答(E))
+        return 已存->发送消息==发送 && 已存->接收消息==接收
+            ? 全局基础数据集.核验只读预期(来源保护) : S::入口拒绝;
+    const auto 依赖=[&]{
+        std::lock_guard 锁(新语言互斥);
+        if (!接收正式语言依赖_) throw std::logic_error("direction answer providers unavailable");
+        return *接收正式语言依赖_;
+    }();
+    return 核取方向回答(依赖,*e,E,发送,接收,来源保护,停止);
+}
+
 基础节点组追加状态 新_语言类::保存提问回答(稳定编码 E,稳定编码 发送,稳定编码 接收,
     const 新语言含义网& 网,std::span<const 基础联合节点快照> 匹配保护,const 基础只读预期& 来源保护,
     std::optional<稳定编码> 选中项) {
+    return 保存已核提问回答(E,发送,接收,网,匹配保护,来源保护,选中项,nullptr,{},{});
+}
+
+基础节点组追加状态 新_语言类::保存已核提问回答(稳定编码 E,稳定编码 发送,稳定编码 接收,
+    const 新语言含义网& 网,std::span<const 基础联合节点快照> 匹配保护,const 基础只读预期& 来源保护,
+    std::optional<稳定编码> 选中项,const 正式表达需求* 方向定义,std::stop_token 停止,
+    std::initializer_list<const 基础只读预期*> 依据) {
     using S=基础节点组追加状态;
     if (!有效(E) || !有效(发送) || !有效(接收) || 发送==接收
         || 网.身份 || !网.所属语言场景 || 匹配保护.empty()) return S::入口拒绝;
@@ -8974,6 +9018,14 @@ std::optional<新提问回答> 新_语言类::读取提问回答(稳定编码 Q)
     const auto 已发定义=读取正式表达需求(E);
     if (!已发定义) return S::预期不符;
     if (已发定义->表达用途!=新表达用途::疑问) return S::入口拒绝;
+    const auto* 方向=std::get_if<正式表达名称方向>(&已发定义->表达对象);
+    if (方向 && !方向定义) return S::入口拒绝;
+    if (方向定义) {
+        if (!方向 || *方向定义!=*已发定义) return S::预期不符;
+        if (!选中项 || 答.消息.回应消息节点!=输出->消息节点
+            || 方向->内部场景!=问.内部交互场景) return S::入口拒绝;
+        for (const auto* p:依据) 合入指代只读字段(只读保护,*p);
+    }
     const auto* 字段=std::get_if<正式表达信息字段>(&已发定义->表达对象);
     const auto* 开放=std::get_if<正式表达服务需求内容>(&已发定义->表达对象);
     if (开放 && 开放->内部场景!=问.内部交互场景) return S::入口拒绝;
@@ -9012,7 +9064,8 @@ std::optional<新提问回答> 新_语言类::读取提问回答(稳定编码 Q)
         核验含义网结构(原问);
         const auto 单选=读原问单选(读,E,原网,原问);
         if (!答复所求投影一致(读,E,单选,选中项,原问,网)) return S::入口拒绝;
-        if (需求陈述) {
+        if (std::holds_alternative<正式表达名称方向>(表达.表达对象)!=(方向!=nullptr)) return S::预期不符;
+        if (需求陈述 || 方向) {
             if (表达!=*已发定义) return S::预期不符;
             for (const auto& 项:登记) {
                 const auto 其他=std::get<稳定编码>(项);
@@ -9039,7 +9092,7 @@ std::optional<新提问回答> 新_语言类::读取提问回答(稳定编码 Q)
             return 全局基础数据集.核验只读预期(只读保护);
         }
         // 合流至同一读取现场，每个稳定编码只生成一份联合预期。
-        if (!需求陈述) for (const auto& 快照 : 匹配保护)
+        if (!需求陈述 && !方向) for (const auto& 快照 : 匹配保护)
             if (!同采用联合(读.读(快照.结构.节点.编码),快照)) return S::预期不符;
         组织写入现场 写;
         const auto A=写.节点(0,0);
@@ -9050,10 +9103,11 @@ std::optional<新提问回答> 新_语言类::读取提问回答(稳定编码 Q)
         写.请求.追加字段组.push_back({E,组键(组织键::答案),基础组内节点引用{A}});
         写.保护(读);
         写.请求.只读预期=std::move(只读保护);
+        if (停止.stop_requested()) return S::预期不符;
         const auto 发表=全局基础数据集.原子追加节点组(写.请求);
         if (发表.状态!=S::已完成) return 发表.状态;
     }
-    if (!开放) 发出问题答案就绪通知({&Q,1});
+    if (!开放 && !方向) 发出问题答案就绪通知({&Q,1});
     return S::已完成;
 }
 
