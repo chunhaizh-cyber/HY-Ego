@@ -34,6 +34,7 @@ public:
     新补问同窗副本读回 读取补问同窗副本(稳定编码 原接收消息) const override;
     新主动登记同窗读回 读取主动登记同窗(稳定编码 自我, 稳定编码 服务对象, 稳定编码 登记状态) const override;
     新方法建立结果 登记确认名称方向方法() noexcept override;
+    新方向比较读回 读取方向比较(const 新学习来源&) const override;
     新方法建立结果 确保方法登记(const 新方法知识建立请求&) noexcept override;
     新方法建立结果 确保需求信息询问方法登记(const 新方法知识建立请求&) noexcept override;
     新方法建立结果 确保窗口表达方法登记(const 新方法知识建立请求&) noexcept override;

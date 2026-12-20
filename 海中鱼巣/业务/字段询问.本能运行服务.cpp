@@ -1,4 +1,7 @@
 #include "字段询问.本能运行服务.h"
+#include "../领域/学习.未决记录.h"
+#include "../领域/语言.方向称名.h"
+#include "../领域/语言含义图.数据.h"
 #include "../线程/新_任务管理线程类.h"
 #include "字段询问.语言服务.h"
 #include "正式表达需求.h"
@@ -216,6 +219,60 @@ bool 核同同窗关注读据(const 基础只读预期& 读据) {
     return true;
 }
 
+}
+
+新方向比较读回 字段询问本能运行服务::读取方向比较(const 新学习来源& s) const {
+    using S=新方向取材状态;
+    using R=新接收指代调用状态;
+    using U=新语言含义采用状态;
+    using B=新补问同窗副本状态;
+    实现::租约 租用(*实现_,true);
+    if (!租用.已取得) return {};
+    const auto 有据=[&](稳定编码 id) {
+        return 有效(id) && std::ranges::find(s.查验依据,id)!=s.查验依据.end();
+    };
+    if (!s.方向 || !有据(s.阶段) || !有效(s.原消息)) return {S::来源不符};
+    const auto& 语言=实现_->语言owner;
+    const auto 角色=语言.读取正式消息角色(s.原消息,新外设消息方向::接收);
+    if (角色.状态==R::资源失败) return {S::资源失败};
+    if (角色.状态==R::前提已变化 || 角色.状态==R::引用失效) return {S::需重读};
+    if (角色.状态==R::未找到 || 角色.状态==R::材料未就绪) return {S::来源不符};
+    要求(角色.状态==R::已完成 && 角色.信息.has_value(),"direction learning roles unavailable");
+    const auto& r=*角色.信息;
+    if (!r.事实 || !有据(*r.事实) || r.说话者!=s.说话者 || r.受话者!=s.受话者
+        || r.消息.消息节点!=s.原消息 || r.消息.窗口节点!=s.原窗) return {S::来源不符};
+    const auto& 文=r.消息.UTF8正文;
+    要求(新_语言类::严格UTF8字节串有效(文),"direction learning input not UTF-8");
+    const auto 长=std::ranges::count_if(文,[](unsigned char c){return (c&0xc0)!=0x80;});
+    const 新接收认知来源键 键{s.原消息,0,static_cast<std::uint64_t>(长),{}};
+    auto u=语言.读取正式接收统一含义(键);
+    if (u.状态==U::资源失败) return {S::资源失败};
+    if (u.状态==U::前提已变化) return {S::需重读};
+    if (u.状态!=U::已采用 || !u.信息) return {S::来源不符};
+    const auto& 原=*u.信息;
+    const auto 端=解码方向称名(原);
+    if (!端 || !有据(端->模式) || 原.节点!=s.阶段 || 原.网.身份!=s.阶段 || 原.来源!=键
+        || 原.原文材料!=s.材料 || 原.语言!=s.方向->语言 || 原.说话者!=s.说话者 || 原.受话者!=s.受话者
+        || 端->名称.节点!=s.方向->词条 || 端->比较.节点!=s.方向->比较概念
+        || std::uint64_t(端->范围[0].起始)!=s.起始标量
+        || std::uint64_t(端->范围[0].起始+端->范围[0].长度)!=s.结束标量) return {S::来源不符};
+    if (!端->例证) return {S::无例证};
+    const auto& 例=*端->例证;
+    auto 窗=读取已租用同窗副本(s.原消息,*r.事实);
+    if (窗.状态==B::未装配) return {};
+    if (窗.状态==B::前提已变化) return {S::需重读};
+    if (窗.状态!=B::已读取) return {S::待原窗};
+    if (窗.本窗对端!=s.说话者 || 窗.自我!=s.受话者 || 窗.外部窗口!=s.原窗
+        || 窗.临时场景!=r.内部交互场景) return {S::来源不符};
+    const auto 比=实现_->特征.按概念比较特征值(例.类型,例.值[0],例.值[1]);
+    if (比.状态==新特征比较状态::资源失败) return {S::资源失败};
+    if (比.状态==新特征比较状态::前提已变化) return {S::需重读};
+    要求(比.状态==新特征比较状态::已完成 && 比.材料==新特征比较材料::双准确值
+        && 比.数值类型==新特征比较数值类型::有向差值 && 比.比较值.has_value(),
+        "verified direction example no longer comparable");
+    const auto 差=*比.比较值;
+    return {S::已读取,s.原消息,s.阶段,例.主体[0],例.主体[1],例.类型,例.单位,
+        例.值[0],例.值[1],(差>0)-(差<0),std::move(窗),std::move(u.完整保护)};
 }
 
 新补问同窗副本读回 字段询问本能运行服务::读取补问同窗副本(稳定编码 原接收消息) const {

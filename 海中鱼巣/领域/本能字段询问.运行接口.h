@@ -163,6 +163,15 @@ struct 新主动双栏交付读回 final {
     std::vector<基础联合节点快照> 完整保护;
     基础只读预期 只读保护;
 };
+struct 新学习来源;
+enum class 新方向取材状态 { 未装配, 无例证, 待原窗, 已读取, 需重读, 来源不符, 资源失败 };
+struct 新方向比较读回 final {
+    新方向取材状态 状态=新方向取材状态::未装配;
+    稳定编码 消息{}, 含义{}, 左方{}, 参照{}, 类型{}, 单位{};
+    std::int64_t 左值{}, 参照值{}, 比较符号{};
+    新补问同窗副本读回 同窗;
+    std::vector<基础联合节点快照> 含义保护;
+};
 class 新字段询问登记端口 {
 public:
     virtual ~新字段询问登记端口()=default;
@@ -170,6 +179,7 @@ public:
     virtual 新补问同窗副本读回 读取补问同窗副本(稳定编码 原接收消息) const=0;
     virtual 新主动登记同窗读回 读取主动登记同窗(稳定编码 自我, 稳定编码 服务对象, 稳定编码 登记状态) const=0;
     virtual 新方法建立结果 登记确认名称方向方法() noexcept=0;
+    virtual 新方向比较读回 读取方向比较(const 新学习来源&) const=0;
     virtual 新方法建立结果 确保方法登记(const 新方法知识建立请求&) noexcept=0;
     // 独立键 builtin.demand.info.ask.v1；与 确保方法登记(field.ask) 并存，非别名。
     virtual 新方法建立结果 确保需求信息询问方法登记(const 新方法知识建立请求&) noexcept=0;
