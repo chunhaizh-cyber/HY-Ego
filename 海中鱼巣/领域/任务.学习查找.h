@@ -1,6 +1,7 @@
 #pragma once
 #include "新_任务类.h"
 #include "任务.学习来源.h"
+#include "字段询问.数据.h"
 #include <atomic>
 #include <array>
 
@@ -99,6 +100,8 @@ public:
     bool 核同方向组织(const 新任务方法执行组织&) const noexcept;
     bool 核同方向筹办(const 新任务方法执行组织&,const 新任务治理条件筹办结果&,
         const 新任务方法选择结果&) const noexcept;
+    std::optional<正式表达需求> 拟定方向询问(const 新任务方法执行组织&,
+        const 新任务治理条件筹办结果&,const 新任务方法选择结果&) const;
     新方向比较读回 复查方向比较() const;
     bool 核同方向等待(const 新学习查找定位&) const noexcept;
 };

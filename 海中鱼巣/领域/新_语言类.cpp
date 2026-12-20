@@ -7481,6 +7481,10 @@ auto 组织记录字段(新语言词条准入定义& v) { return std::tie(v.有�
 
 
 auto 组织记录字段(正式内容引用定位& v) { return std::tie(v.信息节点,v.正式内容路径); }
+auto 组织记录字段(正式表达名称方向& v) {
+    return std::tie(v.原任务,v.名称关系,v.方向特征,v.词条,v.比较概念,v.原消息,v.采用含义,
+        v.内部场景,v.左方,v.参照,v.比较类型,v.单位,v.方向类型);
+}
 auto 组织记录字段(正式表达服务需求内容& v) {
     return std::tie(v.原任务,v.服务对象,v.内部场景,v.登记来源,v.需求范围概念);
 }
@@ -7529,7 +7533,8 @@ struct 组织写入现场 {
             // 退役的内部告知记录永不映射到新的外部陈述。
             if constexpr(std::is_same_v<T,decltype(正式表达需求::表达对象)>) {
                 static_assert(std::is_same_v<std::variant_alternative_t<4,T>,正式表达外部服务结果>);
-                if(编码==4) 编码=5;
+                static_assert(std::is_same_v<std::variant_alternative_t<5,T>,正式表达名称方向>);
+                if(编码>=4) ++编码;
             } else if constexpr(std::is_same_v<T,decltype(新含义内容项::内容)>) {
                 static_assert(std::is_same_v<std::variant_alternative_t<10,T>,新当前无法履行服务>);
                 if(编码==10) 编码=11;
@@ -7635,8 +7640,8 @@ template<class T> T 组织读值(组织读取现场& r,稳定编码 id,std::set<
         auto index=r.整数(id,组织键::值);
         组织要求(index>=0);
         if constexpr(std::is_same_v<T,decltype(正式表达需求::表达对象)>) {
-            组织要求(index!=4);
-            if(index==5) index=4;
+            组织要求(index!=4 && index<=6);
+            if(index>4) --index;
         } else if constexpr(std::is_same_v<T,decltype(新含义内容项::内容)>) {
             组织要求(index!=10);
             if(index==11) index=10;
@@ -8026,6 +8031,8 @@ bool 是字段表达需求定义(const 正式表达需求& 值) {
     const auto 是有效指称=[](const 新绑定指称& 指称) {
         return 指称.类别==新指称类别::存在 && 有效(指称.节点);
     };
+    if (std::holds_alternative<正式表达名称方向>(值.表达对象))
+        return 新_语言类::核名称方向表达定义(值);
     if (const auto* x=std::get_if<正式表达外部服务结果>(&值.表达对象))
         return 值.表达用途==新表达用途::陈述 && 有效(x->原需求) && 有效(x->服务任务)
             && 有效(x->原消息) && 有效(x->采用含义) && 有效(x->候选材料) && x->原工作号
@@ -8068,6 +8075,19 @@ bool 是字段表达需求定义(const 正式表达需求& 值) {
 }
 
 namespace {
+std::optional<稳定编码> 查方向表达登记(组织读取现场& 读,稳定编码 D,
+    std::span<const 基础字段内容> 登记) {
+    std::optional<稳定编码> 已有;
+    for (const auto& f:读.读(D).入向字段组) {
+        if (f.字段节点!=组键(组织键::来源)) continue;
+        const auto n=std::ranges::count(登记,基础字段内容{f.所属节点});
+        if (!n) continue;
+        组织要求(n==1 && !已有);
+        已有=f.所属节点;
+    }
+    return 已有;
+}
+
 std::optional<稳定编码> 查原服务反馈(组织读取现场& 读,稳定编码 T,稳定编码 S,稳定编码 D) {
     const auto 登记=读.字段(组键(组织键::登记根),组织键::字段表达需求登记);
     std::optional<稳定编码> 已有;
@@ -8113,7 +8133,9 @@ std::optional<稳定编码> 查服务需求表达(组织读取现场& 读,稳定
         std::optional<稳定编码> 已有;
         const auto 补问=*定义.来源关联.触发需求节点;
         const auto 登记=现场.字段(登记根,组织键::字段表达需求登记);
-        if (const auto* d=std::get_if<正式表达服务需求内容>(&定义.表达对象))
+        if (std::holds_alternative<正式表达名称方向>(定义.表达对象))
+            已有=查方向表达登记(现场,补问,登记);
+        else if (const auto* d=std::get_if<正式表达服务需求内容>(&定义.表达对象))
             已有=查服务需求表达(现场,d->原任务,补问,d->服务对象);
         else if (const auto* 反馈=std::get_if<正式表达外部服务结果>(&定义.表达对象))
             已有=查原服务反馈(现场,反馈->服务任务,补问,反馈->原需求);
@@ -8161,6 +8183,43 @@ std::optional<稳定编码> 查服务需求表达(组织读取现场& 读,稳定
     const auto* f=std::get_if<正式表达信息字段>(&定义.表达对象);
     if (!f || f->角色!=正式表达字段角色::载荷栏) return {};
     return 发表正式表达(定义,保护,预期);
+}
+
+bool 新_语言类::核名称方向表达定义(const 正式表达需求& e) noexcept {
+    const auto* x=std::get_if<正式表达名称方向>(&e.表达对象);
+    const auto& p=e.成文参数;
+    const auto& s=e.来源关联;
+    if (!x || e.表达用途!=新表达用途::疑问 || !s.触发需求节点 || !s.触发方法节点 || s.动作来源
+        || e.说话者.类别!=新指称类别::存在 || e.受话者.类别!=新指称类别::存在
+        || e.说话者.节点==e.受话者.节点 || x->名称关系==x->方向特征
+        || x->词条==x->比较概念 || x->原消息==x->采用含义 || x->原任务==*s.触发需求节点)
+        return false;
+    for (const auto id : {*s.触发需求节点,*s.触发方法节点,e.说话者.节点,e.受话者.节点,
+            p.语言节点,p.交互窗口,p.交互作用域,x->原任务,x->名称关系,x->方向特征,x->词条,
+            x->比较概念,x->原消息,x->采用含义,x->内部场景,x->左方,x->参照,x->比较类型,x->单位,x->方向类型})
+        if (!有效(id)) return false;
+    return true;
+}
+
+std::optional<稳定编码> 新_语言类::查询名称方向询问(稳定编码 D) const {
+    std::lock_guard 锁(新语言互斥);
+    if (!有效(D) || !有效(组键(组织键::登记根))) return {};
+    组织读取现场 读;
+    const auto id=查方向表达登记(读,D,读.字段(组键(组织键::登记根),组织键::字段表达需求登记));
+    if (id) {
+        const auto e=读字段表达需求(读,*id);
+        组织要求(e.来源关联.触发需求节点==D && std::holds_alternative<正式表达名称方向>(e.表达对象));
+    }
+    return id;
+}
+
+新字段表达需求发布结果 新_语言类::建立或取得名称方向询问(const 正式表达需求& e,
+    std::span<const 基础联合节点快照> 保护,const 基础只读预期& 预期) {
+    if (!核名称方向表达定义(e) || 预期.字段集合组.empty()) return {};
+    const auto& x=std::get<正式表达名称方向>(e.表达对象);
+    for (const auto id : {*e.来源关联.触发需求节点,x.原任务,x.名称关系,x.方向特征,x.采用含义})
+        if (!std::ranges::any_of(保护,[&](const auto& n){return n.结构.节点.编码==id;})) return {};
+    return 发表正式表达(e,保护,预期);
 }
 
 std::optional<稳定编码> 新_语言类::查询服务反馈(稳定编码 T,稳定编码 P,稳定编码 D) const {
