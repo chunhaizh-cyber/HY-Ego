@@ -84,7 +84,8 @@ bool 核仅条件调用(const 新本能函数本次条件结果对& a,const 新�
     if (基线.状态==B::前提已变化 || 基线.状态==B::方法不存在) return 重取;
     if (基线.状态!=B::已读取 || 基线.方法组.size()!=1)
         throw std::logic_error("direction method closure unavailable");
-    if (基线.方法组.front()!=r.闭包.front() || m!=基线.方法组.front()) return 重取;
+    const auto* 原方法=r.条件方法();
+    if (!原方法 || 基线.方法组.front()!=*原方法 || m!=基线.方法组.front()) return 重取;
     const auto 身份=存在.读取存在身份保护(自我);
     if (身份.状态==基础结构操作状态::资源失败) throw std::bad_alloc{};
     if (身份.前提已变化 || !身份.信息) return 重取;

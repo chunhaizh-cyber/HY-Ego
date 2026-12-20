@@ -101,10 +101,11 @@ public:
     std::vector<新方法信息> 闭包;
     新任务治理方法召回结果 召回;
     std::optional<新学习条件读据> 条件;
-    std::optional<新任务治理执行方向核验结果> 执行方向;
+    const 新方法信息* 条件方法() const noexcept;
     std::shared_ptr<const 新名称方向答据> 本问答据;
     bool 核同方向取材() const noexcept;
     bool 可学方向询问() const noexcept;
+    bool 同一询问来源(const 新学习查找回执&) const;
     bool 可建方向询问组织() const noexcept;
     bool 核同方向组织(const 新任务方法执行组织&) const noexcept;
     bool 核同方向筹办(const 新任务方法执行组织&,const 新任务治理条件筹办结果&,

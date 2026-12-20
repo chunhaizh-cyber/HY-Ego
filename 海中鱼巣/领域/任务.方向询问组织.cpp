@@ -42,6 +42,10 @@ bool 同一声明(新方法信息 a,新方法信息 b) {
 }
 }
 
+bool 新学习查找回执::同一询问来源(const 新学习查找回执& 后) const {
+    return 可建方向询问组织() && 同一询问(*this,后);
+}
+
 bool 新学习查找回执::可建方向询问组织() const noexcept {
     if (!核同方向取材() || 定位.查无子任务与执行 || !条件->比较->同窗.关注版本
         || !条件->询问准备->组织来源 || 条件->配对.size()!=1) return false;
@@ -52,11 +56,14 @@ bool 新学习查找回执::可建方向询问组织() const noexcept {
 
 bool 新学习查找回执::核同方向组织(const 新任务方法执行组织& o) const noexcept {
     if (!可建方向询问组织() || !o.节点.值 || o.任务节点!=定位.来源.T
-        || o.任务虚拟存在节点!=定位.来源.Vt || o.根方法作用域节点组.size()!=1
-        || o.方法作用域组.size()!=1) return false;
-    const auto& 域=o.方法作用域组.front();
-    const auto& m=闭包.front();
-    if (域.节点!=o.根方法作用域节点组.front() || 域.来源方法节点!=m.节点
+        || o.任务虚拟存在节点!=定位.来源.Vt) return false;
+    const auto& m=*条件方法();
+    const auto 根=std::ranges::find_if(o.方法作用域组,[&](const auto& 项){
+        return 项.来源方法节点==m.节点 && std::ranges::find(o.根方法作用域节点组,项.节点)!=o.根方法作用域节点组.end();
+    });
+    if (根==o.方法作用域组.end()) return false;
+    const auto& 域=*根;
+    if (域.来源方法节点!=m.节点
         || 域.来源方法虚拟存在节点!=m.方法虚拟存在节点 || 域.作用域!=m.作用域
         || 域.实现方式!=m.实现方式 || 域.来源执行分支组!=m.执行分支组
         || 域.参数要求组.size()!=m.参数规格组.size() || 域.配对要求组.size()!=1) return false;
@@ -69,10 +76,9 @@ bool 新学习查找回执::核同方向组织(const 新任务方法执行组织
         && q.线性关系组==a.线性关系组 && q.来源执行分支节点组==a.来源执行分支节点组;
 }
 
-std::shared_ptr<const 新学习查找回执> 新_任务类::检查方向询问组织(
+std::shared_ptr<const 新学习查找回执> 新_任务类::读取方向询问票据(
     std::uint64_t n,const 新学习查找定位& p,const 新方向组织票& 票,
-    std::optional<新任务执行组织结果>& 交付,std::stop_token 停) noexcept try {
-    交付.reset();
+    std::stop_token 停) noexcept try {
     auto r=std::shared_ptr<R>(new R);
     r->工作号=n;
     r->定位=p;
@@ -83,58 +89,46 @@ std::shared_ptr<const 新学习查找回执> 新_任务类::检查方向询问�
             || 原->工作号!=p.原查找号 || 原->判断!=新学习查找判断::已发表
             || 原->状态!=S::已读取 || 原->定位.来源!=p.来源 || !原->依据 || !原->依据->资格.信息
             || !原->依据->资格.信息->需求.方向 || 原->召回.候选材料节点!=p.当前材料
-            || 原->闭包.size()!=1) throw S::输入不合法;
+            || 原->闭包.empty()) throw S::输入不合法;
         取学习查找材料(*r,停);
         r->状态=S::已读取;
-        if (!r->可建方向询问组织()) return r;
-        if (原->当前!=r->当前 || 原->依据->资格.信息->需求.方向!=r->依据->资格.信息->需求.方向
-            || !同一声明(原->闭包.front(),r->闭包.front())) throw S::需重读;
+        if (r->判断!=新学习查找判断::条件已核 || !r->条件) return r;
+        if (原->当前!=r->当前 || 原->依据->资格.信息->需求.方向!=r->依据->资格.信息->需求.方向)
+            throw S::需重读;
+        for (const auto& m:原->闭包) {
+            const auto i=std::ranges::find(r->闭包,m.节点,&新方法信息::节点);
+            if (i==r->闭包.end() || (m.节点==r->条件->方法 ? !同一声明(m,*i) : m!=*i)) throw S::需重读;
+        }
         const auto 核=采用学习查找回执(n,*r,停);
         if (核.状态!=S::已读取) throw 核.状态;
         if (停.stop_requested()) throw S::已停止;
         if (票.已用.test_and_set()) throw S::需重读;
-        auto 建=实施任务方法执行组织(p.来源.T,{r->条件->方法},false,r.get(),停);
-        if (停.stop_requested()) throw S::已停止;
-        if (建.状态==O::已有组织不同) throw S::关联不符;
-        if (建.状态!=O::已建立 && 建.状态!=O::精确重复) throw S::需重读;
-        if (!建.组织) throw S::结构不一致;
-
-        // O 向方法和 T/Vt 追加引用，旧保护不再可用。仍使用原检查工作身份。
-        auto 后=读取学习查找材料(n,p,停);
-        if (!后 || 后->状态!=S::已读取) return 后;
-        if (!同一询问(*r,*后)) throw S::需重读;
-        const auto 读=读取任务方法执行组织(p.来源.T);
-        if (读.状态!=O::已读取 || 读.组织!=建.组织) throw S::需重读;
-        if (!后->核同方向组织(*读.组织)) throw S::关联不符;
-        if (停.stop_requested()) throw S::已停止;
-        交付=std::move(建);
-        return 后;
     } catch (S s) { r->状态=s; }
     return r;
 } catch (const std::bad_alloc&) { return {}; }
 catch (...) { 工程异常终止(HY_EGO_WIDEN(__FILE__),__LINE__,L"方向询问组织",L"检查询问执行组织时发生异常"); }
-新任务治理条件筹办结果 新_任务类::筹办方向询问(const std::shared_ptr<const R>& r,
-    const 新任务方法执行组织& o,新任务方法选择结果& 选择) const noexcept {
-    if (!r || !r->核同方向组织(o)) return {};
-    return 筹办任务条件和参数内部(o.任务节点,r,&选择);
-}
-
 bool 新学习查找回执::核同方向筹办(const 新任务方法执行组织& o,
     const 新任务治理条件筹办结果& b,const 新任务方法选择结果& s) const noexcept {
     if (!核同方向组织(o) || s.任务节点!=o.任务节点 || b.任务节点!=o.任务节点
         || s.状态!=新任务方法选择状态::已选定 || s.保证满足目标 || !s.本能采用
         || b.状态!=新任务治理条件筹办状态::已完成 || !b.候选已完整核验
-        || b.候选材料节点!=定位.当前材料 || b.方法选择状态!=s.状态 || b.方法筹办组.size()!=1) return false;
+        || b.候选材料节点!=定位.当前材料 || b.方法选择状态!=s.状态) return false;
     const auto& p=*条件->询问准备;
     const auto& a=*s.本能采用;
-    const auto& m=b.方法筹办组.front();
-    const auto& 域=o.方法作用域组.front();
+    const auto 项=std::ranges::find_if(b.方法筹办组,[&](const auto& i){return i.方法节点==条件->方法;});
+    if (项==b.方法筹办组.end()) return false;
+    const auto& m=*项;
+    const auto 根=std::ranges::find_if(o.方法作用域组,[&](const auto& i){return i.节点==m.方法作用域节点;});
+    if (根==o.方法作用域组.end() || 根->来源方法节点!=条件->方法
+        || std::ranges::find(o.根方法作用域节点组,根->节点)==o.根方法作用域节点组.end()
+        || 根->配对要求组.size()!=1) return false;
+    const auto& 域=*根;
     const auto& 需=域.配对要求组.front();
     if (a.定位!=新任务本能采用定位{o.节点,域.节点,需.节点}
         || a.来源方法节点!=条件->方法 || a.执行分支节点!=p.分支
         || a.来源配对节点!=需.来源配对节点 || a.来源条件节点!=需.来源条件节点
         || a.来源结果节点!=需.来源结果节点 || a.原始条件!=需.条件 || a.结果!=需.结果
-        || a.来源执行分支节点组!=需.来源执行分支节点组 || a.参数要求组!=闭包.front().参数规格组
+        || a.来源执行分支节点组!=需.来源执行分支节点组 || a.参数要求组!=条件方法()->参数规格组
         || s.方法节点!=a.来源方法节点 || s.执行分支节点!=p.分支 || s.配对节点!=a.来源配对节点
         || s.条件节点!=a.来源条件节点 || s.结果节点!=a.来源结果节点
         || m.状态!=新任务候选方法筹办状态::条件具备 || m.方法节点!=a.来源方法节点
@@ -174,7 +168,7 @@ std::optional<正式表达需求> 新学习查找回执::方向询问定义() co
         || i->来源.方向!=n || i->来源.原消息!=u.消息 || i->来源.阶段!=u.含义
         || i->来源.原窗!=w.外部窗口 || i->来源.受话者!=w.自我 || i->来源.说话者!=w.本窗对端
         || w.自我!=x.需求.自我 || w.关注版本->load()!=w.读到版本) return {};
-    const auto& 规格=闭包.front().参数规格组;
+    const auto& 规格=条件方法()->参数规格组;
     if (规格.size()!=5 || !规格[1].有序规格 || 规格[1].有序规格->序号!=2
         || 规格[1].有序规格->范围概念节点!=x.所求.特征类型) return {};
     正式表达需求 e;
@@ -192,7 +186,7 @@ bool 新学习查找回执::核同方向询问(const 正式表达需求& e,const
     const auto 定义=方向询问定义();
     if (!定义 || *定义!=e) return false;
     const auto& p=*条件->询问准备;
-    const auto& m=闭包.front();
+    const auto& m=*条件方法();
     if (m.条件结果组.size()!=1 || a.任务成员绑定 || a.来源方法节点!=条件->方法
         || a.执行分支节点!=p.分支 || a.参数要求组!=m.参数规格组
         || a.参数绑定组.size()!=p.参数.size()) return false;

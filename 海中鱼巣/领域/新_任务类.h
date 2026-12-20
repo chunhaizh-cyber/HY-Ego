@@ -2143,8 +2143,6 @@ public:
     std::optional<新需求筹办资格结果> 读取学习词典执行目标(稳定编码 T,稳定编码 D,稳定编码 X) const;
     std::shared_ptr<const 新学习查找回执> 读取学习查找材料(std::uint64_t,
         const 新学习查找定位&, std::stop_token) const noexcept;
-    std::shared_ptr<const 新学习查找回执> 查找学习任务方法并发布(std::uint64_t,
-        const 新学习查找定位&, std::stop_token) noexcept;
     新学习查找采用结果 采用学习查找回执(std::uint64_t, const 新学习查找回执&, std::stop_token) noexcept;
     std::shared_ptr<const 新学习激活回执> 读取学习激活回执(
         std::uint64_t 工作号, const 新学习激活定位&, std::stop_token) const noexcept;
@@ -2346,13 +2344,13 @@ private:
     friend class 新_任务工作线程类;
     新任务治理执行方向核验结果 核验方向询问许可(const std::shared_ptr<const 新学习查找回执>&,
         const 新任务本能采用材料&) const noexcept;
-    新任务治理条件筹办结果 筹办方向询问(const std::shared_ptr<const 新学习查找回执>&,
-        const 新任务方法执行组织&,新任务方法选择结果&) const noexcept;
+    新任务执行组织结果 交付候选方法执行组织(稳定编码,
+        std::shared_ptr<const 新学习查找回执>&,std::stop_token) noexcept;
     新任务治理条件筹办结果 筹办任务条件和参数内部(稳定编码,
         const std::shared_ptr<const 新学习查找回执>&,新任务方法选择结果*) const noexcept;
-    std::shared_ptr<const 新学习查找回执> 检查方向询问组织(
+    std::shared_ptr<const 新学习查找回执> 读取方向询问票据(
         std::uint64_t,const 新学习查找定位&,const 新方向组织票&,
-        std::optional<新任务执行组织结果>&,std::stop_token) noexcept;
+        std::stop_token) noexcept;
     std::shared_ptr<const 新学习查找回执> 检查学习材料子项(
         std::uint64_t,const 新学习查找定位&,std::stop_token) noexcept;
     struct 任务对应根需求 final { 稳定编码 服务{}, 安全{}; };
@@ -2584,7 +2582,14 @@ private:
     std::shared_ptr<const 新学习激活回执> 学习资格回执内部(std::uint64_t, const 新学习激活定位&,
         std::stop_token,const 新学习查找定位*) const noexcept;
     新任务候选方法发布结果 发布候选方法材料内部(新任务候选方法发布请求,const 新学习查找回执*,std::stop_token) noexcept;
-    bool 过滤学习方法(std::vector<稳定编码>&,稳定编码) const;
+    static 新需求信息 学习需求投影(const 新学习激活读据&);
+    新任务治理方法召回结果 查询任务方法候选并发布(稳定编码,const 新任务筹办排除集&,
+        std::uint64_t,const 新学习查找定位*,std::shared_ptr<const 新学习查找回执>&,std::stop_token) noexcept;
+    bool 读取任务候选定义(const 新需求信息&,const 新任务筹办排除集&,新任务治理方法召回结果&) const;
+    void 发表任务候选(const 新需求信息&,新任务治理方法召回结果&,const 新学习查找回执*,std::stop_token);
+    新任务治理候选读回结果 读回任务方法候选内部(稳定编码,稳定编码,const 新学习查找回执*) const noexcept;
+    新任务治理候选消费结果 消费任务方法候选内部(稳定编码,稳定编码,const 新学习查找回执*,
+        std::stop_token,新学习治理状态*) noexcept;
     void 取学习查找材料(新学习查找回执&,std::stop_token) const;
     // 统一迁移入口本体。保护为调用方本次核验依据的完整快照，作为治理迁移记录原子发布的预期；
     // 共同发布非空时合入原保护；其原有严格预期由底座与合并后的保护一同核验。
