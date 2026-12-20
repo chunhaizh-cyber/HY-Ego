@@ -4,6 +4,7 @@
 #include "../领域/语言含义图.数据.h"
 #include "../线程/新_任务管理线程类.h"
 #include "字段询问.语言服务.h"
+#include "方向询问.交付.h"
 #include "正式表达需求.h"
 #include "../领域/新_任务类.h"
 #include "表达.组织.h"
@@ -825,15 +826,23 @@ std::optional<新本能函数本次条件结果对> 字段询问本能运行服�
     }
     const auto* 原字段=std::get_if<正式表达信息字段>(&表达->表达对象);
     const auto* 开放=std::get_if<正式表达服务需求内容>(&表达->表达对象);
-    if (开放 || (原字段 && 原字段->角色==正式表达字段角色::目标栏)) {
+    const auto* 方向=std::get_if<正式表达名称方向>(&表达->表达对象);
+    if (方向 || 开放 || (原字段 && 原字段->角色==正式表达字段角色::目标栏)) {
         // 只有保护变化通过 nullopt 请求原 XE 重读，确定不适用不重派。
         结果.结果.状态=新本能函数执行状态::条件未具备;
         using S=新主动双栏交付状态;
         using P=基础节点组追加状态;
         const auto E=*执行->表达需求节点;
         const auto Q=*表达->来源关联.触发需求节点;
-        const auto T=s.表达任务所有者->查询需求任务(Q);
+        // 方向问的 D 属于学习队列，不经普通需求任务反查。
+        const auto T=方向 ? std::optional{方向->原任务} : s.表达任务所有者->查询需求任务(Q);
         if (!T || 执行->表达窗口节点!=窗口->定位.窗口节点 || 服务.已请求停止()) return 结果;
+        const auto 核学习来源=[&] {
+            const auto p=核方向交付来源(E,*表达,*窗口,*s.表达任务所有者,s.世界,s.外设,s.语言owner);
+            if (p==P::资源失败) throw std::bad_alloc{};
+            要求(p==P::已完成 || p==P::预期不符 || p==P::入口拒绝,"invalid direction delivery source");
+            return p;
+        };
         const auto 冻结=[&] { return s.表达任务所有者->读取主动双栏交付(*T,{}); };
         const auto 有效冻结=[&](const 新主动双栏交付读回& r) {
             return r.状态==S::本问已冻结 && r.冻结触发==Q && r.表达需求==E
@@ -845,7 +854,7 @@ std::optional<新本能函数本次条件结果对> 字段询问本能运行服�
         std::optional<新主动双栏交付读回> 原;
         if (开放) {
             if (!开放冻结有效()) return 结果;
-        } else {
+        } else if (!方向) {
             原=冻结();
             if (原->状态==S::前提已变化) return std::nullopt;
             if (!有效冻结(*原)) return 结果;
@@ -854,6 +863,11 @@ std::optional<新本能函数本次条件结果对> 字段询问本能运行服�
         if (场.状态==新来源子场景状态::资源失败) throw std::bad_alloc{};
         if (!场.信息) return 结果;
         const auto 核所求=[&](const 新语言含义网& 网) {
+            if (方向) {
+                要求(取方向原问选项(网,*表达).size()==3 && 网.所属语言场景==场.信息->场景节点,
+                    "direction question lost its source or choices");
+                return;
+            }
             if (开放) {
                 要求(服务需求原问核同(网,*表达) && 网.所属语言场景==场.信息->场景节点,
                     "open question did not preserve service matter");
@@ -869,7 +883,17 @@ std::optional<新本能函数本次条件结果对> 字段询问本能运行服�
             std::vector<新正式提问单选项> 选项;
             auto 网=s.语言owner.读取提问原含义(E,保护,&选项);
             if (网) {
-                要求(网->身份 && 有效(*网->身份) && 选项.empty() && !保护.empty(),"invalid stored dual question");
+                要求(网->身份 && 有效(*网->身份) && !保护.empty(),"missing stored question evidence");
+                if (方向) {
+                    const auto 映射=取方向原问选项(*网,*表达);
+                    std::set<稳定编码> 节点;
+                    要求(映射.size()==3 && 选项.size()==3,"missing direction choices");
+                    for (const auto& 项:映射) {
+                        const auto i=std::ranges::find(选项,项,&新正式提问单选项::绑定);
+                        要求(i!=选项.end() && 有效(i->节点) && 节点.insert(i->节点).second,
+                            "stored direction choice mismatch");
+                    }
+                } else 要求(选项.empty(),"unexpected choice in fill-in question");
                 核所求(*网);
                 网->身份.reset();
             }
@@ -881,14 +905,21 @@ std::optional<新本能函数本次条件结果对> 字段询问本能运行服�
             接纳输出(*旧);
             return 结果;
         }
-        const auto 文=开放 ? s.语言->生成服务需求开放询问(*表达) : s.语言->生成双栏原问(*表达);
+        if (方向) {
+            const auto p=核学习来源();
+            if (p==P::预期不符) return std::nullopt;
+            if (p!=P::已完成 || 服务.已请求停止()) return 结果;
+        }
+        const auto 文=方向 ? s.语言->生成名称方向询问(*表达)
+            : 开放 ? s.语言->生成服务需求开放询问(*表达) : s.语言->生成双栏原问(*表达);
         if (文.状态==新字段询问文字状态::前提已变化) return std::nullopt;
         if (文.状态!=新字段询问文字状态::已生成且唯一回读) {
             结果.结果.状态=新本能函数执行状态::条件未具备;
             return 结果;
         }
-        要求(!文.UTF8正文.empty() && !文.完整保护.empty() && 文.单选绑定组.empty()
-            && !文.含义网.身份,"dual question incomplete");
+        要求(!文.UTF8正文.empty() && !文.完整保护.empty() && !文.含义网.身份
+            && (方向 ? 文.单选绑定组.size()==3 && 取方向原问选项(文.含义网,*表达)==文.单选绑定组
+                     : 文.单选绑定组.empty()),"incomplete question or mismatched choices");
         auto 网=文.含义网;
         网.所属语言场景=场.信息->场景节点;
         核所求(网);
@@ -906,13 +937,17 @@ std::optional<新本能函数本次条件结果对> 字段询问本能运行服�
             auto 合并=文.完整保护;
             合并.insert(合并.end(),场.完整保护.begin(),场.完整保护.end());
             if (服务.已请求停止()) return 结果;
-            const auto 保存=s.语言owner.保存提问原含义(E,网,合并,{});
+            const auto 保存=s.语言owner.保存提问原含义(E,网,合并,文.单选绑定组);
             if (保存==P::资源失败) throw std::bad_alloc{};
             if (保存==P::预期不符) return std::nullopt;
             要求(保存==P::已完成,"dual question publication failed");
         }
-        要求(读原网()==网,"stored dual question differs from interpreted text");
-        if (开放) {
+        要求(读原网()==网,"stored question differs from interpreted text");
+        if (方向) {
+            const auto p=核学习来源();
+            if (p==P::预期不符) return std::nullopt;
+            if (p!=P::已完成) return 结果;
+        } else if (开放) {
             if (!开放冻结有效()) return 结果;
         } else {
             const auto 重读=冻结();
@@ -925,6 +960,19 @@ std::optional<新本能函数本次条件结果对> 字段询问本能运行服�
             || 原窗->对话框标识!=窗口->对话框标识) return 结果;
         auto 输出=s.外设.读取表达输出(E);
         if (!输出) {
+            if (方向) {
+                // 保存原问会改变 E 的入向或自有字段。只重核成文时证明未知的原 F，
+                // 防止在保存与交付之间已确认方向，或已取得回答但尚未写 F。
+                const auto f=std::ranges::find_if(文.完整保护,[&](const auto& n){
+                    return n.结构.节点.编码==方向->方向特征;
+                });
+                要求(f!=文.完整保护.end(),"direction question lacks unknown field evidence");
+                if (s.语言owner.读取名称方向回答(E)) return 结果;
+                const auto 状态=全局基础数据集.核验联合节点预期({*f});
+                if (状态==P::资源失败) throw std::bad_alloc{};
+                if (状态==P::预期不符 || 状态==P::节点不存在) return std::nullopt;
+                要求(状态==P::已完成,"direction field recheck failed");
+            }
             if (服务.已请求停止()) return 结果;
             const auto 回=s.外设.提交输出({窗口->定位,文.UTF8正文,{},{},{},E});
             using O=新外设输出队列状态;
