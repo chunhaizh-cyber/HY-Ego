@@ -1,0 +1,30 @@
+#pragma once
+
+#include "新_语言类.h"
+#include <array>
+
+namespace 海中鱼巣 {
+std::optional<std::array<std::string, 2>> 取方向称名模板角色(
+    const 新语言结构概念定义&, 稳定编码 挂接类型);
+
+struct 新方向称名端 final {
+    稳定编码 模式, 挂接类型;
+    新绑定指称 名称, 比较;
+    std::array<新含义原文范围, 2> 范围;
+    新含义原文范围 全文;
+};
+
+// 只认结构。原文和知识身份由语言所有者另行核验。
+std::optional<新方向称名端> 解码方向称名(const 新接收统一含义&);
+
+enum class 方向称名取材状态 { 已读取, 未命中, 多义, 前提变化, 资源失败 };
+struct 方向称名取材结果 final {
+    方向称名取材状态 状态;
+    新绑定指称 指称;
+    std::vector<基础联合节点快照> 保护;
+};
+
+方向称名取材结果 读取方向称名指称(bool 名称槽, 稳定编码 语种, const std::string& 词面,
+    const 新_词类&, const 概念_存在类&, const 概念_名称关系类&,
+    const 新_特征类&, const 新_自然语言世界树类&);
+}

@@ -1,4 +1,5 @@
 #include "方向称名.语言服务.h"
+#include "../领域/语言.方向称名.h"
 #include "../领域/新_词类.h"
 #include <algorithm>
 #include <stdexcept>
@@ -15,32 +16,6 @@ using C = 新语言知识角色类别;
 新语言结构含义角色 比较槽(const std::string& id) {
     return {id, K::概念引用, R::归类概念, {C::特征概念}};
 }
-}
-
-std::optional<std::array<std::string, 2>> 取方向称名模板角色(
-    const 新语言结构概念定义& d, 稳定编码 挂接类型) {
-    if (!有效(挂接类型) || d.种类 != 新语言结构信息种类::特征值
-        || d.细目 != 新语言结构目的细目::陈述 || d.操作 || !d.含义网模板
-        || d.含义角色组.size() != 2) return {};
-    const auto& 网 = *d.含义网模板;
-    if (网.身份 || 网.所属语言场景 || 网.顶层项组.size() != 1 || 网.内容项组.size() != 1) return {};
-    const auto& 顶 = 网.顶层项组.front();
-    const auto& 项 = 网.内容项组.front();
-    if (顶.表达用途 != 新表达用途::陈述 || 顶.内容引用 != 项.编号 || 项.角色映射.size() != 2) return {};
-    const auto* 单元 = std::get_if<新静态含义单元>(&项.内容);
-    if (!单元 || 单元->时间 || 单元->范围) return {};
-    const auto* 谓项 = std::get_if<新特征值谓项>(&单元->谓项);
-    if (!谓项 || 谓项->统一关系 || 谓项->特征类型 != 新表达指称{新绑定指称{新指称类别::特征类型, 挂接类型}}) return {};
-    const auto* 值 = std::get_if<新表达指称>(&谓项->值);
-    const auto* W = std::get_if<新模板局部指称>(&单元->主体);
-    const auto* 比较 = 值 ? std::get_if<新模板局部指称>(值) : nullptr;
-    if (!W || !比较 || W->局部角色.empty() || 比较->局部角色.empty()
-        || W->局部角色 == 比较->局部角色
-        || std::ranges::find(d.含义角色组, 名称槽(W->局部角色)) == d.含义角色组.end()
-        || std::ranges::find(d.含义角色组, 比较槽(比较->局部角色)) == d.含义角色组.end()
-        || std::ranges::find(项.角色映射, 新含义具名角色{"方向名称", 单元->主体}) == 项.角色映射.end()
-        || std::ranges::find(项.角色映射, 新含义具名角色{"所属比较", *值}) == 项.角色映射.end()) return {};
-    return std::array{W->局部角色, 比较->局部角色};
 }
 
 void 登记方向称名表达模式(新_语言类& 语言, 新_词类& 词, 稳定编码 语种) {
