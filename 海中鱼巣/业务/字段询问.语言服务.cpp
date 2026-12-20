@@ -5,6 +5,8 @@
 #include "转换.语言场景共同.h"
 #include "新_外设世界树类.h"
 #include "../领域/接收认知来源.数据.h"
+#include "../领域/语言.方向称名.h"
+#include "../领域/语言含义图.数据.h"
 #include "../领域/新_需求类.h"
 #include "../领域/概念_名称关系类.h"
 #include "../领域/概念_存在类.h"
@@ -514,7 +516,7 @@ bool 是需求原问模式(const 新语言结构概念定义& d,const 新语言�
 }
 } // namespace
 
-字段询问语言服务::字段询问语言服务(const 新_语言类& 语言,新_词类& 词,
+字段询问语言服务::字段询问语言服务(新_语言类& 语言,新_词类& 词,
     概念_名称关系类& 名称,概念_存在类& 存在概念,const 概念_特征类& 特征概念,
     const 新_存在类& 存在,const 新_自然语言世界树类& 语言世界,const 新_特征类& 特征,
     const 新_需求类* 需求,const 新_外设世界树类* 外设) noexcept
@@ -526,6 +528,92 @@ bool 是需求原问模式(const 新语言结构概念定义& d,const 新语言�
 新表达结构组织结果 字段询问语言服务::组织字段询问(
     const 新正式字段询问目标& 目标,const 正式信息参数读取结果& D,const 正式信息参数读取结果& Q) const {
     return 组织具体表达结构(从字段询问目标形成表达需求(目标),语言_,D,Q,特征概念_,存在_,特征_);
+}
+
+新表达结构组织结果 字段询问语言服务::组织名称方向询问(const 正式表达需求& e) const {
+    using S=新表达结构组织状态;
+    using A=新接收指代调用状态;
+    using U=新语言含义采用状态;
+    using N=概念名称关系查询状态;
+    using P=正式结构操作状态;
+    using R=新组织绑定角色;
+    using C=新指称类别;
+    if (!新_语言类::核名称方向表达定义(e)) return {S::范围未支持};
+    const auto& x=std::get<正式表达名称方向>(e.表达对象);
+    const auto 读=语言_.读取正式消息角色(x.原消息,新外设消息方向::接收);
+    if (读.状态==A::资源失败) throw std::bad_alloc{};
+    if (读.状态==A::前提已变化 || 读.状态==A::引用失效) return {S::前提已变化};
+    if (读.状态==A::未找到 || 读.状态==A::材料未就绪) return {S::缺材};
+    if (读.状态!=A::已完成 || !读.信息) throw std::logic_error("direction question roles unavailable");
+    const auto& r=*读.信息;
+    const auto& m=r.消息;
+    if (!r.事实 || !有效(*r.事实) || r.内部交互场景!=x.内部场景
+        || r.说话者!=e.受话者.节点 || r.受话者!=e.说话者.节点
+        || m.消息节点!=x.原消息 || m.来源.方向!=新外设消息方向::接收
+        || m.窗口节点!=e.成文参数.交互窗口 || m.场景节点!=e.成文参数.交互作用域)
+        return {S::条件不成立};
+    if (!新_语言类::严格UTF8字节串有效(m.UTF8正文)) throw std::logic_error("invalid direction question source");
+    const 新接收认知来源键 键{x.原消息,0,标量长度(m.UTF8正文),{}};
+    const auto u=语言_.读取正式接收统一含义(键);
+    if (u.状态==U::资源失败) throw std::bad_alloc{};
+    if (u.状态==U::前提已变化) return {S::前提已变化};
+    if (u.状态==U::未找到) return {S::缺材};
+    if (u.状态!=U::已采用 || !u.信息) return {S::条件不成立};
+    const auto& 原=*u.信息;
+    const auto 端=解码方向称名(原);
+    if (原.来源!=键 || 原.节点!=x.采用含义 || 原.网.身份!=原.节点 || 原.原文材料!=m.正文材料节点
+        || 原.语言!=e.成文参数.语言节点 || 原.说话者!=r.说话者 || 原.受话者!=r.受话者
+        || !端 || 端->名称.节点!=x.词条 || 端->比较.节点!=x.比较概念) return {S::条件不成立};
+    if (!端->例证) return {S::缺材};
+    const auto& 例=*端->例证;
+    if (例.主体[0]!=x.左方 || 例.主体[1]!=x.参照 || 例.类型!=x.比较类型 || 例.单位!=x.单位)
+        return {S::条件不成立};
+
+    const auto n=名称_.读取名称方向保护(x.名称关系,x.比较概念,x.词条);
+    switch (n.状态) {
+    case N::已找到: break;
+    case N::资源失败: throw std::bad_alloc{};
+    case N::读取漂移: case N::依赖已变化: return {S::前提已变化};
+    case N::依赖不存在: case N::未找到: return {S::缺材};
+    default: throw std::logic_error("direction name read failed");
+    }
+    if (!n.名称.方向待定() || n.名称.角色!=概念名称角色::别名 || n.当前值
+        || n.特征!=x.方向特征 || n.类型!=x.方向类型) return {S::条件不成立};
+    const auto 关系=存在概念_.读取方向名称参数概念保护();
+    const auto 词条=存在概念_.读取词条身份范围概念保护();
+    for (const auto* 范围 : {&关系,&词条}) {
+        if (范围->状态==P::前提已变化) return {S::前提已变化};
+        if (范围->状态==P::未找到 || 范围->状态==P::依赖未就绪) return {S::缺材};
+        if (范围->状态!=P::已读取 || !范围->信息) throw std::logic_error("direction question scope invalid");
+    }
+    if (词条.信息->节点!=端->名称.范围概念) return {S::条件不成立};
+    const auto 知识=语言_.查询适用表达组织知识({新表达用途::疑问,8});
+    if (知识.候选组.empty()) return {S::缺组织知识};
+    if (知识.候选组.size()!=1) return {S::多规则待选};
+    const auto& k=知识.候选组.front();
+    if (k.定义!=方向询问组织定义(n.类型)) return {S::条件不成立};
+
+    新表达结构组织结果 out;
+    for (const auto* 保护 : {&u.完整保护,&n.完整保护,&关系.完整保护组,&词条.完整保护组,&知识.完整保护}) {
+        if (保护->empty()) throw std::logic_error("direction question proof missing");
+        if (!合并保护(out.完整保护,*保护)) return {S::前提已变化};
+    }
+    const 组织角色绑定 绑定{{R::说话者,e.说话者},{R::受话者,e.受话者},
+        {R::正式信息,{C::正式信息,n.名称.节点,关系.信息->节点}},{R::字段特征类型,{C::特征类型,n.类型}},
+        {R::方向名称,端->名称},{R::所属比较,端->比较},{R::被比较方,{C::存在,例.主体[0]}},
+        {R::参照方,{C::存在,例.主体[1]}},{R::比较类型,{C::特征类型,例.类型}}};
+    组织步骤绑定 步骤;
+    for (const auto& t:k.定义.取材步骤组) {
+        const auto& 值=绑定.at(t.输出角色);
+        步骤.emplace(t.编号,值);
+        out.取材材料组.push_back({t.编号,t.输出角色,值});
+    }
+    auto 网=实例化表达含义网(k.定义.含义网模板,绑定,步骤);
+    if (!网 || 取方向原问选项(*网,e).size()!=3) throw std::logic_error("invalid direction question projection");
+    out.含义网=std::move(*网);
+    out.所用组织知识节点=k.节点;
+    out.状态=S::已组织;
+    return out;
 }
 
 新表达结构组织结果 字段询问语言服务::组织枚举字段询问(

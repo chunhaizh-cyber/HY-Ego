@@ -7602,7 +7602,7 @@ template<class T> T 组织读值(组织读取现场& r,稳定编码 id,std::set<
             组织要求(原值>=static_cast<std::int64_t>(新确认范围::真值)
                 && 原值<=static_cast<std::int64_t>(新确认范围::单项选择));
         else if constexpr(std::is_same_v<T,新组织绑定角色>)
-            组织要求(原值>=1&&原值<=static_cast<std::int64_t>(新组织绑定角色::正式信息));
+            组织要求(原值>=1&&原值<=static_cast<std::int64_t>(新组织绑定角色::比较类型));
         else if constexpr(std::is_same_v<T,新组织取材算子>)
             组织要求(原值>=1&&原值<=static_cast<std::int64_t>(新组织取材算子::正式字段值域概念));
         else if constexpr(std::is_same_v<T,新问题被问种类>)
@@ -7768,6 +7768,18 @@ void 核验组织定义(const 新表达组织知识定义& d){
     }
     // 对象种类：0 需求字段（陈述/疑问/祈使）；1 招呼（用途招呼，无条件、无取材，CONV-EXPR-TEXT §3.5）；
     // 2 需求目标栏、3 正式信息字段、4 场景期望值、5 整条需求确认均用于疑问。
+    if (d.适用类型.对象种类==8) {
+        const auto& 网=d.含义网模板;
+        核验含义网结构(网,true);
+        const auto 叶=std::ranges::find_if(网.内容项组,[](const auto& 项) {
+            return std::holds_alternative<新静态含义单元>(项.内容);
+        });
+        组织要求(叶!=网.内容项组.end());
+        const auto* p=std::get_if<新特征值谓项>(&std::get<新静态含义单元>(叶->内容).谓项);
+        const auto* v=p ? std::get_if<新类型化表达值>(&p->值) : nullptr;
+        组织要求(v && 有效(v->类型) && d==方向询问组织定义(v->类型));
+        return;
+    }
     if(d.适用类型.对象种类==7) {
         const auto& 网=d.含义网模板;
         核验含义网结构(网,true);
@@ -8365,6 +8377,13 @@ bool 原问单选映射合法(const 新语言含义网& 网,std::span<const 新�
     return true;
 }
 
+bool 方向原问映射核同(const 正式表达需求& e,const 新语言含义网& 网,
+    std::span<const 新提问单选绑定> 选项) {
+    if (!std::holds_alternative<正式表达名称方向>(e.表达对象)) return true;
+    const auto 实际=取方向原问选项(网,e);
+    return 实际.size()==3 && std::ranges::is_permutation(实际,选项);
+}
+
 std::vector<新正式提问单选项> 读原问单选(组织读取现场& 读,稳定编码 E,稳定编码 原网,
     const 新语言含义网& 网) {
     std::vector<新正式提问单选项> 结果;
@@ -8379,6 +8398,7 @@ std::vector<新正式提问单选项> 读原问单选(组织读取现场& 读,�
         结果.push_back({项,映射.back()});
     }
     组织要求(原问单选映射合法(网,映射));
+    组织要求(方向原问映射核同(读字段表达需求(读,E),网,映射));
     return 结果;
 }
 
@@ -8510,7 +8530,7 @@ std::optional<新语言含义网> 新_语言类::读取提问原含义(稳定编
     const auto 登记=读.字段(组键(组织键::登记根),组织键::字段表达需求登记);
     if (std::ranges::find(登记,基础字段内容{E})==登记.end()) return S::预期不符;
     const auto 定义=读字段表达需求(读,E);
-    if (定义.表达用途!=新表达用途::疑问) return S::入口拒绝;
+    if (定义.表达用途!=新表达用途::疑问 || !方向原问映射核同(定义,网,单选)) return S::入口拒绝;
     if (std::holds_alternative<正式表达服务需求内容>(定义.表达对象)
         && !服务需求原问核同(网,定义)) return S::入口拒绝;
     const auto 旧网=读.字段(E,组织键::含义网);

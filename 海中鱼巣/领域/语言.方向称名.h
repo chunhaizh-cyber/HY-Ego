@@ -7,6 +7,9 @@ namespace 海中鱼巣 {
 std::optional<std::array<std::string, 2>> 取方向称名模板角色(
     const 新语言结构概念定义&, 稳定编码 挂接类型);
 
+新表达组织知识定义 方向询问组织定义(稳定编码 方向类型);
+std::vector<新提问单选绑定> 取方向原问选项(const 新语言含义网&, const 正式表达需求&);
+
 struct 新方向比较例证 final {
     std::array<std::int64_t,2> 子项;
     std::array<稳定编码,2> 模式, 主体;

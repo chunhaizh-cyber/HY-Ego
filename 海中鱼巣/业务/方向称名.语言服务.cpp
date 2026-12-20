@@ -55,7 +55,7 @@ using C = 新语言知识角色类别;
 }
 }
 
-void 登记方向名称参数知识(const 新_语言类& 语言, 新_词类& 词,
+void 登记方向名称参数知识(新_语言类& 语言, 新_词类& 词,
     概念_名称关系类& 名称, 概念_存在类& 概念) noexcept try {
     const auto 中文 = 语言.按登记键查询("zh-CN");
     if (中文.状态 != 新语言查询状态::已找到 || !中文.信息 || 中文.信息->登记键 != "zh-CN")
@@ -89,6 +89,11 @@ void 登记方向名称参数知识(const 新_语言类& 语言, 新_词类& 词
     if (读.状态 != 正式结构操作状态::已读取 || !读.信息 || 读.完整保护组.empty()
         || 读.信息->节点 != 结构.信息->节点 || 读.信息->定义 != 结构.信息->定义)
         throw std::logic_error("direction parameter changed after naming");
+    const auto 规则 = 方向询问组织定义(定义.新增项组.front().特征类型);
+    const auto 登记 = 语言.建立或取得表达组织知识(规则);
+    const auto 核 = 语言.读取表达组织知识(登记.节点);
+    if (核.节点 != 登记.节点 || 核.定义 != 规则 || 核.完整保护.empty())
+        throw std::logic_error("direction question rule readback mismatch");
 } catch (const std::exception& e) {
     工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"登记方向名称参数知识", L"参数结构或命名核验失败。", e.what());
 } catch (...) {
