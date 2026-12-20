@@ -590,6 +590,9 @@
     <ClInclude Include="海中鱼巣\领域\任务.学习查找.h">
       <Filter>头文件</Filter>
     </ClInclude>
+    <ClInclude Include="海中鱼巣\领域\任务.方法选择.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
     <ClInclude Include="海中鱼巣\领域\任务.学习词典.h">
       <Filter>头文件</Filter>
     </ClInclude>
@@ -597,6 +600,9 @@
       <Filter>源文件</Filter>
     </ClCompile>
     <ClCompile Include="海中鱼巣\领域\任务.学习查找.cpp">
+      <Filter>源文件</Filter>
+    </ClCompile>
+    <ClCompile Include="海中鱼巣\领域\任务.方法选择.cpp">
       <Filter>源文件</Filter>
     </ClCompile>
     <ClCompile Include="海中鱼巣\领域\任务.方向询问组织.cpp">

@@ -586,6 +586,7 @@ struct 新任务执行信息 final {
     std::optional<稳定编码> 表达执行场景节点;
     std::optional<新任务表达显示回执> 表达显示回执;
     std::optional<稳定编码> 方向询问结果节点; // 原 X→E，不是表达任务的执行许可。
+    [[nodiscard]] std::optional<std::uint64_t> 方法完成耗时纳秒() const noexcept;
     friend bool operator==(const 新任务执行信息&,
         const 新任务执行信息&) = default;
 };
