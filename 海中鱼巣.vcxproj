@@ -28,10 +28,12 @@
     <ClCompile Include="海中鱼巣\领域\本能字段询问.运行接口.cpp" />
     <ClInclude Include="海中鱼巣\业务\字段询问.语言服务.h" />
     <ClInclude Include="海中鱼巣\业务\方向称名.语言服务.h" />
+    <ClInclude Include="海中鱼巣\业务\方向询问.语言服务.h" />
     <ClInclude Include="海中鱼巣\领域\语言.方向称名.h" />
     <ClInclude Include="海中鱼巣\业务\正式表达需求.h" />
     <ClCompile Include="海中鱼巣\业务\字段询问.语言服务.cpp" />
     <ClCompile Include="海中鱼巣\业务\方向称名.语言服务.cpp" />
+    <ClCompile Include="海中鱼巣\业务\方向询问.语言服务.cpp" />
     <ClCompile Include="海中鱼巣\领域\语言.方向称名.cpp" />
     <ClInclude Include="海中鱼巣\业务\自检.服务权限登记.h" />
     <ClInclude Include="海中鱼巣\业务\自检.限定I64需求目标.h" />

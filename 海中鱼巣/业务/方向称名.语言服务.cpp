@@ -1,4 +1,5 @@
 #include "方向称名.语言服务.h"
+#include "方向询问.语言服务.h"
 #include "../领域/语言.方向称名.h"
 #include "../领域/语言含义图.数据.h"
 #include "../领域/新_词类.h"
@@ -94,6 +95,7 @@ void 登记方向名称参数知识(新_语言类& 语言, 新_词类& 词,
     const auto 核 = 语言.读取表达组织知识(登记.节点);
     if (核.节点 != 登记.节点 || 核.定义 != 规则 || 核.完整保护.empty())
         throw std::logic_error("direction question rule readback mismatch");
+    登记方向询问模式(语言,词,语种,定义.新增项组.front().特征类型);
 } catch (const std::exception& e) {
     工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"登记方向名称参数知识", L"参数结构或命名核验失败。", e.what());
 } catch (...) {

@@ -27,6 +27,7 @@ public:
         const 新_需求类* 需求=nullptr,const 新_外设世界树类* 外设=nullptr) noexcept;
     新表达结构组织结果 组织字段询问(const 新正式字段询问目标&,
         const 正式信息参数读取结果&,const 正式信息参数读取结果&) const override;
+    新字段询问文字结果 生成名称方向询问(const 正式表达需求&) const;
     新表达结构组织结果 组织名称方向询问(const 正式表达需求&) const;
     新表达结构组织结果 组织枚举字段询问(
         const 新正式字段询问目标&,const 正式信息参数读取接口&) const override;

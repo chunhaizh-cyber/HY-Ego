@@ -271,6 +271,6 @@ std::optional<新方向称名端> 解码方向称名(const 新接收统一含义
     if (比较.状态 == B::节点不存在) return {S::未命中};
     if (比较.状态 != B::已完成 || !比较.信息) throw std::logic_error("comparison definition invalid");
     加入(比较.预期节点组);
-    return {S::已读取, {新指称类别::概念, 比较.信息->节点}, std::move(保护)};
+    return {S::已读取, {新指称类别::概念, 比较.信息->节点}, std::move(保护), *类型组.begin()};
 }
 }
