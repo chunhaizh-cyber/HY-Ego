@@ -8,6 +8,7 @@
 #include "新_词类.h"
 #include "../核心/容错检查.h"
 #include <stdexcept>
+#include <tuple>
 
 namespace 海中鱼巣 {
 特征需求引用读取结果 读取任务来源需求身份(const 新_学习类* 学习,
@@ -424,7 +425,9 @@ struct 学习资格现场 final {
         if (比.状态 == C::规则不支持) throw 读态::依赖未就绪;
         if (比.状态 == C::材料不足) throw 读态::材料未齐;
         核实(比.状态 == C::已完成 && 比.关系编码);
-        std::set<稳定编码> 历史, 关系, 概念;
+        std::set<稳定编码> 历史, 关系;
+        // 首次名称只核概念归属。同一概念的不同范围和角色可并存，待定不证明方向。
+        std::set<std::tuple<稳定编码, 概念名称范围, 概念名称角色>> 名称键;
         for (const auto& 值 : f.历史不同值) {
             查停();
             const auto* id = std::get_if<稳定编码>(&值);
@@ -436,7 +439,8 @@ struct 学习资格现场 final {
             const auto* p = std::get_if<概念名称关系信息>(&项);
             if (!p) continue;
             核实(p->词条节点 == 据.需求.词条 && 有效(p->节点) && 有效(p->概念节点)
-                && 关系.insert(p->节点).second && 概念.insert(p->概念节点).second);
+                && 关系.insert(p->节点).second
+                && 名称键.emplace(p->概念节点, p->范围, p->角色).second);
             if (历史.contains(p->概念节点) && (!单点 || *单点 == p->概念节点))
                 据.命中关系与概念.emplace_back(p->节点, p->概念节点);
         }

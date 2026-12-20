@@ -326,6 +326,8 @@ std::optional<std::int64_t> 唯一字段I64(
     return 值;
 }
 bool 合法命名(std::int64_t 范围, std::int64_t 角色) noexcept {
+    if (范围 == static_cast<std::int64_t>(概念名称范围::方向待定))
+        return 角色 == static_cast<std::int64_t>(概念名称角色::别名);
     return 范围 >= 1 && 范围 <= 4 && 角色 >= 1 && 角色 <= 3;
 }
 
@@ -1678,10 +1680,27 @@ bool 支持方向命名(const 二次特征概念信息& 定义, 概念名称范�
     if (std::holds_alternative<特征概念全材料值域>(输出.值域)) return true;
     const auto* 区间 = std::get_if<std::vector<特征概念I64闭区间>>(&输出.值域);
     return 区间 && std::ranges::any_of(*区间, [&](const auto& 段) {
+        if (范围 == 概念名称范围::方向待定) return 段.下界 <= 段.上界;
         if (范围 == 概念名称范围::正值域) return 段.上界 > 0;
         if (范围 == 概念名称范围::负值域) return 段.下界 < 0;
         return 范围 == 概念名称范围::零值域 && 段.下界 <= 0 && 段.上界 >= 0;
     });
+}
+
+std::optional<概念名称关系建立状态> 核方向命名定义(const 概念_二次特征类& 二次,
+    稳定编码 C, 概念名称范围 范围, 二次特征定义保护结果& 定义) {
+    using S = 概念名称关系建立状态;
+    const auto 身份 = 二次.读取正式概念身份保护(C);
+    if (身份.状态 == 正式概念读取状态::前提已变化) return S::依赖已变化;
+    if (身份.状态 == 正式概念读取状态::依赖未就绪) return S::读取未完成;
+    if (身份.状态 != 正式概念读取状态::已读取 || !身份.身份) return S::输入不合法;
+    定义 = 二次.读取二次特征定义保护(C);
+    if (定义.前提已变化 || 定义.状态 == 基础结构操作状态::节点不存在) return S::依赖已变化;
+    if (定义.状态 == 基础结构操作状态::资源失败) return S::资源失败;
+    if (定义.状态 != 基础结构操作状态::已完成 || !定义.信息
+        || 定义.信息->节点 != C || 定义.预期节点组.empty()) return S::结构不一致;
+    if (!支持方向命名(*定义.信息, 范围)) return S::输入不合法;
+    return std::nullopt;
 }
 
 概念名称关系建立状态 回读失败(概念名称关系查询状态 状态) {
@@ -1744,6 +1763,63 @@ bool 支持方向命名(const 二次特征概念信息& 定义, 概念名称范�
     catch (...) { 工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"建立范围名称", L"名称发布回执缺失。"); }
 }
 
+概念名称关系建立结果 概念_名称关系类::确认名称方向(稳定编码 N, 稳定编码 C, 稳定编码 W,
+    概念名称范围 方向, const 概念_二次特征类& 二次) noexcept {
+    using S = 概念名称关系建立状态;
+    using R = 概念名称关系查询状态;
+    using B = 基础字段组合变化状态;
+    const 概念名称关系信息 目标{N, C, W, 方向, 概念名称角色::别名};
+    if (!有效(N) || !有效(C) || !有效(W) || !目标.方向已确定()) return {};
+    try {
+        二次特征定义保护结果 定义;
+        if (const auto 错 = 核方向命名定义(二次, C, 方向, 定义)) return {*错};
+        const auto 候选 = 读取词条名称候选保护(W);
+        if (候选.状态 != R::已找到) return {回读失败(候选.状态)};
+        const 概念名称关系信息* 原 = nullptr;
+        for (const auto& 行 : 候选.候选组) {
+            const auto* 名 = std::get_if<概念名称关系信息>(&行);
+            if (!名 || 名->概念节点 != C || 名->词条节点 != W || 名->角色 != 目标.角色) continue;
+            if (名->节点 == N) 原 = 名;
+            else if (名->范围 == 方向) return {S::方向冲突};
+        }
+        if (!原) return {S::依赖已变化};
+        if (!原->方向待定() && *原 != 目标) return {S::方向冲突};
+
+        名称保护读集 保护;
+        并名称保护(保护, 定义.预期节点组);
+        并名称保护(保护, 候选.完整保护);
+        if (原->方向待定()) {
+            // 只改变原关系的范围。候选读集包含同词的其它关系，防止并发确认到同一键。
+            const auto 宿主 = 保护.find(N);
+            if (宿主 == 保护.end()) return {S::结构不一致};
+            const auto& 字段组 = 宿主->second.结构.字段组;
+            const auto 域 = std::ranges::find(字段组, 命名范围字段, &基础字段关系::字段节点);
+            if (域 == 字段组.end()) return {S::结构不一致};
+            基础字段组合变化请求 请求;
+            请求.替换字段组.push_back({域->编码, 基础值{static_cast<std::int64_t>(方向)}});
+            请求.预期节点组.reserve(保护.size());
+            for (auto& 项 : 保护) 请求.预期节点组.push_back(std::move(项.second));
+            std::lock_guard 锁(概念名称关系互斥);
+            const auto 结果 = 全局基础数据集.原子比较变更字段组(请求);
+            switch (结果.状态) {
+            case B::已完成: break;
+            case B::预期不符: case B::节点不存在: case B::引用不存在: return {S::依赖已变化};
+            case B::资源失败: case B::编码耗尽: return {S::资源失败};
+            default: return {S::结构不一致};
+            }
+        } else {
+            完成名称保护(保护);
+        }
+        const auto 读 = 读取范围名称(C, W, 方向, 目标.角色);
+        if (读.状态 != R::已找到) return {回读失败(读.状态), N};
+        if (读.信息 != 目标) return {S::读取漂移, N};
+        return {原->方向待定() ? S::已建立 : S::已复用, N};
+    } catch (R 状态) { return {回读失败(状态)}; }
+    catch (const std::bad_alloc&) { return {S::资源失败}; }
+    catch (const std::length_error&) { return {S::资源失败}; }
+    catch (...) { 工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"确认名称方向", L"名称方向联合核验异常。"); }
+}
+
 概念名称关系组建立结果 概念_名称关系类::建立或取得名称关系组(
     稳定编码 词条节点, const std::vector<稳定编码>& 概念组) noexcept {
     return 发布普通名称组(词条节点, 概念组, 概念名称范围::整体, 概念名称角色::别名, nullptr);
@@ -1769,17 +1845,7 @@ bool 支持方向命名(const 二次特征概念信息& 定义, 概念名称范�
             二次特征定义保护结果 定义;
             if (范围 != 概念名称范围::整体) {
                 if (!二次 || 有序概念.size() != 1) return {};
-                const auto C = 有序概念.front();
-                const auto 身份 = 二次->读取正式概念身份保护(C);
-                if (身份.状态 == 正式概念读取状态::前提已变化) return {S::依赖已变化};
-                if (身份.状态 == 正式概念读取状态::依赖未就绪) return {S::读取未完成};
-                if (身份.状态 != 正式概念读取状态::已读取 || !身份.身份) return {};
-                定义 = 二次->读取二次特征定义保护(C);
-                if (定义.前提已变化 || 定义.状态 == 基础结构操作状态::节点不存在) return {S::依赖已变化};
-                if (定义.状态 == 基础结构操作状态::资源失败) return {S::资源失败};
-                if (定义.状态 != 基础结构操作状态::已完成 || !定义.信息
-                    || 定义.信息->节点 != C || 定义.预期节点组.empty()) return {S::结构不一致};
-                if (!支持方向命名(*定义.信息, 范围)) return {};
+                if (const auto 错 = 核方向命名定义(*二次, 有序概念.front(), 范围, 定义)) return {*错};
             }
             std::lock_guard 锁(概念名称关系互斥);
             if (!节点仍存在(概念名称关系根节点) || !词服务_.已装配概念挂接()
