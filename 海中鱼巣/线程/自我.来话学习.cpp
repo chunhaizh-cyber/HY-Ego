@@ -16,29 +16,43 @@ namespace 海中鱼巣 {
         || !有效(请求.父需求节点) || !有效(请求.父任务节点))
         throw std::logic_error("invalid acknowledged occurrence work");
     const auto& 证=*r.名称读据;
-    if (证.首次.empty()) return R::已读取;
+    if (证.首次.empty() && 证.待定方向.empty()) return R::已读取;
     if (!域 || !域->队列.实例号 || p.自我存在节点!=域->队列.自我
         || 证.受话者!=域->队列.自我 || 证.名称类型!=域->目标.目标特征类型概念节点)
         return R::来源停用;
     const auto& 队列=域->队列;
-    for (const auto& 项 : 证.首次) {
+    const auto 登记=[&](新学习所求 所求,稳定编码 W,稳定编码 挂接,
+        std::uint64_t 起,std::uint64_t 止) -> R {
         if (停止.stop_requested()) return R::停止取消;
-        const auto& x=项.缺口;
-        if (x.所用知识!=证.模式 || x.起始标量<p.来源.原文起点 || x.结束标量>p.来源.原文终点)
+        if (起>=止 || 起<p.来源.原文起点 || 止>p.来源.原文终点)
             throw std::logic_error("occurrence outside original message");
-        const 新学习提交 提交{队列.自我,队列.队列,
-            {新学习缺口::首次名称,x.词条,证.名称类型,p.语言节点},
-            {p.固定文本材料,p.来源.接收消息节点,p.窗口,证.说话者,证.受话者,q.词序,
-                x.起始标量,x.结束标量,{p.前置来源节点,q.待决,证.角色事实,证.模式,x.词条,项.特征,
-                    请求.父需求节点,请求.父任务节点}}, {},true,队列.实例号};
-        // 工作号仅用于核收。按同词、同语种、同一名称特征类型聚合，按原出现保留各条来源。
+        新学习来源 来源{p.固定文本材料,p.来源.接收消息节点,p.窗口,证.说话者,证.受话者,q.词序,
+            起,止,{p.前置来源节点,q.待决,证.角色事实,证.模式,W,挂接,请求.父需求节点,请求.父任务节点}};
+        if (所求.种类==新学习缺口::名称方向) {
+            来源.查验依据.push_back(所求.对象);
+            来源.查验依据.push_back(所求.适用范围);
+        }
+        // 工作号只用于核收，同一原词出现重交时保留相同来源。
+        const 新学习提交 提交{队列.自我,队列.队列,所求,std::move(来源),{},true,队列.实例号};
         switch (域->学习.登记或补充(提交).状态) {
-        case S::已建立: case S::已补充: case S::已复用: break;
+        case S::已建立: case S::已补充: case S::已复用: return R::已读取;
         case S::资源失败: return R::资源失败;
         case S::已停止: case S::未就绪: return R::来源停用;
         case S::前提已变化: return R::前提已变化;
         default: throw std::logic_error("word learning registration rejected");
         }
+    };
+    for (const auto& 项 : 证.首次) {
+        const auto& x=项.缺口;
+        if (x.所用知识!=证.模式) throw std::logic_error("word occurrence pattern mismatch");
+        const auto s=登记({新学习缺口::首次名称,x.词条,证.名称类型,p.语言节点},
+            x.词条,项.特征,x.起始标量,x.结束标量);
+        if (s!=R::已读取) return s;
+    }
+    for (const auto& 项 : 证.待定方向) {
+        const auto s=登记({新学习缺口::名称方向,项.名称关系,{},项.概念},
+            项.词条,项.挂接特征,项.起始标量,项.结束标量);
+        if (s!=R::已读取) return s;
     }
     return R::已读取;
 }

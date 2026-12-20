@@ -30,8 +30,14 @@ void 核读据(基础节点组追加状态 s) {
     if (s!=S::已完成) throw std::logic_error("invalid word occurrence evidence");
 }
 
+struct 词条名称查验 final {
+    std::optional<稳定编码> 首次;
+    struct 待定项 final { 稳定编码 挂接特征, 名称关系, 概念; };
+    std::vector<待定项> 待定;
+};
+
 // 词条挂接包含所有特征。逐个核头，不能取首个同类型成员当成唯一根。
-std::optional<稳定编码> 首次名称(稳定编码 W,稳定编码 类型,const 新_词类& 词,
+词条名称查验 读取名称缺口(稳定编码 W,稳定编码 类型,const 新_词类& 词,
     const 概念_名称关系类& 名称,const 新_特征类& 特征,const 新_特征值类& 值,
     std::vector<快照>& 组,std::stop_token 停止) {
     const auto it=std::ranges::find_if(组,[&](const auto& x){return x.结构.节点.编码==W;});
@@ -63,14 +69,37 @@ std::optional<稳定编码> 首次名称(稳定编码 W,稳定编码 类型,cons
         throw std::logic_error("invalid word name feature");
     合入(组,f.信息->完整保护组);
     const auto& 事实=f.信息->特征;
-    if (事实.当前值 || !事实.历史不同值.empty() || !事实.历史值命中信息.empty()) return {};
+    if (停止.stop_requested()) throw R::停止取消;
     const auto n=名称.读取词条名称候选保护(W);
     using N=概念名称关系查询状态;
     if (n.状态==N::资源失败 || n.状态==N::读取未完成 || n.状态==N::工程未完成) throw R::资源失败;
     if (n.状态==N::依赖已变化 || n.状态==N::读取漂移) throw R::前提已变化;
-    if (n.状态==N::已找到) return {};
+    if (n.状态==N::已找到) {
+        if (n.候选组.empty()) throw std::logic_error("missing name candidates");
+        合入(组,n.完整保护);
+        词条名称查验 结果;
+        for (const auto& 行 : n.候选组) {
+            if (停止.stop_requested()) throw R::停止取消;
+            const auto* 名=std::get_if<概念名称关系信息>(&行);
+            if (!名 || !名->方向待定()) continue;
+            if (名->词条节点!=W || 名->角色!=概念名称角色::别名
+                || !有效(名->节点) || !有效(名->概念节点))
+                throw std::logic_error("invalid unresolved direction name");
+            const auto 已挂接=std::ranges::any_of(事实.历史不同值,[&](const auto& 值项) {
+                const auto* C=std::get_if<稳定编码>(&值项);
+                return C && *C==名->概念节点;
+            });
+            if (!已挂接) {
+                核读据(全局基础数据集.核验联合节点预期(组));
+                throw std::logic_error("direction name missing from word attachment history");
+            }
+            结果.待定.push_back({*F,名->节点,名->概念节点});
+        }
+        return 结果;
+    }
     if (n.状态!=N::未找到 || !n.候选组.empty()) throw std::logic_error("incomplete name candidates");
     合入(组,n.完整保护);
+    if (事实.当前值 || !事实.历史不同值.empty() || !事实.历史值命中信息.empty()) return {};
     const auto 前态=名称.读取词条归类前态(W,*F,特征,值,[&]{return 停止.stop_requested();});
     using B=新词条归类前态读取状态;
     if (前态.状态==B::资源失败) throw R::资源失败;
@@ -80,7 +109,7 @@ std::optional<稳定编码> 首次名称(稳定编码 W,稳定编码 类型,cons
         || 前态.信息->词条.节点!=W || 前态.信息->特征.节点!=F)
         throw std::logic_error("unavailable word classification state");
     if (!前态.信息->名称组.empty() || 前态.信息->特征.当前值) throw R::前提已变化;
-    return F;
+    return {F,{}};
 }
 } // namespace
 
@@ -218,16 +247,18 @@ std::optional<稳定编码> 首次名称(稳定编码 W,稳定编码 类型,cons
     证->角色事实=*r.事实;
     证->模式=序.模式;
     证->名称类型=*ft.类型根;
-    std::map<稳定编码,std::optional<稳定编码>> 已查;
+    std::map<稳定编码,词条名称查验> 已查;
     std::size_t i=0;
     for (const auto& 段 : 序.词段组) if (段.词条) {
         const auto& 定位=序.角色组.at(i++);
         auto [项,新增]=已查.try_emplace(*段.词条);
-        if (新增) 项->second=首次名称(*段.词条,*ft.类型根,词,名称,特征,值,保护,停止);
-        if (!项->second) continue;
+        if (新增) 项->second=读取名称缺口(*段.词条,*ft.类型根,词,名称,特征,值,保护,停止);
+        for (const auto& 名 : 项->second.待定)
+            证->待定方向.push_back({*段.词条,名.挂接特征,名.名称关系,名.概念,段.起始标量,段.结束标量});
+        if (!项->second.首次) continue;
         using L=新语言知识角色类别;
         const auto 类别=定位.参数==P::目标存在 ? L::存在 : L::正式特征类型;
-        证->首次.push_back({{*段.词条,序.模式,类别,段.起始标量,段.结束标量},*项->second});
+        证->首次.push_back({{*段.词条,序.模式,类别,段.起始标量,段.结束标量},*项->second.首次});
     }
     if (停止.stop_requested()) return {R::停止取消};
     合入(保护,模式.完整保护);
