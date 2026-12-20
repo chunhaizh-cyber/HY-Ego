@@ -1,5 +1,6 @@
 #include "字段询问.本能运行服务.h"
 #include "../领域/学习.未决记录.h"
+#include "../领域/任务.学习查找.h"
 #include "../领域/语言.方向称名.h"
 #include "../领域/语言含义图.数据.h"
 #include "../线程/新_任务管理线程类.h"
@@ -691,6 +692,84 @@ catch (const std::exception& e) {
     } catch (...) {
         工程异常终止(HY_EGO_WIDEN(__FILE__),__LINE__,L"登记窗口表达方法",L"窗口表达方法登记失败。");
     }
+}
+
+新本能函数本次条件结果对 字段询问本能运行服务::执行方向询问(const 方法参数场景& 场景) {
+    using G=新_本能函数管理类;
+    using S=新本能函数执行状态;
+    auto& s=*实现_;
+    实现::租约 lease(s,true);
+    新本能函数本次条件结果对 r;
+    if (!lease.已取得 || !s.表达任务所有者) { r.结果.状态=S::依赖未装配; return r; }
+    const auto X=G::读取本次执行实例(场景);
+    const auto* q=X ? G::读取方向询问请求(场景,*X) : nullptr;
+    if (!q || !q->方向工作 || !q->完整() || q->方法节点!=场景.方法节点()
+        || q->参数绑定组!=场景.全部角色绑定() || q->本能采用->执行分支节点!=场景.执行分支节点()
+        || 已请求停止()) return r;
+    const auto& 原=*q->方向工作;
+    const auto& e=*q->方向询问定义;
+    const auto& w=原.条件->比较->同窗;
+    const auto& 任务=*s.表达任务所有者;
+    const auto x=任务.获取执行实例(*X);
+    if (!x || x->任务节点!=q->任务节点 || x->方法节点!=q->方法节点 || x->本能采用!=q->本能采用
+        || x->状态!=新任务执行状态::执行中 || x->普通动作节点 || x->结果获取方案!=q->结果获取方案
+        || s.语言owner.查询名称方向询问(x->执行服务需求)) return r;
+
+    新本能函数本次条件 实参;
+    实参.执行分支节点=场景.执行分支节点();
+    for (const auto& b:q->参数绑定组) {
+        auto& p=实参.参数角色组.emplace_back();
+        p.有序引用=b.有序引用;
+        p.世界场景节点=b.世界场景节点;
+        if (b.有序引用->信息类型!=新方法参数信息类型::特征) continue;
+        const auto f=s.特征.获取特征(b.有序引用->信息节点);
+        if (!f) return r;
+        if (b.有序引用->序号==2) {
+            if (f->当前值) return r;
+        } else {
+            const auto* 号=f->当前值 ? std::get_if<std::int64_t>(&*f->当前值) : nullptr;
+            if (!号 || *号<=0 || static_cast<std::uint64_t>(*号)!=w.外设场景.值) return r;
+        }
+        p.实际特征组.push_back({f->节点,f->当前值});
+    }
+    // 先记录本次询问动作。另一个表达任务才会操作输出队列。
+    std::optional<稳定编码> 动作;
+    s.世界.以同窗关注执行(w.外设场景,w.外部窗口,w.自我,w.本窗对端,
+        [&](const 新临时交互场景信息& 当前) {
+            if (当前.场景!=w.临时场景 || 当前.父场景!=w.直接父 || 当前.窗口副本!=w.窗口副本
+                || w.关注版本->load()!=w.读到版本 || G::本次停止已请求()
+                || s.语言owner.查询名称方向询问(x->执行服务需求)) return;
+            const auto 时=UTC时钟适配器{}.读取当前UTC时间证据_v1({});
+            要求(时.成功(),"direction inquiry UTC unavailable");
+            G::标记本次动作入口(场景);
+            const auto 建=s.世界.建立动作动态(w.直接父,{w.自我,q->方法节点,*X,w.窗口副本,{},
+                {新状态时间语义::实例绝对UTC,时.证据->UTC纳秒}});
+            要求(建.成功() && 建.动作建立结果 && 建.动作建立结果->动态节点,"direction inquiry action failed");
+            动作=建.动作建立结果->动态节点;
+        });
+    if (!动作) return r;
+    const auto 查=s.动态.按来源查询动作(*X);
+    要求(查.状态==新动态操作状态::已完成 && 查.动作 && 查.动作->节点==动作,
+        "direction inquiry action source mismatch");
+    const auto 绑定=s.表达任务所有者->记录本能动作身份(q->任务节点,*X,*动作,s.动态);
+    using O=新任务操作状态;
+    要求(绑定==O::已修改 || 绑定==O::精确重复,"direction inquiry action binding failed");
+    r.条件=std::move(实参);
+    r.结果.动作动态节点=动作;
+    const auto 交付=任务.发布方向询问结果(s.语言owner,s.世界,*X,*动作,e,原);
+    using P=新字段表达需求发布状态;
+    if (交付.状态==P::已建立 || 交付.状态==P::已复用) {
+        要求(交付.表达需求.has_value(),"direction inquiry result absent");
+        r.结果.状态=S::已按合同返回;
+        r.结果.动作阶段=新本能函数动作阶段::已按函数合同返回;
+        r.结果.结果取得状态=新本能函数结果取得状态::已取得;
+    } else {
+        要求(交付.状态==P::前提已变化 || 交付.状态==P::资源失败,"direction inquiry source conflict");
+        r.结果.状态=S::动作结果未知;
+        r.结果.动作阶段=新本能函数动作阶段::结果未知;
+        r.结果.结果取得状态=新本能函数结果取得状态::待取得;
+    }
+    return r;
 }
 
 新本能函数本次条件结果对 字段询问本能运行服务::执行窗口表达(const 方法参数场景& 场景) {

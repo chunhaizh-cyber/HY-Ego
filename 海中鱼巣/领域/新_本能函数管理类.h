@@ -13,6 +13,7 @@
 #include "本能词条归类.运行接口.h"
 
 namespace 海中鱼巣 {
+struct 新任务治理本能执行请求;
 inline constexpr std::string_view 新本能函数登记名_按归类材料挂接词条 = "builtin.word.classification.apply.v1";
 inline constexpr std::string_view 新本能函数登记名_语言片段分词 = "builtin.language.segment.v1";
 inline constexpr std::string_view 新本能函数登记名_未登记片段建立或取得词条 = "builtin.language.word.admit.v1";
@@ -133,13 +134,15 @@ public:
     // X属于外层执行器；调用期绑定精确容器地址，不成为函数参数或世界事实。
     class 本能执行守卫 final {
     public:
-        本能执行守卫(const 方法参数场景&, 稳定编码 执行实例节点) noexcept;
+        本能执行守卫(const 方法参数场景&, 稳定编码 执行实例节点,
+            const 新任务治理本能执行请求* 方向请求=nullptr) noexcept;
         ~本能执行守卫();
         本能执行守卫(const 本能执行守卫&) = delete;
         本能执行守卫& operator=(const 本能执行守卫&) = delete;
     private:
         const 方法参数场景* 场景_;
     };
+    static const 新任务治理本能执行请求* 读取方向询问请求(const 方法参数场景&,稳定编码 X) noexcept;
     static std::optional<稳定编码> 读取本次执行实例(const 方法参数场景&) noexcept;
     class 本能直接调用守卫 final {
     public:

@@ -29,6 +29,8 @@ std::shared_ptr<新本能语言分界运行接口> 语言分界端口;
 std::weak_ptr<新本能语言分界运行接口> 退役语言分界端口;
 thread_local std::stop_token 本次停止信号;
 thread_local const 方法参数场景* 本次调用场景 = nullptr;
+// 仅借用本次同步调用栈内的原请求，不能成为下一次动作的许可。
+thread_local const 新任务治理本能执行请求* 本次方向请求 = nullptr;
 thread_local 稳定编码 本次调用执行实例{};
 thread_local const 方法参数场景* 本次直接调用场景 = nullptr;
 thread_local 稳定编码 本次直接调用身份{};
@@ -460,7 +462,8 @@ void 新_本能函数管理类::等待本次停止(std::chrono::milliseconds 间
 }
 
 新_本能函数管理类::本能执行守卫::本能执行守卫(
-    const 方法参数场景& 场景, 稳定编码 执行实例节点) noexcept : 场景_(&场景) {
+    const 方法参数场景& 场景, 稳定编码 执行实例节点,
+    const 新任务治理本能执行请求* 方向请求) noexcept : 场景_(&场景) {
     if (本次调用场景 || 场景.用途() != 新方法参数场景用途::执行 || 执行实例节点.值 == 0)
         工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"本能执行守卫", L"本能执行身份非法或重复进入。");
     try {
@@ -468,6 +471,7 @@ void 新_本能函数管理类::等待本次停止(std::chrono::milliseconds 间
         if (!活动本能执行组.insert(执行实例节点).second)
             工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"本能执行守卫", L"同一执行实例已被其它调用占用。");
         本次调用场景 = 场景_; 本次调用执行实例 = 执行实例节点;
+        本次方向请求 = 方向请求;
         本次动作入口已消费 = false;
     } catch (...) {
         工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"本能执行守卫", L"执行租约建立失败。");
@@ -480,11 +484,15 @@ void 新_本能函数管理类::等待本次停止(std::chrono::milliseconds 间
         std::lock_guard 锁(本能执行租约互斥);
         if (活动本能执行组.erase(本次调用执行实例) != 1)
             工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"本能执行守卫析构", L"执行租约缺失。");
-        本次调用场景 = nullptr; 本次调用执行实例 = {};
+        本次调用场景 = nullptr; 本次调用执行实例 = {}; 本次方向请求 = nullptr;
         本次动作入口已消费 = false;
     } catch (...) {
         工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"本能执行守卫析构", L"执行租约释放失败。");
     }
+}
+const 新任务治理本能执行请求* 新_本能函数管理类::读取方向询问请求(
+    const 方法参数场景& 场景,稳定编码 X) noexcept {
+    return 本次调用场景==&场景 && 本次调用执行实例==X && !本次动作入口已消费 ? 本次方向请求 : nullptr;
 }
 std::optional<稳定编码> 新_本能函数管理类::读取本次执行实例(const 方法参数场景& 场景) noexcept {
     return 本次调用场景 == &场景 ? std::optional<稳定编码>{本次调用执行实例} : std::nullopt;

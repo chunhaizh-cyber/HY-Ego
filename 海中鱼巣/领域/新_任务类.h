@@ -2138,6 +2138,7 @@ public:
     新任务建立结果 建立或取得学习任务(稳定编码 D) noexcept;
     新任务建立结果 读取学习任务(稳定编码 D) noexcept;
     // 只有非学习来源返回空。资格的值式目标只供同一 X 的词典调用使用。
+    新需求筹办资格结果 读取方向询问执行目标(稳定编码 T,稳定编码 D,稳定编码 X) const;
     std::optional<新需求筹办资格结果> 读取学习词典执行目标(稳定编码 T,稳定编码 D,稳定编码 X) const;
     std::shared_ptr<const 新学习查找回执> 读取学习查找材料(std::uint64_t,
         const 新学习查找定位&, std::stop_token) const noexcept;
@@ -2545,12 +2546,14 @@ private:
     新任务治理结果材料核验结果 核验任务结果材料内部(稳定编码,稳定编码,
         const std::vector<稳定编码>&,const 新任务本次场景核验批&) const noexcept;
     bool 是正式词典方法(稳定编码) const;
+    bool 读取方向询问结果材料(const 新任务执行信息&,新任务治理结果材料核验结果&,
+        新需求筹办资格结果* 目标=nullptr) const;
     bool 读取词典结果材料(新任务执行信息&, 新任务治理结果材料核验结果&) const;
     bool 读取归类结果材料(const 新任务执行信息&, 新任务治理结果材料核验结果&) const;
     bool 读取分界采用结果材料(const 新任务执行信息&, 新任务治理结果材料核验结果&,
         新语言分界采用回执* = nullptr) const;
     新任务操作状态 结束方法执行已取得材料(const 新任务执行结束请求&,
-        const 新任务执行信息* 分界执行 = nullptr) noexcept;
+        const 新任务执行信息* 正式执行快照 = nullptr) noexcept;
     新任务影响评估结果 评估方法执行影响内部(稳定编码,稳定编码,
         const 新任务本次场景核验批&) noexcept;
     新任务操作状态 记录执行词条归类材料内部(稳定编码 T, 稳定编码 X, 稳定编码 A,
@@ -2568,7 +2571,8 @@ private:
         // 仅确认与开始连续执行时借用，指向本次调用方的回执槽。
         基础字段关系* 本次确认关系 = nullptr;
     };
-    新学习激活读取结果 读取学习资格内部(稳定编码,稳定编码,std::stop_token,const 新学习查找定位*,bool 执行现场=false) const noexcept;
+    新学习激活读取结果 读取学习资格内部(稳定编码,稳定编码,std::stop_token,const 新学习查找定位*,bool 执行现场=false,
+        std::optional<稳定编码> 询问结果X={}) const noexcept;
     正式信息参数读取结果 读取方向学习参数(稳定编码 N, 稳定编码 范围) const noexcept;
     新学习激活读取结果 读取方向询问现场(const 新任务信息&,const 新学习查找回执&,新方向比较读回&) const;
     std::shared_ptr<const struct 新学习激活读据> 读取子项执行现场(const 新任务信息&) const;

@@ -78,6 +78,7 @@ public:
     virtual 新字段询问材料读回 读取询问材料(const 方法参数场景&) const=0;
     // 空值表示本调用无需走表达任务；缺交接身份的回执表示适用但未交付，不再走原出站。
     virtual std::optional<新字段表达任务交接> 交付字段表达任务(const 新正式字段询问目标&) { return {}; }
+    virtual 新本能函数本次条件结果对 执行方向询问(const 方法参数场景&);
     virtual 新本能函数本次条件结果对 执行窗口表达(const 方法参数场景&);
     virtual 新字段询问文字结果 生成询问文字(const 新正式字段询问目标&) const=0;
     virtual 新字段询问文字结果 生成已组织询问文字(
