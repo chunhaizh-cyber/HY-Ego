@@ -2637,6 +2637,10 @@ struct 新_任务管理线程类::实现 final {
             && r.状态==新任务工作处理状态::已完成条件筹办 && r.执行组织交付
             && r.执行组织交付->组织 && d->核同方向组织(*r.执行组织交付->组织);
         if (方向检查 && !组织核收) b.工作结果->执行组织交付.reset();
+        const bool 询问已选=组织核收 && r.方向选择 && r.条件筹办
+            && d->核同方向筹办(*r.执行组织交付->组织,*r.条件筹办,*r.方向选择);
+        if (询问已选) b.条件筹办=r.条件筹办;
+        else if (方向检查) b.工作结果->方向选择.reset();
         const bool 待比较=方向检查 && !交方向 && !错误;
         if (交材料) b.学习材料核收=std::shared_ptr<const 新学习材料核收>(new 新学习材料核收(d));
         const bool 反馈=(空 && a.消费.has_value()) || 交材料 || 交方向 || ((定向 || 选择) && a.状态==S::已读取);
@@ -2699,6 +2703,8 @@ struct 新_任务管理线程类::实现 final {
         l.unlock();
 #ifdef HY_EGO_DEBUG_LOG_TASK_SCHEDULING
         try { (void)调试日志<调试切片::TASK_SCHEDULING>(L"任务管理线程",L"学习查找已核收",[&]{
+            const auto* 筹办项 = r.条件筹办 && r.条件筹办->方法筹办组.size()==1
+                ? &r.条件筹办->方法筹办组.front() : nullptr;
             return L"W="+std::to_wstring(q.工作编号)+L" T="+std::to_wstring(k)
                 +L" read="+std::to_wstring(int(a.状态))+L" judge="+std::to_wstring(d?int(d->判断):-1)
                 +L" count="+std::to_wstring(d?d->闭包.size():0)+L" feedback="+std::to_wstring(反馈)
@@ -2708,6 +2714,12 @@ struct 新_任务管理线程类::实现 final {
                 +L" prepare="+std::to_wstring(r.条件筹办 ? int(r.条件筹办->状态) : -1)
                 +L" verified="+std::to_wstring(选择)
                 +L" askOrg="+std::to_wstring(组织核收 ? r.执行组织交付->组织->节点.值 : 0)
+                +L" askSelected="+std::to_wstring(询问已选)
+                +L" askArgs="+std::to_wstring(r.方向选择 ? r.方向选择->参数绑定组.size() : 0)
+                +L" askPair="+std::to_wstring(r.方向选择 && r.方向选择->配对节点 ? r.方向选择->配对节点->值 : 0)
+                +L" askGuarantee="+std::to_wstring(r.方向选择 && r.方向选择->保证满足目标)
+                +L" askCheck="+std::to_wstring(筹办项 && 筹办项->条件结果组.size()==1 ? int(筹办项->条件结果组.front().状态) : -1)
+                +L" askGap="+std::to_wstring(筹办项 && !筹办项->条件缺口组.empty() ? int(筹办项->条件缺口组.front().种类) : -1)
                 +L" retry="+std::to_wstring(重新取材)
                 +L" revised="+std::to_wstring(d && d->依据 && d->依据->新定位)
                 +L" F="+std::to_wstring(d && d->条件 && d->条件->材料特征 ? d->条件->材料特征->值 : 0)

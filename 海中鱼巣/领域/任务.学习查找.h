@@ -97,6 +97,8 @@ public:
     bool 可学方向询问() const noexcept;
     bool 可建方向询问组织() const noexcept;
     bool 核同方向组织(const 新任务方法执行组织&) const noexcept;
+    bool 核同方向筹办(const 新任务方法执行组织&,const 新任务治理条件筹办结果&,
+        const 新任务方法选择结果&) const noexcept;
     新方向比较读回 复查方向比较() const;
     bool 核同方向等待(const 新学习查找定位&) const noexcept;
 };

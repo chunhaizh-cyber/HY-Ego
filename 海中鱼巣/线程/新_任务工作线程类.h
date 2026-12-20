@@ -167,6 +167,7 @@ struct 新任务工作处理结果 final {
     std::shared_ptr<const 新学习激活回执> 学习复核;
     bool 学习回执资源失败 = false;
     std::shared_ptr<const 新学习查找回执> 学习查找;
+    std::optional<新任务方法选择结果> 方向选择;
 };
 
 enum class 新任务工作接收状态 : std::uint8_t {

@@ -2327,6 +2327,10 @@ public:
 private:
     friend class 新_需求类;
     friend class 新_任务工作线程类;
+    新任务治理条件筹办结果 筹办方向询问(const std::shared_ptr<const 新学习查找回执>&,
+        const 新任务方法执行组织&,新任务方法选择结果&) const noexcept;
+    新任务治理条件筹办结果 筹办任务条件和参数内部(稳定编码,
+        const std::shared_ptr<const 新学习查找回执>&,新任务方法选择结果*) const noexcept;
     std::shared_ptr<const 新学习查找回执> 检查方向询问组织(
         std::uint64_t,const 新学习查找定位&,const 新方向组织票&,
         std::optional<新任务执行组织结果>&,std::stop_token) noexcept;
