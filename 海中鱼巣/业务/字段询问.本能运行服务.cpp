@@ -582,6 +582,32 @@ bool 字段询问本能运行服务::实现::仍获告知授权(const 新服务�
     return 发布;
 }
 
+新方法建立结果 字段询问本能运行服务::登记确认名称方向方法() noexcept try {
+    using S = 新方法操作状态;
+    auto& s = *实现_;
+    实现::租约 租(s, true);
+    if (!租.已取得) return {S::尚未初始化, {}};
+    const auto 范围 = s.存在概念.读取方向名称参数概念保护();
+    const auto 槽 = s.特征概念.读取先天特征类型槽(先天特征类型槽::名称对应方向);
+    if (槽.状态 == 特征概念规则状态::资源失败) return {S::资源失败, {}};
+    if (范围.状态 == 正式结构操作状态::前提已变化 || 槽.状态 == 特征概念规则状态::前提已变化)
+        return {S::定义前提已变化, {}};
+    if (范围.状态 != 正式结构操作状态::已读取 || !范围.信息
+        || 槽.状态 != 特征概念规则状态::已完成 || !槽.类型根) return {S::参数规格不合法, {}};
+    const auto 声明 = 新_本能函数集::确认名称方向声明(范围.信息->节点, *槽.类型根, *s.配置);
+    const auto 登记 = s.方法.确保本能方法登记(std::string(新本能函数登记名_确认名称方向), 声明);
+    if (!登记.方法节点) return 登记;
+    const auto 原 = s.方法.获取方法(*登记.方法节点);
+    要求(原 && 原->节点 == *登记.方法节点 && 新_本能函数集::核同确认名称方向声明(*原, 声明),
+        "name direction method declaration did not round trip");
+    return 登记;
+} catch (const std::bad_alloc&) { return {新方法操作状态::资源失败, {}}; }
+catch (const std::exception& e) {
+    工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"确认名称方向登记", L"方向方法声明或读回失败。", e.what());
+} catch (...) {
+    工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"确认名称方向登记", L"方向方法登记异常。");
+}
+
 新方法建立结果 字段询问本能运行服务::确保方法登记(const 新方法知识建立请求& q) noexcept {
     try {
         auto& s=*实现_;实现::租约 lease(s);

@@ -169,6 +169,7 @@ public:
     virtual std::optional<新字段询问登记配置> 读取登记材料() const noexcept=0;
     virtual 新补问同窗副本读回 读取补问同窗副本(稳定编码 原接收消息) const=0;
     virtual 新主动登记同窗读回 读取主动登记同窗(稳定编码 自我, 稳定编码 服务对象, 稳定编码 登记状态) const=0;
+    virtual 新方法建立结果 登记确认名称方向方法() noexcept=0;
     virtual 新方法建立结果 确保方法登记(const 新方法知识建立请求&) noexcept=0;
     // 独立键 builtin.demand.info.ask.v1；与 确保方法登记(field.ask) 并存，非别名。
     virtual 新方法建立结果 确保需求信息询问方法登记(const 新方法知识建立请求&) noexcept=0;

@@ -8600,12 +8600,30 @@ void 新_方法类::装配词条读取(const 新_词类& 词条) noexcept {
         工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"装配词条读取", L"运行期不能更换词条读取所有者。");
     词条读取_ = &词条;
 }
-bool 新_方法类::装配字段询问运行接口(std::shared_ptr<新本能字段询问运行接口> p) noexcept {
+bool 新_方法类::装配字段询问运行接口(std::shared_ptr<新本能字段询问运行接口> p) noexcept try {
+    const auto 端口 = 新_本能函数管理类::租用字段询问端口();
+    if (!p || !端口 || p.owner_before(端口) || 端口.owner_before(p)) return false;
+    {
+        std::lock_guard lock(新方法互斥);
+        if (字段询问运行_) return 字段询问运行_ == p;
+        if (!退役字段询问运行_.expired()) return false;
+    }
+    // 登记回调进入方法所有者，不能跨回调持方法锁。
+    const auto 场景 = 建立服务需求登记参数场景();
+    if (!场景.参数场景) return false;
+    constexpr auto 名 = 新本能函数登记名_确认名称方向;
+    const auto 回 = 新_本能函数管理类::执行(名, *场景.参数场景);
+    if (回.结果.状态 != 新本能函数执行状态::已按合同返回
+        || !查询本能登记(std::string(名)).方法节点 || 新_本能函数管理类::租用字段询问端口() != 端口)
+        return false;
     std::lock_guard lock(新方法互斥);
-    if (!p || (字段询问运行_ && 字段询问运行_!=p)) return false;
-    if (!字段询问运行_ && !退役字段询问运行_.expired()) return false;
+    if (字段询问运行_) return 字段询问运行_ == p;
+    if (!退役字段询问运行_.expired()) return false;
     字段询问运行_=std::move(p);
     return true;
+} catch (const std::bad_alloc&) { return false; }
+catch (...) {
+    工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"装配字段询问运行接口", L"确认名称方向登记异常。");
 }
 bool 新_方法类::解除字段询问运行接口(const 新本能字段询问运行接口& p) noexcept {
     std::lock_guard lock(新方法互斥);
