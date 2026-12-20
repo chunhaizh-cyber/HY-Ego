@@ -2,6 +2,7 @@
 #include "新_任务类.h"
 #include "任务.学习来源.h"
 #include <atomic>
+#include <array>
 
 namespace 海中鱼巣 {
 
@@ -40,6 +41,11 @@ enum class 新学习条件判断 : std::uint8_t {
     归类未明确, 明确行待核, 材料查阅条件已核, 本次来源查无, 待取方向比较, 待方向原窗, 方向比较已核
 };
 enum class 新学习配对判断 : std::uint8_t { 无配对, 结果不合, 适用性待核 };
+struct 新方向询问准备 final {
+    std::array<新方法有序参数引用,5> 参数;
+    稳定编码 分支;
+    std::vector<稳定编码> 来源配对;
+};
 struct 新学习条件读据 final {
     新学习条件判断 判断=新学习条件判断::分支未确定;
     新学习配对判断 配对判断=新学习配对判断::无配对;
@@ -51,6 +57,7 @@ struct 新学习条件读据 final {
     新方法初始必要条件定义 必要条件;
     std::vector<基础联合节点快照> 保护;
     std::shared_ptr<const 新方向比较读回> 比较;
+    std::optional<新方向询问准备> 询问准备;
     bool 唯一查阅配对() const noexcept {
         if (!查阅发现 || 配对.size()!=1 || 查阅发现->适用配对节点组!=配对) return false;
         return 查阅发现->处置==新词典学习处置::已有覆盖知识

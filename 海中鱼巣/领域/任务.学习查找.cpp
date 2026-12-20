@@ -61,6 +61,92 @@ struct 条件现场 final {
     }
 };
 
+// 分支来源只说明这条知识从何处取得，不在这里选定配对或授权动作。
+using 方向五参=std::array<新方法有序参数引用,5>;
+方向五参 方向参数引用(const 新学习方向定位& n,const 新补问同窗副本读回& w) {
+    using P=新方法参数信息类型;
+    return {{{1,P::存在,n.名称关系},{2,P::特征,n.方向特征},{3,P::存在,w.自我},
+             {4,P::存在,w.窗口副本},{5,P::特征,w.标识特征}}};
+}
+
+新方向询问准备 核方向询问准备(const 新方法信息& m,const 新学习激活读据& x,
+    const 新方向比较读回& 例,const 新_方法类& 方法) {
+    const auto& w=例.同窗;
+    const auto& n=*x.需求.方向;
+    if (w.自我!=x.需求.自我 || !有效(w.外设场景) || !有效(w.窗口副本)
+        || !有效(w.标识特征) || n.方向特征==w.标识特征 || w.自我==w.窗口副本)
+        throw S::关联不符;
+    // 已按同一闭包核同声明和两个分支。仅考察询问分支，不用共同条件推断已取得回答。
+    新方向询问准备 p{方向参数引用(n,w),m.执行分支组.front().节点};
+    std::vector<新方法参数角色绑定> 组;
+    组.reserve(p.参数.size());
+    for (const auto& a:p.参数) 组.emplace_back().有序引用=a;
+    const auto 读=方法.建立参数场景(m.节点,std::move(组),nullptr,nullptr,{},p.分支);
+    using M=新方法操作状态;
+    switch (读.状态) {
+    case M::已建立: break;
+    case M::定义前提已变化: case M::参数引用失效: case M::方法不存在: throw S::需重读;
+    case M::参数材料未到: throw S::材料未齐;
+    case M::参数概念不相容: throw S::关联不符;
+    case M::尚未初始化: case M::能力未支持: throw S::依赖未就绪;
+    case M::资源失败: throw S::资源失败;
+    default: throw S::结构不一致;
+    }
+    if (!读.参数场景 || 读.参数场景->方法节点()!=m.节点 || 读.参数场景->执行分支节点()!=p.分支)
+        throw S::结构不一致;
+    const auto& 场=*读.参数场景;
+    for (const auto& a:p.参数) {
+        const auto* 实参=场.查询参数(a.序号);
+        if (!实参 || *实参!=a) throw S::关联不符;
+    }
+    // 参数场景按声明类型核引用。再从各自持有者按 FT 取得实物，排除同型但不同所属的 F。
+    using R=新方法参数特征读取状态;
+    const auto 取=[&](std::uint32_t 位置,稳定编码 FT,稳定编码 F) {
+        auto r=场.读取存在参数特征(位置,FT);
+        switch (r.状态) {
+        case R::已读取: case R::当前值未取得: break;
+        case R::特征未取得: case R::定义前提已变化: throw S::需重读;
+        case R::能力未支持: throw S::依赖未就绪;
+        case R::特征匹配不唯一: throw S::关联不符;
+        default: throw S::结构不一致;
+        }
+        if (!r.特征 || (r.状态==R::已读取)!=r.特征->当前值.has_value()) throw S::结构不一致;
+        if (r.特征->节点!=F) throw S::需重读;
+        return r;
+    };
+    const auto 方向=取(1,x.所求.特征类型,n.方向特征);
+    if (方向.状态!=R::当前值未取得) throw S::需重读;
+    const auto 标识=取(4,m.参数规格组[4].有序规格->范围概念节点,w.标识特征);
+    if (标识.状态!=R::已读取) throw S::需重读;
+    const auto* 值=std::get_if<std::int64_t>(&*标识.特征->当前值);
+    if (!值 || *值<=0 || static_cast<std::uint64_t>(*值)!=w.外设场景.值) throw S::需重读;
+
+    for (const auto& pair:m.条件结果组) {
+        if (!有效(pair.配对节点) || pair.来源配对节点 || pair.来源执行分支节点组.empty())
+            throw S::结构不一致;
+        if (std::ranges::find(pair.来源执行分支节点组,p.分支)!=pair.来源执行分支节点组.end())
+            p.来源配对.push_back(pair.配对节点);
+    }
+    return p;
+}
+
+bool 核同方向准备(const 新学习查找回执& r,const 新学习方向定位& n) {
+    const auto& d=*r.条件;
+    if (!d.询问准备 || !d.比较 || r.闭包.size()!=1) return false;
+    const auto& m=r.闭包.front();
+    const auto& p=*d.询问准备;
+    if (m.节点!=d.方法 || m.执行分支组.size()!=2 || m.执行分支组.front().定义.顺序!=0
+        || p.分支!=m.执行分支组.front().节点 || p.参数!=方向参数引用(n,d.比较->同窗)
+        || m.条件结果组.size()!=d.配对.size()) return false;
+    std::size_t i=0,j=0;
+    for (const auto& pair:m.条件结果组) {
+        if (pair.配对节点!=d.配对[i++]) return false;
+        if (std::ranges::find(pair.来源执行分支节点组,p.分支)==pair.来源执行分支节点组.end()) continue;
+        if (j==p.来源配对.size() || p.来源配对[j++]!=pair.配对节点) return false;
+    }
+    return j==p.来源配对.size();
+}
+
 bool 归类参数相符(const 新方法信息& m,稳定编码 FT,const 新词典归类信息概念组& 类) {
     using P=新方法参数信息类型;
     if (m.本能函数登记名!=新本能函数登记名_按归类材料挂接词条 || m.实现方式!=新方法实现方式::本能
@@ -219,6 +305,8 @@ void 新_任务类::取学习查找材料(新学习查找回执& r,std::stop_tok
             const auto& m = 读.方法组.front();
             if (!新_本能函数集::核同确认名称方向声明(m, *方向声明)) throw S::关联不符;
             d.方法 = m.节点;
+            for (const auto& pair:m.条件结果组) d.配对.push_back(pair.配对节点);
+            if (!d.配对.empty()) d.配对判断=配对态::适用性待核;
             for (const auto& b : m.执行分支组) {
                 const auto n = 方法服务_.读取执行分支必要条件(m.节点, b.节点);
                 if (n.状态 != 新方法执行分支读取状态::已读取 || n.分支 != b) throw S::需重读;
@@ -250,6 +338,8 @@ void 新_任务类::取学习查找材料(新学习查找回执& r,std::stop_tok
                 if (例.消息!=源.原消息 || 例.含义!=源.阶段 || !例.同窗.关注版本
                     || 例.同窗.自我!=源.受话者 || 例.同窗.本窗对端!=源.说话者
                     || 例.同窗.外部窗口!=源.原窗) throw S::关联不符;
+                if (停.stop_requested()) throw S::已停止;
+                d.询问准备=核方向询问准备(m,x,例,方法服务_);
                 场.合入(例.含义保护);
                 场.合入(例.同窗.完整保护);
                 d.比较=std::make_shared<const 新方向比较读回>(std::move(例));
@@ -518,8 +608,10 @@ catch (...) {工程异常终止(HY_EGO_WIDEN(__FILE__),__LINE__,L"学习查找",
         if (s==新学习治理状态::前提已变化) return {S::需重读};
         if (s!=新学习治理状态::已读取) return {S::结构不一致};
         // 只检查承接仍有效及全部端点，不进入任何任务迁移。
+        if (r.条件->询问准备.has_value()!=bool(r.条件->比较)) return {};
         if (const auto& 比=r.条件->比较) {
-            if (!x.需求.方向 || r.条件->判断!=条件态::方向比较已核) return {};
+            if (!x.需求.方向 || r.条件->判断!=条件态::方向比较已核
+                || !核同方向准备(r,*x.需求.方向)) return {};
             const auto& 窗=比->同窗;
             for (const auto* 据:{&窗.原角色读据,&窗.直接父场景读据,&窗.关注自我读据}) {
                 const auto 核=全局基础数据集.核验只读预期(*据);
