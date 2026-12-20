@@ -32,7 +32,7 @@ void 核读据(基础节点组追加状态 s) {
 
 struct 词条名称查验 final {
     std::optional<稳定编码> 首次;
-    struct 待定项 final { 稳定编码 挂接特征, 名称关系, 概念; };
+    struct 待定项 final { 稳定编码 挂接特征, 名称关系, 概念, 方向特征, 方向类型; };
     std::vector<待定项> 待定;
 };
 
@@ -93,7 +93,15 @@ struct 词条名称查验 final {
                 核读据(全局基础数据集.核验联合节点预期(组));
                 throw std::logic_error("direction name missing from word attachment history");
             }
-            结果.待定.push_back({*F,名->节点,名->概念节点});
+            const auto 方向=名称.读取名称方向保护(名->节点,名->概念节点,W);
+            if (方向.状态==N::资源失败 || 方向.状态==N::读取未完成 || 方向.状态==N::工程未完成)
+                throw R::资源失败;
+            if (方向.状态==N::读取漂移 || 方向.状态==N::依赖已变化 || 方向.状态==N::未找到)
+                throw R::前提已变化;
+            if (方向.状态!=N::已找到) throw std::logic_error("invalid name direction evidence");
+            合入(组,方向.完整保护);
+            if (方向.名称!=*名 || 方向.当前值) throw R::前提已变化;
+            结果.待定.push_back({*F,名->节点,名->概念节点,方向.特征,方向.类型});
         }
         return 结果;
     }
@@ -254,7 +262,8 @@ struct 词条名称查验 final {
         auto [项,新增]=已查.try_emplace(*段.词条);
         if (新增) 项->second=读取名称缺口(*段.词条,*ft.类型根,词,名称,特征,值,保护,停止);
         for (const auto& 名 : 项->second.待定)
-            证->待定方向.push_back({*段.词条,名.挂接特征,名.名称关系,名.概念,段.起始标量,段.结束标量});
+            证->待定方向.push_back({*段.词条,名.挂接特征,名.名称关系,名.概念,
+                名.方向特征,名.方向类型,段.起始标量,段.结束标量});
         if (!项->second.首次) continue;
         using L=新语言知识角色类别;
         const auto 类别=定位.参数==P::目标存在 ? L::存在 : L::正式特征类型;

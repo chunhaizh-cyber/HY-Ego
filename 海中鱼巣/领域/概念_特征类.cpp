@@ -6901,7 +6901,8 @@ bool 是固定先天槽(std::uint32_t n) noexcept {
         || n == 先天特征类型槽::指代消解结果
         || n == 先天特征类型槽::指代关系
         || n == 先天特征类型槽::所属整体 || n == 先天特征类型槽::服务权限
-        || n == 先天特征类型槽::需求目标取值位置 || n == 先天特征类型槽::温度;
+        || n == 先天特征类型槽::需求目标取值位置 || n == 先天特征类型槽::温度
+        || n == 先天特征类型槽::名称对应方向;
 }
 bool 固定槽定义相容(std::uint32_t n, const 特征概念定义& d) {
     using namespace 先天特征类型槽;
@@ -6940,6 +6941,7 @@ bool 固定槽定义相容(std::uint32_t n, const 特征概念定义& d) {
     case 需求执行域: case 需求目标形式: case 目标方向: case 需求根角色:
     case 方法作用域: case 方法实现方式: case 方法行为: case 需求目标取值位置:
         expected = 特征概念I64闭区间{1, 2}; break;
+    case 名称对应方向: expected = 特征概念I64闭区间{-1, 1}; break;
     case 需求活动: expected = 特征概念I64闭区间{1, 4}; break;
     case 需求权重: case 方法运行次数: case 方法成功次数: expected = 特征概念I64闭区间{0, (std::numeric_limits<std::int64_t>::max)()}; break;
     case 方法可靠度: expected = 特征概念I64闭区间{0, 10000}; break;
