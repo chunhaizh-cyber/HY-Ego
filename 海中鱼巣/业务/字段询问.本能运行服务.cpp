@@ -836,7 +836,11 @@ std::optional<新本能函数本次条件结果对> 字段询问本能运行服�
         const auto Q=*表达->来源关联.触发需求节点;
         // 方向问的 D 属于学习队列，不经普通需求任务反查。
         const auto T=方向 ? std::optional{方向->原任务} : s.表达任务所有者->查询需求任务(Q);
-        if (!T || 执行->表达窗口节点!=窗口->定位.窗口节点 || 服务.已请求停止()) return 结果;
+        // 方向问也可从管理线程直接调用，此时没有工作线程的本能停止守卫。
+        要求(!方向 || s.管理,"direction delivery lacks task management");
+        const auto 管理停止=方向 ? s.管理->读取停止令牌() : std::stop_token{};
+        const auto 应停止=[&] { return 管理停止.stop_requested() || 服务.已请求停止(); };
+        if (!T || 执行->表达窗口节点!=窗口->定位.窗口节点 || 应停止()) return 结果;
         const auto 核学习来源=[&] {
             const auto p=核方向交付来源(E,*表达,*窗口,*s.表达任务所有者,s.世界,s.外设,s.语言owner);
             if (p==P::资源失败) throw std::bad_alloc{};
@@ -908,7 +912,7 @@ std::optional<新本能函数本次条件结果对> 字段询问本能运行服�
         if (方向) {
             const auto p=核学习来源();
             if (p==P::预期不符) return std::nullopt;
-            if (p!=P::已完成 || 服务.已请求停止()) return 结果;
+            if (p!=P::已完成 || 应停止()) return 结果;
         }
         const auto 文=方向 ? s.语言->生成名称方向询问(*表达)
             : 开放 ? s.语言->生成服务需求开放询问(*表达) : s.语言->生成双栏原问(*表达);
@@ -925,7 +929,7 @@ std::optional<新本能函数本次条件结果对> 字段询问本能运行服�
         核所求(网);
         if (旧网) 要求(*旧网==网,"conflicting stored dual question");
         const auto 仍执行=[&] {
-            return !服务.已请求停止() && s.表达任务所有者->获取任务(执行->任务节点)==任务
+            return !应停止() && s.表达任务所有者->获取任务(执行->任务节点)==任务
                 && s.表达任务所有者->获取执行实例(*X)==执行 && s.语言owner.读取正式表达需求(E)==表达;
         };
         if (!仍执行()) return 结果;
@@ -936,7 +940,7 @@ std::optional<新本能函数本次条件结果对> 字段询问本能运行服�
         if (!旧网) {
             auto 合并=文.完整保护;
             合并.insert(合并.end(),场.完整保护.begin(),场.完整保护.end());
-            if (服务.已请求停止()) return 结果;
+            if (应停止()) return 结果;
             const auto 保存=s.语言owner.保存提问原含义(E,网,合并,文.单选绑定组);
             if (保存==P::资源失败) throw std::bad_alloc{};
             if (保存==P::预期不符) return std::nullopt;
@@ -973,7 +977,7 @@ std::optional<新本能函数本次条件结果对> 字段询问本能运行服�
                 if (状态==P::预期不符 || 状态==P::节点不存在) return std::nullopt;
                 要求(状态==P::已完成,"direction field recheck failed");
             }
-            if (服务.已请求停止()) return 结果;
+            if (应停止()) return 结果;
             const auto 回=s.外设.提交输出({窗口->定位,文.UTF8正文,{},{},{},E});
             using O=新外设输出队列状态;
             if (回.状态==O::资源失败) throw std::bad_alloc{};
