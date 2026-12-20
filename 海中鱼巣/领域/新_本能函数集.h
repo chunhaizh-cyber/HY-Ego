@@ -256,6 +256,7 @@ public:
     static 新本能函数本次条件结果对 进入场景(const 方法参数场景&) noexcept;
 
 private:
+    static 新本能函数本次条件结果对 模拟方向询问(const 方法参数场景&) noexcept;
     static 新本能函数本次条件结果对 分派语言分界本能(const 方法参数场景&,
         新本能函数本次条件结果对 (新本能语言分界运行接口::*)(const 方法参数场景&),
         const wchar_t*) noexcept;

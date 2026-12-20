@@ -238,7 +238,8 @@ public:
         const std::optional<新模拟执行主体输入>& 执行主体输入 = {},
         const std::vector<新模拟词典材料复制输入>& 词典材料输入 = {},
         const std::optional<新模拟归类主体输入>& 归类主体输入 = {},
-        const std::optional<新模拟语言范围样例来源>& 语言范围来源 = {});
+        const std::optional<新模拟语言范围样例来源>& 语言范围来源 = {},
+        const 方法参数场景* 方向来源 = nullptr);
     新语言分界调用结果<新语言范围原文信息> 读取本地语言范围原文(稳定编码 R) const;
     新语言分界调用结果<新语言分界材料信息> 读取本地语言分界材料(稳定编码 节点) const;
     新本能语言分界运行接口* 获取语言分界运行接口() noexcept override;
@@ -339,6 +340,7 @@ public:
     std::optional<新任务虚拟存在读回> 读取任务虚拟存在引用(const 新任务虚拟存在引用&) const noexcept override;
 private:
     正式信息参数读取结果 读取本地归类材料(稳定编码,稳定编码) const;
+    正式信息参数读取结果 读取本地方向参数(稳定编码,稳定编码) const;
     正式信息参数读取结果 读取本地语言范围参数(稳定编码,稳定编码) const;
     struct 本地归类特征概念 final {
         稳定编码 节点,类型根,父概念,值域节点;

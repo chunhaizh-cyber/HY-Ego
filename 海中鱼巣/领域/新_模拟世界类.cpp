@@ -1,4 +1,5 @@
 ﻿#include "新_模拟世界类.h"
+#include "模拟.方向询问.h"
 #include "世界挂接.全局根.h"
 #include "新_方法类.h"
 #include "新_本能函数管理类.h"
@@ -61,7 +62,7 @@ enum 节点种类 : std::int64_t { 根种类 = 1, 场景种类, 存在种类, �
     消息种类, 过程种类,
     调用种类,阶段来源种类,传输种类,需求种类,理解种类,确认种类,要求种类,
     语言场景种类,语义快照种类,语言实例关联种类,需求发布种类,队列入列种类,词条种类,词典回执种类,归类材料种类,模拟普通名称种类,模拟归类特征概念种类,
-    语言范围种类, 语言分界材料种类, 分界采用回执种类 };
+    语言范围种类, 语言分界材料种类, 分界采用回执种类, 名称关系种类 };
 std::array<稳定编码, 字段数> 字段组{};
 std::mutex 根互斥;
 struct 模拟联合预期变化 final : std::runtime_error {
@@ -463,13 +464,14 @@ struct 新_模拟世界类::实现 final {
         const auto it=通用参数.find(n);
         return it!=通用参数.end()&&it->second.规格.信息类型==新方法参数信息类型::存在
             &&!it->second.需求参数输入&&!it->second.复制归类材料&&!本地需求.contains(n)
-            &&(!本地语言范围||本地语言范围->本地范围!=n);
+            &&(!本地语言范围||本地语言范围->本地范围!=n) && 本地名称!=n;
     }
     struct 语言范围索引 final {
         稳定编码 本地范围, 来源范围, 结构概念;
         std::array<稳定编码, 4> 本地特征, 来源特征;
     };
     std::optional<语言范围索引> 本地语言范围;
+    std::optional<稳定编码> 本地名称;
     std::map<稳定编码,材料物理类型> 通用材料;
     // 值式排序元数据，不是对正式材料的持久引用。
     std::map<稳定编码,稳定编码> 复制材料来源顺序;
@@ -1719,6 +1721,7 @@ std::optional<std::vector<稳定编码>> 新_模拟世界类::读取模拟全部
                 throw std::logic_error("simulation word reader unavailable");
         } else if(b.有序引用->信息类型!=新方法参数信息类型::存在
             ||(!s.是普通存在参数(b.有序引用->信息节点)
+                && s.本地名称!=b.有序引用->信息节点
                 &&(!s.本地语言范围||s.本地语言范围->本地范围!=b.有序引用->信息节点)))
             return {S::信息类型不符,{},{}};
         const auto 声明=s.方法.读取存在参数特征声明(s.通用方法,s.通用执行分支,位置,FT);
@@ -2107,6 +2110,52 @@ namespace {
         return {S::已读取,std::move(out),std::move(protection)};
     }
 }
+// 持模拟世界互斥。只从本地节点解码，不把真实关系的读据交给本能。
+正式信息参数读取结果 新_模拟世界类::读取本地方向参数(稳定编码 N,稳定编码 C) const {
+    using S=正式信息参数读取状态;
+    auto& s=*实现_;
+    if (s.本地名称!=N || s.通用输入节点.size()!=5 || s.通用输入节点.front()!=N)
+        return {S::信息不存在};
+    if (s.通用参数.at(N).规格.范围概念节点!=C) return {S::范围未支持};
+    const auto F=s.通用输入节点.at(1);
+    const auto FT=s.通用参数.at(F).规格.范围概念节点;
+    auto 批=全局基础数据集.查询节点组完整结构({N,F});
+    if (批.状态==基础结构操作状态::资源失败) return {S::资源失败};
+    if (批.状态==基础结构操作状态::节点不存在) return {S::前提已变化};
+    if (批.状态!=基础结构操作状态::已完成 || 批.节点组.size()!=2)
+        throw std::logic_error("local name snapshot unavailable");
+    std::vector<基础联合节点快照> 保护;
+    for (auto& 项:批.节点组) {
+        if (!项.快照) return {S::前提已变化};
+        const auto& x=*项.快照;
+        const bool 名=项.查询节点==N;
+        const auto 需=[&](字段 k,基础字段内容 值) {
+            const auto& 字段列表=x.结构.字段组;
+            const auto it=std::find_if(字段列表.begin(),字段列表.end(),
+                [&](const auto& f){return f.字段节点==字段组[k];});
+            if (it==字段列表.end() || it->内容!=值 || std::any_of(it+1,字段列表.end(),
+                [&](const auto& f){return f.字段节点==字段组[k];}))
+                throw std::logic_error("local name parameter fields differ");
+        };
+        if (x.结构.节点.编码!=项.查询节点 || (!名 && 项.查询节点!=F)
+            || std::count_if(x.入向外部关系组.begin(),x.入向外部关系组.end(),
+                [&](const auto& r){return r.类型==基础外部关系类型::父子 && r.源节点==s.通用场景;})!=1)
+            throw std::logic_error("local name parameter outside sample");
+        需(根,模拟世界树根节点);
+        需(类型,基础值{static_cast<std::int64_t>(名 ? 名称关系种类 : 特征种类)});
+        需(所属,名 ? s.通用场景 : N);
+        需(特征类型,名 ? C : FT);
+        if (!名 && std::any_of(x.结构.字段组.begin(),x.结构.字段组.end(),[](const auto& f){
+                return f.字段节点==字段组[数值] || f.字段节点==字段组[当前材料];}))
+            return {S::前提已变化};
+        保护.push_back(std::move(*项.快照));
+    }
+    正式内容值 未知{正式内容值种类::I64数值,正式内容值状态::当前未知,{}};
+    正式信息参数投影 投影{N,C,{{FT,未知}},{},{{FT,F}}};
+    s.记录内容(7,N,投影,true);
+    return {S::已读取,std::move(投影),std::move(保护)};
+}
+
 正式信息参数读取结果 新_模拟世界类::读取本地语言范围参数(稳定编码 R,稳定编码 C) const {
     using S=正式信息参数读取状态;
     const auto& 范围=*实现_->本地语言范围;
@@ -2248,6 +2297,10 @@ namespace {
         {
             std::lock_guard lock(s.互斥);
             if(!s.通用)return {S::信息不存在,{},{}};
+            if(s.本地名称==N) {
+                if(!s.样例就绪)return {S::信息不存在,{},{}};
+                return 读取本地方向参数(N,C);
+            }
             if(s.本地归类材料.contains(N))return 读取本地归类材料(N,C);
             if(s.本地语言范围&&s.本地语言范围->本地范围==N) {
                 if(!s.样例就绪)return {S::信息不存在,{},{}};
@@ -2688,7 +2741,8 @@ struct 模拟语言范围前态 final {
     const 新模拟需求输入图& 需求图,const std::optional<新模拟执行主体输入>& 执行主体输入,
     const std::vector<新模拟词典材料复制输入>& 词典材料输入,
     const std::optional<新模拟归类主体输入>& 归类主体输入,
-    const std::optional<新模拟语言范围样例来源>& 语言范围来源) {
+    const std::optional<新模拟语言范围样例来源>& 语言范围来源,
+    const 方法参数场景* 方向来源) {
     if(执行主体输入 && 归类主体输入)return {新模拟世界状态::入口拒绝,{}};
     if(归类主体输入 && (!有效(归类主体输入->来源存在) || !有效(归类主体输入->专属概念)
         || 归类主体输入->同源存在输入!=4))
@@ -2738,10 +2792,25 @@ struct 模拟语言范围前态 final {
             throw std::logic_error("simulation actor dedicated concept source invalid");
     }
     auto m=s.方法.获取方法(M);
+    std::vector<新模拟有序参数输入> 方向输入;
+    std::vector<基础联合节点快照> 方向保护;
+    if (方向来源) {
+        const auto& 只读=需求图.存在范围语义保护;
+        if (!m || !执行主体输入 || !执行分支 || 方向来源->执行分支节点()!=执行分支
+            || !正式输入.empty() || !事件.empty() || !任务组.empty() || !场景输入.empty()
+            || 消息输入 || 语言范围来源 || 归类主体输入 || !词典材料输入.empty()
+            || !需求图.需求组.empty() || !需求图.理解组.empty() || !需求图.确认组.empty()
+            || !需求图.要求组.empty() || !需求图.语言场景组.empty() || !需求图.正式定义保护.empty()
+            || !只读.节点组.empty() || !只读.字段集合组.empty() || !只读.外部关系集合组.empty())
+            return {新模拟世界状态::入口拒绝,{}};
+        const auto 状态=方向询问模拟::准备(*m,*方向来源,*执行主体输入,方向输入,方向保护);
+        if (状态!=新模拟世界状态::已完成) return {状态,{}};
+    } else if (m && m->本能函数登记名==新本能函数登记名_确认名称方向)
+        return {新模拟世界状态::入口拒绝,{}};
     const bool 定向分界=语言范围来源 && 语言范围来源->定向输入;
     if (定向分界 && (!m || m->参数规格组.size()!=正式输入.size()))
         return {新模拟世界状态::定义前提已变化,{}};
-    if(!m||m->参数规格组.size()>正式输入.size()) { 模拟样例拒绝行=__LINE__; return {}; }
+    if(!m||(!方向来源 && m->参数规格组.size()>正式输入.size())) { 模拟样例拒绝行=__LINE__; return {}; }
     std::optional<模拟语言范围前态> 语言前态;
     std::vector<新模拟有序参数输入> 语言样例输入;
     std::array<std::size_t, 4> 语言特征位置{};
@@ -2797,7 +2866,8 @@ struct 模拟语言范围前态 final {
             }
         }
     }
-    const auto& 输入=语言前态 ? 语言样例输入 : 正式输入;
+    const auto& 输入=方向来源 ? 方向输入 : 语言前态 ? 语言样例输入 : 正式输入;
+    const auto 是名称=[&](std::size_t i) { return 方向来源 && i==0; };
     const auto 是语言范围=[&](std::size_t i) { return 语言前态.has_value() && i==0; };
     const auto 语言槽=[&](std::size_t i)->std::optional<std::size_t> {
         if (!语言前态) return {};
@@ -2902,6 +2972,7 @@ struct 模拟语言范围前态 final {
                 ||!p.来源任务成员组.empty()||!p.历史引用存在参数组.empty()
                 ||p.初值方式!=新模拟特征初值方式::常规输入) { 模拟样例拒绝行=__LINE__; return {}; }
         } else if(p.复制词条) { 模拟样例拒绝行=__LINE__; return {}; }
+        if(是名称(i)) continue; // 五参由正式来源生成，不能作为需求或普通存在解释。
         if(是语言范围(i)) {
             if(p.同一参数 || p.复制归类材料 || p.复制词条 || p.需求参数输入 || p.来源存在
                 || p.构造存在概念 || p.引用语言场景输入 || p.值 || p.材料)
@@ -2949,13 +3020,13 @@ struct 模拟语言范围前态 final {
         }
         if(!需求参数[i]&&p.需求参数输入){ 模拟样例拒绝行=__LINE__; return {}; }
     }
-    const auto 是普通存在=[&](std::size_t i){return 输入[i].规格.信息类型==新方法参数信息类型::存在&&!需求参数[i]&&!归类参数[i]&&!是语言范围(i);};
+    const auto 是普通存在=[&](std::size_t i){return 输入[i].规格.信息类型==新方法参数信息类型::存在&&!需求参数[i]&&!归类参数[i]&&!是语言范围(i)&&!是名称(i);};
     std::vector<std::size_t> 代表(输入.size());
     for(std::size_t i=0;i<代表.size();++i)代表[i]=i;
     const auto 查代表=[&](std::size_t i) { while(代表[i]!=i)i=代表[i];return i; };
     for(std::size_t i=0;i<输入.size();++i) if(输入[i].同一参数) {
         const auto j=static_cast<std::size_t>(输入[i].同一参数-1);
-        if(j>=输入.size()||是语言范围(i)||是语言范围(j)||语言槽(i)||语言槽(j)
+        if(j>=输入.size()||是名称(i)||是名称(j)||是语言范围(i)||是语言范围(j)||语言槽(i)||语言槽(j)
             ||输入[i].规格.信息类型!=输入[j].规格.信息类型||需求参数[i]!=需求参数[j]||归类参数[i]!=归类参数[j]) { 模拟样例拒绝行=__LINE__; return {}; }
         const auto a=查代表(i),b=查代表(j);代表[(std::max)(a,b)]=(std::min)(a,b);
     }
@@ -3013,7 +3084,7 @@ struct 模拟语言范围前态 final {
     };
     std::vector<稳定编码> 构造范围(输入.size());
     for(std::size_t i=0;i<输入.size();++i) {
-        if(需求参数[i]||归类参数[i]||是语言范围(i))continue;
+        if(需求参数[i]||归类参数[i]||是语言范围(i)||是名称(i))continue;
         if(输入[i].规格.信息类型!=新方法参数信息类型::存在) {
             if(输入[i].构造存在概念){ 模拟样例拒绝行=__LINE__; return {}; }
             continue;
@@ -3063,6 +3134,13 @@ struct 模拟语言范围前态 final {
         if(必要.条件.关系规则!=新方法项关系规则::全部成立){ 模拟样例拒绝行=__LINE__; return {}; }
         for(auto 条件:必要.条件.条件项组) {
             if (条件.参数序号) {
+                if (是名称(条件.参数序号-1)) {
+                    新方法条件项定义 持有;
+                    持有.参数序号=1;
+                    持有.特征类型概念节点=输入[1].规格.范围概念节点;
+                    if (条件!=持有) return {新模拟世界状态::入口拒绝,{}};
+                    continue;
+                }
                 if (是语言范围(条件.参数序号-1)) {
                     新方法条件项定义 声明;
                     声明.参数序号=条件.参数序号;
@@ -3417,6 +3495,7 @@ struct 模拟语言范围前态 final {
     const auto 场景预留=主场景准备.建节点();
     基础节点组追加请求 q;
     q.预期联合节点组=消息声明保护.完整保护组;
+    if(方向来源) q.预期联合节点组=std::move(方向保护);
     if(执行主体输入)q.预期联合节点组.insert(q.预期联合节点组.end(),执行主体输入->来源身份保护.begin(),执行主体输入->来源身份保护.end());
     q.只读预期=需求图.存在范围语义保护;
     for(const auto& definition:需求图.正式定义保护)
@@ -3530,7 +3609,7 @@ struct 模拟语言范围前态 final {
         i=代表.at(i);
         if(场景参数&&i==*场景参数)return 场景预留;
         if(需求参数[i])return D节点.at(输入[i].需求参数输入-1);
-        if(归类参数[i]||是语言范围(i))return 基础组内节点引用{index.at(i)};
+        if(归类参数[i]||是语言范围(i)||是名称(i))return 基础组内节点引用{index.at(i)};
         if(输入[i].规格.信息类型==新方法参数信息类型::存在)return E节点.at(i);
         return 基础组内节点引用{index.at(i)};
     };
@@ -3545,6 +3624,14 @@ struct 模拟语言范围前态 final {
     for(std::size_t i=0;i<输入.size();++i) if(代表[i]==i) {
         const auto& p=输入[i];
         if(归类参数[i]) { index[i]=新节点(归类材料种类); continue; }
+        if(是名称(i)) {
+            index[i]=新节点(名称关系种类);
+            auto& 字段=q.新节点组[index[i]].字段组;
+            字段.push_back({字段组[所属],基础组内节点引用{场景}});
+            字段.push_back({字段组[特征类型],p.规格.范围概念节点});
+            q.追加外部关系组.push_back({基础组内节点引用{场景},引用(i),基础外部关系类型::父子});
+            continue;
+        }
         if(是语言范围(i)) {
             index[i]=新节点(语言范围种类);
             q.追加外部关系组.push_back({基础组内节点引用{场景},引用(i),基础外部关系类型::父子});
@@ -3809,7 +3896,7 @@ struct 模拟语言范围前态 final {
             if(p.所属存在参数>输入.size()) { 模拟样例拒绝行=__LINE__; return {}; }
             const auto holder=代表[p.所属存在参数-1];
             const bool word=输入[holder].规格.信息类型==新方法参数信息类型::词条;
-            if(!是普通存在(holder)&&!word){ 模拟样例拒绝行=__LINE__; return {}; }
+            if(!是普通存在(holder)&&!word&&!(是名称(holder)&&i==1)){ 模拟样例拒绝行=__LINE__; return {}; }
             q.新节点组[index[i]].字段组.push_back({字段组[所属],字段引用(holder)});
             if(word) q.新节点组[index[holder]].字段组.push_back({字段组[词条特征引用],字段引用(i)});
         } else q.新节点组[index[i]].字段组.push_back({字段组[所属],基础组内节点引用{场景}});
@@ -4118,7 +4205,7 @@ struct 模拟语言范围前态 final {
     }
     for(std::size_t i=0;i<输入.size();++i) {
         const auto n=输入[i].规格.信息类型==新方法参数信息类型::存在
-            ? ((归类参数[i]||是语言范围(i)) ? p.新节点组[index[i]] : 需求参数[i] ? D节点.at(输入[i].需求参数输入-1)
+            ? ((归类参数[i]||是语言范围(i)||是名称(i)) ? p.新节点组[index[i]] : 需求参数[i] ? D节点.at(输入[i].需求参数输入-1)
                 :场景参数&&代表[i]==*场景参数 ? s.通用场景 : E节点.at(代表[i])) : p.新节点组[index[i]];
         auto 本地参数=输入[i];
         if(是普通存在(i)) {
@@ -4126,13 +4213,14 @@ struct 模拟语言范围前态 final {
             if(!本地参数.引用语言场景输入&&读引用(n,特征类型)!=std::optional<稳定编码>{构造范围[i]})
                 throw std::runtime_error("模拟存在落图的有效构造范围读回不一致");
         }
+        if(是名称(i))s.本地名称=n;
         if(归类参数[i])s.本地归类材料.emplace(n,输入[i].复制归类材料->来源材料);
         s.通用参数.emplace(n,std::move(本地参数));
         s.通用输入节点[i]=n;
         if(i>=s.通用绑定.size())continue;
         auto& b=s.通用绑定[i];b.世界场景节点=s.通用场景;
         if(延后词典初值[代表[i]])b.世界场景节点=p.新节点组.at(*词条场景);
-        auto owner = 是普通存在(i)||归类参数[i]||是语言范围(i)||输入[i].规格.信息类型==新方法参数信息类型::词条
+        auto owner = 是普通存在(i)||归类参数[i]||是语言范围(i)||是名称(i)||输入[i].规格.信息类型==新方法参数信息类型::词条
             ? std::optional<稳定编码>{n} : 读引用(n,所属);
         if(owner&&*owner!=s.通用场景)if(const auto actual=读引用(*owner,所属))b.世界场景节点=*actual;
         b.有序引用=新方法有序参数引用{static_cast<std::uint32_t>(i+1),输入[i].规格.信息类型,n};
@@ -4282,6 +4370,13 @@ struct 模拟语言范围前态 final {
         }
     }
     const auto 完成场景=s.通用场景;
+    if (s.本地名称) {
+        const auto C=输入[0].规格.范围概念节点;
+        const auto 读=读取本地方向参数(*s.本地名称,C);
+        if(读.状态==正式信息参数读取状态::资源失败)return {新模拟世界状态::资源失败,{}};
+        if(!方向询问模拟::核未知定位(读,*s.本地名称,C,输入[1].规格.范围概念节点,s.通用输入节点.at(1)))
+            throw std::logic_error("direction sample readback differs");
+    }
     if (const auto& 本地=s.本地语言范围) {
         const auto 读回=读取本地语言范围参数(本地->本地范围,本地->结构概念);
         if (读回.状态==正式信息参数读取状态::资源失败) return {新模拟世界状态::资源失败,{}};
@@ -5197,6 +5292,7 @@ bool 新_模拟世界类::尝试释放有序样例() {
     s.词典接收定位.reset();s.词典查询责任.clear();s.词典接收值组.clear();
     s.通用=false;s.通用执行分支.reset();s.通用绑定.clear();s.通用输入节点.clear();s.通用参数.clear();s.通用材料.clear();s.复制材料来源顺序.clear();s.通用任务.clear();s.任务成员读取组.clear();
     s.本地语言范围.reset();
+    s.本地名称.reset();
     s.本地归类材料.clear();s.本地需求.clear();s.本地理解.clear();s.本地确认.clear();s.本地要求.clear();s.本地语言场景.clear();s.内容参数位置.clear();s.内容读取组.clear();s.归类名称读取组.clear();
     s.记录复制读取=false;s.已读取复制上下文=false;s.本次已进入动作=false;s.本次存在特征读取.clear();
     s.交互事实.clear();s.本次场景读取.clear();
