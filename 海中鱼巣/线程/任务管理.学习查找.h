@@ -5,13 +5,14 @@
 namespace 海中鱼巣 {
 // 只在原管理互斥内维护。仅存调度进度与当前轮读据，正式状态仍从任务所有者读取。
 struct 新学习查找管理 final {
-    enum class 阶段 { 预留, 待核, 就绪, 查找中, 待反馈, 等待, 保留原工作 };
+    enum class 阶段 { 预留, 待核, 就绪, 查找中, 待反馈, 等待, 保留原工作, 待核采用 };
     struct 进度 {
         新学习查找定位 定位;
         阶段 当前=阶段::预留;
         std::shared_ptr<const 新学习查找回执> 材料;
         std::uint64_t 工作号=0;
         bool 已提醒=false;
+        std::shared_ptr<const 新学习查找回执> 回答复核;
     };
     std::map<std::uint64_t,进度> 项;
     std::uint64_t 游标=0;

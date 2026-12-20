@@ -31,6 +31,12 @@ public:
 };
 struct 新方向比较读回;
 class 新字段询问登记端口;
+struct 新名称方向答据;
+struct 新学习问答定位 final {
+    稳定编码 执行{},表达{};
+    std::uint64_t 交付工作号{};
+    friend bool operator==(const 新学习问答定位&,const 新学习问答定位&)=default;
+};
 struct 新学习查找定位 final {
     新学习激活定位 来源;
     新学习查找用途 用途 = 新学习查找用途::准派;
@@ -42,11 +48,12 @@ struct 新学习查找定位 final {
     std::optional<std::pair<稳定编码,稳定编码>> 查无子任务与执行;
     // 不改变原查找回执的来源身份。新增承接只用于同 T 复查方向依据。
     std::optional<新学习激活定位> 方向复核;
+    std::optional<新学习问答定位> 问答;
     const 新学习激活定位& 本次来源() const noexcept { return 方向复核 ? *方向复核 : 来源; }
     friend bool operator==(const 新学习查找定位&, const 新学习查找定位&) = default;
 };
 enum class 新学习查找判断 : std::uint8_t {
-    不适用, 未活动, 已满足, 可查, 仍等知识, 知识已变化, 已发表, 条件已核
+    不适用, 未活动, 已满足, 可查, 仍等知识, 知识已变化, 已发表, 条件已核, 等待本问回答, 已核本问回答
 };
 // 缺口只供后续判断是否需要取材。语言行观察不能代替词典所有者的来源核证。
 enum class 新学习条件判断 : std::uint8_t {
@@ -95,6 +102,7 @@ public:
     新任务治理方法召回结果 召回;
     std::optional<新学习条件读据> 条件;
     std::optional<新任务治理执行方向核验结果> 执行方向;
+    std::shared_ptr<const 新名称方向答据> 本问答据;
     bool 核同方向取材() const noexcept;
     bool 可学方向询问() const noexcept;
     bool 可建方向询问组织() const noexcept;

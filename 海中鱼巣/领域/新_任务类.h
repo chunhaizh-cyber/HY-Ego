@@ -2549,6 +2549,7 @@ private:
     新任务治理结果材料核验结果 核验任务结果材料内部(稳定编码,稳定编码,
         const std::vector<稳定编码>&,const 新任务本次场景核验批&) const noexcept;
     bool 是正式词典方法(稳定编码) const;
+    void 读取学习问答(新学习查找回执&,std::stop_token) const;
     bool 读取方向询问结果材料(const 新任务执行信息&,新任务治理结果材料核验结果&,
         新需求筹办资格结果* 目标=nullptr) const;
     bool 读取词典结果材料(新任务执行信息&, 新任务治理结果材料核验结果&) const;

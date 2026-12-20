@@ -1,6 +1,7 @@
 #include "任务.学习查找.h"
 #include "本能字段询问.运行接口.h"
 #include "新_语言类.h"
+#include "语言.方向答语.h"
 #include "新_动态类.h"
 #include "新_存在类.h"
 #include "新_特征类.h"
@@ -316,6 +317,68 @@ bool 新_任务类::读取方向询问结果材料(const 新任务执行信息& 
     }
     r.状态=M::材料已足够;
     return true;
+}
+
+// 原任务已结束发问动作并在等待。只读原 E 和实际交付，不能借用另一次执行的答据。
+void 新_任务类::读取学习问答(新学习查找回执& r,std::stop_token 停) const {
+    using M=新任务治理结果材料核验状态;
+    using J=新学习查找判断;
+    using A=新接收指代调用状态;
+    const auto& p=r.定位;
+    if (!p.问答 || p.用途!=新学习查找用途::等待复核 || p.等待依据 || p.检查票
+        || p.来源.子项 || !p.当前材料 || !p.原查找号 || !r.工作号
+        || p.原查找号==r.工作号 || !p.问答->交付工作号 || p.问答->交付工作号==r.工作号)
+        throw S::输入不合法;
+    if (停.stop_requested()) throw S::已停止;
+    if (!语言分界结果读取_) throw S::依赖未就绪;
+    const auto& k=p.来源;
+    const auto& [X,E,交付号]=*p.问答;
+    const auto t=获取任务(k.T);
+    if (!t || t->当前状态!=新任务状态::等待条件 || t->任务虚拟存在节点!=k.Vt
+        || t->需求节点!=k.D || t->最近执行实例节点!=X || t->当前候选方法材料节点!=p.当前材料)
+        throw S::来源不适用;
+    const auto x=获取执行实例(X);
+    if (!x || x->状态!=新任务执行状态::已评估 || x->任务节点!=k.T
+        || x->执行服务需求!=k.D || x->方向询问结果节点!=E || !x->影响评估节点
+        || x->结果获取方案.方向询问需求节点!=k.D) throw S::关联不符;
+    const auto te=查询表达需求任务(E);
+    if (!te || *te==k.T) throw S::关联不符;
+    const auto 表达=获取任务(*te);
+    if (!表达 || 表达->表达需求节点!=E) throw S::关联不符;
+    const auto& 语言=*语言分界结果读取_;
+    const auto e=语言.读取正式表达需求(E);
+    if (!e || e->来源关联.触发需求节点!=k.D || !语言.读取学习询问(*e).核同原问(E))
+        throw S::关联不符;
+    auto a=读取名称方向答据(语言,E,*e,停);
+    if (停.stop_requested()) throw S::已停止;
+    switch (a.状态) {
+    case A::未找到:
+        r.判断=J::等待本问回答;
+        return;
+    case A::已完成: break;
+    case A::前提已变化: case A::材料未就绪: throw S::需重读;
+    case A::资源失败: throw S::资源失败;
+    case A::目标保护未装配: throw S::依赖未就绪;
+    case A::引用失效: case A::输入拒绝: throw S::关联不符;
+    default: throw S::结构不一致;
+    }
+    if (!a.信息 || a.信息->回答.表达需求!=E || !a.信息->输出.值
+        || !a.信息->回答.发送消息.值 || !a.信息->回答.接收消息.值) throw S::结构不一致;
+    // 先到答复不能替代原窗收件。未齐时沿正式扫描再读，不另行发问。
+    if (!a.信息->窗口收件时间) throw S::材料未齐;
+    新任务治理结果材料核验结果 核;
+    if (!读取方向询问结果材料(*x,核)) throw S::关联不符;
+    switch (核.状态) {
+    case M::材料已足够: break;
+    case M::资源失败: throw S::资源失败;
+    case M::结构依赖未就绪: throw S::依赖未就绪;
+    case M::任务或执行已变化: case M::已接受但仍不足: throw S::需重读;
+    default: throw S::结构不一致;
+    }
+    if (停.stop_requested()) throw S::已停止;
+    if (获取任务(k.T)!=t || 查询表达需求任务(E)!=te) throw S::需重读;
+    r.本问答据=std::make_shared<const 新名称方向答据>(std::move(*a.信息));
+    r.判断=J::已核本问回答;
 }
 
 新需求筹办资格结果 新_任务类::读取方向询问执行目标(稳定编码 T,稳定编码 D,稳定编码 X) const {
