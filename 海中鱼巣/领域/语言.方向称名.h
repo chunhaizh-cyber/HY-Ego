@@ -7,11 +7,20 @@ namespace 海中鱼巣 {
 std::optional<std::array<std::string, 2>> 取方向称名模板角色(
     const 新语言结构概念定义&, 稳定编码 挂接类型);
 
+struct 新方向比较例证 final {
+    std::array<std::int64_t,2> 子项;
+    std::array<稳定编码,2> 模式, 主体;
+    std::array<新含义原文范围,2> 子句;
+    稳定编码 类型, 单位, 关系;
+    std::array<std::int64_t,2> 值;
+};
+
 struct 新方向称名端 final {
     稳定编码 模式, 挂接类型;
     新绑定指称 名称, 比较;
     std::array<新含义原文范围, 2> 范围;
     新含义原文范围 全文;
+    std::optional<新方向比较例证> 例证;
 };
 
 // 只认结构。原文和知识身份由语言所有者另行核验。

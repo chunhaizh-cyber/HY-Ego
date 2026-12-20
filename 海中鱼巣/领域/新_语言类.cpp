@@ -1,5 +1,6 @@
 #include "新_语言类.h"
 #include "语言.方向称名.h"
+#include "概念_二次特征类.h"
 #include "../核心/日志系统.h"
 #include "单位节点类.h"
 #include "新_词类.h"
@@ -14034,6 +14035,11 @@ bool 同源待决词序(组织读取现场& 现场,const 新接收词序& 序,co
         } else if (const auto 称名 = 解码方向称名(信息)) {
             for (const auto 节点 : {称名->模式,称名->挂接类型,称名->名称.节点,称名->名称.范围概念,称名->比较.节点})
                 (void)现场.读(节点);
+            if (称名->例证) {
+                const auto& 例=*称名->例证;
+                for (const auto id:{例.类型,例.关系,例.单位,例.主体[0],例.主体[1],例.模式[0],例.模式[1]})
+                    (void)现场.读(id);
+            }
             种类 = 入站统一种类::语言陈述;
         } else if (const auto 准确值 = 解码接收事实准确值陈述网(信息)) {
             for (const auto 节点 : {准确值->模式,准确值->主体,准确值->类型,准确值->关系,准确值->单位})
@@ -15380,12 +15386,51 @@ namespace {
         const auto 结构 = 获取结构概念(模式.信息->结构概念节点);
         if (!核知识(结构.状态) || !结构.信息) return 采用状态::输入拒绝;
         const auto 槽 = 取方向称名模板角色(结构.信息->定义,称名->挂接类型);
-        if (!槽 || 模式.信息->定义.槽位表.size() != 2 || 模式.信息->定义.映射组.size() != 2
+        const auto 数=称名->例证 ? 4u : 2u;
+        if (!槽 || 结构.信息->定义.含义角色组.size()!=数
+            || 模式.信息->定义.槽位表.size()!=数 || 模式.信息->定义.映射组.size()!=数
             || std::ranges::any_of(模式.信息->定义.槽位表,&新语言表达模式槽位::可选))
             return 采用状态::输入拒绝;
-        const auto 词面 = 读取接收正式槽词面(称名->范围,称名->全文,*槽,
-            结构.信息->定义,模式.信息->定义,原文);
-        if (!词面) return 采用状态::输入拒绝;
+        std::optional<std::array<std::string,2>> 词面;
+        if (称名->例证) {
+            const auto& 例=*称名->例证;
+            const auto 全=读取接收正式槽词面(
+                std::array{称名->范围[0],称名->范围[1],例.子句[0],例.子句[1]},称名->全文,
+                std::array{槽->front(),槽->back(),std::string("P"),std::string("Q")},
+                结构.信息->定义,模式.信息->定义,原文);
+            if (!全) return 采用状态::输入拒绝;
+            词面=std::array{(*全)[0],(*全)[1]};
+            for (std::size_t i=0;i<2;++i) {
+                const auto 叶=std::ranges::find(采用.网.内容项组,例.子项[i],&新含义内容项::编号);
+                if (叶==采用.网.内容项组.end()) return 采用状态::输入拒绝;
+                const auto 端=解码接收准确值叶(*叶,例.子句[i],true);
+                if (!端) return 采用状态::输入拒绝;
+                const auto 状态=核验接收准确值叶(*this,采用.语言,*端,角色,*依赖.词,*依赖.名称,
+                    *依赖.存在,*依赖.存在概念,*依赖.特征,保护);
+                if (状态!=采用状态::已采用) return 状态;
+            }
+            using B=基础结构操作状态;
+            const auto 规则=依赖.世界->按基础类型读取语言比较保护(例.类型);
+            if (规则.前提已变化) return 采用状态::前提已变化;
+            if (规则.状态==B::资源失败) return 采用状态::资源失败;
+            if (规则.状态==B::节点不存在) return 采用状态::输入拒绝;
+            if (规则.状态!=B::已完成 || !规则.信息 || 规则.预期节点组.empty())
+                throw std::logic_error("direction example rule unavailable");
+            if (规则.信息->节点!=称名->比较.节点) return 采用状态::输入拒绝;
+            合并采用保护(保护,规则.预期节点组);
+            using S=新特征比较状态;
+            const auto 比=依赖.特征->按概念比较特征值(例.类型,例.值[0],例.值[1]);
+            if (比.状态==S::资源失败) return 采用状态::资源失败;
+            if (比.状态==S::前提已变化) return 采用状态::前提已变化;
+            if (比.状态==S::结构不一致) throw std::logic_error("direction example comparison invalid");
+            if (比.状态!=S::已完成 || 比.材料!=新特征比较材料::双准确值
+                || 比.数值类型!=新特征比较数值类型::有向差值 || !比.比较值)
+                return 采用状态::输入拒绝;
+        } else {
+            词面=读取接收正式槽词面(称名->范围,称名->全文,*槽,
+                结构.信息->定义,模式.信息->定义,原文);
+            if (!词面) return 采用状态::输入拒绝;
+        }
         if (模式.完整保护.empty() || 结构.完整保护.empty())
             throw std::logic_error("direction naming knowledge evidence unavailable");
         合并采用保护(保护,模式.完整保护);
