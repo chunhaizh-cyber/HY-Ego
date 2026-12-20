@@ -74,6 +74,15 @@ struct 正式表达需求 final {
     friend bool operator==(const 正式表达需求&,const 正式表达需求&)=default;
 };
 
+// 只在原动作的调用栈内借用。语言所有者不自行选择写入哪个 X 或字段。
+class 新方向询问关联 final {
+    friend class 新_任务类;
+    新方向询问关联(稳定编码 x,稳定编码 k) : 执行(x),结果字段(k) {}
+public:
+    新方向询问关联(const 新方向询问关联&)=delete;
+    const 稳定编码 执行,结果字段;
+};
+
 enum class 新字段表达需求发布状态 : std::uint8_t {
     已建立=1, 已复用, 输入不适用, 来源冲突, 前提已变化, 资源失败
 };

@@ -168,6 +168,7 @@ struct 新任务工作处理结果 final {
     bool 学习回执资源失败 = false;
     std::shared_ptr<const 新学习查找回执> 学习查找;
     std::optional<新任务方法选择结果> 方向选择;
+    std::optional<新任务结果获取方案> 方向询问方案;
     std::shared_ptr<const 正式表达需求> 方向询问定义; // 仅筹办值，未登记、未发出。
 };
 

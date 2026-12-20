@@ -31,6 +31,8 @@
 namespace 海中鱼巣 {
 
 struct 基础结构自键读回;
+struct 正式表达需求;
+struct 新字段表达需求发布结果;
 class 新_学习类;
 class 概念_名称关系类;
 struct 新正式学习结果;
@@ -41,6 +43,8 @@ struct 新学习查找定位;
 struct 新学习词典依赖;
 class 新学习查找回执;
 class 新方向组织票;
+class 新_世界树类;
+struct 新方向比较读回;
 struct 新学习查找采用结果;
 struct 新学习迁移结果;
 enum class 新学习治理状态 : std::uint8_t;
@@ -446,6 +450,12 @@ struct 新任务结果获取方案 final {
     // CONV-INSTINCT 6.3：先天被动结果。非空时目标组为空，结果由需求owner复核该需求目标得到。
     std::optional<稳定编码> 被动达成需求节点;
     std::vector<新方法初始场景事实限定> 必需场景事实组;
+    // 5260 §6.2 仅限确认名称方向的询问分支。D 定位正式登记，E 要在动作后独读。
+    std::optional<稳定编码> 方向询问需求节点;
+    static 新任务结果获取方案 方向询问(稳定编码 D);
+    bool 无特征预计() const noexcept {
+        return 被动达成需求节点.has_value() || 方向询问需求节点.has_value();
+    }
 
     bool 完整() const noexcept;
     friend bool operator==(const 新任务结果获取方案&,
@@ -575,6 +585,7 @@ struct 新任务执行信息 final {
     std::optional<稳定编码> 表达窗口节点;
     std::optional<稳定编码> 表达执行场景节点;
     std::optional<新任务表达显示回执> 表达显示回执;
+    std::optional<稳定编码> 方向询问结果节点; // 原 X→E，不是表达任务的执行许可。
     friend bool operator==(const 新任务执行信息&,
         const 新任务执行信息&) = default;
 };
@@ -1441,6 +1452,8 @@ struct 新任务治理本能执行请求 final {
     std::vector<新任务预计变化阶段> 预计变化阶段组;
     新任务结果获取方案 结果获取方案;
     std::optional<新任务本能采用材料> 本能采用;
+    std::shared_ptr<const 新学习查找回执> 方向工作;
+    std::shared_ptr<const 正式表达需求> 方向询问定义;
 
     bool 完整() const noexcept;
     friend bool operator==(const 新任务治理本能执行请求&,
@@ -2176,11 +2189,13 @@ public:
         bool 核被动结果 = false) const noexcept;
     std::optional<新任务执行信息> 获取执行实例(
         稳定编码 执行实例节点) const noexcept;
+    新字段表达需求发布结果 发布方向询问结果(新_语言类&,const 新_世界树类&,稳定编码 X,稳定编码 动作,
+        const 正式表达需求&,const 新学习查找回执&) const;
     新任务需求结果读取结果 读取执行已发布需求(
         稳定编码 任务节点, 稳定编码 执行实例节点) const noexcept;
     std::optional<新任务本能采用材料> 读取执行本能采用(稳定编码 执行实例节点) const noexcept;
     新任务本能输入复核状态 复核执行本能输入(稳定编码 执行实例节点,
-        const 方法参数场景&) const noexcept;
+        const 方法参数场景&,const std::shared_ptr<const 新学习查找回执>& 方向工作={}) const noexcept;
     std::optional<新任务影响评估信息> 获取影响评估(
         稳定编码 评估节点) const noexcept;
     std::optional<新任务完成结算信息> 获取完成结算(
@@ -2555,6 +2570,7 @@ private:
     };
     新学习激活读取结果 读取学习资格内部(稳定编码,稳定编码,std::stop_token,const 新学习查找定位*,bool 执行现场=false) const noexcept;
     正式信息参数读取结果 读取方向学习参数(稳定编码 N, 稳定编码 范围) const noexcept;
+    新学习激活读取结果 读取方向询问现场(const 新任务信息&,const 新学习查找回执&,新方向比较读回&) const;
     std::shared_ptr<const struct 新学习激活读据> 读取子项执行现场(const 新任务信息&) const;
     std::shared_ptr<const 新学习激活回执> 学习资格回执内部(std::uint64_t, const 新学习激活定位&,
         std::stop_token,const 新学习查找定位*) const noexcept;

@@ -8134,9 +8134,12 @@ std::optional<稳定编码> 查服务需求表达(组织读取现场& 读,稳定
 }
 
 新字段表达需求发布结果 发表正式表达(const 正式表达需求& 定义,
-    std::span<const 基础联合节点快照> 保护,const 基础只读预期& 预期) {
+    std::span<const 基础联合节点快照> 保护,const 基础只读预期& 预期,
+    const 新方向询问关联* 方向=nullptr) {
+    if (std::holds_alternative<正式表达名称方向>(定义.表达对象)!=(方向!=nullptr)) return {};
     using S=新字段表达需求发布状态;
     if (!是字段表达需求定义(定义)) return {};
+    std::optional<稳定编码> 已发表;
     try {
         std::lock_guard 锁(新语言互斥);
         const auto 登记根=组键(组织键::登记根);
@@ -8145,6 +8148,22 @@ std::optional<稳定编码> 查服务需求表达(组织读取现场& 读,稳定
         组织读取现场 现场;
         std::optional<稳定编码> 已有;
         const auto 补问=*定义.来源关联.触发需求节点;
+        if (方向) {
+            std::vector<稳定编码> 节点;
+            for (const auto& n:保护) 节点.push_back(n.结构.节点.编码);
+            std::sort(节点.begin(),节点.end());
+            节点.erase(std::unique(节点.begin(),节点.end()),节点.end());
+            auto 批=全局基础数据集.查询节点组完整结构(节点);
+            using B=基础结构操作状态;
+            if (批.状态==B::资源失败) return {S::资源失败,{}};
+            if (批.状态==B::节点不存在 || 批.状态==B::引用不存在) return {S::前提已变化,{}};
+            组织要求(批.状态==B::已完成 && 批.节点组.size()==节点.size());
+            for (auto& 项:批.节点组) {
+                if (!项.快照) return {S::前提已变化,{}};
+                const auto id=项.快照->结构.节点.编码;
+                组织要求(现场.快照.emplace(id,std::move(*项.快照)).second);
+            }
+        }
         const auto 登记=现场.字段(登记根,组织键::字段表达需求登记);
         if (std::holds_alternative<正式表达名称方向>(定义.表达对象))
             已有=查方向表达登记(现场,补问,登记);
@@ -8158,6 +8177,16 @@ std::optional<稳定编码> 查服务需求表达(组织读取现场& 读,稳定
             组织要求(!已有);
             已有=项.所属节点;
         }
+        if (方向) {
+            // 只认同一次原子发表。没有本次关联的已有 E 不得补挂。
+            const auto& 组=现场.读(方向->执行).结构.字段组;
+            const auto i=std::ranges::find(组,方向->结果字段,[](const auto& f){return f.字段节点;});
+            if (i!=组.end()) {
+                if (!已有 || i->内容!=基础字段内容{*已有}
+                    || std::count_if(组.begin(),组.end(),[&](const auto& f){return f.字段节点==方向->结果字段;})!=1)
+                    return {S::来源冲突,{}};
+            } else if (已有) return {S::来源冲突,{}};
+        }
         if (已有) {
             if (读字段表达需求(现场,*已有)!=定义) return {S::来源冲突,{}};
             return {S::已复用,已有};
@@ -8170,22 +8199,25 @@ std::optional<稳定编码> 查服务需求表达(组织读取现场& 读,稳定
         写入.子(记录,组织键::定义,写入.写(定义));
         写入.引用(记录,组织键::来源,补问);
         写入.请求.追加字段组.push_back({登记根,登记字段,基础组内节点引用{记录}});
+        if (方向) 写入.请求.追加字段组.push_back({方向->执行,方向->结果字段,基础组内节点引用{记录}});
         写入.保护(现场);
         写入.请求.只读预期=预期;
         const auto 发表=全局基础数据集.原子追加节点组(写入.请求);
         using P=基础节点组追加状态;
         if (发表.状态==P::预期不符) return {S::前提已变化,{}};
         if (发表.状态==P::资源失败) return {S::资源失败,{}};
+        if (方向 && (发表.状态==P::节点不存在 || 发表.状态==P::引用不存在)) return {S::前提已变化,{}};
         组织要求(发表.状态==P::已完成 && 发表.新节点组.size()==写入.请求.新节点组.size());
         const auto 节点=发表.新节点组[记录];
+        if (方向) 已发表=节点;
         组织读取现场 读回;
         const auto 最终登记=读回.字段(登记根,组织键::字段表达需求登记);
         组织要求(std::ranges::count(最终登记,基础字段内容{节点})==1 && 读字段表达需求(读回,节点)==定义);
         return {S::已建立,节点};
     } catch (const std::bad_alloc&) {
-        return {S::资源失败,{}};
+        return {S::资源失败,已发表};
     } catch (const std::length_error&) {
-        return {S::资源失败,{}};
+        return {S::资源失败,已发表};
     }
 }
 
@@ -8226,13 +8258,13 @@ std::optional<稳定编码> 新_语言类::查询名称方向询问(稳定编码
     return id;
 }
 
-新字段表达需求发布结果 新_语言类::建立或取得名称方向询问(const 正式表达需求& e,
+新字段表达需求发布结果 新_语言类::建立或取得名称方向询问(const 新方向询问关联& 关联,const 正式表达需求& e,
     std::span<const 基础联合节点快照> 保护,const 基础只读预期& 预期) {
     if (!核名称方向表达定义(e) || 预期.字段集合组.empty()) return {};
     const auto& x=std::get<正式表达名称方向>(e.表达对象);
-    for (const auto id : {*e.来源关联.触发需求节点,x.原任务,x.名称关系,x.方向特征,x.采用含义})
+    for (const auto id : {*e.来源关联.触发需求节点,x.原任务,x.名称关系,x.方向特征,x.采用含义,关联.执行})
         if (!std::ranges::any_of(保护,[&](const auto& n){return n.结构.节点.编码==id;})) return {};
-    return 发表正式表达(e,保护,预期);
+    return 发表正式表达(e,保护,预期,&关联);
 }
 
 std::optional<稳定编码> 新_语言类::查询服务反馈(稳定编码 T,稳定编码 P,稳定编码 D) const {

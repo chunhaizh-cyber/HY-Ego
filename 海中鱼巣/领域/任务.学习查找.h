@@ -72,6 +72,7 @@ struct 新学习条件读据 final {
     std::vector<基础联合节点快照> 保护;
     std::shared_ptr<const 新方向比较读回> 比较;
     std::optional<新方向询问准备> 询问准备;
+    稳定编码 第三方指代{},第三方别名{};
     bool 唯一查阅配对() const noexcept {
         if (!查阅发现 || 配对.size()!=1 || 查阅发现->适用配对节点组!=配对) return false;
         return 查阅发现->处置==新词典学习处置::已有覆盖知识
@@ -101,7 +102,10 @@ public:
     bool 核同方向筹办(const 新任务方法执行组织&,const 新任务治理条件筹办结果&,
         const 新任务方法选择结果&) const noexcept;
     std::optional<正式表达需求> 拟定方向询问(const 新任务方法执行组织&,
-        const 新任务治理条件筹办结果&,const 新任务方法选择结果&) const;
+        const 新任务治理条件筹办结果&,const 新任务方法选择结果&,
+        std::optional<新任务结果获取方案>&) const;
+    std::optional<正式表达需求> 方向询问定义() const noexcept;
+    bool 核同方向询问(const 正式表达需求&,const 新任务本能采用材料&) const noexcept;
     新方向比较读回 复查方向比较() const;
     bool 核同方向等待(const 新学习查找定位&) const noexcept;
 };
