@@ -18,6 +18,7 @@ public:
     const std::shared_ptr<const 新学习查找回执> 查找;
 };
 struct 新方向比较读回;
+class 新字段询问登记端口;
 struct 新学习查找定位 final {
     新学习激活定位 来源;
     新学习查找用途 用途 = 新学习查找用途::准派;
@@ -66,6 +67,7 @@ struct 新学习条件读据 final {
 };
 class 新学习查找回执 final {
     friend class 新_任务类;
+    std::weak_ptr<const 新字段询问登记端口> 方向读取_;
     新学习查找回执() = default;
     新学习查找回执(const 新学习查找回执&) = delete;
 public:
@@ -79,6 +81,9 @@ public:
     新任务治理方法召回结果 召回;
     std::optional<新学习条件读据> 条件;
     std::optional<新任务治理执行方向核验结果> 执行方向;
+    bool 可学方向询问() const noexcept;
+    新方向比较读回 复查方向比较() const;
+    bool 核同方向等待(const 新学习查找定位&) const noexcept;
 };
 // 只有管理线程核收工作后才向自我公开。来源是本次不可变回执，不接受调用者拼装字段。
 class 新学习材料核收 final {

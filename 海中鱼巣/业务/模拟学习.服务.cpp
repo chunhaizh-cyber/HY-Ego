@@ -1,4 +1,5 @@
 ﻿#include "模拟学习.服务.h"
+#include "模拟学习.方向询问.h"
 #include "模拟学习.算法.h"
 #include "词典.本能运行服务.h"
 #include "词典.知识导出服务.h"
@@ -304,7 +305,7 @@ void 模拟学习服务::配置词典学习(std::shared_ptr<词典本能运行�
         if (协作停止()) throw 新学习运行异常(方法节点, 原因::停止取消);
         const auto 方法 = 方法_.获取方法(方法节点);
         const auto 定向输入数=请求.定向输入.has_value()+请求.归类定向输入.has_value()
-            +请求.分界定向输入.has_value();
+            +请求.分界定向输入.has_value()+bool(请求.方向定向输入);
         if (定向输入数>1)
             throw 新学习运行异常(方法节点,原因::输入不合法,"multiple directed learning inputs");
         if (定向输入数 && (!方法 || 方法->来源方法节点 || 方法->实例根节点
@@ -319,6 +320,21 @@ void 模拟学习服务::配置词典学习(std::shared_ptr<词典本能运行�
             throw 新学习运行异常(方法节点, 原因::输入不合法);
         if (!方法->本能函数登记名 || 方法->本能函数登记名->empty())
             throw 新学习运行异常(方法节点, 原因::结构不一致,"structure inconsistent at line 152");
+        if (请求.方向定向输入) {
+            if (*方法->本能函数登记名!=新本能函数登记名_确认名称方向)
+                throw 新学习运行异常(方法节点,原因::输入不合法);
+            if (!来源身份_ || !存在概念_ || !动作定义_ || !动态定义_ || !动态概念_)
+                throw std::logic_error("direction simulation dependencies unavailable");
+            auto 样例=std::make_shared<新_模拟世界类>(方法_,*动作定义_,*动态定义_,*动态概念_);
+            隔离样例收尾 收尾{*this,登记隔离样例(样例)};
+            样例->配置需求执行读取(*来源身份_,*存在概念_,概念_,二次概念_);
+            return {方法节点,学习方向询问(方法_,*来源身份_,*存在概念_,需求执行来源_,样例,
+                *方法,*请求.方向定向输入,协作停止,[&]{
+                    const bool done=结束隔离样例(收尾.责任);
+                    收尾.责任.reset();
+                    return done;
+                })};
+        }
         if (请求.分界定向输入) {
             if (*方法->本能函数登记名 != 新本能函数登记名_语言片段分词)
                 throw 新学习运行异常(方法节点,原因::输入不合法,"boundary input on another intrinsic");

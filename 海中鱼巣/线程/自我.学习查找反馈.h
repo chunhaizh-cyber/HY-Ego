@@ -6,6 +6,7 @@ struct 新学习查找反馈 final {
     std::optional<新自我消息处理状态> 推进(新自我消息处理结果&, const 新学习交接上下文&,
         新_自我工作线程类&,新_任务管理线程类&,新_方法类&,std::stop_token,
         const std::function<bool(const 新词典学习发现&)>&,
+        const std::function<bool(const 新方法学习请求&)>&,
         const std::function<新自我筹办裁决接收状态(const 新自我筹办裁决&)>&);
     bool 退出核收(新_自我工作线程类&);
     std::shared_ptr<新学习查找反馈> 退出下一项;

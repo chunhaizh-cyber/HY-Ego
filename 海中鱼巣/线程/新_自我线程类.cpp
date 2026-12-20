@@ -1577,6 +1577,13 @@ struct 新_自我线程类::实现 final {
         std::set<std::pair<稳定编码, 稳定编码>> 已重读词条请求者;
         for (const auto& 待项 : 槽.待处理请求组) {
             for (const auto& 请求者 : 待项.请求者组) {
+                if (const auto& r=待项.请求.方向定向输入) {
+                    if (!r->可学方向询问() || 方法!=r->条件->方法 || 请求者.任务!=r->定位.来源.T
+                        || 请求者.需求!=r->定位.来源.D || 请求者.候选方法!=方法)
+                        throw std::logic_error("direction learning requester differs");
+                    合并词典待项(当前组,待项.请求,请求者);
+                    continue;
+                }
                 if (待项.请求.分界定向输入) {
                     if (!整理待提交分界学习(待项.请求,请求者,当前组,true)) return false;
                     continue;
@@ -2102,7 +2109,16 @@ struct 新_自我线程类::实现 final {
         }
         if (项.阶段 == 学习交接阶段::待确认学习) {
             try {
-                if (项.当前请求 && 项.当前请求->分界定向输入) 消费分界学习结束(项);
+                if (项.当前请求 && 项.当前请求->方向定向输入) {
+                    if (项.通知 && !项.通知->定向结束)
+                        throw std::logic_error("direction learning completion missing");
+                    if (项.需重学 || (项.异常 && 项.异常->原因==新学习运行异常原因::资源不足))
+                        for (const auto& 请求者:项.请求者组)
+                            合并词典待项(项.待处理请求组,*项.当前请求,请求者);
+                    项.需重学=false;
+                    项.定向结束已消费=true;
+                }
+                else if (项.当前请求 && 项.当前请求->分界定向输入) 消费分界学习结束(项);
                 else 消费词典学习结束(方法,项);
             }
             catch (const std::bad_alloc&) { return false; }
@@ -5705,6 +5721,13 @@ struct 新_自我线程类::实现 final {
                     using S=方法学习发现状态;
                     const auto r=接纳词典学习发现(d.方法节点,d);
                     return r==S::已接纳 || r==S::已在途 || r==S::已处理仍无配对;
+                },
+                [this](const 新方法学习请求& q){
+                    const auto& 原=*q.方向定向输入;
+                    const auto& x=*原.依据->资格.信息;
+                    const auto r=接纳定向学习(q,{x.任务,x.需求.需求,q.方法节点,
+                        {x.需求.方向->名称关系,x.需求.目标},{}});
+                    return r==方法学习发现状态::已接纳 || r==方法学习发现状态::已在途;
                 },
                 [this](const 新自我筹办裁决& r){return 任务管理->提交自我筹办裁决(r);});
             if (!s) return {};
