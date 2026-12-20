@@ -170,6 +170,7 @@ public:
         稳定编码 语言节点) const noexcept;
     bool 是词条节点(稳定编码 节点) const noexcept;
     const 新_语言类& 取得语言服务() const noexcept;
+    std::optional<稳定编码> 读取已装配名称挂接类型() const;
 
 private:
     friend class 概念_名称关系类;

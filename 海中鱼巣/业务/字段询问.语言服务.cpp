@@ -1,4 +1,5 @@
 ﻿#include "字段询问.语言服务.h"
+#include "方向称名.语言服务.h"
 #include "表达.基础语言.h"
 #include "表达.组织.h"
 #include "转换.语言场景共同.h"
@@ -421,6 +422,7 @@ std::vector<新提问单选绑定> 取期望字段选项(const 新语言含义�
 } // namespace
 
 void 登记枚举字段询问表达模式(新_语言类& 语言, 新_词类& 词, 稳定编码 语种) {
+    登记方向称名表达模式(语言, 词, 语种);
     using K = 新语言知识角色种类;
     using C = 新语言知识角色类别;
     constexpr auto 前引 = "关于您说的“";

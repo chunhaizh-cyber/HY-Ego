@@ -1039,6 +1039,12 @@ void 新_词类::装配词典材料特征类型(稳定编码 FT) noexcept {
     } catch (...) { 词条挂接故障(L"词条初值组合发布工程异常，保留已发布事实"); }
 }
 
+std::optional<稳定编码> 新_词类::读取已装配名称挂接类型() const {
+    std::lock_guard 锁(新词互斥);
+    if (!场景绑定_ || !状态绑定_ || !有效(挂接类型根_)) return {};
+    return 挂接类型根_;
+}
+
 bool 新_词类::已装配概念挂接() const {
     std::lock_guard 锁(新词互斥);
     return 场景绑定_.has_value() && 状态绑定_.has_value();
