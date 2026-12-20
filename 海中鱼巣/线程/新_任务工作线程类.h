@@ -115,6 +115,7 @@ struct 新任务工作请求 final {
     std::optional<新服务反馈工作> 服务反馈{};
     std::optional<新学习激活定位> 学习复核;
     std::optional<新学习查找定位> 学习查找;
+    std::shared_ptr<const 新方向组织票> 方向组织票;
     friend bool operator==(const 新任务工作请求&,
         const 新任务工作请求&) = default;
 };

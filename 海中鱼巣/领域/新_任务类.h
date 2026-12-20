@@ -40,6 +40,7 @@ class 新学习激活回执;
 struct 新学习查找定位;
 struct 新学习词典依赖;
 class 新学习查找回执;
+class 新方向组织票;
 struct 新学习查找采用结果;
 struct 新学习迁移结果;
 enum class 新学习治理状态 : std::uint8_t;
@@ -2326,6 +2327,9 @@ public:
 private:
     friend class 新_需求类;
     friend class 新_任务工作线程类;
+    std::shared_ptr<const 新学习查找回执> 检查方向询问组织(
+        std::uint64_t,const 新学习查找定位&,const 新方向组织票&,
+        std::optional<新任务执行组织结果>&,std::stop_token) noexcept;
     std::shared_ptr<const 新学习查找回执> 检查学习材料子项(
         std::uint64_t,const 新学习查找定位&,std::stop_token) noexcept;
     struct 任务对应根需求 final { 稳定编码 服务{}, 安全{}; };
@@ -2536,7 +2540,7 @@ private:
     void 记录执行本能结果(稳定编码,稳定编码,const 新本能函数本次结果&) noexcept;
     新任务执行组织结果 实施任务方法执行组织(
         稳定编码 任务节点, const std::vector<稳定编码>& 来源方法节点组, bool 允许增补,
-        const 新学习查找回执* 子项=nullptr) noexcept;
+        const 新学习查找回执* 学习=nullptr, std::stop_token 停={}) noexcept;
     void 确保任务虚拟存在语义(稳定编码 任务节点) noexcept;
     // 与治理迁移记录在同一原子发布中共同发布的调用方结构（如开始执行的X）；发布后回填新节点组。
     struct 新任务迁移共同发布 final {

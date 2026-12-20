@@ -287,6 +287,7 @@
     <ClCompile Include="海中鱼巣\领域\学习.正式需求.cpp" />
     <ClCompile Include="海中鱼巣\领域\任务.学习来源.cpp" />
     <ClCompile Include="海中鱼巣\领域\任务.学习查找.cpp" />
+    <ClCompile Include="海中鱼巣\领域\任务.方向询问组织.cpp" />
     <ClCompile Include="海中鱼巣\领域\任务.学习词典.cpp" />
     <ClCompile Include="海中鱼巣\领域\新_任务类.cpp" />
     <ClCompile Include="海中鱼巣\领域\任务时序可达性.领域服务.cpp" />

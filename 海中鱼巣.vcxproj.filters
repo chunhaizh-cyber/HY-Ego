@@ -593,6 +593,9 @@
     <ClCompile Include="海中鱼巣\领域\任务.学习查找.cpp">
       <Filter>源文件</Filter>
     </ClCompile>
+    <ClCompile Include="海中鱼巣\领域\任务.方向询问组织.cpp">
+      <Filter>源文件</Filter>
+    </ClCompile>
     <ClCompile Include="海中鱼巣\领域\任务.学习词典.cpp">
       <Filter>源文件</Filter>
     </ClCompile>

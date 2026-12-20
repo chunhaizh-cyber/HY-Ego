@@ -17,6 +17,17 @@ public:
     const std::uint64_t 工作号;
     const std::shared_ptr<const 新学习查找回执> 查找;
 };
+// 只有管理在正式查找已消费后签发。票随检查请求存活，不能作本能执行许可。
+class 新方向组织票 final {
+    friend class 新_任务管理线程类;
+    friend class 新_任务类;
+    mutable std::atomic_flag 已用{};
+    新方向组织票(std::uint64_t n,std::shared_ptr<const 新学习查找回执> r)
+        : 工作号(n),查找(std::move(r)) {}
+public:
+    const std::uint64_t 工作号;
+    const std::shared_ptr<const 新学习查找回执> 查找;
+};
 struct 新方向比较读回;
 class 新字段询问登记端口;
 struct 新学习查找定位 final {
@@ -46,6 +57,7 @@ struct 新方向询问准备 final {
     std::array<新方法有序参数引用,5> 参数;
     稳定编码 分支;
     std::vector<稳定编码> 来源配对;
+    std::optional<稳定编码> 组织来源;
 };
 struct 新学习条件读据 final {
     新学习条件判断 判断=新学习条件判断::分支未确定;
@@ -81,7 +93,10 @@ public:
     新任务治理方法召回结果 召回;
     std::optional<新学习条件读据> 条件;
     std::optional<新任务治理执行方向核验结果> 执行方向;
+    bool 核同方向取材() const noexcept;
     bool 可学方向询问() const noexcept;
+    bool 可建方向询问组织() const noexcept;
+    bool 核同方向组织(const 新任务方法执行组织&) const noexcept;
     新方向比较读回 复查方向比较() const;
     bool 核同方向等待(const 新学习查找定位&) const noexcept;
 };
