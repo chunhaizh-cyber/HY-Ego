@@ -2,6 +2,7 @@
 #include "接收需求认知.服务.h"
 #include "解释.来话词出现.h"
 #include "../领域/语言.方向称名.h"
+#include "../领域/语言.方向答语.h"
 #include "方向称名.语言服务.h"
 #include "新_外设世界树类.h"
 #include "字段询问.语言服务.h"
@@ -589,11 +590,18 @@ bool 核完整双栏答复(认知依赖& d,const 新接收统一含义结果& U,
             if (状态==P::预期不符) { 检查认知停止(stop); 漂移(); }
             if (状态==P::入口拒绝) return {{}, "未取得原问所求的唯一词义，保留原来话"};
             if (状态!=P::已完成) throw std::logic_error("direction answer association failed");
-            auto 读回=d.语言.读取名称方向回答(E);
-            if (!读回 || 读回->表达需求!=E || 读回->发送消息!=发送.消息节点
-                || 读回->接收消息!=接收.消息节点 || 读回->含义.身份!=读回->节点)
+            auto 读回=读取名称方向答据(d.语言,E,*表达,stop);
+            if (读回.状态==R::资源失败) 资源();
+            if (读回.状态==R::前提已变化 || 读回.状态==R::引用失效 || 读回.状态==R::未找到
+                || 读回.状态==R::材料未就绪) { 检查认知停止(stop); 漂移(); }
+            if (读回.状态==R::输入拒绝) return {{}, "原问答复与本次比较来源不符"};
+            if (读回.状态!=R::已完成 || !读回.信息)
+                throw std::logic_error("direction answer evidence unavailable");
+            auto& a=读回.信息->回答;
+            if (a.表达需求!=E || a.发送消息!=发送.消息节点 || a.接收消息!=接收.消息节点
+                || a.含义.身份!=a.节点 || 读回.信息->输出!=输出.消息节点)
                 throw std::logic_error("direction answer source readback mismatch");
-            return {std::move(读回),{}};
+            return {std::move(a),{}};
         }
         if (const auto* 开放=std::get_if<正式表达服务需求内容>(&表达->表达对象)) {
             // 第一次进入还未解释来话。仅在需求陈述经采用后，以发送时的角色与原网核对。

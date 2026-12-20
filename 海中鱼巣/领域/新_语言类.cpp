@@ -8935,19 +8935,68 @@ std::optional<新提问回答> 新_语言类::读取提问回答(稳定编码 Q)
     return 读字段答复(读,定位->first,定位->second);
 }
 
-std::optional<新提问回答> 新_语言类::读取名称方向回答(稳定编码 E) const {
-    std::lock_guard 锁(新语言互斥);
+namespace {
+std::optional<新提问回答> 读方向回答(组织读取现场& 读,稳定编码 E,const 正式表达需求* 预期) {
     if (!有效(E) || !有效(组键(组织键::登记根))) return {};
-    组织读取现场 读;
     const auto 登记=读.字段(组键(组织键::登记根),组织键::字段表达需求登记);
     const auto n=std::ranges::count(登记,基础字段内容{E});
     if (!n) return {};
     组织要求(n==1);
-    if (!核名称方向表达定义(读字段表达需求(读,E))) return {};
+    const auto e=读字段表达需求(读,E);
+    if (!新_语言类::核名称方向表达定义(e)) return {};
+    if (预期 && (*预期!=e || 查方向表达登记(读,*e.来源关联.触发需求节点,登记)!=E))
+        throw 采用状态::前提已变化;
     const auto 答案=读.字段(E,组织键::答案);
     if (答案.empty()) return {};
     组织要求(答案.size()==1);
     return 读字段答复(读,E,std::get<稳定编码>(答案.front()));
+}
+}
+
+std::optional<新提问回答> 新_语言类::读取名称方向回答(稳定编码 E) const {
+    std::lock_guard 锁(新语言互斥);
+    组织读取现场 读;
+    return 读方向回答(读,E,nullptr);
+}
+
+新接收指代调用结果<新名称方向答据> 读取名称方向答据(const 新_语言类& 语言,
+    稳定编码 E,const 正式表达需求& 预期,std::stop_token 停止) {
+    using R=新接收指代调用状态;
+    using S=基础节点组追加状态;
+    if (!有效(E) || !新_语言类::核名称方向表达定义(预期)) return {R::输入拒绝};
+    try {
+        if (停止.stop_requested()) return {R::前提已变化};
+        新名称方向答据 据;
+        {
+            std::lock_guard 锁(新语言互斥);
+            组织读取现场 读;
+            auto a=读方向回答(读,E,&预期);
+            if (!a) return {R::未找到};
+            据.回答=std::move(*a);
+        }
+        std::vector<基础联合节点快照> 原含义保护;
+        const auto 核=方向答语内部::核答复来源(语言,预期,据,原含义保护,停止);
+        if (核!=R::已完成) return {核};
+        合并采用保护(据.回答.完整保护,原含义保护);
+        const auto 状态=[](S s) {
+            switch(s) {
+            case S::已完成: return R::已完成;
+            case S::资源失败: return R::资源失败;
+            case S::预期不符: case S::节点不存在: case S::引用不存在: return R::前提已变化;
+            default: return R::结构不一致;
+            }
+        };
+        const auto 网=状态(全局基础数据集.核验联合节点预期(据.回答.完整保护));
+        if (网!=R::已完成) return {网};
+        const auto 消息=状态(全局基础数据集.核验只读预期(据.消息保护));
+        if (消息!=R::已完成) return {消息};
+        if (停止.stop_requested()) return {R::前提已变化};
+        return {R::已完成,std::move(据)};
+    } catch (采用状态 s) {
+        if (s==采用状态::前提已变化) return {R::前提已变化};
+        throw;
+    } catch (const std::bad_alloc&) { return {R::资源失败}; }
+      catch (const std::length_error&) { return {R::资源失败}; }
 }
 
 基础节点组追加状态 新_语言类::关联名称方向回答(稳定编码 E,稳定编码 发送,稳定编码 接收,
