@@ -89,6 +89,14 @@ std::vector<新提问单选绑定> 取方向原问选项(const 新语言含义�
 
 namespace {
 // 只在明确的说明结构中按有序引用找两端；物理存储顺序不决定比较方向。
+const 新类型化表达值* 方向角色(const 新含义内容项& 项) {
+    if (项.角色映射.size()!=3 || 项.角色映射.back().名称!="名称对应方向") return nullptr;
+    const auto* 值=std::get_if<新类型化表达值>(&项.角色映射.back().指称);
+    if (!值 || !有效(值->类型) || 有效(值->单位)) return nullptr;
+    const auto* 方向=std::get_if<std::int64_t>(&值->准确值);
+    return 方向 && *方向>=-1 && *方向<=1 ? 值 : nullptr;
+}
+
 struct 称名结构 {
     const 新含义内容项 *根, *命名;
     std::array<const 新含义内容项*,2> 叶{};
@@ -137,7 +145,7 @@ std::optional<std::array<std::string, 2>> 取方向称名模板角色(
         }
     } else if (d.种类!=新语言结构信息种类::特征值 || d.含义角色组.size()!=2) return {};
     const auto& 项=*结构->命名;
-    if (项.角色映射.size()!=2) return {};
+    if (项.角色映射.size()!=2 && (结构->叶[0] || !方向角色(项))) return {};
     const auto* 单元 = std::get_if<新静态含义单元>(&项.内容);
     if (!单元 || 单元->时间 || 单元->范围) return {};
     const auto* 谓项 = std::get_if<新特征值谓项>(&单元->谓项);
@@ -163,7 +171,9 @@ std::optional<新方向称名端> 解码方向称名(const 新接收统一含义
         || 采用.来源.原文终点 > static_cast<std::uint64_t>((std::numeric_limits<std::int64_t>::max)())) return {};
     const auto& 项=*结构->命名;
     const auto& 知识=结构->根->所用知识组;
-    if (项.角色映射.size()!=2 || 项.原文范围组.size()!=2 || 知识.size()!=1 || !有效(知识.front())) return {};
+    const auto* 方向=方向角色(项);
+    if (项.角色映射.size()!=2 && (结构->叶[0] || !方向)) return {};
+    if (项.原文范围组.size()!=2 || 知识.size()!=1 || !有效(知识.front())) return {};
     const auto* 单元 = std::get_if<新静态含义单元>(&项.内容);
     if (!单元 || 单元->时间 || 单元->范围) return {};
     const auto* 谓项 = std::get_if<新特征值谓项>(&单元->谓项);
@@ -184,6 +194,7 @@ std::optional<新方向称名端> 解码方向称名(const 新接收统一含义
         if (段.起始 < 0 || 段.长度 <= 0 || 段.长度 > 末 - 段.起始) return {};
     if (a.起始 < b.起始 + b.长度 && b.起始 < a.起始 + a.长度) return {};
     新方向称名端 端{知识.front(), FT->节点, *W, *C, {a,b}, {0,末}};
+    if (方向) 端.明示方向=*方向;
     if (!结构->叶[0]) return 端;
     auto& 例=端.例证.emplace();
     auto 前末=(std::max)(a.起始+a.长度,b.起始+b.长度);

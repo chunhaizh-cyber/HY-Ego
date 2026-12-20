@@ -67,6 +67,47 @@ struct 条件现场 final {
     }
 };
 
+// 按已承接的来源逐条回到语言场景。首次消息和后续补充可以分别给出例证、词义。
+void 取同窗方向陈述(const 新学习激活读据& x,const 新学习来源& 源,
+    const 新方向比较读回& 当前,const 新字段询问登记端口& 端口,条件现场& 场,新学习条件读据& d) {
+    using G=新方向取材状态;
+    const 新补问同窗副本读回* 基窗=当前.状态==G::已读取 ? &当前.同窗 : nullptr;
+    bool 冲突=false;
+    for (const auto& a:x.已承接来源) {
+        if (场.停.stop_requested()) throw S::已停止;
+        const auto& s=a.来源;
+        if (s.原窗!=源.原窗 || s.说话者!=源.说话者 || s.受话者!=源.受话者) continue;
+        if (s.方向!=x.需求.方向) throw S::关联不符;
+        std::optional<新方向比较读回> 另读;
+        if (&s!=&源) 另读=端口.读取方向比较(s);
+        const auto& 读=另读 ? *另读 : 当前;
+        switch (读.状态) {
+        case G::已读取: case G::无例证: break;
+        case G::待原窗: throw S::材料未齐;
+        case G::需重读: throw S::需重读;
+        case G::未装配: throw S::依赖未就绪;
+        case G::资源失败: throw S::资源失败;
+        case G::来源不符: throw S::关联不符;
+        default: throw S::结构不一致;
+        }
+        if (!读.明示方向) continue;
+        const auto& 窗=读.同窗;
+        if (读.消息!=s.原消息 || 读.含义!=s.阶段 || !窗.关注版本
+            || 窗.自我!=s.受话者 || 窗.本窗对端!=s.说话者 || 窗.外部窗口!=s.原窗
+            || 读.明示方向->类型!=x.所求.特征类型) throw S::关联不符;
+        if (基窗 && (基窗->外设场景!=窗.外设场景 || 基窗->临时场景!=窗.临时场景
+            || 基窗->窗口副本!=窗.窗口副本 || 基窗->标识特征!=窗.标识特征
+            || 基窗->关注版本!=窗.关注版本 || 基窗->读到版本!=窗.读到版本)) throw S::需重读;
+        场.合入(读.含义保护);
+        场.合入(窗.完整保护);
+        if (!d.方向陈述.empty() && d.方向陈述.front()->明示方向!=读.明示方向) 冲突=true;
+        d.方向陈述.push_back(另读 ? std::make_shared<const 新方向比较读回>(std::move(*另读))
+            : std::make_shared<const 新方向比较读回>(当前));
+        if (!基窗) 基窗=&d.方向陈述.back()->同窗;
+    }
+    if (!d.方向陈述.empty()) d.判断=冲突 ? 条件态::同窗方向陈述冲突 : 条件态::同窗已有方向陈述;
+}
+
 // 分支来源只说明这条知识从何处取得，不在这里选定配对或授权动作。
 using 方向五参=std::array<新方法有序参数引用,5>;
 方向五参 方向参数引用(const 新学习方向定位& n,const 新补问同窗副本读回& w) {
@@ -395,8 +436,12 @@ void 新_任务类::取学习查找材料(新学习查找回执& r,std::stop_tok
             if (停.stop_requested()) throw S::已停止;
             auto 例=端口->读取方向比较(源);
             using G=新方向取材状态;
+            if (例.状态==G::无例证 || 例.状态==G::已读取)
+                取同窗方向陈述(x,源,例,*端口,场,d);
             switch (例.状态) {
-            case G::无例证: d.判断=条件态::待取方向比较; break;
+            case G::无例证:
+                if (d.方向陈述.empty()) d.判断=条件态::待取方向比较;
+                break;
             case G::待原窗: d.判断=条件态::待方向原窗; break;
             case G::需重读: throw S::需重读;
             case G::来源不符: throw S::关联不符;
@@ -407,6 +452,12 @@ void 新_任务类::取学习查找材料(新学习查找回执& r,std::stop_tok
                     || 例.同窗.自我!=源.受话者 || 例.同窗.本窗对端!=源.说话者
                     || 例.同窗.外部窗口!=源.原窗) throw S::关联不符;
                 if (停.stop_requested()) throw S::已停止;
+                if (!d.方向陈述.empty()) {
+                    场.合入(例.含义保护);
+                    场.合入(例.同窗.完整保护);
+                    d.比较=std::make_shared<const 新方向比较读回>(std::move(例));
+                    break;
+                }
                 d.询问准备=核方向询问准备(m,x,例,方法服务_);
                 const auto 参数=端口->读取登记材料();
                 if (!参数) throw S::依赖未就绪;
@@ -678,23 +729,34 @@ catch (...) {工程异常终止(HY_EGO_WIDEN(__FILE__),__LINE__,L"学习查找",
         if (s==新学习治理状态::前提已变化) return {S::需重读};
         if (s!=新学习治理状态::已读取) return {S::结构不一致};
         // 只检查承接仍有效及全部端点，不进入任何任务迁移。
-        if (r.条件->询问准备.has_value()!=bool(r.条件->比较)) return {};
-        if (const auto& 比=r.条件->比较) {
-            if (!x.需求.方向 || r.条件->判断!=条件态::方向比较已核
-                || !核同方向准备(r,*x.需求.方向)) return {};
-            const auto& 窗=比->同窗;
+        const auto 核窗=[](const 新补问同窗副本读回& 窗) -> 新学习查找采用结果 {
+            if (!窗.关注版本) return {};
             for (const auto* 据:{&窗.原角色读据,&窗.直接父场景读据,&窗.关注自我读据}) {
                 const auto 核=全局基础数据集.核验只读预期(*据);
                 if (核==A::资源失败) return {S::资源失败};
                 if (核==A::预期不符 || 核==A::节点不存在 || 核==A::引用不存在) return {S::需重读};
                 if (核!=A::已完成) return {S::结构不一致};
             }
-            const auto 核=核快照(r.条件->保护);
-            if (核!=S::已读取) return {核};
             if (窗.关注版本->load(std::memory_order_acquire)!=窗.读到版本) return {S::需重读};
             return {S::已读取};
+        };
+        const auto& c=*r.条件;
+        if (!c.方向陈述.empty()) {
+            if (!x.需求.方向 || c.询问准备 || (c.判断!=条件态::同窗已有方向陈述
+                && c.判断!=条件态::同窗方向陈述冲突)) return {};
+            for (const auto& 读:c.方向陈述) {
+                if (!读 || !读->明示方向 || 读->明示方向->类型!=x.所求.特征类型) return {};
+                const auto 核=核窗(读->同窗);
+                if (核.状态!=S::已读取) return 核;
+            }
+        } else {
+            if (c.询问准备.has_value()!=bool(c.比较)) return {};
+            if (c.比较 && (!x.需求.方向 || c.判断!=条件态::方向比较已核
+                || !核同方向准备(r,*x.需求.方向))) return {};
         }
-        return {核快照(r.条件->保护)};
+        const auto 核=核快照(c.保护);
+        if (核!=S::已读取) return {核};
+        return c.比较 ? 核窗(c.比较->同窗) : 新学习查找采用结果{S::已读取};
     }
     if (const auto 核=核保护(x);核!=S::已读取) return {核,true};
     新学习查找采用结果 out{S::已读取};

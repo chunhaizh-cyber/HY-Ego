@@ -56,6 +56,9 @@ using C = 新语言知识角色类别;
 }
 }
 
+static void 登记称名模式(新_语言类&, 新_词类&, 稳定编码, bool,
+    std::optional<新类型化表达值> 明示方向={}, std::string 关系词={});
+
 void 登记方向名称参数知识(新_语言类& 语言, 新_词类& 词,
     概念_名称关系类& 名称, 概念_存在类& 概念) noexcept try {
     const auto 中文 = 语言.按登记键查询("zh-CN");
@@ -95,14 +98,18 @@ void 登记方向名称参数知识(新_语言类& 语言, 新_词类& 词,
     const auto 核 = 语言.读取表达组织知识(登记.节点);
     if (核.节点 != 登记.节点 || 核.定义 != 规则 || 核.完整保护.empty())
         throw std::logic_error("direction question rule readback mismatch");
-    登记方向询问模式(语言,词,语种,定义.新增项组.front().特征类型);
+    const auto 方向类型=定义.新增项组.front().特征类型;
+    登记方向询问模式(语言,词,语种,方向类型);
+    for (const auto& [值,关系]:std::array<std::pair<int,const char*>,3>{{{1,"大于"},{0,"等于"},{-1,"小于"}}})
+        登记称名模式(语言,词,语种,false,新类型化表达值{方向类型,{},std::int64_t{值}},关系);
 } catch (const std::exception& e) {
     工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"登记方向名称参数知识", L"参数结构或命名核验失败。", e.what());
 } catch (...) {
     工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"登记方向名称参数知识", L"参数知识初始化异常。");
 }
 
-static void 登记称名模式(新_语言类& 语言, 新_词类& 词, 稳定编码 语种, bool 有例证) {
+static void 登记称名模式(新_语言类& 语言, 新_词类& 词, 稳定编码 语种, bool 有例证,
+    std::optional<新类型化表达值> 明示方向, std::string 关系词) {
     const auto FT = 词.读取已装配名称挂接类型();
     if (!FT) throw std::logic_error("direction naming feature unavailable");
     const 新表达指称 W = 新模板局部指称{"W"}, 比较 = 新模板局部指称{"C"};
@@ -124,6 +131,11 @@ static void 登记称名模式(新_语言类& 语言, 新_词类& 词, 稳定编
             结构.含义角色组.push_back({id,K::子含义引用,R::目标内容,{C::子含义}});
             模板.内容项组.push_back({id=="P" ? 3 : 4,新模板子含义槽{id}});
         }
+    }
+    if (明示方向) {
+        if (有例证 || 关系词.empty()) throw std::logic_error("invalid explicit direction pattern");
+        结构.种子标识="SC-比较方向名称-明确方向-"+关系词;
+        结构.含义网模板->内容项组.front().角色映射.push_back({"名称对应方向",*明示方向});
     }
     const std::string 来源 = "比较方向称名陈述";
     const auto 登记 = 语言.建立或取得结构概念(结构, 来源);
@@ -153,6 +165,11 @@ static void 登记称名模式(新_语言类& 语言, 新_词类& 词, 稳定编
             模式.槽位表.push_back({id});
             模式.映射组.push_back({id,id});
         }
+    }
+    if (明示方向) {
+        模式.模式标识="比较方向.明确方向陈述."+关系词;
+        模式.组成项组[2].词面="”在";
+        模式.组成项组.back().词面="比较中表示前者"+关系词+"后者。";
     }
     std::vector<稳定编码> 固定词;
     for (const auto& 项 : 模式.组成项组) {
