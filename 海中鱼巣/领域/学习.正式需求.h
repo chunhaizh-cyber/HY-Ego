@@ -43,6 +43,7 @@ struct 新正式学习需求 final {
     std::optional<新学习子项来源> 子项;
     bool 活动 = false;
     std::int64_t 权重 = 0;
+    std::optional<新学习方向定位> 方向;
     static constexpr auto 执行域 = 新需求执行域::自我执行;
 };
 

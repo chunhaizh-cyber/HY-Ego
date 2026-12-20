@@ -73,7 +73,8 @@ private:
     提醒端口 提醒_;
     std::atomic<bool> 待补投_{false};
     新学习续读位置 补投位置_;
-    稳定编码 核出生认领(const 新学习出生请求&) const;
+    稳定编码 核出生认领(const 新学习出生请求&,
+        std::optional<新学习方向定位>* 方向 = nullptr) const;
     新正式学习结果 办理正式学习需求(const 新学习读据服务&, const 新学习出生请求&,
         std::shared_ptr<新学习提交凭据>*) noexcept;
     新学习队列结果 读取所属保护(const 新_存在类&, 稳定编码& 类型键,

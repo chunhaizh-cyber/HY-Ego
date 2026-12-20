@@ -3,6 +3,7 @@
 #include "../核心/基础数据集.h"
 #include <map>
 #include <mutex>
+#include <optional>
 #include <set>
 #include <stop_token>
 
@@ -36,10 +37,16 @@ struct 新学习所求 final {
 };
 
 // 来源引用由自我在原工作核收后交付。这里不解析正文，也不从查找失败推断未知。
+struct 新学习方向定位 final {
+    稳定编码 名称关系, 比较概念, 词条, 方向特征, 语言;
+    friend bool operator==(const 新学习方向定位&, const 新学习方向定位&) = default;
+};
+
 struct 新学习来源 final {
     稳定编码 材料, 原消息, 原窗, 说话者, 受话者, 阶段;
     std::uint64_t 起始标量 = 0, 结束标量 = 0;
     std::vector<稳定编码> 查验依据;
+    std::optional<新学习方向定位> 方向;
     friend bool operator==(const 新学习来源&, const 新学习来源&) = default;
 };
 

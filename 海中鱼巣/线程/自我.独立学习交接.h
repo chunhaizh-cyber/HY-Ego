@@ -17,11 +17,13 @@ struct 新学习交接上下文 final {
     新学习队列结果 队列;
     新需求目标定义 目标;
     std::function<新自我本能需求复核结果()> 读双根;
-    std::function<新自我消息处理状态(稳定编码, 稳定编码, const 新自我本能需求复核结果&)> 准入;
+    std::function<新自我消息处理状态(稳定编码, 稳定编码, 稳定编码,
+        const 新自我本能需求复核结果&)> 准入;
     std::uint64_t (*取号)() noexcept;
     const 概念_存在类* 存在概念 = nullptr;
     std::optional<新需求目标定义> 材料目标;
     bool 材料任务=false;
+    std::optional<新需求目标定义> 方向目标;
 };
 
 enum class 新学习取材阶段 : std::uint8_t {
