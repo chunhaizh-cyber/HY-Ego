@@ -9760,6 +9760,69 @@ bool 接收指代条目范围有效(const 接收指代条目数据& 项, const �
     return S::已完成;
 }
 
+正式信息参数读取结果 新_语言类::读取名称方向参数保护(
+    稳定编码 N, 稳定编码 范围) const noexcept {
+    using S = 正式信息参数读取状态;
+    using R = 概念名称关系查询状态;
+    using G = 正式结构操作状态;
+    try {
+        if (!有效(范围)) return {S::范围未支持};
+        std::optional<接收正式语言读取依赖> 依赖;
+        {
+            std::lock_guard 锁(新语言互斥);
+            依赖 = 接收正式语言依赖_;
+        }
+        if (!依赖 || !依赖->存在概念 || !依赖->名称) return {S::范围未支持};
+        auto 结构 = 依赖->存在概念->读取方向名称参数概念保护();
+        if (结构.状态 == G::前提已变化) return {S::前提已变化};
+        if (结构.状态 == G::未找到) return {S::范围未支持};
+        if (结构.状态 == G::依赖未就绪) return {S::依赖未就绪};
+        if (结构.状态 != G::已读取 || !结构.信息) throw std::logic_error("direction parameter definition conflict");
+        if (范围 != 结构.信息->节点) return {S::范围未支持};
+        if (!有效(N)) return {S::信息不存在};
+        const auto 未取 = [](R 状态) {
+            switch (状态) {
+            case R::未找到: case R::输入不合法: return S::信息不存在;
+            case R::读取漂移: case R::依赖已变化: return S::前提已变化;
+            case R::资源失败: return S::资源失败;
+            case R::依赖不存在: case R::读取未完成: case R::工程未完成: return S::依赖未就绪;
+            default: throw std::logic_error("invalid name relation projection");
+            }
+        };
+        const auto 名 = 依赖->名称->获取名称关系(N);
+        if (名.状态 != R::已找到) return {未取(名.状态)};
+        if (!名.信息 || 名.信息->节点 != N) throw std::logic_error("direction parameter identity missing");
+        if (名.信息->角色 != 概念名称角色::别名 || 名.信息->是整体名()) return {S::范围未支持};
+        auto 读 = 依赖->名称->读取名称方向保护(N, 名.信息->概念节点, 名.信息->词条节点);
+        if (读.状态 != R::已找到) return {未取(读.状态)};
+        if (名.信息->范围 != 读.名称.范围) return {S::前提已变化};
+        const auto& 定义 = std::get<信息结构概念定义>(结构.信息->定义);
+        if (定义.新增项组.size() != 1 || 定义.新增项组.front().特征类型 != 读.类型
+            || !有效(读.特征) || 读.完整保护.empty() || 结构.完整保护组.empty())
+            throw std::logic_error("direction parameter type or evidence missing");
+        合并采用保护(读.完整保护, 结构.完整保护组);
+        using A = 基础节点组追加状态;
+        switch (全局基础数据集.核验联合节点预期(读.完整保护)) {
+        case A::已完成: break;
+        case A::节点不存在: case A::预期不符: return {S::前提已变化};
+        case A::资源失败: return {S::资源失败};
+        default: throw std::logic_error("invalid direction parameter evidence");
+        }
+        正式内容值 值{正式内容值种类::I64数值, 正式内容值状态::当前未知, {}};
+        if (读.当前值.has_value()) {
+            值.状态 = 正式内容值状态::已知;
+            值.值 = 正式内容准确值{*读.当前值};
+        }
+        正式信息参数投影 参数{N, 范围, {{读.类型, std::move(值)}}, {}, {{读.类型, 读.特征}}};
+        return {S::已读取, std::move(参数), std::move(读.完整保护)};
+    } catch (新语言含义采用状态 s) {
+        if (s == 新语言含义采用状态::前提已变化) return {S::前提已变化};
+        工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"读取名称方向参数保护", L"名称参数保护异常。");
+    } catch (const std::bad_alloc&) { return {S::资源失败}; }
+    catch (const std::length_error&) { return {S::资源失败}; }
+    catch (...) { 工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"读取名称方向参数保护", L"名称参数读取异常。"); }
+}
+
 bool 新_语言类::配置接收正式语言读取(新_自然语言世界树类& 世界, const 新_存在类& 存在,
     const 概念_存在类& 存在概念, const 概念_动态类& 动作概念, const 新_词类& 词,
     概念_名称关系类& 名称, const 新_特征类& 特征, const 概念_特征类& 特征概念,

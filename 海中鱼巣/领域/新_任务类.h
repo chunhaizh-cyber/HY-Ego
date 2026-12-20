@@ -2546,6 +2546,7 @@ private:
         基础字段关系* 本次确认关系 = nullptr;
     };
     新学习激活读取结果 读取学习资格内部(稳定编码,稳定编码,std::stop_token,const 新学习查找定位*,bool 执行现场=false) const noexcept;
+    正式信息参数读取结果 读取方向学习参数(稳定编码 N, 稳定编码 范围) const noexcept;
     std::shared_ptr<const struct 新学习激活读据> 读取子项执行现场(const 新任务信息&) const;
     std::shared_ptr<const 新学习激活回执> 学习资格回执内部(std::uint64_t, const 新学习激活定位&,
         std::stop_token,const 新学习查找定位*) const noexcept;
