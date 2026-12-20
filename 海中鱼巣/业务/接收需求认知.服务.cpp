@@ -2,6 +2,7 @@
 #include "接收需求认知.服务.h"
 #include "解释.来话词出现.h"
 #include "../领域/语言.方向称名.h"
+#include "方向称名.语言服务.h"
 #include "新_外设世界树类.h"
 #include "字段询问.语言服务.h"
 #include "新_世界树类.h"
@@ -6222,7 +6223,7 @@ bool 接收需求认知服务::实现::续办正式场景期望问(const 新外�
     if(auto s=核源();s!=R::已读取)return {s};
     if((q.工序==P::全集)==bool(q.前段)||(q.前段&&(!q.前段->库||q.前段->定位!=p)))
         throw std::logic_error("inbound segment identity mismatch");
-    if(q.工序==P::词出现复核) {
+    if(q.工序==P::词出现复核 || q.工序==P::称名复核) {
         auto r=来话词出现::复核(q,d.语言,d.词,d.特征概念,d.名称,d.特征,d.特征值,stop);
         if (r.状态!=R::已读取) return r;
         if (auto s=核源();s!=R::已读取) return {s};
@@ -6328,6 +6329,22 @@ void 接收需求认知服务::接收来话模式段(const 新来话模式段& q
     switch(r.状态) {
     case R::已读取:
         if(!r.材料||r.材料->定位!=p||!r.材料->库)throw std::logic_error("inbound receipt identity invalid");
+        if(q.工序==新来话模式工序::称名复核) {
+            if (!r.名称读据 || r.后续 || r.材料!=q.前段 || w.观察.U!=q.称名含义
+                || r.名称读据->待定方向.size()!=1 || !r.名称读据->首次.empty()
+                || r.名称读据->待定方向.front().名称关系!=q.称名关系)
+                throw std::logic_error("invalid acknowledged direction receipt");
+            const auto& 项=r.名称读据->待定方向.front();
+            auto 已收=w.观察;
+            已收.原因="已独读称名并登记方向待学；W="+std::to_string(项.词条.值)
+                +"；C="+std::to_string(项.概念.值)+"；N="+std::to_string(项.名称关系.值)
+                +"；F="+std::to_string(项.方向特征.值);
+            实现_->最近=已收;
+            w.观察=std::move(已收);
+            w.终结=true;
+            w.见证.reset();w.就绪.reset();w.续段.reset();
+            break;
+        }
         if(q.工序==新来话模式工序::词出现复核) {
             if(!r.名称读据 || r.后续 || r.材料!=q.前段)
                 throw std::logic_error("invalid word occurrence receipt");
@@ -6915,7 +6932,8 @@ std::optional<接收需求认知观察> 接收需求认知服务::推进内部(
                 }
                 // 让出期间另一条消息可能已完成同语种取材。只复用受保护的库，
                 // 按本 M 重新核源，不能继承另一消息的角色、定位或未命中见证。
-                if(q.工序!=新来话模式工序::词出现复核 && 就绪库&&(!q.前段||q.前段->库!=就绪库)) {
+                if(q.工序!=新来话模式工序::词出现复核 && q.工序!=新来话模式工序::称名复核
+                    && 就绪库&&(!q.前段||q.前段->库!=就绪库)) {
                     q.工序=新来话模式工序::复核;
                     q.前段=std::make_shared<新来话模式材料>(新来话模式材料{p,std::move(就绪库)});
                 }
@@ -7155,6 +7173,36 @@ std::optional<接收需求认知观察> 接收需求认知服务::推进内部(
             保存观察(out);
             return out;
         };
+        const auto 接续称名 = [&](const 新接收统一含义结果& 读回)
+            -> std::optional<接收需求认知观察> {
+            const auto& 原=*读回.信息;
+            检查认知停止(stop);
+            if (!会话仍活跃(m))
+                throw 推进中断{阶段::非本次人类需求,"称名陈述原会话已封存"};
+            const auto 绑定=绑定方向称名(读回,本次材料->定位,d.名称,d.二次概念);
+            using B=概念名称关系建立状态;
+            switch (绑定.状态) {
+            case B::已建立: case B::已复用: break;
+            case B::资源失败: 资源();
+            case B::依赖已变化: case B::读取漂移: case B::依赖不存在: 漂移();
+            case B::方向冲突: return 报告表达(原);
+            default: throw std::logic_error("invalid direction naming publication: "
+                +std::to_string(static_cast<unsigned>(绑定.状态)));
+            }
+            if (!绑定.名称关系节点) throw std::logic_error("direction name identity missing");
+            out.U=原.节点;
+            out.H=原.说话者;
+            out.S=原.网.所属语言场景;
+            out.阶段=阶段::已保存场景信息;
+            out.原因="已独读方向待定名称，待复核登记；N="+std::to_string(绑定.名称关系节点->值);
+            work.观察=out;
+            work.续段=新来话模式段{本次材料->定位,新来话模式工序::称名复核,
+                本次材料,{},{},原.节点,*绑定.名称关系节点};
+            work.下次=std::chrono::steady_clock::now();
+            if (!提交进度()) return {};
+            保存观察(out);
+            return out;
+        };
         const auto 核场景发表前 = [&] {
             检查认知停止(stop);
             if (!会话仍活跃(m))
@@ -7216,6 +7264,7 @@ std::optional<接收需求认知观察> 接收需求认知服务::推进内部(
         if (已有表达.状态 == A::已采用 && 已有表达.信息) {
             if (新_语言类::是场景调整需求复合含义(*已有表达.信息))
                 return 保存场景调整需求(*已有表达.信息);
+            if (待派 && 本次材料 && 解码方向称名(*已有表达.信息)) return 接续称名(已有表达);
             if (需公开读回(*已有表达.信息)) return 报告表达(*已有表达.信息);
         }
         if (auto 候选 = 解释场景调整需求复合含义(d,context,固定来源,stop)) {
@@ -7319,6 +7368,7 @@ std::optional<接收需求认知观察> 接收需求认知服务::推进内部(
                 表达->含义=*读回.信息;
                 读取组=读取接收句型组合(d,*表达,stop);
             }
+            if (待派 && 本次材料 && 解码方向称名(*读回.信息)) return 接续称名(读回);
             return 报告表达(*读回.信息,false,读取组,表达->句型组合);
         }
 

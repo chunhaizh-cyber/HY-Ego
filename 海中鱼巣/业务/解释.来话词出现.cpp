@@ -1,4 +1,5 @@
 #include "解释.来话词出现.h"
+#include "../领域/语言.方向称名.h"
 #include "转换.语言场景共同.h"
 #include "../领域/语言含义图.数据.h"
 #include "../领域/新_特征类.h"
@@ -203,16 +204,27 @@ struct 词条名称查验 final {
     const 概念_特征类& 类型,const 概念_名称关系类& 名称,const 新_特征类& 特征,
     const 新_特征值类& 值,std::stop_token 停止) try {
     const auto& p=q.定位;
-    if (!有效(q.待决) || !有效(q.词序)) throw std::logic_error("missing word occurrence identity");
-    auto u=语言.读取接收需求含义(p.来源,true);
+    const bool 称名=q.工序==新来话模式工序::称名复核;
+    if (有效(q.待决)==称名 || 有效(q.词序)==称名
+        || 有效(q.称名含义)!=称名 || 有效(q.称名关系)!=称名)
+        throw std::logic_error("missing word occurrence identity");
+    auto u=称名 ? 语言.读取正式接收统一含义(p.来源) : 语言.读取接收需求含义(p.来源,true);
     using A=新语言含义采用状态;
     if (u.状态==A::资源失败) return {R::资源失败};
-    if (u.状态==A::前提已变化 || u.信息) return {R::前提已变化};
-    if (u.状态!=A::未找到) throw std::logic_error("invalid pending demand status");
-    if (!u.待决材料 || u.待决材料->节点!=q.待决 || !u.词序 || u.词序节点!=q.词序
-        || u.词序->前置来源!=p.前置来源节点) return {R::前提已变化};
-    const auto& 原=*u.待决材料;
-    const auto& 序=*u.词序;
+    if (u.状态==A::前提已变化) return {R::前提已变化};
+    std::optional<新方向称名端> 端;
+    if (称名) {
+        if (u.状态==A::未找到) return {R::前提已变化};
+        if (u.状态!=A::已采用 || !u.信息) throw std::logic_error("invalid naming source");
+        if (u.信息->节点!=q.称名含义 || u.信息->网.身份!=q.称名含义
+            || !(端=解码方向称名(*u.信息))) return {R::前提已变化};
+    } else {
+        if (u.信息) return {R::前提已变化};
+        if (u.状态!=A::未找到) throw std::logic_error("invalid pending demand status");
+        if (!u.待决材料 || u.待决材料->节点!=q.待决 || !u.词序 || u.词序节点!=q.词序
+            || u.词序->前置来源!=p.前置来源节点) return {R::前提已变化};
+    }
+    const auto& 原=称名 ? *u.信息 : *u.待决材料;
     const auto 角色=语言.读取正式消息角色(p.来源.接收消息节点,新外设消息方向::接收);
     using J=新接收指代调用状态;
     if (角色.状态==J::资源失败) return {R::资源失败};
@@ -224,6 +236,37 @@ struct 词条名称查验 final {
         || 原.受话者!=p.自我存在节点 || 原.说话者!=r.说话者 || 原.受话者!=r.受话者
         || m.消息节点!=p.来源.接收消息节点 || m.来源!=p.外设来源 || m.窗口节点!=p.窗口
         || m.正文材料节点!=p.固定文本材料 || m.场景节点!=p.外设场景) return {R::前提已变化};
+    if (端) {
+        const auto ft=类型.读取先天特征类型槽(先天特征类型槽::概念名称挂接);
+        using S=特征概念规则状态;
+        if (ft.状态==S::资源失败) return {R::资源失败};
+        if (ft.状态==S::前提已变化) return {R::前提已变化};
+        if (ft.状态!=S::已完成 || !ft.类型根) throw std::logic_error("missing naming type");
+        if (*ft.类型根!=端->挂接类型) return {R::前提已变化};
+        std::vector<快照> 保护;
+        合入(保护,u.完整保护);
+        合入(保护,ft.完整保护组);
+        const auto W=端->名称.节点;
+        const auto 查=读取名称缺口(W,*ft.类型根,词,名称,特征,值,保护,停止);
+        const auto& 段=端->范围.front();
+        auto 证=std::make_shared<新来话名称读据>();
+        证->说话者=原.说话者;
+        证->受话者=原.受话者;
+        证->角色事实=*r.事实;
+        证->模式=端->模式;
+        证->名称类型=*ft.类型根;
+        for (const auto& 名 : 查.待定)
+            if (名.名称关系==q.称名关系 && 名.概念==端->比较.节点)
+                证->待定方向.push_back({W,名.挂接特征,名.名称关系,名.概念,
+                    名.方向特征,名.方向类型,static_cast<std::uint64_t>(段.起始),
+                    static_cast<std::uint64_t>(段.起始+段.长度)});
+        if (证->待定方向.size()!=1) return {R::前提已变化};
+        if (停止.stop_requested()) return {R::停止取消};
+        核读据(全局基础数据集.核验联合节点预期(保护));
+        核读据(全局基础数据集.核验只读预期(r.证据预期));
+        return {R::已读取,q.前段,{},std::move(证)};
+    }
+    const auto& 序=*u.词序;
     const auto 核知识=[](K s){
         if (s==K::工程未完成 || s==K::额度不足) throw R::资源失败;
         if (s==K::读取漂移 || s==K::未找到) throw R::前提已变化;

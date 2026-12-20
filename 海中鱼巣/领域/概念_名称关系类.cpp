@@ -1758,10 +1758,11 @@ std::optional<稳定编码> 概念_名称关系类::方向特征引用(const 基
 }
 
 概念名称关系建立结果 概念_名称关系类::建立或取得范围名称(稳定编码 C, 稳定编码 W,
-    概念名称范围 范围, 概念名称角色 角色, const 概念_二次特征类& 二次) noexcept {
+    概念名称范围 范围, 概念名称角色 角色, const 概念_二次特征类& 二次,
+    const std::vector<基础联合节点快照>& 来源保护) noexcept {
     using S = 概念名称关系建立状态;
     try {
-        const auto 组 = 发布普通名称组(W, {C}, 范围, 角色, &二次);
+        const auto 组 = 发布普通名称组(W, {C}, 范围, 角色, &二次, 来源保护);
         if (组.状态 != S::已建立 && 组.状态 != S::已复用) return {组.状态};
         const auto& 已发 = 组.名称关系组.at(0);
         const auto 读 = 读取范围名称(C, W, 范围, 角色);
@@ -1850,10 +1851,13 @@ std::optional<稳定编码> 概念_名称关系类::方向特征引用(const 基
 
 概念名称关系组建立结果 概念_名称关系类::发布普通名称组(
     稳定编码 词条节点, const std::vector<稳定编码>& 概念组, 概念名称范围 范围,
-    概念名称角色 角色, const 概念_二次特征类* 二次) noexcept {
+    概念名称角色 角色, const 概念_二次特征类* 二次,
+    const std::vector<基础联合节点快照>& 来源保护) noexcept {
     HY_EGO_TIME_FUNCTION(L"建立或取得名称关系组");
     using S = 概念名称关系建立状态;
     if (!合法命名(static_cast<int>(范围), static_cast<int>(角色))) return {};
+    const bool 待定 = 范围 == 概念名称范围::方向待定;
+    if (待定 != !来源保护.empty() || (待定 && 角色 != 概念名称角色::别名)) return {};
     return 按实时名称材料执行([&]() -> 概念名称关系组建立结果 {
         bool 已发布 = false;
         try {
@@ -1887,12 +1891,19 @@ std::optional<稳定编码> 概念_名称关系类::方向特征引用(const 基
             for (std::size_t i = 0; i < 有序概念.size(); ++i) {
                 const auto C = 有序概念[i];
                 const auto 名称 = 读取当前词条名称(词条节点);
+                if (待定 && std::ranges::any_of(名称, [&](const auto& 项) {
+                    return !项.角色 && 项.概念 == C && 方向值(项.范围).has_value();
+                })) return {S::方向冲突};
                 const auto 同键 = [&](const auto& 项) {
                     return !项.角色 && 项.概念 == C && 项.范围 == 范围 && 项.普通角色 == 角色;
                 };
                 const auto 已有 = std::ranges::find_if(名称, 同键);
                 if (已有 != 名称.end()) {
                     if (std::ranges::count_if(名称, 同键) != 1) return {S::结构不一致};
+                    if (待定) {
+                        const auto 核 = 全局基础数据集.核验联合节点预期(来源保护);
+                        if (核 != 基础节点组追加状态::已完成) throw 核;
+                    }
                     结果.名称关系组.push_back({已有->快照.结构.节点.编码, C, 词条节点, 范围, 角色});
                     continue;
                 }
@@ -1940,8 +1951,18 @@ std::optional<稳定编码> 概念_名称关系类::方向特征引用(const 基
                     请求.预期联合节点组.insert(请求.预期联合节点组.end(),
                         空.信息->完整保护组.begin(), 空.信息->完整保护组.end());
                 }
-                请求.预期联合节点组.insert(请求.预期联合节点组.end(),
-                    定义.预期节点组.begin(), 定义.预期节点组.end());
+                if (待定) {
+                    名称保护读集 保护;
+                    并名称保护(保护, 请求.预期联合节点组);
+                    并名称保护(保护, 定义.预期节点组);
+                    并名称保护(保护, 来源保护);
+                    请求.预期联合节点组.clear();
+                    请求.预期联合节点组.reserve(保护.size());
+                    for (auto& 项 : 保护) 请求.预期联合节点组.push_back(std::move(项.second));
+                } else {
+                    请求.预期联合节点组.insert(请求.预期联合节点组.end(),
+                        定义.预期节点组.begin(), 定义.预期节点组.end());
+                }
                 const auto 类别 = 类别组[i];
                 auto 封存 = 类别 == 概念类别::动态
                     ? 动态概念服务_.封存建立名称参与(请求, 0, C)
@@ -1964,8 +1985,13 @@ std::optional<稳定编码> 概念_名称关系类::方向特征引用(const 基
         } catch (基础节点组追加状态 状态) {
             if (已发布) 工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__,
                 L"建立名称关系组", L"联合发布后发生依赖错误，保留已发表事实。");
-            if (本轮名称材料已变化(状态)) throw;
+            if (本轮名称材料已变化(状态)) {
+                if (待定) return {S::依赖已变化};
+                throw;
+            }
             return {普通发布失败(状态)};
+        } catch (概念名称关系查询状态 状态) {
+            return {回读失败(状态)};
         } catch (const std::bad_alloc&) {
             if (已发布) 工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__,
                 L"建立名称关系组", L"联合发布后发生资源错误，保留已发表事实。");

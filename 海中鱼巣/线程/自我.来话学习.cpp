@@ -11,23 +11,32 @@ namespace 海中鱼巣 {
     const auto& q=请求.输入;
     const auto& p=q.定位;
     const auto& r=回.读回;
-    if (q.工序!=新来话模式工序::词出现复核 || r.状态!=R::已读取 || !r.名称读据
-        || !q.前段 || q.前段!=r.材料 || r.后续 || !有效(q.待决) || !有效(q.词序)
+    const bool 称名=q.工序==新来话模式工序::称名复核;
+    const bool 词序=q.工序==新来话模式工序::词出现复核;
+    if ((!称名 && !词序) || r.状态!=R::已读取 || !r.名称读据
+        || !q.前段 || q.前段!=r.材料 || r.后续
+        || 有效(q.待决)!=词序 || 有效(q.词序)!=词序
+        || 有效(q.称名含义)!=称名 || 有效(q.称名关系)!=称名
         || !有效(请求.父需求节点) || !有效(请求.父任务节点))
         throw std::logic_error("invalid acknowledged occurrence work");
     const auto& 证=*r.名称读据;
+    if (称名 && (!证.首次.empty() || 证.待定方向.size()!=1
+        || 证.待定方向.front().名称关系!=q.称名关系))
+        throw std::logic_error("direction naming receipt mismatch");
     if (证.首次.empty() && 证.待定方向.empty()) return R::已读取;
     if (!域 || !域->队列.实例号 || p.自我存在节点!=域->队列.自我
         || 证.受话者!=域->队列.自我 || 证.名称类型!=域->目标.目标特征类型概念节点)
         return R::来源停用;
     const auto& 队列=域->队列;
+    const auto 来源阶段 = 称名 ? q.称名含义 : q.词序;
+    const auto 含义依据 = 称名 ? q.称名含义 : q.待决;
     const auto 登记=[&](新学习所求 所求,稳定编码 W,稳定编码 挂接,
         std::uint64_t 起,std::uint64_t 止,稳定编码 方向特征={}) -> R {
         if (停止.stop_requested()) return R::停止取消;
         if (起>=止 || 起<p.来源.原文起点 || 止>p.来源.原文终点)
             throw std::logic_error("occurrence outside original message");
-        新学习来源 来源{p.固定文本材料,p.来源.接收消息节点,p.窗口,证.说话者,证.受话者,q.词序,
-            起,止,{p.前置来源节点,q.待决,证.角色事实,证.模式,W,挂接,请求.父需求节点,请求.父任务节点}};
+        新学习来源 来源{p.固定文本材料,p.来源.接收消息节点,p.窗口,证.说话者,证.受话者,来源阶段,
+            起,止,{p.前置来源节点,含义依据,证.角色事实,证.模式,W,挂接,请求.父需求节点,请求.父任务节点}};
         if (所求.种类==新学习缺口::名称方向) {
             来源.查验依据.push_back(所求.对象);
             来源.查验依据.push_back(所求.适用范围);

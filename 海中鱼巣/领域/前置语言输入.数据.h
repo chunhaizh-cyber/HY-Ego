@@ -265,7 +265,7 @@ struct 新来话模式定位 {
     std::optional<稳定编码> 接纳绑定人;
     friend bool operator==(const 新来话模式定位&,const 新来话模式定位&)=default;
 };
-enum class 新来话模式工序 : std::uint8_t { 全集, 模板, 结构, 复核, 词出现复核 };
+enum class 新来话模式工序 : std::uint8_t { 全集, 模板, 结构, 复核, 词出现复核, 称名复核 };
 struct 新来话名称读据 final {
     稳定编码 说话者,受话者,角色事实,模式,名称类型;
     struct 项 final {
@@ -285,6 +285,7 @@ struct 新来话模式段 {
     新来话模式工序 工序;
     std::shared_ptr<const 新来话模式材料> 前段;
     稳定编码 待决{},词序{};
+    稳定编码 称名含义{},称名关系{};
     friend bool operator==(const 新来话模式段&,const 新来话模式段&)=default;
 };
 struct 新来话模式段结果 {

@@ -10124,6 +10124,41 @@ std::optional<新任务表达方法批准> 新_任务类::读取表达方法批�
     }
 }
 
+namespace {
+// 候选准备晚于方向 D 的读取。只补本次新 F 实际写出的引用，
+// 原宿主的其他入向、字段与关系仍须在联合发表时逐项一致。
+void 合入方向任务候选引用(std::vector<基础联合节点快照>& 预期,
+    const 基础联合节点查询结果& 端点, 稳定编码 状态, 稳定编码 服务值,
+    const std::array<稳定编码, 新任务因素特征种类数>& 因素) {
+    std::set<稳定编码> 新特征{状态, 服务值};
+    新特征.insert(因素.begin(), 因素.end());
+    if (新特征.size() != 因素.size() + 2) throw std::logic_error("duplicate task feature");
+    for (const auto F : 新特征) {
+        if (!有效(F) || std::ranges::any_of(预期, [F](const auto& x){return x.结构.节点.编码 == F;}))
+            throw std::logic_error("task feature not fresh");
+        const auto i = std::ranges::find(端点.节点组, F, &基础联合节点读取项::查询节点);
+        if (i == 端点.节点组.end() || !i->快照 || i->快照->结构.节点.编码 != F
+            || std::ranges::count(端点.节点组, F, &基础联合节点读取项::查询节点) != 1)
+            throw std::logic_error("missing task feature endpoint");
+        for (const auto& 字段 : i->快照->结构.字段组) {
+            if (字段.所属节点 != F || !有效(字段.编码) || !有效(字段.字段节点))
+                throw std::logic_error("task feature field mismatch");
+            const auto* 目标 = std::get_if<稳定编码>(&字段.内容);
+            if (!目标) continue;
+            const auto 项 = std::ranges::find_if(预期,
+                [&](const auto& x){return x.结构.节点.编码 == *目标;});
+            if (项 == 预期.end()) continue;
+            auto& 入 = 项->入向字段组;
+            const auto 位 = std::ranges::lower_bound(入, 字段.编码.值,
+                {}, [](const 基础字段关系& x){return x.编码.值;});
+            if (位 != 入.end() && 位->编码 == 字段.编码)
+                throw std::logic_error("unexpected preexisting task feature field");
+            入.insert(位, 字段);
+        }
+    }
+}
+}
+
 新任务建立结果 新_任务类::建立或取得任务内部(
     稳定编码 来源节点, const 基础联合节点快照* 表达来源读据,
     const 新正式学习结果* 学习读据, bool 只读) noexcept {
@@ -10333,6 +10368,11 @@ std::optional<新任务表达方法批准> 新_任务类::读取表达方法批�
             const auto 快照 = 全局基础数据集.查询节点组完整结构(端点);
             if (快照.状态 != 基础结构操作状态::已完成 || 快照.节点组.size() != 端点.size())
                 throw std::runtime_error("task candidate joint snapshot failed");
+            if (学习读据 && 学习读据->信息 && 学习读据->信息->方向) {
+                if (学习读据->信息->子项 || 学习读据->信息->需求 != 来源节点)
+                    throw std::logic_error("invalid direction task source");
+                合入方向任务候选引用(请求.预期联合节点组, 快照, 状态特征, 服务值特征, 因素特征);
+            }
             for (const auto& 项 : 快照.节点组) {
                 if (!项.快照) {
                     if (表达任务 && 项.查询节点 == 来源节点) throw 任务候选未发布信号{};
