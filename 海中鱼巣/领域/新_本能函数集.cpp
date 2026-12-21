@@ -286,7 +286,17 @@ namespace 海中鱼巣 {
                 r.结果.结果取得状态 = receipt.采用阶段 == 新词典材料采用阶段::已采用
                     ? 新本能函数结果取得状态::已取得 : 新本能函数结果取得状态::待取得;
             }
-            if (progress.状态 == 新词典运行状态::已推进) continue;
+            if (progress.状态 == 新词典运行状态::已推进) {
+                // 任务在已发布阶段边界交回工作线程。无任务 X 的直接调用自行推进。
+                if (!新_本能函数管理类::读取本次执行实例(场景)) continue;
+                r.结果.词典运行处置=新本能词典运行处置{progress.状态,
+                    std::move(progress.缺口组),std::move(progress.变化依赖节点组),progress.收束原因};
+                r.结果.状态=新本能函数执行状态::异步已受理;
+                r.结果.动作阶段=新本能函数动作阶段::部分执行;
+                if (r.结果.结果取得状态!=新本能函数结果取得状态::已取得)
+                    r.结果.结果取得状态=新本能函数结果取得状态::待取得;
+                return r;
+            }
             if (progress.状态 == 新词典运行状态::已收束) {
                 if (!r.结果.词典读取 && !progress.收束原因)
                     throw std::logic_error("dictionary completion has neither receipt nor termination reason");

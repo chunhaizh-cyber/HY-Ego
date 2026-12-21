@@ -424,10 +424,9 @@ void 新_任务类::取学习查找材料(新学习查找回执& r,std::stop_tok
                 }
                 if (d.判断==条件态::词条不符) throw 拒绝关联(__LINE__);
             } else if (!k.子项 && 声明.核信息声明) {
-                const auto 接口=新_本能函数管理类::租用字段询问端口();
-                const auto 配置=接口 ? 接口->读取登记材料() : std::nullopt;
-                if (!配置) throw S::依赖未就绪;
-                if (!声明.核信息声明(m,*配置)) throw 拒绝关联(__LINE__);
+                const auto 匹配=声明.核信息声明(m);
+                if (!匹配) throw S::依赖未就绪;
+                if (!*匹配) throw 拒绝关联(__LINE__);
                 d.方法 = m.节点;
                 for (const auto& pair:m.条件结果组) d.配对.push_back(pair.配对节点);
                 if (!d.配对.empty()) d.配对判断=配对态::适用性待核;
@@ -498,7 +497,7 @@ void 新_任务类::取学习查找材料(新学习查找回执& r,std::stop_tok
                 auto n=方法服务_.读取执行分支必要条件(m.节点,d.分支);
                 if (n.状态!=新方法执行分支读取状态::已读取 || n.分支!=m.执行分支组.front()) throw S::需重读;
                 d.必要条件=std::move(n.有效必要条件);
-                auto 发现=查询词条材料定向学习发现(k.T,d.方法);
+                auto 发现=声明.定向发现(*this,k.T,d.方法);
                 using Z=新词典学习发现状态;
                 if (发现.状态==Z::资源失败) throw S::资源失败;
                 if (发现.状态!=Z::已读取 || !发现.发现) throw S::依赖未就绪;

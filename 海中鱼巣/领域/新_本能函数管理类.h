@@ -1,5 +1,6 @@
 #pragma once
 
+#include <map>
 #include <cstdint>
 #include <string_view>
 #include <memory>
@@ -89,7 +90,16 @@ struct 新本能函数解析结果 final {
 class 新_任务类;
 struct 新任务执行信息;
 struct 新学习激活读据;
-enum class 新本能续接来源 : std::uint8_t;
+enum class 新信息引用范围形状 : std::uint8_t;
+class 概念_特征类;
+class 新_需求类;
+struct 新需求信息;
+struct 新词典学习发现结果;
+struct 新任务本能正常处置;
+struct 新任务本能续接定位;
+struct 新任务本能推进结果;
+
+enum class 新任务方法选择状态 : std::uint8_t;
 struct 新本能交付事实 final {
     std::optional<稳定编码> 动作,状态,动态,采用;
     std::vector<稳定编码> 变化节点;
@@ -97,6 +107,33 @@ struct 新本能交付事实 final {
 enum class 新语言范围特征种类 : std::uint8_t;
 struct 新词典归类信息概念组;
 class 概念_存在类;
+// 仅在本次核验批中使用。声明限定的位置不得用任意候选填补。
+struct 新本能限定材料 final {
+    std::optional<稳定编码> 执行者;
+    std::map<std::uint32_t,稳定编码> 位置;
+    bool 限定全部存在{};
+};
+struct 新本能取材环境 final {
+    const 新_任务类& 任务;
+    const 新_需求类& 需求;
+    const 新本能词典任务参数工厂* 查阅;
+};
+struct 新本能执行环境 final {
+    新_任务类& 任务;
+    新_需求类& 需求;
+    新本能词典任务参数工厂* 查阅;
+    新本能词条归类任务参数工厂* 归类;
+};
+// 借用同一个工作生命周期内的领域接口。任务与队列只传 T、X 和原方法编码。
+struct 新本能续接合同 final {
+    bool (*准备)(const 新本能执行环境&,const 新任务治理本能执行请求&,稳定编码,
+        std::shared_ptr<const 方法参数场景>&,新任务本能正常处置&) = nullptr;
+    新任务本能正常处置 (*返回)(const 新本能函数本次结果&) = nullptr;
+    bool (*已收束)(const 新本能执行环境&,const 新任务执行信息&,bool,新任务本能正常处置&) = nullptr;
+    新任务本能推进结果 (*推进)(const 新本能执行环境&,const 新任务本能续接定位&,const 新任务执行信息&) = nullptr;
+    新本能交付事实 (*读回)(const 新_任务类&,稳定编码,稳定编码) = nullptr;
+    friend bool operator==(const 新本能续接合同&,const 新本能续接合同&) = default;
+};
 struct 新本能筹办声明 final {
     bool 监听发现{},监听来话{},窗口交付{};
     // 定向材料须从实际目标取得，不得提交无来源的默认模拟。
@@ -105,10 +142,16 @@ struct 新本能筹办声明 final {
     bool (*核读取参数)(const 新方法信息&,稳定编码) = nullptr;
     std::uint32_t 原需求{},发起者{},受询者{};
     std::uint32_t 场景{},参与特征{},对端{},交互特征{};
-    std::uint32_t 目标{},执行者{},来源{},批次{},定位{};
-    bool (*核信息声明)(const 新方法信息&,const 新字段询问登记配置&) = nullptr;
+    std::optional<bool> (*核信息声明)(const 新方法信息&) = nullptr;
     bool (*核来源条件)(const 新方法条件结果信息&,const 概念_存在类&) = nullptr;
     bool (*核完善声明)(const 新方法信息&,const 新方法知识建立请求&) = nullptr;
+    bool (*取限定材料)(const 新方法信息&,const 新需求信息&,const 新本能取材环境&,
+        bool,新本能限定材料&) = nullptr;
+    新任务方法选择状态 (*核间接结果)(const 新需求信息&,const 新_需求类&,const 概念_存在类&,
+        const 概念_特征类&) = nullptr;
+    std::optional<新信息引用范围形状> 正式输出范围;
+    新词典学习发现结果 (*定向发现)(const 新_任务类&,稳定编码,稳定编码) = nullptr;
+    新本能续接合同 续接;
     bool 需定向输入() const noexcept { return 分界分支 || 核归类参数 || 核读取参数; }
     friend bool operator==(const 新本能筹办声明&,const 新本能筹办声明&) = default;
 };
@@ -183,8 +226,6 @@ public:
     // 仅为本次调用的一次入口工程守卫，不构成业务授权或动作完成事实。
     static void 标记本次动作入口(const 方法参数场景&) noexcept;
 
-    static bool 支持续接(新本能续接来源) noexcept;
-    static 新本能交付事实 读取交付(const 新_任务类&,新本能续接来源,稳定编码 T,稳定编码 X);
     static bool 核同目标提示(const 新任务执行信息&,const 新学习激活读据&,bool 父目标);
     static std::optional<bool> 本次来源无材料(const 新任务执行信息&) noexcept;
     static 新本能筹办声明 筹办声明(const 新方法信息&);
@@ -192,7 +233,7 @@ public:
     // 同名同入口返回精确重复；同名不同入口拒绝，已登记入口不允许替换。
     static 新本能函数登记状态 登记(
         std::string_view 登记名,
-        新本能函数 函数) noexcept;
+        新本能函数 函数, 新本能筹办声明 声明 = {}) noexcept;
 
     static 新本能函数解析结果 解析(
         std::string_view 登记名) noexcept;

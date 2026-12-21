@@ -327,14 +327,14 @@ struct 新_任务类::新任务本次场景核验批 final {
     std::optional<新任务方法执行组织> 组织;
     std::optional<新任务候选方法材料> 候选;
     std::vector<新方法信息> 方法组;
-    std::map<稳定编码, 新词典学习来源读取结果> 词典来源组;
+    std::map<稳定编码,新本能限定材料> 限定材料组;
     // 仅对持有特定来源约束的实际方法保留严格配对条件，不按任务类别改变其他方法的择法。
     bool 需核原配对条件(稳定编码 M) const noexcept {
         return (内容核验上下文 && 内容核验上下文->方向工作
                 && 内容核验上下文->方向工作->条件 && 内容核验上下文->方向工作->条件->方法==M)
-            || (学习 && 学习->需求.子项 && 词典来源组.contains(M));
+            || (学习 && 学习->需求.子项 && 限定材料组.contains(M));
     }
-    std::optional<稳定编码> 词典执行主体;
+    std::optional<稳定编码> 定向执行者;
     std::optional<新补问同窗副本读回> 补问同窗副本;
     std::optional<新主动目标栏同窗读回> 主动目标栏取材;
     std::optional<新任务复合分解状态> 主动已核必要性;
@@ -425,7 +425,8 @@ struct 新_任务类::新任务本次场景核验批 final {
     std::optional<新需求当前满足结果> 普通值目标当前满足{};
     std::optional<新需求当前满足结果> 当前需求满足{};
     bool 方向询问结果 = false;
-    bool 词典正式读取方法 = false, 词典读取结果 = false, 归类正式结果 = false, 归类未提交 = false;
+    std::optional<新信息引用范围形状> 正式输出范围;
+    bool 词典读取结果 = false, 归类正式结果 = false, 归类未提交 = false;
     std::optional<新需求新增成员判定结果> 新增成员目标判定;
     struct 新增成员目标预读项 final {
         新需求信息 需求;
@@ -1043,21 +1044,20 @@ bool 同一询问三参(const std::vector<新方法参数角色绑定>& 绑定,�
     return 核参(1,Q,{}) && 核参(2,窗.自我,窗.直接父)
         && 绑定.size()==3 && 核参(3,窗.本窗对端,窗.临时场景);
 }
-// 根身份来自本次装配的正式方法登记材料，不能把并发范围读失败解释成没有候选。
-std::optional<新字段询问登记配置> 询问范围(const std::shared_ptr<新字段询问登记端口>& 端口) {
-    return 端口 ? 端口->读取登记材料() : std::nullopt;
-}
-bool 核信息交付(const 新方法信息& m,const 新字段询问登记配置& 声明) {
+// 业务声明的依赖不可读与方法不适用分开处理。
+std::optional<bool> 核信息交付(const 新方法信息& m) {
     const auto 核=新_本能函数管理类::筹办声明(m).核信息声明;
-    return 核 && 核(m,声明);
+    if (!核) return false;
+    return 核(m);
 }
-bool 筛选信息交付(std::vector<稳定编码>& 组,const 新_方法类& 服务,const std::optional<新字段询问登记配置>& cfg) {
-    if (!cfg) return false;
+bool 筛选信息交付(std::vector<稳定编码>& 组,const 新_方法类& 服务) {
     std::vector<稳定编码> 命中;
     for (auto id:组) {
         const auto m=服务.获取方法(id);
         if (!m) return false;
-        if (核信息交付(*m,*cfg)) 命中.push_back(id);
+        const auto 匹配=核信息交付(*m);
+        if (!匹配) return false;
+        if (*匹配) 命中.push_back(id);
     }
     组=std::move(命中);
     return true;
@@ -1379,9 +1379,9 @@ template<class 方法服务类>
 	// 直属学习同时召回直接改变所求特征的根与可取得外部材料的根。
 	// 后者只承诺表达，不以所求特征作为它的直接结果。
 	bool 过滤信息候选(std::vector<稳定编码>& ids,const 新_方法类& 服务,
-		const 概念_特征类& 概念,const std::optional<新字段询问登记配置>& 配置,std::optional<稳定编码> 所求) {
+		const 概念_特征类& 概念,std::optional<稳定编码> 所求) {
 		auto 问=ids;
-		if (!筛选信息交付(问,服务,配置)) return false;
+		if (!筛选信息交付(问,服务)) return false;
 		if (!所求) { ids=std::move(问); return true; }
 		std::vector<稳定编码> 结果;
 		for (const auto id:ids) {
@@ -13085,7 +13085,7 @@ bool 新_任务类::读取调度项方法(新任务调度材料项& 项, bool& �
     // 引用内容目标（本叶、补问叶子）：与方法召回同一口径，只保留具备内容方法知识的候选。
     // 否则召回已判“完整无候选”而调度材料仍列出粗候选，等待基线每轮判为“能力知识不同”而空转。
     if (是补问叶子(*项.需求)) {
-        if (!筛选信息交付(候选.方法节点组,方法服务_,询问范围(新_本能函数管理类::租用字段询问端口()))) { 资源失败=true; return false; }
+        if (!筛选信息交付(候选.方法节点组,方法服务_)) { 资源失败=true; return false; }
     } else if (项.需求->目标.引用内容定位) {
         auto& 组 = 候选.方法节点组;
         std::vector<稳定编码> 保留;
@@ -14545,17 +14545,25 @@ bool 新_任务类::卸载本能词典任务参数工厂(新本能词典任务�
     }
 }
 
+新本能交付事实 新_任务类::读取本能交付(稳定编码 方法,稳定编码 T,稳定编码 X) const {
+    const auto m=方法服务_.获取方法(方法);
+    const auto 读=m ? 新_本能函数管理类::筹办声明(*m).续接.读回 : nullptr;
+    if (!读) throw std::logic_error("missing original delivery provider");
+    const auto x=获取执行实例(X);
+    if (x && (x->任务节点!=T || x->方法节点!=方法)) throw std::logic_error("delivery identity changed");
+    if (!x && 全局基础数据集.查询节点(X)) throw std::logic_error("delivery execution unreadable");
+    return 读(*this,T,X);
+}
+
 新任务本能推进结果 新_任务类::继续任务本能执行(const 新任务本能续接定位& 定位) noexcept {
     using S = 新任务本能推进状态;
     using P = 新本能任务正常处置;
-    using R = 新词典运行状态;
     新任务本能推进结果 out{定位, S::结构不一致, {}};
     try {
-        if (!有效(定位.任务节点) || !有效(定位.执行实例节点)
-            || (定位.来源 != 新本能续接来源::词典 && 定位.来源 != 新本能续接来源::词条归类)) return out;
+        if (!有效(定位.任务节点) || !有效(定位.执行实例节点) || !有效(定位.来源)) return out;
         const auto x = 获取执行实例(定位.执行实例节点);
         if (!x && 全局基础数据集.查询节点(定位.执行实例节点)) return out;
-        if (x && x->任务节点 != 定位.任务节点) return out;
+        if (x && (x->任务节点!=定位.任务节点 || x->方法节点!=定位.来源)) return out;
         新任务本能正常处置 p;
         p.续接定位 = 定位;
         p.来源 = 定位.来源;
@@ -14566,94 +14574,16 @@ bool 新_任务类::卸载本能词典任务参数工厂(新本能词典任务�
             return out;
         };
         if (!x || x->状态 != 新任务执行状态::执行中) return 完成(P::当前职责已结束);
-        if (定位.来源 == 新本能续接来源::词条归类) {
-            if (x->词条归类 && (x->词条归类->回执 || x->词条归类->未提交收束))
-                return 完成(P::已有动作可以评估);
-            新本能词条归类任务参数工厂* 工厂;
-            { std::lock_guard lock(新任务互斥); 工厂 = 本能词条归类任务参数工厂_; }
-            if (!工厂) { out.状态 = S::依赖未装配; return out; }
-            p.等待依赖键组 = 读取执行结果依赖键(*x);
-            p.等待依赖键组.push_back({新任务依赖键种类::需求,x->执行服务需求,{}});
-            p.等待依赖键组.push_back({新任务依赖键种类::节点,x->节点,{}});
-            const auto 追加依赖 = [&](const auto& nodes) {
-                for (const auto n : nodes) if (有效(n))
-                    p.等待依赖键组.push_back({新任务依赖键种类::节点,n,{}});
-                去重依赖键(p.等待依赖键组);
-            };
-            const auto prepared = 工厂->取得任务续接参数场景(定位.执行实例节点);
-            if (prepared.状态 == 新词条归类运行状态::已停止) return 完成(P::已有动作等待条件);
-            if (prepared.状态 != 新词条归类运行状态::已就绪 || !prepared.参数场景) return out;
-            const auto& scene = *prepared.参数场景;
-            if (!x->本能采用 || scene.方法节点() != x->方法节点
-                || scene.全部角色绑定() != x->本能采用->参数绑定组
-                || scene.执行分支节点() != x->本能采用->执行分支节点) return out;
-            auto* runtime = scene.获取词条归类运行接口();
-            if (!runtime) { out.状态 = S::依赖未装配; return out; }
-            const auto action = runtime->开始或取得归类动作(scene);
-            追加依赖(action.变化依赖节点组);
-            if (!action.动作 || !action.实际输入 || !action.实际条件
-                || (x->普通动作节点 && x->普通动作节点 != action.动作)) return out;
-            auto state = action.状态;
-            if (state == 新词条归类运行状态::已就绪) {
-                const auto progress = runtime->提交或取得归类结果(scene);
-                state = progress.状态;
-                追加依赖(progress.变化依赖节点组);
-            }
-            const auto fresh = 读取执行词条归类(定位.任务节点,定位.执行实例节点);
-            if (fresh.状态 == 新词条归类执行读取状态::资源失败) throw std::bad_alloc{};
-            if (fresh.状态 != 新词条归类执行读取状态::已读取
-                && fresh.状态 != 新词条归类执行读取状态::无记录) return out;
-            if (fresh.材料 && (fresh.材料->回执 || fresh.材料->未提交收束))
-                return 完成(P::已有动作可以评估);
-            return 完成(state == 新词条归类运行状态::条件未具备 || state == 新词条归类运行状态::已停止
-                ? P::已有动作等待条件 : P::已有动作需要续接);
+        const auto m=方法服务_.获取方法(定位.来源);
+        const auto 推进=m ? 新_本能函数管理类::筹办声明(*m).续接.推进 : nullptr;
+        if (!推进 || !x->本能采用 || x->本能采用->来源方法节点!=定位.来源) return out;
+        新本能执行环境 env{*this,需求服务_,nullptr,nullptr};
+        {
+            std::lock_guard 锁(新任务互斥);
+            env.查阅=本能词典任务参数工厂_;
+            env.归类=本能词条归类任务参数工厂_;
         }
-        新本能词典任务参数工厂* 工厂;
-        { std::lock_guard 锁(新任务互斥); 工厂 = 本能词典任务参数工厂_; }
-        if (!工厂) { out.状态 = S::依赖未装配; return out; }
-        // 宿主在worker最终join以后才卸载；只取得原X上下文，不能创建替代X或重放本能。
-        const auto prepared = 工厂->取得任务续接参数场景(定位.执行实例节点);
-        if (prepared.状态 != R::已就绪 || !prepared.参数场景) return out;
-        const auto& scene = *prepared.参数场景;
-        if (!x->本能采用 || scene.方法节点() != x->方法节点
-            || scene.全部角色绑定() != x->本能采用->参数绑定组
-            || scene.执行分支节点() != x->本能采用->执行分支节点) return out;
-        auto* runtime = scene.获取词典运行接口();
-        if (!runtime) { out.状态 = S::依赖未装配; return out; }
-        新词典查阅推进结果 progress;
-        auto A = x->普通动作节点;
-        if (A) {
-            // 已绑定直接推进，保证已采用的变化责任先于worker停止处理。
-            progress = runtime->推进本次查阅(scene);
-        } else {
-            const auto action = runtime->开始或取得查阅动作(scene);
-            if (!action.动作 || !action.实际输入 || !action.实际条件) return out;
-            A = action.动作;
-            if (action.状态 == R::已就绪) progress = runtime->推进本次查阅(scene);
-            else {
-                progress.状态 = action.状态;
-                progress.动作 = action.动作;
-                progress.缺口组 = action.缺口组;
-                progress.变化依赖节点组 = action.变化依赖节点组;
-                const auto stopped = 工厂->读取任务推进收束(定位.执行实例节点);
-                if (stopped.状态 == 新词典推进收束读取状态::资源失败) throw std::bad_alloc{};
-                if (stopped.材料) progress.收束原因 = stopped.材料->原因;
-            }
-        }
-        if (progress.动作 != A) return out;
-        p.缺口组 = std::move(progress.缺口组);
-        p.收束原因 = progress.收束原因;
-        if (progress.状态 == R::已停止) p.收束原因 = 新词典推进收束原因::主动停止;
-        if (p.收束原因 || progress.状态 == R::已收束) return 完成(P::已有动作可以评估);
-        if (progress.状态 == R::已推进) return 完成(P::已有动作需要续接);
-        if (progress.状态 != R::条件未具备) return out;
-        p.等待依赖键组 = 读取执行结果依赖键(*x);
-        p.等待依赖键组.push_back({新任务依赖键种类::需求, x->执行服务需求, {}});
-        for (const auto node : progress.变化依赖节点组)
-            if (有效(node)) p.等待依赖键组.push_back({新任务依赖键种类::节点, node, {}});
-        std::sort(p.等待依赖键组.begin(), p.等待依赖键组.end());
-        p.等待依赖键组.erase(std::unique(p.等待依赖键组.begin(), p.等待依赖键组.end()), p.等待依赖键组.end());
-        return 完成(P::已有动作等待条件);
+        return 推进(env,定位,*x);
     } catch (const std::bad_alloc&) { out.状态 = S::资源失败; return out; }
     catch (const std::length_error&) { out.状态 = S::资源失败; return out; }
     catch (...) { out.状态 = S::结构不一致; return out; }
@@ -16100,7 +16030,7 @@ namespace {
         // 权威查询后的逐项方法读取同样只使用请求与需求副本；回锁后才采用过滤结论。
         bool 需重新召回 = false, 内容候选不可读 = false;
         if (学习询问 || (!学习 && 是补问叶子(*需求))) {
-		需重新召回=!过滤信息候选(权威候选.方法节点组,方法服务_,特征概念服务_,询问范围(新_本能函数管理类::租用字段询问端口()),
+		需重新召回=!过滤信息候选(权威候选.方法节点组,方法服务_,特征概念服务_,
 			学习询问 ? std::optional{请求.需求目标.目标特征类型概念节点} : std::nullopt);
         } else if (请求.需求目标.引用内容定位) {
             auto& 候选 = 权威候选.方法节点组;
@@ -25786,7 +25716,7 @@ bool 新_任务类::读取任务候选定义(const 新需求信息& 需求,const
     const auto 查询 = 学习询问 ? 新方法候选查询{} : 构造任务目标候选查询(需求);
     结果.方法查询 = 方法服务_.查询候选方法(查询);
     if (结果.方法查询->状态 == 新方法操作状态::已找到 && (学习询问 || 是补问叶子(需求))
-		&& !过滤信息候选(结果.方法查询->方法节点组,方法服务_,特征概念服务_,询问范围(新_本能函数管理类::租用字段询问端口()),
+		&& !过滤信息候选(结果.方法查询->方法节点组,方法服务_,特征概念服务_,
 			学习询问 ? std::optional{需求.目标.目标特征类型概念节点} : std::nullopt)) {
         结果.状态=新任务治理方法召回状态::资源失败;return false;
     }
@@ -26119,9 +26049,10 @@ void 新_任务类::发表任务候选(const 新需求信息& 需求,新任务�
             if(需求->目标.引用内容定位) {
                 const auto 方法=方法服务_.获取方法(方法节点);
                 if (是补问叶子(*需求)) {
-                    const auto cfg=询问范围(新_本能函数管理类::租用字段询问端口());
-                    if (!cfg) { 结果.状态=新任务治理候选读回状态::资源失败; return 结果; }
-                    if (方法 && 核信息交付(*方法,*cfg)) continue;
+                    if (!方法) return 结果;
+                    const auto 匹配=核信息交付(*方法);
+                    if (!匹配) { 结果.状态=新任务治理候选读回状态::资源失败; return 结果; }
+                    if (*匹配) continue;
                     结果.状态=新任务治理候选读回状态::结构不一致;return 结果;
                 }
                 if(!方法||!有本叶内容知识(*方法,*需求,存在概念服务_)){
@@ -26826,6 +26757,18 @@ std::optional<bool> 新_任务类::求值词条定向学习条件(const 新方�
     return {};
 }
 
+新词典学习发现结果 新_任务类::查询定向学习发现(稳定编码 T,稳定编码 M) const {
+    auto 根=方法服务_.获取方法(M);
+    std::set<稳定编码> 已读;
+    while (根 && 根->来源方法节点) {
+        if (!已读.insert(根->节点).second) throw std::logic_error("cyclic discovery source");
+        根=方法服务_.获取方法(*根->来源方法节点);
+    }
+    if (!根) return {新词典学习发现状态::结构依赖未就绪,{}};
+    const auto 发现=新_本能函数管理类::筹办声明(*根).定向发现;
+    return 发现 ? 发现(*this,T,M) : 新词典学习发现结果{};
+}
+
 新词典学习发现结果 新_任务类::查询词条材料定向学习发现(稳定编码 T,稳定编码 M) const noexcept {
     using S=新词典学习发现状态;
     using A=新词典学习处置;
@@ -27244,10 +27187,10 @@ std::optional<新需求信息> 新_任务类::读取本次提议需求(稳定编
     if(!上下文)throw std::logic_error("内容核验缺调用上下文");
     批.内容核验上下文=上下文;
     批.T=T;批.X=X;批.允许当前执行=允许执行;批.允许部分绑定=部分;
-    auto* 词典工厂 = 本能词典任务参数工厂_;
+    const 新本能取材环境 取材环境{*this,需求服务_,本能词典任务参数工厂_};
     const auto* 正式读取 = 正式信息读取_;
     批.归类范围 = 归类参数范围_;
-    if (自我服务结算配置_) 批.词典执行主体 = 自我服务结算配置_->自我存在节点;
+    if (自我服务结算配置_) 批.定向执行者 = 自我服务结算配置_->自我存在节点;
     批.仅查找目标=仅查找目标;批.仅读取当前=上下文->仅读取当前;
     if (固定) 批.固定采用=*固定;
     批.任务=获取任务(T);
@@ -27301,7 +27244,7 @@ std::optional<新需求信息> 新_任务类::读取本次提议需求(稳定编
             if (!批.学习) {批.分支有效=false;return 批;}
             批.保护=批.学习->保护;
             批.需求=学习需求投影(*批.学习);
-            批.词典执行主体=批.学习->需求.自我;
+            批.定向执行者=批.学习->需求.自我;
         }
         锁.lock();
         if (获取任务(T)!=批.任务) {批.分支有效=false;return 批;}
@@ -27505,24 +27448,14 @@ std::optional<新需求信息> 新_任务类::读取本次提议需求(稳定编
         }
     }
     for(const auto& 方法:批.方法组) {
-        if (词典工厂 && 词典工厂->支持任务方法(方法.节点)) {
-            if (!批.词典执行主体) {
-                批.结构依赖未就绪 = true;
+        const auto 取材=新_本能函数管理类::筹办声明(方法).取限定材料;
+        if (取材) {
+            auto& 材料=批.限定材料组[方法.节点];
+            材料.执行者=批.定向执行者;
+            const bool 冻结=批.固定采用 && 批.固定采用->来源方法节点==方法.节点;
+            if (!批.需求 || !取材(方法,*批.需求,取材环境,冻结,材料)) {
+                批.结构依赖未就绪=true;
                 return 批;
-            }
-            if (批.固定采用 && 批.固定采用->来源方法节点 == 方法.节点) {
-                // 固定采用只保留方法类别，原X的六引用不再重选当前来源。
-                批.词典来源组.emplace(方法.节点, 新词典学习来源读取结果{});
-            } else {
-                auto 来源 = 词典工厂->读取定向学习来源(方法.节点);
-                if (来源.状态 == 新词典运行状态::资源失败) throw std::bad_alloc{};
-                if (来源.状态 == 新词典运行状态::未装配) {
-                    批.结构依赖未就绪 = true;
-                    return 批;
-                }
-                if (来源.状态 == 新词典运行状态::已就绪 && !来源.来源)
-                    throw std::logic_error("dictionary ordinary source missing current material");
-                批.词典来源组.emplace(方法.节点, std::move(来源));
             }
         }
         for(const auto& p:方法.参数规格组)if(p.有序规格&&p.有序规格->信息类型==新方法参数信息类型::存在) {
@@ -27587,11 +27520,10 @@ std::optional<新需求信息> 新_任务类::读取本次提议需求(稳定编
                 if(批.需求->目标.引用内容定位)q.指定信息=批.需求->目标.引用内容定位->引用需求节点;
                 // 只在声明的原需求位置绑定本次 Q 或学习 D。
                 const auto 声明=新_本能函数管理类::筹办声明(方法);
-                if ((是补问叶子(*批.需求)||上下文->方向工作) && 规格.序号==声明.原需求
-                    && 声明.核信息声明) {
-                    const auto cfg=询问范围(新_本能函数管理类::租用字段询问端口());
-                    if (!cfg) { 批.结构依赖未就绪=true; return 批; }
-                    if (!声明.核信息声明(方法,*cfg)) {
+                if (规格.序号==声明.原需求 && 声明.核信息声明) {
+                    const auto 匹配=声明.核信息声明(方法);
+                    if (!匹配) { 批.结构依赖未就绪=true; return 批; }
+                    if (!*匹配) {
                         批.分支有效=false; return 批;
                     }
                     q.指定信息=批.需求->节点;
@@ -29010,8 +28942,8 @@ bool 新_任务类::核同本次场景核验批(const 新任务本次场景核�
                 bool 概念未知 = false, 结构缺口 = false;
             };
             std::map<std::uint32_t, 有序预解项> 有序预解;
-            const auto 词典定位 = 场景批.词典来源组.find(方法节点);
-            const bool 词典方法 = 词典定位 != 场景批.词典来源组.end();
+            const auto 位置=场景批.限定材料组.find(方法节点);
+            const auto* 限定=位置==场景批.限定材料组.end() ? nullptr : &位置->second;
             const auto& 角色=方法->筹办;
             const bool 有序方法 = !方法->参数规格组.empty() && 方法->参数规格组.front().有序规格.has_value();
             const auto* 方向工作=场景批.内容核验上下文 && 场景批.内容核验上下文->方向工作 && 场景批.内容核验上下文->方向工作->条件->方法==方法节点
@@ -29027,10 +28959,7 @@ bool 新_任务类::核同本次场景核验批(const 新任务本次场景核�
                 continue;
             }
             if (有序方法 && !方向工作) {
-                if (词典方法 && !场景批.词典执行主体) {
-                    结果.状态 = 新任务治理条件筹办状态::结构依赖未就绪; return 结果;
-                }
-                const auto 自我节点 = 词典方法 ? *场景批.词典执行主体
+                const auto 自我节点 = 限定 && 限定->执行者 ? *限定->执行者
                     : 自我服务结算配置_ ? 自我服务结算配置_->自我存在节点 : 需求->目标存在节点;
                 const auto 实参场景 = 查找所属场景(自我节点);
                 if (!实参场景 || !场景服务_.是场景节点(*实参场景)) {
@@ -29103,16 +29032,9 @@ bool 新_任务类::核同本次场景核验批(const 新任务本次场景核�
                     if (固定采用) {
                         for (const auto& b : 固定采用->参数绑定组)
                             if (b.有序引用 && b.有序引用->序号 == n) return b.有序引用->信息节点;
-                        if (词典方法) return std::nullopt;
-                    }
-                    if (词典方法) {
-                        if (n == 角色.目标) return 需求->目标存在节点;
-                        if (n == 角色.执行者) return 场景批.词典执行主体;
-                        const auto& 来源 = 词典定位->second.来源;
-                        if (!来源) return std::nullopt;
-                        if (n == 角色.来源) return 来源->来源存在;
-                        if (n == 角色.批次) return 来源->批次特征;
-                        if (n == 角色.定位) return 来源->定位特征;
+                    } else if (限定) {
+                        const auto i=限定->位置.find(n);
+                        if (i!=限定->位置.end()) return i->second;
                     }
                     // 分解时尚未出现的存在参数（如随获取交互者出现的现实交互场景）不在固定采用中，按未固定重新求解。
                     return std::nullopt;
@@ -29154,7 +29076,7 @@ bool 新_任务类::核同本次场景核验批(const 新任务本次场景核�
                     }
                     if (有序.信息类型 != 新方法参数信息类型::存在 || 是正式位置(有序)) continue;
                     auto& 项 = 有序预解[有序.序号];
-                    if (词典方法 && !固定节点(有序.序号)) {
+                    if (限定 && 限定->限定全部存在 && !固定节点(有序.序号)) {
                         (void)候选集[有序.序号];
                         项.缺口 = 新任务方法条件缺口种类::参数对象未取得;
                         continue;
@@ -30456,24 +30378,6 @@ bool 新_任务类::核同本次场景核验批(const 新任务本次场景核�
             结果.状态 = 新任务方法选择状态::结构不一致; return 结果;
         }
         const bool 内容目标=需求->目标.引用内容定位.has_value();
-        const auto 补问被问结构可确定=[&](const 新需求信息& Q)->bool {
-            const auto& 定位=*Q.目标.引用内容定位;
-            const auto 槽=[&](std::uint32_t n){return 特征概念服务_.读取先天特征类型槽(n).类型根;};
-            const auto 主体槽=槽(先天特征类型槽::需求主体),存在槽=槽(先天特征类型槽::需求目标存在),
-                FT槽=槽(先天特征类型槽::需求目标FT);
-            const auto 先天=存在概念服务_.读取先天需求任务方法概念();
-            if(!主体槽||!存在槽||!FT槽||先天.状态!=正式结构操作状态::已读取||!先天.信息)return false;
-            const auto d=需求服务_.读取正式信息参数保护(定位.引用需求节点,先天.信息->需求);
-            if(d.状态!=正式信息参数读取状态::已读取||!d.信息)return false;
-            const auto 已知=[&](稳定编码 FT){
-                for(const auto& x:d.信息->直接内容组)if(x.特征类型==FT)
-                    return x.内容.状态==正式内容值状态::已知&&x.内容.值.has_value();
-                return false;
-            };
-            const auto 栏=定位.正式内容路径.front();
-            if(栏==*存在槽||栏==*FT槽)return 已知(*主体槽);
-            return 已知(*存在槽)&&已知(*FT槽);
-        };
         // 方向按词条和比较根联合读取。只在同一来源已保护且明确待定时允许无实例前值。
         const auto* 学习 = 场景批.学习 ? &*场景批.学习 : nullptr;
         const bool 词义未决 = 学习 && 学习->需求.方向 && 学习->方向参数
@@ -30658,24 +30562,25 @@ bool 新_任务类::核同本次场景核验批(const 新任务本次场景核�
                 有未支持 = true; continue;
             }
             const auto& 定义 = 项.配对.结果;
-            if(内容目标&&是补问叶子(*需求)) {
-                // 只认当前声明且位置一精确绑定原 Q。交付 E 后由原任务等答。
-                const auto cfg=询问范围(新_本能函数管理类::租用字段询问端口());
+            // 间接结果只核当次声明和原任务参数。不具备者不得进入后面的空结果尝试。
+            if (内容目标) {
                 const auto 根=std::ranges::find(场景批.方法组,项.方法节点,&新方法信息::节点);
-                if (!cfg || 根==场景批.方法组.end()) return 结果;
-                const auto 角色=新_本能函数管理类::筹办声明(*根);
-                if (!角色.原需求 || !核信息交付(*根,*cfg)
-                    || 根->参数规格组!=项.参数规格组) continue;
-                const auto* 原问=内容参数绑定(本配对绑定,角色.原需求,新方法参数信息类型::存在);
-                if (!原问 || 原问->信息节点!=任务->需求节点) continue;
-                // R120（5380 §3.6）：“问话的被问结构可确定”按运行时复核（2026-11-12顶层裁决，不新增条件词汇）：
-                // 载荷栏问题要求D的目标存在与目标特征类型已有确定值，目标栏问题要求D的需求主体已有确定值。
-                // 不满足时复用同一父任务已同层提出的同栏补问（兄弟需求）作条件（AGENTS §1.1第3项），本任务等待、不执行；
-                // 兄弟补问取得答案并由父任务写入D后，本任务重新筹办再问。
-                if(!补问被问结构可确定(*需求)){结果.状态=新任务方法选择状态::等待条件;return 结果;}
-                适用组.push_back({&项,&*方法筹办,true,std::nullopt,{}});continue;
+                if (根==场景批.方法组.end()) return 结果;
+                const auto 声明=新_本能函数管理类::筹办声明(*根);
+                if (声明.核间接结果) {
+                    const auto 匹配=核信息交付(*根);
+                    if (!匹配) {结果.状态=新任务方法选择状态::结构依赖未就绪;return 结果;}
+                    if (!*匹配 || 根->参数规格组!=项.参数规格组) continue;
+                    const auto* 原=内容参数绑定(本配对绑定,声明.原需求,新方法参数信息类型::存在);
+                    if (!原 || 原->信息节点!=任务->需求节点) continue;
+                    const auto 判=声明.核间接结果(*需求,需求服务_,存在概念服务_,特征概念服务_);
+                    if (判==新任务方法选择状态::等待条件) {有待补材料=true;continue;}
+                    if (判==新任务方法选择状态::无适用结果) continue;
+                    if (判!=新任务方法选择状态::已选定) {结果.状态=判;return 结果;}
+                    适用组.push_back({&项,&*方法筹办,true,std::nullopt,{}});
+                    continue;
+                }
             }
-            // 空结果不参与效果比较。已按原需求核定的补问仍沿上方专用结果合同。
             if (任务执行组织存储::配对结果为空(定义)) continue;
             if(内容目标) {
                 if(!需求->目标.目标值域概念节点||定义.结果项组.size()!=1
@@ -31080,6 +30985,11 @@ bool 新_任务类::核同本次场景核验批(const 新任务本次场景核�
             for (const auto& 项 : 配对组) {
                 const auto& 对 = 项.配对;
                 if (!任务执行组织存储::配对结果为空(对.结果)) continue;
+                if (内容目标) {
+                    const auto 根=std::ranges::find(场景批.方法组,项.方法节点,&新方法信息::节点);
+                    if (根==场景批.方法组.end()) return 结果;
+                    if (新_本能函数管理类::筹办声明(*根).核间接结果) continue;
+                }
                 const auto 方法 = std::ranges::find(筹办.方法筹办组, 项.方法节点, &新任务候选方法筹办项::方法节点);
                 if (方法 == 筹办.方法筹办组.end() || 方法->状态 == M::结构缺口) return 结果;
                 if (方法->状态 == M::资源失败) { 结果.状态 = 新任务方法选择状态::资源失败; return 结果; }
@@ -33288,7 +33198,8 @@ bool 新_任务类::核同方法条件准备静态批已加锁(const 方法条�
             r.状态=新任务治理执行方向核验状态::结果定义暂不支持;return r;
         }
         auto 批=准备本次场景核验批(任务节点,{},&本能采用);
-        批.词典正式读取方法 = 是正式词典方法(本能采用.来源方法节点);
+        if (const auto 根=std::ranges::find(批.方法组,本能采用.来源方法节点,&新方法信息::节点);
+            根!=批.方法组.end()) 批.正式输出范围=新_本能函数管理类::筹办声明(*根).正式输出范围;
         // 补问方向只生成正式答案取材方案，后续不消费改变冲突候选。
         if (批.需求 && 是补问叶子(*批.需求))
             批.预读冲突候选 = false;
@@ -33783,7 +33694,7 @@ bool 新_任务类::核同方法条件准备静态批已加锁(const 方法条�
         }
         获取方案.多渠道关系 = 确认要求.多证据关系;
         获取方案.渠道方案组.push_back({
-            场景批.词典正式读取方法 && 读取行为 ? 新任务结果获取渠道::观察方法正式输出
+            场景批.正式输出范围 && 读取行为 ? 新任务结果获取渠道::观察方法正式输出
                 : 新任务结果获取渠道::世界树状态通知,
             0,
             新任务必要证据质量::正式直接事实,
@@ -33888,15 +33799,15 @@ bool 新_任务类::核同方法条件准备静态批已加锁(const 方法条�
                 if (!域 || 域->单位 != 特征->实例单位) {
                     结果.状态 = 新任务治理执行方向核验状态::结构不一致; return 结果;
                 }
-                const bool 词典结果=场景批.学习 && 场景批.词典正式读取方法 && 读取行为;
-                if (词典结果 && (预计.变化.作用对象节点!=场景批.学习->需求.词条
+                const bool 限定读取=场景批.学习 && 场景批.正式输出范围 && 读取行为;
+                if (限定读取 && (预计.变化.作用对象节点!=场景批.学习->需求.词条
                     || 实际特征!=场景批.学习->材料特征
                     || 预计.特征类型根!=场景批.学习->需求.目标.目标特征类型概念节点
                     || !预计.变化.预期值域概念节点 || 预计.变化.预期精确数值域)) {
                     结果.状态=新任务治理执行方向核验状态::结构不一致;
                     return 结果;
                 }
-                if (分界结果 || 词典结果) {
+                if (分界结果 || 限定读取) {
                     // 信息对象由正式定义限定。实际 Q 及其同词采用仍须在动作后独读。
                     const auto 定义 = 特征服务_.捕获特征匹配定义(*预计.变化.预期值域概念节点);
                     if (!定义) {
@@ -33905,7 +33816,7 @@ bool 新_任务类::核同方法条件准备静态批已加锁(const 方法条�
                     }
                     if (定义->特征类型根 != 预计.特征类型根 || 定义->单位 != 特征->实例单位
                         || 定义->材料类型 != 特征概念材料物理类型::信息节点引用 || !定义->信息对象范围
-                        || (词典结果 && 定义->信息对象范围->形状!=新信息引用范围形状::词典材料身份)) {
+                        || (限定读取 && 定义->信息对象范围->形状!=*场景批.正式输出范围)) {
                         结果.状态 = 新任务治理执行方向核验状态::结构不一致;
                         return 结果;
                     }
@@ -34459,10 +34370,10 @@ bool 新_任务类::核同方法条件准备静态批已加锁(const 方法条�
     struct 本能零动作处置信号 {
         P 处置 = P::未动作需要重新组织;
     };
-    新本能词典任务参数工厂* 词典工厂 = nullptr;
-    新本能词条归类任务参数工厂* 归类工厂 = nullptr;
+    新本能执行环境 env{*this,需求服务_,nullptr,nullptr};
     新_动态类* 本能动作读取 = nullptr;
-    新本能续接来源 本次来源 = 新本能续接来源::词典;
+    新本能筹办声明 本次声明;
+    const auto 本次来源=请求.方法节点;
     const auto 处理本能处置 = [&](新任务本能正常处置 p,
         std::optional<稳定编码> returnedAction = {}) {
         if (!开始前任务) throw std::logic_error("instinct disposition lacks original task position");
@@ -34482,7 +34393,7 @@ bool 新_任务类::核同方法条件准备静态批已加锁(const 方法条�
                 if (全局基础数据集.查询节点(*X)) throw std::logic_error("dictionary X is unreadable");
                 finish(P::当前职责已结束); return;
             }
-            if (x->任务节点 != 请求.任务节点) throw std::logic_error("dictionary X belongs to another task");
+            if (x->任务节点!=请求.任务节点 || x->方法节点!=本次来源) throw std::logic_error("instinct X owner differs");
             if (x->状态 != 新任务执行状态::执行中) { finish(P::当前职责已结束); return; }
             if (!本能动作读取) throw std::logic_error("dictionary action reader not configured");
             // 不能只检查X字段：A可能已经发生、尚未绑定到X。
@@ -34492,19 +34403,11 @@ bool 新_任务类::核同方法条件准备静态批已加锁(const 方法条�
             const auto A = source.动作 ? std::optional{source.动作->节点} : std::nullopt;
             if ((returnedAction && returnedAction != A) || (x->普通动作节点 && x->普通动作节点 != A))
                 throw std::logic_error("dictionary actual action identity differs");
-            if (本次来源 == 新本能续接来源::词典) {
-                const auto end = 词典工厂->读取任务推进收束(*X);
-                if (end.状态 == 新词典推进收束读取状态::资源失败) throw std::bad_alloc{};
-                if (end.状态 == 新词典推进收束读取状态::上下文不存在 && A)
-                    throw std::logic_error("dictionary actual action lost original context");
-                if (end.材料) p.收束原因 = end.材料->原因;
-            }
+            if (!本次声明.续接.已收束) throw std::logic_error("missing disposition provider");
+            const bool 已收束=本次声明.续接.已收束(env,*x,A.has_value(),p);
             if (A) {
                 p.续接定位 = 新任务本能续接定位{请求.任务节点, *X, 本次来源};
-                const bool 归类终态 = 本次来源 == 新本能续接来源::词条归类 && x->词条归类
-                    && (x->词条归类->回执 || x->词条归类->未提交收束);
-                if (归类终态 || (本次来源 == 新本能续接来源::词典
-                    && (p.收束原因 || 前置处置 == P::已有动作可以评估))) {
+                if (已收束) {
                     finish(P::已有动作可以评估); return;
                 }
                 if (前置处置 != P::未动作等待条件) { finish(P::已有动作需要续接); return; }
@@ -34552,7 +34455,6 @@ bool 新_任务类::核同方法条件准备静态批已加锁(const 方法条�
         for (;;) {
             if (新_本能函数管理类::本次停止已请求()) {
                 停止本次 = true;
-                if (本次来源 == 新本能续接来源::词典) p.收束原因 = 新词典推进收束原因::主动停止;
             }
             const auto current = 获取任务(请求.任务节点);
             if (!current) {
@@ -34578,7 +34480,6 @@ bool 新_任务类::核同方法条件准备静态批已加锁(const 方法条�
             if (!demand && 全局基础数据集.查询节点(D))
                 throw std::logic_error("dictionary current demand unreadable");
             if (!demand || demand->活动状态 == 新需求活动状态::失活) {
-                if (本次来源 == 新本能续接来源::词典) p.收束原因 = 新词典推进收束原因::需求不再活动;
                 finish(P::当前职责已结束); return;
             }
             const auto target = 复核并收束执行前已满足目标(请求.任务节点);
@@ -34629,47 +34530,16 @@ bool 新_任务类::核同方法条件准备静态批已加锁(const 方法条�
             return;
         }
     };
-    const auto 处理词典处置 = [&](const 新本能词典运行处置& runtime,
-        std::optional<稳定编码> A = {}) {
-        新任务本能正常处置 p;
-        p.缺口组 = runtime.缺口组; p.收束原因 = runtime.收束原因;
-        switch (runtime.状态) {
-        case 新词典运行状态::条件未具备: p.处置 = P::未动作等待条件; break;
-        case 新词典运行状态::已停止:
-            p.处置 = P::当前职责已结束; p.收束原因 = 新词典推进收束原因::主动停止; break;
-        case 新词典运行状态::已收束: p.处置 = P::已有动作可以评估; break;
-        case 新词典运行状态::已推进: p.处置 = P::已有动作需要续接; break;
-        default: p.处置 = P::未动作需要重新组织; break;
-        }
-        for (const auto n : runtime.变化依赖节点组)
-            if (有效(n)) p.等待依赖键组.push_back({新任务依赖键种类::节点,n,{}});
-        处理本能处置(std::move(p),A);
-    };
-    const auto 处理归类处置 = [&](新词条归类运行状态 状态,const std::vector<稳定编码>& 依赖,
-        std::optional<稳定编码> A = {}) {
-        新任务本能正常处置 p;
-        switch (状态) {
-        case 新词条归类运行状态::条件未具备: p.处置 = P::未动作等待条件; break;
-        case 新词条归类运行状态::已停止: p.处置 = P::当前职责已结束; break;
-        case 新词条归类运行状态::已完成: p.处置 = P::已有动作可以评估; break;
-        default: p.处置 = P::未动作需要重新组织; break;
-        }
-        for (const auto n : 依赖)
-            if (有效(n)) p.等待依赖键组.push_back({新任务依赖键种类::节点,n,{}});
-        处理本能处置(std::move(p),A);
-    };
     try {
         结果.原请求 = 请求;
         {
             std::lock_guard 锁(新任务互斥);
-            词典工厂 = 本能词典任务参数工厂_; 归类工厂 = 本能词条归类任务参数工厂_;
+            env.查阅=本能词典任务参数工厂_; env.归类=本能词条归类任务参数工厂_;
             本能动作读取 = 本能动作读取_;
         }
-        const bool 是词典任务 = 词典工厂 && 词典工厂->支持任务方法(请求.方法节点);
-        const bool 是归类任务 = 归类工厂 && 归类工厂->支持任务方法(请求.方法节点);
-        if (是词典任务 && 是归类任务) throw std::logic_error("multiple instinct factories claim the same method");
-        const bool 是续接任务 = 是词典任务 || 是归类任务;
-        if (是归类任务) 本次来源 = 新本能续接来源::词条归类;
+        if (const auto m=方法服务_.获取方法(本次来源))
+            本次声明=新_本能函数管理类::筹办声明(*m);
+        const bool 是续接任务=本次声明.续接.推进!=nullptr;
         const auto 恢复零动作 = [&](int 出口行 = 0,
             P 处置 = P::未动作需要重新组织) {
             // 旧入口可能持任务锁；先展开局部锁，再处理本能当前事实及空X。
@@ -34829,7 +34699,7 @@ bool 新_任务类::核同方法条件准备静态批已加锁(const 方法条�
             }
 
             // 与执行前判断使用相同的正式观察渠道，不能在临近复核退回世界树通知。
-            if (场景批.学习) 场景批.词典正式读取方法=是词典任务;
+            场景批.正式输出范围=本次声明.正式输出范围;
             结果.临近方向核验 = 核验任务执行方向内部(
                 请求.任务节点, *请求.本能采用, 请求.自我存在节点,
                 请求.安全需求节点, 请求.服务需求节点,场景批);
@@ -34881,7 +34751,7 @@ bool 新_任务类::核同方法条件准备静态批已加锁(const 方法条�
             if (可用 != 新本能函数可用状态::可调用) {
                 throw std::logic_error("本能函数未登记或装配工程故障");
             }
-
+            if (新_本能函数管理类::筹办声明(*方法)!=本次声明) { 恢复零动作(__LINE__);return 结果; }
             锁.unlock();
             const auto 场景结果 = 方法服务_.建立参数场景(
                 请求.方法节点, 请求.参数绑定组, this, nullptr, 请求.本能采用->任务成员绑定,请求.本能采用->执行分支节点);
@@ -34991,55 +34861,15 @@ bool 新_任务类::核同方法条件准备静态批已加锁(const 方法条�
             }
         }
 
-        if (是词典任务) {
-            const auto made = 词典工厂->建立任务参数场景({请求.方法节点,
-                *结果.执行开始->执行实例节点, 请求.参数绑定组, 请求.本能采用->执行分支节点},
-                this, 请求.本能采用->任务成员绑定);
-            if (made.状态 != 新词典运行状态::已就绪) {
-                if (made.状态 != 新词典运行状态::条件未具备 && made.状态 != 新词典运行状态::需重新组织
-                    && made.状态 != 新词典运行状态::已停止)
-                    throw std::logic_error("dictionary task factory engineering failure");
-                处理词典处置({made.状态, made.缺口组, made.变化依赖节点组, {}});
+        if (是续接任务) {
+            新任务本能正常处置 p;
+            if (!本次声明.续接.准备(env,请求,*结果.执行开始->执行实例节点,参数场景,p)) {
+                处理本能处置(std::move(p));
                 return 结果;
             }
-            if (!made.参数场景 || !made.参数场景->获取词典运行接口())
-                throw std::logic_error("dictionary task factory did not supply runtime");
-            参数场景 = made.参数场景;
-        }
-
-        if (是归类任务) {
-            const auto X = 获取执行实例(*结果.执行开始->执行实例节点);
-            if (!X) { 处理归类处置(新词条归类运行状态::需重新组织,{}); return 结果; }
-            if (X->任务节点 != 请求.任务节点) throw std::logic_error("classification factory original X belongs to another task");
-            const auto 参数 = [&](std::uint32_t pos) -> 稳定编码 {
-                for (const auto& v : 请求.参数绑定组)
-                    if (v.有序引用 && v.有序引用->序号 == pos) return v.有序引用->信息节点;
-                throw std::logic_error("classification factory ordered parameter missing");
-            };
-            const auto R = 参数(3), W = 参数(1);
-            const auto origins = 需求服务_.读取词典归类需求来源组(X->执行服务需求);
-            if (origins.状态 == 新需求操作状态::资源失败) throw std::bad_alloc{};
-            if (origins.状态 == 新需求操作状态::需求不存在) {
-                处理归类处置(新词条归类运行状态::需重新组织,{X->执行服务需求}); return 结果;
-            }
-            if (origins.状态 != 新需求操作状态::已找到)
-                throw std::logic_error("classification factory demand sources unavailable");
-            std::vector<新词典归类需求来源> matches;
-            for (const auto& v : origins.来源组) {
-                const auto target = v.用途 == 新词典归类需求来源用途::词条挂接 ? v.词条W : v.词条N;
-                if (v.行节点 == R && target == W
-                    && std::find(matches.begin(),matches.end(),v) == matches.end()) matches.push_back(v);
-            }
-            std::optional<新词典归类需求来源> origin;
-            if (matches.size() == 1) origin = matches.front();
-            const auto made = 归类工厂->建立任务参数场景({请求.方法节点,请求.任务节点,X->节点,
-                请求.参数绑定组,请求.本能采用->执行分支节点,origin},this,请求.本能采用->任务成员绑定);
-            if (made.状态 != 新词条归类运行状态::已就绪) {
-                处理归类处置(made.状态,made.变化依赖节点组); return 结果;
-            }
-            if (!made.参数场景 || !made.参数场景->获取词条归类运行接口())
-                throw std::logic_error("classification factory did not supply its runtime");
-            参数场景 = made.参数场景;
+            if (!参数场景 || 参数场景->方法节点()!=本次来源 || 参数场景->全部角色绑定()!=请求.参数绑定组
+                || 参数场景->执行分支节点()!=请求.本能采用->执行分支节点)
+                throw std::logic_error("provider changed frozen parameters");
         }
 
         新本能需求任务参数工厂* 需求工厂 = nullptr;
@@ -35150,17 +34980,8 @@ bool 新_任务类::核同方法条件准备静态批已加锁(const 方法条�
             throw std::logic_error("普通W3已发布需求缺少正式动作或混入专用负载");
         保存执行问题运行对(请求.任务节点,
             *结果.执行开始->执行实例节点, 条件结果对);
-        if (是词典任务) {
-            if (!函数结果.词典运行处置) throw std::logic_error("dictionary invocation lacks disposition");
-            处理词典处置(*函数结果.词典运行处置, 函数结果.动作动态节点);
-            return 结果;
-        }
-        if (是归类任务) {
-            if (函数结果.词条归类) 处理归类处置(新词条归类运行状态::已完成,{},函数结果.动作动态节点);
-            else {
-                if (!函数结果.词条归类处置) throw std::logic_error("classification invocation lacks disposition");
-                处理归类处置(函数结果.词条归类处置->状态,函数结果.词条归类处置->变化依赖节点组,函数结果.动作动态节点);
-            }
+        if (是续接任务) {
+            处理本能处置(本次声明.续接.返回(函数结果),函数结果.动作动态节点);
             return 结果;
         }
         if (函数结果.动作动态节点) {
