@@ -37,7 +37,7 @@ using S=新学习治理状态;
 using B=新任务管理操作状态;
 using 本能=新_本能函数管理类;
 constexpr auto 批次="32a232f557d644be5336699a83c9c80de5af972676feb8b56e315cb3142da27d";
-constexpr auto 样词="首页";
+
 
 bool 独立目录(const fs::path& 路径) {
     const auto a=GetFileAttributesW(路径.c_str());
@@ -107,7 +107,7 @@ struct 词头样本 {
     稳定编码 头,W;
     新学习提交 提交;
 };
-std::optional<词头样本> 取得样本(const 场& f,const 词典打开结果& 源,稳定编码 FT) {
+std::optional<词头样本> 取得样本(const 场& f,const 词典打开结果& 源,稳定编码 FT,const char* 样词) {
     const auto& w=f.w;
     const auto 规范=源.数据源->繁简规范化(样词);
     const auto 拒绝=[](const char* 项,std::optional<unsigned> 状态={}) {
@@ -227,6 +227,112 @@ struct 借用期 {
     ~借用期(){收回();}
 };
 
+// §56：独读已经结束的本能执行，绝不调用解释、概念写入或挂接入口。
+struct 释词样本 { const char* 词; const char* 释; const char* 次; 词典概念类别 类别; };
+constexpr 释词样本 对照[]{
+    {"鱆","章鱼",nullptr,词典概念类别::存在},
+    {"挝捶","鞭打",nullptr,词典概念类别::动态},
+    {"弜","强壮","健壮",词典概念类别::特征}
+};
+
+bool 核递归学习(const 场& f,const 词头样本& 样,const 释词样本& 例,
+    稳定编码 子D,稳定编码 子T,稳定编码 M,const 新学习词典依赖& dep) {
+    const auto& w=f.w;
+    const auto t=f.任务.获取任务(子T);
+    if (!t || t->需求节点!=子D || !t->最近执行实例节点) return 未通过("lookup.task");
+    const auto 回=f.任务.读回任务执行(子T,*t->最近执行实例节点);
+    if (!回.执行 || !回.执行->词典读取 || !回.执行->本能采用 || 回.执行->本能采用->参数绑定组.size()!=6
+        || 回.执行->节点!=t->最近执行实例节点 || 回.执行->方法节点!=M || 回.执行->执行服务需求!=子D)
+        return 未通过("lookup.execution",unsigned(回.状态));
+    if (!回.任务 || (回.状态!=新任务治理执行读回状态::已读回等待评估 && 回.状态!=新任务治理执行读回状态::已读回影响评估))
+        return 未通过("lookup.result",unsigned(回.状态));
+    const auto& r=*回.执行->词典读取;
+    const auto 任务回执=f.任务.读取执行词典回执(子T,回.执行->节点);
+    if (任务回执.状态!=新词典材料操作状态::已完成 || !任务回执.回执 || *任务回执.回执!=r)
+        return 未通过("lookup.receipt",unsigned(任务回执.状态));
+    std::printf("S56 result=%u state=%u adopted=%u\n",unsigned(回.状态),unsigned(回.任务->当前状态),unsigned(r.采用阶段));
+    if (!r.材料Q || r.词条!=样.W || !r.动作.值)
+        return 未通过("lookup.adoption",unsigned(r.采用阶段));
+    const auto 目标=f.任务.读取学习词典执行目标(子T,子D,回.执行->节点);
+    const auto 材料F=w.特征服务.获取特征(r.材料特征);
+    const bool 采用=材料F && 材料F->当前值==std::optional<新特征准确值>{*r.材料Q}
+        && r.采用阶段==新词典材料采用阶段::已采用;
+    std::printf("S56 childGoal=%d hasD=%d F=%llu hasValue=%d matchesQ=%d\n",
+        目标 ? int(目标->状态):-1,int(目标 && 目标->需求),r.材料特征.值,
+        int(材料F && 材料F->当前值),int(采用));
+    const auto q=dep.材料.读取材料(*r.材料Q);
+    const auto 原=dep.材料.按外设来源读取材料(dep.组织,r.查询来源);
+    if (!q.信息 || !原.信息 || 原.信息->节点!=q.信息->节点 || q.信息->节点!=r.材料Q
+        || q.信息->查询键!=样.键 || q.信息->义项组.size()!=1) return 未通过("lookup.material");
+    const auto& I=q.信息->义项组.front();
+    const auto G=w.语言服务.读取词典语言材料组(*r.材料Q);
+    std::printf("S56 T=%llu X=%llu M=%llu A=%llu W=%llu Q=%llu I=%llu G=%llu\n",子T.值,
+        回.执行->节点.值,M.值,r.动作.值,r.词条.值,r.材料Q->值,I.节点.值,G ? G->节点.值:0ULL);
+    if (!G || G->行组.size()!=1 || G->材料Q!=r.材料Q) return 未通过("lookup.language");
+    const auto& 行=G->行组.front();
+    if (行.定义.义项I!=I.节点 || 行.定义.原词性!="unknown" || 行.定义.释义原文!=例.释
+        || 行.定义.词条X!=样.W || 行.定义.记录键!=I.内容.记录键 || 行.定义.义项键!=I.内容.义项键)
+        return 未通过("lookup.raw");
+    稳定编码 父=I.节点,前词{},前概念{};
+    std::uint64_t 上文=I.外设消息标识;
+    std::set<稳定编码> 概念;
+    unsigned 层=0;
+    for (auto 词面 : {例.词,例.释,例.次}) {
+        if (!词面) break;
+        const auto 词=w.词服务.按规范化词面查询(f.中文,严格UTF8字节精确规范化合同节点,词面);
+        if (!词.信息) return 未通过("lookup.word",层);
+        const auto W=词.信息->节点;
+        const auto 据=w.语言服务.按词条读取词典概念依据组(W);
+        if (据.size()!=1) return 未通过("lookup.basis",unsigned(据.size()));
+        const auto H=据.front();
+        const auto d=w.语言服务.读词典概念依据(H).信息;
+        if (d.词条!=W || d.主动作!=r.动作 || d.材料Q!=r.材料Q || d.语言场景!=G->来源场景
+            || d.类别!=例.类别) return 未通过("lookup.origin",层);
+        if (!层) {
+            if (W!=样.W || d.行或递归来源!=行.节点 || d.原词性!="unknown" || d.消息!=上文
+                || !d.释词 || d.释词->规范化词面!=例.释 || !d.参照词条 || !d.参照概念 || d.上位)
+                return 未通过("lookup.unknown");
+            前词=*d.参照词条; 前概念=*d.参照概念;
+        } else {
+            const auto 源=w.语言服务.读取词典递归来源(d.行或递归来源);
+            const auto 取=w.语言服务.读取词典递归取材(d.行或递归来源);
+            if (源.父!=父 || 源.父消息!=上文 || 源.主动作!=r.动作 || 源.材料Q!=r.材料Q
+                || 源.词段.规范化词面!=词面 || !取 || !取->命中 || 取->词条!=W || !取->查询记录
+                || 取->义项组.size()!=1 || 取->义项组.front().消息!=d.消息
+                || 取->义项组.front().原词性!=d.原词性 || 原词性定类(d.原词性)!=例.类别)
+                return 未通过("lookup.recursive",层);
+            std::printf("S56 level=%u parent=%llu query=%llu source=%llu\n",层,父.值,取->查询记录,d.行或递归来源.值);
+            父=d.行或递归来源; 上文=d.消息;
+        }
+        稳定编码 C{};
+        if (d.类别==词典概念类别::存在) {
+            const auto 组=w.存在概念服务.读取词典待完善概念组(W);
+            if (组.size()!=1 || 组.front().来源.词典依据!=H) return 未通过("lookup.object",层);
+            C=组.front().节点;
+        } else if (d.类别==词典概念类别::动态) {
+            const auto 动=w.动态概念服务.按来源读取待完善动态概念(H);
+            if (!动 || 动->词条!=W) return 未通过("lookup.dynamic",层);
+            C=动->节点;
+        } else {
+            const auto 特=w.特征概念服务.按来源读取待完善特征概念(H);
+            if (!特.信息 || 特.信息->来源词条!=W) return 未通过("lookup.feature",层);
+            C=特.信息->节点;
+        }
+        if ((层==1 && (W!=前词 || C!=前概念)) || !概念.insert(C).second) return 未通过("lookup.reference",层);
+        const auto 从词=w.名称关系服务.查询词条候选概念(W);
+        const auto 从概念=w.名称关系服务.查询概念名称(C);
+        if (从词.名称关系节点组.size()!=1 || 从概念.名称关系节点组!=从词.名称关系节点组)
+            return 未通过("lookup.names",层);
+        const auto 名=w.名称关系服务.获取名称关系(从词.名称关系节点组.front());
+        if (!名.信息 || 名.信息->概念节点!=C || 名.信息->词条节点!=W) return 未通过("lookup.link",层);
+        std::printf("S56 level=%u W=%llu basis=%llu pos=%s category=%u C=%llu name=%llu both=1\n",
+            层,W.值,H.值,d.原词性.c_str(),unsigned(d.类别),C.值,名.信息->节点.值);
+        ++层;
+    }
+    std::printf("S56 independent=1 depth=%u\n",层-1);
+    return 采用 || 未通过("lookup.adoption",unsigned(r.采用阶段));
+}
+
 bool 核父项(const 场& f,const 词头样本& 样,稳定编码 D,稳定编码 T,
     const 新正式学习需求& 子,稳定编码 子T,稳定编码 M,const 新学习词典依赖& dep,
     const 新学习查找回执& 后) {
@@ -267,17 +373,19 @@ bool 核父项(const 场& f,const 词头样本& 样,稳定编码 D,稳定编码 
 }
 
 bool 等待核收(const 场& f,const 词头样本& 样,新学习记录标识 id,稳定编码 M,
-        稳定编码 归类,const 新学习词典依赖& dep) {
+        稳定编码 归类,const 新学习词典依赖& dep,const 释词样本* 例) {
     using namespace std::chrono;
     const auto& w=f.w;
     const 新学习读据服务 服务{w.存在服务,w.词服务,w.名称关系服务,w.特征服务,w.特征概念服务,w.二次特征概念服务,f.任务};
     稳定编码 D{},T{},子D{},子T{};
     std::uint64_t 前号=0;
+    unsigned 上态=0;
     bool 已开=false;
-    for (const auto 末=steady_clock::now()+seconds(420);steady_clock::now()<末;) {
+    for (const auto 末=steady_clock::now()+seconds(例 ? 90 : 420);steady_clock::now()<末;) {
         std::this_thread::sleep_for(milliseconds(50));
         const auto 状态=f.自我.读取快照();
-        if (状态.停止已请求 || 状态.最近学习运行异常) return false;
+        if (状态.最近学习运行异常) return 未通过("lookup.learning",unsigned(状态.最近学习运行异常->原因));
+        if (状态.停止已请求) return 未通过("lookup.stop");
         if (!已开) {
             const auto 记=f.学习.读取(id);
             if (!记.记录 || 记.记录->来源组.size()!=1) return false;
@@ -315,6 +423,21 @@ bool 等待核收(const 场& f,const 词头样本& 样,新学习记录标识 id,
                 r.定位.原查找号,r.工作号,unsigned(r.状态),unsigned(工->状态),
                 r.条件 && r.条件->查阅发现 ? int(r.条件->查阅发现->处置):-1,r.条件 ? r.条件->配对.size() : std::size_t{});
         }
+        if (例) {
+            const auto t=f.任务.获取任务(子T);
+            if (t && unsigned(t->当前状态)!=上态) {
+                上态=unsigned(t->当前状态);
+                std::printf("S56 state=%u X=%llu\n",上态,t->最近执行实例节点 ? t->最近执行实例节点->值:0ULL);
+                std::fflush(stdout);
+            }
+            if (t && (t->当前状态==新任务状态::已失败 || t->当前状态==新任务状态::已取消))
+                return 未通过("lookup.task",上态);
+            // 语言学习的可观察边界是原 X 已结束且材料已采用。另报治理状态，不代替父项验收。
+            if (t && (t->当前状态==新任务状态::待影响评估 || t->当前状态==新任务状态::等待自我决议
+                || t->当前状态==新任务状态::已完成))
+                return 核递归学习(f,样,*例,子D,子T,M,dep);
+            continue;
+        }
         const auto 父=f.管理.读取最近筹办结果(T);
         if (!父 || !父->工作结果 || !父->工作结果->学习查找 || 父->原工作.工作编号==d.子项->工作号) continue;
         const auto& r=*父->工作结果->学习查找;
@@ -345,7 +468,22 @@ bool 核学习词典交付(const 学习词典隔离场& f,稳定编码 通用,�
         未通过("source.keys");
         throw;
     }
-    const auto 样=取得样本(f,源,FT);
+    const 释词样本* 例=nullptr;
+    wchar_t 号[4]{};
+    std::size_t 长=0;
+    if (_wgetenv_s(&长,号,4,L"HY_EGO_S56_CASE")) return 未通过("lookup.case");
+    if (长) {
+        if (长!=2 || 号[0]<L'1' || 号[0]>L'3') return 未通过("lookup.case");
+        例=&对照[号[0]-L'1'];
+        const auto 知识=w.语言服务.初始化语言知识结构();
+        if (知识!=新语言知识状态::已完成) return 未通过("lookup.structure",unsigned(知识));
+        const auto 结构=w.语言服务.枚举全部结构概念();
+        if (结构.状态!=新语言知识状态::已完成) return 未通过("lookup.catalog",unsigned(结构.状态));
+        if (!w.语言服务.配置接收正式语言读取(f.语言世界,w.存在服务,w.存在概念服务,w.动态概念服务,
+            w.词服务,w.名称关系服务,w.特征服务,w.特征概念服务,f.人类)) return 未通过("lookup.dependencies");
+        std::printf("S56 case=%u\n",unsigned(号[0]-L'0'));
+    }
+    const auto 样=取得样本(f,源,FT,例 ? 例->词:"首页");
     if (!样) return false;
     const auto 根=f.语言世界.获取根节点();
     const auto 域=w.存在概念服务.读取词典材料身份范围概念();
@@ -360,6 +498,8 @@ bool 核学习词典交付(const 学习词典隔离场& f,稳定编码 通用,�
     const auto O=组织.信息->节点;
     稳定信息对象身份组合读取服务 身份(w.特征服务,词典材料类::取得稳定身份读取接口(),
         新_语言类::取得分界稳定身份读取接口());
+    w.存在概念服务.装配词条读取(w.词服务);
+    f.方法.装配词条读取(w.词服务);
     f.需求.装配词条读取(w.词服务);
     f.任务.装配词条材料写入(w.词服务);
     f.任务.装配词条变化场景写入(f.语言世界);
@@ -415,9 +555,9 @@ bool 核学习词典交付(const 学习词典隔离场& f,稳定编码 通用,�
     期.开管=true;
     if (f.管理.启动({16,10,500,true,true},5000).状态!=B::已完成) return false;
     期.开自=true;
-    const bool 到达=f.自我.启动(5000).成功() && 等待核收(f,*样,首.记录,*M,归类,*期.依赖);
+    const bool 到达=f.自我.启动(5000).成功() && 等待核收(f,*样,首.记录,*M,归类,*期.依赖,例);
     const bool 收齐=期.收回();
-    std::printf("S7F parentRead=%d drained=%d\n",到达,收齐);
+    std::printf(例 ? "S56 read=%d drained=%d\n" : "S7F parentRead=%d drained=%d\n",到达,收齐);
     return 到达 && 收齐;
 }
 } // namespace 海中鱼巣
