@@ -7769,7 +7769,7 @@ void 核验组织定义(const 新表达组织知识定义& d){
     }
     // 对象种类：0 需求字段（陈述/疑问/祈使）；1 招呼（用途招呼，无条件、无取材，CONV-EXPR-TEXT §3.5）；
     // 2 需求目标栏、3 正式信息字段、4 场景期望值、5 整条需求确认均用于疑问。
-    if (d.适用类型.对象种类==8) {
+    if (d.适用类型.对象种类==8 || d.适用类型.对象种类==9) {
         const auto& 网=d.含义网模板;
         核验含义网结构(网,true);
         const auto 叶=std::ranges::find_if(网.内容项组,[](const auto& 项) {
@@ -7778,6 +7778,11 @@ void 核验组织定义(const 新表达组织知识定义& d){
         组织要求(叶!=网.内容项组.end());
         const auto* p=std::get_if<新特征值谓项>(&std::get<新静态含义单元>(叶->内容).谓项);
         const auto* v=p ? std::get_if<新类型化表达值>(&p->值) : nullptr;
+        if (d.适用类型.对象种类==9) {
+            const auto* ft=p ? std::get_if<新绑定指称>(&p->特征类型) : nullptr;
+            组织要求(ft && 有效(ft->节点) && d==首次名称组织定义(ft->节点));
+            return;
+        }
         组织要求(v && 有效(v->类型) && d==方向询问组织定义(v->类型));
         return;
     }
@@ -8269,9 +8274,10 @@ bool 新_语言类::核名称方向表达定义(const 正式表达需求& e) noe
         return false;
     for (const auto id : {*s.触发需求节点,*s.触发方法节点,e.说话者.节点,e.受话者.节点,
             p.语言节点,p.交互窗口,p.交互作用域,x->原任务,x->词条,
-            x->比较概念,x->原消息,x->采用含义,x->内部场景,x->左方,x->参照,x->比较类型,x->单位,x->方向类型})
+            x->原消息,x->采用含义,x->内部场景,x->方向类型})
         if (!有效(id)) return false;
-    return true;
+    if (x->首次名称()) return !有效(x->左方) && !有效(x->参照) && !有效(x->比较类型) && !有效(x->单位);
+    return 有效(x->比较概念) && 有效(x->左方) && 有效(x->参照) && 有效(x->比较类型) && 有效(x->单位);
 }
 
 新询问学习决策 新_语言类::读取学习询问(const 正式表达需求& e) const {
@@ -8286,8 +8292,12 @@ bool 新_语言类::核名称方向表达定义(const 正式表达需求& e) noe
     std::span<const 基础联合节点快照> 保护,const 基础只读预期& 预期) {
     if (!核名称方向表达定义(e) || 预期.字段集合组.empty()) return {};
     const auto& x=std::get<正式表达名称方向>(e.表达对象);
-    for (const auto id : {*e.来源关联.触发需求节点,x.原任务,x.词条,x.比较概念,x.采用含义,关联.执行})
-        if (!std::ranges::any_of(保护,[&](const auto& n){return n.结构.节点.编码==id;})) return {};
+    const auto 有据=[&](稳定编码 id) {
+        return std::ranges::any_of(保护,[&](const auto& n){return n.结构.节点.编码==id;});
+    };
+    if (!x.首次名称() && !有据(x.比较概念)) return {};
+    for (const auto id : {*e.来源关联.触发需求节点,x.原任务,x.词条,x.采用含义,关联.执行})
+        if (!有据(id)) return {};
     return 发表正式表达(e,保护,预期,&关联);
 }
 
@@ -8447,6 +8457,7 @@ bool 原问单选映射合法(const 新语言含义网& 网,std::span<const 新�
 bool 方向原问映射核同(const 正式表达需求& e,const 新语言含义网& 网,
     std::span<const 新提问单选绑定> 选项) {
     if (!std::holds_alternative<正式表达名称方向>(e.表达对象)) return true;
+    if (std::get<正式表达名称方向>(e.表达对象).首次名称()) return 选项.empty() && 核首次名称原问(网,e);
     const auto 实际=取方向原问选项(网,e);
     return 实际.size()==3 && std::ranges::is_permutation(实际,选项);
 }
@@ -8532,6 +8543,8 @@ bool 答复所求投影一致(组织读取现场& 读,稳定编码 E,std::span<c
     if (单选.empty()) {
         if (选中项) return false;
         const auto 定义=读字段表达需求(读,E);
+        if (const auto* n=std::get_if<正式表达名称方向>(&定义.表达对象); n && n->首次名称())
+            return 核首次名称原问(原问,定义) && 读取同义答复概念(答网,定义).has_value();
         if (std::holds_alternative<正式表达服务需求内容>(定义.表达对象))
             return 服务需求原问核同(原问,定义) && 是本人需求答网(答网,定义.受话者.节点);
         const auto* 字段=std::get_if<正式表达信息字段>(&定义.表达对象);
@@ -9183,7 +9196,7 @@ std::optional<新提问回答> 新_语言类::读取名称方向回答(稳定编
     if (方向 && !方向定义) return S::入口拒绝;
     if (方向定义) {
         if (!方向 || *方向定义!=*已发定义) return S::预期不符;
-        if (!选中项 || 方向->内部场景!=问.内部交互场景) return S::入口拒绝;
+        if (方向->首次名称()==选中项.has_value() || 方向->内部场景!=问.内部交互场景) return S::入口拒绝;
         for (const auto* p:依据) 合入指代只读字段(只读保护,*p);
     }
     const auto* 字段=std::get_if<正式表达信息字段>(&已发定义->表达对象);

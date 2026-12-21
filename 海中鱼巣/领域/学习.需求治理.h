@@ -43,6 +43,8 @@ class 新学习迁移许可 final {
 
 class 新_学习类 final {
     friend class 新_任务类;
+    新学习治理状态 采用交谈称名(const 新学习承接核对&,const 新学习激活读据&,
+        概念_名称关系类&,稳定编码,const std::vector<基础联合节点快照>&,const 基础只读预期&,std::stop_token) const;
     新学习治理状态 采用结果域称名(const 新学习承接核对&,const 新学习激活读据&,
         概念_名称关系类&,std::int64_t,
         const std::vector<基础联合节点快照>&,const 基础只读预期&,std::stop_token) const;

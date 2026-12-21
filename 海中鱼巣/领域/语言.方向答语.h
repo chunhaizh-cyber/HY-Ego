@@ -7,6 +7,7 @@ struct 新名称方向答据 final {
     新提问回答 回答;
     稳定编码 输出{};
     std::int64_t 方向{};
+    std::optional<稳定编码> 同义概念;
     std::optional<新状态强时间> 窗口收件时间;
     基础只读预期 消息保护;
 };

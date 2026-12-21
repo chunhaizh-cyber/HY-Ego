@@ -11,7 +11,31 @@
 #include <stdexcept>
 
 namespace 海中鱼巣 {
-// 学习负责取据和采用，称名的唯一写口仍在名称所有者。写门内不重新进入学习读取。
+
+新学习治理状态 新_学习类::采用交谈称名(const 新学习承接核对& 承接,const 新学习激活读据& 据,
+    概念_名称关系类& 名称,稳定编码 C,const std::vector<基础联合节点快照>& 来源,
+    const 基础只读预期& 消息,std::stop_token 停) const {
+    using S=新学习治理状态;
+    using B=概念名称关系建立状态;
+    if (据.需求.方向 || 据.需求.子项 || !据.需求.活动 || 据.所求.种类!=新学习缺口::首次名称
+        || 据.所求.对象!=据.需求.词条 || !据.名称特征 || !据.命中关系与概念.empty()
+        || 据.需求.需求!=承接.D || 据.任务!=承接.T || 承接.来源.方向
+        || !C.值 || 来源.empty() || 消息.字段集合组.empty()) return S::输入不合法;
+    auto 保护=据.保护;
+    保护.insert(保护.end(),来源.begin(),来源.end());
+    新学习迁移许可 门;
+    const auto 核=核准学习迁移(承接,门);
+    if (核!=S::已读取) return 核;
+    if (停.stop_requested()) return S::已停止;
+    const auto r=名称.发布普通名称组(据.需求.词条,{C},概念名称角色::别名,保护,&消息);
+    switch (r.状态) {
+    case B::已建立: case B::已复用: return S::已更新;
+    case B::资源失败: return S::资源失败;
+    case B::依赖已变化: case B::读取漂移: case B::读取未完成: return S::前提已变化;
+    default: return S::结构不一致;
+    }
+}
+
 新学习治理状态 新_学习类::采用结果域称名(const 新学习承接核对& 承接,const 新学习激活读据& 据,
     概念_名称关系类& 名称,std::int64_t 值,
     const std::vector<基础联合节点快照>& 来源,const 基础只读预期& 消息,std::stop_token 停) const {

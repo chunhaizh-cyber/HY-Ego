@@ -1,4 +1,5 @@
 #include "方向询问.语言服务.h"
+#include "../核心/日志系统.h"
 #include "表达.组织.h"
 #include "转换.语言场景共同.h"
 #include "../领域/语言.方向称名.h"
@@ -94,6 +95,24 @@ void 登记方向模式(新_语言类& 语言,新_词类& 词,稳定编码 语�
 
 void 登记方向询问模式(新_语言类& 语言,新_词类& 词,稳定编码 语种,稳定编码 方向类型) {
     using Z=新语言表达组成种类;
+    const auto FT=词.读取已装配名称挂接类型();
+    if (!FT) throw std::logic_error("name attachment type unavailable");
+    const auto 规则=首次名称组织定义(*FT);
+    const auto 写=语言.建立或取得表达组织知识(规则);
+    const auto 回=语言.读取表达组织知识(写.节点);
+    if (回.节点!=写.节点 || 回.定义!=规则 || 回.完整保护.empty()) throw std::logic_error("word question rule mismatch");
+    新语言表达模式定义 问,答;
+    问.模式标识="名称.询问所指";
+    问.槽位表={{"W"}};
+    问.映射组={{"W","W"}};
+    问.组成项组={{Z::固定词面,"“",{}},{Z::模式槽位,{},"W"},{Z::固定词面,"”是什么？",{}}};
+    答.模式标识="名称.明确别名";
+    答.槽位表={{"W"},{"C"}};
+    答.映射组={{"W","W"},{"C","C"}};
+    答.组成项组={{Z::固定词面,"“",{}},{Z::模式槽位,{},"W"},{Z::固定词面,"”是“",{}},
+        {Z::模式槽位,{},"C"},{Z::固定词面,"”的别名。",{}}};
+    登记方向模式(语言,词,语种,首次名称结构(*FT,true),问,"首次名称所求");
+    登记方向模式(语言,词,语种,首次名称结构(*FT,false),答,"交谈称名依据");
     新语言表达模式定义 m;
     m.模式标识="比较方向.有序数值选择";
     m.槽位表={{"W"},{"A"},{"K"},{"B"}};
@@ -236,6 +255,29 @@ struct 询问现场 {
 
     // 解释只接正文和实际会话。先从明示槽恢复省略角色，再由正式全文解释器重建三项。
     正式含义文本解释结果 独读(std::string_view 正文) {
+        const auto 名称类型=读.词.读取已装配名称挂接类型();
+        if (!名称类型) return {M::含义未支持};
+        const auto 填项=首次名称结构(*名称类型,true);
+        const auto 取词模式=读.读选择模式(填项,保护,漂移);
+        if (漂移) return {M::前提变化};
+        if (取词模式.size()==1) {
+            const 正式含义模式视图 模式{取词模式.front(),*填项.含义网模板,填项.含义角色组,false,true};
+            const auto 取=[&](const 新语言结构含义角色& r,std::optional<std::string_view> 文面,
+                std::span<const 新含义原文范围>)->std::optional<正式强类型角色取材>{
+                if (文面) {
+                    const auto w=读称名(true,*文面);
+                    if (!w || r.参数角色!=R::主体) return {};
+                    return 正式强类型角色取材{C::正式信息节点,w->指称};
+                }
+                if (r.种类==K::查询变量 && r.参数角色==R::特征值)
+                    return 正式强类型角色取材{C::查询特征值,新疑问代词实例{0,*名称类型,0,{}}};
+                if (r.参数角色==R::询求者) return 正式强类型角色取材{C::存在,说话者};
+                if (r.参数角色==R::受询者) return 正式强类型角色取材{C::存在,受话者};
+                return {};
+            };
+            auto 回=解释正式含义网文本(正文,std::span{&模式,1},取,{},nullptr);
+            if (回.状态==M::已完成 || 回.状态==M::额度不足 || 回.状态==M::前提变化) return 回;
+        }
         using P=正式结构操作状态;
         const auto 范围=读.存在概念.读取方向名称参数概念保护();
         if (范围.状态==P::前提已变化) return {M::前提变化};
@@ -282,13 +324,13 @@ struct 询问现场 {
 }
 
 新字段询问文字结果 方向询问成文(const 正式表达需求& e,新表达结构组织结果 组织,const 方向询问读口& 读) {
-    if (组织.状态!=新表达结构组织状态::已组织 || 取方向原问选项(组织.含义网,e).size()!=3)
-        return {S::范围未支持};
+    if (组织.状态!=新表达结构组织状态::已组织 || (!核首次名称原问(组织.含义网,e) && 取方向原问选项(组织.含义网,e).size()!=3)
+            ) return {S::范围未支持};
     const auto& x=std::get<正式表达名称方向>(e.表达对象);
     const auto 参与=[&](稳定编码 id){return id==e.说话者.节点 || id==e.受话者.节点;};
-    if (x.左方==x.参照 || !参与(x.左方) || !参与(x.参照)) return {S::缺指称};
+    if (!x.首次名称() && (x.左方==x.参照 || !参与(x.左方) || !参与(x.参照))) return {S::缺指称};
     询问现场 现场{读,e.成文参数.语言节点,e.说话者,e.受话者,组织.完整保护};
-    const auto 结构=选择结构(x.方向类型);
+    const auto 结构=x.首次名称() ? 首次名称结构(x.方向类型,true) : 选择结构(x.方向类型);
     const auto 模式组=读.读选择模式(结构,现场.保护,现场.漂移);
     if (现场.漂移) return {S::前提已变化};
     if (模式组.empty()) return {S::缺知识};
@@ -298,6 +340,10 @@ struct 询问现场 {
     auto 文=按正式含义模板成文并回读(组织.含义网,std::span{&视图,1},
         [&](const auto& r,const auto& v){return 现场.取文面(r,v);},
         [&](std::string_view 正文){return 现场.独读(正文);});
+    (void)调试日志<调试切片::PARAM_BINDING>(L"表达任务",L"称名提问双向核对",[&]{
+        return L"pattern="+std::to_wstring(m.节点.值)+L" status="+std::to_wstring(int(文.状态))
+            +L" read="+std::to_wstring(bool(文.独立回读));
+    });
     if (文.状态==M::额度不足) throw std::bad_alloc{};
     if (现场.漂移 || 文.状态==M::前提变化) return {S::前提已变化};
     if (现场.多义) return {S::多义};
@@ -305,7 +351,7 @@ struct 询问现场 {
     if (文.独立回读->模式!=m.节点) return {S::前提已变化};
     auto& 网=文.独立回读->含义网;
     auto 绑定=取方向原问选项(网,e);
-    if (绑定.size()!=3) throw std::logic_error("direction choice readback mismatch");
+    if (x.首次名称() ? !核首次名称原问(网,e) : 绑定.size()!=3) throw std::logic_error("direction choice readback mismatch");
     return {S::已生成且唯一回读,std::move(文.正文),{m.节点,m.结构概念节点},
         std::move(网),组织.所用组织知识节点,std::move(组织.完整保护),std::move(绑定)};
 }

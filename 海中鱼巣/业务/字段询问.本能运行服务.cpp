@@ -1,4 +1,5 @@
 #include "字段询问.本能运行服务.h"
+#include "../核心/日志系统.h"
 #include "../领域/学习.未决记录.h"
 #include "../领域/任务.学习查找.h"
 #include "../领域/语言.方向称名.h"
@@ -233,23 +234,49 @@ bool 核同同窗关注读据(const 基础只读预期& 读据) {
     const auto 有据=[&](稳定编码 id) {
         return 有效(id) && std::ranges::find(s.查验依据,id)!=s.查验依据.end();
     };
-    if (!s.方向 || !有据(s.阶段) || !有效(s.原消息)) return {S::来源不符};
+    const auto 不符=[&](int 行) {
+        (void)调试日志<调试切片::TASK_SCHEDULING>(L"学习",L"询问原文定位失败",[&] {
+            return L"M="+std::to_wstring(s.原消息.值)+L" line="+std::to_wstring(行);
+        });
+        return 新方向比较读回{S::来源不符};
+    };
+    if ((s.方向 && !有据(s.阶段)) || !有效(s.原消息)) return 不符(__LINE__);
     const auto& 语言=实现_->语言owner;
     const auto 角色=语言.读取正式消息角色(s.原消息,新外设消息方向::接收);
     if (角色.状态==R::资源失败) return {S::资源失败};
     if (角色.状态==R::前提已变化 || 角色.状态==R::引用失效) return {S::需重读};
-    if (角色.状态==R::未找到 || 角色.状态==R::材料未就绪) return {S::来源不符};
+    if (角色.状态==R::未找到 || 角色.状态==R::材料未就绪) return 不符(__LINE__);
     要求(角色.状态==R::已完成 && 角色.信息.has_value(),"direction learning roles unavailable");
     const auto& r=*角色.信息;
     if (!r.事实 || !有据(*r.事实) || r.说话者!=s.说话者 || r.受话者!=s.受话者
-        || r.消息.消息节点!=s.原消息 || r.消息.窗口节点!=s.原窗) return {S::来源不符};
+        || r.消息.消息节点!=s.原消息 || r.消息.窗口节点!=s.原窗) return 不符(__LINE__);
     const auto& 文=r.消息.UTF8正文;
     要求(新_语言类::严格UTF8字节串有效(文),"direction learning input not UTF-8");
     const auto 长=std::ranges::count_if(文,[](unsigned char c){return (c&0xc0)!=0x80;});
     const 新接收认知来源键 键{s.原消息,0,static_cast<std::uint64_t>(长),{}};
-    auto u=语言.读取正式接收统一含义(键);
+    auto u=s.方向 ? 语言.读取正式接收统一含义(键) : 语言.读取接收需求含义(键,true);
     if (u.状态==U::资源失败) return {S::资源失败};
     if (u.状态==U::前提已变化) return {S::需重读};
+    if (!s.方向) {
+        if (!u.待决材料 || !有据(u.待决材料->节点)) return 不符(__LINE__);
+        if (!u.词序 || u.词序节点!=s.阶段) return 不符(__LINE__);
+        if (!有据(u.词序->模式) || !有据(u.词序->前置来源)) return 不符(__LINE__);
+        if (u.待决材料->来源!=键 || u.待决材料->原文材料!=s.材料
+            || u.待决材料->说话者!=s.说话者 || u.待决材料->受话者!=s.受话者) return 不符(__LINE__);
+        if (std::ranges::count_if(u.词序->词段组,[&](const auto& p){
+                return p.词条 && 有据(*p.词条) && p.起始标量==s.起始标量 && p.结束标量==s.结束标量;
+            })!=1) return 不符(__LINE__);
+        auto 窗=读取已租用同窗副本(s.原消息,*r.事实);
+        if (窗.状态==B::未装配) return {};
+        if (窗.状态==B::前提已变化) return {S::需重读};
+        if (窗.状态!=B::已读取) return {S::待原窗};
+        if (窗.本窗对端!=s.说话者 || 窗.自我!=s.受话者 || 窗.外部窗口!=s.原窗
+            || 窗.临时场景!=r.内部交互场景) return 不符(__LINE__);
+        新方向比较读回 结果{S::已读取,s.原消息,s.阶段};
+        结果.同窗=std::move(窗);
+        结果.含义保护=std::move(u.完整保护);
+        return 结果;
+    }
     if (u.状态!=U::已采用 || !u.信息) return {S::来源不符};
     const auto& 原=*u.信息;
     const auto 端=解码方向称名(原);
@@ -986,7 +1013,7 @@ std::optional<新本能函数本次条件结果对> 字段询问本能运行服�
         if (!场.信息) return 结果;
         const auto 核所求=[&](const 新语言含义网& 网) {
             if (方向) {
-                要求(取方向原问选项(网,*表达).size()==3 && 网.所属语言场景==场.信息->场景节点,
+                要求((方向->首次名称() ? 核首次名称原问(网,*表达) : 取方向原问选项(网,*表达).size()==3) && 网.所属语言场景==场.信息->场景节点,
                     "direction question lost its source or choices");
                 return;
             }
@@ -1006,7 +1033,7 @@ std::optional<新本能函数本次条件结果对> 字段询问本能运行服�
             auto 网=s.语言owner.读取提问原含义(E,保护,&选项);
             if (网) {
                 要求(网->身份 && 有效(*网->身份) && !保护.empty(),"missing stored question evidence");
-                if (方向) {
+                if (方向 && !方向->首次名称()) {
                     const auto 映射=取方向原问选项(*网,*表达);
                     std::set<稳定编码> 节点;
                     要求(映射.size()==3 && 选项.size()==3,"missing direction choices");
@@ -1034,13 +1061,16 @@ std::optional<新本能函数本次条件结果对> 字段询问本能运行服�
         }
         const auto 文=方向 ? s.语言->生成名称方向询问(*表达)
             : 开放 ? s.语言->生成服务需求开放询问(*表达) : s.语言->生成双栏原问(*表达);
-        if (文.状态==新字段询问文字状态::前提已变化) return std::nullopt;
+        if (方向) (void)调试日志<调试切片::PARAM_BINDING>(L"表达任务",L"学习提问成文",[&]{
+                return L"E="+std::to_wstring(E.值)+L" status="+std::to_wstring(int(文.状态));
+            });
+            if (文.状态==新字段询问文字状态::前提已变化) return std::nullopt;
         if (文.状态!=新字段询问文字状态::已生成且唯一回读) {
             结果.结果.状态=新本能函数执行状态::条件未具备;
             return 结果;
         }
         要求(!文.UTF8正文.empty() && !文.完整保护.empty() && !文.含义网.身份
-            && (方向 ? 文.单选绑定组.size()==3 && 取方向原问选项(文.含义网,*表达)==文.单选绑定组
+            && (方向 && !方向->首次名称() ? 文.单选绑定组.size()==3 && 取方向原问选项(文.含义网,*表达)==文.单选绑定组
                      : 文.单选绑定组.empty()),"incomplete question or mismatched choices");
         auto 网=文.含义网;
         网.所属语言场景=场.信息->场景节点;

@@ -499,7 +499,7 @@ bool 命中方向省略句式(认知依赖& d,稳定编码 语种,std::string_vi
         核知识(列表.状态);
         for (const auto& m:列表.信息组) {
             检查认知停止(停止);
-            if (m.定义.映射组.size()!=1 || m.定义.映射组.front().含义角色局部编号!="W") continue;
+            if (!std::ranges::any_of(m.定义.映射组,[](const auto& s){return s.含义角色局部编号=="W";})) continue;
             const auto k=取来话结构(d,m.结构概念节点);
             核知识(k.状态);
             if (!k.信息) throw std::logic_error("missing direction statement structure");
@@ -509,7 +509,9 @@ bool 命中方向省略句式(认知依赖& d,稳定编码 语种,std::string_vi
             const auto* 项=叶 ? std::get_if<新特征值谓项>(&叶->谓项) : nullptr;
             const auto* 值=项 ? std::get_if<新类型化表达值>(&项->值) : nullptr;
             const auto* v=值 ? std::get_if<std::int64_t>(&值->准确值) : nullptr;
-            if (!v || *v < -1 || *v > 1 || !有效(值->类型) || 定义!=方向答语结构(值->类型,*v)) continue;
+            const auto* ft=项 ? std::get_if<新绑定指称>(&项->特征类型) : nullptr;
+            const bool 同义=ft && 有效(ft->节点) && 定义==首次名称结构(ft->节点,false);
+            if (!同义 && (!v || *v < -1 || *v > 1 || !有效(值->类型) || 定义!=方向答语结构(值->类型,*v))) continue;
             const auto r=匹配正式表达模式(原文,m,false,停止);
             if (r.状态==P::停止) 检查认知停止(停止);
             if (r.状态==P::前提变化) 漂移();
@@ -2757,6 +2759,14 @@ std::variant<接收入站需求,接收语言句段解释> 解释首批入站需�
     const auto* 选定模式=选定->模式;
     const auto& 选定结构=选定->定义;
     auto& [E,C,绑定值,保护]=*材料;
+#ifdef HY_EGO_DEBUG_LOG_PARAM_BINDING
+    try {
+        (void)调试日志<调试切片::PARAM_BINDING>(L"自然语言",L"需求角色重取",[&] {
+            return L"M="+std::to_wstring(来源.来源.接收消息节点.值)
+                +L" E="+std::to_wstring(E ? E->值 : 0)+L" C="+std::to_wstring(C ? C->值 : 0);
+        });
+    } catch (...) {}
+#endif
     const auto 场景=d.语言世界.建立或取得接收来源场景(来源.来源.接收消息节点);
     if(场景.状态==新来源子场景状态::资源失败) 资源();
     if(场景.状态==新来源子场景状态::前提已变化) 漂移();

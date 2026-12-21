@@ -283,6 +283,7 @@ private:
     概念名称关系组建立结果 发布普通名称组(稳定编码, const std::vector<稳定编码>&,
         概念名称角色, const std::vector<基础联合节点快照>& 来源保护 = {},
         const 基础只读预期* 消息 = nullptr) noexcept;
+    friend class 新_学习类;
     friend class 新_自然语言世界树类;
     std::vector<稳定编码> 读取词条当前概念组(稳定编码) const;
     新_词类& 词服务_;
