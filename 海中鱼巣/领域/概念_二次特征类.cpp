@@ -936,6 +936,36 @@ std::optional<稳定编码> 概念_二次特征类::获取纳秒单位节点() c
     }
 }
 
+std::optional<特征概念值域> 概念_二次特征类::基本结果值域(
+    const 二次特征概念信息& 根, std::int64_t 值) const {
+    if (根.节点!=根.二次特征类型根节点 || 值 < -1 || 值 > 1 || 根.输入定义组.size()!=2
+        || 根.输入定义组[0].角色!=二次特征输入角色::左输入
+        || 根.输入定义组[1].角色!=二次特征输入角色::右输入) return {};
+    const auto& 域=根.输出特征概念.值域;
+    if (根.算法==二次特征算法::语言温度比较方向 && 根.语言适用范围) {
+        const auto* 组=std::get_if<std::vector<稳定编码>>(&域);
+        if (!组 || 组->size()!=方向符号组.size()) return {};
+        const auto 符号=方向符号组[值>0 ? 0 : 值<0 ? 1 : 2];
+        for (const auto id:*组) {
+            const auto v=特征值服务_.获取特征值(id);
+            if (!v) return {};
+            const auto* s=std::get_if<std::string>(&v->材料);
+            if (s && *s==符号) return 特征概念值域{std::vector<稳定编码>{id}};
+        }
+        return {};
+    }
+    if (根.算法!=二次特征算法::有向特征差值
+        || 根.输出特征概念.材料类型!=特征概念材料物理类型::I64标量) return {};
+    using L=std::numeric_limits<std::int64_t>;
+    const I64区间组 段{{值<0 ? (L::min)() : 值, 值>0 ? (L::max)() : 值}};
+    if (std::holds_alternative<特征概念全材料值域>(域)) return 特征概念值域{段};
+    const auto* 全=std::get_if<I64区间组>(&域);
+    if (!全) return {};
+    auto 子=取交集(*全,段);
+    if (子.empty() || 子==*全) return {};
+    return 特征概念值域{std::move(子)};
+}
+
 二次特征概念建立结果 概念_二次特征类::建立或取得结果值域概念(
     稳定编码 上位二次特征概念节点,
     const 特征概念值域& 结果值域,
@@ -1511,10 +1541,28 @@ bool 概念_二次特征类::是二次特征概念(稳定编码 概念节点) co
         const auto FT组 = 组(派生, 语言比较基础FT字段);
         const auto 根组 = 组(派生, 语言比较适用存在根字段);
         if (是语言方向) {
-            if (节点 != 根 || FT组.size() != 1 || 根组.size() != 1)
+            if (FT组.size() != 1 || 根组.size() != 1)
                 throw std::logic_error("language direction type cardinality");
             v.语言适用范围 = 语言比较适用范围{
                 std::get<稳定编码>(FT组.front()), std::get<稳定编码>(根组.front())};
+            if (节点!=根) {
+                // 子概念沿同一派生根继承语义。根仍须有完整符号域，子域必须非空且包含于该根。
+                auto 父=读取二次特征定义保护(根);
+                if (父.前提已变化 || 父.状态!=基础结构操作状态::已完成 || !父.信息) return 父;
+                const auto& 全=父.信息->输出特征概念;
+                const auto* 组=std::get_if<std::vector<稳定编码>>(&全.值域);
+                const auto* 子=std::get_if<std::vector<稳定编码>>(&v.输出特征概念.值域);
+                if (父.信息->二次特征类型根节点!=根 || 父.信息->语言适用范围!=v.语言适用范围
+                    || 父.信息->输入定义组!=v.输入定义组 || 父.信息->算法!=v.算法
+                    || !组 || !子 || 子->empty() || 子->size()>=组->size()
+                    || v.输出特征概念.材料类型!=全.材料类型 || v.输出特征概念.单位!=全.单位
+                    || v.输出特征概念.比较规则!=全.比较规则 || v.输出特征概念.聚合规则!=全.聚合规则
+                    || !std::ranges::all_of(*子,[&](auto id){return std::ranges::find(*组,id)!=组->end();}))
+                    throw std::logic_error("invalid comparative subdomain");
+                for (auto& s:父.预期节点组) if (!图.contains(s.结构.节点.编码)) r.预期节点组.push_back(std::move(s));
+                if (全局基础数据集.核验联合节点预期(r.预期节点组)!=基础节点组追加状态::已完成)
+                    return {基础结构操作状态::已完成, {}, {}, true};
+            } else {
             特征概念定义 定义;
             定义.材料类型 = v.输出特征概念.材料类型;
             定义.值域 = v.输出特征概念.值域;
@@ -1525,6 +1573,7 @@ bool 概念_二次特征类::是二次特征概念(稳定编码 概念节点) co
                 v.参照特征概念节点, v.语言适用范围}, v.输入定义组, 特征概念服务_, 特征值服务_)
                 != 二次特征概念操作状态::已找到)
                 throw std::logic_error("language direction definition invalid");
+            }
         } else if (!FT组.empty() || !根组.empty()) {
             throw std::logic_error("foreign language direction definition");
         }

@@ -38,7 +38,7 @@ struct 新学习所求 final {
 
 // 来源引用由自我在原工作核收后交付。这里不解析正文，也不从查找失败推断未知。
 struct 新学习方向定位 final {
-    稳定编码 名称关系, 比较概念, 词条, 语言;
+    稳定编码 比较概念, 词条, 语言;
     friend bool operator==(const 新学习方向定位&, const 新学习方向定位&) = default;
 };
 

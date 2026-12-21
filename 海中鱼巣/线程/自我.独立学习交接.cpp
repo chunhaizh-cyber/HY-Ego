@@ -1,6 +1,7 @@
 #include "自我.独立学习交接.h"
 #include "自我.学习材料子项.h"
 #include "自我.学习材料承接.h"
+#include "../核心/日志系统.h"
 #include <chrono>
 #include <limits>
 
@@ -154,6 +155,16 @@ void 核收学习承接回执(新学习来源交接& 项) {
 void 新独立学习交接::消费(新学习来源交接& 项, const 新学习取材结果& 读,
     新_任务管理线程类* 管理, bool 退出) {
     auto& r = 项.请求;
+#ifdef HY_EGO_DEBUG_LOG_TASK_SCHEDULING
+    const auto 记交接=[&](const wchar_t* 点,int 状态值) noexcept {
+        try { (void)调试日志<调试切片::TASK_SCHEDULING>(L"学习",点,[&] {
+            return L"id="+std::to_wstring(r.记录.号)+L" phase="+std::to_wstring(int(r.阶段))
+                +L" D="+std::to_wstring(r.D.值)+L" T="+std::to_wstring(r.T.值)
+                +L" status="+std::to_wstring(状态值);
+        }); } catch (...) {}
+    };
+    记交接(L"交接取材",int(读.状态));
+#endif
     const auto 待核 = [&] { 项.待核 = true; };
     const auto 终结 = [&](处理 s) {
         r.阶段 = 阶段::已结束;
@@ -208,6 +219,9 @@ void 新独立学习交接::消费(新学习来源交接& 项, const 新学习�
         if (位置.进度 == 进度::已认领) return 待核();
         if (位置.进度 != 进度::未决) return 终结(处理::已复核);
         const auto 决定 = 准入();
+#ifdef HY_EGO_DEBUG_LOG_TASK_SCHEDULING
+        记交接(L"首次准入",int(决定));
+#endif
         if (决定 == 处理::内部错误) return 待核();
         if (决定 != 处理::已复核) return 终结(决定);
         if (位置.交接号 == (std::numeric_limits<std::uint64_t>::max)()) return 待核();
@@ -230,6 +244,9 @@ void 新独立学习交接::消费(新学习来源交接& 项, const 新学习�
         }
         if (读.凭据 && 读.状态 == 状态::已读取) {
             const auto 建 = 域.学习.提交正式学习需求(读.凭据, r.D);
+#ifdef HY_EGO_DEBUG_LOG_TASK_SCHEDULING
+        记交接(L"学习需求提交",int(建));
+#endif
             if (建 == 状态::资源失败 || 建 == 状态::前提已变化 || 建 == 状态::已停止) return;
             if (建 != 状态::已建立 && 建 != 状态::结果待核) return 待核();
         } else if (读.状态 == 状态::已复用 && 读.正式.信息) {
@@ -257,6 +274,9 @@ void 新独立学习交接::消费(新学习来源交接& 项, const 新学习�
     if (r.阶段 == 阶段::核需求) {
         if (退出) { r.阶段 = 阶段::核退还; return; }
         const auto 决定 = 准入();
+#ifdef HY_EGO_DEBUG_LOG_TASK_SCHEDULING
+        记交接(L"核需求准入",int(决定));
+#endif
         if (!读.正式.信息->活动 || 决定 != 处理::已复核) {
             if (决定 == 处理::内部错误) return 待核();
             r.阶段 = 阶段::核退还;
@@ -271,6 +291,9 @@ void 新独立学习交接::消费(新学习来源交接& 项, const 新学习�
         auto 许可 = 域.学习.取得交接许可(域.队列.实例号);
         if (!许可.owns_lock()) return;
         auto 受理 = 管理->提交独立学习需求(项.管理请求);
+#ifdef HY_EGO_DEBUG_LOG_TASK_SCHEDULING
+        记交接(L"管理受理",int(受理.状态));
+#endif
         许可.unlock();
         switch (受理.状态) {
         case 接收::邮箱已满: case 接收::尚未启动: case 接收::资源失败: return;

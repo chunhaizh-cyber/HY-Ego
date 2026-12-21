@@ -61,7 +61,7 @@ namespace {
         const auto E = 存在服务.获取存在概念(名称.信息->概念节点);
         const auto F = 特征服务.获取特征概念(名称.信息->概念节点);
         if (E.has_value() == F.has_value()) return {读取状态::引用不可读, {}};
-        if (词.信息->语言节点 != 语言节点 || !名称.信息->是整体名()) continue;
+        if (词.信息->语言节点 != 语言节点) continue;
         if (E) 结果.完整普通名称材料组.push_back({*词.信息, *名称.信息, *E});
         else 结果.完整普通名称材料组.push_back({*词.信息, *名称.信息, *F});
     }
@@ -280,7 +280,6 @@ std::string 读取语言场景原文范围(const 原文映射& 原文, 解释原
         名称读取结果 r{读取状态::已完成,{}};
         const auto stored=std::find_if(依据->名称候选依据组.begin(),依据->名称候选依据组.end(),[&](const auto&x){return x.词条节点==词条节点;});
         for(const auto& v:stored->完整候选组)if(const auto* name=std::get_if<概念名称关系信息>(&v)) {
-            if (!name->是整体名()) continue;
             const auto e=存在服务.获取存在概念(name->概念节点);const auto f=特征服务.获取特征概念(name->概念节点);
             if(f)依据->核特征读取(name->概念节点,*f);
             if(e)r.完整普通名称材料组.push_back({*term.信息,*name,*e});

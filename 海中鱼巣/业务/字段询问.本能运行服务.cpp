@@ -1083,10 +1083,9 @@ std::optional<新本能函数本次条件结果对> 字段询问本能运行服�
         auto 输出=s.外设.读取表达输出(E);
         if (!输出) {
             if (方向) {
-                // 保存原问会改变 E 的入向或自有字段。只重核成文时仍待定的原名称关系，
-                // 防止在保存与交付之间已确认方向，或已取得回答但尚未确认命名范围。
+                // 仅核同词条名称候选未变化及回答未到达。
                 const auto f=std::ranges::find_if(文.完整保护,[&](const auto& n){
-                    return n.结构.节点.编码==方向->名称关系;
+                    return n.结构.节点.编码==方向->词条;
                 });
                 要求(f!=文.完整保护.end(),"direction question lacks unknown field evidence");
                 if (s.语言owner.读取名称方向回答(E)) return 结果;

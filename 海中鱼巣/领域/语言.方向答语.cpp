@@ -168,12 +168,12 @@ std::optional<新方向称名端> 原称名(const 正式表达需求& e,const �
     if (u.状态!=U::已采用 || !u.信息 || u.完整保护.empty()) return S::内部不一致;
     const auto 端=原称名(e,键,*原.信息,*u.信息);
     if (!端) return S::入口拒绝;
-    const auto n=读.名称->读取名称方向保护(x.名称关系,x.比较概念,x.词条);
+    const auto n=读.名称->读取词义方向保护(x.比较概念,x.词条);
     if (n.状态==N::资源失败) return S::资源失败;
     if (n.状态==N::读取漂移 || n.状态==N::依赖已变化) return S::预期不符;
     if (n.状态==N::依赖不存在 || n.状态==N::未找到) return S::入口拒绝;
     if (n.状态!=N::已找到 || n.完整保护.empty()) return S::内部不一致;
-    if (!n.名称.方向待定() || n.名称.角色!=概念名称角色::别名 || n.当前值
+    if (n.当前值
         || n.类型!=x.方向类型) return S::入口拒绝;
 
     auto& 保护=匹配结果.保护;

@@ -2577,7 +2577,7 @@ private:
     };
     新学习激活读取结果 读取学习资格内部(稳定编码,稳定编码,std::stop_token,const 新学习查找定位*,bool 执行现场=false,
         std::optional<稳定编码> 询问结果X={}) const noexcept;
-    正式信息参数读取结果 读取方向学习参数(稳定编码 N, 稳定编码 范围) const noexcept;
+    正式信息参数读取结果 读取方向学习参数(稳定编码 W, 稳定编码 C, 稳定编码 范围) const noexcept;
     新学习激活读取结果 读取方向询问现场(const 新任务信息&,const 新学习查找回执&,新方向比较读回&) const;
     std::shared_ptr<const struct 新学习激活读据> 读取子项执行现场(const 新任务信息&) const;
     std::shared_ptr<const 新学习激活回执> 学习资格回执内部(std::uint64_t, const 新学习激活定位&,

@@ -260,24 +260,16 @@ struct 询问现场 {
         if (!左 || !右 || *左==*右) return {M::含义未支持};
         const auto w=读称名(true,槽->at("W")),c=读称名(false,槽->at("K"));
         if (!w || !c) return {M::含义未支持};
-        std::optional<稳定编码> N;
-        for (const auto& 项:名称候选(w->指称.节点)) {
-            const auto* p=std::get_if<概念名称关系信息>(&项);
-            if (!p || p->概念节点!=c->指称.节点 || p->是整体名()) continue;
-            if (N) { 多义=true; return {M::含义未支持}; }
-            N=p->节点;
-        }
-        if (!N) return {M::含义未支持};
         using Q=概念名称关系查询状态;
-        const auto n=读.名称.读取名称方向保护(*N,c->指称.节点,w->指称.节点);
+        const auto n=读.名称.读取词义方向保护(c->指称.节点,w->指称.节点);
         if (n.状态==Q::资源失败) return {M::额度不足};
         if (n.状态==Q::读取漂移 || n.状态==Q::依赖已变化 || n.状态==Q::未找到) return {M::前提变化};
         if (n.状态!=Q::已找到) throw std::logic_error("direction choice name unreadable");
         if (!纳入(n.完整保护)) return {M::前提变化};
-        if (!n.名称.方向待定() || n.当前值 || n.类型!=FT) return {M::含义未支持};
+        if (n.当前值 || n.类型!=FT) return {M::含义未支持};
         const std::map<std::string,新绑定指称> 取材{
             {"H",说话者},{"L",受话者},{"A",*左},{"B",*右},{"W",w->指称},{"C",c->指称},
-            {"K",{I::特征类型,c->比较类型}},{"N",{I::正式信息,*N,范围.信息->节点}},{"F",{I::特征类型,FT}}};
+            {"K",{I::特征类型,c->比较类型}},{"N",{I::正式信息,w->指称.节点,范围.信息->节点}},{"F",{I::特征类型,FT}}};
         const auto 解释=[&](const 新语言结构含义角色& r,std::optional<std::string_view> 文面,
             std::span<const 新含义原文范围>)->std::optional<正式强类型角色取材> {
             const auto i=槽->find(r.局部编号);

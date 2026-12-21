@@ -590,7 +590,7 @@ bool 是需求原问模式(const 新语言结构概念定义& d,const 新语言�
     if (例.主体[0]!=x.左方 || 例.主体[1]!=x.参照 || 例.类型!=x.比较类型 || 例.单位!=x.单位)
         return {S::条件不成立};
 
-    const auto n=名称_.读取名称方向保护(x.名称关系,x.比较概念,x.词条);
+    const auto n=名称_.读取词义方向保护(x.比较概念,x.词条);
     switch (n.状态) {
     case N::已找到: break;
     case N::资源失败: throw std::bad_alloc{};
@@ -598,7 +598,7 @@ bool 是需求原问模式(const 新语言结构概念定义& d,const 新语言�
     case N::依赖不存在: case N::未找到: return {S::缺材};
     default: throw std::logic_error("direction name read failed");
     }
-    if (!n.名称.方向待定() || n.名称.角色!=概念名称角色::别名 || n.当前值
+    if (n.当前值
         || n.类型!=x.方向类型) return {S::条件不成立};
     const auto 关系=存在概念_.读取方向名称参数概念保护();
     const auto 词条=存在概念_.读取词条身份范围概念保护();
@@ -620,7 +620,7 @@ bool 是需求原问模式(const 新语言结构概念定义& d,const 新语言�
         if (!合并保护(out.完整保护,*保护)) return {S::前提已变化};
     }
     const 组织角色绑定 绑定{{R::说话者,e.说话者},{R::受话者,e.受话者},
-        {R::正式信息,{C::正式信息,n.名称.节点,关系.信息->节点}},{R::字段特征类型,{C::特征类型,n.类型}},
+        {R::正式信息,{C::正式信息,x.词条,关系.信息->节点}},{R::字段特征类型,{C::特征类型,n.类型}},
         {R::方向名称,端->名称},{R::所属比较,端->比较},{R::被比较方,{C::存在,例.主体[0]}},
         {R::参照方,{C::存在,例.主体[1]}},{R::比较类型,{C::特征类型,例.类型}}};
     组织步骤绑定 步骤;
@@ -1313,7 +1313,6 @@ bool 是需求原问模式(const 新语言结构概念定义& d,const 新语言�
                         continue;
                     }
                     const auto& 概念=std::get<概念名称关系信息>(材料);
-                    if (!概念.是整体名()) continue;
                     if (特征槽) {
                         const auto 类型=特征_.读取正式特征类型保护(概念.概念节点);
                         if (类型.状态==特征概念规则状态::资源失败) throw std::bad_alloc{};
@@ -1412,7 +1411,7 @@ bool 是需求原问模式(const 新语言结构概念定义& d,const 新语言�
             std::set<稳定编码> 候选;
             for (const auto& 材料 : 名称.候选组) {
                 const auto* 概念=std::get_if<概念名称关系信息>(&材料);
-                if (!概念 || !概念->是整体名()) continue;
+                if (!概念) continue;
                 if (特征槽) {
                     const auto 类型=特征_.读取正式特征类型保护(概念->概念节点);
                     if (类型.状态==T::资源失败) throw std::bad_alloc{};
@@ -1532,7 +1531,6 @@ bool 是需求原问模式(const 新语言结构概念定义& d,const 新语言�
         const auto 关系 = 名称_.获取名称关系(名称);
         if (关系.状态 == N::资源失败) throw std::bad_alloc{};
         if (关系.状态 != N::已找到 || !关系.信息) return {文字状态::前提已变化};
-        if (!关系.信息->是整体名()) continue;
         const auto 词 = 词_.获取词条(关系.信息->词条节点);
         if (词.状态 == W::资源失败) throw std::bad_alloc{};
         if (词.状态 != W::已找到 || !词.信息) return {文字状态::前提已变化};
@@ -1595,7 +1593,7 @@ bool 是需求原问模式(const 新语言结构概念定义& d,const 新语言�
             if (!引用) continue;
             for (const auto& 候选 : 名称.候选组) {
                 const auto* 正式名称 = std::get_if<概念名称关系信息>(&候选);
-                if (!正式名称 || !正式名称->是整体名()) continue;
+                if (!正式名称) continue;
                 新正式字段询问目标 解释目标;
                 解释目标.被询内容 = {引用->需求.节点, {正式名称->概念节点}};
                 解释目标.需求范围概念 = 先天.信息->需求;

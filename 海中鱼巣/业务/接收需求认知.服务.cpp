@@ -1965,7 +1965,7 @@ std::optional<正式强类型角色取材> 读取陈述角色(认知依赖& d,�
     std::set<std::pair<C,稳定编码>> 集合;
     for (const auto& 候选 : 名称.候选组) {
         const auto* 关系 = std::get_if<概念名称关系信息>(&候选);
-        if (!关系 || !关系->是整体名()) continue;
+        if (!关系) continue;
         if (std::ranges::find(声明.允许类别组,C::动作概念) != 声明.允许类别组.end()
             && 读取陈述动作概念(d,关系->概念节点,保护))
             集合.emplace(C::动作概念,关系->概念节点);
@@ -2579,7 +2579,7 @@ struct 正式取材 final {
     接收专名读取器 专名(d,现实根,停止);
     for(const auto& 项:目标.候选组) {
         const auto* 名称=std::get_if<概念名称关系信息>(&项);
-        if(!名称 || !名称->是整体名()) continue;
+        if(!名称) continue;
         const auto 名称段=语段.at(入站角色::目标存在);
         const auto 起点=标量数(std::string(正文.data(),名称段.data()-正文.data()));
         const auto 名称读=专名.读(名称->概念节点,专名标量范围(起点,起点+标量数(std::string(名称段))));
@@ -2596,7 +2596,7 @@ struct 正式取材 final {
     bool 类型歧义=false;
     for(const auto& 项:类型名.候选组) {
         const auto* 名称=std::get_if<概念名称关系信息>(&项);
-        if(!名称 || !名称->是整体名()) continue;
+        if(!名称) continue;
         const auto 类型=d.特征.读取正式特征类型保护(名称->概念节点);
         if(类型.状态==特征概念规则状态::资源失败) 资源();
         if(类型.状态==特征概念规则状态::前提已变化) 漂移();
@@ -2992,7 +2992,7 @@ std::optional<接收入站需求> 解释场景调整需求复合含义(认知依
         std::optional<稳定编码> 概念;
         for (const auto& 候选 : 名称.候选组) {
             const auto* 关系 = std::get_if<概念名称关系信息>(&候选);
-            if (!关系 || !关系->是整体名()) continue;
+            if (!关系) continue;
             const auto C读 = d.特征概念.按节点读取待完善特征概念(关系->概念节点);
             if (C读.状态 == T::资源失败) 资源();
             if (C读.状态 == T::前提已变化) 漂移();
@@ -5903,7 +5903,7 @@ std::optional<场景期望问材料> 读取场景期望问成文材料(认知依
     std::optional<待完善特征概念结果> 唯一概念;
     for (const auto& 候选 : 特征名称.候选组) {
         const auto* 关系 = std::get_if<概念名称关系信息>(&候选);
-        if (!关系 || !关系->是整体名()) continue;
+        if (!关系) continue;
         auto 概念 = d.特征概念.按节点读取待完善特征概念(关系->概念节点);
         if (概念.状态 == C::资源失败) 资源();
         if (概念.状态 == C::前提已变化) 漂移();
@@ -6442,12 +6442,12 @@ void 接收需求认知服务::接收来话模式段(const 新来话模式段& q
         if(q.工序==新来话模式工序::称名复核) {
             if (!r.名称读据 || r.后续 || r.材料!=q.前段 || w.观察.U!=q.称名含义
                 || r.名称读据->待定方向.size()!=1 || !r.名称读据->首次.empty()
-                || r.名称读据->待定方向.front().名称关系!=q.称名关系)
+                || r.名称读据->待定方向.front().词条!=q.称名词条)
                 throw std::logic_error("invalid acknowledged direction receipt");
             const auto& 项=r.名称读据->待定方向.front();
             auto 已收=w.观察;
             已收.原因="已独读称名并登记方向待学；W="+std::to_string(项.词条.值)
-                +"；C="+std::to_string(项.概念.值)+"；N="+std::to_string(项.名称关系.值)
+                +"；C="+std::to_string(项.概念.值)+"；无结果域名称"
                 ;
             实现_->最近=已收;
             w.观察=std::move(已收);
@@ -7289,25 +7289,24 @@ std::optional<接收需求认知观察> 接收需求认知服务::推进内部(
             检查认知停止(stop);
             if (!会话仍活跃(m))
                 throw 推进中断{阶段::非本次人类需求,"称名陈述原会话已封存"};
-            const auto 绑定=绑定方向称名(读回,本次材料->定位,d.名称,d.二次概念);
-            using B=概念名称关系建立状态;
-            switch (绑定.状态) {
-            case B::已建立: case B::已复用: break;
-            case B::资源失败: 资源();
-            case B::依赖已变化: case B::读取漂移: case B::依赖不存在: 漂移();
-            case B::方向冲突: return 报告表达(原);
-            default: throw std::logic_error("invalid direction naming publication: "
-                +std::to_string(static_cast<unsigned>(绑定.状态)));
-            }
-            if (!绑定.名称关系节点) throw std::logic_error("direction name identity missing");
+        稳定编码 词条{};
+        const auto 核=核方向称名来源(读回,本次材料->定位,d.名称,词条);
+        using B=概念名称关系查询状态;
+        switch (核) {
+        case B::已找到: break;
+        case B::资源失败: 资源();
+        case B::依赖已变化: case B::读取漂移: case B::依赖不存在: 漂移();
+        case B::未找到: return 报告表达(原);
+        default: throw std::logic_error("invalid naming source");
+        }
             out.U=原.节点;
             out.H=原.说话者;
             out.S=原.网.所属语言场景;
             out.阶段=阶段::已保存场景信息;
-            out.原因="已独读方向待定名称，待复核登记；N="+std::to_string(绑定.名称关系节点->值);
+        out.原因="已核称名来源，待学习复核；W="+std::to_string(词条.值);
             work.观察=out;
             work.续段=新来话模式段{本次材料->定位,新来话模式工序::称名复核,
-                本次材料,{},{},原.节点,*绑定.名称关系节点};
+            本次材料,{},{},原.节点,词条};
             work.下次=std::chrono::steady_clock::now();
             if (!提交进度()) return {};
             保存观察(out);

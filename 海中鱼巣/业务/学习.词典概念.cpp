@@ -95,7 +95,6 @@ void 并入(std::vector<基础联合节点快照>& 全集,const std::vector<基�
             for (const auto& 行:n.候选组) {
                 const auto* 义=std::get_if<概念名称关系信息>(&行);
                 if (!义) return 结果::未决;
-                if (!义->是整体名()) continue;
                 if (义->概念节点!=所据 || 义->词条节点!=N) return 结果::未决;
                 已证上位=true;
             }

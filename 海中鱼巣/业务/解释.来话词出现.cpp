@@ -33,8 +33,6 @@ void 核读据(基础节点组追加状态 s) {
 
 struct 词条名称查验 final {
     std::optional<稳定编码> 首次;
-    struct 待定项 final { 稳定编码 挂接特征, 名称关系, 概念, 方向类型; };
-    std::vector<待定项> 待定;
 };
 
 // 词条挂接包含所有特征。逐个核头，不能取首个同类型成员当成唯一根。
@@ -78,33 +76,7 @@ struct 词条名称查验 final {
     if (n.状态==N::已找到) {
         if (n.候选组.empty()) throw std::logic_error("missing name candidates");
         合入(组,n.完整保护);
-        词条名称查验 结果;
-        for (const auto& 行 : n.候选组) {
-            if (停止.stop_requested()) throw R::停止取消;
-            const auto* 名=std::get_if<概念名称关系信息>(&行);
-            if (!名 || !名->方向待定()) continue;
-            if (名->词条节点!=W || 名->角色!=概念名称角色::别名
-                || !有效(名->节点) || !有效(名->概念节点))
-                throw std::logic_error("invalid unresolved direction name");
-            const auto 已挂接=std::ranges::any_of(事实.历史不同值,[&](const auto& 值项) {
-                const auto* C=std::get_if<稳定编码>(&值项);
-                return C && *C==名->概念节点;
-            });
-            if (!已挂接) {
-                核读据(全局基础数据集.核验联合节点预期(组));
-                throw std::logic_error("direction name missing from word attachment history");
-            }
-            const auto 方向=名称.读取名称方向保护(名->节点,名->概念节点,W);
-            if (方向.状态==N::资源失败 || 方向.状态==N::读取未完成 || 方向.状态==N::工程未完成)
-                throw R::资源失败;
-            if (方向.状态==N::读取漂移 || 方向.状态==N::依赖已变化 || 方向.状态==N::未找到)
-                throw R::前提已变化;
-            if (方向.状态!=N::已找到) throw std::logic_error("invalid name direction evidence");
-            合入(组,方向.完整保护);
-            if (方向.名称!=*名 || 方向.当前值) throw R::前提已变化;
-            结果.待定.push_back({*F,名->节点,名->概念节点,方向.类型});
-        }
-        return 结果;
+        return {};
     }
     if (n.状态!=N::未找到 || !n.候选组.empty()) throw std::logic_error("incomplete name candidates");
     合入(组,n.完整保护);
@@ -118,7 +90,7 @@ struct 词条名称查验 final {
         || 前态.信息->词条.节点!=W || 前态.信息->特征.节点!=F)
         throw std::logic_error("unavailable word classification state");
     if (!前态.信息->名称组.empty() || 前态.信息->特征.当前值) throw R::前提已变化;
-    return {F,{}};
+    return {F};
 }
 } // namespace
 
@@ -206,7 +178,7 @@ struct 词条名称查验 final {
     const auto& p=q.定位;
     const bool 称名=q.工序==新来话模式工序::称名复核;
     if (有效(q.待决)==称名 || 有效(q.词序)==称名
-        || 有效(q.称名含义)!=称名 || 有效(q.称名关系)!=称名)
+        || 有效(q.称名含义)!=称名 || 有效(q.称名词条)!=称名)
         throw std::logic_error("missing word occurrence identity");
     auto u=称名 ? 语言.读取正式接收统一含义(p.来源) : 语言.读取接收需求含义(p.来源,true);
     using A=新语言含义采用状态;
@@ -247,7 +219,11 @@ struct 词条名称查验 final {
         合入(保护,u.完整保护);
         合入(保护,ft.完整保护组);
         const auto W=端->名称.节点;
-        const auto 查=读取名称缺口(W,*ft.类型根,词,名称,特征,值,保护,停止);
+        if (W!=q.称名词条) return {R::前提已变化};
+        const auto 查=名称.读取词义方向保护(端->比较.节点,W);
+        if (查.状态==概念名称关系查询状态::资源失败) return {R::资源失败};
+        if (查.状态!=概念名称关系查询状态::已找到 || 查.当前值) return {R::前提已变化};
+        合入(保护,查.完整保护);
         const auto& 段=端->范围.front();
         auto 证=std::make_shared<新来话名称读据>();
         证->说话者=原.说话者;
@@ -255,11 +231,8 @@ struct 词条名称查验 final {
         证->角色事实=*r.事实;
         证->模式=端->模式;
         证->名称类型=*ft.类型根;
-        for (const auto& 名 : 查.待定)
-            if (名.名称关系==q.称名关系 && 名.概念==端->比较.节点)
-                证->待定方向.push_back({W,名.挂接特征,名.名称关系,名.概念,
-                    名.方向类型,static_cast<std::uint64_t>(段.起始),
-                    static_cast<std::uint64_t>(段.起始+段.长度)});
+        证->待定方向.push_back({W,端->比较.节点,查.类型,static_cast<std::uint64_t>(段.起始),
+            static_cast<std::uint64_t>(段.起始+段.长度)});
         if (证->待定方向.size()!=1) return {R::前提已变化};
         if (停止.stop_requested()) return {R::停止取消};
         核读据(全局基础数据集.核验联合节点预期(保护));
@@ -304,9 +277,6 @@ struct 词条名称查验 final {
         const auto& 定位=序.角色组.at(i++);
         auto [项,新增]=已查.try_emplace(*段.词条);
         if (新增) 项->second=读取名称缺口(*段.词条,*ft.类型根,词,名称,特征,值,保护,停止);
-        for (const auto& 名 : 项->second.待定)
-            证->待定方向.push_back({*段.词条,名.挂接特征,名.名称关系,名.概念,
-                名.方向类型,段.起始标量,段.结束标量});
         if (!项->second.首次) continue;
         using L=新语言知识角色类别;
         const auto 类别=定位.参数==P::目标存在 ? L::存在 : L::正式特征类型;

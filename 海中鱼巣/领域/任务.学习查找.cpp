@@ -121,7 +121,7 @@ std::array<新方法有序参数引用,3> 方向参数引用(稳定编码 D,cons
     const 新方向比较读回& 例,const 新_方法类& 方法) {
     const auto& w=例.同窗;
     if (w.自我!=x.需求.自我 || !有效(w.本窗对端) || !有效(w.外设场景)
-        || !x.方向参数 || x.方向参数->信息节点!=x.需求.方向->名称关系) throw S::关联不符;
+        || !x.方向参数 || x.方向参数->信息节点!=x.需求.方向->词条) throw S::关联不符;
     新方向询问准备 p{方向参数引用(x.需求.需求,w),m.执行分支组.front().节点};
     std::vector<新方法参数角色绑定> 组;
     组.reserve(p.参数.size());
@@ -367,7 +367,7 @@ void 新_任务类::取学习查找材料(新学习查找回执& r,std::stop_tok
     if (x.判断!=新学习激活判断::首次目标未满足 || (!k.子项 && !方向 && !x.名称特征)) throw S::材料未齐;
     std::optional<新方法知识建立请求> 方向声明;
     if (检查 && 方向) {
-        if (k.子项 || !x.方向参数 || x.方向参数->信息节点 != x.需求.方向->名称关系)
+        if (k.子项 || !x.方向参数 || x.方向参数->信息节点 != x.需求.方向->词条)
             throw S::关联不符;
         const auto 端口 = 新_本能函数管理类::租用字段询问端口();
         const auto 配置 = 端口 ? 端口->读取登记材料() : std::nullopt;
@@ -754,7 +754,13 @@ catch (...) {工程异常终止(HY_EGO_WIDEN(__FILE__),__LINE__,L"学习查找",
         }
         if (初.判断==新学习激活判断::首次目标未满足) {
             using G=新学习治理状态;
-            const auto s=学习治理_->采用名称范围(*前->核对_,初,*学习名称_,二次特征概念服务_,方向,*保护,*消息,停);
+            const auto s=学习治理_->采用结果域称名(*前->核对_,初,*学习名称_,方向,*保护,*消息,停);
+#ifdef HY_EGO_DEBUG_LOG_TASK_SCHEDULING
+            try { (void)调试日志<调试切片::TASK_SCHEDULING>(L"学习",L"结果域称名采用",[&] {
+                return L"W="+std::to_wstring(名.词条.值)+L" C="+std::to_wstring(名.比较概念.值)
+                    +L" value="+std::to_wstring(方向)+L" status="+std::to_wstring(int(s));
+            }); } catch (...) {}
+#endif
             if (s==G::未找到) return {S::来源不适用};
             if (s==G::已停止) return {S::已停止};
             if (s==G::前提已变化) return {S::需重读};
@@ -778,24 +784,25 @@ catch (...) {工程异常终止(HY_EGO_WIDEN(__FILE__),__LINE__,L"学习查找",
         新学习治理状态 许可{};
         bool 冲突=false;
         auto 结果=迁移任务状态受保护(后.任务,终态,{问答 ? K::等待复核放行 : K::执行前目标收束,
-            {后.需求.需求,名.名称关系}},后.保护,nullptr,false,&冲突,false,复.依据.get(),停,&许可,&复);
+            {后.需求.需求,名.词条}},后.保护,nullptr,false,&冲突,false,复.依据.get(),停,&许可,&复);
         if (许可==新学习治理状态::已停止) return {S::已停止};
         if (冲突 || 结果==R::预期已变化 || 结果==R::无变化 || 结果==R::任务状态不允许) return {S::需重读};
         if (结果==R::资源失败) return {S::资源失败};
         if (结果!=R::已修改) return {S::结构不一致};
         const auto t=获取任务(后.任务);
         const auto v=获取任务虚拟存在(后.任务);
-        const auto 核=学习名称_->读取名称方向保护(名.名称关系,名.比较概念,名.词条);
+        const auto 核=学习名称_->读取词义方向保护(名.比较概念,名.词条);
         if (!t || !v || t->当前状态!=终态 || v->当前状态!=终态 || v->节点!=后.虚拟存在
             || t->需求节点!=后.需求.需求 || (问答 && t->最近执行实例节点!=p.问答->执行)
             || 核.状态!=概念名称关系查询状态::已找到 || 核.当前值!=方向)
             return {S::结构不一致};
 #ifdef HY_EGO_DEBUG_LOG_TASK_SCHEDULING
-        try { (void)调试日志<调试切片::TASK_SCHEDULING>(L"学习",L"原名称范围独读收束",[&] {
+        try { (void)调试日志<调试切片::TASK_SCHEDULING>(L"学习",L"结果域子概念称名独读收束",[&] {
             return L"T="+std::to_wstring(后.任务.值)+L" D="+std::to_wstring(后.需求.需求.值)
-                +L" X="+std::to_wstring(t->最近执行实例节点.value_or(稳定编码{}).值)+L" N="+std::to_wstring(名.名称关系.值)
+                    +L" X="+std::to_wstring(t->最近执行实例节点.value_or(稳定编码{}).值)+L" N="+std::to_wstring(核.名称.节点.值)
+                    +L" child="+std::to_wstring(核.名称.概念节点.值)
                 +L" W="+std::to_wstring(名.词条.值)+L" C="+std::to_wstring(名.比较概念.值)
-                +L" range="+std::to_wstring(int(核.名称.范围))+L" value="+std::to_wstring(*核.当前值)
+                +L" value="+std::to_wstring(*核.当前值)
                 +L" terminal="+std::to_wstring(int(t->当前状态))+L" satisfied=1";
         }); } catch (...) {}
 #endif
