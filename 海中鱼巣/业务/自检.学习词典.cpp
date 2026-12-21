@@ -447,7 +447,7 @@ bool 核学习父项收束(const 场& f,const 新学习读据服务& 服务,cons
 }
 
 bool 等待核收(const 场& f,const 词头样本& 样,新学习记录标识 id,稳定编码 M,
-        稳定编码 归类,const 新学习词典依赖& dep,const 释词样本* 例,bool 核父) {
+        稳定编码 归类,const 新学习词典依赖& dep,const 释词样本* 例,bool 核父,bool 核先达) {
     using namespace std::chrono;
     const auto& w=f.w;
     const 新学习读据服务 服务{w.存在服务,w.词服务,w.名称关系服务,w.特征服务,w.特征概念服务,w.二次特征概念服务,f.任务};
@@ -455,8 +455,30 @@ bool 等待核收(const 场& f,const 词头样本& 样,新学习记录标识 id,
     std::uint64_t 前号=0;
     unsigned 上态=0;
     bool 已开=false;
+    std::optional<稳定编码> 先达X;
+    std::uint64_t 复核号=0;
     for (const auto 末=steady_clock::now()+seconds(例 ? 90 : 420);steady_clock::now()<末;) {
-        std::this_thread::sleep_for(milliseconds(50));
+        if (核先达 && 子T.值 && !先达X) {
+            // 先读原任务已消费的新检查，再读子任务仍在途。只观察，不干预管理派发。
+            std::this_thread::sleep_for(milliseconds(2));
+            const auto b=f.管理.读取最近筹办结果(T);
+            if (b && b->状态==新任务筹办处理状态::未执行目标已满足) {
+                const auto p=f.任务.获取任务(T);
+                const auto c=f.任务.获取任务(子T);
+                if (!p || p->需求节点!=D || p->当前状态!=新任务状态::未执行但目标已满足
+                    || !b->工作结果 || !b->工作结果->学习查找 || !b->原工作.学习查找
+                    || b->原工作.任务节点!=T || b->原工作.种类!=新任务工作种类::检查条件
+                    || b->工作结果->学习查找->判断!=新学习查找判断::已满足
+                    || !c || c->需求节点!=子D || !c->最近执行实例节点
+                    || (c->当前状态!=新任务状态::执行中 && c->当前状态!=新任务状态::待影响评估
+                        && c->当前状态!=新任务状态::等待自我决议)) return 未通过("early.order");
+                先达X=c->最近执行实例节点;
+                复核号=b->原工作.工作编号;
+                std::printf("early parent=%llu D=%llu check=%llu child=%llu X=%llu state=%u beforeDone=1\n",
+                    T.值,D.值,复核号,子T.值,先达X->值,unsigned(c->当前状态));
+                std::fflush(stdout);
+            }
+        } else std::this_thread::sleep_for(milliseconds(50));
         const auto 状态=f.自我.读取快照();
         if (状态.最近学习运行异常) return 未通过("lookup.learning",unsigned(状态.最近学习运行异常->原因));
         if (状态.停止已请求) return 未通过("lookup.stop");
@@ -506,9 +528,19 @@ bool 等待核收(const 场& f,const 词头样本& 样,新学习记录标识 id,
             }
             if (t && (t->当前状态==新任务状态::已失败 || t->当前状态==新任务状态::已取消))
                 return 未通过("lookup.task",上态);
+            if (核先达 && 先达X && t && t->当前状态==新任务状态::等待条件) {
+                const auto 读=f.任务.读取执行词典回执(子T,*先达X);
+                return 未通过("early.delivery",读.回执 ? unsigned(读.回执->采用阶段) : 0u);
+            }
             // 复测要求真实完成；待评估和待决议均不能提前通过。
-            if (t && t->当前状态==新任务状态::已完成)
+            if (t && t->当前状态==新任务状态::已完成) {
+                if (核先达) {
+                    const auto b=f.管理.读取最近筹办结果(T);
+                    if (!先达X || 先达X!=t->最近执行实例节点 || !b || !复核号 || 复核号==d.子项->工作号
+                        || b->原工作.工作编号!=复核号) return 未通过("early.continuation");
+                }
                 return 核父 ? 核学习父项收束(f,服务,样,D,T,d,子T) : 核递归学习(f,样,*例,子D,子T,M,dep);
+            }
             continue;
         }
         const auto 父=f.管理.读取最近筹办结果(T);
@@ -546,8 +578,8 @@ bool 核学习词典交付(const 学习词典隔离场& f,稳定编码 通用,�
     std::size_t 长=0;
     if (_wgetenv_s(&长,号,4,L"HY_EGO_S56_CASE")) return 未通过("lookup.case");
     if (长) {
-        if (长!=2 || 号[0]<L'1' || 号[0]>L'4') return 未通过("lookup.case");
-        例=&对照[号[0]==L'4' ? 0 : 号[0]-L'1'];
+        if (长!=2 || 号[0]<L'1' || 号[0]>L'5') return 未通过("lookup.case");
+        例=&对照[号[0]>=L'4' ? 0 : 号[0]-L'1'];
         const auto 知识=w.语言服务.初始化语言知识结构();
         if (知识!=新语言知识状态::已完成) return 未通过("lookup.structure",unsigned(知识));
         const auto 结构=w.语言服务.枚举全部结构概念();
@@ -628,7 +660,7 @@ bool 核学习词典交付(const 学习词典隔离场& f,稳定编码 通用,�
     期.开管=true;
     if (f.管理.启动({16,10,500,true,true},5000).状态!=B::已完成) return false;
     期.开自=true;
-    const bool 到达=f.自我.启动(5000).成功() && 等待核收(f,*样,首.记录,*M,归类,*期.依赖,例,号[0]==L'4');
+    const bool 到达=f.自我.启动(5000).成功() && 等待核收(f,*样,首.记录,*M,归类,*期.依赖,例,号[0]>=L'4',号[0]==L'5');
     const bool 收齐=期.收回();
     std::printf(例 ? "S56 read=%d drained=%d\n" : "S7F parentRead=%d drained=%d\n",到达,收齐);
     return 到达 && 收齐;

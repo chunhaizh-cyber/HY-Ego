@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <map>
 #include "../核心/容错检查.h"
+#include "../核心/日志系统.h"
 
 namespace 海中鱼巣 {
 const 新方法信息* 新学习查找回执::条件方法() const noexcept {
@@ -288,17 +289,33 @@ bool 核材料(const 新任务候选方法材料& c,const 新学习激活读据&
 }
 
 std::shared_ptr<const 新学习激活读据> 新_任务类::读取子项执行现场(const 新任务信息& t) const {
-    auto q=读取学习资格内部(t.需求节点,t.节点,{},nullptr,true);
-    if (q.状态==S::资源失败) throw std::bad_alloc{};
-    if (q.状态!=S::已读取 || !q.信息) return {};
-    auto& x=*q.信息;
-    if (!x.需求.子项 || !x.父需求 || !x.需求.活动 || !x.父需求->活动 || !x.材料特征
-        || x.任务!=t.节点 || x.需求.需求!=t.需求节点 || x.虚拟存在!=t.任务虚拟存在节点
-        || x.当前状态!=t.当前状态 || x.当前材料!=t.当前候选方法材料节点 || !x.当前材料
-        || (x.判断!=新学习激活判断::首次目标未满足 && x.判断!=新学习激活判断::目标已满足)) return {};
-    const auto c=获取当前候选方法材料(t.节点);
-    if (!c || !核材料(*c,x) || c->候选方法节点组.empty() || 核保护(x)!=S::已读取) return {};
-    return std::make_shared<const 新学习激活读据>(std::move(x));
+    // 父项由待检查转为目标已满足会使联合快照失效。只对明确的读据漂移、
+    // 仍在途且身份未变的同一次执行重新取一整份，不沿用旧快照或跳过任何检查。
+    bool 已重取=false;
+    for (;;) {
+        auto q=读取学习资格内部(t.需求节点,t.节点,{},nullptr,true);
+        auto 状态=q.状态;
+        if (状态==S::已读取 && q.信息) {
+            auto& x=*q.信息;
+            if (!x.需求.子项 || !x.父需求 || !x.需求.活动 || !x.父需求->活动 || !x.材料特征
+                || x.任务!=t.节点 || x.需求.需求!=t.需求节点 || x.虚拟存在!=t.任务虚拟存在节点
+                || x.当前状态!=t.当前状态 || x.当前材料!=t.当前候选方法材料节点 || !x.当前材料
+                || (x.判断!=新学习激活判断::首次目标未满足 && x.判断!=新学习激活判断::目标已满足)) return {};
+            const auto c=获取当前候选方法材料(t.节点);
+            if (!c || !核材料(*c,x) || c->候选方法节点组.empty()) return {};
+            状态=核保护(x);
+            if (状态==S::已读取) return std::make_shared<const 新学习激活读据>(std::move(x));
+        }
+        if (状态==S::资源失败) throw std::bad_alloc{};
+        const bool 重取=状态==S::需重读 && !已重取 && t.当前状态==新任务状态::执行中
+            && t.最近执行实例节点 && 获取任务(t.节点)==t;
+        try {
+            (void)记录运行日志(L"任务",重取 ? L"学习在途重取" : L"学习现场未取得",
+                L"T="+std::to_wstring(t.节点.值)+L" 状态="+std::to_wstring(unsigned(状态)));
+        } catch (...) {} // 诊断不改变取证结果。
+        if (!重取) return {};
+        已重取=true;
+    }
 }
 
 bool 新学习查找回执::可学方向询问() const noexcept {
