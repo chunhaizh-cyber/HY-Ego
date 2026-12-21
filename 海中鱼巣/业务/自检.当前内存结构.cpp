@@ -1669,7 +1669,91 @@ bool 核学习资格(新_学习类& 学习, const 新学习读据服务& 据, �
         && 试读(D2, T2, R::已读取, {}, J::首次目标未满足).信息;
 }
 
-bool 验证(bool 管理承接, bool 自我交接 = false, bool 资格读据 = false, bool 首次激活 = false, bool 学习查找 = false) {
+// 同一 W 的两个义项。方向由本用例给定，只验学习登记、结果域称名与独立反查。
+bool 核同词跨义(新_世界树类& 世界, 新世界事实服务引用& w, 新_学习类& 学习,
+    稳定编码 E, std::array<稳定编码, 2> 基型, const auto& 时) {
+    using R = 概念名称关系查询状态;
+    using B = 概念名称关系建立状态;
+    const auto 队 = 学习.建立或取得自我学习队列(w.存在服务, E, 1);
+    const auto 中文 = w.语言服务.建立或取得语言({"zh-CN", {}});
+    if (!核(队.状态 == S::已建立 && 中文.语言节点 && 基型[0] != 基型[1], "distinct base types")) return false;
+    const auto 词 = w.词服务.建立或取得词条({*中文.语言节点, 严格UTF8字节精确规范化合同节点, "隔离样词", {}});
+    if (!核(词.词条节点.has_value(), "single word")) return false;
+    const auto W = *词.词条节点;
+    新_外设世界树类 外设(世界);
+    (void)外设.初始化();
+    const auto 窗 = 外设.建立或取得对话框场景("learning-direction-polysemy", "local");
+    if (!核(窗.定位.has_value(), "isolated window")) return false;
+    const auto 场 = 外设.按场景读取交互场景(窗.定位->场景节点);
+    if (!核(场 && 场->交互者节点 && 窗.定位->接收消息特征, "isolated peer")) return false;
+
+    const std::array<std::int64_t, 2> 方向{0, -1};
+    std::array<稳定编码, 2> C{}, N{}, 子{};
+    std::array<新学习记录标识, 2> 记录{};
+    for (std::size_t i = 0; i < C.size(); ++i) {
+        const auto 建 = w.二次特征概念服务.建立或取得默认二次特征概念(二次特征算法::有向特征差值,
+            {{0, 二次特征输入角色::左输入, 二次特征输入来源种类::特征准确值, 基型[i]},
+             {1, 二次特征输入角色::右输入, 二次特征输入来源种类::特征准确值, 基型[i]}}, 基型[i]);
+        if (!核(建.概念节点.has_value(), "comparison root", unsigned(建.状态))) return false;
+        C[i] = *建.概念节点;
+        const std::string 文 = i ? "隔离样词在服务值比较中表示前者小于后者。" : "隔离样词在安全值比较中表示前者等于后者。";
+        const auto 接 = 外设.更新接收(*窗.定位, i+1, 文, 时());
+        const auto m = 外设.查找消息({"learning-direction-polysemy", "local", 新外设消息方向::接收, i+1});
+        if (!核(接 == 新外设事实状态::已完成 && m && m->UTF8正文 == 文 && m->窗口节点 == 窗.定位->窗口节点
+            && m->场景节点 == 窗.定位->场景节点, "original message", unsigned(接))) return false;
+        const auto 前 = w.名称关系服务.读取词义方向保护(C[i], W);
+        if (!核(前.状态 == R::已找到 && !前.当前值 && !有效(前.名称.节点),
+            "no inherited binding", unsigned(前.状态))) return false;
+        新学习来源 源{m->正文材料节点, m->消息节点, m->窗口节点, *场->交互者节点, E,
+            *窗.定位->接收消息特征, 0, 4, {W, C[i]}};
+        源.方向 = 新学习方向定位{C[i], W, *中文.语言节点};
+        const auto 登 = 学习.登记或补充({E, 队.队列, {新学习缺口::名称方向, W, 前.类型, C[i]}, 源, {}, true, 队.实例号});
+        if (!核(登.状态 == S::已建立 && 登.记录.号, "distinct learning record", unsigned(登.状态))) return false;
+        记录[i] = 登.记录;
+        // 首建子概念可能改变根的保护读集。只允许读取漂移时重新取得两侧正式证据一次。
+        for (int 次 = 0; 次 < 2; ++次) {
+            const auto 凭 = 外设.读取回复前同窗实发候选(m->消息节点);
+            if (!核(凭.状态 == 新外设事实状态::已完成 && 凭.接收 && 凭.接收->消息节点 == m->消息节点
+                && 凭.接收->UTF8正文 == 文, "message proof", unsigned(凭.状态))) return false;
+            const auto 读 = w.名称关系服务.读取词义方向保护(C[i], W);
+            if (!核(读.状态 == R::已找到 && 读.类型 == 前.类型 && !读.当前值 && !有效(读.名称.节点),
+                "still unbound", unsigned(读.状态))) return false;
+            const auto 发 = w.名称关系服务.确认结果域称名(C[i], W, 方向[i], 读.完整保护, 读.类型, 凭.证据预期);
+            if (!次 && 发.状态 == B::读取漂移) continue;
+            if (!核(发.状态 == B::已建立 && 发.名称关系节点, "publish name", unsigned(发.状态))) return false;
+            N[i] = *发.名称关系节点;
+            break;
+        }
+        std::printf("W=%llu M=%llu base=%llu C=%llu record=%llu N=%llu\n",
+            W.值, m->消息节点.值, 基型[i].值, C[i].值, 记录[i].号, N[i].值);
+    }
+    const auto 反 = w.名称关系服务.读取词条名称候选保护(W);
+    if (!核(记录[0] != 记录[1] && C[0] != C[1] && N[0] != N[1] && 反.状态 == R::已找到
+        && 反.候选组.size() == 2, "two names coexist", unsigned(反.状态))) return false;
+    for (std::size_t i = 0; i < C.size(); ++i) {
+        const auto 名 = w.名称关系服务.获取名称关系(N[i]);
+        const auto 读 = w.名称关系服务.读取词义方向保护(C[i], W);
+        if (!核(名.状态 == R::已找到 && 名.信息 && 名.信息->词条节点 == W && 名.信息->节点 == N[i]
+            && 读.状态 == R::已找到 && 读.名称 == *名.信息 && 读.当前值 == 方向[i]
+            && std::ranges::count_if(反.候选组, [&](const auto& 项) {
+                const auto* p = std::get_if<概念名称关系信息>(&项);
+                return p && *p == *名.信息;
+            }) == 1, "exact W C N binding")) return false;
+        子[i] = 名.信息->概念节点;
+        const auto 定 = w.二次特征概念服务.读取二次特征定义保护(子[i]);
+        if (!核(定.状态 == 基础结构操作状态::已完成 && !定.前提已变化 && 定.信息
+            && 定.信息->二次特征类型根节点 == C[i] && 子[i] != C[i], "child under original root")) return false;
+        const auto* 段 = std::get_if<std::vector<特征概念I64闭区间>>(&定.信息->输出特征概念.值域);
+        if (!核(段 && 段->size() == 1 && 段->front().上界 == 方向[i]
+            && 段->front().下界 == (i ? (std::numeric_limits<std::int64_t>::min)() : 0), "exact interval")) return false;
+        std::printf("W=%llu C=%llu N=%llu child=%llu sign=%lld range=[%lld,%lld]\n",
+            W.值, C[i].值, N[i].值, 子[i].值, *读.当前值, 段->front().下界, 段->front().上界);
+    }
+    return 核(子[0] != 子[1], "two distinct result children");
+}
+
+bool 验证(bool 管理承接, bool 自我交接 = false, bool 资格读据 = false, bool 首次激活 = false, bool 学习查找 = false,
+    bool 同词跨义 = false) {
     新_世界树类 世界;
     const auto 初 = 世界.初始化();
     if (!核(世界.已初始化() && 初.世界树根场景, "fixture world")) return false;
@@ -1733,6 +1817,7 @@ bool 验证(bool 管理承接, bool 自我交接 = false, bool 资格读据 = fa
     if (!核(根.成功() && 根.自我存在 && 根.服务根需求 && 根.安全根需求, "fixture self", unsigned(根.状态))) return false;
     任务.初始化任务治理场景组织();
     const auto E = *根.自我存在;
+    if (同词跨义) return 核同词跨义(世界, w, 学习, E, {*基.安全值特征类型根, *基.服务值特征类型根}, 时);
     if (学习查找) {
         wchar_t 模式[32]{};
         std::size_t n=0;
@@ -1877,7 +1962,8 @@ bool 运行当前内存结构工程验证(std::string_view 用例) noexcept {
             : 用例 == "language-registration" ? 验证语言登记依赖()
             : 用例 == "reference" ? 验证内存指代引用()
             : 用例 == "task-candidate" ? 验证内存真实任务候选()
-            : 用例 == "learning-gap" ? 学习隔离验收::验证(false)
+            : 用例 == "learning-direction-polysemy" ? 学习隔离验收::验证(false, false, false, false, false, true)
+        : 用例 == "learning-gap" ? 学习隔离验收::验证(false)
             : 用例 == "learning-handoff" ? 学习隔离验收::验证(true)
             : 用例 == "learning-method-lookup" ? 学习隔离验收::验证(false, false, true, true, true)
             : 用例 == "learning-activation" ? 学习隔离验收::验证(false, false, true, true)
