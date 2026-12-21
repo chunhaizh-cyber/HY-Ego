@@ -599,7 +599,7 @@ bool 是需求原问模式(const 新语言结构概念定义& d,const 新语言�
     default: throw std::logic_error("direction name read failed");
     }
     if (!n.名称.方向待定() || n.名称.角色!=概念名称角色::别名 || n.当前值
-        || n.特征!=x.方向特征 || n.类型!=x.方向类型) return {S::条件不成立};
+        || n.类型!=x.方向类型) return {S::条件不成立};
     const auto 关系=存在概念_.读取方向名称参数概念保护();
     const auto 词条=存在概念_.读取词条身份范围概念保护();
     for (const auto* 范围 : {&关系,&词条}) {

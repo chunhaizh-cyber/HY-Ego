@@ -180,12 +180,8 @@ private:
         稳定编码 类型根, const 新场景状态参与绑定&);
     基础节点组追加状态 补齐词条概念挂接(稳定编码, const std::vector<稳定编码>&);
     bool 已装配概念挂接() const;
-    新_特征类* 名称特征服务() const;
-    基础节点组追加状态 发布名称方向(稳定编码 N, 稳定编码 F, std::int64_t 值,
-        基础节点组追加请求&& 参与);
     新词条挂接发布结果 发布名称挂接变化(稳定编码,
-        稳定编码 概念, const std::vector<基础封存追加片段>&, bool 删除 = false, bool 仍有同概念名称 = false,
-        const 基础字段关系* 退出方向 = nullptr);
+        稳定编码 概念, const std::vector<基础封存追加片段>&, bool 删除 = false, bool 仍有同概念名称 = false);
     新词条挂接发布结果 发布词条初值已加锁(const 新词条建立请求&,
         std::optional<稳定编码>);
     std::optional<新词条特征信息> 读取特征信息已加锁(稳定编码) const;

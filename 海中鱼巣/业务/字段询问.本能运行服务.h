@@ -14,8 +14,6 @@ class 新_世界树类; class 新_外设世界树类; class 新_方法类;
 class 新_需求类; class 新_存在类; class 新_特征类; class 新_动态类;
 class 概念_存在类; class 概念_特征类;
 class 新_语言类; class 新_自然语言世界树类;
-新本能函数本次条件结果对 执行指定需求字段询问核心(
-    const 方法参数场景&,新本能字段询问运行接口&);
 
 // 问话入列并在语言场景建立“问题”，不解释回复、不写回需求；等待答案由任务按出站来源到自然语言世界检测（ASK-READ-SCENE v0.5 §3.2）。
 class 字段询问本能运行服务 final : public 新本能字段询问运行接口,
@@ -33,20 +31,17 @@ public:
     std::optional<新字段询问登记配置> 读取登记材料() const noexcept override;
     新补问同窗副本读回 读取补问同窗副本(稳定编码 原接收消息) const override;
     新主动登记同窗读回 读取主动登记同窗(稳定编码 自我, 稳定编码 服务对象, 稳定编码 登记状态) const override;
-    新方法建立结果 登记询问学习方法() noexcept override;
+    新方法建立结果 登记通用询问方法() noexcept override;
     新方向比较读回 读取方向比较(const 新学习来源&) const override;
-    新方法建立结果 确保方法登记(const 新方法知识建立请求&) noexcept override;
-    新方法建立结果 确保需求信息询问方法登记(const 新方法知识建立请求&) noexcept override;
     新方法建立结果 确保窗口表达方法登记(const 新方法知识建立请求&) noexcept override;
     新字段表达需求发布结果 准备服务需求开放询问(const 新任务因果子需求提议&,稳定编码 自我,std::stop_token);
-    新本能函数本次条件结果对 执行询问学习(const 方法参数场景&) override;
+    新本能函数本次条件结果对 执行通用询问(const 方法参数场景&) override;
     新本能函数本次条件结果对 执行窗口表达(const 方法参数场景&) override;
     新字段询问答案读回 读取执行问题答案(稳定编码) const noexcept override;
     新字段询问答案读回 取得执行问题答案(稳定编码) noexcept override;
     std::optional<新表达结构组织结果> 组织询问含义(
         const 新正式字段询问目标&,const 新字段询问材料&) const override;
     新字段询问材料读回 读取询问材料(const 方法参数场景&) const override;
-    std::optional<新字段表达任务交接> 交付字段表达任务(const 新正式字段询问目标&) override;
     新字段询问文字结果 生成询问文字(const 新正式字段询问目标&) const override;
     新字段询问文字结果 生成已组织询问文字(
         const 新正式字段询问目标&,const 新表达结构组织结果&) const override;
@@ -60,11 +55,10 @@ public:
         const 新字段询问材料&,稳定编码,稳定编码,std::string_view) override;
 
 private:
+    新字段询问材料读回 读取字段来源(const 方法参数场景&,std::optional<新补问同窗副本读回>*) const;
     新补问同窗副本读回 读取已租用同窗副本(稳定编码 原接收消息, std::optional<稳定编码> 限定原角色) const;
     struct 实现;
     std::unique_ptr<实现> 实现_;
 };
 
-新本能函数本次条件结果对 执行询问需求信息核心(
-    const 方法参数场景&,字段询问本能运行服务&);
 } // namespace 海中鱼巣

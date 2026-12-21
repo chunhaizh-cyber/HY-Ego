@@ -226,11 +226,9 @@
     <ClInclude Include="海中鱼巣\业务\方法问题学习.服务.h" />
     <ClCompile Include="海中鱼巣\业务\方法问题学习.服务.cpp" />
     <ClCompile Include="海中鱼巣\领域\新_模拟世界类.cpp" />
-    <ClCompile Include="海中鱼巣\领域\模拟.方向询问.cpp" />
     <ClCompile Include="海中鱼巣\领域\任务结算.规则.cpp" />
     <ClInclude Include="海中鱼巣\领域\任务结算.规则.h" />
     <ClInclude Include="海中鱼巣\领域\新_模拟世界类.h" />
-    <ClInclude Include="海中鱼巣\领域\模拟.方向询问.h" />
     <ClCompile Include="海中鱼巣\线程\新_学习线程类.cpp" />
     <ClInclude Include="海中鱼巣\线程\新_学习线程类.h" />
     <ClCompile Include="海中鱼巣\启动.程序运行宿主.cpp" />

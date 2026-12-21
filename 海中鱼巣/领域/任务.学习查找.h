@@ -62,7 +62,7 @@ enum class 新学习条件判断 : std::uint8_t {
 };
 enum class 新学习配对判断 : std::uint8_t { 无配对, 结果不合, 适用性待核 };
 struct 新方向询问准备 final {
-    std::array<新方法有序参数引用,5> 参数;
+    std::array<新方法有序参数引用,3> 参数;
     稳定编码 分支;
     std::vector<稳定编码> 来源配对;
     std::optional<稳定编码> 组织来源;

@@ -1241,10 +1241,10 @@ public:
         稳定编码 接收,const 基础只读预期& 来源保护,std::stop_token 停止,稳定编码& 命中);
     新字段表达需求发布结果 建立或取得字段表达需求(const 正式表达需求&);
     新字段表达需求发布结果 建立或取得字段表达需求(const 正式表达需求&,
-        std::span<const 基础联合节点快照> 保护,const 基础只读预期& 预期);
+        std::span<const 基础联合节点快照>,const 基础只读预期&,const 新方向询问关联* =nullptr);
     std::optional<稳定编码> 读取双栏表达登记(const 新主动双栏定位&) const;
     新字段表达需求发布结果 建立或取得双栏表达需求(const 正式表达需求&, const 新主动双栏定位&,
-        std::span<const 基础联合节点快照>, const 基础只读预期&);
+        std::span<const 基础联合节点快照>,const 基础只读预期&,const 新方向询问关联* =nullptr);
     std::optional<正式表达需求> 读取正式表达需求(稳定编码) const;
     基础节点组追加状态 保存提问原含义(稳定编码 表达需求, const 新语言含义网&,
         std::span<const 基础联合节点快照> 取材保护, std::span<const 新提问单选绑定> 单选 = {});

@@ -7483,7 +7483,7 @@ auto 组织记录字段(新语言词条准入定义& v) { return std::tie(v.有�
 
 auto 组织记录字段(正式内容引用定位& v) { return std::tie(v.信息节点,v.正式内容路径); }
 auto 组织记录字段(正式表达名称方向& v) {
-    return std::tie(v.原任务,v.名称关系,v.方向特征,v.词条,v.比较概念,v.原消息,v.采用含义,
+    return std::tie(v.原任务,v.名称关系,v.词条,v.比较概念,v.原消息,v.采用含义,
         v.内部场景,v.左方,v.参照,v.比较类型,v.单位,v.方向类型);
 }
 auto 组织记录字段(正式表达服务需求内容& v) {
@@ -8158,7 +8158,9 @@ std::optional<稳定编码> 查服务需求表达(组织读取现场& 读,稳定
 新字段表达需求发布结果 发表正式表达(const 正式表达需求& 定义,
     std::span<const 基础联合节点快照> 保护,const 基础只读预期& 预期,
     const 新方向询问关联* 方向=nullptr) {
-    if (std::holds_alternative<正式表达名称方向>(定义.表达对象)!=(方向!=nullptr)) return {};
+    if (std::holds_alternative<正式表达名称方向>(定义.表达对象) && !方向) return {};
+    if (方向 && !std::holds_alternative<正式表达名称方向>(定义.表达对象)
+        && !std::holds_alternative<正式表达信息字段>(定义.表达对象)) return {};
     using S=新字段表达需求发布状态;
     if (!是字段表达需求定义(定义)) return {};
     std::optional<稳定编码> 已发表;
@@ -8250,10 +8252,10 @@ std::optional<稳定编码> 查服务需求表达(组织读取现场& 读,稳定
 } // namespace
 
 新字段表达需求发布结果 新_语言类::建立或取得字段表达需求(const 正式表达需求& 定义,
-    std::span<const 基础联合节点快照> 保护,const 基础只读预期& 预期) {
+    std::span<const 基础联合节点快照> 保护,const 基础只读预期& 预期,const 新方向询问关联* 关联) {
     const auto* f=std::get_if<正式表达信息字段>(&定义.表达对象);
     if (!f || f->角色!=正式表达字段角色::载荷栏) return {};
-    return 发表正式表达(定义,保护,预期);
+    return 发表正式表达(定义,保护,预期,关联);
 }
 
 bool 新_语言类::核名称方向表达定义(const 正式表达需求& e) noexcept {
@@ -8262,11 +8264,11 @@ bool 新_语言类::核名称方向表达定义(const 正式表达需求& e) noe
     const auto& s=e.来源关联;
     if (!x || e.表达用途!=新表达用途::疑问 || !s.触发需求节点 || !s.触发方法节点 || s.动作来源
         || e.说话者.类别!=新指称类别::存在 || e.受话者.类别!=新指称类别::存在
-        || e.说话者.节点==e.受话者.节点 || x->名称关系==x->方向特征
+        || e.说话者.节点==e.受话者.节点
         || x->词条==x->比较概念 || x->原消息==x->采用含义 || x->原任务==*s.触发需求节点)
         return false;
     for (const auto id : {*s.触发需求节点,*s.触发方法节点,e.说话者.节点,e.受话者.节点,
-            p.语言节点,p.交互窗口,p.交互作用域,x->原任务,x->名称关系,x->方向特征,x->词条,
+            p.语言节点,p.交互窗口,p.交互作用域,x->原任务,x->名称关系,x->词条,
             x->比较概念,x->原消息,x->采用含义,x->内部场景,x->左方,x->参照,x->比较类型,x->单位,x->方向类型})
         if (!有效(id)) return false;
     return true;
@@ -8284,7 +8286,7 @@ bool 新_语言类::核名称方向表达定义(const 正式表达需求& e) noe
     std::span<const 基础联合节点快照> 保护,const 基础只读预期& 预期) {
     if (!核名称方向表达定义(e) || 预期.字段集合组.empty()) return {};
     const auto& x=std::get<正式表达名称方向>(e.表达对象);
-    for (const auto id : {*e.来源关联.触发需求节点,x.原任务,x.名称关系,x.方向特征,x.采用含义,关联.执行})
+    for (const auto id : {*e.来源关联.触发需求节点,x.原任务,x.名称关系,x.采用含义,关联.执行})
         if (!std::ranges::any_of(保护,[&](const auto& n){return n.结构.节点.编码==id;})) return {};
     return 发表正式表达(e,保护,预期,&关联);
 }
@@ -8365,13 +8367,18 @@ std::optional<稳定编码> 新_语言类::读取双栏表达登记(const 新主
 }
 
 新字段表达需求发布结果 新_语言类::建立或取得双栏表达需求(const 正式表达需求& 定义,
-    const 新主动双栏定位& p,std::span<const 基础联合节点快照> 保护,const 基础只读预期& 预期) {
+    const 新主动双栏定位& p,std::span<const 基础联合节点快照> 保护,const 基础只读预期& 预期,const 新方向询问关联* 关联) {
     using S=新字段表达需求发布状态;
     if (!对应双栏定位(定义,p) || 保护.empty() || 预期.节点组.empty()) return {};
     try {
         std::lock_guard 锁(新语言互斥);
         组织读取现场 读;
         if (const auto 旧=查双栏登记(读,p)) {
+        if (关联) {
+            const auto& 组=读.读(关联->执行).结构.字段组;
+            const auto 现有=std::ranges::find(组,关联->结果字段,[](const auto& f){return f.字段节点;});
+            if (现有==组.end() || 现有->内容!=基础字段内容{*旧} || std::ranges::count_if(组,[&](const auto& 项){return 项.字段节点==关联->结果字段;})!=1) return {S::来源冲突,{}};
+        }
             if (读字段表达需求(读,*旧)!=定义 || !读.字段(*旧,组织键::答案).empty())
                 return {S::来源冲突,{}};
             return {S::已复用,旧};
@@ -8383,6 +8390,11 @@ std::optional<稳定编码> 新_语言类::读取双栏表达登记(const 新主
         写.子(记录,组织键::定义,写.写(定义));
         写.引用(记录,组织键::来源,*定义.来源关联.触发需求节点);
         写.请求.追加字段组.push_back({组键(组织键::登记根),组键(组织键::字段表达需求登记),基础组内节点引用{记录}});
+    if (关联) {
+        const auto& 组=读.读(关联->执行).结构.字段组;
+        if (std::ranges::any_of(组,[&](const auto& f){return f.字段节点==关联->结果字段;})) return {S::来源冲突,{}};
+        写.请求.追加字段组.push_back({关联->执行,关联->结果字段,基础组内节点引用{记录}});
+    }
         写.保护(读);
         写.请求.只读预期=预期;
         const auto r=全局基础数据集.原子追加节点组(写.请求);
@@ -10082,7 +10094,7 @@ bool 接收指代条目范围有效(const 接收指代条目数据& 项, const �
         if (名.信息->范围 != 读.名称.范围) return {S::前提已变化};
         const auto& 定义 = std::get<信息结构概念定义>(结构.信息->定义);
         if (定义.新增项组.size() != 1 || 定义.新增项组.front().特征类型 != 读.类型
-            || !有效(读.特征) || 读.完整保护.empty() || 结构.完整保护组.empty())
+            || 读.完整保护.empty() || 结构.完整保护组.empty())
             throw std::logic_error("direction parameter type or evidence missing");
         合并采用保护(读.完整保护, 结构.完整保护组);
         using A = 基础节点组追加状态;
@@ -10097,7 +10109,7 @@ bool 接收指代条目范围有效(const 接收指代条目数据& 项, const �
             值.状态 = 正式内容值状态::已知;
             值.值 = 正式内容准确值{*读.当前值};
         }
-        正式信息参数投影 参数{N, 范围, {{读.类型, std::move(值)}}, {}, {{读.类型, 读.特征}}};
+        正式信息参数投影 参数{N, 范围, {{读.类型, std::move(值)}}, {}, {}};
         return {S::已读取, std::move(参数), std::move(读.完整保护)};
     } catch (新语言含义采用状态 s) {
         if (s == 新语言含义采用状态::前提已变化) return {S::前提已变化};

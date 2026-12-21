@@ -31,7 +31,7 @@ namespace 海中鱼巣 {
     const auto 来源阶段 = 称名 ? q.称名含义 : q.词序;
     const auto 含义依据 = 称名 ? q.称名含义 : q.待决;
     const auto 登记=[&](新学习所求 所求,稳定编码 W,稳定编码 挂接,
-        std::uint64_t 起,std::uint64_t 止,稳定编码 方向特征={}) -> R {
+        std::uint64_t 起,std::uint64_t 止) -> R {
         if (停止.stop_requested()) return R::停止取消;
         if (起>=止 || 起<p.来源.原文起点 || 止>p.来源.原文终点)
             throw std::logic_error("occurrence outside original message");
@@ -40,8 +40,7 @@ namespace 海中鱼巣 {
         if (所求.种类==新学习缺口::名称方向) {
             来源.查验依据.push_back(所求.对象);
             来源.查验依据.push_back(所求.适用范围);
-            来源.查验依据.push_back(方向特征);
-            来源.方向=新学习方向定位{所求.对象,所求.适用范围,W,方向特征,p.语言节点};
+            来源.方向=新学习方向定位{所求.对象,所求.适用范围,W,p.语言节点};
         }
         // 工作号只用于核收，同一原词出现重交时保留相同来源。
         const 新学习提交 提交{队列.自我,队列.队列,所求,std::move(来源),{},true,队列.实例号};
@@ -62,7 +61,7 @@ namespace 海中鱼巣 {
     }
     for (const auto& 项 : 证.待定方向) {
         const auto s=登记({新学习缺口::名称方向,项.名称关系,项.方向类型,项.概念},
-            项.词条,项.挂接特征,项.起始标量,项.结束标量,项.方向特征);
+            项.词条,项.挂接特征,项.起始标量,项.结束标量);
         if (s!=R::已读取) return s;
     }
     return R::已读取;

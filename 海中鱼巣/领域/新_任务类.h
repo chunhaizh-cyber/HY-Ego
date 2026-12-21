@@ -41,6 +41,7 @@ struct 新学习激活定位;
 class 新学习激活回执;
 struct 新学习查找定位;
 struct 新学习词典依赖;
+struct 新补问同窗副本读回;
 class 新学习查找回执;
 class 新方向组织票;
 class 新_世界树类;
@@ -1971,7 +1972,7 @@ public:
         新_存在类& 存在服务,
         概念_二次特征类& 二次特征概念服务,
         概念_存在类& 存在概念服务, const 新_学习类* 学习治理 = nullptr,
-        const 概念_名称关系类* 学习名称 = nullptr) noexcept;
+        概念_名称关系类* 学习名称 = nullptr) noexcept;
 
     // 建立扁平任务集合根、类型/字段节点及任务状态特征概念。
     bool 初始化() noexcept;
@@ -2189,8 +2190,8 @@ public:
         bool 核被动结果 = false) const noexcept;
     std::optional<新任务执行信息> 获取执行实例(
         稳定编码 执行实例节点) const noexcept;
-    新字段表达需求发布结果 发布方向询问结果(新_语言类&,const 新_世界树类&,稳定编码 X,稳定编码 动作,
-        const 正式表达需求&,const 新学习查找回执&) const;
+    新字段表达需求发布结果 发布询问结果(新_语言类&,const 新_世界树类&,稳定编码 X,稳定编码 动作,
+        const 正式表达需求&,const 新学习查找回执*,const 新补问同窗副本读回&) const;
     新任务需求结果读取结果 读取执行已发布需求(
         稳定编码 任务节点, 稳定编码 执行实例节点) const noexcept;
     std::optional<新任务本能采用材料> 读取执行本能采用(稳定编码 执行实例节点) const noexcept;
@@ -2585,7 +2586,7 @@ private:
     static 新需求信息 学习需求投影(const 新学习激活读据&);
     新任务治理方法召回结果 查询任务方法候选并发布(稳定编码,const 新任务筹办排除集&,
         std::uint64_t,const 新学习查找定位*,std::shared_ptr<const 新学习查找回执>&,std::stop_token) noexcept;
-    bool 读取任务候选定义(const 新需求信息&,const 新任务筹办排除集&,新任务治理方法召回结果&) const;
+    bool 读取任务候选定义(const 新需求信息&,const 新任务筹办排除集&,新任务治理方法召回结果&,bool 学习询问=false) const;
     void 发表任务候选(const 新需求信息&,新任务治理方法召回结果&,const 新学习查找回执*,std::stop_token);
     新任务治理候选读回结果 读回任务方法候选内部(稳定编码,稳定编码,const 新学习查找回执*) const noexcept;
     新任务治理候选消费结果 消费任务方法候选内部(稳定编码,稳定编码,const 新学习查找回执*,
@@ -2725,7 +2726,7 @@ private:
     const 新_词类* 词条读取_=nullptr; // 启动前装配；线程join前owner持续存活。
     const 新学习词典依赖* 学习词典_=nullptr;
     const 新_学习类* const 学习治理_;
-    const 概念_名称关系类* const 学习名称_;
+    概念_名称关系类* const 学习名称_;
     const 新_语言类* 语言分界结果读取_ = nullptr;
     稳定编码 语言分界参数结构_{};
     新词条材料特征写入接口* 词条材料写入_ = nullptr;

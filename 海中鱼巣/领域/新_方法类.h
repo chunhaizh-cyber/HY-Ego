@@ -424,7 +424,7 @@ private:
     void 清理未绑定方法特征(const 方法虚拟存在准备&) noexcept;
     void 同步方法专属概念(const 新方法虚拟存在引用&) noexcept;
     新方法操作状态 准备新方法最终发布保护(const 新方法知识建立请求&,
-        const 方法虚拟存在准备&,基础节点组追加请求&);
+        const 方法虚拟存在准备&,基础节点组追加请求&,const std::string*);
     新方法建立结果 发布方法结构(const 新方法知识建立请求&,
         const std::string* 登记名, const 新方法信息* 替代父代 = nullptr,
         const std::vector<基础联合节点快照>* 初始必要保护 = nullptr) noexcept;

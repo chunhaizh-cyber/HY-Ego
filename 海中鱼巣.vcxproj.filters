@@ -187,9 +187,6 @@
     <ClCompile Include="海中鱼巣\领域\新_模拟世界类.cpp">
       <Filter>源文件</Filter>
     </ClCompile>
-    <ClCompile Include="海中鱼巣\领域\模拟.方向询问.cpp">
-      <Filter>源文件</Filter>
-    </ClCompile>
     <ClCompile Include="海中鱼巣\领域\任务结算.规则.cpp">
       <Filter>源文件</Filter>
     </ClCompile>
@@ -197,9 +194,6 @@
       <Filter>头文件</Filter>
     </ClInclude>
     <ClInclude Include="海中鱼巣\领域\新_模拟世界类.h">
-      <Filter>头文件</Filter>
-    </ClInclude>
-    <ClInclude Include="海中鱼巣\领域\模拟.方向询问.h">
       <Filter>头文件</Filter>
     </ClInclude>
     <ClCompile Include="海中鱼巣\线程\新_学习线程类.cpp">

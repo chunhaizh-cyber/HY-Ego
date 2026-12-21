@@ -648,47 +648,25 @@ bool 字段询问本能运行服务::实现::仍获告知授权(const 新服务�
     return 发布;
 }
 
-新方法建立结果 字段询问本能运行服务::登记询问学习方法() noexcept try {
+新方法建立结果 字段询问本能运行服务::登记通用询问方法() noexcept try {
     using S = 新方法操作状态;
     auto& s = *实现_;
     实现::租约 租(s, true);
     if (!租.已取得) return {S::尚未初始化, {}};
-    const auto 范围 = s.存在概念.读取方向名称参数概念保护();
-    const auto 槽 = s.特征概念.读取先天特征类型槽(先天特征类型槽::名称对应方向);
-    if (槽.状态 == 特征概念规则状态::资源失败) return {S::资源失败, {}};
-    if (范围.状态 == 正式结构操作状态::前提已变化 || 槽.状态 == 特征概念规则状态::前提已变化)
-        return {S::定义前提已变化, {}};
-    if (范围.状态 != 正式结构操作状态::已读取 || !范围.信息
-        || 槽.状态 != 特征概念规则状态::已完成 || !槽.类型根) return {S::参数规格不合法, {}};
-    const auto 声明 = 新_本能函数集::询问学习声明(范围.信息->节点, *槽.类型根, *s.配置);
-    const auto 登记 = s.方法.确保本能方法登记(std::string(新本能函数登记名_询问学习), 声明);
+    const auto 声明 = 新_本能函数集::通用询问声明(*s.配置);
+    const auto 登记 = s.方法.确保本能方法登记(std::string(新本能函数登记名_通用询问), 声明);
     if (!登记.方法节点) return 登记;
     const auto 原 = s.方法.获取方法(*登记.方法节点);
-    要求(原 && 原->节点 == *登记.方法节点 && 新_本能函数集::核同询问学习声明(*原, 声明),
+    要求(原 && 原->节点 == *登记.方法节点 && 新_本能函数集::核同通用询问声明(*原, 声明),
         "name direction method declaration did not round trip");
     return 登记;
 } catch (const std::bad_alloc&) { return {新方法操作状态::资源失败, {}}; }
 catch (const std::exception& e) {
-    工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"询问学习登记", L"方向方法声明或读回失败。", e.what());
+    工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"通用询问登记", L"方向方法声明或读回失败。", e.what());
 } catch (...) {
-    工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"询问学习登记", L"方向方法登记异常。");
+    工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"通用询问登记", L"方向方法登记异常。");
 }
 
-新方法建立结果 字段询问本能运行服务::确保方法登记(const 新方法知识建立请求& q) noexcept {
-    try {
-        auto& s=*实现_;实现::租约 lease(s);
-        // 先天被动结果配对已撤回（2026-11-10用户裁决 5380 v1.4）：只登记方法头、规格与必要条件，结果从实际运行学得。
-        要求(q.条件结果组.empty(),"field question registration must not preset condition-result pairs");
-        return s.方法.确保本能方法登记(std::string(新本能函数登记名_询问指定需求字段),q);
-    } catch (...) { 工程异常终止(HY_EGO_WIDEN(__FILE__),__LINE__,L"字段询问登记",L"字段询问方法登记错误。"); }
-}
-新方法建立结果 字段询问本能运行服务::确保需求信息询问方法登记(const 新方法知识建立请求& q) noexcept {
-    try {
-        auto& s=*实现_;实现::租约 lease(s);
-        要求(q.条件结果组.empty(),"demand-info ask registration must not preset condition-result pairs");
-        return s.方法.确保本能方法登记(std::string(新本能函数登记名_询问需求信息),q);
-    } catch (...) { 工程异常终止(HY_EGO_WIDEN(__FILE__),__LINE__,L"需求信息询问登记",L"需求信息询问方法登记错误。"); }
-}
 新方法建立结果 字段询问本能运行服务::确保窗口表达方法登记(
     const 新方法知识建立请求& 声明) noexcept {
     try {
@@ -701,7 +679,7 @@ catch (const std::exception& e) {
     }
 }
 
-新本能函数本次条件结果对 字段询问本能运行服务::执行询问学习(const 方法参数场景& 场景) {
+新本能函数本次条件结果对 字段询问本能运行服务::执行通用询问(const 方法参数场景& 场景) {
     using G=新_本能函数管理类;
     using S=新本能函数执行状态;
     auto& s=*实现_;
@@ -710,17 +688,69 @@ catch (const std::exception& e) {
     if (!lease.已取得 || !s.表达任务所有者) { r.结果.状态=S::依赖未装配; return r; }
     const auto X=G::读取本次执行实例(场景);
     const auto* q=X ? G::读取方向询问请求(场景,*X) : nullptr;
-    if (!q || !q->方向工作 || !q->完整() || q->方法节点!=场景.方法节点()
+    if (!X || 场景.全部角色绑定().size()!=3 || !场景.查询参数(1) || !场景.查询参数(2) || !场景.查询参数(3)) return r;
+    if (!q || !q->完整() || q->方法节点!=场景.方法节点()
         || q->参数绑定组!=场景.全部角色绑定() || q->本能采用->执行分支节点!=场景.执行分支节点()
         || 已请求停止()) return r;
-    const auto& 原=*q->方向工作;
-    const auto& e=*q->方向询问定义;
-    const auto& w=原.条件->比较->同窗;
     const auto& 任务=*s.表达任务所有者;
     const auto x=任务.获取执行实例(*X);
     if (!x || x->任务节点!=q->任务节点 || x->方法节点!=q->方法节点 || x->本能采用!=q->本能采用
         || x->状态!=新任务执行状态::执行中 || x->普通动作节点 || x->结果获取方案!=q->结果获取方案
-        || e.来源关联.触发需求节点!=x->执行服务需求 || !s.语言owner.读取学习询问(e).可发问()) return r;
+        || x->执行服务需求!=场景.查询参数(1)->信息节点 || x->方向询问结果节点) return r;
+
+    正式表达需求 e;
+    std::optional<新补问同窗副本读回> 来源;
+    if (q->方向工作) {
+        e=*q->方向询问定义;
+        来源=q->方向工作->条件->比较->同窗;
+        if (!s.语言owner.读取学习询问(e).可发问()) return r;
+    } else {
+        const auto material=读取字段来源(场景,&来源);
+        if (material.状态!=新字段询问材料状态::已取得) {
+            const auto& read=material;
+                    新本能字段询问返回材料 v;
+                    if (read.材料) { v.正式定位=read.材料->定位; v.已读取字段=read.材料->字段内容; }
+                    switch (read.状态) {
+                    case 新字段询问材料状态::字段已有值:v.原因=新本能字段询问原因::字段已有值;break;
+                    case 新字段询问材料状态::字段不适用:v.原因=新本能字段询问原因::字段不适用;break;
+                    case 新字段询问材料状态::前提已变化:v.原因=新本能字段询问原因::前提已变化;break;
+                    case 新字段询问材料状态::问题已有答案:v.原因=新本能字段询问原因::问题已有答案;
+                        if (read.材料) v.问题节点=read.材料->已答问题;
+                        break;
+                    default:v.原因=新本能字段询问原因::定位未支持;break;
+                    }
+                    r.结果.字段询问=std::move(v);
+                    // 目标判定（5380 §2.4、§3.6）：D该字段已有值或不适用、或自然语言世界中该问题已有答案 → 零动作返回
+                    // 目标已满足，不报“已取得”。只在动作前到达（动作后的中断只以前提已变化发布）。
+                    if (read.状态==新字段询问材料状态::字段已有值 || read.状态==新字段询问材料状态::字段不适用
+                        || read.状态==新字段询问材料状态::问题已有答案) {
+                        要求(r.结果.动作阶段==新本能函数动作阶段::未进入动作,"field question goal judgment after action");
+                        r.结果.状态=新本能函数执行状态::目标已满足;
+                        r.结果.结果取得状态=新本能函数结果取得状态::未取得;
+                    }
+            return r;
+        }
+        if (!material.材料 || !来源) return r;
+        const auto& m=*material.材料;
+            auto target=m.表达上下文;
+            target.被询内容=m.定位;
+        target.说话者=m.自我; target.受询者=m.交互者;
+            target.交互窗口=m.窗口; target.交互作用域=m.外设场景;
+            target.触发需求=场景.查询参数(1)->信息节点;
+            target.触发方法=场景.方法节点();
+        target.调用来源=*X;
+        e=从字段询问目标形成表达需求(target);
+        e.来源关联.动作来源.reset();
+        const auto 栏=m.定位.正式内容路径.front();
+        if (target.目标栏问题) {
+            if (任务.读取主动双栏交付(x->任务节点,*X).状态!=新主动双栏交付状态::可首次发表) return r;
+        } else if (栏!=s.配置->需求目标形式类型 && 栏!=s.配置->需求目标值域类型
+            && 栏!=s.配置->需求目标方向类型) return r;
+    }
+    const auto& w=*来源;
+    if (场景.查询参数(1)->信息节点!=e.来源关联.触发需求节点 || 场景.查询参数(2)->信息节点!=w.自我
+        || 场景.查询参数(3)->信息节点!=w.本窗对端 || w.自我!=e.说话者.节点 || w.本窗对端!=e.受话者.节点
+        || !w.关注版本 || !有效(w.直接父)) return r;
 
     新本能函数本次条件 实参;
     实参.执行分支节点=场景.执行分支节点();
@@ -728,16 +758,7 @@ catch (const std::exception& e) {
         auto& p=实参.参数角色组.emplace_back();
         p.有序引用=b.有序引用;
         p.世界场景节点=b.世界场景节点;
-        if (b.有序引用->信息类型!=新方法参数信息类型::特征) continue;
-        const auto f=s.特征.获取特征(b.有序引用->信息节点);
-        if (!f) return r;
-        if (b.有序引用->序号==2) {
-            if (f->当前值) return r;
-        } else {
-            const auto* 号=f->当前值 ? std::get_if<std::int64_t>(&*f->当前值) : nullptr;
-            if (!号 || *号<=0 || static_cast<std::uint64_t>(*号)!=w.外设场景.值) return r;
-        }
-        p.实际特征组.push_back({f->节点,f->当前值});
+        if (!b.有序引用 || b.有序引用->信息类型!=新方法参数信息类型::存在) return r;
     }
     // 先记录本次询问动作。另一个表达任务才会操作输出队列。
     std::optional<稳定编码> 动作;
@@ -745,33 +766,44 @@ catch (const std::exception& e) {
         [&](const 新临时交互场景信息& 当前) {
             if (当前.场景!=w.临时场景 || 当前.父场景!=w.直接父 || 当前.窗口副本!=w.窗口副本
                 || w.关注版本->load()!=w.读到版本 || G::本次停止已请求()
-                || !s.语言owner.读取学习询问(e).可发问()) return;
+            || (q->方向工作 && !s.语言owner.读取学习询问(e).可发问())) return;
             const auto 时=UTC时钟适配器{}.读取当前UTC时间证据_v1({});
-            要求(时.成功(),"direction inquiry UTC unavailable");
+            要求(时.成功(),"inquiry UTC unavailable");
             G::标记本次动作入口(场景);
-            const auto 建=s.世界.建立动作动态(w.直接父,{w.自我,q->方法节点,*X,w.窗口副本,{},
+            const auto 建=s.世界.建立动作动态(w.直接父,{w.自我,q->方法节点,*X,w.本窗对端,{},
                 {新状态时间语义::实例绝对UTC,时.证据->UTC纳秒}});
-            要求(建.成功() && 建.动作建立结果 && 建.动作建立结果->动态节点,"direction inquiry action failed");
+            要求(建.成功() && 建.动作建立结果 && 建.动作建立结果->动态节点,"inquiry action failed");
             动作=建.动作建立结果->动态节点;
         });
     if (!动作) return r;
     const auto 查=s.动态.按来源查询动作(*X);
     要求(查.状态==新动态操作状态::已完成 && 查.动作 && 查.动作->节点==动作,
-        "direction inquiry action source mismatch");
+        "inquiry action source mismatch");
     const auto 绑定=s.表达任务所有者->记录本能动作身份(q->任务节点,*X,*动作,s.动态);
     using O=新任务操作状态;
-    要求(绑定==O::已修改 || 绑定==O::精确重复,"direction inquiry action binding failed");
+    要求(绑定==O::已修改 || 绑定==O::精确重复,"inquiry action binding failed");
     r.条件=std::move(实参);
     r.结果.动作动态节点=动作;
-    const auto 交付=任务.发布方向询问结果(s.语言owner,s.世界,*X,*动作,e,原);
+    const auto 交付=[&]() -> 新字段表达需求发布结果 {
+        if (q->方向工作) return 任务.发布询问结果(s.语言owner,s.世界,*X,*动作,e,q->方向工作.get(),w);
+        std::optional<新补问同窗副本读回> 后;
+        const auto 复核=读取字段来源(场景,&后);
+        if (复核.状态!=新字段询问材料状态::已取得 || !复核.材料 || !后
+            || 后->自我!=w.自我 || 后->本窗对端!=w.本窗对端 || 后->临时场景!=w.临时场景
+            || 后->关注版本!=w.关注版本 || 后->读到版本!=w.读到版本
+            || 后->外部窗口!=w.外部窗口 || 后->外设场景!=w.外设场景 || 后->直接父!=w.直接父
+            || 复核.材料->定位!=std::get<正式表达信息字段>(e.表达对象).定位)
+            return {新字段表达需求发布状态::前提已变化,{}};
+        return 任务.发布询问结果(s.语言owner,s.世界,*X,*动作,e,nullptr,*后);
+    }();
     using P=新字段表达需求发布状态;
     if (交付.状态==P::已建立 || 交付.状态==P::已复用) {
-        要求(交付.表达需求.has_value(),"direction inquiry result absent");
+        要求(交付.表达需求.has_value(),"inquiry result absent");
         r.结果.状态=S::已按合同返回;
         r.结果.动作阶段=新本能函数动作阶段::已按函数合同返回;
         r.结果.结果取得状态=新本能函数结果取得状态::已取得;
     } else {
-        要求(交付.状态==P::前提已变化 || 交付.状态==P::资源失败,"direction inquiry source conflict");
+        要求(交付.状态==P::前提已变化 || 交付.状态==P::资源失败,"inquiry source conflict");
         r.结果.状态=S::动作结果未知;
         r.结果.动作阶段=新本能函数动作阶段::结果未知;
         r.结果.结果取得状态=新本能函数结果取得状态::待取得;
@@ -1051,10 +1083,10 @@ std::optional<新本能函数本次条件结果对> 字段询问本能运行服�
         auto 输出=s.外设.读取表达输出(E);
         if (!输出) {
             if (方向) {
-                // 保存原问会改变 E 的入向或自有字段。只重核成文时证明未知的原 F，
-                // 防止在保存与交付之间已确认方向，或已取得回答但尚未写 F。
+                // 保存原问会改变 E 的入向或自有字段。只重核成文时仍待定的原名称关系，
+                // 防止在保存与交付之间已确认方向，或已取得回答但尚未确认命名范围。
                 const auto f=std::ranges::find_if(文.完整保护,[&](const auto& n){
-                    return n.结构.节点.编码==方向->方向特征;
+                    return n.结构.节点.编码==方向->名称关系;
                 });
                 要求(f!=文.完整保护.end(),"direction question lacks unknown field evidence");
                 if (s.语言owner.读取名称方向回答(E)) return 结果;
@@ -1218,6 +1250,9 @@ namespace {
     } catch (...) { 工程异常终止(HY_EGO_WIDEN(__FILE__),__LINE__,L"取得执行问题答案",L"问题答案登记工程错误。"); }
 }
 新字段询问材料读回 字段询问本能运行服务::读取询问材料(const 方法参数场景& scene) const {
+    return 读取字段来源(scene,nullptr);
+}
+新字段询问材料读回 字段询问本能运行服务::读取字段来源(const 方法参数场景& scene, std::optional<新补问同窗副本读回>* 来源) const {
     auto& s=*实现_;实现::租约 lease(s);
     using F = 正式信息参数读取状态;
     using P = 基础节点组追加状态;
@@ -1232,8 +1267,8 @@ namespace {
         要求(状态 == P::已完成 || 状态 == P::预期不符, "field question execution evidence unreadable");
         return 状态 == P::已完成;
     };
-    const auto 对应=[&](稳定编码 外设场景,稳定编码 副本)->std::optional<std::pair<稳定编码,稳定编码>> {
-        auto Q = scene.读取正式信息参数保护(1);
+    const auto 核原来源=[&]()->bool {
+        auto Q=s.需求.读取正式信息参数保护(scene.查询参数(1)->信息节点,s.配置->补问需求概念);
         if (Q.状态 == F::资源失败) throw std::bad_alloc{};
         if (Q.状态 == F::前提已变化 || Q.状态 == F::信息不存在) return {};
         要求(Q.状态 == F::已读取 && Q.信息 && !Q.完整保护组.empty()
@@ -1242,12 +1277,7 @@ namespace {
             && Q.信息->引用概念语义 && Q.信息->引用概念语义->引用内容定位,
             "field question execution locator unreadable");
         const auto& 定位 = *Q.信息->引用概念语义->引用内容定位;
-        const bool 目标栏 = 定位.正式内容路径.size() == 1
-            && (定位.正式内容路径.front() == s.配置->需求目标存在类型
-                || 定位.正式内容路径.front() == s.配置->需求目标特征类型);
-        const bool 单选栏=定位.正式内容路径.size()==1 && (定位.正式内容路径.front()==s.配置->需求目标形式类型
-            || 定位.正式内容路径.front()==s.配置->需求目标方向类型);
-        if (目标栏 || 单选栏) {
+        {
             原需求 = s.需求.读取需求治理信息(定位.信息节点);
             if (!原需求) return {};
             if (原需求->执行域 == 新需求执行域::被认知 && !原需求->首次接收认知来源
@@ -1292,38 +1322,16 @@ namespace {
             要求(同窗.状态 != 新补问同窗副本状态::未装配, "field question window reader unavailable");
             if (同窗.状态 != 新补问同窗副本状态::已读取) return {};
             const auto& 实参 = scene.全部角色绑定();
-            if (同窗.外设场景 != 外设场景 || 同窗.窗口副本 != 副本
-                || 同窗.自我 != scene.查询参数(2)->信息节点
-                || 同窗.标识特征 != scene.查询参数(4)->信息节点
-                || 实参[1].世界场景节点 != 同窗.直接父
-                || 实参[2].世界场景节点 != 同窗.临时场景
-                || 实参[3].世界场景节点 != 同窗.临时场景) return {};
+            if (同窗.自我!=scene.查询参数(2)->信息节点 || 同窗.本窗对端!=scene.查询参数(3)->信息节点
+                || 实参[1].世界场景节点!=同窗.直接父 || 实参[2].世界场景节点!=同窗.临时场景) return false;
             原定位 = 定位;
             原补问保护 = std::move(Q.完整保护组);
             同窗材料 = std::move(同窗);
-            return std::pair{同窗材料->外部窗口, 同窗材料->输出队列};
+            return true;
         }
-        const auto 现实=s.世界.查找现实交互场景(外设场景,s.配置->外设场景标识类型);
-        if (现实.状态!=新场景操作状态::无变化 || 现实.存在节点!=std::optional{副本}) { 字段询问运行核对行=__LINE__; return std::nullopt; }
-        const auto 外设=s.外设.按场景读取交互场景(外设场景);
-        if (!外设 || !外设->来源.定位.输出队列特征) { 字段询问运行核对行=__LINE__; return std::nullopt; }
-        return std::pair{外设->来源.定位.窗口节点,*外设->来源.定位.输出队列特征};
+        return false;
     };
     字段询问运行核对行=0;
-    // §6.6：受话者＝自我当前交互者，直接读取自我的交互者特征当前值（不经参数窄读）。
-    const auto 当前交互者=[&](稳定编码 自我)->std::optional<稳定编码> {
-        const auto E=s.存在.获取存在(自我);
-        if (!E) return std::nullopt;
-        for (const auto f:E->特征节点组) {
-            const auto F=s.特征.获取特征(f);
-            if (!F) return std::nullopt;
-            if (s.特征概念.比较单特征概念(F->特征概念节点,F->特征概念节点).特征类型根!=std::optional{s.配置->交互者特征类型}) continue;
-            if (!F->当前值) return std::nullopt;
-            const auto* v=std::get_if<稳定编码>(&*F->当前值);
-            return v ? std::optional{*v} : std::nullopt;
-        }
-        return std::nullopt;
-    };
     新字段询问材料读回 out;
     // 主动双栏首问和方向问首次 Q 保护失效时丢弃整批，只允许同次执行完整重取一次。
     struct 主动重读定位 final {
@@ -1333,9 +1341,12 @@ namespace {
     };
     std::optional<主动重读定位> 重读;
     for (unsigned 次=0;次<2;++次) {
-        out=读取通用询问材料(scene,*s.配置,s.需求,对应,当前交互者);
+        if (!核原来源() || !同窗材料) return {M::前提已变化,{}};
+        out=读取通用询问材料(scene,*s.配置,s.需求);
         if (!out.材料) return out;
-        const auto& m=*out.材料;
+        auto& m=*out.材料;
+        m.窗口=m.表达上下文.交互窗口=同窗材料->外部窗口;
+        m.外设场景=m.表达上下文.交互作用域=同窗材料->外设场景;
         if (重读 && (已请求停止() || !主动来源 || !同窗材料
             || 新_本能函数管理类::读取本次执行实例(scene)!=重读->执行
             || 主动来源->补问任务!=重读->任务 || 主动来源->补问需求!=重读->补问
@@ -1386,12 +1397,6 @@ namespace {
         break;
     }
     auto& m=*out.材料;
-    const auto w=s.外设.读取对话框来源(m.窗口);
-    const auto f=s.特征.获取特征(m.输出特征);
-    const auto e=s.存在.获取存在(m.窗口);
-    if (!w || w->定位.场景节点!=m.外设场景 || w->定位.输出队列特征!=m.输出特征
-        || !f || !e || std::count(e->特征节点组.begin(),e->特征节点组.end(),m.输出特征)!=1)
-        { 字段询问运行核对行=__LINE__; return {新字段询问材料状态::前提已变化,{}}; }
     // 条件“自然语言世界中该问题尚无答案”（5380 §3.6，初始必要条件；现有条件项无法表达语言世界事实，
     // 按运行时复核）：同一被认知需求、主体与被问栏的问题已有答案（已登记或按结构比对可找到）→ 目标已满足，不问。
     if (out.状态==新字段询问材料状态::已取得) {
@@ -1430,96 +1435,8 @@ namespace {
             }
         }
     }
+    if (来源) *来源=std::move(同窗材料);
     return out;
-}
-std::optional<新字段表达任务交接> 字段询问本能运行服务::交付字段表达任务(
-    const 新正式字段询问目标& 目标) {
-    auto& s=*实现_;
-    实现::租约 lease(s);
-    if (目标.被询内容.正式内容路径.size()!=1) return {};
-    const auto 栏=目标.被询内容.正式内容路径.front();
-    const bool 双栏=目标.目标栏问题 && (栏==s.配置->需求目标存在类型 || 栏==s.配置->需求目标特征类型);
-    if (!双栏 && (目标.目标栏问题 || (栏!=s.配置->需求目标形式类型
-        && 栏!=s.配置->需求目标值域类型 && 栏!=s.配置->需求目标方向类型)))
-        return {};
-    if (!s.表达任务所有者 || !目标.调用来源) return 新字段表达任务交接{};
-    auto 请求=从字段询问目标形成表达需求(目标);
-    // 补问本能未开始输出动作；其临时执行只在同次交接回执中核对。
-    请求.来源关联.动作来源.reset();
-    新字段表达需求发布结果 需求;
-    bool 主动单选=false;
-    std::optional<新需求治理信息> 原;
-    if (双栏 || 栏==s.配置->需求目标形式类型 || 栏==s.配置->需求目标方向类型) {
-        原=s.需求.读取需求治理信息(目标.被询内容.信息节点);
-        if (!原) return 新字段表达任务交接{};
-        const bool 主动=原->执行域==新需求执行域::被认知 && !原->首次接收认知来源
-            && !原->行动请求来源 && !原->场景后答首次来源 && !原->现代场景后答首次来源;
-        if (双栏 && !主动) return {};
-        主动单选=!双栏 && 主动;
-    }
-    if (双栏) {
-        const auto& D=原;
-        if (已请求停止()) return 新字段表达任务交接{};
-        const auto x=s.表达任务所有者->获取执行实例(*目标.调用来源);
-        if (!x || x->方法节点!=目标.触发方法 || x->执行服务需求!=目标.触发需求) return 新字段表达任务交接{};
-        const auto r=s.表达任务所有者->读取主动双栏交付(x->任务节点,目标.调用来源);
-        if (r.状态!=新主动双栏交付状态::可首次发表 || !r.同窗 || !r.同窗->来源)
-            return 新字段表达任务交接{};
-        const auto& w=r.同窗->来源->同窗;
-        if (r.同窗->补问需求!=目标.触发需求 || r.同窗->字段!=栏 || r.定位.被问需求!=D->节点
-            || r.定位.需求主体!=目标.问题主体 || 目标.语言节点!=s.配置->语言节点
-            || 目标.需求范围概念!=s.配置->需求根概念 || w.自我!=目标.说话者 || w.本窗对端!=目标.受询者
-            || w.外部窗口!=目标.交互窗口 || w.外设场景!=目标.交互作用域) return 新字段表达任务交接{};
-        const bool 同窗=s.世界.以同窗关注执行(w.外设场景,w.外部窗口,w.自我,w.本窗对端,
-            [&](const 新临时交互场景信息& 当前) {
-                if (当前.场景!=w.临时场景 || 当前.父场景!=w.直接父 || 当前.窗口副本!=w.窗口副本
-                    || !w.关注版本 || w.关注版本->load(std::memory_order_acquire)!=w.读到版本 || 已请求停止()) return;
-                需求=s.语言owner.建立或取得双栏表达需求(请求,r.定位,r.完整保护,r.只读保护);
-            });
-        if (!同窗) return 新字段表达任务交接{};
-    } else if (主动单选) {
-        if (!目标.触发需求 || !目标.触发方法 || 已请求停止()) return 新字段表达任务交接{};
-        const auto x=s.表达任务所有者->获取执行实例(*目标.调用来源);
-        if (!x || x->方法节点!=目标.触发方法 || x->执行服务需求!=目标.触发需求)
-            return 新字段表达任务交接{};
-        基础只读预期 预期;
-        const auto r=s.表达任务所有者->读取主动目标栏同窗(x->任务节点,*目标.调用来源,预期);
-        if (r.状态!=新主动目标栏取材状态::已读取 || !r.来源 || r.完整保护.empty()
-            || r.补问任务!=x->任务节点 || r.补问需求!=目标.触发需求 || r.字段!=栏
-            || r.被问需求!=原->节点 || r.服务对象!=原->需求主体存在节点
-            || !原->已知目标 || 原->已知目标->目标存在节点!=目标.问题主体
-            || 原!=s.需求.读取需求治理信息(r.被问需求)
-            || 目标.语言节点!=s.配置->语言节点 || 目标.需求范围概念!=s.配置->需求根概念)
-            return 新字段表达任务交接{};
-        const auto& w=r.来源->同窗;
-        if (w.自我!=目标.说话者 || w.本窗对端!=目标.受询者
-            || w.外部窗口!=目标.交互窗口 || w.外设场景!=目标.交互作用域) return 新字段表达任务交接{};
-        const bool 同窗=s.世界.以同窗关注执行(w.外设场景,w.外部窗口,w.自我,w.本窗对端,
-            [&](const 新临时交互场景信息& 当前) {
-                if (当前.场景!=w.临时场景 || 当前.父场景!=w.直接父 || 当前.窗口副本!=w.窗口副本
-                    || !w.关注版本 || w.关注版本->load(std::memory_order_acquire)!=w.读到版本 || 已请求停止()) return;
-                需求=s.语言owner.建立或取得字段表达需求(请求,r.完整保护,预期);
-            });
-        if (!同窗) return 新字段表达任务交接{};
-    } else if (!s.世界.以同窗关注执行(目标.交互作用域,目标.交互窗口,目标.说话者,目标.受询者,
-        [&](const 新临时交互场景信息&) { 需求=s.语言owner.建立或取得字段表达需求(请求); }))
-        return 新字段表达任务交接{};
-    using D=新字段表达需求发布状态;
-    if (需求.状态==D::资源失败) throw std::bad_alloc{};
-    if ((需求.状态!=D::已建立 && 需求.状态!=D::已复用) || !需求.表达需求)
-        return 新字段表达任务交接{};
-    if ((双栏 || 主动单选) && 已请求停止()) return 新字段表达任务交接{};
-    const auto 任务=s.表达任务所有者->建立或取得表达任务(*需求.表达需求);
-    using T=新任务操作状态;
-    if (任务.状态==T::资源失败) throw std::bad_alloc{};
-    if ((任务.状态!=T::已建立 && 任务.状态!=T::已复用) || !任务.任务节点)
-        return 新字段表达任务交接{};
-    if (双栏 || 主动单选) {
-        const auto 复读=s.表达任务所有者->获取任务(*任务.任务节点);
-        要求(复读 && 复读->表达需求节点==需求.表达需求 && s.表达任务所有者->查询表达需求任务(*需求.表达需求)==任务.任务节点
-            && s.语言owner.读取正式表达需求(*需求.表达需求)==请求,"active question task handoff mismatch");
-    }
-    return 新字段表达任务交接{*需求.表达需求,*任务.任务节点};
 }
 
 std::optional<新表达结构组织结果> 字段询问本能运行服务::组织询问含义(
@@ -1784,306 +1701,6 @@ std::optional<新字段询问入列读回> 字段询问本能运行服务::提�
     要求(r.消息 && r.消息->关联问题==问题 && r.入列状态 && r.入列动态,
         "field question queue publication incomplete");
     return 新字段询问入列读回{r.消息->消息节点,*r.入列状态,*r.入列动态,r.消息->来源.来源序号};
-}
-新本能函数本次条件结果对 执行指定需求字段询问核心(
-    const 方法参数场景& 场景,新本能字段询问运行接口& 操作) {
-    新本能函数本次条件结果对 r;
-    // 实际使用的执行分支即参数场景所带分支（任务核对冻结采用分支）。
-    r.条件.执行分支节点=场景.执行分支节点();
-    auto* p=&操作;
-    const auto capture=[&] {
-        r.条件.参数角色组.clear();
-        for (const auto& b:场景.全部角色绑定()) {
-            新本能函数条件角色材料 c;c.有序引用=b.有序引用;c.世界场景节点=b.世界场景节点;
-            if (b.有序引用 && b.有序引用->序号==4) {
-                const auto feature=场景.读取绑定特征(b.有序引用->信息节点);
-                if (!feature) throw std::logic_error("output feature disappeared before action");
-                c.实际特征组.push_back({feature->节点,feature->当前值});
-            }
-            r.条件.参数角色组.push_back(std::move(c));
-        }
-    };
-        const auto material=p->读取询问材料(场景);
-        if (场景.用途()!=新方法参数场景用途::模拟)
-            (void)记录运行日志(L"字段询问",L"读取询问材料",L"材料状态="+std::to_wstring(static_cast<int>(material.状态))
-                +L" 通用读取行="+std::to_wstring(字段询问材料诊断行)+L" 运行核对行="+std::to_wstring(字段询问运行核对行)
-                );
-        if (material.材料) capture();
-        auto publishRead=[&](const 新字段询问材料读回& read) {
-            新本能字段询问返回材料 v;
-            if (read.材料) { v.正式定位=read.材料->定位; v.已读取字段=read.材料->字段内容; }
-            switch (read.状态) {
-            case 新字段询问材料状态::字段已有值:v.原因=新本能字段询问原因::字段已有值;break;
-            case 新字段询问材料状态::字段不适用:v.原因=新本能字段询问原因::字段不适用;break;
-            case 新字段询问材料状态::前提已变化:v.原因=新本能字段询问原因::前提已变化;break;
-            case 新字段询问材料状态::问题已有答案:v.原因=新本能字段询问原因::问题已有答案;
-                if (read.材料) v.问题节点=read.材料->已答问题;
-                break;
-            default:v.原因=新本能字段询问原因::定位未支持;break;
-            }
-            r.结果.字段询问=std::move(v);
-            // 目标判定（5380 §2.4、§3.6）：D该字段已有值或不适用、或自然语言世界中该问题已有答案 → 零动作返回
-            // 目标已满足，不报“已取得”。只在动作前到达（动作后的中断只以前提已变化发布）。
-            if (read.状态==新字段询问材料状态::字段已有值 || read.状态==新字段询问材料状态::字段不适用
-                || read.状态==新字段询问材料状态::问题已有答案) {
-                要求(r.结果.动作阶段==新本能函数动作阶段::未进入动作,"field question goal judgment after action");
-                r.结果.状态=新本能函数执行状态::目标已满足;
-                r.结果.结果取得状态=新本能函数结果取得状态::未取得;
-            }
-        };
-        if (material.状态!=新字段询问材料状态::已取得) { publishRead(material); return r; }
-        if (!material.材料) throw std::logic_error("field question material missing");
-        const auto& m=*material.材料;
-        // 最简表达需求只在本次调用内部派生，不新增正式D或任务。
-        auto target=m.表达上下文;
-        target.被询内容=m.定位;
-        target.说话者=m.自我; target.受询者=m.交互者; // §6.6：受话者取自我当前交互者
-        target.交互窗口=m.窗口; target.交互作用域=m.外设场景;
-        target.触发需求=场景.查询参数(1)->信息节点;
-        target.触发方法=场景.方法节点();
-        target.调用来源=新_本能函数管理类::读取本次执行实例(场景);
-        if(!target.调用来源)target.调用来源=新_本能函数管理类::读取本次直接调用(场景);
-        if (场景.用途()==新方法参数场景用途::执行 && !p->已请求停止()) {
-            if (auto 交接=p->交付字段表达任务(target)) {
-                新本能字段询问返回材料 v;
-                v.正式定位=m.定位;
-                v.已读取字段=m.字段内容;
-                v.触发需求=target.触发需求;
-                v.触发方法=target.触发方法;
-                v.调用来源=target.调用来源;
-                if (有效(交接->表达需求) && 有效(交接->表达任务)) {
-                    v.表达任务交接=std::move(交接);
-                    v.原因=新本能字段询问原因::已交表达任务;
-                    r.结果.状态=新本能函数执行状态::条件未具备;
-                } else {
-                    v.原因=新本能字段询问原因::表达任务未就绪;
-                }
-                r.结果.字段询问=std::move(v);
-                return r;
-            }
-        }
-        auto 含义=p->组织询问含义(target,m);
-        if (含义 && 含义->状态!=新表达结构组织状态::已组织) {
-            新本能字段询问返回材料 v;
-            v.正式定位=m.定位;
-            v.已读取字段=m.字段内容;
-            switch(含义->状态) {
-            case 新表达结构组织状态::前提已变化:v.原因=新本能字段询问原因::前提已变化;break;
-            case 新表达结构组织状态::缺组织知识:v.原因=新本能字段询问原因::缺语言知识;break;
-            case 新表达结构组织状态::多规则待选:v.原因=新本能字段询问原因::多义;break;
-            default:v.原因=新本能字段询问原因::定位未支持;break;
-            }
-            v.含义组织=std::move(含义);
-            v.触发需求=target.触发需求;
-            v.触发方法=target.触发方法;
-            v.调用来源=target.调用来源;
-            r.结果.状态=新本能函数执行状态::条件未具备;
-            r.结果.字段询问=std::move(v);
-            return r;
-        }
-        const auto text = 含义 ? p->生成已组织询问文字(target,*含义) : p->生成询问文字(target);
-        if (场景.用途()!=新方法参数场景用途::模拟)
-            (void)记录运行日志(L"字段询问",L"生成询问文字",L"文字状态="+std::to_wstring(static_cast<int>(text.状态)));
-        // 候选问句允许独立回读，所求范围未决时不能进入旧留档或输出动作。
-        if (text.状态!=新字段询问文字状态::已生成且唯一回读 || (含义 && 含义->采用范围未决)) {
-            新本能字段询问返回材料 v; v.正式定位=m.定位;v.已读取字段=m.字段内容;
-            switch (text.状态) {
-            case 新字段询问文字状态::缺知识:v.原因=新本能字段询问原因::缺语言知识;break;
-            case 新字段询问文字状态::缺名称:v.原因=新本能字段询问原因::缺名称;break;
-            case 新字段询问文字状态::缺指称:v.原因=新本能字段询问原因::缺指称;break;
-            case 新字段询问文字状态::多义:v.原因=新本能字段询问原因::多义;break;
-            case 新字段询问文字状态::转换已停用:v.原因=新本能字段询问原因::转换已停用;break;
-            case 新字段询问文字状态::前提已变化:v.原因=新本能字段询问原因::前提已变化;break;
-            default:v.原因=新本能字段询问原因::定位未支持;break;
-            }
-            if (含义) {
-                v.含义组织=std::move(含义);
-                v.触发需求=target.触发需求;
-                v.触发方法=target.触发方法;
-                v.调用来源=target.调用来源;
-                r.结果.状态=新本能函数执行状态::条件未具备;
-            }
-            r.结果.字段询问=std::move(v);return r;
-        }
-        if (text.UTF8正文.empty()) throw std::logic_error("generated field question is empty");
-        const auto fresh=p->读取询问材料(场景);
-        if (fresh.状态!=新字段询问材料状态::已取得) { publishRead(fresh);return r; }
-        if (!fresh.材料) throw std::logic_error("field question recheck missing");
-        const auto& f=*fresh.材料;
-        if (f.定位.信息节点!=m.定位.信息节点 || f.定位.正式内容路径!=m.定位.正式内容路径
-            || f.自我!=m.自我 || f.交互者!=m.交互者 || f.窗口!=m.窗口 || f.输出特征!=m.输出特征
-            || f.问题主体!=m.问题主体 || f.被问栏!=m.被问栏) {
-            publishRead({新字段询问材料状态::前提已变化,{}});return r;
-        }
-        if (!text.完整保护.empty()) {
-            using P = 基础节点组追加状态;
-            const auto 保护 = 全局基础数据集.核验联合节点预期(text.完整保护);
-            if (保护 == P::资源失败) throw std::bad_alloc{};
-            if (保护 == P::预期不符) {
-                publishRead({新字段询问材料状态::前提已变化,{}});
-                return r;
-            }
-            要求(保护 == P::已完成,"field question pre-action evidence unavailable");
-        }
-        if (p->已请求停止()) return r;
-        capture();
-        if (新_本能函数管理类::读取本次执行实例(场景))
-            新_本能函数管理类::标记本次动作入口(场景);
-        const auto action=p->建立输出动作(场景,f);
-        if (!有效(action)) throw std::logic_error("field question action was not published");
-        r.结果.动作动态节点=action;r.结果.动作阶段=新本能函数动作阶段::已进入动作;
-        // 已进入动作后的中断（留档前提变化）报动作结果未知，不保留默认“入口拒绝”（5380 §2.5）。
-        r.结果.状态=新本能函数执行状态::动作结果未知;
-        r.结果.结果取得状态=新本能函数结果取得状态::部分取得;
-        const auto archive=p->留档出站具体表达(场景,f,action,text);
-        switch(archive){
-        case 新出站表达留档状态::前提已变化:
-            publishRead({新字段询问材料状态::前提已变化,{}});return r;
-        case 新出站表达留档状态::已留档:
-        case 新出站表达留档状态::模拟不留档:break;
-        default:throw std::logic_error("field question archive status undefined");
-        }
-        // 7240 §5.5 运行1：语言owner在出站来源语言场景中建立“问题”（被问结构＋答案初无值），问题节点随结果返回。
-        const auto question=p->建立出站问题(场景,f,action);
-#ifdef HY_EGO_DEBUG_LOG_PARAM_BINDING
-        (void)记录运行日志(L"字段询问",L"正式问题",L"动作="+std::to_wstring(action.值)+L" 状态="+std::to_wstring(static_cast<int>(question.状态))
-            +L" 问题="+std::to_wstring(question.问题节点.值));
-#endif
-        if (question.状态==新字段询问问题建立状态::前提已变化) { publishRead({新字段询问材料状态::前提已变化,{}});return r; }
-        if (question.状态!=新字段询问问题建立状态::已建立 || !有效(question.问题节点))
-            throw std::logic_error("field question establishment status undefined");
-        const auto receipt=p->提交询问输出(场景,f,action,question.问题节点,text.UTF8正文);
-        if (!receipt) { publishRead({新字段询问材料状态::前提已变化,{}});return r; }
-        if (!有效(receipt->消息节点)||!有效(receipt->入列状态)||!有效(receipt->入列动态)||receipt->提交序号==0)
-            throw std::logic_error("field question output receipt incomplete");
-        新本能字段询问返回材料 out;out.原因=新本能字段询问原因::已入列;
-        out.正式定位=f.定位;out.已读取字段=f.字段内容;
-        out.已提交输出=新本能已提交输出结果{f.窗口,f.输出特征,receipt->消息节点,action,receipt->入列状态,receipt->入列动态,receipt->提交序号};
-        out.问题节点=question.问题节点;
-        r.结果.字段询问=std::move(out);
-        // ASK-READ-SCENE v0.5 §3.2（5380 §3.6）：问话入列后进入“动作已发出、等待结果”（等待中）。
-        // 结果（问题的“答案”由无值变有值）由任务按出站来源到自然语言世界按结构比对检测并登记。
-        r.结果.状态=新本能函数执行状态::异步已受理;
-        r.结果.动作阶段=新本能函数动作阶段::已按函数合同返回;
-        r.结果.结果取得状态=新本能函数结果取得状态::待取得;
-        // 外设输出队列新增问话属顺带、不入结果组（5380 §3.6），且入列状态描述外设窗口（外设场景），
-        // 不是本次动作作用对象（内部交互窗口副本）的结果目标，故不作为本次已形成状态记入X；
-        // 入列事实仍随已提交输出回执返回，入列动态只用于依赖唤醒。
-        r.结果.已形成动态节点组={receipt->入列动态};
-        r.结果.建议观察特征节点组={f.输出特征};
-        return r;
-}
-
-新本能函数本次条件结果对 执行询问需求信息核心(
-    const 方法参数场景& 场景,字段询问本能运行服务& 操作) {
-    // 与字段询问共用材料读回/留档/入列链；成句改走关系陈述提问，不调用生成字段询问。
-    新本能函数本次条件结果对 r;
-    r.条件.执行分支节点=场景.执行分支节点();
-    auto* p=&操作;
-    const auto capture=[&] {
-        r.条件.参数角色组.clear();
-        for (const auto& b:场景.全部角色绑定()) {
-            新本能函数条件角色材料 c;c.有序引用=b.有序引用;c.世界场景节点=b.世界场景节点;
-            if (b.有序引用 && b.有序引用->序号==4) {
-                const auto feature=场景.读取绑定特征(b.有序引用->信息节点);
-                if (!feature) throw std::logic_error("output feature disappeared before action");
-                c.实际特征组.push_back({feature->节点,feature->当前值});
-            }
-            r.条件.参数角色组.push_back(std::move(c));
-        }
-    };
-    const auto material=p->读取询问材料(场景);
-    if (场景.用途()!=新方法参数场景用途::模拟)
-        (void)记录运行日志(L"需求信息询问",L"读取询问材料",
-            L"材料状态="+std::to_wstring(static_cast<int>(material.状态)));
-    if (material.材料) capture();
-    auto publishRead=[&](const 新字段询问材料读回& read) {
-        新本能字段询问返回材料 v;
-        if (read.材料) { v.正式定位=read.材料->定位; v.已读取字段=read.材料->字段内容; }
-        switch (read.状态) {
-        case 新字段询问材料状态::字段已有值:v.原因=新本能字段询问原因::字段已有值;break;
-        case 新字段询问材料状态::字段不适用:v.原因=新本能字段询问原因::字段不适用;break;
-        case 新字段询问材料状态::前提已变化:v.原因=新本能字段询问原因::前提已变化;break;
-        case 新字段询问材料状态::问题已有答案:v.原因=新本能字段询问原因::问题已有答案;
-            if (read.材料) v.问题节点=read.材料->已答问题;
-            break;
-        default:v.原因=新本能字段询问原因::定位未支持;break;
-        }
-        r.结果.字段询问=std::move(v);
-        if (read.状态==新字段询问材料状态::字段已有值 || read.状态==新字段询问材料状态::字段不适用
-            || read.状态==新字段询问材料状态::问题已有答案) {
-            要求(r.结果.动作阶段==新本能函数动作阶段::未进入动作,"demand-info ask goal judgment after action");
-            r.结果.状态=新本能函数执行状态::目标已满足;
-            r.结果.结果取得状态=新本能函数结果取得状态::未取得;
-        }
-    };
-    if (material.状态!=新字段询问材料状态::已取得) { publishRead(material); return r; }
-    if (!material.材料) throw std::logic_error("demand-info ask material missing");
-    const auto& m=*material.材料;
-    // 内存问句路径：关系陈述提问 DTO 级材料，不新增正式D或任务。
-    const auto text=p->生成需求信息询问文字(m);
-    if (场景.用途()!=新方法参数场景用途::模拟)
-        (void)记录运行日志(L"需求信息询问",L"生成需求信息询问文字",
-            L"文字状态="+std::to_wstring(static_cast<int>(text.状态)));
-    if (text.状态!=新字段询问文字状态::已生成且唯一回读) {
-        新本能字段询问返回材料 v; v.正式定位=m.定位;v.已读取字段=m.字段内容;
-        switch (text.状态) {
-        case 新字段询问文字状态::缺知识:v.原因=新本能字段询问原因::缺语言知识;break;
-        case 新字段询问文字状态::缺名称:v.原因=新本能字段询问原因::缺名称;break;
-        case 新字段询问文字状态::缺指称:v.原因=新本能字段询问原因::缺指称;break;
-        case 新字段询问文字状态::多义:v.原因=新本能字段询问原因::多义;break;
-        case 新字段询问文字状态::转换已停用:v.原因=新本能字段询问原因::转换已停用;break;
-        case 新字段询问文字状态::前提已变化:v.原因=新本能字段询问原因::前提已变化;break;
-        default:v.原因=新本能字段询问原因::定位未支持;break;
-        }
-        r.结果.字段询问=std::move(v);return r;
-    }
-    if (text.UTF8正文.empty()) throw std::logic_error("generated demand-info question is empty");
-    const auto fresh=p->读取询问材料(场景);
-    if (fresh.状态!=新字段询问材料状态::已取得) { publishRead(fresh);return r; }
-    if (!fresh.材料) throw std::logic_error("demand-info ask recheck missing");
-    const auto& f=*fresh.材料;
-    if (f.定位.信息节点!=m.定位.信息节点 || f.定位.正式内容路径!=m.定位.正式内容路径
-        || f.自我!=m.自我 || f.交互者!=m.交互者 || f.窗口!=m.窗口 || f.输出特征!=m.输出特征
-        || f.问题主体!=m.问题主体 || f.被问栏!=m.被问栏) {
-        publishRead({新字段询问材料状态::前提已变化,{}});return r;
-    }
-    if (p->已请求停止()) return r;
-    capture();
-    if (新_本能函数管理类::读取本次执行实例(场景))
-        新_本能函数管理类::标记本次动作入口(场景);
-    const auto action=p->建立输出动作(场景,f);
-    if (!有效(action)) throw std::logic_error("demand-info ask action was not published");
-    r.结果.动作动态节点=action;r.结果.动作阶段=新本能函数动作阶段::已进入动作;
-    r.结果.状态=新本能函数执行状态::动作结果未知;
-    r.结果.结果取得状态=新本能函数结果取得状态::部分取得;
-    const auto archive=p->留档出站具体表达(场景,f,action,text);
-    switch(archive){
-    case 新出站表达留档状态::前提已变化:
-        publishRead({新字段询问材料状态::前提已变化,{}});return r;
-    case 新出站表达留档状态::已留档:
-    case 新出站表达留档状态::模拟不留档:break;
-    default:throw std::logic_error("demand-info ask archive status undefined");
-    }
-    const auto question=p->建立出站问题(场景,f,action);
-    if (question.状态==新字段询问问题建立状态::前提已变化) { publishRead({新字段询问材料状态::前提已变化,{}});return r; }
-    if (question.状态!=新字段询问问题建立状态::已建立 || !有效(question.问题节点))
-        throw std::logic_error("demand-info ask establishment status undefined");
-    const auto receipt=p->提交询问输出(场景,f,action,question.问题节点,text.UTF8正文);
-    if (!receipt) { publishRead({新字段询问材料状态::前提已变化,{}});return r; }
-    if (!有效(receipt->消息节点)||!有效(receipt->入列状态)||!有效(receipt->入列动态)||receipt->提交序号==0)
-        throw std::logic_error("demand-info ask output receipt incomplete");
-    新本能字段询问返回材料 out;out.原因=新本能字段询问原因::已入列;
-    out.正式定位=f.定位;out.已读取字段=f.字段内容;
-    out.已提交输出=新本能已提交输出结果{f.窗口,f.输出特征,receipt->消息节点,action,receipt->入列状态,receipt->入列动态,receipt->提交序号};
-    out.问题节点=question.问题节点;
-    r.结果.字段询问=std::move(out);
-    r.结果.状态=新本能函数执行状态::异步已受理;
-    r.结果.动作阶段=新本能函数动作阶段::已按函数合同返回;
-    r.结果.结果取得状态=新本能函数结果取得状态::待取得;
-    r.结果.已形成动态节点组={receipt->入列动态};
-    r.结果.建议观察特征节点组={f.输出特征};
-    return r;
 }
 
 } // namespace 海中鱼巣

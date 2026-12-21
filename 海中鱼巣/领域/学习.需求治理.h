@@ -2,6 +2,7 @@
 
 #include "学习.未决记录.h"
 #include <atomic>
+#include <stop_token>
 #include <functional>
 #include <memory>
 
@@ -10,6 +11,9 @@ namespace 学习治理内部 {
 inline constexpr std::int64_t 所属角色 = 0x4C510001;
 }
 class 新_存在类;
+class 概念_名称关系类;
+class 概念_二次特征类;
+struct 新学习激活读据;
 struct 新正式学习结果;
 struct 新学习提交凭据;
 struct 新学习读据服务;
@@ -39,6 +43,9 @@ class 新学习迁移许可 final {
 
 class 新_学习类 final {
     friend class 新_任务类;
+    新学习治理状态 采用名称范围(const 新学习承接核对&,const 新学习激活读据&,
+        概念_名称关系类&,const 概念_二次特征类&,std::int64_t,
+        const std::vector<基础联合节点快照>&,const 基础只读预期&,std::stop_token) const;
     新学习治理状态 核准学习迁移(const 新学习承接核对&, 新学习迁移许可&) const noexcept;
 public:
     新学习队列结果 建立或取得自我学习队列(const 新_存在类&, 稳定编码, std::int64_t) noexcept;
