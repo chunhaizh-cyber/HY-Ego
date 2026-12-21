@@ -1705,17 +1705,9 @@ struct 新_自我线程类::实现 final {
                 || 方法->实现方式 != 新方法实现方式::本能) return S::无需学习;
             if (!方法->本能函数登记名 || 方法->本能函数登记名->empty())
                 throw std::logic_error("正式本能方法缺少登记名");
-            if (*方法->本能函数登记名==新本能函数登记名_语言片段分词
-                || *方法->本能函数登记名==新本能函数登记名_未登记片段建立或取得词条
-                || *方法->本能函数登记名==新本能函数登记名_按归类材料挂接词条)
-                return S::无需学习;
-            const auto 事实 = 世界树服务->获取事实服务引用();
-            const auto 词典类型 = 事实.特征概念服务.读取当前先天特征类型槽(先天特征类型槽::词典材料);
-            if (词典类型.状态 == 特征概念规则状态::资源失败) return S::暂缓;
-            if (词典类型.类型根 && std::any_of(方法->登记结果组.begin(), 方法->登记结果组.end(),
-                [&](const auto& 结果) { return 结果.参数序号 == 1 && 结果.特征类型概念节点 == *词典类型.类型根; }))
-                return S::无需学习;
-            if (!方法->条件结果组.empty()) return S::已有配对;
+            const auto 取材=新_本能函数管理类::筹办声明(*方法);
+        if (取材.需定向输入()) return S::无需学习;
+        if (!方法->条件结果组.empty()) return S::已有配对;
             方法节点=方法->节点;
 #ifdef HY_EGO_DEBUG_LOG_LEARNING_HANDOFF
             日志系统内部::学习交接计时::记(L"学习去重开始", 方法节点.值);
@@ -1801,9 +1793,8 @@ struct 新_自我线程类::实现 final {
         const auto 方法=方法服务->获取方法(M);
         if(!方法 && 保留定向请求)return S::暂缓;
         if(!方法 || !方法->本能函数登记名)return {};
-        const auto& 名称=*方法->本能函数登记名;
-        const bool 分词=名称==新本能函数登记名_语言片段分词;
-        if(!分词 && 名称!=新本能函数登记名_未登记片段建立或取得词条)return {};
+        const auto 定位分支=新_本能函数管理类::筹办声明(*方法).分界分支;
+        if(!定位分支)return {};
         if(停止源.stop_requested())return S::停止取消;
 
         const auto D=需求服务->获取需求(候选需求);
@@ -1834,10 +1825,12 @@ struct 新_自我线程类::实现 final {
         if(内容.size()!=准入+1 || 定位.size()!=内容.size())
             throw std::logic_error("segmentation parameter does not contain its four formal features");
         const auto FT=D->目标.目标特征类型概念节点;
-        const auto 输出槽=分词 ? (FT==内容[候选].特征类型 ? 候选 : 有效分界) : 准入;
-        if(FT!=内容[输出槽].特征类型 || 内容[输出槽].内容.状态==正式内容值状态::已知)
-            return S::无需学习;
-        const auto 顺序=输出槽==有效分界 ? 1u : 0u;
+        const auto 输出=std::find_if(内容.begin(),内容.end(),[&](const auto& 项){return 项.特征类型==FT;});
+        if(输出==内容.end() || 输出->内容.状态==正式内容值状态::已知) return S::无需学习;
+        const auto 输出槽=static_cast<std::size_t>(输出-内容.begin());
+        const auto 声明分支=定位分支(static_cast<K>(输出槽));
+        if (!声明分支) return S::无需学习;
+        const auto 顺序=*声明分支;
         const auto 分支=std::find_if(方法->执行分支组.begin(),方法->执行分支组.end(),[顺序](const auto& 项) {
             return 项.定义.顺序==顺序;
         });
@@ -1869,7 +1862,7 @@ struct 新_自我线程类::实现 final {
         }
         const auto 缺材料末尾=等待键.size();
         const bool 缺材料=缺材料末尾!=已有键数;
-        if (顺序==1 && 输出槽==有效分界) {
+        if (输出槽==有效分界) {
             const auto 加等待=[&](std::size_t 槽) {
                 const 新任务依赖键 键{新任务依赖键种类::节点,定位[槽].特征节点,{}};
                 if (std::find(等待键.begin()+已有键数,等待键.end(),键)==等待键.end())

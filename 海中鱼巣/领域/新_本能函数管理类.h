@@ -85,6 +85,34 @@ struct 新本能函数解析结果 final {
     新本能函数 函数 = nullptr;
 };
 
+// 有序角色取自本能自身声明，0 表示不要求此来源。只读提示不代替正式方法、配对及执行许可。
+class 新_任务类;
+struct 新任务执行信息;
+struct 新学习激活读据;
+enum class 新本能续接来源 : std::uint8_t;
+struct 新本能交付事实 final {
+    std::optional<稳定编码> 动作,状态,动态,采用;
+    std::vector<稳定编码> 变化节点;
+};
+enum class 新语言范围特征种类 : std::uint8_t;
+struct 新词典归类信息概念组;
+class 概念_存在类;
+struct 新本能筹办声明 final {
+    bool 监听发现{},监听来话{},窗口交付{};
+    // 定向材料须从实际目标取得，不得提交无来源的默认模拟。
+    std::optional<std::uint32_t> (*分界分支)(新语言范围特征种类) = nullptr;
+    bool (*核归类参数)(const 新方法信息&,稳定编码,const 新词典归类信息概念组&) = nullptr;
+    bool (*核读取参数)(const 新方法信息&,稳定编码) = nullptr;
+    std::uint32_t 原需求{},发起者{},受询者{};
+    std::uint32_t 场景{},参与特征{},对端{},交互特征{};
+    std::uint32_t 目标{},执行者{},来源{},批次{},定位{};
+    bool (*核信息声明)(const 新方法信息&,const 新字段询问登记配置&) = nullptr;
+    bool (*核来源条件)(const 新方法条件结果信息&,const 概念_存在类&) = nullptr;
+    bool (*核完善声明)(const 新方法信息&,const 新方法知识建立请求&) = nullptr;
+    bool 需定向输入() const noexcept { return 分界分支 || 核归类参数 || 核读取参数; }
+    friend bool operator==(const 新本能筹办声明&,const 新本能筹办声明&) = default;
+};
+
 // 统一持有“稳定登记名 -> C++函数入口”注册表和不可替换的外设端口。
 // 方法节点只保存登记名；函数地址和端口不写入基础数据集。
 class 新_本能函数管理类 final {
@@ -154,6 +182,12 @@ public:
     static std::optional<稳定编码> 读取本次直接调用(const 方法参数场景&) noexcept;
     // 仅为本次调用的一次入口工程守卫，不构成业务授权或动作完成事实。
     static void 标记本次动作入口(const 方法参数场景&) noexcept;
+
+    static bool 支持续接(新本能续接来源) noexcept;
+    static 新本能交付事实 读取交付(const 新_任务类&,新本能续接来源,稳定编码 T,稳定编码 X);
+    static bool 核同目标提示(const 新任务执行信息&,const 新学习激活读据&,bool 父目标);
+    static std::optional<bool> 本次来源无材料(const 新任务执行信息&) noexcept;
+    static 新本能筹办声明 筹办声明(const 新方法信息&);
 
     // 同名同入口返回精确重复；同名不同入口拒绝，已登记入口不允许替换。
     static 新本能函数登记状态 登记(

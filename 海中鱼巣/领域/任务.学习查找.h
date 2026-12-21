@@ -82,6 +82,9 @@ struct 新学习条件读据 final {
     稳定编码 第三方指代{},第三方别名{};
     // 仅供本次条件核验。陈述含义不等于原名称关系已经写回。
     std::vector<std::shared_ptr<const 新方向比较读回>> 方向陈述;
+    bool 可提交定向学习() const noexcept {
+        return 查阅发现 && 查阅发现->处置==新词典学习处置::可提交学习;
+    }
     bool 唯一查阅配对() const noexcept {
         if (!查阅发现 || 配对.size()!=1 || 查阅发现->适用配对节点组!=配对) return false;
         return 查阅发现->处置==新词典学习处置::已有覆盖知识
