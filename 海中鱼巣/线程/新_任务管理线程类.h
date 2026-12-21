@@ -531,6 +531,8 @@ private:
     enum class 承接入口 { 普通, 词条学习子需求, 独立学习需求 };
     新任务承接接收结果 提交承接消息内部(const 新任务承接消息&, 承接入口) noexcept;
     friend class 新_自我线程类;
+    friend class 词典本能运行服务;
+    bool 核收学习目标提示(稳定编码 T,稳定编码 D,稳定编码 X,稳定编码 A,bool 名称);
     using 筹办反馈接收函数 = std::function<新任务筹办反馈接收状态(
         const 新任务筹办反馈定位&)>;
     using 结果反馈接收函数 = std::function<新任务结果反馈接收状态(

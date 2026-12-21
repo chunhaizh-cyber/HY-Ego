@@ -58,6 +58,7 @@ struct 解释现场 {
     const std::shared_ptr<const 离线词典数据源>& 源;
     const std::shared_ptr<新词典接收场景提供接口>& 接收;
     const std::function<bool()>& 停止;
+    const std::function<void()>& 根词有进展;
     const 新词典材料信息& Q;
     稳定编码 A,外设场景,说话者,交互场景,语言场景;
     std::size_t 已学习=0,未决=0;
@@ -334,7 +335,10 @@ struct 解释现场 {
             const auto 结果=学习词典概念(执行.语言,依赖.名称,d,停止);
             if (结果==词典概念学习状态::需重读) throw 需续接{};
             if (结果==词典概念学习状态::未决) ++未决;
-            else ++已学习;
+            else {
+                ++已学习;
+                if (根组) 根词有进展(); // 递归释词自身的名称不能代替原词目标。
+            }
         }
     }
 
@@ -488,7 +492,7 @@ struct 解释现场 {
 bool 解释本次词典材料(新词典任务执行依赖& 执行,外设词典记录类& 记录,
     const std::shared_ptr<const 离线词典数据源>& 源,const std::shared_ptr<新词典接收场景提供接口>& 接收,
     稳定编码 A,稳定编码 W,稳定编码 材料,稳定编码 外设场景,稳定编码 说话者,稳定编码 交互场景,
-    const std::function<bool()>& 停止) try {
+    const std::function<bool()>& 停止,const std::function<void()>& 根词有进展) try {
     const auto 依赖=执行.语言.取得词典解释依赖(执行.词条);
     if (!依赖) return true; // 未装配自然语言世界的材料调用不创建语言场景。
     const auto 读=执行.材料.读取材料(材料);
@@ -500,7 +504,7 @@ bool 解释本次词典材料(新词典任务执行依赖& 执行,外设词典�
         && w.信息->规范化合同节点==q.查询键.规范化合同 && q.释义语言==执行.释义语言
         && q.外设来源.场景==外设场景.值 && q.可信批次标识==源->读取可信批次标识()
         && !q.义项组.empty(),"root dictionary word mismatch");
-    解释现场 现场{执行,*依赖,记录,源,接收,停止,q,A,外设场景,说话者,交互场景,{}};
+    解释现场 现场{执行,*依赖,记录,源,接收,停止,根词有进展,q,A,外设场景,说话者,交互场景,{}};
     现场.执行解读(W);
     return true;
 } catch (const 需续接&) { return false; }

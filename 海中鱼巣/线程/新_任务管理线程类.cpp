@@ -2,6 +2,7 @@
 #include "任务管理.学习激活.h"
 #include "任务管理.学习查找.h"
 #include "../领域/任务.学习来源.h"
+#include "../领域/数据服务.词典材料类.h"
 #include "../领域/新_本能函数集.h"
 #include "../领域/新_本能函数管理类.h"
 #include "../领域/本能字段询问.运行接口.h"
@@ -8367,6 +8368,38 @@ void 新_任务管理线程类::解除自我筹办反馈(const void* 所有者) 
         工程异常终止(L"新_任务管理线程类.cpp", __LINE__,
             L"提交结果状态通知", L"结果检测通知接纳失败");
     }
+}
+
+// 只传本次学习动作的定位。正式目标和名称命中均由任务所有者复读，消息不授予迁移权。
+bool 新_任务管理线程类::核收学习目标提示(稳定编码 T,稳定编码 D,稳定编码 X,稳定编码 A,bool 名称) {
+    if (!实现_ || 实现_->停止源.stop_requested()) return false;
+    const auto& 服务=*实现_->任务服务;
+    const auto t=服务.获取任务(T);
+    if (!t || t->当前状态!=新任务状态::执行中 || t->需求节点!=D || t->最近执行实例节点!=X) return false;
+    const auto x=服务.获取执行实例(X);
+    if (!x || x->状态!=新任务执行状态::执行中 || x->任务节点!=T || x->执行服务需求!=D
+        || x->普通动作节点!=A || !x->词典读取 || x->词典读取->动作!=A) return false;
+    const auto 据=服务.读取子项执行现场(*t);
+    if (!据 || 据->需求.词条!=x->词典读取->词条 || 据->材料特征!=x->词典读取->材料特征) return false;
+    if (名称) {
+        if (据->命中关系与概念.empty()) return false;
+    } else if (据->判断!=新学习激活判断::目标已满足
+        || x->词典读取->采用阶段!=新词典材料采用阶段::已采用
+        || !据->词典材料 || 据->词典材料->节点!=x->词典读取->材料Q) return false;
+
+    const auto 目标=名称 ? 据->父需求->需求 : D;
+    const auto 结果=提交需求就绪通知(目标);
+    using S=新任务结果状态接收状态;
+    if (结果==S::资源失败) throw std::bad_alloc{};
+    if (结果==S::已停止接收) return false;
+    if (结果!=S::已接收待异步检测) throw std::logic_error("learning goal notification not accepted");
+    try {
+        std::wostringstream 文本;
+        文本 << L"目标D=" << 目标.值 << L" T=" << T.值 << L" X=" << X.值 << L" A=" << A.值
+             << L" 采用阶段=" << unsigned(x->词典读取->采用阶段);
+        (void)记录运行日志(L"任务管理线程",L"接收学习目标就绪",文本.str());
+    } catch (...) {} // 观察投影不影响已经交付的通知。
+    return true;
 }
 
 新任务结果状态接收状态 新_任务管理线程类::提交需求就绪通知(
