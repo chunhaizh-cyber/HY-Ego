@@ -24,6 +24,8 @@ struct 新学习交接上下文 final {
     std::optional<新需求目标定义> 材料目标;
     bool 材料任务=false;
     std::optional<新需求目标定义> 方向目标;
+    std::optional<新需求目标定义> 方法目标;
+    std::function<void(新学习记录标识, 新自我消息处理状态)> 交还来源;
 };
 
 enum class 新学习取材阶段 : std::uint8_t {

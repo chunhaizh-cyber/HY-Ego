@@ -6,6 +6,7 @@
 
 namespace 海中鱼巣 {
 class 新_词类;
+class 新_方法类;
 class 概念_名称关系类;
 
 struct 新学习读据服务 final {
@@ -16,6 +17,7 @@ struct 新学习读据服务 final {
     const 概念_特征类& 类型;
     const 概念_二次特征类& 比较;
     const 特征任务成员读取接口& 任务;
+    const 新_方法类* 方法 = nullptr;
 };
 
 // 仅由自我核收真实筹办工作后交付。缺少 F 时不虚构信息节点。
@@ -44,6 +46,8 @@ struct 新正式学习需求 final {
     bool 活动 = false;
     std::int64_t 权重 = 0;
     std::optional<新学习方向定位> 方向;
+    稳定编码 缺失头{};
+    稳定编码 目标信息() const noexcept { return 缺失头.值 ? 缺失头 : 词条; }
     static constexpr auto 执行域 = 新需求执行域::自我执行;
 };
 

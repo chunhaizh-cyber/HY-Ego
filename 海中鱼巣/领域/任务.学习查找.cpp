@@ -353,7 +353,7 @@ void 新_任务类::取学习查找材料(新学习查找回执& r,std::stop_tok
     if (x.判断==新学习激活判断::目标已满足) { r.判断=J::已满足;return; }
     const bool 方向 = x.需求.方向.has_value();
     if (p.方向复核 && !方向) throw S::关联不符;
-    if (x.判断!=新学习激活判断::首次目标未满足 || (!k.子项 && !方向 && !x.名称特征)) throw S::材料未齐;
+    if (x.判断!=新学习激活判断::首次目标未满足 || (!k.子项 && !方向 && !有效(x.需求.缺失头) && !x.名称特征)) throw S::材料未齐;
     if (检查 && !k.子项 && 方向 && (!x.方向参数 || x.方向参数->信息节点!=x.需求.词条))
         throw S::关联不符;
     if (停.stop_requested()) throw S::已停止;
@@ -435,6 +435,23 @@ void 新_任务类::取学习查找材料(新学习查找回执& r,std::stop_tok
                     if (n.状态 != 新方法执行分支读取状态::已读取 || n.分支 != b) throw S::需重读;
                     if (b.定义.顺序 == 0) d.必要条件 = n.有效必要条件;
                     else if (d.必要条件 != n.有效必要条件) throw 拒绝关联(__LINE__);
+                }
+                if (有效(x.需求.缺失头)) {
+                    // 当前缺失头只携带 D、T、C，不能据 D 的请求方或当前窗口推断知识持有人。
+                    if (x.已承接来源.empty()) throw S::材料未齐;
+                    for (const auto& p:x.已承接来源) {
+                        if (p.来源.材料!=x.需求.缺失头 || 有效(p.来源.说话者) || 有效(p.来源.原消息))
+                            throw 拒绝关联(__LINE__);
+                    }
+                    d.判断=条件态::分支未确定;
+#ifdef HY_EGO_DEBUG_LOG_TASK_SCHEDULING
+                    (void)调试日志<调试切片::TASK_SCHEDULING>(L"学习",L"方法求知待询问来源",[&] {
+                        return L"T="+std::to_wstring(k.T.值)+L" L="+std::to_wstring(k.D.值)
+                            +L" H="+std::to_wstring(x.需求.缺失头.值)+L" M="+std::to_wstring(m.节点.值);
+                    });
+#endif
+                    if (!取材.emplace(m.节点,std::move(d)).second) throw S::结构不一致;
+                    continue;
                 }
                 const auto 定位=[&](const 新学习激活定位& a) -> const 新学习来源& {
                     const auto i=std::ranges::find(x.已承接来源,a.来源序号,&新学习承接定位::来源序号);
