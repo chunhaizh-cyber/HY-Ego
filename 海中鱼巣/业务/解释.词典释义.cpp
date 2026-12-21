@@ -49,8 +49,7 @@ constexpr std::array<std::string_view, 38> 字词说明中心词{
 constexpr std::array<std::string_view, 4> 字词说明片段{"异体", "简化字", "繁体", "不确定"};
 // 中心词前直接是连词时为并列（A或B），中心词不唯一，本批不读。
 constexpr std::array<std::string_view, 6> 并列连词{"或", "和", "及", "与", "或者", "以及"};
-// 可读释义的原始词性：名词与词典未标词性；其余词性（动词、形容词、成语等）的释义不是名词短语。
-constexpr std::array<std::string_view, 2> 可读词性{"noun", "unknown"};
+// 上下位仍由正式释义模式证明，词性独立决定待完善类别。
 
 词典释义解读结果 缺规则(词典释义解读结果 结果, std::string_view 诊断) {
     结果.状态 = 词典释义解读状态::缺规则;
@@ -191,7 +190,8 @@ std::optional<std::vector<词典归类模式>> 读取词典归类模式(
         片.可作正文取材=片.是词头 && 片.起始标量>=原文前导标量+正文起
             && !属于(片.规范化词面,结构外标点);
 
-    if (记录词性 && !属于(*记录词性, 可读词性)) return 缺规则(std::move(结果), "词性不适用：" + *记录词性);
+    if (记录词性 && 读取词性用途(*记录词性)==词典语义用途::关系连接)
+        return 缺规则(std::move(结果), "关系连接用法，端点未定");
     if (正文起 == 标量总数) return 缺规则(std::move(结果), "未取得释义正文");
     const auto 正文 = std::string_view(*规范).substr(位[正文起]);
     for (const auto 标点 : 结构外标点)

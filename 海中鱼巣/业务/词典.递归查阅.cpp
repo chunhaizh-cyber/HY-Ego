@@ -48,7 +48,7 @@ struct 查阅层 {
     std::vector<释义行> 行组;
     std::vector<std::pair<std::string,std::string>> 义项键组;
     std::optional<稳定编码> 已核词头;
-    std::size_t 下一行=0;
+    std::size_t 下一行=0,下一段=0;
 };
 
 struct 解释现场 {
@@ -61,7 +61,7 @@ struct 解释现场 {
     const 新词典材料信息& Q;
     稳定编码 A,外设场景,说话者,交互场景,语言场景;
     std::size_t 已学习=0,未决=0;
-    std::set<词键> 在途;
+    std::set<词键> 在途,已展开;
     std::size_t 查阅数=0,回环数=0,根数=0,最深=0,查无数=0;
 
     std::vector<词典归类模式> 归类模式;
@@ -128,8 +128,9 @@ struct 解释现场 {
         核(m.词头语种==层.键.first && m.词面==层.键.second && 消息,"sense identity mismatch");
         const auto i=层.取材.义项组.size();
         层.义项键组.emplace_back(m.记录键,m.义项键);
-        层.取材.义项组.push_back({消息,m.汉语释义,m.例句原文,m.例句汉译,{}});
         const auto 词性=源->读取记录词性(m.记录键);
+        层.取材.义项组.push_back({消息,m.汉语释义,m.例句原文,m.例句汉译,{},
+            m.记录键,m.义项键,词性.value_or("")});
         const std::string_view 文=m.汉语释义;
         std::int64_t 起=0,行=0;
         for (std::size_t b=0;b<文.size();++行) {
@@ -230,50 +231,86 @@ struct 解释现场 {
         return 子;
     }
 
-    // 每行独立。结构已知只追中心词。结构未知时先取第一个妨碍解释的有据词头。
-    // 上层词尚有多个义项时，不替它选义或把每个歧义解释的任意修饰都当作必要条件。
-    const 词典释义词段* 待查词段(const 查阅层& 层,const 释义行& 行) {
+    // 游标属于父层。先处理中心，再继续同一行其余有依据的正文词头。
+    const 词典释义词段* 待查词段(查阅层& 层,const 释义行& 行) {
         const auto& p=行.内容;
-        if (!p.中心词 && 层.来源.值 && 层.取材.义项组.size()>1) {
-            // 多义并不阻断结构已明或只有一个正文词头的独立释义。
-            // 无结构且含多个词头时，上层未指定义项，保留本行待消歧。
-            if (std::count_if(p.词段组.begin(),p.词段组.end(),
-                    [](const auto& s){return s.可作正文取材;})>1) return nullptr;
-        }
-        for (const auto& 段:p.词段组) {
-            if (!段.可作正文取材 || (p.中心词 && 段.起始标量!=p.中心词->起始标量)) continue;
-            if (在途.contains({"zh",段.规范化词面})) { ++回环数; return nullptr; }
+        while (层.下一段<=p.词段组.size()) {
+            查停();
+            const auto 序=层.下一段++;
+            if (!序 && !p.中心词) continue;
+            const auto& 段=序 ? p.词段组[序-1] : *p.中心词;
+            if (!段.可作正文取材 || (序 && p.中心词 && 段.起始标量==p.中心词->起始标量)) continue;
+            if (序 && p.中心词 && (!p.修饰起始标量 || !p.修饰结束标量
+                || 段.起始标量<*p.修饰起始标量 || 段.结束标量>*p.修饰结束标量)) continue;
+            if (std::ranges::any_of(归类模式,[&](const auto& m) {
+                return std::ranges::any_of(m.模式.定义.组成项组,[&](const auto& x){
+                    return x.种类==新语言表达组成种类::固定词面 && x.词面==段.规范化词面;
+                });
+            })) continue;
+            if (在途.contains({"zh",段.规范化词面})) { ++回环数; continue; }
             const auto 义=解读(段);
             if (义.候选概念组.empty()) return &段;
             if (义.采用概念) {
                 const auto 存在根=依赖.存在概念.读取存在根概念保护();
                 const auto 特征根=依赖.特征概念.读取特征类别根概念保护();
                 if ((存在根.信息 && 存在根.信息->节点==*义.采用概念)
-                    || (特征根.信息 && 特征根.信息->节点==*义.采用概念)) {
-                    ++根数;
-                    return nullptr;
-                }
+                    || (特征根.信息 && 特征根.信息->节点==*义.采用概念)) ++根数;
             }
-            if (p.中心词 || !义.采用概念) return nullptr;
         }
         return nullptr;
     }
 
     void 被动学习(const 查阅层& 层,稳定编码 W,const 新词典语言材料组信息* 根组) {
         auto H=层.已核词头;
-        for (std::size_t i=0;i<层.行组.size();++i) {
+        for (std::size_t 首=0;首<层.行组.size();) {
             查停();
-            const auto& 行=层.行组[i];
-            const auto& 义项=层.取材.义项组.at(行.义项序);
-            const auto& [记录键,义项键]=层.义项键组.at(行.义项序);
-            if (!行.内容.结构 || !行.内容.中心词 || !行.内容.中心词->是词头
-                || 在途.contains({"zh",行.内容.中心词->规范化词面}) || 记录键.empty() || 义项键.empty()
-                || std::ranges::count(层.行组,行.义项序,&释义行::义项序)!=1
-                || std::ranges::count(层.义项键组,层.义项键组.at(行.义项序))!=1) { ++未决; continue; }
-            const auto& 义=根组 ? 根组->行组.at(i).概念解读 : 义项.行组.at(0).解读;
-            if (义.状态!=归类态::已明确 || !义.依据词条N || !义.采用概念 || *义.依据词条N==W) {
-                ++未决; continue;
+            const auto 序=层.行组[首].义项序;
+            const auto& 义项=层.取材.义项组.at(序);
+            const auto& [记录键,义项键]=层.义项键组.at(序);
+            std::size_t 末=首+1;
+            while (末<层.行组.size() && 层.行组[末].义项序==序) ++末;
+            const auto 开始=首;
+            首=末;
+            if (记录键.empty() || 义项键.empty() || 读取词性用途(义项.原词性)==词典语义用途::关系连接
+                || std::ranges::count(层.义项键组,层.义项键组.at(序))!=1) { ++未决; continue; }
+            std::optional<稳定编码> N,P;
+            std::optional<std::size_t> 标注行;
+            std::string 标注;
+            std::optional<新词典语言词段> 释词;
+            std::optional<稳定编码> 参照词条,参照概念;
+            std::size_t i=开始;
+            bool 冲突=false;
+            for (auto j=开始;j<末;++j) {
+                const auto& p=层.行组[j].内容;
+                if (义项.原词性=="unknown") {
+                    const auto 用法=读取释义用法(p.释义原文);
+                    if (用法.冲突 || (!用法.词性.empty() && 标注行 && 标注!=用法.词性)) { 冲突=true; break; }
+                    if (!用法.词性.empty()) { 标注行=j; 标注=用法.词性; }
+                    // 完整释词才提供类别参照。不能拿例句、末词、某个修饰语或任选的义项定类。
+                    if (!p.结构 && 末==开始+1 && !标注行) {
+                        for (const auto& 段:p.词段组) {
+                            if (!段.可作正文取材 || 段.起始标量!=用法.正文起点 || 段.结束标量!=用法.正文终点
+                                || 在途.contains({"zh",段.规范化词面})) continue;
+                            const auto a=解读(段);
+                            if (a.状态!=归类态::已明确 || !a.依据词条N || !a.采用概念 || *a.依据词条N==W) continue;
+                            释词=转段(段); 参照词条=a.依据词条N; 参照概念=a.采用概念;
+                        }
+                    }
+                }
+                if (!p.结构 || !p.中心词 || !p.中心词->是词头 || 在途.contains({"zh",p.中心词->规范化词面})) continue;
+                const auto& 义=根组 ? 根组->行组.at(j).概念解读 : 义项.行组.at(j-开始).解读;
+                if (义.状态!=归类态::已明确 || !义.依据词条N || !义.采用概念 || *义.依据词条N==W) continue;
+                if (P && (P!=义.采用概念 || N!=义.依据词条N)) { 冲突=true; break; }
+                i=j; N=义.依据词条N; P=义.采用概念;
             }
+            if (冲突 && 义项.原词性=="unknown") { ++未决; continue; }
+            if (冲突) { i=开始; N.reset(); P.reset(); }
+            if (标注行) {
+                if ((P && *标注行!=i) || !原词性定类(标注)) { ++未决; continue; }
+                i=*标注行;
+            }
+            if (!P && !释词 && !标注行 && !原词性定类(义项.原词性)) { ++未决; continue; }
+            const auto& 行=层.行组[i];
             if (!H) {
                 const auto 词=执行.词条.获取词条(W);
                 if (词.状态==新词条查询状态::资源失败) throw std::bad_alloc{};
@@ -292,8 +329,8 @@ struct 解释现场 {
                 H=建.信息->节点;
             }
             const 新词典概念依据 d{A,交互场景,Q.节点,语言场景,根组 ? 根组->行组.at(i).节点 : 层.来源,*H,
-                W,*义.依据词条N,*义.采用概念,义项.消息,记录键,义项键,行.行号,行.起点,行.终点,
-                static_cast<std::int64_t>(*行.内容.结构)};
+                W,N,P,义项.消息,记录键,义项键,行.行号,行.起点,行.终点,
+                P ? static_cast<std::int64_t>(*行.内容.结构) : 0,义项.原词性,{},标注,释词,参照词条,参照概念};
             const auto 结果=学习词典概念(执行.语言,依赖.名称,d,停止);
             if (结果==词典概念学习状态::需重读) throw 需续接{};
             if (结果==词典概念学习状态::未决) ++未决;
@@ -308,6 +345,8 @@ struct 解释现场 {
             if (p.结构) v.结构=static_cast<std::int64_t>(*p.结构);
             if (p.中心词) v.中心词=转段(*p.中心词);
             v.解读=解读(p.中心词);
+            v.修饰起点=p.修饰起始标量;
+            v.修饰终点=p.修饰结束标量;
             层.取材.义项组.at(行.义项序).行组.push_back(std::move(v));
         }
         // 已发表的解读保留当时的候选，续接时不能用后来新增的名称覆盖原始读据。
@@ -334,6 +373,9 @@ struct 解释现场 {
             auto& d=v.定义;
             d.材料Q=Q.节点;
             d.义项I=义项.节点;
+            const auto& 源义=层.取材.义项组.at(行.义项序);
+            d.记录键=源义.记录键; d.义项键=源义.义项键;
+            d.原词性=源义.原词性; d.义项消息=源义.消息;
             d.来源场景=语言场景;
             d.说话者=Q.内部词典来源;
             d.释义语言=Q.释义语言;
@@ -423,17 +465,19 @@ struct 解释现场 {
             查停();
             auto& 层=栈.back();
             if (层.下一行<层.行组.size()) {
-                const auto& 行=层.行组[层.下一行++];
+                const auto& 行=层.行组[层.下一行];
                 if (const auto* 段=待查词段(层,行)) {
                     auto 子=取子层(层,行,*段);
+                    if (已展开.contains(子.键)) 子.下一行=子.行组.size();
                     核(在途.insert(子.键).second,"duplicate active lookup");
                     栈.push_back(std::move(子));
                     最深=std::max(最深,栈.size()-1);
-                }
+                } else { ++层.下一行; 层.下一段=0; }
                 continue;
             }
             if (层.来源.值) 交回子层(层);
             else 交回根层(层,W);
+            已展开.insert(层.键);
             在途.erase(层.键);
             栈.pop_back();
         }

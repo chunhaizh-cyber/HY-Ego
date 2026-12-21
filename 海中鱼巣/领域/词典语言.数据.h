@@ -32,6 +32,8 @@ struct 新词典归类材料定义 final {
     std::optional<std::int64_t> 修饰起始标量, 修饰结束标量;
     std::optional<稳定编码> 词条N;
     std::string 诊断;
+    std::string 记录键,义项键,原词性;
+    std::uint64_t 义项消息{};
     friend bool operator==(const 新词典归类材料定义&, const 新词典归类材料定义&) = default;
 };
 
@@ -81,6 +83,7 @@ struct 新词典内层解读 final {
     std::optional<std::int64_t> 结构;
     std::optional<新词典语言词段> 中心词;
     新词典归类概念解读 解读;
+    std::optional<std::int64_t> 修饰起点,修饰终点;
     friend bool operator==(const 新词典内层解读&, const 新词典内层解读&) = default;
 };
 
@@ -88,6 +91,7 @@ struct 新词典释义依据 final {
     std::uint64_t 消息 = 0;
     std::string 释义, 例句原文, 例句汉译;
     std::vector<新词典内层解读> 行组;
+    std::string 记录键,义项键,原词性;
     friend bool operator==(const 新词典释义依据&, const 新词典释义依据&) = default;
 };
 
@@ -101,12 +105,49 @@ struct 新词典递归取材 final {
 
 // 语言事实按原行或递归来源定位。外设消息仅记录普通编号。
 // 行号从零开始，原义项内的标量范围为左闭右开，保留空行与换行占位。
+enum class 词典概念类别 : std::uint8_t { 存在=1, 特征, 动态 };
+// 从已核原记录投影语义用途。既不据此创建实例，也不代替完整派生算法。
+enum class 词典语义用途 { 未定, 存在类别, 个体所指, 动态概念, 存在二次特征, 动态二次特征, 关系连接 };
+inline 词典语义用途 读取词性用途(const std::string& 词性) {
+    using T=词典语义用途;
+    if (词性=="noun") return T::存在类别;
+    if (词性=="name") return T::个体所指;
+    if (词性=="verb") return T::动态概念;
+    if (词性=="adj") return T::存在二次特征;
+    if (词性=="adv") return T::动态二次特征;
+    if (词性=="prep") return T::关系连接;
+    return T::未定;
+}
+inline std::optional<词典概念类别> 原词性定类(const std::string& 词性) {
+    using T=词典语义用途;
+    switch (读取词性用途(词性)) {
+    case T::存在类别: case T::个体所指: return 词典概念类别::存在;
+    case T::存在二次特征: case T::动态二次特征: return 词典概念类别::特征;
+    case T::动态概念: return 词典概念类别::动态;
+    default: return {};
+    }
+}
+// 仅解码词典正文的用法标注及正文界限。不改原词性，不解析普通来话。
+struct 词典释义用法 final {
+    std::string 词性;
+    bool 冲突=false;
+    std::int64_t 正文起点{},正文终点{};
+};
+词典释义用法 读取释义用法(const std::string& 原行);
+
 struct 新词典概念依据 final {
     稳定编码 主动作, 交互场景, 材料Q, 语言场景, 行或递归来源, 可信词头;
-    稳定编码 词条, 中心词条, 上位;
+    稳定编码 词条;
+    std::optional<稳定编码> 中心词条, 上位;
     std::uint64_t 消息{};
     std::string 记录键, 义项键;
     std::int64_t 行号{}, 起点{}, 终点{}, 结构{};
+    std::string 原词性;
+    词典概念类别 类别{};
+    std::string 释义词性;
+    std::optional<新词典语言词段> 释词;
+    std::optional<稳定编码> 参照词条,参照概念;
+    const std::string& 有效词性() const { return 原词性=="unknown" ? 释义词性 : 原词性; }
     friend bool operator==(const 新词典概念依据&,const 新词典概念依据&)=default;
 };
 struct 新词典概念依据读回 final {

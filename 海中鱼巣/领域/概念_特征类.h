@@ -678,7 +678,8 @@ public:
     正式概念身份读取结果 读取正式概念身份保护(稳定编码) const noexcept override;
     待完善特征概念结果 建立或取得待完善特征概念(稳定编码 采用来源, 稳定编码 来源词条,
         std::optional<待完善特征概念原文用法> 原文用法 = {},
-        std::optional<稳定编码> I64声明上位 = {}) noexcept;
+        std::optional<稳定编码> I64声明上位 = {},
+        const std::vector<基础联合节点快照>& 形成保护 = {}) noexcept;
     待完善特征概念结果 按来源读取待完善特征概念(稳定编码 采用来源) const noexcept;
     待完善特征概念结果 按节点读取待完善特征概念(稳定编码 概念) const noexcept;
     bool 是待完善特征概念节点(稳定编码 概念) const noexcept;

@@ -40,6 +40,8 @@ std::recursive_mutex 动态概念图互斥;
 稳定编码 前来源状态字段{};
 稳定编码 后来源状态字段{};
 // 动态根：专用“根”类别，登记在动态概念图根节点（CONCEPT-ROOT-CHAIN v0.2 §10.5）。
+稳定编码 待完善动态类型{},待完善动态依据{},待完善动态词条{};
+constexpr std::int64_t 待完善动态归属=0x4C510005;
 稳定编码 动态根概念节点类型{};
 稳定编码 动态语义根字段{};
 
@@ -70,7 +72,8 @@ bool 节点仍存在(稳定编码 节点) noexcept {
 }
 
 bool 结构已初始化() noexcept {
-    return 有效(动态概念图根节点)
+    return 有效(待完善动态类型) && 有效(待完善动态依据) && 有效(待完善动态词条)
+        && 有效(动态概念图根节点)
         && 有效(名称关系字段)
         && 有效(节点类型字段)
         && 有效(实例动态概念节点类型)
@@ -96,6 +99,7 @@ bool 结构已初始化() noexcept {
 
 bool 结构仍存在() noexcept {
     return 结构已初始化()
+        && 节点仍存在(待完善动态类型) && 节点仍存在(待完善动态依据) && 节点仍存在(待完善动态词条)
         && 节点仍存在(动态概念图根节点)
         && 节点仍存在(名称关系字段)
         && 节点仍存在(节点类型字段)
@@ -846,6 +850,7 @@ bool 概念_动态类::初始化() noexcept {
             && 建立(动态特征结果值域字段)
             && 建立(前来源状态字段)
             && 建立(后来源状态字段)
+            && 建立(待完善动态类型) && 建立(待完善动态依据) && 建立(待完善动态词条)
             && 建立(动态根概念节点类型) && 建立(动态语义根字段))) return false;
         // 动态根先天建立，早于任何动态概念；专用根类别，不参与聚合与匹配（v0.2 §10.5）。
         const auto 登记组 = 全局基础数据集.查询字段(动态概念图根节点, 动态语义根字段);
@@ -2582,6 +2587,84 @@ bool 概念_动态类::是动态概念节点(稳定编码 节点) const noexcept
     return 获取动态概念(节点).has_value();
 }
 
+namespace {
+std::optional<待完善动态概念信息> 解码待完善动态(const 基础联合节点快照& v) {
+    const auto C=v.结构.节点.编码;
+    if (!有效(待完善动态类型) || !std::ranges::any_of(v.结构.字段组,[](const auto& f){
+        return f.字段节点==节点类型字段 && f.内容==基础字段内容{待完善动态类型};
+    })) return {};
+    待完善动态概念信息 d{C,{},{},{},v};
+    bool 类型=false;
+    for (const auto& f:v.结构.字段组) {
+        const auto* id=std::get_if<稳定编码>(&f.内容);
+        if (!id || !有效(*id)) throw std::logic_error("invalid pending dynamic reference");
+        if (f.字段节点==节点类型字段 && !类型 && *id==待完善动态类型) 类型=true;
+        else if (f.字段节点==待完善动态依据 && !有效(d.来源)) d.来源=*id;
+        else if (f.字段节点==待完善动态词条 && !有效(d.词条)) d.词条=*id;
+        else if (f.字段节点==名称关系字段 && std::ranges::find(d.名称关系,*id)==d.名称关系.end())
+            d.名称关系.push_back(*id);
+        else throw std::logic_error("invalid pending dynamic field");
+    }
+    if (!有效(d.来源) || !有效(d.词条) || v.入向外部关系组.size()!=1)
+        throw std::logic_error("pending dynamic evidence incomplete");
+    const auto& e=v.入向外部关系组.front();
+    if (e.类型!=基础外部关系类型::父子 || e.角色或顺序!=待完善动态归属
+        || e.目标节点!=C || e.源节点!=登记动态根()) throw std::logic_error("pending dynamic parent invalid");
+    return d;
+}
+}
+
+std::optional<待完善动态概念信息> 概念_动态类::读取待完善动态概念(稳定编码 C) const {
+    if (!有效(C) || !结构已初始化()) return {};
+    const auto b=全局基础数据集.查询节点组完整结构({C});
+    if (b.状态==基础结构操作状态::资源失败) throw std::bad_alloc{};
+    if (b.状态!=基础结构操作状态::已完成 || b.节点组.size()!=1 || b.节点组.front().查询节点!=C)
+        throw std::logic_error("pending dynamic read incomplete");
+    if (!b.节点组.front().快照) return {};
+    return 解码待完善动态(*b.节点组.front().快照);
+}
+
+std::optional<待完善动态概念信息> 概念_动态类::按来源读取待完善动态概念(稳定编码 来源) const {
+    std::lock_guard 锁(动态概念图互斥);
+    if (!有效(来源) || !结构已初始化()) throw std::logic_error("pending dynamic owner unavailable");
+    std::optional<待完善动态概念信息> d;
+    for (const auto& f:全局基础数据集.查询目标字段(来源,待完善动态依据)) {
+        if (d) throw std::logic_error("duplicate pending dynamic");
+        d=读取待完善动态概念(f.所属节点);
+        if (!d || d->来源!=来源) throw std::logic_error("pending dynamic origin mismatch");
+    }
+    return d;
+}
+
+std::optional<稳定编码> 概念_动态类::建立或取得待完善动态概念(稳定编码 来源,稳定编码 W,
+    const std::vector<基础联合节点快照>& 保护) {
+    std::lock_guard 锁(动态概念图互斥);
+    for (auto id:{来源,W}) if (!有效(id) || !std::ranges::any_of(保护,[&](const auto& n){
+        return n.结构.节点.编码==id;
+    })) throw std::logic_error("unprotected dynamic concept source");
+    if (auto old=按来源读取待完善动态概念(来源)) {
+        if (old->词条!=W) throw std::logic_error("pending dynamic word conflict");
+        return old->节点;
+    }
+    const auto 根=登记动态根();
+    if (!根) throw std::logic_error("missing dynamic root");
+    基础节点组追加请求 req;
+    req.预期联合节点组=保护;
+    req.只读预期.节点组={{节点类型字段},{待完善动态类型},{待完善动态依据},{待完善动态词条}};
+    req.窄关系端点组.push_back(*根);
+    req.新节点组.push_back({{{节点类型字段,待完善动态类型},{待完善动态依据,来源},{待完善动态词条,W}}});
+    req.追加外部关系组.push_back({*根,基础组内节点引用{0},基础外部关系类型::父子,待完善动态归属});
+    const auto p=全局基础数据集.原子追加节点组(req);
+    using S=基础节点组追加状态;
+    if (p.状态==S::资源失败) throw std::bad_alloc{};
+    if (p.状态==S::预期不符 || p.状态==S::节点不存在 || p.状态==S::引用不存在) return {};
+    if (p.状态!=S::已完成 || p.新节点组.size()!=1) throw std::logic_error("dynamic concept publication failed");
+    const auto back=按来源读取待完善动态概念(来源);
+    if (!back || back->节点!=p.新节点组.front() || back->词条!=W)
+        throw std::logic_error("pending dynamic concept readback failed");
+    return back->节点;
+}
+
 正式概念身份读取结果 概念_动态类::读取正式概念身份保护(稳定编码 节点) const noexcept {
     try {
         // 此口可能由特征owner调用；只使用L1联合快照，不取得动态业务锁。
@@ -2599,6 +2682,8 @@ bool 概念_动态类::是动态概念节点(稳定编码 节点) const noexcept
             if(!引用 || 类型)throw std::logic_error("dynamic concept identity type malformed");
             类型=*引用;
         }
+        if (类型==待完善动态类型 && 解码待完善动态(快照))
+            return {正式概念读取状态::已读取,正式概念身份保护{节点,{快照},true}};
         if (类型 != 实例动态概念节点类型 && 类型 != 聚合动态概念节点类型) return {};
         return {正式概念读取状态::已读取,正式概念身份保护{节点,{快照}}};
     } catch(const std::exception& e) {
@@ -2734,7 +2819,12 @@ std::vector<稳定编码> 概念_动态类::查询下位动态概念(
             && !读取.节点组.front().快照)) return {基础节点组追加状态::节点不存在, {}};
     if (读取.状态 != 基础结构操作状态::已完成 || 读取.节点组.size() != 1)
         throw std::logic_error("concept name publication host read failed");
-    请求.预期联合节点组.push_back(*读取.节点组.front().快照);
+    const auto& 当前=*读取.节点组.front().快照;
+    const auto 前=std::ranges::find_if(请求.预期联合节点组,[&](const auto& x){return x.结构.节点.编码==概念;});
+    if (前==请求.预期联合节点组.end()) 请求.预期联合节点组.push_back(当前);
+    else if (前->结构.节点!=当前.结构.节点 || 前->结构.字段组!=当前.结构.字段组
+        || 前->入向字段组!=当前.入向字段组 || 前->入向外部关系组!=当前.入向外部关系组
+        || 前->出向外部关系组!=当前.出向外部关系组) return {基础节点组追加状态::预期不符,{}};
     请求.追加字段组.push_back({概念, 名称关系字段, 基础组内节点引用{名称槽}});
     return 全局基础数据集.封存原子追加片段(请求);
 }

@@ -3485,7 +3485,7 @@ namespace {
 
 待完善特征概念结果 概念_特征类::建立或取得待完善特征概念(
     稳定编码 来源, 稳定编码 词条, std::optional<待完善特征概念原文用法> 原文用法,
-    std::optional<稳定编码> I64声明上位) noexcept {
+    std::optional<稳定编码> I64声明上位,const std::vector<基础联合节点快照>& 形成保护) noexcept {
     using S = 特征概念规则状态;
     using A = 基础节点组追加状态;
     try {
@@ -3531,6 +3531,12 @@ namespace {
             请求.预期联合节点组 = std::move(父.预期节点组);
             请求.只读预期.节点组.push_back({待完善I64声明上位字段});
             请求.新节点组.front().字段组.push_back({待完善I64声明上位字段, *I64声明上位});
+        }
+        if (!形成保护.empty()) {
+            if (!合并正式定义保护(请求.预期联合节点组,形成保护)) return {S::前提已变化};
+            std::erase_if(请求.只读预期.节点组,[&](const auto& 项) {
+                return std::ranges::any_of(形成保护,[&](const auto& v){return v.结构.节点.编码==项.编码;});
+            });
         }
         请求.当前追加字段键组.push_back({特征概念树, 待完善特征概念登记字段});
         请求.追加字段组.push_back({特征概念树, 待完善特征概念登记字段, 基础组内节点引用{0}});

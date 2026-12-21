@@ -1385,7 +1385,7 @@ std::vector<待完善存在概念信息> 概念_存在类::读取词典待完善
     std::lock_guard 锁(存在概念图互斥);
     const auto 根=登记存在根();
     if (!根) return {S::依赖未就绪};
-    if (读取概念种类(父)!=存在概念种类::抽象) {
+    if (父!=*根 && 读取概念种类(父)!=存在概念种类::抽象) {
         const auto p=读取待完善存在概念(父);
         if (p.状态==S::资源失败) return {S::资源失败};
         if (!p.信息 || !p.信息->归属父端 || p.信息->来源.词条==d.词条) return {S::入口拒绝};
@@ -3692,7 +3692,7 @@ std::optional<bool> 概念_存在类::正式结构概念属于(稳定编码 下,
             if (p.状态==待完善存在概念状态::前提已变化) return {S::前提已变化,{}};
             if (!p.信息) 正式定义故障("pending concept identity unreadable");
             if (!p.信息->归属父端) return {};
-            return {S::已读取,正式概念身份保护{n,std::move(p.完整保护组)}};
+            return {S::已读取,正式概念身份保护{n,std::move(p.完整保护组),true}};
         }
         auto r=读取正式结构概念保护(n);
         if(r.状态==正式状态::已读取)return {S::已读取,正式概念身份保护{n,std::move(r.完整保护组)}};
