@@ -1235,8 +1235,9 @@ public:
     std::optional<稳定编码> 查询服务需求表达(稳定编码 原任务,稳定编码 触发需求,稳定编码 服务对象) const;
     std::optional<新提问回答> 读取服务需求表达回答(稳定编码 E) const;
     std::optional<新提问回答> 读取名称方向回答(稳定编码 E) const;
-    基础节点组追加状态 关联名称方向回答(稳定编码 E,稳定编码 发送,稳定编码 接收,
-        const 基础只读预期& 来源保护,std::stop_token 停止);
+    // 候选按同窗实发全集取出，每项为表达需求和发送消息。只有成功才返回唯一上下文。
+    基础节点组追加状态 关联名称方向回答(std::span<const std::pair<稳定编码,稳定编码>> 候选,
+        稳定编码 接收,const 基础只读预期& 来源保护,std::stop_token 停止,稳定编码& 命中);
     新字段表达需求发布结果 建立或取得字段表达需求(const 正式表达需求&);
     新字段表达需求发布结果 建立或取得字段表达需求(const 正式表达需求&,
         std::span<const 基础联合节点快照> 保护,const 基础只读预期& 预期);
@@ -1468,8 +1469,15 @@ private:
         const 新语言含义网&,std::span<const 基础联合节点快照>,const 基础只读预期&,
         std::optional<稳定编码> 选中项,const 正式表达需求* 方向定义,std::stop_token,
         std::initializer_list<const 基础只读预期*> 依据);
+    struct 方向省略匹配 final {
+        新语言含义网 网;
+        std::optional<稳定编码> 选中;
+        std::vector<基础联合节点快照> 保护;
+        基础只读预期 原消息,回话,出站;
+        bool 歧义=false;
+    };
     基础节点组追加状态 核取方向回答(const 接收正式语言读取依赖&,const 正式表达需求&,
-        稳定编码 E,稳定编码 发送,稳定编码 接收,const 基础只读预期&,std::stop_token);
+        稳定编码 E,稳定编码 发送,稳定编码 接收,方向省略匹配&,std::stop_token);
     新语言含义采用状态 核验正式场景期望问留档(const 新出站具体表达信息&, bool 首次发表,
         std::vector<基础联合节点快照>& 完整保护, 基础只读预期& 只读预期,
         std::optional<新场景期望需求出现>* 需求出现 = nullptr) const;

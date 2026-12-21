@@ -486,16 +486,53 @@ bool 核完整双栏答复(认知依赖& d,const 新接收统一含义结果& U,
     return 是触发栏 && 问.目标存在.待求类型概念!=问.目标特征类型.待求类型概念;
 }
 
+// 仅识别需要上下文的正式句式。具体词义及省略的 N/F 仍由语言所有者逐问核取。
+bool 命中方向省略句式(认知依赖& d,稳定编码 语种,std::string_view 原文,std::stop_token 停止) {
+    using K=新语言知识状态;
+    using P=表达模式匹配状态;
+    const auto 核知识=[](K s) {
+        if (s==K::额度不足 || s==K::工程未完成) 资源();
+        if (s==K::读取漂移 || s==K::未找到) 漂移();
+        if (s!=K::已完成) throw std::logic_error("direction statement knowledge unavailable");
+    };
+    const auto 匹配=[&](const 新语言表达模式列表结果& 列表) {
+        核知识(列表.状态);
+        for (const auto& m:列表.信息组) {
+            检查认知停止(停止);
+            if (m.定义.映射组.size()!=1 || m.定义.映射组.front().含义角色局部编号!="W") continue;
+            const auto k=取来话结构(d,m.结构概念节点);
+            核知识(k.状态);
+            if (!k.信息) throw std::logic_error("missing direction statement structure");
+            const auto& 定义=k.信息->定义;
+            if (!定义.含义网模板 || 定义.含义网模板->内容项组.size()!=1) continue;
+            const auto* 叶=std::get_if<新静态含义单元>(&定义.含义网模板->内容项组.front().内容);
+            const auto* 项=叶 ? std::get_if<新特征值谓项>(&叶->谓项) : nullptr;
+            const auto* 值=项 ? std::get_if<新类型化表达值>(&项->值) : nullptr;
+            const auto* v=值 ? std::get_if<std::int64_t>(&值->准确值) : nullptr;
+            if (!v || *v < -1 || *v > 1 || !有效(值->类型) || 定义!=方向答语结构(值->类型,*v)) continue;
+            const auto r=匹配正式表达模式(原文,m,false,停止);
+            if (r.状态==P::停止) 检查认知停止(停止);
+            if (r.状态==P::前提变化) 漂移();
+            if (r.状态==P::额度不足) 资源();
+            if (r.状态!=P::已完成) throw std::logic_error("direction statement matching failed");
+            if (!r.候选组.empty()) return true;
+        }
+        return false;
+    };
+    if (d.来话 && d.来话->定位.语言节点==语种) return 匹配(d.来话->库->模板->列表);
+    return 匹配(取来话模式(d,语种,true));
+}
+
 来话关联结果 关联所求信息(认知依赖& d,const 接收需求认知会话语境& context,
     const 新语言前置来源信息& 来源,const 新外设消息信息& 接收,std::stop_token stop,
-    const 新接收统一含义结果* 已采用需求=nullptr) {
+    const 新接收统一含义结果* 已采用需求=nullptr,bool 仅方向省略=false) {
     const auto 词面=新_语言类::读取短答词面(来源.固定UTF8原文);
-    const auto 词=已采用需求 ? std::nullopt : 读入站词(d,context.语言,词面);
+    const auto 词=已采用需求 || 仅方向省略 ? std::nullopt : 读入站词(d,context.语言,词面);
     std::vector<基础联合节点快照> 词义保护;
     const auto 值组=词 ? d.语言.读取类型化词义(*词,词义保护) : std::vector<新类型化表达值>{};
-    const auto 数值短答=已采用需求 ? std::nullopt : 读取显式带单位整数(d,context.语言,词面);
-    const bool 无单位整数 = !已采用需求 && !数值短答 && 新_语言类::读取无单位整数答语(词面).has_value();
-    if (!已采用需求 && !接收.回应消息节点 && 值组.empty() && !数值短答 && !无单位整数) return {};
+    const auto 数值短答=已采用需求 || 仅方向省略 ? std::nullopt : 读取显式带单位整数(d,context.语言,词面);
+    const bool 无单位整数 = !仅方向省略 && !已采用需求 && !数值短答 && 新_语言类::读取无单位整数答语(词面).has_value();
+    if (!仅方向省略 && !已采用需求 && !接收.回应消息节点 && 值组.empty() && !数值短答 && !无单位整数) return {};
     if (数值短答 || 无单位整数) {
         using S=新原所求项答复状态;
         auto 旧答 = d.语言.按原消息读取整数答复(接收.消息节点);
@@ -523,6 +560,7 @@ bool 核完整双栏答复(认知依赖& d,const 新接收统一含义结果& U,
     std::optional<匹配> 唯一;
     bool 有原问=false,范围不符=false,未支持=false;
     std::optional<稳定编码> 场景候选;
+    std::vector<std::pair<稳定编码,稳定编码>> 方向候选;
     std::vector<基础联合节点快照> 候选保护;
     if (数值短答) 并保护(候选保护,数值短答->保护);
     using F=新外设事实状态;
@@ -546,7 +584,7 @@ bool 核完整双栏答复(认知依赖& d,const 新接收统一含义结果& U,
         const auto& 输出=候选.对应输出;
         if (接收.回应消息节点 && 接收.回应消息节点!=输出.消息节点) continue;
         using 场景候选状态 = 场景期望答语候选状态;
-        switch (核场景期望答语候选(d,候选,*接收角色.信息,数值短答,无单位整数,候选保护,来源保护)) {
+        if (!仅方向省略) switch (核场景期望答语候选(d,候选,*接收角色.信息,数值短答,无单位整数,候选保护,来源保护)) {
         case 场景候选状态::不相关: break;
         case 场景候选状态::不相容: 有原问=true; 范围不符=true; break;
         case 场景候选状态::材料未支持: 未支持=true; break;
@@ -558,9 +596,12 @@ bool 核完整双栏答复(认知依赖& d,const 新接收统一含义结果& U,
         if (!输出.表达需求) continue;
         const auto E=*输出.表达需求;
         const auto 表达=d.语言.读取正式表达需求(E);
+        if (仅方向省略 && !表达) 漂移();
         if (!表达 || !表达->来源关联.触发需求节点 || 表达->表达用途!=新表达用途::疑问) continue;
+        if (仅方向省略!=std::holds_alternative<正式表达名称方向>(表达->表达对象)) continue;
         const auto Q=*表达->来源关联.触发需求节点;
         const auto 反读输出=d.外设.读取表达输出(E);
+        if (仅方向省略 && (!反读输出 || 反读输出->消息节点!=输出.消息节点)) 漂移();
         if (!反读输出 || 反读输出->消息节点!=输出.消息节点
             || 表达->成文参数.交互窗口!=接收.窗口节点 || 表达->成文参数.交互作用域!=接收.场景节点) continue;
         const auto 发送角色=d.语言.读取正式消息角色(发送.消息节点,新外设消息方向::发送);
@@ -573,35 +614,12 @@ bool 核完整双栏答复(认知依赖& d,const 新接收统一含义结果& U,
         if (!双方.事实 || 双方.内部交互场景!=接收角色.信息->内部交互场景
             || 双方.说话者!=接收角色.信息->受话者 || 双方.受话者!=接收角色.信息->说话者
             || 双方.说话者!=表达->说话者.节点 || 双方.受话者!=表达->受话者.节点) continue;
-        if (const auto* 方向=std::get_if<正式表达名称方向>(&表达->表达对象)) {
-            // 只承接用户明确回复的那条输出。学习 D 不是补问 Q。
-            if (已采用需求 || !接收.回应消息节点 || 方向->内部场景!=双方.内部交互场景
-                || 表达->成文参数.语言节点!=context.语言) continue;
-            if (来源.来源.接收消息节点!=接收.消息节点 || 来源.来源.原文起点
-                || 来源.来源.原文终点!=标量数(接收.UTF8正文) || !来源.来源.根出现路径.empty()
-                || 来源.固定文本材料!=接收.正文材料节点 || 来源.固定UTF8原文!=接收.UTF8正文) 漂移();
-            if (唯一 || 场景候选 || std::ranges::count_if(先发.候选组,[&](const auto& p){
-                    return p.对应输出.消息节点==输出.消息节点;
-                })!=1) return {{}, "方向答复的原问实发依据不唯一"};
-            using P=基础节点组追加状态;
-            检查认知停止(stop);
-            const auto 状态=d.语言.关联名称方向回答(E,发送.消息节点,接收.消息节点,来源保护,stop);
-            if (状态==P::资源失败) 资源();
-            if (状态==P::预期不符) { 检查认知停止(stop); 漂移(); }
-            if (状态==P::入口拒绝) return {{}, "未取得原问所求的唯一词义，保留原来话"};
-            if (状态!=P::已完成) throw std::logic_error("direction answer association failed");
-            auto 读回=读取名称方向答据(d.语言,E,*表达,stop);
-            if (读回.状态==R::资源失败) 资源();
-            if (读回.状态==R::前提已变化 || 读回.状态==R::引用失效 || 读回.状态==R::未找到
-                || 读回.状态==R::材料未就绪) { 检查认知停止(stop); 漂移(); }
-            if (读回.状态==R::输入拒绝) return {{}, "原问答复与本次比较来源不符"};
-            if (读回.状态!=R::已完成 || !读回.信息)
-                throw std::logic_error("direction answer evidence unavailable");
-            auto& a=读回.信息->回答;
-            if (a.表达需求!=E || a.发送消息!=发送.消息节点 || a.接收消息!=接收.消息节点
-                || a.含义.身份!=a.节点 || 读回.信息->输出!=输出.消息节点)
-                throw std::logic_error("direction answer source readback mismatch");
-            return {std::move(a),{}};
+        if (仅方向省略) {
+            const auto& 方向=std::get<正式表达名称方向>(表达->表达对象);
+            if (方向.内部场景!=双方.内部交互场景 || 表达->成文参数.语言节点!=context.语言) continue;
+            并保护(来源保护,双方.证据预期);
+            方向候选.emplace_back(E,发送.消息节点);
+            continue;
         }
         if (const auto* 开放=std::get_if<正式表达服务需求内容>(&表达->表达对象)) {
             // 第一次进入还未解释来话。仅在需求陈述经采用后，以发送时的角色与原网核对。
@@ -780,6 +798,35 @@ bool 核完整双栏答复(认知依赖& d,const 新接收统一含义结果& U,
             并保护(保护,语义答语.保护);
             建匹配(std::move(*答网),选中项);
         }
+    }
+    if (仅方向省略) {
+        if (来源.来源.接收消息节点!=接收.消息节点 || 来源.来源.原文起点
+            || 来源.来源.原文终点!=标量数(接收.UTF8正文) || !来源.来源.根出现路径.empty()
+            || 来源.固定文本材料!=接收.正文材料节点 || 来源.固定UTF8原文!=接收.UTF8正文) 漂移();
+        using P=基础节点组追加状态;
+        检查认知停止(stop);
+        稳定编码 E{};
+        const auto 状态=d.语言.关联名称方向回答(方向候选,接收.消息节点,来源保护,stop,E);
+        if (状态==P::资源失败) 资源();
+        if (状态==P::预期不符) { 检查认知停止(stop); 漂移(); }
+        if (状态==P::入口拒绝) return {{}, "方向陈述缺唯一有效上下文，保留原来话"};
+        if (状态!=P::已完成 || !有效(E)) throw std::logic_error("direction answer publication failed");
+        const auto 表达=d.语言.读取正式表达需求(E);
+        if (!表达) 漂移();
+        auto 读回=读取名称方向答据(d.语言,E,*表达,stop);
+        if (读回.状态==R::资源失败) 资源();
+        if (读回.状态==R::前提已变化 || 读回.状态==R::引用失效 || 读回.状态==R::未找到
+            || 读回.状态==R::材料未就绪) { 检查认知停止(stop); 漂移(); }
+        if (读回.状态==R::输入拒绝) return {{}, "原问答复与本次比较来源不符"};
+        if (读回.状态!=R::已完成 || !读回.信息)
+            throw std::logic_error("direction answer evidence unavailable");
+        auto& a=读回.信息->回答;
+        if (a.表达需求!=E || a.接收消息!=接收.消息节点 || a.含义.身份!=a.节点
+            || std::ranges::count_if(先发.候选组,[&](const auto& p){
+                return p.实际发送.消息节点==a.发送消息 && p.对应输出.消息节点==读回.信息->输出
+                    && p.对应输出.表达需求==E;
+            })!=1) throw std::logic_error("direction answer source readback mismatch");
+        return {std::move(a),{}};
     }
     if (未支持) return {{}, "待答问题含有暂未支持或未完整取得的所求结构，保留来话"};
     if (场景候选) {
@@ -7370,6 +7417,24 @@ std::optional<接收需求认知观察> 接收需求认知服务::推进内部(
                 if (陈述待完善) *陈述待完善 += "；" + *当前待完善;
                 else 陈述待完善 = std::move(当前待完善);
             }
+        }
+        // 完整陈述独立成立。只有正式模式省略了方向所指时才回到实际发送的提问。
+        if (!表达 && 命中方向省略句式(d,context.语言,固定来源.固定UTF8原文,stop)) {
+            const auto 结果=关联所求信息(d,context,固定来源,m,stop,nullptr,true);
+            if (结果.回答) {
+                out.U=结果.回答->节点;
+                out.S=结果.回答->含义.所属语言场景;
+                out.阶段=阶段::已保存场景信息;
+                out.原因="已按同窗唯一上下文读回省略的方向陈述";
+            } else {
+                out.阶段=阶段::对象未决;
+                out.原因=结果.未决原因;
+            }
+            work.观察=out;
+            work.终结=true;
+            if (!提交进度()) return {};
+            保存观察(out);
+            return out;
         }
         if (!表达) {
             // 先收齐正式疑问分路；泛文面命中不等于角色已取得，更不能排斥其它合法分路。
