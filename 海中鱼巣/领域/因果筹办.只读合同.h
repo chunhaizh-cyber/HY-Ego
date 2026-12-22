@@ -441,11 +441,39 @@ struct 新因果筹办分支读回 final {
     std::vector<新因果任务等待边> 环边组;
     friend bool operator==(const 新因果筹办分支读回&,const 新因果筹办分支读回&)=default;
 };
+// 仅作组合前的只读证据。图中同一次读回的编号指向原始角色、前提和结果，不能作为持久身份。
+struct 新因果发生时序 final {
+    稳定编码 来源具体因果, 动作动态, 结果动态, 前状态, 后状态;
+    std::int64_t 开始纳秒{}, 动作纳秒{}, 结束纳秒{};
+    std::size_t 图分支编号{};
+    friend bool operator==(const 新因果发生时序&,const 新因果发生时序&)=default;
+};
+struct 新因果步骤方法 final {
+    稳定编码 方法, 配对, 结果;
+    friend bool operator==(const 新因果步骤方法&,const 新因果步骤方法&)=default;
+};
+struct 新因果组合步骤 final {
+    std::size_t 图分支编号{};
+    新因果步骤方法 调用;
+    std::size_t 核验序号{}; // 从 1 开始，关联同一次动作和结果依据
+    friend bool operator==(const 新因果组合步骤&,const 新因果组合步骤&)=default;
+};
+struct 新因果组合路径 final {
+    std::size_t 目标分支{};
+    // 发生顺序中包含被动环节。每一分支的全部前提均需核实，结果须独立读回。
+    std::vector<std::size_t> 核验分支组;
+    std::vector<新因果发生时序> 核验依据组; // 与核验分支同序，包含仅等待的被动变化
+    std::vector<新因果组合步骤> 主动步骤组;
+    std::vector<std::size_t> 外部前提组;
+    friend bool operator==(const 新因果组合路径&,const 新因果组合路径&)=default;
+};
 struct 新因果主动方法参考 final {
     std::size_t 图分支编号=0;
     稳定编码 因果节点,动作概念节点;
     std::vector<反向因果图角色绑定> 角色绑定组;
     std::vector<稳定编码> 正式方法节点组;
+    稳定编码 来源具体因果;
+    std::vector<新因果步骤方法> 实现组;
     friend bool operator==(const 新因果主动方法参考&,const 新因果主动方法参考&)=default;
 };
 struct 新因果静态状态缺口 final {
@@ -457,7 +485,8 @@ struct 新因果静态状态缺口 final {
 enum class 新因果能力缺口种类 : std::uint8_t {
     未知动作=1, 触发方式未确定, 主动动作无对应方法,
     状态目标尚无路径, 未绑定参与者, 值域暂不能转换, 词条参与者尚未支持=7,
-    语言范围参与者尚未支持=8
+    语言范围参与者尚未支持=8, 变化作用次序待证=9, 变化端点未确定=10,
+    组合分支待选择, 组合依赖环, 组合方法待选择, 组合来源待核
 };
 struct 新因果能力缺口 final {
     新因果能力缺口种类 种类=新因果能力缺口种类::状态目标尚无路径;
@@ -469,6 +498,14 @@ struct 新因果能力缺口 final {
     std::optional<稳定编码> 语言范围节点{};
     friend bool operator==(const 新因果能力缺口&,const 新因果能力缺口&)=default;
 };
+// 方向只是同角色前后域的约束。保留原分支定位，不将发现路径当作可执行或实际发生。
+struct 新因果变化端点 final {
+    稳定编码 概念因果, 来源具体因果, 前域, 后域;
+    std::int64_t 分支, 角色;
+    反向因果筹办去向 去向;
+    std::size_t 图分支编号;
+    friend bool operator==(const 新因果变化端点&,const 新因果变化端点&)=default;
+};
 struct 新因果筹办读回 final {
     新因果筹办读取状态 状态=新因果筹办读取状态::无已知路径;
     反向因果查询结果 通用反查图;
@@ -478,13 +515,15 @@ struct 新因果筹办读回 final {
     std::vector<新因果筹办分支读回> 分支组;
     std::optional<新派生关系筹办读回> 派生关系读回;
     std::optional<新来源前驱路径读回> 来源前驱读回;
+    std::vector<新因果变化端点> 变化候选组;
+    std::vector<新因果组合路径> 组合候选组;
     friend bool operator==(const 新因果筹办读回&,const 新因果筹办读回&)=default;
 };
 class 新因果筹办读取接口 {
 public:
     virtual ~新因果筹办读取接口()=default;
     virtual std::vector<新先天因果信息> 读取先天结果规则(稳定编码 目标特征类型) const=0;
-    virtual 新因果筹办读回 逆推(const 新因果筹办请求&) const=0;
+    virtual 新因果筹办读回 逆推(const 新因果筹办请求&,const class 新_状态类&) const=0;
     virtual 新来源前驱元数据读取结果 读取服务取得来源前驱元数据(
         const 新服务取得来源前驱配置&) const=0;
     virtual 新来源前驱规则读取结果 读取来源前驱规则保护(稳定编码) const=0;

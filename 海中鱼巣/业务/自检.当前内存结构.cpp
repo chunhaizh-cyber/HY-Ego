@@ -39,6 +39,9 @@
 
 namespace 海中鱼巣 {
 
+bool 验证分界前提学习(bool 实际调用,bool 后步=false,bool 核执行=false,bool 组合=false,bool 唤醒=false,bool 运行组合=false);
+bool 验证相邻步骤映射();
+bool 验证主动动作因果交付(bool 学习);
 bool 验证普通内存补问任务();
 bool 验证隔离教学句式学习();
 bool 验证全量关系定义初始化();
@@ -898,7 +901,52 @@ bool 验证内存组合发表() {
     return 核验(预期.size() == 96 && 核入向(), "joint incoming fields match independent reads at 1/31/32/33/96");
 }
 
-bool 验证内存真实任务候选() {
+// 用局部结构检验调用拓扑，不向方法树发布、登记函数或产生执行实例。
+bool 验证组合调用拓扑() {
+    using M=新_方法类;
+    M::执行结构读取结果 g;
+    g.状态=M::执行结构读取状态::已读取;
+    g.根方法节点组={{1}};
+    g.方法组.resize(3);
+    for (std::size_t i=0;i<3;++i) {
+        auto& m=g.方法组[i];
+        m.节点=稳定编码{i+1};
+        m.实现方式=i<2 ? 新方法实现方式::组合 : 新方法实现方式::本能;
+        m.条件结果组.resize(1);
+        m.条件结果组[0].结果节点=稳定编码{101+i};
+    }
+    auto& parent=g.方法组[0];
+    parent.组合入口步骤节点=稳定编码{11};
+    parent.组合步骤组={{{11},{2},1},{{12},{3},2}};
+    parent.结果转移组={{{31},{11},{102},{},{12}},{{32},{12},{103},{},{11}}};
+    auto& child=g.方法组[1];
+    child.组合入口步骤节点=稳定编码{21};
+    child.组合步骤组={{{21},{3},1}};
+    auto& leaf=g.方法组[2];
+    leaf.本能函数登记名="local-structure-only";
+    const auto check=[](bool ok,const char* detail) {
+        std::printf("%s %s\n",detail,ok ? "PASS" : "FAIL");
+        return ok;
+    };
+    if (!check(!M::组合调用结构闭合(g),"reject transitions without exit")) return false;
+    leaf.条件结果组.emplace_back().结果节点=稳定编码{104};
+    if (!check(M::组合调用结构闭合(g),"nested calls and shared leaf, internal result loop with exit")) return false;
+    auto invalid=[&](const char* reason,auto vary) {
+        auto copy=g;
+        vary(copy.方法组);
+        return check(!M::组合调用结构闭合(copy),reason);
+    };
+    return invalid("direct method recursion",[](auto& m){m[1].组合步骤组[0].调用方法节点={2};})
+        && invalid("indirect method recursion",[](auto& m){m[1].组合步骤组[0].调用方法节点={1};})
+        && invalid("unknown method",[](auto& m){m[1].组合步骤组[0].调用方法节点={4};})
+        && invalid("missing entry",[](auto& m){m[0].组合入口步骤节点.reset();})
+        && invalid("unreachable step",[](auto& m){m[0].结果转移组.clear();})
+        && invalid("foreign result",[](auto& m){m[0].结果转移组[0].当前结果节点={103};})
+        && invalid("ambiguous result",[](auto& m){m[0].结果转移组.push_back({{33},{11},{102},稳定编码{22},{12}});})
+        && invalid("unregistered leaf",[](auto& m){m[2].本能函数登记名.reset();});
+}
+
+bool 验证内存真实任务候选(bool 只验动态实现 = false, bool 只验动作 = false, bool 只验反查 = false, bool 只验方向任务 = false, bool 只验组合 = false) {
     using T = 新任务操作状态;
     using R = 新任务治理方法召回状态;
     const auto 记录 = [](bool 条件, const char* 名称) {
@@ -924,6 +972,451 @@ bool 验证内存真实任务候选() {
             && 治理.装配任务读取(任务) && 任务.装配内部治理世界(治理)
             && 治理.装配方法读取(方法) && 方法.装配内部治理世界(治理) && 治理.初始化(),
             "task fixture owners and governance")) return false;
+    if (只验动态实现 || 只验动作 || 只验反查 || 只验方向任务 || 只验组合) {
+        方法.初始化治理场景组织();
+        W.特征概念服务.装配存在成员读取接口(&W.存在服务);
+        if (!记录(W.存在服务.装配存在集合成员保护字段(W.特征概念服务.存在集合成员保护字段())
+            && W.特征概念服务.建立或取得特征类别根概念().概念节点
+            && W.特征概念服务.读取特征类别根概念保护().信息, "membership protection and parameter categories")) return false;
+        using S = 动态实现状态;
+        using D = 动态概念操作状态;
+        auto& C = W.名称关系服务.词典动态概念所有者();
+        const auto& read = W.动态概念服务;
+        if (!记录(&C == &read, "same world owner")) return false;
+        auto& B = W.二次特征概念服务;
+        const auto root = W.存在概念服务.读取存在根概念保护();
+        const auto type = W.特征服务.建立或取得先天温度类型概念();
+        if (!记录(root.信息 && type.信息, "formal subject and feature")) return false;
+        const auto E = root.信息->节点, F = type.信息->节点;
+        if (只验动作) {
+            using R = 统一关系状态;
+            关系概念类 rel;
+            if (!记录(W.语言服务.初始化() && 有效(自然语言组织根节点),"registry root")) return false;
+            const auto rootId = 自然语言组织根节点;
+            const auto built = [](R s){return s==R::已建立 || s==R::已复用;};
+            if (!记录(built(rel.登记存在直接组成关系定义(rootId).状态)
+                && built(rel.登记首批特征取值定义(rootId).状态)
+                && built(rel.登记语言问题实际答复关系定义(rootId).状态)
+                && built(rel.初始化底册关系定义(rootId)),"formal read relations")) return false;
+            const auto op = [&](const char* key,特征取值位置 pos) -> std::optional<动作概念定义> {
+                const auto r=rel.按底册编号读取关系定义(key);
+                if (r.状态!=R::已读取 || r.闭包.size()!=1) return {};
+                return 动作投影.读取先天取材投影({r.闭包.front().身份,E,E,F,pos});
+            };
+            const auto cur=op("B025-1",特征取值位置::当前值);
+            const auto hist=op("B025-4",特征取值位置::历史不同值);
+            if (!记录(cur && hist && !cur->抽象方法节点 && !hist->抽象方法节点
+                && !op("B025-4",特征取值位置::当前值),"operator and requested position must agree")) return false;
+            const auto x=C.建立或取得动作概念(*cur), y=C.建立或取得动作概念(*hist);
+            if (!记录(x.概念节点 && y.概念节点 && x.概念节点!=y.概念节点,"distinct operations before M")) return false;
+            const auto c=*x.概念节点, h=*y.概念节点;
+            const auto before=read.读取动作概念定义保护(c);
+            if (!记录(before.信息 && before.信息->动作定义==cur && !before.完整保护组.empty()
+                && read.判断动态概念包含(c,h).包含==false && read.判断动态概念包含(h,c).包含==false
+                && read.按概念读取实现(c,方法).状态==S::尚无关联,"same roles, distinct operation, empty membership")) return false;
+
+            const auto g=任务.确保服务值治理定义(E,*基础.服务值特征类型根);
+            const auto gov=动作投影.读取动作方法投影({g.节点,E,E,*基础.服务值特征类型根});
+            const auto gc=C.建立或取得动作概念(gov);
+            if (!记录(gc.概念节点 && gov.能力定义节点==g.节点 && !gov.抽象方法节点
+                && 动作投影.核验普通治理动作定义(gov),"governance identity")) return false;
+            std::array<稳定编码,3> ms{},ps{},frozen{};
+            std::array<动作概念定义,3> calls{};
+            // 隔离先天声明：两份取当前值、一份取历史不同值，预测值域完全相同，不登记执行函数。
+            for (int i=0;i<3;++i) {
+                const auto& declaration=i==2?*hist:*cur;
+                const auto id=i==2?h:c;
+                新方法知识建立请求 req;
+                req.行为=新方法行为::读取;
+                req.方法头={{E},{F},{F}};
+                for (const auto& role:declaration.参数规格组) {
+                    新方法参数规格 a;
+                    a.有序规格=role.有序规格;
+                    req.参数规格组.push_back(a);
+                }
+                新方法条件结果定义 pair;
+                新方法条件项定义 cond;
+                cond.参数序号=1; cond.存在概念节点=E;
+                pair.条件.条件项组.push_back(cond);
+                新方法结果项定义 effect;
+                effect.主要结果=true; effect.参数序号=2; effect.特征类型概念节点=F; effect.特征值域概念节点=F;
+                effect.取值位置=i==2?特征取值位置::历史不同值:特征取值位置::当前值;
+                pair.结果.结果项组.push_back(effect);
+                pair.结果.确认要求.最大等待纳秒=30+(i==1);
+                req.条件结果组.push_back(pair);
+                const auto r=方法.建立方法知识(req);
+                std::printf("method status=%u\n",unsigned(r.状态));
+                if (!记录(r.方法节点.has_value(),"method declaration")) return false;
+                const auto m=方法.获取方法(*r.方法节点);
+                if (!记录(m && m->条件结果组.size()==1 && m->行为==req.行为 && m->参数规格组==req.参数规格组
+                    && m->条件结果组.front().结果==pair.结果,"same declaration and branch read back")) return false;
+                ms[i]=m->节点; ps[i]=m->条件结果组.front().配对节点;
+                calls[i]=动作投影.读取动作方法投影({ms[i],E,E,F});
+                const auto old=C.建立或取得动作概念(calls[i]);
+                if (!记录(old.概念节点 && old.概念节点!=id && calls[i].抽象方法节点==ms[i],
+                    "original call projection kept distinct")) return false;
+                frozen[i]=*old.概念节点;
+                std::printf("C=%llu R=%llu M=%llu Vm=%llu P=%llu original=%llu\n",id.值,declaration.能力定义节点.值,
+                    ms[i].值,m->方法虚拟存在节点.值,ps[i].值,frozen[i].值);
+                if (!记录(C.关联实现(id,ms[i],ps[i],方法)==S::依据不符
+                    && C.关联先天取材实现(id,ms[i],ps[i],i==2?*cur:*hist,方法)==S::依据不符
+                    && C.关联先天取材实现(i==2?c:h,ms[i],ps[i],i==2?*cur:*hist,方法)==S::依据不符
+                    && C.关联先天取材实现(id,ms[i],ps[i],declaration,方法)==S::已关联
+                    && C.关联先天取材实现(id,ms[i],ps[i],declaration,方法)==S::无变化,
+                    "explicit operation required, wrong operation rejected, replay stable")) return false;
+                const auto rev=read.按方法读取关联概念(ms[i],方法);
+                if (!记录(rev.关联组.size()==1 && rev.关联组[0].概念==id && rev.关联组[0].取材特征==req.参数规格组[1].有序规格
+                    && rev.关联组[0].分支==m->条件结果组[0],"independent reverse read")) return false;
+            }
+            const auto all=read.按概念读取实现(c,方法);
+            if (!记录(ms[0]!=ms[1] && all.关联组.size()==2 && all.状态==S::全部暂不可用
+                && read.按概念读取实现(h,方法).关联组.size()==1
+                && C.建立或取得动作概念(*cur).概念节点==c,"two distinct implementations, no invocation")) return false;
+            for (int i=0;i<3;++i) {
+                if (!记录(C.解除实现(i==2?h:c,ms[i],ps[i],方法)==S::已解除
+                    && read.按方法读取关联概念(ms[i],方法).状态==S::尚无关联
+                    && read.读取动作概念定义保护(frozen[i]).信息.value().动作定义==calls[i],
+                    "unlink preserves original method and ordered parameters")) return false;
+            }
+            return 记录(C.建立或取得动作概念(*cur).概念节点==c && read.读取动作概念定义保护(c).信息==before.信息
+                && read.按概念读取实现(c,方法).状态==S::尚无关联 && read.按概念读取实现(h,方法).状态==S::尚无关联
+                && read.获取动态概念(*gc.概念节点).value().动作定义==gov && 动作投影.核验普通治理动作定义(gov),
+                "identity after final unlink, governance intact");
+        }
+        using I = 二次特征输入来源种类;
+        using A = 二次特征输入角色;
+        const auto diff = B.建立或取得默认二次特征概念(二次特征算法::有向特征差值,
+            {{0,A::左输入,I::特征准确值,F}, {1,A::右输入,I::特征准确值,F}});
+        if (!记录(diff.概念节点.has_value(), "ordered difference")) return false;
+        const auto up = B.建立或取得参照结果域概念(*diff.概念节点, 二次特征结果域种类::大于);
+        if (!记录(up.概念节点.has_value(), "positive domain")) return false;
+        if (只验反查 || 只验方向任务 || 只验组合) {
+            const auto scene=*初始化.世界树根场景;
+            const auto subject=W.场景服务.建立成员存在(scene,{{},{{F,15}}},
+                新状态强时间{新状态时间语义::实例绝对UTC,1});
+            if (!记录(subject.存在节点 && subject.初始状态节点组.size()==1,"isolated subject")) return false;
+            const auto e=*subject.存在节点;
+            const auto initial=W.状态服务.获取状态(subject.初始状态节点组[0]);
+            if (!initial) return false;
+            std::array<稳定编码,2> ks{};
+            std::int64_t tick=1;
+            const auto put=[&](std::int64_t value) {
+                return W.场景服务.更新场景内存在特征值(scene,e,initial->来源实例特征节点,value,
+                    {新状态时间语义::实例绝对UTC,++tick}).状态节点;
+            };
+            if (只验组合) {
+                // 证据层使用真实内存所有者，不注入动作。重复出现提供同一具体规律，单独核读时间。
+                稳定编码 k{},k2{};
+                for (int i=0;i<2;++i) {
+                    const auto a=put(11),z=put(18),end=put(26);
+                    if (!记录(a && z && end,"three formal state endpoints")) return false;
+                    auto stage=[&](稳定编码 from,稳定编码 to,稳定编码& rule) {
+                        auto d=W.动态服务.建立原子动态(e,from,to);
+                        if (!记录(d.动态节点.has_value(),"atomic dynamic")) return false;
+                        const auto attached=W.场景服务.添加动态(scene,*d.动态节点);
+                        const auto snapshot=W.场景服务.获取场景(scene);
+                        if (!记录((attached==新场景操作状态::已完成 || attached==新场景操作状态::无变化)
+                            && snapshot && std::ranges::count(snapshot->动态节点组,*d.动态节点)==1,
+                            "actual occurrence in the causal scene")) return false;
+                        const auto x=W.因果服务.处理结果动态({*d.动态节点,scene,{from},{},to,*d.动态节点});
+                        std::printf("sample=%llu S=%llu..%llu status=%u\n",d.动态节点->值,from.值,to.值,unsigned(x.状态));
+                        if (!记录(x.状态==(i ? 新因果操作状态::已建立 : 新因果操作状态::已记录首例)
+                            && (!i || x.因果节点),"two occurrences establish rule")) return false;
+                        if (i) rule=*x.因果节点;
+                        return true;
+                    };
+                    if (!stage(*a,*z,k) || !stage(*z,*end,k2)) return false;
+                }
+                因果反向查询服务 q(W.因果服务,W.特征服务,W.特征概念服务,W.存在概念服务,
+                    W.动态概念服务,W.动态服务,W.存在服务,W.场景服务);
+                std::vector<新因果发生时序> samples;
+                std::vector<基础联合节点快照> guard;
+                auto s=q.读取发生时序(k,W.状态服务,samples,guard);
+                std::printf("K=%llu read=%u samples=%zu guards=%zu\n",k.值,unsigned(s),samples.size(),guard.size());
+                if (!记录(s==特征概念规则状态::已完成 && samples.size()==2 && !guard.empty()
+                    && samples[0].结果动态!=samples[1].结果动态 && std::ranges::all_of(samples,[&](const auto& w){
+                        const auto a=W.状态服务.获取状态(w.前状态),b=W.状态服务.获取状态(w.后状态);
+                        return a && b && w.动作动态.值==0 && w.来源具体因果==k && a->强时间.纳秒==w.开始纳秒
+                            && b->强时间.纳秒==w.结束纳秒 && w.开始纳秒<w.结束纳秒;
+                    }),"read actual changes without inventing actions")) return false;
+
+                反向因果查询请求 req;
+                req.参与者组.push_back({1,e,{}});
+                req.共同场景节点=scene;
+                req.目标结果={1,F,反向因果准确约束{新特征准确值{std::int64_t{26}}}};
+                const auto graph=q.查询(req);
+                const auto second=std::ranges::find(graph.分支组,k2,&反向因果图分支::因果节点);
+                const auto first=std::ranges::find(graph.分支组,k,&反向因果图分支::因果节点);
+                std::printf("target=%zu K2=%llu branches=%zu coverage=%u\n",graph.目标节点,k2.值,graph.分支组.size(),unsigned(graph.覆盖));
+                if (!记录(!graph.材料已变化 && second!=graph.分支组.end() && first!=graph.分支组.end()
+                    && second->结果节点==graph.目标节点 && k!=k2 && first->角色映射==second->角色映射
+                    && std::ranges::find(second->全部前提节点,first->结果节点)!=second->全部前提节点.end()
+                    && second->筹办去向==反向因果筹办去向::动作未知 && first->筹办去向==second->筹办去向,
+                    "actual 26 <- 18 <- 11; no invented action")) return false;
+
+                // 下面仅向无副作用的编排核提供结构样本。局部编号不进入世界、方法树、执行或授权。
+                using Route=反向因果筹办去向;
+                using Kind=反向因果端类型;
+                新因果筹办读回 seed;
+                seed.状态=新因果筹办读取状态::已逆推;
+                auto& g=seed.通用反查图;
+                g.覆盖=反向因果覆盖::未指定起点; g.目标节点=1;
+                const 反向因果参与者键 role{反向因果参与者键类::实际存在,0,e};
+                for (std::size_t i=1;i<=9;++i) {
+                    反向因果图节点 n;
+                    n.编号=i; n.类型=i<6 ? Kind::状态 : Kind::动作; n.参与者=role;
+                    if (i>=6) n.动作概念节点=稳定编码{i+10};
+                    g.节点组.push_back(n);
+                }
+                // 反向给出四段，顺向为主动、主动、被动、被动；最后一项状态为外部条件。
+                for (std::size_t i=1;i<=4;++i) {
+                    反向因果图分支 b;
+                    b.编号=i; b.结果节点=i; b.因果节点=稳定编码{100+i}; b.来源分支=1;
+                    b.概念因果=true; b.因果类型=新因果类型::已知动作;
+                    b.全部前提节点={i+1,i+5}; b.角色映射.push_back({1,role});
+                    const bool active=i>=3;
+                    b.动作触发方式=active?新因果动作触发方式::主动调用:新因果动作触发方式::被动触发;
+                    b.筹办去向=active?Route::追溯方法及条件:Route::追溯被动触发条件;
+                    g.分支组.push_back(b);
+                    if (!active) continue;
+                    新因果主动方法参考 ref;
+                    ref.图分支编号=i; ref.因果节点=b.因果节点; ref.动作概念节点=稳定编码{i+15};
+                    ref.来源具体因果=稳定编码{i+200}; ref.角色绑定组=b.角色映射;
+                    ref.实现组.push_back({稳定编码{i+300},稳定编码{i+400},稳定编码{i+500}});
+                    ref.正式方法节点组.push_back(ref.实现组.front().方法);
+                    seed.主动方法参考组.push_back(ref);
+                }
+                seed.变化候选组.push_back({稳定编码{101},稳定编码{201},{},{},1,1,Route::追溯被动触发条件,1});
+                std::vector<新因果发生时序> clockRows{
+                    {{203},{53},{63},{73},{72},20,25,30,3},{{204},{54},{64},{74},{73},10,15,20,4},
+                    {{204},{55},{65},{78},{77},1,2,3,4}, // 更早但无法延伸
+                    {{202},{},{62},{72},{71},30,0,40,2},{{201},{},{61},{71},{70},40,0,50,1}};
+                auto test=[&](auto result,const auto& clocks) {
+                    因果任务筹办服务::组织组合候选(result,clocks); return result;
+                };
+                auto missing=seed;
+                missing.主动方法参考组.pop_back();
+                const auto no=test(missing,clockRows);
+                if (!记录(no.组合候选组.empty() && no.能力缺口组.size()==1 &&
+                    no.能力缺口组.front().种类==新因果能力缺口种类::主动动作无对应方法,"missing leaf blocks route")) return false;
+                const auto good=test(seed,clockRows);
+                if (!记录(good.组合候选组.size()==1 && good.能力缺口组.empty(),"controlled planning input")) return false;
+                const auto& path=good.组合候选组.front();
+                if (!记录(path.核验分支组==std::vector<std::size_t>{4,3,2,1}
+                    && path.外部前提组==std::vector<std::size_t>{5} && path.主动步骤组.size()==2
+                    && path.核验依据组.size()==4 && path.核验依据组.front().动作动态.值==54
+                    && path.核验依据组.back().结果动态.值==61 && path.主动步骤组[1].核验序号==2
+                    && path.主动步骤组[0].调用.方法.值==304 && path.主动步骤组[1].调用.方法.值==303
+                    && path.主动步骤组[0].调用.结果.值==504 && path.主动步骤组[1].调用.配对.值==403,
+                    "call 304 then 303; verify passive branches 2 and 1; retain input 5")) return false;
+                auto cycle=seed;
+                cycle.通用反查图.分支组.back().全部前提节点[0]=1;
+                auto alt=seed;
+                auto other=g.分支组.back(); other.编号=7; alt.通用反查图.分支组.push_back(other);
+                auto reversed=clockRows; reversed[0].动作纳秒=12;
+                auto broken=clockRows; broken[1].后状态=稳定编码{98};
+                auto swapped=seed; swapped.主动方法参考组.front().角色绑定组.clear();
+                auto passive=clockRows; passive.pop_back();
+                auto many=seed;
+                many.主动方法参考组[0].实现组.push_back(many.主动方法参考组[1].实现组.front());
+                return 记录(test(cycle,clockRows).组合候选组.empty() && test(alt,clockRows).组合候选组.empty()
+                    && test(seed,reversed).组合候选组.empty() && test(seed,broken).组合候选组.empty()
+                    && test(swapped,clockRows).组合候选组.empty() && test(seed,passive).组合候选组.empty()
+                    && test(many,clockRows).组合候选组.empty(),"reject role mismatch, absent passive evidence, cycle, ambiguous source, reversed time, disconnected witnesses, multiple implementations");
+            }
+            for (int i=0;i<2;++i) {
+                const std::int64_t start=i?30:10;
+                for (int j=0;j<2;++j) {
+                    const auto a=put(start), z=put(20);
+                    if (!记录(a && z,"formal before and after")) return false;
+                    const auto u=W.状态服务.获取状态(*a),v=W.状态服务.获取状态(*z);
+                    if (!记录(u && v && u->来源实例特征节点==initial->来源实例特征节点
+                        && v->来源实例特征节点==u->来源实例特征节点 && u->被描述存在节点==e && v->被描述存在节点==e
+                        && u->强时间.纳秒<v->强时间.纳秒 && u->固定准确值==新特征准确值{start}
+                        && v->固定准确值==新特征准确值{std::int64_t{20}}, "independent ordered state reads")) return false;
+                    const auto k=W.因果服务.处理结果状态({*z,scene,{*a},{},*z});
+                    std::printf("E=%llu F=%llu start=%lld S=%llu end=20 S=%llu status=%u\n",
+                        e.值,u->来源实例特征节点.值,start,a->值,z->值,unsigned(k.状态));
+                    if (!记录(k.状态==(j?新因果操作状态::已建立:新因果操作状态::已记录首例)
+                        && (!j || k.因果节点),"published occurrence")) return false;
+                    if (j) ks[i]=*k.因果节点;
+                }
+            }
+            const auto result=W.因果服务.抽象共同因果({ks[0],ks[1]});
+            if (!记录(result.信息 && ks[0]!=ks[1] && result.信息->定义.分支组.size()==2,"two branches")) return false;
+            const auto k=W.因果服务.获取概念因果(result.信息->节点);
+            if (!记录(k.信息 && k.信息->定义.角色组.size()==1,"independent concept cause read")) return false;
+            const auto& branches=k.信息->定义.分支组;
+            if (!记录(branches.front().结果状态==branches.back().结果状态,"same final domain")) return false;
+            const auto ec=k.信息->定义.角色组.front().存在概念节点;
+            const auto end=branches.front().结果状态.值域概念节点;
+            const auto down=B.建立或取得参照结果域概念(*diff.概念节点,二次特征结果域种类::小于);
+            if (!down.概念节点) return false;
+            因果反向查询服务 query(W.因果服务,W.特征服务,W.特征概念服务,W.存在概念服务,
+                W.动态概念服务,W.动态服务,W.存在服务,W.场景服务);
+            因果任务筹办服务 prepare(query,W.因果服务,方法,read,B,W.特征概念服务,W.特征值服务);
+            if (只验方向任务) {
+                const auto self=W.场景服务.建立成员存在(scene,
+                    {{},{{*基础.安全值特征类型根,0},{*基础.服务值特征类型根,0}}},
+                    新状态强时间{新状态时间语义::实例绝对UTC,++tick});
+                if (!self.存在节点) return false;
+                const auto roots=需求.建立或取得本能双根({
+                    {*self.存在节点,{*基础.安全值特征类型根,新需求目标形式::值,
+                        *基础.安全值目标概念,*基础.安全值目标比较关系},1},
+                    {*self.存在节点,{*基础.服务值特征类型根,新需求目标形式::值,
+                        *基础.服务值目标概念,*基础.服务值目标比较关系},1}});
+                if (!记录(roots.服务根.has_value(),"formal service root")) return false;
+                任务.配置因果筹办读取(prepare);
+                任务.初始化任务治理场景组织();
+                // 隔离定义只给方向。不指定路径、终值、方法或候选。
+                const 新需求目标定义 goal{F,新需求目标形式::变化方向,{},{},新需求变化方向::增加};
+                const auto d=需求.建立或取得普通需求({*roots.服务根,e,goal,新需求来源类型::本能定义});
+                std::printf("D status=%u\n",unsigned(d.状态));
+                if (!记录(d.需求节点.has_value(),"direction demand")) return false;
+                const auto t=任务.建立或取得任务(*d.需求节点);
+                if (!记录(t.任务节点.has_value(),"direction task")) return false;
+                const auto id=*t.任务节点;
+                if (!记录(任务.准备任务查找方法(id)==T::已修改,"recall ready")) return false;
+                const auto recall=任务.查询任务方法候选并发布(id,{});
+                std::printf("T=%llu D=%llu E=%llu FT=%llu recall=%u\n",
+                    id.值,d.需求节点->值,e.值,F.值,unsigned(recall.状态));
+                if (!记录(recall.状态==R::已发布完整无候选 && recall.候选材料节点,"direct search exhausted")) return false;
+                const auto consume=任务.消费任务方法候选(id,*recall.候选材料节点);
+                std::printf("consume=%u\n",unsigned(consume.状态));
+                if (!记录(consume.状态==新任务治理候选消费状态::已进入等待条件,"original T waiting")) return false;
+                const auto concrete=W.因果服务.获取因果(ks.front());
+                if (!concrete || concrete->定义.条件状态组.size()!=1) return false;
+                for (const auto* s:{&concrete->定义.条件状态组.front(),&concrete->定义.结果状态}) {
+                    const auto fc=s->特征类型概念节点;
+                    const auto resolved=W.特征概念服务.比较单特征概念(fc,fc);
+                    std::printf("source E=%llu FC=%llu root=%llu\n",s->被描述存在节点.值,fc.值,
+                        resolved.特征类型根.value_or(稳定编码{}).值);
+                    if (!记录(s->被描述存在节点==e && resolved.状态==特征概念规则状态::已完成
+                        && resolved.特征类型根==F,"concrete endpoint owner and type root")) return false;
+                }
+                const auto p=任务.提议任务因果子需求(id,{});
+                std::printf("proposal=%u\n",unsigned(p.状态));
+                if (!记录(p.依据 && p.依据->请求.父任务节点==id && p.依据->请求.父需求节点==d.需求节点
+                    && p.依据->请求.目标存在节点==e && p.依据->请求.目标==goal && !p.依据->请求.结算上下文,
+                    "same T D target and direction without terminal value")) return false;
+                const auto& r=p.依据->读回;
+                std::printf("graph=%zu directed=%zu gaps=%zu\n",r.通用反查图.分支组.size(),
+                    r.变化候选组.size(),r.能力缺口组.size());
+                if (!记录(r.状态==新因果筹办读取状态::已逆推 && r.变化候选组.size()==1,"directed branch only")) return false;
+                const auto& b=r.变化候选组.front();
+                const auto& src=branches.at(b.分支-1);
+                std::printf("K=%llu branch=%lld role=%lld source=%llu rejected=%llu from=%llu to=%llu\n",
+                    b.概念因果.值,b.分支,b.角色,b.来源具体因果.值,ks[1].值,b.前域.值,b.后域.值);
+                if (!记录(b.概念因果==k.信息->节点 && b.来源具体因果==ks[0] && b.后域==end
+                    && src.条件状态组.size()==1 && src.条件状态组.front().角色==b.角色
+                    && src.条件状态组.front().值域概念节点==b.前域 && src.结果状态.角色==b.角色
+                    && src.结果状态.特征类型概念节点==F,"same role and feature, opposite branch excluded")) return false;
+                const auto gap=[&](新因果能力缺口种类 type) {
+                    return std::ranges::any_of(r.能力缺口组,[&](const auto& g) {
+                        return g.种类==type && g.目标方向==goal.目标变化方向
+                            && g.图分支编号==b.图分支编号 && g.因果节点==b.概念因果;
+                    });
+                };
+                if (!记录(gap(新因果能力缺口种类::未知动作) && gap(新因果能力缺口种类::变化作用次序待证)
+                    && r.主动方法参考组.empty() && p.子需求项组.empty() && p.继续推进任务组.empty(),
+                    "action and order unresolved, no invented step")) return false;
+                const auto after=需求.获取需求(*d.需求节点);
+                const auto task=任务.获取任务(id);
+                return 记录(after && after->目标==goal && task && task->需求节点==d.需求节点
+                    && W.因果服务.获取概念因果(k.信息->节点)==k,"independent T D and causal rule unchanged");
+            }
+            for (int i=0;i<2;++i) {
+                const auto dir=i?*down.概念节点:*up.概念节点;
+                const auto dc=C.建立或取得变化模式(ec,{F,{},end},{0,*diff.概念节点,{},dir});
+                if (!记录(dc.概念节点.has_value(),"directed change with common end")) return false;
+                const auto r=prepare.查询变化候选(*dc.概念节点);
+                std::printf("C=%llu RC=%llu K=%llu expected=%llu status=%u candidates=%zu\n",dc.概念节点->值,
+                    dir.值,k.信息->节点.值,ks[i].值,unsigned(r.状态),r.候选.size());
+                if (!记录(r.状态==因果任务筹办服务::变化反查::进度::已反查 && r.关联配对.empty()
+                    && r.候选.size()==1 && r.候选.front().来源具体因果==ks[i]
+                    && r.候选.front().概念因果==k.信息->节点 && r.候选.front().后域==end
+                    && r.候选.front().去向==反向因果筹办去向::动作未知
+                    && read.按概念读取实现(*dc.概念节点,方法).状态==S::尚无关联,
+                    "directed candidate only, no method or invocation")) return false;
+            }
+            return 记录(W.因果服务.获取概念因果(result.信息->节点)==k,"lookup did not change source rule");
+        }
+        const 动态概念状态项 slot{F};
+        const 动态概念特征项 rc{0,*diff.概念节点,{},*up.概念节点};
+        const auto first = C.建立或取得变化模式(E, slot, rc);
+        if (!记录(first.状态 == D::已建立 && first.概念节点, "definition before method")) return false;
+        const auto c = *first.概念节点;
+        const auto before = read.获取动态概念(c);
+        if (!记录(before && before->主体范围 == E && !before->对应动态节点
+            && before->状态变化组 == std::vector{slot} && before->动态特征组 == std::vector{rc}
+            && C.按概念读取实现(c, 方法).状态 == S::尚无关联, "zero implementations and no occurrence")) return false;
+
+        // 真实方法所有者发表两份条件结果知识，确认时限有别。不登记函数，不宣称具备加热能力。
+        std::array<稳定编码,2> ms{}, ps{};
+        for (int i=0; i<2; ++i) {
+            新方法知识建立请求 req;
+            req.方法头 = {{E},{F},{c}};
+            新方法参数规格 spec;
+            spec.有序规格 = 新方法有序参数规格{1,新方法参数信息类型::存在,E,{F}};
+            req.参数规格组.push_back(spec);
+            新方法条件结果定义 pair;
+            新方法条件项定义 cond;
+            cond.参数序号 = 1;
+            cond.存在概念节点 = E;
+            pair.条件.条件项组.push_back(cond);
+            新方法结果项定义 effect;
+            effect.主要结果 = true;
+            effect.参数序号 = 1;
+            if (i == 0) effect.状态或动态概念节点 = c;
+            else {
+                effect.特征类型概念节点 = F;
+                effect.变化方向概念节点 = *up.概念节点;
+            }
+            pair.结果.结果项组.push_back(effect);
+            pair.结果.确认要求.最大等待纳秒 = 30 + i;
+            req.条件结果组.push_back(pair);
+            const auto result = 方法.建立方法知识(req);
+            std::printf("method[%d] status=%u\n", i, unsigned(result.状态));
+            if (!记录(result.方法节点.has_value(), "method published")) return false;
+            ms[i] = *result.方法节点;
+            const auto m = 方法.获取方法(ms[i]);
+            if (!记录(m && 有效(m->方法虚拟存在节点) && m->条件结果组.size()==1, "read M and Vm")) return false;
+            ps[i] = m->条件结果组.front().配对节点;
+            std::printf("C=%llu M=%llu Vm=%llu P=%llu\n",c.值,ms[i].值,m->方法虚拟存在节点.值,ps[i].值);
+            const auto add = C.关联实现(c, ms[i], ps[i], 方法);
+            std::printf("associate=%u\n", unsigned(add));
+            if (!记录(add == S::已关联 && C.关联实现(c,ms[i],ps[i],方法)==S::无变化,
+                "association and idempotent replay")) return false;
+        }
+        const auto down = B.建立或取得参照结果域概念(*diff.概念节点, 二次特征结果域种类::小于);
+        if (!记录(down.概念节点.has_value(), "negative domain")) return false;
+        const auto opposite = C.建立或取得变化模式(E,slot,{0,*diff.概念节点,{},*down.概念节点});
+        if (!记录(opposite.概念节点 && opposite.概念节点!=c
+            && C.关联实现(*opposite.概念节点,ms[1],ps[1],方法)==S::依据不符
+            && read.按概念读取实现(*opposite.概念节点,方法).状态==S::尚无关联,
+            "reverse direction rejected without linking")) return false;
+        const auto all = read.按概念读取实现(c,方法);
+        if (!记录(ms[0]!=ms[1] && all.状态 == S::全部暂不可用 && all.关联组.size()==2
+            && C.关联实现(c,ms[1],ps[0],方法)==S::依据不符
+            && C.按方法读取关联概念(c,方法).状态==S::读取失败
+            && C.建立或取得变化模式(E,slot,rc).概念节点 == c
+            && C.获取动态概念(c)==before, "two references, wrong owner rejected, unchanged definition")) return false;
+        for (int i=0; i<2; ++i) {
+            const auto back = read.按方法读取关联概念(ms[i],方法);
+            if (!记录(back.状态==S::全部暂不可用 && back.关联组.size()==1
+                && back.关联组[0].概念==c && back.关联组[0].方法==ms[i]
+                && back.关联组[0].主体.范围概念节点==E && back.关联组[0].分支.配对节点==ps[i]
+                && back.关联组[0].分支.结果.确认要求.最大等待纳秒==30+i
+                && std::ranges::any_of(all.关联组,[&](const auto& x){
+                    return x.方法==ms[i] && x.分支.配对节点==ps[i] && x.主体==back.关联组[0].主体;
+                }), "both traversals agree on role, branch and limit")) return false;
+            if (!记录(C.解除实现(c,ms[i],ps[i],方法)==S::已解除
+                && C.按方法读取关联概念(ms[i],方法).状态==S::尚无关联
+                && C.按概念读取实现(c,方法).关联组.size()==std::size_t(1-i), "unlink both directions")) return false;
+        }
+        return 记录(read.按概念读取实现(c,方法).状态==S::尚无关联 && read.获取动态概念(c)==before
+            && C.建立或取得变化模式(E,slot,rc).状态==D::已复用, "last unlink preserved identity and definition");
+    }
     const auto 主体 = W.场景服务.建立成员存在(*初始化.世界树根场景,
         {{}, {{*基础.安全值特征类型根, 0}, {*基础.服务值特征类型根, 0}}},
         新状态强时间{新状态时间语义::实例绝对UTC, 1});
@@ -1961,6 +2454,22 @@ bool 运行当前内存结构工程验证(std::string_view 用例) noexcept {
             : 用例 == "owned-fields" ? 验证节点组自有结构()
             : 用例 == "language-registration" ? 验证语言登记依赖()
             : 用例 == "reference" ? 验证内存指代引用()
+            : 用例 == "active-pair-execute" ? 验证分界前提学习(true,true,true,true,true,true)
+            : 用例 == "active-pair-wake" ? 验证分界前提学习(true,true,true,true,true)
+            : 用例 == "active-pair-compose" ? 验证分界前提学习(true,true,true,true)
+            : 用例 == "active-boundary-learning" ? 验证分界前提学习(false)
+            : 用例 == "active-boundary-results" ? 验证分界前提学习(true,true,true)
+            : 用例 == "active-boundary-chain" ? 验证分界前提学习(true,true)
+            : 用例 == "active-boundary-step" ? 验证分界前提学习(true)
+            : 用例 == "active-step-bindings" ? 验证相邻步骤映射()
+            : 用例 == "active-action-cause" ? 验证主动动作因果交付(false)
+            : 用例 == "active-action-learning" ? 验证主动动作因果交付(true)
+            : 用例 == "method-composition-control" ? 验证组合调用拓扑()
+            : 用例 == "causal-composition" ? 验证内存真实任务候选(false,false,false,false,true)
+            : 用例 == "task-change-discovery" ? 验证内存真实任务候选(false,false,false,true)
+            : 用例 == "dynamic-causal-direction" ? 验证内存真实任务候选(false,false,true)
+            : 用例 == "dynamic-action-semantics" ? 验证内存真实任务候选(false,true)
+            : 用例 == "dynamic-concept-methods" ? 验证内存真实任务候选(true)
             : 用例 == "task-candidate" ? 验证内存真实任务候选()
             : 用例 == "learning-direction-polysemy" ? 学习隔离验收::验证(false, false, false, false, false, true)
         : 用例 == "learning-gap" ? 学习隔离验收::验证(false)

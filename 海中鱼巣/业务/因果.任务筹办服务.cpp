@@ -1,6 +1,7 @@
 #include "因果.任务筹办服务.h"
 #include "../领域/新_因果类.h"
 #include "../领域/新_方法类.h"
+#include "../领域/新_本能函数管理类.h"
 #include "../领域/新_任务类.h"
 #include "../领域/概念_动态类.h"
 #include "../核心/容错检查.h"
@@ -875,7 +876,257 @@ std::vector<新先天因果信息> 因果任务筹办服务::读取先天结果�
     }
 }
 
-新因果筹办读回 因果任务筹办服务::逆推(const 新因果筹办请求& 请求) const {
+因果任务筹办服务::变化反查 因果任务筹办服务::查询变化候选(
+    稳定编码 id) const {
+    using S = 变化反查::进度;
+    using A = 动态实现状态;
+    using D = 二次特征结果域种类;
+    if (动作概念_.读取待完善动态概念(id)) return {};
+    const auto c=动作概念_.获取动态概念(id);
+    if (!c) return {S::读取失败};
+    if (!c->主体范围 || c->定义类别!=动态概念定义类别::变化
+        || c->状态变化组.size()!=1 || c->动态特征组.size()!=1) return {};
+    变化反查 out;
+    const auto links=动作概念_.按概念读取实现(id,方法_);
+    if (links.状态==A::前提变化) return {S::前提变化};
+    if (links.状态==A::资源失败) return {S::资源失败};
+    if (links.状态==A::已读取) {
+        for (const auto& item:links.关联组) if (item.实现已装配)
+            out.关联配对.push_back(item.分支.配对节点);
+        out.状态=S::关联待核条件;
+        return out;
+    }
+    if (links.状态!=A::尚无关联 && links.状态!=A::全部暂不可用) return {S::读取失败};
+
+    const auto& slot=c->状态变化组.front();
+    const auto& delta=c->动态特征组.front();
+    if (!slot.后值域概念节点 || slot.相对纳秒 || delta.状态间位置!=0 || delta.准确结果) return {};
+    const auto ft=slot.特征类型概念节点;
+    const auto r=二次概念_.读取二次特征定义保护(delta.结果值域概念节点);
+    if (r.前提已变化) return {S::前提变化};
+    if (r.状态==基础结构操作状态::资源失败) return {S::资源失败};
+    if (r.状态!=基础结构操作状态::已完成 || !r.信息 || r.预期节点组.empty()) return {S::读取失败};
+    const auto& d=*r.信息;
+    if (d.二次特征类型根节点!=delta.二次特征类型概念节点 || d.算法!=二次特征算法::有向特征差值
+        || d.参照特征概念节点 || d.输入定义组.size()!=2
+        || d.输入定义组[0].角色!=二次特征输入角色::左输入 || d.输入定义组[1].角色!=二次特征输入角色::右输入
+        || !std::ranges::all_of(d.输入定义组,[&](const auto& a){return a.特征类型概念节点==ft
+             && a.来源种类==二次特征输入来源种类::特征准确值;})) return {};
+    const auto has=[&](D s){return std::ranges::find(d.结果域种类组,s)!=d.结果域种类组.end();};
+    if (has(D::大于)==has(D::小于)) return {};
+
+    反向因果查询请求 q;
+    q.参与者组.push_back({1,{},c->主体范围});
+    q.目标结果={1,ft,反向因果概念域约束{*slot.后值域概念节点}};
+    // 不给终值作起点。只采用同分支同角色的直接前提，不把递归覆盖、其它角色或动态条件当作前值。
+    const auto graph=反查_.查询(q);
+    out=筛选变化分支(graph,ft,has(D::大于),slot.前值域概念节点);
+    if (out.状态!=S::已反查) return out;
+    // 图的读口已核过本次范围，防止在翻回原分支时换了定义或关联。
+    const auto again=动作概念_.按概念读取实现(id,方法_);
+    if (again.状态==A::资源失败) return {S::资源失败};
+    if (again.状态==A::读取失败) return {S::读取失败};
+    if (again.状态!=links.状态) return {S::前提变化};
+    const auto stable=全局基础数据集.核验联合节点预期(r.预期节点组);
+    if (stable==基础节点组追加状态::资源失败) return {S::资源失败};
+    if (stable!=基础节点组追加状态::已完成 || 动作概念_.获取动态概念(id)!=c) return {S::前提变化};
+    out.状态=S::已反查;
+    return out;
+}
+
+因果任务筹办服务::变化反查 因果任务筹办服务::筛选变化分支(
+    const 反向因果查询结果& graph,稳定编码 ft,bool 增加,std::optional<稳定编码> 前域) const {
+    using S = 变化反查::进度;
+    变化反查 out;
+    if (graph.材料已变化) return {S::前提变化};
+    if (graph.覆盖==反向因果覆盖::能力未支持 || !graph.已不相容概念因果组.empty()) return {};
+    for (const auto& b:graph.分支组) {
+        if (b.结果节点!=graph.目标节点 || !b.概念因果) continue;
+        const auto k=因果_.获取概念因果(b.因果节点);
+        if (k.状态!=新因果共同抽象状态::已读取 || !k.信息 || b.来源分支<1
+            || std::size_t(b.来源分支)>k.信息->定义.分支组.size()) throw std::logic_error("causal source branch unreadable");
+        const auto& branch=k.信息->定义.分支组[b.来源分支-1];
+        const auto& end=branch.结果状态;
+        const auto& root=graph.节点组.at(graph.目标节点-1);
+        if (end.特征类型概念节点!=ft || !root.参与者 || !std::ranges::any_of(b.角色映射,
+            [&](const auto& x){return x.局部角色==end.角色 && x.参与者==*root.参与者;})) throw std::logic_error("causal endpoint role or type mismatch");
+        const auto same=[&](const auto& a){return a.角色==end.角色 && a.特征类型概念节点==ft;};
+        if (std::ranges::count_if(branch.条件状态组,same)!=1) {out.有未定向分支=true;continue;}
+        const auto& start=*std::ranges::find_if(branch.条件状态组,same);
+        // 获取概念因果已复核具体来源、角色布局和两端类型根。具体状态可引用更窄的特征概念。
+        const auto x=特征概念_.获取特征概念(start.值域概念节点);
+        const auto y=特征概念_.获取特征概念(end.值域概念节点);
+        if (!x || !y) throw std::logic_error("causal endpoint domain unreadable");
+        if (前域) {
+            const auto cmp=特征概念_.比较单特征概念(*前域,start.值域概念节点);
+            if (cmp.状态!=特征概念规则状态::已完成 || !cmp.关系) return {S::读取失败};
+            if (*cmp.关系!=单特征概念关系::同一 && *cmp.关系!=单特征概念关系::左为上位) continue;
+        }
+        using Domain=std::vector<特征概念I64闭区间>;
+        const auto a=std::get_if<Domain>(&x->值域), z=std::get_if<Domain>(&y->值域);
+        if (!a || !z || a->size()!=1 || z->size()!=1 || x->单位!=y->单位
+            || x->比较规则!=特征概念比较规则::I64数值 || x->比较规则!=y->比较规则) {
+            out.有未定向分支=true; continue;
+        }
+        const auto up=z->front().下界>a->front().上界;
+        const auto down=z->front().上界<a->front().下界;
+        if (!up && !down) {out.有未定向分支=true;continue;}
+        if (up!=增加) continue;
+        out.候选.push_back({b.因果节点,branch.来源具体因果节点,start.值域概念节点,
+            end.值域概念节点,b.来源分支,end.角色,b.筹办去向,b.编号});
+    }
+    out.状态=S::已反查;
+    return out;
+}
+
+// 对每个合格根独立反推。图编号仅定位证据；分支之间为或，同一分支的前提全部保留。
+// 只产生待核的组合材料。不能根据这份读回直接执行、登记、宣告当前条件满足。
+void 因果任务筹办服务::组织组合候选(新因果筹办读回& r,const std::vector<新因果发生时序>& witnesses) {
+    const auto 有效=[](稳定编码 x){return x.值!=0;};
+    using K=新因果能力缺口种类;
+    using Route=反向因果筹办去向;
+    using Branch=反向因果图分支;
+    const auto& g=r.通用反查图;
+    r.组合候选组.clear();
+    if (r.状态!=新因果筹办读取状态::已逆推 || g.材料已变化 || g.覆盖==反向因果覆盖::能力未支持) return;
+    std::map<std::size_t,std::vector<const Branch*>> byEnd;
+    std::map<std::size_t,const Branch*> ids;
+    for (const auto& b:g.分支组) {
+        if (!ids.emplace(b.编号,&b).second) throw std::logic_error("duplicate causal branch");
+        byEnd[b.结果节点].push_back(&b);
+    }
+    const auto node=[&](std::size_t i)->const 反向因果图节点& {
+        const auto& n=g.节点组.at(i-1);
+        if(n.编号!=i) throw std::logic_error("invalid causal node");
+        return n;
+    };
+    for (const auto& root:r.变化候选组) {
+        const auto& first=*ids.at(root.图分支编号);
+        if (first.结果节点!=g.目标节点 || first.因果节点!=root.概念因果 || first.来源分支!=root.分支)
+            throw std::logic_error("wrong causal route root");
+        新因果组合路径 path;
+        path.目标分支=first.编号;
+        bool complete=true;
+        auto gap=[&](const Branch& b,K k) {
+            complete=false;
+            if (std::ranges::any_of(r.能力缺口组,[&](const auto& x){return x.种类==k && x.图分支编号==b.编号;})) return;
+            新因果能力缺口 x;
+            x.种类=k; x.图分支编号=b.编号; x.因果节点=b.因果节点; x.图节点编号=b.结果节点;
+            r.能力缺口组.push_back(x);
+        };
+        // 以显式栈按依赖后序组织，复用共同前提。不同支路没有先后依据时不强排。
+        std::map<std::size_t,int> marks;
+        std::map<std::size_t,std::set<std::size_t>> predecessors;
+        std::vector<std::pair<const Branch*,bool>> pending{{&first,false}};
+        while (!pending.empty()) {
+            const auto [b,leaving]=pending.back(); pending.pop_back();
+            auto& state=marks[b->编号];
+            if (leaving) { state=2; path.核验分支组.push_back(b->编号); continue; }
+            if (state==2) continue;
+            if (state==1) {gap(*b,K::组合依赖环);continue;}
+            state=1;
+            pending.emplace_back(b,true);
+            if (b->筹办去向==Route::动作未知 || b->筹办去向==Route::动作触发方式尚未确定) {
+                if (b->筹办去向 == Route::动作未知) gap(*b, K::未知动作);
+                else gap(*b, K::触发方式未确定);
+                gap(*b,K::变化作用次序待证);
+                continue;
+            }
+            const bool active=b->筹办去向==Route::追溯方法及条件;
+            if (b->动作触发方式!=(active?新因果动作触发方式::主动调用:新因果动作触发方式::被动触发)
+                || b->因果类型!=新因果类型::已知动作) {gap(*b,K::组合来源待核);continue;}
+            std::size_t actions=0;
+            for (auto id:b->全部前提节点) {
+                const auto& n=node(id);
+                if (n.角色尚未实际绑定 || n.未解释原因==反向因果未解释原因::未绑定递归角色边界) {
+                    gap(*b,K::未绑定参与者); continue;
+                }
+                if (n.类型==反向因果端类型::动作) {
+                    if (n.动作概念节点 && n.参与者 && std::ranges::any_of(b->角色映射,
+                        [&](const auto& role){return role.参与者==*n.参与者;})) ++actions;
+                    continue;
+                }
+                if (n.起点已覆盖 || n.类型!=反向因果端类型::状态 || !byEnd.contains(id)) {
+                    path.外部前提组.push_back(id); continue;
+                }
+                const auto& options=byEnd.at(id);
+                if (options.size()!=1) {gap(*b,K::组合分支待选择);continue;}
+                predecessors[b->编号].insert(options.front()->编号);
+                pending.emplace_back(options.front(),false);
+            }
+            if (actions!=1) gap(*b,K::组合来源待核);
+        }
+        if (!complete) continue;
+        std::optional<std::size_t> prev;
+        // 各段按同一状态身份与强时间连接。保留所有可能的尾端，不能局部选最早一例后丢弃可延伸路径。
+        struct 见证 { const 新因果发生时序* 当前; std::size_t 前序; };
+        std::vector<见证> chains;
+        std::map<稳定编码,std::size_t> tails;
+        for (const auto id:path.核验分支组) {
+            const auto& b=*ids.at(id);
+            if (prev && !predecessors[id].contains(*prev)) {gap(b,K::变化作用次序待证);break;}
+            const bool active=b.筹办去向==Route::追溯方法及条件;
+            稳定编码 source{};
+            if (active) {
+                const auto it=std::ranges::find(r.主动方法参考组,id,&新因果主动方法参考::图分支编号);
+                if (it==r.主动方法参考组.end() || it->实现组.empty()) {gap(b,K::主动动作无对应方法);break;}
+                if (it->实现组.size()!=1) {gap(b,K::组合方法待选择);break;}
+                const auto& impl=it->实现组.front();
+                source=it->来源具体因果;
+                if (it->因果节点!=b.因果节点 || it->角色绑定组!=b.角色映射 || !有效(source)
+                    || !有效(impl.方法) || !有效(impl.配对) || !有效(impl.结果)
+                    || std::ranges::find(it->正式方法节点组,impl.方法)==it->正式方法节点组.end()
+                    || !std::ranges::any_of(b.全部前提节点,[&](auto x){return node(x).类型==反向因果端类型::动作
+                        && node(x).动作概念节点==it->动作概念节点;})) {gap(b,K::组合来源待核);break;}
+            }
+            std::map<稳定编码,std::size_t> next;
+            for (const auto& w:witnesses) {
+                if (w.图分支编号!=id || !有效(w.来源具体因果) || (active && w.来源具体因果!=source)
+                    || (id==first.编号 && w.来源具体因果!=root.来源具体因果)
+                    || (!b.概念因果 && w.来源具体因果!=b.因果节点)
+                    || !有效(w.结果动态) || !有效(w.前状态) || !有效(w.后状态) || w.前状态==w.后状态
+                    || w.开始纳秒>=w.结束纳秒 || (active && !有效(w.动作动态))
+                    || (有效(w.动作动态) && (w.开始纳秒>w.动作纳秒 || w.动作纳秒>w.结束纳秒))) continue;
+                std::size_t parent=0;
+                if (prev) {
+                    auto pos=tails.find(w.前状态);
+                    if (pos==tails.end()) continue;
+                    parent=pos->second;
+                    const auto& before=*chains.at(parent-1).当前;
+                    if (before.结束纳秒!=w.开始纳秒 || before.结果动态==w.结果动态 ||
+                        (有效(w.动作动态) && 有效(before.动作动态) &&
+                        (before.动作动态==w.动作动态 || before.动作纳秒>=w.动作纳秒))) continue;
+                }
+                // 对同一尾状态保留末次动作较早者，给后继留下完整的可衔接范围。
+                const auto old=next.find(w.后状态);
+                if (old!=next.end() && chains[old->second-1].当前->动作纳秒<=w.动作纳秒) continue;
+                chains.push_back({&w,parent});
+                next[w.后状态]=chains.size();
+            }
+            if (next.empty()) {gap(b,K::变化作用次序待证);break;}
+            tails=std::move(next);
+            prev=id;
+            if (active) {
+                const auto& ref=*std::ranges::find(r.主动方法参考组,id,&新因果主动方法参考::图分支编号);
+                path.主动步骤组.push_back({id,ref.实现组.front(),path.核验依据组.size()+1});
+            }
+            path.核验依据组.emplace_back();
+        }
+        if (!complete || path.主动步骤组.empty()) continue;
+        auto tail=tails.begin()->second;
+        for (auto i=path.核验依据组.size();i>0;--i) {
+            const auto& step=chains.at(tail-1);
+            path.核验依据组[i-1]=*step.当前;
+            tail=step.前序;
+        }
+        auto& needs=path.外部前提组;
+        std::sort(needs.begin(),needs.end());
+        needs.erase(std::unique(needs.begin(),needs.end()),needs.end());
+        r.组合候选组.push_back(std::move(path));
+    }
+}
+
+新因果筹办读回 因果任务筹办服务::逆推(const 新因果筹办请求& 请求,const 新_状态类& states) const {
     try {
         派生材料变化行 = 0;
         auto 结果 = 反查_.查询筹办(请求);
@@ -919,8 +1170,53 @@ std::vector<新先天因果信息> 因果任务筹办服务::读取先天结果�
             }
         }
         const auto& 图 = 结果.通用反查图;
+        const bool 方向 = !请求.结算上下文 && 请求.目标.目标形式==新需求目标形式::变化方向;
+        if (方向) {
+            const auto dir=请求.目标.目标变化方向;
+            if ((dir!=新需求变化方向::增加 && dir!=新需求变化方向::减少)
+                || 请求.目标.目标值域概念节点 || 请求.目标.目标比较关系概念节点
+                || !图.目标节点 || 图.目标节点>图.节点组.size())
+                throw std::logic_error("invalid direction request or missing causal root");
+            const auto& role=图.节点组.at(图.目标节点-1).参与者;
+            if (!role || role->类别!=反向因果参与者键类::实际存在 || role->实际存在节点!=请求.目标存在节点)
+                throw std::logic_error("direction role not bound to demand target");
+            auto r=筛选变化分支(图,请求.目标.目标特征类型概念节点,dir==新需求变化方向::增加,{});
+            if (r.状态==变化反查::进度::读取失败)
+                throw std::logic_error("direction evidence unreadable");
+            if (r.状态==变化反查::进度::前提变化) return {新因果筹办读取状态::材料已变化};
+            if (r.状态!=变化反查::进度::已反查 || r.有未定向分支) {
+                新因果能力缺口 gap;
+                gap.种类=新因果能力缺口种类::变化端点未确定;
+                gap.图节点编号=图.目标节点; gap.目标方向=dir;
+                结果.能力缺口组.push_back(gap);
+                结果.状态=新因果筹办读取状态::能力未支持;
+            } else if (!r.候选.empty()) 结果.状态=新因果筹办读取状态::已逆推;
+            结果.变化候选组=std::move(r.候选);
+        }
+        std::set<std::size_t> 相关;
+        std::vector<新因果发生时序> 时间组;
+        std::vector<基础联合节点快照> 时间保护;
+        if (方向) {
+            // 仅沿入选根的状态前提继续。不得从其它方向的根或无关图段借用动作。
+            std::map<std::size_t,std::vector<const 反向因果图分支*>> incoming;
+            for (const auto& b:图.分支组) incoming[b.结果节点].push_back(&b);
+            std::vector<const 反向因果图分支*> pending;
+            for (const auto* b:incoming[图.目标节点])
+                if (std::ranges::any_of(结果.变化候选组,[&](const auto& x){return x.图分支编号==b->编号;}))
+                    pending.push_back(b);
+            while (!pending.empty()) {
+                auto b=pending.back(); pending.pop_back();
+                if (!相关.insert(b->编号).second || b->筹办去向==反向因果筹办去向::动作未知
+                    || b->筹办去向==反向因果筹办去向::动作触发方式尚未确定) continue;
+                for (auto i:b->全部前提节点) {
+                    const auto& n=图.节点组.at(i-1);
+                    if (n.类型!=反向因果端类型::状态 || n.起点已覆盖 || i==图.目标节点) continue;
+                    for (auto p:incoming[i]) pending.push_back(p);
+                }
+            }
+        }
         for (const auto& 分支 : 图.分支组) {
-            if (分支.筹办去向 == 反向因果筹办去向::追溯被动触发条件) continue;
+            if (方向 && !相关.contains(分支.编号)) continue;
             const auto 添加缺口 = [&](新因果能力缺口种类 种类,
                 std::optional<稳定编码> 动作 = std::nullopt) {
                 新因果能力缺口 缺口;
@@ -929,6 +1225,31 @@ std::vector<新先天因果信息> 因果任务筹办服务::读取先天结果�
                 缺口.目标方向 = 请求.目标.目标变化方向;
                 结果.能力缺口组.push_back(std::move(缺口));
             };
+            稳定编码 具体来源=分支.因果节点;
+            if (方向 && (分支.筹办去向==反向因果筹办去向::追溯被动触发条件
+                || 分支.筹办去向==反向因果筹办去向::追溯方法及条件)) {
+                if (分支.概念因果) {
+                    const auto k=因果_.获取概念因果(分支.因果节点);
+                    if (!k.信息 || 分支.来源分支<1 || std::size_t(分支.来源分支)>k.信息->定义.分支组.size()
+                        || !k.信息->定义.动作 || k.信息->定义.动作->触发方式!=分支.动作触发方式
+                        || !std::ranges::any_of(分支.全部前提节点,[&](auto i){
+                            return 图.节点组.at(i-1).动作概念节点==k.信息->定义.动作->动作概念节点;}))
+                        return {新因果筹办读取状态::材料已变化};
+                    具体来源=k.信息->定义.分支组[分支.来源分支-1].来源具体因果节点;
+                }
+                std::vector<新因果发生时序> samples;
+                std::vector<基础联合节点快照> guards;
+                const auto fresh=反查_.读取发生时序(具体来源,states,samples,guards);
+                if (fresh==特征概念规则状态::前提已变化) return {新因果筹办读取状态::材料已变化};
+                if (fresh==特征概念规则状态::资源失败) throw std::bad_alloc{};
+                if (fresh!=特征概念规则状态::已完成) throw std::logic_error("action chronology unreadable");
+                for (auto& row:samples) row.图分支编号=分支.编号;
+                try { 合并来源保护(时间保护,guards); }
+                catch (const 派生材料变化&) { return {新因果筹办读取状态::材料已变化}; }
+                时间组.insert(时间组.end(),samples.begin(),samples.end());
+            }
+            // 被动触发只保留图内前提及核验结果，绝不进入主动调用组。
+            if (分支.筹办去向 == 反向因果筹办去向::追溯被动触发条件) continue;
             if (分支.筹办去向 == 反向因果筹办去向::动作未知) {
                 添加缺口(新因果能力缺口种类::未知动作); continue;
             }
@@ -952,7 +1273,44 @@ std::vector<新先天因果信息> 因果任务筹办服务::读取先天结果�
                 参考.图分支编号 = 分支.编号; 参考.因果节点 = 分支.因果节点;
                 参考.动作概念节点 = 动作->节点; 参考.角色绑定组 = 分支.角色映射;
                 const auto& 定义 = *动作->动作定义;
-                if (定义.能力类别 == 动作能力定义类别::方法能力 && 定义.抽象方法节点) {
+                if (方向) {
+                    const auto links=动作概念_.按概念读取实现(动作->节点,方法_);
+                    if (links.状态==动态实现状态::前提变化) return {新因果筹办读取状态::材料已变化};
+                    if (links.状态==动态实现状态::资源失败) throw std::bad_alloc{};
+                    if (links.状态!=动态实现状态::已读取 && links.状态!=动态实现状态::尚无关联
+                        && links.状态!=动态实现状态::全部暂不可用)
+                        throw std::logic_error("action implementation evidence unreadable");
+                    参考.来源具体因果=具体来源;
+                    for (const auto& link:links.关联组) {
+                        if (!link.实现已装配) continue;
+                        // 声明与当前能力分开核。持有登记名、已启用均不能替代实际宿主依赖。
+                        const auto graph=方法_.读取方法执行结构闭包({link.方法});
+                        using Read=新_方法类::执行结构读取状态;
+                        if (graph.状态==Read::前提已变化 || graph.状态==Read::方法不存在)
+                            return {新因果筹办读取状态::材料已变化};
+                        if (graph.状态!=Read::已读取 || graph.完整保护组.empty())
+                            throw std::logic_error("incomplete action implementation closure");
+                        const auto root=std::ranges::find(graph.方法组,link.方法,&新方法信息::节点);
+                        if (root==graph.方法组.end() || std::ranges::find(root->条件结果组,link.分支)==root->条件结果组.end())
+                            return {新因果筹办读取状态::材料已变化};
+                        try { 合并来源保护(时间保护,graph.完整保护组); }
+                        catch (const 派生材料变化&) { return {新因果筹办读取状态::材料已变化}; }
+                        if (!新_方法类::组合调用结构闭合(graph)) continue;
+                        bool ready=true;
+                        for (const auto& m:graph.方法组) {
+                            if (m.实现方式!=新方法实现方式::本能) continue;
+                            const auto available=新_本能函数管理类::检查可用(*m.本能函数登记名);
+                            if (available==新本能函数可用状态::内部错误 || available==新本能函数可用状态::入口拒绝)
+                                throw std::logic_error("unable to verify action capability");
+                            if (available!=新本能函数可用状态::可调用) ready=false;
+                        }
+                        if (!ready) continue;
+                        if (std::ranges::find(参考.正式方法节点组,link.方法)==参考.正式方法节点组.end())
+                            参考.正式方法节点组.push_back(link.方法);
+                        参考.实现组.push_back({link.方法,link.分支.配对节点,link.分支.结果节点});
+                    }
+
+                } else if (定义.能力类别 == 动作能力定义类别::方法能力 && 定义.抽象方法节点) {
                     const auto 方法 = 方法_.获取方法(*定义.抽象方法节点);
                     if (!方法) throw std::logic_error("causal referenced method identity unreadable");
                     if (方法->启用状态 == 新方法启用状态::启用 && !方法->来源方法节点
@@ -964,6 +1322,15 @@ std::vector<新先天因果信息> 因果任务筹办服务::读取先天结果�
                 结果.主动方法参考组.push_back(std::move(参考));
             }
             if (!有动作) throw std::logic_error("causal active branch omitted its action");
+        }
+        if (方向) {
+            组织组合候选(结果,时间组);
+            if (!时间保护.empty()) {
+                const auto check=全局基础数据集.核验联合节点预期(时间保护);
+                if (check==基础节点组追加状态::资源失败) throw std::bad_alloc{};
+                if (check!=基础节点组追加状态::已完成) return {新因果筹办读取状态::材料已变化};
+            }
+            for (auto& gap:结果.能力缺口组) gap.目标方向=请求.目标.目标变化方向;
         }
         return 结果;
     } catch (const std::exception& e) {

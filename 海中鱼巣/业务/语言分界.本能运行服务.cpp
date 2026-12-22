@@ -1,4 +1,5 @@
 #include "语言分界.本能运行服务.h"
+#include "因果.反向查询服务.h"
 
 #include "../领域/新_本能函数管理类.h"
 #include "../领域/新_动态类.h"
@@ -255,6 +256,12 @@ bool 语言分界本能运行服务::挂接并记录动作(std::optional<稳定�
             }
         }
 
+        std::vector<基础联合节点快照> 前提;
+        if (!候选) {
+            if (!正式输入) throw std::logic_error("boundary action without a confirmed input");
+            const auto 链=因果反向查询服务::读取语言范围前提(依赖_.语言,依赖_.特征值,依赖_.词条,R,F,*正式输入,前提);
+            if (!分界材料可用(链.状态)) return 返回;
+        }
         std::optional<新语言分界候选定义> 待保存候选;
         std::optional<新语言词条准入取材> 待准入;
         if (候选) {
@@ -268,6 +275,11 @@ bool 语言分界本能运行服务::挂接并记录动作(std::optional<稳定�
         }
         if (新_本能函数管理类::本次停止已请求()) return 返回;
         const auto 当前场景 = 依赖_.场景.查询所属场景(自我);
+        if (!前提.empty()) {
+            const auto 核验=全局基础数据集.核验联合节点预期(前提);
+            if (核验==基础节点组追加状态::资源失败) throw std::bad_alloc{};
+            if (核验!=基础节点组追加状态::已完成) return 返回;
+        }
         const bool 恢复动作 = 结果.动作动态节点.has_value();
         if (!恢复动作) {
             if (!当前场景) return 返回;

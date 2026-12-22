@@ -12,6 +12,8 @@ public:
     动作方法投影服务(新_方法类&, const 新_任务类&,
         const 概念_存在类&, const 概念_特征类&,
         const 关系治理动作只读提供者* = nullptr) noexcept;
+    // 语义投影与真实动作的冻结投影分开。无已登记关系时不合成定义。
+    std::optional<动作概念定义> 读取先天取材投影(const 先天特征取材声明&) const;
     动作概念定义 读取动作方法投影(const 动作方法投影请求&) const override;
     bool 核验普通治理动作定义(const 动作概念定义&) const override;
 private:

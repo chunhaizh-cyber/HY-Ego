@@ -447,10 +447,26 @@ struct 新尝试补全候选 final {
     std::vector<新尝试补全差异项> 差异项组;
     friend bool operator==(const 新尝试补全候选&, const 新尝试补全候选&) = default;
 };
+// 来自相邻两次实际执行及其受保护的材料链，不能由调用者填入推测的角色对应。
+class 新方法步骤实证 final {
+    friend class 因果反向查询服务;
+    friend class 新_方法类;
+    struct 步 final {
+        稳定编码 执行,方法,分支,产出类型;
+    };
+    std::vector<步> 序列;
+    std::vector<std::uint32_t> 对应;
+    std::vector<基础联合节点快照> 保护;
+public:
+    新方法步骤实证()=default;
+};
+
 struct 新方法组合步骤信息 final {
     稳定编码 步骤节点;
     稳定编码 调用方法节点;
     std::int64_t 顺序 = 0;
+    稳定编码 来源配对节点{};
+    std::vector<std::uint32_t> 外参位置;
     friend bool operator==(const 新方法组合步骤信息&,
         const 新方法组合步骤信息&) = default;
 };

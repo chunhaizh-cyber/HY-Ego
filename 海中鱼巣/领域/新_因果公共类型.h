@@ -449,6 +449,13 @@ class 新因果动作证据提供者
     virtual ~新因果动作证据提供者() = default;
     virtual std::optional<新因果动作定义> 读取自我动作事实(
         稳定编码 动作事实节点) const noexcept = 0;
+    // 主动动作必须按同一次发生核对动作到实际结果的边及执行实例，不接受单个动作身份自证。
+    virtual std::optional<新因果动作定义> 读取发生动作事实(const 新因果发生记录& r) const noexcept {
+        if (!r.动作证据节点) return {};
+        auto a=读取自我动作事实(*r.动作证据节点);
+        if (a && a->触发方式==新因果动作触发方式::主动调用) return {};
+        return a;
+    }
     virtual std::optional<新因果动作定义> 推断外部动作(稳定编码 动作动态节点) const noexcept = 0;
 };
 

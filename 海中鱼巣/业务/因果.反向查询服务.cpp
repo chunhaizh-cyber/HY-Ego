@@ -1,6 +1,8 @@
 #include "因果.反向查询服务.h"
 #include "../核心/容错检查.h"
 #include "../领域/新_动态类.h"
+#include "../领域/新_语言类.h"
+#include "../领域/新_任务类.h"
 #include "../领域/新_因果类.h"
 #include "../领域/新_场景类.h"
 #include "../领域/新_存在类.h"
@@ -388,6 +390,17 @@ std::optional<bool> 反向查询工作::条件包含(const 反向因果状态条
 {
     if (所需.特征类型概念节点 != 实际.特征类型概念节点)
         return false;
+    const auto* a = std::get_if<反向因果准确约束>(&所需.约束);
+    const auto* b = std::get_if<反向因果准确约束>(&实际.约束);
+    if (a && b && 读取FC(所需.特征类型概念节点).材料类型 == 特征概念材料物理类型::存在节点引用) {
+        // 只有双方都是准确引用才可按身份比较。不能把存在编码当成概念值域。
+        const auto r = 特征_.按概念比较特征值(所需.特征类型概念节点, a->值, b->值);
+        if (r.状态 == 新特征比较状态::规则不支持) return {};
+        if (r.状态 != 新特征比较状态::已完成 || r.材料 != 新特征比较材料::双准确值
+            || (r.比较值 != 0 && r.比较值 != 10000))
+            查询错误("因果准确存在引用核验失败");
+        return r.比较值 == 10000;
+    }
     const auto 比较 = 特征_.比较特征值域(域材料(所需), 域材料(实际));
     if (比较.状态 == 新特征比较状态::规则不支持)
         return {};
@@ -1196,6 +1209,206 @@ bool 反向查询工作::检查变化()
       动态概念服务_(动态概念), 动态服务_(动态), 存在服务_(存在), 场景服务_(场景), 治理参与者_(治理)
 {
 }
+// 计数身份还可指向状态、反例或治理动作。逐次核对原子端点，禁止据计数、枚举次序或邻近时间补出动作。
+特征概念规则状态 因果反向查询服务::读取发生时序(稳定编码 k,const 新_状态类& states,
+    std::vector<新因果发生时序>& out,std::vector<基础联合节点快照>& proof) const {
+    using S=特征概念规则状态;
+    using B=基础结构操作状态;
+    using R=新_因果类::具体因果模式角色;
+    std::vector<新因果发生时序> rows;
+    std::vector<基础联合节点快照> guards,tmp;
+    std::map<稳定编码,std::size_t> seen;
+    auto add=[&](const auto& g) {
+        for (const auto& item:g) {
+            const auto [i,fresh]=seen.emplace(item.结构.节点.编码,guards.size());
+            if (fresh) guards.push_back(item);
+            else {
+                const auto& a=guards[i->second];
+                if (a.结构.节点!=item.结构.节点 || a.结构.字段组!=item.结构.字段组 ||
+                    a.入向字段组!=item.入向字段组 || a.入向外部关系组!=item.入向外部关系组 ||
+                    a.出向外部关系组!=item.出向外部关系组) throw S::前提已变化;
+            }
+        }
+    };
+    const auto check=[](S s){ if (s!=S::已完成) throw s; };
+    const auto valid=[](B s) {
+        if (s==B::资源失败) throw S::资源失败;
+        if (s==B::节点不存在) throw S::前提已变化;
+        if (s!=B::已完成) throw S::内部不一致;
+    };
+    out.clear(); proof.clear();
+    try {
+        std::vector<稳定编码> ids;
+        check(因果服务_.读取具体因果已计数发生保护(k,ids,tmp)); add(tmp);
+        std::optional<新因果动作定义> def;
+        check(因果服务_.读取具体因果动作保护(k,def,tmp)); add(tmp);
+        const auto matches=[&](稳定编码 id,R role) {
+            bool ok=false;
+            check(因果服务_.判断具体因果模式保护(k,id,role,ok,tmp)); add(tmp);
+            return ok;
+        };
+        for (const auto id:ids) {
+            if (!动态服务_.是动态节点(id)) continue;
+            auto d=动态服务_.获取动态(id);
+            if (!d) return S::前提已变化;
+            const bool action=d->种类==新动态种类::动作;
+            std::vector<稳定编码> changes;
+            if (action) {
+                新动态信息 a;
+                check(动态服务_.读取动作身份字段保护(id,a,tmp)); add(tmp);
+                if (!def || a.动态概念节点!=def->动作概念节点 || a.主题存在节点!=def->执行主体存在节点
+                    || !a.动作来源节点 || !a.动作时间 || a.动作时间->语义!=新状态时间语义::实例绝对UTC
+                    || (def->作用对象存在节点 && a.动作目标存在节点!=def->作用对象存在节点)
+                    || (def->本能方法节点 && a.动作定义节点!=def->本能方法节点)) continue;
+                for (const auto& edge:a.动作结果组) {
+                    if (edge.类型!=新动作结果关系类型::导致变化) continue;
+                    bool ok=false;
+                    check(动态服务_.判断动作结果关系保护(id,edge.结果动态节点,edge.类型,ok,tmp)); add(tmp);
+                    if (ok) changes.push_back(edge.结果动态节点);
+                }
+                d=std::move(a);
+            } else if (d->种类==新动态种类::原子) changes.push_back(id);
+            for (const auto delta:changes) {
+                auto x=动态服务_.读取原子动态关系保护(delta);
+                if (x.前提已变化) return S::前提已变化;
+                if (x.状态==B::入口拒绝) continue; // 复合结果不能当成单段
+                valid(x.状态); add(x.保护);
+                if (!x.信息 || x.信息->状态节点组.size()!=2) return S::内部不一致;
+                const auto& ends=x.信息->状态节点组;
+                auto a=states.读取状态关系字段保护(ends[0]),z=states.读取状态关系字段保护(ends[1]);
+                valid(a.状态); valid(z.状态); add(a.保护); add(z.保护);
+                if (!a.信息 || !z.信息) return S::内部不一致;
+                const auto& l=*a.信息; const auto& r=*z.信息;
+                if (l.来源实例特征节点!=r.来源实例特征节点 || l.被描述存在节点!=x.信息->主题存在节点
+                    || r.被描述存在节点!=l.被描述存在节点 || !l.固定准确值 || !r.固定准确值
+                    || l.强时间.语义!=新状态时间语义::实例绝对UTC || r.强时间.语义!=l.强时间.语义
+                    || l.强时间.纳秒>=r.强时间.纳秒 || !matches(l.节点,R::条件状态) || !matches(r.节点,R::结果状态)) continue;
+                if (action && (d->动作时间->纳秒<l.强时间.纳秒 || d->动作时间->纳秒>r.强时间.纳秒)) continue;
+                rows.push_back({k,action?id:稳定编码{},delta,l.节点,r.节点,l.强时间.纳秒,
+                    action?d->动作时间->纳秒:0,r.强时间.纳秒});
+            }
+        }
+        const auto s=全局基础数据集.核验联合节点预期(guards);
+        if (s==基础节点组追加状态::资源失败) return S::资源失败;
+        if (s!=基础节点组追加状态::已完成) return S::前提已变化;
+        out=std::move(rows); proof=std::move(guards);
+        return S::已完成;
+    } catch (S s) { return s; }
+    catch (const std::bad_alloc&) { return S::资源失败; }
+}
+
+新语言分界调用结果<std::vector<新语言分界材料信息>> 因果反向查询服务::读取语言范围前提(
+    const 新_语言类& l,const 新_特征值类& v,const 新_词类& w,稳定编码 R,
+    稳定编码 output,稳定编码 input,std::vector<基础联合节点快照>& proof) {
+    using S=新语言分界工程状态;
+    using K=新语言范围特征种类;
+    proof.clear();
+    const auto range=l.读取材料范围特征(R);
+    if (range.状态!=S::已完成) return {range.状态};
+    if (!range.信息) throw std::logic_error("missing language range");
+    const auto& fields=range.信息->范围.特征节点组;
+    // 有效分界依赖已确认的依据及候选。词条准入再依赖有效分界。核原 F，不能只比类型。
+    const auto expected=output==fields.at(static_cast<std::size_t>(K::有效分界结果)) ? 2u
+        : output==fields.at(static_cast<std::size_t>(K::词条准入结果)) ? 3u : 0u;
+    if (!expected) return {S::输入拒绝};
+    auto r=l.读取当前分界来路(R,input,v,w,proof);
+    if (r.状态!=S::已完成) return r;
+    if (!r.信息 || r.信息->size()!=expected || r.信息->front().节点!=input || proof.empty()) {
+        proof.clear();
+        return {S::输入拒绝};
+    }
+    return r;
+}
+
+// 由实际采用反读同范围的相邻调用。只给出本次共享身份，不能据此直接计数或提升为方法。
+新语言分界调用结果<std::vector<std::uint32_t>> 因果反向查询服务::读取语言步骤对应(
+    const 新_语言类& lang,const 新_特征值类& values,const 新_词类& words,const 新_状态类& states,
+    稳定编码 first,稳定编码 second,新方法步骤实证* 实证) const {
+    if (实证) *实证={};
+    新方法步骤实证 obs;
+    using S=新语言分界工程状态;
+    using Result=新语言分界调用结果<std::vector<std::uint32_t>>;
+    if (first==second) return {S::输入拒绝};
+    try {
+        std::optional<稳定编码> range,actor,previous;
+        std::optional<std::int64_t> finish;
+        std::vector<新方法有序参数引用> before;
+        std::vector<std::uint32_t> map;
+        std::vector<基础联合节点快照> protectedChain;
+        for (const auto X:{first,second}) {
+            const auto read=动态服务_.按来源查询动作(X);
+            if (read.状态==新动态操作状态::资源失败) return {S::资源失败};
+            if (read.状态==新动态操作状态::依赖未配置) return {S::未初始化};
+            if (read.状态!=新动态操作状态::已完成 || !read.动作) return {S::材料未就绪};
+            const auto& a=*read.动作;
+            if (a.动作目标种类!=新动作目标种类::语言材料范围 || !a.动作目标存在节点 || !a.动作目标特征节点
+                || a.动作来源节点!=X || !a.动作语言输入材料节点 || !a.动作时间 || !a.动态概念节点) return {S::输入拒绝};
+            const auto x=新_任务类::读取已绑定动作执行(X,a.节点,states,特征服务_,特征概念服务_);
+            if (!x || !x->本能采用 || !x->结束时间 || !x->影响评估节点) return {S::材料未就绪};
+            if (x->方法节点!=a.动作定义节点 || x->开始时间.语义!=新状态时间语义::实例绝对UTC
+                || a.动作时间->语义!=x->开始时间.语义 || x->结束时间->语义!=x->开始时间.语义
+                || x->开始时间.纳秒>a.动作时间->纳秒 || (finish && *finish>x->开始时间.纳秒)
+                || (actor && *actor!=a.主题存在节点) || (range && range!=a.动作目标存在节点)
+                || (previous && previous!=a.动作语言输入材料节点)) return {S::输入拒绝};
+            range=a.动作目标存在节点;
+            actor=a.主题存在节点;
+            const auto f=特征服务_.获取特征(*a.动作目标特征节点);
+            if (!f) return {S::材料未就绪};
+            const auto current=lang.读取执行分界采用(*range,f->特征概念节点,X);
+            if (current.状态!=S::已完成) return {current.状态};
+            if (!current.信息) throw std::logic_error("missing range execution receipt");
+            const auto& r=*current.信息;
+            if (r.执行!=X || r.范围!=range || r.特征!=a.动作目标特征节点 || !r.新状态 || !r.新状态UTC纳秒
+                || *r.新状态UTC纳秒<a.动作时间->纳秒 || *r.新状态UTC纳秒>x->结束时间->纳秒
+                || std::count(x->实际状态节点组.begin(),x->实际状态节点组.end(),*r.新状态)!=1) return {S::输入拒绝};
+            const auto chain=lang.读取当前分界来路(*range,r.实际材料,values,words,protectedChain);
+            if (chain.状态!=S::已完成) return {chain.状态};
+            if (!chain.信息 || chain.信息->size()<2 || chain.信息->at(1).节点!=a.动作语言输入材料节点)
+                return {S::前提已变化};
+            const auto& bindings=x->本能采用->参数绑定组;
+            std::vector<新方法有序参数引用> args(bindings.size());
+            for (const auto& item:bindings) {
+                const auto& arg=item.有序引用;
+                if (!arg || !arg->序号 || arg->序号>args.size() || args[arg->序号-1].序号) return {S::输入拒绝};
+                args[arg->序号-1]=*arg;
+            }
+            const auto unique=[&](新方法参数信息类型 kind,稳定编码 code) {
+                return std::count_if(args.begin(),args.end(),[&](const auto& a1) {
+                    return a1.信息类型==kind && a1.信息节点==code;
+                })==1;
+            };
+            using P=新方法参数信息类型;
+            if (!unique(P::存在,*actor) || !unique(P::存在,*range) || !unique(P::特征,r.特征)) return {S::输入拒绝};
+            if (实证) {
+                if (!x->本能采用->执行分支节点 || x->本能采用->来源方法节点!=x->方法节点) return {S::输入拒绝};
+                obs.序列.push_back({X,x->方法节点,*x->本能采用->执行分支节点,f->特征概念节点});
+            }
+            if (X==first) before=std::move(args);
+            else for (const auto& arg:args) {
+                if (!unique(arg.信息类型,arg.信息节点)) return {S::输入拒绝};
+                std::uint32_t pos=0;
+                for (const auto& old:before)
+                    if (old.信息类型==arg.信息类型 && old.信息节点==arg.信息节点) {
+                        if (pos) return {S::输入拒绝};
+                        pos=old.序号;
+                    }
+                map.push_back(pos);
+            }
+            finish=x->结束时间->纳秒;
+            previous=r.实际材料;
+        }
+        const auto status=全局基础数据集.核验联合节点预期(protectedChain);
+        if (status==基础节点组追加状态::资源失败) return {S::资源失败};
+        if (status!=基础节点组追加状态::已完成) return {S::前提已变化};
+        if (实证) {
+            obs.对应=map;
+            obs.保护=std::move(protectedChain);
+            *实证=std::move(obs);
+        }
+        return Result{S::已完成,std::move(map)};
+    } catch (const std::bad_alloc&) { return {S::资源失败}; }
+}
+
 反向因果查询结果 因果反向查询服务::查询(const 反向因果查询请求 &请求) const noexcept
 {
     try
@@ -1292,6 +1505,9 @@ std::vector<特征概念I64闭区间> 逆算加数区间(
         结果.状态 = 新因果筹办读取状态::材料已变化;
         return 结果;
     }
+    // 普通方向目标不以类型根覆盖判成败，也不把未筛选的状态叶交给值目标筹办。
+    if (!请求.结算上下文 && 请求.目标.目标形式 == 新需求目标形式::变化方向)
+        return 结果;
     // 只投影真正的状态叶；不能把未找到规律的原目标再建成自己的子需求。
     for (const auto& 节点 : 图.节点组) {
         const bool 有前因 = std::any_of(图.分支组.begin(), 图.分支组.end(),

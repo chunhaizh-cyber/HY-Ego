@@ -18603,6 +18603,148 @@ std::optional<新语言分界回答信息> 新_语言类::读取原文分界回�
     return {};
 }
 
+namespace {
+// 取材只确认原文边界。词面来自已经登记词条的整段模式，不能据此采用省略语义。
+class 同源分界读口 final : public 新语言正式分界取材接口 {
+    const 新_语言类& 语言;
+    const 新_特征值类& 值;
+    const 新_词类& 词;
+public:
+    mutable std::vector<基础联合节点快照> 规则保护;
+    同源分界读口(const 新_语言类& l,const 新_特征值类& v,const 新_词类& w):语言(l),值(v),词(w){}
+    新语言分界调用结果<新语言正式分界取材> 读取已确认分界(稳定编码 R,稳定编码 C) const override {
+        using S=新语言分界工程状态;
+        const auto 文=语言.读取材料范围原文(R,值);
+        if (文.状态!=S::已完成) return {文.状态};
+        const auto 候选=语言.读取分界材料(C);
+        if (候选.状态!=S::已完成) return {候选.状态};
+        if (!文.信息 || !候选.信息 || 候选.信息->所属范围!=R
+            || !std::holds_alternative<新语言分界候选定义>(候选.信息->定义)) return {S::输入拒绝};
+        const auto& p=文.信息->范围.定位;
+        if (const auto q=语言.按出站来源读取问题(R)) {
+            if (!q->定义.分界目标 || q->定义.分界目标->范围!=R) return {S::输入拒绝};
+            const auto a=语言.读取原文分界回答(q->问题节点);
+            if (!a) return {S::材料未就绪};
+            if (a->范围!=R || a->问题!=q->问题节点 || a->说话者!=q->定义.交互者) return {S::输入拒绝};
+            return {S::已完成,新语言正式分界取材{a->词段组,新语言回答分界来源{a->问题,a->节点,a->对齐}}};
+        }
+        auto& proof=规则保护;
+        const auto 目录=语言.枚举全部表达模式(p.语言节点,词,true,&proof);
+        using K=新语言知识状态;
+        if (目录.状态==K::读取漂移) return {S::前提已变化};
+        if (目录.状态==K::工程未完成 || 目录.状态==K::额度不足) return {S::资源失败};
+        if (目录.状态!=K::已完成 || proof.empty() || !目录.受阻节点组.empty()) return {S::未支持};
+        std::optional<新语言正式分界取材> hit;
+        for (const auto& m:目录.信息组) {
+            const auto& items=m.定义.组成项组;
+            if (items.empty() || !m.定义.槽位表.empty() || 有子项语法条件(m)
+                || items.size()!=m.固定词条节点组.size()
+                || !std::ranges::all_of(items,[](const auto& i){return i.种类==新语言表达组成种类::固定词面;})) continue;
+            const auto match=匹配正式表达模式(文.信息->范围UTF8原文,m,false);
+            if (match.状态!=表达模式匹配状态::已完成) return {S::未支持};
+            if (match.候选组.empty()) continue;
+            if (hit || match.候选组.size()!=1) return {S::材料未就绪};
+            std::uint64_t pos=p.起始标量;
+            std::vector<新语言分界词段> words;
+            std::string text;
+            for (std::size_t j=0;j<items.size();++j) {
+                const auto& s=items[j].词面;
+                const auto start=pos;
+                for (std::size_t k=0;k<s.size();++pos) (void)读取已校验码点(s,k);
+                words.push_back({start,pos,m.固定词条节点组[j]});
+                text+=s;
+            }
+            if (text!=文.信息->范围UTF8原文 || pos!=p.结束标量) return {S::材料未就绪};
+            // 匹配记录由本次 R、候选、完整词段与实际规则引用共同构成。重读必须再验整段。
+            hit=新语言正式分界取材{std::move(words),新语言规则分界来源{m.节点}};
+        }
+        if (!hit) return {S::材料未就绪};
+        const auto check=全局基础数据集.核验联合节点预期(proof);
+        if (check==基础节点组追加状态::资源失败) return {S::资源失败};
+        if (check!=基础节点组追加状态::已完成) return {S::前提已变化};
+        return {S::已完成,std::move(hit)};
+    }
+};
+}
+
+新语言分界调用结果<新语言分界依据采用回执> 新_语言类::确认当前分界依据(
+    稳定编码 R,稳定编码 C,const 新_特征值类& 值,const 新_词类& 词,
+    新_场景类& 场景,新_状态类& 状态,std::stop_token 停止) {
+    using S=新语言分界工程状态;
+    if (停止.stop_requested()) return {S::材料未就绪};
+    const auto b=形成分界依据(R,C,同源分界读口{*this,值,词});
+    if (b.状态!=S::已完成) return {b.状态};
+    if (!b.信息) throw std::logic_error("boundary proof missing");
+    return 采用已形成分界依据({R,b.信息->节点,{}},场景,状态,停止);
+}
+
+// 从已采用材料向前取证，结果、依据、候选必须指向同一个 R。仅报告正式依赖，不能由此推断动作已发生。
+新语言分界调用结果<std::vector<新语言分界材料信息>> 新_语言类::读取当前分界来路(
+    稳定编码 R,稳定编码 M,const 新_特征值类& 值,const 新_词类& 词,
+    std::vector<基础联合节点快照>& 保护) const {
+    保护.clear();
+    if (!分界配置就绪_.load(std::memory_order_acquire) || !分界特征服务_) return {分界状态::未初始化};
+    using S=新语言分界工程状态;
+    return 调用分界材料入口<std::vector<新语言分界材料信息>>(L"读取当前分界来路",[&](auto& out) {
+        const auto r=取得分界范围(*this,R);
+        std::map<稳定编码,基础联合节点快照> snapshots;
+        const auto merge=[&](const 基础联合节点快照& s) {
+            auto [it,added]=snapshots.try_emplace(s.结构.节点.编码,s);
+            if (!added && !同采用联合(it->second,s)) throw S::前提已变化;
+        };
+        merge(r.范围快照);
+        std::vector<新语言分界材料信息> chain;
+        std::vector<基础联合节点快照> evidence;
+        {
+            std::lock_guard guard(新语言互斥);
+            for (;;) {
+                auto m=读分界材料已加锁(M,&evidence);
+                if (!m) throw S::未找到;
+                if (m->所属范围!=R || (!chain.empty() && m->定义.index()+1!=chain.back().定义.index()))
+                    throw 分界输入拒绝{};
+                chain.push_back(std::move(*m));
+                const auto& def=chain.back().定义;
+                if (auto w=std::get_if<新语言词条准入定义>(&def)) M=w->有效结果;
+                else if (auto v=std::get_if<新语言有效分界定义>(&def)) M=v->正式依据;
+                else if (auto b=std::get_if<新语言分界依据定义>(&def)) M=b->候选材料;
+                else break;
+            }
+        }
+        for (const auto& s:evidence) merge(s);
+        if (chain.size()<2) throw S::材料未就绪;
+        for (const auto& m:chain) {
+            const auto i=m.定义.index();
+            auto f=分界特征服务_->读取特征完整保护(r.范围.特征节点组.at(i));
+            using F=新特征完整读取状态;
+            if (f.状态==F::资源失败) throw std::bad_alloc{};
+            if (f.状态==F::前提已变化) throw S::前提已变化;
+            if (f.状态!=F::已读取 || !f.信息 || f.信息->完整保护组.empty()) throw S::未初始化;
+            if (f.信息->特征.当前值!=新特征准确值{m.节点}) throw S::前提已变化;
+            for (const auto& s:f.信息->完整保护组) merge(s);
+        }
+        const auto& b=std::get<新语言分界依据定义>(chain[chain.size()-2].定义);
+        const 同源分界读口 port{*this,值,词};
+        const auto fresh=port.读取已确认分界(R,b.候选材料);
+        if (fresh.状态!=S::已完成) throw fresh.状态;
+        if (!fresh.信息 || *fresh.信息!=b.取材) throw S::前提已变化;
+        for (const auto& s:port.规则保护) merge(s);
+        const auto& paths=std::get<新语言分界候选定义>(chain.back().定义).路径组;
+        if (!分界词段完整(b.取材.已证明词段,r.范围.定位) || !std::ranges::any_of(paths,[&](const auto& p) {
+            return 分界证明细化候选(p.词段组,b.取材.已证明词段);
+        })) throw 分界输入拒绝{};
+        if (const auto* w=std::get_if<新语言词条准入定义>(&chain.front().定义))
+            if (!分界各段相符(b.取材.已证明词段,w->词段组)) throw 分界输入拒绝{};
+        evidence.clear();
+        for (auto& [_,s]:snapshots) evidence.push_back(std::move(s));
+        const auto check=全局基础数据集.核验联合节点预期(evidence);
+        if (check==基础节点组追加状态::资源失败) throw std::bad_alloc{};
+        if (check!=基础节点组追加状态::已完成) throw S::前提已变化;
+        保护=std::move(evidence);
+        out.信息=std::move(chain);
+        out.状态=S::已完成;
+    });
+}
+
 新语言分界调用结果<新语言分界材料信息> 新_语言类::形成分界依据(
     稳定编码 R, 稳定编码 候选, const 新语言正式分界取材接口& 端口) {
     return 调用分界材料入口(L"形成分界依据", [&](auto& 结果) {

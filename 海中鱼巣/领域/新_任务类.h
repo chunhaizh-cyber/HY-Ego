@@ -29,6 +29,7 @@
 #include "数据操作.执行结果参与.h"
 
 namespace 海中鱼巣 {
+enum class 新因果操作状态 : std::uint8_t;
 
 struct 基础结构自键读回;
 struct 正式表达需求;
@@ -195,6 +196,8 @@ struct 新任务执行配对要求 final {
 struct 新任务执行调用步骤 final {
     稳定编码 节点, 来源步骤节点, 调用作用域节点;
     std::int64_t 顺序 = 0;
+    稳定编码 来源配对节点{};
+    std::vector<std::uint32_t> 外参位置;
     friend bool operator==(const 新任务执行调用步骤&, const 新任务执行调用步骤&) = default;
 };
 struct 新任务执行分支 final {
@@ -303,7 +306,8 @@ enum class 新任务执行状态 : std::int64_t {
     执行中 = 1,
     已结束待评估 = 2,
     已评估 = 3,
-    显示已确认 = 4
+    显示已确认 = 4,
+    步骤结果已核实 = 5
 };
 
 enum class 新任务预期变化方向 : std::int64_t {
@@ -558,6 +562,8 @@ struct 新任务表达显示回执 final {
 };
 
 struct 新任务执行信息 final {
+    std::optional<稳定编码> 所属组合执行, 冻结调用步骤;
+    std::vector<稳定编码> 组合步骤执行组;
     稳定编码 节点;
     稳定编码 任务节点;
     稳定编码 方法节点;
@@ -1607,6 +1613,7 @@ struct 新任务治理本能执行结果 final {
     std::optional<新任务零动作恢复信息> 零动作恢复;
     std::optional<新任务执行前目标收束结果> 执行前目标收束;
     std::optional<新任务本能正常处置> 本能处置;
+    std::vector<std::pair<稳定编码,新因果操作状态>> 主动动作交付;
 };
 
 struct 新任务治理结果获取请求 final {
@@ -1921,7 +1928,10 @@ public:
     新服务值治理定义 确保服务值治理定义(稳定编码 自我概念, 稳定编码 服务值类型);
     std::optional<新服务值治理定义> 读取服务值治理定义(稳定编码) const;
     新任务操作状态 配置自我服务结算(const 新自我服务结算配置&) noexcept;
-    bool 装配本能动作读取(新_动态类& 动态服务) noexcept;
+    bool 装配本能动作读取(新_动态类& 动态服务,新_世界树类* 普通世界=nullptr) noexcept;
+    // 供普通世界读取 X 当时采用的证据，不查任务当前活动需求或重新选择方法。
+    static std::optional<新任务执行信息> 读取已绑定动作执行(
+        稳定编码 X,稳定编码 A,const 新_状态类&,const 新_特征类&,const 概念_特征类&);
     void 装配词条读取(const 新_词类&) noexcept;
     void 装配语言分界结果读取(const 新_语言类&, 稳定编码 参数结构范围) noexcept;
     bool 装配正式信息参数读取接口(const 正式信息参数读取接口*,
@@ -2557,6 +2567,7 @@ private:
         新需求筹办资格结果* 目标=nullptr) const;
     bool 读取词典结果材料(新任务执行信息&, 新任务治理结果材料核验结果&) const;
     bool 读取归类结果材料(const 新任务执行信息&, 新任务治理结果材料核验结果&) const;
+    新任务治理本能执行状态 执行冻结组合(稳定编码 整体);
     bool 读取分界采用结果材料(const 新任务执行信息&, 新任务治理结果材料核验结果&,
         新语言分界采用回执* = nullptr) const;
     新任务操作状态 结束方法执行已取得材料(const 新任务执行结束请求&,
@@ -2756,6 +2767,7 @@ private:
     struct 服务值治理读取上下文;
     std::atomic<std::shared_ptr<const 服务值治理读取上下文>> 服务值治理读取上下文_;
     新_动态类* 本能动作读取_ = nullptr;
+    新_世界树类* 动作所属世界_ = nullptr; // 由同一普通装配持有，世界寿命覆盖任务服务
     新本能需求任务参数工厂* 本能需求任务参数工厂_ = nullptr;
     新本能词典任务参数工厂* 本能词典任务参数工厂_ = nullptr;
     新本能词条归类任务参数工厂* 本能词条归类任务参数工厂_ = nullptr;

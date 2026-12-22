@@ -333,7 +333,7 @@ struct 新自我关注交互场景保护 final {
     std::uint64_t 读到版本 = 0;
 };
 
-class 新_世界树类 final : public 自我场景关系读取接口 {
+class 新_世界树类 final : public 自我场景关系读取接口, private 新因果动作证据提供者 {
 public:
     新世界需求引用依据读取结果 读取需求引用更新依据(稳定编码, 稳定编码, 稳定编码) const noexcept;
     新世界需求引用准备结果 准备需求引用改变(const 新世界需求引用组合请求&) noexcept;
@@ -364,6 +364,7 @@ public:
     bool 已初始化() const noexcept;
     std::optional<稳定编码> 获取世界树根场景() const noexcept;
     新世界事实服务引用 获取事实服务引用() noexcept;
+    动态实现状态 关联组合实现(稳定编码 动作概念,稳定编码 方法,稳定编码 配对,新_方法类&);
     新动态概念自动抽象结果 处理已登记动态概念(
         const 新_场景类& 场景视图, 稳定编码 场景节点, 稳定编码 动态节点) noexcept;
 
@@ -500,6 +501,9 @@ public:
     新世界I64组合结果 提交存在I64增量并形成动态(
         新世界I64组合准备&, const 基础封存追加片段&) noexcept;
 
+    // 仅接受同次正式 X 已绑定的普通动作，反向核实显式导致变化及 X 已接纳的状态。
+    std::optional<新因果动作定义> 读取自我动作事实(稳定编码 动作) const noexcept override;
+    新因果处理结果 交付主动动作变化(稳定编码 X,稳定编码 动作,稳定编码 变化);
     // 动作先于真实改变或观察建立并挂入场景。结果动态只能由调用方
     // 显式传入该动作节点后关联；本入口不扫描动态列表猜测来源。
     新世界动作发布结果 建立动作动态(
@@ -540,6 +544,9 @@ public:
         稳定编码 场景节点) const noexcept;
 
 private:
+    std::optional<新因果动作定义> 读取发生动作事实(const 新因果发生记录&) const noexcept override;
+    // 未具备外部动作识别证据，禁止借用自我动作。
+    std::optional<新因果动作定义> 推断外部动作(稳定编码) const noexcept override { return {}; }
     std::optional<新状态信息> 查找最近同类型状态(
         稳定编码 场景节点,
         稳定编码 存在节点,

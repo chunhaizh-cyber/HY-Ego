@@ -6,6 +6,7 @@
 #include <vector>
 
 #include "新_方法公共类型.h"
+#include "概念_动态类.h"
 #include "概念_存在类.h"
 #include "新_方法参数场景.h"
 #include "新_本能函数集.h"
@@ -238,6 +239,22 @@ public:
         std::vector<新方法信息> 方法组;
         std::vector<基础联合节点快照> 完整保护组;
     };
+    // 在已有完整读回上检查调用图和结果转移。只判结构，函数可用性、效果和执行许可另核。
+    static bool 组合调用结构闭合(const 执行结构读取结果&);
+    // 学习阶段结构投影。位置均为正式规格序号，前序写入的特征仍需由外部提供载体。
+    // 只有前序实际执行的独立结果核验通过，才可消费该特征的当前材料。
+    struct 相邻步骤映射 final {
+        std::vector<新方法有序参数规格> 外部规格;
+        std::vector<std::uint32_t> 前步位置, 后步位置;
+        std::vector<std::uint32_t> 需前步确认的后步位置;
+        std::vector<稳定编码> 前步待核配对;
+    };
+    // 两个分支来自同一保护闭包。共享位置由已知角色给出，不按同型推断身份。
+    static std::optional<相邻步骤映射> 组织相邻步骤映射(const 执行结构读取结果&,
+        稳定编码 前步, 稳定编码 前分支, 稳定编码 后步, 稳定编码 后分支,
+        const std::vector<std::uint32_t>& 后步对应前步位置);
+    新方法建立结果 按配对组合方法(const 新方法步骤实证&) noexcept;
+    动态实现状态 关联组合实现(稳定编码,稳定编码,稳定编码,概念_动态类&);
     // 一次方法锁内读完整调用图；不复制知识、不授予执行资格。
     执行结构读取结果 读取方法执行结构闭包(
         const std::vector<稳定编码>& 根方法节点组) const noexcept;
@@ -427,7 +444,8 @@ private:
         const 方法虚拟存在准备&,基础节点组追加请求&,const std::string*);
     新方法建立结果 发布方法结构(const 新方法知识建立请求&,
         const std::string* 登记名, const 新方法信息* 替代父代 = nullptr,
-        const std::vector<基础联合节点快照>* 初始必要保护 = nullptr) noexcept;
+        const std::vector<基础联合节点快照>* 初始必要保护 = nullptr,
+        const std::vector<新方法组合步骤信息>* 步骤 = nullptr) noexcept;
     void 回收本批方法图(const std::vector<稳定编码>& 节点,
         const std::vector<稳定编码>& 字段,
         const std::vector<方法虚拟存在准备>& 虚拟组,
