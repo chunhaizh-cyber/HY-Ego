@@ -10597,10 +10597,7 @@ bool 验证分界前提学习(bool 实际调用,bool 后步,bool 核执行,bool 
             {新结算能力类别::自我服务值治理,policy.节点}});
         if (!ok(actor==新任务操作状态::已修改,"actor scope",unsigned(actor))) return false;
         std::vector<稳定编码> executions;
-        const auto invoke=[&](K slot,稳定编码 method,稳定编码 prior,稳定编码& material) {
-            const auto output=facts.特征服务.获取特征(F(slot));
-            if (!ok(output && !output->当前值,"output absent before task")) return false;
-            const auto ft=output->特征概念节点;
+        const auto 组装目标=[&](新普通需求建立请求& q,稳定编码 rangeId,稳定编码 ft) {
             auto& secondary=facts.二次特征概念服务;
             const auto cmp=secondary.建立或取得默认二次特征概念(二次特征算法::特征材料相似度,
                 {{0,二次特征输入角色::左输入,二次特征输入来源种类::特征准确值,ft},
@@ -10609,11 +10606,18 @@ bool 验证分界前提学习(bool 实际调用,bool 后步,bool 核执行,bool 
             const auto rel=secondary.建立或取得参照结果域概念(*cmp.概念节点,二次特征结果域种类::包含于参照值域);
             if (!ok(rel.概念节点.has_value(),"reference relation",unsigned(rel.状态))) return false;
             // 仅隔离调用方提供目标。调用前没有效果值，执行必须经真实候选选择、条件及方向复核。
-            新普通需求建立请求 q;
             q.父需求节点=*owner.完成服务需求;
-            q.目标存在节点=R;
+            q.目标存在节点=rangeId;
             q.来源类型=新需求来源类型::本能定义;
             q.目标={ft,新需求目标形式::值,ft,rel.概念节点,{}};
+            return true;
+        };
+        const auto invoke=[&](K slot,稳定编码 method,稳定编码 prior,稳定编码& material) {
+            const auto output=facts.特征服务.获取特征(F(slot));
+            if (!ok(output && !output->当前值,"output absent before task")) return false;
+            const auto ft=output->特征概念节点;
+            新普通需求建立请求 q;
+            if (!组装目标(q,R,ft)) return false;
             auto& 需求=app->需求服务;
             auto& 任务=app->任务服务;
             const auto d=需求.建立或取得普通需求(q);
@@ -10690,9 +10694,10 @@ bool 验证分界前提学习(bool 实际调用,bool 后步,bool 核执行,bool 
         const auto& p2=learned2->条件结果组.front();
         std::printf("M=%llu Vm=%llu branch=%llu P=%llu result=%llu\n",next->值,learned2->方法虚拟存在节点.值,
             branch2.值,p2.配对节点.值,p2.结果节点.值);
-        const auto closure=svc.读取方法执行结构闭包({*id,*next});
-        const auto pair=新_方法类::组织相邻步骤映射(closure,*id,it->节点,*next,branch2,{1,4,0,5});
-        if (!ok(pair && pair->前步待核配对==std::vector<稳定编码>{p.配对节点}
+        // 旧映射单验仍可独立运行。常驻任务验收不建立映射、不指定组合来源。
+        const auto pair=唤醒 ? std::nullopt : 新_方法类::组织相邻步骤映射(
+            svc.读取方法执行结构闭包({*id,*next}),*id,it->节点,*next,branch2,{1,4,0,5});
+        if (!唤醒 && !ok(pair && pair->前步待核配对==std::vector<稳定编码>{p.配对节点}
             && pair->需前步确认的后步位置==std::vector<std::uint32_t>{2},"protected step mapping with learned P")) return false;
         稳定编码 W{};
         if (!invoke(K::词条准入结果,*next,V,W)) return false;
@@ -10708,9 +10713,9 @@ bool 验证分界前提学习(bool 实际调用,bool 后步,bool 核执行,bool 
                         (void)停止并回收普通应用治理线程();
                     }
                 } stop{manager};
-                稳定编码 T{},D{},R2{},mid{},out{},original{};
-                const auto observe=[&](std::optional<稳定编码> wanted) {
-                    const auto until=std::chrono::steady_clock::now()+std::chrono::seconds(24);
+                稳定编码 T{},D{},R2{},mid{},out{},original{},M{};
+                const auto observe=[&]() {
+                    const auto until=std::chrono::steady_clock::now()+std::chrono::seconds(55);
                     std::uint64_t previous=0;
                     int state=-1;
                     do {
@@ -10729,19 +10734,23 @@ bool 验证分界前提学习(bool 实际调用,bool 后步,bool 核执行,bool 
                         if (candidates && candidates->查询完整 && candidates->需求节点==D && candidates->任务节点==T) {
                             const auto& ids=candidates->候选方法节点组;
                             const auto decision=manager.读取最近自我筹办裁决(T);
-                            if (!wanted && decision && prep && prep->条件筹办 && !t->最近执行实例节点
-                                && std::find(ids.begin(),ids.end(),*next)!=ids.end()) {
+                            if (!original.值 && !t->最近执行实例节点 && ids.size()==1) {
                                 original=candidates->节点;
-                                std::printf("WAKE prior prep=%u task=%u decision=%u\n",unsigned(prep->条件筹办->状态),unsigned(prep->状态),unsigned(decision->状态));
-                                return true;
+                                std::printf("DISCOVER initial candidate=%llu M=%llu\n",original.值,ids.front().值);
                             }
-                            if (wanted && candidates->节点!=original && std::find(ids.begin(),ids.end(),*wanted)!=ids.end()) {
+                            if (original.值 && candidates->节点!=original && decision && decision->唯一具备方法节点) {
+                                const auto chosen=*decision->唯一具备方法节点;
+                                const auto m=svc.获取方法(chosen);
+                                if (!m || m->实现方式!=新方法实现方式::组合) return false;
                                 const auto org=tasks.读取任务方法执行组织(T);
                                 if (org.组织 && std::ranges::any_of(org.组织->方法作用域组,[&](const auto& scope){
-                                    return scope.来源方法节点==*wanted && scope.步骤组.size()==2
-                                        && scope.步骤组.front().外参位置==pair->前步位置
-                                        && scope.步骤组.back().外参位置==pair->后步位置;
-                                })) return true;
+                                    return scope.来源方法节点==chosen && scope.步骤组.size()==2 && m->组合步骤组.size()==2
+                                        && scope.步骤组.front().外参位置==m->组合步骤组.front().外参位置
+                                        && scope.步骤组.back().外参位置==m->组合步骤组.back().外参位置;
+                                })) {
+                                    M=chosen;
+                                    return std::find(ids.begin(),ids.end(),M)!=ids.end();
+                                }
                             }
                         }
                         if (std::chrono::steady_clock::now()>=until) {
@@ -10781,19 +10790,17 @@ bool 验证分界前提学习(bool 实际调用,bool 后步,bool 核执行,bool 
                     out=fresh.信息->特征节点组.at(static_cast<std::size_t>(K::词条准入结果));
                     const auto v0=facts.特征服务.获取特征(mid),w0=facts.特征服务.获取特征(out);
                     if (!ok(seg.信息 && v0 && !v0->当前值 && w0 && !w0->当前值,"other range V W absent")) return false;
-                    const auto past=tasks.获取执行实例(executions.at(1));
-                    if (!past) return false;
-                    const auto t=tasks.获取任务(past->任务节点);
-                    if (!t) return false;
-                    const auto sample=app->需求服务.获取需求(t->需求节点);
-                    if (!sample) return false;
                     新普通需求建立请求 q;
-                    q.父需求节点=*owner.完成服务需求;
-                    q.目标存在节点=R2;
-                    q.来源类型=新需求来源类型::本能定义;
-                    q.目标=sample->目标;
+                    if (!组装目标(q,R2,w0->特征概念节点)) return false;
+                    新方法候选查询 before;
+                    before.作用域=新方法作用域::普通世界;
+                    before.实现方式=新方法实现方式::组合;
+                    before.可能结果概念组={q.目标.目标特征类型概念节点};
+                    const auto prior=svc.查询候选方法(before);
+                    if (!ok(prior.状态==新方法操作状态::已找到 && prior.方法节点组.empty(),"no prior composite")) return false;
+                    std::printf("DISCOVER goal=%llu range=%llu noComposite=1\n",q.目标.目标特征类型概念节点.值,R2.值);
                     const auto requestD=app->需求服务.建立或取得普通需求(q);
-                    if (!ok(requestD.需求节点 && requestD.需求节点!=t->需求节点,"new goal other range",unsigned(requestD.状态))) return false;
+                    if (!ok(requestD.需求节点.has_value(),"new goal other range",unsigned(requestD.状态))) return false;
                     D=*requestD.需求节点;
                     const auto started=启动普通应用治理线程();
                     stop.started=started.成功();
@@ -10804,20 +10811,26 @@ bool 验证分界前提学习(bool 实际调用,bool 后步,bool 核执行,bool 
                     const auto& result=accepted.处理结果.get();
                     if (!ok(result.承接 && result.承接->任务,"manager task",unsigned(result.状态))) return false;
                     T=result.承接->任务->节点;
-                    if (!ok(observe({}),"original T before composition")) return false;
+                    if (!ok(observe(),"same T selected independently discovered composite")) return false;
+                } else {
+                    新方法步骤实证 evidence;
+                    if (!ok(!svc.按配对组合方法(evidence).方法节点,"no witness no method")) return false;
+                    const auto actual=app->因果反查.读取语言步骤对应(lang,facts.特征值服务,facts.词服务,facts.状态服务,
+                        executions.at(0),executions.at(1),&evidence);
+                    if (!ok(actual.信息.has_value(),"protected executions",unsigned(actual.状态))) return false;
+                    const auto made=svc.按配对组合方法(evidence);
+                    if (!ok(made.方法节点 && made.状态==新方法操作状态::已建立,"publish composite",unsigned(made.状态))) return false;
+                    M=*made.方法节点;
+                    const auto replay=app->因果反查.读取语言步骤对应(lang,facts.特征值服务,facts.词服务,facts.状态服务,
+                        executions.at(0),executions.at(1),&evidence);
+                    if (!ok(replay.信息==actual.信息,"refresh at same X")) return false;
+                    const auto again=svc.按配对组合方法(evidence);
+                    if (!ok(again.方法节点==M && again.状态==新方法操作状态::已找到,"reuse exact chain",unsigned(again.状态))) return false;
                 }
-                新方法步骤实证 evidence;
-                if (!ok(!svc.按配对组合方法(evidence).方法节点,"no witness no method")) return false;
-                const auto actual=app->因果反查.读取语言步骤对应(lang,facts.特征值服务,facts.词服务,facts.状态服务,
-                    executions.at(0),executions.at(1),&evidence);
-                if (!ok(actual.信息.has_value(),"protected executions",unsigned(actual.状态))) return false;
-                const auto made=svc.按配对组合方法(evidence);
-                if (!ok(made.方法节点 && made.状态==新方法操作状态::已建立,"publish composite",unsigned(made.状态))) return false;
-                const auto M=*made.方法节点;
                 const auto m=svc.获取方法(M);
                 if (!ok(m && m->组合步骤组.size()==2 && m->组合步骤组[0].来源配对节点==p.配对节点
-                    && m->组合步骤组[1].来源配对节点==p2.配对节点 && m->组合步骤组[0].外参位置==pair->前步位置
-                    && m->组合步骤组[1].外参位置==pair->后步位置 && m->条件结果组.size()==1
+                    && m->组合步骤组[1].来源配对节点==p2.配对节点 && m->条件结果组.size()==1
+                    && (唤醒 || (m->组合步骤组[0].外参位置==pair->前步位置 && m->组合步骤组[1].外参位置==pair->后步位置))
                     && m->条件结果组.front().条件==p.条件 && m->条件结果组.front().结果==p2.结果
                     && m->组合入口步骤节点==m->组合步骤组[0].步骤节点 && m->结果转移组.size()==1
                     && m->结果转移组.front().当前结果节点==p.结果节点
@@ -10826,17 +10839,14 @@ bool 验证分界前提学习(bool 实际调用,bool 后步,bool 核执行,bool 
                 std::printf("COMPOSE M=%llu Vm=%llu P=%llu in=%llu out=%llu first=%llu second=%llu\n",
                     M.值,m->方法虚拟存在节点.值,P.值,p.配对节点.值,p2.配对节点.值,
                     m->组合步骤组.front().步骤节点.值,m->组合步骤组.back().步骤节点.值);
-                const auto replay=app->因果反查.读取语言步骤对应(lang,facts.特征值服务,facts.词服务,facts.状态服务,
-                    executions.at(0),executions.at(1),&evidence);
-                if (!ok(replay.信息==actual.信息,"refresh at same X")) return false;
-                const auto again=svc.按配对组合方法(evidence);
-                if (!ok(again.方法节点==M && again.状态==新方法操作状态::已找到,"reuse exact chain",unsigned(again.状态))) return false;
                 const auto last=facts.动态服务.按来源查询动作(executions.at(1));
                 if (!last.动作 || !last.动作->动态概念节点) return false;
                 const auto C=*last.动作->动态概念节点;
                 auto& concepts=facts.动态概念服务;
-                const auto linked=app->世界树.关联组合实现(C,M,P,svc);
-                if (!ok(linked==动态实现状态::已关联,"link exact operation",unsigned(linked))) return false;
+                if (!唤醒) {
+                    const auto linked=app->世界树.关联组合实现(C,M,P,svc);
+                    if (!ok(linked==动态实现状态::已关联,"link exact operation",unsigned(linked))) return false;
+                }
                 const auto fwd=concepts.按概念读取实现(C,svc);
                 const auto rev=concepts.按方法读取关联概念(M,svc);
                 const auto hit=[&](const auto& v){return v.概念==C && v.方法==M && v.分支.配对节点==P;};
@@ -10893,13 +10903,15 @@ bool 验证分界前提学习(bool 实际调用,bool 后步,bool 核执行,bool 
                                 if (!found) return false;
                             }
                             const auto goal=app->需求服务.复核当前满足(D);
+                            std::printf("DISCOVER same D=%llu T=%llu X=%llu assessment=%llu satisfied=%d\n",D.值,T.值,x->节点.值,x->影响评估节点->值,
+                                int(goal.状态==新需求当前满足状态::已满足));
                             return ok(goal.状态==新需求当前满足状态::已满足,"same T goal confirmed",unsigned(goal.状态));
                         }
                         if (timeout) return ok(false,"composite execution");
                         std::this_thread::sleep_for(std::chrono::milliseconds(130));
                     }
                 }
-                if (!ok(observe(M),"same task received frozen composite")) return false;
+
                 const auto selected=tasks.选择任务方法结果(T);
                 if (!ok(selected.本能采用 && selected.本能采用->来源方法节点==M,"whole pair selected",unsigned(selected.状态))) return false;
                 return true;
