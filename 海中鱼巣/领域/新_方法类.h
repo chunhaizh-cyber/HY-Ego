@@ -108,6 +108,12 @@ struct 信息方法定义 final {
     std::optional<稳定编码> 对应方法头;
     std::vector<std::uint64_t> 角色次序;
     bool 取末{};
+    稳定编码 语义概念{},概念来源{};
+    // 单列替换以正向头保存两列，逆向头只引用正向头。0 表示不使用列替换。
+    std::int64_t 列方向{};
+    // 每个输入所在列的相邻替换。朝首项收束的位置由角色次序首项给出。
+    std::vector<std::int64_t> 邻移;
+    std::optional<std::uint64_t> 结果位置;
     friend bool operator==(const 信息方法定义&,const 信息方法定义&)=default;
 };
 struct 信息方法读据 final {

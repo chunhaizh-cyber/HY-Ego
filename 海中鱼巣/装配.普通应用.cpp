@@ -10573,44 +10573,107 @@ bool 验证教学归纳(bool 正式调用) {
         "「加」把「甲、丙」和「乙」合成「甲、丙、乙」，再用「数数」得到「3」，写作「2＋1＝3」。"
         "「加」把「甲」和「乙、丁」合成「甲、乙、丁」，再用「数数」得到「3」，写作「1＋2＝3」。"
         "「加」把「甲、丙」和「乙、丁」合成「甲、丙、乙、丁」，再用「数数」得到「4」，写作「2＋2＝4」。";
-    const auto lesson=receive(order+demos);
     if (正式调用) try {
         auto& env=app->世界事实;
         auto& methods=app->方法服务;
-        const auto learned=从教学建立方法(env,methods,ext,lesson,当前范围);
-        const auto first=methods.读取信息方法(learned.基层);
-        const auto second=methods.读取信息方法(learned.联合);
-        for (auto r:{first,second}) {
-            if (r.定义.教学消息!=lesson.接收消息节点 || r.定义.教学范围!=当前范围 ||
-                !有效(r.头) || !有效(r.条件) || !有效(r.结果)) return false;
-            std::printf("LEARN %s H=%llu C=%llu R=%llu dependency=%llu source=%llu range=%llu\n",
-                r.定义.称谓.c_str(),r.头.值,r.条件.值,r.结果.值,
-                r.定义.对应方法头.value_or(稳定编码{}).值,r.定义.教学消息.值,r.定义.教学范围.值);
-        }
-        if (seq!=1 || first.头==second.头 || second.定义.对应方法头!=first.头 ||
-            first.定义.对应方法头 || first.条件==second.条件 || first.结果==second.结果) return false;
-        std::fflush(stdout);
-        std::vector<信息方法回执> history;
-        auto ask=[&](const std::string& text,稳定编码 h,const std::string& expected) {
+        auto concepts=[&](const std::string& text) {
             const auto k=receive(text);
-            const auto r=调用所学方法(env,methods,ext,app->自然语言世界树,learned,k,当前范围);
-            if (r.方法!=h || r.结果!=expected || r.题源!=k.接收消息节点) return false;
-            for (const auto& old:history)
-                if (old.结果特征==r.结果特征 || old.题源==r.题源) return false;
-            history.push_back(r);
-            std::printf("SOLVE H=%llu message=%llu scene=%llu F=%llu result=%s\n",
-                r.方法.值,r.题源.值,r.场景.值,r.结果特征.值,r.结果.c_str());
+            auto c=形成教学概念(env,ext,k,当前范围);
+            for (auto id:{c.符号,c.量,c.操作,c.输入.at(0),c.输入.at(1),c.输出,c.方法}) {
+                auto ec=env.存在概念服务.获取存在概念(id).value();
+                auto relation=env.名称关系服务.获取名称关系(ec.名称关系.at(0)).信息.value();
+                auto w=env.词服务.获取词条(relation.词条节点).信息.value();
+                if (relation.概念节点!=id || ec.特征组.empty()) throw std::logic_error("concept");
+                std::printf("CONCEPT %s id=%llu word=%llu link=%llu constraints=%zu source=%llu\n",
+                    w.规范化词面.c_str(),id.值,w.节点.值,ec.名称关系.at(0).值,ec.特征组.size(),c.来源.值);
+            }
             std::fflush(stdout);
-            return true;
+            return c;
         };
-        if (!ask("「数数」用于「苹果、梨、桃、枣」？",first.头,"4") ||
-            !ask("3＋4？",second.头,"7") || !ask("5＋5？",second.头,"10") ||
-            !ask("0＋6？",second.头,"6") || !ask("0＋0？",second.头,"0")) return false;
+        auto teach=[&](const 教学概念定位& c,const std::string& text) {
+            const auto k=receive(text);
+            auto h=从教学建立方法(env,methods,ext,c,k,当前范围);
+            std::set<稳定编码> ids;
+            for (auto id:{h.基层,h.联合,h.读,h.写}) {
+                const auto m=methods.读取信息方法(id);
+                if (!ids.insert(id).second || m.定义.概念来源!=c.来源 || m.定义.教学消息!=k.接收消息节点 ||
+                    m.定义.教学范围!=当前范围 || !有效(m.条件) || !有效(m.结果))
+                    throw std::logic_error("definition");
+                std::printf("METHOD %s H=%llu C=%llu R=%llu concept=%llu examples=%llu\n",
+                    m.定义.称谓.c_str(),id.值,m.条件.值,m.结果.值,m.定义.语义概念.值,k.接收消息节点.值);
+            }
+            const auto m=methods.读取信息方法(h.联合).定义;
+            if (m.语义概念!=c.方法 || m.对应方法头!=h.基层 ||
+                methods.读取信息方法(h.写).定义.对应方法头!=h.读) throw std::logic_error("dependency");
+            std::printf("INFER movement=%lld,%lld boundary=%llu projection=%llu\n",
+                m.邻移.at(0),m.邻移.at(1),m.角色次序.front(),m.结果位置.value());
+            std::fflush(stdout);
+            return h;
+        };
+        const auto c=concepts(
+            "「数字」是书写符号，包括「0、1、2、3、4、5、6、7、8、9」，依次读作「零、一、二、三、四、五、六、七、八、九」。"
+            "「数量」用「数字」表示，空组记为「0」，其余依次与成员一一对应，取末项，用这种办法叫「数数」。"
+            "「加」作用于「数量」，表示「把两组物品合在一起重新数数」，写作「＋」，读作「加」。"
+            "「被加数」是「加」的第「一」个输入，类型为「数量」。"
+            "「加数」是「加」的第「二」个输入，类型为「数量」。"
+            "「和」是「加」的输出，类型为「数量」，前面写「＝」，读作「等于」。"
+            "「加法」是「加」的方法，输入依次为「被加数、加数」，求「和」，问号「？」读作「等于多少？」，反过来可以写回。");
+        const auto learned=teach(c,
+            "依次使用「1、2、3、4、5、6、7、8、9」。"
+            "「数数」遇到空组时得到「0」。"
+            "「数数」把「梨甲」逐一配成「1」，得到「1」。"
+            "「数数」把「笔甲、笔乙」逐一配成「1、2」，得到「2」。"
+            "在所教顺序内，「加法」中保持结果不变的相邻替换在各处都适用。"
+            "例如「1＋0＝1」。例如「2＋0＝2」。例如「1＋1＝2」。"
+            "例如「2＋1＝3」。例如「1＋2＝3」。例如「2＋2＝4」。");
+        if (seq!=2 || methods.求解信息方法(learned.读,{"3＋？"}) ||
+            methods.求解信息方法(learned.写,{"三加等于七"}) ||
+            methods.求解信息方法(learned.读,{"3＋4"}).value().结果!="三加四" ||
+            methods.求解信息方法(learned.写,{"三加四"}).value().结果!="3＋4") return false;
+        std::vector<信息方法回执> history;
+        auto ask=[&](教学方法定位 learnedIds,const std::string& text,const std::string& expected,
+            const std::string& sentence,const std::string& question) {
+            const auto k=receive(text);
+            const auto r=调用所学方法(env,methods,ext,app->自然语言世界树,learnedIds,k,当前范围);
+            std::printf("SOLVE H=%llu source=%llu scene=%llu F=%llu result=%s %s %s %s %s\n",
+                r.方法.值,r.题源.值,r.场景.值,r.结果特征.值,r.结果.c_str(),r.题式.c_str(),r.问文.c_str(),
+                r.全式.c_str(),r.读文.c_str());
+            std::fflush(stdout);
+            if (r.方法!=(sentence.empty() ? learnedIds.基层 : learnedIds.联合) ||
+                r.结果!=expected || r.题源!=k.接收消息节点 || r.读文!=sentence || r.问文!=question)
+                throw std::logic_error("unexpected reading");
+            if (!sentence.empty() && methods.求解信息方法(learnedIds.写,{sentence}).value().结果!=r.全式)
+                throw std::logic_error("independent write");
+            history.push_back(r);
+        };
+        ask(learned,"「数数」用于「苹果、梨、桃、枣」？","4","","");
+        ask(learned,"3＋4？","7","三加四等于七","三加四等于多少？");
+        ask(learned,"二加六等于多少？","8","二加六等于八","二加六等于多少？");
+        ask(learned,"4＋4？","8","四加四等于八","四加四等于多少？");
+        ask(learned,"0＋9？","9","零加九等于九","零加九等于多少？");
         const auto outside=receive("9＋2？");
         try {
             (void)调用所学方法(env,methods,ext,app->自然语言世界树,learned,outside,当前范围);
             return false;
         } catch (S reason) {if (reason!=S::超出所教范围) return false;}
+        const auto control=concepts(
+            "「签字」是书写符号，包括「天、地、玄、黄、宇、宙」，依次读作「甲、乙、丙、丁、戊、己」。"
+            "「签位」用「签字」表示，空组记为「天」，其余依次与成员一一对应，取末项，用这种办法叫「排签」。"
+            "「移签」作用于「签位」，表示「沿相同方向配对」，写作「同」，读作「配」。"
+            "「始签」是「移签」的第「一」个输入，类型为「签位」。"
+            "「随签」是「移签」的第「二」个输入，类型为「签位」。"
+            "「落签」是「移签」的输出，类型为「签位」，前面写「成」，读作「得」。"
+            "「配签」是「移签」的方法，输入依次为「始签、随签」，求「落签」，问号「？」读作「得何签？」，反过来可以写回。");
+        auto other=teach(control,
+            "依次使用「地、玄、黄、宇、宙」。"
+            "「排签」遇到空组时得到「天」。"
+            "「排签」把「梨甲」逐一配成「地」，得到「地」。"
+            "「排签」把「笔甲、笔乙」逐一配成「地、玄」，得到「玄」。"
+            "在所教顺序内，「配签」中保持结果不变的相邻替换在各处都适用。"
+            "例如「地同天成地」。例如「玄同天成玄」。例如「玄同地成地」。"
+            "例如「黄同地成玄」。例如「宇同玄成玄」。");
+        if (methods.读取信息方法(learned.联合).定义.邻移==methods.读取信息方法(other.联合).定义.邻移) return false;
+        ask(other,"宙同玄？","黄","己配丙得丁","己配丙得何签？");
         for (const auto& r:history) {
             const auto source=app->自然语言世界树.读取接收来源场景(r.题源);
             if (!source.信息 || source.信息->场景节点!=r.场景) return false;
@@ -10619,12 +10682,11 @@ bool 验证教学归纳(bool 正式调用) {
             auto v=env.特征值服务.获取特征值(std::get<稳定编码>(*f->当前值));
             if (!v || std::get<std::string>(v->材料)!=r.结果) return false;
         }
-        const auto after=methods.读取信息方法(second.头);
-        if (after.条件!=second.条件 || after.结果!=second.结果 || after.定义!=second.定义) return false;
-        std::puts("PASS before-question publication, same H/C/R, five independent readbacks, outside rejected");
+        std::puts("PASS concepts before examples before problems; learned correspondence, read/write, control, independent results");
         return true;
     } catch(const std::exception& e) {std::printf("ERROR %s\n",e.what());return false;}
     catch(S e) {std::printf("ERROR teaching status=%u\n",unsigned(e));return false;}
+    const auto lesson=receive(order+demos);
     const auto c=归纳教学(lang,ext,lesson);
     const auto* d=c.读取证据();
     if (!check(d && d->联合示范.size()==4 && d->基层示范.size()==3 &&
