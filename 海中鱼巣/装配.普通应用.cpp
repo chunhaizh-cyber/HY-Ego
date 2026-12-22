@@ -45,6 +45,7 @@
 #include "业务/语言分界.本能运行服务.h"
 #include "业务/模拟任务需求来源.服务.h"
 #include "业务/方法问题学习.服务.h"
+#include "业务/方法问题学习.教学.h"
 #include "业务/服务要求.结构化.h"
 #include "业务/服务对象需求.发布服务.h"
 #include "业务/动作概念.方法投影服务.h"
@@ -10516,6 +10517,127 @@ bool 验证隔离教学句式学习() {
         && 正式含义语义等价(含义, 成文.独立回读->含义网), "generate and independently recover held-out meaning");
 }
 
+
+bool 验证教学归纳() {
+    using namespace 普通应用装配内部;
+    using S=教学核验状态;
+    const auto 装配=构造普通应用上下文();
+    struct 清理 final { ~清理(){回收普通应用上下文();} } guard;
+    auto* const app=读取治理启停上下文(true);
+    if (!装配.成功() || !app || !app->中文语言节点) return false;
+    auto& ext=app->外设世界树;
+    auto& lang=app->世界事实.语言服务;
+    const std::string sid="active-teaching-memory",win="local";
+    const auto window=ext.建立或取得对话框场景(sid,win);
+    if (!window.定位 || ext.明确确认本次网页交互(sid,win).状态!=新外设事实状态::已完成) return false;
+    std::uint64_t seq=0;
+    auto receive=[&](const std::string& text) {
+        const auto clock=UTC时钟适配器{}.读取当前UTC时间证据_v1({});
+        std::uint64_t length=0;
+        for (unsigned char ch:text) if ((ch&0xc0)!=0x80) ++length;
+        ++seq;
+        if (!clock.成功() || ext.更新接收(*window.定位,seq,text,
+            {新状态时间语义::实例绝对UTC,clock.证据->UTC纳秒})!=新外设事实状态::已完成)
+            throw std::runtime_error("input");
+        const auto msg=ext.查找消息({sid,win,新外设消息方向::接收,seq});
+        if (!msg) throw std::runtime_error("message");
+        const 新接收认知来源键 key{msg->消息节点,0,length,{}};
+        auto pre=lang.建立或取得前置来源({key},ext);
+        if (!pre.信息 || pre.信息->固定UTF8原文!=text) throw std::runtime_error("fixed source");
+        const auto range=app->自然语言世界树.建立或取得接收原文范围(lang,key,pre.信息->节点,*app->中文语言节点);
+        if (!range.信息) throw std::runtime_error("teaching source range");
+        const auto verify=lang.读取材料范围原文(range.信息->节点,app->世界事实.特征值服务);
+        if (!verify.信息 || verify.信息->范围.定位.前置来源节点!=pre.信息->节点 ||
+            verify.信息->范围UTF8原文!=text || verify.信息->固定正文材料!=pre.信息->固定文本材料)
+            throw std::runtime_error("teaching range readback");
+        std::printf("RANGE %llu fixed=%llu scalars=%llu\n",(unsigned long long)range.信息->节点.值,
+            (unsigned long long)pre.信息->固定文本材料.值,(unsigned long long)length);
+        std::printf("SOURCE %llu %llu %s\n",(unsigned long long)seq,
+            (unsigned long long)msg->消息节点.值,text.c_str());
+        return key;
+    };
+    auto check=[](bool passed,const char* name,S status) {
+        std::printf("TEACH %s %s status=%u\n",passed?"PASS":"FAIL",name,unsigned(status));
+        std::fflush(stdout);
+        return passed;
+    };
+    const std::string order="依次使用「1、2、3、4、5、6、7、8、9、10」。";
+    const std::string demos=
+        "「数数」遇到空组时得到「0」。"
+        "「数数」把「梨甲」逐一配成「1」，得到「1」。"
+        "「数数」把「笔甲、笔乙」逐一配成「1、2」，得到「2」。"
+        "「数数」把「杯乙、杯甲」逐一配成「1、2」，得到「2」。"
+        "「加」把「甲」和「乙」合成「甲、乙」，再用「数数」得到「2」，写作「1＋1＝2」。"
+        "「加」把「甲、丙」和「乙」合成「甲、丙、乙」，再用「数数」得到「3」，写作「2＋1＝3」。"
+        "「加」把「甲」和「乙、丁」合成「甲、乙、丁」，再用「数数」得到「3」，写作「1＋2＝3」。"
+        "「加」把「甲、丙」和「乙、丁」合成「甲、丙、乙、丁」，再用「数数」得到「4」，写作「2＋2＝4」。";
+    const auto lesson=receive(order+demos);
+    const auto c=归纳教学(lang,ext,lesson);
+    const auto* d=c.读取证据();
+    if (!check(d && d->联合示范.size()==4 && d->基层示范.size()==3 &&
+        d->相邻支持例==std::vector<std::size_t>{0,1} && d->相邻反例==std::vector<std::size_t>{2,3} &&
+        d->联合示范[0].输入[0].起字节!=d->联合示范[0].输入[1].起字节 &&
+        d->输入角色对应组==std::vector<std::size_t>{0,1},"aligned roles + local counterexamples",c.状态)) return false;
+    auto ask=[&](const 教学候选& model,const std::string& q) {
+        return 核验推演(lang,ext,model,receive(q));
+    };
+    auto observe=[&](const 教学推演回执& r,const char* expected,const char* name) {
+        std::printf("TRACE ");
+        for (const auto& p:r.对应) std::printf("%s@%zu/%zu->%s ",p.输入.内容.c_str(),p.角色,p.组内出现,p.所配记号.内容.c_str());
+        std::printf("result=%s\n",r.结果.内容.c_str());
+        return check(r.状态==S::已推演 && r.结果.内容==expected,name,r.状态);
+    };
+    const auto retry=归纳教学(lang,ext,lesson);
+    const auto* again=retry.读取证据();
+    if (!check(again && again->固定材料==d->固定材料 && again->联合示范.size()==d->联合示范.size() &&
+            again->相邻支持例==d->相邻支持例,"same source stable",retry.状态)) return false;
+    const auto incomplete=归纳教学(lang,ext,receive(order+"「试」把"));
+    if (!check(!incomplete.内容 && incomplete.状态==S::结构未定,"incomplete instruction",incomplete.状态)) return false;
+    const auto undecided=归纳教学(lang,ext,receive(order+demos.substr(0,demos.find("「加」"))+
+        "「并」把「甲」和「乙」合成「甲、乙」，再用「数数」得到「2」，写作「1＋1＝2」。"
+        "「并」把「丙、丁」和「甲、乙」合成「丙、丁、甲、乙」，再用「数数」得到「4」，写作「2＋2＝4」。"));
+    if (!check(!undecided.内容 && undecided.状态==S::结构未定,"equal roles alone ambiguous",undecided.状态)) return false;
+    const auto baseOnly=归纳教学(lang,ext,receive(order+demos.substr(0,demos.find("「加」"))));
+    const auto counted=ask(baseOnly,"「数数」用于「花、草、树、石」？");
+    if (!observe(counted,"4","standalone learned projection") ||
+        !observe(ask(baseOnly,"「数数」用于「」？"),"0","taught empty") ||
+        !observe(ask(c,"0＋10？"),"10","empty and final label")) return false;
+    const auto missing=ask(baseOnly,"1＋1？");
+    if (!check(missing.状态==S::未取得操作,"no composition before teaching",missing.状态)) return false;
+    const auto piles=ask(c,"「加」用于「红球、绿球」和「蓝球、黄球、紫球」？");
+    if (!observe(piles,"5","held-out groups") || piles.对应.size()!=5 ||
+        piles.对应[2].输入.内容!="蓝球" || piles.对应.back().输入.内容!="紫球") return false;
+    const auto swapped=ask(c,"「加」用于「绿球、红球」和「紫球、黄球、蓝球」？");
+    if (!observe(swapped,"5","permuted members") || swapped.对应.front().输入.内容!="绿球") return false;
+    const auto a=ask(c,"2＋3？"), b=ask(c,"3＋3？"), edge=ask(c,"4＋6？");
+    if (!observe(a,"5","held-out expression") || !observe(b,"6","same symbol distinct roles") ||
+        b.对应.size()!=6 || b.对应[0].输入.起字节==b.对应[3].输入.起字节 ||
+        !observe(edge,"10","last taught label") || a.结果.内容!="5") return false;
+    auto reject=[&](const 教学推演回执& r,S expected,const char* name) {
+        return check(r.状态==expected && r.结果.内容.empty() && r.对应.empty(),name,r.状态);
+    };
+    if (!reject(ask(c,"「加」用于「甲、乙」和「乙」？"),S::同一成员重复,"overlap") ||
+        !reject(ask(c,"8＋3？"),S::超出所教范围,"exhausted") ||
+        !reject(ask(c,"2×3？"),S::结构未定,"untaught connective") ||
+        !reject(核验推演(lang,ext,c,lesson),S::来源不符,"same source") ||
+        !reject(核验推演(lang,ext,c,{}),S::来源读取失败,"absent source")) return false;
+    const auto conflict=归纳教学(lang,ext,receive(order+demos+
+        "「加」把「甲」和「丙」合成「甲、丙」，再用「数数」得到「3」，写作「1＋1＝3」。"));
+    const auto gap=归纳教学(lang,ext,receive("依次使用「1、2、…、10」。"+demos));
+    if (!check(!conflict.内容 && conflict.状态==S::证据冲突,"contradiction",conflict.状态) ||
+        !check(!gap.内容 && gap.状态==S::次序未定,"ellipsis",gap.状态)) return false;
+    const auto alt=归纳教学(lang,ext,receive(
+        "依次使用「天、地、玄、黄、宇、宙」。"
+        "「排签」把「松」逐一配成「天」，得到「天」。"
+        "「排签」把「梅、兰」逐一配成「天、地」，得到「地」。"
+        "「编组」把「甲」和「乙」合成「甲、乙」，再用「排签」得到「地」，写作「天同天成地」。"
+        "「编组」把「甲、丁」和「乙」合成「甲、丁、乙」，再用「排签」得到「玄」，写作「天同地成玄」。"
+        "「编组」把「甲」和「乙、丙」合成「甲、乙、丙」，再用「排签」得到「玄」，写作「地同天成玄」。"));
+    if (!check(alt.内容 && alt.读取证据()->输入角色对应组==std::vector<std::size_t>{1,0},
+        "renamed labels reversed role mapping",alt.状态)) return false;
+    const auto other=ask(alt,"地同玄？");
+    return observe(other,"宇","held-out renamed") && other.对应.front().角色==1;
+}
 
 bool 验证分界前提学习(bool 实际调用,bool 后步,bool 核执行,bool 组合,bool 唤醒,bool 运行组合) {
     using namespace 普通应用装配内部;

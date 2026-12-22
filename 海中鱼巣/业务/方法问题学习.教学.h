@@ -1,0 +1,57 @@
+#pragma once
+
+#include "../领域/语言分界.数据.h"
+#include <memory>
+
+namespace 海中鱼巣 {
+class 新_语言类;
+
+// 只读教学推演。候选不具备方法身份，不能直接进入任务召回。
+enum class 教学核验状态 {
+    材料不足, 来源读取失败, 来源不符, 次序未定, 结构未定, 证据冲突,
+    同一成员重复, 超出所教范围, 未取得操作, 候选成立, 已推演, 资源失败
+};
+struct 教学出现 final {
+    std::string 内容;
+    std::size_t 起字节{}, 止字节{}; // 相对本次固定原文的 UTF-8 半开区间
+    friend bool operator==(const 教学出现&,const 教学出现&)=default;
+};
+struct 教学联合例 final {
+    std::vector<教学出现> 输入;
+    教学出现 输出;
+    std::vector<教学出现> 固定片段;
+    std::vector<std::vector<教学出现>> 组;
+    std::vector<教学出现> 中间材料;
+    教学出现 示范结果;
+};
+struct 教学归纳证据 final {
+    新接收认知来源键 来源;
+    稳定编码 固定材料;
+    教学出现 基层名称,上层名称;
+    std::vector<教学出现> 顺序;
+    std::vector<教学联合例> 基层示范,联合示范;
+    std::vector<std::size_t> 相邻支持例,相邻反例;
+    std::vector<std::size_t> 输入角色对应组;
+    std::vector<std::string> 公共组成;
+};
+struct 教学候选内容;
+struct 教学候选 final {
+    教学核验状态 状态=教学核验状态::材料不足;
+    std::shared_ptr<const 教学候选内容> 内容;
+    const 教学归纳证据* 读取证据() const noexcept;
+};
+struct 教学对应 final {
+    教学出现 输入; // 题中实际物品，或用于形成内部标记的数词
+    std::size_t 角色{},组内出现{};
+    教学出现 所配记号; // 教学原文
+};
+struct 教学推演回执 final {
+    教学核验状态 状态=教学核验状态::材料不足;
+    新接收认知来源键 题源;
+    std::vector<教学对应> 对应;
+    教学出现 结果;
+};
+教学候选 归纳教学(const 新_语言类&, const 新语言分界消息读取接口&, const 新接收认知来源键&);
+教学推演回执 核验推演(const 新_语言类&, const 新语言分界消息读取接口&, const 教学候选&,
+    const 新接收认知来源键&);
+}
