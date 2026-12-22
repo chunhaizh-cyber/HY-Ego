@@ -1,4 +1,6 @@
 #include "方法问题学习.教学.h"
+#include "方法问题学习.服务.h"
+#include "../领域/新_方法类.h"
 #include "../领域/抽象材料.操作.h"
 #include "../领域/新_语言类.h"
 #include <algorithm>
@@ -758,7 +760,8 @@ struct 课义 {
     using Trace=std::vector<教学操作见证>;
     auto observe=[&](Trace& t,Op op,ID g,std::optional<ID> other={}) {
         const auto r=work.模拟一步(op,g,other);
-        t.push_back({r.方法,r.配对,r.结果节点,r.调用,r.动作});
+        const auto prior=t.empty() ? std::size_t{} : t.back().处理后;
+        t.push_back({r.方法,r.配对,r.结果节点,r.调用,r.动作,g,r.结果组,other,r.成员.size(),prior,r.对应.size()});
         return r;
     };
     // 从有次序的逐项对应示范取操作依据。只有示范同时排除首项投影时才能采用末项投影。
@@ -808,5 +811,73 @@ struct 课义 {
     }
     return result;
 }
+
+教学步骤归纳 方法问题学习服务::归纳教学步骤(新_世界树类& world,const 新语言分界消息读取接口& port,
+    const 教学概念定位& k,const 分课教学材料& base,const 分课教学材料& combined,
+    模拟学习服务& learning,const 动作方法定义只读提供者& actions) {
+    教学步骤归纳 out;
+    out.来源=学习示范操作(world,port,k,base,combined,方法_,learning,actions);
+    const auto& lower=out.来源.投影轨迹;
+    const auto& upper=out.来源.组合轨迹;
+    if(lower.size()<2||upper.size()<2||lower.front().empty())throw S::材料不足;
+    const auto& d=out.来源.教学;
+    for(const auto slot:d.组次序) {
+        const auto it=std::ranges::find(d.归纳.输入角色对应组,slot);
+        if(it==d.归纳.输入角色对应组.end())throw S::结构未定;
+        out.实参顺序.push_back(std::size_t(it-d.归纳.输入角色对应组.begin()));
+    }
+    if(out.实参顺序.size()!=k.输入.size())throw S::结构未定;
+    out.基层入口=lower.front().front().方法;
+    std::set<ID> roots,actionsSeen,calls;
+    for(const auto* table:{&lower,&upper})for(const auto& row:*table)for(const auto& x:row) {
+        if(!x.动作.值||!x.调用.值||!actionsSeen.insert(x.动作).second||!calls.insert(x.调用).second)
+            throw S::来源不符;
+        roots.insert(x.方法);
+    }
+    const auto closure=方法_.读取方法执行结构闭包(std::vector<ID>(roots.begin(),roots.end()));
+    if(!新_方法类::组合调用结构闭合(closure)||closure.完整保护组.empty())throw S::来源读取失败;
+    std::set<ID> exits;
+    // 逐次轨迹按（当前方法、实际结果）归并。任何冲突或未见过的后继都不借示范顺序猜测。
+    auto consume=[&](const std::vector<教学操作见证>& row,bool compound) {
+        const auto first=std::ranges::find(row,out.基层入口,&教学操作见证::方法);
+        if(first==row.end()||compound==(first==row.begin()))throw S::证据冲突;
+        for(auto it=row.begin();it!=row.end();++it) {
+            const auto& x=*it;
+            const auto m=std::ranges::find(closure.方法组,x.方法,&新方法信息::节点);
+            if(m==closure.方法组.end()||m->实现方式!=新方法实现方式::本能)throw S::未取得操作;
+            const auto p=std::ranges::find(m->条件结果组,x.配对,&新方法条件结果信息::配对节点);
+            if(p==m->条件结果组.end()||p->结果节点!=x.结果节点||p->知识来源!=新方法知识来源种类::模拟)
+                throw S::来源不符;
+            const auto next=std::next(it);
+            std::optional<ID> to;
+            if(next!=row.end()) {
+                if(x.交付组!=next->输入组||x.成员!=next->成员||x.处理后!=next->处理前)throw S::证据冲突;
+                to=next->方法;
+                if(*to==x.方法 && (x.处理后<=x.处理前||x.处理后>x.成员))throw S::次序未定;
+            } else if(x.处理后!=x.成员)throw S::材料不足;
+            auto& graph=it<first ? out.前置 : out.基层;
+            const auto known=std::ranges::find(graph,x.结果节点,&教学转移证据::结果节点);
+            if(known==graph.end()) {
+                if(compound && it>=first)throw S::未取得操作;
+                graph.push_back({x.方法,x.配对,x.结果节点,to,1});
+            } else {
+                if(known->方法!=x.方法||known->配对!=x.配对||known->后继!=to)throw S::证据冲突;
+                ++known->支持次数;
+            }
+            if(!to)exits.insert(x.方法);
+        }
+    };
+    for(const auto& row:lower)consume(row,false);
+    for(const auto& row:upper)consume(row,true);
+    // 内部转移须能到达实见的结束分支。缺失结果不建立默认出口。
+    for(bool changed=true;changed;) {
+        changed=false;
+        for(const auto* graph:{&out.基层,&out.前置})for(const auto& e:*graph)
+            if(e.后继&&exits.contains(*e.后继)&&exits.insert(e.方法).second)changed=true;
+    }
+    if(exits!=roots)throw S::次序未定;
+    return out;
+}
+
 
 }

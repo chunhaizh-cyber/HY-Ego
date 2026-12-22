@@ -10602,26 +10602,19 @@ bool 验证教学归纳(bool 正式调用) {
         const 分课教学材料 a{base,当前范围};
         const auto combine=receive(demos.substr(split));
         const 分课教学材料 b{combine,当前范围};
-        auto plan=学习示范操作(app->世界树,ext,c,a,b,app->方法服务,app->模拟学习,app->动作投影);
-        std::map<稳定编码,std::set<稳定编码>> observed;
-        std::set<稳定编码> seen;
-        for(const auto* table:{&plan.投影轨迹,&plan.组合轨迹})for(const auto& row:*table) {
-            if(row.empty())return false;
-            for(const auto& x:row) {
-                if(!seen.insert(x.调用).second||!x.动作.值||!x.配对.值||!x.结果节点.值)return false;
-                observed[x.方法].insert(x.配对);
-                std::printf("OBS M=%llu pair=%llu result=%llu call=%llu action=%llu\n",
-                    x.方法.值,x.配对.值,x.结果节点.值,x.调用.值,x.动作.值);
-            }
+        auto learned=app->问题学习.归纳教学步骤(app->世界树,ext,c,a,b,app->模拟学习,app->动作投影);
+        std::size_t loops=0,terminal=0;
+        for(const auto& edge:learned.基层) {
+            if(edge.后继==edge.方法)++loops;
+            if(!edge.后继)++terminal;
+            std::printf("EDGE M=%llu pair=%llu R=%llu next=%llu observations=%zu\n",edge.方法.值,
+                edge.配对.值,edge.结果节点.值,edge.后继.value_or(稳定编码{}).值,edge.支持次数);
         }
-        for(const auto& [id,pairs]:observed) {
-            const auto read=app->方法服务.读取方法执行结构闭包({id});
-            if(read.方法组.size()!=1||read.完整保护组.empty()||read.方法组.front().条件结果组.size()!=pairs.size())return false;
-            for(const auto& p:read.方法组.front().条件结果组)if(!pairs.contains(p.配对节点))return false;
-        }
-        if(plan.投影轨迹.size()<3||plan.组合轨迹.size()<2||observed.size()!=3)return false;
-        std::printf("PASS observation base=%zu composed=%zu calls=%zu methods=%zu\n",
-            plan.投影轨迹.size(),plan.组合轨迹.size(),seen.size(),observed.size());
+        if(!loops||!terminal||learned.前置.size()!=1||learned.前置.front().后继!=learned.基层入口
+            ||learned.实参顺序!=std::vector<std::size_t>{0,1})return false;
+        const auto& first=learned.前置.front();
+        std::printf("PASS induction entry=%llu loops=%zu terminal=%zu prefix=%llu -> %llu roles=%zu\n",
+            learned.基层入口.值,loops,terminal,first.方法.值,first.后继->值,learned.实参顺序.size());
         return true;
     } catch(const std::exception& e) {std::printf("ERROR %s\n",e.what());return false;}
     catch(S e) {std::printf("ERROR teaching status=%u\n",unsigned(e));return false;}

@@ -89,11 +89,26 @@ struct 抽象教学实证 final {
     const 教学概念定位&,const 分课教学材料&,const 分课教学材料&);
 struct 教学操作见证 final {
     稳定编码 方法,配对,结果节点,调用,动作;
+    稳定编码 输入组,交付组;
+    std::optional<稳定编码> 另一组;
+    std::size_t 成员{},处理前{},处理后{};
     friend bool operator==(const 教学操作见证&,const 教学操作见证&)=default;
 };
 struct 教学操作归纳 final {
     抽象教学实证 教学;
     std::vector<std::vector<教学操作见证>> 投影轨迹,组合轨迹;
+};
+// 仅是本次观察归纳。没有正式方法头、步骤节点或执行资格。
+struct 教学转移证据 final {
+    稳定编码 方法,配对,结果节点;
+    std::optional<稳定编码> 后继;
+    std::size_t 支持次数{};
+};
+struct 教学步骤归纳 final {
+    教学操作归纳 来源;
+    稳定编码 基层入口;
+    std::vector<教学转移证据> 基层,前置;
+    std::vector<std::size_t> 实参顺序;
 };
 教学操作归纳 学习示范操作(新_世界树类&,const 新语言分界消息读取接口&,
     const 教学概念定位&,const 分课教学材料&,const 分课教学材料&,
