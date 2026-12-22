@@ -327,7 +327,8 @@ std::optional<稳定编码> 方法问题学习服务::读取整体学习范围(c
 }
 
 新学习激活读取状态 方法问题学习服务::反推组合(const 新学习查找回执& work,新_世界树类& world,
-    新_任务类& tasks,新_需求类& demands,std::stop_token stop) {
+    新_任务类& tasks,新_需求类& demands,const 新_外设世界树类& port,
+    模拟学习服务& sim,const 动作方法定义只读提供者& actions,std::stop_token stop) {
     using S=新学习激活读取状态;
     if (!work.依据 || !work.依据->资格.信息) return S::结构不一致;
     const auto& x=*work.依据->资格.信息;
@@ -338,9 +339,10 @@ std::optional<稳定编码> 方法问题学习服务::读取整体学习范围(c
     if (!work.工作号 || work.定位.用途!=新学习查找用途::实际查找 || work.判断!=新学习查找判断::已发表
         || work.依据->工作号!=work.工作号 || !work.当前 || !work.当前->查询完整
         || work.当前->任务节点!=k.T || work.当前->需求节点!=k.D || x.任务!=k.T || x.需求.需求!=k.D
-        || x.需求.记录!=k.记录 || x.需求.子项 || x.父需求 || !x.需求.活动 || H!=x.所求.对象
+        || x.需求.记录!=k.记录 || x.需求.子项 || x.父需求 || !x.需求.活动 || x.需求.目标信息()!=x.所求.对象
         || x.当前状态!=新任务状态::待查找方法 || x.判断!=新学习激活判断::首次目标未满足)
         return S::关联不符;
+    if (x.需求.教学概念.值) return 处理教学(work,world,port,sim,actions,stop);
     const auto source=方法_.读取缺失方法(H);
     if (!source) return S::结构不一致;
     const auto& h=source->定义;

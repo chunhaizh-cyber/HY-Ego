@@ -114,6 +114,11 @@ struct 教学步骤归纳 final {
     std::vector<新_方法类::组合结果去向> 基层去向;
     std::vector<std::size_t> 实参顺序;
 };
+struct 教学学习回执 final {
+    稳定编码 任务,需求,目标,原消息,正式方法;
+    std::uint64_t 工作号=0;
+    教学步骤归纳 归纳;
+};
 教学候选 归纳教学(const 新_语言类&, const 新语言分界消息读取接口&, const 新接收认知来源键&);
 教学推演回执 核验推演(const 新_语言类&, const 新语言分界消息读取接口&, const 教学候选&,
     const 新接收认知来源键&);

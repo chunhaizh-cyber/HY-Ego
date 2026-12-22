@@ -501,7 +501,7 @@ struct 普通应用上下文 final {
     结构化服务要求服务 服务要求;
     新_需求类 需求服务;
     新_学习类 学习治理{[this](const 新学习查找回执& r,std::stop_token stop) {
-        return 问题学习.反推组合(r,世界树,任务服务,需求服务,stop);
+        return 问题学习.反推组合(r,世界树,任务服务,需求服务,外设世界树,模拟学习,动作投影,stop);
     }};
     std::unique_ptr<正式信息参数读取服务> 正式信息读取;
     接收需求认知服务 接收认知;
@@ -10600,36 +10600,70 @@ bool 验证教学归纳(bool 正式调用) {
         const auto split=demos.find("「加」");
         const auto base=receive("依次使用「1、2、3、4、5、6、7、8、9」。"+demos.substr(0,split));
         const 分课教学材料 a{base,当前范围};
-        const auto lower=app->问题学习.归纳教学步骤(app->世界树,ext,c,a,app->模拟学习,app->动作投影);
-        if(lower.来源.教学.组合||!lower.前置.empty()||!lower.来源.组合轨迹.empty()
-            ||lower.基层去向.empty()||lower.基层步骤.empty())return false;
-        std::vector<稳定编码> roots;
-        for(const auto& step:lower.基层步骤)roots.push_back(step.调用方法节点);
-        const auto closure=app->方法服务.读取方法执行结构闭包(roots);
-        auto check=[&](const auto& edges) {
-            return 新_方法类::核组合结果去向(closure,lower.基层步骤,edges);
+        if(!装配.自我||!装配.自我->自我存在||!启动普通应用治理线程().成功())return false;
+        auto teach=[&](const 分课教学材料* other) {
+            const auto r=app->问题学习.提交教学来源(app->世界树,ext,c,a,app->学习治理,*装配.自我->自我存在,other);
+            std::printf("queue status=%u record=%llu source=%llu\n",unsigned(r.状态),r.记录.号,r.来源序号);
+            std::fflush(stdout);
+            if(!r.记录.号)throw std::runtime_error("lesson not admitted");
+            const 新学习读据服务 readers{env.存在服务,env.词服务,env.名称关系服务,env.特征服务,
+                env.特征概念服务,env.二次特征概念服务,app->任务服务,&app->方法服务};
+            auto until=std::chrono::steady_clock::now()+std::chrono::seconds(60);
+            unsigned last=~0u;
+            while(std::chrono::steady_clock::now()<until) {
+                std::this_thread::sleep_for(std::chrono::milliseconds(80));
+                const auto rec=app->学习治理.读取(r.记录);
+                if(!rec.记录||rec.记录->来源组.size()!=1)continue;
+                const auto& entry=rec.记录->来源组.front();
+                if(unsigned(entry.进度)!=last) {
+                    last=unsigned(entry.进度);
+                    std::printf("lesson stage=%u L=%llu TL=%llu\n",last,entry.需求.值,entry.任务.值);
+                    std::fflush(stdout);
+                }
+                if(!entry.任务.值)continue;
+                auto result=app->问题学习.读取教学回执(entry.任务);
+                if(!result)continue;
+                const auto l=app->学习治理.按记录读取直属学习需求(readers,r.记录);
+                if(l.状态==新学习治理状态::前提已变化)continue;
+                const auto link=app->任务服务.读取学习任务(entry.需求);
+                if(link.状态==新任务操作状态::预期已变化)continue;
+                if(!l.信息||l.信息->教学概念!=(other ? c.方法 : c.量)||l.信息->缺失头.值||l.信息->子项||
+                   l.信息->需求!=entry.需求||result->需求!=entry.需求||link.任务节点!=entry.任务||
+                   link.状态!=新任务操作状态::已找到||result->任务!=entry.任务||!result->工作号||
+                   result->原消息!=(other ? other->来源 : a.来源).接收消息节点)throw std::runtime_error("lesson identity");
+                if(!result->正式方法.值)throw std::runtime_error("no method");
+                const auto graph=app->方法服务.读取方法执行结构闭包({result->正式方法});
+                if(!新_方法类::组合调用结构闭合(graph)||graph.完整保护组.empty())throw std::runtime_error("method closure");
+                const auto m=app->方法服务.获取方法(result->正式方法).value();
+                if(!m.方法头节点.值||!m.方法虚拟存在节点.值||m.实现方式!=新方法实现方式::组合||
+                    m.本能函数登记名||m.组合步骤组.empty()||m.条件结果组.empty()||
+                    m.组合入口步骤节点!=m.组合步骤组.front().步骤节点)throw std::runtime_error("method metadata");
+                std::printf("READ M=%llu head=%llu Vm=%llu pairs=%zu steps=%zu transitions=%zu\n",m.节点.值,
+                    m.方法头节点.值,m.方法虚拟存在节点.值,m.条件结果组.size(),m.组合步骤组.size(),m.结果转移组.size());
+                for(const auto& step:m.组合步骤组)
+                    std::printf("step=%llu calls=%llu pair=%llu roles=%zu\n",step.步骤节点.值,step.调用方法节点.值,
+                        step.来源配对节点.值,step.外参位置.size());
+                std::fflush(stdout);
+                std::printf("verified L=%llu TL=%llu source=%llu work=%llu M=%llu\n",entry.需求.值,entry.任务.值,
+                    result->原消息.值,result->工作号,result->正式方法.值);
+                return result;
+            }
+            throw std::runtime_error("teaching task timeout");
         };
-        if(!check(lower.基层去向))return false;
-        auto invalid=lower.基层去向;
-        invalid.pop_back();
-        if(check(invalid))return false;
-        invalid=lower.基层去向;
-        invalid.push_back(lower.基层去向.front());
-        if(check(invalid))return false;
-        invalid=lower.基层去向;
-        for(auto& edge:invalid)if(!edge.后步)edge.后步=edge.当前;
-        if(check(invalid))return false;
-        std::printf("base before second input: steps=%zu branches=%zu rejected=missing,duplicate,no-exit\n",
-            lower.基层步骤.size(),lower.基层去向.size());
-        std::fflush(stdout);
+        const auto firstReceipt=teach(nullptr);
+        const auto& lower=firstReceipt->归纳;
         const auto combine=receive(demos.substr(split));
         const 分课教学材料 b{combine,当前范围};
-        const auto learned=app->问题学习.归纳教学步骤(app->世界树,ext,c,a,app->模拟学习,app->动作投影,&b,&lower);
+        const auto secondReceipt=teach(&b);
+        const auto& learned=secondReceipt->归纳;
         if(learned.来源.投影轨迹!=lower.来源.投影轨迹||learned.来源.组合轨迹.empty()
             ||learned.基层步骤!=lower.基层步骤||learned.基层去向!=lower.基层去向
             ||!learned.来源.教学.组合||learned.来源.教学.组合->范围!=b.范围
             ||learned.来源.教学.加工场景==lower.来源.教学.加工场景)return false;
-        std::printf("PASS staged simulation first=%llu second=%llu reused=%zu guided=%zu\n",
+        const auto top=app->方法服务.获取方法(secondReceipt->正式方法).value();
+        if(top.组合步骤组.back().调用方法节点!=firstReceipt->正式方法||
+            top.节点==firstReceipt->正式方法||top.结果转移组.empty())return false;
+        std::printf("PASS published nested ordinary methods first=%llu second=%llu reused=%zu guided=%zu\n",
             lower.来源.教学.加工场景.值,learned.来源.教学.加工场景.值,lower.来源.投影轨迹.size(),
             learned.来源.组合轨迹.size());
         return true;

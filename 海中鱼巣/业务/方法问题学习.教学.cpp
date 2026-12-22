@@ -1,9 +1,13 @@
 #include "方法问题学习.教学.h"
+#include "新_外设世界树类.h"
+#include "../领域/任务.学习查找.h"
+#include "../领域/学习.需求治理.h"
 #include "方法问题学习.服务.h"
 #include "../领域/新_方法类.h"
 #include "../领域/抽象材料.操作.h"
 #include "../领域/新_语言类.h"
 #include <algorithm>
+#include "../核心/日志系统.h"
 #include <functional>
 #include "新_世界树类.h"
 #include "../领域/新_场景类.h"
@@ -614,9 +618,9 @@ struct 课义 {
     return k;
 }
 
-static 抽象教学实证 组织分课推演(新_世界树类& world,const 新语言分界消息读取接口& port,
-    const 教学概念定位& k,const 分课教学材料& base,const 分课教学材料* combined) {
-    auto env=world.获取事实服务引用();
+static 教学候选内容 核课(环境& env,const 新语言分界消息读取接口& port,
+    const 教学概念定位& k,const 分课教学材料& base,const 分课教学材料* combined,
+    std::string& first,std::string& second) {
     const auto a=取源(env.语言服务,port,base.来源);
     来源范围(env,base.范围,a.锚);
     const auto material=env.语言服务.读取材料范围原文(k.范围,env.特征值服务);
@@ -634,7 +638,7 @@ static 抽象教学实证 组织分课推演(新_世界树类& world,const 新�
     auto& d=c.证据;
     d.来源=base.来源;
     d.固定材料=a.锚.固定文本材料;
-    const auto& first=a.锚.固定UTF8原文;
+    first=a.锚.固定UTF8原文;
     for (const auto& p:分隔({first,0,first.size()},"。")) 取演示(c,p);
     if (!d.联合示范.empty()) throw S::结构未定;
     确认子层(c);
@@ -644,7 +648,7 @@ static 抽象教学实证 组织分课推演(新_世界树类& world,const 新�
         d.基层名称.内容!=defs.量.属性.at("取法")) throw S::证据冲突;
     alphabet.insert(alphabet.begin(),c.空组结果->内容);
     if (alphabet!=拆列(defs.字.属性.at("书写"))) throw S::次序未定;
-    std::string second;
+    second.clear();
     if(combined) {
         const auto b=取源(env.语言服务,port,combined->来源);
         来源范围(env,combined->范围,b.锚);
@@ -661,6 +665,175 @@ static 抽象教学实证 组织分课推演(新_世界树类& world,const 新�
             d.公共组成!=文组{defs.操作.属性.at("表记"),defs.输出.属性.at("表记")}) throw S::证据冲突;
     }
 
+    return c;
+}
+
+static 新学习来源 读取课源(环境& env,const 新_外设世界树类& port,const 教学概念定位& k,
+    const 分课教学材料& base,const 分课教学材料* combined,ID self) {
+    std::string first,second;
+    (void)核课(env,port,k,base,combined,first,second);
+    const auto& current=combined ? *combined : base;
+    const auto msg=取源(env.语言服务,port,current.来源).消息;
+    const auto scene=port.按场景读取交互场景(msg.场景节点);
+    if(!scene||!scene->交互者节点||*scene->交互者节点==self||!self.值)throw S::来源不符;
+    新学习来源 s;
+    s.材料=current.范围;
+    s.阶段=k.范围;
+    s.原消息=msg.消息节点;
+    s.原窗=msg.窗口节点;
+    s.说话者=*scene->交互者节点;
+    s.受话者=self;
+    s.起始标量=current.来源.原文起点;
+    s.结束标量=current.来源.原文终点;
+    s.查验依据={combined ? k.方法 : k.量,k.量,k.来源,k.符号,k.操作,k.方法,k.输出,base.范围,base.来源.接收消息节点};
+    s.查验依据.insert(s.查验依据.end(),k.输入.begin(),k.输入.end());
+    return s;
+}
+
+新学习登记结果 方法问题学习服务::提交教学来源(新_世界树类& world,const 新_外设世界树类& port,
+    const 教学概念定位& k,const 分课教学材料& base,新_学习类& queue,ID self,const 分课教学材料* combined) try {
+    auto env=world.获取事实服务引用();
+    const auto q=queue.读取自我学习队列(env.存在服务,self);
+    if(q.状态!=新学习治理状态::已读取)return {q.状态,{}};
+    const auto slot=env.特征概念服务.读取当前先天特征类型槽(先天特征类型槽::待学习方法信息引用);
+    if(!slot.类型根)return {新学习治理状态::未就绪,{}};
+    新学习提交 x;
+    x.来源=读取课源(env,port,k,base,combined,self);
+    x.所求={新学习缺口::方法,x.来源.查验依据.front(),*slot.类型根,k.量};
+    x.自我=self;
+    x.队列=q.队列;
+    x.实例号=q.实例号;
+    x.教学=新教学来源凭据(x.所求,x.来源);
+    return queue.登记或补充(x);
+} catch(S s){
+    if(s==S::资源失败)return {新学习治理状态::资源失败,{}};
+    return {s==S::来源读取失败 ? 新学习治理状态::结构不一致 : 新学习治理状态::输入不合法,{}};
+} catch(const std::bad_alloc&){return {新学习治理状态::资源失败,{}};}
+
+std::shared_ptr<const 教学学习回执> 方法问题学习服务::读取教学回执(ID t) const {
+    std::lock_guard lock(互斥_);
+    auto it=教学回执_.find(t);
+    return it==教学回执_.end() ? nullptr : it->second;
+}
+
+using 激活=新学习激活读取状态;
+新学习激活读取状态 方法问题学习服务::处理教学(const 新学习查找回执& work,新_世界树类& world,
+    const 新_外设世界树类& port,模拟学习服务& sim,const 动作方法定义只读提供者& actions,std::stop_token stop) try {
+    const auto& x=*work.依据->资格.信息;
+    const auto& key=work.定位.来源;
+    auto env=world.获取事实服务引用();
+    const auto it=std::ranges::find_if(x.已承接来源,[&](const auto& item){
+        return item.来源序号==key.来源序号&&item.交接号==key.交接号;
+    });
+    if(it==x.已承接来源.end())return 激活::关联不符;
+    const auto& s=it->来源;
+    const auto& v=s.查验依据;
+    if(v.size()<=9||v[0]!=x.所求.对象||v[1]!=x.所求.适用范围||v[1]==v[5])return 激活::关联不符;
+    const 教学概念定位 k{v[2],s.阶段,v[3],v[1],v[4],v[5],v[6],{v.begin()+9,v.end()}};
+    const auto read=env.语言服务.读取材料范围原文(v[7],env.特征值服务);
+    if(!read.信息)return 激活::结构不一致;
+    const auto& loc=read.信息->范围.定位;
+    const 分课教学材料 a{{v[8],loc.起始标量,loc.结束标量,{}},v[7]};
+    const 分课教学材料 b{{s.原消息,s.起始标量,s.结束标量,{}},s.材料};
+    const auto* next=v[0]==k.方法 ? &b : nullptr;
+    if(读取课源(env,port,k,a,next,x.需求.自我)!=s)return 激活::关联不符;
+    std::shared_ptr<const 教学学习回执> prior;
+    {
+        std::lock_guard lock(互斥_);
+        for(const auto& [id,r]:教学回执_) {
+            if(id==key.T)return r->原消息==s.原消息&&r->需求==key.D ? 激活::已读取 : 激活::关联不符;
+            if(next&&r->目标==k.量&&r->原消息==v[8]&&r->归纳.来源.教学.概念==k) {
+                if(prior)return 激活::关联不符;
+                prior=r;
+            }
+        }
+    }
+    if(next&&!prior)return 激活::材料未齐;
+    if(stop.stop_requested())return 激活::已停止;
+    auto r=std::make_shared<教学学习回执>();
+    r->任务=key.T;r->需求=key.D;r->目标=v[0];r->原消息=s.原消息;r->工作号=work.工作号;
+    r->归纳=归纳教学步骤(world,port,k,a,sim,actions,next,prior ? &prior->归纳 : nullptr);
+    if(stop.stop_requested())return 激活::已停止;
+    const auto& learned=r->归纳;
+    auto steps=learned.基层步骤;
+    auto edges=learned.基层去向;
+    std::vector<std::pair<ID,ID>> traces;
+    if(!prior) {
+        for(const auto& row:learned.来源.投影轨迹)
+            traces.emplace_back(row.front().配对,row.back().结果节点);
+    } else {
+        if(!prior->正式方法.值||learned.前置.size()!=1||learned.来源.组合轨迹.empty())return 激活::材料未齐;
+        const auto& prefix=learned.前置.front();
+        const auto lower=方法_.获取方法(prior->正式方法);
+        if(!lower||lower->组合步骤组.size()!=steps.size()||lower->条件结果组.empty()
+            ||prefix.后继!=learned.基层入口)return 激活::关联不符;
+        for(std::size_t i=0;i<steps.size();++i) {
+            auto old=lower->组合步骤组.at(i);
+            old.步骤节点={};
+            if(old!=steps.at(i))return 激活::需重读;
+        }
+        // 位置3为本次输入组的工作引用。交付后绑定新组，禁止读回未合并的输入。
+        steps={{{},prefix.方法,0,prefix.配对,{1,2,3,4,5}},
+            {{},prior->正式方法,1,lower->条件结果组.front().配对节点,{1,2,3,5}}};
+        edges={{0,prefix.结果节点,1}};
+        for(const auto& pair:lower->条件结果组)edges.push_back({1,pair.结果节点,std::nullopt});
+        const auto closure=方法_.读取方法执行结构闭包({prior->正式方法});
+        if(!新_方法类::组合调用结构闭合(closure))return 激活::结构不一致;
+        auto pairFor=[&](const 教学操作见证& seen)->const 新方法条件结果信息& {
+            const auto method=std::ranges::find(closure.方法组,seen.方法,&新方法信息::节点);
+            if(method==closure.方法组.end())throw S::来源不符;
+            const auto pair=std::ranges::find(method->条件结果组,seen.配对,&新方法条件结果信息::配对节点);
+            if(pair==method->条件结果组.end()||pair->结果节点!=seen.结果节点)throw S::来源不符;
+            return *pair;
+        };
+        for(const auto& row:learned.来源.组合轨迹) {
+            if(row.size()<2||row.front().方法!=prefix.方法||row.at(1).方法!=learned.基层入口
+                ||row.front().交付组!=row.at(1).输入组)return 激活::关联不符;
+            const auto& before=pairFor(row.at(1)).条件;
+            const auto& after=pairFor(row.back()).结果;
+            auto match=[&](const auto& p){return p.条件==before&&p.结果==after;};
+            if(std::ranges::count_if(lower->条件结果组,match)!=1)return 激活::关联不符;
+            traces.emplace_back(row.front().配对,std::ranges::find_if(lower->条件结果组,match)->结果节点);
+        }
+    }
+    std::set<ID> ids(v.begin(),v.end());
+    ids.insert({key.T,key.D,s.材料,s.阶段,s.原消息,s.原窗,s.说话者,s.受话者});
+    const auto guard=全局基础数据集.查询节点组完整结构(std::vector<ID>(ids.begin(),ids.end()));
+    if(guard.状态!=基础结构操作状态::已完成||guard.节点组.size()!=ids.size())return 激活::资源失败;
+    std::vector<基础联合节点快照> evidence;
+    for(const auto& n:guard.节点组) {
+        if(!n.快照)return 激活::需重读;
+        evidence.push_back(*n.快照);
+    }
+    if(读取课源(env,port,k,a,next,x.需求.自我)!=s)return 激活::需重读;
+    if(stop.stop_requested())return 激活::已停止;
+    const auto saved=方法_.按配对组合方法(steps,edges,traces,evidence);
+    if(!saved.方法节点) {
+        (void)记录运行日志(L"方法学习",L"教学组合未发表",std::to_wstring(unsigned(saved.状态)));
+        return saved.状态==新方法操作状态::定义前提已变化 ? 激活::需重读 :
+            saved.状态==新方法操作状态::资源失败 ? 激活::资源失败 : 激活::结构不一致;
+    }
+    r->正式方法=*saved.方法节点;
+    const auto tree=方法_.读取方法执行结构闭包({r->正式方法});
+    if(!新_方法类::组合调用结构闭合(tree))return 激活::结构不一致;
+    const auto m=std::ranges::find(tree.方法组,r->正式方法,&新方法信息::节点);
+    if(m==tree.方法组.end()||!m->方法头节点.值||!m->方法虚拟存在节点.值||m->条件结果组.empty()
+        ||m->组合步骤组.size()!=steps.size())return 激活::结构不一致;
+    std::lock_guard lock(互斥_);
+    return 教学回执_.emplace(key.T,r).second ? 激活::已读取 : 激活::需重读;
+} catch(S s){
+    if(s==S::资源失败)return 激活::资源失败;
+    if(s==S::来源读取失败)return 激活::结构不一致;
+    return 激活::材料未齐;
+} catch(const std::bad_alloc&){return 激活::资源失败;}
+catch(...){return 激活::结构不一致;}
+
+static 抽象教学实证 组织分课推演(新_世界树类& world,const 新语言分界消息读取接口& port,
+    const 教学概念定位& k,const 分课教学材料& base,const 分课教学材料* combined) {
+    auto env=world.获取事实服务引用();
+    std::string first,second;
+    auto c=核课(env,port,k,base,combined,first,second);
+    auto& d=c.证据;
     const auto ready=world.准备抽象世界();
     if (!ready.世界树根场景) throw ready.状态==新世界初始化状态::资源失败 ? S::资源失败 : S::来源读取失败;
     auto root=*ready.世界树根场景;

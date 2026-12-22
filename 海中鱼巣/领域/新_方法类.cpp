@@ -8444,6 +8444,92 @@ std::optional<新_方法类::相邻步骤映射> 新_方法类::组织相邻步�
     return linked;
 }
 
+// 只有方法学习在复读原课与冻结轨迹后可交付。外部条件来自实见的首步，结果来自同一条轨迹的出口。
+新方法建立结果 新_方法类::按配对组合方法(const std::vector<新方法组合步骤信息>& steps,
+    const std::vector<组合结果去向>& edges,const std::vector<std::pair<稳定编码,稳定编码>>& traces,
+    const std::vector<基础联合节点快照>& evidence) noexcept try {
+    using S=新方法操作状态;
+    if(evidence.empty()||traces.empty()||steps.empty())return {};
+    std::lock_guard guard(新方法互斥);
+    std::vector<稳定编码> roots;
+    for(const auto& s:steps)roots.push_back(s.调用方法节点);
+    const auto graph=读取方法执行结构闭包(roots);
+    if(!核组合结果去向(graph,steps,edges))return {S::条件结果不合法,{}};
+    auto lookup=[&](std::size_t i)->const 新方法信息& {
+        return *std::ranges::find(graph.方法组,roots.at(i),&新方法信息::节点);
+    };
+    const auto& base=lookup(0);
+    新方法知识建立请求 q;
+    q.实现方式=新方法实现方式::组合;
+    q.作用域=base.作用域;
+    q.行为=base.行为;
+    q.方法头=base.方法头;
+    q.登记结果组=base.登记结果组;
+    q.参数规格组=base.参数规格组;
+    for(std::size_t i=0;i<steps.size();++i) {
+        const auto& m=lookup(i);
+        if(m.方法头!=base.方法头||m.登记结果组!=q.登记结果组||m.行为!=q.行为||m.初始必要条件
+            ||m.作用域!=q.作用域)return {S::方法类型不符,{}};
+        for(std::size_t j=0;j<m.参数规格组.size();++j) {
+            auto spec=m.参数规格组[j].有序规格;
+            if(!spec||spec->序号!=j+1)return {S::参数规格不合法,{}};
+            const auto pos=steps[i].外参位置.at(j);
+            if(i==0&&pos!=j+1)return {S::参数规格不合法,{}};
+            spec->序号=pos;
+            if(spec->所属存在位置)spec->所属存在位置=steps[i].外参位置.at(spec->所属存在位置-1);
+            if(pos>q.参数规格组.size()||spec!=q.参数规格组.at(pos-1).有序规格)return {S::参数规格不合法,{}};
+        }
+    }
+    std::set<稳定编码> covered;
+    for(const auto& [start,finish]:traces) {
+        const auto first=std::ranges::find(base.条件结果组,start,&新方法条件结果信息::配对节点);
+        const auto edge=std::ranges::find(edges,finish,&组合结果去向::结果);
+        if(first==base.条件结果组.end()||edge==edges.end()||edge->后步)return {S::条件结果不合法,{}};
+        const auto& last=lookup(edge->当前);
+        const auto& p=*std::ranges::find(last.条件结果组,finish,&新方法条件结果信息::结果节点);
+        if(!p.线性关系组.empty()||!first->线性关系组.empty()||p.结果.结果项组.size()!=1||
+            !p.结果.参数关系组.empty()||!p.结果.场景事实限定组.empty())return {S::条件结果不合法,{}};
+        新方法条件结果定义 pair{first->条件,p.结果};
+        auto& term=pair.结果.结果项组.front();
+        term.参数序号=steps.at(edge->当前).外参位置.at(term.参数序号-1);
+        covered.insert(start);
+        const auto it=std::ranges::find(q.条件结果组,pair.条件,&新方法条件结果定义::条件);
+        if(it==q.条件结果组.end())q.条件结果组.push_back(pair);
+        else if(*it!=pair)return {S::条件结果不合法,{}};
+    }
+    if(covered.size()!=base.条件结果组.size())return {S::条件结果不合法,{}};
+    if(全局基础数据集.核验联合节点预期(evidence)!=基础节点组追加状态::已完成)return {S::定义前提已变化,{}};
+    const auto members=读取多节点字段(新方法组织根节点,方法成员字段,特征概念服务_);
+    if(!members)return {S::结构不一致,{}};
+    std::optional<稳定编码> same;
+    for(auto id:*members) {
+        const auto m=读取方法信息本体(id,特征概念服务_,*this,存在概念服务_,false,true);
+        if(!m)return {S::结构不一致,{}};
+        if(m->来源方法节点||m->实例根节点||m->组合步骤组.size()!=steps.size())continue;
+        auto saved=m->组合步骤组;
+        for(auto& s:saved)s.步骤节点={};
+        if(saved!=steps)continue;
+        if(same||m->组合入口步骤节点!=m->组合步骤组.front().步骤节点||m->方法头!=q.方法头||
+            m->参数规格组!=q.参数规格组||m->登记结果组!=q.登记结果组||m->条件结果组.size()!=q.条件结果组.size()
+            ||!组合调用结构闭合(读取方法执行结构闭包({id})))return {S::结构不一致,{}};
+        for(const auto& p:q.条件结果组)
+            if(std::ranges::count_if(m->条件结果组,[&](const auto& v){return v.条件==p.条件&&v.结果==p.结果;})!=1)
+                return {S::结构不一致,{}};
+        std::size_t n=0;
+        for(const auto& e:edges)if(e.后步) {
+            ++n;
+            if(std::ranges::count_if(m->结果转移组,[&](const auto& t){return !t.匹配结果概念节点&&
+                t.当前步骤节点==m->组合步骤组[e.当前].步骤节点&&t.当前结果节点==e.结果&&
+                t.下一步骤节点==m->组合步骤组[*e.后步].步骤节点;})!=1)return {S::结构不一致,{}};
+        }
+        if(n!=m->结果转移组.size())return {S::结构不一致,{}};
+        same=id;
+    }
+    if(same)return {S::已找到,same};
+    return 发布方法结构(q,nullptr,nullptr,&evidence,&steps,&edges);
+} catch(const std::bad_alloc&){return {新方法操作状态::资源失败,{}};}
+catch(...){return {新方法操作状态::结构不一致,{}};}
+
 新方法建立结果 新_方法类::按配对组合方法(const 新方法步骤实证& e) noexcept {
     using S=新方法操作状态;
     if (e.序列.size()!=2 || e.保护.empty()) return {};
