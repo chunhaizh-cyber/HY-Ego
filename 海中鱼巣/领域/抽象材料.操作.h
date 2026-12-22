@@ -30,6 +30,8 @@ struct 材料步骤读据 final {
 class 抽象材料加工 final {
 public:
     static 新本能函数登记状态 登记函数() noexcept;
+    // 仅读取本次授权加工范围的能力。装配不授予执行许可，实际调用仍需核验 X。
+    static bool 本次已装配(稳定编码 操作,const std::vector<新方法信息>& 闭包);
     static std::array<新方法信息,5> 确保登记(新_方法类&,新世界事实服务引用&);
     抽象材料加工(新_方法类&,新世界事实服务引用&,const 动作方法定义只读提供者&,
         新_场景类&,稳定编码 加工场景,稳定编码 计量依据,
@@ -43,7 +45,15 @@ public:
     材料步骤读据 模拟一步(材料操作,稳定编码 组,std::optional<稳定编码> 另一组={});
     // 由已核正式方法身份查本次登记，仅读取单组输入的工作材料。
     材料步骤读据 模拟已知步骤(稳定编码 方法,稳定编码 组);
-    材料步骤读据 模拟组合(稳定编码,const std::vector<稳定编码>&,std::vector<材料步骤读据>&);
+private:
+    friend class 方法问题学习服务;
+    inline static thread_local 抽象材料加工* 当前执行_{};
+    void 绑定本次操作(稳定编码);
+    材料步骤读据 执行组合(class 新_任务类&,const struct 新任务治理本能执行请求&,
+        const std::vector<稳定编码>&,std::vector<材料步骤读据>&,稳定编码,稳定编码,稳定编码&,稳定编码&);
+    材料步骤读据 按闭包调用(稳定编码,const std::vector<稳定编码>&,std::vector<材料步骤读据>&);
+    材料步骤读据 执行一步(材料操作,稳定编码,std::optional<稳定编码>);
+public:
     void 使用模拟学习(class 模拟学习服务&);
 private:
     struct 工作;

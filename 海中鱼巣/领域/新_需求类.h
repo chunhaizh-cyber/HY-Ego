@@ -74,7 +74,8 @@ enum class 新需求来源类型 : std::int64_t {
     任务子目标 = 2,
     外部服务要求 = 3,
     行动请求 = 4,
-    同源对方需求 = 5
+    同源对方需求 = 5,
+    明确求解 = 6
 };
 
 enum class 新需求目标形式 : std::int64_t {
@@ -1348,7 +1349,7 @@ private:
     新需求建立结果 建立或取得普通需求来源可抛内部(
         const 新普通需求建立请求&,bool,std::optional<稳定编码>,
         std::optional<稳定编码>,新需求建立结果& 已成立前缀,
-        const std::vector<基础联合节点快照>& 新增目标保护 = {});
+        const std::vector<基础联合节点快照>& 新增目标保护 = {}, bool 已核题源 = false);
     新需求操作状态 要求目标特征实例承载(稳定编码) noexcept;
     bool 目标特征实例承载已启用_ = false;
     新需求操作状态 迁移既有自我需求归属(稳定编码 唯一自我) noexcept;
@@ -1382,7 +1383,7 @@ private:
     新需求建立结果 建立或取得普通需求内部(
         const 新普通需求建立请求&, bool 允许任务子目标,
         std::optional<稳定编码> 初始服务要求确认,
-        std::optional<稳定编码> 初始服务需求取得执行节点 = std::nullopt) noexcept;
+        std::optional<稳定编码> 初始服务需求取得执行节点 = std::nullopt, bool 已核题源 = false) noexcept;
     struct 同源自我需求发布材料 final {
         稳定编码 原需求, 自我;
     };

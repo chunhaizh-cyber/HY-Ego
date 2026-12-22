@@ -10490,12 +10490,15 @@ void 新_方法类::绑定直接调用动作(稳定编码 调用, 稳定编码 �
     const auto currentAction=读取可选节点字段(调用,直接调用动作字段);
     if(!currentAction||有效(*currentAction)||读取唯一I64字段(调用,直接调用收束字段)!=std::optional<std::int64_t>{0})
         throw 引用内容定义前提变化{};
-    const auto 快照 = 全局基础数据集.查询节点组完整结构({调用});
-    if (快照.状态 != 基础结构操作状态::已完成 || 快照.节点组.size() != 1
-        || !快照.节点组.front().快照)
+    // 追加节点引用时，同次保护调用与实际动作两个端点。
+    const auto 快照 = 全局基础数据集.查询节点组完整结构({调用,动作});
+    if (调用==动作 || 快照.状态 != 基础结构操作状态::已完成 || 快照.节点组.size() != 2)
         throw std::runtime_error("direct invocation snapshot unavailable");
     基础字段组合变化请求 请求;
-    请求.预期节点组.push_back(*快照.节点组.front().快照);
+    for(const auto& item:快照.节点组) {
+        if(!item.快照)throw std::runtime_error("direct invocation endpoint missing");
+        请求.预期节点组.push_back(*item.快照);
+    }
     请求.追加字段组.push_back({调用, 直接调用动作字段, 动作});
     if (全局基础数据集.原子比较变更字段组(请求).状态 != 基础字段组合变化状态::已完成)
         throw std::runtime_error("direct invocation action publication failed");

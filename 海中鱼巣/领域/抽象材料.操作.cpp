@@ -1,5 +1,7 @@
 ﻿#include "抽象材料.操作.h"
 #include "新_方法类.h"
+#include "新_任务类.h"
+#include "../适配/适配器.UTC时钟.h"
 #include "../业务/模拟学习.服务.h"
 #include "新_模拟世界类.h"
 #include "世界挂接.全局根.h"
@@ -11,6 +13,11 @@
 namespace 海中鱼巣 {
 extern thread_local int 模拟样例拒绝行;
 namespace {
+新状态强时间 实际时间() {
+    auto t=UTC时钟适配器{}.读取当前UTC时间证据_v1({});
+    if(!t.成功())throw std::runtime_error("material clock");
+    return {新状态时间语义::实例绝对UTC,t.证据->UTC纳秒};
+}
 using O=材料操作;
 using P=材料进展;
 constexpr std::array 名称={"有序取项","单项标记","单项对应","合并引用","终项取材"};
@@ -129,6 +136,7 @@ struct 抽象材料加工::工作 final {
         if(op==O::终项取材 && g.对应.empty() && 空项)bits|=2;
         return bits;
     }
+    稳定编码 现实{},外设{},X{},主体{},操作{};
     调用材料* 当前{};
     bool 故障{};
     void 核归属() const {
@@ -153,7 +161,29 @@ struct 抽象材料加工::工作 final {
     if(w.空项)核原文(env,*w.空项);
     w.登记=确保登记(m,env);
 }
-抽象材料加工::~抽象材料加工()=default;
+抽象材料加工::~抽象材料加工() {
+    if(当前执行_==this)当前执行_=nullptr;
+}
+void 抽象材料加工::绑定本次操作(稳定编码 op) {
+    auto& w=*数据_;
+    w.核归属();
+    核(!当前执行_&&!w.学习&&!w.当前&&!w.故障&&op.值&&!w.组.empty(),"material scope");
+    w.操作=op;
+    当前执行_=this;
+}
+bool 抽象材料加工::本次已装配(稳定编码 op,const std::vector<新方法信息>& graph) {
+    if(!当前执行_||graph.empty())return false;
+    const auto& w=*当前执行_->数据_;
+    if(w.故障||w.操作!=op)return false;
+    for(const auto& m:graph) {
+        if(m.启用状态!=新方法启用状态::启用||m.来源方法节点||m.实例根节点)return false;
+        if(m.实现方式==新方法实现方式::组合)continue;
+        const auto it=std::ranges::find(w.登记,m.节点,&新方法信息::节点);
+        if(it==w.登记.end()||!m.本能函数登记名||it->本能函数登记名!=m.本能函数登记名||
+            it->参数规格组!=m.参数规格组||新_本能函数管理类::检查可用(*m.本能函数登记名)!=新本能函数可用状态::可调用)return false;
+    }
+    return true;
+}
 void 抽象材料加工::使用模拟学习(模拟学习服务& s) {
     核(&s.方法_==&数据_->方法&&!数据_->当前&&数据_->样例.empty(),"learning owner");
     数据_->学习=&s;
@@ -189,21 +219,21 @@ template<材料操作 op> 新本能函数本次条件结果对 抽象材料加�
     using S=新本能函数执行状态;
     using A=新本能函数动作阶段;
     auto& res=r.结果;
-    if(s.用途()!=新方法参数场景用途::模拟){res.状态=S::依赖未装配;return r;}
-    auto* world=dynamic_cast<新_模拟世界类*>(s.获取模拟运行接口());
-    if(!world||!world->当次加工_)return r;
-    auto& w=*world->当次加工_->数据_;
+    auto* world=s.用途()==新方法参数场景用途::模拟 ? dynamic_cast<新_模拟世界类*>(s.获取模拟运行接口()) : nullptr;
+    auto* owner=world ? world->当次加工_ : (s.用途()==新方法参数场景用途::执行 ? 当前执行_ : nullptr);
+    if(!owner){res.状态=S::依赖未装配;return r;}
+    auto& w=*owner->数据_;
     auto* c=w.当前;
     if(!c||w.故障||c->参数!=&s||op!=c->op||c->out.动作.值||w.登记.at(std::size_t(op)).节点!=s.方法节点())return r;
     try {
         std::uint32_t actor=4;
         if constexpr(op==O::合并引用)actor=5;
-        if(s.全部角色绑定().size()!=actor||!world->核验模拟参数(s.方法节点(),s.全部角色绑定()))return r;
+        if(s.全部角色绑定().size()!=actor||(world&&!world->核验模拟参数(s.方法节点(),s.全部角色绑定())))return r;
         w.核归属();
         auto& g=c->结果;
         auto& out=c->out;
         out.方法=s.方法节点();
-        out.调用=world->读取当前调用身份().调用节点;
+        if(world)out.调用=world->读取当前调用身份().调用节点;
         out.特征=s.查询参数(2)->信息节点;
         r.条件.执行分支节点=s.执行分支节点();
         for(const auto& x:s.全部角色绑定()) {
@@ -253,7 +283,14 @@ template<材料操作 op> 新本能函数本次条件结果对 抽象材料加�
         }
         if(out.取得)核原文(w.env,*out.取得);
         res.动作阶段=A::已进入动作;
-        out.动作=world->建立参数动作(s,{actor,1,2});
+        if(world)out.动作=world->建立参数动作(s,{actor,1,2});
+        else {
+            const auto a=w.env.动态服务.建立动作动态({w.主体,s.方法节点(),out.调用,
+                s.查询参数(1)->信息节点,out.特征,实际时间()});
+            if(!a.动态节点)throw std::logic_error("step action "+std::to_string(int(a.状态)));
+            out.动作=*a.动态节点;
+            核(w.env.场景服务.添加动态(w.现实,out.动作)==新场景操作状态::已完成,"step action attachment");
+        }
         核(out.动作.值!=0,"missing material action");
         res.动作动态节点=out.动作;
         if constexpr(op==O::单项标记) {
@@ -262,7 +299,12 @@ template<材料操作 op> 新本能函数本次条件结果对 抽象材料加�
         }
         out.成员=g.成员;
         out.对应=g.对应;
-        world->提交材料进展(s,out.动作,std::int64_t(out.进展));
+        if(world)world->提交材料进展(s,out.动作,std::int64_t(out.进展));
+        else {
+            const auto posted=w.视图.更新场景内存在特征值(w.场景,s.查询参数(1)->信息节点,
+                out.特征,新特征准确值{std::int64_t(out.进展)},实际时间());
+            核(posted.状态节点.has_value(),"missing step state");
+        }
         res.建议观察特征节点组={out.特征};
         res.状态=S::已按合同返回;
         res.动作阶段=A::已按函数合同返回;
@@ -287,11 +329,11 @@ template<材料操作 op> 新本能函数本次条件结果对 抽象材料加�
 }
 
 // 仅按正式方法闭包调用。内部回边每次须有新的工作材料进度，不能把调用层级当步骤号。
-材料步骤读据 抽象材料加工::模拟组合(稳定编码 root,const std::vector<稳定编码>& inputs,
+材料步骤读据 抽象材料加工::按闭包调用(稳定编码 root,const std::vector<稳定编码>& inputs,
     std::vector<材料步骤读据>& history) {
     auto& w=*数据_;
     const auto graph=w.方法.读取方法执行结构闭包({root});
-    核(!w.学习&&history.empty()&&新_方法类::组合调用结构闭合(graph),"closed read-only invocation");
+    核(!w.学习&&history.empty()&&新_方法类::组合调用结构闭合(graph),"material execution closure");
     using ID=稳定编码;
     using 参数=std::vector<ID>;
     auto resolve=[&](ID id)->const 新方法信息& {
@@ -310,7 +352,7 @@ template<材料操作 op> 新本能函数本次条件结果对 抽象材料加�
             核(it!=w.登记.end(),"unavailable material operation");
             auto op=O(it-w.登记.begin());
             before=w.前态(op,w.组.at(args.at(2)));
-            result=模拟一步(op,args[2],args.size()==5 ? std::optional<ID>{args[3]} : std::nullopt);
+            result=执行一步(op,args[2],args.size()==5 ? std::optional<ID>{args[3]} : std::nullopt);
             核(result.方法==m.节点&&result.动作.值&&result.调用.值,"unproven operation");
         } else {
             auto step=m.组合入口步骤节点.value();
@@ -366,6 +408,96 @@ template<材料操作 op> 新本能函数本次条件结果对 抽象材料加�
     const auto after=w.方法.读取方法执行结构闭包({root});
     核(新_方法类::组合调用结构闭合(after)&&after.方法组==graph.方法组,"changed method closure");
     return r;
+}
+
+材料步骤读据 抽象材料加工::执行一步(O op,稳定编码 left,std::optional<稳定编码> right) {
+    auto& w=*数据_;
+    w.核归属();
+    const auto& m=w.登记.at(std::size_t(op));
+    核(当前执行_==this&&!w.故障&&!w.当前&&w.X.值&&w.组.contains(left)
+        &&(op==O::合并引用)==right.has_value(),"step scope");
+    const auto ft=m.登记结果组.at(0).特征类型概念节点;
+    const auto pre=w.前态(op,w.组.at(left));
+    const auto obj=w.视图.建立成员存在(w.场景,{{},{{ft,pre}}},实际时间());
+    const auto E=obj.存在节点.value();
+    const auto F=w.env.存在服务.获取存在(E).value().特征节点组.at(0);
+    std::vector<稳定编码> values={E,F,left};
+    if(right)values.push_back(*right);
+    values.push_back(w.主体);
+    std::vector<新方法参数角色绑定> bindings;
+    for(const auto& a:m.参数规格组) {
+        const auto& spec=a.有序规格.value();
+        bindings.emplace_back().有序引用=新方法有序参数引用{spec.序号,spec.信息类型,values.at(spec.序号-1)};
+    }
+    const auto ctx=w.方法.建立参数场景(m.节点,bindings);
+    if(!ctx.参数场景)throw std::logic_error("step context "+std::to_string(int(ctx.状态)));
+    const auto id=w.方法.建立直接调用身份(m.节点,bindings,w.现实,w.外设);
+    工作::调用材料 step{op,left,right,ctx.参数场景.get(),{},w.组.at(left)};
+    step.out.调用=id.节点;
+    w.当前=&step;
+    const auto r=w.方法.调用本能函数(m.节点,*ctx.参数场景);
+    w.当前=nullptr;
+    const auto& out=step.out;
+    核(r.本次条件结果对&&r.本次条件结果对->结果.状态==新本能函数执行状态::已按合同返回
+        &&out.动作.值&&r.本次条件结果对->结果.动作动态节点==out.动作,"failed step");
+    w.方法.绑定直接调用动作(id.节点,out.动作);
+    w.方法.收束直接调用身份(id.节点);
+    const auto a=w.方法.读取直接调用身份(id.节点).value();
+    const auto f=w.env.特征服务.获取特征(F).value();
+    核(a.已收束&&a.动作节点==out.动作&&a.方法节点==m.节点&&f.当前值==新特征准确值{std::int64_t(out.进展)},"step read");
+    if(op==O::合并引用) {
+        step.out.结果组=w.视图.建立场景(w.场景).场景节点.value();
+        w.组.emplace(step.out.结果组,std::move(step.结果));
+    } else {
+        step.out.结果组=left;
+        w.组.at(left)=std::move(step.结果);
+    }
+    return std::move(step.out);
+}
+
+材料步骤读据 抽象材料加工::执行组合(新_任务类& tasks,const 新任务治理本能执行请求& req,
+    const std::vector<稳定编码>& groups,std::vector<材料步骤读据>& trace,稳定编码 real,稳定编码 ext,
+    稳定编码& X,稳定编码& output) {
+    auto& w=*数据_;
+    auto x=tasks.获取执行实例(X).value();
+    const auto* p=新_任务类::加工_;
+    核(p&&p->T==x.任务节点&&p->D==x.执行服务需求&&x.方法节点==req.方法节点
+        &&x.本能采用&&x.本能采用==req.本能采用&&x.本能采用->参数绑定组==req.参数绑定组
+        &&p->角色.size()==groups.size()+3&&req.参数绑定组.size()==p->角色.size()
+        &&!x.结束时间&&当前执行_==this&&!w.X.值,"execution authority");
+    for(std::size_t i=0;i<p->角色.size();++i) {
+        核(req.参数绑定组[i].有序引用==p->角色[i],"fixed role");
+        if(i>=2&&i<groups.size()+2)核(p->角色[i].信息节点==groups[i-2],"group order");
+    }
+    const auto E=p->角色.front().信息节点,F=p->角色.at(1).信息节点;
+    w.现实=real;w.外设=ext;w.X=X;w.主体=req.自我存在节点;
+    auto result=按闭包调用(req.方法节点,groups,trace);
+    核(result.取得&&result.进展==P::已交付&&result.配对==req.配对节点&&result.结果节点==req.结果节点,
+        "delivery not proven");
+    核原文(w.env,*result.取得);
+    const auto before=w.env.特征服务.获取特征(F);
+    核(before&&before->当前值==新特征准确值{result.操作前态},"stale delivery");
+    const auto action=w.env.动态服务.建立动作动态({w.主体,req.方法节点,X,E,F,实际时间()});
+    if(!action.动态节点)throw std::logic_error("root action "+std::to_string(int(action.状态)));
+    核(w.env.场景服务.添加动态(w.现实,*action.动态节点)==新场景操作状态::已完成,"root action attachment");
+    const auto rec=tasks.记录本能动作身份(p->T,X,*action.动态节点,w.env.动态服务);
+    if(rec!=新任务操作状态::已修改)throw std::logic_error("record root "+std::to_string(int(rec)));
+    特征概念定义 def;
+    def.材料类型=特征概念材料物理类型::UTF8字符串;
+    def.值域=特征概念全材料值域{};
+    def.比较规则=特征概念比较规则::完整材料精确;
+    def.聚合规则=特征概念聚合规则::不自动聚合;
+    const auto text=w.env.特征概念服务.建立或取得特征概念(def,w.env.特征值服务);
+    const auto V=w.env.特征值服务.保存或取得特征值(材料物理类型::UTF8字符串,result.取得->原文);
+    const auto published=w.视图.添加场景内存在特征(w.场景,E,text,新特征准确值{V},实际时间());
+    output=published.存在结果.value().特征节点.value();
+    核(w.env.特征服务.获取特征(output).value().当前值==新特征准确值{V}&&
+        std::get<std::string>(w.env.特征值服务.获取特征值(V).value().材料)==result.取得->原文,"read delivery");
+    const auto post=w.视图.更新场景内存在特征值(w.场景,E,F,新特征准确值{std::int64_t(result.进展)},实际时间());
+    if(!post.状态节点)throw std::logic_error("delivery state "+std::to_string(int(post.状态)));
+    const auto out=tasks.记录方法动作输出(p->T,X,{*post.状态节点});
+    if(out!=新任务操作状态::已修改)throw std::logic_error("bind state "+std::to_string(int(out)));
+    return result;
 }
 
 材料步骤读据 抽象材料加工::模拟已知步骤(稳定编码 id,稳定编码 g) {

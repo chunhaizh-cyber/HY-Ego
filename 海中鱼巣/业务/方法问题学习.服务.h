@@ -57,7 +57,7 @@ public:
         const struct 教学概念定位&,const struct 分课教学材料&,class 新_学习类&,稳定编码,
         const 分课教学材料* 后课=nullptr);
     std::shared_ptr<const struct 教学学习回执> 读取教学回执(稳定编码) const;
-    struct 教学调用观察 在新场景核方法(新_世界树类&,const 新_外设世界树类&,稳定编码,
+    struct 教学调用观察 承接服务求解(新_世界树类&,const 新_外设世界树类&,class 新_自我线程类&,新_任务类&,
         const 分课教学材料&,const 动作方法定义只读提供者&) const;
     struct 教学步骤归纳 归纳教学步骤(新_世界树类&,const class 新语言分界消息读取接口&,
         const struct 教学概念定位&,const struct 分课教学材料&,

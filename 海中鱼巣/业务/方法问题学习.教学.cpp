@@ -1,4 +1,7 @@
 #include "方法问题学习.教学.h"
+#include "../线程/新_自我线程类.h"
+#include "../领域/新_任务类.h"
+#include "../适配/适配器.UTC时钟.h"
 #include "新_外设世界树类.h"
 #include "../领域/任务.学习查找.h"
 #include "../领域/学习.需求治理.h"
@@ -838,6 +841,7 @@ using 激活=新学习激活读取状态;
     }
     if(读取课源(env,port,k,a,next,x.需求.自我)!=s)return 激活::需重读;
     std::lock_guard lock(互斥_);
+    r->操作=*op.概念节点;
     return 教学回执_.emplace(key.T,r).second ? 激活::已读取 : 激活::需重读;
 } catch(S s){
     if(s==S::资源失败)return 激活::资源失败;
@@ -846,16 +850,30 @@ using 激活=新学习激活读取状态;
 } catch(const std::bad_alloc&){return 激活::资源失败;}
 catch(...){return 激活::结构不一致;}
 
-教学调用观察 方法问题学习服务::在新场景核方法(新_世界树类& world,const 新_外设世界树类& port,
-    ID task,const 分课教学材料& question,const 动作方法定义只读提供者& actions) const {
-    const auto receipt=读取教学回执(task);
+教学调用观察 方法问题学习服务::承接服务求解(新_世界树类& world,const 新_外设世界树类& port,
+    新_自我线程类& self,新_任务类& tasks,const 分课教学材料& question,const 动作方法定义只读提供者& actions) const {
+    auto env=world.获取事实服务引用();
+    const auto input=取源(env.语言服务,port,question.来源);
+    std::vector<std::shared_ptr<const 教学学习回执>> learned;
+    {
+        std::lock_guard lock(互斥_);
+        for(const auto& [id,item]:教学回执_)if(item->归纳.来源.教学.组合)learned.push_back(item);
+    }
+    std::shared_ptr<const 教学学习回执> receipt;
+    for(const auto& item:learned) {
+        const auto& entry=item->归纳.来源.教学;
+        const auto src=取源(env.语言服务,port,entry.组合->来源);
+        if(src.消息.窗口节点!=input.消息.窗口节点||src.消息.场景节点!=input.消息.场景节点)continue;
+        const auto def=复读(env,entry.概念);
+        if(!input.锚.固定UTF8原文.ends_with(def.输出.属性.at("表记")+def.方法.属性.at("表记")))continue;
+        if(receipt)throw S::证据冲突;
+        receipt=item;
+    }
     if(!receipt||!receipt->正式方法.值)throw S::未取得操作;
     const auto& a=receipt->归纳.来源.教学;
     const auto& k=a.概念;
     if(!a.组合||receipt->目标!=k.方法)throw S::未取得操作;
-    auto env=world.获取事实服务引用();
     const auto latest=取源(env.语言服务,port,a.组合->来源);
-    const auto input=取源(env.语言服务,port,question.来源);
     来源范围(env,question.范围,input.锚);
     if(input.消息.来源.来源序号<=latest.消息.来源.来源序号||latest.消息.窗口节点!=input.消息.窗口节点||
         latest.消息.场景节点!=input.消息.场景节点||latest.消息.接纳会话绑定人!=input.消息.接纳会话绑定人)
@@ -873,14 +891,16 @@ catch(...){return 激活::结构不一致;}
     fixed.push_back(defs.输出.属性.at("表记"));
     if(fixed!=d.公共组成||expr.角色.size()!=k.输入.size())throw S::结构未定;
     for(const auto& row:d.联合示范)if(投影(row.输入)==投影(expr.角色))throw S::证据冲突;
-    auto root=world.准备抽象世界().世界树根场景.value();
+    const auto abstractWorld=world.准备抽象世界();
+    if(!abstractWorld.世界树根场景)throw std::logic_error("abstract world missing");
+    auto root=*abstractWorld.世界树根场景;
     新_场景类 view(root,env.存在服务,env.状态服务,env.动态服务);
     const auto created=view.建立场景(root);
     if(!created.场景节点||*created.场景节点==a.加工场景)throw S::来源读取失败;
     教学调用观察 o;
     o.题源=question.来源.接收消息节点;
     o.场景=*created.场景节点;
-    o.方法=receipt->正式方法;
+
     const auto span=[](ID src,const 教学出现& x){return 材料出现{src,x.起字节,x.止字节,x.内容};};
     std::vector<材料出现> seq;
     for(const auto& x:d.顺序)seq.push_back(span(a.基层.范围,x));
@@ -901,8 +921,97 @@ catch(...){return 激活::结构不一致;}
             if(pos.取得->原文==in.内容)break;
         }
     }
+    const auto identity=self.读取快照();
+    if(!identity.自我存在||!identity.安全根需求||!identity.服务根需求||!identity.自我所在场景)
+        throw std::logic_error("self identity unavailable");
+    const auto me=*identity.自我存在;
+    const auto ft=work.确保登记(方法_,env).front().登记结果组.at(0).特征类型概念节点;
+    const auto protection=env.特征概念服务.读取特征概念定义保护(ft);
+    if(!protection.信息||protection.前提已变化)throw std::logic_error("delivery definition stale");
+    const auto& t=protection.信息->定义;
+    特征概念定义 target{t.材料类型,{},t.单位,t.比较规则,t.聚合规则};
+    const auto done=std::int64_t(材料进展::已交付);
+    target.值域=std::vector<特征概念I64闭区间>{{done,done}};
+    const auto goal=env.特征概念服务.建立或取得特征概念(target,env.特征值服务,ft);
+    if(!goal.值||goal==ft)throw std::logic_error("delivery domain");
+    auto& comparison=env.二次特征概念服务;
+    const auto cmp=comparison.建立或取得默认二次特征概念(二次特征算法::有向特征差值,
+        {{0,二次特征输入角色::左输入,二次特征输入来源种类::特征准确值,ft},
+        {1,二次特征输入角色::右输入,二次特征输入来源种类::特征准确值,ft}},goal);
+    if(!cmp.概念节点)throw std::logic_error("delivery comparator "+std::to_string(int(cmp.状态)));
+    const auto ref=comparison.建立或取得参照结果域概念(*cmp.概念节点,二次特征结果域种类::包含于参照值域);
+    if(!ref.概念节点)throw std::logic_error("delivery comparison "+std::to_string(int(ref.状态)));
+    const auto now=UTC时钟适配器{}.读取当前UTC时间证据_v1({});
+    if(!now.成功())throw S::来源读取失败;
+    const auto object=view.建立成员存在(o.场景,{{},{{ft,std::int64_t{8}}}},
+        {新状态时间语义::实例绝对UTC,now.证据->UTC纳秒});
+    if(!object.存在节点)throw std::logic_error("workspace "+std::to_string(int(object.状态)));
+    const auto E=*object.存在节点;
+    const auto carrier=env.存在服务.获取存在(E);
+    if(!carrier||carrier->特征节点组.empty())throw std::logic_error("missing progress feature");
+    const auto F=carrier->特征节点组.front();
+    新普通需求建立请求 q;
+    q.目标存在节点=E;
+    q.目标={ft,新需求目标形式::值,goal,ref.概念节点,{}};
+    const auto d0=self.承接明确求解(port,input.消息,q);
+    if(!d0.需求节点)throw std::logic_error("solve demand "+std::to_string(int(d0.状态)));
+    o.需求=*d0.需求节点;
+    const auto createdTask=tasks.建立或取得任务(o.需求);
+    if(!createdTask.任务节点)throw std::logic_error("solve task "+std::to_string(int(createdTask.状态)));
+    const auto T=o.任务=*createdTask.任务节点;
+    std::printf("SOLVE source=%llu operation=%llu scene=%llu E=%llu F=%llu D=%llu T=%llu\n",
+        o.题源.值,receipt->操作.值,o.场景.值,E.值,F.值,o.需求.值,T.值);
+    std::fflush(stdout);
+    新_任务类::材料实参 frame{T,o.需求,o.题源,{},{}};
+    work.绑定本次操作(receipt->操作);
+    const auto impl=env.动态概念服务.按概念读取实现(receipt->操作,方法_);
+    if(impl.状态!=动态实现状态::已读取)throw S::未取得操作;
+    for(const auto& p:impl.关联组)if(p.概念==receipt->操作&&p.实现已装配)frame.实现.insert(p.方法);
+    std::printf("SCOPED operation=%llu ready=%zu T=%llu\n",receipt->操作.值,frame.实现.size(),T.值);
+    using I=新方法参数信息类型;
+    frame.角色={{1,I::存在,E},{2,I::特征,F}};
+    for(const auto g:groups)frame.角色.push_back({std::uint32_t(frame.角色.size()+1),I::存在,g});
+    frame.角色.push_back({std::uint32_t(frame.角色.size()+1),I::存在,me});
+    if(新_任务类::加工_)throw std::logic_error("nested dispatch");
+    struct 释放 { ~释放(){新_任务类::加工_=nullptr;} } release;
+    新_任务类::加工_=&frame;
+    const auto r=tasks.准备任务查找方法(T);
+    if(r!=新任务操作状态::已修改)throw std::logic_error("prepare "+std::to_string(int(r)));
+    const auto found=tasks.查询任务方法候选并发布(T);
+    if(!found.候选材料节点||!found.方法查询||found.方法查询->方法节点组.size()!=1)
+        throw std::logic_error("lookup "+std::to_string(int(found.状态))+" publication "+
+            std::to_string(found.发布结果 ? int(found.发布结果->状态) : -1)+" count "+
+            std::to_string(found.方法查询 ? int(found.方法查询->方法节点组.size()) : -1));
+    const auto chosen=tasks.消费任务方法候选(T,*found.候选材料节点);
+    if(chosen.状态!=新任务治理候选消费状态::已进入条件检查)throw std::logic_error("consume "+std::to_string(int(chosen.状态)));
+    std::printf("RECALL T=%llu M=%llu\n",T.值,found.方法查询->方法节点组.front().值);std::fflush(stdout);
+    const auto def=tasks.交付候选方法执行组织(T);
+    if(!def.组织)throw std::logic_error("closure "+std::to_string(int(def.状态)));
+    const auto args=tasks.筹办任务条件和参数(T);
+    for(const auto& item:args.方法筹办组)std::printf("PREP M=%llu status=%u roles=%zu pairs=%zu\n",
+        item.方法节点.值,unsigned(item.状态),item.参数绑定组.size(),item.条件结果组.size());
+    if(args.状态!=新任务治理条件筹办状态::已完成)throw std::logic_error("args "+std::to_string(int(args.状态)));
+    const auto pick=tasks.选择任务方法结果(T);
+    if(pick.状态!=新任务方法选择状态::已选定||!pick.本能采用)throw std::logic_error("select "+std::to_string(int(pick.状态)));
+    const auto dir=tasks.核验任务执行方向(T,*pick.本能采用,me,*identity.安全根需求,*identity.服务根需求);
+    if(dir.状态!=新任务治理执行方向核验状态::已核验可执行||!dir.结果获取方案||!frame.实现.contains(dir.方法节点))
+        throw std::logic_error("direction "+std::to_string(int(dir.状态)));
+    o.方法=dir.方法节点;
     std::vector<材料步骤读据> trace;
-    const auto result=work.模拟组合(o.方法,groups,trace);
+    新任务治理本能执行请求 req{T,dir.方法节点,dir.配对节点,dir.结果节点,me,*identity.安全根需求,*identity.服务根需求,
+        pick.本能采用->参数绑定组,dir.预计变化阶段组,*dir.结果获取方案,pick.本能采用};
+    材料步骤读据 result;
+    frame.展开=[&](ID X) {
+        o.执行=X;
+        result=work.执行组合(tasks,req,groups,trace,identity.自我所在场景.value(),input.消息.场景节点,o.执行,o.交付特征);
+    };
+    const auto exec=tasks.执行任务本能方法(req);
+    if(exec.状态!=新任务治理本能执行状态::动作已发出等待结果||!exec.执行开始||exec.执行开始->执行实例节点!=o.执行)
+        throw std::logic_error("invoke "+std::to_string(int(exec.状态)));
+    const auto actual=tasks.获取执行实例(o.执行).value();
+    const auto read=tasks.获取任务本能结果({T,o.执行,actual.动作输出状态节点组});
+    if(read.状态!=新任务治理结果获取状态::已完成影响评估||!read.影响评估||!read.影响评估->评估)
+        throw std::logic_error("observation "+std::to_string(int(read.状态)));
     if(!result.取得||result.方法!=o.方法||result.进展!=材料进展::已交付)throw S::材料不足;
     for(const auto& t:trace) {
         o.路径.push_back(t.方法);
