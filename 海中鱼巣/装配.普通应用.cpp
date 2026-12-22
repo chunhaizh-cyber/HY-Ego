@@ -10518,7 +10518,7 @@ bool 验证隔离教学句式学习() {
 }
 
 
-bool 验证教学归纳() {
+bool 验证教学归纳(bool 正式调用) {
     using namespace 普通应用装配内部;
     using S=教学核验状态;
     const auto 装配=构造普通应用上下文();
@@ -10531,6 +10531,7 @@ bool 验证教学归纳() {
     const auto window=ext.建立或取得对话框场景(sid,win);
     if (!window.定位 || ext.明确确认本次网页交互(sid,win).状态!=新外设事实状态::已完成) return false;
     std::uint64_t seq=0;
+    稳定编码 当前范围{};
     auto receive=[&](const std::string& text) {
         const auto clock=UTC时钟适配器{}.读取当前UTC时间证据_v1({});
         std::uint64_t length=0;
@@ -10550,6 +10551,7 @@ bool 验证教学归纳() {
         if (!verify.信息 || verify.信息->范围.定位.前置来源节点!=pre.信息->节点 ||
             verify.信息->范围UTF8原文!=text || verify.信息->固定正文材料!=pre.信息->固定文本材料)
             throw std::runtime_error("teaching range readback");
+        当前范围=range.信息->节点;
         std::printf("RANGE %llu fixed=%llu scalars=%llu\n",(unsigned long long)range.信息->节点.值,
             (unsigned long long)pre.信息->固定文本材料.值,(unsigned long long)length);
         std::printf("SOURCE %llu %llu %s\n",(unsigned long long)seq,
@@ -10572,6 +10574,57 @@ bool 验证教学归纳() {
         "「加」把「甲」和「乙、丁」合成「甲、乙、丁」，再用「数数」得到「3」，写作「1＋2＝3」。"
         "「加」把「甲、丙」和「乙、丁」合成「甲、丙、乙、丁」，再用「数数」得到「4」，写作「2＋2＝4」。";
     const auto lesson=receive(order+demos);
+    if (正式调用) try {
+        auto& env=app->世界事实;
+        auto& methods=app->方法服务;
+        const auto learned=从教学建立方法(env,methods,ext,lesson,当前范围);
+        const auto first=methods.读取信息方法(learned.基层);
+        const auto second=methods.读取信息方法(learned.联合);
+        for (auto r:{first,second}) {
+            if (r.定义.教学消息!=lesson.接收消息节点 || r.定义.教学范围!=当前范围 ||
+                !有效(r.头) || !有效(r.条件) || !有效(r.结果)) return false;
+            std::printf("LEARN %s H=%llu C=%llu R=%llu dependency=%llu source=%llu range=%llu\n",
+                r.定义.称谓.c_str(),r.头.值,r.条件.值,r.结果.值,
+                r.定义.对应方法头.value_or(稳定编码{}).值,r.定义.教学消息.值,r.定义.教学范围.值);
+        }
+        if (seq!=1 || first.头==second.头 || second.定义.对应方法头!=first.头 ||
+            first.定义.对应方法头 || first.条件==second.条件 || first.结果==second.结果) return false;
+        std::fflush(stdout);
+        std::vector<信息方法回执> history;
+        auto ask=[&](const std::string& text,稳定编码 h,const std::string& expected) {
+            const auto k=receive(text);
+            const auto r=调用所学方法(env,methods,ext,app->自然语言世界树,learned,k,当前范围);
+            if (r.方法!=h || r.结果!=expected || r.题源!=k.接收消息节点) return false;
+            for (const auto& old:history)
+                if (old.结果特征==r.结果特征 || old.题源==r.题源) return false;
+            history.push_back(r);
+            std::printf("SOLVE H=%llu message=%llu scene=%llu F=%llu result=%s\n",
+                r.方法.值,r.题源.值,r.场景.值,r.结果特征.值,r.结果.c_str());
+            std::fflush(stdout);
+            return true;
+        };
+        if (!ask("「数数」用于「苹果、梨、桃、枣」？",first.头,"4") ||
+            !ask("3＋4？",second.头,"7") || !ask("5＋5？",second.头,"10") ||
+            !ask("0＋6？",second.头,"6") || !ask("0＋0？",second.头,"0")) return false;
+        const auto outside=receive("9＋2？");
+        try {
+            (void)调用所学方法(env,methods,ext,app->自然语言世界树,learned,outside,当前范围);
+            return false;
+        } catch (S reason) {if (reason!=S::超出所教范围) return false;}
+        for (const auto& r:history) {
+            const auto source=app->自然语言世界树.读取接收来源场景(r.题源);
+            if (!source.信息 || source.信息->场景节点!=r.场景) return false;
+            auto f=env.特征服务.获取特征(r.结果特征);
+            if (!f || !f->当前值) return false;
+            auto v=env.特征值服务.获取特征值(std::get<稳定编码>(*f->当前值));
+            if (!v || std::get<std::string>(v->材料)!=r.结果) return false;
+        }
+        const auto after=methods.读取信息方法(second.头);
+        if (after.条件!=second.条件 || after.结果!=second.结果 || after.定义!=second.定义) return false;
+        std::puts("PASS before-question publication, same H/C/R, five independent readbacks, outside rejected");
+        return true;
+    } catch(const std::exception& e) {std::printf("ERROR %s\n",e.what());return false;}
+    catch(S e) {std::printf("ERROR teaching status=%u\n",unsigned(e));return false;}
     const auto c=归纳教学(lang,ext,lesson);
     const auto* d=c.读取证据();
     if (!check(d && d->联合示范.size()==4 && d->基层示范.size()==3 &&
