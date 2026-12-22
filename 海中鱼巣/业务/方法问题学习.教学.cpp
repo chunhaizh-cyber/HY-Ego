@@ -819,6 +819,24 @@ using 激活=新学习激活读取状态;
     const auto m=std::ranges::find(tree.方法组,r->正式方法,&新方法信息::节点);
     if(m==tree.方法组.end()||!m->方法头节点.值||!m->方法虚拟存在节点.值||m->条件结果组.empty()
         ||m->组合步骤组.size()!=steps.size())return 激活::结构不一致;
+    const auto& specs=m->参数规格组;
+    const auto& actor=specs.back().有序规格.value();
+    const auto& target=specs.front().有序规格.value();
+    const auto& attr=specs.at(1).有序规格.value();
+    const 动作方法投影请求 req{m->节点,actor.范围概念节点,target.范围概念节点,attr.范围概念节点};
+    const auto projection=actions.读取动作方法投影(req);
+    if(projection.抽象方法节点!=m->节点||projection.能力定义节点!=m->节点)return 激活::关联不符;
+    const auto op=env.动态服务.确保动作定义概念(req);
+    if(!op.概念节点)return 激活::结构不一致;
+    for(const auto& pair:m->条件结果组) {
+        if(stop.stop_requested())return 激活::已停止;
+        const auto status=world.关联组合实现(*op.概念节点,m->节点,pair.配对节点,方法_);
+        if(status==动态实现状态::前提变化)return 激活::需重读;
+        if(status==动态实现状态::资源失败)return 激活::资源失败;
+        if(status!=动态实现状态::全部暂不可用&&status!=动态实现状态::无变化&&status!=动态实现状态::已关联)
+            return 激活::关联不符;
+    }
+    if(读取课源(env,port,k,a,next,x.需求.自我)!=s)return 激活::需重读;
     std::lock_guard lock(互斥_);
     return 教学回执_.emplace(key.T,r).second ? 激活::已读取 : 激活::需重读;
 } catch(S s){
@@ -827,6 +845,76 @@ using 激活=新学习激活读取状态;
     return 激活::材料未齐;
 } catch(const std::bad_alloc&){return 激活::资源失败;}
 catch(...){return 激活::结构不一致;}
+
+教学调用观察 方法问题学习服务::在新场景核方法(新_世界树类& world,const 新_外设世界树类& port,
+    ID task,const 分课教学材料& question,const 动作方法定义只读提供者& actions) const {
+    const auto receipt=读取教学回执(task);
+    if(!receipt||!receipt->正式方法.值)throw S::未取得操作;
+    const auto& a=receipt->归纳.来源.教学;
+    const auto& k=a.概念;
+    if(!a.组合||receipt->目标!=k.方法)throw S::未取得操作;
+    auto env=world.获取事实服务引用();
+    const auto latest=取源(env.语言服务,port,a.组合->来源);
+    const auto input=取源(env.语言服务,port,question.来源);
+    来源范围(env,question.范围,input.锚);
+    if(input.消息.来源.来源序号<=latest.消息.来源.来源序号||latest.消息.窗口节点!=input.消息.窗口节点||
+        latest.消息.场景节点!=input.消息.场景节点||latest.消息.接纳会话绑定人!=input.消息.接纳会话绑定人)
+        throw S::来源不符;
+    const auto defs=复读(env,k);
+    const auto& text=input.锚.固定UTF8原文;
+    const auto suffix=defs.输出.属性.at("表记")+defs.方法.属性.at("表记");
+    if(!text.ends_with(suffix)||text.size()==suffix.size())throw S::结构未定;
+    const auto stop=text.size()-suffix.size();
+    const auto& d=a.归纳;
+    auto alphabet=d.顺序;
+    alphabet.push_back(a.空项);
+    const auto expr=分出记号({text.substr(0,stop),0,stop},alphabet);
+    auto fixed=投影(expr.间隔);
+    fixed.push_back(defs.输出.属性.at("表记"));
+    if(fixed!=d.公共组成||expr.角色.size()!=k.输入.size())throw S::结构未定;
+    for(const auto& row:d.联合示范)if(投影(row.输入)==投影(expr.角色))throw S::证据冲突;
+    auto root=world.准备抽象世界().世界树根场景.value();
+    新_场景类 view(root,env.存在服务,env.状态服务,env.动态服务);
+    const auto created=view.建立场景(root);
+    if(!created.场景节点||*created.场景节点==a.加工场景)throw S::来源读取失败;
+    教学调用观察 o;
+    o.题源=question.来源.接收消息节点;
+    o.场景=*created.场景节点;
+    o.方法=receipt->正式方法;
+    const auto span=[](ID src,const 教学出现& x){return 材料出现{src,x.起字节,x.止字节,x.内容};};
+    std::vector<材料出现> seq;
+    for(const auto& x:d.顺序)seq.push_back(span(a.基层.范围,x));
+    const auto empty=span(a.基层.范围,a.空项);
+    抽象材料加工 work(方法_,env,actions,view,o.场景,k.量,seq,empty);
+    // 仅在示范证明顺序逐项对应、末项投影及其空组约定后，沿同一对应反向取得输入材料。
+    std::vector<ID> groups;
+    for(auto role:receipt->归纳.实参顺序) {
+        const auto& in=expr.角色.at(role);
+        const auto group=work.新组(span(question.范围,in),role);
+        groups.push_back(group);
+        if(in.内容==empty.原文)continue;
+        for(;;) {
+            const auto pos=work.模拟一步(材料操作::有序取项,group);
+            if(!pos.取得)throw S::超出所教范围;
+            const auto unit=work.模拟一步(材料操作::单项标记,group);
+            if(unit.取得!=pos.取得||unit.成员.empty())throw S::证据冲突;
+            if(pos.取得->原文==in.内容)break;
+        }
+    }
+    std::vector<材料步骤读据> trace;
+    const auto result=work.模拟组合(o.方法,groups,trace);
+    if(!result.取得||result.方法!=o.方法||result.进展!=材料进展::已交付)throw S::材料不足;
+    for(const auto& t:trace) {
+        o.路径.push_back(t.方法);
+        o.配对.push_back(t.配对);
+        if(t.调用.值&&t.动作.值)o.调用.push_back(t.调用);
+    }
+    o.结果=result.取得->原文;
+    o.结果来源=result.取得->范围;
+    o.结果起=result.取得->起;
+    o.结果止=result.取得->止;
+    return o;
+}
 
 static 抽象教学实证 组织分课推演(新_世界树类& world,const 新语言分界消息读取接口& port,
     const 教学概念定位& k,const 分课教学材料& base,const 分课教学材料* combined) {

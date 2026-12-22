@@ -10638,6 +10638,20 @@ bool 验证教学归纳(bool 正式调用) {
                 if(!m.方法头节点.值||!m.方法虚拟存在节点.值||m.实现方式!=新方法实现方式::组合||
                     m.本能函数登记名||m.组合步骤组.empty()||m.条件结果组.empty()||
                     m.组合入口步骤节点!=m.组合步骤组.front().步骤节点)throw std::runtime_error("method metadata");
+                const auto reverse=env.动态概念服务.按方法读取关联概念(m.节点,app->方法服务);
+                if(reverse.状态!=动态实现状态::全部暂不可用||reverse.关联组.size()!=m.条件结果组.size())
+                    throw std::runtime_error("reverse action projection");
+                const auto op=reverse.关联组.front().概念;
+                const auto forward=env.动态概念服务.按概念读取实现(op,app->方法服务);
+                if(forward.状态!=动态实现状态::全部暂不可用||forward.关联组.size()!=m.条件结果组.size())
+                    throw std::runtime_error("forward action projection");
+                for(const auto& p:m.条件结果组)for(const auto* read:{&reverse,&forward}) {
+                    if(std::ranges::count_if(read->关联组,[&](const auto& v) {
+                        return v.方法==m.节点&&v.概念==op&&v.分支==p&&!v.实现已装配;
+                    })!=1)throw std::runtime_error("action pair proof");
+                }
+                std::printf("action=%llu M=%llu forward=%zu reverse=%zu task-ready=no\n",op.值,m.节点.值,
+                    forward.关联组.size(),reverse.关联组.size());
                 std::printf("READ M=%llu head=%llu Vm=%llu pairs=%zu steps=%zu transitions=%zu\n",m.节点.值,
                     m.方法头节点.值,m.方法虚拟存在节点.值,m.条件结果组.size(),m.组合步骤组.size(),m.结果转移组.size());
                 for(const auto& step:m.组合步骤组)
@@ -10666,6 +10680,19 @@ bool 验证教学归纳(bool 正式调用) {
         std::printf("PASS published nested ordinary methods first=%llu second=%llu reused=%zu guided=%zu\n",
             lower.来源.教学.加工场景.值,learned.来源.教学.加工场景.值,lower.来源.投影轨迹.size(),
             learned.来源.组合轨迹.size());
+        std::fflush(stdout);
+        const auto question=receive("4＋4＝？");
+        const auto o=app->问题学习.在新场景核方法(app->世界树,ext,secondReceipt->任务,
+            {question,当前范围},app->动作投影);
+        for(std::size_t i=0;i<o.路径.size();++i)
+            std::printf("graph returned M=%llu pair=%llu\n",o.路径.at(i).值,o.配对.at(i).值);
+        std::printf("SIMULATION topic=%llu scene=%llu M=%llu result=%s source=%llu bytes=[%zu,%zu) calls=%zu\n",
+            o.题源.值,o.场景.值,o.方法.值,o.结果.c_str(),o.结果来源.值,o.结果起,o.结果止,o.调用.size());
+        const auto proof=lang.读取材料范围原文(o.结果来源,env.特征值服务);
+        if(!proof.信息||o.结果来源!=a.范围||o.题源!=question.接收消息节点||o.结果!="8"||
+            proof.信息->范围UTF8原文.substr(o.结果起,o.结果止-o.结果起)!=o.结果||
+            o.路径.back()!=top.节点||std::ranges::count(o.路径,firstReceipt->正式方法)!=1||
+            std::set<稳定编码>(o.调用.begin(),o.调用.end()).size()!=o.调用.size())return false;
         return true;
     } catch(const std::exception& e) {std::printf("ERROR %s\n",e.what());return false;}
     catch(S e) {std::printf("ERROR teaching status=%u\n",unsigned(e));return false;}

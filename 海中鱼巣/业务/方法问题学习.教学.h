@@ -114,6 +114,12 @@ struct 教学步骤归纳 final {
     std::vector<新_方法类::组合结果去向> 基层去向;
     std::vector<std::size_t> 实参顺序;
 };
+struct 教学调用观察 final {
+    稳定编码 题源,场景,方法,结果来源;
+    std::string 结果;
+    std::size_t 结果起{},结果止{};
+    std::vector<稳定编码> 路径,配对,调用;
+};
 struct 教学学习回执 final {
     稳定编码 任务,需求,目标,原消息,正式方法;
     std::uint64_t 工作号=0;

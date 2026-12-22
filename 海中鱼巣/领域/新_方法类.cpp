@@ -8424,6 +8424,13 @@ std::optional<新_方法类::相邻步骤映射> 新_方法类::组织相邻步�
     if (linked!=S::已关联) return linked;
     const auto fwd=concepts.按概念读取实现(c,*this);
     const auto rev=concepts.按方法读取关联概念(m,*this);
+    if(fwd.状态==S::全部暂不可用&&rev.状态==S::全部暂不可用) {
+        const auto exact=[&](const auto& v) {
+            return v.概念==c&&v.方法==m&&v.分支.配对节点==p&&!v.实现已装配;
+        };
+        if(std::ranges::count_if(fwd.关联组,exact)==1&&std::ranges::count_if(rev.关联组,exact)==1)
+            return S::全部暂不可用;
+    }
     const auto matches=[&](const auto& v){
         return v.概念==c && v.方法==m && v.分支.配对节点==p && v.实现已装配;
     };

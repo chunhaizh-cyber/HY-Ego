@@ -286,6 +286,88 @@ template<材料操作 op> 新本能函数本次条件结果对 抽象材料加�
     return changed?S::已登记:S::精确重复;
 }
 
+// 仅按正式方法闭包调用。内部回边每次须有新的工作材料进度，不能把调用层级当步骤号。
+材料步骤读据 抽象材料加工::模拟组合(稳定编码 root,const std::vector<稳定编码>& inputs,
+    std::vector<材料步骤读据>& history) {
+    auto& w=*数据_;
+    const auto graph=w.方法.读取方法执行结构闭包({root});
+    核(!w.学习&&history.empty()&&新_方法类::组合调用结构闭合(graph),"closed read-only invocation");
+    using ID=稳定编码;
+    using 参数=std::vector<ID>;
+    auto resolve=[&](ID id)->const 新方法信息& {
+        const auto it=std::ranges::find(graph.方法组,id,&新方法信息::节点);
+        核(it!=graph.方法组.end(),"callee outside closure");
+        return *it;
+    };
+    auto run=[&](auto&& call,ID id,参数 args)->材料步骤读据 {
+        const auto& m=resolve(id);
+        核(args.size()==m.参数规格组.size()&&args.size()>=4,"material roles");
+        for(std::size_t i=2;i+1<args.size();++i)核(w.组.contains(args[i]),"missing bound material");
+        std::int64_t before=0;
+        材料步骤读据 result;
+        if(m.实现方式==新方法实现方式::本能) {
+            const auto it=std::ranges::find(w.登记,id,&新方法信息::节点);
+            核(it!=w.登记.end(),"unavailable material operation");
+            auto op=O(it-w.登记.begin());
+            before=w.前态(op,w.组.at(args.at(2)));
+            result=模拟一步(op,args[2],args.size()==5 ? std::optional<ID>{args[3]} : std::nullopt);
+            核(result.方法==m.节点&&result.动作.值&&result.调用.值,"unproven operation");
+        } else {
+            auto step=m.组合入口步骤节点.value();
+            std::set<std::tuple<ID,参数,std::size_t,std::size_t>> seen;
+            for(;;) {
+                const auto it=std::ranges::find(m.组合步骤组,step,&新方法组合步骤信息::步骤节点);
+                核(it!=m.组合步骤组.end(),"invalid entry");
+                const auto& s=*it;
+                参数 child;
+                for(auto pos:s.外参位置)child.push_back(args.at(pos-1));
+                const auto& group=w.组.at(child.at(2));
+                核(seen.emplace(step,child,group.游标,group.对应.size()).second,"no progress");
+                auto r=call(call,s.调用方法节点,child);
+                if(seen.size()==1)before=r.操作前态;
+                const 新方法结果转移信息* next=nullptr;
+                for(const auto& t:m.结果转移组)if(t.当前步骤节点==step&&t.当前结果节点==r.结果节点) {
+                    核(!next&&!t.匹配结果概念节点,"ambiguous transition");
+                    next=&t;
+                }
+                result=r;
+                if(!next)break;
+                args.at(s.外参位置.at(2)-1)=r.结果组;
+                step=next->下一步骤节点;
+            }
+            result.方法=id;
+            result.调用={};
+            result.动作={};
+        }
+        result.操作前态=before;
+        result.配对={};result.结果节点={};
+        for(const auto& p:m.条件结果组) {
+            const auto& pre=p.条件.条件项组;
+            const auto& post=p.结果.结果项组;
+            核(pre.size()==args.size()&&post.size()==1&&post.front().参数序号==2&&
+                p.条件.参数关系组.empty()&&p.条件.场景事实限定组.empty()&&
+                p.结果.参数关系组.empty()&&p.结果.场景事实限定组.empty()&&p.线性关系组.empty(),"unsupported pair");
+            const auto a=std::ranges::find(pre,2u,&新方法条件项定义::参数序号);
+            const auto b=std::int64_t(result.进展);
+            if(a==pre.end()||a->精确数值域!=特征概念I64闭区间{before,before}||
+                post.front().精确数值域!=特征概念I64闭区间{b,b})continue;
+            核(!result.配对.值,"overlapping observed pairs");
+            result.配对=p.配对节点;
+            result.结果节点=p.结果节点;
+        }
+        核(result.配对.值&&result.结果节点.值,"unconfirmed result");
+        history.push_back(result);
+        return result;
+    };
+    参数 args(2);
+    args.insert(args.end(),inputs.begin(),inputs.end());
+    args.push_back({});
+    auto r=run(run,root,args);
+    const auto after=w.方法.读取方法执行结构闭包({root});
+    核(新_方法类::组合调用结构闭合(after)&&after.方法组==graph.方法组,"changed method closure");
+    return r;
+}
+
 材料步骤读据 抽象材料加工::模拟已知步骤(稳定编码 id,稳定编码 g) {
     const auto& regs=数据_->登记;
     const auto it=std::ranges::find(regs,id,&新方法信息::节点);
