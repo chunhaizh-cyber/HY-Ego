@@ -1,6 +1,7 @@
 #pragma once
 
 #include "../领域/语言分界.数据.h"
+#include "../领域/新_方法类.h"
 #include <memory>
 
 namespace 海中鱼巣 {
@@ -57,6 +58,7 @@ class 新_自然语言世界树类;
 struct 教学概念定位 final {
     稳定编码 来源,范围,符号,量,操作,方法,输出;
     std::vector<稳定编码> 输入;
+    friend bool operator==(const 教学概念定位&,const 教学概念定位&)=default;
 };
 教学概念定位 形成教学概念(新世界事实服务引用&,const 新语言分界消息读取接口&,
     const 新接收认知来源键&,稳定编码);
@@ -77,7 +79,8 @@ struct 示范对应见证 final {
 };
 struct 抽象教学实证 final {
     教学概念定位 概念;
-    分课教学材料 基层,组合;
+    分课教学材料 基层;
+    std::optional<分课教学材料> 组合;
     教学归纳证据 归纳;
     稳定编码 加工场景;
     教学出现 空项;
@@ -85,8 +88,6 @@ struct 抽象教学实证 final {
     std::vector<std::size_t> 组次序;
     std::vector<std::vector<示范对应见证>> 对应见证;
 };
-抽象教学实证 组织分课推演(新_世界树类&,const 新语言分界消息读取接口&,
-    const 教学概念定位&,const 分课教学材料&,const 分课教学材料&);
 struct 教学操作见证 final {
     稳定编码 方法,配对,结果节点,调用,动作;
     稳定编码 输入组,交付组;
@@ -103,16 +104,16 @@ struct 教学转移证据 final {
     稳定编码 方法,配对,结果节点;
     std::optional<稳定编码> 后继;
     std::size_t 支持次数{};
+    friend bool operator==(const 教学转移证据&,const 教学转移证据&)=default;
 };
 struct 教学步骤归纳 final {
     教学操作归纳 来源;
     稳定编码 基层入口;
     std::vector<教学转移证据> 基层,前置;
+    std::vector<新方法组合步骤信息> 基层步骤;
+    std::vector<新_方法类::组合结果去向> 基层去向;
     std::vector<std::size_t> 实参顺序;
 };
-教学操作归纳 学习示范操作(新_世界树类&,const 新语言分界消息读取接口&,
-    const 教学概念定位&,const 分课教学材料&,const 分课教学材料&,
-    新_方法类&,class 模拟学习服务&,const class 动作方法定义只读提供者&);
 教学候选 归纳教学(const 新_语言类&, const 新语言分界消息读取接口&, const 新接收认知来源键&);
 教学推演回执 核验推演(const 新_语言类&, const 新语言分界消息读取接口&, const 教学候选&,
     const 新接收认知来源键&);

@@ -614,13 +614,11 @@ struct 课义 {
     return k;
 }
 
-抽象教学实证 组织分课推演(新_世界树类& world,const 新语言分界消息读取接口& port,
-    const 教学概念定位& k,const 分课教学材料& base,const 分课教学材料& combined) {
+static 抽象教学实证 组织分课推演(新_世界树类& world,const 新语言分界消息读取接口& port,
+    const 教学概念定位& k,const 分课教学材料& base,const 分课教学材料* combined) {
     auto env=world.获取事实服务引用();
     const auto a=取源(env.语言服务,port,base.来源);
-    const auto b=取源(env.语言服务,port,combined.来源);
     来源范围(env,base.范围,a.锚);
-    来源范围(env,combined.范围,b.锚);
     const auto material=env.语言服务.读取材料范围原文(k.范围,env.特征值服务);
     if (!material.信息) throw S::来源读取失败;
     const auto& loc=material.信息->范围.定位;
@@ -630,7 +628,7 @@ struct 课义 {
         return x.来源.方向==新外设消息方向::接收 && x.来源.来源序号<y.来源.来源序号 &&
             x.窗口节点==y.窗口节点 && x.场景节点==y.场景节点 && x.接纳会话绑定人==y.接纳会话绑定人;
     };
-    if (!before(source.消息,a.消息) || !before(a.消息,b.消息)) throw S::来源不符;
+    if (!before(source.消息,a.消息)) throw S::来源不符;
     const auto defs=复读(env,k);
     教学候选内容 c;
     auto& d=c.证据;
@@ -646,16 +644,22 @@ struct 课义 {
         d.基层名称.内容!=defs.量.属性.at("取法")) throw S::证据冲突;
     alphabet.insert(alphabet.begin(),c.空组结果->内容);
     if (alphabet!=拆列(defs.字.属性.at("书写"))) throw S::次序未定;
-    const auto& second=b.锚.固定UTF8原文;
-    for (const auto& p:分隔({second,0,second.size()},"。")) {
-        const auto n=d.联合示范.size();
-        取演示(c,p);
-        if (d.联合示范.size()!=n+1) throw S::结构未定;
+    std::string second;
+    if(combined) {
+        const auto b=取源(env.语言服务,port,combined->来源);
+        来源范围(env,combined->范围,b.锚);
+        if(!before(a.消息,b.消息))throw S::来源不符;
+        second=b.锚.固定UTF8原文;
+        for (const auto& p:分隔({second,0,second.size()},"。")) {
+            const auto n=d.联合示范.size();
+            取演示(c,p);
+            if (d.联合示范.size()!=n+1) throw S::结构未定;
+        }
+        抽象角色(c);
+        核示范(c);
+        if (d.上层名称.内容!=defs.操作.名 || d.输入角色对应组.size()!=k.输入.size() ||
+            d.公共组成!=文组{defs.操作.属性.at("表记"),defs.输出.属性.at("表记")}) throw S::证据冲突;
     }
-    抽象角色(c);
-    核示范(c);
-    if (d.上层名称.内容!=defs.操作.名 || d.输入角色对应组.size()!=k.输入.size() ||
-        d.公共组成!=文组{defs.操作.属性.at("表记"),defs.输出.属性.at("表记")}) throw S::证据冲突;
 
     const auto ready=world.准备抽象世界();
     if (!ready.世界树根场景) throw ready.状态==新世界初始化状态::资源失败 ? S::资源失败 : S::来源读取失败;
@@ -667,7 +671,8 @@ struct 课义 {
             throw r.状态==新场景操作状态::资源失败 ? S::资源失败 : S::来源读取失败;
         return *r.场景节点;
     };
-    抽象教学实证 out{k,base,combined};
+    抽象教学实证 out{k,base};
+    if(combined)out.组合=*combined;
     out.空项=c.空组结果.value();
     out.加工场景=child(root);
     // 位置来自两课的原始出现。相同词面跨示范不能复用单位身份。
@@ -740,9 +745,9 @@ struct 课义 {
     return out;
 }
 
-教学操作归纳 学习示范操作(新_世界树类& world,const 新语言分界消息读取接口& port,
-    const 教学概念定位& k,const 分课教学材料& base,const 分课教学材料& combined,
-    新_方法类& methods,模拟学习服务& learning,const 动作方法定义只读提供者& actions) {
+static 教学操作归纳 学习示范操作(新_世界树类& world,const 新语言分界消息读取接口& port,
+    const 教学概念定位& k,const 分课教学材料& base,const 分课教学材料* combined,
+    const 教学步骤归纳* prior,新_方法类& methods,模拟学习服务& learning,const 动作方法定义只读提供者& actions) {
     教学操作归纳 result;
     auto& a=result.教学;
     a=组织分课推演(world,port,k,base,combined);
@@ -758,10 +763,13 @@ struct 课义 {
     using Op=材料操作;
     using P=材料进展;
     using Trace=std::vector<教学操作见证>;
+    auto record=[](Trace& t,const 材料步骤读据& r,ID g,std::optional<ID> other) {
+        const auto progress=t.empty() ? std::size_t{} : t.back().处理后;
+        t.push_back({r.方法,r.配对,r.结果节点,r.调用,r.动作,g,r.结果组,other,r.成员.size(),progress,r.对应.size()});
+    };
     auto observe=[&](Trace& t,Op op,ID g,std::optional<ID> other={}) {
         const auto r=work.模拟一步(op,g,other);
-        const auto prior=t.empty() ? std::size_t{} : t.back().处理后;
-        t.push_back({r.方法,r.配对,r.结果节点,r.调用,r.动作,g,r.结果组,other,r.成员.size(),prior,r.对应.size()});
+        record(t,r,g,other);
         return r;
     };
     // 从有次序的逐项对应示范取操作依据。只有示范同时排除首项投影时才能采用末项投影。
@@ -774,17 +782,26 @@ struct 课义 {
         const auto end=observe(t,Op::终项取材,g);
         if(!end.取得||end.取得->原文!=expected.内容)throw S::证据冲突;
     };
-    align(result.投影轨迹.emplace_back(),work.新组(empty,0),{},a.空项);
-    for(const auto& row:a.归纳.基层示范) {
-        const auto& items=row.组.at(0);
-        const auto g=work.新组(span(base.范围,items.at(0)),0);
-        std::vector<ID> members;
-        for(const auto& x:items) {
-            if(x.内容.empty())throw S::来源不符;
-            members.push_back(view.建立区间成员存在(g,{}).存在节点.value());
+    if(prior) {
+        const auto& old=prior->来源.教学;
+        if(old.组合||old.概念!=k||old.基层.来源!=base.来源||old.基层.范围!=base.范围
+            ||old.归纳.固定材料!=a.归纳.固定材料||old.归纳.顺序!=a.归纳.顺序
+            ||old.空项!=a.空项||prior->来源.投影轨迹.size()!=a.归纳.基层示范.size()+1)
+            throw S::来源不符;
+        result.投影轨迹=prior->来源.投影轨迹;
+    } else {
+        align(result.投影轨迹.emplace_back(),work.新组(empty,0),{},a.空项);
+        for(const auto& row:a.归纳.基层示范) {
+            const auto& items=row.组.at(0);
+            const auto g=work.新组(span(base.范围,items.at(0)),0);
+            std::vector<ID> members;
+            for(const auto& x:items) {
+                if(x.内容.empty())throw S::来源不符;
+                members.push_back(view.建立区间成员存在(g,{}).存在节点.value());
+            }
+            work.绑定已有成员(g,g,members);
+            align(result.投影轨迹.emplace_back(),g,row.中间材料,row.示范结果);
         }
-        work.绑定已有成员(g,g,members);
-        align(result.投影轨迹.emplace_back(),g,row.中间材料,row.示范结果);
     }
     for(std::size_t i=0;i<a.示例.size();++i) {
         const auto& example=a.归纳.联合示范.at(i);
@@ -793,7 +810,7 @@ struct 课义 {
         for(std::size_t j=0;j<example.输入.size();++j) {
             const auto slot=a.归纳.输入角色对应组.at(j);
             const auto& src=a.示例.at(i).at(slot);
-            const auto g=work.新组(span(combined.范围,example.输入[j]),j);
+            const auto g=work.新组(span(combined->范围,example.输入[j]),j);
             work.绑定已有成员(g,src.场景,src.单位出现);
             if(!groups.emplace(slot,g).second)throw S::结构未定;
         }
@@ -804,29 +821,50 @@ struct 课义 {
             const auto joined=observe(trace,Op::合并引用,g,groups.at(*it));
             g=joined.结果组;
         }
+        // 第二课仅给出交付组，不从示范结果或标签数决定下一步。
         const auto& proof=a.对应见证.at(i);
-        std::vector<教学出现> shown;
-        for(const auto& x:proof)shown.push_back(a.归纳.顺序.at(x.记号位置));
-        align(trace,g,shown,example.示范结果);
+        auto current=prior->基层入口;
+        std::set<std::pair<ID,std::size_t>> seen;
+        for(;;) {
+            const auto before=trace.back().处理后;
+            if(!seen.emplace(current,before).second)throw S::次序未定;
+            const auto r=work.模拟已知步骤(current,g);
+            record(trace,r,g,{});
+            const auto edge=std::ranges::find(prior->基层,r.结果节点,&教学转移证据::结果节点);
+            if(edge==prior->基层.end()||edge->方法!=current||r.配对!=edge->配对||r.结果组!=g)
+                throw S::证据冲突;
+            if(r.对应.size()!=before) {
+                const auto& x=proof.at(before);
+                if(r.对应.size()!=before+1||r.对应.back().first!=x.成员
+                    ||r.对应.back().second!=order.at(x.记号位置))throw S::证据冲突;
+            }
+            if(!edge->后继) {
+                if(r.对应.size()!=proof.size()||!r.取得||r.取得->原文!=example.示范结果.内容)
+                    throw S::证据冲突;
+                break;
+            }
+            current=*edge->后继;
+        }
     }
     return result;
 }
 
 教学步骤归纳 方法问题学习服务::归纳教学步骤(新_世界树类& world,const 新语言分界消息读取接口& port,
-    const 教学概念定位& k,const 分课教学材料& base,const 分课教学材料& combined,
-    模拟学习服务& learning,const 动作方法定义只读提供者& actions) {
+    const 教学概念定位& k,const 分课教学材料& base,模拟学习服务& learning,
+    const 动作方法定义只读提供者& actions,const 分课教学材料* combined,const 教学步骤归纳* prior) {
+    if(bool(combined)!=bool(prior))throw S::来源不符;
     教学步骤归纳 out;
-    out.来源=学习示范操作(world,port,k,base,combined,方法_,learning,actions);
+    out.来源=学习示范操作(world,port,k,base,combined,prior,方法_,learning,actions);
     const auto& lower=out.来源.投影轨迹;
     const auto& upper=out.来源.组合轨迹;
-    if(lower.size()<2||upper.size()<2||lower.front().empty())throw S::材料不足;
+    if(lower.size()<2||(combined&&upper.size()<2)||lower.front().empty())throw S::材料不足;
     const auto& d=out.来源.教学;
     for(const auto slot:d.组次序) {
         const auto it=std::ranges::find(d.归纳.输入角色对应组,slot);
         if(it==d.归纳.输入角色对应组.end())throw S::结构未定;
         out.实参顺序.push_back(std::size_t(it-d.归纳.输入角色对应组.begin()));
     }
-    if(out.实参顺序.size()!=k.输入.size())throw S::结构未定;
+    if(combined&&out.实参顺序.size()!=k.输入.size())throw S::结构未定;
     out.基层入口=lower.front().front().方法;
     std::set<ID> roots,actionsSeen,calls;
     for(const auto* table:{&lower,&upper})for(const auto& row:*table)for(const auto& x:row) {
@@ -868,6 +906,30 @@ struct 课义 {
         }
     };
     for(const auto& row:lower)consume(row,false);
+    if(prior&&prior->基层!=out.基层)throw S::证据冲突;
+    // 将同一输入组上的操作映射到同一工作目标、进展、输入和操作者。
+    // 组合课另有前置交付，不能把原始第一组代替归并结果。
+    std::map<ID,std::size_t> index;
+    const auto& specs=std::ranges::find(closure.方法组,out.基层入口,&新方法信息::节点)->参数规格组;
+    for(const auto& e:out.基层) {
+        if(!index.emplace(e.方法,index.size()).second)continue;
+        const auto& m=*std::ranges::find(closure.方法组,e.方法,&新方法信息::节点);
+        if(!std::ranges::equal(m.参数规格组,specs,std::ranges::equal_to{},
+            &新方法参数规格::有序规格,&新方法参数规格::有序规格))throw S::结构未定;
+        新方法组合步骤信息 s{{},e.方法,std::int64_t(out.基层步骤.size()),e.配对,{}};
+        for(const auto& spec:specs) {
+            if(!spec.有序规格||spec.有序规格->序号!=s.外参位置.size()+1)throw S::结构未定;
+            s.外参位置.push_back(spec.有序规格->序号);
+        }
+        out.基层步骤.push_back(std::move(s));
+    }
+    for(const auto& e:out.基层) {
+        std::optional<std::size_t> next;
+        if(e.后继)next=index.at(*e.后继);
+        out.基层去向.push_back({index.at(e.方法),e.结果节点,next});
+    }
+    if(index.at(out.基层入口)!=0||!新_方法类::核组合结果去向(closure,out.基层步骤,out.基层去向)
+        ||(prior&&(prior->基层步骤!=out.基层步骤||prior->基层去向!=out.基层去向)))throw S::证据冲突;
     for(const auto& row:upper)consume(row,true);
     // 内部转移须能到达实见的结束分支。缺失结果不建立默认出口。
     for(bool changed=true;changed;) {

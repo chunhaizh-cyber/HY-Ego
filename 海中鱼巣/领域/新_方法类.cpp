@@ -4319,10 +4319,49 @@ struct 初始声明补齐候选 final {
     return 新方法操作状态::已找到;
 }
 
+bool 新_方法类::核组合结果去向(const 执行结构读取结果& graph,
+    const std::vector<新方法组合步骤信息>& steps,const std::vector<组合结果去向>& edges) {
+    if(steps.empty()||edges.empty()||!组合调用结构闭合(graph))return false;
+    std::set<std::pair<std::size_t,稳定编码>> remaining;
+    std::vector<std::vector<std::size_t>> forward(steps.size()),back(steps.size());
+    std::vector<std::size_t> ends;
+    for(std::size_t i=0;i<steps.size();++i) {
+        const auto& s=steps[i];
+        const auto m=std::ranges::find(graph.方法组,s.调用方法节点,&新方法信息::节点);
+        if(m==graph.方法组.end()||s.顺序!=std::int64_t(i)||有效(s.步骤节点)
+            ||!有效(s.来源配对节点)||m->参数规格组.size()!=s.外参位置.size()
+            ||s.外参位置.empty()||std::ranges::find(s.外参位置,0u)!=s.外参位置.end()
+            ||std::set<std::uint32_t>(s.外参位置.begin(),s.外参位置.end()).size()!=s.外参位置.size()
+            ||std::ranges::count(m->条件结果组,s.来源配对节点,&新方法条件结果信息::配对节点)!=1)return false;
+        for(const auto& p:m->条件结果组)
+            if(!有效(p.结果节点)||!remaining.emplace(i,p.结果节点).second)return false;
+    }
+    for(const auto& e:edges) {
+        if(remaining.erase({e.当前,e.结果})!=1)return false;
+        if(!e.后步)ends.push_back(e.当前);
+        else {
+            if(*e.后步>=steps.size())return false;
+            forward[e.当前].push_back(*e.后步);
+            back[*e.后步].push_back(e.当前);
+        }
+    }
+    auto covers=[&](const auto& links,std::vector<std::size_t> pending) {
+        std::set<std::size_t> seen;
+        while(!pending.empty()) {
+            auto id=pending.back();pending.pop_back();
+            if(!seen.insert(id).second)continue;
+            for(auto n:links[id])pending.push_back(n);
+        }
+        return seen.size()==steps.size();
+    };
+    return remaining.empty()&&covers(forward,{0})&&covers(back,std::move(ends));
+}
+
 新方法建立结果 新_方法类::发布方法结构(
     const 新方法知识建立请求& 原请求, const std::string* 登记名,
     const 新方法信息* 替代父代,const std::vector<基础联合节点快照>* 初始必要保护,
-    const std::vector<新方法组合步骤信息>* 步骤) noexcept {
+    const std::vector<新方法组合步骤信息>* 步骤,const std::vector<组合结果去向>* 去向) noexcept {
+    if(bool(步骤)!=bool(去向))return {};
     std::vector<稳定编码> 已建节点;
     std::vector<稳定编码> 已写字段;
     bool 已发布 = false;
@@ -4346,7 +4385,7 @@ struct 初始声明补齐候选 final {
             for (const auto& s:*步骤)
                 if (std::ranges::find(roots,s.调用方法节点)==roots.end()) roots.push_back(s.调用方法节点);
             调用图=读取方法执行结构闭包(roots);
-            if (!组合调用结构闭合(调用图)) return {新方法操作状态::定义前提已变化,{}};
+            if (!核组合结果去向(调用图,*步骤,*去向)) return {新方法操作状态::定义前提已变化,{}};
             std::int64_t index=0;
             for (const auto& s:*步骤) {
                 const auto it=std::ranges::find(调用图.方法组,s.调用方法节点,&新方法信息::节点);
@@ -4412,7 +4451,8 @@ struct 初始声明补齐候选 final {
                 static_cast<std::int64_t>(i), 已建节点, 已写字段);
         }
         if (完整 && 步骤) {
-            稳定编码 previous{},previousPair{};
+            std::vector<稳定编码> ids;
+            ids.reserve(步骤->size());
             for (const auto& s:*步骤) {
                 const auto n=新建类型化节点(组合步骤节点类型,已建节点,已写字段);
                 if (!有效(n) || !写入节点字段(n,步骤所属组合方法字段,方法节点,已写字段)
@@ -4425,20 +4465,19 @@ struct 初始声明补齐候选 final {
                 const auto f=全局基础数据集.添加字段值(n,步骤外参位置字段,基础值{std::move(pos)});
                 if (!有效(f)) throw std::runtime_error("compose mapping");
                 已写字段.push_back(f);
-                if (!有效(previous)) {
-                    完整=写入节点字段(方法节点,方法组合入口步骤字段,n,已写字段);
-                } else {
-                    const auto edge=新建类型化节点(结果转移节点类型,已建节点,已写字段);
-                    const auto r=读取唯一节点字段(previousPair,配对结果字段);
-                    完整=r && 有效(edge) && 写入节点字段(edge,转移所属组合方法字段,方法节点,已写字段)
-                        && 写入节点字段(edge,转移当前步骤字段,previous,已写字段)
-                        && 写入节点字段(edge,转移当前结果字段,*r,已写字段)
-                        && 写入节点字段(edge,转移下一步骤字段,n,已写字段)
-                        && 写入节点字段(方法节点,方法结果转移字段,edge,已写字段);
-                }
-                if (!完整) break;
-                previous=n;
-                previousPair=s.来源配对节点;
+                ids.push_back(n);
+            }
+            完整=写入节点字段(方法节点,方法组合入口步骤字段,ids.front(),已写字段);
+            // 分配完所有步骤才写转移，允许同一步的不同结果分别继续或收束。
+            for(const auto& e:*去向) {
+                if(!完整)break;
+                if(!e.后步)continue;
+                const auto edge=新建类型化节点(结果转移节点类型,已建节点,已写字段);
+                完整=有效(edge) && 写入节点字段(edge,转移所属组合方法字段,方法节点,已写字段)
+                    && 写入节点字段(edge,转移当前步骤字段,ids.at(e.当前),已写字段)
+                    && 写入节点字段(edge,转移当前结果字段,e.结果,已写字段)
+                    && 写入节点字段(edge,转移下一步骤字段,ids.at(*e.后步),已写字段)
+                    && 写入节点字段(方法节点,方法结果转移字段,edge,已写字段);
             }
         }
         if (完整 && 登记名) {
@@ -8485,7 +8524,8 @@ std::optional<新_方法类::相邻步骤映射> 新_方法类::组织相邻步�
                 || !组合调用结构闭合(读取方法执行结构闭包({id}))) return {S::结构不一致,{}};
             return {S::已找到,id};
         }
-        return 发布方法结构(q,nullptr,nullptr,&e.保护,&steps);
+        const std::vector<组合结果去向> paths{{0,x.结果节点,1},{1,y.结果节点,std::nullopt}};
+        return 发布方法结构(q,nullptr,nullptr,&e.保护,&steps,&paths);
     } catch (const std::bad_alloc&) {return {S::资源失败,{}};}
     catch (...) {return {S::结构不一致,{}};}
 }

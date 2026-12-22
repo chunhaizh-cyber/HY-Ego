@@ -241,6 +241,16 @@ public:
     };
     // 在已有完整读回上检查调用图和结果转移。只判结构，函数可用性、效果和执行许可另核。
     static bool 组合调用结构闭合(const 执行结构读取结果&);
+    // 未分配步骤节点时以从零起的步骤位置表示转移。无后步表示在该结果终止。
+    struct 组合结果去向 final {
+        std::size_t 当前{};
+        稳定编码 结果;
+        std::optional<std::size_t> 后步;
+        friend bool operator==(const 组合结果去向&,const 组合结果去向&)=default;
+    };
+    // 核完整分支、位置、可达性和可终止性。不能替代适用条件及过程进度证明。
+    static bool 核组合结果去向(const 执行结构读取结果&,const std::vector<新方法组合步骤信息>&,
+        const std::vector<组合结果去向>&);
     // 学习阶段结构投影。位置均为正式规格序号，前序写入的特征仍需由外部提供载体。
     // 只有前序实际执行的独立结果核验通过，才可消费该特征的当前材料。
     struct 相邻步骤映射 final {
@@ -445,7 +455,8 @@ private:
     新方法建立结果 发布方法结构(const 新方法知识建立请求&,
         const std::string* 登记名, const 新方法信息* 替代父代 = nullptr,
         const std::vector<基础联合节点快照>* 初始必要保护 = nullptr,
-        const std::vector<新方法组合步骤信息>* 步骤 = nullptr) noexcept;
+        const std::vector<新方法组合步骤信息>* 步骤 = nullptr,
+        const std::vector<组合结果去向>* 去向 = nullptr) noexcept;
     void 回收本批方法图(const std::vector<稳定编码>& 节点,
         const std::vector<稳定编码>& 字段,
         const std::vector<方法虚拟存在准备>& 虚拟组,

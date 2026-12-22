@@ -10600,21 +10600,38 @@ bool 验证教学归纳(bool 正式调用) {
         const auto split=demos.find("「加」");
         const auto base=receive("依次使用「1、2、3、4、5、6、7、8、9」。"+demos.substr(0,split));
         const 分课教学材料 a{base,当前范围};
+        const auto lower=app->问题学习.归纳教学步骤(app->世界树,ext,c,a,app->模拟学习,app->动作投影);
+        if(lower.来源.教学.组合||!lower.前置.empty()||!lower.来源.组合轨迹.empty()
+            ||lower.基层去向.empty()||lower.基层步骤.empty())return false;
+        std::vector<稳定编码> roots;
+        for(const auto& step:lower.基层步骤)roots.push_back(step.调用方法节点);
+        const auto closure=app->方法服务.读取方法执行结构闭包(roots);
+        auto check=[&](const auto& edges) {
+            return 新_方法类::核组合结果去向(closure,lower.基层步骤,edges);
+        };
+        if(!check(lower.基层去向))return false;
+        auto invalid=lower.基层去向;
+        invalid.pop_back();
+        if(check(invalid))return false;
+        invalid=lower.基层去向;
+        invalid.push_back(lower.基层去向.front());
+        if(check(invalid))return false;
+        invalid=lower.基层去向;
+        for(auto& edge:invalid)if(!edge.后步)edge.后步=edge.当前;
+        if(check(invalid))return false;
+        std::printf("base before second input: steps=%zu branches=%zu rejected=missing,duplicate,no-exit\n",
+            lower.基层步骤.size(),lower.基层去向.size());
+        std::fflush(stdout);
         const auto combine=receive(demos.substr(split));
         const 分课教学材料 b{combine,当前范围};
-        auto learned=app->问题学习.归纳教学步骤(app->世界树,ext,c,a,b,app->模拟学习,app->动作投影);
-        std::size_t loops=0,terminal=0;
-        for(const auto& edge:learned.基层) {
-            if(edge.后继==edge.方法)++loops;
-            if(!edge.后继)++terminal;
-            std::printf("EDGE M=%llu pair=%llu R=%llu next=%llu observations=%zu\n",edge.方法.值,
-                edge.配对.值,edge.结果节点.值,edge.后继.value_or(稳定编码{}).值,edge.支持次数);
-        }
-        if(!loops||!terminal||learned.前置.size()!=1||learned.前置.front().后继!=learned.基层入口
-            ||learned.实参顺序!=std::vector<std::size_t>{0,1})return false;
-        const auto& first=learned.前置.front();
-        std::printf("PASS induction entry=%llu loops=%zu terminal=%zu prefix=%llu -> %llu roles=%zu\n",
-            learned.基层入口.值,loops,terminal,first.方法.值,first.后继->值,learned.实参顺序.size());
+        const auto learned=app->问题学习.归纳教学步骤(app->世界树,ext,c,a,app->模拟学习,app->动作投影,&b,&lower);
+        if(learned.来源.投影轨迹!=lower.来源.投影轨迹||learned.来源.组合轨迹.empty()
+            ||learned.基层步骤!=lower.基层步骤||learned.基层去向!=lower.基层去向
+            ||!learned.来源.教学.组合||learned.来源.教学.组合->范围!=b.范围
+            ||learned.来源.教学.加工场景==lower.来源.教学.加工场景)return false;
+        std::printf("PASS staged simulation first=%llu second=%llu reused=%zu guided=%zu\n",
+            lower.来源.教学.加工场景.值,learned.来源.教学.加工场景.值,lower.来源.投影轨迹.size(),
+            learned.来源.组合轨迹.size());
         return true;
     } catch(const std::exception& e) {std::printf("ERROR %s\n",e.what());return false;}
     catch(S e) {std::printf("ERROR teaching status=%u\n",unsigned(e));return false;}

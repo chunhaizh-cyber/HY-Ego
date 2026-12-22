@@ -286,6 +286,13 @@ template<材料操作 op> 新本能函数本次条件结果对 抽象材料加�
     return changed?S::已登记:S::精确重复;
 }
 
+材料步骤读据 抽象材料加工::模拟已知步骤(稳定编码 id,稳定编码 g) {
+    const auto& regs=数据_->登记;
+    const auto it=std::ranges::find(regs,id,&新方法信息::节点);
+    核(it!=regs.end()&&it->参数规格组.size()==4,"unknown unary operation");
+    return 模拟一步(O(it-regs.begin()),g);
+}
+
 材料步骤读据 抽象材料加工::模拟一步(O op,稳定编码 left,std::optional<稳定编码> right) {
     auto& w=*数据_;
     核(!w.当前&&!w.故障&&w.组.contains(left)&&(op==O::合并引用)==right.has_value()
