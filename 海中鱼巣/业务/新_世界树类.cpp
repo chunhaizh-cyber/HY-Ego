@@ -1243,6 +1243,38 @@ bool 新世界动作发布结果::成功() const noexcept {
 
 新_世界树类::~新_世界树类() = default;
 
+新世界初始化结果 新_世界树类::准备抽象世界() noexcept {
+    using W = 新世界初始化状态;
+    using G = 全局根操作状态;
+    using S = 新场景操作状态;
+    constexpr auto 键 = 世界类型登记键::抽象;
+    std::lock_guard 锁(新世界树互斥);
+    if (!已初始化_) return {};
+    const auto old = 新_全局根类::完整读回();
+    if (old.状态 != G::已完成 || !old.全局根节点)
+        return {old.状态 == G::资源失败 ? W::资源失败 : W::结构不一致};
+    bool attached = false;
+    for (const auto& item : old.挂接组) {
+        if (item.登记键 != static_cast<std::int64_t>(键)) continue;
+        if (attached || item.世界根节点 == 世界树根场景_ ||
+            (有效(抽象世界根_) && 抽象世界根_ != item.世界根节点)) return {W::结构不一致};
+        抽象世界根_ = item.世界根节点;
+        attached = true;
+    }
+    新_场景类 view(抽象世界根_,存在服务_,状态服务_,动态服务_);
+    // 挂接失败保留私有根定位，重入只补挂同一根。未经完整核验不向调用方交付。
+    const auto r = view.建立根场景();
+    if (r.状态 == S::资源失败) return {W::资源失败};
+    if ((r.状态 != S::已完成 && r.状态 != S::无变化) ||
+        !r.场景节点 || *r.场景节点 != 抽象世界根_ || !r.专属存在概念节点)
+        return {W::结构不一致};
+    const auto bind = 新_全局根类::挂接世界根(键,抽象世界根_);
+    if (bind == G::资源失败) return {W::资源失败};
+    if ((bind != G::已完成 && bind != G::无变化) || (attached && bind != G::无变化) ||
+        view.获取根场景() != r.场景节点) return {W::结构不一致};
+    return {bind == G::已完成 ? W::已完成 : W::无变化,r.场景节点,r.专属存在概念节点};
+}
+
 新世界初始化结果 新_世界树类::初始化() noexcept {
     新世界初始化结果 结果;
     try {

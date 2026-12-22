@@ -98,42 +98,8 @@ struct 新方法目录读取结果 final {
     std::vector<新方法目录项> 项组;
 };
 
-// 教学所得纯信息方法。条件中的位置为零起角色，结果只引用匹配中已确定的变量。
-struct 信息方法定义 final {
-    稳定编码 教学消息{},教学范围{};
-    std::string 称谓;
-    std::vector<std::string> 表记;
-    std::vector<std::string> 顺序;
-    std::optional<std::string> 空标记;
-    std::optional<稳定编码> 对应方法头;
-    std::vector<std::uint64_t> 角色次序;
-    bool 取末{};
-    稳定编码 语义概念{},概念来源{};
-    // 单列替换以正向头保存两列，逆向头只引用正向头。0 表示不使用列替换。
-    std::int64_t 列方向{};
-    // 每个输入所在列的相邻替换。朝首项收束的位置由角色次序首项给出。
-    std::vector<std::int64_t> 邻移;
-    std::optional<std::uint64_t> 结果位置;
-    friend bool operator==(const 信息方法定义&,const 信息方法定义&)=default;
-};
-struct 信息方法读据 final {
-    稳定编码 头,条件,结果;
-    信息方法定义 定义;
-};
-struct 信息方法求解结果 final {
-    信息方法读据 依据;
-    std::vector<std::string> 已配顺序;
-    std::string 结果;
-};
-
 class 新_方法类 final : public 新方法治理对象读取接口 {
 public:
-    // 纯条件投影，无函数、步骤或动作。结构损坏抛工程异常，范围不符无解。
-    信息方法读据 建立信息方法(const 信息方法定义&,const 基础只读预期&);
-    信息方法读据 读取信息方法(稳定编码 头) const;
-    std::optional<信息方法求解结果> 求解信息方法(稳定编码 头,
-        const std::vector<std::string>& 实参) const;
-
     新_方法类(
         新_存在类& 存在服务,
         新_场景类& 场景服务,

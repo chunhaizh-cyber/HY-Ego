@@ -63,8 +63,6 @@ bool 同义结果(const 新方法结果定义& 左,const 新方法结果定义& 
 稳定编码 混合方法实例成员字段{};
 稳定编码 混合方法候选入口字段{};
 稳定编码 方法头节点类型{};
-稳定编码 信息语义字段{},信息概念来源字段{},信息列方向字段{},信息邻移字段{},信息投影字段{};
-稳定编码 信息头成员字段{},教学消息字段{},教学范围字段{},信息称谓字段{},信息表记字段{},信息头条件字段{},信息头结果字段{},信息对应字段{},信息顺序字段{},信息空标记字段{},信息角色序字段{},信息取末字段{};
 稳定编码 方法虚拟存在节点类型{};
 稳定编码 参数规格节点类型{};
 稳定编码 参数特征规格节点类型{};
@@ -298,9 +296,7 @@ std::vector<稳定编码*> 架构编码组() {
         &步骤所属组合方法字段, &步骤调用方法字段,
         &转移所属组合方法字段, &转移当前步骤字段,
         &转移当前结果字段, &转移匹配结果概念字段,
-        &转移下一步骤字段, &参数集合角色字段, &参数集合特征类型字段,
-        &信息头成员字段, &教学消息字段, &教学范围字段, &信息称谓字段, &信息表记字段, &信息头条件字段, &信息头结果字段, &信息对应字段, &信息顺序字段, &信息空标记字段, &信息角色序字段, &信息取末字段,
-        &信息语义字段, &信息概念来源字段, &信息列方向字段, &信息邻移字段, &信息投影字段};
+        &转移下一步骤字段, &参数集合角色字段, &参数集合特征类型字段};
 }
 
 bool 节点仍存在(稳定编码 节点) noexcept {
@@ -4344,9 +4340,25 @@ struct 初始声明补齐候选 final {
         // 入口保护只用于预检；新M的完整保护由全部候选完成后的工厂独立取得。
         执行结构读取结果 调用图;
         if (步骤) {
-            if (步骤->size()!=2) return {};
-            调用图=读取方法执行结构闭包({步骤->front().调用方法节点,步骤->back().调用方法节点});
+            if (步骤->empty() || !初始必要保护 || 初始必要保护->empty() ||
+                请求.实现方式!=新方法实现方式::组合 || 登记名) return {};
+            std::vector<稳定编码> roots;
+            for (const auto& s:*步骤)
+                if (std::ranges::find(roots,s.调用方法节点)==roots.end()) roots.push_back(s.调用方法节点);
+            调用图=读取方法执行结构闭包(roots);
             if (!组合调用结构闭合(调用图)) return {新方法操作状态::定义前提已变化,{}};
+            std::int64_t index=0;
+            for (const auto& s:*步骤) {
+                const auto it=std::ranges::find(调用图.方法组,s.调用方法节点,&新方法信息::节点);
+                if (it==调用图.方法组.end() || s.顺序!=index++ || it->作用域!=请求.作用域 ||
+                    std::ranges::count(it->条件结果组,s.来源配对节点,&新方法条件结果信息::配对节点)!=1 ||
+                    s.外参位置.empty() || s.外参位置.size()!=it->参数规格组.size())
+                    return {新方法操作状态::条件结果不合法,{}};
+                std::set<std::uint32_t> seen;
+                for (const auto pos:s.外参位置)
+                    if (!pos || pos>请求.参数规格组.size() || !seen.insert(pos).second)
+                        return {新方法操作状态::参数规格不合法,{}};
+            }
         }
         for (const auto& 参数 : 请求.参数规格组) {
             if (参数.有序规格 && 是特征持有参数(参数.有序规格->信息类型)
@@ -4400,8 +4412,7 @@ struct 初始声明补齐候选 final {
                 static_cast<std::int64_t>(i), 已建节点, 已写字段);
         }
         if (完整 && 步骤) {
-            if (步骤->size()!=2 || !初始必要保护 || 初始必要保护->empty()) throw std::logic_error("incomplete composition");
-            稳定编码 first{};
+            稳定编码 previous{},previousPair{};
             for (const auto& s:*步骤) {
                 const auto n=新建类型化节点(组合步骤节点类型,已建节点,已写字段);
                 if (!有效(n) || !写入节点字段(n,步骤所属组合方法字段,方法节点,已写字段)
@@ -4414,19 +4425,20 @@ struct 初始声明补齐候选 final {
                 const auto f=全局基础数据集.添加字段值(n,步骤外参位置字段,基础值{std::move(pos)});
                 if (!有效(f)) throw std::runtime_error("compose mapping");
                 已写字段.push_back(f);
-                if (!有效(first)) {
-                    first=n;
+                if (!有效(previous)) {
                     完整=写入节点字段(方法节点,方法组合入口步骤字段,n,已写字段);
                 } else {
                     const auto edge=新建类型化节点(结果转移节点类型,已建节点,已写字段);
-                    const auto r=读取唯一节点字段(步骤->front().来源配对节点,配对结果字段);
+                    const auto r=读取唯一节点字段(previousPair,配对结果字段);
                     完整=r && 有效(edge) && 写入节点字段(edge,转移所属组合方法字段,方法节点,已写字段)
-                        && 写入节点字段(edge,转移当前步骤字段,first,已写字段)
+                        && 写入节点字段(edge,转移当前步骤字段,previous,已写字段)
                         && 写入节点字段(edge,转移当前结果字段,*r,已写字段)
                         && 写入节点字段(edge,转移下一步骤字段,n,已写字段)
                         && 写入节点字段(方法节点,方法结果转移字段,edge,已写字段);
                 }
                 if (!完整) break;
+                previous=n;
+                previousPair=s.来源配对节点;
             }
         }
         if (完整 && 登记名) {
@@ -4479,7 +4491,7 @@ struct 初始声明补齐候选 final {
                     throw std::runtime_error("method replacement final source or preparation changed");
             }
             if (步骤) {
-                // 先核同两份被调定义，再按基础层规则排除读集外新增引用，最后用当前严格快照发表。
+                // 先核同全部被调定义，再按基础层规则排除读集外新增引用，最后用当前严格快照发表。
                 const auto 材料身份=联合快照组节点(*初始必要保护);
                 const auto finalGraph=读取方法执行结构闭包(调用图.根方法节点组);
                 if (finalGraph.状态!=执行结构读取状态::已读取 || finalGraph.方法组!=调用图.方法组) {
@@ -5363,269 +5375,6 @@ void 新_方法类::回收本批方法图(const std::vector<稳定编码>& 节�
     } catch (...) {
         工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"回收未采用方法", L"本批方法存在外部消费或清理不完整，保留剩余现场。");
     }
-}
-
-namespace {
-using 字列=std::vector<std::string>;
-void 要求信息结构(bool ok) {
-    if (!ok) throw std::runtime_error("invalid teaching method");
-}
-// 长度分帧避免词内的分隔符、相同词面或角色重名导致信息丢失。
-std::string 编码词列(const 字列& a) {
-    std::string r;
-    for (const auto& s:a) r+=std::to_string(s.size())+":"+s;
-    return r;
-}
-字列 读取词列(const std::string& s) {
-    字列 a;
-    for (std::size_t i=0;i<s.size();) {
-        auto k=s.find(':',i);
-        要求信息结构(k!=std::string::npos && k!=i);
-        std::size_t n{};
-        const auto result=std::from_chars(s.data()+i,s.data()+k,n);
-        要求信息结构(result.ec==std::errc{} && result.ptr==s.data()+k && n<=s.size()-k-1);
-        a.push_back(s.substr(k+1,n));
-        i=k+1+n;
-    }
-    return a;
-}
-
-void 核信息定义(const 信息方法定义& d) {
-    要求信息结构(节点仍存在(d.教学消息) && 节点仍存在(d.教学范围) &&
-        !d.称谓.empty() && !d.角色次序.empty());
-    要求信息结构(节点仍存在(d.语义概念) && 节点仍存在(d.概念来源));
-    if (d.列方向) {
-        要求信息结构(!d.取末 && !d.空标记 && d.邻移.empty() && !d.结果位置 &&
-            d.角色次序.size()>=3);
-        if (d.列方向==-1) {
-            要求信息结构(d.对应方法头 && d.表记.empty() && d.顺序.empty());
-        } else {
-            要求信息结构(d.列方向==1 && !d.对应方法头 && d.表记.size()==d.顺序.size() && !d.顺序.empty());
-            要求信息结构(d.角色次序.front()>0 && std::ranges::all_of(d.角色次序,[&](auto i) {
-                return i>=d.角色次序.front() && i<d.表记.size();
-            }));
-            for (const auto* col:{&d.表记,&d.顺序}) {
-                std::set<std::string> domain(col->begin(),col->end());
-                要求信息结构(domain.size()==col->size() && !domain.contains(""));
-            }
-        }
-        return;
-    }
-    if (d.对应方法头) {
-        要求信息结构(d.顺序.empty() && !d.空标记 && d.角色次序.size()>=2 &&
-            d.表记.size()==d.角色次序.size() && d.邻移.size()==d.角色次序.size() &&
-            d.结果位置 && *d.结果位置<d.角色次序.size() &&
-            std::ranges::all_of(d.邻移,[](auto x){return x>=-1 && x<=1;}) &&
-            std::ranges::all_of(d.表记,[](const auto& s){return !s.empty();}));
-        auto order=d.角色次序;
-        std::ranges::sort(order);
-        for (std::size_t j=0;j<order.size();++j) 要求信息结构(order[j]==j);
-        要求信息结构(d.邻移.at(d.角色次序.front())==-1);
-    } else {
-        std::set<std::string> labels(d.顺序.begin(),d.顺序.end());
-        要求信息结构(d.表记.empty() && d.角色次序==std::vector<std::uint64_t>{0} &&
-            d.邻移.empty() && !d.结果位置 && labels.size()==d.顺序.size() && labels.size()>=2 &&
-            !labels.contains("") && (!d.空标记 || (!d.空标记->empty() && !labels.contains(*d.空标记))));
-    }
-}
-void 核对应(const 信息方法定义& d,const 信息方法定义& ref) {
-    要求信息结构(!ref.对应方法头 && d.教学消息==ref.教学消息 && d.教学范围==ref.教学范围 &&
-        d.概念来源==ref.概念来源 && d.称谓!=ref.称谓);
-    if (d.列方向==-1) 要求信息结构(ref.列方向==1 && d.语义概念==ref.语义概念 &&
-        d.角色次序==ref.角色次序);
-    else 要求信息结构(!ref.列方向 && ref.取末 && ref.空标记 && d.语义概念!=ref.语义概念);
-}
-template<class T>
-T 读信息值(稳定编码 n,稳定编码 k) {
-    auto f=全局基础数据集.查询字段(n,k);
-    要求信息结构(f.size()==1);
-    return std::get<T>(std::get<基础值>(f.front().内容).材料);
-}
-信息方法读据 读信息头(稳定编码 h) {
-    const auto owned=[](稳定编码 parent,稳定编码 key,稳定编码 child) {
-        const auto rows=全局基础数据集.查询目标字段(child,key);
-        要求信息结构(rows.size()==1 && rows.front().所属节点==parent);
-    };
-    owned(新方法组织根节点,信息头成员字段,h);
-    const auto c=读取唯一节点字段(h,信息头条件字段),r=读取唯一节点字段(h,信息头结果字段);
-    要求信息结构(c && r && 节点类型为(h,方法头节点类型) && 节点类型为(*c,条件节点类型)
-        && 节点类型为(*r,结果节点类型));
-    owned(h,信息头条件字段,*c);
-    owned(h,信息头结果字段,*r);
-    信息方法定义 d;
-    d.教学消息=读取唯一节点字段(h,教学消息字段).value();
-    d.教学范围=读取唯一节点字段(h,教学范围字段).value();
-    d.称谓=读信息值<std::string>(h,信息称谓字段);
-    d.语义概念=读取唯一节点字段(h,信息语义字段).value();
-    d.概念来源=读取唯一节点字段(h,信息概念来源字段).value();
-    d.列方向=读信息值<std::int64_t>(*r,信息列方向字段);
-    if (!全局基础数据集.查询字段(*c,信息邻移字段).empty())
-        d.邻移=读信息值<std::vector<std::int64_t>>(*c,信息邻移字段);
-    if (!全局基础数据集.查询字段(*r,信息投影字段).empty())
-        d.结果位置=static_cast<std::uint64_t>(读信息值<std::int64_t>(*r,信息投影字段));
-    d.表记=读取词列(读信息值<std::string>(h,信息表记字段));
-    d.角色次序=读信息值<std::vector<std::uint64_t>>(*c,信息角色序字段);
-    if (!全局基础数据集.查询字段(*c,信息对应字段).empty())
-        d.对应方法头=读取唯一节点字段(*c,信息对应字段).value();
-    if (!全局基础数据集.查询字段(*c,信息顺序字段).empty())
-        d.顺序=读取词列(读信息值<std::string>(*c,信息顺序字段));
-    if (!全局基础数据集.查询字段(*c,信息空标记字段).empty())
-        d.空标记=读信息值<std::string>(*c,信息空标记字段);
-    auto projection=读信息值<std::int64_t>(*r,信息取末字段);
-    要求信息结构(projection==0 || projection==1);
-    d.取末=projection!=0;
-    核信息定义(d);
-    if (d.对应方法头) {
-        auto base=读取唯一节点字段(*d.对应方法头,信息头条件字段);
-        要求信息结构(base && 全局基础数据集.查询字段(*base,信息对应字段).empty());
-        核对应(d,读信息头(*d.对应方法头).定义);
-    }
-    return {h,*c,*r,std::move(d)};
-}
-}
-
-信息方法读据 新_方法类::读取信息方法(稳定编码 h) const {
-    std::lock_guard guard(新方法互斥);
-    要求信息结构(结构仍存在());
-    return 读信息头(h);
-}
-
-信息方法读据 新_方法类::建立信息方法(const 信息方法定义& d,const 基础只读预期& source) {
-    std::lock_guard guard(新方法互斥);
-    要求信息结构(结构仍存在() && source.字段集合组.size()==1 &&
-        source.字段集合组.front().节点==d.教学消息 && !source.字段集合组.front().字段节点 &&
-        !source.字段集合组.front().字段组.empty() &&
-        std::ranges::any_of(source.节点组,[&](const auto& n){return n.编码==d.教学消息;}) &&
-        全局基础数据集.核验只读预期(source)==基础节点组追加状态::已完成);
-    核信息定义(d);
-    if (d.对应方法头) 核对应(d,读信息头(*d.对应方法头).定义);
-    // 教学消息的只读保护不授予方法根写入资格。按查重前同一根快照发表。
-    const auto root=全局基础数据集.查询节点组完整结构({新方法组织根节点});
-    要求信息结构(root.状态==基础结构操作状态::已完成 && root.节点组.size()==1 &&
-        root.节点组.front().快照.has_value());
-    const auto members=读取多节点字段(新方法组织根节点,信息头成员字段,特征概念服务_);
-    要求信息结构(members.has_value());
-    std::optional<信息方法读据> existing;
-    for (auto h:*members) {
-        auto prior=读信息头(h);
-        if (prior.定义.教学消息!=d.教学消息 || prior.定义.称谓!=d.称谓) continue;
-        要求信息结构(!existing && prior.定义==d);
-        existing=std::move(prior);
-    }
-    if (existing) return *existing;
-    基础节点组追加请求 q;
-    q.只读预期=source;
-    q.预期联合节点组.push_back(*root.节点组.front().快照);
-    q.新节点组.resize(3);
-    auto& h=q.新节点组[0].字段组;
-    h={{节点类型字段,方法头节点类型},{教学消息字段,d.教学消息},{教学范围字段,d.教学范围},
-        {信息称谓字段,基础值{d.称谓}},{信息表记字段,基础值{编码词列(d.表记)}},
-        {信息头条件字段,基础组内节点引用{1}},{信息头结果字段,基础组内节点引用{2}}};
-    h.push_back({信息语义字段,d.语义概念});
-    h.push_back({信息概念来源字段,d.概念来源});
-    auto& c=q.新节点组[1].字段组;
-    c={{节点类型字段,条件节点类型},{信息角色序字段,基础值{d.角色次序}}};
-    if (d.对应方法头) c.push_back({信息对应字段,*d.对应方法头});
-    else c.push_back({信息顺序字段,基础值{编码词列(d.顺序)}});
-    if (d.空标记) c.push_back({信息空标记字段,基础值{*d.空标记}});
-    q.新节点组[2].字段组={{节点类型字段,结果节点类型},{信息取末字段,基础值{std::int64_t(d.取末)}}};
-    if (!d.邻移.empty()) c.push_back({信息邻移字段,基础值{d.邻移}});
-    auto& r=q.新节点组[2].字段组;
-    r.push_back({信息列方向字段,基础值{d.列方向}});
-    if (d.结果位置) r.push_back({信息投影字段,基础值{static_cast<std::int64_t>(*d.结果位置)}});
-    q.追加字段组.push_back({新方法组织根节点,信息头成员字段,基础组内节点引用{0}});
-    const auto a=全局基础数据集.原子追加节点组(q);
-    if (a.状态!=基础节点组追加状态::已完成 || a.新节点组.size()!=3)
-        throw std::runtime_error("information method publication "+std::to_string(unsigned(a.状态)));
-    auto check=读信息头(a.新节点组.front());
-    要求信息结构(check.定义==d && check.条件==a.新节点组[1] && check.结果==a.新节点组[2]);
-    return check;
-}
-
-// 按已学形式选择有限关系的读取方向，保留同值的不同角色。
-// 结果只能引用已绑定项，不能使用教学实例的具体答案。
-std::optional<信息方法求解结果> 新_方法类::求解信息方法(稳定编码 h,const 字列& args) const {
-    std::lock_guard guard(新方法互斥);
-    信息方法求解结果 out{读取信息方法(h),{},{}};
-    const auto& d=out.依据.定义;
-    const auto domain=d.对应方法头 ? 读取信息方法(*d.对应方法头).定义 : d;
-    // 同一组对应的两个读取方向。仅在完整分解唯一时交付。
-    if (d.列方向) {
-        if (args.size()!=1 || args.front().empty()) return {};
-        const auto& from=d.列方向>0 ? domain.表记 : domain.顺序;
-        const auto& to=d.列方向>0 ? domain.顺序 : domain.表记;
-        const auto& s=args.front();
-        std::vector<unsigned> ways(s.size()+1);
-        std::vector<std::size_t> at(s.size());
-        ways.back()=1;
-        for (auto i=s.size();i-- >0;) {
-            for (std::size_t j=0;j<from.size();++j) {
-                const auto& word=from[j];
-                if (s.compare(i,word.size(),word)!=0 || !ways[i+word.size()]) continue;
-                ways[i]+=ways[i+word.size()];
-                if (ways[i]>1) break;
-                at[i]=j;
-            }
-        }
-        if (ways[0]!=1) return {};
-        // 全部输入都要落入所教范围。按同一模板读裸表达式、待求式或带结果的陈述。
-        const auto& delimiters=domain.角色次序;
-        std::size_t cursor=0;
-        auto consume=[&](auto expected) {
-            if (cursor>=s.size() || !expected(at[cursor])) return false;
-            cursor+=from[at[cursor]].size();
-            return true;
-        };
-        const auto token=[&](auto j){return j<delimiters.front();};
-        if (!consume(token)) return {};
-        for (std::size_t j=0;j+2<delimiters.size();++j) {
-            if (!consume([&](auto k){return k==delimiters[j];}) || !consume(token)) return {};
-        }
-        if (cursor<s.size() && !consume([&](auto k){return k==delimiters.back();})) {
-            if (!consume([&](auto k){return k==delimiters.at(delimiters.size()-2);}) ||
-                !consume(token)) return {};
-        }
-        if (cursor!=s.size()) return {};
-        for (std::size_t i=0;i<s.size();i+=from[at[i]].size()) {
-            out.已配顺序.push_back(from[at[i]]);
-            out.结果+=to[at[i]];
-        }
-        return out;
-    }
-    if (d.对应方法头) {
-        if (args.size()!=d.角色次序.size()) return {};
-        auto labels=domain.顺序;
-        labels.insert(labels.begin(),domain.空标记.value());
-        std::vector<std::size_t> state;
-        for (const auto& x:args) {
-            auto pos=std::find(labels.begin(),labels.end(),x);
-            if (pos==labels.end()) return {};
-            state.push_back(static_cast<std::size_t>(pos-labels.begin()));
-        }
-        // 归纳时证明每轮向首端收敛。每个参数的方向和投影位置均由 C/R 给出。
-        while (state.at(d.角色次序.front())!=0) {
-            for (std::size_t j=0;j<state.size();++j) {
-                if (d.邻移[j]<0) {
-                    if (!state[j]) return {};
-                    --state[j];
-                } else if (d.邻移[j]>0 && ++state[j]>=labels.size()) return {};
-            }
-            out.已配顺序.push_back(labels[state.at(*d.结果位置)]);
-        }
-        out.结果=labels[state.at(*d.结果位置)];
-        return out;
-    }
-    std::set<std::string> distinct;
-    for (const auto& x:args) {
-        if (x.empty() || !distinct.insert(x).second || out.已配顺序.size()==domain.顺序.size()) return {};
-        out.已配顺序.push_back(domain.顺序[out.已配顺序.size()]);
-    }
-    if (out.已配顺序.empty()) {
-        if (!domain.空标记) return {};
-        out.结果=*domain.空标记;
-    } else if (d.取末) out.结果=out.已配顺序.back();
-    else out.结果=out.已配顺序.front();
-    return out;
 }
 
 新方法建立结果 新_方法类::建立方法知识(

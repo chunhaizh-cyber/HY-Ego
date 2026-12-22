@@ -3,10 +3,7 @@
 #include <algorithm>
 #include <functional>
 #include "新_世界树类.h"
-#include "../领域/新_方法类.h"
 #include "../领域/新_场景类.h"
-#include "../领域/新_自然语言世界树类.h"
-#include "../适配/适配器.UTC时钟.h"
 #include <map>
 #include <set>
 #include <stdexcept>
@@ -448,19 +445,8 @@ namespace 海中鱼巣 {
 namespace {
 using ID=稳定编码;
 using 环境=新世界事实服务引用;
-using 方法=新_方法类;
 void 必须(bool ok,const char* reason) {
     if (!ok) throw std::logic_error(reason);
-}
-ID 取类型(环境& env) {
-    特征概念定义 d;
-    d.材料类型=特征概念材料物理类型::UTF8字符串;
-    d.值域=特征概念全材料值域{};
-    d.比较规则=特征概念比较规则::完整材料精确;
-    d.聚合规则=特征概念聚合规则::完整材料精确集合;
-    const auto id=env.特征概念服务.建立或取得特征概念(d,env.特征值服务);
-    必须(有效(id),"material feature concept");
-    return id;
 }
 新语言材料范围信息 来源范围(环境& env,ID range,const 新语言前置来源信息& source) {
     auto read=env.语言服务.读取材料范围原文(range,env.特征值服务);
@@ -624,233 +610,100 @@ struct 课义 {
     (void)复读(e,k);
     return k;
 }
-namespace {
-// 两行的同结果只提供一次替换证据。多个不同结果支持且全体代回才可采用。
-// 角色、方向、边界与投影从教学中求得。没有按词、运算符、数值或特定答案分派。
-void 学对应(信息方法定义& d,const 文组& labels,const std::vector<文组>& rows) {
-    using 位组=std::vector<std::size_t>;
-    std::vector<位组> samples;
-    const auto n=d.表记.size();
-    if (n<2 || rows.empty()) throw S::材料不足;
-    for (const auto& row:rows) {
-        if (row.size()!=n+1) throw S::结构未定;
-        auto& v=samples.emplace_back();
-        for (const auto& x:row) {
-            auto i=std::find(labels.begin(),labels.end(),x);
-            if (i==labels.end()) throw S::超出所教范围;
-            v.push_back(static_cast<std::size_t>(i-labels.begin()));
-        }
-    }
-    std::map<std::vector<std::int64_t>,std::set<std::size_t>> support;
-    for (const auto& a:samples) for (const auto& b:samples) {
-        if (a.back()!=b.back() || a==b) continue;
-        std::vector<std::int64_t> delta;
-        for (std::size_t j=0;j<n;++j) {
-            auto diff=static_cast<std::int64_t>(b[j])-static_cast<std::int64_t>(a[j]);
-            if (diff>1 || diff< -1) break;
-            delta.push_back(diff);
-        }
-        if (delta.size()==n) support[delta].insert(a.back());
-    }
-    for (const auto& [step,witness]:support) {
-        if (witness.size()<2) continue;
-        for (std::size_t stop=0;stop<n;++stop) {
-            if (step[stop]!=-1) continue;
-            std::set<std::size_t> boundary;
-            for (const auto& row:samples) if (!row[stop]) boundary.insert(row.back());
-            if (boundary.size()<2) continue;
-            for (std::size_t output=0;output<n;++output) {
-                const bool ok=std::ranges::all_of(samples,[&](位组 state){
-                    while (state[stop]) {
-                        for (std::size_t j=0;j<n;++j) {
-                            auto next=static_cast<std::int64_t>(state[j])+step[j];
-                            if (next<0 || static_cast<std::size_t>(next)>=labels.size()) return false;
-                            state[j]=static_cast<std::size_t>(next);
-                        }
-                    }
-                    return state[output]==state.back();
-                });
-                if (!ok) continue;
-                if (d.结果位置) throw S::结构未定;
-                d.角色次序.push_back(stop);
-                for (std::size_t j=0;j<n;++j) if (j!=stop) d.角色次序.push_back(j);
-                d.结果位置=output;
-                d.邻移=step;
-            }
-        }
-    }
-    if (!d.结果位置) throw S::证据冲突;
-}
-}
 
-教学方法定位 从教学建立方法(环境& env,方法& methods,const 新语言分界消息读取接口& port,
-    const 教学概念定位& k,const 新接收认知来源键& key,ID range) {
-    const auto lesson=取源(env.语言服务,port,key);
-    来源范围(env,range,lesson.锚);
-    const auto source=port.读取分界消息正文(k.来源);
-    必须(source.消息 && source.消息->来源.来源序号<lesson.消息.来源.来源序号 &&
-        source.消息->窗口节点==lesson.消息.窗口节点 && source.消息->场景节点==lesson.消息.场景节点 &&
-        source.消息->接纳会话绑定人==lesson.消息.接纳会话绑定人,"lesson order");
-    const auto knowledge=复读(env,k);
-    const auto labels=拆列(knowledge.字.属性.at("书写"));
-    const auto empty=knowledge.量.属性.at("空组");
-    必须(labels.front()==empty && knowledge.量.属性.at("对应")=="逐项取末","domain");
-    const auto& body=lesson.锚.固定UTF8原文;
+抽象教学实证 组织分课推演(新_世界树类& world,const 新语言分界消息读取接口& port,
+    const 教学概念定位& k,const 分课教学材料& base,const 分课教学材料& combined) {
+    auto env=world.获取事实服务引用();
+    const auto a=取源(env.语言服务,port,base.来源);
+    const auto b=取源(env.语言服务,port,combined.来源);
+    来源范围(env,base.范围,a.锚);
+    来源范围(env,combined.范围,b.锚);
+    const auto material=env.语言服务.读取材料范围原文(k.范围,env.特征值服务);
+    if (!material.信息) throw S::来源读取失败;
+    const auto& loc=material.信息->范围.定位;
+    const auto source=取源(env.语言服务,port,{k.来源,loc.起始标量,loc.结束标量,{}});
+    来源范围(env,k.范围,source.锚);
+    const auto before=[](const 新外设消息信息& x,const 新外设消息信息& y) {
+        return x.来源.方向==新外设消息方向::接收 && x.来源.来源序号<y.来源.来源序号 &&
+            x.窗口节点==y.窗口节点 && x.场景节点==y.场景节点 && x.接纳会话绑定人==y.接纳会话绑定人;
+    };
+    if (!before(source.消息,a.消息) || !before(a.消息,b.消息)) throw S::来源不符;
+    const auto defs=复读(env,k);
     教学候选内容 c;
-    std::vector<文组> samples;
-    列 symbols;
-    for (const auto& label:labels) symbols.push_back({label,0,label.size()});
-    信息方法定义 base;
-    base.教学消息=key.接收消息节点;
-    base.教学范围=range;
-    base.概念来源=k.来源;
-    base.语义概念=k.量;
-    base.称谓=knowledge.量.属性.at("取法");
-    base.角色次序={0};
-    auto joint=base;
-    joint.角色次序.clear();
-    joint.语义概念=k.方法;
-    joint.称谓=knowledge.方法.名;
-    joint.表记.assign(k.输入.size(),knowledge.操作.属性.at("表记"));
-    joint.表记.back()=knowledge.输出.属性.at("表记");
-    bool uniform=false;
-    for (const auto& p:分隔({body,0,body.size()},"。")) {
-        const auto [links,x]=提取引文(p);
-        if (links==文组{"在所教顺序内，","中保持结果不变的相邻替换在各处都适用"}) {
-            if (uniform || x.front().内容!=joint.称谓) throw S::结构未定;
-            uniform=true;
-        } else if (links==文组{"例如",""}) {
-            const auto expr=分出记号(x.front(),symbols);
-            if (投影(expr.间隔)!=joint.表记) throw S::结构未定;
-            samples.push_back(投影(expr.角色));
-        } else 取演示(c,p);
-    }
-    if (!uniform || !c.证据.联合示范.empty()) throw S::材料不足;
+    auto& d=c.证据;
+    d.来源=base.来源;
+    d.固定材料=a.锚.固定文本材料;
+    const auto& first=a.锚.固定UTF8原文;
+    for (const auto& p:分隔({first,0,first.size()},"。")) 取演示(c,p);
+    if (!d.联合示范.empty()) throw S::结构未定;
     确认子层(c);
-    base.顺序=投影(c.证据.顺序);
-    base.取末=c.取末投影;
-    base.空标记=empty;
-    必须(base.称谓==c.证据.基层名称.内容 && c.空组结果 && c.空组结果->内容==empty &&
-        base.取末 && base.顺序==文组(labels.begin()+1,labels.end()),"quantity mismatch");
-    学对应(joint,labels,samples);
-    const auto read=port.读取分界消息正文(key.接收消息节点);
-    必须(read.消息 && read.消息->UTF8正文==body,"example message lost");
-    auto publish=[&](const 信息方法定义& d) {
-        const auto r=methods.建立信息方法(d,read.发布前提);
-        必须(methods.读取信息方法(r.头).定义==d,"definition drift");
-        return r.头;
-    };
-    auto forward=joint;
-    // 成文与解释共享模式。序列外的词对表示角色间连接、结果标志与询问标志。
-    forward.角色次序.clear();
-    for (const auto& marker:joint.表记) {
-        auto pos=std::find(knowledge.记号.begin(),knowledge.记号.end(),marker);
-        if (pos==knowledge.记号.end()) throw S::结构未定;
-        forward.角色次序.push_back(static_cast<std::uint64_t>(pos-knowledge.记号.begin()));
+    auto alphabet=投影(d.顺序);
+    if (!c.空组结果 || c.空组结果->内容!=defs.量.属性.at("空组") ||
+        !c.取末投影 || defs.量.属性.at("对应")!="逐项取末" ||
+        d.基层名称.内容!=defs.量.属性.at("取法")) throw S::证据冲突;
+    alphabet.insert(alphabet.begin(),c.空组结果->内容);
+    if (alphabet!=拆列(defs.字.属性.at("书写"))) throw S::次序未定;
+    const auto& second=b.锚.固定UTF8原文;
+    for (const auto& p:分隔({second,0,second.size()},"。")) {
+        const auto n=d.联合示范.size();
+        取演示(c,p);
+        if (d.联合示范.size()!=n+1) throw S::结构未定;
     }
-    forward.角色次序.push_back(knowledge.记号.size()-1);
-    forward.结果位置.reset();
-    forward.邻移.clear();
-    forward.称谓=knowledge.方法.名+"的读法";
-    forward.列方向=1;
-    forward.表记=knowledge.记号;
-    forward.顺序=knowledge.读法;
-    const auto readHead=publish(forward);
-    auto inverse=forward;
-    inverse.称谓=knowledge.方法.名+"的写法";
-    inverse.列方向=-1;
-    inverse.对应方法头=readHead;
-    inverse.顺序.clear();
-    inverse.表记.clear();
-    const auto writeHead=publish(inverse);
-    const auto child=publish(base);
-    joint.对应方法头=child;
-    return {child,publish(joint),readHead,writeHead};
-}
+    抽象角色(c);
+    核示范(c);
+    if (d.上层名称.内容!=defs.操作.名 || d.输入角色对应组.size()!=k.输入.size() ||
+        d.公共组成!=文组{defs.操作.属性.at("表记"),defs.输出.属性.at("表记")}) throw S::证据冲突;
 
-信息方法回执 调用所学方法(环境& env,方法& methods,const 新语言分界消息读取接口& port,
-    const 新_自然语言世界树类& language,教学方法定位 learned,const 新接收认知来源键& key,ID range) {
-    const auto input=取源(env.语言服务,port,key);
-    const auto scene=来源范围(env,range,input.锚).定位.所属语言场景;
-    const auto base=methods.读取信息方法(learned.基层).定义;
-    const auto upper=methods.读取信息方法(learned.联合).定义;
-    必须(upper.对应方法头==learned.基层,"wrong dependency");
-    const auto source=port.读取分界消息正文(base.教学消息);
-    if (!source.消息 || source.消息->窗口节点!=input.消息.窗口节点 ||
-        source.消息->场景节点!=input.消息.场景节点 ||
-        source.消息->接纳会话绑定人!=input.消息.接纳会话绑定人 ||
-        source.消息->来源.来源序号>=input.消息.来源.来源序号) throw S::来源不符;
-    const auto& s=input.锚.固定UTF8原文;
-    const auto forward=methods.读取信息方法(learned.读).定义;
-    const auto inverse=methods.读取信息方法(learned.写).定义;
-    必须(forward.语义概念==upper.语义概念 && inverse.对应方法头==learned.读 &&
-        forward.教学消息==upper.教学消息 && forward.概念来源==upper.概念来源,
-        "different correspondence");
-    const auto phrase=读义(env,upper.语义概念);
-    const auto end=phrase.属性.at("表记");
-    auto translate=[&](ID head,const 文& text) {
-        auto r=methods.求解信息方法(head,{text});
-        if (!r) throw S::结构未定;
-        return r->结果;
+    const auto ready=world.准备抽象世界();
+    if (!ready.世界树根场景) throw ready.状态==新世界初始化状态::资源失败 ? S::资源失败 : S::来源读取失败;
+    auto root=*ready.世界树根场景;
+    新_场景类 view(root,env.存在服务,env.状态服务,env.动态服务);
+    auto child=[&](ID parent) {
+        const auto r=view.建立场景(parent);
+        if (r.状态!=新场景操作状态::已完成 || !r.场景节点)
+            throw r.状态==新场景操作状态::资源失败 ? S::资源失败 : S::来源读取失败;
+        return *r.场景节点;
     };
-    文 formula,question,full,sentence;
-    ID head{};
-    文组 args;
-    if (s.ends_with(end) && s.starts_with("「")) {
-        const auto q=提取引文({s.substr(0,s.size()-end.size()),0,s.size()-end.size()});
-        if (q.材料.size()!=2 || q.材料.front().内容!=base.称谓 || q.连接!=文组{"","用于",""})
-            throw S::结构未定;
-        const auto group=取组(q.材料.back());
-        核成员({group});
-        args=投影(group);
-        head=learned.基层;
-    } else {
-        const auto direct=methods.求解信息方法(learned.读,{s});
-        const auto reverse=methods.求解信息方法(learned.写,{s});
-        if (direct.has_value()==reverse.has_value()) throw S::结构未定;
-        formula=direct ? s : reverse->结果;
-        question=direct ? direct->结果 : s;
-        if (!formula.ends_with(end) || translate(learned.写,question)!=formula ||
-            translate(learned.读,formula)!=question) throw S::结构未定;
-        列 alphabet;
-        for (const auto& x:base.顺序) alphabet.push_back({x,0,x.size()});
-        if (base.空标记) alphabet.push_back({*base.空标记,0,base.空标记->size()});
-        const auto len=formula.size()-end.size();
-        const auto expr=分出记号({formula.substr(0,len),0,len},alphabet);
-        if (expr.角色.size()!=upper.表记.size() ||
-            !std::equal(expr.间隔.begin(),expr.间隔.end(),upper.表记.begin(),
-                [](const auto& x,const auto& word){return x.内容==word;})) throw S::结构未定;
-        head=learned.联合;
-        args=投影(expr.角色);
+    抽象教学实证 out{k,base,combined};
+    out.加工场景=child(root);
+    // 位置来自两课的原始出现。相同词面跨示范不能复用单位身份。
+    std::set<ID> all;
+    for (const auto& row:d.联合示范) {
+        const auto branch=child(out.加工场景);
+        auto& sample=out.示例.emplace_back();
+        for (const auto& items:row.组) {
+            auto& g=sample.emplace_back();
+            g.场景=child(branch);
+            for (const auto& x:items) {
+                if (second.substr(x.起字节,x.止字节-x.起字节)!=x.内容) throw S::来源不符;
+                const auto unit=view.建立区间成员存在(g.场景,{});
+                if (unit.状态!=新场景操作状态::已完成 || !unit.存在节点)
+                    throw unit.状态==新场景操作状态::资源失败 ? S::资源失败 : S::来源读取失败;
+                if (!all.insert(*unit.存在节点).second) throw S::同一成员重复;
+                g.单位出现.push_back(*unit.存在节点);
+            }
+            const auto read=view.读取指定场景范围保护(g.场景);
+            const auto& r=read.范围;
+            if (read.完整保护.empty() || r.状态!=新场景范围成员读取状态::已完成 ||
+                r.根场景节点!=root || r.直接父场景节点!=branch || r.起始场景节点!=g.场景 ||
+                r.场景成员组.size()!=1 || !std::is_permutation(g.单位出现.begin(),g.单位出现.end(),
+                    r.范围成员存在组.begin(),r.范围成员存在组.end())) throw S::来源读取失败;
+        }
     }
-    const auto solution=methods.求解信息方法(head,args);
-    if (!solution) throw S::超出所教范围;
-    const auto& answer=solution->结果;
-    if (head==learned.联合) {
-        full=formula.substr(0,formula.size()-end.size())+upper.表记.back()+answer;
-        sentence=translate(learned.读,full);
-        必须(translate(learned.写,sentence)==full,"round trip mismatch");
+    // 在同一次完整范围中核分支隔离。教学顺序决定成员的出现次序，场景只核实际所属。
+    const auto protection=view.读取指定场景范围保护(out.加工场景);
+    const auto& r=protection.范围;
+    if (protection.完整保护.empty() || r.状态!=新场景范围成员读取状态::已完成 ||
+        r.根场景节点!=root || r.直接父场景节点!=root || r.起始场景节点!=out.加工场景 ||
+        !std::is_permutation(all.begin(),all.end(),r.范围成员存在组.begin(),r.范围成员存在组.end()))
+        throw S::来源读取失败;
+    for (const auto& row:out.示例) for (const auto& group:row) {
+        const auto it=std::ranges::find(r.场景成员组,group.场景,&新场景范围成员项::场景节点);
+        if (it==r.场景成员组.end() || !std::ranges::is_permutation(it->直接成员存在组,group.单位出现))
+            throw S::来源不符;
     }
-    const auto origin=language.读取接收来源场景(key.接收消息节点);
-    auto root=language.获取根节点();
-    必须(root && origin.信息 && origin.信息->场景节点==scene &&
-        origin.信息->父场景节点==*root,"question owner");
-    // 仅绑定已存在的语言场景根，不初始化新树，不把材料写入普通世界。
-    新_场景类 scenes(*root,env.存在服务,env.状态服务,env.动态服务);
-    const auto clock=UTC时钟适配器{}.读取当前UTC时间证据_v1({});
-    必须(clock.成功(),"time");
-    const auto ft=取类型(env);
-    const auto value=env.特征值服务.保存或取得特征值(材料物理类型::UTF8字符串,新特征值材料{answer});
-    必须(有效(value),"answer material");
-    const auto rec=scenes.添加场景特征(scene,ft,新特征准确值{value},
-        {新状态时间语义::实例绝对UTC,clock.证据->UTC纳秒});
-    if (rec.状态!=新场景操作状态::已完成 || !rec.存在结果 || !rec.存在结果->特征节点)
-        throw std::runtime_error("scene result "+std::to_string(unsigned(rec.状态)));
-    const auto f=*rec.存在结果->特征节点;
-    const auto read=env.特征服务.获取特征(f);
-    必须(read && read->当前值==新特征准确值{value},"read answer feature");
-    const auto v=env.特征值服务.获取特征值(std::get<ID>(*read->当前值));
-    必须(v && std::get<文>(v->材料)==answer,"read answer material");
-    return {head,key.接收消息节点,scene,f,formula,question,full,sentence,answer};
+    out.归纳=std::move(d);
+    out.组次序=std::move(c.组次序);
+    return out;
 }
 }

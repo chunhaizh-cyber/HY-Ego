@@ -18,7 +18,7 @@ namespace {
 // 使场景与存在的父链过滤器不会把挂接边误读为组成或层级关系。
 constexpr std::int64_t 世界类型登记关系角色 = 9101;
 constexpr std::int64_t 世界根挂接关系角色 = 9102;
-constexpr std::size_t 世界类型数 = 5;
+constexpr std::size_t 世界类型数 = static_cast<std::size_t>(世界类型登记键::抽象);
 std::mutex 全局根互斥;
 // 私有结构节点：只作字段键或类型值使用，不承载事实。
 稳定编码 全局根类型字段{};

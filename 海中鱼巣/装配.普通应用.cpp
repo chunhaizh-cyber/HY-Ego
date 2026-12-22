@@ -10575,7 +10575,6 @@ bool 验证教学归纳(bool 正式调用) {
         "「加」把「甲、丙」和「乙、丁」合成「甲、丙、乙、丁」，再用「数数」得到「4」，写作「2＋2＝4」。";
     if (正式调用) try {
         auto& env=app->世界事实;
-        auto& methods=app->方法服务;
         auto concepts=[&](const std::string& text) {
             const auto k=receive(text);
             auto c=形成教学概念(env,ext,k,当前范围);
@@ -10590,26 +10589,6 @@ bool 验证教学归纳(bool 正式调用) {
             std::fflush(stdout);
             return c;
         };
-        auto teach=[&](const 教学概念定位& c,const std::string& text) {
-            const auto k=receive(text);
-            auto h=从教学建立方法(env,methods,ext,c,k,当前范围);
-            std::set<稳定编码> ids;
-            for (auto id:{h.基层,h.联合,h.读,h.写}) {
-                const auto m=methods.读取信息方法(id);
-                if (!ids.insert(id).second || m.定义.概念来源!=c.来源 || m.定义.教学消息!=k.接收消息节点 ||
-                    m.定义.教学范围!=当前范围 || !有效(m.条件) || !有效(m.结果))
-                    throw std::logic_error("definition");
-                std::printf("METHOD %s H=%llu C=%llu R=%llu concept=%llu examples=%llu\n",
-                    m.定义.称谓.c_str(),id.值,m.条件.值,m.结果.值,m.定义.语义概念.值,k.接收消息节点.值);
-            }
-            const auto m=methods.读取信息方法(h.联合).定义;
-            if (m.语义概念!=c.方法 || m.对应方法头!=h.基层 ||
-                methods.读取信息方法(h.写).定义.对应方法头!=h.读) throw std::logic_error("dependency");
-            std::printf("INFER movement=%lld,%lld boundary=%llu projection=%llu\n",
-                m.邻移.at(0),m.邻移.at(1),m.角色次序.front(),m.结果位置.value());
-            std::fflush(stdout);
-            return h;
-        };
         const auto c=concepts(
             "「数字」是书写符号，包括「0、1、2、3、4、5、6、7、8、9」，依次读作「零、一、二、三、四、五、六、七、八、九」。"
             "「数量」用「数字」表示，空组记为「0」，其余依次与成员一一对应，取末项，用这种办法叫「数数」。"
@@ -10618,71 +10597,38 @@ bool 验证教学归纳(bool 正式调用) {
             "「加数」是「加」的第「二」个输入，类型为「数量」。"
             "「和」是「加」的输出，类型为「数量」，前面写「＝」，读作「等于」。"
             "「加法」是「加」的方法，输入依次为「被加数、加数」，求「和」，问号「？」读作「等于多少？」，反过来可以写回。");
-        const auto learned=teach(c,
-            "依次使用「1、2、3、4、5、6、7、8、9」。"
-            "「数数」遇到空组时得到「0」。"
-            "「数数」把「梨甲」逐一配成「1」，得到「1」。"
-            "「数数」把「笔甲、笔乙」逐一配成「1、2」，得到「2」。"
-            "在所教顺序内，「加法」中保持结果不变的相邻替换在各处都适用。"
-            "例如「1＋0＝1」。例如「2＋0＝2」。例如「1＋1＝2」。"
-            "例如「2＋1＝3」。例如「1＋2＝3」。例如「2＋2＝4」。");
-        if (seq!=2 || methods.求解信息方法(learned.读,{"3＋？"}) ||
-            methods.求解信息方法(learned.写,{"三加等于七"}) ||
-            methods.求解信息方法(learned.读,{"3＋4"}).value().结果!="三加四" ||
-            methods.求解信息方法(learned.写,{"三加四"}).value().结果!="3＋4") return false;
-        std::vector<信息方法回执> history;
-        auto ask=[&](教学方法定位 learnedIds,const std::string& text,const std::string& expected,
-            const std::string& sentence,const std::string& question) {
-            const auto k=receive(text);
-            const auto r=调用所学方法(env,methods,ext,app->自然语言世界树,learnedIds,k,当前范围);
-            std::printf("SOLVE H=%llu source=%llu scene=%llu F=%llu result=%s %s %s %s %s\n",
-                r.方法.值,r.题源.值,r.场景.值,r.结果特征.值,r.结果.c_str(),r.题式.c_str(),r.问文.c_str(),
-                r.全式.c_str(),r.读文.c_str());
-            std::fflush(stdout);
-            if (r.方法!=(sentence.empty() ? learnedIds.基层 : learnedIds.联合) ||
-                r.结果!=expected || r.题源!=k.接收消息节点 || r.读文!=sentence || r.问文!=question)
-                throw std::logic_error("unexpected reading");
-            if (!sentence.empty() && methods.求解信息方法(learnedIds.写,{sentence}).value().结果!=r.全式)
-                throw std::logic_error("independent write");
-            history.push_back(r);
-        };
-        ask(learned,"「数数」用于「苹果、梨、桃、枣」？","4","","");
-        ask(learned,"3＋4？","7","三加四等于七","三加四等于多少？");
-        ask(learned,"二加六等于多少？","8","二加六等于八","二加六等于多少？");
-        ask(learned,"4＋4？","8","四加四等于八","四加四等于多少？");
-        ask(learned,"0＋9？","9","零加九等于九","零加九等于多少？");
-        const auto outside=receive("9＋2？");
-        try {
-            (void)调用所学方法(env,methods,ext,app->自然语言世界树,learned,outside,当前范围);
-            return false;
-        } catch (S reason) {if (reason!=S::超出所教范围) return false;}
-        const auto control=concepts(
-            "「签字」是书写符号，包括「天、地、玄、黄、宇、宙」，依次读作「甲、乙、丙、丁、戊、己」。"
-            "「签位」用「签字」表示，空组记为「天」，其余依次与成员一一对应，取末项，用这种办法叫「排签」。"
-            "「移签」作用于「签位」，表示「沿相同方向配对」，写作「同」，读作「配」。"
-            "「始签」是「移签」的第「一」个输入，类型为「签位」。"
-            "「随签」是「移签」的第「二」个输入，类型为「签位」。"
-            "「落签」是「移签」的输出，类型为「签位」，前面写「成」，读作「得」。"
-            "「配签」是「移签」的方法，输入依次为「始签、随签」，求「落签」，问号「？」读作「得何签？」，反过来可以写回。");
-        auto other=teach(control,
-            "依次使用「地、玄、黄、宇、宙」。"
-            "「排签」遇到空组时得到「天」。"
-            "「排签」把「梨甲」逐一配成「地」，得到「地」。"
-            "「排签」把「笔甲、笔乙」逐一配成「地、玄」，得到「玄」。"
-            "在所教顺序内，「配签」中保持结果不变的相邻替换在各处都适用。"
-            "例如「地同天成地」。例如「玄同天成玄」。例如「玄同地成地」。"
-            "例如「黄同地成玄」。例如「宇同玄成玄」。");
-        if (methods.读取信息方法(learned.联合).定义.邻移==methods.读取信息方法(other.联合).定义.邻移) return false;
-        ask(other,"宙同玄？","黄","己配丙得丁","己配丙得何签？");
-        for (const auto& r:history) {
-            const auto source=app->自然语言世界树.读取接收来源场景(r.题源);
-            if (!source.信息 || source.信息->场景节点!=r.场景) return false;
-            auto f=env.特征服务.获取特征(r.结果特征);
-            if (!f || !f->当前值) return false;
-            auto v=env.特征值服务.获取特征值(std::get<稳定编码>(*f->当前值));
-            if (!v || std::get<std::string>(v->材料)!=r.结果) return false;
-        }
-        std::puts("PASS concepts before examples before problems; learned correspondence, read/write, control, independent results");
+        const auto split=demos.find("「加」");
+        const auto base=receive("依次使用「1、2、3、4、5、6、7、8、9」。"+demos.substr(0,split));
+        const 分课教学材料 a{base,当前范围};
+        const auto combine=receive(demos.substr(split));
+        const 分课教学材料 b{combine,当前范围};
+        const auto reality=app->世界树.获取世界树根场景();
+        const auto result=组织分课推演(app->世界树,ext,c,a,b);
+        const auto again=app->世界树.准备抽象世界();
+        auto root=again.世界树根场景.value();
+        if (again.状态!=新世界初始化状态::无变化 || root==reality ||
+            env.场景服务.是场景节点(result.加工场景) || result.示例.size()!=4 ||
+            result.归纳.基层示范.size()!=3 || result.组次序!=std::vector<std::size_t>{0,1} ||
+            result.归纳.输入角色对应组!=result.组次序) throw std::logic_error("scope or mapping");
+        新_场景类 v(root,env.存在服务,env.状态服务,env.动态服务);
+        using G=新场景操作状态;
+        const auto tmp=v.建立场景(root).场景节点.value();
+        const auto unit=v.建立区间成员存在(tmp,{}).存在节点.value();
+        if (v.删除空场景(tmp)!=G::场景非空 || v.删除成员存在(tmp,unit)!=G::已完成 ||
+            v.删除空场景(tmp)!=G::已完成 || v.是场景节点(tmp)) throw std::logic_error("discard");
+        const auto read=v.读取指定场景范围保护(result.加工场景);
+        std::set<稳定编码> seen;
+        for (const auto& row:result.示例) for (const auto& group:row)
+            for (auto id:group.单位出现)
+                if (v.查询所属场景(id)!=group.场景 || !seen.insert(id).second) throw std::logic_error("occurrence");
+        if (read.完整保护.empty() || read.范围.状态!=新场景范围成员读取状态::已完成 ||
+            read.范围.直接父场景节点!=root || !std::is_permutation(seen.begin(),seen.end(),
+                read.范围.范围成员存在组.begin(),read.范围.范围成员存在组.end()) ||
+            seen.size()!=12 || app->世界树.获取世界树根场景()!=reality) throw std::logic_error("retained");
+        try { (void)组织分课推演(app->世界树,ext,c,b,a); return false; }
+        catch(S e) { if (e!=S::来源不符) throw; }
+        std::printf("PASS abstract lesson root=%llu scene=%llu base=%llu composite=%llu unique=%zu reversed-rejected discard=%llu retained\n",
+            root.值,result.加工场景.值,a.范围.值,b.范围.值,seen.size(),tmp.值);
         return true;
     } catch(const std::exception& e) {std::printf("ERROR %s\n",e.what());return false;}
     catch(S e) {std::printf("ERROR teaching status=%u\n",unsigned(e));return false;}
