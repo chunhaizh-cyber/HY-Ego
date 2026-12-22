@@ -546,7 +546,7 @@ struct 普通应用上下文 final {
 
     // 第一权限人是世界树根场景中的实际存在。以下可选身份只用于在一次
     // 装配失败后从已完成步骤继续，不构成第二份事实来源。
-    std::map<std::wstring, std::string> 数学教材;
+    std::map<std::wstring, std::filesystem::path> 数学教材;
     std::optional<稳定编码> 中文语言节点;
     std::optional<稳定编码> 英文语言节点;
     std::optional<稳定编码> 登录名词条;
@@ -5185,18 +5185,13 @@ std::string 读取初始化标准文本(const wchar_t* 固定文件名) {
 }
 
 // 教材仅随装配取得原文。正式学习仍须取得实际教学来源，不能把文件冒充为交互消息。
-std::map<std::wstring, std::string> 读取数学教材() {
-    std::map<std::wstring, std::string> 教材;
+std::map<std::wstring, std::filesystem::path> 列出数学教材() {
+    std::map<std::wstring, std::filesystem::path> 教材;
     for (const auto& 项 : std::filesystem::directory_iterator(读取普通应用程序目录() / L"初始化材料")) {
         const auto 名 = 项.path().filename().wstring();
         if (!名.starts_with(L"数学教材_") || !名.ends_with(L".txt") ||
             !std::filesystem::is_regular_file(项.symlink_status())) continue;
-        auto 文本 = 读取初始化标准文本(名.c_str());
-        if (文本.starts_with("\xEF\xBB\xBF")) 文本.erase(0, 3);
-        if (!新_语言类::严格UTF8字节串有效(文本) || 文本.find('\0') != std::string::npos ||
-            文本.find_first_not_of(" \t\r\n") == std::string::npos)
-            throw std::runtime_error("数学教材为空或不是有效 UTF-8 文本");
-        教材.emplace(名, std::move(文本));
+        教材.emplace(名, 项.path());
     }
     return 教材;
 }
@@ -9051,6 +9046,131 @@ std::optional<稳定编码> 读取任务外设窗口(普通应用上下文& 当�
     return 结果;
 }
 
+// 由原接收认知推进点串行调用。这里只保存阅读进度，正文与文件身份归外设。
+struct 原文阅读进度 final {
+    普通应用上下文& app;
+    稳定编码 self,real;
+    std::vector<std::filesystem::path> paths;
+    std::size_t next{};
+    struct 进度 {
+        教学概念定位 定义;
+        分课教学材料 基层;
+        新学习记录标识 等待;
+        稳定编码 原消息,学成方法;
+    };
+    进度 文件;
+    std::map<稳定编码,进度> 会话;
+    std::set<稳定编码> 已处理;
+    bool 暂停=false;
+    std::optional<新外设消息信息> 在读;
+    static void 记录(const std::wstring& text) {
+        (void)记录运行日志(L"原文阅读",L"来源与采用",text);
+    }
+    bool 已学成(进度& x) {
+        if(!x.等待.号)return true;
+        const auto rec=app.学习治理.读取(x.等待);
+        if(!rec.记录)return false;
+        for(const auto& entry:rec.记录->来源组) {
+            if(!entry.任务.值)continue;
+            auto result=app.问题学习.读取教学回执(entry.任务);
+            if(!result||result->原消息!=x.原消息)continue;
+            const auto graph=app.方法服务.读取方法执行结构闭包({result->正式方法});
+            if(result->任务!=entry.任务||result->需求!=entry.需求||!result->工作号||
+                !新_方法类::组合调用结构闭合(graph)||graph.完整保护组.empty())return false;
+            const auto m=app.方法服务.获取方法(result->正式方法);
+            if(!m||!m->方法头节点.值||m->组合步骤组.empty())return false;
+            const auto raw=app.外设世界树.读取分界消息正文(x.原消息);
+            if(!raw.消息)throw std::logic_error("reading source lost");
+            x.学成方法=result->正式方法;
+            x.等待={};
+            std::wostringstream t;
+            t<<L"学成 原文="<<x.原消息.值<<L" L="<<entry.需求.值<<L" TL="<<entry.任务.值
+             <<L" M="<<m->节点.值<<L" head="<<m->方法头节点.值<<L" steps="<<m->组合步骤组.size();
+            记录(t.str());
+            return true;
+        }
+        return false;
+    }
+    std::optional<新外设消息信息> 下一份() {
+        if(暂停)return {};
+        try {
+            if(!已学成(文件))return {};
+            if(next==paths.size())return {};
+            if(!在读)在读=app.外设世界树.调用读取文件(app.方法服务,self,real,paths.at(next),next+1);
+            return 在读;
+        } catch(const std::exception& e){
+            暂停=true;
+            std::wostringstream t;t<<L"文件读取失败 "<<e.what();记录(t.str());
+            return {};
+        }
+    }
+    bool 理解(const 新外设消息信息& m,const 新接收认知来源键& k,稳定编码 pre) {
+        if(已处理.contains(m.消息节点))return true;
+        const bool file=m.来源.方向==新外设消息方向::文件读取;
+        auto& env=app.世界事实;
+        auto& port=app.外设世界树;
+        auto& x=file?文件:会话[m.窗口节点];
+        using A=教学文本作用;
+        try {
+            const 教学概念定位* defs=nullptr;
+            if(x.定义.来源.值)defs=&x.定义;
+            else if(文件.定义.来源.值)defs=&文件.定义;
+            const auto kind=识别教学文本(env,m.UTF8正文,defs);
+            if(!file&&kind==A::其它)return false;
+            const auto range=app.自然语言世界树.建立或取得接收原文范围(env.语言服务,k,pre,*app.中文语言节点);
+            if(!range.信息)throw std::runtime_error("source range");
+            const auto R=range.信息->节点;
+            const auto read=env.语言服务.读取材料范围原文(R,env.特征值服务);
+            if(!read.信息||read.信息->范围.定位.前置来源节点!=pre||read.信息->范围UTF8原文!=m.UTF8正文||
+                read.信息->固定正文材料!=m.正文材料节点)throw std::runtime_error("range changed");
+            std::wostringstream t;
+            t<<L"原文="<<m.消息节点.值<<L" W="<<m.窗口节点.值<<L" range="<<R.值;
+            if(file)t<<L" file="<<m.文件交互者.值<<L" action="<<m.读取动作.值<<L" "<<paths.at(next).filename().wstring();
+            记录(t.str());
+            const 分课教学材料 current{k,R};
+            if(!已学成(x))throw 教学核验状态::材料不足;
+            if(kind==A::定义) {
+                x.定义=形成教学概念(env,port,k,R);
+                x.基层={};x.学成方法={};
+                记录(L"概念来源="+std::to_wstring(x.定义.来源.值)+L" 方法概念="+std::to_wstring(x.定义.方法.值));
+            } else if(kind==A::演示||kind==A::组合演示) {
+                const bool composite=kind==A::组合演示;
+                if(!x.定义.来源.值||(composite&&!x.学成方法.值))throw 教学核验状态::材料不足;
+                const auto r=app.问题学习.提交教学来源(app.世界树,port,x.定义,composite?x.基层:current,
+                    app.学习治理,self,composite?&current:nullptr);
+                if(!r.记录.号)throw std::runtime_error("teaching registration "+std::to_string(unsigned(r.状态)));
+                if(!composite)x.基层=current;
+                x.等待=r.记录;x.原消息=m.消息节点;
+                记录(L"学习记录="+std::to_wstring(r.记录.号));
+            } else if(!file&&kind==A::明确求解) {
+                const auto src=port.查找对话框场景(m.来源.公开宿主会话,m.来源.对话框标识);
+                if(!src.定位||src.定位->窗口节点!=m.窗口节点||src.定位->场景节点!=m.场景节点)
+                    throw 教学核验状态::来源不符;
+                const auto o=app.问题学习.承接服务求解(app.世界树,port,app.自我线程,app.任务服务,current,app.动作投影);
+                if(o.题源!=m.消息节点||!o.执行.值||o.结果.empty()||
+                    app.需求服务.复核当前满足(o.需求).状态!=新需求当前满足状态::已满足)
+                    throw std::logic_error("solution not delivered");
+                const auto sent=port.提交输出({*src.定位,o.结果});
+                std::wostringstream proof;
+                proof<<L"题源="<<o.题源.值<<L" D="<<o.需求.值<<L" T="<<o.任务.值<<L" X="<<o.执行.值<<L" M="<<o.方法.值
+                     <<L" calls="<<o.调用.size()<<L" F="<<o.交付特征.值<<L" W="<<m.窗口节点.值<<L" output="
+                     <<(sent.消息 ? sent.消息->消息节点.值 : 0)<<L" status="<<unsigned(sent.状态);
+                记录(proof.str());
+                if(!sent.消息)throw std::runtime_error("solution output");
+            } else throw 教学核验状态::结构未定;
+            if(file){++next;在读.reset();}
+        } catch(教学核验状态 s) {
+            if(file)暂停=true;
+            记录(L"原文待完善 状态="+std::to_wstring(unsigned(s)));
+        } catch(const std::exception& e) {
+            if(file)暂停=true;
+            std::wostringstream text;text<<L"阅读处理失败 "<<e.what();记录(text.str());
+        }
+        已处理.insert(m.消息节点);
+        return true;
+    }
+};
+
 } // namespace 普通应用装配内部
 
 namespace {
@@ -9184,7 +9304,7 @@ bool 普通应用治理操作结果::成功() const noexcept {
     try {
         if (!上下文) {
             auto 新上下文 = std::make_unique<普通应用上下文>(配置);
-            新上下文->数学教材 = 读取数学教材();
+            新上下文->数学教材 = 列出数学教材();
             上下文 = std::move(新上下文);
         } else if (上下文->配置 != 配置) {
             return {};
@@ -9275,7 +9395,7 @@ bool 普通应用治理操作结果::成功() const noexcept {
     }
 }
 
-普通应用治理操作结果 启动普通应用治理线程() noexcept {
+普通应用治理操作结果 启动普通应用治理线程(bool 阅读材料) noexcept {
     using namespace 普通应用装配内部;
     std::lock_guard 启停守卫(治理启停锁);
     auto* const 当前 = 读取治理启停上下文(true);
@@ -9291,6 +9411,12 @@ bool 普通应用治理操作结果::成功() const noexcept {
                     != 新学习治理状态::已更新) {
                 结果.状态 = 普通应用治理操作状态::内部不一致;
                 return 结果;
+            }
+            if(阅读材料 && 当前->中文语言节点 && 原->自我->自我所在场景) {
+                auto progress=std::make_shared<原文阅读进度>(*当前,*原->自我->自我存在,*原->自我->自我所在场景);
+                for(const auto& [name,path]:当前->数学教材)progress->paths.push_back(path);
+                当前->接收认知.装配原文阅读([progress]{return progress->下一份();},
+                    [progress](const auto& m,const auto& k,auto pre){return progress->理解(m,k,pre);});
             }
             if (!当前->自我线程.绑定独立学习交接(当前->学习治理)) {
                 当前->学习治理.停止接单();
@@ -10585,19 +10711,20 @@ bool 验证教学归纳(bool 正式调用) {
     };
     if(!app->数学教材.contains(L"数学教材_002_计数.txt") ||
        !app->数学教材.contains(L"数学教材_003_合并与加法.txt")) return false;
-    // 同一课的物理换行只用于排版。三份正文各自保留一条来源，不混入求解题。
-    auto 课文=[&](const wchar_t* 名) {
-        auto text=app->数学教材.at(名);
-        std::erase(text,'\r');
-        std::erase(text,'\n');
-        return text;
-    };
-    const auto countText=课文(L"数学教材_002_计数.txt");
-    const auto combineText=课文(L"数学教材_003_合并与加法.txt");
     if (正式调用) try {
         auto& env=app->世界事实;
-        auto concepts=[&](const std::string& text) {
-            const auto k=receive(text);
+        auto 读件=[&](const wchar_t* name) {
+            const auto m=ext.调用读取文件(app->方法服务,装配.自我->自我存在.value(),装配.自我->自我所在场景.value(),
+                app->数学教材.at(name),++seq);
+            std::uint64_t n=0;
+            for(unsigned char ch:m.UTF8正文)if((ch&0xc0)!=0x80)++n;
+            新接收认知来源键 key{m.消息节点,0,n,{}};
+            const auto pre=lang.建立或取得前置来源({key},ext);
+            当前范围=app->自然语言世界树.建立或取得接收原文范围(lang,key,pre.信息.value().节点,
+                *app->中文语言节点).信息.value().节点;
+            return key;
+        };
+        auto concepts=[&](const 新接收认知来源键& k) {
             auto c=形成教学概念(env,ext,k,当前范围);
             for (auto id:{c.符号,c.量,c.操作,c.输入.at(0),c.输入.at(1),c.输出,c.方法}) {
                 auto ec=env.存在概念服务.获取存在概念(id).value();
@@ -10610,8 +10737,8 @@ bool 验证教学归纳(bool 正式调用) {
             std::fflush(stdout);
             return c;
         };
-        const auto c=concepts(课文(L"数学教材_001_数字数量与加法概念.txt"));
-        const auto base=receive(countText);
+        const auto c=concepts(读件(L"数学教材_001_数字数量与加法概念.txt"));
+        const auto base=读件(L"数学教材_002_计数.txt");
         const 分课教学材料 a{base,当前范围};
         if(!装配.自我||!装配.自我->自我存在||!启动普通应用治理线程().成功())return false;
         auto teach=[&](const 分课教学材料* other) {
@@ -10679,7 +10806,7 @@ bool 验证教学归纳(bool 正式调用) {
         };
         const auto firstReceipt=teach(nullptr);
         const auto& lower=firstReceipt->归纳;
-        const auto combine=receive(combineText);
+        const auto combine=读件(L"数学教材_003_合并与加法.txt");
         const 分课教学材料 b{combine,当前范围};
         const auto secondReceipt=teach(&b);
         const auto& learned=secondReceipt->归纳;
@@ -10730,6 +10857,14 @@ bool 验证教学归纳(bool 正式调用) {
     } catch(const std::exception& e) {std::printf("ERROR %s\n",e.what());return false;}
     catch(S e) {std::printf("ERROR teaching status=%u\n",unsigned(e));return false;}
     // 原归纳边界用例另给含 10 的标号序列，示范仍取自同一批教材。
+    auto 课文=[&](const wchar_t* 名) {
+        auto text=读取初始化标准文本(名);
+        std::erase(text,'\r');
+        std::erase(text,'\n');
+        return text;
+    };
+    const auto countText=课文(L"数学教材_002_计数.txt");
+    const auto combineText=课文(L"数学教材_003_合并与加法.txt");
     const auto end=countText.find("。");
     if(end==std::string::npos)return false;
     const std::string order="依次使用「1、2、3、4、5、6、7、8、9、10」。";

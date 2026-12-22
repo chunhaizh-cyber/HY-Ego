@@ -60,6 +60,8 @@ struct 教学概念定位 final {
     std::vector<稳定编码> 输入;
     friend bool operator==(const 教学概念定位&,const 教学概念定位&)=default;
 };
+enum class 教学文本作用 { 其它, 定义, 演示, 组合演示, 明确求解 };
+教学文本作用 识别教学文本(新世界事实服务引用&,const std::string&,const 教学概念定位*);
 教学概念定位 形成教学概念(新世界事实服务引用&,const 新语言分界消息读取接口&,
     const 新接收认知来源键&,稳定编码);
 class 新_世界树类;

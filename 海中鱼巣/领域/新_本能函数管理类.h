@@ -15,6 +15,7 @@
 
 namespace 海中鱼巣 {
 struct 新任务治理本能执行请求;
+inline constexpr std::string_view 新本能函数登记名_读取文件="builtin.file.read.v1";
 inline constexpr std::string_view 新本能函数登记名_按归类材料挂接词条 = "builtin.word.classification.apply.v1";
 inline constexpr std::string_view 新本能函数登记名_语言片段分词 = "builtin.language.segment.v1";
 inline constexpr std::string_view 新本能函数登记名_未登记片段建立或取得词条 = "builtin.language.word.admit.v1";

@@ -1,4 +1,12 @@
 #include "新_外设世界树类.h"
+#include "../领域/新_本能函数管理类.h"
+#include "../领域/新_方法类.h"
+#include "../领域/新_方法参数场景.h"
+#include <fstream>
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <Windows.h>
 #include "../核心/容错检查.h"
 #include "../领域/世界挂接.全局根.h"
 #include "../领域/数据服务.外设词典记录类.h"
@@ -20,6 +28,7 @@
 namespace 海中鱼巣 {
 namespace {
 稳定编码 外设根{};
+std::set<稳定编码> 文件场景组;
 std::array<稳定编码, 6> 类型{};
 std::array<稳定编码, 2> 消息类型{};
 稳定编码 输出队列类型{};
@@ -524,7 +533,7 @@ std::optional<稳定编码> 新_外设世界树类::获取接收消息特征类�
 }
 
 struct 新_外设世界树类::场景来源身份 final {
-    enum class 类别 { 非本树, 网页, 词典, 正在装配 } 种类 = 类别::非本树;
+    enum class 类别 { 非本树, 网页, 词典, 文件, 正在装配 } 种类 = 类别::非本树;
     std::optional<新场景信息> 场景;
     std::optional<稳定编码> 批次F, 接收F;
 };
@@ -557,7 +566,8 @@ struct 新_外设世界树类::场景来源身份 final {
         }
         if (refresh) continue;
         if (webpage && out.批次F) throw std::runtime_error("peripheral dictionary and web identities overlap");
-        if (webpage) out.种类 = 场景来源身份::类别::网页;
+        if (文件场景组.contains(C)) out.种类=场景来源身份::类别::文件;
+        else if (webpage) out.种类 = 场景来源身份::类别::网页;
         else if (out.批次F) out.种类 = 场景来源身份::类别::词典;
         else if (std::any_of(待完成词典场景.begin(), 待完成词典场景.end(),
             [&](const auto& item) { return item.second == C; })) out.种类 = 场景来源身份::类别::正在装配;
@@ -2395,6 +2405,164 @@ std::optional<统一关系参数值> 投影外设消息关系字段(const 新外
     }
 }
 
+namespace {
+struct 文件调用现场 {
+    新_外设世界树类& 外设;
+    const 方法参数场景* 参数;
+    const std::filesystem::path& 路径;
+    稳定编码 自我,现实,类型,调用;
+    std::uint64_t 顺序;
+    新外设消息信息 消息{};
+    std::exception_ptr 故障{};
+};
+thread_local 文件调用现场* 当次读件=nullptr;
+}
+
+新本能函数本次条件结果对 新_本能函数集::读取文件(const 方法参数场景& s) noexcept {
+    新本能函数本次条件结果对 r;
+    auto& res=r.结果;
+    auto* c=当次读件;
+    if(!c||c->参数!=&s||s.用途()!=新方法参数场景用途::执行||s.全部角色绑定().size()!=1
+        ||s.查询参数(1)->信息节点!=c->自我)return r;
+    try {
+        auto& port=c->外设;
+        auto& env=port.服务_;
+        r.条件.执行分支节点=s.执行分支节点();
+        auto& role=r.条件.参数角色组.emplace_back();
+        role.有序引用=s.全部角色绑定().front().有序引用;
+        role.世界场景节点=s.全部角色绑定().front().世界场景节点;
+        auto& msg=c->消息;
+        const auto full=c->路径.u8string();
+        const std::string name(full.begin(),full.end());
+        const auto pathV=env.特征值服务.保存或取得特征值(材料物理类型::UTF8字符串,name);
+        if(!有效(pathV))throw std::runtime_error("file locator");
+        const auto ts=当前强时间();
+        {
+            std::lock_guard l(外设互斥);
+            for(const auto& [id,x]:port.文件缓冲_)if(x.文件定位材料==pathV) {
+                if(x.读取主体!=c->自我||x.来源.来源序号!=c->顺序)throw std::logic_error("file identity conflict");
+                msg=x;
+                res.状态=新本能函数执行状态::已按合同返回;
+                return r;
+            }
+            // 每个文件一个来源场景。文件存在持有路径，独立窗口持有本次完整正文。
+            msg.场景节点=port.场景_.建立场景(外设根).场景节点.value();
+            文件场景组.insert(msg.场景节点);
+            msg.文件定位材料=pathV;
+            msg.读取主体=c->自我;
+            msg.来源.方向=新外设消息方向::文件读取;
+            msg.来源.来源序号=c->顺序;
+            msg.文件交互者=port.场景_.建立成员存在(msg.场景节点,{{},{{c->类型,pathV}}},ts).存在节点.value();
+        }
+        const auto target=env.存在服务.获取存在(msg.文件交互者).value().特征节点组.at(0);
+        res.动作阶段=新本能函数动作阶段::已进入动作;
+        const auto a=env.动态服务.建立动作动态({c->自我,s.方法节点(),c->调用,msg.文件交互者,target,当前强时间()});
+        if(!a.动态节点||env.场景服务.添加动态(c->现实,*a.动态节点)!=新场景操作状态::已完成)
+            throw std::logic_error("file action "+std::to_string(int(a.状态)));
+        res.动作动态节点=a.动态节点;
+        msg.读取动作=*a.动态节点;
+        std::ifstream f(c->路径,std::ios::binary);
+        if(!f)throw std::runtime_error("file open");
+        std::array<char,8192> buf{};
+        while(f) {
+            f.read(buf.data(),buf.size());
+            msg.UTF8正文.append(buf.data(),static_cast<std::size_t>(f.gcount()));
+        }
+        if(f.bad()||!f.eof()||msg.UTF8正文.find_first_not_of(" \r\n\t")==std::string::npos
+            ||msg.UTF8正文.find('\0')!=std::string::npos||!新_语言类::严格UTF8字节串有效(msg.UTF8正文))
+            throw std::runtime_error("invalid file text");
+        msg.正文材料节点=env.特征值服务.保存或取得特征值(材料物理类型::UTF8字符串,msg.UTF8正文);
+        if(!有效(msg.正文材料节点))throw std::runtime_error("file buffer unavailable");
+        msg.正式记录时间=当前强时间();
+        {
+            std::lock_guard l(外设互斥);
+            msg.窗口节点=port.场景_.建立成员存在(msg.场景节点,{{},{{c->类型,msg.正文材料节点}}},msg.正式记录时间).存在节点.value();
+            msg.消息节点=env.存在服务.获取存在(msg.窗口节点).value().特征节点组.at(0);
+            if(!port.文件缓冲_.emplace(msg.消息节点,msg).second)throw std::logic_error("duplicate file window");
+        }
+        res.状态=新本能函数执行状态::已按合同返回;
+        res.动作阶段=新本能函数动作阶段::已按函数合同返回;
+        res.结果取得状态=新本能函数结果取得状态::已取得;
+        res.建议观察特征节点组={msg.消息节点};
+    } catch(...) {
+        c->故障=std::current_exception();
+        res.状态=新本能函数执行状态::内部错误;
+    }
+    return r;
+}
+
+新外设消息信息 新_外设世界树类::调用读取文件(新_方法类& methods,稳定编码 self,稳定编码 real,
+    const std::filesystem::path& path,std::uint64_t order) {
+    namespace fs=std::filesystem;
+    const auto name=path.filename().wstring();
+    std::wstring exe(32768,L'\0');
+    const auto size=::GetModuleFileNameW(nullptr,exe.data(),static_cast<DWORD>(exe.size()));
+    if(!size||size>=exe.size())throw std::runtime_error("file application directory");
+    exe.resize(size);
+    const auto root=fs::path(exe).parent_path()/L"初始化材料";
+    if(当次读件||!order||root/name!=path||!name.starts_with(L"数学教材_")||!name.ends_with(L".txt")
+        ||name.find(L':')!=name.npos||!fs::is_regular_file(fs::symlink_status(path))
+        ||(::GetFileAttributesW(root.c_str())&FILE_ATTRIBUTE_REPARSE_POINT)
+        ||(::GetFileAttributesW(path.c_str())&FILE_ATTRIBUTE_REPARSE_POINT))
+        throw std::invalid_argument("unapproved file");
+    const auto E=服务_.存在概念服务.读取存在根概念保护().信息.value().节点;
+    特征概念定义 def;
+    def.材料类型=特征概念材料物理类型::UTF8字符串;
+    def.值域=特征概念全材料值域{};
+    def.比较规则=特征概念比较规则::完整材料精确;
+    def.聚合规则=特征概念聚合规则::不自动聚合;
+    const std::string key(新本能函数登记名_读取文件);
+    auto reg=methods.查询本能登记(key);
+    稳定编码 F{};
+    if(reg.状态==新方法操作状态::方法不存在) {
+        F=服务_.特征概念服务.建立或取得特征概念(def,服务_.特征值服务);
+    } else {
+        if(!reg.方法节点)throw std::logic_error("file method unavailable");
+        const auto known=methods.获取方法(*reg.方法节点);
+        if(!known||known->登记结果组.size()!=1)throw std::logic_error("file output definition");
+        F=known->登记结果组.front().特征类型概念节点;
+    }
+    const auto proof=服务_.特征概念服务.读取特征概念定义保护(F);
+    if(!proof.信息||proof.前提已变化)throw std::logic_error("file type unavailable");
+    const auto& type=proof.信息->定义;
+    if(type.节点!=F||type.材料类型!=def.材料类型||type.单位!=def.单位||
+        !std::holds_alternative<特征概念全材料值域>(type.值域)||
+        type.比较规则!=def.比较规则||type.聚合规则!=def.聚合规则)
+        throw std::logic_error("file type mismatch");
+    新方法知识建立请求 q;
+    q.行为=新方法行为::读取;
+    q.方法头.作用存在概念组={E};
+    // 唯一输入是读取者。正文是新窗口的结果，不能要求读取者提前持有正文。
+    q.方法头.可能结果概念组={F};
+    q.登记结果组={{0,E,F}};
+    q.参数规格组.emplace_back().有序规格=新方法有序参数规格{1,新方法参数信息类型::存在,E,{},0};
+    if(reg.状态==新方法操作状态::方法不存在)reg=methods.确保本能方法登记(key,q);
+    if(!reg.方法节点)throw std::logic_error("file registration "+std::to_string(int(reg.状态)));
+    const auto M=*reg.方法节点;
+    const auto graph=methods.读取方法执行结构闭包({M});
+    if(graph.状态!=新_方法类::执行结构读取状态::已读取||graph.完整保护组.empty()||graph.方法组.size()!=1)
+        throw std::logic_error("file method closure");
+    const auto& m=graph.方法组.front();
+    if(m.节点!=M||m.行为!=q.行为||m.方法头!=q.方法头||m.参数规格组!=q.参数规格组
+        ||m.登记结果组!=q.登记结果组||m.本能函数登记名!=新本能函数登记名_读取文件)
+        throw std::logic_error("file method changed");
+    std::vector<新方法参数角色绑定> bindings(1);
+    bindings.front().有序引用=新方法有序参数引用{1,新方法参数信息类型::存在,self};
+    const auto ctx=methods.建立参数场景(M,bindings);
+    if(!ctx.参数场景)throw std::logic_error("file parameter scene");
+    const auto id=methods.建立直接调用身份(M,bindings,real,外设根);
+    文件调用现场 frame{*this,ctx.参数场景.get(),path,self,real,F,id.节点,order};
+    struct 释放 {~释放(){当次读件=nullptr;}} done;
+    当次读件=&frame;
+    auto r=methods.调用本能函数(M,*ctx.参数场景);
+    if(frame.故障)std::rethrow_exception(frame.故障);
+    if(!r.本次条件结果对||r.本次条件结果对->结果.状态!=新本能函数执行状态::已按合同返回||
+        !有效(frame.消息.消息节点))throw std::logic_error("file call failed");
+    if(auto a=r.本次条件结果对->结果.动作动态节点)methods.绑定直接调用动作(id.节点,*a);
+    methods.收束直接调用身份(id.节点);
+    return frame.消息;
+}
+
 新分界消息读取结果 新_外设世界树类::读取分界消息正文(稳定编码 节点) const {
     using 状态 = 新语言分界工程状态;
     try {
@@ -2402,6 +2570,23 @@ std::optional<统一关系参数值> 投影外设消息关系字段(const 新外
         if (!有效(消息根)) return {状态::未初始化, {}, {}};
         if (!有效(节点)) return {状态::输入拒绝, {}, {}};
         std::vector<基础联合节点快照> 快照组;
+        if(auto it=文件缓冲_.find(节点);it!=文件缓冲_.end()){
+            const auto& m=it->second;
+            const auto window=服务_.存在服务.获取存在(m.窗口节点).value();
+            const auto file=服务_.存在服务.获取存在(m.文件交互者).value();
+            const auto path=file.特征节点组.at(0);
+            if(window.特征节点组.at(0)!=节点||读取文本特征(节点)!=m.UTF8正文||
+                服务_.特征服务.获取特征(path).value().当前值!=新特征准确值{m.文件定位材料})
+                throw std::logic_error("file source changed");
+            新分界消息读取结果 out{状态::已完成,m,{}};
+            for(auto n:std::set<稳定编码>{节点,m.窗口节点,m.场景节点,m.正文材料节点,m.文件交互者,
+                    m.读取主体,m.读取动作,m.文件定位材料,path}){
+                auto snap=读取消息快照(n);
+                out.发布前提.节点组.push_back(snap.结构.节点);
+                out.发布前提.字段集合组.push_back({n,std::nullopt,{},snap.结构.字段组});
+            }
+            return out;
+        }
         auto 消息 = 读取正式消息(节点, &快照组);
         if (!消息) return {状态::未找到, {}, {}};
         if (消息->来源.方向 != 新外设消息方向::接收) return {状态::未支持, {}, {}};

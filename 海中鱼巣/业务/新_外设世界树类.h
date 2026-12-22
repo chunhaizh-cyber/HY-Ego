@@ -5,6 +5,8 @@
 #include "../领域/关系处理服务.h"
 #include "../领域/语言分界.数据.h"
 #include <array>
+#include <map>
+#include <filesystem>
 #include <functional>
 #include <mutex>
 #include <span>
@@ -119,6 +121,9 @@ struct 新外设对话框建立结果 final {
 // 借用共享事实服务，只拥有独立外设根及其对话框组织；不解释对方身份。
 class 新_外设世界树类 final : public 新语言分界消息读取接口, public 外设消息关系读取接口 {
 public:
+    friend class 新_本能函数集;
+    新外设消息信息 调用读取文件(class 新_方法类&,稳定编码 自我,稳定编码 现实,
+        const std::filesystem::path& 文件,std::uint64_t 顺序);
     explicit 新_外设世界树类(新_世界树类&) noexcept;
     void 绑定交互变化通知(std::function<void(const 新外设变化通知&)>) noexcept;
     新世界初始化结果 初始化() noexcept;
@@ -240,6 +245,7 @@ private:
         std::string_view 公开宿主会话, std::string_view 对话框标识) const;
     稳定编码 读取类型特征(const std::vector<稳定编码>& 特征组, 稳定编码 类型根) const;
     std::string 读取文本特征(稳定编码 特征) const;
+    std::map<稳定编码,新外设消息信息> 文件缓冲_;
     新_世界树类& 世界_;
     新世界事实服务引用 服务_;
     新_场景类 场景_;

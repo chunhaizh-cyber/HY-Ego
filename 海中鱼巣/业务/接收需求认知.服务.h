@@ -3,6 +3,7 @@
 #include "../领域/前置语言输入.数据.h"
 #include "../领域/语言分界.数据.h"
 #include <memory>
+#include <functional>
 #include <optional>
 #include <stop_token>
 #include <string>
@@ -175,6 +176,12 @@ public:
         概念_特征类&,概念_二次特征类&,新_存在类&,
         新_特征值类&,新_特征类&,新_场景类&,新_需求类&,const 概念_动态类&);
     ~接收需求认知服务();
+    // 仅启动线程前装配。文件与窗口共用正式原文及教学理解入口。
+    void 装配原文阅读(std::function<std::optional<新外设消息信息>()> next,
+        std::function<bool(const 新外设消息信息&,const 新接收认知来源键&,稳定编码)> consume) {
+        取读件_=std::move(next);
+        阅读_=std::move(consume);
+    }
     void 装配本窗认知(新_世界树类&) noexcept;
     bool 装配被动分界询问(接收分界询问配置);
     bool 装配可信词头来源(std::shared_ptr<const 离线词典数据源>);
@@ -216,6 +223,8 @@ public:
     // ASK-READ-SCENE v0.4 §3.3 第4项：说话者取自我的交互者特征当前值；须在首次推进前由装配设置一次。
     void 设置交互者特征类型(稳定编码) noexcept;
 private:
+    std::function<std::optional<新外设消息信息>()> 取读件_;
+    std::function<bool(const 新外设消息信息&,const 新接收认知来源键&,稳定编码)> 阅读_;
     std::optional<接收需求认知观察> 推进内部(std::stop_token,std::optional<新来话模式段>* 待派);
     struct 实现;
     std::unique_ptr<实现> 实现_;

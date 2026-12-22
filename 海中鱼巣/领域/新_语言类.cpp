@@ -558,6 +558,26 @@ void 核验分界消息端口(const 新分界消息读取结果& 读取, 稳定�
     if (!读取.消息) throw std::logic_error("boundary message success without message");
     const auto& 消息 = *读取.消息;
     const auto& 预期 = 读取.发布前提;
+    if (消息.来源.方向 == 新外设消息方向::文件读取) {
+        std::set<稳定编码> required{消息节点,消息.窗口节点,消息.场景节点,消息.正文材料节点,
+            消息.文件交互者,消息.读取主体,消息.读取动作,消息.文件定位材料};
+        if (消息.消息节点!=消息节点 || required.size()!=8 || 消息.接纳会话绑定人 || 消息.回应消息节点 ||
+            消息.本窗身份自述语言定义 || !消息.来源.来源序号 || 消息.UTF8正文.empty() ||
+            !新_语言类::严格UTF8字节串有效(消息.UTF8正文) || 预期.节点组.size()!=9 ||
+            预期.字段集合组.size()!=9 || !预期.外部关系集合组.empty())
+            throw std::logic_error("file source projection corrupt");
+        std::set<稳定编码> selected;
+        for (const auto& n:预期.节点组) {
+            if (!有效(n.编码) || !selected.insert(n.编码).second)
+                throw std::logic_error("file source duplicate node");
+            required.erase(n.编码);
+        }
+        if (!required.empty()) throw std::logic_error("file endpoint missing");
+        for (const auto& f:预期.字段集合组)
+            if (f.字段节点 || !f.排除字段键组.empty() || !selected.erase(f.节点))
+                throw std::logic_error("file fields not protected");
+        return;
+    }
     if (消息.消息节点 != 消息节点 || 消息.来源.方向 != 新外设消息方向::接收
         || !有效(消息.正文材料节点) || !有效(消息.场景节点) || !有效(消息.窗口节点)
         || (消息.接纳会话绑定人 && !有效(*消息.接纳会话绑定人))

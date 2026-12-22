@@ -6530,6 +6530,15 @@ std::optional<接收需求认知观察> 接收需求认知服务::推进内部(
         return {};
     }
     const auto now=std::chrono::steady_clock::now();
+    if(待派 && 取读件_ && 阅读_) {
+        if(const auto m=取读件_()) {
+            const 新接收认知来源键 k{m->消息节点,0,标量数(m->UTF8正文),{}};
+            const auto pre=d.语言.建立或取得前置来源({k},d.外设);
+            if(!pre.信息||pre.信息->来源!=k||pre.信息->固定文本材料!=m->正文材料节点||
+                pre.信息->固定UTF8原文!=m->UTF8正文)throw std::logic_error("file language source mismatch");
+            (void)阅读_(*m,k,pre.信息->节点);
+        }
+    }
     const auto 封存可续办 = [](const 实现::调度& 工作) {
         return 工作.场景期望问条目 || 工作.待首次读回场景答复 || 工作.观察.待取用场景答复;
     };
@@ -7022,6 +7031,14 @@ std::optional<接收需求认知观察> 接收需求认知服务::推进内部(
             work.观察=out;
             work.终结=true;
             if (!提交进度()) return {};
+            保存观察(out);
+            return out;
+        }
+        if(!正式词段重入 && 阅读_ && 阅读_(m,k,固定来源.节点)) {
+            out.阶段=阶段::已保存场景信息;
+            work.观察=out;
+            work.终结=true;
+            if(!提交进度())return {};
             保存观察(out);
             return out;
         }

@@ -37,7 +37,7 @@ struct 原文 {
     if (a.状态==E::资源失败 || b.状态==E::资源失败) throw S::资源失败;
     if (a.状态!=E::已完成 || b.状态!=E::已完成 || !a.信息 || !b.消息) throw S::来源读取失败;
     if (a.信息->来源!=k || b.消息->消息节点!=k.接收消息节点 ||
-        b.消息->来源.方向!=新外设消息方向::接收 || !k.根出现路径.empty() ||
+        (b.消息->来源.方向!=新外设消息方向::接收 && b.消息->来源.方向!=新外设消息方向::文件读取) || !k.根出现路径.empty() ||
         k.原文起点 || a.信息->固定UTF8原文!=b.消息->UTF8正文) throw S::来源不符;
     return {*a.信息,*b.消息};
 }
@@ -47,6 +47,11 @@ struct 原文 {
 列 分隔(const 片& p,const 文& sep) {
     列 r;
     for (std::size_t i=0;i<p.内容.size();) {
+        if (sep=="。") {
+            if(!i && p.内容.starts_with("\xEF\xBB\xBF")) i+=3;
+            while(i<p.内容.size() && (p.内容[i]=='\r'||p.内容[i]=='\n')) ++i;
+            if(i==p.内容.size())break;
+        }
         auto j=p.内容.find(sep,i);
         if (j==文::npos) j=p.内容.size();
         if (i==j) throw S::结构未定;
@@ -577,6 +582,30 @@ struct 课义 {
 }
 }
 
+static bool 符号定义(const 文组& l) { return l==文组{"","是书写符号，包括","，依次读作",""}; }
+
+教学文本作用 识别教学文本(环境& env,const std::string& raw,const 教学概念定位* k) {
+    using A=教学文本作用;
+    if(k) {
+        const auto defs=复读(env,*k);
+        if(raw.ends_with(defs.输出.属性.at("表记")+defs.方法.属性.at("表记")))return A::明确求解;
+    }
+    try {
+        const auto parts=分隔({raw,0,raw.size()},"。");
+        if(!parts.empty()) {
+            const auto [l,x]=提取引文(parts.front());
+            if(符号定义(l))return A::定义;
+            if(k && !x.empty() && x.front().内容==复读(env,*k).操作.名)return A::组合演示;
+            教学候选内容 c;
+            取演示(c,parts.front());
+            if(!c.证据.顺序.empty())return A::演示;
+        }
+    } catch(S s) {
+        if(s==S::来源读取失败||s==S::资源失败)throw;
+    }
+    return A::其它;
+}
+
 教学概念定位 形成教学概念(环境& e,const 新语言分界消息读取接口& port,
     const 新接收认知来源键& key,ID range) {
     const auto s=取源(e.语言服务,port,key);
@@ -590,7 +619,7 @@ struct 课义 {
         if (x.empty() || std::ranges::any_of(x,[](const auto& a){return a.内容.empty();}) ||
             names.contains(arg(0))) throw S::结构未定;
         ID id{};
-        if (l==文组{"","是书写符号，包括","，依次读作",""} && !有效(k.符号)) {
+        if (符号定义(l) && !有效(k.符号)) {
             必须(拆列(arg(1)).size()==拆列(arg(2)).size(),"alphabet");
             k.符号=id=定义类别(e,loc,{arg(0),{{"书写",arg(1)},{"读音",arg(2)}},{}});
         } else if (l==文组{"","用","表示，空组记为","，其余依次与成员一一对应，取末项，用这种办法叫",""} &&
@@ -632,6 +661,10 @@ static 教学候选内容 核课(环境& env,const 新语言分界消息读取�
     const auto source=取源(env.语言服务,port,{k.来源,loc.起始标量,loc.结束标量,{}});
     来源范围(env,k.范围,source.锚);
     const auto before=[](const 新外设消息信息& x,const 新外设消息信息& y) {
+        if(x.来源.方向!=y.来源.方向)return false;
+        if(x.来源.方向==新外设消息方向::文件读取)
+            return x.读取主体.值 && x.读取主体==y.读取主体 && x.文件交互者!=y.文件交互者 &&
+                x.读取动作!=y.读取动作 && x.来源.来源序号<y.来源.来源序号;
         return x.来源.方向==新外设消息方向::接收 && x.来源.来源序号<y.来源.来源序号 &&
             x.窗口节点==y.窗口节点 && x.场景节点==y.场景节点 && x.接纳会话绑定人==y.接纳会话绑定人;
     };
@@ -677,14 +710,22 @@ static 新学习来源 读取课源(环境& env,const 新_外设世界树类& po
     (void)核课(env,port,k,base,combined,first,second);
     const auto& current=combined ? *combined : base;
     const auto msg=取源(env.语言服务,port,current.来源).消息;
-    const auto scene=port.按场景读取交互场景(msg.场景节点);
-    if(!scene||!scene->交互者节点||*scene->交互者节点==self||!self.值)throw S::来源不符;
+    ID speaker{};
+    if(msg.来源.方向==新外设消息方向::文件读取){
+        if(msg.读取主体!=self||!msg.读取动作.值)throw S::来源不符;
+        speaker=msg.文件交互者;
+    } else {
+        const auto scene=port.按场景读取交互场景(msg.场景节点);
+        if(!scene||!scene->交互者节点)throw S::来源不符;
+        speaker=*scene->交互者节点;
+    }
+    if(!speaker.值||speaker==self||!self.值)throw S::来源不符;
     新学习来源 s;
     s.材料=current.范围;
     s.阶段=k.范围;
     s.原消息=msg.消息节点;
     s.原窗=msg.窗口节点;
-    s.说话者=*scene->交互者节点;
+    s.说话者=speaker;
     s.受话者=self;
     s.起始标量=current.来源.原文起点;
     s.结束标量=current.来源.原文终点;
@@ -854,6 +895,8 @@ catch(...){return 激活::结构不一致;}
     新_自我线程类& self,新_任务类& tasks,const 分课教学材料& question,const 动作方法定义只读提供者& actions) const {
     auto env=world.获取事实服务引用();
     const auto input=取源(env.语言服务,port,question.来源);
+    if(input.消息.来源.方向!=新外设消息方向::接收)throw S::来源不符;
+    const auto reader=self.读取快照().自我存在;
     std::vector<std::shared_ptr<const 教学学习回执>> learned;
     {
         std::lock_guard lock(互斥_);
@@ -863,7 +906,9 @@ catch(...){return 激活::结构不一致;}
     for(const auto& item:learned) {
         const auto& entry=item->归纳.来源.教学;
         const auto src=取源(env.语言服务,port,entry.组合->来源);
-        if(src.消息.窗口节点!=input.消息.窗口节点||src.消息.场景节点!=input.消息.场景节点)continue;
+        if(src.消息.来源.方向==新外设消息方向::文件读取){
+            if(!reader||*reader!=src.消息.读取主体)continue;
+        } else if(src.消息.窗口节点!=input.消息.窗口节点||src.消息.场景节点!=input.消息.场景节点)continue;
         const auto def=复读(env,entry.概念);
         if(!input.锚.固定UTF8原文.ends_with(def.输出.属性.at("表记")+def.方法.属性.at("表记")))continue;
         if(receipt)throw S::证据冲突;
@@ -875,7 +920,9 @@ catch(...){return 激活::结构不一致;}
     if(!a.组合||receipt->目标!=k.方法)throw S::未取得操作;
     const auto latest=取源(env.语言服务,port,a.组合->来源);
     来源范围(env,question.范围,input.锚);
-    if(input.消息.来源.来源序号<=latest.消息.来源.来源序号||latest.消息.窗口节点!=input.消息.窗口节点||
+    if(latest.消息.来源.方向==新外设消息方向::文件读取) {
+        if(!reader||*reader!=latest.消息.读取主体||!latest.消息.读取动作.值)throw S::来源不符;
+    } else if(input.消息.来源.来源序号<=latest.消息.来源.来源序号||latest.消息.窗口节点!=input.消息.窗口节点||
         latest.消息.场景节点!=input.消息.场景节点||latest.消息.接纳会话绑定人!=input.消息.接纳会话绑定人)
         throw S::来源不符;
     const auto defs=复读(env,k);
