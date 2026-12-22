@@ -1,4 +1,10 @@
 #include "方法问题学习.服务.h"
+#include "新_世界树类.h"
+#include "因果.反向查询服务.h"
+#include "../领域/概念_动态类.h"
+#include "../领域/新_本能函数管理类.h"
+#include "../领域/任务.学习查找.h"
+#include "../领域/新_语言类.h"
 #include "词典.知识导出服务.h"
 #include "../领域/新_方法类.h"
 #include "../领域/新_存在类.h"
@@ -281,6 +287,245 @@ std::wstring 处理状态文字(新方法问题处理状态 s) {
     出.种类 = 新尝试补全导出种类::候选;
     出.候选 = std::move(c);
     return 出;
+}
+
+// 这里只判同一范围内存在正式的未取得输入，不能据条件未齐宣告整个领域没有方法。
+std::optional<稳定编码> 方法问题学习服务::读取整体学习范围(const 新任务候选方法材料& c,稳定编码 range,
+    const 新_方法类& methods,const 新_语言类& lang) {
+    const auto& g=c.需求目标;
+    if (!c.查询完整 || c.查询状态!=新方法操作状态::已找到 || c.候选方法节点组.size()!=1
+        || g.目标形式!=新需求目标形式::值 || g.取值位置!=特征取值位置::当前值
+        || g.目标值域概念节点!=g.目标特征类型概念节点 || !g.目标比较关系概念节点
+        || g.引用内容定位 || g.新增成员来源见证) return {};
+    const auto m=methods.获取方法(c.候选方法节点组.front());
+    if (!m || m->作用域!=新方法作用域::普通世界 || m->实现方式!=新方法实现方式::本能
+        || m->来源方法节点 || m->实例根节点 || m->启用状态!=新方法启用状态::启用
+        || m->条件结果组.size()!=1 || m->参数规格组.empty() || !m->参数规格组.front().有序规格
+        || !新_本能函数管理类::筹办声明(*m).分界分支) return {};
+    const auto& p=m->条件结果组.front();
+    if (p.结果.结果项组.size()!=1 || p.条件.条件项组.size()!=1) return {};
+    const auto& r=p.结果.结果项组.front();
+    const auto& need=p.条件.条件项组.front();
+    const auto& subject=*m->参数规格组.front().有序规格;
+    if (subject.序号!=1 || subject.信息类型!=新方法参数信息类型::存在
+        || r.参数序号!=subject.序号 || r.特征类型概念节点!=g.目标特征类型概念节点
+        || r.特征值域概念节点!=g.目标值域概念节点 || !need.特征类型概念节点
+        || need.特征类型概念节点==r.特征类型概念节点 || !need.参数序号
+        || need.参数序号>m->参数规格组.size()) return {};
+    const auto& arg=m->参数规格组[need.参数序号-1].有序规格;
+    if (!arg || arg->信息类型!=新方法参数信息类型::特征 || arg->所属存在位置!=subject.序号
+        || arg->范围概念节点!=need.特征类型概念节点 || need.取值位置!=特征取值位置::当前值) return {};
+    const auto read=lang.读取分界参数保护(range,subject.范围概念节点);
+    if (read.状态!=正式信息参数读取状态::已读取 || !read.信息) return {};
+    const auto missing=[&](稳定编码 ft) {
+        return std::count_if(read.信息->直接内容组.begin(),read.信息->直接内容组.end(),[&](const auto& item){
+            return item.特征类型==ft && item.内容.状态==正式内容值状态::当前未知;
+        })==1;
+    };
+    if (!missing(*need.特征类型概念节点) || !missing(g.目标特征类型概念节点)) return {};
+    return subject.范围概念节点;
+}
+
+新学习激活读取状态 方法问题学习服务::反推组合(const 新学习查找回执& work,新_世界树类& world,
+    新_任务类& tasks,新_需求类& demands,std::stop_token stop) {
+    using S=新学习激活读取状态;
+    if (!work.依据 || !work.依据->资格.信息) return S::结构不一致;
+    const auto& x=*work.依据->资格.信息;
+    if (x.所求.种类!=新学习缺口::方法) return S::已读取;
+    const auto& k=work.定位.来源;
+    const auto H=x.需求.缺失头;
+    if (stop.stop_requested()) return S::已停止;
+    if (!work.工作号 || work.定位.用途!=新学习查找用途::实际查找 || work.判断!=新学习查找判断::已发表
+        || work.依据->工作号!=work.工作号 || !work.当前 || !work.当前->查询完整
+        || work.当前->任务节点!=k.T || work.当前->需求节点!=k.D || x.任务!=k.T || x.需求.需求!=k.D
+        || x.需求.记录!=k.记录 || x.需求.子项 || x.父需求 || !x.需求.活动 || H!=x.所求.对象
+        || x.当前状态!=新任务状态::待查找方法 || x.判断!=新学习激活判断::首次目标未满足)
+        return S::关联不符;
+    const auto source=方法_.读取缺失方法(H);
+    if (!source) return S::结构不一致;
+    const auto& h=source->定义;
+    const auto T=h.来源任务节点,D=h.来源需求节点;
+    if (T==k.T || D==k.D || h.方法头.作用存在概念组!=std::vector<稳定编码>{x.所求.适用范围}) return S::关联不符;
+    const auto current=tasks.获取当前候选方法材料(T);
+    (void)记录运行日志(L"方法学习",L"组合反推来源",L"TL="+std::to_wstring(k.T.值)
+        +L" H="+std::to_wstring(H.值)+L" work="+std::to_wstring(work.工作号)
+        +L" T="+std::to_wstring(T.值)+L" C="+std::to_wstring(current?current->节点.值:0)
+        +L" source="+std::to_wstring(k.来源序号)+L" receipt="+std::to_wstring(k.交接号));
+    if (!current || current->任务节点!=T || current->需求节点!=D || current->候选方法节点组.empty()) return S::已读取;
+    const auto& 候选=*current;
+    const auto scope=std::find_if(x.已承接来源.begin(),x.已承接来源.end(),[&](const auto& v){
+        return v.来源序号==k.来源序号 && v.交接号==k.交接号 && v.来源.材料==H
+            && v.来源.查验依据==std::vector<稳定编码>{D,T,候选.节点};
+    });
+    if (scope==x.已承接来源.end()) {
+        (void)记录运行日志(L"方法学习",L"组合反推来源",L"缺少对应承接条目 H="+std::to_wstring(H.值));
+        return S::已读取;
+    }
+    const auto self=x.需求.自我;
+    const auto& g=候选.需求目标;
+    const auto goal=g.目标特征类型概念节点;
+    const auto f=world.获取事实服务引用();
+    const auto d=demands.获取需求(D);
+    if (!d || d->目标!=g || d->执行域!=新需求执行域::自我执行 || d->活动状态!=新需求活动状态::活动
+        || d->需求主体存在节点!=self || h.方法头.涉及特征类型概念组!=std::vector<稳定编码>{goal}
+        || h.目标值域概念节点!=g.目标值域概念节点 || h.目标比较关系概念节点!=g.目标比较关系概念节点
+        || 读取整体学习范围(候选,d->目标存在节点,方法_,f.语言服务)!=x.所求.适用范围) return S::已读取;
+    const auto fresh=[&]() {
+        if (stop.stop_requested()) return S::已停止;
+        const auto tl=tasks.获取任务(k.T);
+        if (!tl || tl->需求节点!=k.D || tl->当前状态!=新任务状态::待查找方法 || tl->当前候选方法材料节点!=work.当前->节点
+            || tl->任务虚拟存在节点!=k.Vt || tl->最近执行实例节点 || tl->完成结算节点) return S::需重读;
+        const auto origin=tasks.获取任务(T);
+        if (!origin || origin->需求节点!=D || origin->当前候选方法材料节点!=候选.节点 || origin->最近执行实例节点
+            || origin->完成结算节点 || (origin->当前状态!=新任务状态::待查找方法
+                && origin->当前状态!=新任务状态::待检查条件 && origin->当前状态!=新任务状态::等待条件))
+            return S::来源不适用;
+        const auto v=全局基础数据集.核验联合节点预期(x.保护);
+        if (v==基础节点组追加状态::资源失败) return S::资源失败;
+        return v==基础节点组追加状态::已完成 ? S::已读取 : S::需重读;
+    };
+    if (auto s=fresh();s!=S::已读取) {
+        (void)记录运行日志(L"方法学习",L"组合反推来源",L"联合复核状态="+std::to_wstring(int(s)));
+        // T 可独立重筹办。原候选撤销只结束本次推演，不否定 TL 已完成的正式查找。
+        return s==S::来源不适用 ? S::已读取 : s;
+    }
+    const auto 可产出=[](const 新方法信息& m,稳定编码 ft) {
+        if (m.作用域!=新方法作用域::普通世界 || m.实现方式!=新方法实现方式::本能
+            || m.来源方法节点 || m.实例根节点 || m.启用状态!=新方法启用状态::启用
+            || m.条件结果组.size()!=1 || m.参数规格组.empty() || !m.参数规格组.front().有序规格
+            || !新_本能函数管理类::筹办声明(m).分界分支) return false;
+        const auto& p=m.条件结果组.front();
+        if (p.来源执行分支节点组.size()!=1 || p.结果.结果项组.size()!=1 || p.条件.条件项组.empty()) return false;
+        const auto& r=p.结果.结果项组.front();
+        return r.参数序号==1 && r.特征类型概念节点==ft && r.特征值域概念节点==ft
+            && r.取值位置==特征取值位置::当前值;
+    };
+    const auto last=方法_.获取方法(候选.候选方法节点组.front());
+    if (!last || !可产出(*last,goal)) return S::已读取;
+    const auto& tail=last->条件结果组.front();
+    if (tail.条件.条件项组.size()!=1) return S::已读取;
+    const auto& need=tail.条件.条件项组.front();
+    if (!need.特征类型概念节点 || need.特征类型概念节点==goal) return S::已读取;
+    const auto gap=*need.特征类型概念节点;
+    const auto cmp=f.二次特征概念服务.获取二次特征概念(*g.目标比较关系概念节点);
+    if (!cmp || cmp->算法!=二次特征算法::特征材料相似度 || cmp->参照特征概念节点!=goal
+        || cmp->结果域种类组.size()!=1 || cmp->结果域种类组.front()!=二次特征结果域种类::包含于参照值域) return S::已读取;
+    const auto range=d->目标存在节点;
+    const auto& subject=*last->参数规格组.front().有序规格;
+    if (subject.序号!=1 || subject.信息类型!=新方法参数信息类型::存在) return S::已读取;
+    const auto trace=[&](const wchar_t* status,稳定编码 m={}) {
+        (void)记录运行日志(L"方法学习",L"组合反推",std::wstring(status)
+            +L" TL="+std::to_wstring(k.T.值)+L" L="+std::to_wstring(k.D.值)+L" H="+std::to_wstring(H.值)
+            +L" work="+std::to_wstring(work.工作号)+L" T="+std::to_wstring(候选.任务节点.值)
+            +L" D="+std::to_wstring(d->节点.值)+L" goal="+std::to_wstring(goal.值)+L" P="+std::to_wstring(tail.配对节点.值)
+            +L" need="+std::to_wstring(gap.值)+L" M="+std::to_wstring(m.值));
+    };
+    const auto 符合前态=[&](const 新方法信息* first) {
+        const auto read=f.语言服务.读取分界参数保护(range,subject.范围概念节点);
+        if (read.状态!=正式信息参数读取状态::已读取 || !read.信息) return false;
+        const auto& values=read.信息->直接内容组;
+        const auto holds=[&](稳定编码 ft,正式内容值状态 state) {
+            const auto is=[&](const auto& v){return v.特征类型==ft;};
+            return std::count_if(values.begin(),values.end(),is)==1
+                && std::find_if(values.begin(),values.end(),is)->内容.状态==state;
+        };
+        const auto match=[&](const 新方法信息& m,const 新方法条件项定义& c,正式内容值状态 s) {
+            if (!c.参数序号 || c.参数序号>m.参数规格组.size() || !c.特征类型概念节点
+                || c.特征值域概念节点!=c.特征类型概念节点 || c.取值位置!=特征取值位置::当前值) return false;
+            const auto& a=m.参数规格组[c.参数序号-1].有序规格;
+            return a && a->序号==c.参数序号 && a->信息类型==新方法参数信息类型::特征
+                && a->所属存在位置==subject.序号 && a->范围概念节点==c.特征类型概念节点
+                && holds(*c.特征类型概念节点,s);
+        };
+        if (!holds(goal,正式内容值状态::当前未知) || !match(*last,need,正式内容值状态::当前未知)) return false;
+        if (!first) return true;
+        const auto& role=*first->参数规格组.front().有序规格;
+        if (role.序号!=subject.序号 || role.信息类型!=subject.信息类型 || role.范围概念节点!=subject.范围概念节点) return false;
+        for (const auto& c:first->条件结果组.front().条件.条件项组)
+            if (!match(*first,c,正式内容值状态::已知)) return false;
+        return true;
+    };
+    if (!符合前态(nullptr)) { trace(L"目标或缺项不符"); return S::已读取; }
+    新方法候选查询 query;
+    query.作用域=新方法作用域::普通世界;
+    query.实现方式=新方法实现方式::本能;
+    query.可能结果概念组={gap};
+    const auto producers=方法_.查询候选方法(query);
+    if (producers.状态!=新方法操作状态::已找到) { trace(L"查询未完成"); return producers.状态==新方法操作状态::资源失败 ? S::资源失败 : S::需重读; }
+    std::optional<新方法信息> first;
+    for (const auto id:producers.方法节点组) {
+        if (stop.stop_requested()) return S::已停止;
+        const auto m=方法_.获取方法(id);
+        if (!m) {trace(L"方法不可读",id);return S::已读取;}
+        if (!可产出(*m,gap) || !符合前态(&*m)) continue;
+        if (first) {trace(L"前步不唯一");return S::已读取;}
+        first=m;
+    }
+    if (!first) { trace(L"前步材料未就绪"); return S::已读取; }
+    trace(L"前步命中",first->节点);
+
+    // 只在配对已唯一后寻找实际对应，不能从时间相邻推导生产/消费关系。
+    const auto& head=first->条件结果组.front();
+    struct 来源 { 稳定编码 X,R,C; };
+    std::vector<来源> 前,后;
+    const auto history=tasks.查询全部任务();
+    if (history.状态!=新任务操作状态::已找到) {trace(L"任务范围未取得");return S::需重读;}
+    for (const auto otherT:history.任务节点组) {
+        if (stop.stop_requested()) return S::已停止;
+        const auto t=tasks.获取任务(otherT);
+        if (!t) {trace(L"历史任务不可读");return S::已读取;}
+        if (!t->最近执行实例节点 || t->影响评估节点组.empty()) continue;
+        const auto exe=tasks.获取执行实例(*t->最近执行实例节点);
+        if (!exe || !exe->本能采用 || !exe->影响评估节点 || !exe->结束时间 || !exe->普通动作节点) continue;
+        const bool start=exe->方法节点==first->节点;
+        if (!start && exe->方法节点!=last->节点) continue;
+        const auto& p=start ? head : tail;
+        if (exe->本能采用->来源配对节点!=p.配对节点 || exe->本能采用->执行分支节点!=p.来源执行分支节点组.front()) continue;
+        const auto a=f.动态服务.获取动态(*exe->普通动作节点);
+        if (!a || a->主题存在节点!=self || a->动作来源节点!=exe->节点 || !a->动作目标存在节点 || !a->动态概念节点) continue;
+        (start ? 前 : 后).push_back({exe->节点,*a->动作目标存在节点,*a->动态概念节点});
+    }
+    因果反向查询服务 reverse(f.因果服务,f.特征服务,f.特征概念服务,f.存在概念服务,
+        f.动态概念服务,f.动态服务,f.存在服务,f.场景服务);
+    std::optional<稳定编码> operation;
+    std::vector<std::uint32_t> mapping;
+    新方法步骤实证 evidence;
+    for (const auto& b:后) for (const auto& a:前) {
+        if (stop.stop_requested()) return S::已停止;
+        if (a.R!=b.R) continue;
+        新方法步骤实证 proof;
+        const auto read=reverse.读取语言步骤对应(f.语言服务,f.特征值服务,f.词服务,f.状态服务,a.X,b.X,&proof);
+        if (read.状态==新语言分界工程状态::输入拒绝) continue;
+        if (read.状态!=新语言分界工程状态::已完成 || !read.信息) {trace(L"步骤证据未闭合");return read.状态==新语言分界工程状态::资源失败 ? S::资源失败 : S::需重读;}
+        if (operation && (operation!=b.C || mapping!=*read.信息)) {trace(L"步骤对应不唯一");return S::已读取;}
+        operation=b.C;
+        mapping=*read.信息;
+        evidence=std::move(proof);
+    }
+    if (!operation) {trace(L"缺少同源执行证据");return S::已读取;}
+    const auto now=demands.获取需求(d->节点);
+    if (!now || now->目标!=g || now->目标存在节点!=range || now->执行域!=d->执行域 || now->活动状态!=d->活动状态
+        || now->需求主体存在节点!=self || tasks.获取当前候选方法材料(候选.任务节点)!=候选
+        || !符合前态(&*first)) return S::已读取;
+    if (auto s=fresh();s!=S::已读取) return s==S::来源不适用 ? S::已读取 : s;
+    const auto made=方法_.按配对组合方法(evidence);
+    if (!made.方法节点 || (made.状态!=新方法操作状态::已建立 && made.状态!=新方法操作状态::已找到)) {
+        trace(L"组合未发表");
+        if (made.状态==新方法操作状态::资源失败) return S::资源失败;
+        if (made.状态==新方法操作状态::定义前提已变化) return S::需重读;
+        return S::结构不一致;
+    }
+    const auto m=方法_.获取方法(*made.方法节点);
+    if (!m || m->组合步骤组.size()!=2 || m->组合步骤组.front().来源配对节点!=head.配对节点
+        || m->组合步骤组.back().来源配对节点!=tail.配对节点 || m->条件结果组.size()!=1
+        || m->条件结果组.front().条件!=head.条件 || m->条件结果组.front().结果!=tail.结果) {
+        trace(L"整体配对复读不符",*made.方法节点);return S::结构不一致;
+    }
+    const auto link=world.关联组合实现(*operation,m->节点,m->条件结果组.front().配对节点,方法_);
+    trace(link==动态实现状态::已关联 ? L"已关联" : link==动态实现状态::无变化 ? L"已有实现" : L"未关联",m->节点);
+    if (link==动态实现状态::前提变化) return S::需重读;
+    if (link==动态实现状态::资源失败) return S::资源失败;
+    return link==动态实现状态::已关联 || link==动态实现状态::无变化 ? S::已读取 : S::结构不一致;
 }
 
 方法问题学习服务::方法问题学习服务(新_方法类& 方法, const 新_存在类& 存在,

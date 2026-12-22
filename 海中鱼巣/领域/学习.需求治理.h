@@ -14,6 +14,8 @@ class 新_存在类;
 class 概念_名称关系类;
 class 概念_二次特征类;
 struct 新学习激活读据;
+class 新学习查找回执;
+enum class 新学习激活读取状态 : std::uint8_t;
 struct 新正式学习结果;
 struct 新学习提交凭据;
 struct 新学习读据服务;
@@ -50,6 +52,10 @@ class 新_学习类 final {
         const std::vector<基础联合节点快照>&,const 基础只读预期&,std::stop_token) const;
     新学习治理状态 核准学习迁移(const 新学习承接核对&, 新学习迁移许可&) const noexcept;
 public:
+    // 由同一装配在启动前注入，回执和停止令牌只在本次 TL 工作中借用。
+    using 内部推演端口=std::function<新学习激活读取状态(const 新学习查找回执&,std::stop_token)>;
+    新_学习类()=default;
+    explicit 新_学习类(内部推演端口 port):内部推演_(std::move(port)) {}
     新学习队列结果 建立或取得自我学习队列(const 新_存在类&, 稳定编码, std::int64_t) noexcept;
     新学习队列结果 读取自我学习队列(const 新_存在类&, 稳定编码) const noexcept;
     新学习登记结果 登记或补充(const 新学习提交&) noexcept;
@@ -79,6 +85,7 @@ public:
 
 private:
     mutable std::mutex 交接门_, 提醒锁_;
+    const 内部推演端口 内部推演_;
     提醒端口 提醒_;
     std::atomic<bool> 待补投_{false};
     新学习续读位置 补投位置_;

@@ -718,6 +718,14 @@ catch (...) {工程异常终止(HY_EGO_WIDEN(__FILE__),__LINE__,L"学习材料�
             throw S::结构不一致;
         r->判断=y.判断==新学习激活判断::目标已满足 ? J::已满足 : J::已发表;
         r->状态=S::已读取;
+        // 仅独立学习任务实际查找工作可交付。扫描、准派和等待复核均无学习副作用。
+        if (r->判断==J::已发表 && 学习治理_ && 学习治理_->内部推演_) {
+            const auto status=学习治理_->内部推演_(*r,停);
+            if (有效(y.需求.缺失头)) (void)记录运行日志(L"任务",L"方法学习实际查找",
+                L"TL="+std::to_wstring(T.值)+L" H="+std::to_wstring(y.需求.缺失头.值)
+                +L" work="+std::to_wstring(n)+L" status="+std::to_wstring(int(status)));
+            if (status!=S::已读取) throw status;
+        }
     } catch(S s) { r->状态=s; }
       catch(const std::bad_alloc&) {r->状态=S::资源失败;}
     if (r->状态!=S::已读取 || r->判断!=J::已发表) {

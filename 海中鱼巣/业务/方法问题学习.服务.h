@@ -1,5 +1,6 @@
 #pragma once
 #include <map>
+#include <stop_token>
 #include <mutex>
 #include <string>
 #include "模拟学习.服务.h"
@@ -8,6 +9,13 @@
 
 namespace 海中鱼巣 {
 class 新_方法类;
+class 新_世界树类;
+class 新_任务类;
+class 新_语言类;
+class 新_需求类;
+class 新学习查找回执;
+struct 新任务候选方法材料;
+enum class 新学习激活读取状态 : std::uint8_t;
 class 新_存在类;
 class 概念_特征类;
 class 新_特征值类;
@@ -44,6 +52,9 @@ struct 新尝试补全概念服务 final {
 class 方法问题学习服务 final {
 public:
     方法问题学习服务(新_方法类&, const 新_存在类&, 概念_特征类&, const 新_特征值类&, 概念_存在类&) noexcept;
+    static std::optional<稳定编码> 读取整体学习范围(const 新任务候选方法材料&,稳定编码,
+        const 新_方法类&,const 新_语言类&);
+    新学习激活读取状态 反推组合(const 新学习查找回执&,新_世界树类&,新_任务类&,新_需求类&,std::stop_token);
     新学习结束通知 学习(const 新方法问题学习消息&,
         const std::function<bool()>& 停止检查 = {});
     std::optional<新方法问题学习收集结果> 读取收集结果(

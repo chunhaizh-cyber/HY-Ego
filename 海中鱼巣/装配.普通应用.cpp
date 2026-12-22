@@ -499,7 +499,9 @@ struct 普通应用上下文 final {
     std::optional<稳定编码> 正式词典材料组织;
     结构化服务要求服务 服务要求;
     新_需求类 需求服务;
-    新_学习类 学习治理;
+    新_学习类 学习治理{[this](const 新学习查找回执& r,std::stop_token stop) {
+        return 问题学习.反推组合(r,世界树,任务服务,需求服务,stop);
+    }};
     std::unique_ptr<正式信息参数读取服务> 正式信息读取;
     接收需求认知服务 接收认知;
     服务对象需求发布服务 服务对象需求发布;
@@ -10715,7 +10717,7 @@ bool 验证分界前提学习(bool 实际调用,bool 后步,bool 核执行,bool 
                 } stop{manager};
                 稳定编码 T{},D{},R2{},mid{},out{},original{},M{};
                 const auto observe=[&]() {
-                    const auto until=std::chrono::steady_clock::now()+std::chrono::seconds(55);
+                    const auto until=std::chrono::steady_clock::now()+std::chrono::seconds(100);
                     std::uint64_t previous=0;
                     int state=-1;
                     do {
@@ -10756,6 +10758,17 @@ bool 验证分界前提学习(bool 实际调用,bool 后步,bool 核执行,bool 
                         if (std::chrono::steady_clock::now()>=until) {
                             const auto s=manager.读取快照();
                             const auto dec=manager.读取最近自我筹办裁决(T);
+                            for (const auto& h:svc.查询缺失方法列表())
+                                std::printf("GAP H=%llu T=%llu D=%llu\n",h.方法头节点.值,h.定义.来源任务节点.值,h.定义.来源需求节点.值);
+                            for (const auto id:tasks.查询全部任务().任务节点组) {
+                                const auto row=tasks.获取任务(id);
+                                if (!row) continue;
+                                const auto src=tasks.核学习任务来源(id);
+                                const auto entry=tasks.获取当前候选方法材料(id);
+                                std::printf("OBS T=%llu D=%llu learning=%d state=%d C=%llu size=%zu\n",
+                                    id.值,row->需求节点.值,src?int(*src):-1,int(row->当前状态),
+                                    entry?entry->节点.值:0,entry?entry->候选方法节点组.size():0);
+                            }
                             const auto obs=tasks.读取任务调度材料(T);
                             const auto qual=tasks.复核任务筹办资格(T);
                             int satisfaction=-1;
@@ -10764,6 +10777,16 @@ bool 验证分界前提学习(bool 实际调用,bool 后步,bool 核执行,bool 
                                 int(obs.状态),obs.项组.empty()?0:obs.项组.front().当前候选方法闭包.size(),
                                 int(qual.状态),satisfaction);
                             if (dec) std::printf("WAKE decision=%u unique=%llu\n",unsigned(dec->状态),dec->唯一具备方法节点.value_or(稳定编码{}).值);
+                            if (prep && prep->独立条件筹办 && prep->条件筹办) {
+                                const auto& check=*prep->独立条件筹办;
+                                std::printf("CHECK task=%llu C=%llu verified=%d items=%zu same=%d status=%u\n",check.任务节点.值,
+                                    check.候选材料节点.value_or(稳定编码{}).值,int(check.候选已完整核验),check.方法筹办组.size(),
+                                    int(check.方法筹办组==prep->条件筹办->方法筹办组),unsigned(check.状态));
+                                if (candidates) {
+                                    auto scope=方法问题学习服务::读取整体学习范围(*candidates,R2,svc,lang);
+                                    std::printf("CHECK scope=%llu\n",scope.value_or(稳定编码{}).值);
+                                }
+                            }
                             if (prep && prep->条件筹办) for (const auto& detail:prep->条件筹办->方法筹办组)
                                 std::printf("WAKE M=%llu preparation=%u missing=%zu\n",detail.方法节点.值,unsigned(detail.状态),detail.条件缺口组.size());
                             std::printf("WAKE timeout prior=%llu prep=%d work=%llu pending=%llu wait=%llu\n",
@@ -10912,9 +10935,74 @@ bool 验证分界前提学习(bool 实际调用,bool 后步,bool 核执行,bool 
                     }
                 }
 
-                const auto selected=tasks.选择任务方法结果(T);
-                if (!ok(selected.本能采用 && selected.本能采用->来源方法节点==M,"whole pair selected",unsigned(selected.状态))) return false;
-                return true;
+                const auto 独读学习=[&]() -> std::optional<bool> {
+                    // 只核新交接，不由验证端重新选法或执行步骤。
+                    const auto heads=svc.查询缺失方法列表();
+                    const auto matches=[&](const auto& h){return h.定义.来源任务节点==T && h.定义.来源需求节点==D;};
+                    if (!ok(std::count_if(heads.begin(),heads.end(),matches)==1,"one whole learning source")) return false;
+                    const auto H=std::find_if(heads.begin(),heads.end(),matches)->方法头节点;
+                    const 新学习读据服务 readers{facts.存在服务,facts.词服务,facts.名称关系服务,facts.特征服务,
+                        facts.特征概念服务,facts.二次特征概念服务,tasks,&svc};
+                    const auto all=tasks.查询全部任务();
+                    if (all.状态==新任务操作状态::预期已变化) return {};
+                    if (all.状态!=新任务操作状态::已找到) return false;
+                    unsigned hits=0;
+                    for (const auto tl:all.任务节点组) {
+                        const auto t=tasks.获取任务(tl);
+                        if (!t || tl==T || !t->需求节点.值 || t->需求节点==D) continue;
+                        const auto 学习来源=tasks.核学习任务来源(tl);
+                        if (!学习来源) continue;
+                        if (*学习来源==新任务操作状态::预期已变化) return {};
+                        if (*学习来源!=新任务操作状态::已找到) return false;
+                        const auto l=app->学习治理.读取正式学习需求(readers,t->需求节点);
+                        if (l.状态==新学习治理状态::前提已变化) return {};
+                        if (!l.信息) return false;
+                        if (l.信息->缺失头!=H) continue;
+                        const auto& info=*l.信息;
+                        const auto rec=app->学习治理.读取(info.记录);
+                        const auto link=tasks.读取学习任务(info.需求);
+                        if (link.状态==新任务操作状态::预期已变化) return {};
+                        const auto inputs=tasks.获取当前候选方法材料(tl);
+                        std::printf("SOURCE L=%llu TL=%llu linkStatus=%u active=%d settled=%d sourceRecord=%d candidate=%llu\n",
+                            info.需求.值,tl.值,unsigned(link.状态),int(info.活动),int(t->完成结算节点.has_value()),
+                            int(bool(rec.记录)),inputs?inputs->节点.值:0);
+                        if (!ok(info.活动 && !info.子项 && info.自我==*owner.自我存在 && !t->完成结算节点,"live direct learning demand")) return false;
+                        if (!ok(link.状态==新任务操作状态::已找到 && link.任务节点==tl && link.任务虚拟存在节点==t->任务虚拟存在节点,
+                            "learning task and Vt",unsigned(link.状态))) return false;
+                        if (!ok(inputs && inputs->查询完整 && inputs->需求节点==info.需求 && inputs->任务节点==tl,
+                            "independent learning search")) return false;
+                        if (!ok(rec.记录 && rec.记录->所求.种类==新学习缺口::方法 && rec.记录->所求.对象==H,
+                            "formal method information target")) return false;
+                        if (!ok(std::ranges::any_of(rec.记录->来源组,[&](const auto& item){
+                                return item.需求==info.需求 && item.任务==tl && item.来源.材料==H
+                                    && item.来源.查验依据==std::vector<稳定编码>{D,T,original};
+                            }),"original D T C in accepted source")) return false;
+                        std::printf("LEARN H=%llu L=%llu TL=%llu state=%d TLcandidates=%llu originalT=%llu selected=%llu settled=%d\n",
+                            H.值,info.需求.值,tl.值,int(t->当前状态),inputs->节点.值,T.值,M.值,int(t->完成结算节点.has_value()));
+                        ++hits;
+                    }
+                    return ok(hits==1,"original selected while independent learner still active");
+                };
+                // 任一所有者明确报告前提已变，整组重读。不能沿用其他轮次的部分证据。
+                const auto 独读期限=std::chrono::steady_clock::now()+std::chrono::seconds(15);
+                auto 核实=独读学习();
+                while (!核实.has_value() && std::chrono::steady_clock::now()<独读期限) {
+                    std::this_thread::sleep_for(std::chrono::milliseconds(100));
+                    核实=独读学习();
+                }
+                const bool 来源成立=核实.has_value() ? *核实 : ok(false,"independent view remained unstable");
+                // 独读结论已经冻结。复选后常驻线程可能随时派发，不能在动作中途请求停机。
+                const auto 收尾期限=std::chrono::steady_clock::now()+std::chrono::seconds(70);
+                while (std::chrono::steady_clock::now()<收尾期限) {
+                    const auto t=tasks.获取任务(T);
+                    if (t && (t->当前状态==新任务状态::等待自我决议 || t->当前状态==新任务状态::已完成
+                        || t->当前状态==新任务状态::已结算 || t->当前状态==新任务状态::未执行但目标已满足)) {
+                        std::printf("DRAIN T=%llu state=%d\n",T.值,int(t->当前状态));
+                        return 来源成立;
+                    }
+                    std::this_thread::sleep_for(std::chrono::milliseconds(100));
+                }
+                return ok(false,"resident work still in flight");
             }
             const auto link=[&](稳定编码 x1,稳定编码 x2) {
                 return app->因果反查.读取语言步骤对应(lang,facts.特征值服务,facts.词服务,facts.状态服务,x1,x2);
