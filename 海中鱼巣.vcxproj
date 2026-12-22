@@ -326,6 +326,7 @@
     <ClCompile Include="海中鱼巣\业务\动作概念.方法投影服务.cpp" />
     <ClCompile Include="海中鱼巣\业务\服务要求.结构化.cpp" />
     <ClCompile Include="海中鱼巣\领域\新_本能函数管理类.cpp" />
+    <ClCompile Include="海中鱼巣\领域\抽象材料.操作.cpp" />
     <ClCompile Include="海中鱼巣\领域\新_因果类.cpp" />
     <ClCompile Include="海中鱼巣\适配\适配器.单调时钟.cpp" />
     <ClCompile Include="海中鱼巣\适配\适配器.UTC时钟.cpp" />
@@ -424,6 +425,7 @@
     <ClInclude Include="海中鱼巣\领域\模拟学习.数据.h" />
     <ClInclude Include="海中鱼巣\领域\新_方法参数场景.h" />
     <ClInclude Include="海中鱼巣\领域\新_方法类.h" />
+    <ClInclude Include="海中鱼巣\领域\抽象材料.操作.h" />
     <ClInclude Include="海中鱼巣\领域\新_本能函数集.h" />
     <ClInclude Include="海中鱼巣\领域\询问学习.决策.h" />
     <ClInclude Include="海中鱼巣\领域\服务值结算.本能合同.h" />

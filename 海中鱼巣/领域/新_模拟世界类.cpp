@@ -5632,6 +5632,18 @@ void 新_模拟世界类::发布模拟数值变化(稳定编码 F,std::int64_t v
     s.收集追加(published);s.模拟步骤=time;
     if(auto* slot=s.准备写回槽(F))*slot=environment?实现::写入来源::环境:实现::写入来源::方法;
 }
+void 新_模拟世界类::提交材料进展(const 方法参数场景& scene,稳定编码 A,std::int64_t 进展) {
+    auto& s=*实现_;
+    const auto* p=scene.查询参数(2);
+    if(!p || scene.获取模拟运行接口()!=this || !当次加工_)throw std::logic_error("material sample detached");
+    std::lock_guard lock(s.互斥);
+    const auto F=p->信息节点;
+    if(!s.样例就绪||s.请求取消||!s.记录写回||!s.当前调用||s.通用方法!=scene.方法节点()
+        ||s.通用绑定!=scene.全部角色绑定()||读引用(*s.当前调用,调用主动作引用)!=A
+        ||!s.通用参数.contains(F)||读值(F,数值)!=0 || 进展<1||进展>4)
+        throw std::logic_error("material action lost its input");
+    发布模拟数值变化(F,进展,false);
+}
 新模拟操作状态 新_模拟世界类::模拟递增计数(稳定编码 F,稳定编码 A) {
     if(!实现_)return 新模拟操作状态::输入不适用;
     auto& s=*实现_;std::lock_guard lock(s.互斥);

@@ -641,6 +641,9 @@
     <ClInclude Include="海中鱼巣\领域\新_方法类.h">
       <Filter>头文件</Filter>
     </ClInclude>
+    <ClInclude Include="海中鱼巣\领域\抽象材料.操作.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
     <ClCompile Include="海中鱼巣\领域\新_方法类.cpp">
       <Filter>源文件</Filter>
     </ClCompile>
@@ -741,6 +744,9 @@
       <Filter>头文件</Filter>
     </ClInclude>
     <ClCompile Include="海中鱼巣\领域\新_本能函数管理类.cpp">
+      <Filter>源文件</Filter>
+    </ClCompile>
+    <ClCompile Include="海中鱼巣\领域\抽象材料.操作.cpp">
       <Filter>源文件</Filter>
     </ClCompile>
     <ClInclude Include="海中鱼巣\领域\新_因果公共类型.h">

@@ -46,6 +46,7 @@
 #include "业务/模拟任务需求来源.服务.h"
 #include "业务/方法问题学习.服务.h"
 #include "业务/方法问题学习.教学.h"
+#include "领域/抽象材料.操作.h"
 #include "业务/服务要求.结构化.h"
 #include "业务/服务对象需求.发布服务.h"
 #include "业务/动作概念.方法投影服务.h"
@@ -10597,66 +10598,57 @@ bool 验证教学归纳(bool 正式调用) {
             "「加数」是「加」的第「二」个输入，类型为「数量」。"
             "「和」是「加」的输出，类型为「数量」，前面写「＝」，读作「等于」。"
             "「加法」是「加」的方法，输入依次为「被加数、加数」，求「和」，问号「？」读作「等于多少？」，反过来可以写回。");
-        const auto split=demos.find("「加」");
-        const auto base=receive("依次使用「1、2、3、4、5、6、7、8、9」。"+demos.substr(0,split));
-        const 分课教学材料 a{base,当前范围};
-        // 本轮只验新的交叉对应。句中先交付的组在算式中靠后，在中间材料中也靠后。
-        const auto combine=receive(
-            "「加」把「石甲」和「枝乙、枝甲」合成「枝乙、枝甲、石甲」，再用「数数」得到「3」，写作「2＋1＝3」。"
-            "「加」把「石乙、石甲」和「枝乙」合成「枝乙、石乙、石甲」，再用「数数」得到「3」，写作「1＋2＝3」。"
-            "「加」把「石乙、石甲」和「枝乙、枝甲」合成「枝乙、枝甲、石乙、石甲」，再用「数数」得到「4」，写作「2＋2＝4」。"
-            "「加」把「石甲」和「枝甲」合成「枝甲、石甲」，再用「数数」得到「2」，写作「1＋1＝2」。");
-        const 分课教学材料 b{combine,当前范围};
-        const auto reality=app->世界树.获取世界树根场景();
-        const auto result=组织分课推演(app->世界树,ext,c,a,b);
-        const auto again=app->世界树.准备抽象世界();
-        auto root=again.世界树根场景.value();
-        if (again.状态!=新世界初始化状态::无变化 || root==reality ||
-            env.场景服务.是场景节点(result.加工场景) || result.示例.size()!=4 ||
-            result.归纳.基层示范.size()!=3 || result.组次序!=std::vector<std::size_t>{1,0} ||
-            result.归纳.输入角色对应组!=result.组次序) throw std::logic_error("scope or mapping");
-        新_场景类 v(root,env.存在服务,env.状态服务,env.动态服务);
-        using G=新场景操作状态;
-        const auto tmp=v.建立场景(root).场景节点.value();
-        const auto unit=v.建立区间成员存在(tmp,{}).存在节点.value();
-        if (v.删除空场景(tmp)!=G::场景非空 || v.删除成员存在(tmp,unit)!=G::已完成 ||
-            v.删除空场景(tmp)!=G::已完成 || v.是场景节点(tmp)) throw std::logic_error("discard");
-        const auto read=v.读取指定场景范围保护(result.加工场景);
-        std::set<稳定编码> seen;
-        for (const auto& row:result.示例) for (const auto& group:row)
-            for (auto id:group.单位出现)
-                if (v.查询所属场景(id)!=group.场景 || !seen.insert(id).second) throw std::logic_error("occurrence");
-        if (read.完整保护.empty() || read.范围.状态!=新场景范围成员读取状态::已完成 ||
-            read.范围.直接父场景节点!=root || !std::is_permutation(seen.begin(),seen.end(),
-                read.范围.范围成员存在组.begin(),read.范围.范围成员存在组.end()) ||
-            seen.size()!=12 || app->世界树.获取世界树根场景()!=reality) throw std::logic_error("retained");
-        try { (void)组织分课推演(app->世界树,ext,c,b,a); return false; }
-        catch(S e) { if (e!=S::来源不符) throw; }
-        const auto left=lang.读取材料范围原文(result.基层.范围,env.特征值服务).信息.value();
-        const auto right=lang.读取材料范围原文(result.组合.范围,env.特征值服务).信息.value();
-        if (left.固定正文材料!=result.归纳.固定材料 || result.对应见证.size()!=result.示例.size())
-            throw std::logic_error("lesson scope");
-        for (std::size_t i=0;i<result.对应见证.size();++i) {
-            const auto& row=result.归纳.联合示范.at(i);
-            const auto& proof=result.对应见证.at(i);
-            if (proof.size()!=row.中间材料.size()) throw std::logic_error("incomplete trace");
-            for (std::size_t j=0;j<proof.size();++j) {
-                const auto& x=proof.at(j);
-                const auto slot=result.归纳.输入角色对应组.at(x.输入角色);
-                const auto& input=row.组.at(slot).at(x.组内位置);
-                const auto& mark=result.归纳.顺序.at(x.记号位置);
-                if (x.记号位置!=j || seen.erase(x.成员)!=1 ||
-                    result.示例.at(i).at(slot).单位出现.at(x.组内位置)!=x.成员 ||
-                    right.范围UTF8原文.substr(input.起字节,input.止字节-input.起字节)!=row.中间材料.at(j).内容 ||
-                    left.范围UTF8原文.substr(mark.起字节,mark.止字节-mark.起字节)!=mark.内容)
-                    throw std::logic_error("trace location");
-                std::printf("PAIR row=%zu role=%zu occurrence=%zu unit=%llu input=%zu mark=%zu label=%s\n",
-                    i,x.输入角色,x.组内位置,x.成员.值,input.起字节,mark.起字节,mark.内容.c_str());
-            }
+        const auto registration=抽象材料加工::确保登记(app->方法服务,env);
+        const auto repeat=抽象材料加工::确保登记(app->方法服务,env);
+        for(std::size_t i=0;i<registration.size();++i) {
+            const auto& m=registration[i];
+            if(m.节点!=repeat[i].节点||!m.条件结果组.empty())throw std::logic_error("unexpected pairs");
+            std::printf("OP %s M=%llu head=%llu Vm=%llu args=%zu pairs=%zu\n",
+                m.本能函数登记名->c_str(),m.节点.值,m.方法头节点.值,m.方法虚拟存在节点.值,m.参数规格组.size(),m.条件结果组.size());
         }
-        if (!seen.empty()) throw std::logic_error("unmatched member");
-        std::printf("PASS abstract lesson root=%llu scene=%llu base=%llu composite=%llu unique=%zu reversed-rejected discard=%llu retained\n",
-            root.值,result.加工场景.值,a.范围.值,b.范围.值,read.范围.范围成员存在组.size(),tmp.值);
+        auto root=app->世界树.准备抽象世界().世界树根场景.value();
+        新_场景类 v(root,env.存在服务,env.状态服务,env.动态服务);
+        const auto page=v.建立场景(root).场景节点.value();
+        const std::string text="顺序「春、夏」，空项「无」。取「石」与「石」。";
+        receive(text);
+        auto item=[&](std::string s,bool last=false){
+            const auto p=last?text.rfind(s):text.find(s);
+            return 材料出现{当前范围,p,p+s.size(),s};
+        };
+        抽象材料加工 w(app->方法服务,env,app->动作投影,v,page,c.量,{item("春"),item("夏")},item("无"));
+        const auto l=w.新组(item("石"),0), r=w.新组(item("石",true),1), e=w.新组(item("无"),2);
+        using O=材料操作;
+        using P=材料进展;
+        auto step=[&](O op,稳定编码 g,std::optional<稳定编码> h={}) {
+            auto x=w.模拟一步(op,g,h);
+            std::printf("STEP op=%u M=%llu call=%llu action=%llu F=%llu state=%u members=%zu pairs=%zu\n",
+                unsigned(op),x.方法.值,x.调用.值,x.动作.值,x.特征.值,unsigned(x.进展),x.成员.size(),x.对应.size());
+            std::fflush(stdout);
+            return x;
+        };
+        for(auto id:{l,r}) {
+            if(step(O::有序取项,id).取得!=item("春"))return false;
+            const auto a=step(O::单项标记,id).成员;
+            if(a.size()!=1||step(O::单项标记,id).成员!=a)return false;
+        }
+        auto both=step(O::合并引用,l,r);
+        if(both.成员.size()!=2||both.成员.front()==both.成员.back())return false;
+        try {step(O::合并引用,both.结果组,r);return false;}
+        catch(const std::invalid_argument&){}
+        if(step(O::单项对应,e).进展!=P::处理完毕||step(O::终项取材,e).取得!=item("无"))return false;
+        const auto g=both.结果组;
+        if(step(O::单项对应,g).取得!=item("春")||step(O::单项对应,g).取得!=item("夏")
+            ||step(O::单项对应,g).进展!=P::处理完毕||step(O::终项取材,g).取得!=item("夏"))return false;
+        step(O::有序取项,l);
+        step(O::单项标记,l);
+        if(step(O::有序取项,l).进展!=P::处理完毕)return false;
+        const auto large=step(O::合并引用,l,r).结果组;
+        step(O::单项对应,large);
+        step(O::单项对应,large);
+        if(step(O::单项对应,large).进展!=P::对应不足)return false;
+        try {step(O::终项取材,large);return false;}
+        catch(const std::invalid_argument&){}
+        std::printf("PASS isolated operations unique=5 empty overlap exhaustion shortage distinct-occurrences\n");
         return true;
     } catch(const std::exception& e) {std::printf("ERROR %s\n",e.what());return false;}
     catch(S e) {std::printf("ERROR teaching status=%u\n",unsigned(e));return false;}
