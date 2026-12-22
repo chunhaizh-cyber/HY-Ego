@@ -793,6 +793,9 @@
     <None Include="初始化材料\指代定义种子.txt">
       <Filter>资源文件</Filter>
     </None>
+    <None Include="初始化材料\数学教材_*.txt">
+      <Filter>资源文件</Filter>
+    </None>
     <None Include="初始化材料\README.md">
       <Filter>资源文件</Filter>
     </None>

@@ -546,6 +546,7 @@ struct 普通应用上下文 final {
 
     // 第一权限人是世界树根场景中的实际存在。以下可选身份只用于在一次
     // 装配失败后从已完成步骤继续，不构成第二份事实来源。
+    std::map<std::wstring, std::string> 数学教材;
     std::optional<稳定编码> 中文语言节点;
     std::optional<稳定编码> 英文语言节点;
     std::optional<稳定编码> 登录名词条;
@@ -5183,6 +5184,23 @@ std::string 读取初始化标准文本(const wchar_t* 固定文件名) {
     return 原文;
 }
 
+// 教材仅随装配取得原文。正式学习仍须取得实际教学来源，不能把文件冒充为交互消息。
+std::map<std::wstring, std::string> 读取数学教材() {
+    std::map<std::wstring, std::string> 教材;
+    for (const auto& 项 : std::filesystem::directory_iterator(读取普通应用程序目录() / L"初始化材料")) {
+        const auto 名 = 项.path().filename().wstring();
+        if (!名.starts_with(L"数学教材_") || !名.ends_with(L".txt") ||
+            !std::filesystem::is_regular_file(项.symlink_status())) continue;
+        auto 文本 = 读取初始化标准文本(名.c_str());
+        if (文本.starts_with("\xEF\xBB\xBF")) 文本.erase(0, 3);
+        if (!新_语言类::严格UTF8字节串有效(文本) || 文本.find('\0') != std::string::npos ||
+            文本.find_first_not_of(" \t\r\n") == std::string::npos)
+            throw std::runtime_error("数学教材为空或不是有效 UTF-8 文本");
+        教材.emplace(名, std::move(文本));
+    }
+    return 教材;
+}
+
 struct 子模式引用种子 final {
     std::string 子项角色, 子结构标识, 子模式标识, 子模式版本;
 };
@@ -9165,7 +9183,9 @@ bool 普通应用治理操作结果::成功() const noexcept {
     };
     try {
         if (!上下文) {
-            上下文 = std::make_unique<普通应用上下文>(配置);
+            auto 新上下文 = std::make_unique<普通应用上下文>(配置);
+            新上下文->数学教材 = 读取数学教材();
+            上下文 = std::move(新上下文);
         } else if (上下文->配置 != 配置) {
             return {};
         }
@@ -10563,16 +10583,17 @@ bool 验证教学归纳(bool 正式调用) {
         std::fflush(stdout);
         return passed;
     };
-    const std::string order="依次使用「1、2、3、4、5、6、7、8、9、10」。";
-    const std::string demos=
-        "「数数」遇到空组时得到「0」。"
-        "「数数」把「梨甲」逐一配成「1」，得到「1」。"
-        "「数数」把「笔甲、笔乙」逐一配成「1、2」，得到「2」。"
-        "「数数」把「杯乙、杯甲」逐一配成「1、2」，得到「2」。"
-        "「加」把「甲」和「乙」合成「甲、乙」，再用「数数」得到「2」，写作「1＋1＝2」。"
-        "「加」把「甲、丙」和「乙」合成「甲、丙、乙」，再用「数数」得到「3」，写作「2＋1＝3」。"
-        "「加」把「甲」和「乙、丁」合成「甲、乙、丁」，再用「数数」得到「3」，写作「1＋2＝3」。"
-        "「加」把「甲、丙」和「乙、丁」合成「甲、丙、乙、丁」，再用「数数」得到「4」，写作「2＋2＝4」。";
+    if(!app->数学教材.contains(L"数学教材_002_计数.txt") ||
+       !app->数学教材.contains(L"数学教材_003_合并与加法.txt")) return false;
+    // 同一课的物理换行只用于排版。三份正文各自保留一条来源，不混入求解题。
+    auto 课文=[&](const wchar_t* 名) {
+        auto text=app->数学教材.at(名);
+        std::erase(text,'\r');
+        std::erase(text,'\n');
+        return text;
+    };
+    const auto countText=课文(L"数学教材_002_计数.txt");
+    const auto combineText=课文(L"数学教材_003_合并与加法.txt");
     if (正式调用) try {
         auto& env=app->世界事实;
         auto concepts=[&](const std::string& text) {
@@ -10589,16 +10610,8 @@ bool 验证教学归纳(bool 正式调用) {
             std::fflush(stdout);
             return c;
         };
-        const auto c=concepts(
-            "「数字」是书写符号，包括「0、1、2、3、4、5、6、7、8、9」，依次读作「零、一、二、三、四、五、六、七、八、九」。"
-            "「数量」用「数字」表示，空组记为「0」，其余依次与成员一一对应，取末项，用这种办法叫「数数」。"
-            "「加」作用于「数量」，表示「把两组物品合在一起重新数数」，写作「＋」，读作「加」。"
-            "「被加数」是「加」的第「一」个输入，类型为「数量」。"
-            "「加数」是「加」的第「二」个输入，类型为「数量」。"
-            "「和」是「加」的输出，类型为「数量」，前面写「＝」，读作「等于」。"
-            "「加法」是「加」的方法，输入依次为「被加数、加数」，求「和」，问号「？」读作「等于多少？」，反过来可以写回。");
-        const auto split=demos.find("「加」");
-        const auto base=receive("依次使用「1、2、3、4、5、6、7、8、9」。"+demos.substr(0,split));
+        const auto c=concepts(课文(L"数学教材_001_数字数量与加法概念.txt"));
+        const auto base=receive(countText);
         const 分课教学材料 a{base,当前范围};
         if(!装配.自我||!装配.自我->自我存在||!启动普通应用治理线程().成功())return false;
         auto teach=[&](const 分课教学材料* other) {
@@ -10666,7 +10679,7 @@ bool 验证教学归纳(bool 正式调用) {
         };
         const auto firstReceipt=teach(nullptr);
         const auto& lower=firstReceipt->归纳;
-        const auto combine=receive(demos.substr(split));
+        const auto combine=receive(combineText);
         const 分课教学材料 b{combine,当前范围};
         const auto secondReceipt=teach(&b);
         const auto& learned=secondReceipt->归纳;
@@ -10716,6 +10729,12 @@ bool 验证教学归纳(bool 正式调用) {
         return true;
     } catch(const std::exception& e) {std::printf("ERROR %s\n",e.what());return false;}
     catch(S e) {std::printf("ERROR teaching status=%u\n",unsigned(e));return false;}
+    // 原归纳边界用例另给含 10 的标号序列，示范仍取自同一批教材。
+    const auto end=countText.find("。");
+    if(end==std::string::npos)return false;
+    const std::string order="依次使用「1、2、3、4、5、6、7、8、9、10」。";
+    const auto counting=countText.substr(end+std::string_view("。").size());
+    const auto demos=counting+combineText;
     const auto lesson=receive(order+demos);
     const auto c=归纳教学(lang,ext,lesson);
     const auto* d=c.读取证据();
@@ -10738,11 +10757,11 @@ bool 验证教学归纳(bool 正式调用) {
             again->相邻支持例==d->相邻支持例,"same source stable",retry.状态)) return false;
     const auto incomplete=归纳教学(lang,ext,receive(order+"「试」把"));
     if (!check(!incomplete.内容 && incomplete.状态==S::结构未定,"incomplete instruction",incomplete.状态)) return false;
-    const auto undecided=归纳教学(lang,ext,receive(order+demos.substr(0,demos.find("「加」"))+
+    const auto undecided=归纳教学(lang,ext,receive(order+counting+
         "「并」把「甲」和「乙」合成「甲、乙」，再用「数数」得到「2」，写作「1＋1＝2」。"
         "「并」把「丙、丁」和「甲、乙」合成「丙、丁、甲、乙」，再用「数数」得到「4」，写作「2＋2＝4」。"));
     if (!check(!undecided.内容 && undecided.状态==S::结构未定,"equal roles alone ambiguous",undecided.状态)) return false;
-    const auto baseOnly=归纳教学(lang,ext,receive(order+demos.substr(0,demos.find("「加」"))));
+    const auto baseOnly=归纳教学(lang,ext,receive(order+counting));
     const auto counted=ask(baseOnly,"「数数」用于「花、草、树、石」？");
     if (!observe(counted,"4","standalone learned projection") ||
         !observe(ask(baseOnly,"「数数」用于「」？"),"0","taught empty") ||
