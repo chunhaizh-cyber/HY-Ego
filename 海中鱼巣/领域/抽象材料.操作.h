@@ -18,7 +18,7 @@ struct 材料出现 final {
     friend bool operator==(const 材料出现&,const 材料出现&)=default;
 };
 struct 材料步骤读据 final {
-    稳定编码 方法,调用,动作,特征,结果组;
+    稳定编码 方法,调用,动作,特征,结果组,配对,结果节点;
     材料进展 进展{};
     std::optional<材料出现> 取得;
     std::vector<稳定编码> 成员;
@@ -38,7 +38,9 @@ public:
     抽象材料加工& operator=(const 抽象材料加工&)=delete;
     // 角色按来源出现建组。以组身份取材，不能把外部成员直接塞入工作区。
     稳定编码 新组(const 材料出现& 来源,std::size_t 角色);
+    void 绑定已有成员(稳定编码 组,稳定编码 来源场景,const std::vector<稳定编码>& 成员);
     材料步骤读据 模拟一步(材料操作,稳定编码 组,std::optional<稳定编码> 另一组={});
+    void 使用模拟学习(class 模拟学习服务&);
 private:
     struct 工作;
     std::unique_ptr<工作> 数据_;

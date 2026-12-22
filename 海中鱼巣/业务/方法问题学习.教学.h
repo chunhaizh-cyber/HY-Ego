@@ -80,12 +80,24 @@ struct 抽象教学实证 final {
     分课教学材料 基层,组合;
     教学归纳证据 归纳;
     稳定编码 加工场景;
+    教学出现 空项;
     std::vector<std::vector<抽象示范组>> 示例;
     std::vector<std::size_t> 组次序;
     std::vector<std::vector<示范对应见证>> 对应见证;
 };
 抽象教学实证 组织分课推演(新_世界树类&,const 新语言分界消息读取接口&,
     const 教学概念定位&,const 分课教学材料&,const 分课教学材料&);
+struct 教学操作见证 final {
+    稳定编码 方法,配对,结果节点,调用,动作;
+    friend bool operator==(const 教学操作见证&,const 教学操作见证&)=default;
+};
+struct 教学操作归纳 final {
+    抽象教学实证 教学;
+    std::vector<std::vector<教学操作见证>> 投影轨迹,组合轨迹;
+};
+教学操作归纳 学习示范操作(新_世界树类&,const 新语言分界消息读取接口&,
+    const 教学概念定位&,const 分课教学材料&,const 分课教学材料&,
+    新_方法类&,class 模拟学习服务&,const class 动作方法定义只读提供者&);
 教学候选 归纳教学(const 新_语言类&, const 新语言分界消息读取接口&, const 新接收认知来源键&);
 教学推演回执 核验推演(const 新_语言类&, const 新语言分界消息读取接口&, const 教学候选&,
     const 新接收认知来源键&);

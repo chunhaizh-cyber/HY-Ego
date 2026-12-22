@@ -1,4 +1,5 @@
 #include "方法问题学习.教学.h"
+#include "../领域/抽象材料.操作.h"
 #include "../领域/新_语言类.h"
 #include <algorithm>
 #include <functional>
@@ -665,6 +666,7 @@ struct 课义 {
         return *r.场景节点;
     };
     抽象教学实证 out{k,base,combined};
+    out.空项=c.空组结果.value();
     out.加工场景=child(root);
     // 位置来自两课的原始出现。相同词面跨示范不能复用单位身份。
     std::set<ID> all;
@@ -735,4 +737,76 @@ struct 课义 {
     out.组次序=std::move(c.组次序);
     return out;
 }
+
+教学操作归纳 学习示范操作(新_世界树类& world,const 新语言分界消息读取接口& port,
+    const 教学概念定位& k,const 分课教学材料& base,const 分课教学材料& combined,
+    新_方法类& methods,模拟学习服务& learning,const 动作方法定义只读提供者& actions) {
+    教学操作归纳 result;
+    auto& a=result.教学;
+    a=组织分课推演(world,port,k,base,combined);
+    auto env=world.获取事实服务引用();
+    auto root=world.准备抽象世界().世界树根场景.value();
+    新_场景类 view(root,env.存在服务,env.状态服务,env.动态服务);
+    const auto span=[](ID src,const 教学出现& x){return 材料出现{src,x.起字节,x.止字节,x.内容};};
+    std::vector<材料出现> order;
+    for(const auto& x:a.归纳.顺序)order.push_back(span(base.范围,x));
+    const auto empty=span(base.范围,a.空项);
+    抽象材料加工 work(methods,env,actions,view,a.加工场景,k.量,order,empty);
+    work.使用模拟学习(learning);
+    using Op=材料操作;
+    using P=材料进展;
+    using Trace=std::vector<教学操作见证>;
+    auto observe=[&](Trace& t,Op op,ID g,std::optional<ID> other={}) {
+        const auto r=work.模拟一步(op,g,other);
+        t.push_back({r.方法,r.配对,r.结果节点,r.调用,r.动作});
+        return r;
+    };
+    // 从有次序的逐项对应示范取操作依据。只有示范同时排除首项投影时才能采用末项投影。
+    auto align=[&](Trace& t,ID g,const std::vector<教学出现>& labels,const 教学出现& expected) {
+        for(const auto& x:labels) {
+            const auto r=observe(t,Op::单项对应,g);
+            if(!r.取得||r.取得->原文!=x.内容||r.进展!=P::已交付)throw S::证据冲突;
+        }
+        if(observe(t,Op::单项对应,g).进展!=P::处理完毕)throw S::证据冲突;
+        const auto end=observe(t,Op::终项取材,g);
+        if(!end.取得||end.取得->原文!=expected.内容)throw S::证据冲突;
+    };
+    align(result.投影轨迹.emplace_back(),work.新组(empty,0),{},a.空项);
+    for(const auto& row:a.归纳.基层示范) {
+        const auto& items=row.组.at(0);
+        const auto g=work.新组(span(base.范围,items.at(0)),0);
+        std::vector<ID> members;
+        for(const auto& x:items) {
+            if(x.内容.empty())throw S::来源不符;
+            members.push_back(view.建立区间成员存在(g,{}).存在节点.value());
+        }
+        work.绑定已有成员(g,g,members);
+        align(result.投影轨迹.emplace_back(),g,row.中间材料,row.示范结果);
+    }
+    for(std::size_t i=0;i<a.示例.size();++i) {
+        const auto& example=a.归纳.联合示范.at(i);
+        auto& trace=result.组合轨迹.emplace_back();
+        std::map<std::size_t,ID> groups;
+        for(std::size_t j=0;j<example.输入.size();++j) {
+            const auto slot=a.归纳.输入角色对应组.at(j);
+            const auto& src=a.示例.at(i).at(slot);
+            const auto g=work.新组(span(combined.范围,example.输入[j]),j);
+            work.绑定已有成员(g,src.场景,src.单位出现);
+            if(!groups.emplace(slot,g).second)throw S::结构未定;
+        }
+        auto it=a.组次序.begin();
+        if(it==a.组次序.end())throw S::结构未定;
+        auto g=groups.at(*it++);
+        for(;it!=a.组次序.end();++it) {
+            const auto joined=observe(trace,Op::合并引用,g,groups.at(*it));
+            g=joined.结果组;
+        }
+        const auto& proof=a.对应见证.at(i);
+        std::vector<教学出现> shown;
+        for(const auto& x:proof)shown.push_back(a.归纳.顺序.at(x.记号位置));
+        align(trace,g,shown,example.示范结果);
+    }
+    return result;
+}
+
 }

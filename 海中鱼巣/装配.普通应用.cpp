@@ -46,7 +46,6 @@
 #include "业务/模拟任务需求来源.服务.h"
 #include "业务/方法问题学习.服务.h"
 #include "业务/方法问题学习.教学.h"
-#include "领域/抽象材料.操作.h"
 #include "业务/服务要求.结构化.h"
 #include "业务/服务对象需求.发布服务.h"
 #include "业务/动作概念.方法投影服务.h"
@@ -10598,57 +10597,31 @@ bool 验证教学归纳(bool 正式调用) {
             "「加数」是「加」的第「二」个输入，类型为「数量」。"
             "「和」是「加」的输出，类型为「数量」，前面写「＝」，读作「等于」。"
             "「加法」是「加」的方法，输入依次为「被加数、加数」，求「和」，问号「？」读作「等于多少？」，反过来可以写回。");
-        const auto registration=抽象材料加工::确保登记(app->方法服务,env);
-        const auto repeat=抽象材料加工::确保登记(app->方法服务,env);
-        for(std::size_t i=0;i<registration.size();++i) {
-            const auto& m=registration[i];
-            if(m.节点!=repeat[i].节点||!m.条件结果组.empty())throw std::logic_error("unexpected pairs");
-            std::printf("OP %s M=%llu head=%llu Vm=%llu args=%zu pairs=%zu\n",
-                m.本能函数登记名->c_str(),m.节点.值,m.方法头节点.值,m.方法虚拟存在节点.值,m.参数规格组.size(),m.条件结果组.size());
+        const auto split=demos.find("「加」");
+        const auto base=receive("依次使用「1、2、3、4、5、6、7、8、9」。"+demos.substr(0,split));
+        const 分课教学材料 a{base,当前范围};
+        const auto combine=receive(demos.substr(split));
+        const 分课教学材料 b{combine,当前范围};
+        auto plan=学习示范操作(app->世界树,ext,c,a,b,app->方法服务,app->模拟学习,app->动作投影);
+        std::map<稳定编码,std::set<稳定编码>> observed;
+        std::set<稳定编码> seen;
+        for(const auto* table:{&plan.投影轨迹,&plan.组合轨迹})for(const auto& row:*table) {
+            if(row.empty())return false;
+            for(const auto& x:row) {
+                if(!seen.insert(x.调用).second||!x.动作.值||!x.配对.值||!x.结果节点.值)return false;
+                observed[x.方法].insert(x.配对);
+                std::printf("OBS M=%llu pair=%llu result=%llu call=%llu action=%llu\n",
+                    x.方法.值,x.配对.值,x.结果节点.值,x.调用.值,x.动作.值);
+            }
         }
-        auto root=app->世界树.准备抽象世界().世界树根场景.value();
-        新_场景类 v(root,env.存在服务,env.状态服务,env.动态服务);
-        const auto page=v.建立场景(root).场景节点.value();
-        const std::string text="顺序「春、夏」，空项「无」。取「石」与「石」。";
-        receive(text);
-        auto item=[&](std::string s,bool last=false){
-            const auto p=last?text.rfind(s):text.find(s);
-            return 材料出现{当前范围,p,p+s.size(),s};
-        };
-        抽象材料加工 w(app->方法服务,env,app->动作投影,v,page,c.量,{item("春"),item("夏")},item("无"));
-        const auto l=w.新组(item("石"),0), r=w.新组(item("石",true),1), e=w.新组(item("无"),2);
-        using O=材料操作;
-        using P=材料进展;
-        auto step=[&](O op,稳定编码 g,std::optional<稳定编码> h={}) {
-            auto x=w.模拟一步(op,g,h);
-            std::printf("STEP op=%u M=%llu call=%llu action=%llu F=%llu state=%u members=%zu pairs=%zu\n",
-                unsigned(op),x.方法.值,x.调用.值,x.动作.值,x.特征.值,unsigned(x.进展),x.成员.size(),x.对应.size());
-            std::fflush(stdout);
-            return x;
-        };
-        for(auto id:{l,r}) {
-            if(step(O::有序取项,id).取得!=item("春"))return false;
-            const auto a=step(O::单项标记,id).成员;
-            if(a.size()!=1||step(O::单项标记,id).成员!=a)return false;
+        for(const auto& [id,pairs]:observed) {
+            const auto read=app->方法服务.读取方法执行结构闭包({id});
+            if(read.方法组.size()!=1||read.完整保护组.empty()||read.方法组.front().条件结果组.size()!=pairs.size())return false;
+            for(const auto& p:read.方法组.front().条件结果组)if(!pairs.contains(p.配对节点))return false;
         }
-        auto both=step(O::合并引用,l,r);
-        if(both.成员.size()!=2||both.成员.front()==both.成员.back())return false;
-        try {step(O::合并引用,both.结果组,r);return false;}
-        catch(const std::invalid_argument&){}
-        if(step(O::单项对应,e).进展!=P::处理完毕||step(O::终项取材,e).取得!=item("无"))return false;
-        const auto g=both.结果组;
-        if(step(O::单项对应,g).取得!=item("春")||step(O::单项对应,g).取得!=item("夏")
-            ||step(O::单项对应,g).进展!=P::处理完毕||step(O::终项取材,g).取得!=item("夏"))return false;
-        step(O::有序取项,l);
-        step(O::单项标记,l);
-        if(step(O::有序取项,l).进展!=P::处理完毕)return false;
-        const auto large=step(O::合并引用,l,r).结果组;
-        step(O::单项对应,large);
-        step(O::单项对应,large);
-        if(step(O::单项对应,large).进展!=P::对应不足)return false;
-        try {step(O::终项取材,large);return false;}
-        catch(const std::invalid_argument&){}
-        std::printf("PASS isolated operations unique=5 empty overlap exhaustion shortage distinct-occurrences\n");
+        if(plan.投影轨迹.size()<3||plan.组合轨迹.size()<2||observed.size()!=3)return false;
+        std::printf("PASS observation base=%zu composed=%zu calls=%zu methods=%zu\n",
+            plan.投影轨迹.size(),plan.组合轨迹.size(),seen.size(),observed.size());
         return true;
     } catch(const std::exception& e) {std::printf("ERROR %s\n",e.what());return false;}
     catch(S e) {std::printf("ERROR teaching status=%u\n",unsigned(e));return false;}

@@ -95,6 +95,68 @@ struct 模拟学习服务::隔离样例收尾 final {
     std::shared_ptr<隔离样例责任> 责任;
     ~隔离样例收尾() { if (责任) owner.结束隔离样例(责任); }
 };
+新方法条件结果信息 模拟学习服务::采用材料操作观察(const 新_模拟世界类& w,const 新方法信息& m,
+    const 新本能函数本次条件结果对& r) {
+    const auto receipt=w.读取已关闭调用证据();
+    if(!receipt||receipt->已请求取消||receipt->身份.方法节点!=m.节点||receipt->变化组.size()!=1
+        ||r.结果.状态!=新本能函数执行状态::已按合同返回||!receipt->身份.主动作
+        ||r.结果.动作动态节点!=receipt->身份.主动作||m.登记结果组.size()!=1)
+        throw std::logic_error("material observation incomplete");
+    const auto& delta=receipt->变化组.front();
+    const auto& id=receipt->身份;
+    const auto action=w.读取本地动作(*id.主动作);
+    if(!action||action->动作定义节点!=m.节点||action->动作来源节点!=id.调用节点
+        ||action->动作目标特征节点!=delta.特征节点||!delta.方法直接写入||delta.调用节点!=id.调用节点
+        ||delta.动作节点!=id.主动作||!delta.前状态)throw std::logic_error("operation change source");
+    const auto before=w.读取本地状态(*delta.前状态).value();
+    const auto after=w.读取本地状态(delta.后状态).value();
+    if(before.来源实例特征节点!=delta.特征节点||after.来源实例特征节点!=delta.特征节点
+        ||before.被描述存在节点!=after.被描述存在节点||action->动作目标存在节点!=before.被描述存在节点
+        ||before.特征类型概念节点!=after.特征类型概念节点||after.特征类型概念节点!=m.登记结果组.front().特征类型概念节点)
+        throw std::logic_error("operation state evidence");
+    const auto a=std::get<std::int64_t>(before.固定准确值.value());
+    const auto b=std::get<std::int64_t>(after.固定准确值.value());
+    const auto& roles=r.条件.参数角色组;
+    if(roles.size()!=m.参数规格组.size()||roles.size()<3||roles[0].有序引用.value().信息节点!=before.被描述存在节点
+        ||roles.back().有序引用.value().信息节点!=action->主题存在节点)
+        throw std::logic_error("operation role mismatch");
+    新方法条件结果定义 pair;
+    pair.条件.关系规则=pair.结果.关系规则=新方法项关系规则::全部成立;
+    for(std::size_t i=0;i<roles.size();++i) {
+        const auto& spec=m.参数规格组[i].有序规格.value();
+        const auto& role=roles[i];
+        if(role.有序引用.value().信息类型!=spec.信息类型)throw std::logic_error("operation type mismatch");
+        auto& c=pair.条件.条件项组.emplace_back();
+        c.参数序号=spec.序号;
+        if(spec.信息类型==新方法参数信息类型::存在)c.存在概念节点=spec.范围概念节点;
+        else {
+            if(role.有序引用->信息节点!=delta.特征节点||role.实际特征组.size()!=1
+                ||role.实际特征组.front().特征节点!=delta.特征节点
+                ||role.实际特征组.front().动作前准确值!=before.固定准确值)
+                throw std::logic_error("operation source position");
+            c.特征类型概念节点=before.特征类型概念节点;
+            c.精确数值域=特征概念I64闭区间{a,a};
+            auto& post=pair.结果.结果项组.emplace_back();
+            post.参数序号=spec.序号;
+            post.特征类型概念节点=after.特征类型概念节点;
+            post.精确数值域=特征概念I64闭区间{b,b};
+        }
+    }
+    const auto prior=方法_.读取方法执行结构闭包({m.节点});
+    if(prior.方法组.size()!=1||prior.完整保护组.empty()||prior.方法组.front().方法头!=m.方法头
+        ||prior.方法组.front().参数规格组!=m.参数规格组||prior.方法组.front().本能函数登记名!=m.本能函数登记名)
+        throw std::logic_error("operation declaration changed");
+    const auto result=方法_.追加模拟条件结果(m.节点,{pair},&prior);
+    if(result.状态!=新方法学习发布状态::已发布&&result.状态!=新方法学习发布状态::精确重复)
+        throw std::logic_error("operation pair publication status="+std::to_string(int(result.状态)));
+    const auto ref=result.已有配对节点 ? *result.已有配对节点 : result.新配对节点组.at(0);
+    const auto check=方法_.读取抽象方法配对保护(ref);
+    if(check.方法组.size()==1&&check.方法组.front().节点==m.节点&&!check.完整保护组.empty())
+        for(const auto& p:check.方法组.front().条件结果组)
+            if(p.配对节点==ref&&p.知识来源==新方法知识来源种类::模拟&&p.条件==pair.条件&&p.结果==pair.结果)return p;
+    throw std::logic_error("operation pair independent readback");
+}
+
 模拟学习服务::~模拟学习服务() {
     // 普通应用在工作线程最终join后、材料owner销毁前析构本服务。
     bool failed=false;

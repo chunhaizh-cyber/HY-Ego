@@ -1,5 +1,6 @@
 ﻿#include "抽象材料.操作.h"
 #include "新_方法类.h"
+#include "../业务/模拟学习.服务.h"
 #include "新_模拟世界类.h"
 #include "世界挂接.全局根.h"
 #include "../业务/新_世界树类.h"
@@ -28,7 +29,7 @@ std::array<新方法信息,5> 抽象材料加工::确保登记(新_方法类& m,
     // 正式特征表示这一次步骤的交付状态。实际材料引用和位置仅在当次上下文解释。
     特征概念定义 def;
     def.材料类型=特征概念材料物理类型::I64标量;
-    def.值域=std::vector<特征概念I64闭区间>{{0,4}};
+    def.值域=std::vector<特征概念I64闭区间>{{0,15}};
     def.比较规则=特征概念比较规则::I64数值;
     def.聚合规则=特征概念聚合规则::不自动聚合;
     稳定编码 F{};
@@ -114,6 +115,20 @@ struct 抽象材料加工::工作 final {
         材料步骤读据 out;
         组数据 结果;
     };
+    模拟学习服务* 学习{};
+    // 只投影操作实际读取的前态。工作组与序列均有未处理项时，不预判会得到哪个值。
+    std::int64_t 前态(O op,const 组数据& g) const {
+        std::int64_t bits=8;
+        if(op==O::有序取项 && g.游标<顺序.size())bits|=1;
+        if(op==O::单项标记 && g.成员.size()<g.游标)bits|=1;
+        if(op==O::单项对应) {
+            if(g.对应.size()<g.成员.size())bits|=1;
+            if(g.对应.size()<顺序.size())bits|=2;
+        }
+        if(op==O::终项取材 && !g.对应.empty())bits|=1;
+        if(op==O::终项取材 && g.对应.empty() && 空项)bits|=2;
+        return bits;
+    }
     调用材料* 当前{};
     bool 故障{};
     void 核归属() const {
@@ -139,6 +154,10 @@ struct 抽象材料加工::工作 final {
     w.登记=确保登记(m,env);
 }
 抽象材料加工::~抽象材料加工()=default;
+void 抽象材料加工::使用模拟学习(模拟学习服务& s) {
+    核(&s.方法_==&数据_->方法&&!数据_->当前&&数据_->样例.empty(),"learning owner");
+    数据_->学习=&s;
+}
 
 稳定编码 抽象材料加工::新组(const 材料出现& x,std::size_t role) {
     auto& w=*数据_;
@@ -148,6 +167,21 @@ struct 抽象材料加工::工作 final {
     const auto id=w.视图.建立场景(w.场景).场景节点.value();
     w.组.emplace(id,工作::组数据{x,role});
     return id;
+}
+
+void 抽象材料加工::绑定已有成员(稳定编码 id,稳定编码 source,const std::vector<稳定编码>& items) {
+    auto& w=*数据_;
+    auto& g=w.组.at(id);
+    const auto root=w.视图.读取指定场景范围保护(w.场景);
+    const auto& r=root.范围;
+    const auto it=std::ranges::find(r.场景成员组,source,&新场景范围成员项::场景节点);
+    核(!w.当前&&!w.故障&&!g.封口&&!g.合并&&!g.游标&&!items.empty()&&
+        !root.完整保护.empty()&&r.状态==新场景范围成员读取状态::已完成&&it!=r.场景成员组.end()
+        &&std::is_permutation(items.begin(),items.end(),it->直接成员存在组.begin(),it->直接成员存在组.end())
+        &&std::set<稳定编码>(items.begin(),items.end()).size()==items.size(),"input occurrence group");
+    g.成员=items;
+    g.游标=items.size();
+    g.合并=true;
 }
 
 template<材料操作 op> 新本能函数本次条件结果对 抽象材料加工::入口(const 方法参数场景& s) noexcept {
@@ -178,7 +212,7 @@ template<材料操作 op> 新本能函数本次条件结果对 抽象材料加�
             y.世界场景节点=x.世界场景节点;
             if(x.有序引用->信息类型==新方法参数信息类型::特征) {
                 const auto pre=s.读取绑定特征(out.特征);
-                if(!pre||pre->当前值!=新特征准确值{std::int64_t{0}})return r;
+                if(!pre||pre->当前值!=新特征准确值{w.前态(op,g)})return r;
                 y.实际特征组.push_back({pre->节点,pre->当前值});
             }
         }
@@ -265,7 +299,7 @@ template<材料操作 op> 新本能函数本次条件结果对 抽象材料加�
         x.规格=a.有序规格.value();
         if(x.规格.信息类型==新方法参数信息类型::特征) {
             x.所属存在参数=x.规格.所属存在位置;
-            x.值=std::int64_t{0};
+            x.值=w.前态(op,w.组.at(left));
         }
     }
     const auto built=world->建立有序样例(m.节点,args,{});
@@ -299,6 +333,11 @@ template<材料操作 op> 新本能函数本次条件结果对 抽象材料加�
     核(actual&&actual->身份.调用节点==out.调用&&actual->身份.主动作==out.动作
         &&actual->身份.方法节点==m.节点&&r.本次条件结果对->结果.动作动态节点==out.动作
         &&f&&f->当前值==新特征准确值{std::int64_t(out.进展)},"readback of method/action/progress");
+    if(w.学习) {
+        auto pair=w.学习->采用材料操作观察(*world,m,*r.本次条件结果对);
+        step.out.配对=pair.配对节点;
+        step.out.结果节点=pair.结果节点;
+    }
     if(op==O::合并引用) {
         // 新组独立取材，原两组的成员及其身份仍在。
         const auto merged=w.视图.建立场景(w.场景).场景节点.value();
