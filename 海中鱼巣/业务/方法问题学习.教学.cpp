@@ -702,6 +702,35 @@ struct 课义 {
         if (it==r.场景成员组.end() || !std::ranges::is_permutation(it->直接成员存在组,group.单位出现))
             throw S::来源不符;
     }
+    // 沿示范反查出的次序取各组。每个计量成员须从本次保护范围中消耗恰好一次。
+    // 不把角色位置当成组位置，也不把结构读回的遍历顺序用作教学顺序。
+    for (std::size_t i=0;i<out.示例.size();++i) {
+        const auto& sample=out.示例[i];
+        const auto& lesson=d.联合示范.at(i);
+        auto& trace=out.对应见证.emplace_back();
+        auto item=lesson.中间材料.begin();
+        auto symbol=d.顺序.begin();
+        for (const auto slot:c.组次序) {
+            const auto it=std::ranges::find(d.输入角色对应组,slot);
+            if (it==d.输入角色对应组.end()) throw S::结构未定;
+            const auto role=static_cast<std::size_t>(it-d.输入角色对应组.begin());
+            const auto& group=sample.at(slot).单位出现;
+            for (std::size_t j=0;j<group.size();++j) {
+                if (all.erase(group[j])!=1) throw S::同一成员重复;
+                if (item==lesson.中间材料.end() || item->内容!=lesson.组.at(slot).at(j).内容)
+                    throw S::证据冲突;
+                if (symbol==d.顺序.end()) throw S::超出所教范围;
+                if (first.substr(symbol->起字节,symbol->止字节-symbol->起字节)!=symbol->内容 ||
+                    second.substr(item->起字节,item->止字节-item->起字节)!=item->内容) throw S::来源不符;
+                trace.push_back({group[j],role,j,static_cast<std::size_t>(symbol-d.顺序.begin())});
+                ++item;
+                ++symbol;
+            }
+        }
+        if (item!=lesson.中间材料.end() || trace.empty() ||
+            d.顺序.at(trace.back().记号位置).内容!=lesson.示范结果.内容) throw S::证据冲突;
+    }
+    if (!all.empty()) throw S::证据冲突;
     out.归纳=std::move(d);
     out.组次序=std::move(c.组次序);
     return out;

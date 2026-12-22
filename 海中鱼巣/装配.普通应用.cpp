@@ -10600,7 +10600,12 @@ bool 验证教学归纳(bool 正式调用) {
         const auto split=demos.find("「加」");
         const auto base=receive("依次使用「1、2、3、4、5、6、7、8、9」。"+demos.substr(0,split));
         const 分课教学材料 a{base,当前范围};
-        const auto combine=receive(demos.substr(split));
+        // 本轮只验新的交叉对应。句中先交付的组在算式中靠后，在中间材料中也靠后。
+        const auto combine=receive(
+            "「加」把「石甲」和「枝乙、枝甲」合成「枝乙、枝甲、石甲」，再用「数数」得到「3」，写作「2＋1＝3」。"
+            "「加」把「石乙、石甲」和「枝乙」合成「枝乙、石乙、石甲」，再用「数数」得到「3」，写作「1＋2＝3」。"
+            "「加」把「石乙、石甲」和「枝乙、枝甲」合成「枝乙、枝甲、石乙、石甲」，再用「数数」得到「4」，写作「2＋2＝4」。"
+            "「加」把「石甲」和「枝甲」合成「枝甲、石甲」，再用「数数」得到「2」，写作「1＋1＝2」。");
         const 分课教学材料 b{combine,当前范围};
         const auto reality=app->世界树.获取世界树根场景();
         const auto result=组织分课推演(app->世界树,ext,c,a,b);
@@ -10608,7 +10613,7 @@ bool 验证教学归纳(bool 正式调用) {
         auto root=again.世界树根场景.value();
         if (again.状态!=新世界初始化状态::无变化 || root==reality ||
             env.场景服务.是场景节点(result.加工场景) || result.示例.size()!=4 ||
-            result.归纳.基层示范.size()!=3 || result.组次序!=std::vector<std::size_t>{0,1} ||
+            result.归纳.基层示范.size()!=3 || result.组次序!=std::vector<std::size_t>{1,0} ||
             result.归纳.输入角色对应组!=result.组次序) throw std::logic_error("scope or mapping");
         新_场景类 v(root,env.存在服务,env.状态服务,env.动态服务);
         using G=新场景操作状态;
@@ -10627,8 +10632,31 @@ bool 验证教学归纳(bool 正式调用) {
             seen.size()!=12 || app->世界树.获取世界树根场景()!=reality) throw std::logic_error("retained");
         try { (void)组织分课推演(app->世界树,ext,c,b,a); return false; }
         catch(S e) { if (e!=S::来源不符) throw; }
+        const auto left=lang.读取材料范围原文(result.基层.范围,env.特征值服务).信息.value();
+        const auto right=lang.读取材料范围原文(result.组合.范围,env.特征值服务).信息.value();
+        if (left.固定正文材料!=result.归纳.固定材料 || result.对应见证.size()!=result.示例.size())
+            throw std::logic_error("lesson scope");
+        for (std::size_t i=0;i<result.对应见证.size();++i) {
+            const auto& row=result.归纳.联合示范.at(i);
+            const auto& proof=result.对应见证.at(i);
+            if (proof.size()!=row.中间材料.size()) throw std::logic_error("incomplete trace");
+            for (std::size_t j=0;j<proof.size();++j) {
+                const auto& x=proof.at(j);
+                const auto slot=result.归纳.输入角色对应组.at(x.输入角色);
+                const auto& input=row.组.at(slot).at(x.组内位置);
+                const auto& mark=result.归纳.顺序.at(x.记号位置);
+                if (x.记号位置!=j || seen.erase(x.成员)!=1 ||
+                    result.示例.at(i).at(slot).单位出现.at(x.组内位置)!=x.成员 ||
+                    right.范围UTF8原文.substr(input.起字节,input.止字节-input.起字节)!=row.中间材料.at(j).内容 ||
+                    left.范围UTF8原文.substr(mark.起字节,mark.止字节-mark.起字节)!=mark.内容)
+                    throw std::logic_error("trace location");
+                std::printf("PAIR row=%zu role=%zu occurrence=%zu unit=%llu input=%zu mark=%zu label=%s\n",
+                    i,x.输入角色,x.组内位置,x.成员.值,input.起字节,mark.起字节,mark.内容.c_str());
+            }
+        }
+        if (!seen.empty()) throw std::logic_error("unmatched member");
         std::printf("PASS abstract lesson root=%llu scene=%llu base=%llu composite=%llu unique=%zu reversed-rejected discard=%llu retained\n",
-            root.值,result.加工场景.值,a.范围.值,b.范围.值,seen.size(),tmp.值);
+            root.值,result.加工场景.值,a.范围.值,b.范围.值,read.范围.范围成员存在组.size(),tmp.值);
         return true;
     } catch(const std::exception& e) {std::printf("ERROR %s\n",e.what());return false;}
     catch(S e) {std::printf("ERROR teaching status=%u\n",unsigned(e));return false;}

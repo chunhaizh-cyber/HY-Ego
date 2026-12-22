@@ -70,6 +70,11 @@ struct 抽象示范组 final {
     稳定编码 场景;
     std::vector<稳定编码> 单位出现;
 };
+// 一条见证只定位两课的原始出现。成员在组合课中，所配记号在基层课中。
+struct 示范对应见证 final {
+    稳定编码 成员;
+    std::size_t 输入角色{},组内位置{},记号位置{};
+};
 struct 抽象教学实证 final {
     教学概念定位 概念;
     分课教学材料 基层,组合;
@@ -77,6 +82,7 @@ struct 抽象教学实证 final {
     稳定编码 加工场景;
     std::vector<std::vector<抽象示范组>> 示例;
     std::vector<std::size_t> 组次序;
+    std::vector<std::vector<示范对应见证>> 对应见证;
 };
 抽象教学实证 组织分课推演(新_世界树类&,const 新语言分界消息读取接口&,
     const 教学概念定位&,const 分课教学材料&,const 分课教学材料&);
