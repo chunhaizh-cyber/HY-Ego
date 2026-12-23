@@ -182,6 +182,251 @@ std::optional<bool> 验证句型语言路径(
     auto& 服务 = 当前->世界事实;
     auto& 需求 = 当前->需求服务;
     auto& 外设 = 当前->外设世界树;
+    if (单关系验收=="knowledge-batch" || 单关系验收=="knowledge-domain") {
+        const bool 扩展=单关系验收=="knowledge-domain";
+        using K=新语言知识状态;
+        using C=新语言知识角色类别;
+        using I=新指称类别;
+        using S=表达模式匹配状态;
+        using A=新态度种类;
+        auto& 语言=服务.语言服务;
+        const auto 目录=语言.枚举全部表达模式(*当前->中文语言节点,服务.词服务,true);
+        if (!核(整体.专属存在概念节点 && 非部分.专属存在概念节点 && 目录.状态==K::已完成,"atom catalogue")) return false;
+        const auto 域=*整体.专属存在概念节点,别域=*非部分.专属存在概念节点;
+        using D=新篇章组合种类;
+        const auto 中文=*当前->中文语言节点;
+        if (!扩展) {
+            const auto 语法=语言.枚举全部语法规则(中文);
+            if (!核(语法.状态==K::已完成 && !语法.完整保护.empty(),"grammar catalogue")) return false;
+            std::set<std::string> 待读{
+                "NL-V04-NL-GF-1-031.01", "NL-V04-NL-GF-1-031.02", "NL-V04-NL-GF-2-038.01",
+                "NL-V04-NL-GF-2-038.02", "NL-V04-NL-GF-2-039.01", "NL-V04-NL-GF-2-040.01",
+                "NL-V04-NL-GF-2-041.01", "NL-V04-NL-GF-2-048.02", "NL-V04-NL-GF-2-054.01",
+                "NL-V04-NL-GF-2-057.01", "NL-V04-NL-GF-3-032.03", "NL-V04-NL-GF-3-032.04",
+                "NL-V04-NL-GF-3-043.01", "NL-V04-NL-GF-3-045.01", "NL-V04-NL-GF-3-045.02",
+                "NL-V04-NL-GF-4-034.01", "NL-V04-NL-GF-4-035.02", "NL-V04-NL-GF-4-036.01",
+                "NL-V04-NL-GF-5-032.01", "NL-V04-NL-GF-5-033.01", "NL-V04-NL-GF-5-071.01",
+                "NL-V04-NL-GF-5-071.02", "NL-V04-NL-GF-6-022.01", "NL-V04-NL-GF-7-9-003.01",
+                "NL-V04-NL-GF-7-9-003.02", "NL-V04-NL-GF-7-9-003.03", "NL-V04-NL-GF-7-9-042.01",
+                "NL-V04-NL-GF-7-9-049.01", "NL-V04-NL-GF-7-9-050.01", "NL-V04-NL-GF-7-9-053.01",
+                "NL-V04-NL-GF-7-9-053.02", "NL-V04-NL-GF-7-9-058.01", "NL-V04-NL-GF-7-9-059.01",
+                "NL-V04-NL-GF-7-9-078.01", "NL-V04-NL-GF-7-9-079.01", "NL-V04-NL-GF-7-9-085.01",
+                "NL-V04-NL-GF-7-9-085.02", "NL-V04-NL-GF-7-9-085.03", "NL-V04-NL-GF-7-9-085.04",
+                "NL-V04-NL-GF-7-9-086.01", "NL-V04-NL-GF-7-9-087.01", "NL-V04-NL-GF-7-9-089.01",
+                "NL-V04-NL-GF-7-9-128.01", "NL-V04-NL-GF-7-9-130.01", "NL-V04-NL-GF-7-9-147.06",
+            };
+            for (const auto& a:语法.信息组) {
+                if (!待读.contains(a.定义.编号)) continue;
+                const auto g=语言.获取语法规则(a.节点);
+                if (!核(g.状态==K::已完成 && g.信息 && g.信息->节点==a.节点 && g.信息->语言节点==中文
+                    && g.信息->定义==a.定义 && g.信息->种子版本=="zh-base-grammar-v1"
+                    && !a.定义.条件.empty() && !a.定义.结果文本.empty(),"grammar owner read")) return false;
+                std::printf("KNOW grammar=%s node=%llu\n",a.定义.编号.c_str(),a.节点.值);
+                待读.erase(a.定义.编号);
+            }
+            if (!核(待读.empty(),"missing grammar")) return false;
+        }
+        struct 用例 { std::string 名,正文,域序; };
+        const 用例 首组[]{
+            {"认知引述.说知道肯定类属","甲方说甲体知道乙体是乙类。","QK"},
+            {"认知引述.据述知道肯定类属","据甲方所述，甲体知道乙体是乙类。","QK"},
+            {"认知引述.说知道内嵌类属真值","甲方说甲体知道乙体是不是乙类。","QK?"},
+            {"认知引述.据述知道内嵌类属真值","据甲方所述，甲体知道乙体是不是乙类。","QK?"},
+            {"认知引述.说不知道肯定类属","甲方说甲体不知道乙体是乙类。","Q-K"},
+            {"认知引述.据述不知道肯定类属","据甲方所述，甲体不知道乙体是乙类。","Q-K"},
+            {"认知引述.说不知道内嵌类属真值","甲方说甲体不知道乙体是不是乙类。","Q-K?"},
+            {"认知引述.据述不知道内嵌类属真值","据甲方所述，甲体不知道乙体是不是乙类。","Q-K?"},
+            {"认知引述.说理解肯定类属","甲方说甲体理解乙体是乙类。","QU"},
+            {"认知引述.据述理解肯定类属","据甲方所述，甲体理解乙体是乙类。","QU"},
+            {"认知引述.说理解内嵌类属真值","甲方说甲体理解乙体是不是乙类。","QU?"},
+            {"认知引述.据述理解内嵌类属真值","据甲方所述，甲体理解乙体是不是乙类。","QU?"},
+            {"认知引述.说不理解肯定类属","甲方说甲体不理解乙体是乙类。","Q-U"},
+            {"认知引述.据述不理解肯定类属","据甲方所述，甲体不理解乙体是乙类。","Q-U"},
+            {"认知引述.说不理解内嵌类属真值","甲方说甲体不理解乙体是不是乙类。","Q-U?"},
+            {"认知引述.据述不理解内嵌类属真值","据甲方所述，甲体不理解乙体是不是乙类。","Q-U?"},
+            {"引述陈述.据述类属","据甲方所述，乙体是乙类。","Q"},
+            {"否定陈述.并非实例类属","乙体并不是乙类。","-"},
+            {"否定陈述.根本非实例类属","乙体根本不是乙类。","-"},
+            {"篇章说明.综上所述","首先是甲体属于甲类，其次是乙体属于乙类，综上所述，丙体是甲类。","S"},
+            {"篇章说明.总的来说","首先是甲体属于甲类，其次是乙体属于乙类，总的来说，丙体是甲类。","S"},
+            {"篇章说明.总而言之","首先是甲体属于甲类，其次是乙体属于乙类，总而言之，丙体是甲类。","S"},
+            {"篇章转折.话又说回来","甲体是甲类，话又说回来，乙体是乙类。","T"},
+            {"篇章转折.不过话又说回来","甲体是甲类，不过话又说回来，乙体是乙类。","T"},
+            {"篇章转折.但话又说回来","甲体是甲类，但话又说回来，乙体是乙类。","T"},
+            {"篇章转折.可是话又说回来","甲体是甲类，可是话又说回来，乙体是乙类。","T"},
+            {"否定前件条件.否则两分句","甲体是甲类，否则乙体是乙类。","N"},
+            {"否定前件条件.要不然两分句","甲体是甲类，要不然乙体是乙类。","N"},
+            {"假设条件.万一","万一甲体是甲类，乙体是乙类。","C"},
+            {"量化组成.任何一个","任何一个甲类的一个直接组成部分都是乙体。","R"},
+            {"量化组成.所有都","所有甲类都以乙体为直接组成部分。","F"},
+            {"量化组成.所有统统","所有甲类统统以乙体为直接组成部分。","F"},
+            {"量化组成.凡是都","凡是甲类都以乙体为直接组成部分。","F"},
+        };
+        const 用例 域组[]{
+            {"量化组成.有的","有的甲类以乙体为直接组成部分。","E"},
+            {"量化组成.所有全","所有甲类全以乙体为直接组成部分。","F"},
+            {"量化组成.各个都","各个甲类都以乙体为直接组成部分。","F"},
+            {"量化组成.每一个都","每一个甲类都以乙体为直接组成部分。","F"},
+            {"量化组成.凡属的都","凡属甲类的都以乙体为直接组成部分。","F"},
+            {"量化组成.所有皆","所有甲类皆以乙体为直接组成部分。","F"},
+            {"特征持有.有着","甲体有着甲特征。","H"},
+            {"假设条件.跨句设想总括","假定乙体是乙类。那么，首先是甲体属于甲类，其次是乙体属于乙类，总之，丙体是甲类。","L"},
+        };
+        std::span<const 用例> 表{首组};
+        if (扩展) 表=域组;
+        std::set<std::string> 子项{"存在类属.系词是无终止标记","存在类属.谓词属于无终止标记","篇章并列.首先是其次是子句"};
+        if (扩展) 子项.insert("篇章说明.总之子句");
+        auto 目标=子项;
+        for (const auto& row:表) if (!目标.emplace(row.名).second) return 核(false,"duplicate test key");
+        std::map<稳定编码,新语言结构概念结果> 结构;
+        std::map<std::string,新语言表达模式结果> 模式;
+        std::vector<正式含义模式视图> 范围;
+        for (const auto& a:目录.信息组) {
+            const auto& id=a.定义.模式标识;
+            if (!目标.contains(id)) continue;
+            auto [it,首次]=结构.try_emplace(a.结构概念节点);
+            if (首次) it->second=语言.获取结构概念(a.结构概念节点);
+            const auto& sc=it->second;
+            if (sc.状态!=K::已完成 || !sc.信息 || sc.完整保护.empty()) return 核(false,"structure evidence");
+            const auto& d=sc.信息->定义;
+            auto copy=d;
+            copy.含义网模板.reset();
+            if (!核(d.含义网模板.has_value(),"executable structure")) return false;
+            if (d.组合) {
+                if (!核(copy.展开组合() && copy==d,"rebuild structure")) return false;
+            } else {
+                const auto 对应=读取单关系句型对应(a,sc);
+                if (!核(对应.状态==RS::已读取 && 对应.项组.size()==1 && !对应.句型读据.empty(),"schema evidence")) return false;
+            }
+            auto [pos,唯一]=模式.emplace(id,语言.获取表达模式(a.节点,服务.词服务));
+            const auto& m=pos->second;
+            if (!核(唯一 && m.信息 && m.状态==K::已完成 && !m.完整保护.empty() && m.信息->定义==a.定义
+                && m.信息->节点==a.节点 && m.信息->结构概念节点==a.结构概念节点
+                && m.信息->可执行语法==a.可执行语法,"pattern owner read")) return false;
+            const bool 子=子项.contains(id);
+            范围.push_back({*m.信息,*d.含义网模板,d.含义角色组,子,!子,识别正式句号闭合句组(*m.信息,d)});
+            if (!子) std::printf("KNOW mode=%s sc=%llu pattern=%llu\n",id.c_str(),a.结构概念节点.值,a.节点.值);
+        }
+        if (!核(范围.size()==目标.size(),"missing modes")) return false;
+        std::optional<稳定编码> 实例;
+        if (扩展) {
+            实例=服务.存在服务.添加无当前值特征(E,ft).特征节点;
+            if (!核(实例.has_value(),"feature argument")) return false;
+        }
+        const auto 读=[&](const 新语言结构含义角色&,std::optional<std::string_view> s,
+            std::span<const 新含义原文范围>)->std::optional<正式强类型角色取材>{
+            if (实例 && s=="甲特征") return 正式强类型角色取材{C::特征实例,新绑定指称{I::特征,*实例,{}}};
+            if (s=="甲方") return 正式强类型角色取材{C::存在,新绑定指称{I::存在,人,{}}};
+            if (s=="甲体" || s=="乙体" || s=="丙体")
+                return 正式强类型角色取材{C::存在,新绑定指称{I::存在,s=="甲体"?E:s=="乙体"?部:非,{}}};
+            if (s=="甲类" || s=="乙类")
+                return 正式强类型角色取材{C::存在概念,新绑定指称{I::概念,s=="甲类"?域:别域,{}}};
+            return {};
+        };
+        const auto 写=[&](const 新语言结构含义角色&,const 正式成文角色材料& arg)->std::optional<std::string>{
+            const auto* v=std::get_if<新表达指称>(&arg);
+            const auto* b=v ? std::get_if<新绑定指称>(v):nullptr;
+            if (!b) return {};
+            if (实例 && b->节点==*实例) return "甲特征";
+            if (b->节点==人) return "甲方";
+            if (b->节点==E) return "甲体";
+            if (b->节点==部) return "乙体";
+            if (b->节点==非) return "丙体";
+            if (b->节点==域) return "甲类";
+            if (b->节点==别域) return "乙类";
+            return {};
+        };
+        std::uint64_t 序=100;
+        const auto check=[&](const 用例& row) {
+            const auto 消息=建消息("first",row.正文,++序);
+            if (!核(消息 && 消息->UTF8正文==row.正文,"formal clause message")) return false;
+            const auto 场景=当前->自然语言世界树.建立或取得接收来源场景(消息->消息节点);
+            if (!核(场景.信息.has_value(),"clause scene")) return false;
+            const auto 场景ID=场景.信息->场景节点;
+            const auto parse=[&](std::string_view t){return 解释正式含义网文本(t,范围,读,场景ID,&关系);};
+            const auto r=parse(消息->UTF8正文);
+            std::printf("KNOW read=%s status=%u count=%zu\n",row.名.c_str(),static_cast<unsigned>(r.状态),r.候选组.size());
+            if (!核(r.状态==S::已完成 && r.候选组.size()==1 && r.候选组.front().模式==模式.at(row.名).信息->节点,"knowledge parse")) return false;
+            const auto& 网=r.候选组.front().含义网;
+            const auto 项=[&](auto id){return std::ranges::find(网.内容项组,id,&新含义内容项::编号);};
+            if (!核(网.所属语言场景==场景ID && 网.顶层项组.size()==1 && 网.顶层项组.front().表达用途==U::陈述,"statement scope")) return false;
+            auto it=项(网.顶层项组.front().内容引用);
+            if (it==网.内容项组.end()) return false;
+            const auto k0=row.域序.front();
+            if (k0=='H') {
+                const auto* g=std::get_if<新关系含义单元>(&it->内容);
+                if (!核(g && g->参数组.size()==2 && !r.候选组.front().关系读据.empty(),"feature schema")) return false;
+                const auto* x=std::get_if<新绑定指称>(&g->参数组[0].取值);
+                const auto* y=std::get_if<新绑定指称>(&g->参数组[1].取值);
+                if (!核(x && y && x->节点==E && y->节点==实例,"holder / feature")) return false;
+            } else if (k0=='L') {
+                const auto* g=std::get_if<新内容算子>(&it->内容);
+                if (!核(g && g->种类==新内容算子种类::条件 && g->内容引用组.size()==2,"outer condition")) return false;
+                auto next=g->内容引用组.back();
+                for (auto kind:{D::说明,D::并列}) {
+                    const auto node=项(next);
+                    const auto* group=node==网.内容项组.end()?nullptr:std::get_if<新篇章组合>(&node->内容);
+                    if (!核(group && group->种类==kind && group->有序子项组.size()==2,"nested discourse")) return false;
+                    next=group->有序子项组.front();
+                }
+            } else if (k0=='S' || k0=='T') {
+                const auto* g=std::get_if<新篇章组合>(&it->内容);
+                if (!核(g && g->种类==(k0=='S'?D::说明:D::转折) && g->有序子项组.size()==2,"discourse")) return false;
+                if (k0=='S') {
+                    const auto p=项(g->有序子项组.front());
+                    const auto* child=p==网.内容项组.end()?nullptr:std::get_if<新篇章组合>(&p->内容);
+                    if (!核(child && child->种类==D::并列 && child->有序子项组.size()==2,"summary scope")) return false;
+                }
+            } else if (k0=='N' || k0=='C') {
+                const auto* g=std::get_if<新内容算子>(&it->内容);
+                if (!核(g && g->种类==新内容算子种类::条件 && g->内容引用组.size()==2,"conditional")) return false;
+                const auto p=项(g->内容引用组.front());
+                if (p==网.内容项组.end()) return false;
+                const auto* op=std::get_if<新内容算子>(&p->内容);
+                if (!核(k0=='N' ? op && op->种类==新内容算子种类::否定 : std::holds_alternative<新静态含义单元>(p->内容),"antecedent")) return false;
+            } else if (k0=='F' || k0=='R' || k0=='E') {
+                const auto* g=std::get_if<新内容算子>(&it->内容);
+                if (!核(g && g->量化方式==(k0=='F'?新量化方式::全称:k0=='E'?新量化方式::存在:新量化方式::任指) && g->内容引用组.size()==1,"quantifier")) return false;
+                const auto p=项(g->内容引用组.front());
+                const auto* rel=p==网.内容项组.end()?nullptr:std::get_if<新关系含义单元>(&p->内容);
+                if (!核(rel && rel->参数组.size()==2 && !r.候选组.front().关系读据.empty(),"formal relation")) return false;
+                const auto* q=std::get_if<新限域变量>(&rel->参数组[0].取值);
+                const auto* b=std::get_if<新绑定指称>(&rel->参数组[1].取值);
+                if (!核(q && q->限域概念==域 && q->绑定算子==it->编号 && b && b->节点==部,"quantified arguments")) return false;
+            } else {
+                for (char k:row.域序) {
+                    const auto* a=it==网.内容项组.end()?nullptr:std::get_if<新内容算子>(&it->内容);
+                    if (!核(a && a->内容引用组.size()==1,"atom child edge")) return false;
+                    if (k=='-') {
+                        if (!核(a->种类==新内容算子种类::否定,"negation scope")) return false;
+                    } else if (k=='?') {
+                        if (!核(a->态度种类==A::询问 && a->角色组.empty() && a->确认范围==新确认范围::真值,"embedded truth")) return false;
+                    } else {
+                        if (!核(k=='Q' ? a->种类==新内容算子种类::引述 : a->态度种类==(k=='U'?A::理解:A::知道),"attitude scope")) return false;
+                        if (!核(a->角色组.size()==1 && a->角色组.front().名称==(k=='Q'?"原说话者":"持有者")
+                            && a->角色组.front().指称==新表达指称{新绑定指称{I::存在,k=='Q'?人:E}},"speaker role")) return false;
+                    }
+                    it=项(a->内容引用组.front());
+                }
+                if (!核(it!=网.内容项组.end(),"leaf reachable")) return false;
+                const auto* leaf=std::get_if<新静态含义单元>(&it->内容);
+                if (!核(leaf && leaf->主体==新表达指称{新绑定指称{I::存在,部}},"proposition subject")) return false;
+            }
+            // 生成允许选文体。两次解释均面对同一个含全部对照项的范围，不传预选模式。
+            std::vector<正式含义模式视图> 文体;
+            for (const auto& v:范围)
+                if (子项.contains(v.模式.定义.模式标识) || v.模式.节点==r.候选组.front().模式) 文体.push_back(v);
+            const auto out=按正式含义模板成文并回读(网,文体,写,parse);
+            const bool ok=out.状态==S::已完成 && out.正文==row.正文 && out.独立回读 && 正式含义语义等价(网,out.独立回读->含义网);
+            std::printf("KNOW write=%s status=%u equivalent=%d text=%s\n",row.名.c_str(),static_cast<unsigned>(out.状态),ok,out.正文.c_str());
+            return 核(ok,"knowledge roundtrip");
+        };
+        std::size_t 通过=0;
+        for (const auto& row:表) if (check(row)) ++通过;
+        if (通过!=std::size(表)) return false;
+        std::printf("KNOW PASS semantic=%zu\n",通过);
+        return true;
+    }
     if (单关系验收=="name-materials") {
         using I=新指称类别;
         using R=新组织绑定角色;
