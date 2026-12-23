@@ -4,6 +4,7 @@
 
 namespace 海中鱼巣 {
 class 新_模拟世界类;
+struct 新教学精确配对;
 class 新_方法类;
 class 新_场景类;
 struct 新世界事实服务引用;
@@ -50,8 +51,10 @@ private:
     inline static thread_local 抽象材料加工* 当前执行_{};
     void 绑定本次操作(稳定编码);
     材料步骤读据 执行组合(class 新_任务类&,const struct 新任务治理本能执行请求&,
-        const std::vector<稳定编码>&,std::vector<材料步骤读据>&,稳定编码,稳定编码,稳定编码&,稳定编码&);
-    材料步骤读据 按闭包调用(稳定编码,const std::vector<稳定编码>&,std::vector<材料步骤读据>&);
+        const std::vector<稳定编码>&,const 新教学精确配对&,std::vector<材料步骤读据>&,
+        稳定编码,稳定编码,稳定编码&,稳定编码&);
+    材料步骤读据 按闭包调用(稳定编码,const std::vector<稳定编码>&,const 新教学精确配对&,
+        std::int64_t,std::vector<材料步骤读据>&);
     材料步骤读据 执行一步(材料操作,稳定编码,std::optional<稳定编码>);
 public:
     void 使用模拟学习(class 模拟学习服务&);

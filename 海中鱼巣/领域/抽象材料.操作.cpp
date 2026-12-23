@@ -330,7 +330,7 @@ template<材料操作 op> 新本能函数本次条件结果对 抽象材料加�
 
 // 仅按正式方法闭包调用。内部回边每次须有新的工作材料进度，不能把调用层级当步骤号。
 材料步骤读据 抽象材料加工::按闭包调用(稳定编码 root,const std::vector<稳定编码>& inputs,
-    std::vector<材料步骤读据>& history) {
+    const 新教学精确配对& query,std::int64_t prestate,std::vector<材料步骤读据>& history) {
     auto& w=*数据_;
     const auto graph=w.方法.读取方法执行结构闭包({root});
     核(!w.学习&&history.empty()&&新_方法类::组合调用结构闭合(graph),"material execution closure");
@@ -341,13 +341,61 @@ template<材料操作 op> 新本能函数本次条件结果对 抽象材料加�
         核(it!=graph.方法组.end(),"callee outside closure");
         return *it;
     };
+    // 仅限本次已获准的根方法、实际题面与已核课源。子调用及有过程要求的任务不走投影。
+    const auto& method=resolve(root);
+    核(w.X.值&&method.实现方式==新方法实现方式::组合&&method.启用状态==新方法启用状态::启用
+        &&query.量类型==w.依据&&query.输入.size()==inputs.size()&&query.输出.取值.empty()
+        &&query.输出.角色.值&&query.父配对.值,"invalid projection scope");
+    for(std::size_t i=0;i<inputs.size();++i) {
+        const auto& g=w.组.at(inputs[i]);
+        const auto& role=query.输入.at(g.角色);
+        核原文(w.env,g.原始);
+        核(role.实参位置==static_cast<std::int64_t>(i+3)&&role.取值==g.原始.原文&&
+            role.起字节==static_cast<std::int64_t>(g.原始.起)&&g.成员.empty()&&!g.游标,"unbound question role");
+    }
+    const 新教学配对信息* hit=nullptr;
+    for(const auto& entry:method.教学细分组) {
+        const auto& d=entry.定义;
+        if(!d.同条件(query))continue;
+        核(!hit&&d.输出.角色==query.输出.角色&&d.定义范围==query.定义范围
+            &&d.原消息==query.原消息&&d.示范范围==query.示范范围,"ambiguous or stale teaching evidence");
+        hit=&entry;
+    }
+    auto occurrence=[&](const 新教学角色取值& v) {
+        const auto start=static_cast<std::size_t>(v.起字节);
+        const 材料出现 x{query.示范范围,start,start+v.取值.size(),v.取值};
+        核原文(w.env,x);
+        return x;
+    };
+    if(!hit) {
+        // 未覆盖的输入才需要按所教对应展开工作材料。模拟只准备输入，不能提供所求输出。
+        for(const auto group:inputs) {
+            const auto value=w.组.at(group).原始.原文;
+            if(w.空项&&value==w.空项->原文)continue;
+            for(;;) {
+                const auto pos=模拟一步(O::有序取项,group);
+                核(pos.取得.has_value(),"input outside the learned sequence");
+                const auto unit=模拟一步(O::单项标记,group);
+                核(unit.取得==pos.取得&&!unit.成员.empty(),"input mapping changed");
+                if(pos.取得->原文==value)break;
+            }
+        }
+    }
     auto run=[&](auto&& call,ID id,参数 args)->材料步骤读据 {
         const auto& m=resolve(id);
         核(args.size()==m.参数规格组.size()&&args.size()>=4,"material roles");
         for(std::size_t i=2;i+1<args.size();++i)核(w.组.contains(args[i]),"missing bound material");
         std::int64_t before=0;
         材料步骤读据 result;
-        if(m.实现方式==新方法实现方式::本能) {
+        if(id==root&&hit) {
+            for(const auto& input:hit->定义.输入)(void)occurrence(input);
+            result.取得=occurrence(hit->定义.输出);
+            核((w.空项&&result.取得->原文==w.空项->原文)||
+                std::ranges::count(w.顺序,result.取得->原文,&材料出现::原文)==1,"output outside the learned sequence");
+            result.方法=id;
+            before=prestate;
+            result.进展=P::已交付;
+        } else if(m.实现方式==新方法实现方式::本能) {
             const auto it=std::ranges::find(w.登记,id,&新方法信息::节点);
             核(it!=w.登记.end(),"unavailable material operation");
             auto op=O(it-w.登记.begin());
@@ -456,7 +504,8 @@ template<材料操作 op> 新本能函数本次条件结果对 抽象材料加�
 }
 
 材料步骤读据 抽象材料加工::执行组合(新_任务类& tasks,const 新任务治理本能执行请求& req,
-    const std::vector<稳定编码>& groups,std::vector<材料步骤读据>& trace,稳定编码 real,稳定编码 ext,
+    const std::vector<稳定编码>& groups,const 新教学精确配对& query,
+    std::vector<材料步骤读据>& trace,稳定编码 real,稳定编码 ext,
     稳定编码& X,稳定编码& output) {
     auto& w=*数据_;
     auto x=tasks.获取执行实例(X).value();
@@ -471,7 +520,9 @@ template<材料操作 op> 新本能函数本次条件结果对 抽象材料加�
     }
     const auto E=p->角色.front().信息节点,F=p->角色.at(1).信息节点;
     w.现实=real;w.外设=ext;w.X=X;w.主体=req.自我存在节点;
-    auto result=按闭包调用(req.方法节点,groups,trace);
+    核(query.父配对==req.配对节点,"unselected condition");
+    const auto prestate=w.env.特征服务.获取特征(F).value().当前值.value();
+    auto result=按闭包调用(req.方法节点,groups,query,std::get<std::int64_t>(prestate),trace);
     核(result.取得&&result.进展==P::已交付&&result.配对==req.配对节点&&result.结果节点==req.结果节点,
         "delivery not proven");
     核原文(w.env,*result.取得);

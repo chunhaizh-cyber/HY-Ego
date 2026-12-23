@@ -11047,38 +11047,56 @@ bool 验证教学归纳(bool 正式调用) {
             lower.来源.教学.加工场景.值,learned.来源.教学.加工场景.值,lower.来源.投影轨迹.size(),
             learned.来源.组合轨迹.size());
         std::fflush(stdout);
-        const auto question=receive("2＋4＝？");
-        const auto o=app->问题学习.承接服务求解(app->世界树,ext,app->自我线程,app->任务服务,
-            {question,当前范围},app->动作投影);
-        for(std::size_t i=0;i<o.路径.size();++i)
-            std::printf("graph returned M=%llu pair=%llu\n",o.路径.at(i).值,o.配对.at(i).值);
-        std::printf("EXECUTION topic=%llu scene=%llu M=%llu result=%s source=%llu bytes=[%zu,%zu) calls=%zu\n",
-            o.题源.值,o.场景.值,o.方法.值,o.结果.c_str(),o.结果来源.值,o.结果起,o.结果止,o.调用.size());
-        const auto proof=lang.读取材料范围原文(o.结果来源,env.特征值服务);
-        const auto released=env.动态概念服务.按概念读取实现(secondReceipt->操作,app->方法服务);
-        if(released.状态!=动态实现状态::全部暂不可用||released.关联组.size()!=top.条件结果组.size())
-            throw std::logic_error("execution scope leaked");
-        std::printf("RELEASE operation=%llu ready=0 links=%zu\n",secondReceipt->操作.值,released.关联组.size());
-        const auto D=app->需求服务.获取需求(o.需求).value();
-        const auto T=app->任务服务.获取任务(o.任务).value();
-        const auto X=app->任务服务.获取执行实例(o.执行).value();
-        const auto A=env.动态服务.获取动态(X.普通动作节点.value()).value();
-        const auto E=env.存在服务.获取存在(D.目标存在节点).value();
-        const auto F=env.特征服务.获取特征(o.交付特征).value();
-        const auto V=env.特征值服务.获取特征值(std::get<稳定编码>(F.当前值.value())).value();
-        const auto solved=app->需求服务.复核当前满足(o.需求);
-        if(D.需求主体存在节点!=装配.自我->自我存在||D.来源类型!=新需求来源类型::明确求解||D.来源承接节点!=o.题源||D.父需求节点!=装配.自我->完成服务需求||
-            T.需求节点!=D.节点||T.最近执行实例节点!=X.节点||X.任务节点!=T.节点||X.执行服务需求!=D.节点||
-            X.方法节点!=top.节点||!X.结束时间||!X.影响评估节点||A.动作来源节点!=X.节点||
-            A.动作目标存在节点!=E.节点||A.动作定义节点!=X.方法节点||A.主题存在节点!=装配.自我->自我存在||
-            std::ranges::find(E.特征节点组,F.节点)==E.特征节点组.end()||std::get<std::string>(V.材料)!=o.结果||
-            solved.状态!=新需求当前满足状态::已满足)throw std::logic_error("independent delivery");
-        std::printf("READ D=%llu T=%llu X=%llu M=%llu A=%llu assessment=%llu resultF=%llu V=%llu answer=%s satisfied=yes\n",
-            D.节点.值,T.节点.值,X.节点.值,X.方法节点.值,A.节点.值,X.影响评估节点->值,F.节点.值,V.节点.值,o.结果.c_str());
-        if(!proof.信息||o.结果来源!=a.范围||o.题源!=question.接收消息节点||!o.执行.值||!o.交付特征.值||o.结果!="6"||
-            proof.信息->范围UTF8原文.substr(o.结果起,o.结果止-o.结果起)!=o.结果||
-            o.路径.back()!=top.节点||std::ranges::count(o.路径,firstReceipt->正式方法)!=1||
-            std::set<稳定编码>(o.调用.begin(),o.调用.end()).size()!=o.调用.size())return false;
+        std::set<稳定编码> requests,executions;
+        const auto solve=[&](const std::string& topic,const std::string& answer,const 新教学配对信息* known) {
+            const auto question=receive(topic);
+            const auto o=app->问题学习.承接服务求解(app->世界树,ext,app->自我线程,app->任务服务,
+                {question,当前范围},app->动作投影);
+            for(std::size_t i=0;i<o.路径.size();++i)
+                std::printf("graph returned M=%llu pair=%llu\n",o.路径.at(i).值,o.配对.at(i).值);
+            std::printf("EXECUTION topic=%llu scene=%llu M=%llu result=%s source=%llu bytes=[%zu,%zu) calls=%zu\n",
+                o.题源.值,o.场景.值,o.方法.值,o.结果.c_str(),o.结果来源.值,o.结果起,o.结果止,o.调用.size());
+            const auto proof=lang.读取材料范围原文(o.结果来源,env.特征值服务);
+            const auto released=env.动态概念服务.按概念读取实现(secondReceipt->操作,app->方法服务);
+            if(released.状态!=动态实现状态::全部暂不可用||released.关联组.size()!=top.条件结果组.size())
+                throw std::logic_error("execution scope leaked");
+            std::printf("RELEASE operation=%llu ready=0 links=%zu\n",secondReceipt->操作.值,released.关联组.size());
+            const auto D=app->需求服务.获取需求(o.需求).value();
+            const auto T=app->任务服务.获取任务(o.任务).value();
+            const auto X=app->任务服务.获取执行实例(o.执行).value();
+            const auto A=env.动态服务.获取动态(X.普通动作节点.value()).value();
+            const auto E=env.存在服务.获取存在(D.目标存在节点).value();
+            const auto F=env.特征服务.获取特征(o.交付特征).value();
+            const auto V=env.特征值服务.获取特征值(std::get<稳定编码>(F.当前值.value())).value();
+            const auto solved=app->需求服务.复核当前满足(o.需求);
+            if(D.需求主体存在节点!=装配.自我->自我存在||D.来源类型!=新需求来源类型::明确求解||D.来源承接节点!=o.题源||D.父需求节点!=装配.自我->完成服务需求||
+                T.需求节点!=D.节点||T.最近执行实例节点!=X.节点||X.任务节点!=T.节点||X.执行服务需求!=D.节点||
+                X.方法节点!=top.节点||!X.结束时间||!X.影响评估节点||A.动作来源节点!=X.节点||
+                A.动作目标存在节点!=E.节点||A.动作定义节点!=X.方法节点||A.主题存在节点!=装配.自我->自我存在||
+                std::ranges::find(E.特征节点组,F.节点)==E.特征节点组.end()||std::get<std::string>(V.材料)!=o.结果||
+                solved.状态!=新需求当前满足状态::已满足)throw std::logic_error("independent delivery");
+            std::printf("READ D=%llu T=%llu X=%llu M=%llu A=%llu assessment=%llu resultF=%llu V=%llu answer=%s satisfied=yes\n",
+                D.节点.值,T.节点.值,X.节点.值,X.方法节点.值,A.节点.值,X.影响评估节点->值,F.节点.值,V.节点.值,o.结果.c_str());
+            if(!proof.信息||o.题源!=question.接收消息节点||!o.执行.值||!o.交付特征.值||o.结果!=answer||
+                proof.信息->范围UTF8原文.substr(o.结果起,o.结果止-o.结果起)!=o.结果||
+                o.路径.empty()||o.路径.back()!=top.节点||!requests.insert(D.节点).second||!executions.insert(X.节点).second||
+                std::set<稳定编码>(o.调用.begin(),o.调用.end()).size()!=o.调用.size())throw std::logic_error("answer source");
+            if(known) {
+                const auto& d=known->定义;
+                if(o.结果来源!=b.范围||o.结果起!=static_cast<std::size_t>(d.输出.起字节)||o.结果!=d.输出.取值||
+                    o.路径.size()!=1||o.配对.at(0)!=d.父配对||!o.调用.empty())throw std::logic_error("exact projection");
+                std::printf("EXACT P=%llu source=%llu X=%llu nested=0\n",known->配对节点.值,b.范围.值,X.节点.值);
+            } else if(o.结果来源!=a.范围||o.调用.empty()||std::ranges::count(o.路径,firstReceipt->正式方法)!=1)
+                throw std::logic_error("unseen input must expand");
+            std::fflush(stdout);
+        };
+        const auto taught=std::ranges::find_if(top.教学细分组,[](const auto& p){
+            return p.定义.输入.at(0).取值=="1"&&p.定义.输入.at(1).取值=="2";
+        });
+        if(taught==top.教学细分组.end())return false;
+        solve("1＋2＝？","3",&*taught);
+        solve("2＋4＝？","6",nullptr);
+        if(app->方法服务.获取方法(top.节点).value().教学细分组!=top.教学细分组)return false;
         return true;
     } catch(const std::exception& e) {std::printf("ERROR %s\n",e.what());return false;}
     catch(S e) {std::printf("ERROR teaching status=%u\n",unsigned(e));return false;}

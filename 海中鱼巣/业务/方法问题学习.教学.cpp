@@ -1050,7 +1050,6 @@ catch(...){return 激活::结构不一致;}
     auto fixed=投影(expr.间隔);
     fixed.push_back(defs.输出.属性.at("表记"));
     if(fixed!=d.公共组成||expr.角色.size()!=k.输入.size())throw S::结构未定;
-    for(const auto& row:d.联合示范)if(投影(row.输入)==投影(expr.角色))throw S::证据冲突;
     const auto abstractWorld=world.准备抽象世界();
     if(!abstractWorld.世界树根场景)throw std::logic_error("abstract world missing");
     auto root=*abstractWorld.世界树根场景;
@@ -1066,21 +1065,20 @@ catch(...){return 激活::结构不一致;}
     for(const auto& x:d.顺序)seq.push_back(span(a.基层.范围,x));
     const auto empty=span(a.基层.范围,a.空项);
     抽象材料加工 work(方法_,env,actions,view,o.场景,k.量,seq,empty);
-    // 仅在示范证明顺序逐项对应、末项投影及其空组约定后，沿同一对应反向取得输入材料。
+    // 题面提供输入，输出只绑定角色。实例值必须从本次正式方法或实际执行取得。
+    来源范围(env,a.组合->范围,latest.锚);
+    新教学精确配对 query{{},k.操作,k.量,k.范围,latest.消息.消息节点,a.组合->范围};
+    query.输出.角色=k.输出;
+    query.输入.resize(k.输入.size());
     std::vector<ID> groups;
     for(auto role:receipt->归纳.实参顺序) {
         const auto& in=expr.角色.at(role);
-        const auto group=work.新组(span(question.范围,in),role);
-        groups.push_back(group);
-        if(in.内容==empty.原文)continue;
-        for(;;) {
-            const auto pos=work.模拟一步(材料操作::有序取项,group);
-            if(!pos.取得)throw S::超出所教范围;
-            const auto unit=work.模拟一步(材料操作::单项标记,group);
-            if(unit.取得!=pos.取得||unit.成员.empty())throw S::证据冲突;
-            if(pos.取得->原文==in.内容)break;
-        }
+        if(query.输入.at(role).角色.值)throw S::结构未定;
+        groups.push_back(work.新组(span(question.范围,in),role));
+        query.输入.at(role)={k.输入.at(role),static_cast<std::int64_t>(groups.size()+2),
+            static_cast<std::int64_t>(in.起字节),in.内容};
     }
+    if(groups.size()!=k.输入.size())throw S::结构未定;
     const auto identity=self.读取快照();
     if(!identity.自我存在||!identity.安全根需求||!identity.服务根需求||!identity.自我所在场景)
         throw std::logic_error("self identity unavailable");
@@ -1157,13 +1155,14 @@ catch(...){return 激活::结构不一致;}
     if(dir.状态!=新任务治理执行方向核验状态::已核验可执行||!dir.结果获取方案||!frame.实现.contains(dir.方法节点))
         throw std::logic_error("direction "+std::to_string(int(dir.状态)));
     o.方法=dir.方法节点;
+    query.父配对=dir.配对节点;
     std::vector<材料步骤读据> trace;
     新任务治理本能执行请求 req{T,dir.方法节点,dir.配对节点,dir.结果节点,me,*identity.安全根需求,*identity.服务根需求,
         pick.本能采用->参数绑定组,dir.预计变化阶段组,*dir.结果获取方案,pick.本能采用};
     材料步骤读据 result;
     frame.展开=[&](ID X) {
         o.执行=X;
-        result=work.执行组合(tasks,req,groups,trace,identity.自我所在场景.value(),input.消息.场景节点,o.执行,o.交付特征);
+        result=work.执行组合(tasks,req,groups,query,trace,identity.自我所在场景.value(),input.消息.场景节点,o.执行,o.交付特征);
     };
     const auto exec=tasks.执行任务本能方法(req);
     if(exec.状态!=新任务治理本能执行状态::动作已发出等待结果||!exec.执行开始||exec.执行开始->执行实例节点!=o.执行)
