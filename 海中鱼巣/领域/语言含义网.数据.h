@@ -277,23 +277,43 @@ struct 新语言含义网 final {
     friend bool operator==(const 新语言含义网&,const 新语言含义网&)=default;
 };
 
-inline std::optional<std::array<const 新含义内容项*,2>> 读取内联并列归类(
+// 语序来自组合本身。局部否定只辖其引用的归类项，不能改变相邻项极性。
+struct 内联归类项 final {
+    const 新含义内容项* 叶;
+    const 新含义内容项* 否定;
+};
+inline std::optional<std::vector<内联归类项>> 读取内联并列归类(
     const 新语言含义网& 网, const 新含义内容项& 父项) {
     const auto* 篇章 = std::get_if<新篇章组合>(&父项.内容);
-    if (!篇章 || 篇章->种类 != 新篇章组合种类::并列 || 篇章->有序子项组.size() != 2
-        || 篇章->有序子项组.front() == 篇章->有序子项组.back() || !父项.角色映射.empty()) return {};
-    std::array<const 新含义内容项*,2> 叶{};
+    if (!篇章 || 篇章->种类 != 新篇章组合种类::并列 || 篇章->有序子项组.size() < 2
+        || !父项.角色映射.empty()) return {};
+    std::vector<内联归类项> 结果;
     const 新表达指称* 主体 = nullptr;
-    for (std::size_t i=0; i<叶.size(); ++i) {
-        const auto 项 = std::ranges::find(网.内容项组,篇章->有序子项组[i],&新含义内容项::编号);
-        if (项 == 网.内容项组.end() || !项->所用知识组.empty() || !项->角色映射.empty()) return {};
-        const auto* 静态 = std::get_if<新静态含义单元>(&项->内容);
+    const auto 读 = [&](std::int64_t 编号) -> const 新含义内容项* {
+        const auto 项 = std::ranges::find(网.内容项组,编号,&新含义内容项::编号);
+        if (项 == 网.内容项组.end() || 编号 == 父项.编号 || !项->所用知识组.empty()
+            || !项->角色映射.empty()) return nullptr;
+        return &*项;
+    };
+    for (const auto 编号 : 篇章->有序子项组) {
+        const auto* 叶 = 读(编号);
+        if (!叶) return {};
+        const 新含义内容项* 否定 = nullptr;
+        if (const auto* 操作 = std::get_if<新内容算子>(&叶->内容)) {
+            if (操作->种类 != 新内容算子种类::否定 || 操作->内容引用组.size()!=1
+                || !操作->角色组.empty() || !操作->共享角色映射.empty() || 操作->态度种类
+                || 操作->确认范围 || 操作->量化方式 || 操作->数量值域 || !叶->原文范围组.empty()) return {};
+            否定 = 叶;
+            叶 = 读(操作->内容引用组.front());
+            if (!叶) return {};
+        }
+        const auto* 静态 = std::get_if<新静态含义单元>(&叶->内容);
         if (!静态 || 静态->时间 || 静态->范围 || !std::holds_alternative<新概念归属谓项>(静态->谓项)
-            || (主体 && *主体 != 静态->主体)) return {};
+            || (主体 && *主体 != 静态->主体) || std::ranges::find(结果,叶,&内联归类项::叶)!=结果.end()) return {};
         主体 = &静态->主体;
-        叶[i] = &*项;
+        结果.push_back({叶,否定});
     }
-    return 叶;
+    return 结果;
 }
 
 inline std::optional<std::array<const 新含义内容项*,2>> 读取内联类属单选(

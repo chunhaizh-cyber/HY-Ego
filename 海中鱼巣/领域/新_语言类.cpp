@@ -13458,8 +13458,9 @@ struct 接收状态变化端 final {
 };
 
 struct 接收共享主体归类端 final {
-    std::array<稳定编码,3> 主体及类属;
-    std::array<新含义原文范围,3> 原文范围;
+    std::vector<稳定编码> 主体及类属;
+    std::vector<新含义原文范围> 原文范围;
+    std::vector<bool> 各项否定;
     新含义原文范围 本文;
 };
 
@@ -13653,7 +13654,7 @@ std::optional<std::vector<接收语言陈述项>> 解码接收语言陈述网(co
     std::map<std::int64_t,接收条件子句引用> 条件子句组;
     std::map<std::int64_t,条件内联子项> 条件内联动作组;
     std::map<std::int64_t,条件内联归类子项> 条件内联归类组;
-    std::map<std::int64_t,std::array<const 新含义内容项*,2>> 内联归类组;
+    std::map<std::int64_t,std::vector<内联归类项>> 内联归类组;
     std::map<std::int64_t,std::array<const 新含义内容项*,2>> 内联动作组;
     std::map<std::int64_t,std::array<const 新含义内容项*,3>> 内联转折组;
     std::set<std::int64_t> 内部项;
@@ -13675,10 +13676,12 @@ std::optional<std::vector<接收语言陈述项>> 解码接收语言陈述网(co
                 || !内部项.insert(后项->编号).second || !内部项.insert(叶->编号).second) return {};
             内联转折组.emplace(项.编号,*内联);
         }
-        if (const auto 叶组 = 读取内联并列归类(网,项)) {
-            for (const auto* 叶 : *叶组)
+        if (auto 叶组 = 读取内联并列归类(网,项)) {
+            for (const auto& [叶,否定] : *叶组) {
                 if (直接引用次数.at(叶->编号) != 1 || !内部项.insert(叶->编号).second) return {};
-            内联归类组.emplace(项.编号,*叶组);
+                if (否定 && (直接引用次数.at(否定->编号) != 1 || !内部项.insert(否定->编号).second)) return {};
+            }
+            内联归类组.emplace(项.编号,std::move(*叶组));
         }
         if (const auto 叶组 = 读取内联共享主体动作(网,项)) {
             for (const auto* 叶 : *叶组)
@@ -13845,28 +13848,28 @@ std::optional<std::vector<接收语言陈述项>> 解码接收语言陈述网(co
                 continue;
             }
             if (const auto 内联 = 内联归类组.find(项.编号); 内联 != 内联归类组.end()) {
-                const auto& [左,右] = 内联->second;
-                const auto& 左范围 = 左->原文范围组;
-                const auto& 右范围 = 右->原文范围组;
-                if (左范围.size() != 2 || 右范围.size() != 2 || 左范围[0] != 右范围[0]) return {};
-                const std::array 范围{左范围[0],左范围[1],右范围[1]};
-                if (!std::ranges::all_of(范围,[&](const auto& R) { return 在本文内(R,本文); })) return {};
-                for (std::size_t i=1; i<范围.size(); ++i)
-                    if (范围[i-1].长度 > 范围[i].起始-范围[i-1].起始) return {};
-                const auto& 左静态 = std::get<新静态含义单元>(左->内容);
-                const auto& 右静态 = std::get<新静态含义单元>(右->内容);
-                const auto* 主体 = std::get_if<新绑定指称>(&左静态.主体);
-                if (!主体 || 主体->类别 != 新指称类别::存在 || 有效(主体->范围概念)) return {};
-                接收共享主体归类端 端{{主体->节点,{},{}},范围,本文};
-                const std::array 谓项{&左静态.谓项,&右静态.谓项};
-                for (std::size_t i=0; i<谓项.size(); ++i) {
-                    const auto& 概念 = std::get<新概念归属谓项>(*谓项[i]).概念;
-                    const auto* 类属 = std::get_if<新绑定指称>(&概念);
+                接收共享主体归类端 端{};
+                端.本文 = 本文;
+                for (const auto& [叶,否定] : 内联->second) {
+                    const auto& 范围 = 叶->原文范围组;
+                    if (范围.size()!=2 || !在本文内(范围.front(),本文) || !在本文内(范围.back(),本文)) return {};
+                    const auto& 静态 = std::get<新静态含义单元>(叶->内容);
+                    if (端.原文范围.empty()) {
+                        const auto* 主体 = std::get_if<新绑定指称>(&静态.主体);
+                        if (!主体 || 主体->类别 != 新指称类别::存在 || 有效(主体->范围概念)) return {};
+                        端.主体及类属.push_back(主体->节点);
+                        端.原文范围.push_back(范围.front());
+                    }
+                    const auto& 上项 = 端.原文范围.back();
+                    if (范围.front()!=端.原文范围.front() || 上项.长度>范围.back().起始-上项.起始) return {};
+                    const auto* 类属 = std::get_if<新绑定指称>(&std::get<新概念归属谓项>(静态.谓项).概念);
                     if (!类属 || 类属->类别 != 新指称类别::概念 || 有效(类属->范围概念)
-                        || 类属->节点 == 主体->节点) return {};
-                    端.主体及类属[i+1] = 类属->节点;
+                        || 类属->节点 == 端.主体及类属.front()) return {};
+                    端.主体及类属.push_back(类属->节点);
+                    端.原文范围.push_back(范围.back());
+                    端.各项否定.push_back(否定 != nullptr);
                 }
-                结果.push_back({模式,端,项.编号});
+                结果.push_back({模式,std::move(端),项.编号});
                 continue;
             }
             if (const auto 内联 = 内联动作组.find(项.编号); 内联 != 内联动作组.end()) {
@@ -14320,25 +14323,32 @@ std::optional<std::array<std::string,4>> 读取接收条件内联动作词面(
     return 读取接收正式槽词面(端.原文范围,端.本文,*角色组,定义,模式定义,原文);
 }
 
-std::optional<std::array<std::string,3>> 读取接收共享主体归类词面(
+std::optional<std::vector<std::string>> 读取接收共享主体归类词面(
     const 接收共享主体归类端& 端, const 新语言结构概念定义& 定义,
     const 新语言表达模式信息& 模式, const std::string& 原文) {
+    const auto 数 = 端.主体及类属.size();
     if (定义.种类 != 新语言结构信息种类::复合含义 || 定义.细目 != 新语言结构目的细目::陈述
-        || !定义.含义网模板 || 定义.含义角色组.size() != 3 || 模式.可执行语法.size() != 3
-        || 模式.定义.适用语法编号组.size() != 模式.可执行语法.size()) return {};
+        || !定义.含义网模板 || 定义.含义角色组.size()!=数 || 模式.可执行语法.size()!=数
+        || 模式.定义.适用语法编号组.size()!=数 || 端.各项否定.size()+1!=数) return {};
     const auto& 模板 = *定义.含义网模板;
-    if (模板.顶层项组.front().表达用途 != 新表达用途::陈述 || 模板.内容项组.size() != 3) return {};
+    if (模板.顶层项组.size()!=1 || 模板.顶层项组.front().表达用途 != 新表达用途::陈述
+        || 模板.内容项组.size()!=数+static_cast<std::size_t>(std::ranges::count(端.各项否定,true))) return {};
     const auto 根 = std::ranges::find(模板.内容项组,模板.顶层项组.front().内容引用,&新含义内容项::编号);
     if (根 == 模板.内容项组.end()) return {};
     const auto 叶组 = 读取内联并列归类(模板,*根);
-    if (!叶组) return {};
-    const auto& 左 = std::get<新静态含义单元>((*叶组)[0]->内容);
-    const auto& 右 = std::get<新静态含义单元>((*叶组)[1]->内容);
-    const std::array 指称{&左.主体,&std::get<新概念归属谓项>(左.谓项).概念,&std::get<新概念归属谓项>(右.谓项).概念};
+    if (!叶组 || 叶组->size()!=端.各项否定.size()) return {};
+    std::vector<const 新表达指称*> 指称;
+    for (std::size_t i=0;i<叶组->size();++i) {
+        const auto& [叶,否定]=叶组->at(i);
+        if ((否定!=nullptr)!=端.各项否定[i]) return {};
+        const auto& 静态=std::get<新静态含义单元>(叶->内容);
+        if (!i) 指称.push_back(&静态.主体);
+        指称.push_back(&std::get<新概念归属谓项>(静态.谓项).概念);
+    }
     using P = 新语言知识参数角色;
     using K = 新语言知识角色种类;
     using C = 新语言知识角色类别;
-    std::array<std::string,3> 局部角色;
+    std::vector<std::string> 局部角色;
     for (std::size_t i=0; i<指称.size(); ++i) {
         const auto* 局部 = std::get_if<新模板局部指称>(指称[i]);
         if (!局部) return {};
@@ -14352,10 +14362,12 @@ std::optional<std::array<std::string,3>> 读取接收共享主体归类词面(
                 const auto* 次数 = std::get_if<新语法角色出现数约束>(&规则);
                 return 次数 && 次数->局部角色 == 局部->局部角色 && 次数->最少 == 1 && 次数->最多 == 1;
             })) return {};
-        局部角色[i] = 局部->局部角色;
+        if (std::ranges::find(局部角色,局部->局部角色)!=局部角色.end()) return {};
+        局部角色.push_back(局部->局部角色);
     }
-    if (局部角色[1] == 局部角色[2]) return {};
-    return 读取接收正式槽词面(端.原文范围,端.本文,局部角色,定义,模式.定义,原文);
+    std::vector<std::string> 词面(数);
+    if (!核验接收正式槽词面到<std::string>(端.原文范围,端.本文,局部角色,定义,模式.定义,原文,词面)) return {};
+    return 词面;
 }
 
 std::optional<std::array<std::string,5>> 读取接收共享主体动作词面(const 接收共享主体动作端& 端,

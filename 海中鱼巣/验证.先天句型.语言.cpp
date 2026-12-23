@@ -350,7 +350,13 @@ std::optional<bool> 验证句型语言路径(
     const bool 同源填问=单关系验收=="knowledge-typed-source";
     const bool 量问组=同源填问 || 单关系验收=="knowledge-order-measure";
     const bool 缺序组=单关系验收=="knowledge-order-gaps";
-    const bool 共类组=单关系验收=="knowledge-paired-classes"
+    const bool 列项组=单关系验收=="knowledge-parallel-lists";
+    const bool 极性组=单关系验收=="knowledge-parallel-signs";
+    const bool 分布组=单关系验收=="knowledge-word-roles";
+    const bool 名项组=分布组 || 单关系验收=="knowledge-parallel-nouns";
+    const bool 单项复核=单关系验收=="knowledge-sibling-unique";
+    const bool 续否组=单项复核 || 单关系验收=="knowledge-sibling-scopes";
+    const bool 共类组=续否组 || 列项组 || 极性组 || 名项组 || 单关系验收=="knowledge-paired-classes"
         || 单关系验收=="knowledge-also-classes"
         || 单关系验收=="knowledge-base-classes"
         || 单关系验收=="knowledge-extra-classes";
@@ -392,16 +398,16 @@ std::optional<bool> 验证句型语言路径(
         if (!核(当前->人类存在概念节点 && 装配.世界树->世界树根场景 && 装配.自我->自我存在,"intake identities")) return false;
         const auto 正式现实根=*装配.世界树->世界树根场景;
         std::vector<稳定编码> 取类;
-        稳定编码 别类{};
-        const auto 建名=[&](const char* 名) -> std::optional<稳定编码> {
-            const auto 对象=服务.场景服务.建立成员存在(正式现实根,{{},{{ft,23}}},新状态强时间{新状态时间语义::实例绝对UTC,1});
+        稳定编码 别类{},末类{};
+        const auto 建名=[&](const char* 名,int 量=23) -> std::optional<稳定编码> {
+            const auto 对象=服务.场景服务.建立成员存在(正式现实根,{{},{{ft,量}}},新状态强时间{新状态时间语义::实例绝对UTC,1});
             const auto t=服务.词服务.建立或取得词条({lang,严格UTF8字节精确规范化合同节点,名,std::nullopt});
             if (!对象.专属存在概念节点 || !t.词条节点
                 || !服务.名称关系服务.建立或取得名称关系(*对象.专属存在概念节点,*t.词条节点).名称关系节点) return {};
             if (选问组 || 共类组) 取类.push_back(*对象.专属存在概念节点);
             return 对象.存在节点;
         };
-        const auto 甲=建名("隔离甲员"),乙=建名("隔离乙员");
+        const auto 甲=建名(分布组 ? "和":"隔离甲员"),乙=建名("隔离乙员");
         if (!核(甲 && 乙 && 甲!=乙,"ordinary formal names")) return false;
         if (选问组 || 共类组) {
             const auto 类=服务.存在概念服务.抽象共同存在概念({取类.at(0),取类.at(1)});
@@ -411,6 +417,18 @@ std::optional<bool> 验证句型语言路径(
             const auto 词=服务.词服务.建立或取得词条({lang,严格UTF8字节精确规范化合同节点,"隔离试验类",std::nullopt});
             if (!定义.信息 || 定义.完整保护组.empty() || 定义.信息->种类!=存在概念种类::抽象
                 || !词.词条节点 || !服务.名称关系服务.建立或取得名称关系(别类,*词.词条节点).名称关系节点) return false;
+            if (列项组) {
+                if (!建名("隔离丙员",24) || !建名("隔离丁员",24)) return false;
+                const auto 类三=服务.存在概念服务.抽象共同存在概念({取类.at(2),取类.at(3)});
+                if (!类三.抽象概念节点) return false;
+                末类=*类三.抽象概念节点;
+                const auto 第三定义=服务.存在概念服务.读取普通存在概念定义保护(末类);
+                const auto 第三名=服务.词服务.建立或取得词条({lang,严格UTF8字节精确规范化合同节点,"隔离归类项",std::nullopt});
+                if (!核(末类!=别类 && 末类!=*当前->人类存在概念节点 && 第三定义.信息
+                    && !第三定义.完整保护组.empty() && 第三定义.信息->种类==存在概念种类::抽象
+                    && 第三名.词条节点 && 服务.名称关系服务.建立或取得名称关系(末类,*第三名.词条节点).名称关系节点,
+                    "third independent category")) return false;
+            }
         }
         constexpr std::string_view 会话="isolated-knowledge-intake",窗口="speaker";
         const auto 窗=外设.建立或取得对话框场景(会话,窗口);
@@ -589,6 +607,27 @@ std::optional<bool> 验证句型语言路径(
         if (单关系验收=="knowledge-also-classes") 组=std::span{并类}.subspan(4,1);
         if (单关系验收=="knowledge-base-classes") 组=std::span{并类}.subspan(5,4);
         if (单关系验收=="knowledge-extra-classes") 组=std::span{并类}.last(1);
+        const 例 联合项[]{
+            {"篇章共享主体归类.三项以及全文","隔离甲员是人类、隔离试验类以及隔离归类项。"},
+            {"篇章共享主体归类.三项及全文","隔离乙员是隔离试验类、人类及隔离归类项。",{},true},
+            {"篇章共享主体归类.非非全文","隔离甲员非人类非隔离试验类。"},
+            {"篇章共享主体归类.不是而是全文","隔离乙员不是隔离试验类，而是人类。",{},true},
+            {"篇章共享主体归类.是和全文","隔离甲员是人类和隔离试验类。"},
+            {"篇章共享主体归类.是跟全文","隔离乙员是隔离试验类跟人类。",{},true}};
+        if (列项组) 组=std::span{联合项}.first(2);
+        if (极性组) 组=std::span{联合项}.subspan(2,2);
+        if (名项组) 组=std::span{联合项}.last(2);
+        const 例 分布[]{{"篇章共享主体归类.是和全文","和是人类和隔离试验类。"}};
+        if (分布组) 组=分布;
+        const 例 并举极性[]{
+            {"篇章共享主体归类.又是又不是全文","隔离甲员又是人类，又不是隔离试验类。",{},false},
+            {"篇章共享主体归类.又不是又是全文","隔离乙员又不是隔离试验类，又是人类。",{},true},
+            {"篇章共享主体归类.又不是又不是全文","隔离甲员又不是人类，又不是隔离试验类。",{},false},
+            {"篇章共享主体归类.是逗号也是全文","隔离乙员是隔离试验类，也是人类。",{},true},
+            {"篇章共享主体归类.不是也不是全文","隔离甲员不是人类，也不是隔离试验类。",{},false},
+            {"篇章共享主体归类.不是亦不是全文","隔离乙员不是隔离试验类，亦不是人类。",{},true}};
+        if (续否组) 组=并举极性;
+        if (单项复核) 组=组.subspan(3,1);
         const 例 定中填问[]{
             {"特征取值询问.到底是多少","隔离甲员的温度到底是多少？"},
             {"特征取值询问.究竟是多少","隔离乙员的温度究竟是多少？",{},true},
@@ -1128,10 +1167,30 @@ std::optional<bool> 验证句型语言路径(
                     }
                     if (!有效(依据)) return false;
                 }
+                if (分布组) {
+                    const auto& 固定=复读.信息->固定词条节点组;
+                    if (固定.size()!=3) return false;
+                    const auto 词=服务.词服务.获取词条(固定.at(1));
+                    if (!词.信息 || 词.信息->语言节点!=lang || 词.信息->规范化词面!="和") return false;
+                    const auto 配置=匹配正式表达模式(正文,*复读.信息);
+                    const auto 缺词=匹配正式表达模式("和是人类隔离试验类。",*复读.信息);
+                    const 表达槽取材 预期槽{{"X","和"},{"A","人类"},{"B","隔离试验类"}};
+                    if (!核(配置.状态==表达模式匹配状态::已完成 && 缺词.状态==表达模式匹配状态::已完成
+                        && 缺词.候选组.empty() && std::ranges::count_if(配置.候选组,[&](const auto& x) {
+                            return x.材料==预期槽 && x.出现组.size()==3 && x.出现组.front().字节起点==0
+                                && x.出现组.front().字节长度==std::string_view("和").size();
+                        })==1,"name occurrence cannot discharge a separate conjunction")) return false;
+                    std::printf("PLACEMENT token=%llu subject=%llu missing=0 mode=%llu\n",
+                        词.信息->节点.值,对象.值,模式->节点.值);
+                }
+                constexpr std::array<unsigned,6> 逐项否定{2,1,3,0,3,3};
+                const auto 否定位=续否组 ? 逐项否定.at(单项复核 ? 3 : 序-1):极性组 ? (row.换位 ? 1u:3u):0u;
+                const auto 否数=(否定位&1u)+(否定位>>1);
                 const auto 核配对=[&](const 新语言含义网& 内容,bool 重读){
                     const auto 嵌入=共类组 && 重读;
+                    const std::size_t 数=列项组 ? 3u:2u;
                     if (内容.顶层项组.size()!=1 || 内容.顶层项组.front().表达用途!=(共类组 ? 新表达用途::陈述:新表达用途::疑问)
-                        || 内容.内容项组.size()!=(嵌入 ? 4u:3u)) return false;
+                        || 内容.内容项组.size()!=数+否数+(嵌入 ? 2u:1u)) return false;
                     auto 根=std::ranges::find(内容.内容项组,内容.顶层项组.front().内容引用,&新含义内容项::编号);
                     if (根==内容.内容项组.end()) return false;
                     if (嵌入) {
@@ -1140,25 +1199,37 @@ std::optional<bool> 验证句型语言路径(
                         根=std::ranges::find(内容.内容项组,理解->内容引用组.front(),&新含义内容项::编号);
                     }
                     if (根==内容.内容项组.end() || 根->所用知识组!=std::vector{嵌入 ? 子模式:模式->节点}) return false;
-                    const auto 选=共类组 ? 读取内联并列归类(内容,*根):读取内联类属单选(内容,*根);
-                    if (!选) return false;
-                    for (std::size_t j=0;j<2;++j) {
-                        const auto& 项=*(*选)[j];
+                    const auto 并列=读取内联并列归类(内容,*根);
+                    const auto 选择=读取内联类属单选(内容,*根);
+                    if (共类组 ? (!并列 || 并列->size()!=数 || 选择):(!选择 || 并列)) return false;
+                    const std::array 预期{第一,第二,末类};
+                    新含义原文范围 共用{};
+                    std::int64_t 前末{};
+                    for (std::size_t j=0;j<数;++j) {
+                        if (共类组 && (并列->at(j).否定!=nullptr)!=(((否定位>>j)&1u)!=0)) return false;
+                        const auto& 项=*(共类组 ? 并列->at(j).叶:选择->at(j));
                         const auto* x=std::get_if<新静态含义单元>(&项.内容);
                         const auto* 主=x ? std::get_if<新绑定指称>(&x->主体):nullptr;
                         const auto* c=x ? std::get_if<新概念归属谓项>(&x->谓项):nullptr;
                         const auto* 类=c ? std::get_if<新绑定指称>(&c->概念):nullptr;
-                        if (!主 || 主->节点!=对象 || !类 || 类->节点!=(j ? 第二:第一) || 项.原文范围组.size()!=2) return false;
+                        if (!主 || 主->节点!=对象 || !类 || 类->节点!=预期.at(j) || 项.原文范围组.size()!=2) return false;
+                        const auto& 段=项.原文范围组;
+                        if (!j) {
+                            共用=段.front();
+                            前末=共用.起始+共用.长度;
+                        }
+                        if (共用!=段.front() || 共用.长度<=0 || 段.back().起始<前末 || 段.back().长度<=0) return false;
+                        前末=段.back().起始+段.back().长度;
                     }
-                    const auto& a=选->front()->原文范围组;
-                    const auto& b=选->back()->原文范围组;
-                    return a.front()==b.front() && a.front().起始<a.back().起始 && a.back().起始<b.back().起始;
+                    return true;
                 };
-                if (!核(核配对(网,false),"one subject and two ordered categories")) return false;
+                if (!核(核配对(网,false),"shared subject, ordered categories and local polarity")) return false;
                 std::optional<新理解预览独立读回证据> 证;
                 const auto 文=当前->接收认知.从正式接收信息成文(源,
                     {M->消息节点,*角色.信息->说话者,*角色.信息->受话者,正式现实根},{},&证);
                 if (共类组) {
+                    if (列项组 || 极性组 || 名项组 || 续否组) std::printf("COORD mode=%llu name=%s C=%llu neg=%u count=%u mask=%u\n",
+                        模式->节点.值,row.名,末类.值,否数,列项组 ? 3u:2u,否定位);
                     std::printf("SHARED M=%llu U=%llu S=%llu sc=%llu mode=%llu child=%llu rule=%llu X=%llu A=%llu B=%llu status=%u text=%s\n",
                         M->消息节点.值,观察->U->值,观察->S->值,模式->结构概念节点.值,模式->节点.值,子模式.值,依据.值,对象.值,
                         第一.值,第二.值,static_cast<unsigned>(文.状态),文.信息 ? 文.信息->c_str():"-");

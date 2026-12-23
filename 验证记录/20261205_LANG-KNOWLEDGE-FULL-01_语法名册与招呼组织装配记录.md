@@ -6045,3 +6045,43 @@ LANG-KNOWLEDGE-FULL-01 §6.252。原生产与矩阵基线 e7aeb8f8a3f3739c8c203a
 - run-76 knowledge-paired-classes，pid=14680 exit=0 elapsed-ms=86669 stderr=0，out.log SHA-256 19885CB87C3FB06D0182DEF10BF12F05A5EEC7F9C46BA86FD53C6E24239B28B7。
 - run-77 knowledge-also-classes，pid=34408 exit=0 elapsed-ms=37624 stderr=0，out.log SHA-256 3DA89FEA8DE5388616ED82EB489F70268C8CF9FE7F7D28C36E1316C2905B2B3F。
 - run-78 knowledge-base-classes，pid=3112 exit=0 elapsed-ms=91126 stderr=0，out.log SHA-256 10900F0679F2496D7102B6E8A7C7A0F3350B9F4C5FDA05B1A7B404738E15C932。
+
+### 2026-12-24 K29 同层列项及局部否定
+
+主工作区沿用计划 §6.254，基线 3bac953bcfc0103dd7c8913a48b55ea42b98b4b3。原计划提交 0aa1b7b321754cfe61c77dc73593b9c016edfcb5、v1.268 正文 0bd50a66312f434eaa388fc622389cf0bd1cb67e，登记 264745cba5521a475182633dd3a7d1729e7df0da。开工前本地 main、上游、GitHub 一致，工作区与暂存区干净。保留原始定义及各自范围。
+
+#### 代码知识变更清单
+
+- 海中鱼巣/领域/语言含义网.数据.h 的 `读取内联并列归类(const 新语言含义网&,const 新含义内容项&)` 返回可选的有序内联归类项组。每项在原网内借用归类叶及可空的局部否定算子，仅读取期有效。原两项固定数组退出。共享主体、各项独立引用、局部极性由正文与模板同一入口读取，供篇章识别、正式采用和理解预览使用。否定须单独指向本项，不能从两次否定推得肯定或第三类别。
+- 海中鱼巣/领域/新_语言类.cpp 的 `解码接收语言陈述网(const 新接收统一含义&)` 按原引用次序取得各项，核验独立引用、同一主体位置、所用知识、非重叠及全文边界。内部接收共享主体归类端改按项保存各自范围、类别和否定证据。`读取接收共享主体归类词面(const 接收共享主体归类端&,const 新语言结构概念定义&,const 新语言表达模式信息&,const std::string&)` 对照正式模板核每项极性、不同局部角色及恰一依据，复用核验接收正式槽词面到与原名称和概念保护。只处理同主体的无时间、无限定静态归类，未改变一般并列、选择问、独立命题及事实。结构矛盾返回空，不以不完整视图通过，不吞工程异常。
+- 初始化材料/最小语言知识种子.txt 新增十九项。三项以及、非非、不是而是补子句。三项及、和、跟补全文和子句，复用原结构、局部角色、子项及 GR-A03。另以“又、也、亦”补五对全文及子句，另一对复用已有模式，逐个子项使用已有的否定算子。只有后项为否定时，按同一正式篇章及叶项建立结构概念，与首项为否定的结构严格分开。不增加语义枚举、正式存储或专用词面判断。
+- 验证.先天句型.基础.cpp 的定向入口 `bool 验证先天句型定向语言调用(std::string_view)` 增加命名隔离选择，转交验证.先天句型.语言.cpp 的验证内部接口 `std::optional<bool> 验证句型语言路径(const 已装配句型夹具借用*,const 普通应用装配结果&,关系概念类&,关系处理服务&,const 新场景成员建立结果&,const 新场景成员建立结果&,const 新场景成员建立结果&,const 新场景成员建立结果&,std::optional<稳定编码>,稳定编码,稳定编码,稳定编码,稳定编码,稳定编码,稳定编码,稳定编码,const 统一关系带单位I64&,bool (*)(bool,const char*),const std::function<std::optional<新外设消息信息>(std::string_view,std::string_view,std::uint64_t)>&,std::uint64_t,bool,bool,bool,bool,bool,std::string_view)`。隔离取两个不同的正式抽象类属和原人类概念，以不同主体、次序和极性核同一入口。检查独立消息及场景、正式模式与结构、语法依据、根和子项数、逐项类别与局部否定、各原文位置、理解成文和正文独解。语言陈述不生成 D。
+
+#### 逐项计数口径
+
+- run-79 三项“以及”与“及”互为列举对照，末项无发生顺序或分配推论。NL-GF-4-019.02 按原定义的同一级三项和末项补加核销。“及”的剩余范围和分配继续保留。
+- run-80 非非与不是而是分别核两否和前否后肯。缺原先被纠正的独立话轮与来源，不能将对举记为跨轮纠正。不从双否推出第三种分类。
+- run-81 两个同层名词性成分的“和、跟”。run-82 同一词面“和”分别充当隔离对象名称和连接项，正式名称对象 107958，连接词条 83311，模式 83319。原名出现不代替连接位置，缺连接词时该模式零候选。ZH-C01 仅取得这两种位置的局部登记及实际用例。未把角色次数当词性证明，未作所有实词和虚词分布、介词消歧、普通分词能力结论。
+
+- build-49 在链接器生成代码时断线，未留完成回执。不归作通过。原五份输入逐文件 SHA-256 与 build-50 相同，后者已实际链接，未重跑 run-79 至 82。
+- run-83 整场失败，退出 1。M111846「隔离乙员是隔离试验类，也是人类。」取得两个正式候选，指称材料无歧义，没有采用。前次读取种子时长文本中段缺失，漏查既有「是逗号也是」。完整文件按结构、版本、角色、规则、文面和映射对照，发现本批新添的「是也是」全文和子句均与它重复。只移除两条本批重复数据。原种子内 965 个含义网模式按去掉模式标识的相同定义全文比对无重复。沿用原规则，保留语义不唯一时拒绝。run-83 另五项有各自的原消息、含义、成文、独解及 PASS，仅按项记账，不改写整场结果。
+- build-51 的 MSVC 14.51 在 Link 生成代码时报告 xstring(1432) C1001，退出 1，未使用故障产物。原日志及错误保留。build-52 仅在本次 MSBuild 进程环境设置 LINK=/CGTHREADS:4 降低代码生成并行度，不改工程、配置或优化级别。五个变动输入的哈希与 build-51 一致。
+- run-84 只复核上述唯一缺证项，按既有「是逗号也是」取得唯一完整读回。与 run-83 的逐项通过记录合读，按各个子项的否定范围独立读回。NL-GF-2-046.01 对照 K21 run-47、K28 run-76 和本批前否、后否及双否。NL-GF-3-060.01 对照 K13 run-14 和 K21 run-44 的两个明示主体、也在后项及也在两项，本批补同主省略和两项否定。只在这些原义项内核销。亦的条件辖域、也的语境焦点仍未覆盖。
+
+累计 964 个原 ID，保留各自来源与义项、190 个结构锚点、26 个语法规则候选。部分载荷读回 964，不等同完整登记。普通理解 182→187，成文和独立正文各 216→218，三者均有证据 179→184，完整核销 28→31。原 17 条模式缺证项中三项补齐了双向局部证据，余 14；新增部分不能据此推整个义项完成。锚点至少有局部登记证据 183，未见局部登记证据 7。规则有双向局部证据 9，未证 17。没有实际网页需求闭环或数值采用验收。原 D 的当次有效范围仍须由领域所有者给出，不能用类型完整域代替。
+
+
+#### 构建与隔离原始证据
+
+主工作区海中鱼巣.slnx /t:Build Release x64 增量构建并实际链接。构建输入为登记提交加本片五份源码或数据，各轮复用未改对象，未在后续产物重跑先前通过的输入，非纯提交独立构建。目录 `D:\TEMP\海中鱼巣-codex\lang-measure-1798031736853`。build-N.log、.csv、.result 分别留链接日志、变动输入和退出。run-N 下 cmd.txt、artifact.csv、out.log、err.log、result.txt 记录命令、产物、标准输出、错误和退出。入口 `--verify-current-memory-structures relation-innate-pattern-call-language:knowledge-组名`，各场使用全新 work 目录。
+
+- build-47 exit=0 elapsed=00:07:24.5398667，0 错误、0 警告。EXE SHA-256 ED9B4D02372192F6D404712FC8108DA0CF02D1ED91139E1495781D68FB6AE69E。种子 SHA-256 420E0DAEFB3A8BD0134C7726708EEE0B663CE477C8D5E162D3068BE025DE7647。日志 SHA-256 73FBF9FF11A2B6E0F2B6AF39A82C96F2122F0E55F15F6B1EE115FA8D7201D3E7。
+- run-79 knowledge-parallel-lists，pid=22228 exit=0 elapsed-ms=55097 stderr=0，out.log SHA-256 8218B9FD888EA753F8BCACFFCD486EB593F1A4D05A6E499789F52FB5AD68BA9D。
+- run-80 knowledge-parallel-signs，pid=39612 exit=0 elapsed-ms=55705 stderr=0，out.log SHA-256 111626B42243B8D2AF61953BBA329B3004E5CE3EC95E2ED7B42070B98D4B1620。
+- run-81 knowledge-parallel-nouns，pid=31944 exit=0 elapsed-ms=53021 stderr=0，out.log SHA-256 1C5FD84012E54F3BF6CE9972487EAD3E3BC36E6BE1E47C8FDF882F6BAB8F52F2。
+- build-48 exit=0 elapsed=00:02:07.5067665，0 错误、0 警告。EXE SHA-256 B21F2F0EEA95EC15A01F06CF9617854CE6EB384C90E68282E234276CF0CBB2DF。种子 SHA-256 420E0DAEFB3A8BD0134C7726708EEE0B663CE477C8D5E162D3068BE025DE7647。日志 SHA-256 9E7C60C3DCE727ADD4C9A69E1A576C36C74DE7D5A3F8F19EE47EC7BAF545B590。
+- run-82 knowledge-word-roles，pid=17320 exit=0 elapsed-ms=37132 stderr=0，out.log SHA-256 CBCC5FAED9DCB107D7B01502CC9EF67E68DF15C10EB489A898CCFA7999D4C683。
+- build-50 exit=0 elapsed=00:01:33.3349786，0 错误、0 警告。EXE SHA-256 382A9FC7EAC28982756FE891177CE35D0E69811471C04D48213155ECB25B0536。种子 SHA-256 4DA2CD6817E381DC8FBFA6A7C30258CD8BE0A8F85BDEE0DE2C47D59C2020B35C。日志 SHA-256 C6892FDC7D974992DE2B1A2636B801EE1C1CF49F16691471853F94B462784A4D。
+- run-83 knowledge-sibling-scopes，pid=19504 exit=1 elapsed-ms=115580 stderr=86，out.log SHA-256 ACB66A4A5986EC52B1015E7C3BAD27117CBD9D7E7A176CD75DC1F8FF452B3F86。
+- build-52 exit=0 elapsed=00:01:41.1936822，0 错误、0 警告。EXE SHA-256 266692AE5FBA2721C39F0FFB4B7A1F652E54CE25EC7FAED8994A1DAC86C73C88。种子 SHA-256 E2CF432A0C946BB2C03AA43FBE6D775519BFEDF43F72EA027F470E83144CA94C。日志 SHA-256 17A707146C68797C9FB35BC04EE593672BBB95BC6362BA0299009C3102BDA736。
+- run-84 knowledge-sibling-unique，pid=10340 exit=0 elapsed-ms=59695 stderr=0，out.log SHA-256 1664E876DD16D8A46FF622BF43C0B1B1E40A570EF45A059F18D5D98A727BAA15。
