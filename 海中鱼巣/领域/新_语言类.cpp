@@ -48,6 +48,17 @@ static bool 全子句篇章(const 新句型组合& g) {
     });
 }
 
+// 三项及以上同构并列共用首项的正式基元、外层及元数，后续项仅保存各自的角色映射。
+// 纯子句继续使用无分支的子句序列。异构分支不可按首项推断。
+static bool 同构并列序列(const 新句型组合& g) {
+    if (g.篇章!=新篇章组合种类::并列 || g.子项组.size()<3 || 全子句篇章(g)) return false;
+    const auto& a=g.子项组.front();
+    return !a.局部组.empty() && a.基元!="子句" && std::ranges::all_of(g.子项组,[&](const auto& b) {
+        return b.基元==a.基元 && b.局部组.size()==a.局部组.size() && b.关系==a.关系
+            && b.外层==a.外层 && b.方向==a.方向;
+    });
+}
+
 // 按子项的语义次序展开。局部角色相同才共享；内容编号只在本次展开内有效。
 bool 新语言结构概念定义::展开组合() {
     using O=新内容算子种类;
@@ -68,7 +79,7 @@ bool 新语言结构概念定义::展开组合() {
         if ((!固定 && !常量) || g.子项组.empty() || g.子项组.front().基元!="特征值"
             || g.子项组.front().外层 || (!g.一元() && !列举 && g.篇章!=新篇章组合种类::说明)) return false;
     }
-    const bool 并列组=g.篇章==新篇章组合种类::并列 && 全子句篇章(g);
+    const bool 并列组=g.篇章==新篇章组合种类::并列 && (全子句篇章(g) || 同构并列序列(g));
     using D=新语言结构目的细目;
     const bool 外问=细目==D::是非问 || 细目==D::填项问;
     if (g.一元()) {
@@ -4593,8 +4604,16 @@ void 写组合依据(auto& n,const 新语言结构概念定义& d) {
         写位(结构键::组合根角色位,子句);
         return;
     }
-    写位(结构键::组合根角色位,g.根角色);
-    for (std::size_t i=0;i<g.子项组.size();++i) {
+    const bool 重复项=同构并列序列(g);
+    if (重复项) {
+        std::vector<std::string> 后项;
+        for (std::size_t i=1;i<g.子项组.size();++i) {
+            const auto& v=g.子项组[i].局部组;
+            后项.insert(后项.end(),v.begin(),v.end());
+        }
+        写位(结构键::组合根角色位,后项);
+    } else 写位(结构键::组合根角色位,g.根角色);
+    for (std::size_t i=0;i<(重复项 ? 1u:g.子项组.size());++i) {
         const auto& a=g.子项组[i];
         加结构字段(n,基元键[i],基础值{a.基元});
         if (有效(a.关系)) 加结构字段(n,关系键[i],a.关系);
@@ -4634,13 +4653,15 @@ void 读组合依据(知识读取现场& s,稳定编码 id,新语言结构概念
     else if (有(结构键::组合算子)) g.算子=s.枚举<新内容算子种类>(id,结构键::组合算子,static_cast<int>(新内容算子种类::量化));
     if (有(结构键::组合量化方式)) g.量化=s.枚举<新量化方式>(id,结构键::组合量化方式,static_cast<int>(新量化方式::任指));
     读位(结构键::组合根角色位,g.根角色);
-    const bool 子句序列=g.篇章 && !g.根角色.empty();
+    const bool 序列=g.篇章 && !g.根角色.empty();
+    const bool 重复项=序列 && 有(基元键[0]);
+    const bool 子句序列=序列 && !重复项;
     if (子句序列) {
         for (const auto& role:g.根角色) g.子项组.push_back({"子句",{role}});
         g.根角色.clear();
     }
     for (std::size_t i=0;i<2;++i) {
-        if (子句序列 || (i && (g.量化 || g.一元() || g.选项展开()))) {
+        if (子句序列 || (i && (重复项 || g.量化 || g.一元() || g.选项展开()))) {
             for(auto k:{基元键[i],关系键[i],外层键[i],方向键[i],角色位键[i]})
                 if (有(k)) {s.拒绝("组合多出分支字段");return;}
             continue;
@@ -4653,7 +4674,18 @@ void 读组合依据(知识读取现场& s,稳定编码 id,新语言结构概念
         读位(角色位键[i],a.局部组);
     }
     if (s.状态!=知识状态::已完成) return;
-    if (子句序列!=全子句篇章(g) || !d.展开组合()) {s.拒绝("组合参数不闭合");return;}
+    if (重复项) {
+        const auto n=g.子项组.front().局部组.size();
+        const auto& v=g.根角色;
+        if (!n || v.size()%n || v.size()/n<2) {s.拒绝("同构并列项角色未成组");return;}
+        for (std::size_t i=0;i<v.size();i+=n) {
+            auto a=g.子项组.front();
+            a.局部组.assign(v.begin()+i,v.begin()+i+n);
+            g.子项组.push_back(std::move(a));
+        }
+        g.根角色.clear();
+    }
+    if (重复项!=同构并列序列(g) || 子句序列!=全子句篇章(g) || !d.展开组合()) {s.拒绝("组合参数不闭合");return;}
     组合取证(s,d,out.子句型组,知识状态::内部不一致);
 }
 
