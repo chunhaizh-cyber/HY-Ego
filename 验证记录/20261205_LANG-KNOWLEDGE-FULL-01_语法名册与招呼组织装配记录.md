@@ -4999,3 +4999,21 @@ LANG-KNOWLEDGE-FULL-01 v1.0，v1.258 登记版 S3、S4。起点 `d532fcdb74f11bf
 - D:\TEMP\海中鱼巣-codex\lang-measure-1798031736853。build-1 失败 C2678，验证插入结果误取迭代器，改用 second；build-2.log（SHA-256 05FA87788C5905FEDE22E57CEA8EA913121E4ECBB17EF69F53849BB59FF24127）为海中鱼巣.slnx 的 MSBuild /t:Build Release x64，exit=0 elapsed=00:01:04.9128346，0 警告 0 错误，实际链接。输入变更指纹 build-2.csv，EXE SHA-256 BFBE26952B6CDE5145164A9F7B8119B5E1E8D1477D1C6FFDD71F3F267E864DA8，种子及随包副本 557AFD1C06EF22585B45D9B4295A66031282E73B71D49188076303A8124D7674。
 - x64/Release/海中鱼巣.exe --verify-current-memory-structures relation-innate-pattern-call-language:knowledge-measure，独立目录 run-1/work。run-1 下 cmd.txt、artifact.csv、result.txt、err.log、out.log（输出 SHA-256 FC73051537DB164B7B09E691CE9123B67A5F4D1563817A825D8D0966C878CA95），pid=16812 exit=0 elapsed-ms=705987 stderr=0。未运行普通应用，未操作真实库。QTY 行逐字核对 41 项条件与宿主效应，新增 41 项局部正式读回，312 → 353，还缺 611。语法文本不算可执行规则。
 - MEASURE 行按原编号、词条、单位、F、C、消息、数值和输出对照。29 项、36 个用名、35 个概念。次/回共用 6264，2次成文为2回且独立等义。每次读取实际数字和用名，按真实特征定义的单位核验，正式句型 39139/39180，R21349；同一正式模式范围成文、重解并对照语义，另用错误单位核零候选。日志中的 PASS wrong unit accepted 是对“误.候选组.empty()”断言通过的标记。给定隔离指称“该项数量”和数值域，未验证普通语言场景的名物搭配、事件分界、序数、单位换算及通用值域准入。脸/手、屋子/桌子两项保留附着或空间范围，不作整数计量。此前四项只按 v0.3 对照历史，未重跑。完整核销仍 4，普通理解有局部以上记录 47，成文及正文独读各 101（含本片 29 条受限宿主），不按名称数或句型数重复记项。
+
+### K11　语序、形态、语义次序与原有子句用法
+
+- 起点 main 18da813a6592eb57d355fe52e853427f8f55ec09。原计划 S3/S4，独占主工作区，本片不含他项在制。源定义及三份矩阵仍取 964、190、26 原 ID，来源／义项对应不变。
+- 代码知识变更清单。最小语言知识种子增加语序 115、形态 16，形式、角色、适用条件、组合和语义效果按 v0.3 原项核对。验证.先天句型.基础.cpp、语言.cpp 复用原场景、正式所有者、通用解释与成文。接收需求认知.服务.cpp 向已有成文排序传递原含义中由单一正式子句模式形成的项目，仍走原消息与双方复核、语法约束、重解和等义核验。无固定词面或业务分派改动。未给只读到条件文字的语法项记使用。
+- 同 K10 证据根 D:\TEMP\海中鱼巣-codex\lang-measure-1798031736853。海中鱼巣.slnx Release x64 MSBuild /t:Build，增量复用旧对象，非干净提交重建。build-3 验收代码条件表达式 C2143，改为显式筛选、分类。build-4 与 build-5 均实际编译、链接，0 警告 0 错误。输入指纹在对应 build-N.csv，日志 SHA-256 分别为 DC76B95BA734CCB7A2A5E4FBB704EB4F496649B2C8DA3CEEAD254FD65DF43340、115A83A42E5A1A6D1D30ECE0E3B8B56028639097B50FAD5A87B57A6D1FF3D19B。EXE 分别为 05E9B53EFF1BD5D17B761A18194252D7D35E1EB9C6D5B954B8B643D632D6C6A3、D154577EB0CFB8211B6586B7037B95463624FE3144099B2A54790FD04AC1F415。两次运行种子同随包副本 0EC42BCAFF9EE113DCD0496F0592D8390E13B051D7BDD6A6975BB4AC8CC47D9D。
+- 每次独立目录 run-N/work，cmd.txt、artifact.csv、result.txt、out.log、err.log 在其上级。命令 x64/Release/海中鱼巣.exe --verify-current-memory-structures relation-innate-pattern-call-language: 后接下表后缀（无空格）。未操作实际数据库，未以浏览器或普通启动代替本次隔离。
+
+| run | build | 后缀 | 结果 | out.log SHA-256 |
+|---|---|---|---|---|
+| 2 | 4 | knowledge-grammar | pid=29652 exit=0 elapsed-ms=11872 stderr=0 | 12175CCB04EDB2F3EE057B85A2B3327A735764830925D82F256E156138F5426C |
+| 3 | 4 | knowledge-reverse | pid=36780 exit=1 elapsed-ms=13625 stderr=0 | DDAE6E1E3C23C54467B6145BC63216081FADBA7D6E61501FFEC53B42907DB2EF |
+| 4 | 4 | knowledge-cause | pid=21200 exit=0 elapsed-ms=43229 stderr=0 | 8B4BC452A5B675583C03D2B31E7FEAC899929F50361D3BB51FA5891BCFD5BAE2 |
+| 5 | 5 | knowledge-reformulate | pid=4936 exit=0 elapsed-ms=22354 stderr=0 | 913853980FAB2FB26F6E5ADAA1E1E4ED51AA2B589BAFC81B83F607FD0385C933 |
+
+- run-2 按 131 个原 ID 核对完整语法文本和正式节点。新增局部读回 131，共 484 项有部分或完整读回，480 项尚无。已有普通理解证据 47 项，成文和独立重解各 101 项，均含局部。原有四项核销不重跑。
+- run-3 整体失败。之所以…是因为、之所以…是由于、以致、由于…以致这四项分别成功，Q 内否定未外提。末项“也就是说”将后项“属于”生成成“是”，未达到改述断言。run-4 真实隔离消息入口核对原含义及来源通过，但输出同样丢失后项用词。通用排序入口原传入材料漏掉独立子句的原模式，未变更接受标准。build-5 仅 run-5 复测改述。M97543 → U98019 / S97924，模式 43970，主体 96968，实际预览“我理解隔离乙员是人类，也就是说隔离乙员属于人类。”原文面和成文重解均保留两个子项及说话者来源。旧证据不冒充 build-5 的全量回归。
+- GF 0025—2021 附录 A 七至九 115、117、125（PDF 255–257 页，对照本机原页转录）。117.01 以前序“是因为”、run-4 M97552/U98028 的“是由于”和 run-3 两种反序成文核对语义 P→Q。125.01 仅同内容改述，推断义 125.02 仍另计。这两项新增完整核销，累计 6/964。115.01 虽有前后标记和否定作用域证据，未验证过程体和语用评价，继续部分核销。规则与锚点仅更新有关证据，不据此宣布范围完成。

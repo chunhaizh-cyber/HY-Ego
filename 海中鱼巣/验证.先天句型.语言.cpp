@@ -182,7 +182,8 @@ std::optional<bool> 验证句型语言路径(
     auto& 服务 = 当前->世界事实;
     auto& 需求 = 当前->需求服务;
     auto& 外设 = 当前->外设世界树;
-    if (单关系验收=="knowledge-measure") {
+    if (单关系验收=="knowledge-measure" || 单关系验收=="knowledge-grammar") {
+        const bool 语序形态=单关系验收=="knowledge-grammar";
         using K=新语言知识状态;
         using C=新语言知识角色类别;
         using I=新指称类别;
@@ -196,15 +197,26 @@ std::optional<bool> 验证句型语言路径(
         std::set<稳定编码> 新项;
         for (const auto& a:语法.信息组) {
             if (!规则.emplace(a.定义.编号,a.节点).second) return false;
-            if (!a.定义.编号.starts_with("NL-QTY-")) continue;
+            if (语序形态) {
+                if (!a.定义.编号.starts_with("NL-SCOPE-")) continue;
+            } else if (!a.定义.编号.starts_with("NL-QTY-")) continue;
             const auto r=语言.获取语法规则(a.节点);
             if (!核(r.状态==K::已完成 && r.信息 && r.信息->语言节点==中文 && r.信息->节点==a.节点
                 && r.信息->种子版本=="zh-base-grammar-v1" && r.信息->来源==新语言结构来源种类::种子
-                && r.信息->定义==a.定义 && a.定义.种类==新语言语法种类::一致
+                && r.信息->定义==a.定义 && !a.定义.条件.empty() && !a.定义.结果文本.empty()
+                && (语序形态 ? (a.定义.种类==新语言语法种类::语序 || a.定义.种类==新语言语法种类::形态)
+                              : a.定义.种类==新语言语法种类::一致)
                 && 新项.insert(a.节点).second,"quantity owner")) return false;
             const auto& d=r.信息->定义;
-            std::printf("QTY %s %llu %llu %s %s\n",d.编号.c_str(),中文.值,a.节点.值,d.条件.c_str(),d.结果文本.c_str());
+            if (语序形态) {
+                const char* 类别="form";
+                if (d.种类==新语言语法种类::语序) 类别="order";
+                std::printf("SCOPE %s %llu %llu %s %s %s\n",d.编号.c_str(),中文.值,a.节点.值,
+                    类别,d.条件.c_str(),d.结果文本.c_str());
+            }
+            else std::printf("QTY %s %llu %llu %s %s\n",d.编号.c_str(),中文.值,a.节点.值,d.条件.c_str(),d.结果文本.c_str());
         }
+        if (语序形态) return 核(新项.size()==131,"order and form definition scope");
         const auto 组=语言.枚举全部表达模式(中文,服务.词服务,true);
         std::vector<正式含义模式视图> 范围;
         新语言结构概念结果 结构;
@@ -324,7 +336,8 @@ std::optional<bool> 验证句型语言路径(
         }
         return 核(编号.size()==31,"agreement scope");
     }
-    if (单关系验收=="knowledge-intake" || 单关系验收=="knowledge-proof" || 单关系验收=="knowledge-follow") {
+    const bool 改述组=单关系验收=="knowledge-reformulate";
+    if (改述组 || 单关系验收=="knowledge-intake" || 单关系验收=="knowledge-proof" || 单关系验收=="knowledge-follow" || 单关系验收=="knowledge-cause") {
         using AS=新语言含义采用状态;
         using K=新语言知识状态;
         auto& 语言=服务.语言服务;
@@ -375,7 +388,14 @@ std::optional<bool> 验证句型语言路径(
             {"篇章并列.此外","隔离甲员是人类，此外，隔离乙员是人类。",D::并列},
             {"篇章说明.跨句这就是说全文","隔离乙员是人类。这就是说，隔离乙员属于人类。",D::说明,true,true}
         };
+        const 例 补证[]{
+            {"篇章因果.之所以是由于","之所以隔离甲员是人类，是由于隔离乙员是人类。",D::因果,true},
+            {"篇章因果.以致","隔离乙员是人类，以致隔离甲员是人类。",D::因果,true},
+            {"篇章说明.也就是说","隔离乙员是人类，也就是说隔离乙员属于人类。",D::说明,true,true}
+        };
         std::span<const 例> 组{初验};
+        if (单关系验收=="knowledge-cause") 组=补证;
+        if (改述组) 组=std::span{补证}.last(1);
         if (单关系验收=="knowledge-follow") 组=后续;
         if (单关系验收=="knowledge-proof") 组=篇章;
         const auto check=[&](const 例& row,std::uint64_t 序) -> bool {
@@ -458,6 +478,7 @@ std::optional<bool> 验证句型语言路径(
                     && 证->来源==源 && 证->原含义==*观察->U && 证->原正文材料==M->正文材料节点
                     && 证->原说话者==*角色.信息->说话者 && 证->原受话者==*角色.信息->受话者
                     && 证->原全文模式==模式->节点,"same original receipt")) return false;
+                if (改述组 && !核(*文.信息=="我理解"+正文,"reformulated clause realization")) return false;
                 const auto& 回=证->含义网;
                 if (回.顶层项组.size()!=1) return false;
                 const auto 根=std::ranges::find(回.内容项组,回.顶层项组.front().内容引用,&新含义内容项::编号);
@@ -476,9 +497,9 @@ std::optional<bool> 验证句型语言路径(
         std::size_t 通过=0;
         for (std::size_t i=0;i<std::size(组);++i) if (核(check(组[i],i+1),"ordinary identity and roles")) ++通过;
         std::printf("INTAKE count=%zu\n",通过);
-        return 通过==std::size(组);
+        if (!改述组 || 通过!=std::size(组)) return 通过==std::size(组);
     }
-    if (单关系验收=="knowledge-batch" || 单关系验收=="knowledge-domain" || 单关系验收=="knowledge-mix" || 单关系验收=="knowledge-scope" || 单关系验收=="knowledge-nested") {
+    if (改述组 || 单关系验收=="knowledge-batch" || 单关系验收=="knowledge-domain" || 单关系验收=="knowledge-mix" || 单关系验收=="knowledge-scope" || 单关系验收=="knowledge-nested" || 单关系验收=="knowledge-reverse") {
         const bool 内层组=单关系验收=="knowledge-nested";
         const bool 范围组=单关系验收=="knowledge-scope";
         const bool 组合组=单关系验收=="knowledge-mix";
@@ -494,7 +515,8 @@ std::optional<bool> 验证句型语言路径(
         const auto 域=*整体.专属存在概念节点,别域=*非部分.专属存在概念节点;
         using D=新篇章组合种类;
         const auto 中文=*当前->中文语言节点;
-        if (!扩展 && !组合组 && !范围组 && !内层组) {
+        const bool 倒序组=单关系验收=="knowledge-reverse";
+        if (!改述组 && !扩展 && !组合组 && !范围组 && !内层组 && !倒序组) {
             const auto 语法=语言.枚举全部语法规则(中文);
             if (!核(语法.状态==K::已完成 && !语法.完整保护.empty(),"grammar catalogue")) return false;
             std::set<std::string> 待读{
@@ -596,11 +618,20 @@ std::optional<bool> 验证句型语言路径(
             {"篇章因果.故","甲体是甲类，故乙体不是乙类。","D"},
             {"篇章因果.因而分句","因甲体是甲类而乙体不是乙类。","D"}
         };
+        const 用例 倒序[]{
+            {"篇章因果.之所以是由于","之所以乙体不是乙类，是由于甲体是甲类。","D"},
+            {"篇章因果.之所以是因为","之所以乙体不是乙类，是因为甲体是甲类。","D"},
+            {"篇章因果.以致","甲体是甲类，以致乙体不是乙类。","D"},
+            {"篇章因果.由于以致","由于甲体是甲类，以致乙体不是乙类。","D"},
+            {"篇章说明.也就是说","甲体是甲类，也就是说甲体属于甲类。","I"}
+        };
+        if (倒序组) 表=倒序;
+        if (改述组) 表=std::span{倒序}.last(1);
         if (内层组) 表=内层;
         if (范围组) 表=局部;
         if (组合组) 表=追加;
         std::set<std::string> 子项{"存在类属.系词是无终止标记","存在类属.谓词属于无终止标记","篇章并列.首先是其次是子句"};
-        if (内层组) 子项.insert("否定陈述.实例类属子句");
+        if (内层组 || 倒序组) 子项.insert("否定陈述.实例类属子句");
         if (扩展) 子项.insert("篇章说明.总之子句");
         if (组合组) {
             if (!核(当前->人类存在概念节点 && *当前->人类存在概念节点!=域 && *当前->人类存在概念节点!=别域,"third class")) return false;
@@ -788,7 +819,14 @@ std::optional<bool> 验证句型语言路径(
             std::vector<正式含义模式视图> 文体;
             for (const auto& v:范围)
                 if (子项.contains(v.模式.定义.模式标识) || v.模式.节点==r.候选组.front().模式) 文体.push_back(v);
-            const auto out=按正式含义模板成文并回读(网,文体,写,parse);
+            std::vector<正式成文原模式> 子句来源;
+            if (改述组 || 倒序组) for (const auto& item:网.内容项组) {
+                if (item.所用知识组.size()!=1) continue;
+                const auto 用过=item.所用知识组.front();
+                if (std::ranges::any_of(文体,[&](const auto& v){return v.仅子句 && v.模式.节点==用过;}))
+                    子句来源.push_back({item.编号,用过});
+            }
+            const auto out=按正式含义模板成文并回读(网,文体,写,parse,{},子句来源);
             const bool ok=out.状态==S::已完成 && out.正文==row.正文 && out.独立回读 && 正式含义语义等价(网,out.独立回读->含义网);
             std::printf("KNOW write=%s status=%u equivalent=%d text=%s\n",row.名.c_str(),static_cast<unsigned>(out.状态),ok,out.正文.c_str());
             return 核(ok,"knowledge roundtrip");
