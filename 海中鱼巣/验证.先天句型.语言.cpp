@@ -344,7 +344,9 @@ std::optional<bool> 验证句型语言路径(
     const bool 篇章组=单关系验收=="knowledge-discourse" || 单关系验收=="knowledge-cross"
         || 单关系验收=="knowledge-ground";
     const bool 限域组=单关系验收=="knowledge-quantified";
-    const bool 复句组=限域组 || 单关系验收=="knowledge-concession"
+    const bool 动作组=单关系验收=="knowledge-event-scope" || 单关系验收=="knowledge-event-sequence"
+        || 单关系验收=="knowledge-event-purpose";
+    const bool 复句组=动作组 || 限域组 || 单关系验收=="knowledge-concession"
         || 单关系验收=="knowledge-explanation"
         || 单关系验收=="knowledge-exception"
         || 单关系验收=="knowledge-premise"
@@ -383,7 +385,8 @@ std::optional<bool> 验证句型语言路径(
         if (!核(目录.状态==K::已完成,"ordinary catalogue")) return false;
         using D=新篇章组合种类;
         struct 例 {const char* 名;std::string 正文;std::optional<D> 关系类别{};bool 换位{};bool 复用主体{};bool 后否定{};
-            bool 条件{};bool 前否定{};std::string_view 来源{};std::string_view 子句{};std::optional<新量化方式> 量化{};};
+            bool 条件{};bool 前否定{};std::string_view 来源{};std::string_view 子句{};std::optional<新量化方式> 量化{};
+            std::string_view 动序{};bool 共享{};};
         const 例 初验[]{
             {"否定陈述.并非实例类属","隔离甲员并不是人类。"},
             {"否定陈述.根本非实例类属","隔离乙员根本不是人类。"},
@@ -524,6 +527,50 @@ std::optional<bool> 验证句型语言路径(
         if (改述组) 组=std::span{补证}.last(1);
         if (单关系验收=="knowledge-follow") 组=后续;
         if (单关系验收=="knowledge-proof") 组=篇章;
+        稳定编码 动作C{};
+        std::vector<例> 动作材料;
+        if (动作组) {
+            if (!当前->服务任务特征概念节点) return false;
+            const auto 规则=服务.因果服务.查询关系先天结果(*当前->服务任务特征概念节点,
+                新关系先天结果种类::正式服务任务投影);
+            if (规则.empty()) return false;
+            动作C=规则.front().定义.动作概念;
+            const auto 定义=服务.动态概念服务.读取动作概念定义保护(动作C);
+            if (!核(定义.状态==动作概念定义保护状态::已读取 && 定义.信息 && 定义.信息->动作定义
+                && !定义.完整保护组.empty() && std::ranges::all_of(规则,[&](const auto& x){
+                    return x.定义.动作概念==动作C;
+                }),"unique formal action concept")) return false;
+            // 动序按语义子项给出，目的前置也必须还原为行动、目的。角色取本次正式受话者。
+            动作材料={
+                {"篇章时间顺序.共享主体先再尝试全文","你先完成了对你的同步正式服务任务投影，再尝试对你进行同步正式服务任务投影。",D::时间顺序,false,false,false,false,false,"GR-A03","篇章时间顺序.共享主体先再尝试子句",{},"21",true},
+                {"篇章共享主体动作目的.为了而尝试全文","你为了完成对你的同步正式服务任务投影而尝试对你进行同步正式服务任务投影。",D::目的,false,false,false,false,false,"GR-A03","篇章共享主体动作目的.为了而尝试子句",{},"12",true},
+                {"篇章目的.为了尝试全文","为了你完成对你的同步正式服务任务投影，你已尝试对你进行同步正式服务任务投影。",D::目的,false,false,false,false,false,"GR-O11","篇章目的.为了尝试子句",{},"12",false},
+                {"篇章时间顺序.于是全文","你已尝试对你进行同步正式服务任务投影，于是你已完成对你的同步正式服务任务投影。",D::时间顺序,false,false,false,false,false,"GR-O11","篇章时间顺序.于是子句",{},"12",false},
+                {"篇章时间顺序.共享主体先然后尝试全文","你先完成了对你的同步正式服务任务投影，然后尝试对你进行同步正式服务任务投影。",D::时间顺序,false,false,false,false,false,"GR-A03","篇章时间顺序.共享主体先然后尝试子句",{},"21",true},
+                {"篇章时间顺序.共享主体首先其次尝试全文","你首先完成了对你的同步正式服务任务投影，其次尝试对你进行同步正式服务任务投影。",D::时间顺序,false,false,false,false,false,"GR-A03","篇章时间顺序.共享主体首先其次尝试子句",{},"21",true},
+                {"篇章时间顺序.共享主体此后尝试全文","你完成了对你的同步正式服务任务投影，此后尝试对你进行同步正式服务任务投影。",D::时间顺序,false,false,false,false,false,"GR-A03","篇章时间顺序.共享主体此后尝试子句",{},"21",true},
+                {"篇章时间顺序.共享主体于是尝试全文","你完成了对你的同步正式服务任务投影，于是尝试对你进行同步正式服务任务投影。",D::时间顺序,false,false,false,false,false,"GR-A03","篇章时间顺序.共享主体于是尝试子句",{},"21",true},
+                {"篇章时间顺序.共享主体一就尝试全文","你一完成对你的同步正式服务任务投影，就尝试对你进行同步正式服务任务投影。",D::时间顺序,false,false,false,false,false,"GR-A03","篇章时间顺序.共享主体一就尝试子句",{},"21",true},
+                {"篇章时间顺序.共享主体完成了就尝试全文","你完成了对你的同步正式服务任务投影就尝试对你进行同步正式服务任务投影。",D::时间顺序,false,false,false,false,false,"GR-A03","篇章时间顺序.共享主体完成了就尝试子句",{},"21",true},
+                {"篇章时间顺序.共享主体连谓尝试全文","你完成了对你的同步正式服务任务投影接着尝试对你进行同步正式服务任务投影。",D::时间顺序,false,false,false,false,false,"NL-V04-NL-GF-2-057.01","篇章时间顺序.共享主体连谓尝试子句",{},"21",true},
+                {"篇章时间顺序.共享主体跨句随后尝试全文","你完成了对你的同步正式服务任务投影。随后，尝试对你进行同步正式服务任务投影。",D::时间顺序,false,false,false,false,false,"GR-A03","篇章时间顺序.共享主体跨句随后尝试子句",{},"21",true},
+                {"篇章时间顺序.共享主体以后尝试全文","你完成了对你的同步正式服务任务投影以后，尝试对你进行同步正式服务任务投影。",D::时间顺序,false,false,false,false,false,"GR-A03","篇章时间顺序.共享主体以后尝试子句",{},"21",true},
+                {"篇章时间顺序.共享主体首先然后尝试全文","你首先完成了对你的同步正式服务任务投影，然后尝试对你进行同步正式服务任务投影。",D::时间顺序,false,false,false,false,false,"GR-A03","篇章时间顺序.共享主体首先然后尝试子句",{},"21",true},
+                {"篇章时间顺序.共享主体完了后继尝试全文","你完成了对你的同步正式服务任务投影，完了尝试对你进行同步正式服务任务投影。",D::时间顺序,false,false,false,false,false,"GR-A03","篇章时间顺序.共享主体完了后继尝试子句",{},"21",true},
+                {"篇章时间顺序.共享主体继而尝试全文","你完成了对你的同步正式服务任务投影，继而尝试对你进行同步正式服务任务投影。",D::时间顺序,false,false,false,false,false,"GR-A03","篇章时间顺序.共享主体继而尝试子句",{},"21",true},
+                {"篇章时间顺序.共享主体一便尝试全文","你一完成对你的同步正式服务任务投影，便尝试对你进行同步正式服务任务投影。",D::时间顺序,false,false,false,false,false,"GR-A03","篇章时间顺序.共享主体一便尝试子句",{},"21",true},
+                {"篇章共享主体动作目的.为了尝试全文","你为了完成对你的同步正式服务任务投影尝试对你进行同步正式服务任务投影。",D::目的,false,false,false,false,false,"GR-A03","篇章共享主体动作目的.为了尝试子句",{},"12",true},
+                {"篇章共享主体动作目的.以便尝试全文","你已尝试对你进行同步正式服务任务投影，以便完成对你的同步正式服务任务投影。",D::目的,false,false,false,false,false,"GR-A03","篇章共享主体动作目的.以便尝试子句",{},"12",true},
+                {"篇章共享主体动作目的.为的是尝试全文","你已尝试对你进行同步正式服务任务投影，为的是完成对你的同步正式服务任务投影。",D::目的,false,false,false,false,false,"GR-A03","篇章共享主体动作目的.为的是尝试子句",{},"12",true},
+                {"篇章共享主体动作目的.以尝试全文","你已尝试对你进行同步正式服务任务投影，以完成对你的同步正式服务任务投影。",D::目的,false,false,false,false,false,"GR-A03","篇章共享主体动作目的.以尝试子句",{},"12",true},
+                {"篇章目的.好尝试全文","你已尝试对你进行同步正式服务任务投影，好你完成对你的同步正式服务任务投影。",D::目的,false,false,false,false,false,"GR-O11","篇章目的.好尝试子句",{},"12",false},
+                {"篇章目的.跨句为的是尝试全文","你已尝试对你进行同步正式服务任务投影。为的是你完成对你的同步正式服务任务投影。",D::目的,false,false,false,false,false,"GR-O11","篇章目的.跨句为的是尝试子句",{},"12",false},
+            };
+            const std::span<const 例> 全组{动作材料};
+            if (单关系验收=="knowledge-event-scope") 组=全组.first(4);
+            if (单关系验收=="knowledge-event-sequence") 组=全组.subspan(4,13);
+            if (单关系验收=="knowledge-event-purpose") 组=全组.subspan(17);
+        }
         const auto check=[&](const 例& row,std::uint64_t 序) -> bool {
             const auto& 正文=row.正文;
             std::vector<基础联合节点快照> 组成前态;
@@ -594,15 +641,20 @@ std::optional<bool> 验证句型语言路径(
                     if (!row.来源.empty()) for (const auto& id:模式->定义.适用语法编号组) {
                         const auto r=std::ranges::find_if(规则集.信息组,[&](const auto& x){return x.定义.编号==id;});
                         if (r==规则集.信息组.end()) return false;
-                        if (!r->定义.子项模式) continue;
+                        const auto& 次数=r->定义.角色出现数;
+                        if (row.共享 ? (!次数 || 次数->局部角色!="S") : !r->定义.子项模式) continue;
                         if (!r->定义.依据语法规则) return false;
                         const auto g=语言.获取语法规则(*r->定义.依据语法规则);
-                        if (!g.信息 || g.信息->定义.编号!=row.来源 || g.信息->语言节点!=lang
-                            || std::ranges::find(模式->可执行语法,新语言可执行语法约束{*r->定义.子项模式})==模式->可执行语法.end()) return false;
-                        角色组.insert(r->定义.子项模式->子项角色);
+                        if (!g.信息 || g.信息->定义.编号!=row.来源 || g.信息->语言节点!=lang) return false;
+                        if (row.共享 && (次数->最少!=1 || 次数->最多!=1)) return false;
+                        const auto 条件=row.共享 ? 新语言可执行语法约束{*次数}:新语言可执行语法约束{*r->定义.子项模式};
+                        if (std::ranges::find(模式->可执行语法,条件)==模式->可执行语法.end()) return false;
+                        角色组.insert(row.共享 ? 次数->局部角色:r->定义.子项模式->子项角色);
                         依据=g.信息->节点.值;
                     }
-                    if (!row.来源.empty() && 角色组!=std::set<std::string>{"P","Q"}) return false;
+                    const std::set<std::string> 应核=row.共享 ? std::set<std::string>{"S"}
+                        : row.关系类别==D::目的 ? std::set<std::string>{"P"}:std::set<std::string>{"P","Q"};
+                    if (!row.来源.empty() && 角色组!=应核) return false;
                     std::printf("SCOPE source=%s grammar=%llu child=%llu conditional=%d negated=%d\n",
                         row.来源.empty() ? "-" : row.来源.data(),依据,嵌入->节点.值,row.条件,row.前否定);
                 }
@@ -646,6 +698,7 @@ std::optional<bool> 验证句型语言路径(
                             return x.定义.模式标识==期望模式 && std::ranges::find(根->所用知识组,x.节点)!=根->所用知识组.end();
                         })) return false;
                     }
+                    if (动作组 && (读取内联共享主体动作(内容,*根).has_value()!=row.共享 || row.动序.size()!=2)) return false;
                     for (std::size_t i=0;i<2;++i) {
                         auto 子=找(row.条件 ? cnd->内容引用组[i] : g->有序子项组[i]);
                         if ((i==1 && row.后否定) || (i==0 && row.前否定)) {
@@ -655,6 +708,20 @@ std::optional<bool> 验证句型语言路径(
                             子=找(neg->内容引用组.front());
                         }
                         if (子==内容.内容项组.end()) return false;
+                        if (动作组) {
+                            const auto* 事件=std::get_if<新事件含义单元>(&子->内容);
+                            if (!事件 || !事件->动作发生 || 事件->状态变化 || 事件->关联主张) return false;
+                            const auto& a=*事件->动作发生;
+                            const 新表达指称 人{新绑定指称{新指称类别::存在,*装配.自我->自我存在,{}}};
+                            if (角色.信息->受话者!=装配.自我->自我存在 || !a.主体 || *a.主体!=人
+                                || a.动作概念!=动作C || a.对象角色组.size()!=1 || a.对象角色组.front().名称!="作用目标"
+                                || a.对象角色组.front().指称!=人 || static_cast<int>(a.方式)!=row.动序[i]-'0'
+                                || 子->所用知识组.size()!=(row.共享 ? 0u : 1u)) return false;
+                            std::printf("EVENT read=%d kind=%u inline=%d role=%llu action=%llu slot=%u phase=%u leaf=%llu\n",
+                                &内容!=&网,static_cast<unsigned>(g->种类),row.共享,角色.信息->受话者->值,动作C.值,
+                                static_cast<unsigned>(i),static_cast<unsigned>(a.方式),row.共享 ? 0ull:子->所用知识组.front().值);
+                            continue;
+                        }
                         const auto* x=std::get_if<新静态含义单元>(&子->内容);
                         const auto* a=x ? std::get_if<新绑定指称>(&x->主体):nullptr;
                         const auto* c=x ? std::get_if<新概念归属谓项>(&x->谓项):nullptr;
@@ -668,13 +735,14 @@ std::optional<bool> 验证句型语言路径(
                 const auto 文=当前->接收认知.从正式接收信息成文(源,
                     {M->消息节点,*角色.信息->说话者,*角色.信息->受话者,正式现实根},{},&证);
                 std::printf("PROOF name=%s sc=%llu mode=%llu U=%llu S=%llu a=%llu b=%llu status=%u text=%s\n",row.名,
-                    模式->结构概念节点.值,模式->节点.值,观察->U->值,观察->S->值,顺序[0].值,row.量化 ? 当前->人类存在概念节点->值 : 顺序[1].值,
+                    模式->结构概念节点.值,模式->节点.值,观察->U->值,观察->S->值,动作组 ? 角色.信息->受话者->值:顺序[0].值,
+                    动作组 ? 角色.信息->受话者->值:row.量化 ? 当前->人类存在概念节点->值 : 顺序[1].值,
                     static_cast<unsigned>(文.状态),文.信息 ? 文.信息->c_str():"");
                 if (!核(文.状态==新语言分界工程状态::已完成 && 文.信息 && !文.信息->empty() && 证
                     && 证->来源==源 && 证->原含义==*观察->U && 证->原正文材料==M->正文材料节点
                     && 证->原说话者==*角色.信息->说话者 && 证->原受话者==*角色.信息->受话者
                     && 证->原全文模式==模式->节点,"same original receipt")) return false;
-                if ((复句组 || 篇章组 || 改述组) && !核(*文.信息=="我理解"+正文,"reformulated clause realization")) return false;
+                if ((复句组 || 篇章组 || 改述组) && !核(动作组 ? 文.信息->starts_with("我理解") : *文.信息=="我理解"+正文,"reformulated clause realization")) return false;
                 const auto& 回=证->含义网;
                 if (回.顶层项组.size()!=1) return false;
                 const auto 根=std::ranges::find(回.内容项组,回.顶层项组.front().内容引用,&新含义内容项::编号);
