@@ -442,6 +442,23 @@ struct 新语言结构含义角色 final {
     friend bool operator==(const 新语言结构含义角色&,
         const 新语言结构含义角色&) = default;
 };
+// 一个子项占一个语义位置。局部角色可跨项重复使用；关系参数按正式外参逻辑位置排列。
+struct 新句型子项 final {
+    std::string 基元;
+    std::vector<std::string> 局部组;
+    稳定编码 关系{};
+    std::optional<新内容算子种类> 外层;
+    std::optional<新表达方向> 方向;
+    friend bool operator==(const 新句型子项&,const 新句型子项&)=default;
+};
+struct 新句型组合 final {
+    新内容算子种类 算子{};
+    std::optional<新量化方式> 量化;
+    std::optional<新篇章组合种类> 篇章;
+    std::vector<std::string> 根角色;
+    std::vector<新句型子项> 子项组;
+    friend bool operator==(const 新句型组合&,const 新句型组合&)=default;
+};
 struct 新语言结构概念定义 final {
     std::string 种子标识; // 如 SC-特征值-陈述；非词条
     新语言结构信息种类 种类 = 新语言结构信息种类::特征值;
@@ -449,8 +466,10 @@ struct 新语言结构概念定义 final {
     std::optional<新语言知识含义操作> 操作;
     std::vector<新语言结构含义角色> 含义角色组;
     新语言结构来源种类 来源 = 新语言结构来源种类::种子;
-    // 单关系及其一元作用域只在调用期展开。正式结构保存句型依据、组合和局部映射。
+    // 关系与组合只在调用期展开。定义中的工作网须与正式依据一致，不独立保存。
     std::optional<新语言含义网> 含义网模板;
+    std::optional<新句型组合> 组合;
+    bool 展开组合();
     friend bool operator==(const 新语言结构概念定义&,
         const 新语言结构概念定义&) = default;
 };
@@ -460,6 +479,7 @@ struct 新语言结构概念信息 final {
     std::string 种子版本;
     // 来自本次正式关系读取，随完整保护使用，不另写一份句型定义。
     稳定编码 基础句型{};
+    std::vector<稳定编码> 子句型组; // 按组合语义位置，非关系项无句型。
 };
 struct 新语言结构概念结果 final {
     新语言知识状态 状态 = 新语言知识状态::输入拒绝;

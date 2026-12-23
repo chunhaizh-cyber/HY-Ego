@@ -64,6 +64,7 @@ struct 正式句式句型对应项 final {
     std::int64_t 内容编号;
     新表达用途 用途;
     std::vector<std::pair<std::int64_t,std::string>> 局部槽位;
+    std::vector<std::int64_t> 限域位{};
     std::vector<std::int64_t> 明确未知位{}; // 无值且不是待求变量，不制造局部角色。
     friend bool operator==(const 正式句式句型对应项&,const 正式句式句型对应项&)=default;
 };
@@ -77,6 +78,7 @@ struct 正式句式句型对应结果 final {
     std::vector<基础联合节点快照> 句型读据;
 };
 // 使用语言所有者随结构独读的基础句型身份和有序作用域，不从文面反推用途。
+正式句式句型对应结果 读取组合句型对应(const 新语言表达模式信息&,const 新语言结构概念结果&);
 正式句式句型对应结果 读取单关系句型对应(const 新语言表达模式信息&,const 新语言结构概念结果&);
 正式句式句型对应结果 投影正式句式句型对应(const 正式含义模式视图&,const 关系概念类&,
     std::stop_token = {});

@@ -180,6 +180,153 @@ std::optional<bool> 验证句型语言路径(
     auto& 服务 = 当前->世界事实;
     auto& 需求 = 当前->需求服务;
     auto& 外设 = 当前->外设世界树;
+    if (单关系验收=="branch-combinations") {
+        using K=新语言知识状态;
+        using C=新语言知识角色类别;
+        using I=新指称类别;
+        using P=新语言知识参数角色;
+        using S=表达模式匹配状态;
+        using O=新内容算子种类;
+        auto& 语言=服务.语言服务;
+        const auto F=服务.存在服务.添加无当前值特征(E,ft).特征节点;
+        const auto 目录=语言.枚举全部表达模式(*当前->中文语言节点,服务.词服务,true);
+        if (!核(F && 整体.专属存在概念节点 && 非部分.专属存在概念节点 && 目录.状态==K::已完成,"combination catalogue")) return false;
+        const auto 域=*整体.专属存在概念节点,别域=*非部分.专属存在概念节点;
+        struct 对照 {std::string_view 名,正文;};
+        constexpr 对照 表[]{
+            {"期望选择.状态或变化","甲方希望甲体的温度达到某个状态，还是发生变化？"},
+            {"期望选择.增加或减少","甲方希望甲体的温度增加，还是减少？"},
+            {"类属询问.到底是还是","甲体到底是甲类还是乙类？"},
+            {"量化组成.全称","每个甲类的一个直接组成部分都是乙体。"},
+            {"量化组成.存在","有一个甲类的一个直接组成部分是乙体。"},
+            {"量化组成.任指","任意一个甲类的一个直接组成部分都是乙体。"},
+            {"假设条件.类属与需要","如果甲体是甲类，甲方就需要乙体。"},
+            {"必要条件.类属与需要","只有甲体是甲类，甲方才需要乙体。"},
+            {"条件组合.共享对象","如果乙体是甲体的一个直接组成部分，那么它就有甲特征。"},
+            {"篇章共享主体归类.又是又是全文","甲体又是甲类又是乙类。"}
+        };
+        std::map<稳定编码,新语言结构概念结果> 结构;
+        std::map<稳定编码,正式句式句型对应结果> 对应;
+        std::vector<正式含义模式视图> 范围;
+        std::size_t 总数=0,条件数=0,篇章数=0,单选数=0,量化数=0;
+        for (const auto& a:目录.信息组) {
+            auto [it,首次]=结构.try_emplace(a.结构概念节点);
+            if (首次) it->second=语言.获取结构概念(a.结构概念节点);
+            const auto& sc=it->second;
+            if (sc.状态!=K::已完成 || !sc.信息 || sc.完整保护.empty()) return 核(false,"structure evidence");
+            const auto& d=sc.信息->定义;
+            if (!d.组合) {结构.erase(it);continue;}
+            const auto& g=*d.组合;
+            const auto 独读=语言.获取表达模式(a.节点,服务.词服务);
+            if (!独读.信息 || 独读.状态!=K::已完成 || 独读.信息->定义!=a.定义 || 独读.完整保护.empty()
+                || 独读.信息->结构概念节点!=a.结构概念节点) return 核(false,"pattern evidence");
+            ++总数;
+            if (g.量化) ++量化数;
+            else if (g.篇章) ++篇章数;
+            else if (g.算子==O::条件) ++条件数;
+            else ++单选数;
+            std::printf("BRANCH mode=%llu sc=%llu name=%s\n",a.节点.值,a.结构概念节点.值,a.定义.模式标识.c_str());
+            if (std::ranges::none_of(表,[&](const auto& r){return a.定义.模式标识==r.名;})) continue;
+            if (std::ranges::any_of(sc.信息->子句型组,[](auto id){return 有效(id);})) {
+                auto map=读取组合句型对应(a,sc);
+                if (!核(map.状态==RS::已读取 && !map.句型读据.empty(),"child references")) return false;
+                for (const auto& item:map.项组) {
+                    const auto q=所有者.读取先天句型组(item.关系);
+                    if (!核(q.状态==RS::已读取 && std::ranges::count_if(q.句型组,[&](const auto& x){
+                        return x.身份==item.句型 && x.关系==item.关系 && x.用途==U::陈述;
+                    })==1,"predicate schema")) return false;
+                }
+                对应.emplace(a.节点,std::move(map));
+            }
+            范围.push_back({a,*d.含义网模板,d.含义角色组,false,true});
+        }
+        std::printf("BRANCH totals=%zu structures=%zu conditional=%zu choice=%zu quantified=%zu discourse=%zu selected=%zu\n",
+            总数,结构.size(),条件数,单选数,量化数,篇章数,范围.size());
+        if (!核(结构.size()==24 && 总数==344 && 条件数==116 && 单选数==4 && 量化数==3 && 篇章数==221
+            && 范围.size()==std::size(表),"combination totals")) return false;
+        const auto 读=[&](const 新语言结构含义角色& r,std::optional<std::string_view> s,
+            std::span<const 新含义原文范围>)->std::optional<正式强类型角色取材>{
+            if (!s && r.可选 && (r.参数角色==P::受询者 || r.参数角色==P::询求者))
+                return 正式强类型角色取材{C::存在,新绑定指称{I::存在,r.参数角色==P::受询者 ? 非:人,{}}};
+            if (s=="甲方" || s=="甲体" || s=="乙体")
+                return 正式强类型角色取材{C::存在,新绑定指称{I::存在,s=="甲方"?人:s=="甲体"?E:部,{}}};
+            if (s=="甲类" || s=="乙类")
+                return 正式强类型角色取材{C::存在概念,新绑定指称{I::概念,s=="甲类"?域:别域,{}}};
+            if (s=="甲特征") return 正式强类型角色取材{C::特征实例,新绑定指称{I::特征,*F,{}}};
+            if (s=="温度") return 正式强类型角色取材{C::正式特征类型,新绑定指称{I::特征类型,ft,{}}};
+            return {};
+        };
+        const auto 写=[&](const 新语言结构含义角色&,const 正式成文角色材料& arg)->std::optional<std::string>{
+            const auto* v=std::get_if<新表达指称>(&arg);
+            const auto* b=v ? std::get_if<新绑定指称>(v):nullptr;
+            if (!b) return {};
+            if (b->节点==E) return "甲体";
+            if (b->节点==部) return "乙体";
+            if (b->节点==ft) return "温度";
+            if (b->节点==人) return "甲方";
+            if (b->节点==*F) return "甲特征";
+            if (b->节点==域) return "甲类";
+            if (b->节点==别域) return "乙类";
+            return {};
+        };
+        const auto parse=[&](std::string_view t){return 解释正式含义网文本(t,范围,读,{},&关系);};
+        const auto check=[&](std::size_t i) {
+            const auto& row=表[i];
+            const auto r=parse(row.正文);
+            std::printf("BRANCH text=%s status=%u candidates=%zu\n",row.正文.data(),static_cast<unsigned>(r.状态),r.候选组.size());
+            if (!核(r.状态==S::已完成 && r.候选组.size()==1,"combination parse")) return false;
+            const auto& x=r.候选组.front();
+            const auto& 网=x.含义网;
+            const auto v=std::ranges::find_if(范围,[&](const auto& a){return a.模式.节点==x.模式;});
+            if (!核(v!=范围.end() && v->模式.定义.模式标识==row.名,"independent pattern")) return false;
+            const auto& 项=网.内容项组;
+            const auto& root=项.front().内容;
+            if (对应.contains(x.模式)) {
+                auto m=核对正式入站句型组合(网,对应.at(x.模式),{});
+                if (!核(!x.关系读据.empty() && m.状态==RS::已读取,"formal binding")) return false;
+                if (i==8) {
+                    auto bad=网;
+                    auto& p=std::get<新关系含义单元>(bad.内容项组[2].内容).参数组.front().取值;
+                    if (!核(m.项组.size()==2 && std::get<新绑定指称>(p).节点==部,"shared role")) return false;
+                    std::get<新绑定指称>(p).节点=非;
+                    if (!核(核对正式入站句型组合(bad,对应.at(x.模式),{}).状态==RS::定义冲突,"shared conflict")) return false;
+                }
+            }
+            if (i<3) {
+                const auto& a=std::get<新内容算子>(root);
+                if (!核(a.确认范围==新确认范围::单项选择 && a.内容引用组.size()==2
+                    && std::get<新绑定指称>(a.角色组[0].指称).节点==人 && std::get<新绑定指称>(a.角色组[1].指称).节点==非,"choice")) return false;
+                if (i<2) {
+                    const auto& e=*std::get<新事件含义单元>(项[4].内容).状态变化;
+                    if (!核(e.特征类型==ft && std::get<新绑定指称>(e.对象).节点==E
+                        && (i==0 ? !e.后值或方向 && std::holds_alternative<新明确未知>(std::get<新关系含义单元>(项[2].内容).参数组[2].取值)
+                        : std::get<新表达方向>(*e.后值或方向)==新表达方向::减少
+                            && std::get<新表达方向>(*std::get<新事件含义单元>(项[2].内容).状态变化->后值或方向)==新表达方向::增加),"state versus change")) return false;
+                }
+            } else if (i<6) {
+                const auto& a=std::get<新内容算子>(root);
+                const auto& q=std::get<新限域变量>(std::get<新关系含义单元>(项[1].内容).参数组[0].取值);
+                if (!核(a.量化方式==static_cast<新量化方式>(i-2) && q.限域概念==域
+                    && q.绑定算子==项[0].编号 && q==std::get<新限域变量>(a.角色组[0].指称),"quantified domain")) return false;
+                auto bad=网;
+                std::get<新限域变量>(std::get<新关系含义单元>(bad.内容项组[1].内容).参数组[0].取值).限域概念=别域;
+                if (!核(核对正式入站句型组合(bad,对应.at(x.模式),{}).状态!=RS::已读取,"wrong domain")) return false;
+            } else if (i<8) {
+                const auto& a=std::get<新内容算子>(root);
+                if (!核(a.种类==O::条件 && a.内容引用组==std::vector<std::int64_t>{1,2}
+                    && std::holds_alternative<新静态含义单元>(项[i==6?1:2].内容)
+                    && std::get<新内容算子>(项[i==6?2:1].内容).态度种类==新态度种类::需要,"conditional direction")) return false;
+            }
+            const auto out=按正式含义模板成文并回读(网,范围,写,parse);
+            std::printf("BRANCH generated=%s status=%u\n",out.正文.c_str(),static_cast<unsigned>(out.状态));
+            return 核(out.状态==S::已完成 && out.正文==row.正文 && out.独立回读 && 正式含义语义等价(网,out.独立回读->含义网),"branch roundtrip");
+        };
+        std::size_t 通过=0;
+        for (std::size_t i=0;i<std::size(表);++i) if (check(i)) ++通过;
+        if (通过!=std::size(表)) return false;
+        std::printf("BRANCH PASS semantic=%zu\n",通过);
+        return true;
+    }
     if (单关系验收=="scoped-relations") {
         using K=新语言知识状态;
         using C=新语言知识角色类别;

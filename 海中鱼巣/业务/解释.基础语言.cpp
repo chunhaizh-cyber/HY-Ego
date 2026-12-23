@@ -858,10 +858,16 @@ void 并入入站关系读据(std::vector<基础联合节点快照>& 目标,
             前项路径=记录.有序路径;
             const auto* 项=定位入站句型内容(网,记录,false);
             const auto* 关系=项 ? std::get_if<新关系含义单元>(&项->内容) : nullptr;
-            if (!关系 || 关系->定义!=记录.关系 || 关系->参数组.size()!=记录.局部槽位.size()+记录.明确未知位.size()) return {S::类型不适用};
+            if (!关系 || 关系->定义!=记录.关系 || 关系->参数组.size()!=记录.局部槽位.size()+记录.明确未知位.size()+记录.限域位.size()) return {S::类型不适用};
             记录.内容编号=项->编号;
             已覆盖.insert(项->编号);
             std::set<std::int64_t> 已验位置;
+            for (const auto 位:记录.限域位) {
+                const auto p=std::ranges::find(关系->参数组,位,&新关系含义参数::逻辑位置);
+                if (!已验位置.insert(位).second || p==关系->参数组.end() || 有效(p->待求单位)) return {S::类型不适用};
+                const auto* q=std::get_if<新限域变量>(&p->取值);
+                if (!q || q->绑定算子!=网.顶层项组.front().内容引用 || !有效(q->限域概念)) return {S::类型不适用};
+            }
             for (const auto 位:记录.明确未知位) {
                 const auto p=std::ranges::find(关系->参数组,位,&新关系含义参数::逻辑位置);
                 if (!已验位置.insert(位).second || p==关系->参数组.end()

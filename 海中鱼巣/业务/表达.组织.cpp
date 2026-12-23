@@ -81,27 +81,53 @@ std::vector<正式子句说明> 读取正式子句说明(const 新语言结构�
     return out;
 }
 
-正式句式句型对应结果 读取单关系句型对应(const 新语言表达模式信息& 模式,const 新语言结构概念结果& 结构) {
+正式句式句型对应结果 读取组合句型对应(const 新语言表达模式信息& 模式,const 新语言结构概念结果& 结构) {
     using S=统一关系状态;
     if (结构.状态!=新语言知识状态::已完成 || !结构.信息 || 结构.完整保护.empty()
         || !有效(模式.节点) || 模式.结构概念节点!=结构.信息->节点) return {S::输入不合法};
     const auto& sc=*结构.信息;
-    if (!有效(sc.基础句型)) return {S::未支持};
+    const auto& g=sc.定义.组合;
     const auto& 网=sc.定义.含义网模板;
+    if (!g && !有效(sc.基础句型)) return {S::未支持};
     if (!网 || 网->顶层项组.size()!=1 || 网->内容项组.empty()) return {S::结构不一致};
-    const auto& 叶=网->内容项组.back();
-    const auto* r=std::get_if<新关系含义单元>(&叶.内容);
-    if (!r) return {S::结构不一致};
-    // 句型来自关系所有者。整句用途由最外层决定，认知内部待求不派发事实查询。
-    正式句式句型对应项 项{模式.节点,r->定义,sc.基础句型,
-        std::vector<std::size_t>(网->内容项组.size(),0),叶.编号,网->顶层项组.front().表达用途,{}};
-    for (const auto& p:r->参数组) {
-        if (std::holds_alternative<新明确未知>(p.取值)) { 项.明确未知位.push_back(p.逻辑位置); continue; }
-        const auto* v=std::get_if<新模板局部指称>(&p.取值);
-        if (!v) return {S::结构不一致};
-        项.局部槽位.emplace_back(p.逻辑位置,v->局部角色);
+    正式句式句型对应结果 结果{S::已读取,{},结构.完整保护};
+    const auto 加入=[&](const 新含义内容项& 叶,稳定编码 句型,std::vector<std::size_t> 路径) {
+        const auto* r=std::get_if<新关系含义单元>(&叶.内容);
+        if (!r || !有效(句型)) return false;
+        正式句式句型对应项 项{模式.节点,r->定义,句型,std::move(路径),叶.编号,网->顶层项组.front().表达用途,{}};
+        for (const auto& p:r->参数组) {
+            if (std::holds_alternative<新明确未知>(p.取值)) 项.明确未知位.push_back(p.逻辑位置);
+            else if (std::holds_alternative<新限域变量>(p.取值)) 项.限域位.push_back(p.逻辑位置);
+            else if (const auto* v=std::get_if<新模板局部指称>(&p.取值))
+                项.局部槽位.emplace_back(p.逻辑位置,v->局部角色);
+            else return false;
+        }
+        结果.项组.push_back(std::move(项));
+        return true;
+    };
+    if (!g) {
+        if (!加入(网->内容项组.back(),sc.基础句型,std::vector<std::size_t>(网->内容项组.size(),0))) return {S::结构不一致};
+    } else {
+        if (g->子项组.size()!=sc.子句型组.size() || 有效(sc.基础句型)) return {S::结构不一致};
+        std::size_t pos=1;
+        for (std::size_t i=0;i<g->子项组.size();++i) {
+            const auto& 子=g->子项组[i];
+            std::vector<std::size_t> path{0,i};
+            if (子.外层) {++pos;path.push_back(0);}
+            if (pos>=网->内容项组.size()) return {S::结构不一致};
+            const auto& 叶=网->内容项组[pos++];
+            if (有效(子.关系)) {
+                if (!加入(叶,sc.子句型组[i],std::move(path)) || 结果.项组.back().关系!=子.关系) return {S::结构不一致};
+            } else if (有效(sc.子句型组[i])) return {S::结构不一致};
+        }
+        if (pos!=网->内容项组.size()) return {S::结构不一致};
     }
-    return {S::已读取,{std::move(项)},结构.完整保护};
+    if (结果.项组.empty()) return {S::未支持};
+    return 结果;
+}
+正式句式句型对应结果 读取单关系句型对应(const 新语言表达模式信息& 模式,const 新语言结构概念结果& 结构) {
+    if (结构.信息 && 结构.信息->定义.组合) return {统一关系状态::未支持};
+    return 读取组合句型对应(模式,结构);
 }
 
 正式句式句型对应结果 投影正式句式句型对应(
@@ -452,7 +478,29 @@ std::optional<新语言含义网> 实例化表达含义网(const 新语言含义
     std::int64_t 最大 = -1;
     for (const auto& 项 : 网.内容项组) 最大 = (std::max)(最大,项.编号);
     std::vector<新含义原文范围>* 当前位置 = nullptr;
+    // 模板只规定变量所在的量化层。限制域来自此次已取到的概念，不能把概念当实例。
+    std::map<std::int64_t,稳定编码> 限制域;
+    for (const auto& 项:网.内容项组) {
+        const auto* a=std::get_if<新内容算子>(&项.内容);
+        if (!a || a->种类!=新内容算子种类::量化) continue;
+        const auto it=std::ranges::find(a->角色组,"限制域",&新含义具名角色::名称);
+        if (it==a->角色组.end()) return {};
+        if (const auto* r=std::get_if<新模板局部指称>(&it->指称)) {
+            const auto data=正式.取材组.find(r->局部角色);
+            if (data==正式.取材组.end()) return {};
+            const auto* k=std::get_if<新绑定指称>(&data->second.材料);
+            if (!k || k->类别!=新指称类别::概念 || !有效(k->节点)) return {};
+            限制域.emplace(项.编号,k->节点);
+        }
+    }
     const auto 绑定 = [&](新表达指称& 位置) {
+        if (auto* q=std::get_if<新限域变量>(&位置)) {
+            if (const auto it=限制域.find(q->绑定算子);it!=限制域.end()) {
+                if (有效(q->限域概念) && q->限域概念!=it->second) return false;
+                q->限域概念=it->second;
+            }
+            return 有效(q->限域概念);
+        }
         if (const auto* 局部 = std::get_if<新模板局部指称>(&位置)) {
             const auto 材料 = 正式.取材组.find(局部->局部角色);
             if (材料 == 正式.取材组.end()) return false;
@@ -1370,6 +1418,7 @@ std::optional<成文投影> 投影正式模板(const 正式含义模式视图& �
                 const auto* v = std::get_if<新限域变量>(&实参);
                 if (!v) return {};
                 待核.emplace_back(q->绑定算子,v->绑定算子);
+                if (!有效(q->限域概念)) q->限域概念=v->限域概念;
                 q->绑定算子 = v->绑定算子;
                 q->局部编号 = v->局部编号;
             } else if (auto* n = std::get_if<新名称描述指称>(&样板); n && n->描述内容) {
