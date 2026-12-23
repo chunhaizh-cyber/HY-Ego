@@ -344,7 +344,8 @@ std::optional<bool> 验证句型语言路径(
     const bool 篇章组=单关系验收=="knowledge-discourse" || 单关系验收=="knowledge-cross"
         || 单关系验收=="knowledge-ground";
     const bool 限域组=单关系验收=="knowledge-quantified";
-    const bool 动作组=单关系验收=="knowledge-event-scope" || 单关系验收=="knowledge-event-sequence"
+    const bool 单谓组=单关系验收=="knowledge-host-aspect" || 单关系验收=="knowledge-host-valency";
+    const bool 动作组=单谓组 || 单关系验收=="knowledge-event-scope" || 单关系验收=="knowledge-event-sequence"
         || 单关系验收=="knowledge-event-purpose" || 单关系验收=="knowledge-event-polarity"
         || 单关系验收=="knowledge-event-contrast";
     const bool 复句组=动作组 || 限域组 || 单关系验收=="knowledge-concession"
@@ -388,7 +389,7 @@ std::optional<bool> 验证句型语言路径(
         struct 例 {const char* 名;std::string 正文;std::optional<D> 关系类别{};bool 换位{};bool 复用主体{};bool 后否定{};
             bool 条件{};bool 前否定{};std::string_view 来源{};std::string_view 子句{};std::optional<新量化方式> 量化{};
             std::string_view 动序{};bool 共享{};
-            std::string_view 否定子句{};bool 双项限定{};};
+            std::string_view 否定子句{};bool 双项限定{};bool 核主谓依据{};};
         const 例 初验[]{
             {"否定陈述.并非实例类属","隔离甲员并不是人类。"},
             {"否定陈述.根本非实例类属","隔离乙员根本不是人类。"},
@@ -504,7 +505,7 @@ std::optional<bool> 验证句型语言路径(
         if (单关系验收=="knowledge-counter") 组=counter;
         const auto 规则集=复句组 ? 语言.枚举全部语法规则(lang) : 新语言语法规则列表结果{};
         if (复句组 && 规则集.状态!=K::已完成) return false;
-        if (单关系验收=="knowledge-concession") {
+        if (单谓组 || 单关系验收=="knowledge-concession") {
             std::map<std::string,稳定编码> 依据;
             std::map<稳定编码,稳定编码> 绑定;
             for (const auto& r:规则集.信息组) {
@@ -590,6 +591,24 @@ std::optional<bool> 验证句型语言路径(
             if (单关系验收=="knowledge-event-purpose") 组=全组.subspan(17,6);
             if (单关系验收=="knowledge-event-polarity") 组=全组.subspan(23,8);
             if (单关系验收=="knowledge-event-contrast") 组=全组.subspan(31);
+            if (单谓组) {
+                动作材料={
+                {"动作发生.完成了全文","你完成了对你的同步正式服务任务投影。",{},false,false,false,false,false,"","动作发生.完成了子句",{},"2",false,{},false,true},
+                {"动作发生.目标前置完成了全文","你对你完成了同步正式服务任务投影。",{},false,false,false,false,false,"","动作发生.目标前置完成了子句",{},"2",false,{},false,true},
+                {"动作发生.已然完成了全文","你已经完成了对你的同步正式服务任务投影。",{},false,false,false,false,false,"","动作发生.已然完成了子句",{},"2",false,{},false,true},
+                {"动作发生.目标前置没完成全文","你对你没完成同步正式服务任务投影。",{},false,false,false,false,true,"","动作发生.目标前置没完成子句",{},"2",false,{},false,true},
+                {"动作发生.目标前置没有完成全文","你对你没有完成同步正式服务任务投影。",{},false,false,false,false,true,"","动作发生.目标前置没有完成子句",{},"2",false,{},false,true},
+                {"动作发生.已然对目标完成了全文","你已经对你完成了同步正式服务任务投影。",{},false,false,false,false,false,"","动作发生.已然对目标完成了子句",{},"2",false,{},false,true},
+                {"动作发生.目标前置已然完成全文","你对你已经完成同步正式服务任务投影。",{},false,false,false,false,false,"","动作发生.目标前置已然完成子句",{},"2",false,{},false,true},
+                {"动作发生.目标前置已完成全文","你对你已完成同步正式服务任务投影。",{},false,false,false,false,false,"","动作发生.目标前置已完成子句",{},"2",false,{},false,true},
+                {"动作发生.对目标已完成全文","你已对你完成同步正式服务任务投影。",{},false,false,false,false,false,"","动作发生.对目标已完成子句",{},"2",false,{},false,false},
+                {"动作发生.对目标已经完成全文","你已经对你完成同步正式服务任务投影。",{},false,false,false,false,false,"","动作发生.对目标已经完成子句",{},"2",false,{},false,false},
+                {"动作发生.对目标否定完成全文","你没有对你完成同步正式服务任务投影。",{},false,false,false,false,true,"","动作发生.对目标否定完成子句",{},"2",false,{},false,false},
+                {"动作发生.没对目标完成全文","你没对你完成同步正式服务任务投影。",{},false,false,false,false,true,"","动作发生.没对目标完成子句",{},"2",false,{},false,false},
+                };
+                const std::span<const 例> 单项{动作材料};
+                组=单关系验收=="knowledge-host-aspect" ? 单项.first(5) : 单项.subspan(5);
+            }
         }
         const auto check=[&](const 例& row,std::uint64_t 序) -> bool {
             const auto& 正文=row.正文;
@@ -640,7 +659,7 @@ std::optional<bool> 验证句型语言路径(
                     主体.push_back(a->节点);
                 }
             }
-            if (row.关系类别 || row.条件 || row.量化) {
+            if (单谓组 || row.关系类别 || row.条件 || row.量化) {
                 const auto 结构=语言.获取结构概念(模式->结构概念节点);
                 const auto 复核=语言.获取表达模式(模式->节点,服务.词服务);
                 if (!结构.信息 || 结构.完整保护.empty() || !复核.信息 || 复核.完整保护.empty()
@@ -689,6 +708,51 @@ std::optional<bool> 验证句型语言路径(
                         if (!否定依据) return false;
                         std::printf("POLARITY child=Q source=GR-A04 rule=%llu modes=%zu\n",否定依据,角色组.size());
                     }
+                    if (单谓组) {
+                        std::map<std::string,稳定编码> 主谓依据;
+                        for (const auto& 编号:模式->定义.适用语法编号组) {
+                            const auto r=std::ranges::find_if(规则集.信息组,[&](const auto& x){return x.定义.编号==编号;});
+                            if (r==规则集.信息组.end() || !r->定义.角色出现数) return false;
+                            const auto& 次数=*r->定义.角色出现数;
+                            if (次数.最少!=1 || 次数.最多!=1
+                                || std::ranges::find(模式->可执行语法,新语言可执行语法约束{次数})==模式->可执行语法.end()) return false;
+                            if (!r->定义.依据语法规则) continue;
+                            const auto 原=语言.获取语法规则(*r->定义.依据语法规则);
+                            const auto 应有=次数.局部角色=="T" ? "GR-A01":次数.局部角色=="S"
+                                ? "NL-V04-NL-GF-1-024.01":"NL-V04-NL-GF-1-025.01";
+                            if (!原.信息 || 原.信息->定义.编号!=应有 || 原.信息->语言节点!=lang
+                                || !主谓依据.emplace(次数.局部角色,原.信息->节点).second) return false;
+                        }
+                        if (!主谓依据.contains("T") || 主谓依据.contains("S")!=row.核主谓依据
+                            || 主谓依据.contains("A")!=row.核主谓依据) return false;
+                        const 表达槽取材 原槽{{"S","你"},{"T","你"},{"A","同步正式服务任务投影"}};
+                        const auto 原候选=匹配正式表达模式(正文,*模式);
+                        if (原候选.状态!=表达模式匹配状态::已完成 || 原候选.候选组.size()!=1
+                            || 原候选.候选组.front().材料!=原槽 || 按正式表达模式成文(*模式,原槽)!=正文) return false;
+                        const auto& 出现=原候选.候选组.front().出现组;
+                        if (出现.size()!=3) return false;
+                        for (const auto& 项:出现) {
+                            const auto& 槽=模式->定义.组成项组.at(项.模式项).槽位字母;
+                            if (正文.substr(项.字节起点,项.字节长度)!=原槽.at(槽)) return false;
+                            auto 少槽=原槽;
+                            少槽.erase(槽);
+                            if (按正式表达模式成文(*模式,少槽)) return false;
+                            auto 缺文=正文;
+                            缺文.erase(项.字节起点,项.字节长度);
+                            const auto 完整=匹配正式表达模式(缺文,*模式);
+                            const auto 缺=匹配正式表达缺项(缺文,*模式,结构.信息->定义.含义角色组,false,{});
+                            if (完整.状态!=表达模式匹配状态::已完成 || !完整.候选组.empty()
+                                || 缺.状态!=表达模式匹配状态::已完成
+                                || !std::ranges::any_of(缺.候选组,[&](const auto& x){
+                                    return std::ranges::any_of(x.出现组,[&](const auto& 空){
+                                        return 空.模式项==项.模式项 && 空.字节起点==项.字节起点 && 空.字节长度==0;
+                                    });
+                                })) return false;
+                            std::printf("HOST slot=%s start=%zu bytes=%zu omitted=1\n",槽.c_str(),项.字节起点,项.字节长度);
+                        }
+                        std::printf("VALENCY S=%llu A=%llu T=%llu negated=%d\n",
+                            主谓依据["S"].值,主谓依据["A"].值,主谓依据["T"].值,row.前否定);
+                    }
                     std::printf("SCOPE source=%s grammar=%llu child=%llu conditional=%d negated=%d\n",
                         row.来源.empty() ? "-" : row.来源.data(),依据,嵌入->节点.值,row.条件,row.前否定);
                 }
@@ -724,17 +788,17 @@ std::optional<bool> 验证句型语言路径(
                     }
                     const auto* g=std::get_if<新篇章组合>(&根->内容);
                     const auto* cnd=std::get_if<新内容算子>(&根->内容);
-                    if (row.条件 ? (!cnd || cnd->种类!=新内容算子种类::条件 || cnd->内容引用组.size()!=2)
-                        : (!g || g->种类!=*row.关系类别 || g->有序子项组.size()!=2)) return false;
+                    if (!单谓组 && (row.条件 ? (!cnd || cnd->种类!=新内容算子种类::条件 || cnd->内容引用组.size()!=2)
+                        : (!g || g->种类!=*row.关系类别 || g->有序子项组.size()!=2))) return false;
                     if (复句组) {
                         const auto 期望模式=&内容==&网 ? row.名 : row.子句;
                         if (!std::ranges::any_of(目录.信息组,[&](const auto& x) {
                             return x.定义.模式标识==期望模式 && std::ranges::find(根->所用知识组,x.节点)!=根->所用知识组.end();
                         })) return false;
                     }
-                    if (动作组 && (读取内联共享主体动作(内容,*根).has_value()!=row.共享 || row.动序.size()!=2)) return false;
-                    for (std::size_t i=0;i<2;++i) {
-                        auto 子=找(row.条件 ? cnd->内容引用组[i] : g->有序子项组[i]);
+                    if (动作组 && !单谓组 && (读取内联共享主体动作(内容,*根).has_value()!=row.共享 || row.动序.size()!=2)) return false;
+                    for (std::size_t i=0;i<(单谓组 ? 1u:2u);++i) {
+                        auto 子=单谓组 ? 根:找(row.条件 ? cnd->内容引用组[i] : g->有序子项组[i]);
                         if (子==内容.内容项组.end()) return false;
                         const auto& 子句知识=子->所用知识组;
                         if (!row.否定子句.empty()) {
@@ -762,7 +826,7 @@ std::optional<bool> 验证句型语言路径(
                                 || a.对象角色组.front().指称!=人 || static_cast<int>(a.方式)!=row.动序[i]-'0'
                                 || 子句知识.size()!=(row.共享 ? 0u : 1u)) return false;
                             std::printf("EVENT read=%d kind=%u inline=%d role=%llu action=%llu slot=%u phase=%u leaf=%llu\n",
-                                &内容!=&网,static_cast<unsigned>(g->种类),row.共享,角色.信息->受话者->值,动作C.值,
+                                &内容!=&网,单谓组 ? 0u:static_cast<unsigned>(g->种类),row.共享,角色.信息->受话者->值,动作C.值,
                                 static_cast<unsigned>(i),static_cast<unsigned>(a.方式),row.共享 ? 0ull:子句知识.front().值);
                             continue;
                         }
