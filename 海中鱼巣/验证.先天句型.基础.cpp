@@ -79,6 +79,7 @@ thread_local bool 定向B003接收 = false;
 thread_local bool 定向B003出站 = false;
 thread_local bool 定向有源需求准备 = false;
 thread_local bool 定向多句型 = false;
+thread_local bool 定向直接陈述 = false;
 thread_local std::uint8_t 定向类型化新批 = 0;
 thread_local bool 定向验证方法结果证据新批 = false;
 thread_local std::uint8_t 定向普通X新批 = 0;
@@ -1718,7 +1719,7 @@ bool 验证已登记采用需求服务联接() {
                 const auto 语言结果 = 验证句型语言路径(
                     &*当前, 装配, 所有者, 关系, 整体, 部分, 非部分, 值体, 直接上位.概念节点, E, 部, 非, 宿主,
                     ft, 单位, 人, V, 核, 建消息, 定向语言句型身份, 定向B003主张, 定向B003接收,
-                    定向B003出站, 定向有源需求准备, 定向多句型);
+                    定向B003出站, 定向有源需求准备, 定向多句型, 定向直接陈述);
                 if (语言结果.has_value()) return *语言结果;
             }
             // B088-2 的后续接收改变现时集合；在发布完成后重新取得同窗当前载体。
@@ -2744,7 +2745,8 @@ bool 验证先天句型定向语言调用(std::string_view 文本) {
     const bool 出站=文本=="24471-outbound";
     const bool 源准备=文本=="B060-1-source";
     const bool 多句型=文本=="multi-ordered-shared";
-    if (源准备 || 多句型) 文本="25093"; // 复用定向夹具准备，模式及句型由登记动态确认。
+    const bool 直接陈述=文本=="direct-statements";
+    if (源准备 || 多句型 || 直接陈述) 文本="25093"; // 复用定向夹具准备，模式及句型由登记动态确认。
     if (主张 || 接收 || 出站) 文本="24471";
     if (文本!="24471" && 文本!="25091" && 文本!="25093" && 文本!="25094") return false;
     std::uint64_t v{};
@@ -2752,11 +2754,11 @@ bool 验证先天句型定向语言调用(std::string_view 文本) {
     if (错误!=std::errc{} || 尾!=文本.data()+文本.size() || 定向基础句型身份组
         || 定向语言句型身份 || 定向B003主张 || 定向B003接收 || 定向B003出站 || 定向多句型) return false;
     struct 身份作用域 final {
-        身份作用域(std::uint64_t id,bool 需要主张,bool 普通接收,bool 出站验收,bool 来源准备,bool 多句验收) {
-            定向语言句型身份=id; 定向B003主张=需要主张; 定向B003接收=普通接收; 定向B003出站=出站验收; 定向有源需求准备=来源准备; 定向多句型=多句验收;
+        身份作用域(std::uint64_t id,bool 需要主张,bool 普通接收,bool 出站验收,bool 来源准备,bool 多句验收,bool 直接验收) {
+            定向语言句型身份=id; 定向B003主张=需要主张; 定向B003接收=普通接收; 定向B003出站=出站验收; 定向有源需求准备=来源准备; 定向多句型=多句验收; 定向直接陈述=直接验收;
         }
-        ~身份作用域() { 定向语言句型身份=0; 定向B003主张=false; 定向B003接收=false; 定向B003出站=false; 定向有源需求准备=false; 定向多句型=false; }
-    } 选择{v,主张,接收,出站,源准备,多句型};
+        ~身份作用域() { 定向语言句型身份=0; 定向B003主张=false; 定向B003接收=false; 定向B003出站=false; 定向有源需求准备=false; 定向多句型=false; 定向直接陈述=false; }
+    } 选择{v,主张,接收,出站,源准备,多句型,直接陈述};
     return 验证先天句型实际调用();
 }
 

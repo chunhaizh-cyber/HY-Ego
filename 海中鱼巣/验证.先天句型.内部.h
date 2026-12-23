@@ -78,6 +78,6 @@ std::optional<bool> 验证句型语言路径(
     稳定编码 ft, 稳定编码 单位, 稳定编码 人, const 统一关系带单位I64& V,
     bool (*核)(bool, const char*),
     const std::function<std::optional<新外设消息信息>(std::string_view, std::string_view, std::uint64_t)>& 建消息,
-    std::uint64_t 语言定向, bool 定向B003主张, bool 定向B003接收, bool 定向B003出站, bool 定向有源需求准备, bool 定向多句型);
+    std::uint64_t 语言定向, bool 定向B003主张, bool 定向B003接收, bool 定向B003出站, bool 定向有源需求准备, bool 定向多句型, bool 定向直接陈述);
 }
 }

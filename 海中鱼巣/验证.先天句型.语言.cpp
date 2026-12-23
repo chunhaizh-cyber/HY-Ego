@@ -173,13 +173,131 @@ std::optional<bool> 验证句型语言路径(
     稳定编码 ft, 稳定编码 单位, 稳定编码 人, const 统一关系带单位I64& V,
     bool (*核)(bool, const char*),
     const std::function<std::optional<新外设消息信息>(std::string_view, std::string_view, std::uint64_t)>& 建消息,
-    std::uint64_t 语言定向, bool 定向B003主张, bool 定向B003接收, bool 定向B003出站, bool 定向有源需求准备, bool 定向多句型) {
+    std::uint64_t 语言定向, bool 定向B003主张, bool 定向B003接收, bool 定向B003出站, bool 定向有源需求准备, bool 定向多句型, bool 定向直接陈述) {
     if (定向有源需求准备) return 准备隔离有源需求对(当前,装配,值体,非部分,ft,核).has_value();
     using RS = 统一关系状态;
     using U = 新表达用途;
     auto& 服务 = 当前->世界事实;
     auto& 需求 = 当前->需求服务;
     auto& 外设 = 当前->外设世界树;
+    if (定向直接陈述) {
+        using K=新语言知识状态;
+        using C=新语言知识角色类别;
+        using I=新指称类别;
+        auto& 语言=服务.语言服务;
+        const auto F=服务.存在服务.添加无当前值特征(E,ft).特征节点;
+        const auto 目录=语言.枚举全部表达模式(*当前->中文语言节点,服务.词服务,true);
+        if (!核(F && 目录.状态==K::已完成,"direct catalogue")) return false;
+        // 仅隔离词面指向本次夹具身份。方法陈述保持名称描述，不建立方法或执行动作。
+        struct 对照 { std::string_view 模式,正文,参数; };
+        constexpr 对照 表[]={
+            {"特征持有.实例陈述","甲体有甲特征。","EF"},
+            {"特征取值.准确值陈述","甲体的温度是37摄氏度。","ECV"},
+            {"特征取值.准确值陈述子句","甲体的温度是37摄氏度","ECV"},
+            {"直接组成.整体的一个直接组成部分是全文","甲体的一个直接组成部分是乙体。","WP"},
+            {"直接组成.整体的一个直接组成部分是子句","甲体的一个直接组成部分是乙体","WP"},
+            {"直接组成.部分是整体的一个直接组成部分全文","乙体是甲体的一个直接组成部分。","WP"},
+            {"直接组成.部分是整体的一个直接组成部分子句","乙体是甲体的一个直接组成部分","WP"},
+            {"直接组成.整体的直接组成部分包括全文","甲体的直接组成部分包括乙体。","WP"},
+            {"直接组成.整体的直接组成部分包括子句","甲体的直接组成部分包括乙体","WP"},
+            {"方法.参数规格.陈述","方法甲的第二个参数要求丙。","MNS"},
+            {"方法.条件结果配对.陈述","方法甲有条件结果对乙。","MI"},
+            {"方法.适用条件.陈述","条件结果对甲要求乙。","IC"},
+            {"方法.预期结果.陈述","条件结果对甲的预期结果是乙。","IR"},
+            {"方法.组合入口.陈述","方法甲从步骤乙开始。","MS"},
+            {"方法.步骤次序.陈述","方法甲的第三步是乙。","MSN"},
+            {"方法.调用方法.陈述","步骤甲调用方法乙。","SM"},
+            {"方法.结果转移.陈述","步骤甲得到结果乙后转到步骤丙。","SRT"}
+        };
+        std::map<稳定编码,新语言结构概念结果> 结构;
+        std::map<稳定编码,新语言表达模式信息> 模式;
+        std::vector<正式含义模式视图> 全文,子句;
+        for (const auto& 例:表) {
+            const auto it=std::ranges::find_if(目录.信息组,[&](const auto& m){return m.定义.模式标识==例.模式;});
+            if (!核(it!=目录.信息组.end(),"direct mode absent")) return false;
+            const auto m=语言.获取表达模式(it->节点,服务.词服务);
+            if (!核(m.状态==K::已完成 && m.信息 && !m.完整保护.empty(),"direct mode read")) return false;
+            const auto& a=模式.emplace(it->节点,*m.信息).first->second;
+            auto [sc,新增]=结构.try_emplace(a.结构概念节点);
+            if (新增) sc->second=语言.获取结构概念(a.结构概念节点);
+            const auto map=读取直接陈述对应(a,sc->second);
+            if (!核(map.状态==RS::已读取 && map.项组.size()==1 && !map.句型读据.empty(),"direct schema")) return false;
+            const auto& row=map.项组.front();
+            const auto q=所有者.读取先天句型组(row.关系);
+            if (!核(q.状态==RS::已读取 && std::ranges::count_if(q.句型组,[&](const auto& s){
+                return s.身份==row.句型 && s.用途==U::陈述 && s.待求角色位.empty();
+            })==1 && row.局部槽位.size()==例.参数.size(),"owner identity")) return false;
+            for (std::size_t i=0;i<例.参数.size();++i)
+                if (!核(row.局部槽位[i].first==static_cast<std::int64_t>(i)
+                    && row.局部槽位[i].second==例.参数.substr(i,1),"external position")) return false;
+            const auto& d=sc->second.信息->定义;
+            const bool 内嵌=!例.正文.ends_with("。");
+            (内嵌 ? 子句:全文).push_back({a,*d.含义网模板,d.含义角色组,false,!内嵌});
+            std::printf("DIRECT mode=%llu structure=%llu R=%llu schema=%llu clause=%d\n",
+                a.节点.值,a.结构概念节点.值,row.关系.值,row.句型.值,内嵌);
+            if (例.参数=="EF") {
+                auto 破损=sc->second;
+                破损.完整保护.clear();
+                if (!核(读取直接陈述对应(a,破损).状态!=RS::已读取,"missing evidence")) return false;
+                const auto reuse=语言.建立或取得结构概念(d,sc->second.信息->种子版本);
+                if (!核(reuse.信息 && reuse.信息->节点==a.结构概念节点
+                    && reuse.发布种类==新语言知识发布种类::已复用,"owner reuse")) return false;
+                for (int k=0;k<4;++k) {
+                    auto bad=d;
+                    if (k!=3) bad.种子标识+=".拒绝"+std::to_string(k);
+                    auto& p=std::get<新关系含义单元>(bad.含义网模板->内容项组.front().内容).参数组;
+                    if (k==0) p.pop_back();
+                    else if (k==1) p[1].逻辑位置=p[0].逻辑位置;
+                    else std::swap(p[0].取值,p[1].取值);
+                    const auto reject=语言.建立或取得结构概念(bad,sc->second.信息->种子版本);
+                    if (!核(reject.状态==K::输入拒绝 && !reject.信息 && !reject.发布种类,"bad mapping")) return false;
+                }
+            }
+        }
+        if (!核(结构.size()==11 && 模式.size()==17 && 全文.size()==13 && 子句.size()==4,"direct scope")) return false;
+        const auto 读=[&](const 新语言结构含义角色&,std::optional<std::string_view> s,
+            std::span<const 新含义原文范围> span)->std::optional<正式强类型角色取材>{
+            if (!s || span.size()!=1) return {};
+            if (*s=="甲体" || *s=="乙体") return 正式强类型角色取材{C::存在,新绑定指称{I::存在,*s=="甲体"?E:部,{}},{span.front()}};
+            if (*s=="甲特征") return 正式强类型角色取材{C::特征实例,新绑定指称{I::特征,*F,{}},{span.front()}};
+            if (*s=="温度") return 正式强类型角色取材{C::I64标量特征类型,新绑定指称{I::特征类型,ft,{}},{span.front()}};
+            if (*s=="37摄氏度") return 正式强类型角色取材{C::I64标量,新类型化表达值{ft,单位,std::int64_t{37}},{span.front()}};
+            if (*s=="甲" || *s=="乙" || *s=="丙" || *s=="二" || *s=="三")
+                return 正式强类型角色取材{C::正式信息节点,新名称描述指称{std::string(*s),{}},{span.front()}};
+            return {};
+        };
+        const auto 写=[&](const 新语言结构含义角色&,const 正式成文角色材料& arg)->std::optional<std::string>{
+            const auto* v=std::get_if<新表达指称>(&arg);
+            if (!v) return {};
+            if (const auto* n=std::get_if<新名称描述指称>(v)) return n->名称;
+            if (const auto* b=std::get_if<新绑定指称>(v)) {
+                if (b->节点==E) return "甲体";
+                if (b->节点==部) return "乙体";
+                if (b->节点==ft) return "温度";
+                if (b->节点==*F) return "甲特征";
+            }
+            if (const auto* x=std::get_if<新类型化表达值>(v); x && *x==新类型化表达值{ft,单位,std::int64_t{37}}) return "37摄氏度";
+            return {};
+        };
+        // 子句只在已取出的局部正文范围内解释。独读给全组同范围候选，不带出站选择。
+        for (const auto& 例:表) {
+            const auto& 范围=例.正文.ends_with("。")?全文:子句;
+            const auto parse=[&](std::string_view t){return 解释正式含义网文本(t,范围,读,{},&关系);};
+            const auto r=parse(例.正文);
+            std::printf("DIRECT text=%s candidates=%zu status=%u\n",例.正文.data(),r.候选组.size(),static_cast<unsigned>(r.状态));
+            if (!核(r.候选组.size()==1 && 模式.at(r.候选组.front().模式).定义.模式标识==例.模式,"direct parse")) return false;
+            const auto& net=r.候选组.front().含义网;
+            const auto& p=std::get<新关系含义单元>(net.内容项组.front().内容).参数组;
+            if (例.参数=="WP" && !核(std::get<新绑定指称>(p[0].取值).节点==E
+                && std::get<新绑定指称>(p[1].取值).节点==部,"whole-part direction")) return false;
+            const auto view=std::ranges::find_if(范围,[&](const auto& v){return v.模式.节点==r.候选组.front().模式;});
+            if (view==范围.end()) return false;
+            const auto out=按正式含义模板成文并回读(net,std::span{&*view,1},写,parse);
+            if (!核(out.正文==例.正文 && out.独立回读 && 正式含义语义等价(net,out.独立回读->含义网),"direct regeneration")) return false;
+        }
+        std::printf("DIRECT PASS structures=11 full=13 clause-bodies=4 negative=5\n");
+        return true;
+    }
     // 隔离登记与目录投影沿用现有材料，具名模式额外核验真实双向。
     const auto 核验句式多句型 = [&]() {
         const auto 多线失败=[&](int 行) { if (定向多句型) std::printf("REL-MULTI-STAGE failed-line=%d\n",行); return false; };

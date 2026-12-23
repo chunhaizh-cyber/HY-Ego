@@ -5201,6 +5201,7 @@ struct 含义网模式种子 final {
     std::vector<子模式引用种子> 短语约束组;
     std::vector<短语词义种子> 短语词义组;
     std::map<std::int64_t,std::string> 关系自键;
+    bool 直接陈述=false;
     std::map<std::string,std::pair<std::string,std::int64_t>> 说明外参;
 };
 
@@ -5410,6 +5411,12 @@ std::vector<含义网模式种子> 解码含义网模式种子(const std::string
             if (命令 == "结束含义网模式" || 命令 == "结束特征短语模式") {
                 要求(局部短语 == (命令 == "结束特征短语模式") && !(字段 >> 多余));
                 if (网 && 当前->关系自键.empty()) 核验含义网结构(*网,true);
+                if (网) {
+                    const bool 单一陈述=网->顶层项组.size()==1 && 网->内容项组.size()==1
+                        && 网->顶层项组.front().表达用途==新表达用途::陈述
+                        && std::holds_alternative<新关系含义单元>(网->内容项组.front().内容);
+                    要求(当前->直接陈述==单一陈述);
+                }
                 const auto [已有,新增] = 结构键.try_emplace(
                     当前->结构.种子标识,结果.size());
                 if (!新增) {
@@ -5475,10 +5482,16 @@ std::vector<含义网模式种子> 解码含义网模式种子(const std::string
                 网->内容项组.push_back({编号,新静态含义单元{
                     新模板局部指称{std::move(主体)},
                     新特征值谓项{新模板局部指称{std::move(特征)},std::move(取值)}}});
-            } else if (命令 == "网关系") {
-                std::int64_t 编号;
+            } else if (命令 == "句型陈述" || 命令 == "网关系") {
+                std::int64_t 编号=0;
                 std::string 自键;
-                要求(static_cast<bool>(字段 >> 编号 >> 自键));
+                if (命令=="句型陈述") {
+                    要求(网 && 网->顶层项组.empty() && 网->内容项组.empty()
+                        && 当前->结构.细目==D::陈述);
+                    当前->直接陈述=true;
+                    网->顶层项组.push_back({{},新表达用途::陈述,编号});
+                } else 要求(static_cast<bool>(字段 >> 编号));
+                要求(static_cast<bool>(字段 >> 自键));
                 要求(当前->关系自键.emplace(编号,std::move(自键)).second);
                 新关系含义单元 关系{};
                 for (;;) {
@@ -5487,6 +5500,7 @@ std::vector<含义网模式种子> 解码含义网模式种子(const std::string
                     std::int64_t 位置;
                     std::string 角色;
                     要求(static_cast<bool>(字段 >> 位置 >> 角色));
+                    if (当前->直接陈述) 要求(角色!="-" && 位置>=0);
                     新表达指称 材料 = 角色 == "-" ? 新表达指称{新明确未知{}}
                         : 新表达指称{新模板局部指称{std::move(角色)}};
                     关系.参数组.push_back({位置,std::move(材料)});
@@ -5970,6 +5984,7 @@ void 核验已登记含义网模式(普通应用上下文& 当前, const std::ve
         新语言结构概念结果 所属结构;
         const auto* 模式 = 定位种子模式(同类模式,种子.结构.种子标识,种子.模式.模式标识,世界.语言服务,所属结构);
         if (!模式 || 模式->定义 != 解析种子短语约束(种子,已登记短语,世界.语言服务)
+            || 种子.直接陈述 != 有效(所属结构.信息->直接陈述句型)
             || 所属结构.信息->定义 != 解析含义网模式结构(种子))
             throw std::logic_error("meaning template seed mode or structure readback differs");
         装配种子短语词义(当前,种子,模式->节点,true);
@@ -10556,7 +10571,7 @@ bool 验证语言方法取得() try {
         check(mode && sc.信息 && sc.信息->定义.含义网模板,"mode and structure");
         const auto& def=sc.信息->定义;
         const std::array<正式含义模式视图,1> views{{{*mode,*def.含义网模板,def.含义角色组,false,true}}};
-        const auto map=投影正式句式句型对应(views.front(),reg);
+        const auto map=query ? 投影正式句式句型对应(views.front(),reg) : 读取直接陈述对应(*mode,sc);
         check(map.状态==统一关系状态::已读取 && map.项组.size()==1 && !map.句型读据.empty(),"schema");
         const auto& row=map.项组.front();
         const auto key="HY-Ego/7280/统一关系/底册定义/"+id;

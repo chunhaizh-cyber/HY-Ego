@@ -81,6 +81,26 @@ std::vector<正式子句说明> 读取正式子句说明(const 新语言结构�
     return out;
 }
 
+正式句式句型对应结果 读取直接陈述对应(const 新语言表达模式信息& 模式,const 新语言结构概念结果& 结构) {
+    using S=统一关系状态;
+    if (结构.状态!=新语言知识状态::已完成 || !结构.信息 || 结构.完整保护.empty()
+        || !有效(模式.节点) || 模式.结构概念节点!=结构.信息->节点) return {S::输入不合法};
+    const auto& sc=*结构.信息;
+    if (!有效(sc.直接陈述句型)) return {S::未支持};
+    const auto& 网=sc.定义.含义网模板;
+    if (!网 || 网->内容项组.size()!=1) return {S::结构不一致};
+    const auto& 根=网->内容项组.front();
+    const auto* r=std::get_if<新关系含义单元>(&根.内容);
+    if (!r) return {S::结构不一致};
+    正式句式句型对应项 项{模式.节点,r->定义,sc.直接陈述句型,{0},根.编号,新表达用途::陈述,{}};
+    for (const auto& p:r->参数组) {
+        const auto* v=std::get_if<新模板局部指称>(&p.取值);
+        if (!v) return {S::结构不一致};
+        项.局部槽位.emplace_back(p.逻辑位置,v->局部角色);
+    }
+    return {S::已读取,{std::move(项)},结构.完整保护};
+}
+
 正式句式句型对应结果 投影正式句式句型对应(
     const 正式含义模式视图& 视图,const 关系概念类& 登记,std::stop_token 停止) {
     using S = 统一关系状态;
