@@ -6189,3 +6189,15 @@ run-100，pid=17116 exit=0 elapsed-ms=87582 stderr=0。三组全文及三个嵌�
 正式工程 Release x64 增量 build-70，exit=0 elapsed=00:02:08.2167971，实际编译链接，0 警告、0 错误。Git 基线外输入差异只有 build-70.csv 的种子和两份验收代码，保留既有对象。build-70-output.csv 对应 EXE B8C4ECFE9C9AE7AFC69DC72E9D7ED0A4591962E2DE2E3310D6CCAB71EF1B848A，PDB 63FF5B99F511D7B67AA39EA5AF20D449E90EEE085E8B56F50931EE725E5BD36E，种子 21E79BDBB86E9A727EA14C69FCC307B53E0641239566BD33DF8C2673A4F026E8。原始回执根 D:\TEMP\海中鱼巣-codex\lang-measure-1798031736853，隔离入口 --verify-current-memory-structures relation-innate-pattern-call-language:knowledge-focus-order，run-101 下 cmd.txt、artifact.csv、work、out.log、err.log、result.txt。pid=30268 exit=0 elapsed-ms=84533 stderr=0。
 
 只新增 NL-GF-2-038.01 的关系小句宿主证据。NL-GF-1-004.06 和 NL-GF-1-046.03 已有局部双向结果，不重复计数。ZH-T22 依 GR-O12 与同结构 X-C 原问比较，只证明成分变序，未证明补述右置、上下文焦点或逆预期副词。原映射和待核范围保留。三条均未产生正式回答。接收需求认知.服务.cpp 第 7198 行要求读取组与组合组均有且仅有一项，回执只说明至少一组不符，不判定具体组数，不计回答入列、发出或字段采用。
+
+### K37 数量谓语和计量宿主（§6.262）
+
+基线 main@38e06a9101564d1675b8910957ae4a6b033d0976。按原 964 定义编号追加 5 组 32 个用名，指向原计量概念及名称关系。NL-GF-1-008.01 有 8 项、2-010.01 有 5 项、3-009.01 有 11 项、3-010.01 有 3 项、7-9-004.01 有 5 项。NL-GF-1-023.01 引用其中名量组合部分。2-048.02、2-054.01 只核量值谓语分支。沿统一实例量值结构和 B025-1，用 F，V。表达已有口径的特征及显式量值，沿原正式角色出现数及主谓次序约束。不创建新关系、业务分派或计量体系。
+
+两次主工作区正式 Release x64 增量编译链接，均零警告、零错误。输入相对计划头仅种子及两份隔离入口源码，复用既有对象。原始回执目录 D:/TEMP/海中鱼巣-codex/lang-measure-1798031736853。build-71、72 的 .log、.result、.csv 和 -output.csv 分别记录链接实参、退出、改动输入和产物。首轮 exit=0 elapsed=00:03:02.9084790，EXE D6136245449B619D92F8E9CCF9976E18C518E915BFBA26B517F85D7CE49A72E7，PDB 92B22027593F1A2E5196CFDF68C289F859F012909EC986D459F26A16DACA7574。续轮 exit=0 elapsed=00:04:44.8152991，EXE 702884C82276FAA60C6CF3A018F1C515886DBA57FD4706C5406FF85D946BA6DE，PDB DC4E68179CA121EFA60BB1185362E34F62306FB5F5457BDE21F3FF34A4F63369。两轮部署和原始种子 SHA-256 均 1A1BC9D740B3FEC9F5F9885792ED3A21FFAC9D93E637691DFCA2E35B7EE0A123。
+
+隔离入口 --verify-current-memory-structures relation-innate-pattern-call-language:knowledge-measure-predicate。run-102 在第 16 项“架”之后开始第 17 项，随后主机重启，最后采样 07:08:00，启动时间 07:08:23。无 result.txt，不推断退出码或中断原因。只取 15 行完成全部断言的 MEASURE 和 1 行 CONTEXT。续轮只加 -tail 选择后 16 项，run-103 pid=10428 exit=0 elapsed-ms=97035 stderr=0。两段各保留 cmd.txt、artifact.csv、out.log、err.log、headroom.log。合并按声明顺序、定义 ID、词面、计量对象、语法节点、词条、单位逐行对证，跨进程不串用身份。30 个无歧义用名完成模板解释、成文、正文独解，缺单位、错单位、缺值、错序未获候选。两个“口”分别按家庭成员、入口动作独读并反取同一词条，无对象时二义，不绑定数值。未核同形整句自动消歧。
+
+隔离取材给定 F 指称。普通接收中，接收需求认知.服务.cpp 的读取事实准确值角色要求 E、C、V 三角色，不能据此认定能从任意名物自动找 F。新增 8 项局部成文及独解，普通理解和完整核销不增加。仍须补足限定名物、事件补语等原范围。K36 正式回答未入列仍待核。
+
+本批起点 729 项无模式证据。原 124 项待精确绑定和 54 项有写入口草案优先按语义宿主分组。另 543 条历史标注“语义合同待确认”按定义表引用分列为 27 个 7232 组装约束、407 个单项 M 合同、105 个双合同及 4 个三合同。单项依次为 M01 至 M12 的 7、36、30、52、73、40、55、19、21、35、13、26。按计划已确认合同取用，事件的实际发生、反事实、身份照应及范围采用仍须各自取证。历史标记不代表需要重新审批，也不代表整条已满足。

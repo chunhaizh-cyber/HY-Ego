@@ -184,7 +184,9 @@ std::optional<bool> 验证句型语言路径(
     auto& 外设 = 当前->外设世界树;
     const bool 角色组=单关系验收=="knowledge-roles";
     const bool 宿主组=单关系验收=="knowledge-hosts";
-    if (宿主组 || 角色组 || 单关系验收=="knowledge-measure" || 单关系验收=="knowledge-grammar") {
+    const bool 后半组=单关系验收=="knowledge-measure-predicate-tail";
+    const bool 数量谓语=后半组 || 单关系验收=="knowledge-measure-predicate";
+    if (宿主组 || 角色组 || 数量谓语 || 单关系验收=="knowledge-measure" || 单关系验收=="knowledge-grammar") {
         const bool 语序形态=单关系验收=="knowledge-grammar";
         using K=新语言知识状态;
         using C=新语言知识角色类别;
@@ -197,10 +199,13 @@ std::optional<bool> 验证句型语言路径(
         if (!核(语法.状态==K::已完成 && !语法.完整保护.empty(),"quantity grammar")) return false;
         std::map<std::string,稳定编码> 规则;
         std::set<稳定编码> 新项;
+        auto 声明=读取隔离计量种子();
+        std::erase_if(声明,[&](const auto& x){return x[0].starts_with("NL-V04-")!=数量谓语;});
         for (const auto& a:语法.信息组) {
             if (!规则.emplace(a.定义.编号,a.节点).second) return false;
             const auto 前缀=宿主组 ? "NL-HOST-" : 角色组 ? "NL-ROLE-" : (语序形态 ? "NL-SCOPE-" : "NL-QTY-");
-            if (!a.定义.编号.starts_with(前缀)) continue;
+            if (数量谓语 ? std::ranges::none_of(声明,[&](const auto& x){return x[0]==a.定义.编号;})
+                         : !a.定义.编号.starts_with(前缀)) continue;
             const auto r=语言.获取语法规则(a.节点);
             if (!核(r.状态==K::已完成 && r.信息 && r.信息->语言节点==中文 && r.信息->节点==a.节点
                 && r.信息->种子版本=="zh-base-grammar-v1" && r.信息->来源==新语言结构来源种类::种子
@@ -226,7 +231,7 @@ std::optional<bool> 验证句型语言路径(
         新语言结构概念结果 结构;
         新语言表达模式结果 模式;
         if (组.状态!=K::已完成) return false;
-        for (const auto& a:组.信息组) if (a.定义.模式标识=="实例取值.量值陈述") {
+        for (const auto& a:组.信息组) if (a.定义.模式标识==(数量谓语 ? "实例取值.数量谓语" : "实例取值.量值陈述")) {
             if (!范围.empty()) return false;
             模式=语言.获取表达模式(a.节点,服务.词服务);
             结构=语言.获取结构概念(a.结构概念节点);
@@ -245,22 +250,43 @@ std::optional<bool> 验证句型语言路径(
         std::map<std::pair<std::string,std::string>,稳定编码> 口径组;
         std::set<稳定编码> 计量组;
         std::set<std::string> 来源;
-        const auto 声明=读取隔离计量种子();
+        size_t 未消歧{},双向{};
+        if (数量谓语 && !核(新项.size()==5 && 声明.size()==32,"predicate inventory")) return false;
         for (const auto& [k,w,o,u]:声明) {
             const auto n=static_cast<std::int64_t>(++序-300);
+            if (后半组 && n<=16) continue;
             const auto 文=std::to_string(n)+w;
             const auto 量=语言.读取显式带单位I64(中文,文,服务.词服务);
-            if (!核(规则.contains(k) && 量.状态==新语言分界工程状态::已完成 && 量.信息
-                && 量.信息->值==n && !量.信息->保护.empty(),"actual measure")) return false;
-            const auto id=量.信息->单位;
-            auto 保护=量.信息->保护;
-            const auto 候选=语言.读取量词候选保护(中文,量.信息->词条,保护,o);
+            const auto 名词=服务.词服务.按规范化词面查询保护(中文,严格UTF8字节精确规范化合同节点,w);
+            if (!核(规则.contains(k) && 名词.信息 && !名词.完整保护.empty(),"measure word")) return false;
+            auto 保护=名词.完整保护;
+            const auto 候选=语言.读取量词候选保护(中文,名词.信息->节点,保护,o);
+            if (!核(候选.匹配节点.has_value(),"measure context")) return false;
+            const auto id=*候选.匹配节点;
             if (!核(候选.状态==K::已完成 && 候选.匹配节点==id
                 && 服务.特征概念服务.读取计量依据保护(id,保护,o,u)==基础结构操作状态::已完成
                 && 全局基础数据集.核验联合节点预期(保护)==基础节点组追加状态::已完成,"measure evidence")) return false;
             if (口径组.emplace(std::pair{o,u},id).second!=计量组.insert(id).second || 口径组.at({o,u})!=id)
                 return 核(false,"measure identity");
             来源.insert(k);
+            if (数量谓语) {
+                const auto 逆=语言.选取计量名称(中文,id,o);
+                const auto 裸=语言.读取量词候选保护(中文,名词.信息->节点,保护);
+                const auto 错=语言.读取量词候选保护(中文,名词.信息->节点,保护,"温度");
+                if (!核(逆.匹配节点==名词.信息->节点 && 裸.状态==K::已完成
+                    && 错.状态==K::未找到 && !错.匹配节点,"measure context bounds")) return false;
+                if (裸.候选.size()>1) {
+                    if (!核(!裸.匹配节点 && 量.状态==新语言分界工程状态::未找到 && !量.信息,"ambiguous measure")) return false;
+                    std::printf("CONTEXT %s %s grammar=%llu word=%llu unit=%llu host=%s unresolved=%zu\n",
+                        k.c_str(),w.c_str(),规则.at(k).值,名词.信息->节点.值,id.值,o.c_str(),裸.候选.size());
+                    ++未消歧;
+                    continue;
+                }
+            }
+            if (!核(量.状态==新语言分界工程状态::已完成 && 量.信息 && 量.信息->值==n && !量.信息->保护.empty()
+                && 量.信息->单位==id && 量.信息->词条==名词.信息->节点,"actual measure")) return false;
+            const std::string 主项=数量谓语 ? o+"的数量" : "该项数量";
+            const std::string 前文=主项+(数量谓语 ? "，" : "为");
             特征概念定义 d;
             d.材料类型=特征概念材料物理类型::I64标量;
             d.值域=std::vector<特征概念I64闭区间>{{0,100}};
@@ -276,7 +302,7 @@ std::optional<bool> 验证句型语言路径(
                 std::span<const 新含义原文范围> span)->std::optional<正式强类型角色取材>{
                 if (!s || span.size()!=1) return {};
                 if (r.参数角色!=新语言知识参数角色::特征值) {
-                    if (*s!="该项数量") return {};
+                    if (*s!=主项) return {};
                     return 正式强类型角色取材{C::特征实例,新绑定指称{I::特征,*f,{}},{span.front()}};
                 }
                 const auto x=语言.读取显式带单位I64(中文,*s,服务.词服务);
@@ -287,7 +313,7 @@ std::optional<bool> 验证句型语言路径(
             const auto 写=[&](const 新语言结构含义角色&,const 正式成文角色材料& arg)->std::optional<std::string>{
                 const auto* v=std::get_if<新表达指称>(&arg);
                 if (!v) return {};
-                if (const auto* b=std::get_if<新绑定指称>(v); b && b->类别==I::特征 && b->节点==*f) return "该项数量";
+                if (const auto* b=std::get_if<新绑定指称>(v); b && b->类别==I::特征 && b->节点==*f) return 主项;
                 const auto* x=std::get_if<新类型化表达值>(v);
                 if (!x || x->类型!=c || x->单位!=读域->单位) return {};
                 const auto 名=语言.选取计量名称(中文,x->单位);
@@ -296,7 +322,7 @@ std::optional<bool> 验证句型语言路径(
                 if (!词.信息) return {};
                 return std::to_string(std::get<std::int64_t>(x->准确值))+词.信息->规范化词面;
             };
-            const auto 消息=建消息("first","该项数量为"+文+"。",序);
+            const auto 消息=建消息("first",前文+文+"。",序);
             if (!消息) return false;
             const auto 场景=当前->自然语言世界树.建立或取得接收来源场景(消息->消息节点);
             if (!场景.信息) return false;
@@ -310,10 +336,19 @@ std::optional<bool> 验证句型语言路径(
                 && g->参数组[1].取值==新表达指称{新类型化表达值{c,id,n}},"measure roles")) return false;
             const auto out=按正式含义模板成文并回读(网,范围,写,parse);
             if (!核(out.状态==S::已完成 && out.独立回读 && 正式含义语义等价(网,out.独立回读->含义网),"measure equivalence")) return false;
-            const auto 误=parse("该项数量为5摄氏度。");
+            const auto 误=parse(前文+"5摄氏度。");
             if (!核(误.候选组.empty(),"wrong unit accepted")) return false;
+            if (数量谓语 && !核(out.正文==消息->UTF8正文 && parse(前文+std::to_string(n)+"。").候选组.empty()
+                && parse(文+"，"+主项+"。").候选组.empty() && parse(前文+"。").候选组.empty(),"predicate boundaries")) return false;
+            ++双向;
             std::printf("MEASURE %s %s grammar=%llu word=%llu unit=%llu F=%llu C=%llu R=%llu M=%llu n=%lld out=%s\n",
                 k.c_str(),w.c_str(),规则.at(k).值,量.信息->词条.值,id.值,f->值,c.值,g->定义.值,消息->消息节点.值,n,out.正文.c_str());
+        }
+        if (数量谓语) {
+            std::printf("PREDICATE scope=%zu names=%zu concepts=%zu sources=%zu context=%zu roundtrip=%zu\n",
+                范围.size(),声明.size(),计量组.size(),来源.size(),未消歧,双向);
+            if (后半组) return 核(来源.size()==3 && 计量组.size()==16 && 未消歧==1 && 双向==15,"predicate tail coverage");
+            return 核(来源.size()==5 && 计量组.size()==32 && 未消歧==2 && 双向==30,"predicate coverage");
         }
         return 核(新项.size()==41 && 声明.size()==36 && 计量组.size()==35 && 来源.size()==29,"quantity coverage");
     }
