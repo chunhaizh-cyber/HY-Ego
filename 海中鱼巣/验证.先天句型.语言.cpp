@@ -345,7 +345,8 @@ std::optional<bool> 验证句型语言路径(
         || 单关系验收=="knowledge-ground";
     const bool 限域组=单关系验收=="knowledge-quantified";
     const bool 语序组=单关系验收=="knowledge-confirmation-order";
-    const bool 确认组=语序组 || 单关系验收=="knowledge-confirmation";
+    const bool 认知问组=单关系验收=="knowledge-cognitive-truth";
+    const bool 确认组=认知问组 || 语序组 || 单关系验收=="knowledge-confirmation";
     const bool 人项组=单关系验收=="knowledge-question-slots";
     const bool 同源填问=单关系验收=="knowledge-typed-source";
     const bool 量问组=同源填问 || 单关系验收=="knowledge-order-measure";
@@ -658,6 +659,17 @@ std::optional<bool> 验证句型语言路径(
             };
             组=真值组;
             if (语序组) 组=组.subspan(7,2);
+            if (认知问组) {
+                static const 例 认知问[] {
+                    {"认知确认.知道类属","您知道隔离甲员是人类吗？"},
+                    {"认知确认.知道否定类属","您知道隔离乙员不是人类吗？",{},true},
+                    {"认知确认.知道内嵌类属真值","您知道隔离甲员是不是人类吗？"},
+                    {"认知确认.理解类属","您理解隔离乙员是人类吗？",{},true},
+                    {"认知确认.理解否定类属","您理解隔离甲员不是人类吗？"},
+                    {"认知确认.理解内嵌类属真值","您理解隔离乙员是不是人类吗？",{},true},
+                };
+                组=认知问;
+            }
         }
         const auto 规则集=(复句组 || 问句组) ? 语言.枚举全部语法规则(lang) : 新语言语法规则列表结果{};
         if ((复句组 || 问句组) && 规则集.状态!=K::已完成) return false;
@@ -1391,7 +1403,7 @@ std::optional<bool> 验证句型语言路径(
                 if (槽组!=std::set<std::string>{"X","C"}) return false;
                 const auto 读问=[&](const 新语言含义网& g)->std::optional<稳定编码> {
                     if (g.顶层项组.size()!=1 || g.顶层项组.front().表达用途!=新表达用途::疑问
-                        || g.内容项组.size()!=2) return {};
+                        || (!认知问组 && g.内容项组.size()!=2)) return {};
                     const auto 根=std::ranges::find(g.内容项组,g.顶层项组.front().内容引用,&新含义内容项::编号);
                     if (根==g.内容项组.end() || 根->所用知识组!=std::vector{模式->节点}) return {};
                     const auto* 问=std::get_if<新内容算子>(&根->内容);
@@ -1403,7 +1415,36 @@ std::optional<bool> 验证句型语言路径(
                         return x && x->类别==新指称类别::存在 && x->节点==E;
                     };
                     if (!一致("询问者",*角色.信息->说话者) || !一致("受询者",*角色.信息->受话者)) return {};
-                    const auto 叶=std::ranges::find(g.内容项组,问->内容引用组.front(),&新含义内容项::编号);
+                    auto 叶=std::ranges::find(g.内容项组,问->内容引用组.front(),&新含义内容项::编号);
+                    if (认知问组) {
+                        if (叶==g.内容项组.end()) return {};
+                        const auto* 态=读取认知一元算子(&*叶);
+                        const auto 预期=序<=3 ? 新态度种类::知道 : 新态度种类::理解;
+                        const auto 层=(序-1)%3;
+                        if (!态 || 态->种类!=新内容算子种类::态度 || 态->态度种类!=预期 || 态->确认范围
+                            || 态->角色组.size()!=1 || 态->角色组.front().名称!="持有者"
+                            || g.内容项组.size()!=(层 ? 4u:3u)) return {};
+                        const auto* 人=std::get_if<新绑定指称>(&态->角色组.front().指称);
+                        if (!人 || 人->类别!=新指称类别::存在 || 人->节点!=*角色.信息->受话者) return {};
+                        auto 错=g;
+                        const auto 错态=std::ranges::find(错.内容项组,叶->编号,&新含义内容项::编号);
+                        std::get<新内容算子>(错态->内容).角色组.front().指称=新绑定指称{新指称类别::存在,*角色.信息->说话者};
+                        if (读取真值问内知态(错)) return {};
+                        std::get<新内容算子>(错态->内容)=*态;
+                        std::get<新内容算子>(错态->内容).确认范围=新确认范围::真值;
+                        if (读取真值问内知态(错)) return {};
+                        std::printf("COGASK holder=%llu attitude=%u inner=%u rejectedSwaps=2\n",人->节点.值,
+                            static_cast<unsigned>(预期),static_cast<unsigned>(层));
+                        叶=std::ranges::find(g.内容项组,态->内容引用组.front(),&新含义内容项::编号);
+                        if (层) {
+                            if (叶==g.内容项组.end()) return {};
+                            const auto* 内=读取认知一元算子(&*叶);
+                            if (!内 || !内->角色组.empty() || (层==1 ? !是认知单内容否定(*内)
+                                : 内->种类!=新内容算子种类::态度 || 内->态度种类!=新态度种类::询问
+                                    || 内->确认范围!=新确认范围::真值)) return {};
+                            叶=std::ranges::find(g.内容项组,内->内容引用组.front(),&新含义内容项::编号);
+                        }
+                    }
                     if (叶==g.内容项组.end() || (人项组 && 叶->所用知识组.size()!=1) || 叶->原文范围组.size()!=2) return {};
                     const auto* s=std::get_if<新静态含义单元>(&叶->内容);
                     const auto* c=s ? std::get_if<新概念归属谓项>(&s->谓项):nullptr;
