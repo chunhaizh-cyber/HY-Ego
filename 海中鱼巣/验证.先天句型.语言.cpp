@@ -182,6 +182,96 @@ std::optional<bool> 验证句型语言路径(
     auto& 服务 = 当前->世界事实;
     auto& 需求 = 当前->需求服务;
     auto& 外设 = 当前->外设世界树;
+    if (单关系验收=="knowledge-intake") {
+        using AS=新语言含义采用状态;
+        using K=新语言知识状态;
+        auto& 语言=服务.语言服务;
+        const auto lang=*当前->中文语言节点;
+        if (!核(当前->人类存在概念节点 && 装配.世界树->世界树根场景 && 装配.自我->自我存在,"intake identities")) return false;
+        const auto 正式现实根=*装配.世界树->世界树根场景;
+        const auto 建名=[&](const char* 名) -> std::optional<稳定编码> {
+            const auto 对象=服务.场景服务.建立成员存在(正式现实根,{{},{{ft,23}}},新状态强时间{新状态时间语义::实例绝对UTC,1});
+            const auto t=服务.词服务.建立或取得词条({lang,严格UTF8字节精确规范化合同节点,名,std::nullopt});
+            if (!对象.专属存在概念节点 || !t.词条节点
+                || !服务.名称关系服务.建立或取得名称关系(*对象.专属存在概念节点,*t.词条节点).名称关系节点) return {};
+            return 对象.存在节点;
+        };
+        const auto 甲=建名("隔离甲员"),乙=建名("隔离乙员");
+        if (!核(甲 && 乙 && 甲!=乙,"ordinary formal names")) return false;
+        constexpr std::string_view 会话="isolated-knowledge-intake",窗口="speaker";
+        const auto 窗=外设.建立或取得对话框场景(会话,窗口);
+        const auto 确=外设.明确确认本次网页交互(会话,窗口);
+        const auto 来源=外设.读取已确认临时场景来源(会话,窗口);
+        if (!窗.定位 || 确.状态!=新外设事实状态::已完成 || !来源.确认.场景
+            || !来源.确认.窗口 || !来源.确认.确认 || !来源.本窗外设对端) return false;
+        const auto 临时=当前->世界树.采用已确认临时交互场景({*来源.确认.场景,*来源.确认.窗口,
+            *来源.确认.确认,*来源.本窗外设对端});
+        if (临时.状态!=新场景范围成员读取状态::已完成 || !临时.信息
+            || 临时.信息->自我!=*装配.自我->自我存在) return false;
+        当前->接收认知.装配本窗认知(当前->世界树);
+        const auto 语境=当前->接收认知.登记会话语境({std::string(会话),std::nullopt,
+            正式现实根,lang,*装配.自我->自我存在});
+        if (语境!=接收认知语境接纳状态::已登记) return false;
+        const auto 目录=语言.枚举全部表达模式(lang,服务.词服务,true);
+        if (!核(目录.状态==K::已完成,"ordinary catalogue")) return false;
+        struct 例 {const char* 名;std::string 正文;};
+        const 例 组[]{
+            {"否定陈述.并非实例类属","隔离甲员并不是人类。"},
+            {"否定陈述.根本非实例类属","隔离乙员根本不是人类。"},
+            {"假设条件.万一","万一隔离甲员是人类，隔离乙员是人类。"},
+            {"篇章转折.话又说回来","隔离甲员是人类，话又说回来，隔离乙员是人类。"}
+        };
+        const auto check=[&](const 例& row,std::uint64_t 序) -> bool {
+            const auto& 正文=row.正文;
+            const auto 采样=std::chrono::duration_cast<std::chrono::nanoseconds>(
+                std::chrono::system_clock::now().time_since_epoch()).count();
+            if (外设.更新接收(*窗.定位,序,正文,{新状态时间语义::实例绝对UTC,采样+1'000'000})
+                !=新外设事实状态::已完成) return {};
+            const auto M=外设.查找消息({std::string(会话),std::string(窗口),新外设消息方向::接收,序});
+            if (!M || M->UTF8正文!=正文) return {};
+            const auto 观察=当前->接收认知.推进一次({});
+            std::printf("INTAKE name=%s M=%llu stage=%d reason=%s\n",row.名,M->消息节点.值,
+                观察 ? static_cast<int>(观察->阶段):-1,观察 ? 观察->原因.c_str():"none");
+            if (!观察 || 观察->M!=M->消息节点 || 观察->阶段!=接收需求认知阶段::已保存场景信息
+                || !观察->U || !观察->S || 观察->D
+                || 观察->原因!="已独立读回同源正式语言陈述") return {};
+            const auto 角色=语言.读取正式消息角色(M->消息节点,新外设消息方向::接收);
+            const auto 长=static_cast<std::uint64_t>(std::ranges::count_if(正文,
+                [](unsigned char 字){return (字&0xc0u)!=0x80u;}));
+            const 新接收认知来源键 源{M->消息节点,0,长,{}};
+            const auto 独读=语言.读取正式接收统一含义(源);
+            if (角色.状态!=新接收指代调用状态::已完成 || !角色.信息 || !角色.信息->事实
+                || !角色.信息->说话者 || !角色.信息->受话者 || 独读.状态!=AS::已采用
+                || !独读.信息 || 独读.完整保护.empty() || 独读.信息->节点!=*观察->U
+                || 独读.信息->来源!=源 || 独读.信息->原文材料!=M->正文材料节点
+                || 独读.信息->说话者!=*角色.信息->说话者 || 独读.信息->受话者!=*角色.信息->受话者
+                || 语言.读取接收需求含义(源).状态!=AS::未找到) return {};
+            const auto& 网=独读.信息->网;
+            if (网.所属语言场景!=*观察->S || 网.顶层项组.size()!=1 || 网.顶层项组.front().表达用途!=新表达用途::陈述) return false;
+            const auto 模式=std::ranges::find_if(目录.信息组,[&](const auto& x){return x.定义.模式标识==row.名;});
+            if (模式==目录.信息组.end()) return false;
+            std::vector<稳定编码> 主体;
+            bool 命中=false;
+            for (const auto& item:网.内容项组) {
+                if (std::ranges::find(item.所用知识组,模式->节点)!=item.所用知识组.end()) 命中=true;
+                if (const auto* x=std::get_if<新静态含义单元>(&item.内容)) {
+                    const auto* a=std::get_if<新绑定指称>(&x->主体);
+                    const auto* c=std::get_if<新概念归属谓项>(&x->谓项);
+                    const auto* b=c ? std::get_if<新绑定指称>(&c->概念):nullptr;
+                    if (!a || !b || b->节点!=*当前->人类存在概念节点) return false;
+                    主体.push_back(a->节点);
+                }
+            }
+            const auto 预期=序==1 ? std::vector{*甲} : 序==2 ? std::vector{*乙} : std::vector{*甲,*乙};
+            std::printf("INTAKE owner=%s pattern=%llu U=%llu S=%llu bound=%zu same=%d hit=%d\n",
+                row.名,模式->节点.值,观察->U->值,观察->S->值,主体.size(),主体==预期,命中);
+            return 命中 && 主体==预期;
+        };
+        std::size_t 通过=0;
+        for (std::size_t i=0;i<std::size(组);++i) if (核(check(组[i],i+1),"ordinary identity and roles")) ++通过;
+        std::printf("INTAKE count=%zu\n",通过);
+        return 通过==std::size(组);
+    }
     if (单关系验收=="knowledge-batch" || 单关系验收=="knowledge-domain") {
         const bool 扩展=单关系验收=="knowledge-domain";
         using K=新语言知识状态;
