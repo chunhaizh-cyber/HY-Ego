@@ -3,7 +3,6 @@
 #include "语言.方向答语.h"
 #include "概念_二次特征类.h"
 #include "../核心/日志系统.h"
-#include "单位节点类.h"
 #include "新_词类.h"
 #include "概念_存在类.h"
 #include "概念_动态类.h"
@@ -180,7 +179,6 @@ std::map<std::string, 稳定编码> 语言索引;
 稳定编码 语言节点类型{};
 稳定编码 语言登记键字段{};
 稳定编码 创建来源字段{};
-稳定编码 单位名称语言字段{}, 单位名称词条字段{}, 单位名称单位字段{};
 
 enum class 接收含义键 : std::size_t {
     采用类型, 定义图类型, 出现类型, 角色类型, 定位类型,
@@ -905,10 +903,7 @@ bool 新_语言类::初始化() noexcept {
             || !建立独立节点(语言组织根类型)
             || !建立独立节点(语言节点类型)
             || !建立独立节点(语言登记键字段)
-            || !建立独立节点(创建来源字段)
-            || !建立独立节点(单位名称语言字段)
-            || !建立独立节点(单位名称词条字段)
-            || !建立独立节点(单位名称单位字段)) {
+            || !建立独立节点(创建来源字段)) {
             return false;
         }
         if (!有效(自然语言组织根节点)) {
@@ -942,102 +937,100 @@ bool 新_语言类::初始化() noexcept {
     }
 }
 
+bool 新_语言类::装配计量取名(const 概念_名称关系类& names,const 概念_特征类& fc,const 新_词类& words) noexcept {
+    if(计量名称_ && (计量名称_!=&names || 计量定义_!=&fc || 计量词条_!=&words))return false;
+    计量名称_=&names;计量定义_=&fc;计量词条_=&words;
+    return true;
+}
+
 namespace {
-新语言计量单位名称结果 读取计量单位关系(
-    稳定编码 语言, 稳定编码 身份, 稳定编码 查询字段, 稳定编码 结果字段,
-    稳定编码* 映射节点 = nullptr) {
-    using S = 新语言知识状态;
-    if (!有效(查询字段) || !有效(结果字段)) return {S::尚未初始化};
-    if (!有效(语言) || !有效(身份)) return {S::输入拒绝};
-
-    新语言计量单位名称结果 结果{S::未找到};
-    for (const auto& 关系 : 全局基础数据集.查询目标字段(身份, 查询字段)) {
-        const auto 所属语言 = 读取唯一节点字段(关系.所属节点, 单位名称语言字段);
-        if (!所属语言) return {S::内部不一致};
-        if (*所属语言 != 语言) continue;
-        const auto 目标 = 读取唯一节点字段(关系.所属节点, 结果字段);
-        if (!目标 || 结果.匹配节点) return {S::内部不一致};
-        结果 = {S::已完成, *目标};
-        if (映射节点) *映射节点 = 关系.所属节点;
-    }
-    return 结果;
-}
-}
-
-新语言计量单位名称结果 新_语言类::按词条读取计量单位(
-    稳定编码 语言, 稳定编码 词条) const noexcept {
-    try {
-        std::lock_guard 锁(新语言互斥);
-        return 读取计量单位关系(语言, 词条, 单位名称词条字段, 单位名称单位字段);
-    } catch (const std::bad_alloc&) {
-        return {新语言知识状态::工程未完成};
-    } catch (...) {
-        return {新语言知识状态::内部不一致};
+新语言知识状态 名称读取结果(概念名称关系查询状态 s){
+    using Q=概念名称关系查询状态;
+    using S=新语言知识状态;
+    switch(s){
+    case Q::已找到:return S::已完成;
+    case Q::未找到:return S::未找到;
+    case Q::依赖已变化:case Q::读取漂移:return S::读取漂移;
+    case Q::资源失败:case Q::工程未完成:case Q::读取未完成:return S::工程未完成;
+    case Q::依赖不存在:return S::引用不可读;
+    default:return S::内部不一致;
     }
 }
-
-新语言计量单位名称结果 新_语言类::读取计量单位名称关系保护(
-    稳定编码 L,稳定编码 W,const 新_词类& 词服务,std::vector<基础联合节点快照>& 输出) const noexcept {
-    using S = 新语言知识状态;
-    using B = 基础结构操作状态;
-    try {
-        if (!有效(L) || !有效(W)) return {S::输入拒绝};
-        auto 词 = 词服务.读取词条保护(W);
-        using P = 新词条保护状态;
-        switch (词.状态) {
-        case P::已读取: break;
-        case P::未找到: return {S::引用不可读};
-        case P::前提已变化: return {S::读取漂移};
-        case P::资源失败: return {S::工程未完成};
-        default: return {S::输入拒绝};
-        }
-        if (!词.信息 || 词.信息->节点 != W || 词.完整保护.empty()) return {S::内部不一致};
-        if (词.信息->语言节点 != L) return {S::输入拒绝};
-        std::lock_guard 锁(新语言互斥);
-        稳定编码 映射{}, 回映射{};
-        const auto 正 = 读取计量单位关系(L,W,单位名称词条字段,单位名称单位字段,&映射);
-        if (正.状态 == S::未找到) {
-            输出 = std::move(词.完整保护); // W 的入向字段在同一保护中，合法空并非读取失败。
-            return 正;
-        }
-        if (正.状态 != S::已完成) return 正;
-        if (!正.匹配节点 || !有效(映射)) return {S::内部不一致};
-        const auto 反 = 读取计量单位关系(L,*正.匹配节点,单位名称单位字段,单位名称词条字段,&回映射);
-        if (反.状态 != S::已完成 || 反.匹配节点 != W || 回映射 != 映射) return {S::内部不一致};
-        auto 批 = 全局基础数据集.查询节点组完整结构({映射,*正.匹配节点});
-        if (批.状态 == B::资源失败) return {S::工程未完成};
-        if (批.状态 != B::已完成 || 批.节点组.size() != 2) return {S::内部不一致};
-        const auto m = std::ranges::find(批.节点组,映射,&基础联合节点读取项::查询节点);
-        if (m == 批.节点组.end() || !m->快照) return {S::读取漂移};
-        const auto 核字段 = [&](稳定编码 键, 稳定编码 节点) {
-            const auto& 组 = m->快照->结构.字段组;
-            if (std::ranges::count(组,键,&基础字段关系::字段节点) != 1) return false;
-            const auto f = std::ranges::find(组,键,&基础字段关系::字段节点);
-            return f->内容 == 基础字段内容{节点};
-        };
-        if (!核字段(单位名称语言字段,L) || !核字段(单位名称词条字段,W)
-            || !核字段(单位名称单位字段,*正.匹配节点)) return {S::读取漂移};
-        for (auto& x : 批.节点组) {
-            if (!x.快照) return {S::读取漂移};
-            词.完整保护.push_back(std::move(*x.快照));
-        }
-        输出 = std::move(词.完整保护);
-        return 正;
-    } catch (const std::bad_alloc&) { return {S::工程未完成}; }
-    catch (const std::length_error&) { return {S::工程未完成}; }
-    catch (...) { return {S::内部不一致}; }
 }
 
-新语言计量单位名称结果 新_语言类::按计量单位读取词条(
-    稳定编码 语言, 稳定编码 单位) const noexcept {
+新语言计量单位名称结果 新_语言类::读取量词候选保护(
+    稳定编码 L,稳定编码 W,std::vector<基础联合节点快照>& 输出,std::string_view 对象) const noexcept {
+    using S=新语言知识状态;
+    using B=基础结构操作状态;
     try {
-        std::lock_guard 锁(新语言互斥);
-        return 读取计量单位关系(语言, 单位, 单位名称单位字段, 单位名称词条字段);
-    } catch (const std::bad_alloc&) {
-        return {新语言知识状态::工程未完成};
-    } catch (...) {
-        return {新语言知识状态::内部不一致};
+        if (!计量名称_) return {S::尚未初始化};
+        const auto 词=计量词条_->读取词条保护(W);
+        using P=新词条保护状态;
+        if(词.状态==P::前提已变化)return {S::读取漂移};
+        if(词.状态==P::资源失败)return {S::工程未完成};
+        if(!词.信息)return {S::引用不可读};
+        if(词.信息->语言节点!=L)return {S::输入拒绝};
+        auto q=计量名称_->读取词条名称候选保护(W);
+        auto state=名称读取结果(q.状态);
+        if(state!=S::已完成 && state!=S::未找到)return {state};
+        auto p=std::move(q.完整保护);
+        if(p.empty())return {S::内部不一致};
+        新语言计量单位名称结果 r{S::未找到};
+        for(const auto& item:q.候选组){
+            const auto* a=std::get_if<概念名称关系信息>(&item);
+            if(!a)continue;
+            const auto b=计量定义_->读取计量依据保护(a->概念节点,p,对象);
+            if(b==B::入口拒绝)continue;
+            if(b==B::资源失败)return {S::工程未完成};
+            if(b==B::引用不存在)return {S::读取漂移};
+            if(b!=B::已完成)return {S::内部不一致};
+            if(std::ranges::find(r.候选,a->概念节点)==r.候选.end())r.候选.push_back(a->概念节点);
+        }
+        if(!r.候选.empty())r.状态=S::已完成;
+        if(r.候选.size()==1)r.匹配节点=r.候选.front();
+        输出=std::move(p);
+        return r;
+    } catch(const std::bad_alloc&){return {S::工程未完成};}
+      catch(const std::length_error&){return {S::工程未完成};}
+      catch(...){return {S::内部不一致};}
+}
+
+新语言计量单位名称结果 新_语言类::选取计量名称(稳定编码 L,稳定编码 U,std::string_view 对象) const {
+    using S=新语言知识状态;
+    if(!计量名称_)return {S::尚未初始化};
+    const auto q=计量名称_->查询概念名称(U);
+    if(auto s=名称读取结果(q.状态);s!=S::已完成)return {s};
+    std::optional<稳定编码> first,other;
+    std::string alias;
+    for(auto n:q.名称关系节点组){
+        auto a=计量名称_->获取名称关系(n);
+        if(!a.信息){
+            if(a.状态==概念名称关系查询状态::未找到)return {S::读取漂移};
+            return {名称读取结果(a.状态)};
+        }
+        const auto word=a.信息->词条节点;
+        const auto w=计量词条_->读取词条保护(word);
+        if(w.状态==新词条保护状态::资源失败)return {S::工程未完成};
+        if(!w.信息)return {S::读取漂移};
+        if(w.信息->语言节点!=L)continue;
+        std::vector<基础联合节点快照> p;
+        auto reverse=读取量词候选保护(L,word,p,对象);
+        if(reverse.状态!=S::已完成&&reverse.状态!=S::未找到)return {reverse.状态};
+        if(reverse.匹配节点!=U)continue;
+        if(a.信息->角色==概念名称角色::首选名称){
+            if(first&&*first!=word)return {S::内部不一致};
+            first=word;
+        }else{
+            // 这里只对已独立消歧到同一概念的可用别名确定稳定输出顺序。
+            const auto& form=w.信息->规范化词面;
+            if(!other||form.size()<alias.size()||(form.size()==alias.size()&&form<alias)){
+                other=word;alias=form;
+            }
+        }
     }
+    if(first)return {S::已完成,first};
+    if(other)return {S::已完成,other};
+    return {S::未找到};
 }
 
 std::string_view 新_语言类::读取短答词面(std::string_view 正文) noexcept {
@@ -1068,7 +1061,6 @@ std::optional<std::int64_t> 新_语言类::读取无单位整数答语(std::stri
     using S = 新语言分界工程状态;
     using W = 新词条保护状态;
     using K = 新语言知识状态;
-    using B = 基础结构操作状态;
     if (!有效(语言) || 词面.empty()) return {S::输入拒绝};
     if (词面.front() == '+') {
         词面.remove_prefix(1);
@@ -1090,78 +1082,18 @@ std::optional<std::int64_t> 新_语言类::读取无单位整数答语(std::stri
         if (词.状态 != W::已读取 || !词.信息 || 词.完整保护.empty())
             throw std::logic_error("formal unit word evidence unavailable");
 
-        std::lock_guard 锁(新语言互斥);
-        稳定编码 映射{};
-        const auto 单位 = 读取计量单位关系(语言,词.信息->节点,单位名称词条字段,单位名称单位字段,&映射);
-        if (单位.状态 == K::未找到) return {S::未找到};
-        if (单位.状态 == K::尚未初始化) return {S::未初始化};
-        if (单位.状态 != K::已完成 || !单位.匹配节点 || !有效(映射))
-            throw std::logic_error("formal unit mapping evidence unavailable");
-        auto 批 = 全局基础数据集.查询节点组完整结构({映射});
-        if (批.状态 == B::资源失败) return {S::资源失败};
-        if (批.状态 == B::节点不存在) return {S::前提已变化};
-        if (批.状态 != B::已完成 || 批.节点组.size() != 1)
-            throw std::logic_error("formal unit mapping protection read failed");
-        if (!批.节点组.front().快照) return {S::前提已变化};
-        auto& 快照 = *批.节点组.front().快照;
-        const auto 核字段 = [&](稳定编码 字段, 稳定编码 节点) {
-            const auto& 组 = 快照.结构.字段组;
-            if (std::ranges::count(组,字段,&基础字段关系::字段节点) != 1) return false;
-            const auto 项 = std::ranges::find(组,字段,&基础字段关系::字段节点);
-            const auto* 绑定 = std::get_if<稳定编码>(&项->内容);
-            return 绑定 && *绑定 == 节点;
-        };
-        if (快照.结构.节点.编码 != 映射
-            || !核字段(单位名称语言字段,语言)
-            || !核字段(单位名称词条字段,词.信息->节点)
-            || !核字段(单位名称单位字段,*单位.匹配节点)) return {S::前提已变化};
-        词.完整保护.push_back(std::move(快照));
-        return {S::已完成,新语言显式带单位I64{值,*单位.匹配节点,词.信息->节点,std::move(词.完整保护)}};
+        std::vector<基础联合节点快照> protection;
+        auto 单位=读取量词候选保护(语言,词.信息->节点,protection);
+        if(单位.状态==K::读取漂移)return {S::前提已变化};
+        if(单位.状态==K::工程未完成)return {S::资源失败};
+        if(单位.状态==K::尚未初始化)return {S::未初始化};
+        if(单位.状态==K::未找到||(单位.状态==K::已完成&&!单位.匹配节点))return {S::未找到};
+        if(单位.状态!=K::已完成)throw std::logic_error("measure name unavailable");
+        return {S::已完成,新语言显式带单位I64{值,*单位.匹配节点,词.信息->节点,std::move(protection)}};
     } catch (const std::bad_alloc&) {
         return {S::资源失败};
     } catch (const std::length_error&) {
         return {S::资源失败};
-    }
-}
-
-新语言知识状态 新_语言类::登记计量单位词条(稳定编码 语言, 稳定编码 单位,
-    稳定编码 词条, const 单位节点类& 单位服务, const 新_词类& 词) noexcept {
-    using S = 新语言知识状态;
-    using A = 基础节点组追加状态;
-    try {
-        for (;;) {
-            const auto 单位身份 = 单位服务.获取先天单位();
-            if (!单位身份) return S::尚未初始化;
-            if (单位 != 单位身份->毫米 && 单位 != 单位身份->摄氏度)
-                return S::输入拒绝;
-            const auto W = 词.获取词条(词条);
-            if (W.状态 == 新词条查询状态::资源失败) return S::工程未完成;
-            if (!W.信息 || W.信息->语言节点 != 语言) return S::输入拒绝;
-
-            std::lock_guard 锁(新语言互斥);
-            if (!读取语言信息(语言)) return S::输入拒绝;
-            const auto 正向 = 读取计量单位关系(语言, 词条, 单位名称词条字段, 单位名称单位字段);
-            const auto 反向 = 读取计量单位关系(语言, 单位, 单位名称单位字段, 单位名称词条字段);
-            if (正向.状态 != S::未找到 && 正向.状态 != S::已完成) return 正向.状态;
-            if (反向.状态 != S::未找到 && 反向.状态 != S::已完成) return 反向.状态;
-            if (正向.匹配节点 == 单位 && 反向.匹配节点 == 词条) return S::已完成;
-            if (正向.匹配节点 || 反向.匹配节点) return S::输入拒绝;
-
-            基础节点组追加请求 请求;
-            请求.新节点组.push_back({{{单位名称语言字段, 语言},
-                {单位名称词条字段, 词条}, {单位名称单位字段, 单位}}});
-            请求.只读预期.节点组 = {{语言}, {词条}, {单位}};
-            const auto 发表 = 全局基础数据集.原子追加节点组(请求);
-            if (发表.状态 == A::已完成) return S::已完成;
-            if (发表.状态 == A::预期不符 || 发表.状态 == A::节点不存在 || 发表.状态 == A::引用不存在)
-                continue;
-            if (发表.状态 == A::资源失败) return S::工程未完成;
-            return S::内部不一致;
-        }
-    } catch (const std::bad_alloc&) {
-        return S::工程未完成;
-    } catch (...) {
-        return S::内部不一致;
     }
 }
 
@@ -6558,25 +6490,6 @@ namespace {
     if (r.状态 == 知识状态::已完成 && r.信息组.size() > max) { r.状态 = 知识状态::工程未完成; r.信息组.clear(); }
     return r;
 }
-
-std::string 新_语言类::解析生成用量词(
-    稳定编码 语言节点, const std::optional<std::string>& 期望量词,
-    bool& 采用了回退) const {
-    采用了回退 = false;
-    const auto 列表 = 枚举全部量词搭配(语言节点);
-    if (列表.状态 != 知识状态::已完成)
-        throw std::runtime_error("生成量词完整读取失败，不能解释为未知搭配");
-    std::string 回退 = "个";
-    for (const auto& 项 : 列表.信息组)
-        if (项.是回退默认) 回退 = 项.量词词面;
-    if (!期望量词) { 采用了回退 = true; return 回退; }
-    for (const auto& 项 : 列表.信息组)
-        if (项.量词词面 == *期望量词) return *期望量词;
-    采用了回退 = true;
-    return 回退;
-}
-
-
 
 新语言结构对应列表结果 新_语言类::枚举结构对应行(稳定编码 lang, std::size_t max, const 新_词类& words) const {
     新语言结构对应列表结果 r; if (!有效(lang) || max == 0) return r;

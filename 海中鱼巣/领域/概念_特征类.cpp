@@ -1,6 +1,5 @@
 #include "概念_特征类.h"
 #include "../核心/日志系统.h"
-#include "单位节点类.h"
 #include "新_特征类.h"
 #include "新_存在类.h"
 #include "概念_存在类.h"
@@ -3197,10 +3196,9 @@ struct 新消息集合保持退出准备::实现 final {
     }
 }
 
-bool 概念_特征类::初始化(const 新_特征值类& 特征值服务, const 单位节点类& 单位服务) noexcept {
+bool 概念_特征类::初始化基础结构(const 新_特征值类& 特征值服务,概念_存在类& 存在) noexcept {
     try {
-        const auto 单位 = 单位服务.获取先天单位();
-        if (!单位) return false;
+        if(存在定义_ && 存在定义_!=&存在)return false;
         std::lock_guard 锁(特征概念树互斥);
         if (特征值读取服务_ && 特征值读取服务_ != &特征值服务) return false;
         if (结构已初始化() && !结构仍存在()) return false;
@@ -3280,6 +3278,84 @@ bool 概念_特征类::初始化(const 新_特征值类& 特征值服务, const 
         }
 
 
+        特征值读取服务_=&特征值服务;
+        存在定义_=&存在;
+        return true;
+    } catch(...) {return false;}
+}
+
+// 计量依据沿普通概念的定义特征保存。口径来自接口约定或原文，名称不参与定义查重。
+稳定编码 概念_特征类::建立或取得计量概念(新_特征值类& 值, const std::string& 对象, const std::string& 口径) {
+    std::lock_guard 锁(特征概念树互斥);
+    if (!存在定义_ || 特征值读取服务_!=&值 || 对象.empty() || 口径.empty()) return {};
+    std::vector<稳定编码> 组;
+    for (const auto& 属性 : {"计量对象="+对象, "计量口径="+口径}) {
+        const auto atom=值.保存或取得特征值(材料物理类型::UTF8字符串,新特征值材料{属性});
+        if (!有效(atom)) return {};
+        特征概念定义 f;
+        f.材料类型=特征概念材料物理类型::UTF8字符串;
+        f.比较规则=特征概念比较规则::完整材料精确;
+        f.聚合规则=特征概念聚合规则::完整材料精确集合;
+        f.值域=std::vector<稳定编码>{atom};
+        // 根级创建允许同形异义。仅在本次带角色的计量属性内查重，不能更改通用根的身份规则。
+        const auto 已有=查询特征概念强类型(f);
+        if (已有.状态!=特征概念规则状态::已完成 || 已有.概念节点组.size()>1) return {};
+        const auto fc=已有.概念节点组.empty() ? 建立或取得特征概念(f,值) : 已有.概念节点组.front();
+        if (!有效(fc)) return {};
+        const auto 上位=全局基础数据集.查询目标关系(fc,基础外部关系类型::父子);
+        if (上位.size()!=1 || 上位.front().源节点!=特征概念树) return {};
+        组.push_back(fc);
+    }
+    const auto root=存在定义_->读取存在根概念保护();
+    if(!root.信息)return {};
+    return 存在定义_->建立或取得根下特征定义存在类别(root.信息->节点,组,{}).概念节点.value_or(稳定编码{});
+}
+
+基础结构操作状态 概念_特征类::读取计量依据保护(稳定编码 id,std::vector<基础联合节点快照>& out,
+    std::string_view 对象,std::string_view 口径) const {
+    using S=基础结构操作状态;
+    if(!存在定义_ || !特征值读取服务_ || !有效(id)) return S::入口拒绝;
+    auto ec=存在定义_->读取普通存在概念定义保护(id);
+    if(ec.状态==正式概念读取状态::前提已变化) return S::引用不存在;
+    if(ec.状态==正式概念读取状态::依赖未就绪)return S::内部不一致;
+    if(!ec.信息 || ec.信息->种类!=存在概念种类::抽象 || ec.信息->特征组.empty())return S::入口拒绝;
+    auto& 证=ec.完整保护组;
+    std::string target,measure;
+    for(const auto& t:ec.信息->特征组){
+        auto f=读取特征概念定义保护(t.具体特征概念);
+        if(f.前提已变化)return S::引用不存在;
+        if(!f.信息)return f.状态==S::资源失败 ? S::资源失败 : S::内部不一致;
+        if(!合并正式定义保护(证,f.预期节点组))return S::引用不存在;
+        const auto& d=f.信息->定义;
+        const auto* v=std::get_if<std::vector<稳定编码>>(&d.值域);
+        if(d.材料类型!=特征概念材料物理类型::UTF8字符串 || !v || v->size()!=1 || d.单位)continue;
+        const auto a=信息定义快照(v->front());
+        const auto x=特征值读取服务_->读取特征值保护(v->front());
+        if(x.状态==新特征值保护读取状态::资源失败)return S::资源失败;
+        if(!a || !x.信息)return S::内部不一致;
+        if(!合并正式定义保护(证,{*a}))return S::引用不存在;
+        const auto* s=std::get_if<std::string>(&x.信息->材料);
+        if(!s)return S::内部不一致;
+        if(s->starts_with("计量对象=")){
+            if(!target.empty())return S::入口拒绝;
+            target=s->substr(sizeof("计量对象=")-1);
+        }
+        if(s->starts_with("计量口径=")){
+            if(!measure.empty())return S::入口拒绝;
+            measure=s->substr(sizeof("计量口径=")-1);
+        }
+    }
+    if(!信息定义保护仍相同(证))return S::引用不存在;
+    if(target.empty()||measure.empty()||(!对象.empty()&&对象!=target)||(!口径.empty()&&口径!=measure))
+        return S::入口拒绝;
+    return 合并正式定义保护(out,证) ? S::已完成 : S::引用不存在;
+}
+
+bool 概念_特征类::初始化依赖定义(新_特征值类& 特征值服务) noexcept {
+    try {
+        const auto 毫米=建立或取得计量概念(特征值服务,"长度","场景三维坐标和尺寸接口规定的毫米");
+        if(!有效(毫米))return false;
+        std::lock_guard 锁(特征概念树互斥);
         const auto 确保根概念 = [&](稳定编码& 节点, const 特征概念定义& 定义) {
             if (有效(节点)) {
                 const auto 信息 = 获取特征概念(节点);
@@ -3296,14 +3372,13 @@ bool 概念_特征类::初始化(const 新_特征值类& 特征值服务, const 
             return 有效(节点);
         };
 
-        const auto 定义组 = 构造先天概念根定义(单位->毫米,
+        const auto 定义组 = 构造先天概念根定义(毫米,
             {三维坐标X角色, 三维坐标Y角色, 三维坐标Z角色,
              三维尺寸X跨度角色, 三维尺寸Y跨度角色, 三维尺寸Z跨度角色,
              RGB红色角色, RGB绿色角色, RGB蓝色角色});
         for (std::size_t i = 0; i < 定义组.size(); ++i) {
             if (!确保根概念(*先天角色概念节点[i], 定义组[i])) return false;
         }
-        特征值读取服务_ = &特征值服务;
         return true;
     } catch (...) {
         return false;
@@ -3876,6 +3951,17 @@ std::vector<稳定编码> 概念_特征类::查询特征概念(const 特征概�
     try {
         std::lock_guard 锁(特征概念树互斥);
         if (!结构仍存在()) return {};
+        std::vector<基础联合节点快照> 计量保护;
+        const auto 核单位=[&](const std::optional<稳定编码>& u){
+            if(!u)return true;
+            auto s=读取计量依据保护(*u,计量保护);
+            if(s==基础结构操作状态::资源失败)throw 特征运算技术拒绝{特征概念规则状态::资源失败};
+            if(s==基础结构操作状态::引用不存在)throw 特征运算技术拒绝{特征概念规则状态::前提已变化};
+            return s==基础结构操作状态::已完成;
+        };
+        if(!核单位(定义.单位))return {};
+        if(auto* g=std::get_if<特征概念结构化I64值域>(&定义.值域))
+            for(const auto& part:g->分量)if(!核单位(part.单位))return {};
         auto 规范定义 = 规范化定义(定义);
         if (!规范定义 || std::holds_alternative<特征概念I64已知值集>(规范定义->值域)) return {};
         准备概念集合域(*规范定义,特征值服务);
@@ -4154,25 +4240,35 @@ std::vector<稳定编码> 概念_特征类::查询特征概念(const 特征概�
                 工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"存在集合概念发布", L"原子发布后完整定义读回不一致。");
             return n;
         }
-        if (!开放单点保护.empty()) {
-            const auto 单点 = std::get<std::vector<特征概念I64闭区间>>(规范定义->值域).front().下界;
+        // 直接 I64 定义和开放域单点共用同一发表边界。
+        const auto* intervals=std::get_if<std::vector<特征概念I64闭区间>>(&规范定义->值域);
+        if (!开放单点保护.empty() || (intervals && 规范定义->单位)) {
+            if(!intervals || intervals->empty())return {};
+            const auto parent=信息定义快照(父节点);
+            if(!parent || !合并正式定义保护(开放单点保护,{*parent}))
+                throw 特征运算技术拒绝{特征概念规则状态::前提已变化};
+            std::vector<std::int64_t> flat;
+            for(const auto& v:*intervals){flat.push_back(v.下界);flat.push_back(v.上界);}
             基础组内新节点 内容{{
                 {节点类型字段, 特征概念节点类型},
                 {材料类型字段, 基础值{static_cast<std::int64_t>(规范定义->材料类型)}},
                 {比较规则字段, 基础值{static_cast<std::int64_t>(规范定义->比较规则)}},
                 {聚合规则字段, 基础值{static_cast<std::int64_t>(规范定义->聚合规则)}},
                 {当前引用实例数字段, 基础值{std::int64_t{0}}},
-                {I64值域字段, 基础值{std::vector<std::int64_t>{单点, 单点}}}}};
+                {I64值域字段, 基础值{std::move(flat)}}}};
             if (规范定义->单位) 内容.字段组.push_back({单位字段, *规范定义->单位});
             for (const auto 名称 : 规范定义->名称关系) 内容.字段组.push_back({名称关系字段, 名称});
             基础节点组追加请求 请求;
             请求.预期联合节点组 = std::move(开放单点保护);
+            if(!合并正式定义保护(请求.预期联合节点组,计量保护))throw 特征运算技术拒绝{特征概念规则状态::前提已变化};
             请求.新节点组.push_back(std::move(内容));
             请求.追加外部关系组.push_back({父节点, 基础组内节点引用{0}, 基础外部关系类型::父子, 0});
             const auto 发表 = 全局基础数据集.原子追加节点组(请求);
             概念集合发布状态(发表.状态);
             return 发表.新节点组.front();
         }
+        if(!计量保护.empty()&&!信息定义保护仍相同(计量保护))
+            throw 特征运算技术拒绝{特征概念规则状态::前提已变化};
         const auto 节点 = 全局基础数据集.新建节点();
         if (!有效(节点)) return {};
         std::vector<稳定编码> 已写字段;
@@ -7451,6 +7547,10 @@ std::optional<新名称挂接概念解码结构> 概念_特征类::读取名称�
             const auto 条款键 = 信息定义快照(规范条款字段);
             if (!单位 || !单位键 || !条款键) return {S::前提已变化, {}, {}};
             external = {*单位, *单位键, *条款键};
+            const auto s=读取计量依据保护(*normalized->单位,external,"温度","摄氏温标，摄氏度整数量值");
+            if(s==基础结构操作状态::资源失败)return {S::资源失败};
+            if(s==基础结构操作状态::引用不存在)return {S::前提已变化};
+            if(s!=基础结构操作状态::已完成)return {};
         }
         if (const auto* domain = std::get_if<特征概念信息引用值域>(&normalized->值域)) {
             bool proved = false, missing = false;

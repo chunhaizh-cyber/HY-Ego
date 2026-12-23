@@ -1,6 +1,8 @@
 #pragma once
 
 #include <array>
+#include <string>
+#include <string_view>
 #include <cstddef>
 #include <cstdint>
 #include <optional>
@@ -22,7 +24,7 @@ class 新_外设世界树类;
 class 新_存在类;
 class 新_特征类;
 class 新消息待发表凭据;
-class 单位节点类;
+
 class 新_模拟世界类;
 // I64标量直接保存在特征节点中，其余材料由新_特征值类保存。
 enum class 特征概念材料物理类型 : std::int64_t {
@@ -763,7 +765,11 @@ public:
         const 特征概念任务集合值域& 目标,
         const 新_特征值类& 特征值服务) const noexcept;
 
-    bool 初始化(const 新_特征值类& 特征值服务, const 单位节点类&) noexcept;
+    bool 初始化基础结构(const 新_特征值类&,概念_存在类&) noexcept;
+    bool 初始化依赖定义(新_特征值类&) noexcept;
+    稳定编码 建立或取得计量概念(新_特征值类&,const std::string&,const std::string&);
+    基础结构操作状态 读取计量依据保护(稳定编码,std::vector<基础联合节点快照>&,
+        std::string_view 对象={},std::string_view 口径={}) const;
 
     std::optional<先天特征概念集合> 获取先天特征概念() const noexcept;
     特征概念规则状态 核关系特征概念身份(const 基础联合节点快照&) const noexcept;
@@ -884,6 +890,7 @@ private:
     const 特征消息成员读取接口* 消息成员读取接口_ = nullptr;
     // 初始化时借用，不拥有；服务须覆盖本对象的初始化后使用期。
     // 仅供无材料参数的值域比较入口读取有限材料，不另建材料owner。
+    概念_存在类* 存在定义_ = nullptr;
     const 新_特征值类* 特征值读取服务_ = nullptr;
 };
 

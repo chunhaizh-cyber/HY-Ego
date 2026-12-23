@@ -47,7 +47,7 @@ class 新_场景类;
 class 新_自然语言世界树类;
 class 新_状态类;
 class 概念_特征类;
-class 单位节点类;
+
 struct 新接收认知来源键;
 struct 新语言含义采用请求;
 struct 新语言含义采用结果;
@@ -359,6 +359,7 @@ enum class 新语言知识状态 : std::uint8_t {
 struct 新语言计量单位名称结果 final {
     新语言知识状态 状态 = 新语言知识状态::输入拒绝;
     std::optional<稳定编码> 匹配节点;
+    std::vector<稳定编码> 候选;
 };
 struct 新语言显式带单位I64 final {
     std::int64_t 值;
@@ -1074,12 +1075,10 @@ struct 新接收人项填问材料 final {
 
 class 新_语言类 final {
 public:
-    新语言知识状态 登记计量单位词条(稳定编码 语言, 稳定编码 单位, 稳定编码 词条,
-        const 单位节点类&, const 新_词类&) noexcept;
-    新语言计量单位名称结果 按词条读取计量单位(稳定编码 语言, 稳定编码 词条) const noexcept;
-    新语言计量单位名称结果 读取计量单位名称关系保护(稳定编码,稳定编码,const 新_词类&,
-        std::vector<基础联合节点快照>&) const noexcept;
-    新语言计量单位名称结果 按计量单位读取词条(稳定编码 语言, 稳定编码 单位) const noexcept;
+    bool 装配计量取名(const 概念_名称关系类&,const 概念_特征类&,const 新_词类&) noexcept;
+    新语言计量单位名称结果 读取量词候选保护(稳定编码,稳定编码,std::vector<基础联合节点快照>&,
+        std::string_view 对象={}) const noexcept;
+    新语言计量单位名称结果 选取计量名称(稳定编码,稳定编码,std::string_view 对象={}) const;
     新语言分界调用结果<新语言显式带单位I64> 读取显式带单位I64(
         稳定编码 语言, std::string_view 词面, const 新_词类&) const;
     // 来源行稳定复用，更新时共同替换定义并回收旧私有子树。
@@ -1444,9 +1443,6 @@ public:
     新语言量词缺口列表结果 枚举量词缺口(
         稳定编码 语言节点, std::size_t 最大条目数) const;
     新语言量词缺口列表结果 枚举全部量词缺口(稳定编码 语言节点) const;
-    std::string 解析生成用量词(
-        稳定编码 语言节点, const std::optional<std::string>& 期望量词,
-        bool& 采用了回退) const;
 
     新语言结构对应列表结果 查询结构对应_覆盖缺口(
         const 新语言结构覆盖查询& 查询, const 新_词类& 词服务) const;
@@ -1456,6 +1452,9 @@ public:
         稳定编码 语言节点, std::size_t 最大条目数, const 新_词类& 词服务) const;
 
 private:
+    const 概念_名称关系类* 计量名称_=nullptr;
+    const 概念_特征类* 计量定义_=nullptr;
+    const 新_词类* 计量词条_=nullptr;
     struct 接收正式语言读取依赖 final {
         新_自然语言世界树类* 世界;
         const 新_存在类* 存在;

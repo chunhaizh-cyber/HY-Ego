@@ -2177,6 +2177,7 @@ public:
             const auto 核单位 = [&](稳定编码 u) {
                 std::vector<基础联合节点快照> P;
                 const auto s = 特征_.读取关系正式单位保护(u,P);
+                if(s==BS::引用不存在)throw RS::前提已变化;
                 if (s != BS::已完成) 读失败(s);
                 if (P.empty()) throw RS::范围未完成;
                 并入(std::move(P));
@@ -2184,7 +2185,7 @@ public:
             核单位(U->身份);
             std::vector<基础联合节点快照> P;
             using S = 新语言知识状态;
-            const auto d = 词_->取得语言服务().读取计量单位名称关系保护(L->身份,W->身份,*词_,P);
+            const auto d = 词_->取得语言服务().读取量词候选保护(L->身份,W->身份,P);
             switch (d.状态) {
             case S::已完成: case S::未找到: break;
             case S::尚未初始化: throw RS::依赖未就绪;
@@ -2194,10 +2195,9 @@ public:
             case S::工程未完成: throw RS::资源失败;
             default: throw RS::结构不一致;
             }
-            if (P.empty() || (d.状态 == S::已完成 && !d.匹配节点)) throw RS::范围未完成;
+            if (P.empty() || (d.状态 == S::已完成 && d.候选.empty())) throw RS::范围未完成;
             并入(std::move(P));
-            if (d.匹配节点) 核单位(*d.匹配节点);
-            return d.匹配节点 == U->身份 ? RS::成立 : RS::不成立;
+            return std::ranges::find(d.候选,U->身份)!=d.候选.end() ? RS::成立 : RS::不成立;
         }
         if (口 == 登记判断读口::二次定义输入范围 || 口 == 登记判断读口::二次定义I64结果域) {
             if (!二次定义_) throw RS::依赖未就绪;
@@ -3147,6 +3147,7 @@ public:
             if (!有效(u)) throw RS::输入不合法;
             std::vector<基础联合节点快照> 保护;
             const auto s = 特征_.读取关系正式单位保护(u,保护);
+            if(s==BS::引用不存在)throw RS::前提已变化;
             if (s != BS::已完成) 读失败(s);
             if (保护.empty()) throw RS::范围未完成;
             并入(std::move(保护));

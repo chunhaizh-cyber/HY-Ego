@@ -584,6 +584,74 @@ struct 课义 {
 
 static bool 符号定义(const 文组& l) { return l==文组{"","是书写符号，包括","，依次读作",""}; }
 
+static bool 计量释义(const 文组& l){
+    return l==文组{"","是","的计量单位，计量口径为",""};
+}
+
+// 只采用原文明确给出的定义。仅有序列、换组例子或同名词条均不授予计量资格。
+std::vector<稳定编码> 形成教学计量概念(环境& e,const 新语言分界消息读取接口& port,
+    const 新接收认知来源键& key,ID range) {
+    const auto src=取源(e.语言服务,port,key);
+    const auto loc=来源范围(e,range,src.锚).定位;
+    const auto& text=src.锚.固定UTF8原文;
+    std::vector<稳定编码> codes;
+    for(const auto& p:分隔({text,0,text.size()},"。")){
+        const auto [l,x]=提取引文(p);
+        if(!计量释义(l))continue;
+        const auto& name=x.at(0).内容;
+        const auto& target=x.at(1).内容;
+        const auto& basis=x.at(2).内容;
+        if(name.empty()||target.empty()||basis.empty())throw S::结构未定;
+        const auto id=e.特征概念服务.建立或取得计量概念(e.特征值服务,target,basis);
+        必须(有效(id),"measurement definition");
+        const auto w=e.词服务.建立或取得词条({loc.语言节点,loc.规范化合同节点,name,range});
+        必须(w.词条节点.has_value(),"measurement term");
+        const auto a=e.名称关系服务.建立或取得名称关系(id,*w.词条节点);
+        必须(a.名称关系节点.has_value(),"measurement name link");
+        std::vector<基础联合节点快照> proof;
+        const auto read=e.语言服务.读取量词候选保护(loc.语言节点,*w.词条节点,proof,target);
+        if(read.状态==新语言知识状态::工程未完成)throw S::资源失败;
+        if(read.状态==新语言知识状态::读取漂移)throw S::来源不符;
+        必须(read.状态==新语言知识状态::已完成 && !proof.empty()
+            && std::ranges::find(read.候选,id)!=read.候选.end(),"measurement name readback");
+        codes.push_back(id);
+    }
+    if(codes.empty())throw S::结构未定;
+    return codes;
+}
+
+// 已定位被计量对象。数词按所学符号的书写/读音对应解释，只取单一已明确的整数量。
+std::optional<新语言显式带单位I64> 读取教学数量短语(环境& e,const 新语言分界消息读取接口& port,
+    const 新接收认知来源键& key,ID range,std::string_view phrase,std::string_view object) {
+    if(object.empty()||!phrase.ends_with(object))return {};
+    const auto src=取源(e.语言服务,port,key);
+    const auto loc=来源范围(e,range,src.锚).定位;
+    const auto& text=src.锚.固定UTF8原文;
+    std::optional<新语言显式带单位I64> result;
+    phrase.remove_suffix(object.size());
+    for(const auto& p:分隔({text,0,text.size()},"。")){
+        const auto [l,x]=提取引文(p);
+        if(!符号定义(l))continue;
+        const auto digits=拆列(x.at(1).内容),sounds=拆列(x.at(2).内容);
+        if(digits.size()!=sounds.size())throw S::结构未定;
+        for(std::size_t i=0;i<sounds.size();++i){
+            if(!phrase.starts_with(sounds[i])||phrase.size()==sounds[i].size())continue;
+            const auto n=新_语言类::读取无单位整数答语(digits[i]);
+            if(!n)continue;
+            const auto w=e.词服务.按规范化词面查询保护(loc.语言节点,loc.规范化合同节点,文(phrase.substr(sounds[i].size())));
+            if(w.状态==新词条保护状态::未找到)continue;
+            if(!w.信息)throw S::来源读取失败;
+            std::vector<基础联合节点快照> proof;
+            const auto a=e.语言服务.读取量词候选保护(loc.语言节点,w.信息->节点,proof,object);
+            if(a.状态==新语言知识状态::未找到)continue;
+            if(a.状态!=新语言知识状态::已完成)throw S::来源读取失败;
+            if(!a.匹配节点||result)return {};
+            result=新语言显式带单位I64{*n,*a.匹配节点,w.信息->节点,std::move(proof)};
+        }
+    }
+    return result;
+}
+
 教学文本作用 识别教学文本(环境& env,const std::string& raw,const 教学概念定位* k) {
     using A=教学文本作用;
     if(k) {
@@ -595,6 +663,7 @@ static bool 符号定义(const 文组& l) { return l==文组{"","是书写符号
         if(!parts.empty()) {
             const auto [l,x]=提取引文(parts.front());
             if(符号定义(l))return A::定义;
+            if(计量释义(l))return A::计量定义;
             if(k && !x.empty() && x.front().内容==复读(env,*k).操作.名)return A::组合演示;
             教学候选内容 c;
             取演示(c,parts.front());

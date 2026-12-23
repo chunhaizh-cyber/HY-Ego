@@ -1,4 +1,5 @@
 #include "装配.普通应用.h"
+#include "线程/缓存.D455帧材料.h"
 #include "验证.先天句型.内部.h"
 #include "业务/自检.限定I64需求目标.h"
 #include "业务/初始化.表达组织知识.h"
@@ -7538,24 +7539,16 @@ std::optional<稳定编码> 读取任务外设窗口(普通应用上下文& 当�
         {
             auto& 世界 = 当前.世界事实;
             auto& 特征概念 = 世界.特征概念服务;
-            const auto 单位身份 = 世界.单位服务.获取先天单位();
-            if (!单位身份 || !当前.中文语言节点)
-                throw std::logic_error("temperature unit context unavailable");
-            const auto 中文 = *当前.中文语言节点;
-            const auto 摄氏度 = 单位身份->摄氏度;
-            const auto 单位词 = 世界.词服务.建立或取得词条(
-                {中文, 严格UTF8字节精确规范化合同节点, "摄氏度", std::nullopt});
-            if (!单位词.词条节点 || 世界.语言服务.登记计量单位词条(
-                    中文, 摄氏度, *单位词.词条节点, 世界.单位服务, 世界.词服务) != 新语言知识状态::已完成)
-                throw std::logic_error("temperature unit word publication failed");
-            const auto 单位正向 = 世界.语言服务.按词条读取计量单位(中文, *单位词.词条节点);
-            const auto 单位反向 = 世界.语言服务.按计量单位读取词条(中文, 摄氏度);
-            if (单位正向.匹配节点 != 摄氏度 || 单位反向.匹配节点 != 单位词.词条节点)
-                throw std::logic_error("temperature unit word readback differs");
-
             const auto 温度 = 世界.特征服务.建立或取得先天温度类型概念();
-            if (!温度.信息 || 温度.信息->完整域.单位 != 摄氏度)
+            if(!当前.中文语言节点||!温度.信息||!温度.信息->完整域.单位)
                 throw std::logic_error("temperature feature concept unavailable");
+            const auto 中文=*当前.中文语言节点;
+            const auto 摄氏度=*温度.信息->完整域.单位;
+            const auto 单位词=世界.词服务.建立或取得词条(
+                {中文,严格UTF8字节精确规范化合同节点,"摄氏度",std::nullopt});
+            if(!单位词.词条节点||!世界.名称关系服务.建立或取得名称关系(摄氏度,*单位词.词条节点).名称关系节点
+                ||世界.语言服务.选取计量名称(中文,摄氏度).匹配节点!=单位词.词条节点)
+                throw std::logic_error("temperature concept name unavailable");
             const auto C = 温度.信息->节点;
             温度FT = C;
             const auto 温度词 = 世界.词服务.建立或取得词条(
@@ -9129,7 +9122,10 @@ struct 原文阅读进度 final {
             记录(t.str());
             const 分课教学材料 current{k,R};
             if(!已学成(x))throw 教学核验状态::材料不足;
-            if(kind==A::定义) {
+            if(kind==A::计量定义) {
+                const auto ids=形成教学计量概念(env,port,k,R);
+                记录(L"计量定义已独读="+std::to_wstring(ids.size())+L" 其他原文保留，未推导换算方法");
+            } else if(kind==A::定义) {
                 x.定义=形成教学概念(env,port,k,R);
                 x.基层={};x.学成方法={};
                 记录(L"概念来源="+std::to_wstring(x.定义.来源.值)+L" 方法概念="+std::to_wstring(x.定义.方法.值));
@@ -10663,6 +10659,187 @@ bool 验证隔离教学句式学习() {
         && 正式含义语义等价(含义, 成文.独立回读->含义网), "generate and independently recover held-out meaning");
 }
 
+
+bool 验证教学计量概念() try {
+    using namespace 普通应用装配内部;
+    using B=基础结构操作状态;
+    using K=新语言知识状态;
+    auto check=[](bool ok,const char* why){if(!ok)throw std::runtime_error(why);};
+    const auto boot=构造普通应用上下文();
+    struct 清理 final { ~清理(){回收普通应用上下文();} } guard;
+    auto* const app=读取治理启停上下文(true);
+    if (!boot.成功()||!app||!app->中文语言节点||!boot.自我) {
+        std::fprintf(stderr,"assembly=%d world=%d app=%d language=%d self=%d\n",int(boot.状态),boot.世界树 ? int(boot.世界树->状态) : -1,int(app!=nullptr),int(app&&bool(app->中文语言节点)),int(bool(boot.自我)));
+        if(boot.自我){
+            const auto& me=*boot.自我;
+            const auto status=[](const auto& r){return r ? int(r->状态) : -1;};
+            std::fprintf(stderr,"self=%d world=%d scene=%d member=%d roots=%d service=%d demand=%d\n",int(me.状态),status(me.世界树结果),status(me.场景建立结果),status(me.自我建立结果),status(me.本能双根结果),status(me.完成服务需求建立结果),status(me.需要服务对象需求建立结果));
+        }
+        return false;
+    }
+    auto& e=app->世界事实;
+    auto& ext=app->外设世界树;
+    auto& lang=e.语言服务;
+    const auto L=*app->中文语言节点;
+    const auto self=boot.自我->自我存在.value(),real=boot.自我->自我所在场景.value();
+    原文阅读进度 progress{*app,self,real};
+    progress.paths.push_back(app->数学教材.at(L"数学教材_004_十进制数位与大小.txt"));
+    const auto m=progress.下一份().value();
+    check(m.文件交互者.值 && m.读取动作.值 && m.来源.方向==新外设消息方向::文件读取,"file origin");
+    auto source=[&](const 新外设消息信息& raw){
+        std::uint64_t n=0;
+        for(unsigned char b:raw.UTF8正文)if((b&0xc0)!=0x80)++n;
+        const 新接收认知来源键 key{raw.消息节点,0,n,{}};
+        const auto pre=lang.建立或取得前置来源({key},ext);
+        check(pre.信息&&pre.信息->固定UTF8原文==raw.UTF8正文,"source");
+        const auto r=app->自然语言世界树.建立或取得接收原文范围(lang,key,pre.信息->节点,L);
+        check(r.信息.has_value(),"source range");
+        return std::make_tuple(key,pre.信息->节点,r.信息->节点);
+    };
+    const auto [key,pre,range]=source(m);
+    auto word=[&](const std::string& name){
+        return e.词服务.按规范化词面查询保护(L,严格UTF8字节精确规范化合同节点,name);
+    };
+    auto resolve=[&](const std::string& name,std::string_view target){
+        std::vector<基础联合节点快照> proof;
+        auto w=word(name);
+        if(w.状态==新词条保护状态::未找到)return 新语言计量单位名称结果{K::未找到};
+        check(w.信息.has_value(),"word");
+        auto a=lang.读取量词候选保护(L,w.信息->节点,proof,target);
+        check((a.状态==K::已完成||a.状态==K::未找到)&&!proof.empty(),"name proof");
+        return a;
+    };
+    check(!resolve("百","数量").匹配节点,"unexpected pre-taught unit");
+    check(progress.理解(m,key,pre)&&!progress.暂停&&progress.next==1,"lesson");
+    const auto read=lang.读取材料范围原文(range,e.特征值服务);
+    check(read.信息&&read.信息->范围UTF8原文==m.UTF8正文&&read.信息->固定正文材料==m.正文材料节点,"original material");
+    std::printf("FILE source=%llu window=%llu action=%llu msg=%llu range=%llu\n",
+        m.文件交互者.值,m.窗口节点.值,m.读取动作.值,m.消息节点.值,range.值);
+    std::set<稳定编码> unique;
+    auto instantiate=[&](稳定编码 unit){
+        特征概念定义 f;
+        f.材料类型=特征概念材料物理类型::I64标量;
+        f.比较规则=特征概念比较规则::I64数值;
+        f.聚合规则=特征概念聚合规则::I64连续值归组;
+        f.值域=std::vector<特征概念I64闭区间>{{0,99}};
+        f.单位=unit;
+        const auto fc=e.特征概念服务.建立或取得特征概念(f,e.特征值服务);
+        check(有效(fc),"count definition");
+        const auto a=e.特征服务.建立特征(fc),b=e.特征服务.建立特征(fc);
+        check(有效(a)&&有效(b)&&a!=b&&e.特征服务.获取特征(a).value().实例单位==unit
+            &&e.特征服务.获取特征(b).value().实例单位==unit,"feature unit");
+        const auto full=e.特征服务.读取特征完整保护(a);
+        check(full.信息&&full.信息->特征.实例单位==unit&&std::ranges::any_of(full.信息->完整保护组,
+            [&](const auto& x){return x.结构.节点.编码==unit;}),"protected unit read");
+        std::printf(" definition=%llu F=%llu,%llu\n",fc.值,a.值,b.值);
+        return a;
+    };
+    for(const auto* name:{"个","十","百","千","万","十万","百万","千万","亿"}){
+        const auto id=resolve(name,"数量").匹配节点.value();
+        const auto w=word(name).信息.value();
+        check(unique.insert(id).second&&lang.选取计量名称(L,id,"数量").匹配节点==w.节点,"round trip");
+        std::vector<基础联合节点快照> proof;
+        check(e.特征服务.读取关系正式单位保护(id,proof)==B::已完成&&!proof.empty(),"unit");
+        const auto value=lang.读取显式带单位I64(L,std::string("3")+name,e.词服务);
+        check(value.信息 && value.信息->值==3 && value.信息->单位==id,"typed quantity");
+        std::printf("UNIT %s EC=%llu W=%llu proof=%zu",name,id.值,w.节点.值,proof.size());
+        instantiate(id);
+        std::fflush(stdout);
+    }
+    auto stale=key;
+    ++stale.原文起点;
+    bool rejected=false;
+    try{(void)形成教学计量概念(e,ext,stale,range);}
+    catch(教学核验状态 s){rejected=s==教学核验状态::来源不符||s==教学核验状态::来源读取失败;}
+    check(rejected,"stale source");
+    std::vector<基础联合节点快照> proof;
+    check(e.特征服务.读取关系正式单位保护(word("百").信息->节点,proof)!=B::已完成,"word as unit");
+    check(lang.读取量词候选保护(L,{},proof).状态!=K::已完成,"invalid read");
+    const auto unnamed=e.特征概念服务.建立或取得计量概念(e.特征值服务,"隔离材料","隔离样本的无名称计量口径");
+    check(有效(unnamed)&&lang.选取计量名称(L,unnamed).状态==K::未找到,"default classifier");
+    const auto a=resolve("个","数量").匹配节点.value(),b=resolve("十","数量").匹配节点.value();
+    check(!resolve("十","长度").匹配节点 && a!=b,"applicability");
+    const auto sid="unit-isolation",win="lesson";
+    const auto window=ext.建立或取得对话框场景(sid,win);
+    check(window.定位&&ext.明确确认本次网页交互(sid,win).状态==新外设事实状态::已完成,"window");
+    const std::string text="「杯」是「水」的计量单位，计量口径为「按一杯的容量计」。"
+        "「杯量」是「水」的计量单位，计量口径为「按一杯的容量计」。"
+        "「杯」是「奖品」的计量单位，计量口径为「按一件奖杯计」。";
+    const auto clock=UTC时钟适配器{}.读取当前UTC时间证据_v1({});
+    check(clock.成功()&&ext.更新接收(*window.定位,1,text,
+        {新状态时间语义::实例绝对UTC,clock.证据->UTC纳秒})==新外设事实状态::已完成,"definition message");
+    const auto other=ext.查找消息({sid,win,新外设消息方向::接收,1}).value();
+    const auto [k2,p2,r2]=source(other);
+    check(progress.理解(other,k2,p2),"context lesson");
+    const auto cup=resolve("杯","水").匹配节点.value();
+    const auto ambiguous=resolve("杯","");
+    check(ambiguous.候选.size()==2&&!ambiguous.匹配节点&&resolve("杯量","水").匹配节点==cup
+        &&resolve("杯","奖品").匹配节点!=cup&&!resolve("杯","长度").匹配节点,"alias/polysemy");
+    const auto ec=e.存在概念服务.读取普通存在概念定义保护(cup);
+    check(ec.信息&&!ec.信息->对应存在节点&&ec.信息->节点==cup,"container identity");
+    std::printf("SCOPE msg=%llu range=%llu ambiguous=%zu cup=%llu",other.消息节点.值,r2.值,ambiguous.候选.size(),cup.值);
+    instantiate(cup);
+    const auto numerical=ext.调用读取文件(app->方法服务,self,real,app->数学教材.at(L"数学教材_001_数字数量与加法概念.txt"),2);
+    const auto [k3,p3,r3]=source(numerical);
+    const auto named=lang.选取计量名称(L,cup,"水");
+    check(named.状态==K::已完成&&named.匹配节点.has_value(),"select classifier");
+    const auto phrase=std::string("三")+e.词服务.获取词条(*named.匹配节点).信息.value().规范化词面+"水";
+    check(phrase=="三杯水","phrase generation");
+    const auto q=读取教学数量短语(e,ext,k3,r3,phrase,"水");
+    check(q&&q->值==3&&q->单位==cup&&q->词条==word("杯").信息->节点,"classifier phrase");
+    std::printf("三杯水 number=%lld unit=%llu word=%llu object=水 source=%llu\n",q->值,q->单位.值,q->词条.值,p3.值);
+    D455图像平面材料 z{D455流类型::深度,0,D455像素格式::Z16,1,1,2,2,2,73,123456,
+        D455时间戳域::硬件时钟,{std::byte{17},std::byte{0}},{1,1,0,0,1,1},0.00025F};
+    // 只有隔离协议样本，不构造真实设备观察或现实坐标。
+    D455同步帧材料 frame{};
+    frame.设备身份={"isolated","protocol-unit-sample","test","fixture"};
+    frame.宿主接收单调时间戳=100;frame.批次号=1;frame.标定版本摘要=23;
+    frame.深度=z;
+    auto plane=[&](D455流类型 t,unsigned i,D455像素格式 fmt,unsigned bytes){
+        auto data=z;
+        data.流类型=t;data.流索引=i;data.像素格式=fmt;data.深度比例=0;
+        data.每像素字节数=data.步长=bytes;data.实际字节数=bytes;data.只读字节组.resize(bytes);
+        return data;
+    };
+    using Stream=D455流类型;
+    frame.彩色=plane(Stream::彩色,0,D455像素格式::RGB8,3);
+    frame.左红外=plane(Stream::红外,1,D455像素格式::Y8,1);
+    frame.右红外=plane(Stream::红外,2,D455像素格式::Y8,1);
+    frame.深度到彩色={Stream::深度,0,Stream::彩色,0,{1,0,0,0,1,0,0,0,1},{}};
+    frame.左红外到深度={Stream::红外,1,Stream::深度,0,{1,0,0,0,1,0,0,0,1},{}};
+    frame.右红外到深度=frame.左红外到深度;frame.右红外到深度.来源索引=2;
+    D455帧材料缓存 cache({2,128,64,1000});
+    const auto prep=cache.准备帧材料候选(std::make_shared<const D455同步帧材料>(frame),100);
+    check(prep.成功&&prep.候选.has_value(),"isolated protocol");
+    const auto publication=cache.确认发布帧材料(*prep.候选);
+    check(publication.成功,"sample publication");
+    const auto verify=[&]{
+        const auto r=cache.按编号版本读取(publication.句柄);
+        check(r.成功&&r.材料&&r.材料->设备身份.序列号==frame.设备身份.序列号
+            &&r.材料->标定版本摘要==frame.标定版本摘要
+            &&r.材料->深度.源帧编号==z.源帧编号&&r.材料->深度.设备时间戳微秒==z.设备时间戳微秒
+            &&r.材料->深度.时间戳域==z.时间戳域&&r.材料->深度.像素格式==z.像素格式
+            &&r.材料->深度.只读字节组==z.只读字节组&&r.材料->深度.深度比例==z.深度比例,"sample readback");
+    };
+    verify();
+
+    const auto xyz=e.特征概念服务.获取特征概念(e.特征概念服务.获取先天特征概念().value().三维空间坐标);
+    const auto mm=std::get<特征概念结构化I64值域>(xyz.value().值域).分量.at(0).单位.value();
+    std::vector<基础联合节点快照> metric;
+    check(e.特征概念服务.读取计量依据保护(mm,metric,"长度")==B::已完成,"coordinate contract");
+    const auto ns=e.二次特征概念服务.获取时间差纳秒概念();
+    check(ns&&*ns!=mm&&e.特征概念服务.读取计量依据保护(*ns,metric,"时间间隔","治理时刻差与窗口余量按纳秒计")==B::已完成,"time contract");
+    std::printf("CONTRACT mm=%llu ns=%llu\n",mm.值,ns->值);
+    verify();
+    frame.深度.深度比例=0;
+    const auto refusal=cache.准备帧材料候选(std::make_shared<const D455同步帧材料>(frame),100);
+    check(!refusal.成功&&refusal.拒绝原因==D455缓存拒绝原因::材料无效
+        &&frame.深度.只读字节组==z.只读字节组,"unknown scale");
+    verify();
+    std::printf("ISOLATED Z16 frame=%llu raw=17 scale=%.8f mm=%llu unknown=refused\n",z.源帧编号,z.深度比例,mm.值);
+    return true;
+} catch(const std::exception& ex){std::fprintf(stderr,"unit verification: %s\n",ex.what());return false;}
+  catch(教学核验状态 s){std::fprintf(stderr,"unit teaching: %u\n",unsigned(s));return false;}
 
 bool 验证教学归纳(bool 正式调用) {
     using namespace 普通应用装配内部;
