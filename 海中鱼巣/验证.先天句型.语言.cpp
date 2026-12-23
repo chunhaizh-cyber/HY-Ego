@@ -182,7 +182,7 @@ std::optional<bool> 验证句型语言路径(
     auto& 服务 = 当前->世界事实;
     auto& 需求 = 当前->需求服务;
     auto& 外设 = 当前->外设世界树;
-    if (单关系验收=="knowledge-intake" || 单关系验收=="knowledge-proof") {
+    if (单关系验收=="knowledge-intake" || 单关系验收=="knowledge-proof" || 单关系验收=="knowledge-follow") {
         using AS=新语言含义采用状态;
         using K=新语言知识状态;
         auto& 语言=服务.语言服务;
@@ -215,7 +215,7 @@ std::optional<bool> 验证句型语言路径(
         const auto 目录=语言.枚举全部表达模式(lang,服务.词服务,true);
         if (!核(目录.状态==K::已完成,"ordinary catalogue")) return false;
         using D=新篇章组合种类;
-        struct 例 {const char* 名;std::string 正文;std::optional<D> 关系类别{};bool 换位{};};
+        struct 例 {const char* 名;std::string 正文;std::optional<D> 关系类别{};bool 换位{};bool 复用主体{};};
         const 例 初验[]{
             {"否定陈述.并非实例类属","隔离甲员并不是人类。"},
             {"否定陈述.根本非实例类属","隔离乙员根本不是人类。"},
@@ -228,7 +228,13 @@ std::optional<bool> 验证句型语言路径(
             {"篇章因果.从而","隔离乙员是人类，从而隔离甲员是人类。",D::因果,true},
             {"篇章并列.且","隔离甲员是人类，且隔离乙员是人类。",D::并列}
         };
+        const 例 后续[]{
+            {"篇章因果.因故","因隔离乙员是人类，故隔离甲员是人类。",D::因果,true},
+            {"篇章并列.此外","隔离甲员是人类，此外，隔离乙员是人类。",D::并列},
+            {"篇章说明.跨句这就是说全文","隔离乙员是人类。这就是说，隔离乙员属于人类。",D::说明,true,true}
+        };
         std::span<const 例> 组{初验};
+        if (单关系验收=="knowledge-follow") 组=后续;
         if (单关系验收=="knowledge-proof") 组=篇章;
         const auto check=[&](const 例& row,std::uint64_t 序) -> bool {
             const auto& 正文=row.正文;
@@ -280,7 +286,8 @@ std::optional<bool> 验证句型语言路径(
                 auto 还原=结构.信息->定义;
                 还原.含义网模板.reset();
                 if (!还原.展开组合() || 还原!=结构.信息->定义) return false;
-                const auto 顺序=row.换位 ? std::vector{*乙,*甲}:std::vector{*甲,*乙};
+                const auto 甲项=row.换位 ? *乙:*甲;
+                const std::vector 顺序{甲项,row.复用主体 ? 甲项:(row.换位 ? *甲:*乙)};
                 const auto 查=[&](const 新语言含义网& 内容,std::int64_t 根号) {
                     const auto 找=[&](auto id){return std::ranges::find(内容.内容项组,id,&新含义内容项::编号);};
                     const auto 根=找(根号);
@@ -329,7 +336,9 @@ std::optional<bool> 验证句型语言路径(
         std::printf("INTAKE count=%zu\n",通过);
         return 通过==std::size(组);
     }
-    if (单关系验收=="knowledge-batch" || 单关系验收=="knowledge-domain" || 单关系验收=="knowledge-mix") {
+    if (单关系验收=="knowledge-batch" || 单关系验收=="knowledge-domain" || 单关系验收=="knowledge-mix" || 单关系验收=="knowledge-scope" || 单关系验收=="knowledge-nested") {
+        const bool 内层组=单关系验收=="knowledge-nested";
+        const bool 范围组=单关系验收=="knowledge-scope";
         const bool 组合组=单关系验收=="knowledge-mix";
         const bool 扩展=单关系验收=="knowledge-domain";
         using K=新语言知识状态;
@@ -343,7 +352,7 @@ std::optional<bool> 验证句型语言路径(
         const auto 域=*整体.专属存在概念节点,别域=*非部分.专属存在概念节点;
         using D=新篇章组合种类;
         const auto 中文=*当前->中文语言节点;
-        if (!扩展 && !组合组) {
+        if (!扩展 && !组合组 && !范围组 && !内层组) {
             const auto 语法=语言.枚举全部语法规则(中文);
             if (!核(语法.状态==K::已完成 && !语法.完整保护.empty(),"grammar catalogue")) return false;
             std::set<std::string> 待读{
@@ -433,8 +442,23 @@ std::optional<bool> 验证句型语言路径(
             {"篇章因果.补充理由所以","甲体是甲类，况且乙体是乙类，所以，丙体是甲类。","P"},
             {"篇章因果.阶段累积以至于","先甲体是甲类，再乙体是乙类，以至于丙体是甲类。","O"},
         };
+        const 用例 局部[]{
+            {"篇章共享主体归类.非非全文","甲体非甲类非乙类。","B--"},
+            {"篇章共享主体归类.不是而是全文","甲体不是甲类，而是乙类。","B-+"},
+            {"否定前件条件.要不是","要不是甲体是甲类，乙体是乙类。","N"},
+            {"篇章说明.这就是说带逗号","甲体是甲类，这就是说，甲体属于甲类。","I"}
+        };
+        const 用例 内层[]{
+            局部[std::size(局部)-1],
+            {"篇章因果.因故","因甲体是甲类，故乙体不是乙类。","D"},
+            {"篇章因果.故","甲体是甲类，故乙体不是乙类。","D"},
+            {"篇章因果.因而分句","因甲体是甲类而乙体不是乙类。","D"}
+        };
+        if (内层组) 表=内层;
+        if (范围组) 表=局部;
         if (组合组) 表=追加;
         std::set<std::string> 子项{"存在类属.系词是无终止标记","存在类属.谓词属于无终止标记","篇章并列.首先是其次是子句"};
+        if (内层组) 子项.insert("否定陈述.实例类属子句");
         if (扩展) 子项.insert("篇章说明.总之子句");
         if (组合组) {
             if (!核(当前->人类存在概念节点 && *当前->人类存在概念节点!=域 && *当前->人类存在概念节点!=别域,"third class")) return false;
@@ -525,14 +549,33 @@ std::optional<bool> 验证句型语言路径(
                 const std::vector 预期=k0=='B' ? std::vector{域,别域}:std::vector{域,别域,*当前->人类存在概念节点};
                 if (!核(g && g->种类==D::并列 && g->有序子项组.size()==预期.size(),"coordinated categories")) return false;
                 for (std::size_t i=0;i<预期.size();++i) {
-                    const auto 叶=项(g->有序子项组[i]);
+                    auto 叶=项(g->有序子项组[i]);
                     if (叶==网.内容项组.end()) return false;
+                    if (i+1<row.域序.size() && row.域序[i+1]=='-') {
+                        const auto* neg=std::get_if<新内容算子>(&叶->内容);
+                        if (!核(neg && neg->种类==新内容算子种类::否定 && neg->内容引用组.size()==1,"local negation")) return false;
+                        叶=项(neg->内容引用组.front());
+                        if (叶==网.内容项组.end()) return false;
+                    }
                     const auto* x=std::get_if<新静态含义单元>(&叶->内容);
                     const auto* a=x ? std::get_if<新绑定指称>(&x->主体):nullptr;
                     const auto* c=x ? std::get_if<新概念归属谓项>(&x->谓项):nullptr;
                     const auto* b=c ? std::get_if<新绑定指称>(&c->概念):nullptr;
                     if (!核(a && a->节点==E && b && b->节点==预期[i],"shared subject, distinct predicates")) return false;
                 }
+            } else if (k0=='D') {
+                const auto* g=std::get_if<新篇章组合>(&it->内容);
+                if (!核(g && g->种类==D::因果 && g->有序子项组.size()==2,"causal scope")) return false;
+                const auto p=项(g->有序子项组[0]),q=项(g->有序子项组[1]);
+                if (p==网.内容项组.end() || q==网.内容项组.end()) return false;
+                const auto* neg=std::get_if<新内容算子>(&q->内容);
+                if (!核(neg && neg->种类==新内容算子种类::否定 && neg->内容引用组.size()==1,"negation inside consequent")) return false;
+                const auto 叶=项(neg->内容引用组.front());
+                if (叶==网.内容项组.end()) return false;
+                const auto* 前=std::get_if<新静态含义单元>(&p->内容);
+                const auto* 后=std::get_if<新静态含义单元>(&叶->内容);
+                if (!核(前 && 后 && 前->主体==新表达指称{新绑定指称{I::存在,E}}
+                    && 后->主体==新表达指称{新绑定指称{I::存在,部}},"distinct ordered subjects")) return false;
             } else if (k0=='P' || k0=='O') {
                 const auto* g=std::get_if<新篇章组合>(&it->内容);
                 if (!核(g && g->种类==D::因果 && g->有序子项组.size()==2,"causal consequence")) return false;
@@ -556,9 +599,9 @@ std::optional<bool> 验证句型语言路径(
                     if (!核(group && group->种类==kind && group->有序子项组.size()==2,"nested discourse")) return false;
                     next=group->有序子项组.front();
                 }
-            } else if (k0=='S' || k0=='T') {
+            } else if (k0=='S' || k0=='I' || k0=='T') {
                 const auto* g=std::get_if<新篇章组合>(&it->内容);
-                if (!核(g && g->种类==(k0=='S'?D::说明:D::转折) && g->有序子项组.size()==2,"discourse")) return false;
+                if (!核(g && g->种类==(k0=='T'?D::转折:D::说明) && g->有序子项组.size()==2,"discourse")) return false;
                 if (k0=='S') {
                     const auto p=项(g->有序子项组.front());
                     const auto* child=p==网.内容项组.end()?nullptr:std::get_if<新篇章组合>(&p->内容);
