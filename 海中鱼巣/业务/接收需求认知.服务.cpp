@@ -2093,7 +2093,7 @@ std::optional<正式强类型角色取材> 读取疑问隐含角色(const 新语
                 const auto 映射 = std::ranges::find(定义.映射组,槽,&新语言槽位含义映射::槽位字母);
                 if (映射 == 定义.映射组.end()) throw std::logic_error("formal identity question slot mapping missing");
                 出现范围.emplace(映射->含义角色局部编号,新含义原文范围{
-                    原文起点+static_cast<std::int64_t>(标量数(std::string(正文.substr(0,出现.字节起点)))),
+                    原文起点+(出现.字节起点 ? static_cast<std::int64_t>(标量数(std::string(正文.substr(0,出现.字节起点)))) : 0),
                     static_cast<std::int64_t>(标量数(std::string(正文.substr(出现.字节起点,出现.字节长度))))
                 });
             }
