@@ -345,7 +345,8 @@ std::optional<bool> 验证句型语言路径(
         || 单关系验收=="knowledge-ground";
     const bool 限域组=单关系验收=="knowledge-quantified";
     const bool 动作组=单关系验收=="knowledge-event-scope" || 单关系验收=="knowledge-event-sequence"
-        || 单关系验收=="knowledge-event-purpose";
+        || 单关系验收=="knowledge-event-purpose" || 单关系验收=="knowledge-event-polarity"
+        || 单关系验收=="knowledge-event-contrast";
     const bool 复句组=动作组 || 限域组 || 单关系验收=="knowledge-concession"
         || 单关系验收=="knowledge-explanation"
         || 单关系验收=="knowledge-exception"
@@ -386,7 +387,8 @@ std::optional<bool> 验证句型语言路径(
         using D=新篇章组合种类;
         struct 例 {const char* 名;std::string 正文;std::optional<D> 关系类别{};bool 换位{};bool 复用主体{};bool 后否定{};
             bool 条件{};bool 前否定{};std::string_view 来源{};std::string_view 子句{};std::optional<新量化方式> 量化{};
-            std::string_view 动序{};bool 共享{};};
+            std::string_view 动序{};bool 共享{};
+            std::string_view 否定子句{};bool 双项限定{};};
         const 例 初验[]{
             {"否定陈述.并非实例类属","隔离甲员并不是人类。"},
             {"否定陈述.根本非实例类属","隔离乙员根本不是人类。"},
@@ -565,11 +567,29 @@ std::optional<bool> 验证句型语言路径(
                 {"篇章共享主体动作目的.以尝试全文","你已尝试对你进行同步正式服务任务投影，以完成对你的同步正式服务任务投影。",D::目的,false,false,false,false,false,"GR-A03","篇章共享主体动作目的.以尝试子句",{},"12",true},
                 {"篇章目的.好尝试全文","你已尝试对你进行同步正式服务任务投影，好你完成对你的同步正式服务任务投影。",D::目的,false,false,false,false,false,"GR-O11","篇章目的.好尝试子句",{},"12",false},
                 {"篇章目的.跨句为的是尝试全文","你已尝试对你进行同步正式服务任务投影。为的是你完成对你的同步正式服务任务投影。",D::目的,false,false,false,false,false,"GR-O11","篇章目的.跨句为的是尝试子句",{},"12",false},
+                {"篇章转折.却否定完成全文","你已尝试对你进行同步正式服务任务投影，你却没有完成对你的同步正式服务任务投影。",D::转折,false,false,true,false,false,"GR-O11","篇章转折.却否定完成子句",{},"12",false,"动作发生.却没有完成子句",false},
+                {"篇章转折.却没完成全文","你已尝试对你进行同步正式服务任务投影，你却没完成对你的同步正式服务任务投影。",D::转折,false,false,true,false,false,"GR-O11","篇章转折.却没完成子句",{},"12",false,"动作发生.却没完成子句",false},
+                {"篇章转折.而尝试未完成全文","你已尝试对你进行同步正式服务任务投影，而你没有完成对你的同步正式服务任务投影。",D::转折,false,false,true,false,false,"GR-O11","篇章转折.而尝试未完成子句",{},"12",false,"动作发生.否定完成子句",true},
+                {"篇章转折.而尝试没完成全文","你已尝试对你进行同步正式服务任务投影，而你没完成对你的同步正式服务任务投影。",D::转折,false,false,true,false,false,"GR-O11","篇章转折.而尝试没完成子句",{},"12",false,"动作发生.没完成子句",true},
+                {"篇章转折.而却否定完成全文","你已尝试对你进行同步正式服务任务投影，而你却没有完成对你的同步正式服务任务投影。",D::转折,false,false,true,false,false,"GR-O11","篇章转折.而却否定完成子句",{},"12",false,"动作发生.却没有完成子句",false},
+                {"篇章转折.固然尝试但是全文","固然你已尝试对你进行同步正式服务任务投影，但是你没有完成对你的同步正式服务任务投影。",D::转折,false,false,true,false,false,"GR-O11","篇章转折.固然尝试但是子句",{},"12",false,"动作发生.否定完成子句",true},
+                {"篇章转折.固然尝试可是全文","固然你已尝试对你进行同步正式服务任务投影，可是你没有完成对你的同步正式服务任务投影。",D::转折,false,false,true,false,false,"GR-O11","篇章转折.固然尝试可是子句",{},"12",false,"动作发生.否定完成子句",true},
+                {"篇章转折.固然尝试不过全文","固然你已尝试对你进行同步正式服务任务投影，不过你没有完成对你的同步正式服务任务投影。",D::转折,false,false,true,false,false,"GR-O11","篇章转折.固然尝试不过子句",{},"12",false,"动作发生.否定完成子句",true},
+                {"篇章转折.虽说但是全文","虽说你已尝试对你进行同步正式服务任务投影，但是你没有完成对你的同步正式服务任务投影。",D::转折,false,false,true,false,false,"","篇章转折.虽说但是子句",{},"12",false,"动作发生.否定完成子句",false},
+                {"篇章转折.虽说不过全文","虽说你已尝试对你进行同步正式服务任务投影，不过你没有完成对你的同步正式服务任务投影。",D::转折,false,false,true,false,false,"","篇章转折.虽说不过子句",{},"12",false,"动作发生.否定完成子句",false},
+                {"篇章转折.虽然但全文","虽然你已尝试对你进行同步正式服务任务投影，但你没有完成对你的同步正式服务任务投影。",D::转折,false,false,true,false,false,"","篇章转折.虽然但子句",{},"12",false,"动作发生.否定完成子句",false},
+                {"篇章转折.虽然可是全文","虽然你已尝试对你进行同步正式服务任务投影，可是你没有完成对你的同步正式服务任务投影。",D::转折,false,false,true,false,false,"","篇章转折.虽然可是子句",{},"12",false,"动作发生.否定完成子句",false},
+                {"篇章转折.但","你已尝试对你进行同步正式服务任务投影，但你没有完成对你的同步正式服务任务投影。",D::转折,false,false,true,false,false,"","篇章转折.但子句",{},"12",false,"动作发生.否定完成子句",false},
+                {"篇章转折.但是","你已尝试对你进行同步正式服务任务投影，但是你没有完成对你的同步正式服务任务投影。",D::转折,false,false,true,false,false,"","篇章转折.但是子句",{},"12",false,"动作发生.否定完成子句",false},
+                {"篇章转折.可","你已尝试对你进行同步正式服务任务投影，可你没有完成对你的同步正式服务任务投影。",D::转折,false,false,true,false,false,"","篇章转折.可子句",{},"12",false,"动作发生.否定完成子句",false},
+                {"篇章转折.跨句然而全文","你已尝试对你进行同步正式服务任务投影。然而，你没有完成对你的同步正式服务任务投影。",D::转折,false,false,true,false,false,"","篇章转折.跨句然而子句",{},"12",false,"动作发生.否定完成子句",false},
             };
             const std::span<const 例> 全组{动作材料};
             if (单关系验收=="knowledge-event-scope") 组=全组.first(4);
             if (单关系验收=="knowledge-event-sequence") 组=全组.subspan(4,13);
-            if (单关系验收=="knowledge-event-purpose") 组=全组.subspan(17);
+            if (单关系验收=="knowledge-event-purpose") 组=全组.subspan(17,6);
+            if (单关系验收=="knowledge-event-polarity") 组=全组.subspan(23,8);
+            if (单关系验收=="knowledge-event-contrast") 组=全组.subspan(31);
         }
         const auto check=[&](const 例& row,std::uint64_t 序) -> bool {
             const auto& 正文=row.正文;
@@ -638,9 +658,18 @@ std::optional<bool> 验证句型语言路径(
                         || 嵌入->定义.适用语法编号组!=模式->定义.适用语法编号组) return false;
                     std::set<std::string> 角色组;
                     std::uint64_t 依据=0;
+                    std::uint64_t 否定依据=0;
                     if (!row.来源.empty()) for (const auto& id:模式->定义.适用语法编号组) {
                         const auto r=std::ranges::find_if(规则集.信息组,[&](const auto& x){return x.定义.编号==id;});
                         if (r==规则集.信息组.end()) return false;
+                        if (!row.否定子句.empty() && r->定义.子项根算子) {
+                            const auto& 根限定=*r->定义.子项根算子;
+                            if (!r->定义.依据语法规则 || 根限定.子项角色!="Q" || 根限定.根算子!=新内容算子种类::否定
+                                || std::ranges::find(模式->可执行语法,新语言可执行语法约束{根限定})==模式->可执行语法.end()) return false;
+                            const auto 原=语言.获取语法规则(*r->定义.依据语法规则);
+                            if (!原.信息 || 原.信息->定义.编号!="GR-A04" || 原.信息->语言节点!=lang) return false;
+                            否定依据=原.信息->节点.值;
+                        }
                         const auto& 次数=r->定义.角色出现数;
                         if (row.共享 ? (!次数 || 次数->局部角色!="S") : !r->定义.子项模式) continue;
                         if (!r->定义.依据语法规则) return false;
@@ -653,8 +682,13 @@ std::optional<bool> 验证句型语言路径(
                         依据=g.信息->节点.值;
                     }
                     const std::set<std::string> 应核=row.共享 ? std::set<std::string>{"S"}
-                        : row.关系类别==D::目的 ? std::set<std::string>{"P"}:std::set<std::string>{"P","Q"};
+                        : row.关系类别==D::目的 ? std::set<std::string>{"P"}
+                        : !row.否定子句.empty() && !row.双项限定 ? std::set<std::string>{"Q"}:std::set<std::string>{"P","Q"};
                     if (!row.来源.empty() && 角色组!=应核) return false;
+                    if (!row.否定子句.empty() && !row.来源.empty()) {
+                        if (!否定依据) return false;
+                        std::printf("POLARITY child=Q source=GR-A04 rule=%llu modes=%zu\n",否定依据,角色组.size());
+                    }
                     std::printf("SCOPE source=%s grammar=%llu child=%llu conditional=%d negated=%d\n",
                         row.来源.empty() ? "-" : row.来源.data(),依据,嵌入->节点.值,row.条件,row.前否定);
                 }
@@ -701,6 +735,16 @@ std::optional<bool> 验证句型语言路径(
                     if (动作组 && (读取内联共享主体动作(内容,*根).has_value()!=row.共享 || row.动序.size()!=2)) return false;
                     for (std::size_t i=0;i<2;++i) {
                         auto 子=找(row.条件 ? cnd->内容引用组[i] : g->有序子项组[i]);
+                        if (子==内容.内容项组.end()) return false;
+                        const auto& 子句知识=子->所用知识组;
+                        if (!row.否定子句.empty()) {
+                            const std::string_view 期望=i ? row.否定子句:"动作发生.尝试子句";
+                            if (子句知识.size()!=1 || !std::ranges::any_of(目录.信息组,[&](const auto& x){
+                                return x.节点==子句知识.front() && x.定义.模式标识==期望;
+                            })) return false;
+                            std::printf("CLAUSE read=%d slot=%u mode=%llu negated=%d\n",&内容!=&网,
+                                static_cast<unsigned>(i),子句知识.front().值,i==1);
+                        }
                         if ((i==1 && row.后否定) || (i==0 && row.前否定)) {
                             if (子==内容.内容项组.end()) return false;
                             const auto* neg=std::get_if<新内容算子>(&子->内容);
@@ -716,10 +760,10 @@ std::optional<bool> 验证句型语言路径(
                             if (角色.信息->受话者!=装配.自我->自我存在 || !a.主体 || *a.主体!=人
                                 || a.动作概念!=动作C || a.对象角色组.size()!=1 || a.对象角色组.front().名称!="作用目标"
                                 || a.对象角色组.front().指称!=人 || static_cast<int>(a.方式)!=row.动序[i]-'0'
-                                || 子->所用知识组.size()!=(row.共享 ? 0u : 1u)) return false;
+                                || 子句知识.size()!=(row.共享 ? 0u : 1u)) return false;
                             std::printf("EVENT read=%d kind=%u inline=%d role=%llu action=%llu slot=%u phase=%u leaf=%llu\n",
                                 &内容!=&网,static_cast<unsigned>(g->种类),row.共享,角色.信息->受话者->值,动作C.值,
-                                static_cast<unsigned>(i),static_cast<unsigned>(a.方式),row.共享 ? 0ull:子->所用知识组.front().值);
+                                static_cast<unsigned>(i),static_cast<unsigned>(a.方式),row.共享 ? 0ull:子句知识.front().值);
                             continue;
                         }
                         const auto* x=std::get_if<新静态含义单元>(&子->内容);
