@@ -347,9 +347,11 @@ std::optional<bool> 验证句型语言路径(
     const bool 语序组=单关系验收=="knowledge-confirmation-order";
     const bool 确认组=语序组 || 单关系验收=="knowledge-confirmation";
     const bool 人项组=单关系验收=="knowledge-question-slots";
-    const bool 量问组=单关系验收=="knowledge-order-measure";
+    const bool 同源填问=单关系验收=="knowledge-typed-source";
+    const bool 量问组=同源填问 || 单关系验收=="knowledge-order-measure";
     const bool 缺序组=单关系验收=="knowledge-order-gaps";
-    const bool 问句组=量问组 || 人项组 || 确认组;
+    const bool 选问组=单关系验收=="knowledge-choice-source";
+    const bool 问句组=选问组 || 量问组 || 人项组 || 确认组;
     const bool 单谓组=单关系验收=="knowledge-host-aspect" || 单关系验收=="knowledge-host-valency";
     const bool 并举组=单关系验收=="knowledge-parallel-clauses";
     const bool 双动先后=单关系验收=="knowledge-shared-order";
@@ -365,10 +367,14 @@ std::optional<bool> 验证句型语言路径(
     const bool 动作组=前置动 || 触发动 || 转折动 || 双目标组 || 单谓组 || 单关系验收=="knowledge-event-scope" || 单关系验收=="knowledge-event-sequence"
         || 单关系验收=="knowledge-event-purpose" || 单关系验收=="knowledge-event-polarity"
         || 单关系验收=="knowledge-event-contrast";
-    const bool 先后组=参照序 || 双动先后 || 单关系验收=="knowledge-role-order";
+    const bool 续分句=单关系验收=="knowledge-clause-tail";
+    const bool 分句序=续分句 || 单关系验收=="knowledge-clause-order";
+    const bool 前复=单关系验收=="knowledge-inner-first";
+    const bool 层序=前复 || 单关系验收=="knowledge-outer-first";
+    const bool 先后组=分句序 || 参照序 || 双动先后 || 单关系验收=="knowledge-role-order";
     const bool 次序主张=单关系验收=="knowledge-order-claims";
     const bool 总括组=单关系验收=="knowledge-synthesis";
-    const bool 复句组=追加组 || 前据组 || 嵌套组 || 缺序组 || 先后组 || 次序主张 || 总括组 || 并举组 || 单关系验收=="knowledge-condition-binding" || 动作组 || 限域组 || 单关系验收=="knowledge-concession"
+    const bool 复句组=层序 || 追加组 || 前据组 || 嵌套组 || 缺序组 || 先后组 || 次序主张 || 总括组 || 并举组 || 单关系验收=="knowledge-condition-binding" || 动作组 || 限域组 || 单关系验收=="knowledge-concession"
         || 单关系验收=="knowledge-explanation"
         || 单关系验收=="knowledge-exception"
         || 单关系验收=="knowledge-premise"
@@ -381,15 +387,27 @@ std::optional<bool> 验证句型语言路径(
         const auto lang=*当前->中文语言节点;
         if (!核(当前->人类存在概念节点 && 装配.世界树->世界树根场景 && 装配.自我->自我存在,"intake identities")) return false;
         const auto 正式现实根=*装配.世界树->世界树根场景;
+        std::vector<稳定编码> 取类;
+        稳定编码 别类{};
         const auto 建名=[&](const char* 名) -> std::optional<稳定编码> {
             const auto 对象=服务.场景服务.建立成员存在(正式现实根,{{},{{ft,23}}},新状态强时间{新状态时间语义::实例绝对UTC,1});
             const auto t=服务.词服务.建立或取得词条({lang,严格UTF8字节精确规范化合同节点,名,std::nullopt});
             if (!对象.专属存在概念节点 || !t.词条节点
                 || !服务.名称关系服务.建立或取得名称关系(*对象.专属存在概念节点,*t.词条节点).名称关系节点) return {};
+            if (选问组) 取类.push_back(*对象.专属存在概念节点);
             return 对象.存在节点;
         };
         const auto 甲=建名("隔离甲员"),乙=建名("隔离乙员");
         if (!核(甲 && 乙 && 甲!=乙,"ordinary formal names")) return false;
+        if (选问组) {
+            const auto 类=服务.存在概念服务.抽象共同存在概念({取类.at(0),取类.at(1)});
+            if (!类.抽象概念节点 || *类.抽象概念节点==*当前->人类存在概念节点) return false;
+            别类=*类.抽象概念节点;
+            const auto 定义=服务.存在概念服务.读取普通存在概念定义保护(别类);
+            const auto 词=服务.词服务.建立或取得词条({lang,严格UTF8字节精确规范化合同节点,"隔离试验类",std::nullopt});
+            if (!定义.信息 || 定义.完整保护组.empty() || 定义.信息->种类!=存在概念种类::抽象
+                || !词.词条节点 || !服务.名称关系服务.建立或取得名称关系(别类,*词.词条节点).名称关系节点) return false;
+        }
         constexpr std::string_view 会话="isolated-knowledge-intake",窗口="speaker";
         const auto 窗=外设.建立或取得对话框场景(会话,窗口);
         const auto 确=外设.明确确认本次网页交互(会话,窗口);
@@ -546,13 +564,23 @@ std::optional<bool> 验证句型语言路径(
             {"类属询问.究竟谁属于","究竟谁属于人类？"},
         };
         if (人项组) 组=主项填问;
+        const 例 类属选择[]{
+            {"类属询问.到底是还是","隔离甲员到底是人类还是隔离试验类？"},
+            {"类属询问.到底是还是","隔离乙员到底是隔离试验类还是人类？",{},true},
+        };
+        if (选问组) 组=类属选择;
         const 例 定中填问[]{
             {"特征取值询问.到底是多少","隔离甲员的温度到底是多少？"},
             {"特征取值询问.究竟是多少","隔离乙员的温度究竟是多少？",{},true},
             {"特征取值询问.是什么数值","隔离甲员的温度是什么数值？"},
             {"特征取值询问.是何数值","隔离乙员的温度是何数值？",{},true},
         };
-        if (量问组) 组=定中填问;
+        const 例 异主填问[]{
+            {"特征取值询问.是什么数值","隔离乙员的温度是什么数值？",{},true},
+            {"特征取值询问.是何数值","隔离甲员的温度是何数值？"},
+        };
+        if (同源填问) 组=异主填问;
+        else if (量问组) 组=定中填问;
         if (确认组) {
             static const 例 真值组[]{
                 {"类属询问.吗","隔离甲员是人类吗？",{},false},
@@ -578,6 +606,7 @@ std::optional<bool> 验证句型语言路径(
             std::size_t 总数=0,模式数=0;
             for (const auto& m:目录.信息组) {
                 if (!std::ranges::any_of(m.可执行语法,[](const auto& v){return std::holds_alternative<新语法角色先后约束>(v);})) continue;
+                if (分句序!=(std::ranges::count(m.可执行语法,新语言可执行语法约束{新语法角色先后约束{"P","Q"}})==1)) continue;
                 if (是否双动序(m)!=双动先后 || 参照序!=(std::ranges::count(m.可执行语法,
                     新语言可执行语法约束{新语法角色先后约束{"T","A"}})==1)) continue;
                 const auto 结构=语言.获取结构概念(m.结构概念节点);
@@ -619,8 +648,10 @@ std::optional<bool> 验证句型语言路径(
             unsigned 模式数=0;
             for (const auto& m:目录.信息组) {
                 if (!std::ranges::any_of(m.可执行语法,[](const auto& v){return std::holds_alternative<新语法角色先后约束>(v);})) continue;
+                if (分句序!=(std::ranges::count(m.可执行语法,新语言可执行语法约束{新语法角色先后约束{"P","Q"}})==1)) continue;
                 if (是否双动序(m)!=双动先后 || 参照序!=(std::ranges::count(m.可执行语法,
                     新语言可执行语法约束{新语法角色先后约束{"T","A"}})==1)) continue;
+                if (续分句 && m.定义.模式标识.starts_with("篇章转折.")) continue;
                 std::printf("CHECK name=%s\n",m.定义.模式标识.c_str());
                 const auto 结构=语言.获取结构概念(m.结构概念节点);
                 const auto 读=语言.获取表达模式(m.节点,服务.词服务);
@@ -632,11 +663,48 @@ std::optional<bool> 验证句型语言路径(
                 表达槽取材 材料;
                 for (const auto& t:m.定义.组成项组) if (t.种类!=Z::固定词面) {
                     const std::string_view s=t.种类==Z::词条约束槽位 ? std::string_view{t.词面} :
-                        (双动先后 || 参照序) ? std::string_view{t.槽位字母} :
+                        (分句序 || 双动先后 || 参照序) ? std::string_view{t.槽位字母} :
                         t.槽位字母=="C" ? "材料乙" : t.槽位字母=="V" ? "材料丙":"材料甲";
                     材料.emplace(t.槽位字母,s);
                 }
-                const auto 文=按正式表达模式成文(*读.信息,材料);
+                std::map<std::string,std::string> 句;
+                if (分句序 && 有子项语法条件(*读.信息)) {
+                    // 先从正式子模式取根和真实槽位映射，并检查子模式互换后不成立。
+                    using 判定=新语法子项条件判定;
+                    std::vector<新语言含义网> 子网;
+                    子网.reserve(2);
+                    std::vector<新语法子项绑定> 绑定;
+                    for (const auto& 规则:读.信息->可执行语法) {
+                        const auto* 约=std::get_if<新语法子项模式约束>(&规则);
+                        if (!约) continue;
+                        if (子网.size()==2) return false;
+                        const auto 子=语言.获取表达模式(约->子句模式,服务.词服务);
+                        if (!子.信息 || 子.完整保护.empty() || 有子项语法条件(*子.信息)) return false;
+                        const auto 概念=语言.获取结构概念(子.信息->结构概念节点);
+                        if (!概念.信息 || 概念.完整保护.empty() || !概念.信息->定义.含义网模板) return false;
+                        const auto& 样=子网.emplace_back(*概念.信息->定义.含义网模板);
+                        if (样.顶层项组.size()!=1) return false;
+                        绑定.push_back({约->子项角色,样,样.顶层项组.front().内容引用,子.信息->节点});
+                        const 表达槽取材 槽值{{"P","甲员属于甲类"},{"Q","乙员属于乙类"},{"X","丙员"},{"C","丙类"},{"H","丁员"},{"E","工具"}};
+                        表达槽取材 映射;
+                        for (const auto& 项:子.信息->定义.组成项组)
+                            if (项.种类!=Z::固定词面) 映射.emplace(项.槽位字母,槽值.at(项.槽位字母));
+                        const auto 句文=按正式表达模式成文(*子.信息,映射);
+                        if (!句文 || !句.emplace(约->子项角色,*句文).second) return false;
+                    }
+                    if (绑定.size()!=2 || 判定正式语法子项条件(m.可执行语法,绑定)!=判定::成立) return false;
+                    std::swap(绑定.front().实际子模式,绑定.back().实际子模式);
+                    if (判定正式语法子项条件(m.可执行语法,绑定)!=判定::不成立) return false;
+                    std::swap(绑定.front().实际子模式,绑定.back().实际子模式);
+                    if (判定正式语法子项条件(m.可执行语法,绑定)!=判定::成立) return false;
+                    for (const auto& 槽:m.定义.映射组)
+                        材料.at(槽.槽位字母)=句.at(槽.含义角色局部编号);
+                    std::printf("PAIR mode=%llu one=%llu two=%llu exchanged=0\n",m.节点.值,绑定.front().实际子模式->值,绑定.back().实际子模式->值);
+                }
+                const auto 文面=[&](const 新语言表达模式信息& 项){
+                    return 分句序 ? 成文正式模式文面(项,材料):按正式表达模式成文(项,材料);
+                };
+                const auto 文=文面(*读.信息);
                 if (!核(文.has_value(),"order surface")) return false;
                 const auto 配=匹配正式表达模式(*文,*读.信息);
                 if (!核(配.状态==表达模式匹配状态::已完成 && std::ranges::any_of(配.候选组,
@@ -651,7 +719,7 @@ std::optional<bool> 验证句型语言路径(
                     if (!原.信息 || 原.信息->语言节点!=lang || 原.信息->定义.种类!=新语言语法种类::语序) return false;
                     const auto& o=*it->定义.角色先后;
                     const auto& 名=原.信息->定义.编号;
-                    if (名!=(参照序 ? "GR-O04" : 双动先后 ? "GR-O09" : id=="网.定中.对象先于特征" ? "GR-O03" : id.starts_with("网.填问.") ? "GR-O12":"GR-O01")
+                    if (名!=(分句序 ? "GR-O11" : 参照序 ? "GR-O04" : 双动先后 ? "GR-O09" : id=="网.定中.对象先于特征" ? "GR-O03" : id.starts_with("网.填问.") ? "GR-O12":"GR-O01")
                         || std::ranges::count(m.可执行语法,新语言可执行语法约束{o})!=1) return false;
                     auto 错=m;
                     auto& 项=错.定义.组成项组;
@@ -674,18 +742,19 @@ std::optional<bool> 验证句型语言路径(
                     std::string 倒;
                     for (const auto& x:项) 倒+=x.种类==Z::固定词面 ? std::string_view{x.词面}:材料.at(x.槽位字母);
                     const auto 逆=匹配正式表达模式(倒,错);
-                    if (!核(逆.状态==表达模式匹配状态::已完成 && 逆.候选组.empty() && !按正式表达模式成文(错,材料),
+                    if (!核(逆.状态==表达模式匹配状态::已完成 && 逆.候选组.empty() && !文面(错),
                         "reversed role order")) return false;
                     std::erase(错.可执行语法,新语言可执行语法约束{o});
                     std::erase(错.定义.适用语法编号组,id);
                     const auto 对照=匹配正式表达模式(倒,错);
-                    if (!核(对照.状态==表达模式匹配状态::已完成 && !对照.候选组.empty() && 按正式表达模式成文(错,材料)==倒,
+                    if (!核(对照.状态==表达模式匹配状态::已完成 && !对照.候选组.empty() && 文面(错)==倒,
                         "same counts without order")) return false;
                     ++计[名];
                     std::printf("ORDER name=%s sc=%llu mode=%llu rule=%llu base=%s owner=%llu first=%s second=%s positive=1 reversed=0 control=1\n",
                         m.定义.模式标识.c_str(),m.结构概念节点.值,m.节点.值,it->节点.值,名.c_str(),原.信息->节点.值,o.前角色.c_str(),o.后角色.c_str());
                 }
             }
+            if (分句序) return 核(模式数==(续分句 ? 8u:10u) && 计.size()==1 && 计["GR-O11"]==模式数,"ordered discourse pairs");
             if (参照序) return 核(模式数==20 && 计.size()==1 && 计["GR-O04"]==20,"reference order totals");
             if (双动先后) return 核(模式数==150 && 计.size()==1 && 计["GR-O09"]==300,"shared order totals");
             return 核(模式数==36 && 计.size()==3 && 计["GR-O01"]==20 && 计["GR-O03"]==8 && 计["GR-O12"]==14,"order totals");
@@ -863,6 +932,11 @@ std::optional<bool> 验证句型语言路径(
         if (追加组) 组=std::span{复合前据}.first(1);
         if (前据组) 组=std::span{复合前据}.subspan(1,3);
         if (嵌套组) 组=std::span{复合前据}.last(1);
+        const 例 双层[]{
+            {"篇章文本顺序.单句后虽然但全文","隔离甲员是人类，虽然隔离乙员乃人类，但隔离甲员属于人类。",D::文本顺序,false,false,false,false,false,"GR-O11","篇章文本顺序.单句后虽然但子句"},
+            {"篇章文本顺序.因为所以后单句全文","因为隔离甲员属于人类所以隔离乙员乃人类，隔离乙员是人类。",D::文本顺序,true,false,false,false,false,"GR-O11","篇章文本顺序.因为所以后单句子句"},
+        };
+        if (层序) 组=std::span{双层}.subspan(前复 ? 1:0,1);
         using 内层=新认知类属内容种类;
         struct 知态例 {
             例 原句;
@@ -1004,6 +1078,46 @@ std::optional<bool> 验证句型语言路径(
                     && 核(对照(证->含义网,1),"independent cognition scope")
                     && 核(正式含义语义等价(网,证->含义网),"same speaker cognition roundtrip");
             }
+            if (选问组) {
+                const auto sc=语言.获取结构概念(模式->结构概念节点);
+                const auto 复读=语言.获取表达模式(模式->节点,服务.词服务);
+                if (!sc.信息 || sc.完整保护.empty() || !复读.信息 || 复读.完整保护.empty()
+                    || 复读.信息->定义!=模式->定义 || 复读.信息->可执行语法!=模式->可执行语法
+                    || 复读.信息->结构概念节点!=模式->结构概念节点) return false;
+                const auto 第一=row.换位 ? 别类:*当前->人类存在概念节点;
+                const auto 第二=row.换位 ? *当前->人类存在概念节点:别类;
+                const auto 对象=row.换位 ? *乙:*甲;
+                const auto 核选择=[&](const 新语言含义网& 内容){
+                    if (内容.顶层项组.size()!=1 || 内容.顶层项组.front().表达用途!=新表达用途::疑问
+                        || 内容.内容项组.size()!=3) return false;
+                    const auto 根=std::ranges::find(内容.内容项组,内容.顶层项组.front().内容引用,&新含义内容项::编号);
+                    if (根==内容.内容项组.end() || 根->所用知识组!=std::vector{模式->节点}) return false;
+                    const auto 选=读取内联类属单选(内容,*根);
+                    if (!选) return false;
+                    for (std::size_t j=0;j<2;++j) {
+                        const auto& 项=*(*选)[j];
+                        const auto* x=std::get_if<新静态含义单元>(&项.内容);
+                        const auto* 主=x ? std::get_if<新绑定指称>(&x->主体):nullptr;
+                        const auto* c=x ? std::get_if<新概念归属谓项>(&x->谓项):nullptr;
+                        const auto* 类=c ? std::get_if<新绑定指称>(&c->概念):nullptr;
+                        if (!主 || 主->节点!=对象 || !类 || 类->节点!=(j ? 第二:第一) || 项.原文范围组.size()!=2) return false;
+                    }
+                    const auto& a=选->front()->原文范围组;
+                    const auto& b=选->back()->原文范围组;
+                    return a.front()==b.front() && a.front().起始<a.back().起始 && a.back().起始<b.back().起始;
+                };
+                if (!核(核选择(网),"same subject and two ordered options")) return false;
+                std::optional<新理解预览独立读回证据> 证;
+                const auto 文=当前->接收认知.从正式接收信息成文(源,
+                    {M->消息节点,*角色.信息->说话者,*角色.信息->受话者,正式现实根},{},&证);
+                std::printf("ALTERNATIVES M=%llu U=%llu S=%llu sc=%llu mode=%llu X=%llu A=%llu B=%llu text=%s\n",
+                    M->消息节点.值,观察->U->值,观察->S->值,模式->结构概念节点.值,模式->节点.值,对象.值,第一.值,第二.值,
+                    文.信息 ? 文.信息->c_str():"-");
+                return 核(文.状态==新语言分界工程状态::已完成 && 文.信息 && *文.信息==正文 && 证 && 证->来源==源
+                    && 证->原含义==*观察->U && 证->原说话者==*角色.信息->说话者 && 证->原受话者==*角色.信息->受话者
+                    && 证->原全文模式==模式->节点 && 证->理解模式==模式->节点 && 证->原正文材料==M->正文材料节点
+                    && 核选择(证->含义网) && 正式含义语义等价(网,证->含义网),"choice scope and order roundtrip");
+            }
             if (量问组) {
                 if (网.内容项组.size()!=2) return false;
                 const auto& 根=网.内容项组.front().编号==网.顶层项组.front().内容引用 ? 网.内容项组.front():网.内容项组.back();
@@ -1043,13 +1157,19 @@ std::optional<bool> 验证句型语言路径(
                 std::printf("MEASURE sc=%llu mode=%llu U=%llu S=%llu R=%llu E=%llu C=%llu unit=%llu Q=%lld Vpos=%lld reply=%llu pattern=%llu text=%s\n",
                     模式->结构概念节点.值,模式->节点.值,观察->U->值,观察->S->值,r->定义.值,a->对象->节点.值,ft.值,单位.值,
                     根.编号,叶->原文范围组.back().起始,答->节点.值,答->所用回答句式->值,答->候选话语原文.c_str());
+                std::optional<新理解预览独立读回证据> 证;
                 const auto 还原=当前->接收认知.从正式接收信息成文(源,
-                    {M->消息节点,*角色.信息->说话者,*角色.信息->受话者,正式现实根},{},nullptr);
+                    {M->消息节点,*角色.信息->说话者,*角色.信息->受话者,正式现实根},{},&证);
                 std::printf("QUESTION mode=%llu status=%u text=%s\n",模式->节点.值,static_cast<unsigned>(还原.状态),
                     还原.信息 ? 还原.信息->c_str():"-");
                 std::string 预期正文 = row.换位 ? "隔离乙员" : "隔离甲员";
                 if (!核(还原.状态==新语言分界工程状态::已完成 && 还原.信息
-                    && *还原.信息==预期正文+"的温度是多少？","same typed question in neutral form")) return false;
+                    && *还原.信息==正文 && 证 && 证->来源==源 && 证->原含义==*观察->U
+                    && 证->原正文材料==M->正文材料节点 && 证->原说话者==*角色.信息->说话者
+                    && 证->原受话者==*角色.信息->受话者 && 证->原全文模式==模式->节点
+                    && 证->理解模式==模式->节点 && 正式含义语义等价(网,证->含义网),"same typed question and source mode")) return false;
+                std::printf("TYPED original=%llu restored=%llu speaker=%llu listener=%llu same=1\n",
+                    证->原全文模式.值,证->理解模式.值,证->原说话者.值,证->原受话者.值);
                 // 成文带单位整数使用数值、一个 ASCII 空格和正式单位词面。
                 预期正文 += "的温度是23 摄氏度。";
                 return 核(答->候选话语原文 == 预期正文, "formal answer text");
@@ -1320,6 +1440,34 @@ std::optional<bool> 验证句型语言路径(
                         if (!std::ranges::any_of(目录.信息组,[&](const auto& x) {
                             return x.定义.模式标识==期望模式 && std::ranges::find(根->所用知识组,x.节点)!=根->所用知识组.end();
                         })) return false;
+                    }
+                    if (层序) {
+                        const auto 复=找(g->有序子项组[前复 ? 0:1]);
+                        if (复==内容.内容项组.end() || g->有序子项组[0]==g->有序子项组[1]) return false;
+                        const auto* 内=std::get_if<新篇章组合>(&复->内容);
+                        if (!内 || 内->种类!=(前复 ? D::因果:D::转折) || 内->有序子项组.size()!=2) return false;
+                        const auto 模式核=[&](const auto& 项,std::string_view 名) {
+                            return 项.所用知识组.size()==1 && std::ranges::any_of(目录.信息组,[&](const auto& m){
+                                return m.节点==项.所用知识组.front() && m.定义.模式标识==名;
+                            });
+                        };
+                        if (!模式核(*复,前复 ? "篇章因果.因为所以无内逗号子句":"篇章转折.虽然但子句")) return false;
+                        const auto 外=g->有序子项组[前复 ? 1:0];
+                        if (内->有序子项组[0]==内->有序子项组[1] || std::ranges::find(内->有序子项组,外)!=内->有序子项组.end()) return false;
+                        for (int j=0;j<3;++j) {
+                            const auto 叶=找(j==0 ? 外:内->有序子项组[j-1]);
+                            const auto 名=j==0 ? "存在类属.系词是无终止标记" : (前复 ? j==2:j==1) ?
+                                "存在类属.系词乃无终止标记":"存在类属.谓词属于无终止标记";
+                            if (叶==内容.内容项组.end() || !模式核(*叶,名)) return false;
+                            const auto* x=std::get_if<新静态含义单元>(&叶->内容);
+                            const auto* a=x ? std::get_if<新绑定指称>(&x->主体):nullptr;
+                            const auto* c=x ? std::get_if<新概念归属谓项>(&x->谓项):nullptr;
+                            const auto* b=c ? std::get_if<新绑定指称>(&c->概念):nullptr;
+                            if (!a || a->节点!=顺序[j==1 ? 1:0] || !b || b->节点!=*当前->人类存在概念节点) return false;
+                            std::printf("LAYER read=%d first=%d inner=%llu slot=%d mode=%llu E=%llu C=%llu name=%s\n",
+                                &内容!=&网,前复,复->所用知识组.front().值,j,叶->所用知识组.front().值,a->节点.值,b->节点.值,名);
+                        }
+                        return true;
                     }
                     if (嵌套组) {
                         const auto 前=找(cnd->内容引用组[0]),后=找(cnd->内容引用组[1]);
