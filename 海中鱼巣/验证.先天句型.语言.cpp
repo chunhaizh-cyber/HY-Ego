@@ -431,7 +431,8 @@ std::optional<bool> 验证句型语言路径(
         || 单关系验收=="knowledge-counter" || 单关系验收=="knowledge-sufficiency" || 单关系验收=="knowledge-protasis";
     const bool 知态组别=单关系验收=="knowledge-cognition-scope";
     const bool 来源组=单关系验收=="knowledge-source-base" || 单关系验收=="knowledge-source-know" || 单关系验收=="knowledge-source-understand";
-    if (来源组 || 知态组别 || 问句组 || 复句组 || 篇章组 || 改述组 || 单关系验收=="knowledge-intake" || 单关系验收=="knowledge-proof" || 单关系验收=="knowledge-follow" || 单关系验收=="knowledge-cause") {
+    const bool 量述组=单关系验收=="knowledge-quantity-statement";
+    if (量述组 || 来源组 || 知态组别 || 问句组 || 复句组 || 篇章组 || 改述组 || 单关系验收=="knowledge-intake" || 单关系验收=="knowledge-proof" || 单关系验收=="knowledge-follow" || 单关系验收=="knowledge-cause") {
         using AS=新语言含义采用状态;
         using K=新语言知识状态;
         auto& 语言=服务.语言服务;
@@ -1149,6 +1150,10 @@ std::optional<bool> 验证句型语言路径(
             组=认知各句;
         }
         const char* 核验阶段="材料准备";
+        const 例 量值陈述[]{
+            {"特征取值.的数量谓语","隔离甲员的温度，27摄氏度。"},
+            {"特征取值.之数量谓语","隔离乙员之温度，18 摄氏度。",{},true}};
+        if (量述组) 组=量值陈述;
         const auto check=[&](const 例& row,std::uint64_t 序) -> bool {
             核验阶段="外设接收";
             auto 正文=row.正文;
@@ -1454,6 +1459,37 @@ std::optional<bool> 验证句型语言路径(
                     && 证->原含义==*观察->U && 证->原说话者==*角色.信息->说话者 && 证->原受话者==*角色.信息->受话者
                     && 证->原全文模式==模式->节点 && 证->理解模式==模式->节点 && 证->原正文材料==M->正文材料节点
                     && 核配对(证->含义网,true) && 正式含义语义等价(网,证->含义网),"choice scope and order roundtrip");
+            }
+            if (量述组) {
+                核验阶段="数量谓语来源和角色";
+                const auto 结构=语言.获取结构概念(模式->结构概念节点);
+                const auto 读=语言.获取表达模式(模式->节点,服务.词服务);
+                if (!读.信息 || !结构.信息 || 读.完整保护.empty() || 结构.完整保护.empty()
+                    || 读.信息->定义!=模式->定义 || !结构.信息->定义.含义网模板
+                    || 网.内容项组.size()!=1 || 网.内容项组.front().所用知识组!=std::vector{模式->节点}) return false;
+                const auto& 次序=读.信息->可执行语法;
+                if (std::ranges::count(次序,新语言可执行语法约束{新语法角色先后约束{"E","C"}})!=1
+                    || std::ranges::count(次序,新语言可执行语法约束{新语法角色先后约束{"C","V"}})!=1) return false;
+                const auto& 项=网.内容项组.front();
+                const auto* r=std::get_if<新关系含义单元>(&项.内容);
+                if (!r || !有效(r->定义) || 项.原文范围组.size()!=3) return false;
+                const auto a=读取特征取值外参(*r);
+                const auto* v=a ? std::get_if<新类型化表达值>(&a->值->取值):nullptr;
+                const auto* n=v ? std::get_if<std::int64_t>(&v->准确值):nullptr;
+                if (!n || *n!=(row.换位 ? 18:27) || 有效(a->值->待求单位) || v->单位!=单位 || v->类型!=ft
+                    || a->对象->节点!=(row.换位 ? *乙:*甲) || a->类型->节点!=ft) return false;
+                const auto& 位=项.原文范围组;
+                std::printf("BOUND positions=%lld+%lld,%lld+%lld,%lld+%lld expected=%s\n",
+                    位[0].起始,位[0].长度,位[1].起始,位[1].长度,位[2].起始,位[2].长度,row.正文.c_str());
+                if (位[0].起始!=0 || 位[0].长度!=4 || 位[1].起始!=5 || 位[1].长度!=2
+                    || 位[2].起始!=8 || 位[2].长度!=(row.换位 ? 6:5)) return false;
+                核验阶段="实际数量主张成文与独解";
+                const auto 文=当前->接收认知.从正式接收信息成文(源,
+                    {M->消息节点,*角色.信息->说话者,*角色.信息->受话者,正式现实根},{});
+                std::printf("QUANTITY name=%s sc=%llu mode=%llu M=%llu U=%llu S=%llu R=%llu E=%llu C=%llu unit=%llu n=%lld status=%u text=%s\n",
+                    row.名,模式->结构概念节点.值,模式->节点.值,M->消息节点.值,观察->U->值,观察->S->值,r->定义.值,
+                    a->对象->节点.值,ft.值,单位.值,*n,static_cast<unsigned>(文.状态),文.信息 ? 文.信息->c_str():"-");
+                return 文.状态==新语言分界工程状态::已完成 && 文.信息 && !文.信息->empty();
             }
             if (量问组) {
                 if (网.内容项组.size()!=2) return false;
