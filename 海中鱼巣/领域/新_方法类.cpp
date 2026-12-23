@@ -167,10 +167,13 @@ void 确保直接调用结构() {
     核验直接调用结构();
 }
 
+// 与方法组织共用所有者，待学习信息和可调用方法使用不同的成员关系。
+稳定编码 待学类型{},待学成员{},待学自我{},待学原消息{},待学含义{},待学操作{},待学主体{},待学目标{},待学起点{},待学终点{};
 void 确保缺失方法列表() {
     std::vector<稳定编码*> 键{&缺失方法列表类型, &缺失方法成员字段,
         &缺失方法值域字段, &缺失方法比较字段, &缺失方法方向字段,
-        &缺失方法需求字段, &缺失方法任务字段};
+        &缺失方法需求字段, &缺失方法任务字段,
+        &待学类型,&待学成员,&待学自我,&待学原消息,&待学含义,&待学操作,&待学主体,&待学目标,&待学起点,&待学终点};
     if (!有效(缺失方法列表节点)) {
         if (std::any_of(键.begin(), 键.end(), [](auto p) { return 有效(*p); }))
             throw std::runtime_error("partial missing-method schema");
@@ -4881,6 +4884,67 @@ std::optional<新缺失方法信息> 新_方法类::读取缺失方法(稳定编
     } catch (...) {
         工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"读取缺失方法", L"方法头读回失败，不得作为合法不存在返回。");
     }
+}
+
+std::vector<新待学习方法索引项> 新_方法类::读取语言方法出处(稳定编码 self) const {
+    std::lock_guard lock(新方法互斥);
+    if(!有效(self)||!结构仍存在()||!有效(待学成员)) throw std::logic_error("method owner unavailable");
+    const auto ids=读取多节点字段(新方法组织根节点,待学成员,特征概念服务_);
+    if(!ids) throw std::logic_error("invalid method description members");
+    std::vector<新待学习方法索引项> rows;
+    std::set<稳定编码> seen;
+    for(auto id:*ids) {
+        auto ref=[&](稳定编码 k){
+            auto v=读取唯一节点字段(id,k);
+            if(!v||!有效(*v)) throw std::logic_error("invalid method description reference");
+            return *v;
+        };
+        const auto begin=读取唯一I64字段(id,待学起点),end=读取唯一I64字段(id,待学终点);
+        if(!节点类型为(id,待学类型)||!begin||!end||*begin<0||*end<=*begin)
+            throw std::logic_error("invalid method description source");
+        新语言方法出处 row{ref(待学自我),ref(待学原消息),ref(待学含义),ref(待学操作),
+            ref(待学主体),ref(待学目标),*begin,*end};
+        if(!seen.insert(row.含义).second) throw std::logic_error("duplicate method description");
+        if(row.自我==self) rows.push_back({id,row});
+    }
+    return rows;
+}
+
+新待学习方法索引项 新_方法类::采用语言方法出处(const 新语言方法出处& src,
+    std::vector<基础联合节点快照> proof) {
+    std::lock_guard lock(新方法互斥);
+    if(proof.empty()||src.起点<0||src.终点<=src.起点) throw std::logic_error("unprotected method description");
+    const auto root=全局基础数据集.查询节点组完整结构({新方法组织根节点});
+    if(root.状态==基础结构操作状态::资源失败)throw std::bad_alloc{};
+    if(root.状态!=基础结构操作状态::已完成||root.节点组.size()!=1||!root.节点组.front().快照)
+        throw std::runtime_error("method root snapshot unavailable");
+    proof.push_back(*root.节点组.front().快照);
+    using S=基础节点组追加状态;
+    const auto check=[](S status){
+        if(status==S::资源失败) throw std::bad_alloc{};
+        if(status==S::预期不符||status==S::节点不存在||status==S::引用不存在) throw S::预期不符;
+        if(status!=S::已完成) throw std::logic_error("invalid protected method publication");
+    };
+    for(auto& row:读取语言方法出处(src.自我)) {
+        if(row.出处.含义!=src.含义) continue;
+        if(row.出处!=src) throw std::logic_error("method source conflict");
+        check(全局基础数据集.核验联合节点预期(proof));
+        return row;
+    }
+    基础节点组追加请求 batch;
+    基础组内新节点 n;
+    n.字段组={{节点类型字段,待学类型},{待学自我,src.自我},{待学原消息,src.原消息},
+        {待学含义,src.含义},{待学操作,src.所求操作},{待学主体,src.主体},{待学目标,src.作用目标},
+        {待学起点,基础值{src.起点}},{待学终点,基础值{src.终点}}};
+    batch.新节点组.push_back(std::move(n));
+    batch.追加字段组.push_back({新方法组织根节点,待学成员,基础组内节点引用{0}});
+    batch.预期联合节点组=std::move(proof);
+    const auto pub=全局基础数据集.原子追加节点组(batch);
+    check(pub.状态);
+    if(pub.新节点组.size()!=1)throw std::logic_error("method description publication size mismatch");
+    for(const auto& row:读取语言方法出处(src.自我))
+        if(row.节点==pub.新节点组.front()&&row.出处==src) return row;
+    throw std::logic_error("method description not independently readable");
 }
 
 新缺失方法登记结果 新_方法类::登记缺失方法(const 新缺失方法登记请求& 请求) noexcept {

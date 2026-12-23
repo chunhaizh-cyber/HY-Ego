@@ -1,4 +1,5 @@
 #include "方法问题学习.服务.h"
+#include "../领域/语言含义图.数据.h"
 #include "新_世界树类.h"
 #include "因果.反向查询服务.h"
 #include "../领域/概念_动态类.h"
@@ -324,6 +325,166 @@ std::optional<稳定编码> 方法问题学习服务::读取整体学习范围(c
     };
     if (!missing(*need.特征类型概念节点) || !missing(g.目标特征类型概念节点)) return {};
     return subject.范围概念节点;
+}
+
+namespace {
+struct 语言方案候选 {
+    新语言方法出处 出处;
+    待验证方法描述 描述;
+    std::vector<基础联合节点快照> 保护;
+};
+
+// 只投影已采用的直接陈述。一般目的、条件、叙事和动作事实不产生方法知识。
+std::optional<语言方案候选> 投影语言方法(新_世界树类& world,稳定编码 self,
+    const 新接收认知来源键& key,稳定编码 U) {
+    auto f=world.获取事实服务引用();
+    auto read=f.语言服务.读取正式接收统一含义(key);
+    using S=新语言含义采用状态;
+    if(read.状态==S::资源失败) throw std::bad_alloc{};
+    if(read.状态==S::前提已变化)throw 基础节点组追加状态::预期不符;
+    if(read.状态!=S::已采用||!read.信息) return {};
+    const auto& in=*read.信息;
+    const auto& net=in.网;
+    if(in.节点!=U||in.来源!=key||in.受话者!=self||!有效(self)||!有效(in.说话者)
+        ||in.说话者==self||!有效(in.原文材料)||!net.所属语言场景||net.顶层项组.size()!=1
+        ||net.顶层项组.front().表达用途!=新表达用途::陈述) return {};
+    auto item=[&](std::int64_t id)->const 新含义内容项&{
+        const auto it=std::ranges::find(net.内容项组,id,&新含义内容项::编号);
+        if(it==net.内容项组.end())throw std::logic_error("invalid method clause reference");
+        return *it;
+    };
+    const auto& root=item(net.顶层项组.front().内容引用);
+    const auto* purpose=std::get_if<新篇章组合>(&root.内容);
+    if(!purpose||purpose->种类!=新篇章组合种类::目的||purpose->有序子项组.size()!=2
+        ||root.所用知识组.size()!=1) return {};
+    const auto check=[](新语言知识状态 s){
+        using K=新语言知识状态;
+        if(s==K::工程未完成||s==K::额度不足)throw std::bad_alloc{};
+        if(s==K::读取漂移||s==K::未找到||s==K::引用不可读)throw 基础节点组追加状态::预期不符;
+        if(s!=K::已完成)throw std::logic_error("invalid language method knowledge");
+    };
+    const auto mode=f.语言服务.获取表达模式(root.所用知识组.front(),f.词服务);
+    check(mode.状态);
+    if(!mode.信息||mode.信息->语言节点!=in.语言)throw std::runtime_error("missing claim mode");
+    const auto def=f.语言服务.获取结构概念(mode.信息->结构概念节点);
+    check(def.状态);
+    if(!def.信息) throw std::runtime_error("missing claim structure");
+    if(def.信息->定义.种类!=新语言结构信息种类::方法) return {};
+    if(read.完整保护.empty()||mode.完整保护.empty()||def.完整保护.empty())
+        throw std::logic_error("unsupported unprotected method statement");
+    语言方案候选 out;
+    out.保护=std::move(read.完整保护);
+    for(const auto* list:{&mode.完整保护,&def.完整保护})for(const auto& proof:*list){
+        const auto pos=std::ranges::find_if(out.保护,[&](const auto& v){return v.结构.节点.编码==proof.结构.节点.编码;});
+        if(pos==out.保护.end())out.保护.push_back(proof);
+        else if(pos->结构.节点!=proof.结构.节点||pos->结构.字段组!=proof.结构.字段组
+            ||pos->入向字段组!=proof.入向字段组||pos->入向外部关系组!=proof.入向外部关系组
+            ||pos->出向外部关系组!=proof.出向外部关系组) throw 基础节点组追加状态::预期不符;
+    }
+    auto& plan=out.描述;
+    plan.原消息=key.接收消息节点;plan.含义=U;plan.说明者=in.说话者;
+    auto action=[](const 新含义内容项& i)->std::optional<方法描述动作>{
+        const auto* event=std::get_if<新事件含义单元>(&i.内容);
+        if(!event||!event->动作发生||event->状态变化||event->关联主张)return {};
+        const auto& a=*event->动作发生;
+        if(!a.主体||!有效(a.动作概念)||a.对象角色组.size()!=1||a.对象角色组.front().名称!="作用目标"
+            ||(a.方式!=新动作表达方式::完成&&a.方式!=新动作表达方式::尝试))return {};
+        const auto* s=std::get_if<新绑定指称>(&*a.主体);
+        const auto* t=std::get_if<新绑定指称>(&a.对象角色组.front().指称);
+        if(!s||!t||s->类别!=新指称类别::存在||t->类别!=新指称类别::存在||!有效(s->节点)||!有效(t->节点))return {};
+        return 方法描述动作{i.编号,a.动作概念,s->节点,t->节点,a.方式};
+    };
+    const auto goal=action(item(purpose->有序子项组.back()));
+    if(!goal||goal->方式!=新动作表达方式::完成)return {};
+    plan.预期=*goal;
+    const auto* body=&item(purpose->有序子项组.front());
+    if(是双分支条件算子(*body)) {
+        const auto& refs=std::get<新内容算子>(body->内容).内容引用组;
+        plan.适用前件=item(refs.front()).编号;
+        body=&item(refs.back());
+    }
+    std::vector<std::int64_t> todo{body->编号};
+    std::set<std::int64_t> visited;
+    while(!todo.empty()){
+        const auto id=todo.back();todo.pop_back();
+        if(!visited.insert(id).second)return {};
+        const auto& part=item(id);
+        if(const auto* seq=std::get_if<新篇章组合>(&part.内容)){
+            if(seq->种类!=新篇章组合种类::时间顺序||seq->有序子项组.size()<2)return {};
+            todo.insert(todo.end(),seq->有序子项组.rbegin(),seq->有序子项组.rend());
+            continue;
+        }
+        auto step=action(part);
+        if(!step||step->主体!=goal->主体)return {};
+        plan.步骤.push_back(*step);
+    }
+    if(plan.步骤.empty()||key.原文终点>INT64_MAX)return {};
+    out.出处={self,key.接收消息节点,U,goal->操作,goal->主体,goal->目标,
+        static_cast<std::int64_t>(key.原文起点),static_cast<std::int64_t>(key.原文终点)};
+    return out;
+}
+}
+
+std::optional<待验证方法描述> 方法问题学习服务::读取语言方法(新_世界树类& world,稳定编码 self,稳定编码 id) const try {
+    for(const auto& row:方法_.读取语言方法出处(self)){
+        if(row.节点!=id)continue;
+        const auto& src=row.出处;
+        auto r=投影语言方法(world,self,{src.原消息,static_cast<std::uint64_t>(src.起点),
+            static_cast<std::uint64_t>(src.终点),{}},src.含义);
+        if(!r||r->出处!=src)return {};
+        r->描述.节点=id;
+        return r->描述;
+    }
+    return {};
+} catch(基础节点组追加状态 s) {
+    if(s!=基础节点组追加状态::预期不符)throw std::logic_error("invalid language method source status");
+    (void)记录运行日志(L"方法学习",L"独立读回前提变化",L"暂不采用原说明");
+    return {};
+}
+
+std::vector<待验证方法描述> 方法问题学习服务::读取同方案说明(
+    新_世界树类& world,稳定编码 self,稳定编码 id) const try {
+    const auto base=读取语言方法(world,self,id);
+    if(!base)return {};
+    const auto 同动作=[](const 方法描述动作& a,const 方法描述动作& b){
+        return a.操作==b.操作 && a.主体==b.主体 && a.目标==b.目标 && a.方式==b.方式;
+    };
+    std::vector<待验证方法描述> result{*base};
+    for(const auto& row:方法_.读取语言方法出处(self)){
+        const auto& src=row.出处;
+        if(row.节点==id||src.所求操作!=base->预期.操作||src.主体!=base->预期.主体
+            ||src.作用目标!=base->预期.目标) continue;
+        auto other=投影语言方法(world,self,{src.原消息,static_cast<std::uint64_t>(src.起点),
+            static_cast<std::uint64_t>(src.终点),{}},src.含义);
+        if(!other||other->出处!=src||other->描述.说明者!=base->说明者
+            ||!std::ranges::equal(base->步骤,other->描述.步骤,同动作))continue;
+        other->描述.节点=row.节点;
+        result.push_back(std::move(other->描述));
+    }
+    return result;
+} catch(基础节点组追加状态 s) {
+    if(s!=基础节点组追加状态::预期不符)throw std::logic_error("invalid related method source status");
+    (void)记录运行日志(L"方法学习",L"补充说明前提变化",L"不交付不完整的同方案说明组");
+    return {};
+}
+
+std::optional<待验证方法描述> 方法问题学习服务::学习语言方法(新_世界树类& world,稳定编码 self,
+    const 新接收认知来源键& key,稳定编码 U) {
+    // 只重读一次。重入仍按同一 U 查重，已发表项目绝不换源或重复追加。
+    for(int attempt=0;attempt<2;++attempt) try {
+        auto source=投影语言方法(world,self,key,U);
+        if(!source)return {};
+        const auto row=方法_.采用语言方法出处(source->出处,std::move(source->保护));
+        source->描述.节点=row.节点;
+        auto actual=读取语言方法(world,self,row.节点);
+        if(!actual)throw 基础节点组追加状态::预期不符;
+        if(*actual!=source->描述)throw std::logic_error("method description readback inconsistent");
+        return actual;
+    } catch(基础节点组追加状态 s) {
+        if(s!=基础节点组追加状态::预期不符)throw;
+    }
+    (void)记录运行日志(L"方法学习",L"来源前提变化",L"保留原语言材料，未确认采用 U="+std::to_wstring(U.值));
+    return {};
 }
 
 新学习激活读取状态 方法问题学习服务::反推组合(const 新学习查找回执& work,新_世界树类& world,

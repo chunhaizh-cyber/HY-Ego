@@ -39,6 +39,7 @@
 
 namespace 海中鱼巣 {
 
+bool 验证语言方法取得();
 bool 验证隔离帧计量依据();
 bool 验证分界前提学习(bool 实际调用,bool 后步=false,bool 核执行=false,bool 组合=false,bool 唤醒=false,bool 运行组合=false);
 bool 验证相邻步骤映射();
@@ -2455,6 +2456,7 @@ bool 运行当前内存结构工程验证(std::string_view 用例) noexcept {
             : 用例 == "owned-fields" ? 验证节点组自有结构()
             : 用例 == "language-registration" ? 验证语言登记依赖()
             : 用例 == "reference" ? 验证内存指代引用()
+            : 用例 == "active-language-method" ? 验证语言方法取得()
             : 用例 == "isolated-frame-unit" ? 验证隔离帧计量依据()
             : 用例 == "active-pair-execute" ? 验证分界前提学习(true,true,true,true,true,true)
             : 用例 == "active-pair-wake" ? 验证分界前提学习(true,true,true,true,true)

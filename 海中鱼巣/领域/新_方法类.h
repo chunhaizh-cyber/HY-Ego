@@ -98,6 +98,16 @@ struct 新方法目录读取结果 final {
     std::vector<新方法目录项> 项组;
 };
 
+// 5350 §2.2。语义来自正式接收网的引用，不含执行分支、Vm 或调用资格。
+struct 新语言方法出处 final {
+    稳定编码 自我, 原消息, 含义, 所求操作, 主体, 作用目标;
+    std::int64_t 起点{}, 终点{};
+    friend bool operator==(const 新语言方法出处&,const 新语言方法出处&)=default;
+};
+struct 新待学习方法索引项 final {
+    稳定编码 节点;
+    新语言方法出处 出处;
+};
 class 新_方法类 final : public 新方法治理对象读取接口 {
 public:
     新_方法类(
@@ -119,6 +129,11 @@ public:
     std::optional<方法统计特征类型> 初始化并读取方法统计特征类型() noexcept;
     // 独立缺失列表：不建M/Vm/条件结果，不进方法根，不注册或调用函数。
     // 同一来源和规范化定义重复时复用。数据集生命周期内保留，不自动晋升/删除。
+    std::vector<新待学习方法索引项> 读取语言方法出处(稳定编码 自我) const;
+private:
+    friend class 方法问题学习服务;
+    新待学习方法索引项 采用语言方法出处(const 新语言方法出处&,std::vector<基础联合节点快照>);
+public:
     新缺失方法登记结果 登记缺失方法(const 新缺失方法登记请求&) noexcept;
     // nullopt仅表示该身份不在列表；工程读取错误终止，不伪装成空列表。
     std::optional<新缺失方法信息> 读取缺失方法(稳定编码 方法头节点) const noexcept;

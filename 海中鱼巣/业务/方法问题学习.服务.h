@@ -48,10 +48,29 @@ struct 新尝试补全概念服务 final {
 新尝试补全导出结果 形成尝试补全候选(const 新方法问题反馈材料& 材料,
     const 新方法信息& 当前方法, const 新_方法类& 方法读取, const 新尝试补全概念服务& 概念);
 
-// 尝试执行的空结果配对按 TRIAL-LEARNING-DIRECT 由执行材料直接形成候选、由方法owner发布。
+struct 新接收认知来源键;
+enum class 新动作表达方式 : std::uint8_t;
+struct 方法描述动作 final {
+    std::int64_t 内容编号{};
+    稳定编码 操作,主体,目标;
+    新动作表达方式 方式{};
+    friend bool operator==(const 方法描述动作&,const 方法描述动作&)=default;
+};
+struct 待验证方法描述 final {
+    稳定编码 节点,原消息,含义,说明者;
+    方法描述动作 预期;
+    std::optional<std::int64_t> 适用前件; // 原含义中的明示前件。缺失只表示未说明。
+    std::vector<方法描述动作> 步骤;
+    friend bool operator==(const 待验证方法描述&,const 待验证方法描述&)=default;
+};
+// 尝试执行的空结果配对仍按 TRIAL-LEARNING-DIRECT 由执行材料形成候选。
 class 方法问题学习服务 final {
 public:
     方法问题学习服务(新_方法类&, const 新_存在类&, 概念_特征类&, const 新_特征值类&, 概念_存在类&) noexcept;
+    std::optional<待验证方法描述> 学习语言方法(新_世界树类&,稳定编码 自我,const 新接收认知来源键&,稳定编码 含义);
+    std::optional<待验证方法描述> 读取语言方法(新_世界树类&,稳定编码 自我,稳定编码 节点) const;
+    // 同方案后续补充保留各自出处，条件仅在各自的原含义内有效。
+    std::vector<待验证方法描述> 读取同方案说明(新_世界树类&,稳定编码 自我,稳定编码 原节点) const;
     static std::optional<稳定编码> 读取整体学习范围(const 新任务候选方法材料&,稳定编码,
         const 新_方法类&,const 新_语言类&);
     新学习激活读取状态 反推组合(const 新学习查找回执&,新_世界树类&,新_任务类&,新_需求类&,std::stop_token);

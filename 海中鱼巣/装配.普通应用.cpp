@@ -10510,6 +10510,124 @@ bool 验证隔离教学句式学习() {
         && 正式含义语义等价(含义, 成文.独立回读->含义网), "generate and independently recover held-out meaning");
 }
 
+bool 验证语言方法取得() try {
+    using namespace 普通应用装配内部;
+    const auto boot=构造普通应用上下文();
+    struct scope { ~scope(){回收普通应用上下文();} } release;
+    auto* app=读取治理启停上下文(true);
+    if(!boot.成功()||!app||!boot.自我||!boot.自我->自我存在)throw std::runtime_error("assembly");
+    const auto self=*boot.自我->自我存在;
+    auto& methods=app->方法服务;
+    auto& ext=app->外设世界树;
+    const std::string sid="method-description-memory",win="local";
+    const auto check=[](bool ok,const char* msg){
+        std::printf("METHOD %s %s\n",ok?"PASS":"FAIL",msg);std::fflush(stdout);
+        if(!ok)throw std::runtime_error(msg);
+    };
+    check(methods.读取语言方法出处(self).empty(),"no prior description");
+    check(启动普通应用治理线程().成功(),"governance");
+    check(开始普通应用网页会话(sid)==网页服务输入状态::匿名会话,"session");
+    const auto window=ext.建立或取得对话框场景(sid,win);
+    check(bool(window.定位),"window");
+    通知普通应用外设交互场景已建立(window.定位->场景节点);
+    check(ext.明确确认本次网页交互(sid,win).状态==新外设事实状态::已完成,"confirm");
+    通知普通应用同窗明确交互确认(sid,win);
+    auto receive=[&](std::uint64_t order,const std::string& text){
+        const auto clock=UTC时钟适配器{}.读取当前UTC时间证据_v1({});
+        check(clock.成功()&&ext.更新接收(*window.定位,order,text,
+            {新状态时间语义::实例绝对UTC,clock.证据->UTC纳秒})==新外设事实状态::已完成,"receive");
+        const auto msg=ext.查找消息({sid,win,新外设消息方向::接收,order});
+        check(bool(msg),"message");
+        通知普通应用接收事实已记录(sid,win,order);
+        const auto limit=std::chrono::steady_clock::now()+std::chrono::seconds(80);
+        std::string last;
+        unsigned previous=~0u;
+        auto next=std::chrono::steady_clock::now();
+        while(std::chrono::steady_clock::now()<limit) {
+            const auto obs=app->接收认知.读取最近观察();
+            if(std::chrono::steady_clock::now()>=next){
+                const auto state=app->自我线程.读取快照();
+                std::printf("INPUT M=%llu seen=%llu life=%u windows=%zu\n",msg->消息节点.值,
+                    obs?obs->M.值:0ULL,unsigned(state.生命周期),app->自我线程.读取窗口服务观察().size());
+                std::fflush(stdout);
+                next=std::chrono::steady_clock::now()+std::chrono::seconds(10);
+            }
+            if(obs&&obs->M==msg->消息节点){
+                if(last!=obs->原因||previous!=unsigned(obs->阶段)){
+                    previous=unsigned(obs->阶段);
+                    last=obs->原因;std::printf("INPUT %u %s\n",unsigned(obs->阶段),last.c_str());std::fflush(stdout);
+                }
+                if(obs->U&&obs->被动解释来源&&obs->阶段==接收需求认知阶段::已保存场景信息)return *obs;
+            }
+            std::this_thread::sleep_for(std::chrono::milliseconds(100));
+        }
+        throw std::runtime_error("no adopted statement");
+    };
+    const std::string goal="你完成对你的同步正式服务任务投影";
+    const std::string step="你已尝试对你进行同步正式服务任务投影";
+    const auto first=receive(1,goal+"的一种方法是"+step+"。");
+    const auto limit=std::chrono::steady_clock::now()+std::chrono::seconds(10);
+    while(methods.读取语言方法出处(self).empty()&&std::chrono::steady_clock::now()<limit)
+        std::this_thread::sleep_for(std::chrono::milliseconds(50));
+    const auto rows=methods.读取语言方法出处(self);
+    check(rows.size()==1,"automatic knowledge admission");
+    const auto node=rows.front().节点;
+    const auto info=app->问题学习.读取语言方法(app->世界树,self,node);
+    check(info&&info->节点==node&&info->原消息==first.M&&info->含义==*first.U&&info->说明者!=self
+        &&info->步骤.size()==1&&!info->适用前件&&info->预期.主体==self&&info->预期.目标==self
+        &&info->预期.方式==新动作表达方式::完成&&info->步骤.front().方式==新动作表达方式::尝试
+        &&info->步骤.front().主体==self&&info->步骤.front().目标==self
+        &&info->步骤.front().内容编号!=info->预期.内容编号,"source roles and unknown prerequisites");
+    check(app->问题学习.学习语言方法(app->世界树,self,*first.被动解释来源,*first.U)==info
+        &&methods.读取语言方法出处(self).size()==1,"same source reuse");
+    const auto catalog=methods.读取方法目录();
+    check(catalog.状态==新方法目录读取状态::已读取&&std::ranges::none_of(catalog.项组,
+        [&](const auto& e){return e.节点==node||e.方法头节点==node||e.方法虚拟存在节点==node;}),"outside callable catalog");
+    std::printf("METHOD M=%llu U=%llu pending=%llu goal=%llu step=%llu\n",first.M.值,first.U->值,
+        node.值,info->预期.操作.值,info->步骤.front().操作.值);
+    const auto normal=receive(2,"你已完成对你的同步正式服务任务投影。");
+    check(!app->问题学习.学习语言方法(app->世界树,self,*normal.被动解释来源,*normal.U)
+        &&methods.读取语言方法出处(self).size()==1,"ordinary report excluded");
+    const auto more=receive(3,goal+"的一种方法是如果你没有完成对你的同步正式服务任务投影，那么"+step+"。");
+    const auto end=std::chrono::steady_clock::now()+std::chrono::seconds(10);
+    while(methods.读取语言方法出处(self).size()==1&&std::chrono::steady_clock::now()<end)
+        std::this_thread::sleep_for(std::chrono::milliseconds(50));
+    auto readPlan=[&](){
+        const auto deadline=std::chrono::steady_clock::now()+std::chrono::seconds(10);
+        auto value=app->问题学习.读取同方案说明(app->世界树,self,node);
+        while(value.empty()&&std::chrono::steady_clock::now()<deadline){
+            std::puts("METHOD waiting for protected description read");std::fflush(stdout);
+            std::this_thread::sleep_for(std::chrono::milliseconds(100));
+            value=app->问题学习.读取同方案说明(app->世界树,self,node);
+        }
+        return value;
+    };
+    const auto related=readPlan();
+    check(related.size()==2&&related[0]==*info&&related[1].节点!=node&&related[1].原消息==more.M
+        &&related[1].含义==*more.U&&related[1].适用前件.has_value(),"supplement with separate condition and original intact");
+    std::printf("SUPPLEMENT M=%llu U=%llu pending=%llu clause=%lld\n",more.M.值,more.U->值,
+        related[1].节点.值,*related[1].适用前件);
+    const auto seq=receive(4,goal+"的一种方法是先"+step+"，然后"+goal+"。");
+    const auto until=std::chrono::steady_clock::now()+std::chrono::seconds(10);
+    while(methods.读取语言方法出处(self).size()==2&&std::chrono::steady_clock::now()<until)
+        std::this_thread::sleep_for(std::chrono::milliseconds(50));
+    const auto all=methods.读取语言方法出处(self);
+    const auto pos=std::ranges::find_if(all,[&](const auto& row){return row.出处.含义==*seq.U;});
+    check(all.size()==3&&pos!=all.end(),"distinct ordered description");
+    const auto ordered=app->问题学习.读取语言方法(app->世界树,self,pos->节点);
+    check(ordered&&ordered->原消息==seq.M&&ordered->步骤.size()==2
+        &&ordered->步骤[0].方式==新动作表达方式::尝试&&ordered->步骤[1].方式==新动作表达方式::完成
+        &&ordered->步骤[0].内容编号!=ordered->步骤[1].内容编号
+        &&readPlan()==related,
+        "step order and different plan not merged");
+    std::printf("ORDER M=%llu U=%llu pending=%llu steps=%lld,%lld\n",seq.M.值,seq.U->值,
+        pos->节点.值,ordered->步骤[0].内容编号,ordered->步骤[1].内容编号);
+    结束普通应用网页会话(sid);
+    return true;
+} catch(const std::exception& ex){std::fprintf(stderr,"METHOD %s\n",ex.what());return false;}
+catch(基础节点组追加状态 s){std::fprintf(stderr,"METHOD unhandled read status %u\n",unsigned(s));return false;}
+catch(...){std::fputs("METHOD unexpected failure\n",stderr);return false;}
+
 bool 验证隔离帧计量依据() try {
     using namespace 普通应用装配内部;
     using B=基础结构操作状态;
