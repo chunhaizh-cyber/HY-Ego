@@ -349,7 +349,7 @@ std::optional<bool> 验证句型语言路径(
     const bool 动作组=单谓组 || 单关系验收=="knowledge-event-scope" || 单关系验收=="knowledge-event-sequence"
         || 单关系验收=="knowledge-event-purpose" || 单关系验收=="knowledge-event-polarity"
         || 单关系验收=="knowledge-event-contrast";
-    const bool 复句组=动作组 || 限域组 || 单关系验收=="knowledge-concession"
+    const bool 复句组=单关系验收=="knowledge-condition-binding" || 动作组 || 限域组 || 单关系验收=="knowledge-concession"
         || 单关系验收=="knowledge-explanation"
         || 单关系验收=="knowledge-exception"
         || 单关系验收=="knowledge-premise"
@@ -495,6 +495,17 @@ std::optional<bool> 验证句型语言路径(
             {"假设条件.倘若","倘若隔离乙员是人类，隔离甲员是人类。",{},true,false,false,true,false,"","假设条件.倘若子句"},
         };
         if (单关系验收=="knowledge-protasis") 组=前件组;
+        if (单关系验收=="knowledge-condition-binding") {
+            static const 例 条件组[]{
+                {"假设条件.如果就双类属全文","如果隔离甲员是人类，隔离乙员就属于人类。",{},false,false,false,true,false,"GR-O11","假设条件.如果就双类属子句"},
+                {"假设条件.如果的话就双类属全文","如果隔离乙员是人类的话，隔离甲员就属于人类。",{},true,false,false,true,false,"GR-O11","假设条件.如果的话就双类属子句"},
+                {"假设条件.的话就双类属全文","隔离甲员是人类的话，隔离乙员就属于人类。",{},false,false,false,true,false,"GR-O11","假设条件.的话就双类属子句"},
+                {"假设条件.的话就双类属全文","隔离乙员是人类的话，隔离乙员就属于人类。",{},true,true,false,true,false,"GR-O11","假设条件.的话就双类属子句"},
+                {"假设条件.若","若隔离甲员是人类，隔离甲员就属于人类。",{},false,true,false,true,false,"","假设条件.若子句"},
+                {"假设条件.假如","假如隔离乙员是人类，隔离乙员就属于人类。",{},true,true,false,true,false,"","假设条件.假如子句"},
+            };
+            组=条件组;
+        }
         const 例 counter[]{
             {"反事实.幸好不然全文","幸好隔离甲员是人类，不然隔离乙员是人类。",{},false,false,false,true,true,"NL-HOST-NL-EQ-LUCKY-AVOID","反事实.幸好不然子句"},
             {"反事实.幸好要不全文","幸好隔离甲员是人类，要不隔离乙员是人类。",{},false,false,false,true,true,"NL-HOST-NL-EQ-LUCKY-AVOID","反事实.幸好要不子句"},
