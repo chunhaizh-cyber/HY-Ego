@@ -12,7 +12,7 @@
 #include <deque>
 #include <new>
 #include <set>
-#include <unordered_map>
+#include <tuple>
 #include "../领域/概念_存在类.h"
 #include "../领域/概念_特征类.h"
 
@@ -1805,15 +1805,12 @@ std::optional<新语言含义网> 形成正式关系补项回答陈述(const 新
                 && 原.实现知识节点 == 嵌入.实现知识节点 && 原.知识角色映射组 == 嵌入.知识角色映射组
                 && 全文.可执行语法 == 子句.可执行语法;
         };
-        std::map<成文位置,std::vector<成文候选>> 已成文;
-        std::set<成文位置> 路径;
-        const auto 展开 = [&](const auto& 自身, 成文位置 位置) -> std::vector<成文候选> {
-            if (停止.stop_requested()) return {};
-            if (const auto 已有 = 已成文.find(位置); 已有 != 已成文.end()) return 已有->second;
-            if (!路径.insert(位置).second) return {};
-            std::vector<成文候选> 结果;
-            // 索引只属于本次展开。正文同散列时仍按全文、模式和全部子句证据判等。
-            std::unordered_multimap<std::size_t,std::size_t> 正文索引;
+        // 只缓存同一模式、内容位置和角色的取材。逐槽交付一个组合，不保存子树的文面笛卡尔积。
+        std::map<std::tuple<成文位置,稳定编码,std::string>,std::optional<std::string>> 已取文面;
+        using 接收候选 = std::function<bool(const 成文候选&)>;
+        const auto 展开 = [&](const auto& 自身, 成文位置 位置, std::set<成文位置> 路径,
+            std::optional<稳定编码> 指定模式, bool 可用因果父槽, const 接收候选& 交付) -> bool {
+            if (停止.stop_requested() || !路径.insert(位置).second) return false;
             std::vector<const 正式含义模式视图*> 顺序;
             顺序.reserve(模式组.size());
             for (const auto& 正式 : 模式组) 顺序.push_back(&正式);
@@ -1842,6 +1839,7 @@ std::optional<新语言含义网> 形成正式关系补项回答陈述(const 新
             for (const auto* 视图 : 顺序) {
                 const auto& 正式 = *视图;
                 if (停止.stop_requested()) break;
+                if ((指定模式 && 正式.模式.节点 != *指定模式) || (!可用因果父槽 && 正式.仅因果父槽)) continue;
                 if (位置.first == 根.内容引用 ? 正式.仅子句 : 正式.仅全文) continue;
                 if (正式.模板.顶层项组.front().表达用途 != 位置.second) continue;
                 const auto 查询槽 = 读特征取值查询槽(正式);
@@ -1863,70 +1861,9 @@ std::optional<新语言含义网> 形成正式关系补项回答陈述(const 新
                         子项绑定.push_back({角色,网,编号});
                     if (!核子项条件(子项绑定)) continue;
                 }
-                using 槽文本组 = std::map<std::string,成文候选,std::less<>>;
-                std::vector<槽文本组> 候选(1);
-                // 同一局部角色可以在文面占多个槽，但实际取材和子句选择仍是同一次绑定。
-                std::map<std::string,std::optional<std::string>,std::less<>> 已取文面;
+                std::map<std::string,成文候选,std::less<>> 材料组;
                 std::map<std::string,std::string,std::less<>> 首个子句槽;
-                for (const auto& 映射 : 正式.模式.定义.映射组) {
-                    std::vector<成文候选> 文本组;
-                    if (const auto 子 = 投影->子项.find(映射.含义角色局部编号); 子 != 投影->子项.end()) {
-                        const auto* 算子 = std::get_if<新内容算子>(&索引.at(子->second)->内容);
-                        const auto 用途 = 算子 && 算子->态度种类 == 新态度种类::询问
-                            ? 新表达用途::疑问 : 新表达用途::陈述;
-                        文本组 = 自身(自身,{子->second,用途});
-                        if (!是普通因果父模板(正式.模板)) {
-                            std::erase_if(文本组,[&](const auto& 文本) {
-                                return std::ranges::any_of(模式组,[&](const auto& 模式) {
-                                    return 模式.仅因果父槽 && 模式.模式.节点 == 文本.模式;
-                                });
-                            });
-                        }
-                        for (const auto& 规则 : 语法组) {
-                            const auto* 模式 = std::get_if<新语法子项模式约束>(&规则);
-                            if (模式 && 模式->子项角色 == 映射.含义角色局部编号)
-                                std::erase_if(文本组,[&](const auto& 文本) { return 文本.模式 != 模式->子句模式; });
-                        }
-                    } else if (const auto 材料 = 投影->材料.find(映射.含义角色局部编号); 材料 != 投影->材料.end()) {
-                        const auto 声明 = std::ranges::find(正式.角色组,映射.含义角色局部编号,
-                            &新语言结构含义角色::局部编号);
-                        if (声明 == 正式.角色组.end()) throw std::logic_error("formal generation slot role missing");
-                        const auto& 组成项组 = 正式.模式.定义.组成项组;
-                        const auto 约束词 = std::ranges::find_if(组成项组,[&](const auto& 项) {
-                            return 项.种类 == 表达组成::词条约束槽位 && 项.槽位字母 == 映射.槽位字母;
-                        });
-                        if (约束词 != 组成项组.end()) {
-                            const auto* 指称 = std::get_if<新表达指称>(&材料->second);
-                            if (声明->种类 == 新语言知识角色种类::查询变量
-                                && 指称 && std::holds_alternative<新疑问代词实例>(*指称))
-                                文本组.push_back({约束词->词面});
-                        } else {
-                            const auto [位置,首次] = 已取文面.try_emplace(映射.含义角色局部编号);
-                            if (首次) 位置->second = 角色成文(*声明,材料->second);
-                            if (位置->second) 文本组.push_back({*位置->second});
-                        }
-                    }
-                    const auto 槽 = std::ranges::find(正式.模式.定义.槽位表,映射.槽位字母,&新语言表达模式槽位::字母);
-                    if (槽 == 正式.模式.定义.槽位表.end()) throw std::logic_error("formal generation slot missing");
-                    if (文本组.empty() && 槽->可选 && !投影->材料.contains(映射.含义角色局部编号)
-                        && !投影->子项.contains(映射.含义角色局部编号)) continue;
-                    const std::string* 原子句槽 = nullptr;
-                    if (投影->子项.contains(映射.含义角色局部编号)) {
-                        const auto [首,首次] = 首个子句槽.try_emplace(映射.含义角色局部编号,映射.槽位字母);
-                        if (!首次) 原子句槽 = &首->second;
-                    }
-                    std::vector<槽文本组> 展开组;
-                    for (const auto& 原 : 候选) for (const auto& 文本 : 文本组) {
-                        if (停止.stop_requested()) break;
-                        if (原子句槽 && 原.at(*原子句槽) != 文本) continue;
-                        auto 新 = 原;
-                        新.emplace(映射.槽位字母,文本);
-                        展开组.push_back(std::move(新));
-                    }
-                    候选 = std::move(展开组);
-                    if (候选.empty()) break;
-                }
-                for (const auto& 材料组 : 候选) {
+                const auto 合成 = [&]() -> bool {
                     表达槽取材 槽;
                     for (const auto& [名称,文本] : 材料组) 槽.emplace(名称,文本.正文);
                     if (核子模式) {
@@ -1939,11 +1876,11 @@ std::optional<新语言含义网> 形成正式关系补项回答陈述(const 新
                             if (材料 == 材料组.end()) continue;
                             子项绑定.push_back({角色,网,编号,材料->second.模式});
                         }
-                        if (!核子项条件(子项绑定)) continue;
+                        if (!核子项条件(子项绑定)) return false;
                     }
                     std::vector<表达槽出现> 出现组;
                     auto 正文 = 成文正式模式文面(正式.模式,槽,&出现组);
-                    if (!正文) continue;
+                    if (!正文) return false;
                     成文候选 值{std::move(*正文),正式.模式.节点,{}};
                     for (const auto& 出现 : 出现组) {
                         const auto& 字母 = 正式.模式.定义.组成项组.at(出现.模式项).槽位字母;
@@ -1964,16 +1901,68 @@ std::optional<新语言含义网> 形成正式关系补项回答陈述(const 新
                                     0,值.正文.size(),出现.字节起点,出现.字节长度});
                         }
                     }
-                    const auto 键 = std::hash<std::string>{}(值.正文);
-                    const auto [首,尾] = 正文索引.equal_range(键);
-                    if (std::any_of(首,尾,[&](const auto& 项) { return 结果[项.second] == 值; })) continue;
-                    正文索引.emplace(键,结果.size());
-                    结果.push_back(std::move(值));
-                }
+                    return 交付(值);
+                };
+                const auto& 定义 = 正式.模式.定义;
+                const auto 填槽 = [&](const auto& 继续, std::size_t 序) -> bool {
+                    if (停止.stop_requested()) return false;
+                    if (序 == 定义.映射组.size()) return 合成();
+                    const auto& 映射 = 定义.映射组[序];
+                    const auto& 角色 = 映射.含义角色局部编号;
+                    const auto& 字母 = 映射.槽位字母;
+                    const auto 槽 = std::ranges::find(定义.槽位表,字母,&新语言表达模式槽位::字母);
+                    if (槽 == 定义.槽位表.end()) throw std::logic_error("formal generation slot missing");
+                    const auto 绑定 = [&](const 成文候选& 文本) {
+                        const auto [项,新增] = 材料组.emplace(字母,文本);
+                        if (!新增 && 项->second != 文本) return false;
+                        const bool 完毕 = 继续(继续,序+1);
+                        if (新增) 材料组.erase(项);
+                        return 完毕;
+                    };
+                    if (const auto 子 = 投影->子项.find(角色); 子 != 投影->子项.end()) {
+                        // 重复出现的子项沿用同一选择；不同位置的同指角色仍各自保存原文范围。
+                        const auto [首,首次] = 首个子句槽.try_emplace(角色,字母);
+                        if (!首次) return 绑定(材料组.at(首->second));
+                        std::optional<稳定编码> 子模式;
+                        for (const auto& 规则 : 语法组) {
+                            const auto* 限定 = std::get_if<新语法子项模式约束>(&规则);
+                            if (!限定 || 限定->子项角色 != 角色) continue;
+                            if (子模式 && *子模式 != 限定->子句模式) {
+                                首个子句槽.erase(首);
+                                return false;
+                            }
+                            子模式 = 限定->子句模式;
+                        }
+                        const auto* 算子 = std::get_if<新内容算子>(&索引.at(子->second)->内容);
+                        const auto 用途 = 算子 && 算子->态度种类 == 新态度种类::询问
+                            ? 新表达用途::疑问 : 新表达用途::陈述;
+                        const bool 完毕 = 自身(自身,{子->second,用途},路径,子模式,是普通因果父模板(正式.模板),绑定);
+                        首个子句槽.erase(首);
+                        return 完毕;
+                    }
+                    const auto 材料 = 投影->材料.find(角色);
+                    if (材料 == 投影->材料.end()) return 槽->可选 && 继续(继续,序+1);
+                    const auto 声明 = std::ranges::find(正式.角色组,映射.含义角色局部编号,
+                        &新语言结构含义角色::局部编号);
+                    if (声明 == 正式.角色组.end()) throw std::logic_error("formal generation slot role missing");
+                    const auto& 组成项组 = 正式.模式.定义.组成项组;
+                    const auto 约束词 = std::ranges::find_if(组成项组,[&](const auto& 项) {
+                        return 项.种类 == 表达组成::词条约束槽位 && 项.槽位字母 == 映射.槽位字母;
+                    });
+                    if (约束词 != 组成项组.end()) {
+                        const auto* 指称 = std::get_if<新表达指称>(&材料->second);
+                        if (声明->种类 == 新语言知识角色种类::查询变量
+                            && 指称 && std::holds_alternative<新疑问代词实例>(*指称))
+                            return 绑定(成文候选{约束词->词面});
+                        return false;
+                    }
+                    const auto [取文,首次] = 已取文面.try_emplace(std::tuple{位置,正式.模式.节点,角色});
+                    if (首次) 取文->second = 角色成文(*声明,材料->second);
+                    return 取文->second && 绑定(成文候选{*取文->second});
+                };
+                if (填槽(填槽,0)) return true;
             }
-            路径.erase(位置);
-            已成文.emplace(位置,结果);
-            return 结果;
+            return false;
         };
         const auto 核成文子句证据 = [&](const 成文候选& 候选,const 正式含义文本候选& 独读) {
             if (候选.子句证据.empty()) return true;
@@ -2012,18 +2001,23 @@ std::optional<新语言含义网> 形成正式关系补项回答陈述(const 新
             }
             return true;
         };
-        for (auto& 候选 : 展开(展开,{根.内容引用,根.表达用途})) {
-            if (停止.stop_requested()) return {S::停止};
-            // 验证器仅收到实际正文，从正式语境重新取材及列举解释候选。
+        正式模板成文结果 结果{S::含义未支持};
+        展开(展开,{根.内容引用,根.表达用途},{},{},true,[&](const 成文候选& 候选) {
+            if (停止.stop_requested()) return true;
+            // 只将实际正文交给独立解释。唯一性仍由该次完整解释及正式证据核验决定。
             auto 回读 = 独立解释(候选.正文);
-            if (回读.状态 == S::停止 || 回读.状态 == S::额度不足 || 回读.状态 == S::前提变化)
-                return {回读.状态};
-            if (回读.状态 != S::已完成 || 回读.候选组.size() != 1) continue;
+            if (回读.状态 == S::停止 || 回读.状态 == S::额度不足 || 回读.状态 == S::前提变化) {
+                结果.状态 = 回读.状态;
+                return true;
+            }
+            if (回读.状态 != S::已完成 || 回读.候选组.size() != 1) return false;
             auto& 唯一 = 回读.候选组.front();
-            if (正式含义语义等价(网,唯一.含义网) && 核成文子句证据(候选,唯一))
-                return {S::已完成,std::move(候选.正文),std::move(唯一)};
-        }
-        return {停止.stop_requested() ? S::停止 : S::含义未支持};
+            if (!正式含义语义等价(网,唯一.含义网) || !核成文子句证据(候选,唯一)) return false;
+            结果 = {S::已完成,候选.正文,std::move(唯一)};
+            return true;
+        });
+        if (停止.stop_requested()) return {S::停止};
+        return 结果;
     } catch (const std::bad_alloc&) {
         return {S::额度不足};
     } catch (const std::length_error&) {

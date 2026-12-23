@@ -5906,3 +5906,63 @@ MIND read=1 H=107157 outer=1 E=107231 C=1579 R=26873 scope=2 unit=1565
 INTAKE count=7
 current memory structures verification passed
 ```
+### 2026-12-24 K26 参照语序、触发与复合前据
+
+原计划 §6.250，基线 d2043f279874ad4004715a4d21b926e4661799ff，计划 fb4aca70cf784232b3bbb66e48b781073402b5d9，登记 349d8f30bdbf2921a526990a0e6874258ecc3d4c，精确正文 d58ec4a08efdc6c3d43b683cc95682110bf16997。本节未改生产解释器、方法、事实或接口，随后 §6.251 调整通用成文的枚举。按 7240、7270、7280 复用原正式模式、角色先后、子模式约束、条件算子及篇章组合。
+
+#### 知识数据与使用证据
+
+- GR-O04 以动作子句内部参照角色 T 和动作 A 为界。在十对已有模式给出 T 先于 A，未把名词性“对某人的某事”一并标为谓前状语。run-61 独读语法节点 55432 和同语言依据 4415，逐模式核正向取槽和反向成文。只交换本地副本的 T/A 顺序，仍有同一槽数时两向均拒绝；只去掉这条约束时逆序对照成立。无正式知识改写。run-62 对照普通消息两侧局部否定、转折、动作及视角，以原角色自动成文，重解正文保持前件约束。语法矩阵 26 项用同场正式编号反查，GR-A06 取 H-AGR-CLOSED-01。绑定数和实际使用分列。NL-GF-2-025.01 还需态度或言说指向，不把动作目标作受领人。
+- 复用三组整句的组合数据补子句，新增“加上”的前据组合全文与子句，合计五模式。原因层约束前据子项，前据内部的并列、次序分别保留。另一组在条件后件内保留说明及列举。受保护读取原消息 M、双方、语言场景 S、U 和模式。子句由实际生成的“我理解…”再入解释器，逐层比较顺序、作用域和角色。正文是有来源的转述，未执行所述动作。相同角色、同型动作和重复结论只能证结构。未由文面推出动作时间、强度、逆预期评价或真实因果。
+- 原 155 条三向局部证据按原定义与剩余范围分查。保留 22 条已核销；3 条补证如下。余 130 条按原表优先归组，17 条宿主，21 条 M10，8 条 M12，11 条 M06，6 条 M04，2 条 M07，65 条其它含义。原合同组号用于定位，未重启审批。原 41 条有模式缺双向证据的范围逐行记本次结果或缺口。继续保留 8 项待登记锚点。尤其“倒”附着后项不证明 ZH-T22 的变序或右置。
+- 原始页码按 GF 0025—2021 附录 A 的本机逐页材料复核。NL-GF-2-078.01 的句末附加确认取 PDF 197 页，run-42 M107865、111369 两项均已分别通过，明确确认人和完整 P。该场 exit 1 的两个失败项为前置和内置结构，未改整场结论。NL-GF-6-021.03 的若前件见 PDF 236 页，run-30 与 41 的不同主体及同一主体均保持有向条件，未将同指推广为任意隐含变量。NL-GF-3-072.01 见 PDF 209 页，run-31 独立前置目的与 run-57 同主体目的均可从语义恢复行动和目的的次序，目标未当成发生。上述回链只核各自原定义，不新增一般时体、情态和省略证明。NL-GF-7-9-147.06 回链 run-50 的多项总括，仅计局部。
+- 数值续问的原 D 没有独立的本次合法回答范围。字段询问.本能运行服务.cpp 保留来源、字段询问.语言服务.cpp 取原目标、接收需求认知.服务.cpp 的读期望整数所求可取类型和单位。整数短答对类型范围的检查不提供本次准入。须从需求所有者取得本次约束才能证 7240 §5.5。没有补造来源或使用完整类型域，未做实际网页发送、采用或同一 D 的完整回读。
+
+#### 逐项进度与原始回执
+
+原 964 项定义均有局部或完整登记独读，语法载荷 797、模式 225，两者可重叠。普通理解 176（+15），成文 210（+10），独立语义回读 210（+10），三向均有证据 170（+15），以上含局部。完整核销 25，未完整 939。依 K23 分组 B 382、V 26、S 500、D 31。锚点局部或以上 182/190，规则局部双向 9/26。
+
+§6.250 主工作区正式海中鱼巣.slnx Release x64，以登记提交及本批三份差异增量编译两个验证翻译单元，复用未变对象，实际链接。没有其它 WIP，非纯提交重建。目录 D:\TEMP\海中鱼巣-codex\lang-measure-1798031736853，build-42.csv 记录差异输入，build-42.log exit=0 elapsed=00:02:05.7221163，0 错误、0 警告，日志 SHA-256 05D61A0555D9DFABB996D0BF0D422AAB13D7CE23BC75509FD8A1B16AE55D352E。EXE 07F8D8EE38688B9CCB14B7279C189A5076B9DDF3E711BC61501864B1A6E637FE，PDB D05044E432133E76AAD3F1859BA6D9DCB4BD633C643BED13E22AB71EFF703922，源与部署种子 911BB83B3C7CBD413F851F2394AD8E19627B036BF36D50847020E7BDDFEE009C。
+
+命令 x64/Release/海中鱼巣.exe --verify-current-memory-structures relation-innate-pattern-call-language:选择名。各 run-N/work 独立，run-N 下保留 cmd.txt、result.txt、artifact.csv、out.log、err.log。下表各场均核 current memory structures verification passed。
+
+|场|选择名|回执|out.log SHA-256|
+|---|---|---|---|
+|61|knowledge-reference-order|pid=19692 exit=0 elapsed-ms=19988 stderr=0|C599F64324328F1FB3C14134B8AD999EEDE91C58219256DA8DB4AD46755851E5|
+|62|knowledge-event-reference|pid=7572 exit=0 elapsed-ms=79020 stderr=0|194BD7AECF72B009561930C6300559A917E2D09F81EE1B8CDDC6E2457D70CD8B|
+|63|knowledge-event-triggers|pid=41316 exit=0 elapsed-ms=94775 stderr=0|E0531DE38CD009AFDAB3EF2E060538DBEE21D9E2EEC4DCEAE7E8002B6C4F406B|
+|64|knowledge-event-orientation|pid=18812 exit=0 elapsed-ms=39989 stderr=0|D706C7EAC2E8680B130B0F3843B47BE5C945086B4F41A90D8AC94CDBE4A0DFF6|
+|65|knowledge-supplement|pid=39356 exit=0 elapsed-ms=38396 stderr=0|15DE442A107D840D425AA4A3FD8AEFFAD8C187BF4B726116D0E452B05AC58A18|
+|66|knowledge-premises|pid=23532 exit=0 elapsed-ms=97630 stderr=0|7069897C86E438D3390CEF309565B5A1CFEFC28DB7812E9D3C55D51D6B34656D|
+
+#### §6.251 嵌套成文收敛
+
+- run-67 knowledge-nested-summary 用 build-42。原 U 所属消息 108059 经普通采用，前提 47719、总括 75790、内层并列 55976 已读回。尚未取得正文，实测系统可提交余量降至 2028996 KB、该隔离进程私有字节 15479689216，为防主机耗尽资源只终止该进程。pid=24984 exit=-1 elapsed-ms=261630 stderr=0。没有捕获应用异常，不按正常失败或完成计。out.log SHA-256 68F457957113295F38ABD6B6D28AFA935449E6D2A90224DABB6E2B0AC66D58F6；headroom.log SHA-256 E30EBF876E760696AEB8FA3FCCC12018A3E750B60927B47B359C06AE61D782F8。取样和源码指向组合展开压力，未做堆分配归因。
+- 原计划 v1.265 正文 35d41aa7744159356098fca90a4900b80fc1138e，计划 f9f4bb1efcb6939342865056a8003854a6ca3b06，登记 08c4501318ca4e37d7b2c58fbaf1234d0663c622。正式主工程同配置 build-43.log exit=0 elapsed=00:01:44.9297425，编译表达.组织.cpp 并实际链接，0 错误 0 警告，其它对象复用，build-43.csv 四项本批输入。没有其它在制差异，不是独立提交重建。日志 SHA-256 AFA98495DFE1A0D111C11D761FC7890A31D0973D3BB1F217ED0AF8A58B3D9DDD，EXE A984B62E0601157DA971B38A0A416877FB37FFC4E41A75991BE216E9EF6BFAC7，PDB 9D8FE37F9B39DB5575652195C45695E00EF2A751C90A7609F8B34982D74177C3，种子与 build-42 一致。
+- 仅复测 run-68 knowledge-nested-summary，pid=19856 exit=0 elapsed-ms=39088 stderr=0。out.log SHA-256 6F046CF491A7CF6EFA1058A707DB6470A02F205454AD1625EB99C70EE61BC4D5。headroom.log 共 34 次私有字节采样，样本最大值 267096064，不是进程精确峰值。前六场沿原产物记证，不宣称已在变更后的成文函数上回归。
+
+```text
+INTAKE name=假设条件.跨句设想总括 M=108059 stage=17 reason=已独立读回同源正式语言陈述
+SCOPE source=GR-O11 grammar=4478 child=82491 conditional=1 negated=0
+NEST read=0 P=47719 G=75790 subject=107484
+ITEM read=0 list=55976 slot=0 leaf=47767 E=107410 C=14679
+ITEM read=0 list=55976 slot=1 leaf=47767 E=107484 C=14679
+ITEM read=0 list=55976 slot=2 leaf=47719 E=107484 C=14679
+PROOF name=假设条件.跨句设想总括 sc=43673 mode=81855 U=108633 S=108440 a=107410 b=107484 status=1 text=我理解假定隔离乙员是人类。那么，首先是隔离甲员属于人类，其次是隔离乙员属于人类，总之，隔离乙员是人类。
+NEST read=1 P=47719 G=75790 subject=107484
+ITEM read=1 list=55976 slot=0 leaf=47767 E=107410 C=14679
+ITEM read=1 list=55976 slot=1 leaf=47767 E=107484 C=14679
+ITEM read=1 list=55976 slot=2 leaf=47719 E=107484 C=14679
+PROOF M=108059 speaker=107959 receiver=89328 rendered=41087 ordered=1
+INTAKE count=1
+current memory structures verification passed
+```
+
+#### 代码知识变更清单
+
+与记录同一提交，沿用 7240、7270、7280，原验证用途卡更新。
+
+- 验证.先天句型.基础.cpp 的定向入口 `bool 验证先天句型定向语言调用(std::string_view)` 增加命名隔离选择，转交验证.先天句型.语言.cpp 的验证内部接口 `std::optional<bool> 验证句型语言路径(const 已装配句型夹具借用*,const 普通应用装配结果&,关系概念类&,关系处理服务&,const 新场景成员建立结果&,const 新场景成员建立结果&,const 新场景成员建立结果&,const 新场景成员建立结果&,std::optional<稳定编码>,稳定编码,稳定编码,稳定编码,稳定编码,稳定编码,稳定编码,稳定编码,const 统一关系带单位I64&,bool (*)(bool,const char*),const std::function<std::optional<新外设消息信息>(std::string_view,std::string_view,std::uint64_t)>&,std::uint64_t,bool,bool,bool,bool,bool,std::string_view)`。 仅限原内存隔离验证，新增前置语序正反控制、事件子项、分层前据及嵌入说明的独读断言。取材与正式保护沿原入口，未采用、证据不足、正文重解不等价或角色、次序、极性、条件层级不一致即失败。
+- 初始化材料/最小语言知识种子.txt 按本节复用原定义、组合和规则，未增生产函数。
+
+- 海中鱼巣/业务/表达.组织.cpp 的 `正式模板成文结果 按正式含义模板成文并回读(const 新语言含义网&, std::span<const 正式含义模式视图>, const 正式文本角色成文&, const std::function<正式含义文本解释结果(std::string_view)>&, std::stop_token, std::span<const 正式成文原模式>)`。给普通认知与正式表达调用者提供有完整正文解释证据的成文。按原模式优先次序展开，每层先按父槽准入模式与因果限定，再取当前槽值或子项。以内容位置、正式模式和局部角色为键复用本次角色取材。同一角色多次出现沿一次选择，兄弟项的访问路径各自独立。当前组合的子项语法、正文、模式及原文区间仍全部核验。独立解释不唯一或不等义时继续枚举，完整证明即交付。无候选返回含义未支持，资源、停止、前提变化和技术异常沿原出口。删除整组候选缓存、全组合复制和正文散列索引，无新接口、持久写入、线程或语言特例。未测无解大搜索空间的性能，按需展开不承诺总耗时上界。

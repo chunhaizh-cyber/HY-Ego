@@ -355,13 +355,20 @@ std::optional<bool> 验证句型语言路径(
     const bool 双动先后=单关系验收=="knowledge-shared-order";
     const bool 双动组合=单关系验收=="knowledge-shared-pairs";
     const bool 双目标组=双动组合 || 单关系验收=="knowledge-parallel-actions" || 单关系验收=="knowledge-parallel-continuation";
-    const bool 动作组=双目标组 || 单谓组 || 单关系验收=="knowledge-event-scope" || 单关系验收=="knowledge-event-sequence"
+    const bool 参照序=单关系验收=="knowledge-reference-order";
+    const bool 前置动=单关系验收=="knowledge-event-reference";
+    const bool 触发动=单关系验收=="knowledge-event-triggers";
+    const bool 转折动=单关系验收=="knowledge-event-orientation";
+    const bool 追加组=单关系验收=="knowledge-supplement";
+    const bool 前据组=单关系验收=="knowledge-premises";
+    const bool 嵌套组=单关系验收=="knowledge-nested-summary";
+    const bool 动作组=前置动 || 触发动 || 转折动 || 双目标组 || 单谓组 || 单关系验收=="knowledge-event-scope" || 单关系验收=="knowledge-event-sequence"
         || 单关系验收=="knowledge-event-purpose" || 单关系验收=="knowledge-event-polarity"
         || 单关系验收=="knowledge-event-contrast";
-    const bool 先后组=双动先后 || 单关系验收=="knowledge-role-order";
+    const bool 先后组=参照序 || 双动先后 || 单关系验收=="knowledge-role-order";
     const bool 次序主张=单关系验收=="knowledge-order-claims";
     const bool 总括组=单关系验收=="knowledge-synthesis";
-    const bool 复句组=缺序组 || 先后组 || 次序主张 || 总括组 || 并举组 || 单关系验收=="knowledge-condition-binding" || 动作组 || 限域组 || 单关系验收=="knowledge-concession"
+    const bool 复句组=追加组 || 前据组 || 嵌套组 || 缺序组 || 先后组 || 次序主张 || 总括组 || 并举组 || 单关系验收=="knowledge-condition-binding" || 动作组 || 限域组 || 单关系验收=="knowledge-concession"
         || 单关系验收=="knowledge-explanation"
         || 单关系验收=="knowledge-exception"
         || 单关系验收=="knowledge-premise"
@@ -571,7 +578,8 @@ std::optional<bool> 验证句型语言路径(
             std::size_t 总数=0,模式数=0;
             for (const auto& m:目录.信息组) {
                 if (!std::ranges::any_of(m.可执行语法,[](const auto& v){return std::holds_alternative<新语法角色先后约束>(v);})) continue;
-                if (是否双动序(m)!=双动先后) continue;
+                if (是否双动序(m)!=双动先后 || 参照序!=(std::ranges::count(m.可执行语法,
+                    新语言可执行语法约束{新语法角色先后约束{"T","A"}})==1)) continue;
                 const auto 结构=语言.获取结构概念(m.结构概念节点);
                 const auto 读=语言.获取表达模式(m.节点,服务.词服务);
                 if (!结构.信息 || 结构.完整保护.empty() || !读.信息 || 读.完整保护.empty()
@@ -611,7 +619,8 @@ std::optional<bool> 验证句型语言路径(
             unsigned 模式数=0;
             for (const auto& m:目录.信息组) {
                 if (!std::ranges::any_of(m.可执行语法,[](const auto& v){return std::holds_alternative<新语法角色先后约束>(v);})) continue;
-                if (是否双动序(m)!=双动先后) continue;
+                if (是否双动序(m)!=双动先后 || 参照序!=(std::ranges::count(m.可执行语法,
+                    新语言可执行语法约束{新语法角色先后约束{"T","A"}})==1)) continue;
                 std::printf("CHECK name=%s\n",m.定义.模式标识.c_str());
                 const auto 结构=语言.获取结构概念(m.结构概念节点);
                 const auto 读=语言.获取表达模式(m.节点,服务.词服务);
@@ -623,7 +632,7 @@ std::optional<bool> 验证句型语言路径(
                 表达槽取材 材料;
                 for (const auto& t:m.定义.组成项组) if (t.种类!=Z::固定词面) {
                     const std::string_view s=t.种类==Z::词条约束槽位 ? std::string_view{t.词面} :
-                        双动先后 ? std::string_view{t.槽位字母} :
+                        (双动先后 || 参照序) ? std::string_view{t.槽位字母} :
                         t.槽位字母=="C" ? "材料乙" : t.槽位字母=="V" ? "材料丙":"材料甲";
                     材料.emplace(t.槽位字母,s);
                 }
@@ -642,7 +651,7 @@ std::optional<bool> 验证句型语言路径(
                     if (!原.信息 || 原.信息->语言节点!=lang || 原.信息->定义.种类!=新语言语法种类::语序) return false;
                     const auto& o=*it->定义.角色先后;
                     const auto& 名=原.信息->定义.编号;
-                    if (名!=(双动先后 ? "GR-O09" : id=="网.定中.对象先于特征" ? "GR-O03" : id.starts_with("网.填问.") ? "GR-O12":"GR-O01")
+                    if (名!=(参照序 ? "GR-O04" : 双动先后 ? "GR-O09" : id=="网.定中.对象先于特征" ? "GR-O03" : id.starts_with("网.填问.") ? "GR-O12":"GR-O01")
                         || std::ranges::count(m.可执行语法,新语言可执行语法约束{o})!=1) return false;
                     auto 错=m;
                     auto& 项=错.定义.组成项组;
@@ -677,10 +686,11 @@ std::optional<bool> 验证句型语言路径(
                         m.定义.模式标识.c_str(),m.结构概念节点.值,m.节点.值,it->节点.值,名.c_str(),原.信息->节点.值,o.前角色.c_str(),o.后角色.c_str());
                 }
             }
+            if (参照序) return 核(模式数==20 && 计.size()==1 && 计["GR-O04"]==20,"reference order totals");
             if (双动先后) return 核(模式数==150 && 计.size()==1 && 计["GR-O09"]==300,"shared order totals");
             return 核(模式数==36 && 计.size()==3 && 计["GR-O01"]==20 && 计["GR-O03"]==8 && 计["GR-O12"]==14,"order totals");
         }
-        if (单谓组 || 单关系验收=="knowledge-concession") {
+        if (前置动 || 单谓组 || 单关系验收=="knowledge-concession") {
             std::map<std::string,稳定编码> 依据;
             std::map<稳定编码,稳定编码> 绑定;
             for (const auto& r:规则集.信息组) {
@@ -830,6 +840,29 @@ std::optional<bool> 验证句型语言路径(
             {"篇章转折.可","隔离乙员属于人类，可隔离甲员不是人类。",D::转折,true,false,true,false,false,"","篇章转折.可子句"},
         };
         if (次序主张) 组=顺序组合;
+        static const 例 事件层次[]{
+            {"篇章转折.倒完成全文","你没有对你完成同步正式服务任务投影，你倒完成了对你的同步正式服务任务投影。",D::转折,false,false,false,false,true,"","篇章转折.倒完成子句",{},"22"},
+            {"篇章转折.反倒完成全文","你对你没有完成同步正式服务任务投影，你反倒完成了对你的同步正式服务任务投影。",D::转折,false,false,false,false,true,"","篇章转折.反倒完成子句",{},"22"},
+            {"篇章转折.而却完成全文","你没对你完成同步正式服务任务投影，而你却完成了对你的同步正式服务任务投影。",D::转折,false,false,false,false,true,"","篇章转折.而却完成子句",{},"22"},
+            {"假设条件.一旦就由全文","一旦你完成了对你的同步正式服务任务投影，就由你完成对你的同步正式服务任务投影。",{},false,false,false,true,false,"GR-O11","假设条件.一旦就由子句",{},"22"},
+            {"假设条件.一旦紧接就由全文","一旦你完成了对你的同步正式服务任务投影就由你完成对你的同步正式服务任务投影。",{},false,false,false,true,false,"GR-O11","假设条件.一旦紧接就由子句",{},"22"},
+            {"篇章时间顺序.后即由完成全文","你完成对你的同步正式服务任务投影后即由你完成了对你的同步正式服务任务投影。",D::时间顺序,false,false,false,false,false,"GR-O11","篇章时间顺序.后即由完成子句",{},"22"},
+            {"篇章因果.这样一来全文","你完成了对你的同步正式服务任务投影，这样一来，你完成了对你的同步正式服务任务投影。",D::因果,false,false,false,false,false,"GR-O11","篇章因果.这样一来子句",{},"22"},
+            {"篇章转折.不但没有反而完成全文","你不但没有完成对你的同步正式服务任务投影，你反而完成了对你的同步正式服务任务投影。",D::转折,false,false,false,false,true,"GR-O11","篇章转折.不但没有反而完成子句",{},"22"},
+        };
+        if (前置动) 组=std::span{事件层次}.first(3);
+        if (触发动) 组=std::span{事件层次}.subspan(3,4);
+        if (转折动) 组=std::span{事件层次}.last(1);
+        static const 例 复合前据[]{
+            {"篇章并列.固然也全文","隔离甲员固然是人类，隔离乙员也是人类。",D::并列,false,false,false,false,false,"GR-O11","篇章并列.固然也子句"},
+            {"篇章因果.补充理由所以","隔离甲员是人类，况且隔离乙员是人类，所以，隔离乙员是人类。",D::因果,false,false,false,false,false,"GR-O11","篇章因果.补充理由所以子句"},
+            {"篇章因果.追加理由所以","隔离乙员是人类，加上隔离甲员是人类，所以，隔离甲员是人类。",D::因果,true,false,false,false,false,"GR-O11","篇章因果.追加理由所以子句"},
+            {"篇章因果.阶段累积以至于","先隔离甲员是人类，再隔离乙员是人类，以至于隔离乙员是人类。",D::因果,false,false,false,false,false,"GR-O11","篇章因果.阶段累积以至于子句"},
+            {"假设条件.跨句设想总括","假定隔离乙员是人类。那么，首先是隔离甲员属于人类，其次是隔离乙员属于人类，总之，隔离乙员是人类。",{},false,false,false,true,false,"GR-O11","假设条件.跨句设想总括子句"},
+        };
+        if (追加组) 组=std::span{复合前据}.first(1);
+        if (前据组) 组=std::span{复合前据}.subspan(1,3);
+        if (嵌套组) 组=std::span{复合前据}.last(1);
         using 内层=新认知类属内容种类;
         struct 知态例 {
             例 原句;
@@ -1197,7 +1230,14 @@ std::optional<bool> 验证句型语言路径(
                         std::map<std::string,稳定编码> 主谓依据;
                         for (const auto& 编号:模式->定义.适用语法编号组) {
                             const auto r=std::ranges::find_if(规则集.信息组,[&](const auto& x){return x.定义.编号==编号;});
-                            if (r==规则集.信息组.end() || !r->定义.角色出现数) return false;
+                            if (r==规则集.信息组.end()) return false;
+                            if (r->定义.角色先后==新语法角色先后约束{"T","A"}) {
+                                if (!r->定义.依据语法规则) return false;
+                                const auto 原=语言.获取语法规则(*r->定义.依据语法规则);
+                                if (!原.信息 || 原.信息->定义.编号!="GR-O04" || 原.信息->语言节点!=lang) return false;
+                                continue;
+                            }
+                            if (!r->定义.角色出现数) return false;
                             const auto& 次数=*r->定义.角色出现数;
                             if (次数.最少!=1 || 次数.最多!=1
                                 || std::ranges::find(模式->可执行语法,新语言可执行语法约束{次数})==模式->可执行语法.end()) return false;
@@ -1281,11 +1321,24 @@ std::optional<bool> 验证句型语言路径(
                             return x.定义.模式标识==期望模式 && std::ranges::find(根->所用知识组,x.节点)!=根->所用知识组.end();
                         })) return false;
                     }
-                    if (总括组) {
+                    if (嵌套组) {
+                        const auto 前=找(cnd->内容引用组[0]),后=找(cnd->内容引用组[1]);
+                        if (前==内容.内容项组.end() || 后==内容.内容项组.end() || 前->所用知识组.size()!=1 || 后->所用知识组.size()!=1) return false;
+                        const auto* x=std::get_if<新静态含义单元>(&前->内容);
+                        const auto* a=x ? std::get_if<新绑定指称>(&x->主体):nullptr;
+                        const auto* c=x ? std::get_if<新概念归属谓项>(&x->谓项):nullptr;
+                        const auto* b=c ? std::get_if<新绑定指称>(&c->概念):nullptr;
+                        g=std::get_if<新篇章组合>(&后->内容);
+                        if (!a || a->节点!=*乙 || !b || b->节点!=*当前->人类存在概念节点 || !g || g->种类!=D::说明
+                            || g->有序子项组.size()!=2 || !std::ranges::any_of(目录.信息组,[&](const auto& m){
+                                return m.节点==后->所用知识组.front() && m.定义.模式标识=="篇章说明.总之子句";})) return false;
+                        std::printf("NEST read=%d P=%llu G=%llu subject=%llu\n",&内容!=&网,前->所用知识组.front().值,后->所用知识组.front().值,a->节点.值);
+                    }
+                    if (总括组 || 前据组 || 嵌套组) {
                         const auto 列项=找(g->有序子项组[0]);
                         if (列项==内容.内容项组.end()) return false;
                         const auto* 列=std::get_if<新篇章组合>(&列项->内容);
-                        if (!列 || 列->种类!=D::并列 || 列->有序子项组.size()!=2
+                        if (!列 || 列->种类!=(前据组 && 序==3 ? D::时间顺序:D::并列) || 列->有序子项组.size()!=2
                             || 列->有序子项组[0]==列->有序子项组[1]
                             || std::ranges::find(列->有序子项组,g->有序子项组[1])!=列->有序子项组.end()) return false;
                         const auto 模式为=[&](const 新含义内容项& 项,std::string_view 名) {
@@ -1293,10 +1346,11 @@ std::optional<bool> 验证句型语言路径(
                                 return m.节点==项.所用知识组.front() && m.定义.模式标识==名;
                             });
                         };
-                        if (!模式为(*列项,"篇章并列.首先是其次是子句")) return false;
+                        const auto 前据名=前据组 ? (序==1 ? "篇章并列.况且子句":序==2 ? "篇章并列.加上子句":"篇章时间顺序.先再子句"):"篇章并列.首先是其次是子句";
+                        if (!模式为(*列项,前据名)) return false;
                         for (std::size_t j=0;j<3;++j) {
                             const auto 项=找(j<2 ? 列->有序子项组[j] : g->有序子项组[1]);
-                            if (项==内容.内容项组.end() || !模式为(*项,j<2 ? "存在类属.谓词属于无终止标记" : "存在类属.系词是无终止标记")) return false;
+                            if (项==内容.内容项组.end() || !模式为(*项,!前据组 && j<2 ? "存在类属.谓词属于无终止标记" : "存在类属.系词是无终止标记")) return false;
                             const auto* x=std::get_if<新静态含义单元>(&项->内容);
                             const auto* 体=x ? std::get_if<新绑定指称>(&x->主体):nullptr;
                             const auto* c=x ? std::get_if<新概念归属谓项>(&x->谓项):nullptr;
@@ -1313,6 +1367,16 @@ std::optional<bool> 验证句型语言路径(
                         auto 子=单谓组 ? 根:找(row.条件 ? cnd->内容引用组[i] : g->有序子项组[i]);
                         if (子==内容.内容项组.end()) return false;
                         const auto& 子句知识=子->所用知识组;
+                        if ((前置动 || 转折动 || 触发动 || 追加组) && !子句知识.empty()) {
+                            const auto it=std::ranges::find_if(目录.信息组,[&](const auto& p){return p.节点==子句知识.front();});
+                            if (子句知识.size()!=1 || it==目录.信息组.end()) return false;
+                            const auto r=语言.获取表达模式(it->节点,服务.词服务);
+                            if (!r.信息 || r.完整保护.empty() || r.信息->定义!=it->定义 || r.信息->可执行语法!=it->可执行语法) return false;
+                            const auto k=std::ranges::count(it->可执行语法,新语言可执行语法约束{新语法角色先后约束{"T","A"}});
+                            if (前置动 && i==0 && k!=1) return false;
+                            std::printf("CHILD read=%d slot=%u name=%s mode=%llu reference=%d\n",&内容!=&网,static_cast<unsigned>(i),
+                                it->定义.模式标识.c_str(),it->节点.值,static_cast<int>(k));
+                        }
                         if (次序主张) {
                             if (子句知识.size()!=1) return false;
                             const auto p=std::ranges::find_if(目录.信息组,[&](const auto& x){return x.节点==子句知识.front();});
@@ -1346,7 +1410,7 @@ std::optional<bool> 验证句型语言路径(
                                 || a.对象角色组.front().指称!=人 || static_cast<int>(a.方式)!=row.动序[i]-'0'
                                 || 子句知识.size()!=(row.共享 ? 0u : 1u)) return false;
                             std::printf("EVENT read=%d kind=%u inline=%d role=%llu action=%llu slot=%u phase=%u leaf=%llu\n",
-                                &内容!=&网,单谓组 ? 0u:static_cast<unsigned>(g->种类),row.共享,角色.信息->受话者->值,动作C.值,
+                                &内容!=&网,单谓组 || row.条件 ? 0u:static_cast<unsigned>(g->种类),row.共享,角色.信息->受话者->值,动作C.值,
                                 static_cast<unsigned>(i),static_cast<unsigned>(a.方式),row.共享 ? 0ull:子句知识.front().值);
                             continue;
                         }
