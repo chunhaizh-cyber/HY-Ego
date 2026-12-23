@@ -2001,6 +2001,7 @@ enum class 知识标识 : std::size_t {
     前项基元,前项关系,前项作用域,前项方向,前项角色位,
     后项基元,后项关系,后项作用域,后项方向,后项角色位,
     组合固定类型,组合常量类型,组合常量组,组合常量角色,组合角色映射名,
+    语法前角色,语法后角色,
     总数
 };
 constexpr auto 知识句柄数 = static_cast<std::size_t>(知识标识::总数);
@@ -5493,9 +5494,12 @@ bool 合法语法角色端点(const 新语法子项角色端点& 端点) {
 
 bool 核结构语法载荷(const 新语言语法规则定义& 定义) {
     const auto 数量 = 定义.角色出现数.has_value() + 定义.子项根算子.has_value()
-        + 定义.子项角色引用相同.has_value() + 定义.子项模式.has_value();
+        + 定义.子项角色引用相同.has_value() + 定义.子项模式.has_value() + 定义.角色先后.has_value();
     if (数量 == 0) return !定义.依据语法规则;
     if (数量 != 1 || (定义.依据语法规则 && !有效(*定义.依据语法规则))) return false;
+    if (const auto& 序 = 定义.角色先后)
+        return 定义.种类 == 新语言语法种类::语序 && 定义.依据语法规则
+            && 结构非空UTF8(序->前角色) && 结构非空UTF8(序->后角色) && 序->前角色 != 序->后角色;
     if (const auto& 约束 = 定义.子项模式)
         return 定义.种类 == 新语言语法种类::语序 && 定义.依据语法规则
             && 结构非空UTF8(约束->子项角色) && 有效(约束->子句模式);
@@ -5517,7 +5521,7 @@ void 核结构语法依据(知识读取现场& s, 稳定编码 依据, 稳定编
     if (s.状态 != 知识状态::已完成) return;
     const auto& 原定义 = 原规则.定义;
     if (原规则.语言节点 != 语言 || 原定义.种类 != 种类
-        || 原定义.角色出现数 || 原定义.子项根算子 || 原定义.子项角色引用相同 || 原定义.子项模式)
+        || 原定义.角色出现数 || 原定义.子项根算子 || 原定义.子项角色引用相同 || 原定义.子项模式 || 原定义.角色先后)
         s.拒绝("语法依据须为同语种同类别原规则");
 }
 
@@ -5572,7 +5576,8 @@ void 核语法子句模式(知识读取现场& s, 稳定编码 语言, const 新
         结构键::语法子项根约束角色, 结构键::语法子项根约束算子,
         结构键::语法子项引用相同左角色, 结构键::语法子项引用相同右角色,
         结构键::语法子项引用相同端点, 结构键::语法依据规则,
-        结构键::语法子项模式约束角色, 结构键::语法子项模式约束模式}, &基数)) return r;
+        结构键::语法子项模式约束角色, 结构键::语法子项模式约束模式,
+        结构键::语法前角色, 结构键::语法后角色}, &基数)) return r;
     const auto 依据 = s.引用组(id,结构键::语法依据规则,0,1);
     if (!依据.empty()) {
         if (!允许依据 || 依据.front() == id) {
@@ -5636,6 +5641,13 @@ void 核语法子句模式(知识读取现场& s, 稳定编码 语言, const 新
             s.原始值<std::string>(id,结构键::语法子项模式约束角色),
             s.引用(id,结构键::语法子项模式约束模式)};
     }
+    if (基数[结构键::语法前角色] || 基数[结构键::语法后角色]) {
+        if (基数[结构键::语法前角色] != 1 || 基数[结构键::语法后角色] != 1)
+            s.拒绝("语法先后约束缺少唯一前后角色");
+        else r.定义.角色先后 = 新语法角色先后约束{
+            s.原始值<std::string>(id,结构键::语法前角色),
+            s.原始值<std::string>(id,结构键::语法后角色)};
+    }
     if (!核结构语法载荷(r.定义)) s.拒绝("语法约束载荷冲突或不合法");
     r.种子版本 = 读种子批次(s, id, 结构键::语法规则版本);
     r.来源 = s.枚举<新语言结构来源种类>(id, 结构键::语法规则来源, 3);
@@ -5667,6 +5679,10 @@ void 核语法子句模式(知识读取现场& s, 稳定编码 语言, const 新
         加结构字段(n,结构键::语法子项引用相同端点,基础值{std::vector<std::int64_t>{
             static_cast<std::int64_t>(约束->左.分支),static_cast<std::int64_t>(约束->左.角色),
             static_cast<std::int64_t>(约束->右.分支),static_cast<std::int64_t>(约束->右.角色)}});
+    }
+    if (const auto& 序 = d.角色先后) {
+        加结构字段(n,结构键::语法前角色,基础值{序->前角色});
+        加结构字段(n,结构键::语法后角色,基础值{序->后角色});
     }
     if (d.依据语法规则) 加结构字段(n,结构键::语法依据规则,*d.依据语法规则);
     if (const auto& 约束 = d.子项模式) {
@@ -5820,7 +5836,29 @@ void 核模式语法已加锁(知识读取现场& s, 稳定编码 language,
         if (grammar.语言节点 != language || grammar.定义.编号 != name) {
             s.拒绝("模式所用正式语法与声明不一致"); return;
         }
-        if (const auto& 约束 = grammar.定义.角色出现数) {
+        if (const auto& 序 = grammar.定义.角色先后) {
+            const auto 唯一位置 = [&](const std::string& 名) -> std::optional<std::size_t> {
+                const auto 角色 = std::ranges::find(结构.含义角色组,名,&新语言结构含义角色::局部编号);
+                if (角色 == 结构.含义角色组.end() || 角色->可选
+                    || std::ranges::count(模式.映射组,名,&新语言槽位含义映射::含义角色局部编号) != 1) return {};
+                const auto& 字母 = std::ranges::find(模式.映射组,名,&新语言槽位含义映射::含义角色局部编号)->槽位字母;
+                const auto 槽 = std::ranges::find(模式.槽位表,字母,&新语言表达模式槽位::字母);
+                if (槽 == 模式.槽位表.end() || 槽->可选) return {};
+                std::optional<std::size_t> 位;
+                for (std::size_t i = 0; i < 模式.组成项组.size(); ++i) {
+                    const auto& 项 = 模式.组成项组[i];
+                    if (项.种类 == 新语言表达组成种类::固定词面 || 项.槽位字母 != 字母) continue;
+                    if (位) return {};
+                    位 = i;
+                }
+                return 位;
+            };
+            const auto 前 = 唯一位置(序->前角色), 后 = 唯一位置(序->后角色);
+            if (!前 || !后 || *前 >= *后) {
+                s.拒绝("语法先后约束要求两个唯一必需槽按声明次序出现"); return;
+            }
+            约束组.emplace_back(*序);
+        } else if (const auto& 约束 = grammar.定义.角色出现数) {
             if (std::ranges::find(模式.映射组,约束->局部角色,&新语言槽位含义映射::含义角色局部编号)
                 == 模式.映射组.end()) {
                 s.拒绝("正式语法约束的局部角色未映射到表达槽"); return;
@@ -5841,7 +5879,7 @@ void 核模式语法已加锁(知识读取现场& s, 稳定编码 language,
         }
     }
     const bool 有子项条件 = std::ranges::any_of(约束组,[](const auto& 约束) {
-        return !std::holds_alternative<新语法角色出现数约束>(约束);
+        return !std::holds_alternative<新语法角色出现数约束>(约束) && !std::holds_alternative<新语法角色先后约束>(约束);
     });
     if (有子项条件) {
         if (结构.种类 != 新语言结构信息种类::复合含义
@@ -5856,6 +5894,7 @@ void 核模式语法已加锁(知识读取现场& s, 稳定编码 language,
             ? std::get_if<新内容算子>(&根->内容) : nullptr;
         const bool 仅子模式约束 = std::ranges::all_of(约束组,[](const auto& 约束) {
             return std::holds_alternative<新语法角色出现数约束>(约束)
+                || std::holds_alternative<新语法角色先后约束>(约束)
                 || std::holds_alternative<新语法子项模式约束>(约束);
         });
         if ((!篇章 && (!条件 || !仅子模式约束)) || 顶.表达用途 != 新表达用途::陈述) {
@@ -6472,6 +6511,25 @@ bool 语法角色出现符合(const 新语言表达模式信息& 正式, std::sp
             ++次数[映射->含义角色局部编号];
     }
     return std::ranges::all_of(正式.可执行语法,[&](const auto& 规则) {
+        if (const auto* 序 = std::get_if<新语法角色先后约束>(&规则)) {
+            const 表达槽出现* 前 = nullptr;
+            const 表达槽出现* 后 = nullptr;
+            for (const auto& 出现 : 出现组) {
+                const auto& 槽 = 模式.组成项组.at(出现.模式项).槽位字母;
+                const auto& 名 = std::ranges::find(模式.映射组,槽,&新语言槽位含义映射::槽位字母)->含义角色局部编号;
+                if (名 == 序->前角色) {
+                    if (前) return false;
+                    前 = &出现;
+                }
+                if (名 == 序->后角色) {
+                    if (后) return false;
+                    后 = &出现;
+                }
+            }
+            // 缺项观察保留零长度位置，完整匹配仍由必需槽及出现数核完备性。
+            return 前 && 后 && 前->模式项 < 后->模式项 && 前->字节起点 <= 后->字节起点
+                && 前->字节长度 <= 后->字节起点 - 前->字节起点;
+        }
         const auto* 约束 = std::get_if<新语法角色出现数约束>(&规则);
         if (!约束) return true;
         const auto n=次数[约束->局部角色];
@@ -6483,7 +6541,7 @@ bool 语法角色出现符合(const 新语言表达模式信息& 正式, std::sp
 
 bool 有子项语法条件(const 新语言表达模式信息& 正式) {
     return std::ranges::any_of(正式.可执行语法, [](const auto& 规则) {
-        return !std::holds_alternative<新语法角色出现数约束>(规则);
+        return !std::holds_alternative<新语法角色出现数约束>(规则) && !std::holds_alternative<新语法角色先后约束>(规则);
     });
 }
 
@@ -6617,6 +6675,7 @@ bool 有子项语法条件(const 新语言表达模式信息& 正式) {
             if (必需文面角色.contains(映射->含义角色局部编号)) 槽.可选 = true;
         }
         for (auto& 规则 : 观察模式.可执行语法) {
+            if (std::holds_alternative<新语法角色先后约束>(规则)) continue;
             auto& 约束 = std::get<新语法角色出现数约束>(规则);
             if (必需文面角色.contains(约束.局部角色)) 约束.最少 = 0;
         }
@@ -16822,10 +16881,11 @@ namespace {
                 if (!核模板端(0,R::主体,K::领域对象引用,C::存在)
                     || !核模板端(1,R::归类概念,K::概念引用,C::存在概念))
                     return 采用状态::输入拒绝;
-                // 本片限定普通直接词面；其它语法不能因只匹配槽数而误放。
+                // 角色先后已由所有者核唯一槽及顺序，次数和实际原文仍分别核对。
                 const auto& 语法=模式.信息->可执行语法;
                 if (语法.size()!=模式.信息->定义.适用语法编号组.size()) return 采用状态::输入拒绝;
                 for (const auto& 规则:语法) {
+                    if (std::holds_alternative<新语法角色先后约束>(规则)) continue;
                     const auto* 次数=std::get_if<新语法角色出现数约束>(&规则);
                     if (!次数 || 次数->最少!=1 || 次数->最多!=1
                         || std::ranges::none_of(定义.含义角色组,[&](const auto& d){return d.局部编号==次数->局部角色;}))
@@ -17003,9 +17063,10 @@ namespace {
         return 采用状态::输入拒绝;
     }
     if (真值问) {
-        // 首片只支持正式直接槽和出现次数约束；固定词全部按已发表模式的原文核对。
+        // 先后约束已核正式槽序，仍逐项核次数及原文。
         if (模式.信息->可执行语法.size()!=模式.信息->定义.适用语法编号组.size()) return 采用状态::输入拒绝;
         for (const auto& 约束 : 模式.信息->可执行语法) {
+            if (std::holds_alternative<新语法角色先后约束>(约束)) continue;
             const auto* 出现=std::get_if<新语法角色出现数约束>(&约束);
             if (!出现) return 采用状态::输入拒绝;
             const auto 声明=std::ranges::find(定义.含义角色组,出现->局部角色,&新语言结构含义角色::局部编号);
@@ -17317,7 +17378,9 @@ namespace {
         const auto& X = std::get<新模板局部指称>(静态->主体).局部角色;
         const auto& 限制 = std::get<新模板局部指称>(谓项->概念).局部角色;
         const auto& 语法 = 模式.信息->可执行语法;
-        if (语法.size() != 2 || 语法.size() != 模式.信息->定义.适用语法编号组.size())
+        if (std::ranges::count_if(语法,[](const auto& 项) {
+                return !std::holds_alternative<新语法角色先后约束>(项);
+            }) != 2 || 语法.size() != 模式.信息->定义.适用语法编号组.size())
             return 采用状态::输入拒绝;
         for (const auto& 局部 : {X,限制}) {
             const auto 声明 = std::ranges::find(定义.含义角色组,局部,&新语言结构含义角色::局部编号);
@@ -17781,7 +17844,7 @@ namespace {
                 if (语法.size() != 模式.信息->定义.适用语法编号组.size())
                     return {采用状态::输入拒绝};
                 if (std::ranges::any_of(语法,[](const auto& 约束) {
-                    return !std::holds_alternative<新语法角色出现数约束>(约束);
+                    return !std::holds_alternative<新语法角色出现数约束>(约束) && !std::holds_alternative<新语法角色先后约束>(约束);
                 })) {
                     std::vector<新语法子项绑定> 子项绑定;
                     子项绑定.reserve(篇章->有序子项组.size());
