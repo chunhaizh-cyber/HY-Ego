@@ -1625,7 +1625,7 @@ public:
         const auto* 类属单选 = 读取类属单选根(网);
         if (const auto 认知类属 = 读取认知内嵌类属(网);
             认知类属 && 认知类属->内层形状 == 新认知类属内容种类::类属真值问) {
-            const auto& 知道 = std::get<新内容算子>(认知类属->知道项->内容);
+            const auto& 知道 = std::get<新内容算子>(认知类属->态度项->内容);
             真值询问项 = 知道.内容引用组.front();
         }
         const auto 指称JSON=[&](const 新表达指称& 指称) -> std::string {
