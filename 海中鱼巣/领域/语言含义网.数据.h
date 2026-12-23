@@ -430,15 +430,44 @@ inline bool 是双分支条件算子(const 新含义内容项& 项) noexcept {
         && 条件->内容引用组.front() != 条件->内容引用组.back();
 }
 
+inline bool 是限域关系陈述(const 新语言含义网& 网, const 新含义内容项& 项) {
+    const auto* 根 = std::get_if<新内容算子>(&项.内容);
+    if (!根 || 根->种类 != 新内容算子种类::量化 || !根->量化方式 || 根->内容引用组.size() != 1
+        || 根->角色组.size() != 2 || !根->共享角色映射.empty() || 根->态度种类 || 根->确认范围) return false;
+    const auto 声明 = std::ranges::find(根->角色组,"变量",&新含义具名角色::名称);
+    const auto 范围 = std::ranges::find(根->角色组,"限制域",&新含义具名角色::名称);
+    if (声明 == 根->角色组.end() || 范围 == 根->角色组.end()) return false;
+    const auto* 变量 = std::get_if<新限域变量>(&声明->指称);
+    const auto* 域 = std::get_if<新绑定指称>(&范围->指称);
+    if (!变量 || 变量->绑定算子 != 项.编号 || 变量->局部编号 < 0 || !有效(变量->限域概念)
+        || !域 || 域->类别 != 新指称类别::概念 || 域->节点 != 变量->限域概念) return false;
+    const auto 子 = std::ranges::find(网.内容项组,根->内容引用组.front(),&新含义内容项::编号);
+    const auto* 关系 = 子 == 网.内容项组.end() ? nullptr : std::get_if<新关系含义单元>(&子->内容);
+    return 关系 && std::ranges::any_of(关系->参数组,[&](const auto& 参数) {
+        const auto* 引用 = std::get_if<新限域变量>(&参数.取值);
+        return 引用 && *引用 == *变量;
+    });
+}
+
 inline bool 是普通双子句条件(const 新语言含义网& 网, const 新含义内容项& 父项) {
     if (!是双分支条件算子(父项) || !父项.角色映射.empty()) return false;
     const auto& 条件 = std::get<新内容算子>(父项.内容);
     if (!条件.角色组.empty() || !条件.共享角色映射.empty() || 条件.态度种类
         || 条件.确认范围 || 条件.量化方式 || 条件.数量值域) return false;
     return std::ranges::all_of(条件.内容引用组,[&](std::int64_t 编号) {
-        const auto 子项 = std::ranges::find(网.内容项组,编号,&新含义内容项::编号);
-        return 编号 != 父项.编号 && 子项 != 网.内容项组.end()
-            && 子项->所用知识组.size() == 1 && 有效(子项->所用知识组.front());
+        auto 子项 = std::ranges::find(网.内容项组,编号,&新含义内容项::编号);
+        if (编号 == 父项.编号 || 子项 == 网.内容项组.end()) return false;
+        // 组合自身引入的否定没有单独的文面。模式证据属于被否定的那一次子句。
+        if (子项->所用知识组.empty()) {
+            const auto* 否定 = std::get_if<新内容算子>(&子项->内容);
+            if (!否定 || 否定->种类 != 新内容算子种类::否定 || 否定->内容引用组.size() != 1
+                || !子项->角色映射.empty() || !否定->角色组.empty() || !否定->共享角色映射.empty()
+                || 否定->确认范围 || 否定->态度种类 || 否定->量化方式 || 否定->数量值域) return false;
+            const auto 子号 = 否定->内容引用组.front();
+            if (子号 == 父项.编号 || std::ranges::find(条件.内容引用组,子号) != 条件.内容引用组.end()) return false;
+            子项 = std::ranges::find(网.内容项组,子号,&新含义内容项::编号);
+        }
+        return 子项 != 网.内容项组.end() && 子项->所用知识组.size() == 1 && 有效(子项->所用知识组.front());
     });
 }
 

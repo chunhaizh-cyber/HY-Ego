@@ -343,7 +343,13 @@ std::optional<bool> 验证句型语言路径(
     const bool 改述组=单关系验收=="knowledge-reformulate";
     const bool 篇章组=单关系验收=="knowledge-discourse" || 单关系验收=="knowledge-cross"
         || 单关系验收=="knowledge-ground";
-    if (篇章组 || 改述组 || 单关系验收=="knowledge-intake" || 单关系验收=="knowledge-proof" || 单关系验收=="knowledge-follow" || 单关系验收=="knowledge-cause") {
+    const bool 限域组=单关系验收=="knowledge-quantified";
+    const bool 复句组=限域组 || 单关系验收=="knowledge-concession"
+        || 单关系验收=="knowledge-explanation"
+        || 单关系验收=="knowledge-exception"
+        || 单关系验收=="knowledge-premise"
+        || 单关系验收=="knowledge-counter" || 单关系验收=="knowledge-sufficiency" || 单关系验收=="knowledge-protasis";
+    if (复句组 || 篇章组 || 改述组 || 单关系验收=="knowledge-intake" || 单关系验收=="knowledge-proof" || 单关系验收=="knowledge-follow" || 单关系验收=="knowledge-cause") {
         using AS=新语言含义采用状态;
         using K=新语言知识状态;
         auto& 语言=服务.语言服务;
@@ -376,7 +382,8 @@ std::optional<bool> 验证句型语言路径(
         const auto 目录=语言.枚举全部表达模式(lang,服务.词服务,true);
         if (!核(目录.状态==K::已完成,"ordinary catalogue")) return false;
         using D=新篇章组合种类;
-        struct 例 {const char* 名;std::string 正文;std::optional<D> 关系类别{};bool 换位{};bool 复用主体{};bool 后否定{};};
+        struct 例 {const char* 名;std::string 正文;std::optional<D> 关系类别{};bool 换位{};bool 复用主体{};bool 后否定{};
+            bool 条件{};bool 前否定{};std::string_view 来源{};std::string_view 子句{};std::optional<新量化方式> 量化{};};
         const 例 初验[]{
             {"否定陈述.并非实例类属","隔离甲员并不是人类。"},
             {"否定陈述.根本非实例类属","隔离乙员根本不是人类。"},
@@ -423,6 +430,93 @@ std::optional<bool> 验证句型语言路径(
         const 例 理据[]{
             {"篇章因果.既然就全文","既然隔离甲员是人类，隔离甲员就属于人类。",D::因果,false,true}
         };
+        const 例 限域[]{
+            {"量化组成.有的","有的人类以隔离甲员为直接组成部分。",{},false,false,false,false,false,{},"量化组成.有的子句",新量化方式::存在},
+            {"量化组成.所有都","所有人类都以隔离甲员为直接组成部分。",{},false,false,false,false,false,{},"量化组成.所有都子句",新量化方式::全称},
+            {"量化组成.所有全","所有人类全以隔离甲员为直接组成部分。",{},false,false,false,false,false,{},"量化组成.所有全子句",新量化方式::全称},
+            {"量化组成.各个都","各个人类都以隔离甲员为直接组成部分。",{},false,false,false,false,false,{},"量化组成.各个都子句",新量化方式::全称},
+            {"量化组成.每一个都","每一个人类都以隔离甲员为直接组成部分。",{},false,false,false,false,false,{},"量化组成.每一个都子句",新量化方式::全称},
+            {"量化组成.任何一个","任何一个人类的一个直接组成部分都是隔离甲员。",{},false,false,false,false,false,{},"量化组成.任何一个子句",新量化方式::任指},
+            {"量化组成.凡是都","凡是人类都以隔离甲员为直接组成部分。",{},false,false,false,false,false,{},"量化组成.凡是都子句",新量化方式::全称},
+            {"量化组成.凡属的都","凡属人类的都以隔离甲员为直接组成部分。",{},false,false,false,false,false,{},"量化组成.凡属的都子句",新量化方式::全称},
+            {"量化组成.所有皆","所有人类皆以隔离甲员为直接组成部分。",{},false,false,false,false,false,{},"量化组成.所有皆子句",新量化方式::全称},
+            {"量化组成.所有统统","所有人类统统以隔离甲员为直接组成部分。",{},false,false,false,false,false,{},"量化组成.所有统统子句",新量化方式::全称},
+        };
+        if (限域组) 组=限域;
+        const 例 concession[]{
+            {"假设让步.即便也是全文","即便隔离甲员是人类，隔离乙员也是人类。",{},false,false,false,true,false,"NL-HOST-NL-EQ-CONC-HYP","假设让步.即便也是子句"},
+            {"假设让步.纵然也是全文","纵然隔离乙员是人类，隔离甲员也是人类。",{},true,false,false,true,false,"NL-HOST-NL-EQ-CONC-HYP","假设让步.纵然也是子句"},
+            {"假设让步.哪怕也是全文","哪怕隔离甲员是人类，隔离乙员也是人类。",{},false,false,false,true,false,"NL-HOST-NL-GF-4-057.01","假设让步.哪怕也是子句"},
+            {"假设让步.哪怕还是全文","哪怕隔离乙员是人类，隔离甲员还是人类。",{},true,false,false,true,false,"NL-HOST-NL-GF-4-057.01","假设让步.哪怕还是子句"},
+            {"假设让步.即使也是全文","即使隔离甲员是人类，隔离乙员也是人类。",{},false,false,false,true,false,"NL-HOST-NL-GF-5-051.01","假设让步.即使也是子句"},
+            {"假设让步.就算也是全文","就算隔离乙员是人类，隔离甲员也是人类。",{},true,false,false,true,false,"NL-HOST-NL-GF-6-052.01","假设让步.就算也是子句"},
+            {"假设让步.就是也是全文","就是隔离甲员是人类，隔离乙员也是人类。",{},false,false,false,true,false,"NL-HOST-NL-GF-6-052.01","假设让步.就是也是子句"},
+        };
+        if (单关系验收=="knowledge-concession") 组=concession;
+        const 例 explanation[]{
+            {"新获解释.难怪前据全文","隔离甲员是人类，难怪隔离乙员是人类。",D::因果,false,false,false,false,false,"NL-HOST-NL-EQ-EXPL-NEW","新获解释.难怪前据子句"},
+            {"新获解释.难怪后据全文","难怪隔离乙员是人类，原来隔离甲员是人类。",D::因果,false,false,false,false,false,"NL-HOST-NL-EQ-EXPL-NEW","新获解释.难怪后据子句"},
+            {"新获解释.怪不得前据全文","隔离乙员是人类，怪不得隔离甲员是人类。",D::因果,true,false,false,false,false,"NL-HOST-NL-EQ-EXPL-NEW","新获解释.怪不得前据子句"},
+            {"新获解释.怪不得后据全文","怪不得隔离甲员是人类，原来隔离乙员是人类。",D::因果,true,false,false,false,false,"NL-HOST-NL-EQ-EXPL-NEW","新获解释.怪不得后据子句"},
+        };
+        if (单关系验收=="knowledge-explanation") 组=explanation;
+        const 例 exception[]{
+            {"否定前件条件.否则两分句","隔离甲员是人类，否则隔离乙员是人类。",{},false,false,false,true,true,"","否定前件条件.否则两分句子句"},
+            {"否定前件条件.要不然两分句","隔离乙员是人类，要不然隔离甲员是人类。",{},true,false,false,true,true,"","否定前件条件.要不然两分句子句"},
+            {"否定前件条件.要不是","要不是隔离乙员是人类，隔离甲员是人类。",{},true,false,false,true,true,"","否定前件条件.要不是子句"},
+            {"否定前件条件.除非不然","除非隔离甲员是人类，不然隔离乙员是人类。",{},false,false,false,true,true,"","否定前件条件.除非不然子句"},
+        };
+        if (单关系验收=="knowledge-exception") 组=exception;
+        const 例 premise[]{
+            {"假设条件.若那么","若隔离甲员是人类，那么隔离乙员是人类。",{},false,false,false,true,false,"","假设条件.若那么子句"},
+            {"假设条件.假设那么","假设隔离乙员是人类，那么隔离甲员是人类。",{},true,false,false,true,false,"","假设条件.假设那么子句"},
+            {"假设条件.假使那","假使隔离甲员是人类，那隔离乙员是人类。",{},false,false,false,true,false,"","假设条件.假使那子句"},
+            {"假设条件.倘若那么","倘若隔离乙员是人类，那么隔离甲员是人类。",{},true,false,false,true,false,"","假设条件.倘若那么子句"},
+            {"假设条件.假如","假如隔离甲员是人类，隔离乙员是人类。",{},false,false,false,true,false,"","假设条件.假如子句"},
+        };
+        if (单关系验收=="knowledge-premise") 组=premise;
+        const 例 充分组[]{
+            {"假设条件.的话双类属全文","隔离甲员是人类的话，隔离乙员是人类。",{},false,false,false,true,false,"GR-O11","假设条件.的话双类属子句"},
+            {"假设条件.只要就双类属全文","只要隔离乙员是人类，隔离甲员就属于人类。",{},true,false,false,true,false,"GR-O11","假设条件.只要就双类属子句"},
+            {"假设条件.要是双类属全文","要是隔离甲员是人类，隔离乙员是人类。",{},false,false,false,true,false,"GR-O11","假设条件.要是双类属子句"},
+            {"假设条件.要是就双类属全文","要是隔离乙员是人类，隔离甲员就属于人类。",{},true,false,false,true,false,"GR-O11","假设条件.要是就双类属子句"},
+            {"假设条件.跨句假设那么全文","假设隔离乙员是人类。那么，隔离甲员是人类。",{},true,false,false,true,false,"","假设条件.跨句假设那么子句"},
+        };
+        if (单关系验收=="knowledge-sufficiency") 组=充分组;
+        const 例 前件组[]{
+            {"假设条件.若","若隔离甲员是人类，隔离乙员就属于人类。",{},false,false,false,true,false,"","假设条件.若子句"},
+            {"假设条件.倘若","倘若隔离乙员是人类，隔离甲员是人类。",{},true,false,false,true,false,"","假设条件.倘若子句"},
+        };
+        if (单关系验收=="knowledge-protasis") 组=前件组;
+        const 例 counter[]{
+            {"反事实.幸好不然全文","幸好隔离甲员是人类，不然隔离乙员是人类。",{},false,false,false,true,true,"NL-HOST-NL-EQ-LUCKY-AVOID","反事实.幸好不然子句"},
+            {"反事实.幸好要不全文","幸好隔离甲员是人类，要不隔离乙员是人类。",{},false,false,false,true,true,"NL-HOST-NL-EQ-LUCKY-AVOID","反事实.幸好要不子句"},
+            {"反事实.幸亏不然全文","幸亏隔离甲员是人类，不然隔离乙员是人类。",{},false,false,false,true,true,"NL-HOST-NL-GF-7-9-110.01","反事实.幸亏不然子句"},
+            {"反事实.幸亏要不然全文","幸亏隔离乙员是人类，要不然隔离甲员是人类。",{},true,false,false,true,true,"NL-HOST-NL-GF-7-9-110.01","反事实.幸亏要不然子句"},
+            {"反事实.幸亏要不全文","幸亏隔离甲员是人类，要不隔离乙员是人类。",{},false,false,false,true,true,"NL-HOST-NL-GF-7-9-110.01","反事实.幸亏要不子句"},
+            {"反事实.幸亏否则全文","幸亏隔离甲员是人类，否则隔离乙员是人类。",{},false,false,false,true,true,"NL-HOST-NL-GF-7-9-110.01","反事实.幸亏否则子句"},
+        };
+        if (单关系验收=="knowledge-counter") 组=counter;
+        const auto 规则集=复句组 ? 语言.枚举全部语法规则(lang) : 新语言语法规则列表结果{};
+        if (复句组 && 规则集.状态!=K::已完成) return false;
+        if (单关系验收=="knowledge-concession") {
+            std::map<std::string,稳定编码> 依据;
+            std::map<稳定编码,稳定编码> 绑定;
+            for (const auto& r:规则集.信息组) {
+                if (r.定义.编号.starts_with("GR-") || r.定义.编号=="H-AGR-CLOSED-01") 依据.emplace(r.定义.编号,r.节点);
+                if (r.定义.依据语法规则) 绑定.emplace(r.节点,*r.定义.依据语法规则);
+            }
+            if (!核(依据.size()==26,"unique source rules")) return false;
+            std::map<稳定编码,std::set<稳定编码>> 使用;
+            for (const auto& p:目录.信息组) for (const auto& 编号:p.定义.适用语法编号组) {
+                const auto r=std::ranges::find_if(规则集.信息组,[&](const auto& x){return x.定义.编号==编号;});
+                if (r==规则集.信息组.end()) return false;
+                const auto it=绑定.find(r->节点);
+                使用[it==绑定.end()?r->节点:it->second].insert(p.节点);
+            }
+            for (const auto& [id,node]:依据)
+                std::printf("GRAMMAR source=%s node=%llu modes=%zu\n",id.c_str(),node.值,使用[node].size());
+        }
         if (篇章组) 组=分句;
         if (单关系验收=="knowledge-cross") 组=std::span{分句}.last(2);
         if (单关系验收=="knowledge-ground") 组=理据;
@@ -432,6 +526,14 @@ std::optional<bool> 验证句型语言路径(
         if (单关系验收=="knowledge-proof") 组=篇章;
         const auto check=[&](const 例& row,std::uint64_t 序) -> bool {
             const auto& 正文=row.正文;
+            std::vector<基础联合节点快照> 组成前态;
+            if (row.量化) {
+                for (auto id : {*甲,*乙}) {
+                    const auto r=服务.存在服务.读取存在直接组成保护(id);
+                    if (r.状态!=基础结构操作状态::已完成 || r.前提已变化 || r.预期节点组.empty()) return false;
+                    组成前态.insert(组成前态.end(),r.预期节点组.begin(),r.预期节点组.end());
+                }
+            }
             const auto 采样=std::chrono::duration_cast<std::chrono::nanoseconds>(
                 std::chrono::system_clock::now().time_since_epoch()).count();
             if (外设.更新接收(*窗.定位,序,正文,{新状态时间语义::实例绝对UTC,采样+1'000'000})
@@ -471,7 +573,7 @@ std::optional<bool> 验证句型语言路径(
                     主体.push_back(a->节点);
                 }
             }
-            if (row.关系类别) {
+            if (row.关系类别 || row.条件 || row.量化) {
                 const auto 结构=语言.获取结构概念(模式->结构概念节点);
                 const auto 复核=语言.获取表达模式(模式->节点,服务.词服务);
                 if (!结构.信息 || 结构.完整保护.empty() || !复核.信息 || 复核.完整保护.empty()
@@ -480,17 +582,73 @@ std::optional<bool> 验证句型语言路径(
                 auto 还原=结构.信息->定义;
                 还原.含义网模板.reset();
                 if (!还原.展开组合() || 还原!=结构.信息->定义) return false;
+                if (复句组) {
+                    const auto 嵌入=std::ranges::find_if(目录.信息组,[&](const auto& x){return x.定义.模式标识==row.子句;});
+                    if (嵌入==目录.信息组.end() || 嵌入->结构概念节点!=模式->结构概念节点) return false;
+                    const auto 子读=语言.获取表达模式(嵌入->节点,服务.词服务);
+                    if (!子读.信息 || 子读.完整保护.empty() || 子读.信息->定义!=嵌入->定义
+                        || 子读.信息->可执行语法!=模式->可执行语法
+                        || 嵌入->定义.适用语法编号组!=模式->定义.适用语法编号组) return false;
+                    std::set<std::string> 角色组;
+                    std::uint64_t 依据=0;
+                    if (!row.来源.empty()) for (const auto& id:模式->定义.适用语法编号组) {
+                        const auto r=std::ranges::find_if(规则集.信息组,[&](const auto& x){return x.定义.编号==id;});
+                        if (r==规则集.信息组.end()) return false;
+                        if (!r->定义.子项模式) continue;
+                        if (!r->定义.依据语法规则) return false;
+                        const auto g=语言.获取语法规则(*r->定义.依据语法规则);
+                        if (!g.信息 || g.信息->定义.编号!=row.来源 || g.信息->语言节点!=lang
+                            || std::ranges::find(模式->可执行语法,新语言可执行语法约束{*r->定义.子项模式})==模式->可执行语法.end()) return false;
+                        角色组.insert(r->定义.子项模式->子项角色);
+                        依据=g.信息->节点.值;
+                    }
+                    if (!row.来源.empty() && 角色组!=std::set<std::string>{"P","Q"}) return false;
+                    std::printf("SCOPE source=%s grammar=%llu child=%llu conditional=%d negated=%d\n",
+                        row.来源.empty() ? "-" : row.来源.data(),依据,嵌入->节点.值,row.条件,row.前否定);
+                }
                 const auto 甲项=row.换位 ? *乙:*甲;
                 const std::vector 顺序{甲项,row.复用主体 ? 甲项:(row.换位 ? *甲:*乙)};
                 const auto 查=[&](const 新语言含义网& 内容,std::int64_t 根号) {
                     const auto 找=[&](auto id){return std::ranges::find(内容.内容项组,id,&新含义内容项::编号);};
                     const auto 根=找(根号);
                     if (根==内容.内容项组.end()) return false;
+                    if (row.量化) {
+                        const auto* q=std::get_if<新内容算子>(&根->内容);
+                        if (!q || q->种类!=新内容算子种类::量化 || q->量化方式!=row.量化
+                            || q->角色组.size()!=2 || q->内容引用组.size()!=1) return false;
+                        const auto 项=找(q->内容引用组.front());
+                        if (项==内容.内容项组.end()) return false;
+                        const auto* 叶=std::get_if<新关系含义单元>(&项->内容);
+                        const auto 声明=std::ranges::find(q->角色组,"变量",&新含义具名角色::名称);
+                        const auto 限制=std::ranges::find(q->角色组,"限制域",&新含义具名角色::名称);
+                        if (声明==q->角色组.end() || 限制==q->角色组.end()
+                            || 限制->指称!=新表达指称{新绑定指称{新指称类别::概念,*当前->人类存在概念节点,{}}}) return false;
+                        const auto* 域=std::get_if<新限域变量>(&声明->指称);
+                        if (!域 || 域->限域概念!=*当前->人类存在概念节点 || 域->绑定算子!=根号
+                            || !叶 || 叶->参数组.size()!=2 || 叶->参数组.front().取值!=新表达指称{*域}
+                            || 叶->参数组.back().取值!=新表达指称{新绑定指称{新指称类别::存在,*甲,{}}}) return false;
+                        const auto 映射=读取组合句型对应(*模式,结构);
+                        if (映射.项组.size()!=1 || 映射.项组.front().关系!=叶->定义 || 映射.句型读据.empty()) return false;
+                        const auto& m=&内容==&网 ? std::string_view{row.名} : row.子句;
+                        const auto p=std::ranges::find_if(目录.信息组,[&](const auto& x){return x.定义.模式标识==m;});
+                        if (p==目录.信息组.end() || std::ranges::find(根->所用知识组,p->节点)==根->所用知识组.end()) return false;
+                        std::printf("BINDER mode=%llu quant=%u root=%lld domain=%llu part=%llu relation=%llu\n",
+                            p->节点.值,static_cast<unsigned>(*row.量化),根号,域->限域概念.值,甲->值,叶->定义.值);
+                        return true;
+                    }
                     const auto* g=std::get_if<新篇章组合>(&根->内容);
-                    if (!g || g->种类!=*row.关系类别 || g->有序子项组.size()!=2) return false;
+                    const auto* cnd=std::get_if<新内容算子>(&根->内容);
+                    if (row.条件 ? (!cnd || cnd->种类!=新内容算子种类::条件 || cnd->内容引用组.size()!=2)
+                        : (!g || g->种类!=*row.关系类别 || g->有序子项组.size()!=2)) return false;
+                    if (复句组) {
+                        const auto 期望模式=&内容==&网 ? row.名 : row.子句;
+                        if (!std::ranges::any_of(目录.信息组,[&](const auto& x) {
+                            return x.定义.模式标识==期望模式 && std::ranges::find(根->所用知识组,x.节点)!=根->所用知识组.end();
+                        })) return false;
+                    }
                     for (std::size_t i=0;i<2;++i) {
-                        auto 子=找(g->有序子项组[i]);
-                        if (i==1 && row.后否定) {
+                        auto 子=找(row.条件 ? cnd->内容引用组[i] : g->有序子项组[i]);
+                        if ((i==1 && row.后否定) || (i==0 && row.前否定)) {
                             if (子==内容.内容项组.end()) return false;
                             const auto* neg=std::get_if<新内容算子>(&子->内容);
                             if (!neg || neg->种类!=新内容算子种类::否定 || neg->内容引用组.size()!=1) return false;
@@ -510,13 +668,13 @@ std::optional<bool> 验证句型语言路径(
                 const auto 文=当前->接收认知.从正式接收信息成文(源,
                     {M->消息节点,*角色.信息->说话者,*角色.信息->受话者,正式现实根},{},&证);
                 std::printf("PROOF name=%s sc=%llu mode=%llu U=%llu S=%llu a=%llu b=%llu status=%u text=%s\n",row.名,
-                    模式->结构概念节点.值,模式->节点.值,观察->U->值,观察->S->值,顺序[0].值,顺序[1].值,
+                    模式->结构概念节点.值,模式->节点.值,观察->U->值,观察->S->值,顺序[0].值,row.量化 ? 当前->人类存在概念节点->值 : 顺序[1].值,
                     static_cast<unsigned>(文.状态),文.信息 ? 文.信息->c_str():"");
                 if (!核(文.状态==新语言分界工程状态::已完成 && 文.信息 && !文.信息->empty() && 证
                     && 证->来源==源 && 证->原含义==*观察->U && 证->原正文材料==M->正文材料节点
                     && 证->原说话者==*角色.信息->说话者 && 证->原受话者==*角色.信息->受话者
                     && 证->原全文模式==模式->节点,"same original receipt")) return false;
-                if ((篇章组 || 改述组) && !核(*文.信息=="我理解"+正文,"reformulated clause realization")) return false;
+                if ((复句组 || 篇章组 || 改述组) && !核(*文.信息=="我理解"+正文,"reformulated clause realization")) return false;
                 const auto& 回=证->含义网;
                 if (回.顶层项组.size()!=1) return false;
                 const auto 根=std::ranges::find(回.内容项组,回.顶层项组.front().内容引用,&新含义内容项::编号);
@@ -525,6 +683,33 @@ std::optional<bool> 验证句型语言路径(
                 const bool 一致=外层 && 外层->态度种类==新态度种类::理解 && 外层->内容引用组.size()==1 && 查(回,外层->内容引用组.front());
                 std::printf("PROOF M=%llu speaker=%llu receiver=%llu rendered=%llu ordered=%d\n",M->消息节点.值,
                     证->原说话者.值,证->原受话者.值,证->理解模式.值,一致);
+                if (row.量化) {
+                    // 语言采用会新增对绑定实例的引用。逐条核对其确属本次独读，
+                    // 其余节点内容、组成边、已有引用和所有外部关系必须原样。
+                    std::vector<基础联合节点快照> 后态;
+                    for (const auto& 前 : 组成前态) {
+                        const auto id=前.结构.节点.编码;
+                        const auto r=服务.存在服务.读取存在直接组成保护(id);
+                        if (r.状态!=基础结构操作状态::已完成 || r.前提已变化 || r.预期节点组.size()!=1) return false;
+                        const auto& 后=r.预期节点组.front();
+                        if (前.结构.节点!=后.结构.节点 || 前.结构.字段组!=后.结构.字段组
+                            || 前.出向外部关系组!=后.出向外部关系组 || 前.入向外部关系组!=后.入向外部关系组) return false;
+                        auto 新增=后.入向字段组;
+                        for (const auto& 项:前.入向字段组) if (std::erase(新增,项)!=1) return false;
+                        std::printf("PROOF E=%llu edges=%zu incoming=%zu added=%zu\n",id.值,r.组成边组.size(),
+                            前.入向字段组.size(),新增.size());
+                        for (const auto& 引用:新增) {
+                            const auto 记录=std::ranges::find_if(独读.完整保护,[&](const auto& x) {
+                                return x.结构.节点.编码==引用.所属节点 && std::ranges::find(x.结构.字段组,引用)!=x.结构.字段组.end();
+                            });
+                            if (id!=*甲 || 引用.内容!=基础字段内容{id} || 记录==独读.完整保护.end()) return false;
+                            std::printf("PROOF reference=%llu from=%llu U=%llu\n",引用.编码.值,引用.所属节点.值,观察->U->值);
+                        }
+                        后态.push_back(后);
+                    }
+                    if (!核(全局基础数据集.核验联合节点预期(后态)==基础节点组追加状态::已完成,
+                        "quantified assertion left composition unchanged")) return false;
+                }
                 return 一致;
             }
             const auto 预期=序==1 ? std::vector{*甲} : 序==2 ? std::vector{*乙} : std::vector{*甲,*乙};
