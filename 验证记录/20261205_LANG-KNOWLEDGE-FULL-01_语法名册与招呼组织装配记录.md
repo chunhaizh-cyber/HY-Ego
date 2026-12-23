@@ -5805,3 +5805,104 @@ INTAKE count=6
 
 - run-56 knowledge-shared-order，pid=42928 exit=0 elapsed-ms=19691 stderr=0。out.log SHA-256 30DFBBBBF5543D01D2D5299E5DDE6D894113A2D3496B5731F135EB414F42D3E4。
 - run-57 knowledge-shared-pairs，pid=21852 exit=0 elapsed-ms=130543 stderr=0。out.log SHA-256 BFE10C1F94F1FF47B09525480C00F46961993D10E8FBCE382777F4C6D71ED270。
+
+### 2026-12-24 K25 认知陈述的否定与疑问作用域
+
+#### 同次枚举与保护
+
+- 原计划 §6.247 v1.261 从 2b8819f2a80fdda8ac461dedf7bd67fd04cbdd05 开始。直接使用原有七个正式模式，无新增生产模式或认知解释分支。验证.先天句型.基础.cpp 与验证.先天句型.语言.cpp 沿原隔离入口，先由普通接收解释并发表，再从语言所有者独立读回实际模式、结构、双方及原文对应的 U。以原视角自动成文，取正式成文结果的独读证据。核实际正文、模式、来源、内外否定、真值内容及待求关系角色，整网与原义等价才计入。
+- build-39 的 run-58 首条 M107845 已采用，认知持有者107196、内层主体107270、类别14679。在从正式接收信息成文阶段报 formal statement mode catalog evidence unavailable。异常记录 SHA-256 AD99DECC43140A18E426736F87D9E40F7E8888E1EAC559A4B011F5C651449A1E。未计入通过。
+- 按 §6.248 v1.262 从 cda7eb801da3e50613653a759bfedfbcf71a6bd4 保留上述两份验证输入。接收需求认知.服务.cpp 中读取正式陈述模式原先按用途决定是否取回完整模式保护。保留结构按实际基础或子句型收集对应，保护正式陈述模式则按已使用的对应要求当次目录证据。两者在知态成文不一致。退出按用途过滤保护材料的判断。取来话模式在同一次枚举携带原目录读据，沿原模式及句型复核和联合保护交付。保护缺失仍报错，不放宽校验或另查一份目录。成本影响为原来省略读据的用途会随模式集多持有该次目录保护，未作性能测量。
+- run-59 顶层五条类属陈述能成文，验证要求正文独解根重复挂模式，五条均未通过。表达.组织.cpp 的解释正式含义网文本在子句根上记所用模式，全文独解的模式由候选.模式给出，经接收需求认知服务放在证据.理解模式。正式接收采用另把唯一.模式追加到原 U 根。两份证据有不同的物理位置。另两条 M111655、M111990 在接收时保留原文。读取接收句型组合进入全参陈述核验，绑定正式关系含义跳过待求变量，核验已登记陈述外参要求全部输入，故二者无法按全参陈述核验。run-59 的 err.log SHA-256 C066729EFF2E0A803D171D9A7C9E3CC5EA8632874E27D93A61F297F423B83940。
+- §6.249 v1.263 基线 ece8b6daaa97edff2e3989530f9cd546dbeaa36f。验证分开核原 U 根、独立解释的全文模式编号和无重复登记的正文根，保留原输入和角色、来源、正文、作用域及整网等义检查。读取正式陈述模式的取材合同不变。原入站解释在正式句型对应、角色与联合读据齐备后，嵌入待求按所在关系的内容编号核局部变量，沿原语言所有者发表和强读。保留顶层陈述的全实参、真正发问的读取、错误和漂移路径。该分支限原本可解释的单关系局部待求，未扩到多个变量或任意信息缺口。无事实取值补入。
+
+run-60 是对以上七条失败项的同组复验。ROOT read=0 对应已采用 U 上的模式，read=1 对应未采用独解根。REPARSE 逐条对比原模式和独解候选的模式。
+
+#### 本批边界和计数
+
+原964个ID及其来源、190个锚点、26条名册维持原序。正式载荷有独读仍为964，完整核销22，其余942。本批普通理解新增4至161，自动成文新增5至200，独立正文回读新增5至200，均含局部。依 K23 的施工优先分组，D 31、V 41、S 491、B 379。原锚点有局部或完整登记182，语法有双向证据8条。沿用已有正式知识，不重复登记。五条原认知义项由 V 转入 S 继续核其余子含义及范围，S 的增加不表示新增裁决。未直接验收原 D 的数值续问。
+
+MIND read=0 取原 U，read=1 取自动成文正文的独立解释。H 为知态持有者，outer 为否定知态；negative 为否定内层归类，truth 为内嵌真值问；scope 为待求变量所在的内层关系项。顶层均为陈述。认知来自说话者明确陈述。没有根据未收到答案推定其不知道，也没有将嵌入问转成对外提问。没有核实谁在现实中真的知道、内层命题是否成立、其它任意子命题、跨轮指代或省略回答。未进行普通网页、实际数据库和无关专项验收。
+
+#### 原始回执
+
+主工作区 MSBuild 海中鱼巣.slnx /t:Build /m /p:Configuration=Release /p:Platform=x64 /p:PreferredToolArchitecture=x64，CL=/MP4。正式工程增量构建，含同一施工线本批未提交差异，非独立提交重建。每次 build-N.csv 仅列该次差异输入。目录 D:\TEMP\海中鱼巣-codex\lang-measure-1798031736853。隔离命令 x64/Release/海中鱼巣.exe --verify-current-memory-structures relation-innate-pattern-call-language:knowledge-cognition-scope。各次在新 run-N/work 执行，cmd.txt、artifact.csv、out.log、err.log、result.txt 在其上级。
+
+- build-39 exit=0 elapsed=00:02:03.2498798。实际编译链接，0 错误 0 警告。日志 SHA-256 5A853E73CE34AACE0B73406CEC72AE787F398F70D1D71AAFD50EC7F1E938233E，EXE 79A15F7AE76144341EDF97BC49810AD90D22AD2B7911F23970897312E1F4318B，PDB D8143DF6E994919BFD09ED90F5E9CFE07C39B0477B4BD2D5FA8C9D486629C74E，种子 42311E39C8E82F83C45B2ABD37B6C7484D95C9C4FD0D0FD5306EDE599075C8AE。run-58 pid=31904 exit=1 elapsed-ms=36626 stderr=156。out.log SHA-256 05C252181902FDC9FBF48CC748EFBE5D8014E73344BA08D63B51F9773187A5D1。
+- build-40 exit=0 elapsed=00:01:43.2845583。实际编译链接，0 错误 0 警告。日志 SHA-256 F149B70D11DDFFC41B76A1B68A6F27D4C24FA9F830902BFA89DB3B557672E89A，EXE 969D91A3EF15095297ED59043E8754A44E08118E8D93FC286DBC83EE6B2F9359，PDB 5C98F1FB99B8C1DF0E8361E4F3E8059B7729D5CD964B05988CCE873969DD94D6，种子 42311E39C8E82F83C45B2ABD37B6C7484D95C9C4FD0D0FD5306EDE599075C8AE。run-59 pid=20372 exit=1 elapsed-ms=132011 stderr=650。out.log SHA-256 35EB96E355B100F26EF4F551F5FB7CE2B416DB4DAEB22A358805B6BFBBAF3326。
+- build-41 exit=0 elapsed=00:01:54.2898263。实际编译链接，0 错误 0 警告。日志 SHA-256 E76D0D0807497E6D18556A98A933CDA267D34BDF2243BCABB127807D792170F2，EXE FDF062320A066C63FD38534C2B512EB5D14E35C4904BF82087C51CE1F421201F，PDB 4C6564287559ACD85607768137CD57A7935893FC62A4B54C4709CAF89E0A75CB，种子 42311E39C8E82F83C45B2ABD37B6C7484D95C9C4FD0D0FD5306EDE599075C8AE。run-60 pid=3328 exit=0 elapsed-ms=144351 stderr=0。out.log SHA-256 059D4B8FFAF3A8D93D5E59605E42C899DBADE558833BEB48355EB1FEB6348A5C。
+
+```text
+run-59
+INTAKE name=认知陈述.知道肯定类属 M=107845 stage=17 reason=已独立读回同源正式语言陈述
+MIND read=0 H=107196 outer=0 X=107270 C=14679 negative=0 truth=0
+COG name=认知陈述.知道肯定类属 sc=52835 mode=52880 M=107845 U=108302 S=108226 speaker=107745 receiver=89114 status=1 text=隔离甲员知道隔离乙员是人类。
+INTAKE name=认知陈述.不知道肯定类属 M=108539 stage=17 reason=已独立读回同源正式语言陈述
+MIND read=0 H=107196 outer=1 X=107270 C=14679 negative=0 truth=0
+COG name=认知陈述.不知道肯定类属 sc=52916 mode=52961 M=108539 U=109089 S=108997 speaker=107745 receiver=89114 status=1 text=隔离甲员不知道隔离乙员是人类。
+INTAKE name=认知陈述.知道否定类属 M=109378 stage=17 reason=已独立读回同源正式语言陈述
+MIND read=0 H=107196 outer=0 X=107270 C=14679 negative=1 truth=0
+COG name=认知陈述.知道否定类属 sc=42050 mode=42106 M=109378 U=109885 S=109793 speaker=107745 receiver=89114 status=1 text=隔离甲员知道隔离乙员不是人类。
+INTAKE name=认知陈述.知道内嵌类属真值 M=110174 stage=17 reason=已独立读回同源正式语言陈述
+MIND read=0 H=107196 outer=0 X=107270 C=14679 negative=0 truth=1
+COG name=认知陈述.知道内嵌类属真值 sc=42175 mode=42231 M=110174 U=110582 S=110488 speaker=107745 receiver=89114 status=1 text=隔离甲员知道隔离乙员是不是人类。
+INTAKE name=认知陈述.不知道内嵌类属真值 M=110879 stage=17 reason=已独立读回同源正式语言陈述
+MIND read=0 H=107196 outer=1 X=107270 C=14679 negative=0 truth=1
+COG name=认知陈述.不知道内嵌类属真值 sc=42267 mode=42312 M=110879 U=111306 S=111196 speaker=107745 receiver=89114 status=1 text=隔离甲员不知道隔离乙员是不是人类。
+INTAKE name=认知陈述.知道内嵌取值 M=111655 stage=20 reason=读取或保存正式语言表达：陈述的正式句型或类型化角色未完整绑定，保留原文
+INTAKE name=认知陈述.不知道内嵌取值 M=111990 stage=20 reason=读取或保存正式语言表达：陈述的正式句型或类型化角色未完整绑定，保留原文
+INTAKE count=0
+current memory structures verification failed
+run-60
+INTAKE name=认知陈述.知道肯定类属 M=107806 stage=17 reason=已独立读回同源正式语言陈述
+ROOT read=0 modeCount=1 mode=52880
+MIND read=0 H=107157 outer=0 X=107231 C=14679 negative=0 truth=0
+COG name=认知陈述.知道肯定类属 sc=52835 mode=52880 M=107806 U=108263 S=108187 speaker=107706 receiver=89114 status=1 text=隔离甲员知道隔离乙员是人类。
+REPARSE M=107806 original=52880 parsed=52880
+ROOT read=1 modeCount=0 mode=0
+MIND read=1 H=107157 outer=0 X=107231 C=14679 negative=0 truth=0
+INTAKE name=认知陈述.不知道肯定类属 M=108500 stage=17 reason=已独立读回同源正式语言陈述
+ROOT read=0 modeCount=1 mode=52961
+MIND read=0 H=107157 outer=1 X=107231 C=14679 negative=0 truth=0
+COG name=认知陈述.不知道肯定类属 sc=52916 mode=52961 M=108500 U=109050 S=108958 speaker=107706 receiver=89114 status=1 text=隔离甲员不知道隔离乙员是人类。
+REPARSE M=108500 original=52961 parsed=52961
+ROOT read=1 modeCount=0 mode=0
+MIND read=1 H=107157 outer=1 X=107231 C=14679 negative=0 truth=0
+INTAKE name=认知陈述.知道否定类属 M=109339 stage=17 reason=已独立读回同源正式语言陈述
+ROOT read=0 modeCount=1 mode=42106
+MIND read=0 H=107157 outer=0 X=107231 C=14679 negative=1 truth=0
+COG name=认知陈述.知道否定类属 sc=42050 mode=42106 M=109339 U=109846 S=109754 speaker=107706 receiver=89114 status=1 text=隔离甲员知道隔离乙员不是人类。
+REPARSE M=109339 original=42106 parsed=42106
+ROOT read=1 modeCount=0 mode=0
+MIND read=1 H=107157 outer=0 X=107231 C=14679 negative=1 truth=0
+INTAKE name=认知陈述.知道内嵌类属真值 M=110135 stage=17 reason=已独立读回同源正式语言陈述
+ROOT read=0 modeCount=1 mode=42231
+MIND read=0 H=107157 outer=0 X=107231 C=14679 negative=0 truth=1
+COG name=认知陈述.知道内嵌类属真值 sc=42175 mode=42231 M=110135 U=110543 S=110449 speaker=107706 receiver=89114 status=1 text=隔离甲员知道隔离乙员是不是人类。
+REPARSE M=110135 original=42231 parsed=42231
+ROOT read=1 modeCount=0 mode=0
+MIND read=1 H=107157 outer=0 X=107231 C=14679 negative=0 truth=1
+INTAKE name=认知陈述.不知道内嵌类属真值 M=110840 stage=17 reason=已独立读回同源正式语言陈述
+ROOT read=0 modeCount=1 mode=42312
+MIND read=0 H=107157 outer=1 X=107231 C=14679 negative=0 truth=1
+COG name=认知陈述.不知道内嵌类属真值 sc=42267 mode=42312 M=110840 U=111267 S=111157 speaker=107706 receiver=89114 status=1 text=隔离甲员不知道隔离乙员是不是人类。
+REPARSE M=110840 original=42312 parsed=42312
+ROOT read=1 modeCount=0 mode=0
+MIND read=1 H=107157 outer=1 X=107231 C=14679 negative=0 truth=1
+INTAKE name=认知陈述.知道内嵌取值 M=111616 stage=17 reason=已独立读回同源正式语言陈述
+ROOT read=0 modeCount=1 mode=53097
+MIND read=0 H=107157 outer=0 E=107231 C=1579 R=26873 scope=1 unit=1565
+COG name=认知陈述.知道内嵌取值 sc=53044 mode=53097 M=111616 U=112029 S=111936 speaker=107706 receiver=89114 status=1 text=隔离甲员知道隔离乙员的温度是多少。
+REPARSE M=111616 original=53097 parsed=53097
+ROOT read=1 modeCount=0 mode=0
+MIND read=1 H=107157 outer=0 E=107231 C=1579 R=26873 scope=1 unit=1565
+INTAKE name=认知陈述.不知道内嵌取值 M=112328 stage=17 reason=已独立读回同源正式语言陈述
+ROOT read=0 modeCount=1 mode=53198
+MIND read=0 H=107157 outer=1 E=107231 C=1579 R=26873 scope=2 unit=1565
+COG name=认知陈述.不知道内嵌取值 sc=53145 mode=53198 M=112328 U=112864 S=112755 speaker=107706 receiver=89114 status=1 text=隔离甲员不知道隔离乙员的温度是多少。
+REPARSE M=112328 original=53198 parsed=53198
+ROOT read=1 modeCount=0 mode=0
+MIND read=1 H=107157 outer=1 E=107231 C=1579 R=26873 scope=2 unit=1565
+INTAKE count=7
+current memory structures verification passed
+```

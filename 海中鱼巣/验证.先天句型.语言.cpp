@@ -366,7 +366,8 @@ std::optional<bool> 验证句型语言路径(
         || 单关系验收=="knowledge-exception"
         || 单关系验收=="knowledge-premise"
         || 单关系验收=="knowledge-counter" || 单关系验收=="knowledge-sufficiency" || 单关系验收=="knowledge-protasis";
-    if (问句组 || 复句组 || 篇章组 || 改述组 || 单关系验收=="knowledge-intake" || 单关系验收=="knowledge-proof" || 单关系验收=="knowledge-follow" || 单关系验收=="knowledge-cause") {
+    const bool 知态组别=单关系验收=="knowledge-cognition-scope";
+    if (知态组别 || 问句组 || 复句组 || 篇章组 || 改述组 || 单关系验收=="knowledge-intake" || 单关系验收=="knowledge-proof" || 单关系验收=="knowledge-follow" || 单关系验收=="knowledge-cause") {
         using AS=新语言含义采用状态;
         using K=新语言知识状态;
         auto& 语言=服务.语言服务;
@@ -829,6 +830,26 @@ std::optional<bool> 验证句型语言路径(
             {"篇章转折.可","隔离乙员属于人类，可隔离甲员不是人类。",D::转折,true,false,true,false,false,"","篇章转折.可子句"},
         };
         if (次序主张) 组=顺序组合;
+        using 内层=新认知类属内容种类;
+        struct 知态例 {
+            例 原句;
+            bool 外否;
+            std::optional<内层> 类属;
+        };
+        const 知态例 知态组[]{
+            {{"认知陈述.知道肯定类属","隔离甲员知道隔离乙员是人类。"},false,内层::类属主张},
+            {{"认知陈述.不知道肯定类属","隔离甲员不知道隔离乙员是人类。"},true,内层::类属主张},
+            {{"认知陈述.知道否定类属","隔离甲员知道隔离乙员不是人类。"},false,内层::否定类属},
+            {{"认知陈述.知道内嵌类属真值","隔离甲员知道隔离乙员是不是人类。"},false,内层::类属真值问},
+            {{"认知陈述.不知道内嵌类属真值","隔离甲员不知道隔离乙员是不是人类。"},true,内层::类属真值问},
+            {{"认知陈述.知道内嵌取值","隔离甲员知道隔离乙员的温度是多少。"},false,{}},
+            {{"认知陈述.不知道内嵌取值","隔离甲员不知道隔离乙员的温度是多少。"},true,{}}
+        };
+        std::vector<例> 认知各句;
+        if (知态组别) {
+            for (const auto& v:知态组) 认知各句.push_back(v.原句);
+            组=认知各句;
+        }
         const char* 核验阶段="材料准备";
         const auto check=[&](const 例& row,std::uint64_t 序) -> bool {
             核验阶段="外设接收";
@@ -896,6 +917,60 @@ std::optional<bool> 验证句型语言路径(
             const auto 模式=std::ranges::find_if(目录.信息组,[&](const auto& x){return x.定义.模式标识==row.名;});
             if (模式==目录.信息组.end()) return false;
             核验阶段="模式与角色独立核对";
+            if (知态组别) {
+                const auto& 预期知态=知态组[序-1];
+                const auto 结构=语言.获取结构概念(模式->结构概念节点);
+                const auto 复读=语言.获取表达模式(模式->节点,服务.词服务);
+                if (!结构.信息 || 结构.完整保护.empty() || !复读.信息 || 复读.完整保护.empty()
+                    || 复读.信息->定义!=模式->定义 || 复读.信息->可执行语法!=模式->可执行语法) return false;
+                const auto 对照=[&](const 新语言含义网& 实网,int 次) {
+                    const auto 端=读取知态内容(实网);
+                    const auto* H=端 ? std::get_if<新绑定指称>(端->持有者):nullptr;
+                    if (!H || H->节点!=*甲 || 端->外层否定!=预期知态.外否) return false;
+                    // 已采用 U 在根上记录全文模式。正文独解从候选的模式字段取证，不重复挂在根上。
+                    const auto& 知识=端->根->所用知识组;
+                    std::printf("ROOT read=%d modeCount=%zu mode=%llu\n",次,知识.size(),知识.empty()?0ULL:知识.front().值);
+                    if (次==0 ? 知识!=std::vector{模式->节点} : !知识.empty()) return false;
+                    if (预期知态.类属) {
+                        const auto 义=读取认知内嵌类属(实网);
+                        const auto* X=义 ? std::get_if<新绑定指称>(义->内层主体):nullptr;
+                        const auto* C=义 ? std::get_if<新绑定指称>(义->类属):nullptr;
+                        if (!X || !C || X->节点!=*乙 || C->节点!=*当前->人类存在概念节点
+                            || 义->内层形状!=*预期知态.类属) return false;
+                        std::printf("MIND read=%d H=%llu outer=%d X=%llu C=%llu negative=%d truth=%d\n",次,
+                            H->节点.值,端->外层否定,X->节点.值,C->节点.值,义->内层形状==内层::否定类属,义->内层形状==内层::类属真值问);
+                        return true;
+                    }
+                    const auto 义=读取认知内嵌关系(实网);
+                    const auto* r=义 ? std::get_if<新关系含义单元>(&义->内容项->内容):nullptr;
+                    if (!r || !有效(r->定义)) return false;
+                    const auto a=读取特征取值外参(*r);
+                    const auto* v=a ? std::get_if<新疑问代词实例>(&a->值->取值):nullptr;
+                    if (!v || v->询问内容!=义->内容项->编号 || v->待求类型概念!=ft || a->类型->节点!=ft
+                        || a->对象->节点!=*乙 || a->值->待求单位!=单位) return false;
+                    std::printf("MIND read=%d H=%llu outer=%d E=%llu C=%llu R=%llu scope=%lld unit=%llu\n",次,
+                        H->节点.值,端->外层否定,a->对象->节点.值,a->类型->节点.值,r->定义.值,
+                        static_cast<long long>(v->询问内容),单位.值);
+                    return true;
+                };
+                if (!核(对照(网,0),"original cognition scope")) return false;
+                核验阶段="知态原视角成文及正文独读";
+                std::optional<新理解预览独立读回证据> 证;
+                const auto 文=当前->接收认知.从正式接收信息成文(源,
+                    {M->消息节点,*角色.信息->说话者,*角色.信息->受话者,正式现实根},{},&证);
+                std::printf("COG name=%s sc=%llu mode=%llu M=%llu U=%llu S=%llu speaker=%llu receiver=%llu status=%u text=%s\n",
+                    row.名,模式->结构概念节点.值,模式->节点.值,M->消息节点.值,观察->U->值,观察->S->值,
+                    角色.信息->说话者->值,角色.信息->受话者->值,static_cast<unsigned>(文.状态),文.信息 ? 文.信息->c_str():"");
+                if (!核(文.状态==新语言分界工程状态::已完成 && 文.信息 && *文.信息==正文 && 证,
+                    "original cognition text and evidence")) return false;
+                std::printf("REPARSE M=%llu original=%llu parsed=%llu\n",M->消息节点.值,证->原全文模式.值,证->理解模式.值);
+                return 核(证->来源==源 && 证->原含义==*观察->U && 证->原正文材料==M->正文材料节点
+                    && 证->原说话者==*角色.信息->说话者 && 证->原受话者==*角色.信息->受话者,
+                    "same cognition origin and roles")
+                    && 核(证->原全文模式==模式->节点 && 证->理解模式==模式->节点,"same cognition full pattern")
+                    && 核(对照(证->含义网,1),"independent cognition scope")
+                    && 核(正式含义语义等价(网,证->含义网),"same speaker cognition roundtrip");
+            }
             if (量问组) {
                 if (网.内容项组.size()!=2) return false;
                 const auto& 根=网.内容项组.front().编号==网.顶层项组.front().内容引用 ? 网.内容项组.front():网.内容项组.back();
