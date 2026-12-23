@@ -390,7 +390,8 @@ std::optional<bool> 验证句型语言路径(
     const bool 列项组=单关系验收=="knowledge-parallel-lists";
     const bool 极性组=单关系验收=="knowledge-parallel-signs";
     const bool 分布组=单关系验收=="knowledge-word-roles";
-    const bool 名项组=分布组 || 单关系验收=="knowledge-parallel-nouns";
+    const bool 同级组=单关系验收=="knowledge-coordinate-peer";
+    const bool 名项组=同级组 || 分布组 || 单关系验收=="knowledge-parallel-nouns";
     const bool 单项复核=单关系验收=="knowledge-sibling-unique";
     const bool 续否组=单项复核 || 单关系验收=="knowledge-sibling-scopes";
     const bool 共类组=续否组 || 列项组 || 极性组 || 名项组 || 单关系验收=="knowledge-paired-classes"
@@ -414,7 +415,8 @@ std::optional<bool> 验证句型语言路径(
     const bool 行为条件=单关系验收=="knowledge-event-condition";
     const bool 双否条件=单关系验收=="knowledge-dual-negation";
     const bool 目的参照=单关系验收=="knowledge-purpose-reference";
-    const bool 动作组=目的参照 || 行为条件 || 单关系验收=="knowledge-event-reason" || 前置动 || 触发动 || 转折动 || 双目标组 || 单谓组 || 单关系验收=="knowledge-event-scope" || 单关系验收=="knowledge-event-sequence"
+    const bool 限制动作=单关系验收=="knowledge-necessary-event";
+    const bool 动作组=限制动作 || 目的参照 || 行为条件 || 单关系验收=="knowledge-event-reason" || 前置动 || 触发动 || 转折动 || 双目标组 || 单谓组 || 单关系验收=="knowledge-event-scope" || 单关系验收=="knowledge-event-sequence"
         || 单关系验收=="knowledge-event-purpose" || 单关系验收=="knowledge-event-polarity"
         || 单关系验收=="knowledge-event-contrast";
     const bool 续分句=单关系验收=="knowledge-clause-tail";
@@ -424,7 +426,7 @@ std::optional<bool> 验证句型语言路径(
     const bool 先后组=分句序 || 参照序 || 双动先后 || 单关系验收=="knowledge-role-order";
     const bool 次序主张=单关系验收=="knowledge-order-claims";
     const bool 总括组=单关系验收=="knowledge-synthesis";
-    const bool 复句组=双否条件 || 共类组 || 层序 || 追加组 || 前据组 || 嵌套组 || 缺序组 || 先后组 || 次序主张 || 总括组 || 并举组 || 单关系验收=="knowledge-condition-binding" || 动作组 || 限域组 || 单关系验收=="knowledge-concession"
+    const bool 复句组=双否条件 || 共类组 || 层序 || 追加组 || 前据组 || 嵌套组 || 缺序组 || 先后组 || 次序主张 || 总括组 || 并举组 || 单关系验收=="knowledge-necessary-order" || 单关系验收=="knowledge-condition-binding" || 动作组 || 限域组 || 单关系验收=="knowledge-concession"
         || 单关系验收=="knowledge-explanation"
         || 单关系验收=="knowledge-exception"
         || 单关系验收=="knowledge-premise"
@@ -494,7 +496,8 @@ std::optional<bool> 验证句型语言路径(
         struct 例 {const char* 名;std::string 正文;std::optional<D> 关系类别{};bool 换位{};bool 复用主体{};bool 后否定{};
             bool 条件{};bool 前否定{};std::string_view 来源{};std::string_view 子句{};std::optional<新量化方式> 量化{};
             std::string_view 动序{};bool 共享{};
-            std::string_view 否定子句{};bool 双项限定{};bool 核主谓依据{};};
+            std::string_view 否定子句{};bool 双项限定{};bool 核主谓依据{};
+            std::string_view 限定模式角色{};};
         const 例 初验[]{
             {"否定陈述.并非实例类属","隔离甲员并不是人类。"},
             {"否定陈述.根本非实例类属","隔离乙员根本不是人类。"},
@@ -617,6 +620,15 @@ std::optional<bool> 验证句型语言路径(
             };
             组=条件组;
         }
+        if (单关系验收=="knowledge-necessary-order") {
+            // 先读受限后件，再读必要前提，不能按文本顺序判定蕴含方向。
+            static const 例 反向[]{
+                {"必要条件.只有才双类属全文","只有隔离甲员是人类，隔离乙员才属于人类。",{},true,false,false,true,false,"GR-O11","必要条件.只有才双类属子句"},
+                {"必要条件.除非才双类属全文","除非隔离乙员是人类，隔离甲员才属于人类。",{},false,false,false,true,false,"GR-O11","必要条件.除非才双类属子句"},
+                {"必要条件.只有才双类属全文","只有隔离乙员是人类，隔离乙员才属于人类。",{},true,true,false,true,false,"GR-O11","必要条件.只有才双类属子句"},
+            };
+            组=反向;
+        }
         const 例 counter[]{
             {"反事实.幸好不然全文","幸好隔离甲员是人类，不然隔离乙员是人类。",{},false,false,false,true,true,"NL-HOST-NL-EQ-LUCKY-AVOID","反事实.幸好不然子句"},
             {"反事实.幸好要不全文","幸好隔离甲员是人类，要不隔离乙员是人类。",{},false,false,false,true,true,"NL-HOST-NL-EQ-LUCKY-AVOID","反事实.幸好要不子句"},
@@ -676,6 +688,13 @@ std::optional<bool> 验证句型语言路径(
         if (名项组) 组=std::span{联合项}.last(2);
         const 例 分布[]{{"篇章共享主体归类.是和全文","和是人类和隔离试验类。"}};
         if (分布组) 组=分布;
+        if (同级组) {
+            static const 例 同级[]{
+                {"篇章共享主体归类.是同全文","隔离甲员是人类同隔离试验类。"},
+                {"篇章共享主体归类.是同全文","隔离乙员是隔离试验类同人类。",{},true},
+            };
+            组=同级;
+        }
         const 例 并举极性[]{
             {"篇章共享主体归类.又是又不是全文","隔离甲员又是人类，又不是隔离试验类。",{},false},
             {"篇章共享主体归类.又不是又是全文","隔离乙员又不是隔离试验类，又是人类。",{},true},
@@ -998,6 +1017,13 @@ std::optional<bool> 验证句型语言路径(
                     {"必要条件.不做则不做全文","你不完成对隔离甲员的同步正式服务任务投影，你就不完成对隔离乙员的同步正式服务任务投影。",{},false,false,true,true,true,"GR-O11","必要条件.不做则不做子句",{},"22"},
                 };
                 组=必要组;
+            }
+            if (限制动作) {
+                static const 例 动作对照[]{
+                    {"必要条件.只有才由全文","只有你已尝试对你进行同步正式服务任务投影，才由你完成对你的同步正式服务任务投影。",{},false,false,false,true,false,"GR-O11","必要条件.只有才由子句",{},"21",false,{},false,false,"P"},
+                    {"必要条件.除非才由全文","除非你已尝试对你进行同步正式服务任务投影，才由你完成对你的同步正式服务任务投影。",{},false,false,false,true,false,"GR-O11","必要条件.除非才由子句",{},"21",false,{},false,false,"P"},
+                };
+                组=动作对照;
             }
             if (单谓组) {
                 动作材料={
@@ -1843,7 +1869,8 @@ std::optional<bool> 验证句型语言路径(
                         角色组.insert(row.共享 ? 次数->局部角色:r->定义.子项模式->子项角色);
                         依据=g.信息->节点.值;
                     }
-                    const std::set<std::string> 应核=row.共享 ? std::set<std::string>{"S"}
+                    const std::set<std::string> 应核=!row.限定模式角色.empty() ? std::set<std::string>{std::string{row.限定模式角色}}
+                        : row.共享 ? std::set<std::string>{"S"}
                         : row.关系类别==D::目的 ? std::set<std::string>{"P"}
                         : !row.否定子句.empty() && !row.双项限定 ? std::set<std::string>{"Q"}:std::set<std::string>{"P","Q"};
                     if (!row.来源.empty() && 角色组!=应核) return false;
