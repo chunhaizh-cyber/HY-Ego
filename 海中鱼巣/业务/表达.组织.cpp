@@ -81,19 +81,22 @@ std::vector<正式子句说明> 读取正式子句说明(const 新语言结构�
     return out;
 }
 
-正式句式句型对应结果 读取直接陈述对应(const 新语言表达模式信息& 模式,const 新语言结构概念结果& 结构) {
+正式句式句型对应结果 读取单关系句型对应(const 新语言表达模式信息& 模式,const 新语言结构概念结果& 结构) {
     using S=统一关系状态;
     if (结构.状态!=新语言知识状态::已完成 || !结构.信息 || 结构.完整保护.empty()
         || !有效(模式.节点) || 模式.结构概念节点!=结构.信息->节点) return {S::输入不合法};
     const auto& sc=*结构.信息;
-    if (!有效(sc.直接陈述句型)) return {S::未支持};
+    if (!有效(sc.基础句型)) return {S::未支持};
     const auto& 网=sc.定义.含义网模板;
-    if (!网 || 网->内容项组.size()!=1) return {S::结构不一致};
-    const auto& 根=网->内容项组.front();
-    const auto* r=std::get_if<新关系含义单元>(&根.内容);
+    if (!网 || 网->顶层项组.size()!=1 || 网->内容项组.empty()) return {S::结构不一致};
+    const auto& 叶=网->内容项组.back();
+    const auto* r=std::get_if<新关系含义单元>(&叶.内容);
     if (!r) return {S::结构不一致};
-    正式句式句型对应项 项{模式.节点,r->定义,sc.直接陈述句型,{0},根.编号,新表达用途::陈述,{}};
+    // 句型来自关系所有者。整句用途由最外层决定，认知内部待求不派发事实查询。
+    正式句式句型对应项 项{模式.节点,r->定义,sc.基础句型,
+        std::vector<std::size_t>(网->内容项组.size(),0),叶.编号,网->顶层项组.front().表达用途,{}};
     for (const auto& p:r->参数组) {
+        if (std::holds_alternative<新明确未知>(p.取值)) { 项.明确未知位.push_back(p.逻辑位置); continue; }
         const auto* v=std::get_if<新模板局部指称>(&p.取值);
         if (!v) return {S::结构不一致};
         项.局部槽位.emplace_back(p.逻辑位置,v->局部角色);
@@ -622,27 +625,32 @@ std::optional<特征取值查询槽> 读特征取值查询槽(const 正式含义
     using C = 新语言知识角色类别;
     const auto& 网 = 正式.模板;
     if (正式.仅子句 || 网.顶层项组.size() != 1) return {};
-    const auto 认知 = 读取认知内嵌关系(网);
-    const auto 只读祈使=读取直接只读祈使取值形状(网,true);
-    if (!认知 && !只读祈使 && 网.顶层项组.front().表达用途 != 新表达用途::疑问) return {};
-    const auto 根 = std::ranges::find(网.内容项组, 网.顶层项组.front().内容引用, &新含义内容项::编号);
-    const auto* 问 = 根 == 网.内容项组.end() ? nullptr : std::get_if<新内容算子>(&根->内容);
-    if (!认知 && (!问 || 问->种类 != 新内容算子种类::态度 || 问->态度种类 != 新态度种类::询问
-        || 问->确认范围 != 新确认范围::填项内容 || 问->内容引用组.size() != 1)) return {};
-    const auto 关系项 = [](const 新含义内容项& 项) { return std::holds_alternative<新关系含义单元>(项.内容); };
-    const auto 取值 = std::ranges::find_if(网.内容项组, 关系项);
-    if (取值 == 网.内容项组.end() || std::ranges::count_if(网.内容项组, 关系项) != 1) return {};
-    if (认知) {
-        if (认知->内容项->编号 != 取值->编号) return {};
-    } else if (问->内容引用组.front() == 取值->编号) {
-        if (网.内容项组.size() != 2) return {};
-    } else {
-        if (只读祈使 || 网.内容项组.size() != 3) return {};
-        const auto 被询 = std::ranges::find(网.内容项组, 问->内容引用组.front(), &新含义内容项::编号);
-        const auto* 期望 = 被询 == 网.内容项组.end() ? nullptr : std::get_if<新内容算子>(&被询->内容);
-        if (!期望 || 期望->种类 != 新内容算子种类::态度 || 期望->态度种类 != 新态度种类::期望
-            || 期望->内容引用组 != std::vector{取值->编号}) return {};
+    // 只沿唯一内容链取询问的绑定域。认知内容内部的待求在子项闭合，不向外层发问。
+    const auto& 顶=网.顶层项组.front();
+    if (顶.表达用途==新表达用途::祈使 && !读取直接只读祈使取值形状(网,true)) return {};
+    auto 编号=顶.内容引用;
+    std::optional<std::int64_t> 作用域;
+    auto 取值=网.内容项组.end();
+    for (std::size_t i=0;i<网.内容项组.size();++i) {
+        取值=std::ranges::find(网.内容项组,编号,&新含义内容项::编号);
+        if (取值==网.内容项组.end()) return {};
+        const auto* 层=std::get_if<新内容算子>(&取值->内容);
+        if (!层) {
+            if (i+1!=网.内容项组.size()) return {};
+            break;
+        }
+        if (层->内容引用组.size()!=1) return {};
+        编号=层->内容引用组.front();
+        if (层->种类==新内容算子种类::否定) continue;
+        if (层->种类!=新内容算子种类::态度) return {};
+        if (层->态度种类==新态度种类::询问) {
+            if (层->确认范围!=新确认范围::填项内容) return {};
+            作用域=取值->编号;
+        } else if (层->态度种类==新态度种类::知道 || 层->态度种类==新态度种类::理解) {
+            作用域=编号;
+        } else if (层->态度种类!=新态度种类::期望 && 层->态度种类!=新态度种类::需要) return {};
     }
+    if (!作用域 || 取值==网.内容项组.end() || !std::holds_alternative<新关系含义单元>(取值->内容)) return {};
     const auto& 参数 = std::get<新关系含义单元>(取值->内容).参数组;
     if (参数.size() != 3 || 参数[0].逻辑位置 != 0 || 参数[1].逻辑位置 != 1 || 参数[2].逻辑位置 != 2) return {};
     const auto 读局部 = [&](const 新表达指称& 指称, R 角色, K 种类, C 类别) -> const 新语言结构含义角色* {
@@ -663,12 +671,18 @@ std::optional<特征取值查询槽> 读特征取值查询槽(const 正式含义
     std::optional<特征取值查询槽> 结果;
     std::size_t 词次序 = 0;
     for (const auto& 项 : 文面.组成项组) {
-        if (项.种类 == 表达组成::模式槽位) continue;
+        if (项.种类 == 表达组成::模式槽位) {
+            if (项.槽位字母==映射->槽位字母) {
+                if (结果) return {};
+                结果=特征取值查询槽{类型->局部编号,查询->局部编号,{},{},*作用域,取值->编号};
+            }
+            continue;
+        }
         const auto 词条 = 正式.模式.固定词条节点组.at(词次序++);
         if (项.种类 != 表达组成::词条约束槽位 || 项.槽位字母 != 映射->槽位字母) continue;
         if (结果 || 项.词面.empty() || !有效(词条)) return {};
         结果 = 特征取值查询槽{类型->局部编号, 查询->局部编号, 项.词面, 词条,
-            认知 ? 取值->编号 : 根->编号, 取值->编号};
+            *作用域, 取值->编号};
     }
     return 结果;
 }
@@ -733,7 +747,7 @@ std::vector<std::int64_t> 取字节对应标量(std::string_view 正文) {
         if (原文起点 < 0 || 正文.size() > static_cast<std::size_t>((std::numeric_limits<std::int64_t>::max)()-原文起点))
             return {S::输入不合法};
         const auto 查询 = 读特征取值查询槽(正式);
-        if (!查询) return {S::含义未支持};
+        if (!查询 || !有效(查询->词条)) return {S::含义未支持};
         const auto 匹配 = 匹配正式表达模式(正文, 正式.模式, 忽略横向间隔, 停止);
         if (匹配.状态 != S::已完成) return {匹配.状态};
         const auto 标量 = 取字节对应标量(正文);

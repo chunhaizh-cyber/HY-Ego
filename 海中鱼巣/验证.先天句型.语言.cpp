@@ -173,14 +173,189 @@ std::optional<bool> 验证句型语言路径(
     稳定编码 ft, 稳定编码 单位, 稳定编码 人, const 统一关系带单位I64& V,
     bool (*核)(bool, const char*),
     const std::function<std::optional<新外设消息信息>(std::string_view, std::string_view, std::uint64_t)>& 建消息,
-    std::uint64_t 语言定向, bool 定向B003主张, bool 定向B003接收, bool 定向B003出站, bool 定向有源需求准备, bool 定向多句型, bool 定向直接陈述) {
+    std::uint64_t 语言定向, bool 定向B003主张, bool 定向B003接收, bool 定向B003出站, bool 定向有源需求准备, bool 定向多句型, std::string_view 单关系验收) {
     if (定向有源需求准备) return 准备隔离有源需求对(当前,装配,值体,非部分,ft,核).has_value();
     using RS = 统一关系状态;
     using U = 新表达用途;
     auto& 服务 = 当前->世界事实;
     auto& 需求 = 当前->需求服务;
     auto& 外设 = 当前->外设世界树;
-    if (定向直接陈述) {
+    if (单关系验收=="scoped-relations") {
+        using K=新语言知识状态;
+        using C=新语言知识角色类别;
+        using I=新指称类别;
+        using P=新语言知识参数角色;
+        using S=表达模式匹配状态;
+        auto& 语言=服务.语言服务;
+        const auto F=服务.存在服务.添加无当前值特征(E,ft).特征节点;
+        const auto 目录=语言.枚举全部表达模式(*当前->中文语言节点,服务.词服务,true);
+        if (!核(F && 目录.状态==K::已完成,"scope catalogue")) return false;
+        // 来自迁移前的独立预期。声明材料尚缺正式待求概念时只核句型及文面。
+        struct 对照 {std::string_view 模式,正文,层; int 待求; bool 声明;};
+        constexpr 对照 表[]={
+            {"需求陈述.目标准确值","甲方需要甲体的温度达到37摄氏度。","需要",-1,false},
+            {"需求陈述.仅特征","甲方需要调整甲体的温度。","需要",-1,false},
+            {"特征取值询问.准确值是非","甲体的温度是37摄氏度吗？","询问",-1,false},
+            {"期望询问.特征准确值","您希望甲体的温度是几度？","询问/期望",2,false},
+            {"期望询问.特征准确值疑问词","您希望甲体的温度是多少？","询问/期望",2,false},
+            {"特征持有.实例否定","甲体没有甲特征。","否定",-1,false},
+            {"特征取值询问.准确值填项","甲体的温度是几度？","询问",2,false},
+            {"特征取值询问.准确值填项疑问词","甲体的温度是多少？","询问",2,false},
+            {"期望答语.特征状态省略","达到某个状态。","期望",-1,false},
+            {"期望答语.特征状态省略无句号","达到某个状态","期望",-1,false},
+            {"期望答语.特征状态完整","甲方希望甲体的温度达到某个状态。","期望",-1,false},
+            {"认知陈述.知道内嵌取值","甲方知道甲体的温度是多少。","知道",2,false},
+            {"认知陈述.不知道内嵌取值","甲方不知道甲体的温度是多少。","否定/知道",2,false},
+            {"直接组成.部分不是整体的一个直接组成部分全文","乙体不是甲体的一个直接组成部分。","否定",-1,false},
+            {"直接组成.部分不是整体的一个直接组成部分子句","乙体不是甲体的一个直接组成部分","否定",-1,false},
+            {"需求陈述.需调整仅特征","甲方需调整甲体的温度。","需要",-1,false},
+            {"需求陈述.需使目标准确值","甲方需使甲体的温度达到37摄氏度。","需要",-1,false},
+            {"特征取值询问.到底是多少","甲体的温度到底是多少？","询问",2,false},
+            {"特征取值询问.究竟是多少","甲体的温度究竟是多少？","询问",2,false},
+            {"期望询问.特征准确值为多少","您希望甲体的温度为多少？","询问/期望",2,false},
+            {"特征取值询问.是什么数值","甲体的温度是什么数值？","询问",2,false},
+            {"特征取值询问.是何数值","甲体的温度是何数值？","询问",2,false},
+            {"方法.参数规格.填问","方法甲的第二个参数要求什么？","询问",2,true},
+            {"方法.条件结果配对.填问","方法甲包含哪些条件结果对？","询问",1,true},
+            {"方法.适用条件.填问","条件结果对乙要求什么？","询问",1,true},
+            {"方法.预期结果.填问","条件结果对乙的预期结果是什么？","询问",1,true},
+            {"方法.组合入口.填问","方法甲从哪一步开始？","询问",1,true},
+            {"方法.步骤次序.填问","方法甲的第二步是什么？","询问",1,true},
+            {"方法.调用方法.填问","步骤丙调用哪个方法？","询问",1,true},
+            {"方法.结果转移.填问","步骤丙得到结果丁后转到哪一步？","询问",2,true}
+        };
+        std::map<稳定编码,新语言结构概念结果> 结构;
+        std::map<稳定编码,新语言表达模式信息> 模式;
+        std::map<稳定编码,正式句式句型对应结果> 对应;
+        std::vector<正式含义模式视图> 通用,约束问;
+        const auto 读层=[](const 新语言含义网& 网) {
+            using A=新态度种类;
+            std::string 路;
+            auto n=网.顶层项组.at(0).内容引用;
+            for (std::size_t i=0;i<网.内容项组.size();++i) {
+                const auto c=std::ranges::find(网.内容项组,n,&新含义内容项::编号);
+                if (c==网.内容项组.end()) break;
+                if (std::holds_alternative<新关系含义单元>(c->内容) && i+1==网.内容项组.size()) return 路;
+                const auto* a=std::get_if<新内容算子>(&c->内容);
+                if (!a || a->内容引用组.size()!=1) break;
+                if (i) 路+="/";
+                路+=a->种类==新内容算子种类::否定 ? "否定":a->态度种类==A::询问 ? "询问":
+                    a->态度种类==A::知道 ? "知道":a->态度种类==A::需要 ? "需要":a->态度种类==A::期望 ? "期望":"?";
+                n=a->内容引用组[0];
+            }
+            return std::string{};
+        };
+        for (const auto& 例:表) {
+            const auto it=std::ranges::find_if(目录.信息组,[&](const auto& m){return m.定义.模式标识==例.模式;});
+            if (!核(it!=目录.信息组.end(),"scope mode present")) return false;
+            const auto m=语言.获取表达模式(it->节点,服务.词服务);
+            if (!核(m.状态==K::已完成 && m.信息 && !m.完整保护.empty(),"scope mode read")) return false;
+            const auto& a=模式.emplace(it->节点,*m.信息).first->second;
+            auto [sc,首次]=结构.try_emplace(a.结构概念节点);
+            if (首次) sc->second=语言.获取结构概念(a.结构概念节点);
+            const auto& map=对应.emplace(a.节点,读取单关系句型对应(a,sc->second)).first->second;
+            if (!核(map.状态==RS::已读取 && map.项组.size()==1 && !map.句型读据.empty(),"scope mapping")) return false;
+            const auto& row=map.项组.front();
+            const auto& d=sc->second.信息->定义;
+            const auto& 网=*d.含义网模板;
+            const auto q=所有者.读取先天句型组(row.关系);
+            const auto 用途=例.层.starts_with("询问")?U::疑问:U::陈述;
+            const auto 待求=例.待求<0 ? std::vector<std::int64_t>{}:std::vector<std::int64_t>{例.待求};
+            if (!核(q.状态==RS::已读取 && std::ranges::count_if(q.句型组,[&](const auto& s){
+                return s.身份==row.句型 && s.用途==(待求.empty()?用途:U::疑问) && s.待求角色位==待求;
+            })==1 && row.用途==用途 && 读层(网)==例.层 && row.有序路径.size()==网.内容项组.size(),"scope identity")) return false;
+            const 正式含义模式视图 v{a,网,d.含义角色组,false,true};
+            const auto 匹配=匹配正式含义模式(例.正文,v,true,{});
+            std::printf("SCOPE mode=%llu structure=%llu R=%llu schema=%llu depth=%zu query=%d name=%s\n",
+                a.节点.值,a.结构概念节点.值,row.关系.值,row.句型.值,row.有序路径.size()-1,例.待求,例.模式.data());
+            if (!核(匹配.状态==S::已完成 && !匹配.候选组.empty(),"scope surface")) return false;
+            if (例.声明) continue;
+            const bool 词槽=std::ranges::any_of(a.定义.组成项组,[](const auto& t){return t.种类==新语言表达组成种类::词条约束槽位;});
+            (词槽 ? 约束问:通用).push_back(v);
+        }
+        if (!核(结构.size()==18 && 模式.size()==30 && 通用.size()+约束问.size()==22,"scope totals")) return false;
+        // 只为夹具提供隔离词义和会话身份，不给独读回调传入已选模式、原网或预期作用域。
+        const auto 读=[&](const 新语言结构含义角色& r,std::optional<std::string_view> s,
+            std::span<const 新含义原文范围>)->std::optional<正式强类型角色取材>{
+            if (!s && !r.可选) return {};
+            if (!s && r.参数角色==P::受询者) return 正式强类型角色取材{C::存在,新绑定指称{I::存在,非,{}}};
+            if ((!s && (r.参数角色==P::询求者 || r.参数角色==P::主体)) || s=="甲方")
+                return 正式强类型角色取材{C::存在,新绑定指称{I::存在,人,{}}};
+            if ((!s && r.参数角色==P::目标存在) || s=="甲体" || s=="乙体")
+                return 正式强类型角色取材{C::存在,新绑定指称{I::存在,s=="乙体"?部:E,{}}};
+            if (s=="甲特征") return 正式强类型角色取材{C::特征实例,新绑定指称{I::特征,*F,{}}};
+            if ((!s && r.参数角色==P::特征类型) || s=="温度")
+                return 正式强类型角色取材{r.允许类别组.at(0),新绑定指称{I::特征类型,ft,{}}};
+            if (s=="37摄氏度") return 正式强类型角色取材{C::I64标量,新类型化表达值{ft,单位,std::int64_t{37}}};
+            if (s=="几度") return 正式强类型角色取材{C::查询特征值,新疑问代词实例{0,ft,0,{}},{},单位};
+            return {};
+        };
+        const auto 写=[&](const 新语言结构含义角色&,const 正式成文角色材料& arg)->std::optional<std::string>{
+            const auto* v=std::get_if<新表达指称>(&arg);
+            if (!v) return {};
+            if (const auto* b=std::get_if<新绑定指称>(v)) {
+                if (b->节点==E) return "甲体";
+                if (b->节点==部) return "乙体";
+                if (b->节点==ft) return "温度";
+                if (b->节点==人) return "甲方";
+                if (b->节点==*F) return "甲特征";
+            }
+            if (const auto* x=std::get_if<新类型化表达值>(v);x && *x==新类型化表达值{ft,单位,std::int64_t{37}}) return "37摄氏度";
+            if (std::holds_alternative<新疑问代词实例>(*v)) return "几度";
+            return {};
+        };
+        const auto parse=[&](std::string_view 正文) {
+            auto r=解释正式含义网文本(正文,通用,读,{},&关系);
+            if (r.状态!=S::已完成) return r;
+            for (const auto& v:约束问) {
+                auto q=解释正式特征取值填项(正文,v,读,服务.特征服务,关系,{});
+                if (q.状态!=S::已完成) return q;
+                for (auto& x:q.候选组) r.候选组.push_back(std::move(x));
+            }
+            return r;
+        };
+        const auto 验一项=[&](const 对照& 例) {
+            const auto 结果=parse(例.正文);
+            std::printf("SCOPE text=%s status=%u candidates=%zu\n",例.正文.data(),static_cast<unsigned>(结果.状态),结果.候选组.size());
+            if (!核(结果.状态==S::已完成 && 结果.候选组.size()==1,"scope parse")) return false;
+            const auto& x=结果.候选组.front();
+            const auto& 网=x.含义网;
+            const auto map=核对正式入站句型组合(网,对应.at(x.模式),{});
+            std::printf("SCOPE binding mode=%llu status=%u layers=%s evidence=%zu\n",x.模式.值,
+                static_cast<unsigned>(map.状态),读层(网).c_str(),x.关系读据.size());
+            if (!核(模式.at(x.模式).定义.模式标识==例.模式 && map.状态==RS::已读取
+                && 读层(网)==例.层 && !x.关系读据.empty(),"scope semantics")) return false;
+            const auto& row=map.项组.front();
+            const auto& p=std::get<新关系含义单元>(网.内容项组.back().内容).参数组;
+            if (例.待求>=0) {
+                const auto& v=p.at(例.待求);
+                const auto* q=std::get_if<新疑问代词实例>(&v.取值);
+                if (!核(q && q->待求类型概念==ft && v.待求单位==单位
+                    && q->询问内容==(row.用途==U::陈述 ? row.内容编号:网.顶层项组.front().内容引用),"query scope")) return false;
+            }
+            if (row.用途==U::疑问) {
+                const auto& a=std::get<新内容算子>(网.内容项组.front().内容);
+                if (!核(a.确认范围==(例.待求<0?新确认范围::真值:新确认范围::填项内容)
+                    && std::get<新绑定指称>(a.角色组.at(0).指称).节点==人
+                    && std::get<新绑定指称>(a.角色组.at(1).指称).节点==非,"actual participants")) return false;
+                if (例.层=="询问/期望" && !核(std::get<新绑定指称>(std::get<新内容算子>(
+                    网.内容项组.at(1).内容).角色组.at(0).指称).节点==非,"shared holder")) return false;
+            }
+            const auto& d=结构.at(模式.at(x.模式).结构概念节点).信息->定义;
+            const std::array<正式含义模式视图,1> view{{{模式.at(x.模式),*d.含义网模板,d.含义角色组,false,true}}};
+            const auto out=按正式含义模板成文并回读(网,view,写,parse);
+            std::printf("SCOPE generated=%s status=%u read=%d\n",out.正文.c_str(),static_cast<unsigned>(out.状态),int(bool(out.独立回读)));
+            if (!核(out.状态==S::已完成 && out.正文==例.正文 && out.独立回读 && 正式含义语义等价(网,out.独立回读->含义网),
+                "scope roundtrip")) return false;
+            return true;
+        };
+        std::size_t 通过=0;
+        for (const auto& 例:表) if (!例.声明 && 验一项(例)) ++通过;
+        if (!核(通过==22,"scope all semantic checks")) return false;
+        std::printf("SCOPE PASS structures=18 modes=30 semantic=22 schema-only=8\n");
+        return true;
+    }
+    if (单关系验收=="direct-statements") {
         using K=新语言知识状态;
         using C=新语言知识角色类别;
         using I=新指称类别;
@@ -220,7 +395,7 @@ std::optional<bool> 验证句型语言路径(
             const auto& a=模式.emplace(it->节点,*m.信息).first->second;
             auto [sc,新增]=结构.try_emplace(a.结构概念节点);
             if (新增) sc->second=语言.获取结构概念(a.结构概念节点);
-            const auto map=读取直接陈述对应(a,sc->second);
+            const auto map=读取单关系句型对应(a,sc->second);
             if (!核(map.状态==RS::已读取 && map.项组.size()==1 && !map.句型读据.empty(),"direct schema")) return false;
             const auto& row=map.项组.front();
             const auto q=所有者.读取先天句型组(row.关系);
@@ -238,7 +413,7 @@ std::optional<bool> 验证句型语言路径(
             if (例.参数=="EF") {
                 auto 破损=sc->second;
                 破损.完整保护.clear();
-                if (!核(读取直接陈述对应(a,破损).状态!=RS::已读取,"missing evidence")) return false;
+                if (!核(读取单关系句型对应(a,破损).状态!=RS::已读取,"missing evidence")) return false;
                 const auto reuse=语言.建立或取得结构概念(d,sc->second.信息->种子版本);
                 if (!核(reuse.信息 && reuse.信息->节点==a.结构概念节点
                     && reuse.发布种类==新语言知识发布种类::已复用,"owner reuse")) return false;

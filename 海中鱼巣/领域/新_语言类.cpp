@@ -1756,7 +1756,9 @@ enum class 知识标识 : std::size_t {
     特征短语词义类型, 特征短语词义词条, 特征短语词义来源, 特征短语词义模式,
     特征短语词义被释词范围, 特征短语词义定义范围,
     结构含义角色说明关系, 结构含义角色说明位置,
-    结构陈述关系, 结构角色外参位置组,
+    结构基础关系, 结构角色外参位置组,
+    结构作用域种类组, 结构作用域态度组, 结构作用域确认组, 结构明确未知位,
+    结构持有层, 结构询问层, 结构受询层,
     总数
 };
 constexpr auto 知识句柄数 = static_cast<std::size_t>(知识标识::总数);
@@ -4154,25 +4156,70 @@ std::optional<std::array<std::string_view,4>> 读取条件内联动作模板角�
 }
 
 constexpr std::int64_t 局部特征短语布局 = 4;
-constexpr std::int64_t 直接陈述布局 = 5;
+constexpr std::int64_t 单关系布局 = 5;
 
-// 单一陈述的知识载荷只含关系引用和角色上的外参位置。网仅为共用绑定器的调用期视图。
-const 新关系含义单元* 直接陈述内容(const 新语言结构概念定义& d) {
-    if (!d.含义网模板 || d.细目 != 新语言结构目的细目::陈述) return nullptr;
-    const auto& 网 = *d.含义网模板;
-    if (网.顶层项组.size()!=1 || 网.内容项组.size()!=1
-        || 网.顶层项组.front().表达用途!=新表达用途::陈述) return nullptr;
-    return std::get_if<新关系含义单元>(&网.内容项组.front().内容);
+// 一元组合按从外到内的语义位置引用一个基础句型。只有调用期使用内容编号。
+const 新关系含义单元* 单关系内容(const 新语言结构概念定义& d) {
+    using D=新语言结构目的细目;
+    if (!d.含义网模板 || (d.细目!=D::陈述 && d.细目!=D::填项问 && d.细目!=D::是非问)) return nullptr;
+    const auto& 网=*d.含义网模板;
+    if (网.顶层项组.size()!=1 || 网.内容项组.empty()) return nullptr;
+    for (std::size_t i=0;i+1<网.内容项组.size();++i) {
+        const auto* a=std::get_if<新内容算子>(&网.内容项组[i].内容);
+        if (!a || (a->种类!=新内容算子种类::否定 && a->种类!=新内容算子种类::态度)
+            || a->内容引用组.size()!=1) return nullptr;
+    }
+    return std::get_if<新关系含义单元>(&网.内容项组.back().内容);
 }
 
-bool 直接角色相容(const 新语言结构含义角色& r, const 统一关系角色规格& p) {
+bool 单关系位置合法(const 新语言结构概念定义& d) {
+    using A=新态度种类;
+    using D=新语言结构目的细目;
+    const auto& 网=*d.含义网模板;
+    const auto& 根=网.顶层项组.front();
+    const bool 发问=d.细目!=D::陈述;
+    if (根.语言出现编号 || 根.内容引用!=0 || 根.表达用途!=(发问 ? 新表达用途::疑问 : 新表达用途::陈述)) return false;
+    bool 有问题=false;
+    for (std::size_t i=0;i<网.内容项组.size();++i) {
+        const auto& c=网.内容项组[i];
+        if (c.编号!=static_cast<std::int64_t>(i) || !c.角色映射.empty()) return false;
+        const auto* a=std::get_if<新内容算子>(&c.内容);
+        if (!a) break;
+        if (a->内容引用组.front()!=c.编号+1 || !a->共享角色映射.empty() || a->量化方式 || a->数量值域) return false;
+        if (a->种类==新内容算子种类::否定) {
+            if (a->态度种类 || a->确认范围 || !a->角色组.empty()) return false;
+            continue;
+        }
+        for (const auto& r:a->角色组) {
+            const auto* 槽=std::get_if<新模板局部指称>(&r.指称);
+            if (!槽) return false;
+            const auto 规格=std::ranges::find(d.含义角色组,槽->局部角色,&新语言结构含义角色::局部编号);
+            if (规格==d.含义角色组.end() || 规格->种类!=新语言知识角色种类::领域对象引用
+                || 规格->允许类别组!=std::vector{新语言知识角色类别::存在}) return false;
+        }
+        if (a->态度种类==A::询问) {
+            if (i!=0 || !发问 || a->角色组.size()!=2 || a->角色组[0].名称!="询问者"
+                || a->角色组[1].名称!="受询者"
+                || a->确认范围!=(d.细目==D::填项问 ? 新确认范围::填项内容 : 新确认范围::真值)) return false;
+            有问题=true;
+        } else if ((a->态度种类!=A::需要 && a->态度种类!=A::期望 && a->态度种类!=A::知道 && a->态度种类!=A::理解)
+            || a->确认范围 || a->角色组.size()!=1 || a->角色组.front().名称!="持有者") return false;
+    }
+    return 发问==有问题;
+}
+
+bool 外参角色相容(const 新语言结构含义角色& r, const 统一关系角色规格& p) {
     using T=统一关系信息类型;
     using K=新语言知识角色种类;
     using C=新语言知识角色类别;
     // 一个陈述只绑定一个成员，不据此把关系候选基数收窄为唯一。
-    if (r.可选 || r.说明外参 || p.可见性!=统一关系可见性::对外 || p.最小>1 || p.最大==0
+    if (r.说明外参 || p.可见性!=统一关系可见性::对外 || p.最小>1 || p.最大==0
         || r.允许类别组.size()!=1) return false;
     const auto c=r.允许类别组.front();
+    if (r.种类==K::查询变量)
+        return !r.可选 && ((p.类型==T::带单位I64 && c==C::查询特征值)
+            || (p.类型==T::声明材料 && c==C::正式信息节点 && !p.声明类型.empty())
+            || (p.类型==T::存在 && c==C::查询存在));
     switch (p.类型) {
     case T::存在: return r.种类==K::领域对象引用 && c==C::存在;
     case T::存在概念: return r.种类==K::概念引用 && c==C::存在概念;
@@ -4184,49 +4231,85 @@ bool 直接角色相容(const 新语言结构含义角色& r, const 统一关系
     }
 }
 
-稳定编码 核直接陈述句型(知识读取现场& s, const 新语言结构概念定义& d,
+稳定编码 核基础句型(知识读取现场& s, const 新语言结构概念定义& d,
     const 新关系含义单元& 关系, 知识状态 拒绝状态) {
     using S=统一关系状态;
     const auto 读=关系概念类{}.读取先天句型组(关系.定义);
     if (读.状态!=S::已读取 || 读.读据.empty()) {
-        s.拒绝("直接陈述的正式句型未完整读取",读.状态==S::资源失败 ? 知识状态::工程未完成
+        s.拒绝("单关系的正式句型未完整读取",读.状态==S::资源失败 ? 知识状态::工程未完成
             : 读.状态==S::前提已变化 ? 知识状态::读取漂移 : 知识状态::引用不可读);
         return {};
     }
+    const auto& 网=*d.含义网模板;
+    std::set<std::string> 已用;
+    bool 认知域=false;
+    for (const auto& c:网.内容项组) if (const auto* a=std::get_if<新内容算子>(&c.内容)) {
+        认知域 |= a->态度种类==新态度种类::知道 || a->态度种类==新态度种类::理解;
+        for (const auto& r:a->角色组) 已用.insert(std::get<新模板局部指称>(r.指称).局部角色);
+    }
+    std::vector<std::int64_t> 输入,待求;
+    for (const auto& p:关系.参数组) {
+        const auto* 槽=std::get_if<新模板局部指称>(&p.取值);
+        if (!槽 && !std::holds_alternative<新明确未知>(p.取值)) { s.拒绝("非结构参数",拒绝状态); return {}; }
+        const auto r=槽 ? std::ranges::find(d.含义角色组,槽->局部角色,&新语言结构含义角色::局部编号) : d.含义角色组.end();
+        if (槽 && r==d.含义角色组.end()) { s.拒绝("未声明的关系角色",拒绝状态); return {}; }
+        (槽 && r->种类==新语言知识角色种类::查询变量 ? 待求 : 输入).push_back(p.逻辑位置);
+    }
+    using D=新语言结构目的细目;
+    if ((d.细目==D::填项问 && 待求.empty()) || (!待求.empty() && d.细目!=D::填项问 && !认知域)) {
+        s.拒绝("待求与确认范围不一致",拒绝状态); return {};
+    }
+    // 认知内部的待求使用疑问句型。顶层仍是陈述，没有发问授权。
+    const auto 用途=待求.empty() ? 网.顶层项组.front().表达用途 : 新表达用途::疑问;
     const 先天关系句型项* 句型=nullptr;
     for (const auto& q:读.句型组) {
-        if (q.关系!=关系.定义 || q.用途!=新表达用途::陈述 || !q.待求角色位.empty()) continue;
-        if (句型) { s.拒绝("直接陈述句型不唯一"); return {}; }
+        if (q.关系!=关系.定义 || q.用途!=用途 || q.待求角色位!=待求) continue;
+        if (句型) { s.拒绝("基础句型不唯一"); return {}; }
         句型=&q;
     }
-    if (!句型 || !有效(句型->身份)) { s.拒绝("关系未登记直接陈述句型",知识状态::未支持); return {}; }
-    const auto& 参数=关系.参数组;
-    if (参数.size()!=句型->对外角色组.size() || 参数.size()!=句型->输入角色位.size()) {
-        s.拒绝("直接陈述外参不完整",拒绝状态); return {};
+    if (!句型 || !有效(句型->身份)) { s.拒绝("未登记基础句型",知识状态::未支持); return {}; }
+    if (关系.参数组.size()!=句型->对外角色组.size() || 句型->输入角色位!=输入) {
+        s.拒绝("外参未闭合",拒绝状态); return {};
     }
-    std::set<std::string> 已用;
-    for (std::size_t i=0;i<参数.size();++i) {
-        const auto& p=参数[i];
-        const auto* 槽=std::get_if<新模板局部指称>(&p.取值);
+    for (std::size_t i=0;i<关系.参数组.size();++i) {
+        const auto& p=关系.参数组[i];
         const auto& 规格=句型->对外角色组[i];
-        if (!槽 || 有效(p.待求单位) || p.逻辑位置!=规格.逻辑位置 || p.逻辑位置!=句型->输入角色位[i]) {
-            s.拒绝("直接陈述外参位置或材料不符",拒绝状态); return {};
+        if (有效(p.待求单位) || p.逻辑位置!=规格.逻辑位置) { s.拒绝("外参位置或单位不符",拒绝状态); return {}; }
+        const auto* 槽=std::get_if<新模板局部指称>(&p.取值);
+        if (!槽) {
+            if (网.内容项组.size()==1 || 规格.类型!=统一关系信息类型::带单位I64) {
+                s.拒绝("不支持该明确未知位",拒绝状态); return {};
+            }
+            continue;
         }
-        const auto 角色=std::ranges::find(d.含义角色组,槽->局部角色,&新语言结构含义角色::局部编号);
-        if (角色==d.含义角色组.end() || !直接角色相容(*角色,规格)) {
-            s.拒绝("直接陈述角色与正式外参不相容",拒绝状态); return {};
+        const auto r=std::ranges::find(d.含义角色组,槽->局部角色,&新语言结构含义角色::局部编号);
+        if (!外参角色相容(*r,规格) || (r->可选 && 网.内容项组.size()==1)) {
+            s.拒绝("角色与外参不相容",拒绝状态); return {};
         }
         已用.insert(槽->局部角色);
     }
-    if (已用.size()!=d.含义角色组.size()) { s.拒绝("直接陈述含未映射角色",拒绝状态); return {}; }
+    if (已用.size()!=d.含义角色组.size()) { s.拒绝("单关系含未映射角色",拒绝状态); return {}; }
     for (const auto& p:读.读据) {
         const auto [it,新增]=s.结构组.try_emplace(p.结构.节点.编码,p.结构);
         if (!新增 && !基础结构相等(it->second,p.结构)) {
-            s.拒绝("直接陈述句型依赖变化",知识状态::读取漂移); return {};
+            s.拒绝("单关系句型依赖变化",知识状态::读取漂移); return {};
         }
     }
     return 句型->身份;
 }
+
+// 只存有序作用域与角色所在层，不保存内容编号、子网或句型副本。
+constexpr std::array 作用角色键{结构键::结构持有层,结构键::结构询问层,结构键::结构受询层};
+constexpr std::array 作用角色名{"持有者","询问者","受询者"};
+using 位序=std::vector<std::int64_t>;
+位序 读位置(知识读取现场& s,稳定编码 id,结构键 k,bool 允许) {
+    if (s.字段(id,知识键(k)).empty()) return {};
+    const auto v=s.原始值<位序>(id,k);
+    if (!允许 || v.empty() || v.front()<0 || !std::ranges::is_sorted(v)
+        || std::adjacent_find(v.begin(),v.end())!=v.end()) s.拒绝("位置不适用、越界或重复");
+    return v;
+}
+
 
 bool 核局部特征短语结构(const 新语言结构概念定义& 定义) {
     using P = 新语言知识参数角色;
@@ -4279,8 +4362,7 @@ bool 规范结构概念(新语言结构概念定义& d) {
     if (模板) {
         const auto& 网 = *d.含义网模板;
         if (网.身份 || 网.所属语言场景) return false;
-        if (直接陈述内容(d) && (网.顶层项组.front().语言出现编号
-            || 网.内容项组.front().编号!=0 || !网.内容项组.front().角色映射.empty())) return false;
+        if (单关系内容(d) && !单关系位置合法(d)) return false;
         try {
             核验含义网结构(网, true);
         } catch (const std::logic_error&) {
@@ -4546,12 +4628,13 @@ std::string 读种子批次(知识读取现场& s, 稳定编码 id, 结构键 ke
     const auto format = s.原始值<std::int64_t>(id, 结构键::结构概念布局格式);
     if (s.状态 != 知识状态::已完成) return r;
     const bool 局部短语 = format == 局部特征短语布局;
-    const bool 直接 = format == 直接陈述布局;
+    const bool 直接 = format == 单关系布局;
     if (format != 2 && format != 3 && !直接 && !局部短语) { blocked.push_back(id); 整理受阻(blocked); s.拒绝("未支持的结构布局", 知识状态::未支持); return r; }
     if (!s.类型(id, 结构键::结构概念类型, {结构键::结构概念宿主, 结构键::结构概念标识,
         结构键::结构概念种类, 结构键::结构概念细目, 结构键::结构概念操作,
         结构键::结构概念来源, 结构键::结构概念版本, 结构键::结构概念布局格式,
-        结构键::结构概念角色节点, 结构键::结构概念含义网模板, 结构键::结构陈述关系})) return r;
+        结构键::结构概念角色节点, 结构键::结构概念含义网模板, 结构键::结构基础关系,
+        结构键::结构作用域种类组,结构键::结构作用域态度组,结构键::结构作用域确认组,结构键::结构明确未知位})) return r;
     稳定编码 catalog;
     if (查结构目录(s, catalog) != 知识状态::已完成) return r;
     if (!有效(catalog) || s.引用(id, 结构键::结构概念宿主) != catalog) s.拒绝("结构概念目录归属不一致");
@@ -4569,14 +4652,27 @@ std::string 读种子批次(知识读取现场& s, 稳定编码 id, 结构键 ke
         || (r.定义.种类 == 种类::复合含义 && r.定义.细目 == 新语言结构目的细目::陈述));
     const auto 模板组 = s.字段(id, 知识键(结构键::结构概念含义网模板));
     const auto 操作组 = s.字段(id, 知识键(结构键::结构概念操作));
-    const auto 陈述组 = s.引用组(id,结构键::结构陈述关系,直接 ? 1 : 0,直接 ? 1 : 0);
+    const auto 关系组=s.引用组(id,结构键::结构基础关系,直接 ? 1 : 0,直接 ? 1 : 0);
     if (s.状态!=知识状态::已完成) return r;
-    新关系含义单元 陈述{};
+    新关系含义单元 关系项{};
+    std::vector<std::array<std::string,3>> 逐层角色;
+    const auto 未知=读位置(s,id,结构键::结构明确未知位,直接);
+    const auto 读各层=[&](结构键 键) {
+        if (s.字段(id,知识键(键)).empty()) return 位序{};
+        auto v=s.原始值<位序>(id,键);
+        if (!直接 || v.empty()) s.拒绝("非单关系或空作用域列");
+        return v;
+    };
+    const auto 层=读各层(结构键::结构作用域种类组);
+    const auto 态度=读各层(结构键::结构作用域态度组);
+    const auto 确认=读各层(结构键::结构作用域确认组);
+    if (层.size()!=态度.size() || 层.size()!=确认.size()) { s.拒绝("作用域未闭合"); return r; }
+    if (s.状态!=知识状态::已完成) return r;
     if (直接) {
-        if (!模板组.empty() || !操作组.empty() || r.定义.细目!=新语言结构目的细目::陈述) {
-            s.拒绝("直接陈述含其它载荷或用途"); return r;
-        }
-        陈述.定义=陈述组.front();
+        if (!模板组.empty() || !操作组.empty()) { s.拒绝("单关系含并行载荷"); return r; }
+        关系项.定义=关系组.front();
+        for (const auto i:未知) 关系项.参数组.push_back({i,新明确未知{}});
+        逐层角色.resize(层.size());
     } else if (format == 3) {
         if (模板组.size() != 1 || !操作组.empty()) {
             s.拒绝("结构模板与旧操作布局冲突"); return r;
@@ -4584,7 +4680,7 @@ std::string 读种子批次(知识读取现场& s, 稳定编码 id, 结构键 ke
         const auto 模板节点 = s.引用(id, 结构键::结构概念含义网模板);
         if (s.状态 != 知识状态::已完成) return r;
         r.定义.含义网模板 = 读结构含义网模板(s, 模板节点);
-        if (直接陈述内容(r.定义)) { s.拒绝("单一关系陈述不能登记组合模板"); return r; }
+        if (单关系内容(r.定义)) { s.拒绝("单关系不能重复登记整网模板"); return r; }
     } else if (局部短语) {
         if (!模板组.empty() || !操作组.empty()) {
             s.拒绝("局部特征短语含语句载荷"); return r;
@@ -4604,7 +4700,8 @@ std::string 读种子批次(知识读取现场& s, 稳定编码 id, 结构键 ke
         if (!s.类型(rid, 结构键::结构含义角色类型, {结构键::结构含义角色宿主,
             结构键::结构含义角色编号, 结构键::结构含义角色种类, 结构键::结构含义角色参数,
             结构键::结构含义角色可选, 结构键::结构含义角色类别组,
-            结构键::结构含义角色说明关系, 结构键::结构含义角色说明位置, 结构键::结构角色外参位置组})) break;
+            结构键::结构含义角色说明关系, 结构键::结构含义角色说明位置, 结构键::结构角色外参位置组,
+            结构键::结构持有层,结构键::结构询问层,结构键::结构受询层})) break;
         if (s.引用(rid, 结构键::结构含义角色宿主) != id
             || !s.归属(rid, 结构键::结构概念角色节点, id)) { s.拒绝("结构角色宿主不一致"); break; }
         新语言结构含义角色 role{};
@@ -4614,15 +4711,15 @@ std::string 读种子批次(知识读取现场& s, 稳定编码 id, 结构键 ke
             可读取动作角色 ? static_cast<int>(新语言知识参数角色::动作概念)
             : 局部短语 ? static_cast<int>(新语言知识参数角色::适用对象) : 14);
         role.可选 = 读结构布尔(s, rid, 结构键::结构含义角色可选);
-        if (直接) {
-            const auto 位组=s.原始值<std::vector<std::int64_t>>(rid,结构键::结构角色外参位置组);
-            if (位组.empty() || !std::ranges::is_sorted(位组)) {
-                s.拒绝("角色外参位置缺失或无序"); return r;
+        const auto 位组=读位置(s,rid,结构键::结构角色外参位置组,直接);
+        for (const auto 位:位组) 关系项.参数组.push_back({位,新模板局部指称{role.局部编号}});
+        for (std::size_t j=0;j<作用角色键.size();++j) {
+            for (const auto i:读位置(s,rid,作用角色键[j],直接)) {
+                if (i<0 || static_cast<std::size_t>(i)>=层.size() || !逐层角色[i][j].empty()) {
+                    s.拒绝("作用域角色越界或冲突"); return r;
+                }
+                逐层角色[i][j]=role.局部编号;
             }
-            for (const auto 位:位组)
-                陈述.参数组.push_back({位,新模板局部指称{role.局部编号}});
-        } else if (!s.字段(rid,知识键(结构键::结构角色外参位置组)).empty()) {
-            s.拒绝("非直接陈述含直接映射"); return r;
         }
         const auto 关联 = s.引用组(rid,结构键::结构含义角色说明关系,0,1);
         if (!关联.empty())
@@ -4638,12 +4735,30 @@ std::string 读种子批次(知识读取现场& s, 稳定编码 id, 结构键 ke
         r.定义.含义角色组.push_back(std::move(role));
     }
     if (直接 && s.状态==知识状态::已完成) {
-        std::ranges::sort(陈述.参数组,{},&新关系含义参数::逻辑位置);
-        r.直接陈述句型=核直接陈述句型(s,r.定义,陈述,知识状态::内部不一致);
-        if (s.状态!=知识状态::已完成) return r;
+        std::ranges::sort(关系项.参数组,{},&新关系含义参数::逻辑位置);
         auto& 展开=r.定义.含义网模板.emplace();
-        展开.顶层项组.push_back({{},新表达用途::陈述,0});
-        展开.内容项组.push_back({0,std::move(陈述)});
+        const auto 用途=r.定义.细目==新语言结构目的细目::陈述 ? 新表达用途::陈述 : 新表达用途::疑问;
+        展开.顶层项组.push_back({{},用途,0});
+        for (std::size_t i=0;i<层.size();++i) {
+            if ((层[i]!=static_cast<int>(新内容算子种类::否定) && 层[i]!=static_cast<int>(新内容算子种类::态度))
+                || 态度[i]<0 || 态度[i]>static_cast<int>(新态度种类::理解)
+                || 确认[i]<0 || 确认[i]>static_cast<int>(新确认范围::填项内容)) {
+                s.拒绝("作用域类型不合法"); return r;
+            }
+            新内容算子 a{static_cast<新内容算子种类>(层[i])};
+            if (态度[i]) a.态度种类=static_cast<新态度种类>(态度[i]);
+            if (确认[i]) a.确认范围=static_cast<新确认范围>(确认[i]);
+            for (std::size_t j=0;j<作用角色键.size();++j)
+                if (!逐层角色[i][j].empty()) a.角色组.push_back({作用角色名[j],新模板局部指称{逐层角色[i][j]}});
+            const auto 序号=static_cast<std::int64_t>(i);
+            a.内容引用组.push_back(序号+1);
+            展开.内容项组.push_back({序号,std::move(a)});
+        }
+        展开.内容项组.push_back({static_cast<std::int64_t>(层.size()),std::move(关系项)});
+        const auto* 叶=单关系内容(r.定义);
+        if (!叶 || !单关系位置合法(r.定义)) { s.拒绝("单关系作用域不一致"); return r; }
+        r.基础句型=核基础句型(s,r.定义,*叶,知识状态::内部不一致);
+        if (s.状态!=知识状态::已完成) return r;
     }
     auto normalized = r.定义;
     if (!规范结构概念(normalized) || normalized != r.定义)
@@ -4662,12 +4777,31 @@ std::string 读种子批次(知识读取现场& s, 稳定编码 id, 结构键 ke
     if (!局部短语) 加结构整数(n, 结构键::结构概念细目, d.细目);
     if (d.操作) 加结构整数(n, 结构键::结构概念操作, *d.操作);
     加结构整数(n, 结构键::结构概念来源, d.来源);
-    const auto* 陈述=直接陈述内容(d);
-    加结构整数(n, 结构键::结构概念布局格式, 局部短语 ? 局部特征短语布局 : 陈述 ? 直接陈述布局 : d.含义网模板 ? 3 : 2);
+    const auto* 叶=单关系内容(d);
+    加结构整数(n, 结构键::结构概念布局格式, 局部短语 ? 局部特征短语布局 : 叶 ? 单关系布局 : d.含义网模板 ? 3 : 2);
     加结构字段(n, 结构键::结构概念版本, 基础值{version});
-    if (陈述) {
-        if (!有效(核直接陈述句型(知识,d,*陈述,知识状态::输入拒绝))) return 基础组内节点引用{ci};
-        加结构字段(n,结构键::结构陈述关系,陈述->定义);
+    std::map<std::string,std::array<位序,3>> 层映射;
+    if (叶) {
+        if (!有效(核基础句型(知识,d,*叶,知识状态::输入拒绝))) return 基础组内节点引用{ci};
+        加结构字段(n,结构键::结构基础关系,叶->定义);
+        位序 层,态度,确认,未知;
+        for (const auto& c:d.含义网模板->内容项组) if (const auto* a=std::get_if<新内容算子>(&c.内容)) {
+            层.push_back(static_cast<int>(a->种类));
+            态度.push_back(a->态度种类 ? static_cast<int>(*a->态度种类) : 0);
+            确认.push_back(a->确认范围 ? static_cast<int>(*a->确认范围) : 0);
+            for (const auto& r:a->角色组) {
+                const auto& id=std::get<新模板局部指称>(r.指称).局部角色;
+                for (std::size_t j=0;j<作用角色键.size();++j)
+                    if (r.名称==作用角色名[j]) 层映射[id][j].push_back(c.编号);
+            }
+        }
+        if (!层.empty()) {
+            加结构字段(n,结构键::结构作用域种类组,基础值{std::move(层)});
+            加结构字段(n,结构键::结构作用域态度组,基础值{std::move(态度)});
+            加结构字段(n,结构键::结构作用域确认组,基础值{std::move(确认)});
+        }
+        for (const auto& p:叶->参数组) if (std::holds_alternative<新明确未知>(p.取值)) 未知.push_back(p.逻辑位置);
+        if (!未知.empty()) 加结构字段(n,结构键::结构明确未知位,基础值{std::move(未知)});
     } else if (d.含义网模板) {
         const auto 引用 = 写结构含义网模板(req, 知识, *d.含义网模板);
         加结构字段(req.新节点组[ci], 结构键::结构概念含义网模板, 引用);
@@ -4680,11 +4814,15 @@ std::string 读种子批次(知识读取现场& s, 稳定编码 id, 结构键 ke
         加结构整数(role, 结构键::结构含义角色种类, r.种类);
         加结构整数(role, 结构键::结构含义角色参数, r.参数角色);
         加结构整数(role, 结构键::结构含义角色可选, r.可选);
-        if (陈述) {
-            std::vector<std::int64_t> 位置;
-            for (const auto& p:陈述->参数组)
-                if (std::get<新模板局部指称>(p.取值).局部角色==r.局部编号) 位置.push_back(p.逻辑位置);
-            加结构字段(role,结构键::结构角色外参位置组,基础值{std::move(位置)});
+        if (叶) {
+            位序 位置;
+            for (const auto& p:叶->参数组)
+                if (const auto* v=std::get_if<新模板局部指称>(&p.取值); v && v->局部角色==r.局部编号)
+                    位置.push_back(p.逻辑位置);
+            if (!位置.empty()) 加结构字段(role,结构键::结构角色外参位置组,基础值{std::move(位置)});
+            if (auto it=层映射.find(r.局部编号); it!=层映射.end())
+                for (std::size_t j=0;j<作用角色键.size();++j)
+                    if (!it->second[j].empty()) 加结构字段(role,作用角色键[j],基础值{std::move(it->second[j])});
         }
         if (r.说明外参) {
             加结构字段(role,结构键::结构含义角色说明关系,r.说明外参->first);
@@ -5804,7 +5942,7 @@ static 新语言结构概念结果 读取单项结构概念(稳定编码 id, boo
                 const auto 布局 = s.原始值<std::int64_t>(结构, 结构键::结构概念布局格式);
                 if (s.状态 != 知识状态::已完成) break;
                 if (布局 == 2) continue;
-                if (布局 != 3 && 布局 != 直接陈述布局 && 布局 != 局部特征短语布局) {
+                if (布局 != 3 && 布局 != 单关系布局 && 布局 != 局部特征短语布局) {
                     s.拒绝("表达模式的结构布局未支持", 知识状态::未支持);
                     break;
                 }

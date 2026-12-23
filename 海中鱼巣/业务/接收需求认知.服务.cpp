@@ -1229,7 +1229,7 @@ struct 正式陈述模式集 final {
     std::vector<基础联合节点快照> 完整模式保护;
     std::set<稳定编码> 直接组成模式;
     std::map<const 新语言结构含义角色*,bool> 方向称名槽;
-    std::map<稳定编码,正式句式句型对应结果> 已映射关系陈述模式;
+    std::map<稳定编码,正式句式句型对应结果> 单关系对应;
     std::set<稳定编码> 原文描述模式;
 };
 
@@ -1552,11 +1552,11 @@ std::optional<bool> 读取直接组成陈述文面(const 新语言结构概念�
         if (!缓存) 当次=d.语言.获取结构概念(模式.结构概念节点);
         const auto& 结构=缓存 ? *缓存 : 当次;
         const auto 保留结构=[&]() -> const 新语言结构概念定义& {
-            if (有效(结构.信息->直接陈述句型)) {
-                auto 对应=读取直接陈述对应(模式,结构);
+            if (有效(结构.信息->基础句型)) {
+                auto 对应=读取单关系句型对应(模式,结构);
                 if (对应.状态!=统一关系状态::已读取
-                    || !集.已映射关系陈述模式.emplace(模式.节点,std::move(对应)).second)
-                    throw std::logic_error("invalid direct statement binding");
+                    || !集.单关系对应.emplace(模式.节点,std::move(对应)).second)
+                    throw std::logic_error("invalid relation pattern binding");
             }
             auto& 已选=缓存 ? 集.结构组.emplace_back(*缓存) : 集.结构组.emplace_back(std::move(当次));
             return 已选.信息->定义;
@@ -1589,7 +1589,7 @@ std::optional<bool> 读取直接组成陈述文面(const 新语言结构概念�
             continue;
         }
         if (!定义.含义网模板) {
-            if (有效(结构.信息->直接陈述句型)) throw std::logic_error("missing direct statement projection");
+            if (有效(结构.信息->基础句型)) throw std::logic_error("missing relation pattern projection");
             continue;
         }
         const auto& 网 = *定义.含义网模板;
@@ -1692,7 +1692,7 @@ std::optional<bool> 读取直接组成陈述文面(const 新语言结构概念�
                 return r.种类==新语言知识角色种类::领域对象引用
                     && r.允许类别组==std::vector{新语言知识角色类别::正式信息节点};
             })) {
-            if (!有效(结构.信息->直接陈述句型)) throw std::logic_error("formal relation description lacks a unique schema");
+            if (!有效(结构.信息->基础句型)) throw std::logic_error("formal relation description lacks a unique schema");
             集.原文描述模式.insert(模式.节点);
             const auto& 已读=保留结构();
             集.视图.push_back({模式,*已读.含义网模板,已读.含义角色组,false,true});
@@ -1726,7 +1726,7 @@ std::optional<bool> 读取直接组成陈述文面(const 新语言结构概念�
                 if (!角色有效(0,K::领域对象引用,C::存在,P::主体)
                     || !角色有效(1,K::概念引用,C::存在概念,P::归类概念)) continue;
                 const auto& 已读=保留结构();
-                auto& 对应=集.已映射关系陈述模式.at(模式.节点);
+                auto& 对应=集.单关系对应.at(模式.节点);
                 if (对应.项组.front().关系!=关系叶->定义 || 对应.项组.front().内容编号!=根->编号
                     || 对应.项组.front().局部槽位.size()!=2)
                     throw std::logic_error("formal class claim has no unique registered pattern");
@@ -1817,7 +1817,7 @@ void 保护正式陈述模式(认知依赖& d,const 正式陈述模式集& 集,
             && 是双分支条件算子(*根);
         需要全集保护 = 需要全集保护 || 视图.句组文面 != 新句号闭合句组文面::非本类
             || 视图.有界句组理解 || 视图.仅因果父槽 || 否定陈述 || 集.直接组成模式.contains(模式.节点)
-            || 集.已映射关系陈述模式.contains(模式.节点)
+            || 集.单关系对应.contains(模式.节点)
             || (!视图.角色组.empty() && 集.方向称名槽.contains(&视图.角色组.front()))
             || 读取受约束文本顺序是否嵌入(模式,集.结构组[i].信息->定义).has_value()
             || (根 != 视图.模板.内容项组.end() && (读取内联转折否定归类(视图.模板,*根).has_value()
@@ -1837,8 +1837,8 @@ void 保护正式陈述模式(认知依赖& d,const 正式陈述模式集& 集,
             || 实际.固定词条节点组 != 模式.固定词条节点组) 漂移();
         并保护(保护,已读模式.完整保护);
         并保护(保护,集.结构组[i].完整保护);
-        const auto 归类=集.已映射关系陈述模式.find(模式.节点);
-        if (归类!=集.已映射关系陈述模式.end()) 并保护(保护,归类->second.句型读据);
+        const auto 归类=集.单关系对应.find(模式.节点);
+        if (归类!=集.单关系对应.end()) 并保护(保护,归类->second.句型读据);
     }
     if (需要全集保护) {
         if (集.完整模式保护.empty()) throw std::logic_error("formal statement mode catalog evidence unavailable");
@@ -2314,8 +2314,8 @@ std::optional<正式强类型角色取材> 读取疑问隐含角色(const 新语
             return v.仅因果父槽 && v.模式.节点==端->例证->模式[i];
         });
         if (子==集.视图.end()) return {S::未支持};
-        const auto 直=集.已映射关系陈述模式.find(子->模式.节点);
-        if (直==集.已映射关系陈述模式.end()) return {S::结构不一致};
+        const auto 直=集.单关系对应.find(子->模式.节点);
+        if (直==集.单关系对应.end()) return {S::结构不一致};
         auto 投影=直->second;
         if (投影.状态!=S::已读取) return 投影;
         if (投影.项组.size()!=1 || 投影.句型读据.empty()) return {S::范围未完成};
@@ -2348,7 +2348,6 @@ std::optional<接收入站需求> 解释正式指称表达(认知依赖& d,const
         概念名称候选保护结果 名称;
     };
     std::vector<预读词义项> 预读词义;
-    std::map<稳定编码,正式句式句型对应结果> 取值候选句型;
     if (事实填项) {
         const auto 词条 = d.语言.按已登记词条最长匹配(会话.语言,来源.固定UTF8原文,d.词);
         if (词条.状态==新语言查询状态::资源失败) 资源();
@@ -2362,19 +2361,7 @@ std::optional<接收入站需求> 解释正式指称表达(认知依赖& d,const
         }
     }
     const auto 集 = 读取正式陈述模式(d,会话.语言,停止,用途);
-    if (事实填项) {
-        // 正式模式全部读回后才投影角色；不从首个词义猜关系、槽位或语种句式。
-        const 关系概念类 登记;
-        using RS=统一关系状态;
-        for (const auto& 正式:集.视图) {
-            const auto 对应=投影正式句式句型对应(正式,登记,停止);
-            检查认知停止(停止);
-            if (对应.状态==RS::资源失败) 资源();
-            if (对应.状态==RS::前提已变化) 漂移();
-            if (对应.状态!=RS::已读取 || 对应.项组.size()!=1 || 对应.句型读据.empty()) continue;
-            取值候选句型.emplace(正式.模式.节点,对应);
-        }
-    }
+    const auto& 取值候选句型=集.单关系对应;
     // 关系、句型和词义仍按次读取。只省略同一模板库、同一有序模式范围的纯文面匹配。
     const auto 类别=static_cast<unsigned>(用途);
     std::vector<稳定编码> 范围;
@@ -2543,8 +2530,8 @@ std::optional<接收入站需求> 解释正式指称表达(认知依赖& d,const
         const auto 模式=std::ranges::find_if(集.视图,[&](const auto& 视图){return 视图.模式.节点==唯一.模式;});
         if (模式==集.视图.end()) throw std::logic_error("matched formal mode lost");
         const 关系概念类 登记;
-        const auto 直=集.已映射关系陈述模式.find(唯一.模式);
-        auto 对应=直!=集.已映射关系陈述模式.end() ? 直->second : 模式->有序比较例证
+        const auto 直=集.单关系对应.find(唯一.模式);
+        auto 对应=直!=集.单关系对应.end() ? 直->second : 模式->有序比较例证
             ? 投影比较例证({{},会话.语言,来源.固定文本材料,*角色.信息->说话者,*角色.信息->受话者,
                 来源.来源,唯一.含义网},集,停止)
             : 投影正式句式句型对应(*模式,登记,停止);
