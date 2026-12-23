@@ -182,7 +182,8 @@ std::optional<bool> 验证句型语言路径(
     auto& 服务 = 当前->世界事实;
     auto& 需求 = 当前->需求服务;
     auto& 外设 = 当前->外设世界树;
-    if (单关系验收=="knowledge-measure" || 单关系验收=="knowledge-grammar") {
+    const bool 角色组=单关系验收=="knowledge-roles";
+    if (角色组 || 单关系验收=="knowledge-measure" || 单关系验收=="knowledge-grammar") {
         const bool 语序形态=单关系验收=="knowledge-grammar";
         using K=新语言知识状态;
         using C=新语言知识角色类别;
@@ -197,25 +198,26 @@ std::optional<bool> 验证句型语言路径(
         std::set<稳定编码> 新项;
         for (const auto& a:语法.信息组) {
             if (!规则.emplace(a.定义.编号,a.节点).second) return false;
-            if (语序形态) {
-                if (!a.定义.编号.starts_with("NL-SCOPE-")) continue;
-            } else if (!a.定义.编号.starts_with("NL-QTY-")) continue;
+            const auto 前缀=角色组 ? "NL-ROLE-" : (语序形态 ? "NL-SCOPE-" : "NL-QTY-");
+            if (!a.定义.编号.starts_with(前缀)) continue;
             const auto r=语言.获取语法规则(a.节点);
             if (!核(r.状态==K::已完成 && r.信息 && r.信息->语言节点==中文 && r.信息->节点==a.节点
                 && r.信息->种子版本=="zh-base-grammar-v1" && r.信息->来源==新语言结构来源种类::种子
                 && r.信息->定义==a.定义 && !a.定义.条件.empty() && !a.定义.结果文本.empty()
-                && (语序形态 ? (a.定义.种类==新语言语法种类::语序 || a.定义.种类==新语言语法种类::形态)
-                              : a.定义.种类==新语言语法种类::一致)
+                && (角色组 || (语序形态 ? (a.定义.种类==新语言语法种类::语序 || a.定义.种类==新语言语法种类::形态)
+                              : a.定义.种类==新语言语法种类::一致))
                 && 新项.insert(a.节点).second,"quantity owner")) return false;
             const auto& d=r.信息->定义;
-            if (语序形态) {
+            if (语序形态 || 角色组) {
                 const char* 类别="form";
+                if (d.种类==新语言语法种类::一致) 类别="agreement";
                 if (d.种类==新语言语法种类::语序) 类别="order";
                 std::printf("SCOPE %s %llu %llu %s %s %s\n",d.编号.c_str(),中文.值,a.节点.值,
                     类别,d.条件.c_str(),d.结果文本.c_str());
             }
             else std::printf("QTY %s %llu %llu %s %s\n",d.编号.c_str(),中文.值,a.节点.值,d.条件.c_str(),d.结果文本.c_str());
         }
+        if (角色组) return 核(新项.size()==100,"role grammar inventory");
         if (语序形态) return 核(新项.size()==131,"order and form definition scope");
         const auto 组=语言.枚举全部表达模式(中文,服务.词服务,true);
         std::vector<正式含义模式视图> 范围;
@@ -499,7 +501,8 @@ std::optional<bool> 验证句型语言路径(
         std::printf("INTAKE count=%zu\n",通过);
         if (!改述组 || 通过!=std::size(组)) return 通过==std::size(组);
     }
-    if (改述组 || 单关系验收=="knowledge-batch" || 单关系验收=="knowledge-domain" || 单关系验收=="knowledge-mix" || 单关系验收=="knowledge-scope" || 单关系验收=="knowledge-nested" || 单关系验收=="knowledge-reverse") {
+    const bool 必要组=单关系验收=="knowledge-necessity";
+    if (必要组 || 改述组 || 单关系验收=="knowledge-batch" || 单关系验收=="knowledge-domain" || 单关系验收=="knowledge-mix" || 单关系验收=="knowledge-scope" || 单关系验收=="knowledge-nested" || 单关系验收=="knowledge-reverse") {
         const bool 内层组=单关系验收=="knowledge-nested";
         const bool 范围组=单关系验收=="knowledge-scope";
         const bool 组合组=单关系验收=="knowledge-mix";
@@ -516,7 +519,7 @@ std::optional<bool> 验证句型语言路径(
         using D=新篇章组合种类;
         const auto 中文=*当前->中文语言节点;
         const bool 倒序组=单关系验收=="knowledge-reverse";
-        if (!改述组 && !扩展 && !组合组 && !范围组 && !内层组 && !倒序组) {
+        if (!必要组 && !改述组 && !扩展 && !组合组 && !范围组 && !内层组 && !倒序组) {
             const auto 语法=语言.枚举全部语法规则(中文);
             if (!核(语法.状态==K::已完成 && !语法.完整保护.empty(),"grammar catalogue")) return false;
             std::set<std::string> 待读{
@@ -625,6 +628,10 @@ std::optional<bool> 验证句型语言路径(
             {"篇章因果.由于以致","由于甲体是甲类，以致乙体不是乙类。","D"},
             {"篇章说明.也就是说","甲体是甲类，也就是说甲体属于甲类。","I"}
         };
+        const 用例 必要[]{
+            {"必要条件.前提和结果","没有甲体是甲类这个前提就没有乙体是乙类这个结果。","W"}
+        };
+        if (必要组) 表=必要;
         if (倒序组) 表=倒序;
         if (改述组) 表=std::span{倒序}.last(1);
         if (内层组) 表=内层;
@@ -735,6 +742,24 @@ std::optional<bool> 验证句型语言路径(
                     const auto* c=x ? std::get_if<新概念归属谓项>(&x->谓项):nullptr;
                     const auto* b=c ? std::get_if<新绑定指称>(&c->概念):nullptr;
                     if (!核(a && a->节点==E && b && b->节点==预期[i],"shared subject, distinct predicates")) return false;
+                }
+            } else if (k0=='W') {
+                const auto* g=std::get_if<新内容算子>(&it->内容);
+                if (!核(g && g->种类==新内容算子种类::条件 && g->内容引用组.size()==2,"conditional root")) return false;
+                for (std::size_t i=0;i<2;++i) {
+                    const auto node=项(g->内容引用组[i]);
+                    if (node==网.内容项组.end()) return false;
+                    const auto* op=std::get_if<新内容算子>(&node->内容);
+                    if (!核(op && op->种类==新内容算子种类::否定 && op->内容引用组.size()==1,"independent negation")) return false;
+                    const auto leaf=项(op->内容引用组.front());
+                    if (leaf==网.内容项组.end()) return false;
+                    const auto* x=std::get_if<新静态含义单元>(&leaf->内容);
+                    const auto* c=x ? std::get_if<新概念归属谓项>(&x->谓项) : nullptr;
+                    if (!核(c && x->主体==新表达指称{新绑定指称{I::存在,i ? 部 : E}}
+                        && c->概念==新表达指称{新绑定指称{I::概念,i ? 别域 : 域}},"condition branch roles")) return false;
+                }
+                for (auto bad:{"没有这个前提就没有乙体是乙类这个结果。","没有甲体是甲类这个前提就没有这个结果。"}) {
+                    if (!核(parse(bad).候选组.empty(),"missing operand rejected")) return false;
                 }
             } else if (k0=='D') {
                 const auto* g=std::get_if<新篇章组合>(&it->内容);
