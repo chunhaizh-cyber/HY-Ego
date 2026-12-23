@@ -349,7 +349,7 @@ std::optional<bool> 验证句型语言路径(
     const bool 确认组=认知问组 || 语序组 || 单关系验收=="knowledge-confirmation";
     const bool 人项组=单关系验收=="knowledge-question-slots";
     const bool 同源填问=单关系验收=="knowledge-typed-source";
-    const bool 量问组=同源填问 || 单关系验收=="knowledge-order-measure";
+    const bool 量问组=同源填问 || 单关系验收=="knowledge-written-reference" || 单关系验收=="knowledge-order-measure";
     const bool 缺序组=单关系验收=="knowledge-order-gaps";
     const bool 列项组=单关系验收=="knowledge-parallel-lists";
     const bool 极性组=单关系验收=="knowledge-parallel-signs";
@@ -375,7 +375,7 @@ std::optional<bool> 验证句型语言路径(
     const bool 追加组=单关系验收=="knowledge-supplement";
     const bool 前据组=单关系验收=="knowledge-premises";
     const bool 嵌套组=单关系验收=="knowledge-nested-summary";
-    const bool 动作组=前置动 || 触发动 || 转折动 || 双目标组 || 单谓组 || 单关系验收=="knowledge-event-scope" || 单关系验收=="knowledge-event-sequence"
+    const bool 动作组=单关系验收=="knowledge-event-reason" || 前置动 || 触发动 || 转折动 || 双目标组 || 单谓组 || 单关系验收=="knowledge-event-scope" || 单关系验收=="knowledge-event-sequence"
         || 单关系验收=="knowledge-event-purpose" || 单关系验收=="knowledge-event-polarity"
         || 单关系验收=="knowledge-event-contrast";
     const bool 续分句=单关系验收=="knowledge-clause-tail";
@@ -642,7 +642,12 @@ std::optional<bool> 验证句型语言路径(
             {"特征取值询问.是什么数值","隔离乙员的温度是什么数值？",{},true},
             {"特征取值询问.是何数值","隔离甲员的温度是何数值？"},
         };
-        if (同源填问) 组=异主填问;
+        const 例 书面填问[]{
+            {"特征取值询问.之为多少","隔离甲员之温度为多少？"},
+            {"特征取值询问.之为何数值","隔离乙员之温度为何数值？",{},true},
+        };
+        if (单关系验收=="knowledge-written-reference") 组=书面填问;
+        else if (同源填问) 组=异主填问;
         else if (量问组) 组=定中填问;
         if (确认组) {
             static const 例 真值组[]{
@@ -919,6 +924,12 @@ std::optional<bool> 验证句型语言路径(
             if (单关系验收=="knowledge-event-purpose") 组=全组.subspan(17,6);
             if (单关系验收=="knowledge-event-polarity") 组=全组.subspan(23,8);
             if (单关系验收=="knowledge-event-contrast") 组=全组.subspan(31);
+            static const 例 事由[]{
+                {"篇章因果.因为事件事由全文","因为你已尝试对你进行同步正式服务任务投影，你已完成对你的同步正式服务任务投影。",D::因果,false,false,false,false,false,"GR-O11","篇章因果.因为事件事由子句",{},"12",false},
+                {"篇章因果.由于事件事由全文","由于你已尝试对你进行同步正式服务任务投影，你已完成对你的同步正式服务任务投影。",D::因果,false,false,false,false,false,"GR-O11","篇章因果.由于事件事由子句",{},"12",false},
+                {"篇章因果.因事件事由全文","因你已尝试对你进行同步正式服务任务投影，你已完成对你的同步正式服务任务投影。",D::因果,false,false,false,false,false,"GR-O11","篇章因果.因事件事由子句",{},"12",false},
+            };
+            if (单关系验收=="knowledge-event-reason") 组=事由;
             if (单谓组) {
                 动作材料={
                 {"动作发生.完成了全文","你完成了对你的同步正式服务任务投影。",{},false,false,false,false,false,"","动作发生.完成了子句",{},"2",false,{},false,true},

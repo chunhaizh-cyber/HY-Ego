@@ -2301,25 +2301,6 @@ std::optional<接收入站需求> 解释正式指称表达(认知依赖& d,const
     const bool 疑问 = 用途 == 陈述模板用途::类属真值问 || 用途 == 陈述模板用途::类属单选问
         || 事实填项 || 用途 == 陈述模板用途::类属主体填项;
     const bool 事实陈述 = 用途 == 陈述模板用途::事实准确值陈述;
-    // 先取得词条与保护候选；该阶段不根据候选事实是否成立挑选含义。
-    struct 预读词义项 {
-        std::int64_t 起始,长度;
-        std::string 词面;
-        概念名称候选保护结果 名称;
-    };
-    std::vector<预读词义项> 预读词义;
-    if (事实填项) {
-        const auto 词条 = d.语言.按已登记词条最长匹配(会话.语言,来源.固定UTF8原文,d.词);
-        if (词条.状态==新语言查询状态::资源失败) 资源();
-        if (词条.状态==新语言查询状态::结构不一致) throw std::logic_error("query lexical evidence malformed");
-        const auto 基点=static_cast<std::int64_t>(来源.来源.原文起点);
-        for (const auto& 片:词条.片段组) {
-            检查认知停止(停止);
-            if (!片.词条节点) continue;
-            预读词义.push_back({基点+static_cast<std::int64_t>(片.原文码点起点),
-                static_cast<std::int64_t>(片.原文码点数量),片.原文,读入站名称(d,会话.语言,片.原文)});
-        }
-    }
     const auto 集 = 读取正式陈述模式(d,会话.语言,停止,用途);
     const auto& 取值候选句型=集.正式句型对应;
     // 关系、句型和词义仍按次读取。只省略同一模板库、同一有序模式范围的纯文面匹配。
@@ -2382,6 +2363,25 @@ std::optional<接收入站需求> 解释正式指称表达(认知依赖& d,const
     if (!场景.信息) throw std::logic_error("statement source scene unavailable");
 
     std::vector<基础联合节点快照> 保护;
+    // 来源场景建立后再预读名称，避免与随后取得的专名身份合并跨时点读据。
+    struct 预读词义项 {
+        std::int64_t 起始,长度;
+        std::string 词面;
+        概念名称候选保护结果 名称;
+    };
+    std::vector<预读词义项> 预读词义;
+    if (事实填项) {
+        const auto 词条 = d.语言.按已登记词条最长匹配(会话.语言,来源.固定UTF8原文,d.词);
+        if (词条.状态==新语言查询状态::资源失败) 资源();
+        if (词条.状态==新语言查询状态::结构不一致) throw std::logic_error("query lexical evidence malformed");
+        const auto 基点=static_cast<std::int64_t>(来源.来源.原文起点);
+        for (const auto& 片:词条.片段组) {
+            检查认知停止(停止);
+            if (!片.词条节点) continue;
+            预读词义.push_back({基点+static_cast<std::int64_t>(片.原文码点起点),
+                static_cast<std::int64_t>(片.原文码点数量),片.原文,读入站名称(d,会话.语言,片.原文)});
+        }
+    }
     接收专名读取器 专名(d,会话.现实根,停止);
     bool 材料多义 = false;
     std::string 取材诊断;
