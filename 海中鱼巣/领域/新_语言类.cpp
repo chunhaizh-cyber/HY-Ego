@@ -14362,8 +14362,12 @@ std::optional<std::array<std::string,5>> 读取接收共享主体动作词面(co
     const 新语言结构概念定义& 定义, const 新语言表达模式信息& 模式, const std::string& 原文, bool 全文) {
     using W = 新语言表达组成种类;
     const auto 局部角色 = 读取共享主体动作模板角色(定义,端.形状);
-    if (!局部角色 || 模式.可执行语法.size() != 局部角色->size()
-        || 模式.定义.适用语法编号组.size() != 5 || 模式.定义.组成项组.empty()) return {};
+    // 两动作共享主体由模板证明。额外的语序约束不替代五个角色各自的次数核验。
+    if (!局部角色 || 模式.可执行语法.size() != 模式.定义.适用语法编号组.size()
+        || 模式.定义.组成项组.empty()
+        || std::ranges::count_if(模式.可执行语法,[](const auto& 项) {
+            return !std::holds_alternative<新语法角色先后约束>(项);
+        }) != 5) return {};
     const auto& 末项 = 模式.定义.组成项组.back();
     if (全文 ? (末项.种类 != W::固定词面 || 末项.词面 != "。") : 末项.种类 != W::模式槽位) return {};
     for (const auto 角色 : *局部角色) {
