@@ -1350,49 +1350,7 @@ std::optional<稳定编码> 读取事实取值关系() {
     return 正式.身份;
 }
 
-bool 是有界句组理解模式(const 新语言表达模式信息& 模式, const 新语言结构概念定义& 结构) {
-    using W = 新语言表达组成种类;
-    const auto& 定义 = 模式.定义;
-    if (定义.模式标识 != "认知陈述.理解有界句组" || 结构.种子标识 != "SC-M12-理解-子含义") return false;
-    const std::array<新语言表达组成项,8> 组成{{
-        {W::模式槽位,{},"S"}, {W::固定词面,"理解",{}}, {W::固定词面,"以下",{}},
-        {W::固定词面,"内容",{}}, {W::固定词面,"：",{}}, {W::固定词面,"“",{}},
-        {W::模式槽位,{},"C"}, {W::固定词面,"。”",{}}
-    }};
-    if (结构.种类 != 新语言结构信息种类::认知态度
-        || 结构.细目 != 新语言结构目的细目::陈述 || !结构.含义网模板 || 定义.实现知识节点
-        || 结构.含义角色组.size() != 2 || 定义.槽位表.size() != 2 || 定义.映射组.size() != 2
-        || !std::ranges::equal(定义.组成项组,组成)) throw std::logic_error("bounded understanding mode definition invalid");
-    const auto& 网 = *结构.含义网模板;
-    if (网.顶层项组.size() != 1 || 网.顶层项组.front().表达用途 != 新表达用途::陈述
-        || 网.内容项组.size() != 2) throw std::logic_error("bounded understanding template invalid");
-    const auto 根 = std::ranges::find(网.内容项组,网.顶层项组.front().内容引用,&新含义内容项::编号);
-    const auto* 态度 = 根 == 网.内容项组.end() ? nullptr : std::get_if<新内容算子>(&根->内容);
-    if (!态度 || 态度->种类 != 新内容算子种类::态度 || 态度->态度种类 != 新态度种类::理解
-        || 态度->内容引用组.size() != 1 || 态度->角色组.size() != 1 || 态度->角色组.front().名称 != "持有者")
-        throw std::logic_error("bounded understanding role or content invalid");
-    const auto* 持有者 = std::get_if<新模板局部指称>(&态度->角色组.front().指称);
-    const auto 内容项 = std::ranges::find(网.内容项组,态度->内容引用组.front(),&新含义内容项::编号);
-    const auto* 内容槽 = 内容项 == 网.内容项组.end() ? nullptr : std::get_if<新模板子含义槽>(&内容项->内容);
-    const auto 核槽 = [&](std::string_view 字母,std::string_view 角色,新语言知识角色种类 种类,
-        新语言知识参数角色 参数,新语言知识角色类别 类别,
-        const std::optional<新表达槽配对边界>& 边界) {
-        const auto 槽 = std::ranges::find(定义.槽位表,字母,&新语言表达模式槽位::字母);
-        const auto 映射 = std::ranges::find(定义.映射组,字母,&新语言槽位含义映射::槽位字母);
-        const auto 声明 = std::ranges::find(结构.含义角色组,角色,&新语言结构含义角色::局部编号);
-        return 槽 != 定义.槽位表.end() && !槽->可选 && 槽->配对边界 == 边界
-            && 映射 != 定义.映射组.end() && 映射->含义角色局部编号 == 角色
-            && 声明 != 结构.含义角色组.end() && !声明->可选 && 声明->种类 == 种类
-            && 声明->参数角色 == 参数 && 声明->允许类别组.size() == 1 && 声明->允许类别组.front() == 类别;
-    };
-    using K = 新语言知识角色种类;
-    using P = 新语言知识参数角色;
-    using C = 新语言知识角色类别;
-    if (!持有者 || !内容槽 || !核槽("S",持有者->局部角色,K::领域对象引用,P::主体,C::存在,{})
-        || !核槽("C",内容槽->局部角色,K::子含义引用,P::目标内容,C::子含义,新表达槽配对边界{"“","。”"}))
-        throw std::logic_error("bounded understanding slots invalid");
-    return true;
-}
+
 
 const 新含义内容项* 找认知内容项(const 新语言含义网& 网,std::int64_t 编号) {
     const auto 项 = std::ranges::find(网.内容项组,编号,&新含义内容项::编号);
@@ -1422,23 +1380,18 @@ const 新含义内容项* 取知态原文项(const 新语言含义网& 网,const
     return 项 && std::holds_alternative<新原始语言材料引用>(项->内容) ? 项 : nullptr;
 }
 
-enum class 认知引文模式作用域 { 无, 全文, 子句 };
+enum class 认知引文模式作用域 { 无, 全文, 子句, 有界句组 };
 
 认知引文模式作用域 识别认知引文预览模式(
     const 新语言表达模式定义& 模式,const 新语言结构概念定义& 结构) {
     using T = 认知引文模式作用域;
     using W = 新语言表达组成种类;
-    if (结构.种类 != 新语言结构信息种类::认知态度 || !结构.含义网模板
-        || 模式.映射组.size() != 2 || 模式.槽位表.size() != 2 || !模式.修饰槽标识组.empty()) return T::无;
-    const auto& 网 = *结构.含义网模板;
-    if (网.顶层项组.size() != 1 || 网.顶层项组.front().表达用途 != 新表达用途::陈述) return T::无;
-    const auto* 根 = 找认知内容项(网,网.顶层项组.front().内容引用);
-    const auto* 理解 = 取单内容认知态度(根,新态度种类::理解);
-    const auto* 态度 = 理解 ? 理解 : 取引文知态(网,根);
-    if (!态度) return T::无;
-    const auto* 持有者 = std::get_if<新模板局部指称>(&态度->角色组.front().指称);
-    const auto* 内容 = 找认知内容项(网,态度->内容引用组.front());
-    if (!持有者 || !内容) return T::无;
+    using A = 新态度种类;
+    if (模式.实现知识节点 || !模式.修饰槽标识组.empty()) return T::无;
+    const auto* 理解=读取单内容态度持有者(结构,A::理解,false);
+    const auto* 主=理解 ? 理解 : 读取单内容态度持有者(结构,A::知道,false);
+    if (!主) 主=读取单内容态度持有者(结构,A::知道,true);
+    if (!主) return T::无;
     const auto 取槽 = [&](std::string_view 角色) -> const 新语言表达模式槽位* {
         const auto 映射 = std::ranges::find(模式.映射组,角色,&新语言槽位含义映射::含义角色局部编号);
         if (映射 == 模式.映射组.end()) return nullptr;
@@ -1448,14 +1401,12 @@ enum class 认知引文模式作用域 { 无, 全文, 子句 };
             return 项.种类 == W::模式槽位 && 项.槽位字母 == 槽->字母;
         }) == 1 ? &*槽 : nullptr;
     };
-    if (!取槽(持有者->局部角色)) return T::无;
-    if (理解) {
-        const auto* 子 = std::get_if<新模板子含义槽>(&内容->内容);
-        const auto* 槽 = 子 ? 取槽(子->局部角色) : nullptr;
-        return 槽 && !槽->配对边界 && 网.内容项组.size() == 2 ? T::全文 : T::无;
-    }
-    const auto* 原文 = std::get_if<新模板原文槽>(&内容->内容);
-    const auto* 槽 = 原文 ? 取槽(原文->局部角色) : nullptr;
+    const auto& 叶=结构.组合->子项组.front();
+    const auto* 主槽=取槽(主->局部角色);
+    const auto* 槽=取槽(叶.局部组.front());
+    if (!主槽 || 主槽->配对边界 || !槽) return T::无;
+    if (理解 && 叶.基元=="子句") return 槽->配对边界 ? T::有界句组 : T::全文;
+    if (理解 || 叶.基元!="原文") return T::无;
     return 槽 && 槽->配对边界 && 模式.组成项组.back().种类 == W::固定词面
         && 模式.组成项组.back().词面 == 槽->配对边界->右 ? T::子句 : T::无;
 }
@@ -1567,13 +1518,13 @@ std::optional<bool> 读取直接组成陈述文面(const 新语言结构概念�
         if (认知引文) {
             using T = 认知引文模式作用域;
             const auto 范围 = 识别认知引文预览模式(模式.定义,定义);
-            if (范围 != T::无) {
+            if (范围 == T::全文 || 范围 == T::子句) {
                 const auto& 已读 = 保留结构();
                 集.视图.push_back({模式,*已读.含义网模板,已读.含义角色组,范围 == T::子句,范围 == T::全文});
             }
             continue;
         }
-        if (是有界句组理解模式(模式,定义)) {
+        if (识别认知引文预览模式(模式.定义,定义)==认知引文模式作用域::有界句组) {
             if (有界理解) {
                 const auto& 已读 = 保留结构();
                 集.视图.push_back({模式,*已读.含义网模板,已读.含义角色组,false,true,新句号闭合句组文面::非本类,true});

@@ -5299,12 +5299,6 @@ std::vector<含义网模式种子> 解码含义网模式种子(const std::string
         {"指令", D::指令},
         {"选择问", D::选择问}
     };
-    static constexpr std::pair<std::string_view, 新表达用途> 用途值组[]{
-        {"陈述", 新表达用途::陈述},
-        {"疑问", 新表达用途::疑问},
-        {"祈使", 新表达用途::祈使},
-        {"招呼", 新表达用途::招呼}
-    };
     static constexpr std::pair<std::string_view, K> 种类值组[]{
         {"领域对象引用", K::领域对象引用},
         {"概念引用", K::概念引用},
@@ -5455,8 +5449,19 @@ std::vector<含义网模式种子> 解码含义网模式种子(const std::string
                 for(std::string id;字段>>id;) g.根角色.push_back(id);
                 continue;
             }
-            if (命令=="句型子项") {
-                要求(当前->结构.组合.has_value());
+            if (命令=="句型子项" || 命令=="句型基元") {
+                if (命令=="句型基元") {
+                    要求(网 && !当前->结构.组合 && 当前->关系自键.empty());
+                    auto& 层=当前->结构.组合.emplace().作用域;
+                    for (auto& 项:网->内容项组) {
+                        auto* a=std::get_if<新内容算子>(&项.内容);
+                        要求(a && a->内容引用组==std::vector<std::int64_t>{项.编号+1});
+                        a->内容引用组.clear();
+                        层.push_back(std::move(*a));
+                    }
+                    *网={};
+                    当前->单关系=false;
+                } else 要求(当前->结构.组合 && !当前->结构.组合->一元());
                 auto& items=当前->结构.组合->子项组;
                 auto& a=items.emplace_back();
                 要求(static_cast<bool>(字段>>a.基元));
@@ -5483,9 +5488,9 @@ std::vector<含义网模式种子> 解码含义网模式种子(const std::string
                 for(std::string id;字段>>id;) a.局部组.push_back(id);
                 continue;
             }
-            const bool 一元=命令=="句型态度" || 命令=="句型否定" || 命令=="句型内容" || 命令=="句型陈述";
+            const bool 一元=命令=="句型引述" || 命令=="句型态度" || 命令=="句型否定" || 命令=="句型内容" || 命令=="句型陈述";
             if (一元) {
-                要求(网 && 当前->关系自键.empty() && (当前->单关系 || (网->顶层项组.empty() && 网->内容项组.empty())));
+                要求(网 && !当前->结构.组合 && 当前->关系自键.empty() && (当前->单关系 || (网->顶层项组.empty() && 网->内容项组.empty())));
                 if (!当前->单关系) {
                     const auto 目的=当前->结构.细目;
                     要求(目的==D::陈述 || 目的==D::填项问 || 目的==D::是非问);
@@ -5493,13 +5498,7 @@ std::vector<含义网模式种子> 解码含义网模式种子(const std::string
                     当前->单关系=true;
                 }
             }
-            if (命令 == "网根") {
-                要求(!当前->单关系);
-                std::int64_t 编号;
-                std::string 用途;
-                要求(static_cast<bool>(字段 >> 编号 >> 用途));
-                网->顶层项组.push_back({{},解码枚举(用途值组,用途,行),编号});
-            } else if (命令 == "网角色") {
+            if (命令 == "网角色") {
                 新语言结构含义角色 角色;
                 std::string 种类, 参数, 是否可选;
                 要求(static_cast<bool>(字段 >> 角色.局部编号 >> 种类 >> 参数 >> 是否可选));
@@ -5516,38 +5515,6 @@ std::vector<含义网模式种子> 解码含义网模式种子(const std::string
                 std::int64_t 位置;
                 要求(static_cast<bool>(字段>>角色>>自键>>位置) && 位置>=0 && !(字段>>多余)
                     && 当前->说明外参.try_emplace(角色,自键,位置).second);
-            } else if (命令 == "网原文" || 命令 == "网子含义") {
-                std::int64_t 编号;
-                std::string 角色;
-                要求(static_cast<bool>(字段 >> 编号 >> 角色));
-                if (命令 == "网原文") 网->内容项组.push_back({编号,新模板原文槽{std::move(角色)}});
-                else 网->内容项组.push_back({编号,新模板子含义槽{std::move(角色)}});
-            } else if (命令 == "网当前无法履行服务") {
-                std::int64_t 编号;
-                std::string 主体, 需求;
-                要求(static_cast<bool>(字段 >> 编号 >> 主体 >> 需求) && 编号>=0 && 主体!=需求);
-                网->内容项组.push_back({编号,新当前无法履行服务{},{},{},
-                    {{"主体",新模板局部指称{主体}},{"目标内容",新模板局部指称{需求}}}});
-            } else if (命令 == "网同一" || 命令 == "网类属") {
-                std::int64_t 编号;
-                std::string 主体, 对象;
-                要求(static_cast<bool>(字段 >> 编号 >> 主体 >> 对象));
-                using 谓项类型 = decltype(新静态含义单元::谓项);
-                新模板局部指称 右项{std::move(对象)};
-                auto 谓项 = 命令 == "网同一"
-                    ? 谓项类型{新同一指认谓项{std::move(右项)}}
-                    : 谓项类型{新概念归属谓项{std::move(右项)}};
-                网->内容项组.push_back({编号,新静态含义单元{
-                    新模板局部指称{std::move(主体)},std::move(谓项)}});
-            } else if (命令 == "网特征值") {
-                std::int64_t 编号;
-                std::string 主体, 特征, 值;
-                要求(static_cast<bool>(字段 >> 编号 >> 主体 >> 特征 >> 值) && 编号 >= 0);
-                新表达指称 取值 = 值 == "-" ? 新表达指称{新明确未知{}}
-                    : 新表达指称{新模板局部指称{std::move(值)}};
-                网->内容项组.push_back({编号,新静态含义单元{
-                    新模板局部指称{std::move(主体)},
-                    新特征值谓项{新模板局部指称{std::move(特征)},std::move(取值)}}});
             } else if (命令 == "句型陈述" || 命令 == "句型内容") {
                 std::int64_t 编号=static_cast<std::int64_t>(网->内容项组.size());
                 std::string 自键;
@@ -5567,17 +5534,15 @@ std::vector<含义网模式种子> 解码含义网模式种子(const std::string
                     关系.参数组.push_back({位置,std::move(材料)});
                 }
                 网->内容项组.push_back({编号,std::move(关系)});
-            } else if (命令 == "网态度" || 命令 == "网引述" || 命令=="句型态度") {
+            } else if (命令=="句型引述" || 命令=="句型态度") {
                 std::int64_t 编号=static_cast<std::int64_t>(网->内容项组.size()), 子项=编号+1;
-                if (!一元) 要求(!当前->单关系 && static_cast<bool>(字段 >> 编号));
-                新内容算子 算子{命令=="网引述" ? 新内容算子种类::引述 : 新内容算子种类::态度};
+                新内容算子 算子{命令=="句型引述" ? 新内容算子种类::引述 : 新内容算子种类::态度};
                 if (算子.种类==新内容算子种类::态度) {
                     std::string 态度名;
                     要求(static_cast<bool>(字段 >> 态度名));
                     算子.态度种类 = 解码枚举(态度值组,态度名,行);
                 }
-                if (!一元) 要求(static_cast<bool>(字段 >> 子项));
-                if (子项 >= 0) 算子.内容引用组.push_back(子项);
+                算子.内容引用组.push_back(子项);
                 if (算子.态度种类 == 新态度种类::询问) {
                     std::string 范围;
                     要求(static_cast<bool>(字段 >> 范围));
@@ -5588,43 +5553,9 @@ std::vector<含义网模式种子> 解码含义网模式种子(const std::string
                     算子.角色组.push_back({std::move(名称),新模板局部指称{std::move(来源)}});
                 }
                 网->内容项组.push_back({编号,std::move(算子)});
-
-            } else if (命令 == "网动作") {
-                std::int64_t 编号;
-                std::string 方式, 动作, 主体, 目标;
-                要求(static_cast<bool>(字段 >> 编号 >> 方式 >> 动作 >> 主体 >> 目标) && 编号 >= 0);
-                static constexpr std::pair<std::string_view,新动作表达方式> 方式值组[]{
-                    {"尝试",新动作表达方式::尝试}, {"完成",新动作表达方式::完成}
-                };
-                新事件含义单元 事件;
-                事件.动作发生 = 新动作发生含义{
-                    新模板局部指称{std::move(主体)}, {},
-                    {{"作用目标",新模板局部指称{std::move(目标)}}}, 解码枚举(方式值组,方式,行)
-                };
-                新含义内容项 项{编号,std::move(事件)};
-                项.角色映射.push_back({动作概念模板槽,新模板局部指称{std::move(动作)}});
-                网->内容项组.push_back(std::move(项));
-            } else if (命令 == "网变化") {
-                std::int64_t 编号;
-                std::string 对象, 类型;
-                要求(static_cast<bool>(字段 >> 编号 >> 对象 >> 类型) && 编号 >= 0);
-                新事件含义单元 事件;
-                事件.状态变化 = 新状态变化含义{新模板局部指称{std::move(对象)}};
-                std::string 方向;
-                if (字段 >> 方向) {
-                    static constexpr std::pair<std::string_view, 新表达方向> 方向值组[]{
-                        {"增加", 新表达方向::增加},
-                        {"减少", 新表达方向::减少}
-                    };
-                    事件.状态变化->后值或方向 = 解码枚举(方向值组,方向,行);
-                }
-                新含义内容项 项{编号,std::move(事件)};
-                项.角色映射.push_back({状态变化特征类型模板槽,新模板局部指称{std::move(类型)}});
-                网->内容项组.push_back(std::move(项));
-            } else if (命令 == "网否定" || 命令=="句型否定") {
+            } else if (命令=="句型否定") {
                 std::int64_t 编号=static_cast<std::int64_t>(网->内容项组.size()), 子项=编号+1;
-                if (一元) 要求(!(字段 >> 多余));
-                else 要求(!当前->单关系 && static_cast<bool>(字段 >> 编号 >> 子项));
+                要求(!(字段 >> 多余));
                 新内容算子 算子{新内容算子种类::否定};
                 算子.内容引用组.push_back(子项);
                 网->内容项组.push_back({编号,std::move(算子)});

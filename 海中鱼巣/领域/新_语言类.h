@@ -457,6 +457,9 @@ struct 新句型组合 final {
     std::optional<新篇章组合种类> 篇章;
     std::vector<std::string> 根角色;
     std::vector<新句型子项> 子项组;
+    // 单个基元的外到内作用域。内容引用仅在展开时按次序生成。
+    std::vector<新内容算子> 作用域;
+    bool 一元() const noexcept { return !篇章 && 算子==新内容算子种类{}; }
     friend bool operator==(const 新句型组合&,const 新句型组合&)=default;
 };
 struct 新语言结构概念定义 final {

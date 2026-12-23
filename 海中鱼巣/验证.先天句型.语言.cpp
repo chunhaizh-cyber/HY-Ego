@@ -180,6 +180,158 @@ std::optional<bool> 验证句型语言路径(
     auto& 服务 = 当前->世界事实;
     auto& 需求 = 当前->需求服务;
     auto& 外设 = 当前->外设世界树;
+    if (单关系验收=="atom-scopes") {
+        using K=新语言知识状态;
+        using C=新语言知识角色类别;
+        using I=新指称类别;
+        using S=表达模式匹配状态;
+        using A=新态度种类;
+        auto& 语言=服务.语言服务;
+        const auto 目录=语言.枚举全部表达模式(*当前->中文语言节点,服务.词服务,true);
+        if (!核(整体.专属存在概念节点 && 非部分.专属存在概念节点 && 目录.状态==K::已完成,"atom catalogue")) return false;
+        const auto 域=*整体.专属存在概念节点,别域=*非部分.专属存在概念节点;
+        std::map<稳定编码,新语言结构概念结果> 结构;
+        std::map<std::string,const 新语言表达模式信息*> 模式;
+        std::set<稳定编码> 本批;
+        std::size_t 总数=0;
+        for (const auto& a:目录.信息组) {
+            auto [it,首次]=结构.try_emplace(a.结构概念节点);
+            if (首次) it->second=语言.获取结构概念(a.结构概念节点);
+            const auto& sc=it->second;
+            if (sc.状态!=K::已完成 || !sc.信息 || sc.完整保护.empty()) return 核(false,"structure evidence");
+            const auto& d=sc.信息->定义;
+            const auto& g=d.组合;
+            if (!g || !g->一元()) continue;
+            auto copy=d;
+            copy.含义网模板.reset();
+            if (!copy.展开组合() || copy!=d || !模式.emplace(a.定义.模式标识,&a).second) return 核(false,"rebuild from atom references");
+            const auto m=语言.获取表达模式(a.节点,服务.词服务);
+            if (!m.信息 || m.状态!=K::已完成 || m.完整保护.empty() || m.信息->定义!=a.定义
+                || m.信息->结构概念节点!=a.结构概念节点 || m.信息->可执行语法!=a.可执行语法)
+                return 核(false,"atom grammar evidence");
+            ++总数;
+            本批.insert(a.结构概念节点);
+            std::printf("ATOM mode=%llu sc=%llu name=%s\n",a.节点.值,a.结构概念节点.值,a.定义.模式标识.c_str());
+        }
+        std::printf("ATOM total=%zu structures=%zu\n",总数,本批.size());
+        if (!核(总数==129 && 本批.size()==41,"atom totals")) return false;
+        std::optional<新原始语言材料引用> 引文;
+        const auto 读=[&](const 新语言结构含义角色&,std::optional<std::string_view> s,
+            std::span<const 新含义原文范围> spans)->std::optional<正式强类型角色取材>{
+            if (引文 && s=="原文" && spans.size()==1 && spans.front().起始==6 && spans.front().长度==2)
+                return 正式强类型角色取材{C::子含义,*引文};
+            if (s=="甲体" || s=="乙体" || s=="丙体")
+                return 正式强类型角色取材{C::存在,新绑定指称{I::存在,s=="甲体"?E:s=="乙体"?部:非,{}}};
+            if (s=="甲类" || s=="乙类")
+                return 正式强类型角色取材{C::存在概念,新绑定指称{I::概念,s=="甲类"?域:别域,{}}};
+            return {};
+        };
+        const auto 写=[&](const 新语言结构含义角色&,const 正式成文角色材料& arg)->std::optional<std::string>{
+            if (const auto* raw=std::get_if<新原始语言材料引用>(&arg);raw && 引文 && *raw==*引文)
+                return "原文";
+            const auto* v=std::get_if<新表达指称>(&arg);
+            const auto* b=v ? std::get_if<新绑定指称>(v):nullptr;
+            if (!b) return {};
+            if (b->节点==E) return "甲体";
+            if (b->节点==部) return "乙体";
+            if (b->节点==非) return "丙体";
+            if (b->节点==域) return "甲类";
+            if (b->节点==别域) return "乙类";
+            return {};
+        };
+        struct 例 {std::string 名,正文,域序; bool 递归=false;};
+        const 例 表[]{
+            {"认知陈述.知道否定类属","甲体知道乙体不是乙类。","K-"},
+            {"认知陈述.不知道肯定类属","甲体不知道乙体是乙类。","-K"},
+            {"认知陈述.不知道内嵌类属真值","甲体不知道乙体是不是乙类。","-K?"},
+            {"引述陈述.类属子句","甲体说乙体是乙类。","Q"},
+            {"认知陈述.理解子含义","甲体理解乙体是乙类。","U",true},
+            {"认知陈述.不理解子含义","甲体不理解乙体是乙类。","-U",true},
+            {"认知陈述.知道子含义","甲体知道乙体是乙类。","K",true},
+            {"认知陈述.不知道显式引文子句","甲体不知道“原文”","-K"}
+        };
+        std::uint64_t 序=100;
+        const auto check=[&](const 例& row) {
+            const auto 消息=建消息("first",row.正文,++序);
+            if (!核(消息 && 消息->UTF8正文==row.正文,"formal atom message")) return false;
+            const auto 场景=当前->自然语言世界树.建立或取得接收来源场景(消息->消息节点);
+            if (!核(场景.信息.has_value(),"atom scene")) return false;
+            const auto 场景ID=场景.信息->场景节点;
+            引文.reset();
+            const bool 原文例=row.正文=="甲体不知道“原文”";
+            if (原文例) {
+                新接收认知来源键 键{消息->消息节点,0,9,{}};
+                const auto 前置=语言.建立或取得前置来源({键},外设);
+                if (!核(前置.信息.has_value(),"raw source")) return false;
+                键.原文起点=6;
+                键.原文终点=8;
+                const auto 材料=当前->自然语言世界树.建立或取得接收原文范围(语言,键,前置.信息->节点,*当前->中文语言节点);
+                if (!核(材料.信息.has_value(),"raw span")) return false;
+                引文=新原始语言材料引用{材料.信息->节点};
+                新语言原文范围关系证据 证;
+                const auto 独读=语言.读取认知原始语言材料(*引文,场景ID,当前->自然语言世界树,外设,服务.特征值服务,&证);
+                if (!核(独读.信息 && 独读.信息->范围UTF8原文=="原文" && 证.原消息==消息->消息节点 && !证.完整保护.empty(),"raw provenance")) return false;
+            }
+            std::vector<正式含义模式视图> 范围;
+            const auto 加=[&](const std::string& id,bool 子) {
+                if (!模式.contains(id)) return false;
+                const auto& m=*模式.at(id);
+                const auto& d=结构.at(m.结构概念节点).信息->定义;
+                范围.push_back({m,*d.含义网模板,d.含义角色组,子,!子,识别正式句号闭合句组(m,d)});
+                return true;
+            };
+            if (!核(加(row.名,false) && (!row.递归 || 加("存在类属.系词是无终止标记",true)),"atom views")) return false;
+            const auto parse=[&](std::string_view t){return 解释正式含义网文本(t,范围,读,场景ID,&关系);};
+            const auto r=parse(消息->UTF8正文);
+            std::printf("ATOM text=%s status=%u candidates=%zu\n",row.正文.c_str(),static_cast<unsigned>(r.状态),r.候选组.size());
+            if (!核(r.状态==S::已完成 && r.候选组.size()==1 && r.候选组.front().模式==范围.front().模式.节点,"atom parse")) return false;
+            const auto& 网=r.候选组.front().含义网;
+            const auto 项=[&](auto id){return std::ranges::find(网.内容项组,id,&新含义内容项::编号);};
+            if (!核(网.所属语言场景==场景ID && 网.顶层项组.size()==1 && 网.顶层项组.front().表达用途==U::陈述,"statement scope")) return false;
+            auto it=项(网.顶层项组.front().内容引用);
+            for (char k:row.域序) {
+                const auto* a=it==网.内容项组.end()?nullptr:std::get_if<新内容算子>(&it->内容);
+                if (!核(a && a->内容引用组.size()==1,"atom child edge")) return false;
+                if (k=='-') {
+                    if (!核(a->种类==新内容算子种类::否定,"negation scope")) return false;
+                } else if (k=='?') {
+                    if (!核(a->态度种类==A::询问 && a->角色组.empty() && a->确认范围==新确认范围::真值,"embedded truth")) return false;
+                } else {
+                    if (!核(k=='Q' ? a->种类==新内容算子种类::引述 : a->态度种类==(k=='U'?A::理解:A::知道),"attitude scope")) return false;
+                    if (!核(a->角色组.size()==1 && a->角色组.front().名称==(k=='Q'?"原说话者":"持有者")
+                        && a->角色组.front().指称==新表达指称{新绑定指称{I::存在,E}},"speaker role")) return false;
+                }
+                it=项(a->内容引用组.front());
+            }
+            if (!核(it!=网.内容项组.end(),"leaf reachable")) return false;
+            if (原文例) {
+                const auto* raw=std::get_if<新原始语言材料引用>(&it->内容);
+                if (!核(raw && *raw==*引文,"original words preserved")) return false;
+                const auto 组=按正式态度取材(语言,场景ID,E,A::知道,true,{C::子含义,*raw});
+                if (!核(组.信息 && 正式含义语义等价(*组.信息,网),"raw material binding")) return false;
+            } else {
+                if (!核(std::holds_alternative<新静态含义单元>(it->内容),"understood proposition")) return false;
+                if (row.递归) {
+                    std::vector<正式含义模式视图> 子;
+                    const auto& v=范围.back();
+                    子.push_back({v.模式,v.模板,v.角色组});
+                    const auto 载=解释正式含义网文本("乙体是乙类",子,读,场景ID,&关系);
+                    if (!核(载.状态==S::已完成 && 载.候选组.size()==1,"material independent parse")) return false;
+                    const auto 组=按正式态度取材(语言,场景ID,E,row.域序.back()=='U'?A::理解:A::知道,
+                        row.域序.front()=='-',{C::子含义,std::cref(载.候选组.front().含义网)});
+                    if (!核(组.信息 && 正式含义语义等价(*组.信息,网),"nested projection")) return false;
+                }
+            }
+            const auto out=按正式含义模板成文并回读(网,范围,写,parse);
+            std::printf("ATOM generated=%s status=%u\n",out.正文.c_str(),static_cast<unsigned>(out.状态));
+            return 核(out.状态==S::已完成 && out.正文==row.正文 && out.独立回读 && 正式含义语义等价(网,out.独立回读->含义网),"atom roundtrip");
+        };
+        std::size_t 通过=0;
+        for (const auto& row:表) if (check(row)) ++通过;
+        if (通过!=std::size(表)) return false;
+        std::printf("ATOM PASS semantic=%zu\n",通过);
+        return true;
+    }
     if (单关系验收=="clause-combinations") {
         using K=新语言知识状态;
         using C=新语言知识角色类别;
@@ -361,7 +513,7 @@ std::optional<bool> 验证句型语言路径(
             const auto& sc=it->second;
             if (sc.状态!=K::已完成 || !sc.信息 || sc.完整保护.empty()) return 核(false,"structure evidence");
             const auto& d=sc.信息->定义;
-            if (!d.组合) {结构.erase(it);continue;}
+            if (!d.组合 || d.组合->一元()) {结构.erase(it);continue;}
             const auto& g=*d.组合;
             const auto 独读=语言.获取表达模式(a.节点,服务.词服务);
             if (!独读.信息 || 独读.状态!=K::已完成 || 独读.信息->定义!=a.定义 || 独读.完整保护.empty()

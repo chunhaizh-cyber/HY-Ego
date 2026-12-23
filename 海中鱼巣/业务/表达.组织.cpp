@@ -86,6 +86,7 @@ std::vector<正式子句说明> 读取正式子句说明(const 新语言结构�
     const auto& sc=*结构.信息;
     const auto& g=sc.定义.组合;
     const auto& 网=sc.定义.含义网模板;
+    if (g && g->一元()) return {S::未支持}; // 非关系基元没有独立的正式关系句型。
     if (!g && !有效(sc.基础句型)) return {S::未支持};
     if (!网 || 网->顶层项组.size()!=1 || 网->内容项组.empty()) return {S::结构不一致};
     正式句式句型对应结果 结果{S::已读取,{},结构.完整保护};
@@ -209,6 +210,64 @@ std::vector<正式子句说明> 读取正式子句说明(const 新语言结构�
     } catch (S s) { return {s}; }
       catch (const std::bad_alloc&) { return {S::资源失败}; }
       catch (const std::length_error&) { return {S::资源失败}; }
+}
+
+const 新模板局部指称* 读取单内容态度持有者(const 新语言结构概念定义& d,新态度种类 t,bool 否定) {
+    if (!d.组合 || !d.组合->一元() || !d.含义网模板 || d.细目!=新语言结构目的细目::陈述
+        || d.组合->子项组.size()!=1 || d.组合->子项组.front().局部组.size()!=1) return nullptr;
+    const auto& 层=d.组合->作用域;
+    if (层.size()!=(否定 ? 2u : 1u) || (否定 && 层.front().种类!=新内容算子种类::否定)) return nullptr;
+    const auto& op=层.back();
+    if (op.种类!=新内容算子种类::态度 || op.态度种类!=t || op.角色组.size()!=1
+        || op.角色组.front().名称!="持有者") return nullptr;
+    return std::get_if<新模板局部指称>(&op.角色组.front().指称);
+}
+
+新语言分界调用结果<新语言含义网> 按正式态度取材(const 新_语言类& 语言,稳定编码 场景,
+    稳定编码 持有者,新态度种类 t,bool 否定,const 正式强类型角色取材& 内容) {
+    using K=新语言知识状态;
+    using S=新语言分界工程状态;
+    using C=新语言知识角色类别;
+    using P=基础节点组追加状态;
+    if (!有效(持有者) || !有效(场景) || 内容.类别!=C::子含义) return {S::输入拒绝};
+    const auto* 子网=std::get_if<std::reference_wrapper<const 新语言含义网>>(&内容.材料);
+    if (子网 && 子网->get().所属语言场景!=场景) return {S::输入拒绝};
+    if (!子网 && !std::holds_alternative<新原始语言材料引用>(内容.材料)) return {S::输入拒绝};
+    const auto 状态=[](K k) {
+        if (k==K::工程未完成 || k==K::额度不足) return S::资源失败;
+        if (k==K::读取漂移) return S::前提已变化;
+        if (k==K::尚未初始化 || k==K::未找到) return S::材料未就绪;
+        if (k==K::未支持) return S::未支持;
+        throw std::logic_error("invalid attitude knowledge source");
+    };
+    const auto 目录=语言.枚举全部结构概念();
+    if (目录.状态!=K::已完成) return {状态(目录.状态)};
+    std::optional<新语言含义网> 成立;
+    for (const auto& 项:目录.信息组) {
+        const auto& d=项.定义;
+        const auto* 主=读取单内容态度持有者(d,t,否定);
+        if (!主) continue;
+        const auto& 叶=d.组合->子项组.front();
+        if (子网 && 叶.基元!="子句") continue;
+        if (!子网 && 叶.基元!="原文") continue;
+        const auto 证=语言.获取结构概念(项.节点);
+        if (证.状态!=K::已完成) return {状态(证.状态)};
+        if (!证.信息 || 证.完整保护.empty()) throw std::logic_error("attitude evidence missing");
+        if (证.信息->定义!=d) return {S::前提已变化};
+        const 正式模板角色取材组 实参{
+            {主->局部角色,{C::存在,新绑定指称{新指称类别::存在,持有者}}},
+            {叶.局部组.front(),内容}};
+        auto 网=实例化表达含义网(*d.含义网模板,{},{},{d.含义角色组,实参,场景});
+        const auto 核=全局基础数据集.核验联合节点预期(证.完整保护);
+        if (核==P::资源失败) return {S::资源失败};
+        if (核==P::预期不符 || 核==P::节点不存在) return {S::前提已变化};
+        if (核!=P::已完成) throw std::logic_error("attitude evidence invalid");
+        if (!网) continue;
+        if (成立 && !正式含义语义等价(*成立,*网)) return {S::未支持};
+        成立=std::move(网);
+    }
+    if (!成立) return {S::未支持};
+    return {S::已完成,std::move(*成立)};
 }
 
 bool 正式模板角色材料符合(const 新语言结构含义角色& 角色, const 正式强类型角色取材& 材料) {
@@ -2037,20 +2096,10 @@ namespace {
     if (核验 == P::预期不符 || 核验 == P::节点不存在) return {S::前提已变化};
     if (核验 != P::已完成) throw std::logic_error("cognition role evidence invalid");
 
-    新语言含义网 网;
-    网.所属语言场景 = 证据.来源场景;
-    网.内容项组.push_back({0, 材料});
-    新内容算子 态度{新内容算子种类::态度};
-    态度.态度种类 = 新态度种类::理解;
-    态度.角色组.push_back({"持有者", 新绑定指称{新指称类别::存在, 自我}});
-    态度.内容引用组.push_back(0);
-    网.内容项组.push_back({1, std::move(态度)});
-    新内容算子 否定{新内容算子种类::否定};
-    否定.内容引用组.push_back(1);
-    网.内容项组.push_back({2, std::move(否定)});
-    网.顶层项组.push_back({{}, 新表达用途::陈述, 2});
-    核验含义网结构(网);
-    return {S::已完成, 新认知表达组织信息{std::move(网), 来源.接收消息节点,
+    auto 网=按正式态度取材(语言,证据.来源场景,自我,新态度种类::理解,true,
+        {新语言知识角色类别::子含义,材料});
+    if (!网.信息) return {网.状态};
+    return {S::已完成, 新认知表达组织信息{std::move(*网.信息), 来源.接收消息节点,
         证据.解释定义节点, 原文.信息->范围.定位.语言节点, 证据.固定UTF8句段}};
 }
 } // namespace
@@ -2132,22 +2181,10 @@ namespace {
         if (解释状态 == S::资源失败 || 角色状态 == S::资源失败) return {S::资源失败};
         if (解释状态 != S::已完成 || 角色状态 != S::已完成) return {S::前提已变化};
 
-        using C = 新语言知识角色类别;
-        using K = 新语言知识角色种类;
-        using R = 新语言知识参数角色;
-        const std::array 声明{新语言结构含义角色{"内容",K::子含义引用,R::目标内容,{C::子含义}}};
-        新内容算子 理解{新内容算子种类::态度};
-        理解.态度种类 = 新态度种类::理解;
-        理解.角色组.push_back({"持有者", 新绑定指称{新指称类别::存在, 自我}});
-        理解.内容引用组.push_back(0);
-        新语言含义网 模板;
-        模板.顶层项组.push_back({{},新表达用途::陈述,1});
-        模板.内容项组.push_back({0,新模板子含义槽{"内容"}});
-        模板.内容项组.push_back({1,std::move(理解)});
-        auto 网 = 实例化表达含义网(模板, {}, {},
-            {声明,{{"内容",{C::子含义,std::cref(内容.网)}}},内容.网.所属语言场景});
-        if (!网) return {S::未支持};
-        return {S::已完成, 新认知表达组织信息{std::move(*网), 来源.接收消息节点, 内容.节点, 内容.语言,
+        auto 网=按正式态度取材(语言,*内容.网.所属语言场景,自我,新态度种类::理解,false,
+            {新语言知识角色类别::子含义,std::cref(内容.网)});
+        if (!网.信息) return {网.状态};
+        return {S::已完成, 新认知表达组织信息{std::move(*网.信息), 来源.接收消息节点, 内容.节点, 内容.语言,
             std::move(原文.信息->固定UTF8原文)}};
     } catch (const std::bad_alloc&) {
         return {S::资源失败};
