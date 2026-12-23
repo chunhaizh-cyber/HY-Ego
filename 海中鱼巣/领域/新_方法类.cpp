@@ -216,6 +216,7 @@ void 确保缺失方法列表() {
 稳定编码 配对来源字段{};
 稳定编码 关系规则字段{};
 稳定编码 参数位置关系字段{}, 模拟事件位置字段{}, 配对知识来源字段{};
+稳定编码 教学细分字段{}, 教学操作字段{}, 教学量类型字段{}, 教学定义范围字段{}, 教学原消息字段{}, 教学示范范围字段{}, 教学取值项字段{}, 教学原文起点字段{}, 教学取值字段{};
 稳定编码 模拟输入方案字段{},模拟输入方案节点类型{},模拟消息输入字段{},模拟消息输入节点类型{};
 稳定编码 模拟消息参数位置字段{},模拟消息方向字段{},模拟正文范围字段{},模拟正文非空字段{},模拟输入时机字段{},模拟触发位置方向字段{};
 稳定编码 初始必要条件字段{}, 初始声明节点类型{}, 初始声明项节点类型{}, 初始场景限定节点类型{};
@@ -2546,18 +2547,21 @@ std::vector<复制字段规格> 方法复制字段规格(稳定编码 类型) {
         外部({参数特征类型字段, 参数特征值域字段, 参数二次特征概念字段});
         值({顺序字段});
     } else if (类型 == 条件结果配对节点类型) {
-        外部({配对来源字段});
+        子(教学细分字段, 条件结果配对节点类型);
+        外部({配对来源字段, 教学操作字段, 教学量类型字段, 教学定义范围字段, 教学原消息字段, 教学示范范围字段});
         内部({配对分支来源字段});
         子(配对条件字段, 条件节点类型);
         子(配对结果字段, 结果节点类型);
         值({顺序字段, 配对命中次数字段, 配对线性关系组字段, 配对知识来源字段});
     } else if (类型 == 条件节点类型) {
         子(条件项字段, 条件项节点类型);
+        子(教学取值项字段, 条件项节点类型);
         子(初始场景限定字段, 初始场景限定节点类型);
         值({关系规则字段, 参数位置关系字段});
         子(内容关系成员字段,内容关系节点类型);
     } else if (类型 == 结果节点类型) {
         子(结果项字段, 结果项节点类型);
+        子(教学取值项字段, 结果项节点类型);
         子(结果禁止项字段, 结果项节点类型);
         子(结果场景限定字段,结果场景限定节点类型);
         子(内容关系成员字段,内容关系节点类型);
@@ -2567,12 +2571,14 @@ std::vector<复制字段规格> 方法复制字段规格(稳定编码 类型) {
     } else if(类型==结果场景限定节点类型) {
         内部({结果场景所属字段});外部({结果场景关系概念字段});值({顺序字段,结果场景四位置字段});
     } else if (类型 == 条件项节点类型) {
+        值({教学原文起点字段, 教学取值字段});
         外部({参数角色字段, 条件项存在概念字段, 条件项特征类型字段,
             条件项特征值域字段, 条件项二次特征字段, 条件项状态动态字段,
             条件引用内容要求字段,条件引用内容项字段});
         值({顺序字段, 项精确数值域字段, 有序参数序号字段, 任务成员变量字段,
             条件内容作用点字段,条件内容认知有效字段,条件前态当前字段,条件前态历史数字段,条件取值位置字段});
     } else if (类型 == 结果项节点类型) {
+        值({教学原文起点字段, 教学取值字段});
         外部({参数角色字段, 结果项特征类型字段, 结果项特征值域字段,
             结果项变化方向字段, 结果项状态动态字段,结果引用内容要求字段,结果引用内容项字段,结果作用存在字段});
         值({顺序字段, 结果项主要结果字段, 项精确数值域字段, 有序参数序号字段, 任务成员变量字段,结果内容作用点字段,结果被动需求目标字段,结果取值位置字段});
@@ -2868,6 +2874,73 @@ std::optional<新方法初始必要条件定义> 读取初始必要条件(稳定
 }
 
 thread_local int 方法读失败行 = 0; // 诊断：本线程最近一次读取方法信息本体返回空的行号
+bool 教学约束完整(const 新教学精确配对& d,const 新方法信息& m,const 新方法条件结果信息& p) {
+    if(m.实现方式!=新方法实现方式::组合 || d.父配对!=p.配对节点 || d.输入.empty()
+        || !有效(d.操作) || !有效(d.量类型) || !有效(d.定义范围) || !有效(d.原消息) || !有效(d.示范范围)
+        || p.结果.结果项组.size()!=1 || !p.线性关系组.empty() || !p.来源执行分支节点组.empty()
+        || d.输出.实参位置!=0)return false;
+    auto valid=[&](const 新教学角色取值& v){
+        return v.实参位置>0&&static_cast<std::size_t>(v.实参位置)<=m.参数规格组.size()
+            &&m.参数规格组[v.实参位置-1].有序规格
+            &&m.参数规格组[v.实参位置-1].有序规格->序号==v.实参位置
+            &&v.起字节>=0&&!v.取值.empty();
+    };
+    // R 的取值由所教输出角色解释，不占用工作存在或进展特征的调用位置。
+    if(!有效(d.输出.角色)||d.输出.取值.empty()||d.输出.起字节<0)return false;
+    std::set<稳定编码> roles{d.输出.角色};
+    std::set<std::int64_t> positions;
+    for(const auto& v:d.输入)
+        if(!有效(v.角色)||!valid(v)||!roles.insert(v.角色).second||!positions.insert(v.实参位置).second)return false;
+    return true;
+}
+
+bool 读教学细分(新方法信息& m,const 新方法条件结果信息& p,const 概念_特征类& concepts) {
+    const auto children=读取有序子节点(p.配对节点,教学细分字段,concepts);
+    if(!children)return false;
+    if(children->empty())return true;
+    auto owns=[](稳定编码 parent,稳定编码 field,稳定编码 child){
+        const auto links=全局基础数据集.查询目标字段(child,field);
+        return links.size()==1&&links.front().所属节点==parent;
+    };
+    auto terms=[&](稳定编码 n,稳定编码 type,std::vector<新教学角色取值>& out) {
+        const auto items=读取有序子节点(n,教学取值项字段,concepts);
+        if(!items||items->empty())return false;
+        for(auto id:*items) {
+            if(!节点类型为(id,type)||!owns(n,教学取值项字段,id)
+                ||读取唯一I64字段(id,顺序字段)!=static_cast<std::int64_t>(out.size()))return false;
+            const auto role=读取唯一节点字段(id,参数角色字段);
+            const auto pos=读取可选I64字段(id,有序参数序号字段);
+            const auto start=读取唯一I64字段(id,教学原文起点字段);
+            const auto value=读取唯一字符串字段(id,教学取值字段);
+            if(!role||!pos||!start||!value||(type==条件项节点类型)!=pos->has_value())return false;
+            out.push_back({*role,pos->value_or(0),*start,*value});
+        }
+        return true;
+    };
+    for(auto n:*children) {
+        const auto c=读取唯一节点字段(n,配对条件字段),r=读取唯一节点字段(n,配对结果字段);
+        if(!c||!r||!节点类型为(n,条件结果配对节点类型)||!owns(p.配对节点,教学细分字段,n)
+            ||!owns(n,配对条件字段,*c)||!owns(n,配对结果字段,*r)
+            ||读取唯一I64字段(n,配对命中次数字段)!=0
+            ||!全局基础数据集.查询字段(n,配对知识来源字段).empty()
+            ||!全局基础数据集.查询字段(n,教学细分字段).empty()
+            ||!全局基础数据集.查询目标字段(n,方法条件结果字段).empty()
+            ||读取条件(*c,concepts)!=p.条件||读取结果(*r,concepts)!=p.结果)return false;
+        新教学精确配对 d;
+        d.父配对=p.配对节点;
+        auto ref=[&](稳定编码 f){return 读取唯一节点字段(n,f).value_or(稳定编码{});};
+        d.操作=ref(教学操作字段); d.量类型=ref(教学量类型字段); d.定义范围=ref(教学定义范围字段);
+        d.原消息=ref(教学原消息字段); d.示范范围=ref(教学示范范围字段);
+        std::vector<新教学角色取值> result;
+        if(!terms(*c,条件项节点类型,d.输入)||!terms(*r,结果项节点类型,result)||result.size()!=1)return false;
+        d.输出=result.front();
+        if(!教学约束完整(d,m,p)||std::ranges::any_of(m.教学细分组,[&](const auto& a){
+            return d.同条件(a.定义);}))return false;
+        m.教学细分组.push_back({n,*c,*r,std::move(d)});
+    }
+    return true;
+}
+
 std::optional<新方法信息> 读取方法信息本体(稳定编码 方法节点, const 概念_特征类& 概念服务,
     const 新方法治理对象读取接口& 治理读取, const 概念_存在类& 存在概念服务, bool 只读旧形状,
     bool 核初始概念, 通用初始概念核验 通用核验 = 通用初始概念核验::随方法本体读取,
@@ -3078,6 +3151,7 @@ std::optional<新方法信息> 读取方法信息本体(稳定编码 方法节�
         for(const auto B:*branchSources)
             if(std::none_of(信息.执行分支组.begin(),信息.执行分支组.end(),[&](const auto& b){return b.节点==B;})){方法读失败行=__LINE__;return std::nullopt;}
         信息.条件结果组.back().来源执行分支节点组=*branchSources;
+        if(!读教学细分(信息,信息.条件结果组.back(),概念服务)){方法读失败行=__LINE__;return std::nullopt;}
         if(!配对分支来源有效(信息,{*条件,*结果,*线性,*branchSources},概念服务,存在概念服务)){方法读失败行=__LINE__;return std::nullopt;}
     }
     const auto 函数组 = 全局基础数据集.查询字段(
@@ -4695,7 +4769,9 @@ bool 新_方法类::初始化() noexcept {
                     工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"初始化方法代际字段", L"父代字段身份冲突。");
             for (auto* 键 : {&虚拟存在启用特征字段, &虚拟存在专属概念字段, &方法行为字段,
                     &有序参数序号字段, &有序参数类型字段, &有序参数类别概念字段, &有序参数范围字段,
-                    &有序参数必需特征类型字段, &有序参数所属位置字段, &方法旧网页退役成员字段, &参数位置关系字段, &模拟事件位置字段, &配对知识来源字段, &任务成员变量字段, &步骤来源配对字段, &步骤外参位置字段,
+                    &有序参数必需特征类型字段, &有序参数所属位置字段, &方法旧网页退役成员字段, &参数位置关系字段, &模拟事件位置字段, &配对知识来源字段,
+                    &教学细分字段, &教学操作字段, &教学量类型字段, &教学定义范围字段, &教学原消息字段, &教学示范范围字段, &教学取值项字段, &教学原文起点字段, &教学取值字段,
+                    &任务成员变量字段, &步骤来源配对字段, &步骤外参位置字段,
                     &初始必要条件字段,&初始声明节点类型,&初始声明项节点类型,&初始场景限定节点类型,&登记结果组字段,
                     &初始声明格式字段,&初始声明所属字段,&初始场景限定字段,&初始关系概念字段,&初始四位置字段,
                     &执行分支字段,&分支节点类型,&分支所属方法字段,&分支所属虚拟字段,&分支条件字段,&配对分支来源字段,
@@ -4708,7 +4784,9 @@ bool 新_方法类::初始化() noexcept {
             }
             const std::vector<稳定编码> 扩展键组{方法父代字段, 虚拟存在启用特征字段,
                 虚拟存在专属概念字段, 方法行为字段, 有序参数序号字段, 有序参数类型字段, 有序参数类别概念字段, 有序参数范围字段,
-                有序参数必需特征类型字段, 有序参数所属位置字段, 方法旧网页退役成员字段, 参数位置关系字段, 模拟事件位置字段, 配对知识来源字段, 任务成员变量字段, 步骤来源配对字段, 步骤外参位置字段,
+                有序参数必需特征类型字段, 有序参数所属位置字段, 方法旧网页退役成员字段, 参数位置关系字段, 模拟事件位置字段, 配对知识来源字段,
+                教学细分字段, 教学操作字段, 教学量类型字段, 教学定义范围字段, 教学原消息字段, 教学示范范围字段, 教学取值项字段, 教学原文起点字段, 教学取值字段,
+                任务成员变量字段, 步骤来源配对字段, 步骤外参位置字段,
                 初始必要条件字段,初始声明节点类型,初始声明项节点类型,初始场景限定节点类型,登记结果组字段,
                 初始声明格式字段,初始声明所属字段,初始场景限定字段,初始关系概念字段,初始四位置字段,
                 执行分支字段,分支节点类型,分支所属方法字段,分支所属虚拟字段,分支条件字段,配对分支来源字段,
@@ -5600,6 +5678,111 @@ bool 提交前提已变化(基础节点组追加状态 s) {
         || s == 基础节点组追加状态::引用不存在;
 }
 }
+// 教学精度从属已证明的执行配对。一个批次的所有示范先审完再挂接。
+新方法学习发布结果 新_方法类::发布教学精确配对(const 新方法信息& expected,
+    const std::vector<新教学精确配对>& rows,const std::vector<基础联合节点快照>& evidence) {
+    using S=新方法学习发布状态;
+    const auto id=expected.节点;
+    新方法学习发布结果 out;
+    if(rows.empty()||evidence.empty()||expected.来源方法节点||expected.实例根节点)return out;
+    std::unique_lock lock(新方法互斥);
+    std::vector<稳定编码> nodes,fields;
+    bool published=false;
+    try {
+        auto read=[&]{return 读取方法信息本体(id,特征概念服务_,*this,存在概念服务_,false,true);};
+        const auto m=read();
+        if(!m)return {S::结构不一致};
+        if(*m!=expected)return {S::前提已变化};
+        std::set<稳定编码> sources;
+        for(const auto& n:evidence)sources.insert(n.结构.节点.编码);
+        std::vector<const 新教学精确配对*> pending;
+        for(const auto& d:rows) {
+            const auto parent=std::ranges::find(m->条件结果组,d.父配对,&新方法条件结果信息::配对节点);
+            if(parent==m->条件结果组.end()||!教学约束完整(d,*m,*parent))return {S::条件结果不合法};
+            for(auto n:{d.操作,d.量类型,d.定义范围,d.原消息,d.示范范围,d.输出.角色})
+                if(!sources.contains(n))return {S::入口拒绝};
+            for(const auto& t:d.输入)if(!sources.contains(t.角色))return {S::入口拒绝};
+            const auto old=std::ranges::find_if(m->教学细分组,[&](const auto& p){return d.同条件(p.定义);});
+            if(old!=m->教学细分组.end()) {
+                if(!d.同结果(old->定义))return {S::同条件结果冲突,{},old->配对节点};
+                out.已有配对节点=old->配对节点;
+                continue;
+            }
+            const auto duplicate=std::ranges::find_if(pending,[&](auto p){return d.同条件(*p);});
+            if(duplicate==pending.end())pending.push_back(&d);
+            else if(!d.同结果(**duplicate))return {S::同条件结果冲突};
+        }
+        if(pending.empty()) {
+            out.状态=S::精确重复;
+            return out;
+        }
+        学习前确保配对数特征(id);
+        基础节点组追加请求 req;
+        auto term=[&](稳定编码 parent,稳定编码 type,std::int64_t ordinal,const 新教学角色取值& v) {
+            const auto item=新建类型化节点(type,nodes,fields);
+            if(!有效(item)||!写入节点字段(parent,教学取值项字段,item,fields)
+                ||!写入I64字段(item,顺序字段,ordinal,fields)||!写入节点字段(item,参数角色字段,v.角色,fields)
+                ||(v.实参位置&&!写入I64字段(item,有序参数序号字段,v.实参位置,fields))
+                ||!写入I64字段(item,教学原文起点字段,v.起字节,fields)
+                ||!写入字符串字段(item,教学取值字段,v.取值,fields))throw std::bad_alloc{};
+        };
+        std::int64_t seq=static_cast<std::int64_t>(m->教学细分组.size());
+        for(const auto* row:pending) {
+            const auto& d=*row;
+            const auto& p=*std::ranges::find(m->条件结果组,d.父配对,&新方法条件结果信息::配对节点);
+            稳定编码 n{};
+            if(!写入条件结果(id,{p.条件,p.结果},seq++,nodes,fields,&n)
+                ||!写入节点字段(n,教学操作字段,d.操作,fields)||!写入节点字段(n,教学量类型字段,d.量类型,fields)
+                ||!写入节点字段(n,教学定义范围字段,d.定义范围,fields)
+                ||!写入节点字段(n,教学原消息字段,d.原消息,fields)||!写入节点字段(n,教学示范范围字段,d.示范范围,fields))
+                throw std::bad_alloc{};
+            const auto c=读取唯一节点字段(n,配对条件字段).value();
+            const auto r=读取唯一节点字段(n,配对结果字段).value();
+            std::int64_t ordinal=0;
+            for(const auto& v:d.输入)term(c,条件项节点类型,ordinal++,v);
+            term(r,结果项节点类型,0,d.输出);
+            req.追加字段组.push_back({p.配对节点,教学细分字段,n});
+            out.新配对节点组.push_back(n);
+        }
+        // 候选引用给来源增加了入边。按组合发表同一规则核对原有内容，冻结本次联合快照。
+        const auto now=全局基础数据集.查询节点组完整结构(std::vector<稳定编码>(sources.begin(),sources.end()));
+        if(now.状态!=基础结构操作状态::已完成||now.节点组.size()!=sources.size())throw 引用内容定义前提变化{};
+        for(const auto& v:now.节点组) {
+            if(!v.快照)throw 引用内容定义前提变化{};
+            const auto old=std::ranges::find_if(evidence,[&](const auto& e){return e.结构.节点==v.快照->结构.节点;});
+            if(old==evidence.end()||!联合快照容许变化判定(*v.快照,*old,sources))throw 引用内容定义前提变化{};
+            req.预期联合节点组.push_back(*v.快照);
+        }
+        auto graph=nodes;
+        graph.push_back(id);
+        const auto piece=封存方法片段(std::move(req),graph,存在概念服务_,特征概念服务_);
+        const auto result=全局基础数据集.原子追加封存片段组({piece});
+        if(提交前提已变化(result.状态))throw 引用内容定义前提变化{};
+        if(result.状态==基础节点组追加状态::资源失败)throw std::bad_alloc{};
+        if(result.状态!=基础节点组追加状态::已完成)throw std::runtime_error("teaching refinement rejected");
+        published=true;
+        const auto after=read();
+        if(!after||after->方法虚拟存在节点!=m->方法虚拟存在节点||after->条件结果组!=m->条件结果组||
+            after->教学细分组.size()!=m->教学细分组.size()+pending.size())return {S::发布结果未知};
+        for(std::size_t i=0;i<pending.size();++i) {
+            const auto hit=std::ranges::find(after->教学细分组,out.新配对节点组.at(i),&新教学配对信息::配对节点);
+            if(hit==after->教学细分组.end()||hit->定义!=*pending[i])return {S::发布结果未知};
+        }
+        学习后形成方法状态(id,新方法学习种类::教学发布,out.新配对节点组);
+        out.状态=S::已发布;
+    } catch(const 引用内容定义前提变化&){out.状态=S::前提已变化;}
+      catch(const std::bad_alloc&){out.状态=S::资源失败;}
+      catch(...){out.状态=S::结构不一致;}
+    if(!published) {
+        回滚(fields,nodes);
+        return {out.状态};
+    }
+    lock.unlock();
+    发出方法状态通知();
+    if(out.状态!=S::已发布)return {S::发布结果未知};
+    return out;
+}
+
 新方法学习发布结果 新_方法类::追加模拟条件结果(
     稳定编码 方法节点,
     const std::vector<新方法条件结果定义>& 新配对定义组,
@@ -6765,6 +6948,14 @@ bool 提交前提已变化(基础节点组追加状态 s) {
                 if (!节点类型为(P, 条件结果配对节点类型) || !唯一持有(P, 方法条件结果字段, M))
                     return 非成功(状态::结构不一致);
             项.条件结果配对数量 = static_cast<std::uint64_t>(配对组->size());
+            for (const auto p : *配对组) {
+                const auto sub = 读取有序子节点(p, 教学细分字段, 特征概念服务_);
+                if (!sub) return 非成功(状态::结构不一致);
+                for (auto n : *sub)
+                    if (!节点类型为(n, 条件结果配对节点类型) || !唯一持有(n, 教学细分字段, p))
+                        return 非成功(状态::结构不一致);
+                项.条件结果配对数量 += sub->size();
+            }
             const auto 来源 = 读取可选节点字段(M, 方法来源字段);
             const auto 实例根 = 读取可选节点字段(M, 方法实例根字段);
             if (!来源 || !实例根 || 有效(*来源) != 有效(*实例根)) return 非成功(状态::结构不一致);
@@ -11242,7 +11433,8 @@ std::array<std::int64_t, 2> 计算方法配对数(const 新方法信息& 方法)
     for (const auto& 配对 : 方法.条件结果组)
         if (!配对.结果.结果项组.empty() || !配对.结果.参数关系组.empty()
             || !配对.结果.场景事实限定组.empty()) ++已知;
-    return {static_cast<std::int64_t>(方法.条件结果组.size()), 已知};
+    const auto 细分 = static_cast<std::int64_t>(方法.教学细分组.size());
+    return {static_cast<std::int64_t>(方法.条件结果组.size()) + 细分, 已知 + 细分};
 }
 std::size_t 配对数序号(新方法状态特征种类 种类) {
     if (种类 == 新方法状态特征种类::条件结果配对数) return 0;
@@ -11251,7 +11443,7 @@ std::size_t 配对数序号(新方法状态特征种类 种类) {
 }
 bool 方法学习种类合法(std::int64_t v) noexcept {
     return v >= static_cast<std::int64_t>(新方法学习种类::模拟发布)
-        && v <= static_cast<std::int64_t>(新方法学习种类::规格修订删除);
+        && v <= static_cast<std::int64_t>(新方法学习种类::教学发布);
 }
 bool 方法状态特征种类合法(std::int64_t v) noexcept {
     return v >= static_cast<std::int64_t>(新方法状态特征种类::启用)
@@ -11337,7 +11529,7 @@ void 新_方法类::确保方法状态治理结构已加锁() {
     };
     auto 索引 = 读取索引();
     基础节点组追加请求 请求;
-    for (std::int64_t 种类 = 1; 种类 <= static_cast<std::int64_t>(新方法学习种类::规格修订删除); ++种类)
+    for (std::int64_t 种类 = 1; 种类 <= static_cast<std::int64_t>(新方法学习种类::教学发布); ++种类)
         for (std::int64_t 特征 = 1; 特征 <= static_cast<std::int64_t>(新方法状态特征种类::已知结果配对数); ++特征) {
             if (索引.contains({种类, 特征})) continue;
             const auto 规格 = 特征 == static_cast<std::int64_t>(新方法状态特征种类::启用) ? 方法启用特征类型
@@ -11359,8 +11551,7 @@ void 新_方法类::确保方法状态治理结构已加锁() {
             throw std::runtime_error("method state change definitions publication failed");
         索引 = 读取索引();
     }
-    // 5种学习×3种特征（R119追加规格修订删除）。
-    if (索引.size() != 15) throw std::runtime_error("method state change definitions incomplete");
+    if (索引.size() != static_cast<std::size_t>(新方法学习种类::教学发布) * 3) throw std::runtime_error("method state change definitions incomplete");
     方法状态变化定义索引 = std::move(索引);
 }
 

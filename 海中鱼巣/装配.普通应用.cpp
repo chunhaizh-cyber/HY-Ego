@@ -10994,6 +10994,55 @@ bool 验证教学归纳(bool 正式调用) {
         const auto top=app->方法服务.获取方法(secondReceipt->正式方法).value();
         if(top.组合步骤组.back().调用方法节点!=firstReceipt->正式方法||
             top.节点==firstReceipt->正式方法||top.结果转移组.empty())return false;
+        // 题目尚未输入。只用正式 M 和原文查验配对，不引用教学回执的示范表。
+        const auto source=lang.读取材料范围原文(b.范围,env.特征值服务).信息.value();
+        const auto& text=source.范围UTF8原文;
+        const auto vm=app->方法服务.读取方法虚拟存在引用({top.节点,top.方法虚拟存在节点,top.启用特征节点}).value();
+        if(!vm.条件结果配对数||!vm.已知结果配对数||
+            vm.条件结果配对数->当前值!=static_cast<std::int64_t>(top.条件结果组.size()+top.教学细分组.size())
+            ||vm.已知结果配对数->当前值!=vm.条件结果配对数->当前值)throw std::logic_error("pair counts");
+        std::set<std::string> expected{"1＋1＝2","1＋2＝3","2＋1＝3","2＋2＝4"};
+        std::set<稳定编码> identities;
+        for(const auto& item:top.教学细分组) {
+            const auto& d=item.定义;
+            const auto parent=std::ranges::find(top.条件结果组,d.父配对,&新方法条件结果信息::配对节点);
+            if(parent==top.条件结果组.end()||d.操作!=c.操作||d.量类型!=c.量||d.定义范围!=c.范围
+                ||d.原消息!=combine.接收消息节点||d.示范范围!=b.范围||d.输入.size()!=2
+                ||d.输入[0].角色!=c.输入.at(0)||d.输入[1].角色!=c.输入.at(1)||d.输出.角色!=c.输出||d.输出.实参位置!=0
+                ||d.输入[0].实参位置!=3||d.输入[1].实参位置!=4)throw std::logic_error("teaching roles");
+            for(auto id:{item.配对节点,item.条件节点,item.结果节点})
+                if(!id.值||!identities.insert(id).second)throw std::logic_error("pair identity");
+            for(const auto* term:{&d.输入[0],&d.输入[1],&d.输出})
+                if(text.substr(term->起字节,term->取值.size())!=term->取值)throw std::logic_error("example source");
+            const auto example=d.输入[0].取值+"＋"+d.输入[1].取值+"＝"+d.输出.取值;
+            if(expected.erase(example)!=1||text.substr(d.输入[0].起字节,example.size())!=example)
+                throw std::logic_error("example lost");
+            auto duplicate=d;
+            ++duplicate.输出.起字节;
+            if(!duplicate.同条件(d)||!duplicate.同结果(d))throw std::logic_error("occurrence mistaken for value");
+            duplicate.输出.取值=d.输入[0].取值;
+            if(!duplicate.同条件(d)||duplicate.同结果(d))throw std::logic_error("conflicting result");
+            std::printf("LEARNED M=%llu Vm=%llu parent=%llu P=%llu C=%llu R=%llu roles=%llu,%llu->%llu source=%llu at=%lld %s\n",
+                top.节点.值,top.方法虚拟存在节点.值,d.父配对.值,item.配对节点.值,item.条件节点.值,item.结果节点.值,
+                d.输入[0].角色.值,d.输入[1].角色.值,d.输出.角色.值,d.原消息.值,d.输入[0].起字节,example.c_str());
+        }
+        const auto records=app->方法服务.读取方法学习记录身份组(top.节点).value();
+        std::set<新方法状态特征种类> verified;
+        for(auto rec:records) {
+            const auto row=app->方法服务.读取方法学习记录(rec).value();
+            if(row.学习种类!=新方法学习种类::教学发布)continue;
+            if(!verified.insert(row.特征种类).second||
+                row.后值-row.前值!=static_cast<std::int64_t>(top.教学细分组.size())||
+                row.来源材料引用组.size()!=top.教学细分组.size())throw std::logic_error("teaching delta");
+            for(const auto& p:top.教学细分组)
+                if(std::ranges::count(row.来源材料引用组,p.配对节点)!=1)throw std::logic_error("teaching source");
+            std::printf("TEACHING record=%llu metric=%lld before=%lld after=%lld\n",rec.值,
+                static_cast<std::int64_t>(row.特征种类),row.前值,row.后值);
+        }
+        if(verified.size()!=2)throw std::logic_error("teaching records missing");
+        if(!expected.empty()||app->方法服务.获取方法(top.节点).value().教学细分组!=top.教学细分组)
+            throw std::logic_error("independent teaching read");
+        std::fflush(stdout);
         std::printf("PASS published nested ordinary methods first=%llu second=%llu reused=%zu guided=%zu\n",
             lower.来源.教学.加工场景.值,learned.来源.教学.加工场景.值,lower.来源.投影轨迹.size(),
             learned.来源.组合轨迹.size());

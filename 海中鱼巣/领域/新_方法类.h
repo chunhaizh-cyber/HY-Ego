@@ -415,6 +415,8 @@ private:
         const 执行结构读取结果* 学习基线 = nullptr) noexcept;
     friend class 新_任务类;
     friend class 方法问题学习服务;
+    新方法学习发布结果 发布教学精确配对(const 新方法信息&, const std::vector<新教学精确配对>&,
+        const std::vector<基础联合节点快照>&);
     新方法建立结果 按配对组合方法(const std::vector<新方法组合步骤信息>&,
         const std::vector<组合结果去向>&,const std::vector<std::pair<稳定编码,稳定编码>>&,
         const std::vector<基础联合节点快照>&) noexcept;

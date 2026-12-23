@@ -932,6 +932,50 @@ using 激活=新学习激活读取状态;
     const auto m=std::ranges::find(tree.方法组,r->正式方法,&新方法信息::节点);
     if(m==tree.方法组.end()||!m->方法头节点.值||!m->方法虚拟存在节点.值||m->条件结果组.empty()
         ||m->组合步骤组.size()!=steps.size())return 激活::结构不一致;
+    if(next) {
+        // 逐个重新取得被教的输入与结果。轨迹只证明示范适用的父条件，不能给示范填答案。
+        std::string baseText,text;
+        const auto lesson=核课(env,port,k,a,next,baseText,text);
+        const auto& examples=lesson.证据.联合示范;
+        if(examples.empty()||examples.size()!=traces.size()||k.输入.size()!=learned.实参顺序.size())
+            return 激活::关联不符;
+        const auto first=方法_.获取方法(steps.front().调用方法节点);
+        if(!first)return 激活::需重读;
+        auto term=[&](ID role,std::int64_t pos,const 教学出现& v)->新教学角色取值 {
+            if(v.止字节>text.size()||v.起字节>=v.止字节||text.substr(v.起字节,v.止字节-v.起字节)!=v.内容)
+                throw S::来源不符;
+            return {role,pos,static_cast<std::int64_t>(v.起字节),v.内容};
+        };
+        std::vector<新教学精确配对> rows;
+        for(std::size_t i=0;i<examples.size();++i) {
+            const auto& ex=examples[i];
+            const auto original=std::ranges::find(first->条件结果组,traces[i].first,&新方法条件结果信息::配对节点);
+            if(original==first->条件结果组.end()||ex.输入.size()!=k.输入.size())return 激活::关联不符;
+            const auto parent=std::ranges::find(m->条件结果组,original->条件,&新方法条件结果信息::条件);
+            if(parent==m->条件结果组.end()||parent->结果.结果项组.size()!=1)return 激活::结构不一致;
+            新教学精确配对 d{parent->配对节点,k.操作,k.量,k.范围,s.原消息,s.材料};
+            for(std::size_t j=0;j<ex.输入.size();++j) {
+                const auto slot=std::ranges::find(learned.实参顺序,j);
+                if(slot==learned.实参顺序.end())return 激活::关联不符;
+                // 沿已核定的组合入口映射，前两位是工作存在和进展特征。
+                const auto pos=steps.front().外参位置.at(2+(slot-learned.实参顺序.begin()));
+                d.输入.push_back(term(k.输入.at(j),pos,ex.输入.at(j)));
+            }
+            d.输出=term(k.输出,0,ex.输出); // 结果属于所教输出角色，不是进展特征实参。
+            rows.push_back(std::move(d));
+        }
+        if(stop.stop_requested())return 激活::已停止;
+        if(读取课源(env,port,k,a,next,x.需求.自我)!=s)return 激活::需重读;
+        const auto result=方法_.发布教学精确配对(*m,rows,evidence);
+        using Status=新方法学习发布状态;
+        switch(result.状态) {
+        case Status::已发布: case Status::精确重复: break;
+        case Status::同条件结果冲突:return 激活::材料未齐;
+        case Status::资源失败:return 激活::资源失败;
+        case Status::前提已变化:return 激活::需重读;
+        default:return 激活::结构不一致;
+        }
+    }
     const auto& specs=m->参数规格组;
     const auto& actor=specs.back().有序规格.value();
     const auto& target=specs.front().有序规格.value();
