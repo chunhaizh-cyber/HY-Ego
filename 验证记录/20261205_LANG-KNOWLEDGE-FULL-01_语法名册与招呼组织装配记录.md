@@ -5025,3 +5025,34 @@ LANG-KNOWLEDGE-FULL-01 v1.0，v1.258 登记版 S3、S4。起点 `d532fcdb74f11bf
 - x64/Release/海中鱼巣.exe --verify-current-memory-structures relation-innate-pattern-call-language:knowledge-roles。run-6/work，pid=27420 exit=0 elapsed-ms=12261 stderr=0，out.log SHA-256 64420E1A2B0B54FC9C3D78135672BAF22E796D75BC160311ABCF5D4F14C62D5C。逐项按原 ID 比较语法类别、角色、适用条件、范围、组合及效果，62 条语序、11 条形态、27 条一致性。仅核语言所有者的语法记录，不假定文字即可执行。
 - 同命令改用 relation-innate-pattern-call-language:knowledge-necessity。run-7/work，pid=41496 exit=0 elapsed-ms=12744 stderr=0，out.log SHA-256 0F3ED7D92AACDF6D3ECE964F1324837B875124E6AD93CEF2C5408D61A200BB9F。NL-GF-5-054.01 的显式子句用法，模式 79072，结构 79003。解释、成文和独立语义重解通过，缺任一子项均无候选。未覆盖普通接收、名物省略、历史反事实。不得外推为逆向充分条件，也不将不相邻的真实信息自动解释成因果。未运行实际网页或操作真实库。
 - 964 个 ID 逐项矩阵，新增 100 项局部读回，累计 584 项，尚缺 380 项。普通理解 47 项，成文与成文独立重解各 102 项，均含局部。完整核销 6 项。原编制分组仅保留历史身份，未把“待裁”旧字样视为重新审批的要求。190 和 26 矩阵只补有直接引用的材料，不按整条规则或锚点核销。
+
+### K13　宿主语法独立读回、共享角色和普通篇章成文
+
+- 基线 main 36a6dbf8e432bd79fcfdd0d80f0209c29f458497，原计划登记版 v1.258，S3/S4。原主工作区 D:\海中鱼巣，串行独占语言种子、验证.先天句型.基础.cpp、验证.先天句型.语言.cpp 和三份矩阵及本记录。未修改生产分派、定义编号、原始来源、计划索引。
+- 既有 442 条语法组加 380 条宿主记录。按 v0.3 义项逐一保留汉语形式、参与角色、条件、组合及宿主效果。193 条语序、145 条一致、42 条形态。NL-HOST- 加原始 ID 定位，三类只标主要语法约束，不把语义缩成单一约束。按语言、键、正式节点、类别、条件和结果逐一比较，380 个不同节点，中文节点 851。此处未执行的文字条件不计实际使用。
+- 正式工程 海中鱼巣.slnx /t:Build /p:Configuration=Release /p:Platform=x64。原树仅含本轮代码及数据差异，均为本轮未提交输入的增量构建，复用既有对象。日志和指纹位于 D:\TEMP\海中鱼巣-codex\lang-measure-1798031736853，各 build-N.csv 为本次变动输入，run-N 下有 cmd.txt、artifact.csv、out.log、err.log、result.txt 和独立 work。未跑网页或真实数据，未做提交后重建。
+- build-7 实际编译链接，0 警告 0 错误，exit=0 elapsed=00:01:14.5216302。日志 SHA-256 D2A946A3E1D265BD63B93340AC170BC2D0671BE77D8B40AE4030119AC90D936A，种子 70CB1376BC793C9AC029681C251874998D5C33C5576F0979F4195A31565082AF，EXE B7976FEAFC33C36EBEE6EE16FE455DD9F08B352815DAECB0AC7C57A4AA32203C。
+- build-8 仅材料重新部署，沿用 build-7 EXE，0 警告 0 错误，exit=0 elapsed=00:00:05.0399156。日志 SHA-256 738065C91381054F9AA37CB130C4D51228554622CA352E0C55F5ADED57D34B53，种子 50D92A4DB3DE7B3F54DAB59DB067DC78DE77AC1532762D5D79BD2CEF4E7005FC。
+- build-9 仅材料重新部署，沿用 build-7 EXE，0 警告 0 错误，exit=0 elapsed=00:00:05.0792360。日志 SHA-256 BA851D84B5FAFEE62ACED807217C1EEA71BC9C34BD148BF6B8F246DEBB55F814，种子 5611DE6ED12B38FA23FE1541BF3F3FA0639F3E3CDA238E8179677022AB59BA64。
+- build-10 实际编译链接，0 警告 0 错误，exit=0 elapsed=00:01:14.4597675。日志 SHA-256 41BC0ADDEA41756D8C91F8A5629106AE7DCA08D7D6C6A968A01482FA68517BFF，种子 B2D1BDCC090CA30B304957F69B81C5095EE670D005F25C3C87253128AF3E4D1B，EXE C7342560C40B809766EDCC62B90D717AD73296905A0F15E558034797FE29D003。
+
+实际入口为 x64/Release/海中鱼巣.exe --verify-current-memory-structures relation-innate-pattern-call-language:knowledge- 后接下表的后缀。
+
+| 场次 | 后缀 | 原始结果 | out.log SHA-256 |
+|---|---|---|---|
+| 8 | hosts | pid=20248 exit=574 elapsed-ms=87 stderr=0 | E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855 |
+| 9 | coindex | pid=22268 exit=574 elapsed-ms=63 stderr=0 | E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855 |
+| 10 | discourse | pid=16348 exit=574 elapsed-ms=65 stderr=0 | E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855 |
+| 11 | hosts | pid=38364 exit=1 elapsed-ms=6878 stderr=0 | D2490970E316A903AA350829F6DC1D8353A57B427F103B4989AC60A4ADBEABF0 |
+| 12 | hosts | pid=33164 exit=0 elapsed-ms=13419 stderr=0 | A8081B4C0C28D7942F4F4F32C5BC18CCD2CD2F89C0FBD262C79565911C2A2A81 |
+| 13 | coindex | pid=13360 exit=0 elapsed-ms=14011 stderr=0 | 84C5C80EA9E51509EA88E289D5A5E51274E563D801398B1DD612D3487D8F68ED |
+| 14 | discourse | pid=19752 exit=1 elapsed-ms=275544 stderr=0 | 7CF0FD3C6886530CDAB4556C5CE91488B47D949D9C4976DCD3E257BF47F560ED |
+| 15 | cross | pid=18812 exit=0 elapsed-ms=39924 stderr=0 | 7EEEB20F34BCAE5D200D285DFDFE21E2CEA6985698A9A3BFC246A712DF2CC0C0 |
+| 16 | ground | pid=38136 exit=0 elapsed-ms=26656 stderr=0 | 1A3B18A32FB051F5B370410FFA02B0F2D252EA42E64E7E860E435D2F49D0E7C5 |
+
+- run-8 至 10 的故障记录见 build-7-574.txt。组头条数未随新增材料更新，修成 822。run-11 在第 810 项后遇同键不同依据，见 run-11/assembly.log，改为沿用原有转折规则。未改解码和冲突检查。
+- run-12 正式读回语法宿主，run-13 NL-GF-6-053.01 正式模式 82817，条件两分支各自否定，共用一个主体，删前项、删后项、插入第二主体均无候选。限隔离类属支，未证明行为及固定熟语。
+- run-14 整体未通过。16 条有逐项成功输出。另两条虽正式接收成功，预览分别改作“却”“另外”，未保留预期的跨句表达。补同一组合的无句末标点子句知识，保持原断言，仅复测跨句尽管如此和再者。
+- run-15 两条均通过，尽管如此、再者保留原文面及原分句作用域，核验两次实际接收、同源 U/S、说话者和受话者、模式与结构独立读回、子句主体及类别、否定位置、自动预览正文和独立重解。run-16 既然…就…复用 NL-ROLE-NL-EQ-ACK-REASON 作为两项可执行子模式约束的来源，前提在先，结论在后，非世界事实。只验证类属分支，不外推决策和其它安排。装配 811–818 的身份见 run-15/assembly.log。
+- 共有 19 种普通正文取得单项证据，按定义而非测试数量去重。NL-GF-3-030.02 核同层追加，NL-GF-4-045.02 核说明顺序，两项在原定义内完整核销。NL-GF-3-065.01 的递进义未用同一条“并且”的并列证据核销。其余含义仅按实际分支记局部。使用现有接收认知和语言所有者，成文取真实输入的理解预览，包含理解外层，不证明任意主动表达、真实外设发送或任意交互角色。
+- 三份矩阵保留 964、190、26 个原 ID。964 条中有语法登记节点的 797 条、有结构模式记录的 211 条，交叉 44 条。至少一项正式材料独立读回 584 → 964，普通理解 47 → 65，成文和独立语义回读分别 102 → 121，分项均含局部。完整核销 6 → 8，仍缺 956。锚点中 169 项有局部正式记录，其余 21 项待核。26 条名册规则沿用已有独读，不修改历史发布基线计数。新增宿主与可执行模式须分开核对，未将 380 条文字登记等同于 380 条语义可用。后续优先按同一来源把语法约束接至实际子项、角色和作用域，分清说话者对前件的接受与假设、语境标度和非排他备选。

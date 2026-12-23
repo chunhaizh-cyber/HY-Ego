@@ -183,7 +183,8 @@ std::optional<bool> 验证句型语言路径(
     auto& 需求 = 当前->需求服务;
     auto& 外设 = 当前->外设世界树;
     const bool 角色组=单关系验收=="knowledge-roles";
-    if (角色组 || 单关系验收=="knowledge-measure" || 单关系验收=="knowledge-grammar") {
+    const bool 宿主组=单关系验收=="knowledge-hosts";
+    if (宿主组 || 角色组 || 单关系验收=="knowledge-measure" || 单关系验收=="knowledge-grammar") {
         const bool 语序形态=单关系验收=="knowledge-grammar";
         using K=新语言知识状态;
         using C=新语言知识角色类别;
@@ -198,17 +199,17 @@ std::optional<bool> 验证句型语言路径(
         std::set<稳定编码> 新项;
         for (const auto& a:语法.信息组) {
             if (!规则.emplace(a.定义.编号,a.节点).second) return false;
-            const auto 前缀=角色组 ? "NL-ROLE-" : (语序形态 ? "NL-SCOPE-" : "NL-QTY-");
+            const auto 前缀=宿主组 ? "NL-HOST-" : 角色组 ? "NL-ROLE-" : (语序形态 ? "NL-SCOPE-" : "NL-QTY-");
             if (!a.定义.编号.starts_with(前缀)) continue;
             const auto r=语言.获取语法规则(a.节点);
             if (!核(r.状态==K::已完成 && r.信息 && r.信息->语言节点==中文 && r.信息->节点==a.节点
                 && r.信息->种子版本=="zh-base-grammar-v1" && r.信息->来源==新语言结构来源种类::种子
                 && r.信息->定义==a.定义 && !a.定义.条件.empty() && !a.定义.结果文本.empty()
-                && (角色组 || (语序形态 ? (a.定义.种类==新语言语法种类::语序 || a.定义.种类==新语言语法种类::形态)
+                && (宿主组 || 角色组 || (语序形态 ? (a.定义.种类==新语言语法种类::语序 || a.定义.种类==新语言语法种类::形态)
                               : a.定义.种类==新语言语法种类::一致))
                 && 新项.insert(a.节点).second,"quantity owner")) return false;
             const auto& d=r.信息->定义;
-            if (语序形态 || 角色组) {
+            if (宿主组 || 语序形态 || 角色组) {
                 const char* 类别="form";
                 if (d.种类==新语言语法种类::一致) 类别="agreement";
                 if (d.种类==新语言语法种类::语序) 类别="order";
@@ -217,6 +218,7 @@ std::optional<bool> 验证句型语言路径(
             }
             else std::printf("QTY %s %llu %llu %s %s\n",d.编号.c_str(),中文.值,a.节点.值,d.条件.c_str(),d.结果文本.c_str());
         }
+        if (宿主组) return 核(新项.size()==380,"host grammar inventory");
         if (角色组) return 核(新项.size()==100,"role grammar inventory");
         if (语序形态) return 核(新项.size()==131,"order and form definition scope");
         const auto 组=语言.枚举全部表达模式(中文,服务.词服务,true);
@@ -339,7 +341,9 @@ std::optional<bool> 验证句型语言路径(
         return 核(编号.size()==31,"agreement scope");
     }
     const bool 改述组=单关系验收=="knowledge-reformulate";
-    if (改述组 || 单关系验收=="knowledge-intake" || 单关系验收=="knowledge-proof" || 单关系验收=="knowledge-follow" || 单关系验收=="knowledge-cause") {
+    const bool 篇章组=单关系验收=="knowledge-discourse" || 单关系验收=="knowledge-cross"
+        || 单关系验收=="knowledge-ground";
+    if (篇章组 || 改述组 || 单关系验收=="knowledge-intake" || 单关系验收=="knowledge-proof" || 单关系验收=="knowledge-follow" || 单关系验收=="knowledge-cause") {
         using AS=新语言含义采用状态;
         using K=新语言知识状态;
         auto& 语言=服务.语言服务;
@@ -372,7 +376,7 @@ std::optional<bool> 验证句型语言路径(
         const auto 目录=语言.枚举全部表达模式(lang,服务.词服务,true);
         if (!核(目录.状态==K::已完成,"ordinary catalogue")) return false;
         using D=新篇章组合种类;
-        struct 例 {const char* 名;std::string 正文;std::optional<D> 关系类别{};bool 换位{};bool 复用主体{};};
+        struct 例 {const char* 名;std::string 正文;std::optional<D> 关系类别{};bool 换位{};bool 复用主体{};bool 后否定{};};
         const 例 初验[]{
             {"否定陈述.并非实例类属","隔离甲员并不是人类。"},
             {"否定陈述.根本非实例类属","隔离乙员根本不是人类。"},
@@ -395,7 +399,33 @@ std::optional<bool> 验证句型语言路径(
             {"篇章因果.以致","隔离乙员是人类，以致隔离甲员是人类。",D::因果,true},
             {"篇章说明.也就是说","隔离乙员是人类，也就是说隔离乙员属于人类。",D::说明,true,true}
         };
+        const 例 分句[]{
+            {"篇章并列.并且","隔离甲员是人类，并且隔离乙员是人类。",D::并列,false,false,false},
+            {"篇章并列.而且全文","隔离乙员是人类，而且隔离甲员是人类。",D::并列,true,false,false},
+            {"篇章并列.不但而且全文","不但隔离甲员是人类，而且隔离乙员是人类。",D::并列,false,false,false},
+            {"篇章并列.不光而且全文","不光隔离乙员是人类，而且隔离甲员是人类。",D::并列,true,false,false},
+            {"篇章并列.不仅而且全文","不仅隔离甲员是人类，而且隔离乙员是人类。",D::并列,false,false,false},
+            {"篇章并列.首先是其次是全文","首先是隔离甲员属于人类，其次是隔离乙员属于人类。",D::并列,false,false,false},
+            {"篇章并列.后项也全文","隔离甲员是人类，隔离乙员也是人类。",D::并列,false,false,false},
+            {"篇章转折.然而","隔离甲员是人类，然而隔离乙员不是人类。",D::转折,false,false,true},
+            {"篇章转折.虽然但是全文","虽然隔离乙员是人类，但是隔离甲员不是人类。",D::转折,true,false,true},
+            {"篇章转折.虽然全文","虽然隔离甲员是人类，隔离乙员不是人类。",D::转折,false,false,true},
+            {"篇章转折.虽说可是全文","虽说隔离乙员是人类，可是隔离甲员不是人类。",D::转折,true,false,true},
+            {"篇章转折.尽管但是全文","尽管隔离甲员是人类，但是隔离乙员不是人类。",D::转折,false,false,true},
+            {"篇章转折.尽管可是全文","尽管隔离乙员是人类，可是隔离甲员不是人类。",D::转折,true,false,true},
+            {"篇章转折.跨句但是全文","隔离甲员是人类。但是隔离乙员不是人类。",D::转折,false,false,true},
+            {"篇章因果.跨句因此全文","隔离乙员是人类。因此，隔离甲员是人类。",D::因果,true,false,false},
+            {"篇章说明.跨句就是说全文","隔离甲员是人类。就是说，隔离甲员属于人类。",D::说明,false,true,false},
+            {"篇章转折.跨句尽管如此全文","隔离乙员是人类。尽管如此，隔离甲员不是人类。",D::转折,true,false,true},
+            {"篇章并列.跨句再者全文","隔离甲员是人类。再者，隔离乙员属于人类。",D::并列,false,false,false}
+        };
         std::span<const 例> 组{初验};
+        const 例 理据[]{
+            {"篇章因果.既然就全文","既然隔离甲员是人类，隔离甲员就属于人类。",D::因果,false,true}
+        };
+        if (篇章组) 组=分句;
+        if (单关系验收=="knowledge-cross") 组=std::span{分句}.last(2);
+        if (单关系验收=="knowledge-ground") 组=理据;
         if (单关系验收=="knowledge-cause") 组=补证;
         if (改述组) 组=std::span{补证}.last(1);
         if (单关系验收=="knowledge-follow") 组=后续;
@@ -459,7 +489,13 @@ std::optional<bool> 验证句型语言路径(
                     const auto* g=std::get_if<新篇章组合>(&根->内容);
                     if (!g || g->种类!=*row.关系类别 || g->有序子项组.size()!=2) return false;
                     for (std::size_t i=0;i<2;++i) {
-                        const auto 子=找(g->有序子项组[i]);
+                        auto 子=找(g->有序子项组[i]);
+                        if (i==1 && row.后否定) {
+                            if (子==内容.内容项组.end()) return false;
+                            const auto* neg=std::get_if<新内容算子>(&子->内容);
+                            if (!neg || neg->种类!=新内容算子种类::否定 || neg->内容引用组.size()!=1) return false;
+                            子=找(neg->内容引用组.front());
+                        }
                         if (子==内容.内容项组.end()) return false;
                         const auto* x=std::get_if<新静态含义单元>(&子->内容);
                         const auto* a=x ? std::get_if<新绑定指称>(&x->主体):nullptr;
@@ -480,7 +516,7 @@ std::optional<bool> 验证句型语言路径(
                     && 证->来源==源 && 证->原含义==*观察->U && 证->原正文材料==M->正文材料节点
                     && 证->原说话者==*角色.信息->说话者 && 证->原受话者==*角色.信息->受话者
                     && 证->原全文模式==模式->节点,"same original receipt")) return false;
-                if (改述组 && !核(*文.信息=="我理解"+正文,"reformulated clause realization")) return false;
+                if ((篇章组 || 改述组) && !核(*文.信息=="我理解"+正文,"reformulated clause realization")) return false;
                 const auto& 回=证->含义网;
                 if (回.顶层项组.size()!=1) return false;
                 const auto 根=std::ranges::find(回.内容项组,回.顶层项组.front().内容引用,&新含义内容项::编号);
@@ -502,7 +538,8 @@ std::optional<bool> 验证句型语言路径(
         if (!改述组 || 通过!=std::size(组)) return 通过==std::size(组);
     }
     const bool 必要组=单关系验收=="knowledge-necessity";
-    if (必要组 || 改述组 || 单关系验收=="knowledge-batch" || 单关系验收=="knowledge-domain" || 单关系验收=="knowledge-mix" || 单关系验收=="knowledge-scope" || 单关系验收=="knowledge-nested" || 单关系验收=="knowledge-reverse") {
+    const bool 同主组=单关系验收=="knowledge-coindex";
+    if (同主组 || 必要组 || 改述组 || 单关系验收=="knowledge-batch" || 单关系验收=="knowledge-domain" || 单关系验收=="knowledge-mix" || 单关系验收=="knowledge-scope" || 单关系验收=="knowledge-nested" || 单关系验收=="knowledge-reverse") {
         const bool 内层组=单关系验收=="knowledge-nested";
         const bool 范围组=单关系验收=="knowledge-scope";
         const bool 组合组=单关系验收=="knowledge-mix";
@@ -519,7 +556,7 @@ std::optional<bool> 验证句型语言路径(
         using D=新篇章组合种类;
         const auto 中文=*当前->中文语言节点;
         const bool 倒序组=单关系验收=="knowledge-reverse";
-        if (!必要组 && !改述组 && !扩展 && !组合组 && !范围组 && !内层组 && !倒序组) {
+        if (!同主组 && !必要组 && !改述组 && !扩展 && !组合组 && !范围组 && !内层组 && !倒序组) {
             const auto 语法=语言.枚举全部语法规则(中文);
             if (!核(语法.状态==K::已完成 && !语法.完整保护.empty(),"grammar catalogue")) return false;
             std::set<std::string> 待读{
@@ -631,6 +668,10 @@ std::optional<bool> 验证句型语言路径(
         const 用例 必要[]{
             {"必要条件.前提和结果","没有甲体是甲类这个前提就没有乙体是乙类这个结果。","W"}
         };
+        const 用例 同主[]{
+            {"必要条件.同主双否全文","甲体不是甲类就不是乙类。","W"}
+        };
+        if (同主组) 表=同主;
         if (必要组) 表=必要;
         if (倒序组) 表=倒序;
         if (改述组) 表=std::span{倒序}.last(1);
@@ -755,10 +796,13 @@ std::optional<bool> 验证句型语言路径(
                     if (leaf==网.内容项组.end()) return false;
                     const auto* x=std::get_if<新静态含义单元>(&leaf->内容);
                     const auto* c=x ? std::get_if<新概念归属谓项>(&x->谓项) : nullptr;
-                    if (!核(c && x->主体==新表达指称{新绑定指称{I::存在,i ? 部 : E}}
+                    if (!核(c && x->主体==新表达指称{新绑定指称{I::存在,i && !同主组 ? 部 : E}}
                         && c->概念==新表达指称{新绑定指称{I::概念,i ? 别域 : 域}},"condition branch roles")) return false;
                 }
-                for (auto bad:{"没有这个前提就没有乙体是乙类这个结果。","没有甲体是甲类这个前提就没有这个结果。"}) {
+                if (同主组) {
+                    for (auto bad:{"甲体不是甲类就不是。","甲体不是就不是乙类。","甲体不是甲类乙体就不是乙类。"})
+                        if (!核(parse(bad).候选组.empty(),"shared-role cardinality")) return false;
+                } else for (auto bad:{"没有这个前提就没有乙体是乙类这个结果。","没有甲体是甲类这个前提就没有这个结果。"}) {
                     if (!核(parse(bad).候选组.empty(),"missing operand rejected")) return false;
                 }
             } else if (k0=='D') {
