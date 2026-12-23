@@ -2745,7 +2745,7 @@ bool 验证先天句型定向语言调用(std::string_view 文本) {
     const bool 出站=文本=="24471-outbound";
     const bool 源准备=文本=="B060-1-source";
     const bool 多句型=文本=="multi-ordered-shared";
-    const auto 单关系=(文本=="direct-statements" || 文本=="scoped-relations" || 文本=="branch-combinations") ? 文本 : std::string_view{};
+    const auto 单关系=(文本=="direct-statements" || 文本=="scoped-relations" || 文本=="branch-combinations" || 文本=="clause-combinations") ? 文本 : std::string_view{};
     if (源准备 || 多句型 || !单关系.empty()) 文本="25093"; // 复用定向夹具准备，模式及句型由登记动态确认。
     if (主张 || 接收 || 出站) 文本="24471";
     if (文本!="24471" && 文本!="25091" && 文本!="25093" && 文本!="25094") return false;

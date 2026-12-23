@@ -5621,20 +5621,6 @@ std::vector<含义网模式种子> 解码含义网模式种子(const std::string
                 新含义内容项 项{编号,std::move(事件)};
                 项.角色映射.push_back({状态变化特征类型模板槽,新模板局部指称{std::move(类型)}});
                 网->内容项组.push_back(std::move(项));
-            } else if (命令 == "网篇章") {
-                std::int64_t 编号;
-                std::string 种类;
-                要求(static_cast<bool>(字段 >> 编号 >> 种类) && 编号 >= 0);
-                新篇章组合 篇章{解码枚举(篇章值组,种类,行)};
-                for (;;) {
-                    字段 >> std::ws;
-                    if (字段.eof()) break;
-                    std::int64_t 子项;
-                    要求(static_cast<bool>(字段 >> 子项) && 子项 >= 0);
-                    篇章.有序子项组.push_back(子项);
-                }
-                网->内容项组.push_back({编号,std::move(篇章)});
-
             } else if (命令 == "网否定" || 命令=="句型否定") {
                 std::int64_t 编号=static_cast<std::int64_t>(网->内容项组.size()), 子项=编号+1;
                 if (一元) 要求(!(字段 >> 多余));
@@ -5740,58 +5726,6 @@ std::vector<含义网模式种子> 解码含义网模式种子(const std::string
 
 
 // NL-EQ-CONC-ACK / GF-7-9-119.01：只接入有正式读据的类属前件和类属后件。
-void 追加固然类属转折模式(std::vector<含义网模式种子>& 模式组) {
-    using W = 新语言表达组成种类;
-    const auto 是母式 = [](const auto& 项) {
-        return 项.结构.种子标识 == "SC-篇章-转折" && 项.模式.模式标识 == "篇章转折.虽说但是全文";
-    };
-    const auto 已有转折 = std::ranges::find_if(模式组, 是母式);
-    if (已有转折 == 模式组.end() || std::ranges::count_if(模式组, 是母式) != 1 || 已有转折->语法组.size() != 2
-        || !已有转折->子句模式语法组.empty() || !已有转折->关系自键.empty())
-        throw std::logic_error("类属转折缺少既有篇章结构或基数规则");
-    auto 基本 = *已有转折;
-    const auto 加入正式子模式 = [&](const char* 编号, const char* 角色, const char* 子模式) {
-        新语言语法规则定义 规则;
-        规则.编号 = 编号;
-        规则.种类 = 新语言语法种类::语序;
-        规则.条件 = "指定必需子句槽的正式模式";
-        规则.结果文本 = "实际子句须采用指定的正式表达模式";
-        基本.模式.适用语法编号组.push_back(编号);
-        基本.语法组.push_back(std::move(规则));
-        基本.子句模式语法组.emplace(编号,
-            子模式引用种子{角色, "SC-存在类属", 子模式, "统一类属陈述-v1"});
-        基本.语法依据组.emplace(编号, std::pair<std::string, std::string>{"GR-O11", "zh-base-grammar-v1"});
-    };
-    加入正式子模式("网.篇章.固然类属转折.前件模式", "P", "存在类属.固然是无终止标记");
-    加入正式子模式("网.篇章.固然类属转折.后件模式", "Q", "存在类属.系词是无终止标记");
-
-    struct 文面条目 { const char* 标识; const char* 连接词; bool 全文; };
-    constexpr 文面条目 文面组[]{
-        {"篇章转折.固然类属但是全文", "但是", true},
-        {"篇章转折.固然类属但是子句", "但是", false},
-        {"篇章转折.固然类属可是全文", "可是", true},
-        {"篇章转折.固然类属可是子句", "可是", false},
-        {"篇章转折.固然类属不过全文", "不过", true},
-        {"篇章转折.固然类属不过子句", "不过", false},
-    };
-    for (const auto& 文面 : 文面组) {
-        if (std::ranges::any_of(模式组, [&](const auto& 项) {
-            return 项.结构.种子标识 == 基本.结构.种子标识 && 项.模式.模式标识 == 文面.标识;
-        })) throw std::logic_error("类属转折模式重复定义");
-        auto 记录 = 基本;
-        记录.模式.模式标识 = 文面.标识;
-        记录.模式.组成项组 = {
-            {W::模式槽位, {}, "P"}, {W::固定词面, "，", {}},
-            {W::固定词面, 文面.连接词, {}}, {W::模式槽位, {}, "Q"}
-        };
-        if (文面.全文) 记录.模式.组成项组.push_back({W::固定词面, "。", {}});
-        模式组.push_back(std::move(记录));
-    }
-}
-
-
-
-
 // 候选已按语种取出。名称相同的模式还需沿正式节点核对所属结构。
 const 新语言表达模式信息* 定位种子模式(std::span<const 新语言表达模式信息> 候选,
     std::string_view 结构名, std::string_view 模式名, const 新_语言类& 语言,
@@ -9089,7 +9023,6 @@ bool 普通应用治理操作结果::成功() const noexcept {
         基础语法 = 解码基础语法种子(语言种子);
         含义网模式 = 解码含义网模式种子(语言种子);
 
-        追加固然类属转折模式(含义网模式);
 
     } catch (const std::exception& 异常) {
         工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"读取初始化标准文本",

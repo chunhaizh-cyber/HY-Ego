@@ -180,6 +180,152 @@ std::optional<bool> 验证句型语言路径(
     auto& 服务 = 当前->世界事实;
     auto& 需求 = 当前->需求服务;
     auto& 外设 = 当前->外设世界树;
+    if (单关系验收=="clause-combinations") {
+        using K=新语言知识状态;
+        using C=新语言知识角色类别;
+        using I=新指称类别;
+        using S=表达模式匹配状态;
+        using D=新篇章组合种类;
+        auto& 语言=服务.语言服务;
+        const auto 目录=语言.枚举全部表达模式(*当前->中文语言节点,服务.词服务,true);
+        if (!核(整体.专属存在概念节点 && 非部分.专属存在概念节点 && 目录.状态==K::已完成,"clause catalogue")) return false;
+        const auto 域=*整体.专属存在概念节点,别域=*非部分.专属存在概念节点;
+        std::map<稳定编码,新语言结构概念结果> 结构;
+        std::map<std::string,const 新语言表达模式信息*> 模式;
+        std::set<稳定编码> 本批;
+        std::size_t 总数=0;
+        for (const auto& a:目录.信息组) {
+            auto [it,首次]=结构.try_emplace(a.结构概念节点);
+            if (首次) it->second=语言.获取结构概念(a.结构概念节点);
+            const auto& sc=it->second;
+            if (sc.状态!=K::已完成 || !sc.信息 || sc.完整保护.empty()) return 核(false,"structure evidence");
+            const auto& d=sc.信息->定义;
+            const auto& g=d.组合;
+            if (!g || !g->篇章 || std::ranges::none_of(g->子项组,[](const auto& c){return c.基元=="子句";})) {
+                if (d.含义网模板) 模式.emplace(a.定义.模式标识,&a);
+                continue;
+            }
+            if (*g->篇章==D::并列 && g->子项组.size()==2) continue;
+            auto copy=d;
+            copy.含义网模板.reset();
+            if (!copy.展开组合() || copy!=d || !模式.emplace(a.定义.模式标识,&a).second) return 核(false,"rebuild from clause references");
+            const auto m=语言.获取表达模式(a.节点,服务.词服务);
+            if (!m.信息 || m.状态!=K::已完成 || m.完整保护.empty() || m.信息->定义!=a.定义
+                || m.信息->结构概念节点!=a.结构概念节点 || m.信息->可执行语法!=a.可执行语法)
+                return 核(false,"clause grammar evidence");
+            ++总数;
+            本批.insert(a.结构概念节点);
+            std::printf("CLAUSE mode=%llu sc=%llu name=%s\n",a.节点.值,a.结构概念节点.值,a.定义.模式标识.c_str());
+        }
+        std::printf("CLAUSE total=%zu structures=%zu\n",总数,本批.size());
+        if (!核(总数==233 && 本批.size()==9,"clause totals")) return false;
+        const auto 读=[&](const 新语言结构含义角色&,std::optional<std::string_view> s,
+            std::span<const 新含义原文范围>)->std::optional<正式强类型角色取材>{
+            if (s=="甲体" || s=="乙体" || s=="丙体")
+                return 正式强类型角色取材{C::存在,新绑定指称{I::存在,s=="甲体"?E:s=="乙体"?部:非,{}}};
+            if (s=="甲类" || s=="乙类")
+                return 正式强类型角色取材{C::存在概念,新绑定指称{I::概念,s=="甲类"?域:别域,{}}};
+            return {};
+        };
+        const auto 写=[&](const 新语言结构含义角色&,const 正式成文角色材料& arg)->std::optional<std::string>{
+            const auto* v=std::get_if<新表达指称>(&arg);
+            const auto* b=v ? std::get_if<新绑定指称>(v):nullptr;
+            if (!b) return {};
+            if (b->节点==E) return "甲体";
+            if (b->节点==部) return "乙体";
+            if (b->节点==非) return "丙体";
+            if (b->节点==域) return "甲类";
+            if (b->节点==别域) return "乙类";
+            return {};
+        };
+        struct 例 {std::string 名,正文; D 种类; std::string 嵌入;};
+        const 例 表[]{
+            {"篇章因果.因为所以","因为甲体是甲类，所以乙体是乙类。",D::因果},
+            {"篇章时间顺序.先再","先甲体是甲类，再乙体是乙类。",D::时间顺序},
+            {"篇章说明.也就是说","甲体是甲类，也就是说乙体是乙类。",D::说明},
+            {"篇章转折.固然类属但是全文","甲体固然是甲类，但是乙体是乙类。",D::转折,"存在类属.固然是无终止标记"},
+            {"篇章转折.却否定归类全文","甲体是甲类，乙体却不是乙类。",D::转折},
+            {"篇章文本顺序.句号闭合全文","甲体是甲类。乙体是乙类。",D::文本顺序,"篇章文本顺序.句号闭合子句"},
+            {"篇章文本顺序.单句后虽然但全文","甲体是甲类，虽然乙体是乙类，但丙体是甲类。",D::文本顺序,"篇章转折.虽然但子句"},
+            {"篇章多项并列.首先是其次是最后是全文","首先是甲体属于甲类，其次是乙体属于乙类，最后是丙体属于甲类。",D::并列,"存在类属.谓词属于无终止标记"},
+            {"方法说明.一种方法","乙体是乙类的一种方法是甲体是甲类。",D::目的},
+            {"方法说明.手段在前","一种方法是甲体是甲类，目的是乙体是乙类。",D::目的}
+        };
+        std::optional<稳定编码> 原场景;
+        std::vector<稳定编码> 原关系;
+        std::uint64_t 序=100;
+        const auto check=[&](const 例& row) {
+            const auto 消息=建消息("first",row.正文,++序);
+            if (!核(消息 && 消息->UTF8正文==row.正文,"formal clause message")) return false;
+            const auto 场景=当前->自然语言世界树.建立或取得接收来源场景(消息->消息节点);
+            if (!核(场景.信息.has_value(),"clause scene")) return false;
+            const auto 场景ID=场景.信息->场景节点;
+            std::vector<正式含义模式视图> 范围;
+            const auto 加=[&](const std::string& id,bool 子) {
+                if (!模式.contains(id)) return false;
+                const auto& m=*模式.at(id);
+                const auto& d=结构.at(m.结构概念节点).信息->定义;
+                范围.push_back({m,*d.含义网模板,d.含义角色组,子,!子,识别正式句号闭合句组(m,d)});
+                return true;
+            };
+            if (!核(加(row.名,false) && 加("存在类属.系词是无终止标记",true)
+                    && (row.嵌入.empty() || 加(row.嵌入,true)),"clause views")) return false;
+            const auto& sc=结构.at(范围.front().模式.结构概念节点).信息->定义;
+            const auto parse=[&](std::string_view t){return 解释正式含义网文本(t,范围,读,场景ID,&关系);};
+            const auto r=parse(消息->UTF8正文);
+            std::printf("CLAUSE text=%s status=%u candidates=%zu\n",row.正文.c_str(),static_cast<unsigned>(r.状态),r.候选组.size());
+            if (!核(r.状态==S::已完成 && r.候选组.size()==1 && r.候选组.front().模式==范围.front().模式.节点,"clause parse")) return false;
+            const auto& 网=r.候选组.front().含义网;
+            const auto 项=[&](auto id){return std::ranges::find(网.内容项组,id,&新含义内容项::编号);};
+            const auto 根=项(网.顶层项组.front().内容引用);
+            const auto* 组=根==网.内容项组.end()?nullptr:std::get_if<新篇章组合>(&根->内容);
+            if (!核(组 && 组->种类==row.种类 && 组->有序子项组.size()==(row.种类==D::并列 ? 3:2),"clause positions")) return false;
+            if (!核(网.所属语言场景==场景ID,"same source scene")) return false;
+            if (row.种类==D::目的) {
+                std::vector<基础联合节点快照> 保护;
+                const auto 说明=读取正式子句说明(sc,网,所有者,保护);
+                if (!核(说明.size()==2 && !保护.empty() && 说明[0].关系!=说明[1].关系
+                    && 说明[0].有序内容==std::vector{组->有序子项组.front()} && 说明[1].有序内容==std::vector{组->有序子项组.back()}
+                    && 说明[0].逻辑位置==1 && 说明[1].逻辑位置==1,"formal explanation parameters")) return false;
+                const auto 指向=[&](std::size_t i,稳定编码 主体,稳定编码 类) {
+                    const auto part=项(说明[i].有序内容.front());
+                    if (part==网.内容项组.end() || part->原文范围组.empty()) return false;
+                    const auto* v=std::get_if<新静态含义单元>(&part->内容);
+                    if (!v || v->时间 || v->范围) return false;
+                    const auto* k=std::get_if<新概念归属谓项>(&v->谓项);
+                    return k && v->主体==新表达指称{新绑定指称{I::存在,主体,{}}}
+                        && k->概念==新表达指称{新绑定指称{I::概念,类,{}}};
+                };
+                const std::vector roles{说明[0].关系,说明[1].关系};
+                if (!核(指向(0,E,域) && 指向(1,部,别域),"ordered means and purpose")) return false;
+                if (原场景 && !核(*原场景!=场景ID && 原关系==roles,"surface reversal preserves meaning")) return false;
+                原场景=场景ID;
+                原关系=roles;
+            }
+            if (row.种类==D::并列) {
+                auto invalid=sc;
+                invalid.组合->子项组.back()=invalid.组合->子项组.front();
+                if (!核(!invalid.展开组合(),"duplicate position rejected")) return false;
+            }
+            if (row.嵌入=="篇章转折.虽然但子句") {
+                const auto second=项(组->有序子项组.back());
+                const auto* nested=second==网.内容项组.end()?nullptr:std::get_if<新篇章组合>(&second->内容);
+                if (!核(nested && nested->种类==D::转折 && nested->有序子项组.size()==2,"nested scope")) return false;
+            }
+            if (row.嵌入=="存在类属.固然是无终止标记") {
+                const auto wrong=parse("甲体是甲类，但是乙体是乙类。");
+                if (!核(wrong.候选组.empty(),"child grammar rejects wrong pattern")) return false;
+            }
+            const auto out=按正式含义模板成文并回读(网,范围,写,parse);
+            std::printf("CLAUSE generated=%s status=%u\n",out.正文.c_str(),static_cast<unsigned>(out.状态));
+            return 核(out.状态==S::已完成 && out.正文==row.正文 && out.独立回读 && 正式含义语义等价(网,out.独立回读->含义网),"clause roundtrip");
+        };
+        std::size_t 通过=0;
+        for (const auto& row:表) if (check(row)) ++通过;
+        if (通过!=std::size(表)) return false;
+        std::printf("CLAUSE PASS semantic=%zu\n",通过);
+        return true;
+    }
     if (单关系验收=="branch-combinations") {
         using K=新语言知识状态;
         using C=新语言知识角色类别;
@@ -242,7 +388,7 @@ std::optional<bool> 验证句型语言路径(
         }
         std::printf("BRANCH totals=%zu structures=%zu conditional=%zu choice=%zu quantified=%zu discourse=%zu selected=%zu\n",
             总数,结构.size(),条件数,单选数,量化数,篇章数,范围.size());
-        if (!核(结构.size()==24 && 总数==344 && 条件数==116 && 单选数==4 && 量化数==3 && 篇章数==221
+        if (!核(结构.size()==33 && 总数==577 && 条件数==116 && 单选数==4 && 量化数==3 && 篇章数==454
             && 范围.size()==std::size(表),"combination totals")) return false;
         const auto 读=[&](const 新语言结构含义角色& r,std::optional<std::string_view> s,
             std::span<const 新含义原文范围>)->std::optional<正式强类型角色取材>{

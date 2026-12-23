@@ -32,19 +32,17 @@ std::vector<正式子句说明> 读取正式子句说明(const 新语言结构�
     const auto group=[&](const 新语言含义网& g) {
         return std::get_if<新篇章组合>(&item(g,g.顶层项组.front().内容引用).内容);
     };
-    const auto* schema=group(*sc.含义网模板);
     const auto* actual=group(net);
-    if (!schema || !actual || schema->种类!=actual->种类
-        || schema->有序子项组.size()!=actual->有序子项组.size()) return {};
+    if (!sc.组合 || !actual || sc.组合->篇章!=actual->种类
+        || sc.组合->子项组.size()!=actual->有序子项组.size()) return {};
     std::vector<正式子句说明> out;
     std::set<std::string> used;
-    for (std::size_t i=0;i<schema->有序子项组.size();++i) {
-        const auto& term=item(*sc.含义网模板,schema->有序子项组[i]);
-        const auto* slot=std::get_if<新模板子含义槽>(&term.内容);
-        if (!slot) continue;
-        const auto role=std::ranges::find(sc.含义角色组,slot->局部角色,&新语言结构含义角色::局部编号);
-        if (role==sc.含义角色组.end() || !role->说明外参) continue;
-        if (!used.insert(slot->局部角色).second) return {};
+    for (std::size_t i=0;i<sc.组合->子项组.size();++i) {
+        const auto& term=sc.组合->子项组[i];
+        if (term.基元!="子句" || term.外层 || term.局部组.size()!=1) return {};
+        const auto& idRole=term.局部组.front();
+        const auto role=std::ranges::find(sc.含义角色组,idRole,&新语言结构含义角色::局部编号);
+        if (role==sc.含义角色组.end() || !role->说明外参 || !used.insert(idRole).second) return {};
         const auto [R,pos]=*role->说明外参;
         const auto read=登记.读取关系定义(R);
         using S=统一关系状态;
@@ -1035,8 +1033,15 @@ static bool 是普通因果父模板(const 新语言含义网& 模板) {
                                     && (区间组.size() != 1 || !是句号子句(首项.模式))) continue;
                                 if (候选.正式->句组文面 != W::非本类
                                     && (!单项文面 || !是组内单项(首项.含义网))) {
-                                    const bool 右折子句 = 角色.局部编号 == "Q" && 是句号子句(首项.模式);
-                                    if (!右折子句) continue;
+                                    if (!是句号子句(首项.模式)) continue;
+                                    const auto& 网=候选.正式->模板;
+                                    const auto 找=[&](auto id){return std::ranges::find(网.内容项组,id,&新含义内容项::编号);};
+                                    const auto 根=找(网.顶层项组.front().内容引用);
+                                    const auto* 组=根==网.内容项组.end()?nullptr:std::get_if<新篇章组合>(&根->内容);
+                                    if (!组 || 组->有序子项组.empty()) continue;
+                                    const auto 末=找(组->有序子项组.back());
+                                    const auto* 槽=末==网.内容项组.end()?nullptr:std::get_if<新模板子含义槽>(&末->内容);
+                                    if (!槽 || 角色.局部编号!=槽->局部角色) continue;
                                 }
                                 if (区间组.size() == 1) {
                                     子候选.emplace(&首项.含义网,&首项);
