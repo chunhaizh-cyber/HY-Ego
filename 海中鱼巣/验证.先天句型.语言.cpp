@@ -349,10 +349,12 @@ std::optional<bool> 验证句型语言路径(
     const bool 人项组=单关系验收=="knowledge-question-slots";
     const bool 问句组=人项组 || 确认组;
     const bool 单谓组=单关系验收=="knowledge-host-aspect" || 单关系验收=="knowledge-host-valency";
-    const bool 动作组=单谓组 || 单关系验收=="knowledge-event-scope" || 单关系验收=="knowledge-event-sequence"
+    const bool 并举组=单关系验收=="knowledge-parallel-clauses";
+    const bool 双目标组=单关系验收=="knowledge-parallel-actions" || 单关系验收=="knowledge-parallel-continuation";
+    const bool 动作组=双目标组 || 单谓组 || 单关系验收=="knowledge-event-scope" || 单关系验收=="knowledge-event-sequence"
         || 单关系验收=="knowledge-event-purpose" || 单关系验收=="knowledge-event-polarity"
         || 单关系验收=="knowledge-event-contrast";
-    const bool 复句组=单关系验收=="knowledge-condition-binding" || 动作组 || 限域组 || 单关系验收=="knowledge-concession"
+    const bool 复句组=并举组 || 单关系验收=="knowledge-condition-binding" || 动作组 || 限域组 || 单关系验收=="knowledge-concession"
         || 单关系验收=="knowledge-explanation"
         || 单关系验收=="knowledge-exception"
         || 单关系验收=="knowledge-premise"
@@ -652,10 +654,54 @@ std::optional<bool> 验证句型语言路径(
                 组=单关系验收=="knowledge-host-aspect" ? 单项.first(5) : 单项.subspan(5);
             }
         }
+        if (并举组 || 双目标组) {
+            static const 例 平行材料[]{
+                {"篇章并列.前后项也全文","隔离甲员也是人类，隔离乙员也是人类。",D::并列,false,false,false,false,false,"GR-O11","篇章并列.前后项也子句"},
+                {"篇章并列.前后项也属于全文","隔离乙员也属于人类，隔离甲员也属于人类。",D::并列,true,false,false,false,false,"GR-O11","篇章并列.前后项也属于子句"},
+                {"篇章并列.后项亦全文","隔离甲员是人类，隔离乙员亦是人类。",D::并列,false,false,false,false,false,"GR-O11","篇章并列.后项亦子句"},
+                {"篇章并列.后项亦属于全文","隔离乙员属于人类，隔离甲员亦属于人类。",D::并列,true,false,false,false,false,"GR-O11","篇章并列.后项亦属于子句"},
+                {"篇章共享主体完成动作.又又全文","你又完成了对隔离甲员的同步正式服务任务投影，又完成了对隔离乙员的同步正式服务任务投影。",D::并列,false,false,false,false,false,"GR-A03","篇章共享主体完成动作.又又子句",{},"22",true},
+                {"篇章共享主体完成动作.既又全文","你既完成了对隔离乙员的同步正式服务任务投影，又完成了对隔离甲员的同步正式服务任务投影。",D::并列,true,false,false,false,false,"GR-A03","篇章共享主体完成动作.既又子句",{},"22",true},
+                {"篇章共享主体完成动作.既也全文","你既完成了对隔离甲员的同步正式服务任务投影，也完成了对隔离乙员的同步正式服务任务投影。",D::并列,false,false,false,false,false,"GR-A03","篇章共享主体完成动作.既也子句",{},"22",true},
+                {"篇章共享主体完成动作.并全文","你完成了对隔离乙员的同步正式服务任务投影，并完成了对隔离甲员的同步正式服务任务投影。",D::并列,true,false,false,false,false,"GR-A03","篇章共享主体完成动作.并子句",{},"22",true},
+                {"篇章共享主体完成动作.还全文","你完成了对隔离甲员的同步正式服务任务投影，还对隔离乙员完成了同步正式服务任务投影。",D::并列,false,false,false,false,false,"GR-A03","篇章共享主体完成动作.还子句",{},"22",true},
+                {"篇章共享主体完成动作.也全文","你完成了对隔离乙员的同步正式服务任务投影，也完成了对隔离甲员的同步正式服务任务投影。",D::并列,true,false,false,false,false,"GR-A03","篇章共享主体完成动作.也子句",{},"22",true},
+                {"篇章共享主体完成动作.一方面另一方面全文","你一方面完成了对隔离甲员的同步正式服务任务投影，另一方面完成了对隔离乙员的同步正式服务任务投影。",D::并列,false,false,false,false,false,"GR-A03","篇章共享主体完成动作.一方面另一方面子句",{},"22",true},
+                {"篇章时间顺序.共享主体便尝试全文","你完成了对隔离乙员的同步正式服务任务投影，便尝试对隔离甲员进行同步正式服务任务投影。",D::时间顺序,true,false,false,false,false,"GR-A03","篇章时间顺序.共享主体便尝试子句",{},"21",true},
+            };
+            const std::span<const 例> 各项{平行材料};
+            if (并举组) 组=各项.first(4);
+            else if (单关系验收=="knowledge-parallel-actions") 组=各项.subspan(4,4);
+            else 组=各项.last(4);
+        }
         const char* 核验阶段="材料准备";
         const auto check=[&](const 例& row,std::uint64_t 序) -> bool {
             核验阶段="外设接收";
-            const auto& 正文=row.正文;
+            auto 正文=row.正文;
+            if (双目标组) {
+                核验阶段="同主双目标槽独立性";
+                const auto it=std::ranges::find_if(目录.信息组,[&](const auto& x){return x.定义.模式标识==row.名;});
+                if (it==目录.信息组.end()) return false;
+                // 两个不同名字只作语法槽材料，不能作为这项内部治理动作的正式目标。
+                const auto 对照=匹配正式表达模式(row.正文,*it);
+                if (对照.状态!=表达模式匹配状态::已完成) return false;
+                const auto 词1=row.换位 ? "隔离乙员" : "隔离甲员";
+                const auto 词2=row.换位 ? "隔离甲员" : "隔离乙员";
+                表达槽取材 槽{{"S","你"},{"T1",词1},{"T2",词2},{"A1","同步正式服务任务投影"},{"A2","同步正式服务任务投影"}};
+                if (按正式表达模式成文(*it,槽)!=row.正文
+                    || std::ranges::count_if(对照.候选组,[&](const auto& x){return x.材料==槽;})!=1) return false;
+                for (const auto key:{"T1","T2"}) {
+                    auto 少=槽;
+                    少.erase(key);
+                    if (按正式表达模式成文(*it,少)) return false;
+                }
+                槽.at("T1")="你";
+                槽.at("T2")="你";
+                const auto 合规=按正式表达模式成文(*it,槽);
+                if (!合规 || 合规->empty()) return false;
+                正文=*合规;
+                std::printf("SLOTS mode=%llu T1=%s T2=%s required=2 intake=%s\n",it->节点.值,词1,词2,正文.c_str());
+            }
             std::vector<基础联合节点快照> 组成前态;
             if (row.量化) {
                 for (auto id : {*甲,*乙}) {
