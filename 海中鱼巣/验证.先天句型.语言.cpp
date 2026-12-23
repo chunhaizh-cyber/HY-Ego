@@ -375,7 +375,9 @@ std::optional<bool> 验证句型语言路径(
     const bool 追加组=单关系验收=="knowledge-supplement";
     const bool 前据组=单关系验收=="knowledge-premises";
     const bool 嵌套组=单关系验收=="knowledge-nested-summary";
-    const bool 动作组=单关系验收=="knowledge-event-reason" || 前置动 || 触发动 || 转折动 || 双目标组 || 单谓组 || 单关系验收=="knowledge-event-scope" || 单关系验收=="knowledge-event-sequence"
+    const bool 行为条件=单关系验收=="knowledge-event-condition";
+    const bool 双否条件=单关系验收=="knowledge-dual-negation";
+    const bool 动作组=行为条件 || 单关系验收=="knowledge-event-reason" || 前置动 || 触发动 || 转折动 || 双目标组 || 单谓组 || 单关系验收=="knowledge-event-scope" || 单关系验收=="knowledge-event-sequence"
         || 单关系验收=="knowledge-event-purpose" || 单关系验收=="knowledge-event-polarity"
         || 单关系验收=="knowledge-event-contrast";
     const bool 续分句=单关系验收=="knowledge-clause-tail";
@@ -385,7 +387,7 @@ std::optional<bool> 验证句型语言路径(
     const bool 先后组=分句序 || 参照序 || 双动先后 || 单关系验收=="knowledge-role-order";
     const bool 次序主张=单关系验收=="knowledge-order-claims";
     const bool 总括组=单关系验收=="knowledge-synthesis";
-    const bool 复句组=共类组 || 层序 || 追加组 || 前据组 || 嵌套组 || 缺序组 || 先后组 || 次序主张 || 总括组 || 并举组 || 单关系验收=="knowledge-condition-binding" || 动作组 || 限域组 || 单关系验收=="knowledge-concession"
+    const bool 复句组=双否条件 || 共类组 || 层序 || 追加组 || 前据组 || 嵌套组 || 缺序组 || 先后组 || 次序主张 || 总括组 || 并举组 || 单关系验收=="knowledge-condition-binding" || 动作组 || 限域组 || 单关系验收=="knowledge-concession"
         || 单关系验收=="knowledge-explanation"
         || 单关系验收=="knowledge-exception"
         || 单关系验收=="knowledge-premise"
@@ -559,6 +561,13 @@ std::optional<bool> 验证句型语言路径(
             {"假设条件.倘若","倘若隔离乙员是人类，隔离甲员是人类。",{},true,false,false,true,false,"","假设条件.倘若子句"},
         };
         if (单关系验收=="knowledge-protasis") 组=前件组;
+        if (双否条件) {
+            static const 例 必要组[]{
+                {"必要条件.前提和结果","没有隔离甲员是人类这个前提就没有隔离乙员属于人类这个结果。",{},false,false,true,true,true,"","必要条件.前提和结果子句"},
+                {"必要条件.前提和结果","没有隔离乙员是人类这个前提就没有隔离甲员属于人类这个结果。",{},true,false,true,true,true,"","必要条件.前提和结果子句"},
+            };
+            组=必要组;
+        }
         if (单关系验收=="knowledge-condition-binding") {
             static const 例 条件组[]{
                 {"假设条件.如果就双类属全文","如果隔离甲员是人类，隔离乙员就属于人类。",{},false,false,false,true,false,"GR-O11","假设条件.如果就双类属子句"},
@@ -930,6 +939,12 @@ std::optional<bool> 验证句型语言路径(
                 {"篇章因果.因事件事由全文","因你已尝试对你进行同步正式服务任务投影，你已完成对你的同步正式服务任务投影。",D::因果,false,false,false,false,false,"GR-O11","篇章因果.因事件事由子句",{},"12",false},
             };
             if (单关系验收=="knowledge-event-reason") 组=事由;
+            if (行为条件) {
+                static const 例 必要组[]{
+                    {"必要条件.不做则不做全文","你不完成对隔离甲员的同步正式服务任务投影，你就不完成对隔离乙员的同步正式服务任务投影。",{},false,false,true,true,true,"GR-O11","必要条件.不做则不做子句",{},"22"},
+                };
+                组=必要组;
+            }
             if (单谓组) {
                 动作材料={
                 {"动作发生.完成了全文","你完成了对你的同步正式服务任务投影。",{},false,false,false,false,false,"","动作发生.完成了子句",{},"2",false,{},false,true},
@@ -1084,6 +1099,63 @@ std::optional<bool> 验证句型语言路径(
         const auto check=[&](const 例& row,std::uint64_t 序) -> bool {
             核验阶段="外设接收";
             auto 正文=row.正文;
+            if (行为条件) {
+                // 不同名称只检验分句槽位。正式投影要求主体与目标都属于自我概念。
+                核验阶段="行为条件两端独立取材";
+                const auto 检槽=[&](std::string_view 名,const 表达槽取材& 槽)->std::optional<std::string>{
+                    const auto it=std::ranges::find_if(目录.信息组,[&](const auto& x){return x.定义.模式标识==名;});
+                    if (it==目录.信息组.end()) return {};
+                    const bool 有子项=有子项语法条件(*it);
+                    if (有子项) {
+                        using 判定=新语法子项条件判定;
+                        std::vector<新语言含义网> 子网;
+                        子网.reserve(2);
+                        std::vector<新语法子项绑定> 绑定;
+                        for (const auto& 映射:it->定义.映射组) {
+                            const auto& 字=映射.槽位字母;
+                            if (子网.size()==2 || !槽.contains(字) || (字!="P" && 字!="Q")) return {};
+                            const auto 模式名=字=="P" ? "动作发生.条件不完成子句" : "动作发生.条件就不完成子句";
+                            const auto 子=std::ranges::find_if(目录.信息组,[&](const auto& x){return x.定义.模式标识==模式名;});
+                            if (子==目录.信息组.end() || 有子项语法条件(*子)) return {};
+                            const auto 概念=语言.获取结构概念(子->结构概念节点);
+                            if (!概念.信息 || 概念.完整保护.empty() || !概念.信息->定义.含义网模板) return {};
+                            const auto& 样=子网.emplace_back(*概念.信息->定义.含义网模板);
+                            if (样.顶层项组.size()!=1) return {};
+                            绑定.push_back({映射.含义角色局部编号,样,样.顶层项组.front().内容引用,子->节点});
+                        }
+                        if (绑定.size()!=2 || 判定正式语法子项条件(it->可执行语法,绑定)!=判定::成立) return {};
+                        std::swap(绑定.front().实际子模式,绑定.back().实际子模式);
+                        if (判定正式语法子项条件(it->可执行语法,绑定)!=判定::不成立) return {};
+                        std::printf("PAIR mode=%llu exchanged=0\n",it->节点.值);
+                    }
+                    auto 文=成文正式模式文面(*it,槽);
+                    if (!文) return {};
+                    const auto 解=匹配正式表达模式(*文,*it);
+                    if (解.状态!=表达模式匹配状态::已完成
+                        || std::ranges::count_if(解.候选组,[&](const auto& x){return x.材料==槽;})!=1) return {};
+                    for(const auto& [键,值]:槽) {
+                        auto 缺=槽; 缺.erase(键);
+                        if (成文正式模式文面(*it,缺)) return {};
+                    }
+                    return 文;
+                };
+                const auto 组合=[&](const char* 前,const char* 后)->std::optional<std::string>{
+                    auto p=检槽("动作发生.条件不完成子句",{{"S","你"},{"T",前},{"A","同步正式服务任务投影"}});
+                    auto q=检槽("动作发生.条件就不完成子句",{{"S","你"},{"T",后},{"A","同步正式服务任务投影"}});
+                    if (!p || !q) return {};
+                    return 检槽(row.名,{{"P",*p},{"Q",*q}});
+                };
+                const auto 异名=组合("隔离甲员","隔离乙员");
+                if (!异名 || *异名!=正文) return false;
+                std::printf("DISTINCT-SLOTS syntax-only=%s\n",正文.c_str());
+                const auto 交换=组合("隔离乙员","隔离甲员");
+                if (!交换 || *交换!="你不完成对隔离乙员的同步正式服务任务投影，你就不完成对隔离甲员的同步正式服务任务投影。") return false;
+                std::printf("DISTINCT-SLOTS syntax-only=%s\n",交换->c_str());
+                const auto 合规=组合("你","你");
+                if (!合规) return false;
+                正文=*合规;
+                std::printf("ADMISSIBLE same-target=%llu text=%s\n",装配.自我->自我存在->值,正文.c_str());
+            }
             if (双目标组) {
                 核验阶段="同主双目标槽独立性";
                 const auto it=std::ranges::find_if(目录.信息组,[&](const auto& x){return x.定义.模式标识==row.名;});
@@ -1677,7 +1749,15 @@ std::optional<bool> 验证句型语言路径(
                     if (!单谓组 && (row.条件 ? (!cnd || cnd->种类!=新内容算子种类::条件 || cnd->内容引用组.size()!=2)
                         : (!g || g->种类!=*row.关系类别 || g->有序子项组.size()!=2))) return false;
                     if (复句组) {
-                        const auto 期望模式=&内容==&网 ? row.名 : row.子句;
+                        std::string_view 期望模式=&内容==&网 ? row.名 : row.子句;
+                        if (双否条件 && &内容!=&网) {
+                            if (根->所用知识组.size()!=1) return false;
+                            const auto 原=语言.获取表达模式(根->所用知识组.front(),服务.词服务);
+                            if (!原.信息 || 原.完整保护.empty()) return false;
+                            if (原.信息->定义.模式标识=="假设条件.如果那么子句")
+                                期望模式="假设条件.如果那么子句";
+                            std::printf("CONDITION mode=%llu id=%s\n",根->所用知识组.front().值,原.信息->定义.模式标识.c_str());
+                        }
                         if (!std::ranges::any_of(目录.信息组,[&](const auto& x) {
                             return x.定义.模式标识==期望模式 && std::ranges::find(根->所用知识组,x.节点)!=根->所用知识组.end();
                         })) return false;
@@ -1751,6 +1831,8 @@ std::optional<bool> 验证句型语言路径(
                         }
                         return true;
                     }
+                    if ((双否条件 || 行为条件) && (!cnd || !是普通双子句条件(内容,*根)
+                        || cnd->内容引用组[0]==cnd->内容引用组[1])) return false;
                     if (动作组 && !单谓组 && (读取内联共享主体动作(内容,*根).has_value()!=row.共享 || row.动序.size()!=2)) return false;
                     for (std::size_t i=0;i<(单谓组 ? 1u:2u);++i) {
                         auto 子=单谓组 ? 根:找(row.条件 ? cnd->内容引用组[i] : g->有序子项组[i]);
@@ -1786,7 +1868,19 @@ std::optional<bool> 验证句型语言路径(
                             if (子==内容.内容项组.end()) return false;
                             const auto* neg=std::get_if<新内容算子>(&子->内容);
                             if (!neg || neg->种类!=新内容算子种类::否定 || neg->内容引用组.size()!=1) return false;
+                            const auto 子根=子->编号;
                             子=找(neg->内容引用组.front());
+                            if (双否条件 || 行为条件) {
+                                if (子==内容.内容项组.end() || (双否条件 && &内容==&网 && !子句知识.empty())) return false;
+                                const auto& 来源=子句知识.empty() ? 子->所用知识组 : 子句知识;
+                                if (来源.size()!=1) return false;
+                                const auto 独读=语言.获取表达模式(来源.front(),服务.词服务);
+                                if (!独读.信息 || 独读.完整保护.empty()) return false;
+                                if (双否条件 && !子句知识.empty() && 独读.信息->定义.模式标识!="否定陈述.实例类属子句") return false;
+                                std::printf("NEGATED read=%d slot=%u branch=%lld leaf=%lld mode=%llu id=%s object=%llu\n",
+                                    &内容!=&网,static_cast<unsigned>(i),子根,子->编号,来源.front().值,
+                                    独读.信息->定义.模式标识.c_str(),行为条件 ? 装配.自我->自我存在->值 : 顺序[i].值);
+                            }
                         }
                         if (子==内容.内容项组.end()) return false;
                         if (动作组) {
@@ -1824,7 +1918,11 @@ std::optional<bool> 验证句型语言路径(
                     && 证->来源==源 && 证->原含义==*观察->U && 证->原正文材料==M->正文材料节点
                     && 证->原说话者==*角色.信息->说话者 && 证->原受话者==*角色.信息->受话者
                     && 证->原全文模式==模式->节点,"same original receipt")) return false;
-                if ((复句组 || 篇章组 || 改述组) && !核(动作组 ? 文.信息->starts_with("我理解") : *文.信息=="我理解"+正文,"reformulated clause realization")) return false;
+                if (双否条件) {
+                    const std::string 另式=std::string{"我理解如果"}+(row.换位 ? "隔离乙员":"隔离甲员")
+                        +"不是人类，那么"+(row.换位 ? "隔离甲员":"隔离乙员")+"不是人类。";
+                    if (!核(*文.信息=="我理解"+正文 || *文.信息==另式,"ordered negative antecedent and consequence")) return false;
+                } else if ((复句组 || 篇章组 || 改述组) && !核(动作组 ? 文.信息->starts_with("我理解") : *文.信息=="我理解"+正文,"reformulated clause realization")) return false;
                 const auto& 回=证->含义网;
                 if (回.顶层项组.size()!=1) return false;
                 const auto 根=std::ranges::find(回.内容项组,回.顶层项组.front().内容引用,&新含义内容项::编号);
