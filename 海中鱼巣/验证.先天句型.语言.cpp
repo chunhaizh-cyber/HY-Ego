@@ -344,7 +344,10 @@ std::optional<bool> 验证句型语言路径(
     const bool 篇章组=单关系验收=="knowledge-discourse" || 单关系验收=="knowledge-cross"
         || 单关系验收=="knowledge-ground";
     const bool 限域组=单关系验收=="knowledge-quantified";
+    const bool 语序组=单关系验收=="knowledge-confirmation-order";
+    const bool 确认组=语序组 || 单关系验收=="knowledge-confirmation";
     const bool 人项组=单关系验收=="knowledge-question-slots";
+    const bool 问句组=人项组 || 确认组;
     const bool 单谓组=单关系验收=="knowledge-host-aspect" || 单关系验收=="knowledge-host-valency";
     const bool 动作组=单谓组 || 单关系验收=="knowledge-event-scope" || 单关系验收=="knowledge-event-sequence"
         || 单关系验收=="knowledge-event-purpose" || 单关系验收=="knowledge-event-polarity"
@@ -354,7 +357,7 @@ std::optional<bool> 验证句型语言路径(
         || 单关系验收=="knowledge-exception"
         || 单关系验收=="knowledge-premise"
         || 单关系验收=="knowledge-counter" || 单关系验收=="knowledge-sufficiency" || 单关系验收=="knowledge-protasis";
-    if (人项组 || 复句组 || 篇章组 || 改述组 || 单关系验收=="knowledge-intake" || 单关系验收=="knowledge-proof" || 单关系验收=="knowledge-follow" || 单关系验收=="knowledge-cause") {
+    if (问句组 || 复句组 || 篇章组 || 改述组 || 单关系验收=="knowledge-intake" || 单关系验收=="knowledge-proof" || 单关系验收=="knowledge-follow" || 单关系验收=="knowledge-cause") {
         using AS=新语言含义采用状态;
         using K=新语言知识状态;
         auto& 语言=服务.语言服务;
@@ -526,8 +529,24 @@ std::optional<bool> 验证句型语言路径(
             {"类属询问.究竟谁属于","究竟谁属于人类？"},
         };
         if (人项组) 组=主项填问;
-        const auto 规则集=(复句组 || 人项组) ? 语言.枚举全部语法规则(lang) : 新语言语法规则列表结果{};
-        if ((复句组 || 人项组) && 规则集.状态!=K::已完成) return false;
+        if (确认组) {
+            static const 例 真值组[]{
+                {"类属询问.吗","隔离甲员是人类吗？",{},false},
+                {"类属询问.附加是不是","隔离乙员是人类，是不是？",{},true},
+                {"类属询问.正反","隔离甲员是不是人类？",{},false},
+                {"类属询问.究竟是不是","隔离乙员究竟是不是人类？",{},true},
+                {"类属询问.命题问号","隔离甲员是人类？",{},false},
+                {"类属询问.属于吗","隔离乙员属于人类吗？",{},true},
+                {"类属询问.附加是不是属于","隔离甲员属于人类，是不是？",{},false},
+                {"类属询问.句首是不是属于","是不是隔离乙员属于人类？",{},true},
+                {"类属询问.主体后是不是属于","隔离甲员是不是属于人类？",{},false},
+                {"类属询问.到底是不是","隔离乙员到底是不是人类？",{},true},
+            };
+            组=真值组;
+            if (语序组) 组=组.subspan(7,2);
+        }
+        const auto 规则集=(复句组 || 问句组) ? 语言.枚举全部语法规则(lang) : 新语言语法规则列表结果{};
+        if ((复句组 || 问句组) && 规则集.状态!=K::已完成) return false;
         if (单谓组 || 单关系验收=="knowledge-concession") {
             std::map<std::string,稳定编码> 依据;
             std::map<稳定编码,稳定编码> 绑定;
@@ -657,7 +676,7 @@ std::optional<bool> 验证句型语言路径(
                 观察 ? static_cast<int>(观察->阶段):-1,观察 ? 观察->原因.c_str():"none");
             if (!观察 || 观察->M!=M->消息节点 || 观察->阶段!=接收需求认知阶段::已保存场景信息
                 || !观察->U || !观察->S || 观察->D
-                || 观察->原因!=(人项组 ? "已独立读回同源正式语言疑问；正式回答未入列：未确定唯一待求及句型":"已独立读回同源正式语言陈述")) return {};
+                || 观察->原因!=(问句组 ? "已独立读回同源正式语言疑问；正式回答未入列：未确定唯一待求及句型":"已独立读回同源正式语言陈述")) return {};
             核验阶段="正式角色与统一含义独读";
             const auto 角色=语言.读取正式消息角色(M->消息节点,新外设消息方向::接收);
             const auto 长=static_cast<std::uint64_t>(std::ranges::count_if(正文,
@@ -671,11 +690,11 @@ std::optional<bool> 验证句型语言路径(
                 || 独读.信息->说话者!=*角色.信息->说话者 || 独读.信息->受话者!=*角色.信息->受话者
                 || 语言.读取接收需求含义(源).状态!=AS::未找到) return {};
             const auto& 网=独读.信息->网;
-            if (网.所属语言场景!=*观察->S || 网.顶层项组.size()!=1 || 网.顶层项组.front().表达用途!=(人项组 ? 新表达用途::疑问:新表达用途::陈述)) return false;
+            if (网.所属语言场景!=*观察->S || 网.顶层项组.size()!=1 || 网.顶层项组.front().表达用途!=(问句组 ? 新表达用途::疑问:新表达用途::陈述)) return false;
             const auto 模式=std::ranges::find_if(目录.信息组,[&](const auto& x){return x.定义.模式标识==row.名;});
             if (模式==目录.信息组.end()) return false;
             核验阶段="模式与角色独立核对";
-            if (人项组) {
+            if (问句组) {
                 const auto 结构=语言.获取结构概念(模式->结构概念节点);
                 const auto 独读模式=语言.获取表达模式(模式->节点,服务.词服务);
                 if (!结构.信息 || !独读模式.信息 || 独读模式.信息->定义.模式标识!=row.名
@@ -700,7 +719,7 @@ std::optional<bool> 验证句型语言路径(
                     if (根==g.内容项组.end() || 根->所用知识组!=std::vector{模式->节点}) return {};
                     const auto* 问=std::get_if<新内容算子>(&根->内容);
                     if (!问 || 问->种类!=新内容算子种类::态度 || 问->态度种类!=新态度种类::询问
-                        || 问->确认范围!=新确认范围::填项内容 || 问->内容引用组.size()!=1 || 问->角色组.size()!=2) return {};
+                        || 问->确认范围!=(确认组 ? 新确认范围::真值 : 新确认范围::填项内容) || 问->内容引用组.size()!=1 || 问->角色组.size()!=2) return {};
                     const auto 一致=[&](std::string_view 名,稳定编码 E) {
                         const auto r=std::ranges::find(问->角色组,名,&新含义具名角色::名称);
                         const auto* x=r==问->角色组.end()?nullptr:std::get_if<新绑定指称>(&r->指称);
@@ -708,13 +727,13 @@ std::optional<bool> 验证句型语言路径(
                     };
                     if (!一致("询问者",*角色.信息->说话者) || !一致("受询者",*角色.信息->受话者)) return {};
                     const auto 叶=std::ranges::find(g.内容项组,问->内容引用组.front(),&新含义内容项::编号);
-                    if (叶==g.内容项组.end() || 叶->所用知识组.size()!=1 || 叶->原文范围组.size()!=2) return {};
+                    if (叶==g.内容项组.end() || (人项组 && 叶->所用知识组.size()!=1) || 叶->原文范围组.size()!=2) return {};
                     const auto* s=std::get_if<新静态含义单元>(&叶->内容);
                     const auto* c=s ? std::get_if<新概念归属谓项>(&s->谓项):nullptr;
                     const auto* x=s ? std::get_if<新疑问代词实例>(&s->主体):nullptr;
                     const auto* y=c ? std::get_if<新绑定指称>(&c->概念):nullptr;
-                    if (!x || !y || x->询问内容!=根->编号 || x->类型取材步骤 || y->类别!=新指称类别::概念
-                        || y->节点!=*当前->人类存在概念节点 || x->待求类型概念!=y->节点) return {};
+                    if (!y || y->类别!=新指称类别::概念 || y->节点!=*当前->人类存在概念节点) return {};
+                    if (人项组 && (!x || x->询问内容!=根->编号 || x->类型取材步骤 || x->待求类型概念!=y->节点)) return {};
                     const auto 有范围=[&](std::int64_t 首,std::int64_t 长度) {
                         return std::ranges::any_of(叶->原文范围组,[&](const auto& p){return p.起始==首 && p.长度==长度;});
                     };
@@ -723,6 +742,16 @@ std::optional<bool> 验证句型语言路径(
                         if (p==std::string::npos) return p;
                         return std::ranges::count_if(std::string_view{正文}.substr(0,p),[](unsigned char ch){return (ch&0xc0u)!=0x80u;});
                     };
+                    if (确认组) {
+                        const auto* e=std::get_if<新绑定指称>(&s->主体);
+                        const auto 主位=位置(row.换位 ? "隔离乙员" : "隔离甲员"),类位=位置("人类");
+                        if (!e || e->类别!=新指称类别::存在 || e->节点!=(row.换位 ? *乙 : *甲)
+                            || 主位==std::string::npos || 类位==std::string::npos
+                            || !有范围(static_cast<std::int64_t>(主位),4) || !有范围(static_cast<std::int64_t>(类位),2)) return {};
+                        std::printf("CONFIRM mode=%llu scope=%lld leaf=%lld E=%llu C=%llu X=%zu limit=%zu\n",
+                            模式->节点.值,根->编号,叶->编号,e->节点.值,y->节点.值,主位,类位);
+                        return e->节点;
+                    }
                     const auto 谁=位置("谁"),人=位置("人类");
                     if (谁==std::string::npos || 人==std::string::npos
                         || !有范围(static_cast<std::int64_t>(谁),1) || !有范围(static_cast<std::int64_t>(人),2)) return {};
@@ -733,7 +762,7 @@ std::optional<bool> 验证句型语言路径(
                 核验阶段="原问所求项";
                 const auto 前=读问(网);
                 if (!核(前.has_value(),"typed subject and question scope")) return false;
-                if (序==1) {
+                if (人项组 && 序==1) {
                     const auto 词=[&](const char* 面) {
                         return 服务.词服务.按规范化词面查询(lang,严格UTF8字节精确规范化合同节点,面);
                     };
