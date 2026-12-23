@@ -182,6 +182,29 @@ std::optional<bool> 验证句型语言路径(
     auto& 服务 = 当前->世界事实;
     auto& 需求 = 当前->需求服务;
     auto& 外设 = 当前->外设世界树;
+    if (单关系验收=="knowledge-agreement") {
+        using K=新语言知识状态;
+        if (!当前->中文语言节点) return false;
+        const auto 中文=*当前->中文语言节点;
+        auto& 语言=服务.语言服务;
+        const auto 组=语言.枚举全部语法规则(中文);
+        if (!核(组.状态==K::已完成 && !组.完整保护.empty(),"agreement catalogue")) return false;
+        std::set<稳定编码> 节点;
+        std::set<std::string> 编号;
+        for (const auto& r:组.信息组) {
+            if (!r.定义.编号.starts_with("NL-AGR-")) continue;
+            const auto x=语言.获取语法规则(r.节点);
+            if (!核(有效(r.节点) && 节点.insert(r.节点).second && 编号.insert(r.定义.编号).second
+                && x.状态==K::已完成 && x.信息 && x.信息->节点==r.节点 && x.信息->语言节点==中文
+                && x.信息->来源==新语言结构来源种类::种子 && x.信息->种子版本=="zh-base-grammar-v1"
+                && x.信息->定义==r.定义 && r.定义.种类==新语言语法种类::一致
+                && !r.定义.条件.empty() && !r.定义.结果文本.empty(),"agreement owner read")) return false;
+            const auto& d=x.信息->定义;
+            std::printf("AGR %s %llu %llu %s %s\n",d.编号.c_str(),中文.值,x.信息->节点.值,
+                d.条件.c_str(),d.结果文本.c_str());
+        }
+        return 核(编号.size()==31,"agreement scope");
+    }
     if (单关系验收=="knowledge-intake" || 单关系验收=="knowledge-proof" || 单关系验收=="knowledge-follow") {
         using AS=新语言含义采用状态;
         using K=新语言知识状态;
