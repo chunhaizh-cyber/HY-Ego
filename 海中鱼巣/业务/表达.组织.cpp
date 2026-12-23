@@ -86,7 +86,7 @@ std::vector<正式子句说明> 读取正式子句说明(const 新语言结构�
     const auto& sc=*结构.信息;
     const auto& g=sc.定义.组合;
     const auto& 网=sc.定义.含义网模板;
-    if (g && g->一元()) return {S::未支持}; // 非关系基元没有独立的正式关系句型。
+    if (g && (g->一元() || g->选项展开() || 有效(g->固定特征类型))) return {S::未支持}; // 非关系基元没有独立的正式关系句型。
     if (!g && !有效(sc.基础句型)) return {S::未支持};
     if (!网 || 网->顶层项组.size()!=1 || 网->内容项组.empty()) return {S::结构不一致};
     正式句式句型对应结果 结果{S::已读取,{},结构.完整保护};
@@ -511,6 +511,27 @@ std::optional<std::vector<新含义内容项>> 拼合闭合子网(const 新语�
     return 结果;
 }
 } // namespace
+
+新表达结构组织结果 按已取角色组织含义(const 新表达组织知识信息& k,const 组织角色绑定& 绑定) {
+    using S=新表达结构组织状态;
+    if (!有效(k.节点) || k.完整保护.empty() || k.定义.取材步骤组.empty()) return {S::缺组织知识};
+    新表达结构组织结果 out;
+    组织步骤绑定 步骤;
+    for (const auto& t:k.定义.取材步骤组) {
+        if (t.算子!=新组织取材算子::绑定角色) return {S::范围未支持};
+        const auto i=绑定.find(t.输出角色);
+        if (i==绑定.end() || !有效(i->second.节点)) return {S::缺材};
+        if (!步骤.emplace(t.编号,i->second).second) throw std::logic_error("duplicate organization step");
+        out.取材材料组.push_back({t.编号,t.输出角色,i->second});
+    }
+    auto 网=实例化表达含义网(k.定义.含义网模板,绑定,步骤);
+    if (!网) return {S::条件不成立};
+    out.含义网=std::move(*网);
+    out.完整保护=k.完整保护;
+    out.所用组织知识节点=k.节点;
+    out.状态=S::已组织;
+    return out;
+}
 
 // 表达路径负责取材。这里只把正式材料代入数据模板。
 std::optional<新语言含义网> 实例化表达含义网(const 新语言含义网& 模板,

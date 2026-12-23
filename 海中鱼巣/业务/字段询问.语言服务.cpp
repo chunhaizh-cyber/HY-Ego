@@ -591,22 +591,13 @@ bool 是需求原问模式(const 新语言结构概念定义& d,const 新语言�
         if (知识.候选组.size()!=1) return {S::缺组织知识};
         const auto& k=知识.候选组.front();
         if (k.定义!=首次名称组织定义(x.方向类型)) return {S::条件不成立};
-        新表达结构组织结果 out;
-        if (!合并保护(out.完整保护,u.完整保护) || !合并保护(out.完整保护,范围.完整保护组)
-            || !合并保护(out.完整保护,知识.完整保护)) return {S::前提已变化};
         const 组织角色绑定 绑定{{R::说话者,e.说话者},{R::受话者,e.受话者},
             {R::正式信息,{C::正式信息,x.词条,范围.信息->节点}},{R::字段特征类型,{C::特征类型,x.方向类型}}};
-        组织步骤绑定 步骤;
-        for (const auto& t:k.定义.取材步骤组) {
-            const auto& 值=绑定.at(t.输出角色);
-            步骤.emplace(t.编号,值);
-            out.取材材料组.push_back({t.编号,t.输出角色,值});
-        }
-        auto 网=实例化表达含义网(k.定义.含义网模板,绑定,步骤);
-        if (!网 || !核首次名称原问(*网,e)) throw std::logic_error("invalid word question projection");
-        out.含义网=std::move(*网);
-        out.所用组织知识节点=k.节点;
-        out.状态=S::已组织;
+        auto out=按已取角色组织含义(k,绑定);
+        if (out.状态!=S::已组织) return out;
+        if (!合并保护(out.完整保护,u.完整保护) || !合并保护(out.完整保护,范围.完整保护组)
+            || !合并保护(out.完整保护,知识.完整保护)) return {S::前提已变化};
+        if (!核首次名称原问(out.含义网,e)) throw std::logic_error("invalid word question projection");
         return out;
     }
     if (u.状态==U::未找到) return {S::缺材};
@@ -645,26 +636,17 @@ bool 是需求原问模式(const 新语言结构概念定义& d,const 新语言�
     const auto& k=知识.候选组.front();
     if (k.定义!=方向询问组织定义(n.类型)) return {S::条件不成立};
 
-    新表达结构组织结果 out;
-    for (const auto* 保护 : {&u.完整保护,&n.完整保护,&关系.完整保护组,&词条.完整保护组,&知识.完整保护}) {
-        if (保护->empty()) throw std::logic_error("direction question proof missing");
-        if (!合并保护(out.完整保护,*保护)) return {S::前提已变化};
-    }
     const 组织角色绑定 绑定{{R::说话者,e.说话者},{R::受话者,e.受话者},
         {R::正式信息,{C::正式信息,x.词条,关系.信息->节点}},{R::字段特征类型,{C::特征类型,n.类型}},
         {R::方向名称,端->名称},{R::所属比较,端->比较},{R::被比较方,{C::存在,例.主体[0]}},
         {R::参照方,{C::存在,例.主体[1]}},{R::比较类型,{C::特征类型,例.类型}}};
-    组织步骤绑定 步骤;
-    for (const auto& t:k.定义.取材步骤组) {
-        const auto& 值=绑定.at(t.输出角色);
-        步骤.emplace(t.编号,值);
-        out.取材材料组.push_back({t.编号,t.输出角色,值});
+    auto out=按已取角色组织含义(k,绑定);
+    if (out.状态!=S::已组织) return out;
+    for (const auto* 保护 : {&u.完整保护,&n.完整保护,&关系.完整保护组,&词条.完整保护组,&知识.完整保护}) {
+        if (保护->empty()) throw std::logic_error("direction question proof missing");
+        if (!合并保护(out.完整保护,*保护)) return {S::前提已变化};
     }
-    auto 网=实例化表达含义网(k.定义.含义网模板,绑定,步骤);
-    if (!网 || 取方向原问选项(*网,e).size()!=3) throw std::logic_error("invalid direction question projection");
-    out.含义网=std::move(*网);
-    out.所用组织知识节点=k.节点;
-    out.状态=S::已组织;
+    if (取方向原问选项(out.含义网,e).size()!=3) throw std::logic_error("invalid direction question projection");
     return out;
 }
 

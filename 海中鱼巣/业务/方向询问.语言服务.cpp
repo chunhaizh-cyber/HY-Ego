@@ -22,46 +22,6 @@ using M=表达模式匹配状态;
 using A=指代声明规则;
 using 文本=std::optional<std::string>;
 
-新语言结构概念定义 选择结构(稳定编码 FT) {
-    // 局部槽只替换角色变量。三个方向及其引用关系沿用正式组织定义。
-    auto 网=方向询问组织定义(FT).含义网模板;
-    const auto 换=[](新表达指称& v) {
-        using B=新组织绑定角色;
-        switch (std::get<新规则角色变量>(v).角色) {
-        case B::说话者: v=新模板局部指称{"H"}; break;
-        case B::受话者: v=新模板局部指称{"L"}; break;
-        case B::方向名称: v=新模板局部指称{"W"}; break;
-        case B::所属比较: v=新模板局部指称{"C"}; break;
-        case B::被比较方: v=新模板局部指称{"A"}; break;
-        case B::参照方: v=新模板局部指称{"B"}; break;
-        case B::比较类型: v=新模板局部指称{"K"}; break;
-        case B::正式信息: v=新模板局部指称{"N"}; break;
-        case B::字段特征类型: v=新模板局部指称{"F"}; break;
-        default: throw std::logic_error("unbound direction question role");
-        }
-    };
-    for (auto& 项:网.内容项组) {
-        for (auto& r:项.角色映射) 换(r.指称);
-        if (auto* 问=std::get_if<新内容算子>(&项.内容)) {
-            for (auto& r:问->角色组) 换(r.指称);
-        } else {
-            auto& 叶=std::get<新静态含义单元>(项.内容);
-            换(叶.主体);
-            换(std::get<新特征值谓项>(叶.谓项).特征类型);
-        }
-    }
-    return {"SC-名称方向-数值选择",新语言结构信息种类::特征值,新语言结构目的细目::选择问,{},
-        {{"H",K::领域对象引用,R::询求者,{C::存在},true},
-         {"L",K::领域对象引用,R::受询者,{C::存在},true},
-         {"W",K::领域对象引用,R::主体,{C::正式信息节点}},
-         {"C",K::概念引用,R::归类概念,{C::特征概念},true},
-         {"A",K::领域对象引用,R::主体,{C::存在}},
-         {"B",K::领域对象引用,R::主体,{C::存在}},
-         {"K",K::特征类型引用,R::特征类型,{C::正式特征类型}},
-         {"N",K::领域对象引用,R::主体,{C::正式信息节点},true},
-         {"F",K::特征类型引用,R::特征类型,{C::正式特征类型},true}},
-        新语言结构来源种类::种子,std::move(网)};
-}
 }
 
 namespace {
@@ -74,6 +34,12 @@ void 登记方向模式(新_语言类& 语言,新_词类& 词,稳定编码 语�
     const auto 核=语言.获取结构概念(建.信息->节点);
     if (核.状态!=V::已完成 || !核.信息 || 核.信息->节点!=建.信息->节点 || 核.信息->定义!=d)
         throw std::logic_error("direction choice structure mismatch");
+    if (d.细目==新语言结构目的细目::填项问 || d.细目==新语言结构目的细目::选择问) {
+        const auto 规则=名称取材(核.信息->定义);
+        const auto 写=语言.建立或取得表达组织知识(规则,核.信息->节点);
+        const auto 回=语言.读取表达组织知识(写.节点);
+        if (回.节点!=写.节点 || 回.定义!=规则 || 回.完整保护.empty()) throw std::logic_error("name question projection mismatch");
+    }
 
     std::vector<稳定编码> 固定;
     for (const auto& 项:m.组成项组) {
@@ -97,10 +63,6 @@ void 登记方向询问模式(新_语言类& 语言,新_词类& 词,稳定编码
     using Z=新语言表达组成种类;
     const auto FT=词.读取已装配名称挂接类型();
     if (!FT) throw std::logic_error("name attachment type unavailable");
-    const auto 规则=首次名称组织定义(*FT);
-    const auto 写=语言.建立或取得表达组织知识(规则);
-    const auto 回=语言.读取表达组织知识(写.节点);
-    if (回.节点!=写.节点 || 回.定义!=规则 || 回.完整保护.empty()) throw std::logic_error("word question rule mismatch");
     新语言表达模式定义 问,答;
     问.模式标识="名称.询问所指";
     问.槽位表={{"W"}};
@@ -121,7 +83,7 @@ void 登记方向询问模式(新_语言类& 语言,新_词类& 词,稳定编码
         {Z::模式槽位,{},"K"},{Z::固定词面,"和",{}},{Z::模式槽位,{},"B"},
         {Z::固定词面,"的",{}},{Z::模式槽位,{},"K"},{Z::固定词面,"时，“",{}},
         {Z::模式槽位,{},"W"},{Z::固定词面,"”指前者大于、等于还是小于后者？",{}}};
-    登记方向模式(语言,词,语种,选择结构(方向类型),m,"比较方向名称询问");
+    登记方向模式(语言,词,语种,方向选择结构(方向类型),m,"比较方向名称询问");
     for (const auto& [值,关系]:std::array<std::pair<int,const char*>,3>{{{1,"大于"},{0,"等于"},{-1,"小于"}}}) {
         新语言表达模式定义 答;
         答.模式标识=std::string("比较方向.词义陈述.")+关系;
@@ -286,7 +248,7 @@ struct 询问现场 {
         if (d.新增项组.size()!=1) throw std::logic_error("direction name field missing");
         if (!纳入(范围.完整保护组)) return {M::前提变化};
         const auto FT=d.新增项组.front().特征类型;
-        const auto 结构=选择结构(FT);
+        const auto 结构=方向选择结构(FT);
         const auto 模式组=读.读选择模式(结构,保护,漂移);
         if (漂移) return {M::前提变化};
         if (模式组.size()!=1) { 多义=模式组.size()>1; return {M::含义未支持}; }
@@ -330,7 +292,7 @@ struct 询问现场 {
     const auto 参与=[&](稳定编码 id){return id==e.说话者.节点 || id==e.受话者.节点;};
     if (!x.首次名称() && (x.左方==x.参照 || !参与(x.左方) || !参与(x.参照))) return {S::缺指称};
     询问现场 现场{读,e.成文参数.语言节点,e.说话者,e.受话者,组织.完整保护};
-    const auto 结构=x.首次名称() ? 首次名称结构(x.方向类型,true) : 选择结构(x.方向类型);
+    const auto 结构=x.首次名称() ? 首次名称结构(x.方向类型,true) : 方向选择结构(x.方向类型);
     const auto 模式组=读.读选择模式(结构,现场.保护,现场.漂移);
     if (现场.漂移) return {S::前提已变化};
     if (模式组.empty()) return {S::缺知识};

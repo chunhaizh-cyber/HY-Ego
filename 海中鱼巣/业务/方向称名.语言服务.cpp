@@ -80,11 +80,6 @@ void 登记方向名称参数知识(新_语言类& 语言, 新_词类& 词,
     if (读.状态 != 正式结构操作状态::已读取 || !读.信息 || 读.完整保护组.empty()
         || 读.信息->节点 != 结构.信息->节点 || 读.信息->定义 != 结构.信息->定义)
         throw std::logic_error("direction parameter changed after naming");
-    const auto 规则 = 方向询问组织定义(定义.新增项组.front().特征类型);
-    const auto 登记 = 语言.建立或取得表达组织知识(规则);
-    const auto 核 = 语言.读取表达组织知识(登记.节点);
-    if (核.节点 != 登记.节点 || 核.定义 != 规则 || 核.完整保护.empty())
-        throw std::logic_error("direction question rule readback mismatch");
     const auto 方向类型=定义.新增项组.front().特征类型;
     登记方向询问模式(语言,词,语种,方向类型);
     for (const auto& [值,关系]:std::array<std::pair<int,const char*>,3>{{{1,"大于"},{0,"等于"},{-1,"小于"}}})
@@ -99,31 +94,28 @@ static void 登记称名模式(新_语言类& 语言, 新_词类& 词, 稳定编
     std::optional<新类型化表达值> 明示方向, std::string 关系词) {
     const auto FT = 词.读取已装配名称挂接类型();
     if (!FT) throw std::logic_error("direction naming feature unavailable");
-    const 新表达指称 W = 新模板局部指称{"W"}, 比较 = 新模板局部指称{"C"};
-    新语言含义网 网;
-    网.顶层项组.push_back({{}, 新表达用途::陈述, 1});
-    网.内容项组.push_back({1, 新静态含义单元{W,
-        新特征值谓项{新绑定指称{新指称类别::特征类型, *FT}, 比较}},
-        {}, {}, {{"方向名称", W}, {"所属比较", 比较}}});
     新语言结构概念定义 结构{"SC-比较方向名称-陈述", 新语言结构信息种类::特征值,
-        新语言结构目的细目::陈述, {}, {名称槽("W"), 比较槽("C")}, 新语言结构来源种类::种子, 网};
+        新语言结构目的细目::陈述, {}, {名称槽("W"), 比较槽("C")}, 新语言结构来源种类::种子};
+    auto& g=结构.组合.emplace();
+    g.固定特征类型=*FT;
+    g.子项组.push_back({"特征值",{"W","C"}});
+    g.角色映射名={{"W","方向名称"},{"C","所属比较"}};
     if (有例证) {
         结构.种子标识 = "SC-比较方向名称-有序例证";
         结构.种类 = 新语言结构信息种类::复合含义;
-        auto& 模板 = *结构.含义网模板;
-        模板.顶层项组.front().内容引用 = 0;
-        模板.内容项组.insert(模板.内容项组.begin(), 新含义内容项{0,新篇章组合{新篇章组合种类::说明,{1,2}}});
-        模板.内容项组.push_back({2,新篇章组合{新篇章组合种类::并列,{3,4}}});
-        for (const std::string id : {"P","Q"}) {
+        g.篇章=新篇章组合种类::说明;
+        g.子项组.push_back({"并列",{"P","Q"}});
+        for (const auto& id:g.子项组.back().局部组)
             结构.含义角色组.push_back({id,K::子含义引用,R::目标内容,{C::子含义}});
-            模板.内容项组.push_back({id=="P" ? 3 : 4,新模板子含义槽{id}});
-        }
     }
     if (明示方向) {
         if (有例证 || 关系词.empty()) throw std::logic_error("invalid explicit direction pattern");
         结构.种子标识="SC-比较方向名称-明确方向-"+关系词;
-        结构.含义网模板->内容项组.front().角色映射.push_back({"名称对应方向",*明示方向});
+        g.常量角色="名称对应方向";
+        g.常量类型=明示方向->类型;
+        g.常量组={std::get<std::int64_t>(明示方向->准确值)};
     }
+    if (!结构.展开组合()) throw std::logic_error("direction naming composition incomplete");
     const std::string 来源 = "比较方向称名陈述";
     const auto 登记 = 语言.建立或取得结构概念(结构, 来源);
     if (登记.状态 != 新语言知识状态::已完成 || !登记.信息)

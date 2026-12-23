@@ -15,17 +15,19 @@ namespace 海中鱼巣 {
     using R=新语言知识参数角色;
     using C=新语言知识角色类别;
     if (!有效(FT) || 值 < -1 || 值 > 1) throw std::logic_error("invalid direction statement");
-    新语言含义网 网;
-    网.顶层项组={{std::nullopt,新表达用途::陈述,0}};
-    新特征值谓项 方向{新模板局部指称{"F"},新类型化表达值{FT,{},值}};
-    网.内容项组.push_back({0,新静态含义单元{新模板局部指称{"N"},方向},{},{},
-        {{"方向名称",新模板局部指称{"W"}}}});
-    return {"SC-名称方向-词义陈述-"+std::to_string(值),新语言结构信息种类::特征值,
+    新语言结构概念定义 d{"SC-名称方向-词义陈述-"+std::to_string(值),新语言结构信息种类::特征值,
         新语言结构目的细目::陈述,{},
         {{"W",K::领域对象引用,R::主体,{C::正式信息节点}},
          {"N",K::领域对象引用,R::主体,{C::正式信息节点},true},
          {"F",K::特征类型引用,R::特征类型,{C::正式特征类型},true}},
-        新语言结构来源种类::种子,std::move(网)};
+        新语言结构来源种类::种子};
+    auto& g=d.组合.emplace();
+    g.子项组.push_back({"特征值",{"N","F"}});
+    g.角色映射名={{"W","方向名称"}};
+    g.常量类型=FT;
+    g.常量组={值};
+    if (!d.展开组合()) throw std::logic_error("direction reply composition incomplete");
+    return d;
 }
 
 namespace {
