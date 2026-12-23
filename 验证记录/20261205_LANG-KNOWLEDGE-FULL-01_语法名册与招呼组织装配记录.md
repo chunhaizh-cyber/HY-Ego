@@ -6171,3 +6171,13 @@ LANG-KNOWLEDGE-FULL-01 §6.252。原生产与矩阵基线 e7aeb8f8a3f3739c8c203a
 - run-98，exit=0，38470 ms，stderr 空。NL-GF-6-053.01，异名语法对照各一次，GR-O11 节点 4478，模式 90874 和子模式 90902，交换子项模式均拒绝。正式 M110291 两端均为自我 91571、投影 97409 的完成事件，否定分句 90773 和 90817 经成文及正文独解仍各自指向独立叶项。这里两端动作相同，不能据以证明不同合法动作、不同合法目标、无标记紧缩或固定熟语；未把条件当事实。
 
 隔离入口 --verify-current-memory-structures relation-innate-pattern-call-language:knowledge-dual-negation 和 knowledge-event-condition（同一前缀）。以各 run 目录的 cmd.txt、artifact.csv、out.log、err.log、result.txt 逐项对应。两项已有历史成文独解，新增普通理解 2 至 200，成文与独解各 227，三项均有局部证据 197；完整核销仍 32/964。ZH-K08、GR-A01 与 GR-O11 补证，不扩大锚点和规则数量。未执行原 D 的数值续问，仍须原需求当次有效回答范围。
+
+### K35 目的前置与行动参照（§6.260）
+
+基线 main@4ad2883eefcbd7fa8ab439865c9b819b6a8d0ba7。沿共享主体动作目的结构增加“为……而尝试”“为……，尝试”“为……尝试”三种文面，全文与嵌入各一。GR-O08 限两个对字短语中参照对象先于相应动作名，目的子项的动作名先于主行动参照对象。GR-O09 限共享主体，GR-A03 复核共享。实际作用对象均为有资格的自我；异名只检文面槽归属。没有新增生产解释分支，也未执行文中动作。
+
+D:\TEMP\海中鱼巣-codex\lang-measure-1798031736853 留存各次原始日志。build-67 验收代码把 string_view 当 string 拼接且在单条语法规则结果取完整保护，编译失败。改为显式追加，保护取规则列表，单条核状态、身份及语言。build-68 编译链接成功，0 警告、0 错误。run-99，exit=1，56750 ms，三条在阶段 17 正式陈述可读，但局部依附验收未通过。反序对照副本删约束未同步移除编号，匹配及成文均要求数量一致。build-69 同步处理副本的编号与执行约束，不改原正式模式。
+
+正式 Release x64 增量 build-69，exit=0 elapsed=00:01:48.8077336，实际编译链接，0 警告、0 错误。输入为上述提交和 build-69.csv 的种子与两份验证代码，复用既有对象。build-69-output.csv 对应 EXE 86C07ADA79F0155CCF89E572EC267E3E014A5F8C201C1316A92217C3962A02CB，PDB 84C3F79FF7E003CCD15BA1050D739DF20719C7FD3550DF9B065B17C203D90759，种子 4D0E4E36589E0CC761F4A61550D1D22D55A34CAFC0854625C90FD4845D93F1D6。隔离入口 --verify-current-memory-structures relation-innate-pattern-call-language:knowledge-purpose-reference，原工作目录、命令、哈希、输出、退出码在 run-100 下 work、cmd.txt、artifact.csv、out.log、err.log、result.txt。
+
+run-100，pid=17116 exit=0 elapsed-ms=87582 stderr=0。三组全文及三个嵌入模式共 30 组语序对照，异名材料限文面。原文受话者和成文说话者对应同一自我，行为为尝试，目的为完成，重读保留二者及各自对象。NL-GF-2-028.01 只增加一次局部双向使用。GR-O08 增加介词宾语参照的双向证据，未证方位、抽象目的、不同合法作用目标或同形缘由、受益义。不重跑已证输入，不含现实动作和原 D 数值补问。

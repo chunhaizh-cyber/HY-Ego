@@ -377,7 +377,8 @@ std::optional<bool> 验证句型语言路径(
     const bool 嵌套组=单关系验收=="knowledge-nested-summary";
     const bool 行为条件=单关系验收=="knowledge-event-condition";
     const bool 双否条件=单关系验收=="knowledge-dual-negation";
-    const bool 动作组=行为条件 || 单关系验收=="knowledge-event-reason" || 前置动 || 触发动 || 转折动 || 双目标组 || 单谓组 || 单关系验收=="knowledge-event-scope" || 单关系验收=="knowledge-event-sequence"
+    const bool 目的参照=单关系验收=="knowledge-purpose-reference";
+    const bool 动作组=目的参照 || 行为条件 || 单关系验收=="knowledge-event-reason" || 前置动 || 触发动 || 转折动 || 双目标组 || 单谓组 || 单关系验收=="knowledge-event-scope" || 单关系验收=="knowledge-event-sequence"
         || 单关系验收=="knowledge-event-purpose" || 单关系验收=="knowledge-event-polarity"
         || 单关系验收=="knowledge-event-contrast";
     const bool 续分句=单关系验收=="knowledge-clause-tail";
@@ -739,6 +740,8 @@ std::optional<bool> 验证句型语言路径(
                 if (分句序!=(std::ranges::count(m.可执行语法,新语言可执行语法约束{新语法角色先后约束{"P","Q"}})==1)) continue;
                 if (是否双动序(m)!=双动先后 || 参照序!=(std::ranges::count(m.可执行语法,
                     新语言可执行语法约束{新语法角色先后约束{"T","A"}})==1)) continue;
+                // 双介宾宿主还受两处局部附着与跨项边界约束，单独核其全部顺序。
+                if (std::ranges::any_of(m.定义.适用语法编号组,[](const auto& id){return id.starts_with("网.双介宾.");})) continue;
                 if (续分句 && m.定义.模式标识.starts_with("篇章转折.")) continue;
                 std::printf("CHECK name=%s\n",m.定义.模式标识.c_str());
                 const auto 结构=语言.获取结构概念(m.结构概念节点);
@@ -938,6 +941,14 @@ std::optional<bool> 验证句型语言路径(
                 {"篇章因果.由于事件事由全文","由于你已尝试对你进行同步正式服务任务投影，你已完成对你的同步正式服务任务投影。",D::因果,false,false,false,false,false,"GR-O11","篇章因果.由于事件事由子句",{},"12",false},
                 {"篇章因果.因事件事由全文","因你已尝试对你进行同步正式服务任务投影，你已完成对你的同步正式服务任务投影。",D::因果,false,false,false,false,false,"GR-O11","篇章因果.因事件事由子句",{},"12",false},
             };
+            if (目的参照) {
+                static const 例 目的例[]{
+                    {"篇章共享主体动作目的.为而尝试全文","你为完成对你的同步正式服务任务投影而尝试对你进行同步正式服务任务投影。",D::目的,false,false,false,false,false,"GR-A03","篇章共享主体动作目的.为而尝试子句",{},"12",true},
+                    {"篇章共享主体动作目的.为逗尝试全文","你为完成对你的同步正式服务任务投影，尝试对你进行同步正式服务任务投影。",D::目的,false,false,false,false,false,"GR-A03","篇章共享主体动作目的.为逗尝试子句",{},"12",true},
+                    {"篇章共享主体动作目的.为尝试全文","你为完成对你的同步正式服务任务投影尝试对你进行同步正式服务任务投影。",D::目的,false,false,false,false,false,"GR-A03","篇章共享主体动作目的.为尝试子句",{},"12",true},
+                };
+                组=目的例;
+            }
             if (单关系验收=="knowledge-event-reason") 组=事由;
             if (行为条件) {
                 static const 例 必要组[]{
@@ -1621,6 +1632,70 @@ std::optional<bool> 验证句型语言路径(
                     if (!子读.信息 || 子读.完整保护.empty() || 子读.信息->定义!=嵌入->定义
                         || 子读.信息->可执行语法!=模式->可执行语法
                         || 嵌入->定义.适用语法编号组!=模式->定义.适用语法编号组) return false;
+                    if (目的参照) {
+                        const auto 核依附=[&](const 新语言表达模式信息& m) {
+                            using Z=新语言表达组成种类;
+                            const 表达槽取材 槽{{"S","甲"},{"T2","乙"},{"A2","丙"},{"T1","丁"},{"A1","戊"}};
+                            const auto 正=按正式表达模式成文(m,槽);
+                            if (!正) return false;
+                            const auto 收=匹配正式表达模式(*正,m);
+                            if (收.状态!=表达模式匹配状态::已完成 || 收.候选组.size()!=1 || 收.候选组.front().材料!=槽) return false;
+                            for (const auto* k:{"T2","T1"}) {
+                                auto 缺=槽;
+                                缺.erase(k);
+                                if (按正式表达模式成文(m,缺)) return false;
+                                auto 少=*正;
+                                const auto 位=少.find(std::string{"对"}.append(槽.at(k)));
+                                if (位==std::string::npos) return false;
+                                少.erase(位,std::string_view{"对"}.size());
+                                const auto 漏=匹配正式表达模式(少,m);
+                                if (漏.状态!=表达模式匹配状态::已完成 || !漏.候选组.empty()) return false;
+                            }
+                            std::set<std::string> 已核;
+                            for (const auto& id:m.定义.适用语法编号组) {
+                                const auto 规=std::ranges::find_if(规则集.信息组,[&](const auto& x){return x.定义.编号==id;});
+                                if (规==规则集.信息组.end()) return false;
+                                if (!规->定义.角色先后) continue;
+                                if (!规->定义.依据语法规则) return false;
+                                const auto 据=语言.获取语法规则(*规->定义.依据语法规则);
+                                const auto& 序规=*规->定义.角色先后;
+                                const auto 对=序规.前角色+"-"+序规.后角色;
+                                if (据.状态!=K::已完成 || !据.信息 || 规则集.完整保护.empty() || 据.信息->节点!=*规->定义.依据语法规则 || 据.信息->语言节点!=lang
+                                    || 据.信息->定义.编号!=(序规.前角色=="S" ? "GR-O09":"GR-O08")
+                                    || !已核.insert(对).second) return false;
+                                auto 错=m;
+                                auto& 项=错.定义.组成项组;
+                                const auto 找=[&](const auto& k){
+                                    return std::ranges::find_if(项,[&](const auto& x){return x.槽位字母==k;});
+                                };
+                                const auto f=找(序规.前角色),l=找(序规.后角色);
+                                if (f>=l || l==项.end()) return false;
+                                // 分别验证附着和主体顺序，其他交叉约束不能替代本条的拒绝证据。
+                                const 新语言可执行语法约束 被测{序规};
+                                if (std::ranges::count(错.可执行语法,被测)!=1) return false;
+                                for (const auto& 其他:规则集.信息组) {
+                                    if (!其他.定义.角色先后 || 其他.定义.编号==id
+                                        || !std::erase(错.定义.适用语法编号组,其他.定义.编号)) continue;
+                                    if (std::erase(错.可执行语法,新语言可执行语法约束{*其他.定义.角色先后})!=1) return false;
+                                }
+                                核验阶段="局部附着逆序拒绝";
+                                std::iter_swap(f,l);
+                                std::string 倒;
+                                for(const auto& x:项) 倒+=x.种类==Z::固定词面 ? std::string_view{x.词面}:槽.at(x.槽位字母);
+                                const auto 逆=匹配正式表达模式(倒,错);
+                                if (逆.状态!=表达模式匹配状态::已完成 || !逆.候选组.empty() || 按正式表达模式成文(错,槽)) return false;
+                                核验阶段="局部附着单约束对照";
+                                if (std::erase(错.可执行语法,被测)!=1 || std::erase(错.定义.适用语法编号组,id)!=1) return false;
+                                const auto 控=匹配正式表达模式(倒,错);
+                                if (控.状态!=表达模式匹配状态::已完成 || 控.候选组.size()!=1 || 控.候选组.front().材料!=槽
+                                    || 按正式表达模式成文(错,槽)!=倒) return false;
+                                std::printf("ATTACH mode=%llu pair=%s rule=%llu base=%s owner=%llu inverse=0 control=1\n",
+                                    m.节点.值,对.c_str(),规->节点.值,据.信息->定义.编号.c_str(),据.信息->节点.值);
+                            }
+                            return 已核==std::set<std::string>{"S-A1","S-A2","T2-A2","A2-T1","T1-A1"};
+                        };
+                        if (!核(核依附(*复核.信息) && 核依附(*子读.信息),"purpose and action local references")) return false;
+                    }
                     if (双动组合) {
                         for (const auto* 后:{"A1","A2"})
                             if (std::ranges::count(子读.信息->可执行语法,新语言可执行语法约束{新语法角色先后约束{"S",后}})!=1)
