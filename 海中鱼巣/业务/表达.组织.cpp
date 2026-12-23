@@ -20,6 +20,67 @@ namespace {
 using 表达组成 = 新语言表达组成种类;
 }
 
+std::vector<正式子句说明> 读取正式子句说明(const 新语言结构概念定义& sc,const 新语言含义网& net,
+    const 关系概念类& 登记,std::vector<基础联合节点快照>& 保护) {
+    if (!sc.含义网模板 || sc.含义网模板->顶层项组.size()!=1 || net.顶层项组.size()!=1
+        || sc.含义网模板->顶层项组.front().表达用途!=net.顶层项组.front().表达用途) return {};
+    const auto item=[](const 新语言含义网& g,std::int64_t id)->const 新含义内容项& {
+        const auto i=std::ranges::find(g.内容项组,id,&新含义内容项::编号);
+        if (i==g.内容项组.end()) throw std::logic_error("broken clause reference");
+        return *i;
+    };
+    const auto group=[&](const 新语言含义网& g) {
+        return std::get_if<新篇章组合>(&item(g,g.顶层项组.front().内容引用).内容);
+    };
+    const auto* schema=group(*sc.含义网模板);
+    const auto* actual=group(net);
+    if (!schema || !actual || schema->种类!=actual->种类
+        || schema->有序子项组.size()!=actual->有序子项组.size()) return {};
+    std::vector<正式子句说明> out;
+    std::set<std::string> used;
+    for (std::size_t i=0;i<schema->有序子项组.size();++i) {
+        const auto& term=item(*sc.含义网模板,schema->有序子项组[i]);
+        const auto* slot=std::get_if<新模板子含义槽>(&term.内容);
+        if (!slot) continue;
+        const auto role=std::ranges::find(sc.含义角色组,slot->局部角色,&新语言结构含义角色::局部编号);
+        if (role==sc.含义角色组.end() || !role->说明外参) continue;
+        if (!used.insert(slot->局部角色).second) return {};
+        const auto [R,pos]=*role->说明外参;
+        const auto read=登记.读取关系定义(R);
+        using S=统一关系状态;
+        if (read.状态==S::资源失败) throw std::bad_alloc{};
+        if (read.状态==S::前提已变化) throw 基础节点组追加状态::预期不符;
+        if (read.状态!=S::已读取 || read.读据.empty()) throw std::logic_error("missing relation evidence");
+        const auto def=std::ranges::find(read.闭包,R,&统一关系定义项::身份);
+        if (def==read.闭包.end()) throw std::logic_error("missing role definition");
+        const auto arg=std::ranges::find(def->定义.角色,pos,&统一关系角色规格::逻辑位置);
+        if (arg==def->定义.角色.end() || arg->可见性!=统一关系可见性::对外 || arg->声明类型.empty()) return {};
+        正式子句说明 part{R,pos,arg->声明类型,def->定义.角色.front().声明类型,arg->声明角色名,{},{}};
+        const auto& subtree=item(net,actual->有序子项组[i]);
+        auto id=subtree.编号;
+        if (是双分支条件算子(subtree)) {
+            const auto& test=std::get<新内容算子>(subtree.内容);
+            if (!test.共享角色映射.empty()) return {};
+            part.前件=test.内容引用组.front();
+            id=test.内容引用组.back();
+        }
+        std::vector<std::int64_t> todo{id};
+        std::set<std::int64_t> seen;
+        while (!todo.empty()) {
+            auto next=todo.back(); todo.pop_back();
+            if (!seen.insert(next).second) return {};
+            const auto* seq=std::get_if<新篇章组合>(&item(net,next).内容);
+            if (seq && seq->种类==新篇章组合种类::时间顺序)
+                todo.insert(todo.end(),seq->有序子项组.rbegin(),seq->有序子项组.rend());
+            else part.有序内容.push_back(next);
+        }
+        if (part.有序内容.empty() || (arg->最大>=0 && part.有序内容.size()>static_cast<std::size_t>(arg->最大))) return {};
+        保护.insert(保护.end(),read.读据.begin(),read.读据.end());
+        out.push_back(std::move(part));
+    }
+    return out;
+}
+
 正式句式句型对应结果 投影正式句式句型对应(
     const 正式含义模式视图& 视图,const 关系概念类& 登记,std::stop_token 停止) {
     using S = 统一关系状态;
@@ -156,7 +217,7 @@ bool 正式模板角色材料符合(const 新语言结构含义角色& 角色, c
     }
     if (const auto* 未绑定 = std::get_if<新名称描述指称>(&材料.材料))
         return !未绑定->名称.empty() && !未绑定->描述内容
-            && ((材料.类别 == C::存在 && 角色.种类 == K::领域对象引用)
+            && (((材料.类别 == C::存在 || 材料.类别 == C::正式信息节点) && 角色.种类 == K::领域对象引用)
                 || (材料.类别 == C::正式特征类型 && 角色.种类 == K::特征类型引用)
                 || (材料.类别 == C::I64标量 && 角色.种类 == K::准确值));
     if (角色.种类 != K::子含义引用 || 材料.类别 != C::子含义) return false;
@@ -201,7 +262,8 @@ bool 正式模板角色材料符合(const 新语言结构含义角色& 角色, c
         if (std::holds_alternative<新明确未知>(材料.取值)) continue;
         if (const auto* 未绑定 = std::get_if<新名称描述指称>(&材料.取值)) {
             if (未绑定->名称.empty() || 未绑定->描述内容
-                || (规格.类型 != T::存在 && 规格.类型 != T::正式特征类型 && 规格.类型 != T::带单位I64))
+                || (规格.类型 != T::存在 && 规格.类型 != T::正式特征类型 && 规格.类型 != T::带单位I64
+                    && 规格.类型 != T::声明材料))
                 return {S::类型不适用};
             continue;
         }
@@ -225,6 +287,17 @@ bool 正式模板角色材料符合(const 新语言结构含义角色& 角色, c
     }
     if (参数!=内容.参数组.end()) return {S::输入不合法};
 
+    // 全部外参仍为语词描述。保留声明读据，不把文字或位置转换为领域绑定。
+    if (外参.empty() && std::holds_alternative<统一关系声明体>(定义->定义.体)
+        && std::ranges::all_of(定义->定义.角色,[](const auto& p) {
+            return p.类型==T::声明材料 && !p.声明类型.empty();
+        }) && std::ranges::all_of(内容.参数组,[](const auto& p) {
+            return std::holds_alternative<新名称描述指称>(p.取值)
+                || std::holds_alternative<新疑问代词实例>(p.取值);
+        })) {
+        if (正式.读据.empty()) return {S::范围未完成};
+        return {S::已读取,统一关系使用{内容.定义,{}},正式.读据};
+    }
     auto 使用=服务.核验含义已知外参(内容.定义,std::move(外参));
     if (使用.状态!=S::已读取) return 使用;
     using A=基础节点组追加状态;

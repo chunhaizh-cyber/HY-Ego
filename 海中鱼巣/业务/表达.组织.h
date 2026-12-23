@@ -47,6 +47,17 @@ struct 正式含义模式视图 final {
 };
 // 临时投影，正式归属由现有模板和先天登记读据决定。
 class 关系概念类;
+// 引用原网内的子句。外参类型取自所指关系，绝不以子句编号填充领域身份。
+struct 正式子句说明 final {
+    稳定编码 关系;
+    std::int64_t 逻辑位置;
+    std::string 声明类型,主体类型,角色名;
+    std::optional<std::int64_t> 前件;
+    std::vector<std::int64_t> 有序内容;
+};
+std::vector<正式子句说明> 读取正式子句说明(const 新语言结构概念定义&,const 新语言含义网&,
+    const 关系概念类&,std::vector<基础联合节点快照>&);
+
 struct 正式句式句型对应项 final {
     稳定编码 模式,关系,句型;
     std::vector<std::size_t> 有序路径;

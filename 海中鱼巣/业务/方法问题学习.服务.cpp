@@ -1,4 +1,6 @@
 #include "方法问题学习.服务.h"
+#include "表达.组织.h"
+#include "../领域/关系概念类.h"
 #include "../领域/语言含义图.数据.h"
 #include "新_世界树类.h"
 #include "因果.反向查询服务.h"
@@ -335,7 +337,7 @@ struct 语言方案候选 {
 };
 
 // 只投影已采用的直接陈述。一般目的、条件、叙事和动作事实不产生方法知识。
-std::optional<语言方案候选> 投影语言方法(新_世界树类& world,稳定编码 self,
+std::optional<语言方案候选> 读取待学习说明依据(新_世界树类& world,稳定编码 self,
     const 新接收认知来源键& key,稳定编码 U) {
     auto f=world.获取事实服务引用();
     auto read=f.语言服务.读取正式接收统一含义(key);
@@ -354,9 +356,7 @@ std::optional<语言方案候选> 投影语言方法(新_世界树类& world,稳
         return *it;
     };
     const auto& root=item(net.顶层项组.front().内容引用);
-    const auto* purpose=std::get_if<新篇章组合>(&root.内容);
-    if(!purpose||purpose->种类!=新篇章组合种类::目的||purpose->有序子项组.size()!=2
-        ||root.所用知识组.size()!=1) return {};
+    if(root.所用知识组.size()!=1) return {};
     const auto check=[](新语言知识状态 s){
         using K=新语言知识状态;
         if(s==K::工程未完成||s==K::额度不足)throw std::bad_alloc{};
@@ -372,9 +372,18 @@ std::optional<语言方案候选> 投影语言方法(新_世界树类& world,稳
     if(def.信息->定义.种类!=新语言结构信息种类::方法) return {};
     if(read.完整保护.empty()||mode.完整保护.empty()||def.完整保护.empty())
         throw std::logic_error("unsupported unprotected method statement");
+    std::vector<基础联合节点快照> roleProof;
+    const auto parts=读取正式子句说明(def.信息->定义,net,关系概念类{},roleProof);
+    if(parts.size()!=2 || roleProof.empty())return {};
+    const auto result=std::ranges::find(parts,"结果项",&正式子句说明::声明类型);
+    const auto steps=std::ranges::find(parts,"步骤",&正式子句说明::声明类型);
+    if(result==parts.end() || steps==parts.end() || result->前件 || result->有序内容.size()!=1)return {};
+    // 领域采用只收方法步骤与配对预期，不收同类型的入口和转移角色。
+    if(result->主体类型!="I" || result->角色名!="结果" || steps->主体类型!="M" || steps->角色名!="步骤")return {};
     语言方案候选 out;
     out.保护=std::move(read.完整保护);
-    for(const auto* list:{&mode.完整保护,&def.完整保护})for(const auto& proof:*list){
+    const auto& roles=roleProof;
+    for(const auto* list:{&mode.完整保护,&def.完整保护,&roles})for(const auto& proof:*list){
         const auto pos=std::ranges::find_if(out.保护,[&](const auto& v){return v.结构.节点.编码==proof.结构.节点.编码;});
         if(pos==out.保护.end())out.保护.push_back(proof);
         else if(pos->结构.节点!=proof.结构.节点||pos->结构.字段组!=proof.结构.字段组
@@ -394,27 +403,12 @@ std::optional<语言方案候选> 投影语言方法(新_世界树类& world,稳
         if(!s||!t||s->类别!=新指称类别::存在||t->类别!=新指称类别::存在||!有效(s->节点)||!有效(t->节点))return {};
         return 方法描述动作{i.编号,a.动作概念,s->节点,t->节点,a.方式};
     };
-    const auto goal=action(item(purpose->有序子项组.back()));
+    const auto goal=action(item(result->有序内容.front()));
     if(!goal||goal->方式!=新动作表达方式::完成)return {};
     plan.预期=*goal;
-    const auto* body=&item(purpose->有序子项组.front());
-    if(是双分支条件算子(*body)) {
-        const auto& refs=std::get<新内容算子>(body->内容).内容引用组;
-        plan.适用前件=item(refs.front()).编号;
-        body=&item(refs.back());
-    }
-    std::vector<std::int64_t> todo{body->编号};
-    std::set<std::int64_t> visited;
-    while(!todo.empty()){
-        const auto id=todo.back();todo.pop_back();
-        if(!visited.insert(id).second)return {};
-        const auto& part=item(id);
-        if(const auto* seq=std::get_if<新篇章组合>(&part.内容)){
-            if(seq->种类!=新篇章组合种类::时间顺序||seq->有序子项组.size()<2)return {};
-            todo.insert(todo.end(),seq->有序子项组.rbegin(),seq->有序子项组.rend());
-            continue;
-        }
-        auto step=action(part);
+    plan.适用前件=steps->前件;
+    for(const auto id:steps->有序内容) {
+        auto step=action(item(id));
         if(!step||step->主体!=goal->主体)return {};
         plan.步骤.push_back(*step);
     }
@@ -429,7 +423,7 @@ std::optional<待验证方法描述> 方法问题学习服务::读取语言方�
     for(const auto& row:方法_.读取语言方法出处(self)){
         if(row.节点!=id)continue;
         const auto& src=row.出处;
-        auto r=投影语言方法(world,self,{src.原消息,static_cast<std::uint64_t>(src.起点),
+        auto r=读取待学习说明依据(world,self,{src.原消息,static_cast<std::uint64_t>(src.起点),
             static_cast<std::uint64_t>(src.终点),{}},src.含义);
         if(!r||r->出处!=src)return {};
         r->描述.节点=id;
@@ -454,7 +448,7 @@ std::vector<待验证方法描述> 方法问题学习服务::读取同方案说�
         const auto& src=row.出处;
         if(row.节点==id||src.所求操作!=base->预期.操作||src.主体!=base->预期.主体
             ||src.作用目标!=base->预期.目标) continue;
-        auto other=投影语言方法(world,self,{src.原消息,static_cast<std::uint64_t>(src.起点),
+        auto other=读取待学习说明依据(world,self,{src.原消息,static_cast<std::uint64_t>(src.起点),
             static_cast<std::uint64_t>(src.终点),{}},src.含义);
         if(!other||other->出处!=src||other->描述.说明者!=base->说明者
             ||!std::ranges::equal(base->步骤,other->描述.步骤,同动作))continue;
@@ -472,7 +466,7 @@ std::optional<待验证方法描述> 方法问题学习服务::学习语言方�
     const 新接收认知来源键& key,稳定编码 U) {
     // 只重读一次。重入仍按同一 U 查重，已发表项目绝不换源或重复追加。
     for(int attempt=0;attempt<2;++attempt) try {
-        auto source=投影语言方法(world,self,key,U);
+        auto source=读取待学习说明依据(world,self,key,U);
         if(!source)return {};
         const auto row=方法_.采用语言方法出处(source->出处,std::move(source->保护));
         source->描述.节点=row.节点;

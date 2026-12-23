@@ -5201,18 +5201,16 @@ struct 含义网模式种子 final {
     std::vector<子模式引用种子> 短语约束组;
     std::vector<短语词义种子> 短语词义组;
     std::map<std::int64_t,std::string> 关系自键;
+    std::map<std::string,std::pair<std::string,std::int64_t>> 说明外参;
 };
 
 // 种子保留稳定自键。正式关系先于语言模板登记，两次均从正式所有者复核关系定义。
 新语言结构概念定义 解析含义网模式结构(const 含义网模式种子& 种子) {
     auto 结构 = 种子.结构;
     if (结构.种类 == 新语言结构信息种类::局部特征短语) return 结构;
-    for (auto& 项 : 结构.含义网模板->内容项组) {
-        const auto* 声明 = std::get_if<新关系含义单元>(&项.内容);
-        if (!声明) continue;
+    const auto 取正式 = [](const std::string& 自键) {
         using B = 基础结构操作状态;
         using S = 统一关系状态;
-        const auto& 自键 = 种子.关系自键.at(项.编号);
         const std::array<std::string_view,1> 键组{自键};
         const auto 定位 = 读取基础结构自键(全局基础数据集,键组);
         if (定位.状态 == B::资源失败) throw std::bad_alloc{};
@@ -5224,6 +5222,24 @@ struct 含义网模式种子 final {
         if (正式.状态 != S::已读取) throw std::logic_error("含义网模式的正式关系未完整读取：" + 自键);
         const auto 定义 = std::ranges::find(正式.闭包,身份,&统一关系定义项::身份);
         if (定义 == 正式.闭包.end()) throw std::logic_error("含义网模式缺少正式外参定义：" + 自键);
+        return *定义;
+    };
+    for (const auto& [局部,引用] : 种子.说明外参) {
+        const auto 角色=std::ranges::find(结构.含义角色组,局部,&新语言结构含义角色::局部编号);
+        const auto 正式=取正式(引用.first);
+        const auto 位=std::ranges::find(正式.定义.角色,引用.second,&统一关系角色规格::逻辑位置);
+        if (角色==结构.含义角色组.end() || 角色->种类!=新语言知识角色种类::子含义引用
+            || 位==正式.定义.角色.end() || 位->可见性!=统一关系可见性::对外)
+            throw std::logic_error("子句没有对应的正式外参：" + 引用.first);
+        角色->说明外参.emplace(正式.身份,引用.second);
+    }
+    for (auto& 项 : 结构.含义网模板->内容项组) {
+        const auto* 声明 = std::get_if<新关系含义单元>(&项.内容);
+        if (!声明) continue;
+        const auto& 自键 = 种子.关系自键.at(项.编号);
+        const auto 正式 = 取正式(自键);
+        const auto* 定义 = &正式;
+        const auto 身份 = 正式.身份;
         auto 参数 = 声明->参数组.begin();
         for (const auto& 规格 : 定义->定义.角色) {
             if (规格.可见性 != 统一关系可见性::对外) continue;
@@ -5398,7 +5414,7 @@ std::vector<含义网模式种子> 解码含义网模式种子(const std::string
                     当前->结构.种子标识,结果.size());
                 if (!新增) {
                     const auto& 前项 = 结果.at(已有->second);
-                    要求(前项.结构 == 当前->结构 && 前项.关系自键 == 当前->关系自键);
+                    要求(前项.结构 == 当前->结构 && 前项.关系自键 == 当前->关系自键 && 前项.说明外参 == 当前->说明外参);
                 }
                 结果.push_back(std::move(*当前));
                 当前.reset();
@@ -5422,6 +5438,11 @@ std::vector<含义网模式种子> 解码含义网模式种子(const std::string
                     角色.允许类别组.push_back(解码枚举(材料值组,类别,行));
                 要求(!角色.允许类别组.empty());
                 当前->结构.含义角色组.push_back(std::move(角色));
+            } else if (命令 == "网说明外参") {
+                std::string 角色,自键;
+                std::int64_t 位置;
+                要求(static_cast<bool>(字段>>角色>>自键>>位置) && 位置>=0 && !(字段>>多余)
+                    && 当前->说明外参.try_emplace(角色,自键,位置).second);
             } else if (命令 == "网原文" || 命令 == "网子含义") {
                 std::int64_t 编号;
                 std::string 角色;
@@ -10524,6 +10545,70 @@ bool 验证语言方法取得() try {
         std::printf("METHOD %s %s\n",ok?"PASS":"FAIL",msg);std::fflush(stdout);
         if(!ok)throw std::runtime_error(msg);
     };
+    auto& f=app->世界事实;
+    const auto modes=f.语言服务.枚举全部表达模式(*app->中文语言节点,f.词服务,true);
+    关系概念类 reg;
+    关系处理服务 rel(reg,f.存在服务,f.特征服务);
+    const auto verify=[&](const std::string& name,const std::string& text,bool query,std::int64_t pos,
+        const std::string& id) {
+        新语言结构概念结果 sc;
+        const auto* mode=定位种子模式(modes.信息组,"SC-"+name,name,f.语言服务,sc);
+        check(mode && sc.信息 && sc.信息->定义.含义网模板,"mode and structure");
+        const auto& def=sc.信息->定义;
+        const std::array<正式含义模式视图,1> views{{{*mode,*def.含义网模板,def.含义角色组,false,true}}};
+        const auto map=投影正式句式句型对应(views.front(),reg);
+        check(map.状态==统一关系状态::已读取 && map.项组.size()==1 && !map.句型读据.empty(),"schema");
+        const auto& row=map.项组.front();
+        const auto key="HY-Ego/7280/统一关系/底册定义/"+id;
+        const auto ref=读取基础结构自键(全局基础数据集,std::array<std::string_view,1>{key});
+        const auto schemas=reg.读取先天句型组(row.关系);
+        check(ref.节点组==std::vector{row.关系} && std::ranges::any_of(schemas.句型组,[&](const auto& s) {
+            return s.身份==row.句型 && s.用途==(query?新表达用途::疑问:新表达用途::陈述)
+                && s.待求角色位==(query?std::vector{pos}:std::vector<std::int64_t>{});
+        }),"formal identity and query position");
+        const auto match=匹配正式含义模式(text,views.front(),true,{});
+        check(match.状态==表达模式匹配状态::已完成 && match.候选组.size()==1,"Chinese surface");
+        std::printf("SCHEMA %s R=%llu pattern=%llu mode=%llu query=%lld\n",id.c_str(),
+            row.关系.值,row.句型.值,row.模式.值,query?pos:-1LL);
+        if (query) return;
+        const auto parse=[&](std::string_view doc) {
+            return 解释正式含义网文本(doc,views,[](const 新语言结构含义角色&,std::optional<std::string_view> s,
+                std::span<const 新含义原文范围> span)->std::optional<正式强类型角色取材>{
+                if (!s || span.size()!=1) return {};
+                return 正式强类型角色取材{新语言知识角色类别::正式信息节点,新名称描述指称{std::string(*s),{}},{span.front()}};
+            },{},&rel);
+        };
+        const auto result=parse(text);
+        check(result.候选组.size()==1,"declarative meaning");
+        const auto& net=result.候选组.front().含义网;
+        const auto& claim=std::get<新关系含义单元>(net.内容项组.front().内容);
+        check(claim.定义==row.关系 && claim.参数组.size()==row.局部槽位.size(),"role count");
+        for (const auto& [p,slot]:row.局部槽位)
+            check(std::get<新名称描述指称>(claim.参数组.at(p).取值).名称==match.候选组.front().材料.at(slot),"slot order");
+        const auto out=按正式含义模板成文并回读(net,views,
+            [](const 新语言结构含义角色&,const 正式成文角色材料& arg)->std::optional<std::string>{
+                const auto* value=std::get_if<新表达指称>(&arg);
+                if (value) if (const auto* n=std::get_if<新名称描述指称>(value)) return n->名称;
+                return {};
+            },parse);
+        check(out.正文==text && out.独立回读 && 正式含义语义等价(net,out.独立回读->含义网),"roundtrip");
+    };
+    verify("方法.参数规格.陈述","方法甲的第二个参数要求乙。",false,2,"B069-1");
+    verify("方法.参数规格.填问","方法甲的第二个参数要求什么？",true,2,"B069-1");
+    verify("方法.条件结果配对.陈述","方法甲有条件结果对己。",false,1,"B070-1");
+    verify("方法.条件结果配对.填问","方法甲包含哪些条件结果对？",true,1,"B070-1");
+    verify("方法.适用条件.陈述","条件结果对己要求戊。",false,1,"B070-2");
+    verify("方法.适用条件.填问","条件结果对己要求什么？",true,1,"B070-2");
+    verify("方法.预期结果.陈述","条件结果对己的预期结果是丁。",false,1,"B070-3");
+    verify("方法.预期结果.填问","条件结果对己的预期结果是什么？",true,1,"B070-3");
+    verify("方法.组合入口.陈述","方法甲从步骤乙开始。",false,1,"B071-1");
+    verify("方法.组合入口.填问","方法甲从哪一步开始？",true,1,"B071-1");
+    verify("方法.步骤次序.陈述","方法甲的第二步是乙。",false,1,"B071-2");
+    verify("方法.步骤次序.填问","方法甲的第二步是什么？",true,1,"B071-2");
+    verify("方法.调用方法.陈述","步骤乙调用方法甲。",false,1,"B071-3");
+    verify("方法.调用方法.填问","步骤乙调用哪个方法？",true,1,"B071-3");
+    verify("方法.结果转移.陈述","步骤乙得到结果丁后转到步骤丙。",false,2,"B072-1");
+    verify("方法.结果转移.填问","步骤乙得到结果丁后转到哪一步？",true,2,"B072-1");
     check(methods.读取语言方法出处(self).empty(),"no prior description");
     check(启动普通应用治理线程().成功(),"governance");
     check(开始普通应用网页会话(sid)==网页服务输入状态::匿名会话,"session");
@@ -10607,7 +10692,7 @@ bool 验证语言方法取得() try {
         &&related[1].含义==*more.U&&related[1].适用前件.has_value(),"supplement with separate condition and original intact");
     std::printf("SUPPLEMENT M=%llu U=%llu pending=%llu clause=%lld\n",more.M.值,more.U->值,
         related[1].节点.值,*related[1].适用前件);
-    const auto seq=receive(4,goal+"的一种方法是先"+step+"，然后"+goal+"。");
+    const auto seq=receive(4,"一种方法是先"+step+"，然后"+goal+"，目的是"+goal+"。");
     const auto until=std::chrono::steady_clock::now()+std::chrono::seconds(10);
     while(methods.读取语言方法出处(self).size()==2&&std::chrono::steady_clock::now()<until)
         std::this_thread::sleep_for(std::chrono::milliseconds(50));
@@ -10622,6 +10707,12 @@ bool 验证语言方法取得() try {
         "step order and different plan not merged");
     std::printf("ORDER M=%llu U=%llu pending=%llu steps=%lld,%lld\n",seq.M.值,seq.U->值,
         pos->节点.值,ordered->步骤[0].内容编号,ordered->步骤[1].内容编号);
+    const auto direct=receive(5,"步骤甲调用方法乙。");
+    auto src=f.语言服务.读取正式接收统一含义(*direct.被动解释来源);
+    check(src.信息 && src.信息->节点==*direct.U && src.信息->网.内容项组.size()==1
+        && std::holds_alternative<新关系含义单元>(src.信息->网.内容项组.front().内容)
+        && !app->问题学习.学习语言方法(app->世界树,self,*direct.被动解释来源,*direct.U)
+        && methods.读取语言方法出处(self).size()==3,"description only no forged method");
     结束普通应用网页会话(sid);
     return true;
 } catch(const std::exception& ex){std::fprintf(stderr,"METHOD %s\n",ex.what());return false;}

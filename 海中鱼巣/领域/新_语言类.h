@@ -437,6 +437,8 @@ struct 新语言结构含义角色 final {
     新语言知识参数角色 参数角色 = 新语言知识参数角色::主体;
     std::vector<新语言知识角色类别> 允许类别组;
     bool 可选 = false;
+    // 子句所说明的正式外参。内容位置不充当该外参的领域身份。
+    std::optional<std::pair<稳定编码,std::int64_t>> 说明外参{};
     friend bool operator==(const 新语言结构含义角色&,
         const 新语言结构含义角色&) = default;
 };

@@ -1755,6 +1755,7 @@ enum class 知识标识 : std::size_t {
     模式短语约束, 模式短语约束类型, 模式短语约束宿主, 模式短语约束角色, 模式短语约束描述,
     特征短语词义类型, 特征短语词义词条, 特征短语词义来源, 特征短语词义模式,
     特征短语词义被释词范围, 特征短语词义定义范围,
+    结构含义角色说明关系, 结构含义角色说明位置,
     总数
 };
 constexpr auto 知识句柄数 = static_cast<std::size_t>(知识标识::总数);
@@ -4188,6 +4189,8 @@ bool 规范结构概念(新语言结构概念定义& d) {
         || 读取条件内联动作模板角色(d).has_value();
     std::set<std::string> ids;
     for (auto& r : d.含义角色组) {
+        if (r.说明外参 && (!模板 || r.可选 || r.种类!=新语言知识角色种类::子含义引用
+            || !有效(r.说明外参->first) || r.说明外参->second<0)) return false;
         if (!结构非空UTF8(r.局部编号) || !ids.insert(r.局部编号).second
             || !结构枚举合法(r.种类, 6)
             || (!结构枚举合法(r.参数角色, 14)
@@ -4240,9 +4243,20 @@ bool 规范结构概念(新语言结构概念定义& d) {
         const auto 根 = std::ranges::find(网.内容项组,网.顶层项组.front().内容引用,&新含义内容项::编号);
         const auto* 算子 = 根 == 网.内容项组.end() ? nullptr : std::get_if<新内容算子>(&根->内容);
         if (d.种类 == 种类::方法) {
-            if (根 == 网.内容项组.end() || d.细目 != 新语言结构目的细目::陈述
-                || !是普通双子句篇章(网,*根)
-                || std::get<新篇章组合>(根->内容).种类 != 新篇章组合种类::目的) return false;
+            if (根 == 网.内容项组.end() || 网.顶层项组.size()!=1) return false;
+            if (std::holds_alternative<新篇章组合>(根->内容)) {
+                if (d.细目!=新语言结构目的细目::陈述 || !是普通双子句篇章(网,*根)
+                    || std::get<新篇章组合>(根->内容).种类!=新篇章组合种类::目的
+                    || d.含义角色组.size()!=2 || !std::ranges::all_of(d.含义角色组,
+                        [](const auto& role){return role.说明外参.has_value();})) return false;
+            } else {
+                const bool 问 = d.细目==新语言结构目的细目::填项问;
+                if (问 && (!算子 || 算子->种类!=新内容算子种类::态度 || 算子->态度种类!=新态度种类::询问
+                    || 算子->确认范围!=新确认范围::填项内容 || 算子->内容引用组.size()!=1)) return false;
+                const auto 叶=问 ? std::ranges::find(网.内容项组,算子->内容引用组.front(),&新含义内容项::编号) : 根;
+                if ((!问 && d.细目!=新语言结构目的细目::陈述) || 叶==网.内容项组.end()
+                    || !std::holds_alternative<新关系含义单元>(叶->内容)) return false;
+            }
         }
         if (d.种类 == 种类::复合含义 && (根 == 网.内容项组.end()
             || (!std::holds_alternative<新篇章组合>(根->内容)
@@ -4503,7 +4517,8 @@ std::string 读种子批次(知识读取现场& s, 稳定编码 id, 结构键 ke
     for (const auto rid : s.引用组(id, 结构键::结构概念角色节点)) {
         if (!s.类型(rid, 结构键::结构含义角色类型, {结构键::结构含义角色宿主,
             结构键::结构含义角色编号, 结构键::结构含义角色种类, 结构键::结构含义角色参数,
-            结构键::结构含义角色可选, 结构键::结构含义角色类别组})) break;
+            结构键::结构含义角色可选, 结构键::结构含义角色类别组,
+            结构键::结构含义角色说明关系, 结构键::结构含义角色说明位置})) break;
         if (s.引用(rid, 结构键::结构含义角色宿主) != id
             || !s.归属(rid, 结构键::结构概念角色节点, id)) { s.拒绝("结构角色宿主不一致"); break; }
         新语言结构含义角色 role{};
@@ -4513,6 +4528,11 @@ std::string 读种子批次(知识读取现场& s, 稳定编码 id, 结构键 ke
             可读取动作角色 ? static_cast<int>(新语言知识参数角色::动作概念)
             : 局部短语 ? static_cast<int>(新语言知识参数角色::适用对象) : 14);
         role.可选 = 读结构布尔(s, rid, 结构键::结构含义角色可选);
+        const auto 关联 = s.引用组(rid,结构键::结构含义角色说明关系,0,1);
+        if (!关联.empty())
+            role.说明外参.emplace(关联.front(),s.原始值<std::int64_t>(rid,结构键::结构含义角色说明位置));
+        else if (!s.字段(rid,知识键(结构键::结构含义角色说明位置)).empty())
+            s.拒绝("说明位置缺少对应关系");
         const auto 类别末值 = 可读取动作角色 ? 新语言知识角色类别::动作概念 : 新语言知识角色类别::特征实例;
         for (auto v : s.原始值<std::vector<std::int64_t>>(rid, 结构键::结构含义角色类别组)) {
             if (v < 1 || v > static_cast<std::int64_t>(类别末值))
@@ -4552,6 +4572,10 @@ std::string 读种子批次(知识读取现场& s, 稳定编码 id, 结构键 ke
         加结构整数(role, 结构键::结构含义角色种类, r.种类);
         加结构整数(role, 结构键::结构含义角色参数, r.参数角色);
         加结构整数(role, 结构键::结构含义角色可选, r.可选);
+        if (r.说明外参) {
+            加结构字段(role,结构键::结构含义角色说明关系,r.说明外参->first);
+            加结构整数(role,结构键::结构含义角色说明位置,r.说明外参->second);
+        }
         std::vector<std::int64_t> classes;
         for (auto c : r.允许类别组) classes.push_back(static_cast<std::int64_t>(c));
         加结构字段(role, 结构键::结构含义角色类别组, 基础值{std::move(classes)});
@@ -12851,6 +12875,22 @@ bool 需复核结构化陈述(const 接收语言陈述项& 项) {
         || 是普通子句篇章(项) || 是条件陈述(项);
 }
 
+// 仅可作为有原文出处的描述。所有槽均未解析成领域节点，不据此确认现实关系。
+const 新关系含义单元* 读取原文关系描述(const 新接收统一含义& in) {
+    const auto& net=in.网;
+    if (net.顶层项组.size()!=1 || net.内容项组.size()!=1
+        || net.顶层项组.front().表达用途!=新表达用途::陈述) return nullptr;
+    const auto& root=net.内容项组.front();
+    const auto* R=std::get_if<新关系含义单元>(&root.内容);
+    if (!R || root.编号!=net.顶层项组.front().内容引用 || root.所用知识组.size()!=1
+        || !root.角色映射.empty() || R->参数组.empty() || R->参数组.size()!=root.原文范围组.size()) return nullptr;
+    for (const auto& p:R->参数组) {
+        const auto* n=std::get_if<新名称描述指称>(&p.取值);
+        if (!n || n->名称.empty() || n->描述内容 || 有效(p.待求单位)) return nullptr;
+    }
+    return R;
+}
+
 std::optional<std::vector<接收语言陈述项>> 解码接收语言陈述网(const 新接收统一含义& 采用) {
     const auto& 网 = 采用.网;
     核验含义网结构(网);
@@ -14173,6 +14213,10 @@ bool 同源待决词序(组织读取现场& 现场,const 新接收词序& 序,co
                 for (const auto 模式 : 项->所用知识组) (void)现场.读(模式);
             (void)现场.读(场景调整->特征概念);
             种类 = 入站统一种类::场景调整;
+        } else if (const auto* 描述=读取原文关系描述(信息)) {
+            (void)现场.读(信息.网.内容项组.front().所用知识组.front());
+            (void)现场.读(描述->定义);
+            种类=入站统一种类::语言陈述;
         } else if (const auto 陈述 = 解码接收语言陈述网(信息)) {
             for (const auto& 项 : *陈述) {
                 (void)现场.读(项.模式);
@@ -15554,6 +15598,64 @@ namespace {
     if (来源状态 != 采用状态::已采用) return 来源状态;
     const auto& 来源 = 采用.来源;
     const auto& 原文 = 角色.消息.UTF8正文;
+    if (const auto* R=读取原文关系描述(采用)) {
+        const auto& root=采用.网.内容项组.front();
+        const auto mode=获取表达模式(root.所用知识组.front(),*依赖.词);
+        const auto 核知识=[](新语言知识状态 s) {
+            using K=新语言知识状态;
+            if (s==K::工程未完成 || s==K::额度不足) throw 采用状态::资源失败;
+            if (s==K::读取漂移) throw 采用状态::前提已变化;
+            if (s!=K::已完成) throw 采用状态::输入拒绝;
+        };
+        核知识(mode.状态);
+        if (!mode.信息 || mode.信息->语言节点!=采用.语言 || mode.信息->定义.实现知识节点) return 采用状态::输入拒绝;
+        const auto sc=获取结构概念(mode.信息->结构概念节点);
+        核知识(sc.状态);
+        if (!sc.信息 || !sc.信息->定义.含义网模板) return 采用状态::输入拒绝;
+        const auto& def=sc.信息->定义;
+        const auto& t=*def.含义网模板;
+        if (t.内容项组.size()!=1 || t.顶层项组!=采用.网.顶层项组 || def.细目!=新语言结构目的细目::陈述
+            || def.含义角色组.size()!=R->参数组.size()) return 采用状态::输入拒绝;
+        const auto* leaf=std::get_if<新关系含义单元>(&t.内容项组.front().内容);
+        if (!leaf || leaf->定义!=R->定义 || leaf->参数组.size()!=R->参数组.size()) return 采用状态::输入拒绝;
+        std::vector<std::string> slots,words(R->参数组.size());
+        std::vector<std::int64_t> input;
+        for (std::size_t i=0;i<words.size();++i) {
+            const auto& p=leaf->参数组[i];
+            const auto* local=std::get_if<新模板局部指称>(&p.取值);
+            if (!local || p.逻辑位置!=R->参数组[i].逻辑位置) return 采用状态::输入拒绝;
+            const auto slot=std::ranges::find(def.含义角色组,local->局部角色,&新语言结构含义角色::局部编号);
+            if (slot==def.含义角色组.end() || slot->可选 || slot->种类!=新语言知识角色种类::领域对象引用
+                || slot->允许类别组!=std::vector{新语言知识角色类别::正式信息节点}) return 采用状态::输入拒绝;
+            slots.push_back(local->局部角色);
+            input.push_back(p.逻辑位置);
+        }
+        if (来源.原文起点!=0 || 来源.原文终点>INT64_MAX || !核验接收正式槽词面到<std::string>(
+            root.原文范围组,{0,static_cast<std::int64_t>(来源.原文终点)},slots,def,mode.信息->定义,原文,words))
+            return 采用状态::输入拒绝;
+        for (std::size_t i=0;i<words.size();++i)
+            if (words[i]!=std::get<新名称描述指称>(R->参数组[i].取值).名称) return 采用状态::输入拒绝;
+        const auto definition=关系概念类{}.读取关系定义(R->定义);
+        if (definition.状态==统一关系状态::资源失败) return 采用状态::资源失败;
+        if (definition.状态==统一关系状态::前提已变化) return 采用状态::前提已变化;
+        const auto desc=std::ranges::find(definition.闭包,R->定义,&统一关系定义项::身份);
+        if (definition.状态!=统一关系状态::已读取 || definition.读据.empty() || desc==definition.闭包.end()
+            || !std::holds_alternative<统一关系声明体>(desc->定义.体)
+            || !std::ranges::all_of(desc->定义.角色,[](const auto& r) {
+                return r.类型==统一关系信息类型::声明材料 && !r.声明类型.empty();
+            })) return 采用状态::输入拒绝;
+        合并采用保护(保护,definition.读据);
+        const auto schema=关系概念类{}.读取先天句型组(R->定义);
+        if (schema.状态==统一关系状态::资源失败) return 采用状态::资源失败;
+        if (schema.状态==统一关系状态::前提已变化) return 采用状态::前提已变化;
+        if (schema.状态!=统一关系状态::已读取 || schema.读据.empty() || std::ranges::count_if(schema.句型组,
+            [&](const auto& s){return s.用途==新表达用途::陈述 && s.输入角色位==input && s.待求角色位.empty();})!=1)
+            return 采用状态::输入拒绝;
+        合并采用保护(保护,mode.完整保护);
+        合并采用保护(保护,sc.完整保护);
+        合并采用保护(保护,schema.读据);
+        return 采用状态::已采用;
+    }
     if (const auto 称名 = 解码方向称名(采用)) {
         if (依赖.词->读取已装配名称挂接类型() != 称名->挂接类型) return 采用状态::输入拒绝;
         const auto 核知识 = [](新语言知识状态 状态) {
@@ -16649,7 +16751,7 @@ namespace {
         const bool 场景调整 = 是场景调整需求复合含义(*结果.信息);
         const auto 需求 = 解码接收需求网(*结果.信息);
         const bool 直接方向 = 需求 && 需求->方向;
-        if (!疑问 && !准确值 && !认知 && !认知取值 && !场景调整 && !直接方向
+        if (!疑问 && !准确值 && !认知 && !认知取值 && !场景调整 && !直接方向 && !读取原文关系描述(*结果.信息)
             && !解码方向称名(*结果.信息) && !std::ranges::any_of(网.内容项组,[&](const auto& 项) {
             const auto* 事件 = std::get_if<新事件含义单元>(&项.内容);
             const auto* 篇章 = std::get_if<新篇章组合>(&项.内容);
@@ -16738,6 +16840,7 @@ namespace {
         const auto 身份 = 身份自述 ? 解码接收身份网(采用) : std::nullopt;
         const bool 场景调整 = 陈述概念 && !疑问 && 是场景调整需求复合含义(采用);
         const auto 陈述 = 陈述概念 && !疑问 && !场景调整 ? 解码接收语言陈述网(采用) : std::nullopt;
+        const bool 描述 = 陈述概念 && !疑问 && 读取原文关系描述(采用);
         const bool 称名 = 陈述概念 && !疑问 && !陈述 && 解码方向称名(采用).has_value();
         const bool 准确值 = 陈述概念 && !疑问 && !陈述 && 解码接收事实准确值陈述网(采用).has_value();
         const bool 认知 = 陈述概念 && !疑问 && !陈述 && !准确值 && 解码接收认知内嵌类属(采用).has_value();
@@ -16755,7 +16858,7 @@ namespace {
         const auto* 引文 = 认知主张 ? 接收认知引文项(采用) : nullptr;
         const bool 待决 = !身份自述 && !认知主张 && !陈述概念 && !投影;
         if ((身份自述 && !身份) || (认知主张 && !引文)
-            || (陈述概念 && !陈述 && !称名 && !准确值 && !认知 && !认知取值 && !被询 && !场景调整)
+            || (陈述概念 && !陈述 && !描述 && !称名 && !准确值 && !认知 && !认知取值 && !被询 && !场景调整)
             || (待决 && !是同源待决需求网(采用)))
             return {采用状态::输入拒绝};
         const auto 种类 = 认知主张 ? 入站统一种类::认知主张
@@ -16763,9 +16866,9 @@ namespace {
             : 疑问 ? 入站统一种类::语言疑问
             : 场景调整 ? 入站统一种类::场景调整
             : 陈述概念 ? 入站统一种类::语言陈述 : 入站统一种类::需求;
-        const bool 复核正式语言 = 疑问 || 称名 || 准确值 || 认知 || 认知取值 || 场景调整 || (投影 && 投影->方向)
+        const bool 复核正式语言 = 疑问 || 描述 || 称名 || 准确值 || 认知 || 认知取值 || 场景调整 || (投影 && 投影->方向)
             || (陈述 && std::ranges::any_of(*陈述,需复核结构化陈述));
-        const bool 需要完整模式读据 = 称名 || 人项填问 || 类属单选 || 绑定真值 || 只读祈使 || (陈述 && std::ranges::any_of(*陈述,[](const auto& 项) {
+        const bool 需要完整模式读据 = 描述 || 称名 || 人项填问 || 类属单选 || 绑定真值 || 只读祈使 || (陈述 && std::ranges::any_of(*陈述,[](const auto& 项) {
             return 是中性句组(项) || 是否定陈述(项) || std::holds_alternative<接收内联转折否定归类端>(项.内容)
                 || std::holds_alternative<接收共享主体动作端>(项.内容)
                 || std::holds_alternative<接收状态变化端>(项.内容)

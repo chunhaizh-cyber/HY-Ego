@@ -1229,7 +1229,8 @@ struct 正式陈述模式集 final {
     std::vector<基础联合节点快照> 完整模式保护;
     std::set<稳定编码> 直接组成模式;
     std::map<const 新语言结构含义角色*,bool> 方向称名槽;
-    std::map<稳定编码,正式句式句型对应结果> 实例归类陈述模式;
+    std::map<稳定编码,正式句式句型对应结果> 已映射关系陈述模式;
+    std::set<稳定编码> 原文描述模式;
 };
 
 enum class 陈述模板用途 {
@@ -1675,6 +1676,26 @@ std::optional<bool> 读取直接组成陈述文面(const 新语言结构概念�
                 continue;
             }
         }
+        // 原文给出的名称只占据语言位置。不能拿网内位置或同名对象做领域身份。
+        if (用途==陈述模板用途::正常陈述 && 网.内容项组.size()==1
+            && std::holds_alternative<新关系含义单元>(根->内容)
+            && std::ranges::all_of(定义.含义角色组,[](const auto& r){
+                return r.种类==新语言知识角色种类::领域对象引用
+                    && r.允许类别组==std::vector{新语言知识角色类别::正式信息节点};
+            })) {
+            const 正式含义模式视图 视图{模式,网,定义.含义角色组,false,true};
+            auto 对应=投影正式句式句型对应(视图,关系概念类{},停止);
+            检查认知停止(停止);
+            if (对应.状态==统一关系状态::资源失败) 资源();
+            if (对应.状态==统一关系状态::前提已变化) 漂移();
+            if (对应.状态!=统一关系状态::已读取 || 对应.项组.size()!=1 || 对应.句型读据.empty())
+                throw std::logic_error("formal relation description lacks a unique schema");
+            集.已映射关系陈述模式.emplace(模式.节点,std::move(对应));
+            集.原文描述模式.insert(模式.节点);
+            const auto& 已读=保留结构();
+            集.视图.push_back({模式,*已读.含义网模板,已读.含义角色组,false,true});
+            continue;
+        }
         if (用途 == 陈述模板用途::正常陈述 && 定义.种类 == 新语言结构信息种类::归类
             && 网.顶层项组.size()==1 && 网.内容项组.size()==1 && 定义.含义角色组.size()==2
             && 模式.定义.映射组.size()==2 && !模式.定义.组成项组.empty()) {
@@ -1713,7 +1734,7 @@ std::optional<bool> 读取直接组成陈述文面(const 新语言结构概念�
                     || 对应.项组.front().局部槽位.size()!=2)
                     throw std::logic_error("formal class claim has no unique registered pattern");
                 并保护(对应.句型读据,R.读据);
-                集.实例归类陈述模式.emplace(模式.节点,std::move(对应));
+                集.已映射关系陈述模式.emplace(模式.节点,std::move(对应));
                 const auto& 已读=保留结构();
                 集.视图.push_back({模式,*已读.含义网模板,已读.含义角色组,false,true});
                 continue;
@@ -1801,7 +1822,7 @@ void 保护正式陈述模式(认知依赖& d,const 正式陈述模式集& 集,
             && 是双分支条件算子(*根);
         需要全集保护 = 需要全集保护 || 视图.句组文面 != 新句号闭合句组文面::非本类
             || 视图.有界句组理解 || 视图.仅因果父槽 || 否定陈述 || 集.直接组成模式.contains(模式.节点)
-            || 集.实例归类陈述模式.contains(模式.节点)
+            || 集.已映射关系陈述模式.contains(模式.节点)
             || (!视图.角色组.empty() && 集.方向称名槽.contains(&视图.角色组.front()))
             || 读取受约束文本顺序是否嵌入(模式,集.结构组[i].信息->定义).has_value()
             || (根 != 视图.模板.内容项组.end() && (读取内联转折否定归类(视图.模板,*根).has_value()
@@ -1821,8 +1842,8 @@ void 保护正式陈述模式(认知依赖& d,const 正式陈述模式集& 集,
             || 实际.固定词条节点组 != 模式.固定词条节点组) 漂移();
         并保护(保护,已读模式.完整保护);
         并保护(保护,集.结构组[i].完整保护);
-        const auto 归类=集.实例归类陈述模式.find(模式.节点);
-        if (归类!=集.实例归类陈述模式.end()) 并保护(保护,归类->second.句型读据);
+        const auto 归类=集.已映射关系陈述模式.find(模式.节点);
+        if (归类!=集.已映射关系陈述模式.end()) 并保护(保护,归类->second.句型读据);
     }
     if (需要全集保护) {
         if (集.完整模式保护.empty()) throw std::logic_error("formal statement mode catalog evidence unavailable");
@@ -1951,6 +1972,11 @@ std::optional<正式强类型角色取材> 读取陈述角色(认知依赖& d,�
     std::optional<稳定编码> 受话者 = {},const 概念名称候选保护结果* 预读名称 = nullptr,
     std::string* 正式取材诊断 = nullptr) {
     if (!字面 || 范围.empty()) return {};
+    if (声明.种类==新语言知识角色种类::领域对象引用
+        && 声明.允许类别组==std::vector{新语言知识角色类别::正式信息节点}) {
+        if (字面->empty() || 范围.size()!=1) return {};
+        return 正式强类型角色取材{新语言知识角色类别::正式信息节点,新名称描述指称{std::string(*字面),{}}};
+    }
     const auto 名称 = 预读名称 ? *预读名称 : 读入站名称(d,语言,*字面);
     if (正式取材诊断) *正式取材诊断 += "[声明="+声明.局部编号+";预读="+(预读名称 ? "1" : "0")
         +";名称状态="+std::to_string(static_cast<unsigned>(名称.状态))+";名称候选="+std::to_string(名称.候选组.size());
@@ -2529,7 +2555,16 @@ std::optional<接收入站需求> 解释正式指称表达(认知依赖& d,const
         if (对应.状态!=RS::已读取 || 对应.项组.empty() || 对应.句型读据.empty())
             throw 推进中断{阶段::语言解释待完善,"已匹配句式，但已登记句型组合或共享槽位未完整核对"};
         并保护(保护,对应.句型读据);
-        组合=std::move(对应.项组);
+        // 语词描述已核模板、原文角色和先天句型，只交语言所有者保存并独读。
+        // 域调用组只接收确有领域实参的陈述，绝不把未绑定当作已核使用。
+        if (!集.原文描述模式.contains(唯一.模式)) 组合=std::move(对应.项组);
+        else {
+            const auto* R=std::get_if<新关系含义单元>(&根->内容);
+            if (!R || 对应.项组.size()!=1 || 对应.项组.front().用途!=新表达用途::陈述
+                || !std::ranges::all_of(R->参数组,[](const auto& p) {
+                    return std::holds_alternative<新名称描述指称>(p.取值);
+                })) throw 推进中断{阶段::语言解释待完善,"描述角色不完整，保留原文"};
+        }
     }
     return 接收入站需求{{{},会话.语言,来源.固定文本材料,*角色.信息->说话者,*角色.信息->受话者,
         来源.来源,std::move(唯一.含义网)},std::move(保护),std::move(组合)};
@@ -4156,6 +4191,10 @@ std::optional<新语言范围原文信息> 读取预览认知原引文(
     const auto 角色成文 = [&](const 新语言结构含义角色& 声明,
         const 正式成文角色材料& 材料) -> std::optional<std::string> {
         const auto* 指称 = std::get_if<新表达指称>(&材料);
+        if (指称 && 声明.允许类别组==std::vector{新语言知识角色类别::正式信息节点}) {
+            const auto* 描述=std::get_if<新名称描述指称>(指称);
+            if (描述 && !描述->描述内容) return 描述->名称;
+        }
         const bool 因果准确值 = 是因果准确值角色(集,声明);
         if ((事实陈述 || 因果准确值) && 声明.参数角色 == 入站角色::特征值) {
             const auto* 值 = 指称 ? std::get_if<新类型化表达值>(指称) : nullptr;
