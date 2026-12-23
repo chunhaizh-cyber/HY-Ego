@@ -347,7 +347,8 @@ std::optional<bool> 验证句型语言路径(
     const bool 语序组=单关系验收=="knowledge-confirmation-order";
     const bool 认知问组=单关系验收=="knowledge-cognitive-truth";
     const bool 确认组=认知问组 || 语序组 || 单关系验收=="knowledge-confirmation";
-    const bool 人项组=单关系验收=="knowledge-question-slots";
+    const bool 后置问=单关系验收=="knowledge-focus-order";
+    const bool 人项组=后置问 || 单关系验收=="knowledge-question-slots";
     const bool 同源填问=单关系验收=="knowledge-typed-source";
     const bool 量问组=同源填问 || 单关系验收=="knowledge-written-reference" || 单关系验收=="knowledge-order-measure";
     const bool 缺序组=单关系验收=="knowledge-order-gaps";
@@ -599,7 +600,13 @@ std::optional<bool> 验证句型语言路径(
             {"类属询问.到底谁属于","到底谁属于人类？"},
             {"类属询问.究竟谁属于","究竟谁属于人类？"},
         };
-        if (人项组) 组=主项填问;
+        const 例 后置填问[]{
+            {"类属询问.限定前置谁","属于人类的是谁？"},
+            {"类属询问.限定前置到底谁","属于人类的到底是谁？"},
+            {"类属询问.限定前置究竟谁","属于人类的究竟是谁？"},
+        };
+        if (后置问) 组=后置填问;
+        else if (人项组) 组=主项填问;
         const 例 类属选择[]{
             {"类属询问.到底是还是","隔离甲员到底是人类还是隔离试验类？"},
             {"类属询问.到底是还是","隔离乙员到底是隔离试验类还是人类？",{},true},
@@ -730,7 +737,7 @@ std::optional<bool> 验证句型语言路径(
                 }
             }
             std::printf("GAPS modes=%zu slots=%zu\n",模式数,总数);
-            return 模式数==36 && 总数>0;
+            return 模式数==39 && 总数>0;
         }
         if (先后组) {
             std::map<std::string,unsigned> 计;
@@ -848,7 +855,7 @@ std::optional<bool> 验证句型语言路径(
             if (分句序) return 核(模式数==(续分句 ? 8u:10u) && 计.size()==1 && 计["GR-O11"]==模式数,"ordered discourse pairs");
             if (参照序) return 核(模式数==20 && 计.size()==1 && 计["GR-O04"]==20,"reference order totals");
             if (双动先后) return 核(模式数==150 && 计.size()==1 && 计["GR-O09"]==300,"shared order totals");
-            return 核(模式数==36 && 计.size()==3 && 计["GR-O01"]==20 && 计["GR-O03"]==8 && 计["GR-O12"]==14,"order totals");
+            return 核(模式数==39 && 计.size()==3 && 计["GR-O01"]==20 && 计["GR-O03"]==8 && 计["GR-O12"]==17,"order totals");
         }
         if (前置动 || 单谓组 || 单关系验收=="knowledge-concession") {
             std::map<std::string,稳定编码> 依据;
@@ -1482,7 +1489,7 @@ std::optional<bool> 验证句型语言路径(
                     if (it->定义.角色先后) {
                         const auto 据=语言.获取语法规则(*it->定义.依据语法规则);
                         if (!人项组 || !据.信息 || 据.信息->定义.编号!="GR-O12" || 据.信息->语言节点!=lang
-                            || *it->定义.角色先后!=新语法角色先后约束{"X","C"}
+                            || *it->定义.角色先后!=(后置问 ? 新语法角色先后约束{"C","X"} : 新语法角色先后约束{"X","C"})
                             || std::ranges::find(模式->可执行语法,新语言可执行语法约束{*it->定义.角色先后})==模式->可执行语法.end()) return false;
                         continue;
                     }
@@ -1495,6 +1502,44 @@ std::optional<bool> 验证句型语言路径(
                     依据=原.信息->节点;
                 }
                 if (槽组!=std::set<std::string>{"X","C"}) return false;
+                if (后置问) {
+                    if (结构.完整保护.empty() || 独读模式.完整保护.empty() || 规则集.完整保护.empty()
+                        || 独读模式.信息->可执行语法!=模式->可执行语法) return false;
+                    const auto& 原=*独读模式.信息;
+                    const auto 条件=新语法角色先后约束{"C","X"};
+                    const auto 序规=std::ranges::find_if(规则集.信息组,[&](const auto& x){
+                        return x.定义.角色先后==条件 && std::ranges::find(原.定义.适用语法编号组,x.定义.编号)!=原.定义.适用语法编号组.end();
+                    });
+                    if (序规==规则集.信息组.end() || !序规->定义.依据语法规则) return false;
+                    const 表达槽取材 取{{"X","谁"},{"C","人类"}};
+                    const auto 入=匹配正式表达模式(正文,原);
+                    if (入.状态!=表达模式匹配状态::已完成 || 入.候选组.size()!=1 || 入.候选组.front().材料!=取
+                        || 按正式表达模式成文(原,取)!=正文) return false;
+                    for(const auto* k:{"X","C"}) {
+                        auto 缺=取;
+                        缺.erase(k);
+                        auto 少=正文;
+                        少.erase(少.find(取.at(k)),取.at(k).size());
+                        const auto 缺配=匹配正式表达模式(少,原);
+                        if (缺配.状态!=表达模式匹配状态::已完成 || !缺配.候选组.empty() || 按正式表达模式成文(原,缺)) return false;
+                    }
+                    auto 错=原;
+                    auto& 项=错.定义.组成项组;
+                    const auto c=std::ranges::find_if(项,[](const auto& x){return x.槽位字母=="C";});
+                    const auto x=std::ranges::find_if(项,[](const auto& s){return s.槽位字母=="X";});
+                    if (c>=x || x==项.end()) return false;
+                    std::iter_swap(c,x);
+                    std::string 倒;
+                    for (const auto& e:项) 倒+=e.种类==新语言表达组成种类::固定词面 ? std::string_view{e.词面}:取.at(e.槽位字母);
+                    const auto 逆=匹配正式表达模式(倒,错);
+                    if (逆.状态!=表达模式匹配状态::已完成 || !逆.候选组.empty() || 按正式表达模式成文(错,取)) return false;
+                    if (std::erase(错.可执行语法,新语言可执行语法约束{条件})!=1 || std::erase(错.定义.适用语法编号组,序规->定义.编号)!=1) return false;
+                    const auto 控=匹配正式表达模式(倒,错);
+                    if (控.状态!=表达模式匹配状态::已完成 || 控.候选组.size()!=1 || 控.候选组.front().材料!=取
+                        || 按正式表达模式成文(错,取)!=倒) return false;
+                    std::printf("FOCUS mode=%llu rule=%llu owner=%llu order=C-X missing=0 swapped=0 control=1\n",
+                        原.节点.值,序规->节点.值,序规->定义.依据语法规则->值);
+                }
                 const auto 读问=[&](const 新语言含义网& g)->std::optional<稳定编码> {
                     if (g.顶层项组.size()!=1 || g.顶层项组.front().表达用途!=新表达用途::疑问
                         || (!认知问组 && g.内容项组.size()!=2)) return {};
@@ -1565,6 +1610,7 @@ std::optional<bool> 验证句型语言路径(
                         return e->节点;
                     }
                     const auto 谁=位置("谁"),人=位置("人类");
+                    if (后置问 && 人>=谁) return {};
                     if (谁==std::string::npos || 人==std::string::npos
                         || !有范围(static_cast<std::int64_t>(谁),1) || !有范围(static_cast<std::int64_t>(人),2)) return {};
                     std::printf("ASK mode=%llu scope=%lld leaf=%lld C=%llu ref=%llu X=%zu limit=%zu\n",
@@ -1574,7 +1620,7 @@ std::optional<bool> 验证句型语言路径(
                 核验阶段="原问所求项";
                 const auto 前=读问(网);
                 if (!核(前.has_value(),"typed subject and question scope")) return false;
-                if (人项组 && 序==1) {
+                if (人项组 && !后置问 && 序==1) {
                     const auto 词=[&](const char* 面) {
                         return 服务.词服务.按规范化词面查询(lang,严格UTF8字节精确规范化合同节点,面);
                     };

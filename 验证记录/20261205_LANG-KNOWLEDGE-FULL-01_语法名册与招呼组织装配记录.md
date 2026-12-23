@@ -6181,3 +6181,11 @@ D:\TEMP\海中鱼巣-codex\lang-measure-1798031736853 留存各次原始日志�
 正式 Release x64 增量 build-69，exit=0 elapsed=00:01:48.8077336，实际编译链接，0 警告、0 错误。输入为上述提交和 build-69.csv 的种子与两份验证代码，复用既有对象。build-69-output.csv 对应 EXE 86C07ADA79F0155CCF89E572EC267E3E014A5F8C201C1316A92217C3962A02CB，PDB 84C3F79FF7E003CCD15BA1050D739DF20719C7FD3550DF9B065B17C203D90759，种子 4D0E4E36589E0CC761F4A61550D1D22D55A34CAFC0854625C90FD4845D93F1D6。隔离入口 --verify-current-memory-structures relation-innate-pattern-call-language:knowledge-purpose-reference，原工作目录、命令、哈希、输出、退出码在 run-100 下 work、cmd.txt、artifact.csv、out.log、err.log、result.txt。
 
 run-100，pid=17116 exit=0 elapsed-ms=87582 stderr=0。三组全文及三个嵌入模式共 30 组语序对照，异名材料限文面。原文受话者和成文说话者对应同一自我，行为为尝试，目的为完成，重读保留二者及各自对象。NL-GF-2-028.01 只增加一次局部双向使用。GR-O08 增加介词宾语参照的双向证据，未证方位、抽象目的、不同合法作用目标或同形缘由、受益义。不重跑已证输入，不含现实动作和原 D 数值补问。
+
+### K36 类属限定前置与人项后置（§6.261）
+
+基线 main@b57cfef847dfd4f3f3068c6a96d9bbcc6a357e11。沿原类属主体填项结构登记“属于 C 的是谁”“属于 C 的到底是谁”“属于 C 的究竟是谁”三个模式。关系小句和“的”限定未指名的对象，X 仍在类属主体位置。K18 run-40 留存的 X-C 原问作语义参照，本轮只核 C-X。原指代来源与类属、疑问作用域、两方、限制及查询原文位置、完整成文和正文独解均逐例核对。缺槽不成文或完整匹配；错序在隔离副本拒绝，去被测约束及其编号后对照成立。未增加生产解析或成文分支。
+
+正式工程 Release x64 增量 build-70，exit=0 elapsed=00:02:08.2167971，实际编译链接，0 警告、0 错误。Git 基线外输入差异只有 build-70.csv 的种子和两份验收代码，保留既有对象。build-70-output.csv 对应 EXE B8C4ECFE9C9AE7AFC69DC72E9D7ED0A4591962E2DE2E3310D6CCAB71EF1B848A，PDB 63FF5B99F511D7B67AA39EA5AF20D449E90EEE085E8B56F50931EE725E5BD36E，种子 21E79BDBB86E9A727EA14C69FCC307B53E0641239566BD33DF8C2673A4F026E8。原始回执根 D:\TEMP\海中鱼巣-codex\lang-measure-1798031736853，隔离入口 --verify-current-memory-structures relation-innate-pattern-call-language:knowledge-focus-order，run-101 下 cmd.txt、artifact.csv、work、out.log、err.log、result.txt。pid=30268 exit=0 elapsed-ms=84533 stderr=0。
+
+只新增 NL-GF-2-038.01 的关系小句宿主证据。NL-GF-1-004.06 和 NL-GF-1-046.03 已有局部双向结果，不重复计数。ZH-T22 依 GR-O12 与同结构 X-C 原问比较，只证明成分变序，未证明补述右置、上下文焦点或逆预期副词。原映射和待核范围保留。三条均未产生正式回答。接收需求认知.服务.cpp 第 7198 行要求读取组与组合组均有且仅有一项，回执只说明至少一组不符，不判定具体组数，不计回答入列、发出或字段采用。
