@@ -354,7 +354,8 @@ std::optional<bool> 验证句型语言路径(
     const bool 动作组=双目标组 || 单谓组 || 单关系验收=="knowledge-event-scope" || 单关系验收=="knowledge-event-sequence"
         || 单关系验收=="knowledge-event-purpose" || 单关系验收=="knowledge-event-polarity"
         || 单关系验收=="knowledge-event-contrast";
-    const bool 复句组=并举组 || 单关系验收=="knowledge-condition-binding" || 动作组 || 限域组 || 单关系验收=="knowledge-concession"
+    const bool 总括组=单关系验收=="knowledge-synthesis";
+    const bool 复句组=总括组 || 并举组 || 单关系验收=="knowledge-condition-binding" || 动作组 || 限域组 || 单关系验收=="knowledge-concession"
         || 单关系验收=="knowledge-explanation"
         || 单关系验收=="knowledge-exception"
         || 单关系验收=="knowledge-premise"
@@ -674,6 +675,14 @@ std::optional<bool> 验证句型语言路径(
             else if (单关系验收=="knowledge-parallel-actions") 组=各项.subspan(4,4);
             else 组=各项.last(4);
         }
+        static const 例 列项总括[]{
+            {"篇章说明.总之","首先是隔离甲员属于人类，其次是隔离乙员属于人类，总之，隔离乙员是人类。",D::说明,false,false,false,false,false,"GR-O11","篇章说明.总之子句"},
+            {"篇章说明.综上所述","首先是隔离乙员属于人类，其次是隔离甲员属于人类，综上所述，隔离甲员是人类。",D::说明,true,false,false,false,false,"GR-O11","篇章说明.综上所述子句"},
+            {"篇章说明.总的来说","首先是隔离甲员属于人类，其次是隔离乙员属于人类，总的来说，隔离乙员是人类。",D::说明,false,false,false,false,false,"GR-O11","篇章说明.总的来说子句"},
+            {"篇章说明.总而言之","首先是隔离乙员属于人类，其次是隔离甲员属于人类，总而言之，隔离甲员是人类。",D::说明,true,false,false,false,false,"GR-O11","篇章说明.总而言之子句"},
+            {"篇章说明.归根到底","首先是隔离甲员属于人类，其次是隔离乙员属于人类，归根到底，隔离乙员是人类。",D::说明,false,false,false,false,false,"GR-O11","篇章说明.归根到底子句"},
+        };
+        if (总括组) 组=列项总括;
         const char* 核验阶段="材料准备";
         const auto check=[&](const 例& row,std::uint64_t 序) -> bool {
             核验阶段="外设接收";
@@ -986,6 +995,33 @@ std::optional<bool> 验证句型语言路径(
                         if (!std::ranges::any_of(目录.信息组,[&](const auto& x) {
                             return x.定义.模式标识==期望模式 && std::ranges::find(根->所用知识组,x.节点)!=根->所用知识组.end();
                         })) return false;
+                    }
+                    if (总括组) {
+                        const auto 列项=找(g->有序子项组[0]);
+                        if (列项==内容.内容项组.end()) return false;
+                        const auto* 列=std::get_if<新篇章组合>(&列项->内容);
+                        if (!列 || 列->种类!=D::并列 || 列->有序子项组.size()!=2
+                            || 列->有序子项组[0]==列->有序子项组[1]
+                            || std::ranges::find(列->有序子项组,g->有序子项组[1])!=列->有序子项组.end()) return false;
+                        const auto 模式为=[&](const 新含义内容项& 项,std::string_view 名) {
+                            return 项.所用知识组.size()==1 && std::ranges::any_of(目录.信息组,[&](const auto& m){
+                                return m.节点==项.所用知识组.front() && m.定义.模式标识==名;
+                            });
+                        };
+                        if (!模式为(*列项,"篇章并列.首先是其次是子句")) return false;
+                        for (std::size_t j=0;j<3;++j) {
+                            const auto 项=找(j<2 ? 列->有序子项组[j] : g->有序子项组[1]);
+                            if (项==内容.内容项组.end() || !模式为(*项,j<2 ? "存在类属.谓词属于无终止标记" : "存在类属.系词是无终止标记")) return false;
+                            const auto* x=std::get_if<新静态含义单元>(&项->内容);
+                            const auto* 体=x ? std::get_if<新绑定指称>(&x->主体):nullptr;
+                            const auto* c=x ? std::get_if<新概念归属谓项>(&x->谓项):nullptr;
+                            const auto* 类=c ? std::get_if<新绑定指称>(&c->概念):nullptr;
+                            if (!体 || 体->类别!=新指称类别::存在 || 体->节点!=顺序[j==0 ? 0:1]
+                                || !类 || 类->类别!=新指称类别::概念 || 类->节点!=*当前->人类存在概念节点) return false;
+                            std::printf("ITEM read=%d list=%llu slot=%zu leaf=%llu E=%llu C=%llu\n",
+                                &内容!=&网,列项->所用知识组.front().值,j,项->所用知识组.front().值,体->节点.值,类->节点.值);
+                        }
+                        return true;
                     }
                     if (动作组 && !单谓组 && (读取内联共享主体动作(内容,*根).has_value()!=row.共享 || row.动序.size()!=2)) return false;
                     for (std::size_t i=0;i<(单谓组 ? 1u:2u);++i) {

@@ -12,6 +12,7 @@
 #include <deque>
 #include <new>
 #include <set>
+#include <unordered_map>
 #include "../领域/概念_存在类.h"
 #include "../领域/概念_特征类.h"
 
@@ -1811,6 +1812,8 @@ std::optional<新语言含义网> 形成正式关系补项回答陈述(const 新
             if (const auto 已有 = 已成文.find(位置); 已有 != 已成文.end()) return 已有->second;
             if (!路径.insert(位置).second) return {};
             std::vector<成文候选> 结果;
+            // 索引只属于本次展开。正文同散列时仍按全文、模式和全部子句证据判等。
+            std::unordered_multimap<std::size_t,std::size_t> 正文索引;
             std::vector<const 正式含义模式视图*> 顺序;
             顺序.reserve(模式组.size());
             for (const auto& 正式 : 模式组) 顺序.push_back(&正式);
@@ -1961,7 +1964,11 @@ std::optional<新语言含义网> 形成正式关系补项回答陈述(const 新
                                     0,值.正文.size(),出现.字节起点,出现.字节长度});
                         }
                     }
-                    if (std::ranges::find(结果,值) == 结果.end()) 结果.push_back(std::move(值));
+                    const auto 键 = std::hash<std::string>{}(值.正文);
+                    const auto [首,尾] = 正文索引.equal_range(键);
+                    if (std::any_of(首,尾,[&](const auto& 项) { return 结果[项.second] == 值; })) continue;
+                    正文索引.emplace(键,结果.size());
+                    结果.push_back(std::move(值));
                 }
             }
             路径.erase(位置);
