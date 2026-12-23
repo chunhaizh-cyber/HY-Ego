@@ -1,6 +1,4 @@
 #pragma once
-#include <set>
-#include <functional>
 
 #include <cstddef>
 #include <source_location>
@@ -1824,18 +1822,6 @@ enum class 新主动目标栏取材状态 : std::uint8_t;
 struct 新主动双栏交付读回;
 class 新_任务类 final : public 新内部治理对象读取接口,
     public 特征任务成员读取接口, public 新需求新增成员读取接口 {
-public:
-private:
-    friend class 方法问题学习服务;
-    friend class 抽象材料加工;
-    // 同步筹办期间借用来源已核的题目实参。离开本次调用即失效，执行以 X 冻结的采用材料为准。
-    struct 材料实参 {
-        稳定编码 T,D,消息;
-        std::set<稳定编码> 实现;
-        std::vector<新方法有序参数引用> 角色;
-        std::function<void(稳定编码)> 展开;
-    };
-    inline static thread_local const 材料实参* 加工_{};
 public:
     void 装配前置语言输入读取接口(const 新前置语言输入读取接口*) noexcept;
     新任务治理承接结果 建立前置语言材料父任务(稳定编码 输入自我存在,稳定编码 服务根D) noexcept;

@@ -414,12 +414,6 @@ private:
         const std::vector<新方法条件结果定义>& 新配对定义组,新方法知识来源种类 来源,
         const 执行结构读取结果* 学习基线 = nullptr) noexcept;
     friend class 新_任务类;
-    friend class 方法问题学习服务;
-    新方法学习发布结果 发布教学精确配对(const 新方法信息&, const std::vector<新教学精确配对>&,
-        const std::vector<基础联合节点快照>&);
-    新方法建立结果 按配对组合方法(const std::vector<新方法组合步骤信息>&,
-        const std::vector<组合结果去向>&,const std::vector<std::pair<稳定编码,稳定编码>>&,
-        const std::vector<基础联合节点快照>&) noexcept;
     // 只在一次全量调度调用栈上持有。正式信息、词条端口沿用应用装配期。
     struct 调度参数端口 {
         const 正式信息参数读取接口* 正式信息;

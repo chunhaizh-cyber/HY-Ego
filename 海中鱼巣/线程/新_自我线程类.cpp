@@ -8465,29 +8465,6 @@ struct 新_自我线程类::实现 final {
     }
 }
 
-新需求建立结果 新_自我线程类::承接明确求解(const 新_外设世界树类& port,
-    const 新外设消息信息& src,新普通需求建立请求 q) const {
-    const 新需求建立结果 deny{新需求操作状态::入口拒绝,{},{}};
-    const auto p=实现_.get();
-    if(!p||!p->初始化结果||!p->初始化结果->自我存在||!p->初始化结果->完成服务需求||
-        !p->需求服务||!p->问题学习服务||src.来源.方向!=新外设消息方向::接收)return deny;
-    const auto self=*p->初始化结果->自我存在;
-    const auto now=port.查找消息(src.来源);
-    const auto actor=port.按场景读取交互场景(src.场景节点);
-    const auto active=port.读取本次网页交互确认(src.来源.公开宿主会话,src.来源.对话框标识);
-    if(!now||now->消息节点!=src.消息节点||now->UTF8正文!=src.UTF8正文||!actor||
-        !actor->交互者节点||actor->交互者节点==self||!active.确认||
-        active.窗口!=src.窗口节点||active.场景!=src.场景节点||
-        (src.接纳会话绑定人&&src.接纳会话绑定人!=actor->交互者节点))return deny;
-    q.父需求节点=*p->初始化结果->完成服务需求;
-    q.来源承接节点=src.消息节点;
-    q.来源类型=新需求来源类型::明确求解;
-    const auto check=p->判定需求合法性(self,q.目标存在节点,q.目标.目标特征类型概念节点,true,q.父需求节点);
-    if(!check.判定)return {check.资源失败 ? 新需求操作状态::资源失败 : 新需求操作状态::前提已变化,{},{}};
-    if(*check.判定!=自我需求合法性判定::合法)return deny;
-    return p->需求服务->建立或取得普通需求内部(q,false,{},{},true);
-}
-
 bool 新_自我线程类::绑定方法问题学习(方法问题学习服务& 服务) noexcept {
     if (!实现_) return false;
     try {

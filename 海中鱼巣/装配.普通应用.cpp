@@ -46,7 +46,6 @@
 #include "业务/语言分界.本能运行服务.h"
 #include "业务/模拟任务需求来源.服务.h"
 #include "业务/方法问题学习.服务.h"
-#include "业务/方法问题学习.教学.h"
 #include "业务/服务要求.结构化.h"
 #include "业务/服务对象需求.发布服务.h"
 #include "业务/动作概念.方法投影服务.h"
@@ -502,7 +501,7 @@ struct 普通应用上下文 final {
     结构化服务要求服务 服务要求;
     新_需求类 需求服务;
     新_学习类 学习治理{[this](const 新学习查找回执& r,std::stop_token stop) {
-        return 问题学习.反推组合(r,世界树,任务服务,需求服务,外设世界树,模拟学习,动作投影,stop);
+        return 问题学习.反推组合(r,世界树,任务服务,需求服务,stop);
     }};
     std::unique_ptr<正式信息参数读取服务> 正式信息读取;
     接收需求认知服务 接收认知;
@@ -547,7 +546,6 @@ struct 普通应用上下文 final {
 
     // 第一权限人是世界树根场景中的实际存在。以下可选身份只用于在一次
     // 装配失败后从已完成步骤继续，不构成第二份事实来源。
-    std::map<std::wstring, std::filesystem::path> 数学教材;
     std::optional<稳定编码> 中文语言节点;
     std::optional<稳定编码> 英文语言节点;
     std::optional<稳定编码> 登录名词条;
@@ -5185,18 +5183,6 @@ std::string 读取初始化标准文本(const wchar_t* 固定文件名) {
     return 原文;
 }
 
-// 教材仅随装配取得原文。正式学习仍须取得实际教学来源，不能把文件冒充为交互消息。
-std::map<std::wstring, std::filesystem::path> 列出数学教材() {
-    std::map<std::wstring, std::filesystem::path> 教材;
-    for (const auto& 项 : std::filesystem::directory_iterator(读取普通应用程序目录() / L"初始化材料")) {
-        const auto 名 = 项.path().filename().wstring();
-        if (!名.starts_with(L"数学教材_") || !名.ends_with(L".txt") ||
-            !std::filesystem::is_regular_file(项.symlink_status())) continue;
-        教材.emplace(名, 项.path());
-    }
-    return 教材;
-}
-
 struct 子模式引用种子 final {
     std::string 子项角色, 子结构标识, 子模式标识, 子模式版本;
 };
@@ -9039,134 +9025,6 @@ std::optional<稳定编码> 读取任务外设窗口(普通应用上下文& 当�
     return 结果;
 }
 
-// 由原接收认知推进点串行调用。这里只保存阅读进度，正文与文件身份归外设。
-struct 原文阅读进度 final {
-    普通应用上下文& app;
-    稳定编码 self,real;
-    std::vector<std::filesystem::path> paths;
-    std::size_t next{};
-    struct 进度 {
-        教学概念定位 定义;
-        分课教学材料 基层;
-        新学习记录标识 等待;
-        稳定编码 原消息,学成方法;
-    };
-    进度 文件;
-    std::map<稳定编码,进度> 会话;
-    std::set<稳定编码> 已处理;
-    bool 暂停=false;
-    std::optional<新外设消息信息> 在读;
-    static void 记录(const std::wstring& text) {
-        (void)记录运行日志(L"原文阅读",L"来源与采用",text);
-    }
-    bool 已学成(进度& x) {
-        if(!x.等待.号)return true;
-        const auto rec=app.学习治理.读取(x.等待);
-        if(!rec.记录)return false;
-        for(const auto& entry:rec.记录->来源组) {
-            if(!entry.任务.值)continue;
-            auto result=app.问题学习.读取教学回执(entry.任务);
-            if(!result||result->原消息!=x.原消息)continue;
-            const auto graph=app.方法服务.读取方法执行结构闭包({result->正式方法});
-            if(result->任务!=entry.任务||result->需求!=entry.需求||!result->工作号||
-                !新_方法类::组合调用结构闭合(graph)||graph.完整保护组.empty())return false;
-            const auto m=app.方法服务.获取方法(result->正式方法);
-            if(!m||!m->方法头节点.值||m->组合步骤组.empty())return false;
-            const auto raw=app.外设世界树.读取分界消息正文(x.原消息);
-            if(!raw.消息)throw std::logic_error("reading source lost");
-            x.学成方法=result->正式方法;
-            x.等待={};
-            std::wostringstream t;
-            t<<L"学成 原文="<<x.原消息.值<<L" L="<<entry.需求.值<<L" TL="<<entry.任务.值
-             <<L" M="<<m->节点.值<<L" head="<<m->方法头节点.值<<L" steps="<<m->组合步骤组.size();
-            记录(t.str());
-            return true;
-        }
-        return false;
-    }
-    std::optional<新外设消息信息> 下一份() {
-        if(暂停)return {};
-        try {
-            if(!已学成(文件))return {};
-            if(next==paths.size())return {};
-            if(!在读)在读=app.外设世界树.调用读取文件(app.方法服务,self,real,paths.at(next),next+1);
-            return 在读;
-        } catch(const std::exception& e){
-            暂停=true;
-            std::wostringstream t;t<<L"文件读取失败 "<<e.what();记录(t.str());
-            return {};
-        }
-    }
-    bool 理解(const 新外设消息信息& m,const 新接收认知来源键& k,稳定编码 pre) {
-        if(已处理.contains(m.消息节点))return true;
-        const bool file=m.来源.方向==新外设消息方向::文件读取;
-        auto& env=app.世界事实;
-        auto& port=app.外设世界树;
-        auto& x=file?文件:会话[m.窗口节点];
-        using A=教学文本作用;
-        try {
-            const 教学概念定位* defs=nullptr;
-            if(x.定义.来源.值)defs=&x.定义;
-            else if(文件.定义.来源.值)defs=&文件.定义;
-            const auto kind=识别教学文本(env,m.UTF8正文,defs);
-            if(!file&&kind==A::其它)return false;
-            const auto range=app.自然语言世界树.建立或取得接收原文范围(env.语言服务,k,pre,*app.中文语言节点);
-            if(!range.信息)throw std::runtime_error("source range");
-            const auto R=range.信息->节点;
-            const auto read=env.语言服务.读取材料范围原文(R,env.特征值服务);
-            if(!read.信息||read.信息->范围.定位.前置来源节点!=pre||read.信息->范围UTF8原文!=m.UTF8正文||
-                read.信息->固定正文材料!=m.正文材料节点)throw std::runtime_error("range changed");
-            std::wostringstream t;
-            t<<L"原文="<<m.消息节点.值<<L" W="<<m.窗口节点.值<<L" range="<<R.值;
-            if(file)t<<L" file="<<m.文件交互者.值<<L" action="<<m.读取动作.值<<L" "<<paths.at(next).filename().wstring();
-            记录(t.str());
-            const 分课教学材料 current{k,R};
-            if(!已学成(x))throw 教学核验状态::材料不足;
-            if(kind==A::计量定义) {
-                const auto ids=形成教学计量概念(env,port,k,R);
-                记录(L"计量定义已独读="+std::to_wstring(ids.size())+L" 其他原文保留，未推导换算方法");
-            } else if(kind==A::定义) {
-                x.定义=形成教学概念(env,port,k,R);
-                x.基层={};x.学成方法={};
-                记录(L"概念来源="+std::to_wstring(x.定义.来源.值)+L" 方法概念="+std::to_wstring(x.定义.方法.值));
-            } else if(kind==A::演示||kind==A::组合演示) {
-                const bool composite=kind==A::组合演示;
-                if(!x.定义.来源.值||(composite&&!x.学成方法.值))throw 教学核验状态::材料不足;
-                const auto r=app.问题学习.提交教学来源(app.世界树,port,x.定义,composite?x.基层:current,
-                    app.学习治理,self,composite?&current:nullptr);
-                if(!r.记录.号)throw std::runtime_error("teaching registration "+std::to_string(unsigned(r.状态)));
-                if(!composite)x.基层=current;
-                x.等待=r.记录;x.原消息=m.消息节点;
-                记录(L"学习记录="+std::to_wstring(r.记录.号));
-            } else if(!file&&kind==A::明确求解) {
-                const auto src=port.查找对话框场景(m.来源.公开宿主会话,m.来源.对话框标识);
-                if(!src.定位||src.定位->窗口节点!=m.窗口节点||src.定位->场景节点!=m.场景节点)
-                    throw 教学核验状态::来源不符;
-                const auto o=app.问题学习.承接服务求解(app.世界树,port,app.自我线程,app.任务服务,current,app.动作投影);
-                if(o.题源!=m.消息节点||!o.执行.值||o.结果.empty()||
-                    app.需求服务.复核当前满足(o.需求).状态!=新需求当前满足状态::已满足)
-                    throw std::logic_error("solution not delivered");
-                const auto sent=port.提交输出({*src.定位,o.结果});
-                std::wostringstream proof;
-                proof<<L"题源="<<o.题源.值<<L" D="<<o.需求.值<<L" T="<<o.任务.值<<L" X="<<o.执行.值<<L" M="<<o.方法.值
-                     <<L" calls="<<o.调用.size()<<L" F="<<o.交付特征.值<<L" W="<<m.窗口节点.值<<L" output="
-                     <<(sent.消息 ? sent.消息->消息节点.值 : 0)<<L" status="<<unsigned(sent.状态);
-                记录(proof.str());
-                if(!sent.消息)throw std::runtime_error("solution output");
-            } else throw 教学核验状态::结构未定;
-            if(file){++next;在读.reset();}
-        } catch(教学核验状态 s) {
-            if(file)暂停=true;
-            记录(L"原文待完善 状态="+std::to_wstring(unsigned(s)));
-        } catch(const std::exception& e) {
-            if(file)暂停=true;
-            std::wostringstream text;text<<L"阅读处理失败 "<<e.what();记录(text.str());
-        }
-        已处理.insert(m.消息节点);
-        return true;
-    }
-};
-
 } // namespace 普通应用装配内部
 
 namespace {
@@ -9300,7 +9158,6 @@ bool 普通应用治理操作结果::成功() const noexcept {
     try {
         if (!上下文) {
             auto 新上下文 = std::make_unique<普通应用上下文>(配置);
-            新上下文->数学教材 = 列出数学教材();
             上下文 = std::move(新上下文);
         } else if (上下文->配置 != 配置) {
             return {};
@@ -9391,7 +9248,7 @@ bool 普通应用治理操作结果::成功() const noexcept {
     }
 }
 
-普通应用治理操作结果 启动普通应用治理线程(bool 阅读材料) noexcept {
+普通应用治理操作结果 启动普通应用治理线程() noexcept {
     using namespace 普通应用装配内部;
     std::lock_guard 启停守卫(治理启停锁);
     auto* const 当前 = 读取治理启停上下文(true);
@@ -9407,12 +9264,6 @@ bool 普通应用治理操作结果::成功() const noexcept {
                     != 新学习治理状态::已更新) {
                 结果.状态 = 普通应用治理操作状态::内部不一致;
                 return 结果;
-            }
-            if(阅读材料 && 当前->中文语言节点 && 原->自我->自我所在场景) {
-                auto progress=std::make_shared<原文阅读进度>(*当前,*原->自我->自我存在,*原->自我->自我所在场景);
-                for(const auto& [name,path]:当前->数学教材)progress->paths.push_back(path);
-                当前->接收认知.装配原文阅读([progress]{return progress->下一份();},
-                    [progress](const auto& m,const auto& k,auto pre){return progress->理解(m,k,pre);});
             }
             if (!当前->自我线程.绑定独立学习交接(当前->学习治理)) {
                 当前->学习治理.停止接单();
@@ -10659,11 +10510,9 @@ bool 验证隔离教学句式学习() {
         && 正式含义语义等价(含义, 成文.独立回读->含义网), "generate and independently recover held-out meaning");
 }
 
-
-bool 验证教学计量概念() try {
+bool 验证隔离帧计量依据() try {
     using namespace 普通应用装配内部;
     using B=基础结构操作状态;
-    using K=新语言知识状态;
     auto check=[](bool ok,const char* why){if(!ok)throw std::runtime_error(why);};
     const auto boot=构造普通应用上下文();
     struct 清理 final { ~清理(){回收普通应用上下文();} } guard;
@@ -10678,116 +10527,6 @@ bool 验证教学计量概念() try {
         return false;
     }
     auto& e=app->世界事实;
-    auto& ext=app->外设世界树;
-    auto& lang=e.语言服务;
-    const auto L=*app->中文语言节点;
-    const auto self=boot.自我->自我存在.value(),real=boot.自我->自我所在场景.value();
-    原文阅读进度 progress{*app,self,real};
-    progress.paths.push_back(app->数学教材.at(L"数学教材_004_十进制数位与大小.txt"));
-    const auto m=progress.下一份().value();
-    check(m.文件交互者.值 && m.读取动作.值 && m.来源.方向==新外设消息方向::文件读取,"file origin");
-    auto source=[&](const 新外设消息信息& raw){
-        std::uint64_t n=0;
-        for(unsigned char b:raw.UTF8正文)if((b&0xc0)!=0x80)++n;
-        const 新接收认知来源键 key{raw.消息节点,0,n,{}};
-        const auto pre=lang.建立或取得前置来源({key},ext);
-        check(pre.信息&&pre.信息->固定UTF8原文==raw.UTF8正文,"source");
-        const auto r=app->自然语言世界树.建立或取得接收原文范围(lang,key,pre.信息->节点,L);
-        check(r.信息.has_value(),"source range");
-        return std::make_tuple(key,pre.信息->节点,r.信息->节点);
-    };
-    const auto [key,pre,range]=source(m);
-    auto word=[&](const std::string& name){
-        return e.词服务.按规范化词面查询保护(L,严格UTF8字节精确规范化合同节点,name);
-    };
-    auto resolve=[&](const std::string& name,std::string_view target){
-        std::vector<基础联合节点快照> proof;
-        auto w=word(name);
-        if(w.状态==新词条保护状态::未找到)return 新语言计量单位名称结果{K::未找到};
-        check(w.信息.has_value(),"word");
-        auto a=lang.读取量词候选保护(L,w.信息->节点,proof,target);
-        check((a.状态==K::已完成||a.状态==K::未找到)&&!proof.empty(),"name proof");
-        return a;
-    };
-    check(!resolve("百","数量").匹配节点,"unexpected pre-taught unit");
-    check(progress.理解(m,key,pre)&&!progress.暂停&&progress.next==1,"lesson");
-    const auto read=lang.读取材料范围原文(range,e.特征值服务);
-    check(read.信息&&read.信息->范围UTF8原文==m.UTF8正文&&read.信息->固定正文材料==m.正文材料节点,"original material");
-    std::printf("FILE source=%llu window=%llu action=%llu msg=%llu range=%llu\n",
-        m.文件交互者.值,m.窗口节点.值,m.读取动作.值,m.消息节点.值,range.值);
-    std::set<稳定编码> unique;
-    auto instantiate=[&](稳定编码 unit){
-        特征概念定义 f;
-        f.材料类型=特征概念材料物理类型::I64标量;
-        f.比较规则=特征概念比较规则::I64数值;
-        f.聚合规则=特征概念聚合规则::I64连续值归组;
-        f.值域=std::vector<特征概念I64闭区间>{{0,99}};
-        f.单位=unit;
-        const auto fc=e.特征概念服务.建立或取得特征概念(f,e.特征值服务);
-        check(有效(fc),"count definition");
-        const auto a=e.特征服务.建立特征(fc),b=e.特征服务.建立特征(fc);
-        check(有效(a)&&有效(b)&&a!=b&&e.特征服务.获取特征(a).value().实例单位==unit
-            &&e.特征服务.获取特征(b).value().实例单位==unit,"feature unit");
-        const auto full=e.特征服务.读取特征完整保护(a);
-        check(full.信息&&full.信息->特征.实例单位==unit&&std::ranges::any_of(full.信息->完整保护组,
-            [&](const auto& x){return x.结构.节点.编码==unit;}),"protected unit read");
-        std::printf(" definition=%llu F=%llu,%llu\n",fc.值,a.值,b.值);
-        return a;
-    };
-    for(const auto* name:{"个","十","百","千","万","十万","百万","千万","亿"}){
-        const auto id=resolve(name,"数量").匹配节点.value();
-        const auto w=word(name).信息.value();
-        check(unique.insert(id).second&&lang.选取计量名称(L,id,"数量").匹配节点==w.节点,"round trip");
-        std::vector<基础联合节点快照> proof;
-        check(e.特征服务.读取关系正式单位保护(id,proof)==B::已完成&&!proof.empty(),"unit");
-        const auto value=lang.读取显式带单位I64(L,std::string("3")+name,e.词服务);
-        check(value.信息 && value.信息->值==3 && value.信息->单位==id,"typed quantity");
-        std::printf("UNIT %s EC=%llu W=%llu proof=%zu",name,id.值,w.节点.值,proof.size());
-        instantiate(id);
-        std::fflush(stdout);
-    }
-    auto stale=key;
-    ++stale.原文起点;
-    bool rejected=false;
-    try{(void)形成教学计量概念(e,ext,stale,range);}
-    catch(教学核验状态 s){rejected=s==教学核验状态::来源不符||s==教学核验状态::来源读取失败;}
-    check(rejected,"stale source");
-    std::vector<基础联合节点快照> proof;
-    check(e.特征服务.读取关系正式单位保护(word("百").信息->节点,proof)!=B::已完成,"word as unit");
-    check(lang.读取量词候选保护(L,{},proof).状态!=K::已完成,"invalid read");
-    const auto unnamed=e.特征概念服务.建立或取得计量概念(e.特征值服务,"隔离材料","隔离样本的无名称计量口径");
-    check(有效(unnamed)&&lang.选取计量名称(L,unnamed).状态==K::未找到,"default classifier");
-    const auto a=resolve("个","数量").匹配节点.value(),b=resolve("十","数量").匹配节点.value();
-    check(!resolve("十","长度").匹配节点 && a!=b,"applicability");
-    const auto sid="unit-isolation",win="lesson";
-    const auto window=ext.建立或取得对话框场景(sid,win);
-    check(window.定位&&ext.明确确认本次网页交互(sid,win).状态==新外设事实状态::已完成,"window");
-    const std::string text="「杯」是「水」的计量单位，计量口径为「按一杯的容量计」。"
-        "「杯量」是「水」的计量单位，计量口径为「按一杯的容量计」。"
-        "「杯」是「奖品」的计量单位，计量口径为「按一件奖杯计」。";
-    const auto clock=UTC时钟适配器{}.读取当前UTC时间证据_v1({});
-    check(clock.成功()&&ext.更新接收(*window.定位,1,text,
-        {新状态时间语义::实例绝对UTC,clock.证据->UTC纳秒})==新外设事实状态::已完成,"definition message");
-    const auto other=ext.查找消息({sid,win,新外设消息方向::接收,1}).value();
-    const auto [k2,p2,r2]=source(other);
-    check(progress.理解(other,k2,p2),"context lesson");
-    const auto cup=resolve("杯","水").匹配节点.value();
-    const auto ambiguous=resolve("杯","");
-    check(ambiguous.候选.size()==2&&!ambiguous.匹配节点&&resolve("杯量","水").匹配节点==cup
-        &&resolve("杯","奖品").匹配节点!=cup&&!resolve("杯","长度").匹配节点,"alias/polysemy");
-    const auto ec=e.存在概念服务.读取普通存在概念定义保护(cup);
-    check(ec.信息&&!ec.信息->对应存在节点&&ec.信息->节点==cup,"container identity");
-    std::printf("SCOPE msg=%llu range=%llu ambiguous=%zu cup=%llu",other.消息节点.值,r2.值,ambiguous.候选.size(),cup.值);
-    instantiate(cup);
-    const auto numerical=ext.调用读取文件(app->方法服务,self,real,app->数学教材.at(L"数学教材_001_数字数量与加法概念.txt"),2);
-    const auto [k3,p3,r3]=source(numerical);
-    const auto named=lang.选取计量名称(L,cup,"水");
-    check(named.状态==K::已完成&&named.匹配节点.has_value(),"select classifier");
-    const auto phrase=std::string("三")+e.词服务.获取词条(*named.匹配节点).信息.value().规范化词面+"水";
-    check(phrase=="三杯水","phrase generation");
-    const auto q=读取教学数量短语(e,ext,k3,r3,phrase,"水");
-    check(q&&q->值==3&&q->单位==cup&&q->词条==word("杯").信息->节点,"classifier phrase");
-    std::printf("三杯水 number=%lld unit=%llu word=%llu object=水 source=%llu\n",q->值,q->单位.值,q->词条.值,p3.值);
     D455图像平面材料 z{D455流类型::深度,0,D455像素格式::Z16,1,1,2,2,2,73,123456,
         D455时间戳域::硬件时钟,{std::byte{17},std::byte{0}},{1,1,0,0,1,1},0.00025F};
     // 只有隔离协议样本，不构造真实设备观察或现实坐标。
@@ -10839,348 +10578,6 @@ bool 验证教学计量概念() try {
     std::printf("ISOLATED Z16 frame=%llu raw=17 scale=%.8f mm=%llu unknown=refused\n",z.源帧编号,z.深度比例,mm.值);
     return true;
 } catch(const std::exception& ex){std::fprintf(stderr,"unit verification: %s\n",ex.what());return false;}
-  catch(教学核验状态 s){std::fprintf(stderr,"unit teaching: %u\n",unsigned(s));return false;}
-
-bool 验证教学归纳(bool 正式调用) {
-    using namespace 普通应用装配内部;
-    using S=教学核验状态;
-    const auto 装配=构造普通应用上下文();
-    struct 清理 final { ~清理(){回收普通应用上下文();} } guard;
-    auto* const app=读取治理启停上下文(true);
-    if (!装配.成功() || !app || !app->中文语言节点) return false;
-    auto& ext=app->外设世界树;
-    auto& lang=app->世界事实.语言服务;
-    const std::string sid="active-teaching-memory",win="local";
-    const auto window=ext.建立或取得对话框场景(sid,win);
-    if (!window.定位 || ext.明确确认本次网页交互(sid,win).状态!=新外设事实状态::已完成) return false;
-    std::uint64_t seq=0;
-    稳定编码 当前范围{};
-    auto receive=[&](const std::string& text) {
-        const auto clock=UTC时钟适配器{}.读取当前UTC时间证据_v1({});
-        std::uint64_t length=0;
-        for (unsigned char ch:text) if ((ch&0xc0)!=0x80) ++length;
-        ++seq;
-        if (!clock.成功() || ext.更新接收(*window.定位,seq,text,
-            {新状态时间语义::实例绝对UTC,clock.证据->UTC纳秒})!=新外设事实状态::已完成)
-            throw std::runtime_error("input");
-        const auto msg=ext.查找消息({sid,win,新外设消息方向::接收,seq});
-        if (!msg) throw std::runtime_error("message");
-        const 新接收认知来源键 key{msg->消息节点,0,length,{}};
-        auto pre=lang.建立或取得前置来源({key},ext);
-        if (!pre.信息 || pre.信息->固定UTF8原文!=text) throw std::runtime_error("fixed source");
-        const auto range=app->自然语言世界树.建立或取得接收原文范围(lang,key,pre.信息->节点,*app->中文语言节点);
-        if (!range.信息) throw std::runtime_error("teaching source range");
-        const auto verify=lang.读取材料范围原文(range.信息->节点,app->世界事实.特征值服务);
-        if (!verify.信息 || verify.信息->范围.定位.前置来源节点!=pre.信息->节点 ||
-            verify.信息->范围UTF8原文!=text || verify.信息->固定正文材料!=pre.信息->固定文本材料)
-            throw std::runtime_error("teaching range readback");
-        当前范围=range.信息->节点;
-        std::printf("RANGE %llu fixed=%llu scalars=%llu\n",(unsigned long long)range.信息->节点.值,
-            (unsigned long long)pre.信息->固定文本材料.值,(unsigned long long)length);
-        std::printf("SOURCE %llu %llu %s\n",(unsigned long long)seq,
-            (unsigned long long)msg->消息节点.值,text.c_str());
-        return key;
-    };
-    auto check=[](bool passed,const char* name,S status) {
-        std::printf("TEACH %s %s status=%u\n",passed?"PASS":"FAIL",name,unsigned(status));
-        std::fflush(stdout);
-        return passed;
-    };
-    if(!app->数学教材.contains(L"数学教材_002_计数.txt") ||
-       !app->数学教材.contains(L"数学教材_003_合并与加法.txt")) return false;
-    if (正式调用) try {
-        auto& env=app->世界事实;
-        auto 读件=[&](const wchar_t* name) {
-            const auto m=ext.调用读取文件(app->方法服务,装配.自我->自我存在.value(),装配.自我->自我所在场景.value(),
-                app->数学教材.at(name),++seq);
-            std::uint64_t n=0;
-            for(unsigned char ch:m.UTF8正文)if((ch&0xc0)!=0x80)++n;
-            新接收认知来源键 key{m.消息节点,0,n,{}};
-            const auto pre=lang.建立或取得前置来源({key},ext);
-            当前范围=app->自然语言世界树.建立或取得接收原文范围(lang,key,pre.信息.value().节点,
-                *app->中文语言节点).信息.value().节点;
-            return key;
-        };
-        auto concepts=[&](const 新接收认知来源键& k) {
-            auto c=形成教学概念(env,ext,k,当前范围);
-            for (auto id:{c.符号,c.量,c.操作,c.输入.at(0),c.输入.at(1),c.输出,c.方法}) {
-                auto ec=env.存在概念服务.获取存在概念(id).value();
-                auto relation=env.名称关系服务.获取名称关系(ec.名称关系.at(0)).信息.value();
-                auto w=env.词服务.获取词条(relation.词条节点).信息.value();
-                if (relation.概念节点!=id || ec.特征组.empty()) throw std::logic_error("concept");
-                std::printf("CONCEPT %s id=%llu word=%llu link=%llu constraints=%zu source=%llu\n",
-                    w.规范化词面.c_str(),id.值,w.节点.值,ec.名称关系.at(0).值,ec.特征组.size(),c.来源.值);
-            }
-            std::fflush(stdout);
-            return c;
-        };
-        const auto c=concepts(读件(L"数学教材_001_数字数量与加法概念.txt"));
-        const auto base=读件(L"数学教材_002_计数.txt");
-        const 分课教学材料 a{base,当前范围};
-        if(!装配.自我||!装配.自我->自我存在||!启动普通应用治理线程().成功())return false;
-        auto teach=[&](const 分课教学材料* other) {
-            const auto r=app->问题学习.提交教学来源(app->世界树,ext,c,a,app->学习治理,*装配.自我->自我存在,other);
-            std::printf("queue status=%u record=%llu source=%llu\n",unsigned(r.状态),r.记录.号,r.来源序号);
-            std::fflush(stdout);
-            if(!r.记录.号)throw std::runtime_error("lesson not admitted");
-            const 新学习读据服务 readers{env.存在服务,env.词服务,env.名称关系服务,env.特征服务,
-                env.特征概念服务,env.二次特征概念服务,app->任务服务,&app->方法服务};
-            auto until=std::chrono::steady_clock::now()+std::chrono::seconds(60);
-            unsigned last=~0u;
-            while(std::chrono::steady_clock::now()<until) {
-                std::this_thread::sleep_for(std::chrono::milliseconds(80));
-                const auto rec=app->学习治理.读取(r.记录);
-                if(!rec.记录||rec.记录->来源组.size()!=1)continue;
-                const auto& entry=rec.记录->来源组.front();
-                if(unsigned(entry.进度)!=last) {
-                    last=unsigned(entry.进度);
-                    std::printf("lesson stage=%u L=%llu TL=%llu\n",last,entry.需求.值,entry.任务.值);
-                    std::fflush(stdout);
-                }
-                if(!entry.任务.值)continue;
-                auto result=app->问题学习.读取教学回执(entry.任务);
-                if(!result)continue;
-                const auto l=app->学习治理.按记录读取直属学习需求(readers,r.记录);
-                if(l.状态==新学习治理状态::前提已变化)continue;
-                const auto link=app->任务服务.读取学习任务(entry.需求);
-                if(link.状态==新任务操作状态::预期已变化)continue;
-                if(!l.信息||l.信息->教学概念!=(other ? c.方法 : c.量)||l.信息->缺失头.值||l.信息->子项||
-                   l.信息->需求!=entry.需求||result->需求!=entry.需求||link.任务节点!=entry.任务||
-                   link.状态!=新任务操作状态::已找到||result->任务!=entry.任务||!result->工作号||
-                   result->原消息!=(other ? other->来源 : a.来源).接收消息节点)throw std::runtime_error("lesson identity");
-                if(!result->正式方法.值)throw std::runtime_error("no method");
-                const auto graph=app->方法服务.读取方法执行结构闭包({result->正式方法});
-                if(!新_方法类::组合调用结构闭合(graph)||graph.完整保护组.empty())throw std::runtime_error("method closure");
-                const auto m=app->方法服务.获取方法(result->正式方法).value();
-                if(!m.方法头节点.值||!m.方法虚拟存在节点.值||m.实现方式!=新方法实现方式::组合||
-                    m.本能函数登记名||m.组合步骤组.empty()||m.条件结果组.empty()||
-                    m.组合入口步骤节点!=m.组合步骤组.front().步骤节点)throw std::runtime_error("method metadata");
-                const auto reverse=env.动态概念服务.按方法读取关联概念(m.节点,app->方法服务);
-                if(reverse.状态!=动态实现状态::全部暂不可用||reverse.关联组.size()!=m.条件结果组.size())
-                    throw std::runtime_error("reverse action projection");
-                const auto op=reverse.关联组.front().概念;
-                const auto forward=env.动态概念服务.按概念读取实现(op,app->方法服务);
-                if(forward.状态!=动态实现状态::全部暂不可用||forward.关联组.size()!=m.条件结果组.size())
-                    throw std::runtime_error("forward action projection");
-                for(const auto& p:m.条件结果组)for(const auto* read:{&reverse,&forward}) {
-                    if(std::ranges::count_if(read->关联组,[&](const auto& v) {
-                        return v.方法==m.节点&&v.概念==op&&v.分支==p&&!v.实现已装配;
-                    })!=1)throw std::runtime_error("action pair proof");
-                }
-                std::printf("action=%llu M=%llu forward=%zu reverse=%zu task-ready=no\n",op.值,m.节点.值,
-                    forward.关联组.size(),reverse.关联组.size());
-                std::printf("READ M=%llu head=%llu Vm=%llu pairs=%zu steps=%zu transitions=%zu\n",m.节点.值,
-                    m.方法头节点.值,m.方法虚拟存在节点.值,m.条件结果组.size(),m.组合步骤组.size(),m.结果转移组.size());
-                for(const auto& step:m.组合步骤组)
-                    std::printf("step=%llu calls=%llu pair=%llu roles=%zu\n",step.步骤节点.值,step.调用方法节点.值,
-                        step.来源配对节点.值,step.外参位置.size());
-                std::fflush(stdout);
-                std::printf("verified L=%llu TL=%llu source=%llu work=%llu M=%llu\n",entry.需求.值,entry.任务.值,
-                    result->原消息.值,result->工作号,result->正式方法.值);
-                return result;
-            }
-            throw std::runtime_error("teaching task timeout");
-        };
-        const auto firstReceipt=teach(nullptr);
-        const auto& lower=firstReceipt->归纳;
-        const auto combine=读件(L"数学教材_003_合并与加法.txt");
-        const 分课教学材料 b{combine,当前范围};
-        const auto secondReceipt=teach(&b);
-        const auto& learned=secondReceipt->归纳;
-        if(learned.来源.投影轨迹!=lower.来源.投影轨迹||learned.来源.组合轨迹.empty()
-            ||learned.基层步骤!=lower.基层步骤||learned.基层去向!=lower.基层去向
-            ||!learned.来源.教学.组合||learned.来源.教学.组合->范围!=b.范围
-            ||learned.来源.教学.加工场景==lower.来源.教学.加工场景)return false;
-        const auto top=app->方法服务.获取方法(secondReceipt->正式方法).value();
-        if(top.组合步骤组.back().调用方法节点!=firstReceipt->正式方法||
-            top.节点==firstReceipt->正式方法||top.结果转移组.empty())return false;
-        // 题目尚未输入。只用正式 M 和原文查验配对，不引用教学回执的示范表。
-        const auto source=lang.读取材料范围原文(b.范围,env.特征值服务).信息.value();
-        const auto& text=source.范围UTF8原文;
-        const auto vm=app->方法服务.读取方法虚拟存在引用({top.节点,top.方法虚拟存在节点,top.启用特征节点}).value();
-        if(!vm.条件结果配对数||!vm.已知结果配对数||
-            vm.条件结果配对数->当前值!=static_cast<std::int64_t>(top.条件结果组.size()+top.教学细分组.size())
-            ||vm.已知结果配对数->当前值!=vm.条件结果配对数->当前值)throw std::logic_error("pair counts");
-        std::set<std::string> expected{"1＋1＝2","1＋2＝3","2＋1＝3","2＋2＝4"};
-        std::set<稳定编码> identities;
-        for(const auto& item:top.教学细分组) {
-            const auto& d=item.定义;
-            const auto parent=std::ranges::find(top.条件结果组,d.父配对,&新方法条件结果信息::配对节点);
-            if(parent==top.条件结果组.end()||d.操作!=c.操作||d.量类型!=c.量||d.定义范围!=c.范围
-                ||d.原消息!=combine.接收消息节点||d.示范范围!=b.范围||d.输入.size()!=2
-                ||d.输入[0].角色!=c.输入.at(0)||d.输入[1].角色!=c.输入.at(1)||d.输出.角色!=c.输出||d.输出.实参位置!=0
-                ||d.输入[0].实参位置!=3||d.输入[1].实参位置!=4)throw std::logic_error("teaching roles");
-            for(auto id:{item.配对节点,item.条件节点,item.结果节点})
-                if(!id.值||!identities.insert(id).second)throw std::logic_error("pair identity");
-            for(const auto* term:{&d.输入[0],&d.输入[1],&d.输出})
-                if(text.substr(term->起字节,term->取值.size())!=term->取值)throw std::logic_error("example source");
-            const auto example=d.输入[0].取值+"＋"+d.输入[1].取值+"＝"+d.输出.取值;
-            if(expected.erase(example)!=1||text.substr(d.输入[0].起字节,example.size())!=example)
-                throw std::logic_error("example lost");
-            auto duplicate=d;
-            ++duplicate.输出.起字节;
-            if(!duplicate.同条件(d)||!duplicate.同结果(d))throw std::logic_error("occurrence mistaken for value");
-            duplicate.输出.取值=d.输入[0].取值;
-            if(!duplicate.同条件(d)||duplicate.同结果(d))throw std::logic_error("conflicting result");
-            std::printf("LEARNED M=%llu Vm=%llu parent=%llu P=%llu C=%llu R=%llu roles=%llu,%llu->%llu source=%llu at=%lld %s\n",
-                top.节点.值,top.方法虚拟存在节点.值,d.父配对.值,item.配对节点.值,item.条件节点.值,item.结果节点.值,
-                d.输入[0].角色.值,d.输入[1].角色.值,d.输出.角色.值,d.原消息.值,d.输入[0].起字节,example.c_str());
-        }
-        const auto records=app->方法服务.读取方法学习记录身份组(top.节点).value();
-        std::set<新方法状态特征种类> verified;
-        for(auto rec:records) {
-            const auto row=app->方法服务.读取方法学习记录(rec).value();
-            if(row.学习种类!=新方法学习种类::教学发布)continue;
-            if(!verified.insert(row.特征种类).second||
-                row.后值-row.前值!=static_cast<std::int64_t>(top.教学细分组.size())||
-                row.来源材料引用组.size()!=top.教学细分组.size())throw std::logic_error("teaching delta");
-            for(const auto& p:top.教学细分组)
-                if(std::ranges::count(row.来源材料引用组,p.配对节点)!=1)throw std::logic_error("teaching source");
-            std::printf("TEACHING record=%llu metric=%lld before=%lld after=%lld\n",rec.值,
-                static_cast<std::int64_t>(row.特征种类),row.前值,row.后值);
-        }
-        if(verified.size()!=2)throw std::logic_error("teaching records missing");
-        if(!expected.empty()||app->方法服务.获取方法(top.节点).value().教学细分组!=top.教学细分组)
-            throw std::logic_error("independent teaching read");
-        std::fflush(stdout);
-        std::printf("PASS published nested ordinary methods first=%llu second=%llu reused=%zu guided=%zu\n",
-            lower.来源.教学.加工场景.值,learned.来源.教学.加工场景.值,lower.来源.投影轨迹.size(),
-            learned.来源.组合轨迹.size());
-        std::fflush(stdout);
-        std::set<稳定编码> requests,executions;
-        const auto solve=[&](const std::string& topic,const std::string& answer,const 新教学配对信息* known) {
-            const auto question=receive(topic);
-            const auto o=app->问题学习.承接服务求解(app->世界树,ext,app->自我线程,app->任务服务,
-                {question,当前范围},app->动作投影);
-            for(std::size_t i=0;i<o.路径.size();++i)
-                std::printf("graph returned M=%llu pair=%llu\n",o.路径.at(i).值,o.配对.at(i).值);
-            std::printf("EXECUTION topic=%llu scene=%llu M=%llu result=%s source=%llu bytes=[%zu,%zu) calls=%zu\n",
-                o.题源.值,o.场景.值,o.方法.值,o.结果.c_str(),o.结果来源.值,o.结果起,o.结果止,o.调用.size());
-            const auto proof=lang.读取材料范围原文(o.结果来源,env.特征值服务);
-            const auto released=env.动态概念服务.按概念读取实现(secondReceipt->操作,app->方法服务);
-            if(released.状态!=动态实现状态::全部暂不可用||released.关联组.size()!=top.条件结果组.size())
-                throw std::logic_error("execution scope leaked");
-            std::printf("RELEASE operation=%llu ready=0 links=%zu\n",secondReceipt->操作.值,released.关联组.size());
-            const auto D=app->需求服务.获取需求(o.需求).value();
-            const auto T=app->任务服务.获取任务(o.任务).value();
-            const auto X=app->任务服务.获取执行实例(o.执行).value();
-            const auto A=env.动态服务.获取动态(X.普通动作节点.value()).value();
-            const auto E=env.存在服务.获取存在(D.目标存在节点).value();
-            const auto F=env.特征服务.获取特征(o.交付特征).value();
-            const auto V=env.特征值服务.获取特征值(std::get<稳定编码>(F.当前值.value())).value();
-            const auto solved=app->需求服务.复核当前满足(o.需求);
-            if(D.需求主体存在节点!=装配.自我->自我存在||D.来源类型!=新需求来源类型::明确求解||D.来源承接节点!=o.题源||D.父需求节点!=装配.自我->完成服务需求||
-                T.需求节点!=D.节点||T.最近执行实例节点!=X.节点||X.任务节点!=T.节点||X.执行服务需求!=D.节点||
-                X.方法节点!=top.节点||!X.结束时间||!X.影响评估节点||A.动作来源节点!=X.节点||
-                A.动作目标存在节点!=E.节点||A.动作定义节点!=X.方法节点||A.主题存在节点!=装配.自我->自我存在||
-                std::ranges::find(E.特征节点组,F.节点)==E.特征节点组.end()||std::get<std::string>(V.材料)!=o.结果||
-                solved.状态!=新需求当前满足状态::已满足)throw std::logic_error("independent delivery");
-            std::printf("READ D=%llu T=%llu X=%llu M=%llu A=%llu assessment=%llu resultF=%llu V=%llu answer=%s satisfied=yes\n",
-                D.节点.值,T.节点.值,X.节点.值,X.方法节点.值,A.节点.值,X.影响评估节点->值,F.节点.值,V.节点.值,o.结果.c_str());
-            if(!proof.信息||o.题源!=question.接收消息节点||!o.执行.值||!o.交付特征.值||o.结果!=answer||
-                proof.信息->范围UTF8原文.substr(o.结果起,o.结果止-o.结果起)!=o.结果||
-                o.路径.empty()||o.路径.back()!=top.节点||!requests.insert(D.节点).second||!executions.insert(X.节点).second||
-                std::set<稳定编码>(o.调用.begin(),o.调用.end()).size()!=o.调用.size())throw std::logic_error("answer source");
-            if(known) {
-                const auto& d=known->定义;
-                if(o.结果来源!=b.范围||o.结果起!=static_cast<std::size_t>(d.输出.起字节)||o.结果!=d.输出.取值||
-                    o.路径.size()!=1||o.配对.at(0)!=d.父配对||!o.调用.empty())throw std::logic_error("exact projection");
-                std::printf("EXACT P=%llu source=%llu X=%llu nested=0\n",known->配对节点.值,b.范围.值,X.节点.值);
-            } else if(o.结果来源!=a.范围||o.调用.empty()||std::ranges::count(o.路径,firstReceipt->正式方法)!=1)
-                throw std::logic_error("unseen input must expand");
-            std::fflush(stdout);
-        };
-        const auto taught=std::ranges::find_if(top.教学细分组,[](const auto& p){
-            return p.定义.输入.at(0).取值=="1"&&p.定义.输入.at(1).取值=="2";
-        });
-        if(taught==top.教学细分组.end())return false;
-        solve("1＋2＝？","3",&*taught);
-        solve("2＋4＝？","6",nullptr);
-        if(app->方法服务.获取方法(top.节点).value().教学细分组!=top.教学细分组)return false;
-        return true;
-    } catch(const std::exception& e) {std::printf("ERROR %s\n",e.what());return false;}
-    catch(S e) {std::printf("ERROR teaching status=%u\n",unsigned(e));return false;}
-    // 原归纳边界用例另给含 10 的标号序列，示范仍取自同一批教材。
-    auto 课文=[&](const wchar_t* 名) {
-        auto text=读取初始化标准文本(名);
-        std::erase(text,'\r');
-        std::erase(text,'\n');
-        return text;
-    };
-    const auto countText=课文(L"数学教材_002_计数.txt");
-    const auto combineText=课文(L"数学教材_003_合并与加法.txt");
-    const auto end=countText.find("。");
-    if(end==std::string::npos)return false;
-    const std::string order="依次使用「1、2、3、4、5、6、7、8、9、10」。";
-    const auto counting=countText.substr(end+std::string_view("。").size());
-    const auto demos=counting+combineText;
-    const auto lesson=receive(order+demos);
-    const auto c=归纳教学(lang,ext,lesson);
-    const auto* d=c.读取证据();
-    if (!check(d && d->联合示范.size()==4 && d->基层示范.size()==3 &&
-        d->相邻支持例==std::vector<std::size_t>{0,1} && d->相邻反例==std::vector<std::size_t>{2,3} &&
-        d->联合示范[0].输入[0].起字节!=d->联合示范[0].输入[1].起字节 &&
-        d->输入角色对应组==std::vector<std::size_t>{0,1},"aligned roles + local counterexamples",c.状态)) return false;
-    auto ask=[&](const 教学候选& model,const std::string& q) {
-        return 核验推演(lang,ext,model,receive(q));
-    };
-    auto observe=[&](const 教学推演回执& r,const char* expected,const char* name) {
-        std::printf("TRACE ");
-        for (const auto& p:r.对应) std::printf("%s@%zu/%zu->%s ",p.输入.内容.c_str(),p.角色,p.组内出现,p.所配记号.内容.c_str());
-        std::printf("result=%s\n",r.结果.内容.c_str());
-        return check(r.状态==S::已推演 && r.结果.内容==expected,name,r.状态);
-    };
-    const auto retry=归纳教学(lang,ext,lesson);
-    const auto* again=retry.读取证据();
-    if (!check(again && again->固定材料==d->固定材料 && again->联合示范.size()==d->联合示范.size() &&
-            again->相邻支持例==d->相邻支持例,"same source stable",retry.状态)) return false;
-    const auto incomplete=归纳教学(lang,ext,receive(order+"「试」把"));
-    if (!check(!incomplete.内容 && incomplete.状态==S::结构未定,"incomplete instruction",incomplete.状态)) return false;
-    const auto undecided=归纳教学(lang,ext,receive(order+counting+
-        "「并」把「甲」和「乙」合成「甲、乙」，再用「数数」得到「2」，写作「1＋1＝2」。"
-        "「并」把「丙、丁」和「甲、乙」合成「丙、丁、甲、乙」，再用「数数」得到「4」，写作「2＋2＝4」。"));
-    if (!check(!undecided.内容 && undecided.状态==S::结构未定,"equal roles alone ambiguous",undecided.状态)) return false;
-    const auto baseOnly=归纳教学(lang,ext,receive(order+counting));
-    const auto counted=ask(baseOnly,"「数数」用于「花、草、树、石」？");
-    if (!observe(counted,"4","standalone learned projection") ||
-        !observe(ask(baseOnly,"「数数」用于「」？"),"0","taught empty") ||
-        !observe(ask(c,"0＋10？"),"10","empty and final label")) return false;
-    const auto missing=ask(baseOnly,"1＋1？");
-    if (!check(missing.状态==S::未取得操作,"no composition before teaching",missing.状态)) return false;
-    const auto piles=ask(c,"「加」用于「红球、绿球」和「蓝球、黄球、紫球」？");
-    if (!observe(piles,"5","held-out groups") || piles.对应.size()!=5 ||
-        piles.对应[2].输入.内容!="蓝球" || piles.对应.back().输入.内容!="紫球") return false;
-    const auto swapped=ask(c,"「加」用于「绿球、红球」和「紫球、黄球、蓝球」？");
-    if (!observe(swapped,"5","permuted members") || swapped.对应.front().输入.内容!="绿球") return false;
-    const auto a=ask(c,"2＋3？"), b=ask(c,"3＋3？"), edge=ask(c,"4＋6？");
-    if (!observe(a,"5","held-out expression") || !observe(b,"6","same symbol distinct roles") ||
-        b.对应.size()!=6 || b.对应[0].输入.起字节==b.对应[3].输入.起字节 ||
-        !observe(edge,"10","last taught label") || a.结果.内容!="5") return false;
-    auto reject=[&](const 教学推演回执& r,S expected,const char* name) {
-        return check(r.状态==expected && r.结果.内容.empty() && r.对应.empty(),name,r.状态);
-    };
-    if (!reject(ask(c,"「加」用于「甲、乙」和「乙」？"),S::同一成员重复,"overlap") ||
-        !reject(ask(c,"8＋3？"),S::超出所教范围,"exhausted") ||
-        !reject(ask(c,"2×3？"),S::结构未定,"untaught connective") ||
-        !reject(核验推演(lang,ext,c,lesson),S::来源不符,"same source") ||
-        !reject(核验推演(lang,ext,c,{}),S::来源读取失败,"absent source")) return false;
-    const auto conflict=归纳教学(lang,ext,receive(order+demos+
-        "「加」把「甲」和「丙」合成「甲、丙」，再用「数数」得到「3」，写作「1＋1＝3」。"));
-    const auto gap=归纳教学(lang,ext,receive("依次使用「1、2、…、10」。"+demos));
-    if (!check(!conflict.内容 && conflict.状态==S::证据冲突,"contradiction",conflict.状态) ||
-        !check(!gap.内容 && gap.状态==S::次序未定,"ellipsis",gap.状态)) return false;
-    const auto alt=归纳教学(lang,ext,receive(
-        "依次使用「天、地、玄、黄、宇、宙」。"
-        "「排签」把「松」逐一配成「天」，得到「天」。"
-        "「排签」把「梅、兰」逐一配成「天、地」，得到「地」。"
-        "「编组」把「甲」和「乙」合成「甲、乙」，再用「排签」得到「地」，写作「天同天成地」。"
-        "「编组」把「甲、丁」和「乙」合成「甲、丁、乙」，再用「排签」得到「玄」，写作「天同地成玄」。"
-        "「编组」把「甲」和「乙、丙」合成「甲、乙、丙」，再用「排签」得到「玄」，写作「地同天成玄」。"));
-    if (!check(alt.内容 && alt.读取证据()->输入角色对应组==std::vector<std::size_t>{1,0},
-        "renamed labels reversed role mapping",alt.状态)) return false;
-    const auto other=ask(alt,"地同玄？");
-    return observe(other,"宇","held-out renamed") && other.对应.front().角色==1;
-}
 
 bool 验证分界前提学习(bool 实际调用,bool 后步,bool 核执行,bool 组合,bool 唤醒,bool 运行组合) {
     using namespace 普通应用装配内部;

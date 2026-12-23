@@ -481,38 +481,6 @@ struct 新方法结果转移信息 final {
         const 新方法结果转移信息&) = default;
 };
 
-// 出现位置相对教学原消息 UTF-8 正文。实参位置从 1 起，语义角色顺序取自所教定义。
-struct 新教学角色取值 final {
-    稳定编码 角色;
-    std::int64_t 实参位置{}, 起字节{};
-    std::string 取值;
-    friend bool operator==(const 新教学角色取值&,const 新教学角色取值&) = default;
-};
-
-// 父配对的完整条件和结果也写入子 C/R。以下仅投影附加的输入精度与预期输出。
-// 这些明示知识不加入可调用分支，不能替代步骤实际交付。
-struct 新教学精确配对 final {
-    稳定编码 父配对, 操作, 量类型, 定义范围, 原消息, 示范范围;
-    std::vector<新教学角色取值> 输入;
-    新教学角色取值 输出;
-    bool 同条件(const 新教学精确配对& b) const {
-        if (父配对!=b.父配对 || 操作!=b.操作 || 量类型!=b.量类型 || 输入.size()!=b.输入.size()) return false;
-        for (std::size_t i=0;i<输入.size();++i)
-            if (输入[i].角色!=b.输入[i].角色 || 输入[i].实参位置!=b.输入[i].实参位置 ||
-                输入[i].取值!=b.输入[i].取值) return false;
-        return true;
-    }
-    bool 同结果(const 新教学精确配对& b) const {
-        return 输出.角色==b.输出.角色 && 输出.实参位置==b.输出.实参位置 && 输出.取值==b.输出.取值;
-    }
-    friend bool operator==(const 新教学精确配对&,const 新教学精确配对&) = default;
-};
-struct 新教学配对信息 final {
-    稳定编码 配对节点, 条件节点, 结果节点;
-    新教学精确配对 定义;
-    friend bool operator==(const 新教学配对信息&,const 新教学配对信息&) = default;
-};
-
 struct 新方法信息 final {
     稳定编码 节点;
     新方法作用域 作用域 = 新方法作用域::普通世界;
@@ -540,7 +508,6 @@ struct 新方法信息 final {
     std::optional<新方法初始必要条件定义> 初始必要条件;
     std::vector<新方法执行分支信息> 执行分支组;
     std::vector<新方法登记结果项> 登记结果组;
-    std::vector<新教学配对信息> 教学细分组;
     friend bool operator==(const 新方法信息&, const 新方法信息&) = default;
 };
 

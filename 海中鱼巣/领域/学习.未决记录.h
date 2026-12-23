@@ -50,15 +50,6 @@ struct 新学习来源 final {
     friend bool operator==(const 新学习来源&, const 新学习来源&) = default;
 };
 
-// 仅由已复读原课、角色和示范的学习入口签发。不能将一般来话标作查全未命中。
-class 新教学来源凭据 final {
-    friend class 方法问题学习服务;
-    新学习所求 求_;
-    新学习来源 源_;
-    新教学来源凭据(const 新学习所求& q,const 新学习来源& s):求_(q),源_(s){}
-public:
-    bool 对应(const 新学习所求& q,const 新学习来源& s) const {return q==求_&&s==源_;}
-};
 struct 新学习提交 final {
     稳定编码 自我, 队列;
     新学习所求 所求;
@@ -66,7 +57,6 @@ struct 新学习提交 final {
     std::vector<稳定编码> 压力依据;
     bool 已查全且确实未知 = false;
     std::uint64_t 实例号 = 0;
-    std::optional<新教学来源凭据> 教学{};
 };
 
 enum class 新学习进度 : std::uint8_t { 未决, 已认领, 已承接, 已归档, 已解决 };

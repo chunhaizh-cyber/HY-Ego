@@ -396,10 +396,6 @@ struct 新自我线程快照 final {
 class 新_自我线程类 final {
 public:
     bool 绑定模拟学习(模拟学习服务&) noexcept;
-private:
-    friend class 方法问题学习服务;
-    新需求建立结果 承接明确求解(const 新_外设世界树类&,const struct 新外设消息信息&,新普通需求建立请求) const;
-public:
     bool 绑定方法问题学习(方法问题学习服务&) noexcept;
     bool 绑定词典语言学习(词典语言学习服务&) noexcept;
     // 注入的世界事实、需求、方法和任务服务必须比本对象存活更久。
