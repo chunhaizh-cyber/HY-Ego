@@ -350,6 +350,10 @@ std::optional<bool> 验证句型语言路径(
     const bool 同源填问=单关系验收=="knowledge-typed-source";
     const bool 量问组=同源填问 || 单关系验收=="knowledge-order-measure";
     const bool 缺序组=单关系验收=="knowledge-order-gaps";
+    const bool 共类组=单关系验收=="knowledge-paired-classes"
+        || 单关系验收=="knowledge-also-classes"
+        || 单关系验收=="knowledge-base-classes"
+        || 单关系验收=="knowledge-extra-classes";
     const bool 选问组=单关系验收=="knowledge-choice-source";
     const bool 问句组=选问组 || 量问组 || 人项组 || 确认组;
     const bool 单谓组=单关系验收=="knowledge-host-aspect" || 单关系验收=="knowledge-host-valency";
@@ -374,7 +378,7 @@ std::optional<bool> 验证句型语言路径(
     const bool 先后组=分句序 || 参照序 || 双动先后 || 单关系验收=="knowledge-role-order";
     const bool 次序主张=单关系验收=="knowledge-order-claims";
     const bool 总括组=单关系验收=="knowledge-synthesis";
-    const bool 复句组=层序 || 追加组 || 前据组 || 嵌套组 || 缺序组 || 先后组 || 次序主张 || 总括组 || 并举组 || 单关系验收=="knowledge-condition-binding" || 动作组 || 限域组 || 单关系验收=="knowledge-concession"
+    const bool 复句组=共类组 || 层序 || 追加组 || 前据组 || 嵌套组 || 缺序组 || 先后组 || 次序主张 || 总括组 || 并举组 || 单关系验收=="knowledge-condition-binding" || 动作组 || 限域组 || 单关系验收=="knowledge-concession"
         || 单关系验收=="knowledge-explanation"
         || 单关系验收=="knowledge-exception"
         || 单关系验收=="knowledge-premise"
@@ -394,12 +398,12 @@ std::optional<bool> 验证句型语言路径(
             const auto t=服务.词服务.建立或取得词条({lang,严格UTF8字节精确规范化合同节点,名,std::nullopt});
             if (!对象.专属存在概念节点 || !t.词条节点
                 || !服务.名称关系服务.建立或取得名称关系(*对象.专属存在概念节点,*t.词条节点).名称关系节点) return {};
-            if (选问组) 取类.push_back(*对象.专属存在概念节点);
+            if (选问组 || 共类组) 取类.push_back(*对象.专属存在概念节点);
             return 对象.存在节点;
         };
         const auto 甲=建名("隔离甲员"),乙=建名("隔离乙员");
         if (!核(甲 && 乙 && 甲!=乙,"ordinary formal names")) return false;
-        if (选问组) {
+        if (选问组 || 共类组) {
             const auto 类=服务.存在概念服务.抽象共同存在概念({取类.at(0),取类.at(1)});
             if (!类.抽象概念节点 || *类.抽象概念节点==*当前->人类存在概念节点) return false;
             别类=*类.抽象概念节点;
@@ -569,6 +573,22 @@ std::optional<bool> 验证句型语言路径(
             {"类属询问.到底是还是","隔离乙员到底是隔离试验类还是人类？",{},true},
         };
         if (选问组) 组=类属选择;
+        const 例 并类[]{
+            {"篇章共享主体归类.又是又是全文","隔离甲员又是人类又是隔离试验类。",{},false},
+            {"篇章共享主体归类.既是又是全文","隔离乙员既是隔离试验类，又是人类。",{},true},
+            {"篇章共享主体归类.既是也是全文","隔离甲员既是人类，也是隔离试验类。",{},false},
+            {"篇章共享主体归类.又是逗号又是全文","隔离乙员又是隔离试验类，又是人类。",{},true},
+            {"篇章共享主体归类.是逗号亦是全文","隔离甲员是人类，亦是隔离试验类。",{},false},
+            {"篇章共享主体归类.除了是还是全文","隔离乙员除了是隔离试验类，还是人类。",{},true},
+            {"篇章共享主体归类.除了是也是全文","隔离甲员除了是人类，也是隔离试验类。",{},false},
+            {"篇章共享主体归类.除了是以外还是全文","隔离乙员除了是隔离试验类以外，还是人类。",{},true},
+            {"篇章共享主体归类.除了是以外也是全文","隔离甲员除了是人类以外，也是隔离试验类。",{},false},
+            {"篇章共享主体归类.是而又是全文","隔离乙员是隔离试验类而又是人类。",{},true},
+        };
+        if (单关系验收=="knowledge-paired-classes") 组=std::span{并类}.first(4);
+        if (单关系验收=="knowledge-also-classes") 组=std::span{并类}.subspan(4,1);
+        if (单关系验收=="knowledge-base-classes") 组=std::span{并类}.subspan(5,4);
+        if (单关系验收=="knowledge-extra-classes") 组=std::span{并类}.last(1);
         const 例 定中填问[]{
             {"特征取值询问.到底是多少","隔离甲员的温度到底是多少？"},
             {"特征取值询问.究竟是多少","隔离乙员的温度究竟是多少？",{},true},
@@ -1078,7 +1098,7 @@ std::optional<bool> 验证句型语言路径(
                     && 核(对照(证->含义网,1),"independent cognition scope")
                     && 核(正式含义语义等价(网,证->含义网),"same speaker cognition roundtrip");
             }
-            if (选问组) {
+            if (选问组 || 共类组) {
                 const auto sc=语言.获取结构概念(模式->结构概念节点);
                 const auto 复读=语言.获取表达模式(模式->节点,服务.词服务);
                 if (!sc.信息 || sc.完整保护.empty() || !复读.信息 || 复读.完整保护.empty()
@@ -1087,12 +1107,40 @@ std::optional<bool> 验证句型语言路径(
                 const auto 第一=row.换位 ? 别类:*当前->人类存在概念节点;
                 const auto 第二=row.换位 ? *当前->人类存在概念节点:别类;
                 const auto 对象=row.换位 ? *乙:*甲;
-                const auto 核选择=[&](const 新语言含义网& 内容){
-                    if (内容.顶层项组.size()!=1 || 内容.顶层项组.front().表达用途!=新表达用途::疑问
-                        || 内容.内容项组.size()!=3) return false;
-                    const auto 根=std::ranges::find(内容.内容项组,内容.顶层项组.front().内容引用,&新含义内容项::编号);
-                    if (根==内容.内容项组.end() || 根->所用知识组!=std::vector{模式->节点}) return false;
-                    const auto 选=读取内联类属单选(内容,*根);
+                const auto 子名=共类组 ? std::string(row.名).substr(0,std::string(row.名).size()-std::string("全文").size())+"子句":std::string{};
+                稳定编码 子模式{},依据{};
+                if (共类组) {
+                    const auto 录=std::ranges::find_if(目录.信息组,[&](const auto& x){return x.定义.模式标识==子名;});
+                    if (录==目录.信息组.end()) return false;
+                    const auto 子=语言.获取表达模式(录->节点,服务.词服务);
+                    if (!子.信息 || 子.完整保护.empty() || 子.信息->定义!=录->定义
+                        || 子.信息->结构概念节点!=模式->结构概念节点 || 子.信息->可执行语法!=模式->可执行语法
+                        || 子.信息->定义.适用语法编号组!=模式->定义.适用语法编号组) return false;
+                    子模式=录->节点;
+                    for (const auto& id:录->定义.适用语法编号组) {
+                        const auto r=std::ranges::find_if(规则集.信息组,[&](const auto& x){return x.定义.编号==id;});
+                        if (r==规则集.信息组.end() || !r->定义.角色出现数) return false;
+                        if (r->定义.角色出现数->局部角色!="X") continue;
+                        if (!r->定义.依据语法规则 || r->定义.角色出现数->最少!=1 || r->定义.角色出现数->最多!=1) return false;
+                        const auto 据=语言.获取语法规则(*r->定义.依据语法规则);
+                        if (!据.信息 || 据.信息->定义.编号!="GR-A03" || 据.信息->语言节点!=lang) return false;
+                        依据=据.信息->节点;
+                    }
+                    if (!有效(依据)) return false;
+                }
+                const auto 核配对=[&](const 新语言含义网& 内容,bool 重读){
+                    const auto 嵌入=共类组 && 重读;
+                    if (内容.顶层项组.size()!=1 || 内容.顶层项组.front().表达用途!=(共类组 ? 新表达用途::陈述:新表达用途::疑问)
+                        || 内容.内容项组.size()!=(嵌入 ? 4u:3u)) return false;
+                    auto 根=std::ranges::find(内容.内容项组,内容.顶层项组.front().内容引用,&新含义内容项::编号);
+                    if (根==内容.内容项组.end()) return false;
+                    if (嵌入) {
+                        const auto* 理解=std::get_if<新内容算子>(&根->内容);
+                        if (!理解 || 理解->态度种类!=新态度种类::理解 || 理解->内容引用组.size()!=1) return false;
+                        根=std::ranges::find(内容.内容项组,理解->内容引用组.front(),&新含义内容项::编号);
+                    }
+                    if (根==内容.内容项组.end() || 根->所用知识组!=std::vector{嵌入 ? 子模式:模式->节点}) return false;
+                    const auto 选=共类组 ? 读取内联并列归类(内容,*根):读取内联类属单选(内容,*根);
                     if (!选) return false;
                     for (std::size_t j=0;j<2;++j) {
                         const auto& 项=*(*选)[j];
@@ -1106,17 +1154,26 @@ std::optional<bool> 验证句型语言路径(
                     const auto& b=选->back()->原文范围组;
                     return a.front()==b.front() && a.front().起始<a.back().起始 && a.back().起始<b.back().起始;
                 };
-                if (!核(核选择(网),"same subject and two ordered options")) return false;
+                if (!核(核配对(网,false),"one subject and two ordered categories")) return false;
                 std::optional<新理解预览独立读回证据> 证;
                 const auto 文=当前->接收认知.从正式接收信息成文(源,
                     {M->消息节点,*角色.信息->说话者,*角色.信息->受话者,正式现实根},{},&证);
+                if (共类组) {
+                    std::printf("SHARED M=%llu U=%llu S=%llu sc=%llu mode=%llu child=%llu rule=%llu X=%llu A=%llu B=%llu status=%u text=%s\n",
+                        M->消息节点.值,观察->U->值,观察->S->值,模式->结构概念节点.值,模式->节点.值,子模式.值,依据.值,对象.值,
+                        第一.值,第二.值,static_cast<unsigned>(文.状态),文.信息 ? 文.信息->c_str():"-");
+                    return 核(文.状态==新语言分界工程状态::已完成 && 文.信息 && *文.信息=="我理解"+正文 && 证
+                        && 证->来源==源 && 证->原含义==*观察->U && 证->原说话者==*角色.信息->说话者
+                        && 证->原受话者==*角色.信息->受话者 && 证->原全文模式==模式->节点
+                        && 证->原正文材料==M->正文材料节点 && 核配对(证->含义网,true),"embedded parallel subjects and ranges");
+                }
                 std::printf("ALTERNATIVES M=%llu U=%llu S=%llu sc=%llu mode=%llu X=%llu A=%llu B=%llu text=%s\n",
                     M->消息节点.值,观察->U->值,观察->S->值,模式->结构概念节点.值,模式->节点.值,对象.值,第一.值,第二.值,
                     文.信息 ? 文.信息->c_str():"-");
                 return 核(文.状态==新语言分界工程状态::已完成 && 文.信息 && *文.信息==正文 && 证 && 证->来源==源
                     && 证->原含义==*观察->U && 证->原说话者==*角色.信息->说话者 && 证->原受话者==*角色.信息->受话者
                     && 证->原全文模式==模式->节点 && 证->理解模式==模式->节点 && 证->原正文材料==M->正文材料节点
-                    && 核选择(证->含义网) && 正式含义语义等价(网,证->含义网),"choice scope and order roundtrip");
+                    && 核配对(证->含义网,true) && 正式含义语义等价(网,证->含义网),"choice scope and order roundtrip");
             }
             if (量问组) {
                 if (网.内容项组.size()!=2) return false;
