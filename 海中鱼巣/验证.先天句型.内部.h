@@ -9,6 +9,8 @@
 #include <memory>
 #include <optional>
 #include <string_view>
+#include <string>
+#include <vector>
 
 namespace 海中鱼巣 {
 struct 新世界事实服务引用;
@@ -30,6 +32,7 @@ struct 新场景成员建立结果;
 struct 统一关系带单位I64;
 
 namespace 句型隔离验收内部 {
+std::vector<std::array<std::string,4>> 读取隔离计量种子();
 // 仅供具名隔离夹具借用；不取得装配所有权，不延长上下文生命周期。
 struct 已装配句型夹具借用 final {
     新世界事实服务引用& 世界事实;

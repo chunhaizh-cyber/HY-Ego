@@ -5784,6 +5784,8 @@ void 核验已登记含义网模式(普通应用上下文& 当前, const std::ve
 struct 基础语法种子组 final {
     std::string 版本;
     std::map<std::string, 新语言语法规则定义> 定义组;
+    // 仅解码时持有规则来源、词面、计量对象和口径，运行期走概念及名称关系。
+    std::vector<std::array<std::string,4>> 计量用名;
 };
 
 基础语法种子组 解码基础语法种子(const std::string& 原文) {
@@ -5823,6 +5825,16 @@ struct 基础语法种子组 final {
         if (结果.版本.empty() || 已结束) continue;
 
         std::string 种类, 多余;
+        if (命令 == "计量用名") {
+            std::array<std::string,4> 行项;
+            auto& [规则,词面,对象,口径]=行项;
+            if (!(字段>>规则>>词面>>对象>>口径) || 字段>>多余
+                || !结果.定义组.contains(规则) || 结果.定义组.at(规则).种类!=新语言语法种类::一致
+                || std::ranges::find(结果.计量用名,行项)!=结果.计量用名.end())
+                throw std::logic_error("计量用名缺少搭配来源、定义或声明重复："+规则);
+            结果.计量用名.push_back(std::move(行项));
+            continue;
+        }
         新语言语法规则定义 定义;
         if (命令 != "语法" || !(字段 >> 定义.编号 >> 种类 >> 定义.条件 >> 定义.结果文本)
             || 字段 >> 多余)
@@ -5884,6 +5896,34 @@ void 装配基础语法种子(普通应用上下文& 当前, const 基础语法�
             读回身份.append(编号.begin(), 编号.end());
             读回身份 += L"=" + std::to_wstring(读回.信息->节点.值);
         }
+    }
+    auto& 世界=当前.世界事实;
+    for (const auto& [规则,词面,对象,口径]:种子组.计量用名) {
+        std::optional<稳定编码> 本次;
+        if (!只读复核) {
+            const auto id=世界.特征概念服务.建立或取得计量概念(世界.特征值服务,对象,口径);
+            if (!有效(id)) throw std::logic_error("计量概念未建立："+规则+词面);
+            const auto w=世界.词服务.建立或取得词条({中文,严格UTF8字节精确规范化合同节点,词面,std::nullopt});
+            if (!w.词条节点 || !世界.名称关系服务.建立或取得名称关系(id,*w.词条节点).名称关系节点)
+                throw std::logic_error("计量名称未建立："+规则+词面);
+            本次=id;
+        }
+        const auto 词=世界.词服务.按规范化词面查询(中文,严格UTF8字节精确规范化合同节点,词面);
+        if (词.状态!=新词条查询状态::已找到 || !词.信息)
+            throw std::logic_error("计量词条不可读："+规则+词面);
+        std::vector<基础联合节点快照> 保护;
+        const auto 候选=语言.读取量词候选保护(中文,词.信息->节点,保护,对象);
+        std::optional<稳定编码> 命中;
+        for (auto id:候选.候选) {
+            const auto s=世界.特征概念服务.读取计量依据保护(id,保护,对象,口径);
+            if (s==基础结构操作状态::入口拒绝) continue;
+            if (s!=基础结构操作状态::已完成 || 命中)
+                throw std::logic_error("计量定义冲突或不可读："+规则+词面);
+            命中=id;
+        }
+        if (候选.状态!=新语言知识状态::已完成 || !命中 || (本次 && 本次!=命中)
+            || 全局基础数据集.核验联合节点预期(保护)!=基础节点组追加状态::已完成)
+            throw std::logic_error("计量名称读回不一致："+规则+词面);
     }
     if (!只读复核)
         (void)记录运行日志(L"语言知识", L"基础语法正式登记独立读回",
@@ -10068,6 +10108,11 @@ bool 验证已登记组成需求共享角色() {
 }
 
 namespace 句型隔离验收内部 {
+std::vector<std::array<std::string,4>> 读取隔离计量种子() {
+    using namespace 普通应用装配内部;
+    return 解码基础语法种子(读取初始化标准文本(L"最小语言知识种子.txt")).计量用名;
+}
+
 std::optional<已装配句型夹具借用> 取得已装配句型夹具借用() {
     using namespace 普通应用装配内部;
     auto* const 当前 = 读取治理启停上下文(true);
