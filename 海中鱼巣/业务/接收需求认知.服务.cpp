@@ -2520,11 +2520,35 @@ std::optional<接收入站需求> 解释正式指称表达(认知依赖& d,const
 std::vector<统一关系处理结果> 读取接收句型组合(认知依赖& d,接收入站需求& 表达,std::stop_token 停止) {
     using RS=统一关系状态;
     std::vector<统一关系处理结果> 回执组;
-    if (表达.句型组合.empty()) return 回执组;
     const 关系概念类 登记;
     const 关系处理服务 关系(登记,d.存在,d.特征,&d.需求,nullptr,&d.外设,nullptr,nullptr,
         &d.现实场景,&d.名称,&d.词,nullptr,nullptr,d.本窗世界,nullptr,&d.特征值,nullptr,
         &d.二次概念,&d.语言世界,&d.语言,&d.外设);
+    // 复合填问由子句型组合取得，不能为后天定义伪造先天句型。
+    // 只读已发表并经语言所有者复核的原问，内部位及联接完全由关系服务处理。
+    const auto& u=表达.含义;
+    if(表达.句型组合.empty() && 有效(u.节点) && u.网.顶层项组.size()==1
+        && u.网.顶层项组.front().表达用途==新表达用途::疑问 && u.网.内容项组.size()==2) {
+        const auto* 根=读取认知内容项(u.网,u.网.顶层项组.front().内容引用);
+        const auto* op=根 ? std::get_if<新内容算子>(&根->内容) : nullptr;
+        const auto* 叶=op && op->确认范围==新确认范围::填项内容 && op->内容引用组.size()==1
+            ? 读取认知内容项(u.网,op->内容引用组.front()) : nullptr;
+        const auto* 参=叶 ? std::get_if<新关系含义单元>(&叶->内容) : nullptr;
+        if(参 && 参->参数组.size()==2 && std::holds_alternative<新疑问代词实例>(参->参数组.back().取值)) {
+            检查认知停止(停止);
+            const auto& 入=参->参数组.front();
+            const auto& 给=std::get<新绑定指称>(入.取值);
+            auto 用=关系.形成关系使用(参->定义,{{入.逻辑位置,给.节点}});
+            if(用.状态==RS::资源失败)资源();
+            if(用.状态==RS::前提已变化)漂移();
+            if(用.状态!=RS::已读取 || !用.使用)
+                throw 推进中断{阶段::语言解释待完善,"原问关系尚不能正式绑定"};
+            auto 读=关系.补全关系参数(*用.使用,参->参数组.back().逻辑位置);
+            if(读.状态==RS::资源失败)资源();
+            if(读.状态==RS::前提已变化)漂移();
+            回执组.push_back(std::move(读));
+        }
+    }
     for (const auto& 句型:表达.句型组合) {
         检查认知停止(停止);
         auto 回执=处理已匹配入站句型(表达.含义.网,句型,关系,停止);
@@ -3453,6 +3477,9 @@ struct 接收需求认知服务::实现 final {
         std::shared_ptr<const 来话未命中见证> 见证;
         bool 依据变化续办=false;
         std::string 关系学习观察;
+        // 随同一次来话材料交回原候选，不能跨模式轮次或跳过普通歧义检查。
+        std::weak_ptr<const 新来话模式材料> 问义批次;
+        std::optional<新接收统一含义> 组合问;
         // 原询问只定位既有学习来源，复用前仍按当次模式、角色和原消息独读。
         稳定编码 已交付结构{},首次用途{},学习需求{},学习任务{};
     };
@@ -6499,10 +6526,13 @@ std::string 接收需求认知服务::读取关系学习观察(稳定编码 m,co
         叶组.push_back({m,a,std::move(项),{},{}});
     }
     if(!含问)return R::已读取;
+    std::optional<新接收统一含义> 原问;
     const auto 记=[&](std::string s,稳定编码 sc={},稳定编码 首={},稳定编码 D={},稳定编码 T={}) {
         std::lock_guard 锁(实现_->锁);
         if(auto i=实现_->进度.find(id);i!=实现_->进度.end() && i->second.待收==q) {
             i->second.关系学习观察=std::move(s);
+            i->second.问义批次=r.材料;
+            i->second.组合问=std::move(原问);
             if(有效(sc)){i->second.已交付结构=sc;i->second.首次用途=首;}
             if(有效(T)){i->second.学习任务=T;i->second.学习需求=D;}
         }
@@ -6627,7 +6657,7 @@ std::string 接收需求认知服务::读取关系学习观察(稳定编码 m,co
     if(!备源(id) || !std::ranges::all_of(说明,[&](const auto& v){return 备源(v.first->消息节点);})) {
         记(据+" 语言来源未就绪");return R::已读取;
     }
-    稳定编码 实参{};
+    稳定编码 实参{},询问者{},受询者{},问场{};
     std::string 环节;
     const auto 复核=[&]() -> 多例关系对齐结果 {
         if(!核准待派来话段(q) || stop.stop_requested())throw S::前提已变化;
@@ -6690,6 +6720,9 @@ std::string 接收需求认知服务::读取关系学习观察(稳定编码 m,co
                 if(m==id){
                     if(有效(实参) && 实参!=e)throw S::前提已变化;
                     实参=e;
+                    询问者=*角.信息->说话者;
+                    受询者=*角.信息->受话者;
+                    问场=场.信息->场景节点;
                 }
                 a.用途来源=std::move(样);
                 return;
@@ -6743,13 +6776,44 @@ std::string 接收需求认知服务::读取关系学习观察(稳定编码 m,co
             const auto& x=a.已承接来源.front();
             提示={a.实例号,a.需求.记录,a.记录修订,x.来源序号,x.步骤,x.交接号,学.需求,学.任务,a.虚拟存在};
         }
-        const auto 用=关系.形成关系使用(学.定义,{{学.输入位,实参}});
-        据+=" bind="+std::to_string(unsigned(用.状态));
-        if(用.状态==S::已读取 && 用.使用) {
-            const auto 读=关系.补全关系参数(*用.使用,学.输出位);
-            据+=" read="+std::to_string(unsigned(读.状态))+" count="+std::to_string(读.候选.size());
-            if(读.状态==S::已完整枚举)for(const auto& v:读.候选)据+=" E="+std::to_string(std::get<稳定编码>(v).值);
+        // 将既有询问算子投影到正式复合关系的对外位置，中间角色沿定义共享。
+        // 只指定待求材料类型。枚举范围必须在原问正式读回后由关系所有者证明。
+        const auto 类=d.存在概念.读取存在根概念保护();
+        if(类.状态==正式概念读取状态::前提已变化)return R::前提已变化;
+        if(类.状态!=正式概念读取状态::已读取 || !类.信息 || 类.完整保护组.empty()
+            || !有效(实参) || !有效(问场) || !有效(询问者) || !有效(受询者)){
+            记(据+" 查询类型或来源未就绪",结构,首问->消息节点,学.需求,学.任务);
+            return R::已读取;
         }
+        auto 网=*问.外->义.定义.含义网模板;
+        网.所属语言场景=问场;
+        auto& 根=网.内容项组.front();
+        auto& 算子=std::get<新内容算子>(根.内容);
+        for(auto& x:算子.角色组) {
+            const auto* 参=std::get_if<新模板局部指称>(&x.指称);
+            if(!参)throw S::未支持;
+            const auto& 声明=问.外->义.定义.含义角色组;
+            const auto i=std::ranges::find(声明,参->局部角色,&新语言结构含义角色::局部编号);
+            if(i==声明.end())throw S::未支持;
+            using P=新语言知识参数角色;
+            if(i->参数角色!=P::询求者 && i->参数角色!=P::受询者)throw S::未支持;
+            x.指称=新绑定指称{新指称类别::存在,i->参数角色==P::询求者 ? 询问者 : 受询者};
+        }
+        auto& 叶项=网.内容项组.back();
+        const auto 出现=[&](std::string_view 文) {
+            const auto 起=文.data()-原文.data();
+            return 新含义原文范围{起 ? static_cast<std::int64_t>(标量数(原文.substr(0,起))) : 0,
+                static_cast<std::int64_t>(标量数(std::string(文)))};
+        };
+        根.所用知识组={问.外->文.节点};
+        叶项.所用知识组={问.内->文.节点};
+        叶项.原文范围组={出现(问.首),出现(问.末)};
+        新关系含义单元 结果{学.定义,{{学.输入位,新绑定指称{新指称类别::存在,实参}},
+            {学.输出位,新疑问代词实例{0,类.信息->节点,根.编号,{}}}}};
+        std::ranges::sort(结果.参数组,{},&新关系含义参数::逻辑位置);
+        叶项.内容=std::move(结果);
+        核验含义网结构(网);
+        原问=新接收统一含义{{},p.语言节点,p.固定文本材料,询问者,受询者,p.来源,std::move(网)};
     }
     记(std::move(据),学.记录号 ? 结构 : 稳定编码{},首问->消息节点,学.需求,学.任务);
     if(学.状态==S::资源失败)return R::资源失败;
@@ -7078,7 +7142,7 @@ std::optional<接收需求认知观察> 接收需求认知服务::推进内部(
     const auto 提交进度=[&]() {
         std::lock_guard g(impl.锁);auto& actual=impl.进度.at(m.消息节点);
         if (actual.待首次读回场景答复 || actual.终结!=原终结 || actual.待收!=原待收) return false;
-        if(work.终结){work.待收.reset();work.就绪.reset();work.见证.reset();work.续段.reset();}
+        if(work.终结){work.组合问.reset();work.待收.reset();work.就绪.reset();work.见证.reset();work.续段.reset();}
         const auto c=impl.会话组.find(m.来源.公开宿主会话);
         const bool 封存=c!=impl.会话组.end() && c->second.封存;
         if (封存 && work.观察.待取用场景答复 && !actual.终结
@@ -7530,6 +7594,9 @@ std::optional<接收需求认知观察> 接收需求认知服务::推进内部(
             auto 回答=d.语言.读取出站具体表达(采用.节点,&已出站读据);
             if (回答 && !回答->所用回答句式) return 未入列("既有表达无正式回答句式");
             if (!回答) {
+                if (读取组.size()==1 && 组合.empty() && 读取组.front().状态==统一关系状态::已完整枚举
+                    && 读取组.front().候选.empty() && 读取组.front().已核使用 && !读取组.front().正式读据.empty())
+                    return 未入列("完整空集尚缺具名限制域及否定存在表达依据");
                 if (读取组.size()!=1 || 组合.size()!=1) return 未入列("未确定唯一待求及句型");
                 using RS=统一关系状态;
                 const auto& 原读取=读取组.front();
@@ -7613,6 +7680,17 @@ std::optional<接收需求认知观察> 接收需求认知服务::推进内部(
                 : 解码方向称名(已采用) ? "已独立读回同源方向称名陈述"
                 : 是疑问(已采用) ? "已独立读回同源正式语言疑问"
                 : 是只读信息请求(已采用) ? "已独立读回同源只读信息请求" : "已独立读回同源正式语言陈述";
+            if(是疑问(已采用) && !读取组.empty() && 组合.empty()) {
+                for(const auto& 项:已采用.网.内容项组)if(const auto* r=std::get_if<新关系含义单元>(&项.内容)) {
+                    out.原因+="；原问关系="+std::to_string(r->定义.值);
+                    for(const auto& p:r->参数组) {
+                        if(const auto* e=std::get_if<新绑定指称>(&p.取值))
+                            out.原因+="；给定["+std::to_string(p.逻辑位置)+"]="+std::to_string(e->节点.值);
+                        if(const auto* x=std::get_if<新疑问代词实例>(&p.取值))
+                            out.原因+="；待求["+std::to_string(p.逻辑位置)+"]类型="+std::to_string(x->待求类型概念.值);
+                    }
+                }
+            }
             for (const auto& 读取 : 读取组) {
                 using RS=统一关系状态;
                 if (!读取.已核使用 || 读取.正式读据.empty()) out.原因 += "；基础处理无完整回执";
@@ -7769,6 +7847,8 @@ std::optional<接收需求认知观察> 接收需求认知服务::推进内部(
                 else 陈述待完善 = std::move(当前待完善);
             }
         }
+        const bool 有组合问=本次材料 && work.问义批次.lock()==本次材料 && work.组合问.has_value();
+        if(有组合问 && 表达)throw 推进中断{阶段::语言解释待完善,"陈述与填问存在多种解释"};
         // 完整陈述独立成立。只有正式模式省略了方向所指时才回到实际发送的提问。
         if (!表达 && 命中方向省略句式(d,context.语言,固定来源.固定UTF8原文,stop)) {
             const auto 结果=关联所求信息(d,context,固定来源,m,stop,nullptr,true);
@@ -7788,6 +7868,10 @@ std::optional<接收需求认知观察> 接收需求认知服务::推进内部(
             return out;
         }
         if (!表达) {
+            if(有组合问) {
+                if(work.组合问->来源!=k || work.组合问->原文材料!=固定来源.固定文本材料)漂移();
+                表达=接收入站需求{*work.组合问,*本次材料->库->保护};
+            }
             // 先收齐正式疑问分路；泛文面命中不等于角色已取得，更不能排斥其它合法分路。
             std::optional<std::string> 首项待补;
             for (const auto 用途 : {陈述模板用途::类属单选问,陈述模板用途::类属真值问,

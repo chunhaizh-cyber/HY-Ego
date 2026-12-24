@@ -14698,6 +14698,24 @@ std::optional<接收类属主体填项端> 解码接收类属主体填项问(con
     return 接收类属主体填项端{根->所用知识组.front(),C->节点,子项->所用知识组.front(),范围,{0,全长}};
 }
 
+// 只解码本次问网。内部共享位置不展开成另一个问题或虚构的现实端点。
+const 新关系含义单元* 读取组合关系填问(const 新接收统一含义& u) {
+    const 新含义内容项* 根{};
+    const auto* 叶=读取单项疑问内容(u.网,新确认范围::填项内容,根);
+    const auto* r=叶 ? std::get_if<新关系含义单元>(&叶->内容) : nullptr;
+    if(!r || r->参数组.size()!=2 || !接收疑问双方一致(*根,u)
+        || 根->所用知识组.size()!=1 || 叶->所用知识组.size()!=1 || 根->所用知识组==叶->所用知识组
+        || !根->角色映射.empty() || !根->原文范围组.empty() || 叶->原文范围组.size()!=2
+        || u.来源.原文起点 || !u.来源.原文终点 || !u.来源.根出现路径.empty())return nullptr;
+    const auto* e=std::get_if<新绑定指称>(&r->参数组.front().取值);
+    const auto* q=std::get_if<新疑问代词实例>(&r->参数组.back().取值);
+    if(!e || e->类别!=新指称类别::存在 || !有效(e->节点) || 有效(e->范围概念)
+        || !q || q->询问内容!=根->编号 || q->类型取材步骤 || !有效(q->待求类型概念)
+        || 有效(r->参数组.front().待求单位) || 有效(r->参数组.back().待求单位))return nullptr;
+    核验含义网结构(u.网);
+    return r;
+}
+
 struct 接收认知取值持有者 final {
     稳定编码 节点;
     新含义原文范围 范围;
@@ -15111,6 +15129,12 @@ bool 同源待决词序(组织读取现场& 现场,const 新接收词序& 序,co
             for (const auto 节点 : {单选->模式,单选->主体,单选->类属[0],单选->类属[1]})
                 (void)现场.读(节点);
             种类 = 入站统一种类::语言疑问;
+        } else if (const auto* 组合=读取组合关系填问(信息)) {
+            for(const auto& 项:信息.网.内容项组)(void)现场.读(项.所用知识组.front());
+            (void)现场.读(组合->定义);
+            (void)现场.读(std::get<新绑定指称>(组合->参数组.front().取值).节点);
+            (void)现场.读(std::get<新疑问代词实例>(组合->参数组.back().取值).待求类型概念);
+            种类=入站统一种类::语言疑问;
         } else if (const auto 人项 = 解码接收类属主体填项问(信息)) {
             for (const auto 节点 : {人项->模式,人项->类属,人项->指代定义}) (void)现场.读(节点);
             种类 = 入站统一种类::语言疑问;
@@ -17333,6 +17357,109 @@ namespace {
     }();
     const auto 来源状态 = 核验接收正式语言来源(采用,角色,*依赖.世界,保护);
     if (来源状态 != 采用状态::已采用) return 来源状态;
+    if(!内嵌取值)if(const auto* r=读取组合关系填问(采用)) {
+        using S=采用状态;
+        using U=统一关系状态;
+        using M=表达模式匹配状态;
+        const 新含义内容项* 根{};
+        const auto* 叶=读取单项疑问内容(采用.网,新确认范围::填项内容,根);
+        const auto& 给=r->参数组.front();
+        const auto& 求=r->参数组.back();
+        const auto E=std::get<新绑定指称>(给.取值).节点;
+        const auto 类型=依赖.存在概念->读取存在根概念保护();
+        if(类型.状态==正式概念读取状态::前提已变化)return S::前提已变化;
+        if(类型.状态!=正式概念读取状态::已读取 || !类型.信息 || 类型.完整保护组.empty()
+            || 类型.信息->节点!=std::get<新疑问代词实例>(求.取值).待求类型概念)return S::输入拒绝;
+        合并采用保护(保护,类型.完整保护组);
+        const 关系概念类 登记;
+        const auto 闭=登记.读取关系定义(r->定义);
+        const auto 核读=[&](const auto& b) {
+            if(b.状态==U::资源失败)throw S::资源失败;
+            if(b.状态==U::前提已变化)throw S::前提已变化;
+            if(b.状态!=U::已读取 || b.读据.empty())throw S::输入拒绝;
+            合并采用保护(保护,b.读据);
+        };
+        核读(闭);
+        const auto 查=[&](稳定编码 id)->const 统一关系定义项& {
+            const auto i=std::ranges::find(闭.闭包,id,&统一关系定义项::身份);
+            if(i==闭.闭包.end())throw S::输入拒绝;
+            return *i;
+        };
+        const auto& 主=查(r->定义);
+        const auto* 链=std::get_if<std::vector<统一关系子项>>(&主.定义.体);
+        if(!链 || 链->size()!=2 || 主.输入位!=给.逻辑位置 || 主.输出位!=求.逻辑位置
+            || 主.执行次序.size()!=2 || 主.定义.角色.size()!=3)return S::输入拒绝;
+        const auto 中=std::ranges::find(主.定义.角色,统一关系可见性::内部,&统一关系角色规格::可见性);
+        if(中==主.定义.角色.end() || 主.定义.唯一见证位
+            || !std::ranges::all_of(主.定义.角色,[](const auto& v){return v.类型==统一关系信息类型::存在;}))
+            return S::输入拒绝;
+        const auto 核知识=[&](const auto& a) {
+            if(a.状态==知识状态::读取漂移)throw S::前提已变化;
+            if(a.状态==知识状态::工程未完成 || a.状态==知识状态::额度不足)throw S::资源失败;
+            if(a.状态!=知识状态::已完成 || a.完整保护.empty())throw S::输入拒绝;
+            合并采用保护(保护,a.完整保护);
+        };
+        const auto 语法=枚举全部语法规则(采用.语言);
+        核知识(语法);
+        // 依据两次实际句型出现检查子位到本位的映射，不能只按两段文面相同认定共享。
+        const auto 核模式=[&](稳定编码 id,bool 外,std::string_view 文) {
+            const auto 模=获取表达模式(id,*依赖.词);
+            核知识(模);
+            if(!模.信息 || 模.信息->语言节点!=采用.语言)throw S::输入拒绝;
+            const auto 结=获取结构概念(模.信息->结构概念节点);
+            核知识(结);
+            if(!结.信息 || !结.信息->定义.含义网模板 || 结.信息->定义.组合)throw S::输入拒绝;
+            const auto& 模板=*结.信息->定义.含义网模板;
+            const 新含义内容项* 问{};
+            const auto* 项=外 ? 读取单项疑问内容(模板,新确认范围::填项内容,问,false,true)
+                : 模板.内容项组.size()==1 ? &模板.内容项组.front() : nullptr;
+            const auto* 体=项 ? std::get_if<新关系含义单元>(&项->内容) : nullptr;
+            const auto& 映=链->at(主.执行次序.at(外 ? 1 : 0));
+            if(!体 || 体->定义!=映.子关系 || 体->参数组.size()!=2 || 映.映射.size()!=2)throw S::输入拒绝;
+            const auto& 子=查(体->定义);
+            const auto 句=登记.读取先天句型组(子.身份);
+            核读(句);
+            const auto s=std::ranges::find(句.句型组,结.信息->基础句型,&先天关系句型项::身份);
+            if(s==句.句型组.end() || s->用途!=(外 ? 新表达用途::疑问 : 新表达用途::陈述)
+                || s->待求角色位!=(外 ? std::vector<std::int64_t>{子.输出位} : std::vector<std::int64_t>{}))throw S::输入拒绝;
+            const auto 槽=[&](std::int64_t 位,std::int64_t 本位) {
+                const auto a=std::ranges::find(体->参数组,位,&新关系含义参数::逻辑位置);
+                const auto* k=a==体->参数组.end() ? nullptr : std::get_if<新模板局部指称>(&a->取值);
+                if(!k || std::ranges::count(映.映射,统一关系参数映射{位,本位})!=1)throw S::输入拒绝;
+                return k->局部角色;
+            };
+            const auto 入=槽(子.输入位,外 ? 中->逻辑位置 : 主.输入位);
+            const auto 出=槽(子.输出位,外 ? 主.输出位 : 中->逻辑位置);
+            const auto& md=模.信息->定义;
+            if(入==出 || (!外 && !std::ranges::any_of(语法.信息组,[&](const auto& g){
+                const auto& x=g.定义;
+                if(!x.角色先后 || x.角色先后->前角色!=入 || x.角色先后->后角色!=出 || !x.依据语法规则
+                    || std::ranges::find(md.适用语法编号组,x.编号)==md.适用语法编号组.end())return false;
+                const auto b=std::ranges::find(语法.信息组,*x.依据语法规则,&新语言语法规则信息::节点);
+                return b!=语法.信息组.end() && b->定义.编号=="GR-O03";
+            })))throw S::输入拒绝;
+            const auto v=外 ? 匹配正式表达模式(文,*模.信息)
+                : 匹配正式表达缺项(文,*模.信息,结.信息->定义.含义角色组,false,{});
+            if(v.状态==M::额度不足)throw S::资源失败;
+            if(v.状态==M::前提变化 || v.状态==M::停止)throw S::前提已变化;
+            if(v.状态!=M::已完成 || v.候选组.size()!=1)throw S::输入拒绝;
+            const auto 字=绑定正式模式局部角色(md,v.候选组.front().材料);
+            if(!字 || !字->contains(入) || 字->at(入).empty() || (外 && !字->contains(出)))throw S::输入拒绝;
+            const auto 输出=字->contains(出) ? 字->at(出) : std::string_view{};
+            if(输出.empty()==外)throw S::输入拒绝;
+            return std::pair{字->at(入),输出};
+        };
+        const auto& 文=角色.消息.UTF8正文;
+        const auto [限定,查询]=核模式(根->所用知识组.front(),true,文);
+        const auto 给定=核模式(叶->所用知识组.front(),false,限定).first;
+        const auto 同出现=[&](const 新含义原文范围& 范围,std::string_view 字){
+            const auto 计=[](std::string_view t){return std::ranges::count_if(t,[](unsigned char c){return (c&0xc0)!=0x80;});};
+            return 范围.起始==计(std::string_view(文).substr(0,字.data()-文.data())) && 范围.长度==计(字);
+        };
+        if(!同出现(叶->原文范围组.front(),给定) || !同出现(叶->原文范围组.back(),查询))return S::输入拒绝;
+        const auto 名称=读取接收词面名称(采用.语言,std::string(给定),*依赖.词,*依赖.名称,保护);
+        return 核验接收存在词面(E,角色,名称,*依赖.存在,*依赖.存在概念,保护) ? S::已采用 : S::输入拒绝;
+    }
     if (!内嵌取值) if (const auto 真值=解码接收绑定关系真值问(采用)) {
         return 核验接收准确值叶(*this,采用.语言,*真值,角色,*依赖.词,*依赖.名称,
             *依赖.存在,*依赖.存在概念,*依赖.特征,保护,true);
@@ -17721,7 +17848,8 @@ namespace {
         const auto 绑定真值=疑问 ? 解码接收绑定关系真值问(采用) : std::nullopt;
         const auto 只读祈使=疑问 && 读取直接只读祈使取值形状(采用.网)
             ? 解码接收事实填项问(采用) : std::nullopt;
-        const bool 被询 = 疑问 && (人项填问 || 类属单选 || 绑定真值 || 只读祈使
+        const auto* 组合填问=疑问 ? 读取组合关系填问(采用) : nullptr;
+        const bool 被询 = 疑问 && (组合填问 || 人项填问 || 类属单选 || 绑定真值 || 只读祈使
             || 解码接收语言疑问网(采用)
             || (采用.网.顶层项组.front().表达用途==新表达用途::疑问 && 解码接收事实填项问(采用)));
         const auto 投影 = 身份自述 || 认知主张 || 陈述概念 ? std::nullopt : 解码接收需求网(采用);
@@ -17738,7 +17866,7 @@ namespace {
             : 陈述概念 ? 入站统一种类::语言陈述 : 入站统一种类::需求;
         const bool 复核正式语言 = 疑问 || 描述 || 称名 || 准确值 || 认知 || 认知取值 || 场景调整 || (投影 && 投影->方向)
             || (陈述 && std::ranges::any_of(*陈述,需复核结构化陈述));
-        const bool 需要完整模式读据 = 描述 || 称名 || 人项填问 || 类属单选 || 绑定真值 || 只读祈使 || (陈述 && std::ranges::any_of(*陈述,[](const auto& 项) {
+        const bool 需要完整模式读据 = 组合填问 || 描述 || 称名 || 人项填问 || 类属单选 || 绑定真值 || 只读祈使 || (陈述 && std::ranges::any_of(*陈述,[](const auto& 项) {
             return 是中性句组(项) || 是否定陈述(项) || std::holds_alternative<接收内联转折否定归类端>(项.内容)
                 || std::holds_alternative<接收共享主体动作端>(项.内容)
                 || std::holds_alternative<接收状态变化端>(项.内容)
