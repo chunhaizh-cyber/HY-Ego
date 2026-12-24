@@ -6335,3 +6335,23 @@ build-79 exit=0 elapsed=00:01:43.9671487，只重编验证.先天句型.语言.c
 - SHA-256 分别为 EXE 7EE77F432B03D4C5FBE48B85C05B73CB9DE749A48120172703D208DF59C514E8，PDB 143CE833615E6F309CF6256C0CD080BA36F5BE7DE0CE9CB63C78FEADF5394A2F，种子 80337434EB73477F7EB207C8A264B24AF17CEB90EAD878FA7EA648D0BCAA0382，out.log 5956B886D4A37968E6C42F310BEF068023F59FD3BE26A590A98867CB036996B4。
 - 三条输入“隔离乙员的温度为18 摄氏度。”“隔离甲员之温度为27摄氏度。”“隔离乙员之温度是18 摄氏度。”分别读回模式 95906、95944、95982。E、C、V 原文范围及正式绑定见三矩阵。单位概念 1565、词条 1597，GR-O03#4406、GR-O01#4388。三条成文统一采用“的…是”，成文内部独立解释通过，未回显整网，未证明自动选择书面变体。bare-rejected=1、repeated-unknown=1 仅为显式量值读取边界，不证明普遍量词规则或原需求当次补问范围。
 - 5 个定义、5 个结构锚点及 2 条规则补局部证据。964 个原 ID 保持，完整核销 40，理解 208，成文及独立回读各 242，三项均有证据 206。本批未新增完整核销。
+
+## K44 按当次引用组合关系实例（§6.269，v1.283）
+
+主区 main@17d85e6f24e7a794f93ce4f8fc674486e69418e8 加本节五份源码改动，未混入其他在制。已含 c7a5c5891 的方法关系装配。试验比较的是同一正式取值句型在两个不同结构里各自的两次出现。父项与子项按内容引用连接，子句模式可复用，原文及各次参数分别保留。仍用 7232 含义网，不复制关系定义。直接关系、既有组合、临时组合与正式概念登记分开。
+
+- 证据目录 D:/TEMP/海中鱼巣-codex/lang-measure-1798031736853。build-83.csv 固定本片五项输入，build-83.log 记录 MSBuild 海中鱼巣.slnx /t:Build /m /p:Configuration=Release /p:Platform=x64 /p:PreferredToolArchitecture=x64，10 个编译单元实际增量编译，其余对象复用，实际链接。build-83.result 退出 0，00:03:31.5403560，0 错误、0 警告。build-83-output.csv 及 run-124/artifact.csv 的 EXE SHA-256 6218EE28970B5B4227908D108A3F024169C0C1F191E498761AF82C53AFA171CF，PDB A9CAA08EC8BA4BB5C0D77CD25516D964BDB6DF4FADF75C383837259FBB8F30C9。原种子与运行副本一致 EBD19E9AEC204F1B805A151843BCA310A834A571A0CC178C492F45F693B82F8E。
+- run-124/cmd.txt 记录 D:/海中鱼巣/x64/Release/海中鱼巣.exe --verify-current-memory-structures relation-innate-pattern-call-language:knowledge-relation-occurrences。独立工作目录 run-124/work。result.txt 记 PID 32444，退出 0，28256 ms，err.log 空，out.log 末行 current memory structures verification passed，SHA-256 72D185DD2AF0DDE334070346BD725E072C6B19F532154C05BD6CA6F93F2B3D17。
+
+```text
+OCCURRENCE parent=48398 child=59340 pattern=36988 depth=2 missing=rejected scope=rejected stop=ok text=因为乙体的温度是28摄氏度，所以甲体的温度是37摄氏度。
+OCCURRENCE parent=107736 child=59340 pattern=36988 depth=3 missing=rejected scope=rejected stop=ok text=“例词”是表示比较概念比较结果的方向词。举例来说，被比较方：乙体的温度是28摄氏度，参照方：甲体的温度是37摄氏度。
+```
+
+两组分别经正式知识解释、自动成文和独立语义回读。对原解析网带来源核对投影及联合读据，各得两次不同角色绑定，分别移去任一叶模式均不交半组，改变组合种类及停止信号均拒绝。称名业务独立核验原有类型、单位、对象及出现顺序。场内编号只用于本次运行。隔离取材使用既有夹具，未验证网页全流程，未认定因果事实或新增复合概念，未覆盖任意深度、跨句指代及真实资源耗尽。不新增 964 项完整核销，不改三矩阵。
+
+### 代码知识变更清单
+
+- 新增业务内部只读函数 `正式句式句型对应结果 投影当次组合关系(const 新语言含义网&,稳定编码,std::span<const 正式含义模式视图>,const std::map<稳定编码,正式句式句型对应结果>&,std::stop_token)`，在业务/表达.组织.h 声明、业务/解释.基础语言.cpp 实现。沿当次引用和模板子句槽取本次参与的正式模式及其句型读据，保留原叶关系、外参位置和作用域。按出现路径区分局部槽名，显式共享沿原含义核验。未取得唯一来源、未支持的用途、错域、冲突、资源失败或停止均不交出半组。总读据仍须经核对正式入站句型组合复核，不执行关系。
+- 业务/接收需求认知.服务.cpp 内部 `std::optional<接收入站需求> 解释正式指称表达(认知依赖&,const 接收需求认知会话语境&,const 新语言前置来源信息&,std::stop_token,陈述模板用途,std::optional<std::string>*,std::optional<std::string>*)` 对含子句的关系陈述调用上述投影。原称名消费者继续审查例证范围、类型、双方与单位。退出同文件内部 `正式句式句型对应结果 投影比较例证(const 新接收统一含义&,const 正式陈述模式集&,std::stop_token)`，撤去按业务固定两项、直接拼写路径及局部名的实现，无兼容分支。
+- 验证.先天句型.基础.cpp 的 `bool 验证先天句型定向语言调用(std::string_view)` 和验证.先天句型.语言.cpp 的 `std::optional<bool> 验证句型语言路径(const 已装配句型夹具借用*,const 普通应用装配结果&,关系概念类&,关系处理服务&,const 新场景成员建立结果&,const 新场景成员建立结果&,const 新场景成员建立结果&,const 新场景成员建立结果&,std::optional<稳定编码>,稳定编码,稳定编码,稳定编码,稳定编码,稳定编码,稳定编码,稳定编码,const 统一关系带单位I64&,bool (*)(bool,const char*),const std::function<std::optional<新外设消息信息>(std::string_view,std::string_view,std::uint64_t)>&,std::uint64_t,bool,bool,bool,bool,bool,std::string_view)` 复用原内存夹具，只增加当次组合投影隔离组。未改变生产事务、线程、正式节点、领域读写与生命周期。无调试切片。上述函数用途卡按新增、修改及退出移交，提交身份见本节所在提交。

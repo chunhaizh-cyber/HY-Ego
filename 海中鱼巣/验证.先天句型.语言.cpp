@@ -2753,7 +2753,7 @@ std::optional<bool> 验证句型语言路径(
         std::printf("NAME PASS material rules=2\n");
         return true;
     }
-    if (单关系验收=="name-compositions") {
+    if (单关系验收=="name-compositions" || 单关系验收=="knowledge-relation-occurrences") {
         using K=新语言知识状态;
         using C=新语言知识角色类别;
         using I=新指称类别;
@@ -2802,6 +2802,81 @@ std::optional<bool> 验证句型语言路径(
                 return std::to_string(std::get<std::int64_t>(x->准确值))+"摄氏度";
             return {};
         };
+        if (单关系验收=="knowledge-relation-occurrences") {
+            const auto 叶证=读取组合句型对应(*子,子构);
+            if (!核(叶证.状态==RS::已读取 && 叶证.项组.size()==1,"occurrence pattern")) return false;
+            const std::map<稳定编码,正式句式句型对应结果> 局部{{子->节点,叶证}};
+            std::set<新篇章组合种类> 已核;
+            for (const auto& a:目录.信息组) {
+                const auto sc=语言.获取结构概念(a.结构概念节点);
+                if (!核(sc.状态==K::已完成 && sc.信息 && !sc.完整保护.empty(),"parent evidence")) return false;
+                const auto& d=sc.信息->定义;
+                if (!d.组合 || !d.组合->篇章 || !d.含义网模板) continue;
+                const bool 带例=取方向称名模板角色(d,*挂接).has_value();
+                if (!带例 && a.定义.模式标识!="篇章因果.因为所以") continue;
+                const std::map<std::string,std::string> 词面{{"W","例词"},{"C","比较概念"},{"A","甲体"},{"B","乙体"},{"K","温度"},
+                    {"P","乙体的温度是28摄氏度"},{"Q","甲体的温度是37摄氏度"}};
+                std::string 正文;
+                for (const auto& z:a.定义.组成项组)
+                    正文+=z.种类==新语言表达组成种类::固定词面 ? z.词面 : 词面.at(z.槽位字母);
+                const auto 消息=建消息("first",正文,401+已核.size());
+                if (!核(消息 && 消息->UTF8正文==正文,"occurrence source")) return false;
+                const auto 场景=当前->自然语言世界树.建立或取得接收来源场景(消息->消息节点);
+                if (!核(场景.信息.has_value(),"occurrence scene")) return false;
+                const auto id=场景.信息->场景节点;
+                正式含义模式视图 主{a,*d.含义网模板,d.含义角色组,false,true};
+                主.有序比较例证=带例;
+                const auto parse=[&](std::string_view text){
+                    return 解释正式含义网文本(text,std::span{&主,1},读,id,&关系,{},0,false,
+                        [&](std::string_view s,std::int64_t off){
+                            return 解释正式含义网文本(s,std::span{&子视图,1},读,id,&关系,{},off);
+                        });
+                };
+                const auto r=parse(正文);
+                if (!核(r.状态==S::已完成 && r.候选组.size()==1 && r.候选组.front().模式==a.节点,"occurrence parse")) return false;
+                const auto& 网=r.候选组.front().含义网;
+                const std::vector<正式含义模式视图> 范围{主,{*子,*子定.含义网模板,子定.含义角色组,true}};
+                const auto out=按正式含义模板成文并回读(网,范围,写,parse);
+                if (!核(out.状态==S::已完成 && out.独立回读 && 正式含义语义等价(网,out.独立回读->含义网),"occurrence independent read")) return false;
+                auto 正式=网;
+                auto root=std::ranges::find(正式.内容项组,正式.顶层项组.front().内容引用,&新含义内容项::编号);
+                root->所用知识组.push_back(a.节点);
+                const auto 投影=[&](const auto& g) { return 投影当次组合关系(g,a.节点,范围,局部,{}); };
+                const auto 对应=核对正式入站句型组合(正式,投影(正式),{});
+                if (!核(对应.状态==RS::已读取 && 对应.项组.size()==2 && !对应.句型读据.empty(),"occurrence binding")) return false;
+                for (std::size_t j=0;j<2;++j) {
+                    const auto& 项=对应.项组[j];
+                    const auto 叶=读取认知内容项(正式,项.内容编号);
+                    const auto 参=叶 ? 读取特征取值外参(std::get<新关系含义单元>(叶->内容)) : std::nullopt;
+                    const auto 路径=带例 ? std::vector<std::size_t>{0,1,j} : std::vector<std::size_t>{0,j};
+                    if (!核(项.有序路径==路径 && 项.句型==叶证.项组.front().句型 && 项.模式==a.节点
+                        && 参 && 参->对象->节点==(j ? E : 部) && 参->类型->节点==ft
+                        && !叶->原文范围组.empty() && 叶->所用知识组==std::vector{子->节点},"occurrence identity")) return false;
+                    auto 缺=正式;
+                    std::ranges::find(缺.内容项组,项.内容编号,&新含义内容项::编号)->所用知识组.clear();
+                    if (!核(投影(缺).状态==RS::范围未完成 && 投影(缺).项组.empty(),"missing occurrence evidence")) return false;
+                }
+                auto 错=正式;
+                auto& g=std::get<新篇章组合>(std::ranges::find(错.内容项组,root->编号,&新含义内容项::编号)->内容);
+                g.种类=新篇章组合种类::转折;
+                if (!核(投影(错).状态!=RS::已读取,"wrong scope")) return false;
+                std::stop_source stop;
+                stop.request_stop();
+                if (!核(投影当次组合关系(正式,a.节点,范围,局部,stop.get_token()).状态==RS::前提已变化,"cancelled projection")) return false;
+                if (带例) {
+                    新接收统一含义 采用{};
+                    采用.来源.原文终点=std::ranges::count_if(正文,[](unsigned char c){return (c&0xc0)!=0x80;});
+                    采用.网=正式;
+                    const auto 端=解码方向称名(采用);
+                    if (!核(端 && 端->例证 && 端->例证->主体==std::array{部,E} && 端->例证->值[0]==28
+                        && 端->例证->值[1]==37 && 端->例证->单位==单位,"retained adoption limits")) return false;
+                }
+                已核.insert(*d.组合->篇章);
+                std::printf("OCCURRENCE parent=%llu child=%llu pattern=%llu depth=%zu missing=rejected scope=rejected stop=ok text=%s\n",
+                    a.节点.值,子->节点.值,对应.项组.front().句型.值,对应.项组.front().有序路径.size(),out.正文.c_str());
+            }
+            return 核(已核==std::set{新篇章组合种类::因果,新篇章组合种类::说明},"occurrence coverage");
+        }
         std::set<稳定编码> 本批;
         std::set<std::int64_t> 方向,答复;
         int 取材=0,例证=0,拒绝=0;
