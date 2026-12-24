@@ -1785,6 +1785,12 @@ public:
                 const auto& 询问 = std::get<新内容算子>(项.内容);
                 内容 = "\"kind\":\"truthQuestion\",\"items\":[" + 控制计数(询问.内容引用组.front()) + "]";
                 if (!项.所用知识组.empty()) 内容 += ",\"knowledge\":" + 控制编码(项.所用知识组.front());
+            } else if (const auto* 引述=std::get_if<新内容算子>(&项.内容);
+                引述 && 引述->种类 == 新内容算子种类::引述 && 引述->内容引用组.size() == 1
+                && 引述->角色组.size() == 1 && 引述->角色组.front().名称 == "原说话者") {
+                内容 = "\"kind\":\"reportedSpeech\",\"originalSpeaker\":" + 指称JSON(引述->角色组.front().指称)
+                    + ",\"items\":[" + 控制计数(引述->内容引用组.front()) + "]";
+                if (!项.所用知识组.empty()) 内容 += ",\"knowledge\":" + 控制编码(项.所用知识组.front());
             } else if (const auto* 原文=std::get_if<新原始语言材料引用>(&项.内容)) {
                 内容="\"kind\":\"quotation\",\"range\":"+控制编码(原文->范围节点);
             }
