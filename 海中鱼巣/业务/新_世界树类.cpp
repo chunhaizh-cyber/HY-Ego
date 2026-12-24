@@ -1,5 +1,8 @@
 #include "../领域/服务对象.材料合同.h"
 #include "新_世界树类.h"
+#include "接收需求认知.服务.h"
+#include "../领域/语言含义图.数据.h"
+#include "../领域/新_本能函数管理类.h"
 #include "../领域/新_任务类.h"
 #include "../领域/新_方法类.h"
 #include "../领域/数据操作.执行结果参与.h"
@@ -1242,6 +1245,82 @@ bool 新世界动作发布结果::成功() const noexcept {
 }
 
 新_世界树类::~新_世界树类() = default;
+
+抽象整体读回 新_世界树类::执行抽象整体(const 方法参数场景& s,const 新_任务类& 任务,
+    const 接收需求认知服务& 认知,const 整体调用依据& 依据) {
+    using S=抽象整体状态;
+    using R=特征概念规则状态;
+    using L=新语言含义采用状态;
+    const auto x=新_本能函数管理类::读取本次执行实例(s);
+    if (!x || !有效(*x) || s.用途()!=新方法参数场景用途::执行 ||
+        s.全部角色绑定().size()!=3 || 依据.范围与授权保护.empty()) return {};
+    const auto* work=s.查询参数(1);
+    const auto* description=s.查询参数(2);
+    const auto* scope=s.查询参数(3);
+    if (!work || !description || !scope || work->信息类型!=新方法参数信息类型::存在
+        || description->信息节点!=依据.描述材料 || scope->信息节点!=依据.范围材料) return {};
+    for (const auto n:{依据.描述材料,依据.范围材料}) {
+        if (!有效(n) || std::ranges::none_of(依据.范围与授权保护,
+            [&](const auto& p){return p.结构.节点.编码==n;})) return {};
+    }
+    稳定编码 t{},m{};
+    新任务执行状态 st{};
+    std::vector<基础联合节点快照> proof;
+    const auto owner=任务.读取关系执行归属保护(*x,t,m,proof,&st);
+    if (owner==R::资源失败) return {S::资源失败};
+    if (owner==R::内部不一致) return {S::结构不一致};
+    if (owner!=R::已完成 || st!=新任务执行状态::执行中 || m!=s.方法节点()) return {S::前提变化};
+    for (std::uint32_t i=1;i<=3;++i) {
+        std::optional<新方法参数角色绑定> frozen;
+        const auto status=任务.读取执行参数绑定保护(*x,i,{},frozen,proof);
+        if (status==R::资源失败) return {S::资源失败};
+        if (status==R::内部不一致) return {S::结构不一致};
+        if (status!=R::已完成 || !frozen || !frozen->有序引用 || *frozen->有序引用!=*s.查询参数(i)
+            || (i==1 && frozen->世界场景节点!=依据.场景)) return {S::前提变化};
+    }
+    proof.insert(proof.end(),依据.范围与授权保护.begin(),依据.范围与授权保护.end());
+    auto source=认知.读取定量假设构造依据(依据.前提);
+    if (source.前提.状态==L::前提已变化) return {S::前提变化};
+    if (source.前提.状态==L::资源失败) return {S::资源失败};
+    if (source.前提.状态!=L::已采用 || !source.前提.读据 || !source.零特征存在根
+        || !std::holds_alternative<存在概念信息>(source.类别)) return {};
+    const auto& h=*source.前提.读据;
+    const auto* n=std::get_if<std::int64_t>(&h.数量.准确值);
+    if (!n || *n<0 || h.来源!=依据.前提 || std::get<存在概念信息>(source.类别).节点!=h.类别) return {};
+    for (auto& p:source.前提.完整保护) proof.push_back(std::move(p));
+    const 新_场景类::整体依据 q{依据.场景,work->信息节点,依据.结果类型,
+        h.来源.键.接收消息节点,h.来源.采用含义节点,h.类别,*source.零特征存在根,
+        h.假设出现,h.量化出现,h.归类出现,*n};
+    稳定编码 root{};
+    {
+        std::lock_guard lock(新世界树互斥);
+        if (!已初始化_ || !有效(抽象世界根_)) return {};
+        root=抽象世界根_;
+    }
+    新_场景类 view(root,存在服务_,状态服务_,动态服务_);
+    auto out=view.发表抽象整体(q,*x,依据.时间,依据.原整体,依据.需分辨,std::move(proof));
+    if (out.状态!=S::已发表) return out;
+    // 发表改变了来源入向边。必须重新取得原关系读据，再从场景、存在、特征和状态独读。
+    try {
+        auto after=认知.读取定量假设构造依据(依据.前提);
+        if (after.前提.状态!=L::已采用 || !after.前提.读据 ||
+            after.零特征存在根!=source.零特征存在根) return {S::发布待核};
+        const auto& b=*after.前提.读据;
+        if (b.来源!=h.来源 || b.原文材料!=h.原文材料 || b.提出者!=h.提出者 || b.受话者!=h.受话者
+            || b.语言场景!=h.语言场景 || b.类别!=h.类别 || b.假设出现!=q.假设 || b.量化出现!=q.量化
+            || b.归类出现!=q.归类 || b.数量.单位!=h.数量.单位 || b.数量.类型!=h.数量.类型
+            || std::get_if<std::int64_t>(&b.数量.准确值)==nullptr
+            || std::get<std::int64_t>(b.数量.准确值)!=*n) return {S::发布待核};
+        auto check=view.读取抽象整体(q,after.前提.完整保护);
+        std::sort(out.成员.begin(),out.成员.end());
+        if (check.状态!=S::已读取 || check.整体!=out.整体 || check.引用特征!=out.引用特征
+            || check.首状态!=out.首状态 || check.首次调用!=out.首次调用 || check.成员!=out.成员)
+            return {S::发布待核};
+        check.状态=S::已发表;
+        return check;
+    } catch (const std::bad_alloc&) { return {S::发布待核}; }
+      catch (const std::length_error&) { return {S::发布待核}; }
+}
 
 新世界初始化结果 新_世界树类::准备抽象世界() noexcept {
     using W = 新世界初始化状态;
@@ -3312,7 +3391,7 @@ std::optional<新活动服务登记结果> 新_世界树类::读取本窗服务�
             if (计数.状态 != A::已完成 || !计数.片段)
                 return {计数.状态 == A::资源失败 ? S::资源失败 : S::前提已变化};
             片段.push_back(*计数.片段);
-            const auto 状态 = 状态服务_.准备服务权限首状态(业务, 对端, 权限F, 类型, 权限值, 时间);
+            const auto 状态 = 状态服务_.准备节点引用首状态(业务, 对端, 权限F, 类型, 权限值, 时间);
             if (!状态) return {S::前提已变化};
             场景服务_.合并服务权限状态挂接(对端绑定, 业务, *状态, *自我场景 == *对端场景);
             首建 = 首建权限准备{权限值, 权限F, *状态};
