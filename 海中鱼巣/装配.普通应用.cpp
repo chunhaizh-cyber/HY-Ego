@@ -1901,7 +1901,51 @@ public:
         return s+"]";
     }
 
-    std::string 接收认知材料() {
+    // 这里只观察自我已经采用的说明。目录仅反映同一控制快照，不授予执行资格。
+    std::string 待验证方法证据(const 新接收统一含义& u,const 新方法目录读取结果& 目录) {
+        if (!当前_.装配结果 || !当前_.装配结果->自我
+            || 当前_.装配结果->自我->自我存在!=u.受话者 || !u.网.根
+            || u.网.根->表达用途!=新表达用途::陈述) return {};
+        for (const auto& 行:当前_.方法服务.读取语言方法出处(u.受话者)) {
+            检查停止();
+            const auto& 源=行.出处;
+            if (源.含义!=u.节点 || 源.原消息!=u.来源.接收消息节点 || 源.自我!=u.受话者
+                || static_cast<std::uint64_t>(源.起点)!=u.来源.原文起点
+                || static_cast<std::uint64_t>(源.终点)!=u.来源.原文终点) continue;
+            const auto 说明=当前_.问题学习.读取语言方法(当前_.世界树,源.自我,行.节点);
+            检查停止();
+            if (!说明) return {};
+            const auto& 预期=说明->预期;
+            if (说明->节点!=行.节点 || 说明->原消息!=源.原消息 || 说明->含义!=源.含义
+                || 说明->说明者!=u.说话者 || 预期.操作!=源.所求操作
+                || 预期.主体!=源.主体 || 预期.目标!=源.作用目标 || 说明->步骤.empty())
+                throw std::logic_error("inconsistent method description in reception snapshot");
+            const auto 动作=[](const 方法描述动作& a) {
+                return "{\"item\":"+std::to_string(a.内容编号)+",\"operation\":"+控制编码(a.操作)
+                    +",\"actor\":"+控制编码(a.主体)+",\"target\":"+控制编码(a.目标)
+                    +",\"mode\":"+std::to_string(static_cast<unsigned>(a.方式))+"}";
+            };
+            std::string s=",\"pendingMethod\":{\"node\":"+控制编码(行.节点)
+                +",\"message\":"+控制编码(源.原消息)+",\"meaning\":"+控制编码(源.含义)
+                +",\"speaker\":"+控制编码(说明->说明者)+",\"recipient\":"+控制编码(源.自我)
+                +",\"start\":"+std::to_string(源.起点)+",\"end\":"+std::to_string(源.终点)
+                +",\"expected\":"+动作(预期)+",\"conditionItem\":"
+                +(说明->适用前件 ? std::to_string(*说明->适用前件) : "null")+",\"steps\":[";
+            for (const auto& 一步:说明->步骤) {
+                if (s.back()!='[') s+=',';
+                s+=动作(一步);
+            }
+            s+="],\"inCatalogSnapshot\":";
+            if (目录.状态!=新方法目录读取状态::已读取) return s+"null}";
+            const bool 命中=std::ranges::any_of(目录.项组,[&](const auto& e) {
+                return e.节点==行.节点 || e.方法头节点==行.节点 || e.方法虚拟存在节点==行.节点;
+            });
+            return s+(命中 ? "true}" : "false}");
+        }
+        return {};
+    }
+
+    std::string 接收认知材料(const 新方法目录读取结果& 目录) {
         检查停止();
         const auto last=当前_.接收认知.读取最近观察();
         if(!last) {
@@ -1939,6 +1983,8 @@ public:
                 && 读回.信息->网.所属语言场景) {
                 item.H = 读回.信息->说话者;
                 item.S = 读回.信息->网.所属语言场景;
+                const auto 说明证据=item.阶段==接收需求认知阶段::已保存场景信息
+                    ? 待验证方法证据(*读回.信息,目录) : std::string{};
                 auto& 网 = 读回.信息->网;
                 const auto 根 = std::ranges::find(网.内容项组,
                     网.根.value().内容引用,&新关系出现::编号);
@@ -1966,6 +2012,7 @@ public:
                         + ",\"recipient\":" + 控制编码(读回.信息->受话者)
                         + ",\"meaning\":" + 接收候选含义JSON(std::move(网)) + "}";
                 }
+                正式陈述证据+=说明证据;
             } else {
                 item.U.reset();item.D.reset();item.受请求者.reset();item.需求来源.reset();item.待交接请求.reset();
                 item.原因 += "；当前正式含义读回暂不可用";
@@ -3685,7 +3732,7 @@ private:
             检查停止();
             return JSON;
         };
-        const auto 接收认知 = 接收认知材料();
+        const auto 接收认知 = 接收认知材料(目录);
         std::string 临时场景正文 = "[";
         const auto 根 = 当前_.世界树.获取世界树根场景();
         for (const auto& 场景 : 当前_.世界树.读取正式临时交互场景()) {
