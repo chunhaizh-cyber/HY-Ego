@@ -5436,6 +5436,10 @@ std::vector<含义网模式种子> 解码含义网模式种子(const std::string
                 auto& g=当前->结构.组合.emplace();
                 std::string 根,方式;
                 要求(static_cast<bool>(字段>>根));
+                if (根=="否定") {
+                    g.作用域.push_back(新内容算子{新内容算子种类::否定});
+                    要求(static_cast<bool>(字段>>根) && 根=="量化");
+                }
                 if (根=="单选") g.算子=新内容算子种类::态度;
                 else if (根=="条件") g.算子=新内容算子种类::条件;
                 else if (根=="篇章") {

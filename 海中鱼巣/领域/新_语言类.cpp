@@ -85,7 +85,8 @@ bool 新语言结构概念定义::展开组合() {
     if (g.一元()) {
         if (g.子项组.size()!=1 || g.子项组.front().外层 || g.子项组.front().基元=="关系"
             || !g.根角色.empty() || g.量化 || (!外问 && 细目!=D::陈述)) return false;
-    } else if (!g.作用域.empty() || 量!=g.量化.has_value() || (并列组 ? g.子项组.size()<2 : g.子项组.size()!=((量 || 列举) ? 1u:2u))
+    } else if ((!g.作用域.empty() && (!量 || g.作用域.size()!=1 ||
+            g.作用域.front()!=新内容算子{O::否定})) || 量!=g.量化.has_value() || (并列组 ? g.子项组.size()<2 : g.子项组.size()!=((量 || 列举) ? 1u:2u))
         || 细目!=(问 ? 新语言结构目的细目::选择问 : 新语言结构目的细目::陈述)
         || g.根角色.size()!=(量 ? 1u : 问 ? 2u:0u)
         || (g.篇章 ? g.算子!=O{} : !问 && !量 && g.算子!=O::条件)) return false;
@@ -116,19 +117,25 @@ bool 新语言结构概念定义::展开组合() {
     新语言含义网 网;
     网.顶层项组.push_back({{},问 || 外问 ? 新表达用途::疑问 : 新表达用途::陈述,0});
     新内容算子 根{g.算子};
+    // 限制域和谓词来自同一个子问。登记只保存组合与角色，具体定义和参数在使用时独读。
+    const bool 投影=量 && 角色(g.根角色.front(),C::子含义);
+    if (投影 && (g.子项组.front().基元!="子句" || g.子项组.front().外层
+        || g.子项组.front().局部组!=g.根角色 || g.量化!=新量化方式::存在)) return false;
+    if (量 && !投影 && !g.作用域.empty()) return false;
+    const std::int64_t 根号=g.一元()?0:static_cast<std::int64_t>(g.作用域.size());
     if (问) {
         if (!角色(g.根角色[0],C::存在) || !角色(g.根角色[1],C::存在) || g.根角色[0]==g.根角色[1]) return false;
         根.态度种类=A::询问;
         根.确认范围=新确认范围::单项选择;
         根.角色组={{"询问者",L{g.根角色[0]}},{"受询者",L{g.根角色[1]}}};
     } else if (量) {
-        if (!角色(g.根角色.front(),C::存在概念)) return false;
+        if (!投影 && !角色(g.根角色.front(),C::存在概念)) return false;
         根.量化方式=g.量化;
-        根.角色组={{"变量",新限域变量{0,0,{}}},{"限制域",L{g.根角色.front()}}};
+        根.角色组={{"变量",新限域变量{根号,0,{}}},{"限制域",L{g.根角色.front()}}};
     }
     std::set<std::string> 子句角色;
-    bool 引用变量=false;
-    std::int64_t 号=g.一元()?0:1;
+    bool 引用变量=投影;
+    std::int64_t 号=0;
     if (外问 && (g.作用域.empty() || g.作用域.front().态度种类!=A::询问)) return false;
     for (auto op:g.作用域) {
         if (!op.内容引用组.empty() || !op.共享角色映射.empty() || op.量化方式 || op.数量值域
@@ -159,6 +166,7 @@ bool 新语言结构概念定义::展开组合() {
         op.内容引用组.push_back(号+1);
         网.内容项组.push_back({号++,std::move(op)});
     }
+    if (!g.一元()) ++号;
     for (const auto& 子:g.子项组) {
         const auto& a=子.局部组;
         const bool 关系=子.基元=="关系";
@@ -270,10 +278,10 @@ bool 新语言结构概念定义::展开组合() {
     }
     if (用过.size()!=含义角色组.size() || 量!=引用变量) return false;
     if (!g.一元()) {
-        新含义内容项 首{0,根};
+        新含义内容项 首{根号,根};
         if (列举) 首.角色映射=std::move(映射);
         if (g.篇章) 首.内容=新篇章组合{*g.篇章,根.内容引用组};
-        网.内容项组.insert(网.内容项组.begin(),std::move(首));
+        网.内容项组.insert(网.内容项组.begin()+根号,std::move(首));
     }
     含义网模板=std::move(网);
     return true;
@@ -4592,7 +4600,7 @@ bool 组合取证(知识读取现场& s,const 新语言结构概念定义& d,std
         if (有效(id)) (void)s.节点(id);
     if (s.状态!=知识状态::已完成) return false;
     if (d.组合->一元() || d.组合->选项展开()) return true;
-    auto it=d.含义网模板->内容项组.begin()+1;
+    auto it=d.含义网模板->内容项组.begin()+1+d.组合->作用域.size();
     for (const auto& child:d.组合->子项组) {
         if (child.外层) ++it;
         const auto* r=std::get_if<新关系含义单元>(&it++->内容);
@@ -4843,7 +4851,8 @@ bool 规范结构概念(新语言结构概念定义& d) {
                     || !std::holds_alternative<新关系含义单元>(叶->内容)) return false;
             }
         }
-        if (d.种类 == 种类::复合含义 && (根 == 网.内容项组.end()
+        if (d.种类 == 种类::复合含义 && !(d.组合 && d.组合->量化 && 算子 && 算子->种类==新内容算子种类::否定)
+            && (根 == 网.内容项组.end()
             || (!std::holds_alternative<新篇章组合>(根->内容)
                 && (!算子 || (算子->种类 != 新内容算子种类::条件 && 算子->种类!=新内容算子种类::量化))))) return false;
         const bool 选择 = 算子 && 算子->态度种类 == 新态度种类::询问
@@ -5228,10 +5237,11 @@ std::string 读种子批次(知识读取现场& s, 稳定编码 id, 结构键 ke
         if (!有效(核基础句型(知识,d,*叶,知识状态::输入拒绝))) return 基础组内节点引用{ci};
         加结构字段(n,结构键::结构基础关系,叶->定义);
     }
-    if (叶 || (d.组合 && d.组合->一元())) {
+    if (叶 || (d.组合 && !d.组合->作用域.empty())) {
         位序 层,态度,确认;
         for (const auto& c:d.含义网模板->内容项组) {
-            if (&c==&d.含义网模板->内容项组.back()) break;
+            if (&c==&d.含义网模板->内容项组.back()
+                || (d.组合 && c.编号>=static_cast<std::int64_t>(d.组合->作用域.size()))) break;
             const auto* a=std::get_if<新内容算子>(&c.内容);
             if (!a) throw std::logic_error("作用域缺少算子");
             层.push_back(static_cast<int>(a->种类));
@@ -8436,6 +8446,17 @@ template<class T> void 核验组织模板绑定(const T& v,const std::map<std::i
 bool 核模板局部角色(const 新语言含义网& 网, std::span<const 新语言结构含义角色> 声明) {
     using K = 新语言知识角色种类;
     using C = 新语言知识角色类别;
+    std::set<std::string> 投影域;
+    for (const auto& c:网.内容项组) {
+        const auto* op=std::get_if<新内容算子>(&c.内容);
+        if (!op || op->种类!=新内容算子种类::量化 || op->内容引用组.size()!=1) continue;
+        const auto it=std::ranges::find(网.内容项组,op->内容引用组.front(),&新含义内容项::编号);
+        const auto* slot=it==网.内容项组.end()?nullptr:std::get_if<新模板子含义槽>(&it->内容);
+        if (slot) for (const auto& r:op->角色组) {
+            const auto* x=std::get_if<新模板局部指称>(&r.指称);
+            if (r.名称=="限制域" && x && x->局部角色==slot->局部角色) 投影域.insert(x->局部角色);
+        }
+    }
     const auto 核 = [&](const auto& 自身, const auto& 值) -> bool {
         using T = std::decay_t<decltype(值)>;
         if constexpr (std::is_same_v<T,新模板局部指称> || std::is_same_v<T,新模板原文槽>
@@ -8443,7 +8464,7 @@ bool 核模板局部角色(const 新语言含义网& 网, std::span<const 新语
             const auto 角色 = std::ranges::find(声明, 值.局部角色, &新语言结构含义角色::局部编号);
             if (角色 == 声明.end() || 角色->允许类别组.empty()) return false;
             if constexpr (std::is_same_v<T,新模板局部指称>)
-                return 角色->种类 != K::子含义引用;
+                return 角色->种类 != K::子含义引用 || 投影域.contains(值.局部角色);
             else return 角色->种类 == K::子含义引用
                 && 角色->允许类别组 == std::vector{C::子含义};
         } else if constexpr (组织数组<T>::value) {
