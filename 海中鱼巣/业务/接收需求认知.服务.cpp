@@ -1930,6 +1930,116 @@ bool 是直接组成角色(const 正式陈述模式集& 集,const 新语言结�
     });
 }
 
+// 7250 §3.2.2：按正式声明对齐已有描述的出现。结果只提示可能的共指，
+// 不产生指代实例、关系事实或方法身份。未在本窗取得的材料不参与推断。
+std::vector<接收描述对齐候选> 读取同窗描述候选(认知依赖& d,
+    const 新接收统一含义& 当前,std::stop_token stop) {
+    using F = 新外设事实状态;
+    using U = 新语言含义采用状态;
+    using R = 统一关系状态;
+    const auto 是描述 = [](const 新接收统一含义& u) {
+        const auto& 网 = u.网;
+        return 网.根 && 网.根->表达用途 == 新表达用途::陈述 && 网.所属语言场景
+            && 网.内容项组.size()==1 && 网.根->内容引用==网.内容项组.front().编号
+            && 是纯名称关系陈述(网.内容项组.front());
+    };
+    if (!是描述(当前)) return {};
+    const auto 源=d.外设.读取消息保护(当前.来源.接收消息节点);
+    if (源.状态==F::资源失败) 资源();
+    if (源.状态!=F::已完成 || !源.消息 || 源.完整保护.empty()) 漂移();
+    const auto& 锚=*源.消息;
+    if (锚.来源.方向!=新外设消息方向::接收 || 锚.回应消息节点) return {};
+    const auto 记录=d.外设.读取当前消息(锚.窗口节点,新外设消息方向::接收);
+    if (记录.size()<2) return {};
+    std::vector<基础联合节点快照> 保护=源.完整保护;
+    using 键=std::pair<std::string,std::string>;
+    std::map<键,std::vector<接收描述出现>> 各项;
+    std::map<稳定编码,std::vector<键>> 各句;
+    for (const auto& m:记录) {
+        检查认知停止(stop);
+        if ((m.消息节点!=锚.消息节点 && m.来源.来源序号>=锚.来源.来源序号)
+            || m.回应消息节点 || m.UTF8正文.empty()) continue;
+        if (m.窗口节点!=锚.窗口节点 || m.场景节点!=锚.场景节点
+            || m.来源.公开宿主会话!=锚.来源.公开宿主会话 || m.来源.对话框标识!=锚.来源.对话框标识
+            || m.来源.方向!=锚.来源.方向) throw std::logic_error("description dialogue drift");
+        const 新接收认知来源键 k{m.消息节点,0,标量数(m.UTF8正文),{}};
+        const auto 读=d.语言.读取正式接收统一含义(k);
+        if (读.状态==U::未找到) continue;
+        if (读.状态==U::资源失败) 资源();
+        if (读.状态==U::前提已变化) 漂移();
+        if (读.状态!=U::已采用 || !读.信息 || 读.信息->来源!=k)
+            throw std::logic_error("invalid description source");
+        const auto& u=*读.信息;
+        if (!是描述(u) || u.说话者!=当前.说话者 || u.受话者!=当前.受话者 || u.语言!=当前.语言) continue;
+        if (u.原文材料!=m.正文材料节点 || 读.完整保护.empty()) 漂移();
+        if (m.消息节点==锚.消息节点 && (u.节点!=当前.节点 || u.网!=当前.网)) 漂移();
+        const auto 证=d.外设.读取消息保护(m.消息节点);
+        if (证.状态==F::资源失败) 资源();
+        if (证.状态!=F::已完成 || !证.消息 || !同消息(*证.消息,m) || 证.完整保护.empty()) 漂移();
+        const auto& 项=u.网.内容项组.front();
+        const auto& 实例=std::get<新定义关系实例>(项.内容);
+        const auto 定义=关系概念类{}.读取关系定义(实例.定义);
+        if (定义.状态==R::资源失败) 资源();
+        if (定义.状态==R::前提已变化 || 定义.状态==R::定义未登记) 漂移();
+        if (定义.状态!=R::已读取 || 定义.读据.empty()) throw std::logic_error("description schema unavailable");
+        const auto 根=std::ranges::find(定义.闭包,实例.定义,&统一关系定义项::身份);
+        if (根==定义.闭包.end()) throw std::logic_error("description root unavailable");
+        if (!std::holds_alternative<统一关系声明体>(根->定义.体)
+            || 项.原文范围组.size()!=实例.参数组.size()) continue;
+        并保护(保护,证.完整保护);
+        并保护(保护,读.完整保护);
+        并保护(保护,定义.读据);
+        // 原文范围按逻辑位置排列，语序和参数次序可以不同。
+        std::vector<std::size_t> 字节;
+        for (std::size_t i=0;i<m.UTF8正文.size();++i)
+            if ((static_cast<unsigned char>(m.UTF8正文[i])&0xc0)!=0x80) 字节.push_back(i);
+        字节.push_back(m.UTF8正文.size());
+        for (std::size_t i=0;i<实例.参数组.size();++i) {
+            const auto& p=实例.参数组[i];
+            const auto& v=std::get<新名称描述指称>(p.取值);
+            const auto r=std::ranges::find(根->定义.角色,p.逻辑位置,&统一关系角色规格::逻辑位置);
+            if (r==根->定义.角色.end() || r->声明角色名.empty() || r->声明类型.empty()) continue;
+            const auto& a=项.原文范围组[i];
+            if (a.起始<0 || a.长度<=0 || a.起始>static_cast<std::int64_t>(k.原文终点)-a.长度)
+                throw std::logic_error("description span outside message");
+            const auto first=字节.at(static_cast<std::size_t>(a.起始));
+            const auto last=字节.at(static_cast<std::size_t>(a.起始+a.长度));
+            if (std::string_view(m.UTF8正文).substr(first,last-first)!=v.名称) continue;
+            键 列{r->声明类型,v.名称};
+            各项[列].push_back({m.消息节点,u.节点,*u.网.所属语言场景,实例.定义,
+                p.逻辑位置,a.起始,a.起始+a.长度,r->声明角色名});
+            各句[u.节点].push_back(std::move(列));
+        }
+    }
+    // 仅沿本条出现所在的可比组向前取材。每一个原位置仍独立，多个备选不选首项。
+    std::vector<接收描述对齐候选> out;
+    std::set<稳定编码> 已见{当前.节点};
+    std::vector<稳定编码> 待查{当前.节点};
+    while (!待查.empty()) {
+        检查认知停止(stop);
+        const auto u=待查.back();
+        待查.pop_back();
+        const auto 句=各句.find(u);
+        if (句==各句.end()) continue;
+        for (const auto& 列:句->second) {
+            auto& 出现=各项.at(列);
+            if (出现.empty() || !std::ranges::any_of(出现,[&](const auto& x) {
+                return x.消息!=出现.front().消息 && x.关系!=出现.front().关系;
+            })) continue;
+            for (const auto& x:出现) if (已见.insert(x.含义).second) 待查.push_back(x.含义);
+            out.push_back({列.first,列.second,{}});
+            out.back().出现组.swap(出现);
+        }
+    }
+    if (!out.empty()) {
+        const auto 校验=全局基础数据集.核验联合节点预期(保护);
+        if (校验==基础节点组追加状态::资源失败) 资源();
+        if (校验==基础节点组追加状态::预期不符 || 校验==基础节点组追加状态::节点不存在) 漂移();
+        if (校验!=基础节点组追加状态::已完成) throw std::logic_error("description evidence check failed");
+    }
+    return out;
+}
+
 bool 是同窗取材的陈述角色(const 正式陈述模式集& 集,const 新语言结构含义角色& 声明) {
     // 独立陈述与递归叶的主体沿用同一话轮。否定不切换人称，不能穿过引述或态度去猜内层主体。
     // 此处只开放指代取材，实际指称仍须由名称所有者给出唯一、受保护的指代规则。
@@ -7859,6 +7969,7 @@ std::optional<接收需求认知观察> 接收需求认知服务::推进内部(
                 : 解码方向称名(已采用) ? "已独立读回同源方向称名陈述"
                 : 是疑问(已采用) ? "已独立读回同源正式语言疑问"
                 : 是只读信息请求(已采用) ? "已独立读回同源只读信息请求" : "已独立读回同源正式语言陈述";
+            out.描述对齐候选组=读取同窗描述候选(d,已采用,stop);
             if(是疑问(已采用) && !读取组.empty() && 组合.empty()) {
                 for(const auto& 项:已采用.网.内容项组)if(const auto* r=std::get_if<新定义关系实例>(&项.内容)) {
                     out.原因+="；原问关系="+std::to_string(r->定义.值);

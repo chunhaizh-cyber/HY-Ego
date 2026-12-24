@@ -1882,6 +1882,25 @@ public:
             +",\"embeddedMode\":"+控制编码(子句模式)+",\"meaning\":"+接收候选含义JSON(std::move(网))+"}";
     }
 
+    static std::string 描述候选JSON(const 接收需求认知观察& item) {
+        if (item.描述对齐候选组.empty()) return {};
+        std::string s=",\"descriptionCandidates\":[";
+        for (const auto& 组:item.描述对齐候选组) {
+            if (s.back()!='[') s+=',';
+            s+="{\"type\":"+控制JSON字符串(组.声明类型)+",\"name\":"+控制JSON字符串(组.名称)
+                +",\"occurrences\":[";
+            for (const auto& x:组.出现组) {
+                if (s.back()!='[') s+=',';
+                s+="{\"message\":"+控制编码(x.消息)+",\"meaning\":"+控制编码(x.含义)
+                    +",\"scene\":"+控制编码(x.语言场景)+",\"relation\":"+控制编码(x.关系)
+                    +",\"role\":"+控制JSON字符串(x.角色)+",\"position\":"+std::to_string(x.位置)
+                    +",\"start\":"+std::to_string(x.起始)+",\"end\":"+std::to_string(x.终点)+"}";
+            }
+            s+="]}";
+        }
+        return s+"]";
+    }
+
     std::string 接收认知材料() {
         检查停止();
         const auto last=当前_.接收认知.读取最近观察();
@@ -1930,7 +1949,7 @@ public:
                         || (算子 && 算子->种类 == 新内容算子种类::条件)
                         || 是纯名称关系陈述(*根) || 认知类属.has_value()
                         || 读取认知内嵌关系(网).has_value()))
-                    正式陈述证据 = ",\"compoundStatement\":"+接收候选含义JSON(std::move(网));
+                    正式陈述证据 = ",\"compoundStatement\":"+接收候选含义JSON(std::move(网)) + 描述候选JSON(item);
                 else if (item.阶段 == 接收需求认知阶段::已保存场景信息 && 读取类属主体填项根(网)) {
                     正式陈述证据 = ",\"formalIdentityQuestion\":{\"speaker\":" + 控制编码(读回.信息->说话者)
                         + ",\"recipient\":" + 控制编码(读回.信息->受话者)

@@ -103,6 +103,17 @@ struct 接收部分成文观察 final {
     std::vector<接收部分成文句段> 句段组;
     friend bool operator==(const 接收部分成文观察&, const 接收部分成文观察&) = default;
 };
+// 本次只读候选。保留每个来源和原文出现，不合并身份。
+struct 接收描述出现 final {
+    稳定编码 消息,含义,语言场景,关系;
+    std::int64_t 位置,起始,终点;
+    std::string 角色;
+};
+struct 接收描述对齐候选 final {
+    std::string 声明类型,名称;
+    std::vector<接收描述出现> 出现组;
+};
+
 struct 接收需求认知观察 final {
     稳定编码 M;
     std::optional<稳定编码> H,S,U,D;
@@ -122,6 +133,7 @@ struct 接收需求认知观察 final {
     std::optional<稳定编码> 局部具名特征对象{};
     std::optional<稳定编码> 局部组成子{};
     std::optional<稳定编码> 待取用场景答复{};
+    std::vector<接收描述对齐候选> 描述对齐候选组{};
 };
 struct 现实交互指代项 final {
     稳定编码 实例;
