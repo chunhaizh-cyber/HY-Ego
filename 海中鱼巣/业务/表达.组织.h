@@ -114,6 +114,7 @@ struct 关系组合样本 final {
     稳定编码 消息,原文材料,场景,模式;
     std::vector<新表达指称> 绑定; // 下标为本候选内的局部位置，不是外参或求解方向。
     std::vector<std::vector<新含义原文范围>> 角色出现;
+    std::vector<稳定编码> 子模式{};
 };
 struct 多例关系对齐结果 final {
     统一关系状态 状态;
@@ -121,6 +122,7 @@ struct 多例关系对齐结果 final {
     std::vector<std::string> 局部角色;
     std::vector<bool> 观察到变化;
     std::vector<关系组合样本> 样本;
+    std::optional<关系组合样本> 用途来源{};
     std::vector<基础联合节点快照> 保护;
 };
 // 仅比较同一结构内的候选。角色提供者须按来源解析并交付保护，不能由同值推出同角色。
@@ -147,6 +149,12 @@ public:
         std::string_view 给定,std::string_view 待求,新世界事实服务引用&,const 新_自然语言世界树类&,
         const 外设消息关系读取接口&,const 关系处理服务&,const 关系概念类&,新_学习类&,新_任务类&,
         std::stop_token = {});
+private:
+    friend class 接收需求认知服务;
+    // 两类真实来源共享复核与采用。只有接收所有者可交付本次嵌套角色的重读。
+    static 关系学习结果 采用对齐(稳定编码,稳定编码,std::string_view,std::string_view,
+        新世界事实服务引用&,const 关系概念类&,新_学习类&,新_任务类&,
+        const std::function<多例关系对齐结果()>&,std::stop_token);
 };
 组合样本取材 组合专名取材(新世界事实服务引用&,稳定编码 语种);
 

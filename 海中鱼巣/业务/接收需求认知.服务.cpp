@@ -3451,6 +3451,9 @@ struct 接收需求认知服务::实现 final {
         std::shared_ptr<const 新来话模式材料> 就绪;
         std::shared_ptr<const 来话未命中见证> 见证;
         bool 依据变化续办=false;
+        std::string 关系学习观察;
+        // 原询问只定位既有学习来源，复用前仍按当次模式、角色和原消息独读。
+        稳定编码 已交付结构{},首次用途{};
     };
     std::map<稳定编码,std::shared_ptr<const 来话模式库>> 来话库;
     unsigned 连续优先=0;
@@ -6412,6 +6415,328 @@ bool 接收需求认知服务::实现::续办正式场景期望问(const 新外�
 } catch(const std::bad_alloc&) {return {新前置语言读取状态::资源失败};}
   catch(const std::length_error&) {return {新前置语言读取状态::资源失败};}
 
+std::string 接收需求认知服务::读取关系学习观察(稳定编码 m) const {
+    std::lock_guard 锁(实现_->锁);
+    const auto i=实现_->进度.find(m);
+    return i==实现_->进度.end()?std::string{}:i->second.关系学习观察;
+}
+
+// 仅在自我核收完本条来话的完整模式库后调用。内层名词中心与外层所限定的
+// 实参占用同一原文位置。外层的疑问槽决定投影，不把内层省去的名称当作答案。
+新前置语言读取状态 接收需求认知服务::交付关系学习(const 新来话模式段& q,
+    const 新来话模式段结果& r,新_学习类& 学习,新_任务类& 任务,std::stop_token stop) try {
+    using S=统一关系状态;
+    using R=新前置语言读取状态;
+    using K=新语言知识状态;
+    using M=表达模式匹配状态;
+    using C=新语言知识角色类别;
+    using F=新外设事实状态;
+    const auto& p=q.定位;
+    auto& d=实现_->依赖;
+    if(!d.本窗世界 || !r.材料 || r.材料->定位!=p || !r.材料->库 || !r.材料->库->模板)
+        return R::已读取;
+    const auto& 库=*r.材料->库;
+    const auto id=p.来源.接收消息节点;
+    const auto msg=d.外设.读取消息保护(id);
+    if(msg.状态==F::资源失败)return R::资源失败;
+    if(!msg.消息 || msg.消息->来源!=p.外设来源 || msg.消息->窗口节点!=p.窗口
+        || msg.消息->正文材料节点!=p.固定文本材料)return R::前提已变化;
+    const auto& 原文=msg.消息->UTF8正文;
+    const 关系概念类 定义;
+    const 关系处理服务 关系(定义,d.存在,d.特征);
+    const auto 核匹配=[](表达模式匹配结果 m){
+        if(m.状态==M::额度不足)资源();
+        if(m.状态==M::停止 || m.状态==M::前提变化)漂移();
+        if(m.状态!=M::已完成)throw S::未支持;
+        return m;
+    };
+    // 先筛有正式待求外参的单关系填问。普通陈述不枚举历史来源，不登记学习。
+    struct 叶 {
+        const 新语言表达模式信息& 文;
+        const 新语言结构概念信息& 义;
+        正式句式句型对应项 项;
+        std::string 入,出;
+        bool 定中=false;
+    };
+    std::vector<叶> 叶组;
+    bool 含问=false;
+    for(const auto& m:库.模板->列表.信息组) {
+        检查认知停止(stop);
+        const auto& sc=*库.结构.at(m.结构概念节点);
+        if(!sc.信息 || !有效(sc.信息->基础句型))continue;
+        const auto& a=*sc.信息;
+        const auto& g=*a.定义.含义网模板;
+        const bool 问=a.定义.细目==新语言结构目的细目::填项问;
+        if(问) {
+            const auto* op=std::get_if<新内容算子>(&g.内容项组.front().内容);
+            if(g.内容项组.size()!=2 || !op || op->态度种类!=新态度种类::询问
+                || op->确认范围!=新确认范围::填项内容)continue;
+        } else if(g.内容项组.size()!=1 || a.定义.细目!=新语言结构目的细目::陈述)continue;
+        auto 读=读取单关系句型对应(m,sc);
+        if(读.状态!=S::已读取 || 读.项组.size()!=1)continue;
+        auto& 项=读.项组.front();
+        if(项.局部槽位.size()!=2 || !项.明确未知位.empty() || !项.限域位.empty())continue;
+        if(问) {
+            if(核匹配(匹配正式表达模式(原文,m,false,stop)).候选组.empty())continue;
+            含问=true;
+        }
+        叶组.push_back({m,a,std::move(项),{},{}});
+    }
+    if(!含问)return R::已读取;
+    const auto 记=[&](std::string s,稳定编码 sc={},稳定编码 首={}) {
+        std::lock_guard 锁(实现_->锁);
+        if(auto i=实现_->进度.find(id);i!=实现_->进度.end() && i->second.待收==q) {
+            i->second.关系学习观察=std::move(s);
+            if(有效(sc)){i->second.已交付结构=sc;i->second.首次用途=首;}
+        }
+    };
+    if(!库.保护 || 库.保护->empty() || !库.模板->列表.受阻节点组.empty()) {
+        记("模式范围不完整");return R::已读取;
+    }
+    const auto 语法=d.语言.枚举全部语法规则(p.语言节点);
+    if(语法.状态==K::工程未完成 || 语法.状态==K::额度不足)return R::资源失败;
+    if(语法.状态!=K::已完成 || 语法.完整保护.empty()){记("语法范围未完成");return R::已读取;}
+    const auto 基础=定义.按底册编号读取关系定义("B001-1");
+    if(基础.状态==S::资源失败)return R::资源失败;
+    if(基础.状态!=S::已读取 || 基础.闭包.size()!=1){记("关系未就绪");return R::已读取;}
+    const auto& 规格=基础.闭包.front();
+    for(auto& x:叶组) {
+        if(x.项.关系!=规格.身份)continue;
+        for(const auto& [位,名]:x.项.局部槽位) {
+            if(位==规格.输入位)x.入=名;
+            if(位==规格.输出位)x.出=名;
+        }
+        if(x.入.empty() || x.出.empty() || x.入==x.出)throw S::结构不一致;
+        // 限定先于中心必须明确来自定中语法。一般先后、主谓或同一对象不能充当此依据。
+        for(const auto& g:语法.信息组) {
+            if(!g.定义.角色先后 || !g.定义.依据语法规则 || g.定义.角色先后->前角色!=x.入
+                || g.定义.角色先后->后角色!=x.出 || std::ranges::find(x.文.定义.适用语法编号组,
+                    g.定义.编号)==x.文.定义.适用语法编号组.end())continue;
+            const auto b=std::ranges::find(语法.信息组,*g.定义.依据语法规则,&新语言语法规则信息::节点);
+            if(b!=语法.信息组.end() && b->定义.编号=="GR-O03")x.定中=true;
+        }
+    }
+    struct 嵌套 {
+        const 叶 *内,*外;
+        std::string_view 首,中,末;
+    };
+    const auto 切分=[&](std::string_view 文,bool 问) {
+        std::vector<嵌套> 组;
+        for(const auto& 外:叶组) {
+            if(外.入.empty() || 外.定中 || (外.项.用途==新表达用途::疑问)!=问)continue;
+            if(!问 && 读取双槽陈述是否嵌入(外.文.定义).value_or(true))continue;
+            const auto 外组=核匹配(匹配正式表达模式(文,外.文,false,stop));
+            for(const auto& m:外组.候选组) {
+                const auto 词=绑定正式模式局部角色(外.文.定义,m.材料);
+                if(!词 || 词->size()!=2 || !词->contains(外.入) || !词->contains(外.出))continue;
+                const auto 中心=词->at(外.入);
+                for(const auto& 内:叶组) {
+                    if(!内.定中 || 内.项.用途!=新表达用途::陈述)continue;
+                    const auto 候=核匹配(问 ? 匹配正式表达缺项(中心,内.文,内.义.定义.含义角色组,false,stop)
+                        : 匹配正式表达模式(中心,内.文,false,stop));
+                    for(const auto& c:候.候选组) {
+                        const auto a=绑定正式模式局部角色(内.文.定义,c.材料);
+                        if(!a || !a->contains(内.入) || a->at(内.入).empty())continue;
+                        const auto b=a->contains(内.出)?a->at(内.出):std::string_view{};
+                        if(b.empty()!=问)continue;
+                        组.push_back({&内,&外,a->at(内.入),b,词->at(外.出)});
+                    }
+                }
+            }
+        }
+        return 组;
+    };
+    const auto 询=切分(原文,true);
+    if(询.size()!=1) {
+        if(!询.empty())记("询问有多种限定作用域");
+        return R::已读取;
+    }
+    const auto& 问=询.front();
+    const auto 结构=问.内->义.节点;
+    const auto 给定="0/"+问.内->入,中位="0/"+问.内->出,待求="1/"+问.外->出;
+    std::vector<稳定编码> 旧;
+    std::set<稳定编码> 已交付;
+    {
+        std::lock_guard 锁(实现_->锁);
+        for(const auto& [m,w]:实现_->进度) {
+            if(m==id || w.公开宿主会话!=p.外设来源.公开宿主会话)continue;
+            旧.push_back(m);
+            if(w.已交付结构==结构)已交付.insert(w.首次用途);
+        }
+    }
+    const auto 记录=d.外设.读取场景当前及指定接收记录(
+        std::span<const std::string>(&p.外设来源.公开宿主会话,1),旧);
+    if(记录.状态==F::资源失败)return R::资源失败;
+    if(记录.状态!=F::已完成){记("同窗来源范围未完成");return R::已读取;}
+    std::vector<std::pair<const 新外设消息信息*,嵌套>> 说明;
+    for(const auto& m:记录.消息组) {
+        if(m.窗口节点!=p.窗口 || m.来源.公开宿主会话!=p.外设来源.公开宿主会话
+            || m.来源.对话框标识!=p.外设来源.对话框标识 || m.来源.来源序号>=p.外设来源.来源序号)continue;
+        auto v=切分(m.UTF8正文,false);
+        if(v.empty())continue;
+        if(v.size()!=1){记("先行说明限定范围不唯一 M="+std::to_string(m.消息节点.值)
+            +" count="+std::to_string(v.size()));return R::已读取;}
+        if(v.front().内->义.节点==结构)说明.emplace_back(&m,v.front());
+    }
+    std::string 据="M="+std::to_string(id.值)+" SC="+std::to_string(结构.值)+" R="+std::to_string(规格.身份.值)
+        +" given="+给定+" shared="+中位+" sought="+待求+" sources=";
+    for(const auto& x:说明)据+=std::to_string(x.first->消息节点.值)+",";
+    if(说明.size()<2){记(据+" 说明不足");return R::已读取;}
+    const 新外设消息信息* 首问= &*msg.消息;
+    auto 用途=问;
+    if(!已交付.empty()){
+        if(已交付.size()!=1){记(据+" 用途来源冲突");return R::已读取;}
+        const auto it=std::ranges::find(记录.消息组,*已交付.begin(),&新外设消息信息::消息节点);
+        if(it==记录.消息组.end() || it->窗口节点!=p.窗口 || it->来源.公开宿主会话!=p.外设来源.公开宿主会话
+            || it->来源.对话框标识!=p.外设来源.对话框标识 || it->来源.来源序号>=p.外设来源.来源序号) {
+            记(据+" 首问来源未取得");return R::已读取;
+        }
+        const auto v=切分(it->UTF8正文,true);
+        if(v.size()!=1 || v.front().内!=问.内 || v.front().外!=问.外){
+            记(据+" 首问角色未对齐");return R::已读取;
+        }
+        首问=&*it;
+        用途=v.front();
+    }
+    据+=" purpose="+std::to_string(首问->消息节点.值);
+    // 模式核收发生在普通解释保存之前。为同一接收事实取得语言来源，不制造业务对象。
+    const auto 备源=[&](稳定编码 m) {
+        const auto 场=d.语言世界.建立或取得接收来源场景(m);
+        if(场.状态==新来源子场景状态::资源失败)资源();
+        if(场.状态==新来源子场景状态::前提已变化)漂移();
+        return (场.状态==新来源子场景状态::已存在 || 场.状态==新来源子场景状态::已建立)
+            && 场.信息 && 场.信息->来源节点==m;
+    };
+    if(!备源(id) || !std::ranges::all_of(说明,[&](const auto& v){return 备源(v.first->消息节点);})) {
+        记(据+" 语言来源未就绪");return R::已读取;
+    }
+    稳定编码 实参{};
+    std::string 环节;
+    const auto 复核=[&]() -> 多例关系对齐结果 {
+        if(!核准待派来话段(q) || stop.stop_requested())throw S::前提已变化;
+        多例关系对齐结果 a{S::已读取};
+        a.局部角色={给定,中位,待求};
+        a.保护=*库.保护;
+        并保护(a.保护,语法.完整保护);
+        并保护(a.保护,基础.读据);
+        接收专名读取器 专名(d,p.现实根,stop);
+        std::optional<稳定编码> 提问人;
+        const auto 取=[&](const 新外设消息信息& 原,const 嵌套& x,bool 是问) {
+            const auto m=原.消息节点;
+            环节="role-"+std::to_string(m.值);
+            const auto 角=d.语言.读取正式消息角色(m,新外设消息方向::接收);
+            if(角.状态==新接收指代调用状态::资源失败)throw S::资源失败;
+            if(角.状态!=新接收指代调用状态::已完成 || !角.信息 || !角.信息->事实
+                || !角.信息->说话者 || 角.信息->受话者!=p.自我存在节点 || !同消息(角.信息->消息,原))
+                throw S::未绑定;
+            if(提问人 && 提问人!=角.信息->说话者)throw S::定义冲突;
+            提问人=角.信息->说话者;
+            环节="scene-"+std::to_string(m.值);
+            auto 场=d.语言世界.读取接收来源场景(m);
+            if(场.状态==新来源子场景状态::资源失败)throw S::资源失败;
+            if(场.状态!=新来源子场景状态::已存在 || !场.信息 || 场.信息->来源节点!=m)throw S::依赖未就绪;
+            并保护(a.保护,场.完整保护);
+            auto 外=d.外设.读取消息保护(m);
+            if(外.状态==F::资源失败)throw S::资源失败;
+            if(!外.消息 || !同消息(*外.消息,原))throw S::前提已变化;
+            并保护(a.保护,外.完整保护);
+            关系组合样本 样{m,原.正文材料节点,场.信息->场景节点,x.外->文.节点};
+            样.子模式.push_back(x.内->文.节点);
+            const auto 读=[&](const 叶& y,const std::string& 槽,std::string_view 字) {
+                环节="bind-"+std::to_string(m.值)+"/"+槽;
+                const auto& 组=y.义.定义.含义角色组;
+                const auto i=std::ranges::find(组,槽,&新语言结构含义角色::局部编号);
+                if(i==组.end() || 字.empty())throw S::未绑定;
+                const auto 偏移=字.data()-原.UTF8正文.data();
+                const auto 开始=偏移 ? static_cast<std::int64_t>(标量数(原.UTF8正文.substr(0,偏移))) : 0;
+                std::vector<新含义原文范围> 范围{{开始,static_cast<std::int64_t>(标量数(std::string(字)))}};
+                bool 多义=false;
+                const auto 参=读取陈述角色(d,p.语言节点,专名,a.保护,多义,*i,字,范围,角.信息->说话者,角.信息->受话者);
+                if(多义)throw S::候选多义;
+                if(!参 || 参->类别!=C::存在 || !正式模板角色材料符合(*i,*参))throw S::未绑定;
+                const auto* b=std::get_if<新绑定指称>(&参->材料);
+                if(!b || b->类别!=新指称类别::存在 || !有效(b->节点))throw S::类型不适用;
+                样.绑定.emplace_back(*b);
+                样.角色出现.push_back(std::move(范围));
+                return b->节点;
+            };
+            const auto e=读(*x.内,x.内->入,x.首);
+            const auto 验=[&](const 叶& y,std::vector<统一关系绑定> 绑定) {
+                环节="type-"+std::to_string(m.值);
+                for(const auto& z:绑定)环节+="/"+std::to_string(std::get<稳定编码>(z.值).值);
+                const auto 用=关系.核验含义已知外参(y.项.关系,std::move(绑定));
+                if(用.状态!=S::已读取)throw 用.状态;
+                并保护(a.保护,用.正式读据);
+            };
+            if(是问) {
+                验(*x.内,{{规格.输入位,e}});
+                if(m==id){
+                    if(有效(实参) && 实参!=e)throw S::前提已变化;
+                    实参=e;
+                }
+                a.用途来源=std::move(样);
+                return;
+            }
+            const auto b=读(*x.内,x.内->出,x.中),c=读(*x.外,x.外->出,x.末);
+            验(*x.内,{{规格.输入位,e},{规格.输出位,b}});
+            验(*x.外,{{规格.输入位,b},{规格.输出位,c}});
+            const auto 映射=[&](const 叶& 端,const auto& 入,const auto& 出,std::size_t 顺位) {
+                auto 项=端.项;
+                项.有序路径={0,顺位};
+                for(auto& [位,槽]:项.局部槽位) {
+                    if (位==规格.输入位) 槽=入;
+                    else if (位==规格.输出位) 槽=出;
+                    else throw S::结构不一致;
+                }
+                if(a.样本.empty())a.子项.push_back(项);
+                else {
+                    const auto& 首=a.子项.at(顺位);
+                    if(首.关系!=项.关系 || 首.句型!=项.句型 || 首.局部槽位!=项.局部槽位)throw S::定义冲突;
+                }
+            };
+            映射(*x.内,给定,中位,0);
+            映射(*x.外,中位,待求,1);
+            a.样本.push_back(std::move(样));
+        };
+        取(*msg.消息,问,true);
+        if(首问->消息节点!=id)取(*首问,用途,true);
+        for(const auto& [m,x]:说明)取(*m,x,false);
+        if(std::ranges::all_of(a.样本,[&](const auto& x){return x.绑定==a.样本.front().绑定;}))throw S::范围未完成;
+        环节="protection";
+        if(!核来话保护(全局基础数据集.核验联合节点预期(a.保护)))throw S::前提已变化;
+        环节="adopt";
+        return a;
+    };
+    auto f=d.本窗世界->获取事实服务引用();
+    const auto 学=复合关系学习入口::采用对齐(p.语言节点,结构,给定,待求,f,定义,学习,任务,复核,stop);
+    据+=" input="+std::to_string(实参.值)+" stage="+环节+" status="+std::to_string(unsigned(学.状态))
+        +" learning="+std::to_string(学.记录号)+" D="+std::to_string(学.需求.值)+" T="+std::to_string(学.任务.值)
+        +" definition="+std::to_string(学.定义.值);
+    if(学.状态==S::已建立 || 学.状态==S::已复用) {
+        const auto 用=关系.形成关系使用(学.定义,{{学.输入位,实参}});
+        据+=" bind="+std::to_string(unsigned(用.状态));
+        if(用.状态==S::已读取 && 用.使用) {
+            const auto 读=关系.补全关系参数(*用.使用,学.输出位);
+            据+=" read="+std::to_string(unsigned(读.状态))+" count="+std::to_string(读.候选.size());
+            if(读.状态==S::已完整枚举)for(const auto& v:读.候选)据+=" E="+std::to_string(std::get<稳定编码>(v).值);
+        }
+    }
+    记(std::move(据),学.记录号 ? 结构 : 稳定编码{},首问->消息节点);
+    if(学.状态==S::资源失败)return R::资源失败;
+    if(学.状态==S::前提已变化)return R::前提已变化;
+    return R::已读取;
+} catch(const 推进中断& e) {
+    if(e.状态==阶段::停止未完成)return 新前置语言读取状态::停止取消;
+    if(e.状态==阶段::资源延后)return 新前置语言读取状态::资源失败;
+    if(e.状态==阶段::前提变化)return 新前置语言读取状态::前提已变化;
+    throw;
+} catch(统一关系状态 s) {
+    if(s==统一关系状态::资源失败)return 新前置语言读取状态::资源失败;
+    if(s==统一关系状态::前提已变化)return 新前置语言读取状态::前提已变化;
+    if(s!=统一关系状态::未支持)throw std::logic_error("inbound relation mapping inconsistent");
+    return 新前置语言读取状态::已读取;
+} catch(const std::bad_alloc&) {return 新前置语言读取状态::资源失败;}
+  catch(const std::length_error&) {return 新前置语言读取状态::资源失败;}
 bool 接收需求认知服务::核准待派来话段(const 新来话模式段& q) const {
     std::lock_guard 锁(实现_->锁);
     const auto m=实现_->进度.find(q.定位.来源.接收消息节点);

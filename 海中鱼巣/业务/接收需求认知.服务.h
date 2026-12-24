@@ -17,7 +17,7 @@ class 新_外设世界树类; class 新_自然语言世界树类;
 class 新_语言类; class 新_词类; class 概念_名称关系类;
 class 概念_存在类; class 概念_特征类; class 概念_二次特征类; class 概念_动态类;
 class 新_存在类; class 新_特征值类; class 新_特征类;
-class 新_场景类; class 新_需求类;
+class 新_场景类; class 新_需求类; class 新_学习类; class 新_任务类;
 struct 新值陈述信息;
 struct 新任务前置语言输入结果;
 class 字段询问语言服务; class 新_世界树类; class 正式信息参数读取接口; class 新_自我线程类;
@@ -184,6 +184,9 @@ public:
     std::optional<接收需求认知观察> 分段推进一次(std::stop_token,std::optional<新来话模式段>& 待派);
     void 接收来话模式段(const 新来话模式段&, const 新来话模式段结果&);
     bool 核准待派来话段(const 新来话模式段&) const;
+    新前置语言读取状态 交付关系学习(const 新来话模式段&,const 新来话模式段结果&,
+        新_学习类&,新_任务类&,std::stop_token);
+    std::string 读取关系学习观察(稳定编码) const;
     std::optional<接收需求认知观察> 推进一次(std::stop_token);
     场景后答现实目标结果 读取场景后答现实目标(
         稳定编码 原条目, 稳定编码 答复, std::stop_token) const;

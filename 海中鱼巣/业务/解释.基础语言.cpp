@@ -1257,6 +1257,16 @@ void 并入入站关系读据(std::vector<基础联合节点快照>& 目标,
     稳定编码 语种,稳定编码 结构,std::string_view 给定,std::string_view 待求,新世界事实服务引用& f,
     const 新_自然语言世界树类& 世界,const 外设消息关系读取接口& 外设,const 关系处理服务& 关系,
     const 关系概念类& 所有者,新_学习类& 学习,新_任务类& 任务,std::stop_token 停止) {
+    return 采用对齐(语种,结构,给定,待求,f,所有者,学习,任务,[&] {
+        return 对齐接收关系组合(消息组,语种,结构,f.语言服务,f.词服务,世界,外设,关系,
+            组合专名取材(f,语种),停止);
+    },停止);
+}
+
+关系学习结果 复合关系学习入口::采用对齐(稳定编码 语种,稳定编码 结构,
+    std::string_view 给定,std::string_view 待求,新世界事实服务引用& f,
+    const 关系概念类& 所有者,新_学习类& 学习,新_任务类& 任务,
+    const std::function<多例关系对齐结果()>& 对齐,std::stop_token 停止) {
     using S=统一关系状态;
     using L=新学习治理状态;
     using I=统一关系信息类型;
@@ -1272,10 +1282,6 @@ void 并入入站关系读据(std::vector<基础联合节点快照>& 目标,
             if (s==L::输入不合法) throw S::输入不合法;
             if (s==L::结果待核) throw S::范围未完成;
             if (s==L::结构不一致) throw S::结构不一致;
-        };
-        const auto 对齐=[&] {
-            return 对齐接收关系组合(消息组,语种,结构,f.语言服务,f.词服务,世界,外设,关系,
-                组合专名取材(f,语种),停止);
         };
         auto 对=对齐();
         if (对.状态!=S::已读取) return {对.状态};
@@ -1315,7 +1321,13 @@ void 并入入站关系读据(std::vector<基础联合节点快照>& 目标,
         稳定编码 自我{};
         const auto 取来源=[&](多例关系对齐结果& a) {
             std::vector<新学习来源> 组;
-            for (const auto& x:a.样本) {
+            if(a.样本.size()<2)throw S::范围未完成;
+            if(a.用途来源.has_value()!=对.用途来源.has_value())throw S::前提已变化;
+            if(a.用途来源 && (a.用途来源->绑定.empty() || a.用途来源->绑定!=对.用途来源->绑定
+                || a.用途来源->消息!=对.用途来源->消息 || a.用途来源->模式!=对.用途来源->模式))
+                throw S::前提已变化;
+            for (std::size_t i=0;i<a.样本.size()+a.用途来源.has_value();++i) {
+                const auto& x=i<a.样本.size()?a.样本[i]:*a.用途来源;
                 查停();
                 const auto r=f.语言服务.读取正式消息角色(x.消息,新外设消息方向::接收);
                 using M=新接收指代调用状态;
@@ -1331,6 +1343,8 @@ void 并入入站关系读据(std::vector<基础联合节点快照>& 目标,
                 if (!文 || 文->码点.empty()) throw S::输入不合法;
                 组.push_back({x.原文材料,x.消息,m.消息.窗口节点,*m.说话者,自我,x.场景,0,文->码点.size(),
                     {结构,x.模式,*m.事实,语种,子.身份}});
+                auto& 据=组.back().查验依据;
+                据.insert(据.end(),x.子模式.begin(),x.子模式.end());
                 std::set<稳定编码> 节点{*m.事实,x.模式,结构,自我,*m.说话者};
                 for (const auto& n:m.证据预期.节点组) 节点.insert(n.编码);
                 for (const auto& n:m.证据预期.字段集合组) 节点.insert(n.节点);
@@ -1345,6 +1359,15 @@ void 并入入站关系读据(std::vector<基础联合节点快照>& 目标,
                 const auto 核=全局基础数据集.核验只读预期(m.证据预期);
                 if (核==基础节点组追加状态::资源失败) throw S::资源失败;
                 if (核!=基础节点组追加状态::已完成) throw S::前提已变化;
+            }
+            if (a.用途来源) {
+                // 问句仅证明方向和用途，不参加陈述归纳。保留首次用途原消息作为查验依据。
+                const auto 问=std::move(组.back());
+                组.pop_back();
+                for (auto& x:组) {
+                    if (x.原窗!=问.原窗 || x.说话者!=问.说话者 || x.原消息==问.原消息) throw S::定义冲突;
+                    x.查验依据.push_back(问.原消息);
+                }
             }
             const auto 核=核验入站联合读据(a.保护);
             if (核!=S::已读取) throw 核;
