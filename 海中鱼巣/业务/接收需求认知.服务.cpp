@@ -7565,6 +7565,80 @@ std::optional<接收需求认知观察> 接收需求认知服务::分段推进�
     else if (out.阶段!=阶段::前提变化 && out.阶段!=阶段::资源延后) x.段序=x.待读段.size();
     return out;
 }
+定量假设构造依据 接收需求认知服务::读取定量假设构造依据(const 新接收认知来源& 来源) const {
+    using L=新语言含义采用状态;
+    using B=基础结构操作状态;
+    using P=待完善存在概念状态;
+    using C=正式概念读取状态;
+    const auto& d=实现_->依赖;
+    const auto 失败=[](L s){return 定量假设构造依据{{s}};};
+    try {
+        定量假设构造依据 r{d.语言.读取正式定量前提(来源)};
+        if (r.前提.状态!=L::已采用) return r;
+        if (!r.前提.读据 || r.前提.完整保护.empty()) throw std::logic_error("missing adopted premise");
+        const auto& h=*r.前提.读据;
+        auto& p=r.前提.完整保护;
+        // 离散口径由正式语言知识指定。类型给出数值边界，计量概念单独给出单位依据。
+        const auto& q=h.数量;
+        const auto n=std::get_if<std::int64_t>(&q.准确值);
+        if (!n || *n<0 || d.语言.读取离散数量类型(q.单位)!=q.类型) return 失败(L::输入拒绝);
+        const auto unit=d.特征概念.读取计量依据保护(q.单位,p);
+        if (unit==B::资源失败) return 失败(L::资源失败);
+        if (unit==B::引用不存在 || unit==B::节点不存在) return 失败(L::前提已变化);
+        if (unit==B::入口拒绝) return 失败(L::输入拒绝);
+        if (unit!=B::已完成) throw std::logic_error("invalid measure evidence");
+        const auto type=d.特征概念.读取特征概念定义保护(q.类型);
+        if (type.状态==B::资源失败) return 失败(L::资源失败);
+        if (type.前提已变化 || type.状态==B::节点不存在 || type.状态==B::引用不存在)
+            return 失败(L::前提已变化);
+        if (type.状态!=B::已完成 || !type.信息 || type.信息->定义.节点!=q.类型 || type.预期节点组.empty())
+            throw std::logic_error("missing discrete quantity definition");
+        const auto& t=type.信息->定义;
+        const auto* ranges=std::get_if<std::vector<特征概念I64闭区间>>(&t.值域);
+        if (t.材料类型!=特征概念材料物理类型::I64标量 || !ranges || (t.单位 && *t.单位!=q.单位)
+            || !std::ranges::any_of(*ranges,[&](const auto& x){return x.下界<=*n && *n<=x.上界;}))
+            return 失败(L::输入拒绝);
+        并保护(p,type.预期节点组);
+
+        // 已选义的待完善概念只交付原词来源。共享类别不能成为本地对象的专属概念。
+        auto pending=d.存在概念.读取待完善存在概念(h.类别);
+        if (pending.状态==P::资源失败 || pending.状态==P::依赖未就绪) return 失败(L::资源失败);
+        if (pending.状态==P::前提已变化) return 失败(L::前提已变化);
+        if (pending.状态==P::已读取) {
+            if (!pending.信息 || pending.信息->节点!=h.类别 || pending.完整保护组.empty())
+                throw std::logic_error("missing pending category evidence");
+            并保护(p,pending.完整保护组);
+            r.类别=std::move(*pending.信息);
+        } else if (pending.状态==P::未找到) {
+            auto def=d.存在概念.读取普通存在概念定义保护(h.类别);
+            if (def.状态==C::依赖未就绪) return 失败(L::资源失败);
+            if (def.状态==C::前提已变化) return 失败(L::前提已变化);
+            if (def.状态==C::已读取) {
+                if (!def.信息 || def.信息->节点!=h.类别 || def.完整保护组.empty())
+                    throw std::logic_error("missing premise category definition");
+                并保护(p,def.完整保护组);
+                if (def.信息->种类==存在概念种类::抽象) {
+                    const auto root=d.存在概念.读取存在根概念保护();
+                    if (root.状态==C::依赖未就绪) return 失败(L::资源失败);
+                    if (root.状态==C::前提已变化) return 失败(L::前提已变化);
+                    if (!root.信息 || root.状态!=C::已读取 || !有效(root.信息->节点) || root.完整保护组.empty())
+                        throw std::logic_error("missing existence root");
+                    并保护(p,root.完整保护组);
+                    r.零特征存在根=root.信息->节点;
+                    r.类别=std::move(*def.信息);
+                }
+            }
+        } else throw std::logic_error("invalid premise category evidence");
+        if (!核来话保护(全局基础数据集.核验联合节点预期(p))) return 失败(L::前提已变化);
+        return r;
+    } catch (const 推进中断& e) {
+        if (e.状态==阶段::前提变化) return 失败(L::前提已变化);
+        if (e.状态==阶段::资源延后) return 失败(L::资源失败);
+        throw;
+    } catch (const std::bad_alloc&) {return 失败(L::资源失败);}
+    catch (const std::length_error&) {return 失败(L::资源失败);}
+}
+
 std::optional<接收需求认知观察> 接收需求认知服务::推进内部(
     std::stop_token stop,std::optional<新来话模式段>* 待派) {
     auto& impl=*实现_;auto d=impl.依赖;
@@ -8374,7 +8448,8 @@ std::optional<接收需求认知观察> 接收需求认知服务::推进内部(
             if (const auto* root=读取认知内容项(已采用.网,已采用.网.根.value().内容引用)) {
                 const auto* op=std::get_if<新内容算子>(&root->内容);
                 if (op && op->态度种类==新态度种类::假设) {
-                    auto premise=d.语言.读取正式定量前提({已采用.来源,已采用.节点});
+                    auto basis=读取定量假设构造依据({已采用.来源,已采用.节点});
+                    auto& premise=basis.前提;
                     using L=新语言含义采用状态;
                     if (premise.状态==L::资源失败) 资源();
                     if (premise.状态==L::前提已变化 || premise.状态==L::未找到) 漂移();
@@ -8385,14 +8460,9 @@ std::optional<接收需求认知观察> 接收需求认知服务::推进内部(
                         out.原因+="；前提来源="+std::to_string(h.来源.键.接收消息节点.值)
                             +"；提出者="+std::to_string(h.提出者.值)
                             +"；限域概念="+std::to_string(h.类别.值);
-                        const auto pending=d.存在概念.读取待完善存在概念(h.类别);
-                        using P=待完善存在概念状态;
-                        if (pending.状态==P::资源失败 || pending.状态==P::依赖未就绪) 资源();
-                        if (pending.状态==P::前提已变化) 漂移();
-                        if (pending.状态==P::已读取 && pending.信息) {
-                            并保护(premise.完整保护,pending.完整保护组);
+                        if (const auto* pending=std::get_if<待完善存在概念信息>(&basis.类别)) {
                             out.原因+="；类别定义待完善，未取得构造资格";
-                            const auto names=d.名称.读取词条名称候选保护(pending.信息->来源.词条);
+                            const auto names=d.名称.读取词条名称候选保护(pending->来源.词条);
                             using N=概念名称关系查询状态;
                             if (names.状态==N::资源失败 || names.状态==N::工程未完成 || names.状态==N::读取未完成) 资源();
                             if (names.状态==N::读取漂移 || names.状态==N::依赖已变化) 漂移();
@@ -8400,18 +8470,12 @@ std::optional<接收需求认知观察> 接收需求认知服务::推进内部(
                                 并保护(premise.完整保护,names.完整保护);
                                 out.原因+="；原词名称关系数="+std::to_string(names.候选组.size());
                             }
-                        } else if (pending.状态==P::未找到) {
-                            const auto def=d.存在概念.读取普通存在概念定义保护(h.类别);
-                            using C=正式概念读取状态;
-                            if (def.状态==C::依赖未就绪) 资源();
-                            if (def.状态==C::前提已变化) 漂移();
-                            if (def.状态==C::已读取 && def.信息 && def.信息->节点==h.类别 &&
-                                def.信息->种类==存在概念种类::抽象 && !def.完整保护组.empty()) {
-                                并保护(premise.完整保护,def.完整保护组);
-                                out.原因+="；已读正式类别定义，定义特征项数="+std::to_string(def.信息->特征组.size());
-                            } else out.原因+="；未取得正式类别定义";
-                        } else throw std::logic_error("invalid premise category evidence");
-                        if (!核来话保护(全局基础数据集.核验联合节点预期(premise.完整保护))) 漂移();
+                            if (!核来话保护(全局基础数据集.核验联合节点预期(premise.完整保护))) 漂移();
+                        } else if (const auto* def=std::get_if<存在概念信息>(&basis.类别)) {
+                            out.原因+="；已读正式类别定义，定义特征项数="+std::to_string(def->特征组.size())
+                                +"；零特征存在根="+std::to_string(basis.零特征存在根.value().值);
+                        } else out.原因+="；未取得正式类别定义";
+                        out.原因+="；离散数量类型="+std::to_string(h.数量.类型.值);
                         out.原因+="；数量="+std::to_string(std::get<std::int64_t>(h.数量.准确值))
                             +"；单位="+std::to_string(h.数量.单位.值)
                             +"；仅保留假设，构造须有独立用途";
