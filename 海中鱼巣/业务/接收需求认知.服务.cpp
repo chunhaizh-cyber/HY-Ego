@@ -1924,12 +1924,12 @@ bool 是直接组成角色(const 正式陈述模式集& 集,const 新语言结�
 }
 
 bool 是同窗取材的陈述角色(const 正式陈述模式集& 集,const 新语言结构含义角色& 声明) {
-    // 递归叶的主体沿用当前话轮。否定不切换人称，不能穿过引述或态度去猜内层主体。
+    // 独立陈述与递归叶的主体沿用同一话轮。否定不切换人称，不能穿过引述或态度去猜内层主体。
     // 此处只开放指代取材，实际指称仍须由名称所有者给出唯一、受保护的指代规则。
     if (声明.种类 == 新语言知识角色种类::领域对象引用 && 声明.参数角色 == 入站角色::主体
         && 声明.允许类别组.size() == 1 && 声明.允许类别组.front() == 新语言知识角色类别::存在) {
         for (const auto& 视图 : 集.视图) {
-            if (!视图.仅子句 || !std::ranges::any_of(视图.角色组,[&](const auto& r) { return &r == &声明; })) continue;
+            if (!std::ranges::any_of(视图.角色组,[&](const auto& r) { return &r == &声明; })) continue;
             const auto& 网 = 视图.模板;
             const auto* 项 = 读取认知内容项(网,网.根.value().内容引用);
             if (!项) continue;
@@ -1939,6 +1939,8 @@ bool 是同窗取材的陈述角色(const 正式陈述模式集& 集,const 新�
                 if (!项) continue;
             }
             const auto* 静态 = std::get_if<新静态含义单元>(&项->内容);
+            if (!视图.仅子句 && (!静态 || 静态->时间 || 静态->范围
+                || !std::holds_alternative<新概念归属谓项>(静态->谓项))) continue;
             const auto* 局部 = 静态 ? std::get_if<新模板局部指称>(&静态->主体) : nullptr;
             if (局部 && 局部->局部角色 == 声明.局部编号) return true;
         }
