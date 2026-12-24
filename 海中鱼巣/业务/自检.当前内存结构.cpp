@@ -102,6 +102,15 @@ bool 验证底册先天关系句型() {
     using 行 = std::pair<稳定编码, std::vector<先天关系句型项>>;
     std::vector<行> 首次;
     std::set<稳定编码> 关系身份, 句型身份;
+    // 独立验收预期，沿用原 13 个取向及方法说明新增的 8 个取向。
+    // 同一位置分别验填项询问与只读核查请求，不按全量外参展开。
+    constexpr std::pair<std::string_view,std::int64_t> 取向[] = {
+        {"B001-1",1},{"B002-1",1},{"B021-1",1},{"B023-1",1},{"B025-1",1},
+        {"B055-1",1},{"B062-2",0},{"B062-2",1},{"B082-1",1},{"B108-3",1},
+        {"C030-1",2},{"C061-1",1},{"C082-1",1},
+        {"B069-1",2},{"B070-1",1},{"B070-2",1},{"B070-3",1},
+        {"B071-1",1},{"B071-2",1},{"B071-3",1},{"B072-1",2}
+    };
     std::size_t 齐全 = 0;
     std::array<std::size_t,3> 总数{};
     bool 全部有效 = true;
@@ -146,17 +155,25 @@ bool 验证底册先天关系句型() {
                     + std::ranges::count(s.待求角色位,p) == 1;
             }
         }
-        const auto 有形状 = [&](U 用途, std::vector<std::int64_t> 待求){
-            return std::ranges::any_of(回读.句型组,[&](const auto& s){
-                return s.用途 == 用途 && s.待求角色位 == 待求;
-            });
-        };
-        槽位正确 &= 有形状(U::陈述,{}) && 有形状(U::疑问,{}) && 有形状(U::祈使,{});
-        if (编号 == "B001-1" || 编号 == "B002-1") 槽位正确 &= 有形状(U::疑问,{1});
-        if (编号 == "B062-2") 槽位正确 &= 有形状(U::祈使,{0}) && 有形状(U::疑问,{1});
-        if (编号 == "C030-1") 槽位正确 &= 有形状(U::疑问,{2}) && 有形状(U::祈使,{2});
-        if (编号 == "C030-2") 槽位正确 &= 分项[1] == 1 && 分项[2] == 1;
         constexpr std::array<const char*,3> 名{"statement","question","imperative"};
+        std::set<std::pair<U,std::vector<std::int64_t>>> 待核{
+            {U::陈述,{}},{U::疑问,{}},{U::祈使,{}}
+        };
+        for (const auto& [关系,位] : 取向) {
+            if (关系 != 编号) continue;
+            待核.insert({U::疑问,{位}});
+            待核.insert({U::祈使,{位}});
+        }
+        for (const auto& s : 回读.句型组) {
+            const auto 命中 = 待核.erase({s.用途,s.待求角色位}) == 1;
+            槽位正确 &= 命中;
+            std::printf("REL-INNATE ROW %.*s %s relation=%llu pattern=%llu sought=%lld expected=%d\n",
+                static_cast<int>(编号.size()),编号.data(),
+                s.用途 == U::陈述 ? 名[0] : s.用途 == U::疑问 ? 名[1] : s.用途 == U::祈使 ? 名[2] : "invalid",
+                static_cast<unsigned long long>(身份.值),static_cast<unsigned long long>(s.身份.值),
+                s.待求角色位.empty() ? -1LL : static_cast<long long>(s.待求角色位.front()),命中 ? 1 : 0);
+        }
+        槽位正确 &= 待核.empty();
         for (std::size_t i = 0; i < 分项.size(); ++i) {
             总数[i] += 分项[i];
             if (!分项[i]) std::printf("REL-INNATE missing %.*s %s\n",
@@ -172,7 +189,9 @@ bool 验证底册先天关系句型() {
     }
     std::printf("REL-INNATE SUMMARY catalog=%zu complete=%zu statement=%zu question=%zu imperative=%zu total=%zu\n",
         编号组.size(),齐全,总数[0],总数[1],总数[2],句型身份.size());
-    if (!核(全部有效 && 齐全 == 编号组.size() && 总数 == std::array<std::size_t,3>{252,265,265},
+    const auto 非陈述数 = 编号组.size() + std::size(取向);
+    if (!核(全部有效 && 齐全 == 编号组.size()
+        && 总数 == std::array<std::size_t,3>{编号组.size(),非陈述数,非陈述数},
         "independent readback of every relation and all three uses")) return false;
     if (!核(独立.初始化底册先天句型(根) == R::已复用
         && 独立.初始化底册关系定义(根) == R::已复用
