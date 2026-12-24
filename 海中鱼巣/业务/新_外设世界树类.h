@@ -183,6 +183,8 @@ public:
     外设消息关系投影 判断正式窗口当前消息(稳定编码,统一关系当前消息方向,稳定编码,
         std::optional<稳定编码> 指定集合材料 = std::nullopt) const noexcept override;
     新外设回复前先发候选结果 读取回复前同窗实发候选(稳定编码 接收消息节点) const noexcept;
+    std::vector<稳定编码> 文件段序(稳定编码 全文) const;
+    bool 属于文件缓冲(稳定编码 消息) const;
     新分界消息读取结果 读取分界消息正文(稳定编码 消息节点) const override;
     std::optional<新外设消息信息> 查找消息(const 新外设消息来源键&) const noexcept;
     std::vector<新外设消息信息> 读取当前消息(

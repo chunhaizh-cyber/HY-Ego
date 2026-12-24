@@ -2487,7 +2487,7 @@ std::optional<接收入站需求> 解释正式指称表达(认知依赖& d,const
         if(d.收集)d.收集->文面范围.emplace(类别,std::move(范围));
         return {};
     }
-    const auto 角色 = d.语言.读取正式消息角色(来源.来源.接收消息节点,新外设消息方向::接收);
+    const auto 角色 = d.语言.读取入站文本角色(来源.来源.接收消息节点);
     using R = 新接收指代调用状态;
     if (角色.状态 == R::资源失败) 资源();
     if (角色.状态 == R::前提已变化) 漂移();
@@ -3652,6 +3652,11 @@ struct 接收需求认知服务::实现 final {
     };
     std::map<稳定编码,std::shared_ptr<const 来话模式库>> 来话库;
     unsigned 连续优先=0;
+    std::function<稳定编码()> 文件调用;
+    接收需求认知会话语境 阅读语境{};
+    std::vector<稳定编码> 待读段;
+    std::size_t 段序{};
+    std::vector<接收需求认知观察> 文件进度;
     mutable std::mutex 锁;
     std::map<std::string,会话,std::less<>> 会话组;
     std::map<稳定编码,调度> 进度;
@@ -7159,13 +7164,112 @@ void 接收需求认知服务::接收来话模式段(const 新来话模式段& q
     w.待收.reset();
 }
 
+namespace {
+std::optional<接收入站需求> 解释入站陈述(认知依赖& d,const 接收需求认知会话语境& context,
+    const 新语言前置来源信息& 固定来源,std::stop_token stop,std::optional<std::string>& 陈述待完善) {
+    std::optional<接收入站需求> 表达;
+    for (const auto 用途 : 普通陈述解释用途组) {
+        std::optional<std::string> 当前待完善;
+        auto 候选 = 解释正式指称表达(d,context,固定来源,stop,用途,&当前待完善);
+        if (候选) {
+            if (表达) throw 推进中断{阶段::语言解释待完善,"陈述存在多个正式含义候选"};
+            表达 = std::move(候选);
+        }
+        if (当前待完善) {
+            if (陈述待完善) *陈述待完善 += "；" + *当前待完善;
+            else 陈述待完善 = std::move(当前待完善);
+        }
+    }
+    return 表达;
+}
+}
+
+void 接收需求认知服务::绑定文件阅读(std::function<稳定编码()> 读取,稳定编码 self,稳定编码 root,稳定编码 lang) {
+    auto& x=*实现_;
+    if (!读取 || !有效(self) || !有效(root) || !有效(lang)) throw std::invalid_argument("invalid reading context");
+    x.阅读语境={{},std::nullopt,root,lang,self};
+    x.文件调用=std::move(读取);
+}
+
+std::vector<接收需求认知观察> 接收需求认知服务::读取文件观察() const {
+    std::lock_guard lock(实现_->锁);
+    return 实现_->文件进度;
+}
+
 std::optional<接收需求认知观察> 接收需求认知服务::推进一次(std::stop_token stop){
     return 推进内部(stop,nullptr);
 }
 std::optional<接收需求认知观察> 接收需求认知服务::分段推进一次(
     std::stop_token stop,std::optional<新来话模式段>& 待派) {
     待派.reset();
-    return 推进内部(stop,&待派);
+    auto& x=*实现_;
+    if (stop.stop_requested() || (!x.文件调用 && x.段序>=x.待读段.size())) return 推进内部(stop,&待派);
+    接收需求认知观察 out;
+    out.文件来文=true;
+    auto d=x.依赖;
+    try {
+        if (x.文件调用) {
+            auto call=std::move(x.文件调用);
+            x.文件调用={};
+            const auto full=call();
+            x.待读段=d.外设.文件段序(full);
+            if (x.待读段.empty()) throw std::runtime_error("no readable paragraphs");
+        }
+        out.M=x.待读段.at(x.段序);
+        const auto role=d.语言.读取正式消息角色(out.M,新外设消息方向::文件读取);
+        using R=新接收指代调用状态;
+        if (role.状态==R::资源失败) 资源();
+        if (role.状态==R::前提已变化) 漂移();
+        if (role.状态!=R::已完成 || !role.信息 || role.信息->受话者!=x.阅读语境.已绑定自我)
+            throw std::logic_error("file source roles unavailable");
+        const auto& m=role.信息->消息;
+        out.H=m.文件交互者;
+        const 新接收认知来源键 k{out.M,0,标量数(m.UTF8正文),{}};
+        const auto pre=d.语言.建立或取得前置来源({k},d.外设);
+        using P=新语言分界工程状态;
+        if (pre.状态==P::资源失败) 资源();
+        if (pre.状态==P::前提已变化) 漂移();
+        if (pre.状态!=P::已完成 || !pre.信息 || pre.信息->来源!=k
+            || pre.信息->固定文本材料!=m.正文材料节点 || pre.信息->固定UTF8原文!=m.UTF8正文)
+            throw std::logic_error("file paragraph evidence mismatch");
+        out.被动解释来源=k;
+        std::optional<std::string> pending;
+        auto expr=解释入站陈述(d,x.阅读语境,*pre.信息,stop,pending);
+        if (!expr || !expr->含义.网.根 || expr->含义.网.根.value().表达用途!=新表达用途::陈述)
+            throw 推进中断{阶段::语言解释待完善,pending.value_or("文件原文尚无唯一正式陈述")};
+        检查认知停止(stop);
+        (void)读取接收句型组合(d,*expr,stop);
+        using A=新语言含义采用状态;
+        const auto adopt=d.语言.建立或取得接收语言陈述(expr->含义,expr->保护,d.语言世界,d.存在,d.存在概念,d.词);
+        if (adopt.状态==A::资源失败) 资源();
+        if (adopt.状态==A::前提已变化) 漂移();
+        if ((adopt.状态!=A::已采用 && adopt.状态!=A::精确重复) || !adopt.信息)
+            throw 推进中断{阶段::语言解释待完善,"文件陈述尚未正式采用"};
+        const auto r=d.语言.读取正式接收统一含义(k);
+        if (r.状态==A::资源失败) 资源();
+        if (r.状态==A::前提已变化) 漂移();
+        if (r.状态!=A::已采用 || !r.信息 || r.信息->节点!=adopt.信息->节点 || r.信息->网!=adopt.信息->网
+            || r.信息->说话者!=m.文件交互者 || r.信息->受话者!=m.读取主体)
+            throw std::logic_error("file meaning mismatch");
+        out.U=r.信息->节点;out.S=r.信息->网.所属语言场景;
+        out.阶段=阶段::已保存场景信息;
+        out.原因="已独读文件来源陈述";
+    } catch (const 推进中断& e) {
+        out.阶段=e.状态;out.原因=e.原因;
+    } catch (const std::bad_alloc&) {
+        out.阶段=阶段::资源延后;out.原因="文件阅读资源不足";
+    } catch (const std::exception& e) {
+        out.阶段=阶段::未处理;out.原因=std::string("文件阅读失败，未交付：")+e.what();
+    }
+    // 只按来源顺序推进；取材尚未闭合时不越过原段推断后续指称。
+    {
+        std::lock_guard lock(x.锁);
+        if (x.文件进度.size()==x.段序) x.文件进度.push_back(out);
+        else x.文件进度.at(x.段序)=out;
+    }
+    if (out.阶段==阶段::已保存场景信息) ++x.段序;
+    else if (out.阶段!=阶段::前提变化 && out.阶段!=阶段::资源延后) x.段序=x.待读段.size();
+    return out;
 }
 std::optional<接收需求认知观察> 接收需求认知服务::推进内部(
     std::stop_token stop,std::optional<新来话模式段>* 待派) {
@@ -8134,20 +8238,8 @@ std::optional<接收需求认知观察> 接收需求认知服务::推进内部(
                 throw std::logic_error("scene adjustment meaning differs from owner readback");
             return 保存场景调整需求(*读回.信息);
         }
-        std::optional<接收入站需求> 表达;
         std::optional<std::string> 陈述待完善;
-        for (const auto 用途 : 普通陈述解释用途组) {
-            std::optional<std::string> 当前待完善;
-            auto 候选 = 解释正式指称表达(d,context,固定来源,stop,用途,&当前待完善);
-            if (候选) {
-                if (表达) throw 推进中断{阶段::语言解释待完善,"陈述存在多个正式含义候选"};
-                表达 = std::move(候选);
-            }
-            if (当前待完善) {
-                if (陈述待完善) *陈述待完善 += "；" + *当前待完善;
-                else 陈述待完善 = std::move(当前待完善);
-            }
-        }
+        auto 表达=解释入站陈述(d,context,固定来源,stop,陈述待完善);
         const bool 有组合问=本次材料 && work.问义批次.lock()==本次材料 && work.组合问.has_value();
         if(有组合问 && 表达)throw 推进中断{阶段::语言解释待完善,"陈述与填问存在多种解释"};
         // 完整陈述独立成立。只有正式模式省略了方向所指时才回到实际发送的提问。

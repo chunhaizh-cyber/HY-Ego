@@ -2439,7 +2439,7 @@ thread_local 文件调用现场* 当次读件=nullptr;
         const auto ts=当前强时间();
         {
             std::lock_guard l(外设互斥);
-            for(const auto& [id,x]:port.文件缓冲_)if(x.文件定位材料==pathV) {
+            for(const auto& [id,x]:port.文件缓冲_)if(!有效(x.文件全文消息) && x.文件定位材料==pathV) {
                 if(x.读取主体!=c->自我||x.来源.来源序号!=c->顺序)throw std::logic_error("file identity conflict");
                 msg=x;
                 res.状态=新本能函数执行状态::已按合同返回;
@@ -2478,7 +2478,32 @@ thread_local 文件调用现场* 当次读件=nullptr;
             std::lock_guard l(外设互斥);
             msg.窗口节点=port.场景_.建立成员存在(msg.场景节点,{{},{{c->类型,msg.正文材料节点}}},msg.正式记录时间).存在节点.value();
             msg.消息节点=env.存在服务.获取存在(msg.窗口节点).value().特征节点组.at(0);
-            if(!port.文件缓冲_.emplace(msg.消息节点,msg).second)throw std::logic_error("duplicate file window");
+            // 一次读取只建一个窗口，段是带全文范围的正文材料，绝不投递网页消息。
+            std::map<稳定编码,新外设消息信息> batch;
+            batch.emplace(msg.消息节点,msg);
+            const auto& text=msg.UTF8正文;
+            std::size_t pos=text.starts_with("\xEF\xBB\xBF")?3:0;
+            while (pos<text.size()) {
+                const auto begin=pos;
+                const auto end=std::min(text.find_first_of("\r\n",pos),text.size());
+                pos=end+(end<text.size());
+                if (text.find_first_not_of(" \t",begin)>=end) continue;
+                新外设消息信息 line{};
+                line.来源=msg.来源; line.窗口节点=msg.窗口节点; line.场景节点=msg.场景节点;
+                line.文件交互者=msg.文件交互者; line.读取主体=msg.读取主体;
+                line.读取动作=msg.读取动作; line.文件定位材料=pathV;
+                line.正式记录时间=msg.正式记录时间;
+                line.文件全文消息=msg.消息节点; line.文件起字节=begin; line.文件止字节=end;
+                line.UTF8正文=text.substr(begin,end-begin);
+                line.正文材料节点=env.特征值服务.保存或取得特征值(材料物理类型::UTF8字符串,line.UTF8正文);
+                if (!有效(line.正文材料节点)) throw std::runtime_error("file paragraph material missing");
+                const auto segment=port.场景_.建立成员存在(msg.场景节点,{{},{{c->类型,line.正文材料节点}}},msg.正式记录时间);
+                line.消息节点=env.存在服务.获取存在(segment.存在节点.value()).value().特征节点组.at(0);
+                if (!batch.emplace(line.消息节点,std::move(line)).second) throw std::logic_error("duplicate file paragraph");
+            }
+            if (batch.size()==1) throw std::runtime_error("file has no content");
+            port.文件缓冲_.merge(batch);
+            if (!batch.empty()) throw std::logic_error("duplicate file window");
         }
         res.状态=新本能函数执行状态::已按合同返回;
         res.动作阶段=新本能函数动作阶段::已按函数合同返回;
@@ -2500,7 +2525,7 @@ thread_local 文件调用现场* 当次读件=nullptr;
     if(!size||size>=exe.size())throw std::runtime_error("file application directory");
     exe.resize(size);
     const auto root=fs::path(exe).parent_path()/L"初始化材料";
-    if(当次读件||!order||root/name!=path||!name.starts_with(L"数学教材_")||!name.ends_with(L".txt")
+    if(当次读件||!order||root/name!=path||(!name.starts_with(L"数学教材_") && name!=L"自然语言教学.txt")||!name.ends_with(L".txt")
         ||name.find(L':')!=name.npos||!fs::is_regular_file(fs::symlink_status(path))
         ||(::GetFileAttributesW(root.c_str())&FILE_ATTRIBUTE_REPARSE_POINT)
         ||(::GetFileAttributesW(path.c_str())&FILE_ATTRIBUTE_REPARSE_POINT))
@@ -2563,6 +2588,20 @@ thread_local 文件调用现场* 当次读件=nullptr;
     return frame.消息;
 }
 
+bool 新_外设世界树类::属于文件缓冲(稳定编码 M) const {
+    std::lock_guard lock(外设互斥);
+    return 文件缓冲_.contains(M);
+}
+
+std::vector<稳定编码> 新_外设世界树类::文件段序(稳定编码 全文) const {
+    std::lock_guard lock(外设互斥);
+    std::vector<稳定编码> out;
+    if (有效(全文)) for (const auto& [id,m]:文件缓冲_)
+        if (m.文件全文消息==全文) out.push_back(id);
+    std::ranges::sort(out,{},[&](稳定编码 id){return 文件缓冲_.at(id).文件起字节;});
+    return out;
+}
+
 新分界消息读取结果 新_外设世界树类::读取分界消息正文(稳定编码 节点) const {
     using 状态 = 新语言分界工程状态;
     try {
@@ -2575,12 +2614,20 @@ thread_local 文件调用现场* 当次读件=nullptr;
             const auto window=服务_.存在服务.获取存在(m.窗口节点).value();
             const auto file=服务_.存在服务.获取存在(m.文件交互者).value();
             const auto path=file.特征节点组.at(0);
-            if(window.特征节点组.at(0)!=节点||读取文本特征(节点)!=m.UTF8正文||
+            const auto& full=有效(m.文件全文消息)?文件缓冲_.at(m.文件全文消息):m;
+            if (有效(m.文件全文消息) && (full.读取动作!=m.读取动作 || full.读取主体!=m.读取主体
+                || full.文件交互者!=m.文件交互者 || full.文件定位材料!=m.文件定位材料
+                || full.场景节点!=m.场景节点 || full.窗口节点!=m.窗口节点 || full.来源!=m.来源
+                || m.文件起字节>=m.文件止字节 || m.文件止字节>full.UTF8正文.size()
+                || full.UTF8正文.compare(m.文件起字节,m.文件止字节-m.文件起字节,m.UTF8正文)!=0))
+                throw std::logic_error("file paragraph source drift");
+            if(window.特征节点组.at(0)!=full.消息节点||读取文本特征(full.消息节点)!=full.UTF8正文
+                ||读取文本特征(节点)!=m.UTF8正文||
                 服务_.特征服务.获取特征(path).value().当前值!=新特征准确值{m.文件定位材料})
                 throw std::logic_error("file source changed");
             新分界消息读取结果 out{状态::已完成,m,{}};
             for(auto n:std::set<稳定编码>{节点,m.窗口节点,m.场景节点,m.正文材料节点,m.文件交互者,
-                    m.读取主体,m.读取动作,m.文件定位材料,path}){
+                    m.读取主体,m.读取动作,m.文件定位材料,path,full.消息节点,full.正文材料节点}){
                 auto snap=读取消息快照(n);
                 out.发布前提.节点组.push_back(snap.结构.节点);
                 out.发布前提.字段集合组.push_back({n,std::nullopt,{},snap.结构.字段组});

@@ -7477,7 +7477,6 @@ struct 新_自我线程类::实现 final {
                         }
                         if(!token.stop_requested()&&observed&&observed->被动解释来源
                             &&observed->阶段==接收需求认知阶段::已保存场景信息&&本自我&&世界树服务) {
-                            auto& 语言=世界树服务->获取事实服务引用().语言服务;
                             if(问题学习服务&&observed->U&&!observed->待取用场景答复&&!token.stop_requested()) {
                                 try {
                                     const auto 说明=问题学习服务->学习语言方法(*世界树服务,*本自我,*observed->被动解释来源,*observed->U);
@@ -7488,6 +7487,10 @@ struct 新_自我线程类::实现 final {
                                     (void)记录运行日志(L"方法学习",L"资源不足",L"保留原语言材料，方法知识采用未确认");
                                 }
                             }
+                        }
+                        if (!token.stop_requested() && observed && !observed->文件来文 && observed->被动解释来源
+                            && observed->阶段==接收需求认知阶段::已保存场景信息 && 本自我 && 世界树服务) {
+                            auto& 语言=世界树服务->获取事实服务引用().语言服务;
                             新本窗身份认知材料 身份;
                             if (!observed->待取用场景答复
                                 && provider->读取本窗身份认知材料(*observed->被动解释来源,*本自我,*世界树服务,身份,token)

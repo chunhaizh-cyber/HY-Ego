@@ -3,6 +3,7 @@
 #include "../领域/前置语言输入.数据.h"
 #include "../领域/语言分界.数据.h"
 #include <memory>
+#include <functional>
 #include <optional>
 #include <stop_token>
 #include <string>
@@ -128,6 +129,7 @@ struct 接收需求认知观察 final {
     std::optional<接收词条准入证据> 词条准入{};
     std::vector<接收语言句段解释> 句段解释{};
     std::optional<新接收认知来源键> 被动解释来源{};
+    bool 文件来文=false;
     std::optional<接收篇章成文观察> 篇章成文{};
     std::optional<接收部分成文观察> 部分成文{};
     std::optional<稳定编码> 局部具名特征对象{};
@@ -194,6 +196,9 @@ public:
     接收认知语境接纳状态 登记会话语境(const 接收需求认知会话语境&);
     void 封存会话(std::string_view) noexcept;
     新来话模式段结果 读取来话模式段(const 新来话模式段&,std::stop_token) const override;
+    // 仅启动装配交付指定的只读调用，沿自我线程既有入口逐段消费。
+    void 绑定文件阅读(std::function<稳定编码()> 读取,稳定编码 自我,稳定编码 现实,稳定编码 语言);
+    std::vector<接收需求认知观察> 读取文件观察() const;
     std::optional<接收需求认知观察> 分段推进一次(std::stop_token,std::optional<新来话模式段>& 待派);
     void 接收来话模式段(const 新来话模式段&, const 新来话模式段结果&);
     bool 核准待派来话段(const 新来话模式段&) const;

@@ -190,6 +190,7 @@ struct 普通控制快照缓存 final {
     bool 正在采集 = false;
     // 首条正式入站后再放行只读采集，避免与 /api/messages 争用共享结构锁饿死单线程 accept。
     std::atomic<bool> 入站后允许采集{false};
+    bool 文件阅读已开始 = false; // 只唤醒看板，不开放网页指定接收查询。由互斥保护。
     std::optional<普通指定接收采集> 指定接收;
 };
 struct 普通控制采集结果 final {
@@ -1986,6 +1987,39 @@ public:
             return s+(命中 ? "true}" : "false}");
         }
         return {};
+    }
+
+    std::string 文件阅读材料(const 新方法目录读取结果& 目录) {
+        std::string rows="[";
+        for (const auto& x:当前_.接收认知.读取文件观察()) {
+            检查停止();
+            if (rows.size()>1) rows+=",";
+            rows+="{\"stage\":"+std::to_string(static_cast<unsigned>(x.阶段))+",\"reason\":"+字符串(x.原因);
+            if (有效(x.M)) {
+                const auto& f=当前_.世界事实;
+                const auto r=f.语言服务.读取正式消息角色(x.M,新外设消息方向::文件读取);
+                if (r.信息 && r.状态==新接收指代调用状态::已完成) {
+                    const auto& m=r.信息->消息;
+                    rows+=",\"message\":"+控制编码(x.M)+",\"file\":"+控制编码(m.文件交互者)
+                        +",\"pathValue\":"+控制编码(m.文件定位材料)+",\"window\":"+控制编码(m.窗口节点)
+                        +",\"sourceScene\":"+控制编码(m.场景节点)+",\"reader\":"+控制编码(m.读取主体)
+                        +",\"action\":"+控制编码(m.读取动作)+",\"full\":"+控制编码(m.文件全文消息)
+                        +",\"order\":"+std::to_string(m.来源.来源序号)+",\"begin\":"+std::to_string(m.文件起字节)
+                        +",\"end\":"+std::to_string(m.文件止字节)+",\"textValue\":"+控制编码(m.正文材料节点);
+                    if (x.U && x.被动解释来源) {
+                        const auto u=f.语言服务.读取正式接收统一含义(*x.被动解释来源);
+                        if (u.状态==新语言含义采用状态::已采用 && u.信息 && u.信息->节点==*x.U
+                            && u.信息->说话者==m.文件交互者 && u.信息->受话者==m.读取主体
+                            && u.信息->原文材料==m.正文材料节点 && u.信息->来源==*x.被动解释来源
+                            && u.信息->网.所属语言场景==x.S && x.S && !u.完整保护.empty())
+                            rows+=",\"meaning\":"+控制编码(*x.U)+",\"languageScene\":"+控制编码(*x.S)
+                                +待验证方法证据(*u.信息,目录);
+                    }
+                }
+            }
+            rows+="}";
+        }
+        return rows+"]";
     }
 
     std::string 接收认知材料(const 新方法目录读取结果& 目录) {
@@ -3901,7 +3935,7 @@ private:
             "\"workSnapshot\":" + 学习材料.JSON + ",\"pendingMethods\":" + 控制计数(自我.待学习方法数)
             + ",\"lastSelfCompletionMethodId\":" + (自我.最近学习结束 ? 控制编码(自我.最近学习结束->方法节点) : "null")
             + ",\"lastSelfError\":" + 异常正文(自我.最近学习运行异常)
-            + "},\"timeline\":" + 时间线.JSON + ",\"receivedDemandCognition\":"+接收认知
+            + "},\"timeline\":" + 时间线.JSON + ",\"fileReading\":"+文件阅读材料(目录)+",\"receivedDemandCognition\":"+接收认知
             + ",\"temporaryInteractionScenes\":" + 临时场景正文 + ",\"windowServiceObservations\":" + 窗口服务正文
             + ",\"serviceObjectRegistry\":" + 服务登记.JSON + "}";
         检查停止();
@@ -4201,7 +4235,7 @@ void 采集普通控制面板(普通应用上下文& 当前,
         {
             std::unique_lock 锁(缓存->互斥);
             (void)缓存->唤醒.wait_for(锁, 停止, std::chrono::seconds(1800), [&] {
-                return 缓存->入站后允许采集.load(std::memory_order_acquire);
+                return 缓存->文件阅读已开始 || 缓存->入站后允许采集.load(std::memory_order_acquire);
             });
         }
         if (停止.stop_requested()) {
@@ -8144,6 +8178,25 @@ std::optional<稳定编码> 读取任务外设窗口(普通应用上下文& 当�
             -> 新接收指代调用结果<新正式消息角色材料> {
             using S = 新接收指代调用状态;
             using R = 新原消息角色状态;
+            if (方向==新外设消息方向::文件读取) {
+                if (!当前.外设世界树.属于文件缓冲(M)) return {S::未找到};
+                auto src=当前.外设世界树.读取分界消息正文(M);
+                using P=新语言分界工程状态;
+                if (src.状态==P::资源失败) return {S::资源失败};
+                if (src.状态==P::前提已变化) return {S::前提已变化};
+                if (src.状态!=P::已完成 || !src.消息 || src.消息->来源.方向!=方向
+                    || !有效(src.消息->文件全文消息) || !有效(src.消息->读取动作)
+                    || !有效(src.消息->文件交互者) || !有效(src.消息->读取主体)
+                    || !src.消息->来源.公开宿主会话.empty() || !src.消息->来源.对话框标识.empty())
+                    return {S::结构不一致};
+                // 文件的角色依据是实际读取动作；无网页角色、内部同窗身份或发送资格。
+                新正式消息角色材料 out{*src.消息};
+                out.事实=src.消息->读取动作;
+                out.说话者=src.消息->文件交互者;
+                out.受话者=src.消息->读取主体;
+                out.证据预期=std::move(src.发布前提);
+                return {S::已完成,std::move(out)};
+            }
             const auto 正式 = 当前.外设世界树.读取消息保护(M);
             if (正式.状态 == 新外设事实状态::资源失败) return {S::资源失败};
             if (正式.状态 == 新外设事实状态::未找到) return {S::未找到};
@@ -9267,6 +9320,17 @@ bool 普通应用治理操作结果::成功() const noexcept {
                 当前->学习治理.停止接单();
                 结果.状态 = 普通应用治理操作状态::内部不一致;
                 return 结果;
+            }
+            const auto file=读取普通应用程序目录()/L"初始化材料"/L"自然语言教学.txt";
+            if (std::filesystem::is_regular_file(std::filesystem::symlink_status(file))) {
+                const auto self=*原->自我->自我存在;
+                const auto real=当前->世界树.获取世界树根场景().value();
+                if (!当前->控制缓存) 当前->控制缓存=std::make_shared<普通控制快照缓存>();
+                当前->接收认知.绑定文件阅读([当前,file,self,real,缓存=当前->控制缓存]{
+                    { std::lock_guard lock(缓存->互斥); 缓存->文件阅读已开始=true; }
+                    缓存->唤醒.notify_all();
+                    return 当前->外设世界树.调用读取文件(当前->方法服务,self,real,file,1).消息节点;
+                },self,real,当前->中文语言节点.value());
             }
             当前->任务管理线程.绑定外设窗口读取([当前](const 新任务调度材料项& 项) {
                 return 读取任务外设窗口(*当前, 项);
