@@ -6308,3 +6308,17 @@ build-79 exit=0 elapsed=00:01:43.9671487，只重编验证.先天句型.语言.c
 证据根目录 D:/TEMP/海中鱼巣-codex/lang-measure-1798031736853。build-80.csv 记录三条增量输入，build-80.log、build-80.result、build-80-output.csv 记录主工程 Release x64 实际编译两份验证单元和链接，其余复用。exit=0 elapsed=00:02:07.4157981，0 错误、0 警告，EXE SHA-256 CA7B2E117950121BC1DE9F992E028C42B6EAD0EF1D047D38C1195EBBE0A9178B，PDB 631731CAEE385319D15025763F2F80CA1A6DE62ED13798B0C13A03D4F9C60976。各运行目录有 cmd.txt、artifact.csv、out.log、err.log、result.txt、headroom.log。
 - run-119 Release x64 D:\海中鱼巣\x64\Release\海中鱼巣.exe --verify-current-memory-structures relation-innate-pattern-call-language:knowledge-supplement-classes cwd=D:\TEMP\海中鱼巣-codex\lang-measure-1798031736853/run-119/work owner=LANG-KNOWLEDGE-FULL-01 v1.280。pid=11568 exit=0 elapsed-ms=149994 stderr=0。out.log SHA-256 92B0BE43E3BDD5E95C7BB2611EB84233F4406F56BFB2F8E58CD4E94C46458E61。
 - run-120 Release x64 D:\海中鱼巣\x64\Release\海中鱼巣.exe --verify-current-memory-structures relation-innate-pattern-call-language:knowledge-coordinate-classes cwd=D:\TEMP\海中鱼巣-codex\lang-measure-1798031736853/run-120/work owner=LANG-KNOWLEDGE-FULL-01 v1.280。pid=31416 exit=0 elapsed-ms=191250 stderr=0。out.log SHA-256 CCB54CB0C579ABABFC4F87A1ADEBB6274322B960F01BA0ECF9CA51292A11A75F。
+
+
+## K42 动作宾项及否定辖域（§6.267）
+
+主工作区 main@52333c8fb 加种子与两份隔离验证代码，未更改生产解释器。新建 6 对正式全文和子句，复用完成、否定完成及既有理解算子。按来源 ID 回链，未重跑已闭合的关系、句型、K17、K23 或 K41。
+
+- 5-032.02 从载荷草案接入已有动作陈述，以动词「完成」的配价限定所完成的名项 A，绑定 NL-V04-NL-GF-5-032.02 的本场正式节点 11291（早期载荷场次 4773 保留，各场次不能串用）。比较「已完成了对 T 的 A」和「已对 T 完成了 A」。两者按语法位置独读取 S、T、A，删去各项后核同一模式的缺项位置。T 由介词引入，未当成完成的直接宾语。S、T 在本场同指，不能外推到异指或其他一般实体受事。
+- 四种否定形式的完成事件和作用目标在原文、转述正文独读中一致。额外检查每个否定模式不能接受在该动词后误加完成体了。只证明对应模式拒绝，不断言所有中文否定句与了互斥，也未证显式时点、数量界、程度强度及反驳前提。没有把没完成解释成没尝试。
+- 回用 K23 run-52 M108372 和 M109300 的正负归类分句及同源转述，结合本次肯否事件在陈述及理解内容中的主谓结构，闭合 1-032.01 陈说命题与 2-037.06 主谓短语。两者仅核本义项定义的发话来源、肯否与层次，不证明原主张是事实。其余按矩阵的实际剩余范围处理。
+- 964 原 ID 保留，11 项补证。完整核销 38→40，待核销 924。普通理解 207→208，成文和独立读回各 241→242，三项同时有证据 205→206，其中仍待核销 166。无模式栏 717→716。锚点 10 项补证，局部登记仍 184/190。GR-A01 新增证据，双向有据规则仍 10/26。领域/新_语言类.h 中的角色先后只指两个角色，不能把 S、T、A 的次序当作动词与体标记的次序。GR-M06 和 GR-O02 需要能核对事件体与整句变化、动词配价和宾语位置的正式绑定，未凭固定词和出现数冒算。保留五48模态和原 D 当次有效范围取材缺口。
+
+证据根目录 D:/TEMP/海中鱼巣-codex/lang-measure-1798031736853。build-81.csv 记录 3 条增量输入，build-81.log、build-81.result、build-81-output.csv 记录主工程 Release x64 编译两份验证单元、复用其余对象及实际链接。exit=0 elapsed=00:02:17.1779696，0 错误、0 警告，EXE SHA-256 FC4FC41CB0213BEE1371EA8D46291BE8581681485C437772FAA6CF4A174BB771，PDB 3B097AC837A5A14C36DEF52CCE9B85CC0B9A6D614DCF082E6B92745371B2AAB2。每组有 cmd.txt、artifact.csv、out.log、err.log、result.txt 和 headroom.log。
+- run-121 Release x64 D:\海中鱼巣\x64\Release\海中鱼巣.exe --verify-current-memory-structures relation-innate-pattern-call-language:knowledge-event-object cwd=D:\TEMP\海中鱼巣-codex\lang-measure-1798031736853/run-121/work owner=LANG-KNOWLEDGE-FULL-01 v1.281。pid=32624 exit=0 elapsed-ms=76727 stderr=0。out.log SHA-256 4A9AB2563468A12892F0EAAEA5ED35C9F8B862075892AB28743002CBA7E10498。
+- run-122 Release x64 D:\海中鱼巣\x64\Release\海中鱼巣.exe --verify-current-memory-structures relation-innate-pattern-call-language:knowledge-event-polarity cwd=D:\TEMP\海中鱼巣-codex\lang-measure-1798031736853/run-122/work owner=LANG-KNOWLEDGE-FULL-01 v1.281。pid=34000 exit=0 elapsed-ms=113659 stderr=0。out.log SHA-256 FF6A298BF02B8D77276A03C7464201E3470F4CA0F4CA9B40C838C095A68DEEF9。

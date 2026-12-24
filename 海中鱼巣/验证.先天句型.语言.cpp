@@ -404,7 +404,9 @@ std::optional<bool> 验证句型语言路径(
         || 单关系验收=="knowledge-extra-classes";
     const bool 选问组=单关系验收=="knowledge-choice-source";
     const bool 问句组=选问组 || 量问组 || 人项组 || 确认组;
-    const bool 单谓组=单关系验收=="knowledge-host-aspect" || 单关系验收=="knowledge-host-valency";
+    const bool 动宾组=单关系验收=="knowledge-event-object";
+    const bool 事件否定组=单关系验收=="knowledge-event-polarity";
+    const bool 单谓组=动宾组 || 事件否定组 || 单关系验收=="knowledge-host-aspect" || 单关系验收=="knowledge-host-valency";
     const bool 并举组=单关系验收=="knowledge-parallel-clauses";
     const bool 双动先后=单关系验收=="knowledge-shared-order";
     const bool 双动组合=单关系验收=="knowledge-shared-pairs";
@@ -1103,6 +1105,18 @@ std::optional<bool> 验证句型语言路径(
                 };
                 const std::span<const 例> 单项{动作材料};
                 组=单关系验收=="knowledge-host-aspect" ? 单项.first(5) : 单项.subspan(5);
+                static const 例 宾项对照[]{
+                    {"动作发生.已完成了全文","你已完成了对你的同步正式服务任务投影。",{},false,false,false,false,false,"","动作发生.已完成了子句",{},"2",false,{},false,true},
+                    {"动作发生.已对目标完成了全文","你已对你完成了同步正式服务任务投影。",{},false,false,false,false,false,"","动作发生.已对目标完成了子句",{},"2",false,{},false,true},
+                };
+                static const 例 否定对照[]{
+                    {"动作发生.并没完成全文","你并没完成对你的同步正式服务任务投影。",{},false,false,false,false,true,"","动作发生.并没完成子句",{},"2",false,{},false,true},
+                    {"动作发生.并没有完成全文","你并没有完成对你的同步正式服务任务投影。",{},false,false,false,false,true,"","动作发生.并没有完成子句",{},"2",false,{},false,true},
+                    {"动作发生.根本没完成全文","你根本没完成对你的同步正式服务任务投影。",{},false,false,false,false,true,"","动作发生.根本没完成子句",{},"2",false,{},false,true},
+                    {"动作发生.根本没有完成全文","你根本没有完成对你的同步正式服务任务投影。",{},false,false,false,false,true,"","动作发生.根本没有完成子句",{},"2",false,{},false,true},
+                };
+                if (动宾组) 组=宾项对照;
+                if (事件否定组) 组=否定对照;
             }
         }
         if (并举组 || 双目标组) {
@@ -1957,7 +1971,7 @@ std::optional<bool> 验证句型语言路径(
                             if (!r->定义.依据语法规则) continue;
                             const auto 原=语言.获取语法规则(*r->定义.依据语法规则);
                             const auto 应有=次数.局部角色=="T" ? "GR-A01":次数.局部角色=="S"
-                                ? "NL-V04-NL-GF-1-024.01":"NL-V04-NL-GF-1-025.01";
+                                ? "NL-V04-NL-GF-1-024.01":动宾组 ? "NL-V04-NL-GF-5-032.02":"NL-V04-NL-GF-1-025.01";
                             if (!原.信息 || 原.信息->定义.编号!=应有 || 原.信息->语言节点!=lang
                                 || !主谓依据.emplace(次数.局部角色,原.信息->节点).second) return false;
                         }
@@ -1967,6 +1981,15 @@ std::optional<bool> 验证句型语言路径(
                         const auto 原候选=匹配正式表达模式(正文,*模式);
                         if (原候选.状态!=表达模式匹配状态::已完成 || 原候选.候选组.size()!=1
                             || 原候选.候选组.front().材料!=原槽 || 按正式表达模式成文(*模式,原槽)!=正文) return false;
+                        if (事件否定组) {
+                            auto 误加=正文;
+                            const auto 点=误加.find("完成对");
+                            if (点==std::string::npos) return false;
+                            误加.insert(点+std::string_view("完成").size(),"了");
+                            const auto 误项=匹配正式表达模式(误加,*模式);
+                            if (!核(误项.状态==表达模式匹配状态::已完成 && 误项.候选组.empty(),
+                                "negated completed predicate excludes local perfective marker")) return false;
+                        }
                         const auto& 出现=原候选.候选组.front().出现组;
                         if (出现.size()!=3) return false;
                         for (const auto& 项:出现) {
