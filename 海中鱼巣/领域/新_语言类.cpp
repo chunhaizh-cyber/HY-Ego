@@ -6858,6 +6858,18 @@ std::optional<表达槽取材> 绑定正式模式局部角色(const 新语言表
     return 全文 ? 文面::全文 : 文面::子项;
 }
 
+bool 是纯名称关系陈述(const 新关系出现& 项) {
+    const auto* 关系 = std::get_if<新定义关系实例>(&项.内容);
+    if (!关系 || !有效(关系->定义) || 关系->参数组.empty()) return false;
+    for (std::size_t i = 0; i < 关系->参数组.size(); ++i) {
+        const auto& 参数 = 关系->参数组[i];
+        const auto* 描述 = std::get_if<新名称描述指称>(&参数.取值);
+        if (参数.逻辑位置 != static_cast<std::int64_t>(i) || 有效(参数.待求单位)
+            || !描述 || 描述->名称.empty() || 描述->描述内容) return false;
+    }
+    return true;
+}
+
 const 新关系出现* 读取单叶关系陈述(const 新关系实例树& 网, const 新关系出现& 根) {
     if (std::holds_alternative<新定义关系实例>(根.内容)) return &根;
     const auto* 叶 = 读取单项否定所引(网,根);
