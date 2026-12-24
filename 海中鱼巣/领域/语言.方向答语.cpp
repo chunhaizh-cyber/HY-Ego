@@ -46,13 +46,14 @@ std::uint64_t 标量长度(const std::string& 文) {
 // 原问限定“前者、后者”及被问义项。答语本身必须明说哪一个词，且陈述所选关系和准确值。
 bool 方向答网核同(const 正式表达需求& e,const 新关系实例树& 原问,
     const 新提问单选绑定& 选,const 新关系实例树& 答) {
-    const auto 组=取方向原问选项(原问,e);
-    if (组.size()!=3 || std::ranges::find(组,选)==组.end() || 答.内容项组.size()!=1
+    const auto 组=取名称选择项(原问,e);
+    if (组.empty() || std::ranges::find(组,选)==组.end() || 答.内容项组.size()!=1
         || 答.根.has_value()==false || 答.根.value().表达用途!=新表达用途::陈述) return false;
     const auto& 根=找项(原问,原问.根.value().内容引用);
     const auto& 项=答.内容项组.front();
     return 答.根.value().内容引用==项.编号 && 项.角色映射.size()==1
-        && 项.角色映射.front()==根.角色映射.front()
+        && (std::get<正式表达名称方向>(e.表达对象).限本次
+            ? 项.角色映射==找项(原问,选.内容编号).角色映射 : 项.角色映射.front()==根.角色映射.front())
         && 项.内容==找项(原问,选.内容编号).内容
         && 项.原文范围组.size()==1 && 项.原文范围组.front().起始==0
         && 项.原文范围组.front().长度>0 && 项.所用知识组.size()==1 && 有效(项.所用知识组.front());
@@ -119,7 +120,7 @@ std::optional<新方向称名端> 原称名(const 正式表达需求& e,const �
     const auto& 项=a.含义.内容项组.front();
     const auto& 范围=项.原文范围组.front();
     if (范围.长度!=static_cast<std::int64_t>(标量长度(r.UTF8正文))) return R::输入拒绝;
-    if (x.首次名称()) {
+    if (x.用词序()) {
         据.同义概念=读取同义答复概念(a.含义,e);
         if (!据.同义概念) return R::结构不一致;
         const 新接收认知来源键 键{x.原消息,0,标量长度(m.UTF8正文),{}};
@@ -182,16 +183,16 @@ std::optional<新方向称名端> 原称名(const 正式表达需求& e,const �
         || m.正式记录时间.纳秒>=实发.正式记录时间.纳秒
         || 实发.正式记录时间.纳秒>=答.正式记录时间.纳秒) return S::入口拒绝;
     const 新接收认知来源键 键{x.原消息,0,标量长度(m.UTF8正文),{}};
-    const auto u=x.首次名称() ? 读取名称学习词序(键,*原.信息,x.采用含义,语种) : 读取正式接收统一含义(键);
+    const auto u=x.用词序() ? 读取名称学习词序(键,*原.信息,x.采用含义,语种) : 读取正式接收统一含义(键);
     if (u.状态==U::资源失败) return S::资源失败;
     if (u.状态==U::前提已变化 || u.完整保护.empty()) return S::预期不符;
     std::optional<新方向称名端> 端;
     新名称方向读取结果 n;
     const bool 首次=x.首次名称();
     bool 特征=false;
-    if (首次) {
+    if (x.用词序()) {
         if (u.词序节点!=x.采用含义 || !u.词序
-            || 读.词->读取已装配名称挂接类型()!=x.方向类型) return S::入口拒绝;
+            || (首次 && 读.词->读取已装配名称挂接类型()!=x.方向类型)) return S::入口拒绝;
         size_t pos=0,次数=0;
         for (const auto& p:u.词序->词段组) if (p.词条) {
             const auto& 角色=u.词序->角色组.at(pos++);
@@ -237,7 +238,7 @@ std::optional<新方向称名端> 原称名(const 正式表达需求& e,const �
     const auto 问=读取提问原含义(E,保护,&选项);
     if (!问 || 保护.empty()) return S::预期不符;
     if (首次 ? (!选项.empty() || !核首次名称原问(*问,e))
-             : (选项.size()!=3 || 取方向原问选项(*问,e).size()!=3)) return S::预期不符;
+             : (选项.empty() || 取名称选择项(*问,e).size()!=选项.size())) return S::预期不符;
     const auto 出站=读.世界->读取出站表达解释场景(E);
     if (出站.状态==L::资源失败) return S::资源失败;
     if (出站.状态==L::前提已变化 || 出站.状态==L::未建立) return S::预期不符;
@@ -247,6 +248,8 @@ std::optional<新方向称名端> 原称名(const 正式表达需求& e,const �
     纳入(u.完整保护);
     纳入(n.完整保护);
 
+    // 原词出现的所求是概念。缺少能解析概念选项的答语知识时，不能按方向值或释义文本采用。
+    if (x.限本次) return S::入口拒绝;
     using K=新语言知识状态;
     using P=表达模式匹配状态;
     using T=方向称名取材状态;

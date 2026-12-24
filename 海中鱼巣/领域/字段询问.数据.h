@@ -63,7 +63,9 @@ struct 正式表达外部服务结果 final {
 struct 正式表达名称方向 final {
     稳定编码 原任务{}, 词条{}, 比较概念{};
     稳定编码 原消息{}, 采用含义{}, 内部场景{}, 左方{}, 参照{}, 比较类型{}, 单位{}, 方向类型{};
-    bool 首次名称() const noexcept { return 比较概念==稳定编码{}; }
+    bool 限本次{};
+    bool 用词序() const noexcept { return 比较概念==稳定编码{}; }
+    bool 首次名称() const noexcept { return 用词序() && !限本次; }
     friend bool operator==(const 正式表达名称方向&,const 正式表达名称方向&)=default;
 };
 struct 正式表达需求 final {

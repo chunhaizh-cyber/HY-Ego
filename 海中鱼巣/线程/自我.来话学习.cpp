@@ -23,7 +23,7 @@ namespace 海中鱼巣 {
     if (称名 && (!证.首次.empty() || 证.待定方向.size()!=1
         || 证.待定方向.front().词条!=q.称名词条))
         throw std::logic_error("direction naming receipt mismatch");
-    if (证.首次.empty() && 证.待定方向.empty()) return R::已读取;
+    if (证.首次.empty() && 证.待定方向.empty() && !证.多义) return R::已读取;
     if (!域 || !域->队列.实例号 || p.自我存在节点!=域->队列.自我
         || 证.受话者!=域->队列.自我 || 证.名称类型!=域->目标.目标特征类型概念节点)
         return R::来源停用;
@@ -50,6 +50,14 @@ namespace 海中鱼巣 {
         default: throw std::logic_error("word learning registration rejected");
         }
     };
+    if (证.多义) {
+        const auto& x=*证.多义;
+        if (!词序 || !证.首次.empty() || !证.待定方向.empty() || x.所用知识!=证.模式)
+            throw std::logic_error("mixed learning scope");
+        if (!域->词义目标) return R::来源停用;
+        return 登记({新学习缺口::本次词义,q.词序,域->词义目标->目标特征类型概念节点,x.词条},
+            x.词条,q.词序,x.起始标量,x.结束标量);
+    }
     for (const auto& 项 : 证.首次) {
         const auto& x=项.缺口;
         if (x.所用知识!=证.模式) throw std::logic_error("word occurrence pattern mismatch");

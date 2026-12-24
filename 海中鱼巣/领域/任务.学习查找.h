@@ -79,7 +79,7 @@ struct 新学习条件读据 final {
     std::vector<基础联合节点快照> 保护;
     std::shared_ptr<const 新方向比较读回> 比较;
     std::optional<新方向询问准备> 询问准备;
-    稳定编码 第三方指代{},第三方别名{};
+    稳定编码 第三方指代{},第三方别名{},语言{};
     // 仅供本次条件核验。陈述含义不等于原名称关系已经写回。
     std::vector<std::shared_ptr<const 新方向比较读回>> 方向陈述;
     bool 可提交定向学习() const noexcept {

@@ -29,7 +29,7 @@ struct 新学习记录标识 final {
     friend bool operator==(const 新学习记录标识&, const 新学习记录标识&) = default;
 };
 
-enum class 新学习缺口 : std::uint8_t { 首次名称, 词条, 句型, 句式, 方法, 其他, 名称方向, 复合关系 };
+enum class 新学习缺口 : std::uint8_t { 首次名称, 词条, 句型, 句式, 方法, 其他, 名称方向, 复合关系, 本次词义 };
 struct 新学习所求 final {
     新学习缺口 种类 = 新学习缺口::其他;
     稳定编码 对象, 特征类型, 适用范围;

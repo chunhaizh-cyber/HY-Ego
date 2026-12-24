@@ -2485,6 +2485,7 @@ struct 内容词待取 final {
     稳定编码 模式;
     接收语言已解释角色 角色;
     std::string 词面;
+    bool 多义{};
     friend bool operator==(const 内容词待取&,const 内容词待取&)=default;
 };
 // 已有完整文面但无法取齐语义。只允许一个必需内容词缺口，其他明示成分仍按原解释器取材。
@@ -2637,11 +2638,43 @@ std::optional<接收入站需求> 解释正式指称表达(认知依赖& d,const
     }
     接收专名读取器 专名(d,会话.现实根,停止);
     bool 材料多义 = false;
+    std::optional<新语境选择读据> 本次选择;
+    if (其它陈述可取材 && 用途==陈述模板用途::正常陈述) {
+        auto sel=d.语言.读取单次词义(来源.来源.接收消息节点,来源.固定文本材料);
+        using B=新语言分界工程状态;
+        if (sel.状态==B::资源失败) 资源();
+        if (sel.状态==B::前提已变化) 漂移();
+        if (sel.信息) {
+            const auto& s=*sel.信息;
+            const auto opts=d.语言.读取单次词义候选(来源.节点,s.词序,d.词,d.名称,d.存在概念);
+            if (opts.状态==B::资源失败) 资源();
+            if (opts.状态==B::前提已变化) 漂移();
+            if (!opts.信息 || opts.信息->位置!=s.位置 || opts.信息->词条!=s.词条
+                || std::ranges::find(opts.信息->候选,s.概念,&新语境义项::概念)==opts.信息->候选.end())
+                throw 推进中断{阶段::语言解释待完善,"单次词义已不属于本次候选，保留原消息"};
+            并保护(保护,s.保护);
+            并保护(保护,opts.信息->保护);
+            本次选择=std::move(sel.信息);
+        }
+    }
     std::string 取材诊断;
     const auto 读取 = [&](const 新语言结构含义角色& 声明,std::optional<std::string_view> 字面,
         std::span<const 新含义原文范围> 范围) -> std::optional<正式强类型角色取材> {
         if (疑问) {
             if (auto 本方 = 读取疑问隐含角色(声明,字面,范围,*角色.信息)) return 本方;
+        }
+        if (本次选择 && 字面 && 范围.size()==1) {
+            const auto& s=*本次选择;
+            const auto& p=s.位置;
+            if (p.参数==声明.参数角色 && p.角色编号>=0 && 范围.front().起始>=0
+                && static_cast<std::uint64_t>(范围.front().起始)==p.起始标量
+                && static_cast<std::uint64_t>(范围.front().长度)==p.结束标量-p.起始标量) {
+                for (const auto& view:集.视图) if (view.模式.节点==s.模式
+                    && static_cast<size_t>(p.角色编号)<view.角色组.size()
+                    && &view.角色组[p.角色编号]==&声明) {
+                    return 正式强类型角色取材{新语言知识角色类别::存在概念,新绑定指称{新指称类别::概念,s.概念}};
+                }
+            }
         }
         if (const auto 槽 = 集.方向称名槽.find(&声明); 槽 != 集.方向称名槽.end()) {
             if (!字面 || 字面->empty() || 范围.size() != 1 || 范围.front().长度 <= 0) return {};
@@ -2714,10 +2747,13 @@ std::optional<接收入站需求> 解释正式指称表达(认知依赖& d,const
         }
         throw 推进中断{阶段::语言解释待完善,std::move(原因)};
     }
-    if (!唯一成立 && 其它陈述可取材 && 解析.状态 == M::已完成 && !材料多义 && 解析.候选组.empty()) {
+    if (!唯一成立 && 其它陈述可取材 && 解析.状态 == M::已完成 && 解析.候选组.empty()) {
         if (词缺) {
             收集内容词缺口(来源,集,读取,*词缺,停止);
-            if (材料多义) throw 推进中断{阶段::语言解释待完善,"内容词角色有竞争，保留原文等待消歧"};
+            if (材料多义) {
+                if (词缺->size()!=1) throw 推进中断{阶段::语言解释待完善,"内容词角色有竞争，保留原文等待消歧"};
+                词缺->front().多义=true;
+            }
         }
         *其它陈述可取材 = "陈述文面已匹配，未形成含义候选，解释用途="
             + std::to_string(static_cast<unsigned>(用途)) + 取材诊断;
@@ -3762,7 +3798,7 @@ struct 接收需求认知服务::实现 final {
         // 本消息首次确定的说话者（当前交互者）；重入沿用，不随交互者后续变化改写。
         std::optional<稳定编码> 说话者;
         std::optional<新来话模式段> 待收,续段;
-        std::optional<稳定编码> 已核词序;
+        std::optional<稳定编码> 已核词序, 已核多义词序;
         std::size_t 已观察名称数{};
         std::shared_ptr<const 新来话模式材料> 就绪;
         std::shared_ptr<const 来话未命中见证> 见证;
@@ -6761,7 +6797,7 @@ bool 接收需求认知服务::实现::续办正式场景期望问(const 新外�
     if((q.工序==P::全集)==bool(q.前段)||(q.前段&&(!q.前段->库||q.前段->定位!=p)))
         throw std::logic_error("inbound segment identity mismatch");
     if(q.工序==P::词出现复核 || q.工序==P::称名复核) {
-        auto r=来话词出现::复核(q,d.语言,d.词,d.特征概念,d.名称,d.特征,d.特征值,stop);
+        auto r=来话词出现::复核(q,d.语言,d.词,d.存在概念,d.特征概念,d.名称,d.特征,d.特征值,stop);
         if (r.状态!=R::已读取) return r;
         if (auto s=核源();s!=R::已读取) return {s};
         return r;
@@ -7274,6 +7310,7 @@ void 接收需求认知服务::接收来话模式段(const 新来话模式段& q
             if(!r.名称读据 || r.后续 || r.材料!=q.前段)
                 throw std::logic_error("invalid word occurrence receipt");
             w.已核词序=q.词序;
+            if (r.名称读据->多义) w.已核多义词序=q.词序;
             w.续段.reset();
             w.下次=now+std::chrono::milliseconds(500);
             break;
@@ -7364,7 +7401,7 @@ std::optional<稳定编码> 发表所缺词出现(认知依赖& d,const 新语�
     核(sc.状态);
     if (!sc.信息) 漂移();
     const auto name=读入站名称(d,mode.信息->语言节点,x.词面);
-    if (name.状态!=概念名称关系查询状态::未找到) return {};
+    if (name.状态!=(x.多义 ? 概念名称关系查询状态::已找到 : 概念名称关系查询状态::未找到)) return {};
     auto 保护=mode.完整保护;
     并保护(保护,sc.完整保护);
     并保护(保护,name.完整保护);
@@ -8565,7 +8602,7 @@ std::optional<接收需求认知观察> 接收需求认知服务::推进内部(
                 { std::lock_guard 锁(impl.锁); 源=impl.可信词头来源; }
                 const auto 已有=读入站词(d,context.语言,x.词面);
                 核场景发表前();
-                const auto w=已有 ? 已有 : 按角色取得词头(d,context.语言,x.词面,源,stop);
+                const auto w=已有 || x.多义 ? 已有 : 按角色取得词头(d,context.语言,x.词面,源,stop);
                 const auto 位置="；原消息="+std::to_string(m.消息节点.值)+"；模式="+std::to_string(x.模式.值)
                     +"；范围="+std::to_string(x.角色.起始标量)+"-"+std::to_string(x.角色.结束标量);
                 if (w) {
@@ -8579,14 +8616,26 @@ std::optional<接收需求认知观察> 接收需求认知服务::推进内部(
                         本次见证.reset();
                         throw 推进中断{阶段::语言解释待完善,*陈述待完善+"；按原来源重读"};
                     }
-                    if (名称.状态==概念名称关系查询状态::未找到) {
+                    if (名称.状态==概念名称关系查询状态::未找到 || x.多义) {
                         const auto id=发表所缺词出现(d,固定来源,x,*w,stop);
-                        if (id && id!=work.已核词序) {
+                        if (id && id!=(x.多义 ? work.已核多义词序 : work.已核词序)) {
                             work.续段=新来话模式段{本次材料->定位,新来话模式工序::词出现复核,本次材料,{},*id};
                             本次见证.reset();
                         }
                         if (id) *陈述待完善+="；部分词序="+std::to_string(id->值)
-                            +(id==work.已核词序 ? "；已核词出现，等候名称" : "；待复核词出现");
+                            +(x.多义 ? "；同次词义待澄清" : id==work.已核词序 ? "；已核词出现，等候名称" : "；待复核词出现");
+                        if (id && x.多义 && id==work.已核多义词序) {
+                            const auto ds=d.语言.读取单次词义候选(固定来源.节点,*id,d.词,d.名称,d.存在概念);
+                            using B=新语言分界工程状态;
+                            if (ds.状态==B::资源失败) 资源();
+                            if (ds.状态==B::前提已变化) 漂移();
+                            if (ds.信息) {
+                                const auto& 组=ds.信息->候选;
+                                *陈述待完善+="；角色候选="+std::to_string(组.size())
+                                    +"；有独立称名="+std::to_string(std::ranges::count_if(组,[](const auto& z){return !z.独立称名.empty();}))
+                                    +"；缺区别依据="+std::to_string(std::ranges::count_if(组,[](const auto& z){return !z.有区别依据();}));
+                            }
+                        }
                     }
                 } else *陈述待完善+=位置+"；未取得正式词条";
             }

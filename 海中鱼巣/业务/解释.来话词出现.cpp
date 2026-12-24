@@ -214,7 +214,7 @@ std::optional<新接收词序凭据> 来话词出现::确认部分(const 新语�
     return out;
 }
 
-新来话模式段结果 来话词出现::复核(const 新来话模式段& q,const 新_语言类& 语言,const 新_词类& 词,
+新来话模式段结果 来话词出现::复核(const 新来话模式段& q,const 新_语言类& 语言,const 新_词类& 词,const 概念_存在类& 存在,
     const 概念_特征类& 类型,const 概念_名称关系类& 名称,const 新_特征类& 特征,
     const 新_特征值类& 值,std::stop_token 停止) try {
     const auto& p=q.定位;
@@ -334,11 +334,22 @@ std::optional<新接收词序凭据> 来话词出现::确认部分(const 新语�
         const auto& 定位=序.角色组.at(i++);
         auto [项,新增]=已查.try_emplace(*段.词条);
         if (新增) 项->second=读取名称缺口(*段.词条,*ft.类型根,词,名称,特征,值,保护,停止);
-        if (!项->second.首次) continue;
         using L=新语言知识角色类别;
         const auto 类别=部分 ? 结构.信息->定义.含义角色组.at(定位.角色编号).允许类别组.front()
             : 定位.参数==P::目标存在 ? L::存在 : L::正式特征类型;
-        证->首次.push_back({{*段.词条,序.模式,类别,段.起始标量,段.结束标量},*项->second.首次});
+        const 新前置普通词条名称缺口 x{*段.词条,序.模式,类别,段.起始标量,段.结束标量};
+        if (项->second.首次) 证->首次.push_back({x,*项->second.首次});
+        else if (部分) {
+            const auto c=语言.读取单次词义候选(p.前置来源节点,q.词序,词,名称,存在);
+            using E=新语言分界工程状态;
+            if (c.状态==E::前提已变化) return {R::前提已变化};
+            if (c.状态==E::资源失败) return {R::资源失败};
+            if (!c.信息) continue;
+            if (c.信息->位置!=定位 || c.信息->词条!=*段.词条 || c.信息->模式!=序.模式 || 证->多义)
+                throw std::logic_error("ambiguous occurrence protection mismatch");
+            合入(保护,c.信息->保护);
+            证->多义=x;
+        }
     }
     if (停止.stop_requested()) return {R::停止取消};
     合入(保护,模式.完整保护);

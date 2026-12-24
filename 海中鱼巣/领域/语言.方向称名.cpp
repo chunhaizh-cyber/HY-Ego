@@ -97,7 +97,7 @@ bool 核首次名称原问(const 新关系实例树& 网,const 正式表达需�
 
 std::optional<稳定编码> 读取同义答复概念(const 新关系实例树& 网,const 正式表达需求& e) {
     const auto* n=std::get_if<正式表达名称方向>(&e.表达对象);
-    if (!n || !n->首次名称() || 网.内容项组.size()!=1 || 网.根.has_value()==false
+    if (!n || !n->用词序() || 网.内容项组.size()!=1 || 网.根.has_value()==false
         || 网.根.value().表达用途!=新表达用途::陈述) return {};
     const auto& i=网.内容项组.front();
     const auto* a=std::get_if<新静态含义单元>(&i.内容);
@@ -110,6 +110,43 @@ std::optional<稳定编码> 读取同义答复概念(const 新关系实例树& �
     const auto* c=v ? std::get_if<新绑定指称>(v) : nullptr;
     if (!c || c->类别!=新指称类别::概念 || !有效(c->节点)) return {};
     return c->节点;
+}
+
+// “指哪一个”与比较方向使用相同的选择作用域。词义项只允许概念身份，不能以选项位置作值。
+std::vector<新提问单选绑定> 取名称选择项(const 新关系实例树& tree,const 正式表达需求& e) {
+    const auto* x=std::get_if<正式表达名称方向>(&e.表达对象);
+    if (!x || !新_语言类::核名称方向表达定义(e) || x->首次名称()) return {};
+    if (!x->限本次) return 取方向原问选项(tree,e);
+    if (!tree.根 || tree.根->表达用途!=新表达用途::疑问 || tree.内容项组.size()<3) return {};
+    const auto& root=tree.内容项组.front();
+    const auto* op=std::get_if<新内容算子>(&root.内容);
+    if (root.编号!=tree.根->内容引用 || !root.角色映射.empty() || !op) return {};
+    新内容算子 ask{新内容算子种类::态度};
+    ask.态度种类=新态度种类::询问;
+    ask.确认范围=新确认范围::单项选择;
+    ask.角色组={{"询问者",e.说话者},{"受询者",e.受话者}};
+    std::vector<新提问单选绑定> out;
+    std::set<稳定编码> seen;
+    std::optional<稳定编码> scope;
+    for (size_t i=1;i<tree.内容项组.size();++i) {
+        const auto& row=tree.内容项组[i];
+        const auto* atom=std::get_if<新静态含义单元>(&row.内容);
+        if (!atom || atom->范围 || atom->时间 || row.角色映射.size()!=1) return {};
+        const auto* word=std::get_if<新绑定指称>(&atom->主体);
+        const auto* pred=std::get_if<新特征值谓项>(&atom->谓项);
+        if (!word || word->类别!=新指称类别::正式信息 || word->节点!=x->词条
+            || !有效(word->范围概念) || (scope && *scope!=word->范围概念) || !pred || pred->统一关系
+            || pred->特征类型!=新表达指称{新绑定指称{新指称类别::特征类型,x->方向类型}}) return {};
+        scope=word->范围概念;
+        const auto* arg=std::get_if<新表达指称>(&pred->值);
+        const auto* ref=arg ? std::get_if<新绑定指称>(arg) : nullptr;
+        if (!ref || ref->类别!=新指称类别::概念 || !有效(ref->节点) || !seen.insert(ref->节点).second
+            || row.角色映射.front()!=新含义具名角色{"所指",*ref}) return {};
+        ask.内容引用组.push_back(row.编号);
+        out.push_back({row.编号,{x->方向类型,{},ref->节点}});
+    }
+    if (ask!=*op) return {};
+    return out;
 }
 
 新语言结构概念定义 方向选择结构(稳定编码 FT) {

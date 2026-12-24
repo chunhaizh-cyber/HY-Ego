@@ -36,7 +36,7 @@ struct 新名称描述指称 final {
     friend bool operator==(const 新名称描述指称&,const 新名称描述指称&)=default;
 };
 struct 新类型化表达值 final {
-    稳定编码 类型{},单位{}; std::variant<std::int64_t,std::string> 准确值;
+    稳定编码 类型{},单位{}; std::variant<std::int64_t,std::string,稳定编码> 准确值;
     friend bool operator==(const 新类型化表达值&,const 新类型化表达值&)=default;
 };
 struct 新提问单选绑定 final {

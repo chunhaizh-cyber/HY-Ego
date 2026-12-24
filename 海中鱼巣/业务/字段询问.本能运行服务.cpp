@@ -1012,7 +1012,7 @@ std::optional<新本能函数本次条件结果对> 字段询问本能运行服�
         if (!场.信息) return 结果;
         const auto 核所求=[&](const 新关系实例树& 网) {
             if (方向) {
-                要求((方向->首次名称() ? 核首次名称原问(网,*表达) : 取方向原问选项(网,*表达).size()==3) && 网.所属语言场景==场.信息->场景节点,
+                要求((方向->首次名称() ? 核首次名称原问(网,*表达) : !取名称选择项(网,*表达).empty()) && 网.所属语言场景==场.信息->场景节点,
                     "direction question lost its source or choices");
                 return;
             }
@@ -1033,9 +1033,9 @@ std::optional<新本能函数本次条件结果对> 字段询问本能运行服�
             if (网) {
                 要求(网->身份 && 有效(*网->身份) && !保护.empty(),"missing stored question evidence");
                 if (方向 && !方向->首次名称()) {
-                    const auto 映射=取方向原问选项(*网,*表达);
+                    const auto 映射=取名称选择项(*网,*表达);
                     std::set<稳定编码> 节点;
-                    要求(映射.size()==3 && 选项.size()==3,"missing direction choices");
+                    要求(!映射.empty() && 选项.size()==映射.size(),"missing direction choices");
                     for (const auto& 项:映射) {
                         const auto i=std::ranges::find(选项,项,&新正式提问单选项::绑定);
                         要求(i!=选项.end() && 有效(i->节点) && 节点.insert(i->节点).second,
@@ -1069,7 +1069,7 @@ std::optional<新本能函数本次条件结果对> 字段询问本能运行服�
             return 结果;
         }
         要求(!文.UTF8正文.empty() && !文.完整保护.empty() && !文.关系实例树.身份
-            && (方向 && !方向->首次名称() ? 文.单选绑定组.size()==3 && 取方向原问选项(文.关系实例树,*表达)==文.单选绑定组
+            && (方向 && !方向->首次名称() ? !文.单选绑定组.empty() && 取名称选择项(文.关系实例树,*表达)==文.单选绑定组
                      : 文.单选绑定组.empty()),"incomplete question or mismatched choices");
         auto 网=文.关系实例树;
         网.所属语言场景=场.信息->场景节点;
