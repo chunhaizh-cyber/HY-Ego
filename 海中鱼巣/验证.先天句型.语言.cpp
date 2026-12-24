@@ -378,7 +378,8 @@ std::optional<bool> 验证句型语言路径(
     const bool 改述组=单关系验收=="knowledge-reformulate";
     const bool 篇章组=单关系验收=="knowledge-discourse" || 单关系验收=="knowledge-cross"
         || 单关系验收=="knowledge-ground";
-    const bool 限域组=单关系验收=="knowledge-quantified";
+    const bool 分配域=单关系验收=="knowledge-distributed-domain";
+    const bool 限域组=分配域 || 单关系验收=="knowledge-quantified";
     const bool 语序组=单关系验收=="knowledge-confirmation-order";
     const bool 认知问组=单关系验收=="knowledge-cognitive-truth";
     const bool 确认组=认知问组 || 语序组 || 单关系验收=="knowledge-confirmation";
@@ -390,7 +391,8 @@ std::optional<bool> 验证句型语言路径(
     const bool 列项组=单关系验收=="knowledge-parallel-lists";
     const bool 极性组=单关系验收=="knowledge-parallel-signs";
     const bool 分布组=单关系验收=="knowledge-word-roles";
-    const bool 同级组=单关系验收=="knowledge-coordinate-peer";
+    const bool 并项追加=单关系验收=="knowledge-additive-predicates";
+    const bool 同级组=单关系验收=="knowledge-coordinate-peer" || 并项追加;
     const bool 名项组=同级组 || 分布组 || 单关系验收=="knowledge-parallel-nouns";
     const bool 单项复核=单关系验收=="knowledge-sibling-unique";
     const bool 续否组=单项复核 || 单关系验收=="knowledge-sibling-scopes";
@@ -415,7 +417,8 @@ std::optional<bool> 验证句型语言路径(
     const bool 行为条件=单关系验收=="knowledge-event-condition";
     const bool 双否条件=单关系验收=="knowledge-dual-negation";
     const bool 目的参照=单关系验收=="knowledge-purpose-reference";
-    const bool 限制动作=单关系验收=="knowledge-necessary-event";
+    const bool 省才=单关系验收=="knowledge-necessary-elided";
+    const bool 限制动作=单关系验收=="knowledge-necessary-event" || 省才;
     const bool 动作组=限制动作 || 目的参照 || 行为条件 || 单关系验收=="knowledge-event-reason" || 前置动 || 触发动 || 转折动 || 双目标组 || 单谓组 || 单关系验收=="knowledge-event-scope" || 单关系验收=="knowledge-event-sequence"
         || 单关系验收=="knowledge-event-purpose" || 单关系验收=="knowledge-event-polarity"
         || 单关系验收=="knowledge-event-contrast";
@@ -424,9 +427,10 @@ std::optional<bool> 验证句型语言路径(
     const bool 前复=单关系验收=="knowledge-inner-first";
     const bool 层序=前复 || 单关系验收=="knowledge-outer-first";
     const bool 先后组=分句序 || 参照序 || 双动先后 || 单关系验收=="knowledge-role-order";
+    const bool 书面追加复核=单关系验收=="knowledge-conditional-addition";
     const bool 次序主张=单关系验收=="knowledge-order-claims";
     const bool 总括组=单关系验收=="knowledge-synthesis";
-    const bool 复句组=双否条件 || 共类组 || 层序 || 追加组 || 前据组 || 嵌套组 || 缺序组 || 先后组 || 次序主张 || 总括组 || 并举组 || 单关系验收=="knowledge-necessary-order" || 单关系验收=="knowledge-condition-binding" || 动作组 || 限域组 || 单关系验收=="knowledge-concession"
+    const bool 复句组=双否条件 || 共类组 || 层序 || 追加组 || 前据组 || 嵌套组 || 缺序组 || 先后组 || 次序主张 || 总括组 || 并举组 || 单关系验收=="knowledge-conditional-addition" || 单关系验收=="knowledge-necessary-order" || 单关系验收=="knowledge-condition-binding" || 动作组 || 限域组 || 单关系验收=="knowledge-concession"
         || 单关系验收=="knowledge-explanation"
         || 单关系验收=="knowledge-exception"
         || 单关系验收=="knowledge-premise"
@@ -557,6 +561,16 @@ std::optional<bool> 验证句型语言路径(
             {"量化组成.所有统统","所有人类统统以隔离甲员为直接组成部分。",{},false,false,false,false,false,{},"量化组成.所有统统子句",新量化方式::全称},
         };
         if (限域组) 组=限域;
+        if (分配域) {
+            static const 例 分配[]{
+                {"量化组成.哪一个都","哪一个人类都以隔离甲员为直接组成部分。",{},false,false,false,false,false,{},"量化组成.哪一个都子句",新量化方式::任指},
+                {"量化组成.哪个都","哪个人类都以隔离甲员为直接组成部分。",{},false,false,false,false,false,{},"量化组成.哪个都子句",新量化方式::任指},
+                {"量化组成.个个都","人类个个都以隔离甲员为直接组成部分。",{},false,false,false,false,false,{},"量化组成.个个都子句",新量化方式::全称},
+                {"量化组成.凡属的省都","凡属人类的，以隔离甲员为直接组成部分。",{},false,false,false,false,false,{},"量化组成.凡属的省都子句",新量化方式::全称},
+                {"量化组成.凡属的皆","凡属人类的，皆以隔离甲员为直接组成部分。",{},false,false,false,false,false,{},"量化组成.凡属的皆子句",新量化方式::全称},
+            };
+            组=分配;
+        }
         const 例 concession[]{
             {"假设让步.即便也是全文","即便隔离甲员是人类，隔离乙员也是人类。",{},false,false,false,true,false,"NL-HOST-NL-EQ-CONC-HYP","假设让步.即便也是子句"},
             {"假设让步.纵然也是全文","纵然隔离乙员是人类，隔离甲员也是人类。",{},true,false,false,true,false,"NL-HOST-NL-EQ-CONC-HYP","假设让步.纵然也是子句"},
@@ -617,6 +631,7 @@ std::optional<bool> 验证句型语言路径(
                 {"假设条件.的话就双类属全文","隔离乙员是人类的话，隔离乙员就属于人类。",{},true,true,false,true,false,"GR-O11","假设条件.的话就双类属子句"},
                 {"假设条件.若","若隔离甲员是人类，隔离甲员就属于人类。",{},false,true,false,true,false,"","假设条件.若子句"},
                 {"假设条件.假如","假如隔离乙员是人类，隔离乙员就属于人类。",{},true,true,false,true,false,"","假设条件.假如子句"},
+                {"假设条件.如果也双类属全文","如果隔离甲员是人类，隔离乙员也属于人类。",{},false,false,false,true,false,"GR-O11","假设条件.如果也双类属子句"},
             };
             组=条件组;
         }
@@ -628,6 +643,12 @@ std::optional<bool> 验证句型语言路径(
                 {"必要条件.只有才双类属全文","只有隔离乙员是人类，隔离乙员才属于人类。",{},true,true,false,true,false,"GR-O11","必要条件.只有才双类属子句"},
             };
             组=反向;
+        }
+        if (单关系验收=="knowledge-conditional-addition") {
+            static const 例 条件追加[]{
+                {"假设条件.若","若隔离乙员是人类，隔离甲员亦属于人类。",{},true,false,false,true,false,"","假设条件.若子句"},
+            };
+            组=条件追加;
         }
         const 例 counter[]{
             {"反事实.幸好不然全文","幸好隔离甲员是人类，不然隔离乙员是人类。",{},false,false,false,true,true,"NL-HOST-NL-EQ-LUCKY-AVOID","反事实.幸好不然子句"},
@@ -694,6 +715,14 @@ std::optional<bool> 验证句型语言路径(
                 {"篇章共享主体归类.是同全文","隔离乙员是隔离试验类同人类。",{},true},
             };
             组=同级;
+        }
+        if (并项追加) {
+            static const 例 追加归类[]{
+                {"篇章共享主体归类.属于还属于全文","隔离甲员属于人类，还属于隔离试验类。"},
+                {"篇章共享主体归类.属于还属于全文","隔离乙员属于隔离试验类，还属于人类。",{},true},
+                {"篇章共享主体归类.是及全文","隔离甲员是人类及隔离试验类。"},
+            };
+            组=追加归类;
         }
         const 例 并举极性[]{
             {"篇章共享主体归类.又是又不是全文","隔离甲员又是人类，又不是隔离试验类。",{},false},
@@ -1024,6 +1053,12 @@ std::optional<bool> 验证句型语言路径(
                     {"必要条件.除非才由全文","除非你已尝试对你进行同步正式服务任务投影，才由你完成对你的同步正式服务任务投影。",{},false,false,false,true,false,"GR-O11","必要条件.除非才由子句",{},"21",false,{},false,false,"P"},
                 };
                 组=动作对照;
+            }
+            if (省才) {
+                static const 例 无标记后件[]{
+                    {"必要条件.只有省才完成全文","只有你已尝试对你进行同步正式服务任务投影，你完成对你的同步正式服务任务投影。",{},false,false,false,true,false,"GR-O11","必要条件.只有省才完成子句",{},"21",false,{},false,false,"P"},
+                };
+                组=无标记后件;
             }
             if (单谓组) {
                 动作材料={
@@ -2067,11 +2102,12 @@ std::optional<bool> 验证句型语言路径(
                             std::printf("CHILD read=%d slot=%u name=%s mode=%llu reference=%d\n",&内容!=&网,static_cast<unsigned>(i),
                                 it->定义.模式标识.c_str(),it->节点.值,static_cast<int>(k));
                         }
-                        if (次序主张) {
+                        if (次序主张 || 书面追加复核) {
                             if (子句知识.size()!=1) return false;
                             const auto p=std::ranges::find_if(目录.信息组,[&](const auto& x){return x.节点==子句知识.front();});
                             if (p==目录.信息组.end() || std::ranges::count(p->可执行语法,
                                 新语言可执行语法约束{新语法角色先后约束{"X","C"}})!=1) return false;
+                            if (书面追加复核 && p->定义.模式标识!=(i==0 ? "存在类属.系词是无终止标记":"存在类属.亦属于无终止标记")) return false;
                             std::printf("ORDERLEAF read=%d slot=%zu name=%s mode=%llu E=%llu C=%llu\n",&内容!=&网,
                                 i,p->定义.模式标识.c_str(),p->节点.值,顺序[i].值,当前->人类存在概念节点->值);
                         }
