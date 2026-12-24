@@ -6295,3 +6295,16 @@ M08 依 7233、7232 作用域回链 K35 run-100 的三项实际对话人称证�
 - run-118 conditional-addition pid=35484 exit=0 elapsed-ms=43515 stderr=0
 
 build-79 exit=0 elapsed=00:01:43.9671487，只重编验证.先天句型.语言.cpp 并实际链接，0 错误、0 警告。EXE 81B13B6AFD62AFB2D850D5BE6E8F84A9236E5051F8DC8486EEC8ED89068D94B4，PDB 90C76DB043E31D329BAB57D372D9DB52B147D25786B6AFEE497414A654718A22，最终种子 F361256867FBC8A8BFDE7B6BD93796CCB60D1DC747E1B7BB6196F1ADE77C5375。早先组使用 build-78，不混报为 build-79 全量重测；相同原模式以定义和原进程凭据回链，节点号不跨运行移用。
+
+## K41 同主补述和同级谓项（§6.266）
+
+主工作区 main@0b9dd92a1，实际输入为该点加一份种子、两份隔离验证源码，未改生产解释器。仅扩充已有共享主体归类的篇章组合，7 对全文和子句，各有 2 条新输入。GR-A03 约束 X 恰一次，A、B 各一。读回正式模式及可执行语法，入站分别核共享 X 的原文范围、两个类别的次序和局部极性。重建理解预览后由正文独立解释，再核同源、双方、子模式和两项绑定。每对换主体、交换两个类别。仅核语言主张，不作现实归类写入或网页交付证明。
+
+- 4-020.01 以此外还、此外也补述，7-9-100.01 以且同主追加。既有双主回执见 D:/TEMP/海中鱼巣-codex/lang-def-1798029480317 下 run-6 M93836、run-4 M95262，复核历史散列。3-065.01 以并且在同一主体上提供新增谓项，结合 K13 run-14 M102192 的两实写主体。后者旧批次总退出 1，只回链 M102192 自身 ordered=1 且本行通过的回执。三项按原义核销，不推强度计算。
+- 1-013.02 也的对象对照不证明隐式焦点识别。2-030.02 而且的新增内容不证明级差。4-019.01 并的谓项共主不证明态度内容。三项保持局部。保留 5-048.01 模态、原 D 数值续问当次范围缺口。
+- K40 后三项使用均有证据 205 项，扣 35 已完整为 170 项。此批补强其中 6 项，新增完整 3 项，累计 38/964，未完整 926，三项有据未全 167。理解 207、成文和独读各 241，缺模式栏 717。锚点补证 6 项，规则 GR-A03 补证，累计局部登记锚点 184/190，双向有据规则 10/26。
+- 待补机制边界。7-9-096.01 进而需同时表示时间先后和阶段推进，现有组合只凭先后不能推出阶段提高。7-9-125.02 解释性推断仍需区分原话和说话者推论。7-9-102.01 或的陈述备选不能套用要求作答的选择疑问。GR-O05、GR-A05 仍缺可独读的确认标记位置与真值极性约束绑定，不能借角色出现数核销。
+
+证据根目录 D:/TEMP/海中鱼巣-codex/lang-measure-1798031736853。build-80.csv 记录三条增量输入，build-80.log、build-80.result、build-80-output.csv 记录主工程 Release x64 实际编译两份验证单元和链接，其余复用。exit=0 elapsed=00:02:07.4157981，0 错误、0 警告，EXE SHA-256 CA7B2E117950121BC1DE9F992E028C42B6EAD0EF1D047D38C1195EBBE0A9178B，PDB 631731CAEE385319D15025763F2F80CA1A6DE62ED13798B0C13A03D4F9C60976。各运行目录有 cmd.txt、artifact.csv、out.log、err.log、result.txt、headroom.log。
+- run-119 Release x64 D:\海中鱼巣\x64\Release\海中鱼巣.exe --verify-current-memory-structures relation-innate-pattern-call-language:knowledge-supplement-classes cwd=D:\TEMP\海中鱼巣-codex\lang-measure-1798031736853/run-119/work owner=LANG-KNOWLEDGE-FULL-01 v1.280。pid=11568 exit=0 elapsed-ms=149994 stderr=0。out.log SHA-256 92B0BE43E3BDD5E95C7BB2611EB84233F4406F56BFB2F8E58CD4E94C46458E61。
+- run-120 Release x64 D:\海中鱼巣\x64\Release\海中鱼巣.exe --verify-current-memory-structures relation-innate-pattern-call-language:knowledge-coordinate-classes cwd=D:\TEMP\海中鱼巣-codex\lang-measure-1798031736853/run-120/work owner=LANG-KNOWLEDGE-FULL-01 v1.280。pid=31416 exit=0 elapsed-ms=191250 stderr=0。out.log SHA-256 CCB54CB0C579ABABFC4F87A1ADEBB6274322B960F01BA0ECF9CA51292A11A75F。
