@@ -8374,30 +8374,48 @@ std::optional<接收需求认知观察> 接收需求认知服务::推进内部(
             if (const auto* root=读取认知内容项(已采用.网,已采用.网.根.value().内容引用)) {
                 const auto* op=std::get_if<新内容算子>(&root->内容);
                 if (op && op->态度种类==新态度种类::假设) {
-                    out.原因+="；前提来源="+std::to_string(已采用.来源.接收消息节点.值)
-                        +"；提出者="+std::to_string(已采用.说话者.值);
-                    for (const auto& item:已采用.网.内容项组) {
-                        const auto* q=std::get_if<新内容算子>(&item.内容);
-                        if (!q || q->种类!=新内容算子种类::量化) continue;
-                        for (const auto& r:q->角色组) {
-                            if (const auto* c=std::get_if<新限域变量>(&r.指称)) {
-                                out.原因+="；限域概念="+std::to_string(c->限域概念.值);
-                                const auto pending=d.存在概念.读取待完善存在概念(c->限域概念);
-                                using P=待完善存在概念状态;
-                                if (pending.状态==P::资源失败 || pending.状态==P::依赖未就绪) 资源();
-                                if (pending.状态==P::前提已变化) 漂移();
-                                if (pending.状态==P::已读取 && pending.信息) {
-                                    out.原因+="；类别定义待完善，未取得构造资格";
-                                    const auto names=d.名称.读取词条名称候选保护(pending.信息->来源.词条);
-                                    if(names.状态==概念名称关系查询状态::已找到)
-                                        out.原因+="；原词名称关系数="+std::to_string(names.候选组.size());
-                                }
+                    auto premise=d.语言.读取正式定量前提({已采用.来源,已采用.节点});
+                    using L=新语言含义采用状态;
+                    if (premise.状态==L::资源失败) 资源();
+                    if (premise.状态==L::前提已变化 || premise.状态==L::未找到) 漂移();
+                    if (premise.状态==L::已采用 && premise.读据) {
+                        const auto& h=*premise.读据;
+                        if (h.提出者!=已采用.说话者 || h.受话者!=已采用.受话者 ||
+                            h.语言场景!=已采用.网.所属语言场景 || h.原文材料!=已采用.原文材料) 漂移();
+                        out.原因+="；前提来源="+std::to_string(h.来源.键.接收消息节点.值)
+                            +"；提出者="+std::to_string(h.提出者.值)
+                            +"；限域概念="+std::to_string(h.类别.值);
+                        const auto pending=d.存在概念.读取待完善存在概念(h.类别);
+                        using P=待完善存在概念状态;
+                        if (pending.状态==P::资源失败 || pending.状态==P::依赖未就绪) 资源();
+                        if (pending.状态==P::前提已变化) 漂移();
+                        if (pending.状态==P::已读取 && pending.信息) {
+                            并保护(premise.完整保护,pending.完整保护组);
+                            out.原因+="；类别定义待完善，未取得构造资格";
+                            const auto names=d.名称.读取词条名称候选保护(pending.信息->来源.词条);
+                            using N=概念名称关系查询状态;
+                            if (names.状态==N::资源失败 || names.状态==N::工程未完成 || names.状态==N::读取未完成) 资源();
+                            if (names.状态==N::读取漂移 || names.状态==N::依赖已变化) 漂移();
+                            if (names.状态==N::已找到) {
+                                并保护(premise.完整保护,names.完整保护);
+                                out.原因+="；原词名称关系数="+std::to_string(names.候选组.size());
                             }
-                            if (const auto* v=std::get_if<新类型化表达值>(&r.指称);v && r.名称=="数量")
-                                out.原因+="；数量="+std::to_string(std::get<std::int64_t>(v->准确值))
-                                    +"；单位="+std::to_string(v->单位.值);
-                        }
-                    }
+                        } else if (pending.状态==P::未找到) {
+                            const auto def=d.存在概念.读取普通存在概念定义保护(h.类别);
+                            using C=正式概念读取状态;
+                            if (def.状态==C::依赖未就绪) 资源();
+                            if (def.状态==C::前提已变化) 漂移();
+                            if (def.状态==C::已读取 && def.信息 && def.信息->节点==h.类别 &&
+                                def.信息->种类==存在概念种类::抽象 && !def.完整保护组.empty()) {
+                                并保护(premise.完整保护,def.完整保护组);
+                                out.原因+="；已读正式类别定义，定义特征项数="+std::to_string(def.信息->特征组.size());
+                            } else out.原因+="；未取得正式类别定义";
+                        } else throw std::logic_error("invalid premise category evidence");
+                        if (!核来话保护(全局基础数据集.核验联合节点预期(premise.完整保护))) 漂移();
+                        out.原因+="；数量="+std::to_string(std::get<std::int64_t>(h.数量.准确值))
+                            +"；单位="+std::to_string(h.数量.单位.值)
+                            +"；仅保留假设，构造须有独立用途";
+                    } else out.原因+="；未取得定量类属前提";
                     const 语言图交互上下文 交互{m.消息节点,已采用.说话者,已采用.受话者,context.现实根};
                     std::vector<基础联合节点快照> 证据;
                     const auto 文=成文正式结构表达(d,已采用.网,已采用.语言,交互,陈述模板用途::正常陈述,

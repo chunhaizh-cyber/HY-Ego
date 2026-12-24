@@ -18132,6 +18132,26 @@ namespace {
     catch (const std::length_error&) { return {采用状态::资源失败}; }
 }
 
+新定量前提读取结果 新_语言类::读取正式定量前提(const 新接收认知来源& 来源) const {
+    if (!有效(来源.采用含义节点)) return {采用状态::输入拒绝};
+    // 原所有者核原消息、当前双方、句型、词段、单次选义与计量材料。
+    auto r=读取正式接收统一含义(来源.键);
+    if (r.状态!=采用状态::已采用) return {r.状态};
+    if (!r.信息 || r.完整保护.empty()) throw std::logic_error("missing premise evidence");
+    const auto& u=*r.信息;
+    if (u.节点!=来源.采用含义节点 || u.来源!=来源.键) return {采用状态::前提已变化};
+    const auto h=读取定量前提(u);
+    if (!h) return {采用状态::输入拒绝};
+    if (!有效(u.原文材料) || u.网.身份!=u.节点 || !u.网.所属语言场景 || !有效(*u.网.所属语言场景) || !有效(u.说话者) || !有效(u.受话者))
+        return {采用状态::输入拒绝};
+    try {
+        return {采用状态::已采用,新定量前提读据{来源,u.原文材料,*u.网.所属语言场景,u.说话者,u.受话者,
+            h->提出.编号,h->约束.编号,h->归类.编号,h->归类.原文范围组.front(),
+            h->约束.原文范围组.back(),h->类别,h->数量},std::move(r.完整保护)};
+    } catch (const std::bad_alloc&) { return {采用状态::资源失败}; }
+    catch (const std::length_error&) { return {采用状态::资源失败}; }
+}
+
 新接收统一含义结果 新_语言类::读取接收认知主张(const 新接收认知来源键& 来源) const {
     if (!有效(来源.接收消息节点) || 来源.原文起点 != 0 || !来源.原文终点 || !来源.根出现路径.empty())
         return {采用状态::输入拒绝};
