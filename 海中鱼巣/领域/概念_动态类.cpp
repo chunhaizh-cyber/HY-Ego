@@ -2966,6 +2966,50 @@ std::optional<稳定编码> 概念_动态类::读取状态变化项身份(稳定
     } catch (...) { return {}; }
 }
 
+特征概念规则状态 概念_动态类::读取单段变化定义保护(
+    稳定编码 C, std::optional<稳定编码>& 主体范围, 动态概念状态项& 变化,
+    std::vector<动态概念特征项>& 条件,
+    std::vector<基础联合节点快照>& 保护) const noexcept {
+    using S = 特征概念规则状态;
+    using B = 基础结构操作状态;
+    try {
+        std::lock_guard 锁(动态概念图互斥);
+        if (!结构仍存在()) return S::读取接口未装配;
+        auto 定义 = 获取动态概念(C);
+        if (!定义 || 定义->节点 != C) return S::值不存在;
+        if (定义->定义类别 != 动态概念定义类别::变化 || 定义->状态变化组.size() != 1)
+            return S::规则不支持;
+        const auto id = 读取状态变化项身份(C, 0);
+        if (!id) return S::内部不一致;
+        std::vector<基础联合节点快照> 读据;
+        稳定编码 宿主{};
+        std::size_t 顺位{};
+        动态概念状态项 项{};
+        const auto r = 读取动态定义项保护(*id, 项, 读据, &宿主, &顺位);
+        if (r == B::资源失败) return S::资源失败;
+        if (r != B::已完成 || 宿主 != C || 顺位 != 0 || 项 != 定义->状态变化组.front()
+            || 读据.empty()) return S::内部不一致;
+        for (const auto& 约束 : 定义->动态特征组) {
+            if (约束.状态间位置 != 0) return S::规则不支持;
+            const auto 子 = 读取动态二次特征项身份(C, 0, 约束.二次特征类型概念节点);
+            if (!子) return S::内部不一致;
+            动态概念特征项 实读{};
+            std::vector<基础联合节点快照> 片;
+            const auto s = 读取动态二次特征项保护(*子, 宿主, 实读, 片);
+            if (s == B::资源失败) return S::资源失败;
+            if (s != B::已完成 || 宿主 != C || 实读 != 约束 || 片.empty()) return S::内部不一致;
+            for (auto& p : 片) 读据.push_back(std::move(p));
+        }
+        主体范围 = 定义->主体范围;
+        变化 = 项;
+        条件 = std::move(定义->动态特征组);
+        保护 = std::move(读据);
+        return S::已完成;
+    } catch (const std::bad_alloc&) { return S::资源失败; }
+    catch (const std::length_error&) { return S::资源失败; }
+    catch (...) { return S::内部不一致; }
+}
+
 基础结构操作状态 概念_动态类::读取动态定义项保护(
     稳定编码 id,动态概念状态项& 项,std::vector<基础联合节点快照>& 输出,
     稳定编码* 所属定义,std::size_t* 逻辑顺位) const noexcept {

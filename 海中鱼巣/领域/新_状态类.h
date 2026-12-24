@@ -137,6 +137,9 @@ public:
         稳定编码 状态节点) const noexcept;
     bool 是状态节点(稳定编码 节点) const noexcept;
     新状态关系完整读取 读取状态关系字段保护(稳定编码) const noexcept;
+    // 以对象入向状态引用为边界，含全部仍登记的状态，不按特征只取最新一项。
+    特征概念规则状态 读取对象状态范围保护(稳定编码 对象, std::vector<新状态信息>& 状态组,
+        std::vector<基础联合节点快照>& 保护) const noexcept;
 
     std::vector<稳定编码> 按存在查询状态(
         稳定编码 被描述存在节点) const noexcept;

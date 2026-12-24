@@ -42,6 +42,66 @@ RS 判断状态出现时间差(关系求值& 上下文, const 判断实参& 绑�
     return 统一关系时间差纳秒{*value} == *差 ? RS::成立 : RS::不成立;
 }
 
+void 核状态持有链(关系求值& 上下文, const 新状态信息& s) {
+    上下文.核存在资格(s.被描述存在节点);
+    auto 持有 = 上下文.存在_.读取存在顶层特征定位保护(s.被描述存在节点);
+    if (持有.状态 != 新存在顶层特征定位状态::已读取) 持有读失败(持有.状态);
+    if (!持有.信息 || 持有.完整保护.empty()) throw RS::范围未完成;
+    上下文.并入(std::move(持有.完整保护));
+    std::set<稳定编码> 已见;
+    auto F = s.来源实例特征节点;
+    for (;;) {
+        if (!有效(F) || !已见.insert(F).second) throw RS::结构不一致;
+        auto h = 上下文.特征_.读取特征头保护(F);
+        using S = 新特征头保护状态;
+        switch (h.状态) {
+        case S::已读取: break;
+        case S::前提已变化: throw RS::前提已变化;
+        case S::依赖未就绪: throw RS::依赖未就绪;
+        case S::资源失败: throw RS::资源失败;
+        default: throw RS::范围未完成;
+        }
+        if (!h.信息 || h.信息->特征节点 != F || h.完整保护.empty()) throw RS::范围未完成;
+        上下文.并入(std::move(h.完整保护));
+        if (!h.信息->上级特征节点) break;
+        F = *h.信息->上级特征节点;
+    }
+    const auto& 顶层 = 持有.信息->顶层特征节点组;
+    if (std::ranges::find(顶层,F) == 顶层.end()) throw RS::范围未完成;
+}
+
+RS 判断对象权威状态范围(关系求值& 上下文, const 判断实参& 绑定) {
+    const auto& [口, 左, 右, 第三, 第四] = 绑定;
+    const auto* 视图 = std::get_if<统一关系状态读取视图>(&右);
+    if (!第三) throw RS::未绑定;
+    const auto* St = std::get_if<统一关系状态节点>(第三);
+    if (!视图 || !St) throw RS::类型不适用;
+    if (*视图 != 统一关系状态读取视图::当前权威) throw RS::未支持;
+    if (!有效(St->身份)) throw RS::输入不合法;
+    if (!上下文.状态_) throw RS::依赖未就绪;
+    上下文.核资格(类型::存在, 左);
+    std::vector<新状态信息> 状态组;
+    std::vector<基础联合节点快照> 保护;
+    const auto 读 = 上下文.状态_->读取对象状态范围保护(std::get<稳定编码>(左), 状态组, 保护);
+    if (读 != FS::已完成) 特征读失败(读);
+    if (保护.empty()) throw RS::范围未完成;
+    上下文.并入(std::move(保护));
+    bool 在列 = false;
+    for (const auto& 项 : 状态组) {
+        核状态持有链(上下文, 项);
+        if (项.节点 == St->身份) 在列 = true;
+    }
+    if (在列) return RS::成立;
+    // 反例也须是正式状态，不能用不存在或损坏的节点证否。
+    auto 另 = 上下文.状态_->读取状态关系字段保护(St->身份);
+    if (另.状态 != BS::已完成) 读失败(另.状态);
+    if (!另.信息 || 另.信息->节点 != St->身份 || 另.保护.empty()) throw RS::范围未完成;
+    上下文.并入(std::move(另.保护));
+    核状态持有链(上下文, *另.信息);
+    if (另.信息->被描述存在节点 == std::get<稳定编码>(左)) throw RS::前提已变化;
+    return RS::不成立;
+}
+
 RS 判断状态要素(关系求值& 上下文, const 判断实参& 绑定) {
     const auto& [口, 左, 右, 第三, 第四] = 绑定;
     if (!上下文.状态_) throw RS::依赖未就绪;
@@ -55,31 +115,7 @@ RS 判断状态要素(关系求值& 上下文, const 判断实参& 绑定) {
     const auto& s = *r.信息;
     if (口 == 登记判断读口::状态对象) {
         上下文.核资格(类型::存在,右);
-        上下文.核存在资格(s.被描述存在节点);
-        auto 持有 = 上下文.存在_.读取存在顶层特征定位保护(s.被描述存在节点);
-        if (持有.状态 != 新存在顶层特征定位状态::已读取) 持有读失败(持有.状态);
-        if (!持有.信息 || 持有.完整保护.empty()) throw RS::范围未完成;
-        上下文.并入(std::move(持有.完整保护));
-        std::set<稳定编码> 已见;
-        auto F = s.来源实例特征节点;
-        for (;;) {
-            if (!有效(F) || !已见.insert(F).second) throw RS::结构不一致;
-            auto h = 上下文.特征_.读取特征头保护(F);
-            using S = 新特征头保护状态;
-            switch (h.状态) {
-            case S::已读取: break;
-            case S::前提已变化: throw RS::前提已变化;
-            case S::依赖未就绪: throw RS::依赖未就绪;
-            case S::资源失败: throw RS::资源失败;
-            default: throw RS::范围未完成;
-            }
-            if (!h.信息 || h.信息->特征节点 != F || h.完整保护.empty()) throw RS::范围未完成;
-            上下文.并入(std::move(h.完整保护));
-            if (!h.信息->上级特征节点) break;
-            F = *h.信息->上级特征节点;
-        }
-        const auto& 顶层 = 持有.信息->顶层特征节点组;
-        if (std::ranges::find(顶层,F) == 顶层.end()) throw RS::范围未完成;
+        核状态持有链(上下文, s);
         return 右 == 参数{s.被描述存在节点} ? RS::成立 : RS::不成立;
     }
     if (口 == 登记判断读口::状态固定值) {

@@ -212,6 +212,8 @@ public:
         std::vector<基础联合节点快照>& p) const noexcept;
     基础结构操作状态 读取动态二次特征项保护(稳定编码,稳定编码&,动态概念特征项&,
         std::vector<基础联合节点快照>&) const noexcept;
+    特征概念规则状态 读取单段变化定义保护(稳定编码, std::optional<稳定编码>&, 动态概念状态项&,
+        std::vector<动态概念特征项>&, std::vector<基础联合节点快照>&) const noexcept;
     基础结构操作状态 读取动态定义项保护(稳定编码,动态概念状态项&,
         std::vector<基础联合节点快照>&,稳定编码* 所属定义 = nullptr,
         std::size_t* 逻辑顺位 = nullptr) const noexcept;

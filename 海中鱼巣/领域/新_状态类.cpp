@@ -722,6 +722,50 @@ bool 新_状态类::是状态节点(稳定编码 节点) const noexcept {
     }
 }
 
+特征概念规则状态 新_状态类::读取对象状态范围保护(
+    稳定编码 对象, std::vector<新状态信息>& 状态组, std::vector<基础联合节点快照>& 保护) const noexcept {
+    using S = 特征概念规则状态;
+    using B = 基础结构操作状态;
+    try {
+        std::lock_guard 锁(新状态互斥);
+        if (!结构已初始化()) return S::读取接口未装配;
+        if (!结构仍存在()) return S::内部不一致;
+        auto r = 全局基础数据集.查询节点组完整结构({对象});
+        if (r.状态 == B::资源失败) return S::资源失败;
+        if (r.状态 != B::已完成 || r.节点组.size() != 1 || r.节点组.front().查询节点 != 对象)
+            return S::内部不一致;
+        if (!r.节点组.front().快照) return S::值不存在;
+        auto 主体 = std::move(*r.节点组.front().快照);
+        std::vector<基础联合节点快照> 读据;
+        std::vector<新状态信息> 结果;
+        std::set<稳定编码> 已见;
+        for (const auto& 边 : 主体.入向字段组) {
+            if (边.字段节点 != 状态被描述存在字段) continue;
+            if (边.内容 != 基础字段内容{对象} || !已见.insert(边.所属节点).second)
+                return S::内部不一致;
+            auto 项 = 读取状态关系字段保护(边.所属节点);
+            if (项.状态 == B::资源失败) return S::资源失败;
+            if (项.状态 == B::节点不存在) return S::前提已变化;
+            if (项.状态 != B::已完成 || !项.信息 || 项.信息->节点 != 边.所属节点
+                || 项.信息->被描述存在节点 != 对象 || 项.保护.empty()) return S::内部不一致;
+            结果.push_back(std::move(*项.信息));
+            for (auto& 片 : 项.保护) 读据.push_back(std::move(片));
+        }
+        // 空组同样保留宿主，新增或删除引用将使这次范围失效。
+        读据.push_back(std::move(主体));
+        const auto 核 = 全局基础数据集.核验联合节点预期(读据);
+        if (核 == 基础节点组追加状态::资源失败) return S::资源失败;
+        if (核 == 基础节点组追加状态::预期不符 || 核 == 基础节点组追加状态::节点不存在)
+            return S::前提已变化;
+        if (核 != 基础节点组追加状态::已完成) return S::内部不一致;
+        状态组 = std::move(结果);
+        保护 = std::move(读据);
+        return S::已完成;
+    } catch (const std::bad_alloc&) { return S::资源失败; }
+    catch (const std::length_error&) { return S::资源失败; }
+    catch (...) { return S::内部不一致; }
+}
+
 std::vector<稳定编码> 新_状态类::按存在查询状态(
     稳定编码 被描述存在节点) const noexcept {
     try {
