@@ -2753,6 +2753,115 @@ std::optional<bool> 验证句型语言路径(
         std::printf("NAME PASS material rules=2\n");
         return true;
     }
+    if (单关系验收=="knowledge-relation-alignment") {
+        using K=新语言知识状态;
+        using C=新语言知识角色类别;
+        using P=新语言知识参数角色;
+        using T=新语言知识角色种类;
+        using W=新语言表达组成种类;
+        auto& 语言=服务.语言服务;
+        auto& 词=服务.词服务;
+        const auto 中文=*当前->中文语言节点;
+        const auto 组=所有者.按底册编号读取关系定义("B001-1");
+        if (!核(组.状态==RS::已读取 && 组.闭包.size()==1,"alignment formal dependency")) return false;
+        const auto R=组.闭包.front().身份;
+        新语言结构概念定义 d{};
+        d.种子标识="SC-隔离-连续组成的共享位置";
+        d.种类=新语言结构信息种类::复合含义;
+        d.细目=新语言结构目的细目::陈述;
+        d.含义角色组={{"A",T::领域对象引用,P::整体,{C::存在},false},
+            {"B",T::领域对象引用,P::部分,{C::存在},false},{"C",T::领域对象引用,P::目标内容,{C::存在},false}};
+        auto& g=d.组合.emplace();
+        g.篇章=新篇章组合种类::文本顺序;
+        g.子项组={{"关系",{"A","B"},R},{"关系",{"B","C"},R}};
+        if (!核(d.展开组合(),"alignment expand")) return false;
+        constexpr auto 版本="隔离-多例对齐-v1";
+        const auto sc=语言.建立或取得结构概念(d,版本);
+        if (!核(sc.状态==K::已完成 && sc.信息,"alignment structure")) return false;
+        新语言表达模式定义 m{};
+        m.模式标识="隔离.多例共有位置";
+        m.槽位表={{"x",false,{}},{"y",false,{}},{"z",false,{}}};
+        m.映射组={{"x","A"},{"y","B"},{"z","C"}};
+        m.组成项组={{W::模式槽位,{},"x"},{W::固定词面,"直接包含",{}},{W::模式槽位,{},"y"},
+            {W::固定词面,"，",{}},{W::固定词面,"后者",{}},{W::固定词面,"直接包含",{}},
+            {W::模式槽位,{},"z"},{W::固定词面,"。",{}}};
+        for (const auto& x:m.组成项组) if (x.种类==W::固定词面) {
+            const auto 原=词.按规范化词面查询(中文,严格UTF8字节精确规范化合同节点,x.词面);
+            std::printf("REL-ALIGN lexeme=%s existing=%d\n",x.词面.c_str(),原.信息.has_value());
+            if (!核(词.建立或取得词条({中文,严格UTF8字节精确规范化合同节点,x.词面,{}}).词条节点.has_value(),
+                "alignment lexeme")) return false;
+        }
+
+        const auto 模式=语言.建立或取得表达模式(中文,sc.信息->节点,m,版本,词);
+        if (!核(模式.状态==K::已完成 && 模式.信息,"alignment expression")) return false;
+        const auto 挂名=[&](const auto& e,const char* 名) {
+            const auto t=词.建立或取得词条({中文,严格UTF8字节精确规范化合同节点,名,{}});
+            return t.词条节点 && e.专属存在概念节点 && 服务.名称关系服务.建立或取得名称关系(
+                *e.专属存在概念节点,*t.词条节点).名称关系节点.has_value();
+        };
+        if (!核(挂名(整体,"试件甲") && 挂名(部分,"试件乙") && 挂名(非部分,"试件丙"),"alignment names")) return false;
+        std::vector<稳定编码> 消息组;
+        for (const auto* 文:{"试件甲直接包含试件乙，后者直接包含试件丙。",
+                "试件丙直接包含试件乙，后者直接包含试件甲。",
+                "试件甲直接包含试件丙，后者直接包含试件甲。"}) {
+            const auto 收=建消息("first",文,711+消息组.size());
+            if (!核(收 && 收->UTF8正文==文 && 当前->自然语言世界树.建立或取得接收来源场景(收->消息节点).信息,
+                "alignment message")) return false;
+            消息组.push_back(收->消息节点);
+        }
+        const auto 取材=[&](稳定编码,std::vector<基础联合节点快照>& 保护)->正式文本角色读取 {
+            return [&](const 新语言结构含义角色&,std::optional<std::string_view> 文,
+                std::span<const 新含义原文范围>)->std::optional<正式强类型角色取材>{
+                if (!文) return {};
+                const auto t=词.按规范化词面查询保护(中文,严格UTF8字节精确规范化合同节点,std::string(*文));
+                if (!t.信息 || t.完整保护.empty()) return {};
+                const auto n=服务.名称关系服务.读取词条名称候选保护(t.信息->节点);
+                if (n.状态!=概念名称关系查询状态::已找到 || n.候选组.size()!=1 || n.完整保护.empty()) return {};
+                const auto* p=std::get_if<概念名称关系信息>(&n.候选组.front());
+                if (!p) return {};
+                const auto ec=服务.存在概念服务.获取存在概念(p->概念节点);
+                if (!ec || ec->种类!=存在概念种类::专属 || !ec->对应存在节点) return {};
+                保护.insert(保护.end(),t.完整保护.begin(),t.完整保护.end());
+                保护.insert(保护.end(),n.完整保护.begin(),n.完整保护.end());
+                return 正式强类型角色取材{C::存在,新绑定指称{新指称类别::存在,*ec->对应存在节点}};
+            };
+        };
+        const auto 读=[&](std::span<const 稳定编码> ids,std::stop_token 停止={}) {
+            return 对齐接收关系组合(ids,中文,sc.信息->节点,语言,词,当前->自然语言世界树,外设,关系,取材,停止);
+        };
+        const auto 对=读(消息组);
+        std::printf("REL-ALIGN status=%u rows=%zu roles=%zu leaves=%zu evidence=%zu\n",
+            static_cast<unsigned>(对.状态),对.样本.size(),对.局部角色.size(),对.子项.size(),对.保护.size());
+        using 槽表=std::vector<std::pair<std::int64_t,std::string>>;
+        if (!核(对.状态==RS::已读取 && 对.样本.size()==3 && !对.保护.empty() && 对.子项.size()==2
+            && 对.局部角色==std::vector<std::string>{"A","B","C"}
+            && 对.观察到变化==std::vector<bool>{true,true,true}
+            && 对.子项[0].关系==R && 对.子项[1].关系==R && 对.子项[0].句型==对.子项[1].句型
+            && 对.子项[0].有序路径==std::vector<std::size_t>{0,0} && 对.子项[1].有序路径==std::vector<std::size_t>{0,1}
+            && 对.子项[0].局部槽位==槽表{{0,"A"},{1,"B"}} && 对.子项[1].局部槽位==槽表{{0,"B"},{1,"C"}},"alignment paths")) return false;
+        const 稳定编码 expected[][3]={{E,部,非},{非,部,E},{E,非,E}};
+        for (std::size_t j=0;j<3;++j) {
+            const auto& x=对.样本[j];
+            const auto 原=外设.读取消息保护(消息组[j]);
+            if (!核(x.消息==消息组[j] && 原.消息 && 原.消息->正文材料节点==x.原文材料 && 有效(x.场景)
+                && x.模式==模式.信息->节点 && x.绑定.size()==3 && x.角色出现.size()==3,"alignment provenance")) return false;
+            for (std::size_t k=0;k<3;++k) if (!核(std::get<新绑定指称>(x.绑定[k]).节点==expected[j][k]
+                && x.角色出现[k].size()==1 && x.角色出现[k][0].长度==3
+                && (!k || x.角色出现[k][0].起始>x.角色出现[k-1][0].起始),"alignment round trip")) return false;
+            std::printf("REL-ALIGN source=%llu scene=%llu A=%llu B=%llu C=%llu\n",x.消息.值,x.场景.值,
+                expected[j][0].值,expected[j][1].值,expected[j][2].值);
+        }
+        std::stop_source 停;停.request_stop();
+        const auto 单=读(std::span{消息组}.first(1));
+        const auto 止=读(消息组,停.get_token());
+        消息组[1]=消息组[0];
+        const auto 重=读(消息组);
+        if (!核(单.状态==RS::范围未完成 && 止.状态==RS::前提已变化 && 重.状态==RS::输入不合法
+            && 单.样本.empty() && 止.样本.empty() && 重.样本.empty(),"alignment refusal")) return false;
+        std::printf("REL-ALIGN PASS distinct-roles=3 shared=1 replay=3 duplicate=reject single=reject stopped=reject\n");
+        return true;
+    }
+
     if (单关系验收=="name-compositions" || 单关系验收=="knowledge-relation-occurrences") {
         using K=新语言知识状态;
         using C=新语言知识角色类别;

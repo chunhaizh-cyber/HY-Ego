@@ -6355,3 +6355,27 @@ OCCURRENCE parent=107736 child=59340 pattern=36988 depth=3 missing=rejected scop
 - 新增业务内部只读函数 `正式句式句型对应结果 投影当次组合关系(const 新语言含义网&,稳定编码,std::span<const 正式含义模式视图>,const std::map<稳定编码,正式句式句型对应结果>&,std::stop_token)`，在业务/表达.组织.h 声明、业务/解释.基础语言.cpp 实现。沿当次引用和模板子句槽取本次参与的正式模式及其句型读据，保留原叶关系、外参位置和作用域。按出现路径区分局部槽名，显式共享沿原含义核验。未取得唯一来源、未支持的用途、错域、冲突、资源失败或停止均不交出半组。总读据仍须经核对正式入站句型组合复核，不执行关系。
 - 业务/接收需求认知.服务.cpp 内部 `std::optional<接收入站需求> 解释正式指称表达(认知依赖&,const 接收需求认知会话语境&,const 新语言前置来源信息&,std::stop_token,陈述模板用途,std::optional<std::string>*,std::optional<std::string>*)` 对含子句的关系陈述调用上述投影。原称名消费者继续审查例证范围、类型、双方与单位。退出同文件内部 `正式句式句型对应结果 投影比较例证(const 新接收统一含义&,const 正式陈述模式集&,std::stop_token)`，撤去按业务固定两项、直接拼写路径及局部名的实现，无兼容分支。
 - 验证.先天句型.基础.cpp 的 `bool 验证先天句型定向语言调用(std::string_view)` 和验证.先天句型.语言.cpp 的 `std::optional<bool> 验证句型语言路径(const 已装配句型夹具借用*,const 普通应用装配结果&,关系概念类&,关系处理服务&,const 新场景成员建立结果&,const 新场景成员建立结果&,const 新场景成员建立结果&,const 新场景成员建立结果&,std::optional<稳定编码>,稳定编码,稳定编码,稳定编码,稳定编码,稳定编码,稳定编码,稳定编码,const 统一关系带单位I64&,bool (*)(bool,const char*),const std::function<std::optional<新外设消息信息>(std::string_view,std::string_view,std::uint64_t)>&,std::uint64_t,bool,bool,bool,bool,bool,std::string_view)` 复用原内存夹具，只增加当次组合投影隔离组。未改变生产事务、线程、正式节点、领域读写与生命周期。无调试切片。上述函数用途卡按新增、修改及退出移交，提交身份见本节所在提交。
+
+## K45 从多次接收材料对齐共享关系角色（§6.270，v1.284）
+
+在原主区 main@249513b60a2ee4a24e1a1d8a4b1fc25e871d2b0d 及本片四份源码上验证。没有其他在制输入。以下实证限于同一正式结构内的候选对齐。输入的结构与语种由调用方给定。未从无标注文本自行发现句式，未将主张确认为世界事实。
+
+- 正式工程海中鱼巣.slnx Release x64，证据目录 D:/TEMP/海中鱼巣-codex/lang-measure-1798031736853。build-84.log、.result 记录增量编译链接退出 0，0 警告、0 错误。run-125/result.txt 记录 PID 23080 退出 1，25124 ms，标准错误空。out.log 止于 FAIL alignment expression。新_语言类.cpp 准备声明词要求正式词条可读。仅在隔离夹具经词所有者准备固定词，run-126/out.log 证实“直接包含”和“后者”首次查询 existing=0，重复的“直接包含”已可复用。未改生产种子和登记门禁。
+- build-85.csv 核输入，build-85.log 与 .result 记录只重编验证.先天句型.语言.cpp 并正式链接，退出 0，用时 106.96 秒，0 警告、0 错误。run-126/artifact.csv 中 EXE SHA-256 FCA97BA3FA5D69B268F56B1B3CC8E5A26E21C9A722FD6684EAE44E31F5713141、PDB 6489F88083078F80A8CD54E0BEE2C85CBEC42B72CC542B51CABF624B69F00806，语言种子与运行副本同为 EBD19E9AEC204F1B805A151843BCA310A834A571A0CC178C492F45F693B82F8E。
+- run-126/cmd.txt 记录 D:/海中鱼巣/x64/Release/海中鱼巣.exe --verify-current-memory-structures relation-innate-pattern-call-language:knowledge-relation-alignment，独立目录 run-126/work，PID 33248，退出 0，29471 ms，err.log 空。out.log SHA-256 D18054EC258E64A4D207B13AF8FC7CF06E491C9E757B6487971B487740A7D588。
+
+```text
+REL-ALIGN status=0 rows=3 roles=3 leaves=2 evidence=3629
+REL-ALIGN source=126454 scene=126790 A=116871 B=116880 C=116900
+REL-ALIGN source=126805 scene=127144 A=116900 B=116880 C=116871
+REL-ALIGN source=127159 scene=127468 A=116871 B=116900 C=116871
+REL-ALIGN PASS distinct-roles=3 shared=1 replay=3 duplicate=reject single=reject stopped=reject
+current memory structures verification passed
+```
+
+首例两次出现同一 B001-1，映射为 (A,B)、(B,C)。其余实例逐项代回首例映射。第三例 A 与 C 同值仍保留两个原文位置，B 跨项共享。每条分别核消息、原文材料、场景、模式、位置、绑定及顺序。三例均参与本次对齐，没有以独立的已学定义求解新样本。单来源、重复消息和停止均不交付半组。没有运行普通应用、K44、既有 252／782 验收或实际库操作，40/964 原核销、190 锚点和 26 规则不变。
+
+### 代码知识变更清单
+
+- 业务/表达.组织.h 内部结果与取材回调，业务/解释.基础语言.cpp 的 对齐接收关系组合。输入接收消息组、语种、正式结构、语言和词所有者、语言世界、外设保护读口、关系服务、逐来源角色取材及停止令牌。核来源与同结构模式集，调用正式文本解释、组合句型读回、核对正式入站句型组合和处理已匹配入站句型。输出按首例路径和槽映射组织的逐例绑定、原文位置、变化观察及联合保护。首片限陈述的文本顺序或并列直接关系项，验了文本顺序；跨结构、嵌套、限域、未知与待求不开放。角色取材须交正式读据，分界多解不择先。调用者当前为验证.先天句型.语言.cpp，验证.先天句型.基础.cpp 仅登记具名选择。未接普通学习调度。
+- 7250 §3.2.2 和 7280 §2.7 允许候选，7280 §2.4、§2.6 要求独立引用或稳定复用、必要角色映射、约束和完整等价。文本顺序不能确定中间角色应对外保留还是作为内部见证。5370 §2.4 由实际求解要求确定给定与所求，不能替关系所有者授权新增定义。关系概念类现有具名装配及私有隔离登记不提供后天学习的生产写资格。待明确生产采用依据和来源保存责任后，再核联合登记、身份复用、独立读回和新实例使用。当前没有增加关系节点或动作能力。

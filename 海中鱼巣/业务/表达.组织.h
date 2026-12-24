@@ -109,6 +109,26 @@ struct 正式含义文本解释结果 final {
 };
 using 正式文本角色读取 = std::function<std::optional<正式强类型角色取材>(
     const 新语言结构含义角色&, std::optional<std::string_view>, std::span<const 新含义原文范围>)>;
+class 外设消息关系读取接口;
+struct 关系组合样本 final {
+    稳定编码 消息,原文材料,场景,模式;
+    std::vector<新表达指称> 绑定; // 下标为本候选内的局部位置，不是外参或求解方向。
+    std::vector<std::vector<新含义原文范围>> 角色出现;
+};
+struct 多例关系对齐结果 final {
+    统一关系状态 状态;
+    std::vector<正式句式句型对应项> 子项; // 同结构，模式、内容编号仅指首例。
+    std::vector<std::string> 局部角色;
+    std::vector<bool> 观察到变化;
+    std::vector<关系组合样本> 样本;
+    std::vector<基础联合节点快照> 保护;
+};
+// 仅比较同一结构内的候选。角色提供者须按来源解析并交付保护，不能由同值推出同角色。
+using 组合样本取材 = std::function<正式文本角色读取(稳定编码,std::vector<基础联合节点快照>&)>;
+多例关系对齐结果 对齐接收关系组合(std::span<const 稳定编码> 消息组,稳定编码 语种,稳定编码 结构,
+    const 新_语言类&,const 新_词类&,const 新_自然语言世界树类&,const 外设消息关系读取接口&,
+    const 关系处理服务&,const 组合样本取材&,std::stop_token = {});
+
 using 正式嵌入叶候选解释 = std::function<正式含义文本解释结果(std::string_view, std::int64_t)>;
 正式含义文本解释结果 解释正式含义网文本(std::string_view, std::span<const 正式含义模式视图>,
     const 正式文本角色读取&, std::optional<稳定编码> 语言场景,

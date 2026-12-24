@@ -1,6 +1,8 @@
 #include "解释.基础语言.h"
 #include "转换.语言场景共同.h"
 #include "表达.组织.h"
+#include "../领域/新_自然语言世界树类.h"
+
 #include "../领域/关系处理服务.h"
 
 #include "新_世界树类.h"
@@ -1003,6 +1005,159 @@ void 并入入站关系读据(std::vector<基础联合节点快照>& 目标,
         if (核!=S::已读取) return {核};
         return 对应;
     } catch (const std::bad_alloc&) { return {S::资源失败}; }
+      catch (const std::length_error&) { return {S::资源失败}; }
+      catch (const std::logic_error&) { return {S::结构不一致}; }
+}
+
+多例关系对齐结果 对齐接收关系组合(std::span<const 稳定编码> 消息组,稳定编码 语种,稳定编码 结构,
+    const 新_语言类& 语言,const 新_词类& 词,const 新_自然语言世界树类& 世界,const 外设消息关系读取接口& 外设,
+    const 关系处理服务& 关系,const 组合样本取材& 取材,std::stop_token 停止) {
+    using S=统一关系状态;
+    using K=新语言知识状态;
+    using M=表达模式匹配状态;
+    try {
+        if (停止.stop_requested()) return {S::前提已变化};
+        if (!有效(语种) || !有效(结构) || !取材) return {S::输入不合法};
+        if (消息组.size()<2) return {S::范围未完成};
+        多例关系对齐结果 结果{S::已读取};
+        const auto 并入=[&](std::vector<基础联合节点快照> 读据) {
+            if (读据.empty()) throw S::范围未完成;
+            并入入站关系读据(结果.保护,std::move(读据));
+        };
+        const auto 核知识=[](K k) {
+            if (k==K::额度不足 || k==K::工程未完成) throw S::资源失败;
+            if (k==K::读取漂移) throw S::前提已变化;
+            if (k==K::内部不一致) throw S::结构不一致;
+            if (k!=K::已完成) throw S::范围未完成;
+        };
+        const auto sc=语言.获取结构概念(结构);
+        核知识(sc.状态);
+        if (!sc.信息 || sc.信息->节点!=结构) return {S::结构不一致};
+        const auto& d=sc.信息->定义;
+        if (!d.组合 || !d.含义网模板 || d.组合->子项组.size()<2) return {S::未支持};
+        const auto& g=*d.含义网模板;
+        if (g.顶层项组.size()!=1 || g.顶层项组.front().表达用途!=新表达用途::陈述) return {S::未支持};
+        const auto* 根=读取认知内容项(g,g.顶层项组.front().内容引用);
+        const auto* 篇=根 ? std::get_if<新篇章组合>(&根->内容) : nullptr;
+        if (!篇 || (篇->种类!=新篇章组合种类::文本顺序 && 篇->种类!=新篇章组合种类::并列)
+            || 篇->有序子项组.size()!=d.组合->子项组.size()) return {S::未支持};
+        // 比较域由结构身份确定。不得挑一个句式或在待核样本之间互借参数。
+        std::vector<基础联合节点快照> 目录保护;
+        const auto 目录=语言.枚举全部表达模式(语种,词,true,&目录保护);
+        核知识(目录.状态);
+        if (!目录.受阻节点组.empty()) return {S::范围未完成};
+        结果.保护=std::move(目录保护);
+        if (结果.保护.empty()) return {S::范围未完成};
+        std::vector<正式含义模式视图> 模式;
+        for (const auto& m:目录.信息组)
+            if (m.结构概念节点==结构) 模式.push_back({m,g,d.含义角色组,false,true});
+        if (模式.empty()) return {S::定义未登记};
+        std::set<稳定编码> 来源;
+        for (const auto id:消息组) {
+            if (停止.stop_requested()) return {S::前提已变化};
+            if (!有效(id) || !来源.insert(id).second) return {S::输入不合法};
+            auto msg=外设.读取消息保护(id);
+            if (msg.状态==新外设事实状态::资源失败) return {S::资源失败};
+            if (msg.状态==新外设事实状态::结构不一致) return {S::结构不一致};
+            if (msg.状态!=新外设事实状态::已完成 || !msg.消息) return {S::范围未完成};
+            if (msg.消息->来源.方向!=新外设消息方向::接收 || msg.消息->消息节点!=id
+                || !有效(msg.消息->正文材料节点)) return {S::输入不合法};
+            并入(std::move(msg.完整保护));
+            auto 场景=世界.读取接收来源场景(id);
+            using C=新来源子场景状态;
+            if (场景.状态==C::资源失败) return {S::资源失败};
+            if (场景.状态==C::前提已变化) return {S::前提已变化};
+            if (场景.状态==C::结构不一致) return {S::结构不一致};
+            if (场景.状态!=C::已存在 || !场景.信息 || 场景.信息->来源节点!=id) return {S::范围未完成};
+            并入(std::move(场景.完整保护));
+            关系组合样本 样本{id,msg.消息->正文材料节点,场景.信息->场景节点};
+            std::vector<基础联合节点快照> 取材保护;
+            const auto 读=取材(id,取材保护);
+            if (!读) return {S::依赖未就绪};
+            std::map<std::string,std::vector<新含义原文范围>> 出现;
+            bool 分界多解=false;
+            const auto 读位=[&](const 新语言结构含义角色& r,std::optional<std::string_view> 文,
+                std::span<const 新含义原文范围> 区间) {
+                auto x=读(r,文,区间);
+                if (x) {
+                    const auto [i,n]=出现.try_emplace(r.局部编号,区间.begin(),区间.end());
+                    if (!n && !std::ranges::equal(i->second,区间)) 分界多解=true;
+                }
+                return x;
+            };
+            const auto 解=解释正式含义网文本(msg.消息->UTF8正文,模式,读位,样本.场景,&关系,停止);
+            if (解.状态==M::额度不足) return {S::资源失败};
+            if (解.状态==M::停止 || 解.状态==M::前提变化) return {S::前提已变化};
+            if (解.状态!=M::已完成) return {解.状态==M::输入不合法 ? S::输入不合法 : S::未支持};
+            if (解.候选组.empty()) return {S::未绑定};
+            if (分界多解 || 解.候选组.size()!=1) return {S::候选多义};
+            const auto& 当前=解.候选组.front();
+            样本.模式=当前.模式;
+            const auto v=std::ranges::find_if(模式,[&](const auto& x){return x.模式.节点==当前.模式;});
+            if (v==模式.end()) return {S::结构不一致};
+            并入(std::move(取材保护));
+            并入(当前.关系读据);
+            auto 对=核对正式入站句型组合(当前.含义网,读取组合句型对应(v->模式,sc),停止);
+            if (对.状态!=S::已读取) return {对.状态};
+            if (对.项组.size()!=篇->有序子项组.size()) return {S::未支持};
+            并入(std::move(对.句型读据));
+            std::map<std::string,新表达指称> 本例;
+            for (const auto& 项:对.项组) {
+                if (项.有序路径.size()!=2 || !项.限域位.empty() || !项.明确未知位.empty()) return {S::未支持};
+                auto 用=处理已匹配入站句型(当前.含义网,项,关系,停止);
+                if (用.状态!=S::已读取) return {用.状态};
+                并入(std::move(用.正式读据));
+                const auto* 叶=定位入站句型内容(当前.含义网,项,false);
+                const auto* 子=叶 ? std::get_if<新关系含义单元>(&叶->内容) : nullptr;
+                if (!子) return {S::结构不一致};
+                for (const auto& [位,槽]:项.局部槽位) {
+                    const auto p=std::ranges::find(子->参数组,位,&新关系含义参数::逻辑位置);
+                    if (p==子->参数组.end()) return {S::结构不一致};
+                    if (!std::holds_alternative<新绑定指称>(p->取值) &&
+                        !std::holds_alternative<新类型化表达值>(p->取值)) return {S::未支持};
+                    const auto [旧,新]=本例.emplace(槽,p->取值);
+                    if (!新 && 旧->second!=p->取值) return {S::定义冲突};
+                }
+            }
+            if (结果.样本.empty()) {
+                结果.子项=对.项组;
+                for (const auto& r:d.含义角色组) 结果.局部角色.push_back(r.局部编号);
+                结果.观察到变化.resize(结果.局部角色.size());
+            }
+            if (本例.size()!=结果.局部角色.size()) return {S::范围未完成};
+            for (const auto& 槽:结果.局部角色) {
+                const auto p=本例.find(槽);
+                const auto q=出现.find(槽);
+                if (p==本例.end() || q==出现.end() || q->second.empty()) return {S::范围未完成};
+                const auto j=样本.绑定.size();
+                if (!结果.样本.empty() && p->second!=结果.样本.front().绑定[j]) 结果.观察到变化[j]=true;
+                样本.绑定.push_back(p->second);
+                样本.角色出现.push_back(q->second);
+            }
+            // 只沿首例的参数映射逐项代回，复核后例的关系、方向、出现路径与实际绑定。
+            for (std::size_t j=0;j<结果.子项.size();++j) {
+                const auto& x=结果.子项[j];
+                const auto& y=对.项组[j];
+                if (x.关系!=y.关系 || x.句型!=y.句型 || x.有序路径!=y.有序路径 || x.局部槽位!=y.局部槽位)
+                    return {S::定义冲突};
+                const auto* 叶=定位入站句型内容(当前.含义网,x,false);
+                if (!叶) return {S::结构不一致};
+                const auto& 参=std::get<新关系含义单元>(叶->内容).参数组;
+                for (const auto& [位,槽]:x.局部槽位) {
+                    const auto p=std::ranges::find(参,位,&新关系含义参数::逻辑位置);
+                    const auto i=std::ranges::find(结果.局部角色,槽);
+                    if (p==参.end() || i==结果.局部角色.end()
+                        || p->取值!=样本.绑定[static_cast<std::size_t>(i-结果.局部角色.begin())]) return {S::定义冲突};
+                }
+            }
+            结果.样本.push_back(std::move(样本));
+        }
+        if (停止.stop_requested()) return {S::前提已变化};
+        const auto 核=核验入站联合读据(结果.保护);
+        if (核!=S::已读取) return {核};
+        return 结果;
+    } catch (S s) { return {s}; }
+      catch (const std::bad_alloc&) { return {S::资源失败}; }
       catch (const std::length_error&) { return {S::资源失败}; }
       catch (const std::logic_error&) { return {S::结构不一致}; }
 }
