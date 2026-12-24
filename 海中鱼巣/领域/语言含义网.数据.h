@@ -125,7 +125,7 @@ struct 新事件含义单元 final {
     friend bool operator==(const 新事件含义单元&,const 新事件含义单元&)=default;
 };
 enum class 新内容算子种类 : std::uint8_t { 否定=1, 条件, 引述, 态度, 量化 };
-enum class 新态度种类 : std::uint8_t { 需要=1, 期望, 请求执行, 请求达成, 询问, 知道, 理解 };
+enum class 新态度种类 : std::uint8_t { 需要=1, 期望, 请求执行, 请求达成, 询问, 知道, 理解, 假设 };
 // 单项选择的内容引用依次承载各选项；单选限制回答数量，不声明各命题在现实中互斥。
 enum class 新确认范围 : std::uint8_t { 真值=1, 填项内容, 单项选择 };
 enum class 新量化方式 : std::uint8_t { 全称=1, 存在, 任指 };
@@ -972,7 +972,7 @@ inline void 核验关系实例树结构(const 新关系实例树& 网,bool 模�
                 } else if(!目标存在需要)要求(x.内容引用组.size()==1);
                 if(x.种类==新内容算子种类::引述)有角色("原说话者");
                 if(x.种类==新内容算子种类::态度){
-                    要求(x.态度种类.has_value()&&*x.态度种类>=新态度种类::需要&&*x.态度种类<=新态度种类::理解);
+                    要求(x.态度种类.has_value()&&*x.态度种类>=新态度种类::需要&&*x.态度种类<=新态度种类::假设);
                     if(q){
                         // 认知直接引用的真值疑问可只表达被认知的命题范围。
                         const bool 内嵌真值 = 直接认知内容 && x.确认范围==新确认范围::真值 && 角色.empty();
@@ -983,17 +983,17 @@ inline void 核验关系实例树结构(const 新关系实例树& 网,bool 模�
                         要求(x.确认范围==新确认范围::真值 || x.确认范围==新确认范围::填项内容 || 单项选择);
                         if (单项选择) 要求(角色.size()==2);
                     }
-                    else if(认知) {
-                        有角色("持有者");
+                    else if(认知 || x.态度种类==新态度种类::假设) {
+                        有角色(认知 ? "持有者" : "提出者");
                         要求(角色.size()==1 && !x.确认范围 && x.共享角色映射.empty()
                             && !x.量化方式 && !x.数量值域);
                         const auto& 持有者=x.角色组.front().指称;
                         if (const auto* 绑定=std::get_if<新绑定指称>(&持有者))
                             要求(绑定->类别==新指称类别::存在);
-                        else 要求(std::holds_alternative<新规则角色变量>(持有者)
+                        else 要求((认知 || 模板) && (std::holds_alternative<新规则角色变量>(持有者)
                             || std::holds_alternative<新模板局部指称>(持有者)
                             || std::holds_alternative<新指代实例引用>(持有者)
-                            || std::holds_alternative<新疑问代词实例>(持有者));
+                            || std::holds_alternative<新疑问代词实例>(持有者)));
                         if (网.根.value().表达用途==新表达用途::疑问)
                             要求(根算子 && 根算子->种类==新内容算子种类::态度
                                 && 根算子->态度种类==新态度种类::询问);
@@ -1029,6 +1029,16 @@ inline void 核验关系实例树结构(const 新关系实例树& 网,bool 模�
                     } else 要求((概念 && 概念->类别==新指称类别::概念 && 概念->节点==变量->限域概念)
                         || (模板 && std::holds_alternative<新模板局部指称>(范围)));
                     if (x.数量值域) 要求(有效(x.数量值域->概念));
+                    if (角色.contains("数量")) {
+                        const auto& 数=std::ranges::find(x.角色组,std::string{"数量"},&新含义具名角色::名称)->指称;
+                        要求(!x.数量值域 && x.角色组.size()==3);
+                        if (模板) 要求(std::holds_alternative<新模板局部指称>(数));
+                        else {
+                            const auto* v=std::get_if<新类型化表达值>(&数);
+                            const auto* n=v ? std::get_if<std::int64_t>(&v->准确值) : nullptr;
+                            要求(n && *n>=0 && 有效(v->单位) && (*n || x.量化方式!=新量化方式::存在));
+                        }
+                    }
                     // 单一谓词引用同时确定局部绑定范围。
                     量化变量组.push_back(*变量);
                     检查(x.内容引用组.front(),询问,false);

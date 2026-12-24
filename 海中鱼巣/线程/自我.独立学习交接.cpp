@@ -332,7 +332,15 @@ void 新独立学习交接::消费(新学习来源交接& 项, const 新学习�
     }
     if (r.阶段 != 阶段::核关联 || !项.管理成功 || !读.反查一致
         || 读.关联.任务节点 != r.T || 读.关联.任务虚拟存在节点 != r.Vt) return 待核();
-    if (更新(操作::承接)) r.阶段 = 阶段::核入账;
+    if (更新(操作::承接)) {
+        r.阶段 = 阶段::核入账;
+        if (记.所求.种类==新学习缺口::首次名称) {
+            (void)记录运行日志(L"独立学习",L"首次名称任务归属双向核对",
+                L"M="+std::to_wstring(源.原消息.值)+L" W="+std::to_wstring(记.所求.对象.值)
+                +L" occurrence="+std::to_wstring(源.阶段.值)+L" D="+std::to_wstring(r.D.值)
+                +L" T="+std::to_wstring(r.T.值)+L" Vt="+std::to_wstring(r.Vt.值));
+        }
+    }
 }
 
 std::optional<新自我消息处理状态> 新独立学习交接::推进(

@@ -172,15 +172,58 @@ struct 词条名称查验 final {
     return R::已读取;
 } catch (R s) {return s;}
 
+// 复核已经按其他角色取材收敛的单次缺词。只保存这一处词出现，剩余原文不冒充已分词。
+std::optional<新接收词序凭据> 来话词出现::确认部分(const 新语言前置来源信息& 原,
+    const 新语言表达模式信息& 模式,const 新语言结构概念定义& 结构,const 新_词类& 词,
+    const 接收语言已解释角色& r,稳定编码 W,std::vector<快照>& 保护,std::stop_token stop) {
+    if (!有效(W) || !有效(原.节点) || 原.来源.原文起点 || r.值 || r.角色编号<0
+        || static_cast<std::size_t>(r.角色编号)>=结构.含义角色组.size() || r.起始标量>=r.结束标量
+        || r.结束标量>原.来源.原文终点 || !结构.句型展开) return {};
+    const auto& a=结构.含义角色组.at(static_cast<std::size_t>(r.角色编号));
+    if (a.参数角色!=r.参数 || a.允许类别组.size()!=1 || a.可选 ||
+        (a.种类!=新语言知识角色种类::概念引用 && a.种类!=新语言知识角色种类::特征类型引用)) return {};
+    const auto 文=解码语言场景原文(原.固定UTF8原文);
+    if (!文 || 文->标量字节边界.size()!=原.来源.原文终点+1) return {};
+    const auto 字面=读取语言场景原文范围(*文,{r.起始标量,r.结束标量});
+    const auto w=词.按规范化词面查询保护(模式.语言节点,严格UTF8字节精确规范化合同节点,字面);
+    using S=新词条保护状态;
+    if(w.状态==S::资源失败)throw std::bad_alloc{};
+    if(w.状态!=S::已读取 || !w.信息 || w.信息->节点!=W)return {};
+    const auto& 式=模式.定义;
+    if (std::ranges::count(式.映射组,a.局部编号,&新语言槽位含义映射::含义角色局部编号)!=1) return {};
+    const auto map=std::ranges::find(式.映射组,a.局部编号,&新语言槽位含义映射::含义角色局部编号);
+    const auto 匹配=匹配正式表达模式(文->原文,模式,true,stop);
+    if (匹配.状态==表达模式匹配状态::额度不足) throw std::bad_alloc{};
+    if (匹配.状态!=表达模式匹配状态::已完成) return {};
+    const auto begin=文->标量字节边界.at(r.起始标量), end=文->标量字节边界.at(r.结束标量);
+    if (!std::ranges::any_of(匹配.候选组,[&](const auto& c){
+        return std::ranges::any_of(c.出现组,[&](const auto& x){
+            const auto& 项=式.组成项组.at(x.模式项);
+            return 项.种类==新语言表达组成种类::模式槽位 && 项.槽位字母==map->槽位字母
+                && x.字节起点==begin && x.字节长度==end-begin;
+        });
+    })) return {};
+    保护.insert(保护.end(),w.完整保护.begin(),w.完整保护.end());
+    新接收词序凭据 out;
+    auto& v=out.序_;
+    v.前置来源=原.节点;v.模式=模式.节点;
+    if (r.起始标量) v.词段组.push_back({0,r.起始标量,{}});
+    v.词段组.push_back({r.起始标量,r.结束标量,W});
+    if (r.结束标量<原.来源.原文终点) v.词段组.push_back({r.结束标量,原.来源.原文终点,{}});
+    v.角色组.push_back(r);
+    return out;
+}
+
 新来话模式段结果 来话词出现::复核(const 新来话模式段& q,const 新_语言类& 语言,const 新_词类& 词,
     const 概念_特征类& 类型,const 概念_名称关系类& 名称,const 新_特征类& 特征,
     const 新_特征值类& 值,std::stop_token 停止) try {
     const auto& p=q.定位;
     const bool 称名=q.工序==新来话模式工序::称名复核;
-    if (有效(q.待决)==称名 || 有效(q.词序)==称名
+    const bool 部分=!称名 && !有效(q.待决) && 有效(q.词序);
+    if ((!部分 && 有效(q.待决)==称名) || 有效(q.词序)==称名
         || 有效(q.称名含义)!=称名 || 有效(q.称名词条)!=称名)
         throw std::logic_error("missing word occurrence identity");
-    auto u=称名 ? 语言.读取正式接收统一含义(p.来源) : 语言.读取接收需求含义(p.来源,true);
+    auto u=称名 || 部分 ? 语言.读取正式接收统一含义(p.来源) : 语言.读取接收需求含义(p.来源,true);
     using A=新语言含义采用状态;
     if (u.状态==A::资源失败) return {R::资源失败};
     if (u.状态==A::前提已变化) return {R::前提已变化};
@@ -190,13 +233,20 @@ struct 词条名称查验 final {
         if (u.状态!=A::已采用 || !u.信息) throw std::logic_error("invalid naming source");
         if (u.信息->节点!=q.称名含义 || u.信息->网.身份!=q.称名含义
             || !(端=解码方向称名(*u.信息))) return {R::前提已变化};
+    } else if (部分) {
+        if (u.状态!=A::未找到 || u.信息) return {R::前提已变化};
+        const auto x=语言.读取部分词序(p.前置来源节点,q.词序);
+        if(x.状态==新语言分界工程状态::资源失败) return {R::资源失败};
+        if(!x.信息 || x.信息->节点!=q.词序) return {R::前提已变化};
+        u.词序=x.信息->序;
+        u.完整保护=x.信息->保护;
     } else {
         if (u.信息) return {R::前提已变化};
         if (u.状态!=A::未找到) throw std::logic_error("invalid pending demand status");
         if (!u.待决材料 || u.待决材料->节点!=q.待决 || !u.词序 || u.词序节点!=q.词序
             || u.词序->前置来源!=p.前置来源节点) return {R::前提已变化};
     }
-    const auto& 原=称名 ? *u.信息 : *u.待决材料;
+    const auto* 原=部分 ? nullptr : (称名 ? &*u.信息 : &*u.待决材料);
     const auto 角色=语言.读取正式消息角色(p.来源.接收消息节点,新外设消息方向::接收);
     using J=新接收指代调用状态;
     if (角色.状态==J::资源失败) return {R::资源失败};
@@ -204,8 +254,9 @@ struct 词条名称查验 final {
     if (角色.状态!=J::已完成 || !角色.信息 || !角色.信息->事实) return {R::前提已变化};
     const auto& r=*角色.信息;
     const auto& m=r.消息;
-    if (原.来源!=p.来源 || 原.原文材料!=p.固定文本材料 || 原.语言!=p.语言节点
-        || 原.受话者!=p.自我存在节点 || 原.说话者!=r.说话者 || 原.受话者!=r.受话者
+    if ((原 && (原->来源!=p.来源 || 原->原文材料!=p.固定文本材料 || 原->语言!=p.语言节点
+        || 原->说话者!=r.说话者 || 原->受话者!=r.受话者))
+        || !r.说话者 || r.受话者!=p.自我存在节点
         || m.消息节点!=p.来源.接收消息节点 || m.来源!=p.外设来源 || m.窗口节点!=p.窗口
         || m.正文材料节点!=p.固定文本材料 || m.场景节点!=p.外设场景) return {R::前提已变化};
     if (端) {
@@ -226,8 +277,8 @@ struct 词条名称查验 final {
         合入(保护,查.完整保护);
         const auto& 段=端->范围.front();
         auto 证=std::make_shared<新来话名称读据>();
-        证->说话者=原.说话者;
-        证->受话者=原.受话者;
+        证->说话者=*r.说话者;
+        证->受话者=p.自我存在节点;
         证->角色事实=*r.事实;
         证->模式=端->模式;
         证->名称类型=*ft.类型根;
@@ -247,17 +298,23 @@ struct 词条名称查验 final {
     };
     const auto 模式=语言.获取表达模式(序.模式,词);
     核知识(模式.状态);
-    if (!模式.信息 || 模式.信息->语言节点!=原.语言) return {R::前提已变化};
+    if (!模式.信息 || 模式.信息->语言节点!=p.语言节点) return {R::前提已变化};
     const auto 结构=语言.获取结构概念(模式.信息->结构概念节点);
     核知识(结构.状态);
     if (!结构.信息 || !结构.信息->定义.句型展开
-        || 结构.信息->定义.种类!=新语言结构信息种类::需求
-        || 结构.信息->定义.细目!=新语言结构目的细目::陈述) return {R::前提已变化};
+        || (!部分 && (结构.信息->定义.种类!=新语言结构信息种类::需求
+        || 结构.信息->定义.细目!=新语言结构目的细目::陈述))) return {R::前提已变化};
     std::vector<快照> 保护;
     std::optional<新接收词序凭据> 重核;
-    const auto s=确认({p.前置来源节点,p.固定文本材料,p.来源,m.UTF8正文},*模式.信息,
-        结构.信息->定义,原.网,序.角色组,词,停止,重核,保护);
-    if (s!=R::已读取) return {s};
+    const 新语言前置来源信息 pre{p.前置来源节点,p.固定文本材料,p.来源,m.UTF8正文};
+    if (部分) {
+        const auto x=std::ranges::find_if(序.词段组,[](const auto& v){return v.词条.has_value();});
+        if(x==序.词段组.end() || 序.角色组.size()!=1) return {R::前提已变化};
+        重核=确认部分(pre,*模式.信息,结构.信息->定义,词,序.角色组.front(),*x->词条,保护,停止);
+    } else {
+        const auto s=确认(pre,*模式.信息,结构.信息->定义,原->网,序.角色组,词,停止,重核,保护);
+        if (s!=R::已读取) return {s};
+    }
     if (!重核 || 重核->词序()!=序) return {R::前提已变化};
     const auto ft=类型.读取先天特征类型槽(先天特征类型槽::概念名称挂接);
     using S=特征概念规则状态;
@@ -266,8 +323,8 @@ struct 词条名称查验 final {
     if (ft.状态!=S::已完成 || !ft.类型根) throw std::logic_error("missing word name type");
     合入(保护,ft.完整保护组);
     auto 证=std::make_shared<新来话名称读据>();
-    证->说话者=原.说话者;
-    证->受话者=原.受话者;
+    证->说话者=*r.说话者;
+    证->受话者=p.自我存在节点;
     证->角色事实=*r.事实;
     证->模式=序.模式;
     证->名称类型=*ft.类型根;
@@ -279,7 +336,8 @@ struct 词条名称查验 final {
         if (新增) 项->second=读取名称缺口(*段.词条,*ft.类型根,词,名称,特征,值,保护,停止);
         if (!项->second.首次) continue;
         using L=新语言知识角色类别;
-        const auto 类别=定位.参数==P::目标存在 ? L::存在 : L::正式特征类型;
+        const auto 类别=部分 ? 结构.信息->定义.含义角色组.at(定位.角色编号).允许类别组.front()
+            : 定位.参数==P::目标存在 ? L::存在 : L::正式特征类型;
         证->首次.push_back({{*段.词条,序.模式,类别,段.起始标量,段.结束标量},*项->second.首次});
     }
     if (停止.stop_requested()) return {R::停止取消};

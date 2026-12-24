@@ -254,15 +254,14 @@ bool 核同同窗关注读据(const 基础只读预期& 读据) {
     要求(新_语言类::严格UTF8字节串有效(文),"direction learning input not UTF-8");
     const auto 长=std::ranges::count_if(文,[](unsigned char c){return (c&0xc0)!=0x80;});
     const 新接收认知来源键 键{s.原消息,0,static_cast<std::uint64_t>(长),{}};
-    auto u=s.方向 ? 语言.读取正式接收统一含义(键) : 语言.读取接收需求含义(键,true);
+    auto u=s.方向 ? 语言.读取正式接收统一含义(键) : 语言.读取名称学习词序(键,r,s.阶段);
     if (u.状态==U::资源失败) return {S::资源失败};
     if (u.状态==U::前提已变化) return {S::需重读};
     if (!s.方向) {
-        if (!u.待决材料 || !有据(u.待决材料->节点)) return 不符(__LINE__);
+        if (!有据(u.待决材料 ? u.待决材料->节点 : s.材料)) return 不符(__LINE__);
         if (!u.词序 || u.词序节点!=s.阶段) return 不符(__LINE__);
         if (!有据(u.词序->模式) || !有据(u.词序->前置来源)) return 不符(__LINE__);
-        if (u.待决材料->来源!=键 || u.待决材料->原文材料!=s.材料
-            || u.待决材料->说话者!=s.说话者 || u.待决材料->受话者!=s.受话者) return 不符(__LINE__);
+        if (r.消息.正文材料节点!=s.材料) return 不符(__LINE__);
         if (std::ranges::count_if(u.词序->词段组,[&](const auto& p){
                 return p.词条 && 有据(*p.词条) && p.起始标量==s.起始标量 && p.结束标量==s.结束标量;
             })!=1) return 不符(__LINE__);

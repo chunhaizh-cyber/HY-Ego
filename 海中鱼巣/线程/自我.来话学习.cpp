@@ -15,7 +15,7 @@ namespace 海中鱼巣 {
     const bool 词序=q.工序==新来话模式工序::词出现复核;
     if ((!称名 && !词序) || r.状态!=R::已读取 || !r.名称读据
         || !q.前段 || q.前段!=r.材料 || r.后续
-        || 有效(q.待决)!=词序 || 有效(q.词序)!=词序
+        || (称名 && 有效(q.待决)) || 有效(q.词序)!=词序
         || 有效(q.称名含义)!=称名 || 有效(q.称名词条)!=称名
         || !有效(请求.父需求节点) || !有效(请求.父任务节点))
         throw std::logic_error("invalid acknowledged occurrence work");
@@ -29,7 +29,7 @@ namespace 海中鱼巣 {
         return R::来源停用;
     const auto& 队列=域->队列;
     const auto 来源阶段 = 称名 ? q.称名含义 : q.词序;
-    const auto 含义依据 = 称名 ? q.称名含义 : q.待决;
+    const auto 含义依据 = 称名 ? q.称名含义 : 有效(q.待决) ? q.待决 : p.固定文本材料;
     const auto 登记=[&](新学习所求 所求,稳定编码 W,稳定编码 依据,
         std::uint64_t 起,std::uint64_t 止) -> R {
         if (停止.stop_requested()) return R::停止取消;

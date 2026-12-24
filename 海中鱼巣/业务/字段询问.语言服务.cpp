@@ -575,13 +575,11 @@ bool 是需求原问模式(const 新语言结构概念定义& d,const 新语言�
         return {S::条件不成立};
     if (!新_语言类::严格UTF8字节串有效(m.UTF8正文)) throw std::logic_error("invalid direction question source");
     const 新接收认知来源键 键{x.原消息,0,标量长度(m.UTF8正文),{}};
-    const auto u=x.首次名称() ? 语言_.读取接收需求含义(键,true) : 语言_.读取正式接收统一含义(键);
+    const auto u=x.首次名称() ? 语言_.读取名称学习词序(键,r,x.采用含义,e.成文参数.语言节点) : 语言_.读取正式接收统一含义(键);
     if (u.状态==U::资源失败) throw std::bad_alloc{};
     if (u.状态==U::前提已变化) return {S::前提已变化};
     if (x.首次名称()) {
-        if (u.信息 || !u.待决材料 || !u.词序 || u.词序节点!=x.采用含义
-            || u.待决材料->原文材料!=m.正文材料节点 || u.待决材料->语言!=e.成文参数.语言节点
-            || u.待决材料->说话者!=r.说话者 || u.待决材料->受话者!=r.受话者
+        if (!u.词序 || u.词序节点!=x.采用含义
             || std::ranges::count_if(u.词序->词段组,[&](const auto& p){return p.词条==x.词条;})!=1
             || 词_.读取已装配名称挂接类型()!=x.方向类型) return {S::条件不成立};
         const auto 范围=存在概念_.读取词条身份范围概念保护();
