@@ -50,6 +50,7 @@ struct 新学习激活读据 final {
     std::vector<std::pair<稳定编码, 稳定编码>> 命中关系与概念;
     std::vector<基础联合节点快照> 保护;
     std::optional<正式信息参数投影> 方向参数;
+    稳定编码 已核关系定义{};
 };
 struct 新学习激活读取结果 final {
     新学习激活读取状态 状态 = 新学习激活读取状态::依赖未就绪;

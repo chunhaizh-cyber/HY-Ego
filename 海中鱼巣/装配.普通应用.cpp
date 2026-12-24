@@ -2535,7 +2535,7 @@ public:
             }
         }
         auto JSON = "{\"stage\":"+字符串(names[n-1])+",\"reason\":"+字符串(item.原因)
-            +",\"relationLearning\":"+字符串(当前_.接收认知.读取关系学习观察(item.M))
+            +",\"relationLearning\":"+字符串(当前_.接收认知.读取关系学习观察(item.M,当前_.任务服务))
             +",\"message\":"+控制编码(有效(item.M)?std::optional<稳定编码>{item.M}:std::nullopt)
             +",\"admissionBoundPerson\":"+控制编码(接纳绑定人)
             +",\"speaker\":"+控制编码(item.H)+",\"scene\":"+控制编码(item.S)

@@ -17,6 +17,7 @@
 #include "../领域/新_场景类.h"
 #include "../领域/新_需求类.h"
 #include "../领域/新_任务类.h"
+#include "../领域/任务.学习来源.h"
 #include "../领域/语言分界.数据.h"
 #include "../领域/概念_二次特征类.h"
 #include "../领域/概念_动态类.h"
@@ -3453,7 +3454,7 @@ struct 接收需求认知服务::实现 final {
         bool 依据变化续办=false;
         std::string 关系学习观察;
         // 原询问只定位既有学习来源，复用前仍按当次模式、角色和原消息独读。
-        稳定编码 已交付结构{},首次用途{};
+        稳定编码 已交付结构{},首次用途{},学习需求{},学习任务{};
     };
     std::map<稳定编码,std::shared_ptr<const 来话模式库>> 来话库;
     unsigned 连续优先=0;
@@ -6415,16 +6416,31 @@ bool 接收需求认知服务::实现::续办正式场景期望问(const 新外�
 } catch(const std::bad_alloc&) {return {新前置语言读取状态::资源失败};}
   catch(const std::length_error&) {return {新前置语言读取状态::资源失败};}
 
-std::string 接收需求认知服务::读取关系学习观察(稳定编码 m) const {
-    std::lock_guard 锁(实现_->锁);
-    const auto i=实现_->进度.find(m);
-    return i==实现_->进度.end()?std::string{}:i->second.关系学习观察;
+std::string 接收需求认知服务::读取关系学习观察(稳定编码 m,const 新_任务类& 任务) const {
+    std::string 观察;
+    稳定编码 D{},T{};
+    {
+        std::lock_guard 锁(实现_->锁);
+        const auto i=实现_->进度.find(m);
+        if(i==实现_->进度.end())return {};
+        观察=i->second.关系学习观察;
+        D=i->second.学习需求;
+        T=i->second.学习任务;
+    }
+    if(!有效(T))return 观察;
+    const auto t=任务.获取任务(T);
+    const auto v=任务.获取任务虚拟存在(T);
+    if(!t || !v || t->需求节点!=D || t->节点!=T || v->任务节点!=T
+        || t->任务虚拟存在节点!=v->节点 || t->当前状态!=v->当前状态)return 观察+" task=unconfirmed";
+    return 观察+" Vt="+std::to_string(v->节点.值)+" state="+std::to_string(std::int64_t(t->当前状态))
+        +" resolvedBeforeExecution="+(t->当前状态==新任务状态::未执行但目标已满足 && !t->最近执行实例节点 ? "1" : "0");
 }
 
 // 仅在自我核收完本条来话的完整模式库后调用。内层名词中心与外层所限定的
 // 实参占用同一原文位置。外层的疑问槽决定投影，不把内层省去的名称当作答案。
 新前置语言读取状态 接收需求认知服务::交付关系学习(const 新来话模式段& q,
-    const 新来话模式段结果& r,新_学习类& 学习,新_任务类& 任务,std::stop_token stop) try {
+    const 新来话模式段结果& r,新_学习类& 学习,新_任务类& 任务,新学习激活定位& 提示,std::stop_token stop) try {
+    提示={};
     using S=统一关系状态;
     using R=新前置语言读取状态;
     using K=新语言知识状态;
@@ -6483,11 +6499,12 @@ std::string 接收需求认知服务::读取关系学习观察(稳定编码 m) c
         叶组.push_back({m,a,std::move(项),{},{}});
     }
     if(!含问)return R::已读取;
-    const auto 记=[&](std::string s,稳定编码 sc={},稳定编码 首={}) {
+    const auto 记=[&](std::string s,稳定编码 sc={},稳定编码 首={},稳定编码 D={},稳定编码 T={}) {
         std::lock_guard 锁(实现_->锁);
         if(auto i=实现_->进度.find(id);i!=实现_->进度.end() && i->second.待收==q) {
             i->second.关系学习观察=std::move(s);
             if(有效(sc)){i->second.已交付结构=sc;i->second.首次用途=首;}
+            if(有效(T)){i->second.学习任务=T;i->second.学习需求=D;}
         }
     };
     if(!库.保护 || 库.保护->empty() || !库.模板->列表.受阻节点组.empty()) {
@@ -6713,6 +6730,19 @@ std::string 接收需求认知服务::读取关系学习观察(稳定编码 m) c
         +" learning="+std::to_string(学.记录号)+" D="+std::to_string(学.需求.值)+" T="+std::to_string(学.任务.值)
         +" definition="+std::to_string(学.定义.值);
     if(学.状态==S::已建立 || 学.状态==S::已复用) {
+        // 来源解决只触发原管理入口。不能用登记状态代替任务终态。
+        const auto 准=任务.读取学习激活资格(学.需求,学.任务,stop);
+        using A=新学习激活读取状态;
+        if(准.状态==A::资源失败)return R::资源失败;
+        if(准.状态==A::需重读)return R::前提已变化;
+        据+=" activation="+std::to_string(unsigned(准.状态));
+        if(准.状态==A::已读取 && 准.信息 && 准.信息->判断==新学习激活判断::目标已满足
+            && 准.信息->已核关系定义==学.定义 && 准.信息->需求.记录.号==学.记录号
+            && !准.信息->已承接来源.empty()){
+            const auto& a=*准.信息;
+            const auto& x=a.已承接来源.front();
+            提示={a.实例号,a.需求.记录,a.记录修订,x.来源序号,x.步骤,x.交接号,学.需求,学.任务,a.虚拟存在};
+        }
         const auto 用=关系.形成关系使用(学.定义,{{学.输入位,实参}});
         据+=" bind="+std::to_string(unsigned(用.状态));
         if(用.状态==S::已读取 && 用.使用) {
@@ -6721,7 +6751,7 @@ std::string 接收需求认知服务::读取关系学习观察(稳定编码 m) c
             if(读.状态==S::已完整枚举)for(const auto& v:读.候选)据+=" E="+std::to_string(std::get<稳定编码>(v).值);
         }
     }
-    记(std::move(据),学.记录号 ? 结构 : 稳定编码{},首问->消息节点);
+    记(std::move(据),学.记录号 ? 结构 : 稳定编码{},首问->消息节点,学.需求,学.任务);
     if(学.状态==S::资源失败)return R::资源失败;
     if(学.状态==S::前提已变化)return R::前提已变化;
     return R::已读取;

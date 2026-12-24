@@ -271,6 +271,19 @@ std::unique_lock<std::mutex> 新_学习类::取得交接许可(std::uint64_t 实
     return 门;
 }
 
+稳定编码 读取全组已解决关系(const 新学习记录& 记,稳定编码 D,稳定编码 T) noexcept {
+    if (记.所求.种类!=新学习缺口::复合关系 || 记.来源组.size()<2 || !有效(D) || !有效(T)) return {};
+    const auto R=记.来源组.front().解决依据;
+    if (!有效(R)) return {};
+    for (const auto& x:记.来源组) {
+        if (x.进度!=新学习进度::已解决 || x.解决依据!=R || x.需求!=D || x.任务!=T
+            || !x.交接号 || !x.步骤 || x.步骤!=x.交接步骤
+            || std::ranges::find(x.反证组,R)!=x.反证组.end()
+            || std::ranges::find(x.历次解决依据,R)!=x.历次解决依据.end()) return {};
+    }
+    return R;
+}
+
 新学习治理状态 新_学习类::核准学习迁移(
     const 新学习承接核对& r, 新学习迁移许可& 许可) const noexcept {
     if (!r.序号 || 许可.门_.owns_lock()) return 状态::输入不合法;
@@ -287,7 +300,10 @@ std::unique_lock<std::mutex> 新_学习类::取得交接许可(std::uint64_t 实
     if (项.标识 != r.记录 || 项.所求 != r.所求 || r.序号 > 项.来源组.size())
         return 状态::结构不一致;
     const auto& 源 = 项.来源组[static_cast<std::size_t>(r.序号 - 1)];
-    if (源.进度 != 新学习进度::已承接 || 源.交接号 != r.交接号
+    if (有效(r.已核关系定义)) {
+        if (读取全组已解决关系(项,r.D,r.T)!=r.已核关系定义) return 状态::前提已变化;
+    } else if (源.进度!=新学习进度::已承接) return 状态::前提已变化;
+    if (源.交接号 != r.交接号
         || 源.步骤 != r.步骤 || 源.交接步骤 != r.步骤 || 源.来源 != r.来源
         || 源.需求 != r.D || 源.任务 != r.T) return 状态::前提已变化;
     许可.门_ = std::move(门);
