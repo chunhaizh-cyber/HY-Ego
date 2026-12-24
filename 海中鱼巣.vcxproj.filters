@@ -327,6 +327,20 @@
     <ClInclude Include="海中鱼巣\领域\关系概念类.h"><Filter>头文件</Filter></ClInclude>
     <ClInclude Include="海中鱼巣\领域\关系概念.数据.h"><Filter>头文件</Filter></ClInclude>
     <ClInclude Include="海中鱼巣\领域\关系处理服务.h"><Filter>头文件</Filter></ClInclude>
+    <ClInclude Include="海中鱼巣\领域\关系处理服务.任务.h"><Filter>头文件</Filter></ClInclude>
+    <ClInclude Include="海中鱼巣\领域\关系处理服务.信息.h"><Filter>头文件</Filter></ClInclude>
+    <ClInclude Include="海中鱼巣\领域\关系处理服务.动态.h"><Filter>头文件</Filter></ClInclude>
+    <ClInclude Include="海中鱼巣\领域\关系处理服务.因果.h"><Filter>头文件</Filter></ClInclude>
+    <ClInclude Include="海中鱼巣\领域\关系处理服务.场景.h"><Filter>头文件</Filter></ClInclude>
+    <ClInclude Include="海中鱼巣\领域\关系处理服务.外设.h"><Filter>头文件</Filter></ClInclude>
+    <ClInclude Include="海中鱼巣\领域\关系处理服务.存在.h"><Filter>头文件</Filter></ClInclude>
+    <ClInclude Include="海中鱼巣\领域\关系处理服务.方法.h"><Filter>头文件</Filter></ClInclude>
+    <ClInclude Include="海中鱼巣\领域\关系处理服务.概念.h"><Filter>头文件</Filter></ClInclude>
+    <ClInclude Include="海中鱼巣\领域\关系处理服务.求值.h"><Filter>头文件</Filter></ClInclude>
+    <ClInclude Include="海中鱼巣\领域\关系处理服务.特征.h"><Filter>头文件</Filter></ClInclude>
+    <ClInclude Include="海中鱼巣\领域\关系处理服务.状态.h"><Filter>头文件</Filter></ClInclude>
+    <ClInclude Include="海中鱼巣\领域\关系处理服务.语言.h"><Filter>头文件</Filter></ClInclude>
+    <ClInclude Include="海中鱼巣\领域\关系处理服务.需求.h"><Filter>头文件</Filter></ClInclude>
     <ClInclude Include="海中鱼巣\领域\关系处理.数据.h"><Filter>头文件</Filter></ClInclude>
 
     <ClInclude Include="海中鱼巣\业务\自检.学习激活.h"><Filter>头文件</Filter></ClInclude>
@@ -338,6 +352,20 @@
     </ClInclude>
     <ClCompile Include="海中鱼巣\领域\关系概念类.cpp"><Filter>源文件</Filter></ClCompile>
     <ClCompile Include="海中鱼巣\领域\关系处理服务.cpp"><Filter>源文件</Filter></ClCompile>
+    <ClCompile Include="海中鱼巣\领域\关系处理服务.任务.cpp"><Filter>源文件</Filter></ClCompile>
+    <ClCompile Include="海中鱼巣\领域\关系处理服务.信息.cpp"><Filter>源文件</Filter></ClCompile>
+    <ClCompile Include="海中鱼巣\领域\关系处理服务.动态.cpp"><Filter>源文件</Filter></ClCompile>
+    <ClCompile Include="海中鱼巣\领域\关系处理服务.因果.cpp"><Filter>源文件</Filter></ClCompile>
+    <ClCompile Include="海中鱼巣\领域\关系处理服务.场景.cpp"><Filter>源文件</Filter></ClCompile>
+    <ClCompile Include="海中鱼巣\领域\关系处理服务.外设.cpp"><Filter>源文件</Filter></ClCompile>
+    <ClCompile Include="海中鱼巣\领域\关系处理服务.存在.cpp"><Filter>源文件</Filter></ClCompile>
+    <ClCompile Include="海中鱼巣\领域\关系处理服务.方法.cpp"><Filter>源文件</Filter></ClCompile>
+    <ClCompile Include="海中鱼巣\领域\关系处理服务.概念.cpp"><Filter>源文件</Filter></ClCompile>
+    <ClCompile Include="海中鱼巣\领域\关系处理服务.求值.cpp"><Filter>源文件</Filter></ClCompile>
+    <ClCompile Include="海中鱼巣\领域\关系处理服务.特征.cpp"><Filter>源文件</Filter></ClCompile>
+    <ClCompile Include="海中鱼巣\领域\关系处理服务.状态.cpp"><Filter>源文件</Filter></ClCompile>
+    <ClCompile Include="海中鱼巣\领域\关系处理服务.语言.cpp"><Filter>源文件</Filter></ClCompile>
+    <ClCompile Include="海中鱼巣\领域\关系处理服务.需求.cpp"><Filter>源文件</Filter></ClCompile>
 
     <ClCompile Include="海中鱼巣\业务\自检.学习激活.cpp"><Filter>源文件</Filter></ClCompile>
     <ClCompile Include="海中鱼巣\业务\自检.学习查找.cpp"><Filter>源文件</Filter></ClCompile>

@@ -245,6 +245,20 @@
     <ClCompile Include="海中鱼巣\装配.网页外设.cpp" />
     <ClCompile Include="海中鱼巣\领域\关系概念类.cpp" />
     <ClCompile Include="海中鱼巣\领域\关系处理服务.cpp" />
+    <ClCompile Include="海中鱼巣\领域\关系处理服务.任务.cpp" />
+    <ClCompile Include="海中鱼巣\领域\关系处理服务.信息.cpp" />
+    <ClCompile Include="海中鱼巣\领域\关系处理服务.动态.cpp" />
+    <ClCompile Include="海中鱼巣\领域\关系处理服务.因果.cpp" />
+    <ClCompile Include="海中鱼巣\领域\关系处理服务.场景.cpp" />
+    <ClCompile Include="海中鱼巣\领域\关系处理服务.外设.cpp" />
+    <ClCompile Include="海中鱼巣\领域\关系处理服务.存在.cpp" />
+    <ClCompile Include="海中鱼巣\领域\关系处理服务.方法.cpp" />
+    <ClCompile Include="海中鱼巣\领域\关系处理服务.概念.cpp" />
+    <ClCompile Include="海中鱼巣\领域\关系处理服务.求值.cpp" />
+    <ClCompile Include="海中鱼巣\领域\关系处理服务.特征.cpp" />
+    <ClCompile Include="海中鱼巣\领域\关系处理服务.状态.cpp" />
+    <ClCompile Include="海中鱼巣\领域\关系处理服务.语言.cpp" />
+    <ClCompile Include="海中鱼巣\领域\关系处理服务.需求.cpp" />
 
     <ClCompile Include="海中鱼巣\业务\自检.学习激活.cpp" />
     <ClCompile Include="海中鱼巣\业务\自检.学习查找.cpp" />
@@ -368,6 +382,20 @@
     <ClInclude Include="海中鱼巣\领域\关系概念类.h" />
     <ClInclude Include="海中鱼巣\领域\关系概念.数据.h" />
     <ClInclude Include="海中鱼巣\领域\关系处理服务.h" />
+    <ClInclude Include="海中鱼巣\领域\关系处理服务.任务.h" />
+    <ClInclude Include="海中鱼巣\领域\关系处理服务.信息.h" />
+    <ClInclude Include="海中鱼巣\领域\关系处理服务.动态.h" />
+    <ClInclude Include="海中鱼巣\领域\关系处理服务.因果.h" />
+    <ClInclude Include="海中鱼巣\领域\关系处理服务.场景.h" />
+    <ClInclude Include="海中鱼巣\领域\关系处理服务.外设.h" />
+    <ClInclude Include="海中鱼巣\领域\关系处理服务.存在.h" />
+    <ClInclude Include="海中鱼巣\领域\关系处理服务.方法.h" />
+    <ClInclude Include="海中鱼巣\领域\关系处理服务.概念.h" />
+    <ClInclude Include="海中鱼巣\领域\关系处理服务.求值.h" />
+    <ClInclude Include="海中鱼巣\领域\关系处理服务.特征.h" />
+    <ClInclude Include="海中鱼巣\领域\关系处理服务.状态.h" />
+    <ClInclude Include="海中鱼巣\领域\关系处理服务.语言.h" />
+    <ClInclude Include="海中鱼巣\领域\关系处理服务.需求.h" />
     <ClInclude Include="海中鱼巣\领域\关系处理.数据.h" />
 
     <ClInclude Include="海中鱼巣\业务\自检.学习激活.h" />
