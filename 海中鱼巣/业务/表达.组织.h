@@ -74,6 +74,11 @@ struct 正式句式句型对应项 final {
     std::vector<std::int64_t> 明确未知位{}; // 无值且不是待求变量，不制造局部角色。
     friend bool operator==(const 正式句式句型对应项&,const 正式句式句型对应项&)=default;
 };
+namespace 语言取材内部 {
+// 仅解释正式声明模板中一个有类型的待求位，不分配指代目标。
+std::pair<统一关系状态,稳定编码> 读取声明待求类型(const 正式句式句型对应项&,
+    std::string_view 局部角色,const 概念_存在类&,std::vector<基础联合节点快照>&);
+}
 struct 统一关系处理结果;
 std::optional<新语言含义网> 形成正式关系补项回答陈述(const 新语言含义网&,const 正式句式句型对应项&,
     const 统一关系处理结果&,const 关系处理服务&,std::vector<基础联合节点快照>& 陈述读据,

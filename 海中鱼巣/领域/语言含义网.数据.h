@@ -760,6 +760,48 @@ inline std::optional<新直接只读祈使取值形状> 读取直接只读祈使
     return 新直接只读祈使取值形状{根,叶,问,关系};
 }
 
+// 只核直接关系的描述请求。具体网没有领域实参，不能沿此形状读取事实或执行方法。
+// 角色类别、外参及待求位置另由正式结构和关系所有者核对。
+inline bool 是只读关系描述请求(const 新语言含义网& 网,bool 模板) {
+    if (网.顶层项组.size()!=1 || 网.顶层项组.front().表达用途!=新表达用途::祈使
+        || 网.内容项组.size()!=2) return false;
+    const auto* 根=读取认知内容项(网,网.顶层项组.front().内容引用);
+    const auto* 问=根 ? std::get_if<新内容算子>(&根->内容) : nullptr;
+    if (!问 || 问->种类!=新内容算子种类::态度 || 问->态度种类!=新态度种类::询问
+        || (问->确认范围!=新确认范围::真值 && 问->确认范围!=新确认范围::填项内容)
+        || 问->内容引用组.size()!=1 || 问->角色组.size()!=2 || 问->角色组[0].名称!="询问者"
+        || 问->角色组[1].名称!="受询者" || !问->共享角色映射.empty() || !根->角色映射.empty()
+        || 问->量化方式 || 问->数量值域) return false;
+    const auto* 叶=读取认知内容项(网,问->内容引用组.front());
+    const auto* 关系=叶 ? std::get_if<新关系含义单元>(&叶->内容) : nullptr;
+    if (!关系 || !有效(关系->定义) || !叶->角色映射.empty() || 关系->参数组.empty()) return false;
+    std::set<std::string_view> 槽;
+    const auto 新槽=[&](const 新表达指称& v) {
+        const auto* s=std::get_if<新模板局部指称>(&v);
+        return s && !s->局部角色.empty() && 槽.insert(s->局部角色).second;
+    };
+    for (const auto& r:问->角色组) {
+        if (模板) { if (!新槽(r.指称)) return false; }
+        else {
+            const auto* e=std::get_if<新绑定指称>(&r.指称);
+            if (!e || e->类别!=新指称类别::存在 || !有效(e->节点) || 有效(e->范围概念)) return false;
+        }
+    }
+    std::size_t 待求=0;
+    for (const auto& p:关系->参数组) {
+        if (有效(p.待求单位)) return false;
+        if (模板) { if (!新槽(p.取值)) return false; }
+        else if (const auto* q=std::get_if<新疑问代词实例>(&p.取值)) {
+            if (q->询问内容!=根->编号 || !有效(q->待求类型概念) || q->类型取材步骤) return false;
+            ++待求;
+        } else {
+            const auto* d=std::get_if<新名称描述指称>(&p.取值);
+            if (!d || d->名称.empty() || d->描述内容) return false;
+        }
+    }
+    return 模板 || 待求==(问->确认范围==新确认范围::真值 ? 0u : 1u);
+}
+
 // 数据结构自身的不变式，header-only，供模板预检与具体实例共用；不读写owner。
 inline void 核验含义网结构(const 新语言含义网& 网,bool 模板=false) {
     const auto 要求=[](bool 条件){if(!条件)throw std::logic_error("含义网结构不合法");};
@@ -889,7 +931,7 @@ inline void 核验含义网结构(const 新语言含义网& 网,bool 模板=fals
                 const bool 认知=x.态度种类==新态度种类::知道 || x.态度种类==新态度种类::理解;
                 要求(!认知 || x.种类==新内容算子种类::态度);
                 要求(!q || (id==根项 ? (网.顶层项组.front().表达用途==新表达用途::疑问
-                    || 读取直接只读祈使取值形状(网,模板).has_value()) : 认知内容作用域.has_value()));
+                    || 读取直接只读祈使取值形状(网,模板).has_value() || 是只读关系描述请求(网,模板)) : 认知内容作用域.has_value()));
                 const bool 量化=x.种类==新内容算子种类::量化;
                 要求(x.种类==新内容算子种类::条件 || x.共享角色映射.empty());
                 std::set<std::string> 角色;

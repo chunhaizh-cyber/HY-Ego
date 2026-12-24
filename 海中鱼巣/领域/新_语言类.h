@@ -421,6 +421,17 @@ struct 新语言知识缺口列表结果 final {
 enum class 新语言结构目的细目 : std::uint8_t {
     无语句目的 = 0, 陈述 = 1, 填项问, 是非问, 指令, 选择问
 };
+namespace 语言结构内部 {
+inline std::optional<新表达用途> 单关系用途(新语言结构目的细目 目的) {
+    using D=新语言结构目的细目;
+    switch (目的) {
+    case D::陈述: return 新表达用途::陈述;
+    case D::填项问: case D::是非问: return 新表达用途::疑问;
+    case D::指令: return 新表达用途::祈使;
+    default: return {};
+    }
+}
+}
 enum class 新语言结构信息种类 : std::uint8_t {
     特征值 = 1, 需求, 任务, 方法, 归类, 上下位, 拥有,
     否定归类, 否定特征有无, 否定特征值, 请求执行方法, 特征区间, 特征方向, 行动请求,
