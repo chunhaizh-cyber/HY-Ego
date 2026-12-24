@@ -106,7 +106,7 @@ bool 新语言结构概念定义::展开组合() {
     for (const auto& r:含义角色组) {
         const auto it=g.角色映射名.find(r.局部编号);
         if (it==g.角色映射名.end()) continue;
-        if (it->second.empty() || !名组.insert(it->second).second || !普通(r.局部编号)) return false;
+        if (it->second.empty() || (!(固定 && 列举) && !名组.insert(it->second).second) || !普通(r.局部编号)) return false;
         映射.push_back({it->second,L{r.局部编号}});
     }
     if (映射.size()!=g.角色映射名.size()) return false;
@@ -191,7 +191,20 @@ bool 新语言结构概念定义::展开组合() {
         }
         const auto n=a.size()-i;
         if (子.基元=="特征值" && (固定 || 常量)) {
-            if (&子!=&g.子项组.front() || n!=2 || !角色(a[0],C::正式信息节点)) return false;
+            if (&子!=&g.子项组.front() || !n || !角色(a[0],C::正式信息节点)) return false;
+            // 单选的每个引用都有独立局部形参。共享主体和特征类型，保留有序子出现。
+            if (固定 && 列举) {
+                if (n<3 || 映射.size()!=n-1 || 常量 || std::set<std::string>(a.begin(),a.end()).size()!=n) return false;
+                for(size_t j=1;j<n;++j) {
+                    const auto role=g.角色映射名.find(a[j]);
+                    if(role==g.角色映射名.end() || role->second!=映射.front().名称 || !角色(a[j],C::存在概念)) return false;
+                    if (j>1) 根.内容引用组.push_back(号);
+                    网.内容项组.push_back({号++,新静态含义单元{L{a[0]},新特征值谓项{
+                        新绑定指称{新指称类别::特征类型,g.固定特征类型},新表达指称{L{a[j]}}}},{},{},{{role->second,L{a[j]}}}});
+                }
+                continue;
+            }
+            if(n!=2) return false;
             if (固定) {
                 const auto r=std::ranges::find(含义角色组,a[1],&新语言结构含义角色::局部编号);
                 if (r==含义角色组.end() || (外问 ? !角色(a[1],C::查询特征值)
@@ -287,7 +300,7 @@ bool 新语言结构概念定义::展开组合() {
     if (用过.size()!=含义角色组.size() || 量!=引用变量) return false;
     if (!g.一元()) {
         新关系出现 首{根号,根};
-        if (列举) 首.角色映射=std::move(映射);
+        if (列举 && !固定) 首.角色映射=std::move(映射);
         if (g.篇章) 首.内容=新篇章组合{*g.篇章,根.内容引用组};
         网.内容项组.insert(网.内容项组.begin()+根号,std::move(首));
     }
@@ -8693,6 +8706,14 @@ void 核验组织定义(const 新表达组织知识定义& d){
     }
     // 对象种类：0 需求字段（陈述/疑问/祈使）；1 招呼（用途招呼，无条件、无取材，CONV-EXPR-TEXT §3.5）；
     // 2 需求目标栏、3 正式信息字段、4 场景期望值、5 整条需求确认均用于疑问。
+    if (d.适用类型.对象种类==10) {
+        const auto& rows=d.句型展开.内容项组;
+        组织要求(rows.size()>=3);
+        const auto& atom=std::get<新静态含义单元>(rows.at(1).内容);
+        auto ft=std::get<新绑定指称>(std::get<新特征值谓项>(atom.谓项).特征类型);
+        组织要求(有效(ft.节点) && d==名称取材(概念所指结构(ft.节点,rows.size()-1)));
+        return;
+    }
     if (d.适用类型.对象种类==8 || d.适用类型.对象种类==9) {
         const auto& 网=d.句型展开;
         核验关系实例树结构(网,true);
@@ -8779,7 +8800,7 @@ void 核验组织定义(const 新表达组织知识定义& d){
     }
     std::set<稳定编码> path;
     auto d=组织读值<新表达组织知识定义>(r,r.引用(id,组织键::定义),path);
-    组织要求(d.适用类型.对象种类!=8 && d.适用类型.对象种类!=9);
+    组织要求(d.适用类型.对象种类!=8 && d.适用类型.对象种类!=9 && d.适用类型.对象种类!=10);
     核验组织定义(d);
     return {id,std::move(d),r.保护()};
 }
@@ -9568,7 +9589,7 @@ std::optional<新关系实例树> 新_语言类::读取提问原含义(稳定编
 新表达组织知识信息 新_语言类::建立或取得表达组织知识(const 新表达组织知识定义& 输入,稳定编码 来源结构){
     auto d=输入;std::sort(d.句型展开.内容项组.begin(),d.句型展开.内容项组.end(),[](const auto& a,const auto& b){return a.编号<b.编号;});
     核验组织定义(d);std::lock_guard lock(新语言互斥);组织读取现场 r;
-    组织要求(有效(来源结构)==(d.适用类型.对象种类==8 || d.适用类型.对象种类==9));
+    组织要求(有效(来源结构)==(d.适用类型.对象种类==8 || d.适用类型.对象种类==9 || d.适用类型.对象种类==10));
     if(有效(来源结构))组织要求(读结构取材(r,来源结构)==d);
     const auto all=读全部组织知识(r);for(const auto& i:all)if(i.定义==d)return i;
     组织写入现场 w;const auto root=w.节点(100,0);
@@ -18814,6 +18835,40 @@ static 新语言分界调用结果<新接收词序读据> 读部分词序已加�
         if (edge && !找到) throw S::前提已变化;
         return 找到 && !竞争;
     };
+    // 证据只用于投影当前名词角色。允许中心有多个名词义，不采用它的任何一个义项。
+    const auto 取描述=[&](const 新释义称名& 读) {
+        std::vector<稳定编码> ids;
+        using T=新词条保护状态;
+        for(const auto& part:读.成分) {
+            const auto w=词.按规范化词面查询保护(m.信息->语言节点,严格UTF8字节精确规范化合同节点,part.规范化词面);
+            if (w.状态==T::前提已变化) throw S::前提已变化;
+            if (w.状态==T::资源失败) throw S::资源失败;
+            if (w.状态==T::未找到) return std::vector<稳定编码>{};
+            组织要求(w.状态==T::已读取 && w.信息);
+            合并采用保护(out.保护,w.完整保护);
+            const auto id0=w.信息->节点;
+            if (id0==out.词条 && (读.成分.size()==1 || &part!=&读.成分.front())) return std::vector<稳定编码>{};
+            const auto back=名称.读取词条名称候选保护(id0);
+            if (back.状态==N::未找到) return std::vector<稳定编码>{};
+            核名(back.状态);
+            合并采用保护(out.保护,back.完整保护);
+            bool 名物=false;
+            for(const auto& n:back.候选组) {
+                const auto* a=std::get_if<概念名称关系信息>(&n);
+                if (!a) continue;
+                const auto e=存在.读取正式概念身份保护(a->概念节点);
+                if(e.状态==C::非本提供者概念) continue;
+                if(e.状态==C::前提已变化) throw S::前提已变化;
+                if(e.状态==C::依赖未就绪) throw S::资源失败;
+                组织要求(e.状态==C::已读取 && e.身份);
+                合并采用保护(out.保护,e.身份->完整保护组);
+                名物=true;
+            }
+            if (!名物) return std::vector<稳定编码>{};
+            ids.push_back(id0);
+        }
+        return ids;
+    };
     // 只从概念所有者读出的名称边取同语种称名。反查必须唯一返回该概念。
     const auto 收集=[&](新语境义项 z,const std::vector<稳定编码>& 边组) {
         if (std::ranges::find(边组,z.名称)==边组.end()) throw S::前提已变化;
@@ -18857,6 +18912,8 @@ static 新语言分界调用结果<新接收词序读据> 读部分词序已加�
             组织要求(d.信息.词条==src.词条 && d.信息.类别==词典概念类别::存在);
             合并采用保护(out.保护,d.保护);
             if (d.信息.上位 && d.信息.上位!=p.信息->归属父端) return {S::前提已变化};
+            z.描述词=取描述(d.称名);
+            if(!z.描述词.empty()) z.描述角色=d.称名.角色;
             if (d.信息.上位 && d.信息.中心词条 && *d.信息.中心词条!=out.词条
                 && 反查唯一(*d.信息.中心词条,*d.信息.上位,{})) {
                 z.上位=d.信息.上位;
@@ -18871,6 +18928,18 @@ static 新语言分界调用结果<新接收词序读据> 读部分词序已加�
     std::map<稳定编码,std::size_t> 分类数;
     for (const auto& z:out.候选) if (z.上位) ++分类数[*z.上位];
     for (auto& z:out.候选) if (z.上位 && 分类数.at(*z.上位)>1) z.中心词条.reset();
+    // 以完整词项身份判定竞争。不能因首个命中就把另一义项从候选中移除。
+    std::map<std::vector<稳定编码>,std::set<稳定编码>> owner;
+    for(const auto& z:out.候选) {
+        if (!z.描述词.empty()) owner[z.描述词].insert(z.概念);
+        for(auto W:z.独立称名) owner[{W}].insert(z.概念);
+        if (z.中心词条) owner[{*z.中心词条}].insert(z.概念);
+    }
+    for(auto& z:out.候选) {
+        if(!z.描述词.empty() && owner.at(z.描述词).size()!=1) { z.描述词.clear(); z.描述角色={}; }
+        if(z.中心词条 && owner.at({*z.中心词条}).size()!=1) z.中心词条.reset();
+        std::erase_if(z.独立称名,[&](auto W){return owner.at({W}).size()!=1;});
+    }
     std::ranges::sort(out.候选,{},[](const 新语境义项& x){return x.概念.值;});
     return {S::已完成,std::move(out)};
 } catch (新语言分界工程状态 s) {return {s};}
@@ -19352,6 +19421,62 @@ std::optional<稳定编码> 追加词典解释(组织写入现场& 写,组织读
 }
 }
 
+// 解析的是有来源的词头位置。注音只认完整拉丁注音括注，不删除正文内未识别的补充说明。
+新释义称名 读取释义称名(const std::vector<新词典语言词段>& 段,std::string_view 词性,
+    const std::optional<新词典语言词段>& 中心) {
+    using R=新释义称名角色;
+    if (词性!="noun" && 词性!="name") return {};
+    if (中心 && 中心->依据==新词典词段依据::同批词头表) return {R::定义中心,{*中心}};
+    if (段.empty()) return {};
+    std::size_t n=段.size();
+    const auto 字=[&](std::size_t j)->std::string_view{return 段.at(j).规范化词面;};
+    R 角色=R::无;
+    if (n>2 && 字(n-2)=="的" && (字(n-1)=="简称" || 字(n-1)=="全称")) {
+        角色=字(n-1)=="简称" ? R::简称所指 : R::全称所指;
+        n-=2;
+    } else if (词性=="name") 角色=R::完整专名;
+    else return {};
+    if (n && (字(n-1)==")" || 字(n-1)=="）")) {
+        const auto 左=字(n-1)==")" ? "(" : "（";
+        auto i=n-1;
+        std::string 注;
+        while (i && 字(i-1)!=左) --i;
+        if (!i || i>=n-1) return {};
+        for(auto j=i;j<n-1;++j) 注+=字(j);
+        bool 音=false;
+        const std::string_view 调="āáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜüńňǹḿ";
+        for (std::size_t j=0;j<注.size();) {
+            const auto c=static_cast<unsigned char>(注[j]);
+            if (c<128) {
+                if (!((c>='a' && c<='z') || (c>='A' && c<='Z') || c==' ' || c=='-'
+                    || c==39)) return {};
+                ++j;
+            } else {
+                const auto k=c<224 ? 2u:3u;
+                if (调.find(std::string_view(注).substr(j,k))==调.npos) return {};
+                j+=k;音=true;
+            }
+        }
+        if (!音) return {};
+        n=i-1;
+        while (n && 字(n-1)==" ") --n;
+    }
+    新释义称名 out{角色,{}};
+    std::vector<新词典语言词段> 组;
+    for(std::size_t i=0;i<=n;++i) {
+        if (i==n || 字(i)=="／" || 字(i)=="/") {
+            if (组.empty()) return {};
+            if (out.成分.empty()) out.成分=组;
+            else if (!std::ranges::equal(out.成分,组,{},&新词典语言词段::规范化词面,&新词典语言词段::规范化词面)) return {};
+            组.clear();
+        } else {
+            if (段[i].依据!=新词典词段依据::同批词头表 || 字(i)=="的") return {};
+            组.push_back(段[i]);
+        }
+    }
+    return out;
+}
+
 词典释义用法 读取释义用法(const std::string& 原行) {
     // 标签是数据源的元数据，按完整标注核定，不把释义中的普通词面当标签。
     static constexpr std::pair<std::string_view,std::string_view> 标签[]{
@@ -19520,7 +19645,12 @@ void 核词典概念依据(组织读取现场& 读,const 新词典概念依据& 
     组织读取现场 读;
     auto v=解码词典概念依据(读,id);
     核词典概念依据(读,v);
-    return {std::move(v),读.保护()};
+    新释义称名 r;
+    if (读.整数(v.行或递归来源,组织键::类型)!=词典递归类型) {
+        const auto row=读取词典语言行(读,v.行或递归来源);
+        r=读取释义称名(row.定义.词段组,v.有效词性(),row.定义.中心词);
+    }
+    return {std::move(r),std::move(v),读.保护()};
 }
 
 std::vector<稳定编码> 新_语言类::按词条读取词典概念依据组(稳定编码 W) const {

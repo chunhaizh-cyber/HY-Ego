@@ -475,7 +475,7 @@ struct 新句型组合 final {
     std::vector<std::int64_t> 常量组;
     std::string 常量角色;
     std::map<std::string,std::string> 角色映射名; // 局部编号 → 语义角色，按声明次序展开
-    bool 选项展开() const noexcept { return 算子==新内容算子种类::态度 && !常量组.empty(); }
+    bool 选项展开() const noexcept { return 算子==新内容算子种类::态度 && (!常量组.empty() || 固定特征类型.值); }
     bool 一元() const noexcept { return !篇章 && 算子==新内容算子种类{}; }
     friend bool operator==(const 新句型组合&,const 新句型组合&)=default;
 };
@@ -1060,7 +1060,15 @@ struct 新语境义项 final {
     std::optional<稳定编码> 依据,上位,中心词条;
     // 本次读据，不写回名称。上位是归类依据，不能混入同义称名。
     std::vector<稳定编码> 独立称名;
-    bool 有区别依据() const noexcept { return !独立称名.empty() || (上位 && 中心词条); }
+    新释义称名角色 描述角色{};
+    std::vector<稳定编码> 描述词;
+    bool 有区别依据() const noexcept { return !独立称名.empty() || (上位 && 中心词条) || !描述词.empty(); }
+    std::vector<稳定编码> 提示词组() const {
+        if (!独立称名.empty()) return {独立称名.front()};
+        if (!描述词.empty()) return 描述词;
+        if (上位 && 中心词条) return {*中心词条};
+        return {};
+    }
     friend bool operator==(const 新语境义项&,const 新语境义项&)=default;
 };
 struct 新语境义项读据 final {

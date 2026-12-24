@@ -10,6 +10,9 @@ std::optional<std::array<std::string, 2>> 取方向称名模板角色(
 新表达组织知识定义 名称取材(const 新语言结构概念定义&);
 新表达组织知识定义 首次名称组织定义(稳定编码);
 新语言结构概念定义 首次名称结构(稳定编码,bool);
+新语言结构概念定义 概念所指结构(稳定编码,std::size_t);
+std::optional<稳定编码> 解读所指成分(std::string_view,const 新语境义项读据&,稳定编码,
+    const 新_词类&,std::vector<基础联合节点快照>&,bool& 漂移,bool& 多义);
 bool 核首次名称原问(const 新关系实例树&,const 正式表达需求&);
 std::optional<稳定编码> 读取同义答复概念(const 新关系实例树&,const 正式表达需求&);
 新语言结构概念定义 方向选择结构(稳定编码 方向类型);

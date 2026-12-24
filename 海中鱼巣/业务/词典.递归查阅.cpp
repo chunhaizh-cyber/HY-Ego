@@ -40,6 +40,7 @@ struct 释义行 {
     std::size_t 义项序;
     std::int64_t 行号,起点,终点;
     词典释义解读结果 内容;
+    新释义称名 称名;
 };
 struct 查阅层 {
     词键 键;
@@ -144,7 +145,10 @@ struct 解释现场 {
                 if (结果.状态==词典释义解读状态::已解读) ++匹配行数;
                 核(结果.状态==词典释义解读状态::已解读 || 结果.状态==词典释义解读状态::缺规则,
                     "dictionary gloss cannot be decoded");
-                层.行组.push_back({i,行,起,止,std::move(结果)});
+                std::vector<新词典语言词段> 词段;
+                for(const auto& t:结果.词段组) 词段.push_back(转段(t));
+                auto 称名=读取释义称名(词段,词性.value_or(""),结果.中心词 ? std::optional{转段(*结果.中心词)} : std::nullopt);
+                层.行组.push_back({i,行,起,止,std::move(结果),std::move(称名)});
             }
             if (e==文.npos) break;
             b=e+1;
@@ -250,7 +254,16 @@ struct 解释现场 {
     const 词典释义词段* 待查词段(查阅层& 层,const 释义行& 行) {
         const auto& p=行.内容;
         const auto* 整词=p.中心词 ? nullptr : 定类释词(层,行);
-        if (!p.中心词 && !整词) return nullptr;
+        if (!p.中心词 && !整词) {
+            // 沿原递归查阅取得完整称名的每个正式词头。出站不建词、不查词典。
+            while (层.下一段<p.词段组.size()) {
+                const auto& t=p.词段组[层.下一段++];
+                if (!t.可作正文取材 || std::ranges::find(行.称名.成分,转段(t))==行.称名.成分.end()
+                    || 在途.contains({"zh",t.规范化词面})) continue;
+                if (解读(t).候选概念组.empty()) return &t;
+            }
+            return nullptr;
+        }
         while (层.下一段<=p.词段组.size()) {
             查停();
             const auto 序=层.下一段++;

@@ -12,7 +12,10 @@ class 新_自然语言世界树类;
 
 void 登记方向询问模式(新_语言类&,新_词类&,稳定编码 语种,稳定编码 方向类型);
 
+void 登记概念选择模式(新_语言类&,新_词类&,稳定编码,稳定编码,const std::vector<std::vector<std::string>>&);
+
 struct 方向询问读口 final {
+    const 新_语言类& 语言;
     const 新_词类& 词;
     const 概念_名称关系类& 名称;
     const 概念_存在类& 存在概念;

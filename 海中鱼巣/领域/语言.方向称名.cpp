@@ -11,9 +11,80 @@
 #include <stdexcept>
 
 namespace 海中鱼巣 {
+// count=1 为省略了被说明词的陈述，其余是同一特征的多个可选概念。
+新语言结构概念定义 概念所指结构(稳定编码 F,std::size_t count) {
+    using K=新语言知识角色种类;
+    using R=新语言知识参数角色;
+    using C=新语言知识角色类别;
+    const bool 问=count>1;
+    新语言结构概念定义 d{"SC-语境所指-"+std::to_string(count),新语言结构信息种类::特征值,
+        问 ? 新语言结构目的细目::选择问 : 新语言结构目的细目::陈述,{},
+        {{"W",K::领域对象引用,R::主体,{C::正式信息节点},!问}},新语言结构来源种类::种子};
+    auto& g=d.组合.emplace();
+    g.固定特征类型=F;
+    if (问) {
+        g.算子=新内容算子种类::态度;
+        g.根角色={"H","L"};
+        d.含义角色组.push_back({"H",K::领域对象引用,R::询求者,{C::存在},true});
+        d.含义角色组.push_back({"L",K::领域对象引用,R::受询者,{C::存在},true});
+    }
+    g.子项组.push_back({"特征值",{"W"}});
+    for(size_t i=0;i<count;++i) {
+        const auto key="C"+std::to_string(i);
+        d.含义角色组.push_back({key,K::概念引用,R::归类概念,{C::存在概念}});
+        g.子项组.front().局部组.push_back(key);
+        g.角色映射名.emplace(key,"所指");
+    }
+    if (!count || !d.展开组合()) throw std::logic_error("concept reference composition incomplete");
+    return d;
+}
+
+// 仅在本次候选的有源词条序列内解析整个名词短语。每个分段均须重新取得同语种正式身份。
+std::optional<稳定编码> 解读所指成分(std::string_view text,const 新语境义项读据& ds,稳定编码 lang,
+    const 新_词类& words,std::vector<基础联合节点快照>& guard,bool& changed,bool& ambiguous) {
+    using T=新词条保护状态;
+    std::optional<稳定编码> result;
+    const auto match=[&](const std::vector<稳定编码>& parts) {
+        auto rest=text;
+        if (parts.empty()) return false;
+        for(auto id:parts) {
+            auto t=words.读取词条保护(id);
+            if(t.状态==T::资源失败) throw std::bad_alloc{};
+            if(t.状态==T::前提已变化 || t.状态==T::未找到) {changed=true;return false;}
+            if(t.状态!=T::已读取 || !t.信息 || t.信息->节点!=id || t.完整保护.empty())
+                throw std::logic_error("reference component lost");
+            const auto& w=*t.信息;
+            if(w.语言节点!=lang || w.规范化合同节点!=严格UTF8字节精确规范化合同节点
+                 || w.规范化词面.empty() || !rest.starts_with(w.规范化词面)) return false;
+            const auto back=words.按规范化词面查询保护(lang,w.规范化合同节点,std::string(rest.substr(0,w.规范化词面.size())));
+            if(back.状态==T::资源失败) throw std::bad_alloc{};
+            if(back.状态!=T::已读取 || !back.信息 || back.信息->节点!=id) {changed=true;return false;}
+            guard.insert(guard.end(),back.完整保护.begin(),back.完整保护.end());
+            rest.remove_prefix(w.规范化词面.size());
+        }
+        return rest.empty();
+    };
+    for(const auto& z:ds.候选) {
+        if (!z.有区别依据()) return {};
+        const bool named=std::ranges::any_of(z.独立称名,[&](auto w){return match({w});});
+        if(!named && !(z.上位 && z.中心词条 && match({*z.中心词条}))
+            && !(z.依据 && z.描述角色!=新释义称名角色::无 && match(z.描述词))) continue;
+        if (result && *result!=z.概念) {ambiguous=true;return {};}
+        result=z.概念;
+    }
+    return changed || ambiguous ? std::nullopt : result;
+}
+
 // 组织与文面引用同一组合定义。仅将声明中的局部角色投影到正式取材步骤。
 新表达组织知识定义 名称取材(const 新语言结构概念定义& sc) {
     const bool 选择=sc.细目==新语言结构目的细目::选择问;
+    if(选择 && sc.组合 && sc.组合->固定特征类型.值 && sc.句型展开
+        && sc==概念所指结构(sc.组合->固定特征类型,sc.句型展开->内容项组.size()-1)) {
+        新表达组织知识定义 d;
+        d.适用类型={新表达用途::疑问,10};
+        d.句型展开=*sc.句型展开;
+        return d;
+    }
     if (!sc.组合 || (选择 ? sc!=方向选择结构(sc.组合->常量类型) : sc!=首次名称结构(sc.组合->固定特征类型,true)))
         throw std::logic_error("invalid naming composition");
     using R=新组织绑定角色;

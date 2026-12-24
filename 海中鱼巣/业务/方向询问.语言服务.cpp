@@ -59,6 +59,26 @@ void 登记方向模式(新_语言类& 语言,新_词类& 词,稳定编码 语�
 
 }
 
+void 登记概念选择模式(新_语言类& 语言,新_词类& 词,稳定编码 语种,稳定编码 类型,
+    const std::vector<std::vector<std::string>>& 行组) {
+    using Z=新语言表达组成种类;
+    for(const auto& 行:行组) {
+        新语言表达模式定义 m;
+        m.模式标识=行.at(0);
+        size_t count=0;
+        for(size_t i=1;i<行.size();++i) {
+            const auto& t=行[i];
+            if(!t.starts_with('$')) { m.组成项组.push_back({Z::固定词面,t,{}}); continue; }
+            auto key=t.substr(1);
+            if(key!="W") ++count;
+            m.槽位表.push_back({key});
+            m.映射组.push_back({key,key});
+            m.组成项组.push_back({Z::模式槽位,{},key});
+        }
+        登记方向模式(语言,词,语种,概念所指结构(类型,count),m,m.模式标识);
+    }
+}
+
 void 登记方向询问模式(新_语言类& 语言,新_词类& 词,稳定编码 语种,稳定编码 方向类型) {
     using Z=新语言表达组成种类;
     const auto FT=词.读取已装配名称挂接类型();
@@ -145,14 +165,33 @@ struct 询问现场 {
         return 首选;
     }
 
+    std::optional<新语境义项读据> 语境;
+
     文本 取文面(const 新语言结构含义角色& r,const 正式成文角色材料& 材料) {
         const auto* p=std::get_if<新表达指称>(&材料);
         const auto* v=p ? std::get_if<新绑定指称>(p) : nullptr;
         if (!v) return {};
         if (v->类别==I::存在) return 指代(v->节点);
-        if (r.局部编号=="W" && v->类别==I::正式信息) {
+        if (语境 && r.参数角色==R::归类概念 && v->类别==I::概念) {
+            const auto it=std::ranges::find(语境->候选,v->节点,&新语境义项::概念);
+            if(it==语境->候选.end()) return {};
+            std::string phrase;
+            for(auto id:it->提示词组()) {
+                auto t=取词(id);
+                if (!t) return {};
+                phrase+=*t;
+            }
+            if (phrase.empty()) return {};
+            return phrase;
+        }
+        if (r.局部编号=="W" && v->类别==I::正式信息) return 取词(v->节点);
+        if (r.局部编号!="K" || v->类别!=I::特征类型) return {};
+        return 取比较名称(v->节点);
+    }
+
+    文本 取词(稳定编码 id) {
             using T=新词条保护状态;
-            const auto w=读.词.读取词条保护(v->节点);
+            const auto w=读.词.读取词条保护(id);
             if (w.状态==T::资源失败) throw std::bad_alloc{};
             if (w.状态==T::前提已变化) { 漂移=true; return {}; }
             if (w.状态==T::未找到) return {};
@@ -160,10 +199,10 @@ struct 询问现场 {
             if (w.信息->语言节点!=语种 || w.信息->规范化合同节点!=严格UTF8字节精确规范化合同节点
                 || !纳入(w.完整保护)) return {};
             return w.信息->规范化词面;
-        }
-        if (r.局部编号!="K" || v->类别!=I::特征类型) return {};
+    }
+    文本 取比较名称(稳定编码 id) {
         using namespace 语言场景转换内部;
-        const auto 名=读取概念当前名称完整(v->节点,语种,读.词,读.名称,读.存在概念,读.特征概念);
+        const auto 名=读取概念当前名称完整(id,语种,读.词,读.名称,读.存在概念,读.特征概念);
         if (名.状态==读取状态::读取漂移) { 漂移=true; return {}; }
         if (名.状态==读取状态::额度不足) throw std::bad_alloc{};
         if (名.状态==读取状态::内部不一致 || 名.状态==读取状态::工程未完成)
@@ -216,7 +255,25 @@ struct 询问现场 {
     }
 
     // 解释只接正文和实际会话。先从明示槽恢复省略角色，再由正式全文解释器重建三项。
-    正式含义文本解释结果 独读(std::string_view 正文) {
+    正式含义文本解释结果 独读(std::string_view 正文,const 正式含义模式视图& 提问模式) {
+        if (语境) {
+            const auto 取=[&](const 新语言结构含义角色& r,std::optional<std::string_view> 文面,
+                std::span<const 新含义原文范围>)->std::optional<正式强类型角色取材>{
+                if (!文面) {
+                    if (r.参数角色==R::询求者) return 正式强类型角色取材{C::存在,说话者};
+                    if (r.参数角色==R::受询者) return 正式强类型角色取材{C::存在,受话者};
+                } else if (r.参数角色==R::主体) {
+                    const auto w=读称名(true,*文面);
+                    if (w && w->指称.节点==语境->词条) return 正式强类型角色取材{C::正式信息节点,w->指称};
+                } else if(r.参数角色==R::归类概念) {
+                    保护组 据;
+                    const auto id=解读所指成分(*文面,*语境,语种,读.词,据,漂移,多义);
+                    if (id && 纳入(据)) return 正式强类型角色取材{C::存在概念,新绑定指称{I::概念,*id}};
+                }
+                return {};
+            };
+            return 解释正式关系实例树文本(正文,std::span{&提问模式,1},取,{},nullptr);
+        }
         const auto 名称类型=读.词.读取已装配名称挂接类型();
         if (!名称类型) return {M::含义未支持};
         const auto 填项=首次名称结构(*名称类型,true);
@@ -286,13 +343,28 @@ struct 询问现场 {
 }
 
 新字段询问文字结果 方向询问成文(const 正式表达需求& e,新表达结构组织结果 组织,const 方向询问读口& 读) {
-    if (组织.状态!=新表达结构组织状态::已组织 || (!核首次名称原问(组织.关系实例树,e) && 取方向原问选项(组织.关系实例树,e).size()!=3)
+    if (组织.状态!=新表达结构组织状态::已组织 || (!核首次名称原问(组织.关系实例树,e) && 取名称选择项(组织.关系实例树,e).empty())
             ) return {S::范围未支持};
     const auto& x=std::get<正式表达名称方向>(e.表达对象);
     const auto 参与=[&](稳定编码 id){return id==e.说话者.节点 || id==e.受话者.节点;};
-    if (!x.首次名称() && (x.左方==x.参照 || !参与(x.左方) || !参与(x.参照))) return {S::缺指称};
+    if (!x.用词序() && (x.左方==x.参照 || !参与(x.左方) || !参与(x.参照))) return {S::缺指称};
     询问现场 现场{读,e.成文参数.语言节点,e.说话者,e.受话者,组织.完整保护};
-    const auto 结构=x.首次名称() ? 首次名称结构(x.方向类型,true) : 方向选择结构(x.方向类型);
+    if(x.限本次) {
+        const auto r=读.语言.读取正式消息角色(x.原消息,新外设消息方向::接收);
+        if (r.状态==新接收指代调用状态::资源失败) throw std::bad_alloc{};
+        if (!r.信息 || r.状态!=新接收指代调用状态::已完成) return {S::前提已变化};
+        const auto& 原=r.信息->消息.UTF8正文;
+        const auto 长=static_cast<std::uint64_t>(std::ranges::count_if(原,[](unsigned char c){return (c&0xc0)!=0x80;}));
+        const auto u=读.语言.读取名称学习词序({x.原消息,0,长,{}},*r.信息,x.采用含义,现场.语种);
+        if (u.状态==新语言含义采用状态::资源失败) throw std::bad_alloc{};
+        if (!u.词序 || !现场.纳入(u.完整保护)) return {S::前提已变化};
+        auto ds=读.语言.读取单次词义候选(u.词序->前置来源,x.采用含义,读.词,读.名称,读.存在概念);
+        if(ds.状态==新语言分界工程状态::资源失败) throw std::bad_alloc{};
+        if(!ds.信息 || ds.信息->词条!=x.词条 || !现场.纳入(ds.信息->保护)) return {S::前提已变化};
+        现场.语境=std::move(*ds.信息);
+    }
+    const auto 结构=x.限本次 ? 概念所指结构(x.方向类型,现场.语境->候选.size()) :
+        x.首次名称() ? 首次名称结构(x.方向类型,true) : 方向选择结构(x.方向类型);
     const auto 模式组=读.读选择模式(结构,现场.保护,现场.漂移);
     if (现场.漂移) return {S::前提已变化};
     if (模式组.empty()) return {S::缺知识};
@@ -301,7 +373,7 @@ struct 询问现场 {
     const 正式含义模式视图 视图{m,*结构.句型展开,结构.含义角色组,false,true};
     auto 文=按正式含义模板成文并回读(组织.关系实例树,std::span{&视图,1},
         [&](const auto& r,const auto& v){return 现场.取文面(r,v);},
-        [&](std::string_view 正文){return 现场.独读(正文);});
+        [&](std::string_view 正文){return 现场.独读(正文,视图);});
     (void)调试日志<调试切片::PARAM_BINDING>(L"表达任务",L"称名提问双向核对",[&]{
         return L"pattern="+std::to_wstring(m.节点.值)+L" status="+std::to_wstring(int(文.状态))
             +L" read="+std::to_wstring(bool(文.独立回读));
@@ -312,8 +384,8 @@ struct 询问现场 {
     if (文.状态!=M::已完成 || !文.独立回读) return {S::缺名称};
     if (文.独立回读->模式!=m.节点) return {S::前提已变化};
     auto& 网=文.独立回读->关系实例树;
-    auto 绑定=取方向原问选项(网,e);
-    if (x.首次名称() ? !核首次名称原问(网,e) : 绑定.size()!=3) throw std::logic_error("direction choice readback mismatch");
+    auto 绑定=取名称选择项(网,e);
+    if (x.首次名称() ? !核首次名称原问(网,e) : 绑定.size()!=(现场.语境 ? 现场.语境->候选.size() : 3u)) throw std::logic_error("direction choice readback mismatch");
     return {S::已生成且唯一回读,std::move(文.正文),{m.节点,m.结构概念节点},
         std::move(网),组织.所用组织知识节点,std::move(组织.完整保护),std::move(绑定)};
 }

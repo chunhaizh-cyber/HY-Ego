@@ -248,8 +248,19 @@ std::optional<新方向称名端> 原称名(const 正式表达需求& e,const �
     纳入(u.完整保护);
     纳入(n.完整保护);
 
-    // 原词出现的所求是概念。缺少能解析概念选项的答语知识时，不能按方向值或释义文本采用。
-    if (x.限本次) return S::入口拒绝;
+    std::optional<新语境义项读据> ds;
+    if (x.限本次) {
+        auto 当前=读取单次词义候选(u.词序->前置来源,x.采用含义,*读.词,*读.名称,*读.存在概念);
+        if(当前.状态==新语言分界工程状态::资源失败) return S::资源失败;
+        if(!当前.信息 || 当前.信息->词条!=x.词条 || 当前.信息->候选.size()!=选项.size()) return S::预期不符;
+        for(const auto& c:当前.信息->候选) {
+            if(!c.有区别依据() || std::ranges::count_if(选项,[&](const auto& t){
+                return t.绑定.成员==新类型化表达值{x.方向类型,{},c.概念};
+            })!=1) return S::预期不符;
+        }
+        纳入(当前.信息->保护);
+        ds=std::move(*当前.信息);
+    }
     using K=新语言知识状态;
     using P=表达模式匹配状态;
     using T=方向称名取材状态;
@@ -273,7 +284,7 @@ std::optional<新方向称名端> 原称名(const 正式表达需求& e,const �
         if (k.状态!=K::已完成) return 知识状态(k.状态);
         if (!k.信息 || k.完整保护.empty()) return S::内部不一致;
         const auto& d=k.信息->定义;
-        if (首次 ? d!=首次名称结构(x.方向类型,false) : std::ranges::find(结构组,d)==结构组.end()) continue;
+        if (ds ? d!=概念所指结构(x.方向类型,1) : 首次 ? d!=首次名称结构(x.方向类型,false) : std::ranges::find(结构组,d)==结构组.end()) continue;
         const auto 模式=获取表达模式(m0.节点,*读.词);
         if (模式.状态!=K::已完成) return 知识状态(模式.状态);
         if (!模式.信息 || 模式.完整保护.empty()) return S::内部不一致;
@@ -289,6 +300,34 @@ std::optional<新方向称名端> 原称名(const 正式表达需求& e,const �
         if (匹配.候选组.size()>1) { 匹配结果.歧义=true; return S::入口拒绝; }
         for (const auto& 解:匹配.候选组) {
             const auto 槽=绑定正式模式局部角色(m1.定义,解.材料);
+            if (ds) {
+                if (!槽 || !槽->contains("C0")) return S::内部不一致;
+                bool 漂移=false;
+                const auto c=解读所指成分(槽->at("C0"),*ds,语种,*读.词,保护,漂移,匹配结果.歧义);
+                if (漂移) return S::预期不符;
+                if (匹配结果.歧义) return S::入口拒绝;
+                if (!c) continue;
+                if (选中) {匹配结果.歧义=true;return S::入口拒绝;}
+                const auto i=std::ranges::find_if(选项,[&](const auto& t){
+                    return t.绑定.成员==新类型化表达值{x.方向类型,{},*c};});
+                if(i==选项.end()) return S::预期不符;
+                const auto 范围=读.存在概念->读取词条身份范围概念保护();
+                if (范围.状态==正式结构操作状态::依赖未就绪) return S::预期不符;
+                if (范围.状态!=正式结构操作状态::已读取 || !范围.信息) return S::预期不符;
+                纳入(范围.完整保护组);
+                网=*d.句型展开;
+                auto& 项=网.内容项组.front();
+                auto& 叶=std::get<新静态含义单元>(项.内容);
+                叶.主体=新绑定指称{新指称类别::正式信息,x.词条,范围.信息->节点};
+                const 新绑定指称 所指{新指称类别::概念,*c};
+                std::get<新特征值谓项>(叶.谓项).值=新表达指称{所指};
+                项.角色映射.front().指称=所指;
+                项.所用知识组={m1.节点};
+                项.原文范围组={{0,static_cast<std::int64_t>(标量长度(答.UTF8正文))}};
+                if(!方向答网核同(e,*问,i->绑定,网)) return S::入口拒绝;
+                选中=i->节点;
+                continue;
+            }
             if (!槽 || !槽->contains("W")) return S::内部不一致;
             const auto w=读取方向称名指称(true,语种,std::string(槽->at("W")),*读.词,
                 *读.存在概念,*读.名称,*读.特征,*读.世界);

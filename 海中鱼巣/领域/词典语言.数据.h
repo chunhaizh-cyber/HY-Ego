@@ -150,7 +150,16 @@ struct 新词典概念依据 final {
     const std::string& 有效词性() const { return 原词性=="unknown" ? 释义词性 : 原词性; }
     friend bool operator==(const 新词典概念依据&,const 新词典概念依据&)=default;
 };
+enum class 新释义称名角色 { 无, 定义中心, 简称所指, 全称所指, 完整专名 };
+// 由受保护的词典行导出的只读成分。不得作为全局同义关系或分类边提交。
+struct 新释义称名 final {
+    新释义称名角色 角色{};
+    std::vector<新词典语言词段> 成分;
+};
+新释义称名 读取释义称名(const std::vector<新词典语言词段>&,std::string_view,
+    const std::optional<新词典语言词段>&);
 struct 新词典概念依据读回 final {
+    新释义称名 称名;
     新词典概念依据 信息;
     std::vector<基础联合节点快照> 保护;
 };
