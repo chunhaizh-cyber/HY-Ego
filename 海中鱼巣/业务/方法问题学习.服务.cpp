@@ -348,14 +348,14 @@ std::optional<语言方案候选> 读取待学习说明依据(新_世界树类& 
     const auto& in=*read.信息;
     const auto& net=in.网;
     if(in.节点!=U||in.来源!=key||in.受话者!=self||!有效(self)||!有效(in.说话者)
-        ||in.说话者==self||!有效(in.原文材料)||!net.所属语言场景||net.顶层项组.size()!=1
-        ||net.顶层项组.front().表达用途!=新表达用途::陈述) return {};
-    auto item=[&](std::int64_t id)->const 新含义内容项&{
-        const auto it=std::ranges::find(net.内容项组,id,&新含义内容项::编号);
+        ||in.说话者==self||!有效(in.原文材料)||!net.所属语言场景||net.根.has_value()==false
+        ||net.根.value().表达用途!=新表达用途::陈述) return {};
+    auto item=[&](std::int64_t id)->const 新关系出现&{
+        const auto it=std::ranges::find(net.内容项组,id,&新关系出现::编号);
         if(it==net.内容项组.end())throw std::logic_error("invalid method clause reference");
         return *it;
     };
-    const auto& root=item(net.顶层项组.front().内容引用);
+    const auto& root=item(net.根.value().内容引用);
     if(root.所用知识组.size()!=1) return {};
     const auto check=[](新语言知识状态 s){
         using K=新语言知识状态;
@@ -392,7 +392,7 @@ std::optional<语言方案候选> 读取待学习说明依据(新_世界树类& 
     }
     auto& plan=out.描述;
     plan.原消息=key.接收消息节点;plan.含义=U;plan.说明者=in.说话者;
-    auto action=[](const 新含义内容项& i)->std::optional<方法描述动作>{
+    auto action=[](const 新关系出现& i)->std::optional<方法描述动作>{
         const auto* event=std::get_if<新事件含义单元>(&i.内容);
         if(!event||!event->动作发生||event->状态变化||event->关联主张)return {};
         const auto& a=*event->动作发生;

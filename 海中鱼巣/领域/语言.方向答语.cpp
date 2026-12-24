@@ -31,8 +31,8 @@ namespace 海中鱼巣 {
 }
 
 namespace {
-const 新含义内容项& 找项(const 新语言含义网& 网,std::int64_t 号) {
-    const auto i=std::ranges::find(网.内容项组,号,&新含义内容项::编号);
+const 新关系出现& 找项(const 新关系实例树& 网,std::int64_t 号) {
+    const auto i=std::ranges::find(网.内容项组,号,&新关系出现::编号);
     if (i==网.内容项组.end()) throw std::logic_error("direction statement reference missing");
     return *i;
 }
@@ -44,14 +44,14 @@ std::uint64_t 标量长度(const std::string& 文) {
 }
 
 // 原问限定“前者、后者”及被问义项。答语本身必须明说哪一个词，且陈述所选关系和准确值。
-bool 方向答网核同(const 正式表达需求& e,const 新语言含义网& 原问,
-    const 新提问单选绑定& 选,const 新语言含义网& 答) {
+bool 方向答网核同(const 正式表达需求& e,const 新关系实例树& 原问,
+    const 新提问单选绑定& 选,const 新关系实例树& 答) {
     const auto 组=取方向原问选项(原问,e);
     if (组.size()!=3 || std::ranges::find(组,选)==组.end() || 答.内容项组.size()!=1
-        || 答.顶层项组.size()!=1 || 答.顶层项组.front().表达用途!=新表达用途::陈述) return false;
-    const auto& 根=找项(原问,原问.顶层项组.front().内容引用);
+        || 答.根.has_value()==false || 答.根.value().表达用途!=新表达用途::陈述) return false;
+    const auto& 根=找项(原问,原问.根.value().内容引用);
     const auto& 项=答.内容项组.front();
-    return 答.顶层项组.front().内容引用==项.编号 && 项.角色映射.size()==1
+    return 答.根.value().内容引用==项.编号 && 项.角色映射.size()==1
         && 项.角色映射.front()==根.角色映射.front()
         && 项.内容==找项(原问,选.内容编号).内容
         && 项.原文范围组.size()==1 && 项.原文范围组.front().起始==0
@@ -306,7 +306,7 @@ std::optional<新方向称名端> 原称名(const 正式表达需求& e,const �
                 if (!C) continue;
                 if (!网.内容项组.empty()) { 匹配结果.歧义=true;return S::入口拒绝; }
                 纳入(w.保护);纳入(other.保护);纳入(names.完整保护);
-                网=*d.含义网模板;
+                网=*d.句型展开;
                 auto& 项=网.内容项组.front();
                 auto& 叶=std::get<新静态含义单元>(项.内容);
                 叶.主体=w.指称;
@@ -319,7 +319,7 @@ std::optional<新方向称名端> 原称名(const 正式表达需求& e,const �
             纳入(w.保护);
 
             // 从命中的陈述模板读值。只用原问补齐省略的关系和类型，不用例证数值推词义。
-            网=*d.含义网模板;
+            网=*d.句型展开;
             auto& 项=网.内容项组.front();
             auto& 叶=std::get<新静态含义单元>(项.内容);
             auto& p=std::get<新特征值谓项>(叶.谓项);

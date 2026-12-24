@@ -28,11 +28,11 @@ namespace 海中鱼巣 {
         d.取材步骤组.push_back({static_cast<std::int64_t>(d.取材步骤组.size()+1),新组织取材算子::绑定角色,r});
         if (!选择 && r==R::字段特征类型) break;
     }
-    d.含义网模板=*sc.含义网模板;
+    d.句型展开=*sc.句型展开;
     const auto 换=[&](新表达指称& v) {
         if (const auto* p=std::get_if<新模板局部指称>(&v)) v=新规则角色变量{绑定.at(p->局部角色)};
     };
-    for (auto& 项:d.含义网模板.内容项组) {
+    for (auto& 项:d.句型展开.内容项组) {
         for (auto& r:项.角色映射) 换(r.指称);
         if (auto* op=std::get_if<新内容算子>(&项.内容)) {
             for (auto& r:op->角色组) 换(r.指称);
@@ -77,10 +77,10 @@ namespace 海中鱼巣 {
     return d;
 }
 
-bool 核首次名称原问(const 新语言含义网& 网,const 正式表达需求& e) {
+bool 核首次名称原问(const 新关系实例树& 网,const 正式表达需求& e) {
     const auto* n=std::get_if<正式表达名称方向>(&e.表达对象);
     if (!n || !n->首次名称() || 网.内容项组.size()!=2) return false;
-    auto 原=首次名称组织定义(n->方向类型).含义网模板;
+    auto 原=首次名称组织定义(n->方向类型).句型展开;
     std::get<新内容算子>(原.内容项组.front().内容).角色组={{"询问者",e.说话者},{"受询者",e.受话者}};
     const auto* 叶=std::get_if<新静态含义单元>(&网.内容项组.back().内容);
     const auto* W=叶 ? std::get_if<新绑定指称>(&叶->主体):nullptr;
@@ -92,13 +92,13 @@ bool 核首次名称原问(const 新语言含义网& 网,const 正式表达需�
         原.内容项组[i].所用知识组=网.内容项组[i].所用知识组;
         原.内容项组[i].原文范围组=网.内容项组[i].原文范围组;
     }
-    return 原.顶层项组==网.顶层项组 && 原.内容项组==网.内容项组;
+    return 原.根==网.根 && 原.内容项组==网.内容项组;
 }
 
-std::optional<稳定编码> 读取同义答复概念(const 新语言含义网& 网,const 正式表达需求& e) {
+std::optional<稳定编码> 读取同义答复概念(const 新关系实例树& 网,const 正式表达需求& e) {
     const auto* n=std::get_if<正式表达名称方向>(&e.表达对象);
-    if (!n || !n->首次名称() || 网.内容项组.size()!=1 || 网.顶层项组.size()!=1
-        || 网.顶层项组.front().表达用途!=新表达用途::陈述) return {};
+    if (!n || !n->首次名称() || 网.内容项组.size()!=1 || 网.根.has_value()==false
+        || 网.根.value().表达用途!=新表达用途::陈述) return {};
     const auto& i=网.内容项组.front();
     const auto* a=std::get_if<新静态含义单元>(&i.内容);
     if (!a || a->时间 || a->范围 || i.所用知识组.size()!=1 || i.原文范围组.size()!=1) return {};
@@ -142,16 +142,16 @@ std::optional<稳定编码> 读取同义答复概念(const 新语言含义网& �
     return 名称取材(方向选择结构(方向类型));
 }
 
-std::vector<新提问单选绑定> 取方向原问选项(const 新语言含义网& 网, const 正式表达需求& e) {
+std::vector<新提问单选绑定> 取方向原问选项(const 新关系实例树& 网, const 正式表达需求& e) {
     using C = 新指称类别;
-    if (!新_语言类::核名称方向表达定义(e) || 网.顶层项组.size()!=1
-        || 网.顶层项组.front().表达用途!=新表达用途::疑问 || 网.内容项组.size()!=4) return {};
+    if (!新_语言类::核名称方向表达定义(e) || 网.根.has_value()==false
+        || 网.根.value().表达用途!=新表达用途::疑问 || 网.内容项组.size()!=4) return {};
     const auto& x = std::get<正式表达名称方向>(e.表达对象);
-    const auto 找 = [&](std::int64_t 号) -> const 新含义内容项* {
-        const auto i = std::ranges::find(网.内容项组,号,&新含义内容项::编号);
+    const auto 找 = [&](std::int64_t 号) -> const 新关系出现* {
+        const auto i = std::ranges::find(网.内容项组,号,&新关系出现::编号);
         return i==网.内容项组.end() || 号<0 ? nullptr : &*i;
     };
-    const auto* 根 = 找(网.顶层项组.front().内容引用);
+    const auto* 根 = 找(网.根.value().内容引用);
     if (!根 || 根->角色映射.size()!=5) return {};
     const auto* w = std::get_if<新绑定指称>(&根->角色映射.front().指称);
     if (!w || !有效(w->范围概念) || 根->角色映射!=std::vector<新含义具名角色>{
@@ -190,7 +190,7 @@ std::vector<新提问单选绑定> 取方向原问选项(const 新语言含义�
 
 namespace {
 // 只在明确的说明结构中按有序引用找两端；物理存储顺序不决定比较方向。
-const 新类型化表达值* 方向角色(const 新含义内容项& 项) {
+const 新类型化表达值* 方向角色(const 新关系出现& 项) {
     if (项.角色映射.size()!=3 || 项.角色映射.back().名称!="名称对应方向") return nullptr;
     const auto* 值=std::get_if<新类型化表达值>(&项.角色映射.back().指称);
     if (!值 || !有效(值->类型) || 有效(值->单位)) return nullptr;
@@ -199,16 +199,16 @@ const 新类型化表达值* 方向角色(const 新含义内容项& 项) {
 }
 
 struct 称名结构 {
-    const 新含义内容项 *根, *命名;
-    std::array<const 新含义内容项*,2> 叶{};
+    const 新关系出现 *根, *命名;
+    std::array<const 新关系出现*,2> 叶{};
 };
-std::optional<称名结构> 定位称名(const 新语言含义网& 网) {
-    if (网.顶层项组.size()!=1 || 网.顶层项组.front().表达用途!=新表达用途::陈述) return {};
-    const auto 找=[&](std::int64_t id) -> const 新含义内容项* {
-        const auto i=std::ranges::find(网.内容项组,id,&新含义内容项::编号);
+std::optional<称名结构> 定位称名(const 新关系实例树& 网) {
+    if (网.根.has_value()==false || 网.根.value().表达用途!=新表达用途::陈述) return {};
+    const auto 找=[&](std::int64_t id) -> const 新关系出现* {
+        const auto i=std::ranges::find(网.内容项组,id,&新关系出现::编号);
         return i==网.内容项组.end() ? nullptr : &*i;
     };
-    const auto* 根=找(网.顶层项组.front().内容引用);
+    const auto* 根=找(网.根.value().内容引用);
     if (!根) return {};
     if (网.内容项组.size()==1) return 称名结构{根,根};
     if (网.内容项组.size()!=5 || !根->角色映射.empty() || !根->原文范围组.empty()) return {};
@@ -232,7 +232,7 @@ std::optional<std::array<std::string, 2>> 取方向称名模板角色(
     using K = 新语言知识角色种类;
     using R = 新语言知识参数角色;
     using C = 新语言知识角色类别;
-    if (!有效(挂接类型) || d.细目!=新语言结构目的细目::陈述 || d.操作 || !d.含义网模板 || !d.组合) return {};
+    if (!有效(挂接类型) || d.细目!=新语言结构目的细目::陈述 || d.操作 || !d.句型展开 || !d.组合) return {};
     const auto& g=*d.组合;
     if (g.固定特征类型!=挂接类型 || !g.作用域.empty() || g.子项组.empty()
         || g.子项组.front().基元!="特征值" || g.子项组.front().局部组.size()!=2) return {};
@@ -288,7 +288,7 @@ std::optional<新方向称名端> 解码方向称名(const 新接收统一含义
     auto 前末=(std::max)(a.起始+a.长度,b.起始+b.长度);
     for (std::size_t i=0;i<2;++i) {
         const auto& 叶=*结构->叶[i];
-        const auto* 关系=std::get_if<新关系含义单元>(&叶.内容);
+        const auto* 关系=std::get_if<新定义关系实例>(&叶.内容);
         if (!关系 || !有效(关系->定义) || 叶.原文范围组.size()!=4
             || 叶.所用知识组.size()!=1 || !有效(叶.所用知识组.front())) return {};
         const auto 段=叶.原文范围组.back();

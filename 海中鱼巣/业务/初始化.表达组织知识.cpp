@@ -68,17 +68,17 @@ std::vector<新表达组织知识定义> 解码组织知识(const std::string& �
             新招呼含义单元 g;
             if(k=="发起")g.种类=新招呼种类::发起;else if(k=="维持")g.种类=新招呼种类::维持;
             else {要求(k=="结束");g.种类=新招呼种类::结束;}
-            d.含义网模板.内容项组.push_back({编号(t[1]),g,{},{},{}});
+            d.句型展开.内容项组.push_back({编号(t[1]),g,{},{},{}});
         } else if(t[0]=="模板"){
             要求(t.size()>=5);
             if(t[1]=="顶层"){
-                要求(t.size()==5&&t[3]=="内容"&&d.含义网模板.顶层项组.empty());
-                d.含义网模板.顶层项组.push_back({std::nullopt,用途(t[2]),编号(t[4])});
+                要求(t.size()==5&&t[3]=="内容"&&d.句型展开.根.has_value()==false);
+                d.句型展开.根=新关系根定位{std::nullopt,用途(t[2]),编号(t[4])};
             } else if(t[2]=="当前无法履行服务"){
                 要求(t.size()==5 && t[3]=="主体=取材1" && t[4]=="目标内容=取材2"
                     && d.适用类型.对象种类==7 && 步骤.at(1)==新组织绑定角色::说话者
                     && 步骤.at(2)==新组织绑定角色::需求D);
-                d.含义网模板.内容项组.push_back({编号(t[1]),新当前无法履行服务{},{},{},
+                d.句型展开.内容项组.push_back({编号(t[1]),新当前无法履行服务{},{},{},
                     {{"主体",新规则角色变量{步骤.at(1)}},{"目标内容",新规则角色变量{步骤.at(2)}}}});
             } else if(t[2]=="态度"&&t.size()==7&&t[3]=="需要"){
                 // 目标栏问题被询内容：持有者需要目标存在（目标存在为待求），R120。
@@ -89,7 +89,7 @@ std::vector<新表达组织知识定义> 解码组织知识(const std::string& �
                 新内容算子 n;n.种类=新内容算子种类::态度;n.态度种类=新态度种类::需要;
                 n.角色组.push_back({"持有者",新规则角色变量{步骤.at(持有)}});
                 n.角色组.push_back({"目标存在",新表达指称{新疑问代词实例{0,{},0,类型}}});
-                d.含义网模板.内容项组.push_back({编号(t[1]),n,{},{},{}});
+                d.句型展开.内容项组.push_back({编号(t[1]),n,{},{},{}});
             } else if(t[2]=="态度"){
                 要求(t.size()==9&&t[3]=="询问"&&t[6]=="确认范围=填项内容"&&t[7]=="内容");
                 新内容算子 q;q.种类=新内容算子种类::态度;q.态度种类=新态度种类::询问;
@@ -98,7 +98,7 @@ std::vector<新表达组织知识定义> 解码组织知识(const std::string& �
                     const auto name=t[i].substr(0,pos);要求(name=="询问者"||name=="受询者");
                     q.角色组.push_back({name,新规则角色变量{角色(t[i].substr(pos+1))}});
                 }
-                d.含义网模板.内容项组.push_back({编号(t[1]),q,{},{},{}});
+                d.句型展开.内容项组.push_back({编号(t[1]),q,{},{},{}});
             } else {
                 要求(t.size()==8&&t[2]=="静态"&&t[4]=="谓项=特征值"&&t[6]=="值=疑问代词实例");
                 const auto 取材引用=[&](const std::string& text,const std::string& prefix){
@@ -107,13 +107,13 @@ std::vector<新表达组织知识定义> 解码组织知识(const std::string& �
                 新静态含义单元 unit;unit.主体=新规则角色变量{步骤.at(取材引用(t[3],"主体=取材"))};
                 unit.谓项=新特征值谓项{新规则角色变量{步骤.at(取材引用(t[5],"FT=取材"))},
                     新表达指称{新疑问代词实例{0,{},0,取材引用(t[7],"类型=取材")}}};
-                d.含义网模板.内容项组.push_back({编号(t[1]),unit,{},{},{}});
+                d.句型展开.内容项组.push_back({编号(t[1]),unit,{},{},{}});
             }
         } else if(t[0]=="缺材"){
             要求(t==std::vector<std::string>{"缺材","必需不足"}&&!有缺材);有缺材=true;
         } else {
             要求(t==std::vector<std::string>{"结束"}&&有适用&&有缺材);
-            for(auto& i:d.含义网模板.内容项组){
+            for(auto& i:d.句型展开.内容项组){
                 新疑问代词实例* 待求=nullptr;
                 if(auto* unit=std::get_if<新静态含义单元>(&i.内容))
                     待求=&std::get<新疑问代词实例>(std::get<新表达指称>(std::get<新特征值谓项>(unit->谓项).值));
@@ -121,12 +121,12 @@ std::vector<新表达组织知识定义> 解码组织知识(const std::string& �
                     for(auto& r:op->角色组)if(auto* x=std::get_if<新疑问代词实例>(&r.指称))待求=x;
                 if(!待求)continue;
                 auto& q=*待求;std::size_t count=0;
-                for(const auto& parent:d.含义网模板.内容项组){const auto* op=std::get_if<新内容算子>(&parent.内容);
+                for(const auto& parent:d.句型展开.内容项组){const auto* op=std::get_if<新内容算子>(&parent.内容);
                     if(op&&std::find(op->内容引用组.begin(),op->内容引用组.end(),i.编号)!=op->内容引用组.end()){q.询问内容=parent.编号;++count;}}
                 要求(count==1);
             }
-            std::sort(d.含义网模板.内容项组.begin(),d.含义网模板.内容项组.end(),[](const auto& x,const auto& y){return x.编号<y.编号;});
-            核验含义网结构(d.含义网模板,true);out.push_back(d);当前.reset();
+            std::sort(d.句型展开.内容项组.begin(),d.句型展开.内容项组.end(),[](const auto& x,const auto& y){return x.编号<y.编号;});
+            核验关系实例树结构(d.句型展开,true);out.push_back(d);当前.reset();
         }
     }
     要求(!当前&&!out.empty());return out;

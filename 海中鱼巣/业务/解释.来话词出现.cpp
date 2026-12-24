@@ -95,7 +95,7 @@ struct 词条名称查验 final {
 } // namespace
 
 新前置语言读取状态 来话词出现::确认(const 新语言前置来源信息& 来源,const 新语言表达模式信息& 模式,
-    const 新语言结构概念定义& 定义,const 新语言含义网& 网,std::span<const 接收语言已解释角色> 未绑定,
+    const 新语言结构概念定义& 定义,const 新关系实例树& 网,std::span<const 接收语言已解释角色> 未绑定,
     const 新_词类& 词,std::stop_token 停止,std::optional<新接收词序凭据>& 结果,std::vector<快照>& 保护) try {
     结果.reset();
     if (未绑定.empty() || 未绑定.size()>2 || 来源.来源.原文起点!=0) return R::已读取;
@@ -112,10 +112,10 @@ struct 词条名称查验 final {
     const auto& 式=模式.定义;
     using Z=新语言表达组成种类;
     const auto 关系=std::ranges::find_if(网.内容项组,[](const auto& i){
-        return std::holds_alternative<新关系含义单元>(i.内容);
+        return std::holds_alternative<新定义关系实例>(i.内容);
     });
     if (关系==网.内容项组.end()) return R::已读取;
-    const auto& 参数=std::get<新关系含义单元>(关系->内容).参数组;
+    const auto& 参数=std::get<新定义关系实例>(关系->内容).参数组;
     if (参数.size()!=3) return R::已读取;
     新接收词序凭据 凭据;
     auto& 序=凭据.序_;
@@ -250,7 +250,7 @@ struct 词条名称查验 final {
     if (!模式.信息 || 模式.信息->语言节点!=原.语言) return {R::前提已变化};
     const auto 结构=语言.获取结构概念(模式.信息->结构概念节点);
     核知识(结构.状态);
-    if (!结构.信息 || !结构.信息->定义.含义网模板
+    if (!结构.信息 || !结构.信息->定义.句型展开
         || 结构.信息->定义.种类!=新语言结构信息种类::需求
         || 结构.信息->定义.细目!=新语言结构目的细目::陈述) return {R::前提已变化};
     std::vector<快照> 保护;

@@ -940,14 +940,14 @@ std::optional<新本能函数本次条件结果对> 字段询问本能运行服�
         if (!复核(保护)) return 结果;
         auto 文=s.语言->生成服务结果陈述(E,*表达,保护);
         if (文.状态!=新字段询问文字状态::已生成且唯一回读 || 文.完整保护.empty()) return 结果;
-        文.含义网.所属语言场景=场.信息->场景节点;
-        const auto 写=s.语言owner.建立或取得出站具体表达(场.信息->场景节点,文.含义网,文.所用组织知识节点,
+        文.关系实例树.所属语言场景=场.信息->场景节点;
+        const auto 写=s.语言owner.建立或取得出站具体表达(场.信息->场景节点,文.关系实例树,文.所用组织知识节点,
             文.UTF8正文,E,{},{},文.完整保护);
         if (!写) return std::nullopt;
         std::vector<基础联合节点快照> 留档;
         const auto 读=s.语言owner.读取出站具体表达(E,&留档);
         要求(读 && 读->节点==写->节点 && 读->来源==E && 读->场景==场.信息->场景节点
-            && 读->所用组织知识==文.所用组织知识节点 && 读->含义网==文.含义网
+            && 读->所用组织知识==文.所用组织知识节点 && 读->关系实例树==文.关系实例树
             && 读->候选话语原文==文.UTF8正文 && !读->正式被询定位 && !读->整数所求 && !留档.empty(),
             "notice text readback mismatch");
         保护.clear();
@@ -1011,7 +1011,7 @@ std::optional<新本能函数本次条件结果对> 字段询问本能运行服�
         const auto 场=s.语言世界.建立或取得出站来源场景(E);
         if (场.状态==新来源子场景状态::资源失败) throw std::bad_alloc{};
         if (!场.信息) return 结果;
-        const auto 核所求=[&](const 新语言含义网& 网) {
+        const auto 核所求=[&](const 新关系实例树& 网) {
             if (方向) {
                 要求((方向->首次名称() ? 核首次名称原问(网,*表达) : 取方向原问选项(网,*表达).size()==3) && 网.所属语言场景==场.信息->场景节点,
                     "direction question lost its source or choices");
@@ -1069,10 +1069,10 @@ std::optional<新本能函数本次条件结果对> 字段询问本能运行服�
             结果.结果.状态=新本能函数执行状态::条件未具备;
             return 结果;
         }
-        要求(!文.UTF8正文.empty() && !文.完整保护.empty() && !文.含义网.身份
-            && (方向 && !方向->首次名称() ? 文.单选绑定组.size()==3 && 取方向原问选项(文.含义网,*表达)==文.单选绑定组
+        要求(!文.UTF8正文.empty() && !文.完整保护.empty() && !文.关系实例树.身份
+            && (方向 && !方向->首次名称() ? 文.单选绑定组.size()==3 && 取方向原问选项(文.关系实例树,*表达)==文.单选绑定组
                      : 文.单选绑定组.empty()),"incomplete question or mismatched choices");
-        auto 网=文.含义网;
+        auto 网=文.关系实例树;
         网.所属语言场景=场.信息->场景节点;
         核所求(网);
         if (旧网) 要求(*旧网==网,"conflicting stored dual question");
@@ -1208,7 +1208,7 @@ std::optional<新本能函数本次条件结果对> 字段询问本能运行服�
     要求(保护==P::已完成,"expression readback protection unavailable");
     const auto 当前执行=s.表达任务所有者->获取执行实例(*X);
     if (当前执行!=执行) return 结果;
-    auto 原含义=成文.含义网;
+    auto 原含义=成文.关系实例树;
     原含义.所属语言场景=语言场景.信息->场景节点;
     auto 含义保护=成文.完整保护;
     含义保护.insert(含义保护.end(),语言场景.完整保护.begin(),语言场景.完整保护.end());
@@ -1611,12 +1611,12 @@ bool 字段询问本能运行服务::已请求停止() const noexcept {
         }
         if (!核同留档取材保护(取材保护, 本次新增, *输出特征保护)) return 前提已变化();
     }
-    const auto 留档=s.语言owner.建立或取得出站具体表达(场景.信息->场景节点,text.含义网,
+    const auto 留档=s.语言owner.建立或取得出站具体表达(场景.信息->场景节点,text.关系实例树,
         text.所用组织知识节点,text.UTF8正文,来源,{},整数所求,取材保护);
     if(!留档)return 前提已变化();
     const auto back=s.语言owner.读取出站具体表达(场景.信息->场景节点);
     要求(back&&back->节点==留档->节点&&back->场景==场景.信息->场景节点&&back->来源==来源
-        &&back->含义网==text.含义网&&back->所用组织知识==text.所用组织知识节点&&back->候选话语原文==text.UTF8正文,
+        &&back->关系实例树==text.关系实例树&&back->所用组织知识==text.所用组织知识节点&&back->候选话语原文==text.UTF8正文,
         "field question archive readback mismatch");
     return 新出站表达留档状态::已留档;
 }
@@ -1658,7 +1658,7 @@ bool 字段询问本能运行服务::已请求停止() const noexcept {
             const auto 正式字段 = 读取正式字段询问范围(m.待完善需求,字段,s.存在概念,s.特征概念);
             if (正式字段.状态 != 结构项概念保护状态::已读取 || !正式字段.内容概念)
                 return 前提已变化();
-            const auto& 网 = 原提问->含义网;
+            const auto& 网 = 原提问->关系实例树;
             const auto 项 = std::ranges::find_if(网.内容项组,[&](const auto& i) {
                 const auto* 静态 = std::get_if<新静态含义单元>(&i.内容);
                 const auto* D = 静态 ? std::get_if<新绑定指称>(&静态->主体) : nullptr;

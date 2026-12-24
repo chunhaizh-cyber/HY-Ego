@@ -787,11 +787,11 @@ bool 对象快照相同(const 对象读取快照& a, const 对象读取快照& b
 namespace {
 using 入站关系状态 = 统一关系状态;
 
-const 新含义内容项* 定位入站句型内容(
-    const 新语言含义网& 网, const 正式句式句型对应项& 对应, bool 只读取) {
+const 新关系出现* 定位入站句型内容(
+    const 新关系实例树& 网, const 正式句式句型对应项& 对应, bool 只读取) {
     const auto& 路径=对应.有序路径;
-    if (路径.empty() || 路径.front()>=网.顶层项组.size()) return nullptr;
-    const auto& 顶层=网.顶层项组[路径.front()];
+    if (路径.empty() || 路径.front()!=0 || !网.根) return nullptr;
+    const auto& 顶层=网.根.value();
     if (顶层.表达用途!=对应.用途) return nullptr;
     const auto* 项=读取认知内容项(网,顶层.内容引用);
     bool 有询问作用域=false;
@@ -849,17 +849,17 @@ void 并入入站关系读据(std::vector<基础联合节点快照>& 目标,
 } // namespace
 
 // 只组合已由本次语言知识选中的陈述。路径以顶层次序开始，按引用边追加，
-// 不依赖内容数组位置。进入子句时开启新的局部角色范围，不复制含义网。
-正式句式句型对应结果 投影当次组合关系(const 新语言含义网& 网,稳定编码 根模式,
+// 不依赖内容数组位置。进入子句时开启新的局部角色范围，不复制关系实例树。
+正式句式句型对应结果 投影当次组合关系(const 新关系实例树& 网,稳定编码 根模式,
     std::span<const 正式含义模式视图> 模式组,
     const std::map<稳定编码,正式句式句型对应结果>& 局部组,std::stop_token 停止) {
     using S=统一关系状态;
     try {
         if (停止.stop_requested()) return {S::前提已变化};
-        if (!有效(根模式) || 网.顶层项组.size()!=1) return {S::输入不合法};
-        const auto& 顶=网.顶层项组.front();
+        if (!有效(根模式) || 网.根.has_value()==false) return {S::输入不合法};
+        const auto& 顶=网.根.value();
         if (顶.表达用途!=新表达用途::陈述) return {S::未支持};
-        核验含义网结构(网);
+        核验关系实例树结构(网);
         std::map<稳定编码,const 正式含义模式视图*> 索引;
         for (const auto& v:模式组)
             if (!索引.emplace(v.模式.节点,&v).second) return {S::定义冲突};
@@ -877,10 +877,10 @@ void 并入入站关系读据(std::vector<基础联合节点快照>& 目标,
         };
         std::vector<位置> 待查;
         const auto 入层=[&](const 正式含义模式视图& v,std::int64_t 号,路径组 路径) {
-            if (v.模式.语言节点!=语种 || v.模板.顶层项组.size()!=1
-                || v.模板.顶层项组.front().表达用途!=顶.表达用途) throw S::类型不适用;
+            if (v.模式.语言节点!=语种 || v.模板.根.has_value()==false
+                || v.模板.根.value().表达用途!=顶.表达用途) throw S::类型不适用;
             const auto 起点=路径.size();
-            待查.push_back({&v,v.模板.顶层项组.front().内容引用,号,std::move(路径),起点});
+            待查.push_back({&v,v.模板.根.value().内容引用,号,std::move(路径),起点});
         };
         入层(*主->second,顶.内容引用,{0});
         正式句式句型对应结果 总{S::已读取};
@@ -890,8 +890,8 @@ void 并入入站关系读据(std::vector<基础联合节点快照>& 目标,
             if (停止.stop_requested()) return {S::前提已变化};
             auto 位=std::move(待查.back()); 待查.pop_back();
             const auto& 例=位.依据->模板;
-            const auto t=std::ranges::find(例.内容项组,位.模板号,&新含义内容项::编号);
-            const auto x=std::ranges::find(网.内容项组,位.当次号,&新含义内容项::编号);
+            const auto t=std::ranges::find(例.内容项组,位.模板号,&新关系出现::编号);
+            const auto x=std::ranges::find(网.内容项组,位.当次号,&新关系出现::编号);
             if (t==例.内容项组.end() || x==网.内容项组.end()) return {S::结构不一致};
             if (std::holds_alternative<新模板子含义槽>(t->内容)) {
                 if (位.路径.size()==位.局部起点) return {S::未支持};
@@ -926,7 +926,7 @@ void 并入入站关系读据(std::vector<基础联合节点快照>& 目标,
                 if (op->种类!=a.种类 || op->态度种类!=a.态度种类 || op->确认范围!=a.确认范围
                     || op->量化方式!=a.量化方式) return {S::类型不适用};
                 子项(op->内容引用组,a.内容引用组);
-            } else if (const auto* r=std::get_if<新关系含义单元>(&t->内容)) {
+            } else if (const auto* r=std::get_if<新定义关系实例>(&t->内容)) {
                 const auto m=位.依据->模式.节点;
                 const auto i=局部组.find(m);
                 if (i==局部组.end()) return {S::未支持};
@@ -937,7 +937,7 @@ void 并入入站关系读据(std::vector<基础联合节点快照>& 目标,
                 局部.insert(局部.end(),位.路径.begin()+位.局部起点,位.路径.end());
                 const auto p=std::ranges::find(读.项组,局部,&正式句式句型对应项::有序路径);
                 if (p==读.项组.end() || p->模式!=m || p->内容编号!=t->编号 || p->用途!=顶.表达用途
-                    || p->关系!=r->定义 || p->关系!=std::get<新关系含义单元>(x->内容).定义)
+                    || p->关系!=r->定义 || p->关系!=std::get<新定义关系实例>(x->内容).定义)
                     return {S::定义冲突};
                 if (已取证.insert(m).second) {
                     if (总.句型读据.empty()) 总.句型读据=读.句型读据;
@@ -961,15 +961,15 @@ void 并入入站关系读据(std::vector<基础联合节点快照>& 目标,
 }
 
 正式句式句型对应结果 核对正式入站句型组合(
-    const 新语言含义网& 网, 正式句式句型对应结果 对应, std::stop_token 停止) {
+    const 新关系实例树& 网, 正式句式句型对应结果 对应, std::stop_token 停止) {
     using S=入站关系状态;
     if (对应.状态!=S::已读取) return 对应;
     try {
         if (对应.项组.empty() || 对应.句型读据.empty()) return {S::范围未完成};
-        核验含义网结构(网);
+        核验关系实例树结构(网);
         std::vector<std::size_t> 前项路径;
         std::set<std::int64_t> 已覆盖;
-        std::map<std::string,const 新关系含义参数*> 共享槽;
+        std::map<std::string,const 新关系实例参数*> 共享槽;
         const auto 模式=对应.项组.front().模式;
         for (auto& 记录:对应.项组) {
             if (停止.stop_requested()) return {S::前提已变化};
@@ -978,25 +978,25 @@ void 并入入站关系读据(std::vector<基础联合节点快照>& 目标,
                 return {S::结构不一致};
             前项路径=记录.有序路径;
             const auto* 项=定位入站句型内容(网,记录,false);
-            const auto* 关系=项 ? std::get_if<新关系含义单元>(&项->内容) : nullptr;
+            const auto* 关系=项 ? std::get_if<新定义关系实例>(&项->内容) : nullptr;
             if (!关系 || 关系->定义!=记录.关系 || 关系->参数组.size()!=记录.局部槽位.size()+记录.明确未知位.size()+记录.限域位.size()) return {S::类型不适用};
             记录.内容编号=项->编号;
             已覆盖.insert(项->编号);
             std::set<std::int64_t> 已验位置;
             for (const auto 位:记录.限域位) {
-                const auto p=std::ranges::find(关系->参数组,位,&新关系含义参数::逻辑位置);
+                const auto p=std::ranges::find(关系->参数组,位,&新关系实例参数::逻辑位置);
                 if (!已验位置.insert(位).second || p==关系->参数组.end() || 有效(p->待求单位)) return {S::类型不适用};
                 const auto* q=std::get_if<新限域变量>(&p->取值);
-                if (!q || q->绑定算子!=网.顶层项组.front().内容引用 || !有效(q->限域概念)) return {S::类型不适用};
+                if (!q || q->绑定算子!=网.根.value().内容引用 || !有效(q->限域概念)) return {S::类型不适用};
             }
             for (const auto 位:记录.明确未知位) {
-                const auto p=std::ranges::find(关系->参数组,位,&新关系含义参数::逻辑位置);
+                const auto p=std::ranges::find(关系->参数组,位,&新关系实例参数::逻辑位置);
                 if (!已验位置.insert(位).second || p==关系->参数组.end()
                     || !std::holds_alternative<新明确未知>(p->取值) || 有效(p->待求单位)) return {S::类型不适用};
             }
             for (const auto& [位置,局部]:记录.局部槽位) {
                 if (局部.empty() || !已验位置.insert(位置).second) return {S::结构不一致};
-                const auto 参数=std::ranges::find(关系->参数组,位置,&新关系含义参数::逻辑位置);
+                const auto 参数=std::ranges::find(关系->参数组,位置,&新关系实例参数::逻辑位置);
                 if (参数==关系->参数组.end()
                     || std::holds_alternative<新模板局部指称>(参数->取值)) return {S::未绑定};
                 const auto [原,新增]=共享槽.try_emplace(局部,&*参数);
@@ -1006,7 +1006,7 @@ void 并入入站关系读据(std::vector<基础联合节点快照>& 目标,
         }
         // 映射不能只证实部分已实例化关系，遗漏的关系项保留为未决。
         if (std::ranges::any_of(网.内容项组,[&](const auto& 项) {
-            return std::holds_alternative<新关系含义单元>(项.内容) && !已覆盖.contains(项.编号);
+            return std::holds_alternative<新定义关系实例>(项.内容) && !已覆盖.contains(项.编号);
         })) return {S::未支持};
         const auto 核=核验入站联合读据(对应.句型读据);
         if (核!=S::已读取) return {核};
@@ -1041,10 +1041,10 @@ void 并入入站关系读据(std::vector<基础联合节点快照>& 目标,
         核知识(sc.状态);
         if (!sc.信息 || sc.信息->节点!=结构) return {S::结构不一致};
         const auto& d=sc.信息->定义;
-        if (!d.组合 || !d.含义网模板 || d.组合->子项组.size()<2) return {S::未支持};
-        const auto& g=*d.含义网模板;
-        if (g.顶层项组.size()!=1 || g.顶层项组.front().表达用途!=新表达用途::陈述) return {S::未支持};
-        const auto* 根=读取认知内容项(g,g.顶层项组.front().内容引用);
+        if (!d.组合 || !d.句型展开 || d.组合->子项组.size()<2) return {S::未支持};
+        const auto& g=*d.句型展开;
+        if (g.根.has_value()==false || g.根.value().表达用途!=新表达用途::陈述) return {S::未支持};
+        const auto* 根=读取认知内容项(g,g.根.value().内容引用);
         const auto* 篇=根 ? std::get_if<新篇章组合>(&根->内容) : nullptr;
         if (!篇 || (篇->种类!=新篇章组合种类::文本顺序 && 篇->种类!=新篇章组合种类::并列)
             || 篇->有序子项组.size()!=d.组合->子项组.size()) return {S::未支持};
@@ -1092,7 +1092,7 @@ void 并入入站关系读据(std::vector<基础联合节点快照>& 目标,
                 }
                 return x;
             };
-            const auto 解=解释正式含义网文本(msg.消息->UTF8正文,模式,读位,样本.场景,&关系,停止);
+            const auto 解=解释正式关系实例树文本(msg.消息->UTF8正文,模式,读位,样本.场景,&关系,停止);
             if (解.状态==M::额度不足) return {S::资源失败};
             if (解.状态==M::停止 || 解.状态==M::前提变化) return {S::前提已变化};
             if (解.状态!=M::已完成) return {解.状态==M::输入不合法 ? S::输入不合法 : S::未支持};
@@ -1104,21 +1104,21 @@ void 并入入站关系读据(std::vector<基础联合节点快照>& 目标,
             if (v==模式.end()) return {S::结构不一致};
             并入(std::move(取材保护));
             并入(当前.关系读据);
-            auto 对=核对正式入站句型组合(当前.含义网,读取组合句型对应(v->模式,sc),停止);
+            auto 对=核对正式入站句型组合(当前.关系实例树,读取组合句型对应(v->模式,sc),停止);
             if (对.状态!=S::已读取) return {对.状态};
             if (对.项组.size()!=篇->有序子项组.size()) return {S::未支持};
             并入(std::move(对.句型读据));
             std::map<std::string,新表达指称> 本例;
             for (const auto& 项:对.项组) {
                 if (项.有序路径.size()!=2 || !项.限域位.empty() || !项.明确未知位.empty()) return {S::未支持};
-                auto 用=处理已匹配入站句型(当前.含义网,项,关系,停止);
+                auto 用=处理已匹配入站句型(当前.关系实例树,项,关系,停止);
                 if (用.状态!=S::已读取) return {用.状态};
                 并入(std::move(用.正式读据));
-                const auto* 叶=定位入站句型内容(当前.含义网,项,false);
-                const auto* 子=叶 ? std::get_if<新关系含义单元>(&叶->内容) : nullptr;
+                const auto* 叶=定位入站句型内容(当前.关系实例树,项,false);
+                const auto* 子=叶 ? std::get_if<新定义关系实例>(&叶->内容) : nullptr;
                 if (!子) return {S::结构不一致};
                 for (const auto& [位,槽]:项.局部槽位) {
-                    const auto p=std::ranges::find(子->参数组,位,&新关系含义参数::逻辑位置);
+                    const auto p=std::ranges::find(子->参数组,位,&新关系实例参数::逻辑位置);
                     if (p==子->参数组.end()) return {S::结构不一致};
                     if (!std::holds_alternative<新绑定指称>(p->取值) &&
                         !std::holds_alternative<新类型化表达值>(p->取值)) return {S::未支持};
@@ -1147,11 +1147,11 @@ void 并入入站关系读据(std::vector<基础联合节点快照>& 目标,
                 const auto& y=对.项组[j];
                 if (x.关系!=y.关系 || x.句型!=y.句型 || x.有序路径!=y.有序路径 || x.局部槽位!=y.局部槽位)
                     return {S::定义冲突};
-                const auto* 叶=定位入站句型内容(当前.含义网,x,false);
+                const auto* 叶=定位入站句型内容(当前.关系实例树,x,false);
                 if (!叶) return {S::结构不一致};
-                const auto& 参=std::get<新关系含义单元>(叶->内容).参数组;
+                const auto& 参=std::get<新定义关系实例>(叶->内容).参数组;
                 for (const auto& [位,槽]:x.局部槽位) {
-                    const auto p=std::ranges::find(参,位,&新关系含义参数::逻辑位置);
+                    const auto p=std::ranges::find(参,位,&新关系实例参数::逻辑位置);
                     const auto i=std::ranges::find(结果.局部角色,槽);
                     if (p==参.end() || i==结果.局部角色.end()
                         || p->取值!=样本.绑定[static_cast<std::size_t>(i-结果.局部角色.begin())]) return {S::定义冲突};
@@ -1170,7 +1170,7 @@ void 并入入站关系读据(std::vector<基础联合节点快照>& 目标,
 }
 
 统一关系处理结果 处理已匹配入站句型(
-    const 新语言含义网& 网, const 正式句式句型对应项& 对应,
+    const 新关系实例树& 网, const 正式句式句型对应项& 对应,
     const 关系处理服务& 服务, std::stop_token 停止) {
     using S=入站关系状态;
     try {
@@ -1178,7 +1178,7 @@ void 并入入站关系读据(std::vector<基础联合节点快照>& 目标,
         const bool 陈述=对应.用途==新表达用途::陈述;
         if (!陈述 && 对应.用途!=新表达用途::疑问 && 对应.用途!=新表达用途::祈使) return {S::未支持};
         const auto* 项=定位入站句型内容(网,对应,!陈述);
-        const auto* 关系=项 ? std::get_if<新关系含义单元>(&项->内容) : nullptr;
+        const auto* 关系=项 ? std::get_if<新定义关系实例>(&项->内容) : nullptr;
         if (!关系 || 项->编号!=对应.内容编号 || 关系->定义!=对应.关系) return {S::未支持};
         if (对应.用途==新表达用途::祈使) {
             // 目前只有正式语义结构明确准入的只读祈使可以执行，不能把一般祈使当读请求。

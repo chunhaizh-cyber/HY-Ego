@@ -63,11 +63,11 @@ std::optional<词典归类模式> 读取上下位角色(const 新语言结构概
     using P = 新语言知识参数角色;
     using C = 新语言知识角色类别;
     if (d.种类 != 新语言结构信息种类::上下位 || d.细目 != 新语言结构目的细目::陈述
-        || !d.含义网模板) return {};
-    const auto& 网 = *d.含义网模板;
-    if (网.顶层项组.size() != 1 || 网.内容项组.size() != 1
-        || 网.顶层项组.front().表达用途 != 新表达用途::陈述
-        || 网.顶层项组.front().内容引用 != 网.内容项组.front().编号
+        || !d.句型展开) return {};
+    const auto& 网 = *d.句型展开;
+    if (网.根.has_value()==false || 网.内容项组.size() != 1
+        || 网.根.value().表达用途 != 新表达用途::陈述
+        || 网.根.value().内容引用 != 网.内容项组.front().编号
         || !网.内容项组.front().角色映射.empty()) return {};
     const auto* 陈述 = std::get_if<新静态含义单元>(&网.内容项组.front().内容);
     if (!陈述 || 陈述->时间 || 陈述->范围) return {};

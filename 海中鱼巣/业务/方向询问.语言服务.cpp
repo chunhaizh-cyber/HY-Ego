@@ -223,7 +223,7 @@ struct 询问现场 {
         const auto 取词模式=读.读选择模式(填项,保护,漂移);
         if (漂移) return {M::前提变化};
         if (取词模式.size()==1) {
-            const 正式含义模式视图 模式{取词模式.front(),*填项.含义网模板,填项.含义角色组,false,true};
+            const 正式含义模式视图 模式{取词模式.front(),*填项.句型展开,填项.含义角色组,false,true};
             const auto 取=[&](const 新语言结构含义角色& r,std::optional<std::string_view> 文面,
                 std::span<const 新含义原文范围>)->std::optional<正式强类型角色取材>{
                 if (文面) {
@@ -237,7 +237,7 @@ struct 询问现场 {
                 if (r.参数角色==R::受询者) return 正式强类型角色取材{C::存在,受话者};
                 return {};
             };
-            auto 回=解释正式含义网文本(正文,std::span{&模式,1},取,{},nullptr);
+            auto 回=解释正式关系实例树文本(正文,std::span{&模式,1},取,{},nullptr);
             if (回.状态==M::已完成 || 回.状态==M::额度不足 || 回.状态==M::前提变化) return 回;
         }
         using P=正式结构操作状态;
@@ -253,7 +253,7 @@ struct 询问现场 {
         if (漂移) return {M::前提变化};
         if (模式组.size()!=1) { 多义=模式组.size()>1; return {M::含义未支持}; }
         const auto& m=模式组.front();
-        const 正式含义模式视图 视图{m,*结构.含义网模板,结构.含义角色组,false,true};
+        const 正式含义模式视图 视图{m,*结构.句型展开,结构.含义角色组,false,true};
         const auto 匹配=匹配正式含义模式(正文,视图,false,{});
         if (匹配.状态!=M::已完成) return {匹配.状态};
         if (匹配.候选组.size()!=1) { 多义=匹配.候选组.size()>1; return {M::含义未支持}; }
@@ -280,13 +280,13 @@ struct 询问现场 {
             if (i==槽->end() ? 文面.has_value() : 文面!=i->second) return {};
             return 正式强类型角色取材{r.允许类别组.at(0),取材.at(r.局部编号)};
         };
-        return 解释正式含义网文本(正文,std::span{&视图,1},解释,{},nullptr);
+        return 解释正式关系实例树文本(正文,std::span{&视图,1},解释,{},nullptr);
     }
 };
 }
 
 新字段询问文字结果 方向询问成文(const 正式表达需求& e,新表达结构组织结果 组织,const 方向询问读口& 读) {
-    if (组织.状态!=新表达结构组织状态::已组织 || (!核首次名称原问(组织.含义网,e) && 取方向原问选项(组织.含义网,e).size()!=3)
+    if (组织.状态!=新表达结构组织状态::已组织 || (!核首次名称原问(组织.关系实例树,e) && 取方向原问选项(组织.关系实例树,e).size()!=3)
             ) return {S::范围未支持};
     const auto& x=std::get<正式表达名称方向>(e.表达对象);
     const auto 参与=[&](稳定编码 id){return id==e.说话者.节点 || id==e.受话者.节点;};
@@ -298,8 +298,8 @@ struct 询问现场 {
     if (模式组.empty()) return {S::缺知识};
     if (模式组.size()!=1) return {S::多义};
     const auto& m=模式组.front();
-    const 正式含义模式视图 视图{m,*结构.含义网模板,结构.含义角色组,false,true};
-    auto 文=按正式含义模板成文并回读(组织.含义网,std::span{&视图,1},
+    const 正式含义模式视图 视图{m,*结构.句型展开,结构.含义角色组,false,true};
+    auto 文=按正式含义模板成文并回读(组织.关系实例树,std::span{&视图,1},
         [&](const auto& r,const auto& v){return 现场.取文面(r,v);},
         [&](std::string_view 正文){return 现场.独读(正文);});
     (void)调试日志<调试切片::PARAM_BINDING>(L"表达任务",L"称名提问双向核对",[&]{
@@ -311,7 +311,7 @@ struct 询问现场 {
     if (现场.多义) return {S::多义};
     if (文.状态!=M::已完成 || !文.独立回读) return {S::缺名称};
     if (文.独立回读->模式!=m.节点) return {S::前提已变化};
-    auto& 网=文.独立回读->含义网;
+    auto& 网=文.独立回读->关系实例树;
     auto 绑定=取方向原问选项(网,e);
     if (x.首次名称() ? !核首次名称原问(网,e) : 绑定.size()!=3) throw std::logic_error("direction choice readback mismatch");
     return {S::已生成且唯一回读,std::move(文.正文),{m.节点,m.结构概念节点},

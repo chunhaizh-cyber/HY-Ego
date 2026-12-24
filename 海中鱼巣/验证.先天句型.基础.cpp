@@ -2659,10 +2659,10 @@ static bool 验证双栏原问语言() {
     const auto 模式=读模式();
     if (!核(模式 && 模式->可执行语法.size()==3,"registered dual-slot pattern and grammar")) return false;
     const auto 原=s.语言服务.获取结构概念(模式->结构概念节点);
-    if (!核(原.信息 && 原.信息->定义.含义网模板,"registered semantic template")) return false;
+    if (!核(原.信息 && 原.信息->定义.句型展开,"registered semantic template")) return false;
     const auto& d=原.信息->定义;
-    const auto& 模板=*d.含义网模板;
-    const auto 根项=模板.顶层项组.front().内容引用;
+    const auto& 模板=*d.句型展开;
+    const auto 根项=模板.根.value().内容引用;
     正式模板角色取材组 材料;
     for (const auto& r:d.含义角色组) {
         if (r.参数角色==R::目标存在)
@@ -2672,12 +2672,12 @@ static bool 验证双栏原问语言() {
         else if (r.参数角色==R::主体 || r.参数角色==R::询求者 || r.参数角色==R::受询者)
             材料.emplace(r.局部编号,正式强类型角色取材{C::存在,新绑定指称{I::存在,(r.参数角色 == R::询求者) ? A : B,{}}});
     }
-    const auto 网=实例化表达含义网(模板,{}, {},{d.含义角色组,std::move(材料),{}});
-    const auto 核所求=[&](const 新语言含义网& v) {
+    const auto 网=实例化表达关系实例树(模板,{}, {},{d.含义角色组,std::move(材料),{}});
+    const auto 核所求=[&](const 新关系实例树& v) {
         const auto p=读取双栏原问所求(v);
         return p && p->询问者==A && p->受询者==B && p->需求主体==B
             && p->目标存在.待求类型概念==X && p->目标特征类型.待求类型概念==Y
-            && p->目标存在.网内编号!=p->目标特征类型.网内编号;
+            && p->目标存在.局部指称编号!=p->目标特征类型.局部指称编号;
     };
     if (!核(网 && 核所求(*网),"two independent questions under one root")) return false;
     const auto 成词=[&](const 新语言结构含义角色& r,const 正式成文角色材料& v)->std::optional<std::string> {
@@ -2696,10 +2696,10 @@ static bool 验证双栏原问语言() {
         const auto 复=读模式();
         if (!复) return {M::前提变化};
         const auto 知识=s.语言服务.获取结构概念(复->结构概念节点);
-        if (!知识.信息 || !知识.信息->定义.含义网模板) return {M::前提变化};
+        if (!知识.信息 || !知识.信息->定义.句型展开) return {M::前提变化};
         const auto& 定义=知识.信息->定义;
-        const auto& t=*定义.含义网模板;
-        const auto id=t.顶层项组.front().内容引用;
+        const auto& t=*定义.句型展开;
+        const auto id=t.根.value().内容引用;
         const auto 读角色=[&](const 新语言结构含义角色& r,std::optional<std::string_view> 字面,
             std::span<const 新含义原文范围> 区)->std::optional<正式强类型角色取材> {
             if (!字面 && 区.empty() && (r.参数角色==R::询求者 || r.参数角色==R::受询者))
@@ -2727,15 +2727,15 @@ static bool 验证双栏原问语言() {
                 新疑问代词实例{对象 ? 0 : 1,类型,id,{}}};
         };
         const 正式含义模式视图 v{*复,t,定义.含义角色组};
-        return 解释正式含义网文本(文,std::span{&v,1},读角色,{},nullptr);
+        return 解释正式关系实例树文本(文,std::span{&v,1},读角色,{},nullptr);
     };
     const 正式含义模式视图 v{*模式,模板,d.含义角色组};
     const auto 问=按正式含义模板成文并回读(*网,std::span{&v,1},成词,独读,{});
     std::printf("DUAL-ASK mode=%llu A=%llu B=%llu X=%llu Y=%llu state=%d\n",
         模式->节点.值,A.值,B.值,X.值,Y.值,static_cast<int>(问.状态));
     return 核(问.状态==M::已完成 && !问.正文.empty() && 问.独立回读
-        && 问.独立回读->模式==模式->节点 && 核所求(问.独立回读->含义网)
-        && 正式含义语义等价(*网,问.独立回读->含义网),"formal text independently read with both domains");
+        && 问.独立回读->模式==模式->节点 && 核所求(问.独立回读->关系实例树)
+        && 正式含义语义等价(*网,问.独立回读->关系实例树),"formal text independently read with both domains");
 }
 
 bool 验证先天句型定向语言调用(std::string_view 文本) {

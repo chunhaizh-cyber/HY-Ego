@@ -487,7 +487,7 @@ struct 新语言结构概念定义 final {
     std::vector<新语言结构含义角色> 含义角色组;
     新语言结构来源种类 来源 = 新语言结构来源种类::种子;
     // 关系与组合只在调用期展开。定义中的工作网须与正式依据一致，不独立保存。
-    std::optional<新语言含义网> 含义网模板;
+    std::optional<新关系实例树> 句型展开;
     std::optional<新句型组合> 组合;
     bool 展开组合();
     friend bool operator==(const 新语言结构概念定义&,
@@ -600,7 +600,7 @@ using 新语言可执行语法约束 = std::variant<新语法角色出现数约�
 enum class 新语法子项条件判定 { 成立, 不成立, 未知, 技术失败 };
 struct 新语法子项绑定 final {
     std::string_view 子项角色;
-    const 新语言含义网& 含义网;
+    const 新关系实例树& 关系实例树;
     std::int64_t 根编号;
     std::optional<稳定编码> 实际子模式{};
 };
@@ -649,7 +649,7 @@ enum class 新句号闭合句组文面 : std::uint8_t { 非本类, 全文, 子�
 新句号闭合句组文面 识别正式句号闭合句组(
     const 新语言表达模式信息&, const 新语言结构概念定义&);
 // 借用原网或根中的关系项，纯形状读取。
-const 新含义内容项* 读取单叶关系陈述(const 新语言含义网&, const 新含义内容项&);
+const 新关系出现* 读取单叶关系陈述(const 新关系实例树&, const 新关系出现&);
 std::optional<bool> 读取双槽陈述是否嵌入(const 新语言表达模式定义&);
 std::optional<bool> 读取受约束文本顺序是否嵌入(
     const 新语言表达模式信息&, const 新语言结构概念定义&);
@@ -1015,28 +1015,28 @@ struct 服务需求问位置 final {
     std::int64_t 问;
     const 新表达指称 *询问者,*受询者,*主体,*内容;
 };
-std::optional<服务需求问位置> 读服务需求问位置(const 新语言含义网&);
-bool 服务需求原问核同(const 新语言含义网&,const 正式表达需求&);
+std::optional<服务需求问位置> 读服务需求问位置(const 新关系实例树&);
+bool 服务需求原问核同(const 新关系实例树&,const 正式表达需求&);
 
 struct 双栏位置 final {
     std::int64_t 问,需要,目标;
     const 新表达指称 *询问者,*受询者,*主体,*对象,*类型;
 };
-std::optional<双栏位置> 读双栏位置(const 新语言含义网& 网);
+std::optional<双栏位置> 读双栏位置(const 新关系实例树& 网);
 
 
-// 按含义网中的引用读取，不取当前关注或需求字段补齐原问。
+// 按关系实例树中的引用读取，不取当前关注或需求字段补齐原问。
 struct 双栏原问所求 final {
     稳定编码 询问者, 受询者, 需求主体;
     std::int64_t 询问项, 需要项, 目标项;
     新疑问代词实例 目标存在, 目标特征类型;
 };
-std::optional<双栏原问所求> 读取双栏原问所求(const 新语言含义网& 网);
+std::optional<双栏原问所求> 读取双栏原问所求(const 新关系实例树& 网);
 
 struct 新接收统一含义 final {
     稳定编码 节点, 语言, 原文材料, 说话者, 受话者;
     新接收认知来源键 来源;
-    新语言含义网 网;
+    新关系实例树 网;
 };
 // 同源待决需求的部分解析。无词条的段明确保留为未解析，位置按固定原文的标量计。
 struct 新接收词序 final {
@@ -1074,7 +1074,7 @@ struct 新场景期望问留档结果 final {
 // 关联记录引用同一次实际发送与实际接收；原问及其约束始终从表达需求读取。
 struct 新提问回答 final {
     稳定编码 节点, 表达需求, 发送消息, 接收消息;
-    新语言含义网 含义;
+    新关系实例树 含义;
     std::vector<基础联合节点快照> 完整保护;
 };
 struct 新提问回答所据 final {
@@ -1298,9 +1298,9 @@ public:
     新字段表达需求发布结果 建立或取得双栏表达需求(const 正式表达需求&, const 新主动双栏定位&,
         std::span<const 基础联合节点快照>,const 基础只读预期&,const 新方向询问关联* =nullptr);
     std::optional<正式表达需求> 读取正式表达需求(稳定编码) const;
-    基础节点组追加状态 保存提问原含义(稳定编码 表达需求, const 新语言含义网&,
+    基础节点组追加状态 保存提问原含义(稳定编码 表达需求, const 新关系实例树&,
         std::span<const 基础联合节点快照> 取材保护, std::span<const 新提问单选绑定> 单选 = {});
-    std::optional<新语言含义网> 读取提问原含义(稳定编码 表达需求,
+    std::optional<新关系实例树> 读取提问原含义(稳定编码 表达需求,
         std::vector<基础联合节点快照>& 完整保护, std::vector<新正式提问单选项>* 单选 = nullptr) const;
     void 登记类型化词义(稳定编码 词, const 新类型化表达值&);
     std::vector<新类型化表达值> 读取类型化词义(稳定编码 词,
@@ -1308,19 +1308,19 @@ public:
     std::optional<新提问回答> 读取提问回答(稳定编码 补问需求) const;
     新语言分界调用结果<新提问回答所据> 按答案节点读取提问回答(稳定编码 答案节点) const;
     基础节点组追加状态 保存提问回答(稳定编码 表达需求, 稳定编码 发送消息, 稳定编码 接收消息,
-        const 新语言含义网&, std::span<const 基础联合节点快照>, const 基础只读预期&,
+        const 新关系实例树&, std::span<const 基础联合节点快照>, const 基础只读预期&,
         std::optional<稳定编码> 选中项 = {});
     std::optional<新出站具体表达信息> 建立或取得出站具体表达(稳定编码 场景,
-        const 新语言含义网&,稳定编码 所用组织知识,const std::string& 原文,稳定编码 来源,
+        const 新关系实例树&,稳定编码 所用组织知识,const std::string& 原文,稳定编码 来源,
         std::optional<新出站正式被询定位> 正式被询定位={},
         std::optional<新出站整数所求规格> 整数所求={},
         std::span<const 基础联合节点快照> 取材保护={});
     std::optional<新出站具体表达信息> 建立或取得正式关系回答表达(稳定编码 场景,
-        const 新接收认知来源键&,稳定编码 采用含义,const 新语言含义网& 独立读回网,
+        const 新接收认知来源键&,稳定编码 采用含义,const 新关系实例树& 独立读回网,
         稳定编码 正式句式,const std::string& 正文,std::span<const 基础联合节点快照> 取材保护,
         std::string_view* 未完成环节=nullptr);
     新场景期望问留档结果 建立或取得正式场景期望问留档(稳定编码 出站来源场景, 稳定编码 原场景条目,
-        const 新语言含义网& 独立读回网, const std::string& 正文, const 新出站整数所求规格& 所求,
+        const 新关系实例树& 独立读回网, const std::string& 正文, const 新出站整数所求规格& 所求,
         std::span<const 基础联合节点快照> 成文读据);
     新场景期望问留档结果 读取正式场景期望问留档(稳定编码 场景或原条目) const;
     static std::string_view 读取短答词面(std::string_view 正文) noexcept;
@@ -1469,7 +1469,7 @@ public:
     新语言表达模式列表结果 枚举表达模式(
         稳定编码 语言节点, std::size_t 最大条目数, const 新_词类& 词服务) const;
     新语言表达模式列表结果 枚举全部表达模式(
-        稳定编码 语言节点, const 新_词类& 词服务, bool 仅含义网模板 = false,
+        稳定编码 语言节点, const 新_词类& 词服务, bool 仅句型展开 = false,
         std::vector<基础联合节点快照>* 完整保护 = nullptr) const;
 
     新语言语法规则结果 建立或取得语法规则(
@@ -1519,11 +1519,11 @@ private:
     };
     std::optional<接收正式语言读取依赖> 接收正式语言依赖_;
     基础节点组追加状态 保存已核提问回答(稳定编码 E,稳定编码 发送,稳定编码 接收,
-        const 新语言含义网&,std::span<const 基础联合节点快照>,const 基础只读预期&,
+        const 新关系实例树&,std::span<const 基础联合节点快照>,const 基础只读预期&,
         std::optional<稳定编码> 选中项,const 正式表达需求* 方向定义,std::stop_token,
         std::initializer_list<const 基础只读预期*> 依据);
     struct 方向省略匹配 final {
-        新语言含义网 网;
+        新关系实例树 网;
         std::optional<稳定编码> 选中;
         std::vector<基础联合节点快照> 保护;
         基础只读预期 原消息,回话,出站;

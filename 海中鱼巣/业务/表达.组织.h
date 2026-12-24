@@ -14,7 +14,7 @@ using 组织步骤绑定 = std::map<std::int64_t,新绑定指称>;
 struct 正式强类型角色取材 final {
     新语言知识角色类别 类别;
     std::variant<新绑定指称,新类型化表达值,新原始语言材料引用,
-        std::reference_wrapper<const 新语言含义网>,新疑问代词实例,新明确未知,新限域变量,新名称描述指称> 材料;
+        std::reference_wrapper<const 新关系实例树>,新疑问代词实例,新明确未知,新限域变量,新名称描述指称> 材料;
     std::vector<新含义原文范围> 原文出现组;
     稳定编码 待求单位{};
 };
@@ -22,11 +22,11 @@ using 正式模板角色取材组 = std::map<std::string,正式强类型角色�
 bool 正式模板角色材料符合(const 新语言结构含义角色&, const 正式强类型角色取材&);
 // 仅投影正式组合声明；不从槽字母、文面或当次内容编号推断持有者。
 const 新模板局部指称* 读取单内容态度持有者(const 新语言结构概念定义&,新态度种类,bool 否定);
-新语言分界调用结果<新语言含义网> 按正式态度取材(const 新_语言类&,稳定编码 场景,稳定编码 持有者,
+新语言分界调用结果<新关系实例树> 按正式态度取材(const 新_语言类&,稳定编码 场景,稳定编码 持有者,
     新态度种类,bool 否定,const 正式强类型角色取材& 内容);
 class 关系处理服务;
 struct 统一关系使用结果;
-统一关系使用结果 绑定正式关系含义(const 新关系含义单元&,const 关系处理服务&);
+统一关系使用结果 绑定正式关系含义(const 新定义关系实例&,const 关系处理服务&);
 enum class 统一关系状态 : std::uint8_t;
 struct 正式模板绑定 final {
     std::span<const 新语言结构含义角色> 角色声明组;
@@ -36,13 +36,13 @@ struct 正式模板绑定 final {
     std::vector<基础联合节点快照>* 关系读据 = nullptr;
     统一关系状态* 关系结果 = nullptr;
 };
-std::optional<新语言含义网> 实例化表达含义网(const 新语言含义网&,
+std::optional<新关系实例树> 实例化表达关系实例树(const 新关系实例树&,
     const 组织角色绑定&, const 组织步骤绑定&,
     const 正式模板绑定& = {});
 
 struct 正式含义模式视图 final {
     const 新语言表达模式信息& 模式;
-    const 新语言含义网& 模板;
+    const 新关系实例树& 模板;
     std::span<const 新语言结构含义角色> 角色组;
     bool 仅子句 = false;
     bool 仅全文 = false;
@@ -61,7 +61,7 @@ struct 正式子句说明 final {
     std::optional<std::int64_t> 前件;
     std::vector<std::int64_t> 有序内容;
 };
-std::vector<正式子句说明> 读取正式子句说明(const 新语言结构概念定义&,const 新语言含义网&,
+std::vector<正式子句说明> 读取正式子句说明(const 新语言结构概念定义&,const 新关系实例树&,
     const 关系概念类&,std::vector<基础联合节点快照>&);
 
 struct 正式句式句型对应项 final {
@@ -80,7 +80,7 @@ std::pair<统一关系状态,稳定编码> 读取声明待求类型(const 正式
     std::string_view 局部角色,const 概念_存在类&,std::vector<基础联合节点快照>&);
 }
 struct 统一关系处理结果;
-std::optional<新语言含义网> 形成正式关系补项回答陈述(const 新语言含义网&,const 正式句式句型对应项&,
+std::optional<新关系实例树> 形成正式关系补项回答陈述(const 新关系实例树&,const 正式句式句型对应项&,
     const 统一关系处理结果&,const 关系处理服务&,std::vector<基础联合节点快照>& 陈述读据,
     std::string_view* 未完成环节=nullptr);
 struct 正式句式句型对应结果 final {
@@ -89,7 +89,7 @@ struct 正式句式句型对应结果 final {
     std::vector<基础联合节点快照> 句型读据;
 };
 // 组合当次陈述的子句读据，须继续经核对正式入站句型组合独立校验。
-正式句式句型对应结果 投影当次组合关系(const 新语言含义网&,稳定编码 根模式,
+正式句式句型对应结果 投影当次组合关系(const 新关系实例树&,稳定编码 根模式,
     std::span<const 正式含义模式视图>,const std::map<稳定编码,正式句式句型对应结果>&,std::stop_token);
 // 使用语言所有者随结构独读的基础句型身份和有序作用域，不从文面反推用途。
 正式句式句型对应结果 读取组合句型对应(const 新语言表达模式信息&,const 新语言结构概念结果&);
@@ -100,7 +100,7 @@ struct 正式句式句型对应结果 final {
     bool 忽略横向间隔, std::stop_token);
 struct 正式含义文本候选 final {
     稳定编码 模式;
-    新语言含义网 含义网;
+    新关系实例树 关系实例树;
     std::vector<基础联合节点快照> 关系读据;
 };
 struct 正式含义文本解释结果 final {
@@ -159,7 +159,7 @@ private:
 组合样本取材 组合专名取材(新世界事实服务引用&,稳定编码 语种);
 
 using 正式嵌入叶候选解释 = std::function<正式含义文本解释结果(std::string_view, std::int64_t)>;
-正式含义文本解释结果 解释正式含义网文本(std::string_view, std::span<const 正式含义模式视图>,
+正式含义文本解释结果 解释正式关系实例树文本(std::string_view, std::span<const 正式含义模式视图>,
     const 正式文本角色读取&, std::optional<稳定编码> 语言场景,
     const 关系处理服务*, std::stop_token = {}, std::int64_t 原文起点 = 0, bool 忽略横向间隔 = false,
     const 正式嵌入叶候选解释& 解释嵌入叶 = {});
@@ -177,19 +177,19 @@ struct 正式模板成文结果 final {
     std::string 正文;
     std::optional<正式含义文本候选> 独立回读;
 };
-bool 正式含义语义等价(const 新语言含义网&, const 新语言含义网&);
+bool 正式含义语义等价(const 新关系实例树&, const 新关系实例树&);
 using 正式共同角色绑定 = std::map<新语言知识参数角色,新绑定指称>;
-正式共同角色绑定 读取正式选项共同角色(const 新语言含义网&, std::span<const std::int64_t> 选项,
+正式共同角色绑定 读取正式选项共同角色(const 新关系实例树&, std::span<const std::int64_t> 选项,
     std::span<const 正式含义模式视图>, std::stop_token);
-bool 正式选项语义等价(const 新语言含义网& 原问, std::int64_t 选项, const 新语言含义网& 答语);
-正式模板成文结果 按正式含义模板成文并回读(const 新语言含义网&, std::span<const 正式含义模式视图>,
+bool 正式选项语义等价(const 新关系实例树& 原问, std::int64_t 选项, const 新关系实例树& 答语);
+正式模板成文结果 按正式含义模板成文并回读(const 新关系实例树&, std::span<const 正式含义模式视图>,
     const 正式文本角色成文&, const std::function<正式含义文本解释结果(std::string_view)>& 独立解释,
     std::stop_token = {});
 struct 正式成文原模式 final {
     std::int64_t 内容项编号;
     稳定编码 模式;
 };
-正式模板成文结果 按正式含义模板成文并回读(const 新语言含义网&, std::span<const 正式含义模式视图>,
+正式模板成文结果 按正式含义模板成文并回读(const 新关系实例树&, std::span<const 正式含义模式视图>,
     const 正式文本角色成文&, const std::function<正式含义文本解释结果(std::string_view)>& 独立解释,
     std::stop_token, std::span<const 正式成文原模式>);
 
@@ -197,7 +197,7 @@ struct 正式成文原模式 final {
 新表达结构组织结果 组织具体表达结构(const 正式表达需求&,const 新_语言类&,
     const 正式信息参数读取接口&,const 概念_存在类&,const 概念_特征类&);
 struct 新认知表达组织信息 final {
-    新语言含义网 含义网;
+    新关系实例树 关系实例树;
     稳定编码 接收消息, 认知依据, 语言;
     std::string 固定原文;
 };
