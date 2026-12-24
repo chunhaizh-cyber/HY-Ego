@@ -6322,3 +6322,16 @@ build-79 exit=0 elapsed=00:01:43.9671487，只重编验证.先天句型.语言.c
 证据根目录 D:/TEMP/海中鱼巣-codex/lang-measure-1798031736853。build-81.csv 记录 3 条增量输入，build-81.log、build-81.result、build-81-output.csv 记录主工程 Release x64 编译两份验证单元、复用其余对象及实际链接。exit=0 elapsed=00:02:17.1779696，0 错误、0 警告，EXE SHA-256 FC4FC41CB0213BEE1371EA8D46291BE8581681485C437772FAA6CF4A174BB771，PDB 3B097AC837A5A14C36DEF52CCE9B85CC0B9A6D614DCF082E6B92745371B2AAB2。每组有 cmd.txt、artifact.csv、out.log、err.log、result.txt 和 headroom.log。
 - run-121 Release x64 D:\海中鱼巣\x64\Release\海中鱼巣.exe --verify-current-memory-structures relation-innate-pattern-call-language:knowledge-event-object cwd=D:\TEMP\海中鱼巣-codex\lang-measure-1798031736853/run-121/work owner=LANG-KNOWLEDGE-FULL-01 v1.281。pid=32624 exit=0 elapsed-ms=76727 stderr=0。out.log SHA-256 4A9AB2563468A12892F0EAAEA5ED35C9F8B862075892AB28743002CBA7E10498。
 - run-122 Release x64 D:\海中鱼巣\x64\Release\海中鱼巣.exe --verify-current-memory-structures relation-innate-pattern-call-language:knowledge-event-polarity cwd=D:\TEMP\海中鱼巣-codex\lang-measure-1798031736853/run-122/work owner=LANG-KNOWLEDGE-FULL-01 v1.281。pid=34000 exit=0 elapsed-ms=113659 stderr=0。out.log SHA-256 FF6A298BF02B8D77276A03C7464201E3470F4CA0F4CA9B40C838C095A68DEEF9。
+
+
+## K43 定中主项与显式量值陈述（§6.268，v1.282）
+
+原知识数据增加“的…为”“之…为”“之…是”三个量值陈述模式。复用原特征取值关系、词条、单位概念和语序约束。另将 K42 四项事件否定验收入口区分为 knowledge-event-negated-object，保留原 knowledge-event-polarity 的八项入口。本次仅静态核对入口区分，不复跑既证内容。
+
+构建及运行基线 main@0afd1895c14e02b1c989a4ddda41414660d0b6e9 加本批种子、两份验证单元。发布前 main 已到 7195bfaab7b807af5c1611aab560b8723af69141，前进提交未修改上述三份文件。以下证据仅对应原工作区产物，不作发布提交独立构建证明。
+
+- 本机证据目录 D:/TEMP/海中鱼巣-codex/lang-measure-1798031736853。build-82.csv、build-82.log、build-82.result、build-82-output.csv 对应正式 Release x64 增量编译两份验证单元、复用其余对象及实际链接。退出 0，用时 00:02:07.9645512，0 错误、0 警告。
+- run-123/cmd.txt、artifact.csv、out.log、result.txt。工作目录 run-123/work，命令 D:\海中鱼巣\x64\Release\海中鱼巣.exe --verify-current-memory-structures relation-innate-pattern-call-language:knowledge-measure-attribution。PID 29656，退出 0，74697 毫秒，标准错误为空，末行 current memory structures verification passed。
+- SHA-256 分别为 EXE 7EE77F432B03D4C5FBE48B85C05B73CB9DE749A48120172703D208DF59C514E8，PDB 143CE833615E6F309CF6256C0CD080BA36F5BE7DE0CE9CB63C78FEADF5394A2F，种子 80337434EB73477F7EB207C8A264B24AF17CEB90EAD878FA7EA648D0BCAA0382，out.log 5956B886D4A37968E6C42F310BEF068023F59FD3BE26A590A98867CB036996B4。
+- 三条输入“隔离乙员的温度为18 摄氏度。”“隔离甲员之温度为27摄氏度。”“隔离乙员之温度是18 摄氏度。”分别读回模式 95906、95944、95982。E、C、V 原文范围及正式绑定见三矩阵。单位概念 1565、词条 1597，GR-O03#4406、GR-O01#4388。三条成文统一采用“的…是”，成文内部独立解释通过，未回显整网，未证明自动选择书面变体。bare-rejected=1、repeated-unknown=1 仅为显式量值读取边界，不证明普遍量词规则或原需求当次补问范围。
+- 5 个定义、5 个结构锚点及 2 条规则补局部证据。964 个原 ID 保持，完整核销 40，理解 208，成文及独立回读各 242，三项均有证据 206。本批未新增完整核销。

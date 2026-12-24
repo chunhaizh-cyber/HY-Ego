@@ -405,7 +405,7 @@ std::optional<bool> 验证句型语言路径(
     const bool 选问组=单关系验收=="knowledge-choice-source";
     const bool 问句组=选问组 || 量问组 || 人项组 || 确认组;
     const bool 动宾组=单关系验收=="knowledge-event-object";
-    const bool 事件否定组=单关系验收=="knowledge-event-polarity";
+    const bool 事件否定组=单关系验收=="knowledge-event-negated-object";
     const bool 单谓组=动宾组 || 事件否定组 || 单关系验收=="knowledge-host-aspect" || 单关系验收=="knowledge-host-valency";
     const bool 并举组=单关系验收=="knowledge-parallel-clauses";
     const bool 双动先后=单关系验收=="knowledge-shared-order";
@@ -441,7 +441,8 @@ std::optional<bool> 验证句型语言路径(
         || 单关系验收=="knowledge-counter" || 单关系验收=="knowledge-sufficiency" || 单关系验收=="knowledge-protasis";
     const bool 知态组别=单关系验收=="knowledge-cognition-scope";
     const bool 来源组=单关系验收=="knowledge-source-base" || 单关系验收=="knowledge-source-know" || 单关系验收=="knowledge-source-understand";
-    const bool 量述组=单关系验收=="knowledge-quantity-statement";
+    const bool 定中量述=单关系验收=="knowledge-measure-attribution";
+    const bool 量述组=定中量述 || 单关系验收=="knowledge-quantity-statement";
     if (量述组 || 来源组 || 知态组别 || 问句组 || 复句组 || 篇章组 || 改述组 || 单关系验收=="knowledge-intake" || 单关系验收=="knowledge-proof" || 单关系验收=="knowledge-follow" || 单关系验收=="knowledge-cause") {
         using AS=新语言含义采用状态;
         using K=新语言知识状态;
@@ -805,8 +806,8 @@ std::optional<bool> 验证句型语言路径(
                 组=认知问;
             }
         }
-        const auto 规则集=(复句组 || 问句组) ? 语言.枚举全部语法规则(lang) : 新语言语法规则列表结果{};
-        if ((复句组 || 问句组) && 规则集.状态!=K::已完成) return false;
+        const auto 规则集=(复句组 || 问句组 || 定中量述) ? 语言.枚举全部语法规则(lang) : 新语言语法规则列表结果{};
+        if ((复句组 || 问句组 || 定中量述) && 规则集.状态!=K::已完成) return false;
         const auto 是否双动序=[](const auto& m) {
             return std::ranges::any_of(m.定义.适用语法编号组,[](const auto& id){return id.starts_with("网.共享动作.主体先于");});
         };
@@ -1255,6 +1256,11 @@ std::optional<bool> 验证句型语言路径(
             {"特征取值.的数量谓语","隔离甲员的温度，27摄氏度。"},
             {"特征取值.之数量谓语","隔离乙员之温度，18 摄氏度。",{},true}};
         if (量述组) 组=量值陈述;
+        const 例 定中量值[]{
+            {"特征取值.的为量值","隔离乙员的温度为18 摄氏度。",{},true},
+            {"特征取值.之为量值","隔离甲员之温度为27摄氏度。"},
+            {"特征取值.之是量值","隔离乙员之温度是18 摄氏度。",{},true}};
+        if (定中量述) 组=定中量值;
         const auto check=[&](const 例& row,std::uint64_t 序) -> bool {
             核验阶段="外设接收";
             auto 正文=row.正文;
@@ -1590,7 +1596,45 @@ std::optional<bool> 验证句型语言路径(
                 std::printf("QUANTITY name=%s sc=%llu mode=%llu M=%llu U=%llu S=%llu R=%llu E=%llu C=%llu unit=%llu n=%lld status=%u text=%s\n",
                     row.名,模式->结构概念节点.值,模式->节点.值,M->消息节点.值,观察->U->值,观察->S->值,r->定义.值,
                     a->对象->节点.值,ft.值,单位.值,*n,static_cast<unsigned>(文.状态),文.信息 ? 文.信息->c_str():"-");
-                return 文.状态==新语言分界工程状态::已完成 && 文.信息 && !文.信息->empty();
+                if (文.状态!=新语言分界工程状态::已完成 || !文.信息 || 文.信息->empty()) return false;
+                if (!定中量述) return true;
+                using 分界=新语言分界工程状态;
+                std::map<std::string,稳定编码> 依据;
+                for (const auto& id:读.信息->定义.适用语法编号组) {
+                    const auto 规=std::ranges::find_if(规则集.信息组,[&](const auto& x){return x.定义.编号==id;});
+                    if (规==规则集.信息组.end() || !规->定义.依据语法规则) return false;
+                    if (!规->定义.角色先后) continue;
+                    const auto 原=语言.获取语法规则(*规->定义.依据语法规则);
+                    if (!原.信息 || 原.信息->语言节点!=lang) return false;
+                    const auto& 序=*规->定义.角色先后;
+                    const auto& 键=原.信息->定义.编号;
+                    if ((键=="GR-O03" && 序!=新语法角色先后约束{"E","C"})
+                        || (键=="GR-O01" && 序!=新语法角色先后约束{"C","V"})
+                        || !依据.emplace(键,原.信息->节点).second) return false;
+                }
+                if (!依据.contains("GR-O03") || !依据.contains("GR-O01")) return false;
+                const auto 分槽=匹配正式表达模式(row.正文,*读.信息);
+                if (分槽.状态!=表达模式匹配状态::已完成 || 分槽.候选组.size()!=1) return false;
+                const auto& 原槽=分槽.候选组.front().材料;
+                if (原槽.size()!=3 || !原槽.contains("V")) return false;
+                const auto 原值=语言.读取显式带单位I64(lang,原槽.at("V"),服务.词服务);
+                if (原值.状态!=分界::已完成 || !原值.信息 || 原值.信息->保护.empty()
+                    || 原值.信息->值!=*n || 原值.信息->单位!=v->单位) return false;
+                const auto 词=服务.词服务.获取词条(原值.信息->词条);
+                if (!词.信息 || 词.信息->语言节点!=lang) return false;
+                const auto 数串=std::to_string(*n);
+                const auto& 量名=词.信息->规范化词面;
+                const auto 裸=语言.读取显式带单位I64(lang,数串,服务.词服务);
+                const auto 重=语言.读取显式带单位I64(lang,数串+量名+量名,服务.词服务);
+                if (裸.状态!=分界::输入拒绝 || 裸.信息 || 重.状态!=分界::未找到 || 重.信息) return false;
+                const auto 量串=数串+" "+量名;
+                if (!文.信息->ends_with(量串+"。")) return false;
+                const auto 回值=语言.读取显式带单位I64(lang,文.信息->substr(文.信息->size()-量串.size()-std::string_view("。").size(),量串.size()),服务.词服务);
+                if (回值.状态!=分界::已完成 || !回值.信息 || 回值.信息->保护.empty()
+                    || 回值.信息->值!=*n || 回值.信息->单位!=v->单位 || 回值.信息->词条!=原值.信息->词条) return false;
+                std::printf("MEASURE mode=%llu EC=%llu CV=%llu word=%llu unit=%llu n=%lld bare-rejected=1 repeated-unknown=1\n",
+                    模式->节点.值,依据.at("GR-O03").值,依据.at("GR-O01").值,回值.信息->词条.值,回值.信息->单位.值,*n);
+                return true;
             }
             if (量问组) {
                 if (网.内容项组.size()!=2) return false;
