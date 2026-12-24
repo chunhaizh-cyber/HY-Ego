@@ -156,7 +156,42 @@ catch (...) { 工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"建立或�
 } catch (const std::bad_alloc&) { return {状态::资源失败}; }
 catch (...) { 工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"读取自我学习队列", L"学习治理发生未预期工程异常。"); }
 
+新学习登记结果 新_学习类::补齐关系来源(const 新学习队列结果& q,const 新学习所求& 求,
+    const std::vector<新学习来源>& 全组,std::stop_token 停止) {
+    if (求.种类!=新学习缺口::复合关系 || 全组.size()<2) return {状态::输入不合法};
+    std::lock_guard 门(写门_);
+    // 身份和用途查全后，仅为本自我尚无采用依据的新来源补记录。旧证据不可遗漏。
+    auto 待补=全组;
+    新学习登记结果 结果{状态::已复用};
+    {
+        std::lock_guard 锁(记录_.记录锁_);
+        if (记录_.停止_ || 记录_.绑定_.实例号!=q.实例号 || 记录_.绑定_.队列!=q.队列)
+            return {状态::前提已变化};
+        for (const auto& [号,已有]:记录_.记录组_) {
+            if (已有.所求!=求) continue;
+            if (结果.记录.号) return {状态::结构不一致};
+            结果.记录=已有.标识;
+            结果.修订=已有.修订;
+            for (const auto& 项:已有.来源组) {
+                const auto p=std::ranges::find(待补,项.来源);
+                if (p==待补.end()) return {状态::前提已变化};
+                待补.erase(p);
+            }
+        }
+    }
+    for (const auto& s:待补) {
+        if (停止.stop_requested()) return {状态::已停止};
+        const auto r=记录_.登记或补充({q.自我,q.队列,求,s,{},true,q.实例号});
+        if (r.状态!=状态::已建立 && r.状态!=状态::已补充 && r.状态!=状态::已复用) return r;
+        if (结果.记录.号 && 结果.记录!=r.记录) return {状态::结构不一致};
+        结果=r;
+    }
+    return 结果;
+}
+
 新学习登记结果 新_学习类::登记或补充(const 新学习提交& 请求) noexcept {
+    // 复合关系由学习入口核完整原消息组后交付，裸提交不能生成此类需求。
+    if (请求.所求.种类==新学习缺口::复合关系) return {状态::输入不合法};
     const auto 结果 = [&] {
         std::lock_guard 门(写门_);
         return 记录_.登记或补充(请求);
@@ -217,6 +252,12 @@ void 新_学习类::补投学习提醒() noexcept {
 
 新学习更新结果 新_学习类::核对并更新(const 新学习变更& 请求) noexcept {
     std::lock_guard 门(写门_);
+    if (请求.操作==新学习操作::解决) {
+        std::lock_guard 锁(记录_.记录锁_);
+        const auto it=记录_.记录组_.find(请求.记录.号);
+        if (it!=记录_.记录组_.end() && it->second.所求.种类==新学习缺口::复合关系)
+            return {状态::输入不合法}; // 原组只能凭关系所有者独读结果一并解决。
+    }
     return 记录_.核对并更新(请求);
 }
 

@@ -129,6 +129,27 @@ using 组合样本取材 = std::function<正式文本角色读取(稳定编码,s
     const 新_语言类&,const 新_词类&,const 新_自然语言世界树类&,const 外设消息关系读取接口&,
     const 关系处理服务&,const 组合样本取材&,std::stop_token = {});
 
+class 新_学习类;
+class 新_任务类;
+class 关系概念类;
+struct 新世界事实服务引用;
+struct 关系学习结果 final {
+    统一关系状态 状态;
+    稳定编码 需求{},任务{},定义{};
+    std::uint64_t 记录号=0;
+    std::size_t 来源数=0;
+    std::int64_t 输入位=-1,输出位=-1;
+};
+class 复合关系学习入口 final {
+public:
+    // 给定与待求为本次独立读取用途指定的正式结构角色。不可由样本值推定。
+    static 关系学习结果 取得可复用定义(std::span<const 稳定编码> 消息组,稳定编码 语种,稳定编码 结构,
+        std::string_view 给定,std::string_view 待求,新世界事实服务引用&,const 新_自然语言世界树类&,
+        const 外设消息关系读取接口&,const 关系处理服务&,const 关系概念类&,新_学习类&,新_任务类&,
+        std::stop_token = {});
+};
+组合样本取材 组合专名取材(新世界事实服务引用&,稳定编码 语种);
+
 using 正式嵌入叶候选解释 = std::function<正式含义文本解释结果(std::string_view, std::int64_t)>;
 正式含义文本解释结果 解释正式含义网文本(std::string_view, std::span<const 正式含义模式视图>,
     const 正式文本角色读取&, std::optional<稳定编码> 语言场景,

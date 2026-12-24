@@ -40,6 +40,10 @@ public:
 
 private:
     friend struct 正式隔离内存关系夹具;
+    friend class 新_学习类;
+    统一关系登记结果 登记学习组合(const 统一关系定义&,const std::vector<基础联合节点快照>&) const noexcept;
+    统一关系登记结果 登记定义内部(稳定编码,const 统一关系定义&,std::optional<std::string_view>,
+        const std::vector<基础联合节点快照>* = nullptr) const noexcept;
 
     // 仅供独占进程的隔离夹具登记验证用关系。
     统一关系登记结果 登记隔离关系定义(

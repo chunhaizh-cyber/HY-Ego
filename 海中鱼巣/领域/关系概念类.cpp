@@ -1034,7 +1034,7 @@ constexpr std::string_view 问题实际答复自键 = "HY-Ego/7280/统一关系/
     using V = 统一关系可见性;
     try {
         std::lock_guard 锁(互斥_);
-        const auto 登记 = 登记隔离关系定义(组织根, {
+        const auto 登记 = 登记定义内部(组织根, {
             {{0, 信息类型::存在, V::对外, 1, 1}, {1, 信息类型::存在, V::对外, 0, -1}},
             统一关系基础体{选择器::存在直接组成, 0, 1}
         }, 直接组成自键);
@@ -1057,7 +1057,7 @@ constexpr std::string_view 问题实际答复自键 = "HY-Ego/7280/统一关系/
 
 统一关系登记结果 关系概念类::登记语言问题实际答复关系定义(稳定编码 组织根) const noexcept {
     try {
-        return 登记隔离关系定义(组织根, 问题实际答复定义(), 问题实际答复自键);
+        return 登记定义内部(组织根, 问题实际答复定义(), 问题实际答复自键);
     } catch (const std::bad_alloc&) { return {RS::资源失败}; }
     catch (const std::length_error&) { return {RS::资源失败}; }
 }
@@ -1533,6 +1533,44 @@ void 核底册句型组(关系结构读取& 读, std::string_view 编号,
 
 统一关系登记结果 关系概念类::登记隔离关系定义(稳定编码 组织根,
     const 统一关系定义& 声明, std::optional<std::string_view> 自键) const noexcept {
+    return 登记定义内部(组织根,声明,自键);
+}
+
+// 两条链均已被校验定义规整为从源到目标的唯一拓扑次序。
+// 逐边核同一子定义和同一子位，局部位置只允许双射重命名。
+static bool 同一学习链(const 统一关系定义& a,const 统一关系定义& b) {
+    using 链=std::vector<统一关系子项>;
+    const auto* x=std::get_if<链>(&a.体);
+    const auto* y=std::get_if<链>(&b.体);
+    if (!x || !y || a.唯一见证位 || b.唯一见证位 || x->size()!=y->size()
+        || a.角色.size()!=b.角色.size()) return false;
+    std::map<std::int64_t,std::int64_t> 正,逆;
+    for (std::size_t i=0;i<x->size();++i) {
+        const auto& p=(*x)[i];
+        const auto& q=(*y)[i];
+        if (p.子关系!=q.子关系 || p.映射.size()!=q.映射.size()) return false;
+        for (std::size_t j=0;j<p.映射.size();++j) {
+            const auto u=p.映射[j],v=q.映射[j];
+            if (u.子位!=v.子位 || 正.emplace(u.本位,v.本位).first->second!=v.本位
+                || 逆.emplace(v.本位,u.本位).first->second!=u.本位) return false;
+            auto r=核角色(a,u.本位);
+            r.逻辑位置=v.本位;
+            if (r!=核角色(b,v.本位)) return false;
+        }
+    }
+    return 正.size()==a.角色.size();
+}
+
+统一关系登记结果 关系概念类::登记学习组合(const 统一关系定义& d,
+    const std::vector<基础联合节点快照>& 保护) const noexcept {
+    if (保护.empty() || d.唯一见证位 || !std::holds_alternative<std::vector<统一关系子项>>(d.体))
+        return {RS::写入拒绝};
+    return 登记定义内部(自然语言组织根节点,d,{},&保护);
+}
+
+统一关系登记结果 关系概念类::登记定义内部(稳定编码 组织根,
+    const 统一关系定义& 声明, std::optional<std::string_view> 自键,
+    const std::vector<基础联合节点快照>* 学习依据) const noexcept {
     if (!有效(组织根) || (自键 && (自键->empty() || !自键->starts_with(前缀))))
         return {RS::输入不合法};
     try {
@@ -1572,9 +1610,17 @@ void 核底册句型组(关系结构读取& 读, std::string_view 编号,
             std::set<稳定编码> 路径;
             for (auto id : 组织子节点(读.取(根))) 解码关系(读, k, 根, id, 路径, 闭包);
         }
+        if (学习依据) {
+            for (const auto& n:*学习依据) {
+                const auto& 实=读.取(n.结构.节点.编码);
+                需(实.结构.字段组==n.结构.字段组 && 实.入向字段组==n.入向字段组
+                    && 实.入向外部关系组==n.入向外部关系组 && 实.出向外部关系组==n.出向外部关系组,
+                    RS::前提已变化);
+            }
+        }
         const auto 定稿 = 校验定义({}, 声明, 闭包).定义;
         for (const auto& [id, 项] : 闭包) {
-            if (项.定义 != 定稿) continue;
+            if (项.定义 != 定稿 && !(学习依据 && 同一学习链(项.定义,定稿))) continue;
             if (同义) return {RS::定义冲突};
             同义 = id;
         }

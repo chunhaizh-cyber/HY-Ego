@@ -57,6 +57,8 @@
 #include <chrono>
 #include <cstdio>
 #include <initializer_list>
+#include "领域/学习.需求治理.h"
+#include "领域/任务.学习来源.h"
 #include <limits>
 #include <map>
 #include <set>
@@ -2753,7 +2755,7 @@ std::optional<bool> 验证句型语言路径(
         std::printf("NAME PASS material rules=2\n");
         return true;
     }
-    if (单关系验收=="knowledge-relation-alignment") {
+    if (单关系验收=="knowledge-relation-alignment" || 单关系验收=="knowledge-relation-learning") {
         using K=新语言知识状态;
         using C=新语言知识角色类别;
         using P=新语言知识参数角色;
@@ -2800,32 +2802,96 @@ std::optional<bool> 验证句型语言路径(
                 *e.专属存在概念节点,*t.词条节点).名称关系节点.has_value();
         };
         if (!核(挂名(整体,"试件甲") && 挂名(部分,"试件乙") && 挂名(非部分,"试件丙"),"alignment names")) return false;
+        const bool 学习验证=单关系验收=="knowledge-relation-learning";
+        if (学习验证) {
+            constexpr auto 会话="isolated-message-relation",窗="relation-learning";
+            const auto 位=外设.建立或取得对话框场景(会话,窗);
+            const auto 确=外设.明确确认本次网页交互(会话,窗);
+            const auto s=外设.读取已确认临时场景来源(会话,窗);
+            if (!位.定位 || 确.状态!=新外设事实状态::已完成 || !s.确认.场景 || !s.确认.窗口
+                || !s.确认.确认 || !s.本窗外设对端) return false;
+            const auto a=当前->世界树.采用已确认临时交互场景({*s.确认.场景,*s.确认.窗口,*s.确认.确认,*s.本窗外设对端});
+            if (!a.信息 || a.信息->自我!=*装配.自我->自我存在) return false;
+        }
         std::vector<稳定编码> 消息组;
         for (const auto* 文:{"试件甲直接包含试件乙，后者直接包含试件丙。",
                 "试件丙直接包含试件乙，后者直接包含试件甲。",
                 "试件甲直接包含试件丙，后者直接包含试件甲。"}) {
-            const auto 收=建消息("first",文,711+消息组.size());
+            const auto 收=建消息(学习验证 ? "relation-learning" : "first",文,711+消息组.size());
             if (!核(收 && 收->UTF8正文==文 && 当前->自然语言世界树.建立或取得接收来源场景(收->消息节点).信息,
                 "alignment message")) return false;
             消息组.push_back(收->消息节点);
         }
-        const auto 取材=[&](稳定编码,std::vector<基础联合节点快照>& 保护)->正式文本角色读取 {
-            return [&](const 新语言结构含义角色&,std::optional<std::string_view> 文,
-                std::span<const 新含义原文范围>)->std::optional<正式强类型角色取材>{
-                if (!文) return {};
-                const auto t=词.按规范化词面查询保护(中文,严格UTF8字节精确规范化合同节点,std::string(*文));
-                if (!t.信息 || t.完整保护.empty()) return {};
-                const auto n=服务.名称关系服务.读取词条名称候选保护(t.信息->节点);
-                if (n.状态!=概念名称关系查询状态::已找到 || n.候选组.size()!=1 || n.完整保护.empty()) return {};
-                const auto* p=std::get_if<概念名称关系信息>(&n.候选组.front());
-                if (!p) return {};
-                const auto ec=服务.存在概念服务.获取存在概念(p->概念节点);
-                if (!ec || ec->种类!=存在概念种类::专属 || !ec->对应存在节点) return {};
-                保护.insert(保护.end(),t.完整保护.begin(),t.完整保护.end());
-                保护.insert(保护.end(),n.完整保护.begin(),n.完整保护.end());
-                return 正式强类型角色取材{C::存在,新绑定指称{新指称类别::存在,*ec->对应存在节点}};
+        if (学习验证) {
+            const auto 求=[&](std::string_view a,std::string_view c) {
+                const auto r=复合关系学习入口::取得可复用定义(消息组,中文,sc.信息->节点,
+                    a,c,服务,当前->自然语言世界树,外设,关系,所有者,当前->学习治理,当前->任务服务);
+                std::printf("REL-LEARN %.*s->%.*s status=%u record=%llu D=%llu T=%llu R=%llu sources=%zu input=%lld output=%lld\n",
+                    int(a.size()),a.data(),int(c.size()),c.data(),unsigned(r.状态),r.记录号,r.需求.值,
+                    r.任务.值,r.定义.值,r.来源数,r.输入位,r.输出位);
+                if (r.任务.值 && !r.定义.值) {
+                    const auto h=当前->任务服务.读取学习激活资格(r.需求,r.任务,{});
+                    std::printf("REL-QUALIFICATION status=%u\n",static_cast<unsigned>(h.状态));
+                    if (h.信息) std::printf("REL-EVIDENCE size=%zu accepted=%zu\n",
+                        h.信息->保护.size(),h.信息->已承接来源.size());
+                }
+                return r;
             };
-        };
+            for (const auto m:消息组) {
+                const auto r=语言.读取正式消息角色(m,新外设消息方向::接收);
+                if (!r.信息 || !r.信息->说话者 || !r.信息->受话者)
+                    return 核(false,"learning input lacks formal message participants");
+                std::printf("REL-ORIGIN message=%llu status=%u speaker=%llu receiver=%llu\n",
+                    m.值,static_cast<unsigned>(r.状态),r.信息->说话者->值,r.信息->受话者->值);
+            }
+            const auto 逆=求("C","A");
+            if (!核(逆.状态==RS::输入不合法 && !逆.记录号 && !逆.定义.值,"learning refuses reversed role use")) return false;
+            const auto 初=求("A","C");
+            if (!核(初.状态==RS::已建立 && 初.需求.值 && 初.任务.值 && 初.定义.值 && 初.记录号
+                && 初.来源数==3,"learning registered via accepted task")) return false;
+            const auto 追加=建消息("relation-learning","试件乙直接包含试件丙，后者直接包含试件甲。",714);
+            if (!追加 || !当前->自然语言世界树.建立或取得接收来源场景(追加->消息节点).信息) return false;
+            消息组.push_back(追加->消息节点);
+            const auto 再=求("A","C");
+            if (!核(再.状态==RS::已复用 && 再.需求==初.需求 && 再.任务==初.任务 && 再.定义==初.定义
+                && 再.记录号==初.记录号 && 再.来源数==4,"learning equivalent definition and identities")) return false;
+            const 新学习读据服务 读据{服务.存在服务,词,服务.名称关系服务,服务.特征服务,服务.特征概念服务,
+                服务.二次特征概念服务,当前->任务服务,&当前->方法服务};
+            const auto D=当前->学习治理.读取正式学习需求(读据,初.需求);
+            const auto 任务读=当前->任务服务.读取学习任务(初.需求);
+            if (!核(D.信息 && D.信息->结构概念==sc.信息->节点 && D.信息->记录.号==初.记录号
+                && D.信息->自我==*装配.自我->自我存在 && 任务读.任务节点==初.任务,"learning independent D T")) return false;
+            const auto 记录=当前->学习治理.读取(D.信息->记录);
+            if (!记录.记录 || 记录.记录->来源组.size()!=消息组.size()) return false;
+            for (std::size_t i=0;i<消息组.size();++i) {
+                const auto& p=记录.记录->来源组[i];
+                if (!核(p.进度==新学习进度::已解决 && p.来源.原消息==消息组[i] && p.解决依据==初.定义
+                    && p.需求==初.需求 && p.任务==初.任务,"learning adopted original evidence")) return false;
+                std::printf("REL-SOURCE message=%llu scene=%llu body=%llu mode=%llu\n",
+                    p.来源.原消息.值,p.来源.阶段.值,p.来源.材料.值,p.来源.查验依据.at(1).值);
+            }
+            const auto 闭=所有者.读取关系定义(初.定义);
+            const auto x=std::ranges::find(闭.闭包,初.定义,&统一关系定义项::身份);
+            if (!核(闭.状态==RS::已读取 && 闭.闭包.size()==2 && x!=闭.闭包.end()
+                && x->定义.角色.size()==3 && x->定义.角色[1].可见性==统一关系可见性::内部
+                && x->定义.体==统一关系定义{{},std::vector<统一关系子项>{
+                    {R,{{0,0},{1,1}}},{R,{{0,1},{1,2}}}}}.体,"learning formal closure and shared role")) return false;
+            const auto 场=*装配.世界树->世界树根场景;
+            const auto 首=服务.场景服务.建立区间成员存在(场,{});
+            if (!首.存在节点) return false;
+            const auto 中=服务.场景服务.建立区间成员存在(场,{首.存在节点,{}});
+            if (!中.存在节点) return false;
+            const auto 末=服务.场景服务.建立区间成员存在(场,{中.存在节点,{}});
+            if (!末.存在节点) return false;
+            const auto 用=关系.形成关系使用(初.定义,{{初.输入位,*首.存在节点}});
+            if (!核(用.状态==RS::已读取 && 用.使用,"new instance formal binding")) return false;
+            const auto 实=关系.补全关系参数(*用.使用,初.输出位);
+            std::printf("REL-USE first=%llu internal=%llu last=%llu state=%u size=%zu\n",
+                首.存在节点->值,中.存在节点->值,末.存在节点->值,unsigned(实.状态),实.候选.size());
+            return 核(实.状态==RS::已完整枚举 && 实.候选==std::vector<统一关系参数值>{*末.存在节点},
+                "new instance learned composition exact projection");
+        }
+        const auto 取材=组合专名取材(服务,中文);
         const auto 读=[&](std::span<const 稳定编码> ids,std::stop_token 停止={}) {
             return 对齐接收关系组合(ids,中文,sc.信息->节点,语言,词,当前->自然语言世界树,外设,关系,取材,停止);
         };

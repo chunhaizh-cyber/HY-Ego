@@ -13,6 +13,7 @@
 #include <vector>
 
 namespace 海中鱼巣 {
+class 新_学习类;
 struct 新世界事实服务引用;
 class 新_需求类;
 class 新_任务类;
@@ -35,6 +36,7 @@ namespace 句型隔离验收内部 {
 std::vector<std::array<std::string,4>> 读取隔离计量种子();
 // 仅供具名隔离夹具借用；不取得装配所有权，不延长上下文生命周期。
 struct 已装配句型夹具借用 final {
+    新_学习类& 学习治理;
     新世界事实服务引用& 世界事实;
     新_需求类& 需求服务;
     新_任务类& 任务服务;

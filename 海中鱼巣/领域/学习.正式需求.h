@@ -47,7 +47,8 @@ struct 新正式学习需求 final {
     std::int64_t 权重 = 0;
     std::optional<新学习方向定位> 方向;
     稳定编码 缺失头{};
-    稳定编码 目标信息() const noexcept { return 缺失头.值 ? 缺失头 : 词条; }
+    稳定编码 结构概念{};
+    稳定编码 目标信息() const noexcept { return 结构概念.值 ? 结构概念 : 缺失头.值 ? 缺失头 : 词条; }
     static constexpr auto 执行域 = 新需求执行域::自我执行;
 };
 

@@ -1,4 +1,11 @@
 #include "解释.基础语言.h"
+#include "../领域/关系概念类.h"
+#include "../领域/概念_名称关系类.h"
+#include "../领域/概念_存在类.h"
+#include "../领域/概念_二次特征类.h"
+#include "../领域/新_任务类.h"
+#include "../领域/任务.学习来源.h"
+#include "../领域/学习.需求治理.h"
 #include "转换.语言场景共同.h"
 #include "表达.组织.h"
 #include "../领域/新_自然语言世界树类.h"
@@ -1209,6 +1216,248 @@ void 并入入站关系读据(std::vector<基础联合节点快照>& 目标,
       catch (const std::bad_alloc&) { return {S::资源失败}; }
       catch (const std::length_error&) { return {S::资源失败}; }
       catch (const std::logic_error&) { return {S::结构不一致}; }
+}
+
+组合样本取材 组合专名取材(新世界事实服务引用& f,稳定编码 语种) {
+    return [&f,语种](稳定编码,std::vector<基础联合节点快照>& 保护)->正式文本角色读取 {
+        return [&f,语种,&保护](const 新语言结构含义角色&,std::optional<std::string_view> 文,
+            std::span<const 新含义原文范围>)->std::optional<正式强类型角色取材>{
+            if (!文) return {};
+            using S=统一关系状态;
+            using N=概念名称关系查询状态;
+            const auto t=f.词服务.按规范化词面查询保护(语种,严格UTF8字节精确规范化合同节点,std::string(*文));
+            if (t.状态==新词条保护状态::资源失败) throw S::资源失败;
+            if (t.状态==新词条保护状态::前提已变化) throw S::前提已变化;
+            if (!t.信息 || t.完整保护.empty()) return {};
+            const auto n=f.名称关系服务.读取词条名称候选保护(t.信息->节点);
+            if (n.状态==N::资源失败) throw S::资源失败;
+            if (n.状态==N::结构不一致) throw S::结构不一致;
+            if (n.状态==N::读取漂移 || n.状态==N::依赖已变化) throw S::前提已变化;
+            if (n.状态==N::未找到) return {};
+            if (n.状态!=N::已找到 || n.完整保护.empty()) throw S::范围未完成;
+            if (n.候选组.size()!=1) throw S::候选多义;
+            const auto* p=std::get_if<概念名称关系信息>(&n.候选组.front());
+            if (!p) return {};
+            const auto ec=f.存在概念服务.获取存在概念(p->概念节点);
+            if (!ec || ec->种类!=存在概念种类::专属 || !ec->对应存在节点) return {};
+            const auto 身份=f.存在服务.读取存在身份保护(*ec->对应存在节点);
+            if (身份.前提已变化) throw S::前提已变化;
+            if (身份.状态==基础结构操作状态::资源失败) throw S::资源失败;
+            if (!身份.信息 || 身份.信息->专属存在概念节点!=p->概念节点 || 身份.预期节点组.empty())
+                throw S::结构不一致;
+            并入入站关系读据(保护,身份.预期节点组);
+            并入入站关系读据(保护,t.完整保护);
+            并入入站关系读据(保护,n.完整保护);
+            return 正式强类型角色取材{新语言知识角色类别::存在,新绑定指称{新指称类别::存在,*ec->对应存在节点}};
+        };
+    };
+}
+
+关系学习结果 复合关系学习入口::取得可复用定义(std::span<const 稳定编码> 消息组,
+    稳定编码 语种,稳定编码 结构,std::string_view 给定,std::string_view 待求,新世界事实服务引用& f,
+    const 新_自然语言世界树类& 世界,const 外设消息关系读取接口& 外设,const 关系处理服务& 关系,
+    const 关系概念类& 所有者,新_学习类& 学习,新_任务类& 任务,std::stop_token 停止) {
+    using S=统一关系状态;
+    using L=新学习治理状态;
+    using I=统一关系信息类型;
+    using V=统一关系可见性;
+    关系学习结果 果{S::未绑定};
+    try {
+        if (给定.empty() || 待求.empty() || 给定==待求) return {S::输入不合法};
+        const auto 查停=[&]{if (停止.stop_requested()) throw S::前提已变化;};
+        const auto 核学=[](L s) {
+            if (s==L::资源失败 || s==L::编号耗尽) throw S::资源失败;
+            if (s==L::前提已变化 || s==L::已停止) throw S::前提已变化;
+            if (s==L::未就绪 || s==L::未找到) throw S::依赖未就绪;
+            if (s==L::输入不合法) throw S::输入不合法;
+            if (s==L::结果待核) throw S::范围未完成;
+            if (s==L::结构不一致) throw S::结构不一致;
+        };
+        const auto 对齐=[&] {
+            return 对齐接收关系组合(消息组,语种,结构,f.语言服务,f.词服务,世界,外设,关系,
+                组合专名取材(f,语种),停止);
+        };
+        auto 对=对齐();
+        if (对.状态!=S::已读取) return {对.状态};
+        const auto 基础=所有者.按底册编号读取关系定义("B001-1");
+        if (基础.状态!=S::已读取) return {基础.状态};
+        if (基础.闭包.size()!=1) return {S::结构不一致};
+        const auto& 子=基础.闭包.front();
+        // 本片只交给已有的单入单出存在链。映射依真实局部角色，决不按出现顺序或实体相等连接。
+        std::map<std::string,std::string> 后继;
+        std::set<std::string> 尾;
+        for (const auto& x:对.子项) {
+            if (x.关系!=子.身份 || x.局部槽位.size()!=2) return {S::未支持};
+            const auto 槽=[&](std::int64_t 位) {
+                for (const auto& [n,k]:x.局部槽位) if (n==位) return k;
+                throw S::未绑定;
+            };
+            const auto u=槽(子.输入位),v=槽(子.输出位);
+            if (u==v || !后继.emplace(u,v).second || !尾.insert(v).second) return {S::定义冲突};
+        }
+        std::string 现(给定);
+        std::vector<统一关系子项> 链;
+        统一关系定义 定义{};
+        if (尾.contains(现) || 后继.contains(std::string(待求))) return {S::输入不合法};
+        while (现!=待求) {
+            const auto it=后继.find(现);
+            if (it==后继.end()) return {S::未绑定};
+            const auto n=static_cast<std::int64_t>(链.size());
+            定义.角色.push_back({n,I::存在,n ? V::内部 : V::对外,1,1});
+            链.push_back({子.身份,{{子.输入位,n},{子.输出位,n+1}}});
+            现=it->second;
+            后继.erase(it);
+        }
+        if (!后继.empty() || 链.size()+1!=对.局部角色.size()) return {S::定义冲突};
+        定义.角色.push_back({static_cast<std::int64_t>(链.size()),I::存在,V::对外,0,-1});
+        定义.体=std::move(链);
+        // 原消息角色由语言所有者独读。消息端点、角色事实与原始材料随最终发表共同保护。
+        稳定编码 自我{};
+        const auto 取来源=[&](多例关系对齐结果& a) {
+            std::vector<新学习来源> 组;
+            for (const auto& x:a.样本) {
+                查停();
+                const auto r=f.语言服务.读取正式消息角色(x.消息,新外设消息方向::接收);
+                using M=新接收指代调用状态;
+                if (r.状态==M::资源失败) throw S::资源失败;
+                if (r.状态==M::结构不一致) throw S::结构不一致;
+                if (r.状态!=M::已完成 || !r.信息 || !r.信息->说话者 || !r.信息->受话者 || !r.信息->事实)
+                    throw S::未绑定;
+                const auto& m=*r.信息;
+                if ((有效(自我) && 自我!=*m.受话者) || m.受话者==m.说话者
+                    || m.消息.正文材料节点!=x.原文材料) throw S::定义冲突;
+                自我=*m.受话者;
+                const auto 文=解码标准UTF8(m.消息.UTF8正文);
+                if (!文 || 文->码点.empty()) throw S::输入不合法;
+                组.push_back({x.原文材料,x.消息,m.消息.窗口节点,*m.说话者,自我,x.场景,0,文->码点.size(),
+                    {结构,x.模式,*m.事实,语种,子.身份}});
+                std::set<稳定编码> 节点{*m.事实,x.模式,结构,自我,*m.说话者};
+                for (const auto& n:m.证据预期.节点组) 节点.insert(n.编码);
+                for (const auto& n:m.证据预期.字段集合组) 节点.insert(n.节点);
+                for (const auto& n:m.证据预期.外部关系集合组) 节点.insert(n.节点);
+                const auto b=全局基础数据集.查询节点组完整结构(std::vector<稳定编码>(节点.begin(),节点.end()));
+                if (b.状态==基础结构操作状态::资源失败) throw S::资源失败;
+                if (b.节点组.size()!=节点.size()) throw S::范围未完成;
+                for (const auto& n:b.节点组) {
+                    if (!n.快照) throw S::前提已变化;
+                    并入入站关系读据(a.保护,{*n.快照});
+                }
+                const auto 核=全局基础数据集.核验只读预期(m.证据预期);
+                if (核==基础节点组追加状态::资源失败) throw S::资源失败;
+                if (核!=基础节点组追加状态::已完成) throw S::前提已变化;
+            }
+            const auto 核=核验入站联合读据(a.保护);
+            if (核!=S::已读取) throw 核;
+            return 组;
+        };
+        const auto 来源=取来源(对);
+        const auto q=学习.读取自我学习队列(f.存在服务,自我);
+        核学(q.状态);
+        const auto 类型=f.特征概念服务.读取当前先天特征类型槽(先天特征类型槽::复合关系定义引用);
+        if (类型.状态==特征概念规则状态::资源失败) return {S::资源失败};
+        if (类型.状态==特征概念规则状态::前提已变化) return {S::前提已变化};
+        if (!类型.类型根) return {S::依赖未就绪};
+        const auto ft=*类型.类型根;
+        const auto cmp=f.二次特征概念服务.建立或取得默认二次特征概念(二次特征算法::特征材料相似度,
+            {{0,二次特征输入角色::左输入,二次特征输入来源种类::特征准确值,ft},
+             {1,二次特征输入角色::右输入,二次特征输入来源种类::特征准确值,ft}},ft);
+        if (cmp.状态==二次特征概念操作状态::资源失败) return {S::资源失败};
+        if (!cmp.概念节点) return {S::依赖未就绪};
+        const auto 域=f.二次特征概念服务.建立或取得参照结果域概念(*cmp.概念节点,二次特征结果域种类::包含于参照值域);
+        if (域.状态==二次特征概念操作状态::资源失败) return {S::资源失败};
+        if (!域.概念节点) return {S::依赖未就绪};
+        新需求目标定义 目标{ft,新需求目标形式::值,ft,域.概念节点};
+        目标.取值位置=特征取值位置::历史不同值;
+        const 新学习读据服务 读据{f.存在服务,f.词服务,f.名称关系服务,f.特征服务,f.特征概念服务,f.二次特征概念服务,任务};
+        const 新学习所求 求{新学习缺口::复合关系,结构,ft,语种,std::string(给定),std::string(待求)};
+        const auto 登记=学习.补齐关系来源(q,求,来源,停止);
+        核学(登记.状态);
+        const auto id=登记.记录;
+        果.记录号=id.号;
+        const auto 读取=[&](){
+            auto 读=学习.读取(id);
+            核学(读.状态);
+            if (!读.记录 || 读.记录->所求!=求) throw S::结构不一致;
+            return std::move(*读.记录);
+        };
+        const auto 核全组=[&](const 新学习记录& 记) {
+            if (记.来源组.size()!=来源.size()) throw S::范围未完成;
+            for (const auto& x:记.来源组)
+                if (std::ranges::find(来源,x.来源)==来源.end()) throw S::前提已变化;
+        };
+        const auto 原=读取();
+        核全组(原);
+        果.来源数=来源.size();
+        for (std::size_t i=0;i<来源.size();++i) {
+            查停();
+            const auto 记=读取();
+            const auto& x=记.来源组.at(i);
+            if (x.进度==新学习进度::已解决 || x.进度==新学习进度::已承接) {
+                果.需求=x.需求;
+                果.任务=x.任务;
+                continue;
+            }
+            auto h=x.交接号,rev=记.修订;
+            if (x.进度==新学习进度::未决) {
+                if (++h==0) throw S::资源失败;
+                const auto 领=学习.核对并更新({id,i+1,rev,h,新学习操作::认领,x.步骤});
+                核学(领.状态);
+                rev=领.修订;
+            }
+            const auto d=学习.建立或取得正式学习需求(读据,{id,i+1,rev,x.步骤,h,目标});
+            核学(d.状态);
+            if (!d.信息 || d.信息->结构概念!=结构 || !d.信息->活动) throw S::写入拒绝;
+            果.需求=d.信息->需求;
+            const auto t=承接独立学习需求(任务,果.需求);
+            if (t.状态==新任务治理承接状态::资源失败) throw S::资源失败;
+            if (t.状态!=新任务治理承接状态::已读回 || !t.任务) throw S::范围未完成;
+            果.任务=t.任务->节点;
+            核学(学习.核对并更新({id,i+1,rev,h,新学习操作::承接,x.步骤,果.需求,果.任务}).状态);
+        }
+        // 任务建立会改变来源相关读集。沿原文重新取得完整绑定，禁止沿用旧快照。
+        auto 再=对齐();
+        if (再.状态!=S::已读取) throw 再.状态;
+        if (再.局部角色!=对.局部角色 || 再.子项.size()!=对.子项.size() || 取来源(再)!=来源) throw S::前提已变化;
+        for (std::size_t i=0;i<对.子项.size();++i) {
+            const auto& p=对.子项[i];
+            const auto& r=再.子项[i];
+            if (p.关系!=r.关系 || p.句型!=r.句型 || p.有序路径!=r.有序路径 || p.局部槽位!=r.局部槽位)
+                throw S::前提已变化;
+        }
+        for (std::size_t i=0;i<来源.size();++i)
+            if (再.样本[i].绑定!=对.样本[i].绑定 || 再.样本[i].角色出现!=对.样本[i].角色出现) throw S::前提已变化;
+        const auto 记=读取();
+        核全组(记);
+        if (!std::ranges::all_of(记.来源组,[](const auto& x){return x.进度==新学习进度::已解决;})) {
+            const auto 准=任务.读取学习激活资格(果.需求,果.任务,停止);
+            if (准.状态==新学习激活读取状态::资源失败) throw S::资源失败;
+            if (!准.信息 || 准.信息->所求!=求 || 准.信息->记录修订!=记.修订) throw S::写入拒绝;
+            并入入站关系读据(再.保护,准.信息->保护);
+            const auto 建=学习.采用复合关系(*准.信息,定义,所有者,再.保护,停止);
+            if (!建.身份) throw 建.状态;
+            果.状态=建.状态;
+            果.定义=*建.身份;
+        } else {
+            果.状态=S::已复用;
+            果.定义=记.来源组.front().解决依据;
+        }
+        const auto 终=读取();
+        核全组(终);
+        for (const auto& x:终.来源组)
+            if (x.进度!=新学习进度::已解决 || x.需求!=果.需求 || x.任务!=果.任务 || x.解决依据!=果.定义)
+                throw S::结构不一致;
+        const auto 实=所有者.读取关系定义(果.定义);
+        if (实.状态!=S::已读取) throw 实.状态;
+        const auto it=std::ranges::find(实.闭包,果.定义,&统一关系定义项::身份);
+        if (it==实.闭包.end()) throw S::结构不一致;
+        果.输入位=it->输入位;
+        果.输出位=it->输出位;
+        return 果;
+    } catch (S s) {果.状态=s;}
+      catch (const std::bad_alloc&) {果.状态=S::资源失败;}
+      catch (const std::length_error&) {果.状态=S::资源失败;}
+      catch (const std::logic_error&) {果.状态=S::结构不一致;}
+    return 果;
 }
 
 } // namespace 海中鱼巣

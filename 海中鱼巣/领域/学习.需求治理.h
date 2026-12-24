@@ -43,7 +43,15 @@ class 新学习迁移许可 final {
     std::unique_lock<std::mutex> 门_;
 };
 
+class 关系概念类;
+struct 统一关系登记结果;
+struct 统一关系定义;
 class 新_学习类 final {
+    friend class 复合关系学习入口;
+    新学习登记结果 补齐关系来源(const 新学习队列结果&,const 新学习所求&,
+        const std::vector<新学习来源>&,std::stop_token);
+    统一关系登记结果 采用复合关系(const 新学习激活读据&, const 统一关系定义&, const 关系概念类&,
+        const std::vector<基础联合节点快照>&,std::stop_token);
     friend class 新_任务类;
     新学习治理状态 采用交谈称名(const 新学习承接核对&,const 新学习激活读据&,
         概念_名称关系类&,稳定编码,const std::vector<基础联合节点快照>&,const 基础只读预期&,std::stop_token) const;

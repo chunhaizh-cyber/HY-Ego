@@ -2834,7 +2834,7 @@ void 核基础定义(const 基础范围概念定义&d) {
         if(d.整数参数.empty()||!std::is_sorted(d.整数参数.begin(),d.整数参数.end())
             ||std::adjacent_find(d.整数参数.begin(),d.整数参数.end())!=d.整数参数.end()||!d.引用参数.empty()) 正式定义故障("enumeration arguments");
     } else if(d.原语==基础概念原语::具名领域身份) {
-        if(d.整数参数.size()!=1||d.整数参数[0]<1||d.整数参数[0]>19||!d.引用参数.empty()) 正式定义故障("named identity arguments");
+        if(d.整数参数.size()!=1||d.整数参数[0]<1||d.整数参数[0]>20||!d.引用参数.empty()) 正式定义故障("named identity arguments");
     } else if(!d.整数参数.empty()||d.引用参数.size()!=1) 正式定义故障("unique existence arguments");
 }
 std::optional<bool> 比较概念身份范围包含(const 基础范围概念定义& 下,
@@ -4628,6 +4628,10 @@ void 概念_存在类::装配词条读取(const 新_词类& reader) noexcept {
 
 正式结构概念结果 概念_存在类::建立或取得待学习方法身份范围概念() noexcept {
     return 建立材料身份范围(519, 19);
+}
+
+正式结构概念结果 概念_存在类::建立或取得关系定义身份范围概念() noexcept {
+    return 建立材料身份范围(520, 20);
 }
 
 正式结构概念结果 概念_存在类::读取材料身份范围(std::uint32_t 槽号, std::int64_t 身份) const noexcept {

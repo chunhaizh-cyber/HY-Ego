@@ -505,6 +505,7 @@ public:
     正式结构概念结果 读取词典材料身份范围概念() const noexcept;
     正式结构概念结果 建立或取得语言分界材料身份范围概念() noexcept;
     正式结构概念结果 建立或取得待学习方法身份范围概念() noexcept;
+    正式结构概念结果 建立或取得关系定义身份范围概念() noexcept;
 private:
     正式结构概念结果 读取材料身份范围(std::uint32_t 槽号, std::int64_t 身份) const noexcept;
     正式结构概念结果 建立材料身份范围(std::uint32_t 槽号, std::int64_t 身份) noexcept;
