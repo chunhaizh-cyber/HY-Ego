@@ -1460,6 +1460,11 @@ struct 成文投影 final {
 std::optional<成文投影> 投影正式模板(const 正式含义模式视图& 正式, const 含义项索引& 含义,
     std::int64_t 含义根, const std::optional<特征取值查询槽>& 查询槽 = {}) {
     const auto& 模板 = 正式.模板;
+    // 有明确来源用途的说明不能仅凭目的结构反向选成另一种教学行为。
+    const auto 原项=含义.at(含义根);
+    if (std::ranges::any_of(正式.角色组,[](const auto& r){
+            return r.说明外参 && r.参数角色!=新语言知识参数角色::目标内容;
+        }) && 原项->所用知识组!=std::vector{正式.模式.节点}) return {};
     const auto 样板索引 = 索引含义项(模板);
     using 节点对 = std::pair<std::int64_t,std::int64_t>;
     std::vector<节点对> 待核{{模板.根.value().内容引用,含义根}};

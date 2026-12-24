@@ -52,6 +52,8 @@ struct 统一关系登记结果;
 struct 统一关系定义;
 class 新_学习类 final {
     friend class 复合关系学习入口;
+    friend class 方法问题学习服务;
+    新学习登记结果 提交并提醒(const 新学习提交&) noexcept;
     新学习登记结果 补齐关系来源(const 新学习队列结果&,const 新学习所求&,
         const std::vector<新学习来源>&,std::stop_token);
     统一关系登记结果 采用复合关系(const 新学习激活读据&, const 统一关系定义&, const 关系概念类&,
@@ -72,6 +74,7 @@ public:
     新学习队列结果 读取自我学习队列(const 新_存在类&, 稳定编码) const noexcept;
     新学习登记结果 登记或补充(const 新学习提交&) noexcept;
     新学习读取结果 读取(新学习记录标识) const noexcept;
+    新学习读取结果 按教学出处读取(稳定编码 自我,稳定编码 说明) const;
     新学习投影结果 读取待推进项(新学习续读位置, std::size_t) const noexcept;
     新学习更新结果 核对并更新(const 新学习变更&) noexcept;
     新学习队列重建结果 重建待推进项(std::stop_token) noexcept;

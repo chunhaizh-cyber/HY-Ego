@@ -56,7 +56,11 @@ struct 方法描述动作 final {
     新动作表达方式 方式{};
     friend bool operator==(const 方法描述动作&,const 方法描述动作&)=default;
 };
+class 新_学习类;
+struct 新学习队列结果;
+enum class 新语言知识参数角色 : std::uint8_t;
 struct 待验证方法描述 final {
+    新语言知识参数角色 说明角色{};
     稳定编码 节点,原消息,含义,说明者;
     方法描述动作 预期;
     std::optional<std::int64_t> 适用前件; // 原含义中的明示前件。缺失只表示未说明。
@@ -69,6 +73,8 @@ public:
     方法问题学习服务(新_方法类&, const 新_存在类&, 概念_特征类&, const 新_特征值类&, 概念_存在类&) noexcept;
     std::optional<待验证方法描述> 学习语言方法(新_世界树类&,稳定编码 自我,const 新接收认知来源键&,稳定编码 含义);
     std::optional<待验证方法描述> 读取语言方法(新_世界树类&,稳定编码 自我,稳定编码 节点) const;
+    void 交接教学来源(新_世界树类&,const 待验证方法描述&,新_学习类&,
+        const 新学习队列结果&,稳定编码 所求类型,std::stop_token) const;
     // 同方案后续补充保留各自出处，条件仅在各自的原含义内有效。
     std::vector<待验证方法描述> 读取同方案说明(新_世界树类&,稳定编码 自我,稳定编码 原节点) const;
     static std::optional<稳定编码> 读取整体学习范围(const 新任务候选方法材料&,稳定编码,

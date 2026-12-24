@@ -43,11 +43,18 @@ struct 新学习方向定位 final {
     friend bool operator==(const 新学习方向定位&, const 新学习方向定位&) = default;
 };
 
+// 同一来源组的示范使用原有消息定位，定义另保留其原出现。两者均回到既有方法出处。
+struct 新学习教学定位 final {
+    稳定编码 定义说明, 定义消息, 定义含义;
+    std::uint64_t 起点, 终点;
+    friend bool operator==(const 新学习教学定位&,const 新学习教学定位&)=default;
+};
 struct 新学习来源 final {
     稳定编码 材料, 原消息, 原窗, 说话者, 受话者, 阶段;
     std::uint64_t 起始标量 = 0, 结束标量 = 0;
     std::vector<稳定编码> 查验依据;
     std::optional<新学习方向定位> 方向;
+    std::optional<新学习教学定位> 教学{};
     friend bool operator==(const 新学习来源&, const 新学习来源&) = default;
 };
 

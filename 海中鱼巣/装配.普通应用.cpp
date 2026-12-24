@@ -1935,7 +1935,50 @@ public:
                 if (s.back()!='[') s+=',';
                 s+=动作(一步);
             }
-            s+="],\"inCatalogSnapshot\":";
+            s+="],\"sourceRole\":"+std::to_string(static_cast<unsigned>(说明->说明角色));
+            if (说明->说明角色==新语言知识参数角色::授课定义 || 说明->说明角色==新语言知识参数角色::对应示范) {
+                const auto r=当前_.学习治理.按教学出处读取(源.自我,行.节点);
+                s+=",\"lessonRead\":"+std::to_string(static_cast<unsigned>(r.状态));
+                if (r.记录) {
+                    const auto& rec=*r.记录;
+                    const auto& f=当前_.世界事实;
+                    auto& tasks=当前_.任务服务;
+                    const 新学习读据服务 read{f.存在服务,f.词服务,f.名称关系服务,f.特征服务,
+                        f.特征概念服务,f.二次特征概念服务,tasks,&当前_.方法服务};
+                    const auto d=当前_.学习治理.按记录读取直属学习需求(read,rec.标识);
+                    s+=",\"lessonRecord\":"+std::to_string(rec.标识.号)+",\"lessonRevision\":"+std::to_string(rec.修订)
+                        +",\"lessonSources\":"+std::to_string(rec.来源组.size())
+                        +",\"demandRead\":"+std::to_string(static_cast<unsigned>(d.状态));
+                    if (d.信息 && !d.信息->子项 && d.信息->所教操作==预期.操作 && d.信息->自我==源.自我) {
+                        const auto D=d.信息->需求;
+                        s+=",\"lessonDemand\":"+控制编码(D);
+                        const auto t=tasks.读取学习任务(D);
+                        if (t.状态==新任务操作状态::已找到 && t.任务节点 && t.任务虚拟存在节点) {
+                            const auto T=*t.任务节点;
+                            std::vector<基础联合节点快照> proof;
+                            const auto back=tasks.读取任务所属需求保护(T,proof);
+                            const auto task=tasks.获取任务(T);
+                            const auto check=tasks.核学习任务来源(T);
+                            const auto again=当前_.学习治理.读取(rec.标识);
+                            if (back.状态==特征任务成员读取状态::已读取 && back.需求节点==D && !proof.empty()
+                                && task && task->需求节点==D && check && *check==新任务操作状态::已找到
+                                && again.记录 && again.记录->修订==rec.修订) {
+                                for (const auto& p:rec.来源组) {
+                                    const auto& src=p.来源;
+                                    if (!src.教学 || (src.材料!=行.节点 && src.教学->定义说明!=行.节点)
+                                        || p.进度!=新学习进度::已承接 || p.需求!=D || p.任务!=T) continue;
+                                    s+=",\"lessonTask\":"+控制编码(T)+",\"lessonState\":"+std::to_string(static_cast<unsigned>(task->当前状态))
+                                        +",\"lessonQueue\":"+控制编码(rec.标识.队列)+",\"scope\":"+控制编码(rec.所求.适用范围)
+                                        +",\"lessonTarget\":"+控制编码(d.信息->目标信息())+",\"definition\":"+控制编码(src.教学->定义说明)
+                                        +",\"demonstration\":"+控制编码(src.材料)+",\"window\":"+控制编码(src.原窗);
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            s+=",\"inCatalogSnapshot\":";
             if (目录.状态!=新方法目录读取状态::已读取) return s+"null}";
             const bool 命中=std::ranges::any_of(目录.项组,[&](const auto& e) {
                 return e.节点==行.节点 || e.方法头节点==行.节点 || e.方法虚拟存在节点==行.节点;
@@ -5397,7 +5440,8 @@ std::vector<含义网模式种子> 解码含义网模式种子(const std::string
         {"受请求者", R::受请求者},
         {"目标存在", R::目标存在},
         {"适用对象", R::适用对象},
-        {"动作概念", R::动作概念}
+        {"动作概念", R::动作概念},
+        {"授课定义", R::授课定义}, {"对应示范", R::对应示范}
     };
     static constexpr std::pair<std::string_view, C> 材料值组[]{
         {"存在", C::存在},
