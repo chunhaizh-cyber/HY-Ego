@@ -1005,11 +1005,14 @@ void 核验信息关系动作规格(const 动作概念定义& 定义) {
 }
 
 // 7190：取材操作由声明指定正式关系，位置由该关系定义确定。无关联 M 也可核同。
-// 原调用投影没有独立操作证据，仍严格保留原身份。治理定义同样不得按结构猜同义。
+// 普通动作按独立操作依据、角色和参数核同。只有调用投影时，能力依据仍是原 M。
 bool 动作同义(const 动作概念定义& a, const 动作概念定义& b) {
     if (a.能力类别 != b.能力类别) return false;
-    if (a.能力类别 != 动作能力定义类别::关系取材) return a == b;
-    return !a.抽象方法节点 && !b.抽象方法节点 && a.能力定义节点 == b.能力定义节点
+    if (a.能力类别 == 动作能力定义类别::内部治理能力) return a == b;
+    if (a.能力类别 == 动作能力定义类别::关系取材) {
+        if (a.抽象方法节点 || b.抽象方法节点) return false;
+    } else if (a.能力类别 != 动作能力定义类别::方法能力) return false;
+    return 有效(a.能力定义节点) && a.能力定义节点 == b.能力定义节点
         && a.执行主体 == b.执行主体 && a.作用目标 == b.作用目标
         && a.目标特征类型概念节点 == b.目标特征类型概念节点
         && a.参数规格组 == b.参数规格组 && !a.信息关系规格 && !b.信息关系规格;
@@ -1088,7 +1091,7 @@ std::optional<特征取值位置> 读取操作位置(稳定编码 R, std::vector
             throw std::runtime_error("invalid read operation roles");
     }
     if ((!方法能力 && !治理能力 && !取材)
-        || (方法能力 && (!定义.抽象方法节点 || !节点仍存在(*定义.抽象方法节点)))
+        || (方法能力 && !可选存在(定义.抽象方法节点))
         || (治理能力 && (定义.抽象方法节点
             || (!普通治理形状 && !虚拟治理形状 && !定义.信息关系规格))))
         throw std::runtime_error("invalid action capability kind or method identity");
@@ -1558,11 +1561,36 @@ std::vector<稳定编码> 读取动态名称(稳定编码 C) {
 动态概念建立结果 概念_动态类::建立或取得动作概念(
     const 动作概念定义& 输入, 新事实追加保护增量& 增量) noexcept {
     增量 = {};
+    if (输入.能力类别==动作能力定义类别::方法能力 && !输入.抽象方法节点)
+        return {动态概念操作状态::来源不足};
+    return 发布动作概念(输入,增量,nullptr);
+}
+
+动态概念建立结果 概念_动态类::完善动作概念(
+    const 待完善动态概念信息& 原,const 动作概念定义& 声明) noexcept {
+    if (!原.已明示动作 || 原.名称关系.empty() || 声明.能力类别!=动作能力定义类别::方法能力
+        || 声明.抽象方法节点 || !有效(原.来源) || 原.来源!=声明.能力定义节点
+        || !声明.执行主体.存在概念节点 || !声明.作用目标.存在概念节点
+        || 声明.执行主体.对象类别!=动作参数对象类别::普通世界
+        || 声明.作用目标.对象类别!=动作参数对象类别::普通世界 || 声明.信息关系规格)
+        return {动态概念操作状态::来源不足};
+    新事实追加保护增量 忽略;
+    return 发布动作概念(声明,忽略,&原);
+}
+
+动态概念建立结果 概念_动态类::发布动作概念(
+    const 动作概念定义& 输入, 新事实追加保护增量& 增量,const 待完善动态概念信息* 输入占位) noexcept {
+    增量 = {};
     for(;;) {
     bool 已发布=false;
     try {
         std::lock_guard 锁(动态概念图互斥);
         if (!结构仍存在()) throw std::runtime_error("action concept owner not initialized");
+        const auto 当前=输入占位 ? 读取待完善动态概念(输入占位->节点) : std::optional<待完善动态概念信息>{};
+        const auto* 原=当前 ? &*当前 : nullptr;
+        if (输入占位 && (!原 || !原->已明示动作 || 原->来源!=输入占位->来源 || 原->词条!=输入占位->词条
+            || 原->名称关系.empty() || 原->名称关系!=输入占位->名称关系))
+            return {动态概念操作状态::前提变化};
         const auto 定义 = 规范化动作定义(输入, 特征概念服务_, 二次特征概念服务_, 动作存在概念读取_);
         std::vector<基础联合节点快照> 类别保护;
         if (定义.能力类别 == 动作能力定义类别::关系取材) {
@@ -1597,8 +1625,10 @@ std::vector<稳定编码> 读取动态名称(稳定编码 C) {
             }
         }
         for (const auto& [节点, 已有] : 已有概念组) {
-            if (已有.定义类别 == 动态概念定义类别::动作 && 已有.动作定义 && 动作同义(*已有.动作定义, 定义))
+            if (已有.定义类别 == 动态概念定义类别::动作 && 已有.动作定义 && 动作同义(*已有.动作定义, 定义)) {
+                if (原 && 节点!=原->节点) return {动态概念操作状态::入口拒绝};
                 return {动态概念操作状态::已复用, 节点};
+            }
         }
         const auto 字段请求 = 编码动作定义(定义, 动作存在概念读取_, 特征概念服务_, 类别保护);
         新事实追加保护增量 回执;
@@ -1614,6 +1644,12 @@ std::vector<稳定编码> 读取动态名称(稳定编码 C) {
             端点.insert(f.字段节点);
             if (const auto* ref = std::get_if<稳定编码>(&f.内容)) 端点.insert(*ref);
         }
+        if (原) {
+            合并动作类别保护(类别保护,{原->快照});
+            for (auto id:{待完善动态类型,待完善动态依据,待完善动态词条,原->词条}) 端点.insert(id);
+            for (auto id:{*定义.执行主体.存在概念节点,*定义.作用目标.存在概念节点})
+                合并动作类别保护(类别保护,读取有序存在范围保护(id,*动作存在概念读取_));
+        }
         for(const auto& p:类别保护)端点.erase(p.结构.节点.编码);
         const auto 端点读取 = 全局基础数据集.查询节点组完整结构({端点.begin(), 端点.end()});
         if(端点读取.状态==基础结构操作状态::资源失败)return {动态概念操作状态::资源失败,{}};
@@ -1623,6 +1659,27 @@ std::vector<稳定编码> 读取动态名称(稳定编码 C) {
         for (const auto& n : 端点读取.节点组) {
             if (!n.快照) throw std::runtime_error("action publication endpoint missing");
             合并动作类别保护(发布请求.预期联合节点组, {*n.快照});
+        }
+        if (原) {
+            // 只替换占位结构，保留 C、原操作依据和全部名称边。名称从未充当操作定义。
+            const auto id=原->节点;
+            for (const auto& f:原->快照.结构.字段组) {
+                if (f.字段节点==节点类型字段) 发布请求.替换字段组.push_back({f.编码,聚合动态概念节点类型});
+                if (f.字段节点==待完善动态依据 || f.字段节点==待完善动态词条)
+                    发布请求.删除字段关系组.push_back(f.编码);
+            }
+            for (const auto& f:C.字段组)
+                if (f.字段节点!=节点类型字段 && f.字段节点!=定义类别字段)
+                    发布请求.追加字段组.push_back({id,f.字段节点,f.内容});
+            发布请求.删除外部关系组.push_back(原->快照.入向外部关系组.at(0).编码);
+            发布请求.追加外部关系组={{动态概念图根节点,id,基础外部关系类型::父子,0},
+                {*动态根,id,基础外部关系类型::父子,概念上下位关系角色}};
+            const auto r=全局基础数据集.原子追加节点组(发布请求);
+            using S=基础节点组追加状态;
+            if (r.状态==S::预期不符) return {动态概念操作状态::前提变化};
+            if (r.状态==S::资源失败) return {动态概念操作状态::资源失败};
+            if (r.状态!=S::已完成) throw std::logic_error("action completion publication failed");
+            return {动态概念操作状态::已建立,id};
         }
         发布请求.新节点组.push_back(std::move(C));
         发布请求.追加外部关系组.push_back({动态概念图根节点, 基础组内节点引用{0}, 基础外部关系类型::父子, 0});
@@ -3074,6 +3131,14 @@ std::optional<待完善动态概念信息> 解码待完善动态(const 基础联
     待完善动态概念信息 d{C,{},{},{},v};
     bool 类型=false;
     for (const auto& f:v.结构.字段组) {
+        if (f.字段节点==定义类别字段) {
+            const auto* x=std::get_if<基础值>(&f.内容);
+            const auto* kind=x ? std::get_if<std::int64_t>(&x->材料) : nullptr;
+            if (!kind || *kind!=static_cast<std::int64_t>(动态概念定义类别::动作) || d.已明示动作)
+                throw std::logic_error("invalid pending action category");
+            d.已明示动作=true;
+            continue;
+        }
         const auto* id=std::get_if<稳定编码>(&f.内容);
         if (!id || !有效(*id)) throw std::logic_error("invalid pending dynamic reference");
         if (f.字段节点==节点类型字段 && !类型 && *id==待完善动态类型) 类型=true;
@@ -3114,14 +3179,30 @@ std::optional<待完善动态概念信息> 概念_动态类::按来源读取待�
     return d;
 }
 
+std::optional<稳定编码> 概念_动态类::按声明读取动作概念(稳定编码 来源) const {
+    std::lock_guard 锁(动态概念图互斥);
+    if (!有效(来源) || !结构已初始化()) throw std::logic_error("action declaration unavailable");
+    std::optional<稳定编码> result;
+    for (const auto& f:全局基础数据集.查询目标字段(来源,动作能力字段)) {
+        const auto c=获取动态概念(f.所属节点);
+        if (!c || !c->动作定义 || c->动作定义->能力定义节点!=来源)
+            throw std::logic_error("action declaration mismatch");
+        if (c->动作定义->能力类别!=动作能力定义类别::方法能力 || c->动作定义->抽象方法节点) continue;
+        if (result) throw std::logic_error("ambiguous action declaration");
+        result=c->节点;
+    }
+    return result;
+}
+
 std::optional<稳定编码> 概念_动态类::建立或取得待完善动态概念(稳定编码 来源,稳定编码 W,
-    const std::vector<基础联合节点快照>& 保护) {
+    const std::vector<基础联合节点快照>& 保护,bool 已明示动作) {
     std::lock_guard 锁(动态概念图互斥);
     for (auto id:{来源,W}) if (!有效(id) || !std::ranges::any_of(保护,[&](const auto& n){
         return n.结构.节点.编码==id;
     })) throw std::logic_error("unprotected dynamic concept source");
+    if (已明示动作 && 按声明读取动作概念(来源)) return {};
     if (auto old=按来源读取待完善动态概念(来源)) {
-        if (old->词条!=W) throw std::logic_error("pending dynamic word conflict");
+        if (old->词条!=W || old->已明示动作!=已明示动作) throw std::logic_error("pending dynamic word conflict");
         return old->节点;
     }
     const auto 根=登记动态根();
@@ -3131,6 +3212,10 @@ std::optional<稳定编码> 概念_动态类::建立或取得待完善动态概�
     req.只读预期.节点组={{节点类型字段},{待完善动态类型},{待完善动态依据},{待完善动态词条},{*根}};
     req.窄关系端点组.push_back(*根);
     req.新节点组.push_back({{{节点类型字段,待完善动态类型},{待完善动态依据,来源},{待完善动态词条,W}}});
+    if (已明示动作) {
+        req.只读预期.节点组.push_back({定义类别字段});
+        req.新节点组.front().字段组.push_back({定义类别字段,基础值{static_cast<std::int64_t>(动态概念定义类别::动作)}});
+    }
     req.追加外部关系组.push_back({*根,基础组内节点引用{0},基础外部关系类型::父子,待完善动态归属});
     const auto p=全局基础数据集.原子追加节点组(req);
     using S=基础节点组追加状态;
@@ -3138,7 +3223,7 @@ std::optional<稳定编码> 概念_动态类::建立或取得待完善动态概�
     if (p.状态==S::预期不符 || p.状态==S::节点不存在 || p.状态==S::引用不存在) return {};
     if (p.状态!=S::已完成 || p.新节点组.size()!=1) throw std::logic_error("dynamic concept publication failed");
     const auto back=按来源读取待完善动态概念(来源);
-    if (!back || back->节点!=p.新节点组.front() || back->词条!=W)
+    if (!back || back->节点!=p.新节点组.front() || back->词条!=W || back->已明示动作!=已明示动作)
         throw std::logic_error("pending dynamic concept readback failed");
     return back->节点;
 }
@@ -3176,6 +3261,10 @@ std::optional<稳定编码> 概念_动态类::建立或取得待完善动态概�
     try {
         std::lock_guard 锁(动态概念图互斥);
         if(!节点仍存在(C))return {};
+        if (const auto d=读取待完善动态概念(C)) {
+            if (!d->已明示动作) return {};
+            return {动作概念定义保护状态::待完善,{}, {d->快照}};
+        }
         const auto 材料 = 读取动作概念材料(C, 特征概念服务_, 二次特征概念服务_, 动作存在概念读取_);
         std::set<稳定编码> 身份{C,动态概念图根节点,节点类型字段,聚合动态概念节点类型};
         for(const auto* f:动作字段组())身份.insert(*f);

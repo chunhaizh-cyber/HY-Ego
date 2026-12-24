@@ -22,7 +22,8 @@ void 核原文(新世界事实服务引用& env,const 材料出现& x) {
 }
 }
 
-std::array<新方法信息,5> 抽象材料加工::确保登记(新_方法类& m,新世界事实服务引用& env) {
+namespace {
+std::pair<稳定编码,稳定编码> 读取材料操作范围(新_方法类& m,新世界事实服务引用& env) {
     const auto root=env.存在概念服务.读取存在根概念保护();
     核(root.状态==正式概念读取状态::已读取 && root.信息 && !root.完整保护组.empty(),"material EC root");
     const auto E=root.信息->节点;
@@ -51,20 +52,51 @@ std::array<新方法信息,5> 抽象材料加工::确保登记(新_方法类& m,
     核(t.节点==F&&t.材料类型==def.材料类型&&t.单位==def.单位&&t.值域==def.值域
         &&t.比较规则==def.比较规则&&t.聚合规则==def.聚合规则,"operation result definition");
     核(F.值!=0,"material progress FC");
+    return {E,F};
+}
+std::vector<新方法有序参数规格> 材料操作角色(std::size_t i,稳定编码 E,稳定编码 F) {
+    using T=新方法参数信息类型;
+    std::vector<新方法有序参数规格> args={{1,T::存在,E,{F},0},{2,T::特征,F,{},1},{3,T::存在,E,{},0}};
+    if(i==std::size_t(O::合并引用))args.push_back({4,T::存在,E,{},0});
+    // 末位是这次实际操作者，不能把输入材料或工作目标当成动作主体。
+    args.push_back({std::uint32_t(args.size()+1),T::存在,E,{},0});
+    return args;
+}
+}
+
+void 抽象材料加工::声明基础操作(新_方法类& m,新世界事实服务引用& env,
+    const std::function<void(const char*,const char*,const 动作概念定义&)>& 接收) {
+    // 与本能声明同序。只给出独立操作语义，不用共有的进度特征或签名猜操作。
+    constexpr std::array 声明={
+        "按有据的序列和进度取得未处理的首项及后继位置，末端交付耗尽。",
+        "在本次可写组内按来源、角色和位置给一个出现建立独立标记，同一位置复用。",
+        "将一个未用成员与一个未用序列出现配对，分别保留耗尽和对应不足。",
+        "按明确顺序合并两个计量相容且成员互斥的组的完整引用，保留原成员。",
+        "从已完成的对应中取得末次所配材料，空组仅取有明确定义的空项。"};
+    static_assert(声明.size()==名称.size());
+    const auto [E,F]=读取材料操作范围(m,env);
+    for (std::size_t i=0;i<名称.size();++i) {
+        动作概念定义 a;
+        a.执行主体.存在概念节点=E;
+        a.作用目标.存在概念节点=E;
+        a.目标特征类型概念节点=F;
+        for (const auto& x:材料操作角色(i,E,F)) a.参数规格组.emplace_back().有序规格=x;
+        接收(名称[i],声明[i],a);
+    }
+}
+
+std::array<新方法信息,5> 抽象材料加工::确保登记(新_方法类& m,新世界事实服务引用& env) {
+    const auto [E,F]=读取材料操作范围(m,env);
     std::array<新方法信息,5> out;
     std::set<稳定编码> seen;
     for(std::size_t i=0;i<名称.size();++i) {
-        using T=新方法参数信息类型;
         新方法知识建立请求 q;
         q.行为=新方法行为::改变;
         q.方法头.作用存在概念组={E};
         q.方法头.涉及特征类型概念组={F};
         q.方法头.可能结果概念组={F};
         q.登记结果组={{1,{},F}};
-        std::vector<新方法有序参数规格> args={{1,T::存在,E,{F},0},{2,T::特征,F,{},1},{3,T::存在,E,{},0}};
-        if(i==std::size_t(O::合并引用))args.push_back({4,T::存在,E,{},0});
-        // 末位是这次实际操作者，不能把输入材料或工作目标当成动作主体。
-        args.push_back({std::uint32_t(args.size()+1),T::存在,E,{},0});
+        const auto args=材料操作角色(i,E,F);
         for(const auto& a:args)q.参数规格组.emplace_back().有序规格=a;
         const auto old=m.查询本能登记(名称[i]);
         if(old.方法节点) {

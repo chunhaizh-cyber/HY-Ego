@@ -1,6 +1,7 @@
 ﻿#pragma once
 #include "新_本能函数管理类.h"
 #include <array>
+#include <functional>
 
 namespace 海中鱼巣 {
 class 新_模拟世界类;
@@ -29,6 +30,9 @@ struct 材料步骤读据 final {
 class 抽象材料加工 final {
 public:
     static 新本能函数登记状态 登记函数() noexcept;
+    // 5380 §3.12 的操作与角色声明。无调用、无方法登记、无模拟结果。
+    static void 声明基础操作(新_方法类&,新世界事实服务引用&,
+        const std::function<void(const char*,const char*,const struct 动作概念定义&)>&);
     static std::array<新方法信息,5> 确保登记(新_方法类&,新世界事实服务引用&);
     抽象材料加工(新_方法类&,新世界事实服务引用&,const 动作方法定义只读提供者&,
         新_场景类&,稳定编码 加工场景,稳定编码 计量依据,
