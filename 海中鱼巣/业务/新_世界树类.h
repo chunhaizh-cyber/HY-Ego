@@ -586,6 +586,10 @@ private:
     };
     抽象整体读回 执行抽象整体(const class 方法参数场景&, const class 新_任务类&,
         const class 接收需求认知服务&, const 整体调用依据&);
+    抽象整体状态 合入计量范围(const class 接收需求认知服务&,const 整体调用依据&,
+        稳定编码 原工作,class 抽象材料加工&);
+    抽象整体状态 核取本次对象数(const class 方法参数场景&,const class 新_任务类&,
+        稳定编码 动作,稳定编码 已绑定范围,class 抽象材料加工&,std::optional<std::int64_t>&);
     稳定编码 抽象世界根_{};
     std::optional<稳定编码> 自我节点_;
     std::optional<稳定编码> 自我所在场景_;

@@ -1,4 +1,5 @@
 #include "新_场景类.h"
+#include "抽象材料.操作.h"
 #include "世界挂接.全局根.h"
 #include "../核心/容错检查.h"
 
@@ -3752,9 +3753,7 @@ std::vector<稳定编码> 新_场景类::查询直接成员存在(
         if (整体状态!=S::已读取) return {整体状态};
         // 内部场景可以为空，也可包含其它描述对象。只取明确绑定到本整体的个体。
         const auto& 本组=内部->直接成员存在组;
-        for (const auto& edge:取快照(out.整体).入向字段组)
-            if (edge.字段节点==抽象成员归属 && !std::binary_search(本组.begin(),本组.end(),edge.所属节点))
-                return {S::结构不一致};
+
         for (const auto n:本组) if (引用(n,抽象成员归属)==out.整体) {
             if (n==q.工作 || n==out.整体 || 引用(n,抽象成员类别)!=q.类别
                 || !有效(引用(n,抽象建立调用)) || 取(n,抽象结果宿主))
@@ -3763,7 +3762,8 @@ std::vector<稳定编码> 新_场景类::查询直接成员存在(
             if (成员状态!=S::已读取) return {成员状态};
             out.成员.push_back(n);
         }
-        if (out.成员.size()>static_cast<std::size_t>(q.总数)) return {S::结构不一致};
+        if (out.成员.size()>static_cast<std::size_t>(q.总数) ||
+            !抽象材料加工::核对成员(out.整体,out.成员,快照,抽象成员归属)) return {S::结构不一致};
         std::vector<稳定编码> 检查{out.引用特征};
         for (const auto& s:快照) if (s.结构.节点.编码==q.场景)
             for (const auto& f:s.结构.字段组) if (f.字段节点==状态列表字段)
@@ -3788,22 +3788,8 @@ std::vector<稳定编码> 新_场景类::查询直接成员存在(
         if (!有效(out.首状态)) return {S::结构不一致};
         out.状态=S::已读取;
     }
-    for (auto& s:范围.完整保护) 保护.push_back(std::move(s));
-    const auto id=[](const auto& p){ return p.结构.节点.编码.值; };
-    std::ranges::sort(保护,{},id);
-    for (std::size_t i=1;i<保护.size();++i) {
-        const auto& a=保护[i-1];
-        const auto& b=保护[i];
-        if (id(a)==id(b) && (a.结构.字段组!=b.结构.字段组 ||
-            a.入向外部关系组!=b.入向外部关系组 || a.出向外部关系组!=b.出向外部关系组 ||
-            a.入向字段组!=b.入向字段组)) return {S::前提变化};
-    }
-    保护.erase(std::unique(保护.begin(),保护.end(),[&](const auto& a,const auto& b){
-        return id(a)==id(b);
-    }),保护.end());
-    const auto check=全局基础数据集.核验联合节点预期(保护);
-    if (check==A::资源失败) return {S::资源失败};
-    if (check!=A::已完成) return {S::前提变化};
+    const auto verified=抽象材料加工::合并保护(保护,std::move(范围.完整保护));
+    if (verified!=S::已读取) return {verified};
     // 指回的必须是本条原前提下的同一整体。内部只有正式归属的个体可以抵扣需分辨数。
     if (续用 && (out.状态!=S::已读取 || out.整体!=*续用)) return {};
     if (out.状态==S::已读取 && out.成员.size()>=static_cast<std::size_t>(需分辨))

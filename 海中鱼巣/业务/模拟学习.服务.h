@@ -69,9 +69,7 @@ public:
         const 词典材料类&, const 新_特征值类&, 概念_存在类&, const 概念_名称关系类&);
     void 配置分界学习(const 新_语言类&, const 新_特征值类&);
 private:
-    friend class 抽象材料加工;
-    新方法条件结果信息 采用材料操作观察(const 新_模拟世界类&,const 新方法信息&,
-        const 新本能函数本次条件结果对&);
+
     struct 归类样例输入;
     struct 归类样例构造结果;
     归类样例构造结果 构造归类样例输入(const 新方法信息&,

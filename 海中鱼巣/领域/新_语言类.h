@@ -1187,6 +1187,7 @@ public:
     // 初始化期绑定已独读的数量类型及其计量口径，推理期仅读。
     bool 装配离散数量(稳定编码 单位,稳定编码 类型);
     std::optional<稳定编码> 读取离散数量类型(稳定编码 单位) const;
+    std::optional<稳定编码> 读取共同离散数量类型() const noexcept;
     bool 装配计量取名(const 概念_名称关系类&,const 概念_特征类&,const 新_词类&) noexcept;
     新语言计量单位名称结果 读取量词候选保护(稳定编码,稳定编码,std::vector<基础联合节点快照>&,
         std::string_view 对象={}) const noexcept;

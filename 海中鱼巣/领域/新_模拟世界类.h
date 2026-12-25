@@ -338,9 +338,7 @@ public:
     std::optional<新特征值信息> 读取模拟特征值材料(稳定编码) const noexcept override;
     std::optional<新任务虚拟存在读回> 读取任务虚拟存在引用(const 新任务虚拟存在引用&) const noexcept override;
 private:
-    friend class 抽象材料加工;
-    class 抽象材料加工* 当次加工_ = nullptr;
-    void 提交材料进展(const 方法参数场景&,稳定编码 动作,std::int64_t 进展);
+
     正式信息参数读取结果 读取本地归类材料(稳定编码,稳定编码) const;
     正式信息参数读取结果 读取本地语言范围参数(稳定编码,稳定编码) const;
     struct 本地归类特征概念 final {

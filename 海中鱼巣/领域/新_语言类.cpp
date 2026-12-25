@@ -1215,6 +1215,14 @@ std::optional<稳定编码> 新_语言类::读取离散数量类型(稳定编码
     for (const auto& [u,t]:离散数量类型_) if (u==单位) return t;
     return {};
 }
+std::optional<稳定编码> 新_语言类::读取共同离散数量类型() const noexcept {
+    if (离散数量类型_.empty()) return {};
+    const auto id=离散数量类型_.front().second;
+    for (const auto& [u,t]:离散数量类型_)
+        if (!有效(u) || !有效(t) || t!=id) return {};
+    return id;
+}
+
 bool 新_语言类::装配离散数量(稳定编码 单位,稳定编码 类型) {
     if (!有效(单位) || !有效(类型)) return false;
     if (auto t=读取离散数量类型(单位)) return t==类型;

@@ -1,5 +1,6 @@
 #include "../领域/服务对象.材料合同.h"
 #include "新_世界树类.h"
+#include "../领域/抽象材料.操作.h"
 #include "接收需求认知.服务.h"
 #include "../领域/语言含义图.数据.h"
 #include "../领域/新_本能函数管理类.h"
@@ -1246,10 +1247,160 @@ bool 新世界动作发布结果::成功() const noexcept {
 
 新_世界树类::~新_世界树类() = default;
 
+namespace {
+抽象整体状态 核抽象调用绑定(const 方法参数场景& s,const 新_任务类& 任务,
+    稳定编码 x,稳定编码 工作场景,std::vector<基础联合节点快照>& proof) {
+    using S=抽象整体状态;
+    using R=特征概念规则状态;
+    稳定编码 t{},d{};
+    std::optional<稳定编码> passive;
+    // 普通执行没有表达窗口。由 X 的冻结需求和采用组织核归属，逐层回到 T 的当前执行位。
+    const auto owner=任务.读取关系执行冻结需求保护(x,t,d,passive,proof);
+    const auto failure=[](R r) {
+        if (r==R::资源失败) return S::资源失败;
+        if (r==R::内部不一致) return S::结构不一致;
+        if (r==R::前提已变化) return S::前提变化;
+        return S::拒绝;
+    };
+    if (owner!=R::已完成) return failure(owner);
+    std::set<稳定编码> visited;
+    auto current=x;
+    std::optional<稳定编码> child;
+    for (;;) {
+        if (!visited.insert(current).second) return S::结构不一致;
+        const auto step=任务.获取执行实例(current);
+        if (!step || step->节点!=current || step->状态!=新任务执行状态::执行中 ||
+            step->任务节点!=t || step->执行服务需求!=d || !step->本能采用)
+            return S::前提变化;
+        if (!child && (step->方法节点!=s.方法节点() ||
+            step->本能采用->参数绑定组!=s.全部角色绑定() ||
+            step->本能采用->执行分支节点!=s.执行分支节点())) return S::前提变化;
+        if (child && (step->组合步骤执行组.empty() || step->组合步骤执行组.back()!=child ||
+            std::ranges::count(step->组合步骤执行组,*child)!=1)) return S::前提变化;
+        if (!step->所属组合执行) break;
+        if (!step->冻结调用步骤) return S::结构不一致;
+        child=current;
+        current=*step->所属组合执行;
+        std::vector<基础联合节点快照> p;
+        稳定编码 parentT{},parentD{};
+        const auto read=任务.读取关系执行冻结需求保护(current,parentT,parentD,passive,p);
+        if (read!=R::已完成) return failure(read);
+        if (parentT!=t || parentD!=d) return S::拒绝;
+        for (auto& n:p) proof.push_back(std::move(n));
+    }
+    std::optional<稳定编码> latest;
+    std::vector<基础联合节点快照> tp;
+    const auto read=任务.读取关系任务最近执行保护(t,latest,tp);
+    if (read!=R::已完成) return failure(read);
+    if (latest!=current) return S::前提变化;
+    for (std::uint32_t i=1;i<=s.全部角色绑定().size();++i) {
+        const auto* arg=s.查询参数(i);
+        if (!arg || !有效(arg->信息节点)) return S::拒绝;
+        std::optional<新方法参数角色绑定> frozen;
+        const auto status=任务.读取执行参数绑定保护(x,i,{},frozen,proof);
+        if (status==R::资源失败) return S::资源失败;
+        if (status==R::内部不一致) return S::结构不一致;
+        if (status!=R::已完成 || !frozen || frozen->有序引用!=*arg ||
+            (i==1 && frozen->世界场景节点!=工作场景)) return S::前提变化;
+    }
+    return 抽象材料加工::合并保护(proof,std::move(tp));
+}
+}
+
+// 本次执行之外不能用一组任意节点构造可计材料。授权保护由本次用途提供，
+// 整体、成员、类别、计量口径分别回到场景和原前提读取。
+抽象整体状态 新_世界树类::合入计量范围(const 接收需求认知服务& 认知,
+    const 整体调用依据& 依据,稳定编码 原工作,抽象材料加工& 结果) {
+    using S=抽象整体状态;
+    using L=新语言含义采用状态;
+    if (!依据.原整体 || !有效(原工作) || !有效(依据.场景) || !有效(依据.结果类型)
+        || 依据.范围与授权保护.empty()) return S::拒绝;
+    for (const auto id:{依据.描述材料,依据.范围材料,*依据.原整体,原工作}) {
+        if (!有效(id) || std::ranges::none_of(依据.范围与授权保护,
+            [&](const auto& p){return p.结构.节点.编码==id;})) return S::拒绝;
+    }
+    auto source=认知.读取定量假设构造依据(依据.前提);
+    if (source.前提.状态==L::前提已变化) return S::前提变化;
+    if (source.前提.状态==L::资源失败) return S::资源失败;
+    if (source.前提.状态!=L::已采用 || !source.前提.读据 || !source.零特征存在根
+        || !std::holds_alternative<存在概念信息>(source.类别)) return S::拒绝;
+    const auto& h=*source.前提.读据;
+    const auto* n=std::get_if<std::int64_t>(&h.数量.准确值);
+    if (!n || *n<0 || h.来源!=依据.前提 || std::get<存在概念信息>(source.类别).节点!=h.类别
+        || 语言服务_.读取离散数量类型(h.数量.单位)!=h.数量.类型) return S::拒绝;
+    auto& proof=source.前提.完整保护;
+    proof.insert(proof.end(),依据.范围与授权保护.begin(),依据.范围与授权保护.end());
+    const 新_场景类::整体依据 q{依据.场景,原工作,依据.结果类型,
+        h.来源.键.接收消息节点,h.来源.采用含义节点,h.类别,*source.零特征存在根,
+        h.假设出现,h.量化出现,h.归类出现,*n};
+    稳定编码 root{};
+    {
+        std::lock_guard lock(新世界树互斥);
+        if (!已初始化_ || !有效(抽象世界根_)) return S::拒绝;
+        root=抽象世界根_;
+    }
+    新_场景类 view(root,存在服务_,状态服务_,动态服务_);
+    // 原确数只证明是否已展开齐，不传给计数。部分展开不可作为全体。
+    auto check=view.读取抽象整体(q,依据.原整体,q.总数,proof);
+    if (check.状态==S::已读取) return S::未绑定;
+    if (check.状态!=S::已满足) return check.状态;
+    return 结果.合入({q.场景,check.整体,q.消息,q.前提,check.首次调用,q.类别,
+        h.数量.类型,h.数量.单位,std::move(check.成员)},std::move(proof));
+}
+
+
+// 数量为执行中的临时值。只有调用方在同一读据下交付并独读目标特征，才形成正式结果。
+抽象整体状态 新_世界树类::核取本次对象数(const 方法参数场景& s,const 新_任务类& 任务,
+    稳定编码 动作,稳定编码 已绑定范围,抽象材料加工& 材料,std::optional<std::int64_t>& 值) {
+    using S=抽象整体状态;
+    using R=特征概念规则状态;
+    using T=新方法参数信息类型;
+    值.reset();
+    if (!有效(动作) || !有效(已绑定范围) || 材料.来源_.empty() ||
+        s.用途()!=新方法参数场景用途::执行 || s.全部角色绑定().size()!=4) return S::拒绝;
+    const auto x=新_本能函数管理类::读取本次执行实例(s);
+    if (!x || !有效(*x)) return S::拒绝;
+    const auto& head=材料.来源_.front();
+    if (材料.来源_.size()==1 && 已绑定范围!=head.整体) return S::拒绝;
+    if (材料.来源_.size()>1) return S::未绑定; // 需前一步正式交付的合并范围身份，不能借用其中任一组。
+    std::vector<基础联合节点快照> proof;
+    const auto bound=核抽象调用绑定(s,任务,*x,head.工作场景,proof);
+    if (bound!=S::已读取) return bound;
+    const auto* w=s.查询参数(1);
+    const auto* f=s.查询参数(2);
+    const auto* group=s.查询参数(3);
+    const auto* actor=s.查询参数(4);
+    if (w->信息类型!=T::存在 || f->信息类型!=T::特征 || group->信息类型!=T::存在 ||
+        actor->信息类型!=T::存在 || group->信息节点!=已绑定范围 ||
+        w->信息节点==group->信息节点 || w->信息节点==actor->信息节点) return S::拒绝;
+    const auto feature=s.读取绑定特征(f->信息节点);
+    if (!feature || feature->节点!=f->信息节点 || feature->上级特征节点 ||
+        feature->特征概念节点!=head.数量类型 || (feature->实例单位 && *feature->实例单位!=head.单位))
+        return S::拒绝;
+    const auto owner=存在服务_.获取存在(w->信息节点);
+    if (!owner || std::ranges::count(owner->特征节点组,f->信息节点)!=1) return S::拒绝;
+    新动态信息 a;
+    std::vector<基础联合节点快照> actionProof;
+    const auto read=动态服务_.读取动作身份字段保护(动作,a,actionProof);
+    if (read==R::资源失败) return S::资源失败;
+    if (read==R::内部不一致) return S::结构不一致;
+    if (read!=R::已完成 || a.动作来源节点!=*x || a.动作定义节点!=s.方法节点() ||
+        a.主题存在节点!=actor->信息节点 || a.动作目标存在节点!=w->信息节点 ||
+        a.动作目标特征节点!=f->信息节点 || a.动作目标种类!=新动作目标种类::普通存在) return S::拒绝;
+    auto& guards=材料.保护_;
+    for (const auto id:{w->信息节点,f->信息节点,已绑定范围})
+        if (std::ranges::none_of(guards,[&](const auto& p){return p.结构.节点.编码==id;})) return S::拒绝;
+    for (auto& p:actionProof) proof.push_back(std::move(p));
+    const auto verified=抽象材料加工::合并保护(guards,std::move(proof));
+    if (verified!=S::已读取) return verified;
+    return 材料.按对象计数(值);
+}
+
+
 抽象整体读回 新_世界树类::执行抽象整体(const 方法参数场景& s,const 新_任务类& 任务,
     const 接收需求认知服务& 认知,const 整体调用依据& 依据) {
     using S=抽象整体状态;
-    using R=特征概念规则状态;
+
     using L=新语言含义采用状态;
     const auto x=新_本能函数管理类::读取本次执行实例(s);
     if (!x || !有效(*x) || s.用途()!=新方法参数场景用途::执行 ||
@@ -1263,21 +1414,9 @@ bool 新世界动作发布结果::成功() const noexcept {
         if (!有效(n) || std::ranges::none_of(依据.范围与授权保护,
             [&](const auto& p){return p.结构.节点.编码==n;})) return {};
     }
-    稳定编码 t{},m{};
-    新任务执行状态 st{};
     std::vector<基础联合节点快照> proof;
-    const auto owner=任务.读取关系执行归属保护(*x,t,m,proof,&st);
-    if (owner==R::资源失败) return {S::资源失败};
-    if (owner==R::内部不一致) return {S::结构不一致};
-    if (owner!=R::已完成 || st!=新任务执行状态::执行中 || m!=s.方法节点()) return {S::前提变化};
-    for (std::uint32_t i=1;i<=3;++i) {
-        std::optional<新方法参数角色绑定> frozen;
-        const auto status=任务.读取执行参数绑定保护(*x,i,{},frozen,proof);
-        if (status==R::资源失败) return {S::资源失败};
-        if (status==R::内部不一致) return {S::结构不一致};
-        if (status!=R::已完成 || !frozen || !frozen->有序引用 || *frozen->有序引用!=*s.查询参数(i)
-            || (i==1 && frozen->世界场景节点!=依据.场景)) return {S::前提变化};
-    }
+    const auto bound=核抽象调用绑定(s,任务,*x,依据.场景,proof);
+    if (bound!=S::已读取) return {bound};
     proof.insert(proof.end(),依据.范围与授权保护.begin(),依据.范围与授权保护.end());
     auto source=认知.读取定量假设构造依据(依据.前提);
     if (source.前提.状态==L::前提已变化) return {S::前提变化};
