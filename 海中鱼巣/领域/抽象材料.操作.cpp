@@ -1,4 +1,5 @@
 ﻿#include "抽象材料.操作.h"
+#include "关系处理服务.h"
 #include "../业务/新_世界树类.h"
 #include "新_方法类.h"
 #include <algorithm>
@@ -70,7 +71,7 @@ bool 抽象材料加工::核对成员(稳定编码 整体,std::span<const 稳定
     for (const auto& prev:来源_) {
         if (prev.工作场景!=part.工作场景 || prev.整体==part.整体 ||
             prev.数量类型!=part.数量类型 || prev.单位!=part.单位 || prev.类别!=part.类别) return S::拒绝;
-        seen.insert(prev.成员.begin(),prev.成员.end());
+        // 跨组重复由视图按身份消重并报告，组内仍须唯一。
     }
     for (const auto n:part.成员)
         if (!n.值 || n==part.整体 || !seen.insert(n).second) return S::拒绝;
@@ -101,19 +102,15 @@ bool 抽象材料加工::核对成员(稳定编码 整体,std::span<const 稳定
     return 核保护(all);
 }
 
-抽象整体状态 抽象材料加工::核验() const {
-    return 来源_.empty() ? S::未绑定 : 核保护(保护_);
-}
-
-抽象整体状态 抽象材料加工::按对象计数(std::optional<std::int64_t>& out) const {
-    out.reset();
-    const auto s=核验();
-    if (s!=S::已读取) return s;
-    std::set<稳定编码> members;
-    for (const auto& part:来源_) members.insert(part.成员.begin(),part.成员.end());
-    if (!std::in_range<std::int64_t>(members.size())) return S::拒绝;
-    const auto after=核验();
-    if (after==S::已读取) out=static_cast<std::int64_t>(members.size());
-    return after;
+抽象整体状态 抽象材料加工::按对象计数(std::optional<std::int64_t>& out, bool& 重叠) const {
+    using R = 统一关系状态;
+    switch (关系处理服务::统计整体成员(*this, out, 重叠)) {
+    case R::已完整枚举: return S::已读取;
+    case R::未绑定: case R::范围未完成: return S::未绑定;
+    case R::前提已变化: case R::身份不存在: return S::前提变化;
+    case R::资源失败: return S::资源失败;
+    case R::未支持: return S::拒绝;
+    default: return S::结构不一致;
+    }
 }
 }

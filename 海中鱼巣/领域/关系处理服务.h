@@ -82,6 +82,9 @@ public:
     static 场景成员视图结果 读取场景成员视图(const 新_场景类&, 关系视图范围,
         std::optional<稳定编码> 指定存在 = std::nullopt) noexcept;
     关系视图结果 读取关系视图(const 关系视图请求&) const noexcept;
+    // 同一正式关系的多个筛选范围。只从所选存在角色收集身份。
+    关系视图计数结果 统计关系视图对象(const std::vector<关系视图请求>&,
+        std::int64_t 计数位) const noexcept;
 
     统一关系使用结果 形成关系使用(稳定编码, std::vector<统一关系绑定>) const noexcept;
     // 含义绑定只校验已知材料和正式读据，保留未定外参。实际求值仍须通过使用入口的前提。
@@ -102,6 +105,9 @@ public:
         const 词典材料类* 正式词典材料 = nullptr) const noexcept;
 
 private:
+    friend class 抽象材料加工;
+    static 统一关系状态 统计整体成员(const class 抽象材料加工&,
+        std::optional<std::int64_t>& 数量, bool& 跨范围重叠) noexcept;
     统一关系使用结果 核验外参(稳定编码, std::vector<统一关系绑定>, bool 要求使用前提) const noexcept;
     统一关系处理结果 执行(const 统一关系使用&,
         bool 判断, std::optional<std::int64_t> 待补位, const 新_模拟世界类* 本次模拟 = nullptr,

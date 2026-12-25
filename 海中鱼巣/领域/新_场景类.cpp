@@ -3652,6 +3652,19 @@ std::vector<稳定编码> 新_场景类::查询直接成员存在(
 
 // 4202 §3.2。限定于同一工作存在、同一前提出现和同一抽象分支。
 // 不从场景成员总数、名称或现实实例推定成员资格。
+bool 新_场景类::核对直属整体范围(稳定编码 场景, const std::vector<稳定编码>& 已选,
+    const std::vector<基础联合节点快照>& 保护) {
+    // 只核完整性。不从邻接关系推定使用资格，不从场景树自动添入其他组。
+    const auto p=std::ranges::find_if(保护,[&](const auto& n){return n.结构.节点.编码==场景;});
+    if (p==保护.end() || 已选.empty()) return false;
+    const auto edges=场景层级关系组(p->出向外部关系组);
+    if (edges.size()!=已选.size()) return false;
+    std::set<稳定编码> remaining(已选.begin(),已选.end());
+    for (const auto& edge:edges)
+        if (edge.源节点!=场景 || !remaining.erase(edge.目标节点)) return false;
+    return remaining.empty();
+}
+
 抽象整体读回 新_场景类::读取抽象整体(const 整体依据& q,
     std::optional<稳定编码> 续用,std::int64_t 需分辨,
     std::vector<基础联合节点快照>& 保护) const {

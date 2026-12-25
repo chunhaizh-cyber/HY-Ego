@@ -20,8 +20,9 @@ public:
 
 private:
     friend class 新_世界树类;
+    friend class 关系处理服务;
     struct 来源段 final {
-        稳定编码 工作场景, 整体, 原消息, 原前提, 首次调用, 类别, 数量类型, 单位;
+        稳定编码 工作场景, 整体, 原消息, 原前提, 首次调用, 类别, 数量类型, 单位, 原工作, 描述材料, 范围材料;
         std::vector<稳定编码> 成员;
     };
     // 未形成来源段与已证空组分开。组内成员顺序只用于保留来源，不解释为大小。
@@ -29,7 +30,6 @@ private:
     std::vector<基础联合节点快照> 保护_;
     抽象材料加工() = default;
     抽象整体状态 合入(来源段, std::vector<基础联合节点快照>);
-    抽象整体状态 核验() const;
-    抽象整体状态 按对象计数(std::optional<std::int64_t>&) const;
+    抽象整体状态 按对象计数(std::optional<std::int64_t>&, bool& 跨范围重叠) const;
 };
 }

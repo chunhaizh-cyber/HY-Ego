@@ -699,6 +699,8 @@ private:
     std::optional<新本窗目标描述副本> 采用本窗目标描述(
         稳定编码, const 新本窗目标描述来源&, 基础只读预期, std::vector<基础联合节点快照>);
     bool 场景属于临时交互范围(稳定编码 场景) const;
+    static bool 核对直属整体范围(稳定编码 场景, const std::vector<稳定编码>& 已选,
+        const std::vector<基础联合节点快照>& 保护);
     struct 整体依据 final {
         稳定编码 场景, 工作, 结果类型, 消息, 前提, 类别, 存在根;
         std::int64_t 假设, 量化, 归类, 总数;

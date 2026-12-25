@@ -192,6 +192,7 @@ struct 定量假设构造依据 final {
     新定量前提读取结果 前提;
     std::variant<std::monostate,待完善存在概念信息,存在概念信息> 类别{};
     std::optional<稳定编码> 零特征存在根{};
+    std::optional<std::int64_t> 参与对象数{}; // 同一原消息的参与视图，与前提中的数量无关。
 };
 
 class 接收需求认知服务 final : public 新前置语言输入读取接口 {

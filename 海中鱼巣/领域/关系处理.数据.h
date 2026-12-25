@@ -730,4 +730,12 @@ struct 关系视图结果 final {
     std::vector<关系视图行> 行组;
     std::vector<基础联合节点快照> 正式读据;
 };
+struct 关系视图计数结果 final {
+    统一关系状态 状态 = 统一关系状态::依赖未就绪;
+    std::optional<std::int64_t> 数量;
+    bool 跨范围重叠 = false;
+    std::optional<std::int64_t> 计数位;
+    std::vector<关系视图结果> 分项;
+    std::vector<基础联合节点快照> 正式读据;
+};
 } // namespace 海中鱼巣

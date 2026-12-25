@@ -7701,15 +7701,16 @@ std::optional<接收需求认知观察> 接收需求认知服务::分段推进�
             并保护(p,x.读据);
             return x.闭包.front().身份;
         };
-        const auto 核来源行=[&](稳定编码 定义,std::vector<统一关系绑定> 绑定) {
-            关系视图请求 请求{{定义,std::move(绑定)},std::nullopt,{},std::nullopt};
-            for (const auto& b:请求.使用.外参) 请求.投影位.push_back(b.逻辑位置);
-            const auto x=关系.读取关系视图(请求);
-            if (x.状态==RS::资源失败) 资源();
-            if (x.状态==RS::前提已变化 || x.状态==RS::身份不存在) 漂移();
-            if (x.状态!=RS::已完整枚举 || !x.已核请求 || x.正式读据.empty() || x.行组.size()>1)
+        const auto 核视图状态=[](RS s, const char* 阶段名) {
+            if (s==RS::资源失败) 资源();
+            if (s==RS::前提已变化 || s==RS::身份不存在) 漂移();
+            if (s!=RS::已完整枚举) throw std::logic_error(
+                std::string(阶段名)+" status="+std::to_string(static_cast<int>(s)));
+        };
+        const auto 核来源行=[&](const 关系视图请求& 请求,const 关系视图结果& x) {
+            核视图状态(x.状态,"incomplete message projection");
+            if (!x.已核请求 || x.正式读据.empty() || x.行组.size()>1)
                 throw std::logic_error("incomplete bound message projection");
-            并保护(p,x.正式读据);
             if (x.行组.empty()) return false;
             if (x.行组.front().投影!=请求.使用.外参)
                 throw std::logic_error("inconsistent bound message projection");
@@ -7717,9 +7718,27 @@ std::optional<接收需求认知观察> 接收需求认知服务::分段推进�
         };
         const auto 正文=读定义("B085-3"),参与=读定义("B088-2");
         const 统一关系外设消息 消息{来源.键.接收消息节点};
-        if (!核来源行(正文,{{0,消息},{1,统一关系外设正文{h.原文材料}}})
-            || !核来源行(参与,{{0,消息},{1,统一关系原消息角色::说话者},{2,h.提出者}})
-            || !核来源行(参与,{{0,消息},{1,统一关系原消息角色::受话者},{2,h.受话者}})) {
+        const 关系视图请求 文面{{正文,{{0,消息},{1,统一关系外设正文{h.原文材料}}}},std::nullopt,{0,1},std::nullopt};
+        const auto 文面读=关系.读取关系视图(文面);
+        const bool 同文=核来源行(文面,文面读);
+        并保护(p,文面读.正式读据);
+        const auto 角色范围=[&](统一关系原消息角色 角色,稳定编码 对象) {
+            return 关系视图请求{{参与,{{0,消息},{1,角色},{2,对象}}},std::nullopt,{0,1,2},std::nullopt};
+        };
+        const std::vector<关系视图请求> 范围组{
+            角色范围(统一关系原消息角色::说话者,h.提出者),
+            角色范围(统一关系原消息角色::受话者,h.受话者)};
+        const auto 参与读=关系.统计关系视图对象(范围组,2);
+        核视图状态(参与读.状态,"incomplete participant aggregate");
+        if (!参与读.数量 || 参与读.分项.size()!=范围组.size() || 参与读.正式读据.empty())
+            throw std::logic_error("incomplete participant aggregate");
+        并保护(p,参与读.正式读据);
+        // 一个对象可以担任多个角色。去重数不替代任一角色的来源核对。
+        bool 同源=同文;
+        for (std::size_t i=0;i<范围组.size();++i)
+            if (!核来源行(范围组[i],参与读.分项[i])) 同源=false;
+        r.参与对象数=参与读.数量;
+        if (!同源) {
             if (!核来话保护(全局基础数据集.核验联合节点预期(p))) 漂移();
             return 失败(L::输入拒绝);
         }
@@ -8617,7 +8636,9 @@ std::optional<接收需求认知观察> 接收需求认知服务::推进内部(
                             +"；关系视图同源正文="+std::to_string(h.原文材料.值)
                             +"；提出者="+std::to_string(h.提出者.值)
                             +"；受话者="+std::to_string(h.受话者.值)
-                            +"；限域概念="+std::to_string(h.类别.值);
+                +"；限域概念="+std::to_string(h.类别.值);
+            if (basis.参与对象数)
+                out.原因+="；原消息参与对象数（视图去重）="+std::to_string(*basis.参与对象数);
                         if (const auto* pending=std::get_if<待完善存在概念信息>(&basis.类别)) {
                             out.原因+="；类别定义待完善，未取得构造资格";
                             const auto names=d.名称.读取词条名称候选保护(pending->来源.词条);

@@ -1,11 +1,21 @@
 #include "关系处理服务.求值.h"
 #include "关系概念类.h"
 #include "新_场景类.h"
+#include "抽象材料.操作.h"
+#include <utility>
 #include <new>
 #include <stdexcept>
 
 namespace 海中鱼巣 {
 using namespace 关系处理内部;
+
+namespace {
+bool 视图存在角色(const 统一关系角色规格& 角色) noexcept {
+    // 底册的具名材料按正式声明类型判别，不能把所有稳定编码都当成存在。
+    return 角色.类型 == 类型::存在 ||
+        (角色.类型 == 类型::声明材料 && 角色.声明类型 == "E");
+}
+}
 
 场景成员视图结果 关系处理服务::读取场景成员视图(const 新_场景类& 来源, 关系视图范围 范围,
     std::optional<稳定编码> 指定存在) noexcept try {
@@ -64,7 +74,7 @@ using namespace 关系处理内部;
     }
     if (请求.场景) {
         const auto 位 = 请求.场景->成员位;
-        if (对外角色(位).类型 != 类型::存在) return {RS::类型不适用};
+        if (!视图存在角色(对外角色(位))) return {RS::类型不适用};
         if (!已占.insert(位).second) return {RS::输入不合法};
     }
     if (请求.投影位.empty()) return {RS::输入不合法};
@@ -132,5 +142,86 @@ using namespace 关系处理内部;
   catch (const std::bad_alloc&) { return {RS::资源失败}; }
   catch (const std::length_error&) { return {RS::资源失败}; }
   catch (...) { return {RS::结构不一致}; }
+
+namespace {
+// 不把投影的行数、来源个数或声明数量作为对象数。
+struct 视图对象统计 final {
+    std::map<稳定编码, std::size_t> 首次范围;
+    bool 重叠 = false;
+
+    void 收集(稳定编码 id, std::size_t 范围) {
+        if (!有效(id)) throw RS::结构不一致;
+        const auto [it, 新增] = 首次范围.try_emplace(id, 范围);
+        if (!新增 && it->second != 范围) 重叠 = true;
+    }
+
+    std::int64_t 完成(const std::vector<基础联合节点快照>& 保护) const {
+        if (保护.empty()) throw RS::范围未完成;
+        if (!std::in_range<std::int64_t>(首次范围.size())) throw RS::未支持;
+        核验正式读据(保护);
+        return static_cast<std::int64_t>(首次范围.size());
+    }
+};
+}
+
+关系视图计数结果 关系处理服务::统计关系视图对象(
+    const std::vector<关系视图请求>& 请求组, std::int64_t 位) const noexcept try {
+    if (请求组.empty()) return {RS::未绑定};
+    const auto id = 请求组.front().使用.定义;
+    auto 读 = 登记_.读取关系定义(id);
+    if (读.状态 != RS::已读取) return {读.状态};
+    if (读.读据.empty()) return {RS::范围未完成};
+    关系求值 证据(存在_, 特征_, 需求_, 任务_, 读.闭包);
+    const auto& 角色 = 证据.定义(id).定义.角色;
+    const auto it = std::ranges::find(角色, 位, &统一关系角色规格::逻辑位置);
+    if (it == 角色.end() || it->可见性 != 统一关系可见性::对外) return {RS::输入不合法};
+    if (!视图存在角色(*it)) return {RS::类型不适用};
+    证据.并入(std::move(读.读据));
+    视图对象统计 统计;
+    关系视图计数结果 结果;
+    for (const auto& 请求 : 请求组) {
+        if (请求.使用.定义 != id || std::ranges::count(请求.投影位, 位) != 1)
+            return {RS::输入不合法};
+        auto 范围 = 读取关系视图(请求);
+        if (范围.状态 != RS::已完整枚举) return {范围.状态};
+        if (!范围.已核请求 || 范围.正式读据.empty()) return {RS::范围未完成};
+        if (!结果.分项.empty() && 范围.来源根 != 结果.分项.front().来源根)
+            return {RS::类型不适用};
+        证据.并入(范围.正式读据);
+        for (const auto& 行 : 范围.行组) {
+            const auto& 值 = 关系求值::取值(行.投影, 位);
+            const auto* 对象 = std::get_if<稳定编码>(&值);
+            if (!对象) return {RS::类型不适用};
+            统计.收集(*对象, 结果.分项.size());
+        }
+        结果.分项.push_back(std::move(范围));
+    }
+    结果.正式读据 = 证据.读据();
+    结果.数量 = 统计.完成(结果.正式读据);
+    结果.跨范围重叠 = 统计.重叠;
+    结果.计数位 = 位;
+    结果.状态 = RS::已完整枚举;
+    return 结果;
+} catch (RS s) { return {s}; }
+  catch (const std::bad_alloc&) { return {RS::资源失败}; }
+  catch (const std::length_error&) { return {RS::资源失败}; }
+  catch (...) { return {RS::结构不一致}; }
+
+// 整体视图只接收场景所有者已核全的来源段，不能传入任意拼装的对象列表。
+统一关系状态 关系处理服务::统计整体成员(const 抽象材料加工& 材料,
+    std::optional<std::int64_t>& 数量, bool& 跨范围重叠) noexcept try {
+    数量.reset();
+    跨范围重叠 = false;
+    if (材料.来源_.empty()) return RS::未绑定;
+    视图对象统计 统计;
+    for (std::size_t i = 0; i < 材料.来源_.size(); ++i)
+        for (const auto id : 材料.来源_[i].成员) 统计.收集(id, i);
+    数量 = 统计.完成(材料.保护_);
+    跨范围重叠 = 统计.重叠;
+    return RS::已完整枚举;
+} catch (RS s) { return s; }
+  catch (const std::bad_alloc&) { return RS::资源失败; }
+  catch (const std::length_error&) { return RS::资源失败; }
+  catch (...) { return RS::结构不一致; }
 
 } // namespace 海中鱼巣

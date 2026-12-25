@@ -1345,24 +1345,24 @@ namespace {
     if (check.状态==S::已读取) return S::未绑定;
     if (check.状态!=S::已满足) return check.状态;
     return 结果.合入({q.场景,check.整体,q.消息,q.前提,check.首次调用,q.类别,
-        h.数量.类型,h.数量.单位,std::move(check.成员)},std::move(proof));
+        h.数量.类型,h.数量.单位,原工作,依据.描述材料,依据.范围材料,std::move(check.成员)},std::move(proof));
 }
 
 
 // 数量为执行中的临时值。只有调用方在同一读据下交付并独读目标特征，才形成正式结果。
 抽象整体状态 新_世界树类::核取本次对象数(const 方法参数场景& s,const 新_任务类& 任务,
-    稳定编码 动作,稳定编码 已绑定范围,抽象材料加工& 材料,std::optional<std::int64_t>& 值) {
+    稳定编码 动作,抽象材料加工& 材料,std::optional<std::int64_t>& 值,bool& 跨范围重叠) {
     using S=抽象整体状态;
     using R=特征概念规则状态;
     using T=新方法参数信息类型;
     值.reset();
-    if (!有效(动作) || !有效(已绑定范围) || 材料.来源_.empty() ||
+    跨范围重叠=false;
+    if (!有效(动作) || 材料.来源_.empty() ||
         s.用途()!=新方法参数场景用途::执行 || s.全部角色绑定().size()!=4) return S::拒绝;
     const auto x=新_本能函数管理类::读取本次执行实例(s);
     if (!x || !有效(*x)) return S::拒绝;
     const auto& head=材料.来源_.front();
-    if (材料.来源_.size()==1 && 已绑定范围!=head.整体) return S::拒绝;
-    if (材料.来源_.size()>1) return S::未绑定; // 需前一步正式交付的合并范围身份，不能借用其中任一组。
+
     std::vector<基础联合节点快照> proof;
     const auto bound=核抽象调用绑定(s,任务,*x,head.工作场景,proof);
     if (bound!=S::已读取) return bound;
@@ -1371,8 +1371,30 @@ namespace {
     const auto* group=s.查询参数(3);
     const auto* actor=s.查询参数(4);
     if (w->信息类型!=T::存在 || f->信息类型!=T::特征 || group->信息类型!=T::存在 ||
-        actor->信息类型!=T::存在 || group->信息节点!=已绑定范围 ||
-        w->信息节点==group->信息节点 || w->信息节点==actor->信息节点) return S::拒绝;
+        actor->信息类型!=T::存在 || w->信息节点==group->信息节点 || w->信息节点==actor->信息节点)
+        return S::拒绝;
+    const auto 已绑定范围=group->信息节点;
+    if (已绑定范围!=head.整体 || 材料.来源_.size()!=1) {
+        // 只接受冻结执行明确选择的共同范围，且每组原构造必须确实引用此范围。
+        if (已绑定范围!=head.工作场景) return S::未绑定;
+        std::vector<稳定编码> 已选;
+        for (const auto& part:材料.来源_) {
+            if (part.范围材料!=已绑定范围) return S::未绑定;
+            const 稳定编码 原参[]={part.原工作,part.描述材料,part.范围材料};
+            for (std::uint32_t i=1;i<=3;++i) {
+                std::optional<新方法参数角色绑定> 绑定;
+                const auto r=任务.读取执行参数绑定保护(part.首次调用,i,{},绑定,proof);
+                if (r==R::资源失败) return S::资源失败;
+                if (r==R::内部不一致) return S::结构不一致;
+                if (r==R::前提已变化) return S::前提变化;
+                if (r!=R::已完成 || !绑定 || !绑定->有序引用 ||
+                    绑定->有序引用->信息节点!=原参[i-1] ||
+                    (i==1 && 绑定->世界场景节点!=part.工作场景)) return S::拒绝;
+            }
+            已选.push_back(part.整体);
+        }
+        if (!新_场景类::核对直属整体范围(已绑定范围,已选,材料.保护_)) return S::未绑定;
+    }
     const auto feature=s.读取绑定特征(f->信息节点);
     if (!feature || feature->节点!=f->信息节点 || feature->上级特征节点 ||
         feature->特征概念节点!=head.数量类型 || (feature->实例单位 && *feature->实例单位!=head.单位))
@@ -1393,7 +1415,7 @@ namespace {
     for (auto& p:actionProof) proof.push_back(std::move(p));
     const auto verified=抽象材料加工::合并保护(guards,std::move(proof));
     if (verified!=S::已读取) return verified;
-    return 材料.按对象计数(值);
+    return 材料.按对象计数(值,跨范围重叠);
 }
 
 
