@@ -1,8 +1,5 @@
 #include "../领域/服务对象.材料合同.h"
 #include "新_世界树类.h"
-#include "../领域/关系概念类.h"
-#include "../核心/日志系统.h"
-#include <atomic>
 #include "接收需求认知.服务.h"
 #include "../领域/语言含义图.数据.h"
 #include "../领域/新_本能函数管理类.h"
@@ -26,34 +23,6 @@ namespace 海中鱼巣 {
 namespace {
 
 std::recursive_mutex 新世界树互斥;
-
-// 关系是原事实的被动维护。此处不得持世界写锁、重放事实或以维护状态覆盖业务回执。
-void 交付存在关系(const 新_存在类& 存在, const 新_特征类& 特征,
-    稳定编码 E, std::optional<稳定编码> F = {}) noexcept {
-    using S = 统一关系状态;
-    const auto r = 关系概念类{}.维护已发表存在(存在,特征,E,F);
-    if (r.状态 == S::无对应特征) return;
-    // 对稳定复用仅投影首次摘要。日志故障不改变两种操作的结果。
-    static std::atomic_flag 已报复用;
-    const auto 异常 = [](S s) {
-        return s == S::结构不一致 || s == S::定义冲突 || s == S::资源失败;
-    };
-    const bool 取值异常 = std::ranges::any_of(r.见证,[&](const auto& t){ return 异常(t.取值状态); });
-    if (r.状态 == S::已读取 && r.登记.状态 == S::已复用 && !取值异常
-        && 已报复用.test_and_set(std::memory_order_relaxed)) return;
-    try {
-        auto 信息 = L"E=" + std::to_wstring(E.值) + L" EC=" + std::to_wstring(r.专属.value_or(稳定编码{}).值)
-            + L" 状态=" + std::to_wstring(static_cast<int>(r.状态))
-            + L" R=" + std::to_wstring(r.登记.身份.value_or(稳定编码{}).值)
-            + L" 见证数=" + std::to_wstring(r.见证.size());
-        for (const auto& t : r.见证) {
-            信息 += L" F=" + std::to_wstring(t.特征.值) + L" FT=" + std::to_wstring(t.类型根.值)
-                + L" 取值状态=" + std::to_wstring(static_cast<int>(t.取值状态));
-        }
-        (void)记录运行日志(L"世界树", r.登记.状态 == S::已建立 ? L"类型投影新增" :
-            r.登记.状态 == S::已复用 ? L"类型投影复用" : L"关系维护未完成", 信息);
-    } catch (...) { /* 仅隔离可选日志投影。 */ }
-}
 
 bool 动态概念处理成功(
     新动态概念自动抽象状态 状态) noexcept {
@@ -1612,13 +1581,10 @@ std::optional<先天特征概念集合>
     const 新存在建立请求& 请求,
     const 新状态强时间& 初始状态时间) noexcept {
     try {
-        std::unique_lock 锁(新世界树互斥);
-        if (!已初始化_) return {};
-        auto 结果 = 场景服务_.建立成员存在(场景节点, 请求, 初始状态时间);
-        锁.unlock();
-        if (结果.状态 == 新场景操作状态::已完成 && 结果.存在节点)
-            交付存在关系(存在服务_,特征服务_,*结果.存在节点);
-        return 结果;
+        std::lock_guard 锁(新世界树互斥);
+        return 已初始化_
+            ? 场景服务_.建立成员存在(场景节点, 请求, 初始状态时间)
+            : 新场景成员建立结果{};
     } catch (...) {
         return {};
     }
@@ -2489,14 +2455,10 @@ std::optional<稳定编码> 新_世界树类::查找顶层特征已加锁(稳定
     const 新特征准确值& 初始值,
     const 新状态强时间& 强时间) noexcept {
     try {
-        std::unique_lock 锁(新世界树互斥);
-        if (!已初始化_) return {};
-        auto 结果 = 场景服务_.添加场景内存在特征(
-            场景节点, 存在节点, 特征概念节点, 初始值, 强时间);
-        锁.unlock();
-        if (结果.状态 == 新场景操作状态::已完成 && 结果.存在结果 && 结果.存在结果->特征节点)
-            交付存在关系(存在服务_,特征服务_,存在节点,结果.存在结果->特征节点);
-        return 结果;
+        std::lock_guard 锁(新世界树互斥);
+        return 已初始化_ ? 场景服务_.添加场景内存在特征(
+            场景节点, 存在节点, 特征概念节点, 初始值, 强时间)
+            : 新场景特征添加结果{};
     } catch (...) {
         新场景特征添加结果 结果;
         结果.状态 = 新场景操作状态::资源失败;
@@ -2900,7 +2862,7 @@ std::optional<新状态信息> 新_世界树类::查找最近同类型状态(
     std::optional<稳定编码> 动作动态节点) noexcept {
     新世界特征变化结果 结果;
     try {
-        std::unique_lock 锁(新世界树互斥);
+        std::lock_guard 锁(新世界树互斥);
         if (!已初始化_) {
             结果.状态 = 新世界特征变化状态::世界树未初始化;
             return 结果;
@@ -3043,8 +3005,6 @@ std::optional<新状态信息> 新_世界树类::查找最近同类型状态(
             }
         }
         结果.状态 = 新世界特征变化状态::已完成;
-        锁.unlock();
-        交付存在关系(存在服务_,特征服务_,存在节点,特征节点);
         return 结果;
     } catch (...) {
         结果.状态 = 新世界特征变化状态::资源失败;

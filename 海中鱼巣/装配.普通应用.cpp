@@ -10568,7 +10568,7 @@ bool 验证全量关系定义初始化() {
         std::printf("REL-REG FAIL idempotence=%u\n", static_cast<unsigned>(再装配));
         return false;
     }
-    std::puts("REL-REG PASS ordinary startup and independent structural readback: 252 definitions (6 reused native, 246 catalog declarations)");
+    std::puts("REL-REG PASS ordinary startup and independent structural readback: 252 original definitions and 18 innate information structures");
     const auto 关系项 = [](const 统一关系定义读取& r, std::string_view 编号) -> const 统一关系定义项* {
         const auto p = std::ranges::find_if(r.闭包,[&](const auto& i){
             const auto* 声明 = std::get_if<统一关系声明体>(&i.定义.体);
