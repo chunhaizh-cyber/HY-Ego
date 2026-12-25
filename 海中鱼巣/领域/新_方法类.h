@@ -99,6 +99,28 @@ struct 新方法目录读取结果 final {
 };
 
 // 5350 §2.2。语义来自正式接收网的引用，不含执行分支、Vm 或调用资格。
+struct 方法说明关系 final {
+    稳定编码 消息{},含义{},定义{};
+    std::string 编号;
+    std::vector<std::string> 名称;
+    std::vector<稳定编码> 绑定;
+};
+struct 方法说明范围 final {
+    稳定编码 自我{},说明者{},窗口{},场景{},语种{};
+    friend bool operator==(const 方法说明范围&,const 方法说明范围&)=default;
+};
+struct 方法说明材料 final {
+    方法说明范围 范围;
+    std::vector<方法说明关系> 各句;
+    std::vector<基础联合节点快照> 保护;
+};
+struct 待完善方法读回 final {
+    稳定编码 头{};
+    std::string 名称;
+    方法说明范围 范围;
+    std::vector<方法说明关系> 各句;
+};
+
 struct 新语言方法出处 final {
     稳定编码 自我, 原消息, 含义, 所求操作, 主体, 作用目标;
     std::int64_t 起点{}, 终点{};
@@ -130,8 +152,11 @@ public:
     // 独立缺失列表：不建M/Vm/条件结果，不进方法根，不注册或调用函数。
     // 同一来源和规范化定义重复时复用。数据集生命周期内保留，不自动晋升/删除。
     std::vector<新待学习方法索引项> 读取语言方法出处(稳定编码 自我) const;
+    std::vector<待完善方法读回> 读取待完善方法(稳定编码 自我,
+        std::vector<基础联合节点快照>* 保护=nullptr) const;
 private:
     friend class 方法问题学习服务;
+    void 采用方法关系(const 方法说明材料&);
     新待学习方法索引项 采用语言方法出处(const 新语言方法出处&,std::vector<基础联合节点快照>);
 public:
     新缺失方法登记结果 登记缺失方法(const 新缺失方法登记请求&) noexcept;

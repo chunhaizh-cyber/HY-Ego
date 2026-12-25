@@ -1,5 +1,6 @@
 #include "表达.组织.h"
 #include "接收需求认知.服务.h"
+#include "../领域/新_方法类.h"
 #include "解释.来话词出现.h"
 #include "../领域/语言.方向称名.h"
 #include "../领域/语言.方向答语.h"
@@ -1857,6 +1858,16 @@ const 新模板子含义槽* 读取投影槽(const 新关系实例树& 网) {
 void 保护正式陈述模式(认知依赖& d,const 正式陈述模式集& 集,
     const std::set<稳定编码>& 所用模式,std::vector<基础联合节点快照>& 保护,std::stop_token 停止,
     bool 保护普通组合陈述 = false) {
+    // 全集可能含多次重复的定义及词条，按节点定位，碰到重复仍逐份核同快照。
+    std::map<稳定编码,std::size_t> ix;
+    for(std::size_t i=0;i<保护.size();++i) ix.emplace(保护[i].结构.节点.编码,i);
+    const auto 合并=[&](const std::vector<基础联合节点快照>& items) {
+        for(const auto& item:items) {
+            const auto [it,added]=ix.emplace(item.结构.节点.编码,保护.size());
+            if(added) 保护.push_back(item);
+            else if(!语言场景转换内部::依据快照相同(保护[it->second],item)) 漂移();
+        }
+    };
     bool 需要全集保护 = false;
     for (std::size_t i=0;i<集.视图.size();++i) {
         const auto& 视图 = 集.视图[i];
@@ -1892,14 +1903,14 @@ void 保护正式陈述模式(认知依赖& d,const 正式陈述模式集& 集,
         if (实际.语言节点 != 模式.语言节点 || 实际.结构概念节点 != 模式.结构概念节点
             || 实际.定义 != 模式.定义 || 实际.可执行语法 != 模式.可执行语法
             || 实际.固定词条节点组 != 模式.固定词条节点组) 漂移();
-        并保护(保护,已读模式.完整保护);
-        并保护(保护,集.结构组[i].完整保护);
+        合并(已读模式.完整保护);
+        合并(集.结构组[i].完整保护);
         const auto 归类=集.正式句型对应.find(模式.节点);
-        if (归类!=集.正式句型对应.end()) 并保护(保护,归类->second.句型读据);
+        if (归类!=集.正式句型对应.end()) 合并(归类->second.句型读据);
     }
     if (需要全集保护) {
         if (集.完整模式保护.empty()) throw std::logic_error("formal statement mode catalog evidence unavailable");
-        并保护(保护,集.完整模式保护);
+        合并(集.完整模式保护);
     }
 }
 
@@ -1991,7 +2002,7 @@ bool 是直接组成角色(const 正式陈述模式集& 集,const 新语言结�
 // 7250 §3.2.2：按正式声明对齐已有描述的出现。结果只提示可能的共指，
 // 不产生指代实例、关系事实或方法身份。未在本窗取得的材料不参与推断。
 std::vector<接收描述对齐候选> 读取同窗描述候选(认知依赖& d,
-    const 新接收统一含义& 当前,std::stop_token stop) {
+    const 新接收统一含义& 当前,std::stop_token stop,方法说明材料* 材料=nullptr) {
     using F = 新外设事实状态;
     using U = 新语言含义采用状态;
     using R = 统一关系状态;
@@ -2008,7 +2019,8 @@ std::vector<接收描述对齐候选> 读取同窗描述候选(认知依赖& d,
     const auto& 锚=*源.消息;
     if (锚.来源.方向!=新外设消息方向::接收 || 锚.回应消息节点) return {};
     const auto 记录=d.外设.读取当前消息(锚.窗口节点,新外设消息方向::接收);
-    if (记录.size()<2) return {};
+    if (!材料 && 记录.size()<2) return {};
+    if (材料) 材料->范围={当前.受话者,当前.说话者,锚.窗口节点,锚.场景节点,当前.语言};
     std::vector<基础联合节点快照> 保护=源.完整保护;
     using 键=std::pair<std::string,std::string>;
     std::map<键,std::vector<接收描述出现>> 各项;
@@ -2047,6 +2059,7 @@ std::vector<接收描述对齐候选> 读取同窗描述候选(认知依赖& d,
         并保护(保护,证.完整保护);
         并保护(保护,读.完整保护);
         并保护(保护,定义.读据);
+        方法说明关系 句{m.消息节点,u.节点,实例.定义,std::get<统一关系声明体>(根->定义.体).底册编号,{},{}};
         // 原文范围按逻辑位置排列，语序和参数次序可以不同。
         std::vector<std::size_t> 字节;
         for (std::size_t i=0;i<m.UTF8正文.size();++i)
@@ -2063,11 +2076,18 @@ std::vector<接收描述对齐候选> 读取同窗描述候选(认知依赖& d,
             const auto first=字节.at(static_cast<std::size_t>(a.起始));
             const auto last=字节.at(static_cast<std::size_t>(a.起始+a.长度));
             if (std::string_view(m.UTF8正文).substr(first,last-first)!=v.名称) continue;
+            if (材料) 句.名称.push_back(v.名称);
             键 列{r->声明类型,v.名称};
             各项[列].push_back({m.消息节点,u.节点,*u.网.所属语言场景,实例.定义,
                 p.逻辑位置,a.起始,a.起始+a.长度,r->声明角色名});
             各句[u.节点].push_back(std::move(列));
         }
+        if (材料 && 句.名称.size()==实例.参数组.size() && 根->定义.角色.size()==实例.参数组.size())
+            材料->各句.push_back(std::move(句));
+    }
+    if (材料) {
+        材料->保护=std::move(保护);
+        return {};
     }
     // 仅沿本条出现所在的可比组向前取材。每一个原位置仍独立，多个备选不选首项。
     std::vector<接收描述对齐候选> out;
@@ -4540,9 +4560,17 @@ std::optional<新关系实例树> 绑定原问投影(const 新关系实例树& �
     return {M::含义未支持};
 }
 
+// 仅在同一批请求、同一保护集合内共用知识快照。生成与正文解释分别独立取一次，
+// 不共用原文候选、槽值、语境或解释结果。批末统一核对版本。
+struct 同批成文知识 {
+    using 组 = std::map<std::pair<稳定编码,陈述模板用途>,正式陈述模式集>;
+    组 生成,回读;
+};
+
 正式模板成文结果 成文正式结构表达(认知依赖& d,const 新关系实例树& 网,稳定编码 语言,
     const 语言图交互上下文& 交互,陈述模板用途 用途,std::vector<基础联合节点快照>& 保护,std::stop_token 停止,
-    const 新接收认知来源键* 原来源 = nullptr, 稳定编码 原采用 = {}, bool 正式答复视角 = false) {
+    const 新接收认知来源键* 原来源 = nullptr, 稳定编码 原采用 = {}, bool 正式答复视角 = false,
+    同批成文知识* 批次=nullptr) {
     using M = 表达模式匹配状态;
     using C = 新语言知识角色类别;
     using N = 语言场景转换内部::读取状态;
@@ -4560,10 +4588,18 @@ std::optional<新关系实例树> 绑定原问投影(const 新关系实例树& �
             || 实际用途 == 陈述模板用途::有界句组理解成文;
     };
     const bool 按原视角 = 疑问 || 事实陈述 || 原认知陈述 || 普通陈述 || 有界理解;
-    const auto 集 = 读取正式陈述模式(d,语言,停止,用途);
-    std::set<稳定编码> 模式身份;
-    for (const auto& 项 : 集.视图) 模式身份.insert(项.模式.节点);
-    保护正式陈述模式(d,集,模式身份,保护,停止,保护篇章(用途));
+    同批成文知识 单次;
+    auto& 批=批次 ? *批次 : 单次;
+    const auto 取模式=[&](同批成文知识::组& 各集,陈述模板用途 类别)->const 正式陈述模式集& {
+        const auto key=std::make_pair(语言,类别);
+        if(const auto it=各集.find(key);it!=各集.end())return it->second;
+        auto& fresh=各集.emplace(key,读取正式陈述模式(d,语言,停止,类别)).first->second;
+        std::set<稳定编码> ids;
+        for(const auto& x:fresh.视图)ids.insert(x.模式.节点);
+        保护正式陈述模式(d,fresh,ids,保护,停止,保护篇章(类别));
+        return fresh;
+    };
+    const auto& 集=取模式(批.生成,用途);
     auto 生成视图 = 集.视图;
     if (有界理解) {
         生成视图.clear();
@@ -4598,6 +4634,7 @@ std::optional<新关系实例树> 绑定原问投影(const 新关系实例树& �
             // 同一含义的不同子句可以采用不同文面。仅将正式原句实际用过的模式交给通用排序，
             // 下方仍须复核接收来源，生成候选仍通过角色、语法及独立含义检查。
             if (疑问 || 原认知陈述 || 原视图->仅子句 || 定义.种类 == 新语言结构信息种类::动作陈述 || 有子模式约束
+                || 集.原文描述模式.contains(原视图->模式.节点)
                 || 读取内联类属单选(网,项) || 集.直接组成模式.contains(原视图->模式.节点)
                 || std::holds_alternative<新篇章组合>(项.内容) || 是普通双子句条件(网,项) || 是限域关系陈述(网,项)
                 || 读取条件内联归类(网,项) || 读取条件内联动作(网,项))
@@ -4731,7 +4768,7 @@ std::optional<新关系实例树> 绑定原问投影(const 新关系实例树& �
         并保护(保护,当前.完整保护);
         return 材料名.词条.规范化词面;
     };
-    std::map<陈述模板用途,正式陈述模式集> 回读集;
+
     return 按正式含义模板成文并回读(网,生成视图,角色成文,[&](std::string_view 正文) {
         const auto 角色 = d.语言.读取正式消息角色(交互.接收消息M,新外设消息方向::接收);
         using R = 新接收指代调用状态;
@@ -4747,15 +4784,7 @@ std::optional<新关系实例树> 绑定原问投影(const 新关系实例树& �
             return 正式含义文本解释结果{M::含义未支持};
         接收专名读取器 专名(d,交互.现实范围根,停止);
         const auto 解释 = [&](陈述模板用途 解释用途) {
-            // 首次解释重新读取该用途的正式模式，后续正文候选共用本次回读的保护。
-            auto 位置 = 回读集.find(解释用途);
-            if (位置 == 回读集.end()) {
-                位置 = 回读集.emplace(解释用途,读取正式陈述模式(d,语言,停止,解释用途)).first;
-                std::set<稳定编码> 回读模式;
-                for (const auto& 项 : 位置->second.视图) 回读模式.insert(项.模式.节点);
-                保护正式陈述模式(d,位置->second,回读模式,保护,停止,保护篇章(解释用途));
-            }
-            const auto& 模式 = 位置->second;
+            const auto& 模式=取模式(批.回读,解释用途);
             if (原认知陈述 && 模式.视图.empty()) return 正式含义文本解释结果{};
             if (有界理解) {
                 const auto 外层句号 = 读取外层句号范围(std::string(正文),0);
@@ -4870,9 +4899,29 @@ std::optional<新关系实例树> 绑定原问投影(const 新关系实例树& �
 }
 } // namespace
 
+方法说明材料 接收需求认知服务::读取关系说明(const 新接收认知来源键& key,
+    稳定编码 U,std::stop_token stop) const {
+    auto& d=实现_->依赖;
+    try {
+        const auto r=d.语言.读取正式接收统一含义(key);
+        if (r.状态==新语言含义采用状态::资源失败) 资源();
+        if (r.状态!=新语言含义采用状态::已采用 || !r.信息 || r.信息->节点!=U || r.信息->来源!=key) 漂移();
+        方法说明材料 out;
+        读取同窗描述候选(d,*r.信息,stop,&out);
+        if (!std::ranges::any_of(out.各句,[&](const auto& x){return x.含义==U;})) return {};
+        return out;
+    } catch (const 推进中断& e) {
+        if (e.状态==阶段::资源延后) throw std::bad_alloc{};
+        if (e.状态==阶段::停止未完成) return {};
+        throw 基础节点组追加状态::预期不符;
+    }
+}
+
 新语言分界调用结果<std::string> 接收需求认知服务::从正式接收信息成文(
     const 新接收认知来源键& 来源, const 语言图交互上下文& 交互, std::stop_token 停止,
-    std::optional<新理解预览独立读回证据>* 独读证据) const {
+    std::optional<新理解预览独立读回证据>* 独读证据,const 新_方法类* 方法,
+    std::vector<新理解预览独立读回证据>* 逐句) const {
+    if(逐句)逐句->clear();
     using S = 新语言分界工程状态;
     using A = 基础节点组追加状态;
     if (独读证据) 独读证据->reset();
@@ -4888,6 +4937,65 @@ std::optional<新关系实例树> 绑定原问投影(const 新关系实例树& �
             if (进度 != 实现_->进度.end()) 定位 = 进度->second.定位;
         }
         if (定位 && 定位->来源 != 来源) return {S::输入拒绝};
+        if (方法) {
+            std::vector<基础联合节点快照> 依据;
+            for(const auto& head:方法->读取待完善方法(交互.受话者E,&依据)) {
+                if(!std::ranges::any_of(head.各句,[&](const auto& r){return r.消息==来源.接收消息节点;})) continue;
+                if(head.范围.说明者!=交互.说话者H) return {S::输入拒绝};
+                std::set<std::pair<稳定编码,std::vector<稳定编码>>> done;
+                std::string text;
+                std::vector<新理解预览独立读回证据> results;
+                同批成文知识 知识;
+                for(const auto& r:head.各句) {
+                    检查认知停止(停止);
+                    const auto src=d.外设.读取消息保护(r.消息);
+                    if(src.状态==新外设事实状态::资源失败) 资源();
+                    if(src.状态!=新外设事实状态::已完成||!src.消息||src.消息->窗口节点!=head.范围.窗口
+                        ||src.消息->场景节点!=head.范围.场景||src.完整保护.empty()) 漂移();
+                    const 新接收认知来源键 k{r.消息,0,标量数(src.消息->UTF8正文),{}};
+                    if(r.消息==来源.接收消息节点&&k!=来源)return {S::输入拒绝};
+                    const auto u=d.语言.读取正式接收统一含义(k);
+                    if(u.状态==新语言含义采用状态::资源失败) 资源();
+                    if(u.状态!=新语言含义采用状态::已采用||!u.信息||u.信息->节点!=r.含义||u.完整保护.empty()
+                        ||u.信息->来源!=k||u.信息->语言!=head.范围.语种||u.信息->说话者!=交互.说话者H
+                        ||u.信息->受话者!=交互.受话者E||u.信息->原文材料!=src.消息->正文材料节点) 漂移();
+                    并保护(依据,src.完整保护);
+                    并保护(依据,u.完整保护);
+                    // 原来话仅限定作用域和来源，组装的定义及全部角色均由方法实际边独读。
+                    auto tree=u.信息->网;
+                    if(!tree.所属语言场景||tree.内容项组.size()!=1||!是纯名称关系陈述(tree.内容项组.front()))
+                        return {S::未支持};
+                    auto& item=tree.内容项组.front();
+                    新定义关系实例 binding{r.定义,{}};
+                    for(std::size_t i=0;i<r.名称.size();++i)
+                        binding.参数组.push_back({static_cast<std::int64_t>(i),新名称描述指称{r.名称[i],{}},{}});
+                    if(binding!=std::get<新定义关系实例>(item.内容)||item.所用知识组.empty()) 漂移();
+                    if(!done.emplace(r.定义,r.绑定).second)continue;
+                    item.内容=binding;
+                    auto ctx=交互;
+                    ctx.接收消息M=r.消息;
+                    auto out=成文正式结构表达(d,tree,u.信息->语言,ctx,陈述模板用途::正常陈述,依据,停止,&k,r.含义,false,&知识);
+                    using T=表达模式匹配状态;
+                    if(out.状态==T::额度不足)资源();
+                    if(out.状态==T::前提变化)漂移();
+                    检查认知停止(停止);
+                    if(out.状态!=T::已完成||!out.独立回读)return {S::未支持};
+                    auto& actual=out.独立回读->关系实例树;
+                    if(actual.内容项组.size()!=1||!是纯名称关系陈述(actual.内容项组.front())
+                        ||std::get<新定义关系实例>(actual.内容项组.front().内容)!=binding)return {S::未支持};
+                    并保护(依据,out.独立回读->关系读据);
+                    if(!text.empty())text+='\n';
+                    text+=out.正文;
+                    results.push_back({k,r.含义,u.信息->原文材料,交互.说话者H,交互.受话者E,
+                        item.所用知识组.front(),out.独立回读->模式,std::move(actual)});
+                }
+                const auto ok=全局基础数据集.核验联合节点预期(依据);
+                if(ok==A::资源失败)资源();
+                if(ok!=A::已完成)漂移();
+                if(逐句)*逐句=std::move(results);
+                return {S::已完成,std::move(text)};
+            }
+        }
         std::optional<新原始语言材料引用> 分界范围;
         if (定位 && 定位->正式原文范围) 分界范围 = 新原始语言材料引用{*定位->正式原文范围};
         const auto 组织 = 组织实际认知表达(交互.受话者E, 来源, 分界范围,

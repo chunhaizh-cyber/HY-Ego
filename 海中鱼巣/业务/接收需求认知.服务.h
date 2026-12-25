@@ -14,6 +14,8 @@
 #include <vector>
 
 namespace 海中鱼巣 {
+struct 方法说明材料;
+class 新_方法类;
 struct 新本窗身份认知材料;
 struct 语言图交互上下文;
 class 新_外设世界树类; class 新_自然语言世界树类;
@@ -231,11 +233,13 @@ public:
         const 新前置语言输入材料&,std::stop_token) const override;
     bool 读取本窗身份认知材料(const 新接收认知来源键&, 稳定编码 自我, const 新_世界树类&,
         新本窗身份认知材料&, std::stop_token);
-    新语言分界调用结果<本窗自述对象对应> 读取本窗自述对象对应(
-        const 新接收认知来源键&, 稳定编码 内部场景, const 新_世界树类&) const;
+    方法说明材料 读取关系说明(const 新接收认知来源键&,稳定编码,std::stop_token) const;
     新语言分界调用结果<std::string> 从正式接收信息成文(
         const 新接收认知来源键&, const 语言图交互上下文&, std::stop_token,
-        std::optional<新理解预览独立读回证据>* 独读证据 = nullptr) const;
+        std::optional<新理解预览独立读回证据>* 独读证据 = nullptr,
+        const 新_方法类* 方法=nullptr,std::vector<新理解预览独立读回证据>* 逐句=nullptr) const;
+    新语言分界调用结果<本窗自述对象对应> 读取本窗自述对象对应(
+        const 新接收认知来源键&, 稳定编码 内部场景, const 新_世界树类&) const;
     新语言分界调用结果<新完整被认知需求成文读回> 从完整被认知需求成文(
         稳定编码 原需求, const 新接收认知来源键&, const 语言图交互上下文&, std::stop_token) const;
     std::optional<接收需求认知观察> 读取最近观察() const;

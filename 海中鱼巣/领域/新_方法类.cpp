@@ -1,4 +1,5 @@
 ﻿#include "新_方法类.h"
+#include "关系概念类.h"
 #include "../核心/容错检查.h"
 
 #include <algorithm>
@@ -169,11 +170,13 @@ void 确保直接调用结构() {
 
 // 与方法组织共用所有者，待学习信息和可调用方法使用不同的成员关系。
 稳定编码 待学类型{},待学成员{},待学自我{},待学原消息{},待学含义{},待学操作{},待学主体{},待学目标{},待学起点{},待学终点{};
+稳定编码 待完善头{},说明名称{},说明窗口{},说明场景{},说明语种{},说明出处{},说明出处类型{},说明定义{},说明第一位{},说明第二位{},说明第三位{},说明参数位置类型{},说明位置类型{},说明位置{},说明规格{},说明调用头{},说明转移{};
 void 确保缺失方法列表() {
     std::vector<稳定编码*> 键{&缺失方法列表类型, &缺失方法成员字段,
         &缺失方法值域字段, &缺失方法比较字段, &缺失方法方向字段,
         &缺失方法需求字段, &缺失方法任务字段,
-        &待学类型,&待学成员,&待学自我,&待学原消息,&待学含义,&待学操作,&待学主体,&待学目标,&待学起点,&待学终点};
+        &待学类型,&待学成员,&待学自我,&待学原消息,&待学含义,&待学操作,&待学主体,&待学目标,&待学起点,&待学终点,
+        &待完善头, &说明名称, &说明窗口, &说明场景, &说明语种, &说明出处, &说明出处类型, &说明定义, &说明第一位, &说明第二位, &说明第三位, &说明参数位置类型, &说明位置类型, &说明位置, &说明规格, &说明调用头, &说明转移};
     if (!有效(缺失方法列表节点)) {
         if (std::any_of(键.begin(), 键.end(), [](auto p) { return 有效(*p); }))
             throw std::runtime_error("partial missing-method schema");
@@ -4884,6 +4887,301 @@ std::optional<新缺失方法信息> 新_方法类::读取缺失方法(稳定编
     } catch (...) {
         工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"读取缺失方法", L"方法头读回失败，不得作为合法不存在返回。");
     }
+}
+
+namespace {
+// 只映射正式定义到方法所有者的连接。零起点的逻辑位置独立于词序。
+struct 说明映射 {
+    std::vector<稳定编码> 类型;
+    稳定编码 边;
+    bool 单值=false;
+};
+std::optional<说明映射> 说明连接(std::string_view id) {
+    const auto m=方法头节点类型,s=组合步骤节点类型,p=条件结果配对节点类型;
+    if (id=="B069-1") return 说明映射{{m,说明参数位置类型,参数规格节点类型},说明规格};
+    if (id=="B070-1") return 说明映射{{m,p},方法条件结果字段};
+    if (id=="B070-2") return 说明映射{{p,条件项节点类型},条件项字段};
+    if (id=="B070-3") return 说明映射{{p,结果项节点类型},结果项字段};
+    if (id=="B071-1") return 说明映射{{m,s},方法组合入口步骤字段,true};
+    if (id=="B071-2") return 说明映射{{m,s,说明位置类型},方法组合步骤字段};
+    // 说明引用的目标是头，不能写入要求完整 M 的执行步骤调用字段。
+    if (id=="B071-3") return 说明映射{{s,m},说明调用头,true};
+    if (id=="B072-1") return 说明映射{{s,结果项节点类型,s},说明转移};
+    return {};
+}
+std::array<稳定编码,3> 说明位置键(){ return {说明第一位,说明第二位,说明第三位}; }
+void 校验说明提交(基础节点组追加状态 s) {
+    using S=基础节点组追加状态;
+    if(s==S::资源失败) throw std::bad_alloc{};
+    if(s==S::预期不符||s==S::节点不存在||s==S::引用不存在) throw S::预期不符;
+    if(s!=S::已完成) throw std::logic_error("method binding publication failed");
+}
+}
+
+std::vector<待完善方法读回> 新_方法类::读取待完善方法(稳定编码 self,
+    std::vector<基础联合节点快照>* proof) const {
+    std::lock_guard lock(新方法互斥);
+    if(!有效(self)||!结构仍存在()||!有效(待完善头)) throw std::logic_error("method owner unavailable");
+    std::set<稳定编码> covered;
+    if(proof) for(const auto& x:*proof) covered.insert(x.结构.节点.编码);
+    auto protect=[&](稳定编码 id) {
+        if(!proof||!covered.insert(id).second) return;
+        const auto r=全局基础数据集.查询节点组完整结构({id});
+        if(r.状态==基础结构操作状态::资源失败) throw std::bad_alloc{};
+        if(r.状态!=基础结构操作状态::已完成||r.节点组.size()!=1||!r.节点组.front().快照)
+            throw std::runtime_error("method node unavailable");
+        proof->push_back(*r.节点组.front().快照);
+    };
+    auto one=[](稳定编码 n,稳定编码 k){
+        const auto id=读取唯一节点字段(n,k);
+        if(!id||!有效(*id)) throw std::logic_error("missing described role");
+        return *id;
+    };
+    auto many=[&](稳定编码 n,稳定编码 k){
+        auto ids=读取多节点字段(n,k,特征概念服务_);
+        if(!ids) throw std::logic_error("invalid described edge");
+        return std::move(*ids);
+    };
+    auto name=[&](稳定编码 id,稳定编码 type){
+        protect(id);
+        const auto v=读取唯一字符串字段(id,说明名称);
+        if(!v||v->empty()||!节点类型为(id,type)) throw std::logic_error("invalid described node");
+        return *v;
+    };
+    protect(新方法组织根节点);
+    std::vector<待完善方法读回> out;
+    std::set<稳定编码> seen;
+    const auto keys=说明位置键();
+    for(auto h:many(新方法组织根节点,待完善头)){
+        protect(h);
+        if(one(h,待学自我)!=self) continue;
+        待完善方法读回 head{h,name(h,方法头节点类型),{self,one(h,待学主体),one(h,说明窗口),
+            one(h,说明场景),one(h,说明语种)},{}};
+        for(auto ref:many(h,说明出处)){
+            protect(ref);
+            if(!节点类型为(ref,说明出处类型)) throw std::logic_error("invalid method statement");
+            方法说明关系 x{one(ref,待学原消息),one(ref,待学含义),one(ref,说明定义),{},{},{}};
+            if(!seen.insert(x.含义).second) throw std::logic_error("duplicate method statement");
+            const auto r=关系概念类{}.读取关系定义(x.定义);
+            if(r.状态==统一关系状态::资源失败) throw std::bad_alloc{};
+            if(r.状态==统一关系状态::前提已变化) throw 基础节点组追加状态::预期不符;
+            const auto def=std::ranges::find(r.闭包,x.定义,&统一关系定义项::身份);
+            if(r.状态!=统一关系状态::已读取||def==r.闭包.end()) throw std::logic_error("lost method relation");
+            if(proof) for(const auto& a:r.读据) if(covered.insert(a.结构.节点.编码).second) proof->push_back(a);
+            x.编号=std::get<统一关系声明体>(def->定义.体).底册编号;
+            const auto rule=说明连接(x.编号);
+            if(!rule||rule->类型.size()!=def->定义.角色.size()) throw std::logic_error("invalid method schema");
+            for(std::size_t i=0;i<rule->类型.size();++i){
+                auto id=one(ref,keys[i]);
+                x.绑定.push_back(id);
+                x.名称.push_back(name(id,rule->类型[i]));
+                if(rule->类型[i]!=方法头节点类型 && !(rule->边==说明转移&&i==1) && one(id,方法头字段)!=h)
+                    throw std::logic_error("foreign method member");
+            }
+            const auto& a=x.绑定;
+            if(rule->类型[0]==方法头节点类型 && a[0]!=h) throw std::logic_error("foreign method root");
+            const auto edge=rule->边;
+            if(edge==说明转移){
+                const auto called=one(a[0],说明调用头);
+                protect(called);
+                if(one(a[1],方法头字段)!=called) throw std::logic_error("foreign transition result");
+                std::optional<稳定编码> actual;
+                for(auto pair:many(called,方法条件结果字段)){
+                    protect(pair);
+                    auto group=读取唯一节点字段(pair,配对结果字段);
+                    if(!group)continue;
+                    protect(*group);
+                    if(!std::ranges::any_of(many(*group,结果项字段),[&](auto x){return x==a[1];}))continue;
+                    if(actual)throw std::logic_error("ambiguous transition result");
+                    actual=group;
+                }
+                if(!actual)throw std::logic_error("missing transition result");
+                auto ids=many(h,方法结果转移字段);
+                if(!std::ranges::any_of(ids,[&](auto id){
+                    protect(id);
+                    return 节点类型为(id,结果转移节点类型)&&one(id,转移当前步骤字段)==a[0]
+                        &&one(id,转移当前结果字段)==*actual&&one(id,转移下一步骤字段)==a[2];
+                })) throw std::logic_error("missing method transition");
+            }else{
+                const auto src=edge==条件项字段 ? one(a[0],配对条件字段):
+                    edge==结果项字段 ? one(a[0],配对结果字段):a[0];
+                protect(src);
+                const auto ids=many(src,edge);
+                const auto dst=edge==说明规格 ? a[2]:a[1];
+                if(!std::binary_search(ids.begin(),ids.end(),dst)||(rule->单值&&ids.size()!=1)
+                    ||(edge==说明规格&&one(dst,说明位置)!=a[1])
+                    ||(edge==方法组合步骤字段&&one(dst,说明位置)!=a[2]))
+                    throw std::logic_error("method edge missing or ambiguous");
+            }
+            head.各句.push_back(std::move(x));
+        }
+        out.push_back(std::move(head));
+    }
+    return out;
+}
+
+// 先解出方法归属，再按作用域内的有类型位置分配身份。全部映射只在本次提交存在。
+void 新_方法类::采用方法关系(const 方法说明材料& input) {
+    std::lock_guard lock(新方法互斥);
+    const auto& scope=input.范围;
+    if(input.各句.empty()||input.保护.empty()||!有效(scope.窗口)||!有效(scope.场景)
+        ||!有效(scope.语种)||!有效(scope.自我)||!有效(scope.说明者)) return;
+    using R=基础组内字段内容;
+    using Key=std::tuple<std::string,稳定编码,std::string,std::string>;
+    using Shape=std::pair<std::string,std::vector<std::string>>;
+    using Position=std::pair<稳定编码,std::string>;
+    std::map<Position,std::set<std::string>> owners;
+    std::map<Key,R> nodes;
+    std::map<稳定编码,std::pair<std::string,方法说明关系>> bySource;
+    std::map<std::string,std::map<Shape,std::vector<R>>> edges;
+    const auto headType=方法头节点类型;
+    auto key=[&](const std::string& h,const 说明映射& spec,const std::vector<std::string>& names,std::size_t i)->Key {
+        auto type=spec.类型[i];
+        if(type==headType) return {names[i],type,{},names[i]};
+        // 条件、结果只在所属配对内复用；规格只在所属位置内复用。
+        std::string parent;
+        if(i==1&&spec.类型[0]==条件结果配对节点类型) parent=names[0];
+        if(type==参数规格节点类型) parent=names[1];
+        return {h,type,parent,names[i]};
+    };
+    基础节点组追加请求 batch;
+    batch.预期联合节点组=input.保护;
+    for(const auto& head:读取待完善方法(scope.自我,&batch.预期联合节点组)){
+        if(head.范围!=scope) continue;
+        const auto& h=head.名称;
+        if(!nodes.emplace(Key{h,headType,{},h},head.头).second) throw std::logic_error("duplicate scoped head");
+        for(const auto& row:head.各句){
+            const auto spec=说明连接(row.编号).value();
+            auto& saved=edges[h][{row.编号,row.名称}];
+            if(saved.empty()) for(auto id:row.绑定) saved.emplace_back(id);
+            bySource.emplace(row.含义,std::make_pair(h,row));
+            for(std::size_t i=0;i<row.名称.size();++i){
+                if(spec.类型[i]==headType||spec.边==说明转移) continue;
+                const auto [it,added]=nodes.emplace(key(h,spec,row.名称,i),row.绑定[i]);
+                if(!added&&std::get<稳定编码>(it->second)!=row.绑定[i]) throw std::logic_error("conflicting method identity");
+            }
+            if(spec.类型[0]==headType) owners[{spec.类型[1],row.名称[1]}].insert(h);
+        }
+    }
+    auto create=[&](稳定编码 type)->R{
+        const auto ix=batch.新节点组.size();
+        batch.新节点组.emplace_back().字段组.push_back({节点类型字段,type});
+        return 基础组内节点引用{ix};
+    };
+    auto link=[&](const R& from,稳定编码 field,const R& to){
+        if(const auto* id=std::get_if<稳定编码>(&from)) batch.追加字段组.push_back({*id,field,to});
+        else batch.新节点组.at(std::get<基础组内节点引用>(from).索引).字段组.push_back({field,to});
+    };
+    auto ensure=[&](const Key& k,const R& parent)->R{
+        if(auto it=nodes.find(k);it!=nodes.end())return it->second;
+        const auto type=std::get<1>(k);
+        auto id=create(type);
+        link(id,说明名称,基础值{std::get<3>(k)});
+        if(type==headType){
+            link(id,待学自我,scope.自我);link(id,待学主体,scope.说明者);
+            link(id,说明窗口,scope.窗口);link(id,说明场景,scope.场景);link(id,说明语种,scope.语种);
+            link(新方法组织根节点,待完善头,id);
+        }else link(id,方法头字段,parent);
+        nodes.emplace(k,id);
+        return id;
+    };
+    auto block=[&](const std::string& h,const std::string& pair,const R& id,bool condition)->R{
+        const auto f=condition ? 配对条件字段:配对结果字段;
+        const Key k{h,condition ? 条件节点类型:结果节点类型,pair,{}};
+        if(auto it=nodes.find(k);it!=nodes.end())return it->second;
+        if(const auto* old=std::get_if<稳定编码>(&id)){
+            if(auto item=读取唯一节点字段(*old,f)) return *item;
+        }
+        auto group=create(std::get<1>(k));
+        link(id,f,group);
+        nodes.emplace(k,group);
+        return group;
+    };
+    const auto keys=说明位置键();
+    std::set<稳定编码> added;
+    // 先处理头直属信息，再处理依附项。转移需要完整的两端及唯一已声明结果。
+    for(int phase=0;phase<3;++phase)for(const auto& row:input.各句){
+        const auto rule=说明连接(row.编号);
+        if(!rule||row.名称.size()!=rule->类型.size())continue;
+        const auto& t=rule->类型;
+        const auto edge=rule->边;
+        if((t[0]==headType ? 0:edge==说明转移 ? 2:1)!=phase) continue;
+        if(auto it=bySource.find(row.含义);it!=bySource.end()){
+            const auto& prev=it->second.second;
+            if(row.消息!=prev.消息||row.定义!=prev.定义||row.名称!=prev.名称)
+                throw std::logic_error("method source mismatch");
+            continue;
+        }
+        const auto& a=row.名称;
+        std::string h=a[0];
+        if(phase){
+            const auto& candidates=owners[{t[0],a[0]}];
+            if(candidates.size()!=1)continue;
+            h=*candidates.begin();
+        }
+        auto& known=edges[h];
+        const Shape shape{row.编号,a};
+        auto pos=known.find(shape);
+        if(pos==known.end()){
+            bool conflict=false;
+            for(const auto& [s,refs]:known){
+                const auto& b=s.second;
+                if(s.first!=row.编号)continue;
+                if(rule->单值&&a[0]==b[0]) conflict=true;
+                if(edge==说明规格&&a[1]==b[1]) conflict=true;
+                if(edge==方法组合步骤字段&&(a[1]==b[1]||a[2]==b[2])) conflict=true;
+                if(edge==说明转移&&a[0]==b[0]&&a[1]==b[1]) conflict=true;
+            }
+            if(conflict)continue;
+            if(edge==说明转移 && (owners[{t[2],a[2]}]!=std::set<std::string>{h}
+                || !nodes.contains(key(h,*rule,a,2))))continue;
+            std::vector<R> refs;
+            std::optional<R> branch;
+            const auto head=ensure({h,headType,{},h},新方法组织根节点);
+            for(std::size_t i=0;i<a.size();++i){
+                if(edge==说明转移&&i==1){
+                    // 当前结果属于本步骤调用的头，不能拿组合方法自身的预期结果代替。
+                    std::string called;
+                    for(const auto& [s,v]:known) if(说明连接(s.first)->边==说明调用头&&s.second[0]==a[0])
+                        called=s.second[1];
+                    if(called.empty())break;
+                    std::vector<Key> matches;
+                    for(const auto& [k,v]:nodes) if(std::get<0>(k)==called&&std::get<1>(k)==结果项节点类型
+                        &&std::get<3>(k)==a[i]) matches.push_back(k);
+                    if(matches.size()!=1) break;
+                    const auto& pair=std::get<2>(matches.front());
+                    branch=block(called,pair,nodes.at({called,条件结果配对节点类型,{},pair}),false);
+                    refs.push_back(nodes.at(matches.front()));
+                }else refs.push_back(ensure(key(h,*rule,a,i),head));
+            }
+            if(refs.size()!=a.size()) continue;
+            if(edge==说明转移){
+                auto tr=create(结果转移节点类型);
+                link(head,方法结果转移字段,tr);link(tr,转移所属组合方法字段,head);
+                link(tr,转移当前步骤字段,refs[0]);link(tr,转移当前结果字段,*branch);link(tr,转移下一步骤字段,refs[2]);
+            }else if(edge==说明规格){
+                link(head,edge,refs[2]);link(refs[2],说明位置,refs[1]);
+            }else if(edge==条件项字段||edge==结果项字段){
+                link(block(h,a[0],refs[0],edge==条件项字段),edge,refs[1]);
+            }else{
+                link(refs[0],edge,refs[1]);
+                if(edge==方法组合步骤字段) link(refs[1],说明位置,refs[2]);
+            }
+            if(!phase)owners[{t[1],a[1]}].insert(h);
+            pos=known.emplace(shape,std::move(refs)).first;
+        }
+        if(!added.insert(row.含义).second)throw std::logic_error("repeated source in method material");
+        const auto ref=create(说明出处类型);
+        link(nodes.at(Key{h,headType,{},h}),说明出处,ref);
+        link(ref,待学原消息,row.消息);link(ref,待学含义,row.含义);link(ref,说明定义,row.定义);
+        for(std::size_t i=0;i<a.size();++i)link(ref,keys[i],pos->second[i]);
+    }
+    if(added.empty())return;
+    const auto pub=全局基础数据集.原子追加节点组(batch);
+    校验说明提交(pub.状态);
+    for(const auto& head:读取待完善方法(scope.自我))if(head.范围==scope)
+        for(const auto& row:head.各句) added.erase(row.含义);
+    if(!added.empty())throw std::logic_error("method relations not independently readable");
 }
 
 std::vector<新待学习方法索引项> 新_方法类::读取语言方法出处(稳定编码 self) const {

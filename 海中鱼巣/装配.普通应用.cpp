@@ -1835,7 +1835,8 @@ public:
             +",\"end\":"+控制计数(来源.原文终点)+",\"speaker\":"+控制编码(证据.原说话者)
             +",\"recipient\":"+控制编码(证据.原受话者)+",\"mode\":"+控制编码(证据.原全文模式)+"}";
         const auto 模式JSON = ",\"mode\":" + 控制编码(证据.理解模式);
-        if (读取认知内嵌类属(网) || 读取认知内嵌关系(网) || 读取类属主体填项根(网) || 读取类属单选根(网))
+        if ((网.内容项组.size()==1 && 是纯名称关系陈述(网.内容项组.front()))
+            || 读取认知内嵌类属(网) || 读取认知内嵌关系(网) || 读取类属主体填项根(网) || 读取类属单选根(网))
             return 来源JSON + 模式JSON + ",\"meaning\":" + 接收候选含义JSON(std::move(网)) + "}";
 
         const auto 找项 = [&](std::int64_t 编号) {
@@ -1909,6 +1910,21 @@ public:
         if (!当前_.装配结果 || !当前_.装配结果->自我
             || 当前_.装配结果->自我->自我存在!=u.受话者 || !u.网.根
             || u.网.根->表达用途!=新表达用途::陈述) return {};
+        for(const auto& h:当前_.方法服务.读取待完善方法(u.受话者)){
+            if(!std::ranges::any_of(h.各句,[&](const auto& x){return x.含义==u.节点&&x.消息==u.来源.接收消息节点;}))continue;
+            std::string s=",\"methodDescription\":{\"head\":"+控制编码(h.头)+",\"name\":"+控制JSON字符串(h.名称)+",\"bindings\":[";
+            for(const auto& row:h.各句) {
+                if(s.back()!='[')s+=',';
+                s+="{\"message\":"+控制编码(row.消息)+",\"meaning\":"+控制编码(row.含义)
+                    +",\"relation\":"+控制编码(row.定义)+",\"schema\":"+控制JSON字符串(row.编号)+",\"roles\":[";
+                for(std::size_t j=0;j<row.名称.size();++j){
+                    if(j)s+=',';
+                    s+="{\"node\":"+控制编码(row.绑定[j])+",\"name\":"+控制JSON字符串(row.名称[j])+"}";
+                }
+                s+="]}";
+            }
+            return s+"]}";
+        }
         for (const auto& 行:当前_.方法服务.读取语言方法出处(u.受话者)) {
             检查停止();
             const auto& 源=行.出处;
@@ -2912,8 +2928,9 @@ public:
                 || 当前_.装配结果->自我->自我存在 != 角色.信息->受话者)
                 return 出点(S::暂不可用,L"自我表达来源不可读",0u);
             std::optional<新理解预览独立读回证据> 证据;
+            std::vector<新理解预览独立读回证据> 逐句;
             const auto 成文 = 当前_.接收认知.从正式接收信息成文(原消息键,
-                {消息->消息节点, *角色.信息->说话者, *角色.信息->受话者, *根}, 停止_,&证据);
+                {消息->消息节点, *角色.信息->说话者, *角色.信息->受话者, *根}, 停止_,&证据,&当前_.方法服务,&逐句);
             检查停止();
             if (成文.状态 == L::前提已变化 || 成文.状态 == L::材料未就绪 || 成文.状态 == L::未找到)
                 return 出点(S::待采集,L"等待正式理解成文材料",成文.状态);
@@ -2924,6 +2941,14 @@ public:
             if (成文.状态 != L::已完成 && 成文.状态 != L::未支持)
                 return 出点(S::未找到,L"理解成文来源不适用",成文.状态);
             auto 独读 = 证据 ? ",\"understandingReadback\":" + 理解预览读回JSON(std::move(*证据)) : std::string{};
+            if(!逐句.empty()){
+                独读+=",\"methodReadback\":[";
+                for(auto& row:逐句){
+                    if(独读.back()!='[')独读+=',';
+                    独读+=理解预览读回JSON(std::move(row));
+                }
+                独读+=']';
+            }
             return {S::已读取,std::make_shared<const std::string>(
                 "{\"status\":\"ready\",\"ingressSequence\":" + 控制计数(查询.入站序号)
                 + ",\"message\":" + 控制编码(消息->消息节点)

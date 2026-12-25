@@ -8,6 +8,7 @@
 #include "../领域/新_方法公共类型.h"
 
 namespace 海中鱼巣 {
+class 接收需求认知服务;
 class 新_方法类;
 class 新_世界树类;
 class 新_任务类;
@@ -71,6 +72,7 @@ struct 待验证方法描述 final {
 class 方法问题学习服务 final {
 public:
     方法问题学习服务(新_方法类&, const 新_存在类&, 概念_特征类&, const 新_特征值类&, 概念_存在类&) noexcept;
+    void 学习关系说明(接收需求认知服务&,稳定编码,const 新接收认知来源键&,稳定编码,std::stop_token);
     std::optional<待验证方法描述> 学习语言方法(新_世界树类&,稳定编码 自我,const 新接收认知来源键&,稳定编码 含义);
     std::optional<待验证方法描述> 读取语言方法(新_世界树类&,稳定编码 自我,稳定编码 节点) const;
     void 交接教学来源(新_世界树类&,const 待验证方法描述&,新_学习类&,
