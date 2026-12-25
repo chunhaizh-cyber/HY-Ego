@@ -3647,11 +3647,14 @@ std::vector<稳定编码> 新_场景类::查询直接成员存在(
     const auto& 本地=it->直接成员存在组;
     if (!std::binary_search(本地.begin(),本地.end(),q.工作)) return {};
     const auto& 快照=范围.完整保护;
-    const auto 取=[&](稳定编码 n,稳定编码 key)->const 基础字段内容* {
+    const auto 取快照=[&](稳定编码 n)->const 基础联合节点快照& {
         const auto i=std::ranges::lower_bound(快照,n.值,{},[](const auto& x){return x.结构.节点.编码.值;});
-        if (i==快照.end() || i->结构.节点.编码!=n) throw std::logic_error("missing local member");
+        if (i==快照.end() || i->结构.节点.编码!=n) throw std::logic_error("missing local object");
+        return *i;
+    };
+    const auto 取=[&](稳定编码 n,稳定编码 key)->const 基础字段内容* {
         const 基础字段内容* value=nullptr;
-        for (const auto& f:i->结构.字段组) if (f.字段节点==key) {
+        for (const auto& f:取快照(n).结构.字段组) if (f.字段节点==key) {
             if (value) throw std::logic_error("duplicate abstract binding");
             value=&f.内容;
         }
@@ -3665,22 +3668,26 @@ std::vector<稳定编码> 新_场景类::查询直接成员存在(
         return *id;
     };
     抽象整体读回 out{S::未绑定};
-    for (const auto n:本地) if (引用(n,抽象结果宿主)==q.工作) {
-        if (有效(out.整体) || n==q.工作 || 取(n,抽象成员归属)) return {S::结构不一致};
+    // 结果引用指向整体本身。沿工作节点的入向绑定找唯一视角，不能按同类或同量猜测。
+    const 新场景范围成员项* 内部=nullptr;
+    for (const auto& edge:取快照(q.工作).入向字段组) {
+        if (edge.字段节点!=抽象结果宿主) continue;
+        const auto n=edge.所属节点;
+        const auto 子=std::ranges::find(r.场景成员组,n,&新场景范围成员项::场景节点);
+        if (内部 || n==q.场景 || 子==r.场景成员组.end() || 引用(n,抽象结果宿主)!=q.工作
+            || 取(n,抽象成员归属)) return {S::结构不一致};
+        const auto& 视角=取快照(n);
+        const auto 父=场景层级关系组(视角.入向外部关系组);
+        if (父.size()!=1 || 父.front().源节点!=q.场景 ||
+            std::ranges::any_of(视角.入向字段组,[](const auto& f){return f.字段节点==成员存在字段;}))
+            return {S::结构不一致};
         const auto* pos=取(n,抽象作用位置);
         if (!pos || 引用(n,抽象来源消息)!=q.消息 || 引用(n,抽象来源前提)!=q.前提
             || *pos!=基础字段内容{基础值{std::vector<std::int64_t>{q.假设,q.量化,q.归类}}}) return {};
+        内部=&*子;
         out.整体=n;
         out.首次调用=引用(n,抽象建立调用);
         if (!有效(out.首次调用)) return {S::结构不一致};
-    }
-    // 若归属边的宿主已经离开本分支，不得当成尚未绑定再造一份。
-    for (const auto& s:快照) {
-        const auto n=s.结构.节点.编码;
-        if (n!=q.工作 && n!=out.整体) continue;
-        for (const auto& edge:s.入向字段组)
-            if (edge.字段节点==(n==q.工作 ? 抽象结果宿主 : 抽象成员归属)
-                && !std::binary_search(本地.begin(),本地.end(),edge.所属节点)) return {S::结构不一致};
     }
     const auto 工作=存在服务_.获取存在(q.工作);
     if (!工作) return {S::前提变化};
@@ -3694,15 +3701,35 @@ std::vector<稳定编码> 新_场景类::查询直接成员存在(
     }
     if (有效(out.整体)) {
         if (!有效(out.引用特征)) return {S::结构不一致};
-        const auto 合法对象=[&](稳定编码 n) {
-            const auto e=存在服务_.获取存在(n);
-            return e && e->专属存在概念节点==q.存在根 && e->特征节点组.empty() && !e->父存在节点;
+        // 零特征引用存在根。后来取得个体特征并派生专属概念，不改变原成员身份。
+        const auto 核对象=[&](稳定编码 n) {
+            using C=特征概念规则状态;
+            auto e=存在服务_.读取存在集合成员身份(n);
+            if (e.状态==C::资源失败) return S::资源失败;
+            if (e.状态==C::前提已变化 || e.状态==C::值不存在) return S::前提变化;
+            if (e.状态!=C::已完成 || e.存在节点!=n || !e.当前概念引用 || e.身份保护.empty()
+                || e.引用存在根!=(*e.当前概念引用==q.存在根)) return S::结构不一致;
+            // 本次独立构造不产生组成父边。整体仅有场景父边，个体只取成员归属。
+            for (const auto& 边:取快照(n).入向外部关系组)
+                if (边.类型==基础外部关系类型::父子 && 边.角色或顺序!=场景组成子场景关系角色)
+                    return S::结构不一致;
+            for (auto& x:e.身份保护) 保护.push_back(std::move(x));
+            return S::已读取;
         };
-        if (!合法对象(out.整体)) return {S::结构不一致};
-        for (const auto n:本地) if (引用(n,抽象成员归属)==out.整体) {
-            if (n==q.工作 || n==out.整体 || 引用(n,抽象成员类别)!=q.类别
-                || !有效(引用(n,抽象建立调用)) || 取(n,抽象结果宿主) || !合法对象(n))
+        if (!内部) return {S::结构不一致};
+        const auto 整体状态=核对象(out.整体);
+        if (整体状态!=S::已读取) return {整体状态};
+        // 内部场景可以为空，也可包含其它描述对象。只取明确绑定到本整体的个体。
+        const auto& 本组=内部->直接成员存在组;
+        for (const auto& edge:取快照(out.整体).入向字段组)
+            if (edge.字段节点==抽象成员归属 && !std::binary_search(本组.begin(),本组.end(),edge.所属节点))
                 return {S::结构不一致};
+        for (const auto n:本组) if (引用(n,抽象成员归属)==out.整体) {
+            if (n==q.工作 || n==out.整体 || 引用(n,抽象成员类别)!=q.类别
+                || !有效(引用(n,抽象建立调用)) || 取(n,抽象结果宿主))
+                return {S::结构不一致};
+            const auto 成员状态=核对象(n);
+            if (成员状态!=S::已读取) return {成员状态};
             out.成员.push_back(n);
         }
         if (out.成员.size()>static_cast<std::size_t>(q.总数)) return {S::结构不一致};
@@ -3789,11 +3816,14 @@ std::vector<稳定编码> 新_场景类::查询直接成员存在(
         fields.push_back({抽象来源前提,q.前提});
         fields.push_back({抽象作用位置,基础值{std::vector<std::int64_t>{q.假设,q.量化,q.归类}}});
         fields.push_back({抽象建立调用,调用});
+        // 同一个新存在即内部场景。它在外层只有场景父边，不再作为普通成员重复挂接。
+        fields.push_back({场景身份字段,场景节点类型});
         state=状态服务_.准备节点引用首状态(req,q.工作,f,q.结果类型,g,时间);
         if (!state) return {S::结构不一致};
-        req.追加字段组.push_back({q.场景,成员存在字段,g});
+        req.追加外部关系组.push_back({q.场景,g,基础外部关系类型::父子,场景组成子场景关系角色});
         req.追加字段组.push_back({q.场景,状态列表字段,*state});
-        for (const auto k:{抽象结果宿主,抽象来源消息,抽象来源前提,抽象作用位置,状态列表字段})
+        for (const auto k:{场景身份字段,场景节点类型,抽象结果宿主,抽象来源消息,抽象来源前提,
+                           抽象作用位置,状态列表字段})
             req.只读预期.节点组.push_back({k});
     } else {
         // 本次只补未分辨的身份。总量仍由同一前提约束。
@@ -3814,7 +3844,7 @@ std::vector<稳定编码> 新_场景类::查询直接成员存在(
             fields.push_back({抽象成员归属,*续用});
             fields.push_back({抽象成员类别,q.类别});
             fields.push_back({抽象建立调用,调用});
-            req.追加字段组.push_back({q.场景,成员存在字段,slot});
+            req.追加字段组.push_back({out.整体,成员存在字段,slot});
             slots.push_back(slot);
         }
     }
