@@ -7577,6 +7577,42 @@ std::optional<接收需求认知观察> 接收需求认知服务::分段推进�
         if (!r.前提.读据 || r.前提.完整保护.empty()) throw std::logic_error("missing adopted premise");
         const auto& h=*r.前提.读据;
         auto& p=r.前提.完整保护;
+        // 用原消息的正式正文及两项参与关系筛选语言前提。只合并同一读点的来源，
+        // 数量和类别仍属于假设，不作为来源世界中已发生的事实求值。
+        using RS=统一关系状态;
+        const 关系概念类 登记;
+        const 关系处理服务 关系(登记,d.存在,d.特征,nullptr,nullptr,&d.外设);
+        const auto 读定义=[&](const char* 编号) {
+            const auto x=登记.按底册编号读取关系定义(编号);
+            if (x.状态==RS::资源失败) 资源();
+            if (x.状态==RS::前提已变化) 漂移();
+            if (x.状态!=RS::已读取 || x.闭包.size()!=1 || x.读据.empty())
+                throw std::logic_error("missing message relation definition");
+            并保护(p,x.读据);
+            return x.闭包.front().身份;
+        };
+        const auto 核来源行=[&](稳定编码 定义,std::vector<统一关系绑定> 绑定) {
+            关系视图请求 请求{{定义,std::move(绑定)},std::nullopt,{},std::nullopt};
+            for (const auto& b:请求.使用.外参) 请求.投影位.push_back(b.逻辑位置);
+            const auto x=关系.读取关系视图(请求);
+            if (x.状态==RS::资源失败) 资源();
+            if (x.状态==RS::前提已变化 || x.状态==RS::身份不存在) 漂移();
+            if (x.状态!=RS::已完整枚举 || !x.已核请求 || x.正式读据.empty() || x.行组.size()>1)
+                throw std::logic_error("incomplete bound message projection");
+            并保护(p,x.正式读据);
+            if (x.行组.empty()) return false;
+            if (x.行组.front().投影!=请求.使用.外参)
+                throw std::logic_error("inconsistent bound message projection");
+            return true;
+        };
+        const auto 正文=读定义("B085-3"),参与=读定义("B088-2");
+        const 统一关系外设消息 消息{来源.键.接收消息节点};
+        if (!核来源行(正文,{{0,消息},{1,统一关系外设正文{h.原文材料}}})
+            || !核来源行(参与,{{0,消息},{1,统一关系原消息角色::说话者},{2,h.提出者}})
+            || !核来源行(参与,{{0,消息},{1,统一关系原消息角色::受话者},{2,h.受话者}})) {
+            if (!核来话保护(全局基础数据集.核验联合节点预期(p))) 漂移();
+            return 失败(L::输入拒绝);
+        }
         // 离散口径由正式语言知识指定。类型给出数值边界，计量概念单独给出单位依据。
         const auto& q=h.数量;
         const auto n=std::get_if<std::int64_t>(&q.准确值);
@@ -8457,7 +8493,9 @@ std::optional<接收需求认知观察> 接收需求认知服务::推进内部(
                         if (h.提出者!=已采用.说话者 || h.受话者!=已采用.受话者 ||
                             h.语言场景!=已采用.网.所属语言场景 || h.原文材料!=已采用.原文材料) 漂移();
                         out.原因+="；前提来源="+std::to_string(h.来源.键.接收消息节点.值)
+                            +"；关系视图同源正文="+std::to_string(h.原文材料.值)
                             +"；提出者="+std::to_string(h.提出者.值)
+                            +"；受话者="+std::to_string(h.受话者.值)
                             +"；限域概念="+std::to_string(h.类别.值);
                         if (const auto* pending=std::get_if<待完善存在概念信息>(&basis.类别)) {
                             out.原因+="；类别定义待完善，未取得构造资格";
