@@ -52,13 +52,13 @@ constexpr std::int64_t 待完善动态归属=0x4C510005;
 稳定编码 动作主体角色字段{}, 动作目标概念字段{}, 动作目标角色字段{};
 稳定编码 动作目标类型字段{}, 动作规格形状字段{}, 动作规格引用字段{};
 稳定编码 动作词条目标范围字段{};
-稳定编码 变化主体范围字段{}, 实现配对字段{};
+稳定编码 变化主体范围字段{}, 实现配对字段{}, 本能声明字段{};
 
 auto 动作字段组() noexcept {
     return std::array{&定义类别字段, &动作能力字段, &动作能力类别字段, &动作抽象方法字段,
         &动作主体概念字段, &动作主体角色字段, &动作目标概念字段,
         &动作目标角色字段, &动作目标类型字段, &动作规格形状字段, &动作规格引用字段, &动作词条目标范围字段,
-        &变化主体范围字段, &实现配对字段};
+        &变化主体范围字段, &实现配对字段, &本能声明字段};
 }
 
 bool 动作字段有效() noexcept {
@@ -2009,6 +2009,55 @@ std::optional<动态实现投影> 核实实现(const 动态概念信息& c,const
 }
 }
 
+动态实现状态 概念_动态类::关联本能声明(稳定编码 C,稳定编码 M,const 动作概念定义& d,
+    const std::string& key,const 新_方法类& methods) {
+    // 仅限装配方同时给出的操作声明和已登记入口。名称和结果类型均不用于发现实现。
+    const auto index=methods.查询本能登记(key);
+    if (!有效(C) || !有效(M) || key.empty() || index.方法节点!=M) return 实现状态::依据不符;
+    auto graph=methods.读取方法执行结构闭包({M});
+    if (graph.状态==新_方法类::执行结构读取状态::前提已变化) return 实现状态::前提变化;
+    const auto* m=抽象根(graph);
+    if (!m || m->节点!=M || m->实现方式!=新方法实现方式::本能 || m->本能函数登记名!=key
+        || m->作用域!=新方法作用域::普通世界 || m->来源方法节点 || m->实例根节点
+        || m->启用状态!=新方法启用状态::启用 || !m->初始必要条件 || !有效(m->方法虚拟存在节点)
+        || d.能力类别!=动作能力定义类别::方法能力 || d.抽象方法节点 || d.信息关系规格
+        || !d.目标特征类型概念节点 || !d.作用目标.存在概念节点 || !d.执行主体.存在概念节点
+        || m->参数规格组.empty() || m->参数规格组.size()!=d.参数规格组.size()
+        || m->登记结果组.size()!=1) return 实现状态::依据不符;
+    for (std::size_t i=0;i<m->参数规格组.size();++i) {
+        const auto& x=m->参数规格组[i].有序规格;
+        if (!x || x->序号!=i+1 || x!=d.参数规格组[i].有序规格) return 实现状态::依据不符;
+    }
+    const auto& result=m->登记结果组.front();
+    if (result.特征类型概念节点!=*d.目标特征类型概念节点 || !result.参数序号
+        || result.参数序号>m->参数规格组.size()) return 实现状态::依据不符;
+    const auto& dst=*m->参数规格组[result.参数序号-1].有序规格;
+    if (dst.信息类型!=新方法参数信息类型::存在 || dst.范围概念节点!=*d.作用目标.存在概念节点
+        || std::ranges::find(dst.必需特征类型组,result.特征类型概念节点)==dst.必需特征类型组.end())
+        return 实现状态::依据不符;
+    std::lock_guard 锁(动态概念图互斥);
+    const auto c=获取动态概念(C);
+    if (!c || !c->动作定义 || *c->动作定义!=d) return 实现状态::依据不符;
+    基础节点组追加请求 q;
+    q.预期联合节点组=std::move(graph.完整保护组);
+    for (const auto id:{C,M,本能声明字段}) {
+        const auto status=保护实现端点(q.预期联合节点组,id);
+        if (status!=实现状态::已读取) return status;
+    }
+    std::set<稳定编码> seen;
+    for (const auto& item:全局基础数据集.查询字段(C,本能声明字段)) {
+        const auto* id=std::get_if<稳定编码>(&item.内容);
+        if (!id || !有效(*id) || !seen.insert(*id).second) return 实现状态::读取失败;
+    }
+    if (seen.contains(M)) {
+        const auto s=实现预期状态(全局基础数据集.核验联合节点预期(q.预期联合节点组));
+        return s==实现状态::已读取 ? 实现状态::无变化 : s;
+    }
+    q.追加字段组.push_back({C,本能声明字段,M});
+    const auto s=实现预期状态(全局基础数据集.原子追加节点组(q).状态);
+    return s==实现状态::已读取 ? 实现状态::已关联 : s;
+}
+
 动态实现状态 概念_动态类::关联实现(稳定编码 c, 稳定编码 m, 稳定编码 p, const 新_方法类& methods) {
     return 修改实现(*this, methods, c, m, p, false);
 }
@@ -3286,6 +3335,13 @@ std::optional<稳定编码> 概念_动态类::建立或取得待完善动态概�
             合并动作类别保护(结果.完整保护组, {*n.快照});
         }
         // 概念本域由owner锁稳定读取，外域保护沿owner读回交L1；不再追加尾部整DTO/全集互证。
+        for (const auto& edge:局部.结构->字段组) if (edge.字段节点==本能声明字段) {
+            const auto* id=std::get_if<稳定编码>(&edge.内容);
+            auto& links=结果.本能声明方法组;
+            if (!id || !有效(*id) || std::ranges::find(links,*id)!=links.end())
+                throw std::logic_error("invalid declared action link");
+            links.push_back(*id);
+        }
         结果.状态=动作概念定义保护状态::已读取;结果.信息=材料.信息;
         return 结果;
     } catch (const 动作类别前提变化&) {

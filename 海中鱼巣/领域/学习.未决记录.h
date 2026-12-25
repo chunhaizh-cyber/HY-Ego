@@ -47,6 +47,8 @@ struct 新学习方向定位 final {
 struct 新学习教学定位 final {
     稳定编码 定义说明, 定义消息, 定义含义;
     std::uint64_t 起点, 终点;
+    // 明示教授过程时指向原方法入口步骤。来源只含定义，不占用示范身份。
+    稳定编码 入口步骤{};
     friend bool operator==(const 新学习教学定位&,const 新学习教学定位&)=default;
 };
 struct 新学习来源 final {

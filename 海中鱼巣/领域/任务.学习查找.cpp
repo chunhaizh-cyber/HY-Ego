@@ -9,6 +9,7 @@
 #include "新_本能函数管理类.h"
 #include <algorithm>
 #include <map>
+#include <set>
 #include "../核心/容错检查.h"
 #include "../核心/日志系统.h"
 
@@ -357,6 +358,25 @@ void 新_任务类::取学习查找材料(新学习查找回执& r,std::stop_tok
     const bool 有教学依据=有效(x.需求.所教操作) && r.依据->核对_->来源.教学.has_value();
     if (x.判断!=新学习激活判断::首次目标未满足
         || (!k.子项 && !方向 && !有效(x.需求.缺失头) && !有教学依据 && !有效(x.需求.词出现) && !x.名称特征)) throw S::材料未齐;
+    // 同窗来话按各自进度完成。入口、步骤及其调用都已归属才可交付一次查找，
+    // 否则留在原待查找任务，不能消费尚未齐备的候选后停在条件检查。
+    if (有教学依据 && !等待 && !检查) {
+        const auto step=r.依据->核对_->来源.教学->入口步骤;
+        if (step.值) {
+            std::vector<基础联合节点快照> proof;
+            const auto heads=方法服务_.读取待完善方法(x.需求.自我,&proof);
+            const auto head=std::ranges::find(heads,x.需求.所教操作,&待完善方法读回::头);
+            if (head==heads.end() || proof.empty()) throw S::关联不符;
+            std::set<稳定编码> calls;
+            bool declared=false;
+            for (const auto& row:head->各句) {
+                if (row.编号=="B071-2" && row.绑定.at(0)==head->头 && row.绑定.at(1)==step) declared=true;
+                if (row.编号=="B071-3" && row.绑定.at(0)==step) calls.insert(row.绑定.at(1));
+            }
+            if (const auto v=核快照(proof);v!=S::已读取) throw v;
+            if (!declared || calls.size()!=1) throw S::材料未齐;
+        }
+    }
     if (检查 && !k.子项 && 方向 && (!x.方向参数 || x.方向参数->信息节点!=x.需求.词条))
         throw S::关联不符;
     if (停.stop_requested()) throw S::已停止;

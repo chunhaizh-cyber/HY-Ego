@@ -12,6 +12,8 @@
 #include "../领域/新_语言类.h"
 #include "词典.知识导出服务.h"
 #include "../领域/新_方法类.h"
+#include "../领域/新_词类.h"
+#include "../领域/概念_名称关系类.h"
 #include "../领域/新_存在类.h"
 #include "../领域/概念_特征类.h"
 #include "../领域/新_特征值类.h"
@@ -577,6 +579,102 @@ std::optional<新学习来源> 核同教学说明(新_世界树类& world,const 
 }
 }
 
+namespace {
+// 授课资格来自实际使用的知识角色和有归属的入口关系，名称仅用于展示。
+struct 过程授课依据 {
+    新学习来源 来源;
+    待完善方法读回 方法;
+};
+std::optional<过程授课依据> 读取过程授课(新_世界树类& world,const 新_方法类& methods,
+    稳定编码 self,const 新接收认知来源键& key,稳定编码 U) {
+    auto f=world.获取事实服务引用();
+    auto read=f.语言服务.读取正式接收统一含义(key);
+    using S=新语言含义采用状态;
+    if(read.状态==S::资源失败) throw std::bad_alloc{};
+    if(read.状态==S::前提已变化) throw 基础节点组追加状态::预期不符;
+    if(read.状态!=S::已采用 || !read.信息 || read.信息->节点!=U || read.信息->来源!=key
+        || key.原文起点 || !key.原文终点 || !key.根出现路径.empty()) return {};
+    const auto& u=*read.信息;
+    if(u.受话者!=self || u.说话者==self || !有效(u.说话者) || !u.网.根
+        || u.网.根->表达用途!=新表达用途::陈述 || u.网.内容项组.size()!=1) return {};
+    const auto& root=u.网.内容项组.front();
+    const auto* rel=std::get_if<新定义关系实例>(&root.内容);
+    if(!rel || root.所用知识组.size()!=1 || u.网.根->内容引用!=root.编号) return {};
+    const auto mode=f.语言服务.获取表达模式(root.所用知识组.front(),f.词服务);
+    const auto check=[](新语言知识状态 r) {
+        using K=新语言知识状态;
+        if(r==K::工程未完成 || r==K::额度不足) throw std::bad_alloc{};
+        if(r==K::读取漂移 || r==K::未找到 || r==K::引用不可读) throw 基础节点组追加状态::预期不符;
+        if(r!=K::已完成) throw std::logic_error("invalid instruction source");
+    };
+    check(mode.状态);
+    if(!mode.信息 || mode.信息->语言节点!=u.语言) throw std::logic_error("instruction language mismatch");
+    const auto def=f.语言服务.获取结构概念(mode.信息->结构概念节点);
+    check(def.状态);
+    if(!def.信息) throw std::logic_error("instruction structure missing");
+    const auto& d=def.信息->定义;
+    if(d.种类!=新语言结构信息种类::方法 || !d.句型展开 || d.句型展开->内容项组.size()!=1) return {};
+    const auto* t=std::get_if<新定义关系实例>(&d.句型展开->内容项组.front().内容);
+    if(!t || t->定义!=rel->定义 || t->参数组.empty()) return {};
+    const auto& p=t->参数组.front();
+    const auto* slot=std::get_if<新模板局部指称>(&p.取值);
+    if(!slot || p.逻辑位置!=0) return {};
+    const auto r=std::ranges::find(d.含义角色组,slot->局部角色,&新语言结构含义角色::局部编号);
+    if(r==d.含义角色组.end() || r->参数角色!=新语言知识参数角色::授课定义) return {};
+    const auto roles=f.语言服务.读取入站文本角色(key.接收消息节点);
+    if(roles.状态==新接收指代调用状态::资源失败) throw std::bad_alloc{};
+    if(roles.状态!=新接收指代调用状态::已完成 || !roles.信息 || !roles.信息->事实
+        || roles.信息->说话者!=u.说话者 || roles.信息->受话者!=self) return {};
+    const auto& message=roles.信息->消息;
+    if(message.消息节点!=key.接收消息节点 || message.回应消息节点 || message.正文材料节点!=u.原文材料) return {};
+    std::vector<基础联合节点快照> proof;
+    std::optional<过程授课依据> out;
+    for(const auto& h:methods.读取待完善方法(self,&proof)) {
+        if(h.范围!=方法说明范围{self,u.说话者,message.窗口节点,message.场景节点,u.语言}) continue;
+        for(const auto& row:h.各句) {
+            if(row.消息!=message.消息节点 || row.含义!=U || row.定义!=rel->定义
+                || row.编号!="B071-1" || row.绑定.size()!=2 || row.绑定.front()!=h.头) continue;
+            if(out) return {};
+            const auto step=row.绑定.back();
+            新学习来源 s{};
+            s.材料=step; s.原消息=row.消息; s.原窗=h.范围.窗口;
+            s.说话者=u.说话者; s.受话者=self; s.阶段=U;
+            s.起始标量=key.原文起点; s.结束标量=key.原文终点;
+            s.查验依据={h.头,self,h.范围.场景,step};
+            s.教学=新学习教学定位{h.头,row.消息,U,s.起始标量,s.结束标量,step};
+            out=过程授课依据{s,h};
+        }
+    }
+    if(!out) return {};
+    for(const auto* group:{&std::as_const(read.完整保护),&mode.完整保护,&def.完整保护,&std::as_const(proof)}) {
+        if(group->empty()) throw std::logic_error("unprotected instruction source");
+        const auto v=全局基础数据集.核验联合节点预期(*group);
+        if(v==基础节点组追加状态::资源失败) throw std::bad_alloc{};
+        if(v!=基础节点组追加状态::已完成) throw 基础节点组追加状态::预期不符;
+    }
+    return out;
+}
+}
+void 方法问题学习服务::交接过程授课(新_世界树类& world,const 新接收认知来源键& key,稳定编码 U,
+    新_学习类& learning,const 新学习队列结果& q,稳定编码 ft,std::stop_token stop) const try {
+    const auto teaching=读取过程授课(world,方法_,q.自我,key,U);
+    if(!teaching || stop.stop_requested()) return;
+    const auto& h=teaching->方法;
+    const 新学习所求 goal{新学习缺口::方法,h.头,ft,h.范围.场景};
+    const auto r=learning.提交并提醒({q.自我,q.队列,goal,teaching->来源,{},true,q.实例号});
+    using G=新学习治理状态;
+    if(r.状态==G::资源失败) throw std::bad_alloc{};
+    if(r.状态==G::已停止 || r.状态==G::前提已变化) return;
+    if(r.状态!=G::已建立 && r.状态!=G::已复用 && r.状态!=G::已补充)
+        throw std::logic_error("invalid procedure handoff");
+    (void)记录运行日志(L"方法学习",L"明示过程交接",L"head="+std::to_wstring(h.头.值)
+        +L" M="+std::to_wstring(key.接收消息节点.值)+L" U="+std::to_wstring(U.值)
+        +L" entry="+std::to_wstring(teaching->来源.材料.值));
+} catch(基础节点组追加状态 v) {
+    if(v!=基础节点组追加状态::预期不符) throw;
+    (void)记录运行日志(L"方法学习",L"授课前提变化",L"U="+std::to_wstring(U.值));
+}
+
 void 方法问题学习服务::交接教学来源(新_世界树类& world,const 待验证方法描述& 当前,
     新_学习类& 学习,const 新学习队列结果& q,稳定编码 类型,std::stop_token stop) const try {
     using G=新学习治理状态;
@@ -604,6 +702,64 @@ void 方法问题学习服务::交接教学来源(新_世界树类& world,const 
 }
 
 namespace {
+// 词面只给出词条候选。随后查正式动作名称关系和声明关联，绝不据被调头的名字检索登记名。
+struct 过程调用读据 {
+    稳定编码 动作{},方法{};
+    std::size_t 规格数{},结果数{};
+};
+过程调用读据 读取入口声明(新世界事实服务引用 f,const 新_方法类& methods,
+    const 待完善方法读回& h,稳定编码 step,稳定编码 target) {
+    const auto row=std::ranges::find_if(h.各句,[&](const auto& r) {
+        return r.编号=="B071-3" && r.绑定==std::vector<稳定编码>{step,target};
+    });
+    if(row==h.各句.end() || target==h.头 || row->名称.size()!=2) return {};
+    using W=新词条保护状态;
+    using N=概念名称关系查询状态;
+    const auto w=f.词服务.按规范化词面查询保护(h.范围.语种,严格UTF8字节精确规范化合同节点,row->名称[1]);
+    if(w.状态==W::未找到) return {};
+    if(w.状态==W::前提已变化) throw 基础节点组追加状态::预期不符;
+    if(w.状态==W::资源失败) throw std::bad_alloc{};
+    if(w.状态!=W::已读取 || !w.信息 || w.完整保护.empty()) throw std::logic_error("step name unreadable");
+    const auto names=f.名称关系服务.读取词条名称候选保护(w.信息->节点);
+    if(names.状态==N::未找到) return {};
+    if(names.状态==N::读取漂移 || names.状态==N::依赖已变化) throw 基础节点组追加状态::预期不符;
+    if(names.状态==N::资源失败 || names.状态==N::读取未完成 || names.状态==N::工程未完成) throw std::bad_alloc{};
+    if(names.状态!=N::已找到 || names.完整保护.empty()) throw std::logic_error("step designation unreadable");
+    std::optional<概念名称关系信息> one;
+    for(const auto& item:names.候选组) {
+        const auto* a=std::get_if<概念名称关系信息>(&item);
+        if(!a) continue;
+        if(f.动态概念服务.读取待完善动态概念(a->概念节点)) return {};
+        if(!f.动态概念服务.是动作概念节点(a->概念节点)) continue;
+        if(one) return {};
+        one=*a;
+    }
+    if(!one) return {};
+    const auto op=f.动态概念服务.读取动作概念定义保护(one->概念节点);
+    if(op.状态==动作概念定义保护状态::前提已变化) throw 基础节点组追加状态::预期不符;
+    if(!op.信息 || !op.信息->动作定义 || op.完整保护组.empty()
+        || std::ranges::count(op.信息->名称关系,one->节点)!=1) throw std::logic_error("step action source mismatch");
+    const auto& d=*op.信息->动作定义;
+    if(d.能力类别!=动作能力定义类别::方法能力 || op.本能声明方法组.size()!=1) return {};
+    const auto M=op.本能声明方法组.front();
+    const auto graph=methods.读取方法执行结构闭包({M});
+    if(graph.状态==新_方法类::执行结构读取状态::前提已变化) throw 基础节点组追加状态::预期不符;
+    if(graph.状态!=新_方法类::执行结构读取状态::已读取 || graph.完整保护组.empty()
+        || graph.方法组.size()!=1 || graph.方法组.front().节点!=M) throw std::logic_error("step declaration lost");
+    const auto& m=graph.方法组.front();
+    if(m.启用状态!=新方法启用状态::启用 || m.实现方式!=新方法实现方式::本能 || !m.本能函数登记名
+        || methods.查询本能登记(*m.本能函数登记名).方法节点!=M || !m.初始必要条件 || m.登记结果组.empty()
+        || m.参数规格组.size()!=d.参数规格组.size()) return {};
+    for(std::size_t j=0;j<m.参数规格组.size();++j)
+        if(!m.参数规格组[j].有序规格 || m.参数规格组[j].有序规格!=d.参数规格组[j].有序规格) return {};
+    for(const auto* proof:{&w.完整保护,&names.完整保护,&op.完整保护组,&graph.完整保护组}) {
+        const auto v=全局基础数据集.核验联合节点预期(*proof);
+        if(v==基础节点组追加状态::资源失败) throw std::bad_alloc{};
+        if(v!=基础节点组追加状态::已完成) throw v;
+    }
+    return {one->概念节点,M,m.参数规格组.size(),m.登记结果组.size()};
+}
+
 // 只有查找工作取得的已承接材料可供验证。读完与已掌握是两个独立结果。
 新学习激活读取状态 核抽象推演输入(const 新学习查找回执& work,const 新学习激活读据& x,
     新_世界树类& world,const 新_方法类& methods,std::stop_token stop) try {
@@ -615,6 +771,41 @@ namespace {
         || x.记录修订!=k.修订 || x.虚拟存在!=k.Vt || x.实例号!=k.实例号
         || x.当前材料!=work.当前->节点 || 有效(x.需求.缺失头)) return S::关联不符;
     const auto& src=i->来源;
+    if (有效(src.教学->入口步骤)) {
+        const auto teaching=读取过程授课(world,methods,x.需求.自我,
+            {src.原消息,src.起始标量,src.结束标量,{}},src.阶段);
+        if(!teaching || teaching->来源!=src) return S::需重读;
+        const auto& h=teaching->方法;
+        if(h.头!=x.需求.所教操作 || h.范围.场景!=x.所求.适用范围) return S::关联不符;
+        if(stop.stop_requested()) return S::已停止;
+        std::set<稳定编码> parameters,steps,called,pairs,conditions,results;
+        for(const auto& row:h.各句) {
+            const auto& ids=row.绑定;
+            if(row.编号=="B069-1") parameters.insert(ids.at(1));
+            if(row.编号=="B071-2") steps.insert(ids.at(1));
+            if(row.编号=="B071-3" && ids.front()==src.材料) called.insert(ids.at(1));
+            if(row.编号=="B070-1") pairs.insert(ids.at(1));
+            if(row.编号=="B070-2") conditions.insert(ids.front());
+            if(row.编号=="B070-3") results.insert(ids.front());
+        }
+        const auto complete=std::ranges::count_if(pairs,[&](auto id){
+            return conditions.contains(id) && results.contains(id);
+        });
+        if(!steps.contains(src.材料) || called.size()!=1) return S::需重读;
+        const auto action=读取入口声明(world.获取事实服务引用(),methods,h,src.材料,*called.begin());
+        if(const auto v=全局基础数据集.核验联合节点预期(x.保护);v!=基础节点组追加状态::已完成) throw v;
+        (void)记录运行日志(L"方法学习",L"过程取材独读",L"D="+std::to_wstring(k.D.值)
+            +L" TL="+std::to_wstring(k.T.值)+L" head="+std::to_wstring(h.头.值)
+            +L" U="+std::to_wstring(src.阶段.值)+L" params="+std::to_wstring(parameters.size())
+            +L" entryDeclared="+std::to_wstring(steps.contains(src.材料))
+            +L" entryCalls="+std::to_wstring(called.size())+L" describedPairs="+std::to_wstring(complete)
+            +L" calledHead="+std::to_wstring(called.begin()->值)
+            +L" action="+std::to_wstring(action.动作.值)+L" method="+std::to_wstring(action.方法.值)
+            +L" roles="+std::to_wstring(action.规格数)+L" outputs="+std::to_wstring(action.结果数)
+            +(有效(action.方法)? L"；声明已核，仍缺外参与调用位置映射及可检验条件，未发表可执行方法":
+                L"；被调动作实现尚未唯一核实，未发表可执行方法"));
+        return S::已读取;
+    }
     auto raw=读取待学习说明依据(world,x.需求.自我,{src.原消息,src.起始标量,src.结束标量,{}},src.阶段);
     if (!raw) return S::需重读;
     auto& plan=raw->描述;

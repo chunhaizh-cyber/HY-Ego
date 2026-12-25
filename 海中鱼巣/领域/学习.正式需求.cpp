@@ -218,6 +218,23 @@ void 核方法来源(学习读集& 集, const 新学习读据服务& 服务, con
             核事实(s.教学 && s.受话者==self && !s.方向 && s.查验依据.size()==4
                 && s.查验依据.front()==记.所求.对象 && s.查验依据[1]==self);
             const auto& a=*s.教学;
+            if (有效(a.入口步骤)) {
+                std::vector<快照> 护;
+                const auto 头组=服务.方法->读取待完善方法(self,&护);
+                const auto h=std::ranges::find(头组,记.所求.对象,&待完善方法读回::头);
+                核事实(h!=头组.end() && h->头==a.定义说明 && h->范围.窗口==s.原窗
+                    && h->范围.说明者==s.说话者 && h->范围.场景==记.所求.适用范围
+                    && s.查验依据[2]==h->范围.场景 && s.查验依据[3]==a.入口步骤
+                    && a.入口步骤==s.材料 && a.定义消息==s.原消息 && a.定义含义==s.阶段
+                    && a.起点==s.起始标量 && a.终点==s.结束标量
+                    && std::ranges::count_if(h->各句,[&](const auto& r) {
+                        return r.编号=="B071-1" && r.消息==s.原消息 && r.含义==s.阶段
+                            && r.绑定==std::vector<稳定编码>{h->头,a.入口步骤};
+                    })==1);
+                集.合入(护);
+                集.读(s.原消息); 集.读(s.阶段);
+                continue;
+            }
             const auto 核出处=[&](稳定编码 id,稳定编码 m,稳定编码 u,std::uint64_t b,std::uint64_t e) {
                 const auto i=std::ranges::find(rows,id,&新待学习方法索引项::节点);
                 核事实(i!=rows.end() && i->出处==新语言方法出处{self,m,u,记.所求.对象,self,

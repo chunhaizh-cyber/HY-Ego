@@ -7100,7 +7100,7 @@ void 命名已登记治理动作(普通应用上下文& 当前, const 内部治�
     挂接动作名称(当前,*动作概念,取得动作名称(当前,词面,确认原文).词条);
 }
 
-void 登记材料操作(普通应用上下文& 当前,const char* 词面,const char* 依据,动作概念定义 定义) {
+std::pair<稳定编码,动作概念定义> 登记材料操作(普通应用上下文& 当前,const char* 词面,const char* 依据,动作概念定义 定义) {
     auto& 所有者=当前.世界事实.名称关系服务.词典动态概念所有者();
     const auto 取材=取得动作名称(当前,词面,依据);
     定义.能力定义节点=取材.来源;
@@ -7135,13 +7135,17 @@ void 登记材料操作(普通应用上下文& 当前,const char* 词面,const c
     if (原) 文本 << L" namedPending=1 W=" << 原->词条.值;
     文本 << L" roles=" << 定义.参数规格组.size() << L" links=" << link.关联组.size();
     记录运行日志(L"动作概念",L"基础操作声明",文本.str());
+    return {C,定义};
 }
 
-void 声明材料操作(普通应用上下文& 当前) {
+auto 声明计数操作(普通应用上下文& 当前) {
+    std::pair<稳定编码,动作概念定义> out{};
     抽象材料加工::声明计数(当前.世界事实,
         [&](const char* 词面,const char* 依据,const 动作概念定义& 定义){
-            登记材料操作(当前,词面,依据,定义);
+            if (有效(out.first)) throw std::logic_error("duplicate count declaration");
+            out=登记材料操作(当前,词面,依据,定义);
         });
+    return out;
 }
 
 static 新语言分界工程状态 初始化普通应用前置来源(新_语言类& 语言) noexcept {
@@ -9136,7 +9140,7 @@ std::optional<稳定编码> 读取任务外设窗口(普通应用上下文& 当�
             工程异常终止(HY_EGO_WIDEN(__FILE__),__LINE__,L"初始化治理先天因果",L"完整定义初始化回执不一致。");
         命名已登记治理动作(当前, 先天回执, 新关系先天治理操作::同步正式服务任务投影,
             "同步正式服务任务投影", "「同步正式服务任务投影」可以采用");
-        声明材料操作(当前);
+        const auto [计数操作,计数定义]=声明计数操作(当前);
         当前.计数运行=std::make_shared<新本能计数环境>(当前.世界树,当前.方法服务,当前.任务服务,
             当前.接收认知,*结果.自我->自我存在);
         if (新_本能函数管理类::装配计数端口(当前.计数运行)!=新本能函数端口装配状态::已装配
@@ -9153,6 +9157,15 @@ std::optional<稳定编码> 读取任务外设窗口(普通应用上下文& 当�
             log << L"M=" << m->节点.值 << L" Vm=" << m->方法虚拟存在节点.值
                 << L" roles=" << m->参数规格组.size() << L" required=" << m->初始必要条件->条件.条件项组.size()
                 << L" results=" << m->登记结果组.size() << L" pairs=" << m->条件结果组.size();
+            auto& owner=当前.世界事实.名称关系服务.词典动态概念所有者();
+            const auto linked=owner.关联本能声明(计数操作,m->节点,计数定义,std::string(新本能函数登记名_计数),当前.方法服务);
+            if (linked!=动态实现状态::已关联 && linked!=动态实现状态::无变化)
+                throw std::logic_error("count declaration association rejected");
+            const auto read=owner.读取动作概念定义保护(计数操作);
+            if (!read.信息 || read.信息->动作定义!=计数定义 || read.完整保护组.empty()
+                || std::ranges::count(read.本能声明方法组,m->节点)!=1)
+                throw std::logic_error("count declaration association mismatch");
+            log << L" action=" << 计数操作.值;
             记录运行日志(L"动作概念",L"计数方法独读",log.str());
         }
 
