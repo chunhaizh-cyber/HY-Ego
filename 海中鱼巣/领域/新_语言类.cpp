@@ -13867,15 +13867,16 @@ bool 需复核结构化陈述(const 接收语言陈述项& 项) {
         || 是普通子句篇章(项) || 是条件陈述(项);
 }
 
-// 只投影正式前提。由同一量化作用域的限制域和谓词交叉核对成员资格，不据此声称现实存在。
-struct 定量前提投影 final {
+// 共用类别、数量和出现位置。只有外层正向存现陈述引入局部整体，假设内容不取得节点。
+struct 定量描述投影 final {
     const 新关系出现& 提出;
     const 新关系出现& 约束;
     const 新关系出现& 归类;
     稳定编码 类别;
     const 新类型化表达值& 数量;
+    bool 引入整体() const noexcept { return 提出.编号==约束.编号; }
 };
-std::optional<定量前提投影> 读取定量前提(const 新接收统一含义& input) {
+std::optional<定量描述投影> 读取定量描述(const 新接收统一含义& input) {
     const auto& tree=input.网;
     if (!tree.根 || (tree.根->表达用途!=新表达用途::陈述 && tree.根->表达用途!=新表达用途::祈使)) return {};
     if (tree.根->表达用途==新表达用途::祈使 && !有效(input.受话者)) return {};
@@ -13885,16 +13886,25 @@ std::optional<定量前提投影> 读取定量前提(const 新接收统一含义
     };
     const auto* root=child(tree.根->内容引用);
     const auto* a=root?std::get_if<新内容算子>(&root->内容):nullptr;
-    if (!a || a->种类!=新内容算子种类::态度 || a->态度种类!=新态度种类::假设
-        || a->内容引用组.size()!=1 || a->角色组.size()!=1 || a->角色组.front().名称!="提出者"
-        || root->所用知识组.size()!=1 || !root->原文范围组.empty()) return {};
-    const auto* by=std::get_if<新绑定指称>(&a->角色组.front().指称);
-    if (!by || by->类别!=新指称类别::存在 || by->节点!=input.说话者) return {};
-    const auto* limit=child(a->内容引用组.front());
-    const auto* q=limit?std::get_if<新内容算子>(&limit->内容):nullptr;
-    if (!q || q->种类!=新内容算子种类::量化 || q->量化方式!=新量化方式::全称
+    if (!a || root->所用知识组.size()!=1 || !root->角色映射.empty()) return {};
+    const bool 直接=a->种类==新内容算子种类::量化;
+    const 新关系出现* limit=root;
+    if (直接) {
+        if (tree.根->表达用途!=新表达用途::陈述 || !tree.所属语言场景) return {};
+    } else {
+        if (a->种类!=新内容算子种类::态度 || a->态度种类!=新态度种类::假设
+            || a->内容引用组.size()!=1 || a->角色组.size()!=1 || a->角色组.front().名称!="提出者"
+            || !root->原文范围组.empty()) return {};
+        const auto* by=std::get_if<新绑定指称>(&a->角色组.front().指称);
+        if (!by || by->类别!=新指称类别::存在 || by->节点!=input.说话者) return {};
+        limit=child(a->内容引用组.front());
+        if (!limit || !limit->所用知识组.empty()) return {};
+    }
+    const auto* q=std::get_if<新内容算子>(&limit->内容);
+    if (q==nullptr || q->种类!=新内容算子种类::量化
+        || q->量化方式!=(直接 ? 新量化方式::存在 : 新量化方式::全称)
         || q->内容引用组.size()!=1 || q->数量值域 || q->角色组.size()!=3
-        || !limit->所用知识组.empty() || limit->原文范围组.size()!=2) return {};
+        || !limit->角色映射.empty() || limit->原文范围组.size()!=2) return {};
     const auto* leaf=child(q->内容引用组.front());
     const auto* s=leaf?std::get_if<新静态含义单元>(&leaf->内容):nullptr;
     if (!s || s->时间 || s->范围 || !leaf->所用知识组.empty() || leaf->原文范围组.size()!=1) return {};
@@ -13919,7 +13929,8 @@ std::optional<定量前提投影> 读取定量前提(const 新接收统一含义
     }
     const auto* n=value?std::get_if<std::int64_t>(&value->准确值):nullptr;
     if (!n || *n<0 || pos!=2 || !有效(value->单位) || !有效(value->类型)) return {};
-    return 定量前提投影{*root,*limit,*leaf,c->节点,*value};
+    if (直接 && (*n==0 || tree.内容项组.size()!=2 || !leaf->角色映射.empty())) return {};
+    return 定量描述投影{*root,*limit,*leaf,c->节点,*value};
 }
 
 // 仅可作为有原文出处的描述。所有槽均未解析成领域节点，不据此确认现实关系。
@@ -15339,7 +15350,7 @@ bool 同源待决词序(组织读取现场& 现场,const 新接收词序& 序,co
                 for (const auto 模式 : 项->所用知识组) (void)现场.读(模式);
             (void)现场.读(场景调整->特征概念);
             种类 = 入站统一种类::场景调整;
-        } else if (const auto h=读取定量前提(信息)) {
+        } else if (const auto h=读取定量描述(信息)) {
             for (const auto id:{h->提出.所用知识组.front(),h->类别,h->数量.类型,h->数量.单位}) (void)现场.读(id);
             种类=入站统一种类::语言陈述;
         } else if (const auto* 描述=读取原文关系描述(信息)) {
@@ -16757,6 +16768,34 @@ namespace {
     合并采用保护(保护,用.正式读据);
     return S::已采用;
 }
+
+// 建立与独读共用同一结构关系及陈述方向。保护定义和句型后才可提交新角色。
+采用状态 读取内部场景归属句型(const 关系概念类& 登记,稳定编码& 关系身份,稳定编码& 句型身份,
+    std::vector<基础联合节点快照>& 保护) {
+    using R=统一关系状态;
+    const auto 定义=登记.按底册编号读取关系定义("B014-1");
+    if (定义.状态==R::资源失败) return 采用状态::资源失败;
+    if (定义.状态==R::前提已变化) return 采用状态::前提已变化;
+    if (定义.状态!=R::已读取 || 定义.闭包.size()!=1 || 定义.读据.empty()) return 采用状态::输入拒绝;
+    const auto 归属=定义.闭包.front().身份;
+    const auto 型=登记.读取先天句型组(归属);
+    if (型.状态==R::资源失败) return 采用状态::资源失败;
+    if (型.状态==R::前提已变化) return 采用状态::前提已变化;
+    if (型.状态!=R::已读取 || 型.读据.empty()) return 采用状态::输入拒绝;
+    const 先天关系句型项* 陈述=nullptr;
+    for (const auto& t:型.句型组) {
+        if (t.用途!=新表达用途::陈述) continue;
+        if (陈述 || t.关系!=归属 || t.输入角色位!=std::vector<std::int64_t>{0,1}
+            || !t.待求角色位.empty()) return 采用状态::输入拒绝;
+        陈述=&t;
+    }
+    if (!陈述) return 采用状态::输入拒绝;
+    合并采用保护(保护,定义.读据);
+    合并采用保护(保护,型.读据);
+    关系身份=归属;
+    句型身份=陈述->身份;
+    return 采用状态::已采用;
+}
 } // namespace
 
 新语言含义采用状态 新_语言类::核验接收结构化陈述(const 新接收统一含义& 采用,
@@ -16770,7 +16809,12 @@ namespace {
     if (来源状态 != 采用状态::已采用) return 来源状态;
     const auto& 来源 = 采用.来源;
     const auto& 原文 = 角色.消息.UTF8正文;
-    if (const auto h=读取定量前提(采用)) {
+    if (const auto h=读取定量描述(采用)) {
+        if (首次登记句型 && h->引入整体()) {
+            稳定编码 归属{},句型{};
+            const auto 资格=读取内部场景归属句型(关系概念类{},归属,句型,保护);
+            if (资格!=采用状态::已采用) return 资格;
+        }
         const auto mode=获取表达模式(h->提出.所用知识组.front(),*依赖.词);
         const auto check=[](新语言知识状态 s) {
             using K=新语言知识状态;
@@ -16787,8 +16831,9 @@ namespace {
         const auto& def=sc.信息->定义;
         const auto& g=*def.组合;
         if (!def.句型展开->根 || def.句型展开->根->表达用途!=采用.网.根->表达用途
-            || g.作用域.size()!=1 || g.作用域.front().态度种类!=新态度种类::假设
-            || g.量化!=新量化方式::全称 || g.根角色.size()!=2
+            || (h->引入整体() ? !g.作用域.empty() :
+                g.作用域.size()!=1 || g.作用域.front().态度种类!=新态度种类::假设)
+            || g.量化!=(h->引入整体() ? 新量化方式::存在 : 新量化方式::全称) || g.根角色.size()!=2
             || g.子项组.size()!=1 || g.子项组.front().基元!="类属"
             || g.子项组.front().局部组!=std::vector<std::string>{"$",g.根角色.front()}
             || 来源.原文起点!=0 || 来源.原文终点>INT64_MAX) return 采用状态::输入拒绝;
@@ -18083,6 +18128,44 @@ namespace {
     return 核验接收抽象类属词面(被询->类属,概念名称,*依赖.存在概念,保护);
 }
 
+新语言含义采用状态 新_语言类::读回接收角色绑定(新接收统一含义结果& r,
+    const 新_自然语言世界树类& 世界) const {
+    using S=新来源子场景状态;
+    using R=统一关系状态;
+    if (!r.信息) return 采用状态::输入拒绝;
+    const auto& u=*r.信息;
+    const auto d=读取定量描述(u);
+    if (!d || !d->引入整体()) return 采用状态::已采用;
+    if (!有效(u.节点) || u.网.身份!=u.节点) throw std::logic_error("missing local binding owner");
+    const auto 父=*u.网.所属语言场景;
+    const auto& 场景=世界.场景服务_;
+    // 场景绑定按实际采用身份定位。相同的词、类别或数量不能作为复用键。
+    const auto x=场景.读取来源子场景(父,u.节点);
+    if (x.状态==S::资源失败) return 采用状态::资源失败;
+    if (x.状态==S::前提已变化) return 采用状态::前提已变化;
+    if (x.状态!=S::已存在 || !x.信息 || x.信息->来源节点!=u.节点 || x.信息->父场景节点!=父
+        || x.完整保护.empty()) throw std::logic_error("missing adopted role binding");
+    const auto 子=x.信息->场景节点;
+    合并采用保护(r.完整保护,x.完整保护);
+    // 用正式的场景直接父子关系独立核验。这里判断的是语言场景结构，不是原话的现实真值。
+    const 关系概念类 登记;
+    稳定编码 归属{},句型{};
+    const auto 核验=读取内部场景归属句型(登记,归属,句型,r.完整保护);
+    if (核验!=采用状态::已采用) return 核验;
+    const 关系处理服务 服务(登记,世界.存在服务_,世界.特征服务_,nullptr,nullptr,nullptr,nullptr,nullptr,&场景);
+    const auto 关系=服务.判断关系({归属,{{0,统一关系普通场景{父}},{1,统一关系普通场景{子}}}});
+    if (关系.状态==R::资源失败) return 采用状态::资源失败;
+    if (关系.状态==R::前提已变化) return 采用状态::前提已变化;
+    if (关系.状态!=R::成立 || !关系.已核使用 || 关系.正式读据.empty())
+        throw std::logic_error("local containment not established");
+    合并采用保护(r.完整保护,关系.正式读据);
+    const auto 内部=场景.获取场景(子);
+    if (!内部 || 内部->父场景节点!=父) return 采用状态::前提已变化;
+    r.整体绑定=新接收整体绑定{归属,句型,父,子,d->类别,d->数量,
+        内部->直接成员存在组.size(),内部->直接子场景组.size()};
+    return 采用状态::已采用;
+}
+
 新接收统一含义结果 新_语言类::读取正式接收统一含义(const 新接收认知来源键& 来源) const {
     try {
         if (!有效(来源.接收消息节点) || 来源.原文起点 != 0 || !来源.原文终点 || !来源.根出现路径.empty())
@@ -18101,7 +18184,7 @@ namespace {
         const bool 场景调整 = 是场景调整需求复合含义(*结果.信息);
         const auto 需求 = 解码接收需求网(*结果.信息);
         const bool 直接方向 = 需求 && 需求->方向;
-        if (!疑问 && !准确值 && !认知 && !认知取值 && !场景调整 && !直接方向 && !读取定量前提(*结果.信息) && !读取原文关系描述(*结果.信息)
+        if (!疑问 && !准确值 && !认知 && !认知取值 && !场景调整 && !直接方向 && !读取定量描述(*结果.信息) && !读取原文关系描述(*结果.信息)
             && !解码方向称名(*结果.信息) && !std::ranges::any_of(网.内容项组,[&](const auto& 项) {
             const auto* 事件 = std::get_if<新事件含义单元>(&项.内容);
             const auto* 篇章 = std::get_if<新篇章组合>(&项.内容);
@@ -18130,6 +18213,15 @@ namespace {
             : 核验接收结构化陈述(*结果.信息,*角色.信息,结果.完整保护);
         if (状态 != 采用状态::已采用)
             return {状态 == 采用状态::输入拒绝 ? 采用状态::前提已变化 : 状态};
+        if (const auto 投影=读取定量描述(*结果.信息);投影 && 投影->引入整体()) {
+            const auto* 世界=[&]{
+                std::lock_guard 锁(新语言互斥);
+                if (!接收正式语言依赖_) throw std::logic_error("missing language world");
+                return 接收正式语言依赖_->世界;
+            }();
+            const auto 绑定=读回接收角色绑定(结果,*世界);
+            if (绑定!=采用状态::已采用) return {绑定};
+        }
         复核接收正式语言保护(结果.完整保护,角色.信息->证据预期);
         return 结果;
     } catch (采用状态 状态) { return {状态}; }
@@ -18145,8 +18237,8 @@ namespace {
     if (!r.信息 || r.完整保护.empty()) throw std::logic_error("missing premise evidence");
     const auto& u=*r.信息;
     if (u.节点!=来源.采用含义节点 || u.来源!=来源.键) return {采用状态::前提已变化};
-    const auto h=读取定量前提(u);
-    if (!h) return {采用状态::输入拒绝};
+    const auto h=读取定量描述(u);
+    if (!h || h->引入整体()) return {采用状态::输入拒绝};
     if (!有效(u.原文材料) || u.网.身份!=u.节点 || !u.网.所属语言场景 || !有效(*u.网.所属语言场景) || !有效(u.说话者) || !有效(u.受话者))
         return {采用状态::输入拒绝};
     try {
@@ -18211,7 +18303,9 @@ namespace {
         const auto 身份 = 身份自述 ? 解码接收身份网(采用) : std::nullopt;
         const bool 场景调整 = 陈述概念 && !疑问 && 是场景调整需求复合含义(采用);
         const auto 陈述 = 陈述概念 && !疑问 && !场景调整 ? 解码接收语言陈述网(采用) : std::nullopt;
-        const bool 描述 = 陈述概念 && !疑问 && (读取原文关系描述(采用) || 读取定量前提(采用));
+        const auto 定量=读取定量描述(采用);
+        const bool 描述 = 陈述概念 && !疑问 && (读取原文关系描述(采用) || 定量);
+        const bool 引入整体 = 描述 && 定量 && 定量->引入整体();
         const bool 称名 = 陈述概念 && !疑问 && !陈述 && 解码方向称名(采用).has_value();
         const bool 准确值 = 陈述概念 && !疑问 && !陈述 && 解码接收事实准确值陈述网(采用).has_value();
         const bool 认知 = 陈述概念 && !疑问 && !陈述 && !准确值 && 解码接收认知内嵌类属(采用).has_value();
@@ -18538,6 +18632,11 @@ namespace {
         写.请求.新节点组.push_back(std::move(采用根));
         if(!写.保护(现场)) return {采用状态::前提已变化};
         写.请求.只读预期=角色.信息->证据预期;
+        if (引入整体) {
+            const auto 状态=世界.准备接收内部场景(场景,写.请求,基础组内节点引用{根});
+            if (状态==新存在操作状态::前提已变化) return {采用状态::前提已变化};
+            if (状态!=新存在操作状态::已完成) throw std::logic_error("invalid local role preparation");
+        }
         const auto 发布=全局基础数据集.原子追加节点组(写.请求);
         using P=基础节点组追加状态;
         if(发布.状态==P::资源失败) return {采用状态::资源失败};

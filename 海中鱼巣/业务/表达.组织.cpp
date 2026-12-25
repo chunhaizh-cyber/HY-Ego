@@ -608,6 +608,17 @@ std::optional<新关系实例树> 实例化表达关系实例树(const 新关系
     for (const auto& 项:网.内容项组) {
         const auto* a=std::get_if<新内容算子>(&项.内容);
         if (!a || a->种类!=新内容算子种类::量化) continue;
+        // 在候选阶段排除与量化方式相冲突的实参，不把无解输入升级为结构损坏。
+        const auto 数量=std::ranges::find(a->角色组,"数量",&新含义具名角色::名称);
+        if (数量!=a->角色组.end()) {
+            if (const auto* slot=std::get_if<新模板局部指称>(&数量->指称)) {
+                const auto v=正式.取材组.find(slot->局部角色);
+                if (v==正式.取材组.end()) return {};
+                const auto* x=std::get_if<新类型化表达值>(&v->second.材料);
+                const auto* n=x ? std::get_if<std::int64_t>(&x->准确值) : nullptr;
+                if (!n || !有效(x->单位) || *n<0 || (*n==0 && a->量化方式==新量化方式::存在)) return {};
+            }
+        }
         const auto it=std::ranges::find(a->角色组,"限制域",&新含义具名角色::名称);
         if (it==a->角色组.end()) return {};
         if (const auto* r=std::get_if<新模板局部指称>(&it->指称)) {

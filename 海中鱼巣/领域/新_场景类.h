@@ -3,6 +3,7 @@
 #include <array>
 #include <cstdint>
 #include <optional>
+#include <variant>
 #include <vector>
 
 #include "新_存在类.h"
@@ -40,6 +41,7 @@ enum class 新场景树用途 : std::uint8_t { 普通 = 1, 内部治理 = 2 };
 struct 新场景信息 final {
     稳定编码 节点;
     std::optional<稳定编码> 父场景节点;
+    // 当前概念引用。零特征场景可引用存在根，不能据此认定已派生专属概念。
     稳定编码 专属存在概念节点;
     std::vector<稳定编码> 特征节点组;
     std::vector<稳定编码> 直接成员存在组;
@@ -710,6 +712,9 @@ private:
         稳定编码, std::vector<基础联合节点快照>*) const noexcept;
     friend class 新_词类;
     friend class 新_自然语言世界树类;
+    // 普通对象按原词段定位，具有内部范围的整体按同组采用根定位。只准备，不发表。
+    新存在操作状态 准备接收角色节点(基础节点组追加请求&, 稳定编码 父场景,
+        const std::variant<新接收局部对象声明, 基础组内节点引用>& 来源) const;
     新接收语言解释场景结果 读取接收语言解释场景(
         const 新来源子场景结果&) const;
     新接收局部对象组结果 读取接收局部对象组(const 新来源子场景结果&, bool 带保护 = false) const;
