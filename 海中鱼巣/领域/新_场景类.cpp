@@ -3623,11 +3623,13 @@ std::vector<稳定编码> 新_场景类::查询直接成员存在(
 // 4202 §3.2。限定于同一工作存在、同一前提出现和同一抽象分支。
 // 不从场景成员总数、名称或现实实例推定成员资格。
 抽象整体读回 新_场景类::读取抽象整体(const 整体依据& q,
+    std::optional<稳定编码> 续用,std::int64_t 需分辨,
     std::vector<基础联合节点快照>& 保护) const {
     using S=抽象整体状态;
     using R=新场景范围成员读取状态;
     using A=基础节点组追加状态;
-    if (q.总数<0 || q.场景==场景树根节点_ || 保护.empty()) return {};
+    if (需分辨<0 || 需分辨>q.总数 || (续用 ? !有效(*续用) : 需分辨!=0)
+        || q.场景==场景树根节点_ || 保护.empty()) return {};
     std::vector<基础联合节点快照> 根保护;
     const auto 根=新_全局根类::完整读回(&根保护);
     for (auto& n:根保护) 保护.push_back(std::move(n));
@@ -3773,6 +3775,10 @@ std::vector<稳定编码> 新_场景类::查询直接成员存在(
     const auto check=全局基础数据集.核验联合节点预期(保护);
     if (check==A::资源失败) return {S::资源失败};
     if (check!=A::已完成) return {S::前提变化};
+    // 指回的必须是本条原前提下的同一整体。内部只有正式归属的个体可以抵扣需分辨数。
+    if (续用 && (out.状态!=S::已读取 || out.整体!=*续用)) return {};
+    if (out.状态==S::已读取 && out.成员.size()>=static_cast<std::size_t>(需分辨))
+        out.状态=S::已满足;
     return out;
 }
 
@@ -3781,20 +3787,15 @@ std::vector<稳定编码> 新_场景类::查询直接成员存在(
     std::vector<基础联合节点快照> 保护) const {
     using S=抽象整体状态;
     using A=基础节点组追加状态;
-    if (!有效(调用) || 需分辨<0 || 需分辨>q.总数 || (!续用 && 需分辨!=0)
+    if (!有效(调用)
         || 时间.语义!=新状态时间语义::实例绝对UTC || 时间.纳秒<0) return {};
     const auto 有据=[&](稳定编码 id) {
         return 有效(id) && std::ranges::any_of(保护,[&](const auto& n){return n.结构.节点.编码==id;});
     };
     if (!有据(调用) || !有据(q.消息) || !有据(q.前提) || !有据(q.类别) || !有据(q.存在根)) return {};
-    auto out=读取抽象整体(q,保护);
+    auto out=读取抽象整体(q,续用,需分辨,保护);
     if (out.状态!=S::已读取 && out.状态!=S::未绑定) return out;
-    if (续用 && out.整体!=*续用) return {};
     const auto m=static_cast<std::size_t>(需分辨);
-    if (out.状态==S::已读取 && out.成员.size()>=m) {
-        out.状态=S::已满足;
-        return out;
-    }
     const auto 失败=[](A a) {
         if (a==A::资源失败) return S::资源失败;
         if (a==A::节点不存在 || a==A::引用不存在 || a==A::预期不符) return S::前提变化;

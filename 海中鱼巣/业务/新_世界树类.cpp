@@ -1306,14 +1306,14 @@ bool 新世界动作发布结果::成功() const noexcept {
         if (after.前提.状态!=L::已采用 || !after.前提.读据 ||
             after.零特征存在根!=source.零特征存在根) return {S::发布待核};
         const auto& b=*after.前提.读据;
-        if (b.来源!=h.来源 || b.原文材料!=h.原文材料 || b.提出者!=h.提出者 || b.受话者!=h.受话者
+        if (b.用途!=h.用途 || b.来源!=h.来源 || b.原文材料!=h.原文材料 || b.提出者!=h.提出者 || b.受话者!=h.受话者
             || b.语言场景!=h.语言场景 || b.类别!=h.类别 || b.假设出现!=q.假设 || b.量化出现!=q.量化
             || b.归类出现!=q.归类 || b.数量.单位!=h.数量.单位 || b.数量.类型!=h.数量.类型
             || std::get_if<std::int64_t>(&b.数量.准确值)==nullptr
             || std::get<std::int64_t>(b.数量.准确值)!=*n) return {S::发布待核};
-        auto check=view.读取抽象整体(q,after.前提.完整保护);
+        auto check=view.读取抽象整体(q,out.整体,依据.需分辨,after.前提.完整保护);
         std::sort(out.成员.begin(),out.成员.end());
-        if (check.状态!=S::已读取 || check.整体!=out.整体 || check.引用特征!=out.引用特征
+        if (check.状态!=S::已满足 || check.整体!=out.整体 || check.引用特征!=out.引用特征
             || check.首状态!=out.首状态 || check.首次调用!=out.首次调用 || check.成员!=out.成员)
             return {S::发布待核};
         check.状态=S::已发表;

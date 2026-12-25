@@ -701,7 +701,7 @@ private:
         稳定编码 场景, 工作, 结果类型, 消息, 前提, 类别, 存在根;
         std::int64_t 假设, 量化, 归类, 总数;
     };
-    抽象整体读回 读取抽象整体(const 整体依据&,
+    抽象整体读回 读取抽象整体(const 整体依据&, std::optional<稳定编码> 续用, std::int64_t 需分辨,
         std::vector<基础联合节点快照>&) const;
     抽象整体读回 发表抽象整体(const 整体依据&, 稳定编码 调用, const 新状态强时间&,
         std::optional<稳定编码> 续用, std::int64_t 需分辨,
