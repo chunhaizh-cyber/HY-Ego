@@ -693,4 +693,41 @@ struct 统一关系处理结果 final {
     std::vector<基础联合节点快照> 正式读据;
     std::optional<统一关系使用> 已核使用;
 };
+
+// 当次只读参数及投影，不登记为定义或独立世界节点。
+enum class 关系视图深度 : std::uint8_t { 直接成员, 含子场景 };
+struct 关系视图范围 final {
+    稳定编码 起点;
+    关系视图深度 深度;
+};
+struct 关系视图成员 final {
+    稳定编码 直接场景, 存在;
+};
+struct 场景成员视图结果 final {
+    统一关系状态 状态 = 统一关系状态::依赖未就绪;
+    稳定编码 来源根;
+    std::vector<关系视图成员> 成员;
+    std::vector<基础联合节点快照> 正式读据;
+};
+struct 关系视图场景绑定 final {
+    关系视图范围 范围;
+    std::int64_t 成员位;
+};
+struct 关系视图请求 final {
+    统一关系使用 使用;
+    std::optional<std::int64_t> 待补位; // 空时按已绑定参数判断
+    std::vector<std::int64_t> 投影位;
+    std::optional<关系视图场景绑定> 场景;
+};
+struct 关系视图行 final {
+    std::vector<统一关系绑定> 投影;
+    std::vector<关系视图成员> 来源成员;
+};
+struct 关系视图结果 final {
+    统一关系状态 状态 = 统一关系状态::依赖未就绪;
+    std::optional<关系视图请求> 已核请求;
+    std::optional<稳定编码> 来源根;
+    std::vector<关系视图行> 行组;
+    std::vector<基础联合节点快照> 正式读据;
+};
 } // namespace 海中鱼巣

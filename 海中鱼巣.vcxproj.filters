@@ -357,6 +357,7 @@
     <ClCompile Include="海中鱼巣\领域\关系处理服务.动态.cpp"><Filter>源文件</Filter></ClCompile>
     <ClCompile Include="海中鱼巣\领域\关系处理服务.因果.cpp"><Filter>源文件</Filter></ClCompile>
     <ClCompile Include="海中鱼巣\领域\关系处理服务.场景.cpp"><Filter>源文件</Filter></ClCompile>
+    <ClCompile Include="海中鱼巣\领域\关系处理服务.视图.cpp"><Filter>源文件</Filter></ClCompile>
     <ClCompile Include="海中鱼巣\领域\关系处理服务.外设.cpp"><Filter>源文件</Filter></ClCompile>
     <ClCompile Include="海中鱼巣\领域\关系处理服务.存在.cpp"><Filter>源文件</Filter></ClCompile>
     <ClCompile Include="海中鱼巣\领域\关系处理服务.方法.cpp"><Filter>源文件</Filter></ClCompile>

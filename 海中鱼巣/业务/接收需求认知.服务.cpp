@@ -172,13 +172,13 @@ public:
         if(back.状态!=专属存在概念身份读取状态::已完成)throw std::logic_error("proper name identity reverse read failed");
         并保护(out.保护,ep.预期节点组);并保护(out.保护,back.身份保护);out.身份=ep.信息;
         检查认知停止(stop_);
-        const auto scope=d_.现实场景.读取指定场景范围保护(root_);
-        if(scope.范围.状态==新场景范围成员读取状态::资源失败){out.状态=语言图专名绑定状态::资源失败;return out;}
-        if(scope.范围.状态==新场景范围成员读取状态::读取已变化){out.状态=语言图专名绑定状态::前提已变化;return out;}
-        if(scope.范围.状态!=新场景范围成员读取状态::已完成)throw std::logic_error("proper name reality scope unavailable");
-        并保护(out.保护,scope.完整保护);
-        out.状态=std::find(scope.范围.范围成员存在组.begin(),scope.范围.范围成员存在组.end(),ep.信息->存在节点)
-            ==scope.范围.范围成员存在组.end() ? 语言图专名绑定状态::不在范围 : 语言图专名绑定状态::已绑定;
+        const auto scope=关系处理服务::读取场景成员视图(d_.现实场景,
+            {root_,关系视图深度::含子场景},ep.信息->存在节点);
+        if(scope.状态==统一关系状态::资源失败){out.状态=语言图专名绑定状态::资源失败;return out;}
+        if(scope.状态==统一关系状态::前提已变化){out.状态=语言图专名绑定状态::前提已变化;return out;}
+        if(scope.状态!=统一关系状态::已完整枚举)throw std::logic_error("proper name reality scope unavailable");
+        并保护(out.保护,scope.正式读据);
+        out.状态=scope.成员.empty() ? 语言图专名绑定状态::不在范围 : 语言图专名绑定状态::已绑定;
         检查认知停止(stop_);
         return out;
     }
@@ -4033,15 +4033,14 @@ bool 接收需求认知服务::读取本窗身份认知材料(const 新接收认
                 return {L::输入拒绝};
             const auto 根 = 世界.获取世界树根场景();
             if (!根) return {L::前提已变化};
-            const auto 范围 = d.现实场景.读取指定场景范围保护(*根);
-            using S = 新场景范围成员读取状态;
-            if (范围.范围.状态 == S::资源失败) return {L::资源失败};
-            const auto& 成员=范围.范围.范围成员存在组;
-            if (范围.范围.状态 != S::已完成 || std::ranges::find(成员,认知->已知存在)==成员.end())
-                return {L::前提已变化};
+            const auto 范围 = 关系处理服务::读取场景成员视图(d.现实场景,
+                {*根,关系视图深度::含子场景},认知->已知存在);
+            if (范围.状态 == 统一关系状态::资源失败) return {L::资源失败};
+            if (范围.状态 == 统一关系状态::结构不一致) throw std::logic_error("identity scene scope inconsistent");
+            if (范围.状态 != 统一关系状态::已完整枚举 || 范围.成员.empty()) return {L::前提已变化};
             auto 保护=std::move(统一.信息->保护);
             并保护(保护,外设.完整保护);
-            并保护(保护,范围.完整保护);
+            并保护(保护,范围.正式读据);
             并入身份节点保护(保护,{键.接收消息节点,内部场景,认知->采用节点,认知->原角色,
                 认知->原对端,认知->已知存在,认知->名称关系});
             const auto 再读=世界.读取本窗身份认知(内部场景,键.接收消息节点);

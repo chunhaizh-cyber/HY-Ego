@@ -153,14 +153,17 @@ RS 判断场景成员与范围(关系求值& 上下文, const 判断实参& 绑�
         上下文.并入(std::move(r.完整保护));
         return std::move(r.范围);
     };
-    const auto 范围 = 读范围(左);
     if (口 == 登记判断读口::场景直接成员) {
+        const auto* 起点 = std::get_if<统一关系普通场景>(&左);
+        if (!起点 || !std::holds_alternative<稳定编码>(右)) throw RS::类型不适用;
+        auto 读 = 关系处理服务::读取场景成员视图(*上下文.场景_,
+            {起点->身份, 关系视图深度::直接成员}, std::get<稳定编码>(右));
+        if (读.状态 != RS::已完整枚举) throw 读.状态;
         上下文.核资格(类型::存在,右);
-        const auto id = std::get<稳定编码>(右);
-        const auto host = std::ranges::find(范围.场景成员组,*范围.起始场景节点,&新场景范围成员项::场景节点);
-        if (host == 范围.场景成员组.end()) throw RS::范围未完成;
-        return std::ranges::find(host->直接成员存在组,id) != host->直接成员存在组.end() ? RS::成立 : RS::不成立;
+        上下文.并入(std::move(读.正式读据));
+        return 读.成员.empty() ? RS::不成立 : RS::成立;
     }
+    const auto 范围 = 读范围(左);
     if (口 == 登记判断读口::场景直接父子) {
         const auto 子 = 读范围(右);
         if (子.根场景节点 != 范围.根场景节点) throw RS::类型不适用;
