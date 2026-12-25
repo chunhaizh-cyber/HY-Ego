@@ -8,6 +8,18 @@ namespace 海中鱼巣 {
 
 class 新_语言类;
 class 新_词类;
+class 新_存在类;
+class 新_特征类;
+struct 存在关系维护结果 final {
+    struct 类型见证 final {
+        稳定编码 特征, 类型根;
+        统一关系状态 取值状态 = 统一关系状态::未绑定;
+    };
+    统一关系状态 状态 = 统一关系状态::依赖未就绪;
+    std::optional<稳定编码> 专属;
+    统一关系登记结果 登记;
+    std::vector<类型见证> 见证;
+};
 
 
 struct 正式隔离内存关系夹具;
@@ -16,6 +28,8 @@ struct 正式隔离内存关系夹具;
 class 关系概念类 final {
 public:
     关系概念类() = default;
+    存在关系维护结果 维护已发表存在(const 新_存在类&, const 新_特征类&,
+        稳定编码 存在, std::optional<稳定编码> 本次特征) const noexcept;
 
     关系概念读取结果 按种子键读取(const std::string& 稳定种子键) const noexcept;
     关系概念读取结果 按节点读取(稳定编码 节点) const noexcept;
@@ -50,7 +64,7 @@ private:
         稳定编码 组织根, const 统一关系定义&,
         std::optional<std::string_view> 自键) const noexcept;
 
-    mutable std::recursive_mutex 互斥_;
+    inline static std::recursive_mutex 互斥_;
     bool 已初始化_ = false;
 };
 

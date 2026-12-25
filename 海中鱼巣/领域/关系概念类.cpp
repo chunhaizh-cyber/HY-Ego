@@ -1,5 +1,6 @@
 #include "关系概念类.h"
 #include "新_语言类.h"
+#include "关系处理服务.求值.h"
 
 #include "../核心/基础数据集.h"
 #include "../核心/日志系统.h"
@@ -664,7 +665,10 @@ using 关系闭包 = std::map<稳定编码, 统一关系定义项>;
         }
         return {身份, std::move(定义), 源.逻辑位置, 目标.逻辑位置, {}};
     }
-    for (const auto& 角色 : 定义.角色) 需(角色.类型 == 信息类型::存在, RS::未支持);
+    const bool 类型投影 = std::ranges::any_of(定义.角色,[](const auto& r) {
+        return r.类型 != 信息类型::存在;
+    });
+    if (类型投影) 需(定义.角色.size() == 3, RS::未支持);
     auto& 子项 = std::get<std::vector<统一关系子项>>(定义.体);
     需(子项.size() >= 2);
     std::vector<std::pair<std::int64_t, std::int64_t>> 方向;
@@ -676,10 +680,18 @@ using 关系闭包 = std::map<稳定编码, 统一关系定义项>;
         std::sort(项.映射.begin(), 项.映射.end());
         auto 源位 = 映射到本位(项, p->second.输入位);
         auto 目标位 = 映射到本位(项, p->second.输出位);
-        需(核角色(p->second.定义, p->second.输入位).类型 == 信息类型::存在
-            && 核角色(p->second.定义, p->second.输出位).类型 == 信息类型::存在, RS::未支持);
+        const auto& 入 = 核角色(p->second.定义, p->second.输入位);
+        const auto& 出 = 核角色(p->second.定义, p->second.输出位);
         const auto& 源 = 核角色(定义, 源位);
         const auto& 目标 = 核角色(定义, 目标位);
+        需(源.类型 == 入.类型 && 目标.类型 == 出.类型, RS::未支持);
+        if (类型投影) {
+            const auto* b = std::get_if<统一关系基础体>(&p->second.定义.体);
+            需(b && ((b->选择器 == 选择器::顶层特征持有 && 源.可见性 == 统一关系可见性::对外
+                    && 目标.可见性 == 统一关系可见性::内部)
+                || (b->选择器 == 选择器::实例正式类型 && 源.可见性 == 统一关系可见性::内部
+                    && 目标.可见性 == 统一关系可见性::对外)), RS::未支持);
+        }
         // 每行只求一个成员，集合输出只能投影到最后一个对外角色。
         需(源位 != 目标位 && 源.最小 == 1 && 源.最大 == 1
             && (目标.可见性 == 统一关系可见性::内部
@@ -938,6 +950,77 @@ void 核读据(const std::vector<基础联合节点快照>& 读据) {
 }
 } // namespace
 
+namespace {
+// 只索引可由登记定义内部追加的形态。底册声明由独立批登记维护，不能成为这种候选。
+// 有序链已拓扑排序，按首次出现对局部位重新编号。最终仍须解码核对，不能以键代替等价。
+using 结构签名 = std::vector<std::uint64_t>;
+结构签名 取登记签名(const 统一关系定义& d) {
+    结构签名 key{d.体.index(), d.角色.size(), d.唯一见证位.has_value()};
+    std::map<std::int64_t, std::size_t> positions;
+    const auto put = [&](std::int64_t p) {
+        const auto& r = 核角色(d,p);
+        key.push_back(positions.emplace(p,positions.size()).first->second);
+        key.push_back(static_cast<std::uint64_t>(r.类型));
+        key.push_back(static_cast<std::uint64_t>(r.可见性));
+        key.push_back(static_cast<std::uint64_t>(r.最小));
+        key.push_back(static_cast<std::uint64_t>(r.最大));
+    };
+    if (auto b = std::get_if<统一关系基础体>(&d.体)) {
+        key.push_back(static_cast<std::uint64_t>(b->选择器));
+        put(b->源位);
+        put(b->目标位);
+    } else if (auto chain = std::get_if<std::vector<统一关系子项>>(&d.体)) {
+        for (const auto& item : *chain) {
+            key.push_back(item.子关系.值);
+            key.push_back(item.映射.size());
+            for (const auto& m : item.映射) {
+                key.push_back(static_cast<std::uint64_t>(m.子位));
+                put(m.本位);
+            }
+        }
+    }
+    return key;
+}
+
+struct 登记定位表 {
+    稳定编码 根{};
+    std::vector<稳定编码> 成员;
+    std::map<结构签名, std::vector<稳定编码>> 桶;
+};
+// 所有登记入口共用互斥。当前定义只追加，句型引用不改变定义。重装、换根或非追加变化整表失效。
+// 先构造临时增量，经联合核验再替换。失败保留原表，下一次仍按正式登记根回源。
+登记定位表& 登记定位() {
+    static 登记定位表 表;
+    return 表;
+}
+
+void 同步登记定位(稳定编码 根, const std::vector<稳定编码>& 成员) {
+    auto& old = 登记定位();
+    if (old.根 == 根 && old.成员 == 成员) return;
+    const bool extend = old.根 == 根 && 成员.size() > old.成员.size()
+        && std::equal(old.成员.begin(), old.成员.end(), 成员.begin());
+    auto next = extend ? old : 登记定位表{};
+    关系结构读取 读;
+    const auto k = 定位键组(读);
+    需(核登记根(读,k) == 根 && 组织子节点(读.取(根)) == 成员,RS::前提已变化);
+    关系闭包 部分;
+    std::set<稳定编码> 路径;
+    for (auto i = next.成员.size(); i < 成员.size(); ++i) {
+        const auto id = 成员[i];
+        const auto& 头 = 读.取(id);
+        核组织父(头,根);
+        if (节点字段<稳定编码>(头,k.类型字段) == k.键[声明型]) continue;
+        解码关系(读,k,根,id,路径,部分);
+        next.桶[取登记签名(部分.at(id).定义)].push_back(id);
+    }
+    核读据(读.读据());
+    next.根 = 根;
+    next.成员 = 成员;
+    old = std::move(next);
+}
+} // namespace
+
+
 
 统一关系定义读取 关系概念类::读取关系定义(稳定编码 R) const noexcept {
     if (!有效(R)) return {RS::输入不合法};
@@ -1175,6 +1258,7 @@ struct 底册编码端点 final {
 统一关系状态 关系概念类::初始化底册关系定义(稳定编码 组织根) const noexcept {
     try {
         std::lock_guard 锁(互斥_);
+        登记定位() = {};
         需(有效(组织根) && 组织根 == 自然语言组织根节点, RS::写入拒绝);
         const auto 材料 = 全量底册材料();
         需(材料.size() == 252);
@@ -1561,6 +1645,100 @@ static bool 同一学习链(const 统一关系定义& a,const 统一关系定义
     return 正.size()==a.角色.size();
 }
 
+// 7280 §2.8。只接收原世界所有者已经发表的身份，不接收外部拼装的定义或求值答案。
+// 先用原读口取得实例和共享 F 的证明。释放领域锁后才进入共用的登记临界区。
+存在关系维护结果 关系概念类::维护已发表存在(const 新_存在类& 存在,
+    const 新_特征类& 特征, 稳定编码 E, std::optional<稳定编码> 本次F) const noexcept {
+    using 关系处理内部::关系求值;
+    using V = 统一关系可见性;
+    存在关系维护结果 out;
+    try {
+        需(有效(E) && (!本次F || 有效(*本次F)),RS::输入不合法);
+        // 普通启动中首个权限人可以早于底册装配。不能为此提前建根或补造定义。
+        关系结构读取 读;
+        const auto 定位 = [&](std::string_view 编号) {
+            const auto r = 读.自键(底册关系自键(编号));
+            需(r.has_value(),RS::依赖未就绪);
+            return *r;
+        };
+        const auto 专属 = 定位("B002-1");
+        const auto 持有 = 定位("B021-1");
+        const auto 类型 = 定位("B023-1");
+        const auto 取值 = 定位("C030-1");
+        const auto k = 定位键组(读);
+        const auto 根 = 核登记根(读,k);
+        std::set<稳定编码> 路径;
+        关系闭包 依赖;
+        for (const auto id : {专属, 持有, 类型, 取值}) 解码关系(读,k,根,id,路径,依赖);
+        需(依赖.at(取值).定义.唯一见证位 && 依赖.contains(定位("B025-1")));
+        std::vector<统一关系定义项> 原定义;
+        for (const auto& [_,item] : 依赖) 原定义.push_back(item);
+        关系求值 事实(存在,特征,nullptr,nullptr,原定义);
+        事实.核存在资格(E);
+        事实.并入(读.读据());
+        const auto ec = 事实.枚举(事实.定义(专属),E);
+        需(ec.size() <= 1);
+        if (!ec.empty()) out.专属 = std::get<统一关系存在概念>(关系求值::取值(ec.front(),1)).身份;
+
+        // 顶层定位本身需要按 E 得到 FT 集合。每行 F 内部共享，不按 FT 或当前值合并见证。
+        const auto& 持有项 = 依赖.at(持有);
+        const auto& 类型项 = 依赖.at(类型);
+        const auto& e = 核角色(持有项.定义,持有项.输入位);
+        const auto& f = 核角色(持有项.定义,持有项.输出位);
+        const auto& ft = 核角色(类型项.定义,类型项.输出位);
+        const auto projection = 校验定义({},{
+            {{0,e.类型,V::对外,1,1},{1,ft.类型,V::对外,0,-1},{2,f.类型,V::内部,1,1}},
+            std::vector<统一关系子项>{
+                {持有,{{持有项.输入位,0},{持有项.输出位,2}}},
+                {类型,{{类型项.输入位,2},{类型项.输出位,1}}}}},依赖);
+        const auto rows = 事实.枚举(projection,E);
+        for (const auto& row : rows) {
+            const auto F = std::get<统一关系特征实例>(关系求值::取值(row,2)).身份;
+            if (本次F && F != *本次F) continue;
+            out.见证.push_back({F,std::get<统一关系正式特征类型>(关系求值::取值(row,1)).身份});
+        }
+        const auto 依据 = 事实.读据();
+        if (out.见证.empty()) {
+            核读据(依据);
+            out.状态 = 本次F ? RS::前提已变化 : RS::无对应特征;
+            return out;
+        }
+        out.登记 = 登记定义内部(自然语言组织根节点,projection.定义,{},&依据);
+        if (!out.登记.身份) throw out.登记.状态;
+        const auto R = *out.登记.身份;
+        const auto 读回 = 读取关系定义(R);
+        if (读回.状态 != RS::已读取) throw 读回.状态;
+        const auto it = std::ranges::find(读回.闭包,R,&统一关系定义项::身份);
+        需(it != 读回.闭包.end() && 同一学习链(it->定义,projection.定义));
+        const auto& 首项 = std::get<std::vector<统一关系子项>>(it->定义.体).front();
+        const auto 见证位 = 映射到本位(首项,持有项.输出位);
+        const 关系处理服务 服务(*this,存在,特征);
+        const auto 使用 = 服务.补全关系参数({R,{{it->输入位,E}}},it->输出位);
+        if (使用.状态 != RS::已完整枚举) throw 使用.状态;
+        for (auto& 证 : out.见证) {
+            const auto t = 统一关系正式特征类型{证.类型根};
+            需(std::ranges::any_of(使用.见证,[&](const auto& row) {
+                return std::get<稳定编码>(关系求值::取值(row,it->输入位)) == E
+                    && std::get<统一关系特征实例>(关系求值::取值(row,见证位)).身份 == 证.特征
+                    && std::get<统一关系正式特征类型>(关系求值::取值(row,it->输出位)) == t;
+            }),RS::前提已变化);
+            // 类型成立不推出有唯一的带单位值，原组合独立核所有同型见证。
+            const auto value = 服务.补全关系参数({取值,{{0,E},{1,t}}},2);
+            证.取值状态 = value.状态;
+            if (value.状态 == RS::已完整枚举) {
+                需(value.见证.size() == 1 && value.候选.size() == 1);
+                需(std::get<统一关系特征实例>(关系求值::取值(value.见证.front(),3)).身份 == 证.特征,
+                    RS::前提已变化);
+            }
+        }
+        out.状态 = RS::已读取;
+    } catch (RS s) { out.状态 = s; }
+    catch (const std::bad_alloc&) { out.状态 = RS::资源失败; }
+    catch (const std::length_error&) { out.状态 = RS::资源失败; }
+    catch (...) { out.状态 = RS::结构不一致; }
+    return out;
+}
+
 统一关系登记结果 关系概念类::登记学习组合(const 统一关系定义& d,
     const std::vector<基础联合节点快照>& 保护) const noexcept {
     if (保护.empty() || d.唯一见证位 || !std::holds_alternative<std::vector<统一关系子项>>(d.体))
@@ -1603,26 +1781,40 @@ static bool 同一学习链(const 统一关系定义& a,const 统一关系定义
         需(节点字段<稳定编码>(读.取(组织根), k.类型字段) == *语言根类, RS::写入拒绝);
         关系闭包 闭包;
         const auto 原身份 = 自键 ? 读.自键(*自键) : std::nullopt;
-        std::optional<稳定编码> 同义;
+        std::vector<稳定编码> 成员;
+        std::set<稳定编码> 路径;
         if (k.登记根) {
             const auto 根 = 核登记根(读, k);
             核组织父(读.取(根), 组织根);
-            std::set<稳定编码> 路径;
-            for (auto id : 组织子节点(读.取(根))) 解码关系(读, k, 根, id, 路径, 闭包);
+            成员 = 组织子节点(读.取(根));
+            同步登记定位(根,成员);
+            if (auto chain = std::get_if<std::vector<统一关系子项>>(&声明.体)) {
+                for (const auto& child : *chain) {
+                    需(std::binary_search(成员.begin(),成员.end(),child.子关系),RS::定义未登记);
+                    解码关系(读,k,根,child.子关系,路径,闭包);
+                }
+            }
         }
         if (学习依据) {
             for (const auto& n:*学习依据) {
                 const auto& 实=读.取(n.结构.节点.编码);
-                需(实.结构.字段组==n.结构.字段组 && 实.入向字段组==n.入向字段组
+                需(实.结构.节点==n.结构.节点 && 实.结构.字段组==n.结构.字段组 && 实.入向字段组==n.入向字段组
                     && 实.入向外部关系组==n.入向外部关系组 && 实.出向外部关系组==n.出向外部关系组,
                     RS::前提已变化);
             }
         }
         const auto 定稿 = 校验定义({}, 声明, 闭包).定义;
-        for (const auto& [id, 项] : 闭包) {
-            if (项.定义 != 定稿 && !(学习依据 && 同一学习链(项.定义,定稿))) continue;
-            if (同义) return {RS::定义冲突};
-            同义 = id;
+        std::optional<稳定编码> 同义;
+        if (k.登记根) {
+            const auto& buckets = 登记定位().桶;
+            const auto hit = buckets.find(取登记签名(定稿));
+            if (hit != buckets.end()) for (const auto id : hit->second) {
+                解码关系(读,k,*k.登记根,id,路径,闭包);
+                const auto& def = 闭包.at(id).定义;
+                if (def != 定稿 && !(学习依据 && 同一学习链(def,定稿))) continue;
+                if (同义) return {RS::定义冲突};
+                同义 = id;
+            }
         }
         if (原身份 && 原身份 != 同义) return {RS::定义冲突};
         if (同义) {

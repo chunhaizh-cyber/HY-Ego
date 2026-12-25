@@ -206,15 +206,8 @@ RS 判断二次特征定义域(关系求值& 上下文, const 判断实参& 绑�
         }) ? RS::成立 : RS::不成立;
 }
 
-RS 判断实例正式概念(关系求值& 上下文, const 判断实参& 绑定) {
-    const auto& [口, 左, 右, 第三, 第四] = 绑定;
-    const auto* f = std::get_if<统一关系特征实例>(&左);
-    const auto* c = std::get_if<统一关系特征概念>(&右);
-    if (!f || !c) throw RS::类型不适用;
-    if (!有效(f->身份) || !有效(c->身份)) throw RS::输入不合法;
-    // 先确认为实例，避免把任意编码当作特征头资料。不读取现值。
-    if (!上下文.特征_.是特征节点(f->身份)) throw RS::类型不适用;
-    auto head = 上下文.特征_.读取特征头保护(f->身份);
+static 新特征头信息 取关系特征头(关系求值& 上下文, 稳定编码 F) {
+    auto head = 上下文.特征_.读取特征头保护(F);
     using H = 新特征头保护状态;
     switch (head.状态) {
     case H::已读取: break;
@@ -223,10 +216,21 @@ RS 判断实例正式概念(关系求值& 上下文, const 判断实参& 绑定)
     case H::资源失败: throw RS::资源失败;
     default: throw RS::结构不一致;
     }
-    if (!head.信息 || head.信息->特征节点 != f->身份 || head.完整保护.empty())
+    if (!head.信息 || head.信息->特征节点 != F || head.完整保护.empty())
         throw RS::范围未完成;
-    const auto actual = head.信息->特征概念节点;
     上下文.并入(std::move(head.完整保护));
+    return *head.信息;
+}
+
+RS 判断实例正式概念(关系求值& 上下文, const 判断实参& 绑定) {
+    const auto& [口, 左, 右, 第三, 第四] = 绑定;
+    const auto* f = std::get_if<统一关系特征实例>(&左);
+    const auto* c = std::get_if<统一关系特征概念>(&右);
+    if (!f || !c) throw RS::类型不适用;
+    if (!有效(f->身份) || !有效(c->身份)) throw RS::输入不合法;
+    // 先确认为实例，避免把任意编码当作特征头资料。不读取现值。
+    if (!上下文.特征_.是特征节点(f->身份)) throw RS::类型不适用;
+    const auto actual = 取关系特征头(上下文,f->身份).特征概念节点;
     if (c->身份 == actual) return RS::成立;
     auto candidate = 上下文.特征_.读取关系特征概念定义保护(c->身份);
     if (candidate.前提已变化) throw RS::前提已变化;
@@ -416,14 +420,17 @@ std::vector<参数> 取得顶层特征(关系求值& 上下文, const 参数& �
 
 std::vector<参数> 取得特征类型或当前值(关系求值& 上下文, 选择器 契约, const 参数& 输入, const std::optional<参数>& 目标) {
     if (契约 != 选择器::实例正式类型 && 契约 != 选择器::直接I64当前准确值) throw RS::未支持;
-    const auto 读取范围 = 契约 == 选择器::实例正式类型
-        ? 关系特征读取范围::正式I64类型 : 关系特征读取范围::直接I64当前;
-    auto r = 上下文.特征_.读取关系特征保护(std::get<统一关系特征实例>(输入).身份, 读取范围);
+    const auto F = std::get<统一关系特征实例>(输入).身份;
+    if (契约 == 选择器::实例正式类型) {
+        const auto ft = 取关系特征头(上下文,F).特征类型根;
+        if (!有效(ft)) throw RS::结构不一致;
+        return {统一关系正式特征类型{ft}};
+    }
+    auto r = 上下文.特征_.读取关系特征保护(F, 关系特征读取范围::直接I64当前);
     if (r.状态 != FS::已完成) 特征读失败(r.状态);
     if (!r.信息 || r.保护.empty()) throw RS::范围未完成;
     上下文.并入(std::move(r.保护));
     const auto& 信息 = *r.信息;
-    if (契约 == 选择器::实例正式类型) return {统一关系正式特征类型{信息.正式类型}};
     if (目标 && std::get<统一关系带单位I64>(*目标).单位 != 信息.单位) throw RS::单位不适用;
     if (!信息.当前值) throw RS::当前值未知;
     return {统一关系带单位I64{*信息.当前值, 信息.单位}};
