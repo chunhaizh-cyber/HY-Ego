@@ -15,6 +15,17 @@
 
 namespace 海中鱼巣 {
 struct 新任务治理本能执行请求;
+inline constexpr std::string_view 新本能函数登记名_计数="builtin.count.objects.v1";
+class 接收需求认知服务;
+class 新_方法类;
+// 只借用普通应用的同一组所有者。没有当前题、来源材料、答案或调用位置。
+struct 新本能计数环境 final {
+    新_世界树类& 世界;
+    新_方法类& 方法;
+    新_任务类& 任务;
+    const 接收需求认知服务& 认知;
+    稳定编码 自我;
+};
 inline constexpr std::string_view 新本能函数登记名_读取文件="builtin.file.read.v1";
 inline constexpr std::string_view 新本能函数登记名_按归类材料挂接词条 = "builtin.word.classification.apply.v1";
 inline constexpr std::string_view 新本能函数登记名_语言片段分词 = "builtin.language.segment.v1";
@@ -183,6 +194,7 @@ public:
     static 新本能函数端口装配状态 装配词典登记端口(std::shared_ptr<新词典登记端口>) noexcept;
     static 新本能函数端口装配状态 关闭词典登记端口(新词典登记端口&) noexcept;
 
+    static 新本能函数端口装配状态 装配计数端口(const std::shared_ptr<新本能计数环境>&);
     static 新本能函数端口装配状态 装配语言分界端口(
         std::shared_ptr<新本能语言分界运行接口>) noexcept;
     static 新本能函数端口装配状态 关闭语言分界端口(新本能语言分界运行接口&) noexcept;
@@ -249,6 +261,7 @@ public:
         const 方法参数场景& 参数场景) noexcept;
 
 private:
+    static std::shared_ptr<新本能计数环境> 租用计数端口();
     static std::shared_ptr<新本能语言分界运行接口> 租用语言分界端口() noexcept;
     static std::shared_ptr<新词典登记端口> 租用词典登记端口() noexcept;
     static std::shared_ptr<新词条归类登记端口> 租用词条归类登记端口() noexcept;

@@ -360,6 +360,8 @@ public:
     // 按依赖顺序初始化全部新版结构，并建立或读回唯一世界树根场景。
     新世界初始化结果 初始化() noexcept;
     // 只在首次加工时挂接。返回的根按世界类型唯一，不能充当一次加工的范围。
+    bool 核验抽象工作位置(稳定编码 场景,稳定编码 工作,稳定编码 F,
+        std::vector<基础联合节点快照>& 保护);
     新世界初始化结果 准备抽象世界() noexcept;
     bool 已初始化() const noexcept;
     std::optional<稳定编码> 获取世界树根场景() const noexcept;
@@ -588,6 +590,10 @@ private:
         const class 接收需求认知服务&, const 整体调用依据&);
     抽象整体状态 合入计量范围(const class 接收需求认知服务&,const 整体调用依据&,
         稳定编码 原工作,class 抽象材料加工&);
+    抽象整体状态 取得计数范围(const class 方法参数场景&,const class 新_任务类&,
+        const class 接收需求认知服务&,稳定编码,新_场景类&,稳定编码,class 抽象材料加工&);
+    抽象整体状态 交付计量首值(新_场景类&,稳定编码,稳定编码,稳定编码,std::int64_t,
+        class 抽象材料加工&,稳定编码&);
     抽象整体状态 核取本次对象数(const class 方法参数场景&,const class 新_任务类&,
         稳定编码 动作,class 抽象材料加工&,std::optional<std::int64_t>&,bool& 跨范围重叠);
     稳定编码 抽象世界根_{};

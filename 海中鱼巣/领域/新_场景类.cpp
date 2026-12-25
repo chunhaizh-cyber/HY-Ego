@@ -3652,6 +3652,50 @@ std::vector<稳定编码> 新_场景类::查询直接成员存在(
 
 // 4202 §3.2。限定于同一工作存在、同一前提出现和同一抽象分支。
 // 不从场景成员总数、名称或现实实例推定成员资格。
+抽象整体状态 新_场景类::读取计量范围来源(稳定编码 场景,稳定编码 范围,稳定编码 工作,
+    std::vector<整体来源定位>& out,std::vector<基础联合节点快照>& proof) const {
+    using S=抽象整体状态;
+    using R=新场景范围成员读取状态;
+    if (!有效(场景)||!有效(范围)||!有效(工作)||场景==场景树根节点_||!out.empty()) return S::拒绝;
+    auto batch=读取指定场景范围保护(场景);
+    const auto& r=batch.范围;
+    if (r.状态==R::资源失败) return S::资源失败;
+    if (r.状态==R::读取已变化) return S::前提变化;
+    if (r.状态==R::结构不一致) return S::结构不一致;
+    if (r.状态!=R::已完成||r.根场景节点!=场景树根节点_||!r.直接父场景节点) return S::拒绝;
+    const auto host=std::ranges::find(r.场景成员组,场景,&新场景范围成员项::场景节点);
+    if (host==r.场景成员组.end()||std::ranges::count(host->直接成员存在组,工作)!=1) return S::拒绝;
+    const auto& all=batch.完整保护;
+    const auto pos=std::ranges::find_if(all,[&](const auto& p){return p.结构.节点.编码==场景;});
+    if (pos==all.end()) return S::结构不一致;
+    std::vector<整体来源定位> rows;
+    for (const auto& e:场景层级关系组(pos->出向外部关系组)) {
+        if (e.源节点!=场景) return S::结构不一致;
+        if (范围!=场景 && 范围!=e.目标节点) continue;
+        const auto i=std::ranges::find_if(all,[&](const auto& p){return p.结构.节点.编码==e.目标节点;});
+        if (i==all.end()) return S::结构不一致;
+        整体来源定位 row{e.目标节点};
+        for (const auto& field:i->结构.字段组) {
+            auto* slot=field.字段节点==抽象结果宿主 ? &row.工作 :
+                field.字段节点==抽象来源消息 ? &row.消息 :
+                field.字段节点==抽象来源前提 ? &row.前提 :
+                field.字段节点==抽象建立调用 ? &row.首次调用 : nullptr;
+            if (!slot) continue;
+            const auto* id=std::get_if<稳定编码>(&field.内容);
+            if (!id||!有效(*id)||有效(*slot)) return S::结构不一致;
+            *slot=*id;
+        }
+        // 未标明的子场景不能静默略去，也不能借它取得写入范围。
+        if (!有效(row.工作)||!有效(row.消息)||!有效(row.前提)||!有效(row.首次调用)
+            ||row.工作==工作) return S::未绑定;
+        rows.push_back(row);
+    }
+    if (rows.empty()||(范围!=场景 && rows.size()!=1)) return S::未绑定;
+    const auto s=抽象材料加工::合并保护(proof,std::move(batch.完整保护));
+    if (s==S::已读取) out=std::move(rows);
+    return s;
+}
+
 bool 新_场景类::核对直属整体范围(稳定编码 场景, const std::vector<稳定编码>& 已选,
     const std::vector<基础联合节点快照>& 保护) {
     // 只核完整性。不从邻接关系推定使用资格，不从场景树自动添入其他组。

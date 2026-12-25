@@ -527,6 +527,7 @@ struct 普通应用上下文 final {
     词典端口清理 词典清理;
     std::shared_ptr<词条归类本能运行服务> 词条归类运行;
     词条归类端口清理 词条归类清理{任务服务, 词条归类运行};
+    std::shared_ptr<新本能计数环境> 计数运行;
     std::shared_ptr<进入场景本能运行服务> 进入场景运行;
     std::shared_ptr<语言分界本能运行服务> 语言分界运行;
     语言分界端口清理 语言分界清理{语言分界运行};
@@ -9136,6 +9137,24 @@ std::optional<稳定编码> 读取任务外设窗口(普通应用上下文& 当�
         命名已登记治理动作(当前, 先天回执, 新关系先天治理操作::同步正式服务任务投影,
             "同步正式服务任务投影", "「同步正式服务任务投影」可以采用");
         声明材料操作(当前);
+        当前.计数运行=std::make_shared<新本能计数环境>(当前.世界树,当前.方法服务,当前.任务服务,
+            当前.接收认知,*结果.自我->自我存在);
+        if (新_本能函数管理类::装配计数端口(当前.计数运行)!=新本能函数端口装配状态::已装配
+            || 新_本能函数管理类::执行(新本能函数登记名_计数,*分界登记场景.参数场景).结果.状态
+                !=新本能函数执行状态::已按合同返回)
+            throw std::logic_error("count method registration failed");
+        {
+            const auto 登记=当前.方法服务.查询本能登记(std::string(新本能函数登记名_计数));
+            if (!登记.方法节点) throw std::logic_error("count method index missing");
+            const auto m=当前.方法服务.获取方法(*登记.方法节点);
+            if (!m || m->节点!=*登记.方法节点 || !m->方法虚拟存在节点.值 || !m->初始必要条件)
+                throw std::logic_error("count method identity missing");
+            std::wostringstream log;
+            log << L"M=" << m->节点.值 << L" Vm=" << m->方法虚拟存在节点.值
+                << L" roles=" << m->参数规格组.size() << L" required=" << m->初始必要条件->条件.条件项组.size()
+                << L" results=" << m->登记结果组.size() << L" pairs=" << m->条件结果组.size();
+            记录运行日志(L"动作概念",L"计数方法独读",log.str());
+        }
 
 #if HY_EGO_STARTUP_TIMING
         观察阶段(L"治理先天因果初始化", 1);

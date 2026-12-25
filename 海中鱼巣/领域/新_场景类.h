@@ -699,6 +699,12 @@ private:
     std::optional<新本窗目标描述副本> 采用本窗目标描述(
         稳定编码, const 新本窗目标描述来源&, 基础只读预期, std::vector<基础联合节点快照>);
     bool 场景属于临时交互范围(稳定编码 场景) const;
+    // 仅投影冻结范围内的整体定位。构造前提、工作存在与首次调用仍由各自所有者核对。
+    struct 整体来源定位 final {
+        稳定编码 整体,工作,消息,前提,首次调用;
+    };
+    抽象整体状态 读取计量范围来源(稳定编码 场景,稳定编码 范围,稳定编码 工作,
+        std::vector<整体来源定位>&,std::vector<基础联合节点快照>&) const;
     static bool 核对直属整体范围(稳定编码 场景, const std::vector<稳定编码>& 已选,
         const std::vector<基础联合节点快照>& 保护);
     struct 整体依据 final {

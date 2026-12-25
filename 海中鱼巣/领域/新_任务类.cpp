@@ -17071,7 +17071,8 @@ namespace {
 
 namespace {
 bool 核验执行本能动作(const 新任务执行信息& 执行, const 新任务信息& 任务,
-    const 新动态信息& 动作, 稳定编码 自我, const 新_存在类& 存在, const 新_场景类& 场景) {
+    const 新动态信息& 动作, 稳定编码 自我, const 新_存在类& 存在, const 新_场景类& 场景,
+    新_世界树类* 世界,std::vector<基础联合节点快照>& 保护) {
     if (执行.任务节点 != 任务.节点 || 动作.种类 != 新动态种类::动作
         || 动作.动作来源节点 != 执行.节点 || 动作.动作定义节点 != 执行.方法节点
         || 动作.主题存在节点 != 自我 || !存在.是存在节点(自我)
@@ -17103,7 +17104,30 @@ bool 核验执行本能动作(const 新任务执行信息& 执行, const 新任�
         if (!已查.insert(*位置).second) return false;
         const auto 列表 = 场景.查询动态列表(*位置);
         if (std::find(列表.begin(), 列表.end(), 动作.节点) != 列表.end())
-            return 场景.存在属于场景范围(*位置, *动作.动作目标存在节点);
+            {
+            if (场景.存在属于场景范围(*位置,*动作.动作目标存在节点)) return true;
+            // 5360 §2：A挂执行主体所在场景。跨世界只核本次已冻结的工作位置。
+            if (!世界 || !执行.本能采用 || !动作.动作目标特征节点 ||
+                执行.结果获取方案.目标组.size()!=1) return false;
+            const auto& g=执行.结果获取方案.目标组.front();
+            if (g.作用对象节点!=动作.动作目标存在节点 || g.实际特征节点!=动作.动作目标特征节点)
+                return false;
+            const auto& bindings=执行.本能采用->参数绑定组;
+            const auto& specs=执行.本能采用->参数要求组;
+            using K=新方法参数信息类型;
+            for (const auto& item:specs) {
+                const auto& spec=item.有序规格;
+                if (!spec || spec->信息类型!=K::特征 || spec->范围概念节点!=g.特征类型根概念节点) continue;
+                const auto* f=内容参数绑定(bindings,spec->序号,K::特征);
+                if (!f || f->信息节点!=g.实际特征节点) continue;
+                const auto* w=内容参数绑定(bindings,spec->所属存在位置,K::存在);
+                if (!w || w->信息节点!=g.作用对象节点) return false;
+                const auto owner=std::ranges::find_if(bindings,[&](const auto& b){return b.有序引用==*w;});
+                return owner!=bindings.end() && owner->世界场景节点 &&
+                    世界->核验抽象工作位置(*owner->世界场景节点,w->信息节点,f->信息节点,保护);
+            }
+            return false;
+        }
         位置 = 场景.查询父场景(*位置);
     }
     return false;
@@ -17320,7 +17344,7 @@ static bool 是当前冻结调用(const 新任务执行信息& x) {
                     const auto 自我 = 服务根->目标存在节点;
                     const bool 可绑定 = 动作->动作目标种类 == 新动作目标种类::语言材料范围
                         ? 核验执行语言范围动作(*执行, *动作, 自我)
-                        : 核验执行本能动作(*执行, *任务, *动作, 自我, 存在服务_, 场景服务_);
+                        : 核验执行本能动作(*执行, *任务, *动作, 自我, 存在服务_, 场景服务_, 动作所属世界_,请求.预期联合节点组);
                     if (!可绑定) return 新任务操作状态::结构不一致;
                 }
                 for (const auto id : {执行普通动作字段, 动作动态节点}) {

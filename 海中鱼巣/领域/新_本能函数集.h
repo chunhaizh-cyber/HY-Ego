@@ -218,6 +218,7 @@ using 新本能函数 = 新本能函数本次条件结果对 (*)(
 // 本类不持有注册表或方法节点，不以函数入口注册代替方法树中的正式信息。
 class 新_本能函数集 final {
 public:
+    static 新本能函数本次条件结果对 计数(const 方法参数场景&) noexcept;
     static 新本能函数本次条件结果对 读取文件(const 方法参数场景&) noexcept;
     static 新本能函数本次条件结果对 按归类材料挂接词条(const 方法参数场景&) noexcept;
     static 新本能函数本次条件结果对 语言片段分词(const 方法参数场景&) noexcept;
