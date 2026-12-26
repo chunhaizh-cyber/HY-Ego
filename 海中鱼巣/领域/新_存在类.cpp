@@ -1739,12 +1739,37 @@ std::optional<稳定编码> 新_存在类::查询专属存在概念(
 }
 
 基础节点组追加状态 新_存在类::准备同组零特征目标(基础节点组追加请求& 请求,
-    稳定编码 宿主,稳定编码 类型,基础组内节点引用& 目标,基础组内节点引用& 特征) const {
+    稳定编码 宿主,稳定编码 类型,基础组内节点引用& 目标,std::variant<稳定编码,基础组内节点引用>& 特征) const {
     using A=基础节点组追加状态;
     using E=新存在操作状态;
     std::lock_guard 锁(新存在互斥);
-    const auto 持有=准备新类型持有(请求,宿主,类型);
-    if (持有!=A::已完成) return 持有;
+    const auto* existing=std::get_if<稳定编码>(&特征);
+    if (!existing) return A::入口拒绝;
+    if (有效(*existing)) {
+        const auto prior=读取存在身份保护可抛内部(宿主);
+        if (prior.状态==基础结构操作状态::资源失败) return A::资源失败;
+        if (prior.状态!=基础结构操作状态::已完成 || prior.前提已变化 || !prior.信息
+            || prior.预期节点组.size()!=1) return A::预期不符;
+        std::size_t matched=0;
+        for (const auto& edge:prior.预期节点组.front().结构.字段组) {
+            if (edge.字段节点!=实例特征字段) continue;
+            const auto* id=std::get_if<稳定编码>(&edge.内容);
+            if (!id) return A::内部不一致;
+            const auto t=特征服务_.读取当前特征类型(*id);
+            if (t.状态==新特征类型读取状态::资源失败) return A::资源失败;
+            if (t.状态!=新特征类型读取状态::已读取 || !t.特征类型根) return A::预期不符;
+            if (*t.特征类型根!=类型) continue;
+            if (*id!=*existing || ++matched!=1) return A::预期不符;
+        }
+        if (!matched) return A::预期不符;
+        const auto projection=存在概念服务_.获取存在概念(prior.信息->专属存在概念节点);
+        if (!projection || projection->对应存在节点!=宿主 ||
+            std::ranges::count(projection->特征组,存在概念特征项{类型,类型})!=1) return A::预期不符;
+        请求.预期联合节点组.push_back(prior.预期节点组.front());
+    } else {
+        const auto 持有=准备新类型持有(请求,宿主,类型);
+        if (持有!=A::已完成) return 持有;
+    }
     // 由本所有者当场分配目标位置，不允许外部把任意组内槽声称为存在。
     目标={请求.新节点组.size()};
     请求.新节点组.emplace_back();
@@ -1757,7 +1782,8 @@ std::optional<稳定编码> 新_存在类::查询专属存在概念(
     if (!root) return A::内部不一致;
     const auto result=特征服务_.准备同组存在引用首值(请求,类型,*root,目标,特征);
     if (result!=A::已完成) return result;
-    请求.追加字段组.push_back({宿主,实例特征字段,特征});
+    if (const auto* fresh=std::get_if<基础组内节点引用>(&特征))
+        请求.追加字段组.push_back({宿主,实例特征字段,*fresh});
     请求.只读预期.节点组.push_back({实例特征字段});
     return A::已完成;
 }

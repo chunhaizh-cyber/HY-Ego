@@ -1765,11 +1765,21 @@ namespace {
         || !std::holds_alternative<存在概念信息>(source.类别)) return {};
     const auto& h=*source.前提.读据;
     const auto* n=std::get_if<std::int64_t>(&h.数量.准确值);
-    if (!n || *n<0 || h.来源!=依据.前提 || std::get<存在概念信息>(source.类别).节点!=h.类别) return {};
+    if (!n || *n<0 || h.来源!=依据.前提 || std::get<存在概念信息>(source.类别).节点!=h.类别
+        || 语言服务_.读取离散数量类型(h.数量.单位)!=h.数量.类型) return {};
     for (auto& p:source.前提.完整保护) proof.push_back(std::move(p));
+    const auto run=任务.获取执行实例(*x);
+    if (!run || run->结果获取方案.目标组.size()!=1) return {S::未绑定};
+    const auto& goal=run->结果获取方案.目标组.front();
+    if (goal.作用对象节点!=work->信息节点 || goal.特征类型根概念节点!=依据.结果类型
+        || goal.取值位置!=特征取值位置::当前值 || !goal.必须出现 || !有效(goal.实际特征节点)) return {};
+    if (!依据.原整体 && (!goal.动作前明确无值 || goal.动作前准确值)) return {};
+    if (依据.原整体 && (goal.动作前明确无值 || !goal.动作前准确值
+        || *goal.动作前准确值!=新特征准确值{*依据.原整体})) return {};
+    if (!核验抽象工作位置(依据.场景,work->信息节点,goal.实际特征节点,proof)) return {S::前提变化};
     const 新_场景类::整体依据 q{依据.场景,work->信息节点,依据.结果类型,
         h.来源.键.接收消息节点,h.来源.采用含义节点,h.类别,*source.零特征存在根,
-        h.假设出现,h.量化出现,h.归类出现,*n};
+        h.假设出现,h.量化出现,h.归类出现,*n,goal.实际特征节点};
     稳定编码 root{};
     {
         std::lock_guard lock(新世界树互斥);

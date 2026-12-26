@@ -710,6 +710,7 @@ private:
     struct 整体依据 final {
         稳定编码 场景, 工作, 结果类型, 消息, 前提, 类别, 存在根;
         std::int64_t 假设, 量化, 归类, 总数;
+        稳定编码 已冻结引用{};
     };
     抽象整体读回 读取抽象整体(const 整体依据&, std::optional<稳定编码> 续用, std::int64_t 需分辨,
         std::vector<基础联合节点快照>&) const;

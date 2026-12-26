@@ -3715,7 +3715,7 @@ bool 新_场景类::核对直属整体范围(稳定编码 场景, const std::vec
     using S=抽象整体状态;
     using R=新场景范围成员读取状态;
     using A=基础节点组追加状态;
-    if (需分辨<0 || 需分辨>q.总数 || (续用 ? !有效(*续用) : 需分辨!=0)
+    if (需分辨<0 || 需分辨>q.总数 || (续用 && !有效(*续用))
         || q.场景==场景树根节点_ || 保护.empty()) return {};
     std::vector<基础联合节点快照> 根保护;
     const auto 根=新_全局根类::完整读回(&根保护);
@@ -3785,9 +3785,11 @@ bool 新_场景类::核对直属整体范围(稳定编码 场景, const std::vec
         const auto t=fs.读取当前特征类型(f);
         if (t.状态!=新特征类型读取状态::已读取 || !t.特征类型根) return {S::前提变化};
         if (t.特征类型根!=q.结果类型) continue;
-        if (!有效(out.整体) || 有效(out.引用特征)) return {S::结构不一致};
+        if (有效(out.引用特征)) return {S::结构不一致};
         out.引用特征=f;
     }
+    if (有效(q.已冻结引用) && out.引用特征!=q.已冻结引用) return {S::前提变化};
+    if (!有效(out.整体) && 有效(out.引用特征) && !有效(q.已冻结引用)) return {};
     if (有效(out.整体)) {
         if (!有效(out.引用特征)) return {S::结构不一致};
         // 零特征引用存在根。后来取得个体特征并派生专属概念，不改变原成员身份。
@@ -3877,10 +3879,12 @@ bool 新_场景类::核对直属整体范围(稳定编码 场景, const std::vec
     req.预期联合节点组=std::move(保护);
     for (const auto k:{成员存在字段,抽象建立调用,调用})
         req.只读预期.节点组.push_back({k});
-    基础组内节点引用 g{},f{};
+    基础组内节点引用 g{};
+    std::variant<稳定编码,基础组内节点引用> f{out.引用特征};
     std::optional<基础组内节点引用> state;
     std::vector<基础组内节点引用> slots;
     if (!续用) {
+        if (out.状态!=S::未绑定 || 有效(out.整体)) return {};
         const auto a=存在服务_.准备同组零特征目标(req,q.工作,q.结果类型,g,f);
         if (a!=A::已完成) return {失败(a)};
         auto& fields=req.新节点组.at(g.索引).字段组;
@@ -3898,9 +3902,9 @@ bool 新_场景类::核对直属整体范围(稳定编码 场景, const std::vec
         for (const auto k:{场景身份字段,场景节点类型,抽象结果宿主,抽象来源消息,抽象来源前提,
                            抽象作用位置,状态列表字段})
             req.只读预期.节点组.push_back({k});
-    } else {
-        // 本次只补未分辨的身份。总量仍由同一前提约束。
-        if (!有效(*续用) || out.状态!=S::已读取) return {};
+    } else if (!有效(*续用) || out.状态!=S::已读取) return {};
+    // 首次分辨与续用共享成员准备。新整体由本组引用定位，所有成员一次发表。
+    if (m>out.成员.size()) {
         const auto k=m-out.成员.size();
         if (k>slots.max_size() || m>out.成员.max_size()) return {S::资源失败};
         slots.reserve(k);
@@ -3914,10 +3918,12 @@ bool 新_场景类::核对直属整体范围(稳定编码 场景, const std::vec
             if (s!=新存在操作状态::已完成)
                 return {s==新存在操作状态::前提已变化 ? S::前提变化 : S::结构不一致};
             auto& fields=req.新节点组.at(slot.索引).字段组;
-            fields.push_back({抽象成员归属,*续用});
+            if (续用) fields.push_back({抽象成员归属,*续用});
+            else fields.push_back({抽象成员归属,g});
             fields.push_back({抽象成员类别,q.类别});
             fields.push_back({抽象建立调用,调用});
-            req.追加字段组.push_back({out.整体,成员存在字段,slot});
+            if (续用) req.追加字段组.push_back({out.整体,成员存在字段,slot});
+            else req.新节点组.at(g.索引).字段组.push_back({成员存在字段,slot});
             slots.push_back(slot);
         }
     }
@@ -3933,7 +3939,8 @@ bool 新_场景类::核对直属整体范围(稳定编码 场景, const std::vec
     if (ids.size()!=req.新节点组.size()) return {S::发布待核};
     if (state) {
         out.整体=ids[g.索引];
-        out.引用特征=ids[f.索引];
+        if (const auto* created=std::get_if<基础组内节点引用>(&f))
+            out.引用特征=ids[created->索引];
         out.首状态=ids[state->索引];
         out.首次调用=调用;
     }
