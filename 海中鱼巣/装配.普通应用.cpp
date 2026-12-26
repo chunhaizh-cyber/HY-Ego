@@ -1911,7 +1911,9 @@ public:
         if (!当前_.装配结果 || !当前_.装配结果->自我
             || 当前_.装配结果->自我->自我存在!=u.受话者 || !u.网.根
             || u.网.根->表达用途!=新表达用途::陈述) return {};
-        for(const auto& h:当前_.方法服务.读取待完善方法(u.受话者)){
+        // 一个投影只采集一次同一自我的说明，避免同一头在各句中混用不同版本。
+        if (!本轮方法说明_) 本轮方法说明_=当前_.方法服务.读取待完善方法(u.受话者,&本轮说明保护_);
+        for(const auto& h:*本轮方法说明_){
             if(!std::ranges::any_of(h.各句,[&](const auto& x){return x.含义==u.节点&&x.消息==u.来源.接收消息节点;}))continue;
             std::string s=",\"methodDescription\":{\"head\":"+控制编码(h.头)+",\"name\":"+控制JSON字符串(h.名称)+",\"bindings\":[";
             for(const auto& row:h.各句) {
@@ -1937,6 +1939,18 @@ public:
                         +",\"low\":"+std::to_string(x->精确数值域->下界)+",\"high\":"+std::to_string(x->精确数值域->上界);
                 };
                 value(row.条件);value(row.结果);
+                if(row.限定) {
+                    const auto& a=*row.限定;
+                    s+=",\"constraint\":{\"pattern\":"+控制编码(a.模式)
+                        +",\"projection\":"+std::to_string(static_cast<unsigned>(a.定义.投影))
+                        +",\"restriction\":"+std::to_string(static_cast<unsigned>(a.定义.限定))
+                        +",\"step\":"+控制编码(a.所属步骤)+",\"type\":"+控制编码(a.结果类型)+",\"positions\":[";
+                    for(auto pos:a.位置) {
+                        if(s.back()!='[') s+=',';
+                        s+=std::to_string(pos);
+                    }
+                    s+="]}";
+                }
                 s+="}";
             }
             return s+"]}";
@@ -3982,6 +3996,13 @@ private:
             + ",\"temporaryInteractionScenes\":" + 临时场景正文 + ",\"windowServiceObservations\":" + 窗口服务正文
             + ",\"serviceObjectRegistry\":" + 服务登记.JSON + "}";
         检查停止();
+        if (!本轮说明保护_.empty()) {
+            const auto status=全局基础数据集.核验联合节点预期(本轮说明保护_);
+            if (status==基础节点组追加状态::资源失败) throw std::bad_alloc{};
+            if (status==基础节点组追加状态::预期不符) throw status;
+            if (status!=基础节点组追加状态::已完成)
+                throw std::logic_error("invalid control method statement proof");
+        }
         return {std::move(正文), 需求已读取 && 任务已读取 && 服务材料.完整 && 学习材料.完整 && 时间线.完整 && 目录材料.完整 && 服务登记.完整};
     }
     std::string 观测诊断(const std::optional<新任务筹办观测诊断>& 诊断) {
@@ -4210,6 +4231,8 @@ private:
         return JSON;
     }
     普通应用上下文& 当前_;
+    std::optional<std::vector<待完善方法读回>> 本轮方法说明_;
+    std::vector<基础联合节点快照> 本轮说明保护_;
     std::map<稳定编码, std::string> 名称_;
     std::stop_token 停止_;
 };
@@ -4317,6 +4340,11 @@ void 采集普通控制面板(普通应用上下文& 当前,
                 } else {
                     throw std::logic_error("control collection result has no valid alternative");
                 }
+            } catch (基础节点组追加状态 s) {
+                if (s!=基础节点组追加状态::预期不符)
+                    throw std::logic_error("unexpected control read status "+std::to_string(static_cast<int>(s)));
+                // 与其它非完整采集同样处理，绝不发布混合版本，保留上一份及过期标志。
+                (void)记录运行日志(L"控制界面", L"采集只读快照", L"只读依据已变化，本轮未发布，等候下一轮完整重读。");
             } catch (const std::bad_alloc&) {
                 if (!已报告资源异常) {
                     (void)记录运行日志(L"控制界面", L"采集只读快照", L"控制面板快照资源不足，保留上一份显示；不改变业务状态。");
@@ -4340,6 +4368,8 @@ void 采集普通控制面板(普通应用上下文& 当前,
         std::lock_guard 锁(缓存->互斥);
         缓存->正在采集 = false;
         缓存->状态 = 网页控制快照状态::已停止;
+    } catch (const std::exception& e) {
+        工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"控制面板只读采集", L"只读快照工程异常。",e.what());
     } catch (...) {
         工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"控制面板只读采集", L"只读快照工程异常，不将其解释为业务失败或空数据。");
     }
@@ -5402,7 +5432,7 @@ struct 含义网模式种子 final {
 // 种子保留稳定自键。正式关系先于语言模板登记，两次均从正式所有者复核关系定义。
 新语言结构概念定义 解析含义网模式结构(const 含义网模式种子& 种子) {
     auto 结构 = 种子.结构;
-    if (结构.种类 == 新语言结构信息种类::局部特征短语) return 结构;
+    if (结构.为局部短语() && !结构.参数限定) return 结构;
     const auto 取正式 = [](const std::string& 自键) {
         using B = 基础结构操作状态;
         using S = 统一关系状态;
@@ -5423,11 +5453,12 @@ struct 含义网模式种子 final {
         const auto 角色=std::ranges::find(结构.含义角色组,局部,&新语言结构含义角色::局部编号);
         const auto 正式=取正式(引用.first);
         const auto 位=std::ranges::find(正式.定义.角色,引用.second,&统一关系角色规格::逻辑位置);
-        if (角色==结构.含义角色组.end() || 角色->种类!=新语言知识角色种类::子含义引用
+        if (角色==结构.含义角色组.end() || (!结构.参数限定 && 角色->种类!=新语言知识角色种类::子含义引用)
             || 位==正式.定义.角色.end() || 位->可见性!=统一关系可见性::对外)
             throw std::logic_error("子句没有对应的正式外参：" + 引用.first);
         角色->说明外参.emplace(正式.身份,引用.second);
     }
+    if(结构.参数限定) return 结构;
     if (结构.组合) {
         for (const auto& [i,key]:种子.关系自键)
             结构.组合->子项组.at(i).关系=取正式(key).身份;
@@ -5516,7 +5547,7 @@ std::vector<含义网模式种子> 解码含义网模式种子(const std::string
         {"被询内容", R::被询内容},
         {"受请求者", R::受请求者},
         {"目标存在", R::目标存在},
-        {"适用对象", R::适用对象},
+        {"适用对象", R::适用对象}, {"参照对象", R::参照对象},
         {"动作概念", R::动作概念},
         {"授课定义", R::授课定义}, {"对应示范", R::对应示范}
     };
@@ -5588,11 +5619,24 @@ std::vector<含义网模式种子> 解码含义网模式种子(const std::string
         const auto 要求 = [&](bool 成立) {
             if (!成立) throw std::logic_error("含义网模式种子无法解码：" + 行);
         };
-        if (命令 == "含义网模式" || 命令 == "特征短语模式") {
+        if (命令 == "含义网模式" || 命令 == "特征短语模式" || 命令=="参数短语模式") {
             要求(!当前);
             当前.emplace();
             要求(static_cast<bool>(字段 >> 当前->结构.种子标识 >> 当前->模式.模式标识 >> 当前->版本));
-            if (命令 == "特征短语模式") {
+            if(命令=="参数短语模式") {
+                using P=参数投影;
+                using L=参数限定方式;
+                static constexpr std::pair<std::string_view,P> fields[]{
+                    {"类别",P::类别},{"成员",P::成员},{"计量单位",P::计量单位},{"数量",P::数量}};
+                static constexpr std::pair<std::string_view,L> limits[]{
+                    {"声明",L::声明},{"一致",L::一致},{"完整",L::完整},{"不相交",L::不相交},
+                    {"唯一",L::唯一},{"限域",L::限域},{"交付",L::交付}};
+                std::string field,limit;
+                要求(static_cast<bool>(字段>>field>>limit));
+                当前->结构.种类=S::局部参数短语;
+                当前->结构.细目=D::无语句目的;
+                当前->结构.参数限定=参数限定定义{解码枚举(fields,field,行),解码枚举(limits,limit,行)};
+            } else if (命令 == "特征短语模式") {
                 当前->结构.种类 = S::局部特征短语;
                 当前->结构.细目 = D::无语句目的;
             } else {
@@ -5603,10 +5647,11 @@ std::vector<含义网模式种子> 解码含义网模式种子(const std::string
                 当前->结构.句型展开.emplace();
             }
         } else if (当前) {
-            const bool 局部短语 = 当前->结构.种类 == S::局部特征短语;
+            const bool 局部短语 = 当前->结构.为局部短语();
             auto* 网 = 当前->结构.句型展开 ? &*当前->结构.句型展开 : nullptr;
-            if (命令 == "结束含义网模式" || 命令 == "结束特征短语模式") {
-                要求(局部短语 == (命令 == "结束特征短语模式") && !(字段 >> 多余));
+            if (命令 == "结束含义网模式" || 命令 == "结束特征短语模式" || 命令=="结束参数短语模式") {
+                要求((当前->结构.种类==S::局部参数短语)==(命令=="结束参数短语模式")
+                    && (当前->结构.种类==S::局部特征短语)==(命令=="结束特征短语模式") && !(字段>>多余));
                 if (当前->结构.组合)
                     要求(网 && 网->根.has_value()==false && 网->内容项组.empty() && !当前->单关系);
                 else if (网 && 当前->关系自键.empty()) 核验关系实例树结构(*网,true);
@@ -5624,7 +5669,7 @@ std::vector<含义网模式种子> 解码含义网模式种子(const std::string
                 当前.reset();
                 continue;
             }
-            if (局部短语) 要求(命令 == "网角色" || 命令 == "网词" || 命令 == "网槽" || 命令 == "网短语词义");
+            if (局部短语) 要求(命令 == "网角色" || (命令=="网说明外参" && 当前->结构.参数限定) || 命令 == "网词" || 命令 == "网槽" || (命令 == "网短语词义" && 当前->结构.种类==S::局部特征短语));
             if (命令=="句型组合") {
                 要求(网 && !当前->结构.组合 && 当前->关系自键.empty()
                     && 当前->单关系==网->根.has_value());
@@ -5863,7 +5908,7 @@ std::vector<含义网模式种子> 解码含义网模式种子(const std::string
             } else 要求(false);
         } else {
             要求(命令 != "网按角色先后" && 命令 != "网语法依据" && 命令 != "网按子项模式"
-                && 命令 != "网短语约束" && 命令 != "网短语词义" && 命令 != "结束特征短语模式");
+                && 命令 != "网短语约束" && 命令 != "网短语词义" && 命令 != "结束特征短语模式" && 命令!="结束参数短语模式");
             continue;
         }
         要求(!(字段 >> 多余));
@@ -5976,7 +6021,7 @@ void 核验已登记含义网模式(普通应用上下文& 当前, const std::ve
     const auto 语法组 = 世界.语言服务.枚举全部语法规则(*当前.中文语言节点);
     if (语法组.状态 == K::工程未完成 || 语法组.状态 == K::额度不足) throw std::bad_alloc{};
     if (语法组.状态 != K::已完成) throw std::logic_error("meaning template grammar readback failed");
-    const auto& 已登记短语 = 模式组.局部特征短语组;
+    const auto& 已登记短语 = 模式组.局部短语组;
     for (const auto& 种子 : 种子组) {
         for (const auto& 规则 : 种子.语法组) {
             const auto 已读 = std::ranges::find_if(语法组.信息组,[&](const auto& 项) {
@@ -5986,7 +6031,7 @@ void 核验已登记含义网模式(普通应用上下文& 当前, const std::ve
                 种子,规则,语法组.信息组,模式组.信息组,世界.语言服务))
                 throw std::logic_error("meaning template grammar readback differs");
         }
-        const auto& 同类模式 = 种子.结构.种类 == 新语言结构信息种类::局部特征短语
+        const auto& 同类模式 = 种子.结构.为局部短语()
             ? 已登记短语 : 模式组.信息组;
         新语言结构概念结果 所属结构;
         const auto* 模式 = 定位种子模式(同类模式,种子.结构.种子标识,种子.模式.模式标识,世界.语言服务,所属结构);
@@ -8178,7 +8223,7 @@ std::optional<稳定编码> 读取任务外设窗口(普通应用上下文& 当�
 #endif
             for (const auto& 种子 : 含义网模式) {
 #if HY_EGO_STARTUP_TIMING
-                if (种子次序 == 0 && 种子.结构.种类 != 新语言结构信息种类::局部特征短语)
+                if (种子次序 == 0 && !种子.结构.为局部短语())
                     观察阶段(L"首条非局部模式登记前", 1);
 #endif
                 for (const auto& 规则 : 种子.语法组) {
@@ -8212,7 +8257,7 @@ std::optional<稳定编码> 读取任务外设窗口(普通应用上下文& 当�
                     || 读回.信息->语言节点 != 中文 || 读回.信息->结构概念节点 != 登记.信息->节点
                     || 读回.信息->定义 != 定义 || 读回.完整保护.empty())
                     throw std::logic_error("meaning template mode unavailable");
-                if (结构.种类 == 新语言结构信息种类::局部特征短语) {
+                if (结构.为局部短语()) {
                     装配种子短语词义(当前,种子,读回.信息->节点,false);
                     已登记短语.push_back(*读回.信息);
                     continue;

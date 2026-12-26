@@ -7,6 +7,8 @@
 #include <stop_token>
 #include <chrono>
 
+#include <span>
+#include "参数限定.数据.h"
 #include "新_本能函数集.h"
 #include "进入场景.本能合同.h"
 #include "本能字段询问.运行接口.h"
@@ -146,6 +148,14 @@ struct 新本能续接合同 final {
     新本能交付事实 (*读回)(const 新_任务类&,稳定编码,稳定编码) = nullptr;
     friend bool operator==(const 新本能续接合同&,const 新本能续接合同&) = default;
 };
+// 本能处理一份有来源的范围，向所指定的无值工作特征交付首值。
+// 位置只由被调实现声明，调用方不从相同的存在类型推断主体或范围。
+struct 新范围作用角色 final {
+    std::uint32_t 工作对象{},交付特征{},来源范围{},执行者{};
+    // 只声明本能正式要求的适用边界，不证明本次实参已经满足。
+    std::span<const 参数限定定义> (*必要约束)(std::size_t) = nullptr;
+    friend bool operator==(const 新范围作用角色&,const 新范围作用角色&)=default;
+};
 struct 新本能筹办声明 final {
     bool 监听发现{},监听来话{};
     // 定向材料须从实际目标取得，不得提交无来源的默认模拟。
@@ -164,6 +174,7 @@ struct 新本能筹办声明 final {
     std::optional<新信息引用范围形状> 正式输出范围;
     新词典学习发现结果 (*定向发现)(const 新_任务类&,稳定编码,稳定编码) = nullptr;
     新本能续接合同 续接;
+    std::optional<新范围作用角色> 范围作用;
     bool 需定向输入() const noexcept { return 分界分支 || 核归类参数 || 核读取参数; }
     friend bool operator==(const 新本能筹办声明&,const 新本能筹办声明&) = default;
 };

@@ -10059,6 +10059,8 @@ template<class 任务信息, class 需求服务>
         case 方法状态::已读取: break;
         default: 要求(false, "unknown method closure status");
         }
+        // 本读口没有独立的说明范围及角色核对材料，不允许仅凭方法编号冻结受限定义。
+        if (!新_方法类::符合声明作用域(闭包,nullptr)) return {状态::入口拒绝, {}};
         std::lock_guard 锁(新任务互斥);
         if (!结构已初始化()) return {状态::尚未初始化, {}};
         要求(结构仍存在(), "task schema missing");

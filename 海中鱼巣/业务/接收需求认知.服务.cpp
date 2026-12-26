@@ -2002,36 +2002,41 @@ bool 是直接组成角色(const 正式陈述模式集& 集,const 新语言结�
 
 void 并入身份节点保护(std::vector<基础联合节点快照>& 保护, std::vector<稳定编码> 节点组);
 
+新外设消息信息 完整读取文件段(const 认知依赖& d,稳定编码 M,稳定编码 来源人,稳定编码 读者,
+    std::vector<基础联合节点快照>& 保护,std::stop_token stop) {
+    检查认知停止(stop);
+    using S=新接收指代调用状态;
+    auto r=d.语言.读取正式消息角色(M,新外设消息方向::文件读取);
+    if (r.状态==S::资源失败) 资源();
+    if (r.状态==S::前提已变化 || r.状态==S::未找到) 漂移();
+    if (r.状态!=S::已完成 || !r.信息) throw std::logic_error("file description roles unavailable");
+    const auto& x=*r.信息;
+    const auto& m=x.消息;
+    if (x.事实!=m.读取动作 || x.说话者!=来源人 || x.受话者!=读者
+        || m.文件交互者!=来源人 || m.读取主体!=读者 || m.回应消息节点
+        || !有效(m.文件全文消息) || m.文件起字节>=m.文件止字节)
+        throw std::logic_error("inconsistent file description source");
+    const auto& 证=x.证据预期;
+    if (证.节点组.empty() || 证.字段集合组.size()!=证.节点组.size() || !证.外部关系集合组.empty())
+        throw std::logic_error("incomplete file description protection");
+    std::vector<稳定编码> ids;
+    for (const auto& n:证.节点组) ids.push_back(n.编码);
+    并入身份节点保护(保护,std::move(ids));
+    for (const auto& n:证.节点组) {
+        const auto p=std::ranges::find_if(保护,[&](const auto& s){return s.结构.节点.编码==n.编码;});
+        const auto f=std::ranges::find(证.字段集合组,n.编码,&基础只读字段集合预期::节点);
+        if (f==证.字段集合组.end() || f->字段节点 || !f->排除字段键组.empty())
+            throw std::logic_error("partial file description evidence");
+        if (p==保护.end() || p->结构.节点!=n || p->结构.字段组!=f->字段组) 漂移();
+    }
+    return std::move(r.信息->消息);
+}
+
 // 文件各段共享一次读取的来源序号，取材截止于本段。先核原文及角色，再把原读据纳入方法发表保护。
 std::vector<新外设消息信息> 读取文件描述前缀(认知依赖& d,const 新接收统一含义& 当前,
     std::vector<基础联合节点快照>& 保护,std::stop_token stop) {
     const auto 读段=[&](稳定编码 M) {
-        检查认知停止(stop);
-        using S=新接收指代调用状态;
-        auto r=d.语言.读取正式消息角色(M,新外设消息方向::文件读取);
-        if (r.状态==S::资源失败) 资源();
-        if (r.状态==S::前提已变化 || r.状态==S::未找到) 漂移();
-        if (r.状态!=S::已完成 || !r.信息) throw std::logic_error("file description roles unavailable");
-        const auto& x=*r.信息;
-        const auto& m=x.消息;
-        if (x.事实!=m.读取动作 || x.说话者!=当前.说话者 || x.受话者!=当前.受话者
-            || m.文件交互者!=当前.说话者 || m.读取主体!=当前.受话者 || m.回应消息节点
-            || !有效(m.文件全文消息) || m.文件起字节>=m.文件止字节)
-            throw std::logic_error("inconsistent file description source");
-        const auto& 证=x.证据预期;
-        if (证.节点组.empty() || 证.字段集合组.size()!=证.节点组.size() || !证.外部关系集合组.empty())
-            throw std::logic_error("incomplete file description protection");
-        std::vector<稳定编码> ids;
-        for (const auto& n:证.节点组) ids.push_back(n.编码);
-        并入身份节点保护(保护,std::move(ids));
-        for (const auto& n:证.节点组) {
-            const auto p=std::ranges::find_if(保护,[&](const auto& s){return s.结构.节点.编码==n.编码;});
-            const auto f=std::ranges::find(证.字段集合组,n.编码,&基础只读字段集合预期::节点);
-            if (f==证.字段集合组.end() || f->字段节点 || !f->排除字段键组.empty())
-                throw std::logic_error("partial file description evidence");
-            if (p==保护.end() || p->结构.节点!=n || p->结构.字段组!=f->字段组) 漂移();
-        }
-        return std::move(r.信息->消息);
+        return 完整读取文件段(d,M,当前.说话者,当前.受话者,保护,stop);
     };
     auto 锚=读段(当前.来源.接收消息节点);
     std::vector<新外设消息信息> 记录;
@@ -2121,6 +2126,7 @@ std::vector<接收描述对齐候选> 读取同窗描述候选(认知依赖& d,
         并保护(保护,定义.读据);
         方法说明关系 句{m.消息节点,u.节点,实例.定义,std::get<统一关系声明体>(根->定义.体).底册编号,{},{}};
         // 原文范围按逻辑位置排列，语序和参数次序可以不同。
+        std::map<std::int64_t,std::string> namesByPosition;
         std::vector<std::size_t> 字节;
         for (std::size_t i=0;i<m.UTF8正文.size();++i)
             if ((static_cast<unsigned char>(m.UTF8正文[i])&0xc0)!=0x80) 字节.push_back(i);
@@ -2136,14 +2142,20 @@ std::vector<接收描述对齐候选> 读取同窗描述候选(认知依赖& d,
             const auto first=字节.at(static_cast<std::size_t>(a.起始));
             const auto last=字节.at(static_cast<std::size_t>(a.起始+a.长度));
             if (std::string_view(m.UTF8正文).substr(first,last-first)!=v.名称) continue;
-            if (材料) 句.名称.push_back(v.名称);
+            if(材料 && !namesByPosition.emplace(p.逻辑位置,v.名称).second) throw std::logic_error("duplicate description role");
             键 列{r->声明类型,v.名称};
             各项[列].push_back({m.消息节点,u.节点,*u.网.所属语言场景,实例.定义,
                 p.逻辑位置,a.起始,a.起始+a.长度,r->声明角色名});
             各句[u.节点].push_back(std::move(列));
         }
-        if (材料 && 句.名称.size()==实例.参数组.size() && 根->定义.角色.size()==实例.参数组.size())
-            材料->各句.push_back(std::move(句));
+        if (材料 && namesByPosition.size()==实例.参数组.size() && 根->定义.角色.size()==实例.参数组.size()) {
+            for(std::size_t n=0;n<namesByPosition.size();++n) {
+                auto role=namesByPosition.find(static_cast<std::int64_t>(n));
+                if(role==namesByPosition.end()) break;
+                句.名称.push_back(std::move(role->second));
+            }
+            if(句.名称.size()==namesByPosition.size()) 材料->各句.push_back(std::move(句));
+        }
     }
     if (材料) {
         材料->保护=std::move(保护);
@@ -4997,10 +5009,100 @@ struct 同批成文知识 {
     },停止,原模式组);
 }
 
+// 只在外层已成立的有序规格或配对项内部取材，不把短语送到整句候选。
+void 绑定说明局部角色(认知依赖& d,方法说明材料& out,std::stop_token stop) {
+    using R=新语言知识参数角色;
+    using M=表达模式匹配状态;
+    std::vector<基础联合节点快照> proof;
+    const auto all=取来话模式(d,out.范围.语种,true,&proof);
+    if(all.状态==新语言知识状态::未找到) return;
+    核陈述知识(all.状态);
+    bool used=false;
+    std::set<稳定编码> ambiguous;
+    for(const auto& mode:all.局部短语组) {
+        检查认知停止(stop);
+        const auto sc=取来话结构(d,mode.结构概念节点);
+        核陈述知识(sc.状态);
+        if(!sc.信息) throw std::logic_error("local pattern has no structure");
+        const auto& def=sc.信息->定义;
+        if(!def.参数限定) continue;
+        if(def.含义角色组.empty() || !def.含义角色组.front().说明外参)
+            throw std::logic_error("missing local relation role");
+        const auto [host,slot]=*def.含义角色组.front().说明外参;
+        if(!std::ranges::any_of(out.各句,[&](const auto& a){return a.定义==host;})) continue;
+        const auto relation=关系概念类{}.读取关系定义(host);
+        if(relation.状态==统一关系状态::资源失败) 资源();
+        if(relation.状态==统一关系状态::前提已变化) 漂移();
+        const auto node=std::ranges::find(relation.闭包,host,&统一关系定义项::身份);
+        if(relation.状态!=统一关系状态::已读取 || node==relation.闭包.end() || relation.读据.empty())
+            throw std::logic_error("unavailable local host definition");
+        const auto& schema=node->定义.角色;
+        const auto pos=std::ranges::find(schema,slot,&统一关系角色规格::逻辑位置);
+        if(pos==schema.end() || pos->可见性!=统一关系可见性::对外 || slot<0)
+            throw std::logic_error("unavailable host argument");
+        const auto isRole=[](const auto& x){return x.声明类型=="角色" && x.可见性==统一关系可见性::对外;};
+        const auto ordinal=std::ranges::find_if(schema,isRole);
+        const bool spec=pos->声明类型=="参数规格";
+        const bool result=pos->声明类型=="结果项";
+        if(!spec && !result && pos->声明类型!="条件项") continue;
+        if(spec && (ordinal==schema.end() || std::ranges::count_if(schema,isRole)!=1)) continue;
+        for(auto& row:out.各句) {
+            if(row.定义!=host || !std::cmp_less(slot,row.名称.size())) continue;
+            const auto& text=row.名称.at(static_cast<std::size_t>(slot));
+            const auto matches=匹配正式表达模式(text,mode,true,stop);
+            if(matches.状态==M::前提变化) 漂移();
+            if(matches.状态==M::额度不足) 资源();
+            if(matches.状态==M::停止) 检查认知停止(stop);
+            if(matches.状态!=M::已完成) continue;
+            for(const auto& match:matches.候选组) {
+                const auto bound=绑定正式模式局部角色(mode.定义,match.材料);
+                if(!bound) continue;
+                方法参数限定 x{mode.节点,*def.参数限定};
+                std::map<R,std::uint32_t> positions;
+                bool valid=true;
+                for(const auto& role:def.含义角色组) {
+                    const auto it=bound->find(role.局部编号);
+                    if(it==bound->end() || it->second.empty()) {valid=false;break;}
+                    if(role.参数角色==R::主体) x.步骤=it->second;
+                    else if(role.参数角色==R::目标内容) x.宿主=it->second;
+                    else {
+                        const auto n=读取明示参数位置(it->second);
+                        if(!n) {valid=false;break;}
+                        positions.emplace(role.参数角色,*n);
+                    }
+                }
+                if(!valid) continue;
+                for(auto role:{R::适用对象,R::参照对象}) if(positions.contains(role)) x.位置.push_back(positions.at(role));
+                if(x.位置.size()==2 && x.位置.front()==x.位置.back()) continue;
+                if(spec && (x.位置.size()!=1 || 读取明示参数位置(row.名称.at(static_cast<std::size_t>(ordinal->逻辑位置)))!=x.位置.front())) continue;
+                if(result && x.定义.投影==参数投影::数量) {
+                    const auto type=d.语言.读取共同离散数量类型();
+                    if(!type) continue;
+                    const auto info=d.特征概念.读取特征概念定义保护(*type);
+                    if(info.状态==基础结构操作状态::资源失败) 资源();
+                    if(info.前提已变化) 漂移();
+                    if(!info.信息 || info.预期节点组.empty() || info.信息->类型根!=*type)
+                        throw std::logic_error("local quantity type unavailable");
+                    并保护(out.保护,info.预期节点组);
+                    x.结果类型=*type;
+                }
+                if(row.限定) { row.限定.reset(); ambiguous.insert(row.含义); continue; }
+                if(ambiguous.contains(row.含义)) continue;
+                row.限定=std::move(x);
+                并保护(out.保护,sc.完整保护);
+                并保护(out.保护,relation.读据);
+                used=true;
+            }
+        }
+    }
+    if(used) 并保护(out.保护,proof);
+}
+
 // 只在同一说明来源内解释形式参数。成员归属、序号唯一性及配对绑定归方法所有者。
 void 读取方法说明取值(认知依赖& d,方法说明材料& out,std::stop_token stop) {
     using M=表达模式匹配状态;
     const auto language=out.范围.语种;
+    绑定说明局部角色(d,out,stop);
     接收专名读取器 names(d,{},stop);
     std::optional<正式陈述模式集> modes;
     std::set<稳定编码> used;
@@ -5010,6 +5112,16 @@ void 读取方法说明取值(认知依赖& d,方法说明材料& out,std::stop_
         if(row.编号=="B069-1" && row.名称.size()==3) {
             const auto pos=读取明示参数位置(row.名称[1]);
             if(!pos) continue;
+            if(row.限定) {
+                const auto root=d.存在概念.读取存在根概念保护();
+                if(root.状态==正式概念读取状态::前提已变化) 漂移();
+                if(root.状态==正式概念读取状态::依赖未就绪) 资源();
+                if(root.状态!=正式概念读取状态::已读取 || !root.信息 || root.完整保护组.empty())
+                    throw std::logic_error("group parameter requires a formal existence range");
+                并保护(out.保护,root.完整保护组);
+                row.参数=新方法有序参数规格{*pos,新方法参数信息类型::存在,root.信息->节点,{},0};
+                continue;
+            }
             新语言结构含义角色 role;
             role.种类=新语言知识角色种类::概念引用;
             role.允许类别组={新语言知识角色类别::存在概念};
@@ -5020,6 +5132,7 @@ void 读取方法说明取值(认知依赖& d,方法说明材料& out,std::stop_
                 row.参数=新方法有序参数规格{*pos,新方法参数信息类型::存在,ref->节点,{},0};
             continue;
         }
+        if(row.限定) continue;
         if((row.编号!="B070-2" && row.编号!="B070-3") || row.名称.size()!=2) continue;
         if(!modes) modes.emplace(读取正式陈述模式(d,language,stop,陈述模板用途::适用对象取值));
         const 正式文本角色读取 read=[&](const auto& role,auto text,auto span) {
@@ -7856,6 +7969,23 @@ std::optional<接收需求认知观察> 接收需求认知服务::分段推进�
             || r.信息->说话者!=m.文件交互者 || r.信息->受话者!=m.读取主体)
             throw std::logic_error("file meaning mismatch");
         out.U=r.信息->节点;out.S=r.信息->网.所属语言场景;
+        if(std::ranges::any_of(r.信息->网.内容项组,[](const auto& item){
+            const auto* a=std::get_if<新内容算子>(&item.内容);
+            return a && a->种类==新内容算子种类::态度 && a->态度种类==新态度种类::假设;
+        })) {
+            const auto basis=读取定量假设构造依据({k,*out.U});
+            if(basis.前提.状态==A::资源失败) 资源();
+            if(basis.前提.状态==A::前提已变化) 漂移();
+            if(basis.前提.状态==A::已采用 && basis.前提.读据) {
+                const auto& h=*basis.前提.读据;
+                (void)记录运行日志(L"文件阅读",L"假设来源独读",L"M="+std::to_wstring(out.M.值)
+                    +L" U="+std::to_wstring(out.U->值)+L" actor="+std::to_wstring(h.提出者.值)
+                    +L" action="+std::to_wstring(m.读取动作.值)+L" category="+std::to_wstring(h.类别.值)
+                    +L" unit="+std::to_wstring(h.数量.单位.值)+L" type="+std::to_wstring(h.数量.类型.值)
+                    +L" quantity="+std::to_wstring(std::get<std::int64_t>(h.数量.准确值))
+                    +L" hasCategoryRoot="+std::to_wstring(basis.零特征存在根.has_value()));
+            }
+        }
         out.阶段=阶段::已保存场景信息;
         out.原因="已独读文件来源陈述";
         (void)记录运行日志(L"文件阅读",L"陈述独读",L"file="+std::to_wstring(x.文件序)+L" index="+std::to_wstring(x.段序)
@@ -7904,60 +8034,66 @@ std::optional<接收需求认知观察> 接收需求认知服务::分段推进�
         if (!r.前提.读据 || r.前提.完整保护.empty()) throw std::logic_error("missing adopted premise");
         const auto& h=*r.前提.读据;
         auto& p=r.前提.完整保护;
-        // 用原消息的正式正文及两项参与关系筛选语言前提。只合并同一读点的来源，
-        // 数量和类别仍属于假设，不作为来源世界中已发生的事实求值。
-        using RS=统一关系状态;
-        const 关系概念类 登记;
-        const 关系处理服务 关系(登记,d.存在,d.特征,nullptr,nullptr,&d.外设);
-        const auto 读定义=[&](const char* 编号) {
-            const auto x=登记.按底册编号读取关系定义(编号);
-            if (x.状态==RS::资源失败) 资源();
-            if (x.状态==RS::前提已变化) 漂移();
-            if (x.状态!=RS::已读取 || x.闭包.size()!=1 || x.读据.empty())
-                throw std::logic_error("missing message relation definition");
-            并保护(p,x.读据);
-            return x.闭包.front().身份;
-        };
-        const auto 核视图状态=[](RS s, const char* 阶段名) {
-            if (s==RS::资源失败) 资源();
-            if (s==RS::前提已变化 || s==RS::身份不存在) 漂移();
-            if (s!=RS::已完整枚举) throw std::logic_error(
-                std::string(阶段名)+" status="+std::to_string(static_cast<int>(s)));
-        };
-        const auto 核来源行=[&](const 关系视图请求& 请求,const 关系视图结果& x) {
-            核视图状态(x.状态,"incomplete message projection");
-            if (!x.已核请求 || x.正式读据.empty() || x.行组.size()>1)
-                throw std::logic_error("incomplete bound message projection");
-            if (x.行组.empty()) return false;
-            if (x.行组.front().投影!=请求.使用.外参)
-                throw std::logic_error("inconsistent bound message projection");
-            return true;
-        };
-        const auto 正文=读定义("B085-3"),参与=读定义("B088-2");
-        const 统一关系外设消息 消息{来源.键.接收消息节点};
-        const 关系视图请求 文面{{正文,{{0,消息},{1,统一关系外设正文{h.原文材料}}}},std::nullopt,{0,1},std::nullopt};
-        const auto 文面读=关系.读取关系视图(文面);
-        const bool 同文=核来源行(文面,文面读);
-        并保护(p,文面读.正式读据);
-        const auto 角色范围=[&](统一关系原消息角色 角色,稳定编码 对象) {
-            return 关系视图请求{{参与,{{0,消息},{1,角色},{2,对象}}},std::nullopt,{0,1,2},std::nullopt};
-        };
-        const std::vector<关系视图请求> 范围组{
-            角色范围(统一关系原消息角色::说话者,h.提出者),
-            角色范围(统一关系原消息角色::受话者,h.受话者)};
-        const auto 参与读=关系.统计关系视图对象(范围组,2);
-        核视图状态(参与读.状态,"incomplete participant aggregate");
-        if (!参与读.数量 || 参与读.分项.size()!=范围组.size() || 参与读.正式读据.empty())
-            throw std::logic_error("incomplete participant aggregate");
-        并保护(p,参与读.正式读据);
-        // 一个对象可以担任多个角色。去重数不替代任一角色的来源核对。
-        bool 同源=同文;
-        for (std::size_t i=0;i<范围组.size();++i)
-            if (!核来源行(范围组[i],参与读.分项[i])) 同源=false;
-        r.参与对象数=参与读.数量;
-        if (!同源) {
-            if (!核来话保护(全局基础数据集.核验联合节点预期(p))) 漂移();
-            return 失败(L::输入拒绝);
+        if(d.外设.属于文件缓冲(来源.键.接收消息节点)) {
+            const auto 段=完整读取文件段(d,来源.键.接收消息节点,h.提出者,h.受话者,p,{});
+            if(段.正文材料节点!=h.原文材料 || !有效(段.读取动作)
+                || 来源.键.原文起点!=0 || 来源.键.原文终点!=标量数(段.UTF8正文)) return 失败(L::输入拒绝);
+        } else {
+            // 用原消息的正式正文及两项参与关系筛选语言前提。只合并同一读点的来源，
+            // 数量和类别仍属于假设，不作为来源世界中已发生的事实求值。
+            using RS=统一关系状态;
+            const 关系概念类 登记;
+            const 关系处理服务 关系(登记,d.存在,d.特征,nullptr,nullptr,&d.外设);
+            const auto 读定义=[&](const char* 编号) {
+                const auto x=登记.按底册编号读取关系定义(编号);
+                if (x.状态==RS::资源失败) 资源();
+                if (x.状态==RS::前提已变化) 漂移();
+                if (x.状态!=RS::已读取 || x.闭包.size()!=1 || x.读据.empty())
+                    throw std::logic_error("missing message relation definition");
+                并保护(p,x.读据);
+                return x.闭包.front().身份;
+            };
+            const auto 核视图状态=[](RS s, const char* 阶段名) {
+                if (s==RS::资源失败) 资源();
+                if (s==RS::前提已变化 || s==RS::身份不存在) 漂移();
+                if (s!=RS::已完整枚举) throw std::logic_error(
+                    std::string(阶段名)+" status="+std::to_string(static_cast<int>(s)));
+            };
+            const auto 核来源行=[&](const 关系视图请求& 请求,const 关系视图结果& x) {
+                核视图状态(x.状态,"incomplete message projection");
+                if (!x.已核请求 || x.正式读据.empty() || x.行组.size()>1)
+                    throw std::logic_error("incomplete bound message projection");
+                if (x.行组.empty()) return false;
+                if (x.行组.front().投影!=请求.使用.外参)
+                    throw std::logic_error("inconsistent bound message projection");
+                return true;
+            };
+            const auto 正文=读定义("B085-3"),参与=读定义("B088-2");
+            const 统一关系外设消息 消息{来源.键.接收消息节点};
+            const 关系视图请求 文面{{正文,{{0,消息},{1,统一关系外设正文{h.原文材料}}}},std::nullopt,{0,1},std::nullopt};
+            const auto 文面读=关系.读取关系视图(文面);
+            const bool 同文=核来源行(文面,文面读);
+            并保护(p,文面读.正式读据);
+            const auto 角色范围=[&](统一关系原消息角色 角色,稳定编码 对象) {
+                return 关系视图请求{{参与,{{0,消息},{1,角色},{2,对象}}},std::nullopt,{0,1,2},std::nullopt};
+            };
+            const std::vector<关系视图请求> 范围组{
+                角色范围(统一关系原消息角色::说话者,h.提出者),
+                角色范围(统一关系原消息角色::受话者,h.受话者)};
+            const auto 参与读=关系.统计关系视图对象(范围组,2);
+            核视图状态(参与读.状态,"incomplete participant aggregate");
+            if (!参与读.数量 || 参与读.分项.size()!=范围组.size() || 参与读.正式读据.empty())
+                throw std::logic_error("incomplete participant aggregate");
+            并保护(p,参与读.正式读据);
+            // 一个对象可以担任多个角色。去重数不替代任一角色的来源核对。
+            bool 同源=同文;
+            for (std::size_t i=0;i<范围组.size();++i)
+                if (!核来源行(范围组[i],参与读.分项[i])) 同源=false;
+            r.参与对象数=参与读.数量;
+            if (!同源) {
+                if (!核来话保护(全局基础数据集.核验联合节点预期(p))) 漂移();
+                return 失败(L::输入拒绝);
+            }
         }
         // 离散口径由正式语言知识指定。类型给出数值边界，计量概念单独给出单位依据。
         const auto& q=h.数量;

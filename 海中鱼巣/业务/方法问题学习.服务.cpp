@@ -608,7 +608,7 @@ struct 过程授课依据 {
     待完善方法读回 方法;
 };
 std::optional<过程授课依据> 读取过程授课(新_世界树类& world,const 新_方法类& methods,
-    稳定编码 self,const 新接收认知来源键& key,稳定编码 U) {
+    稳定编码 self,const 新接收认知来源键& key,稳定编码 U,std::vector<基础联合节点快照>* protection=nullptr) {
     auto f=world.获取事实服务引用();
     auto read=f.语言服务.读取正式接收统一含义(key);
     using S=新语言含义采用状态;
@@ -673,6 +673,7 @@ std::optional<过程授课依据> 读取过程授课(新_世界树类& world,con
         const auto v=全局基础数据集.核验联合节点预期(*group);
         if(v==基础节点组追加状态::资源失败) throw std::bad_alloc{};
         if(v!=基础节点组追加状态::已完成) throw 基础节点组追加状态::预期不符;
+        if(protection) protection->insert(protection->end(),group->begin(),group->end());
     }
     return out;
 }
@@ -730,7 +731,7 @@ struct 过程调用读据 {
     std::size_t 规格数{},结果数{};
 };
 过程调用读据 读取入口声明(新世界事实服务引用 f,const 新_方法类& methods,
-    const 待完善方法读回& h,稳定编码 step,稳定编码 target) {
+    const 待完善方法读回& h,稳定编码 step,稳定编码 target,std::vector<基础联合节点快照>& protection) {
     const auto row=std::ranges::find_if(h.各句,[&](const auto& r) {
         return r.编号=="B071-3" && r.绑定==std::vector<稳定编码>{step,target};
     });
@@ -778,13 +779,15 @@ struct 过程调用读据 {
         const auto v=全局基础数据集.核验联合节点预期(*proof);
         if(v==基础节点组追加状态::资源失败) throw std::bad_alloc{};
         if(v!=基础节点组追加状态::已完成) throw v;
+        protection.insert(protection.end(),proof->begin(),proof->end());
     }
     return {one->概念节点,M,m.参数规格组.size(),m.登记结果组.size()};
 }
 
 // 只有查找工作取得的已承接材料可供验证。读完与已掌握是两个独立结果。
 新学习激活读取状态 核抽象推演输入(const 新学习查找回执& work,const 新学习激活读据& x,
-    新_世界树类& world,const 新_方法类& methods,std::stop_token stop) try {
+    新_世界树类& world,const 新_方法类& methods,std::stop_token stop, const auto& publish,
+    const auto& findMethods) try {
     using S=新学习激活读取状态;
     const auto& k=work.定位.来源;
     const auto& sources=x.已承接来源;
@@ -794,8 +797,9 @@ struct 过程调用读据 {
         || x.当前材料!=work.当前->节点 || 有效(x.需求.缺失头)) return S::关联不符;
     const auto& src=i->来源;
     if (有效(src.教学->入口步骤)) {
+        auto protection=x.保护;
         const auto teaching=读取过程授课(world,methods,x.需求.自我,
-            {src.原消息,src.起始标量,src.结束标量,{}},src.阶段);
+            {src.原消息,src.起始标量,src.结束标量,{}},src.阶段,&protection);
         if(!teaching || teaching->来源!=src) return S::需重读;
         const auto& h=teaching->方法;
         if(h.头!=x.需求.所教操作 || h.范围.场景!=x.所求.适用范围) return S::关联不符;
@@ -827,7 +831,7 @@ struct 过程调用读据 {
         });
         const bool uniqueCall=steps.contains(src.材料) && called.size()==1;
         const auto target=uniqueCall ? *called.begin() : 稳定编码{};
-        const auto action=uniqueCall ? 读取入口声明(world.获取事实服务引用(),methods,h,src.材料,target) : 过程调用读据{};
+        const auto action=uniqueCall ? 读取入口声明(world.获取事实服务引用(),methods,h,src.材料,target,protection) : 过程调用读据{};
         if(const auto v=全局基础数据集.核验联合节点预期(x.保护);v!=基础节点组追加状态::已完成) throw v;
         (void)记录运行日志(L"方法学习",L"过程取材独读",L"D="+std::to_wstring(k.D.值)
             +L" TL="+std::to_wstring(k.T.值)+L" head="+std::to_wstring(h.头.值)
@@ -838,9 +842,76 @@ struct 过程调用读据 {
             +L" calledHead="+std::to_wstring(target.值)
             +L" action="+std::to_wstring(action.动作.值)+L" method="+std::to_wstring(action.方法.值)
             +L" roles="+std::to_wstring(action.规格数)+L" outputs="+std::to_wstring(action.结果数)
-            +(有效(action.方法)? L"；声明已核，仍缺外参与调用位置映射及可检验条件，未发表可执行方法":
+            +(有效(action.方法)? L"；实际声明与材料独读完成，数值配对须另有实算依据":
                 L"；被调动作实现尚未唯一核实，未发表可执行方法"));
         if(!uniqueCall) return S::需重读;
+        if(!有效(action.方法)) return S::已读取;
+        if(stop.stop_requested()) return S::已停止;
+        // 合并真实材料前核对同一节点的各份读据，不让去重掩盖版本冲突。
+        std::map<稳定编码,const 基础联合节点快照*> seen;
+        for(const auto& n:protection) {
+            const auto [it,added]=seen.emplace(n.结构.节点.编码,&n);
+            if(added) continue;
+            const auto& p=*it->second;
+            if(p.结构.节点!=n.结构.节点 || p.结构.字段组!=n.结构.字段组
+                || p.入向字段组!=n.入向字段组 || p.入向外部关系组!=n.入向外部关系组
+                || p.出向外部关系组!=n.出向外部关系组) return S::需重读;
+        }
+        std::set<稳定编码> kept;
+        std::erase_if(protection,[&](const auto& n){return !kept.insert(n.结构.节点.编码).second;});
+        const auto v=全局基础数据集.核验联合节点预期(protection);
+        if(v==基础节点组追加状态::资源失败) return S::资源失败;
+        if(v!=基础节点组追加状态::已完成) return S::需重读;
+        const auto result=publish(h,src.材料,target,action.方法,src.阶段,protection);
+        using MS=新方法操作状态;
+        (void)记录运行日志(L"方法学习",L"声明组合评审",L"TL="+std::to_wstring(k.T.值)
+            +L" D="+std::to_wstring(k.D.值)+L" source="+std::to_wstring(h.头.值)
+            +L" step="+std::to_wstring(src.材料.值)+L" callee="+std::to_wstring(action.方法.值)
+            +L" status="+std::to_wstring(unsigned(result.状态))+L" method="+std::to_wstring(result.方法节点.value_or(稳定编码{}).值));
+        if(result.状态==MS::资源失败) return S::资源失败;
+        if(result.状态==MS::定义前提已变化) return S::需重读;
+        if(result.状态==MS::入口拒绝) return S::已读取;
+        if(!result.方法节点 || (result.状态!=MS::已建立 && result.状态!=MS::已找到)) return S::结构不一致;
+        // 按原始所求重查。登记回执仅用于核对，既不提供查询目标，也不决定采用。
+        新方法候选查询 lookup;
+        std::set<稳定编码> requestedTypes;
+        for(const auto& item:h.各句) if(item.限定 && 有效(item.限定->结果类型))
+            requestedTypes.insert(item.限定->结果类型);
+        if(requestedTypes.empty()) return S::结构不一致;
+        lookup.涉及特征类型概念组.assign(requestedTypes.begin(),requestedTypes.end());
+        const auto candidates=findMethods(lookup,h);
+        if(candidates.状态==MS::资源失败) return S::资源失败;
+        if(candidates.状态==MS::定义前提已变化) return S::需重读;
+        if(candidates.状态!=MS::已找到) return S::结构不一致;
+        const auto& ids=candidates.方法节点组;
+        std::wstring found;
+        for(const auto id:ids) found+=(found.empty()?L"":L",")+std::to_wstring(id.值);
+        (void)记录运行日志(L"方法学习",L"原所求重查",L"TL="+std::to_wstring(k.T.值)
+            +L" D="+std::to_wstring(k.D.值)+L" scope="+std::to_wstring(h.头.值)
+            +L" FT="+std::to_wstring(requestedTypes.begin()->值)
+            +L" candidates="+found+L"；候选不表示实参已具备");
+        const auto matched=std::ranges::find(ids,*result.方法节点);
+        if(matched==ids.end()) return S::需重读;
+        const auto m=methods.获取方法(*matched);
+        if(!m || !m->组合入口步骤节点 || m->组合步骤组.size()!=1
+            || m->组合步骤组.front().调用方法节点!=action.方法
+            || m->组合步骤组.front().声明出处.size()!=h.各句.size()) return S::结构不一致;
+        const auto declaration=[&](const auto& p) {
+            if(p.结果.结果项组.size()!=1) return false;
+            const auto& out=p.结果.结果项组.front();
+            return out.主要结果 && out.特征类型概念节点 && requestedTypes.contains(*out.特征类型概念节点)
+                && !out.精确数值域 && !out.特征值域概念节点 && !out.变化方向概念节点;
+        };
+        if(std::ranges::count_if(m->条件结果组,declaration)!=1) return S::结构不一致;
+        const auto& rule=*std::ranges::find_if(m->条件结果组,declaration);
+        std::wstring map;
+        for(auto pos:m->组合步骤组.front().外参位置) map+=(map.empty()?L"":L",")+std::to_wstring(pos);
+        (void)记录运行日志(L"方法学习",L"声明组合独读",L"M="+std::to_wstring(m->节点.值)
+            +L" H="+std::to_wstring(m->方法头节点.值)+L" Vm="+std::to_wstring(m->方法虚拟存在节点.值)
+            +L" pair="+std::to_wstring(rule.配对节点.值)+L" step="+std::to_wstring(m->组合入口步骤节点->值)
+            +L" positions="+map+L" conditions="+std::to_wstring(rule.条件.条件项组.size())
+            +L" FT="+std::to_wstring(rule.结果.结果项组.at(0).特征类型概念节点.value().值)
+            +L" refs="+std::to_wstring(m->组合步骤组.front().声明出处.size())+L"；实际值仍待求");
         return S::已读取;
     }
     auto raw=读取待学习说明依据(world,x.需求.自我,{src.原消息,src.起始标量,src.结束标量,{}},src.阶段);
@@ -912,7 +983,9 @@ struct 过程调用读据 {
         || x.需求.记录!=k.记录 || x.需求.子项 || x.父需求 || !x.需求.活动 || x.需求.目标信息()!=x.所求.对象
         || x.当前状态!=新任务状态::待查找方法 || x.判断!=新学习激活判断::首次目标未满足)
         return S::关联不符;
-    if (有效(x.需求.所教操作)) return 核抽象推演输入(work,x,world,方法_,stop);
+    if (有效(x.需求.所教操作)) return 核抽象推演输入(work,x,world,方法_,stop,
+        [&](const auto&... args){return 方法_.按声明组合方法(args...);},
+        [&](const auto& query,const auto& source){return 方法_.查询候选方法内部(query,nullptr,&source);});
     const auto source=方法_.读取缺失方法(H);
     if (!source) return S::结构不一致;
     const auto& h=source->定义;

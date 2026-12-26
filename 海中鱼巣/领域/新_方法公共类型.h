@@ -469,6 +469,8 @@ struct 新方法组合步骤信息 final {
     std::int64_t 顺序 = 0;
     稳定编码 来源配对节点{};
     std::vector<std::uint32_t> 外参位置;
+    // 有源声明末步按实际采用的说明出处复核，不拿声明伪装历史配对。
+    std::vector<稳定编码> 声明出处;
     friend bool operator==(const 新方法组合步骤信息&,
         const 新方法组合步骤信息&) = default;
 };

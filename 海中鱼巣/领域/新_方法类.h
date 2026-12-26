@@ -13,6 +13,7 @@
 #include "新_内部治理对象引用.h"
 #include "概念_特征类.h"
 #include "新_特征值类.h"
+#include "参数限定.数据.h"
 
 namespace 海中鱼巣 {
 
@@ -98,6 +99,14 @@ struct 新方法目录读取结果 final {
     std::vector<新方法目录项> 项组;
 };
 
+// 来自同一说明内的局部模式。只描述要求，不是实参或条件成立证据。
+struct 方法参数限定 final {
+    稳定编码 模式{};
+    参数限定定义 定义;
+    std::vector<std::uint32_t> 位置;
+    std::string 步骤, 宿主;
+    稳定编码 所属步骤{}, 结果类型{};
+};
 // 5350 §2.2。语义来自正式接收网的引用，不含执行分支、Vm 或调用资格。
 struct 方法说明关系 final {
     稳定编码 消息{},含义{},定义{};
@@ -108,6 +117,8 @@ struct 方法说明关系 final {
     std::optional<新方法有序参数规格> 参数{};
     std::optional<新方法条件项定义> 条件{};
     std::optional<新方法结果项定义> 结果{};
+    std::optional<方法参数限定> 限定{};
+    稳定编码 出处{};
 };
 struct 方法说明范围 final {
     稳定编码 自我{},说明者{},窗口{},场景{},语种{};
@@ -160,6 +171,8 @@ public:
         std::vector<基础联合节点快照>* 保护=nullptr) const;
 private:
     friend class 方法问题学习服务;
+    新方法建立结果 按声明组合方法(const 待完善方法读回&,稳定编码 入口,稳定编码 调用头,
+        稳定编码 本能,稳定编码 授课含义,const std::vector<基础联合节点快照>&);
     void 采用方法关系(const 方法说明材料&);
     新待学习方法索引项 采用语言方法出处(const 新语言方法出处&,std::vector<基础联合节点快照>);
 public:
@@ -481,7 +494,10 @@ private:
     };
     using 调度方法头组 = std::vector<调度方法头>;
     bool 复核调度未命中已加锁(const 调度方法头组&, const std::vector<稳定编码>&, 稳定编码) const;
-    新方法候选结果 查询候选方法内部(const 新方法候选查询&, 调度方法头组*) const noexcept;
+    // 没有独立操作概念的过程只能由持有原说明及其完整读据的调用者使用。
+    static bool 符合声明作用域(const 执行结构读取结果&, const 待完善方法读回*);
+    新方法候选结果 查询候选方法内部(const 新方法候选查询&, 调度方法头组*,
+        const 待完善方法读回* 所据说明=nullptr) const noexcept;
     // 仅标记本次私有准备是否已经完整交付，不作为长期业务状态。
     struct 方法虚拟存在准备 final {
         新方法虚拟存在读回 信息;

@@ -460,7 +460,16 @@ std::set<稳定编码> 活动本能执行组;
     if (准入登记 != 新本能函数登记状态::已登记
         && 准入登记 != 新本能函数登记状态::精确重复) return 准入登记;
 
-    const auto 计数登记=登记(新本能函数登记名_计数,&新_本能函数集::计数);
+    const auto 计数登记=登记(新本能函数登记名_计数,&新_本能函数集::计数,
+            {.范围作用=新范围作用角色{1,2,3,4,[](std::size_t groups)->std::span<const 参数限定定义>{
+                using P=参数投影;
+                using L=参数限定方式;
+                static constexpr 参数限定定义 common[]={{P::成员,L::完整},{P::成员,L::唯一}};
+                static constexpr 参数限定定义 multiple[]={{P::成员,L::完整},{P::成员,L::唯一},
+                    {P::类别,L::一致},{P::计量单位,L::一致},{P::成员,L::不相交}};
+                if(groups>1) return multiple;
+                return common;
+            }}});
     if (计数登记!=新本能函数登记状态::已登记 && 计数登记!=新本能函数登记状态::精确重复) return 计数登记;
     const auto 文件登记=登记(新本能函数登记名_读取文件,&新_本能函数集::读取文件);
     if(文件登记!=新本能函数登记状态::已登记 && 文件登记!=新本能函数登记状态::精确重复) return 文件登记;
@@ -511,6 +520,14 @@ std::optional<bool> 新_本能函数管理类::本次来源无材料(const 新�
 namespace {
 新本能函数登记状态 登记实现(std::string_view 登记名,新本能函数 函数,新本能筹办声明 声明) noexcept {
     if (登记名.empty() || !函数) return 新本能函数登记状态::入口拒绝;
+    if (声明.范围作用) {
+        const auto& x=*声明.范围作用;
+        if (!x.必要约束) return 新本能函数登记状态::入口拒绝;
+        const std::uint32_t roles[]={x.工作对象,x.交付特征,x.来源范围,x.执行者};
+        for (const auto n:roles)
+            if(!n || std::count(std::begin(roles),std::end(roles),n)!=1)
+                return 新本能函数登记状态::入口拒绝;
+    }
     const auto& a=声明.续接;
     if (a!=新本能续接合同{} && (!a.准备 || !a.返回 || !a.已收束 || !a.推进 || !a.读回))
         return 新本能函数登记状态::入口拒绝;

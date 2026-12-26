@@ -171,12 +171,14 @@ void 确保直接调用结构() {
 // 与方法组织共用所有者，待学习信息和可调用方法使用不同的成员关系。
 稳定编码 待学类型{},待学成员{},待学自我{},待学原消息{},待学含义{},待学操作{},待学主体{},待学目标{},待学起点{},待学终点{};
 稳定编码 待完善头{},说明名称{},说明窗口{},说明场景{},说明语种{},说明出处{},说明出处类型{},说明定义{},说明第一位{},说明第二位{},说明第三位{},说明参数位置类型{},说明位置类型{},说明位置{},说明规格{},说明调用头{},说明转移{};
+稳定编码 说明限定模式{},说明限定字段{},说明限定步骤{},说明限定结果类型{},说明限定位置{};
 void 确保缺失方法列表() {
     std::vector<稳定编码*> 键{&缺失方法列表类型, &缺失方法成员字段,
         &缺失方法值域字段, &缺失方法比较字段, &缺失方法方向字段,
         &缺失方法需求字段, &缺失方法任务字段,
         &待学类型,&待学成员,&待学自我,&待学原消息,&待学含义,&待学操作,&待学主体,&待学目标,&待学起点,&待学终点,
-        &待完善头, &说明名称, &说明窗口, &说明场景, &说明语种, &说明出处, &说明出处类型, &说明定义, &说明第一位, &说明第二位, &说明第三位, &说明参数位置类型, &说明位置类型, &说明位置, &说明规格, &说明调用头, &说明转移};
+        &待完善头, &说明名称, &说明窗口, &说明场景, &说明语种, &说明出处, &说明出处类型, &说明定义, &说明第一位, &说明第二位, &说明第三位, &说明参数位置类型, &说明位置类型, &说明位置, &说明规格, &说明调用头, &说明转移,
+        &说明限定模式,&说明限定字段,&说明限定步骤,&说明限定结果类型,&说明限定位置};
     if (!有效(缺失方法列表节点)) {
         if (std::any_of(键.begin(), 键.end(), [](auto p) { return 有效(*p); }))
             throw std::runtime_error("partial missing-method schema");
@@ -262,7 +264,7 @@ void 确保缺失方法列表() {
 
 稳定编码 步骤所属组合方法字段{};
 稳定编码 步骤调用方法字段{};
-稳定编码 步骤来源配对字段{},步骤外参位置字段{};
+稳定编码 步骤来源配对字段{},步骤外参位置字段{},步骤声明出处字段{};
 稳定编码 转移所属组合方法字段{};
 稳定编码 转移当前步骤字段{};
 稳定编码 转移当前结果字段{};
@@ -2588,6 +2590,7 @@ std::vector<复制字段规格> 方法复制字段规格(稳定编码 类型) {
         内部({步骤所属组合方法字段,步骤来源配对字段});
         组.push_back({步骤调用方法字段, 类别::调用方法, 方法节点类型});
         值({顺序字段,步骤外参位置字段});
+        外部({步骤声明出处字段});
     } else if (类型 == 结果转移节点类型) {
         内部({转移所属组合方法字段, 转移当前步骤字段,
             转移当前结果字段, 转移下一步骤字段});
@@ -3129,12 +3132,17 @@ std::optional<新方法信息> 读取方法信息本体(稳定编码 方法节�
         新方法组合步骤信息 s{步骤节点,*调用,*顺序};
         const auto p=读取可选节点字段(步骤节点,步骤来源配对字段);
         const auto rows=全局基础数据集.查询字段(步骤节点,步骤外参位置字段);
-        if (!p || rows.size()!=(有效(*p)?1u:0u)) return std::nullopt;
-        if (有效(*p)) {
+        auto sources=读取多节点字段(步骤节点,步骤声明出处字段,概念服务);
+        if(!p || !sources || (有效(*p) && !sources->empty())) return std::nullopt;
+        s.声明出处=std::move(*sources);
+        for(const auto src:s.声明出处)
+            if(!节点类型为(src,说明出处类型)) return std::nullopt;
+        if(rows.size()!=((有效(*p)||!s.声明出处.empty())?1u:0u)) return std::nullopt;
+        if (!rows.empty()) {
             const auto pairs=读取有序子节点(*调用,方法条件结果字段,概念服务);
             const auto* v=std::get_if<基础值>(&rows.front().内容);
             const auto* pos=v?std::get_if<std::vector<std::uint64_t>>(&v->材料):nullptr;
-            if (!pairs || std::count(pairs->begin(),pairs->end(),*p)!=1 || !pos || pos->empty()) return std::nullopt;
+            if (!pairs || (有效(*p) && std::count(pairs->begin(),pairs->end(),*p)!=1) || !pos || pos->empty()) return std::nullopt;
             s.来源配对节点=*p;
             std::set<std::uint64_t> seen;
             for (const auto i:*pos) {
@@ -4325,9 +4333,34 @@ struct 初始声明补齐候选 final {
     return 新方法操作状态::已找到;
 }
 
+namespace {
+bool 声明可终止(const 新方法信息& m,const 新方法组合步骤信息& s) {
+    if (s.声明出处.empty() || 有效(s.来源配对节点) || m.实现方式!=新方法实现方式::本能
+        || !m.初始必要条件 || m.初始必要条件->条件.条件项组.empty()
+        || m.登记结果组.size()!=1 || !m.执行分支组.empty()
+        || !m.本能函数登记名 || m.启用状态!=新方法启用状态::启用) return false;
+    const auto a=新_本能函数管理类::筹办声明(m).范围作用;
+    if(!a || a->工作对象!=m.登记结果组.front().参数序号) return false;
+    const auto& p=m.参数规格组;
+    for(auto n:{a->工作对象,a->交付特征,a->执行者,a->来源范围}) {
+        if(!n || n>p.size() || !p[n-1].有序规格 || p[n-1].有序规格->序号!=n) return false;
+        const auto& spec=*p[n-1].有序规格;
+        if(n==a->交付特征) {
+            if(spec.信息类型!=新方法参数信息类型::特征 || spec.所属存在位置!=a->工作对象 ||
+                spec.范围概念节点!=m.登记结果组.front().特征类型概念节点) return false;
+        } else if(spec.信息类型!=新方法参数信息类型::存在) return false;
+    }
+    return true;
+}
+bool 步骤依据有效(const 新方法信息& m,const 新方法组合步骤信息& s) {
+    if(!s.声明出处.empty()) return 声明可终止(m,s);
+    return 有效(s.来源配对节点) && std::ranges::count(m.条件结果组,s.来源配对节点,
+        &新方法条件结果信息::配对节点)==1;
+}
+}
 bool 新_方法类::核组合结果去向(const 执行结构读取结果& graph,
     const std::vector<新方法组合步骤信息>& steps,const std::vector<组合结果去向>& edges) {
-    if(steps.empty()||edges.empty()||!组合调用结构闭合(graph))return false;
+    if(steps.empty()||!组合调用结构闭合(graph))return false;
     std::set<std::pair<std::size_t,稳定编码>> remaining;
     std::vector<std::vector<std::size_t>> forward(steps.size()),back(steps.size());
     std::vector<std::size_t> ends;
@@ -4335,10 +4368,11 @@ bool 新_方法类::核组合结果去向(const 执行结构读取结果& graph,
         const auto& s=steps[i];
         const auto m=std::ranges::find(graph.方法组,s.调用方法节点,&新方法信息::节点);
         if(m==graph.方法组.end()||s.顺序!=std::int64_t(i)||有效(s.步骤节点)
-            ||!有效(s.来源配对节点)||m->参数规格组.size()!=s.外参位置.size()
+            ||m->参数规格组.size()!=s.外参位置.size()
             ||s.外参位置.empty()||std::ranges::find(s.外参位置,0u)!=s.外参位置.end()
             ||std::set<std::uint32_t>(s.外参位置.begin(),s.外参位置.end()).size()!=s.外参位置.size()
-            ||std::ranges::count(m->条件结果组,s.来源配对节点,&新方法条件结果信息::配对节点)!=1)return false;
+            || !步骤依据有效(*m,s))return false;
+        if (!s.声明出处.empty()) { ends.push_back(i); continue; }
         for(const auto& p:m->条件结果组)
             if(!有效(p.结果节点)||!remaining.emplace(i,p.结果节点).second)return false;
     }
@@ -4396,7 +4430,7 @@ bool 新_方法类::核组合结果去向(const 执行结构读取结果& graph,
             for (const auto& s:*步骤) {
                 const auto it=std::ranges::find(调用图.方法组,s.调用方法节点,&新方法信息::节点);
                 if (it==调用图.方法组.end() || s.顺序!=index++ || it->作用域!=请求.作用域 ||
-                    std::ranges::count(it->条件结果组,s.来源配对节点,&新方法条件结果信息::配对节点)!=1 ||
+                    !步骤依据有效(*it,s) ||
                     s.外参位置.empty() || s.外参位置.size()!=it->参数规格组.size())
                     return {新方法操作状态::条件结果不合法,{}};
                 std::set<std::uint32_t> seen;
@@ -4463,7 +4497,8 @@ bool 新_方法类::核组合结果去向(const 执行结构读取结果& graph,
                 const auto n=新建类型化节点(组合步骤节点类型,已建节点,已写字段);
                 if (!有效(n) || !写入节点字段(n,步骤所属组合方法字段,方法节点,已写字段)
                     || !写入节点字段(n,步骤调用方法字段,s.调用方法节点,已写字段)
-                    || !写入节点字段(n,步骤来源配对字段,s.来源配对节点,已写字段)
+                    || (有效(s.来源配对节点) && !写入节点字段(n,步骤来源配对字段,s.来源配对节点,已写字段))
+                    || !写入有序引用组(n,步骤声明出处字段,s.声明出处,已写字段)
                     || !写入I64字段(n,顺序字段,s.顺序,已写字段)
                     || !写入节点字段(方法节点,方法组合步骤字段,n,已写字段)) throw std::runtime_error("compose step");
                 std::vector<std::uint64_t> pos(s.外参位置.begin(),s.外参位置.end());
@@ -4701,7 +4736,7 @@ bool 新_方法类::初始化() noexcept {
                     工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"初始化方法代际字段", L"父代字段身份冲突。");
             for (auto* 键 : {&虚拟存在启用特征字段, &虚拟存在专属概念字段, &方法行为字段,
                     &有序参数序号字段, &有序参数类型字段, &有序参数类别概念字段, &有序参数范围字段,
-                    &有序参数必需特征类型字段, &有序参数所属位置字段, &方法旧网页退役成员字段, &参数位置关系字段, &模拟事件位置字段, &配对知识来源字段, &任务成员变量字段, &步骤来源配对字段, &步骤外参位置字段,
+                    &有序参数必需特征类型字段, &有序参数所属位置字段, &方法旧网页退役成员字段, &参数位置关系字段, &模拟事件位置字段, &配对知识来源字段, &任务成员变量字段, &步骤来源配对字段, &步骤外参位置字段, &步骤声明出处字段,
                     &初始必要条件字段,&初始声明节点类型,&初始声明项节点类型,&初始场景限定节点类型,&登记结果组字段,
                     &初始声明格式字段,&初始声明所属字段,&初始场景限定字段,&初始关系概念字段,&初始四位置字段,
                     &执行分支字段,&分支节点类型,&分支所属方法字段,&分支所属虚拟字段,&分支条件字段,&配对分支来源字段,
@@ -4714,7 +4749,7 @@ bool 新_方法类::初始化() noexcept {
             }
             const std::vector<稳定编码> 扩展键组{方法父代字段, 虚拟存在启用特征字段,
                 虚拟存在专属概念字段, 方法行为字段, 有序参数序号字段, 有序参数类型字段, 有序参数类别概念字段, 有序参数范围字段,
-                有序参数必需特征类型字段, 有序参数所属位置字段, 方法旧网页退役成员字段, 参数位置关系字段, 模拟事件位置字段, 配对知识来源字段, 任务成员变量字段, 步骤来源配对字段, 步骤外参位置字段,
+                有序参数必需特征类型字段, 有序参数所属位置字段, 方法旧网页退役成员字段, 参数位置关系字段, 模拟事件位置字段, 配对知识来源字段, 任务成员变量字段, 步骤来源配对字段, 步骤外参位置字段, 步骤声明出处字段,
                 初始必要条件字段,初始声明节点类型,初始声明项节点类型,初始场景限定节点类型,登记结果组字段,
                 初始声明格式字段,初始声明所属字段,初始场景限定字段,初始关系概念字段,初始四位置字段,
                 执行分支字段,分支节点类型,分支所属方法字段,分支所属虚拟字段,分支条件字段,配对分支来源字段,
@@ -4919,7 +4954,7 @@ void 校验说明提交(基础节点组追加状态 s) {
 }
 
 std::vector<待完善方法读回> 新_方法类::读取待完善方法(稳定编码 self,
-    std::vector<基础联合节点快照>* proof) const {
+    std::vector<基础联合节点快照>* proof) const try {
     std::lock_guard lock(新方法互斥);
     if(!有效(self)||!结构仍存在()||!有效(待完善头)) throw std::logic_error("method owner unavailable");
     std::set<稳定编码> covered;
@@ -4961,6 +4996,7 @@ std::vector<待完善方法读回> 新_方法类::读取待完善方法(稳定�
             protect(ref);
             if(!节点类型为(ref,说明出处类型)) throw std::logic_error("invalid method statement");
             方法说明关系 x{one(ref,待学原消息),one(ref,待学含义),one(ref,说明定义),{},{},{}};
+            x.出处=ref;
             if(!seen.insert(x.含义).second) throw std::logic_error("duplicate method statement");
             const auto r=关系概念类{}.读取关系定义(x.定义);
             if(r.状态==统一关系状态::资源失败) throw std::bad_alloc{};
@@ -4969,6 +5005,38 @@ std::vector<待完善方法读回> 新_方法类::读取待完善方法(稳定�
             if(r.状态!=统一关系状态::已读取||def==r.闭包.end()) throw std::logic_error("lost method relation");
             if(proof) for(const auto& a:r.读据) if(covered.insert(a.结构.节点.编码).second) proof->push_back(a);
             x.编号=std::get<统一关系声明体>(def->定义.体).底册编号;
+            const auto pattern=读取可选节点字段(ref,说明限定模式);
+            if(!pattern) throw std::logic_error("invalid local pattern reference");
+            if(有效(*pattern)) {
+                auto& a=x.限定.emplace();
+                a.模式=*pattern;
+                protect(a.模式);
+                const auto values=全局基础数据集.查询字段(ref,说明限定字段);
+                const auto* v=values.size()==1 ? std::get_if<基础值>(&values.front().内容) : nullptr;
+                const auto* bits=v ? std::get_if<std::vector<std::int64_t>>(&v->材料) : nullptr;
+                if(!bits || bits->size()!=2 || bits->at(0)<1 || bits->at(0)>static_cast<int>(参数投影::数量)
+                    || bits->at(1)<1 || bits->at(1)>static_cast<int>(参数限定方式::交付))
+                    throw std::logic_error("bad parameter constraint");
+                a.定义={static_cast<参数投影>(bits->at(0)),static_cast<参数限定方式>(bits->at(1))};
+                const auto step=读取可选节点字段(ref,说明限定步骤);
+                const auto ft=读取可选节点字段(ref,说明限定结果类型);
+                if(!step || !ft) throw std::logic_error("bad parameter references");
+                a.结果类型=*ft;
+                if(有效(*step)) {
+                    a.所属步骤=*step;
+                    a.步骤=name(*step,组合步骤节点类型);
+                    if(one(*step,方法头字段)!=h) throw std::logic_error("foreign scope");
+                }
+                if(a.定义.限定==参数限定方式::交付) a.宿主=head.名称;
+                for(auto position:many(ref,说明限定位置)) {
+                    protect(position);
+                    const auto n=读取唯一I64字段(position,有序参数序号字段);
+                    if(!n || *n<1 || !std::in_range<std::uint32_t>(*n) || one(position,方法头字段)!=h)
+                        throw std::logic_error("parameter constraint position mismatch");
+                    a.位置.push_back(static_cast<std::uint32_t>(*n));
+                }
+                std::ranges::sort(a.位置);
+            }
             const auto rule=说明连接(x.编号);
             if(!rule||rule->类型.size()!=def->定义.角色.size()) throw std::logic_error("invalid method schema");
             for(std::size_t i=0;i<rule->类型.size();++i){
@@ -5053,10 +5121,17 @@ std::vector<待完善方法读回> 新_方法类::读取待完善方法(稳定�
                     throw std::logic_error("unbound described feature");
             };
             check(row.条件);check(row.结果);
+            if(row.限定) for(auto pos:row.限定->位置) if(!positions.contains(pos))
+                throw std::logic_error("missing local parameter binding");
         }
         out.push_back(std::move(head));
     }
     return out;
+} catch (const 引用内容定义前提变化&) {
+    // 参数类别和取值定义也属于这次读取的前提。与关系定义变化采用同一读口合同。
+    // 不能以空方法或不完整说明替代重读。
+    (void)记录运行日志(L"方法说明", L"读取待完善方法", L"引用定义已变化，整批材料须重新读取。");
+    throw 基础节点组追加状态::预期不符;
 }
 
 // 先解出方法归属，再按作用域内的有类型位置分配身份。全部映射只在本次提交存在。
@@ -5136,6 +5211,7 @@ void 新_方法类::采用方法关系(const 方法说明材料& input) {
         nodes.emplace(k,group);
         return group;
     };
+    std::map<稳定编码,R> sourceRefs;
     const auto keys=说明位置键();
     std::set<稳定编码> added;
     std::map<稳定编码,std::string> resolved;
@@ -5213,6 +5289,7 @@ void 新_方法类::采用方法关系(const 方法说明材料& input) {
         if(!added.insert(row.含义).second)throw std::logic_error("repeated source in method material");
         resolved.emplace(row.含义,h);
         const auto ref=create(说明出处类型);
+        sourceRefs.emplace(row.含义,ref);
         link(nodes.at(Key{h,headType,{},h}),说明出处,ref);
         link(ref,待学原消息,row.消息);link(ref,待学含义,row.含义);link(ref,说明定义,row.定义);
         for(std::size_t i=0;i<a.size();++i)link(ref,keys[i],pos->second[i]);
@@ -5287,6 +5364,39 @@ void 新_方法类::采用方法关系(const 方法说明材料& input) {
         };
         if(row.条件) bind(*row.条件,条件项特征类型字段);
         if(row.结果) bind(*row.结果,结果项特征类型字段);
+    }
+    // 在同一头上解步骤和外参，不跨头、不用位置相近的说明凑齐。允许后到的归属解开未决项。
+    for(const auto& row:input.各句) {
+        if(!row.限定 || !resolved.contains(row.含义)) continue;
+        const auto& h=resolved.at(row.含义);
+        const auto& a=*row.限定;
+        if(!有效(a.模式) || (!a.宿主.empty() && a.宿主!=h)) continue;
+        const auto l=a.定义.限定;
+        if((l==参数限定方式::声明)!=(row.编号=="B069-1")
+            || (a.定义.投影==参数投影::数量)!=(row.编号=="B070-3")
+            || (row.编号!="B069-1" && row.编号!="B070-2" && row.编号!="B070-3")) continue;
+        if(a.位置.size()!=(l==参数限定方式::声明 ? 1u : l==参数限定方式::交付 ? 0u : 2u)
+            || std::ranges::any_of(a.位置,[&](auto n){return !slots.contains({h,n});})
+            || (l==参数限定方式::声明 && (!row.参数 || row.参数->序号!=a.位置.front()))) continue;
+        const auto step=nodes.find({h,组合步骤节点类型,{},a.步骤});
+        if((l==参数限定方式::交付 || (l==参数限定方式::限域 && a.定义.投影==参数投影::成员))
+            && (a.步骤.empty() || step==nodes.end())) continue;
+        if(!sourceRefs.contains(row.含义)) {
+            const auto& prev=bySource.at(row.含义).second;
+            if(prev.限定) continue;
+            const auto evidence=读取多节点字段(std::get<稳定编码>(nodes.at({h,headType,{},h})),说明出处,特征概念服务_);
+            if(!evidence) throw std::logic_error("method sources unreadable");
+            for(auto id:*evidence)
+                if(读取唯一节点字段(id,待学含义)==row.含义) sourceRefs.emplace(row.含义,id);
+            if(!sourceRefs.contains(row.含义)) throw std::logic_error("missing method evidence");
+        }
+        const auto& ref=sourceRefs.at(row.含义);
+        link(ref,说明限定模式,a.模式);
+        link(ref,说明限定字段,基础值{std::vector<std::int64_t>{static_cast<int>(a.定义.投影),static_cast<int>(l)}});
+        for(const auto n:a.位置) link(ref,说明限定位置,slots.at({h,n}).first);
+        if(!a.步骤.empty()) link(ref,说明限定步骤,step->second);
+        if(有效(a.结果类型)) link(ref,说明限定结果类型,a.结果类型);
+        changed=true;
     }
     if(added.empty() && !changed)return;
     const auto pub=全局基础数据集.原子追加节点组(batch);
@@ -8339,6 +8449,7 @@ std::optional<新方法信息> 新_方法类::获取方法(
                 const auto& 右 = 源.组合步骤组[i];
                 const auto 调用 = 旧方法组.find(左.调用方法节点);
                 if (左.顺序 != 右.顺序 || 调用 == 旧方法组.end()
+                    || 左.外参位置!=右.外参位置 || 左.声明出处!=右.声明出处
                     || 调用->second.来源方法节点 != 右.调用方法节点)
                     return 失败(状态::来源无法对齐);
                 步骤来源.emplace(左.步骤节点, 右.步骤节点);
@@ -8535,6 +8646,7 @@ std::optional<新方法信息> 新_方法类::获取方法(
             for (auto& 项 : 预期.组合步骤组) {
                 项.步骤节点 = 副本(项.步骤节点);
                 项.调用方法节点 = 副本(项.调用方法节点);
+            if(有效(项.来源配对节点)) 项.来源配对节点=副本(项.来源配对节点);
             }
             if (预期.组合入口步骤节点) 预期.组合入口步骤节点 = 副本(*预期.组合入口步骤节点);
             for (auto& 项 : 预期.结果转移组) {
@@ -8958,6 +9070,173 @@ bool 新方法步骤实证::接续(const 新方法步骤实证& 后) {
     return true;
 }
 
+// 过程声明必须有实际学习来源。只折叠显式交付结果的末步；未说明的
+// 后继、未归属的条件、未识别的约束均保留在原说明，不能用默认值补齐。
+新方法建立结果 新_方法类::按声明组合方法(const 待完善方法读回& h,稳定编码 entry,
+    稳定编码 called,稳定编码 M,稳定编码 U,const std::vector<基础联合节点快照>& evidence) {
+    using S=新方法操作状态;
+    using L=参数限定方式;
+    using P=参数投影;
+    std::lock_guard lock(新方法互斥);
+    if(!有效(h.头)||!有效(entry)||!有效(called)||h.头==called||!有效(M)||!有效(U)
+        || evidence.empty()) return {};
+    const auto graph=读取方法执行结构闭包({M});
+    if(graph.状态==执行结构读取状态::前提已变化) return {S::定义前提已变化,{}};
+    if(graph.状态!=执行结构读取状态::已读取||graph.方法组.size()!=1||
+        graph.方法组.front().节点!=M || graph.完整保护组.empty()) return {S::结构不一致,{}};
+    const auto& child=graph.方法组.front();
+    const auto roles=新_本能函数管理类::筹办声明(child).范围作用;
+    if(!roles || !roles->必要约束 || !child.初始必要条件 || !child.初始必要条件->场景事实限定组.empty()
+        || !child.初始必要条件->条件.参数关系组.empty()
+        || !child.初始必要条件->条件.场景事实限定组.empty()
+        || !child.初始模拟关系组.empty() || !child.初始模拟输入方案组.empty()
+        || !child.初始模拟事件参数组.empty()) return {};
+    const std::set<std::uint32_t> supplied{roles->工作对象,roles->交付特征,roles->执行者,roles->来源范围};
+    if(supplied.size()!=child.参数规格组.size()) return {};
+    新方法组合步骤信息 step{{},M,0};
+    std::set<稳定编码> policies,refs;
+    std::map<std::uint32_t,新方法有序参数规格> inputs;
+    bool hasEntry=false,hasStep=false,hasCall=false;
+    for(const auto& row:h.各句) {
+        auto& ids=row.绑定;
+        if(!有效(row.出处) || !refs.insert(row.出处).second || !有效(row.含义) || !有效(row.消息)) return {};
+        if(row.编号=="B071-1") {
+            if(ids.front()!=h.头 || ids.at(1)!=entry) return {};
+            if(row.含义==U) hasEntry=true;
+        } else if(row.编号=="B071-2") {
+            if(ids.front()!=h.头 || ids.at(1)!=entry) return {};
+            hasStep=true;
+        } else if(row.编号=="B071-3") {
+            if(ids.front()!=entry || ids.at(1)!=called) return {};
+            hasCall=true;
+        } else if(row.编号=="B069-1") {
+            if(ids.front()!=h.头 || !row.参数 || !row.限定 ||
+                row.参数->信息类型!=新方法参数信息类型::存在 ||
+                row.限定->定义!=参数限定定义{P::成员,L::声明}
+                || row.限定->位置!=std::vector<std::uint32_t>{row.参数->序号}) return {};
+            const auto [it,added]=inputs.emplace(row.参数->序号,*row.参数);
+            if(!added && it->second!=*row.参数) return {};
+        } else if(row.编号=="B070-1") {
+            if(ids.front()!=h.头) return {};
+            policies.insert(ids.at(1));
+        } else if(row.编号!="B070-2" && row.编号!="B070-3") return {};
+    }
+    if(!hasEntry||!hasStep||!hasCall||inputs.empty()||policies.size()!=1) return {};
+    step.声明出处.assign(refs.begin(),refs.end());
+    if(!声明可终止(child,step)) return {};
+    const auto& dest=child.登记结果组.front();
+    std::vector<std::uint32_t> domain;
+    std::vector<新方法有序参数规格> specs;
+    新方法条件结果定义 rule;
+    rule.条件.关系规则=新方法项关系规则::全部成立;
+    for(const auto& [pos,spec]:inputs) {
+        if(pos!=specs.size()+1) return {};
+        specs.push_back(spec);
+        domain.push_back(pos);
+        auto& obj=rule.条件.条件项组.emplace_back();
+        obj.参数序号=pos;
+        obj.存在概念节点=spec.范围概念节点;
+        for(const auto ft:spec.必需特征类型组) {
+            auto& f=rule.条件.条件项组.emplace_back();
+            f.参数序号=pos;
+            f.特征类型概念节点=ft;
+        }
+    }
+    // 每条限制均须有正式来源，并作用于同一规则与相同参数集合。
+    // 记录的是要求，实参是否满足仍由当次筹办核对。
+    const auto required=roles->必要约束(domain.size());
+    std::vector<参数限定定义> constraints;
+    bool scoped=false,requested=false,delivered=false;
+    for(const auto& row:h.各句) {
+        if(row.编号!="B070-2" && row.编号!="B070-3") continue;
+        if(!policies.contains(row.绑定.front()) || !row.限定 || row.条件 || row.结果) return {};
+        const auto& c=*row.限定;
+        const auto [what,how]=c.定义;
+        if(how!=L::交付 && c.位置!=domain) return {};
+        if(row.编号=="B070-3") {
+            if(what!=P::数量 || c.结果类型!=dest.特征类型概念节点) return {};
+            if(how==L::限域 && !有效(c.所属步骤)) requested=true;
+            else if(how==L::交付 && c.所属步骤==entry && c.宿主==h.名称) delivered=true;
+            else return {};
+        } else if(how==L::限域 && what==P::成员 && c.所属步骤==entry) scoped=true;
+        else if(有效(c.所属步骤) || std::ranges::find(required,c.定义)==required.end()) return {};
+        else constraints.push_back(c.定义);
+    }
+    if(!scoped || !requested || !delivered) return {};
+    for(const auto& item:required)
+        if(std::ranges::find(constraints,item)==constraints.end()) return {};
+    // 外参为教材的各个有序对象，其后才是工作对象、交付特征、来源和执行者。
+    // 来源位置接收一个经核准的范围；不把任一输入单独冒充整个范围。
+    const auto offset=static_cast<std::uint32_t>(specs.size());
+    if(child.参数规格组.size()>UINT32_MAX-offset) return {};
+    for(const auto& param:child.参数规格组) {
+        if(!param.有序规格 || param.有序规格->序号!=step.外参位置.size()+1) return {};
+        auto s=*param.有序规格;
+        s.序号+=offset;
+        if(s.所属存在位置) s.所属存在位置+=offset;
+        specs.push_back(s);
+        step.外参位置.push_back(s.序号);
+    }
+    for(auto c:child.初始必要条件->条件.条件项组) {
+        if(!c.参数序号 || c.参数序号>step.外参位置.size()) return {};
+        c.参数序号=step.外参位置.at(c.参数序号-1);
+        rule.条件.条件项组.push_back(c);
+    }
+    auto& result=rule.结果.结果项组.emplace_back();
+    result.主要结果=true;
+    result.参数序号=step.外参位置.at(dest.参数序号-1);
+    result.特征类型概念节点=dest.特征类型概念节点;
+    新方法知识建立请求 q;
+    q.作用域=child.作用域;
+    q.行为=child.行为;
+    q.实现方式=新方法实现方式::组合;
+    q.方法头=child.方法头;
+    q.方法头.涉及特征类型概念组=有序规格涉及特征类型(specs);
+    for(const auto& s:specs) q.参数规格组.emplace_back().有序规格=s;
+    q.登记结果组={{result.参数序号,{},dest.特征类型概念节点}};
+    q.条件结果组.push_back(rule);
+    if(!参数规格有效(q.参数规格组,特征概念服务_) || !方法头有效(q.方法头))
+        return {S::参数规格不合法,{}};
+    if(!条件结果有效(rule,特征概念服务_) || !条件结果角色已声明(q.参数规格组,rule,特征概念服务_,存在概念服务_))
+        return {S::条件结果不合法,{}};
+    const auto ok=全局基础数据集.核验联合节点预期(evidence);
+    if(ok!=基础节点组追加状态::已完成)
+        return {ok == 基础节点组追加状态::资源失败 ? S::资源失败 : S::定义前提已变化,{}};
+    const auto members=读取多节点字段(新方法组织根节点,方法成员字段,特征概念服务_);
+    if(!members) return {S::结构不一致,{}};
+    const auto same=[&](const 新方法信息& m) {
+        if(m.组合步骤组.size()!=1 || m.组合入口步骤节点!=m.组合步骤组.front().步骤节点 ||
+           !m.结果转移组.empty() || m.来源方法节点 || m.实例根节点) return false;
+        auto saved=m.组合步骤组.front();
+        saved.步骤节点={};
+        return step==saved && m.方法头==q.方法头 && m.参数规格组==q.参数规格组 &&
+            m.登记结果组==q.登记结果组 && m.行为==q.行为 &&
+            std::ranges::count_if(m.条件结果组,[&](const auto& pair) {
+                return pair.条件==rule.条件 && pair.结果==rule.结果;
+            })==1;
+    };
+    for(auto id:*members) {
+        auto m=读取方法信息本体(id,特征概念服务_,*this,存在概念服务_,false,true);
+        if(!m) return {S::结构不一致,{}};
+        if(m->来源方法节点 || m->实例根节点 || m->组合步骤组.size()!=1 ||
+           m->组合步骤组.front().声明出处!=step.声明出处) continue;
+        const auto existing=读取方法执行结构闭包({id});
+        if(existing.状态==执行结构读取状态::前提已变化) return {S::定义前提已变化,{}};
+        if(!same(*m)||!组合调用结构闭合(existing)) return {S::结构不一致,{}};
+        return {S::已找到,id};
+    }
+    const std::vector<新方法组合步骤信息> steps{step};
+    const std::vector<组合结果去向> edges;
+    auto saved=发布方法结构(q,nullptr,nullptr,&evidence,&steps,&edges);
+    if(!saved.方法节点) return saved;
+    const auto review=读取方法执行结构闭包({*saved.方法节点});
+    if(review.状态==执行结构读取状态::前提已变化) return {S::定义前提已变化,{}};
+    const auto it=std::ranges::find(review.方法组,*saved.方法节点,&新方法信息::节点);
+    if(it==review.方法组.end() || !same(*it) || !组合调用结构闭合(review))
+        return {S::结构不一致,{}};
+    return saved;
+}
+
 新方法建立结果 新_方法类::按配对组合方法(const 新方法步骤实证& e) noexcept {
     using S=新方法操作状态;
     if (e.逐段对应.empty() || e.序列.size()!=e.逐段对应.size()+1 || e.保护.empty()) return {};
@@ -9113,6 +9392,7 @@ bool 新_方法类::组合调用结构闭合(const 执行结构读取结果& r) 
             if (!有效(s.步骤节点) || !methods.contains(s.调用方法节点)) return false;
             const auto* callee=methods.at(s.调用方法节点);
             if (callee->作用域!=m.作用域 || !步骤.emplace(s.步骤节点,callee).second) return false;
+            if(!s.声明出处.empty() && (!声明可终止(*callee,s) || s.外参位置.size()!=callee->参数规格组.size())) return false;
             if (依赖[m.节点].insert(callee->节点).second) 调用者[callee->节点].push_back(m.节点);
         }
         if (!步骤.contains(*m.组合入口步骤节点)) return false;
@@ -9138,6 +9418,8 @@ bool 新_方法类::组合调用结构闭合(const 执行结构读取结果& r) 
         std::map<稳定编码,std::vector<稳定编码>> 反向;
         for (const auto& [from,next]:后继) for (const auto id:next) 反向[id].push_back(from);
         for (const auto& [id,callee]:步骤) {
+            const auto src=std::ranges::find(m.组合步骤组,id,&新方法组合步骤信息::步骤节点);
+            if (src!=m.组合步骤组.end() && !src->声明出处.empty()) { pending.push_back(id); continue; }
             if (std::ranges::any_of(callee->条件结果组,[&](const auto& p){
                     return 有效(p.结果节点) && !选择.contains({id,p.结果节点}); }))
                 pending.push_back(id);
@@ -9162,8 +9444,21 @@ bool 新_方法类::组合调用结构闭合(const 执行结构读取结果& r) 
     return done==methods.size();
 }
 
+bool 新_方法类::符合声明作用域(const 执行结构读取结果& graph,const 待完善方法读回* source) {
+    // 5170 §2：未形成独立操作概念，不能凭相同特征跨说明复用。逐层核查，防止经另一组合绕过。
+    for(const auto& m:graph.方法组) for(const auto& step:m.组合步骤组) {
+        if(step.声明出处.empty()) continue;
+        if(!source || !有效(source->头) || source->各句.size()!=step.声明出处.size()) return false;
+        std::set<稳定编码> refs;
+        for(const auto& r:source->各句)
+            if(!有效(r.出处) || !refs.insert(r.出处).second) return false;
+        if(!std::ranges::equal(step.声明出处,refs)) return false;
+    }
+    return true;
+}
+
 新方法候选结果 新_方法类::查询候选方法内部(
-    const 新方法候选查询& 查询, 调度方法头组* 同轮头) const noexcept {
+    const 新方法候选查询& 查询, 调度方法头组* 同轮头,const 待完善方法读回* 所据说明) const noexcept {
     调度方法头组 上次;
     if (同轮头) 上次.swap(*同轮头);
 #ifdef HY_EGO_DEBUG_LOG_METHOD_LOOKUP
@@ -9319,7 +9614,7 @@ bool 新_方法类::组合调用结构闭合(const 执行结构读取结果& r) 
                     结果.状态=新方法操作状态::结构不一致;
                     return 结果;
                 }
-                if (!组合调用结构闭合(graph)) continue;
+                if (!组合调用结构闭合(graph) || !符合声明作用域(graph,所据说明)) continue;
             }
             结果.方法节点组.push_back(方法节点);
 #ifdef HY_EGO_DEBUG_LOG_METHOD_LOOKUP

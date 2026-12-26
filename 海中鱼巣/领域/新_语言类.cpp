@@ -2056,6 +2056,7 @@ enum class 知识标识 : std::size_t {
     后项基元,后项关系,后项作用域,后项方向,后项角色位,
     组合固定类型,组合常量类型,组合常量组,组合常量角色,组合角色映射名,
     语法前角色,语法后角色,
+    局部投影, 局部限定,
     总数
 };
 constexpr auto 知识句柄数 = static_cast<std::size_t>(知识标识::总数);
@@ -4452,7 +4453,7 @@ std::optional<std::array<std::string_view,4>> 读取条件内联动作模板角�
     return 局部角色;
 }
 
-constexpr std::int64_t 局部特征短语布局 = 4;
+constexpr std::int64_t 局部短语布局 = 4;
 constexpr std::int64_t 单关系布局 = 5;
 constexpr std::int64_t 组合布局 = 6;
 
@@ -4781,7 +4782,40 @@ bool 核局部特征短语结构(const 新语言结构概念定义& 定义) {
         && 角色符合(P::特征类型, K::特征类型引用, C::正式特征类型);
 }
 
+// 局部短语只补充已有宿主的实参关系，不能充当句子或独立事实。
+bool 核参数短语(const 新语言结构概念定义& d) {
+    using R=新语言知识参数角色;
+    using C=新语言知识角色类别;
+    using K=新语言知识角色种类;
+    using P=参数投影;
+    using L=参数限定方式;
+    if(!d.参数限定 || d.细目!=新语言结构目的细目::无语句目的 || d.操作 || d.组合 || d.句型展开
+        || !结构非空UTF8(d.种子标识) || !结构枚举合法(d.来源,3)) return false;
+    std::set<R> roles;
+    if(d.含义角色组.empty() || !d.含义角色组.front().说明外参) return false;
+    const auto& anchor=*d.含义角色组.front().说明外参;
+    if(!有效(anchor.first) || anchor.second<0) return false;
+    std::set<std::string> ids;
+    for(const auto& r:d.含义角色组) {
+        if(!结构非空UTF8(r.局部编号) || !ids.insert(r.局部编号).second || !roles.insert(r.参数角色).second
+            || r.可选 || r.说明外参!=anchor) return false;
+        const bool pos=r.参数角色==R::适用对象 || r.参数角色==R::参照对象;
+        if(r.种类!=(pos ? K::准确值 : K::领域对象引用)
+            || r.允许类别组!=std::vector{pos ? C::十进制整数 : C::正式信息节点}) return false;
+    }
+    const auto [p,l]=*d.参数限定;
+    if(l==L::交付) return p==P::数量 && roles==std::set{R::主体,R::目标内容};
+    if(l==L::声明) return p==P::成员 && roles==std::set{R::适用对象};
+    if(l==L::限域 && p==P::数量) return roles==std::set{R::适用对象,R::参照对象};
+    if(l==L::限域 && !roles.erase(R::主体)) return false;
+    if(roles!=std::set{R::适用对象,R::参照对象}) return false;
+    return (l==L::一致 && (p==P::类别 || p==P::计量单位))
+        || (p==P::成员 && (l==L::完整 || l==L::不相交 || l==L::限域 || l==L::唯一));
+}
+
 bool 规范结构概念(新语言结构概念定义& d) {
+    if(d.种类==新语言结构信息种类::局部参数短语) return 核参数短语(d);
+    if(d.参数限定) return false;
     if (d.组合) {
         auto copy=d;
         if (!copy.展开组合() || copy.句型展开!=d.句型展开) return false;
@@ -5036,6 +5070,11 @@ bool 核结构模式(const 新语言表达模式定义& d, const 新语言结构
         std::set<std::string> unique;
         for (const auto& x : *group) if (!结构非空UTF8(x) || !unique.insert(x).second) return false;
     }
+    if (c.种类==新语言结构信息种类::局部参数短语)
+        return d.适用语法编号组.empty() && d.修饰槽标识组.empty() && !d.实现知识节点
+            && d.知识角色映射组.empty() && d.短语约束组.empty() && roles.size()==slots.size()
+            && std::ranges::count(d.组成项组,W::模式槽位,&新语言表达组成项::种类)==slots.size()
+            && d.组成项组.size()>slots.size();
     if (c.种类 == 新语言结构信息种类::局部特征短语) return 核局部特征短语文面(d,c);
     std::set<std::string_view> 短语角色;
     for (const auto& 约束 : d.短语约束组)
@@ -5074,7 +5113,7 @@ std::string 读种子批次(知识读取现场& s, 稳定编码 id, 结构键 ke
     std::set<std::pair<std::string, std::string>> modes;
     std::set<std::pair<新语言结构信息种类, 新语言结构目的细目>> gaps;
     for (auto& c : d.概念组)
-        if (c.种类 == 新语言结构信息种类::局部特征短语
+        if (c.为局部短语()
             || !规范结构概念(c) || !concepts.emplace(c.种子标识, c).second) return fail();
     for (const auto& g : d.语法组)
         if (!结构非空UTF8(g.编号) || !结构枚举合法(g.种类, 3)
@@ -5115,7 +5154,7 @@ std::string 读种子批次(知识读取现场& s, 稳定编码 id, 结构键 ke
         if (!s.字段(id, 知识键(k)).empty()) { s.拒绝("结构布局新旧字段混写"); return r; }
     const auto format = s.原始值<std::int64_t>(id, 结构键::结构概念布局格式);
     if (s.状态 != 知识状态::已完成) return r;
-    const bool 局部短语 = format == 局部特征短语布局;
+    const bool 局部短语 = format == 局部短语布局;
     const bool 直接 = format == 单关系布局;
     const bool 组合 = format == 组合布局;
     if (!组合) for (const auto k:{结构键::组合算子,结构键::组合量化方式,结构键::组合篇章种类,结构键::组合根角色位,
@@ -5132,16 +5171,23 @@ std::string 读种子批次(知识读取现场& s, 稳定编码 id, 结构键 ke
         结构键::组合算子,结构键::组合量化方式,结构键::组合篇章种类,结构键::组合根角色位,
         结构键::前项基元,结构键::前项关系,结构键::前项作用域,结构键::前项方向,结构键::前项角色位,
         结构键::后项基元,结构键::后项关系,结构键::后项作用域,结构键::后项方向,结构键::后项角色位,
-        结构键::组合固定类型,结构键::组合常量类型,结构键::组合常量组,结构键::组合常量角色})) return r;
+        结构键::组合固定类型,结构键::组合常量类型,结构键::组合常量组,结构键::组合常量角色,结构键::局部投影,结构键::局部限定})) return r;
     稳定编码 catalog;
     if (查结构目录(s, catalog) != 知识状态::已完成) return r;
     if (!有效(catalog) || s.引用(id, 结构键::结构概念宿主) != catalog) s.拒绝("结构概念目录归属不一致");
     r.定义.种子标识 = s.原始值<std::string>(id, 结构键::结构概念标识);
     using 种类 = 新语言结构信息种类;
     r.定义.种类 = s.枚举<种类>(id, 结构键::结构概念种类,
-        static_cast<int>(局部短语 ? 种类::局部特征短语 : (直接 || 组合) ? 种类::动作陈述 : 种类::复合含义));
+        static_cast<int>(局部短语 ? 种类::局部参数短语 : (直接 || 组合) ? 种类::动作陈述 : 种类::复合含义));
+    if(局部短语 && r.定义.种类==种类::局部参数短语) {
+        r.定义.参数限定=参数限定定义{
+            s.枚举<参数投影>(id,结构键::局部投影,static_cast<int>(参数投影::数量)),
+            s.枚举<参数限定方式>(id,结构键::局部限定,static_cast<int>(参数限定方式::交付))};
+    } else if(!s.字段(id,知识键(结构键::局部投影)).empty() || !s.字段(id,知识键(结构键::局部限定)).empty()) {
+        s.拒绝("非参数短语带有局部限定");return r;
+    }
     if (局部短语) {
-        if (r.定义.种类 != 种类::局部特征短语 || !s.字段(id,知识键(结构键::结构概念细目)).empty()) {
+        if (!r.定义.为局部短语() || !s.字段(id,知识键(结构键::结构概念细目)).empty()) {
             s.拒绝("局部特征短语含非局部种类或语句细目"); return r;
         }
         r.定义.细目 = 新语言结构目的细目::无语句目的;
@@ -5208,7 +5254,7 @@ std::string 读种子批次(知识读取现场& s, 稳定编码 id, 结构键 ke
         role.参数角色 = s.枚举<新语言知识参数角色>(rid, 结构键::结构含义角色参数,
             r.定义.种类==新语言结构信息种类::方法 ? static_cast<int>(新语言知识参数角色::对应示范)
             : 可读取动作角色 ? static_cast<int>(新语言知识参数角色::动作概念)
-            : 局部短语 ? static_cast<int>(新语言知识参数角色::适用对象) : 14);
+            : 局部短语 ? static_cast<int>(新语言知识参数角色::参照对象) : 14);
         role.可选 = 读结构布尔(s, rid, 结构键::结构含义角色可选);
         const auto 位组=读位置(s,rid,结构键::结构角色外参位置组,直接);
         for (const auto 位:位组) 关系项.参数组.push_back({位,新模板局部指称{role.局部编号}});
@@ -5279,13 +5325,17 @@ std::string 读种子批次(知识读取现场& s, 稳定编码 id, 结构键 ke
     auto& n = req.新节点组[ci];
     加结构字段(n, 结构键::结构概念宿主, catalog);
     加结构字段(n, 结构键::结构概念标识, 基础值{d.种子标识});
-    const bool 局部短语 = d.种类 == 新语言结构信息种类::局部特征短语;
+    const bool 局部短语 = d.为局部短语();
+    if(d.参数限定) {
+        加结构整数(n,结构键::局部投影,d.参数限定->投影);
+        加结构整数(n,结构键::局部限定,d.参数限定->限定);
+    }
     加结构整数(n, 结构键::结构概念种类, d.种类);
     if (!局部短语) 加结构整数(n, 结构键::结构概念细目, d.细目);
     if (d.操作) 加结构整数(n, 结构键::结构概念操作, *d.操作);
     加结构整数(n, 结构键::结构概念来源, d.来源);
     const auto* 叶=单关系内容(d);
-    加结构整数(n, 结构键::结构概念布局格式, 局部短语 ? 局部特征短语布局 : 叶 ? 单关系布局 : d.组合 ? 组合布局 : 2);
+    加结构整数(n, 结构键::结构概念布局格式, 局部短语 ? 局部短语布局 : 叶 ? 单关系布局 : d.组合 ? 组合布局 : 2);
     加结构字段(n, 结构键::结构概念版本, 基础值{version});
     std::map<std::string,std::array<位序,3>> 层映射;
     if (叶) {
@@ -6389,7 +6439,7 @@ static 新语言结构概念结果 读取单项结构概念(稳定编码 id, boo
         auto c = 读结构概念(s, id, r.受阻节点组);
         if (!keys.emplace(c.定义.种子标识).second) s.拒绝("概念枚举发现重复语义键");
         if (s.状态 != 知识状态::已完成) break;
-        if (c.定义.种类 != 新语言结构信息种类::局部特征短语) r.信息组.push_back(std::move(c));
+        if (!c.定义.为局部短语()) r.信息组.push_back(std::move(c));
     }
     r.状态 = s.状态;
     if (r.状态 == 知识状态::已完成) r.状态 = 核结构闭包(s.结构组);
@@ -6509,7 +6559,7 @@ static 新语言结构概念结果 读取单项结构概念(稳定编码 id, boo
                 const auto 布局 = s.原始值<std::int64_t>(结构, 结构键::结构概念布局格式);
                 if (s.状态 != 知识状态::已完成) break;
                 if (布局 == 2) continue;
-                if (布局 != 单关系布局 && 布局 != 组合布局 && 布局 != 局部特征短语布局) {
+                if (布局 != 单关系布局 && 布局 != 组合布局 && 布局 != 局部短语布局) {
                     s.拒绝("表达模式的结构布局未支持", 知识状态::未支持);
                     break;
                 }
@@ -6519,13 +6569,13 @@ static 新语言结构概念结果 读取单项结构概念(稳定编码 id, boo
             if (s.状态 != 知识状态::已完成) break;
             const auto 布局 = s.原始值<std::int64_t>(m.结构概念节点, 结构键::结构概念布局格式);
             if (s.状态 != 知识状态::已完成) break;
-            if (布局 == 局部特征短语布局) r.局部特征短语组.push_back(std::move(m));
+            if (布局 == 局部短语布局) r.局部短语组.push_back(std::move(m));
             else r.信息组.push_back(std::move(m));
         }
         r.状态 = s.状态; raw = std::move(s.结构组);
         if (r.状态 != 知识状态::已完成) {
             r.信息组.clear();
-            r.局部特征短语组.clear();
+            r.局部短语组.clear();
             return r;
         }
         闭包 = 取已读模式闭包(s);
@@ -6543,7 +6593,7 @@ static 新语言结构概念结果 读取单项结构概念(稳定编码 id, boo
     }
     if (r.状态 != 知识状态::已完成) {
         r.信息组.clear();
-        r.局部特征短语组.clear();
+        r.局部短语组.clear();
     }
     return r;
 } catch (const std::bad_alloc&) {
@@ -6556,7 +6606,7 @@ static 新语言结构概念结果 读取单项结构概念(稳定编码 id, boo
 新语言表达模式列表结果 新_语言类::枚举表达模式(稳定编码 lang, std::size_t max, const 新_词类& words) const {
     if (max == 0) return {};
     auto r = 枚举全部表达模式(lang, words);
-    r.局部特征短语组.clear();
+    r.局部短语组.clear();
     if (r.状态 == 知识状态::已完成 && r.信息组.size() > max) { r.状态 = 知识状态::工程未完成; r.信息组.clear(); }
     return r;
 }
