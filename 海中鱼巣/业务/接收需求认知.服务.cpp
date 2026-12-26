@@ -1999,6 +1999,54 @@ bool 是直接组成角色(const 正式陈述模式集& 集,const 新语言结�
     });
 }
 
+void 并入身份节点保护(std::vector<基础联合节点快照>& 保护, std::vector<稳定编码> 节点组);
+
+// 文件各段共享一次读取的来源序号，取材截止于本段。先核原文及角色，再把原读据纳入方法发表保护。
+std::vector<新外设消息信息> 读取文件描述前缀(认知依赖& d,const 新接收统一含义& 当前,
+    std::vector<基础联合节点快照>& 保护,std::stop_token stop) {
+    const auto 读段=[&](稳定编码 M) {
+        检查认知停止(stop);
+        using S=新接收指代调用状态;
+        auto r=d.语言.读取正式消息角色(M,新外设消息方向::文件读取);
+        if (r.状态==S::资源失败) 资源();
+        if (r.状态==S::前提已变化 || r.状态==S::未找到) 漂移();
+        if (r.状态!=S::已完成 || !r.信息) throw std::logic_error("file description roles unavailable");
+        const auto& x=*r.信息;
+        const auto& m=x.消息;
+        if (x.事实!=m.读取动作 || x.说话者!=当前.说话者 || x.受话者!=当前.受话者
+            || m.文件交互者!=当前.说话者 || m.读取主体!=当前.受话者 || m.回应消息节点
+            || !有效(m.文件全文消息) || m.文件起字节>=m.文件止字节)
+            throw std::logic_error("inconsistent file description source");
+        const auto& 证=x.证据预期;
+        if (证.节点组.empty() || 证.字段集合组.size()!=证.节点组.size() || !证.外部关系集合组.empty())
+            throw std::logic_error("incomplete file description protection");
+        std::vector<稳定编码> ids;
+        for (const auto& n:证.节点组) ids.push_back(n.编码);
+        并入身份节点保护(保护,std::move(ids));
+        for (const auto& n:证.节点组) {
+            const auto p=std::ranges::find_if(保护,[&](const auto& s){return s.结构.节点.编码==n.编码;});
+            const auto f=std::ranges::find(证.字段集合组,n.编码,&基础只读字段集合预期::节点);
+            if (f==证.字段集合组.end() || f->字段节点 || !f->排除字段键组.empty())
+                throw std::logic_error("partial file description evidence");
+            if (p==保护.end() || p->结构.节点!=n || p->结构.字段组!=f->字段组) 漂移();
+        }
+        return std::move(r.信息->消息);
+    };
+    auto 锚=读段(当前.来源.接收消息节点);
+    std::vector<新外设消息信息> 记录;
+    for (const auto id:d.外设.文件段序(锚.文件全文消息)) {
+        const bool 到达=id==锚.消息节点;
+        auto m=到达 ? 锚 : 读段(id);
+        if (m.文件全文消息!=锚.文件全文消息 || m.读取动作!=锚.读取动作 || m.文件定位材料!=锚.文件定位材料
+            || m.来源!=锚.来源 || m.窗口节点!=锚.窗口节点 || m.场景节点!=锚.场景节点
+            || (!记录.empty() && 记录.back().文件止字节>m.文件起字节)
+            || (!到达 && m.文件止字节>锚.文件起字节)) 漂移();
+        记录.push_back(std::move(m));
+        if (到达) return 记录;
+    }
+    漂移();
+}
+
 // 7250 §3.2.2：按正式声明对齐已有描述的出现。结果只提示可能的共指，
 // 不产生指代实例、关系事实或方法身份。未在本窗取得的材料不参与推断。
 std::vector<接收描述对齐候选> 读取同窗描述候选(认知依赖& d,
@@ -2013,21 +2061,30 @@ std::vector<接收描述对齐候选> 读取同窗描述候选(认知依赖& d,
             && 是纯名称关系陈述(网.内容项组.front());
     };
     if (!是描述(当前)) return {};
-    const auto 源=d.外设.读取消息保护(当前.来源.接收消息节点);
-    if (源.状态==F::资源失败) 资源();
-    if (源.状态!=F::已完成 || !源.消息 || 源.完整保护.empty()) 漂移();
-    const auto& 锚=*源.消息;
-    if (锚.来源.方向!=新外设消息方向::接收 || 锚.回应消息节点) return {};
-    const auto 记录=d.外设.读取当前消息(锚.窗口节点,新外设消息方向::接收);
+    std::vector<基础联合节点快照> 保护;
+    std::vector<新外设消息信息> 记录;
+    const bool 文件=d.外设.属于文件缓冲(当前.来源.接收消息节点);
+    新外设消息信息 锚;
+    if (文件) {
+        记录=读取文件描述前缀(d,当前,保护,stop);
+        锚=记录.back();
+    } else {
+        auto 源=d.外设.读取消息保护(当前.来源.接收消息节点);
+        if (源.状态==F::资源失败) 资源();
+        if (源.状态!=F::已完成 || !源.消息 || 源.完整保护.empty()) 漂移();
+        锚=std::move(*源.消息);
+        if (锚.来源.方向!=新外设消息方向::接收 || 锚.回应消息节点) return {};
+        记录=d.外设.读取当前消息(锚.窗口节点,新外设消息方向::接收);
+        保护=std::move(源.完整保护);
+    }
     if (!材料 && 记录.size()<2) return {};
     if (材料) 材料->范围={当前.受话者,当前.说话者,锚.窗口节点,锚.场景节点,当前.语言};
-    std::vector<基础联合节点快照> 保护=源.完整保护;
     using 键=std::pair<std::string,std::string>;
     std::map<键,std::vector<接收描述出现>> 各项;
     std::map<稳定编码,std::vector<键>> 各句;
     for (const auto& m:记录) {
         检查认知停止(stop);
-        if ((m.消息节点!=锚.消息节点 && m.来源.来源序号>=锚.来源.来源序号)
+        if ((!文件 && m.消息节点!=锚.消息节点 && m.来源.来源序号>=锚.来源.来源序号)
             || m.回应消息节点 || m.UTF8正文.empty()) continue;
         if (m.窗口节点!=锚.窗口节点 || m.场景节点!=锚.场景节点
             || m.来源.公开宿主会话!=锚.来源.公开宿主会话 || m.来源.对话框标识!=锚.来源.对话框标识
@@ -2043,9 +2100,12 @@ std::vector<接收描述对齐候选> 读取同窗描述候选(认知依赖& d,
         if (!是描述(u) || u.说话者!=当前.说话者 || u.受话者!=当前.受话者 || u.语言!=当前.语言) continue;
         if (u.原文材料!=m.正文材料节点 || 读.完整保护.empty()) 漂移();
         if (m.消息节点==锚.消息节点 && (u.节点!=当前.节点 || u.网!=当前.网)) 漂移();
-        const auto 证=d.外设.读取消息保护(m.消息节点);
-        if (证.状态==F::资源失败) 资源();
-        if (证.状态!=F::已完成 || !证.消息 || !同消息(*证.消息,m) || 证.完整保护.empty()) 漂移();
+        if (!文件) {
+            const auto 证=d.外设.读取消息保护(m.消息节点);
+            if (证.状态==F::资源失败) 资源();
+            if (证.状态!=F::已完成 || !证.消息 || !同消息(*证.消息,m) || 证.完整保护.empty()) 漂移();
+            并保护(保护,证.完整保护);
+        }
         const auto& 项=u.网.内容项组.front();
         const auto& 实例=std::get<新定义关系实例>(项.内容);
         const auto 定义=关系概念类{}.读取关系定义(实例.定义);
@@ -2056,7 +2116,6 @@ std::vector<接收描述对齐候选> 读取同窗描述候选(认知依赖& d,
         if (根==定义.闭包.end()) throw std::logic_error("description root unavailable");
         if (!std::holds_alternative<统一关系声明体>(根->定义.体)
             || 项.原文范围组.size()!=实例.参数组.size()) continue;
-        并保护(保护,证.完整保护);
         并保护(保护,读.完整保护);
         并保护(保护,定义.读据);
         方法说明关系 句{m.消息节点,u.节点,实例.定义,std::get<统一关系声明体>(根->定义.体).底册编号,{},{}};
