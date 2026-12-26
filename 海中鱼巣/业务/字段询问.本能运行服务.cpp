@@ -769,7 +769,6 @@ catch (const std::exception& e) {
     try {
         auto& s=*实现_;
         实现::租约 lease(s);
-        要求(声明.条件结果组.empty(),"window expression registration must not preset results");
         return s.方法.确保本能方法登记(std::string(新本能函数登记名_向交互窗口表达),声明);
     } catch (...) {
         工程异常终止(HY_EGO_WIDEN(__FILE__),__LINE__,L"登记窗口表达方法",L"窗口表达方法登记失败。");

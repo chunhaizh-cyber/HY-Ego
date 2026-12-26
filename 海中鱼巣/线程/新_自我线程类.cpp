@@ -791,10 +791,16 @@ struct 新_自我线程类::实现 final {
     新服务值结算确认接口* 服务结算确认端口 = nullptr;
     字段询问本能运行服务* 开放询问 = nullptr;
 
+    // 仅自我线程访问。发布保护变化时留原消息定位，下一轮重新读父治理与同窗依据。
+    std::set<稳定编码> 待重读交往来源;
     void 推进服务取得表达(const 新任务因果子需求提议& 当前,std::stop_token 停止,std::optional<稳定编码> 来话) {
         const auto 发布=开放询问->准备服务取得表达(当前,*初始化结果->自我存在,停止,来话);
         using E=新字段表达需求发布状态;
         if (发布.状态==E::资源失败) throw std::bad_alloc{};
+        if (来话 && 发布.状态==E::前提已变化 && !停止.stop_requested()) {
+            待重读交往来源.insert(*来话);
+            return;
+        }
         if (发布.状态==E::已建立 || 发布.状态==E::已复用) {
             if (停止.stop_requested()) return;
             if (!发布.表达需求) throw std::logic_error("missing published question");
@@ -3869,23 +3875,6 @@ struct 新_自我线程类::实现 final {
         return true;
     }
 
-    std::optional<新自我消息处理结果> 裁决表达方法执行(const 新自我治理消息& 消息) noexcept {
-        新自我消息处理结果 结果;
-        结果.原消息=消息;
-        结果.状态=新自我消息处理状态::任务筹办定位已变化;
-        if (!消息.表达方法执行筹办 || !任务管理 || !任务服务 || 停止源.stop_requested()) return 结果;
-        const auto& 定位=*消息.表达方法执行筹办;
-        const auto 任务=任务服务->获取任务(定位.任务);
-        if (!任务 || 任务->表达需求节点!=定位.表达需求) return 结果;
-        const auto 批准=任务服务->批准表达方法(定位.任务,定位.表达需求,定位.方法,定位.窗口);
-        using S=新任务操作状态;
-        if (批准==S::资源失败 || 批准==S::预期已变化) return std::nullopt;
-        if (批准!=S::已修改 && 批准!=S::精确重复 && 批准!=S::已复用) return 结果;
-        if (!任务管理->提交表达任务推进(定位.任务)) return std::nullopt;
-        结果.状态=新自我消息处理状态::任务筹办已裁决;
-        return 结果;
-    }
-
     新自我消息处理结果 处理消息(消息项& 项, std::optional<新行动请求承接来源>& 后继来源) noexcept {
         const auto& 消息 = 项.消息;
         新自我消息处理结果 结果;
@@ -6087,7 +6076,9 @@ struct 新_自我线程类::实现 final {
 #ifdef HY_EGO_DEBUG_LOG_LEARNING_HANDOFF
         日志系统内部::学习交接计时::记(L"候选读取开始");
 #endif
-        if (const auto 候选=任务服务->获取当前候选方法材料(定位.任务节点)) {
+        const auto 当前任务=任务服务->获取任务(定位.任务节点);
+        const bool 交付=当前任务 && 当前任务->表达需求节点.has_value();
+        if (const auto 候选=任务服务->获取当前候选方法材料(定位.任务节点);候选 && !交付) {
 #ifdef HY_EGO_DEBUG_LOG_LEARNING_HANDOFF
             日志系统内部::学习交接计时::记(L"候选读取成功");
 #endif
@@ -6154,7 +6145,7 @@ struct 新_自我线程类::实现 final {
         }
         if (停止源.stop_requested()) { 结果.状态 = 新自我消息处理状态::停止取消; return 结果; }
         bool 交接未齐 = false;
-        if (结果.筹办裁决->状态 == 新自我筹办裁决状态::当前无可用方法
+        if (!交付 && 结果.筹办裁决->状态 == 新自我筹办裁决状态::当前无可用方法
             && !词典需要学习 && !词典条件暂缺 && !分界等待取材
             && !登记当前缺失方法(定位, 分类候选,结果.筹办裁决->服务反馈, 项, 交接未齐)) {
             // 仍将失效决定交回manager收口旧反馈；不遗留永远待接收的定位。
@@ -6165,7 +6156,7 @@ struct 新_自我线程类::实现 final {
             && !登记当前缺失方法(定位,分类候选,结果.筹办裁决->服务反馈,项,交接未齐,true))
             结果.筹办裁决->状态=新自我筹办裁决状态::任务状态变化;
         if (交接未齐) return std::nullopt;
-        if (结果.筹办裁决->状态
+        if (!交付 && 结果.筹办裁决->状态
                 == 新自我筹办裁决状态::可进入执行前判断
             && 结果.筹办裁决->唯一具备方法节点
             && 结果.筹办裁决->唯一具备配对节点
@@ -7319,7 +7310,7 @@ struct 新_自我线程类::实现 final {
                     using M = 新自我消息类型;
                     switch (类型) {
                     case M::事实变化: case M::任务结果反馈: return 0;
-                    case M::任务筹办反馈: case M::等待任务复核: case M::表达方法执行筹办: return 1;
+                    case M::任务筹办反馈: case M::等待任务复核: return 1;
                     case M::任务完成贡献复核: return 2;
                     default: return 3;
                     }
@@ -7359,8 +7350,6 @@ struct 新_自我线程类::实现 final {
                         单次结果 = 处理等待复核(*项);
                     else if (项->消息.类型 == 新自我消息类型::同源需求内容就绪)
                         单次结果 = 处理同源需求内容就绪(项->消息);
-                    else if (项->消息.类型 == 新自我消息类型::表达方法执行筹办)
-                        单次结果 = 裁决表达方法执行(项->消息);
                     else {
                         单次结果 = 处理消息(*项, 后继来源);
                         // DEP-READY-WAKE B：就绪通知接纳资源失败不丢弃，按资源重试间隔重投。
@@ -7516,10 +7505,18 @@ struct 新_自我线程类::实现 final {
                             诊断<<L"由唤醒="<<(由唤醒 ? 1 : 0);
                             (void)调试日志<调试切片::RECEIVED_DEMAND_SCHED>(L"自我线程",L"推进接收需求认知入口",诊断.str());
                         } catch (...) {}
+                        // 每轮仅处理上轮发生冲突的来源。新的冲突交给下一轮，不能在这里循环发送。
+                        std::set<稳定编码> 重读;
+                        重读.swap(待重读交往来源);
+                        for (const auto M:重读) {
+                            if (token.stop_requested()) break;
+                            重读服务取得目标(M,token);
+                        }
                         std::optional<新来话模式段> 本次待派;
                         const auto observed=provider->分段推进一次(token,本次待派);
                         if (observed && !observed->文件来文 && observed->M.值 && !token.stop_requested()
-                            && observed->阶段==接收需求认知阶段::已保存场景信息 && !observed->待取用场景答复)
+                            && observed->阶段==接收需求认知阶段::已保存场景信息 && !observed->待取用场景答复
+                            && !重读.contains(observed->M))
                             重读服务取得目标(observed->M,token);
                         if(本次待派) {
                             if(来话.有事())throw std::logic_error("duplicate inbound dispatch");
@@ -9179,7 +9176,7 @@ void 新_自我线程类::通知接收认知变化() noexcept {
         return 结果;
     }
     if (!消息.消息编号 || 消息.学习记录 || 消息.完整服务需求材料 || 消息.完成贡献复核 || 消息.行动请求来源
-        || 消息.表达方法执行筹办) return 结果;
+        ) return 结果;
     if (消息.类型 == 新自我消息类型::事实变化) {
         if (!有效(消息.来源状态节点) || 有效(消息.需求节点)
             || 消息.筹办反馈 || 消息.结果反馈
@@ -9278,40 +9275,6 @@ void 新_自我线程类::通知接收认知变化() noexcept {
 新自我消息接收结果 新_自我线程类::提交前置语言输入材料(const 新前置语言输入定位& p) noexcept {
     if(!实现_)return {新自我消息接收状态::资源失败,{}};
     return 实现_->接纳前置输入(p);
-}
-
-新自我消息接收结果 新_自我线程类::提交表达方法执行筹办(
-    const 新表达方法执行筹办& 材料) noexcept {
-    if (!有效(材料.任务) || !有效(材料.表达需求) || !有效(材料.方法) || !有效(材料.窗口)) return {};
-    if (!实现_) return {新自我消息接收状态::资源失败,{}};
-    try {
-        std::lock_guard 锁(实现_->状态互斥);
-        if (实现_->停止已请求 || 实现_->线程已完成)
-            return {新自我消息接收状态::已停止接收,{}};
-        if (!实现_->线程已进入) return {新自我消息接收状态::尚未启动,{}};
-        if (!实现_->消息配置) return {新自我消息接收状态::尚未配置,{}};
-        for (const auto& 项 : 实现_->活动消息) {
-            if (项->消息.类型!=新自我消息类型::表达方法执行筹办
-                || !项->消息.表达方法执行筹办 || 项->消息.表达方法执行筹办->任务!=材料.任务) continue;
-            if (*项->消息.表达方法执行筹办!=材料) return {新自我消息接收状态::身份冲突,{}};
-            return {新自我消息接收状态::精确重复,项->结果};
-        }
-        if (实现_->普通消息数量已加锁()>=实现_->消息配置->邮箱容量)
-            return {新自我消息接收状态::邮箱已满,{}};
-        const auto 项=std::make_shared<实现::消息项>();
-        项->消息.消息编号=实现::取得自动消息编号();
-        if (!项->消息.消息编号) throw std::logic_error("expression approval message identity exhausted");
-        项->消息.类型=新自我消息类型::表达方法执行筹办;
-        项->消息.表达方法执行筹办=材料;
-        项->可处理时点=std::chrono::steady_clock::now();
-        实现_->接纳消息已加锁(项);
-        实现_->状态变化.notify_all();
-        return {新自我消息接收状态::已接收,项->结果};
-    } catch (const std::bad_alloc&) {
-        return {新自我消息接收状态::资源失败,{}};
-    } catch (...) {
-        工程异常终止(HY_EGO_WIDEN(__FILE__),__LINE__,L"提交表达方法筹办",L"表达方法批准消息接纳失败。");
-    }
 }
 
 void 新_自我线程类::通知同源需求内容就绪(稳定编码 需求节点) noexcept {

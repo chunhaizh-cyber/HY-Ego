@@ -549,10 +549,27 @@ struct 新自我服务结算配置 final {
     friend bool operator==(const 新自我服务结算配置&, const 新自我服务结算配置&) = default;
 };
 
+// 交付目标由正式来源只读提供。对象和特征是本次参数边界，不另建业务需求。
+struct 新任务交付目标 final {
+    稳定编码 来源,主体,对象,场景,特征,类型;
+    新需求信息 筹办投影() const {
+        新需求信息 d{};
+        d.节点=来源;
+        d.需求主体存在节点=主体;
+        d.目标存在节点=对象;
+        d.目标.目标特征类型概念节点=类型;
+        d.目标.目标形式=新需求目标形式::值;
+        d.活动状态=新需求活动状态::活动;
+        d.执行域=新需求执行域::自我执行;
+        return d;
+    }
+    friend bool operator==(const 新任务交付目标&,const 新任务交付目标&)=default;
+};
 struct 新任务表达方法批准 final {
     稳定编码 表达需求节点;
     稳定编码 方法节点;
     稳定编码 窗口;
+    新任务本能采用材料 采用;
 };
 
 struct 新任务表达显示回执 final {
@@ -622,6 +639,7 @@ struct 新任务信息 final {
     std::optional<稳定编码> 方法执行组织节点;
     // 表达任务直连正式表达需求。普通任务的需求节点与该引用互斥。
     std::optional<稳定编码> 表达需求节点;
+    稳定编码 筹办来源() const noexcept { return 表达需求节点.value_or(需求节点); }
     friend bool operator==(const 新任务信息&, const 新任务信息&) = default;
 };
 
@@ -2168,13 +2186,12 @@ public:
     // 只在启动装配中绑定一次。读口属于正式表达需求所有者，必须只读。
     bool 装配表达需求资格读取(std::function<bool(稳定编码)> 读取) noexcept;
     新任务建立结果 建立或取得表达任务(稳定编码 表达需求节点) noexcept;
-    bool 装配表达任务窗口资格读取(std::function<bool(稳定编码, 稳定编码)> 读取) noexcept;
+    bool 装配交付目标读取(std::function<std::optional<新任务交付目标>(稳定编码)> 读取) noexcept;
+	std::optional<新任务交付目标> 读取交付目标(稳定编码 E) const;
     bool 装配表达显示资格读取(
         std::function<bool(稳定编码, const 新任务表达显示回执&)> 读取) noexcept;
-    新任务治理方法召回结果 查询表达任务候选并发布(
-        稳定编码 任务节点, const 新方法候选查询& 查询) noexcept;
-    新任务操作状态 批准表达方法(
-        稳定编码 任务节点, 稳定编码 表达需求节点, 稳定编码 方法, 稳定编码 窗口) noexcept;
+    新任务操作状态 批准表达方法(稳定编码 任务节点, 稳定编码 表达需求节点,
+        const 新任务本能采用材料& 采用, 稳定编码 窗口) noexcept;
     std::optional<新任务表达方法批准> 读取表达方法批准(稳定编码 任务节点) const noexcept;
     std::optional<稳定编码> 查询表达需求任务(稳定编码 表达需求节点) const noexcept;
     新任务执行结果 开始表达方法执行(稳定编码 任务节点, 稳定编码 表达需求节点,
@@ -2760,7 +2777,7 @@ private:
     概念_二次特征类& 二次特征概念服务_;
     概念_存在类& 存在概念服务_;
     std::function<bool(稳定编码)> 表达需求资格读取_;
-    std::function<bool(稳定编码, 稳定编码)> 表达任务窗口资格读取_;
+    std::function<std::optional<新任务交付目标>(稳定编码)> 交付目标读取_;
     std::function<bool(稳定编码, const 新任务表达显示回执&)> 表达显示资格读取_;
     bool 治理已初始化_ = false;
     std::optional<新自我服务结算配置> 自我服务结算配置_;

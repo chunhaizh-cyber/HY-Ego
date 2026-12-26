@@ -147,7 +147,7 @@ struct 新本能续接合同 final {
     friend bool operator==(const 新本能续接合同&,const 新本能续接合同&) = default;
 };
 struct 新本能筹办声明 final {
-    bool 监听发现{},监听来话{},窗口交付{};
+    bool 监听发现{},监听来话{};
     // 定向材料须从实际目标取得，不得提交无来源的默认模拟。
     std::optional<std::uint32_t> (*分界分支)(新语言范围特征种类) = nullptr;
     bool (*核归类参数)(const 新方法信息&,稳定编码,const 新词典归类信息概念组&) = nullptr;

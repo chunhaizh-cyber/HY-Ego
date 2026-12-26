@@ -530,6 +530,7 @@ struct 新_任务管理线程类::实现 final {
         std::optional<新服务反馈工作> 告知{};
         std::uint64_t 在途号{};
         bool 学习来源 = false;
+        std::optional<新任务调度材料项> 筹办;
     };
     std::vector<表达任务事件> 待推进表达任务;
     struct 消息项 final {
@@ -698,10 +699,16 @@ struct 新_任务管理线程类::实现 final {
                         || 原==筹办知识基线.end() || 原->second.原工作!=请求 || !原->second.学习)
                         return {新任务工作接收状态::身份冲突,{}};
                 } else if (原 == 筹办知识基线.end() || 原->second.原工作 != 请求) {
-                    const auto 材料 = 调度材料.find(请求.任务节点.值);
-                    if (材料 == 调度材料.end() || !材料->second.需求)
-                        throw std::logic_error("planning knowledge baseline missing before dispatch");
-                    筹办知识基线.insert_or_assign(请求.任务节点.值, 筹办知识记录{请求, 材料->second, 待安装.派发代次});
+                const auto it=调度材料.find(请求.任务节点.值);
+                const auto* 材料=it!=调度材料.end() ? &it->second : nullptr;
+                if (!材料) {
+                    const auto e=std::ranges::find(待推进表达任务,请求.任务节点,&表达任务事件::任务);
+                    if (e!=待推进表达任务.end() && e->筹办) 材料=&*e->筹办;
+                }
+                if (!材料 || !材料->需求 || 材料->定位.任务节点!=请求.任务节点
+                    || 材料->定位.需求节点!=材料->需求->节点)
+                    throw std::logic_error("planning knowledge baseline missing before dispatch");
+                筹办知识基线.insert_or_assign(请求.任务节点.值, 筹办知识记录{请求,*材料,待安装.派发代次});
                 }
             }
             if(!普通工作提交中.insert(请求.任务节点.值).second)
@@ -3729,6 +3736,11 @@ struct 新_任务管理线程类::实现 final {
                         就绪.push_back(项.定位);
                     }
                 }
+            // E 与 D 两种正式来源只在取得定位时不同，工作号、轮转及候选消费共用。
+            for (const auto& x:待推进表达任务)
+                if (x.筹办 && x.学习来源==学习代次.has_value() && !待反馈任务.contains(x.任务.值))
+                    就绪.push_back(x.筹办->定位);
+            std::ranges::sort(就绪,{},[](const auto& x){ return x.任务节点.值; });
                 // 轮转公平：每个扫描周期通常只派出一项筹办工作，固定按编号从小到大会让排在后面的任务
                 // 被反复循环的前序任务饿死；从上次派出任务之后的编号开始，回绕到开头。
                 const auto 起点 = std::find_if(就绪.begin(), 就绪.end(), [&](const auto& 定) {
@@ -3875,7 +3887,12 @@ struct 新_任务管理线程类::实现 final {
                             学习项=i->second.定位;
                         }
                     }
-                    if (学习项.has_value() != 学习代次.has_value()) continue;
+            if (学习项.has_value()!=学习代次.has_value()) {
+                std::lock_guard 锁(互斥);
+                if (!学习代次 || !std::ranges::any_of(待推进表达任务,[&](const auto& x){
+                    return x.学习来源 && x.筹办 && x.筹办->定位==定位;
+                })) continue;
+            }
                     const auto 信息准备=复核筹办准备(任务节点,学习项);
                     派发诊断(任务节点.值, L"需求准备=" << static_cast<int>(信息准备.状态) << L" 种类=" << static_cast<int>(工作种类));
                     if(信息准备.状态==新任务需求准备状态::来源前提已变化
@@ -3976,6 +3993,7 @@ struct 新_任务管理线程类::实现 final {
                             x.当前=查阶::查找中;x.工作号=请求.工作编号;
                         }
                         调度材料.erase(任务节点.值);
+                for (auto& x:待推进表达任务) if (x.任务==任务节点) x.筹办.reset();
                         等待来源.erase(任务节点.值);
                         上次等待材料.erase(任务节点.值);
                         if (!学习项 || 学习项->用途!=新学习查找用途::检查条件)
@@ -4010,6 +4028,8 @@ struct 新_任务管理线程类::实现 final {
             return 派发出口诊断(__LINE__, 筹办派发状态::无可派发任务);
         } catch (const std::bad_alloc&) {
             return 派发出口诊断(__LINE__, 筹办派发状态::资源暂不可用);
+        } catch (const std::exception& e) {
+            工程异常终止(HY_EGO_WIDEN(__FILE__),__LINE__,L"尝试派发筹办工作",L"筹办工作派发失败",e.what());
         } catch (...) {
             return 派发出口诊断(__LINE__, 筹办派发状态::内部错误);
         }
@@ -5352,6 +5372,26 @@ struct 新_任务管理线程类::实现 final {
             return;
         }
         if (位置 != 活动工作.end()) 活动工作.erase(位置);
+            for (auto& x:待推进表达任务) if (x.任务==占用.请求.任务节点) {
+                if (处理.状态==新任务筹办处理状态::有候选并进入条件检查 || 旧筹办已变化) x.可推进时点={};
+                try {
+                    const auto& c=处理.独立条件筹办 ? 处理.独立条件筹办 : 处理.条件筹办;
+                    const auto& r=处理.工作结果;
+                    std::wostringstream 文;
+                    文<<L"T="<<x.任务.值<<L" 工作="<<占用.请求.工作编号<<L" 种类="<<int(占用.请求.种类)
+                        <<L" 状态="<<int(处理.状态)<<L" 工作返回="<<(r ? int(r->状态) : -1);
+                    if (r && r->方法召回) {
+                        const auto& m=*r->方法召回;
+                        文<<L" 召回="<<int(m.状态)<<L" 发表="<<(m.发布结果 ? int(m.发布结果->状态) : -1);
+                    }
+                    if (c) {
+                        文<<L" 条件="<<int(c->状态)<<L" 选择="<<(c->方法选择状态 ? int(*c->方法选择状态) : -1);
+                        for (const auto& a:c->方法筹办组)
+                            文<<L" 方法="<<a.方法节点.值<<L" 条件状态="<<int(a.状态)<<L" 实参="<<a.参数绑定组.size();
+                    }
+                    (void)记录运行日志(L"任务管理",L"普通筹办",文.str());
+                } catch (...) { /* 诊断失败不影响已确认的工作。 */ }
+            }
         最近筹办结果[占用.请求.任务节点.值] = std::move(处理);
 #ifdef HY_EGO_DEBUG_LOG_LEARNING_HANDOFF
         管理发布点.取(L"管理反馈发布");
@@ -6308,6 +6348,33 @@ struct 新_任务管理线程类::实现 final {
                 if (i!=待推进表达任务.end()) {
                     i->在途号=0;
                     i->可推进时点=std::chrono::steady_clock::now()+等待时长(配置.资源重试间隔毫秒);
+                }
+                return;
+            }
+            const auto 来源=任务服务->获取任务(T);
+            if (来源 && 来源->表达需求节点 && (来源->当前状态==新任务状态::已建立
+                || 来源->当前状态==新任务状态::待查找方法 || 来源->当前状态==新任务状态::待检查条件)) {
+                const auto 目标=任务服务->读取交付目标(*来源->表达需求节点);
+                if (!目标) return;
+                新任务调度材料项 材料;
+                材料.状态=新任务调度项状态::普通可筹办;
+                材料.任务=来源;
+                材料.需求=目标->筹办投影();
+                材料.定位={T,来源->筹办来源(),来源->当前状态,来源->当前候选方法材料节点,
+                    来源->方法实例节点,来源->最近执行实例节点,{},来源->方法执行组织节点};
+                if (来源->当前候选方法材料节点) {
+                    材料.候选材料=任务服务->获取候选方法材料(*来源->当前候选方法材料节点);
+                    if (!材料.候选材料 || 材料.候选材料->任务节点!=T
+                        || 材料.候选材料->需求节点!=来源->筹办来源()
+                        || 材料.候选材料->需求目标!=材料.需求->目标) return;
+                }
+                std::lock_guard 锁(互斥);
+                const auto i=std::ranges::find(待推进表达任务,T,&表达任务事件::任务);
+                if (i!=待推进表达任务.end() && !待反馈任务.contains(T.值)
+                    && !std::ranges::any_of(活动工作,[&](const auto& x){return x.请求.任务节点==T;})) {
+                    i->筹办=std::move(材料);
+                    调度待触发=true;
+                    变化.notify_all();
                 }
                 return;
             }
@@ -8053,6 +8120,54 @@ void 新_任务管理线程类::解除自我筹办反馈(const void* 所有者) 
         return 新自我筹办裁决接收状态::入口拒绝;
     try {
         const auto 任务值 = 裁决.定位.任务节点.值;
+        const auto T=裁决.定位.任务节点;
+        const auto 来源任务=实现_->任务服务->获取任务(T);
+        if (来源任务 && 来源任务->表达需求节点 && 裁决.状态==新自我筹办裁决状态::可进入执行前判断) {
+            using R=新自我筹办裁决接收状态;
+            const auto E=*来源任务->表达需求节点;
+            if (!裁决.本能采用 || 裁决.定位.原工作.种类!=新任务工作种类::检查条件
+                || 裁决.唯一具备方法节点!=裁决.本能采用->来源方法节点
+                || 裁决.唯一具备配对节点!=裁决.本能采用->来源配对节点
+                || 裁决.唯一对应结果节点!=裁决.本能采用->来源结果节点 || 裁决.执行前判断
+                || 裁决.因果回执 || 裁决.子需求回执) return R::入口拒绝;
+            std::map<std::uint64_t,实现::自我筹办裁决记录> 预备;
+            预备.emplace(任务值,实现::自我筹办裁决记录{裁决,true});
+            {
+                std::lock_guard 锁(实现_->互斥);
+                if (实现_->停止 || 实现_->已完成) return R::已停止接收;
+                const auto i=实现_->最近筹办结果.find(任务值);
+                if (实现_->复核占用或旧筹办已失效已加锁(裁决.定位) || i==实现_->最近筹办结果.end()
+                    || i->second.原工作!=裁决.定位.原工作 || i->second.状态!=新任务筹办处理状态::条件筹办已完成)
+                    return R::定位已变化;
+                if (const auto r=实现_->最近自我筹办裁决.find(任务值);r!=实现_->最近自我筹办裁决.end())
+                    return r->second.裁决==裁决 ? R::精确重复 : R::身份冲突;
+                if (!实现_->待反馈任务.contains(任务值)) return R::定位已变化;
+            }
+            // 只接收自我已经选定的同一采用，锁外按交付来源复核并冻结。
+            const auto 目标=实现_->任务服务->读取交付目标(E);
+            if (!目标) return R::定位已变化;
+            const auto 状态=实现_->任务服务->批准表达方法(T,E,*裁决.本能采用,目标->对象);
+            try {
+                const auto& a=*裁决.本能采用;
+                (void)记录运行日志(L"任务管理",L"普通采用复核",
+                    L"T="+std::to_wstring(T.值)+L" E="+std::to_wstring(E.值)
+                    +L" 工作="+std::to_wstring(裁决.定位.原工作.工作编号)
+                    +L" 方法="+std::to_wstring(a.来源方法节点.值)+L" 配对="+std::to_wstring(a.来源配对节点.值)
+                    +L" 条件="+std::to_wstring(a.来源条件节点.值)+L" 结果="+std::to_wstring(a.来源结果节点.值)
+                    +L" 窗口="+std::to_wstring(目标->对象.值)+L" 状态="+std::to_wstring(int(状态)));
+            } catch (...) { /* 诊断不参与正式接收。 */ }
+            using O=新任务操作状态;
+            if (状态==O::资源失败) return R::资源失败;
+            if (状态!=O::已修改 && 状态!=O::精确重复) return R::定位已变化;
+            std::lock_guard 锁(实现_->互斥);
+            const auto i=std::ranges::find(实现_->待推进表达任务,T,&实现::表达任务事件::任务);
+            if (i==实现_->待推进表达任务.end()) return R::定位已变化;
+            实现_->最近自我筹办裁决.insert(预备.extract(任务值));
+            实现_->待反馈任务.erase(任务值);
+            i->可推进时点={};
+            实现_->变化.notify_all();
+            return R::已接收;
+        }
         const auto& 学习项=裁决.定位.原工作.学习查找;
         const auto* 请求=裁决.执行前判断 && 裁决.执行前判断->本能执行请求
             ? &*裁决.执行前判断->本能执行请求 : nullptr;
