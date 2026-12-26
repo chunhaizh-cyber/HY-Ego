@@ -53,7 +53,9 @@ struct 统一关系定义;
 class 新_学习类 final {
     friend class 复合关系学习入口;
     friend class 方法问题学习服务;
-    新学习登记结果 提交并提醒(const 新学习提交&) noexcept;
+    friend struct 新学习查找反馈;
+    新学习登记结果 提交并提醒(const 新学习提交&,const 新学习承接核对* = nullptr,
+        const std::vector<基础联合节点快照>* = nullptr) noexcept;
     新学习登记结果 补齐关系来源(const 新学习队列结果&,const 新学习所求&,
         const std::vector<新学习来源>&,std::stop_token);
     统一关系登记结果 采用复合关系(const 新学习激活读据&, const 统一关系定义&, const 关系概念类&,

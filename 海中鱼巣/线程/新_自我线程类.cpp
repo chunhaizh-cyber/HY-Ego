@@ -4635,6 +4635,63 @@ struct 新_自我线程类::实现 final {
         return 裁决;
     }
 
+    // 普通筹办和学习查找共用同一 H → 队列 → 直属需求交接。C 是查全依据，不是父子边。
+    bool 交接缺失方法学习(消息项& 项,const 新缺失方法信息& 头,稳定编码 C,bool 整体范围,bool& 暂缓) {
+        using G = 新学习治理状态;
+        const auto& 域 = *独立学习;
+        const auto H = 头.方法头节点;
+        const auto& q = 头.定义;
+        const auto D = q.来源需求节点;
+        const auto T = q.来源任务节点;
+        if (!有效(H) || !有效(D) || !有效(T) || !有效(C) || q.方法头.作用存在概念组.size()!=1)
+            throw std::logic_error("method learning source incomplete");
+        if (!项.方法学习 || 项.方法学习头 != H) {
+            新学习来源 源{};
+            源.材料 = H;
+            源.阶段 = C;
+            源.查验依据 = {D,T,C};
+            const 新学习所求 求{新学习缺口::方法,H,域.方法目标->目标特征类型概念节点,q.方法头.作用存在概念组.front()};
+            const auto 建 = 域.学习.登记或补充({域.队列.自我,域.队列.队列,求,源,{},true,域.队列.实例号});
+            if (建.状态 == G::前提已变化 || 建.状态 == G::资源失败 || 建.状态 == G::已停止) {
+                暂缓 = true;
+                return true;
+            }
+            if (建.状态 != G::已建立 && 建.状态 != G::已补充 && 建.状态 != G::已复用)
+                throw std::logic_error("method learning registration rejected");
+            if (整体范围) (void)记录运行日志(L"自我线程",L"整体能力学习登记",L"T="+std::to_wstring(T.值)
+                +L" H="+std::to_wstring(H.值)+L" C="+std::to_wstring(C.值)+L" record="+std::to_wstring(建.记录.号));
+            项.方法学习 = 建.记录;
+            项.方法学习头 = H;
+            项.方法学习准入.reset();
+        }
+        const auto L = 域.学习.按记录读取直属学习需求(域.服务,*项.方法学习);
+        if (L.状态 == G::前提已变化 || L.状态 == G::资源失败) { 暂缓 = true; return true; }
+        if (L.状态 == G::未找到 && !项.方法学习准入) {
+            std::lock_guard 锁(状态互斥);
+            项.学习已停放 = true;
+            暂缓 = true;
+            return true;
+        }
+        if (项.方法学习准入 && *项.方法学习准入 != 新自我消息处理状态::已复核) return false;
+        if (L.状态 != G::已读取 || !L.信息 || L.信息->记录 != *项.方法学习 || L.信息->需求 == D
+            || L.信息->子项 || L.信息->缺失头 != H
+            || L.信息->目标 != *域.方法目标 || L.信息->自我 != 域.队列.自我)
+            throw std::logic_error("method learning demand readback mismatch");
+        if (!L.信息->活动) return false;
+#ifdef HY_EGO_DEBUG_LOG_TASK_SCHEDULING
+        (void)调试日志<调试切片::TASK_SCHEDULING>(L"学习",L"方法需求独读",[&] {
+            return L"T="+std::to_wstring(T.值)+L" H="+std::to_wstring(H.值)
+                +L" L="+std::to_wstring(L.信息->需求.值)+L" record="+std::to_wstring(项.方法学习->号);
+        });
+#endif
+        if (整体范围) {
+            (void)记录运行日志(L"自我线程",L"整体能力学习交接",L"T="+std::to_wstring(T.值)
+                +L" H="+std::to_wstring(H.值)+L" L="+std::to_wstring(L.信息->需求.值)
+                +L" C="+std::to_wstring(C.值));
+        }
+        return true;
+    }
+
     bool 登记当前缺失方法(const 新任务筹办反馈定位& 定位,
         const std::optional<新任务候选方法材料>& 分类候选,
         std::optional<新服务反馈授权>& 告知, 消息项& 项, bool& 暂缓,
@@ -4743,53 +4800,8 @@ struct 新_自我线程类::实现 final {
             if (!读回 || *读回!=*r.信息 || 读回->定义!=请求)
                 throw std::logic_error("service method gap readback mismatch");
             if (独立学习 && 独立学习->方法目标) {
-                using G = 新学习治理状态;
-                const auto& 域 = *独立学习;
-                const auto H = 读回->方法头节点;
-                if (!项.方法学习 || 项.方法学习头 != H) {
-                    新学习来源 源{};
-                    源.材料 = H;
-                    源.阶段 = c->节点;
-                    源.查验依据 = {d->节点,t->节点,c->节点};
-                    const 新学习所求 求{新学习缺口::方法,H,域.方法目标->目标特征类型概念节点,*ec};
-                    const auto 建 = 域.学习.登记或补充({域.队列.自我,域.队列.队列,求,源,{},true,域.队列.实例号});
-                    if (建.状态 == G::前提已变化 || 建.状态 == G::资源失败 || 建.状态 == G::已停止) {
-                        暂缓 = true;
-                        return true;
-                    }
-                    if (建.状态 != G::已建立 && 建.状态 != G::已补充 && 建.状态 != G::已复用)
-                        throw std::logic_error("method learning registration rejected");
-                    if (整体范围) (void)记录运行日志(L"自我线程",L"整体能力学习登记",L"T="+std::to_wstring(t->节点.值)
-                        +L" H="+std::to_wstring(H.值)+L" C="+std::to_wstring(c->节点.值)+L" record="+std::to_wstring(建.记录.号));
-                    项.方法学习 = 建.记录;
-                    项.方法学习头 = H;
-                    项.方法学习准入.reset();
-                }
-                const auto L = 域.学习.按记录读取直属学习需求(域.服务,*项.方法学习);
-                if (L.状态 == G::前提已变化 || L.状态 == G::资源失败) { 暂缓 = true; return true; }
-                if (L.状态 == G::未找到 && !项.方法学习准入) {
-                    std::lock_guard 锁(状态互斥);
-                    项.学习已停放 = true;
-                    暂缓 = true;
-                    return true;
-                }
-                if (项.方法学习准入 && *项.方法学习准入 != 新自我消息处理状态::已复核) return false;
-                if (L.状态 != G::已读取 || !L.信息 || L.信息->子项 || L.信息->缺失头 != H
-                    || L.信息->目标 != *域.方法目标 || L.信息->自我 != 域.队列.自我)
-                    throw std::logic_error("method learning demand readback mismatch");
-                if (!L.信息->活动) return false;
-#ifdef HY_EGO_DEBUG_LOG_TASK_SCHEDULING
-                (void)调试日志<调试切片::TASK_SCHEDULING>(L"学习",L"方法需求独读",[&] {
-                    return L"T="+std::to_wstring(t->节点.值)+L" H="+std::to_wstring(H.值)
-                        +L" L="+std::to_wstring(L.信息->需求.值)+L" record="+std::to_wstring(项.方法学习->号);
-                });
-#endif
-                if (整体范围) {
-                    (void)记录运行日志(L"自我线程",L"整体能力学习交接",L"T="+std::to_wstring(t->节点.值)
-                        +L" H="+std::to_wstring(H.值)+L" L="+std::to_wstring(L.信息->需求.值)
-                        +L" C="+std::to_wstring(c->节点.值));
-                    return true;
-                }
+                if (!交接缺失方法学习(项,*读回,c->节点,整体范围.has_value(),暂缓)) return false;
+                if (暂缓 || 整体范围) return true;
             }
             if (整体范围) return false;
             // 内部完善和条件检查均不产生对外授权。只认已正式承接的外部业务目标。
@@ -5791,6 +5803,16 @@ struct 新_自我线程类::实现 final {
                     const auto r=接纳定向学习(q,{x.任务,x.需求.需求,q.方法节点,
                         {x.需求.方向->词条,x.需求.目标},{}});
                     return r==方法学习发现状态::已接纳 || r==方法学习发现状态::已在途;
+                },
+                [this,&项](const 新缺失方法信息& h,新学习记录标识 已交,稳定编码 C) -> std::optional<bool> {
+                    if (项.方法学习 && (*项.方法学习!=已交 || 项.方法学习头!=h.方法头节点))
+                        throw std::logic_error("learning feedback changed its method gap");
+                    项.方法学习=已交;
+                    项.方法学习头=h.方法头节点;
+                    bool 暂缓=false;
+                    const bool ok=交接缺失方法学习(项,h,C,false,暂缓);
+                    if (暂缓) return {};
+                    return ok;
                 },
                 [this](const 新自我筹办裁决& r){return 任务管理->提交自我筹办裁决(r);});
             if (!s) return {};
