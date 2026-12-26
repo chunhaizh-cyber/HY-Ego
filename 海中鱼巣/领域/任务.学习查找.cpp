@@ -262,11 +262,12 @@ bool 核材料(const 新任务候选方法材料& c,const 新学习激活读据&
 }
 }
 
-std::shared_ptr<const 新学习激活读据> 新_任务类::读取子项执行现场(const 新任务信息& t) const {
+std::shared_ptr<const 新学习激活读据> 新_任务类::读取子项执行现场(const 新任务信息& t, bool* 需重读) const {
     // 父项由待检查转为目标已满足会使联合快照失效。只对明确的读据漂移、
     // 仍在途且身份未变的同一次执行重新取一整份，不沿用旧快照或跳过任何检查。
     bool 已重取=false;
     for (;;) {
+        if (需重读) *需重读=false;
         auto q=读取学习资格内部(t.需求节点,t.节点,{},nullptr,true);
         auto 状态=q.状态;
         if (状态==S::已读取 && q.信息) {
@@ -281,6 +282,8 @@ std::shared_ptr<const 新学习激活读据> 新_任务类::读取子项执行�
             if (状态==S::已读取) return std::make_shared<const 新学习激活读据>(std::move(x));
         }
         if (状态==S::资源失败) throw std::bad_alloc{};
+        if (状态==S::结构不一致) throw std::logic_error("inconsistent learning execution evidence");
+        if (需重读 && 状态==S::需重读) *需重读=true;
         const bool 重取=状态==S::需重读 && !已重取 && t.当前状态==新任务状态::执行中
             && t.最近执行实例节点 && 获取任务(t.节点)==t;
         try {

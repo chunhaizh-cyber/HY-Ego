@@ -492,6 +492,7 @@ struct 词典本能运行服务::实现::调用 final : 新本能词典运行接
     bool 学习来源 = false;
     // 只归本次 X，阶段锁内串行。根名称与查阅材料是两个不同需求，各自在首次确认后通知一次。
     bool 已报名称=false,已报材料=false;
+    std::optional<稳定编码> 已解释材料; // 原 X/A 内的推进位置，采用仍取正式回执。
     void 报告学习目标(实现& s,bool 名称) {
         auto& 已报=名称 ? 已报名称 : 已报材料;
         if (学习来源 && 已绑定 && A && !已报)
@@ -557,7 +558,8 @@ struct 词典本能运行服务::实现::调用 final : 新本能词典运行接
         return 读取当前输入(*s, scene).结果;
     }
     // 当前治理只决定后续工作，不拿当前F反证已经取得的回执。
-    std::optional<新词典推进收束原因> 读取治理收束(实现& s) const {
+    std::optional<新词典推进收束原因> 读取治理收束(实现& s, bool& 重读) const {
+        重读=false;
         const auto x = s.执行.任务.获取执行实例(请求.执行实例节点);
         if (!x || x->状态 != 新任务执行状态::执行中) return 新词典推进收束原因::需求不再活动;
         if (x->任务节点 != T || x->方法节点 != 请求.方法节点 || x->执行服务需求 != D
@@ -568,6 +570,8 @@ struct 词典本能运行服务::实现::调用 final : 新本能词典运行接
         if (const auto 学习=s.执行.任务.读取学习词典执行目标(T,D,请求.执行实例节点)) {
             using S=新需求筹办资格状态;
             if (学习->状态==S::结构不一致) throw std::logic_error("invalid dictionary learning task source");
+            if (学习->状态==S::材料已变化) { 重读=true; return {}; }
+            if (学习->状态==S::需求非活动) return 新词典推进收束原因::需求不再活动;
             if (!学习->需求 || 学习->需求->目标存在节点!=原目标
                 || 学习->需求->目标.目标特征类型概念节点!=原目标类型)
                 return 新词典推进收束原因::输入身份已更换;
@@ -617,8 +621,13 @@ struct 词典本能运行服务::实现::调用 final : 新本能词典运行接
         }
         if (收束) return 动作结果(运行状态::需重新组织);
         if (已绑定) return 动作结果(运行状态::已就绪);
+        bool 重读=false;
         while (!A) {
-            if (const auto why = 读取治理收束(*s)) { 收束 = why; return 动作结果(运行状态::需重新组织); }
+            if (const auto why = 读取治理收束(*s,重读)) { 收束 = why; return 动作结果(运行状态::需重新组织); }
+            if (重读) {
+                if (已请求停止()) return 动作结果(运行状态::已停止);
+                std::this_thread::yield(); continue;
+            }
             if (!s->方法.获取方法(请求.方法节点)) {
                 收束 = 新词典推进收束原因::输入身份已更换;
                 return 动作结果(运行状态::需重新组织);
@@ -631,8 +640,12 @@ struct 词典本能运行服务::实现::调用 final : 新本能词典运行接
             const auto prior = s->执行.动态.按来源查询动作(请求.执行实例节点);
             if (prior.状态 == 新动态操作状态::资源失败) throw std::bad_alloc{};
             if (prior.状态 == 新动态操作状态::入口拒绝) {
-                if (const auto why = 读取治理收束(*s)) {
+                if (const auto why = 读取治理收束(*s,重读)) {
                     收束 = why; return 动作结果(运行状态::需重新组织);
+                }
+                if (重读) {
+                    if (已请求停止()) return 动作结果(运行状态::已停止);
+                    std::this_thread::yield(); continue;
                 }
             }
             词典要求(prior.状态 == 新动态操作状态::已完成 && !prior.动作,
@@ -674,7 +687,8 @@ struct 词典本能运行服务::实现::调用 final : 新本能词典运行接
         if (bound == 新任务操作状态::资源失败) throw std::bad_alloc{};
         if (bound == 新任务操作状态::任务状态不允许 || bound == 新任务操作状态::任务不存在
             || bound == 新任务操作状态::执行实例不存在) {
-            收束 = 读取治理收束(*s).value_or(新词典推进收束原因::输入身份已更换);
+            收束 = 读取治理收束(*s,重读);
+            if (!重读 && !收束) 收束=新词典推进收束原因::输入身份已更换;
             return 动作结果(运行状态::需重新组织);
         }
         词典要求(bound == 新任务操作状态::已修改 || bound == 新任务操作状态::精确重复,
@@ -706,6 +720,7 @@ struct 词典本能运行服务::实现::调用 final : 新本能词典运行接
     if (!lease.已取得) { 收束 = 新词典推进收束原因::主动停止; return 推进结果(运行状态::已停止); }
     词典要求(A && 实际输入 && 实际条件, "dictionary continuation lacks actual action input");
     for (;;) {
+        bool 重读=false;
         auto receipt = 读取回执(*s);
         if (receipt && receipt->采用阶段 == 新词典材料采用阶段::已采用) {
             报告学习目标(*s,true);
@@ -720,7 +735,8 @@ struct 词典本能运行服务::实现::调用 final : 新本能词典运行接
         if (receipt && receipt->查阅结局 == 新词典查阅结局::正式未命中)
             return 推进结果(运行状态::已收束, std::move(receipt));
         if (已请求停止()) { 收束 = 新词典推进收束原因::主动停止; return 推进结果(运行状态::已停止, receipt); }
-        if (!收束) 收束 = 读取治理收束(*s);
+        if (!收束) 收束 = 读取治理收束(*s,重读);
+        if (重读) return 推进结果(运行状态::已推进,receipt);
         if (收束) return 推进结果(运行状态::已收束, receipt);
         词典要求(已绑定 && 查询源 && 原来源 && 接收, "dictionary query attempted before action binding");
         const auto& input = *实际输入;
@@ -820,7 +836,8 @@ struct 词典本能运行服务::实现::调用 final : 新本能词典运行接
                 const auto recorded = s->执行.任务.记录执行词典未命中(T, 请求.执行实例节点, source);
                 if (recorded == 材料状态::资源失败) throw std::bad_alloc{};
                 if (recorded == 材料状态::条件不具备 || recorded == 材料状态::未找到) {
-                    收束 = 读取治理收束(*s);
+                    收束 = 读取治理收束(*s,重读);
+                    if (重读) return 推进结果(运行状态::已推进,receipt);
                     词典要求(收束.has_value(), "dictionary miss receipt rejected active X");
                     return 推进结果(运行状态::已收束);
                 }
@@ -837,7 +854,8 @@ struct 词典本能运行服务::实现::调用 final : 新本能词典运行接
             if (participant.状态 == 材料状态::资源失败) throw std::bad_alloc{};
             if (participant.已有回执) continue;
             if (participant.状态 == 材料状态::条件不具备 || participant.状态 == 材料状态::未找到) {
-                收束 = 读取治理收束(*s);
+                收束 = 读取治理收束(*s,重读);
+                if (重读) return 推进结果(运行状态::已推进,receipt);
                 词典要求(收束.has_value(), "dictionary Q participant rejected active X");
                 return 推进结果(运行状态::已收束);
             }
@@ -866,7 +884,8 @@ struct 词典本能运行服务::实现::调用 final : 新本能词典运行接
             return 推进结果(运行状态::已推进, 读取回执(*s));
         }
         词典要求(receipt->材料Q.has_value(), "dictionary pending adoption has no Q");
-        if (!解释本次词典材料(s->执行,s->记录,查询源,接收,*A,input.词条,*receipt->材料Q,
+        词典要求(!已解释材料 || 已解释材料==receipt->材料Q, "dictionary material changed during adoption");
+        if (!已解释材料 && !解释本次词典材料(s->执行,s->记录,查询源,接收,*A,input.词条,*receipt->材料Q,
                 原来源->场景节点,原来源->词典说话者,场回.信息->场景节点,[this]{return 已请求停止();},
                 [&]{报告学习目标(*s,true);})) {
             if (已请求停止()) {
@@ -875,9 +894,11 @@ struct 词典本能运行服务::实现::调用 final : 新本能词典运行接
             }
             return 推进结果(运行状态::已推进,receipt);
         }
+        已解释材料=receipt->材料Q;
         // 解释期间原任务或词条可能已变化。回到同一执行的正式复核，再交词条所有者采用。
         if (已请求停止()) { 收束=新词典推进收束原因::主动停止; return 推进结果(运行状态::已停止,receipt); }
-        if (auto 结束=读取治理收束(*s)) { 收束=结束; return 推进结果(运行状态::已收束,receipt); }
+        if (auto 结束=读取治理收束(*s,重读)) { 收束=结束; return 推进结果(运行状态::已收束,receipt); }
+        if (重读) return 推进结果(运行状态::已推进,receipt);
         auto word = s->执行.词条.准备词典材料采用(input.词条, input.材料特征, *receipt->材料Q);
         if (word.状态 == 材料状态::资源失败) throw std::bad_alloc{};
         if (word.状态 == 材料状态::未找到 || word.状态 == 材料状态::输入拒绝) {
@@ -900,7 +921,8 @@ struct 词典本能运行服务::实现::调用 final : 新本能词典运行接
         if (participant.状态 == 材料状态::资源失败) throw std::bad_alloc{};
         if (participant.状态 == 材料状态::条件不具备 || participant.状态 == 材料状态::未找到) {
             s->执行.词条.取消词典材料采用准备(*word.准备);
-            收束 = 读取治理收束(*s);
+            收束 = 读取治理收束(*s,重读);
+            if (重读) return 推进结果(运行状态::已推进,receipt);
             词典要求(收束.has_value(), "dictionary adoption participant rejected active X");
             return 推进结果(运行状态::已收束, receipt);
         }

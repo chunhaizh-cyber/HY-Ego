@@ -243,14 +243,16 @@ std::optional<新需求筹办资格结果> 新_任务类::读取学习词典执�
     if (*源==R::预期已变化) {r.状态=S::材料已变化;return r;}
     if (*源!=R::已找到) {r.状态=S::结构不一致;return r;}
     const auto t=获取任务(T);
-    if (!t || t->最近执行实例节点!=X || t->需求节点!=D) {r.状态=S::材料已变化;return r;}
+    if (!t || t->最近执行实例节点!=X || t->需求节点!=D) {r.状态=S::需求非活动;return r;}
     const auto x=获取执行实例(X);
     if (!x || x->任务节点!=T || x->执行服务需求!=D || !x->本能采用
         || x->本能采用->来源方法节点!=x->方法节点) {r.状态=S::结构不一致;return r;}
     const auto m=方法服务_.获取方法(x->方法节点);
     if (!m || m->参数规格组.size()!=x->本能采用->参数绑定组.size()) {r.状态=S::结构不一致;return r;}
-    const auto d=读取子项执行现场(*t);
-    if (!d || 获取任务(T)!=t || 获取执行实例(X)!=x) {r.状态=S::材料已变化;return r;}
+    bool 重读=false;
+    const auto d=读取子项执行现场(*t,&重读);
+    if (重读 || 获取任务(T)!=t || 获取执行实例(X)!=x) {r.状态=S::材料已变化;return r;}
+    if (!d) {r.状态=S::需求非活动;return r;}
     r.需求=学习需求投影(*d);
     r.当前满足=新需求当前满足结果{d->词典材料 ? 新需求当前满足状态::已满足
         : 新需求当前满足状态::当前值不存在,d->材料特征};
@@ -35144,7 +35146,9 @@ static 新方法本能调用结果 调用冻结叶(新_方法类& methods,稳定
             const auto D=x ? x->执行服务需求 : (学习源 ? current->需求节点 : 当前满足需求或建立需求(*current));
             if (学习源 && D!=current->需求节点) {finish(P::当前职责已结束);return;}
             if (学习源==新任务操作状态::资源失败) throw std::bad_alloc{};
-            const auto 学习=学习源==新任务操作状态::已找到 ? 读取子项执行现场(*current) : nullptr;
+            bool 现场漂移=false;
+            const auto 学习=学习源==新任务操作状态::已找到 ? 读取子项执行现场(*current,&现场漂移) : nullptr;
+            if (现场漂移 || 学习源==新任务操作状态::预期已变化) { std::this_thread::yield(); continue; }
             if (学习源 && !学习) {finish(P::当前职责已结束);return;}
             const auto demand = 学习 ? std::optional{学习需求投影(*学习)} : 需求服务_.获取需求(D);
             if (!demand && 全局基础数据集.查询节点(D))
@@ -37319,7 +37323,11 @@ std::optional<新任务完成结算信息>
                 if (读.状态==新学习激活读取状态::已读取 && 读.信息 && 读.信息->需求.活动
                     && !读.信息->需求.子项 && 读.信息->判断==新学习激活判断::首次目标未满足)
                     批.学习=std::make_shared<const 新学习激活读据>(std::move(*读.信息));
-            } else 批.学习=读取子项执行现场(*批.任务);
+            } else {
+                bool 重读=false;
+                批.学习=读取子项执行现场(*批.任务,&重读);
+                if (重读) {批.结果.状态=S::资源延后;return 批;}
+            }
             if (!批.学习) {批.结果.状态=S::来源前提已变化;return 批;}
             批.保护=批.学习->保护;
             批.结果.需求节点=D;

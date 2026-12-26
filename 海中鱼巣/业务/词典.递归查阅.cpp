@@ -11,9 +11,8 @@
 #include "../领域/概念_特征类.h"
 #include "../领域/数据服务.词典材料类.h"
 #include "../适配/适配器.UTC时钟.h"
-#ifdef HY_EGO_DEBUG_LOG_WORKER_EXECUTION
 #include "../核心/日志系统.h"
-#endif
+#include <chrono>
 #include <algorithm>
 #include <set>
 #include <stdexcept>
@@ -532,7 +531,16 @@ bool 解释本次词典材料(新词典任务执行依赖& 执行,外设词典�
         && q.外设来源.场景==外设场景.值 && q.可信批次标识==源->读取可信批次标识()
         && !q.义项组.empty(),"root dictionary word mismatch");
     解释现场 现场{执行,*依赖,记录,源,接收,停止,根词有进展,q,A,外设场景,说话者,交互场景,{}};
+    const auto 起点=std::chrono::steady_clock::now();
     现场.执行解读(W);
+    try {
+        const auto ms=std::chrono::duration_cast<std::chrono::milliseconds>(
+            std::chrono::steady_clock::now()-起点).count();
+        (void)记录运行日志(L"词典",L"递归解读返回",L"W="+std::to_wstring(W.值)
+            +L" A="+std::to_wstring(A.值)+L" Q="+std::to_wstring(材料.值)
+            +L" 子查阅="+std::to_wstring(现场.查阅数)+L" 深度="+std::to_wstring(现场.最深)
+            +L" 回环="+std::to_wstring(现场.回环数)+L" 本次解读毫秒="+std::to_wstring(ms));
+    } catch (...) {} // 观察不参与材料采用。
     return true;
 } catch (const 需续接&) { return false; }
 

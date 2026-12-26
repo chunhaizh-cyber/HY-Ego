@@ -1059,9 +1059,16 @@ std::vector<基础联合节点快照> 查找存在成员保护来源(
     return 校验存在成员(成员, 接口, &值服务);
 }
 
+struct 消息成员核验批 {
+    std::set<稳定编码> 已核;
+    std::map<稳定编码, std::size_t> 位置;
+    std::vector<基础联合节点快照> 快照;
+};
+
 特征概念规则状态 读取消息集合材料(
     const 特征概念准确值& 值, const 新_特征值类& 值服务,
-    std::vector<稳定编码>& 输出, std::vector<基础联合节点快照>* 保护 = nullptr) {
+    std::vector<稳定编码>& 输出, std::vector<基础联合节点快照>* 保护 = nullptr,
+    消息成员核验批* 批 = nullptr) {
     using S = 特征概念规则状态;
     if (!消息成员读取器) return S::读取接口未装配;
     const auto* n = std::get_if<稳定编码>(&值);
@@ -1071,27 +1078,32 @@ std::vector<基础联合节点快照> 查找存在成员保护来源(
     const auto* a = std::get_if<std::vector<std::uint64_t>>(&v->材料);
     if (!a || v->物理类型 != 材料物理类型::U64数组) return S::材料类型不相容;
     std::vector<稳定编码> 成员;
-    std::vector<基础联合节点快照> 快照;
+    消息成员核验批 局部;
+    auto& 本次 = 批 ? *批 : 局部;
+    auto& 快照 = 本次.快照;
     for (const auto x : *a) 成员.push_back(稳定编码{x});
     std::sort(成员.begin(), 成员.end());
     成员.erase(std::unique(成员.begin(), 成员.end()), 成员.end());
     for (const auto m : 成员) {
         if (!有效(m)) return S::入口拒绝;
+        if (本次.已核.contains(m)) continue;
         const auto r = 消息成员读取器->读取消息集合成员身份(m);
         if (r.状态 != S::已完成) return r.状态;
         if (r.消息节点 != m || r.身份保护.empty()) return S::内部不一致;
         bool 有自身 = false;
         for (const auto& s : r.身份保护) {
             if (s.结构.节点.编码 == m) 有自身 = true;
-            const auto i = std::find_if(快照.begin(), 快照.end(), [&](const auto& x) {
-                return x.结构.节点.编码 == s.结构.节点.编码;
-            });
-            if (i == 快照.end()) 快照.push_back(s);
-            else if (i->结构.节点 != s.结构.节点 || i->结构.字段组 != s.结构.字段组
-                || i->入向字段组 != s.入向字段组 || i->入向外部关系组 != s.入向外部关系组
-                || i->出向外部关系组 != s.出向外部关系组) return S::前提已变化;
+            const auto [i, 新] = 本次.位置.emplace(s.结构.节点.编码, 快照.size());
+            if (新) 快照.push_back(s);
+            else {
+                const auto& 旧 = 快照[i->second];
+                if (旧.结构.节点 != s.结构.节点 || 旧.结构.字段组 != s.结构.字段组
+                    || 旧.入向字段组 != s.入向字段组 || 旧.入向外部关系组 != s.入向外部关系组
+                    || 旧.出向外部关系组 != s.出向外部关系组) return S::前提已变化;
+            }
         }
         if (!有自身) return S::内部不一致;
+        本次.已核.insert(m);
     }
     输出 = std::move(成员);
     if (保护) *保护 = std::move(快照);
@@ -6037,6 +6049,60 @@ bool 概念_特征类::是特征概念节点(稳定编码 节点) const noexcept
     }
 }
 
+特征概念规则状态 概念_特征类::分组准确值(
+    特征概念材料物理类型 类型, 特征概念比较规则 规则,
+    const std::vector<特征概念准确值>& 输入, const 新_特征值类& 服务,
+    std::vector<std::size_t>& 首次) const try {
+    using R = 特征概念比较规则;
+    using S = 特征概念规则状态;
+    std::map<特征概念准确值, std::size_t> 已读;
+    std::map<新特征值材料, std::size_t> 材料;
+    std::map<std::vector<稳定编码>, std::size_t> 集合;
+    消息成员核验批 批;
+    std::vector<std::size_t> 位置;
+    位置.reserve(输入.size());
+    for (const auto& 值 : 输入) {
+        auto [i, 新] = 已读.emplace(值, 位置.size());
+        if (新) {
+            if (规则 == R::完整材料精确 || 规则 == R::服务任务集合身份判等) {
+                const auto* n = std::get_if<稳定编码>(&值);
+                const auto 期望 = 转换特征值材料类型(类型);
+                if (!n || !有效(*n) || !期望 || 是I64类型(类型)) return S::材料类型不相容;
+                auto v = 服务.获取特征值(*n);
+                if (!v) return S::值不存在;
+                if (v->物理类型 != *期望) return S::材料类型不相容;
+                if (规则 == R::服务任务集合身份判等) {
+                    auto* a = std::get_if<std::vector<std::uint64_t>>(&v->材料);
+                    if (!a || 类型 != 特征概念材料物理类型::U64数组) return S::材料类型不相容;
+                    std::sort(a->begin(), a->end());
+                    if ((!a->empty() && !a->front()) || std::adjacent_find(a->begin(), a->end()) != a->end())
+                        return S::内部不一致;
+                }
+                i->second = 材料.emplace(std::move(v->材料), 位置.size()).first->second;
+            } else if (规则 == R::I64数值 || 规则 == R::存在身份精确
+                || 规则 == R::需求身份精确 || 规则 == R::信息引用身份精确) {
+                const auto r = 执行比较规则(类型, 规则, 值, 值, 服务);
+                if (r.状态 != S::已完成) return r.状态;
+                if (!r.相等.value_or(false)) return S::内部不一致;
+            } else {
+                if (类型 != 特征概念材料物理类型::U64数组) return S::材料类型不相容;
+                std::vector<稳定编码> 成员;
+                auto s = S::已完成;
+                if (规则 == R::消息集合身份判等) s = 读取消息集合材料(值, 服务, 成员, nullptr, &批);
+                else if (规则 == R::需求集合身份判等) s = 读取需求集合材料(值, 服务, 需求成员读取接口_, 成员);
+                else if (规则 == R::存在集合身份判等) s = 读取存在集合材料(值, 服务, 存在成员读取接口_, 成员);
+                else if (规则 == R::概念集合身份判等) 成员 = 读概念集合签名(值, 服务);
+                else return S::规则不支持;
+                if (s != S::已完成) return s;
+                i->second = 集合.emplace(std::move(成员), 位置.size()).first->second;
+            }
+        }
+        位置.push_back(i->second);
+    }
+    首次.swap(位置);
+    return S::已完成;
+} catch (const 特征运算技术拒绝& e) { return e.状态; }
+
 特征概念比较结果 概念_特征类::执行比较规则(
     特征概念材料物理类型 材料类型,
     特征概念比较规则 规则,
@@ -6045,12 +6111,6 @@ bool 概念_特征类::是特征概念节点(稳定编码 节点) const noexcept
     const 新_特征值类& 特征值服务) const noexcept {
     特征概念比较结果 结果;
     try {
-        if (规则 == 特征概念比较规则::概念集合身份判等) {
-            if(材料类型!=特征概念材料物理类型::U64数组){结果.状态=特征概念规则状态::材料类型不相容;return 结果;}
-            结果.相等=读概念集合签名(左值,特征值服务)==读概念集合签名(右值,特征值服务);
-            if(*结果.相等)结果.次序=特征概念比较次序::相等;
-            结果.状态=特征概念规则状态::已完成;return 结果;
-        }
         if (规则 == 特征概念比较规则::信息引用身份精确) {
             const auto* l = std::get_if<稳定编码>(&左值); const auto* r = std::get_if<稳定编码>(&右值);
             if (材料类型 != 特征概念材料物理类型::信息节点引用 || !l || !r || !有效(*l) || !有效(*r)) {
@@ -6109,88 +6169,10 @@ bool 概念_特征类::是特征概念节点(稳定编码 节点) const noexcept
             return 结果;
         }
 
-        if (规则 == 特征概念比较规则::消息集合身份判等) {
-            if (材料类型 != 特征概念材料物理类型::U64数组) {
-                结果.状态 = 特征概念规则状态::材料类型不相容; return 结果;
-            }
-            std::vector<稳定编码> 左, 右;
-            结果.状态 = 读取消息集合材料(左值, 特征值服务, 左);
-            if (结果.状态 != 特征概念规则状态::已完成) return 结果;
-            结果.状态 = 读取消息集合材料(右值, 特征值服务, 右);
-            if (结果.状态 != 特征概念规则状态::已完成) return 结果;
-            结果.相等 = 左 == 右;
-            if (*结果.相等) 结果.次序 = 特征概念比较次序::相等;
-            return 结果;
-        }
-        if (规则 == 特征概念比较规则::需求集合身份判等
-            || 规则 == 特征概念比较规则::存在集合身份判等) {
-            if (材料类型 != 特征概念材料物理类型::U64数组) {
-                结果.状态 = 特征概念规则状态::材料类型不相容;
-                return 结果;
-            }
-            std::vector<稳定编码> 左成员, 右成员;
-            结果.状态 = 规则 == 特征概念比较规则::存在集合身份判等
-                ? 读取存在集合材料(左值, 特征值服务, 存在成员读取接口_, 左成员)
-                : 读取需求集合材料(左值, 特征值服务, 需求成员读取接口_, 左成员);
-            if (结果.状态 != 特征概念规则状态::已完成) return 结果;
-            结果.状态 = 规则 == 特征概念比较规则::存在集合身份判等
-                ? 读取存在集合材料(右值, 特征值服务, 存在成员读取接口_, 右成员)
-                : 读取需求集合材料(右值, 特征值服务, 需求成员读取接口_, 右成员);
-            if (结果.状态 != 特征概念规则状态::已完成) return 结果;
-            结果.相等 = 左成员 == 右成员;
-            if (*结果.相等) 结果.次序 = 特征概念比较次序::相等;
-            return 结果;
-        }
-        const bool 服务集合判等 = 规则 == 特征概念比较规则::服务任务集合身份判等;
-        if (服务集合判等 && 材料类型 != 特征概念材料物理类型::U64数组) {
-            结果.状态 = 特征概念规则状态::材料类型不相容;
-            return 结果;
-        }
-        if ((!服务集合判等 && 规则 != 特征概念比较规则::完整材料精确)
-            || 是I64类型(材料类型)) {
-            结果.状态 = 特征概念规则状态::规则不支持;
-            return 结果;
-        }
-        const auto 期望类型 = 转换特征值材料类型(材料类型);
-        const auto* 左节点 = std::get_if<稳定编码>(&左值);
-        const auto* 右节点 = std::get_if<稳定编码>(&右值);
-        if (!期望类型 || !左节点 || !右节点
-            || !有效(*左节点) || !有效(*右节点)) {
-            结果.状态 = 特征概念规则状态::材料类型不相容;
-            return 结果;
-        }
-        const auto 左信息 = 特征值服务.获取特征值(*左节点);
-        const auto 右信息 = 特征值服务.获取特征值(*右节点);
-        if (!左信息 || !右信息) {
-            结果.状态 = 特征概念规则状态::值不存在;
-            return 结果;
-        }
-        if (左信息->物理类型 != *期望类型 || 右信息->物理类型 != *期望类型) {
-            结果.状态 = 特征概念规则状态::材料类型不相容;
-            return 结果;
-        }
-        if (服务集合判等) {
-            const auto* 左材料 = std::get_if<std::vector<std::uint64_t>>(&左信息->材料);
-            const auto* 右材料 = std::get_if<std::vector<std::uint64_t>>(&右信息->材料);
-            if (!左材料 || !右材料) {
-                结果.状态 = 特征概念规则状态::材料类型不相容;
-                return 结果;
-            }
-            auto 左成员 = *左材料;
-            auto 右成员 = *右材料;
-            const auto 规范成员 = [](auto& 成员) {
-                std::sort(成员.begin(), 成员.end());
-                return (成员.empty() || 成员.front() != 0)
-                    && std::adjacent_find(成员.begin(), 成员.end()) == 成员.end();
-            };
-            if (!规范成员(左成员) || !规范成员(右成员)) {
-                结果.状态 = 特征概念规则状态::内部不一致;
-                return 结果;
-            }
-            结果.相等 = 左成员 == 右成员;
-        } else {
-            结果.相等 = 左信息->材料 == 右信息->材料;
-        }
+        std::vector<std::size_t> 位置;
+        结果.状态 = 分组准确值(材料类型, 规则, {左值, 右值}, 特征值服务, 位置);
+        if (结果.状态 != 特征概念规则状态::已完成) return 结果;
+        结果.相等 = 位置[1] == 0;
         if (*结果.相等) 结果.次序 = 特征概念比较次序::相等;
         结果.状态 = 特征概念规则状态::已完成;
         return 结果;
@@ -6589,11 +6571,12 @@ bool 概念_特征类::是特征概念节点(稳定编码 节点) const noexcept
             特征概念聚合结果 r;
             if (历史.empty()) return r;
             std::map<std::vector<稳定编码>, 稳定编码> 签名;
+            消息成员核验批 批;
             for (const auto& v : 历史) {
                 const auto* n = std::get_if<稳定编码>(&v);
                 if (!n) { r.状态 = 特征概念规则状态::材料类型不相容; return r; }
                 std::vector<稳定编码> 成员;
-                r.状态 = 读取消息集合材料(v, 值服务, 成员);
+                r.状态 = 读取消息集合材料(v, 值服务, 成员, nullptr, &批);
                 if (r.状态 != 特征概念规则状态::已完成) return r;
                 const auto [i, 新] = 签名.emplace(std::move(成员), *n);
                 if (!新 && *n < i->second) i->second = *n;

@@ -6826,6 +6826,7 @@ struct 新_自我线程类::实现 final {
             catch (const std::length_error&) {return std::nullopt;}
         }
         if (学习) {
+            if (学习->状态==新需求筹办资格状态::材料已变化) return std::nullopt;
             if (!学习->当前满足) {结果.状态=新自我消息处理状态::任务结果定位已变化;return 结果;}
             结果.任务需求当前复核=学习->当前满足;
         } else {

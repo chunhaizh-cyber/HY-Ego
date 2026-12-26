@@ -5034,50 +5034,26 @@ std::optional<新特征信息> 新_特征类::获取特征可抛内部(
             for (const auto& value : 结果.历史不同值) verify(value);
         }
 
-        auto 值相等 = [&](const 新特征准确值& 左, const 新特征准确值& 右)
-            -> std::optional<bool> {
-            const auto 比较 = 特征概念服务_.执行比较规则(
-                概念信息->材料类型, 概念信息->比较规则,
-                左, 右, 特征值服务_);
-            if (比较.状态 != 特征概念规则状态::已完成 || !比较.相等) {
-                return std::nullopt;
-            }
-            return *比较.相等;
-        };
-        for (std::size_t 左 = 0; 左 < 结果.历史不同值.size(); ++左) {
-            for (std::size_t 右 = 左 + 1; 右 < 结果.历史不同值.size(); ++右) {
-                const auto 相等 = 值相等(
-                    结果.历史不同值[左], 结果.历史不同值[右]);
-                if (!相等 || *相等) return std::nullopt;
-            }
+    // 两组历史按相同准确值排序。当前和标准仅以历史语义等价位置核收。
+    const auto n = 结果.历史不同值.size();
+    if (结果.标准值.has_value() != (n != 0)) return std::nullopt;
+    if (n || 结果.当前值) {
+        auto 输入 = 结果.历史不同值;
+        if (结果.当前值) 输入.push_back(*结果.当前值);
+        if (结果.标准值) 输入.push_back(*结果.标准值);
+        std::vector<std::size_t> 位置;
+        const auto s = 特征概念服务_.分组准确值(概念信息->材料类型, 概念信息->比较规则,
+            输入, 特征值服务_, 位置);
+        if (s != 特征概念规则状态::已完成) return std::nullopt;
+        std::int64_t 最高 = 0;
+        for (std::size_t i = 0; i < n; ++i) {
+            if (位置[i] != i) return std::nullopt;
+            最高 = (std::max)(最高, 结果.历史值命中信息[i].命中次数);
         }
-        if (结果.当前值) {
-            bool 在历史中 = false;
-            for (const auto& 历史值 : 结果.历史不同值) {
-                const auto 相等 = 值相等(*结果.当前值, 历史值);
-                if (!相等) return std::nullopt;
-                if (*相等) {
-                    在历史中 = true;
-                    break;
-                }
-            }
-            if (!在历史中) return std::nullopt;
-        }
-        if (结果.标准值) {
-            std::optional<std::int64_t> 标准命中次数;
-            std::int64_t 最高命中次数 = 0;
-            for (const auto& 历史值 : 结果.历史值命中信息) {
-                最高命中次数 = (std::max)(最高命中次数, 历史值.命中次数);
-                const auto 相等 = 值相等(*结果.标准值, 历史值.值);
-                if (!相等) return std::nullopt;
-                if (*相等) 标准命中次数 = 历史值.命中次数;
-            }
-            if (!标准命中次数 || *标准命中次数 != 最高命中次数) {
-                return std::nullopt;
-            }
-        } else if (!结果.历史不同值.empty()) {
+        if (结果.当前值 && 位置[n] >= n) return std::nullopt;
+        if (位置.back() >= n || 结果.历史值命中信息[位置.back()].命中次数 != 最高)
             return std::nullopt;
-        }
+    }
         if (概念信息->材料类型 == 特征概念材料物理类型::存在节点引用
             || 概念信息->材料类型 == 特征概念材料物理类型::需求节点引用) {
             结果.实例历史聚合值域.reset();
