@@ -7181,11 +7181,14 @@ bool 新_特征类::是特征节点(稳定编码 节点) const noexcept {
                     特征联合更新故障(L"待发表消息身份必须非空且不重复");
         }
         std::vector<基础联合节点快照> 消息完整保护;
+        // 只在本次准备内共用成员读据。待发表身份仅对新值有效，不能替代历史成员核验。
+        std::set<稳定编码> 已核消息成员, 已核消息材料;
         const auto 核验消息材料 = [&](const 新特征准确值& 值, bool 允许待发表) {
             const auto* n = std::get_if<稳定编码>(&值);
+            if (n && 已核消息材料.contains(*n)) return 新特征I64准备状态::已准备;
             const auto m = n ? 特征值服务_.获取特征值(*n) : std::nullopt;
             const auto* v = m ? std::get_if<std::vector<std::uint64_t>>(&m->材料) : nullptr;
-            if (!v || !std::is_sorted(v->begin(), v->end())
+            if (!v || m->物理类型 != 材料物理类型::U64数组 || !std::is_sorted(v->begin(), v->end())
                 || std::adjacent_find(v->begin(), v->end()) != v->end())
                 特征联合更新故障(L"消息集合准确材料不规范");
             std::size_t 命中待发表 = 0;
@@ -7194,6 +7197,7 @@ bool 新_特征类::是特征节点(稳定编码 节点) const noexcept {
                     ++命中待发表;
                     continue;
                 }
+                if (!已核消息成员.insert(稳定编码{id}).second) continue;
                 std::vector<基础联合节点快照> 本成员保护;
                 const auto 身份状态 = 特征概念服务_.读取消息成员身份(稳定编码{id}, &本成员保护);
                 if (身份状态 == 特征概念规则状态::资源失败) throw std::bad_alloc{};
@@ -7206,6 +7210,7 @@ bool 新_特征类::是特征节点(稳定编码 节点) const noexcept {
             }
             if (允许待发表 && 待发表消息 && 命中待发表 != 待发表身份.size())
                 特征联合更新故障(L"消息集合未包含本批全部待发表消息");
+            已核消息材料.insert(*n);
             return 新特征I64准备状态::已准备;
         };
         if (引用集合) {
@@ -7319,7 +7324,6 @@ bool 新_特征类::是特征节点(稳定编码 节点) const noexcept {
                 特征联合更新故障(L"集合核心完整保护读取失败");
             内容.候选类型根 = 捕获.信息->特征类型根;
             集合完整保护 = 捕获.信息->完整保护组;
-            集合完整保护.insert(集合完整保护.end(), 消息完整保护.begin(), 消息完整保护.end());
             if (待发表消息) {
                 for (const auto M : 待发表身份) {
                     const auto it = std::find_if(待发表消息->完整前提.begin(), 待发表消息->完整前提.end(),
@@ -7352,6 +7356,12 @@ bool 新_特征类::是特征节点(稳定编码 节点) const noexcept {
         if (引用集合) {
             const auto 加入材料 = [&](const 新特征准确值& 值) {
                 const auto* 编码 = std::get_if<稳定编码>(&值);
+                if (消息集合) {
+                    const auto 状态 = 核验消息材料(值, 值 == 新值);
+                    if (状态 != 新特征I64准备状态::已准备) throw 状态;
+                    快照节点组.insert(*编码);
+                    return;
+                }
                 const auto 材料 = 编码 ? 特征值服务_.获取特征值(*编码) : std::nullopt;
                 const auto* 成员 = 材料 ? std::get_if<std::vector<std::uint64_t>>(&材料->材料) : nullptr;
                 if (!成员) 特征联合更新故障(L"引用集合保护无法读取准确材料");
@@ -7362,6 +7372,13 @@ bool 新_特征类::是特征节点(稳定编码 节点) const noexcept {
             for (const auto& [节点, 信息] : 内容.原特征组) {
                 (void)节点;
                 for (const auto& 值 : 信息.历史不同值) 加入材料(值);
+            }
+            if (消息集合) {
+                // 成员读口保证包含自身。历史独有成员也必须进入最终联合快照。
+                for (const auto& 项 : 消息完整保护) 快照节点组.insert(项.结构.节点.编码);
+                集合完整保护.insert(集合完整保护.end(), 消息完整保护.begin(), 消息完整保护.end());
+                std::sort(集合完整保护.begin(), 集合完整保护.end(),
+                    [](const auto& a, const auto& b) { return a.结构.节点.编码 < b.结构.节点.编码; });
             }
         }
         // 包含schema、概念/值域及本次变更引用端点；所有预期最终由一次联合读取取得。
@@ -7392,8 +7409,8 @@ bool 新_特征类::是特征节点(稳定编码 节点) const noexcept {
         if (快照.状态 == 基础结构操作状态::资源失败) throw std::bad_alloc{};
         if (快照.状态 != 基础结构操作状态::已完成 || 快照.节点组.size() != 快照节点组.size())
             特征联合更新故障(L"准备联合读取未取得完整节点结构");
-        // 单概念保护通常按编码合并。两组确实有序才推进游标，逐项核对同编码的所有旧快照。
-        const bool 顺序核对 = 单概念引用
+        // 两组确实有序才推进游标，逐项核对同编码的所有旧快照。
+        const bool 顺序核对 = (单概念引用 || 消息集合)
             && std::is_sorted(集合完整保护.begin(), 集合完整保护.end(),
                 [](const auto& a, const auto& b) { return a.结构.节点.编码 < b.结构.节点.编码; })
             && std::is_sorted(快照.节点组.begin(), 快照.节点组.end(),
@@ -7518,8 +7535,8 @@ bool 新_特征类::是特征节点(稳定编码 节点) const noexcept {
         const auto 核验准确值 = [&](const 新特征准确值& 值) -> const 新特征准确值& {
             if (引用集合) {
                 if (消息集合) {
-                    const auto 状态 = 核验消息材料(值, 值 == 新值);
-                    if (状态 != 新特征I64准备状态::已准备) throw 状态;
+                    const auto* n = std::get_if<稳定编码>(&值);
+                    if (!n || !已核消息材料.contains(*n)) throw 新特征I64准备状态::预期已变化;
                 } else if (!概念集合) {
                     const auto 判等 = 按概念比较特征值(定义->节点, 值, 值);
                     if (判等.状态 != 新特征比较状态::已完成 || 判等.比较值 != 10000)
@@ -9441,34 +9458,44 @@ void 新_特征类::取消顶层I64更新(新特征I64更新准备& 准备) noex
         std::set<稳定编码> 编码组;
         const auto 加保护 = [&](const auto& 组) {
             for (const auto& s : 组) {
-                const auto [i, 新] = 已有保护.emplace(s.结构.节点.编码, s);
+                const auto [i, 新] = 已有保护.try_emplace(s.结构.节点.编码, s);
                 if (!新 && !联合快照相等(i->second, s)) return false;
                 编码组.insert(s.结构.节点.编码);
             }
             return true;
         };
         if (!加保护(定义.预期节点组)) return {S::前提已变化, {}};
+        const bool 消息集合 = 定义.信息->定义.比较规则 == 特征概念比较规则::消息集合身份判等;
+        std::set<稳定编码> 已核材料, 已核成员;
         const auto 加材料 = [&](const 新特征准确值& 值) {
             const auto* n = std::get_if<稳定编码>(&值);
+            if (消息集合 && n && 已核材料.contains(*n)) return true;
             const auto m = n ? 特征值服务_.获取特征值(*n) : std::nullopt;
             const auto* v = m ? std::get_if<std::vector<std::uint64_t>>(&m->材料) : nullptr;
             if (!n || !v) return false;
-            if (定义.信息->定义.比较规则 == 特征概念比较规则::消息集合身份判等) {
-                std::vector<稳定编码> 消息;
-                std::vector<基础联合节点快照> 保护;
-                const auto 状态 = 特征概念服务_.读取消息集合成员(值, 特征值服务_, 消息, &保护);
-                if (状态 == 特征概念规则状态::资源失败) throw std::bad_alloc{};
-                if (状态 == 特征概念规则状态::前提已变化
-                    || 状态 == 特征概念规则状态::值不存在) throw S::前提已变化;
-                if (状态 != 特征概念规则状态::已完成) return false;
-                if (!加保护(保护)) throw S::前提已变化;
+            if (消息集合) {
+                if (!有效(*n) || m->物理类型 != 材料物理类型::U64数组) return false;
+                for (const auto id : *v) {
+                    const 稳定编码 成员{id};
+                    if (!已核成员.insert(成员).second) continue;
+                    std::vector<基础联合节点快照> 保护;
+                    const auto 状态 = 特征概念服务_.读取消息成员身份(成员, &保护);
+                    if (状态 == 特征概念规则状态::资源失败) throw std::bad_alloc{};
+                    if (状态 == 特征概念规则状态::前提已变化
+                        || 状态 == 特征概念规则状态::值不存在) throw S::前提已变化;
+                    if (状态 != 特征概念规则状态::已完成) return false;
+                    if (!加保护(保护)) throw S::前提已变化;
+                }
+                已核材料.insert(*n);
+                编码组.insert(*n);
+                return true;
             }
             编码组.insert(*n);
             for (const auto d : *v) 编码组.insert(稳定编码{d});
             return true;
         };
         for (const auto f : 子树) {
-            const auto v = 获取特征(f);
+            const auto v = 消息集合 && f == 节点 ? 顶层 : 获取特征(f);
             const auto h = 读取历史值命中记录(f);
             if (!v || !h) return {S::结构不一致, {}};
             特征组.emplace(f, *v); 记录组.emplace(f, *h); 编码组.insert(f);
