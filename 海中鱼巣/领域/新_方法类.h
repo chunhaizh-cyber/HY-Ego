@@ -104,6 +104,10 @@ struct 方法说明关系 final {
     std::string 编号;
     std::vector<std::string> 名称;
     std::vector<稳定编码> 绑定;
+    // 同一正式关系的类型化投影。未取得位置、范围或计量依据时仅保留原说明。
+    std::optional<新方法有序参数规格> 参数{};
+    std::optional<新方法条件项定义> 条件{};
+    std::optional<新方法结果项定义> 结果{};
 };
 struct 方法说明范围 final {
     稳定编码 自我{},说明者{},窗口{},场景{},语种{};

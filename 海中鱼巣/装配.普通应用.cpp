@@ -1922,7 +1922,22 @@ public:
                     if(j)s+=',';
                     s+="{\"node\":"+控制编码(row.绑定[j])+",\"name\":"+控制JSON字符串(row.名称[j])+"}";
                 }
-                s+="]}";
+                s+="]";
+                if(row.参数) {
+                    s+=",\"position\":"+std::to_string(row.参数->序号)+",\"scope\":"+控制编码(row.参数->范围概念节点)+",\"required\":[";
+                    for(const auto ft:row.参数->必需特征类型组) {
+                        if(s.back()!='[')s+=',';
+                        s+=控制编码(ft);
+                    }
+                    s+="]";
+                }
+                const auto value=[&](const auto& x) {
+                    if(!x || !x->精确数值域 || !x->特征类型概念节点)return;
+                    s+=",\"position\":"+std::to_string(x->参数序号)+",\"type\":"+控制编码(*x->特征类型概念节点)
+                        +",\"low\":"+std::to_string(x->精确数值域->下界)+",\"high\":"+std::to_string(x->精确数值域->上界);
+                };
+                value(row.条件);value(row.结果);
+                s+="}";
             }
             return s+"]}";
         }

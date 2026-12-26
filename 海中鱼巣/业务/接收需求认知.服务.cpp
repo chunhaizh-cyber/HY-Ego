@@ -1291,7 +1291,7 @@ std::optional<原词取材> 核取原词选择(认知依赖& d,const 新语言�
 
 enum class 陈述模板用途 {
     正常陈述, 理解成文, 单选答复, 类属真值问, 类属单选问, 类属主体填项, 事实取值填项, 事实准确值陈述, 认知内嵌类属,
-    有界句组理解成文, 认知引文理解成文, 认知内嵌取值
+    有界句组理解成文, 认知引文理解成文, 认知内嵌取值, 适用对象取值
 };
 constexpr std::array 普通陈述解释用途组{
     陈述模板用途::正常陈述,陈述模板用途::事实准确值陈述,陈述模板用途::认知内嵌类属,陈述模板用途::认知内嵌取值
@@ -1372,7 +1372,7 @@ void 核陈述知识(新语言知识状态 状态) {
 }
 
 std::optional<std::array<const 新语言结构含义角色*,3>> 读取事实准确值角色(
-    const 新关系实例树& 网,std::span<const 新语言结构含义角色> 角色组,稳定编码 取值关系) {
+    const 新关系实例树& 网,std::span<const 新语言结构含义角色> 角色组,稳定编码 取值关系,bool 有序对象=false) {
     using R = 新语言知识参数角色;
     using K = 新语言知识角色种类;
     using C = 新语言知识角色类别;
@@ -1380,7 +1380,7 @@ std::optional<std::array<const 新语言结构含义角色*,3>> 读取事实准�
         || 网.内容项组.size() != 1 || 角色组.size() != 3) return {};
     const auto* 关系 = std::get_if<新定义关系实例>(&网.内容项组.front().内容);
     if (!关系 || 关系->定义 != 取值关系 || 关系->参数组.size() != 3) return {};
-    const std::array 参数角色{R::主体,R::特征类型,R::特征值};
+    const std::array 参数角色{有序对象 ? R::目标存在 : R::主体,R::特征类型,R::特征值};
     const std::array 种类{K::领域对象引用,K::特征类型引用,K::准确值};
     const std::array 类别{C::存在,C::I64标量特征类型,C::I64标量};
     std::array<const 新语言结构含义角色*,3> 结果{};
@@ -1544,7 +1544,8 @@ const 新模板子含义槽* 读取投影槽(const 新关系实例树& 网) {
     const bool 认知引文 = 用途 == 陈述模板用途::认知引文理解成文;
     const bool 内嵌取值 = 用途 == 陈述模板用途::认知内嵌取值;
     const bool 含理解 = 用途 == 陈述模板用途::理解成文 || 有界理解;
-    const bool 事实陈述 = 用途 == 陈述模板用途::事实准确值陈述;
+    const bool 有序对象 = 用途 == 陈述模板用途::适用对象取值;
+    const bool 事实陈述 = 有序对象 || 用途 == 陈述模板用途::事实准确值陈述;
     const bool 含因果准确值 = 用途 == 陈述模板用途::正常陈述 || 用途 == 陈述模板用途::理解成文;
     const auto 准确值关系 = 事实陈述 ? 读取事实取值关系() : std::nullopt;
     std::optional<稳定编码> 取值关系;
@@ -1645,7 +1646,7 @@ const 新模板子含义槽* 读取投影槽(const 新关系实例树& 网) {
             && 定义.细目 == 新语言结构目的细目::陈述 && 网.内容项组.size() == 1) {
             const auto* 关系 = std::get_if<新定义关系实例>(&网.内容项组.front().内容);
             const auto 角色 = 关系 && (!准确值关系 || 关系->定义 == *准确值关系)
-                ? 读取事实准确值角色(网,定义.含义角色组,关系->定义) : std::nullopt;
+                ? 读取事实准确值角色(网,定义.含义角色组,关系->定义,有序对象) : std::nullopt;
             if (角色 && !模式.定义.组成项组.empty()) {
                 const auto& 末项 = 模式.定义.组成项组.back();
                 const bool 是全文 = 末项.种类 == 新语言表达组成种类::固定词面 && 末项.词面 == "。";
@@ -1653,7 +1654,7 @@ const 新模板子含义槽* 读取投影槽(const 新关系实例树& 网) {
                     && std::ranges::any_of(模式.定义.映射组,[&](const auto& 映射) {
                         return 映射.槽位字母 == 末项.槽位字母 && 映射.含义角色局部编号 == (*角色)[2]->局部编号;
                     });
-                if ((事实陈述 && 是全文) || (含因果准确值 && 是子句)) {
+                if ((事实陈述 && (有序对象 ? 是子句 : 是全文)) || (含因果准确值 && 是子句)) {
                     const auto& 已读 = 保留结构();
                     集.视图.push_back({模式,*已读.句型展开,已读.含义角色组,是子句,是全文,W::非本类,false,是子句});
                 }
@@ -2510,9 +2511,22 @@ std::optional<正式强类型角色取材> 读取疑问隐含角色(const 新语
     return 结果;
 }
 
+std::optional<std::uint32_t> 读取明示参数位置(std::string_view 文本) {
+    const auto n=新_语言类::读取无单位整数答语(文本);
+    if(!n||*n<=0||*n>(std::numeric_limits<std::uint32_t>::max)()||std::to_string(*n)!=文本) return {};
+    return static_cast<std::uint32_t>(*n);
+}
+
+struct 有序对象取值候选 {
+    稳定编码 模式,类型;
+    std::uint32_t 位置;
+    std::int64_t 值;
+    std::vector<基础联合节点快照> 保护;
+};
+
 正式含义文本解释结果 解释事实准确值陈述候选(认知依赖& d,std::string_view 正文,
     稳定编码 语言,稳定编码 场景,std::span<const 正式含义模式视图> 视图组,const 正式文本角色读取& 读取,
-    std::stop_token 停止,std::int64_t 原文起点) {
+    std::stop_token 停止,std::int64_t 原文起点,std::vector<有序对象取值候选>* 取值组=nullptr) {
     using M = 表达模式匹配状态;
     using C = 新语言知识角色类别;
     using T = 特征概念规则状态;
@@ -2522,7 +2536,7 @@ std::optional<正式强类型角色取材> 读取疑问隐含角色(const 新语
     std::optional<稳定编码> 取值关系;
     for (const auto& 正式 : 视图组) {
         const auto* 模板关系 = std::get_if<新定义关系实例>(&正式.模板.内容项组.front().内容);
-        const auto 角色 = 模板关系 ? 读取事实准确值角色(正式.模板,正式.角色组,模板关系->定义) : std::nullopt;
+        const auto 角色 = 模板关系 ? 读取事实准确值角色(正式.模板,正式.角色组,模板关系->定义,取值组!=nullptr) : std::nullopt;
         if (!角色) throw std::logic_error("formal exact statement roles changed");
         const auto 匹配 = 匹配正式表达模式(正文,正式.模式,true,停止);
         if (匹配.状态 != M::已完成) return {匹配.状态};
@@ -2558,9 +2572,9 @@ std::optional<正式强类型角色取材> 读取疑问隐含角色(const 新语
             if (!值词面) continue;
             const auto 值 = 读取显式带单位整数(d,语言,*值词面);
             if (!值) continue;
-            auto E = 读取(*(*角色)[0],字(0),std::span{&范围[0],1});
+            auto E = 取值组 ? std::optional<正式强类型角色取材>{} : 读取(*(*角色)[0],字(0),std::span{&范围[0],1});
             auto FT = 读取(*(*角色)[1],字(1),std::span{&范围[1],1});
-            if (!E || !FT) continue;
+            if ((!取值组 && !E) || !FT) continue;
             const auto* 类型指称 = std::get_if<新绑定指称>(&FT->材料);
             if (!类型指称 || 类型指称->类别 != 新指称类别::特征类型) continue;
             if (!取值关系) {
@@ -2581,6 +2595,20 @@ std::optional<正式强类型角色取材> 读取疑问隐含角色(const 新语
             const auto& 域 = 类型.信息->完整域;
             if (域.材料类型 != 特征概念材料物理类型::I64标量 || 域.单位 != 值->单位) continue;
             const auto 类型节点 = 类型指称->节点;
+            if (取值组) {
+                // 主项是形式参数引用，绝不据它查找或改变现实存在。
+                const auto n=字(0) ? 读取明示参数位置(*字(0)) : std::nullopt;
+                if(!n) continue;
+                const auto* intervals=std::get_if<std::vector<特征概念I64闭区间>>(&域.值域);
+                if(!std::holds_alternative<特征概念全材料值域>(域.值域) &&
+                    (!intervals || !std::ranges::any_of(*intervals,[&](const auto& x) {
+                        return x.下界<=值->值 && 值->值<=x.上界;
+                    }))) continue;
+                auto proof=类型.保护;
+                并保护(proof,值->保护);
+                取值组->push_back({正式.模式.节点,类型节点,*n,值->值,std::move(proof)});
+                continue;
+            }
             E->原文出现组 = {范围[0]};
             FT->原文出现组 = {范围[1]};
             正式模板角色取材组 绑定;
@@ -4968,6 +4996,54 @@ struct 同批成文知识 {
         return 唯一解释;
     },停止,原模式组);
 }
+
+// 只在同一说明来源内解释形式参数。成员归属、序号唯一性及配对绑定归方法所有者。
+void 读取方法说明取值(认知依赖& d,方法说明材料& out,std::stop_token stop) {
+    using M=表达模式匹配状态;
+    const auto language=out.范围.语种;
+    接收专名读取器 names(d,{},stop);
+    std::optional<正式陈述模式集> modes;
+    std::set<稳定编码> used;
+    for (auto& row:out.各句) {
+        检查认知停止(stop);
+        bool ambiguous=false;
+        if(row.编号=="B069-1" && row.名称.size()==3) {
+            const auto pos=读取明示参数位置(row.名称[1]);
+            if(!pos) continue;
+            新语言结构含义角色 role;
+            role.种类=新语言知识角色种类::概念引用;
+            role.允许类别组={新语言知识角色类别::存在概念};
+            const 新含义原文范围 span{0,static_cast<std::int64_t>(标量数(row.名称[2]))};
+            const auto material=读取陈述角色(d,language,names,out.保护,ambiguous,role,row.名称[2],std::span{&span,1});
+            const auto* ref=material ? std::get_if<新绑定指称>(&material->材料) : nullptr;
+            if(!ambiguous && ref && ref->类别==新指称类别::概念)
+                row.参数=新方法有序参数规格{*pos,新方法参数信息类型::存在,ref->节点,{},0};
+            continue;
+        }
+        if((row.编号!="B070-2" && row.编号!="B070-3") || row.名称.size()!=2) continue;
+        if(!modes) modes.emplace(读取正式陈述模式(d,language,stop,陈述模板用途::适用对象取值));
+        const 正式文本角色读取 read=[&](const auto& role,auto text,auto span) {
+            return 读取陈述角色(d,language,names,out.保护,ambiguous,role,text,span);
+        };
+        std::vector<有序对象取值候选> options;
+        const auto parsed=解释事实准确值陈述候选(d,row.名称[1],language,out.范围.场景,modes->视图,read,stop,0,&options);
+        if(parsed.状态==M::前提变化) 漂移();
+        if(parsed.状态==M::额度不足) 资源();
+        if(parsed.状态==M::停止) 检查认知停止(stop);
+        if(parsed.状态!=M::已完成 || ambiguous || options.size()!=1) continue;
+        const auto& x=options.front();
+        used.insert(x.模式);
+        并保护(out.保护,x.保护);
+        auto fill=[&](auto& item) {
+            item.参数序号=x.位置;
+            item.特征类型概念节点=x.类型;
+            item.精确数值域=特征概念I64闭区间{x.值,x.值};
+        };
+        if(row.编号=="B070-2") fill(row.条件.emplace());
+        else fill(row.结果.emplace());
+    }
+    if(!used.empty()) 保护正式陈述模式(d,*modes,used,out.保护,stop);
+}
 } // namespace
 
 方法说明材料 接收需求认知服务::读取关系说明(const 新接收认知来源键& key,
@@ -4980,6 +5056,7 @@ struct 同批成文知识 {
         方法说明材料 out;
         读取同窗描述候选(d,*r.信息,stop,&out);
         if (!std::ranges::any_of(out.各句,[&](const auto& x){return x.含义==U;})) return {};
+        读取方法说明取值(d,out,stop);
         return out;
     } catch (const 推进中断& e) {
         if (e.状态==阶段::资源延后) throw std::bad_alloc{};

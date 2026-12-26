@@ -5013,7 +5013,46 @@ std::vector<待完善方法读回> 新_方法类::读取待完善方法(稳定�
                     ||(edge==方法组合步骤字段&&one(dst,说明位置)!=a[2]))
                     throw std::logic_error("method edge missing or ambiguous");
             }
+            if(edge==说明规格 || edge==条件项字段 || edge==结果项字段) {
+                const auto item=edge==说明规格 ? a[2] : a[1];
+                const auto n=读取可选I64字段(item,有序参数序号字段);
+                if(!n) throw std::logic_error("invalid described position");
+                if(*n && edge==说明规格) {
+                    const auto spec=读取参数规格(item,特征概念服务_,存在概念服务_);
+                    if(!spec || !spec->有序规格) throw std::logic_error("invalid described specification");
+                    x.参数=spec->有序规格;
+                } else if(*n) {
+                    const auto ft=one(item,edge==条件项字段 ? 条件项特征类型字段 : 结果项特征类型字段);
+                    const auto range=读取可选精确数值域(item);
+                    if(**n<=0 || **n>(std::numeric_limits<std::uint32_t>::max)() || !range || !*range
+                        || !精确数值域有效(*range,ft,{},特征概念服务_))
+                        throw std::logic_error("invalid described value");
+                    auto load=[&](auto& dst) {
+                        dst.参数序号=static_cast<std::uint32_t>(**n);
+                        dst.特征类型概念节点=ft;
+                        dst.精确数值域=*range;
+                    };
+                    if(edge==条件项字段) load(x.条件.emplace());
+                    else load(x.结果.emplace());
+                }
+            }
             head.各句.push_back(std::move(x));
+        }
+        std::map<std::uint32_t,稳定编码> positions;
+        for(const auto& row:head.各句) if(row.参数) {
+            const auto [it,inserted]=positions.emplace(row.参数->序号,row.绑定[2]);
+            if(!inserted && it->second!=row.绑定[2]) throw std::logic_error("ambiguous described position");
+        }
+        for(const auto& row:head.各句) {
+            const auto check=[&](const auto& item) {
+                if(!item) return;
+                const auto it=positions.find(item->参数序号);
+                if(it==positions.end()) throw std::logic_error("missing described position");
+                const auto types=many(it->second,有序参数必需特征类型字段);
+                if(!std::binary_search(types.begin(),types.end(),*item->特征类型概念节点))
+                    throw std::logic_error("unbound described feature");
+            };
+            check(row.条件);check(row.结果);
         }
         out.push_back(std::move(head));
     }
@@ -5099,6 +5138,7 @@ void 新_方法类::采用方法关系(const 方法说明材料& input) {
     };
     const auto keys=说明位置键();
     std::set<稳定编码> added;
+    std::map<稳定编码,std::string> resolved;
     // 先处理头直属信息，再处理依附项。转移需要完整的两端及唯一已声明结果。
     for(int phase=0;phase<3;++phase)for(const auto& row:input.各句){
         const auto rule=说明连接(row.编号);
@@ -5171,12 +5211,84 @@ void 新_方法类::采用方法关系(const 方法说明材料& input) {
             pos=known.emplace(shape,std::move(refs)).first;
         }
         if(!added.insert(row.含义).second)throw std::logic_error("repeated source in method material");
+        resolved.emplace(row.含义,h);
         const auto ref=create(说明出处类型);
         link(nodes.at(Key{h,headType,{},h}),说明出处,ref);
         link(ref,待学原消息,row.消息);link(ref,待学含义,row.含义);link(ref,说明定义,row.定义);
         for(std::size_t i=0;i<a.size();++i)link(ref,keys[i],pos->second[i]);
     }
-    if(added.empty())return;
+    // 原说明与类型字段在同一次追加中落在相同节点上。先归属位置，后绑定各配对项。
+    // 位置依据来自有序声明，不使用声明次序、类型相似、词面或当前实参反推。
+    using Slot=std::pair<std::string,std::uint32_t>;
+    std::map<Slot,std::pair<R,新方法有序参数规格>> slots;
+    for(const auto& [id,old]:bySource) {
+        resolved.emplace(id,old.first);
+        const auto& row=old.second;
+        if(row.参数) slots.try_emplace({old.first,row.参数->序号},row.绑定[2],*row.参数);
+    }
+    std::set<std::pair<std::string,Shape>> done;
+    bool changed=false;
+    for(int pass=0;pass<2;++pass) for(const auto& row:input.各句) {
+        if(pass==0 ? !row.参数 : (!row.条件&&!row.结果)) continue;
+        const auto rule=说明连接(row.编号);
+        if(!rule || row.名称.size()!=rule->类型.size()) continue;
+        const auto edge=rule->边;
+        if((row.参数 && edge!=说明规格) || (row.条件 && edge!=条件项字段)
+            || (row.结果 && edge!=结果项字段)) throw std::logic_error("described item role mismatch");
+        const auto src=resolved.find(row.含义);
+        if(src==resolved.end()) continue;
+        const auto& h=src->second;
+        const Shape shape{row.编号,row.名称};
+        if(!done.emplace(h,shape).second) continue;
+        const auto& refs=edges.at(h).at(shape);
+        if(row.参数) {
+            const auto& spec=*row.参数;
+            if(!spec.序号 || spec.信息类型!=新方法参数信息类型::存在 || !有效(spec.范围概念节点)
+                || !spec.必需特征类型组.empty() || spec.所属存在位置) continue;
+            if(!slots.try_emplace({h,spec.序号},refs[2],spec).second) continue;
+            const auto& dst=refs[2];
+            try {
+                const auto category=读取参数类别概念保护(spec.信息类型,存在概念服务_,特征概念服务_);
+                auto& proof=batch.预期联合节点组;
+                for(const auto& snapshot:category.完整保护组) {
+                    const auto it=std::ranges::find_if(proof,[&](const auto& x){
+                        return x.结构.节点.编码==snapshot.结构.节点.编码;
+                    });
+                    if(it==proof.end()) proof.push_back(snapshot);
+                    else if(it->结构.字段组!=snapshot.结构.字段组 || it->入向字段组!=snapshot.入向字段组
+                        || it->入向外部关系组!=snapshot.入向外部关系组 || it->出向外部关系组!=snapshot.出向外部关系组) throw 基础节点组追加状态::预期不符;
+                }
+                link(dst,有序参数类别概念字段,category.类别概念);
+            } catch(const 引用内容定义前提变化&) { throw 基础节点组追加状态::预期不符; }
+            link(dst,有序参数序号字段,基础值{static_cast<std::int64_t>(spec.序号)});
+            link(dst,有序参数范围字段,spec.范围概念节点);
+            changed=true;
+            continue;
+        }
+        const auto bind=[&](const auto& item,稳定编码 typeField) {
+            const auto slot=slots.find({h,item.参数序号});
+            if(slot==slots.end() || !item.特征类型概念节点 || !item.精确数值域
+                || !精确数值域有效(item.精确数值域,item.特征类型概念节点,item.特征值域概念节点,特征概念服务_)) return;
+            const auto ft=*item.特征类型概念节点;
+            const auto& range=*item.精确数值域;
+            const auto& dst=refs[1];
+            if(const auto* id=std::get_if<稳定编码>(&dst);id && 读取唯一I64字段(*id,有序参数序号字段)) return;
+            auto& [parameter,spec]=slot->second;
+            auto& required=spec.必需特征类型组;
+            const auto where=std::lower_bound(required.begin(),required.end(),ft);
+            if(where==required.end() || *where!=ft) {
+                required.insert(where,ft);
+                link(parameter,有序参数必需特征类型字段,ft);
+            }
+            link(dst,有序参数序号字段,基础值{static_cast<std::int64_t>(item.参数序号)});
+            link(dst,typeField,ft);
+            link(dst,项精确数值域字段,基础值{std::vector<std::int64_t>{range.下界,range.上界}});
+            changed=true;
+        };
+        if(row.条件) bind(*row.条件,条件项特征类型字段);
+        if(row.结果) bind(*row.结果,结果项特征类型字段);
+    }
+    if(added.empty() && !changed)return;
     const auto pub=全局基础数据集.原子追加节点组(batch);
     校验说明提交(pub.状态);
     for(const auto& head:读取待完善方法(scope.自我))if(head.范围==scope)

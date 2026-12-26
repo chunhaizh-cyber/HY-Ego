@@ -801,31 +801,46 @@ struct 过程调用读据 {
         if(h.头!=x.需求.所教操作 || h.范围.场景!=x.所求.适用范围) return S::关联不符;
         if(stop.stop_requested()) return S::已停止;
         std::set<稳定编码> parameters,steps,called,pairs,conditions,results;
+        std::set<std::uint32_t> positions;
+        std::set<稳定编码> typedConditions,typedResults,unresolved;
         for(const auto& row:h.各句) {
             const auto& ids=row.绑定;
             if(row.编号=="B069-1") parameters.insert(ids.at(1));
+            if(row.参数) positions.insert(row.参数->序号);
             if(row.编号=="B071-2") steps.insert(ids.at(1));
             if(row.编号=="B071-3" && ids.front()==src.材料) called.insert(ids.at(1));
             if(row.编号=="B070-1") pairs.insert(ids.at(1));
-            if(row.编号=="B070-2") conditions.insert(ids.front());
-            if(row.编号=="B070-3") results.insert(ids.front());
+            if(row.编号=="B070-2") {
+                conditions.insert(ids.front());
+                (row.条件 ? typedConditions : unresolved).insert(ids.front());
+            }
+            if(row.编号=="B070-3") {
+                results.insert(ids.front());
+                (row.结果 ? typedResults : unresolved).insert(ids.front());
+            }
         }
         const auto complete=std::ranges::count_if(pairs,[&](auto id){
             return conditions.contains(id) && results.contains(id);
         });
-        if(!steps.contains(src.材料) || called.size()!=1) return S::需重读;
-        const auto action=读取入口声明(world.获取事实服务引用(),methods,h,src.材料,*called.begin());
+        const auto bound=std::ranges::count_if(pairs,[&](auto id) {
+            return !unresolved.contains(id) && typedConditions.contains(id) && typedResults.contains(id);
+        });
+        const bool uniqueCall=steps.contains(src.材料) && called.size()==1;
+        const auto target=uniqueCall ? *called.begin() : 稳定编码{};
+        const auto action=uniqueCall ? 读取入口声明(world.获取事实服务引用(),methods,h,src.材料,target) : 过程调用读据{};
         if(const auto v=全局基础数据集.核验联合节点预期(x.保护);v!=基础节点组追加状态::已完成) throw v;
         (void)记录运行日志(L"方法学习",L"过程取材独读",L"D="+std::to_wstring(k.D.值)
             +L" TL="+std::to_wstring(k.T.值)+L" head="+std::to_wstring(h.头.值)
             +L" U="+std::to_wstring(src.阶段.值)+L" params="+std::to_wstring(parameters.size())
             +L" entryDeclared="+std::to_wstring(steps.contains(src.材料))
             +L" entryCalls="+std::to_wstring(called.size())+L" describedPairs="+std::to_wstring(complete)
-            +L" calledHead="+std::to_wstring(called.begin()->值)
+            +L" typedParams="+std::to_wstring(positions.size())+L" typedPairs="+std::to_wstring(bound)
+            +L" calledHead="+std::to_wstring(target.值)
             +L" action="+std::to_wstring(action.动作.值)+L" method="+std::to_wstring(action.方法.值)
             +L" roles="+std::to_wstring(action.规格数)+L" outputs="+std::to_wstring(action.结果数)
             +(有效(action.方法)? L"；声明已核，仍缺外参与调用位置映射及可检验条件，未发表可执行方法":
                 L"；被调动作实现尚未唯一核实，未发表可执行方法"));
+        if(!uniqueCall) return S::需重读;
         return S::已读取;
     }
     auto raw=读取待学习说明依据(world,x.需求.自我,{src.原消息,src.起始标量,src.结束标量,{}},src.阶段);
