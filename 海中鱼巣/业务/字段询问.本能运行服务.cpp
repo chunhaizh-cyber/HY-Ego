@@ -242,7 +242,7 @@ bool 核同同窗关注读据(const 基础只读预期& 读据) {
     };
     if ((s.方向 && !有据(s.阶段)) || !有效(s.原消息)) return 不符(__LINE__);
     const auto& 语言=实现_->语言owner;
-    const auto 角色=语言.读取正式消息角色(s.原消息,新外设消息方向::接收);
+    const auto 角色=语言.读取入站文本角色(s.原消息);
     if (角色.状态==R::资源失败) return {S::资源失败};
     if (角色.状态==R::前提已变化 || 角色.状态==R::引用失效) return {S::需重读};
     if (角色.状态==R::未找到 || 角色.状态==R::材料未就绪) return 不符(__LINE__);
@@ -250,6 +250,9 @@ bool 核同同窗关注读据(const 基础只读预期& 读据) {
     const auto& r=*角色.信息;
     if (!r.事实 || !有据(*r.事实) || r.说话者!=s.说话者 || r.受话者!=s.受话者
         || r.消息.消息节点!=s.原消息 || r.消息.窗口节点!=s.原窗) return 不符(__LINE__);
+    const bool 文件=r.消息.来源.方向==新外设消息方向::文件读取;
+    if (文件 && (s.方向 || r.消息.读取动作!=*r.事实 || r.消息.文件交互者!=s.说话者
+        || r.消息.读取主体!=s.受话者 || !有效(r.消息.文件全文消息))) return 不符(__LINE__);
     const auto& 文=r.消息.UTF8正文;
     要求(新_语言类::严格UTF8字节串有效(文),"direction learning input not UTF-8");
     const auto 长=std::ranges::count_if(文,[](unsigned char c){return (c&0xc0)!=0x80;});
@@ -265,6 +268,12 @@ bool 核同同窗关注读据(const 基础只读预期& 读据) {
         if (std::ranges::count_if(u.词序->词段组,[&](const auto& p){
                 return p.词条 && 有据(*p.词条) && p.起始标量==s.起始标量 && p.结束标量==s.结束标量;
             })!=1) return 不符(__LINE__);
+        // 同一词序可用于学习。文件没有答复窗口，只限本询问候选缺条件。
+        if (文件) {
+            (void)记录运行日志(L"学习",L"核实文件来源无答复窗口",L"M="+std::to_wstring(s.原消息.值)
+                +L" occurrence="+std::to_wstring(s.阶段.值)+L" action="+std::to_wstring(r.事实->值));
+            return {S::待原窗};
+        }
         auto 窗=读取已租用同窗副本(s.原消息,*r.事实);
         if (窗.状态==B::未装配) return {};
         if (窗.状态==B::前提已变化) return {S::需重读};

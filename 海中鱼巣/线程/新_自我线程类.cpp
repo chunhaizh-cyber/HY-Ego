@@ -7513,7 +7513,10 @@ struct 新_自我线程类::实现 final {
                             重读服务取得目标(M,token);
                         }
                         std::optional<新来话模式段> 本次待派;
-                        const auto observed=provider->分段推进一次(token,本次待派);
+                        const auto observed=provider->分段推进一次(token,本次待派,
+                            [&](const 新来话模式段& q,const 新来话名称读据& 证) {
+                                return 交付文件首次名称(q,证,独立学习.get(),token);
+                            });
                         if (observed && !observed->文件来文 && observed->M.值 && !token.stop_requested()
                             && observed->阶段==接收需求认知阶段::已保存场景信息 && !observed->待取用场景答复
                             && !重读.contains(observed->M))

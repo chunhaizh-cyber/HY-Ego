@@ -2525,7 +2525,8 @@ thread_local 文件调用现场* 当次读件=nullptr;
     if(!size||size>=exe.size())throw std::runtime_error("file application directory");
     exe.resize(size);
     const auto root=fs::path(exe).parent_path()/L"初始化材料";
-    if(当次读件||!order||root/name!=path||(!name.starts_with(L"数学教材_") && name!=L"自然语言教学.txt")||!name.ends_with(L".txt")
+    if(当次读件||!order||root/name!=path||(!name.starts_with(L"数学教材_") && name!=L"自然语言教学.txt"
+        && !(name.starts_with(L"学习资料_") && name.size()>std::wstring_view(L"学习资料_.txt").size()))||!name.ends_with(L".txt")
         ||name.find(L':')!=name.npos||!fs::is_regular_file(fs::symlink_status(path))
         ||(::GetFileAttributesW(root.c_str())&FILE_ATTRIBUTE_REPARSE_POINT)
         ||(::GetFileAttributesW(path.c_str())&FILE_ATTRIBUTE_REPARSE_POINT))

@@ -212,7 +212,9 @@ public:
     // 仅启动装配交付指定的只读调用，沿自我线程既有入口逐段消费。
     void 绑定文件阅读(std::function<稳定编码()> 读取,稳定编码 自我,稳定编码 现实,稳定编码 语言);
     std::vector<接收需求认知观察> 读取文件观察() const;
-    std::optional<接收需求认知观察> 分段推进一次(std::stop_token,std::optional<新来话模式段>& 待派);
+    using 名称缺口交接 = std::function<新前置语言读取状态(const 新来话模式段&,const 新来话名称读据&)>;
+    std::optional<接收需求认知观察> 分段推进一次(std::stop_token,std::optional<新来话模式段>& 待派,
+        const 名称缺口交接& 交接);
     void 接收来话模式段(const 新来话模式段&, const 新来话模式段结果&);
     bool 核准待派来话段(const 新来话模式段&) const;
     新前置语言读取状态 交付关系学习(const 新来话模式段&,const 新来话模式段结果&,

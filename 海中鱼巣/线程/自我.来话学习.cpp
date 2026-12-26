@@ -1,6 +1,7 @@
 #include "自我.来话学习.h"
 #include "自我.独立学习交接.h"
 #include "../领域/新_任务类.h"
+#include "../核心/日志系统.h"
 #include <stdexcept>
 
 namespace 海中鱼巣 {
@@ -71,5 +72,41 @@ namespace 海中鱼巣 {
         if (s!=R::已读取) return s;
     }
     return R::已读取;
+}
+
+新前置语言读取状态 交付文件首次名称(const 新来话模式段& q,const 新来话名称读据& 证,
+    新学习交接上下文* 域,std::stop_token 停止) {
+    using R=新前置语言读取状态;
+    using G=新学习治理状态;
+    if (停止.stop_requested()) return R::停止取消;
+    const auto& p=q.定位;
+    if (!域 || !域->队列.实例号 || p.自我存在节点!=域->队列.自我
+        || 证.受话者!=p.自我存在节点 || 证.名称类型!=域->目标.目标特征类型概念节点)
+        return R::来源停用;
+    if (p.外设来源.方向!=新外设消息方向::文件读取 || !有效(证.说话者) || !有效(证.角色事实)
+        || 证.首次.size()!=1 || 证.多义 || !证.待定方向.empty() || !有效(q.词序)
+        || q.工序!=新来话模式工序::词出现复核) return R::输入不适用;
+    const auto& item=证.首次.front();
+    const auto& x=item.缺口;
+    if (x.所用知识!=证.模式 || x.起始标量>=x.结束标量
+        || x.起始标量<p.来源.原文起点 || x.结束标量>p.来源.原文终点)
+        throw std::logic_error("unbound file word role");
+    const auto& Q=域->队列;
+    新学习来源 src{p.固定文本材料,p.来源.接收消息节点,p.窗口,证.说话者,证.受话者,q.词序,
+        x.起始标量,x.结束标量,{p.前置来源节点,p.固定文本材料,证.角色事实,证.模式,x.词条,item.特征,p.外设场景}};
+    const 新学习所求 goal{新学习缺口::首次名称,x.词条,证.名称类型,p.语言节点};
+    const auto r=域->学习.登记或补充({Q.自我,Q.队列,goal,std::move(src),{},true,Q.实例号});
+    switch(r.状态) {
+    case G::已建立: case G::已补充: case G::已复用:
+        (void)记录运行日志(L"独立学习",L"文件词出现交接",L"M="+std::to_wstring(p.来源.接收消息节点.值)
+            +L" occurrence="+std::to_wstring(q.词序.值)+L" W="+std::to_wstring(x.词条.值)
+            +L" begin="+std::to_wstring(x.起始标量)+L" end="+std::to_wstring(x.结束标量)
+            +L" record="+std::to_wstring(r.记录.号)+L" source="+std::to_wstring(r.来源序号));
+        return R::已读取;
+    case G::前提已变化: return R::前提已变化;
+    case G::资源失败: return R::资源失败;
+    case G::已停止: case G::未就绪: return R::来源停用;
+    default: throw std::logic_error("file learning source rejected");
+    }
 }
 } // namespace 海中鱼巣

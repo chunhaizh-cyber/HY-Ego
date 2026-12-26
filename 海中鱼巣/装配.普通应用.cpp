@@ -9480,15 +9480,31 @@ bool 普通应用治理操作结果::成功() const noexcept {
                 结果.状态 = 普通应用治理操作状态::内部不一致;
                 return 结果;
             }
-            const auto file=读取普通应用程序目录()/L"初始化材料"/L"自然语言教学.txt";
-            if (std::filesystem::is_regular_file(std::filesystem::symlink_status(file))) {
+            const auto root=读取普通应用程序目录()/L"初始化材料";
+            if ((::GetFileAttributesW(root.c_str()) & FILE_ATTRIBUTE_REPARSE_POINT) != 0)
+                throw std::runtime_error("invalid startup material directory");
+            std::vector<std::filesystem::path> files;
+            for (const auto& item:std::filesystem::directory_iterator(root)) {
+                const auto& path=item.path();
+                const auto name=path.filename().wstring();
+                if (name!=L"自然语言教学.txt" && !(name.starts_with(L"学习资料_")
+                    && name.ends_with(L".txt") && name.size()>std::wstring_view(L"学习资料_.txt").size())) continue;
+                if (!std::filesystem::is_regular_file(item.symlink_status())
+                    || (::GetFileAttributesW(path.c_str()) & FILE_ATTRIBUTE_REPARSE_POINT) != 0) continue;
+                files.push_back(path);
+            }
+            std::ranges::sort(files,{},[](const auto& p) {
+                const auto name=p.filename().wstring();
+                return std::pair{name!=L"自然语言教学.txt",name};
+            });
+            for (std::size_t i=0;i<files.size();++i) {
                 const auto self=*原->自我->自我存在;
                 const auto real=当前->世界树.获取世界树根场景().value();
                 if (!当前->控制缓存) 当前->控制缓存=std::make_shared<普通控制快照缓存>();
-                当前->接收认知.绑定文件阅读([当前,file,self,real,缓存=当前->控制缓存]{
+                当前->接收认知.绑定文件阅读([当前,file=files[i],order=i+1,self,real,缓存=当前->控制缓存]{
                     { std::lock_guard lock(缓存->互斥); 缓存->文件阅读已开始=true; }
                     缓存->唤醒.notify_all();
-                    return 当前->外设世界树.调用读取文件(当前->方法服务,self,real,file,1).消息节点;
+                    return 当前->外设世界树.调用读取文件(当前->方法服务,self,real,file,order).消息节点;
                 },self,real,当前->中文语言节点.value());
             }
             当前->任务管理线程.绑定外设窗口读取([当前](const 新任务调度材料项& 项) {
