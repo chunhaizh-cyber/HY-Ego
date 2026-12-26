@@ -8700,6 +8700,8 @@ std::optional<新_方法类::相邻步骤映射> 新_方法类::组织相邻步�
     const auto* b=查(后步);
     if (!a || !b || 对应.size()!=b->参数规格组.size()) return {};
     const auto 分支条件=[](const 新方法信息& m,稳定编码 id) -> const 新方法条件定义* {
+        if(!有效(id) && m.执行分支组.empty() && m.条件结果组.size()==1
+            && m.条件结果组.front().来源执行分支节点组.empty()) return &m.条件结果组.front().条件;
         for (const auto& x:m.执行分支组) if (x.节点==id) return &x.定义.必要条件;
         return nullptr;
     };
@@ -8761,7 +8763,8 @@ std::optional<新_方法类::相邻步骤映射> 新_方法类::组织相邻步�
     if (out.需前步确认的后步位置.empty()) return {};
     // 仅筛出可能实现这条边的正式配对。跨步条件、结果确认、证据、权限仍由原合同核实。
     for (const auto& p:a->条件结果组) {
-        if (std::find(p.来源执行分支节点组.begin(),p.来源执行分支节点组.end(),前分支)==p.来源执行分支节点组.end()) continue;
+        if(有效(前分支) ? std::ranges::find(p.来源执行分支节点组,前分支)==p.来源执行分支节点组.end()
+            : !p.来源执行分支节点组.empty()) continue;
         const auto& xs=p.结果.结果项组;
         if (p.结果.关系规则!=新方法项关系规则::全部成立 && xs.size()!=1) continue;
         if (std::all_of(out.需前步确认的后步位置.begin(),out.需前步确认的后步位置.end(),[&](auto pos) {
@@ -8802,8 +8805,12 @@ std::optional<新_方法类::相邻步骤映射> 新_方法类::组织相邻步�
     {
         std::lock_guard 锁(新方法互斥);
         // 已经因末步缺少前置材料而等待的任务订阅该操作的原Vm。仅提示重读，不修改其状态或计数。
-        const auto target=it->组合步骤组.back().调用方法节点;
-        const auto last=std::ranges::find(graph.方法组,target,&新方法信息::节点);
+        const auto terminal=[&](const auto& step) {
+            return std::ranges::none_of(it->结果转移组,[&](const auto& edge){return edge.当前步骤节点==step.步骤节点;});
+        };
+        if(std::ranges::count_if(it->组合步骤组,terminal)!=1) return S::读取失败;
+        const auto end=std::ranges::find_if(it->组合步骤组,terminal);
+        const auto last=std::ranges::find(graph.方法组,end->调用方法节点,&新方法信息::节点);
         if (last==graph.方法组.end()) return S::读取失败;
         待发方法状态通知_.reserve(待发方法状态通知_.size()+2);
         待发方法状态通知_.push_back(it->方法虚拟存在节点);
@@ -8813,25 +8820,53 @@ std::optional<新_方法类::相邻步骤映射> 新_方法类::组织相邻步�
     return linked;
 }
 
+bool 新方法步骤实证::接续(const 新方法步骤实证& 后) {
+    if (序列.empty() || 后.序列.empty() || 保护.empty() || 后.保护.empty()) return false;
+    const auto& a=序列.back();
+    const auto& b=后.序列.front();
+    if(a.执行!=b.执行 || a.方法!=b.方法 || a.分支!=b.分支 || a.产出类型!=b.产出类型) return false;
+    auto next=*this;
+    auto& 范围保护=next.保护;
+        const auto 合并保护 = [&](const 基础联合节点快照& p) {
+            const auto i = std::ranges::find_if(范围保护, [&](const auto& a) {
+                return a.结构.节点.编码 == p.结构.节点.编码;
+            });
+            if (i == 范围保护.end()) {
+                范围保护.push_back(p);
+                return true;
+            }
+            return i->结构.节点 == p.结构.节点 && i->结构.字段组 == p.结构.字段组
+                && i->入向字段组 == p.入向字段组 && i->入向外部关系组 == p.入向外部关系组
+                && i->出向外部关系组 == p.出向外部关系组;
+        };
+    if(!std::ranges::all_of(后.保护,合并保护)) return false;
+    next.序列.insert(next.序列.end(),后.序列.begin()+1,后.序列.end());
+    next.逐段对应.insert(next.逐段对应.end(),后.逐段对应.begin(),后.逐段对应.end());
+    *this=std::move(next);
+    return true;
+}
+
 新方法建立结果 新_方法类::按配对组合方法(const 新方法步骤实证& e) noexcept {
     using S=新方法操作状态;
-    if (e.序列.size()!=2 || e.保护.empty()) return {};
+    if (e.逐段对应.empty() || e.序列.size()!=e.逐段对应.size()+1 || e.保护.empty()) return {};
     try {
         std::lock_guard 锁(新方法互斥);
         const auto& a=e.序列.front();
         const auto& b=e.序列.back();
-        if (a.执行==b.执行 || a.方法==b.方法 || a.产出类型==b.产出类型) return {};
-        const auto graph=读取方法执行结构闭包({a.方法,b.方法});
-        const auto map=组织相邻步骤映射(graph,a.方法,a.分支,b.方法,b.分支,e.对应);
-        if (!map || map->前步待核配对.size()!=1 || map->需前步确认的后步位置.size()!=1)
-            return {S::参数规格不合法,{}};
-        // 本片只推导必要条件全部被覆盖、同一持有者上唯一直接产出的链。
+        std::set<稳定编码> executions,methods;
+        for(const auto& step:e.序列) {
+            if (!有效(step.执行) || !executions.insert(step.执行).second) return {};
+            methods.insert(step.方法);
+        }
+        const auto graph=读取方法执行结构闭包(std::vector<稳定编码>(methods.begin(),methods.end()));
+        if (!组合调用结构闭合(graph)) return {S::定义前提已变化,{}};
         const auto select=[&](const auto& source)->const 新方法信息* {
             for (const auto& m:graph.方法组) if (m.节点==source.方法) {
                 if (m.实现方式!=新方法实现方式::本能 || m.条件结果组.size()!=1
                     || m.启用状态!=新方法启用状态::启用 || !m.行为) return nullptr;
                 const auto& p=m.条件结果组.front();
-                if (p.来源执行分支节点组!=std::vector<稳定编码>{source.分支}
+                if ((有效(source.分支) ? p.来源执行分支节点组!=std::vector<稳定编码>{source.分支}
+                        : !p.来源执行分支节点组.empty() || !m.执行分支组.empty())
                     || !p.线性关系组.empty() || p.条件.条件项组.empty()
                     || (p.条件.条件项组.size()>1 && p.条件.关系规则!=新方法项关系规则::全部成立)
                     || p.结果.结果项组.size()!=1 || !p.结果.参数关系组.empty()
@@ -8852,25 +8887,63 @@ std::optional<新_方法类::相邻步骤映射> 新_方法类::组织相邻步�
         if (!first || !last) return {S::条件结果不合法,{}};
         const auto& x=first->条件结果组.front();
         const auto& y=last->条件结果组.front();
-        const auto pos=map->需前步确认的后步位置.front();
-        const auto& carry=map->外部规格.at(map->后步位置.at(pos-1)-1);
-        新方法条件项定义 need;
-        need.参数序号=pos;
-        need.特征类型概念节点=need.特征值域概念节点=a.产出类型;
-        if (carry.范围概念节点!=a.产出类型 || carry.所属存在位置!=1 || map->后步位置.at(0)!=1
-            || y.条件.条件项组!=std::vector<新方法条件项定义>{need}
-            || !y.条件.参数关系组.empty() || !y.条件.场景事实限定组.empty()
-            || first->初始必要条件 || last->初始必要条件) return {S::方法类型不符,{}};
+        std::vector<新方法有序参数规格> specs;
+        std::vector<新方法组合步骤信息> steps;
+        std::vector<组合结果去向> paths;
+        for(std::size_t i=0;i<e.逐段对应.size();++i) {
+            const auto& prev=e.序列[i];
+            const auto& curr=e.序列[i+1];
+            const auto* from=select(prev);
+            const auto* to=select(curr);
+            if(!from || !to || from->初始必要条件 || to->初始必要条件) return {S::条件结果不合法,{}};
+            const auto& left=from->条件结果组.front();
+            const auto& right=to->条件结果组.front();
+            const auto map=组织相邻步骤映射(graph,prev.方法,prev.分支,curr.方法,curr.分支,e.逐段对应[i]);
+            if(!map || map->前步待核配对!=std::vector<稳定编码>{left.配对节点}
+                || map->需前步确认的后步位置.empty()) return {S::参数规格不合法,{}};
+            std::vector<新方法条件项定义> needs;
+            for(auto pos:map->需前步确认的后步位置) {
+                const auto& carry=map->外部规格.at(map->后步位置.at(pos-1)-1);
+                if(carry.范围概念节点!=prev.产出类型 || carry.所属存在位置!=1) return {S::方法类型不符,{}};
+                auto& need=needs.emplace_back();
+                need.参数序号=pos;
+                need.特征类型概念节点=need.特征值域概念节点=prev.产出类型;
+            }
+            if(map->后步位置.at(0)!=1 || right.条件.条件项组!=needs || !right.条件.参数关系组.empty()
+                || !right.条件.场景事实限定组.empty()) return {S::方法类型不符,{}};
+            if (!i) steps.push_back({{},prev.方法,0,left.配对节点,map->前步位置});
+            // 相邻位置投影到根的有序参数。后步新增角色独占新位置，不按同型合并。
+            auto positions=steps.back().外参位置;
+            const auto base=i ? specs.size() : positions.size();
+            for(std::size_t k=positions.size();k<map->外部规格.size();++k)
+                positions.push_back(static_cast<std::uint32_t>(base+1+k-steps.back().外参位置.size()));
+            for(auto item:map->外部规格) {
+                item.序号=positions.at(item.序号-1);
+                if(item.所属存在位置) item.所属存在位置=positions.at(item.所属存在位置-1);
+                if(item.序号==specs.size()+1) specs.push_back(item);
+                else {
+                    auto& old=specs.at(item.序号-1);
+                    if(old.范围概念节点!=item.范围概念节点 || old.信息类型!=item.信息类型
+                        || old.所属存在位置!=item.所属存在位置) return {S::参数规格不合法,{}};
+                    old.必需特征类型组.insert(old.必需特征类型组.end(),item.必需特征类型组.begin(),item.必需特征类型组.end());
+                    old=整理有序参数规格(std::move(old));
+                }
+            }
+            auto mapped=map->后步位置;
+            for(auto& pos:mapped) pos=positions.at(pos-1);
+            steps.push_back({{},curr.方法,static_cast<std::int64_t>(i+1),right.配对节点,std::move(mapped)});
+            paths.push_back({i,left.结果节点,i+1});
+        }
+        paths.push_back({steps.size()-1,y.结果节点,std::nullopt});
+        if(!核组合结果去向(graph,steps,paths)) return {S::条件结果不合法,{}};
         新方法知识建立请求 q;
         q.实现方式=新方法实现方式::组合;
         q.行为=新方法行为::改变;
         q.方法头=last->方法头;
-        q.方法头.涉及特征类型概念组=有序规格涉及特征类型(map->外部规格);
+        q.方法头.涉及特征类型概念组=有序规格涉及特征类型(specs);
         q.登记结果组={{1,{},b.产出类型}};
-        for (const auto& s:map->外部规格) q.参数规格组.emplace_back().有序规格=s;
+        for (const auto& s:specs) q.参数规格组.emplace_back().有序规格=s;
         q.条件结果组.push_back({x.条件,y.结果});
-        const std::vector<新方法组合步骤信息> steps{
-            {{},a.方法,0,x.配对节点,map->前步位置},{{},b.方法,1,y.配对节点,map->后步位置}};
         if (!参数规格有效(q.参数规格组,特征概念服务_)) return {S::参数规格不合法,{}};
         if (!方法头有效(q.方法头)) return {S::方法头不合法,{}};
         const auto ok=全局基础数据集.核验联合节点预期(e.保护);
@@ -8881,19 +8954,21 @@ std::optional<新_方法类::相邻步骤映射> 新_方法类::组织相邻步�
         for (const auto id:*members) {
             const auto m=读取方法信息本体(id,特征概念服务_,*this,存在概念服务_,false,true);
             if (!m) return {S::结构不一致,{}};
-            if (m->来源方法节点 || m->实例根节点 || m->组合步骤组.size()!=2) continue;
+            if (m->来源方法节点 || m->实例根节点 || m->组合步骤组.size()!=steps.size()) continue;
             auto saved=m->组合步骤组;
             for (auto& s:saved) s.步骤节点={};
             if (steps!=saved) continue;
             if (m->方法头!=q.方法头 || m->参数规格组!=q.参数规格组 || m->行为!=q.行为
                 || m->登记结果组!=q.登记结果组 || m->条件结果组.size()!=1
                 || m->条件结果组.front().条件!=x.条件 || m->条件结果组.front().结果!=y.结果
-                || m->组合入口步骤节点!=m->组合步骤组.front().步骤节点 || m->结果转移组.size()!=1
-                || m->结果转移组.front().当前结果节点!=x.结果节点
+                || m->组合入口步骤节点!=m->组合步骤组.front().步骤节点 || m->结果转移组.size()+1!=steps.size()
                 || !组合调用结构闭合(读取方法执行结构闭包({id}))) return {S::结构不一致,{}};
+            for(const auto& edge:paths) if(edge.后步 && std::ranges::count_if(m->结果转移组,[&](const auto& r){
+                return r.当前步骤节点==m->组合步骤组.at(edge.当前).步骤节点 && r.当前结果节点==edge.结果
+                    && !r.匹配结果概念节点 && r.下一步骤节点==m->组合步骤组.at(*edge.后步).步骤节点;
+            })!=1) return {S::结构不一致,{}};
             return {S::已找到,id};
         }
-        const std::vector<组合结果去向> paths{{0,x.结果节点,1},{1,y.结果节点,std::nullopt}};
         return 发布方法结构(q,nullptr,nullptr,&e.保护,&steps,&paths);
     } catch (const std::bad_alloc&) {return {S::资源失败,{}};}
     catch (...) {return {S::结构不一致,{}};}

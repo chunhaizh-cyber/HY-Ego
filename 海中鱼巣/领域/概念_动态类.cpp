@@ -1902,35 +1902,57 @@ std::optional<动态实现投影> 核实实现(const 动态概念信息& c,const
             // 组合调用已有模拟证据。没有正式 X 的执行提供者时不得向筹办交付为已装配。
             return 动态实现投影{c.节点,m.节点,actor,p,false,{}};
         }
-        // 语言材料范围仍只识别已核定的末步操作。前一步仅供给被调分支的必要材料。
-        if (m.组合步骤组.size()!=2 || m.条件结果组.size()!=1 || m.结果转移组.size()!=1
-            || m.组合入口步骤节点!=m.组合步骤组.front().步骤节点 || m.来源方法节点
+        // R165。按正式入口、分支和每步外参映射核对同一操作。不得仅凭整体结果相同建立关联。
+        if (m.组合步骤组.empty() || m.结果转移组.size()+1!=m.组合步骤组.size()
+            || m.组合入口步骤节点!=m.组合步骤组.front().步骤节点 || m.来源方法节点 || m.实例根节点
             || m.作用域!=新方法作用域::普通世界 || m.参数规格组.empty()
-            || !m.参数规格组.front().有序规格 || p.结果.结果项组.size()!=1
-            || d.作用目标.对象类别!=动作参数对象类别::语言材料范围
-            || d.目标特征类型概念节点!=p.结果.结果项组.front().特征类型概念节点) return {};
-        const auto& x=m.组合步骤组.front();
-        const auto& y=m.组合步骤组.back();
-        const auto& edge=m.结果转移组.front();
-        if (edge.当前步骤节点!=x.步骤节点 || edge.下一步骤节点!=y.步骤节点 || edge.匹配结果概念节点
-            || d.抽象方法节点!=y.调用方法节点 || d.能力定义节点!=y.调用方法节点) return {};
+            || !m.参数规格组.front().有序规格 || m.条件结果组.size()!=1
+            || p.配对节点!=m.条件结果组.front().配对节点 || p.结果.结果项组.size()!=1
+            || (d.作用目标.对象类别!=动作参数对象类别::普通世界
+                && d.作用目标.对象类别!=动作参数对象类别::语言材料范围)) return {};
+        const auto& target=*m.参数规格组.front().有序规格;
+        const auto& result=p.结果.结果项组.front();
+        if (target.序号!=1 || target.信息类型!=新方法参数信息类型::存在
+            || target.范围概念节点!=d.作用目标.存在概念节点 || result.参数序号!=target.序号
+            || !d.目标特征类型概念节点 || d.目标特征类型概念节点!=result.特征类型概念节点) return {};
         bool ready=m.启用状态==新方法启用状态::启用;
-        for (const auto& s:m.组合步骤组) {
+        std::set<稳定编码> visited;
+        for (std::size_t i=0;i<m.组合步骤组.size();++i) {
+            const auto& s=m.组合步骤组[i];
             const auto it=std::ranges::find(graph.方法组,s.调用方法节点,&新方法信息::节点);
-            if (it==graph.方法组.end() || it->实现方式!=新方法实现方式::本能 || !it->本能函数登记名
-                || it->参数规格组.size()!=s.外参位置.size() || s.外参位置.empty() || s.外参位置.front()!=1) return {};
+            if (!visited.insert(s.步骤节点).second || it==graph.方法组.end() || it->作用域!=m.作用域
+                || it->来源方法节点 || it->实例根节点 || it->实现方式!=新方法实现方式::本能
+                || !it->本能函数登记名 || it->本能函数登记名->empty() || it->参数规格组.size()!=s.外参位置.size()
+                || s.外参位置.empty() || s.外参位置.front()!=target.序号) return {};
             const auto hit=std::ranges::find(it->条件结果组,s.来源配对节点,&新方法条件结果信息::配对节点);
-            if (hit==it->条件结果组.end()) return {};
-            if (s.步骤节点==x.步骤节点) {
-                if (hit->结果节点!=edge.当前结果节点 || hit->条件!=p.条件) return {};
+            if (hit==it->条件结果组.end() || (!i && hit->条件!=p.条件)) return {};
+            std::set<std::uint32_t> used;
+            for(std::size_t k=0;k<s.外参位置.size();++k) {
+                const auto pos=s.外参位置[k];
+                if(!pos || pos>m.参数规格组.size() || !used.insert(pos).second || (!i && pos!=k+1)) return {};
+                const auto& inner=it->参数规格组[k].有序规格;
+                const auto& outer=m.参数规格组[pos-1].有序规格;
+                if(!inner || !outer || inner->序号!=k+1 || outer->序号!=pos || inner->信息类型!=outer->信息类型
+                    || inner->范围概念节点!=outer->范围概念节点 || inner->所属存在位置>s.外参位置.size()
+                    || outer->所属存在位置!=(inner->所属存在位置 ? s.外参位置[inner->所属存在位置-1] : 0)
+                    || !std::ranges::all_of(inner->必需特征类型组,[&](const auto type) {
+                        return std::ranges::find(outer->必需特征类型组,type)!=outer->必需特征类型组.end();
+                    })) return {};
+            }
+            if(i+1<m.组合步骤组.size()) {
+                if(std::ranges::count_if(m.结果转移组,[&](const auto& tr) {
+                    return tr.当前步骤节点==s.步骤节点 && tr.当前结果节点==hit->结果节点
+                        && !tr.匹配结果概念节点 && tr.下一步骤节点==m.组合步骤组[i+1].步骤节点;
+                })!=1) return {};
             } else {
-                if (hit->结果!=p.结果 || it->参数规格组.size()!=d.参数规格组.size()) return {};
+                if (d.抽象方法节点!=it->节点 || d.能力定义节点!=it->节点 || hit->结果!=p.结果
+                    || it->参数规格组.size()!=d.参数规格组.size()) return {};
                 for (std::size_t k=0;k<d.参数规格组.size();++k)
                     if (d.参数规格组[k].有序规格!=it->参数规格组[k].有序规格) return {};
             }
             ready=ready && it->启用状态==新方法启用状态::启用;
         }
-        return 动态实现投影{c.节点,m.节点,*m.参数规格组.front().有序规格,p,ready,{}};
+        return 动态实现投影{c.节点,m.节点,target,p,ready,{}};
     }
     if (!c.动作定义 || c.动作定义->能力类别 != 动作能力定义类别::关系取材
         || m.作用域 != 新方法作用域::普通世界 || m.行为 != 新方法行为::读取

@@ -475,6 +475,7 @@ struct 新任务执行开始请求 final {
     std::vector<新任务预计变化阶段> 预计变化阶段组;
     新任务结果获取方案 结果获取方案;
     std::optional<新任务本能采用材料> 本能采用;
+    std::optional<稳定编码> 交付来源, 执行场景;
 };
 
 struct 新任务执行结束请求 final {
@@ -576,6 +577,12 @@ struct 新任务表达显示回执 final {
     稳定编码 窗口;
     稳定编码 输出消息;
     friend bool operator==(const 新任务表达显示回执&, const 新任务表达显示回执&) = default;
+};
+struct 新任务设备结果 final {
+    稳定编码 执行,发送;
+    新任务表达显示回执 回执;
+    新状态强时间 收件时间;
+    friend bool operator==(const 新任务设备结果&, const 新任务设备结果&)=default;
 };
 
 struct 新任务执行信息 final {
@@ -1654,7 +1661,8 @@ enum class 新任务治理结果获取状态 : std::uint8_t {
     结构不一致,
     资源失败,
     // 运行期结构依赖未就绪（装配缺陷）：独立工程状态，不属业务结果；由消费边界判定。
-    结构依赖未就绪
+    结构依赖未就绪,
+    已取得交付回执
 };
 
 enum class 新字段询问答案来源 : std::uint8_t;
@@ -1683,6 +1691,7 @@ struct 新任务治理结果材料核验结果 final {
     新任务治理结果材料核验状态 状态 =
         新任务治理结果材料核验状态::结构不一致;
     std::vector<稳定编码> 已接受状态节点组;
+    std::optional<新任务设备结果> 设备结果;
 };
 
 enum class 新任务治理执行读回状态 : std::uint8_t {
@@ -2188,16 +2197,12 @@ public:
     新任务建立结果 建立或取得表达任务(稳定编码 表达需求节点) noexcept;
     bool 装配交付目标读取(std::function<std::optional<新任务交付目标>(稳定编码)> 读取) noexcept;
 	std::optional<新任务交付目标> 读取交付目标(稳定编码 E) const;
-    bool 装配表达显示资格读取(
-        std::function<bool(稳定编码, const 新任务表达显示回执&)> 读取) noexcept;
+    bool 装配设备结果读取(std::function<std::optional<新任务设备结果>(const 新任务执行信息&)>) noexcept;
     新任务操作状态 批准表达方法(稳定编码 任务节点, 稳定编码 表达需求节点,
         const 新任务本能采用材料& 采用, 稳定编码 窗口) noexcept;
     std::optional<新任务表达方法批准> 读取表达方法批准(稳定编码 任务节点) const noexcept;
     std::optional<稳定编码> 查询表达需求任务(稳定编码 表达需求节点) const noexcept;
-    新任务执行结果 开始表达方法执行(稳定编码 任务节点, 稳定编码 表达需求节点,
-        稳定编码 方法, const 新状态强时间& 开始, 稳定编码 执行场景) noexcept;
-    新任务操作状态 结束表达方法执行(稳定编码 任务节点, 稳定编码 执行实例,
-        const 新任务表达显示回执& 回执, const 新状态强时间& 结束) noexcept;
+    新方法本能调用结果 执行冻结方法(稳定编码 执行实例);
 
     新任务操作状态 绑定方法实例(
         稳定编码 任务节点, 稳定编码 方法实例根节点) noexcept;
@@ -2587,7 +2592,11 @@ private:
         新需求筹办资格结果* 目标=nullptr) const;
     bool 读取词典结果材料(新任务执行信息&, 新任务治理结果材料核验结果&) const;
     bool 读取归类结果材料(const 新任务执行信息&, 新任务治理结果材料核验结果&) const;
-    新任务治理本能执行状态 执行冻结组合(稳定编码 整体);
+    新方法本能调用结果 执行冻结方法(稳定编码,const 方法参数场景*,const 新任务治理本能执行请求*,
+        新任务治理本能执行状态*);
+    新任务治理本能执行状态 执行冻结组合(稳定编码 整体,新方法本能调用结果* 终步=nullptr);
+    bool 读取步骤结果(const 新任务执行信息&,新任务治理结果材料核验结果&) const;
+    bool 读取组合结果(const 新任务执行信息&,新任务治理结果材料核验结果&) const;
     bool 读取分界采用结果材料(const 新任务执行信息&, 新任务治理结果材料核验结果&,
         新语言分界采用回执* = nullptr) const;
     新任务操作状态 结束方法执行已取得材料(const 新任务执行结束请求&,
@@ -2778,7 +2787,7 @@ private:
     概念_存在类& 存在概念服务_;
     std::function<bool(稳定编码)> 表达需求资格读取_;
     std::function<std::optional<新任务交付目标>(稳定编码)> 交付目标读取_;
-    std::function<bool(稳定编码, const 新任务表达显示回执&)> 表达显示资格读取_;
+    std::function<std::optional<新任务设备结果>(const 新任务执行信息&)> 设备结果读取_;
     bool 治理已初始化_ = false;
     std::optional<新自我服务结算配置> 自我服务结算配置_;
     const 新前置语言输入读取接口* 前置语言读取_=nullptr;

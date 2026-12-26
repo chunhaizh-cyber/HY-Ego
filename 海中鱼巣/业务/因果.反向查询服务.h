@@ -30,7 +30,7 @@ class 因果反向查询服务 final
     static 新语言分界调用结果<std::vector<新语言分界材料信息>> 读取语言范围前提(
         const 新_语言类&,const 新_特征值类&,const 新_词类&,稳定编码 范围,
         稳定编码 输出特征,稳定编码 输入,std::vector<基础联合节点快照>&);
-    新语言分界调用结果<std::vector<std::uint32_t>> 读取语言步骤对应(
+    新语言分界调用结果<std::vector<std::uint32_t>> 读取步骤对应(
         const 新_语言类&,const 新_特征值类&,const 新_词类&,const 新_状态类&,
         稳定编码 前执行,稳定编码 后执行,新方法步骤实证* 实证=nullptr) const;
     反向因果查询结果 查询(const 反向因果查询请求 &) const noexcept;

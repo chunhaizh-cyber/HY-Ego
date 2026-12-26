@@ -1321,7 +1321,7 @@ bool 反向查询工作::检查变化()
 }
 
 // 由实际采用反读同范围的相邻调用。只给出本次共享身份，不能据此直接计数或提升为方法。
-新语言分界调用结果<std::vector<std::uint32_t>> 因果反向查询服务::读取语言步骤对应(
+新语言分界调用结果<std::vector<std::uint32_t>> 因果反向查询服务::读取步骤对应(
     const 新_语言类& lang,const 新_特征值类& values,const 新_词类& words,const 新_状态类& states,
     稳定编码 first,稳定编码 second,新方法步骤实证* 实证) const {
     if (实证) *实证={};
@@ -1331,6 +1331,9 @@ bool 反向查询工作::检查变化()
     if (first==second) return {S::输入拒绝};
     try {
         std::optional<稳定编码> range,actor,previous;
+        std::optional<新状态信息> previousState;
+        std::vector<新状态信息> history;
+        std::optional<新动作目标种类> kind;
         std::optional<std::int64_t> finish;
         std::vector<新方法有序参数引用> before;
         std::vector<std::uint32_t> map;
@@ -1341,8 +1344,12 @@ bool 反向查询工作::检查变化()
             if (read.状态==新动态操作状态::依赖未配置) return {S::未初始化};
             if (read.状态!=新动态操作状态::已完成 || !read.动作) return {S::材料未就绪};
             const auto& a=*read.动作;
-            if (a.动作目标种类!=新动作目标种类::语言材料范围 || !a.动作目标存在节点 || !a.动作目标特征节点
-                || a.动作来源节点!=X || !a.动作语言输入材料节点 || !a.动作时间 || !a.动态概念节点) return {S::输入拒绝};
+            const bool language=a.动作目标种类==新动作目标种类::语言材料范围;
+            if ((!language && a.动作目标种类!=新动作目标种类::普通存在)
+                || (kind && kind!=a.动作目标种类) || !a.动作目标存在节点 || !a.动作目标特征节点
+                || a.动作来源节点!=X || (language && !a.动作语言输入材料节点)
+                || !a.动作时间 || !a.动态概念节点) return {S::输入拒绝};
+            kind=a.动作目标种类;
             const auto x=新_任务类::读取已绑定动作执行(X,a.节点,states,特征服务_,特征概念服务_);
             if (!x || !x->本能采用 || !x->结束时间 || !x->影响评估节点) return {S::材料未就绪};
             if (x->方法节点!=a.动作定义节点 || x->开始时间.语义!=新状态时间语义::实例绝对UTC
@@ -1354,17 +1361,57 @@ bool 反向查询工作::检查变化()
             actor=a.主题存在节点;
             const auto f=特征服务_.获取特征(*a.动作目标特征节点);
             if (!f) return {S::材料未就绪};
-            const auto current=lang.读取执行分界采用(*range,f->特征概念节点,X);
-            if (current.状态!=S::已完成) return {current.状态};
-            if (!current.信息) throw std::logic_error("missing range execution receipt");
-            const auto& r=*current.信息;
-            if (r.执行!=X || r.范围!=range || r.特征!=a.动作目标特征节点 || !r.新状态 || !r.新状态UTC纳秒
-                || *r.新状态UTC纳秒<a.动作时间->纳秒 || *r.新状态UTC纳秒>x->结束时间->纳秒
-                || std::count(x->实际状态节点组.begin(),x->实际状态节点组.end(),*r.新状态)!=1) return {S::输入拒绝};
-            const auto chain=lang.读取当前分界来路(*range,r.实际材料,values,words,protectedChain);
-            if (chain.状态!=S::已完成) return {chain.状态};
-            if (!chain.信息 || chain.信息->size()<2 || chain.信息->at(1).节点!=a.动作语言输入材料节点)
-                return {S::前提已变化};
+            if(language) {
+                const auto current=lang.读取执行分界采用(*range,f->特征概念节点,X);
+                if (current.状态!=S::已完成) return {current.状态};
+                if (!current.信息) throw std::logic_error("missing range execution receipt");
+                const auto& r=*current.信息;
+                if (r.执行!=X || r.范围!=range || r.特征!=a.动作目标特征节点 || !r.新状态 || !r.新状态UTC纳秒
+                    || *r.新状态UTC纳秒<a.动作时间->纳秒 || *r.新状态UTC纳秒>x->结束时间->纳秒
+                    || std::count(x->实际状态节点组.begin(),x->实际状态节点组.end(),*r.新状态)!=1) return {S::输入拒绝};
+                const auto chain=lang.读取当前分界来路(*range,r.实际材料,values,words,protectedChain);
+                if (chain.状态!=S::已完成) return {chain.状态};
+                if (!chain.信息 || chain.信息->size()<2 || chain.信息->at(1).节点!=a.动作语言输入材料节点)
+                    return {S::前提已变化};
+                previous=r.实际材料;
+            } else {
+                // 实际状态必须归属该次动作。仅共用对象、特征或调用先后都不能证明后步使用了前步结果。
+                if(X==first) {
+                    const auto readStates=states.读取对象状态范围保护(*range,history,protectedChain);
+                    if(readStates==特征概念规则状态::资源失败) return {S::资源失败};
+                    if(readStates!=特征概念规则状态::已完成) return {S::前提已变化};
+                }
+                std::optional<新状态信息> observed;
+                for(const auto& st:history) {
+                    if(!st.固定准确值 || st.来源实例特征节点!=*a.动作目标特征节点
+                        || st.特征类型概念节点!=f->特征概念节点 || st.强时间.语义!=x->开始时间.语义
+                        || st.强时间.纳秒<a.动作时间->纳秒 || st.强时间.纳秒>x->结束时间->纳秒
+                        || std::ranges::count(x->实际状态节点组,st.节点)!=1
+                        || std::ranges::count(x->动作输出状态节点组,st.节点)!=1) continue;
+                    if(observed) return {S::输入拒绝};
+                    observed=st;
+                }
+                if(!observed) return {S::输入拒绝};
+                if(previousState) {
+                    const auto& prior=*previousState;
+                    if(std::ranges::any_of(history,[&](const auto& st) {
+                        return st.节点!=prior.节点 && st.来源实例特征节点==prior.来源实例特征节点
+                            && st.强时间.语义==prior.强时间.语义 && st.强时间.纳秒>=prior.强时间.纳秒
+                            && st.强时间.纳秒<=a.动作时间->纳秒;
+                    })) return {S::输入拒绝};
+                    const auto& adopted=*x->本能采用;
+                    if(adopted.需要条件.条件项组.size()!=1) return {S::输入拒绝};
+                    const auto& need=adopted.需要条件.条件项组.front();
+                    if(!need.参数序号 || need.特征类型概念节点!=prior.特征类型概念节点
+                        || need.特征值域概念节点!=need.特征类型概念节点
+                        || std::ranges::count_if(adopted.参数绑定组,[&](const auto& item){
+                            return item.有序引用 && item.有序引用->序号==need.参数序号
+                                && item.有序引用->信息类型==新方法参数信息类型::特征
+                                && item.有序引用->信息节点==prior.来源实例特征节点;
+                        })!=1) return {S::输入拒绝};
+                }
+                previousState=observed;
+            }
             const auto& bindings=x->本能采用->参数绑定组;
             std::vector<新方法有序参数引用> args(bindings.size());
             for (const auto& item:bindings) {
@@ -1378,10 +1425,10 @@ bool 反向查询工作::检查变化()
                 })==1;
             };
             using P=新方法参数信息类型;
-            if (!unique(P::存在,*actor) || !unique(P::存在,*range) || !unique(P::特征,r.特征)) return {S::输入拒绝};
+            if ((language && !unique(P::存在,*actor)) || !unique(P::存在,*range) || !unique(P::特征,*a.动作目标特征节点)) return {S::输入拒绝};
             if (实证) {
-                if (!x->本能采用->执行分支节点 || x->本能采用->来源方法节点!=x->方法节点) return {S::输入拒绝};
-                obs.序列.push_back({X,x->方法节点,*x->本能采用->执行分支节点,f->特征概念节点});
+                if(x->本能采用->来源方法节点!=x->方法节点) return {S::输入拒绝};
+                obs.序列.push_back({X,x->方法节点,x->本能采用->执行分支节点.value_or(稳定编码{}),f->特征概念节点});
             }
             if (X==first) before=std::move(args);
             else for (const auto& arg:args) {
@@ -1395,13 +1442,12 @@ bool 反向查询工作::检查变化()
                 map.push_back(pos);
             }
             finish=x->结束时间->纳秒;
-            previous=r.实际材料;
         }
         const auto status=全局基础数据集.核验联合节点预期(protectedChain);
         if (status==基础节点组追加状态::资源失败) return {S::资源失败};
         if (status!=基础节点组追加状态::已完成) return {S::前提已变化};
         if (实证) {
-            obs.对应=map;
+        obs.逐段对应.push_back(map);
             obs.保护=std::move(protectedChain);
             *实证=std::move(obs);
         }

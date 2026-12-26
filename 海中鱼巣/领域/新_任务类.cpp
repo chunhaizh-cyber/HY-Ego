@@ -2978,18 +2978,22 @@ bool 配对结果为空(const 新方法结果定义& R) {
     }
     return 条件;
 }
-// 采用只看整体配对。控制图的验证不读取中间结果，也不提前展开本能调用。
+// 按入口和结果转移核对冻结顺序。无选择依据的分岔和无收束证明的回边不执行。
 bool 具有整体配对(const 新任务执行方法作用域& m) {
     if (m.实现方式==新方法实现方式::本能) return true;
-    if (m.实现方式!=新方法实现方式::组合 || m.步骤组.size()!=2 || m.分支组.size()!=1
-        || m.配对要求组.size()!=1 || !m.来源执行分支组.empty()) return false;
-    const auto& first=m.步骤组.front();
-    const auto& last=m.步骤组.back();
-    const auto& edge=m.分支组.front();
-    return m.入口步骤节点==first.节点 && edge.当前步骤节点==first.节点
-        && edge.下一步骤节点==last.节点 && !edge.匹配结果概念节点
-        && 有效(first.来源配对节点) && 有效(last.来源配对节点)
-        && !first.外参位置.empty() && !last.外参位置.empty();
+    if (m.实现方式!=新方法实现方式::组合 || m.步骤组.empty() || !m.入口步骤节点
+        || m.分支组.size()+1!=m.步骤组.size() || m.配对要求组.empty()) return false;
+    auto next=*m.入口步骤节点;
+    std::set<稳定编码> visited;
+    for(const auto& step:m.步骤组) {
+        if(step.节点!=next || !visited.insert(next).second || !有效(step.来源配对节点)
+            || step.外参位置.empty() || std::ranges::find(step.外参位置,0u)!=step.外参位置.end()) return false;
+        const auto it=std::ranges::find(m.分支组,next,&新任务执行分支::当前步骤节点);
+        if(it==m.分支组.end()) return visited.size()==m.步骤组.size();
+        if(it->匹配结果概念节点 || !有效(it->当前结果要求节点)) return false;
+        next=it->下一步骤节点;
+    }
+    return false;
 }
 // 同一效果角色须由真实条件保证。组合的作用位置沿已核对的末步外参投影，
 // 不以整体头上声明了同一个特征，推定末步能够向该对象交付。
@@ -3105,20 +3109,32 @@ std::optional<来源方法视图> 读取来源视图(const 新任务方法执行
     要求(!M->来源方法节点&&!M->实例根节点,"任务要求引用不是抽象方法");
     来源方法视图 视图;视图.节点=来源M;视图.作用域节点=域->节点;视图.启用状态=M->启用状态;
     if (M->实现方式==新方法实现方式::组合 && 具有整体配对(*域)) {
-        if (M->组合步骤组.size()!=域->步骤组.size()) throw 来源配对已变化信号{};
+        if (M->组合步骤组.size()!=域->步骤组.size() || M->结果转移组.size()!=域->分支组.size()
+            || M->组合入口步骤节点!=域->步骤组.front().来源步骤节点) throw 来源配对已变化信号{};
         for (const auto& s:域->步骤组) {
             const auto src=std::ranges::find(M->组合步骤组,s.来源步骤节点,&新方法组合步骤信息::步骤节点);
             const auto child=std::ranges::find(组织.方法作用域组,s.调用作用域节点,&新任务执行方法作用域::节点);
-            if (src==M->组合步骤组.end() || child==组织.方法作用域组.end() || src->外参位置!=s.外参位置
+            if (src==M->组合步骤组.end() || child==组织.方法作用域组.end() || src->顺序!=s.顺序 || src->外参位置!=s.外参位置
                 || src->来源配对节点!=s.来源配对节点 || src->调用方法节点!=child->来源方法节点)
                 throw 来源配对已变化信号{};
             const auto callee=std::ranges::find(方法组,src->调用方法节点,&新方法信息::节点);
             const auto frozen=std::ranges::find(child->配对要求组,s.来源配对节点,&新任务执行配对要求::来源配对节点);
+            const auto edge=std::ranges::find(域->分支组,s.节点,&新任务执行分支::当前步骤节点);
             if (callee==方法组.end() || frozen==child->配对要求组.end()
+                || (edge!=域->分支组.end() && edge->当前结果要求节点!=frozen->节点)
                 || callee->启用状态!=新方法启用状态::启用 || !std::ranges::any_of(callee->条件结果组,[&](const auto& p){
-                    return p.配对节点==s.来源配对节点 && p.条件==frozen->条件 && p.结果==frozen->结果
+                    return p.配对节点==s.来源配对节点 && p.结果节点==frozen->来源结果节点
+                    && p.条件节点==frozen->来源条件节点 && p.条件==frozen->条件 && p.结果==frozen->结果
                         && p.来源执行分支节点组==frozen->来源执行分支节点组;
                 })) throw 来源配对已变化信号{};
+            if(edge!=域->分支组.end()) {
+                const auto next=std::ranges::find(域->步骤组,edge->下一步骤节点,&新任务执行调用步骤::节点);
+                const auto tr=std::ranges::find(M->结果转移组,edge->来源转移节点,&新方法结果转移信息::转移节点);
+                if(next==域->步骤组.end() || tr==M->结果转移组.end()
+                    || tr->当前步骤节点!=s.来源步骤节点 || tr->当前结果节点!=frozen->来源结果节点
+                    || tr->匹配结果概念节点!=edge->匹配结果概念节点
+                    || tr->下一步骤节点!=next->来源步骤节点) throw 来源配对已变化信号{};
+            }
         }
     }
     视图.筹办=新_本能函数管理类::筹办声明(*M);
@@ -5839,7 +5855,6 @@ std::optional<新任务执行信息> 读取表达执行信息(
         || !全局基础数据集.查询字段(执行, 执行服务需求字段).empty()
         || !全局基础数据集.查询字段(执行, 执行方向询问需求字段).empty()
         || !全局基础数据集.查询字段(执行, 执行方向询问结果字段).empty()
-        || 读取唯一节点字段(任务, 任务表达批准方法字段) != std::optional{方法}
         || 读取唯一节点字段(任务, 任务表达批准窗口字段) != 窗口)
         return std::nullopt;
 
@@ -5856,11 +5871,31 @@ std::optional<新任务执行信息> 读取表达执行信息(
     结果.表达需求节点 = E;
     结果.表达窗口节点 = 窗口;
     结果.表达执行场景节点 = 场景;
+    using K=任务执行组织存储::字段;
+    using 任务执行组织存储::取;
+    结果.所属组合执行=读取唯一节点字段(执行,取(K::所属组合执行));
+    结果.冻结调用步骤=读取唯一节点字段(执行,取(K::冻结步骤));
+    if(结果.所属组合执行.has_value()!=结果.冻结调用步骤.has_value()) return {};
+    const auto root=结果.所属组合执行.value_or(执行);
+    const auto M=读取唯一节点字段(任务,任务表达批准方法字段);
+    if (!M || 读取唯一节点字段(root,执行方法字段)!=M || 读取唯一节点字段(root,执行表达需求字段)!=E
+        || 读取唯一节点字段(root,执行表达窗口字段)!=窗口 || 读取唯一节点字段(root,执行表达场景字段)!=场景
+        || 读取唯一节点字段(root,执行所属任务字段)!=任务) return {};
+    for (const auto& ref:全局基础数据集.查询字段(执行,取(K::步骤执行))) {
+        const auto* child=std::get_if<稳定编码>(&ref.内容);
+        if(!child || 结果.所属组合执行 || *child==执行 || 读取唯一节点字段(*child,取(K::所属组合执行))!=执行
+            || 读取唯一节点字段(*child,执行所属任务字段)!=任务) return {};
+        结果.组合步骤执行组.push_back(*child);
+    }
+    const auto plan=读取结果获取方案(执行);
+    if(!plan || plan->目标组.size()!=1 || plan->目标组.front().作用对象节点!=*窗口
+        || plan->渠道方案组.size()!=1 || plan->渠道方案组.front().渠道!=新任务结果获取渠道::设备正式读回) return {};
+    结果.结果获取方案=*plan;
     结果.本能采用=任务执行组织存储::读取执行采用已加锁(执行,任务,方法);
-    if (!结果.本能采用 || 结果.本能采用!=任务执行组织存储::读取执行采用已加锁(任务,任务,方法)) return {};
+    if (!结果.本能采用 || (!结果.所属组合执行 && 结果.本能采用!=任务执行组织存储::读取执行采用已加锁(任务,任务,方法))) return {};
     结果.普通动作节点 = 动作;
     if (状态 == static_cast<std::int64_t>(新任务执行状态::显示已确认)) {
-        if (!结束语义 || !结束值 || !输出 || !动作) return std::nullopt;
+        if (!结束语义 || !结束值 || !输出 || (动作.has_value()!=结果.组合步骤执行组.empty())) return {};
         const 新状态强时间 结束{static_cast<新状态时间语义>(结束语义->值), 结束值->值};
         if (!强时间有效(结束) || 结束.纳秒 < 开始.纳秒) return std::nullopt;
         结果.状态 = 新任务执行状态::显示已确认;
@@ -5907,7 +5942,7 @@ std::optional<新任务执行信息> 读取执行信息(
     const auto 开始语义 = 读取唯一I64字段记录(执行节点, 执行开始时间语义字段);
     const auto 开始时间 = 读取唯一I64字段记录(执行节点, 执行开始时间字段);
     if (!任务 || !方法 || !状态 || !开始语义 || !开始时间) return std::nullopt;
-    if (!全局基础数据集.查询字段(*任务, 任务表达需求字段).empty()
+    if ((!全局基础数据集.查询字段(*任务, 任务表达需求字段).empty() && 全局基础数据集.查询字段(执行节点,任务执行组织存储::取(任务执行组织存储::字段::所属组合执行)).empty())
         || !全局基础数据集.查询字段(执行节点, 执行表达需求字段).empty())
         return 读取表达执行信息(执行节点, *任务, *方法, 状态->值,
             {static_cast<新状态时间语义>(开始语义->值), 开始时间->值});
@@ -5927,7 +5962,7 @@ std::optional<新任务执行信息> 读取执行信息(
         || (!结果.所属组合执行 && 状态->值==static_cast<std::int64_t>(新任务执行状态::步骤结果已核实))) return {};
     for (const auto& ref:全局基础数据集.查询字段(执行节点,取(K::步骤执行))) {
         const auto* child=std::get_if<稳定编码>(&ref.内容);
-        if (!child || 结果.所属组合执行 || *child==执行节点 || 结果.组合步骤执行组.size()>=2
+        if (!child || 结果.所属组合执行 || *child==执行节点 || std::ranges::count(结果.组合步骤执行组,*child)
             || 读取唯一节点字段(*child,取(K::所属组合执行))!=执行节点
             || 读取唯一节点字段(*child,执行所属任务字段)!=任务) return {};
         结果.组合步骤执行组.push_back(*child);
@@ -5942,8 +5977,8 @@ std::optional<新任务执行信息> 读取执行信息(
         结果.执行服务需求 = *服务;
     } else {
         const auto 建立 = 读取唯一节点字段(*任务, 任务需求字段);
-        if (!建立) return std::nullopt;
-        结果.执行服务需求 = *建立; // 旧X：读作T.D（第11节）。
+        if (建立) 结果.执行服务需求=*建立;
+        else if (!结果.所属组合执行 || !读取唯一节点字段(*任务,任务表达需求字段)) return {};
     }
     if(结果获取方案->必需场景事实组 != (结果.本能采用
         ? 结果.本能采用->结果.场景事实限定组 : std::vector<新方法初始场景事实限定>{}))
@@ -6798,9 +6833,22 @@ bool 执行可作无状态完成证据(稳定编码 X) {
     // 评估由分界结果入口在读回原动作及语言所有者回执后发表。
     const auto 方案 = 读取结果获取方案(X);
     if (!方案 || 方案->渠道方案组.size() != 1
-        || 方案->渠道方案组.front().渠道 != 新任务结果获取渠道::分界材料采用
-        || (!读取唯一节点字段(X, 执行普通动作字段)
-            && 全局基础数据集.查询字段(X,任务执行组织存储::取(任务执行组织存储::字段::步骤执行)).size()!=2)) return false;
+        || 方案->渠道方案组.front().渠道 != 新任务结果获取渠道::分界材料采用) return false;
+    if(!读取唯一节点字段(X,执行普通动作字段)) {
+        using K=任务执行组织存储::字段;
+        using 任务执行组织存储::取;
+        const auto children=全局基础数据集.查询字段(X,取(K::步骤执行));
+        if(children.empty()) return false;
+        const auto task=读取唯一节点字段(X,执行所属任务字段);
+        std::set<稳定编码> seen;
+        for(const auto& ref:children) {
+            const auto* id=std::get_if<稳定编码>(&ref.内容);
+            if(!id || !seen.insert(*id).second || 读取唯一节点字段(*id,取(K::所属组合执行))!=X
+                || !task || 读取唯一节点字段(*id,执行所属任务字段)!=task || !读取唯一节点字段(*id,执行普通动作字段)) return false;
+            const auto state=读取唯一I64字段记录(*id,执行状态字段);
+            if(!state || state->值!=static_cast<std::int64_t>(新任务执行状态::步骤结果已核实)) return false;
+        }
+    }
     const auto 评估节点 = 读取唯一节点字段(X, 执行评估字段);
     const auto 评估 = 评估节点 ? 读取评估信息(*评估节点) : std::nullopt;
     return 评估 && 评估->执行实例节点 == X && 评估->允许形成完成决议();
@@ -7426,10 +7474,10 @@ void 追加执行认知快照(基础节点组追加请求& 请求,std::size_t n,
 }
 std::size_t 追加执行节点(基础节点组追加请求& 请求,const 新任务执行开始请求& 输入,稳定编码 执行服务需求){
     if(!请求.新节点组.empty())throw std::logic_error("X必须为同组首节点");
-    if(!有效(执行服务需求))throw std::logic_error("X执行服务需求未选定");
+    if(!有效(执行服务需求) && !输入.交付来源)throw std::logic_error("X无正式来源");
     const auto n=追加执行类型节点(请求,任务执行实例节点类型);
     追加执行字段(请求,n,执行所属任务字段,输入.任务节点);追加执行字段(请求,n,执行方法字段,输入.方法节点);
-    追加执行字段(请求,n,执行服务需求字段,执行服务需求);
+    if(有效(执行服务需求)) 追加执行字段(请求,n,执行服务需求字段,执行服务需求);
     追加执行字段(请求,n,执行状态字段,基础值{static_cast<std::int64_t>(新任务执行状态::执行中)});
     追加执行字段(请求,n,执行开始时间语义字段,基础值{static_cast<std::int64_t>(输入.开始时间.语义)});
     追加执行字段(请求,n,执行开始时间字段,基础值{输入.开始时间.纳秒});return n;
@@ -10188,13 +10236,13 @@ std::optional<新任务交付目标> 新_任务类::读取交付目标(稳定编
     return x;
 }
 
-bool 新_任务类::装配表达显示资格读取(
-    std::function<bool(稳定编码, const 新任务表达显示回执&)> 读取) noexcept {
+bool 新_任务类::装配设备结果读取(
+    std::function<std::optional<新任务设备结果>(const 新任务执行信息&)> 读取) noexcept {
     if (!读取) return false;
     try {
         std::lock_guard 锁(新任务互斥);
-        if (表达显示资格读取_) return false;
-        表达显示资格读取_ = std::move(读取);
+        if (设备结果读取_) return false;
+        设备结果读取_ = std::move(读取);
         return true;
     } catch (...) { return false; }
 }
@@ -16512,15 +16560,19 @@ namespace {
     }
 }
 
-新任务执行结果 新_任务类::开始表达方法执行(
-    稳定编码 T, 稳定编码 E, 稳定编码 M, const 新状态强时间& 开始, 稳定编码 执行场景) noexcept {
-    using S = 新任务操作状态;
+新任务执行结果 新_任务类::开始方法执行(
+    const 新任务执行开始请求& 请求) noexcept {
+    try {
+    if(请求.交付来源) {
+        using S=新任务操作状态;
+        const auto T=请求.任务节点,E=*请求.交付来源,M=请求.方法节点,执行场景=请求.执行场景.value_or(稳定编码{});
+        const auto 开始=请求.开始时间;
     if (!有效(T) || !有效(E) || !有效(M) || !有效(执行场景)) return {S::入口拒绝};
     if (!强时间有效(开始)) return {S::状态时间不合法};
-    try {
         const auto 批准 = 读取表达方法批准(T);
         if (!批准 || 批准->表达需求节点 != E || 批准->方法节点 != M)
             return {S::任务状态不允许};
+        if(请求.本能采用 && *请求.本能采用!=批准->采用) return {S::预期已变化};
         std::vector<基础联合节点快照> 保护;
         捕获因果节点保护(保护, {T, E, M, 批准->窗口, 执行场景});
         if (!场景服务_.获取场景(执行场景)) return {S::状态材料不足};
@@ -16552,13 +16604,12 @@ namespace {
             return {S::预期已变化};
         新任务迁移共同发布 共同;
         共同.请求.只读预期.节点组.push_back({任务执行实例节点类型});
-        const auto 索引 = 追加执行类型节点(共同.请求, 任务执行实例节点类型);
-        追加执行字段(共同.请求, 索引, 执行所属任务字段, T);
-        追加执行字段(共同.请求, 索引, 执行方法字段, M);
-        追加执行字段(共同.请求, 索引, 执行状态字段,
-            基础值{static_cast<std::int64_t>(新任务执行状态::执行中)});
-        追加执行字段(共同.请求, 索引, 执行开始时间语义字段, 基础值{static_cast<std::int64_t>(开始.语义)});
-        追加执行字段(共同.请求, 索引, 执行开始时间字段, 基础值{开始.纳秒});
+        auto input=请求;
+        input.结果获取方案={};
+        input.结果获取方案.渠道方案组.push_back({新任务结果获取渠道::设备正式读回});
+        input.结果获取方案.目标组.push_back({批.交付->对象,批.交付->特征,批.交付->类型});
+        const auto 索引=追加执行节点(共同.请求,input,{});
+        追加执行结果获取结构(共同.请求,索引,input.结果获取方案);
         追加执行字段(共同.请求, 索引, 执行表达需求字段, E);
         追加执行字段(共同.请求, 索引, 执行表达窗口字段, 批准->窗口);
         追加执行字段(共同.请求, 索引, 执行表达场景字段, 执行场景);
@@ -16579,96 +16630,7 @@ namespace {
             throw std::logic_error("expression execution failed formal readback");
         已开始过执行_ = true;
         return {S::已开始执行, X->节点};
-    } catch (const 因果读取来源变化信号&) {
-        return {S::预期已变化};
-    } catch (const std::bad_alloc&) {
-        return {S::资源失败};
-    } catch (const std::length_error&) {
-        return {S::资源失败};
-    } catch (...) {
-        工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"开始表达方法执行", L"表达执行实例发表故障。");
     }
-}
-
-新任务操作状态 新_任务类::结束表达方法执行(
-    稳定编码 T, 稳定编码 X, const 新任务表达显示回执& 回执, const 新状态强时间& 结束) noexcept {
-    using S = 新任务操作状态;
-    if (!有效(T) || !有效(X) || !有效(回执.窗口) || !有效(回执.输出消息)) return S::入口拒绝;
-    if (!强时间有效(结束)) return S::状态时间不合法;
-    try {
-        std::function<bool(稳定编码, const 新任务表达显示回执&)> 读取;
-        新_动态类* 动态 = nullptr;
-        std::optional<新任务执行信息> 原;
-        {
-            std::lock_guard 锁(新任务互斥);
-            if (!结构仍存在()) return S::尚未初始化;
-            const auto 任务 = 读取任务信息(T, 特征服务_);
-            原 = 读取执行信息(X, 状态服务_, 特征服务_, 特征概念服务_);
-            if (!任务 || !任务->表达需求节点) return S::任务不存在;
-            if (!原) return S::执行实例不存在;
-            if (原->任务节点 != T || 任务->最近执行实例节点 != X
-                || 原->表达需求节点 != 任务->表达需求节点)
-                return S::执行实例不属于任务;
-            if (原->表达窗口节点 != 回执.窗口) return S::入口拒绝;
-            if (原->状态 == 新任务执行状态::显示已确认)
-                return 任务->当前状态 == 新任务状态::已完成 && 原->表达显示回执 == 回执
-                    ? S::精确重复 : S::任务状态不允许;
-            if (任务->当前状态 != 新任务状态::执行中 || !原->普通动作节点)
-                return S::状态材料不足;
-            读取 = 表达显示资格读取_;
-            动态 = 本能动作读取_;
-        }
-        if (!读取 || !动态) return S::结构依赖未就绪;
-        if (结束.纳秒 < 原->开始时间.纳秒) return S::状态时间不合法;
-        std::vector<基础联合节点快照> 保护;
-        捕获因果节点保护(保护, {T, X, *原->表达需求节点, 原->方法节点, *原->表达执行场景节点,
-            *原->普通动作节点, 回执.窗口, 回执.输出消息});
-        if (!读取(X, 回执)) return S::状态材料不足;
-        const auto 动作 = 动态->获取动态(*原->普通动作节点);
-        if (!动作 || !是表达执行动作(*原, *动作)
-            || 场景服务_.查询动态所属场景(*原->普通动作节点) != 原->表达执行场景节点)
-            return S::状态材料不足;
-        if (动作->动作时间->纳秒 > 结束.纳秒) return S::状态时间不合法;
-
-        std::lock_guard 锁(新任务互斥);
-        if (读取执行信息(X, 状态服务_, 特征服务_, 特征概念服务_) != 原) return S::预期已变化;
-        const auto 状态 = 读取唯一I64字段记录(X, 执行状态字段);
-        if (!状态 || 状态->值 != static_cast<std::int64_t>(新任务执行状态::执行中))
-            return S::预期已变化;
-        新任务迁移共同发布 共同;
-        共同.请求.替换字段组.push_back({状态->关系,
-            基础值{static_cast<std::int64_t>(新任务执行状态::显示已确认)}});
-        共同.请求.追加字段组.push_back({X, 执行结束时间语义字段,
-            基础值{static_cast<std::int64_t>(结束.语义)}});
-        共同.请求.追加字段组.push_back({X, 执行结束时间字段, 基础值{结束.纳秒}});
-        共同.请求.追加字段组.push_back({X, 执行表达输出消息字段, 回执.输出消息});
-        bool 零迁移发布冲突 = false;
-        const auto 收束 = 迁移任务状态受保护(T, 新任务状态::已完成,
-            {新任务状态迁移原因种类::执行结束, {X, 回执.输出消息, *原->普通动作节点}},
-            std::move(保护), &共同, false, &零迁移发布冲突, true);
-        if (收束 == S::任务状态不允许 && 零迁移发布冲突) return S::预期已变化;
-        if (收束 != S::已修改) return 收束;
-        const auto 发布 = 读取任务信息(T, 特征服务_);
-        const auto 读回 = 读取执行信息(X, 状态服务_, 特征服务_, 特征概念服务_);
-        if (!发布 || 发布->当前状态 != 新任务状态::已完成
-            || !读回 || 读回->状态 != 新任务执行状态::显示已确认
-            || 读回->表达显示回执 != 回执 || 读回->结束时间 != 结束)
-            throw std::logic_error("expression display receipt failed formal readback");
-        return S::已结束执行;
-    } catch (const 因果读取来源变化信号&) {
-        return S::预期已变化;
-    } catch (const std::bad_alloc&) {
-        return S::资源失败;
-    } catch (const std::length_error&) {
-        return S::资源失败;
-    } catch (...) {
-        工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"结束表达方法执行", L"表达执行显示回执收束故障。");
-    }
-}
-
-新任务执行结果 新_任务类::开始方法执行(
-    const 新任务执行开始请求& 请求) noexcept {
-    try {
         const auto permit = 读取因果执行许可(请求.任务节点);
         if (!permit) { 新任务执行结果 changed; changed.状态 = 新任务操作状态::预期已变化; return changed; }
         auto 场景批=准备本次场景核验批(请求.任务节点,{},请求.本能采用 ? &*请求.本能采用 : nullptr);
@@ -16678,7 +16640,8 @@ namespace {
         std::lock_guard 锁(新任务互斥);
         if(!核同本次场景核验批(场景批)){新任务执行结果 changed;changed.状态=新任务操作状态::预期已变化;return changed;}
         return 开始方法执行内部(请求, *permit,场景批);
-    }catch(const std::bad_alloc&){新任务执行结果 r;r.状态=新任务操作状态::资源失败;return r;}
+    }catch(const 因果读取来源变化信号&){return {新任务操作状态::预期已变化};}
+    catch(const std::bad_alloc&){return {新任务操作状态::资源失败};}
     catch(const std::length_error&){新任务执行结果 r;r.状态=新任务操作状态::资源失败;return r;}
     catch (...) {
         工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"开始方法执行", L"因果路径执行前读取故障");
@@ -16734,9 +16697,7 @@ namespace {
         }
         if(!请求.本能采用||请求.本能采用->来源方法节点!=请求.方法节点
             ||方法->来源方法节点||方法->实例根节点
-            ||(方法->实现方式!=新方法实现方式::本能 && !(方法->实现方式==新方法实现方式::组合
-                && 请求.结果获取方案.渠道方案组.size()==1
-                && 请求.结果获取方案.渠道方案组.front().渠道==新任务结果获取渠道::分界材料采用)))
+        ||(方法->实现方式!=新方法实现方式::本能 && 方法->实现方式!=新方法实现方式::组合))
             throw std::logic_error("开始执行采用身份不合法");
         const auto 采用复核=核验任务条件和参数内部(请求.任务节点,&*请求.本能采用,false,false,场景批);
         if (!核验采用筹办就绪(采用复核, *请求.本能采用)) {
@@ -17202,16 +17163,26 @@ void 新_任务类::记录执行本能结果(稳定编码 T,稳定编码 X,const
     catch(...){工程异常终止(HY_EGO_WIDEN(__FILE__),__LINE__,L"记录执行本能结果",L"本次场景事实保存故障，保留动作及已确认事实");}
 }
 static bool 是当前冻结调用(const 新任务执行信息& x) {
-    if (!x.所属组合执行) return x.组合步骤执行组.empty() || x.结束时间 || x.组合步骤执行组.size()==2;
+    if (!x.所属组合执行) return true;
     using K=任务执行组织存储::字段;
     using 任务执行组织存储::取;
     const auto parent=*x.所属组合执行;
     const auto s=读取唯一I64字段记录(parent,执行状态字段);
     if (!s || s->值!=static_cast<std::int64_t>(新任务执行状态::执行中)
-        || 读取唯一节点字段(parent,执行所属任务字段)!=x.任务节点
-        || 读取唯一节点字段(parent,执行服务需求字段)!=x.执行服务需求) return false;
+        || 读取唯一节点字段(parent,执行所属任务字段)!=x.任务节点) return false;
+    if (有效(x.执行服务需求)) {
+        if (读取唯一节点字段(parent,执行服务需求字段)!=x.执行服务需求
+            || !全局基础数据集.查询字段(parent,执行表达需求字段).empty()) return false;
+    } else {
+        // E 本身是交付来源。准备步骤只经父执行取得 E，交付步骤另有同一个 E。
+        const auto source=读取唯一节点字段(parent,执行表达需求字段);
+        if(!source || 读取唯一节点字段(x.任务节点,任务表达需求字段)!=source
+            || (x.表达需求节点 && x.表达需求节点!=source)
+            || !全局基础数据集.查询字段(parent,执行服务需求字段).empty()
+            || !全局基础数据集.查询字段(x.节点,执行服务需求字段).empty()) return false;
+    }
     const auto refs=全局基础数据集.查询字段(parent,取(K::步骤执行));
-    return refs.size()<=2 && std::ranges::count_if(refs,[&](const auto& ref){
+    return std::ranges::count_if(refs,[&](const auto& ref){
         const auto* id=std::get_if<稳定编码>(&ref.内容);
         return id && *id==x.节点;})==1;
 }
@@ -17382,7 +17353,7 @@ static bool 是当前冻结调用(const 新任务执行信息& x) {
         if (任务->当前状态 != 新任务状态::执行中
             || 执行->状态 != 新任务执行状态::执行中
             || !任务->最近执行实例节点
-            || *任务->最近执行实例节点 != 执行实例节点) {
+            || *任务->最近执行实例节点 != 执行->所属组合执行.value_or(执行实例节点) || !是当前冻结调用(*执行)) {
             return 新任务操作状态::任务状态不允许;
         }
 
@@ -17564,7 +17535,70 @@ static bool 是当前冻结调用(const 新任务执行信息& x) {
 }
 
 新任务操作状态 新_任务类::结束方法执行(const 新任务执行结束请求& 请求) noexcept {
-    return 结束方法执行已取得材料(请求);
+    using S=新任务操作状态;
+    const auto T=请求.任务节点,X=请求.执行实例节点;
+    try {
+        const auto 原=获取执行实例(X);
+        if (!原 || !原->表达需求节点) return 结束方法执行已取得材料(请求);
+        if(原->所属组合执行 || 原->任务节点!=T || !请求.状态节点组.empty()) return S::入口拒绝;
+        const auto 结果=查找任务结果材料(T,X);
+        if(结果.状态==新任务治理结果材料核验状态::资源失败) return S::资源失败;
+        if(结果.状态!=新任务治理结果材料核验状态::材料已足够 || !结果.设备结果) return S::状态材料不足;
+        const auto& 设备=*结果.设备结果;
+        const auto& 回执=设备.回执;
+        const auto 结束=设备.收件时间;
+        if(结束!=请求.结束时间 || !强时间有效(结束)) return S::状态时间不合法;
+        const auto 实际=获取执行实例(设备.执行);
+        if(!实际 || !实际->普通动作节点 || !本能动作读取_ || 实际->表达需求节点!=原->表达需求节点
+            || 实际->表达窗口节点!=回执.窗口 || 实际->所属组合执行.value_or(实际->节点)!=X
+            || !实际->表达执行场景节点 || 结束.纳秒<实际->开始时间.纳秒) return S::状态材料不足;
+        const auto 动作=本能动作读取_->获取动态(*实际->普通动作节点);
+        if(!动作 || !是表达执行动作(*实际,*动作) || 动作->动作时间->纳秒>结束.纳秒
+            || 场景服务_.查询动态所属场景(*实际->普通动作节点)!=实际->表达执行场景节点) return S::状态材料不足;
+        std::vector<基础联合节点快照> 保护;
+        捕获因果节点保护(保护,{T,X,实际->节点,*原->表达需求节点,原->方法节点,实际->方法节点,
+            *实际->表达执行场景节点,*实际->普通动作节点,回执.窗口,回执.输出消息,设备.发送});
+        if(查找任务结果材料(T,X).设备结果!=结果.设备结果) return S::预期已变化;
+        std::lock_guard 锁(新任务互斥);
+        const auto 任务=读取任务信息(T,特征服务_);
+        if(!任务 || 任务->最近执行实例节点!=X || 任务->表达需求节点!=原->表达需求节点
+            || 获取执行实例(X)!=原 || 获取执行实例(实际->节点)!=实际) return S::预期已变化;
+        if(原->表达显示回执==回执 && 任务->当前状态==新任务状态::已完成) return S::精确重复;
+        if(任务->当前状态!=新任务状态::执行中) return S::任务状态不允许;
+        新任务迁移共同发布 共同;
+        // 实际步骤和整体同时收束。动作只归属实际调用。
+        const auto 关闭=[&](稳定编码 id) {
+            const auto 状态=读取唯一I64字段记录(id,执行状态字段);
+            if(!状态 || 状态->值!=static_cast<std::int64_t>(新任务执行状态::执行中)) return false;
+            共同.请求.替换字段组.push_back({状态->关系,基础值{static_cast<std::int64_t>(新任务执行状态::显示已确认)}});
+            共同.请求.追加字段组.push_back({id,执行结束时间语义字段,基础值{static_cast<std::int64_t>(结束.语义)}});
+            共同.请求.追加字段组.push_back({id,执行结束时间字段,基础值{结束.纳秒}});
+            共同.请求.追加字段组.push_back({id,执行表达输出消息字段,回执.输出消息});
+            return true;
+        };
+        if(!关闭(X) || (实际->节点!=X && !关闭(实际->节点))) return S::预期已变化;
+        bool 零迁移发布冲突 = false;
+        const auto 收束 = 迁移任务状态受保护(T, 新任务状态::已完成,
+            {新任务状态迁移原因种类::执行结束, {X, 回执.输出消息, *实际->普通动作节点}},
+            std::move(保护), &共同, false, &零迁移发布冲突, true);
+        if (收束 == S::任务状态不允许 && 零迁移发布冲突) return S::预期已变化;
+        if (收束 != S::已修改) return 收束;
+        const auto 发布 = 读取任务信息(T, 特征服务_);
+        const auto 读回 = 读取执行信息(X, 状态服务_, 特征服务_, 特征概念服务_);
+        if (!发布 || 发布->当前状态 != 新任务状态::已完成
+            || !读回 || 读回->状态 != 新任务执行状态::显示已确认
+            || 读回->表达显示回执 != 回执 || 读回->结束时间 != 结束)
+            throw std::logic_error("expression display receipt failed formal readback");
+        return S::已结束执行;
+    } catch (const 因果读取来源变化信号&) {
+        return S::预期已变化;
+    } catch (const std::bad_alloc&) {
+        return S::资源失败;
+    } catch (const std::length_error&) {
+        return S::资源失败;
+    } catch (...) {
+        工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"结束方法执行", L"表达执行显示回执收束故障。");
+    }
 }
 
 新任务操作状态 新_任务类::结束方法执行已取得材料(
@@ -17843,6 +17877,107 @@ bool 新_任务类::读取归类结果材料(const 新任务执行信息& X,
     return true;
 }
 
+// 只接受冻结渠道及该次调用的正式结果。组合本身没有第二个实际动作。
+bool 新_任务类::读取步骤结果(const 新任务执行信息& x,新任务治理结果材料核验结果& out) const {
+    using M=新任务治理结果材料核验状态;
+    if(!x.组合步骤执行组.empty()) return 读取组合结果(x,out);
+    const auto& plan=x.结果获取方案;
+    if(x.表达需求节点) {
+        if(!plan.完整() || plan.渠道方案组.size()!=1 || plan.渠道方案组.front().渠道!=新任务结果获取渠道::设备正式读回
+            || !x.本能采用 || !x.表达窗口节点 || !x.表达执行场景节点 || !x.本能采用->来源方法节点.值) return true;
+        auto getter=[&] { std::lock_guard lock(新任务互斥);return 设备结果读取_; }();
+        if(!getter) {out.状态=M::结构依赖未就绪;return true;}
+        const auto r=getter(x);
+        if(!r) {out.状态=M::已接受但仍不足;return true;}
+        if(r->执行!=x.节点 || r->回执.窗口!=x.表达窗口节点 || !有效(r->发送) || !有效(r->回执.输出消息)
+            || r->收件时间.语义!=x.开始时间.语义 || r->收件时间.纳秒<x.开始时间.纳秒
+            || (x.表达显示回执 && x.表达显示回执!=r->回执)) return true;
+        out.设备结果=r;
+        out.状态=M::材料已足够;
+        return true;
+    }
+    if(!x.所属组合执行 || plan.渠道方案组.size()!=1) return false;
+    if(plan.渠道方案组.front().渠道==新任务结果获取渠道::分界材料采用) return 读取分界采用结果材料(x,out);
+    if(plan.目标组.size()!=1 || !plan.完整() || !x.本能采用) return true;
+    const auto& goal=plan.目标组.front();
+    out.状态=M::已接受但仍不足;
+    if(!x.普通动作节点 || !本能动作读取_) return true;
+    const auto act=本能动作读取_->获取动态(*x.普通动作节点);
+    if(!act || act->动作来源节点!=x.节点 || act->动作定义节点!=x.方法节点
+        || !act->动作时间 || act->动作时间->语义!=x.开始时间.语义 || act->动作时间->纳秒<x.开始时间.纳秒
+        || act->动作目标存在节点!=goal.作用对象节点 || (act->动作目标特征节点 && act->动作目标特征节点!=goal.实际特征节点)) return true;
+    for(const auto id:x.动作输出状态节点组) {
+        const auto st=状态服务_.获取状态(id);
+        if(!st || st->来源实例特征节点!=goal.实际特征节点 || st->被描述存在节点!=goal.作用对象节点
+            || st->强时间.语义!=x.开始时间.语义 || st->强时间.纳秒<act->动作时间->纳秒
+            || (x.结束时间 && st->强时间.纳秒>x.结束时间->纳秒)
+            || 取得特征概念类型根(特征概念服务_,st->特征类型概念节点)!=goal.特征类型根概念节点) return true;
+        out.已接受状态节点组.push_back(id);
+    }
+    if(out.已接受状态节点组.size()==1) out.状态=M::材料已足够;
+    return true;
+}
+
+bool 新_任务类::读取组合结果(const 新任务执行信息& 执行,新任务治理结果材料核验结果& 结果) const {
+    using M=新任务治理结果材料核验状态;
+    结果.状态=M::结构不一致;
+    const auto& 方案=执行.结果获取方案;
+        if (执行.所属组合执行 || 执行.普通动作节点 || !执行.本能采用 || 方案.目标组.size()!=1) {
+            结果.状态=M::结构不一致; return true;
+        }
+        const auto org=读取任务方法执行组织(执行.任务节点);
+        if (!org.组织 || org.组织->节点!=执行.本能采用->定位.组织节点) {结果.状态=M::结构不一致;return true;}
+        const auto& scopes=org.组织->方法作用域组;
+        const auto scope=std::ranges::find(scopes,执行.本能采用->定位.方法作用域节点,&新任务执行方法作用域::节点);
+        if (scope==scopes.end() || scope->实现方式!=新方法实现方式::组合 || !任务执行组织存储::具有整体配对(*scope)) {
+            结果.状态=M::结构不一致;return true;
+        }
+    if(执行.组合步骤执行组.size()<scope->步骤组.size()) {结果.状态=M::已接受但仍不足;return true;}
+    if(执行.组合步骤执行组.size()!=scope->步骤组.size()) return true;
+    auto t=执行.开始时间;
+    std::optional<新语言分界采用回执> prev;
+    std::size_t iStep=0;
+    for(const auto& step:scope->步骤组) {
+        const auto it=获取执行实例(执行.组合步骤执行组[iStep++]);
+        if (!it || it->冻结调用步骤!=step.节点 || it->所属组合执行!=执行.节点 || it->任务节点!=执行.任务节点
+            || it->执行服务需求!=执行.执行服务需求 || !it->组合步骤执行组.empty() || !it->本能采用
+            || it->开始时间.语义!=t.语义 || it->开始时间.纳秒<t.纳秒
+                || it->本能采用->定位.方法作用域节点!=step.调用作用域节点 || it->本能采用->来源配对节点!=step.来源配对节点
+                || it->本能采用->参数绑定组.size()!=step.外参位置.size()) {结果.状态=M::结构不一致;return true;}
+            for (std::size_t i=0;i<step.外参位置.size();++i) {
+                auto b=it->本能采用->参数绑定组[i];
+                if (!b.有序引用 || b.有序引用->序号!=i+1) {结果.状态=M::结构不一致;return true;}
+                b.有序引用->序号=step.外参位置[i];
+                if (std::ranges::count(执行.本能采用->参数绑定组,b)!=1) {结果.状态=M::结构不一致;return true;}
+            }
+        const bool terminal=iStep==scope->步骤组.size();
+        if(it->表达需求节点 && (!terminal || it->表达需求节点!=执行.表达需求节点
+            || it->表达窗口节点!=执行.表达窗口节点 || it->表达执行场景节点!=执行.表达执行场景节点)) return true;
+        if(!it->表达需求节点 && (it->状态!=新任务执行状态::步骤结果已核实 || !it->结束时间)) {
+            结果.状态=M::已接受但仍不足; return true;
+        }
+        新任务治理结果材料核验结果 verified;
+        新语言分界采用回执 r;
+        const bool lang=读取分界采用结果材料(*it,verified,&r);
+        if(!lang && !读取步骤结果(*it,verified)) return true;
+        if(verified.状态!=M::材料已足够){结果.状态=verified.状态;return true;}
+        if(verified.已接受状态节点组!=it->实际状态节点组) return true;
+        if(prev) {
+            const auto act=本能动作读取_->按来源查询动作(it->节点);
+            if(!act.动作 || act.动作->动作语言输入材料节点!=prev->实际材料) return true;
+        }
+        if(lang) prev=r;
+        else prev.reset();
+        if(it->结束时间) t=*it->结束时间;
+        if(terminal) {
+            if(it->结果获取方案.目标组!=方案.目标组 || it->结果获取方案.渠道方案组!=方案.渠道方案组
+                || (执行.结束时间 && t.纳秒>执行.结束时间->纳秒)) return true;
+            结果=verified;
+        }
+    }
+    return true;
+}
+
 bool 新_任务类::读取分界采用结果材料(const 新任务执行信息& 执行,
     新任务治理结果材料核验结果& 结果, 新语言分界采用回执* 回执) const {
     using M = 新任务治理结果材料核验状态;
@@ -17859,57 +17994,10 @@ bool 新_任务类::读取分界采用结果材料(const 新任务执行信息& 
     }
     结果.状态 = M::已接受但仍不足;
     if (!执行.组合步骤执行组.empty()) {
-        if (执行.所属组合执行 || 执行.普通动作节点 || !执行.本能采用 || 方案.目标组.size()!=1) {
-            结果.状态=M::结构不一致; return true;
-        }
-        if (执行.组合步骤执行组.size()!=2) return true;
-        const auto org=读取任务方法执行组织(执行.任务节点);
-        if (!org.组织 || org.组织->节点!=执行.本能采用->定位.组织节点) {结果.状态=M::结构不一致;return true;}
-        const auto& scopes=org.组织->方法作用域组;
-        const auto scope=std::ranges::find(scopes,执行.本能采用->定位.方法作用域节点,&新任务执行方法作用域::节点);
-        if (scope==scopes.end() || scope->实现方式!=新方法实现方式::组合 || !任务执行组织存储::具有整体配对(*scope)) {
-            结果.状态=M::结构不一致;return true;
-        }
-        std::vector<新任务执行信息> children;
-        for (const auto id:执行.组合步骤执行组) {
-            const auto child=获取执行实例(id);
-            if (!child || child->所属组合执行!=执行.节点 || child->任务节点!=执行.任务节点
-                || child->执行服务需求!=执行.执行服务需求 || !child->组合步骤执行组.empty() || !child->本能采用) {
-                结果.状态=M::结构不一致;return true;
-            }
-            if (child->状态!=新任务执行状态::步骤结果已核实 || !child->结束时间) return true;
-            children.push_back(*child);
-        }
-        auto t=执行.开始时间;
-        std::optional<新语言分界采用回执> prev;
-        for (const auto& step:scope->步骤组) {
-            const auto it=std::ranges::find_if(children,[&](const auto& child){return child.冻结调用步骤==step.节点;});
-            if (it==children.end() || it->开始时间.语义!=t.语义 || it->开始时间.纳秒<t.纳秒
-                || it->本能采用->定位.方法作用域节点!=step.调用作用域节点 || it->本能采用->来源配对节点!=step.来源配对节点
-                || it->本能采用->参数绑定组.size()!=step.外参位置.size()) {结果.状态=M::结构不一致;return true;}
-            for (std::size_t i=0;i<step.外参位置.size();++i) {
-                auto b=it->本能采用->参数绑定组[i];
-                if (!b.有序引用 || b.有序引用->序号!=i+1) {结果.状态=M::结构不一致;return true;}
-                b.有序引用->序号=step.外参位置[i];
-                if (std::ranges::count(执行.本能采用->参数绑定组,b)!=1) {结果.状态=M::结构不一致;return true;}
-            }
-            t=*it->结束时间;
-            新语言分界采用回执 r;
-            新任务治理结果材料核验结果 verified;
-            if (!读取分界采用结果材料(*it,verified,&r)) {结果.状态=M::结构不一致;return true;}
-            if (verified.状态!=M::材料已足够) {结果.状态=verified.状态;return true;}
-            if (verified.已接受状态节点组!=it->实际状态节点组 || r.范围!=方案.目标组.front().作用对象节点) {
-                结果.状态=M::结构不一致;return true;
-            }
-            if (prev) {
-                const auto act=本能动作读取_->按来源查询动作(it->节点);
-                if (!act.动作 || act.动作->动作语言输入材料节点!=prev->实际材料
-                    || r.特征!=方案.目标组.front().实际特征节点 || r.特征类型!=方案.目标组.front().特征类型根概念节点
-                    || (执行.结束时间 && t.纳秒>执行.结束时间->纳秒)) {结果.状态=M::结构不一致;return true;}
-                结果=verified;
-                if (回执) *回执=r;
-            }
-            prev=r;
+        读取组合结果(执行,结果);
+        if(回执 && 结果.状态==M::材料已足够) {
+            const auto last=获取执行实例(执行.组合步骤执行组.back());
+            if(!last || !读取分界采用结果材料(*last,结果,回执)) 结果.状态=M::结构不一致;
         }
         return true;
     }
@@ -33612,7 +33700,7 @@ bool 新_任务类::核同方法条件准备静态批已加锁(const 方法条�
             return 结果;
         }
         if (方法->实现方式 != 新方法实现方式::本能
-            && !(方法->实现方式==新方法实现方式::组合 && 场景批.语言目标范围
+            && !(方法->实现方式==新方法实现方式::组合
                 && std::ranges::any_of(组织.组织->方法作用域组,[&](const auto& s) {
                     return s.节点==方法->作用域节点 && 任务执行组织存储::具有整体配对(s);
                 }))) {
@@ -34686,7 +34774,60 @@ bool 新_任务类::核同方法条件准备静态批已加锁(const 方法条�
 }
 
 // R139。整体占据 T 的执行位；步骤只从该 X 的冻结组织展开，既不切换 T 也不新建子任务。
-新任务治理本能执行状态 新_任务类::执行冻结组合(稳定编码 整体) {
+// W3、独立采用及组合叶调用共享同一个守卫。执行来源和参数由冻结实例复核。
+static 新方法本能调用结果 调用冻结叶(新_方法类& methods,稳定编码 X,稳定编码 M,
+    const 方法参数场景& args,const 新任务治理本能执行请求* work=nullptr) {
+    if(args.方法节点()!=M) return {};
+    新_本能函数管理类::本能执行守卫 guard(args,X,work);
+    return methods.调用本能函数(M,args);
+}
+
+新方法本能调用结果 新_任务类::执行冻结方法(稳定编码 id) {
+    return 执行冻结方法(id,nullptr,nullptr,nullptr);
+}
+
+新方法本能调用结果 新_任务类::执行冻结方法(稳定编码 id,const 方法参数场景* prepared,
+    const 新任务治理本能执行请求* work,新任务治理本能执行状态* state) {
+    if(state) *state=新任务治理本能执行状态::已开始但无法收束;
+    const auto x=获取执行实例(id);
+    if(!x || !x->本能采用 || x->状态!=新任务执行状态::执行中 || x->普通动作节点 || x->结束时间
+        || x->所属组合执行 || !x->组合步骤执行组.empty()) return {};
+    const auto t=获取任务(x->任务节点);
+    const auto m=方法服务_.获取方法(x->方法节点);
+    if(!t || t->最近执行实例节点!=id || t->当前状态!=新任务状态::执行中 || !m
+        || m->启用状态!=新方法启用状态::启用 || m->来源方法节点 || m->实例根节点) return {};
+    const auto& a=*x->本能采用;
+    const auto org=读取任务方法执行组织(t->节点);
+    if(!org.组织 || org.组织->节点!=a.定位.组织节点) return {};
+    if(work) {
+        if(work->任务节点!=x->任务节点 || work->方法节点!=x->方法节点 || work->本能采用!=x->本能采用
+            || work->结果获取方案!=x->结果获取方案) return {};
+    } else {
+        if(!x->表达需求节点) return {};
+        const auto goal=读取交付目标(*x->表达需求节点);
+        if(!goal || t->表达需求节点!=x->表达需求节点 || x->表达窗口节点!=goal->对象
+            || !任务执行组织存储::交付作用一致(*org.组织,a,*goal)) return {};
+    }
+    if(m->实现方式==新方法实现方式::组合) {
+        新方法本能调用结果 leaf;
+        const auto status=执行冻结组合(id,&leaf);
+        if(state) *state=status;
+        if(status!=新任务治理本能执行状态::动作已发出等待结果) return {};
+        return leaf;
+    }
+    if(m->实现方式!=新方法实现方式::本能 || !m->本能函数登记名) return {};
+    if(prepared) {
+        if(!work || prepared->全部角色绑定()!=a.参数绑定组 || prepared->执行分支节点()!=a.执行分支节点) return {};
+        return 调用冻结叶(方法服务_,id,x->方法节点,*prepared,work->结果获取方案.方向询问需求节点 ? work : nullptr);
+    }
+    const auto args=方法服务_.建立参数场景(x->方法节点,a.参数绑定组,this,nullptr,a.任务成员绑定,a.执行分支节点);
+    if(!args.参数场景 || args.参数场景->全部角色绑定()!=a.参数绑定组
+        || args.参数场景->执行分支节点()!=a.执行分支节点 || 获取执行实例(id)!=x || 获取任务(t->节点)!=t) return {};
+    if(新_本能函数管理类::本次停止已请求()) return {};
+    return 调用冻结叶(方法服务_,id,x->方法节点,*args.参数场景);
+}
+
+新任务治理本能执行状态 新_任务类::执行冻结组合(稳定编码 整体,新方法本能调用结果* 终步) {
     using S=新任务治理本能执行状态;
     using K=任务执行组织存储::字段;
     using 任务执行组织存储::取;
@@ -34699,8 +34840,7 @@ bool 新_任务类::核同方法条件准备静态批已加锁(const 方法条�
     };
     const auto root=获取执行实例(整体);
     if (!root || !root->本能采用 || root->所属组合执行 || !root->组合步骤执行组.empty()
-        || root->结果获取方案.目标组.size()!=1 || root->预计变化阶段组.size()!=1
-        || root->预计变化阶段组.front().变化组.size()!=1 || !语言分界结果读取_) return fail(__LINE__,S::结构不一致);
+        || !root->结果获取方案.完整() || root->结果获取方案.目标组.size()!=1) return fail(__LINE__,S::结构不一致);
     const auto T=root->任务节点;
     const auto& adoption=*root->本能采用;
     const auto R=root->结果获取方案.目标组.front().作用对象节点;
@@ -34710,7 +34850,12 @@ bool 新_任务类::核同方法条件准备静态批已加锁(const 方法条�
     const auto scope=std::ranges::find(scopes,adoption.定位.方法作用域节点,&新任务执行方法作用域::节点);
     if (scope==scopes.end() || scope->实现方式!=新方法实现方式::组合
         || !任务执行组织存储::具有整体配对(*scope)) return fail(__LINE__,S::结构不一致);
-    std::optional<新语言分界采用回执> prior;
+    const auto& goal=root->结果获取方案.目标组.front();
+    const auto& channels=root->结果获取方案.渠道方案组;
+    if(channels.size()!=1) return fail(__LINE__,S::结构不一致);
+    std::optional<稳定编码> prior;
+    std::optional<新特征准确值> priorValue;
+    std::size_t index=0;
     for (const auto& step:scope->步骤组) {
         source=step.来源步骤节点;childID={};
         const auto graph=方法服务_.读取方法执行结构闭包({root->方法节点});
@@ -34720,17 +34865,22 @@ bool 新_任务类::核同方法条件准备静态批已加锁(const 方法条�
         if (sub==scopes.end() || sub->实现方式!=新方法实现方式::本能
             || sub->参数要求组.size()!=step.外参位置.size()) return fail(__LINE__,S::结构不一致);
         const auto p=std::ranges::find(sub->配对要求组,step.来源配对节点,&新任务执行配对要求::来源配对节点);
-        if (p==sub->配对要求组.end() || p->来源执行分支节点组.size()!=1 || p->结果.结果项组.size()!=1)
+        if(p==sub->配对要求组.end() || p->来源执行分支节点组.size()>1 || p->结果.结果项组.size()!=1
+            || !p->线性关系组.empty() || !p->条件.参数关系组.empty() || !p->条件.场景事实限定组.empty()
+            || !p->结果.参数关系组.empty() || !p->结果.场景事实限定组.empty()
+            || p->结果.确认要求!=新方法结果确认要求{} || (p->条件.条件项组.size()>1
+                && p->条件.关系规则!=新方法项关系规则::全部成立)) return fail(__LINE__,S::结构不一致);
+        const bool last=index+1==scope->步骤组.size();
+        const bool device=last && root->表达需求节点.has_value();
+        const auto& output=p->结果.结果项组.front();
+        const auto resultType=output.特征类型概念节点;
+        if(!resultType || output.取值位置!=特征取值位置::当前值 || !output.参数序号
+            || output.参数序号>step.外参位置.size() || (last && *resultType!=goal.特征类型根概念节点))
             return fail(__LINE__,S::结构不一致);
         auto a=任务执行组织存储::取得采用定义(*frozen.组织,{frozen.组织->节点,sub->节点,p->节点},
-            p->来源执行分支节点组.front(),step.节点);
-        const auto range=语言分界结果读取_->读取材料范围特征(R);
-        if (!range.信息) return fail(__LINE__,S::已开始但无法收束);
-        const auto& types=range.信息->特征类型组;
-        const auto resultType=p->结果.结果项组.front().特征类型概念节点;
-        if (!resultType || std::ranges::count(types,*resultType)!=1) return fail(__LINE__,S::结构不一致);
-        const auto F=range.信息->范围.特征节点组.at(std::ranges::find(types,*resultType)-types.begin());
-        bool boundOutput=false;
+            p->来源执行分支节点组.empty()?std::optional<稳定编码>{}:p->来源执行分支节点组.front(),step.节点);
+        稳定编码 F{};
+        if(device) F=goal.实际特征节点;
         for (std::size_t i=0;i<step.外参位置.size();++i) {
             const auto pos=step.外参位置[i];
             const auto& spec=a.参数要求组.at(i).有序规格;
@@ -34740,14 +34890,30 @@ bool 新_任务类::核同方法条件准备静态批已加锁(const 方法条�
             if (it==adoption.参数绑定组.end()) return fail(__LINE__,S::结构不一致);
             auto b=*it;
             b.有序引用->序号=spec->序号;
-            if (b.有序引用->信息节点==F) boundOutput=true;
+            if(!device && spec->信息类型==新方法参数信息类型::特征 && spec->所属存在位置==output.参数序号
+                && spec->范围概念节点==*resultType) {
+                if(有效(F)) return fail(__LINE__,S::结构不一致);
+                F=b.有序引用->信息节点;
+            }
             a.参数绑定组.push_back(std::move(b));
         }
-        if (!boundOutput || (prior && F!=root->结果获取方案.目标组.front().实际特征节点)) return fail(__LINE__,S::结构不一致);
+        const auto* owner=内容参数绑定(a.参数绑定组,output.参数序号,新方法参数信息类型::存在);
+        if(!owner || !有效(F) || (last && (owner->信息节点!=R || F!=goal.实际特征节点)))
+            return fail(__LINE__,S::结构不一致);
         const auto before=特征服务_.获取特征(F);
-        if (!before || before->当前值) return fail(__LINE__,S::已开始但无法收束);
-        bool used=!prior;
+        const bool language=channels.front().渠道==新任务结果获取渠道::分界材料采用;
+        if(!device && (!before || 取得特征概念类型根(特征概念服务_,before->特征概念节点)!=resultType
+            || (language && before->当前值))) return fail(__LINE__,S::已开始但无法收束);
+        // 控制依赖由已核对的原结果转移保证。只有显式引用前序产物的条件才能消费该值。
+        // 无参数传递的正式转移不要求伪造一个数据槽。
         for (const auto& c:a.需要条件.条件项组) {
+            if(device && c.参数序号==output.参数序号 && c.特征类型概念节点==resultType) {
+                新方法条件项定义 exact;
+                exact.参数序号=c.参数序号;
+                exact.特征类型概念节点=resultType;
+                if(c!=exact) return fail(__LINE__,S::结构不一致);
+                continue;
+            }
             const auto* b=内容参数绑定(a.参数绑定组,c.参数序号,新方法参数信息类型::特征);
             if (!b) return fail(__LINE__,S::结构不一致);
             const auto feat=特征服务_.获取特征(b->信息节点);
@@ -34755,36 +34921,55 @@ bool 新_任务类::核同方法条件准备静态批已加锁(const 方法条�
                 || c.特征类型概念节点!=c.特征值域概念节点
                 || 取得特征概念类型根(特征概念服务_,feat->特征概念节点)!=c.特征类型概念节点)
                 return fail(__LINE__,S::已开始但无法收束);
-            if (prior && b->信息节点==prior->特征 && *feat->当前值==新特征准确值{prior->实际材料}) used=true;
+            新方法条件项定义 exact;
+            exact.参数序号=c.参数序号;
+            exact.特征类型概念节点=exact.特征值域概念节点=c.特征类型概念节点;
+            if(c!=exact) return fail(__LINE__,S::结构不一致);
+            if(prior && b->信息节点!=*prior) {
+                auto external=c;
+                external.参数序号=step.外参位置.at(c.参数序号-1);
+                if(std::ranges::count(adoption.原始条件.条件项组,external)!=1)
+                    return fail(__LINE__,S::结构不一致);
+            }
+            if(prior && b->信息节点==*prior && feat->当前值!=priorValue)
+                return fail(__LINE__,S::已开始但无法收束);
         }
-        if (!used) return fail(__LINE__,S::结构不一致);
         const auto args=方法服务_.建立参数场景(a.来源方法节点,a.参数绑定组,this,nullptr,{},a.执行分支节点);
         if (!args.参数场景 || args.参数场景->全部角色绑定()!=a.参数绑定组
             || args.参数场景->执行分支节点()!=a.执行分支节点) return fail(__LINE__,S::已开始但无法收束);
-        const auto permit=读取因果执行许可(T);
+        const auto permit=root->表达需求节点 ? std::optional<因果执行许可>{} : 读取因果执行许可(T);
+        const auto delivery=root->表达需求节点 ? 读取交付目标(*root->表达需求节点) : std::nullopt;
         const auto now=当前实例UTC强时间();
-        if (!now || !permit || 新_本能函数管理类::本次停止已请求()) return fail(__LINE__,S::已开始但无法收束);
-        新任务执行开始请求 req{T,a.来源方法节点,*now,root->预计变化阶段组,root->结果获取方案,a};
-        req.预计变化阶段组.front().变化组.front().特征类型概念节点=*resultType;
-        auto& target=req.结果获取方案.目标组.front();
-        target.特征类型根概念节点=*resultType;
-        target.实际特征节点=F;
-        target.动作前准确值.reset();
-        target.动作前明确无值=true;
+        if(!now || 新_本能函数管理类::本次停止已请求()
+            || (root->表达需求节点 ? (!delivery || delivery->对象!=R || delivery->特征!=goal.实际特征节点
+                || !任务执行组织存储::交付作用一致(*frozen.组织,adoption,*delivery)) : !permit))
+            return fail(__LINE__,S::已开始但无法收束);
+        新任务执行开始请求 req{T,a.来源方法节点,*now,root->预计变化阶段组,root->结果获取方案,a,root->表达需求节点,root->表达执行场景节点};
+        if(!last) {
+            req.预计变化阶段组={{0,{{owner->信息节点,*resultType}}}};
+            req.结果获取方案={};
+            req.结果获取方案.渠道方案组.push_back({language ? 新任务结果获取渠道::分界材料采用 : 新任务结果获取渠道::世界树状态通知});
+            req.结果获取方案.目标组.push_back({owner->信息节点,F,*resultType,before->当前值,true,language});
+        }
+        if(!req.结果获取方案.完整()) return fail(__LINE__,S::结构不一致);
         稳定编码 X{};
         {
             std::lock_guard lock(新任务互斥);
             const auto t=获取任务(T);
             const auto parent=获取执行实例(整体);
             if (!t || t->最近执行实例节点!=整体 || t->当前状态!=新任务状态::执行中 || !parent
-                || parent->组合步骤执行组.size()!=(prior ? 1u : 0u) || parent->本能采用!=root->本能采用)
+                || parent->组合步骤执行组.size()!=index || parent->本能采用!=root->本能采用)
                 return fail(__LINE__,S::已开始但无法收束);
-            if (!核对因果执行许可(T,*permit)) return fail(__LINE__,S::已开始但无法收束);
+            if (permit && !核对因果执行许可(T,*permit)) return fail(__LINE__,S::已开始但无法收束);
             if (!核同因果节点保护(graph.完整保护组))
                 return fail(__LINE__,S::已开始但无法收束);
             基础节点组追加请求 q;
             const auto k=追加执行节点(q,req,root->执行服务需求);
-            追加执行预计结构(q,k,req.预计变化阶段组);
+            if(device) {
+                追加执行字段(q,k,执行表达需求字段,*root->表达需求节点);
+                追加执行字段(q,k,执行表达窗口字段,*root->表达窗口节点);
+                追加执行字段(q,k,执行表达场景字段,*root->表达执行场景节点);
+            } else 追加执行预计结构(q,k,req.预计变化阶段组);
             追加执行结果获取结构(q,k,req.结果获取方案);
             追加执行冻结采用(q,k,a);
             追加执行字段(q,k,取(K::所属组合执行),整体);
@@ -34795,7 +34980,7 @@ bool 新_任务类::核同方法条件准备静态批已加锁(const 方法条�
             for (const auto& node:q.新节点组) for (const auto& field:node.字段组)
                 if (const auto* ref=std::get_if<稳定编码>(&field.内容)) refs.insert(*ref);
             q.预期联合节点组=graph.完整保护组;
-            if (!合并需求结果保护(q.预期联合节点组,permit->保护)) return fail(__LINE__,S::已开始但无法收束);
+            if (permit && !合并需求结果保护(q.预期联合节点组,permit->保护)) return fail(__LINE__,S::已开始但无法收束);
             try { 捕获因果节点保护(q.预期联合节点组,refs); }
             catch(const 因果读取来源变化信号&) {return fail(__LINE__,S::已开始但无法收束);}
             const auto pub=全局基础数据集.原子追加节点组(q);
@@ -34809,23 +34994,34 @@ bool 新_任务类::核同方法条件准备静态批已加锁(const 方法条�
                 || current->冻结调用步骤!=step.节点) return fail(__LINE__,S::结构不一致);
         }
         // 实际动作的来源、保护读取和停止复核仍由原被调方法承担。
-        新_本能函数管理类::本能执行守卫 guard(*args.参数场景,X,nullptr);
         if (新_本能函数管理类::本次停止已请求()) return fail(__LINE__,S::已开始但无法收束);
-        const auto call=方法服务_.调用本能函数(a.来源方法节点,*args.参数场景);
+        const auto call=调用冻结叶(方法服务_,X,a.来源方法节点,*args.参数场景);
         if (call.状态!=新方法本能调用状态::已调用 || !call.本次条件结果对
             || call.本次条件结果对->条件.执行分支节点!=a.执行分支节点) return fail(__LINE__,S::已开始但无法收束);
+        if(last && 终步) *终步=call;
+        if(device) return S::动作已发出等待结果;
+        const auto& answer=call.本次条件结果对->结果;
+        if(!answer.动作动态节点 || !本能动作读取_) return fail(__LINE__,S::已开始但无法收束);
+        using O=新任务操作状态;
+        const auto ok=[](O s){return s==O::已修改 || s==O::精确重复;};
+        if(!ok(记录本能动作身份(T,X,*answer.动作动态节点,*本能动作读取_))
+            || (!answer.已形成状态节点组.empty() && !ok(记录方法动作输出(T,X,answer.已形成状态节点组))))
+            return fail(__LINE__,S::已开始但无法收束);
+        // 先保全已发生的动作，失败或未决的调用即使产生了状态也不能走成功转移。
+        if(answer.状态!=新本能函数执行状态::已按合同返回) return fail(__LINE__,S::已开始但无法收束);
         const auto child=获取执行实例(X);
-        if (!child || !child->普通动作节点 || child->普通动作节点!=call.本次条件结果对->结果.动作动态节点)
+        const auto read=查找任务结果材料(T,X);
+        if(!child || child->普通动作节点!=answer.动作动态节点
+            || read.状态!=新任务治理结果材料核验状态::材料已足够 || read.已接受状态节点组.size()!=1)
             return fail(__LINE__,S::已开始但无法收束);
-        新任务治理结果材料核验结果 read;
-        新语言分界采用回执 receipt;
-        if (!读取分界采用结果材料(*child,read,&receipt)
-            || read.状态!=新任务治理结果材料核验状态::材料已足够 || receipt.特征!=F
-            || receipt.执行!=X || receipt.范围!=R) return fail(__LINE__,S::已开始但无法收束);
+        const auto state=状态服务_.获取状态(read.已接受状态节点组.front());
         const auto end=当前实例UTC强时间();
-        if (!end || 结束方法执行已取得材料({T,X,*end,read.已接受状态节点组},&*child)!=新任务操作状态::已结束执行)
+        if(!state || !state->固定准确值 || state->被描述存在节点!=owner->信息节点 || state->来源实例特征节点!=F || !end
+            || 结束方法执行已取得材料({T,X,*end,read.已接受状态节点组},&*child)!=O::已结束执行)
             return fail(__LINE__,S::已开始但无法收束);
-        prior=receipt;
+        prior=F;
+        priorValue=state->固定准确值;
+        ++index;
     }
     // 交回整体 X。W3-B 独读各步和整体目标，不能将末次调用伪装成根本能回执。
     return S::动作已发出等待结果;
@@ -35215,15 +35411,13 @@ bool 新_任务类::核同方法条件准备静态批已加锁(const 方法条�
                     [&](const auto& x){return x.节点==请求.方法节点;});
                 return it==场景批.方法组.end() ? std::nullopt : std::optional{*it};
             }();
-            展开组合=方法 && 方法->实现方式==新方法实现方式::组合 && !方法->本能函数登记名
-                && 请求.结果获取方案.渠道方案组.size()==1 && 请求.结果获取方案.目标组.size()==1
-                && 请求.结果获取方案.渠道方案组.front().渠道==新任务结果获取渠道::分界材料采用;
+            展开组合=方法 && 方法->实现方式==新方法实现方式::组合 && !方法->本能函数登记名;
             if (!方法 || (!展开组合 && (方法->实现方式!=新方法实现方式::本能 || !方法->本能函数登记名)))
                 throw std::logic_error("源方法执行结构不可读");
             if (方法->启用状态 != 新方法启用状态::启用) { 恢复零动作(__LINE__); return 结果; }
             if (展开组合) {
                 const auto graph=方法服务_.读取方法执行结构闭包({方法->节点});
-                if (!新_方法类::组合调用结构闭合(graph) || graph.方法组.size()!=3
+                if (!新_方法类::组合调用结构闭合(graph)
                     || !std::ranges::all_of(graph.方法组,[&](const auto& child) {
                         return child.节点==方法->节点 || (child.实现方式==新方法实现方式::本能 && child.本能函数登记名
                             && child.启用状态==新方法启用状态::启用
@@ -35343,7 +35537,7 @@ bool 新_任务类::核同方法条件准备静态批已加锁(const 方法条�
         }
 
         if (展开组合) {
-            结果.状态=执行冻结组合(*结果.执行开始->执行实例节点);
+            (void)执行冻结方法(*结果.执行开始->执行实例节点,nullptr,&请求,&结果.状态);
             return 结果;
         }
         if (是续接任务) {
@@ -35424,12 +35618,7 @@ bool 新_任务类::核同方法条件准备静态批已加锁(const 方法条�
         }
         if (输入复核 != 新任务本能输入复核状态::仍具备)
             throw std::logic_error("临近输入复核身份工程故障");
-        {
-            新_本能函数管理类::本能执行守卫 调用守卫(
-                *参数场景, *结果.执行开始->执行实例节点, 请求.结果获取方案.方向询问需求节点 ? &请求 : nullptr);
-            结果.方法调用 = 方法服务_.调用本能函数(
-                请求.方法节点, *参数场景);
-        }
+        结果.方法调用=执行冻结方法(*结果.执行开始->执行实例节点,参数场景.get(),&请求,nullptr);
 
         const bool 已调用 = 结果.方法调用->状态
                 == 新方法本能调用状态::已调用
@@ -35606,8 +35795,9 @@ bool 新_任务类::核同方法条件准备静态批已加锁(const 方法条�
     try {
         const auto X = 获取执行实例(执行实例节点);
         新任务治理结果材料核验结果 formal;
-        if (X && X->任务节点 == 任务节点 && 读取方向询问结果材料(*X,formal)) {
-            if (!状态节点组.empty()) formal.状态=新任务治理结果材料核验状态::结构不一致;
+        if (X && X->任务节点 == 任务节点 && (读取步骤结果(*X,formal) || 读取方向询问结果材料(*X,formal))) {
+            if (!状态节点组.empty() && !std::ranges::is_permutation(状态节点组,formal.已接受状态节点组))
+                formal.状态=新任务治理结果材料核验状态::结构不一致;
             return formal;
         }
         if (X && X->任务节点 == 任务节点
@@ -35808,7 +35998,7 @@ bool 新_任务类::核同方法条件准备静态批已加锁(const 方法条�
             海中鱼巣参数绑定要点(L"询问检测 T=" << 任务节点.值 << L" X=" << 执行实例节点.值 << L" E=" << (X->方向询问结果节点 ? X->方向询问结果节点->值 : 0) << L" 状态=" << int(X->状态));
         }
         if (X && X->任务节点 == 任务节点
-            && (读取方向询问结果材料(*X,结果) || 读取分界采用结果材料(*X, 结果) || 读取归类结果材料(*X,结果) || 读取词典结果材料(*X, 结果))) return 结果;
+            && (读取步骤结果(*X,结果) || 读取方向询问结果材料(*X,结果) || 读取分界采用结果材料(*X, 结果) || 读取归类结果材料(*X,结果) || 读取词典结果材料(*X, 结果))) return 结果;
         auto 场景批=准备本次场景核验批(任务节点,执行实例节点,nullptr,true);
         读取本次场景核验批(场景批);
         if(场景批.结构依赖未就绪){结果.状态=新任务治理结果材料核验状态::结构依赖未就绪;return 结果;}
@@ -35869,6 +36059,25 @@ bool 新_任务类::核同方法条件准备静态批已加锁(const 方法条�
     try {
         auto 原执行 = 获取执行实例(请求.执行实例节点);
         新任务治理结果材料核验结果 正式材料;
+        if(原执行 && 原执行->任务节点==请求.任务节点 && !原执行->所属组合执行
+            && 原执行->结果获取方案.渠道方案组.size()==1 && 原执行->表达需求节点
+            && 原执行->结果获取方案.渠道方案组.front().渠道==新任务结果获取渠道::设备正式读回) {
+            using R=新任务治理结果获取状态;
+            using M=新任务治理结果材料核验状态;
+            using O=新任务操作状态;
+            if(!请求.状态节点组.empty()) return 结果;
+            const auto read=查找任务结果材料(请求.任务节点,请求.执行实例节点);
+            if(read.状态!=M::材料已足够 || !read.设备结果) {
+                结果.状态=read.状态==M::资源失败 ? R::资源失败 : read.状态==M::已接受但仍不足 ? R::等待结果材料
+                    : read.状态==M::结构依赖未就绪 ? R::结构依赖未就绪 : R::结构不一致;
+                return 结果;
+            }
+            const auto done=结束方法执行({请求.任务节点,请求.执行实例节点,read.设备结果->收件时间,{}});
+            结果.执行结束状态=done;
+            结果.状态=done==O::已结束执行 || done==O::精确重复 ? R::已取得交付回执
+                : done==O::资源失败 ? R::资源失败 : done==O::预期已变化 ? R::任务状态已变化 : R::执行结束失败;
+            return 结果;
+        }
         const bool 方向 = 原执行 && 原执行->任务节点 == 请求.任务节点
             && 读取方向询问结果材料(*原执行,正式材料);
         if (方向 && !请求.状态节点组.empty()) {
@@ -35877,13 +36086,15 @@ bool 新_任务类::核同方法条件准备静态批已加锁(const 方法条�
         }
         const bool 分界 = !方向 && 原执行 && 原执行->任务节点 == 请求.任务节点
             && 读取分界采用结果材料(*原执行, 正式材料);
-        if (原执行 && 原执行->任务节点 == 请求.任务节点 && (方向 || 分界
+        const bool combined=原执行 && !原执行->组合步骤执行组.empty() && !分界
+            && 原执行->任务节点==请求.任务节点 && 读取组合结果(*原执行,正式材料);
+        if (原执行 && 原执行->任务节点 == 请求.任务节点 && (方向 || 分界 || combined
             || 读取归类结果材料(*原执行,正式材料) || 读取词典结果材料(*原执行,正式材料))) {
             if (正式材料.状态 != 新任务治理结果材料核验状态::材料已足够) {
                 using M = 新任务治理结果材料核验状态;
                 using R = 新任务治理结果获取状态;
                 结果.状态 = 方向 && 正式材料.状态 == M::任务或执行已变化 ? R::任务状态已变化
-                    : !方向 && !分界 ? R::等待结果材料 : 正式材料.状态 == M::资源失败 ? R::资源失败
+                    : !方向 && !分界 && !combined ? R::等待结果材料 : 正式材料.状态 == M::资源失败 ? R::资源失败
                     : 正式材料.状态 == M::结构依赖未就绪 ? R::结构依赖未就绪
                     : 正式材料.状态 == M::结构不一致 ? R::结构不一致 : R::等待结果材料;
                 return 结果;
@@ -35898,7 +36109,7 @@ bool 新_任务类::核同方法条件准备静态批已加锁(const 方法条�
                     const auto 时间 = 当前实例UTC强时间();
                     if (!时间) { 结果.状态 = 新任务治理结果获取状态::资源失败; return 结果; }
                     结果.执行结束状态 = 结束方法执行已取得材料(
-                        {请求.任务节点, 请求.执行实例节点, *时间, 正式状态}, (方向 || 分界) ? &*原执行 : nullptr);
+                        {请求.任务节点, 请求.执行实例节点, *时间, 正式状态}, (方向 || 分界 || combined) ? &*原执行 : nullptr);
                     if (*结果.执行结束状态 != 新任务操作状态::已结束执行
                         && *结果.执行结束状态 != 新任务操作状态::精确重复) {
                         结果.状态 = *结果.执行结束状态 == 新任务操作状态::资源失败
