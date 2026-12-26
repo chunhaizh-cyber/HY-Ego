@@ -1171,6 +1171,8 @@ struct 新表达需求类型 final {
 };
 enum class 新组织缺材处理 : std::uint8_t { 必需不足=1, 可选略去, 明确表达未知 };
 struct 新表达组织知识定义 final {
+    // 同语种零槽形式按登记次序成文，理解核全部完整形式。
+    std::vector<std::string> 零槽文面;
     新表达需求类型 适用类型;
     std::vector<新组织取材算子> 适用条件组;
     std::vector<新组织取材步骤> 取材步骤组;

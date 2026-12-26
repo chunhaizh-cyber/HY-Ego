@@ -790,6 +790,55 @@ struct 新_自我线程类::实现 final {
     新_任务类* 任务服务 = nullptr;
     新服务值结算确认接口* 服务结算确认端口 = nullptr;
     字段询问本能运行服务* 开放询问 = nullptr;
+
+    void 推进服务取得表达(const 新任务因果子需求提议& 当前,std::stop_token 停止,std::optional<稳定编码> 来话) {
+        const auto 发布=开放询问->准备服务取得表达(当前,*初始化结果->自我存在,停止,来话);
+        using E=新字段表达需求发布状态;
+        if (发布.状态==E::资源失败) throw std::bad_alloc{};
+        if (发布.状态==E::已建立 || 发布.状态==E::已复用) {
+            if (停止.stop_requested()) return;
+            if (!发布.表达需求) throw std::logic_error("missing published question");
+            const auto e=*发布.表达需求;
+            const auto t=任务服务->建立或取得表达任务(e);
+            using T=新任务操作状态;
+            if (t.状态==T::资源失败) throw std::bad_alloc{};
+            if (t.状态==T::已建立 || t.状态==T::已复用) {
+                if (!t.任务节点 || 任务服务->查询表达需求任务(e)!=t.任务节点)
+                    throw std::logic_error("missing unique open expression task");
+                const auto 独读=任务服务->获取任务(*t.任务节点);
+                if (!独读 || 独读->表达需求节点!=e) throw std::logic_error("open expression task mismatch");
+                using A=新任务状态;
+                if (独读->当前状态!=A::已完成 && 独读->当前状态!=A::已取消 && 独读->当前状态!=A::已失败
+                    && 独读->当前状态!=A::已结算 && 独读->当前状态!=A::放弃结算
+                    && !停止.stop_requested() && !任务管理->提交表达任务推进(*t.任务节点))
+                    throw std::bad_alloc{};
+            }
+        }
+    }
+
+    // 消息仅使取得目标重新取材。订阅、原 D/T 及任务所有者保持不变。
+    void 重读服务取得目标(稳定编码 M,std::stop_token 停止) {
+        if (!开放询问 || !任务管理 || !任务服务 || !初始化结果 || !初始化结果->完成服务需求
+            || !初始化结果->自我存在 || 停止.stop_requested()) return;
+        const auto 父=任务服务->读取服务需求补问父治理(*初始化结果->完成服务需求,*初始化结果->自我存在);
+        using F=新服务需求补问父治理读取状态;
+        if (父.状态==F::资源失败) throw std::bad_alloc{};
+        if (父.状态!=F::已读取) return;
+        auto 边=任务管理->读取因果等待边(停止);
+        if (std::holds_alternative<新任务因果读取取消>(边)) return;
+        const auto 排除=任务管理->读取筹办排除集(父.父任务);
+        if (!排除) throw std::bad_alloc{};
+        const auto 当前=任务服务->提议任务因果子需求(父.父任务,std::get<std::vector<新因果任务等待边>>(边),停止,*排除);
+        const auto* p=std::get_if<新任务因果子需求提议>(&当前);
+        if (!p) return;
+        if (p->状态==新任务因果子需求提议状态::资源延后) throw std::bad_alloc{};
+        (void)记录运行日志(L"服务筹办",L"原任务按场景重读",L"M="+std::to_wstring(M.值)
+            +L" D="+std::to_wstring(父.父需求.值)+L" T="+std::to_wstring(父.父任务.值)
+            +L" 提议="+std::to_wstring(int(p->状态))+L" 促进路径="+std::to_wstring(p->依据 && p->依据->读回.来源前驱读回
+                ? p->依据->读回.来源前驱读回->促进候选.size() : 0));
+        if (p->依据 && p->依据->请求.父任务节点==父.父任务 && p->依据->请求.父需求节点==父.父需求
+            && 是持续服务任务缺登记对象(p->依据->请求)) 推进服务取得表达(*p,停止,M);
+    }
     接收需求认知服务* 接收认知 = nullptr;
     bool 接收认知待唤醒 = false;
     std::uint64_t 来话待核工作 = 0;
@@ -5122,7 +5171,6 @@ struct 新_自我线程类::实现 final {
                 && 筹办.状态==新任务筹办处理状态::完整无候选并进入等待
                 && 筹办.因果子需求提议 && 筹办.因果子需求提议->状态==新任务因果子需求提议状态::无需子需求
                 && 筹办.因果子需求提议->依据 && 筹办.因果子需求提议->依据->请求.来源前驱上下文
-                && 筹办.因果子需求提议->依据->请求.来源前驱上下文->交互者.已验证人类组.size()==1
                 && 筹办.原工作==定位.原工作 && 筹办.原工作.种类==新任务工作种类::查找方法
                 && 筹办.工作结果 && 筹办.工作结果->原请求==定位.原工作
                 && 筹办.工作结果->状态==新任务工作处理状态::已发布完整无候选
@@ -5136,28 +5184,7 @@ struct 新_自我线程类::实现 final {
                     && 当前.依据->请求.父任务节点==批.任务节点 && 当前.依据->请求.父需求节点==批.需求节点
                     && !读取唯一筹办来源行动请求(当前)) {
                     检查停止();
-                    const auto 发布=开放询问->准备服务需求开放询问(当前,*初始化结果->自我存在,停止);
-                    using E=新字段表达需求发布状态;
-                    if (发布.状态==E::资源失败) throw std::bad_alloc{};
-                    if (发布.状态==E::已建立 || 发布.状态==E::已复用) {
-                        检查停止();
-                        if (!发布.表达需求) throw std::logic_error("missing published question");
-                        const auto e=*发布.表达需求;
-                        const auto t=任务服务->建立或取得表达任务(e);
-                        using T=新任务操作状态;
-                        if (t.状态==T::资源失败) throw std::bad_alloc{};
-                        if (t.状态==T::已建立 || t.状态==T::已复用) {
-                            if (!t.任务节点 || 任务服务->查询表达需求任务(e)!=t.任务节点)
-                                throw std::logic_error("missing unique open expression task");
-                            const auto 独读=任务服务->获取任务(*t.任务节点);
-                            if (!独读 || 独读->表达需求节点!=e) throw std::logic_error("open expression task mismatch");
-                            using A=新任务状态;
-                            if (独读->当前状态!=A::已完成 && 独读->当前状态!=A::已取消 && 独读->当前状态!=A::已失败
-                                && 独读->当前状态!=A::已结算 && 独读->当前状态!=A::放弃结算
-                                && !停止.stop_requested() && !任务管理->提交表达任务推进(*t.任务节点))
-                                throw std::bad_alloc{};
-                        }
-                    }
+                    推进服务取得表达(当前,停止,{});
                 }
             }
             if (!项.因果子需求回执) {
@@ -7491,6 +7518,9 @@ struct 新_自我线程类::实现 final {
                         } catch (...) {}
                         std::optional<新来话模式段> 本次待派;
                         const auto observed=provider->分段推进一次(token,本次待派);
+                        if (observed && !observed->文件来文 && observed->M.值 && !token.stop_requested()
+                            && observed->阶段==接收需求认知阶段::已保存场景信息 && !observed->待取用场景答复)
+                            重读服务取得目标(observed->M,token);
                         if(本次待派) {
                             if(来话.有事())throw std::logic_error("duplicate inbound dispatch");
                             来话.待派=std::move(本次待派);

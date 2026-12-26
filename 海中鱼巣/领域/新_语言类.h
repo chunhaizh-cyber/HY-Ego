@@ -1351,6 +1351,9 @@ public:
     新表达组织知识信息 读取表达组织知识(稳定编码) const;
     // 本次字段询问的表达材料直接取得正式身份；同一补问只复用完全一致的表达需求。
     static bool 核名称方向表达定义(const 正式表达需求&) noexcept;
+    新字段表达需求发布结果 建立或取得交往表达(const 正式表达需求&,
+        std::span<const 基础联合节点快照>,const 基础只读预期&);
+    std::optional<新招呼种类> 解释交往文面(const std::string&) const;
     新询问学习决策 读取学习询问(const 正式表达需求&) const;
     新字段表达需求发布结果 建立或取得名称方向询问(const 新方向询问关联&,const 正式表达需求&,
         std::span<const 基础联合节点快照>,const 基础只读预期&);

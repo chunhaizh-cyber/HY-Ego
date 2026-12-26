@@ -8169,7 +8169,7 @@ auto 组织记录字段(新关系出现& v){(void)v;return std::tie(v.编号,v.�
 auto 组织记录字段(新组织取材步骤& v){(void)v;return std::tie(v.编号,v.算子,v.输出角色);}
 auto 组织记录字段(新表达需求类型& v){(void)v;return std::tie(v.用途,v.对象种类);}
 auto 组织记录字段(新表达组织知识定义::关系字段条件& v){return std::tie(v.字段,v.定义);}
-auto 组织记录字段(新表达组织知识定义& v){return std::tie(v.适用类型,v.适用条件组,v.取材步骤组,v.句型展开,v.缺材处理,v.关系字段);}
+auto 组织记录字段(新表达组织知识定义& v){return std::tie(v.适用类型,v.适用条件组,v.取材步骤组,v.句型展开,v.缺材处理,v.零槽文面,v.关系字段);}
 auto 组织记录字段(新前置语言缺口& v){
     return std::tie(v.种类,v.起始标量,v.结束标量,v.已取得相关节点);
 }
@@ -8292,7 +8292,7 @@ auto 组织记录字段(正式表达服务需求内容& v) {
     return std::tie(v.原任务,v.服务对象,v.内部场景,v.登记来源,v.需求范围概念);
 }
 auto 组织记录字段(正式表达信息字段& v) { return std::tie(v.定位,v.范围概念,v.角色); }
-auto 组织记录字段(正式表达招呼& v) { return std::tie(v.种类); }
+auto 组织记录字段(正式表达招呼& v) { return std::tie(v.种类,v.原任务,v.原消息,v.内部场景,v.原角色,v.促进依据); }
 auto 组织记录字段(正式表达场景期望值& v) {
     return std::tie(v.场景需求,v.目标存在,v.特征概念,v.上位类型,v.目标词面,v.特征词面,v.保留容器限定);
 }
@@ -8701,6 +8701,11 @@ bool 核模板局部角色(const 新关系实例树& 网, std::span<const 新语
     return 核(核,网.内容项组);
 }
 void 核验组织定义(const 新表达组织知识定义& d){
+    if (!d.零槽文面.empty()) {
+        组织要求(d.适用类型.用途==新表达用途::招呼 && d.句型展开.内容项组.size()==1);
+        std::set<std::string> 唯一;
+        for (const auto& 文:d.零槽文面) 组织要求(!文.empty() && 唯一.insert(文).second);
+    }
     组织要求(std::ranges::none_of(d.句型展开.内容项组, [](const auto& 项) {
         return std::holds_alternative<新模板原文槽>(项.内容)
             || std::holds_alternative<新模板子含义槽>(项.内容);
@@ -8994,6 +8999,13 @@ bool 是字段表达需求定义(const 正式表达需求& 值) {
     const auto 是有效指称=[](const 新绑定指称& 指称) {
         return 指称.类别==新指称类别::存在 && 有效(指称.节点);
     };
+    if (const auto* g=std::get_if<正式表达招呼>(&值.表达对象))
+        return 值.表达用途==新表达用途::招呼 && 有效(g->原任务) && 有效(g->原消息) && 有效(g->内部场景)
+            && 有效(g->原角色) && g->促进依据.size()>=2 && 是有效指称(值.说话者) && 是有效指称(值.受话者)
+            && 值.说话者.节点!=值.受话者.节点 && 有效(值.成文参数.语言节点)
+            && 有效(值.成文参数.交互窗口) && 有效(值.成文参数.交互作用域)
+            && 值.来源关联.触发需求节点 && 有效(*值.来源关联.触发需求节点)
+            && !值.来源关联.触发方法节点 && !值.来源关联.动作来源;
     if (std::holds_alternative<正式表达名称方向>(值.表达对象))
         return 新_语言类::核名称方向表达定义(值);
     if (const auto* x=std::get_if<正式表达外部服务结果>(&值.表达对象))
@@ -9096,6 +9108,7 @@ std::optional<稳定编码> 查服务需求表达(组织读取现场& 读,稳定
         const auto n=std::ranges::count(登记,基础字段内容{f.所属节点});
         if (!n) continue;
         const auto e=读字段表达需求(读,f.所属节点);
+        if (std::holds_alternative<正式表达招呼>(e.表达对象)) continue;
         const auto* d=std::get_if<正式表达服务需求内容>(&e.表达对象);
         组织要求(n==1 && d && e.来源关联.触发需求节点==P);
         if (d->原任务!=T || d->服务对象!=H) continue;
@@ -9144,6 +9157,17 @@ std::optional<稳定编码> 查服务需求表达(组织读取现场& 读,稳定
             const auto 问=查学习表达登记(现场,定义,登记);
             if (!问.可发问() && !问.表达需求) return {S::来源冲突,{}};
             已有=问.表达需求;
+        }
+        else if (const auto* g=std::get_if<正式表达招呼>(&定义.表达对象)) {
+            // 一次来话不因重排、重读或父任务重建而重复表达。
+            for (const auto& 项:登记) {
+                const auto id=std::get<稳定编码>(项);
+                const auto e=读字段表达需求(现场,id);
+                const auto* a=std::get_if<正式表达招呼>(&e.表达对象);
+                if (!a || a->原消息!=g->原消息) continue;
+                组织要求(!已有);
+                已有=id;
+            }
         }
         else if (const auto* d=std::get_if<正式表达服务需求内容>(&定义.表达对象))
             已有=查服务需求表达(现场,d->原任务,补问,d->服务对象);
@@ -9200,6 +9224,26 @@ std::optional<稳定编码> 查服务需求表达(组织读取现场& 读,稳定
 }
 
 } // namespace
+
+新字段表达需求发布结果 新_语言类::建立或取得交往表达(const 正式表达需求& e,
+    std::span<const 基础联合节点快照> 保护,const 基础只读预期& 预期) {
+    if (!std::holds_alternative<正式表达招呼>(e.表达对象) || 保护.empty() || 预期.字段集合组.empty()) return {};
+    return 发表正式表达(e,保护,预期);
+}
+std::optional<新招呼种类> 新_语言类::解释交往文面(const std::string& 原文) const {
+    std::optional<新招呼种类> 唯一;
+    const auto 组=查询适用表达组织知识({新表达用途::招呼,1});
+    for (const auto& k:组.候选组) {
+        const auto& d=k.定义;
+        if (std::ranges::find(d.零槽文面,原文)==d.零槽文面.end()) continue;
+        const auto& 项=d.句型展开.内容项组.front();
+        const auto* g=std::get_if<新招呼含义单元>(&项.内容);
+        组织要求(g && d.句型展开.根 && d.句型展开.根->内容引用==项.编号);
+        if (唯一 && *唯一!=g->种类) return {};
+        唯一=g->种类;
+    }
+    return 唯一;
+}
 
 新字段表达需求发布结果 新_语言类::建立或取得字段表达需求(const 正式表达需求& 定义,
     std::span<const 基础联合节点快照> 保护,const 基础只读预期& 预期,const 新方向询问关联* 关联) {

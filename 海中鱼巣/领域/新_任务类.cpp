@@ -22077,10 +22077,9 @@ bool 新任务复合分解同一(const 新任务复合目标分解提议& 左, c
             proposal.依据 = 新任务因果筹办依据{request, readback};
             proposal.状态 = readback.状态 == 新因果筹办读取状态::无已知路径
                 ? 新任务因果子需求提议状态::无路径 : 新任务因果子需求提议状态::无需子需求;
-            if (readback.来源前驱读回 && 是持续服务任务缺登记对象(request)) {
+            // 促进路径不冒充领域子需求。连同原依据交自我核验，保留原任务订阅。
+            if (readback.来源前驱读回 && !readback.来源前驱读回->促进候选.empty())
                 proposal.状态 = 新任务因果子需求提议状态::无需子需求;
-                return proposal;
-            }
             if(readback.来源前驱读回) {
                 proposal.来源前驱前端组=readback.来源前驱读回->行动前端组;
                 if(proposal.来源前驱前端组.size()==1)proposal.状态=新任务因果子需求提议状态::已形成;

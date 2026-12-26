@@ -1,4 +1,5 @@
 #pragma once
+#include <map>
 #include "因果.反向查询服务.h"
 #include "../领域/因果筹办.只读合同.h"
 
@@ -6,6 +7,9 @@ namespace 海中鱼巣 {
 class 新_方法类;
 class 因果任务筹办服务 final : public 新因果筹办读取接口 {
 public:
+    // 普通装配时一次发布，启动后只读。中间结果由数据定义，边界事实与手段需有消费者。
+    void 登记先天促进知识(const std::string&);
+    std::vector<新促进路径> 反查促进路径(const std::string& 目标) const;
     因果任务筹办服务(const 因果反向查询服务&, const 新_因果类&,
         const 新_方法类&, const 概念_动态类&, const 概念_二次特征类&,
         const 概念_特征类&, const 新_特征值类&) noexcept;
@@ -28,6 +32,8 @@ public:
     新来源前驱规则查询结果 查询来源前驱规则保护(
         稳定编码 服务任务类型,新来源前驱关系结果) const override;
 private:
+    struct 促进边 {std::string 前提; std::set<std::string> 条件;};
+    std::map<std::string,std::vector<促进边>> 促进前驱_;
     变化反查 筛选变化分支(const 反向因果查询结果&,稳定编码 类型,bool 增加,
         std::optional<稳定编码> 前域) const;
     新派生关系筹办读回 逆推派生源关系(const 新因果筹办请求&) const;

@@ -1,4 +1,6 @@
 #pragma once
+#include <set>
+#include <string>
 #include "新_因果公共类型.h"
 #include "新_需求类.h"
 #include "新_内部治理对象引用.h"
@@ -406,14 +408,21 @@ struct 新来源前驱内容模板 final {
     std::vector<稳定编码> 正式根路径;
     friend bool operator==(const 新来源前驱内容模板&,const 新来源前驱内容模板&)=default;
 };
+// 仅是筹办候选，路径按所需结果到可用手段排列；角色来自本次请求，不保存推测事实。
+struct 新促进路径 final {
+    std::vector<std::string> 逆向链;
+    std::set<std::string> 必需读据;
+    friend bool operator==(const 新促进路径&,const 新促进路径&)=default;
+};
 struct 新来源前驱路径读回 final {
+    std::vector<新促进路径> 促进候选;
     std::optional<新来源前驱元数据读取结果> 元数据读回;
     std::vector<新来源前驱OR路径> OR路径组;
     std::vector<新来源前驱具名缺口> 未连接缺口组;
     std::vector<新来源前驱内容模板> 行动前端组;
     std::vector<基础联合节点快照> 完整保护;
     friend bool operator==(const 新来源前驱路径读回& a,const 新来源前驱路径读回& b) {
-        return a.元数据读回==b.元数据读回&&a.OR路径组==b.OR路径组
+        return a.促进候选==b.促进候选&&a.元数据读回==b.元数据读回&&a.OR路径组==b.OR路径组
             &&a.未连接缺口组==b.未连接缺口组&&a.行动前端组==b.行动前端组;
     }
 };

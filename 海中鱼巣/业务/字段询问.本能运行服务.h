@@ -34,7 +34,7 @@ public:
     新方法建立结果 登记通用询问方法() noexcept override;
     新方向比较读回 读取方向比较(const 新学习来源&) const override;
     新方法建立结果 确保窗口表达方法登记(const 新方法知识建立请求&) noexcept override;
-    新字段表达需求发布结果 准备服务需求开放询问(const 新任务因果子需求提议&,稳定编码 自我,std::stop_token);
+    新字段表达需求发布结果 准备服务取得表达(const 新任务因果子需求提议&,稳定编码 自我,std::stop_token,std::optional<稳定编码> 来话);
     新本能函数本次条件结果对 执行通用询问(const 方法参数场景&) override;
     新本能函数本次条件结果对 执行窗口表达(const 方法参数场景&) override;
     新字段询问答案读回 读取执行问题答案(稳定编码) const noexcept override;

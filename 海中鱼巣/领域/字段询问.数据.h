@@ -28,7 +28,6 @@ struct 正式表达信息字段 final {
     正式表达字段角色 角色 = 正式表达字段角色::普通字段;
     friend bool operator==(const 正式表达信息字段&,const 正式表达信息字段&)=default;
 };
-// 招呼对象（CONV-EXPR-TEXT §3.5）：只携带招呼种类，表达用途须为招呼。
 struct 正式表达场景期望值 final {
     稳定编码 场景需求, 目标存在, 特征概念, 上位类型;
     std::string 目标词面, 特征词面;
@@ -37,6 +36,8 @@ struct 正式表达场景期望值 final {
 };
 struct 正式表达招呼 final {
     新招呼种类 种类=新招呼种类::发起;
+    稳定编码 原任务{},原消息{},内部场景{},原角色{};
+    std::vector<std::string> 促进依据;
     friend bool operator==(const 正式表达招呼&,const 正式表达招呼&)=default;
 };
 struct 正式表达成文参数 final {

@@ -6,6 +6,7 @@
 #include "../领域/概念_动态类.h"
 #include "../核心/容错检查.h"
 #include <algorithm>
+#include <sstream>
 #include <limits>
 #include <map>
 #include <memory>
@@ -448,6 +449,56 @@ std::vector<新先天因果信息> 因果任务筹办服务::读取先天结果�
     return 因果_.查询来源前驱规则保护(服务任务类型,结果);
 }
 
+void 因果任务筹办服务::登记先天促进知识(const std::string& 文本) {
+    if (!促进前驱_.empty()) throw std::logic_error("duplicate facilitation installation");
+    decltype(促进前驱_) 新表;
+    const std::set<std::string> 手段{"表达.发起","表达.维持","表达.结束","询问.需求"};
+    const std::set<std::string> 可读{"未登记","已登记","来话.发起","来话.维持","同窗"};
+    std::istringstream 行流(文本);
+    for (std::string 行; std::getline(行流,行);) {
+        std::istringstream 行内(行);
+        std::string 标记,结果; 促进边 边;
+        if (!(行内>>标记) || 标记!="促进") continue;
+        if (!(行内>>边.前提>>结果) || 手段.contains(结果))
+            throw std::logic_error("invalid facilitation endpoint");
+        for (std::string 项;行内>>项;)
+            if (!可读.contains(项) || !边.条件.insert(项).second)
+                throw std::logic_error("invalid facilitation condition");
+        auto& 组=新表[结果];
+        for (const auto& 已有:组)
+            if (已有.前提==边.前提 && 已有.条件==边.条件)
+                throw std::logic_error("duplicate facilitation rule");
+        组.push_back(std::move(边));
+    }
+    std::set<std::string> 已核,途中;
+    const auto 查=[&](auto&& 递归,const std::string& 点)->void {
+        if (手段.contains(点) || 已核.contains(点)) return;
+        if (!新表.contains(点) || !途中.insert(点).second)
+            throw std::logic_error("unresolved or cyclic facilitation");
+        for (const auto& 边:新表.at(点)) 递归(递归,边.前提);
+        途中.erase(点); 已核.insert(点);
+    };
+    for (const auto& 组:新表) 查(查,组.first);
+    促进前驱_.swap(新表);
+}
+
+std::vector<新促进路径> 因果任务筹办服务::反查促进路径(const std::string& 目标) const {
+    std::vector<新促进路径> 结果;
+    if (!促进前驱_.contains(目标)) return 结果;
+    const auto 查=[&](auto&& 递归,新促进路径 路)->void {
+        const auto i=促进前驱_.find(路.逆向链.back());
+        if (i==促进前驱_.end()) {结果.push_back(std::move(路));return;}
+        for (const auto& 边:i->second) {
+            auto 分支=路;
+            分支.逆向链.push_back(边.前提);
+            分支.必需读据.insert(边.条件.begin(),边.条件.end());
+            递归(递归,std::move(分支));
+        }
+    };
+    查(查,新促进路径{{目标},{}});
+    return 结果;
+}
+
 新来源前驱路径读回 因果任务筹办服务::逆推服务取得来源前驱(
     const 新因果筹办请求& 请求) const {
     using 角色=新来源前驱角色;
@@ -859,6 +910,10 @@ std::vector<新先天因果信息> 因果任务筹办服务::读取先天结果�
             const auto 当前=因果_.读取关系先天因果(项.规则节点);
             if(!当前||当前->定义!=项.正式定义){派生材料变化行=__LINE__;throw 派生材料变化{};}
         }
+        // 行动前端已具备则优先走确定路径；无登记时仍向自我交付促进路径。
+        if (结果.行动前端组.empty() && !结果.OR路径组.empty() && !语境.本槽既有实例
+            && !语境.主体当前需求 && 语境.完整候选组.empty() && !要求.指定来源主体 && !要求.指定被认知需求)
+            结果.促进候选=反查促进路径("取得服务需求");
         核同来源保护(结果.完整保护);
 #ifdef HY_EGO_DEBUG_LOG_SIMULATION_PROGRESS
         try{

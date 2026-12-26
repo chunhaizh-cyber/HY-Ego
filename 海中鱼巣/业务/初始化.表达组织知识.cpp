@@ -34,6 +34,7 @@ std::vector<新表达组织知识定义> 解码组织知识(const std::string& �
     bool 有适用=false,有缺材=false;std::set<std::string> 标题;
     std::map<std::int64_t,新组织绑定角色> 步骤;
     for(const auto& t:行组){
+        if (!当前 && t[0]=="促进") continue; // 由因果筹办服务校验、登记
         if(t[0]=="组织"){
             要求(t.size()==2&&!当前&&标题.insert(t[1]).second);当前.emplace();有适用=false;有缺材=false;步骤.clear();continue;
         }
@@ -63,6 +64,9 @@ std::vector<新表达组织知识定义> 解码组织知识(const std::string& �
                 step.输出角色=新组织绑定角色::字段值域概念;
             }
             要求(步骤.emplace(step.编号,step.输出角色).second);d.取材步骤组.push_back(step);
+        } else if(t[0]=="零槽文面"){
+            要求(有适用&&t.size()>=2&&d.零槽文面.empty()&&d.适用类型.用途==新表达用途::招呼);
+            d.零槽文面.assign(t.begin()+1,t.end());
         } else if(t[0]=="模板"&&t.size()==4&&t[2]=="招呼"){
             要求(t[3].starts_with("种类="));const auto k=t[3].substr(7);
             新招呼含义单元 g;

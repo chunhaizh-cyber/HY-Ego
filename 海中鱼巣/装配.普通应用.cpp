@@ -7383,6 +7383,10 @@ std::optional<稳定编码> 读取任务外设窗口(普通应用上下文& 当�
             || 发->窗口节点!=输出->窗口节点 || 发->场景节点!=输出->场景节点
             || 发->UTF8正文!=输出->UTF8正文 || 发->正式记录时间.纳秒>输出->窗口收件时间->纳秒)
             throw std::logic_error("display receipt lacks matching actual send");
+        if (const auto* 招呼=std::get_if<正式表达招呼>(&表达->表达对象)) {
+            if (当前.世界事实.语言服务.解释交往文面(发->UTF8正文)!=招呼->种类)
+                throw std::logic_error("contact send meaning mismatch");
+        }
         if (告知) {
             const auto 场=当前.自然语言世界树.读取出站表达解释场景(E);
             if (场.状态==新来源子场景状态::资源失败) throw std::bad_alloc{};
@@ -9419,6 +9423,7 @@ bool 普通应用治理操作结果::成功() const noexcept {
 #ifdef HY_EGO_DEBUG_LOG_FUNCTION_TIMING
         日志系统内部::函数计时::汇报(L"装配前");
 #endif
+        上下文->因果筹办.登记先天促进知识(表达组织文本);
         上下文->装配结果 = 完成装配(*上下文, 标准文本, 子概念文本,
             指代文本, 表达组织文本, 基础语法, 含义网模式);
         auto 结果 = 固定装配结果();
