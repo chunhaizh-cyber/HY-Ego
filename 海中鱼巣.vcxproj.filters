@@ -350,6 +350,12 @@
     <ClInclude Include="海中鱼巣\核心\基础数据集.h">
       <Filter>头文件</Filter>
     </ClInclude>
+    <ClInclude Include="海中鱼巣\核心\基础数据集.持久格式.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
+    <ClInclude Include="海中鱼巣\核心\基础数据集.持久存储.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
     <ClCompile Include="海中鱼巣\领域\关系概念类.cpp"><Filter>源文件</Filter></ClCompile>
     <ClCompile Include="海中鱼巣\领域\关系处理服务.cpp"><Filter>源文件</Filter></ClCompile>
     <ClCompile Include="海中鱼巣\领域\关系处理服务.任务.cpp"><Filter>源文件</Filter></ClCompile>
@@ -373,6 +379,12 @@
     <ClCompile Include="海中鱼巣\业务\自检.学习词典.cpp"><Filter>源文件</Filter></ClCompile>
     <ClCompile Include="海中鱼巣\业务\自检.当前内存结构.cpp"><Filter>源文件</Filter></ClCompile>
     <ClCompile Include="海中鱼巣\核心\基础数据集.cpp">
+      <Filter>源文件</Filter>
+    </ClCompile>
+    <ClCompile Include="海中鱼巣\核心\基础数据集.持久格式.cpp">
+      <Filter>源文件</Filter>
+    </ClCompile>
+    <ClCompile Include="海中鱼巣\核心\基础数据集.持久存储.cpp">
       <Filter>源文件</Filter>
     </ClCompile>
     <ClInclude Include="海中鱼巣\领域\新_自然语言世界树类.h">

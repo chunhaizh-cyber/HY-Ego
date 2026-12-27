@@ -266,6 +266,8 @@
     <ClCompile Include="海中鱼巣\业务\自检.学习词典.cpp" />
     <ClCompile Include="海中鱼巣\业务\自检.当前内存结构.cpp" />
     <ClCompile Include="海中鱼巣\核心\基础数据集.cpp" />
+    <ClCompile Include="海中鱼巣\核心\基础数据集.持久格式.cpp" />
+    <ClCompile Include="海中鱼巣\核心\基础数据集.持久存储.cpp" />
     <ClCompile Include="海中鱼巣\领域\新_自然语言世界树类.cpp" />
     <ClCompile Include="海中鱼巣\领域\世界挂接.全局根.cpp" />
     <ClCompile Include="海中鱼巣\领域\新_语言类.cpp" />
@@ -404,6 +406,8 @@
     <ClInclude Include="海中鱼巣\业务\自检.学习词典.h" />
     <ClInclude Include="海中鱼巣\业务\自检.当前内存结构.h" />
     <ClInclude Include="海中鱼巣\核心\基础数据集.h" />
+    <ClInclude Include="海中鱼巣\核心\基础数据集.持久格式.h" />
+    <ClInclude Include="海中鱼巣\核心\基础数据集.持久存储.h" />
     <ClInclude Include="海中鱼巣\领域\新_自然语言世界树类.h" />
     <ClInclude Include="海中鱼巣\领域\世界挂接.全局根.h" />
     <ClInclude Include="海中鱼巣\领域\新_语言类.h" />

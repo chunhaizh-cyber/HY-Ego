@@ -1,5 +1,6 @@
 #pragma once
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <map>
@@ -351,11 +352,48 @@ struct 基础结构自键读回 final {
     const 基础数据集&, std::span<const std::string_view> 标记组);
 
 
+// 宿主生命周期专用。技术身份只用于核同存储，不能作为业务编码。
+using 基础数据集标识 = std::array<std::uint8_t, 16>;
+enum class 数据集打开意图 : std::uint8_t { 首建 = 1, 重开 };
+struct 数据集打开请求 final {
+    数据集打开意图 意图{};
+    std::wstring 绝对目录;
+    // 首建前由宿主分配并保全。重开必须提供同一标识，禁止空标识认领目录。
+    基础数据集标识 预期标识{};
+    std::uint64_t 文件字节上限 = 512ULL * 1024 * 1024;
+    std::uint64_t 检查点间隔字节 = 32ULL * 1024 * 1024;
+};
+enum class 数据集存储状态 : std::uint8_t {
+    已完成 = 1, 入口拒绝, 资源失败, 身份不符, 资料损坏, 结构冲突, 提交未定
+};
+enum class 数据集存储阶段 : std::uint8_t {
+    准入 = 1, 目录, 存储头, 快照, 增量, 索引, 引导核收, 检查点, 关闭
+};
+struct 数据集存储结果 final {
+    数据集存储状态 状态 = 数据集存储状态::入口拒绝;
+    数据集存储阶段 阶段 = 数据集存储阶段::准入;
+    int 系统错误 = 0;
+    std::uint64_t 文件位置 = 0;
+    bool 可重试 = false;
+};
+struct 数据集打开结果 final {
+    数据集存储结果 结果;
+    基础数据集标识 标识{};
+    bool 已核收 = false;
+    std::uint64_t 预留上界 = 0;
+};
+
 class 基础数据集 final {
+    friend 基础结构操作状态 发表基础结构自键(
+        基础数据集&, std::span<const 基础自键定义>);
     friend 基础结构自键读回 读取基础结构自键(
         const 基础数据集&, std::span<const std::string_view>);
 public:
     基础数据集() = default;
+    数据集打开结果 打开(const 数据集打开请求& 请求) noexcept;
+    数据集存储结果 核收首次引导() noexcept;
+    数据集存储结果 形成检查点() noexcept;
+    数据集存储结果 关闭() noexcept;
     基础数据集(const 基础数据集&) = delete;
     基础数据集& operator=(const 基础数据集&) = delete;
 
@@ -449,11 +487,15 @@ private:
         const std::vector<稳定编码>& 结构外部关系组,
         const std::vector<稳定编码>& 允许外部入向字段关系组,
         bool 拒绝全部字段键消费) const;
+    struct 写入守卫;
+    基础节点组追加结果 追加并核自键(
+        const 基础节点组追加请求& 请求, std::span<const 基础自键定义> 新自键) noexcept;
+
     // 仅由持有本对象独占锁的原子建立入口调用，不重入公开函数。
     基础节点组建立结果 原子建立节点组已加锁(
         const std::vector<基础组内新节点>& 请求,
         std::optional<稳定编码> 上级节点);
-    稳定编码 分配编码() noexcept;
+    稳定编码 分配编码();
     bool 节点存在(稳定编码 节点) const noexcept;
     bool 节点被引用(稳定编码 节点) const noexcept;
     // 只在本对象锁内使用；索引存编码而不是字段副本或跨发布迭代器。
@@ -475,6 +517,17 @@ private:
         const std::vector<基础联合节点快照>& 预期,
         const std::set<std::uint64_t>& 必需) const;
 
+    struct 持久会话;
+    struct 结构写集;
+    std::shared_ptr<持久会话> 持久_;
+    bool 禁止访问_ = false;
+    数据集存储结果 关闭结果_{数据集存储状态::入口拒绝, 数据集存储阶段::关闭};
+    void 核验可用已加锁() const noexcept;
+    void 预留编码已加锁(std::uint64_t 必需界);
+    void 提交写集已加锁(const 结构写集& 写集, std::uint64_t 下一编码);
+    void 安装恢复候选已加锁(基础数据集& 候选) noexcept;
+    void 准备恢复索引();
+    void 发布新增已加锁(基础数据集& 新增);
     mutable std::shared_mutex 互斥_;
     // 仅启动绑定。绑定后本实例没有本地事实、旧写入口关闭。
     // 首次封存时在锁内生成，之后不变；旧句柄不能用于地址复用后的新数据集。

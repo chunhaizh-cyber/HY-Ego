@@ -1,3 +1,4 @@
+#include "基础数据集.持久格式.h"
 #include "基础数据集.h"
 #include "日志系统.h"
 #include "容错检查.h"
@@ -553,11 +554,12 @@ void 收集二元节点索引(const auto& 索引,std::uint64_t 节点,std::set<s
 }
 } // namespace
 
-稳定编码 基础数据集::分配编码() noexcept {
+稳定编码 基础数据集::分配编码() {
     if (下一个编码_ == 0
         || 下一个编码_ == (std::numeric_limits<std::uint64_t>::max)()) {
         return {};
     }
+    预留编码已加锁(下一个编码_ + 1);
     return {下一个编码_++};
 }
 
@@ -703,6 +705,7 @@ void 基础数据集::读取节点字段已加锁(
     try {
         if (预期.empty()) return A::入口拒绝;
         std::shared_lock 锁(互斥_);
+        核验可用已加锁();
         switch (复核联合预期已加锁(预期, {})) {
         case M::已完成: return A::已完成;
         case M::入口拒绝: return A::入口拒绝;
@@ -731,6 +734,7 @@ void 基础数据集::读取节点字段已加锁(
                 return {S::入口拒绝};
 
         std::shared_lock 锁(数据.互斥_);
+        数据.核验可用已加锁();
         std::vector<稳定编码> 节点组(标记组.size());
         for (const auto& [_, 字段] : 数据.字段关系_) {
             if (字段.所属节点 != 字段.字段节点) continue;
@@ -800,9 +804,15 @@ void 基础数据集::读取节点字段已加锁(
             请求.只读预期.字段集合组.push_back({键, 键, {}, {}});
             请求.追加字段组.push_back({键, 键, 基础值{std::string(声明->second)}});
         }
-        if (请求.追加字段组.empty()) return S::已完成;
+        if (请求.追加字段组.empty()) {
+            std::vector<std::string_view> 标记;
+            for (const auto& 项 : 定义组) 标记.push_back(项.标记);
+            const auto 核对 = 读取基础结构自键(数据, 标记);
+            if (核对.状态 != S::已完成) return 核对.状态;
+            return 核对.节点组 == 编码组 ? S::已完成 : S::内部不一致;
+        }
         if (请求.追加字段组.size() != 定义组.size()) return S::内部不一致;
-        const auto 写入 = 数据.原子追加节点组(请求);
+        const auto 写入 = 数据.追加并核自键(请求, 定义组);
         if (写入.状态 != A::已完成) {
             if (写入.状态 == A::资源失败) return S::资源失败;
             return S::内部不一致;
@@ -829,6 +839,7 @@ bool 基础数据集::有入向字段引用(稳定编码 节点) const noexcept 
 bool 基础数据集::有入向字段引用(稳定编码 节点, 稳定编码 忽略所属节点) const noexcept {
     try {
         std::shared_lock 锁(互斥_);
+        核验可用已加锁();
         if (!节点存在(节点)) throw std::logic_error("reference target missing");
         for(auto it=入向字段索引_.lower_bound({节点.值,0});it!=入向字段索引_.end()&&it->first==节点.值;++it) {
             const auto& 字段=字段关系_.at(it->second);
@@ -925,6 +936,7 @@ bool 基础数据集::有入向字段引用(稳定编码 节点, 稳定编码 �
     const std::vector<稳定编码>& 允许外部入向字段关系组) const noexcept {
     try {
         std::shared_lock 锁(互斥_);
+        核验可用已加锁();
         return 检查节点结构引用闭包已加锁(节点组, 自有字段关系组,
             结构外部关系组, 允许外部入向字段关系组, true);
     } catch (const std::bad_alloc&) { return 基础结构操作状态::资源失败;
@@ -944,14 +956,25 @@ bool 基础数据集::有入向字段引用(稳定编码 节点, 稳定编码 �
     using 状态 = 基础结构操作状态;
     try {
         std::unique_lock 锁(互斥_);
+        核验可用已加锁();
+        写入守卫 交付{*this, false};
         const auto 核验 = 检查节点结构引用闭包已加锁(
             节点组, 字段关系组, 外部关系组, {}, false);
         if (核验 != 状态::已完成) return 核验;
+        if (持久_) {
+            结构写集 写集;
+            for (auto 码 : 字段关系组) 写集.删除(字段关系_.at(码.值));
+            for (auto 码 : 外部关系组) 写集.删除(外部关系_.at(码.值));
+            for (auto 码 : 节点组) 写集.删除(节点_.at(码.值));
+            提交写集已加锁(写集,下一个编码_);
+        }
         // 此后只在已核验的标准map/set中删除，不再分配；无外部调用。
         for (const auto 编码 : 字段关系组) 删除字段已加锁(字段关系_.at(编码.值));
         for (const auto 编码 : 外部关系组) 删除关系已加锁(外部关系_.at(编码.值));
         for (const auto 编码 : 节点组) 节点_.erase(节点_.find(编码.值));
         return 状态::已完成;
+    } catch (const 恢复期间拒绝写入&) { return 状态::入口拒绝;
+    } catch (const 持久写入资源失败&) { return 状态::资源失败;
     } catch (const std::bad_alloc&) { return 状态::资源失败;
     } catch (const std::exception& 异常) {
         工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"原子删除节点结构", L"字段结构与索引删除异常。", 异常.what());
@@ -960,11 +983,37 @@ bool 基础数据集::有入向字段引用(稳定编码 节点, 稳定编码 �
     }
 }
 
+// 细粒度新增也先准备好所有 map/set 节点，耐久后只转移已分配元素。
+void 基础数据集::发布新增已加锁(基础数据集& 新增) {
+    结构写集 写集;
+    写集.收集新号(新增.节点_,1);
+    写集.收集新号(新增.外部关系_,1);
+    写集.收集新号(新增.字段关系_,1);
+    提交写集已加锁(写集,下一个编码_);
+    节点_.merge(新增.节点_);
+    外部关系_.merge(新增.外部关系_);
+    字段关系_.merge(新增.字段关系_);
+    源关系索引_.merge(新增.源关系索引_);
+    目标关系索引_.merge(新增.目标关系索引_);
+    所属字段索引_.merge(新增.所属字段索引_);
+    目标字段索引_.merge(新增.目标字段索引_);
+    入向字段索引_.merge(新增.入向字段索引_);
+    字段节点索引_.merge(新增.字段节点索引_);
+}
+
 稳定编码 基础数据集::新建节点() noexcept {
     try {
         std::unique_lock 锁(互斥_);
+        核验可用已加锁();
+        写入守卫 交付{*this, true};
         const auto 编码 = 分配编码();
         if (!有效(编码)) return {};
+        if (持久_) {
+            基础数据集 新增;
+            新增.节点_.emplace(编码.值,基础节点{编码});
+            发布新增已加锁(新增);
+            return 编码;
+        }
         节点_.emplace(编码.值, 基础节点{编码});
         return 编码;
     } catch (...) {
@@ -975,12 +1024,21 @@ bool 基础数据集::有入向字段引用(稳定编码 节点, 稳定编码 �
 稳定编码 基础数据集::新建节点(稳定编码 上级节点) noexcept {
     try {
         std::unique_lock 锁(互斥_);
+        核验可用已加锁();
+        写入守卫 交付{*this, true};
         if (!节点存在(上级节点)) return {};
 
         const auto 节点编码 = 分配编码();
         const auto 关系编码 = 分配编码();
         if (!有效(节点编码) || !有效(关系编码)) return {};
 
+        if (持久_) {
+            基础数据集 新增;
+            新增.节点_.emplace(节点编码.值,基础节点{节点编码});
+            新增.插入关系已加锁({关系编码,上级节点,节点编码,基础外部关系类型::父子,0});
+            发布新增已加锁(新增);
+            return 节点编码;
+        }
         const auto [节点位置, 节点已插入] =
             节点_.emplace(节点编码.值, 基础节点{节点编码});
         if (!节点已插入) return {};
@@ -999,7 +1057,14 @@ bool 基础数据集::有入向字段引用(稳定编码 节点, 稳定编码 �
 bool 基础数据集::删除节点(稳定编码 节点) noexcept {
     try {
         std::unique_lock 锁(互斥_);
+        核验可用已加锁();
+        写入守卫 交付{*this, true};
         if (!节点存在(节点) || 节点被引用(节点)) return false;
+        if (持久_) {
+            结构写集 写集;
+            写集.删除(节点_.at(节点.值));
+            提交写集已加锁(写集,下一个编码_);
+        }
         return 节点_.erase(节点.值) == 1;
     } catch (...) {
         return false;
@@ -1009,6 +1074,7 @@ bool 基础数据集::删除节点(稳定编码 节点) noexcept {
 std::optional<基础节点> 基础数据集::查询节点(稳定编码 节点) const noexcept {
     try {
         std::shared_lock 锁(互斥_);
+        核验可用已加锁();
         const auto 位置 = 节点_.find(节点.值);
         return 位置 == 节点_.end()
             ? std::nullopt : std::optional<基础节点>{位置->second};
@@ -1036,9 +1102,13 @@ std::optional<基础节点> 基础数据集::查询节点(稳定编码 节点) c
             else return {状态::入口拒绝, {}};
         }
         std::unique_lock 锁(互斥_);
+        核验可用已加锁();
+        写入守卫 交付{*this, false};
         const auto 结果 = 原子建立节点组已加锁(组请求, 请求.上级节点);
         if (结果.状态 != 状态::已完成) return {结果.状态, {}};
         return {状态::已完成, 结果.节点组.front()};
+    } catch (const 恢复期间拒绝写入&) { return {状态::入口拒绝, {}};
+    } catch (const 持久写入资源失败&) { return {状态::资源失败, {}};
     } catch (const std::bad_alloc&) { return {状态::资源失败, {}};
     } catch (const std::length_error&) { return {状态::资源失败, {}};
     } catch (const std::exception& 异常) {
@@ -1053,7 +1123,11 @@ std::optional<基础节点> 基础数据集::查询节点(稳定编码 节点) c
     using 状态 = 基础结构操作状态;
     try {
         std::unique_lock 锁(互斥_);
+        核验可用已加锁();
+        写入守卫 交付{*this, false};
         return 原子建立节点组已加锁(请求, std::nullopt);
+    } catch (const 恢复期间拒绝写入&) { return {状态::入口拒绝, {}};
+    } catch (const 持久写入资源失败&) { return {状态::资源失败, {}};
     } catch (const std::bad_alloc&) { return {状态::资源失败, {}};
     } catch (const std::length_error&) { return {状态::资源失败, {}};
     } catch (const std::exception& 异常) {
@@ -1090,6 +1164,7 @@ std::optional<基础节点> 基础数据集::查询节点(稳定编码 节点) c
 
     // 独占锁内构造隔离候选；分配水位属于同一分配器，失败也不回退。
     // 这里不调用任何上层服务、回调、I/O或本对象公开入口。
+    const auto 起始编码 = 下一个编码_;
     auto 候选节点 = 节点_;
     auto 候选字段 = 字段关系_;
     auto 候选关系 = 外部关系_;
@@ -1141,6 +1216,13 @@ std::optional<基础节点> 基础数据集::查询节点(稳定编码 节点) c
     static_assert(std::is_nothrow_swappable_v<decltype(目标关系索引_)>);
     static_assert(std::is_nothrow_swappable_v<decltype(入向字段索引_)>);
     static_assert(std::is_nothrow_swappable_v<decltype(字段节点索引_)>);
+    if (持久_) {
+        结构写集 写集;
+        写集.收集新号(候选节点,起始编码);
+        写集.收集新号(候选关系,起始编码);
+        写集.收集新号(候选字段,起始编码);
+        提交写集已加锁(写集,下一个编码_);
+    }
     节点_.swap(候选节点);
     字段关系_.swap(候选字段);
     外部关系_.swap(候选关系);
@@ -1223,6 +1305,7 @@ std::optional<基础节点> 基础数据集::查询节点(稳定编码 节点) c
     using 状态 = 基础节点组追加状态;
     try {
         std::shared_lock 锁(互斥_);
+        核验可用已加锁();
         return 核验只读预期已加锁(预期);
     } catch (const std::bad_alloc&) { return 状态::资源失败;
     } catch (const std::length_error&) { return 状态::资源失败;
@@ -1235,10 +1318,17 @@ std::optional<基础节点> 基础数据集::查询节点(稳定编码 节点) c
 
 基础节点组追加结果 基础数据集::原子追加节点组(
     const 基础节点组追加请求& 请求) noexcept {
+    return 追加并核自键(请求, {});
+}
+
+基础节点组追加结果 基础数据集::追加并核自键(
+    const 基础节点组追加请求& 请求, std::span<const 基础自键定义> 新自键) noexcept {
     HY_EGO_TIME_FUNCTION(L"原子追加节点组");
     using 状态 = 基础节点组追加状态;
     try {
         std::unique_lock 锁(互斥_);
+        核验可用已加锁();
+        写入守卫 交付{*this, false};
 #ifdef HY_EGO_DEBUG_LOG_FUNCTION_TIMING
         本次函数计时.已取锁();
 #endif
@@ -1252,10 +1342,14 @@ std::optional<基础节点> 基础数据集::查询节点(稳定编码 节点) c
             return {状态::入口拒绝, {}, {}};
         std::optional<自键标记索引> 自键标记组;
         if (!收集新节点自键标记(请求.新节点组, 自键标记组)) return {状态::入口拒绝, {}, {}};
-        if (自键标记组) {
+        // 既有节点补自键与新节点自键在同一把写锁下排除异主同名。
+        std::set<std::string_view> 追加标记;
+        for (const auto& 定义 : 新自键) 追加标记.insert(定义.标记);
+        if (自键标记组 || !追加标记.empty()) {
             for (const auto& [编码, 字段] : 字段关系_) {
                 const auto* 标记 = 读取自键字符串(字段);
-                if (标记 && 自键标记组->contains(*标记)) return {状态::预期不符, {}, {}};
+                if (标记 && ((自键标记组 && 自键标记组->contains(*标记)) || 追加标记.contains(*标记)))
+                    return {状态::预期不符, {}, {}};
             }
         }
         std::set<稳定编码> 删除节点码, 删除外部关系码;
@@ -1695,6 +1789,28 @@ std::optional<基础节点> 基础数据集::查询节点(稳定编码 节点) c
             }
             if (已核自键 != 自键标记组->size()) return {状态::内部不一致, {}, {}};
         }
+        // 新号区间只含新增。旧号按本次实际替换、删除、赋值和递增收集。
+        const auto 持久化候选 = [&] {
+            if (!持久_) return;
+            结构写集 写集;
+            写集.收集新号(候选节点,下一个编码_);
+            写集.收集新号(候选字段,下一个编码_);
+            if (候选关系) 写集.收集新号(*候选关系,下一个编码_);
+            for (auto 码 : 删除节点码) 写集.删除(节点_.at(码.值));
+            for (auto 码 : 删除外部关系码) 写集.删除(外部关系_.at(码.值));
+            for (auto 码 : 删除字段码) 写集.删除(字段关系_.at(码.值));
+            for (auto 码 : 替换字段码) {
+                const auto& 原 = 字段关系_.at(码.值);
+                if (整数位置) {
+                    auto 后 = 原;
+                    后.内容 = 基础值{待写整数};
+                    写集.替换(原,后);
+                } else 写集.替换(原,候选字段.at(码.值));
+            }
+            for (const auto& 项 : 结果.当前字段变化组)
+                if (项.前) 写集.替换(*项.前,项.后);
+            提交写集已加锁(写集,候选高水位);
+        };
         if (增量候选) {
             // 预分配编码严格递增，已逐码核对三张原表。原有自键冲突也在准备前排除。
             结果.有变化 = 候选高水位 != 下一个编码_;
@@ -1717,6 +1833,7 @@ std::optional<基础节点> 基础数据集::查询节点(稳定编码 节点) c
             // 唯一发布区。相同默认分配器的有序容器转移已分配节点，比较仅含无符号整数。
             // 容量和全键冲突均已排除，不在此处分配、回调或返回部分成功。
             HY_EGO_TIME_FUNCTION(L"合入新增记录与索引");
+            持久化候选();
             节点_.merge(候选节点);
             字段关系_.merge(候选字段);
             所属字段索引_.merge(候选所属索引);
@@ -1737,6 +1854,7 @@ std::optional<基础节点> 基础数据集::查询节点(稳定编码 节点) c
             || (候选关系 && *候选关系 != 外部关系_);
         if (!结果.有变化) return 结果;
         // 全部候选与索引已闭合；以下交换不再分配。
+        持久化候选();
         下一个编码_ = 候选高水位;
         节点_.swap(候选节点); 字段关系_.swap(候选字段);
         所属字段索引_.swap(候选所属索引); 目标字段索引_.swap(候选目标索引);
@@ -1748,6 +1866,8 @@ std::optional<基础节点> 基础数据集::查询节点(稳定编码 节点) c
             目标关系索引_.swap(*候选目标关系索引);
         }
         return 结果;
+    } catch (const 恢复期间拒绝写入&) { return {状态::入口拒绝, {}, {}};
+    } catch (const 持久写入资源失败&) { return {状态::资源失败, {}, {}};
     } catch (const std::bad_alloc&) { return {状态::资源失败, {}, {}};
     } catch (const std::length_error&) { return {状态::资源失败, {}, {}};
     } catch (const std::exception& 异常) {
@@ -1767,6 +1887,7 @@ std::optional<基础节点> 基础数据集::查询节点(稳定编码 节点) c
         if (检查 != 状态::已完成) return {检查, {}};
         {
             std::unique_lock 锁(互斥_);
+        核验可用已加锁();
             if (!封存实例身份_) 封存实例身份_ = std::make_shared<const int>(0);
             材料->数据集身份 = 封存实例身份_;
         }
@@ -1821,6 +1942,7 @@ namespace {
         std::shared_ptr<const int> 本数据集;
         {
             std::shared_lock 锁(互斥_);
+        核验可用已加锁();
             本数据集 = 封存实例身份_;
         }
         基础节点组追加请求 联合;
@@ -2006,6 +2128,7 @@ namespace {
     using 状态 = 基础结构操作状态;
     try {
         std::shared_lock 锁(互斥_);
+        核验可用已加锁();
         const auto 位置 = 节点_.find(节点.值);
         if (位置 == 节点_.end()) return {状态::节点不存在, {}};
         基础节点结构 结构{位置->second, {}};
@@ -2026,6 +2149,7 @@ namespace {
     using 状态 = 基础结构操作状态;
     try {
         std::shared_lock 锁(互斥_);
+        核验可用已加锁();
         if (!节点存在(目标节点) || !节点存在(字段节点))
             return {状态::节点不存在, {}, {}};
         基础引用节点结构结果 结果{状态::已完成, {}, {}};
@@ -2092,6 +2216,7 @@ template<class 项>
         std::vector<std::pair<稳定编码, std::optional<基础节点结构>>> 本批;
         {
             std::shared_lock 锁(互斥_);
+        核验可用已加锁();
             const auto 读取 = 读取节点组已加锁(节点组, 本批);
             if (读取 != 状态::已完成) return 读取;
         }
@@ -2114,6 +2239,7 @@ template<class 项>
     using 状态 = 基础结构操作状态;
     try {
         std::shared_lock 锁(互斥_);
+        核验可用已加锁();
 #ifdef HY_EGO_DEBUG_LOG_FUNCTION_TIMING
         本次函数计时.已取锁();
 #endif
@@ -2137,6 +2263,8 @@ template<class 项>
     using 状态 = 基础字段组合变化状态;
     try {
         std::unique_lock 锁(互斥_);
+        核验可用已加锁();
+        写入守卫 交付{*this, false};
         if (请求.预期节点组.empty()
             || (请求.删除字段关系组.empty() && 请求.替换字段组.empty()
                 && 请求.追加字段组.empty())) return {状态::入口拒绝, {}};
@@ -2220,6 +2348,7 @@ template<class 项>
 #endif
         }
 
+        const auto 起始编码 = 下一个编码_;
         auto 候选字段 = 字段关系_;
         auto 候选所属索引 = 所属字段索引_;
         auto 候选目标索引 = 目标字段索引_;
@@ -2262,12 +2391,22 @@ template<class 项>
         static_assert(std::is_nothrow_swappable_v<decltype(所属字段索引_)>);
         static_assert(std::is_nothrow_swappable_v<decltype(目标字段索引_)>);
         static_assert(std::is_nothrow_move_constructible_v<基础字段组合变化结果>);
+        if (持久_) {
+            结构写集 写集;
+            写集.收集新号(候选字段,起始编码);
+            for (auto 码 : 请求.删除字段关系组) 写集.删除(字段关系_.at(码.值));
+            for (const auto& 项 : 请求.替换字段组)
+                写集.替换(字段关系_.at(项.字段关系.值),候选字段.at(项.字段关系.值));
+            提交写集已加锁(写集,下一个编码_);
+        }
         字段关系_.swap(候选字段);
         所属字段索引_.swap(候选所属索引);
         目标字段索引_.swap(候选目标索引);
         入向字段索引_.swap(候选入向索引);
         字段节点索引_.swap(候选字段键索引);
         return 结果;
+    } catch (const 恢复期间拒绝写入&) { return {状态::入口拒绝, {}};
+    } catch (const 持久写入资源失败&) { return {状态::资源失败, {}};
     } catch (const std::bad_alloc&) { return {状态::资源失败, {}};
     } catch (const std::length_error&) { return {状态::资源失败, {}};
     } catch (const std::exception& 异常) {
@@ -2284,6 +2423,8 @@ template<class 项>
     using 状态 = 基础互引节点操作状态;
     try {
         std::unique_lock 锁(互斥_);
+        核验可用已加锁();
+        写入守卫 交付{*this, false};
         if (!请求.新节点.上级节点 || !有效(*请求.新节点.上级节点)
             || !有效(请求.反向引用所属节点)
             || !有效(请求.反向引用字段节点)) return {状态::入口拒绝, {}, {}, {}};
@@ -2302,6 +2443,7 @@ template<class 项>
         }
         const auto 预期状态 = 复核联合预期已加锁(请求.预期节点组, 必需);
         if (预期状态 != 状态::已完成) return {预期状态, {}, {}, {}};
+        const auto 起始编码 = 下一个编码_;
         auto 候选节点 = 节点_;
         auto 候选字段 = 字段关系_;
         auto 候选关系 = 外部关系_;
@@ -2342,6 +2484,13 @@ template<class 项>
         候选关系.emplace(关系.值,边);
         加关系索引(边,候选源关系索引,候选目标关系索引);
         基础互引节点建立结果 结果{状态::已完成, 节点, *反向, 关系};
+        if (持久_) {
+            结构写集 写集;
+            写集.收集新号(候选节点,起始编码);
+            写集.收集新号(候选关系,起始编码);
+            写集.收集新号(候选字段,起始编码);
+            提交写集已加锁(写集,下一个编码_);
+        }
         节点_.swap(候选节点);
         字段关系_.swap(候选字段);
         外部关系_.swap(候选关系);
@@ -2352,6 +2501,8 @@ template<class 项>
         入向字段索引_.swap(候选入向索引);
         字段节点索引_.swap(候选字段键索引);
         return 结果;
+    } catch (const 恢复期间拒绝写入&) { return {状态::入口拒绝, {}, {}, {}};
+    } catch (const 持久写入资源失败&) { return {状态::资源失败, {}, {}, {}};
     } catch (const std::bad_alloc&) { return {状态::资源失败, {}, {}, {}};
     } catch (const std::length_error&) { return {状态::资源失败, {}, {}, {}};
     } catch (const std::exception& 异常) {
@@ -2368,6 +2519,8 @@ template<class 项>
     using 状态 = 基础互引节点操作状态;
     try {
         std::unique_lock 锁(互斥_);
+        核验可用已加锁();
+        写入守卫 交付{*this, false};
         if (!有效(请求.节点) || !有效(请求.上级节点)
             || !有效(请求.反向字段关系)) return 状态::入口拒绝;
         if (请求.节点 == 请求.上级节点) return 状态::入口拒绝;
@@ -2447,6 +2600,14 @@ template<class 项>
         if (候选关系.erase(*父边) != 1
             || 候选节点.erase(请求.节点.值) != 1)
             throw std::logic_error("union delete node or edge missing");
+        if (持久_) {
+            结构写集 写集;
+            for (auto 码 : 待删字段) 写集.删除(字段关系_.at(码));
+            写集.删除(反向);
+            写集.删除(外部关系_.at(*父边));
+            写集.删除(节点_.at(请求.节点.值));
+            提交写集已加锁(写集,下一个编码_);
+        }
         节点_.swap(候选节点);
         字段关系_.swap(候选字段);
         外部关系_.swap(候选关系);
@@ -2457,6 +2618,8 @@ template<class 项>
         入向字段索引_.swap(候选入向索引);
         字段节点索引_.swap(候选字段键索引);
         return 状态::已完成;
+    } catch (const 恢复期间拒绝写入&) { return 状态::入口拒绝;
+    } catch (const 持久写入资源失败&) { return 状态::资源失败;
     } catch (const std::bad_alloc&) { return 状态::资源失败;
     } catch (const std::length_error&) { return 状态::资源失败;
     } catch (const std::exception& 异常) {
@@ -2472,9 +2635,17 @@ template<class 项>
     基础外部关系类型 类型, std::int64_t 角色或顺序) noexcept {
     try {
         std::unique_lock 锁(互斥_);
+        核验可用已加锁();
+        写入守卫 交付{*this, true};
         if (!节点存在(源节点) || !节点存在(目标节点) || !有效(类型)) return {};
         const auto 编码 = 分配编码();
         if (!有效(编码)) return {};
+        if (持久_) {
+            基础数据集 新增;
+            新增.插入关系已加锁(基础外部关系{编码,源节点,目标节点,类型,角色或顺序});
+            发布新增已加锁(新增);
+            return 编码;
+        }
         插入关系已加锁(基础外部关系{编码,源节点,目标节点,类型,角色或顺序});
         return 编码;
     } catch (...) {
@@ -2485,7 +2656,13 @@ template<class 项>
 bool 基础数据集::修改关系(稳定编码 关系, 稳定编码 源节点,
     稳定编码 目标节点, 基础外部关系类型 类型,
     std::int64_t 角色或顺序) noexcept {
-    return 修改关系受检(关系, 源节点, 目标节点, 类型, 角色或顺序) == 基础结构操作状态::已完成;
+    const auto 回执 = 修改关系受检(关系, 源节点, 目标节点, 类型, 角色或顺序);
+    if (回执 == 基础结构操作状态::资源失败 || 回执 == 基础结构操作状态::内部不一致) {
+        std::shared_lock 锁(互斥_);
+        if (持久_ || 禁止访问_)
+            工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"修改关系", L"持久关系写入失败，不能作为普通拒绝返回。");
+    }
+    return 回执 == 基础结构操作状态::已完成;
 }
 
 基础结构操作状态 基础数据集::修改关系受检(稳定编码 关系, 稳定编码 源节点,
@@ -2493,6 +2670,8 @@ bool 基础数据集::修改关系(稳定编码 关系, 稳定编码 源节点,
     using 状态 = 基础结构操作状态;
     try {
         std::unique_lock 锁(互斥_);
+        核验可用已加锁();
+        写入守卫 交付{*this, false};
         if (!有效(关系) || !有效(源节点) || !有效(目标节点) || !有效(类型))
             return 状态::入口拒绝;
         if (!节点存在(源节点) || !节点存在(目标节点)) return 状态::节点不存在;
@@ -2509,21 +2688,29 @@ bool 基础数据集::修改关系(稳定编码 关系, 稳定编码 源节点,
         const 字段索引键 新目标{目标节点.值, static_cast<std::uint64_t>(类型), 关系.值};
         const bool 修改源索引 = 新源 != 旧源;
         const bool 修改目标索引 = 新目标 != 旧目标;
-        if (修改源索引 && !源关系索引_.insert(新源).second) return 状态::内部不一致;
-        try {
-            if (修改目标索引 && !目标关系索引_.insert(新目标).second) {
-                if (修改源索引) 源关系索引_.erase(新源);
-                return 状态::内部不一致;
-            }
-        } catch (...) {
-            if (修改源索引) 源关系索引_.erase(新源);
-            throw;
+        decltype(源关系索引_) 新源组, 新目标组;
+        if (修改源索引) {
+            if (源关系索引_.contains(新源)) return 状态::内部不一致;
+            新源组.insert(新源);
         }
+        if (修改目标索引) {
+            if (目标关系索引_.contains(新目标)) return 状态::内部不一致;
+            新目标组.insert(新目标);
+        }
+        if (持久_) {
+            结构写集 写集;
+            写集.替换(旧,基础外部关系{关系,源节点,目标节点,类型,角色或顺序});
+            提交写集已加锁(写集,下一个编码_);
+        }
+        源关系索引_.merge(新源组);
+        目标关系索引_.merge(新目标组);
         static_assert(std::is_nothrow_copy_assignable_v<基础外部关系>);
         位置->second = {关系, 源节点, 目标节点, 类型, 角色或顺序};
         if (修改源索引) 源关系索引_.erase(旧源);
         if (修改目标索引) 目标关系索引_.erase(旧目标);
         return 状态::已完成;
+    } catch (const 恢复期间拒绝写入&) { return 状态::入口拒绝;
+    } catch (const 持久写入资源失败&) { return 状态::资源失败;
     } catch (const std::bad_alloc&) {
         return 状态::资源失败;
     } catch (const std::length_error&) {
@@ -2536,9 +2723,16 @@ bool 基础数据集::修改关系(稳定编码 关系, 稳定编码 源节点,
 bool 基础数据集::删除关系(稳定编码 关系) noexcept {
     try {
         std::unique_lock 锁(互斥_);
+        核验可用已加锁();
+        写入守卫 交付{*this, true};
         if(!有效(关系))return false;
         const auto it=外部关系_.find(关系.值);
         if(it==外部关系_.end())return false;
+        if (持久_) {
+            结构写集 写集;
+            写集.删除(it->second);
+            提交写集已加锁(写集,下一个编码_);
+        }
         删除关系已加锁(it->second);
         return true;
     } catch (...) {
@@ -2549,6 +2743,7 @@ bool 基础数据集::删除关系(稳定编码 关系) noexcept {
 std::optional<基础外部关系> 基础数据集::查询关系(稳定编码 关系) const noexcept {
     try {
         std::shared_lock 锁(互斥_);
+        核验可用已加锁();
         const auto 位置 = 外部关系_.find(关系.值);
         return 位置 == 外部关系_.end()
             ? std::nullopt : std::optional<基础外部关系>{位置->second};
@@ -2560,6 +2755,7 @@ std::optional<基础外部关系> 基础数据集::查询关系(稳定编码 关
 std::vector<基础外部关系> 基础数据集::查询源关系(
     稳定编码 源节点, 基础外部关系类型 类型) const {
     std::shared_lock 锁(互斥_);
+        核验可用已加锁();
     std::vector<基础外部关系> 结果;
     if (!节点存在(源节点) || !有效(类型)) return 结果;
     读取节点关系已加锁(源节点,true,类型,结果);
@@ -2569,6 +2765,7 @@ std::vector<基础外部关系> 基础数据集::查询源关系(
 std::vector<基础外部关系> 基础数据集::查询目标关系(
     稳定编码 目标节点, 基础外部关系类型 类型) const {
     std::shared_lock 锁(互斥_);
+        核验可用已加锁();
     std::vector<基础外部关系> 结果;
     if (!节点存在(目标节点) || !有效(类型)) return 结果;
     读取节点关系已加锁(目标节点,false,类型,结果);
@@ -2579,9 +2776,17 @@ std::vector<基础外部关系> 基础数据集::查询目标关系(
     稳定编码 节点, 稳定编码 字段节点, 基础值 值) noexcept {
     try {
         std::unique_lock 锁(互斥_);
+        核验可用已加锁();
+        写入守卫 交付{*this, true};
         if (!节点存在(节点) || !节点存在(字段节点)) return {};
         const auto 编码 = 分配编码();
         if (!有效(编码)) return {};
+        if (持久_) {
+            基础数据集 新增;
+            新增.插入字段已加锁(基础字段关系{编码, 节点, 字段节点, std::move(值)});
+            发布新增已加锁(新增);
+            return 编码;
+        }
         插入字段已加锁(基础字段关系{编码, 节点, 字段节点, std::move(值)});
         return 编码;
     } catch (const std::exception& 异常) {
@@ -2595,9 +2800,17 @@ std::vector<基础外部关系> 基础数据集::查询目标关系(
     稳定编码 节点, 稳定编码 字段节点, 稳定编码 目标节点) noexcept {
     try {
         std::unique_lock 锁(互斥_);
+        核验可用已加锁();
+        写入守卫 交付{*this, true};
         if (!节点存在(节点) || !节点存在(字段节点) || !节点存在(目标节点)) return {};
         const auto 编码 = 分配编码();
         if (!有效(编码)) return {};
+        if (持久_) {
+            基础数据集 新增;
+            新增.插入字段已加锁(基础字段关系{编码, 节点, 字段节点, 目标节点});
+            发布新增已加锁(新增);
+            return 编码;
+        }
         插入字段已加锁(基础字段关系{编码, 节点, 字段节点, 目标节点});
         return 编码;
     } catch (const std::exception& 异常) {
@@ -2610,6 +2823,8 @@ std::vector<基础外部关系> 基础数据集::查询目标关系(
 bool 基础数据集::修改字段值(稳定编码 字段关系, 基础值 值) noexcept {
     try {
         std::unique_lock 锁(互斥_);
+        核验可用已加锁();
+        写入守卫 交付{*this, true};
         const auto 位置 = 字段关系_.find(字段关系.值);
         if (位置 == 字段关系_.end()) return false;
 #if HY_EGO_CORE_INDEX_AUDIT
@@ -2617,6 +2832,12 @@ bool 基础数据集::修改字段值(稳定编码 字段关系, 基础值 值) 
 #endif
         static_assert(std::is_nothrow_swappable_v<基础字段内容>);
         基础字段内容 候选{std::move(值)};
+        if (持久_) {
+            结构写集 写集;
+            const auto& 原 = 位置->second;
+            写集.替换(原,基础字段关系{字段关系,原.所属节点,原.字段节点,候选});
+            提交写集已加锁(写集,下一个编码_);
+        }
         位置->second.内容.swap(候选);
         if (const auto* 旧引用 = std::get_if<稳定编码>(&候选)) {
             目标字段索引_.erase({位置->second.字段节点.值,旧引用->值,字段关系.值});
@@ -2634,6 +2855,8 @@ bool 基础数据集::修改字段节点(
     稳定编码 字段关系, 稳定编码 目标节点) noexcept {
     try {
         std::unique_lock 锁(互斥_);
+        核验可用已加锁();
+        写入守卫 交付{*this, true};
         if (!节点存在(目标节点)) return false;
         const auto 位置 = 字段关系_.find(字段关系.值);
         if (位置 == 字段关系_.end()) return false;
@@ -2646,17 +2869,20 @@ bool 基础数据集::修改字段节点(
         const std::optional<字段索引键> 旧键 = 旧引用
             ? std::optional<字段索引键>{{字段.字段节点.值, 旧引用->值, 字段关系.值}} : std::nullopt;
         基础字段内容 候选{目标节点};
-        bool 已加反向=false,已加入向=false;
-        try {
-            已加反向=目标字段索引_.emplace(字段.字段节点.值,目标节点.值,字段关系.值).second;
-            if(!已加反向)throw std::logic_error("modified reverse field index collision");
-            已加入向=入向字段索引_.emplace(目标节点.值,字段关系.值).second;
-            if(!已加入向)throw std::logic_error("modified target-first field index collision");
-        } catch(...) {
-            if(已加入向)入向字段索引_.erase({目标节点.值,字段关系.值});
-            if(已加反向)目标字段索引_.erase({字段.字段节点.值,目标节点.值,字段关系.值});
-            throw;
+        if (目标字段索引_.contains({字段.字段节点.值,目标节点.值,字段关系.值})
+            || 入向字段索引_.contains({目标节点.值,字段关系.值}))
+            throw std::logic_error("modified field index collision");
+        decltype(目标字段索引_) 新目标;
+        decltype(入向字段索引_) 新入向;
+        新目标.emplace(字段.字段节点.值,目标节点.值,字段关系.值);
+        新入向.emplace(目标节点.值,字段关系.值);
+        if (持久_) {
+            结构写集 写集;
+            写集.替换(字段,基础字段关系{字段关系,字段.所属节点,字段.字段节点,目标节点});
+            提交写集已加锁(写集,下一个编码_);
         }
+        目标字段索引_.merge(新目标);
+        入向字段索引_.merge(新入向);
         static_assert(std::is_nothrow_swappable_v<基础字段内容>);
         位置->second.内容.swap(候选);
         if (旧键) {
@@ -2674,12 +2900,19 @@ bool 基础数据集::修改字段节点(
 bool 基础数据集::删除字段(稳定编码 字段关系) noexcept {
     try {
         std::unique_lock 锁(互斥_);
+        核验可用已加锁();
+        写入守卫 交付{*this, true};
         if (!有效(字段关系)) return false;
         const auto 位置 = 字段关系_.find(字段关系.值);
         if (位置 == 字段关系_.end()) return false;
 #if HY_EGO_CORE_INDEX_AUDIT
         核验字段索引已加锁(位置->second);
 #endif
+        if (持久_) {
+            结构写集 写集;
+            写集.删除(位置->second);
+            提交写集已加锁(写集,下一个编码_);
+        }
         删除字段已加锁(位置->second);
         return true;
     } catch (const std::exception& 异常) {
@@ -2693,6 +2926,7 @@ std::optional<基础字段关系> 基础数据集::查询字段关系(
     稳定编码 字段关系) const noexcept {
     try {
         std::shared_lock 锁(互斥_);
+        核验可用已加锁();
         const auto 位置 = 字段关系_.find(字段关系.值);
         return 位置 == 字段关系_.end()
             ? std::nullopt : std::optional<基础字段关系>{位置->second};
@@ -2704,6 +2938,7 @@ std::optional<基础字段关系> 基础数据集::查询字段关系(
 std::vector<基础字段关系> 基础数据集::查询字段(
     稳定编码 节点, 稳定编码 字段节点) const {
     std::shared_lock 锁(互斥_);
+        核验可用已加锁();
     std::vector<基础字段关系> 结果;
     for (auto 位置 = 所属字段索引_.lower_bound({节点.值, 字段节点.值, 0});
         位置 != 所属字段索引_.end() && std::get<0>(*位置) == 节点.值
@@ -2718,6 +2953,7 @@ std::vector<基础字段关系> 基础数据集::查询字段(
 std::vector<基础字段关系> 基础数据集::查询目标字段(
     稳定编码 目标节点, 稳定编码 字段节点) const {
     std::shared_lock 锁(互斥_);
+        核验可用已加锁();
     std::vector<基础字段关系> 结果;
     for (auto 位置 = 目标字段索引_.lower_bound({字段节点.值, 目标节点.值, 0});
         位置 != 目标字段索引_.end() && std::get<0>(*位置) == 字段节点.值
