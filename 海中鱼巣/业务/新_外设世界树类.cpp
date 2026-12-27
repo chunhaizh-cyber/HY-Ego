@@ -2863,6 +2863,8 @@ void 新_外设世界树类::确认文件段进度(稳定编码 M,文件段进�
     q.登记结果组={{0,E,F}};
     q.参数规格组.emplace_back().有序规格=新方法有序参数规格{1,新方法参数信息类型::存在,E,{},0};
     if(reg.状态==新方法操作状态::方法不存在)reg=methods.确保本能方法登记(key,q);
+    // 原登记未发表且尚未创建执行场景，向开卷工作交还原状态，保留原文件次序。
+    if(reg.状态==新方法操作状态::定义前提已变化 && !reg.方法节点)throw reg;
     if(!reg.方法节点)throw std::logic_error("file registration "+std::to_string(int(reg.状态)));
     const auto M=*reg.方法节点;
     const auto graph=methods.读取方法执行结构闭包({M});

@@ -78,7 +78,23 @@ void 检查认知停止(std::stop_token stop){
 [[noreturn]] void 漂移(){throw 推进中断{阶段::前提变化,"正式来源或解释依据已变化"};}
 [[noreturn]] void 资源(){throw 推进中断{阶段::资源延后,"正式读取或分配资源未完成"};}
 bool 同结构(const 基础节点结构& a,const 基础节点结构& b){return a.节点==b.节点&&a.字段组==b.字段组;}
+// 大组读据按节点定位，保留原顺序。重复项仍逐个核对同一份完整快照。
+void 按节点并保护(std::vector<基础联合节点快照>& out,std::map<稳定编码,std::size_t>& ix,
+    const std::vector<基础联合节点快照>& in,std::stop_token stop={}) {
+    for (const auto& item:in) {
+        检查认知停止(stop);
+        const auto [it,added]=ix.emplace(item.结构.节点.编码,out.size());
+        if (added) out.push_back(item);
+        else if (!语言场景转换内部::依据快照相同(out.at(it->second),item)) 漂移();
+    }
+}
 void 并保护(std::vector<基础联合节点快照>& out,const std::vector<基础联合节点快照>& in){
+    if (in.size()>32) {
+        std::map<稳定编码,std::size_t> ix;
+        for (std::size_t i=0;i<out.size();++i) ix.emplace(out[i].结构.节点.编码,i);
+        按节点并保护(out,ix,in);
+        return;
+    }
     for(const auto& p:in){const auto it=std::find_if(out.begin(),out.end(),[&](const auto& x){return x.结构.节点.编码==p.结构.节点.编码;});
         if(it==out.end())out.push_back(p);else if(!语言场景转换内部::依据快照相同(*it,p))漂移();}
 }
@@ -105,6 +121,8 @@ struct 认知依赖 final {
     const 概念_动态类& 动作概念;
     新_世界树类* 本窗世界 = nullptr;
     const 新来话模式材料* 来话=nullptr;
+    稳定编码 本次语种{};
+    const 来话模式库* 本次句型=nullptr;
     来话未命中见证* 收集=nullptr;
     const 来话未命中见证* 未命中=nullptr;
 };
@@ -115,6 +133,57 @@ bool 核来话保护(基础节点组追加状态 s) {
     if(s==S::资源失败)资源();
     throw std::logic_error("inbound read protection invalid");
 }
+// 只合并这一轮实际读取的知识。文件与成文只用句型展开目录，来话还要核全集。
+// 完整保护包含语种入向成员。不同快照不能拼接，缺读据的目录不能跨次使用。
+void 汇合模式保护(来话模式库& 库,std::stop_token stop) {
+    using K=新语言知识状态;
+    auto 保护=std::make_shared<std::vector<基础联合节点快照>>();
+    std::map<稳定编码,std::size_t> 索引;
+    const auto 汇入=[&](const auto& 组) { 按节点并保护(*保护,索引,组,stop); };
+    库.可复用=库.全集 && 库.模板;
+    for(const auto& 组:{库.全集,库.模板}) {
+        if (!组) continue;
+        汇入(组->保护);
+        if(组->列表.状态!=K::已完成||组->保护.empty())库.可复用=false;
+    }
+    for(const auto& [id,r]:库.结构) {
+        汇入(r->完整保护);
+        if(r->状态!=K::已完成||r->完整保护.empty())库.可复用=false;
+    }
+    if(!保护->empty()&&!核来话保护(全局基础数据集.核验联合节点预期(*保护)))漂移();
+    库.保护=std::move(保护);
+}
+
+std::shared_ptr<const 来话枚举结果> 枚举本次模式(认知依赖& d,稳定编码 语言,bool 仅模板) {
+    auto r=std::make_shared<来话枚举结果>();
+    r->列表=d.语言.枚举全部表达模式(语言,d.词,仅模板,&r->保护);
+    return r;
+}
+
+// 单个文件段或一次认知成文的局部只读材料。绝不携带来话、任务、角色、候选或未命中结论。
+来话模式库 取本次句型(认知依赖& d,稳定编码 语言,std::stop_token stop) {
+    检查认知停止(stop);
+    来话模式库 库;
+    库.模板=枚举本次模式(d,语言,true);
+    if (库.模板->列表.状态!=新语言知识状态::已完成) return 库;
+    for (const auto& m:库.模板->列表.信息组) {
+        检查认知停止(stop);
+        const auto id=m.结构概念节点;
+        if (库.结构.contains(id)) continue;
+        auto r=std::make_shared<新语言结构概念结果>(d.语言.获取结构概念(id));
+        if (r->状态==新语言知识状态::已完成 && (!r->信息 || r->信息->节点!=id))
+            throw std::logic_error("statement structure identity mismatch");
+        库.结构.emplace(id,std::move(r));
+    }
+    汇合模式保护(库,stop);
+    return 库;
+}
+
+const 来话模式库* 同次知识(const 认知依赖& d,稳定编码 语言) {
+    if (d.来话 && d.来话->定位.语言节点==语言) return d.来话->库.get();
+    return d.本次语种==语言 ? d.本次句型 : nullptr;
+}
+
 新语言表达模式列表结果 取来话模式(认知依赖& d,稳定编码 语言,bool 仅模板,
     std::vector<基础联合节点快照>* 保护=nullptr) {
     if(!d.来话||d.来话->定位.语言节点!=语言)return d.语言.枚举全部表达模式(语言,d.词,仅模板,保护);
@@ -947,17 +1016,26 @@ std::vector<已读含义网模式> 读取原文槽模式(认知依赖& d, 稳定
         if (状态 == K::未支持) throw 推进中断{阶段::语言解释待完善,"正式表达模式承载未支持"};
         if (状态 != K::已完成) throw std::logic_error("meaning template mode read failed");
     };
+    const auto* 库=同次知识(d,语言);
     新语言表达模式列表结果 模式组;
     if (!同次模式组) {
-        模式组 = 取来话模式(d,语言,true);
-        if (模式组.状态 == K::未找到) return {};
-        核知识(模式组.状态);
-        同次模式组 = &模式组.信息组;
+        if (!库) 模式组=取来话模式(d,语言,true);
+        const auto& 列表=库 ? 库->模板->列表 : 模式组;
+        if (列表.状态==K::未找到) return {};
+        核知识(列表.状态);
+        同次模式组=&列表.信息组;
     }
     std::vector<已读含义网模式> 结果;
     for (const auto& 模式 : *同次模式组) {
         检查认知停止(停止);
-        const auto 结构 = 取来话结构(d,模式.结构概念节点);
+        const 新语言结构概念结果* 缓存=nullptr;
+        if (库) {
+            const auto i=库->结构.find(模式.结构概念节点);
+            if (i!=库->结构.end()) 缓存=i->second.get();
+        }
+        新语言结构概念结果 当次;
+        if (!缓存) 当次=d.语言.获取结构概念(模式.结构概念节点);
+        const auto& 结构=缓存 ? *缓存 : 当次;
         核知识(结构.状态);
         if (!结构.信息) throw std::logic_error("registered cognition structure missing");
         const auto& 定义 = 结构.信息->定义;
@@ -1234,7 +1312,7 @@ struct 接收入站需求 final {
 };
 
 struct 正式陈述模式集 final {
-    std::vector<新语言表达模式信息> 模式组;
+    std::shared_ptr<const 来话枚举结果> 目录;
     std::vector<新语言结构概念结果> 结构组;
     std::vector<正式含义模式视图> 视图;
     std::vector<基础联合节点快照> 完整模式保护;
@@ -1565,23 +1643,20 @@ const 新模板子含义槽* 读取投影槽(const 新关系实例树& 网) {
     const bool 允许否定陈述 = 用途 == 陈述模板用途::正常陈述 || 含理解;
     const bool 人项填问 = 用途 == 陈述模板用途::类属主体填项;
     const bool 类属单选 = 用途 == 陈述模板用途::类属单选问;
-    // 正式句型对应在选择结构时才确定，保留同次目录读据，按实际采用的模式并入保护。
-    // 出站场景建立后取同一时点的正式目录，不把入站之前的目录保护拼到新视图。
-    auto 列表 = 取查询投影 ? d.语言.枚举全部表达模式(语言,d.词,true,&集.完整模式保护)
-        : 取来话模式(d,语言,true,&集.完整模式保护);
+    // 同次目录保活文面引用。每种用途独立筛选，入选结构保留独立角色地址和对应读据。
+    const auto* 库=取查询投影 ? nullptr : 同次知识(d,语言);
+    集.目录=库 ? 库->模板 : 枚举本次模式(d,语言,true);
+    const auto& 列表=集.目录->列表;
     if (列表.状态 == 新语言知识状态::未找到) return {};
     核陈述知识(列表.状态);
-    集.模式组 = std::move(列表.信息组);
-    集.结构组.reserve(集.模式组.size());
-    for (const auto& 模式 : 集.模式组) {
+    集.完整模式保护=集.目录->保护;
+    集.结构组.reserve(列表.信息组.size());
+    for (const auto& 模式 : 列表.信息组) {
         检查认知停止(停止);
-        // 同语种库在本次推进中固定。未选中的结构只借读，避免每种用途复制整套保护。
-        // 入选时仍为每个模式保留独立定义，下游按角色地址区分不同模式。
         const 新语言结构概念结果* 缓存=nullptr;
-        if (d.来话 && !取查询投影) {
-            const auto& 结构表=d.来话->库->结构;
-            const auto it=结构表.find(模式.结构概念节点);
-            if (it!=结构表.end()) 缓存=it->second.get();
+        if (库) {
+            const auto it=库->结构.find(模式.结构概念节点);
+            if (it!=库->结构.end()) 缓存=it->second.get();
         }
         新语言结构概念结果 当次;
         if (!缓存) 当次=d.语言.获取结构概念(模式.结构概念节点);
@@ -1868,11 +1943,7 @@ void 保护正式陈述模式(认知依赖& d,const 正式陈述模式集& 集,
     std::map<稳定编码,std::size_t> ix;
     for(std::size_t i=0;i<保护.size();++i) ix.emplace(保护[i].结构.节点.编码,i);
     const auto 合并=[&](const std::vector<基础联合节点快照>& items) {
-        for(const auto& item:items) {
-            const auto [it,added]=ix.emplace(item.结构.节点.编码,保护.size());
-            if(added) 保护.push_back(item);
-            else if(!语言场景转换内部::依据快照相同(保护[it->second],item)) 漂移();
-        }
+        按节点并保护(保护,ix,items,停止);
     };
     bool 需要全集保护 = false;
     for (std::size_t i=0;i<集.视图.size();++i) {
@@ -4938,7 +5009,7 @@ struct 同批成文知识 {
             if (有界理解) {
                 const auto 外层句号 = 读取外层句号范围(std::string(正文),0);
                 if (!外层句号 || !外层句号->empty()) return 正式含义文本解释结果{M::含义未支持};
-                const auto 引文模式 = 读取原文槽模式(d,语言,停止,&模式.模式组);
+                const auto 引文模式 = 模式.目录 ? 读取原文槽模式(d,语言,停止,&模式.目录->列表.信息组) : std::vector<已读含义网模式>{};
                 if (!匹配原文槽模式(正文,引文模式,停止).empty())
                     return 正式含义文本解释结果{M::含义未支持};
             }
@@ -5217,10 +5288,14 @@ void 读取方法说明取值(认知依赖& d,方法说明材料& out,std::stop_
 }
 
 namespace {
-正式模板成文结果 成文并独读认知引文(认知依赖& d,const 新关系实例树& 网,稳定编码 语言,
+正式模板成文结果 成文并独读认知引文(认知依赖 d,const 新关系实例树& 网,稳定编码 语言,
     const 新接收认知来源键& 来源,稳定编码 场景,const std::optional<新原始语言材料引用>& 分界范围,
     std::vector<基础联合节点快照>& 保护,std::stop_token 停止,const 新当次认知依据* 所引=nullptr) {
     using S=新语言分界工程状态;
+    const auto 目录=取本次句型(d,语言,停止);
+    d.来话=nullptr;
+    d.本次语种=语言;
+    d.本次句型=&目录;
     const auto 正式知识 = 读取原文槽模式(d,语言,停止);
     std::vector<正式含义模式视图> 模式组;
     for (const auto& 模式 : 正式知识) {
@@ -5239,6 +5314,9 @@ namespace {
         return 原文.信息->范围UTF8原文;
     };
     return 按正式含义模板成文并回读(网,模式组,角色成文,[&](std::string_view 正文) {
+        // 只复用仍有效的知识。回读从实际正文重新匹配，独立核原消息、角色和引文。
+        if (!目录.保护 || 目录.保护->empty()
+            || !核来话保护(全局基础数据集.核验联合节点预期(*目录.保护))) 漂移();
         return 独立回读认知正文(d,语言,来源,场景,分界范围,正文,停止,所引);
     },停止);
 }
@@ -7373,15 +7451,34 @@ bool 接收需求认知服务::实现::续办正式场景期望问(const 新外�
         if(s==K::工程未完成||s==K::额度不足)资源();
         if(s==K::读取漂移)漂移();
     };
+    const auto 开始=std::chrono::steady_clock::now();
     if(q.工序==P::全集||q.工序==P::模板) {
         const bool 模板=q.工序==P::模板;
         if(模板&&(!库->全集||库->模板))throw std::logic_error("inbound template cursor invalid");
-        auto 读=std::make_shared<来话枚举结果>();
-        读->列表=d.语言.枚举全部表达模式(p.语言节点,d.词,模板,&读->保护);
+        auto 读=枚举本次模式(d,p.语言节点,模板);
         核知识(读->列表.状态);
         if(!模板){库->全集=读;next=P::模板;}
         else {
             库->模板=读;
+            // 两个目录的共同端点已经矛盾时，最终联合复核必定拒绝。不要再逐段取结构。
+            // 这里只能提前拒绝，不能用局部相等替代交付和消费时的完整核验。
+            std::map<稳定编码,const 基础联合节点快照*> 前读;
+            for (const auto& n:库->全集->保护) {
+                检查认知停止(stop);
+                前读.emplace(n.结构.节点.编码,&n);
+            }
+            for (const auto& n:读->保护) {
+                检查认知停止(stop);
+                const auto it=前读.find(n.结构.节点.编码);
+                if (it!=前读.end() && !语言场景转换内部::依据快照相同(*it->second,n)) {
+                    try {
+                        (void)记录运行日志(L"接收需求认知",L"同次目录读据变化",
+                            L"M="+std::to_wstring(p.来源.接收消息节点.值)+L" node="+std::to_wstring(it->first.值));
+                    } catch (const std::bad_alloc&) { /* 观察失败不改变重取。 */ }
+                    if(auto s=核源();s!=R::已读取)return {s};
+                    return {R::前提已变化};
+                }
+            }
             std::set<稳定编码> 已见;
             for(const auto& 组:{库->全集,库->模板})
                 for(const auto& 模式:组->列表.信息组)
@@ -7402,30 +7499,15 @@ bool 接收需求认知服务::实现::续办正式场景期望问(const 新外�
         }
         if(end<库->顺序.size())next=P::结构;
     }
-    if(!next) {
-        auto 保护=std::make_shared<std::vector<基础联合节点快照>>();
-        std::map<稳定编码,std::size_t> 索引;
-        const auto 汇入=[&](const auto& 组) {
-            for(const auto& x:组) {
-                检查认知停止(stop);
-                const auto [i,新]=索引.emplace(x.结构.节点.编码,保护->size());
-                if(新)保护->push_back(x);
-                else if(!语言场景转换内部::依据快照相同(保护->at(i->second),x))漂移();
-            }
-        };
-        库->可复用=true;
-        for(const auto& 组:{库->全集,库->模板}) {
-            汇入(组->保护);
-            if(组->列表.状态!=K::已完成||组->保护.empty())库->可复用=false;
-        }
-        for(const auto& [id,r]:库->结构) {
-            汇入(r->完整保护);
-            if(r->状态!=K::已完成||r->完整保护.empty())库->可复用=false;
-        }
-        if(!保护->empty()&&!核来话保护(全局基础数据集.核验联合节点预期(*保护)))return {R::前提已变化};
-        库->保护=std::move(保护);
-    }
+    if(!next) 汇合模式保护(*库,stop);
     if(auto s=核源();s!=R::已读取)return {s};
+    try {
+        const auto ms=std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now()-开始);
+        (void)记录运行日志(L"接收需求认知",L"来话分段读取",
+            L"M="+std::to_wstring(p.来源.接收消息节点.值)+L" phase="+std::to_wstring(int(q.工序))
+            +L" cursor="+std::to_wstring(库->结构.size())+L"/"+std::to_wstring(库->顺序.size())
+            +L" ms="+std::to_wstring(ms.count()));
+    } catch (const std::bad_alloc&) { /* 读段本身已完成。 */ }
     return {R::已读取,std::make_shared<新来话模式材料>(新来话模式材料{p,std::move(库)}),next};
 } catch(const 推进中断& e) {
     using R=新前置语言读取状态;
@@ -7835,6 +7917,13 @@ bool 接收需求认知服务::核准待派来话段(const 新来话模式段& q
 void 接收需求认知服务::接收来话模式段(const 新来话模式段& q,const 新来话模式段结果& r) {
     using R=新前置语言读取状态;
     const auto& p=q.定位;
+    if (r.状态!=R::已读取 || !r.后续) {
+        try {
+            (void)记录运行日志(L"接收需求认知",L"来话取材交回",
+                L"M="+std::to_wstring(p.来源.接收消息节点.值)+L" phase="+std::to_wstring(int(q.工序))
+                +L" status="+std::to_wstring(int(r.状态)));
+        } catch (const std::bad_alloc&) { /* 不干预来话交接。 */ }
+    }
     std::lock_guard 锁(实现_->锁);
     const auto i=实现_->进度.find(p.来源.接收消息节点);
     if(i==实现_->进度.end())return;
@@ -7974,21 +8063,38 @@ std::optional<稳定编码> 发表所缺词出现(认知依赖& d,const 新语�
     return r.信息->节点;
 }
 
-std::optional<接收入站需求> 解释入站陈述(认知依赖& d,const 接收需求认知会话语境& context,
+std::optional<接收入站需求> 解释入站陈述(认知依赖 d,const 接收需求认知会话语境& context,
     const 新语言前置来源信息& 固定来源,std::stop_token stop,std::optional<std::string>& 陈述待完善,std::vector<内容词待取>* 词缺=nullptr) {
-    std::optional<接收入站需求> 表达;
-    for (const auto 用途 : 普通陈述解释用途组) {
-        std::optional<std::string> 当前待完善;
-        auto 候选 = 解释正式指称表达(d,context,固定来源,stop,用途,&当前待完善,nullptr,词缺);
-        if (候选) {
-            if (表达) throw 推进中断{阶段::语言解释待完善,"陈述存在多个正式含义候选"};
-            表达 = std::move(候选);
-        }
-        if (当前待完善) {
-            if (陈述待完善) *陈述待完善 += "；" + *当前待完善;
-            else 陈述待完善 = std::move(当前待完善);
-        }
+    来话模式库 目录;
+    if (!同次知识(d,context.语言)) {
+        目录=取本次句型(d,context.语言,stop);
+        d.本次语种=context.语言;
+        d.本次句型=&目录;
     }
+    const auto 复核目录=[&] {
+        if (目录.保护 && !目录.保护->empty() && !核来话保护(全局基础数据集.核验联合节点预期(*目录.保护))) 漂移();
+    };
+    std::optional<接收入站需求> 表达;
+    try {
+        for (const auto 用途 : 普通陈述解释用途组) {
+            std::optional<std::string> 当前待完善;
+            auto 候选 = 解释正式指称表达(d,context,固定来源,stop,用途,&当前待完善,nullptr,词缺);
+            if (候选) {
+                if (表达) throw 推进中断{阶段::语言解释待完善,"陈述存在多个正式含义候选"};
+                表达 = std::move(候选);
+            }
+            if (当前待完善) {
+                if (陈述待完善) *陈述待完善 += "；" + *当前待完善;
+                else 陈述待完善 = std::move(当前待完善);
+            }
+        }
+    } catch (const 推进中断& e) {
+        // 过期的未决不能令原段永久停放。停止、资源不足及工程失败保持原状态。
+        if (e.状态==阶段::语言解释待完善 || e.状态==阶段::对象未决 || e.状态==阶段::非支持输入)
+            复核目录();
+        throw;
+    }
+    复核目录();
     return 表达;
 }
 }
@@ -8035,7 +8141,14 @@ std::optional<接收需求认知观察> 接收需求认知服务::分段推进�
                     return {};
                 }
                 if (x.开卷.wait_for(std::chrono::seconds(0))!=std::future_status::ready) return {};
-                x.全文=x.开卷.get();
+                try { x.全文=x.开卷.get(); }
+                catch (const 新方法建立结果& r) {
+                    if (r.状态!=新方法操作状态::定义前提已变化 || r.方法节点)
+                        throw std::logic_error("unexpected file method receipt");
+                    // 只回收已交回的异步请求。保持原序与文件，不推进游标、不重放已执行动作。
+                    (void)记录运行日志(L"文件阅读",L"方法登记前提变化重取",L"order="+std::to_wstring(x.文件序+1));
+                    漂移();
+                }
                 if (stop.stop_requested()) return {};
                 if (!有效(x.全文)) throw 推进中断{阶段::未处理,"本次读取未获执行许可"};
             }
@@ -8163,8 +8276,13 @@ std::optional<接收需求认知观察> 接收需求认知服务::分段推进�
                 job=实现::原段解释{*pre.信息,m.读取动作,m.文件交互者,{},{},{}}]() mutable {
                 (void)记录运行日志(L"文件阅读",L"原段解释开始",L"M="+std::to_wstring(job.来源.来源.接收消息节点.值)
                     +L" action="+std::to_wstring(job.动作.值));
+                const auto 起=std::chrono::steady_clock::now();
                 job.候选=解释入站陈述(d,context,job.来源,stop,job.待完善,&job.词缺);
-                (void)记录运行日志(L"文件阅读",L"原段解释交回",L"M="+std::to_wstring(job.来源.来源.接收消息节点.值));
+                try {
+                    const auto ms=std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now()-起);
+                    (void)记录运行日志(L"文件阅读",L"原段解释交回",L"M="+std::to_wstring(job.来源.来源.接收消息节点.值)
+                        +L" 解释毫秒="+std::to_wstring(ms.count()));
+                } catch (const std::bad_alloc&) { /* 观察失败不改变解释结果。 */ }
                 return std::move(job);
             });
             auto 回执=工作->get_future();
@@ -8464,6 +8582,7 @@ std::optional<接收需求认知观察> 接收需求认知服务::推进内部(
     std::vector<稳定编码> 续办消息;
     std::optional<实现::接收来源顺序> 上次;
     bool 取材在途=false;
+    bool 来话候重取=false;
     const auto 等派发位=[&](const 实现::调度& 工作){
         return 取材在途&&工作.续段&&!工作.就绪&&!封存可续办(工作);
     };
@@ -8473,6 +8592,12 @@ std::optional<接收需求认知观察> 接收需求认知服务::推进内部(
         for (const auto& [键, 会话] : impl.会话组)
             if (!会话.封存) 活跃会话.push_back(键);
         for (const auto& [M, 工作] : impl.进度) {
+            // 前提变化会撤销待收。重取间隔仍属本次来话，不在此空隙再派文件解释。
+            // 已在途的读件可照常交回，未决旧消息、终结或封存会话不占用新读件。
+            if (可读文件 && !impl.在读.valid() && !impl.开卷.valid() && !impl.待名称
+                && 工作.下次>now && !工作.终结
+                && (工作.依据变化续办 || 工作.续段 || 工作.就绪)
+                && 会话仍活跃_已加锁(工作.公开宿主会话)) 来话候重取=true;
             if (!已到处理时间(工作)||等派发位(工作)) continue;
             if (会话仍活跃_已加锁(工作.公开宿主会话)) 续办消息.push_back(M);
             else if (封存可续办(工作))
@@ -8548,7 +8673,7 @@ std::optional<接收需求认知观察> 接收需求认知服务::推进内部(
             分界配置=impl.分界询问配置;
             break;
         }
-        if (!chosen && 可读文件 && !取材在途) {
+        if (!chosen && 可读文件 && !取材在途 && !来话候重取) {
             impl.上次重查旧未决=false;
             *可读文件=true;
         }
@@ -9028,6 +9153,7 @@ std::optional<接收需求认知观察> 接收需求认知服务::推进内部(
                 }
                 return {};
             }
+            进入步骤("核验待消费来话目录及消息角色");
             const auto& 库=本次材料->库;
             if(!库||!库->保护)throw std::logic_error("incomplete inbound knowledge delivered");
             if(!库->保护->empty()&&!核来话保护(全局基础数据集.核验联合节点预期(*库->保护))) {
@@ -9078,6 +9204,10 @@ std::optional<接收需求认知观察> 接收需求认知服务::推进内部(
             work.终结 = true;
             if (!提交进度()) return {};
             保存观察(out);
+            try {
+                (void)记录运行日志(L"接收需求认知",L"认知主张读回",
+                    L"M="+std::to_wstring(out.M.值)+L" U="+std::to_wstring(out.U->值));
+            } catch (const std::bad_alloc&) { /* 不改变正式认知结果。 */ }
             return out;
         }
         进入步骤("读取或保存正式身份含义");

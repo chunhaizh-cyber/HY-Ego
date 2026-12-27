@@ -4369,8 +4369,9 @@ struct 初始声明补齐候选 final {
             特征概念服务_,存在概念服务_))return 新方法操作状态::条件结果不合法;
     const auto feature=[&](稳定编码 C) {
         const auto proof=特征概念服务_.读取特征概念定义保护(C);
-        if(!proof.信息||proof.前提已变化||proof.状态!=基础结构操作状态::已完成||proof.预期节点组.empty())
-            throw std::runtime_error("final method feature definition unavailable or changed");
+        if(proof.前提已变化) throw 引用内容定义前提变化{};
+        if(!proof.信息||proof.状态!=基础结构操作状态::已完成||proof.预期节点组.empty())
+            throw std::runtime_error("final method feature definition unavailable");
         原子.预期联合节点组.insert(原子.预期联合节点组.end(),proof.预期节点组.begin(),proof.预期节点组.end());
     };
     std::set<稳定编码> seen;
@@ -4495,9 +4496,18 @@ struct 初始声明补齐候选 final {
     std::map<稳定编码,基础联合节点快照> merged;
     for(const auto& n:原子.预期联合节点组) {
         const auto [it,added]=merged.emplace(n.结构.节点.编码,n);
-        if(!added&&(it->second.结构.字段组!=n.结构.字段组||it->second.入向字段组!=n.入向字段组
-            ||it->second.入向外部关系组!=n.入向外部关系组||it->second.出向外部关系组!=n.出向外部关系组))
-            throw std::runtime_error("final method definition protection changed");
+        if(added) continue;
+        const auto& 旧=it->second;
+        if(旧.结构.节点!=n.结构.节点) throw std::logic_error("final method definition identity mismatch");
+        if(旧.结构.字段组!=n.结构.字段组||旧.入向字段组!=n.入向字段组
+            ||旧.入向外部关系组!=n.入向外部关系组||旧.出向外部关系组!=n.出向外部关系组) {
+            // 两次声明取材不一致时仍拒绝本次发表。只有正式复核证实前提已变才交调用者重读。
+            using S=基础节点组追加状态;
+            const auto 核=全局基础数据集.核验联合节点预期({旧});
+            if(核==S::预期不符 || (核==S::已完成 && 全局基础数据集.核验联合节点预期({n})==S::预期不符))
+                throw 引用内容定义前提变化{};
+            throw std::runtime_error("final method definition protection inconsistent");
+        }
     }
     原子.预期联合节点组.clear();for(const auto& [id,n]:merged)原子.预期联合节点组.push_back(n);
     return 新方法操作状态::已找到;
@@ -4733,6 +4743,7 @@ bool 新_方法类::核组合结果去向(const 执行结构读取结果& graph,
         const 新方法治理片段工厂 工厂=[&]() { try {
             // 场景准备已结束，按此时的定义生成发布预期；封存时统一取得新图的字段键和引用端点。
             const auto 核验=准备新方法最终发布保护(请求,虚拟组.front(),原子,登记名);
+            if(核验==新方法操作状态::定义前提已变化) throw 引用内容定义前提变化{};
             if(核验!=新方法操作状态::已找到)
                 throw std::runtime_error("final method declaration validation refused, status="+std::to_string(static_cast<unsigned>(核验)));
             if(替代父代) {
