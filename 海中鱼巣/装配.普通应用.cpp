@@ -7336,7 +7336,9 @@ std::optional<稳定编码> 读取任务外设窗口(普通应用上下文& 当�
         || !x->表达执行场景节点 || x->表达显示回执) return {S::已失效};
     if (!x->本能采用) return {S::已失效};
     if (stop.stop_requested()) return {S::已停止};
+    // 许可拒绝发生在调用前，没有本次运行对。
     const auto 调用=当前.任务服务.执行冻结方法(k.执行实例);
+    if (调用.状态==新方法本能调用状态::入口拒绝) return {stop.stop_requested() ? S::已停止 : S::已失效};
     if (调用.状态!=新方法本能调用状态::已调用 || !调用.本次条件结果对)
         throw std::logic_error("notice method did not return a formal invocation");
     const auto& 回=调用.本次条件结果对->结果.表达提交;
@@ -8831,7 +8833,7 @@ std::optional<稳定编码> 读取任务外设窗口(普通应用上下文& 当�
                 当前.方法服务,当前.需求服务,当前.世界事实.存在服务,当前.世界事实.特征服务,
                 当前.世界事实.动态服务,当前.世界事实.存在概念服务,当前.世界事实.特征概念服务,
                 当前.世界事实.语言服务,当前.自然语言世界树,当前.字段询问语言,&当前.任务服务,
-                &当前.任务管理线程,*结果.自我->完成服务需求);
+                &当前.任务管理线程,*结果.自我->完成服务需求,&当前.接收认知);
             if (!当前.任务管理线程.装配服务反馈([&当前](const 新服务反馈工作& q,std::stop_token stop) {
                     return 办理普通应用服务反馈(当前,q,stop);
                 })) throw std::logic_error("notice worker binding failed");

@@ -189,6 +189,9 @@ struct 新_任务工作线程类::实现 final {
     std::uint64_t 已创建线程数 = 0;
     std::uint64_t 已进入线程数 = 0;
     std::uint64_t 已退出线程数 = 0;
+    // 同一文件进度只容许一个在途工作。领取顺序后于已经排队的正式任务。
+    std::function<void()> 待读;
+    bool 阅读占位 = false;
     std::uint64_t 执行中工作数 = 0;
     bool 创建完成 = false;
     bool 停止 = false;
@@ -272,6 +275,11 @@ struct 新_任务工作线程类::实现 final {
 
     bool 取消未开始工作已加锁() noexcept {
         bool 有取消 = false;
+        if (待读) {
+            待读={};
+            阅读占位=false;
+            有取消=true;
+        }
         for (const auto& 项 : 活动) {
             if (项->已开始 || 项->已结束) continue;
             auto 结果 = std::move(项->预置结果);
@@ -725,10 +733,26 @@ struct 新_任务工作线程类::实现 final {
                     if (!(*i)->学习工作) { 位置 = i; break; }
                     if (位置 == 活动.end()) 位置 = i;
                 }
+                if (位置 == 活动.end() && 待读) {
+                    auto 执行 = std::exchange(待读, {});
+                    ++执行中工作数;
+                    刷新生命周期已加锁();
+                    锁.unlock();
+                    {
+                        新_本能函数管理类::本能停止守卫 守卫(停止源.get_token());
+                        执行(); // packaged_task 将异常交回原委托者。
+                    }
+                    锁.lock();
+                    --执行中工作数;
+                    阅读占位 = false;
+                    刷新生命周期已加锁();
+                    变化.notify_all();
+                    continue;
+                }
                 if (位置 == 活动.end()) {
                     刷新生命周期已加锁();
                     变化.wait(锁, [this] {
-                        return 停止 || std::any_of(活动.begin(), 活动.end(),
+                        return 停止 || 待读 || std::any_of(活动.begin(), 活动.end(),
                             [](const auto& 项) { return !项->已开始 && !项->已结束; });
                     });
                     continue;
@@ -929,6 +953,20 @@ bool 新_任务工作线程类::装配服务反馈(新服务反馈端口 端口)
     return 提交分层工作(请求, 请求.学习查找.has_value() || 请求.学习复核.has_value());
 }
 
+bool 新_任务工作线程类::提交阅读(std::function<void()> 作业) {
+    if (!实现_ || !作业) return false;
+    auto& x=*实现_;
+    std::lock_guard 锁(x.互斥);
+    if (!x.启动就绪已加锁() || x.停止 || x.停止源.stop_requested() || x.阅读占位
+        || x.活动.size() >= x.配置.邮箱容量
+        || std::count_if(x.活动.begin(),x.活动.end(),
+            [](const auto& 项){return !项->已结束;}) >= 新任务工作并发上限) return false;
+    x.待读=std::move(作业);
+    x.阅读占位=true;
+    x.变化.notify_all();
+    return true;
+}
+
 新任务工作接收结果 新_任务工作线程类::提交分层工作(
     const 新任务工作请求& 请求, bool 学习工作) noexcept {
     新任务工作接收结果 结果;
@@ -1042,9 +1080,9 @@ bool 新_任务工作线程类::装配服务反馈(新服务反馈端口 端口)
                 return 结果;
             }
         }
-        if (实现_->活动.size() >= 实现_->配置.邮箱容量
+        if (实现_->活动.size() + 实现_->阅读占位 >= 实现_->配置.邮箱容量
             || static_cast<std::uint64_t>(std::count_if(实现_->活动.begin(), 实现_->活动.end(),
-                [](const auto& 项) { return !项->已结束; })) >= 新任务工作并发上限) {
+                [](const auto& 项) { return !项->已结束; })) + 实现_->阅读占位 >= 新任务工作并发上限) {
             结果.状态 = 新任务工作接收状态::邮箱已满;
             return 结果;
         }

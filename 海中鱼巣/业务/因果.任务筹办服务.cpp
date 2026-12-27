@@ -452,8 +452,8 @@ std::vector<新先天因果信息> 因果任务筹办服务::读取先天结果�
 void 因果任务筹办服务::登记先天促进知识(const std::string& 文本) {
     if (!促进前驱_.empty()) throw std::logic_error("duplicate facilitation installation");
     decltype(促进前驱_) 新表;
-    const std::set<std::string> 手段{"表达.发起","表达.维持","表达.结束","询问.需求"};
-    const std::set<std::string> 可读{"未登记","已登记","来话.发起","来话.维持","来话.结束","同窗"};
+    const std::set<std::string> 手段{"表达.发起","表达.维持","表达.结束","表达.认知","询问.需求"};
+    const std::set<std::string> 可读{"未登记","已登记","来话.发起","来话.维持","来话.结束","认知.理解","认知.未理解","认知.未知名称","同窗"};
     std::istringstream 行流(文本);
     for (std::string 行; std::getline(行流,行);) {
         std::istringstream 行内(行);

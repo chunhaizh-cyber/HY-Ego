@@ -1,4 +1,4 @@
-﻿#pragma once
+#pragma once
 
 #include <functional>
 #include <memory>
@@ -437,6 +437,11 @@ public:
     void 收束直接调用身份(稳定编码 调用);
 
 private:
+    friend class 新_自我线程类;
+    using 调用核准=std::function<bool(const 方法参数场景&,std::optional<稳定编码>,
+        std::optional<稳定编码>,const std::optional<新方法任务成员绑定>&)>;
+    // 装配时冻结。端口只持有弱引用；无当次核准时拒绝实际调用。
+    调用核准 函数核准_;
     std::vector<新缺失方法信息> 查询缺失方法列表内部(稳定编码,std::vector<基础联合节点快照>*) const noexcept;
     // METHOD-LEARN-STATE：方法owner统一入口（学习发布与启用修改形成方法状态、动态、治理动作并交付因果）。
     void 确保方法状态治理结构已加锁();

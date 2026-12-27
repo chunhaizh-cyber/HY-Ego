@@ -8372,6 +8372,8 @@ auto 组织记录字段(正式表达服务需求内容& v) {
     return std::tie(v.原任务,v.服务对象,v.内部场景,v.登记来源,v.需求范围概念);
 }
 auto 组织记录字段(正式表达信息字段& v) { return std::tie(v.定位,v.范围概念,v.角色); }
+auto 组织记录字段(新当次认知依据& v) { return std::tie(v.前置来源,v.依据,v.起始,v.结束,v.态度,v.否定); }
+auto 组织记录字段(正式表达认知反馈& v) { return std::tie(v.原任务,v.原消息,v.内部场景,v.原角色,v.促进依据,v.认知); }
 auto 组织记录字段(正式表达招呼& v) { return std::tie(v.种类,v.原任务,v.原消息,v.内部场景,v.原角色,v.促进依据); }
 auto 组织记录字段(正式表达场景期望值& v) {
     return std::tie(v.场景需求,v.目标存在,v.特征概念,v.上位类型,v.目标词面,v.特征词面,v.保留容器限定);
@@ -8664,7 +8666,7 @@ template<class T> T 组织读值(组织读取现场& r,稳定编码 id,std::set<
         auto index=r.整数(id,组织键::值);
         组织要求(index>=0);
         if constexpr(std::is_same_v<T,decltype(正式表达需求::表达对象)>) {
-            组织要求(index!=4 && index<=6);
+            组织要求(index!=4 && index<=7);
             if(index>4) --index;
         } else if constexpr(std::is_same_v<T,decltype(新关系出现::内容)>) {
             组织要求(index!=10);
@@ -9151,18 +9153,32 @@ void 新_语言类::初始化表达组织知识结构(){
     std::copy(r.节点组.begin(),r.节点组.end(),组织句柄.begin());
 }
 namespace {
+std::optional<稳定编码> 交往原消息(const 正式表达需求& e) {
+    if (const auto* g=std::get_if<正式表达招呼>(&e.表达对象)) return g->原消息;
+    if (const auto* c=std::get_if<正式表达认知反馈>(&e.表达对象)) return c->原消息;
+    return {};
+}
 bool 是字段表达需求定义(const 正式表达需求& 值) {
     const auto* 字段=std::get_if<正式表达信息字段>(&值.表达对象);
     const auto 是有效指称=[](const 新绑定指称& 指称) {
         return 指称.类别==新指称类别::存在 && 有效(指称.节点);
     };
-    if (const auto* g=std::get_if<正式表达招呼>(&值.表达对象))
-        return 值.表达用途==新表达用途::招呼 && 有效(g->原任务) && 有效(g->原消息) && 有效(g->内部场景)
-            && 有效(g->原角色) && g->促进依据.size()>=2 && 是有效指称(值.说话者) && 是有效指称(值.受话者)
+    const auto 合格交往=[&](const auto& g) {
+        return 有效(g.原任务) && 有效(g.原消息) && 有效(g.内部场景) && 有效(g.原角色)
+            && g.促进依据.size()>=2 && 是有效指称(值.说话者) && 是有效指称(值.受话者)
             && 值.说话者.节点!=值.受话者.节点 && 有效(值.成文参数.语言节点)
             && 有效(值.成文参数.交互窗口) && 有效(值.成文参数.交互作用域)
             && 值.来源关联.触发需求节点 && 有效(*值.来源关联.触发需求节点)
             && !值.来源关联.触发方法节点 && !值.来源关联.动作来源;
+    };
+    if (const auto* g=std::get_if<正式表达招呼>(&值.表达对象))
+        return 值.表达用途==新表达用途::招呼 && 合格交往(*g);
+    if (const auto* c=std::get_if<正式表达认知反馈>(&值.表达对象)) {
+        const auto& a=c->认知;
+        return 值.表达用途==新表达用途::陈述 && 合格交往(*c)
+            && 有效(a.前置来源) && 有效(a.依据) && a.起始<a.结束
+            && (a.态度==新态度种类::理解 || (a.态度==新态度种类::知道 && a.否定));
+    }
     if (std::holds_alternative<正式表达名称方向>(值.表达对象))
         return 新_语言类::核名称方向表达定义(值);
     if (const auto* x=std::get_if<正式表达外部服务结果>(&值.表达对象))
@@ -9265,7 +9281,7 @@ std::optional<稳定编码> 查服务需求表达(组织读取现场& 读,稳定
         const auto n=std::ranges::count(登记,基础字段内容{f.所属节点});
         if (!n) continue;
         const auto e=读字段表达需求(读,f.所属节点);
-        if (std::holds_alternative<正式表达招呼>(e.表达对象)) continue;
+        if (交往原消息(e)) continue;
         const auto* d=std::get_if<正式表达服务需求内容>(&e.表达对象);
         组织要求(n==1 && d && e.来源关联.触发需求节点==P);
         if (d->原任务!=T || d->服务对象!=H) continue;
@@ -9315,13 +9331,13 @@ std::optional<稳定编码> 查服务需求表达(组织读取现场& 读,稳定
             if (!问.可发问() && !问.表达需求) return {S::来源冲突,{}};
             已有=问.表达需求;
         }
-        else if (const auto* g=std::get_if<正式表达招呼>(&定义.表达对象)) {
+        else if (const auto 原消息=交往原消息(定义)) {
             // 一次来话不因重排、重读或父任务重建而重复表达。
             for (const auto& 项:登记) {
                 const auto id=std::get<稳定编码>(项);
                 const auto e=读字段表达需求(现场,id);
-                const auto* a=std::get_if<正式表达招呼>(&e.表达对象);
-                if (!a || a->原消息!=g->原消息) continue;
+                const auto a=交往原消息(e);
+                if (a!=原消息) continue;
                 组织要求(!已有);
                 已有=id;
             }
@@ -9384,7 +9400,7 @@ std::optional<稳定编码> 查服务需求表达(组织读取现场& 读,稳定
 
 新字段表达需求发布结果 新_语言类::建立或取得交往表达(const 正式表达需求& e,
     std::span<const 基础联合节点快照> 保护,const 基础只读预期& 预期) {
-    if (!std::holds_alternative<正式表达招呼>(e.表达对象) || 保护.empty() || 预期.字段集合组.empty()) return {};
+    if (!交往原消息(e) || 保护.empty() || 预期.字段集合组.empty()) return {};
     return 发表正式表达(e,保护,预期);
 }
 std::optional<新招呼种类> 新_语言类::解释交往文面(const std::string& 原文) const {

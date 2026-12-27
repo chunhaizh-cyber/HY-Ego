@@ -223,6 +223,7 @@ public:
 
 private:
     friend class 新_任务管理线程类;
+    bool 提交阅读(std::function<void()>);
     // 调度归属仅随本次入池工作传递，领域请求、执行身份与回执均不保存优先级。
     新任务工作接收结果 提交分层工作(const 新任务工作请求& 请求, bool 学习工作) noexcept;
     struct 实现;

@@ -596,6 +596,7 @@ struct 新_任务管理线程类::实现 final {
     // 普通自动治理分别处理安全根和服务根；保留固定小容量槽位，仅保存最近
     // 已完成自动决议的共享结果，不建立历史消息账。
     std::array<std::optional<已完成自动决议>, 2> 最近自动决议;
+    std::function<void()> 治理推进;
     std::unique_ptr<新_任务工作线程类> 工作线程;
     struct 工作占用 final {
         新任务工作请求 请求;
@@ -2623,7 +2624,15 @@ struct 新_任务管理线程类::实现 final {
                     return L"T="+std::to_wstring(k)+L" read="+std::to_wstring(int(d.状态))
                         +L" judge="+std::to_wstring(int(d.判断))+L" use="+std::to_wstring(int(a.状态));
                 });
-                报告工程停止("直属学习扫描材料无效");return;
+                // 工程异常归属本次不可变回执，不以最近建立的学习任务推断来源。
+                char 说明[384]{};
+                (void)std::snprintf(说明,sizeof(说明),
+                    "直属学习扫描材料无效 D=%llu T=%llu W=%llu prior=%llu child=%d phase=%d read=%d judge=%d use=%d basis=%d",
+                    static_cast<unsigned long long>(p.来源.D.值),static_cast<unsigned long long>(k),
+                    static_cast<unsigned long long>(o.请求.工作编号),static_cast<unsigned long long>(p.原查找号),
+                    int(bool(p.来源.子项)),int(p.用途),int(d.状态),int(d.判断),int(a.状态),
+                    d.依据 ? int(d.依据->资格.状态) : 0);
+                报告工程停止(说明);return;
             }
             return;
         }
@@ -6500,6 +6509,7 @@ struct 新_任务管理线程类::实现 final {
 
                 锁.unlock();
                 {
+                    if (治理推进) 治理推进();
                     // 诊断：主循环各推进步骤耗时（超过200毫秒才记）；调试开关关闭时直接调用。
                     const auto 计时 = [&]([[maybe_unused]] const wchar_t* 名, auto&& 步骤) {
 #ifdef HY_EGO_DEBUG_LOG_PARAM_BINDING
@@ -6932,7 +6942,7 @@ struct 新_任务管理线程类::实现 final {
                 if (本轮又有外设提示 || 查找已到期表达任务事件已加锁() != 待推进表达任务.end()
                     || 查找已到期表达补问答案已加锁() != 等待表达补问答案.end()) continue;
                 生命周期 = 新任务管理生命周期::等待消息;
-                变化.wait_for(锁, (std::min)(等待时长(配置.资源重试间隔毫秒),
+                变化.wait_for(锁, (std::min)(等待时长(治理推进 ? (std::min<std::uint64_t>)(50,配置.资源重试间隔毫秒) : 配置.资源重试间隔毫秒),
                     等待时长(配置.调度复核间隔毫秒)));
             }
 
@@ -7351,6 +7361,19 @@ bool 新_任务管理线程类::使用任务服务(const 新_任务类& 任务�
         工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"确认直接最终服务消费",
             L"直接最终消费的来源、正式结果或交接不一致；保留已发生事实。");
     }
+}
+
+void 新_任务管理线程类::绑定治理推进(std::function<void()> 交接) {
+    std::lock_guard 锁(实现_->互斥);
+    if (实现_->创建已尝试 || 实现_->治理推进 || !交接)
+        throw std::logic_error("invalid governance port lifetime");
+    实现_->治理推进=std::move(交接);
+}
+
+bool 新_任务管理线程类::派发阅读(std::function<void()> 作业) {
+    // 仅管理主循环在释放调度锁后调用；池在本线程退出前保持有效。
+    return !实现_->停止源.stop_requested() && 实现_->工作线程
+        && 实现_->工作线程->提交阅读(std::move(作业));
 }
 
 新任务管理操作状态 新_任务管理线程类::绑定自我筹办反馈(

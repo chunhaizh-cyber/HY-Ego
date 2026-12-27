@@ -1,6 +1,7 @@
 #include "表达.组织.h"
 #include "接收需求认知.服务.h"
 #include "../领域/新_方法类.h"
+#include <future>
 #include "解释.来话词出现.h"
 #include "../领域/语言.方向称名.h"
 #include "../领域/语言.方向答语.h"
@@ -1068,7 +1069,7 @@ std::vector<原文槽匹配> 匹配原文槽模式(
 
 正式含义文本解释结果 独立回读认知正文(认知依赖& d, 稳定编码 语言, const 新接收认知来源键& 来源,
     稳定编码 场景, const std::optional<新原始语言材料引用>& 分界范围,
-    std::string_view 正文, std::stop_token 停止) {
+    std::string_view 正文, std::stop_token 停止,const 新当次认知依据* 所引=nullptr) {
     using M = 表达模式匹配状态;
     using S = 新语言分界工程状态;
     using R = 新接收指代调用状态;
@@ -1089,8 +1090,11 @@ std::vector<原文槽匹配> 匹配原文槽模式(
     if (原文.状态 == S::资源失败) return {M::额度不足};
     if (原文.状态 == S::前提已变化) return {M::前提变化};
     if (原文.状态 != S::已完成 || !原文.信息 || 定位.前置来源节点 != 原文.信息->节点
-        || 定位.语言节点 != 语言 || 定位.起始标量 != 来源.原文起点 || 定位.结束标量 != 来源.原文终点
-        || 引文读回.信息->范围UTF8原文 != 原文.信息->固定UTF8原文
+        || 定位.语言节点 != 语言
+        || 定位.起始标量 != (所引 ? 所引->起始 : 来源.原文起点)
+        || 定位.结束标量 != (所引 ? 所引->结束 : 来源.原文终点)
+        || 定位.起始标量<来源.原文起点 || 定位.结束标量>来源.原文终点
+        || (!所引 && 引文读回.信息->范围UTF8原文 != 原文.信息->固定UTF8原文)
         || 角色.信息->消息.正文材料节点 != 原文.信息->固定文本材料) return {M::含义未支持};
 
     const auto 正式知识 = 读取原文槽模式(d,语言,停止);
@@ -3966,10 +3970,21 @@ struct 接收需求认知服务::实现 final {
     };
     std::map<稳定编码,std::shared_ptr<const 来话模式库>> 来话库;
     unsigned 连续优先=0;
+    bool 上次重查旧未决=false;
     std::vector<std::function<稳定编码()>> 文件调用;
     std::size_t 文件序{};
     稳定编码 全文{};
     bool 阅读停放{};
+    // 仅管理线程持有句柄；工作只交回解释候选，文件进度、学习及语言发表仍由原入口办理。
+    struct 原段解释 {
+        新语言前置来源信息 来源;
+        稳定编码 动作,提供者;
+        std::optional<std::string> 待完善;
+        std::vector<内容词待取> 词缺;
+        std::optional<接收入站需求> 候选;
+    };
+    std::future<稳定编码> 开卷;
+    std::future<原段解释> 在读;
     struct 文件缺词 { 内容词待取 原缺; 稳定编码 消息,前置,词序,词条; };
     std::optional<文件缺词> 待名称;
     接收需求认知会话语境 阅读语境{};
@@ -4024,6 +4039,27 @@ bool 接收需求认知服务::装配可信词头来源(std::shared_ptr<const �
             (it->second.语境==c ? S::精确重复 : S::来源冲突);
         实现_->会话组.emplace(c.公开宿主会话,实现::会话{c,false});return S::已登记;
     }catch(const std::bad_alloc&){return S::资源失败;}catch(const std::length_error&){return S::资源失败;}
+}
+bool 接收需求认知服务::来话会话仍活跃(稳定编码 原消息) const {
+    std::lock_guard g(实现_->锁);
+    const auto 项=实现_->进度.find(原消息);
+    if (项==实现_->进度.end()) return false;
+    const auto 会话=实现_->会话组.find(项->second.公开宿主会话);
+    return 会话!=实现_->会话组.end() && !会话->second.封存;
+}
+
+void 接收需求认知服务::收束文件解释() noexcept {
+    try {
+        if (实现_->开卷.valid()) (void)实现_->开卷.get();
+        if (实现_->在读.valid()) (void)实现_->在读.get();
+    }
+    catch (const std::future_error& e) {
+        if (e.code()!=std::make_error_code(std::future_errc::broken_promise))
+            工程异常终止(HY_EGO_WIDEN(__FILE__),__LINE__,L"收束文件解释",L"读取工作回执异常。",e.what());
+    }
+    catch (const 推进中断&) { /* 正在停止，保留原进度。 */ }
+    catch (const std::exception& e) { 工程异常终止(HY_EGO_WIDEN(__FILE__),__LINE__,L"收束文件解释",L"原段工作异常。",e.what()); }
+    catch (...) { 工程异常终止(HY_EGO_WIDEN(__FILE__),__LINE__,L"收束文件解释",L"原段工作发生未知异常。"); }
 }
 void 接收需求认知服务::封存会话(std::string_view c) noexcept {
     try {std::lock_guard g(实现_->锁);const auto it=实现_->会话组.find(c);if(it!=实现_->会话组.end())it->second.封存=true;
@@ -5178,6 +5214,135 @@ void 读取方法说明取值(认知依赖& d,方法说明材料& out,std::stop_
     }
 }
 
+namespace {
+正式模板成文结果 成文并独读认知引文(认知依赖& d,const 新关系实例树& 网,稳定编码 语言,
+    const 新接收认知来源键& 来源,稳定编码 场景,const std::optional<新原始语言材料引用>& 分界范围,
+    std::vector<基础联合节点快照>& 保护,std::stop_token 停止,const 新当次认知依据* 所引=nullptr) {
+    using S=新语言分界工程状态;
+    const auto 正式知识 = 读取原文槽模式(d,语言,停止);
+    std::vector<正式含义模式视图> 模式组;
+    for (const auto& 模式 : 正式知识) {
+        模式组.push_back({模式.文面,模式.模板,模式.角色声明});
+        并保护(保护,模式.保护);
+    }
+    const auto 角色成文 = [&](const 新语言结构含义角色& 声明,
+        const 正式成文角色材料& 材料) -> std::optional<std::string> {
+        if (声明.种类 != 新语言知识角色种类::子含义引用) return {};
+        const auto* 引文 = std::get_if<新原始语言材料引用>(&材料);
+        if (!引文) return {};
+        const auto 原文 = d.语言.读取认知原始语言材料(*引文,场景,d.语言世界,d.外设,d.特征值);
+        if (原文.状态 == S::资源失败) 资源();
+        if (原文.状态 == S::前提已变化) 漂移();
+        if (原文.状态 != S::已完成 || !原文.信息) return {};
+        return 原文.信息->范围UTF8原文;
+    };
+    return 按正式含义模板成文并回读(网,模式组,角色成文,[&](std::string_view 正文) {
+        return 独立回读认知正文(d,语言,来源,场景,分界范围,正文,停止,所引);
+    },停止);
+}
+}
+
+新语言分界调用结果<新当次认知依据> 接收需求认知服务::读取交往认知(稳定编码 消息,稳定编码 语言) const {
+    using S=新语言分界工程状态;
+    using A=新语言含义采用状态;
+    接收需求认知观察 o;
+    bool 完整尝试=false;
+    {
+        std::lock_guard 锁(实现_->锁);
+        const auto i=实现_->进度.find(消息);
+        if (i==实现_->进度.end()) return {S::未找到};
+        o=i->second.观察;
+        完整尝试=i->second.见证 && i->second.见证->完整();
+    }
+    if (!来话会话仍活跃(消息) || o.M!=消息 || o.文件来文 || o.D || !o.被动解释来源
+        || o.待取用场景答复 || o.待交接请求 || o.分界答复) return {S::未支持};
+    auto& d=实现_->依赖;
+    const auto& k=*o.被动解释来源;
+    const auto pre=d.语言.读取前置来源(k,d.外设);
+    if (!pre.信息) return {pre.状态};
+    if (k.接收消息节点!=消息 || k.原文起点 || k.原文终点!=标量数(pre.信息->固定UTF8原文)
+        || pre.信息->来源!=k || !有效(语言)) return {S::前提已变化};
+    const auto F=pre.信息->节点;
+    if (o.U && (o.阶段==阶段::已保存场景信息 || o.阶段==阶段::已读回认知主张)) {
+        const auto 是原陈述=[&](const auto& r) {
+            if (r.状态==A::资源失败) 资源();
+            if (r.状态==A::前提已变化) 漂移();
+            return (r.状态==A::已采用 || r.状态==A::精确重复) && r.信息
+                && r.信息->节点==o.U && r.信息->来源==k && r.信息->网.根
+                && r.信息->网.根->表达用途==新表达用途::陈述;
+        };
+        try {
+            if (是原陈述(d.语言.读取接收身份含义(k)) || 是原陈述(d.语言.读取接收认知主张(k))
+                || 是原陈述(d.语言.读取正式接收统一含义(k)))
+                return {S::已完成,新当次认知依据{F,*o.U,0,k.原文终点,新态度种类::理解,false}};
+        } catch(const 推进中断& e) {
+            return {e.状态==阶段::资源延后 ? S::资源失败 : S::前提已变化};
+        }
+    }
+    if (o.阶段!=阶段::语言解释待完善 || o.U) return {S::未支持};
+    if (o.已核缺名 && o.已核缺名->前置来源==F) {
+        const auto seq=d.语言.读取部分词序(F,o.已核缺名->依据);
+        if (!seq.信息) return {seq.状态};
+        const auto& 词段=seq.信息->序.词段组;
+        const auto 项=std::ranges::find_if(词段,[&](const auto& p) {
+            return p.词条 && p.起始标量==o.已核缺名->起始 && p.结束标量==o.已核缺名->结束;
+        });
+        if (项==词段.end()) return {S::前提已变化};
+        const auto 名称=d.名称.读取词条名称候选保护(*项->词条);
+        if (名称.状态==概念名称关系查询状态::资源失败) return {S::资源失败};
+        if (名称.状态!=概念名称关系查询状态::未找到) return {S::前提已变化};
+        return {S::已完成,*o.已核缺名};
+    }
+    if (o.待学句式 && 完整尝试 && o.待学句式->阶段==F)
+        return {S::已完成,新当次认知依据{F,F,0,k.原文终点,新态度种类::理解,true}};
+    return {S::未支持};
+}
+
+新语言分界调用结果<std::string> 接收需求认知服务::成文交往认知(const 正式表达需求& e,std::stop_token 停止) const {
+    using S=新语言分界工程状态;
+    const auto* c=std::get_if<正式表达认知反馈>(&e.表达对象);
+    if (!c || e.表达用途!=新表达用途::陈述) return {S::未支持};
+    auto& d=实现_->依赖;
+    const auto 语言=e.成文参数.语言节点;
+    const auto& a=c->认知;
+    const auto 初读=读取交往认知(c->原消息,语言);
+    if (!初读.信息) return {初读.状态};
+    if (*初读.信息!=a) return {S::前提已变化};
+    const auto r=d.语言.读取正式消息角色(c->原消息,新外设消息方向::接收);
+    if (r.状态==新接收指代调用状态::资源失败) return {S::资源失败};
+    if (!r.信息 || r.信息->事实!=c->原角色 || r.信息->受话者!=e.说话者.节点
+        || r.信息->说话者!=e.受话者.节点) return {S::前提已变化};
+    const 新接收认知来源键 原{c->原消息,0,标量数(r.信息->消息.UTF8正文),{}};
+    auto k=原;
+    k.原文起点=a.起始;
+    k.原文终点=a.结束;
+    const auto 范围=d.语言世界.建立或取得接收原文范围(d.语言,k,a.前置来源,语言);
+    if (!范围.信息) return {范围.状态};
+    const auto 场景=范围.信息->定位.所属语言场景;
+    const 新原始语言材料引用 引文{范围.信息->节点};
+    auto 网=按正式态度取材(d.语言,场景,e.说话者.节点,a.态度,a.否定,
+        {新语言知识角色类别::子含义,引文});
+    if (!网.信息) return {网.状态};
+    try {
+        std::vector<基础联合节点快照> 保护;
+        auto 文=成文并独读认知引文(d,*网.信息,语言,原,场景,引文,保护,停止,&a);
+        using M=表达模式匹配状态;
+        if (文.状态==M::额度不足) return {S::资源失败};
+        if (文.状态==M::前提变化) return {S::前提已变化};
+        if (文.状态!=M::已完成 || !文.独立回读 || 文.正文.empty()) return {S::未支持};
+        并保护(保护,文.独立回读->关系读据);
+        const auto 末读=读取交往认知(c->原消息,语言);
+        if (!末读.信息) return {末读.状态};
+        if (*末读.信息!=a || 停止.stop_requested()) return {S::前提已变化};
+        const auto 核=全局基础数据集.核验联合节点预期(保护);
+        if (核==基础节点组追加状态::资源失败) return {S::资源失败};
+        if (核!=基础节点组追加状态::已完成) return {S::前提已变化};
+        return {S::已完成,std::move(文.正文)};
+    } catch(const 推进中断& x) {
+        return {x.状态==阶段::资源延后 ? S::资源失败 : S::前提已变化};
+    }
+}
+
 新语言分界调用结果<std::string> 接收需求认知服务::从正式接收信息成文(
     const 新接收认知来源键& 来源, const 语言图交互上下文& 交互, std::stop_token 停止,
     std::optional<新理解预览独立读回证据>* 独读证据,const 新_方法类* 方法,
@@ -5350,28 +5515,6 @@ void 读取方法说明取值(认知依赖& d,方法说明材料& out,std::stop_
                 原全文模式 = 原根->所用知识组.front();
             }
         }
-        const auto 成文引文 = [&] {
-            const auto 正式知识 = 读取原文槽模式(d,语言,停止);
-            std::vector<正式含义模式视图> 模式组;
-            for (const auto& 模式 : 正式知识) {
-                模式组.push_back({模式.文面,模式.模板,模式.角色声明});
-                并保护(保护,模式.保护);
-            }
-            const auto 角色成文 = [&](const 新语言结构含义角色& 声明,
-                const 正式成文角色材料& 材料) -> std::optional<std::string> {
-                if (声明.种类 != 新语言知识角色种类::子含义引用) return {};
-                const auto* 引文 = std::get_if<新原始语言材料引用>(&材料);
-                if (!引文) return {};
-                const auto 原文 = d.语言.读取认知原始语言材料(*引文,场景,d.语言世界,d.外设,d.特征值);
-                if (原文.状态 == S::资源失败) 资源();
-                if (原文.状态 == S::前提已变化) 漂移();
-                if (原文.状态 != S::已完成 || !原文.信息) return {};
-                return 原文.信息->范围UTF8原文;
-            };
-            return 按正式含义模板成文并回读(网,模式组,角色成文,[&](std::string_view 正文) {
-                return 独立回读认知正文(d,语言,来源,场景,分界范围,正文,停止);
-            },停止);
-        };
         const bool 有结构陈述 = std::ranges::any_of(网.内容项组,[&](const auto& 项) {
             if (是限域关系陈述(网,项)) return true;
             if (std::holds_alternative<新篇章组合>(项.内容) || 读取未限定状态变化(项)) return true;
@@ -5448,7 +5591,7 @@ void 读取方法说明取值(认知依赖& d,方法说明材料& out,std::stop_
             成文 = 成文正式结构表达(d,网,语言,交互,陈述模板用途::理解成文,保护,停止,
                 &来源,组织.信息->认知依据);
         } else {
-            成文 = 成文引文();
+            成文 = 成文并独读认知引文(d,网,语言,来源,场景,分界范围,保护,停止);
         }
         using M = 表达模式匹配状态;
         if (成文.状态 == M::停止) 检查认知停止(停止);
@@ -7861,21 +8004,36 @@ std::vector<接收需求认知观察> 接收需求认知服务::读取文件观�
 }
 
 std::optional<接收需求认知观察> 接收需求认知服务::推进一次(std::stop_token stop){
-    return 推进内部(stop,nullptr);
+    return 推进内部(stop,nullptr,nullptr);
 }
 std::optional<接收需求认知观察> 接收需求认知服务::分段推进一次(
-    std::stop_token stop,std::optional<新来话模式段>& 待派,const 名称缺口交接& 交接) {
+    std::stop_token stop,std::optional<新来话模式段>& 待派,const 名称缺口交接& 交接,const std::function<bool(std::function<void()>)>& 派发) {
     待派.reset();
     auto& x=*实现_;
-    if (stop.stop_requested() || x.阅读停放
-        || (x.文件序==x.文件调用.size() && x.段序==x.待读段.size())) return 推进内部(stop,&待派);
+    // 空观察也可能是在途交接。只有完整扫描明确让出本轮时才碰文件游标。
+    const bool 有读件=!x.阅读停放 && (x.文件序<x.文件调用.size() || x.段序<x.待读段.size());
+    bool 可读文件=false;
+    auto 来话=推进内部(stop,&待派,有读件 ? &可读文件 : nullptr);
+    if (!可读文件 || 来话 || 待派 || stop.stop_requested()) return 来话;
+    if (x.在读.valid() && x.在读.wait_for(std::chrono::seconds(0))!=std::future_status::ready) return {};
     接收需求认知观察 out;
     out.文件来文=true;
     auto d=x.依赖;
     const bool 原已交接=x.待名称.has_value();
     try {
         if (x.段序==x.待读段.size()) {
-            if (!有效(x.全文)) x.全文=x.文件调用.at(x.文件序)();
+            if (!有效(x.全文)) {
+                if (!x.开卷.valid()) {
+                    auto 工作=std::make_shared<std::packaged_task<稳定编码()>>(x.文件调用.at(x.文件序));
+                    auto 回执=工作->get_future();
+                    if (派发([工作]{(*工作)();})) x.开卷=std::move(回执);
+                    return {};
+                }
+                if (x.开卷.wait_for(std::chrono::seconds(0))!=std::future_status::ready) return {};
+                x.全文=x.开卷.get();
+                if (stop.stop_requested()) return {};
+                if (!有效(x.全文)) throw 推进中断{阶段::未处理,"本次读取未获执行许可"};
+            }
             const auto 段=d.外设.文件段序(x.全文);
             if (段.empty()) throw std::runtime_error("no readable paragraphs");
             x.待读段.insert(x.待读段.end(),段.begin(),段.end());
@@ -7885,7 +8043,7 @@ std::optional<接收需求认知观察> 接收需求认知服务::分段推进�
         out.M=x.待读段.at(x.段序);
         const auto lang=x.阅读语境.语言;
         if (x.待名称 && 读入站名称(d,lang,x.待名称->原缺.词面).状态==概念名称关系查询状态::未找到)
-            return 推进内部(stop,&待派);
+            return {};
         const auto role=d.语言.读取正式消息角色(out.M,新外设消息方向::文件读取);
         using R=新接收指代调用状态;
         if (role.状态==R::资源失败) 资源();
@@ -7922,8 +8080,26 @@ std::optional<接收需求认知观察> 接收需求认知服务::分段推进�
                     trace+=L" name="+std::to_wstring(n->节点.值)+L" C="+std::to_wstring(n->概念节点.值);
             (void)记录运行日志(L"文件阅读",L"原段重解名称独读",trace);
         }
-        std::vector<内容词待取> gaps;
-        auto expr=解释入站陈述(d,x.阅读语境,*pre.信息,stop,pending,&gaps);
+        if (!x.在读.valid()) {
+            auto 工作=std::make_shared<std::packaged_task<实现::原段解释()>>([d,context=x.阅读语境,stop,
+                job=实现::原段解释{*pre.信息,m.读取动作,m.文件交互者,{},{},{}}]() mutable {
+                (void)记录运行日志(L"文件阅读",L"原段解释开始",L"M="+std::to_wstring(job.来源.来源.接收消息节点.值)
+                    +L" action="+std::to_wstring(job.动作.值));
+                job.候选=解释入站陈述(d,context,job.来源,stop,job.待完善,&job.词缺);
+                (void)记录运行日志(L"文件阅读",L"原段解释交回",L"M="+std::to_wstring(job.来源.来源.接收消息节点.值));
+                return std::move(job);
+            });
+            auto 回执=工作->get_future();
+            if (派发([工作]{(*工作)();})) x.在读=std::move(回执);
+            return {};
+        }
+        auto job=x.在读.get();
+        if (stop.stop_requested()) return {};
+        if (job.来源.节点!=pre.信息->节点 || job.来源.来源!=k || job.来源.固定文本材料!=m.正文材料节点
+            || job.来源.固定UTF8原文!=m.UTF8正文 || job.动作!=m.读取动作 || job.提供者!=m.文件交互者) 漂移();
+        auto& gaps=job.词缺;
+        auto& expr=job.候选;
+        pending=std::move(job.待完善);
         if (!expr && !x.待名称 && gaps.size()==1 && !gaps.front().多义) {
             const auto& gap=gaps.front();
             const auto w=读入站词(d,lang,gap.词面);
@@ -8157,7 +8333,8 @@ std::optional<接收需求认知观察> 接收需求认知服务::分段推进�
 }
 
 std::optional<接收需求认知观察> 接收需求认知服务::推进内部(
-    std::stop_token stop,std::optional<新来话模式段>* 待派) {
+    std::stop_token stop,std::optional<新来话模式段>* 待派,bool* 可读文件) {
+    if (可读文件) *可读文件=false;
     auto& impl=*实现_;auto d=impl.依赖;
     std::shared_ptr<const 新来话模式材料> 本次材料;
     std::shared_ptr<const 来话未命中见证> 旧见证;
@@ -8222,7 +8399,10 @@ std::optional<接收需求认知观察> 接收需求认知服务::推进内部(
         }
         上次=impl.上次;
     }
-    if (活跃会话.empty() && 封存续办.empty()) return {};
+    if (活跃会话.empty() && 封存续办.empty()) {
+        if (可读文件) *可读文件=!取材在途;
+        return {};
+    }
     auto records = 活跃会话.empty() ? 新外设接收记录完整结果{新外设事实状态::已完成}
         : d.外设.读取场景当前及指定接收记录(活跃会话,续办消息);
     if(records.状态==新外设事实状态::资源失败){
@@ -8269,6 +8449,8 @@ std::optional<接收需求认知观察> 接收需求认知服务::推进内部(
             if(it!=impl.进度.end()&&(it->second.待收||等派发位(it->second)))continue;
             const bool 冷=it!=impl.进度.end()&&it->second.观察.阶段==阶段::语言解释待完善
                 &&!it->second.依据变化续办&&!it->second.待首次读回场景答复&&!封存可续办(it->second);
+            // 无新依据的旧消息不连续挤占读件。已就绪的取材与续段仍按在途交互处理。
+            if (冷 && 可读文件 && impl.上次重查旧未决 && !it->second.就绪 && !it->second.续段) continue;
             if(待派&&冷!=(pass==0 ? 先冷 : !先冷))continue;
             if (it!=impl.进度.end() && !已到处理时间(it->second)) continue;
             if (it==impl.进度.end()) {
@@ -8277,12 +8459,17 @@ std::optional<接收需求认知观察> 接收需求认知服务::推进内部(
                 it=impl.进度.emplace(m.消息节点,std::move(初始)).first;
             }
             chosen=&m;
+            if (可读文件) impl.上次重查旧未决=冷;
             if(待派)impl.连续优先=冷 ? 0u : (std::min)(2u,impl.连续优先+1u);
             impl.上次=实现::接收来源顺序(来源顺序(m));
             原会话已封存 = 封存;
             work=it->second;
             分界配置=impl.分界询问配置;
             break;
+        }
+        if (!chosen && 可读文件 && !取材在途) {
+            impl.上次重查旧未决=false;
+            *可读文件=true;
         }
     }
     if(!chosen){
@@ -8409,7 +8596,7 @@ std::optional<接收需求认知观察> 接收需求认知服务::推进内部(
         static_assert(std::is_nothrow_move_assignable_v<实现::调度>);
         actual=实现::调度(work);return true;
     };
-    auto out=work.观察;out.M=m.消息节点;
+    auto out=work.观察;out.M=m.消息节点;out.已核缺名.reset();
     if (work.前置 == 实现::前置阶段::待接纳) {
         using S = 新语言分界工程状态;
         using P = 实现::前置阶段;
@@ -9366,6 +9553,9 @@ std::optional<接收需求认知观察> 接收需求认知服务::推进内部(
                             work.续段=新来话模式段{本次材料->定位,新来话模式工序::词出现复核,本次材料,{},*id};
                             本次见证.reset();
                         }
+                        if (id && !x.多义 && id==work.已核词序 && id!=work.已核多义词序
+                            && 名称.状态==概念名称关系查询状态::未找到)
+                            out.已核缺名=新当次认知依据{固定来源.节点,*id,x.角色.起始标量,x.角色.结束标量,新态度种类::知道,true};
                         if (id) *陈述待完善+="；部分词序="+std::to_string(id->值)
                             +(x.多义 ? "；同次词义待澄清" : id==work.已核词序 ? "；已核词出现，等候名称" : "；待复核词出现");
                         if (id && x.多义 && id==work.已核多义词序) {

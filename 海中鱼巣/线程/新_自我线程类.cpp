@@ -10,6 +10,8 @@
 #include "../业务/新_外设世界树类.h"
 #include "../领域/新_本能函数管理类.h"
 #include "../领域/新_方法类.h"
+#include "../领域/本能交互.运行接口.h"
+#include <shared_mutex>
 #include "../核心/日志系统.h"
 #include "../核心/容错检查.h"
 
@@ -791,7 +793,7 @@ struct 新_自我线程类::实现 final {
     新服务值结算确认接口* 服务结算确认端口 = nullptr;
     字段询问本能运行服务* 开放询问 = nullptr;
 
-    // 仅自我线程访问。发布保护变化时留原消息定位，下一轮重新读父治理与同窗依据。
+    // 仅管理线程访问。父项待建或保护变化时只留原消息定位，下轮重新核源和读取治理。
     std::set<稳定编码> 待重读交往来源;
     void 推进服务取得表达(const 新任务因果子需求提议& 当前,std::stop_token 停止,std::optional<稳定编码> 来话) {
         const auto 发布=开放询问->准备服务取得表达(当前,*初始化结果->自我存在,停止,来话);
@@ -832,7 +834,7 @@ struct 新_自我线程类::实现 final {
         const auto 父=任务服务->读取服务需求补问父治理(*初始化结果->完成服务需求,*初始化结果->自我存在);
         using F=新服务需求补问父治理读取状态;
         if (父.状态==F::资源失败) throw std::bad_alloc{};
-        if (父.状态==F::前提已变化) {
+        if (父.状态==F::前提已变化 || 父.状态==F::父需求未取得 || 父.状态==F::父任务未取得) {
             待重读交往来源.insert(M);
             return;
         }
@@ -968,6 +970,8 @@ struct 新_自我线程类::实现 final {
     std::optional<扫描诊断> 待记录扫描诊断;
 
     struct 筹办反馈桥 final {
+        std::mutex 推进互斥;
+        std::shared_mutex 核准在途;
         std::mutex 互斥;
         实现* 目标 = nullptr;
     };
@@ -1203,14 +1207,138 @@ struct 新_自我线程类::实现 final {
         新部分服务要求目标 目标;
     };
 
+    // 请求者在判断结束前保持入参有效。专用互斥与治理邮箱、管理锁独立；
+    // 整批摘走后才读领域，满足判断不取得调度锁、不尝试推进任何任务。
+    struct 判断请求 {
+        判断请求* 下一个{};
+        bool 已交付{};
+        virtual void 判定() noexcept = 0;
+    };
+    mutable std::mutex 判断互斥;
+    mutable std::condition_variable_any 判断变化;
+    mutable 判断请求 *队首{}, *队尾{};
+    std::thread::id 判断线程{};
+
+    template<class F> auto 请自我判断(F 核验) const -> std::invoke_result_t<F> {
+        using R=std::invoke_result_t<F>;
+        struct 请求 final : 判断请求 {
+            F& 操作;
+            std::optional<R> 结果;
+            std::exception_ptr 故障;
+            explicit 请求(F& 调用):操作(调用){}
+            void 判定() noexcept override {
+                try {结果.emplace(操作());} catch (...) {故障=std::current_exception();}
+            }
+        } 项(核验);
+        std::unique_lock 锁(判断互斥);
+        if (判断线程==std::this_thread::get_id()) { 锁.unlock(); return 核验(); }
+        if (停止源.stop_requested() || 判断线程==std::thread::id{}) return R{};
+        if (队尾) 队尾->下一个=&项; else 队首=&项;
+        队尾=&项;
+        判断变化.notify_all();
+        判断变化.wait(锁,[&]{return 项.已交付;});
+        if (项.故障) std::rethrow_exception(项.故障);
+        return std::move(*项.结果);
+    }
+
+    void 运行() noexcept {
+        {
+            std::lock_guard 锁(判断互斥);
+            判断线程=std::this_thread::get_id();
+        }
+        {
+            std::lock_guard 锁(状态互斥);
+            线程已进入=true;
+            生命周期=新自我线程生命周期::等待治理消息;
+            状态变化.notify_all();
+        }
+        std::unique_lock 锁(判断互斥);
+        for (;;) {
+            判断变化.wait(锁,停止源.get_token(),[this]{return 队首!=nullptr;});
+            if (!队首 && 停止源.stop_requested()) break;
+            auto* 批=std::exchange(队首,nullptr);
+            队尾=nullptr;
+            while (批) {
+                auto* 项=批;
+                批=项->下一个;
+                锁.unlock();
+                项->判定();
+                锁.lock();
+                项->已交付=true;
+                判断变化.notify_all();
+            }
+        }
+        判断线程={};
+        锁.unlock();
+        // 停机仅回收已交付的句柄。先放行所有已受理判断，再等待管理线程退出本批。
+        if (反馈桥) {
+            std::lock_guard 收口(反馈桥->推进互斥);
+            推进治理一轮();
+        } else 推进治理一轮();
+    }
+
+    bool 核对本次调用(const 方法参数场景& 场景,std::optional<稳定编码> X,
+        std::optional<稳定编码> 直接,const std::optional<新方法任务成员绑定>& 成员) const {
+        if (停止源.stop_requested() || !初始化结果 || !初始化结果->成功()
+            || !初始化结果->自我存在 || !初始化结果->安全根需求 || !初始化结果->服务根需求) return false;
+        const auto M=场景.方法节点();
+        const auto& 参数=场景.全部角色绑定();
+        const auto 定义=方法服务->获取方法(M);
+        if (!定义 || 定义->启用状态!=新方法启用状态::启用
+            || 定义->实现方式!=新方法实现方式::本能 || !定义->本能函数登记名) return false;
+        if (场景.用途()==新方法参数场景用途::模拟) {
+            auto* 模拟=场景.获取模拟运行接口();
+            if (X || 直接 || !模拟 || !模拟->核验模拟参数(M,参数)) return false;
+             // 只核已打开的调用窗口。读取身份不要求也不授予场景构造或动作发布权限。
+            const auto* 隔离=dynamic_cast<const 新方法隔离执行接口*>(模拟);
+            if (!隔离) return false;
+            const auto 调用=隔离->读取当前调用身份();
+            return 调用.方法节点==M && 有效(调用.场景节点) && 有效(调用.调用节点) && !调用.主动作;
+        }
+        if (场景.用途()!=新方法参数场景用途::执行 || bool(X)==bool(直接)) return false;
+        if (直接) {
+            const auto 依据=方法服务->读取直接调用身份(*直接);
+            if (!依据 || 依据->节点!=*直接 || 依据->方法节点!=M || 依据->已收束 || 依据->动作节点
+                || !有效(依据->现实场景) || !有效(依据->外设场景) || 参数.empty() || 成员
+                || 依据->参数引用组.size()!=参数.size()) return false;
+            for (std::size_t i=0;i<参数.size();++i)
+                if (参数[i].有序引用!=依据->参数引用组[i]) return false;
+            return 依据->参数引用组.front().信息节点==*初始化结果->自我存在;
+        }
+        const auto 步=任务服务->获取执行实例(*X);
+        if (!步 || 步->方法节点!=M || 步->状态!=新任务执行状态::执行中
+            || 步->结束时间 || 步->普通动作节点 || !步->本能采用
+            || 步->本能采用->参数绑定组!=参数 || 步->本能采用->任务成员绑定!=成员
+            || 步->本能采用->执行分支节点!=场景.执行分支节点() || !步->结果获取方案.完整()) return false;
+        const auto T=任务服务->获取任务(步->任务节点);
+        const auto 根=步->所属组合执行 ? 任务服务->获取执行实例(*步->所属组合执行) : 步;
+        if (!T || !根 || 根->任务节点!=T->节点 || 根->所属组合执行 || !根->本能采用
+            || T->当前状态!=新任务状态::执行中 || T->最近执行实例节点!=根->节点
+            || 根->状态!=新任务执行状态::执行中 || 根->结束时间
+            || 根->执行服务需求!=步->执行服务需求) return false;
+        if (步->所属组合执行 && (!步->冻结调用步骤 || 根->组合步骤执行组.empty()
+            || 根->组合步骤执行组.back()!=*X)) return false;
+        if (根->表达需求节点) {
+            // 表达执行以 E 为来源。组合准备步可只沿所属执行读 E，交付步必须与其同窗。
+            if (有效(根->执行服务需求) || (步->表达需求节点 &&
+                (步->表达需求节点!=根->表达需求节点 || 步->表达窗口节点!=根->表达窗口节点
+                 || 步->表达执行场景节点!=根->表达执行场景节点))) return false;
+            const auto 批准=任务服务->读取表达方法批准(T->节点);
+            if (!批准 || 批准->表达需求节点!=根->表达需求节点 || 根->表达需求节点!=T->表达需求节点
+                || 批准->方法节点!=根->方法节点 || 批准->窗口!=根->表达窗口节点
+                || 批准->采用!=根->本能采用 || 根->表达显示回执) return false;
+        } else if (!有效(根->执行服务需求) || T->表达需求节点 || 步->表达需求节点) return false;
+        return !停止源.stop_requested() && 任务服务->获取执行实例(*X)==步 && 任务服务->获取任务(T->节点)==T;
+    }
+
     struct 需求合法性结果 final {
         std::optional<自我需求合法性判定> 判定;
-        const wchar_t* 原因;
+        const wchar_t* 原因 = L"判断通道已停止";
         std::optional<稳定编码> 正式依据{};
         bool 资源失败 = false;
     };
 
-    需求合法性结果 判定需求合法性(稳定编码 主体, 稳定编码 目标存在, 稳定编码 特征类型,
+    需求合法性结果 确认正式需求(稳定编码 主体, 稳定编码 目标存在, 稳定编码 特征类型,
         bool 外来, 稳定编码 产生依据, const 新自我本能需求复核结果* 本次读据 = nullptr) const noexcept {
         if (!有效(目标存在) || !有效(特征类型) || !有效(产生依据))
             return {{}, L"缺少正式需求目标或产生依据"};
@@ -1240,6 +1368,11 @@ struct 新_自我线程类::实现 final {
         // 两轴当前值已经取得。当前没有生效的需求准入区间方向表；
         // 6120 的控制态与 6150 的调度阈值不用于本判定。没有确定后果的因果不构成禁令。
         return {自我需求合法性判定::合法, L"已核实合理产生依据，未发现明确禁止的目标", 产生依据};
+    }
+
+    需求合法性结果 判定需求合法性(稳定编码 主体,稳定编码 目标存在,稳定编码 特征类型,
+        bool 外来, 稳定编码 产生依据, const 新自我本能需求复核结果* 本次读据 = nullptr) const noexcept {
+        return 请自我判断([&] { return 确认正式需求(主体,目标存在,特征类型,外来,产生依据,本次读据); });
     }
 
     需求合法性结果 判定需求合法性(const 自我需求候选& 候选) const noexcept {
@@ -1541,9 +1674,9 @@ struct 新_自我线程类::实现 final {
     新自我本能需求复核结果 复核需求(
         std::optional<稳定编码> 来源 = std::nullopt) const noexcept {
         // 初始化结果在启动后不再修改；绝不持状态互斥调用领域服务。
-        return 复核自我本能需求(*世界树服务, *需求服务,
+        return 请自我判断([&]{ return 复核自我本能需求(*世界树服务, *需求服务,
             *初始化结果->自我存在, *初始化结果->安全根需求,
-            *初始化结果->服务根需求, 来源);
+            *初始化结果->服务根需求, 来源); });
     }
 
     enum class 方法学习发现状态 : std::uint8_t {
@@ -6171,12 +6304,12 @@ struct 新_自我线程类::实现 final {
             && 结果.筹办裁决->唯一具备配对节点
             && 结果.筹办裁决->唯一对应结果节点
             && 结果.筹办裁决->本能采用) {
-            结果.执行方向核验 = 任务服务->核验任务执行方向(
-                定位.任务节点,
-                *结果.筹办裁决->本能采用,
-                *初始化结果->自我存在,
-                *初始化结果->安全根需求,
-                *初始化结果->服务根需求);
+            结果.执行方向核验 = 请自我判断([&] {
+                return 任务服务->核验任务执行方向(定位.任务节点,
+                    *结果.筹办裁决->本能采用, *初始化结果->自我存在,
+                    *初始化结果->安全根需求, *初始化结果->服务根需求);
+            });
+            if (停止源.stop_requested()) { 结果.状态=新自我消息处理状态::停止取消; return 结果; }
             if (结果.执行方向核验->状态
                 == 新任务治理执行方向核验状态::资源失败) {
                 return std::nullopt;
@@ -6231,12 +6364,7 @@ struct 新_自我线程类::实现 final {
                 (void)调试日志<调试切片::PARAM_BINDING>(L"执行前判断", L"方向核验", 文本.str());
             } catch (...) {}
 #endif
-            // 2026-11-07 用户裁决：执行前判断暂时全部判通过。任务状态/定位已变化（事实变化）
-            // 与结构不一致/资源失败（工程故障）不是判断结论，仍按原口径处理。
-            if (判断.状态 == 新自我执行前判断状态::暂缓执行
-                || 判断.状态 == 新自我执行前判断状态::拒绝执行
-                || 判断.状态 == 新自我执行前判断状态::缺少执行依赖)
-                判断.状态 = 新自我执行前判断状态::允许执行;
+            // 方向、依赖、事实和安全判断均原样交还；缺证没有调用权。
             if (判断.状态 == 新自我执行前判断状态::允许执行) {
                 // 方向许可绑定完整采用；后续只复核它，不因新候选出现重新排名。
                 if (结果.执行方向核验->本能采用 != 结果.筹办裁决->本能采用) {
@@ -6828,8 +6956,8 @@ struct 新_自我线程类::实现 final {
         if (独立学习 && 执行 && (执行->词典读取 || 执行->结果获取方案.方向询问需求节点)) {
             try {
                 if (执行->结果获取方案.方向询问需求节点)
-                    学习=任务服务->读取方向询问执行目标(定位.任务节点,执行->执行服务需求,定位.执行实例节点);
-                else 学习=任务服务->读取学习词典执行目标(定位.任务节点,执行->执行服务需求,定位.执行实例节点);
+                    学习=请自我判断([&]{return 任务服务->读取方向询问执行目标(定位.任务节点,执行->执行服务需求,定位.执行实例节点);});
+                else 学习=请自我判断([&]{return 任务服务->读取学习词典执行目标(定位.任务节点,执行->执行服务需求,定位.执行实例节点);});
             }
             catch (const std::bad_alloc&) {return std::nullopt;}
             catch (const std::length_error&) {return std::nullopt;}
@@ -6843,7 +6971,7 @@ struct 新_自我线程类::实现 final {
             if (认知进度 == 需求认知读取进度::资源重试) return std::nullopt;
             if (认知进度 != 需求认知读取进度::可继续) return 结果;
             发现方法问题学习(定位.任务节点,定位.执行实例节点);
-            结果.任务需求当前复核 = 任务服务->复核任务当前需求(定位.任务节点);
+            结果.任务需求当前复核 = 请自我判断([&]{return 任务服务->复核任务当前需求(定位.任务节点);});
         }
         if (结果.任务需求当前复核->状态
                 == 新需求当前满足状态::资源失败) {
@@ -7233,9 +7361,14 @@ struct 新_自我线程类::实现 final {
         return false;
     }
 
-    void 运行() noexcept {
-        来话交接 来话;
+    来话交接 来话;
+    std::optional<std::chrono::steady_clock::time_point> 首次重试;
+    bool 扫描需要让出 = false, 治理已开始 = false;
+
+    // 由 manager 在调度锁外取一次就绪批。未完成的异步工作只保留原句柄。
+    void 推进治理一轮() noexcept {
         const auto 收束取材=[&]{
+            if (接收认知) 接收认知->收束文件解释();
             if(来话.在途.工作&&任务管理) {
                 (void)任务管理->移交停止来话模式段(*来话.在途.工作);
                 来话.在途={};
@@ -7243,14 +7376,10 @@ struct 新_自我线程类::实现 final {
         };
         try {
             std::unique_lock 锁(状态互斥);
-            // 入口就绪不等待首次业务工作；消息可入队，但仍在首次准备后处理。
-            线程已进入 = true;
-            生命周期 = 停止已请求
-                ? 新自我线程生命周期::正在停止
-                : 新自我线程生命周期::启动中;
-            状态变化.notify_all();
-            std::optional<std::chrono::steady_clock::time_point> 首次重试;
-            if (!停止已请求) {
+            if (!线程已进入 || 线程已完成) return;
+            if (!治理已开始 && !停止已请求 && !停止源.stop_requested()) {
+                治理已开始=true;
+                {
                 // 跨owner的复核不能持状态互斥，启动方须能及时取得入口见证。
                 锁.unlock();
                 const auto 首次结果 = 复核需求();
@@ -7269,38 +7398,10 @@ struct 新_自我线程类::实现 final {
                 ? 新自我线程生命周期::正在停止
                 : 新自我线程生命周期::等待治理消息;
             状态变化.notify_all();
-            const auto 等待推进 = [&](std::optional<std::chrono::steady_clock::time_point> 时点 = std::nullopt) {
-                if (!待转交事实变化.empty() && 普通消息数量已加锁() < 消息配置->邮箱容量) return;
-                if (来话待核工作 || 有关联变化通知() || 最终服务工作待唤醒.load() || 接收认知待唤醒 || !待处理新外设场景.empty() || !待核临时交互确认.empty()) return;
-                if (需求扫描阶段 == 新自我需求扫描阶段::等待扫描结果
-                    && 扫描工作结果.valid()
-                    && 扫描工作结果.wait_for(std::chrono::milliseconds(0)) == std::future_status::ready) return;
-                if (首次重试 && (!时点 || *首次重试 < *时点)) 时点 = 首次重试;
-                if(来话.有事() && 来话.下次 != std::chrono::steady_clock::time_point::max()
-                    && (!时点||来话.下次<*时点))时点=来话.下次;
-                if(接收认知) {
-                    const auto next=最近接收认知推进+std::chrono::milliseconds(500);
-                    if(!时点||next<*时点)时点=next;
-                }
-                时点 = 合并后台推进时点已加锁(时点);
-                生命周期 = 新自我线程生命周期::等待治理消息;
-                if (时点) 状态变化.wait_until(锁, *时点);
-                else 状态变化.wait(锁, [this] {
-                    return 来话待核工作 || 停止已请求 || 有关联变化通知() || 最终服务工作待唤醒.load() || 接收认知待唤醒
-                        || !待处理新外设场景.empty() || !待核临时交互确认.empty()
-                        || 有未停放消息已加锁()
-                        || (!待转交事实变化.empty() && 普通消息数量已加锁() < 消息配置->邮箱容量)
-                        || 有学习结果已就绪()
-                        || (需求扫描阶段 == 新自我需求扫描阶段::等待扫描结果
-                            && 扫描工作结果.valid()
-                            && 扫描工作结果.wait_for(std::chrono::milliseconds(0)) == std::future_status::ready)
-                        || std::any_of(自动承接.begin(), 自动承接.end(),
-                            [](const auto& 项) { return 项.has_value(); });
-                });
-            };
+            }
             std::vector<std::shared_ptr<消息项>> 本轮;
-            bool 扫描需要让出 = false;
-            while (!停止已请求 && !停止源.stop_requested()) {
+            do {
+                if (停止已请求 || 停止源.stop_requested()) break;
                 if (独立学习 && 独立学习->学习.尚需补投() && 普通消息数量已加锁() < 消息配置->邮箱容量) {
                     锁.unlock();
                     独立学习->学习.补投学习提醒();
@@ -7528,13 +7629,13 @@ struct 新_自我线程类::实现 final {
                         重读.swap(待重读交往来源);
                         for (const auto M:重读) {
                             if (token.stop_requested()) break;
-                            重读服务取得目标(M,token);
+                            if (provider->来话会话仍活跃(M)) 重读服务取得目标(M,token);
                         }
                         std::optional<新来话模式段> 本次待派;
                         const auto observed=provider->分段推进一次(token,本次待派,
                             [&](const 新来话模式段& q,const 新来话名称读据& 证) {
                                 return 交付文件首次名称(q,证,独立学习.get(),token);
-                            });
+                            },[&](std::function<void()> 作业){return 任务管理->派发阅读(std::move(作业));});
                         if (observed && observed->待学句式 && !token.stop_requested() && 独立学习 && 独立学习->句式目标) {
                             const auto& 源=*observed->待学句式;
                             const auto& 队=独立学习->队列;
@@ -7550,7 +7651,9 @@ struct 新_自我线程类::实现 final {
                                 +L" pre="+std::to_wstring(源.阶段.值)+L" result="+std::to_wstring(static_cast<int>(ret.状态)));
                         }
                         if (observed && !observed->文件来文 && observed->M.值 && !token.stop_requested()
-                            && observed->阶段==接收需求认知阶段::已保存场景信息 && !observed->待取用场景答复
+                            && (observed->阶段==接收需求认知阶段::已保存场景信息
+                                || observed->阶段==接收需求认知阶段::已读回认知主张
+                                || observed->待学句式 || observed->已核缺名) && !observed->待取用场景答复
                             && !重读.contains(observed->M))
                             重读服务取得目标(observed->M,token);
                         if(本次待派) {
@@ -7939,8 +8042,9 @@ struct 新_自我线程类::实现 final {
                     const auto 下次 = 当前时点 + 有界等待时长(消息配置->资源重试间隔毫秒);
                     if (!最近时点 || 下次 < *最近时点) 最近时点 = 下次;
                 }
-                等待推进(最近时点);
-            }
+                生命周期=新自我线程生命周期::等待治理消息;
+            } while (false);
+            if (!停止已请求 && !停止源.stop_requested()) return;
             生命周期 = 新自我线程生命周期::正在停止;
             停止源.request_stop();
             if(接收认知) {
@@ -8018,7 +8122,7 @@ struct 新_自我线程类::实现 final {
         const auto 管理 = 实现_->任务管理;
         if (桥) {
             {
-                std::lock_guard 锁(桥->互斥);
+                std::scoped_lock 锁(桥->推进互斥,桥->互斥,桥->核准在途);
                 桥->目标 = nullptr;
             }
             if (管理) 管理->解除自我筹办反馈(桥.get());
@@ -9209,6 +9313,19 @@ void 新_自我线程类::通知接收认知变化() noexcept {
                 : 新自我线程操作状态::入口拒绝, L"绑定自我筹办反馈被拒", static_cast<int>(绑定));
         }
         // 此阶段manager尚未启动，只冻结反馈与结算配置；实际T在其启动时建立。
+        实现_->方法服务->函数核准_=[弱桥](const 方法参数场景& 参数,auto X,auto 直接,const auto& 成员) {
+            const auto 桥=弱桥.lock();
+            if (!桥) return false;
+            std::shared_lock 在途(桥->核准在途);
+            auto* p=桥->目标;
+            return p && p->请自我判断([&]{return p->核对本次调用(参数,X,直接,成员);});
+        };
+        任务管理.绑定治理推进([弱桥]{
+            if (const auto 桥=弱桥.lock()) {
+                std::lock_guard 占用(桥->推进互斥);
+                if (桥->目标) 桥->目标->推进治理一轮();
+            }
+        });
         实现_->任务管理 = &任务管理;
         实现_->反馈桥 = 桥;
         return 实现_->操作结果(新自我线程操作状态::已完成);

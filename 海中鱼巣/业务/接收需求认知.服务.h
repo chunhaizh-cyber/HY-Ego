@@ -1,4 +1,5 @@
 #pragma once
+#include "../领域/字段询问.数据.h"
 #include "../领域/接收认知来源.数据.h"
 #include "../领域/新_语言类.h"
 #include "../领域/概念_存在类.h"
@@ -141,6 +142,7 @@ struct 接收需求认知观察 final {
     std::optional<稳定编码> 局部组成子{};
     std::optional<稳定编码> 待取用场景答复{};
     std::vector<接收描述对齐候选> 描述对齐候选组{};
+    std::optional<新当次认知依据> 已核缺名{};
     std::optional<新学习来源> 待学句式{};
 };
 struct 现实交互指代项 final {
@@ -210,13 +212,17 @@ public:
     bool 装配可信词头来源(std::shared_ptr<const 离线词典数据源>);
     接收认知语境接纳状态 登记会话语境(const 接收需求认知会话语境&);
     void 封存会话(std::string_view) noexcept;
+    bool 来话会话仍活跃(稳定编码 原消息) const;
+    新语言分界调用结果<新当次认知依据> 读取交往认知(稳定编码 消息,稳定编码 语言) const;
+    新语言分界调用结果<std::string> 成文交往认知(const 正式表达需求&,std::stop_token) const;
+    void 收束文件解释() noexcept;
     新来话模式段结果 读取来话模式段(const 新来话模式段&,std::stop_token) const override;
-    // 仅启动装配交付指定的只读调用，沿自我线程既有入口逐段消费。
+    // 仅启动装配交付指定的只读调用，沿管理线程派发的工作逐段消费。
     void 绑定文件阅读(std::function<稳定编码()> 读取,稳定编码 自我,稳定编码 现实,稳定编码 语言);
     std::vector<接收需求认知观察> 读取文件观察() const;
     using 名称缺口交接 = std::function<新前置语言读取状态(const 新来话模式段&,const 新来话名称读据&)>;
     std::optional<接收需求认知观察> 分段推进一次(std::stop_token,std::optional<新来话模式段>& 待派,
-        const 名称缺口交接& 交接);
+        const 名称缺口交接& 交接,const std::function<bool(std::function<void()>)>& 派发);
     void 接收来话模式段(const 新来话模式段&, const 新来话模式段结果&);
     bool 核准待派来话段(const 新来话模式段&) const;
     新前置语言读取状态 交付关系学习(const 新来话模式段&,const 新来话模式段结果&,
@@ -256,7 +262,7 @@ public:
     // ASK-READ-SCENE v0.4 §3.3 第4项：说话者取自我的交互者特征当前值；须在首次推进前由装配设置一次。
     void 设置交互者特征类型(稳定编码) noexcept;
 private:
-    std::optional<接收需求认知观察> 推进内部(std::stop_token,std::optional<新来话模式段>* 待派);
+    std::optional<接收需求认知观察> 推进内部(std::stop_token,std::optional<新来话模式段>* 待派,bool* 可读文件);
     struct 实现;
     std::unique_ptr<实现> 实现_;
 };

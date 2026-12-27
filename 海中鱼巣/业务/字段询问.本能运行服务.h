@@ -5,6 +5,7 @@
 #include "../领域/本能字段询问.运行接口.h"
 #include "../领域/新_本能函数集.h"
 
+namespace 海中鱼巣 {class 接收需求认知服务;}
 namespace 海中鱼巣 {
 struct 新任务因果子需求提议;
 class 新_任务管理线程类;
@@ -23,7 +24,7 @@ public:
         新_需求类&,新_存在类&,新_特征类&,新_动态类&,
         概念_存在类&,概念_特征类&,新_语言类&,新_自然语言世界树类&,
         std::shared_ptr<const 新字段询问语言接口>, 新_任务类* 表达任务所有者=nullptr,
-        新_任务管理线程类* 管理=nullptr,稳定编码 完成服务={}) noexcept;
+        新_任务管理线程类* 管理=nullptr,稳定编码 完成服务={},接收需求认知服务* 认知=nullptr) noexcept;
     新服务反馈回执 准备服务反馈(const 新服务反馈授权&,std::stop_token);
     ~字段询问本能运行服务();
     bool 初始化(const 新字段询问登记配置&) noexcept;

@@ -2580,7 +2580,12 @@ thread_local 文件调用现场* 当次读件=nullptr;
     文件调用现场 frame{*this,ctx.参数场景.get(),path,self,real,F,id.节点,order};
     struct 释放 {~释放(){当次读件=nullptr;}} done;
     当次读件=&frame;
+    新_本能函数管理类::本能直接调用守卫 守卫(*ctx.参数场景,id.节点);
     auto r=methods.调用本能函数(M,*ctx.参数场景);
+    if (r.状态==新方法本能调用状态::入口拒绝 && !r.本次条件结果对) {
+        methods.收束直接调用身份(id.节点);
+        return {};
+    }
     if(frame.故障)std::rethrow_exception(frame.故障);
     if(!r.本次条件结果对||r.本次条件结果对->结果.状态!=新本能函数执行状态::已按合同返回||
         !有效(frame.消息.消息节点))throw std::logic_error("file call failed");
