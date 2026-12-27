@@ -57,4 +57,9 @@ public:
     static 全局根读回结果 完整读回(std::vector<基础联合节点快照>* 保护 = nullptr) noexcept;
 };
 
+namespace 世界挂接内部 {
+// 装配期只回填正式挂接，缺项与读失败分离。根的用途、父链及专属概念仍由原场景所有者核对。
+全局根操作状态 定位既有世界根(世界类型登记键 键, 稳定编码& 根) noexcept;
+} // namespace 世界挂接内部
+
 } // namespace 海中鱼巣

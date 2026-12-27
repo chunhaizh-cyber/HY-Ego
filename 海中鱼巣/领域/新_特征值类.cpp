@@ -1,4 +1,5 @@
 #include "新_特征值类.h"
+#include "结构键.绑定.h"
 #include "../核心/容错检查.h"
 
 #include <algorithm>
@@ -16,8 +17,6 @@
 namespace 海中鱼巣 {
 
 namespace {
-
-using 特征值结构键组 = std::array<稳定编码, 7>;
 
 [[noreturn]] void 特征值工程失败(const wchar_t* 入口, const wchar_t* 原因) noexcept {
     工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, 入口, 原因);
@@ -265,28 +264,20 @@ public:
     bool 初始化() noexcept {
         try {
             std::scoped_lock 锁(互斥_);
-            if (已初始化_) {
-                const 特征值结构键组 已有{节点类型字段_, 特征值类型节点_, 二维压缩类型节点_,
-                    三维压缩类型节点_, 材料物理类型字段_, 原始材料字段_, 压缩材料字段_};
-                return std::all_of(已有.begin(), 已有.end(), [&](稳定编码 键) {
-                    const auto 读回 = 数据集_.查询完整节点结构(键);
-                    return 读回.状态 == 基础结构操作状态::已完成 && 读回.结构
-                        && 读回.结构->节点.编码 == 键 && 读回.结构->字段组.empty();
+            const std::array<结构键内部::键定义, 7> 定义{{
+                {"HY-Ego/4110/节点类型字段节点/v1", &节点类型字段_},
+                {"HY-Ego/4110/特征值类型节点/v1", &特征值类型节点_},
+                {"HY-Ego/4110/二维压缩层类型节点/v1", &二维压缩类型节点_},
+                {"HY-Ego/4110/三维压缩层类型节点/v1", &三维压缩类型节点_},
+                {"HY-Ego/4110/材料物理类型字段节点/v1", &材料物理类型字段_},
+                {"HY-Ego/4110/原始材料字段节点/v1", &原始材料字段_},
+                {"HY-Ego/4110/压缩材料字段节点/v1", &压缩材料字段_}
+            }};
+            if (已初始化_)
+                return std::ranges::all_of(定义, [&](const auto& 项) {
+                    return 结构键内部::核同字段键(数据集_, *项.节点, 项.标记);
                 });
-            }
-
-            const auto 建立 = 数据集_.原子建立节点组(
-                std::vector<基础组内新节点>(特征值结构键组{}.size()));
-            if (建立.状态 != 基础结构操作状态::已完成) return false;
-            if (建立.节点组.size() != 特征值结构键组{}.size())
-                特征值工程失败(L"特征值结构初始化", L"结构节点已发表，回执数量与请求不符。");
-            节点类型字段_ = 建立.节点组[0];
-            特征值类型节点_ = 建立.节点组[1];
-            二维压缩类型节点_ = 建立.节点组[2];
-            三维压缩类型节点_ = 建立.节点组[3];
-            材料物理类型字段_ = 建立.节点组[4];
-            原始材料字段_ = 建立.节点组[5];
-            压缩材料字段_ = 建立.节点组[6];
+            if (!结构键内部::绑定字段键(数据集_, 定义) || !恢复材料索引()) return false;
             已初始化_ = true;
             return true;
         } catch (const std::bad_alloc&) {
@@ -538,6 +529,73 @@ private:
         if (读取.状态==基础结构操作状态::资源失败) throw std::bad_alloc{};
         if (读取.状态!=基础结构操作状态::已完成 || !读取.结构) return std::nullopt;
         return 解码特征值快照已加锁(*读取.结构).信息;
+    }
+
+    // 只在本所有者首次装配时读。索引按当前正式材料重建，压缩根不能冒充原值。
+    bool 恢复材料索引() {
+        using S = 基础结构操作状态;
+        const auto 取全 = [&](稳定编码 类型) {
+            return 数据集_.查询字段引用节点结构(类型, 节点类型字段_);
+        };
+        const auto 完整 = [](const auto& 组) {
+            return 组.状态 == S::已完成 && 组.引用字段组.size() == 组.来源节点组.size();
+        };
+        材料索引 普通, 根;
+        std::map<稳定编码, 材料物理类型> 层类型;
+        std::set<稳定编码> 已用层, 已用边;
+        std::map<std::pair<稳定编码, 材料键>, 稳定编码> 层位置;
+        std::set<材料键> 格原值;
+        for (auto 类型 : {材料物理类型::二维二值格, 材料物理类型::三维二值格}) {
+            const auto 层组 = 取全(压缩类型节点(类型));
+            if (!完整(层组)) return false;
+            for (const auto& 结构 : 层组.来源节点组) {
+                const auto 码 = 结构.节点.编码;
+                if (结构.字段组.size() != 2 || !层类型.emplace(码, 类型).second
+                    || 数据集_.有入向字段引用(码)) return false;
+            }
+        }
+        const auto 原值组 = 取全(特征值类型节点_);
+        if (!完整(原值组)) return false;
+        for (const auto& 结构 : 原值组.来源节点组) {
+            auto 读 = 解码快照(结构, {节点类型字段_, 特征值类型节点_, 材料物理类型字段_, 原始材料字段_});
+            if (结构.字段组.size() != 3 || 读.状态 != 新特征值快照解码状态::已解码 || !读.信息) return false;
+            auto& 值 = *读.信息;
+            const auto 层 = 生成压缩层(值.物理类型, 值.材料);
+            if (!层) return false;
+            auto 父边 = 数据集_.查询目标关系(值.节点, 基础外部关系类型::父子);
+            材料键 原键{值.物理类型, std::move(值.材料)};
+            if (层->empty()) {
+                if (!父边.empty() || !普通.emplace(std::move(原键), std::vector{值.节点}).second) return false;
+                continue;
+            }
+            if (!格原值.insert(std::move(原键)).second) return false;
+            // 最小格也有独立压缩根。父链深度和内容由原值重新推导，禁止多父、借层和断链。
+            for (std::size_t i = 层->size() == 1 ? 0 : 1; i < 层->size(); ++i) {
+                if (父边.size() != 1 || 父边.front().角色或顺序 != 0) return false;
+                const auto 码 = 父边.front().源节点;
+                const auto 类型 = 层类型.find(码);
+                if (类型 == 层类型.end() || 类型->second != 值.物理类型
+                    || !压缩材料相同(码, 值.物理类型, 层->at(i), 数据集_)) return false;
+                已用边.insert(父边.front().编码);
+                父边 = 数据集_.查询目标关系(码, 基础外部关系类型::父子);
+                const bool 为根 = i + 1 == 层->size();
+                if (父边.empty() != 为根 || 父边.size() > 1) return false;
+                if (!已用层.insert(码).second) continue;
+                材料键 层键{值.物理类型, 新特征值材料{层->at(i)}};
+                if (为根) {
+                    if (!根.emplace(std::move(层键), std::vector{码}).second) return false;
+                } else if (!层位置.emplace(std::make_pair(父边.front().源节点, std::move(层键)), 码).second)
+                    return false;
+            }
+        }
+        if (已用层.size() != 层类型.size()) return false;
+        for (const auto 码 : 已用层) {
+            for (const auto& 边 : 数据集_.查询源关系(码, 基础外部关系类型::父子))
+                if (!已用边.contains(边.编码)) return false;
+        }
+        普通材料索引_.swap(普通);
+        根索引_.swap(根);
+        return true;
     }
 
     using 父引用 = std::variant<稳定编码, 基础组内节点引用>;

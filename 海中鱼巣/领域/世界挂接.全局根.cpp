@@ -1,4 +1,5 @@
 #include "世界挂接.全局根.h"
+#include "结构键.绑定.h"
 
 #include "../核心/容错检查.h"
 
@@ -62,20 +63,22 @@ std::vector<基础外部关系> 角色出边(稳定编码 节点, std::int64_t �
 }
 
 // 调用者持 全局根互斥。只核结构，不写入。
-bool 全局根结构完整已加锁() {
-    if (!节点存在(全局根场景节点) || !节点存在(全局根类型字段) || !节点存在(全局根类型)
+bool 全局根结构完整已加锁(
+    稳定编码 根 = 全局根场景节点,
+    const std::array<稳定编码, 世界类型数>& 类型表 = 世界类型节点) {
+    if (!节点存在(根) || !节点存在(全局根类型字段) || !节点存在(全局根类型)
         || !节点存在(世界类型登记键字段) || !节点存在(所属世界类型字段)) return false;
     bool 多项 = false;
-    const auto 类型 = 唯一引用字段(全局根场景节点, 全局根类型字段, 多项);
+    const auto 类型 = 唯一引用字段(根, 全局根类型字段, 多项);
     if (!类型 || *类型 != 全局根类型) return false;
-    for (const auto& 边 : 全局基础数据集.查询源关系(全局根场景节点, 基础外部关系类型::兄弟))
+    for (const auto& 边 : 全局基础数据集.查询源关系(根, 基础外部关系类型::兄弟))
         if (有效(边.编码)) return false;
-    for (const auto& 边 : 全局基础数据集.查询源关系(全局根场景节点, 基础外部关系类型::父子))
+    for (const auto& 边 : 全局基础数据集.查询源关系(根, 基础外部关系类型::父子))
         if (边.角色或顺序 != 世界类型登记关系角色 && 边.角色或顺序 != 世界根挂接关系角色) return false;
-    const auto 登记边 = 角色出边(全局根场景节点, 世界类型登记关系角色);
+    const auto 登记边 = 角色出边(根, 世界类型登记关系角色);
     if (登记边.size() != 世界类型数) return false;
     for (std::size_t i = 0; i < 世界类型数; ++i) {
-        const auto 节点 = 世界类型节点[i];
+        const auto 节点 = 类型表[i];
         if (!节点存在(节点)
             || 唯一整数字段(全局基础数据集, 节点, 世界类型登记键字段) != static_cast<std::int64_t>(i + 1))
             return false;
@@ -87,17 +90,22 @@ bool 全局根结构完整已加锁() {
 }
 
 // 调用者持 全局根互斥。读出全部挂接；发现同类型多根、类型字段缺失或错挂返回 false。
-bool 读取挂接已加锁(std::vector<世界根挂接信息>& 输出) {
+bool 读取挂接已加锁(std::vector<世界根挂接信息>& 输出,
+    稳定编码 根 = 全局根场景节点,
+    const std::array<稳定编码, 世界类型数>& 类型表 = 世界类型节点) {
     输出.clear();
     std::array<bool, 世界类型数> 已占{};
-    for (const auto& 边 : 角色出边(全局根场景节点, 世界根挂接关系角色)) {
-        if (!节点存在(边.目标节点)) return false;
+    std::set<稳定编码> 已挂;
+    for (const auto& 边 : 角色出边(根, 世界根挂接关系角色)) {
+        if (!节点存在(边.目标节点) || 边.目标节点 == 根
+            || std::find(类型表.begin(), 类型表.end(), 边.目标节点) != 类型表.end()
+            || !已挂.insert(边.目标节点).second) return false;
         bool 多项 = false;
         const auto 类型 = 唯一引用字段(边.目标节点, 所属世界类型字段, 多项);
         if (!类型) return false;
-        const auto 位置 = std::find(世界类型节点.begin(), 世界类型节点.end(), *类型);
-        if (位置 == 世界类型节点.end()) return false;
-        const auto 序号 = static_cast<std::size_t>(位置 - 世界类型节点.begin());
+        const auto 位置 = std::find(类型表.begin(), 类型表.end(), *类型);
+        if (位置 == 类型表.end()) return false;
+        const auto 序号 = static_cast<std::size_t>(位置 - 类型表.begin());
         if (已占[序号]) return false;
         已占[序号] = true;
         输出.push_back({*类型, 边.目标节点, static_cast<std::int64_t>(序号 + 1)});
@@ -121,14 +129,62 @@ bool 读取挂接已加锁(std::vector<世界根挂接信息>& 输出) {
 
 } // namespace
 
+全局根操作状态 世界挂接内部::定位既有世界根(世界类型登记键 键, 稳定编码& 根) noexcept {
+    using S = 全局根操作状态;
+    if (!键序号(键)) return S::入口拒绝;
+    const auto 初始化 = 新_全局根类::初始化();
+    if (初始化 != S::已完成 && 初始化 != S::无变化) return 初始化;
+    const auto 读 = 新_全局根类::完整读回();
+    if (读.状态 != S::已完成) return 读.状态;
+    auto 候选 = 根;
+    for (const auto& 项 : 读.挂接组) {
+        if (项.登记键 != static_cast<std::int64_t>(键)) {
+            if (候选 == 项.世界根节点) return S::结构不一致;
+            continue;
+        }
+        if (有效(根) && 根 != 项.世界根节点) return S::结构不一致;
+        候选 = 项.世界根节点;
+    }
+    根 = 候选;
+    return S::已完成;
+}
+
 全局根操作状态 新_全局根类::初始化() noexcept {
     try {
         std::lock_guard 锁(全局根互斥);
         if (有效(全局根场景节点))
             return 全局根结构完整已加锁() ? 全局根操作状态::无变化 : 全局根操作状态::结构不一致;
-        for (auto* 键 : {&全局根类型字段, &全局根类型, &世界类型登记键字段, &所属世界类型字段}) {
-            if (!有效(*键)) *键 = 全局基础数据集.新建节点();
-            if (!有效(*键)) return 全局根操作状态::资源失败;
+        constexpr std::array<结构键内部::键定义, 4> 结构键{{
+            {"HY-Ego/4200/全局根类型字段/v1", &全局根类型字段},
+            {"HY-Ego/4200/全局根类型/v1", &全局根类型},
+            {"HY-Ego/4200/世界类型登记键字段/v1", &世界类型登记键字段},
+            {"HY-Ego/4200/所属世界类型字段/v1", &所属世界类型字段}
+        }};
+        using S = 全局根操作状态;
+        if (!结构键内部::绑定字段键(全局基础数据集, 结构键)) return S::结构不一致;
+        const auto 原根 = 全局基础数据集.查询字段引用节点结构(全局根类型, 全局根类型字段);
+        if (原根.状态 == 基础结构操作状态::资源失败) return S::资源失败;
+        if (原根.状态 != 基础结构操作状态::已完成
+            || 原根.来源节点组.size() != 原根.引用字段组.size() || 原根.来源节点组.size() > 1)
+            return S::结构不一致;
+        if (!原根.来源节点组.empty()) {
+            const auto 根 = 原根.来源节点组.front().节点.编码;
+            const auto 登记 = 角色出边(根, 世界类型登记关系角色);
+            if (登记.size() != 世界类型数) return S::结构不一致;
+            std::array<稳定编码, 世界类型数> 本次{};
+            for (const auto& 边 : 登记) {
+                const auto 键 = 唯一整数字段(全局基础数据集, 边.目标节点, 世界类型登记键字段);
+                if (!键 || *键 < 1 || *键 > static_cast<std::int64_t>(世界类型数)
+                    || 边.目标节点 == 根) return S::结构不一致;
+                auto& 槽 = 本次[static_cast<std::size_t>(*键 - 1)];
+                if (有效(槽)) return S::结构不一致;
+                槽 = 边.目标节点;
+            }
+            std::vector<世界根挂接信息> 挂接;
+            if (!全局根结构完整已加锁(根, 本次) || !读取挂接已加锁(挂接, 根, 本次)) return S::结构不一致;
+            世界类型节点 = 本次;
+            全局根场景节点 = 根;
+            return S::无变化;
         }
         基础节点组追加请求 请求;
         请求.新节点组.push_back({{{全局根类型字段, 基础组内字段内容{全局根类型}}}});

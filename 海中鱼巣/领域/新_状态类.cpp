@@ -1,4 +1,5 @@
 #include "新_状态类.h"
+#include "结构键.绑定.h"
 #include "新_场景类.h"
 #include "数据操作.执行结果参与.h"
 #include "../核心/容错检查.h"
@@ -236,15 +237,8 @@ bool 新_状态类::初始化() noexcept {
     try {
         std::lock_guard 锁(新状态互斥);
         if (!特征服务_.初始化()) return false;
-        auto 建立 = [](稳定编码& 节点) {
-            if (有效(节点)) return 节点仍存在(节点);
-            节点 = 全局基础数据集.新建节点();
-            return 有效(节点);
-        };
-        const bool 原八键齐备 = 结构已初始化()
-            ? 结构仍存在()
-            : std::ranges::all_of(状态自键组, [&](const auto& 项) { return 建立(*项.节点); });
-        return 原八键齐备;
+        if (结构已初始化()) return 结构仍存在();
+        return 结构键内部::绑定字段键(全局基础数据集, 状态自键组);
     } catch (...) {
         return false;
     }

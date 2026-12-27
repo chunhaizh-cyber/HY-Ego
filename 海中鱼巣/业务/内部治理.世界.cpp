@@ -253,14 +253,14 @@ bool 新_内部治理世界类::初始化() noexcept {
         if (!任务读取_ || !方法读取_) return false;
         if (!治理场景_.初始化() || !因果服务_.初始化())
             throw std::runtime_error("governance dependencies initialization failed");
+        if (世界挂接内部::定位既有世界根(世界类型登记键::内部治理, 根场景节点_) != 全局根操作状态::已完成)
+            throw std::runtime_error("governance root binding failed");
         const auto 根 = 治理场景_.建立根场景();
         核验挂接(根.状态);
         if (!根.场景节点 || *根.场景节点 != 根场景节点_
             || 现实场景_.是场景节点(根场景节点_))
             throw std::runtime_error("governance root is not independent");
-        const auto 全局根 = 新_全局根类::初始化();
-        const auto 挂接 = 全局根 == 全局根操作状态::已完成 || 全局根 == 全局根操作状态::无变化
-            ? 新_全局根类::挂接世界根(世界类型登记键::内部治理, 根场景节点_) : 全局根;
+        const auto 挂接 = 新_全局根类::挂接世界根(世界类型登记键::内部治理, 根场景节点_);
         if (挂接 != 全局根操作状态::已完成 && 挂接 != 全局根操作状态::无变化)
             throw std::runtime_error("governance root global attachment failed");
         return true;

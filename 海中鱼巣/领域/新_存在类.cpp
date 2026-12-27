@@ -1,4 +1,5 @@
 #include "新_存在类.h"
+#include "结构键.绑定.h"
 #include "../核心/容错检查.h"
 
 #include <algorithm>
@@ -27,10 +28,14 @@ std::recursive_mutex& 新存在互斥 = 领域同步内部::存在特征互斥;
 稳定编码 专属存在概念字段{};
 稳定编码 存在清理中字段{}, 存在清理中标记节点{};
 
-constexpr std::array 存在结构节点组{
-    &节点类型字段, &存在节点类型, &实例特征字段, &专属存在概念字段,
-    &存在清理中字段, &存在清理中标记节点,
-};
+constexpr std::array<结构键内部::键定义, 6> 存在结构节点组{{
+    {"HY-Ego/1140/节点类型字段/v1", &节点类型字段},
+    {"HY-Ego/1140/存在节点类型/v1", &存在节点类型},
+    {"HY-Ego/1140/实例特征字段/v1", &实例特征字段},
+    {"HY-Ego/1140/专属存在概念字段/v1", &专属存在概念字段},
+    {"HY-Ego/1140/存在清理中字段/v1", &存在清理中字段},
+    {"HY-Ego/1140/存在清理中标记节点/v1", &存在清理中标记节点},
+}};
 
 constexpr std::int64_t 存在组成子存在关系角色 = 2;
 
@@ -39,12 +44,12 @@ bool 节点仍存在(稳定编码 节点) noexcept {
 }
 
 bool 结构已初始化() noexcept {
-    return std::ranges::all_of(存在结构节点组, [](const auto* 项) { return 有效(*项); });
+    return std::ranges::all_of(存在结构节点组, [](const auto& 项) { return 有效(*项.节点); });
 }
 
 bool 结构仍存在() noexcept {
     return 结构已初始化()
-        && std::ranges::all_of(存在结构节点组, [](const auto* 项) { return 节点仍存在(*项); });
+        && std::ranges::all_of(存在结构节点组, [](const auto& 项) { return 节点仍存在(*项.节点); });
 }
 
 std::optional<稳定编码> 读取唯一节点字段(
@@ -213,12 +218,7 @@ bool 新_存在类::初始化() noexcept {
         std::lock_guard 锁(新存在互斥);
         if (!特征服务_.初始化() || !存在概念服务_.初始化()
             || !状态服务_.初始化()) return false;
-        auto 建立 = [](稳定编码& 节点) {
-            if (有效(节点)) return 节点仍存在(节点);
-            节点 = 全局基础数据集.新建节点();
-            return 有效(节点);
-        };
-        if (!建立(存在清理中字段) || !建立(存在清理中标记节点)) return false;
+        if (!结构已初始化() && !结构键内部::绑定字段键(全局基础数据集, 存在结构节点组)) return false;
         const auto 残留 = 全局基础数据集.查询目标字段(存在清理中标记节点, 存在清理中字段);
         if (!残留.empty()) {
             // 只投影已经读到的门字段快照；不为日志新增业务读取或修复。
@@ -229,8 +229,7 @@ bool 新_存在类::初始化() noexcept {
             工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"存在初始化",
                 L"发现残留存在清理门，门字段快照见诊断；保留现场，人工修复后启动。", 诊断.c_str());
         }
-        if (结构已初始化()) return 结构仍存在();
-        return std::ranges::all_of(存在结构节点组, [&](auto* 项) { return 建立(*项); });
+        return 结构仍存在();
     } catch (...) {
         return false;
     }

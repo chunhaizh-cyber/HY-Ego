@@ -1,4 +1,5 @@
 #include "新_动态类.h"
+#include "结构键.绑定.h"
 #include "../核心/容错检查.h"
 #include <stdexcept>
 #include "新_存在类.h"
@@ -431,10 +432,7 @@ bool 新_动态类::初始化() noexcept {
         std::lock_guard 锁(新动态互斥);
         if (!状态服务_.初始化() || !动态概念服务_.初始化()) return false;
         if (结构已初始化()) return 结构仍存在();
-        return std::ranges::all_of(完整动态自键组, [](const auto& 项) {
-            if (!有效(*项.节点)) *项.节点 = 全局基础数据集.新建节点();
-            return 节点仍存在(*项.节点);
-        });
+        return 结构键内部::绑定字段键(全局基础数据集, 完整动态自键组);
     } catch (...) {
         return false;
     }

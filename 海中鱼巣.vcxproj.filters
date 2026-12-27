@@ -571,6 +571,9 @@
     <ClCompile Include="海中鱼巣\领域\新_场景类.cpp">
       <Filter>源文件</Filter>
     </ClCompile>
+    <ClInclude Include="海中鱼巣\领域\结构键.绑定.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
     <ClInclude Include="海中鱼巣\领域\新_状态类.h">
       <Filter>头文件</Filter>
     </ClInclude>

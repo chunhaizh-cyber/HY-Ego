@@ -463,8 +463,10 @@ bool 更新完成(新外设事实状态 状态) {
         if (词典初始化 != 新词典记录操作状态::已完成 && 词典初始化 != 新词典记录操作状态::已复用)
             throw std::runtime_error("dictionary message schema initialization failed");
         服务_.特征概念服务.装配消息成员读取接口(&消息读取器);
-        const bool 已有 = 有效(外设根);
         if (!场景_.初始化()) throw std::runtime_error("peripheral scene initialization failed");
+        if (世界挂接内部::定位既有世界根(世界类型登记键::外设, 外设根) != 全局根操作状态::已完成)
+            throw std::runtime_error("peripheral root binding failed");
+        const bool 已有 = 有效(外设根);
         const auto 根 = 场景_.建立根场景();
         if (!根.场景节点 || !根.专属存在概念节点
             || (根.状态 != 新场景操作状态::已完成 && 根.状态 != 新场景操作状态::无变化)
