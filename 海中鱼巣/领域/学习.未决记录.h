@@ -57,6 +57,7 @@ struct 新学习来源 final {
     std::vector<稳定编码> 查验依据;
     std::optional<新学习方向定位> 方向;
     std::optional<新学习教学定位> 教学{};
+    bool 整句{};
     friend bool operator==(const 新学习来源&, const 新学习来源&) = default;
 };
 

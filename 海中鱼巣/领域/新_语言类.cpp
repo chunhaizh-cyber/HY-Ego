@@ -5818,7 +5818,8 @@ void 核语法子句模式(知识读取现场& s, 稳定编码 语言, const 新
         核语法子句模式(s,r.语言节点,*r.定义.子项模式);
     return r;
 }
-基础组内新节点 形成结构语法(稳定编码 lang, const 新语言语法规则定义& d, const std::string& v) {
+基础组内新节点 形成结构语法(稳定编码 lang, const 新语言语法规则定义& d, const std::string& v,
+    新语言结构来源种类 来源=新语言结构来源种类::种子) {
     auto n = 新结构节点(结构键::语法规则类型);
     加结构字段(n, 结构键::语法规则语言, lang); 加结构字段(n, 结构键::语法规则编号, 基础值{d.编号});
     加结构整数(n, 结构键::语法规则种类, d.种类); 加结构字段(n, 结构键::语法规则条件, 基础值{d.条件});
@@ -5847,7 +5848,7 @@ void 核语法子句模式(知识读取现场& s, 稳定编码 语言, const 新
         加结构字段(n,结构键::语法子项模式约束角色,基础值{约束->子项角色});
         加结构字段(n,结构键::语法子项模式约束模式,约束->子句模式);
     }
-    加结构整数(n, 结构键::语法规则来源, 新语言结构来源种类::种子); return n;
+    加结构整数(n, 结构键::语法规则来源, 来源); return n;
 }
 新语言量词搭配信息 读结构量词(知识读取现场& s, 稳定编码 id) {
     新语言量词搭配信息 r{}; r.节点 = id;
@@ -7091,6 +7092,12 @@ namespace {
 
 新语言表达模式结果 新_语言类::建立或取得表达模式(稳定编码 lang, 稳定编码 conceptId,
     const 新语言表达模式定义& 输入定义, const std::string& version, const 新_词类& service) {
+    return 登记表达模式(lang,conceptId,输入定义,version,service,{});
+}
+
+新语言表达模式结果 新_语言类::登记表达模式(稳定编码 lang,稳定编码 conceptId,
+    const 新语言表达模式定义& 输入定义,const std::string& version,const 新_词类& service,
+    const std::function<bool(基础节点组追加请求&,稳定编码)>& 附据) const {
     HY_EGO_TIME_FUNCTION(L"建立或取得表达模式");
     auto d=输入定义;
     新语言表达模式结果 r;
@@ -7143,6 +7150,14 @@ namespace {
             }
             r.状态 = 复核结构词准备已加锁(s.结构组, words, r.受阻节点组, diag, nullptr, true);
             if (r.状态 != 知识状态::已完成) return r;
+            if (附据) {
+                基础节点组追加请求 req;
+                r.状态=准备登记依赖已加锁(s.结构组,lang,req.只读预期,words);
+                if (r.状态!=知识状态::已完成) return r;
+                if (!附据(req,*match)) {r.状态=知识状态::读取漂移;return r;}
+                r.状态=结构追加状态(全局基础数据集.原子追加节点组(req).状态);
+                if (r.状态!=知识状态::已完成) return r;
+            }
             id = *match; r.发布种类 = 新语言知识发布种类::已复用;
         } else {
             基础节点组追加请求 req;
@@ -7153,6 +7168,7 @@ namespace {
             if(s.状态!=知识状态::已完成){r.状态=s.状态;return r;}
             r.状态 = 准备登记依赖已加锁(s.结构组, lang, req.只读预期, words);
             if (r.状态 != 知识状态::已完成) return r;
+            if (附据 && !附据(req,{})) {r.状态=知识状态::读取漂移;return r;}
             const auto published = 全局基础数据集.原子追加节点组(req);
             r.状态 = 结构追加状态(published.状态); if (r.状态 != 知识状态::已完成) return r;
             if (published.新节点组.size() != req.新节点组.size()) throw std::logic_error("模式发布回执不完整");
@@ -7201,6 +7217,10 @@ namespace {
 }
 新语言语法规则结果 新_语言类::建立或取得语法规则(稳定编码 lang,
     const 新语言语法规则定义& d, const std::string& version) {
+    return 登记规则(lang,d,version,新语言结构来源种类::种子);
+}
+新语言语法规则结果 新_语言类::登记规则(稳定编码 lang,const 新语言语法规则定义& d,
+    const std::string& version,新语言结构来源种类 来源) const {
     HY_EGO_TIME_FUNCTION(L"建立或取得语法规则");
     新语言语法规则结果 r;
     if (!有效(lang) || !结构非空UTF8(d.编号) || (!version.empty() && !结构非空UTF8(version)) || !结构枚举合法(d.种类, 3)
@@ -7219,7 +7239,7 @@ namespace {
         s.待查登记 = nullptr;
     }
     if (s.状态 != 知识状态::已完成) { r.状态 = s.状态; return r; }
-    const auto n = 形成结构语法(lang, d, version);
+    const auto n = 形成结构语法(lang, d, version, 来源);
     const auto 候选 = 查登记同键已加锁(s, lang, {&d.编号, 1}, {}, &登记);
     if (s.状态 != 知识状态::已完成) { r.状态 = s.状态; return r; }
     const auto match = 候选.front();
@@ -8136,7 +8156,7 @@ enum class 组织键 : std::size_t { 登记根,类型,序号,值,引用,子项,�
     词头来源语言,词头规范化,词头批次,词头原包,词头语种,词头记录键,
     指代关系组,指代关系F,指代实例归属,指代值分支,指代成员保护,指代关系格式,原消息角色依据,正式发送原文登记,已发原提问证据,整数所求规格,原提问内部场景,整数答复登记,有效答复,答复历史,
     答复单位,答复所求项,答复关系概念,答复前版,答复原提问,答复指明原整数,开放域答复资格,场景需求主体,场景需求内部场景,场景需求解释,场景需求特征概念,场景期望值答复,字段表达需求登记,类型化词义,
-    单选选项,选中选项,正式回答句式,待决词序,词典递归上文,词典递归取材,词典概念行,词典概念词条,部分词序来源,本次词义依据,总数 };
+    单选选项,选中选项,正式回答句式,待决词序,词典递归上文,词典递归取材,词典概念行,词典概念词条,部分词序来源,本次词义依据,句式原话,句式说明,所学模式,总数 };
 std::array<稳定编码,static_cast<std::size_t>(组织键::总数)> 组织句柄{};
 稳定编码 组键(组织键 k){return 组织句柄[static_cast<std::size_t>(k)];}
 constexpr std::int64_t 字段表达需求记录类型=118;
@@ -8797,7 +8817,14 @@ void 核验组织定义(const 新表达组织知识定义& d){
         const auto* v=p ? std::get_if<新类型化表达值>(&p->值) : nullptr;
         if (d.适用类型.对象种类==9) {
             const auto* ft=p ? std::get_if<新绑定指称>(&p->特征类型) : nullptr;
-            组织要求(ft && 有效(ft->节点) && d==首次名称组织定义(ft->节点));
+            // 组织定义与其正式来源结构的完整取材映射由登记入口读回核同。
+            // 这里只校验填项问的必要约束，不能另造某个名称问句作样板。
+            const auto* value=p ? std::get_if<新表达指称>(&p->值) : nullptr;
+            const auto* query=value ? std::get_if<新疑问代词实例>(value) : nullptr;
+            组织要求(ft && 有效(ft->节点) && ft->类别==新指称类别::特征类型
+                && 网.根 && 网.根->表达用途==新表达用途::疑问 && d.适用类型.用途==网.根->表达用途
+                && query && query->类型取材步骤 && !有效(query->待求类型概念)
+                && std::ranges::count(d.取材步骤组,新组织取材步骤{*query->类型取材步骤,新组织取材算子::绑定角色,新组织绑定角色::字段特征类型})==1);
             return;
         }
         组织要求(v && 有效(v->类型) && d==方向询问组织定义(v->类型));
@@ -9309,10 +9336,10 @@ bool 新_语言类::核名称方向表达定义(const 正式表达需求& e) noe
     if (!x || e.表达用途!=新表达用途::疑问 || !s.触发需求节点 || !s.触发方法节点 || s.动作来源
         || e.说话者.类别!=新指称类别::存在 || e.受话者.类别!=新指称类别::存在
         || e.说话者.节点==e.受话者.节点
-        || x->词条==x->比较概念 || x->原消息==x->采用含义 || x->原任务==*s.触发需求节点)
+        || (!x->求句义() && x->词条==x->比较概念) || x->原消息==x->采用含义 || x->原任务==*s.触发需求节点)
         return false;
     for (const auto id : {*s.触发需求节点,*s.触发方法节点,e.说话者.节点,e.受话者.节点,
-            p.语言节点,p.交互窗口,p.交互作用域,x->原任务,x->词条,
+            p.语言节点,p.交互窗口,p.交互作用域,x->原任务,x->求句义() ? x->采用含义 : x->词条,
             x->原消息,x->采用含义,x->内部场景,x->方向类型})
         if (!有效(id)) return false;
     if (x->限本次 && !x->用词序()) return false;
@@ -9336,7 +9363,7 @@ bool 新_语言类::核名称方向表达定义(const 正式表达需求& e) noe
         return std::ranges::any_of(保护,[&](const auto& n){return n.结构.节点.编码==id;});
     };
     if (!x.用词序() && !有据(x.比较概念)) return {};
-    for (const auto id : {*e.来源关联.触发需求节点,x.原任务,x.词条,x.采用含义,关联.执行})
+    for (const auto id : {*e.来源关联.触发需求节点,x.原任务,x.求句义() ? x.采用含义 : x.词条,x.采用含义,关联.执行})
         if (!有据(id)) return {};
     return 发表正式表达(e,保护,预期,&关联);
 }
@@ -9506,7 +9533,7 @@ bool 原问单选映射合法(const 新关系实例树& 网,std::span<const 新�
 bool 方向原问映射核同(const 正式表达需求& e,const 新关系实例树& 网,
     std::span<const 新提问单选绑定> 选项) {
     if (!std::holds_alternative<正式表达名称方向>(e.表达对象)) return true;
-    if (std::get<正式表达名称方向>(e.表达对象).首次名称()) return 选项.empty() && 核首次名称原问(网,e);
+    if (std::get<正式表达名称方向>(e.表达对象).开放询问()) return 选项.empty() && 核首次名称原问(网,e);
     const auto 实际=取名称选择项(网,e);
     return !实际.empty() && std::ranges::is_permutation(实际,选项);
 }
@@ -9592,6 +9619,8 @@ bool 答复所求投影一致(组织读取现场& 读,稳定编码 E,std::span<c
     if (单选.empty()) {
         if (选中项) return false;
         const auto 定义=读字段表达需求(读,E);
+        if (const auto* n=std::get_if<正式表达名称方向>(&定义.表达对象); n && n->求句义())
+            return 核首次名称原问(原问,定义) && 方向答语内部::完整说明(答网);
         if (const auto* n=std::get_if<正式表达名称方向>(&定义.表达对象); n && n->首次名称())
             return 核首次名称原问(原问,定义) && 读取同义答复概念(答网,定义).has_value();
         if (std::holds_alternative<正式表达服务需求内容>(定义.表达对象))
@@ -10249,7 +10278,7 @@ std::optional<新提问回答> 新_语言类::读取名称方向回答(稳定编
     if (方向 && !方向定义) return S::入口拒绝;
     if (方向定义) {
         if (!方向 || *方向定义!=*已发定义) return S::预期不符;
-        if (方向->首次名称()==选中项.has_value() || 方向->内部场景!=问.内部交互场景) return S::入口拒绝;
+        if (方向->开放询问()==选中项.has_value() || 方向->内部场景!=问.内部交互场景) return S::入口拒绝;
         for (const auto* p:依据) 合入指代只读字段(只读保护,*p);
     }
     const auto* 字段=std::get_if<正式表达信息字段>(&已发定义->表达对象);
@@ -14371,7 +14400,8 @@ std::optional<std::vector<接收语言陈述项>> 解码接收语言陈述网(co
                 if (!顶层 || 否定 || 网.内容项组.size()!=1 || !叶->角色映射.empty()
                     || 叶->原文范围组.size()!=2) return {};
                 const auto A=叶->原文范围组[0], B=叶->原文范围组[1];
-                if (!在本文内(A,全文) || !在本文内(B,全文) || A.起始>=B.起始 || A.长度>B.起始-A.起始)
+                if (!在本文内(A,全文) || !在本文内(B,全文)
+                    || !(A.起始+A.长度<=B.起始 || B.起始+B.长度<=A.起始))
                     return {};
                 结果.push_back({模式,接收归类端{(*类属)[0]->节点,(*类属)[1]->节点,{A,B},全文,
                     std::nullopt,关系.定义},项.编号});
@@ -14445,7 +14475,9 @@ std::optional<std::vector<接收语言陈述项>> 解码接收语言陈述网(co
         const auto& 本文 = 顶层 ? 全文 : 项.原文范围组.back();
         const auto& A = 类属项.原文范围组[0];
         const auto& B = 类属项.原文范围组[1];
-        if (!在本文内(A,本文) || !在本文内(B,本文) || A.起始 >= B.起始 || A.长度 > B.起始 - A.起始) return {};
+        // A/B 按语义角色保存，实际语序由模式的槽映射、先后约束及原文逐字核验。
+        if (!在本文内(A,本文) || !在本文内(B,本文)
+            || !(A.起始+A.长度<=B.起始 || B.起始+B.长度<=A.起始)) return {};
         const auto* 主体 = std::get_if<新绑定指称>(&静态->主体);
         const auto* 归属 = std::get_if<新概念归属谓项>(&静态->谓项);
         const auto* 类属 = 归属 ? std::get_if<新绑定指称>(&归属->概念) : nullptr;
@@ -18940,6 +18972,150 @@ static 新语言分界调用结果<新接收词序读据> 读部分词序已加�
     std::lock_guard 锁(新语言互斥);
     return 读部分词序已加锁(前置,id);
 } catch(const std::bad_alloc&) {return {新语言分界工程状态::资源失败};}
+
+新语言分界调用结果<新句式学习读据> 新_语言类::读取句式原话(
+    稳定编码 pre,const 新正式消息角色材料& r) const try {
+    using S=新语言分界工程状态;
+    const auto& m=r.消息;
+    if(!有效(pre) || !r.事实 || m.来源.方向!=新外设消息方向::接收 || m.回应消息节点
+        || !严格UTF8字节串有效(m.UTF8正文)) return {S::输入拒绝};
+    const auto count=std::ranges::count_if(m.UTF8正文,[](unsigned char c){return (c&0xc0)!=0x80;});
+    std::lock_guard 锁(新语言互斥);
+    组织读取现场 读;
+    const auto p=解析分界来源(读.读(pre).结构);
+    if (!count || p.正文材料!=m.正文材料节点 ||
+        p.来源!=新接收认知来源键{m.消息节点,0,static_cast<std::uint64_t>(count),{}}) return {S::输入拒绝};
+    (void)读.读(p.正文材料);
+    auto proof=读.保护();
+    复核采用保护(proof);
+    return {S::已完成,新句式学习读据{pre,{},{},{},std::move(proof)}};
+} catch (新语言含义采用状态 s) {
+    if (s==新语言含义采用状态::前提已变化) return {新语言分界工程状态::前提已变化};
+    if (s==新语言含义采用状态::资源失败) return {新语言分界工程状态::资源失败};
+    throw;
+} catch(const std::bad_alloc&) {return {新语言分界工程状态::资源失败};}
+
+// 一条有源采用只引用原话、已收答的正式问题和模式。读回不凭正文、缓存或模式标识推定。
+新语言分界调用结果<新句式学习读据> 新_语言类::读取所学句式(
+    稳定编码 M,稳定编码 pre,稳定编码 lang) const try {
+    using S=新语言分界工程状态;
+    if (!有效(M) || !有效(pre) || !有效(lang)) return {S::输入拒绝};
+    新句式学习读据 out{pre};
+    const 新_词类* words=nullptr;
+    {
+        std::lock_guard lock(新语言互斥);
+        组织读取现场 读;
+        if (解析分界来源(读.读(pre).结构).来源.接收消息节点!=M) return {S::输入拒绝};
+        for (const auto& i:读.读(pre).入向字段组) {
+            if (i.字段节点!=组键(组织键::句式原话)) continue;
+            const auto id=i.所属节点;
+            组织要求(!有效(out.模式) && 读.引用(id,组织键::句式原话)==pre);
+            const auto E=读.引用(id,组织键::句式说明);
+            const auto e=读字段表达需求(读,E);
+            const auto& x=std::get<正式表达名称方向>(e.表达对象);
+            组织要求(x.求句义() && x.采用含义==pre && x.原消息==M && e.成文参数.语言节点==lang);
+            const auto a=读方向回答(读,E,&e);
+            组织要求(a && 方向答语内部::完整说明(a->含义));
+            out.模式=读.引用(id,组织键::所学模式);
+            out.原问表达=E;out.回答=a->节点;
+        }
+        out.保护=读.保护();
+        if (!有效(out.模式)) {复核采用保护(out.保护);return {S::未找到};}
+        if (接收正式语言依赖_) words=接收正式语言依赖_->词;
+    }
+    if (!words) return {S::材料未就绪};
+    const auto p=获取表达模式(out.模式,*words);
+    if (p.状态==知识状态::读取漂移) return {S::前提已变化};
+    if (p.状态==知识状态::工程未完成) return {S::资源失败};
+    组织要求(p.信息 && p.信息->节点==out.模式 && p.信息->语言节点==lang && !p.完整保护.empty());
+    复核采用保护(out.保护);
+    out.保护.insert(out.保护.end(),p.完整保护.begin(),p.完整保护.end());
+    return {S::已完成,std::move(out)};
+} catch(新语言含义采用状态 s) {
+    if (s==新语言含义采用状态::前提已变化) return {新语言分界工程状态::前提已变化};
+    if (s==新语言含义采用状态::资源失败) return {新语言分界工程状态::资源失败};
+    throw;
+} catch (const std::bad_alloc&) {return {新语言分界工程状态::资源失败};}
+
+基础节点组追加状态 新_语言类::采用句式解释(稳定编码 D,稳定编码 T,稳定编码 pre,
+    const 新提问回答& a,std::span<const 基础联合节点快照> 保护,const 基础只读预期& 消息) const try {
+    using S=基础节点组追加状态;
+    using B=新语言分界工程状态;
+    using R=新接收指代调用状态;
+    if (保护.empty() || a.完整保护.empty() || 消息.字段集合组.empty() || !有效(pre)) return S::入口拒绝;
+    const auto E=a.表达需求;
+    const auto e=读取正式表达需求(E);
+    if (!e || e->来源关联.触发需求节点!=D) return S::入口拒绝;
+    const auto* x=std::get_if<正式表达名称方向>(&e->表达对象);
+    if (!x || !x->求句义() || x->原任务!=T || x->采用含义!=pre) return S::入口拒绝;
+    const auto lang=e->成文参数.语言节点;
+    const auto 现=读取所学句式(x->原消息,pre,lang);
+    if (现.状态==B::资源失败) return S::资源失败;
+    if (现.信息) return 现.信息->原问表达==E && 现.信息->回答==a.节点 ? S::已完成 : S::入口拒绝;
+    if (现.状态!=B::未找到) return S::预期不符;
+    const auto env=[&]{std::lock_guard 锁(新语言互斥);return 接收正式语言依赖_;}();
+    if (!env || !env->词) return S::入口拒绝;
+    const auto 原=读取正式消息角色(x->原消息,新外设消息方向::接收);
+    const auto 回=读取正式消息角色(a.接收消息,新外设消息方向::接收);
+    for (auto r:{&原,&回}) {
+        if (r->状态==R::资源失败) return S::资源失败;
+        if (!r->信息 || r->状态!=R::已完成) return S::预期不符;
+        if (r->信息->说话者!=e->受话者.节点 || r->信息->受话者!=e->说话者.节点
+            || r->信息->消息.窗口节点!=e->成文参数.交互窗口) return S::入口拒绝;
+    }
+    新语言表达模式信息 新;
+    std::vector<基础联合节点快照> 依据;
+    std::vector<新语言语法规则定义> 派生;
+    const auto 状态=方向答语内部::抽取说明句式(*this,*env->词,lang,a.含义,原.信息->消息.UTF8正文,
+        回.信息->消息.UTF8正文,新,依据,{},&派生);
+    if (状态!=S::已完成) return 状态;
+    for (const auto& g:派生) {
+        const auto rule=登记规则(lang,g,{},新语言结构来源种类::规则派生);
+        if (rule.状态==知识状态::工程未完成) return S::资源失败;
+        if (rule.状态==知识状态::读取漂移) return S::预期不符;
+        if (rule.状态!=知识状态::已完成 || !rule.信息 || rule.信息->定义!=g) return S::入口拒绝;
+    }
+    // 新语法改变了同语种登记集合，不能沿用旧闭包发表模式。
+    if (!派生.empty()) {
+        依据.clear();
+        新语言表达模式信息 重读;
+        const auto 复核=方向答语内部::抽取说明句式(*this,*env->词,lang,a.含义,原.信息->消息.UTF8正文,
+            回.信息->消息.UTF8正文,重读,依据,{});
+        if (复核!=S::已完成) return 复核;
+        if (重读.定义!=新.定义 || 重读.可执行语法!=新.可执行语法) return S::预期不符;
+    }
+    const auto 登记=登记表达模式(lang,新.结构概念节点,新.定义,{},*env->词,
+        [&](基础节点组追加请求& req,稳定编码 已有){
+            组织读取现场 读;
+            const auto 实答=读方向回答(读,E,&*e);
+            if (!实答 || 实答->节点!=a.节点 || 实答->含义!=a.含义 || 实答->接收消息!=a.接收消息) return false;
+            for (const auto& i:读.读(pre).入向字段组) if (i.字段节点==组键(组织键::句式原话)) return false;
+            const auto 核=[&](const auto& rows){
+                for (const auto& n:rows) if (!同采用联合(读.读(n.结构.节点.编码),n)) return false;
+                return true;
+            };
+            if (!核(保护) || !核(依据) || !核(a.完整保护)) return false;
+            if (有效(已有)) (void)读.读(已有);
+            for (auto k:{组织键::句式原话,组织键::句式说明,组织键::所学模式}) (void)读.读(组键(k));
+            基础组内新节点 link;
+            link.字段组.push_back({组键(组织键::句式原话),pre});
+            link.字段组.push_back({组键(组织键::句式说明),E});
+            if (有效(已有)) link.字段组.push_back({组键(组织键::所学模式),已有});
+            else link.字段组.push_back({组键(组织键::所学模式),基础组内节点引用{0}});
+            req.新节点组.push_back(std::move(link));
+            req.预期联合节点组=读.保护();
+            合入指代只读字段(req.只读预期,消息);
+            return true;
+        });
+    if (登记.状态==知识状态::工程未完成) return S::资源失败;
+    if (登记.状态==知识状态::读取漂移) return S::预期不符;
+    if (!登记.信息 || 登记.信息->定义!=新.定义 || 登记.信息->结构概念节点!=新.结构概念节点) return S::入口拒绝;
+    return S::已完成;
+} catch (新语言含义采用状态 s) {
+    if (s==新语言含义采用状态::前提已变化) return 基础节点组追加状态::预期不符;
+    if (s==新语言含义采用状态::资源失败) return 基础节点组追加状态::资源失败;
+    throw;
+} catch (const std::bad_alloc&) {return 基础节点组追加状态::资源失败;}
 
 // 采用是词出现指向已答表达的一条边。词义、实际收发及原问均从正式回答反读。
 新语言分界调用结果<新语境选择读据> 新_语言类::读取单次词义(

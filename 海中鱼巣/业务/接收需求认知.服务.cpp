@@ -8993,6 +8993,37 @@ std::optional<接收需求认知观察> 接收需求认知服务::推进内部(
             bool 已保存调整需求 = false,std::span<const 统一关系处理结果> 读取组 = {},
             std::span<const 正式句式句型对应项> 组合 = {},
             const std::optional<新接收整体绑定>& 绑定 = {}) -> std::optional<接收需求认知观察> {
+            if (m.回应消息节点 && 已采用.网.根 && 已采用.网.根->表达用途==新表达用途::陈述) {
+                const auto 答=关联所求信息(d,context,固定来源,m,stop,nullptr,true);
+                if (!答.回答)
+                    (void)记录运行日志(L"接收需求认知",L"正式陈述未绑定原问",L"M="+std::to_wstring(m.消息节点.值)
+                        +L" U="+std::to_wstring(已采用.节点.值)+L" parts="+std::to_wstring(已采用.网.内容项组.size()));
+                if (答.回答) {
+                    (void)记录运行日志(L"接收需求认知",L"正式说明与原问绑定",L"M="+std::to_wstring(m.消息节点.值)
+                        +L" U="+std::to_wstring(已采用.节点.值)+L" E="+std::to_wstring(答.回答->表达需求.值)
+                        +L" A="+std::to_wstring(答.回答->节点.值));
+                }
+            }
+            if (已采用.网.根 && 已采用.网.内容项组.size()==1) {
+                const auto& 项=已采用.网.内容项组.front();
+                if (项.所用知识组.size()==1) {
+                    std::wstring 摘要=L"M="+std::to_wstring(m.消息节点.值)+L" U="+std::to_wstring(已采用.节点.值)
+                        +L" pattern="+std::to_wstring(项.所用知识组.front().值);
+                    const auto 记角色=[&](const 新表达指称& 值) {
+                        if (const auto* 指称=std::get_if<新绑定指称>(&值))
+                            摘要+=L" ref="+std::to_wstring(指称->节点.值);
+                    };
+                    if (const auto* 动=std::get_if<新定义关系实例>(&项.内容)) {
+                        摘要+=L" relation="+std::to_wstring(动->定义.值);
+                        for(const auto& 参:动->参数组) 记角色(参.取值);
+                    } else if (const auto* 静=std::get_if<新静态含义单元>(&项.内容)) {
+                        记角色(静->主体);
+                        if (const auto* 类属=std::get_if<新概念归属谓项>(&静->谓项)) 记角色(类属->概念);
+                    }
+                    for (const auto& pos:项.原文范围组) 摘要+=L" slot="+std::to_wstring(pos.起始)+L"+"+std::to_wstring(pos.长度);
+                    (void)记录运行日志(L"接收需求认知",L"单层关系采用独读",摘要);
+                }
+            }
             out.U = 已采用.节点;
             out.H = 已采用.说话者;
             out.S = 已采用.网.所属语言场景;
@@ -9484,6 +9515,37 @@ std::optional<接收需求认知观察> 接收需求认知服务::推进内部(
     }
     catch(const std::bad_alloc&){out.阶段=阶段::资源延后;out.待交接请求.reset();本次终结=false;out.原因="认知推进分配资源未完成";}
     catch(const std::length_error&){out.阶段=阶段::资源延后;out.待交接请求.reset();本次终结=false;out.原因="认知推进材料资源未完成";}
+    // 全部类别都精确未命中，且原文各段已有独立词条。已命中但缺角色、词义多解、
+    // 缺现实指称和引擎失败均不能凭“没有 U”登记句式学习。
+    out.待学句式.reset();
+    if (本次见证 && 本次见证->完整() && !d.未命中 && !out.文件来文 && !out.U && !out.D
+        && out.被动解释来源 && out.句段解释.empty() && out.阶段==阶段::语言解释待完善) {
+        const auto& p=本次见证->定位;
+        const auto& h=本次见证->角色;
+        const auto& 文=h.消息.UTF8正文;
+        if (h.事实 && h.说话者 && h.受话者 && !h.消息.回应消息节点 && p.来源.原文起点==0 && p.来源.原文终点>0
+            && h.消息.消息节点==out.M && p.固定文本材料==h.消息.正文材料节点
+            && p.来源.原文终点==标量数(文)) {
+            auto 词=d.语言.按已登记词条最长匹配(p.语言节点,文,d.词);
+            if (词.状态==新语言查询状态::资源失败) {
+                本次见证.reset();out.阶段=阶段::资源延后;
+            } else if (词.状态==新语言查询状态::结构不一致) throw std::logic_error("unresolved speech lexical proof corrupt");
+            else if (词.状态==新语言查询状态::已找到) {
+                size_t 实词段=0,字节=0;
+                bool 可学=true;
+                for (const auto& t:词.片段组) {
+                    const bool 句界=t.原文=="。" || t.原文=="？" || t.原文=="！" || t.原文=="?" || t.原文=="!";
+                    字节+=t.原文.size();
+                    if (句界 ? 字节!=文.size() : !t.词条节点) {可学=false;break;}
+                    if (!句界) ++实词段;
+                }
+                if (可学 && 字节==文.size() && 实词段>=2) {
+                    out.待学句式=新学习来源{p.固定文本材料,out.M,p.窗口,*h.说话者,*h.受话者,p.前置来源节点,
+                        0,p.来源.原文终点,{*h.事实,p.固定文本材料,p.前置来源节点,p.语言节点},{},{},true};
+                }
+            }
+        }
+    }
     work.观察 = out;
     if(本次见证&&本次见证->完整()&&out.阶段==阶段::语言解释待完善&&!out.U&&!out.D)
         work.见证=std::move(本次见证);

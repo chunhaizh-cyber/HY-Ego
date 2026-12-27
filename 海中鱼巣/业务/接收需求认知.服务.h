@@ -3,6 +3,7 @@
 #include "../领域/新_语言类.h"
 #include "../领域/概念_存在类.h"
 #include "../领域/前置语言输入.数据.h"
+#include "../领域/学习.未决记录.h"
 #include "../领域/语言分界.数据.h"
 #include <memory>
 #include <functional>
@@ -140,6 +141,7 @@ struct 接收需求认知观察 final {
     std::optional<稳定编码> 局部组成子{};
     std::optional<稳定编码> 待取用场景答复{};
     std::vector<接收描述对齐候选> 描述对齐候选组{};
+    std::optional<新学习来源> 待学句式{};
 };
 struct 现实交互指代项 final {
     稳定编码 实例;

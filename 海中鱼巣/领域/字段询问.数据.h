@@ -67,6 +67,10 @@ struct 正式表达名称方向 final {
     bool 限本次{};
     bool 用词序() const noexcept { return 比较概念==稳定编码{}; }
     bool 首次名称() const noexcept { return 用词序() && !限本次; }
+    // 整句只指向已核原材料。词条、比较概念都不允许伪填。
+    bool 求句义() const noexcept { return 用词序() && 限本次 && !词条.值; }
+    bool 开放询问() const noexcept {return 首次名称() || 求句义();}
+
     friend bool operator==(const 正式表达名称方向&,const 正式表达名称方向&)=default;
 };
 struct 正式表达需求 final {

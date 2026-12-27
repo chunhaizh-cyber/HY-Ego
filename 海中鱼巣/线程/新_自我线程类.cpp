@@ -7064,6 +7064,7 @@ struct 新_自我线程类::实现 final {
         std::optional<新任务来话模式请求> 请求;
         新前置语言筹办接收结果 在途;
         std::optional<新任务来话模式结果> 已收;
+        std::optional<新任务工作接收状态> 上次交接状态;
         std::optional<稳定编码> 根,父任务;
         std::chrono::steady_clock::time_point 下次{};
         bool 有事() const {return 待派||在途.工作||已收;}
@@ -7199,6 +7200,13 @@ struct 新_自我线程类::实现 final {
             if(stop.stop_requested())return false;
             if(已封存()||!接收认知->核准待派来话段(*j.待派)){放回封存();return true;}
             auto ret=任务管理->提交来话模式段(*j.请求);
+            if (j.上次交接状态!=ret.状态) {
+                j.上次交接状态=ret.状态;
+                (void)记录运行日志(L"接收需求认知",L"来话取材接纳变化",
+                    L"M="+std::to_wstring(j.待派->定位.来源.接收消息节点.值)+L" T="+std::to_wstring(j.父任务->值)
+                    +L" phase="+std::to_wstring(int(j.待派->工序))+L" status="+std::to_wstring(int(ret.状态))
+                    +L" work="+std::to_wstring(ret.工作 ? ret.工作->工作编号 : 0));
+            }
 #ifdef HY_EGO_DEBUG_LOG_RECEIVED_DEMAND_SCHED
             记交接(L"来话派发返回",*j.待派,static_cast<int>(ret.状态),ret.工作 ? ret.工作->工作编号 : 0);
 #endif
@@ -7518,6 +7526,20 @@ struct 新_自我线程类::实现 final {
                             [&](const 新来话模式段& q,const 新来话名称读据& 证) {
                                 return 交付文件首次名称(q,证,独立学习.get(),token);
                             });
+                        if (observed && observed->待学句式 && !token.stop_requested() && 独立学习 && 独立学习->句式目标) {
+                            const auto& 源=*observed->待学句式;
+                            const auto& 队=独立学习->队列;
+                            if (源.受话者!=队.自我 || 源.原消息!=observed->M || 源.查验依据.size()!=4)
+                                throw std::logic_error("unresolved source binding changed");
+                            const 新学习所求 求{新学习缺口::句式,源.阶段,独立学习->句式目标->目标特征类型概念节点,源.查验依据.back()};
+                            const auto ret=独立学习->学习.登记或补充({队.自我,队.队列,求,源,{},true,队.实例号});
+                            using J=decltype(ret.状态);
+                            if (ret.状态!=J::已建立 && ret.状态!=J::已补充 && ret.状态!=J::已复用
+                                && ret.状态!=J::已停止 && ret.状态!=J::前提已变化 && ret.状态!=J::资源失败 && ret.状态!=J::未就绪)
+                                throw std::logic_error("unresolved structure rejected by learning owner");
+                            (void)记录运行日志(L"独立学习",L"完整原话句式缺口",L"M="+std::to_wstring(源.原消息.值)
+                                +L" pre="+std::to_wstring(源.阶段.值)+L" result="+std::to_wstring(static_cast<int>(ret.状态)));
+                        }
                         if (observed && !observed->文件来文 && observed->M.值 && !token.stop_requested()
                             && observed->阶段==接收需求认知阶段::已保存场景信息 && !observed->待取用场景答复
                             && !重读.contains(observed->M))
@@ -8615,6 +8637,7 @@ bool 新_自我线程类::绑定独立学习交接(新_学习类& 学习, bool �
             return *核.判定 == 自我需求合法性判定::合法 ? S::已复核 : S::需求不合法未承接;
         }, &实现::取得自动消息编号,&f.存在概念服务});
     p->独立学习->词义目标=p->组织独立学习目标(先天特征类型槽::本次词义,特征取值位置::当前值);
+    p->独立学习->句式目标=p->组织独立学习目标(先天特征类型槽::本次句式,特征取值位置::当前值);
     const auto 方案槽 = f.特征概念服务.读取当前先天特征类型槽(先天特征类型槽::待学习方法信息引用);
     if (方案槽.状态 == 特征概念规则状态::已完成 && 方案槽.类型根) {
         p->独立学习->方法目标 = p->组织独立学习目标(先天特征类型槽::待学习方法信息引用, 特征取值位置::历史不同值);

@@ -85,15 +85,34 @@ std::optional<稳定编码> 解读所指成分(std::string_view text,const 新�
         d.句型展开=*sc.句型展开;
         return d;
     }
-    if (!sc.组合 || (选择 ? sc!=方向选择结构(sc.组合->常量类型) : sc!=首次名称结构(sc.组合->固定特征类型,true)))
-        throw std::logic_error("invalid naming composition");
+    if (!sc.组合 || !sc.句型展开 || (选择 ? sc!=方向选择结构(sc.组合->常量类型)
+        : sc.细目!=新语言结构目的细目::填项问 || !有效(sc.组合->固定特征类型)))
+        throw std::logic_error("invalid reference composition");
     using R=新组织绑定角色;
     新表达组织知识定义 d;
     d.适用类型={新表达用途::疑问,static_cast<std::uint8_t>(选择 ? 8 : 9)};
-    const std::map<std::string,R> 绑定{
+    std::map<std::string,R> 绑定{
         {"H",R::说话者},{"L",R::受话者},{"W",选择 ? R::方向名称 : R::正式信息},
         {"C",R::所属比较},{"A",R::被比较方},{"B",R::参照方},{"K",R::比较类型},
         {"N",R::正式信息},{"F",R::字段特征类型}};
+    if (!选择) {
+        // 局部编号由语言知识命名。只按正式角色声明将句型编译为取材步骤。
+        绑定.clear();
+        using P=新语言知识参数角色;
+        std::set<P> 已有;
+        for (const auto& r:sc.含义角色组) {
+            if (!已有.insert(r.参数角色).second) throw std::logic_error("ambiguous information role");
+            switch(r.参数角色) {
+            case P::询求者: 绑定.emplace(r.局部编号,R::说话者); break;
+            case P::受询者: 绑定.emplace(r.局部编号,R::受话者); break;
+            case P::主体: 绑定.emplace(r.局部编号,R::正式信息); break;
+            case P::特征值:
+                if(r.种类!=新语言知识角色种类::查询变量) throw std::logic_error("missing query role");
+                break;
+            default: throw std::logic_error("unsupported information role");
+            }
+        }
+    }
     for (auto r:{R::说话者,R::受话者,R::正式信息,R::字段特征类型,
                  R::方向名称,R::所属比较,R::被比较方,R::参照方,R::比较类型}) {
         d.取材步骤组.push_back({static_cast<std::int64_t>(d.取材步骤组.size()+1),新组织取材算子::绑定角色,r});
@@ -116,9 +135,6 @@ std::optional<稳定编码> 解读所指成分(std::string_view text,const 新�
         }
     }
     return d;
-}
-新表达组织知识定义 首次名称组织定义(稳定编码 F) {
-    return 名称取材(首次名称结构(F,true));
 }
 
 新语言结构概念定义 首次名称结构(稳定编码 F,bool 问) {
@@ -150,20 +166,27 @@ std::optional<稳定编码> 解读所指成分(std::string_view text,const 新�
 
 bool 核首次名称原问(const 新关系实例树& 网,const 正式表达需求& e) {
     const auto* n=std::get_if<正式表达名称方向>(&e.表达对象);
-    if (!n || !n->首次名称() || 网.内容项组.size()!=2) return false;
-    auto 原=首次名称组织定义(n->方向类型).句型展开;
-    std::get<新内容算子>(原.内容项组.front().内容).角色组={{"询问者",e.说话者},{"受询者",e.受话者}};
-    const auto* 叶=std::get_if<新静态含义单元>(&网.内容项组.back().内容);
+    if (!n || !n->开放询问() || !网.根 || 网.根->表达用途!=新表达用途::疑问
+        || 网.根->语言出现编号 || 网.内容项组.size()!=2) return false;
+    // 沿已生成的作用域和内容引用核实原需求，不为某类业务再造一份预期问句。
+    const auto 找=[&](std::int64_t id){return std::ranges::find(网.内容项组,id,&新关系出现::编号);};
+    const auto root=找(网.根->内容引用);
+    if (root==网.内容项组.end() || !root->角色映射.empty()) return false;
+    const auto* op=std::get_if<新内容算子>(&root->内容);
+    if (!op || op->种类!=新内容算子种类::态度 || op->态度种类!=新态度种类::询问
+        || op->确认范围!=新确认范围::填项内容 || op->内容引用组.size()!=1 || op->角色组.size()!=2
+        || op->量化方式 || op->数量值域 || !op->共享角色映射.empty()
+        || std::ranges::count(op->角色组,新含义具名角色{"询问者",e.说话者})!=1
+        || std::ranges::count(op->角色组,新含义具名角色{"受询者",e.受话者})!=1) return false;
+    const auto sub=找(op->内容引用组.front());
+    if (sub==网.内容项组.end() || !sub->角色映射.empty()) return false;
+    const auto* 叶=std::get_if<新静态含义单元>(&sub->内容);
     const auto* W=叶 ? std::get_if<新绑定指称>(&叶->主体):nullptr;
-    if (!W || W->节点!=n->词条 || W->类别!=新指称类别::正式信息 || !有效(W->范围概念)) return false;
-    auto& 内容=std::get<新静态含义单元>(原.内容项组.back().内容);
-    内容.主体=*W;
-    std::get<新特征值谓项>(内容.谓项).值=新表达指称{新疑问代词实例{0,n->方向类型,0,{}}};
-    for (size_t i=0;i<2;++i) {
-        原.内容项组[i].所用知识组=网.内容项组[i].所用知识组;
-        原.内容项组[i].原文范围组=网.内容项组[i].原文范围组;
-    }
-    return 原.根==网.根 && 原.内容项组==网.内容项组;
+    if (!W || W->节点!=(n->求句义() ? n->采用含义 : n->词条) || W->类别!=新指称类别::正式信息
+        || !有效(W->范围概念) || 叶->时间 || 叶->范围) return false;
+    const auto* 谓=std::get_if<新特征值谓项>(&叶->谓项);
+    return 谓 && *谓==新特征值谓项{新绑定指称{新指称类别::特征类型,n->方向类型},
+        新表达指称{新疑问代词实例{0,n->方向类型,root->编号,{}}}};
 }
 
 std::optional<稳定编码> 读取同义答复概念(const 新关系实例树& 网,const 正式表达需求& e) {
@@ -186,7 +209,7 @@ std::optional<稳定编码> 读取同义答复概念(const 新关系实例树& �
 // “指哪一个”与比较方向使用相同的选择作用域。词义项只允许概念身份，不能以选项位置作值。
 std::vector<新提问单选绑定> 取名称选择项(const 新关系实例树& tree,const 正式表达需求& e) {
     const auto* x=std::get_if<正式表达名称方向>(&e.表达对象);
-    if (!x || !新_语言类::核名称方向表达定义(e) || x->首次名称()) return {};
+    if (!x || !新_语言类::核名称方向表达定义(e) || x->开放询问()) return {};
     if (!x->限本次) return 取方向原问选项(tree,e);
     if (!tree.根 || tree.根->表达用途!=新表达用途::疑问 || tree.内容项组.size()<3) return {};
     const auto& root=tree.内容项组.front();

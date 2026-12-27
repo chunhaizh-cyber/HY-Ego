@@ -1,4 +1,5 @@
 ﻿#include "字段询问.语言服务.h"
+#include "../核心/日志系统.h"
 #include "方向称名.语言服务.h"
 #include "方向询问.语言服务.h"
 #include "表达.基础语言.h"
@@ -304,13 +305,9 @@ std::optional<原问引用> 读同源需求(const 新外设消息信息& 消息,
     return 原问引用{*M.消息, *D.信息, *含义.信息, std::move(保护)};
 }
 
-struct 正式选择模式 final {
-    新语言表达模式信息 文面;
-    新语言结构概念定义 结构;
-};
 
 std::vector<正式选择模式> 读正式选择模式(稳定编码 语种,const 新_语言类& 语言,const 新_词类& 词,
-    std::vector<基础联合节点快照>& 保护,bool& 漂移,const 新语言结构概念定义* 指定=nullptr) {
+    std::vector<基础联合节点快照>& 保护,bool& 漂移,const 新语言结构概念定义* 指定=nullptr,bool 填项=false) {
     using K=新语言知识状态;
     const auto 列表=语言.枚举全部表达模式(语种,词,true);
     const auto 核=[&](K 状态) {
@@ -327,11 +324,14 @@ std::vector<正式选择模式> 读正式选择模式(稳定编码 语种,const 
         if (!核(结构.状态)) return {};
         if (!结构.信息) throw std::logic_error("formal choice structure missing");
         const auto& 定义=结构.信息->定义;
-        if ((指定 ? 定义!=*指定 : 定义.细目!=新语言结构目的细目::选择问) || !定义.句型展开) continue;
+        if (!定义.句型展开) continue;
+        if (填项) {
+            if (定义.细目!=新语言结构目的细目::填项问 || !定义.组合 || !有效(定义.组合->固定特征类型)) continue;
+        } else if (指定 ? 定义!=*指定 : 定义.细目!=新语言结构目的细目::选择问) continue;
         const auto& 网=*定义.句型展开;
         const auto 根=std::ranges::find(网.内容项组,网.根.value().内容引用,&新关系出现::编号);
         const auto* 算子=根==网.内容项组.end() ? nullptr : std::get_if<新内容算子>(&根->内容);
-        if (!算子 || (!指定 && 算子->确认范围!=新确认范围::单项选择)) continue;
+        if (!算子 || (!指定 && 算子->确认范围!=(填项 ? 新确认范围::填项内容 : 新确认范围::单项选择))) continue;
         const auto 模式=语言.获取表达模式(文面.节点,词);
         if (!核(模式.状态)) return {};
         if (!模式.信息 || 模式.完整保护.empty() || 结构.完整保护.empty())
@@ -533,6 +533,10 @@ bool 是需求原问模式(const 新语言结构概念定义& d,const 新语言�
 
 新字段询问文字结果 字段询问语言服务::生成名称方向询问(const 正式表达需求& e) const {
     auto 组织=组织名称方向询问(e);
+    if (const auto* n=std::get_if<正式表达名称方向>(&e.表达对象); n && n->开放询问())
+        (void)记录运行日志(L"表达任务",L"句型组织",L"M="+std::to_wstring(n->原消息.值)
+            +L" 状态="+std::to_wstring(int(组织.状态))+L" 组织="+std::to_wstring(组织.所用组织知识节点.值)
+            +L" 取材="+std::to_wstring(组织.取材材料组.size()));
     switch (组织.状态) {
     case 组织状态::已组织: break;
     case 组织状态::前提已变化: return {文字状态::前提已变化};
@@ -548,6 +552,8 @@ bool 是需求原问模式(const 新语言结构概念定义& d,const 新语言�
             for (auto& 项:读正式选择模式(语种,语言_,词_,保护,漂移,&结构))
                 if (项.结构==结构) 模式.push_back(std::move(项.文面));
             return 模式;
+        },[this,语种](auto& 保护,bool& 漂移){
+            return 读正式选择模式(语种,语言_,词_,保护,漂移,nullptr,true);
         }});
 }
 
@@ -575,6 +581,43 @@ bool 是需求原问模式(const 新语言结构概念定义& d,const 新语言�
         return {S::条件不成立};
     if (!新_语言类::严格UTF8字节串有效(m.UTF8正文)) throw std::logic_error("invalid direction question source");
     const 新接收认知来源键 键{x.原消息,0,标量长度(m.UTF8正文),{}};
+    const auto 组织填项=[&](稳定编码 FT,稳定编码 对象,const auto& 范围,const auto& 来源保护)->新表达结构组织结果 {
+        if (范围.状态==P::前提已变化) return {S::前提已变化};
+        if (范围.状态!=P::已读取 || !范围.信息) return {S::缺材};
+        const auto 知识=语言_.查询适用表达组织知识({e.表达用途,9});
+        const 组织角色绑定 绑定{{R::说话者,e.说话者},{R::受话者,e.受话者},
+            {R::正式信息,{C::正式信息,对象,范围.信息->节点}},{R::字段特征类型,{C::特征类型,FT}}};
+        新表达结构组织结果 out{S::缺组织知识};
+        for (const auto& k:知识.候选组) {
+            auto 候选=按已取角色组织含义(k,绑定);
+            const bool 同问=核首次名称原问(候选.关系实例树,e);
+            (void)记录运行日志(L"表达任务",L"组织知识与需求核同",
+                L"组织="+std::to_wstring(k.节点.值)+L" FT="+std::to_wstring(FT.值)
+                +L" 状态="+std::to_wstring(int(候选.状态))+L" 同问="+std::to_wstring(同问));
+            if (候选.状态!=S::已组织) return 候选;
+            if (!同问) continue;
+            if (out.状态==S::已组织) return {S::多规则待选};
+            out=std::move(候选);
+        }
+        if (out.状态!=S::已组织) return out;
+        if (!合并保护(out.完整保护,来源保护)
+            || !合并保护(out.完整保护,知识.完整保护)) return {S::前提已变化};
+        if (!核首次名称原问(out.关系实例树,e)) throw std::logic_error("invalid word question projection");
+        if constexpr (requires { 范围.完整保护组; }) {
+            if (!合并保护(out.完整保护,范围.完整保护组)) return {S::前提已变化};
+        }
+        return out;
+    };
+    if (x.求句义()) {
+        const auto slot=特征概念_.读取先天特征类型槽(先天特征类型槽::本次句式);
+        if (slot.状态==特征概念规则状态::资源失败) throw std::bad_alloc{};
+        if (slot.状态==特征概念规则状态::前提已变化) return {S::前提已变化};
+        if (slot.类型根!=x.方向类型) return {S::条件不成立};
+        auto ref=语言_.读取句式原话(x.采用含义,r);
+        if (ref.状态==新语言分界工程状态::资源失败) throw std::bad_alloc{};
+        if (!ref.信息 || !合并保护(ref.信息->保护,slot.完整保护组)) return {S::前提已变化};
+        return 组织填项(x.方向类型,x.采用含义,存在概念_.读取语言分界材料身份范围概念(),ref.信息->保护);
+    }
     const auto u=x.用词序() ? 语言_.读取名称学习词序(键,r,x.采用含义,e.成文参数.语言节点) : 语言_.读取正式接收统一含义(键);
     if (u.状态==U::资源失败) throw std::bad_alloc{};
     if (u.状态==U::前提已变化) return {S::前提已变化};
@@ -622,21 +665,7 @@ bool 是需求原问模式(const 新语言结构概念定义& d,const 新语言�
                 || !合并保护(out.完整保护,知识.完整保护)) return {S::前提已变化};
             return out;
         }
-        const auto 范围=存在概念_.读取词条身份范围概念保护();
-        if (范围.状态==P::前提已变化) return {S::前提已变化};
-        if (范围.状态!=P::已读取 || !范围.信息) return {S::缺材};
-        const auto 知识=语言_.查询适用表达组织知识({新表达用途::疑问,9});
-        if (知识.候选组.size()!=1) return {S::缺组织知识};
-        const auto& k=知识.候选组.front();
-        if (k.定义!=首次名称组织定义(*挂接)) return {S::条件不成立};
-        const 组织角色绑定 绑定{{R::说话者,e.说话者},{R::受话者,e.受话者},
-            {R::正式信息,{C::正式信息,x.词条,范围.信息->节点}},{R::字段特征类型,{C::特征类型,*挂接}}};
-        auto out=按已取角色组织含义(k,绑定);
-        if (out.状态!=S::已组织) return out;
-        if (!合并保护(out.完整保护,词序保护) || !合并保护(out.完整保护,范围.完整保护组)
-            || !合并保护(out.完整保护,知识.完整保护)) return {S::前提已变化};
-        if (!核首次名称原问(out.关系实例树,e)) throw std::logic_error("invalid word question projection");
-        return out;
+        return 组织填项(*挂接,x.词条,存在概念_.读取词条身份范围概念保护(),词序保护);
     }
     if (u.状态==U::未找到) return {S::缺材};
     if (u.状态!=U::已采用 || !u.信息) return {S::条件不成立};

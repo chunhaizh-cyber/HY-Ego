@@ -842,6 +842,7 @@ struct 新_任务管理线程类::实现 final {
     };
     std::map<std::uint64_t, 来源请求等待记录> 来源请求等待组;
     std::chrono::steady_clock::time_point 下次来源请求复核{};
+    std::optional<std::pair<稳定编码,std::uint64_t>> 最近来话反馈占用;
     std::set<std::uint64_t> 待反馈任务;
     struct 自我筹办裁决记录 final {
         新自我筹办裁决 裁决;
@@ -962,6 +963,17 @@ struct 新_任务管理线程类::实现 final {
         因果重筹办前缀 重新筹办前缀;
     };
     std::map<std::uint64_t, 因果等待记录> 因果等待组;
+
+    bool 因果等待可随原工作退出已加锁(const 因果等待记录& 等,稳定编码 T,稳定编码 D) const {
+        const auto 原=最近筹办结果.find(T.值);
+        const auto 裁决=最近自我筹办裁决.find(T.值);
+        return 等.定位.任务节点==T && 等.依据.采用依据.请求.父需求节点==D
+            && 原!=最近筹办结果.end() && 原->second.原工作==等.定位.原工作
+            && 裁决!=最近自我筹办裁决.end() && 裁决->second.裁决.定位==等.定位
+            && 裁决->second.裁决.因果回执==等.回执
+            && 等.子需求已承接.size()==等.依据.子需求节点组.size()
+            && std::all_of(等.子需求已承接.begin(),等.子需求已承接.end(),[](bool 已接){return 已接;});
+    }
     std::chrono::steady_clock::time_point 下一因果复核时点{};
 
     using 因果等待组织快照 = std::vector<std::pair<bool, std::pair<稳定编码, 稳定编码>>>;
@@ -3054,6 +3066,9 @@ struct 新_任务管理线程类::实现 final {
                         || (裁决 != 最近自我筹办裁决.end()
                             && (!裁决->second.已完成接收 || 裁决->second.执行工作
                                 || 裁决->second.裁决.子需求回执))) continue;
+                    // 子需求交接未完成时仍由因果复核推进，不让普通复核先释放父筹办。
+                    if (const auto it=因果等待组.find(任务值); it!=因果等待组.end()
+                        && !因果等待可随原工作退出已加锁(it->second,项.定位.任务节点,项.定位.需求节点)) continue;
                     const auto 学=学习查找.项.find(任务值);
                     if (学!=学习查找.项.end() && 学->second.定位.问答
                         && 学->second.定位.来源.D==项.任务->需求节点
@@ -3625,8 +3640,18 @@ struct 新_任务管理线程类::实现 final {
                     L"准备等待任务重新筹办", static_cast<int>(准备));
                 return;
             }
+            std::uint64_t 退出因果工作{};
             {
                 std::lock_guard 锁(互斥);
+                // 普通复核也能使等待任务重新筹办。与旧筹办一并退出同一工作登记的等待边和监听。
+                const auto 等=因果等待组.find(任务值);
+                if (等!=因果等待组.end()) {
+                    if (!因果等待可随原工作退出已加锁(等->second,记录.定位.定位.任务节点,记录.定位.定位.需求节点))
+                        throw std::logic_error("causal wait changed during preparation review");
+                    退出因果工作=等->second.定位.原工作.工作编号;
+                    撤销依赖等待已加锁(任务值,依赖等待种类::因果);
+                    因果等待组.erase(等);
+                }
                 撤销依赖等待已加锁(任务值, 依赖等待种类::调度);
                 最近筹办结果.erase(任务值);
                 待反馈任务.erase(任务值);
@@ -3642,6 +3667,8 @@ struct 新_任务管理线程类::实现 final {
                 调度待触发 = true;
             }
             终结(false);
+            if (退出因果工作) (void)记录运行日志(L"任务管理",L"普通重筹退出同工因果等待",
+                L"T="+std::to_wstring(任务值)+L" work="+std::to_wstring(退出因果工作));
         } catch (const std::bad_alloc&) {
             // 原定位和已经接受的决定保留，重试不得签新动作。
         } catch (...) { 报告工程停止("等待复核交接内部错误"); }
@@ -10059,7 +10086,7 @@ std::optional<新任务工作处理结果> 新_任务管理线程类::读取前�
         if(!*有效父域)return out;
         新任务工作请求 w;
         {
-            std::lock_guard 锁(实现_->互斥);
+            std::unique_lock 锁(实现_->互斥);
             if(实现_->停止||实现_->已完成){out.状态=S::已停止接收;return out;}
             if(!实现_->已进入||!实现_->工作线程){out.状态=S::尚未启动;return out;}
             for(const auto& item:实现_->活动工作) {
@@ -10071,9 +10098,31 @@ std::optional<新任务工作处理结果> 新_任务管理线程类::读取前�
             for(const auto& 项:实现_->活动工作) {
                 if(项.请求.任务节点==q.父任务节点){out.状态=S::任务已占用;return out;}
             }
+            const auto id=q.父任务节点.值;
+            if(实现_->待反馈任务.contains(id)) {
+                out.状态=S::任务已占用;
+                const auto it=实现_->最近筹办结果.find(id);
+                if(it==实现_->最近筹办结果.end())return out;
+                const auto& work=it->second.原工作;
+                const auto key=std::pair{q.输入.定位.来源.接收消息节点,work.工作编号};
+                if (实现_->最近来话反馈占用==key) return out;
+                实现_->最近来话反馈占用=key;
+                const auto last=实现_->最近自我筹办裁决.find(id);
+                const auto old=last!=实现_->最近自我筹办裁决.end() ? last->second.裁决.定位.原工作.工作编号 : 0;
+                const auto wait=实现_->因果等待组.find(id);
+                const auto prev=wait!=实现_->因果等待组.end() ? wait->second.定位.原工作.工作编号 : 0;
+                const auto first=*实现_->待反馈任务.begin();
+                const auto busy=实现_->复核占用或旧筹办已失效已加锁({q.父任务节点,work});
+                锁.unlock();
+                (void)记录运行日志(L"任务管理",L"来话等原筹办反馈",
+                    L"T="+std::to_wstring(id)+L" M="+std::to_wstring(key.first.值)
+                    +L" work="+std::to_wstring(key.second)+L" first="+std::to_wstring(first)
+                    +L" invalid="+std::to_wstring(busy)+L" previous="+std::to_wstring(old)
+                    +L" wait="+std::to_wstring(prev));
+                return out;
+            }
             if(实现_->普通工作提交中.contains(q.父任务节点.值)
                 ||实现_->任务有执行保护已加锁(q.父任务节点.值)
-                ||实现_->待反馈任务.contains(q.父任务节点.值)
                 ||实现_->等待复核占用.contains(q.父任务节点.值)
                 ||实现_->有服务结算来源待处理已加锁(q.父任务节点.值)
                 ||std::any_of(实现_->最终工作组.begin(),实现_->最终工作组.end(),[&](const auto& 项){
