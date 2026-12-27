@@ -134,7 +134,16 @@ using 新学习队列重建结果 = 新学习更新结果;
 
 class 新学习未决记录集 final {
     friend class 新_学习类;
-    static std::uint64_t 分配编号() noexcept;
+    static std::uint64_t 分配实例号() noexcept;
+    static bool 准备记录结构();
+    static void 编入编号登记(基础节点组追加请求&, std::int64_t 权重);
+    新学习治理状态 恢复记录(const 新学习队列结果&);
+    新学习治理状态 保存记录(const 新学习记录&, const 新学习记录* 原);
+    std::uint64_t 分配记录号();
+    稳定编码 编号登记_{};
+    std::uint64_t 末号_ = 0;
+    std::map<std::uint64_t, 稳定编码> 记录节点_;
+
     新学习登记结果 登记或补充(const 新学习提交&) noexcept;
     新学习读取结果 读取(新学习记录标识) const noexcept;
     新学习投影结果 读取待推进项(新学习续读位置, std::size_t) const noexcept;

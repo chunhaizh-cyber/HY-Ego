@@ -1335,14 +1335,14 @@ void 新_内部治理世界类::迁移已有任务治理场景(
             if (!特征组 || 特征组->引用 != 引用)
                 throw std::runtime_error("migration task features are not formally owned");
             特征快照.emplace(引用.任务节点, *特征组);
-            if (const auto 场景 = 读取任务治理场景(引用)) {
-                if (!已有场景.insert(场景->场景节点).second)
-                    throw std::runtime_error("migration scene has multiple task owners");
-                任务场景.emplace(引用.任务节点, *场景);
-            }
+            const auto 场景 = 读取任务治理场景(引用);
+            if (!场景 || !已有场景.insert(场景->场景节点).second)
+                throw std::runtime_error("registered task scene missing or shared");
+            任务场景.emplace(引用.任务节点, *场景);
         }
         const auto 根 = 治理场景_.获取场景(根场景节点_);
         if (!根) throw std::runtime_error("governance root unavailable");
+        std::map<稳定编码, 新方法虚拟存在引用> 方法场景;
         auto 全部已知场景 = 已有场景;
         for (const auto c : 根->直接子场景组) {
             if (已有场景.contains(c)) continue;
@@ -1356,6 +1356,7 @@ void 新_内部治理世界类::迁移已有任务治理场景(
                 if (所属 && 所属->场景节点 == c) {
                     if (已证方法场景) throw std::runtime_error("method scene has duplicate ownership");
                     已证方法场景 = true;
+                    方法场景.emplace(c, *参与者->方法引用);
                 }
             }
             if (!已证方法场景 || !全部已知场景.insert(c).second)
@@ -1369,13 +1370,12 @@ void 新_内部治理世界类::迁移已有任务治理场景(
         std::map<std::pair<稳定编码, 稳定编码>, 新治理场景参与者> 参与者快照;
         std::map<稳定编码, 新状态信息> 状态快照;
         std::map<稳定编码, 新动态信息> 动态快照;
-        struct 迁移包 {
+        struct 核验包 {
             新任务虚拟存在引用 目标;
             新治理任务变化结果 变化;
-            新治理场景参与者 主体;
             稳定编码 来源动作;
         };
-        std::vector<迁移包> 包组;
+        std::vector<核验包> 包组;
         std::map<稳定编码, 稳定编码> 动作所属场景;
         auto 待核验场景 = 已有场景;
         待核验场景.insert(根场景节点_);
@@ -1483,7 +1483,7 @@ void 新_内部治理世界类::迁移已有任务治理场景(
                 for (const auto n : {变化->动作节点, 变化->变化动态节点})
                     if (!包动态.insert(n).second) throw std::runtime_error("legacy dynamic belongs to multiple action packages");
                 动作所属场景.emplace(d, c);
-                包组.push_back({*动作.动作目标任务虚拟存在, *变化, *主体, *动作.动作来源节点});
+                包组.push_back({*动作.动作目标任务虚拟存在, *变化, *动作.动作来源节点});
             }
             if (c != 根场景节点_) {
                 const auto owner = std::find_if(任务场景.begin(), 任务场景.end(),
@@ -1518,7 +1518,18 @@ void 新_内部治理世界类::迁移已有任务治理场景(
             }
             if (包状态 != std::set<稳定编码>(场景->状态节点组.begin(), 场景->状态节点组.end())
                 || 包动态 != std::set<稳定编码>(场景->动态节点组.begin(), 场景->动态节点组.end()))
-                throw std::runtime_error("legacy scene contains incomplete or unsupported fact packages");
+                {
+                std::string 原因 = "unaccounted governance facts C=" + std::to_string(c.值);
+                for (auto s : 场景->状态节点组) if (!包状态.contains(s)) {
+                    const auto& 读 = 状态快照.at(s);
+                    原因 += " S=" + std::to_string(s.值) + " V=" + std::to_string(读.被描述存在节点.值)
+                         + " F=" + std::to_string(读.来源实例特征节点.值)
+                         + " refs=" + std::to_string(读.被引用次数);
+                }
+                for (auto d : 场景->动态节点组) if (!包动态.contains(d))
+                    原因 += " dynamic=" + std::to_string(d.值);
+                throw std::runtime_error(原因);
+            }
         }
 
         // 旧因果仍保留原发生场景及计数；先证明全部原参与者和发生身份可读。
@@ -1527,12 +1538,26 @@ void 新_内部治理世界类::迁移已有任务治理场景(
         std::map<稳定编码, 新因果共同抽象结果> 概念因果快照;
         for (const auto q : 因果范围.具体因果节点组) {
             const auto 信息 = 因果服务_.获取因果(q);
-            if (!信息 || !信息->发生场景节点 || !场景快照.contains(*信息->发生场景节点))
-                throw std::runtime_error("legacy causal occurrence scope cannot be reconstructed");
+            if (!信息 || !信息->发生场景节点 || (!全部已知场景.contains(*信息->发生场景节点)
+                && *信息->发生场景节点 != 根场景节点_))
+                throw std::runtime_error("governance causal occurrence scope unavailable");
             const auto c = *信息->发生场景节点;
+            // C(M)动态已由方法场景全量核验。沿其原归属只读核对发生身份，不能要求它属于C(T)。
+            const auto 方法 = 方法场景.find(c);
+            if (方法 != 方法场景.end()) {
+                const auto& 动作 = 信息->定义.动作;
+                if (!动作 || 动作->作用对象方法虚拟存在 != 方法->second)
+                    throw std::runtime_error("method causal target identity mismatch");
+                const auto 参与 = 读取治理参与者(c, 方法->second.虚拟存在节点);
+                if (!参与 || 参与->方法引用 != 方法->second)
+                    throw std::runtime_error("method causal participant mismatch");
+                for (const auto id : 信息->已计数发生身份组)
+                    if (读取自我动作事实(id) != 动作)
+                        throw std::runtime_error("method causal occurrence outside its method scene");
+            }
             const auto 核验参与 = [&](稳定编码 e) {
-                if (!参与者快照.contains(std::make_pair(c, e)))
-                    throw std::runtime_error("legacy causal participant cannot be reconstructed");
+                if (方法 != 方法场景.end() ? !读取治理参与者(c, e) : !参与者快照.contains(std::make_pair(c, e)))
+                    throw std::runtime_error("governance causal participant unavailable");
             };
             核验参与(信息->定义.结果状态.被描述存在节点);
             for (const auto& s : 信息->定义.条件状态组) 核验参与(s.被描述存在节点);
@@ -1548,9 +1573,11 @@ void 新_内部治理世界类::迁移已有任务治理场景(
                         throw std::runtime_error("legacy causal target identity mismatch");
                 }
             }
-            for (const auto id : 信息->已计数发生身份组)
-                if (!动作所属场景.contains(id) || (c != 根场景节点_ && 动作所属场景.at(id) != c))
-                    throw std::runtime_error("legacy counted occurrence is outside original scene scope");
+            if (方法 == 方法场景.end()) {
+                for (const auto id : 信息->已计数发生身份组)
+                    if (!动作所属场景.contains(id) || (c != 根场景节点_ && 动作所属场景.at(id) != c))
+                        throw std::runtime_error("task causal occurrence is outside original scene scope");
+            }
             因果快照.emplace(q, *信息);
         }
         for (const auto q : 因果范围.概念因果节点组) {
@@ -1559,7 +1586,7 @@ void 新_内部治理世界类::迁移已有任务治理场景(
             概念因果快照.emplace(q, 信息);
         }
 
-        // 此前均为只读预检。启动持task锁，逐个完整发布；不承诺全世界大事务。
+        // 持久库重开只核对来源与原场景。缺失或异主必须停止，不在核收前补建、转挂或更新因果。
         const auto 核验任务未变 = [&](const 新任务虚拟存在语义读回& 旧) {
             const auto 当前 = 任务读取_->读取任务虚拟存在语义(旧.状态.引用);
             if (!当前 || 当前->状态.引用 != 旧.状态.引用
@@ -1569,35 +1596,15 @@ void 新_内部治理世界类::迁移已有任务治理场景(
                 throw std::runtime_error("task changed during governance migration");
         };
         for (const auto& [t, 旧] : 任务快照) {
-            核验任务未变(旧);
-            if (!任务场景.contains(t)) {
-                const auto 准备 = 治理场景_.准备任务治理场景(根场景节点_, 旧.状态.引用);
-                if (!准备) throw std::runtime_error("legacy task scene preparation failed");
-                // 调用开始后若抛出，状态未知，不撤销候选；外层保留现场终止。
-                const auto 发布 = 全局基础数据集.原子追加封存片段组({准备->场景片段()});
-                if (发布.状态 != 基础节点组追加状态::已完成) {
-                    if (发布.片段回执组.empty()) 治理场景_.撤销未发布任务治理场景(*准备);
-                    throw std::runtime_error("legacy task scene publication failed");
-                }
-                if (发布.片段回执组.size() != 1 || !发布.片段回执组.front().对应片段(准备->场景片段()))
-                    throw std::runtime_error("legacy task scene receipt mismatch");
-                const auto 场景 = 读取任务治理场景(旧.状态.引用);
-                if (!场景 || 场景->场景节点 != 准备->候选场景节点())
-                    throw std::runtime_error("legacy task scene publication readback failed");
-                任务场景.emplace(t, *场景);
-            }
+            const auto 场景 = 读取任务治理场景(旧.状态.引用);
+            if (!场景 || *场景 != 任务场景.at(t))
+                throw std::runtime_error("task scene owner changed during readback");
             核验任务未变(旧);
         }
         for (const auto& 包 : 包组) {
             const auto c = 任务场景.at(包.目标.任务节点).场景节点;
-            if (包.变化.治理场景节点 == 根场景节点_) {
-                核验挂接(治理场景_.添加治理执行主体引用(c, 包.主体.参与节点,
-                    *包.主体.现实来源场景节点, 现实场景_));
-                核验挂接(治理场景_.原子迁移治理状态动态(根场景节点_, c,
-                    {包.变化.前状态节点, 包.变化.后状态节点},
-                    {包.变化.动作节点, 包.变化.变化动态节点}, *任务读取_));
-            } else if (包.变化.治理场景节点 != c)
-                throw std::runtime_error("migrated package is attached to another task scene");
+            if (包.变化.治理场景节点 != c)
+                throw std::runtime_error("task action package is outside its registered scene");
             const auto 读回 = 读取任务状态变化(包.目标, 包.来源动作);
             if (!读回 || 读回->动作节点 != 包.变化.动作节点 || 读回->前状态节点 != 包.变化.前状态节点
                 || 读回->后状态节点 != 包.变化.后状态节点 || 读回->变化动态节点 != 包.变化.变化动态节点)
@@ -1617,10 +1624,10 @@ void 新_内部治理世界类::迁移已有任务治理场景(
         for (const auto& [q, 旧] : 概念因果快照)
             if (因果服务_.获取概念因果(q) != 旧) throw std::runtime_error("migration changed conceptual causal knowledge");
     } catch (const std::exception& e) {
-        工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"迁移任务治理场景",
-            L"旧治理材料无法完整还原或发布读回异常；保留原事实及已完成的完整迁移包，停止启动。", e.what());
+        工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"核验任务治理场景",
+            L"治理材料或原身份读回不一致，保留现场并停止启动。", e.what());
     } catch (...) {
-        工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"迁移任务治理场景", L"未知工程异常；保留现场，停止启动。");
+        工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"核验任务治理场景", L"未知工程异常；保留现场，停止启动。");
     }
 }
 

@@ -218,7 +218,8 @@ public:
     void 收束文件解释() noexcept;
     新来话模式段结果 读取来话模式段(const 新来话模式段&,std::stop_token) const override;
     // 仅启动装配交付指定的只读调用，沿管理线程派发的工作逐段消费。
-    void 绑定文件阅读(std::function<稳定编码()> 读取,稳定编码 自我,稳定编码 现实,稳定编码 语言);
+    void 绑定文件阅读(std::function<稳定编码()> 读取,稳定编码 自我,稳定编码 现实,稳定编码 语言,
+        const 新_学习类& 学习);
     std::vector<接收需求认知观察> 读取文件观察() const;
     using 名称缺口交接 = std::function<新前置语言读取状态(const 新来话模式段&,const 新来话名称读据&)>;
     std::optional<接收需求认知观察> 分段推进一次(std::stop_token,std::optional<新来话模式段>& 待派,

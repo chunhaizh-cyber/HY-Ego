@@ -1,4 +1,5 @@
 #include "新_语言类.h"
+#include "结构键.绑定.h"
 #include "语言.方向称名.h"
 #include "语言.方向答语.h"
 #include "概念_二次特征类.h"
@@ -461,6 +462,54 @@ enum class 接收含义键 : std::size_t {
     关系根采用类型, 关系根, 说话者, 受话者, 关系根待决类型, 待决来源消息, 总数
 };
 std::array<稳定编码, static_cast<std::size_t>(接收含义键::总数)> 接收含义句柄{};
+constexpr std::array<结构键内部::键定义, static_cast<std::size_t>(接收含义键::总数)> 接收含义结构键{{
+    {"HY-Ego/7232/接收含义/采用类型/v1", &接收含义句柄[static_cast<std::size_t>(接收含义键::采用类型)]},
+    {"HY-Ego/7232/接收含义/定义图类型/v1", &接收含义句柄[static_cast<std::size_t>(接收含义键::定义图类型)]},
+    {"HY-Ego/7232/接收含义/出现类型/v1", &接收含义句柄[static_cast<std::size_t>(接收含义键::出现类型)]},
+    {"HY-Ego/7232/接收含义/角色类型/v1", &接收含义句柄[static_cast<std::size_t>(接收含义键::角色类型)]},
+    {"HY-Ego/7232/接收含义/定位类型/v1", &接收含义句柄[static_cast<std::size_t>(接收含义键::定位类型)]},
+    {"HY-Ego/7232/接收含义/来源消息/v1", &接收含义句柄[static_cast<std::size_t>(接收含义键::来源消息)]},
+    {"HY-Ego/7232/接收含义/来源范围/v1", &接收含义句柄[static_cast<std::size_t>(接收含义键::来源范围)]},
+    {"HY-Ego/7232/接收含义/来源路径/v1", &接收含义句柄[static_cast<std::size_t>(接收含义键::来源路径)]},
+    {"HY-Ego/7232/接收含义/语言/v1", &接收含义句柄[static_cast<std::size_t>(接收含义键::语言)]},
+    {"HY-Ego/7232/接收含义/场景/v1", &接收含义句柄[static_cast<std::size_t>(接收含义键::场景)]},
+    {"HY-Ego/7232/接收含义/现实根/v1", &接收含义句柄[static_cast<std::size_t>(接收含义键::现实根)]},
+    {"HY-Ego/7232/接收含义/原文材料/v1", &接收含义句柄[static_cast<std::size_t>(接收含义键::原文材料)]},
+    {"HY-Ego/7232/接收含义/根出现编号/v1", &接收含义句柄[static_cast<std::size_t>(接收含义键::根出现编号)]},
+    {"HY-Ego/7232/接收含义/定义图/v1", &接收含义句柄[static_cast<std::size_t>(接收含义键::定义图)]},
+    {"HY-Ego/7232/接收含义/出现成员/v1", &接收含义句柄[static_cast<std::size_t>(接收含义键::出现成员)]},
+    {"HY-Ego/7232/接收含义/定位成员/v1", &接收含义句柄[static_cast<std::size_t>(接收含义键::定位成员)]},
+    {"HY-Ego/7232/接收含义/语言采用登记/v1", &接收含义句柄[static_cast<std::size_t>(接收含义键::语言采用登记)]},
+    {"HY-Ego/7232/接收含义/出现宿主/v1", &接收含义句柄[static_cast<std::size_t>(接收含义键::出现宿主)]},
+    {"HY-Ego/7232/接收含义/出现编号/v1", &接收含义句柄[static_cast<std::size_t>(接收含义键::出现编号)]},
+    {"HY-Ego/7232/接收含义/出现知识/v1", &接收含义句柄[static_cast<std::size_t>(接收含义键::出现知识)]},
+    {"HY-Ego/7232/接收含义/出现定义编号/v1", &接收含义句柄[static_cast<std::size_t>(接收含义键::出现定义编号)]},
+    {"HY-Ego/7232/接收含义/出现作用域/v1", &接收含义句柄[static_cast<std::size_t>(接收含义键::出现作用域)]},
+    {"HY-Ego/7232/接收含义/出现路径/v1", &接收含义句柄[static_cast<std::size_t>(接收含义键::出现路径)]},
+    {"HY-Ego/7232/接收含义/出现范围/v1", &接收含义句柄[static_cast<std::size_t>(接收含义键::出现范围)]},
+    {"HY-Ego/7232/接收含义/出现角色/v1", &接收含义句柄[static_cast<std::size_t>(接收含义键::出现角色)]},
+    {"HY-Ego/7232/接收含义/角色宿主/v1", &接收含义句柄[static_cast<std::size_t>(接收含义键::角色宿主)]},
+    {"HY-Ego/7232/接收含义/角色编号/v1", &接收含义句柄[static_cast<std::size_t>(接收含义键::角色编号)]},
+    {"HY-Ego/7232/接收含义/值标签/v1", &接收含义句柄[static_cast<std::size_t>(接收含义键::值标签)]},
+    {"HY-Ego/7232/接收含义/引用类别/v1", &接收含义句柄[static_cast<std::size_t>(接收含义键::引用类别)]},
+    {"HY-Ego/7232/接收含义/实际角色特征/v1", &接收含义句柄[static_cast<std::size_t>(接收含义键::实际角色特征)]},
+    {"HY-Ego/7232/接收含义/引用节点/v1", &接收含义句柄[static_cast<std::size_t>(接收含义键::引用节点)]},
+    {"HY-Ego/7232/接收含义/来源概念/v1", &接收含义句柄[static_cast<std::size_t>(接收含义键::来源概念)]},
+    {"HY-Ego/7232/接收含义/选用名称/v1", &接收含义句柄[static_cast<std::size_t>(接收含义键::选用名称)]},
+    {"HY-Ego/7232/接收含义/整数文本/v1", &接收含义句柄[static_cast<std::size_t>(接收含义键::整数文本)]},
+    {"HY-Ego/7232/接收含义/整数单位/v1", &接收含义句柄[static_cast<std::size_t>(接收含义键::整数单位)]},
+    {"HY-Ego/7232/接收含义/子出现/v1", &接收含义句柄[static_cast<std::size_t>(接收含义键::子出现)]},
+    {"HY-Ego/7232/接收含义/定位宿主/v1", &接收含义句柄[static_cast<std::size_t>(接收含义键::定位宿主)]},
+    {"HY-Ego/7232/接收含义/定位出现/v1", &接收含义句柄[static_cast<std::size_t>(接收含义键::定位出现)]},
+    {"HY-Ego/7232/接收含义/定位角色/v1", &接收含义句柄[static_cast<std::size_t>(接收含义键::定位角色)]},
+    {"HY-Ego/7232/接收含义/定位范围/v1", &接收含义句柄[static_cast<std::size_t>(接收含义键::定位范围)]},
+    {"HY-Ego/7232/接收含义/关系根采用类型/v1", &接收含义句柄[static_cast<std::size_t>(接收含义键::关系根采用类型)]},
+    {"HY-Ego/7232/接收含义/关系根/v1", &接收含义句柄[static_cast<std::size_t>(接收含义键::关系根)]},
+    {"HY-Ego/7232/接收含义/说话者/v1", &接收含义句柄[static_cast<std::size_t>(接收含义键::说话者)]},
+    {"HY-Ego/7232/接收含义/受话者/v1", &接收含义句柄[static_cast<std::size_t>(接收含义键::受话者)]},
+    {"HY-Ego/7232/接收含义/关系根待决类型/v1", &接收含义句柄[static_cast<std::size_t>(接收含义键::关系根待决类型)]},
+    {"HY-Ego/7232/接收含义/待决来源消息/v1", &接收含义句柄[static_cast<std::size_t>(接收含义键::待决来源消息)]},
+}};
 enum class 语言分界键 : std::size_t {
     角色, 所属语言组织, 来源消息, 来源根范围, 来源根路径,
     来源正文材料, 来源登记, 范围登记, 范围来源, 范围语言, 范围合同, 范围场景,
@@ -470,6 +519,39 @@ enum class 语言分界键 : std::size_t {
     接收候选采用登记, 正式依据采用登记, 接收准入采用登记, 总数
 };
 std::array<稳定编码, static_cast<std::size_t>(语言分界键::总数)> 语言分界句柄{};
+constexpr std::array<结构键内部::键定义, static_cast<std::size_t>(语言分界键::总数)> 分界结构键{{
+    {"HY-Ego/7230/语言分界/角色/v1", &语言分界句柄[static_cast<std::size_t>(语言分界键::角色)]},
+    {"HY-Ego/7230/语言分界/所属语言组织/v1", &语言分界句柄[static_cast<std::size_t>(语言分界键::所属语言组织)]},
+    {"HY-Ego/7230/语言分界/来源消息/v1", &语言分界句柄[static_cast<std::size_t>(语言分界键::来源消息)]},
+    {"HY-Ego/7230/语言分界/来源根范围/v1", &语言分界句柄[static_cast<std::size_t>(语言分界键::来源根范围)]},
+    {"HY-Ego/7230/语言分界/来源根路径/v1", &语言分界句柄[static_cast<std::size_t>(语言分界键::来源根路径)]},
+    {"HY-Ego/7230/语言分界/来源正文材料/v1", &语言分界句柄[static_cast<std::size_t>(语言分界键::来源正文材料)]},
+    {"HY-Ego/7230/语言分界/来源登记/v1", &语言分界句柄[static_cast<std::size_t>(语言分界键::来源登记)]},
+    {"HY-Ego/7230/语言分界/范围登记/v1", &语言分界句柄[static_cast<std::size_t>(语言分界键::范围登记)]},
+    {"HY-Ego/7230/语言分界/范围来源/v1", &语言分界句柄[static_cast<std::size_t>(语言分界键::范围来源)]},
+    {"HY-Ego/7230/语言分界/范围语言/v1", &语言分界句柄[static_cast<std::size_t>(语言分界键::范围语言)]},
+    {"HY-Ego/7230/语言分界/范围合同/v1", &语言分界句柄[static_cast<std::size_t>(语言分界键::范围合同)]},
+    {"HY-Ego/7230/语言分界/范围场景/v1", &语言分界句柄[static_cast<std::size_t>(语言分界键::范围场景)]},
+    {"HY-Ego/7230/语言分界/范围区间/v1", &语言分界句柄[static_cast<std::size_t>(语言分界键::范围区间)]},
+    {"HY-Ego/7230/语言分界/范围候选F/v1", &语言分界句柄[static_cast<std::size_t>(语言分界键::范围候选F)]},
+    {"HY-Ego/7230/语言分界/范围依据F/v1", &语言分界句柄[static_cast<std::size_t>(语言分界键::范围依据F)]},
+    {"HY-Ego/7230/语言分界/范围结果F/v1", &语言分界句柄[static_cast<std::size_t>(语言分界键::范围结果F)]},
+    {"HY-Ego/7230/语言分界/范围准入F/v1", &语言分界句柄[static_cast<std::size_t>(语言分界键::范围准入F)]},
+    {"HY-Ego/7230/语言分界/范围材料登记/v1", &语言分界句柄[static_cast<std::size_t>(语言分界键::范围材料登记)]},
+    {"HY-Ego/7230/语言分界/材料范围/v1", &语言分界句柄[static_cast<std::size_t>(语言分界键::材料范围)]},
+    {"HY-Ego/7230/语言分界/材料定义/v1", &语言分界句柄[static_cast<std::size_t>(语言分界键::材料定义)]},
+    {"HY-Ego/7230/语言分界/范围采用登记/v1", &语言分界句柄[static_cast<std::size_t>(语言分界键::范围采用登记)]},
+    {"HY-Ego/7230/语言分界/采用来源/v1", &语言分界句柄[static_cast<std::size_t>(语言分界键::采用来源)]},
+    {"HY-Ego/7230/语言分界/采用种类/v1", &语言分界句柄[static_cast<std::size_t>(语言分界键::采用种类)]},
+    {"HY-Ego/7230/语言分界/采用材料/v1", &语言分界句柄[static_cast<std::size_t>(语言分界键::采用材料)]},
+    {"HY-Ego/7230/语言分界/采用特征类型/v1", &语言分界句柄[static_cast<std::size_t>(语言分界键::采用特征类型)]},
+    {"HY-Ego/7230/语言分界/采用特征/v1", &语言分界句柄[static_cast<std::size_t>(语言分界键::采用特征)]},
+    {"HY-Ego/7230/语言分界/采用状态/v1", &语言分界句柄[static_cast<std::size_t>(语言分界键::采用状态)]},
+    {"HY-Ego/7230/语言分界/采用状态时间/v1", &语言分界句柄[static_cast<std::size_t>(语言分界键::采用状态时间)]},
+    {"HY-Ego/7230/语言分界/接收候选采用登记/v1", &语言分界句柄[static_cast<std::size_t>(语言分界键::接收候选采用登记)]},
+    {"HY-Ego/7230/语言分界/正式依据采用登记/v1", &语言分界句柄[static_cast<std::size_t>(语言分界键::正式依据采用登记)]},
+    {"HY-Ego/7230/语言分界/接收准入采用登记/v1", &语言分界句柄[static_cast<std::size_t>(语言分界键::接收准入采用登记)]},
+}};
 std::atomic<std::uint64_t> 分界身份范围{0};
 std::mutex 新语言分界采用互斥;
 constexpr std::int64_t 首个分界材料角色 = 3;
@@ -484,24 +566,17 @@ constexpr std::array 范围特征键组{语言分界键::范围候选F, 语言�
 稳定编码 采用键(接收含义键 键) noexcept {
     return 接收含义句柄[static_cast<std::size_t>(键)];
 }
+bool 核语言键快照(const 基础节点结构& 结构, const 结构键内部::键定义& 定义) {
+    if (结构.节点.编码 != *定义.节点 || 结构.字段组.size() != 1) return false;
+    const auto& 字段 = 结构.字段组.front();
+    const auto* 值 = std::get_if<基础值>(&字段.内容);
+    const auto* 标记 = 值 ? std::get_if<std::string>(&值->材料) : nullptr;
+    return 字段.所属节点 == *定义.节点 && 字段.字段节点 == *定义.节点
+        && 标记 && *标记 == 定义.标记;
+}
+
 bool 初始化接收含义结构已加锁() {
-    if (std::all_of(接收含义句柄.begin(), 接收含义句柄.end(), [](auto 节点) { return !有效(节点); })) {
-        const auto 新建 = 全局基础数据集.原子建立节点组(
-            std::vector<基础组内新节点>(接收含义句柄.size()));
-        if (新建.状态 == 基础结构操作状态::资源失败) return false;
-        if (新建.状态 != 基础结构操作状态::已完成 || 新建.节点组.size() != 接收含义句柄.size())
-            throw std::logic_error("received meaning schema publication failed");
-        std::copy(新建.节点组.begin(), 新建.节点组.end(), 接收含义句柄.begin());
-    }
-    const auto 读 = 全局基础数据集.查询节点组完整结构(
-        {接收含义句柄.begin(), 接收含义句柄.end()});
-    if (读.状态 == 基础结构操作状态::资源失败) return false;
-    if (读.状态 != 基础结构操作状态::已完成 || 读.节点组.size() != 接收含义句柄.size())
-        throw std::logic_error("received meaning schema complete read failed");
-    for (const auto& 项 : 读.节点组)
-        if (!项.快照 || !项.快照->结构.字段组.empty())
-            throw std::logic_error("received meaning schema identity corrupt");
-    return true;
+    return 结构键内部::绑定字段键(全局基础数据集, 接收含义结构键);
 }
 
 bool 节点仍存在(稳定编码 节点) noexcept {
@@ -585,17 +660,6 @@ std::optional<新语言信息> 读取语言信息(稳定编码 节点) {
     return 新语言信息{节点, *登记键, 来源};
 }
 
-bool 确保唯一类型字段(稳定编码 节点, 稳定编码 类型) {
-    const auto 字段组 = 全局基础数据集.查询字段(节点, 节点类型字段);
-    if (字段组.empty()) {
-        return 有效(全局基础数据集.添加字段节点(
-            节点, 节点类型字段, 类型));
-    }
-    if (字段组.size() != 1) return false;
-    const auto* 值 = std::get_if<稳定编码>(&字段组.front().内容);
-    return 值 && *值 == 类型;
-}
-
 bool 删除父子关系并删除节点(稳定编码 父节点, 稳定编码 节点) noexcept {
     bool 成功 = true;
     for (const auto& 关系 : 全局基础数据集.查询目标关系(
@@ -617,6 +681,9 @@ bool 重建语言索引() {
         const auto [位置, 已插入] = 新索引.emplace(信息->登记键, 信息->节点);
         if (!已插入 && 位置->second != 信息->节点) return false;
     }
+    // 每个已读成员都已核唯一类型和父边。反查还有其它同类型记录时不可把缺边当作空组织。
+    if (全局基础数据集.查询目标字段(语言节点类型, 节点类型字段).size() != 新索引.size())
+        return false;
     语言索引.swap(新索引);
     return true;
 }
@@ -639,6 +706,7 @@ struct 分界来源记录 final {
 struct 分界来源闭包 final {
     基础节点结构 语言组织;
     std::vector<分界来源记录> 来源组;
+    std::vector<基础节点结构> 键结构;
 };
 // 只在本文件传递正常的中性前提变化，不进入工程异常或业务值域。
 struct 分界前提变化 final {};
@@ -701,9 +769,9 @@ void 核验分界组织(const 基础联合节点快照& 根) {
 
 void 核验分界基础批(const 基础联合节点查询结果& 批) {
     核验分界组织(取分界快照(批, 语言组织根节点));
-    for (const auto 键 : 语言分界句柄)
-        if (!取分界快照(批, 键).结构.字段组.empty())
-            throw std::logic_error("preunderstanding source schema key has own fields");
+    for (const auto& 定义 : 分界结构键)
+        if (!核语言键快照(取分界快照(批, *定义.节点).结构, 定义))
+            throw std::logic_error("preunderstanding source schema key corrupt");
 }
 
 bool 分界结构就绪已加锁() {
@@ -796,7 +864,9 @@ std::vector<稳定编码> 读取分界登记(const 基础节点结构& 根) {
     const auto& 根 = 取分界快照(批, 语言组织根节点).结构;
     if (读取分界登记(根) != 登记)
         throw std::logic_error("preunderstanding source registry changed under language lock");
-    分界来源闭包 结果{根, {}};
+    分界来源闭包 结果{根, {}, {}};
+    for (const auto 键 : 语言分界句柄)
+        结果.键结构.push_back(取分界快照(批, 键).结构);
     std::set<std::tuple<稳定编码, std::uint64_t, std::uint64_t, std::vector<std::int64_t>>> 来源键组;
     for (const auto 节点 : 登记) {
         auto 来源 = 解析分界来源(取分界快照(批, 节点).结构);
@@ -937,9 +1007,10 @@ void 访问分界来源(const 新接收认知来源键& 来源, const 新语言�
     请求.追加字段组.push_back({语言组织根节点, 分界键(语言分界键::来源登记), 基础组内节点引用{0}});
     请求.预期既有节点组.push_back(闭包.语言组织);
     请求.只读预期 = 读取.发布前提;
-    for (const auto 键 : 语言分界句柄) {
+    for (auto& 结构 : 闭包.键结构) {
+        const auto 键 = 结构.节点.编码;
         请求.只读预期.节点组.push_back({键});
-        请求.只读预期.字段集合组.push_back({键, std::nullopt, {}, {}});
+        请求.只读预期.字段集合组.push_back({键, std::nullopt, {}, std::move(结构.字段组)});
     }
     const auto 发表 = 全局基础数据集.原子追加节点组(请求);
     if (发表.状态 == 基础节点组追加状态::预期不符) { 结果.状态 = 状态::前提已变化; return; }
@@ -1167,45 +1238,23 @@ std::optional<std::vector<新含义原文范围>> 读取外层句号范围(
 bool 新_语言类::初始化() noexcept {
     try {
         std::lock_guard 锁(新语言互斥);
-        auto 建立独立节点 = [](稳定编码& 节点) {
-            if (有效(节点)) return 节点仍存在(节点);
-            节点 = 全局基础数据集.新建节点();
-            return 有效(节点);
-        };
-        if (!建立独立节点(节点类型字段)
-            || !建立独立节点(自然语言组织根类型)
-            || !建立独立节点(语言组织根类型)
-            || !建立独立节点(语言节点类型)
-            || !建立独立节点(语言登记键字段)
-            || !建立独立节点(创建来源字段)) {
+        constexpr std::array<结构键内部::键定义, 1> 类型键{{
+            {"HY-Ego/1100/语言结构/节点类型字段/v1", &节点类型字段},
+        }};
+        constexpr std::array<结构键内部::键定义, 5> 语言键{{
+            {"HY-Ego/1100/语言结构/自然语言组织根类型/v1", &自然语言组织根类型},
+            {"HY-Ego/1100/语言结构/语言组织根类型/v1", &语言组织根类型},
+            {"HY-Ego/1100/语言结构/语言节点类型/v1", &语言节点类型},
+            {"HY-Ego/1100/语言结构/语言登记键字段/v1", &语言登记键字段},
+            {"HY-Ego/1100/语言结构/创建来源字段/v1", &创建来源字段},
+        }};
+        if (!结构键内部::绑定字段键(全局基础数据集, 类型键)
+            || !结构键内部::绑定字段键(全局基础数据集, 语言键, true,
+                结构键内部::组织入口{&自然语言组织根节点, 节点类型字段, &自然语言组织根类型})
+            || !结构键内部::绑定下级组织成员(全局基础数据集, 自然语言组织根节点,
+                节点类型字段, 语言组织根类型, 语言组织根节点, false))
             return false;
-        }
-        if (!有效(自然语言组织根节点)) {
-            自然语言组织根节点 = 全局基础数据集.新建节点();
-            if (!有效(自然语言组织根节点)) return false;
-        } else if (!节点仍存在(自然语言组织根节点)) {
-            return false;
-        }
-        if (!确保唯一类型字段(
-            自然语言组织根节点, 自然语言组织根类型)) {
-            return false;
-        }
-        if (!有效(语言组织根节点)) {
-            语言组织根节点 = 全局基础数据集.新建节点(自然语言组织根节点);
-            if (!有效(语言组织根节点)) return false;
-        } else if (!节点仍存在(语言组织根节点)
-            || !有唯一父节点(语言组织根节点, 自然语言组织根节点)) {
-            return false;
-        }
-        if (!确保唯一类型字段(语言组织根节点, 语言组织根类型)) {
-            return false;
-        }
-        // 统一关系的正式登记和读回依靠语言组织根及其既有类型身份。
-        const std::array 自键{
-            基础自键定义{"HY-Ego/1100/语言结构/节点类型字段/v1", 节点类型字段},
-            基础自键定义{"HY-Ego/1100/语言结构/自然语言组织根类型/v1", 自然语言组织根类型}};
-        return 发表基础结构自键(全局基础数据集, 自键) == 基础结构操作状态::已完成
-            && 结构仍存在() && 重建语言索引() && 初始化接收含义结构已加锁();
+        return 结构仍存在() && 初始化接收含义结构已加锁() && 重建语言索引();
     } catch (...) {
         return false;
     }
@@ -1399,15 +1448,8 @@ std::optional<std::int64_t> 新_语言类::读取无单位整数答语(std::stri
             return 状态::未初始化;
         }
         核验分界组织(取分界快照(读取分界节点组({语言组织根节点}), 语言组织根节点));
-        if (!已有) {
-            const auto 建立 = 全局基础数据集.原子建立节点组(
-                std::vector<基础组内新节点>(语言分界句柄.size()));
-            if (建立.状态 == 基础结构操作状态::资源失败) return 状态::资源失败;
-            if (建立.状态 != 基础结构操作状态::已完成 || 建立.节点组.size() != 语言分界句柄.size())
-                throw std::logic_error("preunderstanding source schema publication failed");
-            // 首次发布后无分配保留整组句柄，后续读回资源失败不能重新建组。
-            std::copy(建立.节点组.begin(), 建立.节点组.end(), 语言分界句柄.begin());
-        }
+        if (!结构键内部::绑定字段键(全局基础数据集, 分界结构键))
+            throw std::logic_error("preunderstanding source schema binding failed");
         if (!分界结构就绪已加锁())
             throw std::logic_error("preunderstanding source schema initialization incomplete");
         return 状态::已完成;
@@ -2061,8 +2103,251 @@ enum class 知识标识 : std::size_t {
 };
 constexpr auto 知识句柄数 = static_cast<std::size_t>(知识标识::总数);
 std::array<稳定编码, 知识句柄数> 知识句柄{};
-// 已原子建立而尚未完整核验的技术现场，不作为可用schema，不重复建立第二组。
-std::array<稳定编码, 知识句柄数> 待核知识句柄{};
+constexpr std::array<结构键内部::键定义, static_cast<std::size_t>(知识标识::总数)> 语言知识结构键{{
+    {"HY-Ego/7232/语言知识/知识类型/v1", &知识句柄[static_cast<std::size_t>(知识标识::知识类型)]},
+    {"HY-Ego/7232/语言知识/来源类型/v1", &知识句柄[static_cast<std::size_t>(知识标识::来源类型)]},
+    {"HY-Ego/7232/语言知识/目标类型/v1", &知识句柄[static_cast<std::size_t>(知识标识::目标类型)]},
+    {"HY-Ego/7232/语言知识/角色类型/v1", &知识句柄[static_cast<std::size_t>(知识标识::角色类型)]},
+    {"HY-Ego/7232/语言知识/约束类型/v1", &知识句柄[static_cast<std::size_t>(知识标识::约束类型)]},
+    {"HY-Ego/7232/语言知识/含义类型/v1", &知识句柄[static_cast<std::size_t>(知识标识::含义类型)]},
+    {"HY-Ego/7232/语言知识/参数类型/v1", &知识句柄[static_cast<std::size_t>(知识标识::参数类型)]},
+    {"HY-Ego/7232/语言知识/结构类型/v1", &知识句柄[static_cast<std::size_t>(知识标识::结构类型)]},
+    {"HY-Ego/7232/语言知识/项类型/v1", &知识句柄[static_cast<std::size_t>(知识标识::项类型)]},
+    {"HY-Ego/7232/语言知识/关联类型/v1", &知识句柄[static_cast<std::size_t>(知识标识::关联类型)]},
+    {"HY-Ego/7232/语言知识/核心目标/v1", &知识句柄[static_cast<std::size_t>(知识标识::核心目标)]},
+    {"HY-Ego/7232/语言知识/核心结构/v1", &知识句柄[static_cast<std::size_t>(知识标识::核心结构)]},
+    {"HY-Ego/7232/语言知识/来源种类/v1", &知识句柄[static_cast<std::size_t>(知识标识::来源种类)]},
+    {"HY-Ego/7232/语言知识/来源语言/v1", &知识句柄[static_cast<std::size_t>(知识标识::来源语言)]},
+    {"HY-Ego/7232/语言知识/来源原文/v1", &知识句柄[static_cast<std::size_t>(知识标识::来源原文)]},
+    {"HY-Ego/7232/语言知识/目标目的/v1", &知识句柄[static_cast<std::size_t>(知识标识::目标目的)]},
+    {"HY-Ego/7232/语言知识/目标角色/v1", &知识句柄[static_cast<std::size_t>(知识标识::目标角色)]},
+    {"HY-Ego/7232/语言知识/目标含义/v1", &知识句柄[static_cast<std::size_t>(知识标识::目标含义)]},
+    {"HY-Ego/7232/语言知识/目标条件/v1", &知识句柄[static_cast<std::size_t>(知识标识::目标条件)]},
+    {"HY-Ego/7232/语言知识/角色编号/v1", &知识句柄[static_cast<std::size_t>(知识标识::角色编号)]},
+    {"HY-Ego/7232/语言知识/角色种类/v1", &知识句柄[static_cast<std::size_t>(知识标识::角色种类)]},
+    {"HY-Ego/7232/语言知识/角色数量/v1", &知识句柄[static_cast<std::size_t>(知识标识::角色数量)]},
+    {"HY-Ego/7232/语言知识/角色约束/v1", &知识句柄[static_cast<std::size_t>(知识标识::角色约束)]},
+    {"HY-Ego/7232/语言知识/约束角色/v1", &知识句柄[static_cast<std::size_t>(知识标识::约束角色)]},
+    {"HY-Ego/7232/语言知识/约束类别/v1", &知识句柄[static_cast<std::size_t>(知识标识::约束类别)]},
+    {"HY-Ego/7232/语言知识/含义编号/v1", &知识句柄[static_cast<std::size_t>(知识标识::含义编号)]},
+    {"HY-Ego/7232/语言知识/含义操作/v1", &知识句柄[static_cast<std::size_t>(知识标识::含义操作)]},
+    {"HY-Ego/7232/语言知识/含义作用域/v1", &知识句柄[static_cast<std::size_t>(知识标识::含义作用域)]},
+    {"HY-Ego/7232/语言知识/含义参数/v1", &知识句柄[static_cast<std::size_t>(知识标识::含义参数)]},
+    {"HY-Ego/7232/语言知识/含义分支/v1", &知识句柄[static_cast<std::size_t>(知识标识::含义分支)]},
+    {"HY-Ego/7232/语言知识/参数名/v1", &知识句柄[static_cast<std::size_t>(知识标识::参数名)]},
+    {"HY-Ego/7232/语言知识/参数角色/v1", &知识句柄[static_cast<std::size_t>(知识标识::参数角色)]},
+    {"HY-Ego/7232/语言知识/结构类别/v1", &知识句柄[static_cast<std::size_t>(知识标识::结构类别)]},
+    {"HY-Ego/7232/语言知识/结构语言/v1", &知识句柄[static_cast<std::size_t>(知识标识::结构语言)]},
+    {"HY-Ego/7232/语言知识/结构项/v1", &知识句柄[static_cast<std::size_t>(知识标识::结构项)]},
+    {"HY-Ego/7232/语言知识/项编号/v1", &知识句柄[static_cast<std::size_t>(知识标识::项编号)]},
+    {"HY-Ego/7232/语言知识/项词/v1", &知识句柄[static_cast<std::size_t>(知识标识::项词)]},
+    {"HY-Ego/7232/语言知识/项角色/v1", &知识句柄[static_cast<std::size_t>(知识标识::项角色)]},
+    {"HY-Ego/7232/语言知识/项方式/v1", &知识句柄[static_cast<std::size_t>(知识标识::项方式)]},
+    {"HY-Ego/7232/语言知识/关联知识/v1", &知识句柄[static_cast<std::size_t>(知识标识::关联知识)]},
+    {"HY-Ego/7232/语言知识/关联来源/v1", &知识句柄[static_cast<std::size_t>(知识标识::关联来源)]},
+    {"HY-Ego/7232/语言知识/关联起始/v1", &知识句柄[static_cast<std::size_t>(知识标识::关联起始)]},
+    {"HY-Ego/7232/语言知识/关联结束/v1", &知识句柄[static_cast<std::size_t>(知识标识::关联结束)]},
+    {"HY-Ego/7232/语言知识/含义子项/v1", &知识句柄[static_cast<std::size_t>(知识标识::含义子项)]},
+    {"HY-Ego/7232/语言知识/含义确认范围/v1", &知识句柄[static_cast<std::size_t>(知识标识::含义确认范围)]},
+    {"HY-Ego/7232/语言知识/项子知识/v1", &知识句柄[static_cast<std::size_t>(知识标识::项子知识)]},
+    {"HY-Ego/7232/语言知识/项子映射/v1", &知识句柄[static_cast<std::size_t>(知识标识::项子映射)]},
+    {"HY-Ego/7232/语言知识/项指代定义/v1", &知识句柄[static_cast<std::size_t>(知识标识::项指代定义)]},
+    {"HY-Ego/7232/语言知识/缺口类型/v1", &知识句柄[static_cast<std::size_t>(知识标识::缺口类型)]},
+    {"HY-Ego/7232/语言知识/缺口语言/v1", &知识句柄[static_cast<std::size_t>(知识标识::缺口语言)]},
+    {"HY-Ego/7232/语言知识/缺口编号/v1", &知识句柄[static_cast<std::size_t>(知识标识::缺口编号)]},
+    {"HY-Ego/7232/语言知识/缺口标签/v1", &知识句柄[static_cast<std::size_t>(知识标识::缺口标签)]},
+    {"HY-Ego/7232/语言知识/缺口词面/v1", &知识句柄[static_cast<std::size_t>(知识标识::缺口词面)]},
+    {"HY-Ego/7232/语言知识/缺口版本/v1", &知识句柄[static_cast<std::size_t>(知识标识::缺口版本)]},
+    {"HY-Ego/7232/语言知识/结构概念类型/v1", &知识句柄[static_cast<std::size_t>(知识标识::结构概念类型)]},
+    {"HY-Ego/7232/语言知识/结构概念宿主/v1", &知识句柄[static_cast<std::size_t>(知识标识::结构概念宿主)]},
+    {"HY-Ego/7232/语言知识/结构概念标识/v1", &知识句柄[static_cast<std::size_t>(知识标识::结构概念标识)]},
+    {"HY-Ego/7232/语言知识/结构概念种类/v1", &知识句柄[static_cast<std::size_t>(知识标识::结构概念种类)]},
+    {"HY-Ego/7232/语言知识/结构概念细目/v1", &知识句柄[static_cast<std::size_t>(知识标识::结构概念细目)]},
+    {"HY-Ego/7232/语言知识/结构概念操作/v1", &知识句柄[static_cast<std::size_t>(知识标识::结构概念操作)]},
+    {"HY-Ego/7232/语言知识/结构概念来源/v1", &知识句柄[static_cast<std::size_t>(知识标识::结构概念来源)]},
+    {"HY-Ego/7232/语言知识/结构概念版本/v1", &知识句柄[static_cast<std::size_t>(知识标识::结构概念版本)]},
+    {"HY-Ego/7232/语言知识/结构概念角色编号/v1", &知识句柄[static_cast<std::size_t>(知识标识::结构概念角色编号)]},
+    {"HY-Ego/7232/语言知识/结构概念角色种类/v1", &知识句柄[static_cast<std::size_t>(知识标识::结构概念角色种类)]},
+    {"HY-Ego/7232/语言知识/结构概念角色参数/v1", &知识句柄[static_cast<std::size_t>(知识标识::结构概念角色参数)]},
+    {"HY-Ego/7232/语言知识/结构概念角色类别/v1", &知识句柄[static_cast<std::size_t>(知识标识::结构概念角色类别)]},
+    {"HY-Ego/7232/语言知识/结构概念角色可选/v1", &知识句柄[static_cast<std::size_t>(知识标识::结构概念角色可选)]},
+    {"HY-Ego/7232/语言知识/表达模式类型/v1", &知识句柄[static_cast<std::size_t>(知识标识::表达模式类型)]},
+    {"HY-Ego/7232/语言知识/表达模式语言/v1", &知识句柄[static_cast<std::size_t>(知识标识::表达模式语言)]},
+    {"HY-Ego/7232/语言知识/表达模式结构概念/v1", &知识句柄[static_cast<std::size_t>(知识标识::表达模式结构概念)]},
+    {"HY-Ego/7232/语言知识/表达模式标识/v1", &知识句柄[static_cast<std::size_t>(知识标识::表达模式标识)]},
+    {"HY-Ego/7232/语言知识/表达模式版本/v1", &知识句柄[static_cast<std::size_t>(知识标识::表达模式版本)]},
+    {"HY-Ego/7232/语言知识/表达模式槽字母/v1", &知识句柄[static_cast<std::size_t>(知识标识::表达模式槽字母)]},
+    {"HY-Ego/7232/语言知识/表达模式槽可选/v1", &知识句柄[static_cast<std::size_t>(知识标识::表达模式槽可选)]},
+    {"HY-Ego/7232/语言知识/表达模式组成种类/v1", &知识句柄[static_cast<std::size_t>(知识标识::表达模式组成种类)]},
+    {"HY-Ego/7232/语言知识/表达模式组成词面/v1", &知识句柄[static_cast<std::size_t>(知识标识::表达模式组成词面)]},
+    {"HY-Ego/7232/语言知识/表达模式组成槽/v1", &知识句柄[static_cast<std::size_t>(知识标识::表达模式组成槽)]},
+    {"HY-Ego/7232/语言知识/表达模式映射槽/v1", &知识句柄[static_cast<std::size_t>(知识标识::表达模式映射槽)]},
+    {"HY-Ego/7232/语言知识/表达模式映射角色/v1", &知识句柄[static_cast<std::size_t>(知识标识::表达模式映射角色)]},
+    {"HY-Ego/7232/语言知识/表达模式语法编号/v1", &知识句柄[static_cast<std::size_t>(知识标识::表达模式语法编号)]},
+    {"HY-Ego/7232/语言知识/表达模式修饰槽/v1", &知识句柄[static_cast<std::size_t>(知识标识::表达模式修饰槽)]},
+    {"HY-Ego/7232/语言知识/语法规则类型/v1", &知识句柄[static_cast<std::size_t>(知识标识::语法规则类型)]},
+    {"HY-Ego/7232/语言知识/语法规则语言/v1", &知识句柄[static_cast<std::size_t>(知识标识::语法规则语言)]},
+    {"HY-Ego/7232/语言知识/语法规则编号/v1", &知识句柄[static_cast<std::size_t>(知识标识::语法规则编号)]},
+    {"HY-Ego/7232/语言知识/语法规则种类/v1", &知识句柄[static_cast<std::size_t>(知识标识::语法规则种类)]},
+    {"HY-Ego/7232/语言知识/语法规则条件/v1", &知识句柄[static_cast<std::size_t>(知识标识::语法规则条件)]},
+    {"HY-Ego/7232/语言知识/语法规则结果/v1", &知识句柄[static_cast<std::size_t>(知识标识::语法规则结果)]},
+    {"HY-Ego/7232/语言知识/语法规则版本/v1", &知识句柄[static_cast<std::size_t>(知识标识::语法规则版本)]},
+    {"HY-Ego/7232/语言知识/语法规则来源/v1", &知识句柄[static_cast<std::size_t>(知识标识::语法规则来源)]},
+    {"HY-Ego/7232/语言知识/量词搭配类型/v1", &知识句柄[static_cast<std::size_t>(知识标识::量词搭配类型)]},
+    {"HY-Ego/7232/语言知识/量词搭配语言/v1", &知识句柄[static_cast<std::size_t>(知识标识::量词搭配语言)]},
+    {"HY-Ego/7232/语言知识/量词搭配词面/v1", &知识句柄[static_cast<std::size_t>(知识标识::量词搭配词面)]},
+    {"HY-Ego/7232/语言知识/量词搭配回退/v1", &知识句柄[static_cast<std::size_t>(知识标识::量词搭配回退)]},
+    {"HY-Ego/7232/语言知识/量词搭配版本/v1", &知识句柄[static_cast<std::size_t>(知识标识::量词搭配版本)]},
+    {"HY-Ego/7232/语言知识/量词缺口类型/v1", &知识句柄[static_cast<std::size_t>(知识标识::量词缺口类型)]},
+    {"HY-Ego/7232/语言知识/量词缺口语言/v1", &知识句柄[static_cast<std::size_t>(知识标识::量词缺口语言)]},
+    {"HY-Ego/7232/语言知识/量词缺口词面/v1", &知识句柄[static_cast<std::size_t>(知识标识::量词缺口词面)]},
+    {"HY-Ego/7232/语言知识/量词缺口样例/v1", &知识句柄[static_cast<std::size_t>(知识标识::量词缺口样例)]},
+    {"HY-Ego/7232/语言知识/量词缺口版本/v1", &知识句柄[static_cast<std::size_t>(知识标识::量词缺口版本)]},
+    {"HY-Ego/7232/语言知识/对应表类型/v1", &知识句柄[static_cast<std::size_t>(知识标识::对应表类型)]},
+    {"HY-Ego/7232/语言知识/对应表语言/v1", &知识句柄[static_cast<std::size_t>(知识标识::对应表语言)]},
+    {"HY-Ego/7232/语言知识/对应表结构概念/v1", &知识句柄[static_cast<std::size_t>(知识标识::对应表结构概念)]},
+    {"HY-Ego/7232/语言知识/对应表模式/v1", &知识句柄[static_cast<std::size_t>(知识标识::对应表模式)]},
+    {"HY-Ego/7232/语言知识/对应表种类/v1", &知识句柄[static_cast<std::size_t>(知识标识::对应表种类)]},
+    {"HY-Ego/7232/语言知识/对应表细目/v1", &知识句柄[static_cast<std::size_t>(知识标识::对应表细目)]},
+    {"HY-Ego/7232/语言知识/对应表状态/v1", &知识句柄[static_cast<std::size_t>(知识标识::对应表状态)]},
+    {"HY-Ego/7232/语言知识/对应表来源/v1", &知识句柄[static_cast<std::size_t>(知识标识::对应表来源)]},
+    {"HY-Ego/7232/语言知识/对应表版本/v1", &知识句柄[static_cast<std::size_t>(知识标识::对应表版本)]},
+    {"HY-Ego/7232/语言知识/对应表语法/v1", &知识句柄[static_cast<std::size_t>(知识标识::对应表语法)]},
+    {"HY-Ego/7232/语言知识/对应表概念标识/v1", &知识句柄[static_cast<std::size_t>(知识标识::对应表概念标识)]},
+    {"HY-Ego/7232/语言知识/对应表模式标识/v1", &知识句柄[static_cast<std::size_t>(知识标识::对应表模式标识)]},
+    {"HY-Ego/7232/语言知识/结构概念布局格式/v1", &知识句柄[static_cast<std::size_t>(知识标识::结构概念布局格式)]},
+    {"HY-Ego/7232/语言知识/结构概念角色节点/v1", &知识句柄[static_cast<std::size_t>(知识标识::结构概念角色节点)]},
+    {"HY-Ego/7232/语言知识/结构含义角色类型/v1", &知识句柄[static_cast<std::size_t>(知识标识::结构含义角色类型)]},
+    {"HY-Ego/7232/语言知识/结构含义角色宿主/v1", &知识句柄[static_cast<std::size_t>(知识标识::结构含义角色宿主)]},
+    {"HY-Ego/7232/语言知识/结构含义角色编号/v1", &知识句柄[static_cast<std::size_t>(知识标识::结构含义角色编号)]},
+    {"HY-Ego/7232/语言知识/结构含义角色种类/v1", &知识句柄[static_cast<std::size_t>(知识标识::结构含义角色种类)]},
+    {"HY-Ego/7232/语言知识/结构含义角色参数/v1", &知识句柄[static_cast<std::size_t>(知识标识::结构含义角色参数)]},
+    {"HY-Ego/7232/语言知识/结构含义角色可选/v1", &知识句柄[static_cast<std::size_t>(知识标识::结构含义角色可选)]},
+    {"HY-Ego/7232/语言知识/结构含义角色类别组/v1", &知识句柄[static_cast<std::size_t>(知识标识::结构含义角色类别组)]},
+    {"HY-Ego/7232/语言知识/表达模式固定词条/v1", &知识句柄[static_cast<std::size_t>(知识标识::表达模式固定词条)]},
+    {"HY-Ego/7232/语言知识/结构定义集类型/v1", &知识句柄[static_cast<std::size_t>(知识标识::结构定义集类型)]},
+    {"HY-Ego/7232/语言知识/结构定义集语言/v1", &知识句柄[static_cast<std::size_t>(知识标识::结构定义集语言)]},
+    {"HY-Ego/7232/语言知识/结构定义集版本/v1", &知识句柄[static_cast<std::size_t>(知识标识::结构定义集版本)]},
+    {"HY-Ego/7232/语言知识/结构定义集来源/v1", &知识句柄[static_cast<std::size_t>(知识标识::结构定义集来源)]},
+    {"HY-Ego/7232/语言知识/结构定义集概念/v1", &知识句柄[static_cast<std::size_t>(知识标识::结构定义集概念)]},
+    {"HY-Ego/7232/语言知识/结构定义集模式/v1", &知识句柄[static_cast<std::size_t>(知识标识::结构定义集模式)]},
+    {"HY-Ego/7232/语言知识/结构定义集语法/v1", &知识句柄[static_cast<std::size_t>(知识标识::结构定义集语法)]},
+    {"HY-Ego/7232/语言知识/结构定义集量词/v1", &知识句柄[static_cast<std::size_t>(知识标识::结构定义集量词)]},
+    {"HY-Ego/7232/语言知识/结构定义集缺口/v1", &知识句柄[static_cast<std::size_t>(知识标识::结构定义集缺口)]},
+    {"HY-Ego/7232/语言知识/结构缺口声明类型/v1", &知识句柄[static_cast<std::size_t>(知识标识::结构缺口声明类型)]},
+    {"HY-Ego/7232/语言知识/结构缺口声明语言/v1", &知识句柄[static_cast<std::size_t>(知识标识::结构缺口声明语言)]},
+    {"HY-Ego/7232/语言知识/结构缺口声明种类/v1", &知识句柄[static_cast<std::size_t>(知识标识::结构缺口声明种类)]},
+    {"HY-Ego/7232/语言知识/结构缺口声明细目/v1", &知识句柄[static_cast<std::size_t>(知识标识::结构缺口声明细目)]},
+    {"HY-Ego/7232/语言知识/结构缺口声明版本/v1", &知识句柄[static_cast<std::size_t>(知识标识::结构缺口声明版本)]},
+    {"HY-Ego/7232/语言知识/结构对应视图类型/v1", &知识句柄[static_cast<std::size_t>(知识标识::结构对应视图类型)]},
+    {"HY-Ego/7232/语言知识/结构对应视图语言/v1", &知识句柄[static_cast<std::size_t>(知识标识::结构对应视图语言)]},
+    {"HY-Ego/7232/语言知识/结构对应视图来源集/v1", &知识句柄[static_cast<std::size_t>(知识标识::结构对应视图来源集)]},
+    {"HY-Ego/7232/语言知识/结构对应视图行/v1", &知识句柄[static_cast<std::size_t>(知识标识::结构对应视图行)]},
+    {"HY-Ego/7232/语言知识/当前结构定义集/v1", &知识句柄[static_cast<std::size_t>(知识标识::当前结构定义集)]},
+    {"HY-Ego/7232/语言知识/当前结构对应视图/v1", &知识句柄[static_cast<std::size_t>(知识标识::当前结构对应视图)]},
+    {"HY-Ego/7232/语言知识/目标图格式/v1", &知识句柄[static_cast<std::size_t>(知识标识::目标图格式)]},
+    {"HY-Ego/7232/语言知识/目标图根编号/v1", &知识句柄[static_cast<std::size_t>(知识标识::目标图根编号)]},
+    {"HY-Ego/7232/语言知识/目标图成员/v1", &知识句柄[static_cast<std::size_t>(知识标识::目标图成员)]},
+    {"HY-Ego/7232/语言知识/图含义类型/v1", &知识句柄[static_cast<std::size_t>(知识标识::图含义类型)]},
+    {"HY-Ego/7232/语言知识/图含义宿主/v1", &知识句柄[static_cast<std::size_t>(知识标识::图含义宿主)]},
+    {"HY-Ego/7232/语言知识/图含义编号/v1", &知识句柄[static_cast<std::size_t>(知识标识::图含义编号)]},
+    {"HY-Ego/7232/语言知识/图含义操作/v1", &知识句柄[static_cast<std::size_t>(知识标识::图含义操作)]},
+    {"HY-Ego/7232/语言知识/图含义作用域/v1", &知识句柄[static_cast<std::size_t>(知识标识::图含义作用域)]},
+    {"HY-Ego/7232/语言知识/图含义角色/v1", &知识句柄[static_cast<std::size_t>(知识标识::图含义角色)]},
+    {"HY-Ego/7232/语言知识/图含义参数/v1", &知识句柄[static_cast<std::size_t>(知识标识::图含义参数)]},
+    {"HY-Ego/7232/语言知识/图含义分支/v1", &知识句柄[static_cast<std::size_t>(知识标识::图含义分支)]},
+    {"HY-Ego/7232/语言知识/图含义确认/v1", &知识句柄[static_cast<std::size_t>(知识标识::图含义确认)]},
+    {"HY-Ego/7232/语言知识/图含义方向/v1", &知识句柄[static_cast<std::size_t>(知识标识::图含义方向)]},
+    {"HY-Ego/7232/语言知识/图子边类型/v1", &知识句柄[static_cast<std::size_t>(知识标识::图子边类型)]},
+    {"HY-Ego/7232/语言知识/图子边宿主/v1", &知识句柄[static_cast<std::size_t>(知识标识::图子边宿主)]},
+    {"HY-Ego/7232/语言知识/图子边角色/v1", &知识句柄[static_cast<std::size_t>(知识标识::图子边角色)]},
+    {"HY-Ego/7232/语言知识/图子边用途/v1", &知识句柄[static_cast<std::size_t>(知识标识::图子边用途)]},
+    {"HY-Ego/7232/语言知识/图子边目标编号/v1", &知识句柄[static_cast<std::size_t>(知识标识::图子边目标编号)]},
+    {"HY-Ego/7232/语言知识/图子边映射/v1", &知识句柄[static_cast<std::size_t>(知识标识::图子边映射)]},
+    {"HY-Ego/7232/语言知识/图映射类型/v1", &知识句柄[static_cast<std::size_t>(知识标识::图映射类型)]},
+    {"HY-Ego/7232/语言知识/图映射宿主/v1", &知识句柄[static_cast<std::size_t>(知识标识::图映射宿主)]},
+    {"HY-Ego/7232/语言知识/图映射源含义/v1", &知识句柄[static_cast<std::size_t>(知识标识::图映射源含义)]},
+    {"HY-Ego/7232/语言知识/图映射源角色/v1", &知识句柄[static_cast<std::size_t>(知识标识::图映射源角色)]},
+    {"HY-Ego/7232/语言知识/图映射目标含义/v1", &知识句柄[static_cast<std::size_t>(知识标识::图映射目标含义)]},
+    {"HY-Ego/7232/语言知识/图映射目标角色/v1", &知识句柄[static_cast<std::size_t>(知识标识::图映射目标角色)]},
+    {"HY-Ego/7232/语言知识/图角色宿主/v1", &知识句柄[static_cast<std::size_t>(知识标识::图角色宿主)]},
+    {"HY-Ego/7232/语言知识/图参数宿主/v1", &知识句柄[static_cast<std::size_t>(知识标识::图参数宿主)]},
+    {"HY-Ego/7232/语言知识/图项源含义/v1", &知识句柄[static_cast<std::size_t>(知识标识::图项源含义)]},
+    {"HY-Ego/7232/语言知识/图项角色/v1", &知识句柄[static_cast<std::size_t>(知识标识::图项角色)]},
+    {"HY-Ego/7232/语言知识/图项子知识/v1", &知识句柄[static_cast<std::size_t>(知识标识::图项子知识)]},
+    {"HY-Ego/7232/语言知识/图项映射/v1", &知识句柄[static_cast<std::size_t>(知识标识::图项映射)]},
+    {"HY-Ego/7232/语言知识/模式实现知识/v1", &知识句柄[static_cast<std::size_t>(知识标识::模式实现知识)]},
+    {"HY-Ego/7232/语言知识/模式知识角色映射/v1", &知识句柄[static_cast<std::size_t>(知识标识::模式知识角色映射)]},
+    {"HY-Ego/7232/语言知识/模式知识映射类型/v1", &知识句柄[static_cast<std::size_t>(知识标识::模式知识映射类型)]},
+    {"HY-Ego/7232/语言知识/模式知识映射宿主/v1", &知识句柄[static_cast<std::size_t>(知识标识::模式知识映射宿主)]},
+    {"HY-Ego/7232/语言知识/模式知识映射含义角色/v1", &知识句柄[static_cast<std::size_t>(知识标识::模式知识映射含义角色)]},
+    {"HY-Ego/7232/语言知识/模式知识映射图角色/v1", &知识句柄[static_cast<std::size_t>(知识标识::模式知识映射图角色)]},
+    {"HY-Ego/7232/语言知识/对应表实现知识/v1", &知识句柄[static_cast<std::size_t>(知识标识::对应表实现知识)]},
+    {"HY-Ego/7232/语言知识/图项指代概念/v1", &知识句柄[static_cast<std::size_t>(知识标识::图项指代概念)]},
+    {"HY-Ego/7232/语言知识/图项指代名称/v1", &知识句柄[static_cast<std::size_t>(知识标识::图项指代名称)]},
+    {"HY-Ego/7232/语言知识/图项概念前词/v1", &知识句柄[static_cast<std::size_t>(知识标识::图项概念前词)]},
+    {"HY-Ego/7232/语言知识/图项概念后词/v1", &知识句柄[static_cast<std::size_t>(知识标识::图项概念后词)]},
+    {"HY-Ego/7232/语言知识/图项查询词/v1", &知识句柄[static_cast<std::size_t>(知识标识::图项查询词)]},
+    {"HY-Ego/7232/语言知识/模式知识映射含义编号/v1", &知识句柄[static_cast<std::size_t>(知识标识::模式知识映射含义编号)]},
+    {"HY-Ego/7232/语言知识/已退役结构整网位/v1", &知识句柄[static_cast<std::size_t>(知识标识::已退役结构整网位)]},
+    {"HY-Ego/7232/语言知识/表达模式槽配对边界/v1", &知识句柄[static_cast<std::size_t>(知识标识::表达模式槽配对边界)]},
+    {"HY-Ego/7232/语言知识/语法角色出现约束角色/v1", &知识句柄[static_cast<std::size_t>(知识标识::语法角色出现约束角色)]},
+    {"HY-Ego/7232/语言知识/语法角色出现约束范围/v1", &知识句柄[static_cast<std::size_t>(知识标识::语法角色出现约束范围)]},
+    {"HY-Ego/7232/语言知识/语法子项根约束角色/v1", &知识句柄[static_cast<std::size_t>(知识标识::语法子项根约束角色)]},
+    {"HY-Ego/7232/语言知识/语法子项根约束算子/v1", &知识句柄[static_cast<std::size_t>(知识标识::语法子项根约束算子)]},
+    {"HY-Ego/7232/语言知识/语法子项引用相同左角色/v1", &知识句柄[static_cast<std::size_t>(知识标识::语法子项引用相同左角色)]},
+    {"HY-Ego/7232/语言知识/语法子项引用相同右角色/v1", &知识句柄[static_cast<std::size_t>(知识标识::语法子项引用相同右角色)]},
+    {"HY-Ego/7232/语言知识/语法子项引用相同端点/v1", &知识句柄[static_cast<std::size_t>(知识标识::语法子项引用相同端点)]},
+    {"HY-Ego/7232/语言知识/语法依据规则/v1", &知识句柄[static_cast<std::size_t>(知识标识::语法依据规则)]},
+    {"HY-Ego/7232/语言知识/语法子项模式约束角色/v1", &知识句柄[static_cast<std::size_t>(知识标识::语法子项模式约束角色)]},
+    {"HY-Ego/7232/语言知识/语法子项模式约束模式/v1", &知识句柄[static_cast<std::size_t>(知识标识::语法子项模式约束模式)]},
+    {"HY-Ego/7232/语言知识/模式短语约束/v1", &知识句柄[static_cast<std::size_t>(知识标识::模式短语约束)]},
+    {"HY-Ego/7232/语言知识/模式短语约束类型/v1", &知识句柄[static_cast<std::size_t>(知识标识::模式短语约束类型)]},
+    {"HY-Ego/7232/语言知识/模式短语约束宿主/v1", &知识句柄[static_cast<std::size_t>(知识标识::模式短语约束宿主)]},
+    {"HY-Ego/7232/语言知识/模式短语约束角色/v1", &知识句柄[static_cast<std::size_t>(知识标识::模式短语约束角色)]},
+    {"HY-Ego/7232/语言知识/模式短语约束描述/v1", &知识句柄[static_cast<std::size_t>(知识标识::模式短语约束描述)]},
+    {"HY-Ego/7232/语言知识/特征短语词义类型/v1", &知识句柄[static_cast<std::size_t>(知识标识::特征短语词义类型)]},
+    {"HY-Ego/7232/语言知识/特征短语词义词条/v1", &知识句柄[static_cast<std::size_t>(知识标识::特征短语词义词条)]},
+    {"HY-Ego/7232/语言知识/特征短语词义来源/v1", &知识句柄[static_cast<std::size_t>(知识标识::特征短语词义来源)]},
+    {"HY-Ego/7232/语言知识/特征短语词义模式/v1", &知识句柄[static_cast<std::size_t>(知识标识::特征短语词义模式)]},
+    {"HY-Ego/7232/语言知识/特征短语词义被释词范围/v1", &知识句柄[static_cast<std::size_t>(知识标识::特征短语词义被释词范围)]},
+    {"HY-Ego/7232/语言知识/特征短语词义定义范围/v1", &知识句柄[static_cast<std::size_t>(知识标识::特征短语词义定义范围)]},
+    {"HY-Ego/7232/语言知识/结构含义角色说明关系/v1", &知识句柄[static_cast<std::size_t>(知识标识::结构含义角色说明关系)]},
+    {"HY-Ego/7232/语言知识/结构含义角色说明位置/v1", &知识句柄[static_cast<std::size_t>(知识标识::结构含义角色说明位置)]},
+    {"HY-Ego/7232/语言知识/结构基础关系/v1", &知识句柄[static_cast<std::size_t>(知识标识::结构基础关系)]},
+    {"HY-Ego/7232/语言知识/结构角色外参位置组/v1", &知识句柄[static_cast<std::size_t>(知识标识::结构角色外参位置组)]},
+    {"HY-Ego/7232/语言知识/结构作用域种类组/v1", &知识句柄[static_cast<std::size_t>(知识标识::结构作用域种类组)]},
+    {"HY-Ego/7232/语言知识/结构作用域态度组/v1", &知识句柄[static_cast<std::size_t>(知识标识::结构作用域态度组)]},
+    {"HY-Ego/7232/语言知识/结构作用域确认组/v1", &知识句柄[static_cast<std::size_t>(知识标识::结构作用域确认组)]},
+    {"HY-Ego/7232/语言知识/结构明确未知位/v1", &知识句柄[static_cast<std::size_t>(知识标识::结构明确未知位)]},
+    {"HY-Ego/7232/语言知识/结构持有层/v1", &知识句柄[static_cast<std::size_t>(知识标识::结构持有层)]},
+    {"HY-Ego/7232/语言知识/结构询问层/v1", &知识句柄[static_cast<std::size_t>(知识标识::结构询问层)]},
+    {"HY-Ego/7232/语言知识/结构受询层/v1", &知识句柄[static_cast<std::size_t>(知识标识::结构受询层)]},
+    {"HY-Ego/7232/语言知识/组合算子/v1", &知识句柄[static_cast<std::size_t>(知识标识::组合算子)]},
+    {"HY-Ego/7232/语言知识/组合量化方式/v1", &知识句柄[static_cast<std::size_t>(知识标识::组合量化方式)]},
+    {"HY-Ego/7232/语言知识/组合篇章种类/v1", &知识句柄[static_cast<std::size_t>(知识标识::组合篇章种类)]},
+    {"HY-Ego/7232/语言知识/组合根角色位/v1", &知识句柄[static_cast<std::size_t>(知识标识::组合根角色位)]},
+    {"HY-Ego/7232/语言知识/组合角色序/v1", &知识句柄[static_cast<std::size_t>(知识标识::组合角色序)]},
+    {"HY-Ego/7232/语言知识/前项基元/v1", &知识句柄[static_cast<std::size_t>(知识标识::前项基元)]},
+    {"HY-Ego/7232/语言知识/前项关系/v1", &知识句柄[static_cast<std::size_t>(知识标识::前项关系)]},
+    {"HY-Ego/7232/语言知识/前项作用域/v1", &知识句柄[static_cast<std::size_t>(知识标识::前项作用域)]},
+    {"HY-Ego/7232/语言知识/前项方向/v1", &知识句柄[static_cast<std::size_t>(知识标识::前项方向)]},
+    {"HY-Ego/7232/语言知识/前项角色位/v1", &知识句柄[static_cast<std::size_t>(知识标识::前项角色位)]},
+    {"HY-Ego/7232/语言知识/后项基元/v1", &知识句柄[static_cast<std::size_t>(知识标识::后项基元)]},
+    {"HY-Ego/7232/语言知识/后项关系/v1", &知识句柄[static_cast<std::size_t>(知识标识::后项关系)]},
+    {"HY-Ego/7232/语言知识/后项作用域/v1", &知识句柄[static_cast<std::size_t>(知识标识::后项作用域)]},
+    {"HY-Ego/7232/语言知识/后项方向/v1", &知识句柄[static_cast<std::size_t>(知识标识::后项方向)]},
+    {"HY-Ego/7232/语言知识/后项角色位/v1", &知识句柄[static_cast<std::size_t>(知识标识::后项角色位)]},
+    {"HY-Ego/7232/语言知识/组合固定类型/v1", &知识句柄[static_cast<std::size_t>(知识标识::组合固定类型)]},
+    {"HY-Ego/7232/语言知识/组合常量类型/v1", &知识句柄[static_cast<std::size_t>(知识标识::组合常量类型)]},
+    {"HY-Ego/7232/语言知识/组合常量组/v1", &知识句柄[static_cast<std::size_t>(知识标识::组合常量组)]},
+    {"HY-Ego/7232/语言知识/组合常量角色/v1", &知识句柄[static_cast<std::size_t>(知识标识::组合常量角色)]},
+    {"HY-Ego/7232/语言知识/组合角色映射名/v1", &知识句柄[static_cast<std::size_t>(知识标识::组合角色映射名)]},
+    {"HY-Ego/7232/语言知识/语法前角色/v1", &知识句柄[static_cast<std::size_t>(知识标识::语法前角色)]},
+    {"HY-Ego/7232/语言知识/语法后角色/v1", &知识句柄[static_cast<std::size_t>(知识标识::语法后角色)]},
+    {"HY-Ego/7232/语言知识/局部投影/v1", &知识句柄[static_cast<std::size_t>(知识标识::局部投影)]},
+    {"HY-Ego/7232/语言知识/局部限定/v1", &知识句柄[static_cast<std::size_t>(知识标识::局部限定)]},
+}};
 稳定编码 知识键(知识标识 标识) noexcept { return 知识句柄[static_cast<std::size_t>(标识)]; }
 
 struct 语言知识候选快照 final {
@@ -3001,11 +3286,12 @@ namespace {
     HY_EGO_TIME_FUNCTION(L"知识模式状态已加锁");
     if (std::all_of(知识句柄.begin(), 知识句柄.end(), [](auto 值) { return !有效(值); })) return 知识状态::尚未初始化;
     if (!结构仍存在()) return 知识状态::内部不一致;
-    for (const auto 句柄 : 知识句柄) {
+    for (const auto& 定义 : 语言知识结构键) {
+        const auto 句柄 = *定义.节点;
         if (!有效(句柄)) return 知识状态::内部不一致;
         const auto 读取 = 全局基础数据集.查询完整节点结构(句柄);
         if (读取.状态 != 基础结构操作状态::已完成) return 基础知识状态(读取.状态);
-        if (!读取.结构 || 读取.结构->节点.编码 != 句柄 || !读取.结构->字段组.empty())
+        if (!读取.结构 || !核语言键快照(*读取.结构, 定义))
             return 知识状态::内部不一致;
     }
     return 知识状态::已完成;
@@ -3739,23 +4025,11 @@ std::vector<稳定编码> 收集知识指代定义(const 语言知识候选快�
     const auto 当前 = 知识模式状态已加锁();
     if (当前 != 知识状态::尚未初始化) return 当前;
     if (!结构仍存在()) return 知识状态::尚未初始化;
-    const bool 待核为空 = std::all_of(待核知识句柄.begin(), 待核知识句柄.end(), [](auto 值) { return !有效(值); });
-    if (待核为空) {
-        const auto 发布 = 全局基础数据集.原子建立节点组(std::vector<基础组内新节点>(知识句柄数));
-        if (发布.状态 != 基础结构操作状态::已完成) return 基础知识状态(发布.状态);
-        if (发布.节点组.size() != 知识句柄数) return 知识状态::内部不一致;
-        std::copy(发布.节点组.begin(), 发布.节点组.end(), 待核知识句柄.begin());
-    }
-    std::set<稳定编码> 去重;
-    for (const auto 句柄 : 待核知识句柄) {
-        if (!有效(句柄) || !去重.insert(句柄).second) return 知识状态::内部不一致;
-        const auto 读取 = 全局基础数据集.查询完整节点结构(句柄);
-        if (读取.状态 != 基础结构操作状态::已完成) return 基础知识状态(读取.状态);
-        if (!读取.结构 || 读取.结构->节点.编码 != 句柄 || !读取.结构->字段组.empty()) return 知识状态::内部不一致;
-    }
-    知识句柄 = 待核知识句柄;
-    待核知识句柄 = {};
-    return 知识状态::已完成;
+    try {
+        return 结构键内部::绑定字段键(全局基础数据集, 语言知识结构键)
+            ? 知识状态::已完成 : 知识状态::内部不一致;
+    } catch (const std::bad_alloc&) { return 知识状态::工程未完成; }
+      catch (const std::length_error&) { return 知识状态::工程未完成; }
 }
 
 新语言知识来源结果 新_语言类::获取知识先天来源(稳定编码 来源节点) const {
@@ -8161,6 +8435,82 @@ enum class 组织键 : std::size_t { 登记根,类型,序号,值,引用,子项,�
     答复单位,答复所求项,答复关系概念,答复前版,答复原提问,答复指明原整数,开放域答复资格,场景需求主体,场景需求内部场景,场景需求解释,场景需求特征概念,场景期望值答复,字段表达需求登记,类型化词义,
     单选选项,选中选项,正式回答句式,待决词序,词典递归上文,词典递归取材,词典概念行,词典概念词条,部分词序来源,本次词义依据,句式原话,句式说明,所学模式,总数 };
 std::array<稳定编码,static_cast<std::size_t>(组织键::总数)> 组织句柄{};
+constexpr std::array<结构键内部::键定义, static_cast<std::size_t>(组织键::总数)> 表达组织结构键{{
+    {"HY-Ego/7232/表达组织/登记根/v1", &组织句柄[static_cast<std::size_t>(组织键::登记根)], true},
+    {"HY-Ego/7232/表达组织/类型/v1", &组织句柄[static_cast<std::size_t>(组织键::类型)]},
+    {"HY-Ego/7232/表达组织/序号/v1", &组织句柄[static_cast<std::size_t>(组织键::序号)]},
+    {"HY-Ego/7232/表达组织/值/v1", &组织句柄[static_cast<std::size_t>(组织键::值)]},
+    {"HY-Ego/7232/表达组织/引用/v1", &组织句柄[static_cast<std::size_t>(组织键::引用)]},
+    {"HY-Ego/7232/表达组织/子项/v1", &组织句柄[static_cast<std::size_t>(组织键::子项)]},
+    {"HY-Ego/7232/表达组织/知识登记/v1", &组织句柄[static_cast<std::size_t>(组织键::知识登记)]},
+    {"HY-Ego/7232/表达组织/出站登记/v1", &组织句柄[static_cast<std::size_t>(组织键::出站登记)]},
+    {"HY-Ego/7232/表达组织/场景/v1", &组织句柄[static_cast<std::size_t>(组织键::场景)]},
+    {"HY-Ego/7232/表达组织/来源/v1", &组织句柄[static_cast<std::size_t>(组织键::来源)]},
+    {"HY-Ego/7232/表达组织/组织知识/v1", &组织句柄[static_cast<std::size_t>(组织键::组织知识)]},
+    {"HY-Ego/7232/表达组织/原文/v1", &组织句柄[static_cast<std::size_t>(组织键::原文)]},
+    {"HY-Ego/7232/表达组织/关系实例树/v1", &组织句柄[static_cast<std::size_t>(组织键::关系实例树)]},
+    {"HY-Ego/7232/表达组织/定义/v1", &组织句柄[static_cast<std::size_t>(组织键::定义)]},
+    {"HY-Ego/7232/表达组织/场景信息登记/v1", &组织句柄[static_cast<std::size_t>(组织键::场景信息登记)]},
+    {"HY-Ego/7232/表达组织/自我写入登记/v1", &组织句柄[static_cast<std::size_t>(组织键::自我写入登记)]},
+    {"HY-Ego/7232/表达组织/问题登记/v1", &组织句柄[static_cast<std::size_t>(组织键::问题登记)]},
+    {"HY-Ego/7232/表达组织/答案/v1", &组织句柄[static_cast<std::size_t>(组织键::答案)]},
+    {"HY-Ego/7232/表达组织/答案来源/v1", &组织句柄[static_cast<std::size_t>(组织键::答案来源)]},
+    {"HY-Ego/7232/表达组织/词典材料登记/v1", &组织句柄[static_cast<std::size_t>(组织键::词典材料登记)]},
+    {"HY-Ego/7232/表达组织/词典材料组登记/v1", &组织句柄[static_cast<std::size_t>(组织键::词典材料组登记)]},
+    {"HY-Ego/7232/表达组织/词典归类解读/v1", &组织句柄[static_cast<std::size_t>(组织键::词典归类解读)]},
+    {"HY-Ego/7232/表达组织/出站被询定位/v1", &组织句柄[static_cast<std::size_t>(组织键::出站被询定位)]},
+    {"HY-Ego/7232/表达组织/采用篇章/v1", &组织句柄[static_cast<std::size_t>(组织键::采用篇章)]},
+    {"HY-Ego/7232/表达组织/篇章说话者/v1", &组织句柄[static_cast<std::size_t>(组织键::篇章说话者)]},
+    {"HY-Ego/7232/表达组织/指代消解结果/v1", &组织句柄[static_cast<std::size_t>(组织键::指代消解结果)]},
+    {"HY-Ego/7232/表达组织/指代当前依据/v1", &组织句柄[static_cast<std::size_t>(组织键::指代当前依据)]},
+    {"HY-Ego/7232/表达组织/词头来源语言/v1", &组织句柄[static_cast<std::size_t>(组织键::词头来源语言)]},
+    {"HY-Ego/7232/表达组织/词头规范化/v1", &组织句柄[static_cast<std::size_t>(组织键::词头规范化)]},
+    {"HY-Ego/7232/表达组织/词头批次/v1", &组织句柄[static_cast<std::size_t>(组织键::词头批次)]},
+    {"HY-Ego/7232/表达组织/词头原包/v1", &组织句柄[static_cast<std::size_t>(组织键::词头原包)]},
+    {"HY-Ego/7232/表达组织/词头语种/v1", &组织句柄[static_cast<std::size_t>(组织键::词头语种)]},
+    {"HY-Ego/7232/表达组织/词头记录键/v1", &组织句柄[static_cast<std::size_t>(组织键::词头记录键)]},
+    {"HY-Ego/7232/表达组织/指代关系组/v1", &组织句柄[static_cast<std::size_t>(组织键::指代关系组)]},
+    {"HY-Ego/7232/表达组织/指代关系F/v1", &组织句柄[static_cast<std::size_t>(组织键::指代关系F)]},
+    {"HY-Ego/7232/表达组织/指代实例归属/v1", &组织句柄[static_cast<std::size_t>(组织键::指代实例归属)]},
+    {"HY-Ego/7232/表达组织/指代值分支/v1", &组织句柄[static_cast<std::size_t>(组织键::指代值分支)]},
+    {"HY-Ego/7232/表达组织/指代成员保护/v1", &组织句柄[static_cast<std::size_t>(组织键::指代成员保护)]},
+    {"HY-Ego/7232/表达组织/指代关系格式/v1", &组织句柄[static_cast<std::size_t>(组织键::指代关系格式)]},
+    {"HY-Ego/7232/表达组织/原消息角色依据/v1", &组织句柄[static_cast<std::size_t>(组织键::原消息角色依据)]},
+    {"HY-Ego/7232/表达组织/正式发送原文登记/v1", &组织句柄[static_cast<std::size_t>(组织键::正式发送原文登记)]},
+    {"HY-Ego/7232/表达组织/已发原提问证据/v1", &组织句柄[static_cast<std::size_t>(组织键::已发原提问证据)]},
+    {"HY-Ego/7232/表达组织/整数所求规格/v1", &组织句柄[static_cast<std::size_t>(组织键::整数所求规格)]},
+    {"HY-Ego/7232/表达组织/原提问内部场景/v1", &组织句柄[static_cast<std::size_t>(组织键::原提问内部场景)]},
+    {"HY-Ego/7232/表达组织/整数答复登记/v1", &组织句柄[static_cast<std::size_t>(组织键::整数答复登记)]},
+    {"HY-Ego/7232/表达组织/有效答复/v1", &组织句柄[static_cast<std::size_t>(组织键::有效答复)]},
+    {"HY-Ego/7232/表达组织/答复历史/v1", &组织句柄[static_cast<std::size_t>(组织键::答复历史)]},
+    {"HY-Ego/7232/表达组织/答复单位/v1", &组织句柄[static_cast<std::size_t>(组织键::答复单位)]},
+    {"HY-Ego/7232/表达组织/答复所求项/v1", &组织句柄[static_cast<std::size_t>(组织键::答复所求项)]},
+    {"HY-Ego/7232/表达组织/答复关系概念/v1", &组织句柄[static_cast<std::size_t>(组织键::答复关系概念)]},
+    {"HY-Ego/7232/表达组织/答复前版/v1", &组织句柄[static_cast<std::size_t>(组织键::答复前版)]},
+    {"HY-Ego/7232/表达组织/答复原提问/v1", &组织句柄[static_cast<std::size_t>(组织键::答复原提问)]},
+    {"HY-Ego/7232/表达组织/答复指明原整数/v1", &组织句柄[static_cast<std::size_t>(组织键::答复指明原整数)]},
+    {"HY-Ego/7232/表达组织/开放域答复资格/v1", &组织句柄[static_cast<std::size_t>(组织键::开放域答复资格)]},
+    {"HY-Ego/7232/表达组织/场景需求主体/v1", &组织句柄[static_cast<std::size_t>(组织键::场景需求主体)]},
+    {"HY-Ego/7232/表达组织/场景需求内部场景/v1", &组织句柄[static_cast<std::size_t>(组织键::场景需求内部场景)]},
+    {"HY-Ego/7232/表达组织/场景需求解释/v1", &组织句柄[static_cast<std::size_t>(组织键::场景需求解释)]},
+    {"HY-Ego/7232/表达组织/场景需求特征概念/v1", &组织句柄[static_cast<std::size_t>(组织键::场景需求特征概念)]},
+    {"HY-Ego/7232/表达组织/场景期望值答复/v1", &组织句柄[static_cast<std::size_t>(组织键::场景期望值答复)]},
+    {"HY-Ego/7232/表达组织/字段表达需求登记/v1", &组织句柄[static_cast<std::size_t>(组织键::字段表达需求登记)]},
+    {"HY-Ego/7232/表达组织/类型化词义/v1", &组织句柄[static_cast<std::size_t>(组织键::类型化词义)]},
+    {"HY-Ego/7232/表达组织/单选选项/v1", &组织句柄[static_cast<std::size_t>(组织键::单选选项)]},
+    {"HY-Ego/7232/表达组织/选中选项/v1", &组织句柄[static_cast<std::size_t>(组织键::选中选项)]},
+    {"HY-Ego/7232/表达组织/正式回答句式/v1", &组织句柄[static_cast<std::size_t>(组织键::正式回答句式)]},
+    {"HY-Ego/7232/表达组织/待决词序/v1", &组织句柄[static_cast<std::size_t>(组织键::待决词序)]},
+    {"HY-Ego/7232/表达组织/词典递归上文/v1", &组织句柄[static_cast<std::size_t>(组织键::词典递归上文)]},
+    {"HY-Ego/7232/表达组织/词典递归取材/v1", &组织句柄[static_cast<std::size_t>(组织键::词典递归取材)]},
+    {"HY-Ego/7232/表达组织/词典概念行/v1", &组织句柄[static_cast<std::size_t>(组织键::词典概念行)]},
+    {"HY-Ego/7232/表达组织/词典概念词条/v1", &组织句柄[static_cast<std::size_t>(组织键::词典概念词条)]},
+    {"HY-Ego/7232/表达组织/部分词序来源/v1", &组织句柄[static_cast<std::size_t>(组织键::部分词序来源)]},
+    {"HY-Ego/7232/表达组织/本次词义依据/v1", &组织句柄[static_cast<std::size_t>(组织键::本次词义依据)]},
+    {"HY-Ego/7232/表达组织/句式原话/v1", &组织句柄[static_cast<std::size_t>(组织键::句式原话)]},
+    {"HY-Ego/7232/表达组织/句式说明/v1", &组织句柄[static_cast<std::size_t>(组织键::句式说明)]},
+    {"HY-Ego/7232/表达组织/所学模式/v1", &组织句柄[static_cast<std::size_t>(组织键::所学模式)]},
+}};
 稳定编码 组键(组织键 k){return 组织句柄[static_cast<std::size_t>(k)];}
 constexpr std::int64_t 字段表达需求记录类型=118;
 void 组织要求(bool ok){if(!ok)throw std::logic_error("表达组织知识或出站含义记录结构不一致");}
@@ -9145,12 +9495,8 @@ std::optional<新出站具体表达信息> 读出站(组织读取现场& r,稳�
 } // namespace
 void 新_语言类::初始化表达组织知识结构(){
     std::lock_guard lock(新语言互斥);组织要求(结构仍存在());
-    if(有效(组织句柄.front())){
-        for(auto k:组织句柄)组织要求(节点仍存在(k));return;
-    }
-    const auto r=全局基础数据集.原子建立节点组(std::vector<基础组内新节点>(组织句柄.size()));
-    组织要求(r.状态==基础结构操作状态::已完成&&r.节点组.size()==组织句柄.size());
-    std::copy(r.节点组.begin(),r.节点组.end(),组织句柄.begin());
+    // 登记根自身还持有知识、出站和原问等登记字段，不能按空字段键处理。
+    组织要求(结构键内部::绑定字段键(全局基础数据集, 表达组织结构键));
 }
 namespace {
 std::optional<稳定编码> 交往原消息(const 正式表达需求& e) {

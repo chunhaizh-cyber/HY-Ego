@@ -148,7 +148,7 @@ void 核验直接调用结构() {
         throw std::runtime_error("direct invocation root damaged");
 }
 
-void 确保直接调用结构() {
+void 确保直接调用结构(bool 允许建立 = false) {
     if (!有效(直接调用根)) {
         constexpr std::array<结构键内部::键定义, 14> 登记键{{
             {"HY-Ego/5350/直接调用根类型/v1", &直接调用根类型},
@@ -166,7 +166,7 @@ void 确保直接调用结构() {
             {"HY-Ego/5350/直接调用动作字段/v1", &直接调用动作字段},
             {"HY-Ego/5350/直接调用收束字段/v1", &直接调用收束字段},
         }};
-        if (!结构键内部::绑定字段键(全局基础数据集, 登记键, true,
+        if (!结构键内部::绑定字段键(全局基础数据集, 登记键, 允许建立,
                 结构键内部::组织入口{&直接调用根, 节点类型字段, &直接调用根类型}))
             throw std::runtime_error("direct invocation schema unavailable");
     }
@@ -177,7 +177,7 @@ void 确保直接调用结构() {
 稳定编码 待学类型{},待学成员{},待学自我{},待学原消息{},待学含义{},待学操作{},待学主体{},待学目标{},待学起点{},待学终点{};
 稳定编码 待完善头{},说明名称{},说明窗口{},说明场景{},说明语种{},说明出处{},说明出处类型{},说明定义{},说明第一位{},说明第二位{},说明第三位{},说明参数位置类型{},说明位置类型{},说明位置{},说明规格{},说明调用头{},说明转移{};
 稳定编码 说明限定模式{},说明限定字段{},说明限定步骤{},说明限定结果类型{},说明限定位置{};
-void 确保缺失方法列表() {
+void 确保缺失方法列表(bool 允许建立 = false) {
     constexpr std::array<结构键内部::键定义, 39> 登记键{{
         {"HY-Ego/5350/缺失方法列表类型/v1", &缺失方法列表类型},
         {"HY-Ego/5350/缺失方法成员字段/v1", &缺失方法成员字段},
@@ -219,7 +219,7 @@ void 确保缺失方法列表() {
         {"HY-Ego/5350/说明限定结果类型/v1", &说明限定结果类型},
         {"HY-Ego/5350/说明限定位置/v1", &说明限定位置},
     }};
-    if (!有效(缺失方法列表节点) && !结构键内部::绑定字段键(全局基础数据集, 登记键, true,
+    if (!有效(缺失方法列表节点) && !结构键内部::绑定字段键(全局基础数据集, 登记键, 允许建立,
             结构键内部::组织入口{&缺失方法列表节点, 节点类型字段, &缺失方法列表类型}))
         throw std::runtime_error("missing-method schema unavailable");
     for (const auto& 项 : 登记键)
@@ -304,6 +304,7 @@ void 确保缺失方法列表() {
 稳定编码 转移下一步骤字段{};
 
 bool 恢复方法治理特征类型(概念_特征类& 服务);
+std::array<std::int64_t, 2> 计算方法配对数(const 新方法信息& 方法);
 
 constexpr std::array<结构键内部::键定义, 79> 方法基本键{{
     {"HY-Ego/5350/方法组织根类型/v1", &方法组织根类型},
@@ -4187,12 +4188,15 @@ struct 初始声明补齐候选 final {
     };
     for (const auto& n:请求.新节点组) for (const auto& f:n.字段组) 收字段(f.字段节点,f.内容);
     for (const auto& f:请求.追加字段组) {端点.insert(f.所属节点);收字段(f.字段节点,f.内容);}
-    const auto 读=全局基础数据集.查询节点组完整结构({端点.begin(),端点.end()});
-    if (读.状态!=基础结构操作状态::已完成 || 读.节点组.size()!=端点.size())
-        throw std::runtime_error("initial declaration endpoint protection read failed");
-    for (const auto& p:读.节点组) {
-        if (!p.快照) throw std::runtime_error("initial declaration referenced endpoint missing");
-        请求.预期联合节点组.push_back(*p.快照);
+    // 原声明完全相同时无新增端点。保留后续定义保护、执行闭包核同及最终独读。
+    if (!端点.empty()) {
+        const auto 读=全局基础数据集.查询节点组完整结构({端点.begin(),端点.end()});
+        if (读.状态!=基础结构操作状态::已完成 || 读.节点组.size()!=端点.size())
+            throw std::runtime_error("initial declaration endpoint protection read failed");
+        for (const auto& p:读.节点组) {
+            if (!p.快照) throw std::runtime_error("initial declaration referenced endpoint missing");
+            请求.预期联合节点组.push_back(*p.快照);
+        }
     }
     const auto 加保护=[&](const auto& 保护) {请求.预期联合节点组.insert(请求.预期联合节点组.end(),保护.begin(),保护.end());};
     std::set<稳定编码> 已存在范围,已特征范围;
@@ -4725,7 +4729,7 @@ bool 新_方法类::核组合结果去向(const 执行结构读取结果& graph,
                 throw std::runtime_error("method replacement feature preparation failed");
         }
         std::string 工厂异常;
-        bool 组合已变化=false;
+        bool 取证已变化 = false;
         const 新方法治理片段工厂 工厂=[&]() { try {
             // 场景准备已结束，按此时的定义生成发布预期；封存时统一取得新图的字段键和引用端点。
             const auto 核验=准备新方法最终发布保护(请求,虚拟组.front(),原子,登记名);
@@ -4770,8 +4774,9 @@ bool 新_方法类::核组合结果去向(const 执行结构读取结果& graph,
             }
             return 封存方法片段(std::move(原子),已建节点,存在概念服务_,特征概念服务_);
         } catch (const 引用内容定义前提变化&) {
-            组合已变化=步骤!=nullptr;
-            工厂异常="method evidence changed";
+            // 工厂封存前的读据变化也可能来自普通声明。场景所有者撤销准备后
+            // 交原有的未发布清理和重读分支，不能按是否有组合步骤改写故障类别。
+            取证已变化 = true;
             throw;
         } catch (const std::exception& e) { 工厂异常 = e.what(); throw; } catch (...) { 工厂异常 = "non-standard"; throw; } };
         动作时间 = 方法当前UTC纳秒();
@@ -4779,7 +4784,7 @@ bool 新_方法类::核组合结果去向(const 执行结构读取结果& graph,
             工厂, 旧更新.准备 ? &*旧更新.准备 : nullptr);
         if (发表.状态 != 新方法治理场景发布工程状态::已发布)
         {
-            if (组合已变化) throw 引用内容定义前提变化{};
+            if (取证已变化) throw 引用内容定义前提变化{};
             throw std::runtime_error("method publication refused without publication; factory: " + 工厂异常);
         }
         已发布 = true;
@@ -4858,8 +4863,8 @@ bool 新_方法类::初始化() noexcept {
             constexpr std::array<结构键内部::键定义, 1> 标识键{{
                 {"HY-Ego/5350/节点类型字段/v1", &节点类型字段},
             }};
-            if (!结构键内部::绑定字段键(全局基础数据集, 标识键)
-                || !结构键内部::绑定字段键(全局基础数据集, 方法基本键, true,
+            if (!结构键内部::绑定字段键(全局基础数据集, 标识键, 本次首次登记)
+                || !结构键内部::绑定字段键(全局基础数据集, 方法基本键, 本次首次登记,
                     结构键内部::组织入口{&新方法组织根节点, 节点类型字段, &方法组织根类型})) return false;
         }
         if (!结构仍存在()) return false;
@@ -4967,11 +4972,11 @@ bool 新_方法类::初始化() noexcept {
             || 类型->单位 || 类型->比较规则 != 特征概念比较规则::I64数值
             || 类型->聚合规则 != 特征概念聚合规则::不自动聚合)
             throw std::runtime_error("method enabled feature type invalid");
-        try { 确保缺失方法列表(); }
+        try { 确保缺失方法列表(本次首次登记); }
         catch (...) {
             工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"初始化缺失方法列表", L"独立列表架构不完整，保留现场。");
         }
-        try { 确保直接调用结构(); }
+        try { 确保直接调用结构(本次首次登记); }
         catch (...) {
             工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"初始化直接调用来源", L"独立来源架构不完整，保留现场。");
         }
@@ -6013,11 +6018,29 @@ void 新_方法类::初始化治理场景组织() noexcept {
         if (!成员) throw std::runtime_error("method root unreadable");
         std::vector<新方法信息> 旧方法;
         std::vector<新方法虚拟存在引用> 全部;
+        const bool 已有治理定义 = 有效(方法状态治理根);
+        std::vector<稳定编码> 待补配对数;
+        std::set<std::string> 启用登记;
+        std::set<稳定编码> 已核实例根;
+        本轮存在根保护 本轮;
         // 整批只读预检先完成；任何不完整旧方法都阻止第一次迁接写入。
         for (const auto m : *成员) {
             const bool 旧 = !全局基础数据集.查询字段(m, 方法启用状态字段).empty();
-            const auto info = 读取方法信息本体(m, 特征概念服务_, *this, 存在概念服务_, 旧, true);
+            if (旧 && 已有治理定义)
+                throw std::runtime_error("reopened method lacks its governance identity");
+            const auto info = 读取方法信息本体(m, 特征概念服务_, *this, 存在概念服务_, 旧, true,
+                通用初始概念核验::随方法本体读取, &本轮, &已核实例根);
             if (!info) throw std::runtime_error("method migration preflight failed");
+            if (!info->来源方法节点) {
+                if (!已有治理定义) 待补配对数.push_back(m);
+                if (info->启用状态 == 新方法启用状态::启用 && info->本能函数登记名) {
+                    // 只核已登记实现，不以运行端口尚未装配判定方法缺失。停用头与未具名知识不取得执行资格。
+                    const auto& 名 = *info->本能函数登记名;
+                    const auto 解析 = 新_本能函数管理类::解析(名);
+                    if (!启用登记.insert(名).second || 解析.状态 != 新本能函数解析状态::已解析 || !解析.函数)
+                        throw std::runtime_error("active method implementation missing or ambiguous");
+                }
+            }
             if (旧) {
                 if (场景服务_.属于内部治理组织(info->方法虚拟存在节点)
                     || !状态服务_.按存在查询状态(info->方法虚拟存在节点).empty())
@@ -6025,6 +6048,17 @@ void 新_方法类::初始化治理场景组织() noexcept {
                 旧方法.push_back(*info);
             } else {
                 const 新方法虚拟存在引用 ref{m, info->方法虚拟存在节点, info->启用特征节点};
+                if (已有治理定义) {
+                    const auto vm = 读取方法虚拟存在引用(ref);
+                    if (!vm) throw std::runtime_error("method virtual identity unavailable");
+                    // 复制入口不复制抽象方法的学习特征。两项都不存在只允许已核来源和实例根的副本。
+                    if (!info->来源方法节点 || vm->条件结果配对数 || vm->已知结果配对数) {
+                        const auto 数 = 计算方法配对数(*info);
+                        if (!vm->条件结果配对数 || !vm->已知结果配对数
+                            || vm->条件结果配对数->当前值 != 数[0] || vm->已知结果配对数->当前值 != 数[1])
+                            throw std::runtime_error("method recovery pair-count mismatch");
+                    }
+                }
                 if (!内部治理世界_->读取方法治理场景(ref))
                     throw std::runtime_error("migrated method lacks scene");
                 全部.push_back(ref);
@@ -6059,7 +6093,9 @@ void 新_方法类::初始化治理场景组织() noexcept {
         内部治理世界_->迁移已有方法治理场景(全部);
         // METHOD-LEARN-STATE：方法状态治理结构（配对数特征类型、状态变化定义、学习记录根）与旧方法配对数特征幂等补齐。
         确保方法状态治理结构已加锁();
-        for (const auto& 引用 : 全部) 确保方法配对数特征已加锁(引用.方法节点);
+        // 只在初建迁接时补抽象方法。任务实例是运行副本，原本没有学习计数；
+        // 重开不能为其补造统计，也不能用当前计数覆盖原有方法状态。
+        for (const auto m : 待补配对数) 确保方法配对数特征已加锁(m);
         const auto 退役组 = 读取旧网页退役成员(特征概念服务_);
         for (const auto n : 退役组) {
             const auto m = 读取方法信息本体(n, 特征概念服务_, *this, 存在概念服务_, false, true);
@@ -7056,6 +7092,12 @@ void 新_方法类::完善选择方法(const 新方法选择经验& e) {
     const std::string& 登记名,
     const 新方法知识建立请求& 原请求) noexcept {
     const auto 结果 = 确保本能方法登记内部(登记名, 原请求);
+    if (!结果.方法节点) {
+        try {
+            (void)记录运行日志(L"方法", L"本能登记未取得身份",
+                L"状态=" + std::to_wstring(static_cast<unsigned>(结果.状态)) + L" 参数数=" + std::to_wstring(原请求.参数规格组.size()));
+        } catch (...) { /* 诊断不改变原登记结果。 */ }
+    }
     发出方法状态通知();
     return 结果;
 }
@@ -7185,10 +7227,21 @@ void 新_方法类::完善选择方法(const 新方法选择经验& e) {
             锁.unlock();
             const auto 闭包=读取方法执行结构闭包({方法->节点});
             if (闭包.状态!=执行结构读取状态::已读取 || 闭包.方法组.size()!=1
-                || 闭包.方法组.front()!=*方法) return {新方法操作状态::结构不一致,{}};
+                || 闭包.方法组.front()!=*方法) {
+                (void)记录运行日志(L"方法", L"复用本能闭包核对失败", L"M=" + std::to_wstring(方法->节点.值)
+                    + L" 状态=" + std::to_wstring(static_cast<unsigned>(闭包.状态))
+                    + L" 方法数=" + std::to_wstring(闭包.方法组.size()));
+                return {新方法操作状态::结构不一致,{}};
+            }
             初始声明补齐候选 候选;
             const auto 核验=核验初始声明补齐(*方法,请求,特征概念服务_,存在概念服务_,候选);
-            if (核验!=新方法操作状态::已找到) return {核验,{}};
+            if (核验!=新方法操作状态::已找到) {
+                (void)记录运行日志(L"方法", L"初始声明复核失败", L"M=" + std::to_wstring(方法->节点.值)
+                    + L" 必要=" + std::to_wstring(方法->初始必要条件 == 请求.初始必要条件)
+                    + L" 分支=" + std::to_wstring(分支定义组(*方法) == 请求.执行分支组)
+                    + L" 结果=" + std::to_wstring(方法->登记结果组 == 请求.登记结果组));
+                return {核验,{}};
+            }
             候选.追加.预期联合节点组.insert(候选.追加.预期联合节点组.end(),
                 闭包.完整保护组.begin(),闭包.完整保护组.end());
             return 发布初始声明补齐(候选,特征概念服务_,*this,存在概念服务_);

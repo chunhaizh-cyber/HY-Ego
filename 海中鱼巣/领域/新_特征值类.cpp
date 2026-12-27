@@ -558,7 +558,11 @@ private:
         if (!完整(原值组)) return false;
         for (const auto& 结构 : 原值组.来源节点组) {
             auto 读 = 解码快照(结构, {节点类型字段_, 特征值类型节点_, 材料物理类型字段_, 原始材料字段_});
-            if (结构.字段组.size() != 3 || 读.状态 != 新特征值快照解码状态::已解码 || !读.信息) return false;
+            // 共享原值还可带消息集合等所有者的成员保护。解码快照逐项核本类三个唯一字段，
+            // 不能把其他所有者的保护引用当作多余材料，也不能把压缩层混入原值。
+            if (读.状态 != 新特征值快照解码状态::已解码 || !读.信息
+                || std::ranges::any_of(结构.字段组, [&](const auto& 项) { return 项.字段节点 == 压缩材料字段_; }))
+                return false;
             auto& 值 = *读.信息;
             const auto 层 = 生成压缩层(值.物理类型, 值.材料);
             if (!层) return false;
@@ -682,7 +686,7 @@ private:
             if (读.状态 != D::已解码 || !读.信息)
                 throw std::logic_error("feature value reference cannot be decoded");
             if (读.信息->物理类型 != 材料物理类型::U64数组 || 读.信息->材料 != 材料) continue;
-            if (结果 || 结构.字段组.size() != 3
+            if (结果 || std::ranges::any_of(结构.字段组, [&](const auto& 项) { return 项.字段节点 == 压缩材料字段_; })
                 || !数据集_.查询目标关系(读.信息->节点, 基础外部关系类型::父子).empty())
                 throw std::logic_error("single-item U64 value has duplicate identity or an invalid structure");
             结果 = std::move(读);

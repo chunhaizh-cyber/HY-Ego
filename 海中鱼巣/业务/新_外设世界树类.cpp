@@ -2,7 +2,7 @@
 #include "../领域/新_本能函数管理类.h"
 #include "../领域/新_方法类.h"
 #include "../领域/新_方法参数场景.h"
-#include <fstream>
+#include "../领域/结构键.绑定.h"
 #ifndef NOMINMAX
 #define NOMINMAX
 #endif
@@ -29,6 +29,8 @@ namespace 海中鱼巣 {
 namespace {
 稳定编码 外设根{};
 std::set<稳定编码> 文件场景组;
+// 历史窗口仍供原消息溯源，但进程重开后不拥有其传输权。
+std::set<稳定编码> 本次窗口;
 std::array<稳定编码, 6> 类型{};
 std::array<稳定编码, 2> 消息类型{};
 稳定编码 输出队列类型{};
@@ -47,6 +49,10 @@ constexpr std::size_t 输出答复原消息字段 = 19;
 constexpr std::size_t 输出答复正式表达字段 = 20;
 std::array<稳定编码, 21> 消息字段{};
 稳定编码 消息根{};
+constexpr std::string_view 消息根标记 = "HY-Ego/外设消息/登记根/v1";
+enum class 文件键 : std::size_t { 记录类型, 消息, 全文, 交互者, 主体, 动作, 定位, 身份, 区间, 采用, 前置, 词序, 词条, 数量 };
+std::array<稳定编码, static_cast<std::size_t>(文件键::数量)> 文件字段{};
+稳定编码 件键(文件键 键) { return 文件字段[static_cast<std::size_t>(键)]; }
 enum class 交互确认键 : std::size_t { 窗口确认, 场景, 窗口, 会话, 对话框, 时间, 数量 };
 std::array<稳定编码, static_cast<std::size_t>(交互确认键::数量)> 交互确认字段{};
 稳定编码 确认字段(交互确认键 键) { return 交互确认字段[static_cast<std::size_t>(键)]; }
@@ -114,13 +120,22 @@ std::optional<新外设对话框定位> 解码窗口特征定位(稳定编码 �
     if (!有效(根) || !有效(成员键) || 根 == 成员键 || 快照.结构.节点.编码 != 根)
         return S::内部不一致;
     std::set<稳定编码> 已见成员;
+    bool 已见根键 = false;
     for (const auto& 字段 : 快照.结构.字段组) {
+        if (字段.字段节点 == 根) {
+            const auto* 值 = std::get_if<基础值>(&字段.内容);
+            const auto* 名 = 值 ? std::get_if<std::string>(&值->材料) : nullptr;
+            if (已见根键 || 字段.所属节点 != 根 || !名 || *名 != 消息根标记)
+                return S::内部不一致;
+            已见根键 = true;
+            continue;
+        }
         const auto* 节点 = std::get_if<稳定编码>(&字段.内容);
         if (字段.所属节点 != 根 || 字段.字段节点 != 成员键
             || !节点 || !有效(*节点) || !已见成员.insert(*节点).second)
             return S::内部不一致;
     }
-    return S::已完成;
+    return 已见根键 ? S::已完成 : S::内部不一致;
 }
 
 基础联合节点快照 读取消息快照(稳定编码 节点, const 基础数据集& 数据 = 全局基础数据集) {
@@ -367,6 +382,7 @@ std::optional<新外设消息信息> 按来源查找消息(const 新外设消息
     if (核验外设消息根字段(根, 消息根, 消息字段[10]) != 基础结构操作状态::已完成)
         throw std::runtime_error("peripheral message root corrupt");
     for (const auto& 字段 : 根.结构.字段组) {
+        if (字段.字段节点 == 消息根) continue;
         const auto 消息 = 读取正式消息(std::get<稳定编码>(字段.内容));
         if (!消息) throw std::runtime_error("peripheral message root holds invalid message");
         if (消息->来源 != 来源) continue;
@@ -445,16 +461,51 @@ bool 更新完成(新外设事实状态 状态) {
             词典批次类型 = *ft.类型根;
             break;
         }
-        for (auto& 字段 : 消息字段) {
-            if (!有效(字段)) 字段 = 全局基础数据集.新建节点();
-            if (!有效(字段)) throw std::runtime_error("peripheral message schema allocation failed");
-        }
-        for (auto& 字段 : 交互确认字段) {
-            if (!有效(字段)) 字段 = 全局基础数据集.新建节点();
-            if (!有效(字段)) return {新世界初始化状态::资源失败, {}, {}};
-        }
-        if (!有效(消息根)) 消息根 = 全局基础数据集.新建节点();
-        if (!有效(消息根)) throw std::runtime_error("peripheral message root allocation failed");
+        constexpr std::array<结构键内部::键定义, 消息字段.size() + 交互确认字段.size() + 文件字段.size() + 1> 定义{{
+            {"HY-Ego/外设消息/类型字段/v1", &消息字段[0]},
+            {"HY-Ego/外设消息/所属根/v1", &消息字段[1]},
+            {"HY-Ego/外设消息/场景/v1", &消息字段[2]},
+            {"HY-Ego/外设消息/窗口/v1", &消息字段[3]},
+            {"HY-Ego/外设消息/公开会话/v1", &消息字段[4]},
+            {"HY-Ego/外设消息/对话框/v1", &消息字段[5]},
+            {"HY-Ego/外设消息/方向/v1", &消息字段[6]},
+            {"HY-Ego/外设消息/来源序号/v1", &消息字段[7]},
+            {"HY-Ego/外设消息/正文材料/v1", &消息字段[8]},
+            {"HY-Ego/外设消息/记录时间/v1", &消息字段[9]},
+            {"HY-Ego/外设消息/成员/v1", &消息字段[10]},
+            {"HY-Ego/外设消息/消息类型/v1", &消息字段[11]},
+            {"HY-Ego/外设消息/接收回应/v1", &消息字段[12]},
+            {"HY-Ego/外设消息/发送对应输出/v1", &消息字段[13]},
+            {"HY-Ego/外设消息/输出关联问题/v1", &消息字段[14]},
+            {"HY-Ego/外设消息/接纳会话绑定人/v1", &消息字段[15]},
+            {"HY-Ego/外设消息/本窗身份自述/v1", &消息字段[16]},
+            {"HY-Ego/外设消息/输出表达需求/v1", &消息字段[17]},
+            {"HY-Ego/外设消息/窗口收件时间/v1", &消息字段[18]},
+            {"HY-Ego/外设消息/答复原消息/v1", &消息字段[19]},
+            {"HY-Ego/外设消息/答复正式表达/v1", &消息字段[20]},
+            {"HY-Ego/外设确认/窗口确认/v1", &交互确认字段[0]},
+            {"HY-Ego/外设确认/场景/v1", &交互确认字段[1]},
+            {"HY-Ego/外设确认/窗口/v1", &交互确认字段[2]},
+            {"HY-Ego/外设确认/会话/v1", &交互确认字段[3]},
+            {"HY-Ego/外设确认/对话框/v1", &交互确认字段[4]},
+            {"HY-Ego/外设确认/时间/v1", &交互确认字段[5]},
+            {"HY-Ego/外设文件/记录类型/v1", &文件字段[0]},
+            {"HY-Ego/外设文件/消息/v1", &文件字段[1]},
+            {"HY-Ego/外设文件/全文/v1", &文件字段[2]},
+            {"HY-Ego/外设文件/交互者/v1", &文件字段[3]},
+            {"HY-Ego/外设文件/主体/v1", &文件字段[4]},
+            {"HY-Ego/外设文件/动作/v1", &文件字段[5]},
+            {"HY-Ego/外设文件/定位/v1", &文件字段[6]},
+            {"HY-Ego/外设文件/身份/v1", &文件字段[7]},
+            {"HY-Ego/外设文件/区间/v1", &文件字段[8]},
+            {"HY-Ego/外设文件/采用/v1", &文件字段[9]},
+            {"HY-Ego/外设文件/前置/v1", &文件字段[10]},
+            {"HY-Ego/外设文件/词序/v1", &文件字段[11]},
+            {"HY-Ego/外设文件/词条/v1", &文件字段[12]},
+            {消息根标记, &消息根, true}
+        }};
+        if (!结构键内部::绑定字段键(全局基础数据集, 定义))
+            throw std::runtime_error("peripheral schema identity mismatch");
         if (消息值服务 && 消息值服务 != &服务_.特征值服务)
             throw std::runtime_error("peripheral message value owner changed");
         消息值服务 = &服务_.特征值服务;
@@ -498,6 +549,21 @@ bool 更新完成(新外设事实状态 状态) {
         if (有效(输出队列类型) && 输出队列类型 != 队列类型)
             throw std::runtime_error("peripheral output queue type changed");
         输出队列类型 = 队列类型;
+        const auto 登记 = 读取消息快照(消息根);
+        if (核验外设消息根字段(登记,消息根,消息字段[10])!=基础结构操作状态::已完成)
+            throw std::logic_error("peripheral message root invalid");
+        std::set<稳定编码> 成员;
+        for (const auto& 项 : 登记.结构.字段组)
+            if (项.字段节点 == 消息字段[10]) 成员.insert(std::get<稳定编码>(项.内容));
+        std::set<std::tuple<std::string,std::string,新外设消息方向,std::uint64_t>> 来源;
+        for (const auto 节点 : 成员) {
+            const auto m = 读取正式消息结构(节点,全局基础数据集,消息字段,消息根,
+                [&](稳定编码 材料){return 服务_.特征值服务.获取特征值(材料);},nullptr,&成员);
+            if (!m || !来源.emplace(m->来源.公开宿主会话,m->来源.对话框标识,
+                    m->来源.方向,m->来源.来源序号).second)
+                throw std::logic_error("peripheral message provenance invalid");
+        }
+        恢复文件来源();
         return {已有 ? 新世界初始化状态::无变化 : 新世界初始化状态::已完成,
             根.场景节点, 根.专属存在概念节点};
     } catch (...) {
@@ -958,7 +1024,7 @@ std::optional<新外设交互场景读取> 新_外设世界树类::按场景读�
     using S = 新外设事实状态;
     if (!有效(外设根)) return {S::未初始化};
     const auto 定位 = 查找正式窗口(会话, 对话框);
-    if (!定位) return {S::未找到};
+    if (!定位 || !本次窗口.contains(定位->窗口节点)) return {S::未找到};
     return 读取窗口确认(*定位, 会话, 对话框, 读取消息快照(定位->窗口节点));
 }
 
@@ -1020,7 +1086,7 @@ void 新_外设世界树类::投递交互变化(新外设通知类型 类型值,
         std::unique_lock 锁(外设互斥);
         if (!有效(外设根)) return {S::未初始化};
         const auto 定位 = 查找正式窗口(会话,对话框);
-        if (!定位) return {S::未找到};
+        if (!定位 || !本次窗口.contains(定位->窗口节点)) return {S::未找到};
         const auto 窗口 = 读取消息快照(定位->窗口节点);
         auto 已有 = 读取窗口确认(*定位,会话,对话框,窗口);
         if (已有.状态 == S::已完成) {
@@ -1064,6 +1130,7 @@ void 新_外设世界树类::投递交互变化(新外设通知类型 类型值,
         std::unique_lock 锁(外设互斥);
         if (!有效(外设根)) return {新外设事实状态::未初始化, {}};
         const auto 命中 = 查找正式窗口(公开宿主会话, 对话框标识);
+        if (命中 && !本次窗口.contains(命中->窗口节点)) return {新外设事实状态::入口拒绝, {}};
         if (命中) return {新外设事实状态::无变化, 补齐消息集合(*命中)};
         const auto 场景材料 = 场景_.建立场景(外设根);
         if (场景材料.状态 != 新场景操作状态::已完成 || !场景材料.场景节点)
@@ -1094,6 +1161,7 @@ void 新_外设世界树类::投递交互变化(新外设通知类型 类型值,
         if (交互者.状态 != 新场景操作状态::已完成 || !交互者.存在节点)
             throw std::runtime_error("peripheral interactor derivation at window open failed");
         const auto 新窗 = 补齐消息集合(读取窗口定位(*场景材料.场景节点));
+        本次窗口.insert(新窗.窗口节点);
         锁.unlock();
         投递交互变化(新外设通知类型::窗口建立, 新窗);
         return {新外设事实状态::已完成, 新窗};
@@ -1432,6 +1500,7 @@ void 绑定外设世界树事实变化端口(std::function<void(稳定编码, bo
         {
         std::lock_guard 锁(外设互斥);
         if (!有效(外设根)) return 新外设事实状态::未初始化;
+        if (!本次窗口.contains(定位.窗口节点)) return 新外设事实状态::入口拒绝;
         if (读取窗口定位(定位.场景节点) != 定位)
             throw std::runtime_error("peripheral receive location changed");
         if (回应输出) {
@@ -1495,6 +1564,7 @@ void 绑定外设世界树事实变化端口(std::function<void(稳定编码, bo
             return 新外设事实状态::入口拒绝;
         std::unique_lock 锁(外设互斥);
         if (!有效(外设根)) return 新外设事实状态::未初始化;
+        if (!本次窗口.contains(定位.窗口节点)) return 新外设事实状态::入口拒绝;
         if (读取窗口定位(定位.场景节点) != 定位 || !定位.发送数量特征 || !定位.发送内容特征)
             throw std::runtime_error("outbound current page missing formal send features");
         const auto 消息结果 = 记录消息(定位, 新外设消息方向::发送, 来源序号, 实际UTF8正文, 发布时间, 对应输出);
@@ -2270,7 +2340,8 @@ std::optional<统一关系参数值> 投影外设消息关系字段(const 新外
         if (核验外设消息根字段(根, 消息根, 消息字段[10]) != 基础结构操作状态::已完成)
             throw std::logic_error("peripheral message root invalid");
         std::set<稳定编码> 根成员;
-        for (const auto& 字段 : 根.结构.字段组) 根成员.insert(std::get<稳定编码>(字段.内容));
+        for (const auto& 字段 : 根.结构.字段组)
+            if (字段.字段节点 == 消息字段[10]) 根成员.insert(std::get<稳定编码>(字段.内容));
 
         新外设回复前先发候选结果 结果;
         auto& 预期 = 结果.证据预期;
@@ -2338,6 +2409,7 @@ std::optional<统一关系参数值> 投影外设消息关系字段(const 新外
         std::set<来源键> 已读来源;
         std::set<稳定编码> 已关联输出;
         for (const auto& 成员 : 根.结构.字段组) {
+            if (成员.字段节点 == 消息根) continue;
             const auto 节点 = std::get<稳定编码>(成员.内容);
             const auto 读取 = 全局基础数据集.查询完整节点结构(节点);
             if (读取.状态 == 基础结构操作状态::资源失败) return {S::资源失败};
@@ -2408,6 +2480,89 @@ std::optional<统一关系参数值> 投影外设消息关系字段(const 新外
 }
 
 namespace {
+// 文件交互的消息身份仍是窗口/段落特征。此处只登记该次读取的来源和原文范围。
+using 文件序号 = std::array<std::uint64_t,2>;
+文件序号 读文件原文(const std::filesystem::path& path, std::string& text) {
+    struct 关闭文件 {
+        HANDLE h;
+        ~关闭文件() { if (h != INVALID_HANDLE_VALUE) ::CloseHandle(h); }
+    } file{::CreateFileW(path.c_str(),GENERIC_READ,FILE_SHARE_READ,nullptr,OPEN_EXISTING,
+        FILE_FLAG_OPEN_REPARSE_POINT | FILE_FLAG_SEQUENTIAL_SCAN,nullptr)};
+    BY_HANDLE_FILE_INFORMATION info{};
+    if (file.h==INVALID_HANDLE_VALUE || ::GetFileType(file.h)!=FILE_TYPE_DISK
+        || !::GetFileInformationByHandle(file.h,&info) || info.nNumberOfLinks!=1
+        || (info.dwFileAttributes & (FILE_ATTRIBUTE_DIRECTORY | FILE_ATTRIBUTE_REPARSE_POINT)))
+        throw std::runtime_error("file unavailable or linked");
+    std::array<char,8192> buf{};
+    for (;;) {
+        DWORD n{};
+        if (!::ReadFile(file.h,buf.data(),static_cast<DWORD>(buf.size()),&n,nullptr))
+            throw std::runtime_error("file read failed");
+        if (!n) break;
+        text.append(buf.data(),n);
+    }
+    const auto id=(std::uint64_t{info.nFileIndexHigh}<<32)|info.nFileIndexLow;
+    if (!id || text.size()!=((std::uint64_t{info.nFileSizeHigh}<<32)|info.nFileSizeLow))
+        throw std::runtime_error("file identity or length unavailable");
+    return {info.dwVolumeSerialNumber,id};
+}
+
+template<class F>
+void 遍历文件原段(const std::string& text,F&& 访问) {
+    std::size_t pos=text.starts_with("\xEF\xBB\xBF")?3:0;
+    while (pos<text.size()) {
+        const auto begin=pos;
+        const auto end=std::min(text.find_first_of("\r\n",pos),text.size());
+        pos=end+(end<text.size());
+        if (text.find_first_not_of(" \t",begin)<end) 访问(begin,end);
+    }
+}
+
+void 发表文件来源(const std::map<稳定编码,新外设消息信息>& batch,文件序号 id) {
+    using K=文件键;
+    基础节点组追加请求 q;
+    for (const auto& [M,m]:batch) {
+        auto& fields=q.新节点组.emplace_back().字段组;
+        fields={{消息字段[0],件键(K::记录类型)}, {件键(K::消息),M}, {消息字段[8],m.正文材料节点}};
+        if (有效(m.文件全文消息)) {
+            fields.push_back({件键(K::全文),m.文件全文消息});
+            fields.push_back({件键(K::区间),基础值{std::vector<std::uint64_t>{m.文件起字节,m.文件止字节}}});
+        } else {
+            fields.insert(fields.end(),{
+                {消息字段[2],m.场景节点}, {消息字段[3],m.窗口节点},
+                {消息字段[9],基础值{m.正式记录时间.纳秒}},
+                {件键(K::交互者),m.文件交互者}, {件键(K::主体),m.读取主体},
+                {件键(K::动作),m.读取动作}, {件键(K::定位),m.文件定位材料},
+                {件键(K::身份),基础值{std::vector<std::uint64_t>{m.来源.来源序号,id[0],id[1]}}}
+            });
+        }
+    }
+    const auto r=全局基础数据集.原子追加节点组(q);
+    if (r.状态==基础节点组追加状态::资源失败) throw std::bad_alloc{};
+    if (r.状态!=基础节点组追加状态::已完成 || r.新节点组.size()!=batch.size())
+        throw std::logic_error("file source publication failed");
+}
+
+新_外设世界树类::文件段进度 解码段进度(const 基础节点结构& s) {
+    using K=文件键;
+    新_外设世界树类::文件段进度 p;
+    const auto get=[&](K k) {
+        const auto* f=查唯一外设字段(s,件键(k));
+        if (!f) return 稳定编码{};
+        const auto n=std::get<稳定编码>(*f);
+        if (!有效(n)) throw std::logic_error("invalid file progress reference");
+        return n;
+    };
+    p.采用=get(K::采用);
+    p.前置=get(K::前置);
+    p.词条=get(K::词条);
+    p.词序=get(K::词序);
+    if (有效(p.词序)!=有效(p.词条) || 有效(p.词条)!=有效(p.前置)
+        || s.字段组.size()!=5u+3u*有效(p.前置)+有效(p.采用))
+        throw std::logic_error("invalid file paragraph progress");
+    return p;
+}
+
 struct 文件调用现场 {
     新_外设世界树类& 外设;
     const 方法参数场景* 参数;
@@ -2416,9 +2571,152 @@ struct 文件调用现场 {
     std::uint64_t 顺序;
     新外设消息信息 消息{};
     std::exception_ptr 故障{};
+    文件序号 标识{};
+    std::map<稳定编码,新外设消息信息> 待登记{};
 };
 thread_local 文件调用现场* 当次读件=nullptr;
 }
+
+void 新_外设世界树类::恢复文件来源() {
+    using K=文件键;
+    const auto rows=全局基础数据集.查询字段引用节点结构(件键(K::记录类型),消息字段[0]);
+    if (rows.状态==基础结构操作状态::资源失败) throw std::bad_alloc{};
+    if (rows.状态!=基础结构操作状态::已完成 || rows.来源节点组.size()!=rows.引用字段组.size())
+        throw std::logic_error("file provenance index invalid");
+    decltype(文件缓冲_) cache;
+    decltype(文件记录_) records;
+    decltype(文件标识_) ids;
+    std::set<稳定编码> scenes,paths,actions;
+    std::map<稳定编码,std::map<std::uint64_t,稳定编码>> segments;
+    std::map<稳定编码,std::set<稳定编码>> members;
+    const auto ref=[](const 基础节点结构& s,稳定编码 k) {
+        const auto n=std::get<稳定编码>(取外设字段(s,k));
+        if (!有效(n)) throw std::logic_error("invalid file source reference");
+        return n;
+    };
+    const auto array=[](const 基础节点结构& s,K k)->const std::vector<std::uint64_t>& {
+        return std::get<std::vector<std::uint64_t>>(std::get<基础值>(取外设字段(s,件键(k))).材料);
+    };
+    // 先核对全文，段落只从原全文取得身份与角色，不依赖编码的分配次序。
+    for (bool line : {false,true}) for (const auto& s : rows.来源节点组) {
+        if ((查唯一外设字段(s,件键(K::全文))!=nullptr)!=line) continue;
+        const auto M=ref(s,件键(K::消息));
+        const auto V=ref(s,消息字段[8]);
+        if (ref(s,消息字段[0])!=件键(K::记录类型) || !records.emplace(M,s.节点.编码).second
+            || 服务_.特征服务.获取特征(M).value().当前值!=新特征准确值{V})
+            throw std::logic_error("file message source mismatch");
+        auto& m=cache[M];
+        m.消息节点=M;
+        m.正文材料节点=V;
+        m.UTF8正文=读取文本特征(M);
+        if (line) {
+            (void)解码段进度(s);
+            m.文件全文消息=ref(s,件键(K::全文));
+            const auto& full=cache.at(m.文件全文消息);
+            const auto& range=array(s,K::区间);
+            if (!ids.contains(m.文件全文消息) || range.size()!=2 || range[0]>=range[1]
+                || range[1]>full.UTF8正文.size() || full.UTF8正文.compare(range[0],range[1]-range[0],m.UTF8正文)
+                || !segments[m.文件全文消息].emplace(range[0],M).second)
+                throw std::logic_error("file paragraph range mismatch");
+            m.文件起字节=range[0]; m.文件止字节=range[1];
+            m.来源=full.来源; m.窗口节点=full.窗口节点; m.场景节点=full.场景节点;
+            m.文件交互者=full.文件交互者; m.读取主体=full.读取主体;
+            m.读取动作=full.读取动作; m.文件定位材料=full.文件定位材料;
+            m.正式记录时间=full.正式记录时间;
+            if (!members.at(m.场景节点).erase(M)) throw std::logic_error("file paragraph not in source scene");
+            continue;
+        }
+        const auto& source=array(s,K::身份);
+        if (s.字段组.size()!=11 || source.size()!=3 || !source[0] || !source[2])
+            throw std::logic_error("file identity missing");
+        ids[M]={source[1],source[2]};
+        m.来源.方向=新外设消息方向::文件读取;
+        m.来源.来源序号=source[0];
+        m.正式记录时间={新状态时间语义::实例绝对UTC,
+            std::get<std::int64_t>(std::get<基础值>(取外设字段(s,消息字段[9])).材料)};
+        m.场景节点=ref(s,消息字段[2]); m.窗口节点=ref(s,消息字段[3]);
+        m.文件交互者=ref(s,件键(K::交互者)); m.读取主体=ref(s,件键(K::主体));
+        m.读取动作=ref(s,件键(K::动作)); m.文件定位材料=ref(s,件键(K::定位));
+        const auto scene=场景_.获取场景(m.场景节点).value();
+        const auto action=服务_.动态服务.获取动态(m.读取动作).value();
+        if (scene.父场景节点!=外设根 || !scene.特征节点组.empty() || !scene.直接子场景组.empty()
+            || m.正式记录时间.纳秒<0 || !scenes.insert(m.场景节点).second
+            || !paths.insert(m.文件定位材料).second || !actions.insert(m.读取动作).second
+            || action.种类!=新动态种类::动作 || action.主题存在节点!=m.读取主体
+            || !action.动作定义节点 || !action.动作来源节点 || action.动作目标存在节点!=m.文件交互者
+            || !action.动作目标特征节点 || m.窗口节点==m.文件交互者 || m.文件交互者==m.读取主体
+            || !新_语言类::严格UTF8字节串有效(m.UTF8正文))
+            throw std::logic_error("file read action or scene mismatch");
+        bool hasFile=false,hasWindow=false;
+        auto& remaining=members[m.场景节点];
+        for (const auto n : scene.直接成员存在组) {
+            const auto obj=服务_.存在服务.获取存在(n).value();
+            if (obj.特征节点组.size()!=1) throw std::logic_error("file member shape mismatch");
+            const auto f=obj.特征节点组.front();
+            if (n==m.文件交互者) {
+                if (hasFile || f!=action.动作目标特征节点
+                    || 服务_.特征服务.获取特征(f).value().当前值!=新特征准确值{m.文件定位材料})
+                    throw std::logic_error("file locator mismatch");
+                hasFile=true;
+            } else if (n==m.窗口节点) {
+                if (hasWindow || f!=M) throw std::logic_error("file window mismatch");
+                hasWindow=true;
+            } else if (!remaining.insert(f).second) throw std::logic_error("duplicate file paragraph");
+        }
+        if (!hasWindow || !hasFile) throw std::logic_error("file participants missing");
+    }
+    for (const auto& [M,id]:ids) {
+        const auto& full=cache.at(M);
+        auto& ranges=segments.at(M);
+        if (!members.at(full.场景节点).empty()) throw std::logic_error("file paragraphs missing");
+        遍历文件原段(full.UTF8正文,[&](std::size_t begin,std::size_t end) {
+            if (cache.at(ranges.at(begin)).文件止字节!=end) throw std::logic_error("file range changed");
+            ranges.erase(begin);
+        });
+        if (!ranges.empty()) throw std::logic_error("unexpected file range");
+    }
+    文件场景组.swap(scenes);
+    文件缓冲_.swap(cache);
+    文件记录_.swap(records);
+    文件标识_.swap(ids);
+}
+
+新_外设世界树类::文件段进度 新_外设世界树类::读取文件段进度(稳定编码 M) const {
+    std::lock_guard lock(外设互斥);
+    if (!有效(文件缓冲_.at(M).文件全文消息)) throw std::logic_error("expected file paragraph");
+    return 解码段进度(读取消息快照(文件记录_.at(M)).结构);
+}
+
+void 新_外设世界树类::确认文件段进度(稳定编码 M,文件段进度 p) {
+    using K=文件键;
+    std::lock_guard lock(外设互斥);
+    if (!有效(文件缓冲_.at(M).文件全文消息)) throw std::logic_error("expected file paragraph");
+    const auto row=文件记录_.at(M);
+    基础节点组追加请求 q;
+    q.预期联合节点组.push_back(读取消息快照(row));
+    const auto prior=解码段进度(q.预期联合节点组.front().结构);
+    if (有效(p.采用)) {
+        if (prior.采用==p.采用) return;
+        if (有效(prior.采用)) throw std::logic_error("file adoption changed");
+        q.追加字段组.push_back({row,件键(K::采用),p.采用});
+    } else {
+        if (!有效(p.前置) || !有效(p.词序) || !有效(p.词条) || 有效(prior.采用))
+            throw std::logic_error("invalid file blocking source");
+        if (有效(prior.前置)) {
+            if (prior.前置==p.前置 && prior.词序==p.词序 && prior.词条==p.词条) return;
+            throw std::logic_error("file blocking source changed");
+        }
+        q.追加字段组={{row,件键(K::前置),p.前置},{row,件键(K::词序),p.词序},{row,件键(K::词条),p.词条}};
+    }
+    const auto r=全局基础数据集.原子追加节点组(q);
+    if (r.状态==基础节点组追加状态::资源失败) throw std::bad_alloc{};
+    if (r.状态!=基础节点组追加状态::已完成) throw std::logic_error("file progress publish failed");
+    const auto saved=解码段进度(读取消息快照(row).结构);
+    if (saved.采用!=p.采用 || (!有效(p.采用)
+        && (saved.前置!=p.前置 || saved.词序!=p.词序 || saved.词条!=p.词条)))
+        throw std::logic_error("file progress readback mismatch");
+}
+
 
 新本能函数本次条件结果对 新_本能函数集::读取文件(const 方法参数场景& s) noexcept {
     新本能函数本次条件结果对 r;
@@ -2439,14 +2737,27 @@ thread_local 文件调用现场* 当次读件=nullptr;
         const auto pathV=env.特征值服务.保存或取得特征值(材料物理类型::UTF8字符串,name);
         if(!有效(pathV))throw std::runtime_error("file locator");
         const auto ts=当前强时间();
+        文件序号 原标识{};
         {
             std::lock_guard l(外设互斥);
             for(const auto& [id,x]:port.文件缓冲_)if(!有效(x.文件全文消息) && x.文件定位材料==pathV) {
                 if(x.读取主体!=c->自我||x.来源.来源序号!=c->顺序)throw std::logic_error("file identity conflict");
                 msg=x;
-                res.状态=新本能函数执行状态::已按合同返回;
-                return r;
+                原标识=port.文件标识_.at(id);
+                break;
             }
+        }
+        if (有效(msg.消息节点)) {
+            std::string text;
+            const auto actual=读文件原文(c->路径,text);
+            const auto action=env.动态服务.获取动态(msg.读取动作).value();
+            if (actual!=原标识 || text!=msg.UTF8正文 || action.动作定义节点!=s.方法节点())
+                throw std::logic_error("original file identity, text or read method changed");
+            res.状态=新本能函数执行状态::已按合同返回;
+            return r;
+        }
+        {
+            std::lock_guard l(外设互斥);
             // 每个文件一个来源场景。文件存在持有路径，独立窗口持有本次完整正文。
             msg.场景节点=port.场景_.建立场景(外设根).场景节点.value();
             文件场景组.insert(msg.场景节点);
@@ -2463,14 +2774,8 @@ thread_local 文件调用现场* 当次读件=nullptr;
             throw std::logic_error("file action "+std::to_string(int(a.状态)));
         res.动作动态节点=a.动态节点;
         msg.读取动作=*a.动态节点;
-        std::ifstream f(c->路径,std::ios::binary);
-        if(!f)throw std::runtime_error("file open");
-        std::array<char,8192> buf{};
-        while(f) {
-            f.read(buf.data(),buf.size());
-            msg.UTF8正文.append(buf.data(),static_cast<std::size_t>(f.gcount()));
-        }
-        if(f.bad()||!f.eof()||msg.UTF8正文.find_first_not_of(" \r\n\t")==std::string::npos
+        c->标识=读文件原文(c->路径,msg.UTF8正文);
+        if(msg.UTF8正文.find_first_not_of(" \r\n\t")==std::string::npos
             ||msg.UTF8正文.find('\0')!=std::string::npos||!新_语言类::严格UTF8字节串有效(msg.UTF8正文))
             throw std::runtime_error("invalid file text");
         msg.正文材料节点=env.特征值服务.保存或取得特征值(材料物理类型::UTF8字符串,msg.UTF8正文);
@@ -2481,15 +2786,10 @@ thread_local 文件调用现场* 当次读件=nullptr;
             msg.窗口节点=port.场景_.建立成员存在(msg.场景节点,{{},{{c->类型,msg.正文材料节点}}},msg.正式记录时间).存在节点.value();
             msg.消息节点=env.存在服务.获取存在(msg.窗口节点).value().特征节点组.at(0);
             // 一次读取只建一个窗口，段是带全文范围的正文材料，绝不投递网页消息。
-            std::map<稳定编码,新外设消息信息> batch;
+            auto& batch=c->待登记;
             batch.emplace(msg.消息节点,msg);
             const auto& text=msg.UTF8正文;
-            std::size_t pos=text.starts_with("\xEF\xBB\xBF")?3:0;
-            while (pos<text.size()) {
-                const auto begin=pos;
-                const auto end=std::min(text.find_first_of("\r\n",pos),text.size());
-                pos=end+(end<text.size());
-                if (text.find_first_not_of(" \t",begin)>=end) continue;
+            遍历文件原段(text,[&](std::size_t begin,std::size_t end) {
                 新外设消息信息 line{};
                 line.来源=msg.来源; line.窗口节点=msg.窗口节点; line.场景节点=msg.场景节点;
                 line.文件交互者=msg.文件交互者; line.读取主体=msg.读取主体;
@@ -2502,10 +2802,8 @@ thread_local 文件调用现场* 当次读件=nullptr;
                 const auto segment=port.场景_.建立成员存在(msg.场景节点,{{},{{c->类型,line.正文材料节点}}},msg.正式记录时间);
                 line.消息节点=env.存在服务.获取存在(segment.存在节点.value()).value().特征节点组.at(0);
                 if (!batch.emplace(line.消息节点,std::move(line)).second) throw std::logic_error("duplicate file paragraph");
-            }
+            });
             if (batch.size()==1) throw std::runtime_error("file has no content");
-            port.文件缓冲_.merge(batch);
-            if (!batch.empty()) throw std::logic_error("duplicate file window");
         }
         res.状态=新本能函数执行状态::已按合同返回;
         res.动作阶段=新本能函数动作阶段::已按函数合同返回;
@@ -2588,11 +2886,33 @@ thread_local 文件调用现场* 当次读件=nullptr;
         methods.收束直接调用身份(id.节点);
         return {};
     }
-    if(frame.故障)std::rethrow_exception(frame.故障);
+    if(frame.故障) {
+        if (r.本次条件结果对 && r.本次条件结果对->结果.动作动态节点)
+            methods.绑定直接调用动作(id.节点,*r.本次条件结果对->结果.动作动态节点);
+        methods.收束直接调用身份(id.节点);
+        std::rethrow_exception(frame.故障);
+    }
     if(!r.本次条件结果对||r.本次条件结果对->结果.状态!=新本能函数执行状态::已按合同返回||
         !有效(frame.消息.消息节点))throw std::logic_error("file call failed");
     if(auto a=r.本次条件结果对->结果.动作动态节点)methods.绑定直接调用动作(id.节点,*a);
     methods.收束直接调用身份(id.节点);
+    // 续读核的仍是原读取动作与原直接调用。当前核对文件身份的调用不重绑旧动作。
+    const auto action=服务_.动态服务.获取动态(frame.消息.读取动作).value();
+    std::vector<基础联合节点快照> 保护;
+    const auto original=methods.读取直接调用身份(action.动作来源节点.value(),&保护);
+    if (!original || !original->已收束 || original->方法节点!=M || original->现实场景!=real
+        || original->外设场景!=外设根 || original->动作节点!=frame.消息.读取动作
+        || original->参数引用组.size()!=1 || original->参数引用组.front().信息节点!=self
+        || original->参数引用组.front().信息类型!=新方法参数信息类型::存在
+        || original->参数引用组.front().序号!=1 || 保护.empty())
+        throw std::logic_error("file direct invocation mismatch");
+    if (!frame.待登记.empty()) {
+        if (original->节点!=id.节点) throw std::logic_error("file invocation source changed");
+        std::lock_guard lock(外设互斥);
+        发表文件来源(frame.待登记,frame.标识);
+        恢复文件来源();
+        frame.消息=文件缓冲_.at(frame.消息.消息节点);
+    }
     return frame.消息;
 }
 
@@ -3020,7 +3340,7 @@ std::vector<新外设消息信息> 新_外设世界树类::读取输出队列材
         std::unique_lock 锁(外设互斥);
         if (!有效(外设根) || !有效(消息根))
             return {新外设输出队列状态::未初始化, {}};
-        if (!场景_.是场景节点(请求.定位.场景节点))
+        if (!本次窗口.contains(请求.定位.窗口节点) || !场景_.是场景节点(请求.定位.场景节点))
             return {新外设输出队列状态::来源不存在, {}};
         if (读取窗口定位(请求.定位.场景节点) != 请求.定位
             || !请求.定位.输出队列特征)
@@ -3146,7 +3466,7 @@ std::vector<新外设消息信息> 新_外设世界树类::读取输出队列材
     // 两个公开入口均已核验正文并持有外设互斥，此处不得再次获取同锁。
     if (!有效(外设根) || !有效(消息根))
         return {新外设输出队列状态::未初始化, {}};
-    if (!场景_.是场景节点(请求.定位.场景节点))
+    if (!本次窗口.contains(请求.定位.窗口节点) || !场景_.是场景节点(请求.定位.场景节点))
         return {新外设输出队列状态::来源不存在, {}};
     if (读取窗口定位(请求.定位.场景节点) != 请求.定位
         || !请求.定位.输出队列特征)
@@ -3184,6 +3504,7 @@ std::vector<新外设消息信息> 新_外设世界树类::读取输出队列材
     try {
         std::lock_guard 锁(外设互斥);
         if (!有效(消息根)) return S::未初始化;
+        if (!本次窗口.contains(定位.窗口节点)) return S::入口拒绝;
         const auto 输出=读取正式消息(输出节点);
         if (!输出 || 输出->来源.方向!=新外设消息方向::输出 || (!输出->表达需求 && !输出->答复原消息)
             || 输出->来源.来源序号!=提交序号 || 输出->场景节点!=定位.场景节点
@@ -3220,7 +3541,7 @@ std::vector<新外设消息信息> 新_外设世界树类::读取输出队列材
     try {
         std::unique_lock 锁(外设互斥);
         if (!有效(外设根)) return {新外设输出队列状态::未初始化, {}};
-        if (!场景_.是场景节点(定位.场景节点))
+        if (!本次窗口.contains(定位.窗口节点) || !场景_.是场景节点(定位.场景节点))
             return {新外设输出队列状态::来源不存在, {}};
         const auto 当前 = 读取窗口定位(定位.场景节点);
         if (当前 != 定位)
@@ -3250,7 +3571,7 @@ std::vector<新外设消息信息> 新_外设世界树类::读取输出队列材
     try {
         std::unique_lock 锁(外设互斥);
         if (!有效(外设根)) return {新外设输出队列状态::未初始化, {}};
-        if (!场景_.是场景节点(定位.场景节点))
+        if (!本次窗口.contains(定位.窗口节点) || !场景_.是场景节点(定位.场景节点))
             return {新外设输出队列状态::来源不存在, {}};
         if (读取窗口定位(定位.场景节点) != 定位)
             return {新外设输出队列状态::目标不符, {}};
@@ -3285,7 +3606,7 @@ std::vector<新外设消息信息> 新_外设世界树类::读取输出队列材
     try {
         std::unique_lock 锁(外设互斥);
         if (!有效(外设根)) return {新外设输出队列状态::未初始化, {}};
-        if (!场景_.是场景节点(定位.场景节点))
+        if (!本次窗口.contains(定位.窗口节点) || !场景_.是场景节点(定位.场景节点))
             return {新外设输出队列状态::来源不存在, {}};
         if (读取窗口定位(定位.场景节点) != 定位)
             return {新外设输出队列状态::目标不符, {}};

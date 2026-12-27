@@ -78,6 +78,7 @@ public:
     新学习登记结果 登记或补充(const 新学习提交&) noexcept;
     新学习读取结果 读取(新学习记录标识) const noexcept;
     新学习读取结果 按教学出处读取(稳定编码 自我,稳定编码 说明) const;
+    新学习读取结果 按文件段读取首次名称(稳定编码 自我, 稳定编码 消息, 稳定编码 词条) const;
     新学习投影结果 读取待推进项(新学习续读位置, std::size_t) const noexcept;
     新学习更新结果 核对并更新(const 新学习变更&) noexcept;
     新学习队列重建结果 重建待推进项(std::stop_token) noexcept;
@@ -107,6 +108,7 @@ private:
     提醒端口 提醒_;
     std::atomic<bool> 待补投_{false};
     新学习续读位置 补投位置_;
+    std::uint64_t 已复核提醒号_ = 0, 原进度末号_ = 0;
     稳定编码 核出生认领(const 新学习出生请求&,
         std::optional<新学习方向定位>* 方向 = nullptr) const;
     新正式学习结果 办理正式学习需求(const 新学习读据服务&, const 新学习出生请求&,

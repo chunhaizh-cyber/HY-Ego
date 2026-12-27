@@ -20,6 +20,7 @@
 #include "../领域/新_需求类.h"
 #include "../领域/新_任务类.h"
 #include "../领域/任务.学习来源.h"
+#include "../领域/学习.需求治理.h"
 #include "../领域/语言分界.数据.h"
 #include "../领域/概念_二次特征类.h"
 #include "../领域/概念_动态类.h"
@@ -3972,6 +3973,7 @@ struct 接收需求认知服务::实现 final {
     unsigned 连续优先=0;
     bool 上次重查旧未决=false;
     std::vector<std::function<稳定编码()>> 文件调用;
+    const 新_学习类* 阅读学习{};
     std::size_t 文件序{};
     稳定编码 全文{};
     bool 阅读停放{};
@@ -3985,7 +3987,7 @@ struct 接收需求认知服务::实现 final {
     };
     std::future<稳定编码> 开卷;
     std::future<原段解释> 在读;
-    struct 文件缺词 { 内容词待取 原缺; 稳定编码 消息,前置,词序,词条; };
+    struct 文件缺词 { std::string 词面; 稳定编码 消息,前置,词序,词条; };
     std::optional<文件缺词> 待名称;
     接收需求认知会话语境 阅读语境{};
     std::vector<稳定编码> 待读段;
@@ -7991,9 +7993,12 @@ std::optional<接收入站需求> 解释入站陈述(认知依赖& d,const 接�
 }
 }
 
-void 接收需求认知服务::绑定文件阅读(std::function<稳定编码()> 读取,稳定编码 self,稳定编码 root,稳定编码 lang) {
+void 接收需求认知服务::绑定文件阅读(std::function<稳定编码()> 读取,稳定编码 self,稳定编码 root,稳定编码 lang,
+    const 新_学习类& 学习) {
     auto& x=*实现_;
     if (!读取 || !有效(self) || !有效(root) || !有效(lang)) throw std::invalid_argument("invalid reading context");
+    if (x.阅读学习 && x.阅读学习!=&学习) throw std::logic_error("file learning owner changed");
+    x.阅读学习=&学习;
     x.阅读语境={{},std::nullopt,root,lang,self};
     x.文件调用.push_back(std::move(读取));
 }
@@ -8042,7 +8047,7 @@ std::optional<接收需求认知观察> 接收需求认知服务::分段推进�
         }
         out.M=x.待读段.at(x.段序);
         const auto lang=x.阅读语境.语言;
-        if (x.待名称 && 读入站名称(d,lang,x.待名称->原缺.词面).状态==概念名称关系查询状态::未找到)
+        if (x.待名称 && 读入站名称(d,lang,x.待名称->词面).状态==概念名称关系查询状态::未找到)
             return {};
         const auto role=d.语言.读取正式消息角色(out.M,新外设消息方向::文件读取);
         using R=新接收指代调用状态;
@@ -8053,7 +8058,9 @@ std::optional<接收需求认知观察> 接收需求认知服务::分段推进�
         const auto& m=role.信息->消息;
         out.H=m.文件交互者;
         const 新接收认知来源键 k{out.M,0,标量数(m.UTF8正文),{}};
-        const auto pre=d.语言.建立或取得前置来源({k},d.外设);
+        const auto saved=d.外设.读取文件段进度(out.M);
+        const auto pre=有效(saved.前置) || 有效(saved.采用)
+            ? d.语言.读取前置来源(k,d.外设) : d.语言.建立或取得前置来源({k},d.外设);
         using P=新语言分界工程状态;
         if (pre.状态==P::资源失败) 资源();
         if (pre.状态==P::前提已变化) 漂移();
@@ -8062,16 +8069,87 @@ std::optional<接收需求认知观察> 接收需求认知服务::分段推进�
             throw std::logic_error("file paragraph evidence mismatch");
         out.被动解释来源=k;
         std::optional<std::string> pending;
+        using A=新语言含义采用状态;
+        if (!x.在读.valid() && !x.待名称) {
+            // 已经采用而尚未写回进度时，只补原有采用的独读回执，不再次解释或采用。
+            const auto prior=d.语言.读取正式接收统一含义(k);
+            if (prior.状态==A::资源失败) 资源();
+            if (prior.状态==A::前提已变化) 漂移();
+            if (prior.状态==A::已采用 && prior.信息) {
+                const auto& u=*prior.信息;
+                if (!有效(u.节点) || (有效(saved.采用) && saved.采用!=u.节点)
+                    || u.来源!=k || u.原文材料!=m.正文材料节点 || u.语言!=lang
+                    || u.说话者!=m.文件交互者 || u.受话者!=m.读取主体 || !u.网.根
+                    || u.网.身份!=u.节点 || !u.网.所属语言场景 || u.网.根.value().表达用途!=新表达用途::陈述)
+                    throw std::logic_error("file adoption source changed");
+                if (!有效(saved.采用)) d.外设.确认文件段进度(out.M,{{},{},{},u.节点});
+                out.U=u.节点; out.S=u.网.所属语言场景;
+                out.阶段=阶段::已保存场景信息;
+                out.原因="原段已采用，独读恢复进度";
+                {
+                    std::lock_guard lock(x.锁);
+                    if (x.文件进度.size()==x.段序) x.文件进度.push_back(out);
+                    else x.文件进度.at(x.段序)=out;
+                    ++x.段序;
+                }
+                (void)记录运行日志(L"文件阅读",L"原段进度独读",L"M="+std::to_wstring(out.M.值)
+                    +L" U="+std::to_wstring(u.节点.值)+L" action="+std::to_wstring(m.读取动作.值));
+                // 正文已采用不证明之后的方法学习交接已完成。只交原 U 供所有者按来源独读或补交。
+                return out;
+            }
+            if (prior.状态!=A::未找到 || 有效(saved.采用)) throw std::logic_error("file adoption unavailable");
+            if (有效(saved.前置)) {
+                if (saved.前置!=pre.信息->节点 || !x.阅读学习) throw std::logic_error("file source changed");
+                const auto word=d.词.读取词条保护(saved.词条);
+                if (word.状态==新词条保护状态::资源失败) 资源();
+                if (word.状态==新词条保护状态::前提已变化) 漂移();
+                if (word.状态!=新词条保护状态::已读取 || !word.信息 || word.信息->语言节点!=lang
+                    || word.信息->节点!=saved.词条) throw std::logic_error("file blocking word changed");
+                const auto seq=d.语言.读取部分词序(saved.前置,saved.词序);
+                if (seq.状态==P::资源失败) 资源();
+                if (seq.状态==P::前提已变化) 漂移();
+                if (seq.状态!=P::已完成 || !seq.信息 || seq.信息->序.前置来源!=saved.前置)
+                    throw std::logic_error("file occurrence unavailable");
+                using G=新学习治理状态;
+                const auto found=x.阅读学习->按文件段读取首次名称(m.读取主体,out.M,saved.词条);
+                if (found.状态==G::资源失败) 资源();
+                if (found.状态==G::前提已变化) 漂移();
+                if (found.状态==G::已读取 && found.记录) {
+                    const auto& record=*found.记录;
+                    const auto match=[&](const 新学习来源进度& item) {
+                        const auto& s=item.来源;
+                        const auto& v=s.查验依据;
+                        return s.原消息==out.M && s.阶段==saved.词序 && s.原窗==m.窗口节点
+                            && s.材料==m.正文材料节点 && s.受话者==m.读取主体 && s.说话者==m.文件交互者
+                            && v.size()==7 && v[0]==saved.前置 && v[1]==s.材料 && v[2]==role.信息->事实
+                            && v[3]==seq.信息->序.模式 && v[4]==saved.词条 && v[6]==m.场景节点
+                            && std::ranges::any_of(seq.信息->序.词段组,[&](const auto& part) {
+                                return part.词条==saved.词条 && part.起始标量==s.起始标量 && part.结束标量==s.结束标量;
+                            });
+                    };
+                    if (record.所求.种类!=新学习缺口::首次名称 || record.所求.对象!=saved.词条
+                        || record.所求.适用范围!=lang || std::ranges::count_if(record.来源组,match)!=1)
+                        throw std::logic_error("file learning source mismatch");
+                    x.待名称.emplace(word.信息->规范化词面,out.M,saved.前置,saved.词序,saved.词条);
+                    (void)记录运行日志(L"文件阅读",L"阻塞段独读",L"M="+std::to_wstring(out.M.值)
+                        +L" W="+std::to_wstring(saved.词条.值)+L" occurrence="+std::to_wstring(saved.词序.值)
+                        +L" Q="+std::to_wstring(record.标识.队列.值)+L" record="+std::to_wstring(record.标识.号));
+                    if (读入站名称(d,lang,x.待名称->词面).状态==概念名称关系查询状态::未找到)
+                        throw 推进中断{阶段::语言解释待完善,"原段已交付，续等原学习记录"};
+                } else if (found.状态!=G::未找到) throw std::logic_error("file learning record unavailable");
+                // 未找到仅表示尚无交付回执，原词序仍须通过下方正常复核与交接。
+            }
+        }
         if (x.待名称) {
             const auto& w=*x.待名称;
             const auto seq=d.语言.读取部分词序(pre.信息->节点,w.词序);
             if (seq.状态==P::资源失败) 资源();
             if (seq.状态==P::前提已变化) 漂移();
             if (w.消息!=out.M || w.前置!=pre.信息->节点 || !seq.信息
-                || 读入站词(d,lang,w.原缺.词面)!=w.词条
+                || 读入站词(d,lang,w.词面)!=w.词条
                 || !std::ranges::any_of(seq.信息->序.词段组,[&](const auto& v){return v.词条==w.词条;}))
                 throw std::logic_error("file word source changed");
-            const auto names=读入站名称(d,lang,w.原缺.词面);
+            const auto names=读入站名称(d,lang,w.词面);
             if (names.状态!=概念名称关系查询状态::已找到) 漂移();
             auto trace=L"M="+std::to_wstring(out.M.值)+L" occurrence="+std::to_wstring(w.词序.值)
                 +L" W="+std::to_wstring(w.词条.值)+L" candidates="+std::to_wstring(names.候选组.size());
@@ -8116,12 +8194,15 @@ std::optional<接收需求认知观察> 接收需求认知服务::分段推进�
                     const auto r=来话词出现::复核(q,d.语言,d.词,d.存在概念,d.特征概念,d.名称,d.特征,d.特征值,stop);
                     using Z=新前置语言读取状态;
                     auto status=r.状态;
-                    if (status==Z::已读取 && r.名称读据) status=交接(q,*r.名称读据);
+                    if (status==Z::已读取 && r.名称读据) {
+                        d.外设.确认文件段进度(out.M,{pre.信息->节点,*id,*w,{}});
+                        status=交接(q,*r.名称读据);
+                    }
                     if (status==Z::资源失败) 资源();
                     if (status==Z::前提已变化) 漂移();
                     检查认知停止(stop);
                     if (status==Z::已读取 && r.名称读据) {
-                        x.待名称.emplace(gap,out.M,pre.信息->节点,*id,*w);
+                        x.待名称.emplace(gap.词面,out.M,pre.信息->节点,*id,*w);
                         throw 推进中断{阶段::语言解释待完善,"独立学习已接收，保留原段等候名称"};
                     }
                     throw 推进中断{阶段::语言解释待完善,"词出现交付未完成，状态="+std::to_string(static_cast<int>(status))};
@@ -8132,7 +8213,6 @@ std::optional<接收需求认知观察> 接收需求认知服务::分段推进�
             throw 推进中断{阶段::语言解释待完善,pending.value_or("文件原文尚无唯一正式陈述")};
         检查认知停止(stop);
         (void)读取接收句型组合(d,*expr,stop);
-        using A=新语言含义采用状态;
         const auto adopt=d.语言.建立或取得接收语言陈述(expr->含义,expr->保护,d.语言世界,d.存在,d.存在概念,d.词);
         if (adopt.状态==A::资源失败) 资源();
         if (adopt.状态==A::前提已变化) 漂移();
@@ -8162,6 +8242,7 @@ std::optional<接收需求认知观察> 接收需求认知服务::分段推进�
                     +L" hasCategoryRoot="+std::to_wstring(basis.零特征存在根.has_value()));
             }
         }
+        d.外设.确认文件段进度(out.M,{{},{},{},*out.U});
         out.阶段=阶段::已保存场景信息;
         out.原因="已独读文件来源陈述";
         (void)记录运行日志(L"文件阅读",L"陈述独读",L"file="+std::to_wstring(x.文件序)+L" index="+std::to_wstring(x.段序)

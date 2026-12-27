@@ -42,6 +42,7 @@ struct 普通应用配置 final {
     std::string 本次网页会话服务对象登录名;
     std::int64_t 学习初始权重 = 1;
 
+    bool 重开已核收库 = false;
     friend bool operator==(const 普通应用配置&, const 普通应用配置&) = default;
 };
 

@@ -184,6 +184,10 @@ public:
         std::optional<稳定编码> 指定集合材料 = std::nullopt) const noexcept override;
     新外设回复前先发候选结果 读取回复前同窗实发候选(稳定编码 接收消息节点) const noexcept;
     std::vector<稳定编码> 文件段序(稳定编码 全文) const;
+    // 只保存原段的交付位置，名称、学习结果和采用资格由各原所有者独读。
+    struct 文件段进度 final { 稳定编码 前置{}, 词序{}, 词条{}, 采用{}; };
+    文件段进度 读取文件段进度(稳定编码 消息) const;
+    void 确认文件段进度(稳定编码 消息, 文件段进度 进度);
     bool 属于文件缓冲(稳定编码 消息) const;
     新分界消息读取结果 读取分界消息正文(稳定编码 消息节点) const override;
     std::optional<新外设消息信息> 查找消息(const 新外设消息来源键&) const noexcept;
@@ -248,6 +252,9 @@ private:
     稳定编码 读取类型特征(const std::vector<稳定编码>& 特征组, 稳定编码 类型根) const;
     std::string 读取文本特征(稳定编码 特征) const;
     std::map<稳定编码,新外设消息信息> 文件缓冲_;
+    std::map<稳定编码,稳定编码> 文件记录_;
+    std::map<稳定编码,std::array<std::uint64_t,2>> 文件标识_;
+    void 恢复文件来源();
     新_世界树类& 世界_;
     新世界事实服务引用 服务_;
     新_场景类 场景_;

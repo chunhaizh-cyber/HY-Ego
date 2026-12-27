@@ -94,6 +94,7 @@ struct 新学习条件读据 final {
 class 新学习查找回执 final {
     friend class 新_任务类;
     std::weak_ptr<const 新字段询问登记端口> 方向读取_;
+    稳定编码 原消费记录_{};
     新学习查找回执() = default;
     新学习查找回执(const 新学习查找回执&) = delete;
 public:
@@ -106,6 +107,12 @@ public:
     std::vector<新方法信息> 闭包;
     新任务治理方法召回结果 召回;
     std::optional<新学习条件读据> 条件;
+    bool 原候选已核() const noexcept {
+        return 有效(原消费记录_) && 工作号 && 定位.用途==新学习查找用途::准派
+            && 状态==新学习激活读取状态::已读取 && 判断==新学习查找判断::已发表
+            && 当前 && 当前->节点==定位.当前材料 && !当前->候选方法节点组.empty()
+            && 召回.候选材料节点==定位.当前材料 && !召回.发布已尝试;
+    }
     const 新方法信息* 条件方法() const noexcept;
     std::shared_ptr<const 新名称方向答据> 本问答据;
     bool 核同方向取材() const noexcept;

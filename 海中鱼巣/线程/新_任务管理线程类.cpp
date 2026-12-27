@@ -1,4 +1,5 @@
 #include "新_任务管理线程类.h"
+#include "../领域/结构键.绑定.h"
 #include "任务管理.学习激活.h"
 #include "任务管理.学习查找.h"
 #include "../领域/任务.学习来源.h"
@@ -1482,7 +1483,43 @@ struct 新_任务管理线程类::实现 final {
     std::function<void()> 自我最终工作唤醒;
     std::function<void(std::uint64_t)> 自我来话结果就绪;
     bool 工程停止已报告 = false;
-    std::uint64_t 下一工作编号 = 1;
+    std::uint64_t 下一工作编号{}, 工作编号上界{};
+
+    // 同一数据集的唯一 manager 先发表不复用界。运行中未派发的余号也随本次进程失效。
+    bool 保留工作编号() {
+        static 稳定编码 组织, 界键;
+        constexpr std::array<结构键内部::键定义, 2> 定义{{
+            {"HY-Ego/5260/工作编号组织/v1", &组织, true},
+            {"HY-Ego/5260/工作编号上界/v1", &界键},
+        }};
+        if (!结构键内部::绑定字段键(全局基础数据集, 定义)) return false;
+        auto r = 全局基础数据集.查询节点组完整结构({组织});
+        if (r.状态 != 基础结构操作状态::已完成 || r.节点组.size() != 1 || !r.节点组[0].快照)
+            return false;
+        auto& 根 = *r.节点组.front().快照;
+        std::uint64_t 起点 = 1;
+        稳定编码 原界;
+        for (const auto& f : 根.结构.字段组) {
+            if (f.字段节点 == 组织) continue;
+            if (f.字段节点 != 界键 || 有效(原界)) return false;
+            const auto* 值 = std::get_if<基础值>(&f.内容);
+            const auto* 组 = 值 ? std::get_if<std::vector<std::uint64_t>>(&值->材料) : nullptr;
+            if (!组 || 组->size() != 1 || !组->front()) return false;
+            起点 = 组->front();
+            原界 = f.编码;
+        }
+        constexpr std::uint64_t 段长 = std::uint64_t{1} << 32;
+        if (起点 > (std::numeric_limits<std::uint64_t>::max)() - 段长) return false;
+        基础节点组追加请求 q;
+        q.预期联合节点组.push_back(std::move(根));
+        基础值 新界{std::vector<std::uint64_t>{起点 + 段长}};
+        if (有效(原界)) q.替换字段组.push_back({原界, 新界});
+        else q.追加字段组.push_back({组织, 界键, 新界});
+        if (全局基础数据集.原子追加节点组(q).状态 != 基础节点组追加状态::已完成) return false;
+        下一工作编号 = 起点;
+        工作编号上界 = 起点 + 段长;
+        return true;
+    }
 
     void 报告工程停止(std::string_view 原因) noexcept {
         try {
@@ -2191,7 +2228,7 @@ struct 新_任务管理线程类::实现 final {
                 if (!记录.待推进 || 记录.已派发 || 普通工作提交中.contains(t) || 贡献占用任务已加锁(t)
                     || std::any_of(活动工作.begin(), 活动工作.end(), [&](const auto& w) { return w.请求.任务节点.值 == t; })) continue;
                 if (!记录.原工作) {
-                    if (!下一工作编号 || 下一工作编号 == (std::numeric_limits<std::uint64_t>::max)())
+                    if (!下一工作编号 || 下一工作编号 >= 工作编号上界)
                         return 筹办派发状态::内部错误;
                     新任务工作请求 请求;
                     请求.工作编号 = 下一工作编号++; 请求.种类 = 新任务工作种类::续接本能执行;
@@ -2319,7 +2356,7 @@ struct 新_任务管理线程类::实现 final {
                     continue;
                 活动工作.reserve(活动工作.size() + 1);
                 if (!记录.原检测工作) {
-                    if (!下一工作编号 || 下一工作编号 == (std::numeric_limits<std::uint64_t>::max)())
+                    if (!下一工作编号 || 下一工作编号 >= 工作编号上界)
                         return 筹办派发状态::内部错误;
                     新任务工作请求 请求;
                     请求.工作编号 = 下一工作编号++;
@@ -2506,7 +2543,17 @@ struct 新_任务管理线程类::实现 final {
             const auto& [k,x]=*i++;
             if (x.当前!=查阶::待核 && x.当前!=查阶::等待) continue;
             if (x.当前==查阶::等待) {
-                if (x.定位.问答 && !x.已提醒 && 依赖等待.contains({k,依赖等待种类::调度})) continue;
+                // 恢复的空组已经用当次准派复核过，不随调度扫描反复查询。
+                const bool 原空等待=x.材料 && x.材料->定位.用途==新学习查找用途::准派
+                    && x.材料->判断==新学习查找判断::仍等知识 && x.材料->工作号==x.定位.原查找号;
+                if (!x.已提醒 && 依赖等待.contains({k,依赖等待种类::调度})) {
+                    if (x.定位.问答) continue;
+                    const auto& 原=x.定位.来源;
+                    if (原空等待 && std::ranges::none_of(学习激活.待核,[&](const auto& p) {
+                        return p.T==原.T && p.D==原.D && p.Vt==原.Vt && p.实例号==原.实例号
+                            && p.记录==原.记录 && !p.子项 && p.修订>原.修订;
+                    })) continue;
+                }
                 if (!可核学习等待(k,x)) continue;
             } else if (!学习任务可复核已加锁(x.定位.来源.T)) continue;
             q.学习查找=x.定位;
@@ -2607,6 +2654,8 @@ struct 新_任务管理线程类::实现 final {
             return;
         }
         const auto a=任务服务->采用学习查找回执(o.请求.工作编号,d,停止源.get_token());
+        const bool 恢复等待=a.状态==S::已读取 && p.用途==新学习查找用途::准派 && d.判断==J::仍等知识;
+        const auto 原任务=恢复等待 ? 任务服务->获取任务(p.来源.T) : std::nullopt;
         std::unique_lock l(互斥);
         学习激活.释放(o.请求);
         auto& x=学习查找.项.at(k);
@@ -2647,7 +2696,22 @@ struct 新_任务管理线程类::实现 final {
         };
 #endif
         if (d.判断==J::仍等知识) {
-            if (x.已提醒 || !依赖等待.contains({k,依赖等待种类::调度})) 登记学习等待(k,x,o.派发代次);
+            if (恢复等待) {
+                if (!原任务 || x.当前!=查阶::待核 || x.定位!=p || d.定位!=p || d.工作号!=o.请求.工作编号
+                    || !d.当前 || !d.当前->候选方法节点组.empty() || !d.闭包.empty()
+                    || 原任务->当前状态!=新任务状态::等待条件 || 原任务->需求节点!=p.来源.D
+                    || 原任务->任务虚拟存在节点!=p.来源.Vt || 原任务->当前候选方法材料节点!=p.当前材料
+                    || 原任务->最近执行实例节点 || 原任务->最近方法节点 || 原任务->方法实例节点
+                    || 原任务->方法执行组织节点 || 原任务->完成结算节点 || !原任务->影响评估节点组.empty()
+                    || !学习任务可复核已加锁(p.来源.T)) return;
+                // 只以本次真实扫描号关联等待，既不恢复执行许可，也不合成原筹办裁决。
+                登记等待来源已加锁(*原任务,新任务等待原因::尚无方法,o.请求);
+                筹办阻塞任务.insert(k);
+                x.材料=r.学习查找;
+                x.定位={p.来源,新学习查找用途::等待复核,p.当前材料,d.工作号};
+                x.当前=查阶::等待;
+            }
+            if (恢复等待 || x.已提醒 || !依赖等待.contains({k,依赖等待种类::调度})) 登记学习等待(k,x,o.派发代次);
 #ifdef HY_EGO_DEBUG_LOG_TASK_SCHEDULING
             记录();
 #endif
@@ -2658,7 +2722,14 @@ struct 新_任务管理线程类::实现 final {
             等待来源.erase(k);筹办阻塞任务.erase(k);等待目标复核.erase(k);
             最近自我筹办裁决.erase(k);
         }
-        if (d.判断==J::可查 || d.判断==J::知识已变化) {
+        if (d.原候选已核() && x.当前==查阶::待核 && p==x.定位 && d.定位==p
+            && d.工作号==o.请求.工作编号 && !最近筹办结果.contains(k)) {
+            // 本轮只独读原候选和已发生的消费。检查另派新号，不合成旧消费回执。
+            x.当前=查阶::就绪;
+            x.材料=r.学习查找;
+            x.定位={p.来源,新学习查找用途::检查条件,p.当前材料,d.工作号};
+            调度待触发=true;
+        } else if (d.判断==J::可查 || d.判断==J::知识已变化) {
             x.当前=查阶::就绪;
             x.定位.用途=新学习查找用途::实际查找;
             x.定位.原查找号=0;
@@ -2738,9 +2809,13 @@ struct 新_任务管理线程类::实现 final {
                         }
                     }
                 }
-                if (前次!=学习查找.项.at(k).材料 || i==最近筹办结果.end() || !i->second.独立消费
+                const bool 独读原候选=前次->原候选已核()
+                    && 前次->定位.当前材料==q.学习查找->当前材料
+                    && 前次->工作号==q.学习查找->原查找号 && 前次->工作号!=q.工作编号
+                    && (i==最近筹办结果.end() || 父复读 || 父项重取);
+                if (前次!=学习查找.项.at(k).材料 || (!独读原候选 && (i==最近筹办结果.end() || !i->second.独立消费
                     || (!父复读 && !父项重取 && !子项复读 && (i->second.原工作.工作编号!=前次->工作号
-                        || i->second.状态!=B::有候选并进入条件检查)))
+                        || i->second.状态!=B::有候选并进入条件检查)))))
                     throw std::logic_error("missing original learning lookup consumption");
             }
         }
@@ -3344,7 +3419,7 @@ struct 新_任务管理线程类::实现 final {
             if (活动工作.size() >= 配置.邮箱容量) return 筹办派发状态::资源暂不可用;
             活动工作.reserve(活动工作.size() + 1);
             if (!待派调度工作) {
-                if (!下一工作编号 || 下一工作编号 == (std::numeric_limits<std::uint64_t>::max)())
+                if (!下一工作编号 || 下一工作编号 >= 工作编号上界)
                     return 筹办派发状态::内部错误;
                 新任务工作请求 请求;
                 请求.工作编号 = 下一工作编号++;
@@ -3970,9 +4045,7 @@ struct 新_任务管理线程类::实现 final {
                         std::lock_guard 锁(互斥);
                         if (停止 || 已完成) return 派发出口诊断(__LINE__, 筹办派发状态::已停止);
                         if (有服务结算来源待处理已加锁(任务节点.值)) continue;
-                        if (!下一工作编号
-                            || 下一工作编号
-                                == (std::numeric_limits<std::uint64_t>::max)()) {
+                        if (!下一工作编号 || 下一工作编号 >= 工作编号上界) {
                             阻塞任务.insert(任务节点.值);
                             return 派发出口诊断(__LINE__, 筹办派发状态::内部错误);
                         }
@@ -6387,7 +6460,7 @@ struct 新_任务管理线程类::实现 final {
                 if (事件 == 待推进表达任务.end()) return;
                 T = 事件->任务;
                 if (事件->告知) {
-                    if (!下一工作编号 || 下一工作编号==(std::numeric_limits<std::uint64_t>::max)())
+                    if (!下一工作编号 || 下一工作编号 >= 工作编号上界)
                         throw std::overflow_error("notice work id exhausted");
                     w.工作编号=事件->在途号=下一工作编号++;
                     w.种类=新任务工作种类::办理服务反馈;
@@ -7135,7 +7208,7 @@ bool 新_任务管理线程类::使用任务服务(const 新_任务类& 任务�
                     || 实现_->普通工作提交中.contains(来源.任务节点.值)) {
                     结果.状态 = 新任务工作接收状态::任务已占用; return 结果;
                 }
-                if (!实现_->下一工作编号 || 实现_->下一工作编号 == (std::numeric_limits<std::uint64_t>::max)())
+                if (!实现_->下一工作编号 || 实现_->下一工作编号 >= 实现_->工作编号上界)
                     throw std::logic_error("统一工作编号耗尽");
                 请求.工作编号 = 实现_->下一工作编号++;
                 请求.种类 = 新任务工作种类::执行任务贡献治理;
@@ -7234,7 +7307,7 @@ bool 新_任务管理线程类::使用任务服务(const 新_任务类& 任务�
             auto 当前 = 实现_->当前最终工作.find(来源.完成结算节点);
             if (当前 == 实现_->当前最终工作.end()) {
                 if (!实现_->下一工作编号
-                    || 实现_->下一工作编号 == (std::numeric_limits<std::uint64_t>::max)())
+                    || 实现_->下一工作编号 >= 实现_->工作编号上界)
                     throw std::logic_error("统一工作编号耗尽");
                 请求.工作编号 = 实现_->下一工作编号++;
                 请求.种类 = 新任务工作种类::执行最终服务消费;
@@ -8619,9 +8692,7 @@ void 新_任务管理线程类::解除自我筹办反馈(const void* 所有者) 
             }
             std::optional<新任务工作请求> 执行工作;
             if (需要执行) {
-                if (!实现_->下一工作编号
-                    || 实现_->下一工作编号
-                        == (std::numeric_limits<std::uint64_t>::max)()) {
+                if (!实现_->下一工作编号 || 实现_->下一工作编号 >= 实现_->工作编号上界) {
                     return 新自我筹办裁决接收状态::资源失败;
                 }
                 新任务工作请求 请求;
@@ -9394,7 +9465,7 @@ std::optional<新任务筹办排除集> 新_任务管理线程类::读取筹办�
             ? 实现_->任务服务->查询等待结果任务执行()
             : std::optional<std::vector<新任务治理执行读回结果>>{};
         bool 恢复完整 = 就绪 && 服务结算任务就绪
-            && 恢复执行.has_value();
+            && 恢复执行.has_value() && 实现_->保留工作编号();
         if (就绪 && 恢复执行) {
             锁.lock();
             for (const auto& 读回 : *恢复执行) {
@@ -10074,7 +10145,7 @@ std::optional<新任务执行处理结果> 新_任务管理线程类::读取最�
                     return 项.second.提交中&&项.second.工作.请求.任务节点==q.父任务节点;
                 })){out.状态=S::任务已占用;return out;}
             if(实现_->活动工作.size()>=实现_->配置.邮箱容量){out.状态=S::邮箱已满;return out;}
-            if(!实现_->下一工作编号||实现_->下一工作编号==(std::numeric_limits<std::uint64_t>::max)())throw std::logic_error("material work identity exhausted");
+            if(!实现_->下一工作编号||实现_->下一工作编号 >= 实现_->工作编号上界)throw std::logic_error("material work identity exhausted");
             w.工作编号=实现_->下一工作编号++;w.种类=新任务工作种类::筹办前置语言输入;w.任务节点=q.父任务节点;w.前置语言输入=q;
             out.工作=w;
         }
@@ -10175,7 +10246,7 @@ std::optional<新任务工作处理结果> 新_任务管理线程类::读取前�
                     return 项.second.提交中&&项.second.工作.请求.任务节点==q.父任务节点;
                 })){out.状态=S::任务已占用;return out;}
             if(实现_->活动工作.size()>=实现_->配置.邮箱容量){out.状态=S::邮箱已满;return out;}
-            if(!实现_->下一工作编号||实现_->下一工作编号==(std::numeric_limits<std::uint64_t>::max)())throw std::logic_error("material work identity exhausted");
+            if(!实现_->下一工作编号||实现_->下一工作编号 >= 实现_->工作编号上界)throw std::logic_error("material work identity exhausted");
             w.工作编号=实现_->下一工作编号++;w.种类=新任务工作种类::筹办来话模式段;w.任务节点=q.父任务节点;w.来话模式段=q;
             out.工作=w;
         }

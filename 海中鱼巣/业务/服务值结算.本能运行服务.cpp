@@ -161,6 +161,13 @@ std::optional<新服务值结算登记材料> 服务值结算本能运行服务:
             || !含有(E->特征节点组, 服务特征)
             || 取得特征类型根(s.概念, F->特征概念节点) != 根->目标.目标特征类型概念节点)
             throw std::logic_error("governance initialization real identity mismatch");
+        // 6220 §2：结算运行核自我现所在，先天治理定义固定使用首次登记的原场景。
+        const auto 原场景 = s.世界.读取自我原场景();
+        const auto 原 = 原场景 ? s.世界.查询场景(*原场景) : std::nullopt;
+        std::vector<基础联合节点快照> 原场景保护;
+        if (!原 || s.世界.判断正式自我场景(自我, *原场景, true, 原场景保护) != 统一关系状态::成立
+            || 原场景保护.empty())
+            throw std::logic_error("governance original self scene unavailable");
         const auto 根当前结果=s.需求.复核当前满足(服务根);
         if((根当前结果.状态!=新需求当前满足状态::已满足&&根当前结果.状态!=新需求当前满足状态::需增加)
             ||根当前结果.实际特征节点!=std::optional{服务特征}||!有效(服务特征)||!根当前结果.准确差异)
@@ -185,13 +192,15 @@ std::optional<新服务值结算登记材料> 服务值结算本能运行服务:
         const auto 全集 = s.需求.查询全部需求();
         if (全集.状态 != 新需求操作状态::已找到)
             throw std::logic_error("governance demand list unavailable");
+        bool 本次建立首子 = false;
         std::optional<新需求信息> 已有;
         for (auto D : 全集.需求节点组) {
             const auto d = s.需求.获取需求(D);
             const auto g = s.需求.读取需求治理信息(D);
             if (!g) throw std::logic_error("governance demand record corrupt");
             if (g->父需求节点 != 服务根) continue;
-            if (!d || 已有) throw std::logic_error("governance first child absent target or ambiguous");
+            if (!d || d->节点 != D || d->父需求节点 != 服务根 || 已有)
+                throw std::logic_error("governance first child absent target or ambiguous");
             已有 = d;
         }
         if (已有) {
@@ -263,8 +272,17 @@ std::optional<新服务值结算登记材料> 服务值结算本能运行服务:
                     已有 = d;
                 }
             }
-            if (!已有 || 已有->父需求节点 != 服务根 || 已有->目标 != s.待发布首子请求->目标)
+            if (!已有 || 已有->父需求节点 != 服务根 || 已有->目标存在节点 != 自我
+                || 已有->来源类型 != 新需求来源类型::本能定义 || 已有->来源承接节点
+                || 已有->目标 != s.待发布首子请求->目标)
                 throw std::logic_error("governance first D readback mismatch");
+            // 复查可定位已发表的 D，不能据此断言本次是新建还是复用。
+            if (建立.需求节点 != 已有->节点 || (建立.状态 != 新需求操作状态::已建立
+                    && 建立.状态 != 新需求操作状态::已复用)) {
+                结果.状态 = 新服务值结算协作状态::来源不具备;
+                return 结果;
+            }
+            本次建立首子 = 建立.状态 == 新需求操作状态::已建立;
             m.目标值域 = *已有->目标.目标值域概念节点;
             m.准确相等概念 = *已有->目标.目标比较关系概念节点;
         }
@@ -303,7 +321,7 @@ std::optional<新服务值结算登记材料> 服务值结算本能运行服务:
         新先天因果定义 因果;
         因果.治理定义 = 定义.节点;
         因果.合同版本概念 = 关系概念.合同版本概念;
-        因果.作用场景范围概念 = S->专属存在概念节点;
+        因果.作用场景范围概念 = 原->专属存在概念节点;
         因果.动作概念 = *动作概念.概念节点;
         因果.触发方式 = 新因果动作触发方式::被动触发;
         因果.角色组 = {{0, 新先天因果角色种类::普通存在, m.自我概念},
@@ -337,7 +355,8 @@ std::optional<新服务值结算登记材料> 服务值结算本能运行服务:
         if (!因果读回 || 因果读回->定义 != 因果)
             throw std::logic_error("innate settlement definition readback mismatch");
         { std::lock_guard 锁(s.互斥);
-          结果.状态 = s.治理定义 ? 新服务值结算协作状态::精确重复 : 新服务值结算协作状态::已完成;
+          if (s.需求节点 && *s.需求节点 != 已有->节点) throw std::logic_error("governance first D identity changed");
+          结果.状态 = 本次建立首子 ? 新服务值结算协作状态::已完成 : 新服务值结算协作状态::精确重复;
           if (s.治理定义 && *s.治理定义 != 定义) throw std::logic_error("governance definition changed");
           s.材料 = m; s.治理定义 = 定义; s.需求节点 = 已有->节点; s.先天因果节点 = 因果节点; }
         结果.结算需求节点 = 已有->节点; 结果.治理定义 = 定义;

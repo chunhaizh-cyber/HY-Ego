@@ -3,6 +3,7 @@
 
 namespace 海中鱼巣 {
 struct 新学习查找反馈 final {
+    static bool 核对条件候选(const 新任务筹办处理结果&, const 新学习查找回执&);
     std::optional<新自我消息处理状态> 推进(新自我消息处理结果&, const 新学习交接上下文&,
         新_自我工作线程类&,新_任务管理线程类&,新_方法类&,std::stop_token,
         const std::function<bool(const 新词典学习发现&)>&,
