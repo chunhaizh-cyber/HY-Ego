@@ -321,9 +321,12 @@ std::vector<正式选择模式> 读正式选择模式(稳定编码 语种,const 
     if (!核(列表.状态)) return {};
     if(!合并保护(保护,全集)){漂移=true;return {};}
     std::vector<正式选择模式> 结果;
+    std::map<稳定编码,新语言结构概念结果> 句型组;
     for (const auto& 文面:列表.信息组) {
         if(有效(句型) && 文面.结构概念节点!=句型) continue;
-        const auto 结构=语言.获取结构概念(文面.结构概念节点);
+        auto [pos,first]=句型组.try_emplace(文面.结构概念节点);
+        if (first) pos->second=语言.获取结构概念(文面.结构概念节点);
+        const auto& 结构=pos->second;
         if (!核(结构.状态)) return {};
         if (!结构.信息) throw std::logic_error("formal choice structure missing");
         const auto& 定义=结构.信息->定义;
@@ -566,7 +569,7 @@ bool 是需求原问模式(const 新语言结构概念定义& d,const 新语言�
         新表达结构组织结果 out{S::缺组织知识};
         for (const auto& k:知识.候选组) {
             auto 候选=按已取角色组织含义(k,绑定);
-            const bool 同问=核首次名称原问(候选.关系实例树,e);
+            const bool 同问=核名称填项原问(候选.关系实例树,e);
             (void)记录运行日志(L"表达任务",L"组织知识与需求核同",
                 L"组织="+std::to_wstring(k.节点.值)+L" FT="+std::to_wstring(FT.值)
                 +L" 状态="+std::to_wstring(int(候选.状态))+L" 同问="+std::to_wstring(同问));
@@ -578,7 +581,7 @@ bool 是需求原问模式(const 新语言结构概念定义& d,const 新语言�
         if (out.状态!=S::已组织) return out;
         if (!合并保护(out.完整保护,来源保护)
             || !合并保护(out.完整保护,知识.完整保护)) return {S::前提已变化};
-        if (!核首次名称原问(out.关系实例树,e)) throw std::logic_error("invalid word question projection");
+        if (!核名称填项原问(out.关系实例树,e)) throw std::logic_error("invalid word question projection");
         if constexpr (requires { 范围.完整保护组; }) {
             if (!合并保护(out.完整保护,范围.完整保护组)) return {S::前提已变化};
         }
@@ -614,9 +617,10 @@ bool 是需求原问模式(const 新语言结构概念定义& d,const 新语言�
             if (集.状态==B::前提已变化) return {S::前提已变化};
             if (!集.信息 || 集.信息->词条!=x.词条) return {S::缺材};
             if (!合并保护(词序保护,slot.完整保护组) || !合并保护(词序保护,集.信息->保护)) return {S::前提已变化};
-            // 同一原词不能区分其不同义项。缺少正式区别材料时保留全部候选。
-            if (!std::ranges::all_of(集.信息->候选,&新语境义项::有区别依据)) return {S::缺材};
+            // 是否能公开列举只决定提问形式，不改变本次所求和适用范围。
             const auto 范围=存在概念_.读取词条身份范围概念保护();
+            if (集.信息->候选.size()>=2 && !std::ranges::all_of(集.信息->候选,&新语境义项::有区别依据))
+                return 组织填项(x.方向类型,x.词条,范围,词序保护);
             if (范围.状态==P::依赖未就绪) return {S::缺材};
             if (范围.状态==P::前提已变化) return {S::前提已变化};
             if (范围.状态!=P::已读取 || !范围.信息) return {S::缺材};

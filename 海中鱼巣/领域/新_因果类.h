@@ -1,6 +1,7 @@
 #pragma once
 
 #include <optional>
+#include <stdexcept>
 #include <vector>
 
 #include "新_动态类.h"
@@ -9,6 +10,11 @@
 namespace 海中鱼巣
 {
 class 新_场景类;
+
+// 只指概念所有者未能取得同一版本。允许重读的调用方须放弃整批结果。
+struct 新关系先天概念读据变化 final : std::logic_error {
+    using std::logic_error::logic_error;
+};
 
 // 全局基础数据集中的独立因果信息组织根。
 extern 稳定编码 新因果信息图根节点;

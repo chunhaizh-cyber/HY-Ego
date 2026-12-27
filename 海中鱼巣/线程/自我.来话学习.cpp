@@ -43,7 +43,14 @@ namespace 海中鱼巣 {
         }
         // 工作号只用于核收，同一原词出现重交时保留相同来源。
         const 新学习提交 提交{队列.自我,队列.队列,所求,std::move(来源),{},true,队列.实例号};
-        switch (域->学习.登记或补充(提交).状态) {
+        const auto 回=域->学习.登记或补充(提交);
+        try {
+            (void)记录运行日志(L"独立学习",L"来话词出现交接",L"M="+std::to_wstring(p.来源.接收消息节点.值)
+                +L" occurrence="+std::to_wstring(来源阶段.值)+L" W="+std::to_wstring(W.值)
+                +L" kind="+std::to_wstring(int(所求.种类))+L" record="+std::to_wstring(回.记录.号)
+                +L" source="+std::to_wstring(回.来源序号)+L" status="+std::to_wstring(int(回.状态)));
+        } catch (const std::bad_alloc&) { /* 日志不影响正式交接。 */ }
+        switch (回.状态) {
         case S::已建立: case S::已补充: case S::已复用: return R::已读取;
         case S::资源失败: return R::资源失败;
         case S::已停止: case S::未就绪: return R::来源停用;

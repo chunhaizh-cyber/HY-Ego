@@ -7,6 +7,7 @@
 #include "概念_存在类.h"
 #include "新_自然语言世界树类.h"
 #include <algorithm>
+#include <map>
 #include <stdexcept>
 
 namespace 海中鱼巣 {
@@ -46,6 +47,17 @@ std::uint64_t 标量长度(const std::string& 文) {
 // 原问限定“前者、后者”及被问义项。答语本身必须明说哪一个词，且陈述所选关系和准确值。
 bool 方向答网核同(const 正式表达需求& e,const 新关系实例树& 原问,
     const 新提问单选绑定& 选,const 新关系实例树& 答) {
+    const auto& x=std::get<正式表达名称方向>(e.表达对象);
+    if (x.限本次 && !x.求句义() && 核名称填项原问(原问,e)) {
+        const auto id=读取同义答复概念(答,e);
+        if (!id || 选.成员!=新类型化表达值{x.方向类型,{},*id}) return false;
+        const auto& row=答.内容项组.front();
+        const auto* a=std::get_if<新静态含义单元>(&找项(原问,选.内容编号).内容);
+        const 新绑定指称 c{新指称类别::概念,*id};
+        return a && row.编号==答.根->内容引用 && std::get<新静态含义单元>(row.内容).主体==a->主体
+            && row.角色映射.size()==1 && row.角色映射.front()==新含义具名角色{"所指",c}
+            && row.原文范围组.front().起始==0 && row.原文范围组.front().长度>0 && 有效(row.所用知识组.front());
+    }
     const auto 组=取名称选择项(原问,e);
     if (组.empty() || std::ranges::find(组,选)==组.end() || 答.内容项组.size()!=1
         || 答.根.has_value()==false || 答.根.value().表达用途!=新表达用途::陈述) return false;
@@ -374,7 +386,7 @@ bool 方向答语内部::完整说明(const 新关系实例树& 网) {
         proof=pre.信息->保护;
         std::vector<新正式提问单选项> choices;
         const auto q=读取提问原含义(E,proof,&choices);
-        if (!q || !choices.empty() || !核首次名称原问(*q,e)) return S::入口拒绝;
+        if (!q || !choices.empty() || !核名称填项原问(*q,e)) return S::入口拒绝;
         const auto 出站=读.世界->读取出站表达解释场景(E);
         if (出站.状态==L::资源失败) return S::资源失败;
         if (出站.状态!=L::已存在 || !出站.绑定 || 出站.绑定->场景()!=q->所属语言场景) return S::预期不符;
@@ -448,8 +460,10 @@ bool 方向答语内部::完整说明(const 新关系实例树& 网) {
     std::vector<新正式提问单选项> 选项;
     const auto 问=读取提问原含义(E,保护,&选项);
     if (!问 || 保护.empty()) return S::预期不符;
-    if (首次 ? (!选项.empty() || !核首次名称原问(*问,e))
-             : (选项.empty() || 取名称选择项(*问,e).size()!=选项.size())) return S::预期不符;
+    std::vector<新提问单选绑定> 范围绑定;
+    for (const auto& row:选项) 范围绑定.push_back(row.绑定);
+    if (!核名称问项映射(e,*问,范围绑定)) return S::预期不符;
+    const bool 明列=!核名称填项原问(*问,e);
     const auto 出站=读.世界->读取出站表达解释场景(E);
     if (出站.状态==L::资源失败) return S::资源失败;
     if (出站.状态==L::前提已变化 || 出站.状态==L::未建立) return S::预期不符;
@@ -465,7 +479,7 @@ bool 方向答语内部::完整说明(const 新关系实例树& 网) {
         if(当前.状态==新语言分界工程状态::资源失败) return S::资源失败;
         if(!当前.信息 || 当前.信息->词条!=x.词条 || 当前.信息->候选.size()!=选项.size()) return S::预期不符;
         for(const auto& c:当前.信息->候选) {
-            if(!c.有区别依据() || std::ranges::count_if(选项,[&](const auto& t){
+            if((明列 && !c.有区别依据()) || std::ranges::count_if(选项,[&](const auto& t){
                 return t.绑定.成员==新类型化表达值{x.方向类型,{},c.概念};
             })!=1) return S::预期不符;
         }
@@ -488,10 +502,13 @@ bool 方向答语内部::完整说明(const 新关系实例树& 网) {
         方向答语结构(x.方向类型,-1)};
     auto& 网=匹配结果.网;
     auto& 选中=匹配结果.选中;
+    std::map<稳定编码,新语言结构概念结果> 句型组;
     for (const auto& m0:列表.信息组) {
         if (停止.stop_requested()) return S::预期不符;
         if (m0.定义.映射组.size()!=(首次 ? 2u : 1u)) continue;
-        const auto k=获取结构概念(m0.结构概念节点);
+        auto [pos,first]=句型组.try_emplace(m0.结构概念节点);
+        if (first) pos->second=获取结构概念(m0.结构概念节点);
+        const auto& k=pos->second;
         if (k.状态!=K::已完成) return 知识状态(k.状态);
         if (!k.信息 || k.完整保护.empty()) return S::内部不一致;
         const auto& d=k.信息->定义;

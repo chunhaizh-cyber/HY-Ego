@@ -1205,7 +1205,7 @@ std::optional<新本能函数本次条件结果对> 字段询问本能运行服�
         if (!场.信息) return 结果;
         const auto 核所求=[&](const 新关系实例树& 网) {
             if (方向) {
-                要求((方向->开放询问() ? 核首次名称原问(网,*表达) : !取名称选择项(网,*表达).empty()) && 网.所属语言场景==场.信息->场景节点,
+                要求((核名称填项原问(网,*表达) || !取名称选择项(网,*表达).empty()) && 网.所属语言场景==场.信息->场景节点,
                     "direction question lost its source or choices");
                 return;
             }
@@ -1219,21 +1219,22 @@ std::optional<新本能函数本次条件结果对> 字段询问本能运行服�
                 && 所求->需求主体==原->定位.需求主体 && 所求->目标存在.待求类型概念!=所求->目标特征类型.待求类型概念
                 && 网.所属语言场景==场.信息->场景节点,"dual question roles or domains changed");
         };
+        std::vector<新提问单选绑定> 原范围;
         const auto 读原网=[&] {
+            原范围.clear();
             std::vector<基础联合节点快照> 保护;
             std::vector<新正式提问单选项> 选项;
             auto 网=s.语言owner.读取提问原含义(E,保护,&选项);
             if (网) {
                 要求(网->身份 && 有效(*网->身份) && !保护.empty(),"missing stored question evidence");
                 if (方向 && !方向->开放询问()) {
-                    const auto 映射=取名称选择项(*网,*表达);
+                    auto& 映射=原范围;
                     std::set<稳定编码> 节点;
-                    要求(!映射.empty() && 选项.size()==映射.size(),"missing direction choices");
-                    for (const auto& 项:映射) {
-                        const auto i=std::ranges::find(选项,项,&新正式提问单选项::绑定);
-                        要求(i!=选项.end() && 有效(i->节点) && 节点.insert(i->节点).second,
-                            "stored direction choice mismatch");
+                    for (const auto& 项:选项) {
+                        要求(有效(项.节点) && 节点.insert(项.节点).second,"stored direction choice mismatch");
+                        映射.push_back(项.绑定);
                     }
+                    要求(核名称问项映射(*表达,*网,映射),"missing direction choices");
                 } else 要求(选项.empty(),"unexpected choice in fill-in question");
                 核所求(*网);
                 网->身份.reset();
@@ -1264,11 +1265,12 @@ std::optional<新本能函数本次条件结果对> 字段询问本能运行服�
             return 结果;
         }
         要求(!文.UTF8正文.empty() && !文.完整保护.empty() && !文.关系实例树.身份
-            && (方向 && !方向->开放询问() ? !文.单选绑定组.empty() && 取名称选择项(文.关系实例树,*表达)==文.单选绑定组
+            && (方向 ? 核名称问项映射(*表达,文.关系实例树,文.单选绑定组)
                      : 文.单选绑定组.empty()),"incomplete question or mismatched choices");
         auto 网=文.关系实例树;
         网.所属语言场景=场.信息->场景节点;
         核所求(网);
+        if (旧网 && !std::ranges::is_permutation(原范围,文.单选绑定组)) return std::nullopt;
         if (旧网) 要求(*旧网==网,"conflicting stored dual question");
         const auto 仍执行=[&] {
             return !应停止() && s.表达任务所有者->获取任务(执行->任务节点)==任务
@@ -1288,7 +1290,7 @@ std::optional<新本能函数本次条件结果对> 字段询问本能运行服�
             if (保存==P::预期不符) return std::nullopt;
             要求(保存==P::已完成,"dual question publication failed");
         }
-        要求(读原网()==网,"stored question differs from interpreted text");
+        要求(读原网()==网 && std::ranges::is_permutation(原范围,文.单选绑定组),"stored question differs from interpreted text");
         if (方向) {
             const auto p=核学习来源();
             if (p==P::预期不符) return std::nullopt;

@@ -4028,7 +4028,8 @@ struct 接收需求认知服务::实现 final {
         // 本消息首次确定的说话者（当前交互者）；重入沿用，不随交互者后续变化改写。
         std::optional<稳定编码> 说话者;
         std::optional<新来话模式段> 待收,续段;
-        std::optional<稳定编码> 已核词序, 已核多义词序;
+        std::optional<稳定编码> 已核词序, 已核多义词序, 已交缺名词序;
+        bool 待交缺名观察=false;
         std::size_t 已观察名称数{};
         std::shared_ptr<const 新来话模式材料> 就绪;
         std::shared_ptr<const 来话未命中见证> 见证;
@@ -7488,11 +7489,26 @@ bool 接收需求认知服务::实现::续办正式场景期望问(const 新外�
     } else {
         if(q.工序!=P::结构||!库->全集||!库->模板||库->结构.size()>=库->顺序.size())
             throw std::logic_error("inbound structure cursor invalid");
+        // 新词、陈述等也可能改变语种的入向成员。发现本批发现范围已过期就让出，
+        // 局部未变仍要按原顺序读完结构、汇合全部保护，并在消费前重新核验。
+        const auto& 目录=库->全集->保护;
+        const auto 语种=std::ranges::find_if(目录,[&](const auto& n){
+            return n.结构.节点.编码==p.语言节点;
+        });
+        if (语种!=目录.end() && !核来话保护(全局基础数据集.核验联合节点预期({*语种}))) {
+            if (auto s=核源();s!=R::已读取) return {s};
+            return {R::前提已变化};
+        }
         const auto end=(std::min)(库->顺序.size(),库->结构.size()+32);
-        for(auto i=库->结构.size();i<end;++i) {
+        const auto begin=库->结构.size();
+        const auto 组=std::span<const 稳定编码>(库->顺序).subspan(begin,end-begin);
+        auto 段=d.语言.读取结构概念段(组,stop);
+        检查认知停止(stop);
+        if (段.size()!=组.size()) throw std::logic_error("incomplete inbound concept segment");
+        for(auto i=begin;i<end;++i) {
             检查认知停止(stop);
             const auto id=库->顺序[i];
-            auto r=std::make_shared<新语言结构概念结果>(d.语言.获取结构概念(id));
+            auto r=std::make_shared<新语言结构概念结果>(std::move(段[i-begin]));
             核知识(r->状态);
             if(r->状态==K::已完成&&(!r->信息||r->信息->节点!=id))throw std::logic_error("inbound concept identity mismatch");
             if(!库->结构.emplace(id,std::move(r)).second)throw std::logic_error("inbound duplicate structure");
@@ -7957,7 +7973,19 @@ void 接收需求认知服务::接收来话模式段(const 新来话模式段& q
             if(!r.名称读据 || r.后续 || r.材料!=q.前段)
                 throw std::logic_error("invalid word occurrence receipt");
             w.已核词序=q.词序;
+            w.待交缺名观察=false;
             if (r.名称读据->多义) w.已核多义词序=q.词序;
+            if (!r.名称读据->首次.empty()) {
+                w.已交缺名词序=q.词序;
+                // 本次词出现已按原来源和角色核实。只传范围，能否反馈仍由读取交往认知独读。
+                if (!r.名称读据->多义 && r.名称读据->首次.size()==1 && !w.观察.U
+                    && w.观察.被动解释来源==p.来源 && w.观察.M==p.来源.接收消息节点
+                    && w.观察.阶段==阶段::语言解释待完善) {
+                    const auto& x=r.名称读据->首次.front().缺口;
+                    w.观察.已核缺名=新当次认知依据{p.前置来源节点,q.词序,x.起始标量,x.结束标量,新态度种类::知道,true};
+                    w.待交缺名观察=true;
+                }
+            }
             w.续段.reset();
             w.下次=now+std::chrono::milliseconds(500);
             break;
@@ -9109,6 +9137,37 @@ std::optional<接收需求认知观察> 接收需求认知服务::推进内部(
             保存观察(out);
             return out;
         }
+        // 只等本次已经交付的词出现。上面的答复关联仍优先，新消息有独立的进度。
+        // 未取得变化时不占用来话读段；有变化时仍须重走目录、选择、角色及采用核验。
+        if (待派 && !正式词段重入 && work.已核词序 && !work.就绪 && !work.续段
+            && !work.待收 && !work.观察.U && work.观察.阶段==阶段::语言解释待完善
+            && work.观察.被动解释来源==k) {
+            using S=新语言分界工程状态;
+            bool 等待=false;
+            if (work.已核多义词序==work.已核词序) {
+                const auto 选=d.语言.读取单次词义(m.消息节点,m.正文材料节点,*work.已核词序);
+                if (选.状态==S::资源失败) 资源();
+                if (选.状态==S::未找到) {
+                    const auto 义=d.语言.读取单次词义候选(固定来源.节点,*work.已核词序,d.词,d.名称,d.存在概念);
+                    if (义.状态==S::资源失败) 资源();
+                    等待=义.状态==S::已完成 && 义.信息 && 义.信息->候选.size()>1;
+                }
+            } else if (work.已交缺名词序==work.已核词序 && work.观察.已核缺名
+                && work.观察.已核缺名->依据==work.已核词序) {
+                const auto 核=读取交往认知(m.消息节点,context.语言);
+                if (核.状态==S::资源失败) 资源();
+                等待=核.状态==S::已完成 && 核.信息 && 核.信息->依据==work.已核词序;
+            }
+            if (等待) {
+                // 首次已核缺名仍要交给服务取得目标重读；以后仅等同一词出现的正式依据变化。
+                const bool 通知=work.待交缺名观察 && work.已核多义词序!=work.已核词序 && work.观察.已核缺名;
+                work.待交缺名观察=false;
+                work.下次=std::chrono::steady_clock::now()+std::chrono::milliseconds(500);
+                if (!stop.stop_requested() && 提交进度() && 通知) return work.观察;
+                return {};
+            }
+            work.待交缺名观察=false;
+        }
         // 回答及已发表的关联均在上方收口。只有此处允许普通来话让出。
         if(待派&&!正式词段重入) {
             if(!context.已绑定自我)throw 推进中断{阶段::前提变化,"活动会话等待自我"};
@@ -9754,6 +9813,14 @@ std::optional<接收需求认知观察> 接收需求认知服务::推进内部(
                         (void)记录运行日志(L"接收需求认知",L"可信词头独读",
                             L"M="+std::to_wstring(m.消息节点.值)+L" W="+std::to_wstring(w->值)
                             +L" begin="+std::to_wstring(x.角色.起始标量)+L" end="+std::to_wstring(x.角色.结束标量));
+                        // 只淘汰登记前的本批目录，不能移除另一消息已更新的版本。
+                        {
+                            std::lock_guard 锁(impl.锁);
+                            const auto it=impl.来话库.find(本次材料->定位.语言节点);
+                            if (it!=impl.来话库.end() && it->second==本次材料->库)
+                                impl.来话库.erase(it);
+                        }
+                        work.依据变化续办=true;
                         // 写入后让出，不能沿用登记前的空名称保护或文面见证。
                         本次见证.reset();
                         throw 推进中断{阶段::语言解释待完善,*陈述待完善+"；按原来源重读"};

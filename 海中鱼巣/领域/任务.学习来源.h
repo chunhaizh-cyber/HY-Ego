@@ -10,6 +10,7 @@ class 新_存在类;
 class 新_需求类;
 class 新_任务类;
 struct 新任务治理承接结果;
+struct 新任务建立结果;
 struct 新词典材料信息;
 
 // 仅为任务所属反查提供物理身份，不能用作执行资格或服务贡献判断。
@@ -17,7 +18,9 @@ struct 新词典材料信息;
     const 新_学习类*, const 新_存在类&, const 新_需求类&, 稳定编码) noexcept;
 
 // 管理线程在邮箱锁外取得任务关联，不激活任务。
-新任务治理承接结果 承接独立学习需求(新_任务类&, 稳定编码 D) noexcept;
+// 已在本次原承接中首建的 T/Vt 只能再作独立核读。
+新任务治理承接结果 承接独立学习需求(新_任务类&, 稳定编码 D,
+    const 新任务建立结果* 待核首建=nullptr) noexcept;
 
 enum class 新任务状态 : std::int64_t;
 enum class 新学习激活读取状态 : std::uint8_t {

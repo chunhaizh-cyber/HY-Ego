@@ -114,6 +114,7 @@ public:
             && 召回.候选材料节点==定位.当前材料 && !召回.发布已尝试;
     }
     const 新方法信息* 条件方法() const noexcept;
+    bool 核同子项查找定义(const 新学习查找回执& 前) const;
     std::shared_ptr<const 新名称方向答据> 本问答据;
     bool 核同方向取材() const noexcept;
     bool 可学方向询问() const noexcept;

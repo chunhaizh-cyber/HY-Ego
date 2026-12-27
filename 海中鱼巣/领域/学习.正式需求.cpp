@@ -240,7 +240,13 @@ void 核方法来源(学习读集& 集, const 新学习读据服务& 服务, con
             const auto& a=*s.教学;
             if (有效(a.入口步骤)) {
                 std::vector<快照> 护;
-                const auto 头组=服务.方法->读取待完善方法(self,&护);
+                const auto 头组=[&] {
+                    try { return 服务.方法->读取待完善方法(self,&护); }
+                    catch (A s) {
+                        if (s==A::预期不符) throw S::前提已变化;
+                        throw;
+                    }
+                }();
                 const auto h=std::ranges::find(头组,记.所求.对象,&待完善方法读回::头);
                 核事实(h!=头组.end() && h->头==a.定义说明 && h->范围.窗口==s.原窗
                     && h->范围.说明者==s.说话者 && h->范围.场景==记.所求.适用范围

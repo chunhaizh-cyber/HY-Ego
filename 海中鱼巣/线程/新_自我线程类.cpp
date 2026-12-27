@@ -7205,6 +7205,7 @@ struct 新_自我线程类::实现 final {
         std::optional<新任务工作接收状态> 上次交接状态;
         std::optional<稳定编码> 根,父任务;
         std::chrono::steady_clock::time_point 下次{};
+        std::chrono::steady_clock::time_point 巡查让至{};
         bool 有事() const {return 待派||在途.工作||已收;}
     };
     bool 办理来话交接(来话交接& j,std::stop_token stop) {
@@ -7293,6 +7294,8 @@ struct 新_自我线程类::实现 final {
                     if (学!=R::已读取) j.已收->读回={学};
                 }
                 接收认知->接收来话模式段(段,j.已收->读回);
+                if (j.已收->读回.状态==R::前提已变化)
+                    j.巡查让至=steady_clock::now()+std::chrono::milliseconds(500);
 #ifdef HY_EGO_DEBUG_LOG_RECEIVED_DEMAND_SCHED
                 记交接(L"来话交回认知",j.已收->原请求.输入,static_cast<int>(j.已收->读回.状态));
 #endif
@@ -7835,7 +7838,8 @@ struct 新_自我线程类::实现 final {
                 }
                 // 待派、在途或尚待交回的窗口取材优先于新一轮自主巡查。已派学习照常运行。
                 if (知识巡查 && 独立学习 && 独立学习->材料任务 && !停止已请求
-                    && !来话.有事() && !扫描需要让出 && !待记录扫描诊断
+                    && !来话.有事() && std::chrono::steady_clock::now()>=来话.巡查让至
+                    && !扫描需要让出 && !待记录扫描诊断
                     && std::ranges::none_of(活动消息,[](const auto& 项){
                         return !项->因果能力已停放 && !项->学习已停放 && 项->可处理时点<=std::chrono::steady_clock::now();
                     })

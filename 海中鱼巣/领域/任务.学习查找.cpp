@@ -21,6 +21,34 @@ const 新方法信息* 新学习查找回执::条件方法() const noexcept {
     return i!=闭包.end() && !i->来源方法节点 ? &*i : nullptr;
 }
 
+// 首次查找只确定候选。条件检查另取当次方法全貌，仅允许原方法原样保留、
+// 命中统计非递减及本次条件方法追加配对。既不继承旧适用性，也不据此选择方法。
+bool 新学习查找回执::核同子项查找定义(const 新学习查找回执& 前) const {
+    if (!定位.来源.子项 || !定位.检查票 || 定位.检查票->工作号!=工作号
+        || 定位.检查票->查找.get()!=&前 || 定位.原查找号!=前.工作号
+        || 定位.来源!=前.定位.来源 || 前.判断!=新学习查找判断::已发表
+        || !当前 || 当前!=前.当前 || 当前->节点!=定位.当前材料
+        || 判断!=新学习查找判断::条件已核 || !条件方法() || !条件->查阅发现
+        || 闭包.size()!=前.闭包.size()) return false;
+    for (const auto& 原:前.闭包) {
+        const auto i=std::ranges::find(闭包,原.节点,&新方法信息::节点);
+        if (i==闭包.end()) return false;
+        if (*i==原) continue;
+        if (原.节点!=条件->方法 || 原.条件结果组.size()>i->条件结果组.size()) return false;
+        auto 现=*i;
+        现.条件结果组=原.条件结果组;
+        if (现!=原) return false;
+        for (const auto& 旧:原.条件结果组) {
+            const auto 对=std::ranges::find(i->条件结果组,旧.配对节点,&新方法条件结果信息::配对节点);
+            if (对==i->条件结果组.end() || 对->命中次数<旧.命中次数) return false;
+            auto 核=*对;
+            核.命中次数=旧.命中次数;
+            if (核!=旧) return false;
+        }
+    }
+    return true;
+}
+
 bool 新学习材料核收::可提议(const 新学习查找回执& r) noexcept {
     const auto& p=r.定位;
     if (p.用途!=新学习查找用途::检查条件 || !r.工作号 || !p.原查找号 || p.原查找号==r.工作号
@@ -417,7 +445,13 @@ void 新_任务类::取学习查找材料(新学习查找回执& r,std::stop_tok
         const auto step=r.依据->核对_->来源.教学->入口步骤;
         if (step.值) {
             std::vector<基础联合节点快照> proof;
-            const auto heads=方法服务_.读取待完善方法(x.需求.自我,&proof);
+            const auto heads=[&] {
+                try { return 方法服务_.读取待完善方法(x.需求.自我,&proof); }
+                catch (A s) {
+                    if (s==A::预期不符) throw S::需重读;
+                    throw;
+                }
+            }();
             const auto head=std::ranges::find(heads,x.需求.所教操作,&待完善方法读回::头);
             if (head==heads.end() || proof.empty()) throw S::关联不符;
             std::set<稳定编码> calls;
@@ -748,12 +782,16 @@ std::shared_ptr<const 新学习查找回执> 新_任务类::检查学习材料�
             || 票->查找->定位.来源!=p.来源 || 票->查找->召回.候选材料节点!=p.当前材料)
             throw S::输入不合法;
         取学习查找材料(*r,停);
+        if (r->判断==J::条件已核 && r->条件 && r->条件->唯一查阅配对()) {
+            const auto* 方法=r->条件方法();
+            if (!方法 || std::ranges::find(方法->条件结果组,r->条件->配对.front(),
+                &新方法条件结果信息::配对节点)==方法->条件结果组.end()) throw S::需重读;
+        }
         if (r->判断!=J::条件已核 || !r->条件 || !r->条件->查阅发现 || r->条件->材料特征) {
             r->状态=S::已读取;return r;
         }
         const auto& d=*r->条件;
-        if (r->当前!=票->查找->当前 || !r->条件方法() || 票->查找->闭包!=r->闭包)
-            throw S::需重读;
+        if (!r->核同子项查找定义(*票->查找)) throw S::需重读;
         const auto& m=*r->条件方法();
         using P=新方法参数信息类型;
         const auto ft=d.材料类型;
@@ -1026,10 +1064,17 @@ catch (...) {工程异常终止(HY_EGO_WIDEN(__FILE__),__LINE__,L"学习查找",
         if (r.判断!=J::条件已核) return {S::需重读};
         if (!r.当前 || !r.条件 || r.条件->保护.empty() || x.当前状态!=T::待检查条件
             || !核材料(*r.当前,x) || !学习治理_) return {};
+        const auto 漂移=[&](const wchar_t* 位置) {
+            try {
+                (void)记录运行日志(L"学习",L"条件核收重取",L"T="+std::to_wstring(x.任务.值)
+                    +L" W="+std::to_wstring(n)+L" 位置="+位置);
+            } catch (...) {} // 诊断不改变重取。
+            return 新学习查找采用结果{S::需重读};
+        };
         新学习迁移许可 许可;
         const auto s=学习治理_->核准学习迁移(*r.依据->核对_,许可);
         if (s==新学习治理状态::已停止) return {S::已停止};
-        if (s==新学习治理状态::前提已变化) return {S::需重读};
+        if (s==新学习治理状态::前提已变化) return 漂移(L"迁移许可");
         if (s!=新学习治理状态::已读取) return {S::结构不一致};
         // 只检查承接仍有效及全部端点，不进入任何任务迁移。
         const auto 核窗=[](const 新补问同窗副本读回& 窗) -> 新学习查找采用结果 {
@@ -1058,6 +1103,7 @@ catch (...) {工程异常终止(HY_EGO_WIDEN(__FILE__),__LINE__,L"学习查找",
                 || !核同方向准备(r,x.需求.方向))) return {};
         }
         const auto 核=核快照(c.保护);
+        if (核==S::需重读) return 漂移(L"条件联合保护");
         if (核!=S::已读取) return {核};
         return c.比较 ? 核窗(c.比较->同窗) : 新学习查找采用结果{S::已读取};
     }

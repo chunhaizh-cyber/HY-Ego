@@ -10491,14 +10491,57 @@ template<class 任务信息, class 需求服务>
                 || !核同因果节点保护(学习->条件->保护)) return {状态::定义前提已变化,{}};
         } else if ((!任务->表达需求节点 && 核学习任务来源(任务节点)) || !核验任务需求闭包(任务节点, 任务, 需求服务_))
             return {状态::定义前提已变化, {}};
+        // 初建、增补持同一前提到原子追加完成。返回空只表示必须放弃本轮读据。
+        const auto 学习追加=[&](基础节点组追加请求& q) -> std::optional<decltype(全局基础数据集.原子追加节点组(q))> {
+            q.预期联合节点组=学习->条件->保护;
+            const auto* 窗=学习->条件->比较 ? &学习->条件->比较->同窗 : nullptr;
+            if (窗) {
+                if (!窗->关注版本) return std::nullopt;
+                for (const auto* 读:{&窗->原角色读据,&窗->直接父场景读据,&窗->关注自我读据}) {
+                    auto& a=q.只读预期;
+                    a.节点组.insert(a.节点组.end(),读->节点组.begin(),读->节点组.end());
+                    a.字段集合组.insert(a.字段集合组.end(),读->字段集合组.begin(),读->字段集合组.end());
+                    a.外部关系集合组.insert(a.外部关系集合组.end(),读->外部关系集合组.begin(),读->外部关系集合组.end());
+                }
+            }
+            if (!合并需求结果保护(q.预期联合节点组,闭包.完整保护组)) return std::nullopt;
+            新学习迁移许可 许可;
+            if (!学习治理_ || 学习治理_->核准学习迁移(*学习->依据->核对_,许可)!=新学习治理状态::已读取)
+                return std::nullopt;
+            if (停.stop_requested() || (窗 && 窗->关注版本->load(std::memory_order_acquire)!=窗->读到版本))
+                return std::nullopt;
+            auto 写=全局基础数据集.原子追加节点组(q);
+            if (窗 && (写.状态==基础节点组追加状态::节点不存在 || 写.状态==基础节点组追加状态::引用不存在))
+                return std::nullopt;
+            if (写.状态==基础节点组追加状态::预期不符 || 写.状态==基础节点组追加状态::资源失败)
+                return std::nullopt;
+            return 写;
+        };
         auto 定义 = 转换定义(任务节点, 任务->任务虚拟存在节点, 闭包);
         核验图(定义); 核验概念引用(定义, 特征概念服务_, 存在概念服务_, 二次特征概念服务_);
         std::map<稳定编码, 基础节点结构> 原始结构;
         auto 已有 = 读取已加锁(任务节点, 任务->任务虚拟存在节点, &原始结构);
         if (已有) {
             if (!允许增补) {
-                if (同义定义(*已有) != 定义) return {状态::已有组织不同, {}};
-                return {状态::精确重复, std::move(已有)};
+                const auto 旧=同义定义(*已有);
+                if (旧==定义) return {状态::精确重复, std::move(已有)};
+                // 原定义逐项保留，只允许本次已核条件方法增加配对。不可换方法、
+                // 分支、参数、作用域，也不允许用同一编号覆盖条件或结果。
+                if (!学习 || !学习->定位.检查票 || !学习->定位.检查票->查找
+                    || !学习->核同子项查找定义(*学习->定位.检查票->查找)
+                    || !学习->条件->唯一查阅配对()) return {状态::已有组织不同, {}};
+                auto 对照=定义;
+                const auto id=学习->条件->方法;
+                const auto 原域=std::ranges::find_if(旧.方法作用域组,[&](const auto& x){return x.来源方法节点==id;});
+                const auto 新域=std::ranges::find_if(对照.方法作用域组,[&](const auto& x){return x.来源方法节点==id;});
+                if (原域==旧.方法作用域组.end() || 新域==对照.方法作用域组.end()
+                    || 新域->配对要求组.size()<=原域->配对要求组.size()
+                    || !std::ranges::any_of(新域->配对要求组,[&](const auto& 对){
+                        return 对.来源配对节点==学习->条件->配对.front();})) return {状态::已有组织不同, {}};
+                for (const auto& 对:原域->配对要求组)
+                    if (std::ranges::find(新域->配对要求组,对)==新域->配对要求组.end()) return {状态::已有组织不同, {}};
+                新域->配对要求组=原域->配对要求组;
+                if (对照!=旧) return {状态::已有组织不同, {}};
             }
             auto 合并 = 合并定义(*已有, 定义);
             if (合并 && 同义定义(*已有) == *合并) return {状态::精确重复, std::move(已有)};
@@ -10508,8 +10551,10 @@ template<class 任务信息, class 需求服务>
             if (!合并) return {状态::增补结构暂不支持, {}};
             核验图(*合并); 核验概念引用(*合并, 特征概念服务_, 存在概念服务_, 二次特征概念服务_);
             const 写器 增量(*合并, &*已有);
-            const auto 请求 = 增量.追加请求(原始结构);
-            const auto 发布 = 全局基础数据集.原子追加节点组(请求);
+            auto 请求 = 增量.追加请求(原始结构);
+            auto 回执=学习 ? 学习追加(请求) : std::optional{全局基础数据集.原子追加节点组(请求)};
+            if (!回执) return {状态::定义前提已变化,{}};
+            const auto& 发布=*回执;
             要求(发布.状态 == 基础节点组追加状态::已完成
                 && 发布.新节点组.size() == 请求.新节点组.size()
                 && 发布.追加字段关系组.size() == 请求.追加字段组.size(), "atomic organization append failed");
@@ -10547,28 +10592,9 @@ template<class 任务信息, class 需求服务>
         if (学习) {
             基础节点组追加请求 q;
             q.新节点组=待发布.节点组;
-            q.预期联合节点组=学习->条件->保护;
-            const auto* 窗=学习->条件->比较 ? &学习->条件->比较->同窗 : nullptr;
-            if (窗) {
-                if (!窗->关注版本) return {状态::定义前提已变化,{}};
-                for (const auto* 读:{&窗->原角色读据,&窗->直接父场景读据,&窗->关注自我读据}) {
-                    auto& a=q.只读预期;
-                    a.节点组.insert(a.节点组.end(),读->节点组.begin(),读->节点组.end());
-                    a.字段集合组.insert(a.字段集合组.end(),读->字段集合组.begin(),读->字段集合组.end());
-                    a.外部关系集合组.insert(a.外部关系集合组.end(),读->外部关系集合组.begin(),读->外部关系集合组.end());
-                }
-            }
-            if (!合并需求结果保护(q.预期联合节点组,闭包.完整保护组)) return {状态::定义前提已变化,{}};
-            新学习迁移许可 许可;
-            if (!学习治理_ || 学习治理_->核准学习迁移(*学习->依据->核对_,许可)!=新学习治理状态::已读取)
-                return {状态::定义前提已变化,{}};
-            if (停.stop_requested() || (窗 && 窗->关注版本->load(std::memory_order_acquire)!=窗->读到版本))
-                return {状态::定义前提已变化,{}};
-            const auto 写=全局基础数据集.原子追加节点组(q);
-            if (窗 && (写.状态==基础节点组追加状态::节点不存在 || 写.状态==基础节点组追加状态::引用不存在))
-                return {状态::定义前提已变化,{}};
-            if (写.状态==基础节点组追加状态::预期不符 || 写.状态==基础节点组追加状态::资源失败)
-                return {状态::定义前提已变化,{}};
+            auto 发布=学习追加(q);
+            if (!发布) return {状态::定义前提已变化,{}};
+            const auto& 写=*发布;
             要求(写.状态==基础节点组追加状态::已完成 && 写.新节点组.size()==q.新节点组.size(),"learning organization publication failed");
             已发=写.新节点组.front();
         } else {
@@ -13156,23 +13182,27 @@ void 新_任务类::装配前置语言输入读取接口(const 新前置语言�
         前置语言读取_=p;
     }catch(...){工程异常终止(HY_EGO_WIDEN(__FILE__),__LINE__,L"装配前置语言读取",L"只读端口所有者冲突");}
 }
+static bool 核前置语言父域已加锁(稳定编码 T,稳定编码 D,新_需求类& 需求服务,
+    const std::optional<新自我服务结算配置>& 配置) {
+    const auto d=需求服务.读取需求治理信息(D);
+    if(!d)throw std::logic_error("task demand identity missing");
+    if(d->根角色!=新需求根角色::服务)return false;
+    if(!配置||!d->完整目标||d->父需求节点||d->执行域!=新需求执行域::自我执行
+        ||需求服务.查询根需求(新需求根角色::服务)!=d->节点
+        ||d->完整目标->目标存在节点!=配置->自我存在节点
+        ||d->需求主体存在节点!=配置->自我存在节点)
+        throw std::logic_error("service root identity or self configuration inconsistent");
+    const auto 对应=全局基础数据集.查询目标字段(d->节点,任务需求字段);
+    if(对应.size()!=1||对应.front().所属节点!=T)throw std::logic_error("service root task not unique");
+    return true;
+}
 bool 新_任务类::是前置语言材料父任务(稳定编码 T) const noexcept {
     try {
         std::lock_guard 锁(新任务互斥);
         if(!有效(T))return false;
         const auto t=读取任务信息(T,特征服务_);
         if(!t){if(节点仍存在(T))throw std::logic_error("task identity unreadable");return false;}
-        const auto d=需求服务_.读取需求治理信息(t->需求节点);
-        if(!d)throw std::logic_error("task demand identity missing");
-        if(d->根角色!=新需求根角色::服务)return false;
-        if(!自我服务结算配置_||!d->完整目标||d->父需求节点||d->执行域!=新需求执行域::自我执行
-            ||需求服务_.查询根需求(新需求根角色::服务)!=d->节点
-            ||d->完整目标->目标存在节点!=自我服务结算配置_->自我存在节点
-            ||d->需求主体存在节点!=自我服务结算配置_->自我存在节点)
-            throw std::logic_error("service root identity or self configuration inconsistent");
-        const auto 对应=全局基础数据集.查询目标字段(d->节点,任务需求字段);
-        if(对应.size()!=1||对应.front().所属节点!=T)throw std::logic_error("service root task not unique");
-        return true;
+        return 核前置语言父域已加锁(T,t->需求节点,需求服务_,自我服务结算配置_);
     }catch(...){工程异常终止(HY_EGO_WIDEN(__FILE__),__LINE__,L"读取前置材料父任务身份",L"正式根D/T身份或资源读取异常，不能作为普通任务放行");}
 }
 新任务治理承接结果 新_任务类::建立前置语言材料父任务(稳定编码 self,稳定编码 D) noexcept {
@@ -13257,7 +13287,8 @@ std::optional<bool> 新_任务类::尝试核来话父域(const 新任务来话�
         const 新前置语言输入读取接口* reader=nullptr;
         const auto 核父域=[&]{
             const auto t=读取任务信息(q.父任务节点,特征服务_);
-            return t&&t->需求节点==q.父需求节点&&是前置语言材料父任务(q.父任务节点)
+            return t&&t->需求节点==q.父需求节点
+                &&核前置语言父域已加锁(q.父任务节点,t->需求节点,需求服务_,自我服务结算配置_)
                 &&自我服务结算配置_&&q.输入.定位.自我存在节点==自我服务结算配置_->自我存在节点;
         };
         {
@@ -27094,10 +27125,20 @@ void 新_任务类::发表任务候选(const 新需求信息& 需求,新任务�
         }
         if (停.stop_requested()) return {O::定义前提已变化,{}};
         auto 交付=实施任务方法执行组织(任务节点,材料->候选方法节点组,!来源,来源.get(),停);
-        if (来源 && (交付.状态==O::已建立 || 交付.状态==O::精确重复)) {
-            // 组织引用改变了原保护。以同号工作重新取材，不能沿用发表前的读据。
+        if (来源 && (交付.状态==O::已建立 || 交付.状态==O::已增补 || 交付.状态==O::精确重复)) {
             auto 前=来源;
-            来源=读取学习查找材料(前->工作号,前->定位,停);
+            // 本轮无写且原查阅检查仍完整时，只核迁移许可和联合保护，不再发现一次候选。
+            if (交付.状态==O::精确重复 && 前->定位.来源.子项 && 前->定位.检查票
+                && 前->定位.检查票->查找 && 前->核同子项查找定义(*前->定位.检查票->查找)
+                && 前->条件 && 前->条件->唯一查阅配对() && !前->定位.问答
+                && 前->条件->方向陈述.empty() && !前->条件->询问准备 && !前->条件->比较) {
+                const auto 核=采用学习查找回执(前->工作号,*前,停);
+                if (核.状态==新学习激活读取状态::结构不一致) throw std::logic_error("查阅组织复核不一致");
+                if (核.状态!=新学习激活读取状态::已读取) return {O::定义前提已变化,{}};
+            } else {
+                // 建立或增补会改变保护。仍以原工作重新取材。
+                来源=读取学习查找材料(前->工作号,前->定位,停);
+            }
             if (!来源 || 来源->状态!=新学习激活读取状态::已读取 || !来源->条件
                 || 来源->判断!=新学习查找判断::条件已核 || 来源->闭包!=前->闭包 || 来源->当前!=前->当前
                 || 前->可建方向询问组织()!=来源->可建方向询问组织()
@@ -35658,10 +35699,33 @@ static 新方法本能调用结果 调用冻结叶(新_方法类& methods,稳定
                 && current->当前状态 != 新任务状态::待执行 && current->当前状态 != 新任务状态::等待条件) {
                 finish(P::当前职责已结束); return;
             }
+            const auto wanted = 前置处置 == P::未动作等待条件 ? 新任务状态::等待条件 : 新任务状态::待查找方法;
+            const auto 交回调度=[&] {
+                新任务调度定位 locator{current->节点, current->需求节点, current->当前状态,
+                    current->当前候选方法材料节点, current->方法实例节点, current->最近执行实例节点, {}, current->方法执行组织节点};
+                if (current->最近执行实例节点) {
+                    const auto prior = 获取执行实例(*current->最近执行实例节点);
+                    if (!prior) throw std::logic_error("dictionary prior execution unavailable");
+                    locator.影响评估节点 = prior->影响评估节点;
+                }
+                p.调度定位 = std::move(locator);
+                finish(wanted == 新任务状态::等待条件 ? P::未动作等待条件 : P::未动作需要重新组织);
+            };
             const auto 学习源=核学习任务来源(current->节点,current->需求节点);
             const auto D=x ? x->执行服务需求 : (学习源 ? current->需求节点 : 当前满足需求或建立需求(*current));
             if (学习源 && D!=current->需求节点) {finish(P::当前职责已结束);return;}
             if (学习源==新任务操作状态::资源失败) throw std::bad_alloc{};
+            // 撤销已核无动作并独读空 X。待查找只能交回调度，目标和资格由下一次正式查找重取。
+            if (学习源==新任务操作状态::已找到 && wanted==新任务状态::待查找方法
+                && current->当前状态==wanted && (!X || 结果.零动作恢复)
+                && !current->最近执行实例节点 && !current->最近方法节点 && !current->方法实例节点
+                && current->影响评估节点组.empty() && !current->完成结算节点
+                && current->需求节点==开始前任务->需求节点 && current->任务虚拟存在节点==开始前任务->任务虚拟存在节点
+                && current->当前候选方法材料节点 && current->当前候选方法材料节点==开始前任务->当前候选方法材料节点
+                && current->方法执行组织节点 && current->方法执行组织节点==开始前任务->方法执行组织节点) {
+                交回调度();
+                return;
+            }
             bool 现场漂移=false;
             const auto 学习=学习源==新任务操作状态::已找到 ? 读取子项执行现场(*current,&现场漂移) : nullptr;
             if (现场漂移 || 学习源==新任务操作状态::预期已变化) { std::this_thread::yield(); continue; }
@@ -35686,7 +35750,6 @@ static 新方法本能调用结果 调用冻结叶(新_方法类& methods,稳定
                 // 当前任务已有自己的后继处理，不能把这些条件变成永久重试。
                 finish(P::当前职责已结束); return;
             }
-            const auto wanted = 前置处置 == P::未动作等待条件 ? 新任务状态::等待条件 : 新任务状态::待查找方法;
             if (current->当前状态 != wanted) {
                 bool conflict = false;
                 const auto moved = 迁移任务状态受保护(请求.任务节点, wanted,
@@ -35708,15 +35771,7 @@ static 新方法本能调用结果 调用冻结叶(新_方法类& methods,稳定
                     throw std::logic_error("dictionary zero-action scheduling transition failed");
                 continue; // 从最新T形成定位，不核同写前快照。
             }
-            新任务调度定位 locator{current->节点, current->需求节点, current->当前状态,
-                current->当前候选方法材料节点, current->方法实例节点, current->最近执行实例节点, {}, current->方法执行组织节点};
-            if (current->最近执行实例节点) {
-                const auto prior = 获取执行实例(*current->最近执行实例节点);
-                if (!prior) throw std::logic_error("dictionary prior execution unavailable");
-                locator.影响评估节点 = prior->影响评估节点;
-            }
-            p.调度定位 = std::move(locator);
-            finish(wanted == 新任务状态::等待条件 ? P::未动作等待条件 : P::未动作需要重新组织);
+            交回调度();
             return;
         }
     };

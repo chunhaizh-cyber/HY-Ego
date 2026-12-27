@@ -65,7 +65,7 @@ std::optional<稳定编码> 解读所指成分(std::string_view text,const 新�
         return rest.empty();
     };
     for(const auto& z:ds.候选) {
-        if (!z.有区别依据()) return {};
+        if (!z.有区别依据()) continue; // 保留在原问范围内，不从缺证或排除推得所指。
         const bool named=std::ranges::any_of(z.独立称名,[&](auto w){return match({w});});
         if(!named && !(z.上位 && z.中心词条 && match({*z.中心词条}))
             && !(z.依据 && z.描述角色!=新释义称名角色::无 && match(z.描述词))) continue;
@@ -164,9 +164,9 @@ std::optional<稳定编码> 解读所指成分(std::string_view text,const 新�
     return d;
 }
 
-bool 核首次名称原问(const 新关系实例树& 网,const 正式表达需求& e) {
+bool 核名称填项原问(const 新关系实例树& 网,const 正式表达需求& e) {
     const auto* n=std::get_if<正式表达名称方向>(&e.表达对象);
-    if (!n || !n->开放询问() || !网.根 || 网.根->表达用途!=新表达用途::疑问
+    if (!n || !n->用词序() || !网.根 || 网.根->表达用途!=新表达用途::疑问
         || 网.根->语言出现编号 || 网.内容项组.size()!=2) return false;
     // 沿已生成的作用域和内容引用核实原需求，不为某类业务再造一份预期问句。
     const auto 找=[&](std::int64_t id){return std::ranges::find(网.内容项组,id,&新关系出现::编号);};
@@ -204,6 +204,29 @@ std::optional<稳定编码> 读取同义答复概念(const 新关系实例树& �
     const auto* c=v ? std::get_if<新绑定指称>(v) : nullptr;
     if (!c || c->类别!=新指称类别::概念 || !有效(c->节点)) return {};
     return c->节点;
+}
+
+// 填项的词义限制域共享同一个待求位置。只有列项问才逐个引用选项子句。
+bool 核名称问项映射(const 正式表达需求& e,const 新关系实例树& tree,std::span<const 新提问单选绑定> rows) {
+    const auto* x=std::get_if<正式表达名称方向>(&e.表达对象);
+    if (!x || !新_语言类::核名称方向表达定义(e)) return false;
+    if (!核名称填项原问(tree,e)) {
+        const auto choices=取名称选择项(tree,e);
+        return !choices.empty() && std::ranges::is_permutation(choices,rows);
+    }
+    if (x->开放询问()) return rows.empty();
+    if (rows.size()<2) return false;
+    const auto 叶=std::ranges::find_if(tree.内容项组,[](const auto& item){
+        return std::holds_alternative<新静态含义单元>(item.内容);
+    });
+    if (叶==tree.内容项组.end()) return false;
+    std::set<稳定编码> seen;
+    for (const auto& row:rows) {
+        const auto* c=std::get_if<稳定编码>(&row.成员.准确值);
+        if (row.内容编号!=叶->编号 || row.成员.类型!=x->方向类型 || 有效(row.成员.单位)
+            || !c || !有效(*c) || !seen.insert(*c).second) return false;
+    }
+    return true;
 }
 
 // “指哪一个”与比较方向使用相同的选择作用域。词义项只允许概念身份，不能以选项位置作值。
