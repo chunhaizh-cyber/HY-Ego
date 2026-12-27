@@ -9,6 +9,12 @@
 
 namespace 海中鱼巣 {
 
+class 新_语言类;
+class 新_因果类;
+class 离线词典数据源;
+自主知识巡查口 装配自主知识巡查(新_语言类&,const 新_因果类&,稳定编码,
+    std::vector<稳定编码>,std::shared_ptr<const 离线词典数据源>,const std::atomic<std::uint64_t>&);
+
 // 上下文只借用当前装配的正式所有者。双根的读取与准入决定分属两个线程。
 struct 新学习交接上下文 final {
     新_学习类& 学习;

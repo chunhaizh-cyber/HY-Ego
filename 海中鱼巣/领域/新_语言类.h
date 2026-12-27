@@ -1192,6 +1192,8 @@ struct 新接收人项填问材料 final {
 
 class 新_语言类 final {
 public:
+    // 非权威唤醒提示。只有实际新建模式才变化，不能代替模式及来源保护。
+    std::uint64_t 表达模式新增代次() const noexcept { return 模式新增_.load(std::memory_order_relaxed); }
     // 初始化期绑定已独读的数量类型及其计量口径，推理期仅读。
     bool 装配离散数量(稳定编码 单位,稳定编码 类型);
     std::optional<稳定编码> 读取离散数量类型(稳定编码 单位) const;
@@ -1592,6 +1594,7 @@ public:
         稳定编码 语言节点, std::size_t 最大条目数, const 新_词类& 词服务) const;
 
 private:
+    mutable std::atomic<std::uint64_t> 模式新增_{};
     std::vector<std::pair<稳定编码,稳定编码>> 离散数量类型_;
     const 概念_名称关系类* 计量名称_=nullptr;
     const 概念_特征类* 计量定义_=nullptr;

@@ -2,6 +2,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <future>
 #include <memory>
 #include <optional>
@@ -18,6 +19,8 @@ namespace 海中鱼巣 { class 新_外设世界树类; class 服务对象本能�
 
 namespace 海中鱼巣 {
 class 新_学习类;
+struct 新学习交接上下文;
+using 自主知识巡查口=std::function<void(新学习交接上下文&,std::stop_token)>;
 class 接收需求认知服务;
 class 字段询问本能运行服务;
 class 词典语言学习服务;
@@ -443,7 +446,7 @@ public:
     // 留在转交队列不丢弃。只提示重读，不携带结论。装配阶段经投递端口绑定。
     新自我消息接收结果 提交事实变化(稳定编码 来源状态节点, bool 外设接收 = false) noexcept;
     // 正式需求所有者发布字段后提示self重读原来源及完整性。
-    bool 绑定独立学习交接(新_学习类&, bool 材料子项=false, bool 材料任务=false) noexcept;
+    bool 绑定独立学习交接(新_学习类&, bool 材料子项=false, bool 材料任务=false, 自主知识巡查口 巡查={}) noexcept;
     bool 核收停止前学习交接(新_任务管理线程类&) noexcept;
     void 通知同源需求内容就绪(稳定编码 需求节点) noexcept;
     // 仅提交完整且明确确认的R/U/C定位；处理时独立读回，不同步等待建任务。

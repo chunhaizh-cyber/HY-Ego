@@ -470,7 +470,10 @@ void 新_任务类::取学习查找材料(新学习查找回执& r,std::stop_tok
                     if (b.定义.顺序 == 0) d.必要条件 = n.有效必要条件;
                     else if (d.必要条件 != n.有效必要条件) throw 拒绝关联(__LINE__);
                 }
-                if (有教学依据) {
+                if (有教学依据 || std::ranges::any_of(x.已承接来源,[&](const auto& a){
+                        return (a.来源序号==k.来源序号 || a.来源序号==本次.来源序号)
+                            && 是知识巡查来源(a.来源,x.所求);
+                    })) {
                     // 材料提供者没有因此成为具备相应能力、可直接求教的对象。
                     d.判断=条件态::分支未确定;
                     if (!取材.emplace(m.节点,std::move(d)).second) throw 拒绝关联(__LINE__);
@@ -1036,6 +1039,16 @@ catch (...) {工程异常终止(HY_EGO_WIDEN(__FILE__),__LINE__,L"学习查找",
     if (!t || !v || t->当前状态!=后 || v->当前状态!=后 || v->节点!=x.虚拟存在
         || t->需求节点!=x.需求.需求 || t->当前候选方法材料节点!=x.当前材料)
         工程异常终止(HY_EGO_WIDEN(__FILE__),__LINE__,L"学习查找",L"迁移后正式读回不一致，不重放");
+    if (满足 && !x.需求.子项 && std::ranges::any_of(x.已承接来源,[&](const auto& a){
+        return 是知识巡查来源(a.来源,x.所求);
+    })) try {
+        for (const auto& [relation,c]:x.命中关系与概念)
+            (void)记录运行日志(L"自主巡查",L"学习目标及任务终态独读",
+                L"W="+std::to_wstring(x.需求.词条.值)+L" F="+std::to_wstring(x.名称特征.value_or(稳定编码{}).值)
+                +L" R="+std::to_wstring(relation.值)+L" C="+std::to_wstring(c.值)
+                +L" D="+std::to_wstring(t->需求节点.值)+L" T="+std::to_wstring(t->节点.值)
+                +L" state="+std::to_wstring(static_cast<int>(t->当前状态)));
+    } catch (const std::bad_alloc&) { /* 已提交，日志分配失败不重放迁移。 */ }
     out.迁移=新学习迁移结果{满足 ? 新学习迁移状态::未执行已满足:新学习迁移状态::已激活,s,x.任务,x.虚拟存在};
     return out;
 } catch (const std::bad_alloc&) {return {S::资源失败,true};}

@@ -1,4 +1,5 @@
 #include "词典.本能运行服务.h"
+#include "../核心/日志系统.h"
 #include "词典.递归查阅.h"
 #include "新_外设世界树类.h"
 #include "查询.词典候选.h"
@@ -730,6 +731,12 @@ struct 词典本能运行服务::实现::调用 final : 新本能词典运行接
             if (done.状态 == 材料状态::资源失败) throw std::bad_alloc{};
             词典要求(done.状态 == 材料状态::已完成 && done.回执,
                 "dictionary adopted change continuation failed");
+            try {
+                (void)记录运行日志(L"查词典",L"材料采用及变化回执",
+                    L"W="+std::to_wstring(实际输入->词条.值)+L" T="+std::to_wstring(T.值)
+                    +L" X="+std::to_wstring(请求.执行实例节点.值)+L" A="+std::to_wstring(A->值)
+                    +L" Q="+std::to_wstring(done.回执->材料Q.value_or(稳定编码{}).值));
+            } catch (const std::bad_alloc&) { /* 回执已形成，诊断分配失败不重做采用。 */ }
             return 推进结果(运行状态::已收束, done.回执);
         }
         if (receipt && receipt->查阅结局 == 新词典查阅结局::正式未命中)

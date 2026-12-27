@@ -7175,6 +7175,7 @@ namespace {
             r.状态 = 结构追加状态(published.状态); if (r.状态 != 知识状态::已完成) return r;
             if (published.新节点组.size() != req.新节点组.size()) throw std::logic_error("模式发布回执不完整");
             id = published.新节点组.front(); r.发布种类 = 新语言知识发布种类::已建立;
+            模式新增_.fetch_add(1,std::memory_order_relaxed);
         }
     }
     auto read = 获取表达模式(id, service);

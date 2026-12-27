@@ -857,6 +857,7 @@ struct 新_自我线程类::实现 final {
     std::set<std::string, std::less<>> 已结束窗口来源会话;
     std::set<std::pair<std::string, std::string>> 待核临时交互确认;
     std::chrono::steady_clock::time_point 最近接收认知推进{};
+    std::chrono::steady_clock::time_point 上次巡查{};
     std::optional<新自我场景需求取用观察> 最近场景需求取用;
     std::mutex 治理基础互斥;
     新自我治理基础结果 治理基础缓存;
@@ -888,6 +889,7 @@ struct 新_自我线程类::实现 final {
     std::optional<新自我本能需求复核结果> 首次需求复核;
     新_任务管理线程类* 任务管理 = nullptr;
     std::unique_ptr<新学习交接上下文> 独立学习;
+    自主知识巡查口 知识巡查;
     std::shared_ptr<新独立学习交接> 退出待核;
     std::shared_ptr<新学习查找反馈> 退出查找;
     std::unique_ptr<新_自我工作线程类> 自我工作线程;
@@ -7714,6 +7716,20 @@ struct 新_自我线程类::实现 final {
                     // 新交接与新入队消息由下一轮推进。
                     if(行动请求已入邮箱||本拍新待派)continue;
                 }
+                if (知识巡查 && 独立学习 && 独立学习->材料任务 && !停止已请求
+                    && !扫描需要让出 && !待记录扫描诊断
+                    && std::ranges::none_of(活动消息,[](const auto& 项){
+                        return !项->因果能力已停放 && !项->学习已停放 && 项->可处理时点<=std::chrono::steady_clock::now();
+                    })
+                    && 上次巡查!=最近接收认知推进) {
+                    // 借已有后台推进节拍。不能在持有邮箱锁时提交，提醒只能进入以后轮次。
+                    上次巡查=最近接收认知推进;
+                    锁.unlock();
+                    try { 知识巡查(*独立学习,停止源.get_token()); }
+                    catch(const std::exception& e) { 工程异常终止(HY_EGO_WIDEN(__FILE__),__LINE__,L"自主知识巡查",L"知识所有者读取或学习交接失败。",e.what()); }
+                    锁.lock();
+                    continue;
+                }
                 if (待记录扫描诊断) {
                     const auto 诊断 = *待记录扫描诊断;
                     const auto 报告 = 最近已消费检查结果;
@@ -8603,7 +8619,7 @@ bool 新_自我线程类::绑定模拟学习(模拟学习服务& 服务) noexcep
     } catch (...) { return false; }
 }
 
-bool 新_自我线程类::绑定独立学习交接(新_学习类& 学习, bool 材料子项, bool 材料任务) noexcept try {
+bool 新_自我线程类::绑定独立学习交接(新_学习类& 学习, bool 材料子项, bool 材料任务, 自主知识巡查口 巡查) noexcept try {
     if (材料任务 && !材料子项) return false;
     if (!实现_) return false;
     auto* p = 实现_.get();
@@ -8688,6 +8704,7 @@ bool 新_自我线程类::绑定独立学习交接(新_学习类& 学习, bool �
         return false;
     }
     p->独立学习->材料任务=材料任务;
+    p->知识巡查=std::move(巡查);
     if (学习.绑定学习提醒(std::move(端口))) return true;
     p->独立学习.reset();
     return false;

@@ -51,6 +51,7 @@ class 关系概念类;
 struct 统一关系登记结果;
 struct 统一关系定义;
 class 新_学习类 final {
+    friend class 自主巡查交接;
     friend class 复合关系学习入口;
     friend class 方法问题学习服务;
     friend struct 新学习查找反馈;

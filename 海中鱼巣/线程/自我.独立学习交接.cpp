@@ -2,10 +2,198 @@
 #include "自我.学习材料子项.h"
 #include "自我.学习材料承接.h"
 #include "../核心/日志系统.h"
+#include "../领域/新_语言类.h"
+#include "../领域/新_因果类.h"
+#include "../领域/概念_名称关系类.h"
+#include "../领域/新_方法类.h"
+#include "../领域/新_特征类.h"
+#include "../领域/新_词类.h"
+#include "../领域/词典语言.数据.h"
+#include "../业务/查询.词典候选.h"
+#include <algorithm>
+#include <map>
+#include <set>
+#include <sstream>
 #include <chrono>
 #include <limits>
 
 namespace 海中鱼巣 {
+namespace {
+struct 自主巡查项 final { 稳定编码 概念,模式,词条; };
+
+// 从已有角色回到概念所有者。没有命名依据的角色不按方法登记键猜词。
+void 巡查方法因果(const 新学习交接上下文& 域,const 新_因果类& 因果,
+    const std::vector<稳定编码>& 范围,std::stop_token stop) {
+    const auto 表=域.服务.方法->读取方法目录();
+    if (表.状态!=新方法目录读取状态::已读取) {
+        (void)记录运行日志(L"自主巡查",L"方法目录未读完",std::to_wstring(static_cast<int>(表.状态)));
+        return;
+    }
+    std::map<稳定编码,稳定编码> 角色;
+    std::size_t 方法数{},无配对{},规则数{},无发生{},未命名{},未定{};
+    const auto 纳入=[&](稳定编码 c,稳定编码 owner){ if (c.值) 角色.try_emplace(c,owner); };
+    for (const auto& m:表.项组) {
+        if (stop.stop_requested()) return;
+        if (m.来源方法节点) continue;
+        ++方法数;
+        if (!m.条件结果配对数量) ++无配对;
+        for (const auto& p:m.参数规格组) {
+            if (p.存在概念节点) 纳入(*p.存在概念节点,m.节点);
+            for (const auto& f:p.特征规格组) 纳入(f.特征类型概念节点,m.节点);
+        }
+    }
+    for (const auto ft:范围) for (const auto& c:因果.查询关系先天结果(ft)) {
+        if (stop.stop_requested()) return;
+        ++规则数;
+        if (c.发生身份组.empty()) ++无发生;
+        纳入(c.定义.动作概念,c.节点);
+        纳入(c.定义.唯一结果.结果特征类型,c.节点);
+        for (const auto& r:c.定义.角色组) 纳入(r.范围概念,c.节点);
+    }
+    for (const auto& [c,owner]:角色) {
+        if (stop.stop_requested()) return;
+        const auto n=域.服务.名称.查询概念名称(c);
+        if (n.状态==概念名称关系查询状态::未找到) {
+            ++未命名;
+            (void)记录运行日志(L"自主巡查",L"角色未取得名称依据",
+                L"owner="+std::to_wstring(owner.值)+L" C="+std::to_wstring(c.值));
+        } else if (n.状态!=概念名称关系查询状态::已找到) ++未定;
+    }
+    std::wostringstream s;
+    s<<L"methods="<<方法数<<L" noPair="<<无配对<<L" rules="<<规则数<<L" noOccurrence="<<无发生
+        <<L" concepts="<<角色.size()<<L" unnamed="<<未命名<<L" unresolved="<<未定;
+    (void)记录运行日志(L"自主巡查",L"方法因果角色核读",s.str());
+}
+
+// 正式模式中的词形只给出学习线索。词头查验只保留记录键和词性，不读用释义作答案。
+enum class 巡查进展 { 跳过, 重读, 已交接 };
+}
+class 自主巡查交接 final {
+public:
+static 巡查进展 核知识词条(新学习交接上下文& 域,新_语言类& 语言,稳定编码 lang,
+    const std::shared_ptr<const 离线词典数据源>& 包,const 自主巡查项& a,std::stop_token stop,int& 读点) {
+    using R=巡查进展;
+    const auto 重读=[&](int line) { 读点=line;return R::重读; };
+    using N=概念名称关系查询状态;
+    const auto& svc=域.服务;
+    const auto w=svc.词.读取词条保护(a.词条);
+    if (!w.信息) return 重读(__LINE__);
+    const auto& text=w.信息->规范化词面;
+    if (w.信息->语言节点!=lang || w.信息->规范化合同节点!=严格UTF8字节精确规范化合同节点
+        || !包->是规范化词头(text) || 包->繁简规范化(text)!=text) return R::跳过;
+    const auto name=svc.名称.读取词条名称候选保护(a.词条);
+    if (name.状态==N::已找到) return R::跳过;
+    if (name.状态!=N::未找到 || !name.候选组.empty()) return 重读(__LINE__);
+    const auto ft=域.目标.目标特征类型概念节点;
+    const auto f=svc.词.按类型读取词条特征(a.词条,ft);
+    if (!f.特征) return f.状态==新词条查询状态::未找到 ? R::跳过 : 重读(__LINE__);
+    const auto F=f.特征->特征节点;
+    const auto info=svc.特征.读取特征完整保护(F);
+    if (!info.信息) return 重读(__LINE__);
+    const auto& v=info.信息->特征;
+    if (info.信息->特征类型根!=ft || v.当前值 || !v.历史不同值.empty() || !v.历史值命中信息.empty()) return R::跳过;
+    const auto batch=包->读取可信批次标识();
+    if (!batch) return R::跳过;
+    const auto head=词典查询服务{包}.查询词义({"zh",text});
+    if (head.状态==词典操作状态::未命中) return R::跳过;
+    if (head.状态!=词典操作状态::已完成 || head.义项组.empty()) return 重读(__LINE__);
+    新可信词头来源定义 def{lang,w.信息->规范化合同节点,*batch,head.包标识,"zh",text,{}};
+    for (const auto& i:head.义项组) {
+        if (i.词头语种!="zh" || i.词面!=text || i.记录键.empty()) throw std::logic_error("invalid knowledge headword");
+        const auto pos=包->读取记录词性(i.记录键);
+        if (!pos || 读取词性用途(*pos)!=词典语义用途::存在类别) return R::跳过;
+        def.记录键组.push_back(i.记录键);
+    }
+    const auto m=语言.获取表达模式(a.模式,svc.词);
+    const auto c=语言.获取结构概念(a.概念);
+    if (!m.信息 || !c.信息) return 重读(__LINE__);
+    if (m.信息->结构概念节点!=c.信息->节点 || m.信息->语言节点!=lang
+        || std::ranges::find(m.信息->固定词条节点组,a.词条)==m.信息->固定词条节点组.end()
+        || !std::ranges::any_of(m.信息->定义.组成项组,[&](const auto& i){
+            return i.种类==新语言表达组成种类::固定词面 && i.词面==text;})) return R::跳过;
+    if (stop.stop_requested()) return 重读(__LINE__);
+    const auto h=语言.建立或取得可信词头来源(def);
+    if (h.状态==新语言分界工程状态::输入拒绝) return R::跳过;
+    if (!h.信息) return 重读(__LINE__);
+    const auto check=语言.读取可信词头来源(h.信息->节点);
+    // 所有者按词典记录归一，同一记录的多个义项保留在词典中。
+    if (!check.信息 || check.信息->节点!=h.信息->节点 || check.信息->定义!=h.信息->定义) return 重读(__LINE__);
+    std::vector<基础联合节点快照> proof;
+    std::map<稳定编码,std::size_t> ids;
+    for (const auto* list:{&m.完整保护,&c.完整保护,&w.完整保护,&name.完整保护,&info.信息->完整保护组}) {
+        for (const auto& x:*list) {
+            const auto [it,first]=ids.emplace(x.结构.节点.编码,proof.size());
+            if (first) proof.push_back(x);
+            else {
+                const auto& y=proof[it->second];
+                if (x.结构.节点!=y.结构.节点 || x.结构.字段组!=y.结构.字段组 || x.入向字段组!=y.入向字段组
+                    || x.出向外部关系组!=y.出向外部关系组 || x.入向外部关系组!=y.入向外部关系组) return 重读(__LINE__);
+            }
+        }
+    }
+    if (stop.stop_requested()) return 重读(__LINE__);
+    const auto& q=域.队列;
+    新学习来源 src{a.概念,{},{},{},{},a.模式,0,0,{lang,a.词条,F,h.信息->节点}};
+    const auto res=域.学习.提交并提醒({q.自我,q.队列,{新学习缺口::首次名称,a.词条,ft,lang},src,{},true,q.实例号},nullptr,&proof);
+    using S=新学习治理状态;
+    if (res.状态==S::前提已变化 || res.状态==S::资源失败 || res.状态==S::已停止) return 重读(__LINE__);
+    if (res.状态!=S::已建立 && res.状态!=S::已补充 && res.状态!=S::已复用)
+        throw std::logic_error("knowledge source rejected");
+    std::wostringstream s;
+    s<<L"SC="<<a.概念.值<<L" form="<<a.模式.值<<L" W="<<a.词条.值<<L" F="<<F.值
+        <<L" head="<<h.信息->节点.值<<L" senses="<<head.义项组.size()<<L" keys="<<check.信息->定义.记录键组.size()<<L" record="<<res.记录.号<<L" status="<<static_cast<int>(res.状态);
+    (void)记录运行日志(L"自主巡查",L"首次名称空据交接",s.str());
+    return R::已交接;
+}
+};
+
+自主知识巡查口 装配自主知识巡查(新_语言类& 语言,const 新_因果类& 因果,稳定编码 lang,
+    std::vector<稳定编码> 范围,std::shared_ptr<const 离线词典数据源> 包,const std::atomic<std::uint64_t>& 方法变化) {
+    return [&语言,&因果,lang,范围=std::move(范围),包=std::move(包),&方法变化,已查方法=std::optional<std::uint64_t>{},
+        已查模式=std::optional<std::uint64_t>{},见=std::set<稳定编码>{},
+        项=std::vector<自主巡查项>{},序=std::size_t{},延后=std::size_t{}](新学习交接上下文& 域,std::stop_token stop) mutable {
+        if (stop.stop_requested()) return;
+        const auto 当前方法=方法变化.load(std::memory_order_relaxed);
+        if (域.服务.方法 && 已查方法!=当前方法) {
+            巡查方法因果(域,因果,范围,stop);
+            已查方法=当前方法;
+            return;
+        }
+        if (!包 || !包->释义辅助表就绪()) return;
+        const auto 当前模式=语言.表达模式新增代次();
+        if (序==项.size() && 已查模式!=当前模式) {
+            const auto 表=语言.枚举全部表达模式(lang,域.服务.词,true);
+            if (表.状态!=新语言知识状态::已完成) {
+                (void)记录运行日志(L"自主巡查",L"知识范围未读完",std::to_wstring(static_cast<int>(表.状态)));
+                return;
+            }
+            项.clear(); 序=0;
+            for (const auto& m:表.信息组) {
+                std::size_t index{};
+                for (const auto& i:m.定义.组成项组) {
+                    if (i.种类==新语言表达组成种类::模式槽位) continue;
+                    const auto w=m.固定词条节点组.at(index++);
+                    if (i.种类==新语言表达组成种类::固定词面 && 见.insert(w).second)
+                        项.push_back({m.结构概念节点,m.节点,w});
+                }
+            }
+            已查模式=当前模式;
+            (void)记录运行日志(L"自主巡查",L"结构概念词条范围",std::to_wstring(项.size()));
+            return;
+        }
+        for (int i=0;i<8 && 序<项.size() && !stop.stop_requested();++i) {
+            int 读点=0;
+            const auto result=自主巡查交接::核知识词条(域,语言,lang,包,项[序],stop,读点);
+            if (result==巡查进展::重读) {
+                if (++延后<3) return;
+                (void)记录运行日志(L"自主巡查",L"未取得完整读据",L"W="+std::to_wstring(项[序].词条.值)+L" line="+std::to_wstring(读点));
+            }
+            延后=0;
+            if (++序==项.size()) (void)记录运行日志(L"自主巡查",L"本轮已遍历",std::to_wstring(序));
+            if (result==巡查进展::已交接) return;
+        }
+    };
+}
 namespace {
 using 阶段 = 新学习取材阶段;
 using 状态 = 新学习治理状态;
@@ -204,6 +392,8 @@ void 新独立学习交接::消费(新学习来源交接& 项, const 新学习�
                 || 源.查验依据.back() != 源.阶段 || 有效(源.原消息)) return 处理::内部错误;
             return 域.准入(记.所求.对象, 记.所求.特征类型, 源.材料, 读.双根);
         }
+        if (是知识巡查来源(源,记.所求))
+            return 域.准入(记.所求.对象,记.所求.特征类型,源.材料,读.双根);
         if (!有效(源.材料) || !有效(源.原消息) || !有效(源.原窗) || !有效(源.说话者)
             || 源.受话者 != 域.队列.自我 || !有效(源.阶段) || 源.查验依据.empty()
             || 源.起始标量 >= 源.结束标量) return 处理::等待材料;
