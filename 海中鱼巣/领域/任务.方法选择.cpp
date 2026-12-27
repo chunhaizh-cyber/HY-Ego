@@ -46,6 +46,34 @@ bool 本次未取得目标(const 新任务执行信息& 执行, const 新任务�
         || 评估.幅度验证 == V::已验证不通过 || 评估.值域验证 == V::已验证不通过);
 }
 
+std::optional<稳定编码> 按目标选择(const 新任务信息& 任务,稳定编码 D,
+    const std::vector<可用项>& 候选,int 上级方向,const std::optional<新方法信息>& S,
+    新方法选择条件& 条件,std::optional<稳定编码>& 命中) {
+    for(const auto& x:候选) {
+        if(上级方向 && x.效果方向==-上级方向)continue;
+        条件.候选配对.push_back(x.配对);
+        if(上级方向 && x.效果方向==上级方向)条件.同向配对.push_back(x.配对);
+    }
+    std::ranges::sort(条件.候选配对,std::less<>{});
+    std::ranges::sort(条件.同向配对,std::less<>{});
+    const auto& 范围=条件.同向配对.empty()?条件.候选配对:条件.同向配对;
+    if(范围.empty())return {};
+    std::vector<稳定编码> available;
+    for(const auto& x:候选)if(std::ranges::binary_search(范围,x.配对,std::less<>{}))available.push_back(x.方法);
+    std::optional<稳定编码> 推荐;
+    if(S && S->启用状态==新方法启用状态::启用) {
+        for(const auto& p:S->条件结果组) {
+            const auto& e=p.选择经验.value();
+            if(!同一选择情形(e.条件,条件)||std::ranges::find(available,e.选定方法)==available.end())continue;
+            if(命中)throw std::logic_error("ambiguous selection experience");
+            推荐=e.选定方法;
+            命中=p.配对节点;
+        }
+    }
+    if(推荐)return 推荐;
+    return 抽取(任务,D,std::move(available));
+}
+
 稳定编码 抽取(const 新任务信息& 任务, 稳定编码 需求, std::vector<稳定编码> 方法) {
     if (方法.empty()) throw std::logic_error("empty set of eligible methods");
     std::sort(方法.begin(), 方法.end());

@@ -1141,6 +1141,8 @@ struct 新任务条件分解依据 final {
     std::optional<std::int64_t> 有利结果端点;
     std::optional<新方法任务成员绑定> 任务成员绑定;
     std::optional<稳定编码> 执行分支节点;
+    std::optional<新方法选择条件> 选择条件;
+    std::optional<稳定编码> 命中选择配对;
     friend bool operator==(const 新任务条件分解依据&, const 新任务条件分解依据&) = default;
 };
 

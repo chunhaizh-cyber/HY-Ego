@@ -469,7 +469,11 @@ private:
         const std::vector<新方法参数规格>& 新规格组);
     新方法学习发布结果 追加条件结果内部(稳定编码 方法节点,
         const std::vector<新方法条件结果定义>& 新配对定义组,新方法知识来源种类 来源,
-        const 执行结构读取结果* 学习基线 = nullptr) noexcept;
+        const 执行结构读取结果* 学习基线 = nullptr,
+        const 新方法选择经验* 选择 = nullptr) noexcept;
+    // 仅任务治理可提交已独读 X、A 的选择验证。选择知识不进入普通候选。
+    std::optional<新方法信息> 读取选择方法() const;
+    void 完善选择方法(const 新方法选择经验& 经验);
     friend class 新_任务类;
     // 只在一次全量调度调用栈上持有。正式信息、词条端口沿用应用装配期。
     struct 调度参数端口 {
@@ -516,7 +520,7 @@ private:
         const std::string* 登记名, const 新方法信息* 替代父代 = nullptr,
         const std::vector<基础联合节点快照>* 初始必要保护 = nullptr,
         const std::vector<新方法组合步骤信息>* 步骤 = nullptr,
-        const std::vector<组合结果去向>* 去向 = nullptr) noexcept;
+        const std::vector<组合结果去向>* 去向 = nullptr,bool 选择知识=false) noexcept;
     void 回收本批方法图(const std::vector<稳定编码>& 节点,
         const std::vector<稳定编码>& 字段,
         const std::vector<方法虚拟存在准备>& 虚拟组,

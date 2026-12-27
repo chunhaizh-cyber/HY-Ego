@@ -398,6 +398,29 @@ struct 新方法知识建立请求 final {
     std::vector<新方法登记结果项> 登记结果组;
 };
 
+// R171 选择前可重新匹配的正式条件。身份只作引用，实况与差异由需求所有者给出。
+struct 新方法选择条件 final {
+    std::optional<稳定编码> 目标类型,目标域,比较,上级,上级类型,上级域,上级比较,单位;
+    std::optional<std::int64_t> 目标方向,位置,实况,前值,差异,上级方向,上级位置,上级实况,上级差异;
+    std::vector<稳定编码> 候选配对, 同向配对;
+    friend bool operator==(const 新方法选择条件&,const 新方法选择条件&) = default;
+};
+
+// 上级需求身份留作来源，两个已完整表达的同目标可以跨任务复用。
+inline bool 同一选择情形(const 新方法选择条件& a,const 新方法选择条件& b) {
+    if(a.上级==b.上级)return a==b;
+    if(!a.上级||!b.上级||!a.上级类型||!b.上级类型)return false;
+    auto projected=a;
+    projected.上级=b.上级;
+    return projected==b;
+}
+
+struct 新方法选择经验 final {
+    新方法选择条件 条件;
+    稳定编码 选定方法, 执行, 评估;
+    friend bool operator==(const 新方法选择经验&,const 新方法选择经验&) = default;
+};
+
 struct 新方法条件结果信息 final {
     稳定编码 配对节点;
     稳定编码 条件节点;
@@ -411,6 +434,7 @@ struct 新方法条件结果信息 final {
     std::optional<稳定编码> 来源配对节点;
     新方法知识来源种类 知识来源 = 新方法知识来源种类::未注明;
     std::vector<稳定编码> 来源执行分支节点组;
+    std::optional<新方法选择经验> 选择经验;
     friend bool operator==(const 新方法条件结果信息&,
         const 新方法条件结果信息&) = default;
 };
