@@ -463,7 +463,17 @@ struct 新句型子项 final {
     std::optional<新表达方向> 方向;
     friend bool operator==(const 新句型子项&,const 新句型子项&)=default;
 };
-struct 新句型组合 final {
+
+struct 新语言结构概念定义 final {
+    std::string 种子标识; // 如 SC-特征值-陈述；非词条
+    新语言结构信息种类 种类 = 新语言结构信息种类::特征值;
+    新语言结构目的细目 细目 = 新语言结构目的细目::陈述;
+    std::optional<新语言知识含义操作> 操作;
+    std::vector<新语言结构含义角色> 含义角色组;
+    新语言结构来源种类 来源 = 新语言结构来源种类::种子;
+    // 关系与组合只在调用期展开。定义中的工作网须与正式依据一致，不独立保存。
+    std::optional<新关系实例树> 句型展开;
+    // 句型节点直接拥有子项、作用域和位置。无子项的直接关系使用正式外参。
     新内容算子种类 算子{};
     std::optional<新量化方式> 量化;
     std::optional<新篇章组合种类> 篇章;
@@ -478,23 +488,12 @@ struct 新句型组合 final {
     std::map<std::string,std::string> 角色映射名; // 局部编号 → 语义角色，按声明次序展开
     bool 选项展开() const noexcept { return 算子==新内容算子种类::态度 && (!常量组.empty() || 固定特征类型.值); }
     bool 一元() const noexcept { return !篇章 && 算子==新内容算子种类{}; }
-    friend bool operator==(const 新句型组合&,const 新句型组合&)=default;
-};
-struct 新语言结构概念定义 final {
-    std::string 种子标识; // 如 SC-特征值-陈述；非词条
-    新语言结构信息种类 种类 = 新语言结构信息种类::特征值;
-    新语言结构目的细目 细目 = 新语言结构目的细目::陈述;
-    std::optional<新语言知识含义操作> 操作;
-    std::vector<新语言结构含义角色> 含义角色组;
-    新语言结构来源种类 来源 = 新语言结构来源种类::种子;
-    // 关系与组合只在调用期展开。定义中的工作网须与正式依据一致，不独立保存。
-    std::optional<新关系实例树> 句型展开;
-    std::optional<新句型组合> 组合;
+    bool 有句型子项() const noexcept { return !子项组.empty() || !一元(); }
     std::optional<参数限定定义> 参数限定{};
     bool 为局部短语() const noexcept {
         return 种类==新语言结构信息种类::局部特征短语 || 种类==新语言结构信息种类::局部参数短语;
     }
-    bool 展开组合();
+    bool 展开句型();
     friend bool operator==(const 新语言结构概念定义&,
         const 新语言结构概念定义&) = default;
 };

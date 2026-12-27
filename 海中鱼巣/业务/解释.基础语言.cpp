@@ -1041,13 +1041,13 @@ void 并入入站关系读据(std::vector<基础联合节点快照>& 目标,
         核知识(sc.状态);
         if (!sc.信息 || sc.信息->节点!=结构) return {S::结构不一致};
         const auto& d=sc.信息->定义;
-        if (!d.组合 || !d.句型展开 || d.组合->子项组.size()<2) return {S::未支持};
+        if (!d.有句型子项() || !d.句型展开 || d.子项组.size()<2) return {S::未支持};
         const auto& g=*d.句型展开;
         if (g.根.has_value()==false || g.根.value().表达用途!=新表达用途::陈述) return {S::未支持};
         const auto* 根=读取认知内容项(g,g.根.value().内容引用);
         const auto* 篇=根 ? std::get_if<新篇章组合>(&根->内容) : nullptr;
         if (!篇 || (篇->种类!=新篇章组合种类::文本顺序 && 篇->种类!=新篇章组合种类::并列)
-            || 篇->有序子项组.size()!=d.组合->子项组.size()) return {S::未支持};
+            || 篇->有序子项组.size()!=d.子项组.size()) return {S::未支持};
         // 比较域由结构身份确定。不得挑一个句式或在待核样本之间互借参数。
         std::vector<基础联合节点快照> 目录保护;
         const auto 目录=语言.枚举全部表达模式(语种,词,true,&目录保护);

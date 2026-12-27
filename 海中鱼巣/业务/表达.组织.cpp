@@ -34,12 +34,12 @@ std::vector<正式子句说明> 读取正式子句说明(const 新语言结构�
         return std::get_if<新篇章组合>(&item(g,g.根.value().内容引用).内容);
     };
     const auto* actual=group(net);
-    if (!sc.组合 || !actual || sc.组合->篇章!=actual->种类
-        || sc.组合->子项组.size()!=actual->有序子项组.size()) return {};
+    if (!sc.有句型子项() || !actual || sc.篇章!=actual->种类
+        || sc.子项组.size()!=actual->有序子项组.size()) return {};
     std::vector<正式子句说明> out;
     std::set<std::string> used;
-    for (std::size_t i=0;i<sc.组合->子项组.size();++i) {
-        const auto& term=sc.组合->子项组[i];
+    for (std::size_t i=0;i<sc.子项组.size();++i) {
+        const auto& term=sc.子项组[i];
         if (term.基元!="子句" || term.外层 || term.局部组.size()!=1) return {};
         const auto& idRole=term.局部组.front();
         const auto role=std::ranges::find(sc.含义角色组,idRole,&新语言结构含义角色::局部编号);
@@ -85,7 +85,7 @@ std::vector<正式子句说明> 读取正式子句说明(const 新语言结构�
     if (结构.状态!=新语言知识状态::已完成 || !结构.信息 || 结构.完整保护.empty()
         || !有效(模式.节点) || 模式.结构概念节点!=结构.信息->节点) return {S::输入不合法};
     const auto& sc=*结构.信息;
-    const auto& g=sc.定义.组合;
+    const auto* g=sc.定义.有句型子项() ? &sc.定义 : nullptr;
     const auto& 网=sc.定义.句型展开;
     if (g && (g->一元() || g->选项展开() || 有效(g->固定特征类型))) return {S::未支持}; // 非关系基元没有独立的正式关系句型。
     if (!g && !有效(sc.基础句型)) return {S::未支持};
@@ -172,7 +172,7 @@ std::pair<统一关系状态,稳定编码> 语言取材内部::读取声明待�
 }
 
 正式句式句型对应结果 读取单关系句型对应(const 新语言表达模式信息& 模式,const 新语言结构概念结果& 结构) {
-    if (结构.信息 && 结构.信息->定义.组合) return {统一关系状态::未支持};
+    if (结构.信息 && 结构.信息->定义.有句型子项()) return {统一关系状态::未支持};
     return 读取组合句型对应(模式,结构);
 }
 
@@ -260,9 +260,9 @@ std::pair<统一关系状态,稳定编码> 语言取材内部::读取声明待�
 }
 
 const 新模板局部指称* 读取单内容态度持有者(const 新语言结构概念定义& d,新态度种类 t,bool 否定) {
-    if (!d.组合 || !d.组合->一元() || !d.句型展开 || d.细目!=新语言结构目的细目::陈述
-        || d.组合->子项组.size()!=1 || d.组合->子项组.front().局部组.size()!=1) return nullptr;
-    const auto& 层=d.组合->作用域;
+    if (!d.有句型子项() || !d.一元() || !d.句型展开 || d.细目!=新语言结构目的细目::陈述
+        || d.子项组.size()!=1 || d.子项组.front().局部组.size()!=1) return nullptr;
+    const auto& 层=d.作用域;
     if (层.size()!=(否定 ? 2u : 1u) || (否定 && 层.front().种类!=新内容算子种类::否定)) return nullptr;
     const auto& op=层.back();
     if (op.种类!=新内容算子种类::态度 || op.态度种类!=t || op.角色组.size()!=1
@@ -294,7 +294,7 @@ const 新模板局部指称* 读取单内容态度持有者(const 新语言结�
         const auto& d=项.定义;
         const auto* 主=读取单内容态度持有者(d,t,否定);
         if (!主) continue;
-        const auto& 叶=d.组合->子项组.front();
+        const auto& 叶=d.子项组.front();
         if (子网 && 叶.基元!="子句") continue;
         if (!子网 && 叶.基元!="原文") continue;
         const auto 证=语言.获取结构概念(项.节点);
@@ -575,7 +575,7 @@ std::optional<std::vector<新关系出现>> 拼合闭合子网(const 新关系�
     if (!网) return {S::条件不成立};
     out.关系实例树=std::move(*网);
     out.完整保护=k.完整保护;
-    out.所用组织知识节点=k.节点;
+    out.所用组织知识节点=k.节点;out.目标句型=k.目标句型;
     out.状态=S::已组织;
     return out;
 }
@@ -2382,7 +2382,7 @@ namespace {
             else throw std::logic_error("unsupported notice role");
         }
         核验关系实例树结构(out.关系实例树);
-        out.所用组织知识节点=k.节点;
+        out.所用组织知识节点=k.节点;out.目标句型=k.目标句型;
         out.完整保护=std::move(知识.完整保护);
         out.状态=S::已组织;
         return out;
@@ -2504,37 +2504,8 @@ namespace {
     if (!网) return 失败(S::缺材);
     out.关系实例树 = std::move(*网);
     for(const auto& [id,v]:保护)out.完整保护.push_back(v);
-    out.状态=S::已组织;out.所用组织知识节点=k.节点;return out;
+    out.状态=S::已组织;out.所用组织知识节点=k.节点;out.目标句型=k.目标句型;return out;
 }
-void 登记关系补问组织知识(新_语言类& 语言,稳定编码 字段,稳定编码 关系) {
-    using R=新组织绑定角色;
-    const auto 变量=[](R 角色){return 新表达指称{新规则角色变量{角色}};};
-    新内容算子 问{};
-    问.种类=新内容算子种类::态度;
-    问.态度种类=新态度种类::询问;
-    问.确认范围=新确认范围::填项内容;
-    问.角色组={{"询问者",变量(R::说话者)},{"受询者",变量(R::受话者)}};
-    问.内容引用组={1};
-    新内容算子 期望{};
-    期望.种类=新内容算子种类::态度;
-    期望.态度种类=新态度种类::期望;
-    期望.角色组={{"持有者",变量(R::问题主体)}};
-    期望.内容引用组={2};
-    新定义关系实例 内容{关系,
-        {{0,变量(R::正式信息)},{1,变量(R::字段值域概念)},{2,新疑问代词实例{3,{},0,3}}}};
-    新表达组织知识定义 规则;
-    规则.适用类型={新表达用途::疑问,0};
-    规则.适用条件组={新组织取材算子::需求字段内容状态};
-    规则.取材步骤组={{1,新组织取材算子::绑定角色,R::问题主体},
-        {2,新组织取材算子::绑定角色,R::正式信息},{3,新组织取材算子::绑定角色,R::字段值域概念}};
-    规则.关系字段=新表达组织知识定义::关系字段条件{字段,关系};
-    规则.句型展开.根={{std::nullopt,新表达用途::疑问,0}};
-    规则.句型展开.内容项组={{0,std::move(问)},{1,std::move(期望)},{2,std::move(内容)}};
-    const auto 已登记=语言.建立或取得表达组织知识(规则);
-    if(语言.读取表达组织知识(已登记.节点).定义!=规则)
-        throw std::logic_error("question organization rule readback mismatch");
-}
-
 新表达结构组织结果 组织具体表达结构(const 正式表达需求& 请求,const 新_语言类& 语言,
     const 正式信息参数读取结果& 材料,const 正式信息参数读取结果& 定位材料,
     const 概念_特征类& 概念,const 新_存在类& 存在,const 新_特征类& 特征) {
@@ -2603,7 +2574,9 @@ void 登记关系补问组织知识(新_语言类& 语言,稳定编码 字段,�
         if(规则)return 失败(S::多规则待选);
         规则=&项;
     }
-    if(!规则)return 失败(S::缺组织知识);
+    if(!规则 || !有效(规则->目标句型))return 失败(S::缺组织知识);
+    // 当前句型的期望持有者与受询者共享角色。不能借受询者替换另一主体。
+    if (*主体!=请求.受话者.节点) return 失败(S::条件不成立);
     const 关系处理服务 关系(登记,存在,特征);
     const auto 绑定=[](新指称类别 类别,稳定编码 id){return 新绑定指称{类别,id,{}};};
     const std::map<R,新绑定指称> 角色{{R::说话者,请求.说话者},{R::受话者,请求.受话者},
@@ -2619,11 +2592,12 @@ void 登记关系补问组织知识(新_语言类& 语言,稳定编码 字段,�
     const auto 项 = std::ranges::find_if(模板.内容项组,[](const auto& x) {
         return std::holds_alternative<新定义关系实例>(x.内容);
     });
-    auto& 取值 = std::get<新定义关系实例>(项->内容);
-    if (取值.参数组.size() != 3 || 取值.参数组.back().逻辑位置 != 2
-        || !std::holds_alternative<新疑问代词实例>(取值.参数组.back().取值))
-        throw std::logic_error("question organization relation has no requested value");
-    取值.参数组.back().待求单位 = *数值类型.信息->完整域.单位;
+    if (项==模板.内容项组.end()) throw std::logic_error("question pattern missing relation");
+    auto& 参数组 = std::get<新定义关系实例>(项->内容).参数组;
+    const auto 待求=[](const auto& 参数){ return std::holds_alternative<新疑问代词实例>(参数.取值); };
+    if (std::ranges::count_if(参数组,待求)!=1)
+        throw std::logic_error("question organization relation needs one requested value");
+    std::ranges::find_if(参数组,待求)->待求单位 = *数值类型.信息->完整域.单位;
 
     std::vector<基础联合节点快照> 关系读据;
     auto 关系结果 = 统一关系状态::已读取;
@@ -2654,7 +2628,7 @@ void 登记关系补问组织知识(新_语言类& 语言,稳定编码 字段,�
     新表达结构组织结果 out;
     out.状态=S::已组织;
     out.关系实例树=std::move(*网);
-    out.所用组织知识节点=规则->节点;
+    out.所用组织知识节点=规则->节点;out.目标句型=规则->目标句型;
     out.完整保护=std::move(保护);
     out.采用范围未决=true;
     for(const auto& 步骤:规则->定义.取材步骤组)

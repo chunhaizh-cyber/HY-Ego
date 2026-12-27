@@ -5,6 +5,7 @@
 #include "../领域/语言.方向称名.h"
 #include "../领域/语言.方向答语.h"
 #include "../领域/概念_存在类.h"
+#include "../领域/概念_特征类.h"
 #include "../领域/概念_名称关系类.h"
 #include "../领域/新_词类.h"
 #include <algorithm>
@@ -260,7 +261,7 @@ struct 询问现场 {
     }
 
     // 解释只接正文和实际会话。先从明示槽恢复省略角色，再由正式全文解释器重建三项。
-    正式含义文本解释结果 独读(std::string_view 正文,const 正式含义模式视图& 提问模式) {
+    正式含义文本解释结果 独读(std::string_view 正文) {
         if (语境) {
             const auto 取=[&](const 新语言结构含义角色& r,std::optional<std::string_view> 文面,
                 std::span<const 新含义原文范围>)->std::optional<正式强类型角色取材>{
@@ -277,15 +278,34 @@ struct 询问现场 {
                 }
                 return {};
             };
-            return 解释正式关系实例树文本(正文,std::span{&提问模式,1},取,{},nullptr);
+            // 只用本次词义语境和实际正文。成文时选中的句式不进入独读。
+            const auto 类型=读.特征概念.读取先天特征类型槽(先天特征类型槽::本次词义);
+            if (类型.状态==特征概念规则状态::资源失败) return {M::额度不足};
+            if (类型.状态==特征概念规则状态::前提已变化 || !纳入(类型.完整保护组)) return {M::前提变化};
+            if (!类型.类型根) return {M::含义未支持};
+            const auto 模式组=读.读句型模式(保护,漂移,{},false);
+            if (漂移) return {M::前提变化};
+            std::vector<正式含义模式视图> 候选;
+            for (const auto& 项:模式组) {
+                const auto& sc=项.结构;
+                if (sc.固定特征类型!=*类型.类型根
+                    || std::ranges::count(sc.含义角色组,R::归类概念,&新语言结构含义角色::参数角色)!=std::ssize(语境->候选)) continue;
+                候选.push_back({项.文面,*sc.句型展开,sc.含义角色组,false,true});
+            }
+            if (候选.empty()) return {M::含义未支持};
+            auto 回=解释正式关系实例树文本(正文,候选,取,{},nullptr);
+            (void)记录运行日志(L"表达任务",L"选择正文独读",L"类型="+std::to_wstring(类型.类型根->值)
+                +L" 可选角色="+std::to_wstring(语境->候选.size())+L" 召回="+std::to_wstring(候选.size())
+                +L" 状态="+std::to_wstring(int(回.状态))+L" 含义数="+std::to_wstring(回.候选组.size()));
+            return 回;
         }
         // 只给正文、说话现场和重新读取的语言知识。待求类型从命中的句型恢复。
-        const auto 全部=读.读填项模式(保护,漂移);
+        const auto 全部=读.读句型模式(保护,漂移,{},true);
         if (漂移) return {M::前提变化};
         std::optional<正式含义文本解释结果> 唯一;
         for (const auto& 项:全部) {
             const auto& 填项=项.结构;
-            const auto 类型=填项.组合->固定特征类型;
+            const auto 类型=填项.固定特征类型;
             const 正式含义模式视图 模式{项.文面,*填项.句型展开,填项.含义角色组,false,true};
             const auto 取=[&](const 新语言结构含义角色& r,std::optional<std::string_view> 文面,
                 std::span<const 新含义原文范围>)->std::optional<正式强类型角色取材>{
@@ -323,11 +343,11 @@ struct 询问现场 {
         if (d.新增项组.size()!=1) throw std::logic_error("direction name field missing");
         if (!纳入(范围.完整保护组)) return {M::前提变化};
         const auto FT=d.新增项组.front().特征类型;
-        const auto 结构=方向选择结构(FT);
-        const auto 模式组=读.读选择模式(结构,保护,漂移);
+        auto 模式组=读.读句型模式(保护,漂移,{},false);
         if (漂移) return {M::前提变化};
+        std::erase_if(模式组,[&](const auto& 项){return 项.结构.常量类型!=FT;});
         if (模式组.size()!=1) { 多义=模式组.size()>1; return {M::含义未支持}; }
-        const auto& m=模式组.front();
+        const auto& [m,结构]=模式组.front();
         const 正式含义模式视图 视图{m,*结构.句型展开,结构.含义角色组,false,true};
         const auto 匹配=匹配正式含义模式(正文,视图,false,{});
         if (匹配.状态!=M::已完成) return {匹配.状态};
@@ -392,27 +412,20 @@ struct 询问现场 {
         if(!ds.信息 || ds.信息->词条!=x.词条 || !现场.纳入(ds.信息->保护)) return {S::前提已变化};
         现场.语境=std::move(*ds.信息);
     }
-    std::vector<正式选择模式> 模式组;
-    if (x.开放询问()) {
-        // 需求组织出的句型决定可用句式。不同语种、角色字母及语序不参与语义判同。
-        const auto 句型=读.语言.读取表达组织知识(组织.所用组织知识节点);
-        if (!有效(句型.节点) || !现场.纳入(句型.完整保护)) return {S::前提已变化};
-        for (auto& 项:读.读填项模式(现场.保护,现场.漂移)) {
-            if (名称取材(项.结构)==句型.定义) 模式组.push_back(std::move(项));
-        }
-    } else {
-        const auto 结构=现场.语境 ? 概念所指结构(x.方向类型,现场.语境->候选.size()) : 方向选择结构(x.方向类型);
-        for(auto& 文面:读.读选择模式(结构,现场.保护,现场.漂移))
-            模式组.push_back({std::move(文面),结构});
-        if (模式组.size()>1) return {S::多义};
-    }
+    if(!有效(组织.目标句型)) return {S::缺知识};
+    const auto 规则=读.语言.读取表达组织知识(组织.所用组织知识节点);
+    if (规则.目标句型!=组织.目标句型 || !现场.纳入(规则.完整保护)) return {S::前提已变化};
+    const auto 模式组=读.读句型模式(现场.保护,现场.漂移,组织.目标句型,x.开放询问());
+    (void)记录运行日志(L"表达任务",L"按句型取句式",L"组织="+std::to_wstring(规则.节点.值)
+        +L" 句型="+std::to_wstring(组织.目标句型.值)+L" 语种="+std::to_wstring(e.成文参数.语言节点.值)
+        +L" 句式数="+std::to_wstring(模式组.size()));
     if (现场.漂移) return {S::前提已变化};
     if (模式组.empty()) return {S::缺知识};
     std::vector<正式含义模式视图> 视图;
     for (const auto& 项:模式组) 视图.push_back({项.文面,*项.结构.句型展开,项.结构.含义角色组,false,true});
     auto 文=按正式含义模板成文并回读(组织.关系实例树,视图,
         [&](const auto& r,const auto& v){return 现场.取文面(r,v);},
-        [&](std::string_view 正文){return 现场.独读(正文,视图.front());});
+        [&](std::string_view 正文){return 现场.独读(正文);});
     if (x.开放询问()) (void)记录运行日志(L"表达任务",L"填项成文核对",L"候选数="+std::to_wstring(模式组.size())
         +L" 句式="+std::to_wstring(文.独立回读 ? 文.独立回读->模式.值 : 0)+L" 状态="+std::to_wstring(int(文.状态)));
     (void)调试日志<调试切片::PARAM_BINDING>(L"表达任务",L"称名提问双向核对",[&]{
@@ -426,7 +439,7 @@ struct 询问现场 {
     const auto 命中=std::ranges::find_if(模式组,[&](const auto& 项){return 项.文面.节点==文.独立回读->模式;});
     if (命中==模式组.end()) return {S::前提已变化};
     const auto& m=命中->文面;
-    if (x.开放询问()) {
+    {
         (void)记录运行日志(L"表达任务",L"需求取材与句型独读",L"任务="+std::to_wstring(x.原任务.值)
             +L" 组织="+std::to_wstring(组织.所用组织知识节点.值)+L" 结构="+std::to_wstring(m.结构概念节点.值)
             +L" 句式="+std::to_wstring(m.节点.值)+L" 特征="+std::to_wstring(x.方向类型.值));

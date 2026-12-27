@@ -1888,7 +1888,7 @@ std::optional<bool> 验证句型语言路径(
                     || 复核.信息->可执行语法!=模式->可执行语法) return false;
                 auto 还原=结构.信息->定义;
                 还原.句型展开.reset();
-                if (!还原.展开组合() || 还原!=结构.信息->定义) return false;
+                if (!还原.展开句型() || 还原!=结构.信息->定义) return false;
                 if (复句组) {
                     const auto 嵌入=std::ranges::find_if(目录.信息组,[&](const auto& x){return x.定义.模式标识==row.子句;});
                     if (嵌入==目录.信息组.end() || 嵌入->结构概念节点!=模式->结构概念节点) return false;
@@ -2496,8 +2496,8 @@ std::optional<bool> 验证句型语言路径(
             auto copy=d;
             copy.句型展开.reset();
             if (!核(d.句型展开.has_value(),"executable structure")) return false;
-            if (d.组合) {
-                if (!核(copy.展开组合() && copy==d,"rebuild structure")) return false;
+            if (d.有句型子项()) {
+                if (!核(copy.展开句型() && copy==d,"rebuild structure")) return false;
             } else {
                 const auto 对应=读取单关系句型对应(a,sc);
                 if (!核(对应.状态==RS::已读取 && 对应.项组.size()==1 && !对应.句型读据.empty(),"schema evidence")) return false;
@@ -2773,10 +2773,10 @@ std::optional<bool> 验证句型语言路径(
         d.细目=新语言结构目的细目::陈述;
         d.含义角色组={{"A",T::领域对象引用,P::整体,{C::存在},false},
             {"B",T::领域对象引用,P::部分,{C::存在},false},{"C",T::领域对象引用,P::目标内容,{C::存在},false}};
-        auto& g=d.组合.emplace();
+        auto& g=d;
         g.篇章=新篇章组合种类::文本顺序;
         g.子项组={{"关系",{"A","B"},R},{"关系",{"B","C"},R}};
-        if (!核(d.展开组合(),"alignment expand")) return false;
+        if (!核(d.展开句型(),"alignment expand")) return false;
         constexpr auto 版本="隔离-多例对齐-v1";
         const auto sc=语言.建立或取得结构概念(d,版本);
         if (!核(sc.状态==K::已完成 && sc.信息,"alignment structure")) return false;
@@ -2986,7 +2986,7 @@ std::optional<bool> 验证句型语言路径(
                 const auto sc=语言.获取结构概念(a.结构概念节点);
                 if (!核(sc.状态==K::已完成 && sc.信息 && !sc.完整保护.empty(),"parent evidence")) return false;
                 const auto& d=sc.信息->定义;
-                if (!d.组合 || !d.组合->篇章 || !d.句型展开) continue;
+                if (!d.有句型子项() || !d.篇章 || !d.句型展开) continue;
                 const bool 带例=取方向称名模板角色(d,*挂接).has_value();
                 if (!带例 && a.定义.模式标识!="篇章因果.因为所以") continue;
                 const std::map<std::string,std::string> 词面{{"W","例词"},{"C","比较概念"},{"A","甲体"},{"B","乙体"},{"K","温度"},
@@ -3046,7 +3046,7 @@ std::optional<bool> 验证句型语言路径(
                     if (!核(端 && 端->例证 && 端->例证->主体==std::array{部,E} && 端->例证->值[0]==28
                         && 端->例证->值[1]==37 && 端->例证->单位==单位,"retained adoption limits")) return false;
                 }
-                已核.insert(*d.组合->篇章);
+                已核.insert(*d.篇章);
                 std::printf("OCCURRENCE parent=%llu child=%llu pattern=%llu depth=%zu missing=rejected scope=rejected stop=ok text=%s\n",
                     a.节点.值,子->节点.值,对应.项组.front().句型.值,对应.项组.front().有序路径.size(),out.正文.c_str());
             }
@@ -3059,16 +3059,16 @@ std::optional<bool> 验证句型语言路径(
             const auto sc=语言.获取结构概念(a.结构概念节点);
             if (sc.状态!=K::已完成 || !sc.信息 || sc.完整保护.empty()) return 核(false,"structure evidence");
             const auto& d=sc.信息->定义;
-            if (!d.组合 || (!有效(d.组合->固定特征类型) && !有效(d.组合->常量类型))) continue;
-            const auto& g=*d.组合;
+            if (!d.有句型子项() || (!有效(d.固定特征类型) && !有效(d.常量类型))) continue;
+            const auto& g=d;
             const auto m=语言.获取表达模式(a.节点,服务.词服务);
             auto copy=d;
             copy.句型展开.reset();
             if (!核(m.信息 && m.状态==K::已完成 && !m.完整保护.empty() && m.信息->定义==a.定义
                 && m.信息->结构概念节点==a.结构概念节点 && m.信息->可执行语法==a.可执行语法
-                && copy.展开组合() && copy==d && 本批.insert(a.结构概念节点).second,"name rebuild")) return false;
+                && copy.展开句型() && copy==d && 本批.insert(a.结构概念节点).second,"name rebuild")) return false;
             std::printf("NAME mode=%llu sc=%llu name=%s\n",a.节点.值,a.结构概念节点.值,a.定义.模式标识.c_str());
-            auto old=d;old.组合.reset();
+            auto old=d;old.子项组.clear();old.算子={};old.篇章.reset();
             const auto bad=语言.建立或取得结构概念(old,sc.信息->种子版本);
             if (!核(bad.状态==K::输入拒绝 && !bad.信息 && !bad.发布种类,"retired whole network")) return false;
             ++拒绝;
@@ -3083,8 +3083,8 @@ std::optional<bool> 验证句型语言路径(
                 ++取材;
                 if (多) {
                     copy.句型展开.reset();
-                    copy.组合->常量组.at(1)=copy.组合->常量组.at(0);
-                    if (!核(!copy.展开组合(),"duplicate choice")) return false;
+                    copy.常量组.at(1)=copy.常量组.at(0);
+                    if (!核(!copy.展开句型(),"duplicate choice")) return false;
                 }
             } else if (!有效(g.固定特征类型)) {
                 if (!核(d==方向答语结构(类型,g.常量组.at(0)),"reply constant")) return false;
@@ -3166,11 +3166,11 @@ std::optional<bool> 验证句型语言路径(
             const auto& sc=it->second;
             if (sc.状态!=K::已完成 || !sc.信息 || sc.完整保护.empty()) return 核(false,"structure evidence");
             const auto& d=sc.信息->定义;
-            const auto& g=d.组合;
+            const auto* g=d.有句型子项() ? &d : nullptr;
             if (!g || !g->一元() || 有效(g->固定特征类型) || 有效(g->常量类型)) continue;
             auto copy=d;
             copy.句型展开.reset();
-            if (!copy.展开组合() || copy!=d || !模式.emplace(a.定义.模式标识,&a).second) return 核(false,"rebuild from atom references");
+            if (!copy.展开句型() || copy!=d || !模式.emplace(a.定义.模式标识,&a).second) return 核(false,"rebuild from atom references");
             const auto m=语言.获取表达模式(a.节点,服务.词服务);
             if (!m.信息 || m.状态!=K::已完成 || m.完整保护.empty() || m.信息->定义!=a.定义
                 || m.信息->结构概念节点!=a.结构概念节点 || m.信息->可执行语法!=a.可执行语法)
@@ -3318,7 +3318,7 @@ std::optional<bool> 验证句型语言路径(
             const auto& sc=it->second;
             if (sc.状态!=K::已完成 || !sc.信息 || sc.完整保护.empty()) return 核(false,"structure evidence");
             const auto& d=sc.信息->定义;
-            const auto& g=d.组合;
+            const auto* g=d.有句型子项() ? &d : nullptr;
             if (!g || !g->篇章 || std::ranges::none_of(g->子项组,[](const auto& c){return c.基元=="子句";})) {
                 if (d.句型展开) 模式.emplace(a.定义.模式标识,&a);
                 continue;
@@ -3326,7 +3326,7 @@ std::optional<bool> 验证句型语言路径(
             if (*g->篇章==D::并列 && g->子项组.size()==2) continue;
             auto copy=d;
             copy.句型展开.reset();
-            if (!copy.展开组合() || copy!=d || !模式.emplace(a.定义.模式标识,&a).second) return 核(false,"rebuild from clause references");
+            if (!copy.展开句型() || copy!=d || !模式.emplace(a.定义.模式标识,&a).second) return 核(false,"rebuild from clause references");
             const auto m=语言.获取表达模式(a.节点,服务.词服务);
             if (!m.信息 || m.状态!=K::已完成 || m.完整保护.empty() || m.信息->定义!=a.定义
                 || m.信息->结构概念节点!=a.结构概念节点 || m.信息->可执行语法!=a.可执行语法)
@@ -3422,8 +3422,8 @@ std::optional<bool> 验证句型语言路径(
             }
             if (row.种类==D::并列) {
                 auto invalid=sc;
-                invalid.组合->子项组.back()=invalid.组合->子项组.front();
-                if (!核(!invalid.展开组合(),"duplicate position rejected")) return false;
+                invalid.子项组.back()=invalid.子项组.front();
+                if (!核(!invalid.展开句型(),"duplicate position rejected")) return false;
             }
             if (row.嵌入=="篇章转折.虽然但子句") {
                 const auto second=项(组->有序子项组.back());
@@ -3479,8 +3479,8 @@ std::optional<bool> 验证句型语言路径(
             const auto& sc=it->second;
             if (sc.状态!=K::已完成 || !sc.信息 || sc.完整保护.empty()) return 核(false,"structure evidence");
             const auto& d=sc.信息->定义;
-            if (!d.组合 || d.组合->一元() || 有效(d.组合->固定特征类型) || d.组合->选项展开()) {结构.erase(it);continue;}
-            const auto& g=*d.组合;
+            if (!d.有句型子项() || d.一元() || 有效(d.固定特征类型) || d.选项展开()) {结构.erase(it);continue;}
+            const auto& g=d;
             const auto 独读=语言.获取表达模式(a.节点,服务.词服务);
             if (!独读.信息 || 独读.状态!=K::已完成 || 独读.信息->定义!=a.定义 || 独读.完整保护.empty()
                 || 独读.信息->结构概念节点!=a.结构概念节点) return 核(false,"pattern evidence");
@@ -4081,10 +4081,10 @@ std::optional<bool> 验证句型语言路径(
         结构定义.含义角色组 = {{"W",T::领域对象引用,P::整体,{C::存在},false},
             {"P",T::领域对象引用,P::部分,{C::存在},false},
             {"F",T::领域对象引用,P::目标内容,{C::特征实例},false}};
-        auto& 组合=结构定义.组合.emplace();
+        auto& 组合=结构定义;
         组合.篇章=新篇章组合种类::文本顺序;
         组合.子项组={{"关系",{"W","P"},组成关系},{"关系",{"W","F"},持有关系}};
-        if (!结构定义.展开组合()) return 多线失败(__LINE__);
+        if (!结构定义.展开句型()) return 多线失败(__LINE__);
         auto& 语言 = 服务.语言服务;
         auto& 词 = 服务.词服务;
         const auto 中文 = *当前->中文语言节点;

@@ -21,12 +21,12 @@ namespace 海中鱼巣 {
          {"N",K::领域对象引用,R::主体,{C::正式信息节点},true},
          {"F",K::特征类型引用,R::特征类型,{C::正式特征类型},true}},
         新语言结构来源种类::种子};
-    auto& g=d.组合.emplace();
+    auto& g=d;
     g.子项组.push_back({"特征值",{"N","F"}});
     g.角色映射名={{"W","方向名称"}};
     g.常量类型=FT;
     g.常量组={值};
-    if (!d.展开组合()) throw std::logic_error("direction reply composition incomplete");
+    if (!d.展开句型()) throw std::logic_error("direction reply composition incomplete");
     return d;
 }
 

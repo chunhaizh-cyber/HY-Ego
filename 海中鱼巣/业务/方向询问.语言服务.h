@@ -27,9 +27,7 @@ struct 方向询问读口 final {
     const 概念_特征类& 特征概念;
     const 新_特征类& 特征;
     const 新_自然语言世界树类& 世界;
-    std::function<std::vector<新语言表达模式信息>(const 新语言结构概念定义&,
-        std::vector<基础联合节点快照>&,bool&)> 读选择模式;
-    std::function<std::vector<正式选择模式>(std::vector<基础联合节点快照>&,bool&)> 读填项模式;
+    std::function<std::vector<正式选择模式>(std::vector<基础联合节点快照>&,bool&,稳定编码,bool)> 读句型模式;
 };
 
 新字段询问文字结果 方向询问成文(const 正式表达需求&,新表达结构组织结果,const 方向询问读口&);

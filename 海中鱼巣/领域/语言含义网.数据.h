@@ -1170,6 +1170,11 @@ struct 新表达需求类型 final {
     friend bool operator==(const 新表达需求类型&,const 新表达需求类型&)=default;
 };
 enum class 新组织缺材处理 : std::uint8_t { 必需不足=1, 可选略去, 明确表达未知 };
+struct 新句型取材对应 final {
+    std::string 局部角色;
+    新组织绑定角色 来源{};
+    friend bool operator==(const 新句型取材对应&,const 新句型取材对应&)=default;
+};
 struct 新表达组织知识定义 final {
     // 同语种零槽形式按登记次序成文，理解核全部完整形式。
     std::vector<std::string> 零槽文面;
@@ -1183,11 +1188,13 @@ struct 新表达组织知识定义 final {
         friend bool operator==(const 关系字段条件&,const 关系字段条件&)=default;
     };
     std::optional<关系字段条件> 关系字段;
+    std::vector<新句型取材对应> 取材对应;
     friend bool operator==(const 新表达组织知识定义&,const 新表达组织知识定义&)=default;
 };
 struct 新表达组织知识信息 final {
     稳定编码 节点{}; 新表达组织知识定义 定义;
     std::vector<基础联合节点快照> 完整保护;
+    稳定编码 目标句型{};
 };
 enum class 新表达结构组织状态 : std::uint8_t { 已组织=1, 缺组织知识, 多规则待选, 缺材, 前提已变化, 范围未支持, 条件不成立 };
 struct 新表达取材材料 final {
@@ -1200,6 +1207,7 @@ struct 新表达结构组织结果 final {
     std::vector<新表达取材材料> 取材材料组;
     std::vector<基础联合节点快照> 完整保护;
     bool 采用范围未决=false;
+    稳定编码 目标句型{};
 };
 
 struct 新表达组织知识候选 final {

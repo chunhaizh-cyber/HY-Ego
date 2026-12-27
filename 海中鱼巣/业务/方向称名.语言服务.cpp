@@ -96,7 +96,7 @@ static void 登记称名模式(新_语言类& 语言, 新_词类& 词, 稳定编
     if (!FT) throw std::logic_error("direction naming feature unavailable");
     新语言结构概念定义 结构{"SC-比较方向名称-陈述", 新语言结构信息种类::特征值,
         新语言结构目的细目::陈述, {}, {名称槽("W"), 比较槽("C")}, 新语言结构来源种类::种子};
-    auto& g=结构.组合.emplace();
+    auto& g=结构;
     g.固定特征类型=*FT;
     g.子项组.push_back({"特征值",{"W","C"}});
     g.角色映射名={{"W","方向名称"},{"C","所属比较"}};
@@ -115,7 +115,7 @@ static void 登记称名模式(新_语言类& 语言, 新_词类& 词, 稳定编
         g.常量类型=明示方向->类型;
         g.常量组={std::get<std::int64_t>(明示方向->准确值)};
     }
-    if (!结构.展开组合()) throw std::logic_error("direction naming composition incomplete");
+    if (!结构.展开句型()) throw std::logic_error("direction naming composition incomplete");
     const std::string 来源 = "比较方向称名陈述";
     const auto 登记 = 语言.建立或取得结构概念(结构, 来源);
     if (登记.状态 != 新语言知识状态::已完成 || !登记.信息)

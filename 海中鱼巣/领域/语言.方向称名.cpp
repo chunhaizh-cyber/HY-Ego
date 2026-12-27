@@ -20,7 +20,7 @@ namespace 海中鱼巣 {
     新语言结构概念定义 d{"SC-语境所指-"+std::to_string(count),新语言结构信息种类::特征值,
         问 ? 新语言结构目的细目::选择问 : 新语言结构目的细目::陈述,{},
         {{"W",K::领域对象引用,R::主体,{C::正式信息节点},!问}},新语言结构来源种类::种子};
-    auto& g=d.组合.emplace();
+    auto& g=d;
     g.固定特征类型=F;
     if (问) {
         g.算子=新内容算子种类::态度;
@@ -35,7 +35,7 @@ namespace 海中鱼巣 {
         g.子项组.front().局部组.push_back(key);
         g.角色映射名.emplace(key,"所指");
     }
-    if (!count || !d.展开组合()) throw std::logic_error("concept reference composition incomplete");
+    if (!count || !d.展开句型()) throw std::logic_error("concept reference composition incomplete");
     return d;
 }
 
@@ -78,15 +78,15 @@ std::optional<稳定编码> 解读所指成分(std::string_view text,const 新�
 // 组织与文面引用同一组合定义。仅将声明中的局部角色投影到正式取材步骤。
 新表达组织知识定义 名称取材(const 新语言结构概念定义& sc) {
     const bool 选择=sc.细目==新语言结构目的细目::选择问;
-    if(选择 && sc.组合 && sc.组合->固定特征类型.值 && sc.句型展开
-        && sc==概念所指结构(sc.组合->固定特征类型,sc.句型展开->内容项组.size()-1)) {
+    if(选择 && sc.有句型子项() && sc.固定特征类型.值 && sc.句型展开
+        && sc==概念所指结构(sc.固定特征类型,sc.句型展开->内容项组.size()-1)) {
         新表达组织知识定义 d;
         d.适用类型={新表达用途::疑问,10};
         d.句型展开=*sc.句型展开;
         return d;
     }
-    if (!sc.组合 || !sc.句型展开 || (选择 ? sc!=方向选择结构(sc.组合->常量类型)
-        : sc.细目!=新语言结构目的细目::填项问 || !有效(sc.组合->固定特征类型)))
+    if (!sc.有句型子项() || !sc.句型展开 || (选择 ? sc!=方向选择结构(sc.常量类型)
+        : sc.细目!=新语言结构目的细目::填项问 || !有效(sc.固定特征类型)))
         throw std::logic_error("invalid reference composition");
     using R=新组织绑定角色;
     新表达组织知识定义 d;
@@ -144,7 +144,7 @@ std::optional<稳定编码> 解读所指成分(std::string_view text,const 新�
     新语言结构概念定义 d{问 ? "SC-名称挂接-填项" : "SC-名称挂接-明确别名",新语言结构信息种类::特征值,
         问 ? 新语言结构目的细目::填项问 : 新语言结构目的细目::陈述,{},
         {{"W",K::领域对象引用,R::主体,{C::正式信息节点}}},新语言结构来源种类::种子};
-    auto& g=d.组合.emplace();
+    auto& g=d;
     g.固定特征类型=F;
     if (问) {
         新内容算子 op{新内容算子种类::态度};
@@ -160,7 +160,7 @@ std::optional<稳定编码> 解读所指成分(std::string_view text,const 新�
         g.子项组.push_back({"特征值",{"W","C"}});
         d.含义角色组.push_back({"C",K::概念引用,R::归类概念,{C::存在概念,C::特征概念}});
     }
-    if (!d.展开组合()) throw std::logic_error("name reference composition incomplete");
+    if (!d.展开句型()) throw std::logic_error("name reference composition incomplete");
     return d;
 }
 
@@ -258,14 +258,14 @@ std::vector<新提问单选绑定> 取名称选择项(const 新关系实例树& 
          {"N",K::领域对象引用,R::主体,{C::正式信息节点},true},
          {"F",K::特征类型引用,R::特征类型,{C::正式特征类型},true}},
         新语言结构来源种类::种子};
-    auto& g=d.组合.emplace();
+    auto& g=d;
     g.算子=新内容算子种类::态度;
     g.根角色={"H","L"};
     g.角色映射名={{"W","方向名称"},{"C","所属比较"},{"A","被比较方"},{"B","参照方"},{"K","比较类型"}};
     g.子项组.push_back({"特征值",{"N","F"}});
     g.常量类型=FT;
     g.常量组={1,0,-1};
-    if (!d.展开组合()) throw std::logic_error("direction choice composition incomplete");
+    if (!d.展开句型()) throw std::logic_error("direction choice composition incomplete");
     return d;
 }
 
@@ -363,8 +363,8 @@ std::optional<std::array<std::string, 2>> 取方向称名模板角色(
     using K = 新语言知识角色种类;
     using R = 新语言知识参数角色;
     using C = 新语言知识角色类别;
-    if (!有效(挂接类型) || d.细目!=新语言结构目的细目::陈述 || d.操作 || !d.句型展开 || !d.组合) return {};
-    const auto& g=*d.组合;
+    if (!有效(挂接类型) || d.细目!=新语言结构目的细目::陈述 || d.操作 || !d.句型展开 || !d.有句型子项()) return {};
+    const auto& g=d;
     if (g.固定特征类型!=挂接类型 || !g.作用域.empty() || g.子项组.empty()
         || g.子项组.front().基元!="特征值" || g.子项组.front().局部组.size()!=2) return {};
     const auto& a=g.子项组.front().局部组;
