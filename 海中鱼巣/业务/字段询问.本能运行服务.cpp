@@ -680,25 +680,39 @@ bool 字段询问本能运行服务::实现::仍获告知授权(const 新服务�
     };
     if (是持续服务任务缺登记对象(p.依据->请求)) {
         if (!来话) return {};
+        const auto 变化=[&](const wchar_t* 环节) {
+            (void)记录运行日志(L"服务筹办",L"交往依据变化",L"M="+std::to_wstring(来话->值)+L" 位置="+环节);
+            return 新字段表达需求发布结果{S::前提已变化};
+        };
         const auto& q=p.依据->请求;
         const auto& c=*q.来源前驱上下文;
         const auto 父=s.表达任务所有者->读取服务需求补问父治理(s.完成服务,自我);
         using F=新服务需求补问父治理读取状态;
         if (父.状态==F::资源失败) throw std::bad_alloc{};
+        if (父.状态==F::前提已变化) return 变化(L"父治理");
         if (父.状态!=F::已读取 || 父.父需求!=q.父需求节点 || 父.父任务!=q.父任务节点
             || c.完成服务父需求!=s.完成服务 || c.交互者.自我存在节点!=自我 || c.构造诊断
             || c.本槽既有实例 || c.主体当前需求 || !c.完整候选组.empty()) return {};
         const auto w=读取已租用同窗副本(*来话,{});
+        if (w.状态==新补问同窗副本状态::前提已变化) return 变化(L"同窗副本");
         if (w.状态!=新补问同窗副本状态::已读取 || w.自我!=自我) return {};
         const auto 角色=s.语言owner.读取正式消息角色(*来话,新外设消息方向::接收);
         if (角色.状态==新接收指代调用状态::资源失败) throw std::bad_alloc{};
+        if (角色.状态==新接收指代调用状态::前提已变化) return 变化(L"原消息角色");
         const auto 条=s.语言owner.按来源消息读取接收场景信息(*来话);
         if (!角色.信息 || !角色.信息->事实 || !条 || 条->内容.种类!=新接收场景信息种类::招呼
             || 条->内容.说话者!=w.本窗对端 || 条->内容.交互场景!=w.外设场景) return {};
         using G=新招呼种类;
         std::set<std::string> 材料{"未登记","同窗"};
-        if (条->内容.招呼操作==新语言知识含义操作::招呼发起) 材料.insert("来话.发起");
-        if (条->内容.招呼操作==新语言知识含义操作::招呼维持) 材料.insert("来话.维持");
+        // 只交付完整原文已经确定的交往事实。表达目的由同一服务目标的促进路径给出。
+        if (!条->内容.招呼操作) return {};
+        using H=新语言知识含义操作;
+        switch (*条->内容.招呼操作) {
+        case H::招呼发起: 材料.insert("来话.发起"); break;
+        case H::招呼维持: 材料.insert("来话.维持"); break;
+        case H::招呼结束: 材料.insert("来话.结束"); break;
+        default: return {};
+        }
         const auto 路=选取(材料);
         if (!路) return {};
         const std::map<std::string,G> 类型{{"表达.发起",G::发起},{"表达.维持",G::维持},{"表达.结束",G::结束}};
@@ -724,11 +738,12 @@ bool 字段询问本能运行服务::实现::仍获告知授权(const 新服务�
                     || !w.关注版本 || w.关注版本->load()!=w.读到版本 || 停止.stop_requested() || 已请求停止()) return;
                 发布=s.语言owner.建立或取得交往表达(e,保护,w.原角色读据);
             });
-        if (!同窗) return {S::前提已变化};
+        if (!同窗) return 变化(L"同窗关注");
         if (发布.表达需求) 要求(s.语言owner.读取正式表达需求(*发布.表达需求)==e,"contact readback mismatch");
         (void)记录运行日志(L"服务筹办",L"促进路径独读",L"根="+std::to_wstring(c.服务根需求.值)
             +L" 完成服务="+std::to_wstring(s.完成服务.值)+L" D="+std::to_wstring(q.父需求节点.值)
             +L" T="+std::to_wstring(q.父任务节点.值)+L" M="+std::to_wstring(来话->值)
+            +L" 来话种类="+std::to_wstring(int(*条->内容.招呼操作))+L" 表达种类="+std::to_wstring(int(目的->second))
             +L" 逆推层数="+std::to_wstring(路->逆向链.size()-1)+L" 状态="+std::to_wstring(int(发布.状态))
             +L" E="+std::to_wstring(发布.表达需求 ? 发布.表达需求->值 : 0));
         return 发布;
@@ -991,8 +1006,22 @@ std::optional<新本能函数本次条件结果对> 字段询问本能运行服�
         if (结构.状态!=新表达结构组织状态::已组织) return 结果;
         const auto 知识=s.语言owner.读取表达组织知识(结构.所用组织知识节点);
         if (知识.定义.零槽文面.empty()) return 结果;
-        const auto& 文=知识.定义.零槽文面.front();
-        if (s.语言owner.解释交往文面(文)!=g->种类) return 结果;
+        // 只从本次表达目的的正式文面中择取。同义形式可用时避免照抄对端来话。
+        const auto 原=s.外设.读取消息保护(g->原消息);
+        using 读态=新外设事实状态;
+        if (原.状态==读态::资源失败) throw std::bad_alloc{};
+        if (原.状态==读态::未找到 || 原.状态==读态::未就绪) return 结果;
+        要求(原.状态==读态::已完成 && 原.消息.has_value(),"greeting source unreadable");
+        if (原.消息->来源.方向!=新外设消息方向::接收
+            || 原.消息->场景节点!=表达->成文参数.交互作用域 || 原.消息->窗口节点!=窗口实参->信息节点) return 结果;
+        const std::string* 选文=nullptr;
+        for (const auto& 形式:知识.定义.零槽文面) {
+            if (s.语言owner.解释交往文面(形式)!=g->种类) continue;
+            选文=&形式;
+            if (形式!=原.消息->UTF8正文) break;
+        }
+        if (!选文) return 结果;
+        const auto& 文=*选文;
         const auto 父=s.表达任务所有者->读取服务需求补问父治理(s.完成服务,表达->说话者.节点);
         using F=新服务需求补问父治理读取状态;
         if (父.状态==F::资源失败) throw std::bad_alloc{};

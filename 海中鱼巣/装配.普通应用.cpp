@@ -7441,6 +7441,9 @@ std::optional<稳定编码> 读取任务外设窗口(普通应用上下文& 当�
         }
         if (!输出) return P::等待输出变化;
         if(!任务->最近执行实例节点) throw std::logic_error("delivery without execution");
+        // 第一次读到的输出可能还未收件。收件回调会推进同一任务，
+        // 不把未收件的旧快照与随后到达的设备回执作一致性比较。
+        if (!输出->窗口收件时间) return P::等待输出变化;
         const auto root=*任务->最近执行实例节点;
         const auto material=当前.任务服务.查找任务结果材料(T,root);
         using Check=新任务治理结果材料核验状态;
@@ -7449,7 +7452,11 @@ std::optional<稳定编码> 读取任务外设窗口(普通应用上下文& 当�
         if(material.状态==Check::资源失败) throw std::bad_alloc{};
         if(material.状态!=Check::材料已足够 || !material.设备结果
             || material.设备结果->回执.输出消息!=输出->消息节点 || material.设备结果->收件时间!=输出->窗口收件时间)
-            throw std::logic_error("delivery readback inconsistent");
+            throw std::logic_error("delivery readback inconsistent: X="+std::to_string(root.值)
+                +", status="+std::to_string(int(material.状态))+", O="+std::to_string(输出->消息节点.值)
+                +", receipt="+std::to_string(输出->窗口收件时间->纳秒)
+                +", deviceO="+std::to_string(material.设备结果 ? material.设备结果->回执.输出消息.值 : 0)
+                +", deviceReceipt="+std::to_string(material.设备结果 ? material.设备结果->收件时间.纳秒 : 0));
         const auto 发=当前.外设世界树.读取消息(material.设备结果->发送);
         if(!发 || 发->对应输出消息节点!=输出->消息节点) throw std::logic_error("actual send changed");
         const auto 键=发->来源;

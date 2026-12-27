@@ -797,6 +797,9 @@ struct 新_自我线程类::实现 final {
         const auto 发布=开放询问->准备服务取得表达(当前,*初始化结果->自我存在,停止,来话);
         using E=新字段表达需求发布状态;
         if (发布.状态==E::资源失败) throw std::bad_alloc{};
+        if (来话 && !发布.表达需求)
+            (void)记录运行日志(L"服务筹办",L"交往未发布",L"M="+std::to_wstring(来话->值)
+                +L" 状态="+std::to_wstring(int(发布.状态)));
         if (来话 && 发布.状态==E::前提已变化 && !停止.stop_requested()) {
             待重读交往来源.insert(*来话);
             return;
@@ -829,6 +832,10 @@ struct 新_自我线程类::实现 final {
         const auto 父=任务服务->读取服务需求补问父治理(*初始化结果->完成服务需求,*初始化结果->自我存在);
         using F=新服务需求补问父治理读取状态;
         if (父.状态==F::资源失败) throw std::bad_alloc{};
+        if (父.状态==F::前提已变化) {
+            待重读交往来源.insert(M);
+            return;
+        }
         if (父.状态!=F::已读取) return;
         auto 边=任务管理->读取因果等待边(停止);
         if (std::holds_alternative<新任务因果读取取消>(边)) return;
