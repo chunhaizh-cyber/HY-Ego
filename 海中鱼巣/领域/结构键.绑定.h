@@ -12,6 +12,8 @@ namespace 海中鱼巣::结构键内部 {
 struct 键定义 final {
     std::string_view 标记;
     稳定编码* 节点;
+    // 组织根的唯一自指标记由底座核同，其余登记字段由组织所有者核验。
+    bool 组织根 = false;
 };
 
 inline bool 核同字段键(const 基础数据集& 数据, 稳定编码 键, std::string_view 标记) {
@@ -79,8 +81,11 @@ bool 绑定字段键(基础数据集& 数据, const std::array<定义, 项数>& 
     if (读.状态 != S::已完成 || 读.节点组.size() != 项数) return false;
     for (std::size_t i = 0; i < 项数; ++i) {
         const auto 键 = 读.节点组[i];
-        if ((有效(*组[i].节点) && *组[i].节点 != 键) || !核同字段键(数据, 键, 标记[i]))
-            return false;
+        if (有效(*组[i].节点) && *组[i].节点 != 键) return false;
+        if constexpr (requires { 组[i].组织根; }) {
+            if (组[i].组织根) continue;
+        }
+        if (!核同字段键(数据, 键, 标记[i])) return false;
     }
     if (入口) {
         const auto 树 = 数据.查询字段引用节点结构(读.节点组[类型序], 入口->类型字段);
