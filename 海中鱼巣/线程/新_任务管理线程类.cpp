@@ -828,6 +828,8 @@ struct 新_任务管理线程类::实现 final {
     std::chrono::steady_clock::time_point 下一条件复核时点{};
     // 复核自适应限频（仅调度节奏，不含业务语义）：一轮复核结束后，下次不早于“本轮耗时×3”之后，
     // 使同步领域读取在主循环中的占比不超过约四分之一，派发不被连续复核挤占。
+    static auto 复核后时点(std::chrono::steady_clock::time_point 末,
+        std::chrono::steady_clock::duration 耗时) noexcept { return 末 + 耗时 * 3; }
     struct 复核限频守卫 final {
         实现& 主;
         std::chrono::steady_clock::time_point& 下次;
@@ -838,7 +840,7 @@ struct 新_任务管理线程类::实现 final {
         ~复核限频守卫() {
             try {
                 const auto 末 = std::chrono::steady_clock::now();
-                const auto 候 = 末 + (末 - 起) * 3;
+                const auto 候 = 复核后时点(末,末-起);
                 std::lock_guard 锁(主.互斥);
                 if (候 > 下次) 下次 = 候;
             } catch (...) {}
@@ -977,6 +979,7 @@ struct 新_任务管理线程类::实现 final {
         std::shared_ptr<const 新因果计算回执> 已算回执;
         std::vector<因果子需求承接进度> 子需求承接进度;
         因果重筹办前缀 重新筹办前缀;
+        std::chrono::steady_clock::time_point 下次定时复核{};
     };
     std::map<std::uint64_t, 因果等待记录> 因果等待组;
 
@@ -5824,6 +5827,9 @@ struct 新_任务管理线程类::实现 final {
                         return x.请求.因果计算 && x.请求.任务节点.值==任务值;
                     })) continue;
                     if (仅外设 && !原记录.外设提前复核) continue;
+                    // 工作线程已完成的复核也服从同一限频规则。就绪、外设和未收口的复查均不受限。
+                    if (!原记录.复核待触发 && !原记录.外设提前复核
+                        && std::chrono::steady_clock::now()<原记录.下次定时复核) continue;
                     原记录.外设提前复核 = false;
                     // 缺正式服务对象的原任务保留定时复核，也接收同一特征的就绪事件。
                     if (!原记录.复核待触发 && !(原记录.依据.子需求节点组.empty()
@@ -5867,8 +5873,11 @@ struct 新_任务管理线程类::实现 final {
                     if(位置==因果等待组.end()||位置->second.定位!=记录.定位||位置->second.回执!=记录.回执)return;
                     依赖等待项 项;
                     项.键组=std::move(键组);项.登记代次=记录.已算依据 ? 记录.已算依据->取材代次 : 批次代次;项.因果定位=记录.定位;
+                治理分段计时::记(项.登记代次 == 就绪代次 ? L"因果登记同代" : L"因果登记跨代",任务值);
                     if(登记依赖等待已加锁(任务值,依赖等待种类::因果,std::move(项))!=依赖登记结果::已登记)
                         位置->second.复核待触发=true;
+                    else if (记录.已算回执)
+                        位置->second.下次定时复核=复核后时点(std::chrono::steady_clock::now(),记录.已算回执->复核用时);
                 };
                 {
                     // 已发布D不能因自身被扫描建立T而跳过交接；合法变化由任务owner核验。
@@ -6799,10 +6808,9 @@ struct 新_任务管理线程类::实现 final {
                 学习激活.开放 = true;
             已进入 = true;
             变化.notify_all();
-            while (!停止) {
-                治理分段计时::记(L"轮首",下一工作消费时点>std::chrono::steady_clock::now());
-                本轮又有外设提示 = false;
-                // 先回收已就绪回执，避免它们占据邮箱和同T排他位置。
+            // 调用前后均由管理线程持锁。轮首按原规则排空，治理阶段之间至多领取一份，
+            // 不插入尚未完成的状态迁移，也不越过资源退避。
+            const auto 核收就绪 = [&](bool 单份) {
                 while (!停止 && std::chrono::steady_clock::now() >= 下一工作消费时点) {
                     const auto 已完成工作 = std::find_if(
                         活动工作.begin(), 活动工作.end(), [](const auto& 占用) {
@@ -6831,13 +6839,29 @@ struct 新_任务管理线程类::实现 final {
 #endif
                     治理分段计时::记(L"办理回执"); 锁.lock(); 治理分段计时::记(L"等管理锁");
                     调度待触发 = true;
+                    if (单份) return true;
                 }
+                return false;
+            };
+            const auto 阶段间核收 = [&] {
+                锁.lock();
+                治理分段计时::记(L"等管理锁");
+                核收就绪(true);
+                if (停止) return false;
+                锁.unlock();
+                return true;
+            };
+            while (!停止) {
+                治理分段计时::记(L"轮首",下一工作消费时点>std::chrono::steady_clock::now());
+                本轮又有外设提示 = false;
+                核收就绪(false);
                 if (停止) continue;
 
                 锁.unlock(); 治理分段计时::记(L"扫描回执"); 轨迹.输出(); 治理分段计时::记(L"记录");
                 {
                     if (治理推进) 治理推进();
                     治理分段计时::记(L"治理推进");
+                    if (!阶段间核收()) continue;
                     // 诊断：主循环各推进步骤耗时（超过200毫秒才记）；调试开关关闭时直接调用。
                     const auto 计时 = [&]([[maybe_unused]] const wchar_t* 名, auto&& 步骤) {
 #ifdef HY_EGO_DEBUG_LOG_PARAM_BINDING
@@ -6859,6 +6883,7 @@ struct 新_任务管理线程类::实现 final {
                     推进词典等待依赖刷新(); 治理分段计时::记(L"词典依赖");
                     推进来源请求等待(); 治理分段计时::记(L"来源等待");
                     计时(L"推进等待复核", [&] { 推进等待复核(); });
+                    if (!阶段间核收()) continue;
                     计时(L"推进子需求不合法重筹办", [&] { 推进子需求不合法重筹办(); });
                     计时(L"尝试反馈筹办结果", [&] { 尝试反馈筹办结果(); });
                     计时(L"尝试反馈任务结果", [&] { 尝试反馈任务结果(); });
@@ -6868,6 +6893,7 @@ struct 新_任务管理线程类::实现 final {
                 }
                 治理分段计时::记(L"治理结束"); 锁.lock(); 治理分段计时::记(L"等管理锁");
 
+                核收就绪(true);
                 if (停止) continue;
                 std::shared_ptr<消息项> 项;
                 if (!活动.empty()) {
@@ -7217,6 +7243,8 @@ struct 新_任务管理线程类::实现 final {
                     活动.erase(std::find(活动.begin(), 活动.end(), 项));
                 }
 
+                核收就绪(true);
+                if (停止) continue;
                 锁.unlock(); 治理分段计时::记(L"承接收束");
 #ifdef HY_EGO_DEBUG_LOG_MANAGER_REPLY
                 if (项) 项->输出回执计时();
@@ -7286,6 +7314,7 @@ struct 新_任务管理线程类::实现 final {
                     [&](const auto& 项) { return 项->可处理时点 <= 现在; })) continue;
                 if (本轮又有外设提示 || 查找已到期表达任务事件已加锁() != 待推进表达任务.end()
                     || 查找已到期表达补问答案已加锁() != 等待表达补问答案.end()) continue;
+                if (核收就绪(true) || 停止) continue;
                 生命周期 = 新任务管理生命周期::等待消息; 治理分段计时::记(L"准备等待");
                 变化.wait_for(锁, (std::min)(等待时长(治理推进 ? (std::min<std::uint64_t>)(50,配置.资源重试间隔毫秒) : 配置.资源重试间隔毫秒),
                     等待时长(配置.调度复核间隔毫秒)));

@@ -109,6 +109,8 @@ struct 新因果计算请求 final {
 struct 新因果计算回执 final {
     std::optional<新任务因果复核结果> 复核;
     std::optional<新任务因果子需求提议> 提议;
+    // 仅供管理线程按既有复核节奏安排无事件的下一次轮询。
+    std::chrono::steady_clock::duration 复核用时{};
 };
 
 struct 新任务工作请求 final {

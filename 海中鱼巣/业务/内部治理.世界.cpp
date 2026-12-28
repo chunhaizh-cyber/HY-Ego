@@ -1,4 +1,5 @@
 #include "内部治理.世界.h"
+#include "../核心/治理分段计时.h"
 #include "../领域/世界挂接.全局根.h"
 #include "../领域/新_任务类.h"
 #include "../核心/容错检查.h"
@@ -652,6 +653,7 @@ std::optional<新治理任务特征动作变化结果> 新_内部治理世界类
 新治理动作登记结果 新_内部治理世界类::建立任务状态迁移动作(稳定编码 记录节点) noexcept {
     try {
         if (!任务读取_) throw std::runtime_error("migration task reader is not assembled");
+        治理分段计时::记(L"迁移动作开始",记录节点.值);
         const auto 记录 = 任务读取_->读取任务状态迁移记录(记录节点);
         if (!记录 || 记录->节点 != 记录节点) throw std::runtime_error("formal migration record missing");
         const auto 定义 = 任务读取_->读取任务状态迁移定义(记录->动作定义节点);
@@ -660,8 +662,10 @@ std::optional<新治理任务特征动作变化结果> 新_内部治理世界类
         const auto 治理 = 读取任务治理场景(记录->任务引用);
         if (!定义 || !当前 || !前 || !治理) throw std::runtime_error("migration action material missing");
         核验迁移记录前状态(*记录, *定义, *当前, *前, 特征概念服务_);
+        治理分段计时::记(L"迁移前态核对",记录节点.值);
         if (!现实场景_.存在属于场景范围(记录->现实来源场景节点, 记录->执行主体节点))
             throw std::runtime_error("migration actor has no real scene source");
+        治理分段计时::记(L"迁移主体范围",记录节点.值);
         const auto 已有 = 动态服务_.按来源查询动作(记录节点);
         if (已有.状态 != 新动态操作状态::已完成) throw std::runtime_error("migration action lookup failed");
         if (已有.动作) {
@@ -673,24 +677,31 @@ std::optional<新治理任务特征动作变化结果> 新_内部治理世界类
         }
         if (当前->当前状态 != 记录->前状态值)
             throw std::runtime_error("migration record is stale against current task state");
+        治理分段计时::记(L"迁移来源查重",记录节点.值);
         const auto 场景 = 治理场景_.获取场景(治理->场景节点);
         if (!场景 || 含节点(场景->状态节点组, 记录->前状态节点))
             throw std::runtime_error("migration before state is attached without its action");
+        治理分段计时::记(L"迁移场景读取",记录节点.值);
         核验挂接(治理场景_.添加治理任务引用(治理->场景节点, 记录->任务引用, *任务读取_));
         核验挂接(治理场景_.添加治理执行主体引用(治理->场景节点,
             记录->执行主体节点, 记录->现实来源场景节点, 现实场景_));
+        治理分段计时::记(L"迁移主体挂接",记录节点.值);
         核验挂接(治理场景_.添加治理状态(治理->场景节点, 记录->前状态节点, *任务读取_));
+        治理分段计时::记(L"迁移前态挂接",记录节点.值);
         const auto 动作 = 动态服务_.建立内部治理动作动态({记录->执行主体节点,
             记录->动作定义节点, 记录节点, 记录->任务引用, 记录->动作时间}, *任务读取_);
         if (动作.状态 != 新动态操作状态::已完成 || !动作.动态节点)
             throw std::runtime_error("migration action publication failed; status="
                 + std::to_string(static_cast<int>(动作.状态)));
+        治理分段计时::记(L"迁移动作建立",记录节点.值);
         核验挂接(治理场景_.添加治理动态(治理->场景节点, *动作.动态节点, *任务读取_));
+        治理分段计时::记(L"迁移动作挂接",记录节点.值);
         const auto 读回 = 动态服务_.按来源查询动作(记录节点);
         if (读回.状态 != 新动态操作状态::已完成 || !读回.动作
             || 读回.动作->节点 != *动作.动态节点 || !读回.动作->动作结果组.empty())
             throw std::runtime_error("new migration action readback failed");
         核验迁移记录动作(*记录, *读回.动作);
+        治理分段计时::记(L"迁移动作复读",记录节点.值);
         return {新治理动作登记状态::已建立, 动作.动态节点};
     } catch (const std::exception& e) {
         工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"建立任务状态迁移动作",
@@ -803,20 +814,27 @@ std::optional<新治理任务状态迁移结果> 新_内部治理世界类::读�
         if (!场景 || !含节点(场景->动态节点组, 来源.动作->节点)
             || !含节点(场景->状态节点组, 前->节点) || 含节点(场景->状态节点组, 后节点))
             throw std::runtime_error("migration action was not completely attached before state commit");
+        治理分段计时::记(L"迁移后态核对",记录节点.值);
         核验挂接(治理场景_.添加治理状态(治理->场景节点, 后节点, *任务读取_));
+        治理分段计时::记(L"迁移后态挂接",记录节点.值);
         const auto 变化 = 动态服务_.建立原子动态(记录->任务引用.虚拟存在节点, 前->节点, 后节点);
         if (变化.状态 != 新动态操作状态::已完成 || !变化.动态节点)
             throw std::runtime_error("migration result dynamic publication failed");
+        治理分段计时::记(L"迁移变化建立",记录节点.值);
         核验挂接(治理场景_.添加治理动态(治理->场景节点, *变化.动态节点, *任务读取_));
+        治理分段计时::记(L"迁移变化挂接",记录节点.值);
         if (动态服务_.关联动作结果(来源.动作->节点, *变化.动态节点,
             新动作结果关系类型::导致变化) != 新动态操作状态::已完成)
             throw std::runtime_error("migration action result association failed");
+        治理分段计时::记(L"迁移结果关联",记录节点.值);
         const auto 完整 = 读取任务状态迁移(记录节点);
         if (!完整 || 完整->后状态节点 != 后节点 || 完整->变化动态节点 != *变化.动态节点)
             throw std::runtime_error("migration completion readback failed");
+        治理分段计时::记(L"迁移完整复读",记录节点.值);
         // 5260 §4.2第6项：迁移完成后同步交付实际发生，前置窗口规则不变。
         交付实际发生(新治理任务变化结果{完整->治理场景节点, 完整->动作节点,
             完整->前状态节点, 完整->后状态节点, 完整->变化动态节点});
+        治理分段计时::记(L"迁移发生交付",记录节点.值);
         return *完整;
     } catch (const std::exception& e) {
         工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"完成任务状态迁移",
