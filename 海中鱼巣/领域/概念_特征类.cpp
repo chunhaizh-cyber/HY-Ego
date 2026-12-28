@@ -1,4 +1,5 @@
 #include "概念_特征类.h"
+#include "特征归组.消息域比较.h"
 #include "结构键.绑定.h"
 #include "../核心/日志系统.h"
 #include "新_特征类.h"
@@ -1367,9 +1368,7 @@ template<class 签名读取函数>
 特征概念值域比较结果 消息规则域关系(const 特征概念值域& 左,
     const 特征概念值域& 右, const 新_特征值类* 值服务) {
     if (!消息成员读取器 || !值服务) return {特征概念规则状态::读取接口未装配};
-    return 比较消息规则签名域(左, 右, [&](稳定编码 值, std::vector<稳定编码>& 签名) {
-        return 读取消息集合材料(值, *值服务, 签名);
-    });
+    return 特征归组内部::消息域比较批{*值服务,{}}.比较(左,右);
 }
 
 std::vector<基础组内初始字段> 编码存在集合域(const 特征概念值域& 域) {
@@ -2140,6 +2139,20 @@ bool 相邻或重叠(
 }
 
 } // namespace
+
+特征概念值域比较结果 特征归组内部::消息域比较批::比较(
+    const 特征概念值域& 左, const 特征概念值域& 右) {
+    消息成员核验批 本次;
+    return 比较消息规则签名域(左, 右, [&](稳定编码 值, std::vector<稳定编码>& 签名) {
+        if (const auto it=已读.find(值); it!=已读.end()) {
+            签名=it->second;
+            return 特征概念规则状态::已完成;
+        }
+        const auto 状态=读取消息集合材料(值,值服务,签名,nullptr,&本次);
+        if (状态==特征概念规则状态::已完成) 已读.emplace(值,签名);
+        return 状态;
+    });
+}
 
 namespace {
 [[noreturn]] void 信息引用定义故障(const wchar_t* why) noexcept {
