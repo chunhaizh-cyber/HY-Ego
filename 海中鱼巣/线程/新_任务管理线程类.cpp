@@ -536,6 +536,7 @@ struct 新_任务管理线程类::实现 final {
         bool 学习来源 = false;
         std::optional<新任务调度材料项> 筹办;
         std::optional<新任务方法选择结果> 同次选择{};
+        std::int64_t 入队微秒{}, 就绪微秒{}, 派发微秒{};
     };
     std::vector<表达任务事件> 待推进表达任务;
     struct 消息项 final {
@@ -4120,6 +4121,7 @@ struct 新_任务管理线程类::实现 final {
                         } else 请求 = *待派筹办工作;
                         待接纳.请求 = 请求;
                     }
+            const auto 派发微秒=std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
                     const auto 接收 = 提交普通工作(请求, 学习代次);
                     派发诊断(任务节点.值, L"提交种类=" << static_cast<int>(工作种类) << L" 接收=" << static_cast<int>(接收.状态));
                     if (接收.状态 == 新任务工作接收状态::已接收
@@ -4132,7 +4134,10 @@ struct 新_任务管理线程类::实现 final {
                             x.当前=查阶::查找中;x.工作号=请求.工作编号;
                         }
                         调度材料.erase(任务节点.值);
-                for (auto& x:待推进表达任务) if (x.任务==任务节点) x.筹办.reset();
+                for (auto& x:待推进表达任务) if (x.任务==任务节点) {
+                    x.派发微秒=派发微秒;
+                    x.筹办.reset();
+                }
                         等待来源.erase(任务节点.值);
                         上次等待材料.erase(任务节点.值);
                         if (!学习项 || 学习项->用途!=新学习查找用途::检查条件)
@@ -5201,6 +5206,7 @@ struct 新_任务管理线程类::实现 final {
             处理已完成执行工作(占用);
             return;
         }
+        const auto 消费微秒=std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
         新任务筹办处理结果 处理;
         新任务方法选择结果 同次选择;
         处理.原工作 = 占用.请求;
@@ -5586,6 +5592,8 @@ struct 新_任务管理线程类::实现 final {
                     if (r && r->方法召回) {
                         const auto& m=*r->方法召回;
                         文<<L" 召回="<<int(m.状态)<<L" 发表="<<(m.发布结果 ? int(m.发布结果->状态) : -1);
+                        文<<L" 入队微秒="<<x.入队微秒<<L" 就绪微秒="<<x.就绪微秒<<L" 派发微秒="<<x.派发微秒
+                          <<L" 消费微秒="<<消费微秒<<L" 核收微秒="<<std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
                     }
                     if (c) {
                         文<<L" 条件="<<int(c->状态)<<L" 选择="<<(c->方法选择状态 ? int(*c->方法选择状态) : -1);
@@ -6455,6 +6463,7 @@ struct 新_任务管理线程类::实现 final {
             const auto 已排队 = std::ranges::find(待推进表达任务,T,&表达任务事件::任务);
             if (已排队 == 待推进表达任务.end()) {
                 待推进表达任务.push_back({T,{},{},{},0,学习来源});
+                待推进表达任务.back().入队微秒=std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
             } else {
                 if (有效(来源任务)) 已排队->学习来源 = 学习来源;
                 已排队->可推进时点 = {};
@@ -6576,6 +6585,7 @@ struct 新_任务管理线程类::实现 final {
                 if (i!=待推进表达任务.end() && !待反馈任务.contains(T.值)
                     && !std::ranges::any_of(活动工作,[&](const auto& x){return x.请求.任务节点==T;})) {
                     i->筹办=std::move(材料);
+                    i->就绪微秒=std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
                     调度待触发=true;
                     变化.notify_all();
                 }

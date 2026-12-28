@@ -18628,7 +18628,8 @@ bool 新_任务类::读取分界采用结果材料(const 新任务执行信息& 
             +L" 范围="+std::to_wstring(b.选择条件 ? b.选择条件->候选配对.size():0)
             +L" 同向="+std::to_wstring(b.选择条件 ? b.选择条件->同向配对.size():0)
             +L" 命中="+std::to_wstring(b.命中选择配对.value_or(稳定编码{}).值)
-            +L" 完成="+std::to_wstring(a->允许形成完成决议()));
+        +L" 完成="+std::to_wstring(a->允许形成完成决议())
+        +L" 单调微秒="+std::to_wstring(std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now().time_since_epoch()).count()));
         using V=新任务影响验证状态;
         if(!b.选择条件||!a->允许形成完成决议()||b.来源方法节点!=x->方法节点
             ||(!x->普通动作节点 && x->组合步骤执行组.empty())
@@ -26652,6 +26653,8 @@ void 新_任务类::发表任务候选(const 新需求信息& 需求,新任务�
     稳定编码 任务节点, const 新任务筹办排除集& 排除) noexcept {
     新任务治理方法召回结果 结果;
     结果.任务节点 = 任务节点;
+    const auto 计时=[] { return std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now().time_since_epoch()).count(); };
+    const auto 开始=计时();
 #ifdef HY_EGO_DEBUG_LOG_PARAM_BINDING
     int 召回诊断行=0;
     struct 召回诊断守卫_t{const 新任务治理方法召回结果& r;const int& 行;~召回诊断守卫_t(){if(r.状态==新任务治理方法召回状态::任务状态已变化)海中鱼巣参数绑定诊断(L"召回状态已变化 任务="<<r.任务节点.值<<L" 行="<<行);}} 召回诊断守卫{结果,召回诊断行};
@@ -26794,7 +26797,9 @@ void 新_任务类::发表任务候选(const 新需求信息& 需求,新任务�
         }
 
         锁.unlock();
+        const auto 查询开始=计时();
         if (!读取任务候选定义(*需求,排除,结果)) return 结果;
+        const auto 查询完成=计时();
         锁.lock();
         // 核同含任务、候选链接、需求目标、筹办保护。失配时不得交付旧候选或发布空结果。
         if (!治理已初始化_ || !有效(新方法组织根节点)) {
@@ -26809,6 +26814,11 @@ void 新_任务类::发表任务候选(const 新需求信息& 需求,新任务�
         }
         锁.unlock();
         发表任务候选(*需求,结果,nullptr,{});
+        if (场景批.交付) try {
+            (void)记录运行日志(L"任务",L"候选取材计时",L"T="+std::to_wstring(任务节点.值)
+                +L" 开始微秒="+std::to_wstring(开始)+L" 查询微秒="+std::to_wstring(查询开始)
+                +L" 定义微秒="+std::to_wstring(查询完成)+L" 发布微秒="+std::to_wstring(计时()));
+        } catch (...) {} // 计时不改变候选发表结果。
         return 结果;
     } catch (const std::bad_alloc&) {
         结果.状态 = 新任务治理方法召回状态::资源失败;
