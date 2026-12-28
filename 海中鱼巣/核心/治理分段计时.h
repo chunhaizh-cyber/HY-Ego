@@ -12,7 +12,7 @@ class 治理分段计时 final {
     治理分段计时* 前=当前;
     const wchar_t* 类;
     std::uint64_t 工作;
-    std::array<段,192> 组;
+    std::array<段,384> 组;
     size_t 数{};
     std::int64_t 起=时(),锁{},读{};
     bool 满{};
@@ -21,7 +21,9 @@ public:
         return std::chrono::duration_cast<std::chrono::microseconds>(
             std::chrono::steady_clock::now().time_since_epoch()).count();
     }
-    explicit 治理分段计时(const wchar_t* 类别,std::uint64_t 号=0) noexcept : 类(类别),工作(号){ 当前=this; }
+    explicit 治理分段计时(const wchar_t* 类别,std::uint64_t 号=0) noexcept : 类(类别),工作(号){
+        if constexpr (调试切片信息<调试切片::TASK_TIMELINE>::开启) 当前=this;
+    }
     治理分段计时(const 治理分段计时&)=delete;
     ~治理分段计时(){ 当前=前; }
     static void 记(const wchar_t* 名,std::uint64_t 号=0) noexcept {

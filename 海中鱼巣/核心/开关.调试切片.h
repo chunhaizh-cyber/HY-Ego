@@ -89,6 +89,8 @@ enum class 调试切片 : std::uint8_t {
     // 具名计时无需 /Gh /GH。若单独使用编译器全函数跟踪，仍须另配 /Gh /GH 及工程外记录钩子。
     // 与 HY_EGO_STARTUP_TIMING 合用时按装配阶段汇报。定位后关闭，核对 调试_FUNCTION_TIMING.log。
     FUNCTION_TIMING,
+    // 任务取材、筹办、调度和回执时序。仅定位时启用 HY_EGO_DEBUG_LOG_TASK_TIMELINE。
+    TASK_TIMELINE,
 };
 
 template <调试切片 切片> struct 调试切片信息;
@@ -208,6 +210,12 @@ HY_调试切片登记(MANAGER_REPLY, false);
 HY_调试切片登记(FUNCTION_TIMING, true);
 #else
 HY_调试切片登记(FUNCTION_TIMING, false);
+#endif
+
+#ifdef HY_EGO_DEBUG_LOG_TASK_TIMELINE
+HY_调试切片登记(TASK_TIMELINE, true);
+#else
+HY_调试切片登记(TASK_TIMELINE, false);
 #endif
 
 #undef HY_调试切片登记

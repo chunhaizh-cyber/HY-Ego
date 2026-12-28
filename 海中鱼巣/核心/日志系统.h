@@ -283,6 +283,7 @@ class 筹办计时 final {
 public:
     筹办计时(const wchar_t* 名, std::uint64_t 号, bool 关注 = false) noexcept
         : 首层(!当前), 编号(号) {
+        if constexpr (!调试切片信息<调试切片::TASK_TIMELINE>::开启) return;
         if (首层) {
             当前 = &本线程();
             当前->数 = 0;
@@ -296,6 +297,7 @@ public:
     筹办计时(const 筹办计时&) = delete;
     筹办计时& operator=(const 筹办计时&) = delete;
     void 记(const wchar_t* 名) const noexcept {
+        if constexpr (!调试切片信息<调试切片::TASK_TIMELINE>::开启) return;
         if (当前->数 < 128) 当前->项[当前->数++] = {名, 编号, 钟::now()};
         else 当前->截断 = true;
     }
@@ -308,6 +310,7 @@ public:
         }
     };
     ~筹办计时() noexcept {
+        if constexpr (!调试切片信息<调试切片::TASK_TIMELINE>::开启) return;
         记(L"返回");
         if (!首层) return;
         const auto& 表 = *当前;
