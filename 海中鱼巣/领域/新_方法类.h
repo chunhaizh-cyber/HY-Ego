@@ -506,7 +506,7 @@ private:
     // 没有独立操作概念的过程只能由持有原说明及其完整读据的调用者使用。
     static bool 符合声明作用域(const 执行结构读取结果&, const 待完善方法读回*);
     新方法候选结果 查询候选方法内部(const 新方法候选查询&, 调度方法头组*,
-        const 待完善方法读回* 所据说明=nullptr) const noexcept;
+        const 待完善方法读回* 所据说明=nullptr, std::vector<新方法信息>* 本次候选定义=nullptr) const noexcept;
     // 仅标记本次私有准备是否已经完整交付，不作为长期业务状态。
     struct 方法虚拟存在准备 final {
         新方法虚拟存在读回 信息;

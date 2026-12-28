@@ -1,6 +1,7 @@
 #include "方法.必要条件投影.h"
 #include "结构键.绑定.h"
 #include "关系概念类.h"
+#include "../核心/治理分段计时.h"
 #include "../核心/容错检查.h"
 
 #include <algorithm>
@@ -8141,7 +8142,9 @@ std::optional<新方法信息> 新_方法类::获取方法(
         if (根方法节点组.empty() || std::any_of(根方法节点组.begin(),
             根方法节点组.end(), [](auto 编码) { return !有效(编码); }))
             return {状态::入口拒绝, {}, {}};
+        治理分段计时::记(L"等闭包方法锁",根方法节点组.size());
         std::lock_guard 锁(新方法互斥);
+        治理分段计时::记(L"获得闭包方法锁",根方法节点组.size());
         if (!结构已分配()) return {状态::尚未初始化, {}, {}};
         if (!结构仍存在()) 工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__,
             L"读取方法执行结构闭包", L"方法结构元数据损坏");
@@ -8192,6 +8195,7 @@ std::optional<新方法信息> 新_方法类::获取方法(
         }
         std::sort(结果.方法组.begin(), 结果.方法组.end(),
             [](const auto& 左, const auto& 右) { return 左.节点 < 右.节点; });
+        治理分段计时::记(L"闭包本体与调用边",结果.方法组.size());
         std::set<稳定编码> 图节点,保护身份{新方法组织根节点};
         std::vector<基础联合节点快照> 场景概念保护;
         const auto addProof=[&](const std::vector<基础联合节点快照>& proof) {
@@ -8268,6 +8272,7 @@ std::optional<新方法信息> 新_方法类::获取方法(
             }
         }
         std::vector<稳定编码> 栈;
+        治理分段计时::记(L"闭包范围证明",保护身份.size());
         for(const auto& M:结果.方法组)栈.push_back(M.节点);
         while(!栈.empty()) {
             const auto n=栈.back();栈.pop_back();
@@ -8321,12 +8326,14 @@ std::optional<新方法信息> 新_方法类::获取方法(
             }
         }
         const std::vector<稳定编码> 请求身份{保护身份.begin(),保护身份.end()};
-        const auto 完整=全局基础数据集.查询节点组完整结构(请求身份);
+        治理分段计时::记(L"闭包结构收集",请求身份.size());
+        auto 完整=全局基础数据集.查询节点组完整结构(请求身份);
         if(完整.状态!=基础结构操作状态::已完成||完整.节点组.size()!=请求身份.size())
             throw std::runtime_error("method execution protection capture failed");
-        for(const auto& n:完整.节点组) {
+        结果.完整保护组.reserve(请求身份.size());
+        for(auto& n:完整.节点组) {
             if(!n.快照)throw std::runtime_error("method execution protection missing snapshot");
-            结果.完整保护组.push_back(*n.快照);
+            结果.完整保护组.push_back(std::move(*n.快照));
         }
         // 变化分类（2026-11-08用户裁决，判据见基础层 联合快照容许变化判定）：本闭包读取组之外的节点指向组内节点的
         // 引用增删（他处召回的候选材料引用、学习记录、状态、概念新成员等）不算定义变化；组内节点本体字段改变、
@@ -8354,6 +8361,7 @@ std::optional<新方法信息> 新_方法类::获取方法(
             if(b==结果.完整保护组.end())return 报变化(a,nullptr,L"概念证明");
             if(!联合快照容许变化判定(*b,a,读取组))return 报变化(a,&*b,L"概念证明");
         }
+        治理分段计时::记(L"闭包证明核同",场景概念保护.size());
         for(const auto& old:结果.方法组)
             if(读取方法信息本体(old.节点,特征概念服务_,*this,存在概念服务_,false,true,
                 通用初始概念核验::由闭包集中读取)!=old) {
@@ -8362,20 +8370,24 @@ std::optional<新方法信息> 新_方法类::获取方法(
                 if(方法快照==结果.完整保护组.end())throw std::runtime_error("method execution protection lacks method snapshot");
                 return 报变化(*方法快照,nullptr,L"方法定义重读");
             }
-        const auto 再读=全局基础数据集.查询节点组完整结构(请求身份);
+        治理分段计时::记(L"闭包方法复核",结果.方法组.size());
+        auto 再读=全局基础数据集.查询节点组完整结构(请求身份);
         if(再读.状态!=基础结构操作状态::已完成||再读.节点组.size()!=结果.完整保护组.size())
             throw std::runtime_error("method execution protection recapture failed");
         std::vector<基础联合节点快照> 较新保护;
         较新保护.reserve(结果.完整保护组.size());
         for(const auto& a:结果.完整保护组) {
-            const auto b=std::find_if(再读.节点组.begin(),再读.节点组.end(),
-                [&](const auto& v){return v.查询节点==a.结构.节点.编码;});
+            auto b=再读.节点组.begin()+较新保护.size();
+            if(b->查询节点!=a.结构.节点.编码)
+                b=std::find_if(再读.节点组.begin(),再读.节点组.end(),
+                    [&](const auto& v){return v.查询节点==a.结构.节点.编码;});
             if(b==再读.节点组.end()||!b->快照)return 报变化(a,nullptr,L"保护重读");
             if(!联合快照容许变化判定(*b->快照,a,读取组))return 报变化(a,&*b->快照,L"保护重读");
-            较新保护.push_back(*b->快照);
+            较新保护.push_back(std::move(*b->快照));
         }
         // 容许的组外引用增删以后读者为准，交给使用方的保护保持最新。
         结果.完整保护组=std::move(较新保护);
+        治理分段计时::记(L"闭包保护复核",请求身份.size());
         return 结果;
     } catch (const 引用内容定义前提变化&) {
         return {状态::前提已变化,{},{},{}};
@@ -9782,7 +9794,9 @@ bool 新_方法类::符合声明作用域(const 执行结构读取结果& graph,
 }
 
 新方法候选结果 新_方法类::查询候选方法内部(
-    const 新方法候选查询& 查询, 调度方法头组* 同轮头,const 待完善方法读回* 所据说明) const noexcept {
+    const 新方法候选查询& 查询, 调度方法头组* 同轮头,const 待完善方法读回* 所据说明,
+    std::vector<新方法信息>* 本次候选定义) const noexcept {
+    if (本次候选定义) 本次候选定义->clear();
     调度方法头组 上次;
     if (同轮头) 上次.swap(*同轮头);
 #ifdef HY_EGO_DEBUG_LOG_METHOD_LOOKUP
@@ -9829,7 +9843,9 @@ bool 新_方法类::符合声明作用域(const 执行结构读取结果& graph,
 #endif
     新方法候选结果 结果;
     try {
+        治理分段计时::记(L"等候选方法锁");
         std::unique_lock 锁(新方法互斥);
+        治理分段计时::记(L"获得候选方法锁");
         if (!结构仍存在()) {
             结果.状态 = 新方法操作状态::尚未初始化;
             return 结果;
@@ -9852,6 +9868,7 @@ bool 新_方法类::符合声明作用域(const 执行结构读取结果& graph,
             if (!结构仍存在()) { 结果.状态 = 新方法操作状态::尚未初始化; 结果.方法节点组.clear(); return 结果; }
         }
         结果.方法节点组.clear();
+            std::vector<新方法信息> 已读定义;
         bool 重查 = false;
         const auto 成员组 = 读取多节点字段(新方法组织根节点, 方法成员字段, 特征概念服务_);
         if (!成员组) {
@@ -9953,14 +9970,17 @@ bool 新_方法类::符合声明作用域(const 执行结构读取结果& graph,
                 if (!组合调用结构闭合(graph) || !符合声明作用域(graph,所据说明)) continue;
             }
             结果.方法节点组.push_back(方法节点);
+                if (本次候选定义) 已读定义.push_back(std::move(*方法));
 #ifdef HY_EGO_DEBUG_LOG_METHOD_LOOKUP
             记录监控([&](auto& 文本) { 文本 << L"纳入候选方法=" << 方法节点.值; });
 #endif
         }
         if (重查) continue;
         if (同轮头) 同轮头->swap(本次);
+            if (本次候选定义) 本次候选定义->swap(已读定义);
         break;
         }
+        治理分段计时::记(L"候选方法筛选完",结果.方法节点组.size());
         结果.状态 = 新方法操作状态::已找到;
 #ifdef HY_EGO_DEBUG_LOG_METHOD_LOOKUP
         记录监控([&](auto& 文本) { 文本 << L"查询完成；候选数量=" << 结果.方法节点组.size(); });

@@ -1074,7 +1074,15 @@ std::optional<bool> 核信息交付(const 新方法信息& m) {
     if (!核) return false;
     return 核(m);
 }
-bool 筛选信息交付(std::vector<稳定编码>& 组,const 新_方法类& 服务) {
+// 仅在一次方法所有者查询返回后供筛选使用。发布时必须独立再查，不能跨轮复用。
+struct 当次候选定义 final {
+    std::vector<新方法信息> 组;
+    const 新方法信息* 获取方法(稳定编码 M) const {
+        const auto i=std::ranges::find(组,M,&新方法信息::节点);
+        return i==组.end() ? nullptr : &*i;
+    }
+};
+bool 筛选信息交付(std::vector<稳定编码>& 组,const auto& 服务) {
     std::vector<稳定编码> 命中;
     for (auto id:组) {
         const auto m=服务.获取方法(id);
@@ -1393,7 +1401,7 @@ template<class 方法服务类>
 
 	// 直属学习同时召回直接改变所求特征的根与可取得外部材料的根。
 	// 后者只承诺表达，不以所求特征作为它的直接结果。
-	bool 过滤信息候选(std::vector<稳定编码>& ids,const 新_方法类& 服务,
+    bool 过滤信息候选(std::vector<稳定编码>& ids,const 当次候选定义& 服务,
 		const 概念_特征类& 概念,std::optional<稳定编码> 所求) {
 		auto 问=ids;
 		if (!筛选信息交付(问,服务)) return false;
@@ -12593,6 +12601,7 @@ bool 新_任务类::需求属于任务服务集(稳定编码 T, 稳定编码 D) 
         for(const auto n:*members){const 稳定编码 t{n};require(有效(t),"源集合包含无效任务身份");result.成员组.push_back(t);}
         std::sort(result.成员组.begin(),result.成员组.end());
         require(std::adjacent_find(result.成员组.begin(),result.成员组.end())==result.成员组.end(),"源集合包含重复任务身份");
+    治理分段计时::记(L"集合特征取材",E.值);
         const auto mapping=读取需求列表任务对应();
         if(mapping.状态==新任务操作状态::资源失败)return {S::资源失败,{},{}};
         if(mapping.状态!=新任务操作状态::已找到)throw std::logic_error("新增成员基准D/T投影读取不完整");
@@ -12604,13 +12613,17 @@ bool 新_任务类::需求属于任务服务集(稳定编码 T, 稳定编码 D) 
             // 对应表经列表项成员枚举得出：列表项本身是本步读取的来源，须纳入保护（成员引用删除才可被发现）。
             if(item.需求列表项节点)graph.insert(*item.需求列表项节点);
         }
+    治理分段计时::记(L"集合来源保护",graph.size());
         捕获因果节点保护(protect,graph);
+    治理分段计时::记(L"集合捕获",graph.size());
         const auto projectedAgain=查询服务任务(excluded);
         if(projectedAgain.状态==新任务操作状态::资源失败)return {S::资源失败,{},{}};
         if(projectedAgain.状态!=新任务操作状态::已找到)throw std::logic_error("新增成员基准D/T投影复读不完整");
         if(projectedAgain.任务节点组!=result.成员组)return {S::前提已变化,{},{}};
+    治理分段计时::记(L"服务投影复读",graph.size());
         {std::lock_guard lock(新任务互斥);if(服务需求取得合同_!=config||服务任务排除需求_!=excluded)return {S::前提已变化,{},{}};}
         if(!核同因果节点保护(protect)||!需求服务_.核同提议源(源))return {S::前提已变化,{},{}};
+    治理分段计时::记(L"集合保护核同",graph.size());
         return {S::已读取,std::move(result),std::move(protect)};
     }catch(新需求目标定义核验状态 s){
         if(s==新需求目标定义核验状态::前提已变化)return {S::前提已变化,{},{}};
@@ -12635,6 +12648,9 @@ bool 新_任务类::需求属于任务服务集(稳定编码 T, 稳定编码 D) 
         if(def.状态==新需求目标定义核验状态::依赖未就绪)return {S::依赖未就绪,{},{},{},{}};
         if(def.状态!=新需求目标定义核验状态::已完成)return {S::未支持,{},{},{},{}};
         const auto& c=*t.目标.新增成员来源见证;
+    std::optional<新任务服务需求取得合同> 本次合同;
+    稳定编码 本次排除;
+    {std::lock_guard lock(新任务互斥);本次合同=服务需求取得合同_;本次排除=服务任务排除需求_;}
         auto current=读取新增成员目标基准内部(t.目标存在节点,c.要求.源特征类型概念节点,源);
         if(current.状态!=S::已读取)return {current.状态,{},{},{},{}};
         贡献要求(current.基准.has_value());
@@ -12649,6 +12665,7 @@ bool 新_任务类::需求属于任务服务集(稳定编码 T, 稳定编码 D) 
         std::vector<稳定编码> baseline;for(const auto id:*values)baseline.push_back(稳定编码{id});
         std::vector<稳定编码> added;std::set_difference(current.基准->成员组.begin(),current.基准->成员组.end(),
             baseline.begin(),baseline.end(),std::back_inserter(added));
+    治理分段计时::记(L"集合差集",added.size());
         std::vector<新需求新增成员来源见证> witnesses;
         std::vector<std::pair<稳定编码,新需求信息>> adopted;
         for(const auto T:added){
@@ -12685,10 +12702,19 @@ bool 新_任务类::需求属于任务服务集(稳定编码 T, 稳定编码 D) 
         }
         for(const auto& [T,d]:adopted)if(!需求服务_.提议需求值相同(需求服务_.获取需求(d.节点),std::optional{d},源)
             ||查询需求任务(d.节点)!=T)return {S::前提已变化,{},{},{},{}};
+    if (added.empty()) {
+        // 无新增项时未展开任何行动请求。沿用已核过 D/T 投影的同次完整基准，
+        // 仍核配置以及集合、材料、D/T、列表项与需求提议源的全部预期。
+        std::lock_guard lock(新任务互斥);
+        if(!本次合同||!有效(本次排除)||本次合同!=服务需求取得合同_||本次排除!=服务任务排除需求_)
+            return {S::前提已变化,{},{},{},{}};
+    } else {
         const auto fresh=读取新增成员目标基准内部(t.目标存在节点,c.要求.源特征类型概念节点,源);
         if(fresh.状态!=S::已读取)return {fresh.状态,{},{},{},{}};
-        if(fresh.基准!=current.基准||!合并需求结果保护(protect,fresh.完整保护)
-            ||!核同因果节点保护(protect)||!需求服务_.核同提议源(源))return {S::前提已变化,{},{},{},{}};
+        if(fresh.基准!=current.基准||!合并需求结果保护(protect,fresh.完整保护))
+            return {S::前提已变化,{},{},{},{}};
+    }
+    if(!核同因果节点保护(protect)||!需求服务_.核同提议源(源))return {S::前提已变化,{},{},{},{}};
         return {S::已读取,std::move(current.基准),count.比较值,std::move(witnesses),std::move(protect)};
     }catch(新需求目标定义核验状态 s){
         if(s==新需求目标定义核验状态::前提已变化)return {S::前提已变化,{},{},{},{}};
@@ -16751,7 +16777,8 @@ namespace {
         // 方法目录由方法服务独立核验。查询只用本次请求值，不占着任务锁遍历全目录。
         锁.unlock();
         分段耗时.记(L"权威查询候选方法");
-        auto 权威候选 = 方法服务_.查询候选方法(请求.查询);
+        当次候选定义 本次定义;
+        auto 权威候选 = 方法服务_.查询候选方法内部(请求.查询,nullptr,nullptr,&本次定义.组);
         分段耗时.记(L"核对候选");
         if (权威候选.状态 != 新方法操作状态::已找到) {
             结果.状态 = 权威候选.状态 == 新方法操作状态::资源失败
@@ -16762,19 +16789,19 @@ namespace {
         // 权威查询后的逐项方法读取同样只使用请求与需求副本；回锁后才采用过滤结论。
         bool 需重新召回 = false, 内容候选不可读 = false;
         if (学习询问 || (!学习 && 是补问叶子(*需求))) {
-		需重新召回=!过滤信息候选(权威候选.方法节点组,方法服务_,特征概念服务_,
+        需重新召回=!过滤信息候选(权威候选.方法节点组,本次定义,特征概念服务_,
 			学习询问 ? std::optional{请求.需求目标.目标特征类型概念节点} : std::nullopt);
         } else if (请求.需求目标.引用内容定位) {
             auto& 候选 = 权威候选.方法节点组;
             std::erase_if(候选, [&](稳定编码 M) {
                 if (内容候选不可读) return false;
-                const auto m = 方法服务_.获取方法(M);
+                const auto m = 本次定义.获取方法(M);
                 if (!m) { 内容候选不可读 = true; return false; }
                 return !有本叶内容知识(*m, *需求, 存在概念服务_);
             });
         } else {
             const auto 粗召回 = 权威候选.方法节点组;
-            需重新召回 = !只留可改变方法(权威候选.方法节点组, 请求.需求目标.目标特征类型概念节点, 方法服务_, 特征概念服务_)
+            需重新召回 = !只留可改变方法(权威候选.方法节点组, 请求.需求目标.目标特征类型概念节点, 本次定义, 特征概念服务_)
                 || (权威候选.方法节点组 != 请求.候选方法节点组
                     && std::includes(粗召回.begin(), 粗召回.end(),
                         请求.候选方法节点组.begin(), 请求.候选方法节点组.end()));
@@ -26656,14 +26683,15 @@ void 新_任务类::按补问答案写入被认知需求(稳定编码 T,稳定�
 bool 新_任务类::读取任务候选定义(const 新需求信息& 需求,const 新任务筹办排除集& 排除,
     新任务治理方法召回结果& 结果,bool 学习询问) const {
     const auto 查询 = 学习询问 ? 新方法候选查询{} : 构造任务目标候选查询(需求);
-    结果.方法查询 = 方法服务_.查询候选方法(查询);
+    当次候选定义 本次定义;
+    结果.方法查询 = 方法服务_.查询候选方法内部(查询,nullptr,nullptr,&本次定义.组);
     if (结果.方法查询->状态 == 新方法操作状态::已找到 && (学习询问 || 是补问叶子(需求))
-		&& !过滤信息候选(结果.方法查询->方法节点组,方法服务_,特征概念服务_,
+        && !过滤信息候选(结果.方法查询->方法节点组,本次定义,特征概念服务_,
 			学习询问 ? std::optional{需求.目标.目标特征类型概念节点} : std::nullopt)) {
         结果.状态=新任务治理方法召回状态::资源失败;return false;
     }
     if (结果.方法查询->状态 == 新方法操作状态::已找到 && !学习询问 && !是补问叶子(需求) && !需求.目标.引用内容定位
-        && !只留可改变方法(结果.方法查询->方法节点组, 需求.目标.目标特征类型概念节点, 方法服务_, 特征概念服务_)) {
+        && !只留可改变方法(结果.方法查询->方法节点组, 需求.目标.目标特征类型概念节点, 本次定义, 特征概念服务_)) {
         结果.状态 = 新任务治理方法召回状态::资源失败;
         return false;
     }
@@ -26678,7 +26706,7 @@ bool 新_任务类::读取任务候选定义(const 新需求信息& 需求,const
     if(需求.目标.引用内容定位 && !是补问叶子(需求)) {
         auto& 候选=结果.方法查询->方法节点组;
         候选.erase(std::remove_if(候选.begin(),候选.end(),[&](稳定编码 M){
-            const auto m=方法服务_.获取方法(M);
+            const auto m=本次定义.获取方法(M);
             if(!m)throw std::logic_error("content candidate method unreadable");
             return !有本叶内容知识(*m,需求,存在概念服务_);
         }),候选.end());
