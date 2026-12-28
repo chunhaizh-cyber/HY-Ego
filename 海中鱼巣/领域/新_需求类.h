@@ -1,4 +1,5 @@
 #pragma once
+#include <map>
 #include <memory>
 #include <mutex>
 
@@ -1335,7 +1336,8 @@ private:
     来源准备单需求治理可停止结果 读取来源准备单需求治理保护(稳定编码,std::stop_token) const;
     来源准备自我列表域可停止结果 读取来源准备自我列表域保护(std::stop_token) const;
     新需求全集可停止结果 查询全部需求可抛内部(std::stop_token,
-        来源候选枚举保护批* 保护=nullptr) const;
+        来源候选枚举保护批* 保护=nullptr,
+        std::map<稳定编码,新需求治理信息>* 同次自我治理=nullptr) const;
     新需求记录全集结果 查询全部需求记录可抛内部(来源候选枚举保护批* 保护=nullptr,
         std::vector<新需求治理信息>* 同次完整治理组=nullptr) const;
     新需求列表全集可停止结果 查询全部需求列表可抛内部(std::stop_token,
