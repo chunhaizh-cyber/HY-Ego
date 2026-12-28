@@ -2541,11 +2541,12 @@ private:
         const 新任务本次场景核验批&, 基础字段关系* 本次确认关系 = nullptr) noexcept;
     新因果候选事实 读取结算候选身份(稳定编码, std::stop_token,
         const 新任务需求准备保护批&) const;
+    struct 结算候选共用读据;
     结算因果资格核心 读取结算候选资格核心(
         稳定编码, const std::optional<新服务值最终来源定位>&, std::stop_token,
-        const 新任务需求准备保护批&) const;
+        const 新任务需求准备保护批&, const 结算候选共用读据* = nullptr) const;
     新结算因果候选可停止结果 读取结算因果候选事实已加锁(稳定编码,
-        const 新先天因果信息&,std::stop_token,const 新任务需求准备保护批&) const;
+        const 新先天因果信息&,std::stop_token,const 新任务需求准备保护批&, const 结算候选共用读据* = nullptr) const;
     enum class 因果取材范围 { 完整请求, 仅核恢复前父目标与基准 };
     新因果筹办请求 构造因果筹办请求(稳定编码, 稳定编码 本次需求D,
         const std::optional<新先天因果信息>&, const std::vector<新因果任务等待边>&, std::stop_token 停止,

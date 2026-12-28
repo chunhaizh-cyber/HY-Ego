@@ -7117,9 +7117,9 @@ void 捕获因果材料保护(std::vector<基础联合节点快照>& 保护,cons
     捕获因果节点保护(保护,闭包);
 }
 // 同次请求共用一次全集/直接材料读取；实际资格计算仍在本保护建立后重新读取。
-void 捕获因果贡献保护(const 新_任务类& 服务,const std::set<稳定编码>& 需求组,
+贡献对应全集 捕获因果贡献保护(const 新_任务类& 服务,const std::set<稳定编码>& 需求组,
     std::vector<基础联合节点快照>& 保护){
-    if(需求组.empty())return;
+    if(需求组.empty())return {};
     捕获因果节点保护(保护,{任务集合根节点,需求树根节点});
     const auto 枚举=服务.读取需求列表任务对应();
     if(枚举.状态==新任务操作状态::资源失败)throw std::bad_alloc{};
@@ -7143,6 +7143,7 @@ void 捕获因果贡献保护(const 新_任务类& 服务,const std::set<稳定�
     for(const auto& 已采:保护)闭包.erase(已采.结构.节点.编码);
     捕获因果节点保护(保护,闭包);
     if(!核同因果节点保护(保护))throw 因果读取来源变化信号{};
+    return 全集;
 }
 
 // K已持有X；历史结算读取只使用原执行的正式回执和评估，不回读当前F。
@@ -20378,6 +20379,12 @@ std::optional<新任务最终消费信息> 新_任务类::提取已核验任务�
     }
 }
 
+// 只借用本次完整集合投影，不用于最终消费资格。所有来源在请求返回前联合核同。
+struct 新_任务类::结算候选共用读据 final {
+    const 贡献对应全集& 对应;
+    const 新因果结算筹办上下文& 上下文;
+    稳定编码 自我概念;
+};
 struct 新_任务类::结算因果资格核心 final {
     新因果候选事实 事实;
     新任务最终来源读取结果 最终;
@@ -20570,7 +20577,7 @@ struct 新_任务类::结算因果资格核心 final {
 
 新_任务类::结算因果资格核心 新_任务类::读取结算候选资格核心(
     稳定编码 T, const std::optional<新服务值最终来源定位>& expected, std::stop_token 停止,
-    const 新任务需求准备保护批& 准备批) const {
+    const 新任务需求准备保护批& 准备批, const 结算候选共用读据* 共用) const {
 #ifdef HY_EGO_DEBUG_LOG_CAUSAL_PREPARATION
     因果构造观察范围 观察范围(L"结算候选资格核心", T);
 #endif
@@ -20626,6 +20633,16 @@ struct 新_任务类::结算因果资格核心 final {
         if (自我服务结算配置_) {
             const auto& config = *自我服务结算配置_;
             检查因果读取停止(停止);
+        if (共用) {
+            const auto& c=共用->上下文;
+            贡献要求(c.自我存在节点==config.自我存在节点 && 共用->自我概念==config.自我概念节点
+                && c.目标特征节点==config.服务值特征节点 && 服务需求取得合同_
+                && c.服务任务集合特征节点==服务需求取得合同_->服务任务集合特征节点
+                && !c.正式任务成员组.empty() && c.正式任务成员组.back()==T);
+            mark(Gate::存在有效,{c.自我存在节点,共用->自我概念});
+            mark(Gate::特征值域,{c.自我存在节点,c.目标特征节点},config.服务值特征类型节点);
+            mark(Gate::集合包含角色,{c.自我存在节点,c.服务任务集合特征节点,c.集合材料节点,T});
+        } else {
             const auto self = 存在服务_.获取存在(config.自我存在节点);
             贡献要求(self && self->专属存在概念节点 == config.自我概念节点);
             检查因果读取停止(停止);
@@ -20646,6 +20663,8 @@ struct 新_任务类::结算因果资格核心 final {
                 if (std::find(members->begin(), members->end(), T.值) != members->end())
                     mark(Gate::集合包含角色, {self->节点, set->节点, *id, T});
             }
+        }
+        治理分段计时::记(L"候选自我及集合",T.值);
             检查因果读取停止(停止);
             // R108：本轮服务需求——有K取K.D，否则有X取X.Ds，否则建立需求。
             const auto 本D = 任务本轮结算需求(*t);
@@ -20657,7 +20676,8 @@ struct 新_任务类::结算因果资格核心 final {
             观察因果构造阶段(L"资格核心即将读取首次贡献对应", T);
 #endif
             检查因果读取停止(停止);
-            const auto all = 读取贡献对应(*this, 停止);
+        const auto 单读 = 共用 ? 贡献对应全集{} : 读取贡献对应(*this, 停止);
+        const auto& all = 共用 ? 共用->对应 : 单读;
 #ifdef HY_EGO_DEBUG_LOG_CAUSAL_PREPARATION
             观察因果构造阶段(L"资格核心首次贡献对应已返回，即将核验祖先", T);
 #endif
@@ -20678,6 +20698,7 @@ struct 新_任务类::结算因果资格核心 final {
             观察因果构造阶段(L"资格核心即将核验首次结算边界", T);
 #endif
             核验贡献结算边界(*boundary, all, 需求服务_, 方法服务_, *this, 停止);
+        治理分段计时::记(L"候选结算边界",T.值);
 #ifdef HY_EGO_DEBUG_LOG_CAUSAL_PREPARATION
             观察因果构造阶段(L"资格核心首次结算边界核验已返回", T);
 #endif
@@ -20966,7 +20987,7 @@ struct 新_任务类::结算因果资格核心 final {
 }
 新结算因果候选可停止结果 新_任务类::读取结算因果候选事实已加锁(
     稳定编码 T,const 新先天因果信息& rule,std::stop_token 停止,
-    const 新任务需求准备保护批& 准备批) const {
+    const 新任务需求准备保护批& 准备批, const 结算候选共用读据* 共用) const {
     try {
 #ifdef HY_EGO_DEBUG_LOG_CAUSAL_PREPARATION
     因果构造观察范围 观察范围(L"结算候选事实及16条件", T);
@@ -20975,7 +20996,7 @@ struct 新_任务类::结算因果资格核心 final {
     贡献要求(有效(rule.节点) && 有效(rule.定义.合同版本概念)
         && rule.定义.触发方式 == 新因果动作触发方式::被动触发);
     检查因果读取停止(停止);
-    auto core = 读取结算候选资格核心(T, {}, 停止, 准备批);
+        auto core = 读取结算候选资格核心(T, {}, 停止, 准备批, 共用);
 #ifdef HY_EGO_DEBUG_LOG_CAUSAL_PREPARATION
     观察因果构造阶段(L"结算候选资格核心已返回，即将组织条件", T);
 #endif
@@ -22395,10 +22416,14 @@ thread_local int 发布后请求失败行 = 0;
     if (rule && 自我服务结算配置_ && 服务需求取得合同_
         && demand->目标存在节点 == 自我服务结算配置_->自我存在节点
         && demand->目标.目标特征类型概念节点 == 自我服务结算配置_->服务值特征类型节点) {
-        const auto& config = *自我服务结算配置_;
+        const auto config = *自我服务结算配置_;
+        const auto 合同 = *服务需求取得合同_;
+        贡献要求(existence && existence->节点==config.自我存在节点 && existence->专属存在概念节点==config.自我概念节点);
         贡献要求(rule->定义.治理定义 == config.能力.节点);
         捕获因果材料保护(保护,{config.能力.节点,config.服务值特征节点,
             服务需求取得合同_->服务任务集合特征节点});
+        治理分段计时::记(L"结算配置保护");
+        锁.unlock();
         for(const auto& c:rule->定义.全部条件)if(c.种类==新先天因果条件种类::特征值域)
             for(const auto C:c.概念参数组){const auto 定义=特征概念服务_.读取特征概念定义保护(C);
                 if(定义.状态==基础结构操作状态::资源失败)throw std::bad_alloc{};
@@ -22406,12 +22431,14 @@ thread_local int 发布后请求失败行 = 0;
                 if(定义.状态!=基础结构操作状态::已完成||!定义.信息)throw std::logic_error("因果规则特征定义不可读");
                 if(!合并需求结果保护(保护,定义.预期节点组))throw 因果读取来源变化信号{};}
         检查因果读取停止(停止);
+        治理分段计时::记(L"结算域定义");
         const auto f = 特征服务_.获取特征(config.服务值特征节点);
         贡献要求(f && f->当前值 && std::holds_alternative<std::int64_t>(*f->当前值));
         检查因果读取停止(停止);
-        const auto set = 特征服务_.获取特征(服务需求取得合同_->服务任务集合特征节点);
+        治理分段计时::记(L"结算当前服务值");
+        const auto set = 特征服务_.获取特征(合同.服务任务集合特征节点);
         贡献要求(set && set->当前值 && std::holds_alternative<稳定编码>(*set->当前值)
-            && 取得特征概念类型根(特征概念服务_, set->特征概念节点) == 服务需求取得合同_->服务任务集合类型
+            && 取得特征概念类型根(特征概念服务_, set->特征概念节点) == 合同.服务任务集合类型
             && existence && std::find(existence->特征节点组.begin(), existence->特征节点组.end(), set->节点)
                 != existence->特征节点组.end());
         const auto materialId = std::get<稳定编码>(*set->当前值);
@@ -22426,9 +22453,10 @@ thread_local int 发布后请求失败行 = 0;
         context.自我存在节点 = existence->节点; context.目标特征节点 = f->节点;
         context.当前目标值 = std::get<std::int64_t>(*f->当前值);
         context.服务任务集合特征节点 = set->节点;
-        context.服务任务集合类型 = 服务需求取得合同_->服务任务集合类型;
+        context.服务任务集合类型 = 合同.服务任务集合类型;
         context.集合材料节点 = materialId; context.正式集合当前值 = *set->当前值;
         检查因果读取停止(停止);
+        治理分段计时::记(L"结算集合材料");
         context.任务范围概念 = 获取任务信息范围概念();
         检查因果读取停止(停止);
         auto orderedMembers = *members;
@@ -22436,10 +22464,14 @@ thread_local int 发布后请求失败行 = 0;
         // 固定完整候选集合及其正式字段/材料预期，再完全解锁逐T取来源批。
         const auto 集合保护=贡献完整快照({set->节点,materialId},true);
         std::map<稳定编码,新任务需求准备保护批> 准备组;
-        锁.unlock();
+        治理分段计时::记(L"结算集合保护");
         for(const auto member:orderedMembers){检查因果读取停止(停止);const 稳定编码 节点{member};
             贡献要求(有效(节点)&&!准备组.contains(节点));准备组.emplace(节点,读取任务需求准备保护批(节点));}
+        治理分段计时::记(L"结算成员准备",准备组.size());
         锁.lock();
+        治理分段计时::记(L"结算成员复锁");
+        if(自我服务结算配置_!=config || 服务需求取得合同_!=合同)
+            throw 因果读取来源变化信号{};
         const auto 集合今=贡献完整快照({set->节点,materialId},true);
         {
             // 变化分类：集合特征与材料按容许变化判定，读取组为集合、材料与成员任务。
@@ -22450,6 +22482,7 @@ thread_local int 发布后请求失败行 = 0;
                 同=集合保护[i].结构.节点==集合今[i].结构.节点&&联合快照容许变化判定(集合今[i],集合保护[i],读取组);
             if(!同)throw 因果读取来源变化信号{};
         }
+        if(!核同因果节点保护(保护))throw 因果读取来源变化信号{};
         for(const auto& [节点,p]:准备组)if(!核同任务需求准备保护批(p)){
             throw 因果读取来源变化信号{};
         }
@@ -22458,7 +22491,10 @@ thread_local int 发布后请求失败行 = 0;
             if(!合并需求结果保护(保护,p.保护))throw 因果读取来源变化信号{};
             if(p.需求)贡献需求组.insert(p.需求->节点);
         }
-        捕获因果贡献保护(*this,贡献需求组,保护);
+        治理分段计时::记(L"结算准备核同");
+        const auto 对应=捕获因果贡献保护(*this,贡献需求组,保护);
+        治理分段计时::记(L"结算贡献保护",对应.size());
+        const 结算候选共用读据 共用{对应,context,existence->专属存在概念节点};
         检查因果读取停止(停止);
 #ifdef HY_EGO_DEBUG_LOG_CAUSAL_PREPARATION
         观察因果构造阶段(L"请求结算上下文材料已读取，即将枚举候选", T);
@@ -22470,7 +22506,9 @@ thread_local int 发布后请求失败行 = 0;
             const 稳定编码 node{member};
             贡献要求(有效(node) && (!last || *last < node)); last = node;
             context.正式任务成员组.push_back(node);
-            context.候选事实组.push_back(提取因果正常读取<新因果候选事实>(读取结算因果候选事实已加锁(node, *rule, 停止, 准备组.at(node))));
+            context.候选事实组.push_back(提取因果正常读取<新因果候选事实>(读取结算因果候选事实已加锁(
+                node, *rule, 停止, 准备组.at(node), 对应.empty() ? nullptr : &共用)));
+            治理分段计时::记(L"结算成员取回",node.值);
         }
         检查因果读取停止(停止);
         context.成员枚举完整 = true;
