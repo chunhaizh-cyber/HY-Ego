@@ -10,6 +10,7 @@
 #include <ctime>
 #include <filesystem>
 #include <fstream>
+#include <mutex>
 #include <limits>
 #include <sstream>
 #include <string>
@@ -235,12 +236,16 @@ inline bool 写入日志实现(日志类别 类别, std::wstring_view 模块, st
         return false;
     }
 
+    // 序列化同一进程的整条追加，防止长记录分段刷新时与其他线程交错。
+    static std::mutex 追加互斥;
+    std::lock_guard 锁(追加互斥);
     std::ofstream 日志(文件路径, std::ios::app | std::ios::binary);
     if (!日志.is_open()) {
         return false;
     }
 
     日志 << UTF8内容;
+    日志.close();
     return 日志.good();
 }
 } // namespace 日志系统内部

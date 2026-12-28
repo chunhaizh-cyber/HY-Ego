@@ -11881,12 +11881,19 @@ std::optional<存在概念信息> 新_方法类::读取模拟存在范围(稳定
 }
 新方法参数特征声明读取结果 新_方法类::读取存在参数特征声明(
     稳定编码 M,std::optional<稳定编码> B,std::uint32_t position,稳定编码 FT) const noexcept {
+    return 读取存在参数特征声明内部(M,B,position,FT,nullptr);
+}
+
+新方法参数特征声明读取结果 新_方法类::读取存在参数特征声明内部(
+    稳定编码 M,std::optional<稳定编码> B,std::uint32_t position,稳定编码 FT,
+    const 新方法信息* 本批方法) const noexcept {
     for (;;) {
         try {
             新方法参数特征声明读取结果 out;
-            // 保留方法owner读到的正式范围变化，让本入口在释放锁后重新读取。
-            const auto method=读取当前方法信息(M,特征概念服务_,*this,存在概念服务_);
-            if(!method)return out;
+        std::optional<新方法信息> 本次读取;
+        if (!本批方法) 本次读取=读取当前方法信息(M,特征概念服务_,*this,存在概念服务_);
+        const auto* method=本批方法 ? 本批方法 : (本次读取 ? &*本次读取 : nullptr);
+        if(!method || method->节点!=M)return out;
             const auto branch=投影执行分支必要条件(*method,B);
             if(branch.状态!=新方法执行分支读取状态::已读取)return out;
             const auto spec=std::find_if(method->参数规格组.begin(),method->参数规格组.end(),[&](const auto& x){
@@ -11946,7 +11953,12 @@ std::optional<存在概念信息> 新_方法类::读取模拟存在范围(稳定
             if(authorized){out.状态=新方法参数特征读取状态::已读取;out.特征定义=*definition;}
             return out;
         } catch(const 引用内容定义前提变化&) {
-            // 本轮只读材料失效，离开全部owner读取后重新读取；不向上返回旧快照错误。
+        // 不跨新一轮复用旧闭包。独立调用可重读，任务调用由原批作废重取。
+        if (本批方法) {
+            新方法参数特征声明读取结果 变化;
+            变化.状态=新方法参数特征读取状态::定义前提已变化;
+            return 变化;
+        }
         } catch(...) {
             工程异常终止(HY_EGO_WIDEN(__FILE__),__LINE__,L"读取存在参数特征声明",L"读取方法当前声明发生工程故障。");
         }
