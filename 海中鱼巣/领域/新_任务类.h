@@ -2474,6 +2474,9 @@ private:
     struct 因果执行许可;
     struct 新任务本次场景核验批;
     struct 新任务需求准备保护批;
+    新需求当前满足结果 复核任务需求内部(稳定编码, 新任务需求准备保护批*) const noexcept;
+    新任务因果提议可停止结果 读取因果提议内部(稳定编码, const std::vector<新因果任务等待边>&,
+        std::stop_token, const 新任务筹办排除集&, const 新任务需求准备保护批*) const;
     struct 新方法内容核验上下文;
     static 新_需求类::提议源收集批* 取得提议源(const std::shared_ptr<新方法内容核验上下文>&) noexcept;
     std::optional<新需求信息> 读取本次提议需求(稳定编码,
@@ -2547,7 +2550,7 @@ private:
     新因果筹办请求 构造因果筹办请求(稳定编码, 稳定编码 本次需求D,
         const std::optional<新先天因果信息>&, const std::vector<新因果任务等待边>&, std::stop_token 停止,
         std::vector<基础联合节点快照>* 完整保护输出=nullptr,
-        因果取材范围 范围=因果取材范围::完整请求) const;
+        因果取材范围 范围=因果取材范围::完整请求, const 新任务需求准备保护批* 同轮父批=nullptr) const;
     std::optional<新因果派生源上下文> 构造因果派生源上下文(auto& 任务锁, const 新需求信息&, std::stop_token 停止 = {},
         std::vector<基础联合节点快照>* 完整保护输出=nullptr,
         新来源前驱当前集合材料* 当前集合输出=nullptr) const;

@@ -699,6 +699,8 @@ public:
     先天特征类型槽结果 建立或取得先天特征类型槽(const 先天特征类型槽请求&, const 新_特征值类&,
         std::span<const 正式概念身份读取接口* const>) noexcept;
     先天特征类型槽结果 读取先天特征类型槽(std::uint32_t 语义序号) const noexcept;
+    // 一次调用内共享登记遍历，各槽仍独立核对命中记录、定义及保护。
+    void 读取先天特征类型槽组(std::span<const std::uint32_t>, std::span<先天特征类型槽结果>) const;
     // 当前定位不展开FT定义，不收集或复核旧保护全集。
     先天特征类型槽结果 读取当前先天特征类型槽(std::uint32_t 语义序号) const noexcept;
     新名称挂接概念批次结果 解码名称挂接概念批次(
@@ -855,7 +857,8 @@ private:
     friend class 新_特征类;
     I64已知值成员读取结果 读取I64已知值成员状态内部(
         稳定编码, std::optional<std::int64_t>, std::optional<稳定编码>, const 基础数据集&) const noexcept;
-    先天特征类型槽结果 读取先天特征类型槽内部(std::uint32_t, const 基础数据集&) const noexcept;
+    struct 槽登记读取批;
+    先天特征类型槽结果 读取先天特征类型槽内部(std::uint32_t, const 基础数据集&, 槽登记读取批* = nullptr) const noexcept;
     特征概念定义保护结果 读取特征概念定义保护内部(稳定编码, const 基础数据集&) const noexcept;
     friend class 新_外设世界树类;
     friend class 概念_存在类;

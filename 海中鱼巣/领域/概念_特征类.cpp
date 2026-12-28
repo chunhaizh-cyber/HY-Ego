@@ -7507,8 +7507,27 @@ std::optional<新名称挂接概念解码结构> 概念_特征类::读取名称�
     return 读取先天特征类型槽内部(number, 全局基础数据集);
 }
 
+struct 概念_特征类::槽登记读取批 final {
+    std::span<const std::uint32_t> 序号;
+    std::map<std::uint32_t,std::pair<稳定编码,基础节点结构>> 命中;
+    std::optional<基础联合节点快照> 根;
+};
+
+void 概念_特征类::读取先天特征类型槽组(std::span<const std::uint32_t> 序号,
+    std::span<先天特征类型槽结果> 结果) const {
+    if (序号.size()!=结果.size()) throw std::invalid_argument("slot count mismatch");
+    std::lock_guard 锁(特征概念树互斥);
+    槽登记读取批 批{序号,{},{}};
+    for (size_t i=0;i<序号.size();++i) {
+        // 温度的保护合同覆盖全部登记，按原入口独立读取。
+        结果[i]=读取先天特征类型槽内部(序号[i],全局基础数据集,
+            序号[i]==先天特征类型槽::温度 ? nullptr : &批);
+        if (!批.根) 批.命中.clear();
+    }
+}
+
 先天特征类型槽结果 概念_特征类::读取先天特征类型槽内部(
-    std::uint32_t number, const 基础数据集& 数据) const noexcept {
+    std::uint32_t number, const 基础数据集& 数据, 槽登记读取批* 批) const noexcept {
     using S = 特征概念规则状态;
     using R = 基础结构操作状态;
     try {
@@ -7529,6 +7548,17 @@ std::optional<新名称挂接概念解码结构> 概念_特征类::读取名称�
         std::optional<稳定编码> found;
         std::set<std::uint32_t> 已见序号;
         std::vector<基础联合节点快照> protections{*root};
+        if (批 && 批->根) {
+            if (!信息定义快照相同(*root,*批->根)) return {S::前提已变化};
+            if (const auto it=批->命中.find(number);it!=批->命中.end()) {
+                const auto& [类型,原]=it->second;
+                auto 现=快照(原.节点.编码);
+                if (!现 || 现->结构.节点!=原.节点 || 现->结构.字段组!=原.字段组)
+                    return {S::前提已变化};
+                found=类型;
+                protections.push_back(std::move(*现));
+            }
+        } else {
         for (const auto& f : root->结构.字段组) {
             if (f.字段节点 != 先天类型槽字段) continue;
             const auto* id = std::get_if<稳定编码>(&f.内容);
@@ -7560,6 +7590,8 @@ std::optional<新名称挂接概念解码结构> 概念_特征类::读取名称�
             if (type != 先天类型槽记录类型 || !ft || !ordinal || *ordinal < 0 || *ordinal > UINT32_MAX
                 || !是固定先天槽(static_cast<std::uint32_t>(*ordinal)) || !已见序号.insert(static_cast<std::uint32_t>(*ordinal)).second)
                 throw S::内部不一致;
+            if (批 && std::ranges::find(批->序号,static_cast<std::uint32_t>(*ordinal))!=批->序号.end())
+                批->命中.emplace(static_cast<std::uint32_t>(*ordinal),std::pair{*ft,*登记.结构});
             if (static_cast<std::uint32_t>(*ordinal) == number) {
                 if (!record) {
                     record = 快照(*id);
@@ -7570,6 +7602,8 @@ std::optional<新名称挂接概念解码结构> 概念_特征类::读取名称�
                 found = *ft;
             }
             if (record) protections.push_back(std::move(*record));
+        }
+        if (批) 批->根=*root;
         }
         if (!found) {
             const auto now = 快照(特征概念树);

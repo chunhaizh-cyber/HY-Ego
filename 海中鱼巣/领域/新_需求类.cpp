@@ -843,6 +843,10 @@ bool 需求提议源未变(const 基础只读预期& p) {
     std::set<稳定编码> used;
     基础节点结构 projected = raw;
     std::erase_if(projected.字段组, [](const auto& f) { return f.字段节点 == 需求目标承载格式字段; });
+    std::array<先天特征类型槽结果,6> 槽组{};
+    const auto 数 = std::ranges::any_of(raw.字段组,[](const auto& f){return f.字段节点==目标取值位置字段;})
+        ? slots.size() : slots.size()-1;
+    ctx.概念.读取先天特征类型槽组(std::span{slots}.first(数),std::span{槽组}.first(数));
     for (std::size_t i = 0; i < keys.size(); ++i) {
         auto it = std::find_if(projected.字段组.begin(), projected.字段组.end(), [&](const auto& f) { return f.字段节点 == keys[i]; });
         if (it == projected.字段组.end() && keys[i] == 目标取值位置字段) {
@@ -853,7 +857,7 @@ bool 需求提议源未变(const 基础只读预期& p) {
             && std::count_if(raw.字段组.begin(), raw.字段组.end(), [&](const auto& f) { return f.字段节点 == keys[i]; }) == 1);
         const auto* F = std::get_if<稳定编码>(&it->内容);
         要求需求物理(F && 有效(*F) && used.insert(*F).second);
-        const auto root = ctx.概念.读取先天特征类型槽(slots[i]);
+        const auto& root=槽组[i];
         if (root.状态 == 特征概念规则状态::资源失败) throw std::bad_alloc{};
         if (root.状态 == 特征概念规则状态::前提已变化) throw 新需求目标定义核验状态::前提已变化;
         if (root.状态 == 特征概念规则状态::读取接口未装配 || root.状态 == 特征概念规则状态::值不存在)
@@ -894,7 +898,7 @@ bool 需求提议源未变(const 基础只读预期& p) {
             要求需求物理(f.所属节点 == raw.节点.编码 && f.字段节点 == keys[i]); ++holders;
         }
         要求需求物理(holders == 1);
-        if (!并需求保护(protect, root.完整保护组) || !并需求保护(protect, read.信息->完整保护组))
+        if (!来源枚举读取 && (!并需求保护(protect, root.完整保护组) || !并需求保护(protect, read.信息->完整保护组)))
             throw 新需求目标定义核验状态::前提已变化;
         if (!read.信息->特征.当前值) projected.字段组.erase(it);
         else std::visit([&](const auto& v) {
@@ -905,7 +909,7 @@ bool 需求提议源未变(const 基础只读预期& p) {
     }
     if (!需求内容保护未变(protect) || (提议源 && !需求提议源未变(*提议源)))
         throw 新需求目标定义核验状态::前提已变化;
-    if (完整保护 && !并需求保护(*完整保护, protect)) throw 新需求目标定义核验状态::前提已变化;
+    if (!来源枚举读取 && 完整保护 && !并需求保护(*完整保护, protect)) throw 新需求目标定义核验状态::前提已变化;
     return projected;
 }
 
