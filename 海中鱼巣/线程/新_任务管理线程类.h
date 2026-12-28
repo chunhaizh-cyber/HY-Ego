@@ -405,7 +405,7 @@ struct 新自我筹办裁决 final {
 
 enum class 新自我筹办裁决接收状态 : std::uint8_t {
     已接收 = 1, 精确重复, 定位已变化, 身份冲突,
-    已停止接收, 入口拒绝, 资源失败, 内部错误
+    已停止接收, 入口拒绝, 资源失败, 内部错误, 等待因果计算
 };
 
 // R111：自我对子需求做合法性判定后发给任务管理线程的通知。只提示挂起或恢复，
@@ -504,6 +504,9 @@ public:
     std::stop_token 读取停止令牌() const noexcept;
     新任务管理操作结果 等待停止(std::uint64_t 等待毫秒) noexcept;
     新任务管理快照 读取快照() const noexcept;
+    bool 筹办反馈计算在途(const 新任务筹办反馈定位&) const;
+    std::optional<新任务因果提议可停止结果> 取筹办反馈提议(
+        const 新任务筹办反馈定位&,std::stop_token);
     std::vector<新因果任务等待边> 读取因果等待边() const;
     新因果等待边可停止结果 读取因果等待边(std::stop_token) const;
     std::optional<新任务筹办处理结果> 读取最近筹办结果(

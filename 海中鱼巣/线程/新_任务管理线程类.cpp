@@ -973,6 +973,8 @@ struct 新_任务管理线程类::实现 final {
         bool 复核待触发 = true;
         std::optional<外设监听> 监听;
         bool 外设提前复核 = false;
+        std::shared_ptr<const 新因果计算请求> 已算依据;
+        std::shared_ptr<const 新因果计算回执> 已算回执;
         std::vector<因果子需求承接进度> 子需求承接进度;
         因果重筹办前缀 重新筹办前缀;
     };
@@ -5192,7 +5194,94 @@ struct 新_任务管理线程类::实现 final {
         } catch (...) { /* 已核收，观察不参与裁决。 */ }
     }
 
+    // 回执只保留至原反馈续办。任务、W、用途、等待边和排除集必须仍匹配。
+    struct 反馈计算交接 {
+        std::shared_ptr<const 新因果计算请求> 请求;
+        std::shared_ptr<const 新因果计算回执> 回执;
+    };
+    std::map<std::uint64_t,反馈计算交接> 反馈计算组;
+
+    bool 调度因果计算(稳定编码 T,新因果计算请求 p) {
+        新任务工作请求 q;
+        {
+            std::lock_guard 锁(互斥);
+            if (停止 || 已完成 || std::ranges::any_of(活动工作,[&](const auto& i){return i.请求.任务节点==T;}))
+                return false;
+            if (!下一工作编号 || 下一工作编号>=工作编号上界) throw std::logic_error("causal work id exhausted");
+            q.工作编号=下一工作编号++;
+        }
+        q.种类=新任务工作种类::因果只读计算;
+        q.任务节点=T;
+        q.因果计算=std::make_shared<const 新因果计算请求>(std::move(p));
+        using S=新任务工作接收状态;
+        switch (提交普通工作(q).状态) {
+        case S::已接收: case S::精确重复:return true;
+        case S::任务已占用: case S::邮箱已满: case S::资源失败: case S::已停止接收:return false;
+        default:throw std::logic_error("causal work rejected");
+        }
+    }
+
+    std::optional<新任务因果提议可停止结果> 取反馈计算(
+        const 新任务筹办反馈定位& 定位,新因果计算用途 用途,
+        const std::vector<新因果任务等待边>& 边,std::stop_token 停) {
+        const auto T=定位.任务节点;
+        新因果计算请求 p{用途,定位.原工作.工作编号,0,边,{},{}};
+        {
+            auto 锁=获取因果提交锁(互斥,停);
+            p.排除=筹办排除集已加锁(T.值);
+            auto 已算=反馈计算组.extract(T.值);
+            if (已算) {
+                const auto& x=已算.mapped();
+                if (x.请求->原工作号==p.原工作号 && x.请求->用途==用途
+                    && x.请求->排除==p.排除 && x.请求->边==边)
+                    return *x.回执->提议;
+            }
+        }
+        调度因果计算(T,std::move(p));
+        return {};
+    }
+
+    void 核收因果计算(const 工作占用& 占用) {
+        const auto& w=占用.请求;
+        const auto& r=占用.结果.get();
+        const auto& p=*w.因果计算;
+        const auto T=w.任务节点.值;
+        const bool 取消=r.状态==新任务工作处理状态::停止取消 && 停止源.stop_requested();
+        if (r.原请求!=w || (!取消 && (r.状态!=新任务工作处理状态::因果计算已返回 || !r.因果回执
+            || r.因果回执->复核.has_value()!=p.等待.has_value()
+            || r.因果回执->提议.has_value()==p.等待.has_value())))
+            throw std::logic_error("causal work receipt mismatch");
+        std::map<std::uint64_t,反馈计算交接> 待装;
+        if (!取消 && !p.等待) 待装.emplace(T,反馈计算交接{w.因果计算,r.因果回执});
+        if (工作线程->确认结果已接收(w.工作编号,w.任务节点)!=新任务工作操作状态::已完成)
+            throw std::logic_error("causal work ack failed");
+        std::lock_guard 锁(互斥);
+        std::erase_if(活动工作,[&](const auto& i){return i.请求==w;});
+        if (取消) return;
+        if (p.等待) {
+            const auto i=因果等待组.find(T);
+            if (i==因果等待组.end() || i->second.定位.原工作.工作编号!=p.原工作号) return;
+            auto& 等=i->second;
+            if (等.依据!=*p.等待) { 等.复核待触发=true; return; }
+            等.已算依据=w.因果计算;
+            等.已算回执=r.因果回执;
+        } else {
+            // 已发布的子需求前缀仍须交回原反馈，位置变化由核收入口判定。
+            // 不可在此丢弃回执而使旧反馈永远重投。
+            反馈计算组.erase(T);
+            反馈计算组.merge(待装);
+        }
+        变化.notify_all();
+    }
+
     void 处理已完成工作(const 工作占用& 占用) noexcept {
+        if (占用.请求.因果计算) {
+            try { 核收因果计算(占用); }
+            catch(const std::bad_alloc&) { 延后工作消费(); }
+            catch(const std::exception& e) { 报告工程停止(e.what()); }
+            catch(...) { 报告工程停止("因果计算核收异常"); }
+            return;
+        }
         if (占用.请求.学习查找 && (占用.请求.种类==新任务工作种类::查找方法
             || 占用.请求.种类==新任务工作种类::检查条件)) {
             try { 核收学习查找(占用); }
@@ -5526,8 +5615,10 @@ struct 新_任务管理线程类::实现 final {
                 && 处理.独立条件筹办
                 && 处理.独立条件筹办->方法选择状态 == 新任务方法选择状态::无适用结果)) {
             // 方法优先；只有正式直接查找无适用结果后，才进入因果路径。
+                治理分段计时::记(L"候选独立消费",占用.请求.任务节点.值);
             处理.因果子需求提议 = 任务服务->提议任务因果子需求(
                 占用.请求.任务节点, 读取因果等待边内部(), 占用.请求.筹办排除);
+                治理分段计时::记(L"首次因果提议",占用.请求.任务节点.值);
             if(处理.因果子需求提议->状态==新任务因果子需求提议状态::资源延后) {
                 延后工作消费();return;
             }
@@ -5701,7 +5792,7 @@ struct 新_任务管理线程类::实现 final {
                 const auto 此刻 = std::chrono::steady_clock::now();
                 仅外设 = 此刻 < 下一因果复核时点;
                 if (仅外设 && !std::ranges::any_of(因果等待组,
-                    [](const auto& 项) { return 项.second.外设提前复核; })) return;
+                    [](const auto& 项) { return 项.second.外设提前复核 || 项.second.已算回执; })) return;
                 if (!仅外设) 下一因果复核时点 = 此刻 + 等待时长(配置.调度复核间隔毫秒);
             }
             std::optional<复核限频守卫> 限频;
@@ -5713,6 +5804,19 @@ struct 新_任务管理线程类::实现 final {
                 批次代次 = 就绪代次;
                 for (auto& [任务值,原记录] : 因果等待组) {
                     检查因果提交停止(停止令牌);
+                    if (原记录.已算回执) {
+                        因果等待记录 副本;
+                        副本.定位=原记录.定位;副本.回执=原记录.回执;副本.依据=原记录.依据;
+                        副本.子需求已承接=原记录.子需求已承接;副本.来源已变化=原记录.来源已变化;
+                        副本.已算依据=原记录.已算依据;副本.已算回执=原记录.已算回执;
+                        批次.emplace_back(任务值,std::move(副本));
+                        原记录.已算回执.reset();
+                        原记录.已算依据.reset();
+                        continue; // 不消费取材期间到达的新触发。
+                    }
+                    if (std::ranges::any_of(活动工作,[&](const auto& x){
+                        return x.请求.因果计算 && x.请求.任务节点.值==任务值;
+                    })) continue;
                     if (仅外设 && !原记录.外设提前复核) continue;
                     原记录.外设提前复核 = false;
                     // 缺正式服务对象的原任务保留定时复核，也接收同一特征的就绪事件。
@@ -5756,7 +5860,7 @@ struct 新_任务管理线程类::实现 final {
                     const auto 位置=因果等待组.find(任务值);
                     if(位置==因果等待组.end()||位置->second.定位!=记录.定位||位置->second.回执!=记录.回执)return;
                     依赖等待项 项;
-                    项.键组=std::move(键组);项.登记代次=批次代次;项.因果定位=记录.定位;
+                    项.键组=std::move(键组);项.登记代次=记录.已算依据 ? 记录.已算依据->取材代次 : 批次代次;项.因果定位=记录.定位;
                     if(登记依赖等待已加锁(任务值,依赖等待种类::因果,std::move(项))!=依赖登记结果::已登记)
                         位置->second.复核待触发=true;
                 };
@@ -5775,6 +5879,7 @@ struct 新_任务管理线程类::实现 final {
                         { auto 锁=获取因果提交锁(互斥,停止令牌); if (停止 || 已完成) return; }
                         auto 候选回执=std::make_shared<新任务治理承接结果>();
                         检查因果提交停止(停止令牌);
+                        治理分段计时::记(L"因果子需求承接前",任务值);
 #ifdef HY_EGO_DEBUG_LOG_MAINLINE_PHASE
                         记录管理因果阶段(L"已确认因果子需求承接前", 记录.定位.任务节点, 记录.依据.子需求节点组[i]);
 #endif
@@ -5875,34 +5980,20 @@ struct 新_任务管理线程类::实现 final {
                     }
                 }
                 // 包含零子D等待；每次由正式事实判断，不依赖方法选择或单条唤醒消息。
+                治理分段计时::记(L"承接因果子需求",任务值);
                 检查因果提交停止(停止令牌);
-#ifdef HY_EGO_DEBUG_LOG_PARAM_BINDING
-                const auto 边起 = std::chrono::steady_clock::now();
-#endif
-                const auto 边 = 读取因果等待边内部(nullptr,停止令牌); 治理分段计时::记(L"读等待边",任务值);
-#ifdef HY_EGO_DEBUG_LOG_MAINLINE_PHASE
-                记录管理因果阶段(L"因果等待复核前", 记录.定位.任务节点);
-#endif
-#ifdef HY_EGO_DEBUG_LOG_PARAM_BINDING
-                const auto 复核起 = std::chrono::steady_clock::now();
-#endif
-                auto 复核读取=任务服务->复核任务因果等待(记录.依据,边,停止令牌); 治理分段计时::记(L"完成因果复核",任务值);
-#ifdef HY_EGO_DEBUG_LOG_PARAM_BINDING
-                {
-                    const auto 末 = std::chrono::steady_clock::now();
-                    const auto 边毫秒 = std::chrono::duration_cast<std::chrono::milliseconds>(复核起 - 边起).count();
-                    const auto 复核毫秒 = std::chrono::duration_cast<std::chrono::milliseconds>(末 - 复核起).count();
-                    const auto* 正 = std::get_if<新任务因果复核结果>(&复核读取);
-                    (void)调试日志<调试切片::PARAM_BINDING>(L"任务管理", L"因果等待计时", [&] {
-                        return L"任务=" + std::to_wstring(任务值) + L" 子需求数=" + std::to_wstring(记录.依据.子需求节点组.size())
-                            + L" 来源已变化=" + std::to_wstring(记录.来源已变化) + L" 读边毫秒=" + std::to_wstring(边毫秒)
-                            + L" 复核毫秒=" + std::to_wstring(复核毫秒) + L" 结果=" + std::to_wstring(正 ? static_cast<int>(正->状态) : -1); });
+                const auto 边=读取因果等待边内部(nullptr,停止令牌);
+                治理分段计时::记(L"读等待边",任务值);
+                if (!记录.已算回执) {
+                    try {
+                        if (!调度因果计算(记录.定位.任务节点,{新因果计算用途::等待复核,
+                            记录.定位.原工作.工作编号,批次代次,边,{},记录.依据})) 置回触发();
+                    } catch (...) {置回触发();throw;}
+                    治理分段计时::记(L"派因果复核",任务值);
+                    continue;
                 }
-#endif
-                if(std::holds_alternative<新任务因果读取取消>(复核读取))return;
-                const auto* 正常复核=std::get_if<新任务因果复核结果>(&复核读取);
-                if(!正常复核)throw std::logic_error("因果等待复核variant无合法分支");
-                const auto& 复核=*正常复核;
+                if (记录.已算依据->边!=边 || *记录.已算依据->等待!=记录.依据) {置回触发();continue;}
+                const auto& 复核=*记录.已算回执->复核;
                 if(复核.fresh提议&&(复核.fresh提议->状态==新任务因果子需求提议状态::资源延后
                     ||复核.fresh提议->状态==新任务因果子需求提议状态::材料已变化)) {
                     置回触发();
@@ -7740,9 +7831,9 @@ void 新_任务管理线程类::解除自我筹办反馈(const void* 所有者) 
     // 本条来源是否变化由具体项的当前材料判断；新增子D/T或其它候选变化不撤销等待。
     检查因果提交停止(停止);
     if (回执.项组.empty()) {
-        新任务筹办排除集 排除;
-        { auto 锁 = 获取因果提交锁(互斥, 停止); 排除 = 筹办排除集已加锁(任务值); }
-        auto 当前读取 = 任务服务->提议任务因果子需求(裁决.定位.任务节点, 边, 停止, 排除);
+        auto 已取=取反馈计算(裁决.定位,新因果计算用途::空项核收,边,停止);
+        if (!已取) return 新自我筹办裁决接收状态::等待因果计算;
+        auto 当前读取=std::move(*已取);
         if (std::holds_alternative<新任务因果读取取消>(当前读取)) throw 新任务因果读取取消{};
         auto 当前 = std::get<新任务因果子需求提议>(std::move(当前读取));
         检查因果提交停止(停止);
@@ -8250,13 +8341,13 @@ void 新_任务管理线程类::解除自我筹办反馈(const void* 所有者) 
     };
 
     新任务因果子需求提议 原提议;
-    新任务筹办排除集 排除;
+    // 计算请求在投递和核收时分别取得当前排除集。
     std::uint64_t 代次;
     {
         auto 锁 = 获取因果提交锁(互斥, 停止令牌);
         if (const auto 结果 = 核定位已加锁()) return *结果;
         原提议 = *最近筹办结果.at(任务值).因果子需求提议;
-        排除 = 筹办排除集已加锁(任务值);
+        检查因果提交停止(停止令牌);
         const auto 原 = 筹办知识基线.find(任务值);
         if (原 == 筹办知识基线.end() || 原->second.原工作 != 裁决.定位.原工作)
             return 接收::定位已变化;
@@ -8315,7 +8406,9 @@ void 新_任务管理线程类::解除自我筹办反馈(const void* 所有者) 
             return 接收::入口拒绝;
 
         const auto 边 = 读取因果等待边内部(nullptr, 停止令牌);
-        auto 当前读 = 任务服务->提议任务因果子需求(裁决.定位.任务节点, 边, 停止令牌, 排除);
+        auto 已取=取反馈计算(裁决.定位,新因果计算用途::来源核收,边,停止令牌);
+        if (!已取) return 接收::等待因果计算;
+        auto 当前读=std::move(*已取);
         if (std::holds_alternative<新任务因果读取取消>(当前读)) throw 新任务因果读取取消{};
         auto& 当前 = std::get<新任务因果子需求提议>(当前读);
         if (当前.状态 == 新任务因果子需求提议状态::资源延后
@@ -8410,27 +8503,14 @@ void 新_任务管理线程类::解除自我筹办反馈(const void* 所有者) 
             }
         }
         std::optional<新任务因果子需求提议> 当前提议;
-        for (;;) {
-            检查因果提交停止(停止);
-            {
-                const auto 排除 = 读取筹办排除集(裁决.定位.任务节点);
-                if (!排除) return 新自我筹办裁决接收状态::资源失败;
-                auto 边 = 读取因果等待边(停止);
-                if (std::holds_alternative<新任务因果读取取消>(边)) throw 新任务因果读取取消{};
-                auto 当前读 = 实现_->任务服务->提议任务因果子需求(裁决.定位.任务节点,
-                    std::get<std::vector<新因果任务等待边>>(边), 停止, *排除);
-                if (std::holds_alternative<新任务因果读取取消>(当前读)) throw 新任务因果读取取消{};
-                auto 提议 = std::get<新任务因果子需求提议>(std::move(当前读));
-                if (提议.状态 == 新任务因果子需求提议状态::资源延后)
-                    return 新自我筹办裁决接收状态::资源失败;
-                if (提议.状态 != 新任务因果子需求提议状态::材料已变化) {
-                    当前提议 = std::move(提议);
-                    break;
-                }
-            }
-            // 本轮材料已释放；零发布的正常变化重新取当前快照。
-            std::this_thread::yield();
-        }
+        const auto 边=实现_->读取因果等待边内部(nullptr,停止);
+        auto 已取=实现_->取反馈计算(裁决.定位,新因果计算用途::裁决复核,边,停止);
+        if (!已取) return 新自我筹办裁决接收状态::等待因果计算;
+        if (std::holds_alternative<新任务因果读取取消>(*已取)) throw 新任务因果读取取消{};
+        当前提议=std::get<新任务因果子需求提议>(std::move(*已取));
+        if (当前提议->状态==新任务因果子需求提议状态::资源延后
+            || 当前提议->状态==新任务因果子需求提议状态::材料已变化)
+            return 新自我筹办裁决接收状态::资源失败;
         std::optional<新任务因果子需求提议> 因果来源;
         {
             auto 锁 = 获取因果提交锁(实现_->互斥, 停止);
@@ -10309,6 +10389,21 @@ std::optional<新任务等待复核定位> 新_任务管理线程类::读取等�
             && 实现_->服务值结算任务.has_value();
     } catch (...) { 结果.生命周期 = 新任务管理生命周期::内部错误; }
     return 结果;
+}
+
+bool 新_任务管理线程类::筹办反馈计算在途(const 新任务筹办反馈定位& 定位) const {
+    if (!实现_) return false;
+    std::lock_guard 锁(实现_->互斥);
+    return std::ranges::any_of(实现_->活动工作,[&](const auto& i){
+        return i.请求.任务节点==定位.任务节点 && i.请求.因果计算
+            && i.请求.因果计算->原工作号==定位.原工作.工作编号;
+    });
+}
+
+std::optional<新任务因果提议可停止结果> 新_任务管理线程类::取筹办反馈提议(
+    const 新任务筹办反馈定位& 定位,std::stop_token 停) {
+    if (!实现_) throw std::logic_error("causal work manager missing");
+    return 实现_->取反馈计算(定位,新因果计算用途::反馈取材,实现_->读取因果等待边内部(nullptr,停),停);
 }
 
 std::vector<新因果任务等待边> 新_任务管理线程类::读取因果等待边() const {

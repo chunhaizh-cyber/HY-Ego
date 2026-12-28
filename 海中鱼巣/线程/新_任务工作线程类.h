@@ -50,7 +50,7 @@ enum class 新任务工作种类 : std::uint8_t {
     筹办前置语言输入 = 9,
     续接本能执行 = 10,
     筹办来话模式段 = 11,
-    办理服务反馈 = 12
+    办理服务反馈 = 12, 因果只读计算 = 13
 };
 
 struct 新任务结果检测请求 final {
@@ -98,6 +98,19 @@ struct 新服务反馈回执 final {
 };
 using 新服务反馈端口=std::function<新服务反馈回执(const 新服务反馈工作&,std::stop_token)>;
 
+enum class 新因果计算用途 { 等待复核, 反馈取材, 空项核收, 来源核收, 裁决复核 };
+struct 新因果计算请求 final {
+    新因果计算用途 用途;
+    std::uint64_t 原工作号{}, 取材代次{};
+    std::vector<新因果任务等待边> 边;
+    新任务筹办排除集 排除;
+    std::optional<新任务因果等待依据> 等待;
+};
+struct 新因果计算回执 final {
+    std::optional<新任务因果复核结果> 复核;
+    std::optional<新任务因果子需求提议> 提议;
+};
+
 struct 新任务工作请求 final {
     std::uint64_t 工作编号 = 0;
     新任务工作种类 种类 = 新任务工作种类::查找方法;
@@ -117,6 +130,7 @@ struct 新任务工作请求 final {
     std::optional<新学习激活定位> 学习复核;
     std::optional<新学习查找定位> 学习查找;
     std::shared_ptr<const 新方向组织票> 方向组织票;
+    std::shared_ptr<const 新因果计算请求> 因果计算;
     friend bool operator==(const 新任务工作请求&,
         const 新任务工作请求&) = default;
 };
@@ -143,7 +157,7 @@ enum class 新任务工作处理状态 : std::uint8_t {
     // 领域入口返回运行期结构依赖未就绪（装配缺陷）：独立工程状态，由任务管理线程消费边界判定。
     结构依赖未就绪,
     本能推进已返回,
-    来话模式段已返回, 服务反馈已返回
+    来话模式段已返回, 服务反馈已返回, 因果计算已返回
 };
 
 struct 新任务工作处理结果 final {
@@ -173,6 +187,7 @@ struct 新任务工作处理结果 final {
     std::optional<新任务治理执行方向核验结果> 方向许可依据;
     std::shared_ptr<const 正式表达需求> 方向询问定义; // 仅筹办值，未登记、未发出。
     std::shared_ptr<const 新_任务类::条件核收依据> 本次条件依据;
+    std::shared_ptr<const 新因果计算回执> 因果回执;
     // 只供耗时诊断，不参与请求身份和业务判断。
     static std::int64_t 单调微秒() noexcept {
         return std::chrono::duration_cast<std::chrono::microseconds>(
