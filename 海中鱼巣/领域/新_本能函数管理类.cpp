@@ -512,9 +512,14 @@ std::optional<bool> 新_本能函数管理类::本次来源无材料(const 新�
 
 新本能筹办声明 新_本能函数管理类::筹办声明(const 新方法信息& 方法) {
     if (方法.实现方式!=新方法实现方式::本能 || !方法.本能函数登记名) return {};
+    return 按登记名读取筹办声明(*方法.本能函数登记名).value_or(新本能筹办声明{});
+}
+
+std::optional<新本能筹办声明> 新_本能函数管理类::按登记名读取筹办声明(std::string_view 登记名) {
     std::lock_guard 锁(本能函数管理互斥);
-    const auto i=本能函数登记表.find(*方法.本能函数登记名);
-    return i==本能函数登记表.end() ? 新本能筹办声明{} : i->second.声明;
+    const auto i=本能函数登记表.find(登记名);
+    if (i==本能函数登记表.end()) return std::nullopt;
+    return i->second.声明;
 }
 
 namespace {

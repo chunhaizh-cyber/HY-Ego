@@ -12560,30 +12560,37 @@ bool 新_任务类::需求属于任务服务集(稳定编码 T, 稳定编码 D) 
     try {
         const auto require=[](bool ok,const char* reason){if(!ok)throw std::logic_error(reason);};
         std::optional<新任务服务需求取得合同> config;稳定编码 excluded;
+        治理分段计时::记(L"源集合取配置前",E.值);
         {std::lock_guard lock(新任务互斥);config=服务需求取得合同_;excluded=服务任务排除需求_;}
+        治理分段计时::记(L"源集合配置锁及副本",E.值);
         if(!config||!有效(excluded))return {S::依赖未就绪,{},{}};
         if(config->自我存在节点!=E||config->服务任务集合类型!=FT)return {S::未支持,{},{}};
         std::vector<基础联合节点快照> protect;
         捕获因果节点保护(protect,{E});
         const auto e=存在服务_.获取存在(E);if(!e)return {S::前提已变化,{},{}};
+        治理分段计时::记(L"源集合持有者",E.值);
         // 本次只读取集合当前值；完整特征子树读口不支持U64数组。
         // 与派生源取材一致，先保护F，再经其owner读回值和正式概念定义。
         捕获因果节点保护(protect,{config->服务任务集合特征节点});
         const auto feature=特征服务_.获取特征(config->服务任务集合特征节点);
         if(!feature)return {S::前提已变化,{},{}};
         const auto& f=*feature;
+        治理分段计时::记(L"源集合特征",f.节点.值);
         const auto definition=特征概念服务_.读取特征概念定义保护(f.特征概念节点);
         if(definition.状态==基础结构操作状态::资源失败)return {S::资源失败,{},{}};
         if(definition.前提已变化)return {S::前提已变化,{},{}};
         require(definition.状态==基础结构操作状态::已完成&&definition.信息,"源集合实例概念定义读取不完整");
         if(!合并需求结果保护(protect,definition.预期节点组))return {S::前提已变化,{},{}};
         // 实例可以引用包含当前材料的下位概念；全材料范围属于FT根定义。
-        const auto sourceDefinition=特征概念服务_.读取特征概念定义保护(FT);
+        治理分段计时::记(L"源集合实例定义",f.特征概念节点.值);
+        const bool 同根=f.特征概念节点==FT;
+        const auto 根读=同根 ? decltype(definition){} : 特征概念服务_.读取特征概念定义保护(FT);
+        const auto& sourceDefinition=同根 ? definition : 根读;
         if(sourceDefinition.状态==基础结构操作状态::资源失败)return {S::资源失败,{},{}};
         if(sourceDefinition.前提已变化)return {S::前提已变化,{},{}};
         require(sourceDefinition.状态==基础结构操作状态::已完成&&sourceDefinition.信息,
             "源集合特征类型根定义读取不完整");
-        if(!合并需求结果保护(protect,sourceDefinition.预期节点组))return {S::前提已变化,{},{}};
+        if(!同根 && !合并需求结果保护(protect,sourceDefinition.预期节点组))return {S::前提已变化,{},{}};
         const auto& type=sourceDefinition.信息->定义;
         require(definition.信息->类型根==FT&&sourceDefinition.信息->类型根==FT
             &&type.材料类型==特征概念材料物理类型::U64数组&&!type.单位
@@ -13798,7 +13805,8 @@ bool 新_任务类::读取调度项方法(新任务调度材料项& 项, bool& �
     }
     const auto 查询 = 构造任务目标候选查询(*项.需求);
     当次候选定义 本次定义;
-    auto 候选 = 方法服务_.查询候选方法内部(查询, 同轮头, nullptr, &本次定义.组);
+    auto 候选 = 方法服务_.查询候选方法内部(查询, 同轮头, nullptr, &本次定义.组,
+        是补问叶子(*项.需求) ? std::optional{新_方法类::信息召回范围{}} : std::nullopt);
     if (候选.状态 == 新方法操作状态::已找到 && !项.需求->目标.引用内容定位 && !是补问叶子(*项.需求)
         && !只留可改变方法(候选.方法节点组, 项.需求->目标.目标特征类型概念节点, 本次定义, 特征概念服务_)) {
         资源失败 = true;
@@ -16837,7 +16845,10 @@ namespace {
         锁.unlock();
         分段耗时.记(L"权威查询候选方法");
         当次候选定义 本次定义;
-        auto 权威候选 = 方法服务_.查询候选方法内部(请求.查询,nullptr,nullptr,&本次定义.组);
+        std::optional<新_方法类::信息召回范围> 信息范围;
+        if (学习询问) 信息范围.emplace().直接目标=请求.需求目标.目标特征类型概念节点;
+        else if (!学习 && 是补问叶子(*需求)) 信息范围.emplace();
+        auto 权威候选 = 方法服务_.查询候选方法内部(请求.查询,nullptr,nullptr,&本次定义.组,信息范围);
         分段耗时.记(L"核对候选");
         if (权威候选.状态 != 新方法操作状态::已找到) {
             结果.状态 = 权威候选.状态 == 新方法操作状态::资源失败
@@ -26891,7 +26902,10 @@ bool 新_任务类::读取任务候选定义(const 新需求信息& 需求,const
     新任务治理方法召回结果& 结果,bool 学习询问) const {
     const auto 查询 = 学习询问 ? 新方法候选查询{} : 构造任务目标候选查询(需求);
     当次候选定义 本次定义;
-    结果.方法查询 = 方法服务_.查询候选方法内部(查询,nullptr,nullptr,&本次定义.组);
+    std::optional<新_方法类::信息召回范围> 信息范围;
+    if (学习询问) 信息范围.emplace().直接目标=需求.目标.目标特征类型概念节点;
+    else if (是补问叶子(需求)) 信息范围.emplace();
+    结果.方法查询 = 方法服务_.查询候选方法内部(查询,nullptr,nullptr,&本次定义.组,信息范围);
     if (结果.方法查询->状态 == 新方法操作状态::已找到 && (学习询问 || 是补问叶子(需求))
         && !过滤信息候选(结果.方法查询->方法节点组,本次定义,特征概念服务_,
 			学习询问 ? std::optional{需求.目标.目标特征类型概念节点} : std::nullopt)) {

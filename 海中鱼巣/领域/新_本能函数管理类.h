@@ -3,6 +3,7 @@
 #include <map>
 #include <cstdint>
 #include <string_view>
+#include <optional>
 #include <memory>
 #include <stop_token>
 #include <chrono>
@@ -253,6 +254,7 @@ public:
 
     static bool 核同目标提示(const 新任务执行信息&,const 新学习激活读据&,bool 父目标);
     static std::optional<bool> 本次来源无材料(const 新任务执行信息&) noexcept;
+    static std::optional<新本能筹办声明> 按登记名读取筹办声明(std::string_view 登记名);
     static 新本能筹办声明 筹办声明(const 新方法信息&);
 
     // 同名同入口返回精确重复；同名不同入口拒绝，已登记入口不允许替换。
