@@ -5173,6 +5173,7 @@ struct 新_任务管理线程类::实现 final {
             if (!x || x->任务节点!=w.任务节点 || x->表达需求节点!=o->表达需求
                 || x->表达窗口节点!=o->窗口) throw std::logic_error("notice execution mismatch");
         }
+        治理分段计时::记(L"表达回执核对",w.任务节点.值);
         const auto ack=工作线程->确认结果已接收(w.工作编号,w.任务节点);
         if (ack!=新任务工作操作状态::已完成) throw std::logic_error("notice ack failed");
         {
@@ -5192,10 +5193,10 @@ struct 新_任务管理线程类::实现 final {
             }
             变化.notify_all();
         }
-        if (状态==S::已发表 || 状态==S::已提交) try {
-            (void)记录运行日志(L"任务管理",L"服务反馈核收",L"原T="+std::to_wstring(q.授权.任务.值)
-                +L" 原W="+std::to_wstring(q.授权.原工作号)+L" C="+std::to_wstring(q.授权.材料.值)
-                +L" S="+std::to_wstring(q.授权.服务需求.值)+L" H="+std::to_wstring(q.授权.缺失方法头.值)+L" D="+std::to_wstring(q.授权.原需求.值)
+        if (q.授权 && (状态==S::已发表 || 状态==S::已提交)) try {
+            (void)记录运行日志(L"任务管理",L"服务反馈核收",L"原T="+std::to_wstring(q.授权->任务.值)
+                +L" 原W="+std::to_wstring(q.授权->原工作号)+L" C="+std::to_wstring(q.授权->材料.值)
+                +L" S="+std::to_wstring(q.授权->服务需求.值)+L" H="+std::to_wstring(q.授权->缺失方法头.值)+L" D="+std::to_wstring(q.授权->原需求.值)
                 +L" W="+std::to_wstring(w.工作编号)+L" T="+std::to_wstring(w.任务节点.值)
                 +L" E="+std::to_wstring(r.告知回执->表达需求.值)+L" 输出="
                 +std::to_wstring(r.告知回执->提交 ? r.告知回执->提交->输出消息.值 : 0)
@@ -6781,7 +6782,9 @@ struct 新_任务管理线程类::实现 final {
                     事件->输出窗 = 窗;
                 }
             }
+            治理分段计时::记(L"表达推进前",T.值);
             const auto 结果 = 表达任务推进(T);
+            治理分段计时::记(L"表达推进后",T.值);
             std::lock_guard 锁(互斥);
             if (停止 || 已完成 || 停止源.stop_requested()) return;
             const auto 事件 = std::ranges::find(待推进表达任务,T,&表达任务事件::任务);

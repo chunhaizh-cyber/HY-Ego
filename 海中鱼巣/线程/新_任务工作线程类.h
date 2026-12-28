@@ -86,7 +86,8 @@ struct 新服务反馈执行 final {
     friend bool operator==(const 新服务反馈执行&,const 新服务反馈执行&)=default;
 };
 struct 新服务反馈工作 final {
-    新服务反馈授权 授权;
+    // 仅外部服务告知携带额外的原服务裁决。普通表达必须持已经批准并建立的执行实例。
+    std::optional<新服务反馈授权> 授权;
     std::optional<新服务反馈执行> 执行;
     friend bool operator==(const 新服务反馈工作&,const 新服务反馈工作&)=default;
 };

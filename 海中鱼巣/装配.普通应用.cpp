@@ -1,4 +1,5 @@
 #include "装配.普通应用.h"
+#include "核心/治理分段计时.h"
 #include "领域/结构键.角色.h"
 #include "领域/抽象材料.操作.h"
 #include "线程/缓存.D455帧材料.h"
@@ -7362,14 +7363,39 @@ std::optional<稳定编码> 读取任务外设窗口(普通应用上下文& 当�
     return {n.服务任务,e.来源关联.触发需求节点.value(),n.原需求,n.候选材料,n.原工作号,n.缺失方法头};
 }
 
+// 排队期间原问仍可能失效。派发和工作线程使用相同的来源判据。
+std::optional<新表达任务推进结果> 核对表达冻结来源(普通应用上下文& 当前,
+    const 正式表达需求& e,稳定编码 E,std::stop_token 停止) {
+    using P=新表达任务推进结果;
+    const auto* 字段=std::get_if<正式表达信息字段>(&e.表达对象);
+    const auto* 开放=std::get_if<正式表达服务需求内容>(&e.表达对象);
+    if (!开放 && (!字段 || 字段->角色!=正式表达字段角色::目标栏)) return {};
+    if (停止.stop_requested() || !e.来源关联.触发需求节点) return P::本次推进结束;
+    const auto Q=*e.来源关联.触发需求节点;
+    const auto 原任务=当前.任务服务.查询需求任务(Q);
+    if (!原任务) return P::本次推进结束;
+    if (开放) {
+        if (开放->原任务!=*原任务 || 当前.世界事实.语言服务.查询服务需求表达(*原任务,Q,开放->服务对象)!=E)
+            return P::本次推进结束;
+        return {};
+    }
+    const auto r=当前.任务服务.读取主动双栏交付(*原任务,{});
+    if (r.状态==新主动双栏交付状态::前提已变化) return P::保护变化需重读;
+    if (r.状态!=新主动双栏交付状态::本问已冻结 || r.冻结触发!=Q || r.表达需求!=E
+        || r.原窗!=e.成文参数.交互窗口 || r.定位.被问需求!=字段->定位.信息节点 || 停止.stop_requested())
+        return P::本次推进结束;
+    return {};
+}
+
 新服务反馈回执 办理普通应用服务反馈(普通应用上下文& 当前,const 新服务反馈工作& q,std::stop_token stop) {
     using S=新服务反馈状态;
     if (stop.stop_requested()) return {S::已停止};
-    if (!q.执行) return 当前.字段询问运行->准备服务反馈(q.授权,stop);
+    if (!q.执行) return 当前.字段询问运行->准备服务反馈(q.授权.value(),stop);
     const auto& k=*q.执行;
     const auto E=k.表达需求;
     const auto e=当前.世界事实.语言服务.读取正式表达需求(E);
-    if (!e || 取告知授权(*e)!=q.授权 || e->成文参数.交互窗口!=k.窗口)
+    if (!e || std::holds_alternative<正式表达外部服务结果>(e->表达对象)!=q.授权.has_value()
+        || (q.授权 && 取告知授权(*e)!=*q.授权) || e->成文参数.交互窗口!=k.窗口)
         throw std::logic_error("notice execution source inconsistent");
     const auto 已提交=[&](const 新外设消息信息& o) -> 新服务反馈回执 {
         if (o.表达需求!=E || o.窗口节点!=k.窗口 || o.场景节点!=e->成文参数.交互作用域
@@ -7380,20 +7406,38 @@ std::optional<稳定编码> 读取任务外设窗口(普通应用上下文& 当�
     if (const auto o=当前.外设世界树.读取表达输出(E)) return 已提交(*o);
     const auto t=当前.任务服务.获取任务(k.表达任务);
     const auto x=当前.任务服务.获取执行实例(k.执行实例);
-    const auto r=当前.任务管理线程.读取最近自我筹办裁决(q.授权.任务);
-    if (!r || r->服务反馈!=q.授权 || !t || !x || t->表达需求节点!=E || t->最近执行实例节点!=k.执行实例
+    if (q.授权) {
+        const auto r=当前.任务管理线程.读取最近自我筹办裁决(q.授权->任务);
+        if (!r || r->服务反馈!=q.授权) return {S::已失效};
+    }
+    if (!t || !x || t->表达需求节点!=E || t->最近执行实例节点!=k.执行实例
         || t->当前状态!=新任务状态::执行中 || x->任务节点!=k.表达任务 || x->表达需求节点!=E
         || x->表达窗口节点!=k.窗口 || x->方法节点!=k.方法 || x->状态!=新任务执行状态::执行中
         || !x->表达执行场景节点 || x->表达显示回执) return {S::已失效};
     if (!x->本能采用) return {S::已失效};
+    if (!q.授权) {
+        if (x->普通动作节点 || !x->组合步骤执行组.empty()) return {S::已失效};
+        if (const auto 终止=核对表达冻结来源(当前,*e,E,stop))
+            return {*终止==新表达任务推进结果::保护变化需重读 ? S::暂缺 : S::已失效};
+    }
+    治理分段计时::记(L"表达执行前提",k.表达任务.值);
     if (stop.stop_requested()) return {S::已停止};
     // 许可拒绝发生在调用前，没有本次运行对。
     const auto 调用=当前.任务服务.执行冻结方法(k.执行实例);
-    if (调用.状态==新方法本能调用状态::入口拒绝) return {stop.stop_requested() ? S::已停止 : S::已失效};
+    治理分段计时::记(L"表达冻结调用",k.表达任务.值);
+    if (调用.状态==新方法本能调用状态::入口拒绝)
+        return {stop.stop_requested() ? S::已停止 : (q.授权 ? S::已失效 : S::暂缺)};
     if (调用.状态!=新方法本能调用状态::已调用 || !调用.本次条件结果对)
         throw std::logic_error("notice method did not return a formal invocation");
     const auto& 回=调用.本次条件结果对->结果.表达提交;
-    if (!回) return {stop.stop_requested() ? S::已停止 : S::暂缺};
+    if (!回) {
+        if (stop.stop_requested()) return {S::已停止};
+        if (q.授权) return {S::暂缺};
+        const auto* 字段=std::get_if<正式表达信息字段>(&e->表达对象);
+        const bool 主动问=std::holds_alternative<正式表达服务需求内容>(e->表达对象)
+            || (字段 && 字段->角色==正式表达字段角色::目标栏);
+        return {主动问 && 调用.本次条件结果对->结果.状态==新本能函数执行状态::入口拒绝 ? S::暂缺 : S::已失效};
+    }
     const auto o=当前.外设世界树.读取表达输出(E);
     if (!o || 已提交(*o).提交!=回) throw std::logic_error("notice receipt mismatch");
     return {S::已提交,E,回};
@@ -7407,8 +7451,9 @@ std::optional<稳定编码> 读取任务外设窗口(普通应用上下文& 当�
     const auto 表达=当前.世界事实.语言服务.读取正式表达需求(E);
     if (!表达) throw std::logic_error("expression task source cannot be read");
     const auto* 告知=std::get_if<正式表达外部服务结果>(&表达->表达对象);
-    const auto 派发告知=[&](稳定编码 方法,稳定编码 X) {
-        return 当前.任务管理线程.提交服务反馈执行({取告知授权(*表达),
+    const auto 提交表达=[&](稳定编码 方法,稳定编码 X) {
+        if (当前.任务管理线程.读取停止令牌().stop_requested()) return P::本次推进结束;
+        return 当前.任务管理线程.提交服务反馈执行({告知 ? std::optional{取告知授权(*表达)} : std::nullopt,
             新服务反馈执行{E,T,X,方法,表达->成文参数.交互窗口}})
             ? P::等待输出变化 : P::保护变化需重读;
     };
@@ -7432,46 +7477,7 @@ std::optional<稳定编码> 读取任务外设窗口(普通应用上下文& 当�
     if ((主动问 || 告知) && (停止.stop_requested() || 任务->当前状态==新任务状态::已取消
         || 任务->当前状态==新任务状态::已失败 || 任务->当前状态==新任务状态::已结算
         || 任务->当前状态==新任务状态::放弃结算)) return P::本次推进结束;
-    const auto 复核冻结=[&]() -> std::optional<P> {
-        if (!主动问) return {};
-        if (停止.stop_requested()) return P::本次推进结束;
-        const auto Q=*表达->来源关联.触发需求节点;
-        const auto 原任务=当前.任务服务.查询需求任务(Q);
-        if (!原任务) return P::本次推进结束;
-        if (开放) {
-            if (开放->原任务!=*原任务 || 当前.世界事实.语言服务.查询服务需求表达(*原任务,Q,开放->服务对象)!=E)
-                return P::本次推进结束;
-            return {};
-        }
-        const auto r=当前.任务服务.读取主动双栏交付(*原任务,{});
-        if (r.状态==新主动双栏交付状态::前提已变化) return P::保护变化需重读;
-        if (r.状态!=新主动双栏交付状态::本问已冻结 || r.冻结触发!=Q || r.表达需求!=E
-            || r.原窗!=窗口->定位.窗口节点 || r.定位.被问需求!=字段->定位.信息节点 || 停止.stop_requested())
-            return P::本次推进结束;
-        return {};
-    };
-    const auto 提交表达=[&](稳定编码 M,稳定编码 X) {
-        if (停止.stop_requested()) return P::本次推进结束;
-        const auto 调用=当前.任务服务.执行冻结方法(X);
-        if(调用.状态==新方法本能调用状态::入口拒绝) return P::保护变化需重读;
-        if (调用.状态!=新方法本能调用状态::已调用 || !调用.本次条件结果对)
-            throw std::logic_error("approved expression method did not return a formal invocation");
-        const auto& 回执=调用.本次条件结果对->结果;
-#ifdef HY_EGO_DEBUG_LOG_PARAM_BINDING
-        const auto 输出=回执.表达提交;
-        (void)调试日志<调试切片::PARAM_BINDING>(L"表达任务",L"已批准方法执行",
-            L"任务="+std::to_wstring(T.值)+L" 执行="+std::to_wstring(X.值)
-            +L" 方法="+std::to_wstring(M.值)+L" 表达="+std::to_wstring(E.值)
-            +L" 返回="+std::to_wstring(static_cast<int>(回执.状态))
-            +L" 本次输出="+std::to_wstring(输出 ? 输出->输出消息.值 : 0));
-#endif
-        if (主动问 && 停止.stop_requested()) return P::本次推进结束;
-        if (主动问 && !回执.表达提交 && 回执.状态==新本能函数执行状态::入口拒绝)
-            return P::保护变化需重读;
-        // 快速回执可能在本次调用尚未收回时已到，重读同一正式结果而不再调用成文。
-        if (回执.表达提交 && !当前.任务管理线程.提交表达任务推进(T) && !停止.stop_requested()) throw std::bad_alloc{};
-        return P::本次推进结束;
-    };
+    const auto 复核冻结=[&] { return 核对表达冻结来源(当前,*表达,E,停止); };
     if (任务->当前状态==新任务状态::执行中) {
         const auto 输出=当前.外设世界树.读取表达输出(E);
         if (告知 && !输出) {
@@ -7479,7 +7485,7 @@ std::optional<稳定编码> 读取任务外设窗口(普通应用上下文& 当�
             const auto x=当前.任务服务.获取执行实例(*任务->最近执行实例节点);
             if (!x || x->任务节点!=T || x->表达需求节点!=E || x->表达窗口节点!=窗口->定位.窗口节点)
                 throw std::logic_error("notice execution mismatch");
-            return 派发告知(x->方法节点,x->节点);
+            return 提交表达(x->方法节点,x->节点);
         }
         if (主动问 && !输出) {
             if (const auto 终止=复核冻结()) return *终止;
@@ -7656,7 +7662,7 @@ std::optional<稳定编码> 读取任务外设窗口(普通应用上下文& 当�
         if (执行.状态==O::资源失败) throw std::bad_alloc{};
         if (执行.状态==O::预期已变化 && !执行.执行实例节点) return P::保护变化需重读;
         if (执行.状态!=O::已开始执行 || !执行.执行实例节点) return P::本次推进结束;
-        if (告知) return 派发告知(批准->方法节点,*执行.执行实例节点);
+        治理分段计时::记(L"表达执行建立",T.值);
         return 提交表达(批准->方法节点,*执行.执行实例节点);
     }
 
