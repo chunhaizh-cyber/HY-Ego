@@ -97,8 +97,8 @@ void 核验对象(HANDLE 句柄, const std::wstring& 路径, bool 是目录) {
 }
 
 文件句柄 打开文件(const std::wstring& 路径, DWORD 访问, DWORD 方式) {
-    const DWORD 标志 = FILE_FLAG_OPEN_REPARSE_POINT
-        | ((访问 & GENERIC_WRITE) ? FILE_FLAG_WRITE_THROUGH : 0);
+    // 写入并核收在末块后统一刷新，避免每个分块再单独写穿。首建租约单独刷新。
+    const DWORD 标志 = FILE_FLAG_OPEN_REPARSE_POINT;
     文件句柄 文件(CreateFileW(路径.c_str(), 访问, 0, nullptr, 方式, 标志, nullptr));
     核验对象(文件.取(), 路径, false);
     return 文件;

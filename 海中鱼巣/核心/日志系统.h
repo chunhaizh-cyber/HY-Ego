@@ -259,6 +259,77 @@ inline bool 记录运行日志(std::wstring_view 模块, std::wstring_view 入�
     return 写入日志(日志类别::运行, 模块, 入口, 内容);
 }
 
+
+// 同一线程的嵌套调用共用一条时间线。业务锁内只取点，最外层离开后才格式化。
+namespace 调试内部 {
+class 筹办计时 final {
+    using 钟 = std::chrono::steady_clock;
+    struct 点 { const wchar_t* 名; std::uint64_t 号; 钟::time_point 时刻; };
+    struct 时间线 {
+        点 项[128];
+        unsigned 数 = 0;
+        bool 截断 = false;
+        bool 关注 = false;
+        std::uint64_t 落盘次数 = 0;
+        钟::duration 落盘{};
+    };
+    inline static thread_local 时间线* 当前 = nullptr;
+    static 时间线& 本线程() noexcept { static thread_local 时间线 表{}; return 表; }
+    static auto 微秒(钟::duration d) noexcept {
+        return std::chrono::duration_cast<std::chrono::microseconds>(d).count();
+    }
+    const bool 首层;
+    const std::uint64_t 编号;
+public:
+    筹办计时(const wchar_t* 名, std::uint64_t 号, bool 关注 = false) noexcept
+        : 首层(!当前), 编号(号) {
+        if (首层) {
+            当前 = &本线程();
+            当前->数 = 0;
+            当前->截断 = 当前->关注 = false;
+            当前->落盘次数 = 0;
+            当前->落盘 = {};
+        }
+        当前->关注 |= 关注;
+        记(名);
+    }
+    筹办计时(const 筹办计时&) = delete;
+    筹办计时& operator=(const 筹办计时&) = delete;
+    void 记(const wchar_t* 名) const noexcept {
+        if (当前->数 < 128) 当前->项[当前->数++] = {名, 编号, 钟::now()};
+        else 当前->截断 = true;
+    }
+    class 落盘计时 final {
+        时间线* const 表 = 当前;
+        const 钟::time_point 起 = 表 ? 钟::now() : 钟::time_point{};
+    public:
+        ~落盘计时() noexcept {
+            if (表) { ++表->落盘次数; 表->落盘 += 钟::now() - 起; }
+        }
+    };
+    ~筹办计时() noexcept {
+        记(L"返回");
+        if (!首层) return;
+        const auto& 表 = *当前;
+        当前 = nullptr;
+        const auto 起 = 表.项[0].时刻;
+        const auto 总 = 微秒(钟::now() - 起);
+        if (!表.关注 && 总 < 50000) return;
+        try {
+            std::wostringstream 文;
+            文 << L"T=" << 编号 << L" 起点微秒=" << 微秒(起.time_since_epoch())
+               << L" 总微秒=" << 总 << L" 提交头次数=" << 表.落盘次数
+               << L" 提交头微秒=" << 微秒(表.落盘) << L" 截断=" << 表.截断;
+            for (unsigned i = 0; i < 表.数; ++i) {
+                const auto& p = 表.项[i];
+                文 << L" " << p.名 << L"@" << p.号 << L"+" << 微秒(p.时刻 - 起);
+            }
+            (void)记录运行日志(L"任务", L"筹办函数计时", 文.str());
+        } catch (...) { /* 只隔离诊断格式化和输出异常。 */ }
+    }
+};
+}
+
 inline bool 记录事件日志(std::wstring_view 模块, std::wstring_view 入口, std::wstring_view 内容) {
     return 写入日志(日志类别::事件, 模块, 入口, 内容);
 }
