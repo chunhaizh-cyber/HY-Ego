@@ -2731,7 +2731,7 @@ private:
     struct 新任务服务集读据;
     新任务服务需求集结果 读取任务服务需求集(稳定编码, 新任务服务集读据*) const;
     特征任务成员读取结果 读取任务所属需求内部(
-        稳定编码, std::vector<基础联合节点快照>*, bool* 前提变化 = nullptr) const noexcept;
+        稳定编码, std::vector<基础联合节点快照>*, bool* 前提变化 = nullptr, bool 只核本任务登记 = false) const noexcept;
     新当前满足需求结果 读取当前满足需求(稳定编码, 新任务服务集读据*,
         新任务服务需求集结果* 同次服务集 = nullptr) const noexcept;
     新任务状态 读取服务选择任务状态(稳定编码, 新任务服务集读据&) const;

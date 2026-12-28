@@ -595,7 +595,7 @@ struct 学习资格现场 final {
         场.查停();
         std::vector<快照> 保护;
         bool 变化 = false;
-        const auto 属 = 读取任务所属需求内部(T, &保护, &变化);
+        const auto 属 = 读取任务所属需求内部(T, &保护, &变化, 查找 != nullptr && !执行现场);
         if (变化) throw 读态::需重读;
         if (属.状态 == R::资源失败) throw 读态::资源失败;
         if (属.状态 == R::未装配) throw 读态::依赖未就绪;
@@ -616,7 +616,7 @@ struct 学习资格现场 final {
         bool 父已收束=false;
         if (const auto& 子=场.据.需求.子项) {
             保护.clear();
-            const auto 父属=读取任务所属需求内部(子->父任务,&保护,&变化);
+            const auto 父属=读取任务所属需求内部(子->父任务,&保护,&变化, 查找 != nullptr && !执行现场);
             if (变化) throw 读态::需重读;
             if (父属.状态==R::资源失败) throw 读态::资源失败;
             if (父属.状态==R::未装配) throw 读态::依赖未就绪;
