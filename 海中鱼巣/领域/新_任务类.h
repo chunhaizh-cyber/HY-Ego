@@ -2763,7 +2763,7 @@ private:
         const 新词条特征信息&, const 正式信息参数投影* = nullptr,
         const 新词典归类信息概念组* = nullptr) const;
     词条定向覆盖结果 判定词条定向学习覆盖(const 新方法信息&, const 新需求目标定义&,
-        const std::function<std::optional<bool>(const 新方法条件定义&)>&) const;
+        const std::function<std::optional<bool>(const 新方法条件定义&)>&,bool 已持闭包=false) const;
     新任务治理承接结果 承接已确认条件子需求(
         稳定编码 父任务节点,const 新任务已确认条件子需求&) noexcept;
 

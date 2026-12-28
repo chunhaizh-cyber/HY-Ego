@@ -1,4 +1,5 @@
 #include "新_任务类.h"
+#include "方法.必要条件投影.h"
 #include "../核心/治理分段计时.h"
 #include "结构键.绑定.h"
 #include "语言.方向答语.h"
@@ -27756,17 +27757,24 @@ std::optional<bool> 新_任务类::求值词条定向学习条件(const 新方�
 
 新_任务类::词条定向覆盖结果 新_任务类::判定词条定向学习覆盖(const 新方法信息& method,
     const 新需求目标定义& 目标,
-    const std::function<std::optional<bool>(const 新方法条件定义&)>& 判条件) const {
+    const std::function<std::optional<bool>(const 新方法条件定义&)>& 判条件,
+    bool 已持闭包) const {
     using S = 新词典学习发现状态;
     const auto FT=目标.目标特征类型概念节点;
     if(method.执行分支组.size()!=1)return {新词典学习处置::条件未具备,{},S::结构依赖未就绪};
-    auto necessary=方法服务_.读取执行分支必要条件(method.节点,method.执行分支组.front().节点);
-    while(necessary.状态==新方法执行分支读取状态::前提已变化)
-        necessary=方法服务_.读取执行分支必要条件(method.节点,method.执行分支组.front().节点);
+    // 条件工作持同次方法闭包及联合预期。独立通知仍向所有者读当前定义。
+    const auto 分支=method.执行分支组.front().节点;
+    auto necessary=已持闭包 ? 投影执行分支必要条件(method,分支)
+                        : 方法服务_.读取执行分支必要条件(method.节点,分支);
+    while(!已持闭包 && necessary.状态==新方法执行分支读取状态::前提已变化)
+        necessary=方法服务_.读取执行分支必要条件(method.节点,分支);
+    治理分段计时::记(L"必要条件投影",method.节点.值);
     if(necessary.状态!=新方法执行分支读取状态::已读取)return {新词典学习处置::条件未具备,{},S::不涉及};
-    if(判条件(necessary.有效必要条件.条件)!=true) {
+    const auto 必要判断=判条件(necessary.有效必要条件.条件);
+    if(必要判断!=true) {
         return {新词典学习处置::条件未具备, {}};
     }
+    治理分段计时::记(L"必要条件判断",method.节点.值);
     std::vector<稳定编码> coveredPairs,emptyPairs;
     bool unknownPair=false;
     for(const auto& pair:method.条件结果组) {
@@ -27775,7 +27783,9 @@ std::optional<bool> 新_任务类::求值词条定向学习条件(const 新方�
         if (empty && 核来源 && !核来源(pair,存在概念服务_)) continue;
         const auto condition=empty && !核来源
             ? 任务执行组织存储::尝试执行核验条件(pair,&necessary.有效必要条件) : pair.条件;
-        const auto matched=判条件(condition);
+        // 同一参数绑定下已完整通过的必要条件，不在同一次筛选中重复求值。
+        const auto matched=已持闭包 && condition==necessary.有效必要条件.条件
+            ? 必要判断 : 判条件(condition);
         if(!matched) {unknownPair=true;continue;}
         if(!*matched)continue;
         if(empty) {
@@ -27795,6 +27805,7 @@ std::optional<bool> 新_任务类::求值词条定向学习条件(const 新方�
             if(*guarantee) {coveredPairs.push_back(pair.配对节点);break;}
         }
     }
+    治理分段计时::记(L"配对条件与结果域",method.节点.值);
     if(!coveredPairs.empty())return {新词典学习处置::已有覆盖知识,std::move(coveredPairs)};
     if(!emptyPairs.empty())return {新词典学习处置::已有空结果配对,std::move(emptyPairs)};
     if(unknownPair) {
@@ -28007,7 +28018,7 @@ std::optional<bool> 新_任务类::求值词条定向学习条件(const 新方�
         const auto 判条件 = [&](const 新方法条件定义& c) {
             return 求值词条定向学习条件(c, refs, bindings, *word);
         };
-        auto 覆盖 = 判定词条定向学习覆盖(*method, 目标, 判条件);
+        auto 覆盖 = 判定词条定向学习覆盖(*method, 目标, 判条件,本次!=nullptr);
         if (覆盖.状态 != S::已读取) return {覆盖.状态, {}};
         out.适用配对节点组 = std::move(覆盖.配对组);
         if (覆盖.处置 != A::可提交学习) {
@@ -28412,12 +28423,12 @@ std::optional<新需求信息> 新_任务类::读取本次提议需求(稳定编
         }
     }
     if(!方法身份.empty()){
-        const auto 闭包=方法服务_.读取方法执行结构闭包({方法身份.begin(),方法身份.end()});
+        auto 闭包=方法服务_.读取方法执行结构闭包({方法身份.begin(),方法身份.end()});
         if(闭包.状态==新_方法类::执行结构读取状态::前提已变化){上下文->需要重读=true;批.分支有效=false;return 批;}
         if(批.仅读取当前&&闭包.状态==新_方法类::执行结构读取状态::方法不存在){批.业务材料未形成=true;return 批;}
         if(批.仅读取当前&&闭包.状态==新_方法类::执行结构读取状态::尚未初始化){批.结构依赖未就绪=true;return 批;}
         if(闭包.状态!=新_方法类::执行结构读取状态::已读取)throw std::logic_error("场景核验来源方法完整闭包不可读");
-        批.方法组=闭包.方法组;
+        批.方法组=std::move(闭包.方法组);
         if (上下文->方向工作) {
             if (批.方法组!=上下文->方向工作->闭包 || !合并需求结果保护(批.保护,闭包.完整保护组)) {
                 批.分支有效=false;return 批;
@@ -28701,7 +28712,9 @@ std::optional<新需求信息> 新_任务类::读取本次提议需求(稳定编
     // 分支有效必要条件投影须在纯筹办之前取得：尝试执行口径按它放宽条件，
     // 若锁内核同时才出现投影，纯筹办前后必然不同而永远判为任务状态已变化。
     for(const auto& [M,支]:批.分支定义组){
-        auto 投影=方法服务_.读取执行分支必要条件(M,支.节点);
+        const auto 已读=std::ranges::find(批.方法组,M,&新方法信息::节点);
+        if(已读==批.方法组.end())throw std::logic_error("branch outside the captured method closure");
+        auto 投影=投影执行分支必要条件(*已读,支.节点);
         if (批.仅读取当前 && 投影.状态 != 新方法执行分支读取状态::已读取) {
             if (投影.状态 == 新方法执行分支读取状态::前提已变化)
                 作废准备批(L"读取当前执行分支投影",static_cast<unsigned>(投影.状态));
