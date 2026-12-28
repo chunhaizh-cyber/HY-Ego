@@ -1,4 +1,5 @@
 #include "基础数据集.持久格式.h"
+#include "../核心/治理分段计时.h"
 #include "基础数据集.h"
 #include "日志系统.h"
 #include "容错检查.h"
@@ -704,7 +705,9 @@ void 基础数据集::读取节点字段已加锁(
     using M = 基础互引节点操作状态;
     try {
         if (预期.empty()) return A::入口拒绝;
+        治理分段计时::联合读取 观测;
         std::shared_lock 锁(互斥_);
+        观测.获锁();
         核验可用已加锁();
         switch (复核联合预期已加锁(预期, {})) {
         case M::已完成: return A::已完成;
@@ -2238,7 +2241,9 @@ template<class 项>
     HY_EGO_TIME_FUNCTION(L"查询节点组完整结构");
     using 状态 = 基础结构操作状态;
     try {
+        治理分段计时::联合读取 观测;
         std::shared_lock 锁(互斥_);
+        观测.获锁();
         核验可用已加锁();
 #ifdef HY_EGO_DEBUG_LOG_FUNCTION_TIMING
         本次函数计时.已取锁();

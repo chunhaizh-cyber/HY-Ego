@@ -1,4 +1,5 @@
 #include "新_任务类.h"
+#include "../核心/治理分段计时.h"
 #include "结构键.绑定.h"
 #include "语言.方向答语.h"
 #include "任务.学习来源.h"
@@ -23756,11 +23757,11 @@ bool 新_任务类::支持当前被动条件等待(const 新任务因果子需�
     try{
     检查因果读取停止(停止);
     const auto& request = waiting.采用依据.请求;
-    const auto 当前需求=复核任务需求(request.父任务节点);
+    const auto 当前需求=复核任务需求(request.父任务节点); 治理分段计时::记(L"复核因果父任务需求",request.父任务节点.值);
     检查因果读取停止(停止);
     bool satisfied = false;
     {
-        auto 锁=获取因果读取任务锁(停止);
+        auto 锁=获取因果读取任务锁(停止); 治理分段计时::记(L"等因果任务锁",request.父任务节点.值);
         const auto d = 需求服务_.获取需求(request.父需求节点);
         检查因果读取停止(停止);
         if (!d || d->活动状态 == 新需求活动状态::失活) return 正常返回({新任务因果复核状态::原需求失活, {}, {request.父需求节点}});
@@ -23781,7 +23782,7 @@ bool 新_任务类::支持当前被动条件等待(const 新任务因果子需�
     if (是持续服务任务缺登记对象(request) && !waiting.来源前端
         && waiting.子需求节点组.empty() && waiting.待推进任务组.empty()) {
         auto fresh = 提取因果正常读取<新任务因果子需求提议>(
-            提议任务因果子需求(request.父任务节点, edges, 停止));
+            提议任务因果子需求(request.父任务节点, edges, 停止)); 治理分段计时::记(L"再提议因果子需求",request.父任务节点.值);
         const bool 仍等待 = fresh.依据 && 支持当前被动条件等待(fresh)
             && 是持续服务任务缺登记对象(fresh.依据->请求)
             && fresh.依据->请求.父任务节点 == request.父任务节点
@@ -23817,13 +23818,13 @@ bool 新_任务类::支持当前被动条件等待(const 新任务因果子需�
                     waiting.目标实例,子G,停止,&保护).has_value();
             }
         }
-        auto 来源fresh=提取因果正常读取<新任务因果子需求提议>(提议任务因果子需求(request.父任务节点,edges,停止));
+        auto 来源fresh=提取因果正常读取<新任务因果子需求提议>(提议任务因果子需求(request.父任务节点,edges,停止)); 治理分段计时::记(L"再核因果来源",request.父任务节点.值);
         if(来源fresh.状态==新任务因果子需求提议状态::资源延后)仍有效=false;
         if(仍有效&&!核同因果节点保护(保护))仍有效=false;
         return 正常返回({仍有效 ? 新任务因果复核状态::仍等条件 : 新任务因果复核状态::条件发生变化需重新筹办,
             std::move(来源fresh),仍有效 ? std::vector<稳定编码>{} : std::vector<稳定编码>{request.父任务节点,request.父需求节点}});
     }
-    auto fresh = 提取因果正常读取<新任务因果子需求提议>(提议任务因果子需求(request.父任务节点,edges,停止));
+    auto fresh = 提取因果正常读取<新任务因果子需求提议>(提议任务因果子需求(request.父任务节点,edges,停止)); 治理分段计时::记(L"再提议因果子需求",request.父任务节点.值);
     if(fresh.状态==新任务因果子需求提议状态::资源延后)
         return 正常返回({新任务因果复核状态::条件发生变化需重新筹办,std::move(fresh),{request.父任务节点}});
     检查因果读取停止(停止);
@@ -27754,27 +27755,53 @@ std::optional<bool> 新_任务类::求值词条定向学习条件(const 新方�
     }
     if (!根) return {新词典学习发现状态::结构依赖未就绪,{}};
     const auto 发现=新_本能函数管理类::筹办声明(*根).定向发现;
-    return 发现 ? 发现(*this,T,M) : 新词典学习发现结果{};
+    return 发现 ? 发现(*this,T,M,nullptr,nullptr) : 新词典学习发现结果{};
 }
 
-新词典学习发现结果 新_任务类::查询词条材料定向学习发现(稳定编码 T,稳定编码 M) const noexcept {
+新词典学习发现结果 新_任务类::查询词条材料定向学习发现(稳定编码 T,稳定编码 M,
+    const 新学习查找回执* 本次,const 新方法信息* 方法) const noexcept {
     using S=新词典学习发现状态;
     using A=新词典学习处置;
     // 仅当读取期间来源、资格或联合保护发生变化时丢弃整批材料。
     struct 读据变化 { const wchar_t* 位置; };
     bool 已记变化=false;
     for(;;)try {
-        const auto task=获取任务(T);
-        if(!task)return {S::任务不存在,{}};
-        const auto candidates=获取当前候选方法材料(T);
-        if(!candidates || std::find(candidates->候选方法节点组.begin(),candidates->候选方法节点组.end(),M)
-            ==candidates->候选方法节点组.end())return {};
-        auto method=方法服务_.获取方法(M);
-        std::set<稳定编码> seen;
-        while(method && method->来源方法节点) {
-            if(!seen.insert(method->节点).second)throw std::logic_error("cyclic dictionary candidate source method");
-            method=方法服务_.获取方法(*method->来源方法节点);
+        // 条件工序借用本次已核材料，独立通知才重新定位。借用限同步调用。
+        if (bool(本次)!=bool(方法)) return {S::结构依赖未就绪,{}};
+        std::optional<新任务信息> task;
+        std::optional<新任务候选方法材料> candidates;
+        std::optional<新方法信息> 根;
+        const auto* method=方法;
+        新学习激活读取结果 读;
+        const 新学习激活读据* 学习=nullptr;
+        if (本次) {
+            if (!本次->依据 || !本次->依据->资格.信息 || !本次->当前 || !本次->工作号
+                || 本次->定位.用途!=新学习查找用途::检查条件 || 方法->来源方法节点 || 方法->节点!=M)
+                return {S::结构依赖未就绪,{}};
+            学习=&*本次->依据->资格.信息;
+            const auto& c=*本次->当前;
+            if (学习->任务!=T || 学习->当前状态!=新任务状态::待检查条件
+                || !学习->需求.子项 || !学习->父需求 || !学习->需求.活动
+                || 学习->判断!=新学习激活判断::首次目标未满足
+                || c.任务节点!=T || c.需求节点!=学习->需求.需求 || c.需求目标!=学习->需求.目标
+                || !c.查询完整 || 学习->当前材料!=c.节点 || 本次->定位.当前材料!=c.节点
+                || std::ranges::find(c.候选方法节点组,M)==c.候选方法节点组.end())
+                return {S::结构依赖未就绪,{}};
+        } else {
+            task=获取任务(T);
+            if(!task)return {S::任务不存在,{}};
+            candidates=获取当前候选方法材料(T);
+            if(!candidates || std::find(candidates->候选方法节点组.begin(),candidates->候选方法节点组.end(),M)
+                ==candidates->候选方法节点组.end())return {};
+            根=方法服务_.获取方法(M);
+            std::set<稳定编码> seen;
+            while(根 && 根->来源方法节点) {
+                if(!seen.insert(根->节点).second)throw std::logic_error("cyclic dictionary candidate source method");
+                根=方法服务_.获取方法(*根->来源方法节点);
+            }
+            method=根 ? &*根 : nullptr;
         }
+        // 独立通知可能循环重读，临时根方法只活到本轮结束。
         if(!method || method->实例根节点 || method->启用状态!=新方法启用状态::启用
             || method->实现方式!=新方法实现方式::本能)return {};
         新本能词典任务参数工厂* provider=nullptr;
@@ -27788,8 +27815,8 @@ std::optional<bool> 新_任务类::求值词条定向学习条件(const 新方�
         const auto slot=特征概念服务_.读取当前先天特征类型槽(先天特征类型槽::词典材料);
         if(slot.状态==特征概念规则状态::资源失败)return {S::资源失败,{}};
         // 只有明确的普通来源才可进入原服务集。学习读据始终由学习所有者提供。
-        新学习激活读取结果 读;
-        if (const auto 源=核学习任务来源(T,task->需求节点)) {
+        if (本次) actor=学习->需求.自我;
+        else if (const auto 源=核学习任务来源(T,task->需求节点)) {
             if (*源==新任务操作状态::资源失败) return {S::资源失败,{}};
             if (*源==新任务操作状态::预期已变化) throw 读据变化{L"来源"};
             if (*源!=新任务操作状态::已找到) return {S::结构依赖未就绪,{}};
@@ -27813,9 +27840,10 @@ std::optional<bool> 新_任务类::求值词条定向学习条件(const 新方�
                 || !candidates->查询完整 || candidates->需求目标!=读.信息->需求.目标
                 || std::ranges::find(candidates->候选方法节点组,M)==candidates->候选方法节点组.end() || method->节点!=M)
                 return {S::结构依赖未就绪,{}};
-            actor=读.信息->需求.自我;
+            学习=&*读.信息;
+            actor=学习->需求.自我;
         }
-        const auto* 学习=读.信息 ? &*读.信息 : nullptr;
+        // 借用路径由外层合并资格和方法闭包，统一核条件读据。
         if(!slot.类型根 || !actor)return {S::结构依赖未就绪,{}};
         const auto FT=*slot.类型根;
         if(std::none_of(method->登记结果组.begin(),method->登记结果组.end(),[&](const auto& r) {
@@ -27835,7 +27863,7 @@ std::optional<bool> 新_任务类::求值词条定向学习条件(const 新方�
         out.任务节点=T;out.需求节点=D;out.方法节点=method->节点;
         out.当前目标={W,目标};
         const auto 返回 = [&](A action) -> 新词典学习发现结果 {
-            if (学习) {
+            if (学习 && !本次) {
                 const auto 核=全局基础数据集.核验联合节点预期(学习->保护);
                 if (核==基础节点组追加状态::资源失败) return {S::资源失败,{}};
                 if (核==基础节点组追加状态::预期不符) throw 读据变化{L"联合保护"};
@@ -27851,7 +27879,7 @@ std::optional<bool> 新_任务类::求值词条定向学习条件(const 新方�
         };
         out.等待依赖键组.push_back({新任务依赖键种类::需求,D,{}});
         加节点(W);加节点(method->方法虚拟存在节点);
-        if(selected.状态==新当前满足需求状态::无可服务需求 || 是终结状态(task->当前状态)
+        if(selected.状态==新当前满足需求状态::无可服务需求 || (task && 是终结状态(task->当前状态))
             || (!学习 && demand->活动状态!=新需求活动状态::活动))return 返回(A::请求已无需要);
         if(selected.状态!=新当前满足需求状态::已选定) {
             if(!获取任务(T))return {S::任务不存在,{}};

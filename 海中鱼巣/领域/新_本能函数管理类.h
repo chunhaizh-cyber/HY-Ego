@@ -104,6 +104,7 @@ struct 新本能函数解析结果 final {
 class 新_任务类;
 struct 新任务执行信息;
 struct 新学习激活读据;
+class 新学习查找回执;
 enum class 新信息引用范围形状 : std::uint8_t;
 class 概念_特征类;
 class 新_需求类;
@@ -172,7 +173,7 @@ struct 新本能筹办声明 final {
     新任务方法选择状态 (*核间接结果)(const 新需求信息&,const 新_需求类&,const 概念_存在类&,
         const 概念_特征类&) = nullptr;
     std::optional<新信息引用范围形状> 正式输出范围;
-    新词典学习发现结果 (*定向发现)(const 新_任务类&,稳定编码,稳定编码) = nullptr;
+    新词典学习发现结果 (*定向发现)(const 新_任务类&,稳定编码,稳定编码,const 新学习查找回执*,const 新方法信息*) = nullptr;
     新本能续接合同 续接;
     std::optional<新范围作用角色> 范围作用;
     bool 需定向输入() const noexcept { return 分界分支 || 核归类参数 || 核读取参数; }
