@@ -2384,6 +2384,7 @@ public:
 private:
     friend class 新_需求类;
     friend class 新_任务工作线程类;
+    新任务操作状态 结束方法执行内部(const 新任务执行结束请求&,const 新任务治理结果材料核验结果*) noexcept;
     新任务治理执行方向核验结果 核验方向询问许可(const std::shared_ptr<const 新学习查找回执>&,
         const 新任务本能采用材料&) const noexcept;
     新任务执行组织结果 交付候选方法执行组织(稳定编码,
@@ -2578,7 +2579,7 @@ private:
         稳定编码 任务节点, bool 允许部分条件绑定,
         const 新任务本次场景核验批&) const noexcept;
     新任务方法选择结果 选择任务方法结果内部(稳定编码,
-        const 新任务本次场景核验批&) const noexcept;
+        const 新任务本次场景核验批&,新任务治理条件筹办结果* 已核绑定=nullptr) const noexcept;
     新任务条件子需求提议 提议任务条件子需求内部(稳定编码,
         const 新任务本次场景核验批&) const noexcept;
     新需求方向一致性结果 判断父子需求方向一致内部(稳定编码,稳定编码,

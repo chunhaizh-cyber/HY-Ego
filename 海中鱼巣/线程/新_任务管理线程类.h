@@ -531,6 +531,7 @@ private:
     enum class 承接入口 { 普通, 词条学习子需求, 独立学习需求 };
     新任务承接接收结果 提交承接消息内部(const 新任务承接消息&, 承接入口) noexcept;
     friend class 新_自我线程类;
+    std::optional<新任务方法选择结果> 读取同次交付选择(const 新任务筹办反馈定位&) const;
     void 绑定治理推进(std::function<void()>);
     bool 派发阅读(std::function<void()>);
     friend class 词典本能运行服务;

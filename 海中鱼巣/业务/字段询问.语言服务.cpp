@@ -530,9 +530,22 @@ bool 是需求原问模式(const 新语言结构概念定义& d,const 新语言�
     default: return {文字状态::范围未支持};
     }
     const auto 语种=e.成文参数.语言节点;
+    // 本次成文与正文独读共享同一份受保护的全候选。独读不传目标句型。
+    std::optional<std::vector<正式选择模式>> 全部;
+    std::vector<基础联合节点快照> 全集保护;
+    bool 首次填项=false;
     return 方向询问成文(e,std::move(组织),{语言_,词_,名称_,存在概念_,特征概念_,特征_,语言世界_,
-        [this,语种](auto& 保护,bool& 漂移,稳定编码 id,bool 填项){
-            return 读正式选择模式(语种,语言_,词_,保护,漂移,填项,id);
+        [&](auto& 保护,bool& 漂移,稳定编码 id,bool 填项) -> std::vector<正式选择模式> {
+            if (!全部 || 填项!=首次填项) {
+                全集保护.clear();
+                首次填项=填项;
+                全部=读正式选择模式(语种,语言_,词_,全集保护,漂移,填项);
+            }
+            if (漂移 || !合并保护(保护,全集保护)) { 漂移=true; return {}; }
+            if (!有效(id)) return *全部;
+            std::vector<正式选择模式> 命中;
+            for (const auto& x:*全部) if (x.文面.结构概念节点==id) 命中.push_back(x);
+            return 命中;
         }});
 }
 
