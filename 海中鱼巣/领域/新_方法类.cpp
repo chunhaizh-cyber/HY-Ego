@@ -85,6 +85,7 @@ public:
             (void)记录运行日志(L"方法",L"方法锁计时",s.str());
         } catch (...) {}
     }
+    bool owns_lock() const noexcept {return 持有;}
     ~方法锁观察(){if(持有)unlock();}
 };
 using 方法锁守卫=方法锁观察;
@@ -1290,13 +1291,15 @@ bool 追加方法配对词条范围保护(稳定编码 C, const 概念_存在类
     return true;
 }
 
-bool 方法词条范围属于(稳定编码 child, 稳定编码 parent, const 概念_存在类& owner) {
+bool 方法词条范围属于(稳定编码 child, 稳定编码 parent, const 概念_存在类& owner,
+    const 新基础范围读取结果* 已读子项 = nullptr) {
     // 保留窄读口的资源/依赖状态，不把optional包含口的未知折成否定或结构损坏。
     const std::array<稳定编码,2> nodes{child,parent};
     std::array<bool,2> all{};
     std::array<std::optional<新词条同键信息>,2> keys;
     for (std::size_t i = 0; i < nodes.size(); ++i) {
-        const auto d = owner.读取当前基础范围概念(nodes[i]);
+        if (i && child == parent) return true; // 首项已通过正式范围及词条同键核验。
+        const auto d = !i && 已读子项 ? *已读子项 : owner.读取当前基础范围概念(nodes[i]);
         if (d.状态 == 新基础范围读取状态::资源失败) throw std::bad_alloc{};
         if (d.状态 == 新基础范围读取状态::未找到) return false;
         if (d.状态 == 新基础范围读取状态::依赖未就绪)
@@ -2362,7 +2365,7 @@ bool 条件涵盖必要项(const 新方法条件定义& actual,const 新方法�
         const auto d = concepts.读取当前基础范围概念(child);
         if (d.状态 == 新基础范围读取状态::资源失败) throw std::bad_alloc{};
         if (d.定义 && d.定义->原语 == 基础概念原语::词条同键)
-            return 方法词条范围属于(child, parent, concepts);
+            return 方法词条范围属于(child, parent, concepts, &d);
         std::set<稳定编码> seen;std::vector<稳定编码> pending{child};
         while(!pending.empty()) {const auto n=pending.back();pending.pop_back();if(n==parent)return true;
             if(!seen.insert(n).second)continue;const auto c=concepts.获取存在概念(n);
@@ -3090,7 +3093,7 @@ std::optional<新方法信息> 读取方法信息本体(稳定编码 方法节�
     const 新方法治理对象读取接口& 治理读取, const 概念_存在类& 存在概念服务, bool 只读旧形状,
     bool 核初始概念, 通用初始概念核验 通用核验 = 通用初始概念核验::随方法本体读取,
     本轮存在根保护* 本轮 = nullptr, std::set<稳定编码>* 已核实例根 = nullptr,
-    const 调试内部::筹办计时* 本体计时 = nullptr) {
+    const 调试内部::筹办计时* 本体计时 = nullptr, 方法可解锁守卫* 当前读取锁 = nullptr) {
     本轮存在根保护 本体根;
     if (!本轮) 本轮=&本体根;
     const auto 记闭包段=[&](const wchar_t* 阶段) noexcept {
@@ -3293,10 +3296,7 @@ std::optional<新方法信息> 读取方法信息本体(稳定编码 方法节�
         const auto 结果 = 读取结果(*结果节点, 概念服务);
         const auto 线性 = 读取线性关系组(配对节点);
         记闭包段(L"闭包结果及线性读取");
-        if (!条件 || !结果 || !线性
-            || !条件结果角色已声明(信息.参数规格组, {*条件, *结果, *线性}, 概念服务, 存在概念服务,引用内容条件校验模式::持久结构)
-            || !线性关系有效({*条件, *结果, *线性}, 概念服务, 信息.实例根节点.has_value())) {方法读失败行=__LINE__;return std::nullopt;}
-        记闭包段(L"闭包角色及线性核验");
+        if (!条件 || !结果 || !线性) {方法读失败行=__LINE__;return std::nullopt;}
         // 不变量（CONV-INSTINCT 6.3）：先天被动结果项只出现在先天来源配对中，先天配对恰一被动项。
         {
             const bool 先天 = *知识来源 && **知识来源 == 3;
@@ -3328,7 +3328,7 @@ std::optional<新方法信息> 读取方法信息本体(稳定编码 方法节�
         for(const auto B:*branchSources)
             if(std::none_of(信息.执行分支组.begin(),信息.执行分支组.end(),[&](const auto& b){return b.节点==B;})){方法读失败行=__LINE__;return std::nullopt;}
         信息.条件结果组.back().来源执行分支节点组=*branchSources;
-        if(!配对分支来源有效(信息,{*条件,*结果,*线性,*branchSources},概念服务,存在概念服务)){方法读失败行=__LINE__;return std::nullopt;}
+        记闭包段(L"闭包分支来源读取");
     }
     记闭包段(L"闭包条件结果");
     const auto 函数组 = 全局基础数据集.查询字段(
@@ -3449,6 +3449,19 @@ std::optional<新方法信息> 读取方法信息本体(稳定编码 方法节�
             [&](const auto& 配对) { return !行为结果相容(信息.行为, 配对.结果); }))
         {方法读失败行=__LINE__;return std::nullopt;}
     记闭包段(L"闭包实现结构");
+    // 普通读取已取得完整方法副本，跨领域语义核验不占用本层方法锁。外层执行和写入保护不变。
+    if (当前读取锁) 当前读取锁->unlock();
+    记闭包段(L"方法配对副本待核");
+    for (const auto& p : 信息.条件结果组) {
+        const 新方法条件结果定义 定义{p.条件,p.结果,p.线性关系组,p.来源执行分支节点组};
+        if (!条件结果角色已声明(信息.参数规格组,定义,概念服务,存在概念服务,引用内容条件校验模式::持久结构))
+            {方法读失败行=__LINE__;return std::nullopt;}
+        记闭包段(L"闭包角色核验");
+        if (!线性关系有效(定义,概念服务,信息.实例根节点.has_value())
+            || !配对分支来源有效(信息,定义,概念服务,存在概念服务))
+            {方法读失败行=__LINE__;return std::nullopt;}
+        记闭包段(L"闭包线性及分支核验");
+    }
     return 信息;
 }
 
@@ -7814,13 +7827,14 @@ std::optional<新方法信息> 读取当前方法信息(稳定编码 方法节�
     for (int 重读 = 0; 重读 < 16; ++重读) {
         if (重读) std::this_thread::yield();
         调试内部::筹办计时 读计时(L"当前方法入锁",方法节点.值);
-        方法锁守卫 锁(新方法互斥);
+        方法可解锁守卫 锁(新方法互斥);
         读计时.记(L"核方法根");
         if (!结构已分配() || !节点类型为(新方法组织根节点, 方法组织根类型)
             || !全局基础数据集.查询目标关系(新方法组织根节点, 基础外部关系类型::父子).empty())
             return std::nullopt;
         方法 = 读取方法信息本体(方法节点, 特征概念服务, 治理读取, 存在概念服务, false, true,
-            通用初始概念核验::随方法本体读取,nullptr,nullptr,&读计时);
+            通用初始概念核验::随方法本体读取,nullptr,nullptr,&读计时,&锁);
+        if (!方法 && !锁.owns_lock()) 锁.lock();
         // 不是正式方法（类型或归属不符）属如实结果，不重读。
         if (方法 || !有效(方法节点) || !全局基础数据集.查询节点(方法节点)
             || !节点类型为(方法节点, 方法节点类型) || !方法属于根(方法节点)) break;
