@@ -5069,6 +5069,7 @@ std::optional<新部分服务要求读取结果> 新_需求类::读取部分服�
 }
 新服务要求执行守卫结果 新_需求类::复核需求服务要求语义内部(
     稳定编码 需求节点,提议源收集批* 源) const noexcept {
+    调试内部::筹办计时 分段耗时(L"复核需求服务要求语义内部", 需求节点.值);
     using S = 新服务要求执行守卫状态;
     using C = 新服务要求确认状态;
 #ifdef HY_EGO_DEBUG_LOG_DEMAND_SOURCE_GUARD
@@ -5101,10 +5102,13 @@ std::optional<新部分服务要求读取结果> 新_需求类::读取部分服�
         std::vector<新行动请求承接来源> requests;
         {
             // 只在本域锁内冻结父链及原始预期；一切语言/确认owner调用在此作用域之后。
+            分段耗时.记(L"等守卫需求锁");
             std::lock_guard lock(新需求互斥);
+            分段耗时.记(L"取得守卫需求锁");
             auto id=需求节点;
             for(;;) {
                 HY_EGO_DEMAND_GUARD_STEP("RAW_READ",id);
+                分段耗时.记(L"读父链节点");
                 const auto raw=全局基础数据集.查询节点组完整结构({id});
                 if(raw.状态==基础结构操作状态::资源失败)return {S::资源失败,{},{}};
                 要求需求物理(raw.状态==基础结构操作状态::已完成&&raw.节点组.size()==1);
@@ -5114,6 +5118,7 @@ std::optional<新部分服务要求读取结果> 新_需求类::读取部分服�
                     return {S::结构不一致,{},{}};
                 }
                 const auto& n=*raw.节点组.front().快照;
+                分段耗时.记(L"辨别来源");
                 HY_EGO_DEMAND_GUARD_STEP("SOURCE_KIND",id);
 #ifdef HY_EGO_DEBUG_LOG_DEMAND_SOURCE_GUARD
                 for(const auto& 字段:n.结构.字段组) {
@@ -5129,8 +5134,10 @@ std::optional<新部分服务要求读取结果> 新_需求类::读取部分服�
                 }
                 const auto 本源=源 ? 构造需求提议源前提(n) : 基础只读预期{};
                 HY_EGO_DEMAND_GUARD_STEP("PROJECT_TARGET",id);
+                分段耗时.记(L"投影需求目标实例");
                 const auto 目标投影=投影需求目标实例(需求目标读取上下文{特征服务_,特征概念服务_},n.结构,&protect,false,源 ? &本源 : nullptr);
                 HY_EGO_DEMAND_GUARD_STEP("DECODE_DEMAND",id);
+                分段耗时.记(L"解码需求治理物理");
                 const auto d=解码需求治理物理(需求目标读取上下文{特征服务_,特征概念服务_},目标投影);
                 if(源) {
                     if(d.执行域==新需求执行域::自我执行) {
@@ -5142,14 +5149,17 @@ std::optional<新部分服务要求读取结果> 新_需求类::读取部分服�
                 要求需求物理(已读.insert(id).second);
                 auto full=投影完整需求(d);
                 HY_EGO_DEMAND_GUARD_STEP("CHECK_LIST",id);
+                分段耗时.记(L"核验需求列表物理");
                 (void)核验需求列表物理(需求目标读取上下文{特征服务_,特征概念服务_},full);
                 chain.push_back(std::move(full));
                 HY_EGO_DEMAND_GUARD_DEPTH();
                 if(d.根角色)break;
+                分段耗时.记(L"检查父链");
                 HY_EGO_DEMAND_GUARD_STEP("PARENT_LINK",id);
                 要求需求物理(d.父需求节点.has_value());id=*d.父需求节点;
             }
         }
+        分段耗时.记(L"核对行动请求");
         for(const auto& d:chain) {
             HY_EGO_DEMAND_GUARD_STEP("REQUEST_SOURCE",d.节点);
             if(d.行动请求来源) {
@@ -11460,10 +11470,15 @@ void 新_需求类::追加筹办存在值域归属保护(稳定编码 E,稳定�
 新需求当前满足结果 新_需求类::复核当前满足可抛内部(
     稳定编码 需求节点,筹办保护收集批* 批,提议源收集批* 源,
     std::vector<基础联合节点快照>* 提议依赖) const {
+    调试内部::筹办计时 分段耗时(L"复核当前满足可抛内部", 需求节点.值);
     新需求当前满足结果 结果;
+        分段耗时.记(L"等满足需求锁");
         std::unique_lock 锁(新需求互斥);
+        分段耗时.记(L"取得满足需求锁");
         if(批)追加筹办本域保护(需求节点,*批);
+        分段耗时.记(L"读取需求治理信息可抛内部");
         const auto 治理 = 读取需求治理信息可抛内部(需求节点);
+        分段耗时.记(L"核对目标完整性");
         if (治理 && (!治理->完整目标||治理->信息完善阶段==新需求信息完善阶段::待完善)) {
             结果.状态 = 新需求当前满足状态::需求信息待完善;
             return 结果;
@@ -11471,6 +11486,7 @@ void 新_需求类::追加筹办存在值域归属保护(稳定编码 E,稳定�
         const auto 需求 = 治理 ? std::optional{投影完整需求(*治理)} : std::nullopt;
         if(需求&&需求->目标.新增成员来源见证) {
             锁.unlock();
+            分段耗时.记(L"读取新增成员来源见证");
             const auto evidence=读取新增成员来源见证内部(需求节点,源);
             if(批) {
                 if(evidence.状态==新需求新增成员读取状态::资源失败)throw std::bad_alloc{};
@@ -11482,6 +11498,7 @@ void 新_需求类::追加筹办存在值域归属保护(稳定编码 E,稳定�
         }
         if(需求&&需求->目标.引用内容定位) {
             锁.unlock();
+            分段耗时.记(L"复核引用内容");
             引用内容提议读取 内容;
             if(源) {
                 内容=读取引用内容提议(需求节点);
@@ -11520,7 +11537,9 @@ void 新_需求类::追加筹办存在值域归属保护(稳定编码 E,稳定�
             return 结果;
         }
 
+        分段耗时.记(L"读取需求目标类别");
         const auto 目标读取 = 读取需求目标类别(存在服务_,词条读取_,接收认知语言读取接口_,需求->目标存在节点);
+        分段耗时.记(L"核对目标类别");
         const auto 目标类别 = 目标读取.类别;
         if (目标读取.语言材料未就绪) return {新需求当前满足状态::目标内容依赖未就绪, {}, {}};
         if (!目标类别) return {新需求当前满足状态::目标内容未支持, {}, {}};
