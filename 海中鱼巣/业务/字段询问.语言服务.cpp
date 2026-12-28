@@ -310,7 +310,8 @@ std::vector<正式选择模式> 读正式选择模式(稳定编码 语种,const 
     std::vector<基础联合节点快照>& 保护,bool& 漂移,bool 填项=false,稳定编码 句型={}) {
     using K=新语言知识状态;
     std::vector<基础联合节点快照> 全集;
-    const auto 列表=语言.枚举全部表达模式(语种,词,true,&全集);
+    const auto 列表=语言.枚举全部表达模式(语种,词,true,&全集,
+        填项 ? 新语言结构目的细目::填项问 : 新语言结构目的细目::选择问);
     const auto 核=[&](K 状态) {
         if (状态==K::额度不足 || 状态==K::工程未完成) throw std::bad_alloc{};
         if (状态==K::读取漂移) {漂移=true;return false;}

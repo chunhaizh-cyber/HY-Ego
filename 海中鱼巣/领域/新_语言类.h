@@ -1554,7 +1554,7 @@ public:
     std::vector<新语言结构概念结果> 读取结构概念段(
         std::span<const 稳定编码>, std::stop_token) const;
     新语言结构概念列表结果 枚举结构概念(std::size_t 最大条目数) const;
-    新语言结构概念列表结果 枚举全部结构概念() const;
+    新语言结构概念列表结果 枚举全部结构概念(std::optional<新态度种类> 所含态度 = {}) const;
 
     新语言表达模式结果 建立或取得表达模式(
         稳定编码 语言节点, 稳定编码 结构概念节点,
@@ -1565,7 +1565,8 @@ public:
         稳定编码 语言节点, std::size_t 最大条目数, const 新_词类& 词服务) const;
     新语言表达模式列表结果 枚举全部表达模式(
         稳定编码 语言节点, const 新_词类& 词服务, bool 仅句型展开 = false,
-        std::vector<基础联合节点快照>* 完整保护 = nullptr) const;
+        std::vector<基础联合节点快照>* 完整保护 = nullptr,
+        std::optional<新语言结构目的细目> 目的 = {}, std::optional<新语言结构信息种类> 类别 = {}) const;
 
     新语言语法规则结果 建立或取得语法规则(
         稳定编码 语言节点, const 新语言语法规则定义& 定义,

@@ -287,7 +287,7 @@ const 新模板局部指称* 读取单内容态度持有者(const 新语言结�
         if (k==K::未支持) return S::未支持;
         throw std::logic_error("invalid attitude knowledge source");
     };
-    const auto 目录=语言.枚举全部结构概念();
+    const auto 目录=语言.枚举全部结构概念(t);
     if (目录.状态!=K::已完成) return {状态(目录.状态)};
     std::optional<新关系实例树> 成立;
     for (const auto& 项:目录.信息组) {

@@ -4550,12 +4550,12 @@ bool 读结构布尔(知识读取现场& s, 稳定编码 id, 结构键 k) {
     }
     return 知识状态::已完成;
 }
-知识状态 复核结构词准备已加锁(const 结构快照& 原,
+知识状态 复核结构词准备已加锁(结构快照 all,
     const std::vector<语言知识词端点快照>& 词, std::vector<稳定编码>& 受阻, std::string& 诊断,
     std::vector<基础联合节点快照>* 联合 = nullptr, bool 登记前 = false) {
     HY_EGO_TIME_FUNCTION(L"复核结构词准备已加锁");
     (void)受阻;
-    结构快照 all = 原;
+
     for (const auto& p : 词) {
         const auto it = all.find(p.信息.节点);
         if (it != all.end() && !基础结构相等(it->second, p.结构)) {
@@ -6761,7 +6761,7 @@ std::vector<新语言结构概念结果> 新_语言类::读取结构概念段(
 新语言结构概念结果 新_语言类::获取结构概念(稳定编码 id) const {
     return 读取单项结构概念(id, false);
 }
-新语言结构概念列表结果 新_语言类::枚举全部结构概念() const {
+新语言结构概念列表结果 新_语言类::枚举全部结构概念(std::optional<新态度种类> 所含态度) const {
     新语言结构概念列表结果 r;
     std::lock_guard lock(新语言互斥); r.状态 = 知识模式状态已加锁();
     if (r.状态 != 知识状态::已完成) return r;
@@ -6770,6 +6770,16 @@ std::vector<新语言结构概念结果> 新_语言类::读取结构概念段(
     std::set<std::string> keys;
     if (有效(catalog)) for (auto id : 查结构反向(s, catalog, 结构键::结构概念宿主)) {
         if (id == 自然语言组织根节点) continue;
+        if (所含态度) {
+            // 只排除作用域列中没有目标态度的结构；具体层级、角色和作用仍由完整定义判定。
+            if (s.字段(id,知识键(结构键::结构作用域态度组)).empty()) {
+                if (s.状态!=知识状态::已完成) break;
+                continue;
+            }
+            const auto 层=s.原始值<位序>(id,结构键::结构作用域态度组);
+            if (s.状态!=知识状态::已完成) break;
+            if (std::ranges::find(层,static_cast<int>(*所含态度))==层.end()) continue;
+        }
         auto c = 读结构概念(s, id, r.受阻节点组);
         if (!keys.emplace(c.定义.种子标识).second) s.拒绝("概念枚举发现重复语义键");
         if (s.状态 != 知识状态::已完成) break;
@@ -6874,7 +6884,8 @@ std::vector<新语言结构概念结果> 新_语言类::读取结构概念段(
     return r;
 }
 新语言表达模式列表结果 新_语言类::枚举全部表达模式(稳定编码 lang, const 新_词类& service,
-    bool 仅句型展开, std::vector<基础联合节点快照>* 完整保护) const try {
+    bool 仅句型展开, std::vector<基础联合节点快照>* 完整保护,
+    std::optional<新语言结构目的细目> 目的, std::optional<新语言结构信息种类> 类别) const try {
     if (完整保护) 完整保护->clear();
     新语言表达模式列表结果 r; if (!有效(lang)) return r;
     结构快照 raw;
@@ -6889,14 +6900,23 @@ std::vector<新语言结构概念结果> 新_语言类::读取结构概念段(
         s.枚举语种=lang;
         发现源 = 查结构反向(s, lang, 结构键::表达模式语言);
         for (auto id : 发现源) {
-            if (仅句型展开) {
+            if (仅句型展开 || 目的 || 类别) {
                 const auto 结构 = s.引用(id, 结构键::表达模式结构概念);
                 const auto 布局 = s.原始值<std::int64_t>(结构, 结构键::结构概念布局格式);
                 if (s.状态 != 知识状态::已完成) break;
-                if (布局 == 2) continue;
-                if (布局 != 单关系布局 && 布局 != 组合布局 && 布局 != 局部短语布局) {
+                if (布局 == 2 && 仅句型展开) continue;
+                if (布局 != 2 && 布局 != 单关系布局 && 布局 != 组合布局 && 布局 != 局部短语布局) {
                     s.拒绝("表达模式的结构布局未支持", 知识状态::未支持);
                     break;
+                }
+                // 先按正式句型字段限定。跳过项的语种成员、模式及结构节点仍在同次联合保护中。
+                if (目的 || 类别) {
+                    const auto 种=s.枚举<新语言结构信息种类>(结构,结构键::结构概念种类,
+                        static_cast<int>(新语言结构信息种类::局部参数短语));
+                    const auto 用途=布局==局部短语布局 ? 新语言结构目的细目::无语句目的 :
+                        s.枚举<新语言结构目的细目>(结构,结构键::结构概念细目,结构目的末值);
+                    if (s.状态!=知识状态::已完成) break;
+                    if ((目的 && 用途!=*目的) || (类别 && 种!=*类别)) continue;
                 }
             }
             auto m = 读结构模式(s, id, r.受阻节点组);
@@ -6920,7 +6940,7 @@ std::vector<新语言结构概念结果> 新_语言类::读取结构概念段(
     if (r.状态 == 知识状态::已完成) {
         std::vector<基础联合节点快照> 联合;
         std::lock_guard lock(新语言互斥);
-        r.状态 = 复核结构词准备已加锁(raw, words, r.受阻节点组, diag, 完整保护 ? &联合 : nullptr);
+        r.状态 = 复核结构词准备已加锁(std::move(raw), words, r.受阻节点组, diag, 完整保护 ? &联合 : nullptr);
         if (完整保护 && r.状态 == 知识状态::已完成) {
             r.状态 = 核表达模式全集(lang, 发现源, 联合);
             if (r.状态 == 知识状态::已完成) 完整保护->swap(联合);

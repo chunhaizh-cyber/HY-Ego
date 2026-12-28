@@ -2553,15 +2553,16 @@ private:
         新来源前驱当前集合材料* 当前集合输出=nullptr) const;
     // 只读本族材料；调用者必须已释放最外task锁，不出生D或采用需求。
     新来源前驱查询上下文 构造来源前驱查询上下文(const 新需求信息&,稳定编码,
-        const 新来源前驱当前集合材料&,std::stop_token,std::vector<基础联合节点快照>*) const;
+        const 新来源前驱当前集合材料&,std::stop_token,std::vector<基础联合节点快照>*,
+        const 新任务需求准备保护批&) const;
     struct 来源前驱本槽读取结果 final {
         新服务取得目标实例结果 实例;
         bool 父任务已绑定=false;
     };
     来源前驱本槽读取结果 读取来源前驱本槽实例可抛内部(稳定编码 父T,稳定编码 槽,
-        const std::vector<稳定编码>& 根路径) const;
+        const std::vector<稳定编码>& 根路径,const 新任务需求准备保护批* 本次父批=nullptr) const;
     来源前驱本槽读取结果 读取来源前驱本槽实例一次(稳定编码 父T,稳定编码 槽,
-        const std::vector<稳定编码>& 根路径) const;
+        const std::vector<稳定编码>& 根路径,const 新任务需求准备保护批* 本次父批) const;
     struct 来源前驱当前定义批 final {
         新来源前驱元数据读取状态 状态=新来源前驱元数据读取状态::依赖未就绪;
         std::optional<新服务取得来源前驱元数据> 元数据;

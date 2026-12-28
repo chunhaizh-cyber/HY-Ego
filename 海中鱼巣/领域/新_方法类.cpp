@@ -12,6 +12,7 @@
 #include <map>
 #include <memory>
 #include <mutex>
+#include <source_location>
 #include <new>
 #include <set>
 #include <stdexcept>
@@ -44,6 +45,54 @@ namespace 海中鱼巣 {
 namespace {
 
 std::recursive_mutex 新方法互斥;
+// 在最外层解锁后记录持有区间。递归进入不另计，主动解锁再取得另起区间。
+#ifdef HY_EGO_DEBUG_LOG_TASK_TIMELINE
+class 方法锁观察 final {
+    using 时钟=std::chrono::steady_clock;
+    inline static thread_local unsigned 深度=0;
+    std::recursive_mutex* 互斥=nullptr;
+    std::uint_least32_t 行{};
+    时钟::time_point 请求{},进入{};
+    bool 持有=false;
+public:
+    方法锁观察()=default;
+    explicit 方法锁观察(std::recursive_mutex& m,
+        std::source_location site=std::source_location::current()) : 互斥(&m),行(site.line()) { lock(); }
+    方法锁观察(const 方法锁观察&)=delete;
+    方法锁观察& operator=(const 方法锁观察&)=delete;
+    方法锁观察& operator=(方法锁观察&& 从) noexcept {
+        if(持有) unlock();
+        互斥=从.互斥; 行=从.行; 请求=从.请求; 进入=从.进入; 持有=std::exchange(从.持有,false);
+        return *this;
+    }
+    void lock() {
+        if(!深度) 请求=时钟::now();
+        互斥->lock();
+        if(!深度++) 进入=时钟::now();
+        持有=true;
+    }
+    void unlock() noexcept {
+        持有=false;
+        const bool 外层=!--深度;
+        const auto 末=外层 ? 时钟::now() : 时钟::time_point{};
+        互斥->unlock();
+        if(!外层 || 末-请求<std::chrono::milliseconds(10)) return;
+        try {
+            const auto us=[](auto d){return std::chrono::duration_cast<std::chrono::microseconds>(d).count();};
+            std::wostringstream s;
+            s<<L"方法锁行="<<行<<L" 线程="<<std::this_thread::get_id()
+             <<L" 进入="<<us(进入.time_since_epoch())<<L" 等待="<<us(进入-请求)<<L" 持有="<<us(末-进入);
+            (void)记录运行日志(L"方法",L"方法锁计时",s.str());
+        } catch (...) {}
+    }
+    ~方法锁观察(){if(持有)unlock();}
+};
+using 方法锁守卫=方法锁观察;
+using 方法可解锁守卫=方法锁观察;
+#else
+using 方法锁守卫=std::lock_guard<std::recursive_mutex>;
+using 方法可解锁守卫=std::unique_lock<std::recursive_mutex>;
+#endif
 
 bool 同一学习条件(const 新方法条件定义& 左, const 新方法条件定义& 右) {
     if (左.关系规则 != 右.关系规则 || !std::is_permutation(左.场景事实限定组.begin(), 左.场景事实限定组.end(), 右.场景事实限定组.begin(), 右.场景事实限定组.end()) || !std::is_permutation(左.参数关系组.begin(), 左.参数关系组.end(), 右.参数关系组.begin(), 右.参数关系组.end())) return false;
@@ -4302,7 +4351,7 @@ struct 初始声明补齐候选 final {
     for (const auto& [n,p]:合并) {身份.push_back(n);候选.追加.预期联合节点组.push_back(p);}
     基础节点组追加状态 发布状态=基础节点组追加状态::已完成;
     {
-        std::lock_guard 锁(新方法互斥);
+        方法锁守卫 锁(新方法互斥);
         if (候选.有变化) 发布状态=全局基础数据集.原子追加节点组(候选.追加).状态;
         else {
             const auto r=全局基础数据集.查询节点组完整结构(身份);
@@ -4875,7 +4924,7 @@ bool 新_方法类::初始化() noexcept {
         const auto 函数集 = 新_本能函数管理类::初始化();
         if (函数集 != 新本能函数登记状态::已登记
             && 函数集 != 新本能函数登记状态::精确重复) return false;
-        std::lock_guard 锁(新方法互斥);
+        方法锁守卫 锁(新方法互斥);
         bool 本次首次登记 = false;
         if (!结构已分配()) {
             const std::array 标记{方法基本键.front().标记};
@@ -5015,7 +5064,7 @@ std::vector<新缺失方法信息> 新_方法类::查询缺失方法列表() con
 std::vector<新缺失方法信息> 新_方法类::查询缺失方法列表内部(稳定编码 指定,
     std::vector<基础联合节点快照>* 保护) const noexcept {
     try {
-        std::lock_guard 锁(新方法互斥);
+        方法锁守卫 锁(新方法互斥);
         if (!结构仍存在() || !有效(缺失方法列表节点))
             throw std::runtime_error("missing-method list not initialized");
         确保缺失方法列表(); // 已初始化分支只核验，不补造丢失材料。
@@ -5098,7 +5147,7 @@ std::vector<新缺失方法信息> 新_方法类::查询缺失方法列表内部
     using S = 方法谱系判断状态;
     try {
         if (!有效(n)) return S::入口拒绝;
-        std::lock_guard 锁(新方法互斥);
+        方法锁守卫 锁(新方法互斥);
         if (!有效(缺失方法列表节点)) return S::依赖未就绪;
         if (!结构仍存在()) return S::结构不一致;
         std::vector<基础联合节点快照> p;
@@ -5154,7 +5203,7 @@ void 校验说明提交(基础节点组追加状态 s) {
 
 std::vector<待完善方法读回> 新_方法类::读取待完善方法(稳定编码 self,
     std::vector<基础联合节点快照>* proof) const try {
-    std::lock_guard lock(新方法互斥);
+    方法锁守卫 lock(新方法互斥);
     if(!有效(self)||!结构仍存在()||!有效(待完善头)) throw std::logic_error("method owner unavailable");
     std::set<稳定编码> covered;
     if(proof) for(const auto& x:*proof) covered.insert(x.结构.节点.编码);
@@ -5335,7 +5384,7 @@ std::vector<待完善方法读回> 新_方法类::读取待完善方法(稳定�
 
 // 先解出方法归属，再按作用域内的有类型位置分配身份。全部映射只在本次提交存在。
 void 新_方法类::采用方法关系(const 方法说明材料& input) {
-    std::lock_guard lock(新方法互斥);
+    方法锁守卫 lock(新方法互斥);
     const auto& scope=input.范围;
     if(input.各句.empty()||input.保护.empty()||!有效(scope.窗口)||!有效(scope.场景)
         ||!有效(scope.语种)||!有效(scope.自我)||!有效(scope.说明者)) return;
@@ -5606,7 +5655,7 @@ void 新_方法类::采用方法关系(const 方法说明材料& input) {
 }
 
 std::vector<新待学习方法索引项> 新_方法类::读取语言方法出处(稳定编码 self) const {
-    std::lock_guard lock(新方法互斥);
+    方法锁守卫 lock(新方法互斥);
     if(!有效(self)||!结构仍存在()||!有效(待学成员)) throw std::logic_error("method owner unavailable");
     const auto ids=读取多节点字段(新方法组织根节点,待学成员,特征概念服务_);
     if(!ids) throw std::logic_error("invalid method description members");
@@ -5631,7 +5680,7 @@ std::vector<新待学习方法索引项> 新_方法类::读取语言方法出处
 
 新待学习方法索引项 新_方法类::采用语言方法出处(const 新语言方法出处& src,
     std::vector<基础联合节点快照> proof) {
-    std::lock_guard lock(新方法互斥);
+    方法锁守卫 lock(新方法互斥);
     if(proof.empty()||src.起点<0||src.终点<=src.起点) throw std::logic_error("unprotected method description");
     const auto root=全局基础数据集.查询节点组完整结构({新方法组织根节点});
     if(root.状态==基础结构操作状态::资源失败)throw std::bad_alloc{};
@@ -5668,7 +5717,7 @@ std::vector<新待学习方法索引项> 新_方法类::读取语言方法出处
 
 新缺失方法登记结果 新_方法类::登记缺失方法(const 新缺失方法登记请求& 请求) noexcept {
     try {
-        std::lock_guard 锁(新方法互斥);
+        方法锁守卫 锁(新方法互斥);
         if (!结构仍存在() || !有效(缺失方法列表节点))
             return {新方法操作状态::尚未初始化, {}};
         auto d = 请求;
@@ -5826,7 +5875,7 @@ std::vector<新待学习方法索引项> 新_方法类::读取语言方法出处
 }
 
 bool 新_方法类::装配内部治理世界(新方法治理世界协作接口& 世界) noexcept {
-    std::lock_guard 锁(新方法互斥);
+    方法锁守卫 锁(新方法互斥);
     if (内部治理世界_ && 内部治理世界_ != &世界) return false;
     内部治理世界_ = &世界;
     return true;
@@ -5841,7 +5890,7 @@ void 新_方法类::核验治理组织就绪() const {
 std::optional<稳定编码> 新_方法类::获取方法启用特征类型() const noexcept {
     try {
         稳定编码 类型;
-        { std::lock_guard 锁(新方法互斥); 类型 = 方法启用特征类型; }
+        { 方法锁守卫 锁(新方法互斥); 类型 = 方法启用特征类型; }
         if (!有效(类型)) return {};
         const auto 定义 = 特征概念服务_.获取特征概念(类型);
         const auto 保护 = 特征概念服务_.读取特征概念定义保护(类型);
@@ -5890,7 +5939,7 @@ std::optional<方法统计特征类型> 新_方法类::初始化并读取方法�
 std::optional<新方法虚拟存在读回> 新_方法类::读取方法虚拟存在引用(
     const 新方法虚拟存在引用& 引用) const noexcept {
     try {
-        std::lock_guard 锁(新方法互斥);
+        方法锁守卫 锁(新方法互斥);
         if (!有效(引用.方法节点)) return std::nullopt;
         if (!节点类型为(引用.方法节点, 方法节点类型) || !方法属于根(引用.方法节点))
             return std::nullopt;
@@ -6034,7 +6083,7 @@ void 新_方法类::同步方法专属概念(const 新方法虚拟存在引用& 
 
 void 新_方法类::初始化治理场景组织() noexcept {
     try {
-        std::lock_guard 锁(新方法互斥);
+        方法锁守卫 锁(新方法互斥);
         if (!结构仍存在() || !内部治理世界_) throw std::runtime_error("method governance startup order invalid");
         const auto 成员 = 读取多节点字段(新方法组织根节点, 方法成员字段, 特征概念服务_);
         if (!成员) throw std::runtime_error("method root unreadable");
@@ -6238,7 +6287,7 @@ void 新_方法类::回收本批方法图(const std::vector<稳定编码>& 节�
     新方法建立结果 结果;
     try {
         auto 请求=原请求;规范内容关系声明(请求);
-        std::lock_guard 锁(新方法互斥);
+        方法锁守卫 锁(新方法互斥);
         if (!结构仍存在()) {
             结果.状态 = 新方法操作状态::尚未初始化;
             return 结果;
@@ -6417,7 +6466,7 @@ bool 提交前提已变化(基础节点组追加状态 s) {
 }
 }
 std::optional<新方法信息> 新_方法类::读取选择方法() const {
-    std::lock_guard 锁(新方法互斥);
+    方法锁守卫 锁(新方法互斥);
     const auto S=选择知识根();
     if(!有效(S))return {};
     auto m=读取方法信息(S,特征概念服务_,*this,存在概念服务_);
@@ -6430,7 +6479,7 @@ std::optional<新方法信息> 新_方法类::读取选择方法() const {
 
 void 新_方法类::完善选择方法(const 新方法选择经验& e) {
     {
-        std::lock_guard 锁(新方法互斥);
+    // 先天角色归概念所有者，取得后再进入方法读改写临界区。
         auto ec=存在概念服务_.读取先天需求任务方法概念();
         auto ft=特征概念服务_.读取先天特征类型槽(先天特征类型槽::采用方法);
         // 尚未发布选择经验，仅在角色定义明确漂移时整对重新取得一次。
@@ -6445,6 +6494,7 @@ void 新_方法类::完善选择方法(const 新方法选择经验& e) {
         if(!ec.信息||!ft.类型根)throw std::logic_error("selection roles unavailable EC="
             +std::to_string(static_cast<int>(ec.状态))+" FT="+std::to_string(static_cast<int>(ft.状态)));
         const auto T=ec.信息->任务, M=e.选定方法;
+    方法可解锁守卫 锁(新方法互斥);
         const auto source=读取方法信息(M,特征概念服务_,*this,存在概念服务_);
         if(!source||source->来源方法节点||source->实例根节点||M==选择知识根())
             throw std::logic_error("selected method identity invalid");
@@ -6486,6 +6536,7 @@ void 新_方法类::完善选择方法(const 新方法选择经验& e) {
         });
         if(it==read->条件结果组.end() || (published.状态==L::已发布 && it->选择经验!=e))
             throw std::logic_error("selection pair independent read failed");
+    锁.unlock(); // read 为独立值副本，日志不占用方法锁。
         (void)记录运行日志(L"选择方法",published.状态==L::已发布 ? L"配对独读":L"同条件复用",
             L"S="+std::to_wstring(S.值)+L" P="+std::to_wstring(it->配对节点.值)
             +L" C="+std::to_wstring(it->条件节点.值)+L" R="+std::to_wstring(it->结果节点.值)
@@ -6500,7 +6551,7 @@ void 新_方法类::完善选择方法(const 新方法选择经验& e) {
     const 执行结构读取结果* 学习基线) noexcept {
     新方法学习发布结果 结果;
     {
-        std::lock_guard 锁(新方法互斥);
+        方法锁守卫 锁(新方法互斥);
         学习前确保配对数特征(方法节点);
         结果 = 追加条件结果内部(方法节点,新配对定义组,新方法知识来源种类::模拟,学习基线);
         if (结果.状态 == 新方法学习发布状态::已发布)
@@ -6511,7 +6562,7 @@ void 新_方法类::完善选择方法(const 新方法选择经验& e) {
 }
 新_方法类::学习发布基线状态 新_方法类::核对学习发布基线(const 执行结构读取结果& 基线) const {
     using 状态 = 学习发布基线状态;
-    std::lock_guard 锁(新方法互斥);
+    方法锁守卫 锁(新方法互斥);
     if (基线.状态 != 执行结构读取状态::已读取) return 状态::已变化;
     // 方法结构：除已学条件结果组外的全部定义。
     const auto 同结构 = [](const 新方法信息& 左, const 新方法信息& 右) {
@@ -6554,7 +6605,7 @@ void 新_方法类::完善选择方法(const 新方法选择经验& e) {
 }
 新方法学习发布结果 新_方法类::确保先天被动配对(
     稳定编码 方法节点,const 新方法条件结果定义& 定义) noexcept {
-    std::lock_guard 锁(新方法互斥);
+    方法锁守卫 锁(新方法互斥);
     const auto 结果 = 追加条件结果内部(方法节点,{定义},新方法知识来源种类::先天);
     // 先天被动配对属本能登记的初始知识（不是学习）：只按实际数量校准配对数特征，不形成状态或动作。
     if (结果.状态 == 新方法学习发布状态::已发布) {
@@ -6575,7 +6626,7 @@ void 新_方法类::完善选择方法(const 新方法选择经验& e) {
     std::vector<稳定编码> 已建节点, 已写字段;
     bool 已发布 = false;
     try {
-        std::lock_guard 锁(新方法互斥);
+        方法锁守卫 锁(新方法互斥);
         if (!节点类型为(方法节点, 方法节点类型)) {
             结果.状态 = 新方法学习发布状态::方法不可用;
             return 结果;
@@ -6808,7 +6859,7 @@ void 新_方法类::完善选择方法(const 新方法选择经验& e) {
     std::vector<稳定编码>* 被替换配对组) noexcept {
     新方法学习发布结果 结果;
     {
-        std::lock_guard 锁(新方法互斥);
+        方法锁守卫 锁(新方法互斥);
         学习前确保配对数特征(方法节点);
         std::vector<稳定编码> 被替换;
         结果 = 融合模拟条件结果内部(方法节点, 新配对节点, &被替换);
@@ -6847,7 +6898,7 @@ void 新_方法类::完善选择方法(const 新方法选择经验& e) {
     std::vector<稳定编码> 已建节点, 已写字段;
     bool 已发布 = false;
     try {
-        std::lock_guard 锁(新方法互斥);
+        方法锁守卫 锁(新方法互斥);
         if (!节点类型为(方法节点, 方法节点类型)) {
             结果.状态 = 新方法学习发布状态::方法不可用;
             return 返回(__LINE__);
@@ -7151,7 +7202,7 @@ void 新_方法类::完善选择方法(const 新方法选择经验& e) {
             const auto 核验=核验通用概念必要声明(请求,存在概念服务_,特征概念服务_,必要保护);
             if(核验!=新方法操作状态::已找到)return {核验,{}};
         }
-        std::unique_lock 锁(新方法互斥);
+        方法可解锁守卫 锁(新方法互斥);
         if (!结构仍存在()) {
             return {新方法操作状态::尚未初始化, std::nullopt};
         }
@@ -7402,7 +7453,7 @@ void 新_方法类::完善选择方法(const 新方法选择经验& e) {
             if(i!=1&&!存在概念服务_.获取存在概念(spec->范围概念节点))
                 throw std::runtime_error("legacy demand migration requires ordinary existence ranges");
         }
-        std::lock_guard lock(新方法互斥);
+        方法锁守卫 lock(新方法互斥);
         if(!结构仍存在())return {新方法操作状态::尚未初始化,{}};
         核验治理组织就绪();
         const auto members=读取多节点字段(新方法组织根节点,方法成员字段,特征概念服务_);
@@ -7482,7 +7533,7 @@ void 新_方法类::完善选择方法(const 新方法选择经验& e) {
     std::optional<稳定编码> 前状态;
     bool 零发表 = true;
     try {
-        std::lock_guard 锁(新方法互斥);
+        方法锁守卫 锁(新方法互斥);
         if (!结构仍存在()) return {新方法操作状态::尚未初始化, std::nullopt};
         核验治理组织就绪();
         const auto 已有 = 查询本能登记结构(登记名, 特征概念服务_, *this, 存在概念服务_);
@@ -7564,7 +7615,7 @@ void 新_方法类::完善选择方法(const 新方法选择经验& e) {
     const std::string& 登记名) const noexcept {
     if (登记名.empty()) return {新方法操作状态::函数登记不合法, std::nullopt};
     try {
-        std::lock_guard 锁(新方法互斥);
+        方法锁守卫 锁(新方法互斥);
         return 查询本能登记结构(登记名, 特征概念服务_, *this, 存在概念服务_);
     } catch (const 引用内容定义前提变化&) {
         return {新方法操作状态::定义前提已变化, std::nullopt};
@@ -7586,7 +7637,7 @@ void 新_方法类::完善选择方法(const 新方法选择经验& e) {
         const auto 函数 = 新_本能函数管理类::解析(本能函数登记名);
         if (!函数.函数) return 新方法操作状态::函数登记不合法;
 
-        std::lock_guard 锁(新方法互斥);
+        方法锁守卫 锁(新方法互斥);
         if (!结构仍存在()) return 新方法操作状态::尚未初始化;
         const auto 方法 = 读取方法信息本体(方法节点, 特征概念服务_, *this, 存在概念服务_, false, true);
         if (!方法) return 新方法操作状态::方法不存在;
@@ -7631,7 +7682,7 @@ static bool 唯一持有(稳定编码 节点, 稳定编码 字段, 稳定编码 
         新方法目录读取结果 结果; 结果.状态 = 值; return 结果;
     };
     try {
-        std::lock_guard 锁(新方法互斥);
+        方法锁守卫 锁(新方法互斥);
         const auto 架构 = 架构编码组();
         if (std::none_of(架构.begin(), 架构.end(), [](const auto* 键) { return 有效(*键); }))
             return 非成功(状态::尚未初始化);
@@ -7740,7 +7791,7 @@ std::optional<新方法信息> 读取当前方法信息(稳定编码 方法节�
     std::optional<新方法信息> 方法;
     for (int 重读 = 0; 重读 < 16; ++重读) {
         if (重读) std::this_thread::yield();
-        std::lock_guard 锁(新方法互斥);
+        方法锁守卫 锁(新方法互斥);
         if (!结构已分配() || !节点类型为(新方法组织根节点, 方法组织根类型)
             || !全局基础数据集.查询目标关系(新方法组织根节点, 基础外部关系类型::父子).empty())
             return std::nullopt;
@@ -7763,12 +7814,7 @@ std::optional<新方法信息> 新_方法类::获取方法(
                 try { (void)调试日志<调试切片::SIMULATION_PROGRESS>(L"获取方法", L"读不成方法",
                     L"方法=" + std::to_wstring(方法节点.值) + L"；返回行=" + std::to_wstring(方法读失败行)); } catch (...) {}
 #endif
-            std::lock_guard 锁(新方法互斥);
-            if (方法) for (const auto& 参数 : 方法->参数规格组) {
-                if (参数.有序规格 && 是特征持有参数(参数.有序规格->信息类型)
-                    && !方法持有者范围有效(*参数.有序规格,存在概念服务_))
-                    工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"读取有序方法参数", L"存在参数范围不是可读取的正式存在概念。");
-            }
+            // 读取方法信息本体已逐规格核验特征持有者范围，返回同一次读取的完整副本。
             return 方法;
         } catch (const 引用内容定义前提变化&) {
             // 本次读取的保护已失效。退出读锁后，以同一方法身份重新取得当前材料。
@@ -7794,7 +7840,7 @@ std::optional<新方法信息> 新_方法类::获取方法(
     using S = 执行结构读取状态;
     try {
         if (!有效(配对)) return {S::入口拒绝};
-        std::lock_guard 锁(新方法互斥);
+        方法锁守卫 锁(新方法互斥);
         if (!结构已分配()) return {S::尚未初始化};
         if (!结构仍存在()) return {S::前提已变化};
         if (!节点类型为(配对,条件结果配对节点类型)) return {S::方法不存在};
@@ -7818,7 +7864,7 @@ std::optional<新方法信息> 新_方法类::获取方法(
     using S = 执行结构读取状态;
     try {
         if (!有效(身份)) return {S::入口拒绝};
-        std::lock_guard 锁(新方法互斥);
+        方法锁守卫 锁(新方法互斥);
         if (!结构已分配()) return {S::尚未初始化};
         if (!结构仍存在()) return {S::前提已变化};
         const auto 列表字段 = 取条件 ? 条件项字段 : 结果项字段;
@@ -7871,7 +7917,7 @@ std::optional<新方法信息> 新_方法类::获取方法(
     using S = 执行结构读取状态;
     try {
         if (!有效(身份)) return {S::入口拒绝};
-        std::lock_guard 锁(新方法互斥);
+        方法锁守卫 锁(新方法互斥);
         if (!结构已分配()) return {S::尚未初始化};
         if (!结构仍存在()) return {S::前提已变化};
         auto M = 身份;
@@ -7921,7 +7967,7 @@ std::optional<新方法信息> 新_方法类::获取方法(
     using S = 执行结构读取状态;
     try {
         if (!有效(身份)) return {S::入口拒绝};
-        std::lock_guard 锁(新方法互斥);
+        方法锁守卫 锁(新方法互斥);
         if (!结构已分配()) return {S::尚未初始化};
         if (!结构仍存在()) return {S::前提已变化};
         auto B = 身份;
@@ -7967,7 +8013,7 @@ std::optional<新方法信息> 新_方法类::获取方法(
     using S = 执行结构读取状态;
     try {
         if (!有效(步骤)) return {S::入口拒绝};
-        std::lock_guard 锁(新方法互斥);
+        方法锁守卫 锁(新方法互斥);
         if (!结构已分配()) return {S::尚未初始化};
         if (!结构仍存在()) return {S::前提已变化};
         if (!节点类型为(步骤,组合步骤节点类型)) return {S::方法不存在};
@@ -7993,7 +8039,7 @@ std::optional<新方法信息> 新_方法类::获取方法(
     using S = 方法谱系判断状态;
     try {
         if (!有效(root) || !有效(candidate)) return S::入口拒绝;
-        std::lock_guard 锁(新方法互斥);
+        方法锁守卫 锁(新方法互斥);
         std::vector<基础联合节点快照> p;
         const auto qualified = 判断方法副本关系保护(candidate,root,true,p);
         if (qualified != S::成立 && qualified != S::不成立) return qualified;
@@ -8022,7 +8068,7 @@ std::optional<新方法信息> 新_方法类::获取方法(
     using A = 基础节点组追加状态;
     if (!有效(定义) || !有效(对照)) return S::入口拒绝;
     try {
-        std::lock_guard 锁(新方法互斥);
+        方法锁守卫 锁(新方法互斥);
         if (!结构已分配() || !有效(方法父代字段)) return S::依赖未就绪;
         if (!结构仍存在()) return S::结构不一致;
         std::map<稳定编码,基础联合节点快照> 材料;
@@ -8085,7 +8131,7 @@ std::optional<新方法信息> 新_方法类::获取方法(
     using S = 方法谱系判断状态;
     try {
         if (!有效(副本) || !有效(对照)) return S::入口拒绝;
-        std::lock_guard 锁(新方法互斥);
+        方法锁守卫 锁(新方法互斥);
         if (!结构已分配()) return S::依赖未就绪;
         if (!结构仍存在()) return S::结构不一致;
         if (!节点类型为(副本,方法节点类型) || !方法属于根(副本)) return S::错型;
@@ -8153,7 +8199,7 @@ std::optional<新方法信息> 新_方法类::获取方法(
             根方法节点组.end(), [](auto 编码) { return !有效(编码); }))
             return {状态::入口拒绝, {}, {}};
         治理分段计时::记(L"等闭包方法锁",根方法节点组.size());
-        std::lock_guard 锁(新方法互斥);
+        方法锁守卫 锁(新方法互斥);
         治理分段计时::记(L"获得闭包方法锁",根方法节点组.size());
         if (!结构已分配()) return {状态::尚未初始化, {}, {}};
         if (!结构仍存在()) 工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__,
@@ -8442,7 +8488,7 @@ std::optional<新方法信息> 新_方法类::获取方法(
     std::vector<稳定编码> 已写字段;
     std::vector<方法虚拟存在准备> 虚拟组;
     bool 已发布 = false, 明确未采用 = false;
-    std::unique_lock<std::recursive_mutex> 锁;
+    方法可解锁守卫 锁;
     const auto 失败 = [&](新方法复制状态 状态) noexcept {
         if (已发布 && !明确未采用)
             工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"复制方法闭包", L"已发表副本读回或采用未确认，保留方法及场景。");
@@ -8450,7 +8496,7 @@ std::optional<新方法信息> 新_方法类::获取方法(
         return 新方法复制结果{状态, std::nullopt, {}};
     };
     try {
-        锁 = std::unique_lock<std::recursive_mutex>{新方法互斥};
+        锁 = 方法可解锁守卫{新方法互斥};
         if (来源方法节点组.empty() || (!混合 && 来源方法节点组.size() != 1)) {
             return 失败(新方法复制状态::入口拒绝);
         }
@@ -8669,7 +8715,7 @@ std::optional<新方法信息> 新_方法类::获取方法(
     bool 已发布 = false, 明确未采用 = false;
     std::optional<稳定编码> 新根;
     bool 可能已采用 = false;
-    std::unique_lock<std::recursive_mutex> 锁;
+    方法可解锁守卫 锁;
     const auto 失败 = [&](状态 原因) noexcept -> 新方法实例增补结果 {
         if (可能已采用 || (已发布 && !明确未采用))
             工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"增补方法闭包", L"已发表方法读回或采用未确认，保留方法及场景。");
@@ -8677,7 +8723,7 @@ std::optional<新方法信息> 新_方法类::获取方法(
         return {原因, std::nullopt};
     };
     try {
-        锁 = std::unique_lock<std::recursive_mutex>{新方法互斥};
+        锁 = 方法可解锁守卫{新方法互斥};
         if (!有效(预期旧实例根) || 候选抽象方法组.empty() || !采用)
             return 失败(状态::入口拒绝);
         if (!结构仍存在()) return 失败(状态::尚未初始化);
@@ -9031,7 +9077,7 @@ std::optional<新方法信息> 新_方法类::获取方法(
 std::optional<新方法混合实例信息> 新_方法类::获取混合方法实例(
     稳定编码 实例根节点) const noexcept {
     try {
-        std::lock_guard 锁(新方法互斥);
+        方法锁守卫 锁(新方法互斥);
         if (!结构仍存在()) return std::nullopt;
         const auto 信息 = 读取实例根结构(实例根节点, 特征概念服务_);
         if (!信息) return std::nullopt;
@@ -9083,7 +9129,7 @@ std::optional<新方法混合实例信息> 新_方法类::获取混合方法实�
         return std::move(结果);
     };
     try {
-        std::lock_guard 锁(新方法互斥);
+        方法锁守卫 锁(新方法互斥);
         const auto 根 = 获取混合方法实例(实例根节点);
         const auto 方法 = 读取方法信息(方法节点, 特征概念服务_, *this, 存在概念服务_);
         if (!根 || !方法 || !方法->来源方法节点
@@ -9205,7 +9251,7 @@ std::optional<新方法混合实例信息> 新_方法类::获取混合方法实�
 新方法实例配对结果 新_方法类::查询实例条件结果(
     稳定编码 实例根节点) const noexcept {
     try {
-        std::lock_guard 锁(新方法互斥);
+        方法锁守卫 锁(新方法互斥);
         if (!有效(实例根节点)) return {新方法操作状态::入口拒绝, {}};
         if (!结构仍存在()) return {新方法操作状态::尚未初始化, {}};
         const auto 信息 = 获取混合方法实例(实例根节点);
@@ -9229,7 +9275,7 @@ std::optional<新方法混合实例信息> 新_方法类::获取混合方法实�
 
 bool 新_方法类::是方法节点(稳定编码 节点) const noexcept {
     try {
-        std::lock_guard 锁(新方法互斥);
+        方法锁守卫 锁(新方法互斥);
         return 读取方法信息(节点, 特征概念服务_, *this, 存在概念服务_).has_value();
     } catch (...) {
         return false;
@@ -9377,7 +9423,7 @@ std::optional<新_方法类::相邻步骤映射> 新_方法类::组织相邻步�
         || std::count_if(fwd.关联组.begin(),fwd.关联组.end(),matches)!=1
         || std::count_if(rev.关联组.begin(),rev.关联组.end(),matches)!=1) return S::读取失败;
     {
-        std::lock_guard 锁(新方法互斥);
+        方法锁守卫 锁(新方法互斥);
         // 已经因末步缺少前置材料而等待的任务订阅该操作的原Vm。仅提示重读，不修改其状态或计数。
         const auto terminal=[&](const auto& step) {
             return std::ranges::none_of(it->结果转移组,[&](const auto& edge){return edge.当前步骤节点==step.步骤节点;});
@@ -9427,7 +9473,7 @@ bool 新方法步骤实证::接续(const 新方法步骤实证& 后) {
     using S=新方法操作状态;
     using L=参数限定方式;
     using P=参数投影;
-    std::lock_guard lock(新方法互斥);
+    方法锁守卫 lock(新方法互斥);
     if(!有效(h.头)||!有效(entry)||!有效(called)||h.头==called||!有效(M)||!有效(U)
         || evidence.empty()) return {};
     const auto graph=读取方法执行结构闭包({M});
@@ -9591,7 +9637,7 @@ bool 新方法步骤实证::接续(const 新方法步骤实证& 后) {
     using S=新方法操作状态;
     if (e.逐段对应.empty() || e.序列.size()!=e.逐段对应.size()+1 || e.保护.empty()) return {};
     try {
-        std::lock_guard 锁(新方法互斥);
+        方法锁守卫 锁(新方法互斥);
         const auto& a=e.序列.front();
         const auto& b=e.序列.back();
         std::set<稳定编码> executions,methods;
@@ -9861,7 +9907,7 @@ bool 新_方法类::符合声明作用域(const 执行结构读取结果& graph,
     try {
         治理分段计时::记(L"等候选方法锁");
         查找计时.记(L"等目录方法锁");
-        std::unique_lock 锁(新方法互斥);
+        方法可解锁守卫 锁(新方法互斥);
         治理分段计时::记(L"获得候选方法锁");
         查找计时.记(L"目录结构与查询核验");
         if (!结构仍存在()) {
@@ -9919,12 +9965,25 @@ bool 新_方法类::符合声明作用域(const 执行结构读取结果& graph,
         for (const auto 方法节点 : *成员组) {
             std::optional<新方法信息> 方法;
             // 未命中只需保留已核对的正式头。头不完整和可能命中项均按原合同完整读取。
-            if (!查询.涉及特征类型概念组.empty()
+            if ((!查询.涉及特征类型概念组.empty() || !查询.作用存在概念组.empty()
+                || !查询.可能结果概念组.empty() || 查询.作用域 || 查询.实现方式)
                 && 节点类型为(方法节点, 方法节点类型) && 方法属于根(方法节点)) {
                 const auto 头 = 读取唯一节点字段(方法节点, 方法头字段);
                 if (头 && 节点类型为(*头, 方法头节点类型) && 唯一持有(*头, 方法头字段, 方法节点)) {
                     const auto 类型组 = 读取多节点字段(*头, 方法头特征类型概念字段, 特征概念服务_);
-                    if (类型组 && !包含全部(*类型组, 查询.涉及特征类型概念组)) {
+                    const auto 未覆盖=[&](稳定编码 字段,const auto& 所求) {
+                        if (所求.empty()) return false;
+                        const auto 组=读取多节点字段(*头,字段,特征概念服务_);
+                        return 组 && !包含全部(*组,所求);
+                    };
+                    const auto 域=读取唯一I64字段(方法节点,方法作用域字段);
+                    const auto 方式=读取唯一I64字段(方法节点,方法实现方式字段);
+                    if (类型组 && 域 && 是作用域(*域) && 方式 && 是实现方式(*方式)
+                        && (!包含全部(*类型组, 查询.涉及特征类型概念组)
+                            || (查询.作用域 && *域!=static_cast<std::int64_t>(*查询.作用域))
+                            || (查询.实现方式 && *方式!=static_cast<std::int64_t>(*查询.实现方式))
+                            || 未覆盖(方法头作用存在概念字段,查询.作用存在概念组)
+                            || 未覆盖(方法头结果概念字段,查询.可能结果概念组))) {
                         if (同轮头) 本次.push_back({方法节点,*头,*类型组});
                         continue;
                     }
@@ -10040,7 +10099,7 @@ bool 新_方法类::符合声明作用域(const 执行结构读取结果& graph,
     std::optional<稳定编码> 前状态;
     bool 已证零发表 = true;
     try {
-        std::lock_guard 锁(新方法互斥);
+        方法锁守卫 锁(新方法互斥);
         if (!结构仍存在()) return 新方法操作状态::尚未初始化;
         核验治理组织就绪();
         const auto 方法 = 读取方法信息本体(方法节点, 特征概念服务_, *this, 存在概念服务_, false, true);
@@ -10109,7 +10168,7 @@ bool 新_方法类::符合声明作用域(const 执行结构读取结果& graph,
     const 新方法组合步骤添加请求& 请求) noexcept {
     新方法结构节点结果 结果;
     try {
-        std::lock_guard 锁(新方法互斥);
+        方法锁守卫 锁(新方法互斥);
         if (!结构仍存在()) {
             结果.状态 = 新方法操作状态::尚未初始化;
             return 结果;
@@ -10187,7 +10246,7 @@ bool 新_方法类::符合声明作用域(const 执行结构读取结果& graph,
     稳定编码 组合方法节点,
     稳定编码 步骤节点) noexcept {
     try {
-        std::lock_guard 锁(新方法互斥);
+        方法锁守卫 锁(新方法互斥);
         const auto 方法 = 读取方法信息(组合方法节点, 特征概念服务_, *this, 存在概念服务_);
         if (!方法) return 新方法操作状态::方法不存在;
         if (方法->实现方式 != 新方法实现方式::组合) {
@@ -10216,7 +10275,7 @@ bool 新_方法类::符合声明作用域(const 执行结构读取结果& graph,
     const 新方法结果转移添加请求& 请求) noexcept {
     新方法结构节点结果 结果;
     try {
-        std::lock_guard 锁(新方法互斥);
+        方法锁守卫 锁(新方法互斥);
         const auto 组合 = 读取方法信息(请求.组合方法节点, 特征概念服务_, *this, 存在概念服务_);
         if (!组合) {
             结果.状态 = 新方法操作状态::方法不存在;
@@ -10306,13 +10365,13 @@ bool 新_方法类::符合声明作用域(const 执行结构读取结果& graph,
 }
 
 bool 新_方法类::装配正式信息参数读取接口(const 正式信息参数读取接口* reader) noexcept {
-    std::lock_guard lock(新方法互斥);
+    方法锁守卫 lock(新方法互斥);
     if(reader&&正式信息读取_&&reader!=正式信息读取_)return false;
     正式信息读取_=reader;
     return true;
 }
 void 新_方法类::装配词条读取(const 新_词类& 词条) noexcept {
-    std::lock_guard 锁(新方法互斥);
+    方法锁守卫 锁(新方法互斥);
     if (词条读取_ && 词条读取_ != &词条)
         工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"装配词条读取", L"运行期不能更换词条读取所有者。");
     词条读取_ = &词条;
@@ -10321,7 +10380,7 @@ bool 新_方法类::装配字段询问运行接口(std::shared_ptr<新本能字�
     const auto 端口 = 新_本能函数管理类::租用字段询问端口();
     if (!p || !端口 || p.owner_before(端口) || 端口.owner_before(p)) return false;
     {
-        std::lock_guard lock(新方法互斥);
+        方法锁守卫 lock(新方法互斥);
         if (字段询问运行_) return 字段询问运行_ == p;
         if (!退役字段询问运行_.expired()) return false;
     }
@@ -10333,7 +10392,7 @@ bool 新_方法类::装配字段询问运行接口(std::shared_ptr<新本能字�
     if (回.结果.状态 != 新本能函数执行状态::已按合同返回
         || !查询本能登记(std::string(名)).方法节点 || 新_本能函数管理类::租用字段询问端口() != 端口)
         return false;
-    std::lock_guard lock(新方法互斥);
+    方法锁守卫 lock(新方法互斥);
     if (字段询问运行_) return 字段询问运行_ == p;
     if (!退役字段询问运行_.expired()) return false;
     字段询问运行_=std::move(p);
@@ -10343,7 +10402,7 @@ catch (...) {
     工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"装配字段询问运行接口", L"通用询问登记异常。");
 }
 bool 新_方法类::解除字段询问运行接口(const 新本能字段询问运行接口& p) noexcept {
-    std::lock_guard lock(新方法互斥);
+    方法锁守卫 lock(新方法互斥);
     if (!字段询问运行_) return 退役字段询问运行_.lock().get()==&p;
     if (字段询问运行_.get()!=&p) return false;
     退役字段询问运行_=字段询问运行_;
@@ -10352,7 +10411,7 @@ bool 新_方法类::解除字段询问运行接口(const 新本能字段询问�
 }
 
 新_方法类::调度参数端口 新_方法类::读取调度参数端口() const {
-    std::lock_guard 锁(新方法互斥);
+    方法锁守卫 锁(新方法互斥);
     return {正式信息读取_, 词条读取_, 字段询问运行_};
 }
 
@@ -10400,7 +10459,7 @@ bool 新_方法类::解除字段询问运行接口(const 新本能字段询问�
             词条读取 = 端口->词条;
             字段询问运行 = 端口->字段询问;
         } else {
-            std::lock_guard 锁(新方法互斥);
+            方法锁守卫 锁(新方法互斥);
             本次读取 = 读取方法信息(方法节点, 特征概念服务_, *this, 存在概念服务_);
             if (本次读取) 方法 = &*本次读取;
             reader=正式信息读取_;
@@ -10412,8 +10471,7 @@ bool 新_方法类::解除字段询问运行接口(const 新本能字段询问�
             return 结果;
         }
         if(!方法->执行分支组.empty()||执行分支) {
-            const auto 分支读取 = 端口 ? 投影执行分支必要条件(*方法, 执行分支)
-                                         : 读取执行分支必要条件(方法节点,执行分支);
+            const auto 分支读取 = 投影执行分支必要条件(*方法, 执行分支);
             if(分支读取.状态!=新方法执行分支读取状态::已读取) {
                 if(分支读取.状态==新方法执行分支读取状态::前提已变化)throw 引用内容定义前提变化{};
                 结果.状态=分支读取.状态==新方法执行分支读取状态::方法不存在
@@ -10845,7 +10903,7 @@ bool 新_方法类::解除字段询问运行接口(const 新本能字段询问�
     for (;;) try {
         std::optional<新方法信息> 方法;
         {
-            std::lock_guard 锁(新方法互斥);
+            方法锁守卫 锁(新方法互斥);
             方法 = 读取方法信息(方法节点, 特征概念服务_, *this, 存在概念服务_);
         }
         if (!方法 || 方法->来源方法节点 || 方法->实例根节点
@@ -10857,7 +10915,7 @@ bool 新_方法类::解除字段询问运行接口(const 新本能字段询问�
         }
 
         if(!方法->执行分支组.empty()||执行分支) {
-            const auto 分支读取=读取执行分支必要条件(方法节点,执行分支);
+            const auto 分支读取=投影执行分支必要条件(*方法,执行分支);
             if(词条调用&&分支读取.状态==新方法执行分支读取状态::前提已变化)
                 throw 引用内容定义前提变化{};
             if(分支读取.状态!=新方法执行分支读取状态::已读取) {
@@ -11183,7 +11241,7 @@ bool 新_方法类::解除字段询问运行接口(const 新本能字段询问�
     新方法参数场景结果 结果;
     try {
         {
-            std::lock_guard 锁(新方法互斥);
+            方法锁守卫 锁(新方法互斥);
             if (!结构仍存在()) {
                 结果.状态 = 新方法操作状态::尚未初始化;
                 return 结果;
@@ -11237,7 +11295,7 @@ bool 新_方法类::解除字段询问运行接口(const 新本能字段询问�
     新方法参数场景结果 结果;
     try {
         {
-            std::lock_guard 锁(新方法互斥);
+            方法锁守卫 锁(新方法互斥);
             if (!结构仍存在()) {
                 结果.状态 = 新方法操作状态::尚未初始化;
                 return 结果;
@@ -11269,7 +11327,7 @@ bool 新_方法类::解除字段询问运行接口(const 新本能字段询问�
         std::optional<新方法信息> 方法;
         {
             // 外部函数调用期间不得持有方法结构互斥。
-            std::lock_guard 锁(新方法互斥);
+            方法锁守卫 锁(新方法互斥);
             方法 = 读取方法信息(方法节点, 特征概念服务_, *this, 存在概念服务_);
         }
         if (!方法) {
@@ -11293,7 +11351,7 @@ bool 新_方法类::解除字段询问运行接口(const 新本能字段询问�
             结果.状态 = 新方法本能调用状态::参数场景不匹配; return 结果;
         }
         if (方法->本能函数登记名 == 新本能函数登记名_旧两参数获取服务对象) {
-            std::lock_guard 锁(新方法互斥);
+            方法锁守卫 锁(新方法互斥);
             const auto 当前 = 查询本能登记结构(std::string(新本能函数登记名_旧两参数获取服务对象), 特征概念服务_, *this, 存在概念服务_);
             if (当前.状态 != 新方法操作状态::已找到
                 || 当前.方法节点 != 方法->来源方法节点.value_or(方法->节点)
@@ -11355,7 +11413,7 @@ std::optional<新方法直接调用身份> 新_方法类::读取直接调用身�
     if (只读保护) 只读保护->clear();
     for (;;) {
     try {
-    std::unique_lock 锁(新方法互斥);
+    方法可解锁守卫 锁(新方法互斥);
     if (!有效(调用) || !有效(直接调用根)) return std::nullopt;
     // 关系读不初始化直接调用根，也不补持久旧键。
     if (只读保护) {
@@ -11493,7 +11551,7 @@ std::optional<新方法直接调用身份> 新_方法类::读取直接调用身�
     稳定编码 现实场景, 稳定编码 外设场景) {
     for (;;) {
     try {
-    std::unique_lock 锁(新方法互斥);
+    方法可解锁守卫 锁(新方法互斥);
     确保直接调用结构();
     const auto 方法 = 读取当前方法信息(方法节点, 特征概念服务_, *this, 存在概念服务_);
     if (!方法 || 方法->实现方式 != 新方法实现方式::本能
@@ -11633,7 +11691,7 @@ std::optional<新方法直接调用身份> 新_方法类::读取直接调用身�
 
 void 新_方法类::绑定直接调用动作(稳定编码 调用, 稳定编码 动作) {
     const auto 旧 = 读取直接调用身份(调用);
-    std::unique_lock 锁(新方法互斥);
+    方法可解锁守卫 锁(新方法互斥);
     if (!旧 || 旧->已收束 || !有效(动作) || !全局基础数据集.查询节点(动作))
         throw std::invalid_argument("direct invocation action invalid");
     if (旧->动作节点 == 动作) return;
@@ -11661,7 +11719,7 @@ void 新_方法类::绑定直接调用动作(稳定编码 调用, 稳定编码 �
 
 void 新_方法类::收束直接调用身份(稳定编码 调用) {
     const auto 旧 = 读取直接调用身份(调用);
-    std::unique_lock 锁(新方法互斥);
+    方法可解锁守卫 锁(新方法互斥);
     if (!旧) throw std::invalid_argument("direct invocation absent");
     if (旧->已收束) return;
     const auto 字段 = 读取唯一I64字段记录(调用, 直接调用收束字段);
@@ -11732,10 +11790,15 @@ std::optional<存在概念信息> 新_方法类::读取模拟存在范围(稳定
 新方法执行分支读取结果 新_方法类::读取执行分支必要条件(稳定编码 M,std::optional<稳定编码> B) const noexcept {
     for (;;) {
     try {
-        std::lock_guard lock(新方法互斥);
+        方法可解锁守卫 lock(新方法互斥);
         新方法执行分支读取结果 out;
         if(!节点类型为(M,方法节点类型))return out;
-        const auto m=读取方法信息(M,特征概念服务_,*this,存在概念服务_);
+        // 单方法读取只核架构分配、根归属及本方法的实际引用，不遍历未用的架构字段。
+        if (!结构已分配() || !节点类型为(新方法组织根节点, 方法组织根类型)
+            || !全局基础数据集.查询目标关系(新方法组织根节点, 基础外部关系类型::父子).empty())
+            throw std::runtime_error("method branch root unavailable");
+        const auto m=读取方法信息本体(M,特征概念服务_,*this,存在概念服务_,false,true);
+        lock.unlock();
         if(!m)throw std::runtime_error("method branch structure unreadable");
         return 投影执行分支必要条件(*m,B);
     } catch (const 引用内容定义前提变化&) {
@@ -11911,7 +11974,7 @@ std::optional<存在概念信息> 新_方法类::读取模拟存在范围(稳定
             if(!ft.信息||ft.预期节点组.empty())throw std::runtime_error("initial feature concept protection unavailable");
             merge(ft.预期节点组);
         }
-        std::lock_guard lock(新方法互斥);
+        方法锁守卫 lock(新方法互斥);
         if(!结构仍存在()||!方法属于根(method))return {新方法操作状态::结构不一致,{}};
         const auto registered=读取多节点字段(新方法组织根节点,方法成员字段,特征概念服务_);
         if(!registered)return {新方法操作状态::结构不一致,{}};
@@ -12097,7 +12160,7 @@ namespace 海中鱼巣 {
 新方法学习发布状态 新_方法类::核验条件结果定义(
     稳定编码 方法节点, const 新方法条件结果定义& 原定义) const noexcept {
     try {
-        std::lock_guard 锁(新方法互斥);
+        方法锁守卫 锁(新方法互斥);
         if (!有效(方法节点) || !节点类型为(方法节点, 方法节点类型)) return 新方法学习发布状态::方法不可用;
         const auto 方法 = 读取方法信息(方法节点, 特征概念服务_, *this, 存在概念服务_);
         if (!方法) return 新方法学习发布状态::结构不一致;
@@ -12117,7 +12180,7 @@ namespace 海中鱼巣 {
 新方法学习发布结果 新_方法类::发布尝试条件结果(const 新尝试补全候选& 候选) noexcept {
     新方法学习发布结果 结果;
     {
-        std::lock_guard 锁(新方法互斥);
+        方法锁守卫 锁(新方法互斥);
         学习前确保配对数特征(候选.方法节点);
         结果 = 发布尝试条件结果内部(候选);
         if (结果.状态 == 新方法学习发布状态::已发布) {
@@ -12144,7 +12207,7 @@ namespace 海中鱼巣 {
         bool 已发布 = false;
         bool 词典候选 = false;
         try {
-            std::lock_guard 锁(新方法互斥);
+            方法锁守卫 锁(新方法互斥);
             const auto 材料类型 = 特征概念服务_.读取当前先天特征类型槽(先天特征类型槽::词典材料);
             if (材料类型.状态 == 特征概念规则状态::资源失败) throw std::bad_alloc{};
             词典候选 = 材料类型.类型根 && std::any_of(候选.实际结果.结果项组.begin(),
@@ -12417,14 +12480,14 @@ bool 方法状态特征种类合法(std::int64_t v) noexcept {
 }
 
 bool 新_方法类::装配治理执行主体读取(std::function<std::optional<稳定编码>()> 读取) noexcept {
-    std::lock_guard 锁(新方法互斥);
+    方法锁守卫 锁(新方法互斥);
     if (!读取 || 治理执行主体读取_) return false;
     治理执行主体读取_ = std::move(读取);
     return true;
 }
 
 bool 新_方法类::装配方法状态就绪通知(std::function<void(稳定编码)> 通知) noexcept {
-    std::lock_guard 锁(新方法互斥);
+    方法锁守卫 锁(新方法互斥);
     if (!通知 || 方法状态就绪通知_) return false;
     方法状态就绪通知_ = std::move(通知);
     return true;
@@ -12594,7 +12657,7 @@ void 新_方法类::确保方法状态治理结构已加锁() {
 
 std::optional<新方法状态变化定义> 新_方法类::读取方法状态变化定义(稳定编码 n) const noexcept {
     try {
-        std::lock_guard 锁(新方法互斥);
+        方法锁守卫 锁(新方法互斥);
         const auto 定义 = 读取状态定义原规格(n);
         if (!定义) return std::nullopt;
         const auto 规格 = 定义->特征种类 == 新方法状态特征种类::启用 ? 方法启用特征类型
@@ -12611,7 +12674,7 @@ std::optional<新方法状态变化定义> 新_方法类::读取方法状态变�
 
 std::optional<std::vector<稳定编码>> 新_方法类::读取方法学习记录身份组(稳定编码 m) const noexcept {
     try {
-        std::lock_guard 锁(新方法互斥);
+        方法锁守卫 锁(新方法互斥);
         if (!结构仍存在() || !方法属于根(m) || !有效(方法状态治理根)) return {};
         const auto list = 读取多节点字段(方法状态治理根,学习记录成员字段,特征概念服务_);
         if (!list) return {};
@@ -12633,7 +12696,7 @@ std::optional<std::vector<稳定编码>> 新_方法类::读取方法学习记录
     using S = 方法谱系判断状态;
     try {
         if (!有效(n) || !有效(m)) return S::入口拒绝;
-        std::lock_guard 锁(新方法互斥);
+        方法锁守卫 锁(新方法互斥);
         if (!结构已分配() || !有效(方法状态治理根)) return S::依赖未就绪;
         if (!结构仍存在()) return S::结构不一致;
         if (!节点类型为(m,方法节点类型) || !方法属于根(m) || !节点类型为(n,学习记录类型)) return S::错型;
@@ -12678,7 +12741,7 @@ std::optional<std::vector<稳定编码>> 新_方法类::读取方法学习记录
     using A=基础节点组追加状态;
     try {
         if (!有效(n) || !有效(P)) return S::输入拒绝;
-        std::lock_guard 锁(新方法互斥);
+        方法锁守卫 锁(新方法互斥);
         if (!结构已分配() || !有效(方法状态治理根)) return S::依赖未就绪;
         if (!结构仍存在()) return S::结构不一致;
         if (!节点类型为(n,学习记录类型) || !节点类型为(P,条件结果配对节点类型)) return S::错型;
@@ -12743,7 +12806,7 @@ std::optional<std::vector<稳定编码>> 新_方法类::读取方法学习记录
 
 std::optional<新方法学习记录> 新_方法类::读取方法学习记录(稳定编码 n) const noexcept {
     try {
-        std::lock_guard 锁(新方法互斥);
+        方法锁守卫 锁(新方法互斥);
         if (!有效(学习记录类型) || !有效(学习记录成员字段) || !有效(n)) return std::nullopt;
         const auto 归属 = 全局基础数据集.查询目标字段(n, 学习记录成员字段);
         if (归属.empty() && !节点类型为(n, 学习记录类型)) return std::nullopt;
@@ -12977,7 +13040,7 @@ void 新_方法类::同步方法配对数状态已加锁(稳定编码 方法节�
 
 void 新_方法类::学习前确保配对数特征(稳定编码 方法节点) noexcept {
     try {
-        std::lock_guard 锁(新方法互斥);
+        方法锁守卫 锁(新方法互斥);
         if (!有效(方法状态治理根) || !有效(方法节点) || !节点类型为(方法节点, 方法节点类型)) return;
         确保方法配对数特征已加锁(方法节点);
     } catch (const std::exception& e) {
@@ -12990,7 +13053,7 @@ void 新_方法类::学习前确保配对数特征(稳定编码 方法节点) no
 void 新_方法类::学习后形成方法状态(稳定编码 方法节点, 新方法学习种类 种类,
     const std::vector<稳定编码>& 来源材料) noexcept {
     try {
-        std::lock_guard 锁(新方法互斥);
+        方法锁守卫 锁(新方法互斥);
         同步方法配对数状态已加锁(方法节点, 种类, 来源材料);
     } catch (const std::exception& e) {
         工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"学习后形成方法状态",
@@ -13004,7 +13067,7 @@ void 新_方法类::发出方法状态通知() noexcept {
     std::vector<稳定编码> 组;
     std::function<void(稳定编码)> 通知;
     try {
-        std::lock_guard 锁(新方法互斥);
+        方法锁守卫 锁(新方法互斥);
         组.swap(待发方法状态通知_);
         通知 = 方法状态就绪通知_;
     } catch (...) {
