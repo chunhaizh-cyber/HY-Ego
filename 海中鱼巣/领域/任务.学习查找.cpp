@@ -20,6 +20,7 @@
 namespace 海中鱼巣 {
 namespace 学习读据内部 {
 bool 特征结构类型(稳定编码) noexcept;
+bool 词条类型登记(稳定编码, const 基础字段关系&) noexcept;
 bool 名称登记类型(稳定编码) noexcept;
 bool 名称登记边(const 基础外部关系&) noexcept;
 bool 方法身份(const 基础节点结构&);
@@ -166,9 +167,12 @@ bool 仅组外登记(const 快照& a,const 快照& b,const std::vector<稳定编
     if (a.入向字段组!=b.入向字段组) {
         const bool 定义=特征结构类型(id) || 名称登记类型(id) || 学习读据内部::特征概念定义(a.结构);
         if (!定义) {
-            if (id!=主体 && id!=严格UTF8字节精确规范化合同节点 && !上位
-                && !语言身份(a.结构) && !方法身份(a.结构) && !基础类型定义(a.结构)) return false;
             if (!保留(a.入向字段组,b.入向字段组)) return false;
+            if (id!=主体 && id!=严格UTF8字节精确规范化合同节点 && !上位
+                && !语言身份(a.结构) && !方法身份(a.结构) && !基础类型定义(a.结构)) {
+                for (size_t i=a.入向字段组.size();i<b.入向字段组.size();++i)
+                    if (!词条类型登记(id,b.入向字段组[i])) return false;
+            }
         }
         const auto 组内=[&](const auto& f){return std::binary_search(ids.begin(),ids.end(),f.所属节点);};
         if (!std::ranges::equal(a.入向字段组 | std::views::filter(组内),
