@@ -438,13 +438,13 @@ bool 核材料(const 新任务候选方法材料& c,const 新学习激活读据&
 }
 }
 
-std::shared_ptr<const 新学习激活读据> 新_任务类::读取子项执行现场(const 新任务信息& t, bool* 需重读) const {
+std::shared_ptr<const 新学习激活读据> 新_任务类::读取子项执行现场(const 新任务信息& t, bool* 需重读,bool 方向预核) const {
     // 父项由待检查转为目标已满足会使联合快照失效。只对明确的读据漂移、
     // 仍在途且身份未变的同一次执行重新取一整份，不沿用旧快照或跳过任何检查。
     bool 已重取=false;
     for (;;) {
         if (需重读) *需重读=false;
-        auto q=读取学习资格内部(t.需求节点,t.节点,{},nullptr,true);
+        auto q=读取学习资格内部(t.需求节点,t.节点,{},nullptr,true,{},方向预核);
         auto 状态=q.状态;
         if (状态==S::已读取 && q.信息) {
             auto& x=*q.信息;
@@ -454,7 +454,8 @@ std::shared_ptr<const 新学习激活读据> 新_任务类::读取子项执行�
                 || (x.判断!=新学习激活判断::首次目标未满足 && x.判断!=新学习激活判断::目标已满足)) return {};
             const auto c=获取当前候选方法材料(t.节点);
             if (!c || !核材料(*c,x) || c->候选方法节点组.empty()) return {};
-            状态=核保护(x);
+            // 资格已核完整快照（含候选材料），方向预核随后在场景批末尾再次核同。
+            if (!方向预核) 状态=核保护(x);
             if (状态==S::已读取) return std::make_shared<const 新学习激活读据>(std::move(x));
         }
         if (状态==S::资源失败) throw std::bad_alloc{};

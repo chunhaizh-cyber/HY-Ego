@@ -581,7 +581,7 @@ struct 学习资格现场 final {
 
 新学习激活读取结果 新_任务类::读取学习资格内部(
     稳定编码 D, 稳定编码 T, std::stop_token 停止,const 新学习查找定位* 查找,bool 执行现场,
-    std::optional<稳定编码> 询问结果X) const noexcept try {
+    std::optional<稳定编码> 询问结果X,bool 方向预核) const noexcept try {
     using R = 特征任务成员读取状态;
     if (停止.stop_requested()) return {读态::已停止};
     if (!有效(D) || !有效(T) || D == T) return {读态::输入不合法};
@@ -595,7 +595,10 @@ struct 学习资格现场 final {
         场.查停();
         std::vector<快照> 保护;
         bool 变化 = false;
-        const auto 属 = 读取任务所属需求内部(T, &保护, &变化, 查找 != nullptr && !执行现场);
+        // 只读方向预核与查找均只问本任务和父任务的唯一登记。写入及在途执行仍取原保护。
+        const bool 仅核归属=(查找 && !执行现场)
+            || (方向预核 && 执行现场 && !查找 && !询问结果X && 场.据.需求.子项);
+        const auto 属 = 读取任务所属需求内部(T, &保护, &变化, 仅核归属);
         if (变化) throw 读态::需重读;
         if (属.状态 == R::资源失败) throw 读态::资源失败;
         if (属.状态 == R::未装配) throw 读态::依赖未就绪;
@@ -616,7 +619,7 @@ struct 学习资格现场 final {
         bool 父已收束=false;
         if (const auto& 子=场.据.需求.子项) {
             保护.clear();
-            const auto 父属=读取任务所属需求内部(子->父任务,&保护,&变化, 查找 != nullptr && !执行现场);
+            const auto 父属=读取任务所属需求内部(子->父任务,&保护,&变化, 仅核归属);
             if (变化) throw 读态::需重读;
             if (父属.状态==R::资源失败) throw 读态::资源失败;
             if (父属.状态==R::未装配) throw 读态::依赖未就绪;
