@@ -6420,9 +6420,19 @@ std::optional<新方法信息> 新_方法类::读取选择方法() const {
 void 新_方法类::完善选择方法(const 新方法选择经验& e) {
     {
         std::lock_guard 锁(新方法互斥);
-        const auto ec=存在概念服务_.读取先天需求任务方法概念();
-        const auto ft=特征概念服务_.读取先天特征类型槽(先天特征类型槽::采用方法);
-        if(!ec.信息||!ft.类型根)throw std::logic_error("selection roles unavailable");
+        auto ec=存在概念服务_.读取先天需求任务方法概念();
+        auto ft=特征概念服务_.读取先天特征类型槽(先天特征类型槽::采用方法);
+        // 尚未发布选择经验，仅在角色定义明确漂移时整对重新取得一次。
+        if ((ec.信息 || ec.状态==正式结构操作状态::前提已变化)
+            && (ft.类型根 || ft.状态==特征概念规则状态::前提已变化)
+            && (!ec.信息 || !ft.类型根)) {
+            (void)记录运行日志(L"选择方法",L"角色前提重取",L"T="+std::to_wstring(static_cast<int>(ec.状态))
+                +L" FT="+std::to_wstring(static_cast<int>(ft.状态)));
+            ec=存在概念服务_.读取先天需求任务方法概念();
+            ft=特征概念服务_.读取先天特征类型槽(先天特征类型槽::采用方法);
+        }
+        if(!ec.信息||!ft.类型根)throw std::logic_error("selection roles unavailable EC="
+            +std::to_string(static_cast<int>(ec.状态))+" FT="+std::to_string(static_cast<int>(ft.状态)));
         const auto T=ec.信息->任务, M=e.选定方法;
         const auto source=读取方法信息(M,特征概念服务_,*this,存在概念服务_);
         if(!source||source->来源方法节点||source->实例根节点||M==选择知识根())
@@ -12954,5 +12964,19 @@ void 新_方法类::发出方法状态通知() noexcept {
     }
     if (!通知) return;
     for (const auto n : 组) 通知(n);
+}
+}
+
+namespace 海中鱼巣::学习读据内部 {
+bool 方法身份(const 基础节点结构& s) {
+    // 使用类型键，不按反向引用枚举所有方法、配对、条件或结果实例。
+    const 稳定编码 类型键[]{方法节点类型,方法头节点类型,方法虚拟存在节点类型,分支节点类型,
+        参数规格节点类型,参数特征规格节点类型,条件结果配对节点类型,条件节点类型,条件项节点类型,
+        结果节点类型,结果项节点类型,组合步骤节点类型,结果转移节点类型};
+    if (std::ranges::find(类型键,s.节点.编码)!=std::end(类型键)) return true;
+    return std::ranges::any_of(s.字段组,[](const auto& f){
+        return f.字段节点==节点类型字段 && (f.内容==基础字段内容{方法节点类型}
+            || f.内容==基础字段内容{方法虚拟存在节点类型} || f.内容==基础字段内容{分支节点类型});
+    });
 }
 }

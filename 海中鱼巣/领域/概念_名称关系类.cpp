@@ -2461,3 +2461,13 @@ bool 概念_名称关系类::是概念名称关系节点(
 }
 
 } // namespace 海中鱼巣
+
+
+namespace 海中鱼巣::学习读据内部 {
+bool 名称登记边(const 基础外部关系& e) noexcept {
+    return e.源节点==概念名称关系根节点 && e.类型==基础外部关系类型::父子 && e.角色或顺序==0;
+}
+bool 名称登记类型(稳定编码 n) noexcept {
+    return n==名称关系节点类型;
+}
+}

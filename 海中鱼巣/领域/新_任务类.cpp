@@ -38378,3 +38378,11 @@ bool 新_任务类::核同任务需求准备保护批(const 新任务需求准�
 }
 
 } // namespace 海中鱼巣
+
+namespace 海中鱼巣::学习读据内部 {
+bool 组外任务登记(const 基础字段关系& f,const std::vector<稳定编码>& ids) {
+    if (f.所属节点!=任务集合根节点 || f.字段节点!=任务成员字段) return false;
+    const auto* T=std::get_if<稳定编码>(&f.内容);
+    return T && 有效(*T) && !std::binary_search(ids.begin(),ids.end(),*T);
+}
+}

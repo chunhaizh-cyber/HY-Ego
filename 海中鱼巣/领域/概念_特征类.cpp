@@ -7797,3 +7797,24 @@ std::optional<新名称挂接概念解码结构> 概念_特征类::读取名称�
     return 全局基础数据集.封存原子追加片段(请求);
 }
 } // namespace 海中鱼巣
+
+
+namespace 海中鱼巣::学习读据内部 {
+std::optional<std::int64_t> 引用计数(const 基础字段关系& f) {
+    if (f.字段节点!=当前引用实例数字段) return {};
+    const auto* v=std::get_if<基础值>(&f.内容);
+    const auto* n=v ? std::get_if<std::int64_t>(&v->材料) : nullptr;
+    if (!n || *n<0) return {};
+    return *n;
+}
+bool 特征概念定义(const 基础节点结构& s) {
+    return s.节点.编码==特征概念节点类型 || std::ranges::any_of(s.字段组,[](const auto& f){
+        return f.字段节点==节点类型字段 && f.内容==基础字段内容{特征概念节点类型};
+    });
+}
+bool 待完善特征登记(const 基础字段关系& f,const 基础外部关系& e) noexcept {
+    return f.所属节点==特征概念树 && f.字段节点==待完善特征概念登记字段
+        && e.源节点==特征概念树 && e.类型==基础外部关系类型::父子 && e.角色或顺序==0
+        && f.内容==基础字段内容{e.目标节点};
+}
+}

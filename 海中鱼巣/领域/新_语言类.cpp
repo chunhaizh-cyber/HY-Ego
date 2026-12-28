@@ -22098,3 +22098,12 @@ std::optional<稳定编码> 读取分界槽当前引用(const 新_特征类& 特
 }
 
 } // namespace 海中鱼巣
+
+
+namespace 海中鱼巣::学习读据内部 {
+bool 语言身份(const 基础节点结构& s) {
+    return std::ranges::any_of(s.字段组,[](const auto& f){
+        return f.字段节点==节点类型字段 && f.内容==基础字段内容{语言节点类型};
+    });
+}
+}

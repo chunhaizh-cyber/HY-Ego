@@ -9572,3 +9572,13 @@ void 新_特征类::取消顶层I64更新(新特征I64更新准备& 准备) noex
 }
 
 } // namespace 海中鱼巣
+
+
+namespace 海中鱼巣::学习读据内部 {
+std::int64_t 实例引用数(const 基础联合节点快照& s) {
+    return std::ranges::count(s.入向字段组,特征概念字段,&基础字段关系::字段节点);
+}
+bool 特征结构类型(稳定编码 n) noexcept {
+    return n==特征节点类型 || n==值域节点类型 || n==历史值命中记录节点类型;
+}
+}

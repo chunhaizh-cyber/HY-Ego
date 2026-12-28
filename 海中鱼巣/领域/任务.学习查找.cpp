@@ -9,11 +9,28 @@
 #include "新_本能函数管理类.h"
 #include <algorithm>
 #include <map>
+#include <ranges>
+#include <type_traits>
 #include <set>
 #include "../核心/容错检查.h"
 #include "../核心/日志系统.h"
 
 namespace 海中鱼巣 {
+namespace 学习读据内部 {
+bool 特征结构类型(稳定编码) noexcept;
+bool 名称登记类型(稳定编码) noexcept;
+bool 名称登记边(const 基础外部关系&) noexcept;
+bool 方法身份(const 基础节点结构&);
+std::optional<std::int64_t> 引用计数(const 基础字段关系&);
+std::int64_t 实例引用数(const 基础联合节点快照&);
+bool 语言身份(const 基础节点结构&);
+bool 特征概念定义(const 基础节点结构&);
+bool 存在概念定义(const 基础节点结构&);
+bool 基础类型定义(const 基础节点结构&);
+bool 组外任务登记(const 基础字段关系&,const std::vector<稳定编码>&);
+bool 存在概念登记边(const 基础外部关系&,bool) noexcept;
+bool 待完善特征登记(const 基础字段关系&,const 基础外部关系&) noexcept;
+}
 const 新方法信息* 新学习查找回执::条件方法() const noexcept {
     if (!当前 || !条件 || !有效(条件->方法)
         || std::ranges::find(当前->候选方法节点组,条件->方法)==当前->候选方法节点组.end()) return nullptr;
@@ -90,11 +107,136 @@ S 核保护(const 新学习激活读据& x) { return 核快照(x.保护); }
 using 条件态=新学习条件判断;
 using 配对态=新学习配对判断;
 using 快照=基础联合节点快照;
+// 同一批读取内比较，避免失败后再次取材而把后续变化误作本次冲突。
+void 记条件差异(const 新学习查找回执& r,const wchar_t* 位置,const 快照& a,const 快照* b) noexcept try {
+    auto 文=L"T="+std::to_wstring(r.定位.来源.T.值)+L" W="+std::to_wstring(r.工作号)
+        +L" 位置="+位置+L" 节点="+std::to_wstring(a.结构.节点.编码.值);
+    const auto 差=[&](const wchar_t* 类,const auto& 前,const auto& 后) {
+        if (前==后) return;
+        文+=L" "+std::wstring(类)+std::to_wstring(前.size())+L"->"+std::to_wstring(后.size());
+        const auto 记=[&](const auto& 甲,const auto& 乙,const wchar_t* 方向) {
+            const auto it=std::mismatch(甲.begin(),甲.end(),乙.begin(),乙.end()).first;
+            if (it!=甲.end() && std::ranges::find(乙,*it)==乙.end()) {
+                const auto& f=*it;
+                文+=方向+std::to_wstring(f.编码.值);
+                if constexpr(requires{f.字段节点;}) 文+=L" 键="+std::to_wstring(f.字段节点.值)+L" 属="+std::to_wstring(f.所属节点.值);
+                else 文+=L" 源="+std::to_wstring(f.源节点.值)+L" 端="+std::to_wstring(f.目标节点.值);
+            }
+        };
+        记(前,后,L" 减=");记(后,前,L" 增=");
+    };
+    if (!b) 文+=L" 节点缺失";
+    else {
+        if (a.结构.节点!=b->结构.节点) 文+=L" 本体变化";
+        差(L"字段",a.结构.字段组,b->结构.字段组);
+        差(L"入引",a.入向字段组,b->入向字段组);
+        差(L"入边",a.入向外部关系组,b->入向外部关系组);
+        差(L"出边",a.出向外部关系组,b->出向外部关系组);
+    }
+    (void)记录运行日志(L"学习",L"条件读据差异",文);
+} catch (...) {} // 诊断不改变重取决定。
 
-// 同一工作中重合的端点只能保留一份相同快照，变化时不拼接两个视图。
+// 本次查阅使用给定概念、类型及主体身份，不按反向使用者枚举候选。
+// 保留组内引用及原关系。对根的追加只接受正式组织边与同一端点的登记。
+bool 仅组外登记(const 快照& a,const 快照& b,const std::vector<稳定编码>& ids,稳定编码 主体) {
+    using namespace 学习读据内部;
+    const auto 保留=[](const auto& 原,const auto& 今){
+        return 原.size()<=今.size() && std::equal(原.begin(),原.end(),今.begin());
+    };
+    if (a.结构.节点!=b.结构.节点 || a.入向外部关系组!=b.入向外部关系组
+        || !保留(a.出向外部关系组,b.出向外部关系组)) return false;
+    if (!保留(a.结构.字段组,b.结构.字段组)) {
+        // 引用数仅随组外实例增减。定义、值域、计数字段身份及组内引用仍须相同。
+        if (a.结构.字段组.size()!=b.结构.字段组.size() || !学习读据内部::特征概念定义(a.结构)) return false;
+        bool 已核=false;
+        for (size_t i=0;i<a.结构.字段组.size();++i) {
+            const auto& x=a.结构.字段组[i];
+            const auto& y=b.结构.字段组[i];
+            if (x==y) continue;
+            const auto 前=引用计数(x),后=引用计数(y);
+            if (已核 || !前 || !后 || x.编码!=y.编码 || x.所属节点!=y.所属节点
+                || *后-*前!=实例引用数(b)-实例引用数(a)) return false;
+            已核=true;
+        }
+    }
+    const auto id=a.结构.节点.编码;
+    const bool 上位=存在概念定义(a.结构);
+    if (a.入向字段组!=b.入向字段组) {
+        const bool 定义=特征结构类型(id) || 名称登记类型(id) || 学习读据内部::特征概念定义(a.结构);
+        if (!定义) {
+            if (id!=主体 && id!=严格UTF8字节精确规范化合同节点 && !上位
+                && !语言身份(a.结构) && !方法身份(a.结构) && !基础类型定义(a.结构)) return false;
+            if (!保留(a.入向字段组,b.入向字段组)) return false;
+        }
+        const auto 组内=[&](const auto& f){return std::binary_search(ids.begin(),ids.end(),f.所属节点);};
+        if (!std::ranges::equal(a.入向字段组 | std::views::filter(组内),
+                                b.入向字段组 | std::views::filter(组内))) return false;
+    }
+    auto j=a.结构.字段组.size();
+    for (auto i=a.出向外部关系组.size();i<b.出向外部关系组.size();++i) {
+        const auto& e=b.出向外部关系组[i];
+        if (!有效(e.目标节点) || std::binary_search(ids.begin(),ids.end(),e.目标节点)) return false;
+        if (存在概念登记边(e,上位) || 名称登记边(e)) continue;
+        if (j==b.结构.字段组.size() || !待完善特征登记(b.结构.字段组[j++],e)) return false;
+    }
+    // 本次 T、父 T 及受保护端点的登记不能增删或替换。
+    for (;j<b.结构.字段组.size();++j)
+        if (!组外任务登记(b.结构.字段组[j],ids)) return false;
+    return true;
+}
+
+template<class 条件>
+S 核条件读据(const 新学习查找回执& r,const wchar_t* 位置,条件& d) {
+    const auto& 组=d.保护;
+    // 空槽建立前仍严格核验，提交及执行沿用完整原始读据。
+    if (!r.定位.来源.子项 || !d.材料特征) return 核快照(组);
+    if (!r.依据 || !r.依据->资格.信息 || 组.empty()) return S::结构不一致;
+    std::vector<稳定编码> ids;
+    ids.reserve(组.size());
+    for (const auto& a:组) ids.push_back(a.结构.节点.编码);
+    auto 读=全局基础数据集.查询节点组完整结构(ids);
+    if (读.状态==基础结构操作状态::资源失败) return S::资源失败;
+    if (读.状态!=基础结构操作状态::已完成 || 读.节点组.size()!=组.size()) return S::结构不一致;
+    for (size_t i=0;i<组.size();++i) {
+        const auto& a=组[i];
+        const auto& 取=读.节点组[i];
+        if (取.查询节点!=ids[i]) return S::结构不一致;
+        const auto* b=取.快照 ? &*取.快照 : nullptr;
+        if (!b || a.结构.节点!=b->结构.节点 || a.结构.字段组!=b->结构.字段组
+            || a.入向字段组!=b->入向字段组 || a.入向外部关系组!=b->入向外部关系组
+            || a.出向外部关系组!=b->出向外部关系组) {
+            const bool 无关=b && 仅组外登记(a,*b,ids,r.依据->资格.信息->需求.自我);
+            记条件差异(r,无关 ? (r.条件 ? L"核收组外变化" : L"取材组外变化") : 位置,a,b);
+            if (无关) continue;
+            return S::需重读;
+        }
+    }
+    // 仅取材时冻结本批已核同的完整前提供严格写入。核收只读，不刷新已发布回执。
+    if constexpr (!std::is_const_v<条件>) {
+        for (size_t i=0;i<组.size();++i) d.保护[i]=std::move(*读.节点组[i].快照);
+    }
+    return S::已读取;
+}
+
+
+// 保留首次读到的整份端点。等保护组确定再核对重合端点，不能拼接两个视图。
 struct 条件现场 final {
     std::map<稳定编码,快照> 批;
     std::stop_token 停;
+    const 新学习查找回执& 回执;
+    std::vector<快照> 重合差异;
+    void 核重合(const 新学习条件读据& d) const {
+        if (重合差异.empty()) return;
+        std::vector<稳定编码> ids;
+        for (const auto& [id,_]:批) ids.push_back(id);
+        for (const auto& n:重合差异) {
+            const auto& a=批.at(n.结构.节点.编码);
+            const bool 无关=d.材料特征 && 回执.依据 && 回执.依据->资格.信息
+                && 仅组外登记(a,n,ids,回执.依据->资格.信息->需求.自我);
+            记条件差异(回执,无关 ? L"合入组外变化" : L"合入",a,&n);
+            if (!无关) throw S::需重读;
+        }
+    }
     void 合入(const std::vector<快照>& 组) {
         if (组.empty()) throw S::结构不一致;
         for (const auto& n:组) {
@@ -103,7 +245,13 @@ struct 条件现场 final {
             const auto& a=i->second;
             if (!新 && (a.结构.节点!=n.结构.节点 || a.结构.字段组!=n.结构.字段组
                 || a.入向字段组!=n.入向字段组 || a.入向外部关系组!=n.入向外部关系组
-                || a.出向外部关系组!=n.出向外部关系组)) throw S::需重读;
+                || a.出向外部关系组!=n.出向外部关系组)) {
+                if (回执.定位.来源.子项) 重合差异.push_back(n);
+                else {
+                    记条件差异(回执,L"合入",a,&n);
+                    throw S::需重读;
+                }
+            }
         }
     }
 };
@@ -480,7 +628,7 @@ void 新_任务类::取学习查找材料(新学习查找回执& r,std::stop_tok
         if (读.状态==M::尚未初始化) throw S::依赖未就绪;
         if (读.状态==M::方法不存在 || 读.状态==M::前提已变化) throw S::需重读;
         if (读.状态!=M::已读取 || 读.根方法节点组.size()!=ids.size()) throw S::结构不一致;
-        条件现场 场{{},停};
+        条件现场 场{{},停,r};
         场.合入(x.保护);
         场.合入(读.完整保护组);
         for (auto id:ids) {
@@ -678,9 +826,10 @@ void 新_任务类::取学习查找材料(新学习查找回执& r,std::stop_tok
             d=std::move(取材.at(id));
         }
         if (停.stop_requested()) throw S::已停止;
+        场.核重合(d);
         d.保护.reserve(场.批.size());
         for (auto& [_,n]:场.批) d.保护.push_back(std::move(n));
-        if (const auto s=核快照(d.保护);s!=S::已读取) throw s;
+        if (const auto s=核条件读据(r,L"取材",d);s!=S::已读取) throw s;
         r.闭包=std::move(读.方法组);
         r.条件=std::move(d);
         r.判断=J::条件已核;
@@ -1113,7 +1262,7 @@ catch (...) {工程异常终止(HY_EGO_WIDEN(__FILE__),__LINE__,L"学习查找",
             if (c.比较 && (x.需求.子项 || c.判断!=条件态::方向比较已核
                 || !核同方向准备(r,x.需求.方向))) return {};
         }
-        const auto 核=核快照(c.保护);
+        const auto 核=核条件读据(r,L"核收",c);
         if (核==S::需重读) return 漂移(L"条件联合保护");
         if (核!=S::已读取) return {核};
         return c.比较 ? 核窗(c.比较->同窗) : 新学习查找采用结果{S::已读取};
