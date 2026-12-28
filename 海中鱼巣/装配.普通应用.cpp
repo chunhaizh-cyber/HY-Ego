@@ -7435,8 +7435,12 @@ std::optional<新表达任务推进结果> 核对表达冻结来源(普通应用
         if (q.授权) return {S::暂缺};
         const auto* 字段=std::get_if<正式表达信息字段>(&e->表达对象);
         const bool 主动问=std::holds_alternative<正式表达服务需求内容>(e->表达对象)
+            || std::holds_alternative<正式表达名称方向>(e->表达对象)
             || (字段 && 字段->角色==正式表达字段角色::目标栏);
-        return {主动问 && 调用.本次条件结果对->结果.状态==新本能函数执行状态::入口拒绝 ? S::暂缺 : S::已失效};
+        const auto& 结果=调用.本次条件结果对->结果;
+        return {主动问 && 结果.状态==新本能函数执行状态::入口拒绝
+            && 结果.动作阶段==新本能函数动作阶段::未进入动作 && !结果.动作动态节点
+            ? S::暂缺 : S::已失效};
     }
     const auto o=当前.外设世界树.读取表达输出(E);
     if (!o || 已提交(*o).提交!=回) throw std::logic_error("notice receipt mismatch");

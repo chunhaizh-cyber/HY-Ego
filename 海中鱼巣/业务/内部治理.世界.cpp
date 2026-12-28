@@ -1869,21 +1869,36 @@ std::optional<新因果动作定义> 新_内部治理世界类::推断外部动�
 
 void 新_内部治理世界类::交付实际发生(const 新治理任务变化结果& 变化) noexcept {
     try {
+        治理分段计时::记(L"治理交付入口",变化.动作节点.值);
+        // 仅本次交付共用。取下界和筛选窗口引用同一次读到的端点，因果所有者仍独立核实。
+        std::map<稳定编码,新动态信息> 动态组;
+        std::map<稳定编码,新状态信息> 状态组;
+        const auto 取动态 = [&](稳定编码 id) -> const 新动态信息* {
+            if (const auto it=动态组.find(id);it!=动态组.end()) return &it->second;
+            auto v=动态服务_.获取动态(id);
+            return v ? &动态组.emplace(id,std::move(*v)).first->second : nullptr;
+        };
+        const auto 取状态 = [&](稳定编码 id) -> const 新状态信息* {
+            if (const auto it=状态组.find(id);it!=状态组.end()) return &it->second;
+            auto v=状态服务_.获取状态(id);
+            return v ? &状态组.emplace(id,std::move(*v)).first->second : nullptr;
+        };
         const auto 场景 = 治理场景_.获取场景(变化.治理场景节点);
-        const auto 动作 = 动态服务_.获取动态(变化.动作节点);
-        const auto 结果 = 状态服务_.获取状态(变化.后状态节点);
+        const auto* 动作 = 取动态(变化.动作节点);
+        const auto* 结果 = 取状态(变化.后状态节点);
         if (!场景 || !动作 || !动作->动作时间 || !结果) throw std::runtime_error("causal occurrence missing");
+        治理分段计时::记(L"治理场景与动作取材",变化.动作节点.值);
         std::optional<std::int64_t> 下界;
         for (const auto 节点 : 场景->动态节点组) {
             if (节点 == 变化.动作节点) continue;
-            const auto 项 = 动态服务_.获取动态(节点);
+            const auto* 项 = 取动态(节点);
             if (!项) throw std::runtime_error("scene dynamic missing");
             if (项->种类 != 新动态种类::动作) continue;
             for (const auto& 关系 : 项->动作结果组) {
-                const auto 结果动态 = 动态服务_.获取动态(关系.结果动态节点);
+                const auto* 结果动态 = 取动态(关系.结果动态节点);
                 if (!结果动态) throw std::runtime_error("action result missing");
                 if (结果动态->种类 != 新动态种类::原子 || 结果动态->状态节点组.size() != 2) continue;
-                const auto 状态 = 状态服务_.获取状态(结果动态->状态节点组.back());
+                const auto* 状态 = 取状态(结果动态->状态节点组.back());
                 if (!状态) throw std::runtime_error("action result state missing");
                 if (状态->被描述存在节点 == 结果->被描述存在节点
                     && 状态->特征类型概念节点 == 结果->特征类型概念节点
@@ -1892,6 +1907,7 @@ void 新_内部治理世界类::交付实际发生(const 新治理任务变化�
                     && (!下界 || 状态->强时间.纳秒 > *下界)) 下界 = 状态->强时间.纳秒;
             }
         }
+        治理分段计时::记(L"治理窗口下界",动态组.size());
         新因果发生记录 发生{变化.动作节点, 变化.治理场景节点, {}, {},
             变化.后状态节点, 变化.变化动态节点, 变化.动作节点};
         const auto 在窗口 = [&](const 新状态强时间& 时间) {
@@ -1900,25 +1916,27 @@ void 新_内部治理世界类::交付实际发生(const 新治理任务变化�
         };
         for (const auto 节点 : 场景->状态节点组) {
             if (节点 == 变化.后状态节点) continue;
-            const auto 状态 = 状态服务_.获取状态(节点);
+            const auto* 状态 = 取状态(节点);
             if (!状态) throw std::runtime_error("causal window state missing");
             if (在窗口(状态->强时间)) 发生.前置状态节点组.push_back(节点);
         }
         if (!含节点(发生.前置状态节点组, 变化.前状态节点)) 发生.前置状态节点组.push_back(变化.前状态节点);
         for (const auto 节点 : 场景->动态节点组) {
             if (节点 == 变化.动作节点 || 节点 == 变化.变化动态节点) continue;
-            const auto 项 = 动态服务_.获取动态(节点);
+            const auto* 项 = 取动态(节点);
             if (!项) throw std::runtime_error("causal window dynamic missing");
             if (项->种类 == 新动态种类::动作 || 项->状态节点组.empty()) continue;
             bool 全在窗口 = true;
             for (const auto 状态节点 : 项->状态节点组) {
-                const auto 状态 = 状态服务_.获取状态(状态节点);
+                const auto* 状态 = 取状态(状态节点);
                 if (!状态) throw std::runtime_error("causal window endpoint missing");
                 if (!在窗口(状态->强时间)) 全在窗口 = false;
             }
             if (全在窗口) 发生.前置动态节点组.push_back(节点);
         }
+        治理分段计时::记(L"治理窗口筛选",状态组.size());
         const auto 交付 = 因果服务_.处理动作事实(发生);
+        治理分段计时::记(L"治理因果处理",变化.动作节点.值);
         switch (交付.状态) {
         case 新因果操作状态::已记录首例: case 新因果操作状态::已建立:
         case 新因果操作状态::已更新: case 新因果操作状态::重复发生:

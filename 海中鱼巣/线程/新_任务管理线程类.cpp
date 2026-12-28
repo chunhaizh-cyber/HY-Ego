@@ -5173,6 +5173,7 @@ struct 新_任务管理线程类::实现 final {
             if (!x || x->任务节点!=w.任务节点 || x->表达需求节点!=o->表达需求
                 || x->表达窗口节点!=o->窗口) throw std::logic_error("notice execution mismatch");
         }
+    治理分段计时::记(L"表达核收结论",static_cast<unsigned>(状态));
         治理分段计时::记(L"表达回执核对",w.任务节点.值);
         const auto ack=工作线程->确认结果已接收(w.工作编号,w.任务节点);
         if (ack!=新任务工作操作状态::已完成) throw std::logic_error("notice ack failed");

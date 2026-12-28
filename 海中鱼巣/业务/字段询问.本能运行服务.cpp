@@ -1,6 +1,7 @@
 #include "接收需求认知.服务.h"
 #include "字段询问.本能运行服务.h"
 #include "../核心/日志系统.h"
+#include "../核心/治理分段计时.h"
 #include "../领域/学习.未决记录.h"
 #include "../领域/任务.学习查找.h"
 #include "../领域/语言.方向称名.h"
@@ -979,6 +980,8 @@ catch (const std::exception& e) {
         结果 = s.准备并提交窗口表达(场景, *this);
     if (结果) return std::move(*结果);
     新本能函数本次条件结果对 未提交;
+    未提交.结果.状态=新本能函数执行状态::入口拒绝;
+    治理分段计时::记(L"表达提交前读据再变",0);
     未提交.条件.执行分支节点 = 场景.执行分支节点();
     return 未提交;
 }
@@ -987,6 +990,8 @@ std::optional<新本能函数本次条件结果对> 字段询问本能运行服�
     const 方法参数场景& 场景, const 字段询问本能运行服务& 服务) {
     新本能函数本次条件结果对 结果;
     结果.条件.执行分支节点=场景.执行分支节点();
+    // 已进入窗口实现后，确定不适用与提交前可重读的保护变化分开返回。
+    结果.结果.状态=新本能函数执行状态::条件未具备;
     auto& s=*this;
     const auto X=新_本能函数管理类::读取本次执行实例(场景);
     const auto* 窗口实参=场景.查询参数(1);
@@ -1036,6 +1041,7 @@ std::optional<新本能函数本次条件结果对> 字段询问本能运行服�
         if (c) {
             if (!s.认知 || !s.管理) return 结果;
             auto 成文=s.认知->成文交往认知(*表达,s.管理->读取停止令牌());
+    治理分段计时::记(L"反馈认知成文",E.值);
             if (成文.状态==新语言分界工程状态::资源失败) throw std::bad_alloc{};
             if (成文.状态!=新语言分界工程状态::已完成 || !成文.信息) return 结果;
             文=std::move(*成文.信息);
@@ -1063,7 +1069,9 @@ std::optional<新本能函数本次条件结果对> 字段询问本能运行服�
             || w.本窗对端!=表达->受话者.节点 || w.外部窗口!=窗口实参->信息节点
             || w.外设场景!=表达->成文参数.交互作用域 || !w.关注版本
             || w.关注版本->load()!=w.读到版本 || 服务.已请求停止()) return 结果;
+    治理分段计时::记(L"反馈父任务核同",E.值);
         const auto 回=s.外设.提交输出({窗口->定位,文,{},{},{},E});
+    治理分段计时::记(L"反馈提交输出",E.值);
         using O=新外设输出队列状态;
         if (回.状态==O::资源失败) throw std::bad_alloc{};
         if (回.状态!=O::已入列 && 回.状态!=O::已复用) return 结果;
@@ -1179,6 +1187,7 @@ std::optional<新本能函数本次条件结果对> 字段询问本能运行服�
         if (!T || 执行->表达窗口节点!=窗口->定位.窗口节点 || 应停止()) return 结果;
         const auto 核学习来源=[&] {
             const auto p=核方向交付来源(E,*表达,*窗口,*s.表达任务所有者,s.世界,s.外设,s.语言owner);
+    治理分段计时::记(L"询问交付来源",E.值);
             if (p!=P::已完成) (void)记录运行日志(L"表达任务",L"取材来源未核同",L"E="+std::to_wstring(E.值)+L" 来源状态="+std::to_wstring(int(p)));
             if (p==P::资源失败) throw std::bad_alloc{};
             要求(p==P::已完成 || p==P::预期不符 || p==P::入口拒绝,"invalid direction delivery source");
@@ -1254,6 +1263,7 @@ std::optional<新本能函数本次条件结果对> 字段询问本能运行服�
         }
         const auto 文=方向 ? s.语言->生成名称方向询问(*表达)
             : 开放 ? s.语言->生成服务需求开放询问(*表达) : s.语言->生成双栏原问(*表达);
+    治理分段计时::记(L"询问生成独读",E.值);
         if (方向 && 方向->开放询问() && 文.状态!=新字段询问文字状态::已生成且唯一回读)
             (void)记录运行日志(L"表达任务",L"提问成文未交付",L"E="+std::to_wstring(E.值)+L" 状态="+std::to_wstring(int(文.状态)));
         if (方向) (void)调试日志<调试切片::PARAM_BINDING>(L"表达任务",L"学习提问成文",[&]{
@@ -1278,6 +1288,7 @@ std::optional<新本能函数本次条件结果对> 字段询问本能运行服�
         };
         if (!仍执行()) return 结果;
         const auto 核验=全局基础数据集.核验联合节点预期(文.完整保护);
+    治理分段计时::记(L"询问文面核同",E.值);
         if (核验==P::资源失败) throw std::bad_alloc{};
         if (核验==P::预期不符) return std::nullopt;
         要求(核验==P::已完成,"dual question evidence invalid");
@@ -1286,11 +1297,13 @@ std::optional<新本能函数本次条件结果对> 字段询问本能运行服�
             合并.insert(合并.end(),场.完整保护.begin(),场.完整保护.end());
             if (应停止()) return 结果;
             const auto 保存=s.语言owner.保存提问原含义(E,网,合并,文.单选绑定组);
+    治理分段计时::记(L"询问原义保存",E.值);
             if (保存==P::资源失败) throw std::bad_alloc{};
             if (保存==P::预期不符) return std::nullopt;
             要求(保存==P::已完成,"dual question publication failed");
         }
         要求(读原网()==网 && std::ranges::is_permutation(原范围,文.单选绑定组),"stored question differs from interpreted text");
+    治理分段计时::记(L"询问原义独读",E.值);
         if (方向) {
             const auto p=核学习来源();
             if (p==P::预期不符) return std::nullopt;
@@ -1321,7 +1334,9 @@ std::optional<新本能函数本次条件结果对> 字段询问本能运行服�
                 要求(状态==P::已完成,"direction field recheck failed");
             }
             if (应停止()) return 结果;
+    治理分段计时::记(L"询问冻结复核",E.值);
             const auto 回=s.外设.提交输出({窗口->定位,文.UTF8正文,{},{},{},E});
+    治理分段计时::记(L"询问提交输出",E.值);
             using O=新外设输出队列状态;
             if (回.状态==O::资源失败) throw std::bad_alloc{};
             if (回.状态!=O::已入列 && 回.状态!=O::已复用) {
