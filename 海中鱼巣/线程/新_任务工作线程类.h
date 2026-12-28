@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <chrono>
 #include <functional>
 #include <future>
 #include <memory>
@@ -171,6 +172,13 @@ struct 新任务工作处理结果 final {
     std::optional<新任务结果获取方案> 方向询问方案;
     std::optional<新任务治理执行方向核验结果> 方向许可依据;
     std::shared_ptr<const 正式表达需求> 方向询问定义; // 仅筹办值，未登记、未发出。
+    std::shared_ptr<const 新_任务类::条件核收依据> 本次条件依据;
+    // 只供耗时诊断，不参与请求身份和业务判断。
+    static std::int64_t 单调微秒() noexcept {
+        return std::chrono::duration_cast<std::chrono::microseconds>(
+            std::chrono::steady_clock::now().time_since_epoch()).count();
+    }
+    std::int64_t 开工时{},取材时{},组织时{},筹办时{},方向时{},交回时{};
 };
 
 enum class 新任务工作接收状态 : std::uint8_t {

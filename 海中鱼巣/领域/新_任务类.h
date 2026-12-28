@@ -1852,6 +1852,7 @@ struct 新主动双栏交付读回;
 class 新_任务类 final : public 新内部治理对象读取接口,
     public 特征任务成员读取接口, public 新需求新增成员读取接口 {
 public:
+    struct 条件核收依据;
     void 装配前置语言输入读取接口(const 新前置语言输入读取接口*) noexcept;
     新任务治理承接结果 建立前置语言材料父任务(稳定编码 输入自我存在,稳定编码 服务根D) noexcept;
     // 只判断前置语言读取的父域资格，不把同一T限制为排他的材料任务。
@@ -2390,7 +2391,12 @@ private:
     新任务执行组织结果 交付候选方法执行组织(稳定编码,
         std::shared_ptr<const 新学习查找回执>&,std::stop_token) noexcept;
     新任务治理条件筹办结果 筹办任务条件和参数内部(稳定编码,
-        const std::shared_ptr<const 新学习查找回执>&,新任务方法选择结果*) const noexcept;
+        const std::shared_ptr<const 新学习查找回执>&,新任务方法选择结果*,
+        std::uint64_t 工作号=0,std::shared_ptr<const 条件核收依据>* 留据=nullptr) const noexcept;
+    新任务治理条件筹办结果 核收本次条件(std::uint64_t,稳定编码,
+        const std::shared_ptr<const 条件核收依据>&,const 新任务治理条件筹办结果&,新任务方法选择结果*) const;
+    新任务治理执行方向核验结果 核验本次方向(稳定编码,const 新任务本能采用材料&,
+        稳定编码,稳定编码,稳定编码,const 条件核收依据*) const noexcept;
     std::shared_ptr<const 新学习查找回执> 读取方向询问票据(
         std::uint64_t,const 新学习查找定位&,const 新方向组织票&,
         std::stop_token) noexcept;

@@ -12,6 +12,7 @@ struct 新学习查找管理 final {
         std::shared_ptr<const 新学习查找回执> 材料;
         std::uint64_t 工作号=0;
         bool 已提醒=false;
+        std::int64_t 检查就绪微秒{};
     };
     std::map<std::uint64_t,进度> 项;
     std::uint64_t 游标=0;
