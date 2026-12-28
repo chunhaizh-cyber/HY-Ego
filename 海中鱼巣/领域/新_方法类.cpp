@@ -9963,9 +9963,20 @@ bool 新_方法类::符合声明作用域(const 执行结构读取结果& graph,
         // 撕裂读取（多次基础读取之间遇并发发布）：任一成员方法读不成或遇引用内容定义变化时，释放方法锁让发布者
         // 完成，再从成员组起整轮重查（结果全部重建，不拼接不同时刻的筛选）；总共至多16轮，仍不成按原状态报告，
         // 持久损坏不被当作暂态。
+#ifdef HY_EGO_DEBUG_LOG_TASK_TIMELINE
+        稳定编码 上次未读{};
+        int 未读行=0;
+#endif
         for (int 轮 = 0;; ++轮) {
         if (轮) {
             锁.unlock();
+#ifdef HY_EGO_DEBUG_LOG_TASK_TIMELINE
+                try {
+                    (void)记录运行日志(L"方法",L"目录整轮重查",
+                        L"轮="+std::to_wstring(轮)+L" 方法="+std::to_wstring(上次未读.值)
+                        +L" 未读行="+std::to_wstring(未读行));
+                } catch (...) {}
+#endif
             std::this_thread::yield();
             锁.lock();
             if (!结构仍存在()) { 结果.状态 = 新方法操作状态::尚未初始化; 结果.方法节点组.clear(); return 结果; }
@@ -10030,11 +10041,18 @@ bool 新_方法类::符合声明作用域(const 执行结构读取结果& graph,
             }
             bool 定义变化 = false;
             查找计时.记(L"候选本体解码");
+#ifdef HY_EGO_DEBUG_LOG_TASK_TIMELINE
+            方法读失败行=0;
+#endif
             try { 方法 = 读取方法信息本体(方法节点, 特征概念服务_, *this, 存在概念服务_, false, true,
                 通用初始概念核验::随方法本体读取, &本轮, &已核实例根); }
             catch (const 引用内容定义前提变化&) { 定义变化 = true; }
             查找计时.记(L"候选资格及后续筛选");
             if (!方法 && 轮 < 15 && (定义变化 || (节点类型为(方法节点, 方法节点类型) && 方法属于根(方法节点)))) {
+#ifdef HY_EGO_DEBUG_LOG_TASK_TIMELINE
+                上次未读=方法节点;
+                未读行=定义变化 ? -1 : 方法读失败行;
+#endif
                 重查 = true;
                 break;
             }

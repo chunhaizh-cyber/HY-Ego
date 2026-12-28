@@ -2780,16 +2780,32 @@ std::int64_t 正式整数(const 基础节点结构&s,稳定编码 key) {
 std::uint32_t 正式序号(const 基础节点结构&s,稳定编码 key) {
     auto x=正式整数(s,key); if(x<0||x>UINT32_MAX) 正式定义故障("index out of range"); return static_cast<std::uint32_t>(x);
 }
-std::map<std::uint32_t,稳定编码> 读取正式登记(std::vector<基础联合节点快照>&protect) {
-    auto root=正式快照(存在概念图根节点); 并保护(protect,{root});
+// 调用方持有存在概念图锁。仅定位槽时读字段，正式提交仍收集完整节点保护。
+template<class 读取>
+std::map<std::uint32_t,稳定编码> 解码正式登记(读取 读) {
+    const auto root=读(存在概念图根节点);
     std::map<std::uint32_t,稳定编码> out;
-    for(auto n:正式引用组(root.结构,正式键[登记键])) {
-        auto s=正式快照(n); 并保护(protect,{s});
-        if(正式单引用(s.结构,节点类型字段)!=正式键[登记类型键]) 正式定义故障("slot record type");
-        auto slot=正式序号(s.结构,正式键[槽号键]);
-        if(!out.emplace(slot,正式单引用(s.结构,正式键[槽目标键])).second) 正式定义故障("duplicate definition slot");
+    for(auto n:正式引用组(root,正式键[登记键])) {
+        const auto s=读(n);
+        if(正式单引用(s,节点类型字段)!=正式键[登记类型键]) 正式定义故障("slot record type");
+        auto slot=正式序号(s,正式键[槽号键]);
+        if(!out.emplace(slot,正式单引用(s,正式键[槽目标键])).second) 正式定义故障("duplicate definition slot");
     }
     return out;
+}
+std::map<std::uint32_t,稳定编码> 读取正式登记(std::vector<基础联合节点快照>& protect) {
+    return 解码正式登记([&](稳定编码 n) {
+        auto s=正式快照(n);
+        并保护(protect,{s});
+        return std::move(s.结构);
+    });
+}
+std::map<std::uint32_t,稳定编码> 读取当前登记字段() {
+    return 解码正式登记([](稳定编码 n) {
+        auto r=全局基础数据集.查询完整节点结构(n);
+        if(r.状态!=基础结构操作状态::已完成 || !r.结构) 正式定义故障("formal endpoint unreadable");
+        return std::move(*r.结构);
+    });
 }
 std::optional<std::size_t> 正式形状(const 基础节点结构&s) {
     // 类型字段键自身保存字符串自键，不承载正式概念定义。
@@ -4138,8 +4154,7 @@ std::vector<定义模板> 基础模板() {
         try {
             if (!正式schema就绪()) return {正式状态::依赖未就绪, {}, {}};
             std::lock_guard 锁(存在概念图互斥);
-            std::vector<基础联合节点快照> 登记材料;
-            const auto 登记 = 读取正式登记(登记材料);
+            const auto 登记 = 读取当前登记字段();
             const auto 位置 = 登记.find(516);
             if (位置 == 登记.end()) return {正式状态::未找到, {}, {}};
             std::vector<基础联合节点快照> 当前材料;
@@ -4352,16 +4367,15 @@ void 概念_存在类::装配词条读取(const 新_词类& reader) noexcept {
         std::lock_guard 锁(存在概念图互斥);
         if (!正式schema就绪()) return {新基础范围读取状态::依赖未就绪, n, {}};
         if (!有效(n)) return {新基础范围读取状态::未找到, n, {}};
-        const auto 读 = 全局基础数据集.查询节点组完整结构({n});
+        const auto 读 = 全局基础数据集.查询完整节点结构(n);
         if (读.状态 == 基础结构操作状态::资源失败) return {新基础范围读取状态::资源失败, n, {}};
         if (读.状态 == 基础结构操作状态::节点不存在) return {新基础范围读取状态::未找到, n, {}};
-        if (读.状态 != 基础结构操作状态::已完成 || 读.节点组.size() != 1)
+        if (读.状态 != 基础结构操作状态::已完成 || !读.结构)
             正式定义故障("current primitive read unavailable");
-        if (!读.节点组[0].快照) return {新基础范围读取状态::未找到, n, {}};
-        const auto& 当前 = *读.节点组[0].快照;
-        if (正式形状(当前.结构) != std::optional{基础类型键}) return {新基础范围读取状态::范围未支持, n, {}};
-        基础范围概念定义 定义{static_cast<基础概念原语>(正式整数(当前.结构, 正式键[原语键])),
-            正式整数组(当前.结构, 正式键[整数键]), 正式引用组(当前.结构, 正式键[引用键])};
+        const auto& 当前 = *读.结构;
+        if (正式形状(当前) != std::optional{基础类型键}) return {新基础范围读取状态::范围未支持, n, {}};
+        基础范围概念定义 定义{static_cast<基础概念原语>(正式整数(当前, 正式键[原语键])),
+            正式整数组(当前, 正式键[整数键]), 正式引用组(当前, 正式键[引用键])};
         核基础定义(定义);
         return {新基础范围读取状态::已读取, n, std::move(定义)};
     } catch (const std::bad_alloc&) { return {新基础范围读取状态::资源失败, n, {}}; }
@@ -4376,8 +4390,7 @@ void 概念_存在类::装配词条读取(const 新_词类& reader) noexcept {
         新词典归类信息概念组 组;
         {
             std::lock_guard 锁(存在概念图互斥);
-            std::vector<基础联合节点快照> 材料;
-            const auto 登记 = 读取正式登记(材料);
+            const auto 登记 = 读取当前登记字段();
             if (!登记.contains(234) && !登记.contains(235)) return {};
             if (!登记.contains(234) || !登记.contains(235)) return {正式状态::定义冲突,{}};
             组.材料范围 = 登记.at(234);
@@ -4549,8 +4562,7 @@ void 概念_存在类::装配词条读取(const 新_词类& reader) noexcept {
         try {
             if (!正式schema就绪()) return {正式状态::依赖未就绪, {}};
             std::lock_guard 锁(存在概念图互斥);
-            std::vector<基础联合节点快照> 登记材料;
-            const auto 登记 = 读取正式登记(登记材料);
+            const auto 登记 = 读取当前登记字段();
             const auto 位置 = 登记.find(517);
             if (位置 == 登记.end()) return {正式状态::未找到, {}};
             std::vector<基础联合节点快照> 当前材料;
@@ -4662,8 +4674,7 @@ void 概念_存在类::装配词条读取(const 新_词类& reader) noexcept {
         try {
             if (!正式schema就绪()) return {正式状态::依赖未就绪, {}};
             std::lock_guard 锁(存在概念图互斥);
-            std::vector<基础联合节点快照> 登记材料;
-            const auto 登记 = 读取正式登记(登记材料);
+            const auto 登记 = 读取当前登记字段();
             const auto 位置 = 登记.find(槽号);
             if (位置 == 登记.end()) return {正式状态::未找到, {}};
             std::vector<基础联合节点快照> 当前材料;
@@ -4810,8 +4821,7 @@ catch (...) { 正式定义故障("direction name parameter read exception"); }
         try {
             if (!正式schema就绪()) return {正式状态::依赖未就绪, {}};
             std::lock_guard 锁(存在概念图互斥);
-            std::vector<基础联合节点快照> 登记材料;
-            const auto 登记 = 读取正式登记(登记材料);
+            const auto 登记 = 读取当前登记字段();
             const auto 位置 = 登记.find(236);
             if (位置 == 登记.end()) return {正式状态::未找到, {}};
             std::vector<基础联合节点快照> 当前材料;
