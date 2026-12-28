@@ -1252,8 +1252,10 @@ private:
     void 追加来源候选枚举原始闭包保护(稳定编码,来源候选枚举保护批&) const;
     void 追加来源候选枚举本域保护(稳定编码,来源候选枚举保护批&) const;
     struct 筹办保护收集批;
+    新需求筹办资格结果 复核普通筹办资格内部(稳定编码,const 新需求信息*,const 新需求新增成员判定结果*) const noexcept;
     新需求筹办资格结果 复核筹办资格可抛内部(稳定编码,筹办保护收集批*,
-        提议源收集批* = nullptr,std::vector<基础联合节点快照>* = nullptr) const;
+        提议源收集批* = nullptr,std::vector<基础联合节点快照>* = nullptr,
+        const 新需求信息* 同批需求 = nullptr,const 新需求新增成员判定结果* 同批见证 = nullptr) const;
     新需求当前满足结果 复核当前满足可抛内部(稳定编码,筹办保护收集批*,
         提议源收集批* = nullptr,std::vector<基础联合节点快照>* = nullptr) const;
     void 追加筹办本域保护(稳定编码,筹办保护收集批&,bool 来源枚举读取=false) const;

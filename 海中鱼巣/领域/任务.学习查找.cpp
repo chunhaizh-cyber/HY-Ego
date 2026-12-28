@@ -765,7 +765,17 @@ std::shared_ptr<const 新学习查找回执> 新_任务类::读取学习查找�
         if (p.问答) 读取学习问答(*r,停);
         else 取学习查找材料(*r,停);
         r->状态=S::已读取;
-    } catch (S s) { r->状态=s; }
+    } catch (S s) {
+        r->状态=s;
+        if (s==S::结构不一致) {
+            wchar_t 文[256]{};
+            (void)_snwprintf_s(文,_TRUNCATE,L"T=%llu W=%llu 材料=%llu 召回=%d 方法查询=%d 闭包数=%llu",
+                static_cast<unsigned long long>(p.来源.T.值),static_cast<unsigned long long>(n),
+                static_cast<unsigned long long>(p.当前材料 ? p.当前材料->值 : 0),int(r->召回.状态),
+                r->召回.方法查询 ? int(r->召回.方法查询->状态) : -1,static_cast<unsigned long long>(r->闭包.size()));
+            (void)记录运行日志(L"学习",L"扫描结构不一致",文);
+        }
+    }
     return r;
 } catch (const std::bad_alloc&) {return {};}
 catch (...) {工程异常终止(HY_EGO_WIDEN(__FILE__),__LINE__,L"学习查找",L"准派材料读取异常");}
@@ -1134,6 +1144,14 @@ catch (...) {工程异常终止(HY_EGO_WIDEN(__FILE__),__LINE__,L"学习查找",
             && r.当前->候选方法节点组.empty()) return {S::依赖未就绪};
         新学习治理状态 核准{};
         auto 核收=消费任务方法候选内部(x.任务,*r.召回.候选材料节点,&r,停,&核准);
+        if (x.需求.子项) {
+            wchar_t 文[256]{};
+            (void)_snwprintf_s(文,_TRUNCATE,L"T=%llu W=%llu 材料=%llu 重查=%d 消费=%d 迁移=%d 许可=%d",
+                static_cast<unsigned long long>(x.任务.值),static_cast<unsigned long long>(n),
+                static_cast<unsigned long long>(r.召回.候选材料节点->值),int(r.定位.是子项重新查找(x)),
+                int(核收.状态),核收.状态写入 ? int(*核收.状态写入) : -1,int(核准));
+            (void)记录运行日志(L"学习",L"子项候选核收",文);
+        }
         if (核准==新学习治理状态::已停止) return {S::已停止};
         using C=新任务治理候选消费状态;
         switch (核收.状态) {
@@ -1151,7 +1169,8 @@ catch (...) {工程异常终止(HY_EGO_WIDEN(__FILE__),__LINE__,L"学习查找",
     bool 冲突=false;
     const auto s=迁移任务状态受保护(x.任务,后,{原因,{引用}},x.保护,nullptr,false,&冲突,false,r.依据.get(),停,&许可,&r);
     if (许可==新学习治理状态::已停止) return {S::已停止};
-    if (冲突 || s==R::预期已变化 || s==R::任务状态不允许 || s==R::无变化) return {S::需重读,true};
+    if (冲突 || s==R::预期已变化 || s==R::无变化) return {S::需重读,true};
+    if (s==R::任务状态不允许 && !名称收束) return {S::需重读,true};
     if (s==R::资源失败) return {S::资源失败,true};
     if (s!=R::已修改) return {S::结构不一致};
     const auto t=获取任务(x.任务);
