@@ -2548,7 +2548,7 @@ private:
         const std::optional<新先天因果信息>&, const std::vector<新因果任务等待边>&, std::stop_token 停止,
         std::vector<基础联合节点快照>* 完整保护输出=nullptr,
         因果取材范围 范围=因果取材范围::完整请求) const;
-    std::optional<新因果派生源上下文> 构造因果派生源上下文(const 新需求信息&, std::stop_token 停止 = {},
+    std::optional<新因果派生源上下文> 构造因果派生源上下文(auto& 任务锁, const 新需求信息&, std::stop_token 停止 = {},
         std::vector<基础联合节点快照>* 完整保护输出=nullptr,
         新来源前驱当前集合材料* 当前集合输出=nullptr) const;
     // 只读本族材料；调用者必须已释放最外task锁，不出生D或采用需求。
@@ -2694,7 +2694,9 @@ private:
         std::optional<稳定编码>,const 新任务本能采用材料*,bool,bool,
         const std::shared_ptr<新方法内容核验上下文>&,bool 仅查找目标 = false,
         bool 调度投影 = false, const 新_方法类::调度参数端口* 参数端口 = nullptr) const;
-    void 读取本次场景核验批(新任务本次场景核验批&, bool 复核新增成员筹办资格 = true) const;
+    enum class 分支核对方式 { 逐支复读, 随执行闭包核同 };
+    void 读取本次场景核验批(新任务本次场景核验批&, bool 复核新增成员筹办资格 = true,
+        分支核对方式 = 分支核对方式::逐支复读) const;
     void 读取新增成员目标组(新任务本次场景核验批&,const std::vector<稳定编码>&) const;
     void 读取冲突候选目标组(新任务本次场景核验批&) const;
     新需求当前满足结果 读取批需求满足(const 新任务本次场景核验批&,const 新需求信息&) const;

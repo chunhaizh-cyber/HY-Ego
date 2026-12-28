@@ -412,6 +412,13 @@ void 新独立学习交接::消费(新学习来源交接& 项, const 新学习�
         项.待核 = true;
     };
     const auto 终结 = [&](处理 s) {
+#ifdef HY_EGO_DEBUG_LOG_TASK_TIMELINE
+        try { (void)调试日志<调试切片::TASK_TIMELINE>(L"独立学习",L"交接收束",[&] {
+            return L"record="+std::to_wstring(r.记录.号)+L" phase="+std::to_wstring(int(r.阶段))
+                +L" D="+std::to_wstring(r.D.值)+L" T="+std::to_wstring(r.T.值)
+                +L" read="+std::to_wstring(int(读.状态))+L" conclusion="+std::to_wstring(int(s));
+        }); } catch (...) {}
+#endif
         r.阶段 = 阶段::已结束;
         if (s != 处理::已复核 && (结论 == 处理::已复核 || 结论 == 处理::任务已承接)) 结论 = s;
     };
