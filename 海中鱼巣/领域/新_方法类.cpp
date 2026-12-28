@@ -1438,7 +1438,7 @@ struct 参数类别概念保护 final {
     return 结果;
 }
 
-// 仅供一次方法目录或候选遍历使用。每份规格仍核对存在根的全部联合快照，
+// 仅供一次方法本体、目录或候选遍历使用。每份规格仍核对存在根的全部联合快照，
 // 未命中或无法核同时由概念所有者重新读取。特征类别根另需检查架构，仍逐次读取。
 using 本轮存在根保护 = std::optional<参数类别概念保护>;
 
@@ -3089,10 +3089,15 @@ std::optional<新方法选择经验> 读选择经验(稳定编码 P,稳定编码
 std::optional<新方法信息> 读取方法信息本体(稳定编码 方法节点, const 概念_特征类& 概念服务,
     const 新方法治理对象读取接口& 治理读取, const 概念_存在类& 存在概念服务, bool 只读旧形状,
     bool 核初始概念, 通用初始概念核验 通用核验 = 通用初始概念核验::随方法本体读取,
-    本轮存在根保护* 本轮 = nullptr, std::set<稳定编码>* 已核实例根 = nullptr) {
+    本轮存在根保护* 本轮 = nullptr, std::set<稳定编码>* 已核实例根 = nullptr,
+    const 调试内部::筹办计时* 本体计时 = nullptr) {
+    本轮存在根保护 本体根;
+    if (!本轮) 本轮=&本体根;
     const auto 记闭包段=[&](const wchar_t* 阶段) noexcept {
         if constexpr(调试切片信息<调试切片::TASK_TIMELINE>::开启)
             if (通用核验==通用初始概念核验::由闭包集中读取) 治理分段计时::记(阶段,方法节点.值);
+        if constexpr(调试切片信息<调试切片::TASK_TIMELINE>::开启)
+            if (本体计时) 本体计时->记(阶段);
     };
     记闭包段(L"闭包解码入口");
     if (!节点类型为(方法节点, 方法节点类型)
@@ -3111,9 +3116,11 @@ std::optional<新方法信息> 读取方法信息本体(稳定编码 方法节�
         const auto F = 读取唯一节点字段(*虚拟存在, 虚拟存在启用特征字段);
         if (!F || !全局基础数据集.查询字段(方法节点, 方法启用状态字段).empty())
             工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"读取方法启用", L"方法仍含旧启用值或缺少唯一正式特征。");
+        if (本体计时) 本体计时->记(L"读取方法虚拟存在");
         治理 = 治理读取.读取方法虚拟存在引用({方法节点, *虚拟存在, *F});
         if (治理) 启用 = 治理->当前启用;
     }
+    if (本体计时) 本体计时->记(L"读取方法关系");
     const auto 配对节点组 = 读取有序子节点(方法节点, 方法条件结果字段, 概念服务);
     const auto 步骤节点组 = 读取多节点字段(方法节点, 方法组合步骤字段, 概念服务);
     const auto 转移节点组 = 读取多节点字段(方法节点, 方法结果转移字段, 概念服务);
@@ -3144,7 +3151,9 @@ std::optional<新方法信息> 读取方法信息本体(稳定编码 方法节�
     const auto 输入方案=读取模拟输入方案(*虚拟存在,概念服务);
     if(!输入方案){方法读失败行=__LINE__;return std::nullopt;}
     信息.初始模拟输入方案组=*输入方案;
+    if (本体计时) 本体计时->记(L"读取方法初始条件");
     信息.初始必要条件=读取初始必要条件(*虚拟存在,存在概念服务,概念服务,核初始概念,通用核验);
+    if (本体计时) 本体计时->记(L"读取方法登记及实现");
     信息.登记结果组=读取登记结果组(*虚拟存在,概念服务);
     if (有效(方法行为字段)) {
         const auto 字段组 = 全局基础数据集.查询字段(方法节点, 方法行为字段);
@@ -3216,6 +3225,7 @@ std::optional<新方法信息> 读取方法信息本体(稳定编码 方法节�
     }
     记闭包段(L"闭包规格读取");
     if (!参数规格有效(信息.参数规格组, 概念服务)) {方法读失败行=__LINE__;return std::nullopt;}
+    if (本体计时) 本体计时->记(L"读取方法持有范围");
     for(const auto& p:信息.参数规格组)if(p.有序规格
         &&是特征持有参数(p.有序规格->信息类型)
         &&!方法持有者范围有效(*p.有序规格,存在概念服务)){方法读失败行=__LINE__;return std::nullopt;}
@@ -6494,13 +6504,16 @@ void 新_方法类::完善选择方法(const 新方法选择经验& e) {
         if(!ec.信息||!ft.类型根)throw std::logic_error("selection roles unavailable EC="
             +std::to_string(static_cast<int>(ec.状态))+" FT="+std::to_string(static_cast<int>(ft.状态)));
         const auto T=ec.信息->任务, M=e.选定方法;
+        调试内部::筹办计时 选择计时(L"选择经验入锁",M.值);
     方法可解锁守卫 锁(新方法互斥);
+        选择计时.记(L"读取选定方法");
         const auto source=读取方法信息(M,特征概念服务_,*this,存在概念服务_);
         if(!source||source->来源方法节点||source->实例根节点||M==选择知识根())
             throw std::logic_error("selected method identity invalid");
         const auto& scope=e.条件.同向配对.empty()? e.条件.候选配对 : e.条件.同向配对;
         if(source->启用状态!=新方法启用状态::启用 || std::ranges::count_if(source->条件结果组,
             [&](const auto& p){return std::ranges::find(scope,p.配对节点)!=scope.end();})!=1)return;
+        选择计时.记(L"定位选择知识");
         auto S=选择知识根();
         if(!有效(S)) {
             // 直接由执行前治理求值，无普通本能分派名，不向执行目录提供实现。
@@ -6523,12 +6536,15 @@ void 新_方法类::完善选择方法(const 新方法选择经验& e) {
         auto& c=p.条件.条件项组.emplace_back();c.参数序号=1;c.存在概念节点=T;
         auto& r=p.结果.结果项组.emplace_back();r.参数序号=1;r.特征类型概念节点=ft.类型根;r.主要结果=true;
         学习前确保配对数特征(S);
+        选择计时.记(L"追加选择配对");
         const auto published=追加条件结果内部(S,{p},新方法知识来源种类::选择验证,nullptr,&e);
         using L=新方法学习发布状态;
         if(published.状态==L::同条件结果冲突||published.状态==L::前提已变化)return;
+        选择计时.记(L"形成选择状态");
         if(published.状态==L::已发布)学习后形成方法状态(S,新方法学习种类::选择验证,published.新配对节点组);
         else if(published.状态!=L::精确重复)
             throw std::logic_error("selection pair publication failed "+std::to_string(static_cast<int>(published.状态)));
+        选择计时.记(L"独读选择配对");
         const auto read=读取选择方法();
         if(!read)throw std::logic_error("selection owner missing");
         const auto it=std::ranges::find_if(read->条件结果组,[&](const auto& item){
@@ -7791,11 +7807,14 @@ std::optional<新方法信息> 读取当前方法信息(稳定编码 方法节�
     std::optional<新方法信息> 方法;
     for (int 重读 = 0; 重读 < 16; ++重读) {
         if (重读) std::this_thread::yield();
+        调试内部::筹办计时 读计时(L"当前方法入锁",方法节点.值);
         方法锁守卫 锁(新方法互斥);
+        读计时.记(L"核方法根");
         if (!结构已分配() || !节点类型为(新方法组织根节点, 方法组织根类型)
             || !全局基础数据集.查询目标关系(新方法组织根节点, 基础外部关系类型::父子).empty())
             return std::nullopt;
-        方法 = 读取方法信息本体(方法节点, 特征概念服务, 治理读取, 存在概念服务, false, true);
+        方法 = 读取方法信息本体(方法节点, 特征概念服务, 治理读取, 存在概念服务, false, true,
+            通用初始概念核验::随方法本体读取,nullptr,nullptr,&读计时);
         // 不是正式方法（类型或归属不符）属如实结果，不重读。
         if (方法 || !有效(方法节点) || !全局基础数据集.查询节点(方法节点)
             || !节点类型为(方法节点, 方法节点类型) || !方法属于根(方法节点)) break;

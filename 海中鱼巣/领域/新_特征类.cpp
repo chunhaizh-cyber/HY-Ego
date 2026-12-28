@@ -1,5 +1,6 @@
 #include "../核心/治理分段计时.h"
 #include "新_特征类.h"
+#include "特征.实例定位.h"
 #include "特征归组.消息域比较.h"
 #include "结构键.绑定.h"
 #include "概念_存在类.h"
@@ -5222,6 +5223,21 @@ private:
 
 } // namespace
 
+特征概念规则状态 特征定位内部::读取实例概念(const 基础联合节点快照& 特征,稳定编码& 输出) noexcept {
+    using S=特征概念规则状态;
+    try {
+        std::lock_guard 锁(新特征互斥);
+        if (!结构已初始化()) return S::读取接口未装配;
+        const auto* 类型 = 关系特征单字段(特征, 节点类型字段);
+        if (!类型) return 关系特征单字段(特征, 特征概念字段) ? S::内部不一致 : S::材料类型不相容;
+        if (关系特征必需引用(特征, 节点类型字段) != 特征节点类型) return S::材料类型不相容;
+        输出=关系特征必需引用(特征, 特征概念字段);
+        return S::已完成;
+    } catch (S 状态) { return 状态; }
+    catch (const std::bad_alloc&) { return S::资源失败; }
+    catch (...) { return S::内部不一致; }
+}
+
 特征概念规则状态 新_特征类::读取直接I64当前预期(
     稳定编码 F, 稳定编码 所需类型根, std::int64_t& 当前值,
     基础只读预期& 预期, std::vector<基础联合节点快照>& 概念保护) const noexcept {
@@ -5338,11 +5354,8 @@ private:
         const auto& 特征 = 读据.取(F, true);
         {
             std::lock_guard 锁(新特征互斥);
-            if (!结构已初始化()) return {S::读取接口未装配};
-            const auto* 类型 = 关系特征单字段(特征, 节点类型字段);
-            if (!类型) return {关系特征单字段(特征, 特征概念字段) ? S::内部不一致 : S::材料类型不相容};
-            if (关系特征必需引用(特征, 节点类型字段) != 特征节点类型) return {S::材料类型不相容};
-            信息.特征概念 = 关系特征必需引用(特征, 特征概念字段);
+            const auto 状态=特征定位内部::读取实例概念(特征,信息.特征概念);
+            if (状态!=S::已完成) return {状态};
             for (const auto n : {节点类型字段, 特征概念字段, 特征节点类型}) 读据.取(n);
         }
         const auto FC状态 = 特征概念服务_.核关系特征概念身份(读据.取(信息.特征概念));
@@ -5407,9 +5420,7 @@ private:
             if (特征概念服务_.是待完善特征概念节点(*概念)) return {S::依赖未就绪, {}};
             特征联合更新故障(L"特征类型定位的概念链不可读");
         }
-        const auto 当前类型 = 特征概念服务_.读取所属类型根概念(*概念);
-        if (!当前类型) return {S::依赖未就绪, {}};
-        return {S::已读取, 当前类型};
+        return {S::已读取, 定位.特征类型根};
     } catch (const std::bad_alloc&) { return {S::资源失败, {}}; }
     catch (const std::length_error&) { return {S::资源失败, {}}; }
     catch (...) { 特征联合更新故障(L"读取当前特征类型发生工程异常"); }

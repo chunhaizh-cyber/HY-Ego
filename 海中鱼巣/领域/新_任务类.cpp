@@ -1,5 +1,6 @@
 #include "新_任务类.h"
 #include "方法.必要条件投影.h"
+#include "特征.实例定位.h"
 #include "../核心/治理分段计时.h"
 #include "结构键.绑定.h"
 #include "语言.方向答语.h"
@@ -7093,6 +7094,18 @@ void 捕获实时节点保护(std::vector<基础联合节点快照>& 保护,cons
     for(const auto& n:p.节点组){if(!n.快照)throw 因果读取来源变化信号{};新保护.push_back(*n.快照);}
     合并实时保护(保护,新保护);
 }
+// 扫描其它特征只需判定是否同类型。使用已保护的 F 和概念所有者的完整定义，
+ // 不为无关特征再次读取历史、消息集合、引用来源和聚合值。
+稳定编码 取已捕获特征概念(const std::vector<基础联合节点快照>& 保护,稳定编码 F) {
+    const auto p=std::ranges::find_if(保护,[&](const auto& s){return s.结构.节点.编码==F;});
+    if(p==保护.end())throw std::logic_error("missing captured feature");
+    稳定编码 fc{};
+    const auto 状态=特征定位内部::读取实例概念(*p,fc);
+    if(状态==特征概念规则状态::资源失败)throw std::bad_alloc{};
+    if(状态==特征概念规则状态::前提已变化)throw 因果读取来源变化信号{};
+    if(状态!=特征概念规则状态::已完成)throw std::logic_error("invalid captured feature identity");
+    return fc;
+}
 bool 核同因果节点保护(const std::vector<基础联合节点快照>& 保护){
     return 保护.empty()||核同需求结果保护(保护);
 }
@@ -12578,20 +12591,20 @@ bool 新_任务类::需求属于任务服务集(稳定编码 T, 稳定编码 D) 
             &&type.聚合规则==特征概念聚合规则::不自动聚合
             &&std::count(e->特征节点组.begin(),e->特征节点组.end(),f.节点)==1&&!f.实例单位,
             "源集合正式类型、规则或存在持有关系不一致");
+        治理分段计时::记(L"源集合本体及类型",f.节点.值);
         std::set<稳定编码> seen;
         for(const auto n:e->特征节点组){
             require(有效(n)&&seen.insert(n).second,"目标存在特征清单有无效或重复身份");
             if(n==f.节点)continue;
             捕获因果节点保护(protect,{n});
-            const auto other=特征服务_.获取特征(n);
-            if(!other)return {S::前提已变化,{},{}};
-            const auto otherDefinition=特征概念服务_.读取特征概念定义保护(other->特征概念节点);
+            const auto otherDefinition=特征概念服务_.读取特征概念定义保护(取已捕获特征概念(protect,n));
             if(otherDefinition.状态==基础结构操作状态::资源失败)return {S::资源失败,{},{}};
             if(otherDefinition.前提已变化)return {S::前提已变化,{},{}};
             require(otherDefinition.状态==基础结构操作状态::已完成&&otherDefinition.信息,"其它实例特征概念定义读取不完整");
             if(!合并需求结果保护(protect,otherDefinition.预期节点组))return {S::前提已变化,{},{}};
             require(otherDefinition.信息->类型根!=FT,"目标存在具有多个源集合特征实例");
         }
+        治理分段计时::记(L"源集合排重类型",seen.size());
         if(!f.当前值)return {S::依赖未就绪,{},{}};
         const auto* id=std::get_if<稳定编码>(&*f.当前值);require(id&&有效(*id),"源集合当前值不是合法材料引用");
         捕获因果节点保护(protect,{*id});
@@ -21168,6 +21181,7 @@ std::optional<新因果派生源上下文> 新_任务类::构造因果派生源�
         || t.比较规则 != 特征概念比较规则::服务任务集合身份判等
         || t.聚合规则 != 特征概念聚合规则::不自动聚合)
         return 返回(新因果派生来源状态::输入关系未支持);
+    治理分段计时::记(L"派生源类型",FT->值);
     std::optional<新特征信息> F;
     std::set<稳定编码> seen;
     检查因果读取停止(停止);
@@ -21176,18 +21190,23 @@ std::optional<新因果派生源上下文> 新_任务类::构造因果派生源�
         贡献要求(有效(n) && seen.insert(n).second);
         检查因果读取停止(停止);
         捕获实时节点保护(保护,{n}); // 只取特征节点本身，不展开到任务与任务状态（2026-11-09用户裁决）
-        const auto f = 特征服务_.获取特征(n); 贡献要求(f.has_value());
+        const auto fc=取已捕获特征概念(保护,n);
         检查因果读取停止(停止);
-        const auto root = 特征概念服务_.读取特征概念定义保护(f->特征概念节点);
+        const auto root = 特征概念服务_.读取特征概念定义保护(fc);
         if (root.状态 == 基础结构操作状态::资源失败) throw std::bad_alloc{};
         if (root.前提已变化) return 返回(新因果派生来源状态::材料已变化);
         贡献要求(root.状态 == 基础结构操作状态::已完成 && root.信息);
         合并实时保护(保护,root.预期节点组);
-        if (root.信息->类型根 == *FT) { 贡献要求(!F); F = f; }
+        if (root.信息->类型根 == *FT) {
+            贡献要求(!F);
+            F=特征服务_.获取特征(n);
+            if(!F || F->特征概念节点!=fc)return 返回(新因果派生来源状态::材料已变化);
+        }
     }
     检查因果读取停止(停止);
-    const auto configured = 特征服务_.获取特征(contract.服务任务集合特征节点);
-    if (configured) 贡献要求(seen.contains(configured->节点)); // 异主配置不能当缺基准。
+    治理分段计时::记(L"派生源特征及排重",seen.size());
+    if (!seen.contains(contract.服务任务集合特征节点))
+        贡献要求(!特征服务_.获取特征(contract.服务任务集合特征节点)); // 异主配置不能当缺基准。
     if (!F) return 返回(新因果派生来源状态::源特征尚未形成);
     if (F->节点 != contract.服务任务集合特征节点) return 返回(新因果派生来源状态::输入关系未支持);
     贡献要求(!F->实例单位);
@@ -21235,6 +21254,7 @@ std::optional<新因果派生源上下文> 新_任务类::构造因果派生源�
 #ifdef HY_EGO_DEBUG_LOG_CAUSAL_PREPARATION
     观察因果构造阶段(L"派生源基准已读取", D.节点);
 #endif
+    治理分段计时::记(L"派生源成员及基准",baseline.基准成员组.size());
     if (服务任务同步所有者_) {
         贡献要求(服务任务同步_ && 有效(服务任务排除需求_) && 有效(服务根需求节点) && 有效(安全根需求节点));
         检查因果读取停止(停止);
@@ -21243,6 +21263,7 @@ std::optional<新因果派生源上下文> 新_任务类::构造因果派生源�
         const auto scene = sceneId ? 场景服务_.获取场景(*sceneId) : std::nullopt;
         if (!scene) return 返回(新因果派生来源状态::材料已变化);
         贡献要求(scene->节点 == *sceneId);
+        治理分段计时::记(L"派生源场景",scene->节点.值);
         检查因果读取停止(停止);
         const auto concepts = 存在概念服务_.读取先天需求任务方法概念();
         if (concepts.状态 == 正式结构操作状态::前提已变化) return 返回(新因果派生来源状态::材料已变化);
@@ -21256,6 +21277,7 @@ std::optional<新因果派生源上下文> 新_任务类::构造因果派生源�
             贡献要求(d.状态 == 正式信息参数读取状态::已读取 && d.信息 && d.信息->信息节点 == n
                 && !d.完整保护组.empty());
         }
+        治理分段计时::记(L"派生源两需求身份");
 #ifdef HY_EGO_DEBUG_LOG_CAUSAL_PREPARATION
         观察因果构造阶段(L"派生源即将读取完整D/T对应", D.节点);
 #endif
