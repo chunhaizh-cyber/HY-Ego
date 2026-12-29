@@ -30,5 +30,8 @@ public:
     TEST_METHOD(Exhaust);
     TEST_METHOD(CycleWrite);
     TEST_METHOD(AfterRotate);
+    TEST_METHOD(SparseWindow);
+    TEST_METHOD(BootPending);
+    TEST_METHOD(PendingDenied);
 };
 }

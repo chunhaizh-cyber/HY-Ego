@@ -28,6 +28,7 @@ using 页引 = std::shared_ptr<页槽>;
 struct 树根 { 页引 顶; 稳定码 序; };
 using 根引 = std::shared_ptr<const 树根>;
 struct 页额 {
+    static constexpr std::size_t 页字节 = 16384;
     std::atomic_uint64_t 已用{}, 待落页量{};
     std::uint64_t 限额{};
     std::mutex 队门;

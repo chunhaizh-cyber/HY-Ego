@@ -6,7 +6,7 @@
 
 namespace 海中鱼巣::基础数据 {
 namespace {
-constexpr std::size_t 页字节 = 16384;
+constexpr std::size_t 页字节 = 页额::页字节;
 constexpr std::size_t 每页项 = (页字节 - 128) / sizeof(页项);
 static_assert(每页项 >= 4);
 
