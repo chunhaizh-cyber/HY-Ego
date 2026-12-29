@@ -162,7 +162,15 @@ void 转交(const 重构_概念回执& x,答& 回) {
     return 办(建立,槽,{});
 }
 
-重构_先天图结果 重构_先天概念类::办(bool 建,int 槽,稳定码 指定,bool 补问) const noexcept {
+重构_先天图结果 重构_先天概念类::读取需求范围(重构_需求范围 类,稳定码 指定) const noexcept {
+    using 域=重构_需求范围;
+    if(类!=域::根 && 类!=域::被认知需求 && 类!=域::补问需求){
+        重构_先天图结果 回;回.状态=判::范围未开放;return 回;
+    }
+    return 办(false,static_cast<int>(类),指定,false,true);
+}
+
+重构_先天图结果 重构_先天概念类::办(bool 建,int 槽,稳定码 指定,bool 补问,bool 范围) const noexcept {
     return 受理<重构_先天图结果>([&](重构_先天图结果& 回){
         auto& ft=概念_.特征_;
         auto& 库=概念_.库_;
@@ -171,7 +179,7 @@ void 转交(const 重构_概念回执& x,答& 回) {
         字典 字(t);
         补问=补问 || 槽==209 || (槽>=231 && 槽<=233) || 槽==812 || 槽==1016 || 槽==1017;
         if(补问){
-            t.clear();
+            if(!范围)t.clear();
             t[1016]={形::特征类型,-2};
             t[1017]={形::特征类型,-2,{},{{角::引用域,{402}}}};
             t[812]={形::约束,0,{10},{{角::项目,{1005}},{角::引用参数,{204,205}}}};
@@ -187,8 +195,16 @@ void 转交(const 重构_概念回执& x,答& 回) {
             t.emplace(槽,模板{形::基础,0,{9,槽-500}});
         }
         if(槽 && !t.contains(槽)){回.状态=判::非本类;return;}
+        // 只展开所选结构的上位链，项目和收窄目标只取直接身份。
+        if(范围){
+            表 链;
+            for(int s=槽;s>0;s=t.at(s).父){
+                if(!链.emplace(s,t.at(s)).second){回.状态=判::内部不一致;return;}
+            }
+            t.swap(链);
+        }
         std::set<int> 需;
-        for(auto& [s,a]:t)if(!槽 || s==槽) {
+        for(auto& [s,a]:t)if(范围 || !槽 || s==槽) {
             需.insert(s);
             if(a.父)需.insert(a.父);
             for(auto& [k,v]:a.引)需.insert(v.begin(),v.end());
@@ -208,7 +224,7 @@ void 转交(const 重构_概念回执& x,答& 回) {
             }
             稳定码 第二{};
             constexpr const char* 名二="HY-Ego/7165/定义引用/8/2/v1";
-            if(补问){
+            if(补问 || 范围){
                 读取请求 查;
                 std::vector<int> 外;
                 for(int s:需)if(!t.contains(s) && !码.contains(s)){
@@ -283,7 +299,7 @@ void 转交(const 重构_概念回执& x,答& 回) {
             using 检=std::tuple<int,稳定码,字段内容>;
             std::vector<检> 预期;
             std::map<int,重构_先天定义> 结果;
-            for(auto& [s,a]:t)if(!槽 || s==槽) {
+            for(auto& [s,a]:t)if(范围 || !槽 || s==槽) {
                 const auto 本=点(s);
                 if(!新) {
                     auto& d=结果[s];
@@ -352,6 +368,7 @@ void 转交(const 重构_概念回执& x,答& 回) {
                 }else if(f->内容!=v){回.状态=判::损坏;return false;}
             }
             if(!同根复核(库,组,回))return false;
+            if(范围)回.保护.前提.swap(组.前提);
             回.定义.swap(结果);
             return true;
         };

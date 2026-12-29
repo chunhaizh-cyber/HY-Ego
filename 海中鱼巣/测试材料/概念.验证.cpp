@@ -60,7 +60,7 @@ std::vector<命中> 读(新_基础数据集& 库, 驱动项 范围) {
     return std::move(回.逐项.front());
 }
 
-void 先天闭包验证(bool 首建,bool 补问=false) {
+void 先天闭包验证(bool 首建,bool 补问=false,bool 范围=false) {
     新_基础数据集 库;
     重构_四根引用 引用;
     重构_概念类 服务(库,引用);
@@ -90,6 +90,39 @@ void 先天闭包验证(bool 首建,bool 补问=false) {
     if(首建)核(图.读取().状态==判::未找到);
     auto 建=图.建立或取得();
     核(建.状态==(首建 ? 判::新建 : 判::复用) && 建.发表.has_value()==首建);
+    if(范围){
+        using 域=重构_需求范围;
+        auto 根=图.读取需求范围(域::根,建.定义.at(1).身份);
+        auto 被=图.读取需求范围(域::被认知需求,建.定义.at(208).身份);
+        核(根.状态==判::已读 && 根.定义.size()==1 && !根.保护.前提.empty());
+        核(被.状态==判::已读 && 被.定义.size()==2 && 被.定义.at(208).上位==根.定义.at(1).身份);
+        核(!被.保护.前提.empty() && 被.保护.项.empty());
+        if(首建){
+            auto 缺=图.读取需求范围(域::补问需求);
+            核(缺.状态==判::材料缺失 && 缺.定义.empty() && 缺.保护.前提.empty() && !缺.发表);
+            核(图.独立范围(重构_独立领域::引用内容需求,true).状态==判::新建);
+            核(图.引用内容组(true).状态==判::新建);
+        }
+        auto 问=图.读取需求范围(域::补问需求);
+        核(问.状态==判::已读 && 问.定义.size()==5 && !问.保护.前提.empty() && 问.保护.项.empty());
+        int 前=1;
+        for(int s:{202,231,232,233}){
+            核(问.定义.at(s).上位==问.定义.at(前).身份);
+            前=s;
+        }
+        auto 入口=问.定义.at(233).身份;
+        核(首建 || 开.入口根==入口);
+        auto 错=图.读取需求范围(域::被认知需求,入口);
+        核(错.状态==判::非本类 && 错.保护.前提.empty() && 错.定义.empty());
+        核(图.读取需求范围(static_cast<域>(232)).状态==判::范围未开放);
+        问.保护.前提.insert(问.保护.前提.end(),被.保护.前提.begin(),被.保护.前提.end());
+        重构_结构回执 验;
+        核(定键内部::同根复核(库,问.保护,验));
+        核(库.核收引导({库号,true,入口}).结果状态==结论::已核收);
+        核(库.保存屏障({120000}).结果状态==结论::保存已确认);
+        核(库.关闭({}).结果状态==结论::已关闭);
+        return;
+    }
     if(补问){
         if(首建){
             auto 缺=图.引用内容组(true);
@@ -1151,6 +1184,8 @@ void Concepts::ChangeDefinitionInput() { 变化定义验证(true); }
 void Concepts::ChangeDefinitionRecovery() { 变化定义验证(false); }
 void Concepts::DomainSplitInput() { 多型验证(true, true); }
 void Concepts::DomainSplitRecovery() { 多型验证(false, true); }
+void Concepts::DemandScopeInput() { 先天闭包验证(true,false,true); }
+void Concepts::DemandScopeRecovery() { 先天闭包验证(false,false,true); }
 void Concepts::QuestionConceptInput() { 先天闭包验证(true,true); }
 void Concepts::QuestionConceptRecovery() { 先天闭包验证(false,true); }
 void Concepts::InnateGraphInput() { 先天闭包验证(true); }
