@@ -64,7 +64,27 @@ struct 重构_子场景结果 : 重构_结构回执 {
     std::optional<重构_子场景信息> 信息;
 };
 
+enum class 重构_成员范围 { 直接, 含子树 };
+struct 重构_本地成员 {
+    重构_场景身份 所属;
+    重构_存在身份 存在;
+    基础数据::稳定码 概念, 归属;
+};
+struct 重构_成员投影 {
+    重构_场景身份 世界根, 起点;
+    std::vector<重构_本地成员> 成员;
+};
+struct 重构_成员结果 : 重构_结构回执 {
+    std::optional<重构_成员投影> 信息;
+};
+
 class 重构_场景类 final {
+    std::array<基础数据::稳定码,1> 成员键_{};
+    bool 成员就绪_ = false;
+    bool 核成员路径(const 重构_尝试绑定&, std::span<const 重构_场景身份>,
+        基础数据::变化组&, 重构_结构回执&) const;
+    重构_成员结果 查成员(const 重构_尝试绑定&, std::span<const 重构_场景身份>,
+        std::optional<重构_存在身份>, 重构_成员范围) const noexcept;
     friend class 重构_因果类;
     std::array<基础数据::稳定码,16> 颜色键_{};
     bool 颜色就绪_ = false;
@@ -91,6 +111,12 @@ public:
     重构_场景类(新_基础数据集& 库, const 重构_存在类& 存在) noexcept : 库_(库), 存在_(存在) {}
     重构_场景类(const 重构_场景类&) = delete;
     重构_场景类& operator=(const 重构_场景类&) = delete;
+    重构_结构回执 初始化成员结构(重构_引导方式) noexcept;
+    重构_子场景结果 建立本地分支(const 重构_尝试绑定&) noexcept;
+    重构_成员结果 建立本地空成员(const 重构_尝试绑定&, std::span<const 重构_场景身份>) noexcept;
+    重构_成员结果 核本地成员(const 重构_尝试绑定&, std::span<const 重构_场景身份>, 重构_存在身份) const noexcept;
+    // 含子树要求调用方已获整个绑定子树的读取权。
+    重构_成员结果 读取本地成员范围(const 重构_尝试绑定&, 重构_成员范围) const noexcept;
     重构_结构回执 初始化颜色结构(重构_引导方式) noexcept;
     重构_加工结果 写入抽象颜色(const 重构_尝试绑定&, const 重构_加工服务&, 重构_颜色材料身份) noexcept;
     重构_加工结果 读取抽象颜色(const 重构_尝试绑定&, const 重构_加工服务&) const noexcept;
