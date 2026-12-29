@@ -85,6 +85,7 @@
     <ClInclude Include="..\..\海中鱼巣\领域\结构.表达模式.h" />
     <ClInclude Include="..\..\海中鱼巣\业务\初始化.语法.h" />
     <ClInclude Include="..\..\海中鱼巣\领域\结构.关系概念.h" />
+    <ClInclude Include="..\..\海中鱼巣\领域\结构.先天概念.h" />
     <ClInclude Include="..\..\海中鱼巣\领域\关系处理.当前取值.h" />
     <ClInclude Include="..\..\海中鱼巣\领域\结构.特征.h" />
     <ClInclude Include="..\..\海中鱼巣\领域\结构.状态.h" />
@@ -117,6 +118,7 @@
     <ClCompile Include="..\..\海中鱼巣\领域\结构.表达模式.cpp" />
     <ClCompile Include="..\..\海中鱼巣\业务\初始化.语法.cpp" />
     <ClCompile Include="..\..\海中鱼巣\领域\结构.关系概念.cpp" />
+    <ClCompile Include="..\..\海中鱼巣\领域\结构.先天概念.cpp" />
     <ClCompile Include="..\..\海中鱼巣\领域\结构.特征.cpp" />
     <ClCompile Include="..\..\海中鱼巣\领域\结构.状态.cpp" />
     <ClCompile Include="..\..\海中鱼巣\领域\结构.定键.cpp" />

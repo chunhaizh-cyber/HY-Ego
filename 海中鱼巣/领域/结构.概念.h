@@ -40,6 +40,7 @@ public:
 class 重构_概念类 final {
     friend class 重构_特征概念类;
     friend class 重构_动态概念类;
+    friend class 重构_先天概念类;
     新_基础数据集& 库_;
     重构_四根引用& 引用_;
     重构_特征概念类 特征_;

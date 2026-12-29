@@ -1,0 +1,305 @@
+#include "结构.先天概念.h"
+#include "结构.概念.h"
+#include <set>
+#include <algorithm>
+
+namespace 海中鱼巣 {
+using namespace 基础数据;
+using namespace 定键内部;
+namespace {
+using 形=重构_先天形状;
+using 角=重构_定义角色;
+using 源=重构_治理类型来源;
+using 数=std::int64_t;
+using 列=std::vector<数>;
+using 对=std::pair<int,int>;
+struct 模板 {
+    形 类;
+    int 父{};
+    列 参数;
+    std::map<角,std::vector<int>> 引;
+};
+using 表=std::map<int,模板>;
+// 负位只在展开模板时表示既有根和业务来源。三统计只用原槽。
+const std::map<int,源> 业务{
+    {-3,源::任务状态},{-4,源::任务服务值},{-5,源::方法启用},
+    {1302,源::方法运行次数},{1303,源::方法成功次数},{1304,源::方法可靠度},
+    {-6,源::任务承接依据},{-7,源::任务候选结论},{-8,源::任务条件结论},
+    {-9,源::任务执行进入结论},{-10,源::任务影响评估结论},{-11,源::任务后继决议}};
+表 生成() {
+    表 t;
+    for(int i=1;i<=6;++i)t[400+i]={形::基础,0,{i}};
+    t[407]={形::基础,0,{7,INT64_MIN,INT64_MAX}};
+    t[408]={形::基础,0,{7,0,INT64_MAX}};
+    t[409]={形::基础,0,{7,0,10000}};
+    t[410]={形::基础,0,{7,1,UINT32_MAX}};
+    constexpr int 上[]{2,2,4,2,2,15,2,2,2,1,8,2,3,2,21,5};
+    for(int i=411;i<=426;++i) {
+        auto& a=t[i]; a={形::基础,0,{8}};
+        for(int j=i==420 ? 0 : 1;j<=上[i-411];++j)a.参数.push_back(j);
+    }
+    for(int i=1;i<=13;++i)t[500+i]={形::基础,0,{9,i}};
+    t[810]={形::基础,0,{8,12}};
+    t[821]={形::基础,0,{8,1}};
+    t[822]={形::基础,0,{8,2}};
+
+    for(auto [首,末]:{对{1001,1015},{1018,1018},{1101,1107},{1201,1213},{1301,1301},{1311,1313},{1401,1405}}) {
+        for(int i=首;i<=末;++i) {
+            auto& a=t[i]; a={形::特征类型,-2};
+            switch(i) {
+            case 1002:case 1005:case 1010:case 1013:case 1018:case 1202:case 1203:case 1204:a.参数={1,2};break;
+            case 1007:a.参数={1,4};break;
+            case 1006:a.参数={0,INT64_MAX};break;
+            case 1311:a.参数={1,UINT32_MAX};break;
+            case 1004:case 1008:case 1009:case 1312:case 1313:a.引[角::引用域]={406};break;
+            default:a.引[角::引用域]={405};break;
+            }
+        }
+    }
+    using 项组=std::initializer_list<对>;
+    auto 结构=[&](int s,int 父,项组 项={},项组 窄={},std::vector<int> 限={}) {
+        auto& a=t[s]; a={形::结构,父};
+        for(auto [f,c]:项){a.引[角::项目].push_back(f);a.引[角::内容].push_back(c);}
+        for(auto [f,c]:窄){a.引[角::收窄项目].push_back(f);a.引[角::收窄范围].push_back(c);}
+        if(!限.empty())a.引[角::约束]=std::move(限);
+    };
+    结构(1,-1,{{1001,401},{1002,411},{1003,405},{1004,402},{1005,412},{1006,408},{1007,413}});
+    结构(202,1,{},{{1002,821}});
+    结构(204,1,{{1008,403},{1009,404}},{{1005,821}},{801,802});
+    结构(205,1,{{1010,414}},{{1005,822}});
+    结构(208,1,{},{{1002,822}});
+    结构(2,-1,{{1101,202},{1102,301},{-3,416},{-4,407}});
+    t[2].引[角::路径首]={1102,1102};
+    t[2].引[角::路径末]={-3,-4};
+    结构(211,2,{{1103,3}});
+    for(int i=212;i<=215;++i)结构(i,2,{{1104+i-212,504+i-212}});
+    t[215].引[角::收窄项目]={-3};
+    t[215].引[角::收窄范围]={810};
+    结构(3,-1,{{1201,303},{1202,417},{1203,418},{1204,419},{1205,508},{1206,509},{1207,302},{1208,701},{1209,702}});
+    结构(221,3,{{1210,510}},{{1203,821}});
+    结构(222,3,{{1104,504}},{{1203,822}});
+    结构(301,0,{{-3,416},{-4,407}});
+    for(int i=0;i<6;++i) {
+        t[301].引[角::项目].push_back(-6-i);
+        t[301].引[角::内容].push_back(421+i);
+        t[301].引[角::约束].push_back(813+i);
+    }
+    结构(302,0,{{-5,420},{1301,706},{1302,408},{1303,408},{1304,409}},{},{804,805,809});
+    结构(303,0,{{1211,703},{1212,704},{1213,705}});
+    结构(304,0,{{1311,410},{1312,406},{1313,406}});
+    结构(305,0,{{1401,3},{1402,707},{1404,708}});
+    结构(306,305,{{1403,305}},{},{806});
+    结构(307,0,{{1401,3},{1405,709}});
+    结构(308,305,{},{},{807});
+    结构(309,305,{},{},{808});
+    constexpr int 成员[]{511,305,406,402,406,304,512,307,513};
+    for(int i=701;i<=709;++i)t[i]={形::成员组,0,{i==709,i==706,i==707},{{角::成员,{成员[i-701]}}}};
+    auto 限=[&](int i,列 p,std::vector<int> fs,int ref=0) {
+        t[i]={形::约束,0,std::move(p),{{角::项目,std::move(fs)}}};
+        if(ref)t[i].引[角::引用参数]={ref};
+    };
+    限(801,{2},{1008,1004}); 限(802,{3},{1009,1004,1008}); 限(803,{1},{1011,1012});
+    限(804,{4},{1303,1302}); 限(805,{5},{1301},1311); 限(806,{6},{1401,1403});
+    限(807,{7,1,1},{1404}); 限(808,{7,2,-1},{1404}); 限(809,{8},{1304}); 限(811,{9},{1011},1013);
+    for(int i=0;i<6;++i)限(813+i,{8},{-6-i});
+    return t;
+}
+std::string 名(int i) { return "HY-Ego/7165/先天定义/"+std::to_string(i)+"/v1"; }
+using 栏=std::pair<角,std::size_t>;
+struct 字典 {
+    std::vector<std::string> 名组{"基础范围类型","定义整数参数","信息结构类型","成员组类型","结构约束类型"};
+    std::map<栏,std::size_t> 位;
+    explicit 字典(const 表& t) {
+        for(auto& [s,a]:t)for(auto& [k,v]:a.引) {
+            if(k==角::引用域)continue;
+            for(std::size_t i=0;i<v.size();++i)
+                if(位.emplace(栏{k,i},名组.size()).second)
+                    名组.push_back("定义引用/"+std::to_string(static_cast<int>(k))+"/"+std::to_string(i+1));
+        }
+        for(auto& n:名组)n="HY-Ego/7165/"+n+"/v1";
+    }
+};
+void 转交(const 重构_概念回执& x,答& 回) {
+    using 原=重构_概念结论;
+    回.底座=x.底座;
+    switch(x.状态) {
+    case 原::未初始化:回.状态=判::未初始化;break;
+    case 原::未找到:case 原::材料缺失:回.状态=判::材料缺失;break;
+    case 原::重复身份:回.状态=判::重复;break;
+    case 原::结构损坏:回.状态=判::损坏;break;
+    case 原::前提变化:回.状态=判::前提变化;break;
+    case 原::资源失败:回.状态=判::资源失败;break;
+    case 原::已停门:回.状态=判::停门;break;
+    case 原::保存故障:回.状态=判::保存故障;break;
+    default:回.状态=判::内部不一致;
+    }
+}
+}
+重构_结构回执 重构_先天概念类::初始化(重构_引导方式 方式) noexcept {
+    return 受理<答>([&](答& 回){
+        if(!概念_.就绪_ || !概念_.特征_.就绪_){回.状态=判::未初始化;return;}
+        if(方式==重构_引导方式::受控首建 && !概念_.首建_){回.状态=判::输入非法;return;}
+        字典 字(生成());
+        std::vector<const char*> 标;
+        for(auto& n:字.名组)标.push_back(n.c_str());
+        auto 键=键_;
+        键.resize(标.size());
+        if(!初始化键(概念_.库_,方式,标,键,回))return;
+        键_=std::move(键);
+        回.步骤=步::交付;回.状态=判::就绪;
+    });
+}
+重构_先天图结果 重构_先天概念类::读取(int 槽,稳定码 码) const noexcept {
+    if(槽<=0 || 码==稳定码{}) {
+        重构_先天图结果 回;回.状态=判::输入非法;return 回;
+    }
+    return 办(false,槽,码);
+}
+
+重构_先天图结果 重构_先天概念类::办(bool 建,int 槽,稳定码 指定) const noexcept {
+    return 受理<重构_先天图结果>([&](重构_先天图结果& 回){
+        auto& ft=概念_.特征_;
+        auto& 库=概念_.库_;
+        if(键_.empty() || !概念_.就绪_ || !ft.就绪_){回.状态=判::未初始化;return;}
+        auto t=生成();
+        字典 字(t);
+        if(槽 && !t.contains(槽)){回.状态=判::非本类;return;}
+        std::set<int> 需;
+        for(auto& [s,a]:t)if(!槽 || s==槽) {
+            需.insert(s);
+            if(a.父)需.insert(a.父);
+            for(auto& [k,v]:a.引)需.insert(v.begin(),v.end());
+        }
+        std::map<int,std::size_t> 新位;
+        auto 核办=[&](bool 发表)->bool {
+            回.步骤=步::定位;
+            变化组 组;
+            重构_概念回执 根回;
+            重构_四本体根 根{};
+            if(!概念_.核根(0,2,概念_.键_,根,根回,&组)){转交(根回,回);return false;}
+            std::map<int,稳定码> 码{{-1,概念_.键_[5]},{-2,概念_.键_[6]}};
+            for(auto [s,源项]:业务)if(!槽 || 需.contains(s)){
+                auto r=ft.取类型(源项,false,&组);
+                if(!r.信息){转交(r,回);return false;}
+                码.emplace(s,r.信息->身份.编码);
+            }
+            读取请求 求;
+            for(int s:需)if(t.contains(s))求.项.push_back(标记项(名(s).c_str()));
+            读取结果 读;
+            if(!取(库,求,读,回))return false;
+            std::set<稳定码> 见;
+            std::size_t i=0;
+            for(int s:需)if(t.contains(s)){
+                auto& v=读.逐项[i++];
+                if(v.empty())continue;
+                auto* f=v[0].全项 ? std::get_if<字段关系>(&*v[0].全项) : nullptr;
+                if(!f){回.状态=判::损坏;return false;}
+                if(!正确标记(v,名(s).c_str(),f->宿主,回))return false;
+                if(!见.insert(f->宿主).second){回.状态=判::重复;return false;}
+                if(!新位.empty() && 回.发表->映射.at(新位.at(s)).编码!=f->宿主){回.状态=判::前提变化;return false;}
+                码.emplace(s,f->宿主);
+                组.前提.emplace_back(集合要求{求.项[i-1],std::vector<记录>{*v[0].全项},true});
+            }
+            bool 新=见.empty();
+            if(新 && (!发表 || !概念_.首建_)){回.状态=判::未找到;return false;}
+            if(!新 && 见.size()!=i){回.状态=判::材料缺失;return false;}
+            if(槽 && 指定!=码.at(槽)){回.状态=判::非本类;return false;}
+            auto 点=[&](int s)->端点 {
+                if(新位.contains(s) && 新)return 本片位置{新位.at(s)};
+                return 码.at(s);
+            };
+            if(新) {
+                读取请求 标;
+                for(auto& n:字.名组)标.项.push_back(标记项(n.c_str()));
+                if(!取保护(库,标,读,组,回))return false;
+                for(std::size_t j=0;j<键_.size();++j)
+                    if(!正确标记(读.逐项[j],字.名组[j].c_str(),键_[j],回))return false;
+                for(auto& [s,a]:t) {
+                    新位.emplace(s,组.项.size());
+                    std::optional<端点> 父;
+                    if(a.父)父=点(a.父);
+                    重构_概念类::加标记(组,名(s).c_str(),父);
+                }
+            }
+            回.步骤=步::核验;
+            读取请求 逐;
+            using 检=std::tuple<int,稳定码,字段内容>;
+            std::vector<检> 预期;
+            std::map<int,重构_先天定义> 结果;
+            for(auto& [s,a]:t)if(!槽 || s==槽) {
+                const auto 本=点(s);
+                if(!新) {
+                    auto& d=结果[s];
+                    d.身份=码.at(s);d.形状=a.类;d.参数=a.参数;
+                    if(a.父)d.上位=码.at(a.父);
+                    逐.项.push_back(读取项{邻接项{d.身份,方向::入向,边类::父子}});
+                    预期.emplace_back(s,稳定码{},d.上位);
+                }
+                auto 写=[&](稳定码 k,写入内容 v) {
+                    if(新){组.项.push_back(变化项{新字段{本,k,std::move(v)}});return;}
+                    逐.项.push_back(读取项{宿主字段项{码.at(s),k}});
+                    if(auto* 值=std::get_if<直接值>(&v))预期.emplace_back(s,k,*值);
+                    else 预期.emplace_back(s,k,std::get<稳定码>(std::get<端点>(v)));
+                };
+                const bool 特=a.类==形::特征类型;
+                写(概念_.键_[0],端点{特 ? ft.键_[0] : 键_.at(static_cast<std::size_t>(a.类))});
+                if(特) {
+                    bool 引=a.参数.empty();
+                    auto 标量=[&](int j,数 x){写(ft.键_[j],直接值{x});};
+                    标量(1,static_cast<数>(引 ? 重构_特征材料::信息节点引用 : 重构_特征材料::I64标量));
+                    if(!引){标量(2,a.参数.at(0));标量(3,a.参数.at(1));}
+                    标量(4,static_cast<数>(引 ? 重构_特征比较::信息引用身份精确 : 重构_特征比较::I64数值));
+                    标量(5,static_cast<数>(重构_特征聚合::不自动聚合));
+                    标量(6,0);
+                    if(!新)for(int j:{2,3,8,9,10}) {
+                        if((j<=3 && !引) || (j==10 && 引))continue;
+                        逐.项.push_back(读取项{宿主字段项{码.at(s),ft.键_[j]}});
+                        预期.emplace_back(s,ft.键_[j],稳定码{});
+                    }
+                    标量(7,static_cast<数>(重构_概念生命周期::活跃));
+                }else if(!a.参数.empty())写(键_[1],直接值{a.参数});
+                for(auto& [k,v]:a.引)for(std::size_t j=0;j<v.size();++j) {
+                    写(k==角::引用域 ? ft.键_[10] : 键_.at(字.位.at({k,j})),点(v[j]));
+                    if(!新)结果.at(s).引用[k].push_back(码.at(v[j]));
+                }
+            }
+            if(新) {
+                回.步骤=步::发布;
+                const auto n=组.项.size();
+                return 核发表(库.发布({std::move(组)}),n,回);
+            }
+            if(!取保护(库,逐,读,组,回))return false;
+            for(std::size_t j=0;j<预期.size();++j) {
+                auto& [s,k,v]=预期[j];
+                auto& 行=读.逐项[j];
+                if(v==字段内容{稳定码{}}){
+                    if(!行.empty()){回.状态=判::损坏;return false;}
+                    continue;
+                }
+                if(行.size()!=1){回.状态=行.empty() ? 判::材料缺失 : 判::重复;return false;}
+                auto& 记录项=*行[0].全项;
+                if(k==稳定码{}) {
+                    auto* e=std::get_if<外部关系>(&记录项);
+                    if(!e || e->类型!=边类::父子 || e->角色 || e->目标!=码.at(s) ||
+                        e->源!=std::get<稳定码>(v)){回.状态=判::损坏;return false;}
+                    continue;
+                }
+                auto* f=std::get_if<字段关系>(&记录项);
+                if(!f || f->宿主!=码.at(s) || f->键!=k || f->编码!=行[0].编码){回.状态=判::损坏;return false;}
+                if(k==ft.键_[6]){
+                    auto* x=std::get_if<直接值>(&f->内容);
+                    auto* y=x ? std::get_if<数>(x) : nullptr;
+                    if(!y || *y<0){回.状态=判::损坏;return false;}
+                }else if(f->内容!=v){回.状态=判::损坏;return false;}
+            }
+            if(!同根复核(库,组,回))return false;
+            回.定义.swap(结果);
+            return true;
+        };
+        if(!核办(建))return;
+        if(回.发表 && !核办(false)){失败(回,回.状态);return;}
+        回.步骤=步::交付;
+        回.状态=!建 ? 判::已读 : 回.发表 ? 判::新建 : 判::复用;
+    });
+}
+}

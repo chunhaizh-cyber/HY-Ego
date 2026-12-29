@@ -1,0 +1,30 @@
+#pragma once
+#include "结构.定键.h"
+
+namespace 海中鱼巣 {
+class 重构_概念类;
+enum class 重构_先天形状 { 基础, 特征类型, 结构, 成员组, 约束 };
+enum class 重构_定义角色 { 项目, 内容, 收窄项目, 收窄范围, 路径首, 路径末, 约束, 成员, 引用参数, 引用域 };
+struct 重构_先天定义 {
+    基础数据::稳定码 身份{}, 上位{};
+    重构_先天形状 形状{};
+    // 基础及约束为原语后接整数参数。成员为最少、有序、全部。标量FT为下上界。
+    std::vector<std::int64_t> 参数;
+    std::map<重构_定义角色,std::vector<基础数据::稳定码>> 引用;
+    bool operator==(const 重构_先天定义&) const = default;
+};
+struct 重构_先天图结果 : 重构_结构回执 {
+    std::map<int,重构_先天定义> 定义;
+};
+class 重构_先天概念类 final {
+    重构_概念类& 概念_;
+    std::vector<基础数据::稳定码> 键_;
+    重构_先天图结果 办(bool,int,基础数据::稳定码) const noexcept;
+public:
+    explicit 重构_先天概念类(重构_概念类& 本) noexcept : 概念_(本) {}
+    重构_结构回执 初始化(重构_引导方式) noexcept;
+    重构_先天图结果 建立或取得() const noexcept { return 办(true,0,{}); }
+    重构_先天图结果 读取() const noexcept { return 办(false,0,{}); }
+    重构_先天图结果 读取(int 槽,基础数据::稳定码 码) const noexcept;
+};
+}
