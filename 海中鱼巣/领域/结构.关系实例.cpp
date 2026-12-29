@@ -59,7 +59,8 @@ bool 指称合法(const 重构_出现绑定& 参) {
             }
             const auto i = static_cast<std::size_t>(参.位置-1);
             if (参.角色 != 槽[i].角色 || 参.类型 != 槽[i].类型) { 回.状态 = 判::非本类; return; }
-            if (++数[i] > 槽[i].最多) { 回.状态 = 判::重复; return; }
+            ++数[i];
+            if (槽[i].最多 != -1 && 数[i] > 槽[i].最多) { 回.状态 = 判::重复; return; }
             if (参.原文范围.empty()) { 回.状态 = 判::材料缺失; return; }
             for (auto 范围 : 参.原文范围)
                 if (std::none_of(入.原文范围.begin(), 入.原文范围.end(), [&](auto& 外) { return 包含(外, 范围); })) {

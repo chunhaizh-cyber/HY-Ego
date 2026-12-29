@@ -1,5 +1,5 @@
 #pragma once
-#include "结构.语言.h"
+#include "结构.关系概念.h"
 
 namespace 海中鱼巣 {
 struct 重构_句型角色 {
@@ -8,7 +8,9 @@ struct 重构_句型角色 {
 };
 struct 重构_句型定义 {
     std::string 标识,种类,目的,基元;
+    // 下标就是正式外参逻辑位置，不能按词序排序。
     std::array<重构_句型角色,2> 位置;
+    bool 否定{};
     bool operator==(const 重构_句型定义&) const = default;
     bool 合法() const noexcept;
 };
@@ -16,6 +18,7 @@ struct 重构_句型身份 { 基础数据::稳定码 编码; };
 struct 重构_句型记录 {
     重构_句型身份 身份;
     重构_句型定义 定义;
+    基础数据::稳定码 基础陈述{};
     重构_材料身份 原文;
     std::string 版本;
     std::int64_t 行{};
@@ -33,11 +36,14 @@ class 重构_句型类 final {
     friend class 重构_表达模式类;
     friend class 重构_语法初始化;
     const 重构_语言类& 语言_;
-    std::array<基础数据::稳定码,19> 键_{};
+    const 重构_关系概念类& 关系_;
+    重构_签发服务 主_;
+    std::array<基础数据::稳定码,21> 键_{};
     bool 就绪_{},首建_{};
     重构_句型结果 处理(std::string_view,重构_句型身份,const 重构_句型记录*,基础数据::变化组* 保护=nullptr) const noexcept;
 public:
-    explicit 重构_句型类(const 重构_语言类& 语) noexcept : 语言_(语) {}
+    重构_句型类(const 重构_语言类& 语,const 重构_关系概念类& 关系,重构_签发服务 主) noexcept
+        : 语言_(语),关系_(关系),主_(主) {}
     重构_结构回执 初始化(重构_引导方式) noexcept;
     重构_句型结果 登记(const 重构_句型组&,std::size_t) const noexcept;
     重构_句型结果 按标识读取(std::string_view 名) const noexcept { return 处理(名,{},nullptr); }
