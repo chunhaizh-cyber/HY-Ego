@@ -37,5 +37,9 @@ public:
     TEST_METHOD(PendingDenied);
     TEST_METHOD(SmallArchive);
     TEST_METHOD(MinimumFrames);
+    TEST_METHOD(ReferenceBudget);
+    TEST_METHOD(CrossScope);
+    TEST_METHOD(MigrationRace);
+    TEST_METHOD(Locality);
 };
 }
