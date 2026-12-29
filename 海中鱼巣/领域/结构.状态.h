@@ -1,0 +1,32 @@
+#pragma once
+#include "结构.特征.h"
+
+namespace 海中鱼巣 {
+struct 重构_状态身份 { 基础数据::稳定码 编码; };
+struct 重构_场景状态结果 : 重构_结构回执 {
+    std::optional<std::vector<重构_状态身份>> 身份组;
+};
+struct 重构_固定投影 {
+    重构_状态身份 状态;
+    重构_特征身份 特征;
+    std::optional<重构_准确值载体> 固定值;
+    std::int64_t 实例绝对UTC纳秒, 首次形成UTC纳秒, 引用计数;
+    基础数据::稳定码 发生场景, 挂接;
+};
+struct 重构_固定结果 : 重构_结构回执 {
+    std::optional<重构_固定投影> 信息;
+};
+class 重构_场景类;
+class 重构_状态类 final {
+    新_基础数据集& 库_;
+    const 重构_场景类& 场景_;
+    std::array<基础数据::稳定码, 7> 键_{};
+    bool 就绪_ = false;
+public:
+    重构_状态类(新_基础数据集& 库, const 重构_场景类& 场景) noexcept : 库_(库), 场景_(场景) {}
+    重构_状态类(const 重构_状态类&) = delete;
+    重构_状态类& operator=(const 重构_状态类&) = delete;
+    重构_结构回执 初始化(重构_引导方式) noexcept;
+    重构_固定结果 读取固定投影(重构_状态身份) const noexcept;
+};
+} // namespace 海中鱼巣

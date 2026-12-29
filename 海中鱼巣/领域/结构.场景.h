@@ -1,4 +1,5 @@
 #pragma once
+#include "结构.状态.h"
 #include "结构.存在.h"
 
 namespace 海中鱼巣 {
@@ -42,7 +43,9 @@ class 重构_场景类 final {
     };
     新_基础数据集& 库_;
     const 重构_存在类& 存在_;
-    std::array<基础数据::稳定码, 13> 键_{};
+    std::array<基础数据::稳定码, 14> 键_{};
+    friend class 重构_状态类;
+    const 基础数据::稳定码& 状态列表键() const noexcept { return 键_.back(); }
     bool 就绪_ = false;
     bool 核全局(重构_结构回执&) const;
     重构_世界结果 世界(const 重构_世界类型身份&, bool 建立, 核路径* 路径 = nullptr) const noexcept;
@@ -50,6 +53,7 @@ public:
     重构_场景类(新_基础数据集& 库, const 重构_存在类& 存在) noexcept : 库_(库), 存在_(存在) {}
     重构_场景类(const 重构_场景类&) = delete;
     重构_场景类& operator=(const 重构_场景类&) = delete;
+    重构_场景状态结果 读取状态身份(重构_场景身份) const noexcept;
     重构_场景引导结果 系统引导(重构_引导方式) noexcept;
     重构_世界结果 按需引导(const 重构_世界类型身份&) noexcept;
     重构_世界结果 查询世界根(const 重构_世界类型身份&) const noexcept;

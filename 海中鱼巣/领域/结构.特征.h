@@ -1,0 +1,40 @@
+#pragma once
+#include "结构.定键.h"
+
+namespace 海中鱼巣 {
+struct 重构_特征身份 { 基础数据::稳定码 编码; };
+struct 重构_直接特征结果 : 重构_结构回执 {
+    std::optional<std::vector<重构_特征身份>> 身份组;
+};
+using 重构_准确值载体 = std::variant<std::int64_t, 基础数据::稳定码>;
+struct 重构_当前投影 {
+    重构_特征身份 特征;
+    基础数据::稳定码 持有者, 持有边, 所属特征概念;
+    std::optional<重构_准确值载体> 当前值;
+};
+struct 重构_当前结果 : 重构_结构回执 {
+    std::optional<重构_当前投影> 信息;
+};
+
+class 重构_特征类 final {
+    新_基础数据集& 库_;
+    std::array<基础数据::稳定码, 4> 键_{};
+    bool 就绪_ = false;
+public:
+    explicit 重构_特征类(新_基础数据集& 库) noexcept : 库_(库) {}
+    重构_特征类(const 重构_特征类&) = delete;
+    重构_特征类& operator=(const 重构_特征类&) = delete;
+    重构_结构回执 初始化(重构_引导方式) noexcept;
+    重构_当前结果 读取当前投影(重构_特征身份) const noexcept;
+};
+
+namespace 特征结构内部 {
+inline constexpr std::int64_t 持有角色 = 9110;
+bool 核类型(const 基础数据::读取结果&, const 基础数据::稳定码&, const 基础数据::稳定码&,
+    const 基础数据::稳定码&, 重构_结构回执&);
+const 基础数据::字段关系* 单字段(const std::vector<基础数据::命中>&,
+    const 基础数据::稳定码&, const 基础数据::稳定码&, 重构_结构回执&);
+bool 提取准确值(const std::vector<基础数据::命中>&, const 基础数据::稳定码&,
+    const 基础数据::稳定码&, std::optional<重构_准确值载体>&, 重构_结构回执&);
+}
+} // namespace 海中鱼巣

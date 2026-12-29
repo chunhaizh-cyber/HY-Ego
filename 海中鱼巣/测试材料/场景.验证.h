@@ -10,5 +10,7 @@ public:
     TEST_METHOD(Rebind);
     TEST_METHOD(Branches);
     TEST_METHOD(Paths);
+    TEST_METHOD(Ownership);
+    TEST_METHOD(Projections);
 };
 }
