@@ -35,6 +35,7 @@ class 重构_词条类 final {
     friend class 重构_语法初始化;
     friend class 重构_解析类;
     friend class 重构_名称类;
+    friend class 重构_名称初始化;
     新_基础数据集& 库_;
     const 重构_不可变材料类& 材料_;
     const 重构_语言类& 语言_;

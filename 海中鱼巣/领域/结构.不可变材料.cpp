@@ -31,6 +31,7 @@ struct 依据 {
     const char *文档, *条款, *版本;
     std::int64_t 行, 长;
     const char *整文摘要, *摘要;
+    std::size_t 行内起字节{};
 };
 constexpr 依据 批准[]{
     {"DICT-QUERY-MATERIAL", "8", "b15574f9510b12784bb45fd9cd783f1f76c10f2a", 1068, 299,
@@ -44,16 +45,20 @@ constexpr 依据 批准[]{
         "17C5B0287D7A115A70E573B8E57298F8D8FEB9028AD34BB4BC93FBB8213572A6"},
     {"最小结构定义种子", "LF:638-653/334-339", "59e0691015f745d925794248572abfdc03a42a31", 14, 15,
         "4FA81025B6E882919A79A6AD1A738A9399799B129BECDFEE73AEC608639E8F37",
-        "00875BE8851F36D1FB7A1BF9856660C9DD63DB8E2E47983195F0BCC8B25036AE"},
+        "00875BE8851F36D1FB7A1BF9856660C9DD63DB8E2E47983195F0BCC8B25036AE",17},
     {"最小结构定义种子", "LF:671-677/349-351", "59e0691015f745d925794248572abfdc03a42a31", 15, 6,
         "4FA81025B6E882919A79A6AD1A738A9399799B129BECDFEE73AEC608639E8F37",
-        "070A8016FCC3DFFBEFD26E4D0C26CF5B7F46590AE9F1B65F0E2636581D05FFEF"},
+        "070A8016FCC3DFFBEFD26E4D0C26CF5B7F46590AE9F1B65F0E2636581D05FFEF",17},
     {"学习资料_00_加法", "原始UTF-8/逐标量对齐/全文LF", "ef9cb56deebf720f09d8bc9a27bf5d12d7f75111", 1, 1296,
         "D1E27053B9DBD5D9384A1DE386640370B1F8CFB6675D30C4081B6E6471AF29B0",
-        "D1E27053B9DBD5D9384A1DE386640370B1F8CFB6675D30C4081B6E6471AF29B0"}
+        "D1E27053B9DBD5D9384A1DE386640370B1F8CFB6675D30C4081B6E6471AF29B0"},
+    {"最小结构定义种子", "LF:621-630/325-330", "59e0691015f745d925794248572abfdc03a42a31", 14, 9,
+        "4FA81025B6E882919A79A6AD1A738A9399799B129BECDFEE73AEC608639E8F37",
+        "CC1834765430CFB5ECD65176DE4465D1B9C35165891F86FD4E3EC7D33928EA8B"}
 };
+static_assert(std::size(批准)==static_cast<std::size_t>(款::种子标准)+1);
 constexpr std::int64_t 首项 = 9201, 来源角色 = 9204;
-bool 有效款(款 项) noexcept { return 项 >= 款::语言登记 && 项 <= 款::加法原文; }
+bool 有效款(款 项) noexcept { return 项 >= 款::语言登记 && 项 <= 款::种子标准; }
 读取项 范围(const 稳定码& 根, 款 项) {
     return 读取项{邻接项{根, 方向::出向, 边类::父子, 首项 + static_cast<int>(项)}};
 }
@@ -118,8 +123,12 @@ bool 核文(std::string_view 文档, const 依据& 项, std::string& 原文, 答
         if (尾 == std::string::npos) { 回.状态 = 判::内部不一致; return false; }
         首 = 尾+1;
     }
-    if (项.行 == 14 || 项.行 == 15) 首 += 17;
-    原文 = 全.substr(首, 全.find('\n', 首)-首);
+    auto 行长 = std::string_view(全).substr(首).find('\n');
+    if (行长 == std::string_view::npos) 行长 = 全.size()-首;
+    if (项.行内起字节 > 行长 || static_cast<std::size_t>(项.长) > 行长-项.行内起字节) {
+        回.状态 = 判::内部不一致; return false;
+    }
+    原文 = 全.substr(首+项.行内起字节, static_cast<std::size_t>(项.长));
     if (原文.size() != static_cast<std::size_t>(项.长)) { 回.状态 = 判::内部不一致; return false; }
     return 指纹(原文, 项.摘要, 回, 判::内部不一致);
 }

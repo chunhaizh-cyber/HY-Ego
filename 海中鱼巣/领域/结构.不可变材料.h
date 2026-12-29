@@ -3,7 +3,7 @@
 #include <string_view>
 
 namespace 海中鱼巣 {
-enum class 重构_条款 { 语言登记, 字节精确, 词面限制, 种子十四, 种子十五, 加法原文, 接入原文, 固定词面 };
+enum class 重构_条款 { 语言登记, 字节精确, 词面限制, 种子十四, 种子十五, 加法原文, 种子标准, 接入原文, 固定词面 };
 struct 重构_原文交付 {
     std::string 文档, 版本, 摘要;
     std::int64_t 字节数;
