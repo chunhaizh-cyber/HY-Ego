@@ -1,0 +1,12 @@
+#pragma once
+#include <CppUnitTest.h>
+
+namespace DataL2 {
+using namespace Microsoft::VisualStudio::CppUnitTestFramework;
+
+TEST_CLASS(Scenes) {
+public:
+    TEST_METHOD(Worlds);
+    TEST_METHOD(Rebind);
+};
+}
