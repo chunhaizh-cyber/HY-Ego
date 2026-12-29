@@ -546,6 +546,9 @@
     <ClInclude Include="海中鱼巣\领域\结构.先天概念.h">
       <Filter>头文件</Filter>
     </ClInclude>
+    <ClInclude Include="海中鱼巣\领域\结构.词条范围.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
     <ClInclude Include="海中鱼巣\领域\关系处理.当前取值.h">
       <Filter>头文件</Filter>
     </ClInclude>
@@ -646,6 +649,9 @@
       <Filter>源文件</Filter>
     </ClCompile>
     <ClCompile Include="海中鱼巣\领域\结构.先天概念.cpp">
+      <Filter>源文件</Filter>
+    </ClCompile>
+    <ClCompile Include="海中鱼巣\领域\结构.词条范围.cpp">
       <Filter>源文件</Filter>
     </ClCompile>
     <ClCompile Include="海中鱼巣\领域\结构.特征.cpp">

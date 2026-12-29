@@ -156,6 +156,12 @@ void 转交(const 重构_概念回执& x,答& 回) {
     return 办(false,槽,码);
 }
 
+重构_先天图结果 重构_先天概念类::独立范围(重构_独立领域 域,bool 建立) const noexcept {
+    int 槽=static_cast<int>(域);
+    if(槽<514 || 槽>521){重构_先天图结果 回;回.状态=判::输入非法;return 回;}
+    return 办(建立,槽,{});
+}
+
 重构_先天图结果 重构_先天概念类::办(bool 建,int 槽,稳定码 指定) const noexcept {
     return 受理<重构_先天图结果>([&](重构_先天图结果& 回){
         auto& ft=概念_.特征_;
@@ -164,9 +170,9 @@ void 转交(const 重构_概念回执& x,答& 回) {
         auto t=生成();
         字典 字(t);
         // 独立领域没有业务FT依赖，不改变原三类必备闭包。
-        if(槽==514){
+        if(槽>=514 && 槽<=521){
             t.clear();
-            t.emplace(514,模板{形::基础,0,{9,14}});
+            t.emplace(槽,模板{形::基础,0,{9,槽-500}});
         }
         if(槽 && !t.contains(槽)){回.状态=判::非本类;return;}
         std::set<int> 需;
@@ -208,7 +214,7 @@ void 转交(const 重构_概念回执& x,答& 回) {
             bool 新=见.empty();
             if(新 && (!发表 || !概念_.首建_)){回.状态=判::未找到;return false;}
             if(!新 && 见.size()!=i){回.状态=判::材料缺失;return false;}
-            if(槽 && !建 && 指定!=码.at(槽)){回.状态=判::非本类;return false;}
+            if(槽 && !建 && 指定!=稳定码{} && 指定!=码.at(槽)){回.状态=判::非本类;return false;}
             auto 点=[&](int s)->端点 {
                 if(新位.contains(s) && 新)return 本片位置{新位.at(s)};
                 return 码.at(s);

@@ -6,6 +6,8 @@ using namespace Microsoft::VisualStudio::CppUnitTestFramework;
 
 TEST_CLASS(Languages) {
 public:
+    TEST_METHOD(WordDomainInput);
+    TEST_METHOD(WordDomainRecovery);
     TEST_METHOD(ClausePairsInput);
     TEST_METHOD(ClausePairsRecovery);
     TEST_METHOD(BinaryModesInput);

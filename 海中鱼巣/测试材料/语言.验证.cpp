@@ -2,6 +2,7 @@
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 #include "语言.验证.h"
+#include "../领域/结构.词条范围.h"
 #include "../业务/初始化.语法.h"
 #include <set>
 #include <sstream>
@@ -150,7 +151,7 @@ void 验证(bool 首建) {
     核(关.结果状态 == 结论::已关闭 && 关.末次保存 == 保存结论::已确认 && 关.检查点核收 == 保存结论::已确认);
     核(材料.读取规范化合同().状态 == 判::停门 && 语言.获取语言({中文}).状态 == 判::停门);
 }
-void 名称验证(bool 首建, bool 端态 = false, bool 解析边界 = false) {
+void 名称验证(bool 首建, bool 端态 = false, bool 解析边界 = false, bool 词域 = false) {
     using 源 = 重构_非标量来源;
     新_基础数据集 库;
     重构_特征值类 值(库);
@@ -212,6 +213,62 @@ void 名称验证(bool 首建, bool 端态 = false, bool 解析边界 = false) {
     auto 语 = 语言.建立或取得语言("zh-CN");
     auto 合 = 材料.读取规范化合同();
     核(语.信息 && 合.信息);
+    if(词域){
+        重构_先天概念类 域(概念);
+        核(域.初始化(方式).状态==判::就绪);
+        重构_词条范围类 范围(域,词条);
+        if(首建)核(范围.初始化(方式).状态==判::未找到);
+        重构_概念身份 全{};
+        std::set<稳定码> 见;
+        for(int i=515;i<=521;++i){
+            auto 立=域.独立范围(static_cast<重构_独立领域>(i),true);
+            核(立.状态==(首建 ? 判::新建 : 判::复用) && 立.定义.size()==1);
+            auto& a=立.定义.at(i);
+            核((a.参数==std::vector<std::int64_t>{9,i-500}) && 见.insert(a.身份).second);
+            核(域.读取(i,a.身份).定义==立.定义);
+            if(i==516)全={a.身份};
+        }
+        核(范围.初始化(方式).状态==判::就绪);
+        核(范围.建立或取得({全.编码}).状态==判::非本类);
+        核(范围.按码读取(全).状态==判::非本类);
+        auto 种=取文(LR"(初始化材料/最小结构定义种子.txt)");
+        std::vector<重构_词条范围信息> 已有;
+        for(auto 行:{款::种子十四,款::种子十五}){
+            auto 文=首建 ? 材料.登记原文(行,种) : 材料.读取原文(行);
+            核(文.信息.has_value());
+            auto 词=词条.建立或取得({语.信息->身份,合.信息->字节精确.身份,文.信息->身份,文.信息->原文});
+            核(词.信息.has_value());
+            auto W=词.信息->身份;
+            auto 建=范围.建立或取得(W);
+            核(建.信息 && 建.状态==(首建 ? 判::新建 : 判::复用) && 建.发表.has_value()==首建);
+            auto C=建.信息->身份;
+            auto 读=范围.按码读取(C);
+            核(读.信息 && 读.信息->来源.编码==W.编码 && 读.信息->键.原规范化词面==文.信息->原文);
+            核(读.信息->键.语言==语.信息->身份.编码 && 读.信息->键.合同==合.信息->字节精确.身份.编码);
+            auto 再=范围.建立或取得(W);
+            核(再.信息 && 再.状态==判::复用 && 再.信息->身份.编码==C.编码 && !再.发表);
+            核(范围.判断(全,W).成立==true && 范围.判断(C,W).成立==true);
+            核(范围.包含(全,C).成立==true && 范围.包含(C,全).成立==false && 范围.包含(C,C).成立==true);
+            已有.push_back(*读.信息);
+        }
+        auto& a=已有.at(0);
+        auto& b=已有.at(1);
+        核(a.身份.编码!=b.身份.编码 && a.键!=b.键);
+        核(范围.判断(a.身份,b.来源).成立==false && 范围.包含(a.身份,b.身份).成立==false);
+        核(库.核收引导({库号,true,根}).结果状态==结论::已核收);
+        if(!首建){
+            auto 退=范围.退出(a.身份);
+            if(!退.已退出 || 退.状态!=判::就绪 || !退.发表){
+                auto 据=L"退出状态 "+std::to_wstring(static_cast<int>(退.状态))+L" 底座 "+
+                    std::to_wstring(退.底座 ? static_cast<int>(退.底座->结果状态) : -1);
+                Microsoft::VisualStudio::CppUnitTestFramework::Assert::Fail(据.c_str());
+            }
+            核(范围.按码读取(a.身份).状态==判::未找到 && 范围.退出(a.身份).状态==判::未找到);
+            核(词条.读取不可变键(a.来源).键==a.键 && 范围.判断(b.身份,b.来源).成立==true);
+        }
+        核(库.保存屏障({120000}).结果状态==结论::保存已确认 && 库.关闭({}).结果状态==结论::已关闭);
+        return;
+    }
     if (解析边界) {
         重构_文章类 文章(库, 材料, 语言);
         重构_自然句类 句(文章);
@@ -810,6 +867,8 @@ void 句验证(bool 首建) {
     核(库.关闭({}).结果状态 == 结论::已关闭);
 }
 } // namespace
+void Languages::WordDomainInput() { 名称验证(true,false,false,true); }
+void Languages::WordDomainRecovery() { 名称验证(false,false,false,true); }
 void Languages::ClausePairsInput() { 规则验证(true,false,false,true,true); }
 void Languages::ClausePairsRecovery() { 规则验证(false,false,false,true,true); }
 void Languages::BinaryModesInput() { 规则验证(true,false,false,true); }
