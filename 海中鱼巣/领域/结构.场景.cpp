@@ -554,21 +554,6 @@ bool 重构_场景类::核动态挂接(重构_颜色参与& 事, 稳定码 后) 
 }
 namespace {
 constexpr std::array<const char*,1> 成员名{"HY-Ego/4202/成员存在字段/v1"};
-
-bool 同根复核(新_基础数据集& 库, const 变化组& 组, 答& 回) {
-    读取请求 求;
-    for (const auto& 项 : 组.前提) 求.项.push_back(std::get<集合要求>(项).范围);
-    读取结果 读;
-    if (!取(库, 求, 读, 回)) return false;
-    for (std::size_t i = 0; i < 求.项.size(); ++i) {
-        const auto& 原 = std::get<std::vector<记录>>(std::get<集合要求>(组.前提[i]).预期);
-        const auto& 今 = 读.逐项.at(i);
-        if (原.size() != 今.size()) { 回.状态 = 判::前提变化; return false; }
-        for (std::size_t j = 0; j < 原.size(); ++j)
-            if (!今[j].全项 || *今[j].全项 != 原[j]) { 回.状态 = 判::前提变化; return false; }
-    }
-    return true;
-}
 }
 
 答 重构_场景类::初始化成员结构(重构_引导方式 方式) noexcept {

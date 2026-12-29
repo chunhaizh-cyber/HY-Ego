@@ -105,7 +105,10 @@ class 重构_特征概念类 final {
     bool 就绪_ = false;
     bool 允许建立_ = false;
     重构_非标量类型结果 取非标量(重构_非标量来源, bool, 基础数据::变化组* = nullptr) const noexcept;
-    重构_先天类型结果 取类型(重构_治理类型来源 来源, bool 新建) const noexcept;
+    friend class 重构_方法类;
+    重构_先天类型结果 取类型(重构_治理类型来源 来源, bool 新建, 基础数据::变化组* = nullptr) const noexcept;
+    bool 核方法规格(新_基础数据集&, 重构_治理类型来源, 基础数据::变化组&,
+        基础数据::稳定码&, 重构_结构回执&) const;
     friend class 重构_词条类;
     friend class 重构_名称类;
     bool 参加计数(新_基础数据集&, const 重构_非标量类型信息&, 基础数据::变化组&, 重构_结构回执&) const;

@@ -202,4 +202,18 @@ bool 初始化键(新_基础数据集& 库, 重构_引导方式 方式, std::spa
     回.步骤 = 步::交付;
     return true;
 }
+bool 同根复核(新_基础数据集& 库, const 变化组& 组, 答& 回) {
+    读取请求 求;
+    for (const auto& 项 : 组.前提) 求.项.push_back(std::get<集合要求>(项).范围);
+    读取结果 读;
+    if (!取(库, 求, 读, 回)) return false;
+    for (std::size_t i = 0; i < 求.项.size(); ++i) {
+        const auto& 原 = std::get<std::vector<记录>>(std::get<集合要求>(组.前提[i]).预期);
+        const auto& 今 = 读.逐项.at(i);
+        if (原.size() != 今.size()) { 回.状态 = 判::前提变化; return false; }
+        for (std::size_t j = 0; j < 原.size(); ++j)
+            if (!今[j].全项 || *今[j].全项 != 原[j]) { 回.状态 = 判::前提变化; return false; }
+    }
+    return true;
+}
 } // namespace 海中鱼巣::定键内部

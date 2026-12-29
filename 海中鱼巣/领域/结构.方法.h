@@ -1,5 +1,5 @@
 #pragma once
-#include "结构.定键.h"
+#include "结构.特征概念.h"
 
 namespace 海中鱼巣 {
 enum class 重构_规格位置类 { 存在 = 1, 特征, 其它 };
@@ -24,7 +24,26 @@ enum class 重构_方法成员类 { 已登记, 待完善头, 缺失头 };
 struct 重构_方法成员结果 : 重构_结构回执 {
     std::optional<std::vector<基础数据::稳定码>> 成员;
 };
+enum class 重构_方法学习种类 : std::int64_t {
+    模拟发布 = 1, 尝试补全, 融合, 启用修改, 规格修订删除, 选择验证
+};
+struct 重构_方法变化选择 {
+    重构_方法学习种类 学习;
+    重构_治理类型来源 特征;
+    bool operator==(const 重构_方法变化选择&) const = default;
+};
+struct 重构_方法变化定义 {
+    重构_方法变化选择 选择;
+    基础数据::稳定码 治理根, 定义, 角色;
+    重构_概念身份 规格;
+    bool operator==(const 重构_方法变化定义&) const = default;
+};
+struct 重构_方法变化组结果 : 重构_结构回执 { std::vector<重构_方法变化定义> 定义组; };
+struct 重构_方法变化结果 : 重构_结构回执 { std::optional<重构_方法变化定义> 信息; };
 class 重构_方法类 final {
+    std::array<基础数据::稳定码,6> 治理键_{};
+    bool 治理就绪_{}, 可登记_{};
+    重构_方法变化组结果 变化定义(const 重构_特征概念类&, std::span<const 重构_方法变化选择>, bool) const noexcept;
     新_基础数据集& 库_;
     std::array<基础数据::稳定码,10> 键_{};
     bool 就绪_{};
@@ -34,6 +53,10 @@ public:
     重构_方法类(const 重构_方法类&) = delete;
     重构_方法类& operator=(const 重构_方法类&) = delete;
     重构_方法组织结果 初始化(重构_引导方式) noexcept;
+    重构_结构回执 初始化治理(重构_引导方式) noexcept;
+    重构_方法变化组结果 建立或取得变化定义组(const 重构_特征概念类&) noexcept;
+    重构_方法变化结果 读取变化定义(const 重构_特征概念类&, 重构_方法变化选择) const noexcept;
+    重构_方法变化结果 按码读取变化定义(const 重构_特征概念类&, 基础数据::稳定码) const noexcept;
     重构_方法组织结果 读取组织() const noexcept;
     重构_方法成员结果 读取成员(重构_方法成员类) const noexcept;
     // 参数按原序号核验，不对位置排序或按概念去重。

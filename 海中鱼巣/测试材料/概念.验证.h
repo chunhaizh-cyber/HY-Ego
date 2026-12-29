@@ -6,6 +6,8 @@ using namespace Microsoft::VisualStudio::CppUnitTestFramework;
 
 TEST_CLASS(Concepts) {
 public:
+    TEST_METHOD(ChangeDefinitionInput);
+    TEST_METHOD(ChangeDefinitionRecovery);
     TEST_METHOD(DomainSplitInput);
     TEST_METHOD(DomainSplitRecovery);
     TEST_METHOD(MultiInput);

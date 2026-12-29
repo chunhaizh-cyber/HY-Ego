@@ -89,7 +89,7 @@ std::array<std::int64_t, 7> 正式定义(定义源 来源) noexcept {
     return 回;
 }
 
-重构_先天类型结果 重构_特征概念类::取类型(定义源 来源, bool 新建) const noexcept {
+重构_先天类型结果 重构_特征概念类::取类型(定义源 来源, bool 新建, 变化组* 保护) const noexcept {
     重构_先天类型结果 回;
     if (!就绪_ || !所属_.就绪_) { 回.状态 = 判::未初始化; return 回; }
     const auto 位 = static_cast<std::size_t>(来源);
@@ -138,6 +138,16 @@ std::array<std::int64_t, 7> 正式定义(定义源 来源) noexcept {
             读取结果 取;
             if (!概念::读(库, 求, 取, 回) || !概念::核标记(取.逐项[0], 来源标记[位], 本, 回))
                 return 回.状态;
+            if (保护) {
+                for (std::size_t i = 0; i < 求.项.size(); ++i) {
+                    std::vector<记录> 原;
+                    for (const auto& 项 : 取.逐项.at(i)) {
+                        if (!项.全项) return 判::内部不一致;
+                        原.push_back(*项.全项);
+                    }
+                    保护->前提.emplace_back(集合要求{求.项[i], std::move(原), false});
+                }
+            }
             const auto& 组 = 取.逐项;
             for (std::size_t i = 1; i < 11; ++i) {
                 if (组[i].empty()) return 判::材料缺失;
@@ -178,6 +188,26 @@ std::array<std::int64_t, 7> 正式定义(定义源 来源) noexcept {
     catch (const std::length_error&) { 概念::失败(回, 判::资源失败); }
     catch (...) { 概念::失败(回, 判::内部不一致); }
     return 回;
+}
+
+bool 重构_特征概念类::核方法规格(新_基础数据集& 库, 定义源 源, 变化组& 组, 稳定码& 出, 重构_结构回执& 回) const {
+    using 结 = 重构_结构结论;
+    if (&库 != &所属_.库_) { 回.状态 = 结::输入非法; return false; }
+    auto 取 = 取类型(源, false, &组);
+    if (取.信息) { 出 = 取.信息->身份.编码; return true; }
+    回.底座 = std::move(取.底座);
+    switch (取.状态) {
+    case 判::未初始化: 回.状态 = 结::未初始化; break;
+    case 判::输入非法: 回.状态 = 结::输入非法; break;
+    case 判::未找到: case 判::材料缺失: 回.状态 = 结::材料缺失; break;
+    case 判::已停门: 回.状态 = 结::停门; break;
+    case 判::前提变化: 回.状态 = 结::前提变化; break;
+    case 判::重复身份: 回.状态 = 结::重复; break;
+    case 判::资源失败: 回.状态 = 结::资源失败; break;
+    case 判::内部不一致: 回.状态 = 结::内部不一致; break;
+    default: 回.状态 = 结::损坏;
+    }
+    return false;
 }
 
 重构_先天类型结果 重构_特征概念类::读取先天类型(定义源 来源) const noexcept {
