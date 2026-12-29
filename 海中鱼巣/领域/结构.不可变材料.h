@@ -32,6 +32,7 @@ struct 重构_合同结果 : 重构_结构回执 { std::optional<重构_规范�
 class 重构_不可变材料类 final {
     friend class 重构_语言类;
     friend class 重构_语法类;
+    friend class 重构_句型类;
     friend class 重构_文章类;
     新_基础数据集& 库_;
     std::array<基础数据::稳定码, 14> 键_{};

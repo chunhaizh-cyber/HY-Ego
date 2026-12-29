@@ -1,0 +1,44 @@
+#pragma once
+#include "结构.语言.h"
+
+namespace 海中鱼巣 {
+struct 重构_句型角色 {
+    std::string 局部,种类,用途,基数,类别;
+    bool operator==(const 重构_句型角色&) const = default;
+};
+struct 重构_句型定义 {
+    std::string 标识,种类,目的,基元;
+    std::array<重构_句型角色,2> 位置;
+    bool operator==(const 重构_句型定义&) const = default;
+    bool 合法() const noexcept;
+};
+struct 重构_句型身份 { 基础数据::稳定码 编码; };
+struct 重构_句型记录 {
+    重构_句型身份 身份;
+    重构_句型定义 定义;
+    重构_材料身份 原文;
+    std::string 版本;
+    std::int64_t 行{};
+};
+class 重构_句型组 final {
+    friend class 重构_语法初始化;
+    friend class 重构_句型类;
+    const 重构_语言类* 归属_{};
+    std::vector<重构_句型记录> 项_;
+public:
+    std::span<const 重构_句型记录> 声明() const noexcept { return 项_; }
+};
+struct 重构_句型结果 : 重构_结构回执 { std::optional<重构_句型记录> 信息; };
+class 重构_句型类 final {
+    const 重构_语言类& 语言_;
+    std::array<基础数据::稳定码,19> 键_{};
+    bool 就绪_{},首建_{};
+    重构_句型结果 处理(std::string_view,重构_句型身份,const 重构_句型记录*) const noexcept;
+public:
+    explicit 重构_句型类(const 重构_语言类& 语) noexcept : 语言_(语) {}
+    重构_结构回执 初始化(重构_引导方式) noexcept;
+    重构_句型结果 登记(const 重构_句型组&,std::size_t) const noexcept;
+    重构_句型结果 按标识读取(std::string_view 名) const noexcept { return 处理(名,{},nullptr); }
+    重构_句型结果 按码读取(重构_句型身份 点) const noexcept { return 处理({},点,nullptr); }
+};
+} // namespace 海中鱼巣

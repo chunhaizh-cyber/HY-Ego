@@ -119,8 +119,26 @@ bool 核发表(发布结果&& 结果, std::size_t 数, 答& 回) {
     return true;
 }
 
+读取项 编号范围(稳定码 键, std::string_view 名, std::vector<同项条件> 限定组) {
+    return 读取项{逆查项{键,字段内容{直接值{std::string(名)}},true},std::move(限定组)};
+}
+
+稳定码 核编号(const std::vector<命中>& 候选, 稳定码 键, std::string_view 名, 答& 回) {
+    if (候选.size()!=1) { 回.状态=候选.empty() ? 判::前提变化 : 判::重复; return {}; }
+    const auto& 项=候选.front();
+    auto* 字=项.全项 ? std::get_if<字段关系>(&*项.全项) : nullptr;
+    auto* 值=字 ? std::get_if<直接值>(&字->内容) : nullptr;
+    auto* 串=值 ? std::get_if<std::string>(值) : nullptr;
+    if (!串 || *串!=名 || 字->编码!=项.编码 || 字->键!=键 || 字->宿主==稳定码{} || 字->宿主==键) {
+        回.状态=判::损坏;
+        return {};
+    }
+    return 字->宿主;
+}
+
 bool 初始化键(新_基础数据集& 库, 重构_引导方式 方式, std::span<const char* const> 标,
-    std::span<稳定码> 键, 答& 回, std::span<const std::size_t> 类型位) {
+    std::span<稳定码> 键, 答& 回, std::span<const std::size_t> 类型位, std::span<const std::size_t> 有序位) {
+    for (auto i : 有序位) if (i>=标.size()) { 回.状态=判::内部不一致; return false; }
     if (标.empty() || 标.size() != 键.size() || (!类型位.empty() && (类型位.size() != 标.size()
         || std::string_view(标[0]) != 类型标记))
         || (方式 != 重构_引导方式::受控首建 && 方式 != 重构_引导方式::原库重开)) {
@@ -144,7 +162,8 @@ bool 初始化键(新_基础数据集& 库, 重构_引导方式 方式, std::spa
         位[i] = 组.项.size() + 1;
         端点 本{本片位置{组.项.size()}};
         组.前提.emplace_back(集合要求{求.项[i], std::vector<记录>{}, true});
-        组.项.push_back(变化项{新节点{}});
+        const bool 有序=std::ranges::find(有序位,i)!=有序位.end();
+        组.项.push_back(变化项{新节点{std::nullopt,0,有序}});
         组.项.push_back(变化项{新字段{本, 本, 直接值{std::string{标[i]}}}});
     }
     auto 检查 = [&](bool 跳空) {
@@ -195,6 +214,14 @@ bool 初始化键(新_基础数据集& 库, 重构_引导方式 方式, std::spa
                     失败(回, 回.状态);
                     return false;
                 }
+        }
+    }
+    for (auto i : 有序位) {
+        读取结果 验;
+        if (!取(库,读取请求{{编号范围(新[i],标[i])}},验,回)) return false;
+        if (std::ranges::none_of(验.逐项[0],[&](const 命中& 项){ return 项.编码==读.逐项[i].front().编码; })) {
+            失败(回,判::损坏);
+            return false;
         }
     }
     std::copy(新.begin(), 新.end(), 键.begin());

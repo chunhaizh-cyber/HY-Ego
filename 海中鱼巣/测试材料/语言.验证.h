@@ -6,6 +6,8 @@ using namespace Microsoft::VisualStudio::CppUnitTestFramework;
 
 TEST_CLASS(Languages) {
 public:
+    TEST_METHOD(KnowledgeIndexInput);
+    TEST_METHOD(KnowledgeIndexRecovery);
     TEST_METHOD(GrammarGroupInput);
     TEST_METHOD(GrammarGroupRecovery);
     TEST_METHOD(ParseBoundary);

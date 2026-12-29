@@ -80,6 +80,7 @@
     <ClInclude Include="..\..\海中鱼巣\领域\结构.不可变材料.h" />
     <ClInclude Include="..\..\海中鱼巣\领域\结构.语言.h" />
     <ClInclude Include="..\..\海中鱼巣\领域\结构.语法.h" />
+    <ClInclude Include="..\..\海中鱼巣\领域\结构.句型.h" />
     <ClInclude Include="..\..\海中鱼巣\业务\初始化.语法.h" />
     <ClInclude Include="..\..\海中鱼巣\领域\结构.关系概念.h" />
     <ClInclude Include="..\..\海中鱼巣\领域\结构.特征.h" />
@@ -109,6 +110,7 @@
     <ClCompile Include="..\..\海中鱼巣\领域\结构.不可变材料.cpp" />
     <ClCompile Include="..\..\海中鱼巣\领域\结构.语言.cpp" />
     <ClCompile Include="..\..\海中鱼巣\领域\结构.语法.cpp" />
+    <ClCompile Include="..\..\海中鱼巣\领域\结构.句型.cpp" />
     <ClCompile Include="..\..\海中鱼巣\业务\初始化.语法.cpp" />
     <ClCompile Include="..\..\海中鱼巣\领域\结构.关系概念.cpp" />
     <ClCompile Include="..\..\海中鱼巣\领域\结构.特征.cpp" />

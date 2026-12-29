@@ -91,7 +91,10 @@ bool 取(新_基础数据集&, const 基础数据::读取请求&, 基础数据::
 bool 取保护(新_基础数据集&, const 基础数据::读取请求&, 基础数据::读取结果&,
     基础数据::变化组&, 答&);
 bool 初始化键(新_基础数据集&, 重构_引导方式, std::span<const char* const>,
-    std::span<基础数据::稳定码>, 答&, std::span<const std::size_t> 类型位 = {});
+    std::span<基础数据::稳定码>, 答&, std::span<const std::size_t> 类型位 = {},
+    std::span<const std::size_t> 有序位 = {});
+基础数据::读取项 编号范围(基础数据::稳定码, std::string_view, std::vector<基础数据::同项条件> = {});
+基础数据::稳定码 核编号(const std::vector<基础数据::命中>&, 基础数据::稳定码, std::string_view, 答&);
 bool 核引用(const std::vector<基础数据::命中>&, const 基础数据::稳定码& 宿主,
     const 基础数据::稳定码& 键, const 基础数据::稳定码& 目标, 答&);
 bool 同根复核(新_基础数据集&, const 基础数据::变化组&, 答&);

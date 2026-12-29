@@ -1,13 +1,19 @@
 #pragma once
 #include "../领域/结构.语法.h"
+#include "../领域/结构.句型.h"
 
 namespace 海中鱼巣 {
 struct 重构_语法签发结果 : 重构_结构回执 {
     std::optional<重构_规则组> 声明;
     std::int64_t 当前行{};
 };
+struct 重构_句型签发结果 : 重构_结构回执 {
+    std::optional<重构_句型组> 组;
+    std::int64_t 当前行{};
+};
 class 重构_语法初始化 final {
 public:
+    static 重构_句型签发结果 签发二元陈述(const 重构_语言类&,重构_材料身份) noexcept;
     static 重构_语法签发结果 签发中文基础组(const 重构_语言类&, 重构_材料身份) noexcept;
 };
 } // namespace 海中鱼巣

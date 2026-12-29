@@ -46,7 +46,8 @@ class 重构_语法类 final {
 public:
     explicit 重构_语法类(const 重构_语言类& 语言) noexcept : 语言_(语言) {}
     重构_结构回执 初始化(重构_引导方式) noexcept;
-    重构_规则批结果 登记规则组(const 重构_规则组&) noexcept;
+    重构_规则批结果 登记规则组(const 重构_规则组& 组) noexcept { return 登记规则组(组,0,组.规则().size()); }
+    重构_规则批结果 登记规则组(const 重构_规则组&, std::size_t 起点, std::size_t 数量) noexcept;
     重构_规则结果 按编号读取(重构_语言身份, std::string_view) const noexcept;
     重构_规则结果 按码读取(重构_规则身份) const noexcept;
 };
