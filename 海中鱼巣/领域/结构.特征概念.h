@@ -26,9 +26,9 @@ struct 重构_概念回执 {
 };
 
 enum class 重构_治理类型来源 { 安全值, 服务值 };
-enum class 重构_特征材料 { I64标量 = 1 };
-enum class 重构_特征比较 { I64数值 = 1 };
-enum class 重构_特征聚合 { I64连续值归组 = 1 };
+enum class 重构_特征材料 { I64标量 = 1, 信息节点引用, I64数组 };
+enum class 重构_特征比较 { I64数值 = 1, 信息引用身份精确, 完整材料精确 };
+enum class 重构_特征聚合 { I64连续值归组 = 1, 不自动聚合, 完整材料精确集合 };
 enum class 重构_概念生命周期 { 活跃 = 1 };
 
 struct 重构_先天类型信息 {
@@ -47,18 +47,44 @@ struct 重构_先天类型结果 : 重构_概念回执 {
     std::optional<重构_先天类型信息> 信息;
 };
 
+enum class 重构_非标量来源 { 概念名称挂接, RGB颜色 };
+struct 重构_概念定义引用域 { 基础数据::稳定码 语义; };
+struct 重构_颜色分量 {
+    基础数据::稳定码 节点, 角色;
+    std::int64_t 下界, 上界;
+};
+using 重构_颜色域 = std::array<重构_颜色分量, 3>;
+struct 重构_非标量类型信息 {
+    重构_概念身份 身份, 直接上位;
+    重构_非标量来源 来源;
+    重构_特征材料 材料;
+    std::variant<重构_概念定义引用域, 重构_颜色域> 值域;
+    重构_特征比较 比较;
+    重构_特征聚合 聚合;
+    std::int64_t 引用实例数;
+    重构_概念生命周期 生命周期;
+    std::optional<重构_概念身份> 单位;
+};
+struct 重构_非标量类型结果 : 重构_概念回执 {
+    std::optional<重构_非标量类型信息> 信息;
+};
+
 class 重构_特征概念类 final {
     friend class 重构_概念类;
     explicit 重构_特征概念类(重构_概念类& 所属) noexcept : 所属_(所属) {}
     重构_概念类& 所属_;
-    std::array<基础数据::稳定码, 10> 键_{};
+    std::array<基础数据::稳定码, 17> 键_{};
     bool 就绪_ = false;
     bool 允许建立_ = false;
+    重构_非标量类型结果 取非标量(重构_非标量来源, bool) const noexcept;
     重构_先天类型结果 取类型(重构_治理类型来源 来源, bool 新建) const noexcept;
 public:
     重构_特征概念类(const 重构_特征概念类&) = delete;
     重构_特征概念类& operator=(const 重构_特征概念类&) = delete;
     重构_概念回执 初始化(重构_引导方式 方式) noexcept;
+    重构_非标量类型结果 读取非标量类型(重构_非标量来源) const noexcept;
+    重构_非标量类型结果 建立或取得非标量类型(重构_非标量来源) noexcept;
+    重构_非标量类型结果 获取非标量类型(const 重构_概念身份&) const noexcept;
     重构_先天类型结果 读取先天类型(重构_治理类型来源 来源) const noexcept;
     重构_先天类型结果 获取先天类型(const 重构_概念身份& 身份) const noexcept;
     重构_先天类型结果 建立或取得先天类型(重构_治理类型来源 来源) noexcept;
