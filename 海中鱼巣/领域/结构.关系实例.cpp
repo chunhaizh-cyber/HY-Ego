@@ -22,6 +22,7 @@ bool 指称合法(const 重构_出现绑定& 参) {
     case 类::存在: return 合(重构_存在身份{});
     case 类::场景: return 合(重构_场景身份{});
     case 类::实例特征: return 合(重构_特征身份{});
+    case 类::存在概念:
     case 类::特征概念: return 合(重构_概念身份{});
     case 类::状态: return 合(重构_状态身份{});
     }
