@@ -163,6 +163,11 @@ void 转交(const 重构_概念回执& x,答& 回) {
         if(键_.empty() || !概念_.就绪_ || !ft.就绪_){回.状态=判::未初始化;return;}
         auto t=生成();
         字典 字(t);
+        // 独立领域没有业务FT依赖，不改变原三类必备闭包。
+        if(槽==514){
+            t.clear();
+            t.emplace(514,模板{形::基础,0,{9,14}});
+        }
         if(槽 && !t.contains(槽)){回.状态=判::非本类;return;}
         std::set<int> 需;
         for(auto& [s,a]:t)if(!槽 || s==槽) {
@@ -203,7 +208,7 @@ void 转交(const 重构_概念回执& x,答& 回) {
             bool 新=见.empty();
             if(新 && (!发表 || !概念_.首建_)){回.状态=判::未找到;return false;}
             if(!新 && 见.size()!=i){回.状态=判::材料缺失;return false;}
-            if(槽 && 指定!=码.at(槽)){回.状态=判::非本类;return false;}
+            if(槽 && !建 && 指定!=码.at(槽)){回.状态=判::非本类;return false;}
             auto 点=[&](int s)->端点 {
                 if(新位.contains(s) && 新)return 本片位置{新位.at(s)};
                 return 码.at(s);

@@ -12,6 +12,8 @@ public:
     TEST_METHOD(GovernanceRecovery);
     TEST_METHOD(DetachInput);
     TEST_METHOD(DetachRecovery);
+    TEST_METHOD(ScopeGraphInput);
+    TEST_METHOD(ScopeGraphRecovery);
     TEST_METHOD(MessageGraphInput);
     TEST_METHOD(MessageGraphRecovery);
     TEST_METHOD(JoinedGraphInput);

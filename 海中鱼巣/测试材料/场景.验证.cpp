@@ -439,7 +439,7 @@ void 组成验证(bool 首建) {
     核(库.保存屏障({120000}).结果状态 == 结论::保存已确认);
     核(库.关闭({}).结果状态 == 结论::已关闭);
 }
-void 定义验证(bool 首建, bool 治理 = false, bool 动态组 = false, bool 范围组 = false, bool 动作因果 = false, bool 任务方法 = false, bool 领域图 = false, bool 联合图 = false, bool 消息图 = false) {
+void 定义验证(bool 首建, bool 治理 = false, bool 动态组 = false, bool 范围组 = false, bool 动作因果 = false, bool 任务方法 = false, bool 领域图 = false, bool 联合图 = false, bool 消息图 = false, bool 范围签名 = false) {
     新_基础数据集 库;
     重构_四根引用 引用;
     重构_概念类 概念(库, 引用);
@@ -535,7 +535,7 @@ void 定义验证(bool 首建, bool 治理 = false, bool 动态组 = false, bool
     核(任务.初始化登记(库,方式).状态==判::就绪 && 词.初始化(方式).状态==判::就绪);
     if (范围组) {
         auto 目录=关系.已签发目录();
-        核(目录.size()==220);
+        核(目录.size()==258);
         std::vector<重构_规范连接> 前置;
         for (auto i : {0,13,12,1,21,4,22,5,9,10,11,24,25,23}) 前置.push_back(目录[i]);
         if (首建) 核(关系.登记定义组(主,前置).完成数==前置.size());
@@ -576,7 +576,7 @@ void 定义验证(bool 首建, bool 治理 = false, bool 动态组 = false, bool
     }
     if (任务方法) {
         auto 目录=关系.已签发目录();
-        核(目录.size()==220);
+        核(目录.size()==258);
         if (首建) 核(关系.登记定义组(主,std::array{目录[60],目录[34]}).完成数==2);
         auto 批=关系.登记定义组(主,目录.subspan(95,21));
         if (批.完成数!=21 || 批.状态!=判::就绪) {
@@ -631,7 +631,7 @@ void 定义验证(bool 首建, bool 治理 = false, bool 动态组 = false, bool
     核(组织.根 && 组织.根->编码!=本体.根组->at(3).身份.编码);
     if (动作因果) {
         auto 目录=关系.已签发目录();
-        核(目录.size()==220);
+        核(目录.size()==258);
         auto 批=关系.登记定义组(主,目录.subspan(69,26));
         if (批.完成数!=26 || 批.状态!=判::就绪) {
             auto 报告=L"动作因果已登记 "+std::to_wstring(批.完成数)+L" 结果 "+std::to_wstring(static_cast<int>(批.状态));
@@ -687,7 +687,7 @@ void 定义验证(bool 首建, bool 治理 = false, bool 动态组 = false, bool
     核(先天.状态==(首建 ? 判::新建 : 判::复用));
     if (联合图) {
         auto 目录=关系.已签发目录();
-        核(目录.size()==220);
+        核(目录.size()==258);
         std::vector<重构_规范连接> 依;
         for(int i:{0,19,26,27,28,35,57,58,59,90,91,99,100,101,102,103,104,105,106,107,108,109,110,111,113,114,121,125,126,145,147,149})依.push_back(目录[i]);
         if(首建)核(关系.登记定义组(主,依).完成数==依.size());
@@ -759,7 +759,7 @@ void 定义验证(bool 首建, bool 治理 = false, bool 动态组 = false, bool
     }
     if (领域图) {
         auto 目录=关系.已签发目录();
-        核(目录.size()==220);
+        核(目录.size()==258);
         std::vector<重构_规范连接> 依;
         for(int i:{19,26,27,28,35,57,58,59,90,91,100,101,102,103,104,105,106,107,108,109,110,111,113,114})依.push_back(目录[i]);
         if(首建)核(关系.登记定义组(主,依).完成数==依.size());
@@ -824,7 +824,7 @@ void 定义验证(bool 首建, bool 治理 = false, bool 动态组 = false, bool
     核(解析源.初始化(方式).状态==判::就绪);
     if (消息图) {
         auto 目录=关系.已签发目录();
-        核(目录.size()==220);
+        核(目录.size()==258);
         auto 批=关系.登记定义组(主,目录.subspan(180,40));
         if (批.完成数!=40 || 批.状态!=判::就绪) {
             auto 报告=L"消息图已登记 "+std::to_wstring(批.完成数)+L" 结果 "+std::to_wstring(static_cast<int>(批.状态));
@@ -876,6 +876,48 @@ void 定义验证(bool 首建, bool 治理 = false, bool 动态组 = false, bool
         核(库.保存屏障({120000}).结果状态==结论::保存已确认 && 库.关闭({}).结果状态==结论::已关闭);
         return;
     }
+    if(首建)核(图.读取(514,先天.定义.at(1).身份).状态==判::未找到);
+    auto 连接域=图.建立或取得消息连接范围();
+    核(连接域.状态==(首建 ? 判::新建 : 判::复用) && 连接域.定义.size()==1);
+    auto 域码=连接域.定义.at(514).身份;
+    核(图.读取(514,先天.定义.at(1).身份).状态==判::非本类);
+    auto 独=图.读取(514,域码);
+    核(独.状态==判::已读 && 独.定义==连接域.定义);
+    核((独.定义.at(514).参数==std::vector<std::int64_t>{9,14}));
+    if (范围签名) {
+        auto 目录=关系.已签发目录();
+        核(目录.size()==258);
+        auto 批=关系.登记定义组(主,目录.subspan(220,38));
+        if (批.完成数!=38 || 批.状态!=判::就绪) {
+            auto 报告=L"范围签名已登记 "+std::to_wstring(批.完成数)+L" 结果 "+std::to_wstring(static_cast<int>(批.状态));
+            Assert::Fail(报告.c_str());
+        }
+        std::set<稳定码> 见;
+        std::map<std::string,重构_基础定义> 项表;
+        for (auto& 项:批.逐项) {
+            核(项.信息 && 项.状态==(首建 ? 判::新建 : 判::复用) && 项.发表.has_value()==首建);
+            auto& 实=*项.信息;
+            auto& 号=实.签名.正式编号;
+            核(见.insert(实.身份.编码).second && 项表.emplace(号,实).second);
+            auto 读=关系.按码获取基础定义(主,实.身份);
+            auto 查=关系.按编号读取定义(主,号);
+            核(读.信息 && 查.信息 && 查.信息->身份.编码==实.身份.编码 && 读.信息->签名==实.签名);
+        }
+        auto 参=[&](auto 号)->const auto& { return 项表.at(号).签名.参数; };
+        for(auto 号:{"B084-1","B084-2","B084-3","B084-4","B084-5","B084-6","B088-1"})
+            核(参(号)[0].范围==域码);
+        核(参("B080-3")[1].范围!=域码 && 参("B080-2")[1].类型==类::要求分项);
+        核(参("B077-1")[0].范围==参("B077-2")[0].范围 && 参("B077-1")[0].范围!=参("B207-5")[0].范围);
+        核(参("B079-1")[1].范围==参("B206-5")[1].范围);
+        核(参("B099-1")[2].范围==参("B099-2")[0].范围);
+        核(参("B105-2")[1].类型==类::关系出现 && 参("B108-2")[1].范围==参("B105-2")[1].范围);
+        核(参("B107-1")[0].类型==类::指代出现 && 参("B107-1")[0].范围==参("B107-2")[0].范围);
+        核(参("B204-1")[2].范围==先天.定义.at(406).身份);
+        核(首建 || 开.入口根==域码);
+        核(库.核收引导({库号,true,域码}).结果状态==结论::已核收);
+        核(库.保存屏障({120000}).结果状态==结论::保存已确认 && 库.关闭({}).结果状态==结论::已关闭);
+        return;
+    }
     const 重构_规范连接 组成{属::存在,1};
     新_基础数据集 异库;
     重构_特征类 异特征(异库);
@@ -885,7 +927,7 @@ void 定义验证(bool 首建, bool 治理 = false, bool 动态组 = false, bool
     if (首建) 核(关系.读取基础定义(主, 组成).状态 == 判::未找到);
     else 核(关系.按码获取基础定义(主, {开.入口根.value()}).信息.value().签名.选择 == 组成);
     auto 批 = 关系.登记先天定义(主);
-    核(批.状态 == 判::就绪 && 批.完成数 == 220 && 批.逐项.size() == 220);
+    核(批.状态 == 判::就绪 && 批.完成数 == 258 && 批.逐项.size() == 258);
     std::set<稳定码> 已见;
     std::set<std::string> 编号;
     std::size_t 边数 = 0, 声明数=0;
@@ -915,7 +957,7 @@ void 定义验证(bool 首建, bool 治理 = false, bool 动态组 = false, bool
         auto 读回 = 关系.按码获取基础定义(主, 实.身份);
         核(读回.信息 && 读回.信息->登记边 == 实.登记边 && 读回.信息->签名 == 签);
     }
-    核(边数 == 3 && 声明数==207 && 编号.size()==219);
+    核(边数 == 3 && 声明数==245 && 编号.size()==257);
     核(关系.按编号读取定义(主,"").状态==判::输入非法 && 关系.按编号读取定义(主,"H111-3").状态==判::范围未开放);
     auto 组合=关系.按编号读取定义(主,"I013-1").信息.value();
     auto& 槽=组合.签名.参数;
@@ -1048,6 +1090,8 @@ void Scenes::GovernanceInput() { 定义验证(true, true); }
 void Scenes::GovernanceRecovery() { 定义验证(false, true); }
 void Scenes::DetachInput() { 解除验证(true); }
 void Scenes::DetachRecovery() { 解除验证(false); }
+void Scenes::ScopeGraphInput() { 定义验证(true,false,false,false,false,false,false,false,false,true); }
+void Scenes::ScopeGraphRecovery() { 定义验证(false,false,false,false,false,false,false,false,false,true); }
 void Scenes::MessageGraphInput() { 定义验证(true,false,false,false,false,false,false,false,true); }
 void Scenes::MessageGraphRecovery() { 定义验证(false,false,false,false,false,false,false,false,true); }
 void Scenes::JoinedGraphInput() { 定义验证(true,false,false,false,false,false,false,true); }
