@@ -5369,7 +5369,8 @@ struct 新_任务管理线程类::实现 final {
                 return;
             }catch(const std::bad_alloc&){延后工作消费();return;}
             catch(const std::length_error&){延后工作消费();return;}
-            catch(...){工程异常终止(HY_EGO_WIDEN(__FILE__),__LINE__,L"来话取材收件",L"工作身份或结果不一致");}
+            catch(const std::exception& e){工程异常终止(HY_EGO_WIDEN(__FILE__),__LINE__,L"来话取材收件",L"工作收件失败",e.what());}
+            catch(...){工程异常终止(HY_EGO_WIDEN(__FILE__),__LINE__,L"来话取材收件",L"未知收件异常");}
         }
         if(占用.请求.种类==新任务工作种类::筹办前置语言输入) {
             try {
