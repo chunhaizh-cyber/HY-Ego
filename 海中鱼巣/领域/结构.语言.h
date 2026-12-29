@@ -14,6 +14,8 @@ struct 重构_语言结果 : 重构_结构回执 { std::optional<重构_语言�
 
 class 重构_语言类 final {
     friend class 重构_文章类;
+    friend class 重构_语法类;
+    friend class 重构_语法初始化;
     friend class 重构_关系概念类;
     新_基础数据集& 库_;
     const 重构_不可变材料类& 材料_;
