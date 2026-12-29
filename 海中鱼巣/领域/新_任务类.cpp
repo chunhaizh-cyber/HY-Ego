@@ -12653,6 +12653,7 @@ bool 新_任务类::需求属于任务服务集(稳定编码 T, 稳定编码 D) 
     const 新需求完整目标& t,新_需求类::提议源收集批* 源) const noexcept {
     using S=新需求新增成员读取状态;
     try {
+        治理分段计时::记(L"见证定义开始");
         const auto def=需求服务_.核验新增成员目标定义保护(t);
         if(def.状态==新需求目标定义核验状态::资源失败)return {S::资源失败,{},{},{},{}};
         if(def.状态==新需求目标定义核验状态::前提已变化)return {S::前提已变化,{},{},{},{}};
@@ -22996,6 +22997,7 @@ bool 新任务复合分解同一(const 新任务复合目标分解提议& 左, c
             return p;
         }
         const auto rules = reader->读取先天结果规则(featureType);
+        治理分段计时::记(L"读取先天结果规则",rules.size());
 #ifdef HY_EGO_DEBUG_LOG_CAUSAL_PREPARATION
         观察([&](auto& s) { s << L"先天结果规则数量=" << rules.size(); });
 #endif
@@ -25293,7 +25295,10 @@ void 新_任务类::核验任务贡献治理返回材料(const 新任务贡献�
         if(!需求)return {新需求当前满足状态::结构不一致};
         // 当前满足由需求所有者取得，新增成员见证沿用同一正式读口。跨领域调用不持任务锁。
         新任务本次场景核验批 values;
-        if(需求->目标.新增成员来源见证)读取新增成员目标组(values,{需求->节点});
+        if(需求->目标.新增成员来源见证){
+            values.需求=需求;
+            读取新增成员目标组(values,{需求->节点});
+        }
         治理分段计时::记(L"父任务目标预读");
         auto 满足=读取批需求满足(values,*需求);
         治理分段计时::记(L"父任务满足读取");
@@ -29365,7 +29370,8 @@ void 新_任务类::读取新增成员目标组(新任务本次场景核验批& 
     for(const auto id:unique){
         const auto found=std::find_if(批.新增成员目标组.begin(),批.新增成员目标组.end(),[&](const auto& x){return x.需求.节点==id;});
         if(found!=批.新增成员目标组.end())continue;
-        const auto d=需求服务_.获取需求(id);if(!d){批.分支有效=false;return;}
+        const auto d=批.需求 && 批.需求->节点==id ? 批.需求 : 需求服务_.获取需求(id);
+        if(!d){批.分支有效=false;return;}
         新任务本次场景核验批::新增成员目标预读项 item{*d,{},{}};
         if(d->目标.新增成员来源见证){
             item.判定=需求服务_.读取新增成员来源见证内部(id,取得提议源(批.内容核验上下文));

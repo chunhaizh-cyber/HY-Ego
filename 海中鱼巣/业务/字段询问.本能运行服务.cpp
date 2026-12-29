@@ -1305,7 +1305,19 @@ std::optional<新本能函数本次条件结果对> 字段询问本能运行服�
         要求(读原网()==网 && std::ranges::is_permutation(原范围,文.单选绑定组),"stored question differs from interpreted text");
     治理分段计时::记(L"询问原义独读",E.值);
         if (方向) {
-            const auto p=核学习来源();
+            auto p=核学习来源();
+            // 原义已发表。仅来源读取漂移时先核对当次成文依据，再重取一次完整交付来源。
+            if (p==P::预期不符 && !应停止()) {
+                const auto 当前=全局基础数据集.核验联合节点预期(文.完整保护);
+                if (当前==P::资源失败) throw std::bad_alloc{};
+                if (当前==P::预期不符 || 当前==P::节点不存在) return std::nullopt;
+                要求(当前==P::已完成,"question retry evidence invalid");
+                if (!仍执行()) return 结果;
+                if (读原网()!=网 || !std::ranges::is_permutation(原范围,文.单选绑定组))
+                    return std::nullopt;
+                治理分段计时::记(L"询问重取交付来源",E.值);
+                p=核学习来源();
+            }
             if (p==P::预期不符) return std::nullopt;
             if (p!=P::已完成) return 结果;
         } else if (开放) {

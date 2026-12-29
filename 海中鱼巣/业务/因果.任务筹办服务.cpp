@@ -424,16 +424,10 @@ std::vector<特征概念I64闭区间> 规范新增目标域(const 新需求目�
 }
 
 std::vector<新先天因果信息> 因果任务筹办服务::读取先天结果规则(稳定编码 类型) const {
-    const auto 节点组 = 因果_.查询先天结果(类型);
-    auto 排序 = 节点组;
-    std::sort(排序.begin(), 排序.end());
-    std::vector<新先天因果信息> 结果;
-    for (auto 节点 : 排序) {
-        const auto 规则 = 因果_.读取先天因果(节点);
-        if (!规则 || 规则->节点 != 节点 || 规则->定义.唯一结果.结果特征类型 != 类型)
-            throw std::logic_error("causal preparation listed rule unreadable");
-        结果.push_back(*规则);
-    }
+    auto 结果 = 因果_.查询先天结果(类型);
+    std::sort(结果.begin(), 结果.end(), [](const auto& x, const auto& y) {
+        return x.节点 < y.节点;
+    });
     return 结果;
 }
 

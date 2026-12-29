@@ -3216,14 +3216,17 @@ std::optional<新先天因果信息> 新_因果类::读取先天因果(稳定编
     if(!typed&&!held)return {};
     auto r=先天解码(n);核验先天概念引用(r.定义);return r;
 }
-std::vector<稳定编码> 新_因果类::查询先天结果(稳定编码 ft) const {
+std::vector<新先天因果信息> 新_因果类::查询先天结果(稳定编码 ft) const {
     std::lock_guard lock(新因果互斥);
     if(!结构仍存在())throw std::logic_error("innate owner not initialized");
     if(!特征概念服务_||!特征概念服务_->获取特征概念(ft))throw std::logic_error("innate queried FT missing");
     if(!有效(先天存储::类型))return {};
-    std::vector<稳定编码> r;
+    std::vector<新先天因果信息> r;
     for(auto n:先天引用组(先天快照(新因果信息图根节点),先天存储::列表)) {
-        const auto info=先天解码(n);核验先天概念引用(info.定义);if(info.定义.唯一结果.结果特征类型==ft)r.push_back(n);
+        auto info=先天解码(n);
+        if(info.节点!=n)throw std::logic_error("innate rule identity mismatch");
+        核验先天概念引用(info.定义);
+        if(info.定义.唯一结果.结果特征类型==ft)r.push_back(std::move(info));
     }
     return r;
 }
