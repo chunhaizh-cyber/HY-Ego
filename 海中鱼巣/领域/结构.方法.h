@@ -41,6 +41,13 @@ struct 重构_方法变化定义 {
 struct 重构_方法变化组结果 : 重构_结构回执 { std::vector<重构_方法变化定义> 定义组; };
 struct 重构_方法变化结果 : 重构_结构回执 { std::optional<重构_方法变化定义> 信息; };
 class 重构_方法类 final {
+    重构_登记定键 登记_;
+    static 重构_结构结论 核登记(const 重构_登记节点&);
+public:
+    重构_结构回执 初始化登记(重构_引导方式) noexcept;
+    重构_登记结果 发布(const 重构_登记节点&, const 重构_登记所有者*) const noexcept;
+    重构_登记结果 按码读取(基础数据::稳定码, const 重构_登记所有者*) const noexcept;
+private:
     std::array<基础数据::稳定码,6> 治理键_{};
     bool 治理就绪_{}, 可登记_{};
     重构_方法变化组结果 变化定义(const 重构_特征概念类&, std::span<const 重构_方法变化选择>, bool) const noexcept;

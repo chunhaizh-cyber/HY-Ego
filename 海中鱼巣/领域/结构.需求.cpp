@@ -24,3 +24,34 @@ using 基础数据::稳定码;
     });
 }
 } // namespace 海中鱼巣
+
+#include <algorithm>
+namespace 海中鱼巣 {
+using namespace 定键内部;
+using 基础数据::稳定码;
+
+答 重构_需求类::初始化登记(新_基础数据集& 库, 重构_引导方式 方式) noexcept {
+    return 登记_.初始化(库,方式,重构_登记种::被认知需求,重构_登记栏::出处,核登记);
+}
+
+重构_登记结果 重构_需求类::发布(const 重构_登记节点& 项, const 重构_登记所有者* 主) const noexcept {
+    return 登记_.办({},&项,主);
+}
+
+重构_登记结果 重构_需求类::按码读取(稳定码 点, const 重构_登记所有者* 主) const noexcept {
+    return 登记_.办(点,nullptr,主);
+}
+
+判 重构_需求类::核登记(const 重构_登记节点& 头) {
+    using 栏=重构_登记栏;
+    using 种=重构_登记种;
+    if (!头.子项.empty()) return 判::输入非法;
+    if (!头.核栏({栏::主体,栏::目标,栏::信息类型,栏::特征类型,栏::出处,栏::作用域},{栏::值域,栏::比较关系}))
+        return 判::材料缺失;
+    if (头.数值) {
+        if (头.引用.contains(栏::值域) || 头.引用.contains(栏::比较关系) ||
+            (*头.数值!=1 && *头.数值!=2)) return 判::输入非法;
+    } else if (!头.引用.contains(栏::值域) || !头.引用.contains(栏::比较关系)) return 判::材料缺失;
+    return 判::就绪;
+}
+} // namespace 海中鱼巣

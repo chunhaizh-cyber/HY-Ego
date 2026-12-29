@@ -217,3 +217,309 @@ bool 同根复核(新_基础数据集& 库, const 变化组& 组, 答& 回) {
     return true;
 }
 } // namespace 海中鱼巣::定键内部
+
+#include <set>
+#include "结构.特征.h"
+namespace 海中鱼巣 {
+using namespace 定键内部;
+using namespace 基础数据;
+namespace {
+using 种 = 重构_登记种;
+using 栏 = 重构_登记栏;
+using 项型 = 重构_登记节点;
+constexpr const char* 类名表[]{
+    "HY-Ego/5350/方法节点类型/v1",
+    "HY-Ego/治理/方法虚拟存在类型/v1",
+    "HY-Ego/治理/存在规格类型/v1",
+    "HY-Ego/治理/特征规格类型/v1",
+    "HY-Ego/治理/其它规格类型/v1",
+    "HY-Ego/治理/必需特征类型/v1",
+    "HY-Ego/治理/条件类型/v1",
+    "HY-Ego/治理/条件项类型/v1",
+    "HY-Ego/治理/结果类型/v1",
+    "HY-Ego/治理/结果项类型/v1",
+    "HY-Ego/治理/被认知需求类型/v1",
+    "HY-Ego/治理/任务类型/v1",
+    "HY-Ego/治理/任务虚拟存在类型/v1"};
+constexpr const char* 栏名表[]{
+    "HY-Ego/治理/函数绑定字段/v1",
+    "HY-Ego/治理/出处字段/v1",
+    "HY-Ego/治理/作用域字段/v1",
+    "HY-Ego/治理/动作字段/v1",
+    "HY-Ego/治理/参数映射字段/v1",
+    "HY-Ego/治理/共同约束字段/v1",
+    "HY-Ego/治理/登记结果字段/v1",
+    "HY-Ego/治理/信息类型字段/v1",
+    "HY-Ego/治理/范围概念字段/v1",
+    "HY-Ego/治理/特征类型字段/v1",
+    "HY-Ego/治理/条件定义字段/v1",
+    "HY-Ego/治理/对象字段/v1",
+    "HY-Ego/治理/判定定义字段/v1",
+    "HY-Ego/治理/值域字段/v1",
+    "HY-Ego/治理/时间约束字段/v1",
+    "HY-Ego/治理/联合约束字段/v1",
+    "HY-Ego/治理/主体字段/v1",
+    "HY-Ego/治理/目标字段/v1",
+    "HY-Ego/治理/比较关系字段/v1",
+    "HY-Ego/治理/建立需求字段/v1"};
+bool 适用栏(种 类, 栏 名) {
+    if (类 == 种::方法) return 名 <= 栏::联合约束;
+    if (类 == 种::任务) return 名 == 栏::出处 || 名 == 栏::建立需求;
+    return 名 == 栏::出处 || 名 == 栏::作用域 || 名 == 栏::信息类型 || 名 == 栏::特征类型 ||
+        名 == 栏::值域 || 名 == 栏::主体 || 名 == 栏::目标 || 名 == 栏::比较关系;
+}
+const 字段关系* 单栏(const std::vector<命中>& 行, 答& 回) {
+    if (行.size()!=1) { 回.状态 = 行.empty() ? 判::材料缺失 : 判::重复; return nullptr; }
+    auto* 字 = 行[0].全项 ? std::get_if<字段关系>(&*行[0].全项) : nullptr;
+    if (!字 || 字->编码 != 行[0].编码) { 回.状态 = 判::损坏; return nullptr; }
+    return 字;
+}
+}
+
+bool 重构_登记节点::核栏(std::initializer_list<栏> 必, std::initializer_list<栏> 可) const noexcept {
+    for (auto 名 : 必) if (!引用.contains(名)) return false;
+    for (auto& [名,值] : 引用)
+        if (值==稳定码{} || (std::find(必.begin(),必.end(),名)==必.end()
+            && std::find(可.begin(),可.end(),名)==可.end())) return false;
+    return true;
+}
+
+答 重构_登记定键::初始化(新_基础数据集& 库, 重构_引导方式 方式, 种 根, 栏 定位,
+    核法 核, 码 组织, 码 成员) noexcept {
+    库_ = nullptr;
+    return 受理<答>([&](答& 回) {
+        类_.clear();
+        栏_.clear();
+        std::vector<const char*> 名{类型标记, "HY-Ego/治理/位置或方向/v1"};
+        auto 末 = 根 == 种::方法 ? 种::结果项 : 根 == 种::任务 ? 种::任务虚拟存在 : 根;
+        for (auto i = static_cast<size_t>(根); i<=static_cast<size_t>(末); ++i) {
+            名.push_back(类名表[i]);
+            类_.emplace(static_cast<种>(i),码{});
+        }
+        for (size_t i=0; i<std::size(栏名表); ++i) if (适用栏(根,static_cast<栏>(i))) {
+            名.push_back(根==种::被认知需求 && static_cast<栏>(i)==栏::出处 ? "HY-Ego/3100/需求来源项/v1" : 栏名表[i]);
+            栏_.emplace(static_cast<栏>(i),码{});
+        }
+        std::vector<码> 键(名.size());
+        if (!初始化键(库,方式,名,键,回)) return;
+        类型_=键[0]; 数值_=键[1];
+        size_t 位=2;
+        for (auto& 对 : 类_) 对.second=键.at(位++);
+        for (auto& 对 : 栏_) 对.second=键.at(位++);
+        根类_=根; 定位_=定位; 核_=核; 组织_=组织; 成员_=成员; 库_=&库;
+    });
+}
+
+重构_登记结果 重构_登记定键::办(码 点, const 项型* 新, const 重构_登记所有者* 主) const noexcept {
+    return 受理<重构_登记结果>([&](重构_登记结果& 回) {
+        if (!库_) { 回.状态=判::未初始化; return; }
+        if (!新 && 点==码{}) { 回.状态=判::输入非法; return; }
+        变化组 组;
+        读取请求 求;
+        读取结果 读;
+        const auto 键=栏_.at(定位_);
+        auto 逆查=[&](码 标) {
+            求.项={读取项{目标引用项{标,键}}};
+            return 取保护(*库_,求,读,组,回);
+        };
+        回.步骤=步::定位;
+        if (新) {
+            if (新->类别!=根类_ || 新->身份!=码{}) { 回.状态=判::输入非法; return; }
+            回.状态=核_(*新);
+            if (回.状态!=判::就绪) return;
+            if (!主) { 回.状态=判::材料缺失; return; }
+            auto 标=新->引用.at(定位_);
+            if (标==码{}) { 回.状态=判::材料缺失; return; }
+            if (!逆查(标)) return;
+            if (读.逐项[0].empty()) std::get<集合要求>(组.前提.back()).最终唯一=true;
+            else {
+                auto* 字=单栏(读.逐项[0],回);
+                if (!字) return;
+                点=字->宿主;
+                if (点==码{}) { 回.状态=判::损坏; return; }
+            }
+        }
+        const bool 建=点==码{};
+        项型 实;
+        if (建) 实=*新;
+        std::set<码> 见, 外引, 持有;
+        constexpr auto 持有位=特征结构内部::持有角色;
+        std::vector<本片位置> 槽;
+        std::vector<项型*> 行;
+        回.步骤=步::核验;
+        auto 遍历=[&](auto&& 自, 项型& 项, 码 本, 码 父, std::int64_t 序,
+            const 项型* 应, std::optional<端点> 上, int 深)->bool {
+            if (深>4) { 回.状态=判::损坏; return false; }
+            行.push_back(&项);
+            if (建) {
+                if (项.身份!=码{}) { 回.状态=判::输入非法; return false; }
+                const 本片位置 位{组.项.size()};
+                槽.push_back(位);
+                组.项.push_back(变化项{新节点{上,-序}});
+                组.项.push_back(变化项{新字段{位,类型_,端点{类_.at(项.类别)}}});
+                if (项.数值) 组.项.push_back(变化项{新字段{位,数值_,直接值{*项.数值}}});
+                for (auto& [名,值] : 项.引用) 组.项.push_back(变化项{新字段{位,栏_.at(名),端点{值}}});
+                if (!深 && 组织_!=码{}) 组.项.push_back(变化项{新字段{组织_,成员_,端点{位}}});
+                std::int64_t i=0;
+                for (auto& 子 : 项.子项) if (!自(自,子,码{},码{},++i,nullptr,端点{位},深+1)) return false;
+            } else {
+                if (!见.insert(本).second) { 回.状态=判::重复; return false; }
+                求.项={读取项{宿主字段项{本,类型_}},读取项{邻接项{本,方向::入向,边类::父子}},
+                    读取项{邻接项{本,方向::出向,边类::父子}},读取项{宿主字段项{本,数值_}}};
+                for (auto& 对 : 栏_) 求.项.push_back(读取项{宿主字段项{本,对.second}});
+                if (!深 && 组织_!=码{}) 求.项.push_back(读取项{目标引用项{本,成员_}});
+                if (!取保护(*库_,求,读,组,回)) return false;
+                auto& 组读=读.逐项;
+                if (组读[0].empty() && !深) { 回.状态=判::未找到; return false; }
+                auto* 字=单栏(组读[0],回);
+                if (!字) return false;
+                auto 类=std::find_if(类_.begin(),类_.end(),[&](auto& 对){return 字->内容==字段内容{对.second};});
+                if (类==类_.end() || (!深 && 类->first!=根类_)) { 回.状态=判::非本类; return false; }
+                项={类->first,本};
+                if (!深) {
+                    if (!组读[1].empty()) { 回.状态=判::损坏; return false; }
+                    if (组织_!=码{} && !核引用(组读.back(),组织_,成员_,本,回)) return false;
+                } else {
+                    auto* 边=组读[1].size()==1 ? std::get_if<外部关系>(&*组读[1][0].全项) : nullptr;
+                    if (!边 || 边->源!=父 || 边->角色!=-序 || 边->目标!=本) { 回.状态=判::损坏; return false; }
+                }
+                if (!组读[3].empty()) {
+                    字=单栏(组读[3],回);
+                    if (!字) return false;
+                    auto* 原=std::get_if<直接值>(&字->内容);
+                    auto* 值=原 ? std::get_if<std::int64_t>(原) : nullptr;
+                    if (!值) { 回.状态=判::损坏; return false; }
+                    项.数值=*值;
+                }
+                size_t j=4;
+                for (auto& 对 : 栏_) {
+                    auto& 格=组读[j++];
+                    if (格.empty()) continue;
+                    字=单栏(格,回);
+                    if (!字) return false;
+                    auto* 值=std::get_if<码>(&字->内容);
+                    if (!值) { 回.状态=判::损坏; return false; }
+                    项.引用.emplace(对.first,*值);
+                }
+                // 负角色给直属有序定义，虚拟存在另持正式F。
+                std::vector<码> 子码(组读[2].size());
+                size_t 数=0;
+                for (auto& 命 : 组读[2]) {
+                    auto* 边=std::get_if<外部关系>(&*命.全项);
+                    if (!边 || 边->源!=本 || 边->目标==码{}) { 回.状态=判::损坏; return false; }
+                    if (边->角色==持有位 && (项.类别==种::方法虚拟存在 || 项.类别==种::任务虚拟存在)) {
+                        if (!持有.insert(边->目标).second) { 回.状态=判::重复; return false; }
+                        continue;
+                    }
+                    if (边->角色>=0 || 边->角色 < -static_cast<std::int64_t>(子码.size())
+                        || 子码[-边->角色-1]!=码{}) { 回.状态=判::损坏; return false; }
+                    子码[-边->角色-1]=边->目标;
+                    ++数;
+                }
+                for (size_t i=0;i<数;++i) if (子码[i]==码{}) { 回.状态=判::损坏; return false; }
+                子码.resize(数);
+                if (应 && (应->身份!=码{} || 应->类别!=项.类别 || 应->数值!=项.数值 ||
+                    应->引用!=项.引用 || 应->子项.size()!=子码.size())) { 回.状态=判::引用冲突; return false; }
+                项.子项.resize(子码.size());
+                for (size_t i=0;i<子码.size();++i)
+                    if (!自(自,项.子项[i],子码[i],本,i+1,应 ? &应->子项[i] : nullptr,{},深+1)) return false;
+            }
+            for (auto& 对 : 项.引用) {
+                if (对.second==码{}) { 回.状态=判::材料缺失; return false; }
+                外引.insert(对.second);
+            }
+            return true;
+        };
+        if (!遍历(遍历,实,点,码{},0,新,{},0)) return;
+        if (!建) {
+            回.状态=核_(实);
+            if (回.状态!=判::就绪) return;
+            if (!新 && !逆查(实.引用.at(定位_))) return;
+            if (!新 && !核引用(读.逐项[0],点,键,实.引用.at(定位_),回)) return;
+        }
+
+        if (!主) { 回.状态=判::材料缺失; return; }
+        求.项.clear();
+        for (auto 引 : 外引) {
+            if (见.contains(引)) { 回.状态=判::引用冲突; return; }
+            求.项.push_back(读取项{按码项{种类::节点,引}});
+        }
+        // 按码点读不能装成集合前提。发表保护由下方各所有者的原字段或边承担。
+        if (!取(*库_,求,读,回)) return;
+        for (auto& 集 : 读.逐项) if (集.size()!=1) { 回.状态=判::材料缺失; return; }
+        变化组 附;
+        std::optional<端点> 特征;
+        回.状态=主->核交(*库_,实,槽,组.项.size(),附,特征);
+        if (回.状态!=判::就绪) {
+            if (回.状态==判::已读 || 回.状态==判::新建 || 回.状态==判::复用) 回.状态=判::内部不一致;
+            return;
+        }
+        if (建==附.项.empty()) { 回.状态=建 ? 判::材料缺失 : 判::引用冲突; return; }
+        std::set<码> 待证=外引;
+        if (根类_!=种::被认知需求) {
+            if (!特征) { 回.状态=判::材料缺失; return; }
+            if (建) {
+                auto* 位=std::get_if<本片位置>(&*特征);
+                if (!位 || 位->序位<组.项.size() || 位->序位-组.项.size()>=附.项.size()) {
+                    回.状态=判::引用冲突; return;
+                }
+                auto* 节=std::get_if<新节点>(&附.项[位->序位-组.项.size()].操作);
+                auto* 父=节 && 节->父 ? std::get_if<本片位置>(&*节->父) : nullptr;
+                if (!父 || 父->序位!=槽.at(1).序位 || 节->角色!=持有位) { 回.状态=判::引用冲突; return; }
+            } else {
+                auto* 编=std::get_if<码>(&*特征);
+                if (!编 || !持有.contains(*编)) { 回.状态=判::引用冲突; return; }
+                待证.insert(*编);
+            }
+        } else if (特征) { 回.状态=判::输入非法; return; }
+        for (auto& 前 : 附.前提) {
+            auto* 要=std::get_if<集合要求>(&前);
+            auto* 原=要 ? std::get_if<std::vector<记录>>(&要->预期) : nullptr;
+            if (!原 || std::holds_alternative<按码项>(要->范围.范围)) { 回.状态=判::输入非法; return; }
+            for (auto& 记 : *原) {
+                if (auto* 字=std::get_if<字段关系>(&记)) 待证.erase(字->宿主);
+                if (auto* 边=std::get_if<外部关系>(&记)) { 待证.erase(边->源); 待证.erase(边->目标); }
+            }
+            组.前提.push_back(std::move(前));
+        }
+        if (!待证.empty()) { 回.状态=判::材料缺失; return; }
+        std::optional<码> 特征码;
+        if (!建) {
+            if (特征) 特征码=std::get<码>(*特征);
+            if (!同根复核(*库_,组,回)) return;
+            回.状态=新 ? 判::复用 : 判::已读;
+        } else {
+            bool 挂接=false;
+            for (auto& 变 : 附.项) {
+                auto 指根=[&](const 端点& 端) {
+                    auto* 位=std::get_if<本片位置>(&端);
+                    return 位 && 位->序位==槽.front().序位;
+                };
+                if (auto* 字=std::get_if<新字段>(&变.操作)) {
+                    auto* 引=std::get_if<端点>(&字->内容);
+                    挂接 |= 指根(字->宿主) || (引 && 指根(*引));
+                } else if (auto* 边=std::get_if<新边>(&变.操作)) {
+                    挂接 |= 指根(边->源) || 指根(边->目标);
+                } else if (!std::holds_alternative<新节点>(变.操作)) {
+                    回.状态=判::范围未开放; return;
+                }
+                组.项.push_back(std::move(变));
+            }
+            if (根类_==种::被认知需求 && !挂接) { 回.状态=判::材料缺失; return; }
+            auto 数=组.项.size();
+            回.步骤=步::发布;
+            if (!核发表(库_->发布({std::move(组)}),数,回)) return;
+            for (size_t i=0;i<行.size();++i) 行[i]->身份=回.发表->映射.at(槽.at(i).序位).编码;
+            auto 验=办(实.身份,nullptr,主);
+            回.底座=std::move(验.底座);
+            if (验.状态!=判::已读 || !验.信息) { 失败(回,验.状态); return; }
+            if (特征) 特征码=回.发表->映射.at(std::get<本片位置>(*特征).序位).编码;
+            if (*验.信息!=实 || 特征码!=验.启用或状态特征) { 失败(回,判::前提变化); return; }
+            回.状态=判::新建;
+        }
+        回.信息=std::move(实);
+        回.启用或状态特征=特征码;
+        回.步骤=步::交付;
+    });
+}
+} // namespace 海中鱼巣
