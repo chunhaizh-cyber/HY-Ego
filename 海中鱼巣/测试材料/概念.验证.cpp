@@ -2,6 +2,7 @@
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 #include "概念.验证.h"
+#include "../领域/关系处理.当前取值.h"
 #include "../领域/结构.方法.h"
 #include "../领域/结构.任务.h"
 #include "../领域/结构.需求.h"
@@ -544,7 +545,7 @@ void 本地加工(bool 首建, bool 发生 = false, bool 同域 = false, bool �
     核(库.保存屏障({120000}).结果状态 == 结论::保存已确认);
     核(库.关闭({}).结果状态 == 结论::已关闭);
 }
-void 多型验证(bool 首建, bool 拆分 = false, bool 期间 = false, bool 复合 = false) {
+void 多型验证(bool 首建, bool 拆分 = false, bool 期间 = false, bool 复合 = false, bool 取值 = false) {
     using 判 = 重构_结构结论;
     新_基础数据集 库;
     重构_四根引用 引用;
@@ -600,6 +601,88 @@ void 多型验证(bool 首建, bool 拆分 = false, bool 期间 = false, bool �
         }
         return 回.信息.value();
     };
+    if (取值) {
+        using 论=重构_取值判定;
+        using 源型=重构_非标量来源;
+        重构_不可变材料类 材料(库);
+        重构_语言类 语言(库,材料);
+        重构_关系概念类 关系(语言);
+        核(材料.初始化(方式).状态==判::就绪 && 语言.初始化(方式).状态==判::就绪);
+        核(关系.建立或取得登记根().信息.has_value());
+        重构_签发服务 主{存在,场景,特征,状态};
+        auto 目录=关系.已签发目录();
+        auto 选=关系.当前取值组();
+        if (首建) {
+            auto 缺=关系.建立或取得基础定义(主,选[0]);
+            核(!缺.发表 && 缺.状态==判::未找到);
+            核(关系.登记定义组(主,std::array{目录[1],目录[39],目录[40]}).完成数==3);
+        }
+        auto 批=关系.登记定义组(主,选);
+        if (批.完成数!=2) {
+            auto 报告=L"组合登记 "+std::to_wstring(static_cast<int>(批.状态));
+            Assert::Fail(报告.c_str());
+        }
+        std::array<重构_关系定义身份,2> 定义{};
+        for (size_t i=0;i<2;++i) {
+            auto& 项=批.逐项.at(i);
+            核(项.状态==(首建 ? 判::新建 : 判::复用) && 项.发表.has_value()==首建);
+            auto 码读=查(关系.按码获取基础定义(主,项.信息.value().身份),__LINE__);
+            auto 号读=查(关系.按编号读取定义(主,i ? "C030-2" : "C030-1"),__LINE__);
+            定义[i]=码读.身份;
+            核(号读.身份.编码==码读.身份.编码 && 号读.签名==码读.签名);
+            auto& 参=码读.签名.参数;
+            核(参.size()==4 && 参[0].子定义==参[3].子定义 && 参[0].子位置==0 && !参[3].对外);
+            for (size_t j=0;j<4;++j) {
+                auto 叶=查(关系.按码获取基础定义(主,{参[j].子定义}),__LINE__);
+                核(叶.签名.正式编号==(j==1 ? "B023-1" : j==2 ? "B025-1" : "B021-1"));
+                核(参[j].对外==(j!=3) && 参[j].子位置==(j ? 1 : 0));
+            }
+        }
+        if (首建) {
+            auto 建=[&]{ return 查(场景.建立本地空成员(绑,{}),__LINE__).成员.at(0).存在; };
+            auto 父=建(),甲=建(),乙=建();
+            查(存在.建立首次组成(绑,服务,父,甲),__LINE__);
+            查(场景.写入成员颜色(绑,加工,甲,色[0]),__LINE__);
+            查(场景.写入成员颜色(绑,加工,甲,色[1]),__LINE__);
+            auto 前=查(存在.建立首次组成(绑,服务,父,乙),__LINE__);
+            查(存在.解除首次组成(绑,服务,父,乙,前.关系),__LINE__);
+        }
+        auto 范围=查(场景.读取本地成员范围(绑,域::直接),__LINE__);
+        std::array<重构_存在身份,3> 人{};
+        for (auto& 行:范围.成员) {
+            auto 数=存在.读取直接特征身份(行.存在).身份组.value().size();
+            核(数<3 && 人[数].编码==稳定码{});
+            人[数]=行.存在;
+        }
+        核(范围.成员.size()==3);
+        auto 求=[&](size_t i,size_t j,源型 源头,std::optional<稳定码> 比,论 预,int 行) {
+            auto 回=重构_当前取值服务::求值(关系,主,类型,值,定义[i],人[j],源头,比);
+            if (回.状态!=判::已读 || 回.判定!=预) {
+                auto 报告=std::to_wstring(行)+L" 取值 "+std::to_wstring(static_cast<int>(回.状态));
+                Assert::Fail(报告.c_str());
+            }
+            return 回.见证;
+        };
+        auto 彩=源型::RGB颜色,整=源型::所属整体;
+        auto 唯=求(0,2,彩,{},论::取得,__LINE__).value();
+        核(唯.当前值==重构_准确值载体{色[1].编码});
+        核(求(0,2,彩,色[0].编码,论::不匹配,__LINE__).value().特征.编码==唯.特征.编码);
+        核(求(1,2,彩,色[1].编码,论::匹配,__LINE__).value().特征.编码==唯.特征.编码);
+        核(!求(1,2,彩,色[0].编码,论::不匹配,__LINE__));
+        核(求(0,2,整,人[0].编码,论::匹配,__LINE__).value().特征.编码!=唯.特征.编码);
+        核(!求(1,2,整,人[1].编码,论::不匹配,__LINE__));
+        auto 空=求(0,1,整,{},论::未知,__LINE__);
+        核(空 && !空->当前值);
+        核(!求(1,1,整,人[0].编码,论::未知,__LINE__));
+        核(!求(0,1,彩,{},论::无对应特征,__LINE__));
+        核(!求(1,0,彩,色[0].编码,论::不匹配,__LINE__));
+        auto 错=重构_当前取值服务::求值(关系,主,类型,值,定义[1],人[2],彩,人[0].编码);
+        核(!错.判定 && 错.材料失败 && !错.见证 && 错.状态!=判::已读);
+        核(库.核收引导({库号,true,本.编码}).结果状态==结论::已核收);
+        核(库.保存屏障({120000}).结果状态==结论::保存已确认);
+        核(库.关闭({}).结果状态==结论::已关闭);
+        return;
+    }
     if (期间) {
         if (首建) {
             auto 建=[&] { return 查(场景.建立本地空成员(绑,{}),__LINE__).成员.at(0).存在; };
@@ -912,6 +995,8 @@ void Concepts::ChangeDefinitionInput() { 变化定义验证(true); }
 void Concepts::ChangeDefinitionRecovery() { 变化定义验证(false); }
 void Concepts::DomainSplitInput() { 多型验证(true, true); }
 void Concepts::DomainSplitRecovery() { 多型验证(false, true); }
+void Concepts::CurrentFeatureInput() { 多型验证(true,false,false,false,true); }
+void Concepts::CurrentFeatureRecovery() { 多型验证(false,false,false,false,true); }
 void Concepts::CompoundInput() { 多型验证(true,false,true,true); }
 void Concepts::CompoundRecovery() { 多型验证(false,false,true,true); }
 void Concepts::PeriodInput() { 多型验证(true,false,true); }

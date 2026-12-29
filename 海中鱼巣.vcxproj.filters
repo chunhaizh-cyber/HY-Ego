@@ -543,6 +543,9 @@
     <ClInclude Include="海中鱼巣\领域\结构.关系概念.h">
       <Filter>头文件</Filter>
     </ClInclude>
+    <ClInclude Include="海中鱼巣\领域\关系处理.当前取值.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
     <ClInclude Include="海中鱼巣\领域\结构.特征.h">
       <Filter>头文件</Filter>
     </ClInclude>

@@ -50,6 +50,7 @@ public:
     重构_关系登记结果 建立或取得登记根() noexcept;
     重构_关系登记结果 读取登记根() const noexcept;
     重构_定义批结果 登记定义组(const 重构_签发服务&, std::span<const 重构_规范连接>) noexcept;
+    static std::span<const 重构_规范连接> 当前取值组() noexcept;
     static std::span<const 重构_规范连接> 已签发目录() noexcept;
     重构_定义批结果 登记先天定义(const 重构_签发服务&) noexcept;
     重构_定义结果 建立或取得基础定义(const 重构_签发服务&, 重构_规范连接) noexcept;

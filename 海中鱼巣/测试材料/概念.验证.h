@@ -14,6 +14,8 @@ public:
     TEST_METHOD(ChangeDefinitionRecovery);
     TEST_METHOD(DomainSplitInput);
     TEST_METHOD(DomainSplitRecovery);
+    TEST_METHOD(CurrentFeatureInput);
+    TEST_METHOD(CurrentFeatureRecovery);
     TEST_METHOD(CompoundInput);
     TEST_METHOD(CompoundRecovery);
     TEST_METHOD(PeriodInput);

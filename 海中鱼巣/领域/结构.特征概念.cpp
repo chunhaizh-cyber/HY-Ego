@@ -434,6 +434,8 @@ bool 重构_特征概念类::核方法规格(新_基础数据集& 库, 定义源
     return 回;
 }
 
+bool 重构_特征概念类::同库(const 新_基础数据集& 库) const noexcept { return &所属_.库_==&库; }
+
 重构_非标量类型结果 重构_特征概念类::读取非标量类型(重构_非标量来源 来源) const noexcept {
     return 取非标量(来源, false);
 }
