@@ -6,6 +6,8 @@ using namespace Microsoft::VisualStudio::CppUnitTestFramework;
 
 TEST_CLASS(Concepts) {
 public:
+    TEST_METHOD(ReferenceTypesInput);
+    TEST_METHOD(ReferenceTypesRecovery);
     TEST_METHOD(GovernedInput);
     TEST_METHOD(GovernedRecovery);
     TEST_METHOD(ChangeDefinitionInput);
