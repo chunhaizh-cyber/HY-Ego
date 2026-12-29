@@ -13,6 +13,9 @@ struct 重构_当前投影 {
     基础数据::稳定码 持有者, 持有边, 所属特征概念;
     std::optional<重构_准确值载体> 当前值;
 };
+struct 重构_当前组结果 : 重构_结构回执 {
+    std::optional<std::vector<重构_当前投影>> 信息;
+};
 struct 重构_当前结果 : 重构_结构回执 {
     std::optional<重构_当前投影> 信息;
 };
@@ -24,7 +27,8 @@ class 重构_特征类 final {
     friend class 重构_场景类;
     friend class 重构_存在类;
     bool 整体首值(基础数据::稳定码, 基础数据::稳定码, 基础数据::端点, 基础数据::端点,
-        bool, 基础数据::变化组&, 重构_结构回执&) const;
+        bool, 基础数据::变化组&, 重构_结构回执&, bool 已解除 = false) const;
+    bool 清除当前(基础数据::稳定码, 基础数据::稳定码, 基础数据::变化组&, 重构_结构回执&) const;
     friend class 重构_特征概念类;
     bool 参加颜色(struct 重构_颜色参与&) const;
     新_基础数据集& 库_;
@@ -40,6 +44,7 @@ public:
     重构_特征类(const 重构_特征类&) = delete;
     重构_特征类& operator=(const 重构_特征类&) = delete;
     重构_结构回执 初始化(重构_引导方式) noexcept;
+    重构_当前组结果 读取当前组(std::span<const 重构_特征身份>) const noexcept;
     重构_当前结果 读取当前投影(重构_特征身份) const noexcept;
 };
 

@@ -6,6 +6,8 @@ using namespace Microsoft::VisualStudio::CppUnitTestFramework;
 
 TEST_CLASS(Scenes) {
 public:
+    TEST_METHOD(DetachInput);
+    TEST_METHOD(DetachRecovery);
     TEST_METHOD(ContractInput);
     TEST_METHOD(ContractRecovery);
     TEST_METHOD(WholeInput);
