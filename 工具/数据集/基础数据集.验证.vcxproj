@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|x64"><Configuration>Debug</Configuration><Platform>x64</Platform></ProjectConfiguration>
+    <ProjectConfiguration Include="Release|x64"><Configuration>Release</Configuration><Platform>x64</Platform></ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>18.0</VCProjectVersion>
+    <ProjectGuid>{D50F8D42-D40A-40D9-9966-C0BA02B47B37}</ProjectGuid>
+    <Keyword>Win32Proj</Keyword>
+    <ProjectSubType>NativeUnitTestProject</ProjectSubType>
+    <RootNamespace>DataL1Tests</RootNamespace>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Label="Configuration">
+    <ConfigurationType>DynamicLibrary</ConfigurationType>
+    <UseDebugLibraries Condition="'$(Configuration)'=='Debug'">true</UseDebugLibraries>
+    <UseDebugLibraries Condition="'$(Configuration)'=='Release'">false</UseDebugLibraries>
+    <WholeProgramOptimization Condition="'$(Configuration)'=='Release'">true</WholeProgramOptimization>
+    <PlatformToolset>v145</PlatformToolset>
+    <CharacterSet>Unicode</CharacterSet>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <PropertyGroup>
+    <TargetName>DataL1Tests</TargetName>
+    <OutDir>$(ProjectDir)..\..\x64\$(Configuration)\</OutDir>
+    <IntDir>$(ProjectDir)..\..\x64\$(Configuration)\DataL1Tests\</IntDir>
+  </PropertyGroup>
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <WarningLevel>Level3</WarningLevel>
+      <SDLCheck>true</SDLCheck>
+      <ConformanceMode>true</ConformanceMode>
+      <LanguageStandard>stdcpp20</LanguageStandard>
+      <AdditionalOptions>/utf-8 /bigobj %(AdditionalOptions)</AdditionalOptions>
+      <PreprocessorDefinitions Condition="'$(Configuration)'=='Debug'">_DEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions Condition="'$(Configuration)'=='Release'">NDEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <FunctionLevelLinking Condition="'$(Configuration)'=='Release'">true</FunctionLevelLinking>
+      <IntrinsicFunctions Condition="'$(Configuration)'=='Release'">true</IntrinsicFunctions>
+    </ClCompile>
+    <Link>
+      <AdditionalDependencies>bcrypt.lib;psapi.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <ClInclude Include="..\..\海中鱼巣\核心\新_基础数据集.数据.h" />
+    <ClInclude Include="..\..\海中鱼巣\核心\新_基础数据集.服务.h" />
+    <ClCompile Include="..\..\海中鱼巣\核心\新_基础数据集.服务.cpp" />
+    <ClInclude Include="..\..\海中鱼巣\核心\新_基础数据集.编码.h" />
+    <ClCompile Include="..\..\海中鱼巣\核心\新_基础数据集.编码.cpp" />
+    <ClInclude Include="..\..\海中鱼巣\核心\新_基础数据集.页树.h" />
+    <ClCompile Include="..\..\海中鱼巣\核心\新_基础数据集.页树.cpp" />
+    <ClInclude Include="..\..\海中鱼巣\核心\新_基础数据集.发布.h" />
+    <ClCompile Include="..\..\海中鱼巣\核心\新_基础数据集.发布.cpp" />
+    <ClInclude Include="..\..\海中鱼巣\核心\新_基础数据集.存储.h" />
+    <ClCompile Include="..\..\海中鱼巣\核心\新_基础数据集.存储.cpp" />
+    <ClInclude Include="..\..\海中鱼巣\核心\新_基础数据集.介质.h" />
+    <ClCompile Include="..\..\海中鱼巣\核心\新_基础数据集.介质.cpp" />
+    <ClInclude Include="..\..\海中鱼巣\测试材料\基础数据集.验证.h" />
+    <ClCompile Include="..\..\海中鱼巣\测试材料\基础数据集.验证.cpp" />
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+</Project>

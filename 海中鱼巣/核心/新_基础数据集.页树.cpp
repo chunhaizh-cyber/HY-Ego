@@ -492,6 +492,38 @@ std::uint64_t 交付量(const 命中& 项) {
 }
 }
 
+void 页树::扫描范围(const 读取项& 项) {
+    for (auto& 条 : 项.同宿主) { 要码(条.键); 验限定(条.条件); }
+    std::visit([](const auto& 值) {
+        using 类 = std::decay_t<decltype(值)>;
+        if constexpr (std::is_same_v<类, 邻接项>) {
+            要码(值.起点);
+            要边类(值.类型);
+            if (值.朝向 != 方向::出向 && 值.朝向 != 方向::入向) throw 结论::入口非法;
+            if (值.对端) 要码(*值.对端);
+        } else if constexpr (std::is_same_v<类, 宿主字段项>) {
+            要码(值.宿主); 要码(值.键);
+            if (值.条件) 验限定(*值.条件);
+        } else if constexpr (std::is_same_v<类, 目标引用项>) {
+            要码(值.目标);
+            if (值.键) 要码(*值.键);
+        } else if constexpr (std::is_same_v<类, 闭包项>) 要码(值.目标);
+        else if constexpr (std::is_same_v<类, 逆查项>) { 要码(值.键); 验限定(值.条件); }
+    }, 项.范围);
+    if (std::holds_alternative<闭包项>(项.范围) && (!项.同宿主.empty() || !项.附带键.empty()))
+        throw 结论::入口非法;
+}
+
+void 页树::流式核对(const 记录& 项) {
+    要码(取码(项));
+    if (auto* 边 = std::get_if<外部关系>(&项)) {
+        要码(边->源); 要码(边->目标); 要边类(边->类型);
+    } else if (auto* 字段 = std::get_if<字段关系>(&项)) {
+        要码(字段->宿主); 要码(字段->键);
+        if (auto* 引 = std::get_if<稳定码>(&字段->内容)) 要码(*引);
+    }
+}
+
 // 在单根上逐项消费，一次只保留当前驱动项和必要投影。
 struct 取项器 {
     const 根引& 根;
@@ -508,14 +540,23 @@ struct 取项器 {
     bool 仅判{};
     std::set<前缀>* 依赖{};
     std::uint64_t 待交字节{};
+    bool 条件超额{};
 
     取项器(const 根引& 本根, const 读取项& 项, const 窗口* 限额 = nullptr, bool 核验 = false)
         : 根(本根), 请求(项), 界(限额), 仅判(核验) {
         路.计 = &附页;
-        if (界) 附页.上限 = (std::min)(界->检查页, 界->读取字节 / 页字节);
+        页树::扫描范围(请求);
+        if (界) {
+            if (!界->检查项 || !界->检查页 || !界->读取字节 || !界->返回项 || !界->返回字节)
+                throw 结论::入口非法;
+            if (界->下界) 要码(*界->下界);
+            if (界->上界) 要码(*界->上界);
+            if (界->下界 && 界->上界 && *界->上界 < *界->下界) throw 结论::入口非法;
+            附页.上限 = (std::min)(界->检查页, 界->读取字节 / 页字节);
+        }
         auto 核节点 = [&](const 稳定码& 码) { 要记录(根, 码, 种类::节点, 附页); };
         for (auto& 附 : 请求.附带键) 核节点(附);
-        for (auto& 附 : 请求.同宿主) { 核节点(附.键); 验限定(附.条件); }
+        for (auto& 附 : 请求.同宿主) 核节点(附.键);
         std::visit([&](const auto& 值) {
             using 类 = std::decay_t<decltype(值)>;
             if constexpr (std::is_same_v<类, 按码项>) {
@@ -523,13 +564,10 @@ struct 取项器 {
                 if (值.类别 == 种类::边 && (!请求.同宿主.empty() || !请求.附带键.empty())) throw 结论::入口非法;
             } else if constexpr (std::is_same_v<类, 邻接项>) {
                 核节点(值.起点);
-                要边类(值.类型);
-                if (值.朝向 != 方向::出向 && 值.朝向 != 方向::入向) throw 结论::入口非法;
                 if (值.对端) 核节点(*值.对端);
                 域.push_back({值.朝向 == 方向::出向 ? 索引::源边 : 索引::目标边, 值.起点, 数码(static_cast<unsigned>(值.类型))});
             } else if constexpr (std::is_same_v<类, 宿主字段项>) {
                 核节点(值.宿主); 核节点(值.键);
-                if (值.条件) 验限定(*值.条件);
                 域.push_back({索引::所属, 值.宿主, 值.键});
             } else if constexpr (std::is_same_v<类, 目标引用项>) {
                 核节点(值.目标);
@@ -537,13 +575,12 @@ struct 取项器 {
                 else 域.push_back({索引::入向, 值.目标, {}});
             } else if constexpr (std::is_same_v<类, 闭包项>) {
                 核节点(值.目标);
-                if (!请求.同宿主.empty() || !请求.附带键.empty()) throw 结论::入口非法;
                 for (auto 表 : {索引::所属, 索引::入向, 索引::键消费, 索引::源边, 索引::目标边})
                     域.push_back({表, 值.目标, {}});
             } else if constexpr (std::is_same_v<类, 自键项>) {
                 域.push_back({索引::自键, 数码(值.标记.index()+1), 数码(标记散列(值.标记))});
             } else if constexpr (std::is_same_v<类, 逆查项>) {
-                核节点(值.键); 验限定(值.条件);
+                核节点(值.键);
                 域.push_back({索引::键消费, 值.键, {}});
             } else throw 结论::入口非法;
         }, 项.范围);
@@ -553,11 +590,6 @@ struct 取项器 {
         }
         起键 = {域.front().表, 域.front().首, 域.front().次, {}};
         if (!界) return;
-        if (!界->检查项 || !界->检查页 || !界->读取字节 || !界->返回项 || !界->返回字节)
-            throw 结论::入口非法;
-        if (界->下界) 要码(*界->下界);
-        if (界->上界) 要码(*界->上界);
-        if (界->下界 && 界->上界 && *界->上界 < *界->下界) throw 结论::入口非法;
         if (界->下界 && 域.size() == 1) 起键.码 = *界->下界;
         if (!界->上次) return;
         const auto& 续 = *界->上次;
@@ -590,10 +622,15 @@ struct 取项器 {
             auto 项 = 回核(根, 槽->键, 附页);
             const auto& 字段 = std::get<字段关系>(*项);
             if (!条件 || 匹配(字段.内容, *条件)) {
-                if (仅判) return true;
+                if (仅判 || 条件超额) return true;
                 if (界) {
                     const auto 带 = 编码器::编码长度(字段);
-                    if (带 > 界->返回字节 - 统计.交付字节 - 待交字节) throw 预算耗尽{};
+                    if (带 > 界->返回字节 - 统计.交付字节 - 待交字节) {
+                        if (!条件) throw 预算耗尽{};
+                        // 后续条件可能排除本项，先判完再决定是否真的需要交付。
+                        条件超额 = true;
+                        return true;
+                    }
                     待交字节 += 带;
                 }
                 输出.push_back(字段);
@@ -627,6 +664,7 @@ struct 取项器 {
             if (依赖) 依赖->insert({索引::所属, *交.对应节点, 条.键});
             if (!取字段(*交.对应节点, 条.键, &条.条件, 交.条件项)) return false;
         }
+        if (条件超额) throw 预算耗尽{};
         if (!仅判) for (const auto& 键 : 请求.附带键) 取字段(*交.对应节点, 键, nullptr, 交.附带);
         if (!请求.只取身份) {
             if (界 && 内容大小(*原) > 界->返回字节 - 统计.交付字节 - 待交字节) throw 预算耗尽{};
@@ -657,6 +695,7 @@ struct 取项器 {
             if (界 && 域.size() == 1 && 界->上界 && 键.码 >= *界->上界) break;
             命中 交;
             待交字节 = 0;
+            条件超额 = false;
             const bool 区间内 = !界 || ((!界->下界 || 键.码 >= *界->下界) && (!界->上界 || 键.码 < *界->上界));
             const bool 取 = 区间内 && 选取(回核(根, 键, 附页), 键.表, 交);
             if (界) {
@@ -821,6 +860,10 @@ std::vector<命中> 联合投影(const 根引& 根, const 固定投影项& 投�
             !std::holds_alternative<自键项>(左.范围)) throw 结论::入口非法;
         if (auto* 码列 = std::get_if<std::vector<稳定码>>(&对.右))
             for (auto& 码 : *码列) 要码(码);
+        if (auto* 列 = std::get_if<std::vector<记录>>(&对.右))
+            for (const auto& 项 : *列) 流式核对(项);
+        if (auto* 列 = std::get_if<std::vector<字段内容>>(&对.右))
+            for (const auto& 项 : *列) if (auto* 码 = std::get_if<稳定码>(&项)) 要码(*码);
         取项器 左游(根, 左, nullptr, true);
         左游.依赖 = 依赖;
         读取项 右;
@@ -855,6 +898,26 @@ std::vector<命中> 联合投影(const 根引& 根, const 固定投影项& 投�
         }
     }
     return 输出;
+}
+
+bool 页树::流式核对(const 根引& 根, const 集合要求& 约, std::set<前缀>& 依赖) {
+    // 封存或直接发布时已核形态。借用本次输入，避免复制整个预期列。
+    取项器 游(根, 约.范围, nullptr, true);
+    游.依赖 = &依赖;
+    if (const auto* 列 = std::get_if<std::vector<记录>>(&约.预期)) {
+        if (约.范围.只取身份) throw 结论::入口非法;
+        for (const auto& 原 : *列) {
+            auto 项 = 游.下一();
+            if (!项 || *项->全项 != 原) return false;
+        }
+    } else {
+        if (!约.范围.只取身份) throw 结论::入口非法;
+        for (const auto& 码 : std::get<std::vector<稳定码>>(约.预期)) {
+            auto 项 = 游.下一();
+            if (!项 || 项->编码 != 码) return false;
+        }
+    }
+    return !游.下一();
 }
 
 bool 页树::流式核对(const 根引& 根, const 稳定码& 已删) {

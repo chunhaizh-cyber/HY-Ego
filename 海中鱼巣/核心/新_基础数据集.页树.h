@@ -79,6 +79,9 @@ public:
     根引 定位页(const 帧位& 地址, const 稳定码& 序) const;
     static 原件 定位页(const 根引& 根, const 稳定码& 码, 用量* 页数 = nullptr);
     static std::vector<键位> 记录键(const 记录& 项);
+    static void 扫描范围(const 读取项& 项);
+    static void 流式核对(const 记录& 项);
+    static bool 流式核对(const 根引& 根, const 集合要求& 约, std::set<前缀>& 依赖);
     static 读取结果 扫描范围(const 根引& 根, const 读取请求& 输入);
     static 核对结果 流式核对(const 根引& 根, const 核对请求& 输入, std::set<前缀>* 依赖 = nullptr);
     static bool 流式核对(const 根引& 根, const 稳定码& 已删);

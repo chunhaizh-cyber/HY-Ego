@@ -1,0 +1,21 @@
+#pragma once
+
+#include <CppUnitTest.h>
+
+namespace DataL1 {
+using namespace Microsoft::VisualStudio::CppUnitTestFramework;
+
+TEST_CLASS(Verification) {
+public:
+    TEST_METHOD(Encoding);
+    TEST_METHOD(Local);
+    TEST_METHOD(Concurrent);
+    TEST_METHOD(Create);
+    TEST_METHOD(Reopen);
+    TEST_METHOD(Verify);
+    TEST_METHOD(Scaling);
+    TEST_METHOD(Million);
+    TEST_METHOD(Capacity);
+    TEST_METHOD(Pressure);
+};
+}

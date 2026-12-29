@@ -4,4 +4,7 @@
     <Platform Name="x86" />
   </Configurations>
   <Project Path="海中鱼巣.vcxproj" Id="9e26e203-9619-4d61-aa6c-5ed4d8694ecf" />
+  <Project Path="工具/数据集/基础数据集.验证.vcxproj" Id="d50f8d42-d40a-40d9-9966-c0ba02b47b37">
+    <Build Solution="*|x86" Project="false" />
+  </Project>
 </Solution>

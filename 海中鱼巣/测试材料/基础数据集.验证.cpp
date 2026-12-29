@@ -1,0 +1,654 @@
+#define NOMINMAX
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+#include <psapi.h>
+#include "基础数据集.验证.h"
+#include "../核心/新_基础数据集.服务.h"
+#include "../核心/新_基础数据集.编码.h"
+#include <algorithm>
+#include <atomic>
+#include <barrier>
+#include <chrono>
+#include <filesystem>
+#include <fstream>
+#include <future>
+#include <mutex>
+#include <set>
+#include <stdexcept>
+#include <thread>
+
+namespace DataL1 {
+namespace {
+using namespace 海中鱼巣;
+using namespace 海中鱼巣::基础数据;
+using 时钟 = std::chrono::steady_clock;
+using 路径 = std::filesystem::path;
+using 秒表 = std::chrono::nanoseconds;
+using 码列 = std::vector<稳定码>;
+constexpr std::uint64_t 兆 = 1ull << 20;
+constexpr 库标识 库号{0x46,0x8d,0x9c,0x53,0x1b,0x38,0x43,0x5f,0x91,0xf6,0x18,0xb0,0x15,0x67,0xbb,0xfb};
+
+void 断言(bool 通过, int 行) {
+    if (!通过) throw std::runtime_error("DATA-L1 line " + std::to_string(行));
+}
+#define 核(...) 断言((__VA_ARGS__), __LINE__)
+std::int64_t 当前() { return std::chrono::duration_cast<秒表>(时钟::now().time_since_epoch()).count(); }
+
+路径 本轮() {
+    wchar_t 标识[100]{};
+    auto 长 = GetEnvironmentVariableW(L"HY_L1_RUN", 标识, 100);
+    核(长 && 长 < 100 && std::wstring_view(标识).find_first_not_of(
+        L"0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ-_") == std::wstring_view::npos);
+    路径 根 = LR"(D:\TEMP\海中鱼巣\DATA-L1-01)";
+    根 /= 标识;
+    for (auto 级 = 根; 级 != 级.root_path(); 级 = 级.parent_path()) {
+        auto 状态 = GetFileAttributesW(级.c_str());
+        核(状态 != INVALID_FILE_ATTRIBUTES && (状态 & FILE_ATTRIBUTE_DIRECTORY) && !(状态 & FILE_ATTRIBUTE_REPARSE_POINT));
+    }
+    return 根;
+}
+std::string 文件名(const 路径& 位置) {
+    auto 文 = 位置.u8string();
+    return {文.begin(), 文.end()};
+}
+
+// 在公开调用外记录。输出序列化在计时区间外，进程累计 I/O 不充当设备物理 I/O。
+struct 实测 {
+    路径 根 = 本轮();
+    std::mutex 门;
+    std::ofstream 样本, 证据;
+    explicit 实测(const char* 名) {
+        const auto 目录 = 根 / (std::string(名) + "-" + std::to_string(GetCurrentProcessId()));
+        核(std::filesystem::create_directory(目录));
+        for (auto* 出 : {&样本, &证据}) 出->exceptions(std::ios::badbit | std::ios::failbit);
+        样本.open(目录 / "calls.csv");
+        证据.open(目录 / "checks.txt");
+        样本 << "tid,label,scale,items,due_ns,start_ns,end_ns,status,stage,hits,checked,pages,out_bytes\n";
+        资源("begin");
+    }
+    void 资源(const char* 名) {
+        PROCESS_MEMORY_COUNTERS_EX 用{};
+        IO_COUNTERS 流{};
+        核(GetProcessMemoryInfo(GetCurrentProcess(), reinterpret_cast<PROCESS_MEMORY_COUNTERS*>(&用), sizeof(用)) &&
+            GetProcessIoCounters(GetCurrentProcess(), &流));
+        证据 << 名 << " pid=" << GetCurrentProcessId() << " ns=" << 当前() << " peak_ws=" << 用.PeakWorkingSetSize
+            << " private=" << 用.PrivateUsage << " read=" << 流.ReadTransferCount << " written=" << 流.WriteTransferCount
+            << " faults=" << 用.PageFaultCount << std::endl;
+        样本.flush();
+    }
+    template<class 调用> auto 量(const char* 名, std::uint64_t 档, std::uint64_t 数, 调用&& 做, std::int64_t 计划 = 0) {
+        auto 起 = 当前();
+        auto 回 = 做();
+        auto 止 = 当前();
+        std::uint64_t 命中数{}, 已查{}, 页数{}, 输出{};
+        if constexpr (std::is_same_v<decltype(回), 读取结果>) {
+            for (auto& 组 : 回.逐项) 命中数 += 组.size();
+            if (回.批) { 已查 = 回.批->已查; 页数 = 回.批->页数; 输出 = 回.批->交付字节; }
+        } else if constexpr (std::is_same_v<decltype(回), 发布结果>) 命中数 = 回.映射.size();
+        else if constexpr (std::is_same_v<decltype(回), 核对结果>) {
+            if (回.数量高字在前.size() == 1) 命中数 = 回.数量高字在前.front();
+        }
+        std::lock_guard 锁(门);
+        样本 << GetCurrentThreadId() << ',' << 名 << ',' << 档 << ',' << 数 << ',' << 计划 << ',' << 起 << ','
+             << 止 << ',' << static_cast<unsigned>(回.结果状态) << ',' << static_cast<unsigned>(回.失败阶段)
+             << ',' << 命中数 << ',' << 已查 << ',' << 页数 << ',' << 输出 << '\n';
+        return 回;
+    }
+    新_基础数据集 库;
+    发布结果 写(变化组 组, const char* 名 = "publish", std::uint64_t 档 = 0, 结论 期望 = 结论::已发表) {
+        const auto 数 = 组.项.size();
+        发布请求 求{std::move(组)};
+        auto 回 = 量(名, 档, 数, [&] { return 库.发布(求); });
+        核(回.结果状态 == 期望);
+        if (期望 == 结论::已发表) 核(回.映射.size() == 数 && 回.发表情况 == 确定性::已发表);
+        else 核(回.发表情况 == 确定性::未发表);
+        return 回;
+    }
+    读取结果 读(读取请求 求, const char* 名 = "read", std::uint64_t 档 = 0, 结论 期望 = 结论::完整已读) {
+        auto 回 = 量(名, 档, 求.项.size(), [&] { return 库.读取(求); });
+        核(回.结果状态 == 期望);
+        if (期望 == 结论::完整已读) 核(回.逐项.size() == 求.项.size());
+        return 回;
+    }
+    std::vector<命中> 查(读取项 项, const char* 名 = "range", std::uint64_t 档 = 0) {
+        auto 回 = 读({{std::move(项)}}, 名, 档);
+        return std::move(回.逐项.front());
+    }
+    记录 取(种类 类, const 稳定码& 码) {
+        auto 列 = 查({按码项{类, 码}}, "point");
+        核(列.size() == 1 && 列.front().编码 == 码 && 列.front().全项.has_value());
+        return std::move(*列.front().全项);
+    }
+    void 判(核对请求 求, 结论 期望, std::uint64_t 数 = 0) {
+        auto 回 = 量("check", 数, 1, [&] { return 库.核对(求); });
+        核(回.结果状态 == 期望);
+        if (期望 == 结论::已计数) 核(数 ? 回.数量高字在前 == std::vector<std::uint64_t>{数} : 回.数量高字在前.empty());
+    }
+    void 临时(std::uint64_t 页额 = 256 * 兆) {
+        auto 答 = 量("memory", 页额, 1, [&] { return 库.打开({{}, 意图::独立临时, {}, 页额}); });
+        核(答.结果状态 == 结论::已打开);
+    }
+    打开请求 持久(const char* 名, bool 新建, std::uint64_t 页额 = 256 * 兆, std::uint64_t 组额 = 4096) {
+        打开请求 求{文件名(根 / 名), 新建 ? 意图::首建 : 意图::重开, 库号, 页额, 64 * 兆, 组额};
+        auto 答 = 量(新建 ? "create" : "reopen", 页额, 1, [&] { return 库.打开(求); });
+        核(答.结果状态 == 结论::已打开 && 答.原库 == 库号 && 答.已核收 != 新建);
+        return 求;
+    }
+    void 核收() {
+        核(量("accept", 0, 1, [&] { return 库.核收引导({库号, true}); }).结果状态 == 结论::已核收);
+    }
+    void 保存() {
+        核(量("barrier", 0, 1, [&] { return 库.保存屏障({120000}); }).结果状态 == 结论::保存已确认);
+    }
+    void 检查() {
+        核(量("checkpoint", 0, 1, [&] { return 库.形成检查点({}); }).结果状态 == 结论::检查点已生效);
+    }
+    void 关(bool 持久库 = false) {
+        auto 答 = 量("close", 0, 1, [&] { return 库.关闭({}); });
+        核(答.结果状态 == 结论::已关闭 && 答.收尾 == 确定性::已发表);
+        if (持久库) 核(答.末次保存 == 保存结论::已确认 && 答.检查点核收 == 保存结论::已确认);
+        资源("end");
+    }
+};
+变化组 多点(std::size_t 数) {
+    变化组 组;
+    组.项.resize(数);
+    return 组;
+}
+稳定码 码(const 发布结果& 回, std::size_t 序 = 0) { return 回.映射.at(序).编码; }
+直接值 整(std::int64_t 值) { return 直接值{值}; }
+读取项 直子(稳定码 起, std::int64_t 角色 = 1) { return {邻接项{起, 方向::出向, 边类::父子, 角色}}; }
+读取项 字段(稳定码 点, 稳定码 键) { return {宿主字段项{点, 键}}; }
+变化组 单项(变化项 项) { return {{std::move(项)}}; }
+变化组 小组(const 稳定码& 键, const 稳定码& 目标) {
+    本片位置 主{0};
+    return {{{新节点{}}, {新字段{主, 键, 端点{目标}}}, {新字段{主, 键, 端点{目标}}},
+             {新字段{主, 键, 整(-3)}}, {新字段{主, 键, 整(9)}}}};
+}
+void 逐码核(实测& 测, const 发布结果& 回) {
+    for (auto& 项 : 回.映射) {
+        核(项.后值.has_value());
+        核(测.取(static_cast<种类>(项.后值->index()+1), 项.编码) == *项.后值);
+    }
+}
+}
+
+void Verification::Encoding() {
+    实测 测("encoding");
+    using 算 = 编码器;
+    const auto 满 = UINT64_MAX;
+    auto 进 = [](const 稳定码& 起, std::uint64_t 数) {
+        auto 末 = 算::扩展界(起, 数);
+        字节串 串;
+        算::编码写出(串, 末);
+        字节段 读(串);
+        核(末 > 起 && 算::编码读入(读) == 末 && 读.empty());
+        return 末;
+    };
+    auto 一 = 进({}, 1);
+    核(进(进({}, UINT32_MAX), 1) == 进({}, 1ull << 32));
+    核(进(进({}, INT64_MAX), 1) == 进({}, 1ull << 63));
+    auto 双 = 进(进({}, 满), 1);
+    核(算::全码比较(进(双, 1), 一) > 0);
+    字节串 双满(17, 255);
+    双满[0] = 2;
+    字节段 输入(双满);
+    auto 三 = 进(算::编码读入(输入), 1);
+    字节串 出;
+    算::编码写出(出, 三);
+    字节串 预期(25);
+    预期[0] = 3; 预期[8] = 1;
+    核(输入.empty() && 出 == 预期 && 三 > 双);
+    auto 拒绝 = [](字节串 文, 结论 应) {
+        字节段 段(文);
+        try { (void)算::编码读入(段); }
+        catch (结论 错) { 核(错 == 应); return; }
+        核(false);
+    };
+    拒绝({1}, 结论::材料不完整);
+    拒绝({128, 0}, 结论::格式不支持);
+    拒绝({1,0,0,0,0,0,0,0,0}, 结论::格式不支持);
+    测.证据 << "pure values only: u32 sign u64 u128 carry, order, round-trip and rejection OK\n";
+}
+
+void Verification::Local() {
+    实测 测("local");
+    测.临时();
+    auto 初 = 测.写(多点(5));
+    auto 键 = 码(初), 他 = 码(初, 1), 父 = 码(初, 2), 二键 = 码(初, 3), 空 = 码(初, 4);
+    auto 批 = 测.写(小组(键, 他), "1node4fields");
+    逐码核(测, 批);
+    auto 主 = 码(批);
+    auto 范围 = 字段(主, 键);
+    测.判({计数项{范围}}, 结论::已计数, 4);
+    测.判({计数项{范围, true}}, 结论::已计数, 1);
+    测.判({被引用项{空}}, 结论::核对不成立);
+    测.判({被引用项{他}}, 结论::核对成立);
+    测.判({相等项{范围, std::vector<字段内容>{他, 他, 整(-3), 整(9)}, 比较口径::内容}}, 结论::核对成立);
+    测.判({相等项{范围, 码列{码(批,1),码(批,2),码(批,4),码(批,3)}}}, 结论::核对不成立);
+    测.判({相等项{范围, std::vector<字段内容>{稳定码{}}, 比较口径::内容}}, 结论::空编码);
+    核(测.查({目标引用项{他, 键}}).size() == 2 && 测.查({目标引用项{他}}).size() == 2);
+    核(测.查({闭包项{键}}).size() == 4 && 测.查({闭包项{主}}).size() == 4);
+    测.读({{{按码项{种类::节点, 码(批, 1)}}}}, "wrong_kind", 0, 结论::对象类别不符);
+    auto 边 = 测.写({{{新节点{父, 1}}, {新边{本片位置{0}, 主, 边类::父子, 2}},
+        {新边{主, 他, 边类::兄弟, 3}}, {新字段{主, 二键, 整(INT64_MAX)}},
+        {新字段{空, 二键, 整(INT64_MIN)}}, {新字段{他, 键, 直接值{std::string("9")}}},
+        {新字段{他, 他, 直接值{std::string("tag")}}}}});
+    auto 子 = 码(边);
+    auto 联 = 测.查({固定投影项{{父,空},{父,空},边类::父子,1,二键}});
+    核(联.size() == 5 && std::count_if(联.begin(), 联.end(), [](const auto& x){return x.依据 == 来源::投影;}) == 1);
+    核(测.查({邻接项{子, 方向::入向, 边类::父子}}).at(0).编码 == 边.映射[0].父边);
+    核(测.查({邻接项{他, 方向::入向, 边类::兄弟, 3, 主}}).size() == 1);
+    核(测.查({自键项{直接值{std::string("tag")}}}).at(0).对应节点 == 他);
+    核(测.查({逆查项{二键, 整数区间{INT64_MIN, INT64_MAX, true, false}}}).size() == 1);
+    核(测.查({逆查项{二键, 整数区间{INT64_MIN, INT64_MAX, false, false}}}).empty());
+    读取项 联查{逆查项{键, 字段内容{整(9)}}, {{二键, 字段内容{整(INT64_MAX)}}}, {键}};
+    auto 实 = 测.查(联查);
+    核(实.size() == 1 && 实[0].附带.size() == 4 && 实[0].条件项.size() == 1);
+    auto 前 = 测.取(种类::字段, 码(批, 3));
+    auto 同 = 单项({改字段{码(批,3), 整(-3)}});
+    测.写(同, "same", 0, 结论::零变化);
+    auto 新 = 测.写({{{改字段{码(批,3), 整(4)},true,true},{改边{码(边,2),{他,主,边类::兄弟,3}}}}, {前}});
+    核(新.映射[0].前值 == 前 && 新.映射[0].后值 == 测.取(种类::字段, 码(批,3)));
+    同.前提.push_back(前);
+    测.写(同, "changed", 0, 结论::必要前提变化);
+    核(测.查({邻接项{他,方向::入向,边类::兄弟}}).empty());
+    核(测.查({邻接项{他,方向::出向,边类::兄弟}}).at(0).编码 == 码(边,2));
+    测.写({{{改字段{码(批,1), 整(4)}}, {删除项{{种类::节点, 他}}}}}, "atomic_reject",0,结论::仍被引用);
+    核(测.取(种类::字段, 码(批,1)) == *批.映射[1].后值);
+    测.写(单项({改字段{码(批,1), 整(4)}}));
+    核(测.查({目标引用项{他}}).size() == 1);
+    auto 互 = 测.写({{{新节点{}},{新节点{}},
+        {新字段{本片位置{0},键,端点{本片位置{1}}}}, {新字段{本片位置{1},键,端点{本片位置{0}}}}}});
+    逐码核(测, 互);
+    变化组 删;
+    for (std::size_t i=0;i<4;++i) 删.项.push_back({删除项{{i<2 ? 种类::节点 : 种类::字段,码(互,i)}}});
+    测.写(std::move(删));
+    测.读({{{按码项{种类::节点,码(互)}}}}, "gone",0,结论::对象未找到);
+    auto 片 = 测.量("seal",0,1,[&]{return 测.库.封存({多点(1)});});
+    核(片.已封 && 片.结果状态 == 结论::已封存);
+    auto 另 = 测.库.封存({多点(1)});
+    核(另.已封.has_value());
+    auto 发片 = [&](const 片段& 乙){return 测.量("sealed_publish",0,2,[&]{
+        return 测.库.发布({std::vector<片段>{*片.已封,乙}});});};
+    核(发片(*片.已封).结果状态 == 结论::重复或基数冲突);
+    auto 联发 = 发片(*另.已封);
+    核(联发.结果状态 == 结论::已发表 && 联发.映射.size() == 2 && 码(联发) != 码(联发,1));
+    逐码核(测, 联发);
+    auto 非法 = 多点(1);
+    非法.前提.push_back(集合要求{直子({}),std::vector<std::uint64_t>{},true});
+    核(测.库.封存({非法}).结果状态 == 结论::空编码);
+    auto 字 = 测.写(单项({新字段{子,键,直接值{std::string(40000,'x')}}}));
+    逐码核(测, 字);
+    auto 限 = 直子(父);
+    限.同宿主 = {{键, 字段内容{直接值{std::string(40000,'x')}}},{二键, 字段内容{整(5)}}};
+    窗口 界{5,1000,16*兆,10,48};
+    for (unsigned i=0;i<2;++i) {
+        auto 无 = 测.读({{限}, 界}, "filtered",i,结论::批已到末端);
+        核(无.批 && 无.批->已查 == 1 && 无.批->已交 == 0 && 无.批->到末端 && 无.批->末键);
+        std::reverse(限.同宿主.begin(), 限.同宿主.end());
+    }
+    限.同宿主.pop_back();
+    测.读({{限},界},"too_large",0,结论::资源失败);
+    界.检查页 = 0;
+    测.读({{限},界},"zero_budget",0,结论::入口非法);
+    测.证据 << "5 record identities; host/key/reverse/reference projections; typed equality; swap; no partial write; sealed fragments; bounded zero hits OK\n";
+    测.关();
+}
+
+void Verification::Concurrent() {
+    实测 测("concurrent");
+    测.临时();
+    auto 初 = 测.写(多点(6));
+    auto 甲 = 码(初), 乙 = 码(初,1), 子 = 码(初,2), 键 = 码(初,3), 目 = 码(初,4), 独 = 码(初,5);
+    auto 双写 = [&](变化组 一, 变化组 二) {
+        std::barrier 起(2);
+        auto 办 = [&](变化组 组) {
+            发布请求 求{std::move(组)};
+            起.arrive_and_wait();
+            return 测.量("race",0,1,[&]{ return 测.库.发布(求); });
+        };
+        auto 线程 = std::async(std::launch::async, 办, std::move(一));
+        auto 后 = 办(std::move(二));
+        return std::pair{线程.get(),std::move(后)};
+    };
+    auto 唯一 = 单项({新字段{独,键,整(2)}});
+    唯一.前提.push_back(集合要求{字段(独,键),std::vector<std::uint64_t>{},true});
+    auto 重复 = 唯一;
+    重复.项.push_back(唯一.项.front());
+    测.写(重复, "duplicate",0,结论::重复或基数冲突);
+    auto [先, 后] = 双写(唯一, 唯一);
+    if (先.结果状态 != 结论::已发表) std::swap(先, 后);
+    核(先.结果状态 == 结论::已发表 && 后.结果状态 == 结论::必要前提变化);
+    核(测.查(字段(独,键)).at(0).编码 == 码(先));
+    for (unsigned i=0;i<32;++i) {
+        auto 点 = 码(测.写(多点(1)));
+        auto [删, 引] = 双写(单项({删除项{{种类::节点,点}}}), 单项({新字段{独,键,端点{点}}}));
+        if (删.结果状态 == 结论::已发表) {
+            核(引.结果状态 == 结论::引用目标未找到);
+            测.读({{{按码项{种类::节点,点}}}},"deleted",0,结论::对象未找到);
+        } else {
+            核(删.结果状态 == 结论::仍被引用 && 引.结果状态 == 结论::已发表);
+            核(测.查({目标引用项{点}}).at(0).编码 == 码(引));
+        }
+    }
+    auto 初始 = 测.写({{{新边{甲,子,边类::父子,1}},{新字段{子,键,端点{目}}}}});
+    auto 边 = 码(初始), 字 = 码(初始,1);
+    std::barrier 起(3);
+    auto 写者 = [&](unsigned 号) {
+        起.arrive_and_wait();
+        for (unsigned i=0;i<256;++i) {
+            bool 换 = (i % 2) == 号;
+            const auto& 新父 = 换 ? 乙 : 甲;
+            变化组 组{{{改边{边,{新父,子,边类::父子,1}}},
+                {改字段{字,换 ? 写入内容{整(19)} : 写入内容{端点{目}}}}}};
+            if (号) std::reverse(组.项.begin(), 组.项.end());
+            auto 回 = 测.量("opposite_write",号,2,[&]{return 测.库.发布({std::move(组)});});
+            核(回.结果状态 == 结论::已发表 || 回.结果状态 == 结论::零变化);
+        }
+    };
+    auto 一 = std::async(std::launch::async, 写者,0u);
+    auto 二 = std::async(std::launch::async, 写者,1u);
+    起.arrive_and_wait();
+    for (unsigned i=0;i<1024;++i) {
+        auto 读 = 测.读({{直子(甲),直子(乙),字段(子,键),{目标引用项{目}}}},"atomic_read");
+        const auto& 列 = 读.逐项;
+        核(列[0].size()+列[1].size() == 1 && 列[2].size() == 1);
+        auto 原 = !列[0].empty();
+        核(列[原 ? 0 : 1][0].编码 == 边 && 列[2][0].编码 == 字);
+        核(std::get<字段关系>(*列[2][0].全项).内容 == (原 ? 字段内容{目} : 字段内容{整(19)}));
+        核(列[3].size() == (原 ? 1 : 0));
+    }
+    一.get(); 二.get();
+    测.证据 << "unique insertion, delete vs ref x32, opposite updates x512, joint reads x1024 OK\n";
+    测.关();
+}
+
+namespace {
+void 存回执(const 路径& 文件, const 码列& 码表) {
+    核(!std::filesystem::exists(文件));
+    std::ofstream 出(文件,std::ios::binary);
+    出.exceptions(std::ios::badbit | std::ios::failbit);
+    字节串 文;
+    for (auto& 号 : 码表) 编码器::编码写出(文,号);
+    出.write(reinterpret_cast<const char*>(文.data()),文.size());
+    出.close();
+}
+码列 读回执(const 路径& 文件, std::size_t 数) {
+    auto 长 = std::filesystem::file_size(文件);
+    核(长 && 长 <= 兆 && !(GetFileAttributesW(文件.c_str()) & FILE_ATTRIBUTE_REPARSE_POINT));
+    std::ifstream 入(文件,std::ios::binary);
+    字节串 文(长);
+    核(入.read(reinterpret_cast<char*>(文.data()),长).good());
+    字节段 读(文);
+    码列 表;
+    while (!读.empty()) 表.push_back(编码器::编码读入(读));
+    核(表.size() == 数 && std::is_sorted(表.begin(),表.end()) && std::adjacent_find(表.begin(),表.end()) == 表.end());
+    return 表;
+}
+std::string 长值(std::size_t 长) { return std::string(长,'p') + std::string("\0tail",5); }
+void 核原码(实测& 测, const 码列& 号, std::int64_t 现值) {
+    核(测.取(种类::节点,号[0]) == 记录{节点{号[0]}});
+    核(测.取(种类::边,号[2]) == 记录{外部关系{号[2],号[0],号[1],边类::父子,7}});
+    核(测.取(种类::字段,号[3]) == 记录{字段关系{号[3],号[1],号[0],号[0]}});
+    核(测.取(种类::字段,号[4]) == 记录{字段关系{号[4],号[1],号[0],直接值{长值(70000)}}});
+    核(测.取(种类::字段,号[5]) == 记录{字段关系{号[5],号[0],号[0],整(现值)}});
+    核(测.查({自键项{整(现值)}}).at(0).编码 == 号[5]);
+    核(测.查({目标引用项{号[0],号[0]}}).at(0).编码 == 号[3]);
+    测.读({{{按码项{种类::节点,号[6]}}}},"gone",0,结论::对象未找到);
+    核(测.取(种类::节点,号[7]) == 记录{节点{号[7]}});
+}
+}
+void Verification::Create() {
+    实测 测("create");
+    auto 开 = 测.持久("restart",true);
+    开.用途 = 意图::重开;
+    新_基础数据集 重;
+    核(测.量("occupied",0,1,[&]{return 重.打开(开);}).结果状态 == 结论::已占用);
+    auto 初 = 测.写({{{新节点{}},{新节点{本片位置{0},7}},
+        {新字段{本片位置{1},本片位置{0},端点{本片位置{0}}}},
+        {新字段{本片位置{1},本片位置{0},直接值{长值(70000)}}},
+        {新字段{本片位置{0},本片位置{0},整(100)}}}},"bootstrap");
+    核(初.保存情况 == 保存结论::已确认 && 初.映射[1].父边.has_value());
+    逐码核(测, 初);
+    测.核收();
+    auto 跨 = 测.写(多点(4097),"reserve");
+    核(跨.保存情况 == 保存结论::尚未确认);
+    auto 零 = 测.量("request",0,1,[&]{return 测.库.保存屏障({0});});
+    核(零.结果状态 == 结论::屏障超时未确认 || 零.结果状态 == 结论::保存已确认);
+    测.保存();
+    测.检查();
+    测.写(单项({删除项{{种类::节点,码(跨)}}}));
+    auto 尾 = 码(测.写(多点(1)));
+    码列 号{码(初),码(初,1),*初.映射[1].父边,码(初,2),码(初,3),码(初,4),码(跨),尾};
+    核原码(测,号,100);
+    测.关(true);
+    存回执(测.根/"first.ids",号);
+}
+void Verification::Reopen() {
+    实测 测("reopen");
+    auto 号 = 读回执(测.根/"first.ids",8);
+    {
+        新_基础数据集 错;
+        打开请求 求{文件名(测.根/"restart"),意图::重开,库号};
+        求.预期库[0] ^= 1;
+        核(测.量("wrong_id",0,1,[&]{return 错.打开(求);}).结果状态 == 结论::库身份不符);
+    }
+    测.持久("restart",false);
+    核原码(测,号,100);
+    测.写(多点(1),"before_accept",0,结论::未开放或已停门);
+    测.核收();
+    auto 原 = 测.取(种类::字段,号[5]);
+    auto 答 = 测.写({{{改字段{号[5],整(101)},true,true},{新节点{}}},{原}},"continue");
+    核(码(答) == 号[5] && 码(答,1) > 号.back());
+    号.push_back(码(答,1));
+    测.保存();
+    核原码(测,号,101);
+    测.关(true);
+    存回执(测.根/"second.ids",号);
+}
+void Verification::Verify() {
+    实测 测("verify");
+    auto 号 = 读回执(测.根/"second.ids",9);
+    测.持久("restart",false);
+    核原码(测,号,101);
+    核(测.取(种类::节点,号.back()) == 记录{节点{号.back()}});
+    测.核收();
+    测.关(true);
+}
+
+void Verification::Scaling() {
+    实测 测("scaling");
+    测.临时(1024*兆);
+    auto 基 = 测.写(多点(4));
+    auto 父 = 码(基), 外 = 码(基,1), 键 = 码(基,2), 目标 = 码(基,3);
+    auto 子表 = 测.写({{{新节点{父,1}},{新字段{本片位置{0},键,整(42)}}}});
+    auto 子 = 码(子表);
+    auto 筛 = 直子(父);
+    筛.同宿主.push_back({键,字段内容{整(42)}});
+    读取项 反{逆查项{键,字段内容{整(42)}}};
+    auto 只码 = 筛; 只码.只取身份 = true;
+    auto 变 = 码(测.写(单项({新字段{外,键,整(-1)}})));
+    std::size_t 已有{};
+    for (auto 档 : {1,10,100}) {
+        while (已有 < 1000ull * 档) {
+            变化组 组;
+            for (unsigned i=0;i<500;++i) {
+                组.项.push_back({新节点{外,1}});
+                组.项.push_back({新字段{本片位置{2ull*i},键,整(42)}});
+            }
+            测.写(std::move(组),"grow",档);
+            已有 += 500;
+        }
+        测.资源("scale_ready");
+        auto 起 = 当前();
+        for (unsigned i=0;i<1000;++i) {
+            auto 时 = 起 + 500000ll*i;
+            std::this_thread::sleep_until(时钟::time_point(std::chrono::duration_cast<时钟::duration>(秒表(时))));
+            读取请求 求{{{按码项{种类::节点,子}}}};
+            auto 点 = 测.量("fixed_point",档,1,[&]{return 测.库.读取(求);},时);
+            核(点.结果状态 == 结论::完整已读 && 点.逐项[0][0].编码 == 子);
+            auto 命 = 测.查(筛,"fixed_range",档);
+            核(命.size() == 1 && 命[0].对应节点 == 子 && 命[0].条件项.size() == 1);
+            auto 号 = 测.查(只码,"fixed_ids",档);
+            核(号.size() == 1 && !号[0].全项 && 号[0].编码 == 命[0].编码);
+            auto 写 = 单项({改字段{变,整(-2-(i%2==0 ? 1 : 0))},true,true});
+            auto 记录值 = 测.写(写,"fixed_replace",档);
+            核(测.取(种类::字段,变) == 记录值.映射[0].后值);
+            测.写(写,"fixed_same",档,结论::零变化);
+        }
+        for (unsigned i=0;i<5;i++) {
+            auto 候 = 测.查(反,"explicit_reverse",档);
+            核(候.size() == 已有 + 1);
+        }
+        for (unsigned i=0;i<256;i++) {
+            auto 小 = 测.写(小组(键,目标),"fixed_create",档);
+            逐码核(测,小);
+            变化组 删;
+            for (std::size_t n=0;n<5;++n) 删.项.push_back({删除项{{n ? 种类::字段 : 种类::节点,码(小,n)}}});
+            测.写(std::move(删),"fixed_detach",档);
+        }
+        测.证据 << "remote_hosts=" << 已有 << " remote_edges=" << 已有 << " local_hits=1\n";
+        测.资源("scale_end");
+    }
+    测.关();
+}
+
+void Verification::Million() {
+    实测 测("million");
+    测.临时(2048*兆);
+    auto 基 = 测.写(多点(3));
+    auto 父 = 码(基), 子 = 码(基,1), 另 = 码(基,2);
+    constexpr std::size_t 总 = 1000000;
+    码列 全部;
+    全部.reserve(总);
+    while (全部.size() < 总) {
+        变化组 增;
+        增.项.assign(2000,变化项{新边{父,子,边类::父子,1}});
+        auto 回 = 测.写(std::move(增),"edge_append",全部.size());
+        for (const auto& 项 : 回.映射) {
+            核(全部.empty() || 全部.back() < 项.编码);
+            全部.push_back(项.编码);
+        }
+        if (全部.size()%100000 == 0) 测.资源("edge_growth");
+    }
+    auto 范 = 直子(父); 范.只取身份 = true;
+    测.判({计数项{范}},结论::已计数,总);
+    测.判({相等项{范,全部}},结论::核对成立);
+    for (auto 位 : {std::size_t{0},总-1}) {
+        auto 原 = 全部[位];
+        全部[位] = 码(基);
+        测.判({相等项{范,全部}},结论::核对不成立);
+        全部[位] = 原;
+    }
+    窗口 批{4096,100000,2048*兆,4096,4*兆};
+    std::size_t 处{};
+    for (;;) {
+        auto 段 = 测.量("batch",总,4096,[&]{return 测.库.读取({{范},批});});
+        核(段.批 && (段.结果状态 == 结论::批已推进 || 段.结果状态 == 结论::批已到末端));
+        for (auto& 项 : 段.逐项[0]) 核(项.编码 == 全部.at(处++));
+        if (段.批->到末端) break;
+        核(段.批->末键 && 段.批->已查 > 0);
+        批.上次 = std::move(段.批->末键);
+    }
+    核(处 == 总);
+    批.上次.reset();
+    批.下界 = 全部[40]; 批.上界 = 全部[100];
+    auto 零 = 测.读({{直子(父,2)},批},"zero_hits",总,结论::批已到末端);
+    核(零.逐项[0].empty() && 零.批->已查 == 60);
+    批.返回项 = 15;
+    auto 首 = 测.读({{范},批},"head",总,结论::批已推进);
+    核(首.逐项[0].size() == 15 && 首.逐项[0].back().编码 == 全部[54]);
+    批.上次 = 首.批->末键;
+    测.写(单项({改边{全部[55],{另,子,边类::父子,1}}}),"move");
+    auto 续 = 测.读({{范},批},"after_move",总,结论::批已推进);
+    核(续.逐项[0][0].编码 == 全部[56] && 测.查(直子(另))[0].编码 == 全部[55]);
+    测.判({计数项{范}},结论::已计数,总-1);
+    测.证据 << "ordered_batch_ids=" << 处 << " post_migration=" << 总-1 << std::endl;
+    测.关();
+}
+
+void Verification::Capacity() {
+    实测 测("capacity");
+    测.持久("bulk",true);
+    auto 对 = 测.写(多点(2));
+    auto 宿主 = 码(对), 键 = 码(对,1);
+    逐码核(测,对);
+    测.核收();
+    constexpr std::size_t 长 = 65536;
+    码列 表;
+    auto 文 = [](std::size_t 位) {
+        auto 头 = std::to_string(位);
+        头.resize(长,static_cast<char>('A'+位%26));
+        return 头;
+    };
+    for (std::size_t 大小 : {128,512,2048}) {
+        while (表.size()*长 < 大小*兆) {
+            变化组 组;
+            for (unsigned i=0;i<64;++i) 组.项.push_back({新字段{宿主,键,直接值{文(表.size()+i)}}});
+            auto 回 = 测.写(std::move(组),"bulk_append",大小);
+            for (auto& 项 : 回.映射) 表.push_back(项.编码);
+            if (表.size() % 1024 == 0) {
+                测.保存();
+                测.检查();
+                测.证据 << "payload_MiB=" << 表.size()/16 << std::endl;
+                测.资源("bulk");
+            }
+        }
+        auto 取 = [&](std::size_t 位,const char* 名) {
+            auto 列 = 测.查({按码项{种类::字段,表.at(位)}},名,大小);
+            核(列.size() == 1 && 列[0].全项 == 记录{字段关系{表[位],宿主,键,直接值{文(位)}}});
+        };
+        for (unsigned i=0;i<256;++i) {
+            取((997ull*i)%表.size(),"spread");
+            取(1,"hot");
+        }
+        取(表.size()-1,"last");
+        取(表.size()/2,"middle");
+        std::barrier 同起(4);
+        auto 任务 = [&]{ 同起.arrive_and_wait(); 取(表.size()/4,"shared_read"); };
+        auto 一 = std::async(std::launch::async,任务);
+        auto 二 = std::async(std::launch::async,任务);
+        auto 三 = std::async(std::launch::async,任务);
+        任务(); 一.get(); 二.get(); 三.get();
+        测.资源("sampled");
+    }
+    测.关(true);
+}
+void Verification::Pressure() {
+    实测 测("pressure");
+    测.持久("backlog",true,256*兆,2);
+    auto 基 = 测.写(多点(2));
+    逐码核(测,基); 测.核收();
+    auto 宿 = 码(基), 键 = 码(基,1);
+    std::atomic_uint64_t 接收{}, 拒收{};
+    for (int 速率 : {100,2000,12000,200}) {
+        std::barrier 起(5);
+        const auto 始 = 当前() + 20000000;
+        auto 办 = [&](int 号) {
+            起.arrive_and_wait();
+            for (int i=号;i<400;i+=4) {
+                auto 时 = 始 + 1000000000ll*i/速率;
+                std::this_thread::sleep_until(时钟::time_point(std::chrono::duration_cast<时钟::duration>(秒表(时))));
+                发布请求 求{单项({新字段{宿,键,整(i)}})};
+                auto 答 = 测.量("pressure",速率,1,[&]{return 测.库.发布(求);},时);
+                if (答.结果状态 == 结论::已发表) ++接收;
+                else { 核(答.结果状态 == 结论::资源失败 && 答.发表情况 == 确定性::未发表); ++拒收; }
+            }
+        };
+        std::vector<std::future<void>> 写者;
+        for (int i=0;i<4;++i) 写者.push_back(std::async(std::launch::async,办,i));
+        起.arrive_and_wait();
+        std::this_thread::sleep_for(std::chrono::milliseconds(25));
+        测.保存();
+        测.检查();
+        for (auto& 线 : 写者) 线.get();
+        测.保存();
+        测.判({计数项{字段(宿,键)}},结论::已计数,接收.load());
+        测.证据 << "rate=" << 速率 << " accepted=" << 接收 << " refused=" << 拒收 << std::endl;
+        测.资源("drained");
+    }
+    核(接收 > 0 && 接收 + 拒收 == 1600);
+    测.关(true);
+}
+}
