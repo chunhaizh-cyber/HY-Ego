@@ -84,9 +84,10 @@ struct 学习键组 final {
     std::array<稳定编码, 项数> 键{};
 };
 
+std::mutex 登记锁;
+学习键组 登记;
 学习键组 取键(稳定编码 类型键, bool 创建, bool 允许未登记 = false) {
-    static std::mutex 登记锁;
-    static 学习键组 登记;
+
     std::lock_guard 锁(登记锁);
     if (!有效(登记.需求类型)) {
         学习键组 新;
@@ -540,6 +541,22 @@ struct 需求现场 final {
     }
 };
 } // namespace
+
+bool 是学习需求节点类型(稳定编码 D) {
+    稳定编码 键, 类型值;
+    {
+        std::lock_guard 锁(登记锁);
+        键=登记.键[类型];
+        类型值=登记.需求类型;
+    }
+    // 类型键由建单或恢复时统一绑定。未绑定时不推断为学习，交普通需求所有者严格核验。
+    if(!有效(类型值))return false;
+    const auto 组=全局基础数据集.查询字段(D,键);
+    if(组.empty())return false;
+    if(组.size()!=1 || 组.front().内容!=基础字段内容{类型值})
+        throw std::logic_error("学习需求节点类型不一致");
+    return true;
+}
 
 // 可从概念比较的反向读取栈进入。只读身份，不取装配锁、不核目标或回调任务。
 std::optional<特征需求引用读取结果> 新_学习类::读取学习来源身份(

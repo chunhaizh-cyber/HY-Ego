@@ -6979,7 +6979,7 @@ std::set<稳定编码> 贡献保护节点(const 新_任务类& 服务,
     }
     std::vector<稳定编码> 待查任务;
     for (const auto& [d, 项] : 全集) {
-        // 全集重读发现新增/消失；既有D/T映射本身也进入联合CAS保护。
+        // 定向读取由父出向边及本次D/T登记保护发现直子增删与任务变化。
         结果.insert(d);
         if (项.second) 结果.insert(项.second->节点);
         if (!祖先.contains(d) && 项.first.父需求节点 != 本需求 && (!父需求 || d != *父需求)) continue;
@@ -7119,17 +7119,13 @@ void 捕获因果材料保护(std::vector<基础联合节点快照>& 保护,cons
 }
 // 同次请求共用一次全集/直接材料读取；实际资格计算仍在本保护建立后重新读取。
 贡献对应全集 捕获因果贡献保护(const 新_任务类& 服务,const std::set<稳定编码>& 需求组,
-    std::vector<基础联合节点快照>& 保护){
+    std::vector<基础联合节点快照>& 保护,贡献对应全集 全集){
     if(需求组.empty())return {};
-    捕获因果节点保护(保护,{任务集合根节点,需求树根节点});
-    const auto 枚举=服务.读取需求列表任务对应();
-    if(枚举.状态==新任务操作状态::资源失败)throw std::bad_alloc{};
-    if(枚举.状态!=新任务操作状态::已找到)throw std::logic_error("因果贡献全集读取不完整");
     std::set<稳定编码> 直接节点;
-    贡献对应全集 全集;
-    for(const auto& 项:枚举.对应项组){直接节点.insert(项.需求.节点);if(项.需求列表项节点)直接节点.insert(*项.需求列表项节点);
-        if(项.任务){直接节点.insert(项.任务->节点);直接节点.insert(项.任务->任务虚拟存在节点);}
-        全集.emplace(项.需求.节点,std::pair{项.需求,项.任务});}
+    for(const auto& [d,项]:全集){
+        直接节点.insert(d);
+        if(项.second){直接节点.insert(项.second->节点);直接节点.insert(项.second->任务虚拟存在节点);}
+    }
     捕获因果节点保护(保护,直接节点);
     std::set<稳定编码> 闭包;
     for(const auto D:需求组) {
@@ -12625,32 +12621,13 @@ bool 新_任务类::需求属于任务服务集(稳定编码 T, 稳定编码 D) 
         std::sort(result.成员组.begin(),result.成员组.end());
         require(std::adjacent_find(result.成员组.begin(),result.成员组.end())==result.成员组.end(),"源集合包含重复任务身份");
     治理分段计时::记(L"集合特征取材",E.值);
-        治理分段计时::记(L"等集合映射");
-        const auto mapping=读取需求列表任务对应();
-        治理分段计时::记(L"集合映射");
-        if(mapping.状态==新任务操作状态::资源失败)return {S::资源失败,{},{}};
-        if(mapping.状态!=新任务操作状态::已找到)throw std::logic_error("新增成员基准D/T投影读取不完整");
-        std::set<稳定编码> graph{任务集合根节点,需求树根节点};
-        for(const auto& item:mapping.对应项组){
-            if(源)需求服务_.采集提议源需求本体保护(item.需求.节点,*源,protect);
-            else graph.insert(item.需求.节点);
-            if(item.任务)graph.insert(item.任务->节点);
-            // 对应表经列表项成员枚举得出：列表项本身是本步读取的来源，须纳入保护（成员引用删除才可被发现）。
-            if(item.需求列表项节点)graph.insert(*item.需求列表项节点);
-        }
-    治理分段计时::记(L"集合来源保护",graph.size());
-        捕获因果节点保护(protect,graph);
-    治理分段计时::记(L"集合捕获",graph.size());
-        const auto projectedAgain=查询服务任务(excluded);
-        if(projectedAgain.状态==新任务操作状态::资源失败)return {S::资源失败,{},{}};
-        if(projectedAgain.状态!=新任务操作状态::已找到)throw std::logic_error("新增成员基准D/T投影复读不完整");
-        if(projectedAgain.任务节点组!=result.成员组)return {S::前提已变化,{},{}};
-    治理分段计时::记(L"服务投影复读",graph.size());
+        const auto 成员=投影登记服务任务(excluded,{},protect);
+        if(成员!=result.成员组)return {S::前提已变化,{},{}};
         治理分段计时::记(L"等集合配置锁");
         {std::lock_guard lock(新任务互斥);if(服务需求取得合同_!=config||服务任务排除需求_!=excluded)return {S::前提已变化,{},{}};}
         治理分段计时::记(L"集合配置核对");
         if(!核同因果节点保护(protect)||!需求服务_.核同提议源(源))return {S::前提已变化,{},{}};
-    治理分段计时::记(L"集合保护核同",graph.size());
+        治理分段计时::记(L"集合保护核同",protect.size());
         return {S::已读取,std::move(result),std::move(protect)};
     }catch(新需求目标定义核验状态 s){
         if(s==新需求目标定义核验状态::前提已变化)return {S::前提已变化,{},{}};
@@ -12768,6 +12745,143 @@ bool 新_任务类::需求属于任务服务集(稳定编码 T, 稳定编码 D) 
     catch(const std::length_error&){return {S::资源失败,{},{},{},{}};}
     catch(...){工程异常终止(HY_EGO_WIDEN(__FILE__),__LINE__,L"判定新增成员来源",L"同一新增任务来源读取工程故障");}
 }
+std::vector<新_任务类::因果范围项> 新_任务类::读取因果范围对应(std::stop_token 停止,
+    任务对应根需求& 根,const std::set<稳定编码>* 候选,稳定编码 结算需求,
+    std::vector<基础联合节点快照>& 保护) const {
+    {
+        auto 锁=获取因果读取任务锁(停止);
+        贡献要求(结构已初始化() && 节点类型为(任务集合根节点,任务集合根类型));
+        根={服务根需求节点,安全根需求节点};
+    }
+    // 父的出向边覆盖直子增删，D的入向边覆盖迁入、列表成员变化及原先无T的D补建T。
+    std::vector<基础联合节点快照> 批;
+    const auto 取=[&](稳定编码 n)->const 基础联合节点快照& {
+        检查因果读取停止(停止);
+        const auto it=std::ranges::find_if(批,[&](const auto& x){return x.结构.节点.编码==n;});
+        if(it!=批.end())return *it;
+        捕获因果节点保护(批,{n});
+        return 批.back();
+    };
+    捕获因果节点保护(批,{任务集合根节点,需求树根节点});
+    std::map<稳定编码,std::optional<稳定编码>> 父组;
+    const auto 加入=[&](稳定编码 d){
+        return 父组.emplace(d,新_需求类::读取投影父需求(取(d))).first->second;
+    };
+    const auto 子项=[&](稳定编码 d){
+        return 新_需求类::从父需求保护读取直接子项(d,取(d));
+    };
+    if(!候选){
+        std::vector<稳定编码> 队{根.服务};
+        加入(根.服务);
+        for(std::size_t i=0;i<队.size();++i){
+            const auto p=队[i];
+            for(const auto d:子项(p)){
+                贡献要求(!父组.contains(d));
+                if(加入(d)!=p)throw 因果读取来源变化信号{};
+                队.push_back(d);
+            }
+        }
+    }else{
+        加入(根.服务);
+        if(加入(结算需求)!=根.服务)throw 因果读取来源变化信号{};
+        for(const auto d:*候选){
+            std::set<稳定编码> 链;
+            for(auto n=std::optional{d};n;n=加入(*n))贡献要求(链.insert(*n).second);
+            for(const auto child:子项(d))if(加入(child)!=d)throw 因果读取来源变化信号{};
+        }
+    }
+    std::vector<因果范围项> 结果;
+    for(const auto& [d,p]:父组){
+        检查因果读取停止(停止);
+        auto l=需求服务_.读取需求所在列表项内部(d,&批);
+        if(l.状态==新需求列表项读取状态::资源失败)throw std::bad_alloc{};
+        if(l.状态==新需求列表项读取状态::不在列表项)l.成员组={d};
+        else 贡献要求(l.状态==新需求列表项读取状态::已读取);
+        因果范围项 项{d,p,{},{}};
+        // R108 按同项全部成员反查唯一直接任务，包括不同父需求共享一个T。
+        for(const auto m:l.成员组){
+            const auto& 入=取(m).入向字段组;
+            const auto f=std::ranges::find(入,任务需求字段,&基础字段关系::字段节点);
+            if(f==入.end())continue;
+            贡献要求(!项.T && std::ranges::count(入,任务需求字段,&基础字段关系::字段节点)==1);
+            const auto 边=*f;
+            const auto t=边.所属节点;
+            const auto& 主=取(t);
+            const auto& 字段=主.结构.字段组;
+            贡献要求(std::ranges::count(字段,任务需求字段,&基础字段关系::字段节点)==1
+                && std::ranges::find(字段,边)!=字段.end() && 边.内容==基础字段内容{m}
+                && std::ranges::count(字段,任务表达需求字段,&基础字段关系::字段节点)==0
+                && 节点类型为(t,任务节点类型)
+                && std::ranges::count_if(主.入向字段组,[&](const auto& x){
+                    return x.所属节点==任务集合根节点 && x.字段节点==任务成员字段
+                        && x.内容==基础字段内容{t};})==1);
+            项.T=t;项.建立需求=m;
+        }
+        结果.push_back(项);
+    }
+    if(!核同因果节点保护(批)||!合并需求结果保护(保护,批))throw 因果读取来源变化信号{};
+    治理分段计时::记(候选 ? L"贡献范围对应" : L"服务范围对应",结果.size());
+    return 结果;
+}
+
+// 投影的是已登记T。独立于集合特征和派生源D树，按登记正向取得建立D及同项成员。
+std::vector<稳定编码> 新_任务类::投影登记服务任务(稳定编码 排除,std::stop_token 停止,
+    std::vector<基础联合节点快照>& 保护) const {
+    std::vector<基础联合节点快照> 批;
+    贡献要求(结构已初始化()&&节点类型为(任务集合根节点,任务集合根类型));
+    捕获因果节点保护(批,{任务集合根节点,需求树根节点});
+    std::set<稳定编码> 名册,已查项;
+    for(const auto& n:批)if(n.结构.节点.编码==任务集合根节点)
+        for(const auto& f:n.结构.字段组)if(f.字段节点==任务成员字段){
+            const auto* t=std::get_if<稳定编码>(&f.内容);
+            贡献要求(t&&有效(*t)&&名册.insert(*t).second);
+        }
+    std::map<稳定编码,bool> 服务域;
+    const auto 属服务=[&](稳定编码 d){
+        std::set<稳定编码> 链;
+        while(!服务域.contains(d)){
+            检查因果读取停止(停止);
+            贡献要求(链.insert(d).second);
+            auto it=std::ranges::find_if(批,[&](const auto& n){return n.结构.节点.编码==d;});
+            if(it==批.end()){捕获因果节点保护(批,{d});it=std::prev(批.end());}
+            const auto p=新_需求类::读取投影父需求(*it);
+            if(!p){服务域.emplace(d,d==服务根需求节点);break;}
+            d=*p;
+        }
+        const bool 属于=服务域.at(d);
+        for(const auto n:链)服务域.emplace(n,属于);
+        return 属于;
+    };
+    贡献要求(排除!=服务根需求节点 && 属服务(排除));
+    std::vector<稳定编码> 成员;
+    for(const auto t:名册){
+        检查因果读取停止(停止);
+        const auto d=读取唯一节点字段(t,任务需求字段);
+        if(!d){
+            贡献要求(读取唯一节点字段(t,任务表达需求字段).has_value()
+                &&全局基础数据集.查询字段(t,任务需求字段).empty());
+            continue;
+        }
+        贡献要求(节点类型为(t,任务节点类型)&&全局基础数据集.查询字段(t,任务表达需求字段).empty());
+        const auto 反向=全局基础数据集.查询目标字段(*d,任务需求字段);
+        贡献要求(反向.size()==1&&反向.front().所属节点==t);
+        // 不进入可能由当前因果交付持有的学习记录锁。
+        if(是学习需求节点类型(*d))continue;
+        const auto l=需求服务_.读取需求所在列表项内部(*d,&批);
+        if(l.状态==新需求列表项读取状态::资源失败)throw std::bad_alloc{};
+        bool 计入=false;
+        if(l.状态==新需求列表项读取状态::不在列表项)计入=*d!=排除&&属服务(*d);
+        else{
+            贡献要求(l.状态==新需求列表项读取状态::已读取&&已查项.insert(l.列表项节点).second);
+            for(const auto m:l.成员组)if(m!=排除&&属服务(m))计入=true;
+        }
+        if(计入)成员.push_back(t);
+    }
+    if(!核同因果节点保护(批)||!合并需求结果保护(保护,批))throw 因果读取来源变化信号{};
+    治理分段计时::记(L"登记服务投影",成员.size());
+    return 成员;
+}
+
 新任务列表结果 新_任务类::查询服务任务(稳定编码 排除需求) const noexcept {
     return 提取无停止因果读取<新任务列表结果>(查询服务任务(排除需求, {}));
 }
@@ -12775,54 +12889,11 @@ bool 新_任务类::需求属于任务服务集(稳定编码 T, 稳定编码 D) 
 新任务列表可停止结果 新_任务类::查询服务任务(稳定编码 排除需求, std::stop_token 停止) const noexcept {
     新任务列表结果 结果;
     try {
-        任务对应根需求 根;
-        const auto 来源 = 提取因果正常读取<新需求任务对应结果>(读取需求列表任务对应内部(停止, &根));
-        if (来源.状态 != 新任务操作状态::已找到) {
-            结果.状态 = 来源.状态;
-            return 结果;
-        }
-        结果.状态 = 新任务操作状态::结构不一致;
-        std::map<稳定编码, const 新需求任务对应项*> 需求索引;
-        for (const auto& 项 : 来源.对应项组) {
-            检查因果读取停止(停止);
-            if (!需求索引.emplace(项.需求.节点, &项).second) return 结果;
-        }
-        std::vector<稳定编码> 成员;
-        bool 排除合法 = false;
-        for (const auto& 项 : 来源.对应项组) {
-            检查因果读取停止(停止);
-            const auto* 祖先 = &项.需求;
-            std::size_t 步数 = 0;
-            while (!祖先->根角色) {
-                检查因果读取停止(停止);
-                if (++步数 > 需求索引.size() || !祖先->父需求节点) return 结果;
-                const auto 父 = 需求索引.find(*祖先->父需求节点);
-                if (父 == 需求索引.end()) return 结果;
-                祖先 = &父->second->需求;
-            }
-            if (祖先->父需求节点) return 结果;
-            if (*祖先->根角色 == 新需求根角色::服务) {
-                if (祖先->节点 != 根.服务) return 结果;
-                if (项.需求.节点 == 排除需求) {
-                    排除合法 = 项.需求.父需求节点.has_value();
-                } else if (项.任务) {
-                    成员.push_back(项.任务->节点);
-                }
-            } else if (*祖先->根角色 != 新需求根角色::安全
-                || 祖先->节点 != 根.安全) {
-                return 结果;
-            }
-        }
-        if (!排除合法) {
-            结果.状态 = 新任务操作状态::入口拒绝;
-            return 结果;
-        }
-        // R108：同项多个成员由同一任务服务——任务计入 ⇔ 存在由它服务、位于服务根链且非排除的需求；按T去重。
-        检查因果读取停止(停止);
-        std::sort(成员.begin(), 成员.end());
-        成员.erase(std::unique(成员.begin(), 成员.end()), 成员.end());
-        检查因果读取停止(停止);
-        结果.任务节点组 = std::move(成员);
+        auto 锁=获取因果读取任务锁(停止);
+        if(!有效(排除需求)||排除需求==服务根需求节点){结果.状态=新任务操作状态::入口拒绝;return 结果;}
+        锁.unlock();
+        std::vector<基础联合节点快照> 保护;
+        结果.任务节点组=投影登记服务任务(排除需求,停止,保护);
         结果.状态 = 新任务操作状态::已找到;
         检查因果读取停止(停止);
         return 结果;
@@ -13562,11 +13633,14 @@ std::optional<bool> 新_任务类::尝试核来话父域(const 新任务来话�
     catch(...){工程异常终止(HY_EGO_WIDEN(__FILE__),__LINE__,L"承接前置有效分界子需求",L"同源分界目标或任务承接无法读回");}
 }
 
-#ifdef HY_EGO_DEBUG_LOG_PARAM_BINDING
+#if defined(HY_EGO_DEBUG_LOG_PARAM_BINDING) || defined(HY_EGO_DEBUG_LOG_TASK_TIMELINE)
 static void 调度项结构诊断(std::uint64_t 任务, int 行) noexcept {
     try {
         static std::mutex 锁; static std::set<std::pair<std::uint64_t, int>> 已记;
         { std::lock_guard g(锁); if (!已记.insert({任务, 行}).second) return; }
+#ifdef HY_EGO_DEBUG_LOG_TASK_TIMELINE
+        (void)记录运行日志(L"调度",L"结构不一致",L"T="+std::to_wstring(任务)+L" 行="+std::to_wstring(行));
+#endif
         海中鱼巣参数绑定诊断(L"调度项结构不一致 任务=" << 任务 << L" 行=" << 行);
     } catch (...) {}
 }
@@ -13660,8 +13734,11 @@ struct 新_任务类::调度方法预读 final {
         if (祖先->根角色) { if(项.状态==新任务调度项状态::结构不一致) 调度项结构诊断(任务节点.值, __LINE__); return 项; }
         祖先 = 需求服务_.读取需求治理信息(*祖先->父需求节点);
     }
-    if (!祖先 || !祖先->根角色
-        || 需求服务_.查询根需求(*祖先->根角色) != 祖先->节点) { if(项.状态==新任务调度项状态::结构不一致) 调度项结构诊断(任务节点.值, __LINE__); return 项; }
+    // 治理读取已核根角色与对应稳定编码。再次解码完整目标会把并发前提变化误判为根缺失。
+    if (!祖先 || !祖先->根角色 || 祖先->执行域 != 新需求执行域::自我执行) {
+        调度项结构诊断(任务节点.值, __LINE__);
+        return 项;
+    }
 
     if (!项.需求治理->完整目标) {
         if (任务.当前候选方法材料节点 || 任务.方法实例节点 || 任务.方法执行组织节点
@@ -14253,6 +14330,8 @@ static bool 可取得语言范围首值(const 新需求当前满足结果& 当�
         if(!治理已初始化_||!结构仍存在())return 新任务操作状态::尚未初始化;
         bool 资源失败=false, 到达方法段=false;
         auto 项=读取调度项前段已加锁(预期定位.任务节点,资源失败,场景批,到达方法段);
+        if(到达方法段 && 项.定位!=预期定位 && 项.任务->当前状态!=新任务状态::待查找方法)
+            return 新任务操作状态::任务状态不允许;
         if(资源失败)return 新任务操作状态::资源失败;
         // 回到待查找不消费新的候选闭包。无实例、无组织且不在条件检查时，
         // 前段已核任务、需求、旧材料和执行，后续仍按当前资格迁移，再由筹办正式查找。
@@ -14272,6 +14351,11 @@ static bool 可取得语言范围首值(const 新需求当前满足结果& 当�
             项=读取任务调度项已加锁(预期定位.任务节点,资源失败,场景批,&预读);
             if(资源失败)return 新任务操作状态::资源失败;
         }
+        // 已离开等待定位的旧决议不再评价新一轮的候选或组织。
+        if(项.任务 && 项.任务->当前状态!=预期定位.任务状态
+            && 项.任务->当前状态!=新任务状态::待查找方法)return 新任务操作状态::任务状态不允许;
+        if(项.状态==新任务调度项状态::业务等待 && 项.等待原因==新任务等待原因::需求信息待完善
+            && 项.需求治理 && !项.需求治理->完整目标)return 新任务操作状态::状态材料不足;
         if ((!仅核迁移 && 项.状态 == 新任务调度项状态::结构不一致) || !项.任务 || !项.需求) {
             海中鱼巣参数绑定诊断(L"等待重筹办结构不一致 任务=" << 预期定位.任务节点.值 << L" 调度项状态=" << static_cast<int>(项.状态)
                 << L" 有任务=" << 项.任务.has_value() << L" 有需求=" << 项.需求.has_value());
@@ -21182,6 +21266,9 @@ std::optional<新因果派生源上下文> 新_任务类::构造因果派生源�
         }
         return result;
     };
+    // 后续只用配置副本。任务读取由获取任务自行保护，独立投影仍走正式读口。
+    const bool 已配置同步 = static_cast<bool>(服务任务同步_);
+    任务锁.unlock();
 #ifdef HY_EGO_DEBUG_LOG_CAUSAL_PREPARATION
     观察因果构造阶段(L"派生源即将读取正式定义身份", D.节点);
 #endif
@@ -21189,7 +21276,7 @@ std::optional<新因果派生源上下文> 新_任务类::构造因果派生源�
     const auto identity = 二次特征概念服务_.读取正式概念身份保护(D.目标.目标特征类型概念节点);
     if (identity.状态 == 正式概念读取状态::前提已变化) return 返回(新因果派生来源状态::材料已变化);
     if (identity.状态 == 正式概念读取状态::非本提供者概念) {
-        检查因果读取停止(停止); return {};
+        复锁核对(); 检查因果读取停止(停止); return {};
     }
     贡献要求(identity.状态 == 正式概念读取状态::已读取 && identity.身份
         && identity.身份->概念节点 == D.目标.目标特征类型概念节点 && !identity.身份->完整保护组.empty());
@@ -21223,8 +21310,8 @@ std::optional<新因果派生源上下文> 新_任务类::构造因果派生源�
             || input.角色 != (i == 0 ? 二次特征输入角色::左输入 : 二次特征输入角色::右输入))
             return 返回(新因果派生来源状态::输入关系未支持);
     }
-    if (!服务需求取得合同_) return 返回(新因果派生来源状态::源配置未装配);
-    const auto contract = *服务需求取得合同_;
+    if (!原合同) return 返回(新因果派生来源状态::源配置未装配);
+    const auto& contract = *原合同;
     if (D.目标存在节点 != contract.自我存在节点 || *FT != contract.服务任务集合类型
         || k.节点 != contract.数量变化量类型) return 返回(新因果派生来源状态::输入关系未支持);
     if (当前集合输出) {
@@ -21232,7 +21319,7 @@ std::optional<新因果派生源上下文> 新_任务类::构造因果派生源�
         本次集合.源特征类型 = *FT;
     }
     检查因果读取停止(停止);
-    任务锁.unlock();
+
     const auto E = 存在服务_.获取存在(D.目标存在节点);
     if (!E) return 返回(新因果派生来源状态::材料已变化);
     检查因果读取停止(停止);
@@ -21288,7 +21375,7 @@ std::optional<新因果派生源上下文> 新_任务类::构造因果派生源�
     baseline.持有者节点 = E->节点; baseline.源特征节点 = F->节点; baseline.源特征类型 = *FT;
     baseline.源特征概念 = F->特征概念节点; baseline.基准材料节点 = *id; baseline.源类型定义 = t;
     检查因果读取停止(停止);
-    复锁核对();
+
     for (const auto n : *members) {
         检查因果读取停止(停止);
         const 稳定编码 member{n};
@@ -21322,10 +21409,10 @@ std::optional<新因果派生源上下文> 新_任务类::构造因果派生源�
     观察因果构造阶段(L"派生源基准已读取", D.节点);
 #endif
     治理分段计时::记(L"派生源成员及基准",baseline.基准成员组.size());
-    if (服务任务同步所有者_) {
-        贡献要求(服务任务同步_ && 有效(服务任务排除需求_) && 有效(服务根需求节点) && 有效(安全根需求节点));
+    if (所有者) {
+        贡献要求(已配置同步 && 有效(排除) && 有效(服务根) && 有效(安全根));
         检查因果读取停止(停止);
-        任务锁.unlock();
+
         const auto sceneId = 场景服务_.查询所属场景(E->节点);
         检查因果读取停止(停止);
         const auto scene = sceneId ? 场景服务_.获取场景(*sceneId) : std::nullopt;
@@ -21354,14 +21441,11 @@ std::optional<新因果派生源上下文> 新_任务类::构造因果派生源�
         检查因果读取停止(停止);
         // 不再收集贡献闭包（任务虚拟存在与任务状态特征）：派生不依赖任务状态（2026-11-09用户裁决）。
         // 需求身份与两次独立投影均由各自的正式读口取材。
-        const auto mapping = 提取因果正常读取<新需求任务对应结果>(读取需求列表任务对应(停止));
-        复锁核对();
-#ifdef HY_EGO_DEBUG_LOG_CAUSAL_PREPARATION
-        观察因果构造阶段(L"派生源完整D/T对应已返回", D.节点);
-#endif
-        // 需求列表读取资源失败是暂态：按资源失败抛出由调用者延后重读，不工程终止。
-        if (mapping.状态 == 新任务操作状态::资源失败) throw std::bad_alloc{};
-        贡献要求(mapping.状态 == 新任务操作状态::已找到);
+        任务对应根需求 范围根;
+        std::vector<基础联合节点快照> 范围保护;
+        const auto mapping=读取因果范围对应(停止,范围根,nullptr,{},范围保护);
+        if(范围根.服务!=服务根||范围根.安全!=安全根)return 返回(新因果派生来源状态::材料已变化);
+        合并实时保护(保护,范围保护);
         新因果正式投影上下文 projection;
         projection.自我存在节点 = E->节点; projection.自我概念 = E->专属存在概念节点;
         projection.自我场景节点 = scene->节点; projection.自我场景概念 = scene->专属存在概念节点;
@@ -21382,38 +21466,16 @@ std::optional<新因果派生源上下文> 新_任务类::构造因果派生源�
         }
         projection.自我世界根节点 = root.节点;
         projection.自我正式特征节点组 = E->特征节点组;
-        projection.服务根需求节点 = 服务根需求节点; projection.安全根需求节点 = 安全根需求节点;
-        projection.排除需求节点 = 服务任务排除需求_; projection.需求范围概念 = concepts.信息->需求;
+        projection.服务根需求节点 = 服务根; projection.安全根需求节点 = 安全根;
+        projection.排除需求节点 = 排除; projection.需求范围概念 = concepts.信息->需求;
         projection.源特征节点 = F->节点; projection.源特征类型 = *FT;
-        std::map<稳定编码, const 新需求任务对应项*> indexed;
-        std::set<稳定编码> tasks;
-        检查因果读取停止(停止);
-        for (const auto& x : mapping.对应项组) {
+        bool excluded=false;
+        for(const auto& x:mapping){
             检查因果读取停止(停止);
-            贡献要求(indexed.emplace(x.需求.节点, &x).second);
-            // R108：同项成员映射到同一服务任务；唯一性只对直接项要求。
-            if (x.任务 && x.任务->需求节点 == x.需求.节点) 贡献要求(tasks.insert(x.任务->节点).second);
-            projection.完整对应项组.push_back({x.需求.节点, x.需求.父需求节点,
-                x.任务 ? std::optional{x.任务->节点} : std::nullopt, x.需求.根角色});
-        }
-        bool excluded = false;
-        检查因果读取停止(停止);
-        for (const auto& x : mapping.对应项组) {
-            检查因果读取停止(停止);
-            auto n = &x.需求;
-            std::set<稳定编码> chain;
-            检查因果读取停止(停止);
-            while (!n->根角色) {
-                检查因果读取停止(停止);
-                贡献要求(chain.insert(n->节点).second && n->父需求节点 && indexed.contains(*n->父需求节点));
-                n = &indexed.at(*n->父需求节点)->需求;
-            }
-            贡献要求(!n->父需求节点);
-            if (*n->根角色 == 新需求根角色::服务) {
-                贡献要求(n->节点 == 服务根需求节点);
-                if (x.需求.节点 == 服务任务排除需求_) excluded = x.需求.父需求节点.has_value();
-                else if (x.任务) projection.正式投影成员组.push_back(x.任务->节点);
-            } else 贡献要求(*n->根角色 == 新需求根角色::安全 && n->节点 == 安全根需求节点);
+            projection.完整对应项组.push_back({x.D,x.父,x.T,
+                x.D==服务根 ? std::optional{新需求根角色::服务} : std::nullopt});
+            if(x.D==排除)excluded=x.父.has_value();
+            else if(x.T)projection.正式投影成员组.push_back(*x.T);
         }
         贡献要求(excluded);
         检查因果读取停止(停止);
@@ -21425,9 +21487,9 @@ std::optional<新因果派生源上下文> 新_任务类::构造因果派生源�
         观察因果构造阶段(L"派生源即将独立复核服务任务投影", D.节点);
 #endif
         检查因果读取停止(停止);
-        任务锁.unlock();
+
         const auto projected = 提取因果正常读取<新任务列表结果>(查询服务任务(排除, 停止));
-        复锁核对();
+
 #ifdef HY_EGO_DEBUG_LOG_CAUSAL_PREPARATION
         观察因果构造阶段(L"派生源独立服务任务投影已返回", D.节点);
 #endif
@@ -21435,7 +21497,7 @@ std::optional<新因果派生源上下文> 新_任务类::构造因果派生源�
         贡献要求(projected.状态 == 新任务操作状态::已找到);
         if (projection.正式投影成员组 != projected.任务节点组) return 返回(新因果派生来源状态::材料已变化);
         result.正式投影 = std::move(projection);
-    } else 贡献要求(!服务任务同步_ && !有效(服务任务排除需求_));
+    } else 贡献要求(!已配置同步 && !有效(排除));
 #ifdef HY_EGO_DEBUG_LOG_CAUSAL_PREPARATION
     观察因果构造阶段(L"派生源即将末尾fresh核验", D.节点);
 #endif
@@ -22525,6 +22587,25 @@ thread_local int 发布后请求失败行 = 0;
         for(const auto member:orderedMembers){检查因果读取停止(停止);const 稳定编码 节点{member};
             贡献要求(有效(节点)&&!准备组.contains(节点));准备组.emplace(节点,读取任务需求准备保护批(节点));}
         治理分段计时::记(L"结算成员准备",准备组.size());
+        std::set<稳定编码> 贡献需求组;
+        for(const auto& [节点,p]:准备组){
+            if(!合并需求结果保护(保护,p.保护))throw 因果读取来源变化信号{};
+            if(p.需求)贡献需求组.insert(p.需求->节点);
+        }
+        治理分段计时::记(L"结算准备合并");
+        贡献对应全集 范围;
+        if(!贡献需求组.empty()){
+            任务对应根需求 范围根;
+            const auto 项组=读取因果范围对应(停止,范围根,&贡献需求组,config.结算需求节点,保护);
+            for(const auto& 项:项组){
+                检查因果读取停止(停止);
+                auto d=需求服务_.读取当前需求治理信息(项.D);
+                if(!d||d->父需求节点!=项.父)throw 因果读取来源变化信号{};
+                auto t=项.T ? 获取任务(*项.T) : std::optional<新任务信息>{};
+                if(项.T&&(!t||t->需求节点!=项.建立需求))throw 因果读取来源变化信号{};
+                范围.emplace(项.D,std::pair{std::move(*d),std::move(t)});
+            }
+        }
         锁.lock();
         治理分段计时::记(L"结算成员复锁");
         if(自我服务结算配置_!=config || 服务需求取得合同_!=合同)
@@ -22543,13 +22624,7 @@ thread_local int 发布后请求失败行 = 0;
         for(const auto& [节点,p]:准备组)if(!核同任务需求准备保护批(p)){
             throw 因果读取来源变化信号{};
         }
-        std::set<稳定编码> 贡献需求组;
-        for(const auto& [节点,p]:准备组){
-            if(!合并需求结果保护(保护,p.保护))throw 因果读取来源变化信号{};
-            if(p.需求)贡献需求组.insert(p.需求->节点);
-        }
-        治理分段计时::记(L"结算准备核同");
-        const auto 对应=捕获因果贡献保护(*this,贡献需求组,保护);
+        const auto 对应=捕获因果贡献保护(*this,贡献需求组,保护,std::move(范围));
         治理分段计时::记(L"结算贡献保护",对应.size());
         const 结算候选共用读据 共用{对应,context,existence->专属存在概念节点};
         检查因果读取停止(停止);

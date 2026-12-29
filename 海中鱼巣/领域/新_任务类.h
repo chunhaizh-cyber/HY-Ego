@@ -1,5 +1,6 @@
 #pragma once
 
+#include <set>
 #include <cstddef>
 #include <source_location>
 #include <atomic>
@@ -2405,6 +2406,11 @@ private:
     std::shared_ptr<const 新学习查找回执> 检查学习材料子项(
         std::uint64_t,const 新学习查找定位&,std::stop_token) noexcept;
     struct 任务对应根需求 final { 稳定编码 服务{}, 安全{}; };
+    // 无结算范围时从服务根沿正式父子边遍历；指定范围时仅取候选祖先及完整直子。
+    struct 因果范围项 { 稳定编码 D; std::optional<稳定编码> 父, T, 建立需求; };
+    std::vector<因果范围项> 读取因果范围对应(std::stop_token, 任务对应根需求&,
+        const std::set<稳定编码>* 候选, 稳定编码 结算需求, std::vector<基础联合节点快照>&) const;
+    std::vector<稳定编码> 投影登记服务任务(稳定编码,std::stop_token,std::vector<基础联合节点快照>&) const;
     新需求任务对应可停止结果 读取需求列表任务对应内部(
         std::stop_token, 任务对应根需求*) const noexcept;
     新需求新增成员基准结果 读取新增成员目标基准内部(稳定编码,稳定编码,
