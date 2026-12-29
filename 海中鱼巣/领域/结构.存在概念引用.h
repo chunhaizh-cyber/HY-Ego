@@ -5,6 +5,9 @@ namespace 海中鱼巣 {
 // 只由概念服务构造。场景与存在模块无需依赖完整概念服务的定义。
 class 重构_存在概念引用类 final {
     bool 参加颜色(struct 重构_颜色参与&) const;
+    friend class 重构_因果类;
+    bool 核共同根(基础数据::稳定码, 基础数据::稳定码, 基础数据::变化组&,
+        基础数据::稳定码&, 重构_结构回执&) const;
     friend class 重构_概念类;
     friend class 重构_存在类;
     新_基础数据集& 库_;

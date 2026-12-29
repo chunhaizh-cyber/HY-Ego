@@ -14,6 +14,7 @@ struct 重构_零特征结果 : 重构_结构回执 {
 
 class 重构_存在类 final {
     bool 参加颜色(struct 重构_颜色参与&) const;
+    friend class 重构_因果类;
     friend class 重构_场景类;
     新_基础数据集& 库_;
     const 重构_存在概念引用类& 概念_;

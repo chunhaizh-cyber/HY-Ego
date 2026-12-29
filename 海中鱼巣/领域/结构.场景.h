@@ -69,7 +69,7 @@ class 重构_场景类 final {
     std::array<基础数据::稳定码,16> 颜色键_{};
     bool 颜色就绪_ = false;
     重构_加工结果 加工(const 重构_尝试绑定&, const 重构_加工服务&,
-        std::optional<重构_颜色材料身份>) const noexcept;
+        std::optional<重构_颜色材料身份>, 基础数据::变化组* = nullptr) const noexcept;
     struct 核路径 {
         std::span<const 重构_场景身份> 路;
         基础数据::变化组* 保护;

@@ -85,6 +85,10 @@ struct 重构_颜色比较结果 : 重构_颜色回执 { std::optional<bool> 相
 struct 重构_颜色聚合结果 : 重构_颜色回执 { std::optional<std::vector<重构_颜色材料身份>> 有序域; };
 
 class 重构_特征概念类 final {
+    friend class 重构_因果类;
+    bool 参加单点约束(基础数据::稳定码, 基础数据::稳定码, 基础数据::稳定码,
+        const std::array<基础数据::稳定码,2>&, bool, 基础数据::变化组&,
+        std::array<基础数据::端点,2>&, 重构_结构回执&) const;
     friend class 重构_场景类;
     friend class 重构_特征类;
     bool 参加颜色(struct 重构_颜色参与&) const;

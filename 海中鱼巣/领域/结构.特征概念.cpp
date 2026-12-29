@@ -626,7 +626,7 @@ bool 重构_特征概念类::参加颜色(重构_颜色参与& 事) const {
             } else if (!事.等(验, i+3, 点, 键_[位[i]], 数[i])) return false;
             域.自有.push_back(行[i+3][0].编码);
         }
-        if (域.数量 < 1 || static_cast<std::size_t>(域.数量) != 行.back().size()) return 事.拒();
+        if (域.数量 < 0 || static_cast<std::size_t>(域.数量) != 行.back().size()) return 事.拒();
         bool 当前 = false;
         for (const auto& 项 : 行.back()) {
             auto 字 = 项.全项 ? std::get_if<字段关系>(&*项.全项) : nullptr;
@@ -656,7 +656,19 @@ bool 重构_特征概念类::参加颜色(重构_颜色参与& 事) const {
     };
     域项 上, 下;
     if (!取域(事.类型, 读.逐项[0], 上)) return false;
-    if (!上.下位.empty()) {
+    if (上.下位.size() == 2) {
+        if (上.值.size() != 2 || !上.数量) return 事.拒();
+        // 已建立两个单点定义。只选本实例或本次首次值所需的一支。
+        std::set<重构_颜色材料身份> 已核;
+        for (const auto& 边 : 上.下位) {
+            域项 单;
+            if (!取域(上.点, {边}, 单)) return false;
+            if (!单.下位.empty() || 单.值.size() != 1 ||
+                !std::binary_search(上.值.begin(), 上.值.end(), 单.值.front()) ||
+                !已核.insert(单.值.front()).second) return 事.拒();
+            if (事.新建 ? 单.值 == 事.新域 : 旧.准确.编码 == 单.点) 下 = std::move(单);
+        }
+    } else if (!上.下位.empty()) {
         if (!取域(上.点, 上.下位, 下)) return false;
         if (!下.下位.empty()) return 事.拒(结::范围未开放);
         if (下.值.size() != 1 || 上.值.size() != 2 ||
@@ -690,6 +702,20 @@ bool 重构_特征概念类::参加颜色(重构_颜色参与& 事) const {
     if (事.新域 != 上.值) return 事.拒(结::范围未开放);
     if (!增加(上)) return false;
     事.改(事.所属字段, 事.准确);
+    if (下.数量 == 1 && 上.下位.size() == 2) {
+        // 已被正式定义保护的单点必须保留，闭包核实内容引用。
+        读取请求 查;
+        查.项.push_back(读取项{闭包项{下.点}});
+        if (!事.读(查, 读)) return false;
+        for (const auto& 项 : 读.逐项[0]) {
+            auto 字 = 项.全项 ? std::get_if<字段关系>(&*项.全项) : nullptr;
+            if (字 && 字->内容 == 字段内容{下.点} && 字->键 != 事.所属键) {
+                事.改(下.计数字, 直接值{std::int64_t{0}});
+                return true;
+            }
+        }
+        return 事.拒(结::引用冲突);
+    }
     if (下.数量 > 1) {
         事.改(下.计数字, 直接值{下.数量-1});
         return true;
@@ -710,6 +736,54 @@ bool 重构_特征概念类::参加颜色(重构_颜色参与& 事) const {
     for (auto 码 : 下.自有) 解除(种类::字段, 码);
     解除(种类::边, 下.入边);
     解除(种类::节点, 下.点);
+    return true;
+}
+
+bool 重构_特征概念类::参加单点约束(稳定码 父, 稳定码 类型键, 稳定码 成员键,
+    const std::array<稳定码,2>& 值, bool 建, 变化组& 组, std::array<端点,2>& 出, 重构_结构回执& 回) const {
+    using 结 = 重构_结构结论;
+    读取请求 求;
+    求.项.push_back(读取项{邻接项{父, 方向::出向, 边类::父子, 0}});
+    读取结果 读;
+    if (!定键内部::取保护(所属_.库_, 求, 读, 组, 回)) return false;
+    auto& 下 = 读.逐项[0];
+    if (下.empty() && 建) {
+        for (std::size_t i = 0; i < 2; ++i) {
+            本片位置 点{组.项.size()};
+            出[i] = 点;
+            组.项.push_back(变化项{新节点{端点{父}, 0}});
+            组.项.push_back(变化项{新字段{点, 类型键, 端点{键_[0]}}});
+            auto 记 = [&](int j, std::int64_t 数) {
+                组.项.push_back(变化项{新字段{点, 键_[j], 直接值{数}}});
+            };
+            记(1, static_cast<std::int64_t>(重构_特征材料::I64数组));
+            记(4, static_cast<std::int64_t>(重构_特征比较::完整材料精确));
+            记(5, static_cast<std::int64_t>(重构_特征聚合::完整材料精确集合));
+            记(6, 0);
+            记(7, 1);
+            组.项.push_back(变化项{新字段{点, 成员键, 端点{值[i]}}});
+        }
+        return true;
+    }
+    // 参加颜色已验父域、两支单点及完整材料，沿同组前提定位两端。
+    if (下.size() != 2) { 回.状态 = 建 ? 结::范围未开放 : 结::损坏; return false; }
+    std::array<bool,2> 有{};
+    for (auto& 项 : 下) {
+        auto 边 = 项.全项 ? std::get_if<外部关系>(&*项.全项) : nullptr;
+        if (!边) { 回.状态 = 结::损坏; return false; }
+        读取请求 找;
+        找.项.push_back(读取项{宿主字段项{边->目标, 成员键}});
+        读取结果 见;
+        if (!定键内部::取保护(所属_.库_, 找, 见, 组, 回)) return false;
+        auto 字 = 特征结构内部::单字段(见.逐项[0], 边->目标, 成员键, 回);
+        if (!字) return false;
+        auto 码 = std::get_if<稳定码>(&字->内容);
+        if (!码) { 回.状态 = 结::损坏; return false; }
+        auto i = *码 == 值[0] ? 0 : 1;
+        if (*码 != 值[i] || 有[i]) { 回.状态 = 结::损坏; return false; }
+        有[i] = true;
+        出[i] = 边->目标;
+    }
     return true;
 }
 } // namespace 海中鱼巣
