@@ -1,0 +1,66 @@
+#pragma once
+
+#include "结构.特征值.h"
+
+namespace 海中鱼巣 {
+class 重构_概念类;
+
+struct 重构_概念身份 {
+    基础数据::稳定码 编码;
+    bool operator==(const 重构_概念身份&) const = default;
+};
+
+enum class 重构_概念结论 {
+    就绪, 已读取, 已建立, 已复用, 未初始化, 输入非法, 未找到, 非本类,
+    材料缺失, 重复身份, 结构损坏, 前提变化, 并发冲突, 引用冲突,
+    资源失败, 已停门, 发布未定, 保存故障, 内部不一致, 已发表读回失败
+};
+enum class 重构_概念步骤 { 输入, 定位, 复核, 建立, 独读, 交付 };
+
+struct 重构_概念回执 {
+    重构_概念结论 状态 = 重构_概念结论::内部不一致;
+    重构_概念步骤 步骤 = 重构_概念步骤::输入;
+    std::optional<基础数据::回执> 底座;
+    std::optional<基础数据::发布结果> 发表;
+    std::optional<重构_概念结论> 读回失败原因;
+};
+
+enum class 重构_治理类型来源 { 安全值, 服务值 };
+enum class 重构_特征材料 { I64标量 = 1 };
+enum class 重构_特征比较 { I64数值 = 1 };
+enum class 重构_特征聚合 { I64连续值归组 = 1 };
+enum class 重构_概念生命周期 { 活跃 = 1 };
+
+struct 重构_先天类型信息 {
+    重构_概念身份 身份, 直接上位;
+    重构_治理类型来源 来源;
+    重构_特征材料 材料;
+    std::int64_t 下界, 上界;
+    重构_特征比较 比较;
+    重构_特征聚合 聚合;
+    std::int64_t 引用实例数;
+    重构_概念生命周期 生命周期;
+    std::optional<重构_概念身份> 单位;
+};
+
+struct 重构_先天类型结果 : 重构_概念回执 {
+    std::optional<重构_先天类型信息> 信息;
+};
+
+class 重构_特征概念类 final {
+    friend class 重构_概念类;
+    explicit 重构_特征概念类(重构_概念类& 所属) noexcept : 所属_(所属) {}
+    重构_概念类& 所属_;
+    std::array<基础数据::稳定码, 10> 键_{};
+    bool 就绪_ = false;
+    bool 允许建立_ = false;
+    重构_先天类型结果 取类型(重构_治理类型来源 来源, bool 新建) const noexcept;
+public:
+    重构_特征概念类(const 重构_特征概念类&) = delete;
+    重构_特征概念类& operator=(const 重构_特征概念类&) = delete;
+    重构_概念回执 初始化(重构_引导方式 方式) noexcept;
+    重构_先天类型结果 读取先天类型(重构_治理类型来源 来源) const noexcept;
+    重构_先天类型结果 获取先天类型(const 重构_概念身份& 身份) const noexcept;
+    重构_先天类型结果 建立或取得先天类型(重构_治理类型来源 来源) noexcept;
+};
+} // namespace 海中鱼巣
