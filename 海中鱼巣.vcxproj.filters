@@ -347,6 +347,27 @@
     <ClInclude Include="海中鱼巣\业务\自检.学习查找.h"><Filter>头文件</Filter></ClInclude>
     <ClInclude Include="海中鱼巣\业务\自检.学习词典.h"><Filter>头文件</Filter></ClInclude>
     <ClInclude Include="海中鱼巣\业务\自检.当前内存结构.h"><Filter>头文件</Filter></ClInclude>
+    <ClInclude Include="海中鱼巣\核心\新_基础数据集.数据.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
+    <ClInclude Include="海中鱼巣\核心\新_基础数据集.编码.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
+    <ClInclude Include="海中鱼巣\核心\新_基础数据集.服务.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
+    <ClInclude Include="海中鱼巣\核心\新_基础数据集.页树.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
+    <ClInclude Include="海中鱼巣\核心\新_基础数据集.介质.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
+    <ClInclude Include="海中鱼巣\核心\新_基础数据集.存储.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
+    <ClInclude Include="海中鱼巣\核心\新_基础数据集.发布.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
     <ClInclude Include="海中鱼巣\核心\基础数据集.h">
       <Filter>头文件</Filter>
     </ClInclude>
@@ -378,6 +399,24 @@
     <ClCompile Include="海中鱼巣\业务\自检.学习查找.cpp"><Filter>源文件</Filter></ClCompile>
     <ClCompile Include="海中鱼巣\业务\自检.学习词典.cpp"><Filter>源文件</Filter></ClCompile>
     <ClCompile Include="海中鱼巣\业务\自检.当前内存结构.cpp"><Filter>源文件</Filter></ClCompile>
+    <ClCompile Include="海中鱼巣\核心\新_基础数据集.编码.cpp">
+      <Filter>源文件</Filter>
+    </ClCompile>
+    <ClCompile Include="海中鱼巣\核心\新_基础数据集.页树.cpp">
+      <Filter>源文件</Filter>
+    </ClCompile>
+    <ClCompile Include="海中鱼巣\核心\新_基础数据集.介质.cpp">
+      <Filter>源文件</Filter>
+    </ClCompile>
+    <ClCompile Include="海中鱼巣\核心\新_基础数据集.存储.cpp">
+      <Filter>源文件</Filter>
+    </ClCompile>
+    <ClCompile Include="海中鱼巣\核心\新_基础数据集.发布.cpp">
+      <Filter>源文件</Filter>
+    </ClCompile>
+    <ClCompile Include="海中鱼巣\核心\新_基础数据集.服务.cpp">
+      <Filter>源文件</Filter>
+    </ClCompile>
     <ClCompile Include="海中鱼巣\核心\基础数据集.cpp">
       <Filter>源文件</Filter>
     </ClCompile>

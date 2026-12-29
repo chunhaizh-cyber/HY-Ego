@@ -265,6 +265,12 @@
     <ClCompile Include="海中鱼巣\业务\自检.学习查找.cpp" />
     <ClCompile Include="海中鱼巣\业务\自检.学习词典.cpp" />
     <ClCompile Include="海中鱼巣\业务\自检.当前内存结构.cpp" />
+    <ClCompile Include="海中鱼巣\核心\新_基础数据集.编码.cpp" />
+    <ClCompile Include="海中鱼巣\核心\新_基础数据集.页树.cpp" />
+    <ClCompile Include="海中鱼巣\核心\新_基础数据集.介质.cpp" />
+    <ClCompile Include="海中鱼巣\核心\新_基础数据集.存储.cpp" />
+    <ClCompile Include="海中鱼巣\核心\新_基础数据集.发布.cpp" />
+    <ClCompile Include="海中鱼巣\核心\新_基础数据集.服务.cpp" />
     <ClCompile Include="海中鱼巣\核心\基础数据集.cpp" />
     <ClCompile Include="海中鱼巣\核心\基础数据集.持久格式.cpp" />
     <ClCompile Include="海中鱼巣\核心\基础数据集.持久存储.cpp" />
@@ -405,6 +411,13 @@
     <ClInclude Include="海中鱼巣\业务\自检.学习查找.h" />
     <ClInclude Include="海中鱼巣\业务\自检.学习词典.h" />
     <ClInclude Include="海中鱼巣\业务\自检.当前内存结构.h" />
+    <ClInclude Include="海中鱼巣\核心\新_基础数据集.数据.h" />
+    <ClInclude Include="海中鱼巣\核心\新_基础数据集.编码.h" />
+    <ClInclude Include="海中鱼巣\核心\新_基础数据集.服务.h" />
+    <ClInclude Include="海中鱼巣\核心\新_基础数据集.页树.h" />
+    <ClInclude Include="海中鱼巣\核心\新_基础数据集.介质.h" />
+    <ClInclude Include="海中鱼巣\核心\新_基础数据集.存储.h" />
+    <ClInclude Include="海中鱼巣\核心\新_基础数据集.发布.h" />
     <ClInclude Include="海中鱼巣\核心\基础数据集.h" />
     <ClInclude Include="海中鱼巣\核心\基础数据集.持久格式.h" />
     <ClInclude Include="海中鱼巣\核心\基础数据集.持久存储.h" />

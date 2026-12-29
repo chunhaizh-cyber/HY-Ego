@@ -1,0 +1,88 @@
+#pragma once
+
+#include "新_基础数据集.编码.h"
+#include "新_基础数据集.介质.h"
+#include <atomic>
+#include <mutex>
+#include <deque>
+#include <map>
+#include <set>
+#include <shared_mutex>
+
+namespace 海中鱼巣::基础数据 {
+enum class 索引 : std::uint8_t { 主表, 所属, 目标, 入向, 键消费, 源边, 目标边, 自键 };
+struct 键位 {
+    索引 表{};
+    稳定码 首, 次, 码;
+    auto operator<=>(const 键位&) const = default;
+};
+struct 前缀 {
+    索引 表{};
+    稳定码 首, 次;
+    auto operator<=>(const 前缀&) const = default;
+};
+using 原件 = std::shared_ptr<const 记录>;
+struct 改动 { 原件 旧, 新; };
+struct 页槽;
+using 页引 = std::shared_ptr<页槽>;
+struct 树根 { 页引 顶; 稳定码 序; };
+using 根引 = std::shared_ptr<const 树根>;
+struct 页额 {
+    std::atomic_uint64_t 已用{};
+    std::uint64_t 限额{};
+    std::mutex 队门;
+    std::deque<std::weak_ptr<页槽>> 冷队, 热队;
+    介质* 盘{};
+};
+struct 页项 { 键位 键; 原件 值; 页引 子; };
+struct 页 {
+    std::vector<页项> 项;
+    std::shared_ptr<页额> 预算;
+    std::uint64_t 占额{}, 续帧{};
+    ~页();
+};
+
+using 固定页 = std::shared_ptr<const 页>;
+struct 页槽 {
+    std::mutex 装载门;
+    std::shared_ptr<页额> 预算;
+    固定页 驻留;
+    std::weak_ptr<const 页> 在途;
+    帧位 地址;
+    bool 再访{};
+};
+
+// 内部迭代位置从不离开一次调用。父路径承接换叶，避开旧根叶链。
+struct 预算耗尽 {};
+struct 用量 {
+    std::uint64_t 页数{}, 上限{UINT64_MAX};
+    void 取(std::uint64_t 数 = 1);
+};
+struct 遍历 {
+    std::vector<std::pair<固定页, std::size_t>> 路;
+    用量* 计{};
+    const 页项* 下项(const 页引& 顶, const 键位& 起, bool 跳过起);
+};
+struct 取项器;
+class 页树 final {
+    friend class 发布器;
+    friend class 存储器;
+    friend struct 取项器;
+    mutable std::shared_mutex 门;
+    根引 当前 = std::make_shared<树根>();
+    std::shared_ptr<页额> 预算;
+public:
+    explicit 页树(std::uint64_t 字节);
+    根引 固定当前根() const;
+    static 固定页 定位页(const 页引& 槽, 用量* 计 = nullptr, const 键位* 父界 = nullptr);
+    根引 定位页(const 帧位& 地址, const 稳定码& 序) const;
+    static 原件 定位页(const 根引& 根, const 稳定码& 码, 用量* 页数 = nullptr);
+    static std::vector<键位> 记录键(const 记录& 项);
+    static 读取结果 扫描范围(const 根引& 根, const 读取请求& 输入);
+    static 核对结果 流式核对(const 根引& 根, const 核对请求& 输入, std::set<前缀>* 依赖 = nullptr);
+    static bool 流式核对(const 根引& 根, const 稳定码& 已删);
+    根引 构造变化页(const 根引& 根, std::span<const 改动> 增量) const;
+    std::optional<帧位> 构造变化页(const 根引& 根, std::size_t 限页) const;
+    static void 回收页(根引& 旧根) noexcept;
+};
+}
