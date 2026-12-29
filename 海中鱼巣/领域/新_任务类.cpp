@@ -495,6 +495,9 @@ namespace {
 class 可停止递归任务互斥 final {
 public:
     void lock() {
+#ifdef HY_EGO_DEBUG_LOG_TASK_TIMELINE
+        const auto 开始=治理分段计时::时();
+#endif
         std::unique_lock 守{内部_};
         const auto 本线程 = std::this_thread::get_id();
         if (层数_ != 0 && 持有者_ == 本线程) { ++层数_; return; }
@@ -507,9 +510,15 @@ public:
         }
 #endif
         持有者_ = 本线程; 层数_ = 1;
+#ifdef HY_EGO_DEBUG_LOG_TASK_TIMELINE
+        等待起_=开始;取得时_=治理分段计时::时();
+#endif
     }
     // 取得返回true；停止令牌先于取得触发返回false。
     bool lock(std::stop_token 停止) {
+#ifdef HY_EGO_DEBUG_LOG_TASK_TIMELINE
+        const auto 开始=治理分段计时::时();
+#endif
         std::unique_lock 守{内部_};
         const auto 本线程 = std::this_thread::get_id();
         if (层数_ != 0 && 持有者_ == 本线程) { ++层数_; return true; }
@@ -522,12 +531,18 @@ public:
         }
 #endif
         持有者_ = 本线程; 层数_ = 1;
+#ifdef HY_EGO_DEBUG_LOG_TASK_TIMELINE
+        等待起_=开始;取得时_=治理分段计时::时();
+#endif
         return true;
     }
     bool try_lock() {
         std::lock_guard 守{内部_};
         const auto 本线程 = std::this_thread::get_id();
         if (层数_ != 0 && 持有者_ != 本线程) return false;
+#ifdef HY_EGO_DEBUG_LOG_TASK_TIMELINE
+        if(!层数_)等待起_=取得时_=治理分段计时::时();
+#endif
         持有者_ = 本线程; ++层数_;
         return true;
     }
@@ -535,12 +550,18 @@ public:
         {
             std::lock_guard 守{内部_};
             if (--层数_ != 0) return;
+#ifdef HY_EGO_DEBUG_LOG_TASK_TIMELINE
+            治理分段计时::任务锁(等待起_,取得时_);
+#endif
             持有者_ = {};
         }
         可用_.notify_all();
     }
 private:
     std::mutex 内部_;
+#ifdef HY_EGO_DEBUG_LOG_TASK_TIMELINE
+    std::int64_t 等待起_{},取得时_{};
+#endif
     std::condition_variable_any 可用_;
     std::thread::id 持有者_{};
     std::size_t 层数_ = 0;
@@ -38659,12 +38680,26 @@ std::optional<新任务完成结算信息>
         分段耗时.记(L"等准备任务锁");
         std::unique_lock 锁(新任务互斥);
         分段耗时.记(L"获取任务");
-        批.任务=获取任务(T);
+        批.任务=读取任务信息(T,特征服务_);
+        锁.unlock();
+        // 已取得 T 副本。方法实例由方法所有者核，学习来源按原 T/D 核，不持本层任务锁。
+        // 普通任务复锁后仍比对 T，学习任务沿用下方执行现场与原定位保护。
+        if(批.任务 && 批.任务->方法实例节点) {
+            分段耗时.记(L"核本次方法实例");
+            if(!方法服务_.获取混合方法实例(*批.任务->方法实例节点)){
+                锁.lock();
+                if(读取任务信息(T,特征服务_)!=批.任务){
+                    批.结果.状态=新任务需求准备状态::来源前提已变化;return 批;
+                }
+                批.任务.reset();
+                批.结果.状态=新任务需求准备状态::任务不存在;return 批;
+            }
+        }
         if(!批.任务){批.结果.状态=新任务需求准备状态::任务不存在;return 批;}
         const auto D = 本次需求D.value_or(批.任务->需求节点);
         分段耗时.记(L"核学习任务来源");
         if (const auto s=核学习任务来源(T,批.任务->需求节点)) {
-            锁.unlock();
+            分段耗时.记(L"取得学习来源");
             using S=新任务需求准备状态;
             if (*s==新任务操作状态::资源失败) {批.结果.状态=S::资源延后;return 批;}
             if (*s==新任务操作状态::预期已变化) {批.结果.状态=S::来源前提已变化;return 批;}
@@ -38708,7 +38743,7 @@ std::optional<新任务完成结算信息>
             批.结果.状态=S::可筹办;
             return 批;
         }
-        锁.unlock();
+
         分段耗时.记(L"读取准备需求");
         if(批.提议源)
             (void)需求服务_.读取提议源需求(D,*批.提议源,批.保护,&批.需求);
