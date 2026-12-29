@@ -1363,21 +1363,30 @@ struct 新_任务管理线程类::实现 final {
     void 接纳依赖就绪已加锁(const 新任务依赖就绪事实& 事实) {
         ++就绪代次;
         std::set<依赖等待者> 命中;
+        const auto 记入命中=[&](const auto& 组, [[maybe_unused]] const wchar_t* 来源, [[maybe_unused]] 稳定编码 键) {
+#ifdef HY_EGO_DEBUG_LOG_TASK_TIMELINE
+            for (const auto& 者:组->second) if (者.second==依赖等待种类::因果) {
+                治理分段计时::记(来源,者.first);
+                治理分段计时::记(L"因果命中节点",键.值);
+            }
+#endif
+            命中.insert(组->second.begin(),组->second.end());
+        };
         for (const auto 节点 : 事实.节点组) {
             if (const auto 组 = 依赖等待组.find({新任务依赖键种类::节点, 节点, {}}); 组 != 依赖等待组.end())
-                命中.insert(组->second.begin(), 组->second.end());
+                记入命中(组,L"因果命中节点键",节点);
             for (auto 组 = 依赖等待组.lower_bound({新任务依赖键种类::前驱, 节点, {}});
                 组 != 依赖等待组.end() && 组->first.种类 == 新任务依赖键种类::前驱
                     && 组->first.节点 == 节点; ++组)
-                命中.insert(组->second.begin(), 组->second.end());
+                记入命中(组,L"因果命中前驱键",节点);
         }
         if (事实.方法知识)
             if (const auto 组 = 依赖等待组.find({新任务依赖键种类::方法知识, {}, {}}); 组 != 依赖等待组.end())
-                命中.insert(组->second.begin(), 组->second.end());
+                记入命中(组,L"因果命中方法键",稳定编码{});
         // 切片4：需求键由需求owner字段更新的就绪通知匹配。
         for (const auto 需求 : 事实.需求组)
             if (const auto 组 = 依赖等待组.find({新任务依赖键种类::需求, 需求, {}}); 组 != 依赖等待组.end())
-                命中.insert(组->second.begin(), 组->second.end());
+                记入命中(组,L"因果命中需求键",需求);
 #ifdef HY_EGO_DEBUG_LOG_TASK_SCHEDULING
         // 临时诊断（依赖唤醒排查）：就绪事实与命中的等待者。
         try {
@@ -1681,7 +1690,10 @@ struct 新_任务管理线程类::实现 final {
             const auto& 依 = 等待.依据;
             if (std::find(依.子需求节点组.begin(), 依.子需求节点组.end(), 子需求节点) != 依.子需求节点组.end()
                 || std::find(依.待推进任务组.begin(), 依.待推进任务组.end(), 子任务节点) != 依.待推进任务组.end())
+            {
+                治理分段计时::记(L"因果子项触发",任务值);
                 等待.复核待触发 = true;
+            }
         }
         if (const auto 父 = 复合子需求父任务.find(子需求节点.值); 父 != 复合子需求父任务.end())
             等待目标复核.insert(父->second);
@@ -6059,10 +6071,14 @@ struct 新_任务管理线程类::实现 final {
                     治理分段计时::记(L"派因果复核",任务值);
                     continue;
                 }
-                if (记录.已算依据->边!=边 || *记录.已算依据->等待!=记录.依据) {置回触发();continue;}
+                if (记录.已算依据->边!=边 || *记录.已算依据->等待!=记录.依据) {
+                    治理分段计时::记(L"因果回执边变化",任务值);
+                    置回触发();continue;
+                }
                 const auto& 复核=*记录.已算回执->复核;
                 if(复核.fresh提议&&(复核.fresh提议->状态==新任务因果子需求提议状态::资源延后
                     ||复核.fresh提议->状态==新任务因果子需求提议状态::材料已变化)) {
+                    治理分段计时::记(L"因果回执材料延后",任务值);
                     置回触发();
                     continue; // 尚未取得本次可用材料，保留原等待和已承接进度。
                 }

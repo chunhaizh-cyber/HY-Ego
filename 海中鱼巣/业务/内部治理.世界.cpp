@@ -716,7 +716,7 @@ std::optional<新治理任务状态迁移结果> 新_内部治理世界类::读�
     return 读取迁移及场景(记录节点, nullptr);
 }
 std::optional<新治理任务状态迁移结果> 新_内部治理世界类::读取迁移及场景(
-    稳定编码 记录节点, 新场景信息* 已核场景) const noexcept {
+    稳定编码 记录节点, 新场景信息* 已核场景, 交付动态材料* 同次动态) const noexcept {
     try {
         if (!任务读取_) throw std::runtime_error("migration task reader is not assembled");
         const auto 记录 = 任务读取_->读取任务状态迁移记录(记录节点);
@@ -766,7 +766,7 @@ std::optional<新治理任务状态迁移结果> 新_内部治理世界类::读�
             throw std::runtime_error("migration after state has a different feature type");
         for (const auto d : 场景->动态节点组) {
             if (d == 动作.节点 || d == 变化->节点) continue;
-            const auto 候选 = 动态服务_.获取动态(d);
+            auto 候选 = 动态服务_.获取动态(d);
             if (!候选) throw std::runtime_error("migration scene dynamic unreadable");
             if (候选->种类 == 新动态种类::原子 && 候选->状态节点组 == 变化->状态节点组)
                 throw std::runtime_error("duplicate migration state-pair dynamic");
@@ -774,6 +774,11 @@ std::optional<新治理任务状态迁移结果> 新_内部治理世界类::读�
                 for (const auto& 关系项 : 候选->动作结果组)
                     if (关系项.结果动态节点 == 变化->节点)
                         throw std::runtime_error("migration result belongs to more than one action");
+            if (同次动态) 同次动态->emplace(d,std::move(*候选));
+        }
+        if (同次动态) {
+            同次动态->emplace(动作.节点,动作);
+            同次动态->emplace(变化->节点,*变化);
         }
         新治理任务状态迁移结果 完整{记录节点, 场景->节点, 动作.节点, 前->节点, 后->节点, 变化->节点};
         if(已核场景)*已核场景=std::move(*场景);
@@ -834,13 +839,14 @@ std::optional<新治理任务状态迁移结果> 新_内部治理世界类::读�
             throw std::runtime_error("migration action result association failed");
         治理分段计时::记(L"迁移结果关联",记录节点.值);
         新场景信息 已核场景;
-        const auto 完整 = 读取迁移及场景(记录节点,&已核场景);
+        交付动态材料 同次动态;
+        const auto 完整 = 读取迁移及场景(记录节点,&已核场景,&同次动态);
         if (!完整 || 完整->后状态节点 != 后节点 || 完整->变化动态节点 != *变化.动态节点)
             throw std::runtime_error("migration completion readback failed");
         治理分段计时::记(L"迁移完整复读",记录节点.值);
         // 5260 §4.2第6项：迁移完成后同步交付实际发生，前置窗口规则不变。
         交付实际发生(新治理任务变化结果{完整->治理场景节点, 完整->动作节点,
-            完整->前状态节点, 完整->后状态节点, 完整->变化动态节点},&已核场景);
+            完整->前状态节点, 完整->后状态节点, 完整->变化动态节点},&已核场景,std::move(同次动态));
         治理分段计时::记(L"迁移发生交付",记录节点.值);
         return *完整;
     } catch (const std::exception& e) {
@@ -1874,11 +1880,11 @@ std::optional<新因果动作定义> 新_内部治理世界类::推断外部动�
     return std::nullopt;
 }
 
-void 新_内部治理世界类::交付实际发生(const 新治理任务变化结果& 变化, const 新场景信息* 已核场景) noexcept {
+void 新_内部治理世界类::交付实际发生(const 新治理任务变化结果& 变化, const 新场景信息* 已核场景, 交付动态材料 动态组) noexcept {
     try {
         治理分段计时::记(L"治理交付入口",变化.动作节点.值);
         // 仅本次交付共用。取下界和筛选窗口引用同一次读到的端点，因果所有者仍独立核实。
-        std::map<稳定编码,新动态信息> 动态组;
+        // 迁移闭包内已核的动态只供本次同步交付使用，未在场景内的引用仍按需读取。
         std::map<稳定编码,新状态信息> 状态组;
         const auto 取动态 = [&](稳定编码 id) -> const 新动态信息* {
             if (const auto it=动态组.find(id);it!=动态组.end()) return &it->second;
