@@ -1155,4 +1155,24 @@ void Verification::PendingDenied() {
     测.写(多点(1),"blocked",0,结论::未开放或已停门);
     测.资源("guarded");
 }
+
+void Verification::SmallArchive() {
+    实测 测("framewriter");
+    测.持久("compact",true,32*兆);
+    auto 点=测.写(多点(4205),"batch_nodes");
+    核(点.保存情况==保存结论::已确认);
+    码列 表;
+    for (const auto& 项 : 点.映射) 表.push_back(项.编码);
+    存回执(测.根/"compact.ids",表);
+    测.核收();
+    测.关(true);
+}
+void Verification::MinimumFrames() {
+    实测 测("framereader");
+    auto 号=读回执(测.根/"compact.ids",4205);
+    测.持久("compact",false,73*16384);
+    for (const auto& 项 : 号) 核(测.取(种类::节点,项)==记录{节点{项}});
+    测.核收();
+    测.关(true);
+}
 }

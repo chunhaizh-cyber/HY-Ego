@@ -33,5 +33,7 @@ public:
     TEST_METHOD(SparseWindow);
     TEST_METHOD(BootPending);
     TEST_METHOD(PendingDenied);
+    TEST_METHOD(SmallArchive);
+    TEST_METHOD(MinimumFrames);
 };
 }
