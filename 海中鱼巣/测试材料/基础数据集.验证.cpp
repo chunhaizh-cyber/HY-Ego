@@ -1012,10 +1012,10 @@ void 跨写整读(实测& 测,const 码列& 号,unsigned 轮,std::promise<void>&
         核(答.逐项[i].size()==64);
         for (int j=0;j<64;++j) 核(答.逐项[i][j].编码==号[j+2]);
     }
-    测.证据 << "during=" << 轮 << " first_and_last=" << (原轮?轮-1:轮) << " exact_ids=768" << std::endl;
+    测.证据 << "during=" << 轮 << " first_and_last=" << (原轮 ? 轮-1 : 轮) << " exact_ids=768" << std::endl;
 }
 }
-void Verification::Rotate() {
+void Verification::CycleWrite() {
     实测 测("rotation");
     测.持久("reuse",true,48*兆);
     auto 对=测.写(多点(2));
@@ -1023,8 +1023,8 @@ void Verification::Rotate() {
     逐码核(测,对);
     测.核收();
     for (unsigned 轮=1;轮<=轮数;++轮) {
-        std::future<void> 阅读;
         std::promise<void> 就绪;
+        std::future<void> 阅读;
         if (轮==16 || 轮==32 || 轮==33) {
             auto 信=就绪.get_future();
             阅读=std::async(std::launch::async,[&]{跨写整读(测,号,轮,就绪);});

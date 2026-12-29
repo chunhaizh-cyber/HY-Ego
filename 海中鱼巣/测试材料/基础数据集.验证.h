@@ -28,7 +28,7 @@ public:
     TEST_METHOD(SealMedia);
     TEST_METHOD(RejectMedia);
     TEST_METHOD(Exhaust);
-    TEST_METHOD(Rotate);
+    TEST_METHOD(CycleWrite);
     TEST_METHOD(AfterRotate);
 };
 }
