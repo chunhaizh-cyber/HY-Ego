@@ -705,7 +705,7 @@ bool 重构_特征概念类::参加颜色(重构_颜色参与& 事) const {
             域.值.push_back({*码});
             域.自有.push_back(项.编码);
         }
-        if (域.值.empty() || 域.值.size() > 2) return 事.拒();
+        if (域.值.empty()) return 事.拒();
         std::sort(域.值.begin(), 域.值.end());
         auto 实 = 聚合颜色材料(事.服务.材料, 域.值);
         if (!实.有序域) {
@@ -724,23 +724,31 @@ bool 重构_特征概念类::参加颜色(重构_颜色参与& 事) const {
     域项* 原 = nullptr;
     域项* 准 = nullptr;
     域项* 容 = nullptr;
-    bool 歧义 = false;
+    std::vector<域项*> 上界;
     std::set<std::vector<重构_颜色材料身份>> 签;
     for (auto& 域 : 域组) {
         if (!签.insert(域.值).second) return 事.拒(结::重复);
         if (域.值.size() == 1 && !域.下位.empty()) return 事.拒();
         if (域.父 != 事.类型) {
             auto 上 = std::find_if(域组.begin(), 域组.end(), [&](const auto& 项){ return 项.点 == 域.父; });
-            if (上 == 域组.end() || 上->父 != 事.类型 || 上->值.size() != 2 || 域.值.size() != 1 ||
-                !std::binary_search(上->值.begin(), 上->值.end(), 域.值.front()) ||
+            if (上 == 域组.end() || 上->值.size() <= 域.值.size() ||
+                !std::includes(上->值.begin(), 上->值.end(), 域.值.begin(), 域.值.end()) ||
                 std::none_of(上->下位.begin(), 上->下位.end(), [&](const auto& 边){ return 边.编码 == 域.入边; }))
                 return 事.拒();
         }
         if (域.点 == 旧.准确.编码) 原 = &域;
         if (域.值 == 事.新域) 准 = &域;
-        else if (事.新建 && std::binary_search(域.值.begin(), 域.值.end(), *事.输入)) {
-            if (容) 歧义 = true;
-            容 = &域;
+        else if (std::includes(域.值.begin(), 域.值.end(), 事.新域.begin(), 事.新域.end()))
+            上界.push_back(&域);
+    }
+    if (!准) {
+        for (auto* 甲 : 上界) {
+            if (std::any_of(上界.begin(), 上界.end(), [&](auto* 乙) {
+                return 甲->值.size() > 乙->值.size() &&
+                    std::includes(甲->值.begin(),甲->值.end(),乙->值.begin(),乙->值.end());
+            })) continue;
+            if (容) return 事.拒(结::引用冲突);
+            容=甲;
         }
     }
     auto 增加 = [&](const 域项& 域) {
@@ -751,7 +759,6 @@ bool 重构_特征概念类::参加颜色(重构_颜色参与& 事) const {
     };
     if (事.新建) {
         if (准) return 增加(*准);
-        if (歧义) return 事.拒(结::引用冲突);
         return 建域(容 ? 容->点 : 事.类型);
     }
     材.resize(旧.历史.size());
@@ -759,13 +766,13 @@ bool 重构_特征概念类::参加颜色(重构_颜色参与& 事) const {
     if (!原 || 原->值 != 材 || 原->数量 <= 0) return 事.拒();
     旧.聚合 = 原->值;
     事.准确 = 原->点;
-    if (!事.改变) return true;
-    if (原->值.size() != 1 || 事.新域.size() != 2) return 事.拒(结::范围未开放);
+    if (!事.改变 || 准 == 原) return true;
+    if (事.新域.size() != 原->值.size()+1) return 事.拒();
 
-    // 核实原叶闭包。即使独占，已有定义引用的单点也不得原位扩大。
+    // 仍有下位或被其他定义引用的域保留原义。
     auto& 下 = *原;
-    bool 保护 = false;
-    if (下.数量 == 1) {
+    bool 保护 = !下.下位.empty();
+    if (下.数量 == 1 && !保护) {
         读取请求 闭;
         闭.项.push_back(读取项{闭包项{下.点}});
         if (!事.读(闭, 读)) return false;
@@ -782,15 +789,17 @@ bool 重构_特征概念类::参加颜色(重构_颜色参与& 事) const {
         if (!必有.empty()) return 事.拒();
     }
     const bool 可删 = 下.数量 == 1 && !保护;
-    const bool 原位 = !准 && 可删 && 下.父 == 事.类型;
+    const auto 新父 = 容 ? 容->点 : 事.类型;
+    const bool 原位 = !准 && 可删 && 下.父 == 新父;
     if (准) {
         if (!增加(*准)) return false;
     } else {
         if (原位) 事.加(事.准确, 事.键[2], 事.输入->编码);
-        else if (!建域(事.类型)) return false;
-        // 单点已有合法上位时保持原父。只调整直属FT且属于新二值域的叶。
+        else if (!建域(新父)) return false;
+        // 仅迁移同父且被新域严格包含的直接子域。交叠不推包含。
         for (const auto& 叶 : 域组) {
-            if (叶.值.size() != 1 || 叶.父 != 事.类型 || (叶.点 == 下.点 && 可删)) continue;
+            if (叶.父 != 新父 || (叶.点 == 下.点 && 可删) || 叶.值.size() >= 事.新域.size() ||
+                !std::includes(事.新域.begin(),事.新域.end(),叶.值.begin(),叶.值.end())) continue;
             事.组.项.push_back(变化项{改边{叶.入边, 新边{事.准确, 叶.点, 边类::父子, 0}}});
         }
         if (原位) return true;

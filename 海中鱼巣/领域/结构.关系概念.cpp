@@ -78,9 +78,9 @@ constexpr std::array<const char*,2> 名{类型标记, "HY-Ego/7280/关系概念�
 namespace {
 using 主类 = 重构_关系所有者;
 using 选择 = 重构_规范连接;
-constexpr std::array<选择,8> 目录{{
+constexpr std::array<选择,12> 目录{{
     {主类::存在,1}, {主类::存在,2}, {主类::场景,1}, {主类::场景,2}, {主类::特征,1}, {主类::状态,1},
-    {主类::存在,3}, {主类::场景,3}}};
+    {主类::存在,3}, {主类::场景,3}, {主类::场景,4}, {主类::动态,1}, {主类::动态,2}, {主类::动态,3}}};
 constexpr std::int64_t 槽号(选择 键) {
     return 9280000 + static_cast<std::int64_t>(键.所有者)*1000 + 键.选择器;
 }
@@ -128,9 +128,21 @@ bool 核字段(const 读取结果& 读, std::size_t& 位, 稳定码 本, const �
 }
 
 重构_定义批结果 重构_关系概念类::登记先天定义(const 重构_签发服务& 主) noexcept {
+    return 登记定义组(主,目录);
+}
+
+重构_定义批结果 重构_关系概念类::登记定义组(const 重构_签发服务& 主, std::span<const 选择> 组) noexcept {
     return 受理<重构_定义批结果>([&](重构_定义批结果& 回) {
-        回.逐项.reserve(目录.size());
-        for (auto 选 : 目录) {
+        std::array<bool,目录.size()> 见{};
+        for (auto 选 : 组) {
+            auto i = std::find(目录.begin(),目录.end(),选);
+            if (i==目录.end()) { 回.状态=判::输入非法; return; }
+            auto& 已有=见.at(i-目录.begin());
+            if (已有) { 回.状态=判::重复; return; }
+            已有=true;
+        }
+        回.逐项.reserve(组.size());
+        for (auto 选 : 组) {
             auto& 项 = 回.逐项.emplace_back(基础(主, 选, true));
             if (!项.信息) { 回.状态 = 项.状态; 回.步骤 = 项.步骤; return; }
             ++回.完成数;
@@ -180,6 +192,7 @@ bool 核字段(const 读取结果& 读, std::size_t& 位, 稳定码 本, const �
             case 主类::场景: return 主.场景.签发连接(选, 签, 组, 回);
             case 主类::特征: return 主.特征.签发连接(选, 签, 组, 回);
             case 主类::状态: return 主.状态.签发连接(选, 签, 组, 回);
+            case 主类::动态: return 重构_动态类(主.状态).签发连接(选, 签, 组, 回);
             }
             回.状态 = 判::输入非法; return false;
         };

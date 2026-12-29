@@ -316,7 +316,7 @@ void 颜色验证(bool 首建) {
     核(库.关闭({}).结果状态 == 结论::已关闭);
     核(类型.核颜色材料(值, 组[0]).状态 == 码::已停门);
 }
-void 本地加工(bool 首建, bool 发生 = false, bool 同域 = false, bool 经验 = false, bool 增计 = false) {
+void 本地加工(bool 首建, bool 发生 = false, bool 同域 = false, bool 经验 = false, bool 增计 = false, bool 多轮 = false) {
     using 判 = 重构_结构结论;
     新_基础数据集 库;
     重构_四根引用 引用;
@@ -409,6 +409,50 @@ void 本地加工(bool 首建, bool 发生 = false, bool 同域 = false, bool �
     auto 本 = 首建 ? 场景.开始抽象尝试(根).信息.value().场景 : 重构_场景身份{开.入口根.value()};
     重构_尝试绑定 绑{根, 本, 本};
     auto 组 = 读取种子颜色(类型, 值, 首建);
+    if (多轮) {
+        // 同一F，含同值、回访、第三值及再次回访。值均来自正式种子。
+        constexpr std::array 次序{0,1,1,0,2,0};
+        if (首建) {
+            稳定码 特征码;
+            std::size_t 状态数=0;
+            int 前=-1;
+            for (auto i : 次序) {
+                auto 写=场景.写入抽象颜色(绑,服务,组[i]);
+                核(写.信息 && 写.发表 && 写.当前改变==(前!=i));
+                if (前!=i) ++状态数;
+                if (前<0) 特征码=写.信息->特征.编码;
+                核(写.信息->特征.编码==特征码 && 写.信息->状态组.size()==状态数 &&
+                    写.信息->变化序列.size()+1==状态数 && 写.信息->当前==组[i]);
+                前=i;
+            }
+        }
+        auto 查=场景.读取抽象颜色(绑,服务);
+        核(查.状态==判::已读 && 查.信息 && !查.发表);
+        const auto& 实=*查.信息;
+        核(实.状态组.size()==5 && 实.变化序列.size()==4 && 实.聚合.size()==3 && 实.历史.size()==3);
+        核(实.当前==组[0] && 实.标准==组[0] && 实.动态==实.变化序列.back().动态.编码);
+        for (auto& 条 : 实.历史) 核(条.次数==std::count_if(次序.begin(),次序.end(),[&](auto i){return 条.值==组[i];}));
+        std::set<稳定码> 已见;
+        for (std::size_t i=0;i<实.变化序列.size();++i) {
+            const auto& 段=实.变化序列[i];
+            核(已见.insert(段.动态.编码).second && 已见.insert(段.实例概念.编码).second);
+            auto 读=动态.按码读取原子动态(段.动态);
+            核(读.状态==判::已读 && 读.信息 && 读.信息->主题==本.编码 &&
+                读.信息->实例概念==段.实例概念.编码);
+            for (std::size_t j=0;j<2;++j) {
+                auto& 态=读.信息->两态[j];
+                const auto k=i+j;
+                核(态.特征.编码==实.特征.编码 && 态.状态.编码==实.状态组[k].状态.编码);
+                核(态.固定值==重构_准确值载体{组[次序[k+(k>1)]].编码});
+                核(态.引用计数==((k==0 || k==4) ? 2 : 3));
+            }
+        }
+        核(动态.按码读取原子动态({实.特征.编码}).状态==判::非本类);
+        核(库.核收引导({库号,true,本.编码}).结果状态==结论::已核收);
+        核(库.保存屏障({120000}).结果状态==结论::保存已确认);
+        核(库.关闭({}).结果状态==结论::已关闭);
+        return;
+    }
     if (发生 || 同域) {
         重构_因果根引用 绑定;
         重构_因果类 因果(库, 绑定);
@@ -478,8 +522,7 @@ void 本地加工(bool 首建, bool 发生 = false, bool 同域 = false, bool �
         核(次.信息->状态组.front().状态.编码 == 首.信息->状态组.front().状态.编码);
         auto 同 = 场景.写入抽象颜色(绑, 服务, 组[1]);
         核(同.信息 && !同.当前改变 && 同.发表 && 同.信息->动态 == 次.信息->动态);
-        auto 拒 = 场景.写入抽象颜色(绑, 服务, 组[2]);
-        核(拒.状态 == 判::范围未开放 && !拒.发表);
+        // 第三值已开放，由RoundChain覆盖。
     }
     auto 单 = 场景.读取抽象颜色(绑, 服务);
     核(单.状态 == 判::已读 && 单.信息 && !单.发表);
@@ -786,6 +829,8 @@ void Concepts::CauseInput() { 本地加工(true, false, false, true); }
 void Concepts::CauseRecovery() { 本地加工(false, false, false, true); }
 void Concepts::SharedOccurrence() { 本地加工(true, false, true); }
 void Concepts::OccurrenceInput() { 本地加工(true, true); }
+void Concepts::RoundChainInput() { 本地加工(true,false,false,false,false,true); }
+void Concepts::RoundChainRecovery() { 本地加工(false,false,false,false,false,true); }
 void Concepts::LocalChange() { 本地加工(true); }
 void Concepts::LocalRecovery() { 本地加工(false); }
 void Concepts::ExactColors() { 颜色验证(true); }

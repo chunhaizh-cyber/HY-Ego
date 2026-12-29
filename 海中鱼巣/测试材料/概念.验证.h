@@ -22,6 +22,8 @@ public:
     TEST_METHOD(CauseRecovery);
     TEST_METHOD(SharedOccurrence);
     TEST_METHOD(OccurrenceInput);
+    TEST_METHOD(RoundChainInput);
+    TEST_METHOD(RoundChainRecovery);
     TEST_METHOD(LocalChange);
     TEST_METHOD(LocalRecovery);
     TEST_METHOD(ExactColors);
