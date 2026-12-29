@@ -465,6 +465,9 @@
     <ClInclude Include="海中鱼巣\领域\结构.特征值.h">
       <Filter>头文件</Filter>
     </ClInclude>
+    <ClInclude Include="海中鱼巣\领域\结构.自然句.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
     <ClInclude Include="海中鱼巣\领域\结构.文章.h">
       <Filter>头文件</Filter>
     </ClInclude>
@@ -526,6 +529,9 @@
       <Filter>源文件</Filter>
     </ClCompile>
     <ClCompile Include="海中鱼巣\领域\结构.特征值.cpp">
+      <Filter>源文件</Filter>
+    </ClCompile>
+    <ClCompile Include="海中鱼巣\领域\结构.自然句.cpp">
       <Filter>源文件</Filter>
     </ClCompile>
     <ClCompile Include="海中鱼巣\领域\结构.文章.cpp">

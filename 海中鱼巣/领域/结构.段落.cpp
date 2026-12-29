@@ -5,15 +5,14 @@ using namespace 基础数据;
 using namespace 定键内部;
 
 auto 重构_段落类::划分(const 重构_条文& 文) -> std::vector<区间> {
-    // 只处理材料层已核实的固定 UTF-8 全文，LF 占一个标量但不计入段内。
+    // 只处理材料层已核实的UTF-8 全文，CR 和 LF 各占一个标量但不计入段内。
     std::vector<区间> 段;
-    if (文.用途 != 重构_条款::加法原文) return 段;
+    if (文.用途 != 重构_条款::加法原文 && 文.用途 != 重构_条款::接入原文) return 段;
     std::int64_t 起 = 0, 位 = 0;
     for (unsigned char 字 : 文.原文) {
         if ((字 & 0xc0) == 0x80) continue;
-        if (字 == '\n') {
-            if (位 == 起) return {};
-            段.emplace_back(起, 位);
+        if (字 == '\n' || 字 == '\r') {
+            if (位 > 起) 段.emplace_back(起, 位);
             起 = 位 + 1;
         }
         ++位;

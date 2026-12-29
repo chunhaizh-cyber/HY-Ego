@@ -3,7 +3,12 @@
 #include <string_view>
 
 namespace 海中鱼巣 {
-enum class 重构_条款 { 语言登记, 字节精确, 词面限制, 种子十四, 种子十五, 加法原文 };
+enum class 重构_条款 { 语言登记, 字节精确, 词面限制, 种子十四, 种子十五, 加法原文, 接入原文 };
+struct 重构_原文交付 {
+    std::string 文档, 版本, 摘要;
+    std::int64_t 字节数;
+    std::string_view 原始字节;
+};
 struct 重构_材料身份 { 基础数据::稳定码 编码; };
 struct 重构_条文来源 {
     基础数据::稳定码 节点;
@@ -30,12 +35,14 @@ class 重构_不可变材料类 final {
     新_基础数据集& 库_;
     std::array<基础数据::稳定码, 14> 键_{};
     bool 就绪_ = false, 首建_ = false;
-    bool 收取(std::span<重构_条文>, 重构_结构回执&, 基础数据::变化组* = nullptr) const;
+    bool 收取(std::span<重构_条文>, 重构_结构回执&, 基础数据::变化组* = nullptr, std::int64_t 接入角色 = 0) const;
+    bool 发表原文(const 基础数据::读取项&, std::int64_t, const 重构_条文&, 重构_结构回执&);
 public:
     explicit 重构_不可变材料类(新_基础数据集& 库) noexcept : 库_(库) {}
     重构_不可变材料类(const 重构_不可变材料类&) = delete;
     重构_不可变材料类& operator=(const 重构_不可变材料类&) = delete;
     重构_结构回执 初始化(重构_引导方式) noexcept;
+    重构_材料结果 登记接入原文(const 重构_原文交付&) noexcept;
     重构_材料结果 登记原文(重构_条款, std::string_view 文档) noexcept;
     重构_材料结果 读取原文(重构_条款) const noexcept;
     重构_材料结果 获取材料(重构_材料身份) const noexcept;

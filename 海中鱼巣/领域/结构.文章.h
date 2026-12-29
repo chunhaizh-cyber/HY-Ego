@@ -10,6 +10,7 @@ struct 重构_文章信息 {
 };
 struct 重构_文章结果 : 重构_结构回执 { std::optional<重构_文章信息> 信息; };
 class 重构_文章类 final {
+    friend class 重构_自然句类;
     新_基础数据集& 库_;
     const 重构_不可变材料类& 材料_;
     const 重构_语言类& 语言_;
