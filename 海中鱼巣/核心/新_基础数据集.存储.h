@@ -21,6 +21,7 @@ struct 待存组 {
     字节串 变化;
     std::uint64_t 字节{};
     std::chrono::steady_clock::time_point 排入;
+    HY_L1_OBS(观测::数 观入时{}, 观序{};)
 };
 class 存储器;
 struct 占额 {
@@ -48,6 +49,12 @@ class 存储器 final {
     std::mutex 队门;
     std::condition_variable 通知, 完成;
     std::list<待存组> 待写;
+#ifdef HY_EGO_DEBUG_LOG_L1_COST
+    // 入列序只联系同一实例的前台与工作者。计数与队列同门，不进入持久格式。
+    观测::账* 观账{观测::现 ? 观测::现->归属 : nullptr};
+    观测::数 观尾{}, 观字节{}, 观净{};
+    void 记入列() noexcept;
+#endif
     std::list<const 占额*> 等额;
     稳定码 预留目标, 已预留, 连续, 已检查;
     std::multiset<稳定码> 屏障;

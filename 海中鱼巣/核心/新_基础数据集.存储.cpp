@@ -222,7 +222,9 @@ void 核全根(const 根引& 根, const 稳定码& 界) {
 占额::~占额() {
     if (所属 && !已交) {
         {
+            HY_L1_OBS(观测::门段 采门{观测::队门};)
             std::lock_guard 锁(所属->队门);
+            HY_L1_OBS(采门.取得();)
             所属->占字节 -= 暂放.front().字节;
             --所属->占组;
         }
@@ -243,7 +245,12 @@ void 核全根(const 根引& 根, const 稳定码& 界) {
     工作者 = std::thread([this] { 推进存储(); });
 }
 存储器::~存储器() {
-    { std::lock_guard 锁(队门); 收工 = true; }
+    {
+        HY_L1_OBS(观测::门段 采门{观测::队门};)
+        std::lock_guard 锁(队门);
+        HY_L1_OBS(采门.取得();)
+        收工 = true;
+    }
     通知.notify_all();
     if (工作者.joinable()) 工作者.join();
 }
@@ -251,12 +258,16 @@ void 核全根(const 根引& 根, const 稳定码& 界) {
 bool 存储器::已引导() const { return 已核收; }
 
 void 存储器::预留号段(const 稳定码& 界) {
+    HY_L1_OBS(观测::门段 采门{观测::队门};)
     std::unique_lock 锁(队门);
+    HY_L1_OBS(采门.取得();)
     if (故障 != 结论{}) throw 故障;
     if (已预留 >= 界) return;
     预留目标 = (std::max)({预留目标, 界, 编码器::扩展界(已预留, 4096)});
     通知.notify_one();
+    HY_L1_OBS(采门.暂停();)
     完成.wait(锁, [&] { return 故障 != 结论{} || 已预留 >= 界; });
+    HY_L1_OBS(采门.恢复();)
     if (故障 != 结论{}) throw 故障;
 }
 void 存储器::保留队列额度(占额& 票, const 根引& 根, std::span<const 改动> 项) {
@@ -275,7 +286,9 @@ void 存储器::保留队列额度(占额& 票, const 根引& 根, std::span<con
     }
     const auto 应占 = 长度 + 1024 + 4 * 编码器::编码长度(根->序);
     if (应占 > 上限) throw 结论::资源失败;
+    HY_L1_OBS(观测::门段 采门{观测::队门};)
     std::unique_lock 锁(队门);
+    HY_L1_OBS(采门.取得();)
     if (故障 != 结论{}) throw 故障;
     if (票.所属 && 应占 > 组.字节) {
         // 禁止多位重办者各占一部分额度等另一部分。
@@ -292,13 +305,16 @@ void 存储器::保留队列额度(占额& 票, const 根引& 根, std::span<con
         };
         if (!等额.empty() || !可收()) {
             auto 位 = 等额.insert(等额.end(), &票);
+            HY_L1_OBS(观测::加(观测::等额次数);)
             通知.notify_one();
             bool 成功{};
             const auto 始 = 时钟::now();
             try {
+                HY_L1_OBS(观测::分段 计等额{观测::等额时}; 采门.暂停();)
                 成功 = 完成.wait_for(锁, 票.余等, [&] {
                     return 故障 != 结论{} || (位 == 等额.begin() && 可收());
                 });
+                HY_L1_OBS(采门.恢复();)
             } catch (...) {
                 等额.erase(位);
                 完成.notify_all();
@@ -307,7 +323,7 @@ void 存储器::保留队列额度(占额& 票, const 根引& 根, std::span<con
             等额.erase(位);
             if (!等额.empty()) 完成.notify_all();
             if (故障 != 结论{}) throw 故障;
-            if (!成功) throw 结论::资源失败;
+            if (!成功) { HY_L1_OBS(观测::加(观测::等额超时);) throw 结论::资源失败; }
             票.余等 -= (std::min)(票.余等, 时钟::now() - 始);
         }
         票.所属 = this;
@@ -317,23 +333,45 @@ void 存储器::保留队列额度(占额& 票, const 根引& 根, std::span<con
         占字节 -= 组.字节 - 应占;
         完成.notify_all();
     }
+    HY_L1_OBS(观测::峰(观测::额组峰, 占组); 观测::峰(观测::额字节峰, 占字节);)
     组.排入 = 时钟::now();
     组.字节 = 应占;
     锁.unlock();
+    HY_L1_OBS(采门.结束();)
     组.变化 = 变化写出(项, 长度);
     if (组.变化.size() != 长度) throw 结论::内部不一致;
 }
+#ifdef HY_EGO_DEBUG_LOG_L1_COST
+void 存储器::记入列() noexcept {
+    auto& 后 = 待写.back();
+    后.观序 = ++观尾;
+    后.观入时 = 观测::此刻();
+    观字节 += 后.字节;
+    观净 += 后.变化.size();
+    观测::置(观测::入列序, 后.观序);
+    观测::置(观测::入列时, 后.观入时);
+    观测::置(观测::待组, 待写.size());
+    观测::置(观测::待字节, 观字节);
+    观测::置(观测::待净字节, 观净);
+    观测::置(观测::队龄, 后.观入时 - 待写.front().观入时);
+}
+#endif
 void 存储器::推进存储(占额& 票) {
     auto 目标 = 票.暂放.front().根->序;
+    HY_L1_OBS(观测::门段 采门{观测::队门};)
     std::unique_lock 锁(队门);
+    HY_L1_OBS(采门.取得();)
     if (故障 != 结论{}) throw 故障;
     待写.splice(待写.end(), 票.暂放);
+    HY_L1_OBS(记入列();)
     票.已交 = true;
     压力 = true;
     通知.notify_one();
     // 独占引导已经交给介质，不能再分配屏障条目或允许上层重发。
     try {
+        HY_L1_OBS(采门.暂停();)
         完成.wait(锁, [&] { return 连续 >= 目标 || 故障 != 结论{}; });
+        HY_L1_OBS(采门.恢复();)
         if (故障 != 结论{}) throw 结论::提交未定;
     } catch (...) { 停门 = true; throw 结论::提交未定; }
 }
@@ -345,12 +383,15 @@ void 存储器::推进存储() noexcept {
         根引 进行中;
         bool 让写{};
         for (;;) {
+            HY_L1_OBS(观测::采集 本轮{观账, 10};)
             std::list<待存组> 批;
             稳定码 新界;
             bool 做核收{};
             根引 检查根;
             {
+                HY_L1_OBS(观测::门段 采门{观测::队门};)
                 std::unique_lock 锁(队门);
+                HY_L1_OBS(采门.取得();)
                 for (;;) {
                     if (收工) return;
                     if (预留目标 > 已预留) { 新界 = 预留目标; break; }
@@ -366,24 +407,41 @@ void 存储器::推进存储() noexcept {
                             压力 = false;
                             const auto 目标 = 屏障.upper_bound(连续);
                             std::uint64_t 大小{};
+                            HY_L1_OBS(const auto 取时 = 观测::此刻(); 观测::置(观测::取批时, 取时);)
                             while (!待写.empty() && 批.size() < 128 && 大小 < (1u << 20)) {
                                 大小 += 待写.front().字节;
+                                HY_L1_OBS(观字节 -= 待写.front().字节;
+                                    观净 -= 待写.front().变化.size();
+                                    观测::加(观测::批净字节, 待写.front().变化.size());)
                                 批.splice(批.end(), 待写, 待写.begin());
                                 if (目标 != 屏障.end() && 批.back().根->序 >= *目标) break;
                                 if (!待检查.empty() && 待检查.begin()->first > 连续 && 批.back().根->序 >= 待检查.begin()->first) break;
                             }
+                            HY_L1_OBS(观测::置(观测::批首序, 批.front().观序);
+                                观测::置(观测::批末序, 批.back().观序);
+                                观测::置(观测::批组, 批.size());
+                                观测::置(观测::批字节, 大小);
+                                观测::置(观测::最老待写时, 取时 - 批.front().观入时);)
                             break;
                         }
+                        HY_L1_OBS(采门.暂停();)
                         通知.wait_until(锁, 截止);
-                    } else 通知.wait(锁);
+                        HY_L1_OBS(采门.恢复();)
+                    } else {
+                        HY_L1_OBS(采门.暂停();)
+                        通知.wait(锁);
+                        HY_L1_OBS(采门.恢复();)
+                    }
                 }
             }
             if (新界 != 稳定码{} || 做核收) {
+                HY_L1_OBS(观测::置(观测::批类, 做核收 ? 2 : 1);)
                 auto 下一 = 生效;
                 if (做核收) 下一.已核收 = true;
                 else 下一.排他界 = 新界;
                 切换生效记录(std::move(下一));
             } else if (检查根) {
+                HY_L1_OBS(观测::置(观测::批类, 3);)
                 // 已确认页可在本次检查点未完成时换出；下一轮从尚未落位的路径继续。
                 const auto 顶 = 树.构造变化页(检查根, 32);
                 if (!顶) { 让写 = true; continue; }
@@ -403,6 +461,7 @@ void 存储器::推进存储() noexcept {
                 进行中.reset();
                 让写 = true;
             } else {
+                HY_L1_OBS(观测::置(观测::批类, 4);)
                 auto 下一 = 生效;
                 让写 = false;
                 std::vector<帧位> 新帧;
@@ -413,6 +472,7 @@ void 存储器::推进存储() noexcept {
                     介质::写定位(串, 下一.尾);
                     串.insert(串.end(), 组.变化.begin(), 组.变化.end());
                     下一.尾 = 盘.写完整帧(文件族::日志, 组.根->序, {}, 串);
+                    HY_L1_OBS(观测::加(观测::批帧字节, 下一.尾.长度);)
                     新帧.push_back(下一.尾);
                     下一.已存 = 组.根->序;
                     未入点 += 下一.尾.长度;
@@ -420,6 +480,9 @@ void 存储器::推进存储() noexcept {
                 盘.刷新并核实();
                 for (auto& 位 : 新帧) 盘.读完整帧(位);
                 切换生效记录(std::move(下一));
+                HY_L1_OBS(const auto 确认时 = 观测::此刻();
+                    观测::置(观测::生效时, 确认时);
+                    观测::置(观测::最老确认时, 确认时 - 批.front().观入时);)
                 // 在存储通道按不可跳过的组序交接。准备失败及重放的私有根永不入册。
                 for (auto& 组 : 批) {
                     if (!最近 || 进一(最近->序) != 组.根->序 ||
@@ -442,25 +505,31 @@ void 存储器::推进存储() noexcept {
             // 转移节点不重新分配；退场根的析构排在队门外。
             decltype(待检查) 完成检查;
             {
+                HY_L1_OBS(观测::门段 采门{观测::队门};)
                 std::lock_guard 锁(队门);
+                HY_L1_OBS(采门.取得();)
                 回收受阻 = 积压 && 安全 < 生效.已存;
                 已预留 = 生效.排他界;
                 连续 = 生效.已存;
                 已检查 = 生效.检查界;
                 已核收 = 生效.已核收;
                 for (auto& 组 : 批) { 占字节 -= 组.字节; --占组; }
+                HY_L1_OBS(观测::置(观测::回收后占组, 占组); 观测::置(观测::回收后占字节, 占字节);)
                 while (!待检查.empty() && 待检查.begin()->first <= 已检查)
                     完成检查.insert(待检查.extract(待检查.begin()));
                 if (待检查.empty() && 连续 > 已检查 && (未入点 >= (256ull << 20) || 树.预算->待落页量.load() >= 树.预算->限额 / 3 * 2)) {
                     待检查.try_emplace(连续, 最近);
                 }
             }
+            HY_L1_OBS(观测::置(观测::通知前时, 观测::此刻());)
             完成.notify_all();
         }
     } catch (结论 错) { 失败 = 错; }
     catch (...) { 失败 = 结论::保存故障; }
     {
+        HY_L1_OBS(观测::门段 采门{观测::队门};)
         std::lock_guard 锁(队门);
+        HY_L1_OBS(采门.取得();)
         故障 = 失败;
         停门 = true;
     }
@@ -485,7 +554,9 @@ void 存储器::切换生效记录(生效记录 下一) {
 }
 
 bool 存储器::等待保存(const 稳定码& 目标, std::optional<std::uint64_t> 毫秒) {
+    HY_L1_OBS(观测::门段 采门{观测::队门};)
     std::unique_lock 锁(队门);
+    HY_L1_OBS(采门.取得();)
     if (故障 != 结论{}) throw 故障;
     if (连续 >= 目标) return true;
     if (毫秒 && *毫秒 > static_cast<std::uint64_t>(std::chrono::duration_cast<std::chrono::milliseconds>(
@@ -494,8 +565,10 @@ bool 存储器::等待保存(const 稳定码& 目标, std::optional<std::uint64_
     压力 = true;
     通知.notify_one();
     auto 到达 = [&] { return 连续 >= 目标 || 故障 != 结论{}; };
+    HY_L1_OBS(采门.暂停();)
     if (毫秒) 完成.wait_for(锁, std::chrono::milliseconds(*毫秒), 到达);
     else 完成.wait(锁, 到达);
+    HY_L1_OBS(采门.恢复();)
     屏障.erase(位);
     if (故障 != 结论{}) throw 故障;
     return 连续 >= 目标;
@@ -503,13 +576,17 @@ bool 存储器::等待保存(const 稳定码& 目标, std::optional<std::uint64_
 
 void 存储器::写检查点(const 根引& 固定根) {
     auto 目标 = 固定根->序;
+    HY_L1_OBS(观测::门段 采门{观测::队门};)
     std::unique_lock 锁(队门);
+    HY_L1_OBS(采门.取得();)
     if (故障 != 结论{}) throw 故障;
     if (已检查 >= 目标) return;
     待检查.try_emplace(目标, 固定根);
     压力 = true;
     通知.notify_one();
+    HY_L1_OBS(采门.暂停();)
     完成.wait(锁, [&] { return 已检查 >= 目标 || 故障 != 结论{}; });
+    HY_L1_OBS(采门.恢复();)
     if (故障 != 结论{}) throw 故障;
 }
 void 存储器::写检查点(const 根引& 根, const 帧位& 尾, const 帧位& 顶) {
@@ -636,19 +713,24 @@ void 存储器::打开与重建(const 打开请求& 输入) {
 }
 
 void 存储器::核收与收尾(bool 核收) {
+    HY_L1_OBS(观测::门段 采门{观测::队门};)
     std::unique_lock 锁(队门);
+    HY_L1_OBS(采门.取得();)
     if (故障 != 结论{}) throw 故障;
     if (核收) {
         if (!已核收) {
             请求核收 = true;
             通知.notify_one();
+            HY_L1_OBS(采门.暂停();)
             完成.wait(锁, [&] { return 已核收 || 故障 != 结论{}; });
+            HY_L1_OBS(采门.恢复();)
         }
         if (故障 != 结论{}) throw 故障;
     } else {
         if (占组 || !待写.empty() || 连续 != 已检查) throw 结论::内部不一致;
         收工 = true;
         锁.unlock();
+        HY_L1_OBS(采门.结束();)
         通知.notify_one();
         if (工作者.joinable()) 工作者.join();
     }

@@ -5,7 +5,7 @@
 //     调试日志<调试切片::名>(模块, 入口, 内容)
 // 宏关闭时该切片的输出在编译期被丢弃。未在此登记的切片名不能编译；
 // 直接写调试日志文件的底层入口不对外暴露（见 核心/日志系统.h）。
-// 输出位置统一为 日志/调试_<切片名>.log。
+// 除 LOG-01 §4.1 的独立 L1_COST 外，输出位置统一为 日志/调试_<切片名>.log。
 
 #include <cstdint>
 #include <string_view>
@@ -91,6 +91,11 @@ enum class 调试切片 : std::uint8_t {
     FUNCTION_TIMING,
     // 任务取材、筹办、调度和回执时序。仅定位时启用 HY_EGO_DEBUG_LOG_TASK_TIMELINE。
     TASK_TIMELINE,
+    // 目的：区分新 L1 的等待、分页、重办与刷写。宏 HY_EGO_DEBUG_LOG_L1_COST。
+    // 只供 DATA-L1-01 独立 x64 诊断 DLL 的 C–G 和日志系统.h。
+    // 核本轮 HY_L1_RUN 隔离根的 调试_L1_COST-进程-实例.log 与公开调用表。
+    // 取得定位证据后关闭、重建默认配置，不能单独证明常态性能。
+    L1_COST,
 };
 
 template <调试切片 切片> struct 调试切片信息;
@@ -216,6 +221,12 @@ HY_调试切片登记(FUNCTION_TIMING, false);
 HY_调试切片登记(TASK_TIMELINE, true);
 #else
 HY_调试切片登记(TASK_TIMELINE, false);
+#endif
+
+#ifdef HY_EGO_DEBUG_LOG_L1_COST
+HY_调试切片登记(L1_COST, true);
+#else
+HY_调试切片登记(L1_COST, false);
 #endif
 
 #undef HY_调试切片登记

@@ -41,7 +41,9 @@ std::uint64_t 内容大小(const 记录& 项) {
 // 队列中只有已刷稳且可重新读取的页。用短锁领取候选，释放后才检查页槽。
 void 排候退(const 页引& 槽, bool 热 = false) {
     auto& 额 = *槽->预算;
+    HY_L1_OBS(观测::门段 采门{观测::页额};)
     std::lock_guard 锁(额.队门);
+    HY_L1_OBS(采门.取得();)
     auto& 队 = 热 ? 额.热队 : 额.冷队;
     // 不在队列锁内全扫失效的弱引用。每次入队只顺带回收队头。
     const auto 次数 = 队.size() > 2 * (额.限额 / 页字节) ? 4u : 1u;
@@ -69,7 +71,9 @@ void 占用页(const std::shared_ptr<页额>& 额, 页& 块, std::uint64_t 量, 
         页引 槽;
         bool 热;
         {
+            HY_L1_OBS(观测::门段 采门{观测::页额};)
             std::lock_guard 锁(额->队门);
+            HY_L1_OBS(采门.取得();)
             if (初) { 剩 = (额->冷队.size() + 额->热队.size()) * 2; 初 = false; }
             if (!剩 || (额->冷队.empty() && 额->热队.empty())) {
                 // 仅此处是附加比对的驻留压力。单页超限、介质异常等仍按原错误交付。
@@ -84,7 +88,9 @@ void 占用页(const std::shared_ptr<页额>& 额, 页& 块, std::uint64_t 量, 
         }
         if (!槽) continue;
         固定页 退;
+        HY_L1_OBS(观测::门段 采门{观测::页门};)
         std::unique_lock 锁(槽->装载门, std::try_to_lock);
+        HY_L1_OBS(if (锁) 采门.取得(); else 观测::加(观测::淘汰忙);)
         if (!锁 || 槽->再访) {
             if (锁) 槽->再访 = false;
             排候退(槽, 锁.owns_lock() || 热);
@@ -92,6 +98,7 @@ void 占用页(const std::shared_ptr<页额>& 额, 页& 块, std::uint64_t 量, 
         }
         if (槽->地址.族 != 文件族::页) throw 结论::内部不一致;
         退.swap(槽->驻留);
+        HY_L1_OBS(if (退) 观测::加(观测::换出);)
     }
 }
 页引 冷槽(const std::shared_ptr<页额>& 额, const 帧位& 址) {
@@ -200,7 +207,9 @@ struct 页段已满 {};
     if (!槽) return {};
     固定页 块;
     {
+        HY_L1_OBS(观测::门段 采门{观测::页门};)
         std::lock_guard 锁(槽->装载门);
+        HY_L1_OBS(采门.取得();)
         if (槽->地址.族 == 文件族::页) return 槽->地址;
         块 = 槽->驻留;
     }
@@ -252,6 +261,7 @@ struct 页段已满 {};
         if (后.长度 > 页字节) throw 结论::资源失败;
     }
     待确认.emplace_back(槽, 后);
+    HY_L1_OBS(观测::加(观测::写页);)
     return 后;
 }
 
@@ -286,9 +296,12 @@ using 差量 = std::map<键位, 槽变>;
         槽->驻留 = 块;
         if (额度->盘) {
             槽->待落 = 页字节 * (1 + 块->续帧);
+            HY_L1_OBS(const auto 前量 = )
             额度->待落页量.fetch_add(槽->待落);
+            HY_L1_OBS(观测::峰(观测::脏页预算, 前量 + 槽->待落);)
         }
         层.push_back({块->项.back().键, {}, std::move(槽)});
+        HY_L1_OBS(观测::加(观测::新页); 观测::加(观测::新页项, 块->项.size());)
         首 = 末;
     }
     return 层;
@@ -306,7 +319,10 @@ using 差量 = std::map<键位, 槽变>;
             auto 界 = 首;
             if (&槽 == &旧->项.back()) 界 = 末;
             else while (界 != 末 && 界->first <= 槽.键) ++界;
-            if (首 == 界) 结果.push_back(槽);
+            if (首 == 界) {
+                结果.push_back(槽);
+                HY_L1_OBS(观测::加(观测::复制旧项);)
+            }
             else {
                 auto 子层 = 合页(槽.子, 首, 界, 额度, 退出);
                 结果.insert(结果.end(), std::make_move_iterator(子层.begin()), std::make_move_iterator(子层.end()));
@@ -319,6 +335,7 @@ using 差量 = std::map<键位, 槽变>;
         while (位 < 数 || 首 != 末) {
             if (位 < 数 && (首 == 末 || 旧->项[位].键 < 首->first)) {
                 结果.push_back(旧->项[位++]);
+                HY_L1_OBS(观测::加(观测::复制旧项);)
                 continue;
             }
             const bool 原有 = 位 < 数 && 旧->项[位].键 == 首->first;
@@ -328,7 +345,12 @@ using 差量 = std::map<键位, 槽变>;
             ++首;
         }
     }
-    return 装页(std::move(结果), 额度);
+    auto 层 = 装页(std::move(结果), 额度);
+    HY_L1_OBS(if (旧 && 层.size() > 1) {
+        观测::加(旧->项.front().子 ? 观测::分裂枝 : 观测::分裂叶);
+        观测::加(观测::新兄弟, 层.size() - 1);
+    })
+    return 层;
 }
 }
 
@@ -340,7 +362,9 @@ using 差量 = std::map<键位, 槽变>;
 }
 
 根引 页树::固定当前根() const {
+    HY_L1_OBS(观测::门段 采门{观测::取根};)
     std::shared_lock 取根(门);
+    HY_L1_OBS(采门.取得();)
     return 当前;
 }
 
@@ -350,15 +374,22 @@ using 差量 = std::map<键位, 槽变>;
     auto 核界 = [&](const 固定页& 块) {
         if (父界 && 块->项.back().键 != *父界) throw 结论::恢复证据冲突;
     };
+    HY_L1_OBS(观测::门段 采门{观测::页门};)
     std::lock_guard 锁(槽->装载门);
+    HY_L1_OBS(采门.取得();)
     if (槽->驻留) {
+        HY_L1_OBS(观测::加(观测::页驻留);)
         if (槽->地址.族 == 文件族::页) 槽->再访 = true;
         if (计) 计->取(槽->驻留->续帧);
         核界(槽->驻留);
         return 槽->驻留;
     }
     auto 块 = 槽->在途.lock();
-    if (!块) 块 = 解页(槽, 计);
+    HY_L1_OBS(if (块) 观测::加(观测::在途复用);)
+    if (!块) {
+        HY_L1_OBS(观测::加(观测::解页); 观测::分段 计解页{观测::解页时};)
+        块 = 解页(槽, 计);
+    }
     else if (计) 计->取(块->续帧);
     核界(块);
     排候退(槽);
@@ -964,7 +995,10 @@ bool 页树::流式核对(const 根引& 根, const 稳定码& 已删) {
         }
     }
     auto 层 = 合页(根->顶, 变.begin(), 变.end(), 预算, 退出);
-    while (层.size() > 1) 层 = 装页(std::move(层), 预算);
+    while (层.size() > 1) {
+        层 = 装页(std::move(层), 预算);
+        HY_L1_OBS(观测::加(观测::增层);)
+    }
     auto 新 = std::make_shared<树根>();
     if (!层.empty()) 新->顶 = 层.front().子;
     while (新->顶) {
@@ -989,9 +1023,12 @@ std::optional<帧位> 页树::构造变化页(const 根引& 根, std::size_t 限
         读取页体(盘, 位, 预算->限额, nullptr, &本批);
         稳定码 已退;
         {
+            HY_L1_OBS(观测::门段 采门{观测::页门};)
             std::lock_guard 锁(槽->装载门);
+            HY_L1_OBS(采门.取得();)
             if (槽->地址.族 != 文件族{}) throw 结论::内部不一致;
             槽->地址 = 位;
+            HY_L1_OBS(观测::加(观测::落位页);)
             预算->待落页量.fetch_sub(槽->待落);
             槽->待落 = 0;
             槽->在途 = 槽->驻留;
@@ -1009,7 +1046,9 @@ void 页树::回收页(std::vector<页引>& 已退出, const 稳定码& 替换�
     for (const auto& 槽 : 已退出) {
         帧位 已写;
         {
+            HY_L1_OBS(观测::门段 采门{观测::页门};)
             std::lock_guard 锁(槽->装载门);
+            HY_L1_OBS(采门.取得();)
             if (槽->替换序 != 稳定码{}) throw 结论::内部不一致;
             槽->替换序 = 替换序;
             已写 = 槽->地址;

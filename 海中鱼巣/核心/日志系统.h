@@ -1,7 +1,7 @@
 // 文件规则：日志系统只做人读诊断、运行观察、调试定位和审计辅助；不得承载机器事实或修复结构。
 #pragma once
 
-#ifdef HY_EGO_DEBUG_LOG_MANAGER_REPLY
+#if defined(HY_EGO_DEBUG_LOG_MANAGER_REPLY) || defined(HY_EGO_DEBUG_LOG_L1_COST)
 #include <atomic>
 #endif
 #include <chrono>
@@ -212,6 +212,46 @@ inline bool 写入日志实现(日志类别 类别, std::wstring_view 模块, st
         return false;
     }
 
+#ifdef HY_EGO_DEBUG_LOG_L1_COST
+    // 实例收工后经统一入口一次交付，固定全部既有目录，拒绝重解析及覆盖。
+    if (类别 == 日志类别::调试 && 调试切片名 == L"L1_COST") {
+        wchar_t 号[100]{};
+        const auto 长 = GetEnvironmentVariableW(L"HY_L1_RUN", 号, 100);
+        if (!长 || 长 >= 100 || 模块 != L"新_基础数据集" || 入口 != L"内部性能") return false;
+        std::wstring_view 标识(号, 长);
+        if (!标识.ends_with(L"-s5-diag") ||
+            标识.find_first_not_of(L"0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ-_") != 标识.npos)
+            return false;
+        struct 固定 {
+            HANDLE 句 = INVALID_HANDLE_VALUE;
+            ~固定() { if (句 != INVALID_HANDLE_VALUE) CloseHandle(句); }
+        };
+        固定 目录[4], 输出;
+        std::filesystem::path 路 = L"D:\\";
+        unsigned 序{};
+        const wchar_t* 层[] = { L"TEMP", L"海中鱼巣", L"DATA-L1-01", 号 };
+        for (auto 名 : 层) {
+            路 /= 名;
+            auto& 句 = 目录[序++].句;
+            句 = CreateFileW(路.c_str(), FILE_READ_ATTRIBUTES, FILE_SHARE_READ | FILE_SHARE_WRITE,
+                nullptr, OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT, nullptr);
+            BY_HANDLE_FILE_INFORMATION 信息{};
+            if (句 == INVALID_HANDLE_VALUE || !GetFileInformationByHandle(句, &信息) ||
+                !(信息.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) || (信息.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT))
+                return false;
+        }
+        static std::atomic_uint64_t 次{};
+        路 /= L"调试_L1_COST-" + std::to_wstring(GetCurrentProcessId()) + L"-" +
+            std::to_wstring(次.fetch_add(1, std::memory_order_relaxed)) + L".log";
+        auto 字节 = 转为UTF8(内容);
+        if (字节.empty() || 字节.size() > 32u * 1024 * 1024) return false;
+        输出.句 = CreateFileW(路.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_NEW,
+            FILE_ATTRIBUTE_NORMAL | FILE_FLAG_OPEN_REPARSE_POINT, nullptr);
+        DWORD 实{};
+        return 输出.句 != INVALID_HANDLE_VALUE &&
+            WriteFile(输出.句, 字节.data(), static_cast<DWORD>(字节.size()), &实, nullptr) && 实 == 字节.size();
+    }
+#endif
     const auto 文件路径 = 日志文件路径(类别, 调试切片名);
     if (文件路径.empty()) {
         return false;

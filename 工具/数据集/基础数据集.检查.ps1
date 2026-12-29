@@ -49,6 +49,15 @@ function 公开面检查 {
         $路径 = Join-Path $根 $名
         $文 = [IO.File]::ReadAllText($路径,$编码)
         if ($名.StartsWith($前缀)) {
+            # 仅 C 的完整、受宏控制的单处诊断依赖。其余文本仍逐行接受原约束。
+            $例外 = '(?m)^#ifdef HY_EGO_DEBUG_LOG_L1_COST\r?\n#include "日志系统\.h"\r?\n#endif\r?$'
+            if ($名 -ceq $实现) {
+                if ([regex]::Matches($文,$例外).Count -ne 1 -or
+                    $文件 -cnotcontains '海中鱼巣\核心\日志系统.h' -or
+                    $文件 -cnotcontains '海中鱼巣\核心\开关.调试切片.h') { throw '隔离观测依赖不符' }
+                $文 = [regex]::Replace($文,$例外,'')
+            }
+            if ($文 -match '(?m)^\s*#\s*include\s*[<"][^>"\r\n]*(日志系统|开关\.调试切片)\.h[>"]') { throw "诊断依赖越界 $名" }
             if ($文 -match '(?m)^\s*#\s*include\s*"(?!新_基础数据集\.[^"/\\]+\.h")' -or
                 $文 -match '(?<!新_)\b基础数据集(::|\s+[一-龥])|CppUnitTest|TEST_METHOD') { throw "越界依赖 $名" }
             foreach ($引 in [regex]::Matches($文, '(?m)^\s*#\s*include\s*"([^"]+)"')) {

@@ -12,6 +12,33 @@
 #include <utility>
 
 namespace 海中鱼巣::基础数据 {
+#ifdef HY_EGO_DEBUG_LOG_L1_COST
+观测::数 观测::线程号() noexcept { return GetCurrentThreadId(); }
+namespace {
+// 只包住系统调用本身。成功字节以系统实报为准，失败不采未定义的输出。
+template<class 办>
+BOOL 量文件(观测::列 次, 观测::列 时, 观测::列 字节, std::size_t 请求,
+    const DWORD* 实, 办 调用) noexcept {
+    const auto 起 = 观测::此刻();
+    const auto 成功 = 调用();
+    const auto 错 = GetLastError();
+    观测::加(时, 观测::此刻() - 起);
+    观测::加(次);
+    if (观测::现 && 观测::现->在发布门) 观测::加(观测::门内文件调用);
+    if (!成功) 观测::加(观测::传输失败);
+    else if (实) {
+        观测::加(字节, *实);
+        if (*实 != 请求) 观测::加(观测::短传输);
+    }
+    SetLastError(错);
+    return 成功;
+}
+}
+#define HY_L1_FILE(次, 时, 量, 请求, 实, 调用) \
+    量文件(观测::次, 观测::时, 观测::量, 请求, 实, [&]() noexcept { return 调用; })
+#else
+#define HY_L1_FILE(次, 时, 量, 请求, 实, 调用) 调用
+#endif
 namespace {
 using 路径 = std::filesystem::path;
 constexpr std::uint32_t 段限 = 1u << 30;
@@ -68,7 +95,7 @@ void 定址(HANDLE 句, std::uint32_t 偏移) {
 void 写足(HANDLE 句, 字节段 源) {
     while (!源.empty()) {
         DWORD 实{};
-        if (!WriteFile(句, 源.data(), static_cast<DWORD>(源.size()), &实, nullptr) || !实 || 实 > 源.size())
+        if (!HY_L1_FILE(写次数, 写时, 写字节, 源.size(), &实, WriteFile(句, 源.data(), static_cast<DWORD>(源.size()), &实, nullptr)) || !实 || 实 > 源.size())
             throw 结论::保存故障;
         源 = 源.subspan(实);
     }
@@ -82,7 +109,7 @@ void 写足(HANDLE 句, 字节段 源) {
     字节串 返回(长度);
     for (DWORD 已读 = 0; 已读 < 长度;) {
         DWORD 实{};
-        if (!ReadFile(读口, 返回.data() + 已读, 长度 - 已读, &实, nullptr) || !实) throw 结论::材料不完整;
+        if (!HY_L1_FILE(读次数, 读时, 读字节, 长度 - 已读, &实, ReadFile(读口, 返回.data() + 已读, 长度 - 已读, &实, nullptr)) || !实) throw 结论::材料不完整;
         已读 += 实;
     }
     return 返回;
@@ -278,18 +305,18 @@ void 介质::领取独占(const 打开请求& 请求) {
         首建 ? CREATE_NEW : OPEN_EXISTING, 直写);
     if (首建) {
         写足(库.租约.值, 库.库);
-        if (!FlushFileBuffers(库.租约.值)) throw 结论::保存故障;
+        if (!HY_L1_FILE(刷次数, 刷时, 刷次数, 0, nullptr, FlushFileBuffers(库.租约.值))) throw 结论::保存故障;
         for (unsigned 槽 = 0; 槽 < 2; ++槽) for (unsigned 副 = 0; 副 < 2; ++副) {
             auto 位 = 槽位(槽, 副);
             auto 新 = 取文件(段名(库.根, 位.族, 位.段), GENERIC_READ | GENERIC_WRITE, FILE_SHARE_READ, CREATE_NEW, 直写);
             写足(新.值, 包帧(库.库, 位, {}));
-            if (!FlushFileBuffers(新.值) || !读完整帧(槽, 副).empty()) throw 结论::保存故障;
+            if (!HY_L1_FILE(刷次数, 刷时, 刷次数, 0, nullptr, FlushFileBuffers(新.值)) || !读完整帧(槽, 副).empty()) throw 结论::保存故障;
         }
     }
     定址(库.租约.值, 0);
     库标识 读回{};
     DWORD 实{};
-    if (!ReadFile(库.租约.值, 读回.data(), 16, &实, nullptr) || 实 != 16 || 读回 != 库.库) throw 结论::库身份不符;
+    if (!HY_L1_FILE(读次数, 读时, 读字节, 16, &实, ReadFile(库.租约.值, 读回.data(), 16, &实, nullptr)) || 实 != 16 || 读回 != 库.库) throw 结论::库身份不符;
 }
 
 字节串 介质::读完整帧(const 帧位& 位, 页核读* 本批) const {
@@ -491,7 +518,7 @@ void 介质::写完整帧(unsigned 槽, unsigned 副本, 字节段 内容) {
         const auto 新长 = static_cast<LONGLONG>(帧.size());
         if (!GetFileSizeEx(句.值, &现长) || 现长.QuadPart < 新长 ||
             (现长.QuadPart > 新长 && !SetEndOfFile(句.值)) ||
-            !FlushFileBuffers(句.值)) throw 结论::提交未定;
+            !HY_L1_FILE(刷次数, 刷时, 刷次数, 0, nullptr, FlushFileBuffers(句.值))) throw 结论::提交未定;
         auto 回 = 读完整帧(槽, 副本);
         if (!std::equal(回.begin(), 回.end(), 内容.begin(), 内容.end())) throw 结论::提交未定;
     } catch (...) { throw 结论::提交未定; }
@@ -501,7 +528,7 @@ void 介质::刷新并核实() {
         auto& 流 = 池.当前;
         if (!流.脏) continue;
         LARGE_INTEGER 大小{};
-        if (!FlushFileBuffers(流.打开.值) || !GetFileSizeEx(流.打开.值, &大小) || 大小.QuadPart != 流.物理长)
+        if (!HY_L1_FILE(刷次数, 刷时, 刷次数, 0, nullptr, FlushFileBuffers(流.打开.值)) || !GetFileSizeEx(流.打开.值, &大小) || 大小.QuadPart != 流.物理长)
             throw 结论::保存故障;
         流.脏 = false;
     }
