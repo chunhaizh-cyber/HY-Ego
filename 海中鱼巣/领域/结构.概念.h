@@ -1,6 +1,7 @@
 #pragma once
 
 #include "结构.特征概念.h"
+#include "结构.动态概念.h"
 #include <span>
 #include "结构.存在概念引用.h"
 
@@ -38,9 +39,11 @@ public:
 
 class 重构_概念类 final {
     friend class 重构_特征概念类;
+    friend class 重构_动态概念类;
     新_基础数据集& 库_;
     重构_四根引用& 引用_;
     重构_特征概念类 特征_;
+    重构_动态概念类 动态_;
     重构_存在概念引用类 存在引用_;
     std::array<基础数据::稳定码, 9> 键_{};
     bool 就绪_ = false;
@@ -66,6 +69,7 @@ public:
     重构_本体根结果 核验本体根(const 重构_概念身份& 身份) const noexcept;
     重构_结构回执 初始化存在引用(重构_引导方式 方式) noexcept;
     const 重构_存在概念引用类& 存在引用() const noexcept { return 存在引用_; }
+    重构_动态概念类& 动态概念() noexcept { return 动态_; }
     重构_特征概念类& 特征概念() noexcept { return 特征_; }
 };
 } // namespace 海中鱼巣

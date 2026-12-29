@@ -53,7 +53,7 @@ const 字段关系* 唯一标记(const std::vector<命中>& 组, const char* 文
 } // namespace
 
 重构_概念类::重构_概念类(新_基础数据集& 库, 重构_四根引用& 引用) noexcept
-    : 库_(库), 引用_(引用), 特征_(*this), 存在引用_(库) {}
+    : 库_(库), 引用_(引用), 特征_(*this), 动态_(*this), 存在引用_(库) {}
 
 读取项 重构_概念类::标记项(const char* 文) {
     return 读取项{自键项{直接值{std::string{文}}}};

@@ -51,6 +51,8 @@ class 重构_场景类 final {
     重构_世界结果 世界(const 重构_世界类型身份&, bool 建立, 核路径* 路径 = nullptr) const noexcept;
     void 参加状态(基础数据::稳定码, 基础数据::本片位置, 基础数据::变化组&) const;
     friend class 重构_词条类;
+    重构_子场景结果 核子场景(std::size_t, std::span<const 重构_场景身份>) const noexcept;
+    重构_子场景结果 建立子场景(std::size_t, std::span<const 重构_场景身份>) noexcept;
 public:
     重构_场景类(新_基础数据集& 库, const 重构_存在类& 存在) noexcept : 库_(库), 存在_(存在) {}
     重构_场景类(const 重构_场景类&) = delete;
@@ -60,6 +62,8 @@ public:
     重构_世界结果 按需引导(const 重构_世界类型身份&) noexcept;
     重构_世界结果 查询世界根(const 重构_世界类型身份&) const noexcept;
     重构_世界结果 读取世界根(const 重构_场景身份&) const noexcept;
+    重构_子场景结果 开始抽象尝试(重构_场景身份 抽象根) noexcept;
+    重构_子场景结果 核抽象尝试(重构_场景身份 抽象根, 重构_场景身份 已绑定, 重构_场景身份 目标) const noexcept;
     重构_子场景结果 建立现实子场景(std::span<const 重构_场景身份> 父路径) noexcept;
     重构_子场景结果 核现实子场景(std::span<const 重构_场景身份> 路径) const noexcept;
     std::optional<重构_场景身份> 全局根引用() const noexcept;
