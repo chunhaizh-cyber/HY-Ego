@@ -12,6 +12,7 @@ struct 重构_句型定义 {
     std::array<重构_句型角色,2> 位置;
     bool 否定{};
     bool operator==(const 重构_句型定义&) const = default;
+    bool 双子句() const noexcept { return 种类=="复合含义"; }
     bool 合法() const noexcept;
 };
 struct 重构_句型身份 { 基础数据::稳定码 编码; };

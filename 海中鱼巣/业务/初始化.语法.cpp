@@ -76,9 +76,9 @@ using namespace 定键内部;
     });
 }
 重构_语法签发结果 重构_语法初始化::签发角色规则(const 重构_语言类& 语言,const 重构_语法类& 语法,
-    重构_材料身份 原文,std::span<const std::string> 所求) noexcept {
+    重构_材料身份 原文,std::span<const std::string> 所求,const 重构_表达模式类* 子句) noexcept {
     return 受理<重构_语法签发结果>([&](重构_语法签发结果& 回) {
-        if (&语法.语言_!=&语言) { 回.状态=判::输入非法; return; }
+        if (&语法.语言_!=&语言 || (子句 && &子句->语言_!=&语言)) { 回.状态=判::输入非法; return; }
         auto 基础=签发中文基础组(语言,原文);
         if (!基础.声明) { 回=std::move(基础); return; }
         auto 文=语言.材料_.获取材料(原文);
@@ -95,6 +95,7 @@ using namespace 定键内部;
         std::map<std::string,基础数据::稳定码> 待核;
         std::set<std::string> 角色;
         std::map<std::string,std::string> 对应;
+        std::map<std::array<std::string,3>,基础数据::稳定码> 子项;
         std::vector<重构_规则声明> 局部;
         std::string 版本;
         std::istringstream 流(文.信息->原文);
@@ -116,6 +117,31 @@ using namespace 定键内部;
             } else if (令=="网语法依据") {
                 std::string 号,原,批;
                 if (!(字>>号>>原>>批) || 字>>余 || !对应.emplace(号,原).second) return;
+                if (筛.contains(号) && 批!=基础.声明->版本_) { 回.状态=判::引用冲突; return; }
+            } else if (子句 && 令=="网按子项模式") {
+                std::string 号,角,名,模式,批;
+                if (!(字>>号>>角>>名>>模式>>批) || 字>>余) return;
+                if (!筛.empty() && !筛.contains(号)) continue;
+                auto& 码=子项[{名,模式,批}];
+                if (码==基础数据::稳定码{}) {
+                    auto 锚=子句->句型_.按标识读取(名);
+                    if (!锚.信息) { static_cast<答&>(回)=std::move(static_cast<答&>(锚)); return; }
+                    auto 实=子句->按键读取(组.语种_,锚.信息->身份,模式);
+                    if (!实.信息) { static_cast<答&>(回)=std::move(static_cast<答&>(实)); return; }
+                    if (锚.信息->定义.双子句() || 实.信息->版本!=批 || 实.信息->原文.编码!=原文.编码) {
+                        回.状态=判::引用冲突; return;
+                    }
+                    码=实.信息->身份.编码;
+                }
+                auto& 项=局部.emplace_back();
+                项.来源行=回.当前行;
+                项.来源批次=版本;
+                auto& 定=项.定义;
+                定.编号=号;
+                定.种类=重构_语法种类::语序;
+                定.条件="指定必需子句槽的正式模式";
+                定.结果文本="实际子句须采用指定的正式表达模式";
+                定.约束=重构_子模式约束{角,码};
             } else if (令=="网按角色出现数" || 令=="网按角色先后") {
                 auto& 项=局部.emplace_back();
                 项.来源行=回.当前行;
@@ -141,6 +167,8 @@ using namespace 定键内部;
                     if (!本次.insert(定.编号).second) { 回.状态=判::重复; return; }
                     if (auto* 次=std::get_if<重构_角色出现数>(&定.约束)) {
                         if (!角色.contains(次->局部)) return;
+                    } else if (auto* 子=std::get_if<重构_子模式约束>(&定.约束)) {
+                        if (!角色.contains(子->局部) || !对应.contains(定.编号)) return;
                     } else {
                         auto& 序=std::get<重构_角色先后>(定.约束);
                         if (!角色.contains(序.前) || !角色.contains(序.后)) return;
@@ -180,7 +208,7 @@ using namespace 定键内部;
     });
 }
 
-重构_句型签发结果 重构_语法初始化::签发二元陈述(const 重构_语言类& 语言,重构_材料身份 原文) noexcept {
+重构_句型签发结果 重构_语法初始化::签发二元陈述(const 重构_语言类& 语言,重构_材料身份 原文,bool 双) noexcept {
     return 受理<重构_句型签发结果>([&](重构_句型签发结果& 回) {
         auto 文=语言.材料_.获取材料(原文);
         if (!文.信息) { static_cast<答&>(回)=std::move(static_cast<答&>(文)); return; }
@@ -197,6 +225,13 @@ using namespace 定键内部;
         std::array<std::string,2> 位;
         std::size_t 数{};
         bool 支持{};
+        std::size_t 子数{};
+        std::set<std::string> 直接,可嵌;
+        if (双) {
+            auto 原=签发二元陈述(语言,原文,false);
+            if (!原.组) { 回=std::move(原); return; }
+            for (auto& 叶 : 原.组->声明()) 可嵌.insert(叶.定义.标识);
+        }
         for (std::string 行;std::getline(流,行);) {
             ++回.当前行;
             std::istringstream 字(行);
@@ -211,6 +246,9 @@ using namespace 定键内部;
                 std::string 模式;
                 if (!(字>>定.标识>>模式>>记.版本>>定.种类>>定.目的) || 字>>余) return;
                 支持=定.目的=="陈述" && (定.种类=="同一指认" || 定.种类=="归类" || 定.种类=="特征值");
+                if (双) 支持=定.目的=="陈述" && 定.双子句();
+                子数=0;
+                直接.clear();
                 数=0;
                 continue;
             }
@@ -218,6 +256,7 @@ using namespace 定键内部;
             auto& 定=项->定义;
             if (令=="结束含义网模式") {
                 if (字>>余) return;
+                if (双) 支持=支持 && 子数==2 && 直接.size()==2 && 直接.contains(位[0]) && 直接.contains(位[1]);
                 if (支持 && !定.基元.empty()) {
                     if (数==2 && 位[0]==定.位置[1].局部) std::swap(定.位置[0],定.位置[1]);
                     if (数!=2 || 位[0]!=定.位置[0].局部 || 位[1]!=定.位置[1].局部 || !定.合法()) return;
@@ -226,11 +265,30 @@ using namespace 定键内部;
                         回.状态=判::引用冲突; return;
                     }
                     组.项_.push_back(std::move(*项));
-                } else {
+                } else if (!双) {
                     if (首项.contains(定.标识)) { 回.状态=判::引用冲突; return; }
                     其它.insert(定.标识);
                 }
                 项.reset();
+            } else if (支持 && 双 && 令=="句型组合") {
+                std::string 类,接;
+                if (!定.基元.empty() || !(字>>类)) return;
+                if (类=="篇章" && 字>>接) 定.基元=类+"/"+接;
+                else if (类=="条件") 定.基元=类;
+                else 支持=false;
+                if (字>>余) 支持=false;
+            } else if (支持 && 双 && 令=="句型子项") {
+                std::string 类;
+                if (!(字>>类)) return;
+                if (类=="否定") {
+                    if (子数 || !(字>>类)) { 支持=false; continue; }
+                    定.否定=true;
+                }
+                if (子数>=2 || 类!="子句" || !(字>>位[子数]) || 字>>余) 支持=false;
+                else ++子数;
+            } else if (支持 && 双 && 令=="网按子项模式") {
+                std::string 号,角,锚,名,批;
+                if (!(字>>号>>角>>锚>>名>>批) || 字>>余 || !可嵌.contains(锚) || !直接.insert(角).second) 支持=false;
             } else if (支持 && 令=="句型否定" && 定.种类=="特征值") {
                 if (定.否定 || !定.基元.empty() || 字>>余) { 支持=false; continue; }
                 定.否定=true;
@@ -265,13 +323,13 @@ using namespace 定键内部;
     });
 }
 重构_模式签发结果 重构_语法初始化::签发二元模式(const 重构_语言类& 语言,重构_不可变材料类& 材料,
-    重构_词条类& 词条,const 重构_句型类& 句型,const 重构_语法类& 语法,重构_材料身份 原文) noexcept {
+    重构_词条类& 词条,const 重构_句型类& 句型,const 重构_语法类& 语法,重构_材料身份 原文,const 重构_表达模式类* 子句) noexcept {
     return 受理<重构_模式签发结果>([&](重构_模式签发结果& 回) {
         回.状态=判::输入非法;
         if (&语言.材料_!=&材料 || &词条.语言_!=&语言 || &词条.材料_!=&材料 ||
             &句型.语言_!=&语言 || &语法.语言_!=&语言) return;
         auto 故障=[&](答& 实){ static_cast<答&>(回)=std::move(实); };
-        auto 锚=签发二元陈述(语言,原文);
+        auto 锚=签发二元陈述(语言,原文,子句!=nullptr);
         if (!锚.组) { 故障(锚); return; }
         auto 文=材料.获取材料(原文);
         if (!文.信息) { 故障(文); return; }
@@ -319,7 +377,7 @@ using namespace 定键内部;
                     auto 词=词条.建立或取得({语,合.信息->字节精确.身份,材.信息->身份,面});
                     if (!词.信息) { 故障(词); return; }
                     定.组成.push_back({词.信息->身份.编码});
-                } else if (令=="网按角色出现数" || 令=="网按角色先后") {
+                } else if (令=="网按角色出现数" || 令=="网按角色先后" || (子句 && 令=="网按子项模式")) {
                     if (!(字>>名)) return;
                     列.push_back(名);
                     所需.push_back(名);
@@ -329,7 +387,7 @@ using namespace 定键内部;
         }
         if (!所需.empty()) {
             回.所求规则=所需;
-            auto 应=签发角色规则(语言,语法,原文,所需);
+            auto 应=签发角色规则(语言,语法,原文,所需,子句);
             if (!应.声明) { 故障(应); return; }
             std::map<std::string,基础数据::稳定码> 码;
             for (auto& 项 : 应.声明->规则()) {

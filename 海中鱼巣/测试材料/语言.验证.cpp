@@ -4,6 +4,7 @@
 #include "语言.验证.h"
 #include "../业务/初始化.语法.h"
 #include <set>
+#include <sstream>
 #include <algorithm>
 #include <chrono>
 #include "../领域/结构.解析.h"
@@ -324,7 +325,7 @@ void 名称验证(bool 首建, bool 端态 = false, bool 解析边界 = false) {
     核(库.保存屏障({120000}).结果状态 == 结论::保存已确认);
     核(库.关闭({}).结果状态 == 结论::已关闭);
 }
-void 规则验证(bool 首建,bool 扩容=false,bool 角色规则=false,bool 表达=false) {
+void 规则验证(bool 首建,bool 扩容=false,bool 角色规则=false,bool 表达=false,bool 双=false) {
     新_基础数据集 库;
     重构_特征值类 值(库);
     重构_不可变材料类 材料(库);
@@ -497,6 +498,54 @@ void 规则验证(bool 首建,bool 扩容=false,bool 角色规则=false,bool 表
         } else 入口=开.入口根.value();
         auto 发=签();
         核(发.组 && 发.组->声明().size()==29);
+        if (双) {
+            auto 父=[&]{ return 签发::签发二元模式(语言,材料,词条,句型,语法,源,&模式); };
+            if (首建) {
+                auto 文=材料.获取材料(源);
+                核(文.信息.has_value());
+                std::istringstream 流(文.信息->原文);
+                std::set<std::array<std::string,3>> 所指;
+                for (std::string 行;std::getline(流,行);) {
+                    std::istringstream 字(行);
+                    std::string 令,号,角,名,叶,批次;
+                    if (字>>令>>号>>角>>名>>叶>>批次 && 令=="网按子项模式") 所指.insert({名,叶,批次});
+                }
+                size_t i=0,数=0;
+                for (auto& 项 : 发.组->声明()) {
+                    auto 形=句型.按码读取({项.定义.句型});
+                    核(形.信息.has_value());
+                    if (所指.contains({形.信息->定义.标识,项.定义.标识,项.版本})) {
+                        核(模式.登记(*发.组,i).状态==判::新建);
+                        ++数;
+                    }
+                    ++i;
+                }
+                核(数==13);
+                auto 句=签发::签发二元陈述(语言,源,true);
+                核(句.组 && 句.组->声明().size()==86);
+                std::set<std::string> 见;
+                i=0;
+                for (auto& 项 : 句.组->声明()) {
+                    if (见.insert(项.定义.标识).second) 核(句型.登记(*句.组,i).状态==判::新建);
+                    ++i;
+                }
+                auto 缺=父();
+                核(!缺.组 && 缺.状态==判::未找到 && 缺.所求规则.size()==344);
+                auto 需=签发::签发角色规则(语言,语法,源,缺.所求规则,&模式);
+                核(需.所需基础编号.size()==9);
+                for (auto& 号 : 需.所需基础编号) {
+                    auto it=std::find_if(列.begin(),列.end(),[&](auto& 项){ return 项.定义.编号==号; });
+                    核(it!=列.end());
+                    核(语法.登记规则组(*批.声明,static_cast<size_t>(it-列.begin()),1).完成数==1);
+                }
+                auto 法=签发::签发角色规则(语言,语法,源,缺.所求规则,&模式);
+                核(法.声明 && 语法.登记规则组(*法.声明).完成数==65);
+            }
+            发=父();
+            核(发.组 && 发.组->声明().size()==86);
+        }
+        std::set<稳定码> 子规则,叶码;
+        size_t 子数=0,逆槽=0,逆规=0,异序=0;
         std::set<稳定码> 身份,锚,词,规则;
         size_t i=0,词数=0,槽数=0,引用数=0,否定数=0,组成数=0,类属数=0;
         for (auto& 项 : 发.组->声明()) {
@@ -512,7 +561,30 @@ void 规则验证(bool 首建,bool 扩容=false,bool 角色规则=false,bool 表
             auto 形=句型.按码读取({项.定义.句型});
             核(形.信息.has_value());
             auto& 型=*形.信息;
-            if (型.定义.基元=="直接组成") {
+            if (双) {
+                核(型.定义.双子句() && 型.基础陈述==稳定码{});
+                if (型.定义.否定) { ++否定数; 核(型.定义.基元=="条件"); }
+                auto& 左=型.定义.位置[0].局部;
+                auto& 右=型.定义.位置[1].局部;
+                std::vector<std::string> 槽序,规序;
+                for (auto& 元 : 读.信息->定义.组成) if (元.词条==稳定码{}) 槽序.push_back(元.角色);
+                for (auto 码 : 读.信息->定义.规则) {
+                    auto 规=语法.按码读取({码});
+                    核(规.信息.has_value());
+                    if (auto* 子=std::get_if<重构_子模式约束>(&规.信息->声明.定义.约束)) {
+                        核(规.信息->声明.定义.依据.has_value());
+                        规序.push_back(子->局部);
+                        子规则.insert(码);
+                        叶码.insert(子->子模式);
+                        ++子数;
+                    }
+                }
+                for (auto* 序 : {&槽序,&规序})
+                    核(序->size()==2 && (((*序)[0]==左 && (*序)[1]==右) || ((*序)[0]==右 && (*序)[1]==左)));
+                if (槽序.front()==右) ++逆槽;
+                if (规序.front()==右) ++逆规;
+                if (槽序!=规序) ++异序;
+            } else if (型.定义.基元=="直接组成") {
                 ++组成数;
                 if (型.定义.否定) ++否定数;
                 核(型.基础陈述==依据.at(1) && 型.定义.位置[0].用途=="整体" && 型.定义.位置[1].用途=="部分");
@@ -531,8 +603,14 @@ void 规则验证(bool 首建,bool 扩容=false,bool 角色规则=false,bool 表
             }
             for (auto 码 : 读.信息->定义.规则) { ++引用数; 规则.insert(码); }
         }
-        核(组成数==9 && 否定数==2 && 类属数==18);
-        核(锚.size()==4 && 词.size()==19 && 词数==72 && 槽数==58 && 规则.size()==6 && 引用数==73);
+        if (双) {
+            核(逆槽==8 && 逆规==4 && 异序==4);
+            核(锚.size()==6 && 否定数==12 && 词.size()==33 && 词数==222 && 槽数==172);
+            核(规则.size()==65 && 引用数==344 && 子规则.size()==52 && 叶码.size()==13 && 子数==172);
+        } else {
+            核(组成数==9 && 否定数==2 && 类属数==18);
+            核(锚.size()==4 && 词.size()==19 && 词数==72 && 槽数==58 && 规则.size()==6 && 引用数==73);
+        }
         核(库.核收引导({库号,true,入口}).结果状态==结论::已核收);
         核(库.保存屏障({120000}).结果状态==结论::保存已确认);
         核(库.关闭({}).结果状态==结论::已关闭);
@@ -732,6 +810,8 @@ void 句验证(bool 首建) {
     核(库.关闭({}).结果状态 == 结论::已关闭);
 }
 } // namespace
+void Languages::ClausePairsInput() { 规则验证(true,false,false,true,true); }
+void Languages::ClausePairsRecovery() { 规则验证(false,false,false,true,true); }
 void Languages::BinaryModesInput() { 规则验证(true,false,false,true); }
 void Languages::BinaryModesRecovery() { 规则验证(false,false,false,true); }
 void Languages::RoleRulesInput() { 规则验证(true,false,true); }

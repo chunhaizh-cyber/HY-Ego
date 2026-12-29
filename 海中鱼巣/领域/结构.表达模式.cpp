@@ -45,7 +45,7 @@ constexpr std::array<const char*,15> 模式键{
 }
 
 重构_模式结果 重构_表达模式类::处理(重构_模式身份 点,重构_语言身份 语,重构_句型身份 句,
-    std::string_view 名,const 重构_模式记录* 入) const noexcept {
+    std::string_view 名,const 重构_模式记录* 入,变化组* 保护) const noexcept {
     return 受理<重构_模式结果>([&](重构_模式结果& 回){
         if (!就绪_) { 回.状态=判::未初始化; return; }
         auto& 库=语言_.库_;
@@ -60,6 +60,8 @@ constexpr std::array<const char*,15> 模式键{
             auto& 定=项.定义;
             auto 锚=句型_.处理({},{定.句型},nullptr,&组);
             if (!锚.信息) return 故障(锚);
+            const bool 双=锚.信息->定义.双子句();
+            if (保护 && (双 || 定.组成.size()<=2)) { 回.状态=判::引用冲突; return false; }
             auto& 位=锚.信息->定义.位置;
             std::set<std::string> 槽,角色;
             std::set<稳定码> 词,规则;
@@ -69,6 +71,14 @@ constexpr std::array<const char*,15> 模式键{
                     if (!词.insert(元.词条).second) continue;
                     auto 实=词条_.依赖读取({元.词条},&组);
                     if (!实.信息) return 故障(实);
+                    if (保护) {
+                        auto 文=语言_.材料_.获取材料(实.信息->词面);
+                        if (!文.信息) return 故障(文);
+                        auto& 面=文.信息->原文;
+                        if (面.empty() || 面=="。" || 面=="？" || 面=="！" || 面=="." || 面=="?" || 面=="!") {
+                            回.状态=判::引用冲突; return false;
+                        }
+                    }
                     if (实.信息->语言.编码!=定.语种) { 回.状态=判::引用冲突; return false; }
                 } else if (元.槽.empty() || !槽.insert(元.槽).second || !角色.insert(元.角色).second) {
                     回.状态=判::损坏; return false;
@@ -77,16 +87,30 @@ constexpr std::array<const char*,15> 模式键{
             if (角色.size()!=位.size() || !角色.contains(位[0].局部) || !角色.contains(位[1].局部)) {
                 回.状态=判::引用冲突; return false;
             }
+            std::set<std::string> 子位;
+            std::set<稳定码> 已核子;
             for (auto 码 : 定.规则) {
                 if (!规则.insert(码).second) { 回.状态=判::重复; return false; }
                 auto 实=语法_.处理({},{},{码},nullptr,&组);
                 if (!实.信息) return 故障(实);
                 auto& 约=实.信息->声明.定义.约束;
+                if (auto* 子=std::get_if<重构_子模式约束>(&约)) {
+                    if (!双 || 实.信息->语种.编码!=定.语种 || !角色.contains(子->局部) || !子位.insert(子->局部).second) {
+                        回.状态=判::引用冲突; return false;
+                    }
+                    if (已核子.insert(子->子模式).second) {
+                        auto 叶=处理({子->子模式},{},{},{},nullptr,&组);
+                        if (!叶.信息) return 故障(叶);
+                        if (叶.信息->定义.语种!=定.语种) { 回.状态=判::引用冲突; return false; }
+                    }
+                    continue;
+                }
                 auto* 次=std::get_if<重构_角色出现数>(&约);
                 auto* 序=std::get_if<重构_角色先后>(&约);
                 if (实.信息->语种.编码!=定.语种 || !(次 ? 角色.contains(次->局部) :
                     序 && 角色.contains(序->前) && 角色.contains(序->后))) { 回.状态=判::引用冲突; return false; }
             }
+            if (双 && 子位!=角色) { 回.状态=判::引用冲突; return false; }
             const auto 源=项.原文.编码;
             auto& 材=语言_.材料_.键_;
             求.项={读取项{宿主字段项{源,键_[0]}},读取项{宿主字段项{源,材[7]}},
@@ -211,6 +235,7 @@ constexpr std::array<const char*,15> 模式键{
         }
         if (!依赖(实) || !同根复核(库,组,回)) return;
         if (入 && 实.定义!=入->定义) { 回.状态=判::引用冲突; return; }
+        if (保护) for (auto& 条 : 组.前提) 保护->前提.push_back(std::move(条));
         回.信息=std::move(实);
         回.状态=入 ? 判::复用 : 判::已读;
         回.步骤=步::交付;
