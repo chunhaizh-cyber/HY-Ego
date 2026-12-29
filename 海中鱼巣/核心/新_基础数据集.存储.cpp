@@ -118,7 +118,8 @@ std::vector<改动> 变化读入(const 根引& 根, 字节段 串, const 稳定�
 // 不同帧位必须逐项比对。只在另一根紧接着接受完整核验时才能合用证明。
 bool 同形同内容(const 根引& 旧, const 根引& 新) {
     if (旧->序 != 新->序) return false;
-    if (!旧->顶 || !新->顶) return !旧->顶 && !新->顶;
+    if (bool(旧->顶) != bool(新->顶)) throw 结论::恢复证据冲突;
+    if (!旧->顶) return true;
     const auto& 额 = *旧->顶->预算;
     auto 余 = 额.限额 / 页额::页字节;
     if (新->顶->预算 != 旧->顶->预算 || 余 < 64 || 额.待落页量.load() > 额.限额/2) return false;
@@ -127,6 +128,7 @@ bool 同形同内容(const 根引& 旧, const 根引& 新) {
     struct 待比 { 页引 甲,乙; std::optional<键位> 父界; };
     std::vector<待比> 栈{{旧->顶,新->顶,{}}};
     用量 读;
+    读.可撤比对 = true;
     try {
         while (!栈.empty()) {
             auto 对 = std::move(栈.back());
@@ -141,11 +143,19 @@ bool 同形同内容(const 根引& 旧, const 根引& 新) {
             读.上限 = (std::min)(页限,余);
             auto 右 = 页树::定位页(对.乙,&读,界);
             余 -= 读.页数;
-            if (左->项.size() != 右->项.size()) return false;
+            // 父区间逐层相同，若本层均为叶则已得到这一完整区间内的事实。
+            const bool 同区间叶 = !左->项.front().子 && !右->项.front().子;
+            if (左->项.size() != 右->项.size()) {
+                if (同区间叶) throw 结论::恢复证据冲突;
+                return false;
+            }
             for (auto i=左->项.size();i>0;--i) {
                 const auto& 甲 = 左->项[i-1];
                 const auto& 乙 = 右->项[i-1];
-                if (甲.键 != 乙.键 || bool(甲.子) != bool(乙.子)) return false;
+                if (甲.键 != 乙.键 || bool(甲.子) != bool(乙.子)) {
+                    if (同区间叶) throw 结论::恢复证据冲突;
+                    return false;
+                }
                 if (bool(甲.值) != bool(乙.值) || (甲.值 && *甲.值 != *乙.值))
                     throw 结论::恢复证据冲突;
                 if (甲.子) {

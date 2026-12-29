@@ -54,7 +54,7 @@ void 排候退(const 页引& 槽, bool 热 = false) {
     }
     队.emplace_back(槽);
 }
-void 占用页(const std::shared_ptr<页额>& 额, 页& 块, std::uint64_t 量) {
+void 占用页(const std::shared_ptr<页额>& 额, 页& 块, std::uint64_t 量, const 用量* 计 = nullptr) {
     if (量 > 额->限额) throw 结论::资源失败;
     std::size_t 剩 = 0;
     bool 初 = true;
@@ -71,7 +71,11 @@ void 占用页(const std::shared_ptr<页额>& 额, 页& 块, std::uint64_t 量) 
         {
             std::lock_guard 锁(额->队门);
             if (初) { 剩 = (额->冷队.size() + 额->热队.size()) * 2; 初 = false; }
-            if (!剩 || (额->冷队.empty() && 额->热队.empty())) throw 结论::资源失败;
+            if (!剩 || (额->冷队.empty() && 额->热队.empty())) {
+                // 仅此处是附加比对的驻留压力。单页超限、介质异常等仍按原错误交付。
+                if (计 && 计->可撤比对) throw 预算耗尽{};
+                throw 结论::资源失败;
+            }
             --剩;
             热 = 额->冷队.empty() || 额->热队.size() > (额->限额 / 页字节) * 3 / 4;
             auto& 队 = 热 ? 额->热队 : 额->冷队;
@@ -116,10 +120,10 @@ void 占用页(const std::shared_ptr<页额>& 额, 页& 块, std::uint64_t 量) 
     return 出;
 }
 // 额度随不可变原件的实际寿命归还，变化页共用未变记录时不重复扣费。
-原件 计入原件(const std::shared_ptr<页额>& 预算, 原件 值) {
+原件 计入原件(const std::shared_ptr<页额>& 预算, 原件 值, const 用量* 计 = nullptr) {
     struct 留存 { 原件 载荷; 页 费用; };
     auto 持有 = std::make_shared<留存>();
-    占用页(预算, 持有->费用, sizeof(记录) + 内容大小(*值));
+    占用页(预算, 持有->费用, sizeof(记录) + 内容大小(*值), 计);
     持有->载荷 = std::move(值);
     return 原件(持有, 持有->载荷.get());
 }
@@ -182,12 +186,12 @@ void 占用页(const std::shared_ptr<页额>& 额, 页& 块, std::uint64_t 量) 
             if (段.empty()) throw 结论::材料不完整;
             项.值 = std::make_shared<记录>(编码器::编码读入(段, static_cast<种类>(段.front())));
             if (主键(取码(*项.值)) != 项.键) throw 结论::恢复证据冲突;
-            项.值 = 计入原件(槽->预算, std::move(项.值));
+            项.值 = 计入原件(槽->预算, std::move(项.值), 计);
         }
         块->项.push_back(std::move(项));
     }
     if (!段.empty()) throw 结论::恢复证据冲突;
-    占用页(槽->预算, *块, 量);
+    占用页(槽->预算, *块, 量, 计);
     return 块;
 }
 struct 页段已满 {};
