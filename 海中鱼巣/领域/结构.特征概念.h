@@ -1,6 +1,6 @@
 #pragma once
 
-#include "结构.特征值.h"
+#include "结构.定键.h"
 
 namespace 海中鱼巣 {
 class 重构_概念类;
@@ -78,6 +78,10 @@ class 重构_特征概念类 final {
     bool 允许建立_ = false;
     重构_非标量类型结果 取非标量(重构_非标量来源, bool) const noexcept;
     重构_先天类型结果 取类型(重构_治理类型来源 来源, bool 新建) const noexcept;
+    friend class 重构_词条类;
+    friend class 重构_名称类;
+    bool 参加计数(新_基础数据集&, const 重构_非标量类型信息&, 基础数据::变化组&, 重构_结构回执&) const;
+    void 参加反向(基础数据::稳定码, 基础数据::本片位置, 基础数据::变化组&) const;
 public:
     重构_特征概念类(const 重构_特征概念类&) = delete;
     重构_特征概念类& operator=(const 重构_特征概念类&) = delete;

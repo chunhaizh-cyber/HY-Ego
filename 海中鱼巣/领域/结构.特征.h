@@ -16,11 +16,17 @@ struct 重构_当前结果 : 重构_结构回执 {
     std::optional<重构_当前投影> 信息;
 };
 
+struct 重构_首次历史结果 : 重构_结构回执 { std::optional<基础数据::稳定码> 概念; };
 class 重构_特征类 final {
     新_基础数据集& 库_;
-    std::array<基础数据::稳定码, 4> 键_{};
+    std::array<基础数据::稳定码, 7> 键_{};
     bool 就绪_ = false;
+    friend class 重构_词条类;
+    void 参加未知(基础数据::本片位置, 基础数据::稳定码, 基础数据::变化组&) const;
+    bool 参加首次(基础数据::稳定码, 基础数据::稳定码, 基础数据::稳定码,
+        基础数据::变化组&, 重构_结构回执&) const;
 public:
+    重构_首次历史结果 读取首次历史(重构_特征身份) const noexcept;
     explicit 重构_特征类(新_基础数据集& 库) noexcept : 库_(库) {}
     重构_特征类(const 重构_特征类&) = delete;
     重构_特征类& operator=(const 重构_特征类&) = delete;

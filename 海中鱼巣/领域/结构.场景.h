@@ -49,6 +49,8 @@ class 重构_场景类 final {
     bool 就绪_ = false;
     bool 核全局(重构_结构回执&) const;
     重构_世界结果 世界(const 重构_世界类型身份&, bool 建立, 核路径* 路径 = nullptr) const noexcept;
+    void 参加状态(基础数据::稳定码, 基础数据::本片位置, 基础数据::变化组&) const;
+    friend class 重构_词条类;
 public:
     重构_场景类(新_基础数据集& 库, const 重构_存在类& 存在) noexcept : 库_(库), 存在_(存在) {}
     重构_场景类(const 重构_场景类&) = delete;

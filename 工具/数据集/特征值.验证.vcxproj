@@ -59,6 +59,9 @@
     <ClInclude Include="..\..\海中鱼巣\核心\新_基础数据集.介质.h" />
     <ClCompile Include="..\..\海中鱼巣\核心\新_基础数据集.介质.cpp" />
     <ClInclude Include="..\..\海中鱼巣\领域\结构.特征值.h" />
+    <ClInclude Include="..\..\海中鱼巣\业务\初始化.重构名称裁决.h" />
+    <ClInclude Include="..\..\海中鱼巣\领域\结构.词条.h" />
+    <ClInclude Include="..\..\海中鱼巣\领域\结构.名称.h" />
     <ClInclude Include="..\..\海中鱼巣\领域\结构.不可变材料.h" />
     <ClInclude Include="..\..\海中鱼巣\领域\结构.语言.h" />
     <ClInclude Include="..\..\海中鱼巣\领域\结构.特征.h" />
@@ -70,6 +73,8 @@
     <ClInclude Include="..\..\海中鱼巣\领域\结构.概念.h" />
     <ClInclude Include="..\..\海中鱼巣\领域\结构.特征概念.h" />
     <ClCompile Include="..\..\海中鱼巣\领域\结构.特征值.cpp" />
+    <ClCompile Include="..\..\海中鱼巣\领域\结构.词条.cpp" />
+    <ClCompile Include="..\..\海中鱼巣\领域\结构.名称.cpp" />
     <ClCompile Include="..\..\海中鱼巣\领域\结构.不可变材料.cpp" />
     <ClCompile Include="..\..\海中鱼巣\领域\结构.语言.cpp" />
     <ClCompile Include="..\..\海中鱼巣\领域\结构.特征.cpp" />

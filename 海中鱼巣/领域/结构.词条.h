@@ -1,0 +1,49 @@
+#pragma once
+#include "结构.场景.h"
+#include "结构.语言.h"
+#include "结构.特征概念.h"
+
+namespace 海中鱼巣 {
+namespace 词条内部 {
+void 交付概念失败(重构_概念回执&, 重构_结构回执&) noexcept;
+}
+struct 重构_词条身份 { 基础数据::稳定码 编码; };
+struct 重构_词条信息 {
+    重构_词条身份 身份;
+    重构_语言身份 语言;
+    重构_材料身份 合同, 词面;
+    基础数据::稳定码 来源;
+    重构_特征身份 挂接;
+    重构_场景身份 场景;
+};
+struct 重构_词条结果 : 重构_结构回执 { std::optional<重构_词条信息> 信息; };
+struct 重构_规范化输入 {
+    重构_语言身份 语言;
+    重构_材料身份 合同, 词面;
+    std::string_view 字节;
+};
+class 重构_词条类 final {
+    friend class 重构_名称类;
+    新_基础数据集& 库_;
+    const 重构_不可变材料类& 材料_;
+    const 重构_语言类& 语言_;
+    const 重构_场景类& 场景_;
+    const 重构_特征概念类& 类型_;
+    const 重构_特征类& 特征_;
+    std::array<基础数据::稳定码,9> 键_{};
+    bool 就绪_ = false, 首建_ = false;
+    bool 可参加(const 重构_状态类&) const noexcept;
+    bool 参加首次(const 重构_词条信息&, const 重构_状态类&, 基础数据::稳定码,
+        基础数据::变化组&, 重构_结构回执&) const;
+    重构_词条结果 定位(重构_规范化输入, bool) const noexcept;
+public:
+    重构_词条类(新_基础数据集& 库, const 重构_不可变材料类& 材料, const 重构_语言类& 语言,
+        const 重构_场景类& 场景, const 重构_特征概念类& 类型, const 重构_特征类& 特征) noexcept
+        : 库_(库), 材料_(材料), 语言_(语言), 场景_(场景), 类型_(类型), 特征_(特征) {}
+    重构_词条类(const 重构_词条类&) = delete;
+    重构_结构回执 初始化(重构_引导方式) noexcept;
+    重构_词条结果 建立或取得(重构_规范化输入 入) noexcept { return 定位(入, true); }
+    重构_词条结果 查询(重构_规范化输入 入) const noexcept { return 定位(入, false); }
+    重构_词条结果 获取词条(重构_词条身份) const noexcept;
+};
+} // namespace 海中鱼巣
