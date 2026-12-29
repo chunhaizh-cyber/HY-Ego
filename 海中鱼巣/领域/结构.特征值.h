@@ -93,6 +93,7 @@ public:
     重构_回收结果 回收特征值(const 基础数据::稳定码& 编码) noexcept;
 
 private:
+    friend class 重构_特征概念类;
     新_基础数据集& 数据集_;
     std::array<基础数据::稳定码, 7> 键_{}, 自键字段_{};
     bool 已绑定_ = false;

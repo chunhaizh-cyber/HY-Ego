@@ -6,6 +6,8 @@ using namespace Microsoft::VisualStudio::CppUnitTestFramework;
 
 TEST_CLASS(Concepts) {
 public:
+    TEST_METHOD(ExactColors);
+    TEST_METHOD(ColorRecovery);
     TEST_METHOD(TypedDomains);
     TEST_METHOD(DomainRecovery);
     TEST_METHOD(Roots);

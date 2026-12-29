@@ -1,5 +1,6 @@
 #include "结构.概念.h"
 #include <algorithm>
+#include <set>
 #include <new>
 #include <stdexcept>
 
@@ -433,5 +434,131 @@ bool 重构_特征概念类::参加计数(新_基础数据集& 库, const 重构
 }
 void 重构_特征概念类::参加反向(稳定码 点, 本片位置 名, 变化组& 组) const {
     组.项.push_back(变化项{新字段{点, 键_[9], 端点{名}}});
+}
+namespace {
+using 问题 = 重构_颜色问题;
+using 颜色码 = 重构_颜色材料身份;
+using 色值 = 重构_颜色准确值;
+
+template<class 结果, class 操作>
+结果 颜色计算(操作 执行) noexcept {
+    结果 回;
+    try {
+        if (执行(回)) {
+            回.状态 = 判::已读取;
+            回.步骤 = 步::交付;
+            回.失败项.reset();
+        }
+    } catch (const std::bad_alloc&) { 回.状态 = 判::资源失败; }
+    catch (const std::length_error&) { 回.状态 = 判::资源失败; }
+    catch (...) { 回.状态 = 判::内部不一致; }
+    return 回;
+}
+
+bool 取颜色(const 重构_特征值类& 服务, const 重构_颜色域& 域, 颜色码 码, std::size_t 序,
+    色值& 实, 重构_颜色回执& 回) {
+    回.失败项 = 序;
+    回.步骤 = 步::定位;
+    if (码.编码 == 稳定码{}) { 回.状态 = 判::输入非法; 回.问题 = 问题::空码; return false; }
+    auto 取 = 服务.获取特征值(码.编码);
+    if (!取.信息) {
+        回.问题 = 问题::取材;
+        回.取材结论 = 取.状态;
+        回.底座 = std::move(取.底座);
+        using 材 = 重构_特征值结论;
+        switch (取.状态) {
+        case 材::未初始化: 回.状态 = 判::未初始化; break;
+        case 材::输入非法: 回.状态 = 判::输入非法; break;
+        case 材::未找到: 回.状态 = 判::未找到; break;
+        case 材::类别不符: case 材::非本类: 回.状态 = 判::非本类; break;
+        case 材::材料缺失: 回.状态 = 判::材料缺失; break;
+        case 材::资源失败: 回.状态 = 判::资源失败; break;
+        case 材::未开放或已停门: 回.状态 = 判::已停门; break;
+        case 材::前提变化: 回.状态 = 判::前提变化; break;
+        case 材::并发冲突: 回.状态 = 判::并发冲突; break;
+        case 材::重复身份: 回.状态 = 判::重复身份; break;
+        case 材::结构损坏: case 材::关系损坏: 回.状态 = 判::结构损坏; break;
+        default: 回.状态 = 判::内部不一致;
+        }
+        return false;
+    }
+    回.步骤 = 步::复核;
+    const auto& 文 = 取.信息->内容;
+    auto* 数组 = std::get_if<std::vector<std::int64_t>>(&文.材料);
+    if (文.类型 != 重构_材料类型::I64数组 || !数组) {
+        回.问题 = 问题::物理类型; 回.状态 = 判::输入非法; return false;
+    }
+    if (数组->size() != 域.size()) { 回.问题 = 问题::分量数; 回.状态 = 判::输入非法; return false; }
+    for (std::size_t i = 0; i < 域.size(); ++i) {
+        auto 分量 = 数组->at(i);
+        if (分量 < 域[i].下界 || 分量 > 域[i].上界) {
+            回.问题 = 问题::越域; 回.状态 = 判::输入非法; return false;
+        }
+        实[i] = 分量;
+    }
+    return true;
+}
+} // namespace
+
+bool 重构_特征概念类::核颜色规则(const 重构_特征值类& 服务, 重构_颜色域& 域, 重构_颜色回执& 回) const {
+    if (&服务.数据集_ != &所属_.库_) { 回.状态 = 判::输入非法; 回.问题 = 问题::跨库; return false; }
+    if (!服务.就绪_) { 回.状态 = 判::未初始化; return false; }
+    auto 定 = 读取非标量类型(重构_非标量来源::RGB颜色);
+    if (!定.信息) {
+        static_cast<重构_概念回执&>(回) = std::move(static_cast<重构_概念回执&>(定));
+        回.问题 = 问题::类型定义;
+        return false;
+    }
+    auto* 项 = std::get_if<重构_颜色域>(&定.信息->值域);
+    if (!项 || 定.信息->材料 != 重构_特征材料::I64数组 ||
+        定.信息->比较 != 重构_特征比较::完整材料精确 || 定.信息->聚合 != 重构_特征聚合::完整材料精确集合) {
+        回.状态 = 判::结构损坏; 回.问题 = 问题::类型定义; return false;
+    }
+    域 = *项;
+    return true;
+}
+
+重构_颜色结果 重构_特征概念类::核颜色材料(const 重构_特征值类& 服务, 颜色码 码) const noexcept {
+    return 颜色计算<重构_颜色结果>([&](重构_颜色结果& 回) {
+        重构_颜色域 域{};
+        色值 实{};
+        if (!核颜色规则(服务, 域, 回) || !取颜色(服务, 域, 码, 0, 实, 回)) return false;
+        回.值 = 实;
+        return true;
+    });
+}
+
+重构_颜色比较结果 重构_特征概念类::比较颜色材料(const 重构_特征值类& 服务, 颜色码 左, 颜色码 右) const noexcept {
+    return 颜色计算<重构_颜色比较结果>([&](重构_颜色比较结果& 回) {
+        重构_颜色域 域{};
+        色值 甲{}, 乙{};
+        if (!核颜色规则(服务, 域, 回) || !取颜色(服务, 域, 左, 0, 甲, 回)) return false;
+        if (左 == 右) 乙 = 甲;
+        else if (!取颜色(服务, 域, 右, 1, 乙, 回)) return false;
+        if (甲 == 乙 && 左 != 右) { 回.问题 = 问题::同值异码; 回.状态 = 判::重复身份; return false; }
+        回.相等 = 甲 == 乙;
+        return true;
+    });
+}
+
+重构_颜色聚合结果 重构_特征概念类::聚合颜色材料(const 重构_特征值类& 服务,
+    std::span<const 颜色码> 组) const noexcept {
+    return 颜色计算<重构_颜色聚合结果>([&](重构_颜色聚合结果& 回) {
+        重构_颜色域 域{};
+        if (!核颜色规则(服务, 域, 回)) return false;
+        std::set<颜色码> 身份;
+        std::set<色值> 已核;
+        for (std::size_t i = 0; i < 组.size(); ++i) {
+            if (!身份.insert(组[i]).second) continue;
+            色值 实{};
+            if (!取颜色(服务, 域, 组[i], i, 实, 回)) return false;
+            if (!已核.insert(实).second) {
+                回.问题 = 问题::同值异码; 回.状态 = 判::重复身份; return false;
+            }
+        }
+        回.失败项.reset();
+        回.有序域.emplace(身份.begin(), 身份.end());
+        return true;
+    });
 }
 } // namespace 海中鱼巣

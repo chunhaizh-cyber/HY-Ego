@@ -69,8 +69,24 @@ struct 重构_非标量类型结果 : 重构_概念回执 {
     std::optional<重构_非标量类型信息> 信息;
 };
 
+struct 重构_颜色材料身份 {
+    基础数据::稳定码 编码;
+    auto operator<=>(const 重构_颜色材料身份&) const = default;
+};
+using 重构_颜色准确值 = std::array<std::int64_t,3>;
+enum class 重构_颜色问题 { 无, 跨库, 空码, 类型定义, 取材, 物理类型, 分量数, 越域, 同值异码 };
+struct 重构_颜色回执 : 重构_概念回执 {
+    重构_颜色问题 问题 = 重构_颜色问题::无;
+    std::optional<重构_特征值结论> 取材结论;
+    std::optional<std::size_t> 失败项;
+};
+struct 重构_颜色结果 : 重构_颜色回执 { std::optional<重构_颜色准确值> 值; };
+struct 重构_颜色比较结果 : 重构_颜色回执 { std::optional<bool> 相等; };
+struct 重构_颜色聚合结果 : 重构_颜色回执 { std::optional<std::vector<重构_颜色材料身份>> 有序域; };
+
 class 重构_特征概念类 final {
     friend class 重构_概念类;
+    bool 核颜色规则(const 重构_特征值类&, 重构_颜色域&, 重构_颜色回执&) const;
     explicit 重构_特征概念类(重构_概念类& 所属) noexcept : 所属_(所属) {}
     重构_概念类& 所属_;
     std::array<基础数据::稳定码, 17> 键_{};
@@ -89,6 +105,9 @@ public:
     重构_非标量类型结果 读取非标量类型(重构_非标量来源) const noexcept;
     重构_非标量类型结果 建立或取得非标量类型(重构_非标量来源) noexcept;
     重构_非标量类型结果 获取非标量类型(const 重构_概念身份&) const noexcept;
+    重构_颜色结果 核颜色材料(const 重构_特征值类&, 重构_颜色材料身份) const noexcept;
+    重构_颜色比较结果 比较颜色材料(const 重构_特征值类&, 重构_颜色材料身份, 重构_颜色材料身份) const noexcept;
+    重构_颜色聚合结果 聚合颜色材料(const 重构_特征值类&, std::span<const 重构_颜色材料身份>) const noexcept;
     重构_先天类型结果 读取先天类型(重构_治理类型来源 来源) const noexcept;
     重构_先天类型结果 获取先天类型(const 重构_概念身份& 身份) const noexcept;
     重构_先天类型结果 建立或取得先天类型(重构_治理类型来源 来源) noexcept;
