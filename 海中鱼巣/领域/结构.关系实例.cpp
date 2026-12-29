@@ -26,6 +26,7 @@ bool 指称合法(const 重构_出现绑定& 参) {
     case 类::特征概念: return 合(重构_概念身份{});
     case 类::状态: return 合(重构_状态身份{});
     case 类::动态: return 合(重构_动态身份{});
+    default: return false;
     }
     return false;
 }
@@ -37,6 +38,7 @@ bool 指称合法(const 重构_出现绑定& 参) {
             || 入.用途 > 重构_表达用途::招呼) { 回.状态 = 判::输入非法; return; }
         auto 定 = 关系_.按码获取基础定义(主, 入.定义);
         if (!定.信息) { 回 = std::move(static_cast<答&>(定)); return; }
+        if (std::holds_alternative<重构_定义层>(定.信息->签名.连接)) { 回.状态=判::范围未开放; return; }
         if (入.原文范围.empty() || 入.所用知识.empty() || 入.绑定.empty()) { 回.状态 = 判::材料缺失; return; }
         for (auto 点 : {入.句.编码, 入.原文.编码, 入.解析, 入.子句, 入.语言出现, 入.语言场景, 入.来源})
             if (点 == 稳定码{}) { 回.状态 = 判::材料缺失; return; }

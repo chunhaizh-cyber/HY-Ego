@@ -52,6 +52,7 @@ public:
     重构_定义批结果 登记定义组(const 重构_签发服务&, std::span<const 重构_规范连接>) noexcept;
     重构_定义批结果 登记先天定义(const 重构_签发服务&) noexcept;
     重构_定义结果 建立或取得基础定义(const 重构_签发服务&, 重构_规范连接) noexcept;
+    重构_定义结果 按编号读取定义(const 重构_签发服务&,std::string_view) const noexcept;
     重构_定义结果 读取基础定义(const 重构_签发服务&, 重构_规范连接) const noexcept;
     重构_定义结果 按码获取基础定义(const 重构_签发服务&, 重构_关系定义身份) const noexcept;
 };
