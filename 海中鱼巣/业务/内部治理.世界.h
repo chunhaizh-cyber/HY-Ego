@@ -62,6 +62,8 @@ public:
     std::optional<新因果动作定义> 推断外部动作(稳定编码) const noexcept override;
     反向因果查询结果 查询因果链(const 反向因果查询请求&) const noexcept;
 private:
+    std::optional<新任务治理场景信息> 读取任务场景及状态(
+        const 新任务虚拟存在引用&, std::optional<新任务虚拟存在读回>&) const noexcept;
     std::optional<新治理任务变化结果> 读取场景内任务状态变化(
         const 新任务虚拟存在引用&, 稳定编码 来源普通动作, 稳定编码 场景) const;
     std::optional<新治理场景参与者> 读取范围治理参与者(稳定编码, 稳定编码) const;

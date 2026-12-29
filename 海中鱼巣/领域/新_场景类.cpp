@@ -2717,8 +2717,10 @@ std::optional<新任务治理场景信息> 新_场景类::读取任务治理场�
         if (字段组.empty()) return std::nullopt;
         if (字段组.size() != 1) 治理场景工程失败("task has multiple governance scenes");
         const auto 场景 = 字段组.front().所属节点;
-        const auto 信息 = 获取场景(场景);
-        if (!信息 || 信息->父场景节点 != 场景树根节点_ || 场景 == 场景树根节点_)
+        // 归属读取只需合法身份、直属父与三引用。状态、动态的完整性由事实读口独立核验。
+        const auto 父 = 查询父场景关系(场景);
+        if (场景 == 场景树根节点_ || !是场景节点(场景)
+            || 父.size() != 1 || 父.front().源节点 != 场景树根节点_)
             治理场景工程失败("task governance scene parent/identity mismatch");
         const auto 归属任务 = 读取唯一节点字段(场景, 治理所属任务字段);
         const auto 虚拟 = 读取唯一节点字段(场景, 治理所属虚拟存在字段);

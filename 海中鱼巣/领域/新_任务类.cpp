@@ -5571,6 +5571,41 @@ bool 结构仍存在(bool 包含收尾扩展 = true) {
         && 节点类型为(任务集合根节点, 任务集合根类型);
 }
 
+// 调用者持有任务锁。只投影本次登记的 T、Vt、状态 F 与当前类型和值。
+// 执行组织、方法候选和结算由各自的完整读口核验，不在读身份时展开。
+std::optional<新任务虚拟存在特征读回> 读取登记状态特征(
+    const 新任务虚拟存在引用& 引用, const 新_特征类& 特征服务,
+    const 概念_特征类& 特征概念服务) {
+    if (!有效(引用.任务节点)) return std::nullopt;
+    const auto 登记 = 全局基础数据集.查询目标字段(引用.任务节点, 任务成员字段);
+    if (登记.empty() && !节点类型为(引用.任务节点, 任务节点类型)) return std::nullopt;
+    if (!节点类型为(任务集合根节点, 任务集合根类型) || 登记.size() != 1 || 登记.front().所属节点 != 任务集合根节点
+        || !节点类型为(引用.任务节点, 任务节点类型))
+        throw std::runtime_error("task feature reader found invalid registered task");
+    const auto Vt = 读取唯一节点字段(引用.任务节点, 任务虚拟存在字段);
+    if (!Vt || !节点类型为(*Vt, 任务虚拟存在节点类型)
+        || 读取唯一节点字段(*Vt, 虚拟存在所属任务字段) != 引用.任务节点)
+        throw std::runtime_error("task feature reader found broken T/Vt ownership");
+    const auto 持有Vt = 全局基础数据集.查询目标字段(*Vt, 任务虚拟存在字段);
+    const auto 反指T = 全局基础数据集.查询目标字段(引用.任务节点, 虚拟存在所属任务字段);
+    if (持有Vt.size() != 1 || 持有Vt.front().所属节点 != 引用.任务节点
+        || 反指T.size() != 1 || 反指T.front().所属节点 != *Vt)
+        throw std::runtime_error("task feature reader found shared virtual existence");
+    const auto F = 读取唯一节点字段(*Vt, 虚拟存在状态特征字段);
+    if (!F) throw std::runtime_error("task has no unique state feature");
+    if (*Vt != 引用.虚拟存在节点 || *F != 引用.状态特征节点) return std::nullopt;
+    const auto 状态 = 特征服务.获取特征(*F);
+    const auto 持有 = 全局基础数据集.查询目标字段(*F, 虚拟存在状态特征字段);
+    if (!状态 || 状态->节点 != *F || 状态->上级特征节点 || !状态->当前值
+        || 持有.size() != 1 || 持有.front().所属节点 != *Vt
+        || !全局基础数据集.查询目标字段(*F, 虚拟存在服务值特征字段).empty()
+        || 取得特征概念类型根(特征概念服务, 状态->特征概念节点) != 任务状态特征概念)
+        throw std::runtime_error("task state feature ownership or type mismatch");
+    const auto* 值 = std::get_if<std::int64_t>(&*状态->当前值);
+    if (!值 || !是任务状态值(*值)) throw std::runtime_error("invalid task state value");
+    return 新任务虚拟存在特征读回{*F, 任务状态特征概念, 状态->特征概念节点, *值};
+}
+
 std::optional<新任务状态> 读取任务状态(
     稳定编码 状态特征节点, const 新_特征类& 特征服务) {
     const auto 特征 = 特征服务.获取特征(状态特征节点);
@@ -14818,9 +14853,7 @@ std::optional<新任务状态迁移记录> 新_任务类::读取任务状态迁�
         r.任务引用 = {贡献必需节点(n, m::记录任务), 贡献必需节点(n, m::记录虚拟存在),
             贡献必需节点(n, m::记录状态特征)};
         贡献要求(归属.front().所属节点 == r.任务引用.任务节点);
-        const auto 虚拟 = 读取任务虚拟存在信息(r.任务引用.任务节点, 特征服务_);
-        贡献要求(虚拟 && 虚拟->节点 == r.任务引用.虚拟存在节点
-            && 虚拟->任务状态特征节点 == r.任务引用.状态特征节点);
+        贡献要求(读取登记状态特征(r.任务引用, 特征服务_, 特征概念服务_).has_value());
         r.前状态值 = 贡献必需整数(n, m::记录前值); r.后状态值 = 贡献必需整数(n, m::记录后值);
         贡献要求(是任务状态值(r.前状态值) && 是任务状态值(r.后状态值) && 是合法状态迁移(
             static_cast<新任务状态>(r.前状态值), static_cast<新任务状态>(r.后状态值)));
@@ -16004,16 +16037,9 @@ std::optional<新任务虚拟存在读回> 新_任务类::读取任务虚拟存�
     const 新任务虚拟存在引用& 引用) const noexcept {
     try {
         std::lock_guard 锁(新任务互斥);
-        const auto 任务 = 读取任务信息(引用.任务节点, 特征服务_);
-        const auto 虚拟 = 读取任务虚拟存在信息(引用.任务节点, 特征服务_);
-        if (!任务 || !虚拟 || 虚拟->节点 != 引用.虚拟存在节点
-            || 虚拟->任务状态特征节点 != 引用.状态特征节点
-            || 任务->任务虚拟存在节点 != 引用.虚拟存在节点) return std::nullopt;
-        const auto 特征 = 特征服务_.获取特征(引用.状态特征节点);
-        if (!特征 || 取得特征概念类型根(特征概念服务_, 特征->特征概念节点)
-                != 任务状态特征概念) return std::nullopt;
-        return 新任务虚拟存在读回{引用, 任务状态特征概念,
-            static_cast<std::int64_t>(虚拟->当前状态)};
+        const auto 状态 = 读取登记状态特征(引用, 特征服务_, 特征概念服务_);
+        if (!状态) return std::nullopt;
+        return 新任务虚拟存在读回{引用, 状态->特征类型概念节点, 状态->当前值};
     } catch (...) {
         工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"读取任务虚拟存在引用", L"任务虚拟存在读取异常。");
     }
@@ -16023,60 +16049,35 @@ std::optional<新任务虚拟存在特征组> 新_任务类::读取任务虚拟�
     const 新任务虚拟存在引用& 引用) const noexcept {
     try {
         std::lock_guard 锁(新任务互斥);
-        if (!有效(引用.任务节点)) return std::nullopt;
-        const auto 登记 = 全局基础数据集.查询目标字段(引用.任务节点, 任务成员字段);
-        if (登记.empty() && !节点类型为(引用.任务节点, 任务节点类型)) return std::nullopt;
-        if (!结构仍存在() || 登记.size() != 1 || 登记.front().所属节点 != 任务集合根节点
-            || !节点类型为(引用.任务节点, 任务节点类型))
-            throw std::runtime_error("task feature reader found invalid registered task");
-        const auto Vt = 读取唯一节点字段(引用.任务节点, 任务虚拟存在字段);
-        if (!Vt || !节点类型为(*Vt, 任务虚拟存在节点类型)
-            || 读取唯一节点字段(*Vt, 虚拟存在所属任务字段) != 引用.任务节点)
-            throw std::runtime_error("task feature reader found broken T/Vt ownership");
-        const auto 持有Vt = 全局基础数据集.查询目标字段(*Vt, 任务虚拟存在字段);
-        const auto 反指T = 全局基础数据集.查询目标字段(引用.任务节点, 虚拟存在所属任务字段);
-        if (持有Vt.size() != 1 || 持有Vt.front().所属节点 != 引用.任务节点
-            || 反指T.size() != 1 || 反指T.front().所属节点 != *Vt)
-            throw std::runtime_error("task feature reader found shared virtual existence");
-        const auto F = 读取唯一节点字段(*Vt, 虚拟存在状态特征字段);
-        if (!F) throw std::runtime_error("task has no unique state feature");
-        const auto 核验特征 = [&](const 新特征信息& 信息, 稳定编码 字段,
-                稳定编码 其它字段, 稳定编码 类型) -> 新任务虚拟存在特征读回 {
-            const auto 持有 = 全局基础数据集.查询目标字段(信息.节点, 字段);
-            if (信息.上级特征节点 || !信息.当前值
-                || !std::holds_alternative<std::int64_t>(*信息.当前值)
-                || 持有.size() != 1 || 持有.front().所属节点 != *Vt
-                || !全局基础数据集.查询目标字段(信息.节点, 其它字段).empty()
-                || 取得特征概念类型根(特征概念服务_, 信息.特征概念节点) != 类型)
-                throw std::runtime_error("task feature ownership/type/value is inconsistent");
-            return {信息.节点, 类型, 信息.特征概念节点, std::get<std::int64_t>(*信息.当前值)};
-        };
-        const auto 状态 = 特征服务_.获取特征(*F);
-        if (!状态) throw std::runtime_error("task state feature is unreadable");
+        const auto 状态 = 读取登记状态特征(引用, 特征服务_, 特征概念服务_);
+        if (!状态) return std::nullopt;
+        const auto Vt = 引用.虚拟存在节点;
+        const auto F = 引用.状态特征节点;
         新任务虚拟存在特征组 结果;
-        结果.引用 = {引用.任务节点, *Vt, *F};
-        结果.状态 = 核验特征(*状态, 虚拟存在状态特征字段, 虚拟存在服务值特征字段, 任务状态特征概念);
-        if (!是任务状态值(结果.状态.当前值)) throw std::runtime_error("invalid task state value");
-        if (const auto 服务值 = 读取任务服务值特征(*Vt, 特征服务_, 特征概念服务_)) {
-            结果.服务值 = 核验特征(*服务值, 虚拟存在服务值特征字段, 虚拟存在状态特征字段, 任务服务值特征概念);
+        结果.引用 = 引用;
+        结果.状态 = *状态;
+        if (const auto 服务值 = 读取任务服务值特征(Vt, 特征服务_, 特征概念服务_)) {
+            if (服务值->上级特征节点 || !全局基础数据集.查询目标字段(服务值->节点, 虚拟存在状态特征字段).empty())
+                throw std::runtime_error("task service feature ownership mismatch");
+            结果.服务值 = 新任务虚拟存在特征读回{服务值->节点, 任务服务值特征概念,
+                服务值->特征概念节点, std::get<std::int64_t>(*服务值->当前值)};
         }
         // 切片2：因素特征（旧任务补齐前可缺；可无当前值）。每个只由本Vt的对应字段唯一持有。
         if (因素特征存储::已登记()) {
             for (std::size_t i = 0; i < 新任务因素特征种类数; ++i) {
                 const auto 字段 = 因素特征存储::虚拟存在字段[i];
-                if (全局基础数据集.查询字段(*Vt, 字段).empty()) continue;
-                const auto 因素F = 读取唯一节点字段(*Vt, 字段);
+                if (全局基础数据集.查询字段(Vt, 字段).empty()) continue;
+                const auto 因素F = 读取唯一节点字段(Vt, 字段);
                 const auto 信息 = 因素F ? 特征服务_.获取特征(*因素F) : std::nullopt;
                 const auto 持有 = 因素F ? 全局基础数据集.查询目标字段(*因素F, 字段)
                     : std::vector<基础字段关系>{};
-                if (!信息 || 信息->上级特征节点 || 持有.size() != 1 || 持有.front().所属节点 != *Vt
-                    || *因素F == *F || (结果.服务值 && *因素F == 结果.服务值->特征节点)
+                if (!信息 || 信息->上级特征节点 || 持有.size() != 1 || 持有.front().所属节点 != Vt
+                    || *因素F == F || (结果.服务值 && *因素F == 结果.服务值->特征节点)
                     || 取得特征概念类型根(特征概念服务_, 信息->特征概念节点) != 因素特征存储::类型概念[i])
                     throw std::runtime_error("task factor feature ownership/type is inconsistent");
                 结果.因素组.push_back({static_cast<新任务因素特征种类>(i + 1), *因素F, 因素特征存储::类型概念[i]});
             }
         }
-        if (结果.引用 != 引用) return std::nullopt;
         return 结果;
     } catch (const std::exception& e) {
         工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"读取任务虚拟存在特征组",
@@ -16705,17 +16706,16 @@ std::optional<新任务虚拟存在语义读回> 新_任务类::读取任务虚�
     const 新任务虚拟存在引用& 引用) const noexcept {
     try {
         std::lock_guard 锁(新任务互斥);
-        const auto 状态 = 读取任务虚拟存在引用(引用);
+        const auto 状态 = 读取登记状态特征(引用, 特征服务_, 特征概念服务_);
         if (!状态) return std::nullopt;
         const auto 字段 = 全局基础数据集.查询字段(引用.虚拟存在节点, 虚拟存在专属概念字段);
         if (字段.empty()) return std::nullopt;
         const auto 概念节点 = 读取唯一节点字段(引用.虚拟存在节点, 虚拟存在专属概念字段);
         const auto 概念 = 概念节点 ? 存在概念服务_.获取存在概念(*概念节点) : std::nullopt;
-        const auto 特征 = 特征服务_.获取特征(引用.状态特征节点);
-        if (!概念 || !特征 || 概念->种类 != 存在概念种类::专属
+        if (!概念 || 概念->种类 != 存在概念种类::专属
             || 概念->对应存在节点 != 引用.虚拟存在节点)
             throw std::runtime_error("task semantic projection is inconsistent");
-        std::vector<稳定编码> 期望特征概念{特征->特征概念节点};
+        std::vector<稳定编码> 期望特征概念{状态->当前特征概念节点};
         const auto 服务值 = 读取任务服务值特征(引用.虚拟存在节点, 特征服务_, 特征概念服务_);
         if (服务值) 期望特征概念.push_back(服务值->特征概念节点);
         std::vector<稳定编码> 实际特征概念;
@@ -16724,7 +16724,7 @@ std::optional<新任务虚拟存在语义读回> 新_任务类::读取任务虚�
         std::sort(实际特征概念.begin(), 实际特征概念.end());
         if (实际特征概念 != 期望特征概念)
             throw std::runtime_error("task semantic feature composition is inconsistent");
-        return 新任务虚拟存在语义读回{*状态, *概念节点};
+        return 新任务虚拟存在语义读回{{引用, 状态->特征类型概念节点, 状态->当前值}, *概念节点};
     } catch (...) {
         工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"读取任务虚拟存在语义", L"已登记任务语义结构读取异常。");
     }

@@ -376,13 +376,22 @@ std::optional<新方法治理场景信息> 新_内部治理世界类::读取方�
 
 std::optional<新任务治理场景信息> 新_内部治理世界类::读取任务治理场景(
     const 新任务虚拟存在引用& 引用) const noexcept {
+    std::optional<新任务虚拟存在读回> 状态;
+    return 读取任务场景及状态(引用, 状态);
+}
+
+std::optional<新任务治理场景信息> 新_内部治理世界类::读取任务场景及状态(
+    const 新任务虚拟存在引用& 引用, std::optional<新任务虚拟存在读回>& 状态) const noexcept {
     try {
+        状态.reset();
         if (!任务读取_ || !获取根场景()) throw std::runtime_error("task scene dependencies missing");
         const auto 场景 = 治理场景_.读取任务治理场景(引用.任务节点);
         if (!场景) return std::nullopt;
         const auto 语义 = 任务读取_->读取任务虚拟存在语义(引用);
         if (场景->根场景节点 != 根场景节点_ || 场景->任务引用 != 引用 || !语义
             || 语义->状态.引用 != 引用) throw std::runtime_error("task scene owner readback mismatch");
+        // 同次语义已核对 T/Vt/F 和当前状态，迁移提交前后各自重新读取。
+        状态 = 语义->状态;
         return 场景;
     } catch (...) {
         工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"读取任务治理场景", L"任务场景强归属读取异常。");
@@ -658,11 +667,11 @@ std::optional<新治理任务特征动作变化结果> 新_内部治理世界类
         治理分段计时::记(L"前态记录读回",记录节点.值);
         if (!记录 || 记录->节点 != 记录节点) throw std::runtime_error("formal migration record missing");
         const auto 定义 = 任务读取_->读取任务状态迁移定义(记录->动作定义节点);
-        const auto 当前 = 任务读取_->读取任务虚拟存在引用(记录->任务引用);
-        治理分段计时::记(L"前态定义及引用",记录节点.值);
+        std::optional<新任务虚拟存在读回> 当前;
+        治理分段计时::记(L"前态定义",记录节点.值);
         const auto 前 = 状态服务_.获取状态(记录->前状态节点);
         治理分段计时::记(L"前态读取",记录节点.值);
-        const auto 治理 = 读取任务治理场景(记录->任务引用);
+        const auto 治理 = 读取任务场景及状态(记录->任务引用, 当前);
         治理分段计时::记(L"前态治理场景",记录节点.值);
         if (!定义 || !当前 || !前 || !治理) throw std::runtime_error("migration action material missing");
         核验迁移记录前状态(*记录, *定义, *当前, *前, 特征概念服务_);
@@ -726,9 +735,9 @@ std::optional<新治理任务状态迁移结果> 新_内部治理世界类::读�
         const auto 记录 = 任务读取_->读取任务状态迁移记录(记录节点);
         if (!记录) return std::nullopt;
         const auto 定义 = 任务读取_->读取任务状态迁移定义(记录->动作定义节点);
-        const auto 当前 = 任务读取_->读取任务虚拟存在引用(记录->任务引用);
+        std::optional<新任务虚拟存在读回> 当前;
         const auto 前 = 状态服务_.获取状态(记录->前状态节点);
-        const auto 治理 = 读取任务治理场景(记录->任务引用);
+        const auto 治理 = 读取任务场景及状态(记录->任务引用, 当前);
         if (记录->节点 != 记录节点 || !定义 || !当前 || !前 || !治理)
             throw std::runtime_error("migration record material is incomplete");
         核验迁移记录前状态(*记录, *定义, *当前, *前, 特征概念服务_);
@@ -739,7 +748,9 @@ std::optional<新治理任务状态迁移结果> 新_内部治理世界类::读�
         const auto& 动作 = *来源.动作;
         核验迁移记录动作(*记录, 动作);
         if (动作.动作结果组.empty()) return std::nullopt;
+        治理分段计时::记(L"终读记录及来源",记录节点.值);
         auto 场景 = 治理场景_.获取场景(治理->场景节点);
+        治理分段计时::记(L"终读场景",记录节点.值);
         const auto 主体 = 读取治理参与者(治理->场景节点, 记录->执行主体节点);
         const auto 客体 = 读取治理参与者(治理->场景节点, 记录->任务引用.虚拟存在节点);
         if (!场景 || !含节点(场景->动态节点组, 动作.节点) || !主体
@@ -768,6 +779,7 @@ std::optional<新治理任务状态迁移结果> 新_内部治理世界类::读�
         if (关系.状态 != 特征概念规则状态::已完成 || 关系.关系 != 单特征概念关系::同一
             || 关系.特征类型根 != 当前->状态特征类型概念节点)
             throw std::runtime_error("migration after state has a different feature type");
+        治理分段计时::记(L"终读参与者与状态对",记录节点.值);
         for (const auto d : 场景->动态节点组) {
             if (d == 动作.节点 || d == 变化->节点) continue;
             auto 候选 = 动态服务_.获取动态(d);
@@ -802,9 +814,9 @@ std::optional<新治理任务状态迁移结果> 新_内部治理世界类::读�
         const auto 记录 = 任务读取_->读取任务状态迁移记录(记录节点);
         if (!记录 || 记录->节点 != 记录节点) throw std::runtime_error("formal migration record missing");
         const auto 定义 = 任务读取_->读取任务状态迁移定义(记录->动作定义节点);
-        const auto 当前 = 任务读取_->读取任务虚拟存在引用(记录->任务引用);
+        std::optional<新任务虚拟存在读回> 当前;
         const auto 前 = 状态服务_.获取状态(记录->前状态节点), 后 = 状态服务_.获取状态(后节点);
-        const auto 治理 = 读取任务治理场景(记录->任务引用);
+        const auto 治理 = 读取任务场景及状态(记录->任务引用, 当前);
         const auto 来源 = 动态服务_.按来源查询动作(记录节点);
         if (!定义 || !当前 || !前 || !后 || !治理
             || 来源.状态 != 新动态操作状态::已完成 || !来源.动作)

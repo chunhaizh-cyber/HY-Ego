@@ -1055,22 +1055,25 @@ std::optional<特征概念值域> 合并同表示值域(
 }
 
 // 仅限本次顶层收尾持锁期间使用。子组同步可能写入新值域、改变引用数或移动概念，
-// 每次仍枚举当前父子关系；仅纯数值区间且节点和全部字段未变时复用解码结果。
+// 每次仍枚举当前父子关系；只在节点和全部字段未变时复用值域定义。
+// 消息域只复用值引用组。消息成员的身份、保护和签名仍由每轮当前兄弟比较独立读取。
 struct 归组定义批 final {
     const 新_特征值类& 值服务;
-    std::map<稳定编码,std::pair<基础节点结构,特征概念信息>> 数值定义;
+    std::map<稳定编码,std::pair<基础节点结构,特征概念信息>> 已读定义;
     std::optional<特征概念信息> 读取(稳定编码 节点,const 概念_特征类& 服务) {
         auto 原=全局基础数据集.查询完整节点结构(节点);
         if (原.状态==基础结构操作状态::资源失败) throw std::bad_alloc{};
         if (原.状态!=基础结构操作状态::已完成 || !原.结构) return 服务.获取特征概念(节点);
-        const auto it=数值定义.find(节点);
-        if (it!=数值定义.end() && it->second.first.节点==原.结构->节点
+        const auto it=已读定义.find(节点);
+        if (it!=已读定义.end() && it->second.first.节点==原.结构->节点
             && it->second.first.字段组==原.结构->字段组) return it->second.second;
         auto 信息=服务.获取特征概念(节点);
-        if (信息 && 信息->比较规则==特征概念比较规则::I64数值
+        if (信息 && ((信息->比较规则==特征概念比较规则::I64数值
             && std::holds_alternative<std::vector<特征概念I64闭区间>>(信息->值域))
-            数值定义.insert_or_assign(节点,std::pair{std::move(*原.结构),*信息});
-        else 数值定义.erase(节点);
+            || (信息->比较规则==特征概念比较规则::消息集合身份判等
+                && std::holds_alternative<std::vector<稳定编码>>(信息->值域))))
+            已读定义.insert_or_assign(节点,std::pair{std::move(*原.结构),*信息});
+        else 已读定义.erase(节点);
         return 信息;
     }
 };
@@ -1099,7 +1102,7 @@ bool 整理变化概念的兄弟层级(
     for (const auto& 关系 : 全局基础数据集.查询源关系(
         父节点, 基础外部关系类型::父子)) {
         if (关系.目标节点 == 当前概念) continue;
-        const auto 兄弟 = 同批 && 数值根 ? 同批->读取(关系.目标节点,特征概念服务)
+        const auto 兄弟 = 同批 && (数值根 || 消息批) ? 同批->读取(关系.目标节点,特征概念服务)
             : 特征概念服务.获取特征概念(关系.目标节点);
         if (!兄弟 || 兄弟->材料类型 != 当前信息->材料类型
             || 兄弟->单位 != 当前信息->单位) {
@@ -4857,7 +4860,14 @@ std::optional<新特征匹配实例快照> 新_特征类::捕获特征匹配实�
 std::optional<新特征信息> 新_特征类::获取特征(
     稳定编码 特征节点) const noexcept {
     try {
+#ifdef HY_EGO_DEBUG_LOG_TASK_TIMELINE
+        const auto 申请 = 治理分段计时::时();
+#endif
         std::lock_guard 锁(新特征互斥);
+#ifdef HY_EGO_DEBUG_LOG_TASK_TIMELINE
+        const auto 等待 = 治理分段计时::时() - 申请;
+        if (等待 >= 10000) 治理分段计时::记(L"特征读取等锁微秒", 等待);
+#endif
         // 获取只负责取值，不判定是否变化：读一次即返回所读值；需要变化判定的调用方使用读取特征完整保护。
         return 获取特征可抛内部(特征节点, nullptr);
     } catch (const std::exception& 异常) {
