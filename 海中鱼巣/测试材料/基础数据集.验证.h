@@ -14,6 +14,8 @@ public:
     TEST_METHOD(Create);
     TEST_METHOD(Reopen);
     TEST_METHOD(Verify);
+    TEST_METHOD(Interleave);
+    TEST_METHOD(AfterClose);
     TEST_METHOD(Scaling);
     TEST_METHOD(Million);
     TEST_METHOD(Capacity);

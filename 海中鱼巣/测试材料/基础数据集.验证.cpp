@@ -484,6 +484,89 @@ void Verification::Verify() {
     测.关(true);
 }
 
+namespace {
+constexpr std::size_t 宽 = 4096;
+constexpr std::array<std::pair<unsigned,unsigned>,3> 位置{{{0,宽-1},{1,2},{宽/2,宽/2+1}}};
+void 核同组(实测& 测, const 码列& 号, bool 末次) {
+    auto 列 = 测.查(字段(号[0],号[1]),末次 ? "settled" : "long_read",宽);
+    核(列.size() == 宽);
+    for (std::size_t i=0;i<宽;++i) 核(列[i].编码 == 号[i+2] && 列[i].全项.has_value());
+    for (auto [甲,乙] : 位置) {
+        const auto& 左 = std::get<字段关系>(*列[甲].全项);
+        const auto& 右 = std::get<字段关系>(*列[乙].全项);
+        核(左.内容 == 右.内容);
+        if (末次) 核(左.内容 == 字段内容{整(128)});
+    }
+}
+}
+
+void Verification::Interleave() {
+    实测 测("interleave");
+    测.持久("mixed",true);
+    auto 基 = 测.写(多点(2));
+    逐码核(测,基);
+    测.核收();
+    码列 号{码(基),码(基,1)};
+    变化组 组;
+    组.项.assign(宽,变化项{新字段{号[0],号[1],整(0)}});
+    auto 回 = 测.写(std::move(组),"wide_birth",宽);
+    for (auto& 项 : 回.映射) 号.push_back(项.编码);
+    测.保存();
+    std::barrier 起(5);
+    auto 改 = [&](unsigned 路) {
+        const auto [甲,乙] = 位置[路];
+        起.arrive_and_wait();
+        for (int i=1;i<=128;++i) {
+            变化组 变{{{改字段{号[甲+2],整(i)}},{改字段{号[乙+2],整(i)}}}};
+            if (i%2) std::reverse(变.项.begin(),变.项.end());
+            测.写(std::move(变),"pair_write",路);
+        }
+    };
+    auto 一 = std::async(std::launch::async,改,0u);
+    auto 二 = std::async(std::launch::async,改,1u);
+    auto 三 = std::async(std::launch::async,改,2u);
+    auto 读 = std::async(std::launch::async,[&] {
+        起.arrive_and_wait();
+        for (int i=0;i<128;++i) 核同组(测,号,false);
+    });
+    起.arrive_and_wait();
+    测.检查();
+    测.保存();
+    一.get(); 二.get(); 三.get(); 读.get();
+    核同组(测,号,true);
+    // 正常关闭与最后一个新建请求竞争，以实际回执决定重开时应有的成员。
+    std::barrier 闸(2);
+    auto 写 = std::async(std::launch::async,[&]{
+        发布请求 末{单项({新节点{号[0],1}})};
+        闸.arrive_and_wait();
+        return 测.量("at_close",0,1,[&]{return 测.库.发布(末);});
+    });
+    闸.arrive_and_wait();
+    auto 关 = 测.量("close",0,1,[&]{return 测.库.关闭({});});
+    auto 尾 = 写.get();
+    核(关.结果状态 == 结论::已关闭 && 关.收尾 == 确定性::已发表 &&
+        关.末次保存 == 保存结论::已确认 && 关.检查点核收 == 保存结论::已确认);
+    if (尾.结果状态 == 结论::已发表) {
+        核(尾.发表情况 == 确定性::已发表);
+        号.push_back(码(尾));
+    } else 核(尾.结果状态 == 结论::未开放或已停门 && 尾.发表情况 == 确定性::未发表);
+    测.资源("end");
+    存回执(测.根/(号.size()==宽+2 ? "closed.ids" : "accepted.ids"),号);
+}
+void Verification::AfterClose() {
+    实测 测("afterclose");
+    const bool 接受 = std::filesystem::exists(测.根/"accepted.ids");
+    核(接受 != std::filesystem::exists(测.根/"closed.ids"));
+    auto 号 = 读回执(测.根/(接受 ? "accepted.ids" : "closed.ids"),宽+2+接受);
+    测.持久("mixed",false);
+    核同组(测,号,true);
+    auto 子 = 测.查(直子(号[0]));
+    核(子.size() == (接受 ? 1u : 0u));
+    if (接受) 核(子[0].对应节点 == 号.back());
+    测.核收();
+    测.关(true);
+}
+
 void Verification::Scaling() {
     实测 测("scaling");
     测.临时(1024*兆);
