@@ -59,6 +59,54 @@ std::vector<命中> 读(新_基础数据集& 库, 驱动项 范围) {
     return std::move(回.逐项.front());
 }
 
+void 治理标量验证(bool 首建) {
+    新_基础数据集 库;
+    重构_四根引用 引用;
+    重构_概念类 服务(库,引用);
+    重构_特征值类 值(库);
+    auto& 类型=服务.特征概念();
+    auto 开=库.打开({本轮(首建),首建 ? 意图::首建 : 意图::重开,库号});
+    核(开.结果状态==结论::已打开 && 开.已核收!=首建);
+    auto 方式=首建 ? 重构_引导方式::受控首建 : 重构_引导方式::原库重开;
+    核(值.初始化(方式).状态==重构_特征值结论::就绪);
+    auto 本体=服务.初始化(方式);
+    核(本体.根组 && 类型.初始化(方式).状态==码::就绪);
+    struct 合同 { 源 项; std::int64_t 下,上; };
+    constexpr 合同 表[]{
+        {源::任务状态,1,15},
+        {源::任务服务值,INT64_MIN,INT64_MAX},
+        {源::任务承接依据,1,8},
+        {源::任务候选结论,1,2},
+        {源::任务条件结论,1,3},
+        {源::任务执行进入结论,1,2},
+        {源::任务影响评估结论,1,21},
+        {源::任务后继决议,1,5},
+        {源::方法运行次数,0,INT64_MAX},
+        {源::方法成功次数,0,INT64_MAX},
+        {源::方法可靠度,0,10000}};
+    std::set<稳定码> 见;
+    稳定码 入口{};
+    for (auto& 项:表) {
+        if (首建) 核(类型.读取先天类型(项.项).状态==码::未找到);
+        auto 建=类型.建立或取得先天类型(项.项);
+        核(建.信息 && 建.状态==(首建 ? 码::已建立 : 码::已复用) && 建.发表.has_value()==首建);
+        auto 身份=建.信息->身份;
+        核(身份.编码!=稳定码{} && 见.insert(身份.编码).second);
+        if (项.项==源::任务状态) 入口=身份.编码;
+        auto 单=类型.获取先天类型(身份);
+        auto 查=类型.读取先天类型(项.项);
+        核(单.信息 && 查.信息 && 查.信息->身份==身份 && 单.信息->身份==身份);
+        const auto& 定=*单.信息;
+        核(定.来源==项.项 && 定.直接上位==本体.根组->at(1).身份 && 定.下界==项.下 && 定.上界==项.上);
+        核(!定.单位 && 定.引用实例数==0 && 定.生命周期==重构_概念生命周期::活跃);
+        核(定.材料==重构_特征材料::I64标量 && 定.比较==重构_特征比较::I64数值 && 定.聚合==重构_特征聚合::不自动聚合);
+    }
+    核(见.size()==11 && (首建 || 开.入口根==入口));
+    核(库.核收引导({库号,true,入口}).结果状态==结论::已核收);
+    核(库.保存屏障({120000}).结果状态==结论::保存已确认);
+    核(库.关闭({}).结果状态==结论::已关闭);
+}
+
 void 验证(bool 首建) {
     新_基础数据集 库;
     重构_四根引用 引用;
@@ -995,6 +1043,8 @@ void Concepts::ChangeDefinitionInput() { 变化定义验证(true); }
 void Concepts::ChangeDefinitionRecovery() { 变化定义验证(false); }
 void Concepts::DomainSplitInput() { 多型验证(true, true); }
 void Concepts::DomainSplitRecovery() { 多型验证(false, true); }
+void Concepts::GovernanceScalarInput() { 治理标量验证(true); }
+void Concepts::GovernanceScalarRecovery() { 治理标量验证(false); }
 void Concepts::CurrentFeatureInput() { 多型验证(true,false,false,false,true); }
 void Concepts::CurrentFeatureRecovery() { 多型验证(false,false,false,false,true); }
 void Concepts::CompoundInput() { 多型验证(true,false,true,true); }

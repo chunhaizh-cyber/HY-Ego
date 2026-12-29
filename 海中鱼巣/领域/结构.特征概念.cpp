@@ -27,19 +27,41 @@ constexpr std::array<const char*,6> 非标量标记{
     "HY-Ego/7160/5.5/概念名称挂接/v1", "HY-Ego/7160/先天/RGB颜色/v1", "HY-Ego/7150/先天/所属整体/v1",
     "HY-Ego/5380/先天/交互者/v1", "HY-Ego/5380/先天/所在场景/v1", "HY-Ego/5380/先天/参与交互者/v1"
 };
-constexpr std::array<const char*, 5> 来源标记{
-    "HY-Ego/8121/治理基础/安全值特征类型根/v1",
-    "HY-Ego/8121/治理基础/服务值特征类型根/v1",
-    "HY-Ego/5350/方法启用特征类型根/v1",
-    "HY-Ego/5350/条件结果配对数特征类型根/v1",
-    "HY-Ego/5350/已知结果配对数特征类型根/v1"
+struct 标量合同 {
+    定义源 来源;
+    const char* 自键;
+    std::int64_t 下界,上界;
 };
+constexpr 标量合同 标量表[]{
+    {定义源::安全值,"HY-Ego/8121/治理基础/安全值特征类型根/v1",0,INT64_MAX},
+    {定义源::服务值,"HY-Ego/8121/治理基础/服务值特征类型根/v1",INT64_MIN,INT64_MAX},
+    {定义源::方法启用,"HY-Ego/5350/方法启用特征类型根/v1",0,1},
+    {定义源::条件结果配对数,"HY-Ego/5350/条件结果配对数特征类型根/v1",0,INT64_MAX},
+    {定义源::已知结果配对数,"HY-Ego/5350/已知结果配对数特征类型根/v1",0,INT64_MAX},
+    {定义源::任务状态,"HY-Ego/5260/任务状态特征类型根/v1",1,15},
+    {定义源::任务服务值,"HY-Ego/5260/任务服务值特征类型根/v1",INT64_MIN,INT64_MAX},
+    {定义源::任务承接依据,"HY-Ego/5260/任务承接依据特征类型根/v1",1,8},
+    {定义源::任务候选结论,"HY-Ego/5260/任务候选结论特征类型根/v1",1,2},
+    {定义源::任务条件结论,"HY-Ego/5260/任务条件结论特征类型根/v1",1,3},
+    {定义源::任务执行进入结论,"HY-Ego/5260/任务执行进入结论特征类型根/v1",1,2},
+    {定义源::任务影响评估结论,"HY-Ego/5260/任务影响评估结论特征类型根/v1",1,21},
+    {定义源::任务后继决议,"HY-Ego/5260/任务后继决议特征类型根/v1",1,5},
+    {定义源::方法运行次数,"HY-Ego/5350/方法运行次数特征类型根/v1",0,INT64_MAX},
+    {定义源::方法成功次数,"HY-Ego/5350/方法成功次数特征类型根/v1",0,INT64_MAX},
+    {定义源::方法可靠度,"HY-Ego/5350/方法可靠度特征类型根/v1",0,10000}
+};
+static_assert([] {
+    for (size_t i=0;i<std::size(标量表);++i) {
+        if (static_cast<size_t>(标量表[i].来源)!=i || 标量表[i].下界>标量表[i].上界) return false;
+        for (size_t j=0;j<i;++j) if (std::string_view(标量表[i].自键)==标量表[j].自键) return false;
+    }
+    return true;
+}());
 
-std::array<std::int64_t, 7> 正式定义(定义源 来源) noexcept {
-    return {static_cast<std::int64_t>(重构_特征材料::I64标量),
-        来源 == 定义源::服务值 ? INT64_MIN : 0, 来源 == 定义源::方法启用 ? 1 : INT64_MAX,
+std::array<std::int64_t, 7> 正式定义(const 标量合同& 定) noexcept {
+    return {static_cast<std::int64_t>(重构_特征材料::I64标量),定.下界,定.上界,
         static_cast<std::int64_t>(重构_特征比较::I64数值),
-        static_cast<std::int64_t>(来源 == 定义源::安全值 || 来源 == 定义源::服务值
+        static_cast<std::int64_t>(定.来源 == 定义源::安全值 || 定.来源 == 定义源::服务值
             ? 重构_特征聚合::I64连续值归组 : 重构_特征聚合::不自动聚合), 0,
         static_cast<std::int64_t>(重构_概念生命周期::活跃)};
 }
@@ -94,14 +116,14 @@ std::array<std::int64_t, 7> 正式定义(定义源 来源) noexcept {
     重构_先天类型结果 回;
     if (!就绪_ || !所属_.就绪_) { 回.状态 = 判::未初始化; return 回; }
     const auto 位 = static_cast<std::size_t>(来源);
-    if (位 >= 来源标记.size()) { 回.状态 = 判::输入非法; return 回; }
+    if (位 >= std::size(标量表)) { 回.状态 = 判::输入非法; return 回; }
     auto& 库 = 所属_.库_;
     const auto& 类型键 = 所属_.键_[0];
     const auto& 根 = 所属_.键_[6];
-    const auto 定义 = 正式定义(来源);
+    const auto 定义 = 正式定义(标量表[位]);
     try {
         std::array<稳定码, 1> 位置{};
-        auto 找 = [&] { return 概念::定位(库, std::span(来源标记).subspan(位, 1), 位置, 回); };
+        auto 找 = [&] { return 概念::定位(库, std::span(&标量表[位].自键,1), 位置, 回); };
         if (!找()) return 回;
         auto& 本 = 位置[0];
         if (本 == 稳定码{}) {
@@ -118,7 +140,7 @@ std::array<std::int64_t, 7> 正式定义(定义源 来源) noexcept {
                 组.前提.emplace_back(集合要求{std::move(求.项[i]),
                     std::vector<记录>{*取.逐项[i].front().全项}, true});
             }
-            概念::加标记(组, 来源标记[位], 端点{根});
+            概念::加标记(组, 标量表[位].自键, 端点{根});
             const 端点 新{本片位置{0}};
             组.项.push_back(变化项{新字段{新, 类型键, 端点{键_[0]}}});
             for (std::size_t i = 0; i < 定义.size(); ++i)
@@ -130,14 +152,14 @@ std::array<std::int64_t, 7> 正式定义(定义源 来源) noexcept {
         auto 核定义 = [&]() -> 判 {
             回.步骤 = 步::独读;
             读取请求 求;
-            求.项.push_back(概念::标记项(来源标记[位]));
+            求.项.push_back(概念::标记项(标量表[位].自键));
             求.项.push_back(读取项{邻接项{本, 方向::入向, 边类::父子}});
             求.项.push_back(读取项{宿主字段项{根, 类型键}});
             求.项.push_back(读取项{宿主字段项{本, 类型键}});
             for (std::size_t i = 1; i <= 10; ++i)
                 求.项.push_back(读取项{宿主字段项{本, 键_[i]}});
             读取结果 取;
-            if (!概念::读(库, 求, 取, 回) || !概念::核标记(取.逐项[0], 来源标记[位], 本, 回))
+            if (!概念::读(库, 求, 取, 回) || !概念::核标记(取.逐项[0], 标量表[位].自键, 本, 回))
                 return 回.状态;
             if (保护) {
                 for (std::size_t i = 0; i < 求.项.size(); ++i) {
@@ -236,7 +258,7 @@ bool 重构_特征概念类::核方法规格(新_基础数据集& 库, 定义源
         auto* 字 = std::get_if<字段关系>(&*组.front().全项);
         auto* 直 = 字 ? std::get_if<直接值>(&字->内容) : nullptr;
         auto* 文 = 直 ? std::get_if<std::string>(直) : nullptr;
-        if (文) for (std::size_t i = 0; i < 来源标记.size(); ++i) if (*文 == 来源标记[i]) {
+        if (文) for (std::size_t i = 0; i < std::size(标量表); ++i) if (*文 == 标量表[i].自键) {
             auto 查 = 读取先天类型(static_cast<定义源>(i));
             if (查.信息 && 查.信息->身份 != 身份) {
                 查.状态 = 判::前提变化;
