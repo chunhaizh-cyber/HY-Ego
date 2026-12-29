@@ -12,6 +12,8 @@ public:
     TEST_METHOD(GovernanceRecovery);
     TEST_METHOD(DetachInput);
     TEST_METHOD(DetachRecovery);
+    TEST_METHOD(ActionCauseInput);
+    TEST_METHOD(ActionCauseRecovery);
     TEST_METHOD(RangeSetInput);
     TEST_METHOD(RangeSetRecovery);
     TEST_METHOD(ContractInput);
