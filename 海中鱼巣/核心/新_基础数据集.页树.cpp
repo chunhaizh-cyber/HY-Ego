@@ -68,6 +68,7 @@ void 占用页(const std::shared_ptr<页额>& 额, 页& 块, std::uint64_t 量, 
             块.占额 = 量;
             return;
         }
+        if (页额::限驻留 && 页额::限驻留 == 额.get()) throw 页额::需另备{};
         页引 槽;
         bool 热;
         {
@@ -375,7 +376,10 @@ using 差量 = std::map<键位, 槽变>;
         if (父界 && 块->项.back().键 != *父界) throw 结论::恢复证据冲突;
     };
     HY_L1_OBS(观测::门段 采门{观测::页门};)
-    std::lock_guard 锁(槽->装载门);
+    std::unique_lock 锁(槽->装载门, std::defer_lock);
+    if (页额::限驻留 && 页额::限驻留 == 槽->预算.get()) {
+        if (!锁.try_lock()) throw 页额::需另备{};
+    } else 锁.lock();
     HY_L1_OBS(采门.取得();)
     if (槽->驻留) {
         HY_L1_OBS(观测::加(观测::页驻留);)
@@ -387,6 +391,7 @@ using 差量 = std::map<键位, 槽变>;
     auto 块 = 槽->在途.lock();
     HY_L1_OBS(if (块) 观测::加(观测::在途复用);)
     if (!块) {
+        if (页额::限驻留 && 页额::限驻留 == 槽->预算.get()) throw 页额::需另备{};
         HY_L1_OBS(观测::加(观测::解页); 观测::分段 计解页{观测::解页时};)
         块 = 解页(槽, 计);
     }

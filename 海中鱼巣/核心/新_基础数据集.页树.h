@@ -28,6 +28,10 @@ using 页引 = std::shared_ptr<页槽>;
 struct 树根 { 页引 顶; 稳定码 序; };
 using 根引 = std::shared_ptr<const 树根>;
 struct 页额 {
+    // 已经轮到的重办写者只能使用本数据集的驻留页。仅限本线程该次准备，
+    // 不传递任何输入、根、权限或业务状态，冷读/扩容由退队后的原入口办理。
+    struct 需另备 {};
+    inline static thread_local const 页额* 限驻留{};
     static constexpr std::size_t 页字节 = 16384;
     std::atomic_uint64_t 已用{}, 待落页量{};
     std::uint64_t 限额{};
