@@ -284,6 +284,7 @@
     <ClCompile Include="海中鱼巣\领域\结构.特征值.cpp" />
     <ClCompile Include="海中鱼巣\领域\结构.自然句.cpp" />
     <ClCompile Include="海中鱼巣\领域\结构.解析.cpp" />
+    <ClCompile Include="海中鱼巣\领域\结构.关系实例.cpp" />
     <ClCompile Include="海中鱼巣\领域\结构.词出现.cpp" />
     <ClCompile Include="海中鱼巣\领域\结构.子句.cpp" />
     <ClCompile Include="海中鱼巣\领域\结构.文章.cpp" />
@@ -454,6 +455,8 @@
     <ClInclude Include="海中鱼巣\领域\结构.特征值.h" />
     <ClInclude Include="海中鱼巣\领域\结构.自然句.h" />
     <ClInclude Include="海中鱼巣\领域\结构.解析.h" />
+    <ClInclude Include="海中鱼巣\领域\结构.关系合同.h" />
+    <ClInclude Include="海中鱼巣\领域\结构.关系实例.h" />
     <ClInclude Include="海中鱼巣\领域\结构.词出现.h" />
     <ClInclude Include="海中鱼巣\领域\结构.子句.h" />
     <ClInclude Include="海中鱼巣\领域\结构.文章.h" />

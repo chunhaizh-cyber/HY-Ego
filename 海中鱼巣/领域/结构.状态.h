@@ -1,4 +1,5 @@
 #pragma once
+#include "结构.关系合同.h"
 #include "结构.特征.h"
 
 namespace 海中鱼巣 {
@@ -18,6 +19,8 @@ struct 重构_固定结果 : 重构_结构回执 {
 };
 class 重构_场景类;
 class 重构_状态类 final {
+    friend class 重构_关系概念类;
+    bool 签发连接(重构_规范连接, 重构_连接签名&, 基础数据::变化组&, 重构_结构回执&) const;
     bool 参加颜色(struct 重构_颜色参与&) const;
     新_基础数据集& 库_;
     const 重构_场景类& 场景_;

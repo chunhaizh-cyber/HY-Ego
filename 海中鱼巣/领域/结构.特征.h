@@ -1,4 +1,5 @@
 #pragma once
+#include "结构.关系合同.h"
 #include "结构.定键.h"
 
 namespace 海中鱼巣 {
@@ -18,6 +19,8 @@ struct 重构_当前结果 : 重构_结构回执 {
 
 struct 重构_首次历史结果 : 重构_结构回执 { std::optional<基础数据::稳定码> 概念; };
 class 重构_特征类 final {
+    friend class 重构_关系概念类;
+    bool 签发连接(重构_规范连接, 重构_连接签名&, 基础数据::变化组&, 重构_结构回执&) const;
     friend class 重构_场景类;
     friend class 重构_存在类;
     bool 整体首值(基础数据::稳定码, 基础数据::稳定码, 基础数据::端点, 基础数据::端点,

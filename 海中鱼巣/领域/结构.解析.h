@@ -17,6 +17,7 @@ struct 重构_解析信息 {
 };
 struct 重构_解析结果 : 重构_结构回执 { std::optional<重构_解析信息> 信息; };
 class 重构_解析类 final {
+    friend class 重构_关系实例类;
     const 重构_自然句类& 句_;
     const 重构_词条类& 词_;
     新_基础数据集& 库_;

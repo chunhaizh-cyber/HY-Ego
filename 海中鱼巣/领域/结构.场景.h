@@ -1,4 +1,5 @@
 #pragma once
+#include "结构.关系合同.h"
 #include "结构.动态.h"
 #include "结构.动态概念.h"
 #include "结构.存在.h"
@@ -79,6 +80,8 @@ struct 重构_成员结果 : 重构_结构回执 {
 };
 
 class 重构_场景类 final {
+    friend class 重构_关系概念类;
+    bool 签发连接(重构_规范连接, 重构_连接签名&, 基础数据::变化组&, 重构_结构回执&) const;
     friend class 重构_存在类;
     bool 核直接工作成员(基础数据::稳定码, 基础数据::稳定码, 基础数据::变化组&, 重构_结构回执&) const;
     bool 复核组成(const 基础数据::变化组&, 重构_结构回执&) const;
