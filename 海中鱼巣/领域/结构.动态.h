@@ -11,6 +11,9 @@ struct 重构_端态结果 : 重构_结构回执 {
     std::optional<std::array<重构_固定投影,2>> 两态;
 };
 class 重构_动态类 final {
+    friend class 重构_场景类;
+    bool 参加颜色(struct 重构_颜色参与&) const;
+    void 登记概念(重构_颜色参与&) const;
     const 重构_状态类& 状态_;
 public:
     explicit 重构_动态类(const 重构_状态类& 状态) noexcept : 状态_(状态) {}

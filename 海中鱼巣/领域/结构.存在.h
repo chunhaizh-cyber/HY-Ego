@@ -13,11 +13,14 @@ struct 重构_零特征结果 : 重构_结构回执 {
 };
 
 class 重构_存在类 final {
+    bool 参加颜色(struct 重构_颜色参与&) const;
     friend class 重构_场景类;
     新_基础数据集& 库_;
     const 重构_存在概念引用类& 概念_;
     std::array<基础数据::稳定码, 2> 键_{};
     bool 就绪_ = false;
+    bool 核子身份(const 基础数据::读取结果&, std::size_t, 基础数据::稳定码,
+        基础数据::稳定码&, 重构_结构回执&) const;
     bool 可用() const noexcept;
     bool 同组建立(基础数据::变化组&, 基础数据::本片位置, 重构_结构回执&) const;
     void 取证(基础数据::读取请求&, const 基础数据::稳定码&, bool 已取根 = false) const;

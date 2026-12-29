@@ -1,5 +1,6 @@
 #pragma once
-#include "结构.状态.h"
+#include "结构.动态.h"
+#include "结构.动态概念.h"
 #include "结构.存在.h"
 
 namespace 海中鱼巣 {
@@ -26,16 +27,48 @@ struct 重构_场景引导结果 : 重构_结构回执 {
     std::array<重构_结构回执, 3> 首三世界;
 };
 
+struct 重构_尝试绑定 { 重构_场景身份 抽象根, 已绑定, 目标; };
+struct 重构_加工服务 {
+    const 重构_特征值类& 材料;
+    const 重构_特征概念类& 类型;
+    const 重构_特征类& 特征;
+    const 重构_动态类& 动态;
+    const 重构_动态概念类& 分类;
+};
+struct 重构_颜色命中 { 重构_颜色材料身份 值; std::int64_t 次数; };
+struct 重构_颜色变化 {
+    重构_特征身份 特征;
+    重构_概念身份 专属, 准确;
+    重构_颜色材料身份 当前, 标准;
+    std::vector<重构_颜色命中> 历史;
+    std::vector<重构_颜色材料身份> 聚合;
+    std::vector<重构_固定投影> 状态组;
+    std::optional<基础数据::稳定码> 动态;
+    std::optional<重构_概念身份> 实例概念;
+    std::optional<重构_基础条件> 条件;
+};
+struct 重构_加工结果 : 重构_结构回执 {
+    std::optional<重构_颜色变化> 信息;
+    bool 当前改变{};
+};
+struct 重构_子场景存在 {
+    重构_存在身份 存在;
+    基础数据::稳定码 概念;
+};
 struct 重构_子场景信息 {
     重构_场景身份 场景, 直接父, 世界根;
     基础数据::稳定码 层级边;
-    重构_零特征身份 身份;
+    重构_子场景存在 身份;
 };
 struct 重构_子场景结果 : 重构_结构回执 {
     std::optional<重构_子场景信息> 信息;
 };
 
 class 重构_场景类 final {
+    std::array<基础数据::稳定码,16> 颜色键_{};
+    bool 颜色就绪_ = false;
+    重构_加工结果 加工(const 重构_尝试绑定&, const 重构_加工服务&,
+        std::optional<重构_颜色材料身份>) const noexcept;
     struct 核路径 {
         std::span<const 重构_场景身份> 路;
         基础数据::变化组* 保护;
@@ -57,6 +90,9 @@ public:
     重构_场景类(新_基础数据集& 库, const 重构_存在类& 存在) noexcept : 库_(库), 存在_(存在) {}
     重构_场景类(const 重构_场景类&) = delete;
     重构_场景类& operator=(const 重构_场景类&) = delete;
+    重构_结构回执 初始化颜色结构(重构_引导方式) noexcept;
+    重构_加工结果 写入抽象颜色(const 重构_尝试绑定&, const 重构_加工服务&, 重构_颜色材料身份) noexcept;
+    重构_加工结果 读取抽象颜色(const 重构_尝试绑定&, const 重构_加工服务&) const noexcept;
     重构_场景状态结果 读取状态身份(重构_场景身份) const noexcept;
     重构_场景引导结果 系统引导(重构_引导方式) noexcept;
     重构_世界结果 按需引导(const 重构_世界类型身份&) noexcept;

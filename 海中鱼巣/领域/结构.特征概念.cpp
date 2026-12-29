@@ -1,3 +1,4 @@
+#include "结构.颜色参与.h"
 #include "结构.概念.h"
 #include <algorithm>
 #include <set>
@@ -560,5 +561,63 @@ bool 重构_特征概念类::核颜色规则(const 重构_特征值类& 服务, 
         回.有序域.emplace(身份.begin(), 身份.end());
         return true;
     });
+}
+bool 重构_特征概念类::参加颜色(重构_颜色参与& 事) const {
+    using 结 = 重构_结构结论;
+    if (&所属_.库_ != &事.库 || !就绪_) return 事.拒(结::未初始化);
+    auto& 旧 = 事.旧;
+    std::vector<重构_颜色材料身份> 材;
+    for (auto& 项 : 旧.历史) 材.push_back(项.值);
+    if (事.输入) 材.push_back(*事.输入);
+    auto 聚 = 聚合颜色材料(事.服务.材料, 材);
+    if (!聚.有序域) {
+        事.回.底座 = std::move(聚.底座);
+        if (聚.状态 == 判::资源失败) return 事.拒(结::资源失败);
+        if (聚.状态 == 判::已停门) return 事.拒(结::停门);
+        if (聚.状态 == 判::未找到) return 事.拒(结::未找到);
+        return 事.拒(聚.失败项 && *聚.失败项 == 旧.历史.size() ? 结::输入非法 : 结::损坏);
+    }
+    事.新域 = std::move(*聚.有序域);
+    读取请求 求;
+    求.项.push_back(读取项{邻接项{事.类型, 方向::出向, 边类::父子, 0}});
+    读取结果 读;
+    if (!事.读(求, 读)) return false;
+    constexpr std::array<std::size_t,5> 位{1,4,5,6,7};
+    constexpr std::array<std::int64_t,5> 数{static_cast<std::int64_t>(重构_特征材料::I64数组),
+        static_cast<std::int64_t>(重构_特征比较::完整材料精确),
+        static_cast<std::int64_t>(重构_特征聚合::完整材料精确集合), 1, 1};
+    if (事.新建) {
+        if (!事.输入) return true;
+        if (!读.逐项[0].empty()) return 事.拒(结::范围未开放);
+        事.准确 = 事.建(事.类型, 0);
+        事.加(事.准确, 事.类型键, 键_[0]);
+        for (std::size_t i = 0; i < 位.size(); ++i) 事.记(事.准确, 键_[位[i]], 数[i]);
+    } else {
+        auto 点 = 旧.准确.编码;
+        if (读.逐项[0].size() > 1) return 事.拒(结::范围未开放);
+        auto* 边 = 条文内部::取边(读.逐项[0], 事.回);
+        if (!边) return false;
+        if (边->目标 != 点) return 事.拒();
+        事.准确 = 点;
+        求.项 = {读取项{宿主字段项{点, 事.类型键}}, 读取项{宿主字段项{点, 事.键[2]}},
+            读取项{邻接项{点, 方向::出向, 边类::父子, 0}}};
+        for (auto i : 位) 求.项.push_back(读取项{宿主字段项{点, 键_[i]}});
+        if (!事.读(求, 读) || !事.核(读, 0, 点, 事.类型键, 键_[0])) return false;
+        if (!读.逐项[2].empty()) return 事.拒(结::范围未开放);
+        for (std::size_t i = 0; i < 位.size(); ++i)
+            if (!事.等(读, i+3, 点, 键_[位[i]], 数[i])) return false;
+        for (auto& 项 : 读.逐项[1]) {
+            auto* 字 = 项.全项 ? std::get_if<字段关系>(&*项.全项) : nullptr;
+            auto* 码 = 字 ? std::get_if<稳定码>(&字->内容) : nullptr;
+            if (!码 || 字->宿主 != 点 || 字->键 != 事.键[2]) return 事.拒();
+            旧.聚合.push_back({*码});
+        }
+        std::sort(旧.聚合.begin(), 旧.聚合.end());
+        材.resize(旧.历史.size());
+        std::sort(材.begin(), 材.end());
+        if (旧.聚合 != 材) return 事.拒();
+    }
+    if (事.改变) 事.加(事.准确, 事.键[2], 事.输入->编码);
+    return true;
 }
 } // namespace 海中鱼巣

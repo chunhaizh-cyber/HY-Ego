@@ -18,11 +18,13 @@ struct 重构_固定结果 : 重构_结构回执 {
 };
 class 重构_场景类;
 class 重构_状态类 final {
+    bool 参加颜色(struct 重构_颜色参与&) const;
     新_基础数据集& 库_;
     const 重构_场景类& 场景_;
     std::array<基础数据::稳定码, 7> 键_{};
     bool 就绪_ = false;
     friend class 重构_词条类;
+    friend class 重构_场景类;
     friend class 重构_动态类;
     bool 读取固定组(std::span<const 重构_状态身份>, std::span<重构_固定投影>, 重构_结构回执&) const;
     void 参加首次(基础数据::稳定码, 基础数据::稳定码, 基础数据::稳定码,

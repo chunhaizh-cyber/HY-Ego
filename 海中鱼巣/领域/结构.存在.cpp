@@ -1,3 +1,4 @@
+#include "结构.颜色参与.h"
 #include "结构.存在.h"
 #include <set>
 
@@ -94,5 +95,27 @@ bool 重构_存在类::核验(const 读取结果& 读, std::size_t 起, const �
         回.状态 = 判::已读;
         回.步骤 = 步::交付;
     });
+}
+
+bool 重构_存在类::核子身份(const 读取结果& 读, std::size_t 起, 稳定码 点, 稳定码& 类, 答& 回) const {
+    if (读.逐项.at(起+1).empty()) {
+        重构_零特征身份 实{};
+        if (!核验(读, 起, 点, 实, 回, true)) return false;
+        类 = 实.存在根;
+        return true;
+    }
+    if (!核引用(读.逐项.at(起), 点, 键_[0], 键_[1], 回)) return false;
+    auto* 字 = 特征结构内部::单字段(读.逐项.at(起+2), 点, 概念_.键_[0], 回);
+    if (!字) return false;
+    auto* 指 = std::get_if<稳定码>(&字->内容);
+    if (!指 || *指 == 概念_.根_ || *指 == 稳定码{} || *指 == 点) { 回.状态 = 判::损坏; return false; }
+    类 = *指;
+    return true;
+}
+
+bool 重构_存在类::参加颜色(重构_颜色参与& 事) const {
+    if (!可用() || &库_ != &事.库) return 事.拒(判::未初始化);
+    if (!事.服务.特征.参加颜色(事)) return false;
+    return 概念_.参加颜色(事);
 }
 } // namespace 海中鱼巣

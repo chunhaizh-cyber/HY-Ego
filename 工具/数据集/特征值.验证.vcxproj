@@ -59,6 +59,7 @@
     <ClInclude Include="..\..\海中鱼巣\核心\新_基础数据集.介质.h" />
     <ClCompile Include="..\..\海中鱼巣\核心\新_基础数据集.介质.cpp" />
     <ClInclude Include="..\..\海中鱼巣\领域\结构.特征值.h" />
+    <ClInclude Include="..\..\海中鱼巣\领域\结构.颜色参与.h" />
     <ClInclude Include="..\..\海中鱼巣\领域\结构.动态概念.h" />
     <ClInclude Include="..\..\海中鱼巣\领域\结构.动态.h" />
     <ClInclude Include="..\..\海中鱼巣\领域\结构.因果.h" />

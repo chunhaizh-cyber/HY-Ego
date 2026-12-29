@@ -18,6 +18,10 @@ struct 重构_当前结果 : 重构_结构回执 {
 
 struct 重构_首次历史结果 : 重构_结构回执 { std::optional<基础数据::稳定码> 概念; };
 class 重构_特征类 final {
+    friend class 重构_场景类;
+    friend class 重构_存在类;
+    friend class 重构_特征概念类;
+    bool 参加颜色(struct 重构_颜色参与&) const;
     新_基础数据集& 库_;
     std::array<基础数据::稳定码, 7> 键_{};
     bool 就绪_ = false;
