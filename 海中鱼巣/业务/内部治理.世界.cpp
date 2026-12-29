@@ -713,6 +713,10 @@ std::optional<新治理任务特征动作变化结果> 新_内部治理世界类
 
 std::optional<新治理任务状态迁移结果> 新_内部治理世界类::读取任务状态迁移(
     稳定编码 记录节点) const noexcept {
+    return 读取迁移及场景(记录节点, nullptr);
+}
+std::optional<新治理任务状态迁移结果> 新_内部治理世界类::读取迁移及场景(
+    稳定编码 记录节点, 新场景信息* 已核场景) const noexcept {
     try {
         if (!任务读取_) throw std::runtime_error("migration task reader is not assembled");
         const auto 记录 = 任务读取_->读取任务状态迁移记录(记录节点);
@@ -731,7 +735,7 @@ std::optional<新治理任务状态迁移结果> 新_内部治理世界类::读�
         const auto& 动作 = *来源.动作;
         核验迁移记录动作(*记录, 动作);
         if (动作.动作结果组.empty()) return std::nullopt;
-        const auto 场景 = 治理场景_.获取场景(治理->场景节点);
+        auto 场景 = 治理场景_.获取场景(治理->场景节点);
         const auto 主体 = 读取治理参与者(治理->场景节点, 记录->执行主体节点);
         const auto 客体 = 读取治理参与者(治理->场景节点, 记录->任务引用.虚拟存在节点);
         if (!场景 || !含节点(场景->动态节点组, 动作.节点) || !主体
@@ -771,7 +775,9 @@ std::optional<新治理任务状态迁移结果> 新_内部治理世界类::读�
                     if (关系项.结果动态节点 == 变化->节点)
                         throw std::runtime_error("migration result belongs to more than one action");
         }
-        return 新治理任务状态迁移结果{记录节点, 场景->节点, 动作.节点, 前->节点, 后->节点, 变化->节点};
+        新治理任务状态迁移结果 完整{记录节点, 场景->节点, 动作.节点, 前->节点, 后->节点, 变化->节点};
+        if(已核场景)*已核场景=std::move(*场景);
+        return 完整;
     } catch (const std::exception& e) {
         工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"读取任务状态迁移",
             L"治理迁移记录、动作或状态动态闭包不一致；保留现场。", e.what());
@@ -827,13 +833,14 @@ std::optional<新治理任务状态迁移结果> 新_内部治理世界类::读�
             新动作结果关系类型::导致变化) != 新动态操作状态::已完成)
             throw std::runtime_error("migration action result association failed");
         治理分段计时::记(L"迁移结果关联",记录节点.值);
-        const auto 完整 = 读取任务状态迁移(记录节点);
+        新场景信息 已核场景;
+        const auto 完整 = 读取迁移及场景(记录节点,&已核场景);
         if (!完整 || 完整->后状态节点 != 后节点 || 完整->变化动态节点 != *变化.动态节点)
             throw std::runtime_error("migration completion readback failed");
         治理分段计时::记(L"迁移完整复读",记录节点.值);
         // 5260 §4.2第6项：迁移完成后同步交付实际发生，前置窗口规则不变。
         交付实际发生(新治理任务变化结果{完整->治理场景节点, 完整->动作节点,
-            完整->前状态节点, 完整->后状态节点, 完整->变化动态节点});
+            完整->前状态节点, 完整->后状态节点, 完整->变化动态节点},&已核场景);
         治理分段计时::记(L"迁移发生交付",记录节点.值);
         return *完整;
     } catch (const std::exception& e) {
@@ -1867,7 +1874,7 @@ std::optional<新因果动作定义> 新_内部治理世界类::推断外部动�
     return std::nullopt;
 }
 
-void 新_内部治理世界类::交付实际发生(const 新治理任务变化结果& 变化) noexcept {
+void 新_内部治理世界类::交付实际发生(const 新治理任务变化结果& 变化, const 新场景信息* 已核场景) noexcept {
     try {
         治理分段计时::记(L"治理交付入口",变化.动作节点.值);
         // 仅本次交付共用。取下界和筛选窗口引用同一次读到的端点，因果所有者仍独立核实。
@@ -1883,7 +1890,10 @@ void 新_内部治理世界类::交付实际发生(const 新治理任务变化�
             auto v=状态服务_.获取状态(id);
             return v ? &状态组.emplace(id,std::move(*v)).first->second : nullptr;
         };
-        const auto 场景 = 治理场景_.获取场景(变化.治理场景节点);
+        // 刚完成迁移独读的场景成员用于同次同步窗口，动作、端点和因果资格仍由各自所有者核验。
+        const auto 本次场景=已核场景 ? std::optional<新场景信息>{} : 治理场景_.获取场景(变化.治理场景节点);
+        const auto* 场景=已核场景 ? 已核场景 : (本次场景 ? &*本次场景 : nullptr);
+        if(!场景 || 场景->节点!=变化.治理场景节点)throw std::runtime_error("causal scene identity mismatch");
         const auto* 动作 = 取动态(变化.动作节点);
         const auto* 结果 = 取状态(变化.后状态节点);
         if (!场景 || !动作 || !动作->动作时间 || !结果) throw std::runtime_error("causal occurrence missing");

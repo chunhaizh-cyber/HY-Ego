@@ -64,7 +64,8 @@ private:
     std::optional<新治理任务变化结果> 读取场景内任务状态变化(
         const 新任务虚拟存在引用&, 稳定编码 来源普通动作, 稳定编码 场景) const;
     std::optional<新治理场景参与者> 读取范围治理参与者(稳定编码, 稳定编码) const;
-    void 交付实际发生(const 新治理任务变化结果&) noexcept;
+    std::optional<新治理任务状态迁移结果> 读取迁移及场景(稳定编码, 新场景信息*) const noexcept;
+    void 交付实际发生(const 新治理任务变化结果&, const 新场景信息* = nullptr) noexcept;
     稳定编码 根场景节点_{};
     概念_特征类& 特征概念服务_;
     新_特征类& 特征服务_;
