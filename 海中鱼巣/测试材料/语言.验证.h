@@ -6,6 +6,7 @@ using namespace Microsoft::VisualStudio::CppUnitTestFramework;
 
 TEST_CLASS(Languages) {
 public:
+    TEST_METHOD(ParseBoundary);
     TEST_METHOD(SentenceInput);
     TEST_METHOD(SentenceRecovery);
     TEST_METHOD(ArticleInput);

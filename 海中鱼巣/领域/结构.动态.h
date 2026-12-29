@@ -12,7 +12,7 @@ struct 重构_端态结果 : 重构_结构回执 {
 };
 class 重构_动态类 final {
     friend class 重构_因果类;
-    void 参加计入(基础数据::稳定码, 基础数据::稳定码, 基础数据::本片位置, 基础数据::变化组&) const;
+    void 参加计入(基础数据::稳定码, 基础数据::稳定码, 基础数据::端点, 基础数据::变化组&) const;
     friend class 重构_场景类;
     bool 参加颜色(struct 重构_颜色参与&) const;
     void 登记概念(重构_颜色参与&) const;

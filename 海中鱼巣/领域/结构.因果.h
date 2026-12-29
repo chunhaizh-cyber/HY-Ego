@@ -36,6 +36,8 @@ class 重构_因果类 final {
     重构_因果根引用& 引用_;
     std::array<基础数据::稳定码,14> 键_{};
     bool 就绪_ = false;
+    重构_经验结果 读定义(const 重构_场景类&, const 重构_加工服务&, 重构_因果身份,
+        基础数据::变化组*) const noexcept;
     bool 核来源(const 重构_场景类&, const 重构_加工服务&, const std::array<重构_形成输入,2>&,
         bool, 基础数据::变化组&, 重构_单角色因果&, std::array<基础数据::端点,2>&, 重构_结构回执&) const;
 public:
@@ -45,6 +47,8 @@ public:
         基础数据::稳定码 动态, std::span<const 重构_状态身份> 窗口) const noexcept;
     重构_经验结果 发布或复用经验因果(const 重构_场景类&, const 重构_加工服务&,
         const std::array<重构_形成输入,2>&) const noexcept;
+    重构_经验结果 登记普通符合(const 重构_场景类&, const 重构_加工服务&, 重构_因果身份,
+        重构_形成输入) const noexcept;
     重构_经验结果 读取经验因果(const 重构_场景类&, const 重构_加工服务&, 重构_因果身份) const noexcept;
     重构_因果根结果 初始化(重构_引导方式) noexcept;
     重构_因果根结果 读取组织根() const noexcept;

@@ -23,6 +23,7 @@ struct 重构_规范化输入 {
     std::string_view 字节;
 };
 class 重构_词条类 final {
+    friend class 重构_解析类;
     friend class 重构_名称类;
     新_基础数据集& 库_;
     const 重构_不可变材料类& 材料_;

@@ -60,6 +60,9 @@
     <ClCompile Include="..\..\海中鱼巣\核心\新_基础数据集.介质.cpp" />
     <ClInclude Include="..\..\海中鱼巣\领域\结构.特征值.h" />
     <ClInclude Include="..\..\海中鱼巣\领域\结构.自然句.h" />
+    <ClInclude Include="..\..\海中鱼巣\领域\结构.解析.h" />
+    <ClInclude Include="..\..\海中鱼巣\领域\结构.词出现.h" />
+    <ClInclude Include="..\..\海中鱼巣\领域\结构.子句.h" />
     <ClInclude Include="..\..\海中鱼巣\领域\结构.文章.h" />
     <ClInclude Include="..\..\海中鱼巣\领域\结构.段落.h" />
     <ClInclude Include="..\..\海中鱼巣\领域\结构.颜色参与.h" />
@@ -81,6 +84,9 @@
     <ClInclude Include="..\..\海中鱼巣\领域\结构.特征概念.h" />
     <ClCompile Include="..\..\海中鱼巣\领域\结构.特征值.cpp" />
     <ClCompile Include="..\..\海中鱼巣\领域\结构.自然句.cpp" />
+    <ClCompile Include="..\..\海中鱼巣\领域\结构.解析.cpp" />
+    <ClCompile Include="..\..\海中鱼巣\领域\结构.词出现.cpp" />
+    <ClCompile Include="..\..\海中鱼巣\领域\结构.子句.cpp" />
     <ClCompile Include="..\..\海中鱼巣\领域\结构.文章.cpp" />
     <ClCompile Include="..\..\海中鱼巣\领域\结构.段落.cpp" />
     <ClCompile Include="..\..\海中鱼巣\领域\结构.动态概念.cpp" />
