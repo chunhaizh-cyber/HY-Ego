@@ -6,6 +6,7 @@ using namespace Microsoft::VisualStudio::CppUnitTestFramework;
 
 TEST_CLASS(Concepts) {
 public:
+    TEST_METHOD(SharedOccurrence);
     TEST_METHOD(OccurrenceInput);
     TEST_METHOD(LocalChange);
     TEST_METHOD(LocalRecovery);
