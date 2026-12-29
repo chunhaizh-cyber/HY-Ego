@@ -22,5 +22,13 @@ public:
     TEST_METHOD(ColdRead);
     TEST_METHOD(Pressure);
     TEST_METHOD(GroupWrite);
+    TEST_METHOD(Ledger);
+    TEST_METHOD(Cutoff);
+    TEST_METHOD(ResumeTail);
+    TEST_METHOD(SealMedia);
+    TEST_METHOD(RejectMedia);
+    TEST_METHOD(Exhaust);
+    TEST_METHOD(Rotate);
+    TEST_METHOD(AfterRotate);
 };
 }

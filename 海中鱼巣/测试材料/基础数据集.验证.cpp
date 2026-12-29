@@ -756,6 +756,8 @@ void 投递对照(const char* 名, const char* 路, std::uint64_t 槽数) {
     逐码核(测,基); 测.核收();
     auto 宿 = 码(基), 键 = 码(基,1);
     std::atomic_uint64_t 接收{}, 拒收{};
+    码列 返回码(1720);
+    int 基位{};
     for (int 速率 : {100,2000,12000,200,20}) {
         const int 次数 = 速率 == 20 ? 120 : 400;
         std::barrier 起(5);
@@ -765,10 +767,17 @@ void 投递对照(const char* 名, const char* 路, std::uint64_t 槽数) {
             for (int i=号;i<次数;i+=4) {
                 auto 时 = 始 + 1000000000ll*i/速率;
                 std::this_thread::sleep_until(时钟::time_point(std::chrono::duration_cast<时钟::duration>(秒表(时))));
-                发布请求 求{单项({新字段{宿,键,整(i)}})};
+                发布请求 求{单项({新字段{宿,键,整(基位+i)}})};
                 auto 答 = 测.量("pressure",速率,1,[&]{return 测.库.发布(求);},时);
-                if (答.结果状态 == 结论::已发表) ++接收;
-                else { 核(答.结果状态 == 结论::资源失败 && 答.发表情况 == 确定性::未发表); ++拒收; }
+                if (答.结果状态 == 结论::已发表) {
+                    核(答.发表情况 == 确定性::已发表 && 答.映射.size() == 1 && 码(答) != 稳定码{});
+                    返回码[基位+i] = 码(答);
+                    ++接收;
+                } else {
+                    核(答.结果状态 == 结论::资源失败 && 答.失败阶段 == 阶段::预留 &&
+                        答.发表情况 == 确定性::未发表 && 答.映射.empty());
+                    ++拒收;
+                }
             }
         };
         std::vector<std::future<void>> 写者;
@@ -782,11 +791,281 @@ void 投递对照(const char* 名, const char* 路, std::uint64_t 槽数) {
         测.判({计数项{字段(宿,键)}},结论::已计数,接收.load());
         测.证据 << "rate=" << 速率 << " accepted=" << 接收 << " refused=" << 拒收 << std::endl;
         测.资源("drained");
+        基位 += 次数;
     }
-    核(接收 > 0 && 接收 + 拒收 == 1720);
+    核(接收 > 0 && 接收 + 拒收 == 返回码.size());
+    auto 核账 = 测.查(字段(宿,键),"receipts");
+    核(核账.size() == 接收);
+    std::set<std::int64_t> 见;
+    码列 号{宿,键};
+    std::ofstream 账(测.根/(std::string(路)+".tokens"));
+    账.exceptions(std::ios::badbit | std::ios::failbit);
+    for (auto& 行 : 核账) {
+        const auto& 项 = std::get<字段关系>(行.全项.value());
+        auto 标 = std::get<std::int64_t>(std::get<直接值>(项.内容));
+        核(标 >= 0 && 返回码.at(标) == 项.编码 && 项.宿主 == 宿 && 项.键 == 键 && 见.insert(标).second);
+        号.push_back(项.编码);
+        账 << 标 << '\n';
+    }
+    账.close();
+    存回执(测.根/(std::string(路)+".ids"),号);
     测.关(true);
 }
 }
 void Verification::Pressure() { 投递对照("pressure","backlog",2); }
 void Verification::GroupWrite() { 投递对照("group","default",4096); }
+
+void Verification::Ledger() {
+    for (auto 路 : {"backlog","default"}) {
+        实测 测(路 == std::string_view("backlog") ? "smallbook" : "normalbook");
+        std::ifstream 账(测.根/(std::string(路)+".tokens"));
+        std::int64_t 标{};
+        std::vector<std::int64_t> 实;
+        while (账 >> 标) 实.push_back(标);
+        核(账.eof() && !实.empty() && 实.size() <= 1720);
+        auto 号 = 读回执(测.根/(std::string(路)+".ids"),实.size()+2);
+        测.持久(路,false);
+        auto 列 = 测.查(字段(号[0],号[1]),"all_tokens");
+        核(列.size() == 实.size());
+        for (std::size_t i=0;i<实.size();++i)
+            核(列[i].全项 == 记录{字段关系{号[i+2],号[0],号[1],整(实[i])}});
+        测.证据 << "identical=" << 实.size() << " excluded=" << 1720-实.size() << std::endl;
+        测.核收();
+        测.关(true);
+    }
+}
+
+namespace {
+void 留信(const 路径& 路) {
+    核(!std::filesystem::exists(路));
+    std::ofstream 信(路);
+    信.exceptions(std::ios::badbit | std::ios::failbit);
+    信 << GetCurrentProcessId() << '\n';
+    信.close();
+}
+void 等信(const 路径& 路) {
+    auto 截止 = 时钟::now()+std::chrono::seconds(90);
+    while (!std::filesystem::exists(路)) {
+        核(时钟::now()<截止);
+        std::this_thread::sleep_for(std::chrono::milliseconds(5));
+    }
+}
+void 送组(实测& 测, 码列& 号, int 轮) {
+    auto 回 = 测.写({{{新节点{端点{号[0]},轮}},
+        {新字段{本片位置{0},号[1],端点{号[0]}}},
+        {新字段{本片位置{0},号[1],直接值{长值(轮 == 3 ? 8*兆 : 70000+轮)}}}}},"append",轮);
+    核(回.保存情况 == 保存结论::尚未确认 && 回.映射[0].父边.has_value());
+    号.insert(号.end(),{码(回),*回.映射[0].父边,码(回,1),码(回,2)});
+}
+}
+void Verification::Cutoff() {
+    实测 测("cutoff");
+    wchar_t 准[100]{};
+    auto 长 = GetEnvironmentVariableW(L"HY_L1_INTERRUPT",准,100);
+    核(长 && 长<100 && 测.根.filename() == 准);
+    测.持久("restartcut",true);
+    auto 点 = 测.写(多点(2));
+    码列 号{码(点),码(点,1)};
+    逐码核(测,点);
+    测.核收();
+    测.检查();
+    for (int i=1;i<=2;++i) { 送组(测,号,i); 测.保存(); }
+    存回执(测.根/"confirmed.ids",号);
+    测.资源("confirmed");
+    留信(测.根/"prepared.pid");
+    等信(测.根/("verified."+std::to_string(GetCurrentProcessId())));
+    送组(测,号,3);
+    auto 答 = 测.量("probe",3,1,[&]{return 测.库.保存屏障({0});});
+    核(答.结果状态 == 结论::屏障超时未确认);
+    存回执(测.根/"visible.ids",号);
+    测.资源("unconfirmed");
+    留信(测.根/"unconfirmed.pid");
+    // 只由外部核实该独立宿主后终止。无人接手时让宿主正常清理并报告未执行。
+    std::this_thread::sleep_for(std::chrono::seconds(60));
+    核(false);
+}
+
+void Verification::ResumeTail() {
+    实测 测("resume");
+    auto 前 = 读回执(测.根/"confirmed.ids",10);
+    auto 号 = 读回执(测.根/"visible.ids",14);
+    核(std::equal(前.begin(),前.end(),号.begin()));
+    测.持久("restartcut",false);
+    for (auto i : {0,1}) 核(测.取(种类::节点,号[i]) == 记录{节点{号[i]}});
+    auto 边 = 测.查({邻接项{号[0],方向::出向,边类::父子}});
+    核(边.size()==2 || 边.size()==3);
+    auto 引 = 测.查({目标引用项{号[0],号[1]}});
+    核(引.size()==边.size());
+    for (int i=1;i<=3;++i) {
+        auto k=2+(i-1)*4;
+        auto& 子=号[k];
+        if (i>边.size()) {
+            for (int j=0;j<4;++j) {
+                auto 类 = !j ? 种类::节点 : j==1 ? 种类::边 : 种类::字段;
+                测.读({{{按码项{类,号[k+j]}}}},"absent",i,结论::对象未找到);
+            }
+            continue;
+        }
+        核(测.取(种类::节点,子) == 记录{节点{子}});
+        核(边[i-1].全项 == 记录{外部关系{号[k+1],号[0],子,边类::父子,i}});
+        核(引[i-1].全项 == 记录{字段关系{号[k+2],子,号[1],号[0]}});
+        auto 值=测.查(字段(子,号[1]));
+        核(值.size()==2 && 值[0].全项==引[i-1].全项);
+        核(值[1].全项 == 记录{字段关系{号[k+3],子,号[1],直接值{长值(i==3 ? 8*兆 : 70000+i)}}});
+    }
+    测.核收();
+    测.写(单项({删除项{{种类::节点,号[0]}}}),"referenced",0,结论::仍被引用);
+    auto 继=测.写(多点(1),"successor");
+    核(码(继)>号.back());
+    逐码核(测,继);
+    存回执(测.根/"successor.ids",{码(继)});
+    测.保存();
+    测.证据 << "confirmed_groups=2 complete_tail=" << (边.size()==3) << " successor_checked=1" << std::endl;
+    测.关(true);
+}
+
+void Verification::SealMedia() {
+    for (auto 路 : {"shortlog","badpage"}) {
+        实测 测(路 == std::string_view("shortlog") ? "sealshort" : "sealpage");
+        测.持久(路,true);
+        auto 点 = 测.写(多点(2));
+        逐码核(测,点);
+        测.核收();
+        auto 组 = 测.写(小组(码(点),码(点,1)));
+        测.保存();
+        逐码核(测,组);
+        测.检查();
+        码列 表{码(点),码(点,1)};
+        for (auto& 项 : 组.映射) 表.push_back(项.编码);
+        存回执(测.根/(std::string(路)+".ids"),表);
+        测.关(true);
+    }
+}
+void Verification::RejectMedia() {
+    for (auto 路 : {"shortlog","badpage"}) {
+        bool 短 = 路 == std::string_view("shortlog");
+        实测 测(短 ? "rejectshort" : "rejectpage");
+        auto 号 = 读回执(测.根/(std::string(路)+".ids"),7);
+        打开请求 求{文件名(测.根/路),意图::重开,库号};
+        auto 答 = 测.量("damaged",0,1,[&]{return 测.库.打开(求);});
+        核(答.失败阶段 == 阶段::重开校验 && 答.结果状态 == (短 ? 结论::材料不完整 : 结论::恢复证据冲突));
+        测.读({{{按码项{种类::节点,号.front()}}}},"read_closed",0,结论::未开放或已停门);
+        测.写(多点(1),"write_closed",0,结论::未开放或已停门);
+        测.资源("denied");
+    }
+}
+void Verification::Exhaust() {
+    实测 测("exhaust");
+    测.临时(兆);
+    auto 点=测.写(多点(2));
+    auto 宿=码(点), 键=码(点,1);
+    码列 号;
+    for (unsigned i=0;i<64;++i) {
+        发布请求 求{单项({新字段{宿,键,直接值{长值(32768+i)}}})};
+        auto 回=测.量("fill",i,1,[&]{return 测.库.发布(求);});
+        if (回.结果状态 == 结论::已发表) 号.push_back(码(回));
+        else {
+            核(回.结果状态==结论::资源失败 && 回.发表情况==确定性::未发表 && 回.映射.empty());
+            break;
+        }
+    }
+    核(!号.empty() && 号.size()<64);
+    auto 列=测.查(字段(宿,键));
+    核(列.size()==号.size());
+    for (std::size_t i=0;i<号.size();++i)
+        核(列[i].全项==记录{字段关系{号[i],宿,键,直接值{长值(32768+i)}}});
+    测.证据 << "confirmed_after_reject=" << 号.size() << std::endl;
+    测.关();
+}
+
+namespace {
+std::string 轮值(unsigned 轮,unsigned 位) {
+    auto 文 = std::to_string(轮)+"-"+std::to_string(位);
+    文.resize(兆,static_cast<char>('A'+轮%26));
+    return 文;
+}
+constexpr unsigned 轮数 = 34;
+void 核轮(实测& 测,const 码列& 号) {
+    auto 范=字段(号[0],号[1]);
+    范.只取身份=true;
+    测.判({相等项{范,码列(号.begin()+2,号.end())}},结论::核对成立);
+    for (unsigned i=0;i<64;++i) {
+        const auto& 项=号[i+2];
+        核(测.取(种类::字段,项)==记录{字段关系{项,号[0],号[1],直接值{轮值(轮数,i)}}});
+    }
+}
+void 跨写整读(实测& 测,const 码列& 号,unsigned 轮,std::promise<void>& 就绪) {
+    auto 范=字段(号[0],号[1]);
+    范.只取身份=true;
+    读取请求 求;
+    // 首尾同一字段及中间各次范围均在一次公开读取内，取原值和每次的全部身份。
+    求.项.push_back({按码项{种类::字段,号[2]}});
+    for (int i=0;i<12;++i) 求.项.push_back(范);
+    求.项.push_back({按码项{种类::字段,号[2]}});
+    就绪.set_value();
+    auto 答=测.读(std::move(求),"long_read",轮);
+    auto& 首=答.逐项.front().at(0);
+    核(首.全项==答.逐项.back().at(0).全项);
+    bool 原轮=首.全项==记录{字段关系{号[2],号[0],号[1],直接值{轮值(轮-1,0)}}};
+    核(原轮 || 首.全项==记录{字段关系{号[2],号[0],号[1],直接值{轮值(轮,0)}}});
+    for (int i=1;i<=12;++i) {
+        核(答.逐项[i].size()==64);
+        for (int j=0;j<64;++j) 核(答.逐项[i][j].编码==号[j+2]);
+    }
+    测.证据 << "during=" << 轮 << " first_and_last=" << (原轮?轮-1:轮) << " exact_ids=768" << std::endl;
+}
+}
+void Verification::Rotate() {
+    实测 测("rotation");
+    测.持久("reuse",true,48*兆);
+    auto 对=测.写(多点(2));
+    码列 号{码(对),码(对,1)};
+    逐码核(测,对);
+    测.核收();
+    for (unsigned 轮=1;轮<=轮数;++轮) {
+        std::future<void> 阅读;
+        std::promise<void> 就绪;
+        if (轮==16 || 轮==32 || 轮==33) {
+            auto 信=就绪.get_future();
+            阅读=std::async(std::launch::async,[&]{跨写整读(测,号,轮,就绪);});
+            核(信.wait_for(std::chrono::seconds(30))==std::future_status::ready);
+        }
+        for (unsigned i=0;i<64;i+=4) {
+            变化组 组;
+            for (unsigned j=i;j<i+4;++j) {
+                直接值 值{轮值(轮,j)};
+                if (轮==1) 组.项.push_back({新字段{号[0],号[1],std::move(值)}});
+                else 组.项.push_back({改字段{号[j+2],std::move(值)}});
+            }
+            auto 回=测.写(std::move(组),"replace_mib",轮);
+            for (unsigned j=0;j<4;++j) {
+                if (轮==1) 号.push_back(码(回,j));
+                else 核(码(回,j)==号[i+j+2]);
+            }
+            if (i%16==12) { 测.保存(); 测.检查(); }
+        }
+        if (阅读.valid()) 阅读.get();
+        测.资源("cycle");
+        if (轮==18 || 轮==轮数) {
+            wchar_t 开关[100]{};
+            auto 长=GetEnvironmentVariableW(L"HY_L1_OBSERVE",开关,100);
+            if (长 && 长<100 && 测.根.filename()==开关) {
+                留信(测.根/("sealed"+std::to_string(轮)+".pid"));
+                等信(测.根/("observed"+std::to_string(轮)));
+            }
+        }
+    }
+    核轮(测,号);
+    测.关(true);
+    存回执(测.根/"rotation.ids",号);
+}
+void Verification::AfterRotate() {
+    实测 测("rotated");
+    auto 号=读回执(测.根/"rotation.ids",66);
+    测.持久("reuse",false,48*兆);
+    核轮(测,号);
+    测.核收();
+    核(码(测.写(多点(1),"successor"))>号.back());
+    测.关(true);
+}
 }
