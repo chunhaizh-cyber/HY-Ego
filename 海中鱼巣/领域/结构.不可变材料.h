@@ -1,0 +1,50 @@
+#pragma once
+#include "结构.定键.h"
+#include <string_view>
+
+namespace 海中鱼巣 {
+enum class 重构_条款 { 语言登记, 字节精确, 词面限制 };
+struct 重构_材料身份 { 基础数据::稳定码 编码; };
+struct 重构_条文来源 {
+    基础数据::稳定码 节点;
+    std::string 文档, 条款, 版本;
+    std::int64_t 行;
+};
+struct 重构_条文 {
+    重构_材料身份 身份;
+    基础数据::稳定码 格式, 归属边, 来源边;
+    重构_条款 用途;
+    重构_条文来源 来源;
+    std::int64_t 字节数, 创建UTC纳秒;
+    std::string 摘要, 原文;
+};
+struct 重构_材料结果 : 重构_结构回执 { std::optional<重构_条文> 信息; };
+struct 重构_规范化合同 {
+    重构_条文 字节精确, 词面限制, 登记出处;
+};
+struct 重构_合同结果 : 重构_结构回执 { std::optional<重构_规范化合同> 信息; };
+
+class 重构_不可变材料类 final {
+    friend class 重构_语言类;
+    新_基础数据集& 库_;
+    std::array<基础数据::稳定码, 14> 键_{};
+    bool 就绪_ = false, 首建_ = false;
+    bool 收取(std::span<重构_条文>, 重构_结构回执&, 基础数据::变化组* = nullptr) const;
+public:
+    explicit 重构_不可变材料类(新_基础数据集& 库) noexcept : 库_(库) {}
+    重构_不可变材料类(const 重构_不可变材料类&) = delete;
+    重构_不可变材料类& operator=(const 重构_不可变材料类&) = delete;
+    重构_结构回执 初始化(重构_引导方式) noexcept;
+    重构_材料结果 登记原文(重构_条款, std::string_view 文档) noexcept;
+    重构_材料结果 读取原文(重构_条款) const noexcept;
+    重构_材料结果 获取材料(重构_材料身份) const noexcept;
+    重构_合同结果 读取规范化合同() const noexcept;
+};
+
+namespace 条文内部 {
+using namespace 基础数据;
+const 外部关系* 取边(const std::vector<命中>&, 重构_结构回执&);
+const 直接值* 取值(const std::vector<命中>&, const 稳定码&, const 稳定码&, 重构_结构回执&);
+std::int64_t 创建时间() noexcept;
+}
+} // namespace 海中鱼巣

@@ -1,0 +1,12 @@
+#pragma once
+#include <CppUnitTest.h>
+
+namespace DataL2 {
+using namespace Microsoft::VisualStudio::CppUnitTestFramework;
+
+TEST_CLASS(Languages) {
+public:
+    TEST_METHOD(RegisterEvidence);
+    TEST_METHOD(RecoverEvidence);
+};
+}
