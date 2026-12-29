@@ -501,6 +501,9 @@
     <ClInclude Include="海中鱼巣\领域\结构.颜色参与.h">
       <Filter>头文件</Filter>
     </ClInclude>
+    <ClInclude Include="海中鱼巣\领域\结构.复合参与.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
     <ClInclude Include="海中鱼巣\领域\结构.动态概念.h">
       <Filter>头文件</Filter>
     </ClInclude>

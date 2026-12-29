@@ -19,6 +19,8 @@ struct 重构_基础分类结果 : 重构_结构回执 {
     std::size_t 完成数{};
 };
 class 重构_动态概念类 final {
+    friend class 重构_动态类;
+    bool 参加复合(struct 重构_复合参与&) const;
     friend class 重构_场景类;
     bool 参加颜色(struct 重构_颜色参与&) const;
     friend class 重构_概念类;

@@ -1,4 +1,4 @@
-#include "结构.颜色参与.h"
+#include "结构.复合参与.h"
 #include "结构.概念.h"
 #include <algorithm>
 #include <set>
@@ -970,6 +970,119 @@ bool 重构_特征概念类::整体单点(新_基础数据集& 库, 稳定码 �
             if (*次 == INT64_MAX) { 回.状态 = 结::范围未开放; return false; }
             组.项.push_back(变化项{改字段{字->编码, 直接值{*次+1}}});
         }
+    }
+    return true;
+}
+bool 重构_特征概念类::参加复合(重构_复合参与& 事) const {
+    using namespace 基础数据;
+    using 结=重构_结构结论;
+    using 端=端点;
+    auto& 值=事.服务.材料;
+    if (&事.库!=&所属_.库_ || &值.数据集_!=&事.库 || (事.写 && 事.保存!=&值)) return 事.拒(结::输入非法);
+    if (!就绪_ || !值.就绪_) return 事.拒(结::未初始化);
+    auto& k=事.键;
+    const auto 根=所属_.键_[6],存在根=所属_.键_[5],类=事.动键[13];
+    auto 物=[&](端 点,重构_特征材料 材,重构_特征比较 比,重构_特征聚合 聚) {
+        return 事.引(点,类,键_[0]) && 事.记(点,键_[1],static_cast<std::int64_t>(材))
+            && 事.记(点,键_[4],static_cast<std::int64_t>(比)) && 事.记(点,键_[5],static_cast<std::int64_t>(聚))
+            && 事.记(点,键_[7],1);
+    };
+    // 原计量概念的两个定义属性。仅在正式计时口径内复用。
+    const std::array<std::string,2> 属性{"计量对象=时间间隔","计量口径=治理时刻差与窗口余量按纳秒计"};
+    std::array<端,2> 依据{};
+    for (std::size_t i=0;i<属性.size();++i) {
+        重构_材料输入 入{重构_材料类型::UTF8字符串,属性[i]};
+        auto 失败值=[&](auto& 项) {
+            using 码=重构_特征值结论;
+            事.回.底座=std::move(项.底座);
+            switch (项.状态) {
+            case 码::未找到: case 码::材料缺失: return 事.拒(结::材料缺失);
+            case 码::资源失败: return 事.拒(结::资源失败);
+            case 码::未开放或已停门: return 事.拒(结::停门);
+            case 码::前提变化: return 事.拒(结::前提变化);
+            case 码::并发冲突: return 事.拒(结::并发冲突);
+            case 码::保存故障: return 事.拒(结::保存故障);
+            case 码::发布未定: return 事.拒(结::发布未定);
+            case 码::已发表读回失败: return 事.拒(结::已发表读回失败);
+            default: return 事.拒();
+            }
+        };
+        稳定码 原{};
+        if (事.写) {
+            auto 存=事.保存->保存或取得特征值(入);
+            if (!存.节点) return 失败值(存);
+            原=*存.节点;
+        } else {
+            auto 查=值.查询特征值(入);
+            if (!查.信息) return 失败值(查);
+            原=查.信息->节点;
+        }
+        if (!事.字(原,值.键_[5],直接值{属性[i]}) || !事.子(根,7161001+static_cast<std::int64_t>(i),依据[i],true)
+            || !物(依据[i],重构_特征材料::UTF8字符串,重构_特征比较::完整材料精确,重构_特征聚合::完整材料精确集合)
+            || !事.记(依据[i],键_[6],0) || !事.引(依据[i],k[9],原)) return false;
+    }
+    if (!事.子(存在根,7161001,事.单位,true) || !事.引(事.单位,类,k[10]) || !事.记(事.单位,键_[7],1)
+        || !事.字(事.单位,k[12],直接值{std::string("4212/实例绝对UTC纳秒；4211/状态出现时间间隔")})) return false;
+    if (事.写 && std::holds_alternative<本片位置>(事.单位)) {
+        for (auto& 项:依据) if (!事.引(事.单位,k[11],项)) return false;
+    } else {
+        const auto 本=std::get<稳定码>(事.单位);
+        事.实.计量=本;
+        读取结果 见;
+        if (!事.读(读取项{宿主字段项{本,k[11]}},见)) return false;
+        std::set<稳定码> 余;
+        for (auto& 项:依据) {
+            auto* 码=std::get_if<稳定码>(&项);
+            if (!码 || !余.insert(*码).second) return 事.拒();
+        }
+        for (auto& 行:见.逐项[0]) {
+            auto* 字=行.全项 ? std::get_if<字段关系>(&*行.全项) : nullptr;
+            auto* 指=字 ? std::get_if<稳定码>(&字->内容) : nullptr;
+            if (!指 || !余.erase(*指)) return 事.拒();
+        }
+        if (!余.empty()) return 事.拒(结::材料缺失);
+    }
+    std::map<std::pair<稳定码,稳定码>,端> 已定;
+    auto 标量=[&](端 点,std::int64_t 下,std::int64_t 上) {
+        return 物(点,重构_特征材料::I64标量,重构_特征比较::I64数值,重构_特征聚合::I64连续值归组)
+            && 事.记(点,键_[2],下) && 事.记(点,键_[3],上) && 事.引(点,键_[8],事.单位);
+    };
+    for (auto& 对:事.实.期间.时间对) {
+        auto 左=对.前.特征类型,右=对.后.特征类型;
+        auto [位,初]=已定.try_emplace({左,右});
+        auto& 型=位->second;
+        if (初) {
+            读取结果 见;
+            if (!事.读(读取项{逆查项{k[1],字段内容{左}},{{k[2],字段内容{右}}}},见)) return false;
+            if (见.逐项[0].empty()) {
+                if (!事.写) return 事.拒(结::材料缺失);
+                std::get<集合要求>(事.组.前提.back()).最终唯一=true;
+                型=事.建(根,0);
+            } else {
+                if (见.逐项[0].size()!=1) return 事.拒(结::重复);
+                auto& 行=见.逐项[0].front();
+                auto* 字=行.全项 ? std::get_if<字段关系>(&*行.全项) : nullptr;
+                if (!字 || !事.父核(字->宿主,根,0)) return 事.拒();
+                型=字->宿主;
+            }
+            if (!标量(型,INT64_MIN,INT64_MAX) || !事.引(型,k[1],左) || !事.引(型,k[2],右)
+                || !事.引(型,k[3],k[0]) || !事.记(型,键_[6],0)) return false;
+        }
+        端 域{};
+        if (!事.子(型,对.时间差纳秒,域,true) || !标量(域,对.时间差纳秒,对.时间差纳秒)) return false;
+        if (auto* 点=std::get_if<稳定码>(&域)) {
+            读取结果 见;
+            if (!事.读(读取项{目标引用项{*点,k[15]}},见)) return false;
+            auto 数=static_cast<std::int64_t>(见.逐项[0].size());
+            if (!事.记(域,键_[6],数)) return false;
+            if (事.写) {
+                auto& 前=std::get<集合要求>(事.组.前提.back());
+                auto& 字=std::get<字段关系>(std::get<std::vector<记录>>(前.预期).front());
+                if (数==INT64_MAX) return 事.拒(结::范围未开放);
+                事.组.项.push_back(变化项{改字段{字.编码,直接值{数+1}}});
+            } else 事.实.结果.push_back({{},std::get<稳定码>(型),*点});
+        } else if (!事.记(域,键_[6],1)) return false;
+        事.域.push_back(域);
     }
     return true;
 }

@@ -544,7 +544,7 @@ void 本地加工(bool 首建, bool 发生 = false, bool 同域 = false, bool �
     核(库.保存屏障({120000}).结果状态 == 结论::保存已确认);
     核(库.关闭({}).结果状态 == 结论::已关闭);
 }
-void 多型验证(bool 首建, bool 拆分 = false, bool 期间 = false) {
+void 多型验证(bool 首建, bool 拆分 = false, bool 期间 = false, bool 复合 = false) {
     using 判 = 重构_结构结论;
     新_基础数据集 库;
     重构_四根引用 引用;
@@ -616,13 +616,45 @@ void 多型验证(bool 首建, bool 拆分 = false, bool 期间 = false) {
         int 数=0;
         for (auto& 行:范围.成员) {
             auto 子=行.存在;
-            auto 读=存在.读取组成变化(绑,服务,加工,子);
-            if (读.状态==判::未找到) continue;
-            auto 换=查(读,__LINE__);
+            auto 读取=存在.读取组成变化(绑,服务,加工,子);
+            if (读取.状态==判::未找到) continue;
+            auto 换=查(读取,__LINE__);
             auto 颜=查(场景.读取成员颜色(绑,加工,子),__LINE__);
             核(换.动态 && 颜.变化序列.size()==2 && 颜.状态组.size()==3 && 颜.专属==换.专属);
             const auto 甲=颜.变化序列[0].动态,乙=颜.变化序列[1].动态;
             const std::array 列{乙,重构_动态身份{*换.动态},甲};
+            if (复合) {
+                const std::array 双{列[1],甲};
+                稳定码 新码{};
+                if (首建) {
+                    auto 拒=动态.建立复合动态(值,加工,子.编码,本.编码,列);
+                    核(拒.状态==判::重复 && !拒.发表 && !拒.信息);
+                    auto 写=动态.建立复合动态(值,加工,子.编码,本.编码,双);
+                    auto 初次=查(写,__LINE__);
+                    核(写.发表 && 写.已发表身份 && 写.状态==判::新建);
+                    新码=初次.身份.编码;
+                }
+                auto 成员边=读(库,邻接项{甲.编码,方向::入向,边类::父子,0x44594E4D});
+                核(成员边.size()==1 && 成员边.front().全项.has_value());
+                auto 码=std::get<外部关系>(*成员边.front().全项).源;
+                核(!首建 || 新码==码);
+                auto 取回=动态.按码读取复合动态(加工,{码});
+                auto 实=查(取回,__LINE__);
+                核(取回.状态==判::已读 && !取回.发表 && 实.身份.编码==码 && 实.计量!=稳定码{} && 实.实例概念!=稳定码{});
+                核(实.期间.主题==子.编码 && 实.期间.场景==本.编码 && 实.期间.通道.size()==2 &&
+                    实.结果.size()==2 && 实.期间.时间对.size()==2 && 实.结果[0].比较类型!=实.结果[1].比较类型);
+                for (std::size_t i=0;i<实.结果.size();++i) {
+                    auto& 项=实.结果[i];
+                    auto 当前=查(特征.读取当前组(std::array{重构_特征身份{项.特征}}),__LINE__).at(0);
+                    核(当前.持有者==码 && 当前.所属特征概念==项.准确域 && 项.比较类型!=稳定码{} &&
+                        当前.当前值==重构_准确值载体{实.期间.时间对[i].时间差纳秒});
+                }
+                核(动态.按码读取复合动态(加工,甲).状态==判::非本类);
+                核(查(存在.读取组成变化(绑,服务,加工,子),__LINE__).动态==换.动态);
+                核(查(场景.读取成员颜色(绑,加工,子),__LINE__).变化序列.size()==2);
+                ++数;
+                continue;
+            }
             using 结=重构_期间核验;
             auto 取=[&](auto 组) { return 动态.读取复合期间(子.编码,本.编码,组); };
             核(取(std::array{甲,甲}).核验==结::成员重复 && 取(std::array{乙,甲}).核验==结::类型不足);
@@ -880,6 +912,8 @@ void Concepts::ChangeDefinitionInput() { 变化定义验证(true); }
 void Concepts::ChangeDefinitionRecovery() { 变化定义验证(false); }
 void Concepts::DomainSplitInput() { 多型验证(true, true); }
 void Concepts::DomainSplitRecovery() { 多型验证(false, true); }
+void Concepts::CompoundInput() { 多型验证(true,false,true,true); }
+void Concepts::CompoundRecovery() { 多型验证(false,false,true,true); }
 void Concepts::PeriodInput() { 多型验证(true,false,true); }
 void Concepts::PeriodRecovery() { 多型验证(false,false,true); }
 void Concepts::MultiInput() { 多型验证(true); }

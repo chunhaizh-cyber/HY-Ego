@@ -80,7 +80,7 @@ struct 重构_颜色参与 {
     bool 父(码 本, 码 上, std::int64_t 角色) {
         using namespace 基础数据;
         读取请求 求;
-        求.项.push_back(读取项{邻接项{本, 方向::入向, 边类::父子}});
+        求.项.push_back(读取项{邻接项{本, 方向::入向, 边类::父子, 角色==9501 ? std::optional<std::int64_t>{角色} : std::nullopt}});
         读取结果 见;
         if (!读(求, 见)) return false;
         auto* 边 = 条文内部::取边(见.逐项[0], 回);
