@@ -72,6 +72,11 @@ bool 指纹(std::string_view 字节, const char* 期望, 答& 回, 判 不符) {
 }
 
 constexpr std::int64_t 接入基数 = 1LL << 60;
+constexpr auto 固定 = "UTF-8/逐标量对齐/固定词面";
+bool 词面合法(std::string_view 文) {
+    return !文.empty() && !文.starts_with("\xEF\xBB\xBF") && 文.find("\xEF\xBF\xBD")==文.npos &&
+        文.find('\0')==文.npos;
+}
 constexpr auto 对齐 = "UTF-8/逐标量对齐/整文";
 std::int64_t 角色号(std::string_view 摘要) {
     if (摘要.size() != 64) return 0;
@@ -242,7 +247,14 @@ bool 重构_不可变材料类::收取(std::span<重构_条文> 项组, 答& 回
             if (!量 || *量 < 0 || !具名(*名) || !具名(*版) || 角色号(*摘) != 接入角色) {
                 回.状态 = 判::损坏; return false;
             }
-            据 = {名->c_str(), 对齐, 版->c_str(), 1, *量, 摘->c_str(), 摘->c_str()};
+            auto 类=字符(11);
+            if (!类) return false;
+            auto 行值=字(13);
+            if (!行值) return false;
+            auto* 行=std::get_if<std::int64_t>(行值);
+            if (!行 || *行<1) { 回.状态=判::损坏; return false; }
+            if (*类==固定) 项.用途=款::固定词面;
+            据 = {名->c_str(), *类==固定 ? 固定 : 对齐, 版->c_str(), *类==固定 ? *行 : 1, *量, 摘->c_str(), 摘->c_str()};
         } else 据 = 批准[static_cast<int>(项.用途)];
         if (!核(6, 据.长) || !核(7, std::string(据.摘要)) || !核(10, std::string(据.文档))
             || !核(11, std::string(据.条款)) || !核(12, std::string(据.版本)) || !核(13, 据.行)) return false;
@@ -252,7 +264,7 @@ bool 重构_不可变材料类::收取(std::span<重构_条文> 项组, 答& 回
         if (!时值) return false;
         auto* 文 = std::get_if<std::string>(文值);
         auto* 时 = std::get_if<std::int64_t>(时值);
-        if (!文 || (接入 && !合法文本(*文)) || !时 || *时 <= 0 || 文->size() != static_cast<std::size_t>(据.长)) {
+        if (!文 || (项.用途==款::固定词面 && !词面合法(*文)) || (接入 && !合法文本(*文)) || !时 || *时 <= 0 || 文->size() != static_cast<std::size_t>(据.长)) {
             回.状态 = 判::损坏;
             return false;
         }
@@ -360,6 +372,25 @@ bool 重构_不可变材料类::发表原文(const 读取项& 范围项, std::in
 }
 
 重构_材料结果 重构_不可变材料类::登记接入原文(const 重构_原文交付& 入) noexcept {
+    return 取得接入(入,0);
+}
+
+重构_材料结果 重构_不可变材料类::取得词面(const 重构_条文& 据,std::int64_t 行,std::string_view 文) noexcept {
+    return 受理<重构_材料结果>([&](重构_材料结果& 回) {
+        if (行<=0 || 据.用途!=款::接入原文 || !词面合法(文) || !合法文本(文)) { 回.状态=判::输入非法; return; }
+        unsigned char 输出[32]{};
+        if (BCryptHash(BCRYPT_SHA256_ALG_HANDLE,nullptr,0,
+            reinterpret_cast<PUCHAR>(const_cast<char*>(文.data())),static_cast<ULONG>(文.size()),输出,sizeof(输出))<0) {
+            回.状态=判::资源失败; return;
+        }
+        constexpr char 表[]="0123456789ABCDEF";
+        std::string 摘;
+        for (auto 字 : 输出) { 摘+=表[字>>4]; 摘+=表[字&15]; }
+        回=取得接入({据.来源.文档,据.来源.版本,摘,static_cast<std::int64_t>(文.size()),文},行);
+    });
+}
+
+重构_材料结果 重构_不可变材料类::取得接入(const 重构_原文交付& 入,std::int64_t 行) noexcept {
     return 受理<重构_材料结果>([&](重构_材料结果& 回) {
         if (!就绪_) { 回.状态 = 判::未初始化; return; }
         const auto 角色 = 角色号(入.摘要);
@@ -387,7 +418,8 @@ bool 重构_不可变材料类::发表原文(const 读取项& 范围项, std::in
             据.字节数 = 入.字节数;
             据.摘要 = 入.摘要;
             据.原文 = 入.原始字节;
-            据.来源 = {{}, 入.文档, 对齐, 入.版本, 1};
+            if (行 && !首建_) { 回.状态=判::未找到; return; }
+            据.来源 = {{}, 入.文档, 行 ? 固定 : 对齐, 入.版本, 行 ? 行 : 1};
             if (!发表原文(求.项.front(), 角色, 据, 回)) return;
         }
         重构_条文 项{};

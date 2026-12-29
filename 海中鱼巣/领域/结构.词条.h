@@ -23,6 +23,8 @@ struct 重构_规范化输入 {
     std::string_view 字节;
 };
 class 重构_词条类 final {
+    friend class 重构_表达模式类;
+    friend class 重构_语法初始化;
     friend class 重构_解析类;
     friend class 重构_名称类;
     新_基础数据集& 库_;
@@ -33,10 +35,11 @@ class 重构_词条类 final {
     const 重构_特征类& 特征_;
     std::array<基础数据::稳定码,9> 键_{};
     bool 就绪_ = false, 首建_ = false;
+    重构_词条结果 依赖读取(重构_词条身份,基础数据::变化组*) const noexcept;
     bool 可参加(const 重构_状态类&) const noexcept;
     bool 参加首次(const 重构_词条信息&, const 重构_状态类&, 基础数据::稳定码,
         基础数据::变化组&, 重构_结构回执&) const;
-    重构_词条结果 定位(重构_规范化输入, bool) const noexcept;
+    重构_词条结果 定位(重构_规范化输入, bool, 基础数据::变化组* = nullptr) const noexcept;
 public:
     重构_词条类(新_基础数据集& 库, const 重构_不可变材料类& 材料, const 重构_语言类& 语言,
         const 重构_场景类& 场景, const 重构_特征概念类& 类型, const 重构_特征类& 特征) noexcept

@@ -50,12 +50,13 @@ struct 重构_规则批结果 : 重构_结构回执 {
     std::size_t 完成数{};
 };
 class 重构_语法类 final {
+    friend class 重构_表达模式类;
     friend class 重构_语法初始化;
     const 重构_语言类& 语言_;
     std::array<基础数据::稳定码,15> 键_{};
     bool 就绪_{}, 首建_{};
     重构_规则结果 处理(重构_语言身份, std::string_view, 重构_规则身份,
-        const 重构_规则记录*, 基础数据::变化组* 基础保护=nullptr) const noexcept;
+        const 重构_规则记录*, 基础数据::变化组* 基础保护=nullptr, bool 仅基础=false) const noexcept;
 public:
     explicit 重构_语法类(const 重构_语言类& 语言) noexcept : 语言_(语言) {}
     重构_结构回执 初始化(重构_引导方式) noexcept;

@@ -13,6 +13,7 @@ struct 重构_语言信息 {
 struct 重构_语言结果 : 重构_结构回执 { std::optional<重构_语言信息> 信息; };
 
 class 重构_语言类 final {
+    friend class 重构_表达模式类;
     friend class 重构_文章类;
     friend class 重构_语法类;
     friend class 重构_句型类;

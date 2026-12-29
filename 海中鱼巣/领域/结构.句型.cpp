@@ -63,7 +63,7 @@ bool 重构_句型定义::合法() const noexcept {
     return 处理(项.定义.标识,{},&项);
 }
 
-重构_句型结果 重构_句型类::处理(std::string_view 名,重构_句型身份 点,const 重构_句型记录* 入) const noexcept {
+重构_句型结果 重构_句型类::处理(std::string_view 名,重构_句型身份 点,const 重构_句型记录* 入,变化组* 保护) const noexcept {
     return 受理<重构_句型结果>([&](重构_句型结果& 回) {
         if (!就绪_ || !语言_.就绪_ || !语言_.材料_.就绪_) { 回.状态=判::未初始化; return; }
         auto& 库=语言_.库_;
@@ -153,6 +153,7 @@ bool 重构_句型定义::合法() const noexcept {
         } else if (实.定义.标识!=名) { 回.状态=判::前提变化; return; }
         if (!据(实.原文.编码) || !同根复核(库,组,回)) return;
         if (入 && 实.定义!=入->定义) { 回.状态=判::引用冲突; return; }
+        if (保护) for (auto& 条 : 组.前提) 保护->前提.push_back(std::move(条));
         回.信息=std::move(实);
         回.状态=入 ? 判::复用 : 判::已读;
         回.步骤=步::交付;

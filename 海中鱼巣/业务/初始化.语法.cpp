@@ -76,7 +76,7 @@ using namespace 定键内部;
     });
 }
 重构_语法签发结果 重构_语法初始化::签发角色规则(const 重构_语言类& 语言,const 重构_语法类& 语法,
-    重构_材料身份 原文) noexcept {
+    重构_材料身份 原文,std::span<const std::string> 所求) noexcept {
     return 受理<重构_语法签发结果>([&](重构_语法签发结果& 回) {
         if (&语法.语言_!=&语言) { 回.状态=判::输入非法; return; }
         auto 基础=签发中文基础组(语言,原文);
@@ -90,6 +90,7 @@ using namespace 定键内部;
         组.原文_=原文;
         组.语种_=基础.声明->语种_;
         std::map<std::string,std::size_t> 已见;
+        std::set<std::string> 筛(所求.begin(),所求.end());
         std::vector<std::string> 依据;
         std::map<std::string,基础数据::稳定码> 待核;
         std::set<std::string> 角色;
@@ -144,6 +145,7 @@ using namespace 定键内部;
                         auto& 序=std::get<重构_角色先后>(定.约束);
                         if (!角色.contains(序.前) || !角色.contains(序.后)) return;
                     }
+                    if (!筛.empty() && !筛.contains(定.编号)) continue;
                     auto& 原=对应[定.编号];
                     auto [首,新]=已见.try_emplace(定.编号,组.项_.size());
                     if (!新) {
@@ -157,7 +159,7 @@ using namespace 定键内部;
                 版本.clear();
             }
         }
-        if (流.bad() || !版本.empty() || 组.项_.empty()) { 回.状态=判::材料缺失; return; }
+        if (流.bad() || !版本.empty() || 组.项_.empty() || (!筛.empty() && 已见.size()!=筛.size())) { 回.状态=判::材料缺失; return; }
         for (auto& [号,码] : 待核) 回.所需基础编号.push_back(号);
         for (auto& 项 : 基础.声明->规则()) {
             auto 需=待核.find(项.定义.编号);
@@ -239,6 +241,88 @@ using namespace 定键内部;
                        令!="网按角色先后" && 令!="网语法依据") 支持=false;
         }
         if (流.bad() || 项 || 组.项_.empty()) { 回.状态=判::材料缺失; return; }
+        回.组=std::move(组);
+        回.状态=判::就绪;
+        回.步骤=步::交付;
+    });
+}
+重构_模式签发结果 重构_语法初始化::签发二元模式(const 重构_语言类& 语言,重构_不可变材料类& 材料,
+    重构_词条类& 词条,const 重构_句型类& 句型,const 重构_语法类& 语法,重构_材料身份 原文) noexcept {
+    return 受理<重构_模式签发结果>([&](重构_模式签发结果& 回) {
+        回.状态=判::输入非法;
+        if (&语言.材料_!=&材料 || &词条.语言_!=&语言 || &词条.材料_!=&材料 ||
+            &句型.语言_!=&语言 || &语法.语言_!=&语言) return;
+        auto 故障=[&](答& 实){ static_cast<答&>(回)=std::move(实); };
+        auto 锚=签发二元陈述(语言,原文);
+        if (!锚.组) { 故障(锚); return; }
+        auto 文=材料.获取材料(原文);
+        if (!文.信息) { 故障(文); return; }
+        auto 中=语言.按登记键查询("zh-CN");
+        if (!中.信息) { 故障(中); return; }
+        auto 合=材料.读取规范化合同();
+        if (!合.信息) { 故障(合); return; }
+        auto 语=中.信息->身份;
+        重构_模式组 组;
+        组.归属_=&语言;
+        std::istringstream 流(文.信息->原文);
+        std::string 行;
+        std::vector<std::vector<std::string>> 引用;
+        std::vector<std::string> 所需;
+        for (auto& 据 : 锚.组->声明()) {
+            while (回.当前行<据.行) {
+                if (!std::getline(流,行)) return;
+                ++回.当前行;
+            }
+            auto 查=句型.按标识读取(据.定义.标识);
+            if (!查.信息) { 故障(查); return; }
+            if (查.信息->定义!=据.定义) { 回.状态=判::引用冲突; return; }
+            auto& 记=组.项_.emplace_back();
+            auto& 定=记.定义;
+            记.原文=原文; 记.行=据.行; 记.版本=据.版本;
+            定.语种=语.编码; 定.句型=查.信息->身份.编码;
+            std::istringstream 首(行);
+            std::string 令,名;
+            if (!(首>>令>>名>>定.标识) || 令!="含义网模式" || 名!=据.定义.标识 || 定.标识=="-") return;
+            auto& 列=引用.emplace_back();
+            while (std::getline(流,行)) {
+                ++回.当前行;
+                std::istringstream 字(行);
+                std::string 余;
+                if (!(字>>令)) continue;
+                if (令=="结束含义网模式") break;
+                if (令=="网槽") {
+                    auto& 槽=定.组成.emplace_back();
+                    if (!(字>>槽.槽>>槽.角色) || 字>>余) return;
+                } else if (令=="网词") {
+                    std::string 面;
+                    if (!(字>>面) || 字>>余) return;
+                    auto 材=材料.取得词面(*文.信息,回.当前行,面);
+                    if (!材.信息) { 故障(材); return; }
+                    auto 词=词条.建立或取得({语,合.信息->字节精确.身份,材.信息->身份,面});
+                    if (!词.信息) { 故障(词); return; }
+                    定.组成.push_back({词.信息->身份.编码});
+                } else if (令=="网按角色出现数" || 令=="网按角色先后") {
+                    if (!(字>>名)) return;
+                    列.push_back(名);
+                    所需.push_back(名);
+                }
+            }
+            if (令!="结束含义网模式") return;
+        }
+        if (!所需.empty()) {
+            回.所求规则=所需;
+            auto 应=签发角色规则(语言,语法,原文,所需);
+            if (!应.声明) { 故障(应); return; }
+            std::map<std::string,基础数据::稳定码> 码;
+            for (auto& 项 : 应.声明->规则()) {
+                auto 查=语法.按编号读取(语,项.定义.编号);
+                if (!查.信息) { 故障(查); return; }
+                if (查.信息->声明.定义!=项.定义) { 回.状态=判::引用冲突; return; }
+                码.emplace(项.定义.编号,查.信息->身份.编码);
+            }
+            for (size_t i=0;i<引用.size();++i)
+                for (auto& 名 : 引用[i]) 组.项_[i].定义.规则.push_back(码.at(名));
+        }
         回.组=std::move(组);
         回.状态=判::就绪;
         回.步骤=步::交付;

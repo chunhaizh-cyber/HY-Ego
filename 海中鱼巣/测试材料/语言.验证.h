@@ -6,6 +6,8 @@ using namespace Microsoft::VisualStudio::CppUnitTestFramework;
 
 TEST_CLASS(Languages) {
 public:
+    TEST_METHOD(BinaryModesInput);
+    TEST_METHOD(BinaryModesRecovery);
     TEST_METHOD(RoleRulesInput);
     TEST_METHOD(RoleRulesRecovery);
     TEST_METHOD(KnowledgeIndexInput);

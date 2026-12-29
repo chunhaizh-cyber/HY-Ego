@@ -3,7 +3,7 @@
 #include <string_view>
 
 namespace 海中鱼巣 {
-enum class 重构_条款 { 语言登记, 字节精确, 词面限制, 种子十四, 种子十五, 加法原文, 接入原文 };
+enum class 重构_条款 { 语言登记, 字节精确, 词面限制, 种子十四, 种子十五, 加法原文, 接入原文, 固定词面 };
 struct 重构_原文交付 {
     std::string 文档, 版本, 摘要;
     std::int64_t 字节数;
@@ -34,6 +34,10 @@ class 重构_不可变材料类 final {
     friend class 重构_语法类;
     friend class 重构_句型类;
     friend class 重构_文章类;
+    friend class 重构_语法初始化;
+    friend class 重构_表达模式类;
+    重构_材料结果 取得词面(const 重构_条文&,std::int64_t,std::string_view) noexcept;
+    重构_材料结果 取得接入(const 重构_原文交付&,std::int64_t) noexcept;
     新_基础数据集& 库_;
     std::array<基础数据::稳定码, 14> 键_{};
     bool 就绪_ = false, 首建_ = false;

@@ -59,7 +59,7 @@ bool 合法约束(const 重构_语法定义& 定) {
 }
 
 重构_规则结果 重构_语法类::处理(重构_语言身份 语, std::string_view 名, 重构_规则身份 点,
-    const 重构_规则记录* 入, 变化组* 基础保护) const noexcept {
+    const 重构_规则记录* 入, 变化组* 基础保护, bool 仅基础) const noexcept {
     return 受理<重构_规则结果>([&](重构_规则结果& 回) {
         if (!就绪_ || !语言_.就绪_ || !语言_.材料_.就绪_) { 回.状态=判::未初始化; return; }
         auto& 库=语言_.库_;
@@ -67,10 +67,10 @@ bool 合法约束(const 重构_语法定义& 定) {
         读取结果 读;
         变化组 组;
         auto 核依据=[&](const 重构_语法定义& 定,稳定码 语言码) {
-            if (!合法约束(定) || (基础保护 && 定.约束.index()!=0)) { 回.状态=判::损坏; return false; }
+            if (!合法约束(定) || (仅基础 && 定.约束.index()!=0)) { 回.状态=判::损坏; return false; }
             if (!定.依据) return true;
             if (*定.依据==稳定码{}) { 回.状态=判::损坏; return false; }
-            auto 原=处理({},{},{*定.依据},nullptr,&组);
+            auto 原=处理({},{},{*定.依据},nullptr,&组,true);
             if (!原.信息) { static_cast<答&>(回)=std::move(static_cast<答&>(原)); return false; }
             if (原.信息->语种.编码!=语言码) { 回.状态=判::引用冲突; return false; }
             return true;
