@@ -1229,9 +1229,13 @@ std::optional<新本能函数本次条件结果对> 字段询问本能运行服�
                 && 网.所属语言场景==场.信息->场景节点,"dual question roles or domains changed");
         };
         std::vector<新提问单选绑定> 原范围;
+        std::vector<基础联合节点快照> 原问读据;
+        std::optional<稳定编码> 原问根;
         const auto 读原网=[&] {
+            原问根.reset();
             原范围.clear();
-            std::vector<基础联合节点快照> 保护;
+            原问读据.clear();
+            auto& 保护=原问读据;
             std::vector<新正式提问单选项> 选项;
             auto 网=s.语言owner.读取提问原含义(E,保护,&选项);
             if (网) {
@@ -1246,6 +1250,7 @@ std::optional<新本能函数本次条件结果对> 字段询问本能运行服�
                     要求(核名称问项映射(*表达,*网,映射),"missing direction choices");
                 } else 要求(选项.empty(),"unexpected choice in fill-in question");
                 核所求(*网);
+                原问根=网->身份;
                 网->身份.reset();
             }
             return 网;
@@ -1261,7 +1266,7 @@ std::optional<新本能函数本次条件结果对> 字段询问本能运行服�
             if (p==P::预期不符) return std::nullopt;
             if (p!=P::已完成 || 应停止()) return 结果;
         }
-        const auto 文=方向 ? s.语言->生成名称方向询问(*表达)
+        auto 文=方向 ? s.语言->生成名称方向询问(*表达)
             : 开放 ? s.语言->生成服务需求开放询问(*表达) : s.语言->生成双栏原问(*表达);
     治理分段计时::记(L"询问生成独读",E.值);
         if (方向 && 方向->开放询问() && 文.状态!=新字段询问文字状态::已生成且唯一回读)
@@ -1303,7 +1308,35 @@ std::optional<新本能函数本次条件结果对> 字段询问本能运行服�
             要求(保存==P::已完成,"dual question publication failed");
         }
         要求(读原网()==网 && std::ranges::is_permutation(原范围,文.单选绑定组),"stored question differs from interpreted text");
-    治理分段计时::记(L"询问原义独读",E.值);
+        治理分段计时::记(L"询问原义独读",E.值);
+        if (方向 && !旧网 && 原问根) {
+            // 仅沿本次独读的原问根向下，补入原问本身指向被询材料的精确字段。
+            // 不从当前词条重置预期，不纳入登记根、表达需求或其他来源的新增入边。
+            const auto 目标=方向->求句义() ? 方向->采用含义 : 方向->词条;
+            auto f=std::ranges::find_if(文.完整保护,[&](const auto& n){return n.结构.节点.编码==目标;});
+            要求(f!=文.完整保护.end(),"missing question source evidence");
+            std::map<稳定编码,const 基础节点结构*> 结构;
+            for (const auto& n:原问读据) 结构.emplace(n.结构.节点.编码,&n.结构);
+            std::vector<稳定编码> 待查{*原问根};
+            auto& 入=f->入向字段组;
+            const auto 原数=入.size();
+            while (!待查.empty()) {
+                const auto id=待查.back();
+                待查.pop_back();
+                const auto i=结构.find(id);
+                if (i==结构.end() || id==E || id==目标) continue;
+                const auto* n=i->second;
+                结构.erase(i);
+                for (const auto& 边:n->字段组) {
+                    const auto* 引用=std::get_if<稳定编码>(&边.内容);
+                    if (!引用) continue;
+                    if (*引用!=目标) 待查.push_back(*引用);
+                    else if (边.所属节点==id && std::ranges::find(入,边)==入.end()) 入.push_back(边);
+                }
+            }
+            if (入.size()!=原数) std::ranges::sort(入,{},[](const auto& 边){return 边.编码.值;});
+            治理分段计时::记(L"原问独读新增引用",入.size()-原数);
+        }
         if (方向) {
             auto p=核学习来源();
             // 原义已发表。仅来源读取漂移时先核对当次成文依据，再重取一次完整交付来源。
@@ -1341,6 +1374,7 @@ std::optional<新本能函数本次条件结果对> 字段询问本能运行服�
                 要求(f!=文.完整保护.end(),"direction question lacks unknown field evidence");
                 if (s.语言owner.读取名称方向回答(E)) return 结果;
                 const auto 状态=全局基础数据集.核验联合节点预期({*f});
+                治理分段计时::记(L"询问材料末核",static_cast<std::uint64_t>(状态));
                 if (状态==P::资源失败) throw std::bad_alloc{};
                 if (状态==P::预期不符 || 状态==P::节点不存在) return std::nullopt;
                 要求(状态==P::已完成,"direction field recheck failed");
