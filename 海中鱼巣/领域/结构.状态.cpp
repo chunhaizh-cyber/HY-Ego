@@ -33,7 +33,7 @@ constexpr std::array<const char*, 7> 标记{类型标记, "HY-Ego/4212/状态节
 }
 
 bool 重构_状态类::读取固定组(std::span<const 重构_状态身份> 身份组,
-    std::span<重构_固定投影> 输出, 答& 回) const {
+    std::span<重构_固定投影> 输出, 答& 回, 变化组* 保护) const {
     if (!就绪_ || !场景_.就绪_) { 回.状态 = 判::未初始化; return false; }
     if (身份组.empty() || 输出.size() != 身份组.size()) { 回.状态 = 判::输入非法; return false; }
     回.步骤 = 步::定位;
@@ -48,7 +48,7 @@ bool 重构_状态类::读取固定组(std::span<const 重构_状态身份> 身�
         求.项.push_back(读取项{目标引用项{点, 列表键}});
     }
     读取结果 全;
-    if (!取(库_, 求, 全, 回)) return false;
+    if (!(保护 ? 取保护(库_, 求, 全, *保护, 回) : 取(库_, 求, 全, 回))) return false;
     回.步骤 = 步::核验;
     读取结果 读;
     读.逐项.resize(键_.size()+1);
@@ -90,7 +90,7 @@ bool 重构_状态类::读取固定组(std::span<const 重构_状态身份> 身�
     return true;
 }
 
-void 重构_状态类::参加首次(稳定码 根, 稳定码 特征, 稳定码 值, std::int64_t 时, 变化组& 组) const {
+void 重构_状态类::参加首次(稳定码 根, 端点 特征, 稳定码 值, std::int64_t 时, 变化组& 组) const {
     本片位置 本{组.项.size()};
     组.项.push_back(变化项{新节点{端点{特征}, 9410}});
     组.项.push_back(变化项{新字段{本, 键_[0], 端点{键_[1]}}});

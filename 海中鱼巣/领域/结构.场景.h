@@ -79,6 +79,9 @@ struct 重构_成员结果 : 重构_结构回执 {
 };
 
 class 重构_场景类 final {
+    friend class 重构_存在类;
+    bool 核直接工作成员(基础数据::稳定码, 基础数据::稳定码, 基础数据::变化组&, 重构_结构回执&) const;
+    bool 复核组成(const 基础数据::变化组&, 重构_结构回执&) const;
     std::array<基础数据::稳定码,1> 成员键_{};
     bool 成员就绪_ = false;
     bool 核成员路径(const 重构_尝试绑定&, std::span<const 重构_场景身份>,

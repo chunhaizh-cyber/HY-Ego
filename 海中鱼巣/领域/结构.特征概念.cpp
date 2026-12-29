@@ -23,8 +23,8 @@ constexpr std::array<const char*, 17> 字段标记{
     "HY-Ego/7160/I64分量节点类型/v1", "HY-Ego/7160/分量角色字段/v1",
     "HY-Ego/7160/红分量/v1", "HY-Ego/7160/绿分量/v1", "HY-Ego/7160/蓝分量/v1"
 };
-constexpr std::array<const char*,2> 非标量标记{
-    "HY-Ego/7160/5.5/概念名称挂接/v1", "HY-Ego/7160/先天/RGB颜色/v1"
+constexpr std::array<const char*,3> 非标量标记{
+    "HY-Ego/7160/5.5/概念名称挂接/v1", "HY-Ego/7160/先天/RGB颜色/v1", "HY-Ego/7150/先天/所属整体/v1"
 };
 constexpr std::array<const char*, 2> 来源标记{
     "HY-Ego/8121/治理基础/安全值特征类型根/v1",
@@ -214,14 +214,16 @@ std::array<std::int64_t, 7> 正式定义(定义源 来源) noexcept {
     catch (...) { 概念::失败(回, 判::内部不一致); }
     return 回;
 }
-重构_非标量类型结果 重构_特征概念类::取非标量(重构_非标量来源 来源, bool 建立) const noexcept {
+重构_非标量类型结果 重构_特征概念类::取非标量(重构_非标量来源 来源, bool 建立, 变化组* 保护) const noexcept {
     重构_非标量类型结果 回;
     if (!就绪_ || !所属_.就绪_) { 回.状态 = 判::未初始化; return 回; }
     const auto 序 = static_cast<std::size_t>(来源);
     if (序 >= 非标量标记.size()) { 回.状态 = 判::输入非法; return 回; }
     const bool 色 = 来源 == 重构_非标量来源::RGB颜色;
-    const auto 材料 = 色 ? 重构_特征材料::I64数组 : 重构_特征材料::信息节点引用;
-    const auto 比较 = 色 ? 重构_特征比较::完整材料精确 : 重构_特征比较::信息引用身份精确;
+    const bool 整 = 来源 == 重构_非标量来源::所属整体;
+    const auto 域根 = 整 ? 所属_.键_[5] : 键_[11];
+    const auto 材料 = 整 ? 重构_特征材料::存在节点引用 : 色 ? 重构_特征材料::I64数组 : 重构_特征材料::信息节点引用;
+    const auto 比较 = 整 ? 重构_特征比较::存在身份精确 : 色 ? 重构_特征比较::完整材料精确 : 重构_特征比较::信息引用身份精确;
     const auto 聚合 = 色 ? 重构_特征聚合::完整材料精确集合 : 重构_特征聚合::不自动聚合;
     constexpr auto 活跃 = 重构_概念生命周期::活跃;
     constexpr std::int64_t 首分量 = 9300;
@@ -240,7 +242,7 @@ std::array<std::int64_t, 7> 正式定义(定义源 来源) noexcept {
             if (!建立 || !允许建立_) { 回.状态 = 判::未找到; return 回; }
             变化组 组;
             重构_四本体根 依据{};
-            if (!所属_.核根(1, 2, 所属_.键_, 依据, 回, &组)) return 回;
+            if (!所属_.核根(整 ? 0 : 1, 2, 所属_.键_, 依据, 回, &组)) return 回;
             读取请求 求;
             for (auto 名 : 字段标记) 求.项.push_back(概念::标记项(名));
             读取结果 读;
@@ -260,7 +262,7 @@ std::array<std::int64_t, 7> 正式定义(定义源 来源) noexcept {
             写数(主, 5, static_cast<std::int64_t>(聚合));
             写数(主, 6, 0);
             写数(主, 7, static_cast<std::int64_t>(活跃));
-            if (!色) 组.项.push_back(变化项{新字段{主, 键_[10], 端点{键_[11]}}});
+            if (!色) 组.项.push_back(变化项{新字段{主, 键_[10], 端点{域根}}});
             else for (std::size_t i = 0; i < 3; ++i) {
                 分量位[i] = 组.项.size();
                 const 本片位置 子{分量位[i]};
@@ -316,6 +318,16 @@ std::array<std::int64_t, 7> 正式定义(定义源 来源) noexcept {
                 for (std::size_t j : std::array<std::size_t,4>{13,2,3,8}) 加(点, 键_[j]);
             }
             if (!概念::读(库, 求, 读, 回)) return 回.状态;
+            if (保护) {
+                for (std::size_t i = 0; i < 求.项.size(); ++i) {
+                    std::vector<记录> 原;
+                    for (auto& 项 : 读.逐项.at(i)) {
+                        if (!项.全项) return 判::内部不一致;
+                        原.push_back(*项.全项);
+                    }
+                    保护->前提.emplace_back(集合要求{求.项[i], std::move(原), true});
+                }
+            }
             const auto& 组 = 读.逐项;
             if (!概念::核标记(组[3], 标, 本, 回)) return 回.状态;
             auto 单 = [&](std::size_t i) -> const 记录* {
@@ -355,7 +367,8 @@ std::array<std::int64_t, 7> 正式定义(定义源 来源) noexcept {
             auto* 次 = 直 ? std::get_if<std::int64_t>(直) : nullptr;
             if (!次 || *次 < 0) return 判::结构损坏;
             实.引用实例数 = *次;
-            if (!色 && !合(15, 本, 键_[10], 键_[11])) return 判::结构损坏;
+            if (!色 && !合(15, 本, 键_[10], 域根)) return 判::结构损坏;
+            if (整) 实.值域 = 重构_存在引用域{域根};
             if (色) {
                 for (std::size_t i = 0; i < 3; ++i) {
                     const auto 起 = 16+i*6;
@@ -783,6 +796,80 @@ bool 重构_特征概念类::参加单点约束(稳定码 父, 稳定码 类型�
         if (*码 != 值[i] || 有[i]) { 回.状态 = 结::损坏; return false; }
         有[i] = true;
         出[i] = 边->目标;
+    }
+    return true;
+}
+
+bool 重构_特征概念类::整体单点(新_基础数据集& 库, 稳定码 父, 稳定码 成员键, bool 建,
+    变化组& 组, 端点& 出, 重构_结构回执& 回) const {
+    using 结 = 重构_结构结论;
+    if (&库 != &所属_.库_) { 回.状态 = 结::输入非法; return false; }
+    auto 定 = 取非标量(重构_非标量来源::所属整体, false, &组);
+    if (!定.信息) {
+        回.底座 = std::move(定.底座);
+        switch (定.状态) {
+        case 判::未初始化: 回.状态 = 结::未初始化; break;
+        case 判::未找到: case 判::材料缺失: 回.状态 = 结::材料缺失; break;
+        case 判::资源失败: 回.状态 = 结::资源失败; break;
+        case 判::已停门: 回.状态 = 结::停门; break;
+        case 判::前提变化: 回.状态 = 结::前提变化; break;
+        case 判::重复身份: 回.状态 = 结::重复; break;
+        default: 回.状态 = 结::损坏;
+        }
+        return false;
+    }
+    const auto 根 = 定.信息->身份.编码;
+    const auto 类键 = 所属_.键_[0];
+    读取请求 求;
+    求.项.push_back(读取项{目标引用项{父, 成员键}});
+    读取结果 读;
+    if (!定键内部::取保护(库, 求, 读, 组, 回)) return false;
+    const auto& 项 = 读.逐项.at(0);
+    // 此键只用于所属整体单点，反查不遍历其它父存在。
+    std::get<集合要求>(组.前提.back()).最终唯一 = true;
+    constexpr std::array<std::size_t,5> 位{1,4,5,6,7};
+    const std::array<std::int64_t,5> 数{static_cast<std::int64_t>(定.信息->材料),
+        static_cast<std::int64_t>(定.信息->比较), static_cast<std::int64_t>(定.信息->聚合), 1, 1};
+    if (项.empty()) {
+        if (!建) { 回.状态 = 结::材料缺失; return false; }
+        出 = 本片位置{组.项.size()};
+        组.项.push_back(变化项{新节点{端点{根}, 0}});
+        组.项.push_back(变化项{新字段{出, 类键, 端点{键_[0]}}});
+        for (std::size_t i = 0; i < 位.size(); ++i)
+            组.项.push_back(变化项{新字段{出, 键_[位[i]], 直接值{数[i]}}});
+        组.项.push_back(变化项{新字段{出, 成员键, 端点{父}}});
+        return true;
+    }
+    if (项.size() != 1) { 回.状态 = 结::重复; return false; }
+    auto* 引 = 项[0].全项 ? std::get_if<字段关系>(&*项[0].全项) : nullptr;
+    if (!引 || 引->内容 != 字段内容{父} || 引->键 != 成员键) { 回.状态 = 结::损坏; return false; }
+    const auto 点 = 引->宿主;
+    出 = 点;
+    求.项 = {读取项{邻接项{点, 方向::入向, 边类::父子}}, 读取项{宿主字段项{点, 类键}},
+        读取项{宿主字段项{点, 成员键}}, 读取项{宿主字段项{点, 键_[8]}}};
+    for (auto i : 位) 求.项.push_back(读取项{宿主字段项{点, 键_[i]}});
+    if (!定键内部::取保护(库, 求, 读, 组, 回)) return false;
+    auto* 边 = 条文内部::取边(读.逐项[0], 回);
+    if (!边) return false;
+    if (边->源 != 根 || 边->目标 != 点 || 边->角色 || !读.逐项[3].empty()) {
+        回.状态 = 结::损坏; return false;
+    }
+    if (!定键内部::核引用(读.逐项[1], 点, 类键, 键_[0], 回)
+        || !定键内部::核引用(读.逐项[2], 点, 成员键, 父, 回)) return false;
+    for (std::size_t i = 0; i < 位.size(); ++i) {
+        auto* 字 = 特征结构内部::单字段(读.逐项[4+i], 点, 键_[位[i]], 回);
+        if (!字) return false;
+        if (位[i] != 6) {
+            if (字->内容 != 字段内容{直接值{数[i]}}) { 回.状态 = 结::损坏; return false; }
+            continue;
+        }
+        auto* 值 = std::get_if<直接值>(&字->内容);
+        auto* 次 = 值 ? std::get_if<std::int64_t>(值) : nullptr;
+        if (!次 || *次 < 1) { 回.状态 = 结::损坏; return false; }
+        if (建) {
+            if (*次 == INT64_MAX) { 回.状态 = 结::范围未开放; return false; }
+            组.项.push_back(变化项{改字段{字->编码, 直接值{*次+1}}});
+        }
     }
     return true;
 }

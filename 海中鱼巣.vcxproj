@@ -295,6 +295,7 @@
     <ClCompile Include="海中鱼巣\领域\结构.名称.cpp" />
     <ClCompile Include="海中鱼巣\领域\结构.不可变材料.cpp" />
     <ClCompile Include="海中鱼巣\领域\结构.语言.cpp" />
+    <ClCompile Include="海中鱼巣\领域\结构.关系概念.cpp" />
     <ClCompile Include="海中鱼巣\领域\结构.特征.cpp" />
     <ClCompile Include="海中鱼巣\领域\结构.状态.cpp" />
     <ClCompile Include="海中鱼巣\领域\结构.定键.cpp" />
@@ -466,6 +467,7 @@
     <ClInclude Include="海中鱼巣\领域\结构.名称.h" />
     <ClInclude Include="海中鱼巣\领域\结构.不可变材料.h" />
     <ClInclude Include="海中鱼巣\领域\结构.语言.h" />
+    <ClInclude Include="海中鱼巣\领域\结构.关系概念.h" />
     <ClInclude Include="海中鱼巣\领域\结构.特征.h" />
     <ClInclude Include="海中鱼巣\领域\结构.状态.h" />
     <ClInclude Include="海中鱼巣\领域\结构.定键.h" />
