@@ -60,7 +60,7 @@ std::vector<命中> 读(新_基础数据集& 库, 驱动项 范围) {
     return std::move(回.逐项.front());
 }
 
-void 先天闭包验证(bool 首建) {
+void 先天闭包验证(bool 首建,bool 补问=false) {
     新_基础数据集 库;
     重构_四根引用 引用;
     重构_概念类 服务(库,引用);
@@ -90,6 +90,41 @@ void 先天闭包验证(bool 首建) {
     if(首建)核(图.读取().状态==判::未找到);
     auto 建=图.建立或取得();
     核(建.状态==(首建 ? 判::新建 : 判::复用) && 建.发表.has_value()==首建);
+    if(补问){
+        if(首建){
+            auto 缺=图.引用内容组(true);
+            核(缺.状态==判::材料缺失 && !缺.发表 && 缺.定义.empty());
+        }
+        auto 域=图.独立范围(重构_独立领域::引用内容需求,首建);
+        auto 组=图.引用内容组(true);
+        核(组.状态==(首建 ? 判::新建 : 判::复用) && 组.发表.has_value()==首建);
+        auto 读=图.引用内容组();
+        核(读.状态==判::已读 && 读.定义.size()==7 && 读.定义==组.定义);
+        auto& 表=读.定义;
+        auto id=[&](int s){return 建.定义.at(s).身份;};
+        for(auto& [s,a]:表){
+            auto 单=图.读取(s,a.身份);
+            核(单.状态==判::已读 && 单.定义.size()==1 && 单.定义.at(s)==a);
+        }
+        核(表.at(1016).需求全域 && 表.at(1016).引用.empty());
+        核(!表.at(1017).需求全域 && 表.at(1017).引用.at(角::引用域).at(0)==id(402));
+        核(表.at(812).参数==列{10} && 表.at(812).引用.at(角::项目).at(0)==id(1005));
+        核((表.at(812).引用.at(角::引用参数)==std::vector<稳定码>{id(204),id(205)}));
+        核(表.at(209).上位==id(208) && 表.at(209).引用.at(角::约束).at(0)==表.at(812).身份);
+        auto& 项=表.at(231).引用;
+        核(表.at(231).上位==id(202) && 项.at(角::收窄范围).at(0)==id(821));
+        核((项.at(角::项目)==std::vector<稳定码>{id(1008),表.at(1016).身份}));
+        核((项.at(角::内容)==std::vector<稳定码>{id(406),域.定义.at(515).身份}));
+        核(表.at(232).上位==表.at(231).身份 && 表.at(232).引用.at(角::项目).at(0)==表.at(1017).身份);
+        核(表.at(233).上位==表.at(232).身份 && 表.at(233).引用.empty());
+        核(图.读取(233,表.at(232).身份).状态==判::非本类);
+        auto 入口=表.at(233).身份;
+        核(首建 || 开.入口根==入口);
+        核(库.核收引导({库号,true,入口}).结果状态==结论::已核收);
+        核(库.保存屏障({120000}).结果状态==结论::保存已确认);
+        核(库.关闭({}).结果状态==结论::已关闭);
+        return;
+    }
     auto 读=图.读取();
     核(读.状态==判::已读 && 读.定义==建.定义);
     auto& t=读.定义;
@@ -1116,6 +1151,8 @@ void Concepts::ChangeDefinitionInput() { 变化定义验证(true); }
 void Concepts::ChangeDefinitionRecovery() { 变化定义验证(false); }
 void Concepts::DomainSplitInput() { 多型验证(true, true); }
 void Concepts::DomainSplitRecovery() { 多型验证(false, true); }
+void Concepts::QuestionConceptInput() { 先天闭包验证(true,true); }
+void Concepts::QuestionConceptRecovery() { 先天闭包验证(false,true); }
 void Concepts::InnateGraphInput() { 先天闭包验证(true); }
 void Concepts::InnateGraphRecovery() { 先天闭包验证(false); }
 void Concepts::GovernanceScalarInput() { 治理标量验证(true); }

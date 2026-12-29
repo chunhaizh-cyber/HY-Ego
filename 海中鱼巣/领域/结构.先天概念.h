@@ -11,6 +11,7 @@ struct 重构_先天定义 {
     // 基础及约束为原语后接整数参数。成员为最少、有序、全部。标量FT为下上界。
     std::vector<std::int64_t> 参数;
     std::map<重构_定义角色,std::vector<基础数据::稳定码>> 引用;
+    bool 需求全域{};
     bool operator==(const 重构_先天定义&) const = default;
 };
 struct 重构_先天图结果 : 重构_结构回执 {
@@ -23,11 +24,12 @@ class 重构_先天概念类 final {
     friend class 重构_词条范围类;
     重构_概念类& 概念_;
     std::vector<基础数据::稳定码> 键_;
-    重构_先天图结果 办(bool,int,基础数据::稳定码) const noexcept;
+    重构_先天图结果 办(bool,int,基础数据::稳定码,bool 补问=false) const noexcept;
 public:
     explicit 重构_先天概念类(重构_概念类& 本) noexcept : 概念_(本) {}
     重构_结构回执 初始化(重构_引导方式) noexcept;
     重构_先天图结果 独立范围(重构_独立领域 域,bool 建立=false) const noexcept;
+    重构_先天图结果 引用内容组(bool 建立=false) const noexcept { return 办(建立,0,{},true); }
     重构_先天图结果 建立或取得消息连接范围() const noexcept { return 办(true,514,{}); }
     重构_先天图结果 建立或取得() const noexcept { return 办(true,0,{}); }
     重构_先天图结果 读取() const noexcept { return 办(false,0,{}); }

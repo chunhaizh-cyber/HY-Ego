@@ -14,6 +14,8 @@ public:
     TEST_METHOD(ChangeDefinitionRecovery);
     TEST_METHOD(DomainSplitInput);
     TEST_METHOD(DomainSplitRecovery);
+    TEST_METHOD(QuestionConceptInput);
+    TEST_METHOD(QuestionConceptRecovery);
     TEST_METHOD(InnateGraphInput);
     TEST_METHOD(InnateGraphRecovery);
     TEST_METHOD(GovernanceScalarInput);
