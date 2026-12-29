@@ -836,6 +836,111 @@ void Verification::Ledger() {
 }
 
 namespace {
+// 连续采用原常规档。到达时点不由前一笔、检查点或保存屏障的完成时点决定。
+constexpr int 每秒 = 200, 秒数 = 24, 总笔数 = 每秒 * 秒数;
+void 核持续(实测& 测, const 码列& 号, const std::vector<int>& 标) {
+    核(号.size() == 总笔数 + 2 && 标.size() == 总笔数);
+    for (int i = 0; i < 2; ++i)
+        核(测.取(种类::节点,号[i]) == 记录{节点{号[i]}});
+    auto 列 = 测.查(字段(号[0],号[1]),"steady_range");
+    核(列.size() == 总笔数);
+    std::vector<bool> 已见(总笔数);
+    for (int i = 0; i < 总笔数; ++i) {
+        核(标[i] >= 0 && 标[i] < 总笔数 && !已见[标[i]]);
+        已见[标[i]] = true;
+        核(列[i].全项 == 记录{字段关系{号[i+2],号[0],号[1],整(标[i])}});
+    }
+    测.证据 << "exact=" << 列.size() << std::endl;
+}
+}
+
+void Verification::SteadyInput() {
+    实测 测("steady");
+    测.持久("continuous",true);
+    auto 基 = 测.写(多点(2));
+    逐码核(测,基);
+    测.核收();
+    码列 号{码(基),码(基,1)};
+    std::vector<std::pair<稳定码,int>> 返回(总笔数);
+    std::vector<std::int64_t> 取材时(总笔数);
+    const auto 始 = 当前() + 100000000LL;
+    const auto 截止 = 始 + 45000000000LL;
+    auto 到时 = [&](std::int64_t 时) {
+        std::this_thread::sleep_until(时钟::time_point(std::chrono::duration_cast<时钟::duration>(秒表(时))));
+        核(当前() < 截止);
+    };
+    auto 写 = [&](int 路) {
+        for (int i = 路; i < 总笔数; i += 4) {
+            const auto 计划 = 始 + i * 1000000000LL / 每秒;
+            到时(计划);
+            取材时[i] = 当前();
+            发布请求 求{单项({新字段{号[0],号[1],整(i)}})};
+            auto 答 = 测.量("steady_write",i,1,[&]{ return 测.库.发布(求); },计划);
+            核(答.结果状态 == 结论::已发表 && 答.发表情况 == 确定性::已发表 &&
+                答.映射.size() == 1 && 码(答) != 稳定码{});
+            返回[i] = {码(答),i};
+        }
+    };
+    auto 最终保存 = [&] {
+        constexpr int 秒 = 秒数;
+        const auto 计划 = 始 + 秒 * 1000000000LL;
+        到时(计划);
+        auto 答 = 测.量("steady_barrier",秒,1,[&]{ return 测.库.保存屏障({3000}); },计划);
+        核(答.结果状态 == 结论::保存已确认);
+        std::lock_guard 锁(测.门);
+        测.资源("saved");
+    };
+    测.证据 << "rate=" << 每秒 << " writers=4 seconds=" << 秒数 << " cap=" << 总笔数
+            << " start=" << 始 << " deadline=" << 截止 << std::endl;
+    std::vector<std::future<void>> 线;
+    for (int i = 0; i < 4; ++i) 线.push_back(std::async(std::launch::async,写,i));
+    // 中途不发屏障或检查点，观察存储工作者自身推进。
+    for (int 秒 = 2; 秒 < 秒数; 秒 += 2) {
+        到时(始 + 秒 * 1000000000LL);
+        std::lock_guard 锁(测.门);
+        测.资源("running");
+    }
+    for (auto& 项 : 线) 项.get();
+    最终保存();
+
+    // 保留与投递编号逐一对应的真实发号码。按码排序后与限定范围独读逐项比较。
+    std::ofstream 表(测.根/"continuous.csv");
+    表.exceptions(std::ios::badbit | std::ios::failbit);
+    表 << "token,prepare_ns\n";
+    std::sort(返回.begin(),返回.end());
+    std::vector<int> 标;
+    for (const auto& [编码,序] : 返回) {
+        核(号.back() < 编码);
+        号.push_back(编码);
+        标.push_back(序);
+        表 << 序 << ',' << 取材时[序] << '\n';
+    }
+    表.close();
+    核持续(测,号,标);
+    测.关(true);
+    存回执(测.根/"continuous.ids",号);
+}
+
+void Verification::SteadyReplay() {
+    实测 测("steadybook");
+    auto 号 = 读回执(测.根/"continuous.ids",总笔数+2);
+    std::ifstream 表(测.根/"continuous.csv");
+    std::string 头;
+    核(std::getline(表,头) && 头 == "token,prepare_ns");
+    std::vector<int> 标(总笔数);
+    for (auto& 序 : 标) {
+        char 逗号{};
+        std::int64_t 时{};
+        核((表 >> 序 >> 逗号 >> 时) && 逗号 == ',' && 时 > 0);
+    }
+    核((表 >> std::ws).eof());
+    测.持久("continuous",false);
+    核持续(测,号,标);
+    测.核收();
+    测.关(true);
+}
+
+namespace {
 void 留信(const 路径& 路) {
     核(!std::filesystem::exists(路));
     std::ofstream 信(路);

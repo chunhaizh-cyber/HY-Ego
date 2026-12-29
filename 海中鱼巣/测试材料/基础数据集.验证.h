@@ -23,6 +23,8 @@ public:
     TEST_METHOD(Pressure);
     TEST_METHOD(GroupWrite);
     TEST_METHOD(Ledger);
+    TEST_METHOD(SteadyInput);
+    TEST_METHOD(SteadyReplay);
     TEST_METHOD(Cutoff);
     TEST_METHOD(ResumeTail);
     TEST_METHOD(SealMedia);
