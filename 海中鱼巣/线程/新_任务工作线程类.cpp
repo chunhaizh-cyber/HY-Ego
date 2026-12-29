@@ -441,7 +441,7 @@ struct 新_任务工作线程类::实现 final {
             auto r=std::make_shared<新因果计算回执>();
             if (p->等待) {
                 const auto 开始=std::chrono::steady_clock::now();
-                auto v=任务服务->复核任务因果等待(*p->等待,p->边,停);
+                auto v=任务服务->复核任务因果等待(*p->等待,p->边,停,p->定时前读.get());
                 if (std::holds_alternative<新任务因果读取取消>(v)) {结果.状态=新任务工作处理状态::停止取消;return;}
                 r->复核用时=std::chrono::steady_clock::now()-开始;
                 r->复核=std::get<新任务因果复核结果>(std::move(v));

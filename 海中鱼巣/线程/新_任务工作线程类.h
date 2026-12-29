@@ -106,6 +106,8 @@ struct 新因果计算请求 final {
     std::vector<新因果任务等待边> 边;
     新任务筹办排除集 排除;
     std::optional<新任务因果等待依据> 等待;
+    // 仅定时复核可持有同一等待上次核收的实际读据，不是采用依据或执行许可。
+    std::shared_ptr<const 新任务因果子需求提议> 定时前读{};
 };
 struct 新因果计算回执 final {
     std::optional<新任务因果复核结果> 复核;

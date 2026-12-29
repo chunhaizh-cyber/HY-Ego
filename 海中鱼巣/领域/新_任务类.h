@@ -2036,7 +2036,8 @@ public:
     新任务因果复核结果 复核任务因果等待(
         const 新任务因果等待依据&, const std::vector<新因果任务等待边>& 当前边) const;
     新任务因果复核可停止结果 复核任务因果等待(
-        const 新任务因果等待依据&, const std::vector<新因果任务等待边>& 当前边, std::stop_token) const;
+        const 新任务因果等待依据&, const std::vector<新因果任务等待边>& 当前边, std::stop_token,
+        const 新任务因果子需求提议* 定时前读 = nullptr) const;
     bool 核验因果子需求身份(const 新任务因果筹办依据&, 稳定编码 正式需求节点) const;
     新因果子需求身份可停止结果 核验因果子需求身份(
         const 新任务因果筹办依据&, 稳定编码, std::stop_token) const;
