@@ -6,6 +6,8 @@ using namespace Microsoft::VisualStudio::CppUnitTestFramework;
 
 TEST_CLASS(Languages) {
 public:
+    TEST_METHOD(ArticleInput);
+    TEST_METHOD(ArticleRecovery);
     TEST_METHOD(StateEndpoints);
     TEST_METHOD(RootRecovery);
     TEST_METHOD(WordBinding);

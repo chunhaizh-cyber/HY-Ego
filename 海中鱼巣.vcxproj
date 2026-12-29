@@ -282,6 +282,8 @@
     <ClCompile Include="海中鱼巣\领域\名称.方向.cpp" />
     <ClCompile Include="海中鱼巣\领域\新_特征值类.cpp" />
     <ClCompile Include="海中鱼巣\领域\结构.特征值.cpp" />
+    <ClCompile Include="海中鱼巣\领域\结构.文章.cpp" />
+    <ClCompile Include="海中鱼巣\领域\结构.段落.cpp" />
     <ClCompile Include="海中鱼巣\领域\结构.动态概念.cpp" />
     <ClCompile Include="海中鱼巣\领域\结构.动态.cpp" />
     <ClCompile Include="海中鱼巣\领域\结构.因果.cpp" />
@@ -445,6 +447,8 @@
     <ClInclude Include="海中鱼巣\领域\概念_名称关系类.h" />
     <ClInclude Include="海中鱼巣\领域\新_特征值类.h" />
     <ClInclude Include="海中鱼巣\领域\结构.特征值.h" />
+    <ClInclude Include="海中鱼巣\领域\结构.文章.h" />
+    <ClInclude Include="海中鱼巣\领域\结构.段落.h" />
     <ClInclude Include="海中鱼巣\领域\结构.颜色参与.h" />
     <ClInclude Include="海中鱼巣\领域\结构.动态概念.h" />
     <ClInclude Include="海中鱼巣\领域\结构.动态.h" />

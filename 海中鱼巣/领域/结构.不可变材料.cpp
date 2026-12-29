@@ -47,10 +47,13 @@ constexpr 依据 批准[]{
         "00875BE8851F36D1FB7A1BF9856660C9DD63DB8E2E47983195F0BCC8B25036AE"},
     {"最小结构定义种子", "LF:671-677/349-351", "59e0691015f745d925794248572abfdc03a42a31", 15, 6,
         "4FA81025B6E882919A79A6AD1A738A9399799B129BECDFEE73AEC608639E8F37",
-        "070A8016FCC3DFFBEFD26E4D0C26CF5B7F46590AE9F1B65F0E2636581D05FFEF"}
+        "070A8016FCC3DFFBEFD26E4D0C26CF5B7F46590AE9F1B65F0E2636581D05FFEF"},
+    {"学习资料_00_加法", "原始UTF-8/逐标量对齐/全文LF", "ef9cb56deebf720f09d8bc9a27bf5d12d7f75111", 1, 1296,
+        "D1E27053B9DBD5D9384A1DE386640370B1F8CFB6675D30C4081B6E6471AF29B0",
+        "D1E27053B9DBD5D9384A1DE386640370B1F8CFB6675D30C4081B6E6471AF29B0"}
 };
 constexpr std::int64_t 首项 = 9201, 来源角色 = 9204;
-bool 有效款(款 项) noexcept { return 项 >= 款::语言登记 && 项 <= 款::种子十五; }
+bool 有效款(款 项) noexcept { return 项 >= 款::语言登记 && 项 <= 款::加法原文; }
 读取项 范围(const 稳定码& 根, 款 项) {
     return 读取项{邻接项{根, 方向::出向, 边类::父子, 首项 + static_cast<int>(项)}};
 }
@@ -70,6 +73,12 @@ bool 指纹(std::string_view 字节, const char* 期望, 答& 回, 判 不符) {
 
 bool 核文(std::string_view 文档, const 依据& 项, std::string& 原文, 答& 回) {
     if (文档.empty() || 文档.size() > std::numeric_limits<ULONG>::max()) { 回.状态 = 判::输入非法; return false; }
+    if (项.行 == 1) {
+        if (文档.size() != static_cast<std::size_t>(项.长)) { 回.状态 = 判::输入非法; return false; }
+        if (!指纹(文档, 项.整文摘要, 回, 判::输入非法)) return false;
+        原文.assign(文档);
+        return true;
+    }
     std::string 全;
     全.reserve(文档.size());
     for (std::size_t i = 0; i < 文档.size(); ++i) {
@@ -252,7 +261,7 @@ bool 重构_不可变材料类::收取(std::span<重构_条文> 项组, 答& 回
         if (读.逐项[1].empty()) { 回.状态 = 判::非本类; return; }
         auto* 边 = 取边(读.逐项[1], 回);
         if (!边) return;
-        if (边->源 != 键_[1] || 边->角色 < 首项 || 边->角色 >= 首项 + 5) { 回.状态 = 判::非本类; return; }
+        if (边->源 != 键_[1] || 边->角色 < 首项 || 边->角色 >= 首项 + static_cast<int>(std::size(批准))) { 回.状态 = 判::非本类; return; }
         回 = 读取原文(static_cast<款>(边->角色-首项));
         if (回.信息 && 回.信息->身份.编码 != 身份.编码) { 回.信息.reset(); 回.状态 = 判::前提变化; }
     });

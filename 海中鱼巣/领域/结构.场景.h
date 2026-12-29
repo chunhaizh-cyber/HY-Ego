@@ -65,6 +65,7 @@ struct 重构_子场景结果 : 重构_结构回执 {
 };
 
 class 重构_场景类 final {
+    friend class 重构_因果类;
     std::array<基础数据::稳定码,16> 颜色键_{};
     bool 颜色就绪_ = false;
     重构_加工结果 加工(const 重构_尝试绑定&, const 重构_加工服务&,
