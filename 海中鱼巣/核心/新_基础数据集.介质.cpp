@@ -8,6 +8,7 @@
 #include <algorithm>
 #include <filesystem>
 #include <limits>
+#include <map>
 #include <utility>
 
 namespace 海中鱼巣::基础数据 {
@@ -177,13 +178,26 @@ struct 介质::会话 {
     库标识 库{};
     std::vector<句柄> 目录;
     句柄 租约;
-    struct 流 {
+    struct 段账 {
         句柄 打开;
-        稳定码 段;
-        std::uint32_t 末{};
+        稳定码 段, 前轮界, 最高组, 最后退役;
+        std::uint32_t 末{}, 物理长{};
         bool 脏{};
+        // 半开字节区间，只保存已退空洞。普通连续退出合并为一个区间。
+        std::map<std::uint32_t, std::uint32_t> 退区;
+        // 仅跨帧页需要记录下一帧。旧段不能依据文件名或未核原始尾字节加入。
+        std::map<std::uint32_t, 帧位> 续;
+    };
+    struct 流 {
+        稳定码 已申请;
+        段账 当前;
+        std::map<稳定码, 段账> 已封;
     };
     std::array<流, 4> 文件流;
+    稳定码 安全界;
+    std::uint64_t 日志待退{}, 页待退{}, 放弃复用字节{};
+    // 受控资源只影响复用机会，不限制段号继续增长。
+    static constexpr std::size_t 每族保留段 = 32;
 };
 
 介质::介质() : 文件(std::make_unique<会话>()) {}
@@ -284,37 +298,166 @@ void 介质::领取独占(const 打开请求& 请求) {
     return 解帧(文件->库, 位, 读足(段名(文件->根, 位.族, 位.段), 0, 0));
 }
 
+void 介质::回收页() {
+    // 仅在首次核完备用恢复点、其私有根已销毁时调用。此时没有启动工作者，
+    // 没有重放当前根，两个页流只可能是本次 CREATE_NEW 的临时输出。
+    if (文件->安全界 != 稳定码{} || 文件->页待退 ||
+        文件->文件流[2].已申请 != 稳定码{} || 文件->文件流[3].已申请 != 稳定码{})
+        throw 结论::内部不一致;
+    for (auto 族 : {文件族::页, 文件族::溢出}) {
+        auto& 池 = 文件->文件流[static_cast<unsigned>(族)-1];
+        auto& 流 = 池.当前;
+        if (流.末) {
+            const auto 号 = 流.段;
+            if (!池.已封.try_emplace(号, std::move(流)).second) throw 结论::内部不一致;
+            流 = 会话::段账{};
+        }
+        for (auto& 项 : 池.已封) {
+            auto& 段 = 项.second;
+            if (段.脏 || !段.末 || !段.退区.empty() || 段.前轮界 != 稳定码{} ||
+                段.最高组 == 稳定码{}) throw 结论::内部不一致;
+            // 整个私有重放已退出，不存在可从该临时根继续进入的溢出帧。
+            // 仍待当前恢复完成并推进安全界，不能在恢复中回绕写入。
+            段.续.clear();
+            段.退区.emplace(0, 段.末);
+            段.最后退役 = 段.最高组;
+            文件->页待退 += 段.末;
+        }
+    }
+}
+bool 介质::回收页(const 稳定码& 安全) {
+    if (安全 < 文件->安全界) throw 结论::内部不一致;
+    文件->安全界 = 安全;
+    return 文件->日志待退 >= 2ull * 段限 || 文件->页待退 >= 2ull * 段限;
+}
+
+void 介质::回收页(const 帧位& 地址, const 稳定码& 替换序) {
+    // F 的单一存储工作者登记，登记没有覆写效果。未保留句柄的段永不再申请。
+    auto 位 = 地址;
+    while (位.族 != 文件族{}) {
+        if ((位.族 != 文件族::页 && 位.族 != 文件族::溢出) || 位.组 >= 替换序 ||
+            位.段 == 稳定码{} || !位.长度 || 替换序 <= 文件->安全界) throw 结论::内部不一致;
+        auto& 池 = 文件->文件流[static_cast<unsigned>(位.族)-1];
+        auto* 段 = &池.当前;
+        if (段->段 != 位.段) {
+            auto 旧 = 池.已封.find(位.段);
+            if (旧 == 池.已封.end()) return;
+            段 = &旧->second;
+        }
+        if (段->打开.值 == INVALID_HANDLE_VALUE || 位.组 <= 段->前轮界 || 位.组 > 段->最高组 ||
+            位.偏移 >= 段->末 || 位.长度 > 段->末 - 位.偏移) throw 结论::内部不一致;
+        auto 左 = 位.偏移;
+        auto 右 = 左 + 位.长度;
+        auto 后 = 段->退区.lower_bound(左);
+        if (后 != 段->退区.end() && 后->first < 右) throw 结论::内部不一致;
+        if (后 != 段->退区.begin()) {
+            auto 前 = std::prev(后);
+            if (前->second > 左) throw 结论::内部不一致;
+            if (前->second == 左) {
+                左 = 前->first;
+                段->退区.erase(前);
+            }
+        }
+        if (后 != 段->退区.end() && 后->first == 右) {
+            右 = 后->second;
+            段->退区.erase(后);
+        }
+        段->退区.emplace(左, 右);
+        段->最后退役 = (std::max)(段->最后退役, 替换序);
+        文件->页待退 += 位.长度;
+        auto 续 = 段->续.find(位.偏移);
+        if (续 == 段->续.end()) break;
+        if (续->second.族 != 文件族::溢出 || 续->second.组 != 位.组 ||
+            续->second.帧序 != 编码器::扩展界(位.帧序, 1)) throw 结论::内部不一致;
+        位 = 续->second;
+        段->续.erase(续);
+    }
+}
+
 帧位 介质::写完整帧(文件族 族, const 稳定码& 组, const 稳定码& 序, 字节段 内容) {
     if (族 < 文件族::页 || 族 > 文件族::清单) throw 结论::内部不一致;
-    auto& 流 = 文件->文件流[static_cast<unsigned>(族)-1];
+    auto& 池 = 文件->文件流[static_cast<unsigned>(族)-1];
+    auto& 流 = 池.当前;
+    const bool 页族 = 族 == 文件族::页 || 族 == 文件族::溢出;
+    auto 可用 = [&](const 会话::段账& 段) {
+        if (段.脏 || !段.末 || 段.打开.值 == INVALID_HANDLE_VALUE) return false;
+        // 检查点本身仍引用 C 的日志尾和本组清单，必须严格越过该组。
+        if (!页族) return 段.最高组 < 文件->安全界;
+        return 段.最后退役 != 稳定码{} && 段.最后退役 <= 文件->安全界 &&
+            段.续.empty() && 段.退区.size() == 1 && 段.退区.begin()->first == 0 &&
+            段.退区.begin()->second == 段.末;
+    };
     for (;;) {
         if (流.打开.值 == INVALID_HANDLE_VALUE) {
-            // 重开不续写旧段。独占目录内只申请尚未使用的段名，不打开旧尾作写入。
-            do {
-                流.段 = 编码器::扩展界(流.段, 1);
-                auto 名 = 段名(文件->根, 族, 流.段);
-                句柄 新(CreateFileW(名.c_str(), GENERIC_READ | GENERIC_WRITE, FILE_SHARE_READ,
-                    nullptr, CREATE_NEW, FILE_FLAG_OPEN_REPARSE_POINT, nullptr));
-                if (新.值 != INVALID_HANDLE_VALUE) {
-                    核文件(新.值, false, 名);
-                    流.打开 = std::move(新);
-                    break;
+            auto 候选 = std::find_if(池.已封.begin(), 池.已封.end(),
+                [&](const auto& 项) { return 可用(项.second); });
+            if (候选 != 池.已封.end()) {
+                auto& 旧 = 候选->second;
+                const auto 名 = 段名(文件->根, 族, 旧.段);
+                核文件(旧.打开.值, false, 名);
+                LARGE_INTEGER 实{};
+                if (!GetFileSizeEx(旧.打开.值, &实) || 实.QuadPart != 旧.物理长 ||
+                    组 <= 文件->安全界) throw 结论::恢复证据冲突;
+                // 仅在原独占写句柄上重新定位，不截短原件，不将旧余尾计入新一轮逻辑长度。
+                定址(旧.打开.值, 0);
+                流.打开 = std::move(旧.打开);
+                流.段 = 旧.段;
+                流.物理长 = 旧.物理长;
+                流.前轮界 = 文件->安全界;
+                if (页族) 文件->页待退 -= 旧.末;
+                else if (族 == 文件族::日志) 文件->日志待退 -= 旧.末;
+                池.已封.erase(候选);
+            } else {
+                if (池.已封.size() >= 会话::每族保留段) {
+                    // 句柄池到限仍无可用段，保全原件并永久放弃一个段的复用资格。
+                    // 同族只向前申请新段号，已放弃的段不会通过重新打开回到池内。
+                    auto 位 = 池.已封.begin();
+                    const auto& 留 = 位->second;
+                    if (页族) for (const auto& [左, 右] : 留.退区) 文件->页待退 -= 右 - 左;
+                    else if (族 == 文件族::日志) 文件->日志待退 -= 留.末;
+                    if (文件->放弃复用字节 <= UINT64_MAX - 留.物理长) 文件->放弃复用字节 += 留.物理长;
+                    else 文件->放弃复用字节 = UINT64_MAX;
+                    池.已封.erase(位);
                 }
-                if (GetLastError() != ERROR_FILE_EXISTS) throw 结论::保存故障;
-            } while (true);
-            流.末 = 0;
+                // 不从旧会话的目录推定所有权。只申请尚未使用的完整段号。
+                for (;;) {
+                    池.已申请 = 编码器::扩展界(池.已申请, 1);
+                    auto 名 = 段名(文件->根, 族, 池.已申请);
+                    句柄 新(CreateFileW(名.c_str(), GENERIC_READ | GENERIC_WRITE, FILE_SHARE_READ,
+                        nullptr, CREATE_NEW, FILE_FLAG_OPEN_REPARSE_POINT, nullptr));
+                    if (新.值 != INVALID_HANDLE_VALUE) {
+                        核文件(新.值, false, 名);
+                        流.打开 = std::move(新);
+                        流.段 = 池.已申请;
+                        break;
+                    }
+                    if (GetLastError() != ERROR_FILE_EXISTS) throw 结论::保存故障;
+                }
+            }
         }
         帧位 位{族, 流.段, 组, 序, 流.末};
         auto 帧 = 包帧(文件->库, 位, 内容);
         if (帧.size() > 段限 - 流.末) {
             刷新并核实();
-            流.打开 = 句柄{};
+            const auto 号 = 流.段;
+            if (族 == 文件族::日志) 文件->日志待退 += 流.末;
+            if (!池.已封.try_emplace(号, std::move(流)).second) throw 结论::内部不一致;
+            流 = 会话::段账{};
             continue;
+        }
+        if (页族) {
+            auto 头 = 内容;
+            auto 后 = 读定位(头);
+            if (后.族 != 文件族{} && (后.族 != 文件族::溢出 || 后.组 != 组 ||
+                后.帧序 != 编码器::扩展界(序, 1) || !流.续.try_emplace(流.末, 后).second))
+                throw 结论::内部不一致;
         }
         位.长度 = static_cast<std::uint32_t>(帧.size());
         std::copy(帧.end()-32, 帧.end(), 位.校验.begin());
         写足(流.打开.值, 帧);
         流.末 += 位.长度;
+        流.物理长 = (std::max)(流.物理长, 流.末);
+        流.最高组 = (std::max)(流.最高组, 组);
         流.脏 = true;
         return 位;
     }
@@ -331,9 +474,11 @@ void 介质::写完整帧(unsigned 槽, unsigned 副本, 字节段 内容) {
     } catch (...) { throw 结论::提交未定; }
 }
 void 介质::刷新并核实() {
-    for (auto& 流 : 文件->文件流) if (流.脏) {
+    for (auto& 池 : 文件->文件流) {
+        auto& 流 = 池.当前;
+        if (!流.脏) continue;
         LARGE_INTEGER 大小{};
-        if (!FlushFileBuffers(流.打开.值) || !GetFileSizeEx(流.打开.值, &大小) || 大小.QuadPart != 流.末)
+        if (!FlushFileBuffers(流.打开.值) || !GetFileSizeEx(流.打开.值, &大小) || 大小.QuadPart != 流.物理长)
             throw 结论::保存故障;
         流.脏 = false;
     }

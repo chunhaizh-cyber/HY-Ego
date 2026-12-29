@@ -26,5 +26,13 @@ struct 介质 final {
     static void 写定位(字节串& 出, const 帧位& 位);
     static 帧位 读定位(字节段& 段);
     static 校验值 摘要(字节段 内容);
+private:
+    friend class 页树;
+    friend class 存储器;
+    // 仅独占恢复期，备用根销毁、当前根尚未开始重放时封存本轮私有临时页。
+    void 回收页();
+    // 只有本会话的存储执行者能登记物理退役或推进安全界。
+    void 回收页(const 帧位& 地址, const 稳定码& 替换序);
+    bool 回收页(const 稳定码& 安全界);
 };
 }

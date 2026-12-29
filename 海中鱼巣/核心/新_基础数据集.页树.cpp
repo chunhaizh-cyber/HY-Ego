@@ -284,8 +284,10 @@ using 差量 = std::map<键位, 槽变>;
 
 // 一次按有序差量分派，每个受影响的父路径只复制一次。
 页列 合页(const 页引& 旧槽, 差量::const_iterator 首, 差量::const_iterator 末,
-    const std::shared_ptr<页额>& 额度) {
+    const std::shared_ptr<页额>& 额度, std::vector<页引>* 退出) {
     const auto 旧 = 页树::定位页(旧槽);
+    // 只记录实际替换的路径，不递归退役仍由新根共享的分支。
+    if (旧槽 && 退出) 退出->push_back(旧槽);
     页列 结果;
     if (旧 && 旧->项.front().子) {
         for (const auto& 槽 : 旧->项) {
@@ -294,7 +296,7 @@ using 差量 = std::map<键位, 槽变>;
             else while (界 != 末 && 界->first <= 槽.键) ++界;
             if (首 == 界) 结果.push_back(槽);
             else {
-                auto 子层 = 合页(槽.子, 首, 界, 额度);
+                auto 子层 = 合页(槽.子, 首, 界, 额度, 退出);
                 结果.insert(结果.end(), std::make_move_iterator(子层.begin()), std::make_move_iterator(子层.end()));
             }
             首 = 界;
@@ -868,7 +870,7 @@ bool 页树::流式核对(const 根引& 根, const 稳定码& 已删) {
     return false;
 }
 
-根引 页树::构造变化页(const 根引& 根, std::span<const 改动> 增量) const {
+根引 页树::构造变化页(const 根引& 根, std::span<const 改动> 增量, std::vector<页引>* 退出) const {
     if (增量.empty()) return 根;
     差量 变;
     for (auto& 项 : 增量) {
@@ -886,13 +888,14 @@ bool 页树::流式核对(const 根引& 根, const 稳定码& 已删) {
             else 变[键] = {原件{}, false};
         }
     }
-    auto 层 = 合页(根->顶, 变.begin(), 变.end(), 预算);
+    auto 层 = 合页(根->顶, 变.begin(), 变.end(), 预算, 退出);
     while (层.size() > 1) 层 = 装页(std::move(层), 预算);
     auto 新 = std::make_shared<树根>();
     if (!层.empty()) 新->顶 = 层.front().子;
     while (新->顶) {
         auto 块 = 定位页(新->顶);
         if (块->项.size() != 1 || !块->项.front().子) break;
+        if (退出) 退出->push_back(新->顶);
         新->顶 = 块->项.front().子;
     }
     新->序 = 编码器::扩展界(根->序, 1);
@@ -908,13 +911,34 @@ std::optional<帧位> 页树::构造变化页(const 根引& 根, std::size_t 限
     盘.刷新并核实();
     for (auto& [槽, 位] : 待确认) {
         读取页体(盘, 位, 预算->限额);
-        std::lock_guard 锁(槽->装载门);
-        槽->地址 = 位;
-        槽->在途 = 槽->驻留;
-        排候退(槽);
+        稳定码 已退;
+        {
+            std::lock_guard 锁(槽->装载门);
+            if (槽->地址.族 != 文件族{}) throw 结论::内部不一致;
+            槽->地址 = 位;
+            槽->在途 = 槽->驻留;
+            已退 = 槽->替换序;
+            排候退(槽);
+        }
+        if (已退 != 稳定码{}) 盘.回收页(位, 已退);
     }
     return 顶;
 }
 
 void 页树::回收页(根引& 旧根) noexcept { 旧根.reset(); }
+
+void 页树::回收页(std::vector<页引>& 已退出, const 稳定码& 替换序) const {
+    for (const auto& 槽 : 已退出) {
+        帧位 已写;
+        {
+            std::lock_guard 锁(槽->装载门);
+            if (槽->替换序 != 稳定码{}) throw 结论::内部不一致;
+            槽->替换序 = 替换序;
+            已写 = 槽->地址;
+        }
+        // 未落位时不猜测地址。若被排队的旧检查点写出，由落位方交接。
+        if (已写.族 != 文件族{}) 预算->盘->回收页(已写, 替换序);
+    }
+    已退出.clear();
+}
 }

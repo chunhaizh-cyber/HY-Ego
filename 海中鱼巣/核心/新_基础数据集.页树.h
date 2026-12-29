@@ -49,6 +49,7 @@ struct 页槽 {
     固定页 驻留;
     std::weak_ptr<const 页> 在途;
     帧位 地址;
+    稳定码 替换序; // 旧检查点晚于换根写出此页时，按真正替换它的组登记。
     bool 再访{};
 };
 
@@ -81,8 +82,9 @@ public:
     static 读取结果 扫描范围(const 根引& 根, const 读取请求& 输入);
     static 核对结果 流式核对(const 根引& 根, const 核对请求& 输入, std::set<前缀>* 依赖 = nullptr);
     static bool 流式核对(const 根引& 根, const 稳定码& 已删);
-    根引 构造变化页(const 根引& 根, std::span<const 改动> 增量) const;
+    根引 构造变化页(const 根引& 根, std::span<const 改动> 增量, std::vector<页引>* 退出 = nullptr) const;
     std::optional<帧位> 构造变化页(const 根引& 根, std::size_t 限页) const;
     static void 回收页(根引& 旧根) noexcept;
+    void 回收页(std::vector<页引>& 已退出, const 稳定码& 替换序) const;
 };
 }

@@ -17,6 +17,7 @@ struct 生效记录 {
 };
 struct 待存组 {
     根引 根;
+    std::vector<页引> 退出;
     字节串 变化;
     std::uint64_t 字节{};
     std::chrono::steady_clock::time_point 排入;
@@ -36,6 +37,10 @@ class 存储器 final {
     页树& 树;
     std::atomic_bool& 停门;
     生效记录 生效;
+    稳定码 上槽检查界;
+    根引 最近; // 只在启动工作者前初始化，随后由该工作者维护
+    std::map<稳定码, std::weak_ptr<const 树根>> 在途根;
+    稳定码 检查位置;
     校验值 当前摘要{};
     unsigned 当前槽 = 1;
     std::uint64_t 字节限{}, 组限{}, 占字节{}, 占组{}, 未入点{};
@@ -45,7 +50,7 @@ class 存储器 final {
     稳定码 预留目标, 已预留, 连续, 已检查;
     std::multiset<稳定码> 屏障;
     std::map<稳定码, 根引> 待检查;
-    bool 请求核收{}, 已核收{}, 收工{}, 压力{};
+    bool 请求核收{}, 已核收{}, 收工{}, 压力{}, 回收受阻{};
     结论 故障{};
     std::thread 工作者;
     void 推进存储() noexcept;
