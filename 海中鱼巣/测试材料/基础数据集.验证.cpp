@@ -486,7 +486,7 @@ void Verification::Verify() {
 
 namespace {
 constexpr std::size_t 宽 = 4096;
-constexpr std::array<std::pair<unsigned,unsigned>,3> 位置{{{0,宽-1},{1,2},{宽/2,宽/2+1}}};
+constexpr std::array<std::pair<std::size_t,std::size_t>,3> 位置{{{0,宽-1},{1,2},{宽/2,宽/2+1}}};
 void 核同组(实测& 测, const 码列& 号, bool 末次) {
     auto 列 = 测.查(字段(号[0],号[1]),末次 ? "settled" : "long_read",宽);
     核(列.size() == 宽);
