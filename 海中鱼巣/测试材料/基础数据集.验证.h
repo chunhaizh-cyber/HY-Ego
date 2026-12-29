@@ -41,5 +41,10 @@ public:
     TEST_METHOD(CrossScope);
     TEST_METHOD(MigrationRace);
     TEST_METHOD(Locality);
+    TEST_METHOD(EntryStore);
+    TEST_METHOD(EntryRecover);
+    TEST_METHOD(IndexedValues);
+    TEST_METHOD(IndexedRace);
+    TEST_METHOD(IndexedCost);
 };
 }

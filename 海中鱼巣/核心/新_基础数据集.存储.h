@@ -14,6 +14,7 @@ struct 生效记录 {
     帧位 清单, 尾;
     校验值 前序{};
     bool 已核收{};
+    稳定码 入口;
 };
 struct 待存组 {
     根引 根;
@@ -39,6 +40,7 @@ class 存储器 final {
     页树& 树;
     std::atomic_bool& 停门;
     生效记录 生效;
+    稳定码 原入口; // 启动时从已核实的恢复终点固定，工作者不改写。
     稳定码 上槽检查界;
     根引 最近; // 只在启动工作者前初始化，随后由该工作者维护
     std::map<稳定码, std::weak_ptr<const 树根>> 在途根;
@@ -59,23 +61,25 @@ class 存储器 final {
     稳定码 预留目标, 已预留, 连续, 已检查;
     std::multiset<稳定码> 屏障;
     std::map<稳定码, 根引> 待检查;
-    bool 请求核收{}, 已核收{}, 收工{}, 压力{}, 回收受阻{};
+    稳定码 待核入口;
+    bool 已核收{}, 收工{}, 压力{}, 回收受阻{};
     结论 故障{};
     std::thread 工作者;
     void 推进存储() noexcept;
     void 切换生效记录(生效记录 下一);
-    void 写检查点(const 根引& 根, const 帧位& 尾, const 帧位& 顶);
+    void 写检查点(const 根引& 根, const 帧位& 尾, const 帧位& 顶, const 帧位& 值顶);
     void 打开与重建(const 打开请求& 输入);
 public:
     存储器(页树& 树, std::atomic_bool& 停, const 打开请求& 输入);
     ~存储器();
     稳定码 起号() const;
+    稳定码 入口码() const;
     bool 已引导() const;
     void 预留号段(const 稳定码& 界);
     void 保留队列额度(占额& 票, const 根引& 根, std::span<const 改动> 项);
     void 推进存储(占额& 票);
     bool 等待保存(const 稳定码& 目标, std::optional<std::uint64_t> 毫秒);
     void 写检查点(const 根引& 固定根);
-    void 核收与收尾(bool 核收);
+    void 核收与收尾(bool 核收, const 稳定码& 入口 = {});
 };
 }

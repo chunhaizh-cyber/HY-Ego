@@ -8,6 +8,8 @@ struct 提交准备 {
     根引 前, 后;
     稳定码 始, 界;
     保护集 保护;
+    std::map<稳定码, bool> 原键声明;
+    std::set<稳定码> 新有序键;
     std::set<前缀> 附带依赖;
     std::vector<const 集合要求*> 唯一范围;
     std::vector<改动> 增量;
@@ -64,7 +66,7 @@ struct 重办序 {
         };
         for (const auto& [键, 写] : 组.保护) {
             auto 比 = 键;
-            // 自键两分量是类型和散列，边的次分量是边类，均不是节点编码。
+            // 等值桶原样比较，只映射其实际键节点。自键的类型和散列、边类也不映射。
             if (键.序 != 域序(索引::自键) && !同槽(比.首)) return false;
             if ((键.序 == 域序(索引::所属) || 键.序 == 域序(索引::目标)) && !同槽(比.次)) return false;
             if (!同槽(比.码)) return false;
@@ -184,7 +186,38 @@ void 端点保护(保护集& 集, const 稳定码& 码, bool 写 = false) {
 void 记录保护(保护集& 集, const 稳定码& 码, bool 写) {
     加保护(集, {2, 码}, 写);
 }
-void 保护范围(保护集& 集, const 读取项& 项) {
+// 只在同次前根内复用。显式传来的端点不能碰巧命中未发表的预测码。
+bool 核原键(提交准备& 组, const 稳定码& 键) {
+    auto [位, 新] = 组.原键声明.try_emplace(键);
+    if (新) 位->second = 页树::有序键(组.前, 键);
+    return 位->second;
+}
+
+// K 全码独立参与比较。分支、逻辑长度、完整内容只生成一个定长竞争桶。
+// 不带宿主或字段码，查无也覆盖将来的插入。碰撞只多同步，不能据此判等。
+资源 等值范围(const 稳定码& 键, const 直接值& 值) {
+    std::uint64_t 桶 = 14695981039346656037ull;
+    auto 混入 = [&](std::uint64_t 字) { 桶 = (桶 ^ 字) * 1099511628211ull; };
+    auto 有符号 = [&](std::int64_t 字) { 混入(static_cast<std::uint64_t>(字) ^ (1ull << 63)); };
+    std::visit([&](const auto& 项) {
+        using 类 = std::decay_t<decltype(项)>;
+        if constexpr (std::is_same_v<类, std::int64_t>) {
+            混入(1); 混入(1); 有符号(项);
+        } else if constexpr (std::is_same_v<类, std::vector<std::int64_t>>) {
+            混入(2); 混入(项.size());
+            for (auto 字 : 项) 有符号(字);
+        } else if constexpr (std::is_same_v<类, std::vector<std::uint64_t>>) {
+            混入(3); 混入(项.size());
+            for (auto 字 : 项) 混入(字);
+        } else {
+            混入(4); 混入(项.size());
+            for (auto 字 : 项) 混入(static_cast<unsigned char>(字));
+        }
+    }, 值);
+    return {域序(索引::等值), 键, {}, {}, 桶};
+}
+
+void 保护范围(提交准备& 组, 保护集& 集, const 读取项& 项) {
     if (!项.附带键.empty()) throw 结论::入口非法;
     for (const auto& 条 : 项.同宿主) 端点保护(集, 条.键);
     std::visit([&](const auto& 查) {
@@ -209,7 +242,10 @@ void 保护范围(保护集& 集, const 读取项& 项) {
                 前缀锁(表, 查.目标);
         } else if constexpr (std::is_same_v<类, 逆查项>) {
             端点保护(集, 查.键);
-            前缀锁(索引::键消费, 查.键);
+            auto* 内容 = std::get_if<字段内容>(&查.条件);
+            auto* 值 = 内容 ? std::get_if<直接值>(内容) : nullptr;
+            if (值 && 核原键(组, 查.键)) 加保护(集, 等值范围(查.键, *值), false);
+            else 前缀锁(索引::键消费, 查.键);
         } else if constexpr (std::is_same_v<类, 自键项>) {
             auto 键 = 页树::记录键(字段关系{{}, {}, {}, 查.标记}).back();
             前缀锁(键.表, 键.首, 键.次);
@@ -224,7 +260,8 @@ bool 重叠(const 保护集& 甲, const 保护集& 乙) {
             return 位 != 乙.end() && (写 || 位->second);
         };
         if (冲突(键)) return true;
-        if (键.序 <= 2) continue;
+        // 等值域没有以字段码结尾的子资源，桶也没有通配值。
+        if (键.序 <= 2 || 键.序 == 域序(索引::等值)) continue;
         if (键.码 != 稳定码{} && 冲突({键.序, 键.首, 键.次})) return true;
         if (键.次 != 稳定码{} && 冲突({键.序, 键.首})) return true;
         if (键.码 == 稳定码{}) {
@@ -275,7 +312,7 @@ void 校验前提(提交准备& 组, const 必要前提& 前提) {
 }
 
 void 发布器::计划资源(提交准备& 组) {
-    auto 加入 = [&](const 原件& 项) {
+    auto 加入 = [&](const 原件& 项, 改动& 变) {
         if (!项) return;
         for (const auto& 键 : 页树::记录键(*项)) {
             if (键.表 == 索引::主表) continue;
@@ -286,6 +323,14 @@ void 发布器::计划资源(提交准备& 组) {
         } else if (auto* 字段 = std::get_if<字段关系>(项.get())) {
             端点保护(组.保护, 字段->宿主); 端点保护(组.保护, 字段->键);
             if (auto* 目标 = std::get_if<稳定码>(&字段->内容)) 端点保护(组.保护, *目标);
+            else {
+                // 同码修改不改变字段键。两侧各取自己的值域，声明只在本轮与构页共用。
+                if (!变.字段键声明.has_value()) {
+                    变.字段键声明 = 字段->键 >= 组.始 ? 组.新有序键.contains(字段->键) : 核原键(组, 字段->键);
+                }
+                if (*变.字段键声明)
+                    加保护(组.保护, 等值范围(字段->键, std::get<直接值>(字段->内容)), true);
+            }
         }
     };
     for (auto& 变 : 组.增量) {
@@ -293,8 +338,8 @@ void 发布器::计划资源(提交准备& 组) {
             记录保护(组.保护, 对象码(*变.旧), true);
             if (auto* 点 = std::get_if<节点>(变.旧.get())) 端点保护(组.保护, 点->编码, true);
         }
-        加入(变.旧);
-        加入(变.新);
+        加入(变.旧, 变);
+        加入(变.新, 变);
     }
 }
 
@@ -355,7 +400,7 @@ bool 发布器::复核及发号(const 提交准备& 组) {
         } else {
             const auto& 约 = std::get<集合要求>(条);
             保护集 首段;
-            保护范围(首段, 约.范围);
+            保护范围(组, 首段, 约.范围);
             if (首段.empty()) throw 结论::入口非法;
             const auto& 候选 = 首段.rbegin()->first;
             auto [始, 末] = 范围表.equal_range(候选);
@@ -373,10 +418,10 @@ bool 发布器::复核及发号(const 提交准备& 组) {
         }
         校验前提(组, 条);
     }
+    // 先解析全组新节点及其声明，再构造字段。每片的位置仍仅能引用本片。
+    auto& 回表 = 组.回.映射;
     for (std::size_t 片号 = 0; 片号 < 片.size(); ++片号) {
         const auto& 列 = 片[片号]->项;
-        auto& 回表 = 组.回.映射;
-        const auto 基 = 回表.size();
         for (std::size_t 位 = 0; 位 < 列.size(); ++位) {
             回填 回{片号, 位};
             std::visit([&](const auto& 指令) {
@@ -385,14 +430,29 @@ bool 发布器::复核及发号(const 提交准备& 组) {
                 else if constexpr (std::is_same_v<类, 删除项>) 回.编码 = 指令.原项.编码;
                 else {
                     回.编码 = 预测码();
-                    if constexpr (std::is_same_v<类, 新节点>) if (指令.父) 回.父边 = 预测码();
+                    if constexpr (std::is_same_v<类, 新节点>) {
+                        if (指令.启用等值索引) 组.新有序键.insert(回.编码);
+                        if (指令.父) 回.父边 = 预测码();
+                    }
                 }
             }, 列[位].操作);
             if (!已改.insert(回.编码).second) throw 结论::重复或基数冲突;
             回表.push_back(std::move(回));
         }
-        auto 解析 = [&](const 端点& 指) -> 稳定码 {
+    }
+    std::size_t 基{};
+    for (const auto* 段 : 片) {
+        const auto& 列 = 段->项;
+        auto 解析 = [&](const 端点& 指, bool 字段键 = false) -> 稳定码 {
             if (auto* 码 = std::get_if<稳定码>(&指)) {
+                if (字段键) {
+                    try { 核原键(组, *码); }
+                    catch (结论 错) {
+                        if (错 == 结论::对象未找到) throw 结论::引用目标未找到;
+                        throw;
+                    }
+                    return *码;
+                }
                 auto 点 = 页树::定位页(根, *码);
                 if (!点) throw 结论::引用目标未找到;
                 if (!std::holds_alternative<节点>(*点)) throw 结论::对象类别不符;
@@ -421,12 +481,13 @@ bool 发布器::复核及发号(const 提交准备& 组) {
                 };
                 if constexpr (std::is_same_v<类, 新节点>) {
                     变.新 = std::make_shared<记录>(节点{回.编码});
+                    变.启用等值索引 = 指令.启用等值索引;
                     if (指令.父) 组.增量.push_back({{}, std::make_shared<记录>(外部关系{
                         *回.父边, 解析(*指令.父), 回.编码, 边类::父子, 指令.角色})});
                 } else if constexpr (std::is_same_v<类, 新边>) 写边(指令);
                 else if constexpr (std::is_same_v<类, 改边>) { 变.旧 = 旧项(种类::边); 写边(指令.新值); }
                 else if constexpr (std::is_same_v<类, 新字段>) {
-                    变.新 = std::make_shared<记录>(字段关系{回.编码, 解析(指令.宿主), 解析(指令.键), 内容(指令.内容)});
+                    变.新 = std::make_shared<记录>(字段关系{回.编码, 解析(指令.宿主), 解析(指令.键, true), 内容(指令.内容)});
                 } else if constexpr (std::is_same_v<类, 改字段>) {
                     变.旧 = 旧项(种类::字段);
                     const auto& 旧 = std::get<字段关系>(*变.旧);
@@ -438,6 +499,7 @@ bool 发布器::复核及发号(const 提交准备& 组) {
             if (变.新 && (项.取后值 || !变.旧)) 回.后值 = *变.新;
             if (回.有变化) 组.增量.push_back(std::move(变));
         }
+        基 += 列.size();
     }
     计划资源(组);
     return 组;
@@ -458,7 +520,7 @@ bool 发布器::切换当前根已加锁(提交准备& 组, 占额* 额度) {
     return true;
 }
 
-发布结果 发布器::办理发布(const 发布请求& 输入, bool 引导) {
+发布结果 发布器::办理发布(const 发布请求& 输入, bool 引导, const 稳定码& 入口) {
     阶段 本段 = 阶段::预检;
     bool 引导已写{};
     try {
@@ -474,6 +536,17 @@ bool 发布器::切换当前根已加锁(提交准备& 组, 占额* 额度) {
                 片.push_back(项.内容.get());
             }
             if (片.empty()) throw 结论::入口非法;
+        }
+        // 技术绑定独立于五类结构引用。直接组和封存组合均以发表时的绑定为准。
+        if (入口 != 稳定码{}) for (const auto* 段 : 片) for (const auto& 项 : 段->项) {
+            auto* 删 = std::get_if<删除项>(&项.操作);
+            if (删 && 删->原项.类别 == 种类::节点 && 删->原项.编码 == 入口) {
+                发布结果 拒绝;
+                拒绝.结果状态 = 结论::仍被引用;
+                拒绝.失败阶段 = 阶段::重验;
+                拒绝.诊断 = "入口技术绑定";
+                return 拒绝;
+            }
         }
         重办序 序{*this};
         bool 重办 = false, 补后排队 = false;

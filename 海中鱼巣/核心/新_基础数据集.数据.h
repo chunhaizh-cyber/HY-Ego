@@ -111,8 +111,9 @@ struct 打开结果 : 回执 {
     库标识 原库{};
     意图 用途{};
     bool 已核收{};
+    std::optional<稳定码> 入口根;
 };
-struct 核收引导请求 { 库标识 预期库{}; bool 装配已核对{}; };
+struct 核收引导请求 { 库标识 预期库{}; bool 装配已核对{}; 稳定码 入口根; };
 struct 核收引导结果 : 回执 {};
 struct 保存屏障请求 { std::uint64_t 等待毫秒{}; };
 struct 保存屏障结果 : 回执 {};
@@ -169,6 +170,7 @@ struct 自键项 {
 struct 逆查项 {
     稳定码 键;
     限定 条件;
+    bool 要求有序定位{};
     bool operator==(const 逆查项&) const = default;
 };
 struct 固定投影项 {
@@ -236,7 +238,7 @@ struct 核对结果 : 回执 {
 struct 本片位置 { std::uint64_t 序位{}; };
 using 端点 = std::variant<稳定码, 本片位置>;
 using 写入内容 = std::variant<直接值, 端点>;
-struct 新节点 { std::optional<端点> 父; std::int64_t 角色{}; };
+struct 新节点 { std::optional<端点> 父; std::int64_t 角色{}; bool 启用等值索引{}; };
 struct 新边 { 端点 源, 目标; 边类 类型{}; std::int64_t 角色{}; };
 struct 改边 { 稳定码 原码; 新边 新值; };
 struct 新字段 { 端点 宿主, 键; 写入内容 内容; };

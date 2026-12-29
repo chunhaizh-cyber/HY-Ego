@@ -148,10 +148,10 @@ void 写足(HANDLE 句, 字节段 源) {
     return 路径(绝对根);
 }
 
-路径 段名(const 路径& 根, 文件族 族, const 稳定码& 段) {
+路径 段名(const 路径& 根, 文件族 族, const 稳定码& 段, const wchar_t* 前缀 = L"HYDS-P2-") {
     字节串 序;
     编码器::编码写出(序, 段);
-    std::wstring 名 = L"HYDS-P1-" + std::to_wstring(static_cast<unsigned>(族)) + L"-";
+    std::wstring 名 = 前缀 + std::to_wstring(static_cast<unsigned>(族)) + L"-";
     for (auto 字 : 序) {
         名.push_back(L"0123456789abcdef"[字 >> 4]);
         名.push_back(L"0123456789abcdef"[字 & 15]);
@@ -162,7 +162,7 @@ void 写足(HANDLE 句, 字节段 源) {
 
 字节串 包帧(const 库标识& 库, const 帧位& 位, 字节段 内容) {
     if (内容.size() > 帧限) throw 结论::资源失败;
-    字节串 帧{'H','Y','D','S','-','P','1',static_cast<std::uint8_t>(位.族)};
+    字节串 帧{'H','Y','D','S','-','P','2',static_cast<std::uint8_t>(位.族)};
     帧.reserve(内容.size() + 160);
     帧.insert(帧.end(), 库.begin(), 库.end());
     编码器::编码写出(帧, 位.段);
@@ -179,7 +179,7 @@ void 写足(HANDLE 句, 字节段 源) {
     return 帧;
 }
 字节串 解帧(const 库标识& 库, const 帧位& 位, const 字节串& 缓) {
-    constexpr std::string_view 格式 = "HYDS-P1";
+    constexpr std::string_view 格式 = "HYDS-P2";
     if (缓.size() < 56 || !std::equal(格式.begin(), 格式.end(), 缓.begin()) ||
         缓[7] != static_cast<unsigned>(位.族)) throw 结论::格式不支持;
     if (!std::equal(库.begin(), 库.end(), 缓.begin()+8)) throw 结论::库身份不符;
@@ -301,8 +301,19 @@ void 介质::领取独占(const 打开请求& 请求) {
         库.目录.push_back(取文件(当前, FILE_READ_ATTRIBUTES, FILE_SHARE_READ | FILE_SHARE_WRITE,
             OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT));
     }
-    库.租约 = 取文件(库.根 / L"HYDS-P1.lock", GENERIC_READ | GENERIC_WRITE, 0,
-        首建 ? CREATE_NEW : OPEN_EXISTING, 直写);
+    try {
+        库.租约 = 取文件(库.根 / L"HYDS-P2.lock", GENERIC_READ | GENERIC_WRITE, 0,
+            首建 ? CREATE_NEW : OPEN_EXISTING, 直写);
+    } catch (结论 错) {
+        if (首建 || 错 != 结论::材料不完整) throw;
+        // 仅辨识首个旧生效帧的技术头，禁止解释旧载荷或在已有目录补建文件。
+        const auto 位 = 槽位(0, 0);
+        const auto 头 = 读足(段名(库.根, 位.族, 位.段, L"HYDS-P1-"), 0, 8);
+        constexpr std::string_view 旧格式 = "HYDS-P1";
+        if (std::equal(旧格式.begin(), 旧格式.end(), 头.begin()) &&
+            头.back() == static_cast<unsigned>(位.族)) throw 结论::格式不支持;
+        throw;
+    }
     if (首建) {
         写足(库.租约.值, 库.库);
         if (!HY_L1_FILE(刷次数, 刷时, 刷次数, 0, nullptr, FlushFileBuffers(库.租约.值))) throw 结论::保存故障;
@@ -330,8 +341,9 @@ void 介质::领取独占(const 打开请求& 请求) {
         if (!口.句 || 口.段 != 位.段) {
             auto 句 = 取文件(段名(文件->根, 位.族, 位.段), GENERIC_READ,
                 FILE_SHARE_READ | FILE_SHARE_WRITE, OPEN_EXISTING, FILE_FLAG_OPEN_REPARSE_POINT);
-            口.段 = 位.段;
+            // 句柄接管可能分配失败，成功后才能用无抛赋值切换段号。
             口.句.reset(std::exchange(句.值, INVALID_HANDLE_VALUE), [](HANDLE 读) { CloseHandle(读); });
+            口.段 = 位.段;
         }
         return 解帧(文件->库, 位, 读足(口.句.get(), 位.偏移, 位.长度));
     }
