@@ -3,15 +3,27 @@
 
 namespace 海中鱼巣 {
 enum class 重构_语法种类 : std::int64_t { 语序=1, 形态, 一致 };
+struct 重构_角色出现数 {
+    std::string 局部;
+    std::int64_t 最少{},最多{};
+    bool operator==(const 重构_角色出现数&) const = default;
+};
+struct 重构_角色先后 {
+    std::string 前,后;
+    bool operator==(const 重构_角色先后&) const = default;
+};
 struct 重构_语法定义 {
     std::string 编号;
     重构_语法种类 种类{};
     std::string 条件, 结果文本;
+    std::variant<std::monostate,重构_角色出现数,重构_角色先后> 约束;
+    std::optional<基础数据::稳定码> 依据;
     bool operator==(const 重构_语法定义&) const = default;
 };
 struct 重构_规则声明 {
     重构_语法定义 定义;
     std::int64_t 来源行{};
+    std::string 来源批次;
 };
 class 重构_规则组 final {
     friend class 重构_语法类;
@@ -38,11 +50,12 @@ struct 重构_规则批结果 : 重构_结构回执 {
     std::size_t 完成数{};
 };
 class 重构_语法类 final {
+    friend class 重构_语法初始化;
     const 重构_语言类& 语言_;
-    std::array<基础数据::稳定码,10> 键_{};
+    std::array<基础数据::稳定码,15> 键_{};
     bool 就绪_{}, 首建_{};
     重构_规则结果 处理(重构_语言身份, std::string_view, 重构_规则身份,
-        const 重构_规则记录*) const noexcept;
+        const 重构_规则记录*, 基础数据::变化组* 基础保护=nullptr) const noexcept;
 public:
     explicit 重构_语法类(const 重构_语言类& 语言) noexcept : 语言_(语言) {}
     重构_结构回执 初始化(重构_引导方式) noexcept;

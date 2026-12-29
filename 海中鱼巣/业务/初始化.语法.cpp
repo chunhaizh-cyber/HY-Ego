@@ -75,6 +75,109 @@ using namespace 定键内部;
         回.步骤=步::交付;
     });
 }
+重构_语法签发结果 重构_语法初始化::签发角色规则(const 重构_语言类& 语言,const 重构_语法类& 语法,
+    重构_材料身份 原文) noexcept {
+    return 受理<重构_语法签发结果>([&](重构_语法签发结果& 回) {
+        if (&语法.语言_!=&语言) { 回.状态=判::输入非法; return; }
+        auto 基础=签发中文基础组(语言,原文);
+        if (!基础.声明) { 回=std::move(基础); return; }
+        auto 文=语言.材料_.获取材料(原文);
+        if (!文.信息) { static_cast<答&>(回)=std::move(static_cast<答&>(文)); return; }
+        回.状态=判::输入非法;
+        回.步骤=步::核验;
+        重构_规则组 组;
+        组.归属_=&语言;
+        组.原文_=原文;
+        组.语种_=基础.声明->语种_;
+        std::map<std::string,std::size_t> 已见;
+        std::vector<std::string> 依据;
+        std::map<std::string,基础数据::稳定码> 待核;
+        std::set<std::string> 角色;
+        std::map<std::string,std::string> 对应;
+        std::vector<重构_规则声明> 局部;
+        std::string 版本;
+        std::istringstream 流(文.信息->原文);
+        for (std::string 行;std::getline(流,行);) {
+            ++回.当前行;
+            std::istringstream 字(行);
+            std::string 令,余;
+            if (!(字>>令)) continue;
+            if (令=="含义网模式") {
+                std::string 锚,模式,类,目;
+                if (!版本.empty() || !(字>>锚>>模式>>版本>>类>>目) || 字>>余) return;
+                角色.clear(); 对应.clear(); 局部.clear();
+                continue;
+            }
+            if (版本.empty()) continue;
+            if (令=="网角色") {
+                std::string 号;
+                if (!(字>>号) || !角色.insert(号).second) return;
+            } else if (令=="网语法依据") {
+                std::string 号,原,批;
+                if (!(字>>号>>原>>批) || 字>>余 || !对应.emplace(号,原).second) return;
+            } else if (令=="网按角色出现数" || 令=="网按角色先后") {
+                auto& 项=局部.emplace_back();
+                项.来源行=回.当前行;
+                项.来源批次=版本;
+                auto& 定=项.定义;
+                if (!(字>>定.编号)) return;
+                if (令=="网按角色出现数") {
+                    auto& 次=定.约束.emplace<重构_角色出现数>();
+                    if (!(字>>次.局部>>次.最少>>次.最多) || 字>>余 || 次.最少<0 || 次.最多<次.最少) return;
+                    定.种类=重构_语法种类::一致;
+                    定.条件="局部角色出现数"; 定.结果文本="出现数须在声明区间内";
+                } else {
+                    auto& 序=定.约束.emplace<重构_角色先后>();
+                    if (!(字>>序.前>>序.后) || 字>>余 || 序.前==序.后) return;
+                    定.种类=重构_语法种类::语序;
+                    定.条件="两个必需角色各有唯一出现"; 定.结果文本="前角色先于后角色且范围不交叉";
+                }
+            } else if (令=="结束含义网模式") {
+                if (字>>余) return;
+                std::set<std::string> 本次;
+                for (auto& 项 : 局部) {
+                    auto& 定=项.定义;
+                    if (!本次.insert(定.编号).second) { 回.状态=判::重复; return; }
+                    if (auto* 次=std::get_if<重构_角色出现数>(&定.约束)) {
+                        if (!角色.contains(次->局部)) return;
+                    } else {
+                        auto& 序=std::get<重构_角色先后>(定.约束);
+                        if (!角色.contains(序.前) || !角色.contains(序.后)) return;
+                    }
+                    auto& 原=对应[定.编号];
+                    auto [首,新]=已见.try_emplace(定.编号,组.项_.size());
+                    if (!新) {
+                        if (组.项_.at(首->second).定义!=定 || 依据.at(首->second)!=原) { 回.状态=判::引用冲突; return; }
+                        continue;
+                    }
+                    if (!原.empty()) 待核.try_emplace(原);
+                    依据.push_back(原);
+                    组.项_.push_back(std::move(项));
+                }
+                版本.clear();
+            }
+        }
+        if (流.bad() || !版本.empty() || 组.项_.empty()) { 回.状态=判::材料缺失; return; }
+        for (auto& [号,码] : 待核) 回.所需基础编号.push_back(号);
+        for (auto& 项 : 基础.声明->规则()) {
+            auto 需=待核.find(项.定义.编号);
+            if (需==待核.end()) continue;
+            auto 读=语法.按编号读取(组.语种_,需->first);
+            if (!读.信息) { static_cast<答&>(回)=std::move(static_cast<答&>(读)); return; }
+            if (读.信息->声明.定义!=项.定义) { 回.状态=判::引用冲突; return; }
+            需->second=读.信息->身份.编码;
+        }
+        for (size_t i=0;i<依据.size();++i) if (!依据[i].empty()) {
+            auto 码=待核.at(依据[i]);
+            if (码==基础数据::稳定码{}) { 回.状态=判::材料缺失; return; }
+            组.项_[i].定义.依据=码;
+        }
+        回.声明=std::move(组);
+        回.状态=判::就绪;
+        回.步骤=步::交付;
+    });
+}
+
 重构_句型签发结果 重构_语法初始化::签发二元陈述(const 重构_语言类& 语言,重构_材料身份 原文) noexcept {
     return 受理<重构_句型签发结果>([&](重构_句型签发结果& 回) {
         auto 文=语言.材料_.获取材料(原文);
