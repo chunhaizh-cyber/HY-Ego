@@ -73,20 +73,24 @@ void 写足(HANDLE 句, 字节段 源) {
         源 = 源.subspan(实);
     }
 }
-字节串 读足(const 路径& 名, std::uint32_t 偏移, std::uint32_t 长度) {
-    auto 句 = 取文件(名, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, OPEN_EXISTING, FILE_FLAG_OPEN_REPARSE_POINT);
+字节串 读足(HANDLE 读口, std::uint32_t 偏移, std::uint32_t 长度) {
     LARGE_INTEGER 大小{};
-    if (!GetFileSizeEx(句.值, &大小) || 大小.QuadPart <= 0 || 大小.QuadPart > 段限) throw 结论::材料不完整;
+    if (!GetFileSizeEx(读口, &大小) || 大小.QuadPart <= 0 || 大小.QuadPart > 段限) throw 结论::材料不完整;
     if (!长度) 长度 = static_cast<std::uint32_t>(大小.QuadPart);
     if (长度 > 帧限 || 长度 > 大小.QuadPart || 偏移 > 大小.QuadPart - 长度) throw 结论::材料不完整;
-    定址(句.值, 偏移);
+    定址(读口, 偏移);
     字节串 返回(长度);
     for (DWORD 已读 = 0; 已读 < 长度;) {
         DWORD 实{};
-        if (!ReadFile(句.值, 返回.data() + 已读, 长度 - 已读, &实, nullptr) || !实) throw 结论::材料不完整;
+        if (!ReadFile(读口, 返回.data() + 已读, 长度 - 已读, &实, nullptr) || !实) throw 结论::材料不完整;
         已读 += 实;
     }
     return 返回;
+}
+
+字节串 读足(const 路径& 名, std::uint32_t 偏移, std::uint32_t 长度) {
+    auto 句 = 取文件(名, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, OPEN_EXISTING, FILE_FLAG_OPEN_REPARSE_POINT);
+    return 读足(句.值, 偏移, 长度);
 }
 
 路径 核卷(const 路径& 根) {
@@ -288,9 +292,22 @@ void 介质::领取独占(const 打开请求& 请求) {
     if (!ReadFile(库.租约.值, 读回.data(), 16, &实, nullptr) || 实 != 16 || 读回 != 库.库) throw 结论::库身份不符;
 }
 
-字节串 介质::读完整帧(const 帧位& 位) const {
+字节串 介质::读完整帧(const 帧位& 位, 页核读* 本批) const {
     if (位.段 == 稳定码{} || !位.长度 || 位.族 < 文件族::页 || 位.族 > 文件族::清单)
         throw 结论::恢复证据冲突;
+    if (本批) {
+        if ((本批->所属 && 本批->所属 != 文件.get()) || (位.族 != 文件族::页 && 位.族 != 文件族::溢出))
+            throw 结论::内部不一致;
+        本批->所属 = 文件.get();
+        auto& 口 = 位.族 == 文件族::页 ? 本批->首 : 本批->续;
+        if (!口.句 || 口.段 != 位.段) {
+            auto 句 = 取文件(段名(文件->根, 位.族, 位.段), GENERIC_READ,
+                FILE_SHARE_READ | FILE_SHARE_WRITE, OPEN_EXISTING, FILE_FLAG_OPEN_REPARSE_POINT);
+            口.段 = 位.段;
+            口.句.reset(std::exchange(句.值, INVALID_HANDLE_VALUE), [](HANDLE 读) { CloseHandle(读); });
+        }
+        return 解帧(文件->库, 位, 读足(口.句.get(), 位.偏移, 位.长度));
+    }
     return 解帧(文件->库, 位, 读足(段名(文件->根, 位.族, 位.段), 位.偏移, 位.长度));
 }
 字节串 介质::读完整帧(unsigned 槽, unsigned 副本) const {

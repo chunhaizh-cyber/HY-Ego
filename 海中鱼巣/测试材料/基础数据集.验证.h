@@ -16,6 +16,8 @@ public:
     TEST_METHOD(Scaling);
     TEST_METHOD(Million);
     TEST_METHOD(Capacity);
+    TEST_METHOD(ColdRead);
     TEST_METHOD(Pressure);
+    TEST_METHOD(GroupWrite);
 };
 }

@@ -18,7 +18,18 @@ struct 介质 final {
     介质();
     ~介质();
     void 领取独占(const 打开请求& 请求);
-    字节串 读完整帧(const 帧位& 位) const;
+    // 独立核读者只在同一轮刷新后的核读区间持有句柄，按页与溢出各留一个。
+    class 页核读 {
+        friend struct 介质;
+        struct 段读口 { 稳定码 段; std::shared_ptr<void> 句; };
+        const 会话* 所属{};
+        段读口 首, 续;
+    public:
+        页核读() = default;
+        页核读(const 页核读&) = delete;
+        页核读& operator=(const 页核读&) = delete;
+    };
+    字节串 读完整帧(const 帧位& 位, 页核读* 本批 = nullptr) const;
     字节串 读完整帧(unsigned 槽, unsigned 副本) const;
     帧位 写完整帧(文件族 族, const 稳定码& 组, const 稳定码& 序, 字节段 内容);
     void 写完整帧(unsigned 槽, unsigned 副本, 字节段 内容);

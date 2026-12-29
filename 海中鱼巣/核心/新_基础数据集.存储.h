@@ -26,6 +26,7 @@ class 存储器;
 struct 占额 {
     std::list<待存组> 暂放;
     存储器* 所属{};
+    std::chrono::steady_clock::duration 余等{std::chrono::milliseconds(100)};
     bool 已交{};
     ~占额();
 };
@@ -47,6 +48,7 @@ class 存储器 final {
     std::mutex 队门;
     std::condition_variable 通知, 完成;
     std::list<待存组> 待写;
+    std::list<const 占额*> 等额;
     稳定码 预留目标, 已预留, 连续, 已检查;
     std::multiset<稳定码> 屏障;
     std::map<稳定码, 根引> 待检查;

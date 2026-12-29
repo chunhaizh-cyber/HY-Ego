@@ -614,20 +614,45 @@ void Verification::Capacity() {
         测.资源("sampled");
     }
     测.关(true);
+    码列 实取{宿主,键};
+    实取.insert(实取.end(),表.begin(),表.end());
+    存回执(测.根/"bulk.ids",实取);
 }
-void Verification::Pressure() {
-    实测 测("pressure");
-    测.持久("backlog",true,256*兆,2);
+
+void Verification::ColdRead() {
+    实测 测("cold");
+    auto 号 = 读回执(测.根/"bulk.ids",32770);
+    测.持久("bulk",false);
+    auto 范 = 字段(号[0],号[1]);
+    范.只取身份 = true;
+    码列 全部(号.begin()+2,号.end());
+    测.判({相等项{范,全部}},结论::核对成立);
+    for (std::size_t i=0;i<1024;++i) {
+        const auto 位 = (i*997) % 全部.size();
+        auto 头 = std::to_string(位);
+        头.resize(65536,static_cast<char>('A'+位%26));
+        核(测.取(种类::字段,全部[位]) == 记录{字段关系{全部[位],号[0],号[1],直接值{头}}});
+    }
+    测.核收();
+    测.证据 << "restored_ids=" << 全部.size() << " checked_values=1024" << std::endl;
+    测.关(true);
+}
+
+namespace {
+void 投递对照(const char* 名, const char* 路, std::uint64_t 槽数) {
+    实测 测(名);
+    测.持久(路,true,256*兆,槽数);
     auto 基 = 测.写(多点(2));
     逐码核(测,基); 测.核收();
     auto 宿 = 码(基), 键 = 码(基,1);
     std::atomic_uint64_t 接收{}, 拒收{};
-    for (int 速率 : {100,2000,12000,200}) {
+    for (int 速率 : {100,2000,12000,200,20}) {
+        const int 次数 = 速率 == 20 ? 120 : 400;
         std::barrier 起(5);
         const auto 始 = 当前() + 20000000;
         auto 办 = [&](int 号) {
             起.arrive_and_wait();
-            for (int i=号;i<400;i+=4) {
+            for (int i=号;i<次数;i+=4) {
                 auto 时 = 始 + 1000000000ll*i/速率;
                 std::this_thread::sleep_until(时钟::time_point(std::chrono::duration_cast<时钟::duration>(秒表(时))));
                 发布请求 求{单项({新字段{宿,键,整(i)}})};
@@ -648,7 +673,10 @@ void Verification::Pressure() {
         测.证据 << "rate=" << 速率 << " accepted=" << 接收 << " refused=" << 拒收 << std::endl;
         测.资源("drained");
     }
-    核(接收 > 0 && 接收 + 拒收 == 1600);
+    核(接收 > 0 && 接收 + 拒收 == 1720);
     测.关(true);
 }
+}
+void Verification::Pressure() { 投递对照("pressure","backlog",2); }
+void Verification::GroupWrite() { 投递对照("group","default",4096); }
 }

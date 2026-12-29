@@ -28,7 +28,7 @@ using 页引 = std::shared_ptr<页槽>;
 struct 树根 { 页引 顶; 稳定码 序; };
 using 根引 = std::shared_ptr<const 树根>;
 struct 页额 {
-    std::atomic_uint64_t 已用{};
+    std::atomic_uint64_t 已用{}, 待落页量{};
     std::uint64_t 限额{};
     std::mutex 队门;
     std::deque<std::weak_ptr<页槽>> 冷队, 热队;
@@ -50,6 +50,9 @@ struct 页槽 {
     std::weak_ptr<const 页> 在途;
     帧位 地址;
     稳定码 替换序; // 旧检查点晚于换根写出此页时，按真正替换它的组登记。
+    // 按独立的待落逻辑页及其溢出量计压，同一槽被多根共享只计一次。
+    std::uint64_t 待落{};
+    ~页槽() { if (待落) 预算->待落页量.fetch_sub(待落); }
     bool 再访{};
 };
 
