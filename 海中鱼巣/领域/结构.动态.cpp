@@ -1,5 +1,8 @@
 #include "结构.颜色参与.h"
 #include "结构.动态.h"
+#include <algorithm>
+#include <map>
+#include <set>
 
 namespace 海中鱼巣 {
 using namespace 定键内部;
@@ -68,6 +71,10 @@ bool 重构_动态类::参加颜色(重构_颜色参与& 事) const {
 }
 
 重构_原子动态结果 重构_动态类::按码读取原子动态(重构_动态身份 身份) const noexcept {
+    return 读原子(身份,nullptr,nullptr);
+}
+
+重构_原子动态结果 重构_动态类::读原子(重构_动态身份 身份,基础数据::变化组* 联合,基础数据::稳定码* 类型码) const noexcept {
     using namespace 基础数据;
     return 受理<重构_原子动态结果>([&](重构_原子动态结果& 回) {
         const auto& 场=状态_.场景_;
@@ -77,7 +84,8 @@ bool 重构_动态类::参加颜色(重构_颜色参与& 事) const {
         const auto 本=身份.编码;
         if (本==稳定码{}) { 回.状态=判::输入非法; return; }
         回.步骤=步::定位;
-        变化组 组;
+        变化组 局部;
+        auto& 组=联合 ? *联合 : 局部;
         读取请求 求;
         for (auto i : {13,5,6,7,8,9,15}) 求.项.push_back(读取项{宿主字段项{本,键[i]}});
         求.项.push_back(读取项{邻接项{本,方向::入向,边类::父子}});
@@ -115,13 +123,102 @@ bool 重构_动态类::参加颜色(重构_颜色参与& 事) const {
             前.引用计数<2 || 后.引用计数<2) { 回.状态=判::损坏; return; }
         求.项={读取项{邻接项{前.特征.编码,方向::入向,边类::父子}},
             读取项{宿主字段项{实.实例概念,键[13]}}};
+        if (类型码) 求.项.push_back(读取项{宿主字段项{实.实例概念,键[12]}});
         读取结果 验;
         if (!取保护(库,求,验,组,回)) return;
         auto* 持=条文内部::取边(验.逐项[0],回);
         if (!持) return;
         if (持->源!=实.主题 || 持->角色!=特征结构内部::持有角色) { 回.状态=判::引用冲突; return; }
-        if (!核引用(验.逐项[1],实.实例概念,键[13],键[11],回) || !同根复核(库,组,回)) return;
+        if (!核引用(验.逐项[1],实.实例概念,键[13],键[11],回)) return;
+        if (类型码) {
+            auto* 项=特征结构内部::单字段(验.逐项[2],实.实例概念,键[12],回);
+            if (!项) return;
+            auto* 根=std::get_if<稳定码>(&项->内容);
+            if (!根 || *根==稳定码{}) { 回.状态=判::损坏; return; }
+            *类型码=*根;
+        }
+        if (!联合 && !同根复核(库,组,回)) return;
         回.信息=实;
+        回.状态=判::已读;
+        回.步骤=步::交付;
+    });
+}
+
+重构_期间结果 重构_动态类::读取复合期间(基础数据::稳定码 主题,基础数据::稳定码 场景,
+    std::span<const 重构_动态身份> 成员) const noexcept {
+    using namespace 基础数据;
+    using 结=重构_期间核验;
+    return 受理<重构_期间结果>([&](重构_期间结果& 回) {
+        auto 拒=[&](结 因,判 码=判::输入非法) { 回.核验=因; 回.状态=码; };
+        if (主题==稳定码{} || 场景==稳定码{}) { 回.状态=判::输入非法; return; }
+        if (成员.size()<2) return 拒(结::成员不足,判::材料缺失);
+        std::set<稳定码> 唯一;
+        for (auto 动:成员) {
+            if (动.编码==稳定码{}) { 回.状态=判::输入非法; return; }
+            if (!唯一.insert(动.编码).second) return 拒(结::成员重复,判::重复);
+        }
+        重构_复合期间 实{主题,场景};
+        变化组 组;
+        std::map<稳定码,std::size_t> 位置;
+        std::map<稳定码,std::pair<std::int64_t,稳定码>> 已见;
+        std::map<std::int64_t,std::vector<重构_时点>> 时轴;
+        回.步骤=步::定位;
+        for (auto 动:成员) {
+            稳定码 型{};
+            auto 读=读原子(动,&组,&型);
+            if (!读.信息) { static_cast<答&>(回)=std::move(static_cast<答&>(读)); return; }
+            auto& 项=*读.信息;
+            if (项.主题!=主题) return 拒(结::跨主体,判::范围未开放);
+            const auto& [前,后]=项.两态;
+            if (前.发生场景!=场景) return 拒(结::跨场景);
+            if (!前.固定值 || !后.固定值 || 前.固定值->index()!=后.固定值->index()) { 回.状态=判::损坏; return; }
+            auto [位,新]=位置.emplace(前.特征.编码,实.通道.size());
+            if (新) 实.通道.push_back({前.特征.编码,型});
+            auto& 路=实.通道.at(位->second);
+            if (路.特征类型!=型) { 回.状态=判::引用冲突; return; }
+            for (auto& 态:项.两态) {
+                auto 时间=态.实例绝对UTC纳秒;
+                auto [原,初]=已见.emplace(态.状态.编码,std::pair{时间,型});
+                if (初) 时轴[时间].push_back({态.状态.编码,型});
+                else if (原->second!=std::pair{时间,型}) { 回.状态=判::前提变化; return; }
+            }
+            路.成员.push_back(std::move(项));
+        }
+        回.步骤=步::核验;
+        if (!同根复核(状态_.库_,组,回)) return;
+        for (auto& 路:实.通道) {
+            auto& 列=路.成员;
+            std::sort(列.begin(),列.end(),[](const auto& a,const auto& b) {
+                return a.两态[0].实例绝对UTC纳秒<b.两态[0].实例绝对UTC纳秒;
+            });
+            for (std::size_t i=1;i<列.size();++i)
+                if (列[i-1].两态[1].状态.编码!=列[i].两态[0].状态.编码) return 拒(结::通道断裂);
+        }
+        for (auto& [时,列]:时轴) {
+            std::sort(列.begin(),列.end(),[](auto a,auto b){return a.状态<b.状态;});
+            实.时间组.push_back({时,std::move(列)});
+        }
+        // 同刻只取一向，跨组只访问紧邻下一组。绝对时刻已升序，差最多为 UINT64_MAX。
+        for (std::size_t i=0;i<实.时间组.size();++i) {
+            const auto& 左=实.时间组[i];
+            for (std::size_t j=i;j<实.时间组.size() && j<=i+1;++j) {
+                const auto& 右=实.时间组[j];
+                const auto 差=static_cast<std::uint64_t>(右.实例绝对UTC纳秒)-static_cast<std::uint64_t>(左.实例绝对UTC纳秒);
+                const bool 饱和=差>static_cast<std::uint64_t>(INT64_MAX);
+                std::int64_t 间隔=INT64_MAX;
+                if (!饱和) 间隔=static_cast<std::int64_t>(差);
+                for (std::size_t a=0;a<左.同刻.size();++a)
+                    for (std::size_t b=i==j?a+1:0;b<右.同刻.size();++b) {
+                        const auto& 前=左.同刻[a];
+                        const auto& 后=右.同刻[b];
+                        if (前.特征类型!=后.特征类型)
+                            实.时间对.push_back({前,后,间隔,饱和});
+                    }
+            }
+        }
+        if (实.时间对.empty()) return 拒(结::类型不足);
+        回.信息=std::move(实);
+        回.核验=结::符合;
         回.状态=判::已读;
         回.步骤=步::交付;
     });

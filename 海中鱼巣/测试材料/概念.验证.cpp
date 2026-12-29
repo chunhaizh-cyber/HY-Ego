@@ -544,7 +544,7 @@ void 本地加工(bool 首建, bool 发生 = false, bool 同域 = false, bool �
     核(库.保存屏障({120000}).结果状态 == 结论::保存已确认);
     核(库.关闭({}).结果状态 == 结论::已关闭);
 }
-void 多型验证(bool 首建, bool 拆分 = false) {
+void 多型验证(bool 首建, bool 拆分 = false, bool 期间 = false) {
     using 判 = 重构_结构结论;
     新_基础数据集 库;
     重构_四根引用 引用;
@@ -600,6 +600,65 @@ void 多型验证(bool 首建, bool 拆分 = false) {
         }
         return 回.信息.value();
     };
+    if (期间) {
+        if (首建) {
+            auto 建=[&] { return 查(场景.建立本地空成员(绑,{}),__LINE__).成员.at(0).存在; };
+            auto 父=建(),新=建(),子=建();
+            auto 前=查(存在.建立首次组成(绑,服务,父,子),__LINE__);
+            auto 首=查(场景.写入成员颜色(绑,加工,子,色[0]),__LINE__);
+            auto 次=查(场景.写入成员颜色(绑,加工,子,色[1]),__LINE__);
+            auto 换=查(存在.变更组成(绑,服务,加工,子,前.关系,新),__LINE__);
+            auto 末=查(场景.写入成员颜色(绑,加工,子,色[2]),__LINE__);
+            核(换.动态 && 次.动态 && 末.动态 && 末.特征.编码==首.特征.编码 && 换.专属==首.专属);
+        }
+        auto 范围=查(场景.读取本地成员范围(绑,域::直接),__LINE__);
+        核(范围.成员.size()==3);
+        int 数=0;
+        for (auto& 行:范围.成员) {
+            auto 子=行.存在;
+            auto 读=存在.读取组成变化(绑,服务,加工,子);
+            if (读.状态==判::未找到) continue;
+            auto 换=查(读,__LINE__);
+            auto 颜=查(场景.读取成员颜色(绑,加工,子),__LINE__);
+            核(换.动态 && 颜.变化序列.size()==2 && 颜.状态组.size()==3 && 颜.专属==换.专属);
+            const auto 甲=颜.变化序列[0].动态,乙=颜.变化序列[1].动态;
+            const std::array 列{乙,重构_动态身份{*换.动态},甲};
+            using 结=重构_期间核验;
+            auto 取=[&](auto 组) { return 动态.读取复合期间(子.编码,本.编码,组); };
+            核(取(std::array{甲,甲}).核验==结::成员重复 && 取(std::array{乙,甲}).核验==结::类型不足);
+            核(动态.读取复合期间(子.编码,根.编码,列).核验==结::跨场景);
+            auto 结果=取(列);
+            auto 实=查(结果,__LINE__);
+            核(结果.核验==结::符合 && !结果.发表 && 实.通道.size()==2 && 实.主题==子.编码 && 实.场景==本.编码);
+            for (auto& 路:实.通道) {
+                if (路.特征==颜.特征.编码) {
+                    核(路.成员.size()==2 && 路.成员[0].动态.编码==甲.编码 && 路.成员[1].动态.编码==乙.编码);
+                    核(路.成员[0].两态[1].状态.编码==路.成员[1].两态[0].状态.编码);
+                    核(路.特征类型==类型.读取非标量类型(重构_非标量来源::RGB颜色).信息.value().身份.编码);
+                } else 核(路.特征==换.所属整体.编码 && 路.特征类型==定.信息->身份.编码 &&
+                    路.成员.size()==1 && 路.成员[0].动态.编码==*换.动态);
+            }
+            std::size_t 总=0,对数=0;
+            for (std::size_t i=0;i<实.时间组.size();++i) {
+                auto& 左=实.时间组[i];
+                总+=左.同刻.size();
+                for (std::size_t j=i;j<实.时间组.size() && j<=i+1;++j) {
+                    auto& 右=实.时间组[j];
+                    for (auto 前:左.同刻) for (auto 后:右.同刻) {
+                        if (前.特征类型==后.特征类型 || (i==j && !(前.状态<后.状态))) continue;
+                        auto& 对=实.时间对.at(对数++);
+                        核(对.前.状态==前.状态 && 对.后.状态==后.状态 && !对.已饱和 &&
+                            对.时间差纳秒==右.实例绝对UTC纳秒-左.实例绝对UTC纳秒);
+                    }
+                }
+            }
+            核(总==5 && 对数>0 && 对数==实.时间对.size());
+            ++数;
+        }
+        核(数==1 && 库.核收引导({库号,true,本.编码}).结果状态==结论::已核收);
+        核(库.保存屏障({120000}).结果状态==结论::保存已确认 && 库.关闭({}).结果状态==结论::已关闭);
+        return;
+    }
     if (拆分) {
         重构_方法类 方法(库);
         核(方法.读取组织().状态 == 判::未初始化);
@@ -821,6 +880,8 @@ void Concepts::ChangeDefinitionInput() { 变化定义验证(true); }
 void Concepts::ChangeDefinitionRecovery() { 变化定义验证(false); }
 void Concepts::DomainSplitInput() { 多型验证(true, true); }
 void Concepts::DomainSplitRecovery() { 多型验证(false, true); }
+void Concepts::PeriodInput() { 多型验证(true,false,true); }
+void Concepts::PeriodRecovery() { 多型验证(false,false,true); }
 void Concepts::MultiInput() { 多型验证(true); }
 void Concepts::MultiRecovery() { 多型验证(false); }
 void Concepts::CountOccurrence() { 本地加工(true, false, false, true, true); }

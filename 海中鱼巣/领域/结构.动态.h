@@ -17,7 +17,35 @@ struct 重构_原子动态投影 {
     std::array<重构_固定投影,2> 两态;
 };
 struct 重构_原子动态结果 : 重构_结构回执 { std::optional<重构_原子动态投影> 信息; };
+enum class 重构_期间核验 { 未核, 成员不足, 成员重复, 跨场景, 跨主体, 通道断裂, 类型不足, 符合 };
+struct 重构_串行通道 {
+    基础数据::稳定码 特征, 特征类型;
+    std::vector<重构_原子动态投影> 成员;
+};
+struct 重构_时点 {
+    基础数据::稳定码 状态, 特征类型;
+};
+struct 重构_强时间组 {
+    std::int64_t 实例绝对UTC纳秒;
+    std::vector<重构_时点> 同刻;
+};
+struct 重构_跨类型时间对 {
+    重构_时点 前, 后;
+    std::int64_t 时间差纳秒;
+    bool 已饱和;
+};
+struct 重构_复合期间 {
+    基础数据::稳定码 主题, 场景;
+    std::vector<重构_串行通道> 通道;
+    std::vector<重构_强时间组> 时间组;
+    std::vector<重构_跨类型时间对> 时间对;
+};
+struct 重构_期间结果 : 重构_结构回执 {
+    重构_期间核验 核验=重构_期间核验::未核;
+    std::optional<重构_复合期间> 信息;
+};
 class 重构_动态类 final {
+    重构_原子动态结果 读原子(重构_动态身份,基础数据::变化组*,基础数据::稳定码*) const noexcept;
     friend class 重构_关系概念类;
     bool 签发连接(重构_规范连接, 重构_连接签名&, 基础数据::变化组&, 重构_结构回执&) const;
     friend class 重构_因果类;
@@ -29,6 +57,8 @@ class 重构_动态类 final {
 public:
     explicit 重构_动态类(const 重构_状态类& 状态) noexcept : 状态_(状态) {}
     重构_原子动态结果 按码读取原子动态(重构_动态身份) const noexcept;
+    重构_期间结果 读取复合期间(基础数据::稳定码 主题,基础数据::稳定码 场景,
+        std::span<const 重构_动态身份> 成员) const noexcept;
     重构_端态结果 核原子端态(重构_状态身份 前, 重构_状态身份 后) const noexcept;
 };
 } // namespace 海中鱼巣

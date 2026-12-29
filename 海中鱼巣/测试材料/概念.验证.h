@@ -14,6 +14,8 @@ public:
     TEST_METHOD(ChangeDefinitionRecovery);
     TEST_METHOD(DomainSplitInput);
     TEST_METHOD(DomainSplitRecovery);
+    TEST_METHOD(PeriodInput);
+    TEST_METHOD(PeriodRecovery);
     TEST_METHOD(MultiInput);
     TEST_METHOD(MultiRecovery);
     TEST_METHOD(CountOccurrence);
