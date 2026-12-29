@@ -33,6 +33,8 @@ struct 页额 {
     std::mutex 队门;
     std::deque<std::weak_ptr<页槽>> 冷队, 热队;
     介质* 盘{};
+    // 只在独占打开的单次全根核验中存在，运行期始终为空。
+    std::optional<介质::页核读> 恢复读口;
 };
 struct 页项 { 键位 键; 原件 值; 页引 子; };
 struct 页 {

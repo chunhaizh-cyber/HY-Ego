@@ -10,6 +10,7 @@ public:
     TEST_METHOD(Encoding);
     TEST_METHOD(Local);
     TEST_METHOD(Concurrent);
+    TEST_METHOD(Limits);
     TEST_METHOD(Create);
     TEST_METHOD(Reopen);
     TEST_METHOD(Verify);

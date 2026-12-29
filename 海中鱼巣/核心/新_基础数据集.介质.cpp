@@ -485,7 +485,13 @@ void 介质::写完整帧(unsigned 槽, unsigned 副本, 字节段 内容) {
     auto 句 = 取文件(段名(文件->根, 位.族, 位.段), GENERIC_READ | GENERIC_WRITE, FILE_SHARE_READ, OPEN_EXISTING, 直写);
     try {
         写足(句.值, 帧);
-        if (!SetEndOfFile(句.值) || !FlushFileBuffers(句.值)) throw 结论::提交未定;
+        // 固定宽度的常态覆盖不重设文件末端。变短才裁掉旧尾，两副本仍分别
+        // 写穿、刷新并以独立句柄核实完整长度、帧校验和内容。
+        LARGE_INTEGER 现长{};
+        const auto 新长 = static_cast<LONGLONG>(帧.size());
+        if (!GetFileSizeEx(句.值, &现长) || 现长.QuadPart < 新长 ||
+            (现长.QuadPart > 新长 && !SetEndOfFile(句.值)) ||
+            !FlushFileBuffers(句.值)) throw 结论::提交未定;
         auto 回 = 读完整帧(槽, 副本);
         if (!std::equal(回.begin(), 回.end(), 内容.begin(), 内容.end())) throw 结论::提交未定;
     } catch (...) { throw 结论::提交未定; }
