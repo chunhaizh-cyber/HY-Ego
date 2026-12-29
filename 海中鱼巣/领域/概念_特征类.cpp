@@ -1,4 +1,5 @@
 #include "概念_特征类.h"
+#include <atomic>
 #include "特征归组.消息域比较.h"
 #include "结构键.绑定.h"
 #include "../核心/日志系统.h"
@@ -176,6 +177,7 @@ std::array<特征概念定义, 9> 构造先天概念根定义(稳定编码 毫�
 }
 
 
+std::atomic_bool 身份键已发布{false};
 bool 结构已初始化() noexcept {
     return 有效(特征概念树)
         && 有效(节点类型字段)
@@ -3317,6 +3319,7 @@ bool 概念_特征类::初始化基础结构(const 新_特征值类& 特征值�
         if (!结构仍存在() || !std::ranges::all_of(先天角色登记字段, 节点仍存在)) return false;
         特征值读取服务_=&特征值服务;
         存在定义_=&存在;
+        身份键已发布.store(true, std::memory_order_release);
         return true;
     } catch(...) {return false;}
 }
@@ -5811,12 +5814,18 @@ std::vector<稳定编码> 概念_特征类::查询特征概念内部(
                 continue;
             }
             if (父节点 != 特征概念树) {
-                const auto 信息 = 获取特征概念(父节点);
-                const auto 候选 = 信息 ? 规范化定义(转为定义(*信息)) : std::nullopt;
-                if (!候选 && 类型根)
-                    throw 特征运算技术拒绝{特征概念规则状态::内部不一致};
-                if (候选 && 结构定义相同(*候选, *规范定义, 特征值读取服务_, 需求成员读取接口_, 存在成员读取接口_))
-                    结果.push_back(父节点);
+                // 无指定类型根时，只排除已证明材料类型不同的节点。仍遍历其子树。
+                // 指定根的结构核验、缺字段的解码及所有可能同义者的精确比较保持不变。
+                const auto 材料 = 类型根 ? std::optional<std::int64_t>{}
+                    : 读取唯一I64字段(父节点,材料类型字段);
+                if (!材料 || *材料==static_cast<std::int64_t>(规范定义->材料类型)) {
+                    const auto 信息 = 获取特征概念(父节点);
+                    const auto 候选 = 信息 ? 规范化定义(转为定义(*信息)) : std::nullopt;
+                    if (!候选 && 类型根)
+                        throw 特征运算技术拒绝{特征概念规则状态::内部不一致};
+                    if (候选 && 结构定义相同(*候选, *规范定义, 特征值读取服务_, 需求成员读取接口_, 存在成员读取接口_))
+                        结果.push_back(父节点);
+                }
             }
             for (const auto& 关系 : 全局基础数据集.查询源关系(
                 父节点, 基础外部关系类型::父子)) {
@@ -6147,7 +6156,9 @@ std::optional<bool> 概念_特征类::判定特征概念节点(稳定编码 节�
 
 bool 概念_特征类::是特征概念节点(稳定编码 节点) const noexcept {
     try {
-        std::lock_guard 锁(特征概念树互斥);
+        // 结构键仅首次初始化时写入。身份只取基础数据集同步返回的类型字段，不读取组装中的业务内容。
+        std::unique_lock 同步(特征概念树互斥, std::defer_lock);
+        if (!身份键已发布.load(std::memory_order_acquire)) 同步.lock();
         // 查询字段在同一共享锁内核验命中的宿主和键。非本类节点无需遍历整组结构键。
         const auto 类型 = 读取唯一节点字段(节点, 节点类型字段);
         return 类型 && *类型 == 特征概念节点类型 && 结构仍存在();

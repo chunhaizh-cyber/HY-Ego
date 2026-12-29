@@ -1,4 +1,5 @@
 #include "新_存在类.h"
+#include <atomic>
 #include "结构键.绑定.h"
 #include "../核心/容错检查.h"
 
@@ -43,6 +44,7 @@ bool 节点仍存在(稳定编码 节点) noexcept {
     return 有效(节点) && 全局基础数据集.查询节点(节点).has_value();
 }
 
+std::atomic_bool 身份键已发布{false};
 bool 结构已初始化() noexcept {
     return std::ranges::all_of(存在结构节点组, [](const auto& 项) { return 有效(*项.节点); });
 }
@@ -229,7 +231,9 @@ bool 新_存在类::初始化() noexcept {
             工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"存在初始化",
                 L"发现残留存在清理门，门字段快照见诊断；保留现场，人工修复后启动。", 诊断.c_str());
         }
-        return 结构仍存在();
+        if (!结构仍存在()) return false;
+        身份键已发布.store(true, std::memory_order_release);
+        return true;
     } catch (...) {
         return false;
     }
@@ -720,7 +724,9 @@ struct 采集材料变化 final {};
 
 bool 新_存在类::是存在节点(稳定编码 节点) const noexcept {
     try {
-        std::lock_guard 锁(新存在互斥);
+        // 结构键仅首次初始化时写入。身份只取基础数据集同步返回的类型字段，不读取组装中的业务内容。
+        std::unique_lock 同步(新存在互斥, std::defer_lock);
+        if (!身份键已发布.load(std::memory_order_acquire)) 同步.lock();
         if (!结构仍存在() || !节点仍存在(节点)) return false;
         const auto 类型 = 读取唯一节点字段(节点, 节点类型字段);
         return 类型 && *类型 == 存在节点类型;

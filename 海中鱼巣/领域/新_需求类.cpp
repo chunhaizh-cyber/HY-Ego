@@ -1,4 +1,5 @@
 #include "新_需求类.h"
+#include "需求.完整投影.h"
 #include "结构键.绑定.h"
 #include "新_任务类.h"
 #include "概念_存在类.h"
@@ -822,7 +823,10 @@ bool 需求提议源未变(const 基础只读预期& p) {
     std::vector<基础联合节点快照>* 完整保护 = nullptr,bool 来源枚举读取 = false,
     const 基础只读预期* 提议源 = nullptr) {
     if (!是F承载需求(raw)) return raw;
-    std::lock_guard lock(领域同步内部::存在特征互斥);
+    // 普通投影由槽组、各 F 的所有者分别加锁。末尾联合核同 D、类型根和每个 F，
+    // 任一读据变化都须丢弃投影。来源枚举和提议源仍保留原跨项同步。
+    std::unique_lock 特征同步(领域同步内部::存在特征互斥,std::defer_lock);
+    if (来源枚举读取 || 提议源) 特征同步.lock();
     std::vector<基础联合节点快照> protect;
     if (提议源) {
         if (!需求提议源未变(*提议源)) throw 新需求目标定义核验状态::前提已变化;
@@ -1473,10 +1477,7 @@ std::optional<新需求完整目标> 投影已知需求目标(const 新部分服
 }
 新需求信息 投影完整需求(const 新需求治理信息& d) {
     要求需求物理(d.完整目标.has_value());
-    return {d.节点, d.根角色, d.父需求节点, d.完整目标->目标存在节点,
-        d.完整目标->目标, d.来源类型, d.来源承接节点, d.权重, d.活动状态,
-        d.服务要求确认组, d.服务需求取得执行节点,
-        d.需求主体存在节点, d.执行域, d.认知来源,d.复合来源,d.首次接收认知来源,d.行动请求来源,d.补问答案,d.同源原需求节点};
+    return 需求内部::投影已具目标(d);
 }
 新需求信息 解码需求物理(const 需求目标读取上下文& 上下文, const 基础节点结构& 结构) {
     return 投影完整需求(解码需求治理物理(上下文, 结构));
@@ -6416,10 +6417,8 @@ std::optional<新需求治理信息> 新_需求类::读取当前需求治理信�
 std::optional<新需求信息> 新_需求类::获取需求(
     稳定编码 需求节点) const noexcept {
     try {
-        std::lock_guard 锁(新需求互斥);
         const auto d = 读取需求治理信息(需求节点);
-        return d&&d->完整目标&&(d->执行域!=新需求执行域::被认知||d->信息完善阶段==新需求信息完善阶段::已完善)
-            ? std::optional{投影完整需求(*d)} : std::nullopt;
+        return d ? 需求内部::取完整需求(*d) : std::nullopt;
     } catch (...) {
         工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"读取完整需求投影", L"正式需求读取故障");
     }

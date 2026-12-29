@@ -1,4 +1,5 @@
 #include "../核心/治理分段计时.h"
+#include <atomic>
 #include "新_特征类.h"
 #include "特征.实例定位.h"
 #include "特征归组.消息域比较.h"
@@ -215,6 +216,7 @@ bool 节点仍存在(稳定编码 节点) noexcept {
     return 有效(节点) && 全局基础数据集.查询节点(节点).has_value();
 }
 
+std::atomic_bool 身份键已发布{false};
 bool 结构已初始化() noexcept {
     return std::ranges::all_of(特征结构节点组, [](const auto& 项) { return 有效(*项.节点); });
 }
@@ -3235,7 +3237,9 @@ bool 新_特征类::初始化() noexcept {
         if (结构已初始化())
             return 结构仍存在();
 
-        return 结构键内部::绑定字段键(全局基础数据集, 特征结构节点组);
+        if (!结构键内部::绑定字段键(全局基础数据集, 特征结构节点组)) return false;
+        身份键已发布.store(true, std::memory_order_release);
+        return true;
     } catch (...) {
         return false;
     }
@@ -6284,7 +6288,9 @@ bool 新_特征类::删除特征(稳定编码 特征节点) noexcept {
 
 bool 新_特征类::是特征节点(稳定编码 节点) const noexcept {
     try {
-        std::lock_guard 锁(新特征互斥);
+        // 结构键仅首次初始化时写入。身份只取基础数据集同步返回的类型字段，不读取组装中的业务内容。
+        std::unique_lock 同步(新特征互斥, std::defer_lock);
+        if (!身份键已发布.load(std::memory_order_acquire)) 同步.lock();
         if (!结构仍存在() || !节点仍存在(节点)) return false;
         const auto 类型 = 读取唯一节点字段(节点, 节点类型字段);
         return 类型 && *类型 == 特征节点类型;
@@ -7898,7 +7904,7 @@ std::optional<新特征准确值> 新_特征类::读取准备原当前值(const 
     HY_EGO_TIME_FUNCTION(L"准备特征当前值组");
     using S = 新特征I64准备状态;
     try {
-        std::lock_guard 锁(新特征互斥);
+
         auto p = std::make_unique<新特征当前值组准备::实现>();
         p->owner = this;
         if (请求组.empty()) return {S::入口拒绝, {}};
@@ -7906,6 +7912,7 @@ std::optional<新特征准确值> 新_特征类::读取准备原当前值(const 
         std::sort(请求.begin(), 请求.end(), [](const auto& a, const auto& b) { return a.特征节点 < b.特征节点; });
         std::set<稳定编码> 全子树;
         p->项组.reserve(请求.size());
+        std::lock_guard 锁(新特征互斥);
         for (std::size_t i = 0; i < 请求.size(); ++i) {
             auto& q = 请求[i];
             if (!有效(q.特征节点) || (i && 请求[i - 1].特征节点 == q.特征节点)) return {S::入口拒绝, {}};

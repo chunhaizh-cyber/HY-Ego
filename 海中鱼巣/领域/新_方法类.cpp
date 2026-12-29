@@ -6573,13 +6573,14 @@ void 新_方法类::完善选择方法(const 新方法选择经验& e) {
             throw std::logic_error("selection pair publication failed "+std::to_string(static_cast<int>(published.状态)));
         选择计时.记(L"独读选择配对");
         const auto read=读取选择方法();
+        锁.unlock(); // 只在独立读回的副本上比对本次选择。
         if(!read)throw std::logic_error("selection owner missing");
         const auto it=std::ranges::find_if(read->条件结果组,[&](const auto& item){
             return 同一选择情形(item.选择经验->条件,e.条件) && item.选择经验->选定方法==M;
         });
         if(it==read->条件结果组.end() || (published.状态==L::已发布 && it->选择经验!=e))
             throw std::logic_error("selection pair independent read failed");
-    锁.unlock(); // read 为独立值副本，日志不占用方法锁。
+
         (void)记录运行日志(L"选择方法",published.状态==L::已发布 ? L"配对独读":L"同条件复用",
             L"S="+std::to_wstring(S.值)+L" P="+std::to_wstring(it->配对节点.值)
             +L" C="+std::to_wstring(it->条件节点.值)+L" R="+std::to_wstring(it->结果节点.值)
@@ -8246,7 +8247,7 @@ std::optional<新方法信息> 新_方法类::获取方法(
             根方法节点组.end(), [](auto 编码) { return !有效(编码); }))
             return {状态::入口拒绝, {}, {}};
         治理分段计时::记(L"等闭包方法锁",根方法节点组.size());
-        方法锁守卫 锁(新方法互斥);
+        方法可解锁守卫 锁(新方法互斥);
         治理分段计时::记(L"获得闭包方法锁",根方法节点组.size());
         if (!结构已分配()) return {状态::尚未初始化, {}, {}};
         if (!结构仍存在()) 工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__,
@@ -8472,6 +8473,7 @@ std::optional<新方法信息> 新_方法类::获取方法(
             }
         治理分段计时::记(L"闭包方法复核",结果.方法组.size());
         auto 再读=全局基础数据集.查询节点组完整结构(请求身份);
+        锁.unlock(); // 两次完整快照均已取得，剩余变化分类及移交仅访问本轮副本。
         if(再读.状态!=基础结构操作状态::已完成||再读.节点组.size()!=结果.完整保护组.size())
             throw std::runtime_error("method execution protection recapture failed");
         std::vector<基础联合节点快照> 较新保护;
