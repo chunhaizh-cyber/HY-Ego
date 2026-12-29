@@ -1,5 +1,6 @@
 #pragma once
 #include "结构.特征概念.h"
+#include "结构.词条.h"
 
 namespace 海中鱼巣 {
 enum class 重构_规格位置类 { 存在 = 1, 特征, 其它 };
@@ -40,10 +41,18 @@ struct 重构_方法变化定义 {
 };
 struct 重构_方法变化组结果 : 重构_结构回执 { std::vector<重构_方法变化定义> 定义组; };
 struct 重构_方法变化结果 : 重构_结构回执 { std::optional<重构_方法变化定义> 信息; };
+class 重构_先天概念类;
+struct 重构_词条实参结果 : 重构_结构回执 {
+    std::optional<重构_词条信息> 信息;
+    基础数据::变化组 保护;
+};
 class 重构_方法类 final {
     重构_登记定键 登记_;
     static 重构_结构结论 核登记(const 重构_登记节点&);
 public:
+    重构_词条实参结果 核交词条实参(const 重构_先天概念类&,const 重构_词条类&,
+        重构_概念身份 范围,重构_词条身份,std::span<const 重构_概念身份> 必需,
+        std::optional<重构_特征身份> 所属={}) const noexcept;
     重构_结构回执 初始化登记(重构_引导方式) noexcept;
     重构_登记结果 发布(const 重构_登记节点&, const 重构_登记所有者*) const noexcept;
     重构_登记结果 按码读取(基础数据::稳定码, const 重构_登记所有者*) const noexcept;

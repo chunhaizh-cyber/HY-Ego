@@ -1,4 +1,5 @@
 #include "结构.方法.h"
+#include "结构.先天概念.h"
 #include "结构.不可变材料.h"
 #include <algorithm>
 #include <set>
@@ -13,6 +14,40 @@ constexpr std::array<const char*,10> 组织名{
     "HY-Ego/5350/方法成员字段/v1", "HY-Ego/5350/待完善头/v1",
     "HY-Ego/5350/缺失方法成员字段/v1", "HY-Ego/5350/方法节点类型/v1", "HY-Ego/5350/方法头节点类型/v1"};
 constexpr std::array<std::size_t,10> 组织类型{0,0,1,0,3};
+}
+
+重构_词条实参结果 重构_方法类::核交词条实参(const 重构_先天概念类& 先天,const 重构_词条类& 词条,
+    重构_概念身份 范围,重构_词条身份 词,std::span<const 重构_概念身份> 必需,
+    std::optional<重构_特征身份> 所属) const noexcept {
+    return 受理<重构_词条实参结果>([&](重构_词条实参结果& 回){
+        if(!就绪_){回.状态=判::未初始化;return;}
+        if(&库_!=&词条.库_ || 词.编码==稳定码{} || (所属 && (所属->编码==稳定码{} || 必需.size()!=1))){
+            回.状态=判::输入非法;return;
+        }
+        auto 域=先天.核词条域(库_,范围.编码);
+        if(域.状态!=判::已读){static_cast<答&>(回)=std::move(域);return;}
+        auto& 组=域.保护;
+        if(!必需.empty()){
+            auto 类=词条.类型_.取非标量(重构_非标量来源::概念名称挂接,false,&组);
+            if(!类.信息){词条内部::交付概念失败(类,回);return;}
+            for(std::size_t i=0;i<必需.size();++i){
+                if(必需[i].编码==稳定码{}){回.状态=判::输入非法;return;}
+                if(必需[i]!=类.信息->身份){回.状态=判::范围未开放;return;}
+                if(i){回.状态=判::重复;return;}
+            }
+        }
+        auto 实=词条.依赖读取(词,&组);
+        if(!实.信息){static_cast<答&>(回)=std::move(实);return;}
+        for(auto& 型:必需){
+            auto 位=实.信息->特征组.find(型.编码);
+            if(位==实.信息->特征组.end()){回.状态=判::材料缺失;return;}
+            if(所属 && 位->second.编码!=所属->编码){回.状态=判::引用冲突;return;}
+        }
+        if(!同根复核(库_,组,回))return;
+        回.信息=std::move(实.信息);
+        回.保护.前提.swap(组.前提);
+        回.状态=判::已读;回.步骤=步::交付;
+    });
 }
 
 bool 重构_方法类::核组织(读取请求& 求, 读取结果& 读, 答& 回) const {

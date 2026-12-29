@@ -25,6 +25,8 @@ enum class 重构_独立领域 : int {
 };
 class 重构_先天概念类 final {
     friend class 重构_词条范围类;
+    friend class 重构_方法类;
+    重构_先天图结果 核词条域(新_基础数据集&,基础数据::稳定码) const noexcept;
     重构_概念类& 概念_;
     std::vector<基础数据::稳定码> 键_;
     重构_先天图结果 办(bool,int,基础数据::稳定码,bool 补问=false,bool 范围=false) const noexcept;

@@ -13,7 +13,7 @@ struct 重构_词条信息 {
     重构_语言身份 语言;
     重构_材料身份 合同, 词面;
     基础数据::稳定码 来源;
-    重构_特征身份 挂接;
+    std::map<基础数据::稳定码,重构_特征身份> 特征组;
     重构_场景身份 场景;
 };
 struct 重构_词条结果 : 重构_结构回执 { std::optional<重构_词条信息> 信息; };
@@ -28,7 +28,11 @@ struct 重构_词条键 {
     bool operator==(const 重构_词条键&) const = default;
 };
 struct 重构_词条键结果 : 重构_结构回执 { std::optional<重构_词条键> 键; };
+struct 重构_词条定位结果 : 重构_结构回执 {
+    std::optional<重构_特征身份> 特征;
+};
 class 重构_词条类 final {
+    friend class 重构_方法类;
     friend class 重构_词条范围类;
     重构_词条键结果 取键(重构_词条身份,基础数据::变化组*) const noexcept;
     friend class 重构_表达模式类;
@@ -58,6 +62,7 @@ public:
     重构_词条结果 建立或取得(重构_规范化输入 入) noexcept { return 定位(入, true); }
     重构_词条结果 查询(重构_规范化输入 入) const noexcept { return 定位(入, false); }
     重构_词条键结果 读取不可变键(重构_词条身份 词) const noexcept { return 取键(词,nullptr); }
+    重构_词条定位结果 按类型读取词条特征(重构_词条身份,重构_概念身份) const noexcept;
     重构_词条结果 获取词条(重构_词条身份) const noexcept;
 };
 } // namespace 海中鱼巣
