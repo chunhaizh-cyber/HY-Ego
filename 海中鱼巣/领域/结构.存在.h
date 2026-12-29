@@ -19,9 +19,9 @@ class 重构_存在类 final {
     bool 就绪_ = false;
     bool 可用() const noexcept;
     bool 同组建立(基础数据::变化组&, 基础数据::本片位置, 重构_结构回执&) const;
-    void 取证(基础数据::读取请求&, const 基础数据::稳定码&) const;
+    void 取证(基础数据::读取请求&, const 基础数据::稳定码&, bool 已取根 = false) const;
     bool 核验(const 基础数据::读取结果&, std::size_t, const 基础数据::稳定码&,
-        重构_零特征身份&, 重构_结构回执&) const;
+        重构_零特征身份&, 重构_结构回执&, bool 已核根 = false) const;
 public:
     重构_存在类(新_基础数据集& 库, const 重构_存在概念引用类& 概念) noexcept : 库_(库), 概念_(概念) {}
     重构_存在类(const 重构_存在类&) = delete;

@@ -1,11 +1,12 @@
 #include "结构.场景.h"
 #include <algorithm>
+#include <set>
 
 namespace 海中鱼巣 {
 using namespace 基础数据;
 using namespace 定键内部;
 namespace {
-constexpr std::int64_t 挂接 = 9102;
+constexpr std::int64_t 挂接 = 9102, 层级 = 3;
 constexpr std::size_t 全局 = 6, 首类型 = 7;
 constexpr std::array<const char*, 13> 标记{
     类型标记, "HY-Ego/4202/全局根类型/v1", "HY-Ego/4202/世界类型节点类型/v1",
@@ -100,7 +101,7 @@ bool 重构_场景类::核全局(答& 回) const {
     });
 }
 
-重构_世界结果 重构_场景类::世界(const 重构_世界类型身份& 类型, bool 建立) const noexcept {
+重构_世界结果 重构_场景类::世界(const 重构_世界类型身份& 类型, bool 建立, 核路径* 路径) const noexcept {
     return 受理<重构_世界结果>([&](重构_世界结果& 回) {
         if (!存在_.可用()) { 回.状态 = 判::未初始化; return; }
         auto 位置 = std::find(键_.begin() + 首类型, 键_.end(), 类型.编码);
@@ -176,7 +177,28 @@ bool 重构_场景类::核全局(答& 回) const {
             求.项.push_back(读取项{宿主字段项{边.目标, 键_[5]}});
             const auto 起 = 求.项.size();
             存在_.取证(求, 边.目标);
-            if (!取(库_, 求, 读, 回) || !核登记(读)) return false;
+            std::vector<std::size_t> 序;
+            if (路径) {
+                if (路径->路.empty() || 路径->路.front().编码 != 边.目标) {
+                    回.状态 = 判::输入非法;
+                    return false;
+                }
+                std::set<稳定码> 已见{边.目标};
+                for (const auto& 子 : 路径->路.subspan(1)) {
+                    const auto& 点 = 子.编码;
+                    if (点 == 稳定码{} || 点 == 根) { 回.状态 = 判::输入非法; return false; }
+                    if (!已见.insert(点).second) { 回.状态 = 判::重复; return false; }
+                    序.push_back(求.项.size());
+                    求.项.push_back(读取项{邻接项{点, 方向::入向, 边类::父子}});
+                    求.项.push_back(读取项{宿主字段项{点, 键_[3]}});
+                    求.项.push_back(读取项{宿主字段项{点, 键_[5]}});
+                    存在_.取证(求, 点, true);
+                }
+            }
+            if (路径 && 路径->保护) {
+                if (!取保护(库_, 求, 读, *路径->保护, 回)) return false;
+            } else if (!取(库_, 求, 读, 回)) return false;
+            if (!核登记(读)) return false;
             外部关系 出{}, 入{};
             if (!取挂接(读.逐项[0], 根, 出, 回) || !取挂接(读.逐项[10], 根, 入, 回)) return false;
             if (出 != 边 || 入 != 边) { 回.状态 = 判::前提变化; return false; }
@@ -184,6 +206,22 @@ bool 重构_场景类::核全局(答& 回) const {
                 || !核引用(读.逐项[12], 边.目标, 键_[5], 类型.编码, 回)) return false;
             重构_零特征身份 身份{};
             if (!存在_.核验(读, 起, 边.目标, 身份, 回)) return false;
+            for (std::size_t i = 0; i < 序.size(); ++i) {
+                const auto 位 = 序[i];
+                const auto& 父 = 路径->路[i];
+                const auto& 子 = 路径->路[i+1];
+                const auto& 入边 = 读.逐项.at(位);
+                if (入边.size() != 1) { 回.状态 = 入边.empty() ? 判::材料缺失 : 判::重复; return false; }
+                auto* 链 = 入边[0].全项 ? std::get_if<外部关系>(&*入边[0].全项) : nullptr;
+                if (!链 || 链->编码 == 稳定码{} || 链->编码 != 入边[0].编码
+                    || 链->类型 != 边类::父子 || 链->目标 != 子.编码) { 回.状态 = 判::损坏; return false; }
+                if (链->角色 != 层级 || !读.逐项.at(位+2).empty()) { 回.状态 = 判::非本类; return false; }
+                if (链->源 != 父.编码) { 回.状态 = 判::前提变化; return false; }
+                重构_零特征身份 子身份{};
+                if (!核引用(读.逐项.at(位+1), 子.编码, 键_[3], 键_[4], 回)
+                    || !存在_.核验(读, 位+3, 子.编码, 子身份, 回, true)) return false;
+                if (i+1 == 序.size()) 路径->末 = 重构_子场景信息{子, 父, {边.目标}, 链->编码, 子身份};
+            }
             回.信息 = 重构_世界根信息{{边.目标}, {根}, 类型, 身份, 边.编码};
             return true;
         };
@@ -230,5 +268,58 @@ bool 重构_场景类::核全局(答& 回) const {
 std::optional<重构_场景身份> 重构_场景类::全局根引用() const noexcept {
     if (!就绪_) return std::nullopt;
     return 重构_场景身份{键_[全局]};
+}
+
+重构_子场景结果 重构_场景类::核现实子场景(std::span<const 重构_场景身份> 路径) const noexcept {
+    return 受理<重构_子场景结果>([&](重构_子场景结果& 回) {
+        if (!就绪_) { 回.状态 = 判::未初始化; return; }
+        if (路径.size() < 2) { 回.状态 = 判::输入非法; return; }
+        核路径 联合{路径, nullptr, {}};
+        auto 实 = 世界({键_[首类型]}, false, &联合);
+        static_cast<答&>(回) = std::move(static_cast<答&>(实));
+        if (!实.信息) return;
+        if (!联合.末) { 回.状态 = 判::内部不一致; return; }
+        回.信息 = 联合.末;
+    });
+}
+
+重构_子场景结果 重构_场景类::建立现实子场景(std::span<const 重构_场景身份> 父路径) noexcept {
+    return 受理<重构_子场景结果>([&](重构_子场景结果& 回) {
+        if (!就绪_) { 回.状态 = 判::未初始化; return; }
+        if (父路径.empty()) { 回.状态 = 判::输入非法; return; }
+        变化组 组;
+        核路径 联合{父路径, &组, {}};
+        auto 实 = 世界({键_[首类型]}, false, &联合);
+        static_cast<答&>(回) = std::move(static_cast<答&>(实));
+        if (!实.信息) return;
+        回.步骤 = 步::核验;
+        std::vector<重构_场景身份> 路(父路径.begin(), 父路径.end());
+        路.emplace_back();
+        const 本片位置 本{0};
+        组.项.push_back(变化项{新节点{端点{父路径.back().编码}, 层级}});
+        组.项.push_back(变化项{新字段{本, 键_[3], 端点{键_[4]}}});
+        if (!存在_.同组建立(组, 本, 回)) return;
+        const auto 数 = 组.项.size();
+        回.步骤 = 步::封存;
+        auto 封 = 库_.封存({std::move(组)});
+        回.底座.emplace(std::move(static_cast<回执&>(封)));
+        if (!封.已封 || 回.底座->结果状态 != 结论::已封存) {
+            回.状态 = 映射失败(回.底座->结果状态);
+            return;
+        }
+        回.步骤 = 步::发布;
+        if (!核发表(库_.发布({std::vector<片段>{*封.已封}}), 数, 回)) return;
+        回.步骤 = 步::独读;
+        const auto& 映 = 回.发表->映射.front();
+        if (!映.父边) { 失败(回, 判::内部不一致); return; }
+        路.back().编码 = 映.编码;
+        auto 核 = 核现实子场景(路);
+        回.底座 = std::move(核.底座);
+        if (!核.信息) { 失败(回, 核.状态); return; }
+        if (核.信息->层级边 != *映.父边) { 失败(回, 判::前提变化); return; }
+        回.信息 = 核.信息;
+        回.步骤 = 步::交付;
+        回.状态 = 判::新建;
+    });
 }
 } // namespace 海中鱼巣

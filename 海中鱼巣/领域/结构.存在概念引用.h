@@ -12,6 +12,8 @@ class 重构_存在概念引用类 final {
     bool 就绪_ = false;
     explicit 重构_存在概念引用类(新_基础数据集& 库) noexcept : 库_(库) {}
     bool 签发(基础数据::变化组&, 基础数据::本片位置, 重构_结构回执&) const;
+    void 取同根引用(基础数据::读取请求&, const 基础数据::稳定码&) const;
+    bool 核同根引用(const 基础数据::读取结果&, std::size_t, const 基础数据::稳定码&, 重构_结构回执&) const;
     void 取证(基础数据::读取请求&, const 基础数据::稳定码&) const;
     bool 核验(const 基础数据::读取结果&, std::size_t, const 基础数据::稳定码&, 重构_结构回执&) const;
 public:

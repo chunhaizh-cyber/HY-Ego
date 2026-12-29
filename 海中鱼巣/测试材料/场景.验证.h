@@ -8,5 +8,7 @@ TEST_CLASS(Scenes) {
 public:
     TEST_METHOD(Worlds);
     TEST_METHOD(Rebind);
+    TEST_METHOD(Branches);
+    TEST_METHOD(Paths);
 };
 }

@@ -25,13 +25,27 @@ struct 重构_场景引导结果 : 重构_结构回执 {
     std::array<重构_结构回执, 3> 首三世界;
 };
 
+struct 重构_子场景信息 {
+    重构_场景身份 场景, 直接父, 世界根;
+    基础数据::稳定码 层级边;
+    重构_零特征身份 身份;
+};
+struct 重构_子场景结果 : 重构_结构回执 {
+    std::optional<重构_子场景信息> 信息;
+};
+
 class 重构_场景类 final {
+    struct 核路径 {
+        std::span<const 重构_场景身份> 路;
+        基础数据::变化组* 保护;
+        std::optional<重构_子场景信息> 末;
+    };
     新_基础数据集& 库_;
     const 重构_存在类& 存在_;
     std::array<基础数据::稳定码, 13> 键_{};
     bool 就绪_ = false;
     bool 核全局(重构_结构回执&) const;
-    重构_世界结果 世界(const 重构_世界类型身份&, bool 建立) const noexcept;
+    重构_世界结果 世界(const 重构_世界类型身份&, bool 建立, 核路径* 路径 = nullptr) const noexcept;
 public:
     重构_场景类(新_基础数据集& 库, const 重构_存在类& 存在) noexcept : 库_(库), 存在_(存在) {}
     重构_场景类(const 重构_场景类&) = delete;
@@ -40,6 +54,8 @@ public:
     重构_世界结果 按需引导(const 重构_世界类型身份&) noexcept;
     重构_世界结果 查询世界根(const 重构_世界类型身份&) const noexcept;
     重构_世界结果 读取世界根(const 重构_场景身份&) const noexcept;
+    重构_子场景结果 建立现实子场景(std::span<const 重构_场景身份> 父路径) noexcept;
+    重构_子场景结果 核现实子场景(std::span<const 重构_场景身份> 路径) const noexcept;
     std::optional<重构_场景身份> 全局根引用() const noexcept;
 };
 } // namespace 海中鱼巣
