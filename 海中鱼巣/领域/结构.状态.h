@@ -34,7 +34,7 @@ class 重构_状态类 final {
     void 参加首次(基础数据::稳定码, 基础数据::端点, 基础数据::稳定码,
         std::int64_t, 基础数据::变化组&) const;
     void 参加固定态(基础数据::稳定码, 基础数据::端点, std::optional<基础数据::稳定码>,
-        std::int64_t, 基础数据::变化组&) const;
+        std::int64_t, 基础数据::变化组&, std::int64_t = 1) const;
 public:
     重构_状态类(新_基础数据集& 库, const 重构_场景类& 场景) noexcept : 库_(库), 场景_(场景) {}
     重构_状态类(const 重构_状态类&) = delete;

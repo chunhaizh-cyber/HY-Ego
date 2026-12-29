@@ -13,7 +13,7 @@ struct 重构_颜色参与 {
     新_基础数据集& 库;
     const 重构_加工服务& 服务;
     const std::array<码,16>& 键;
-    重构_加工结果& 回;
+    重构_结构回执& 回;
     码 场, 类型, 上位;
     std::optional<重构_颜色材料身份> 输入;
     码 类型键;
@@ -26,6 +26,19 @@ struct 重构_颜色参与 {
     bool 新建{}, 改变{};
     std::int64_t 时间{};
     码 所属键{}, 所属字段{};
+    码 主体{场}, 整体{};
+    static bool 发布前提(基础数据::变化组& 变, 重构_结构回执& 回执) {
+        using namespace 基础数据;
+        for (auto& 项 : 变.前提) {
+            auto* 集 = std::get_if<集合要求>(&项);
+            if (!集 || !std::holds_alternative<按码项>(集->范围.范围)) continue;
+            auto* 原 = std::get_if<std::vector<记录>>(&集->预期);
+            if (!原 || 原->size() != 1) { 回执.状态 = 结::内部不一致; return false; }
+            auto 点记录 = std::move(原->front());
+            项 = std::move(点记录);
+        }
+        return true;
+    }
 
     bool 拒(结 状态 = 结::损坏) { 回.状态 = 状态; return false; }
     bool 读(const 基础数据::读取请求& 求, 基础数据::读取结果& 结果) {

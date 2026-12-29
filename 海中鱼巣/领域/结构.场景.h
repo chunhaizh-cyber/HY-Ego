@@ -94,8 +94,10 @@ class 重构_场景类 final {
     friend class 重构_因果类;
     std::array<基础数据::稳定码,16> 颜色键_{};
     bool 颜色就绪_ = false;
+    bool 核动态挂接(重构_颜色参与&, 基础数据::稳定码) const;
+    bool 组成动态(重构_颜色参与&, const 重构_组成服务&, bool) const;
     重构_加工结果 加工(const 重构_尝试绑定&, const 重构_加工服务&,
-        std::optional<重构_颜色材料身份>, 基础数据::变化组* = nullptr) const noexcept;
+        std::optional<重构_颜色材料身份>, 基础数据::变化组* = nullptr, std::optional<重构_存在身份> = {}) const noexcept;
     struct 核路径 {
         std::span<const 重构_场景身份> 路;
         基础数据::变化组* 保护;
@@ -124,6 +126,8 @@ public:
     // 含子树要求调用方已获整个绑定子树的读取权。
     重构_成员结果 读取本地成员范围(const 重构_尝试绑定&, 重构_成员范围) const noexcept;
     重构_结构回执 初始化颜色结构(重构_引导方式) noexcept;
+    重构_加工结果 写入成员颜色(const 重构_尝试绑定&, const 重构_加工服务&, 重构_存在身份, 重构_颜色材料身份) noexcept;
+    重构_加工结果 读取成员颜色(const 重构_尝试绑定&, const 重构_加工服务&, 重构_存在身份) const noexcept;
     重构_加工结果 写入抽象颜色(const 重构_尝试绑定&, const 重构_加工服务&, 重构_颜色材料身份) noexcept;
     重构_加工结果 读取抽象颜色(const 重构_尝试绑定&, const 重构_加工服务&) const noexcept;
     重构_场景状态结果 读取状态身份(重构_场景身份) const noexcept;

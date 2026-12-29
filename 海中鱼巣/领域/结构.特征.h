@@ -26,8 +26,11 @@ class 重构_特征类 final {
     bool 签发连接(重构_规范连接, 重构_连接签名&, 基础数据::变化组&, 重构_结构回执&) const;
     friend class 重构_场景类;
     friend class 重构_存在类;
+    bool 定整体(const std::vector<基础数据::命中>&, const class 重构_特征概念类&, 基础数据::稳定码&,
+        基础数据::变化组&, 重构_结构回执&) const;
+    bool 更新整体(struct 重构_颜色参与&, 基础数据::稳定码, 基础数据::稳定码, 基础数据::稳定码) const;
     bool 整体首值(基础数据::稳定码, 基础数据::稳定码, 基础数据::端点, 基础数据::端点,
-        bool, 基础数据::变化组&, 重构_结构回执&, bool 已解除 = false) const;
+        bool, 基础数据::变化组&, 重构_结构回执&, bool 已解除 = false, 基础数据::稳定码 另一 = {}, bool 复归 = false) const;
     bool 清除当前(基础数据::稳定码, 基础数据::稳定码, 基础数据::变化组&, 重构_结构回执&) const;
     friend class 重构_特征概念类;
     bool 参加颜色(struct 重构_颜色参与&) const;

@@ -15,6 +15,7 @@ struct 重构_零特征结果 : 重构_结构回执 {
 };
 
 struct 重构_尝试绑定;
+struct 重构_加工服务;
 struct 重构_组成服务 {
     const 重构_场景类& 场景;
     const 重构_特征概念类& 类型;
@@ -27,6 +28,8 @@ struct 重构_组成信息 {
     重构_特征身份 所属整体;
     重构_概念身份 准确, 专属;
     重构_固定投影 首态;
+    std::optional<重构_固定投影> 末态{};
+    std::optional<基础数据::稳定码> 动态{};
 };
 struct 重构_组成结果 : 重构_结构回执 { std::optional<重构_组成信息> 信息; };
 
@@ -45,6 +48,10 @@ class 重构_存在类 final {
     bool 签发连接(重构_规范连接, 重构_连接签名&, 基础数据::变化组&, 重构_结构回执&) const;
     std::array<基础数据::稳定码,4> 组成键_{};
     bool 组成就绪_ = false;
+    std::array<基础数据::稳定码,1> 域键_{};
+    重构_解除结果 解除投影(const 重构_尝试绑定&, const 重构_组成服务&, 重构_存在身份, 基础数据::变化组*) const noexcept;
+    bool 核父链(const 重构_尝试绑定&, const 重构_组成服务&, 基础数据::稳定码, 基础数据::稳定码,
+        基础数据::变化组&, 重构_结构回执&) const;
     重构_组成结果 组成(const 重构_尝试绑定&, const 重构_组成服务&, 重构_存在身份,
         std::optional<重构_存在身份>, 基础数据::变化组* = nullptr) const noexcept;
     bool 参加颜色(struct 重构_颜色参与&) const;
@@ -67,6 +74,9 @@ public:
     重构_存在类& operator=(const 重构_存在类&) = delete;
     重构_结构回执 初始化(重构_引导方式) noexcept;
     重构_直接特征结果 读取直接特征身份(重构_存在身份) const noexcept;
+    重构_组成结果 变更组成(const 重构_尝试绑定&, const 重构_组成服务&, const 重构_加工服务&, 重构_存在身份,
+        基础数据::稳定码, 重构_存在身份) noexcept;
+    重构_组成结果 读取组成变化(const 重构_尝试绑定&, const 重构_组成服务&, const 重构_加工服务&, 重构_存在身份) const noexcept;
     重构_解除结果 解除首次组成(const 重构_尝试绑定&, const 重构_组成服务&, 重构_存在身份 原父,
         重构_存在身份 子, 基础数据::稳定码 原关系) noexcept;
     重构_解除结果 读取解除结果(const 重构_尝试绑定&, const 重构_组成服务&, 重构_存在身份 子) const noexcept;
