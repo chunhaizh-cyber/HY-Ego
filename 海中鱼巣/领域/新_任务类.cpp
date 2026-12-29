@@ -22361,10 +22361,12 @@ thread_local int 发布后请求失败行 = 0;
     观察因果构造阶段(L"请求构造已取得任务锁", T);
 #endif
     检查因果读取停止(停止);
-    const auto task = 获取任务(T);
-    贡献要求(task.has_value());
+    // 原批已读正式任务并刚核同，下面仍独立核对 D→T 登记。
+    贡献要求(源批.T==T && 源批.任务 && 源批.任务->节点==T);
+    治理分段计时::记(L"因果任务批核同",T.值);
     检查因果读取停止(停止);
     const auto demand = 需求服务_.获取需求(本次需求D); // R108：新子需求挂当前满足需求。
+    治理分段计时::记(L"因果需求独读",本次需求D.值);
     if(demand){std::set<稳定编码> 定义{demand->节点,demand->目标存在节点,demand->目标.目标特征类型概念节点};
         if(demand->目标.目标值域概念节点)定义.insert(*demand->目标.目标值域概念节点);
         if(demand->目标.目标比较关系概念节点)定义.insert(*demand->目标.目标比较关系概念节点);
@@ -22374,6 +22376,7 @@ thread_local int 发布后请求失败行 = 0;
     贡献要求(查询需求任务(demand->节点) == T);
     // 跨领域读取目标准入、存在和场景链时不占用任务锁。
     锁.unlock();
+    治理分段计时::记(L"因果目标登记核对",T.值);
     const bool 方向 = demand->目标.目标形式 == 新需求目标形式::变化方向;
     if (方向) {
         贡献要求(!rule && demand->目标.目标变化方向 && !demand->目标.目标值域概念节点
@@ -22384,13 +22387,12 @@ thread_local int 发布后请求失败行 = 0;
             && 是条件包含目标(demand->目标, 特征概念服务_, 二次特征概念服务_));
     }
     检查因果读取停止(停止);
-    const auto existence = 存在服务_.获取存在(demand->目标存在节点);
+    治理分段计时::记(L"因果目标比较",T.值);
     检查因果读取停止(停止);
-    const auto sceneTarget = 场景服务_.获取场景(demand->目标存在节点);
-    贡献要求(existence || sceneTarget);
-    检查因果读取停止(停止);
-    const auto sceneId = sceneTarget ? std::optional{sceneTarget->节点}
-        : 场景服务_.查询所属场景(demand->目标存在节点);
+    // 普通存在由场景归属读口核身份和直接成员，场景本身由下方受保护父链读取。
+    const auto sceneId = 场景服务_.是场景节点(demand->目标存在节点)
+        ? std::optional{demand->目标存在节点} : 场景服务_.查询所属场景(demand->目标存在节点);
+    治理分段计时::记(L"因果目标归属",T.值);
     贡献要求(sceneId.has_value());
     检查因果读取停止(停止);
     auto root = *sceneId;
@@ -22445,12 +22447,21 @@ thread_local int 发布后请求失败行 = 0;
         && demand->目标.目标特征类型概念节点 == 自我服务结算配置_->服务值特征类型节点) {
         const auto config = *自我服务结算配置_;
         const auto 合同 = *服务需求取得合同_;
-        贡献要求(existence && existence->节点==config.自我存在节点 && existence->专属存在概念节点==config.自我概念节点);
+        // 实际持有关系在任务锁外由存在所有者核验。
         贡献要求(rule->定义.治理定义 == config.能力.节点);
         捕获因果材料保护(保护,{config.能力.节点,config.服务值特征节点,
             服务需求取得合同_->服务任务集合特征节点});
         治理分段计时::记(L"结算配置保护");
         锁.unlock();
+        const auto 定位=存在服务_.读取存在顶层特征定位保护(config.自我存在节点);
+        if(定位.状态==新存在顶层特征定位状态::资源失败)throw std::bad_alloc{};
+        if(定位.状态==新存在顶层特征定位状态::前提已变化)throw 因果读取来源变化信号{};
+        const auto& existence=定位.信息;
+        贡献要求(定位.状态==新存在顶层特征定位状态::已读取 && existence
+            && existence->存在节点==config.自我存在节点 && existence->专属存在概念节点==config.自我概念节点);
+        const auto& 顶层=existence->顶层特征节点组;
+        贡献要求(std::find(顶层.begin(),顶层.end(),config.服务值特征节点)!=顶层.end());
+        治理分段计时::记(L"结算持有定位",T.值);
         for(const auto& c:rule->定义.全部条件)if(c.种类==新先天因果条件种类::特征值域)
             for(const auto C:c.概念参数组){const auto 定义=特征概念服务_.读取特征概念定义保护(C);
                 if(定义.状态==基础结构操作状态::资源失败)throw std::bad_alloc{};
@@ -22466,8 +22477,7 @@ thread_local int 发布后请求失败行 = 0;
         const auto set = 特征服务_.获取特征(合同.服务任务集合特征节点);
         贡献要求(set && set->当前值 && std::holds_alternative<稳定编码>(*set->当前值)
             && 取得特征概念类型根(特征概念服务_, set->特征概念节点) == 合同.服务任务集合类型
-            && existence && std::find(existence->特征节点组.begin(), existence->特征节点组.end(), set->节点)
-                != existence->特征节点组.end());
+            && std::find(顶层.begin(),顶层.end(),set->节点)!=顶层.end());
         const auto materialId = std::get<稳定编码>(*set->当前值);
         检查因果读取停止(停止);
         捕获因果节点保护(保护,{materialId});
@@ -22477,7 +22487,7 @@ thread_local int 发布后请求失败行 = 0;
         新因果结算筹办上下文 context;
         context.所依据先天规则 = *rule;
         context.世界根节点 = root; context.目标场景节点 = *sceneId;
-        context.自我存在节点 = existence->节点; context.目标特征节点 = f->节点;
+        context.自我存在节点 = existence->存在节点; context.目标特征节点 = f->节点;
         context.当前目标值 = std::get<std::int64_t>(*f->当前值);
         context.服务任务集合特征节点 = set->节点;
         context.服务任务集合类型 = 合同.服务任务集合类型;

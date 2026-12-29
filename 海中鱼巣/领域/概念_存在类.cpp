@@ -5,6 +5,7 @@
 #include "../核心/容错检查.h"
 
 #include <algorithm>
+#include <atomic>
 #include <array>
 #include <limits>
 #include <map>
@@ -2629,6 +2630,8 @@ enum 正式定义键序 : std::size_t {
     槽号键,槽目标键,登记键,正式键数
 };
 std::array<稳定编码,正式键数> 正式键{};
+// 字段键仅在初始化时一次绑定。普通基础范围只读一次 L1 快照，不遍历可变概念图。
+std::atomic_bool 正式键已发布{false};
 [[noreturn]] void 正式定义故障(const char* message) {
     工程异常终止(HY_EGO_WIDEN(__FILE__),__LINE__,L"先天信息概念提供者",
         L"定义读取或发布工程错误，不作为业务否定。",message);
@@ -2641,6 +2644,7 @@ bool 初始化正式schema() {
     if (!结构仍存在()) return false;
     if (正式schema就绪()) {
         for(auto n:正式键) if(!节点仍存在(n)) 正式定义故障("schema endpoint missing");
+        正式键已发布.store(true,std::memory_order_release);
         return true;
     }
     if(std::any_of(正式键.begin(),正式键.end(),[](auto n){return 有效(n);})) 正式定义故障("partial schema");
@@ -2675,6 +2679,7 @@ bool 初始化正式schema() {
     }};
     static_assert(定义.size() == 正式键数);
     if (!结构键内部::绑定字段键(全局基础数据集, 定义)) 正式定义故障("formal definition schema binding failed");
+    正式键已发布.store(true,std::memory_order_release);
     return true;
 }
 bool 正式快照相同(const 基础联合节点快照&a,const 基础联合节点快照&b) {
@@ -4364,8 +4369,8 @@ void 概念_存在类::装配词条读取(const 新_词类& reader) noexcept {
 
 新基础范围读取结果 概念_存在类::读取当前基础范围概念(稳定编码 n) const noexcept {
     try {
-        std::lock_guard 锁(存在概念图互斥);
-        if (!正式schema就绪()) return {新基础范围读取状态::依赖未就绪, n, {}};
+        if (!正式键已发布.load(std::memory_order_acquire))
+            return {新基础范围读取状态::依赖未就绪, n, {}};
         if (!有效(n)) return {新基础范围读取状态::未找到, n, {}};
         const auto 读 = 全局基础数据集.查询完整节点结构(n);
         if (读.状态 == 基础结构操作状态::资源失败) return {新基础范围读取状态::资源失败, n, {}};

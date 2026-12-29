@@ -980,6 +980,7 @@ struct 新_任务管理线程类::实现 final {
         std::vector<因果子需求承接进度> 子需求承接进度;
         因果重筹办前缀 重新筹办前缀;
         std::shared_ptr<const 新任务因果子需求提议> 定时前读;
+        std::chrono::steady_clock::duration 上次完整复核用时{};
         std::chrono::steady_clock::time_point 下次定时复核{};
     };
     std::map<std::uint64_t, 因果等待记录> 因果等待组;
@@ -5884,12 +5885,18 @@ struct 新_任务管理线程类::实现 final {
                         位置->second.复核待触发=true;
                     else if (记录.已算回执) {
                         auto& 等=位置->second;
-                        等.下次定时复核=复核后时点(std::chrono::steady_clock::now(),记录.已算回执->复核用时);
                         const auto& 回=记录.已算回执->复核;
-                        if (回 && 回->fresh提议 && 回->状态==新任务因果复核状态::仍等条件 && 等.监听)
+                        const auto 用时=记录.已算回执->复核用时;
+                        if (回 && 回->fresh提议 && 回->状态==新任务因果复核状态::仍等条件 && 等.监听) {
                             等.定时前读=std::shared_ptr<const 新任务因果子需求提议>(记录.已算回执,&*回->fresh提议);
-                        else if (!记录.已算依据 || !记录.已算依据->定时前读)
+                            等.上次完整复核用时=用时;
+                        } else if (!记录.已算依据 || !记录.已算依据->定时前读) {
                             等.定时前读.reset();
+                            等.上次完整复核用时={};
+                        }
+                        // 核同未变时延续同一完整复核的限频基准。就绪、外设及跨代仍立即触发。
+                        等.下次定时复核=复核后时点(std::chrono::steady_clock::now(),
+                            (std::max)(用时,等.上次完整复核用时));
                     }
                 };
                 {
