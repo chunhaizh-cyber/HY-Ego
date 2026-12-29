@@ -23,6 +23,8 @@ class 重构_状态类 final {
     std::array<基础数据::稳定码, 7> 键_{};
     bool 就绪_ = false;
     friend class 重构_词条类;
+    friend class 重构_动态类;
+    bool 读取固定组(std::span<const 重构_状态身份>, std::span<重构_固定投影>, 重构_结构回执&) const;
     void 参加首次(基础数据::稳定码, 基础数据::稳定码, 基础数据::稳定码,
         std::int64_t, 基础数据::变化组&) const;
 public:
