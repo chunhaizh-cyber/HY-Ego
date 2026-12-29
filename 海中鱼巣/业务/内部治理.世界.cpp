@@ -655,11 +655,15 @@ std::optional<新治理任务特征动作变化结果> 新_内部治理世界类
         if (!任务读取_) throw std::runtime_error("migration task reader is not assembled");
         治理分段计时::记(L"迁移动作开始",记录节点.值);
         const auto 记录 = 任务读取_->读取任务状态迁移记录(记录节点);
+        治理分段计时::记(L"前态记录读回",记录节点.值);
         if (!记录 || 记录->节点 != 记录节点) throw std::runtime_error("formal migration record missing");
         const auto 定义 = 任务读取_->读取任务状态迁移定义(记录->动作定义节点);
         const auto 当前 = 任务读取_->读取任务虚拟存在引用(记录->任务引用);
+        治理分段计时::记(L"前态定义及引用",记录节点.值);
         const auto 前 = 状态服务_.获取状态(记录->前状态节点);
+        治理分段计时::记(L"前态读取",记录节点.值);
         const auto 治理 = 读取任务治理场景(记录->任务引用);
+        治理分段计时::记(L"前态治理场景",记录节点.值);
         if (!定义 || !当前 || !前 || !治理) throw std::runtime_error("migration action material missing");
         核验迁移记录前状态(*记录, *定义, *当前, *前, 特征概念服务_);
         治理分段计时::记(L"迁移前态核对",记录节点.值);
