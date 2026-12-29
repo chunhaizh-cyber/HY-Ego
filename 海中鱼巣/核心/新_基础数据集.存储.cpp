@@ -8,6 +8,8 @@ namespace 海中鱼巣::基础数据 {
 namespace {
 using 时钟 = std::chrono::steady_clock;
 using namespace std::chrono_literals;
+constexpr std::uint64_t 号段下限 = 4096;
+constexpr std::uint64_t 提前余号 = 64;
 稳定码 进一(const 稳定码& 码) { return 编码器::扩展界(码, 1); }
 字节串 写描述(const 生效记录& 描述) {
     字节串 串;
@@ -262,9 +264,16 @@ void 存储器::预留号段(const 稳定码& 界) {
     std::unique_lock 锁(队门);
     HY_L1_OBS(采门.取得();)
     if (故障 != 结论{}) throw 故障;
-    if (已预留 >= 界) return;
+    if (已预留 >= 界) {
+        // 只按本次实际申请界触发一段。预留目标只供后台合并，领取始终以已预留为准。
+        if (已核收 && 预留目标 == 已预留 && 编码器::扩展界(界, 提前余号) >= 已预留 && !停门.load()) {
+            预留目标 = 编码器::扩展界(已预留, 号段下限);
+            通知.notify_one();
+        }
+        return;
+    }
     if (页额::限驻留 && 页额::限驻留 == 树.预算.get()) throw 页额::需另备{};
-    预留目标 = (std::max)({预留目标, 界, 编码器::扩展界(已预留, 4096)});
+    预留目标 = (std::max)(预留目标, 界);
     通知.notify_one();
     HY_L1_OBS(采门.暂停();)
     完成.wait(锁, [&] { return 故障 != 结论{} || 已预留 >= 界; });
@@ -397,7 +406,12 @@ void 存储器::推进存储() noexcept {
                 HY_L1_OBS(采门.取得();)
                 for (;;) {
                     if (收工) return;
-                    if (预留目标 > 已预留) { 新界 = 预留目标; break; }
+                    if (预留目标 > 已预留) {
+                        // 落稳期间可能有更大的申请。每轮从刚确认的界计算本次扩展下限。
+                        新界 = (std::max)(预留目标, 编码器::扩展界(已预留, 号段下限));
+                        预留目标 = 新界;
+                        break;
+                    }
                     if (请求核收 && !已核收 && 待写.empty()) { 做核收 = true; break; }
                     if (!待检查.empty() && 待检查.begin()->first <= 连续 && (!让写 || 待写.empty())) {
                         if (!进行中) 进行中 = 待检查.begin()->second;
@@ -736,6 +750,8 @@ void 存储器::核收与收尾(bool 核收) {
         HY_L1_OBS(采门.结束();)
         通知.notify_one();
         if (工作者.joinable()) 工作者.join();
+        // 纯预留可能没有后续待写组，收工时仍须报告在途生效记录的写入故障。
+        if (故障 != 结论{}) throw 故障;
     }
 }
 }
