@@ -46,6 +46,7 @@ class 重构_不可变材料类 final {
     重构_材料结果 查词面(std::string_view,基础数据::变化组*) const noexcept;
     friend class 重构_语法类;
     friend class 重构_句型类;
+    friend class 重构_表达组织类;
     friend class 重构_文章类;
     friend class 重构_语法初始化;
     friend class 重构_表达模式类;

@@ -33,6 +33,7 @@ struct 重构_陈述依据 {
 struct 重构_陈述结果 : 重构_结构回执 { std::optional<重构_陈述依据> 信息; };
 class 重构_关系概念类 final {
     friend class 重构_句型类;
+    friend class 重构_表达组织类;
     重构_陈述结果 陈述(const 重构_签发服务&,重构_规范连接,bool,基础数据::稳定码,
         基础数据::变化组*) const noexcept;
     friend class 重构_关系实例类;

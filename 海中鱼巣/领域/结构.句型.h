@@ -11,6 +11,9 @@ struct 重构_句型定义 {
     // 下标就是正式外参逻辑位置，不能按词序排序。
     std::array<重构_句型角色,2> 位置;
     bool 否定{};
+    std::vector<重构_句型角色> 后续;
+    bool 取材() const noexcept { return 基元=="特征值" || 基元=="需要" ||
+        基元=="统一期望取值问" || 基元=="当前无法履行服务"; }
     bool operator==(const 重构_句型定义&) const = default;
     bool 双子句() const noexcept { return 种类=="复合含义"; }
     bool 合法() const noexcept;
@@ -27,6 +30,7 @@ struct 重构_句型记录 {
 class 重构_句型组 final {
     friend class 重构_语法初始化;
     friend class 重构_句型类;
+    friend class 重构_表达初始化;
     const 重构_语言类* 归属_{};
     std::vector<重构_句型记录> 项_;
 public:
@@ -35,11 +39,13 @@ public:
 struct 重构_句型结果 : 重构_结构回执 { std::optional<重构_句型记录> 信息; };
 class 重构_句型类 final {
     friend class 重构_表达模式类;
+    friend class 重构_表达组织类;
+    friend class 重构_表达初始化;
     friend class 重构_语法初始化;
     const 重构_语言类& 语言_;
     const 重构_关系概念类& 关系_;
     重构_签发服务 主_;
-    std::array<基础数据::稳定码,21> 键_{};
+    std::array<基础数据::稳定码,36> 键_{};
     bool 就绪_{},首建_{};
     重构_句型结果 处理(std::string_view,重构_句型身份,const 重构_句型记录*,基础数据::变化组* 保护=nullptr) const noexcept;
 public:
