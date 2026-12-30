@@ -489,9 +489,10 @@ bool 重构_登记节点::核栏(std::initializer_list<栏> 必, std::initialize
     });
 }
 
-重构_登记结果 重构_登记定键::办(码 点, const 项型* 新, const 重构_登记所有者* 主) const noexcept {
+重构_登记结果 重构_登记定键::办(码 点, const 项型* 新, const 重构_登记所有者* 主,变化组* 联读) const noexcept {
     return 受理<重构_登记结果>([&](重构_登记结果& 回) {
         if (!库_) { 回.状态=判::未初始化; return; }
+        if (联读 && (新 || 根类_!=种::任务 || !联读->项.empty())) { 回.状态=判::输入非法; return; }
         if (!新 && 点==码{}) { 回.状态=判::输入非法; return; }
         变化组 组;
         读取请求 求;
@@ -678,7 +679,9 @@ bool 重构_登记节点::核栏(std::initializer_list<栏> 必, std::initialize
         std::optional<码> 特征码;
         if (!建) {
             if (特征) 特征码=std::get<码>(*特征);
-            if (!同根复核(*库_,组,回)) return;
+            if(联读){
+                for(auto& 前:组.前提)联读->前提.push_back(std::move(前));
+            }else if (!同根复核(*库_,组,回)) return;
             回.状态=新 ? 判::复用 : 判::已读;
         } else {
             bool 挂接=false;

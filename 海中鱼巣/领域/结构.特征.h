@@ -53,6 +53,7 @@ struct 重构_首次历史结果 : 重构_结构回执 {
 };
 class 重构_特征类 final {
     friend class 重构_窗口消息类;
+    friend class 重构_任务类;
     bool 数量归组(const 重构_特征概念类&,const 重构_值史投影&,基础数据::变化组&,重构_结构回执&,
         const 基础数据::端点* =nullptr,const 基础数据::端点* =nullptr) const;
     bool 累计收发(const 重构_特征概念类&,const 重构_值史投影&,const 重构_值史投影&,

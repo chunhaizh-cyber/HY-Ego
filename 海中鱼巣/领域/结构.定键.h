@@ -89,7 +89,7 @@ class 重构_登记定键 final {
     重构_结构回执 初始化(新_基础数据集&, 重构_引导方式, 重构_登记种,
         重构_登记栏, 核法, 码 = {}, 码 = {}) noexcept;
     重构_登记定位结果 定位(码,码,const char* 绑定键=nullptr,基础数据::变化组* 共同=nullptr) const noexcept;
-    重构_登记结果 办(码, const 重构_登记节点*, const 重构_登记所有者*) const noexcept;
+    重构_登记结果 办(码, const 重构_登记节点*, const 重构_登记所有者*,基础数据::变化组* 联读=nullptr) const noexcept;
 };
 
 namespace 定键内部 {
