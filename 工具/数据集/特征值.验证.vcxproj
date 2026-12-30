@@ -83,6 +83,7 @@
     <ClInclude Include="..\..\海中鱼巣\领域\结构.动态.h" />
     <ClInclude Include="..\..\海中鱼巣\领域\结构.因果.h" />
     <ClInclude Include="..\..\海中鱼巣\业务\初始化.重构名称裁决.h" />
+    <ClInclude Include="..\..\海中鱼巣\业务\初始化.重构权限人.h" />
     <ClInclude Include="..\..\海中鱼巣\领域\结构.词条.h" />
     <ClInclude Include="..\..\海中鱼巣\领域\结构.名称.h" />
     <ClInclude Include="..\..\海中鱼巣\领域\结构.不可变材料.h" />

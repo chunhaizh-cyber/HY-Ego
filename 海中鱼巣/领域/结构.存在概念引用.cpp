@@ -180,3 +180,46 @@ bool 重构_存在概念引用类::参加方法(重构_治理参与& 事) const 
     return 事.字(事.专属,类型键_,端点{事.键[7]}) && 事.字(事.专属,事.键[9],直接值{std::int64_t{1}});
 }
 } // namespace 海中鱼巣
+
+namespace 海中鱼巣 {
+bool 重构_存在概念引用类::文本专属(端点 宿, std::span<const 端点> 项,
+    const std::array<稳定码,4>& 键, 端点& 专, 变化组& 组, 答& 回) const {
+    读取请求 求;
+    取证(求, {});
+    读取结果 读;
+    if (!取保护(库_, 求, 读, 组, 回) || !核验(读, 0, {}, 回)) return false;
+    if (std::holds_alternative<本片位置>(宿)) {
+        专 = 本片位置{组.项.size()};
+        组.项.emplace_back(变化项{新节点{端点{根_}, 0}});
+        组.项.emplace_back(变化项{新字段{专, 类型键_, 端点{键[0]}}});
+        组.项.emplace_back(变化项{新字段{专, 键[2], 直接值{std::int64_t{1}}}});
+        for (const auto& 特征 : 项) 组.项.emplace_back(变化项{新字段{专, 键[1], 特征}});
+        组.项.emplace_back(变化项{新字段{宿, 键_[0], 专}});
+        return true;
+    }
+    const auto 点 = std::get<稳定码>(专);
+    const auto 本 = std::get<稳定码>(宿);
+    求.项 = {读取项{邻接项{点, 方向::入向, 边类::父子}}, 读取项{宿主字段项{点, 类型键_}},
+        读取项{宿主字段项{点, 键[2]}}, 读取项{目标引用项{点, 键_[0]}}, 读取项{宿主字段项{点, 键[1]}}};
+    if (!取保护(库_, 求, 读, 组, 回) || !核引用(读.逐项[1], 点, 类型键_, 键[0], 回)
+        || !核引用(读.逐项[3], 本, 键_[0], 点, 回)) return false;
+    const auto* 边 = 条文内部::取边(读.逐项[0], 回);
+    if (!边) return false;
+    const auto* 寿 = 条文内部::取值(读.逐项[2], 点, 键[2], 回);
+    if (!寿) return false;
+    if (边->源 != 根_ || 边->目标 != 点 || 边->角色 || 边->类型 != 边类::父子 ||
+        *寿 != 直接值{std::int64_t{1}} || 读.逐项[4].size() != 项.size()) {
+        回.状态 = 判::损坏; return false;
+    }
+    std::set<稳定码> 应有;
+    for (const auto& 特征 : 项) 应有.insert(std::get<稳定码>(特征));
+    for (const auto& 命 : 读.逐项[4]) {
+        auto* 字 = 命.全项 ? std::get_if<字段关系>(&*命.全项) : nullptr;
+        auto* 引 = 字 ? std::get_if<稳定码>(&字->内容) : nullptr;
+        if (!引 || 字->宿主 != 点 || 字->键 != 键[1] || 字->编码 != 命.编码 || !应有.erase(*引)) {
+            回.状态 = 判::损坏; return false;
+        }
+    }
+    return true;
+}
+} // namespace 海中鱼巣

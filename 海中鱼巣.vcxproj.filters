@@ -534,6 +534,9 @@
     <ClInclude Include="海中鱼巣\业务\初始化.重构名称裁决.h">
       <Filter>头文件</Filter>
     </ClInclude>
+    <ClInclude Include="海中鱼巣\业务\初始化.重构权限人.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
     <ClInclude Include="海中鱼巣\领域\结构.词条.h">
       <Filter>头文件</Filter>
     </ClInclude>

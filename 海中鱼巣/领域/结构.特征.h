@@ -38,6 +38,7 @@ struct 重构_值史投影 {
     重构_特征材料 材料{};
     std::optional<重构_准确值载体> 标准;
     std::vector<重构_历史命中> 历史;
+    std::optional<重构_全材料域> 实例全域{};
 };
 struct 重构_值史组结果 : 重构_结构回执 {
     std::optional<std::vector<重构_值史投影>> 信息;
@@ -72,6 +73,11 @@ class 重构_特征类 final {
     friend class 重构_词条类;
     bool 核持有组(基础数据::稳定码,const std::vector<基础数据::命中>&,
         std::map<基础数据::稳定码,重构_特征身份>&,基础数据::变化组&,重构_结构回执&) const;
+    std::array<基础数据::稳定码,1> 全域键_{};
+    bool 实例域就绪_ = false;
+    void 参加首次命中(基础数据::端点, 基础数据::稳定码, 基础数据::变化组&) const;
+    bool 参加文本首值(基础数据::本片位置, 基础数据::稳定码,
+        std::optional<基础数据::稳定码>, 基础数据::变化组&, 重构_结构回执&) const;
     void 参加未知(基础数据::本片位置, 基础数据::稳定码, 基础数据::变化组&) const;
     friend class 重构_状态类;
     struct 值史行 {
@@ -83,6 +89,7 @@ class 重构_特征类 final {
         基础数据::变化组&, 重构_结构回执&) const;
     bool 核值史组(const 重构_特征概念类&, const 重构_特征值类&, std::span<const 重构_特征身份>,
         std::vector<重构_值史投影>&, 基础数据::变化组&, 重构_结构回执&) const;
+    bool 核实例全域(std::span<值史行>, 基础数据::变化组&, 重构_结构回执&) const;
     struct 单史 {
         基础数据::稳定码 点{},持有者{},类型{},值{},历史{},计数栏{};
         std::int64_t 命中次数{};
@@ -96,6 +103,7 @@ public:
     重构_特征类(const 重构_特征类&) = delete;
     重构_特征类& operator=(const 重构_特征类&) = delete;
     重构_结构回执 初始化(重构_引导方式) noexcept;
+    重构_结构回执 初始化实例全域(重构_引导方式) noexcept;
     重构_标量当前组结果 按持有者读取标量当前组(const 重构_特征概念类&, 基础数据::稳定码,
         std::span<const 重构_概念身份>) const noexcept;
     重构_值史组结果 读取值史组(const 重构_特征概念类&, const 重构_特征值类&,

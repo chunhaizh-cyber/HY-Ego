@@ -44,7 +44,24 @@ struct 重构_解除结果 : 重构_结构回执 {
     bool 已解除{};
 };
 struct 重构_类型组结果 : 重构_当前组结果 { bool 多候选=false; };
+struct 重构_文本初项 {
+    重构_概念身份 类型, 所属;
+    std::variant<基础数据::稳定码, 重构_全材料域> 值;
+};
+struct 重构_文本成员 {
+    重构_存在身份 存在;
+    重构_概念身份 专属;
+    基础数据::稳定码 场景, 成员关系;
+    std::vector<重构_值史状态> 特征组;
+};
+struct 重构_文本成员结果 : 重构_结构回执 { std::optional<重构_文本成员> 信息; };
+
 class 重构_存在类 final {
+    friend class 重构_权限人初始化;
+    bool 核文本服务(const 重构_组成服务&, const 重构_特征值类&, bool, 重构_结构回执&) const;
+    重构_文本成员结果 现实文本成员(const 重构_组成服务&, const 重构_特征值类&,
+        基础数据::稳定码, const char*, std::span<const 重构_文本初项>,
+        bool, std::optional<重构_存在身份>) const noexcept;
     friend class 重构_关系概念类;
     bool 签发连接(重构_规范连接, 重构_连接签名&, 基础数据::变化组&, 重构_结构回执&) const;
     std::array<基础数据::稳定码,4> 组成键_{};

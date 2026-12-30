@@ -129,7 +129,9 @@ class 重构_特征概念类 final {
     };
     重构_先天类型结果 按码取标量(重构_概念身份, 基础数据::变化组*) const noexcept;
     重构_文本单点结果 取文本单点(const 重构_特征值类&, 重构_概念身份, 基础数据::稳定码,
-        bool 按码, bool 建立) const noexcept;
+        bool 按码, bool 建立, 基础数据::变化组* = nullptr) const noexcept;
+    bool 增实例引用(新_基础数据集&, 基础数据::稳定码, std::int64_t,
+        基础数据::变化组&, 重构_结构回执&) const;
     bool 核标量层(const 重构_先天类型信息&, std::span<标量层>, 基础数据::变化组&, 重构_结构回执&) const;
     重构_标量单点结果 取单点(重构_概念身份, std::int64_t, bool) const noexcept;
     bool 追溯所属(基础数据::稳定码, 基础数据::稳定码&, 基础数据::变化组&, 重构_结构回执&) const;

@@ -16,6 +16,8 @@ public:
     TEST_METHOD(DomainSplitRecovery);
     TEST_METHOD(DemandScopeInput);
     TEST_METHOD(DemandScopeRecovery);
+    TEST_METHOD(RealMemberInput);
+    TEST_METHOD(RealMemberRecovery);
     TEST_METHOD(TextDomainInput);
     TEST_METHOD(TextDomainRecovery);
     TEST_METHOD(ScalarScopeInput);
