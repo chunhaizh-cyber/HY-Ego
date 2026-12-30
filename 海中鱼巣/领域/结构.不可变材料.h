@@ -38,6 +38,8 @@ struct 重构_合同结果 : 重构_结构回执 { std::optional<重构_规范�
 class 重构_不可变材料类 final {
     friend class 重构_语言类;
     friend class 重构_词条类;
+    friend class 重构_权限人初始化;
+    重构_材料结果 取声明词面(std::string_view, std::string_view, std::int64_t, std::string_view, bool) noexcept;
     friend class 重构_指代类;
     重构_材料结果 查词面(std::string_view,基础数据::变化组*) const noexcept;
     friend class 重构_语法类;

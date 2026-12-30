@@ -27,6 +27,11 @@ inline constexpr std::uint64_t 普通应用默认线程进入等待毫秒 = 5000
 inline constexpr std::uint64_t 普通应用默认线程停止回收等待毫秒 = 120000;
 
 struct 普通应用配置 final {
+    static constexpr char 登录名词面[] = "登录名";
+    static constexpr char 姓名词面[] = "姓名";
+    static constexpr char 权限角色词面[] = "权限角色";
+    static constexpr char 名字词面[] = "名字";
+    static constexpr char 性别词面[] = "性别";
     static constexpr char 第一权限人角色原文[] = "第一权限人";
     static constexpr char 第一权限人存在键[] = "HY-Ego/8121/权限人/第一权限人存在节点/v1";
     std::uint64_t 自我线程邮箱容量 = 普通应用默认邮箱容量;

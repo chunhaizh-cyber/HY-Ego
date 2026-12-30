@@ -30,7 +30,7 @@ class 重构_动态概念类 final {
     std::array<基础数据::稳定码,6> 键_{};
     bool 就绪_ = false, 首建_ = false;
     explicit 重构_动态概念类(重构_概念类& 所属) noexcept : 所属_(所属) {}
-    重构_基础分类项 分类项(std::size_t, 基础数据::稳定码, bool) const noexcept;
+    重构_基础分类项 分类项(std::size_t, 基础数据::稳定码, bool, 基础数据::变化组* = nullptr) const noexcept;
     重构_基础分类结果 分类组(bool) const noexcept;
 public:
     重构_动态概念类(const 重构_动态概念类&) = delete;

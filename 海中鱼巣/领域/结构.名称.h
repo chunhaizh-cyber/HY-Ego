@@ -44,6 +44,7 @@ class 重构_名称类 final {
         重构_词条信息 词;
         重构_词条类::挂接摘要 挂接;
         std::array<基础数据::稳定码,7> 直属{};
+        bool 存在专属{};
     };
     重构_名称结果 读名称(重构_名称身份,const 已核词*,基础数据::变化组* = nullptr,已核名称* = nullptr) const noexcept;
     重构_名称结果 核绑定(重构_名称身份,const 重构_名称裁决&,基础数据::变化组&,已核名称&,bool) const noexcept;
@@ -51,6 +52,7 @@ class 重构_名称类 final {
     const 重构_词条类& 词_;
     const 重构_状态类& 状态_;
     const 重构_指代类* 指代_{};
+    std::optional<重构_加工服务> 加工_;
     std::array<基础数据::稳定码,9> 键_{};
     bool 核指代(const 重构_指代命名依据&,const 重构_词条信息&,重构_条文来源&,
         基础数据::变化组&,重构_结构回执&,bool,const 已核词* = nullptr) const;
@@ -60,6 +62,8 @@ public:
     重构_名称类(const 重构_词条类& 词, const 重构_状态类& 状态) noexcept : 词_(词), 状态_(状态) {}
     重构_名称类(const 重构_词条类& 词,const 重构_状态类& 状态,const 重构_指代类& 指代) noexcept
         : 词_(词),状态_(状态),指代_(&指代) {}
+    重构_名称类(const 重构_词条类& 词,const 重构_状态类& 状态,重构_加工服务 服务) noexcept
+        : 词_(词),状态_(状态),加工_(服务) {}
     重构_名称类(const 重构_名称类&) = delete;
     重构_结构回执 初始化(重构_引导方式) noexcept;
     重构_名称退出结果 退出普通名称(const 重构_名称信息&) noexcept;

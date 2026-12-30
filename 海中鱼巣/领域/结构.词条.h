@@ -60,9 +60,12 @@ class 重构_词条类 final {
         基础数据::稳定码 特征{},历史{};
         std::int64_t 命中次数{};
         std::size_t 状态位{};
+        基础数据::稳定码 当前{};
+        std::optional<std::size_t> 动态位{};
+        bool 改变{};
     };
     bool 参加挂接(const 重构_词条信息&,const 重构_状态类&,基础数据::稳定码,挂接操作,
-        挂接摘要&,基础数据::变化组&,重构_结构回执&) const;
+        挂接摘要&,基础数据::变化组&,重构_结构回执&, const 重构_加工服务* = nullptr) const;
     重构_词条结果 已核定位(重构_规范化输入,基础数据::稳定码,bool,基础数据::变化组*) const noexcept;
     重构_词条结果 定位(重构_规范化输入, bool, 基础数据::变化组* = nullptr) const noexcept;
 public:

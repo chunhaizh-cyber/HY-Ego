@@ -447,12 +447,28 @@ bool 计算词面摘要(std::string_view 文,std::string& 摘,答& 回) {
     });
 }
 
+重构_材料结果 重构_不可变材料类::取声明词面(std::string_view 文档, std::string_view 版本,
+    std::int64_t 位, std::string_view 文, bool 建) noexcept {
+    return 受理<重构_材料结果>([&](重构_材料结果& 回) {
+        if (!就绪_) { 回.状态 = 判::未初始化; return; }
+        if (位 <= 0 || !具名(文档) || !具名(版本) || !词面合法(文) || !合法文本(文) ||
+            文.size() > std::numeric_limits<ULONG>::max()) { 回.状态 = 判::输入非法; return; }
+        if (!建) { 回 = 查词面(文, nullptr); return; }
+        if (!首建_) { 回.状态 = 判::范围未开放; return; }
+        std::string 摘;
+        if (!计算词面摘要(文, 摘, 回)) return;
+        回 = 取得接入({std::string{文档}, std::string{版本}, 摘, static_cast<std::int64_t>(文.size()), 文}, 位);
+        if (回.信息 && !可作词面(回.信息->用途)) {
+            回.信息.reset();
+            失败(回, 判::引用冲突);
+        }
+    });
+}
+
 重构_材料结果 重构_不可变材料类::取得词面(const 重构_条文& 据,std::int64_t 行,std::string_view 文) noexcept {
     return 受理<重构_材料结果>([&](重构_材料结果& 回) {
-        if (行<=0 || 据.用途!=款::接入原文 || !词面合法(文) || !合法文本(文)) { 回.状态=判::输入非法; return; }
-        std::string 摘;
-        if(!计算词面摘要(文,摘,回))return;
-        回=取得接入({据.来源.文档,据.来源.版本,摘,static_cast<std::int64_t>(文.size()),文},行);
+        if (据.用途!=款::接入原文) { 回.状态=判::输入非法; return; }
+        回=取声明词面(据.来源.文档,据.来源.版本,行,文,首建_);
     });
 }
 

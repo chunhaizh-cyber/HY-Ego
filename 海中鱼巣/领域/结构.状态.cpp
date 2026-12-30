@@ -275,3 +275,37 @@ bool 重构_状态类::参加方法(重构_治理参与& 事) const {
     return true;
 }
 } // namespace 海中鱼巣
+
+namespace 海中鱼巣 {
+bool 重构_状态类::追加引用状态(稳定码 场, 稳定码 特征, 稳定码 原, 稳定码 新, std::int64_t 时,
+    重构_固定投影& 前, std::size_t& 位, 变化组& 组, 答& 回) const {
+    std::vector<重构_固定投影> 全;
+    if (!取直属状态(特征, 全, 组, 回)) return false;
+    std::set<std::int64_t> 时序;
+    for (const auto& 项 : 全) {
+        if (项.发生场景 != 场 || !时序.insert(项.实例绝对UTC纳秒).second) { 回.状态 = 判::损坏; return false; }
+        if (项.实例绝对UTC纳秒 > 前.实例绝对UTC纳秒) 前 = 项;
+    }
+    if (时 <= 前.实例绝对UTC纳秒) { 回.状态 = 判::前提变化; return false; }
+    const bool 换 = 原 != 稳定码{} && 新 != 稳定码{};
+    if (原 != 稳定码{} ? 前.固定值 != 重构_准确值载体{原} : 前.固定值.has_value()) {
+        回.状态 = 判::前提变化; return false;
+    }
+    if (换) {
+        if (前.引用计数 == INT64_MAX) { 回.状态 = 判::资源失败; return false; }
+        读取请求 求;
+        求.项 = {读取项{宿主字段项{前.状态.编码, 键_[6]}}};
+        读取结果 读;
+        if (!取保护(库_, 求, 读, 组, 回)) return false;
+        auto* 数 = 单字段(读.逐项[0], 前.状态.编码, 键_[6], 回);
+        if (!数) return false;
+        if (数->内容 != 字段内容{直接值{前.引用计数}}) { 回.状态 = 判::前提变化; return false; }
+        组.项.emplace_back(变化项{改字段{数->编码, 直接值{前.引用计数 + 1}}});
+    }
+    位 = 组.项.size();
+    std::optional<稳定码> 值;
+    if (新 != 稳定码{}) 值 = 新;
+    参加固定态(场, 特征, 值, 时, 组, 换 ? 2 : 1);
+    return true;
+}
+} // namespace 海中鱼巣

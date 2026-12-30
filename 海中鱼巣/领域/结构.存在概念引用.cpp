@@ -223,3 +223,42 @@ bool 重构_存在概念引用类::文本专属(端点 宿, std::span<const 端�
     return true;
 }
 } // namespace 海中鱼巣
+
+namespace 海中鱼巣 {
+bool 重构_存在概念引用类::核专属目标(稳定码 点, 稳定码 类, 变化组& 组, 答& 回) const {
+    if (!就绪_) { 回.状态 = 判::未初始化; return false; }
+    constexpr auto 专属 = "HY-Ego/7100/专属存在概念类型/v1";
+    constexpr auto 生命 = "HY-Ego/7140/概念生命周期/v1";
+    constexpr auto 存在 = "HY-Ego/1140/存在节点类型/v1";
+    读取请求 求;
+    求.项 = {标记项(专属), 标记项(生命), 标记项(存在),
+        读取项{邻接项{点,方向::入向,边类::父子}}, 读取项{目标引用项{点,键_[0]}}};
+    取证(求, {});
+    读取结果 读;
+    if (!取保护(库_, 求, 读, 组, 回) || !核验(读, 5, {}, 回)) return false;
+    if (读.逐项[0].empty() || 读.逐项[0][0].对应节点 != 类) { 回.状态 = 判::非本类; return false; }
+    if (!正确标记(读.逐项[0], 专属, 类, 回)) return false;
+    auto 取键 = [&](std::size_t i, const char* 名, 稳定码& 键) {
+        if (!读.逐项[i].empty()) 键 = 读.逐项[i][0].对应节点.value_or(稳定码{});
+        return 正确标记(读.逐项[i], 名, 键, 回);
+    };
+    稳定码 寿{}, 实{};
+    if (!取键(1, 生命, 寿) || !取键(2, 存在, 实)) return false;
+    auto* 边 = 条文内部::取边(读.逐项[3], 回);
+    if (!边) return false;
+    if (边->源 != 根_ || 边->目标 != 点 || 边->角色) { 回.状态 = 判::范围未开放; return false; }
+    const auto& 对应 = 读.逐项[4];
+    if (对应.size() != 1) { 回.状态 = 对应.empty() ? 判::材料缺失 : 判::重复; return false; }
+    const auto* 引 = std::get_if<字段关系>(&*对应[0].全项);
+    if (!引 || 引->宿主 == 稳定码{} || 引->宿主 == 点) { 回.状态 = 判::损坏; return false; }
+    const auto E = 引->宿主;
+    if (!核引用(对应, E, 键_[0], 点, 回)) return false;
+    求.项 = {读取项{宿主字段项{点,寿}}, 读取项{宿主字段项{E,类型键_}}, 读取项{宿主字段项{E,键_[0]}}};
+    if (!取保护(库_, 求, 读, 组, 回) || !核引用(读.逐项[1], E, 类型键_, 实, 回)
+        || !核引用(读.逐项[2], E, 键_[0], 点, 回)) return false;
+    const auto* 期 = 条文内部::取值(读.逐项[0], 点, 寿, 回);
+    if (!期) return false;
+    if (*期 != 直接值{std::int64_t{1}}) { 回.状态 = 判::引用冲突; return false; }
+    return true;
+}
+} // namespace 海中鱼巣

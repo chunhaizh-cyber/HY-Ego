@@ -368,18 +368,35 @@ bool 重构_特征类::核值史组(const 重构_特征概念类& 类型, const 
     });
 }
 
-bool 重构_特征类::参加挂接(const 单史& 史,稳定码 值,bool 退出,变化组& 组,答& 回) const {
-    const auto 点=史.点;
-    if(史.当前有值!=退出){回.状态=判::前提变化;return false;}
-    if(史.命中次数 && 史.值!=值){回.状态=判::范围未开放;return false;}
-    if(退出)return 清除当前(点,值,组,回);
-    if(史.命中次数){
-        if(史.命中次数==INT64_MAX){回.状态=判::资源失败;return false;}
-        组.项.push_back(变化项{改字段{史.计数栏,直接值{史.命中次数+1}}});
-        组.项.push_back(变化项{新字段{点,键_[3],端点{值}}});
-        return true;
+bool 重构_特征类::参加挂接(const 值史行& 行, 稳定码 值, bool 退出, 变化组& 组, 答& 回) const {
+    const auto& 史 = 行.实;
+    const auto 点 = 史.当前.特征.编码;
+    if (退出) {
+        if (史.当前.当前值 != 重构_准确值载体{值}) return true;
+        return 清除当前(点, 值, 组, 回);
     }
-    参加首次命中(点, 值, 组);
+    if (史.历史.empty()) { 参加首次命中(点, 值, 组); return true; }
+    std::int64_t 最大{}, 次{};
+    for (std::size_t i = 0; i < 史.历史.size(); ++i) {
+        const auto& 命 = 史.历史[i];
+        if (!std::holds_alternative<稳定码>(命.值)) { 回.状态 = 判::损坏; return false; }
+        if (命.次数 > 最大) 最大 = 命.次数;
+        if (命.值 != 重构_准确值载体{值}) continue;
+        if (命.次数 == INT64_MAX) { 回.状态 = 判::资源失败; return false; }
+        次 = 命.次数 + 1;
+        组.项.emplace_back(变化项{改字段{行.计数栏.at(i), 直接值{次}}});
+    }
+    if (!次) {
+        const 本片位置 历{组.项.size()};
+        组.项.emplace_back(变化项{新节点{端点{点}, 9409}});
+        组.项.emplace_back(变化项{新字段{历, 键_[5], 端点{值}}});
+        组.项.emplace_back(变化项{新字段{历, 键_[6], 直接值{std::int64_t{1}}}});
+    }
+    if (!史.当前.当前值) 组.项.emplace_back(变化项{新字段{点, 键_[3], 端点{值}}});
+    else if (史.当前.当前值 != 重构_准确值载体{值})
+        组.项.emplace_back(变化项{改字段{行.当前字段, 端点{值}}});
+    if (次 > 最大 && 史.标准 != 重构_准确值载体{值})
+        组.项.emplace_back(变化项{改字段{行.标准字段, 端点{值}}});
     return true;
 }
 

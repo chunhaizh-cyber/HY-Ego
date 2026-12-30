@@ -109,6 +109,7 @@ class 重构_场景类 final {
     std::array<基础数据::稳定码,16> 颜色键_{};
     bool 颜色就绪_ = false;
     bool 核动态挂接(重构_颜色参与&, 基础数据::稳定码) const;
+    bool 参加引用动态(重构_颜色参与&, const 重构_状态类&) const;
     bool 组成动态(重构_颜色参与&, const 重构_组成服务&, bool) const;
     重构_加工结果 加工(const 重构_尝试绑定&, const 重构_加工服务&,
         std::optional<重构_颜色材料身份>, 基础数据::变化组* = nullptr, std::optional<重构_存在身份> = {}) const noexcept;
