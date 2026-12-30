@@ -121,9 +121,13 @@ class 重构_存在类 final {
         const char*, const char*, std::span<const 重构_单例初项>, bool, 基础数据::变化组* = nullptr) const noexcept;
     friend class 重构_权限人初始化;
     bool 核文本服务(const 重构_组成服务&, const 重构_特征值类&, bool, 重构_结构回执&) const;
+    struct 身份凭据 {
+        基础数据::稳定码 键{},来源{};
+        基础数据::变化组* 联{};
+    };
     重构_文本成员结果 现实文本成员(const 重构_组成服务&, const 重构_特征值类&,
         基础数据::稳定码, const char*, std::span<const 重构_文本初项>,
-        bool, std::optional<重构_存在身份>) const noexcept;
+        bool, std::optional<重构_存在身份>,const 身份凭据* =nullptr) const noexcept;
     friend class 重构_关系概念类;
     bool 签发连接(重构_规范连接, 重构_连接签名&, 基础数据::变化组&, 重构_结构回执&) const;
     std::array<基础数据::稳定码,4> 组成键_{};
