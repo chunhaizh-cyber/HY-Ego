@@ -175,7 +175,7 @@ void 核存在集合(const 重构_特征概念类& 型, const 重构_单例信�
         型.比较存在集合(一, 全.信息->身份).结果 == 1 && 型.比较存在集合(二, 全.信息->身份).结果 == 0);
 }
 
-void 核自我(bool 首建, bool 集合 = false, bool 双根 = false, bool 询问 = false, bool 首子 = false, bool 直接 = false, bool 混合 = false, bool 联合 = false, bool 同库 = false, bool 治理投影 = false, bool 获取对象 = false) {
+void 核自我(bool 首建, bool 集合 = false, bool 双根 = false, bool 询问 = false, bool 首子 = false, bool 直接 = false, bool 混合 = false, bool 联合 = false, bool 同库 = false, bool 治理投影 = false, bool 获取对象 = false, bool 核首启组 = false) {
     using 自我 = 重构_自我初始化;
     新_基础数据集 库;
     重构_四根引用 引用;
@@ -292,12 +292,30 @@ void 核自我(bool 首建, bool 集合 = false, bool 双根 = false, bool 询�
                     if(号=="B026-2" || 号=="B204-2")核(参.at(1).最少==0 && 参.at(1).最多==-1);
                 }
             }
+            if(首建){
+                重构_不可变材料类 本材(库);
+                重构_语言类 本语(库,本材);
+                核(本材.初始化(方式).状态==判::就绪 && 本语.初始化(方式).状态==判::就绪);
+                重构_关系概念类 本册(本语);
+                核(本册.建立或取得登记根().信息.has_value());
+                核(本册.建立或取得基础定义({存在,场景,特征,状态},{重构_关系所有者::底册,8501}).信息.has_value());
+            }
             using 办=重构_本能声明初始化;
-            auto 九=首建 ? 办::首建(环,需求,原,配置) : 办::独读(环,需求,原,配置);
-            if(!九.已核)throw std::runtime_error("heads "+std::to_string(九.已发表数)+"/"+std::to_string(九.已核数)+
-                " "+std::string(九.当前登记名)+" "+std::to_string(int(九.状态))+" "+std::to_string(int(九.步骤)));
-            核(九.已核数==9 && 九.已发表数==(首建 ? 9u : 0u) && 九.状态==判::就绪);
-            for(auto& 项:*九.已核){
+            auto 声明批=首建 ? 办::首建(环,需求,原,配置) : 办::独读(环,需求,原,配置);
+            if(!声明批.已核)throw std::runtime_error("heads "+std::to_string(声明批.已发表数)+"/"+std::to_string(声明批.已核数)+
+                " "+std::string(声明批.当前登记名)+" "+std::to_string(int(声明批.状态))+" "+std::to_string(int(声明批.步骤)));
+            核(声明批.已核数==11 && 声明批.已发表数==(首建 ? 11u : 0u) && 声明批.状态==判::就绪);
+            std::set<std::string_view> 登记名;
+            for(auto& 项:*声明批.已核){
+                核(登记名.insert(项.登记名).second);
+                if(核首启组){
+                    auto 定=方法.按登记名查询(项.登记名);
+                    核(定.信息 && 定.信息->实体==项.方法 && 定.信息->虚拟存在==项.虚拟存在);
+                    if(项.登记名==新本能函数登记名_向交互窗口表达 || 项.登记名==新本能函数登记名_获取服务对象){
+                        const auto 末=项.登记名==新本能函数登记名_向交互窗口表达 ? 1u : 6u;
+                        核(方法.按位置读取规格(项.方法,末).规格.has_value() && 方法.按位置读取规格(项.方法,末+1).状态==判::未找到);
+                    }
+                }
                 核(已见.insert(项.方法).second && 已见.insert(项.虚拟存在).second);
                 for(std::size_t i=0;i<3;++i){
                     const auto& 行=项.治理.各项[i];
@@ -308,7 +326,7 @@ void 核自我(bool 首建, bool 集合 = false, bool 双根 = false, bool 询�
                     if(治理投影){
                         const auto& 史=行.值史;
                         const auto& 当前=史.当前;
-                        const auto 值码=重构_准确值载体{std::int64_t{i==0 ? 1 : 0}};
+                        const auto 值码=重构_准确值载体{std::int64_t{i==0 || 项.登记名==新本能函数登记名_向交互窗口表达 ? 1 : 0}};
                         核(当前.持有者==项.虚拟存在 && 当前.所属特征概念==史.类型根 &&
                             史.材料==重构_特征材料::I64标量 && 当前.当前值==值码 && 史.标准==当前.当前值);
                         核(史.历史.size()==1 && 史.历史.front().值==值码 && 史.历史.front().次数==1);
@@ -320,6 +338,7 @@ void 核自我(bool 首建, bool 集合 = false, bool 双根 = false, bool 询�
                     }
                 }
             }
+            核(登记名.size()==11 && 登记名.contains(新本能函数登记名_向交互窗口表达) && 登记名.contains(新本能函数登记名_获取服务对象));
             核(库.核收引导({库号,true,根.信息->全局根.编码}).结果状态==结论::已核收);
             if(首建)核(库.保存屏障({120000}).结果状态==结论::保存已确认);
             核(库.关闭({}).结果状态==结论::已关闭);
@@ -2004,6 +2023,8 @@ void 核外设来源(bool 首建) {
     核(库.关闭({}).结果状态==结论::已关闭);
 }
 } // namespace
+void Scenes::StartupHeadsInput() { 核自我(true,true,true,false,false,false,false,true,false,true,false,true); }
+void Scenes::StartupHeadsRecovery() { 核自我(false,true,true,false,false,false,false,true,false,true,false,true); }
 void Scenes::ServiceClassInput() { 核自我(true,true,true,false,false,false,false,false,false,false,true); }
 void Scenes::ServiceClassRecovery() { 核自我(false,true,true,false,false,false,false,false,false,false,true); }
 void Scenes::WindowPairInput() { 定义验证(true,false,false,false,false,false,false,false,false,false,false,true); }
