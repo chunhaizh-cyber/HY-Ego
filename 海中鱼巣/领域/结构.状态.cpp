@@ -2,6 +2,7 @@
 #include "结构.方法登记.h"
 #include "结构.不可变材料.h"
 #include "结构.场景.h"
+#include <set>
 
 namespace 海中鱼巣 {
 using namespace 基础数据;
@@ -107,24 +108,86 @@ void 重构_状态类::参加固定态(稳定码 根, 端点 特征, std::option
     场景_.参加状态(根, 本, 组);
 }
 
+bool 重构_状态类::取直属状态(稳定码 特征, std::vector<重构_固定投影>& 状态组, 变化组& 组, 答& 回) const {
+    if (!就绪_ || !场景_.就绪_) { 回.状态 = 判::未初始化; return false; }
+    读取请求 求;
+    求.项 = {读取项{邻接项{特征, 方向::出向, 边类::父子, 9410}}};
+    读取结果 读;
+    if (!取保护(库_, 求, 读, 组, 回)) return false;
+    std::map<稳定码, 稳定码> 父边;
+    for (const auto& 项 : 读.逐项.front()) {
+        auto* 边 = 项.全项 ? std::get_if<外部关系>(&*项.全项) : nullptr;
+        if (!边 || 边->编码 != 项.编码 || 边->编码 == 稳定码{} || 边->源 != 特征
+            || 边->角色 != 9410 || 边->类型 != 边类::父子 || 边->目标 == 稳定码{} || 边->目标 == 特征
+            || !父边.emplace(边->目标, 边->编码).second) { 回.状态 = 判::损坏; return false; }
+    }
+    状态组.resize(父边.size());
+    if (父边.empty()) return true;
+    求.项.clear();
+    std::vector<重构_状态身份> 身份;
+    for (const auto& [点, 边] : 父边) {
+        身份.push_back({点});
+        求.项.push_back(读取项{邻接项{点, 方向::入向, 边类::父子}});
+    }
+    if (!取保护(库_, 求, 读, 组, 回)) return false;
+    for (std::size_t i = 0; i < 身份.size(); ++i) {
+        auto* 边 = 条文内部::取边(读.逐项[i], 回);
+        if (!边) return false;
+        const auto 点 = 身份[i].编码;
+        if (边->编码 != 父边.at(点) || 边->源 != 特征 || 边->目标 != 点 || 边->角色 != 9410
+            || 边->类型 != 边类::父子) { 回.状态 = 判::前提变化; return false; }
+    }
+    if (!读取固定组(身份, 状态组, 回, &组)) return false;
+    for (const auto& 项 : 状态组) {
+        if (项.特征.编码 != 特征 || 项.实例绝对UTC纳秒 <= 0 || 项.首次形成UTC纳秒 <= 0) {
+            回.状态 = 判::损坏; return false;
+        }
+    }
+    return true;
+}
+
+重构_值史状态组结果 重构_状态类::读取值史状态组(const 重构_特征类& 特征, const 重构_特征概念类& 类型,
+    const 重构_特征值类& 材料, std::span<const 重构_特征身份> 身份) const noexcept {
+    return 受理<重构_值史状态组结果>([&](重构_值史状态组结果& 回) {
+        if (!就绪_ || !场景_.就绪_) { 回.状态 = 判::未初始化; return; }
+        if (&库_ != &特征.库_) { 回.状态 = 判::输入非法; return; }
+        变化组 组;
+        std::vector<重构_值史投影> 值史;
+        if (!特征.核值史组(类型, 材料, 身份, 值史, 组, 回)) return;
+        std::vector<重构_值史状态> 输出;
+        输出.reserve(值史.size());
+        for (auto& 实 : 值史) {
+            auto& 行 = 输出.emplace_back();
+            if (!取直属状态(实.当前.特征.编码, 行.状态组, 组, 回)) return;
+            std::set<重构_准确值载体> 值集;
+            for (const auto& 命 : 实.历史) 值集.insert(命.值);
+            for (const auto& 态 : 行.状态组) {
+                if (态.固定值 && !值集.contains(*态.固定值)) { 回.状态 = 判::损坏; return; }
+            }
+            行.值史 = std::move(实);
+        }
+        if (!输出.empty() && !同根复核(库_, 组, 回)) return;
+        回.信息.emplace(std::move(输出));
+        回.状态 = 判::已读;
+        回.步骤 = 步::交付;
+    });
+}
+
 bool 重构_状态类::参加颜色(重构_颜色参与& 事) const {
     if (!就绪_ || &库_ != &事.库) return 事.拒(判::未初始化);
     auto& 旧 = 事.旧;
-    if (事.状态码.size() < 旧.历史.size() || (事.新建 && !事.状态码.empty())) return 事.拒();
     if (!事.新建) {
-        std::vector<重构_状态身份> 身份;
-        for (auto 码 : 事.状态码) 身份.push_back({码});
-        旧.状态组.resize(身份.size());
-        if (!读取固定组(身份, 旧.状态组, 事.回, &事.组)) return false;
+        if (!取直属状态(旧.特征.编码, 旧.状态组, 事.组, 事.回)) return false;
+        if (旧.状态组.empty() || 旧.状态组.size() < 旧.历史.size()) return 事.拒();
         std::sort(旧.状态组.begin(), 旧.状态组.end(), [](const auto& 甲, const auto& 乙) {
             return 甲.实例绝对UTC纳秒 < 乙.实例绝对UTC纳秒;
         });
         std::map<稳定码,std::int64_t> 余;
         for (auto& 项 : 旧.历史) 余.emplace(项.值.编码,项.次数);
-        for (std::size_t i=0; i<身份.size(); ++i) {
+        for (std::size_t i=0; i<旧.状态组.size(); ++i) {
             auto& 实 = 旧.状态组[i];
             // 场景持有一次，每个相邻动态各引用一次。
-            const auto 应引 = 1 + (i>0) + (i+1<身份.size());
+            const auto 应引 = 1 + (i>0) + (i+1<旧.状态组.size());
             if (实.特征.编码 != 旧.特征.编码 || 实.发生场景 != 事.场 || 实.首次形成UTC纳秒 != 实.实例绝对UTC纳秒
                 || 实.引用计数 != 应引 || !实.固定值) return 事.拒();
             auto* 值 = std::get_if<稳定码>(&*实.固定值);

@@ -26,6 +26,8 @@ public:
     TEST_METHOD(InnateGraphRecovery);
     TEST_METHOD(GovernanceScalarInput);
     TEST_METHOD(GovernanceScalarRecovery);
+    TEST_METHOD(FeatureHistoryInput);
+    TEST_METHOD(FeatureHistoryRecovery);
     TEST_METHOD(CurrentFeatureInput);
     TEST_METHOD(CurrentFeatureRecovery);
     TEST_METHOD(CompoundInput);

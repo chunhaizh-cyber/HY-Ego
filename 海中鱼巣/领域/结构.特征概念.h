@@ -102,6 +102,9 @@ class 重构_特征概念类 final {
         std::array<基础数据::端点,2>&, 重构_结构回执&) const;
     friend class 重构_场景类;
     friend class 重构_特征类;
+    bool 核值史服务(新_基础数据集&, const 重构_特征值类&, 重构_结构回执&) const;
+    bool 核值史类型(新_基础数据集&, const 重构_特征值类&, struct 重构_值史投影&,
+        基础数据::变化组&, 重构_结构回执&) const;
     bool 参加颜色(struct 重构_颜色参与&) const;
     friend class 重构_概念类;
     bool 核颜色规则(const 重构_特征值类&, 重构_颜色域&, 重构_颜色回执&) const;
