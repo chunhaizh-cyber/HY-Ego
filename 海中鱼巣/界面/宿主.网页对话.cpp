@@ -2456,7 +2456,7 @@ bool 释放网页对话框出站占用(const 网页对话框目标& 目标,
     const volatile std::sig_atomic_t& 停止请求,
     const 网页外设运行回调组& 外设,
     const 网页服务输入回调组& 服务输入,
-    const 网页控制面板回调组& 控制面板) noexcept {
+    const 网页控制面板回调组& 控制面板, 网页地址输出 地址输出) noexcept {
     try {
         const auto& 输出队列 = 外设.输出队列;
         const auto& 消息接收 = 外设.接收消息;
@@ -2514,10 +2514,12 @@ bool 释放网页对话框出站占用(const 网页对话框目标& 目标,
         if (!外设会话.开始()) return {网页对话宿主状态::会话绑定失败};
         if (!会话.开始(公开会话标识, 停止请求, 输出队列)) return {网页对话宿主状态::运行失败};
         if (!服务会话.开始()) return {网页对话宿主状态::会话绑定失败};
-        try {
-            std::ofstream 会话旁路("D:/TEMP/海中鱼巣/last-session-url.txt", std::ios::trunc);
-            if (会话旁路) 会话旁路 << 浏览器地址 << std::flush;
-        } catch (...) {}
+        if (地址输出 == 网页地址输出::普通旁路) {
+            try {
+                std::ofstream 会话旁路("D:/TEMP/海中鱼巣/last-session-url.txt", std::ios::trunc);
+                if (会话旁路) 会话旁路 << 浏览器地址 << std::flush;
+            } catch (...) {}
+        }
         // 完整控制台先展示页面，等用户点击开始交互才请求运行数据。
         if (!启动系统浏览器(浏览器地址))
             return {网页对话宿主状态::浏览器启动失败};

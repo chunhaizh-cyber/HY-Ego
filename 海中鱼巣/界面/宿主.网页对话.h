@@ -304,12 +304,14 @@ bool 释放网页对话框出站占用(const 网页对话框目标&, std::uint64
     std::string_view UTF8正文) noexcept;
 网页对话外设操作结果 提交网页对话待提交文本() noexcept;
 
+enum class 网页地址输出 { 仅浏览器, 普通旁路 };
+
 // 在当前线程运行只监听127.0.0.1的HTTP服务，并用系统默认浏览器显示页面。
 // 页面显式请求结束或进程停止信号到达前，本函数保持运行。
 网页对话宿主结果 运行本地网页对话宿主(
     const volatile std::sig_atomic_t& 停止请求,
     const 网页外设运行回调组& 外设,
     const 网页服务输入回调组& 服务输入,
-    const 网页控制面板回调组& 控制面板) noexcept;
+    const 网页控制面板回调组& 控制面板, 网页地址输出 地址输出) noexcept;
 
 } // namespace 海中鱼巣
