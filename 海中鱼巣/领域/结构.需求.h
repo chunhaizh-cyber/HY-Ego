@@ -38,7 +38,19 @@ struct 重构_双根 {
 };
 struct 重构_双根结果 : 重构_结构回执 { std::optional<重构_双根> 信息; };
 struct 重构_根目标值结果 : 重构_结构回执 { std::optional<std::int64_t> 值; };
+struct 重构_完成服务 {
+    重构_双根 原;
+    重构_根需求 子;
+    基础数据::稳定码 父{},父边{},服务特征{};
+    std::int64_t 来源{},当前{},差{};
+    std::uint64_t 精确幅度{};
+    bool 饱和{};
+};
+struct 重构_完成服务结果 : 重构_结构回执 { std::optional<重构_完成服务> 信息; };
 class 重构_需求类 final {
+    friend class 服务值结算本能运行服务;
+    bool 首子(const 重构_双根服务&,重构_完成服务&,基础数据::变化组&,重构_结构回执&,bool&) const;
+    bool 建首子(const 重构_双根服务&,重构_完成服务&,基础数据::变化组&,重构_结构回执&) const;
     friend class 重构_双根初始化;
     using 取自我=重构_单例结果 (*)(const 重构_双根服务&,基础数据::变化组&) noexcept;
     using 根槽=std::array<基础数据::稳定码,6>;
@@ -49,9 +61,9 @@ class 重构_需求类 final {
         基础数据::变化组&,重构_结构回执&) const;
     bool 取槽(const 重构_双根服务&,根槽&,基础数据::变化组&,重构_结构回执&) const;
     bool 核根(const 重构_双根服务&,重构_根需求&,std::size_t,const 根槽&,
-        基础数据::变化组&,重构_结构回执&) const;
+        基础数据::变化组&,重构_结构回执&,bool 相等=false) const;
     重构_双根结果 办双根(const 重构_双根服务&,std::array<std::int64_t,2>,
-        const std::array<重构_概念身份,2>*,取自我) const noexcept;
+        const std::array<重构_概念身份,2>*,取自我,基础数据::变化组* 联=nullptr) const noexcept;
     重构_登记定键 登记_;
     static 重构_结构结论 核登记(const 重构_登记节点&);
 public:

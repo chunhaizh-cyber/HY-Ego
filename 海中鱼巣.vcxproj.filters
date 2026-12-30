@@ -717,6 +717,9 @@
     <ClCompile Include="海中鱼巣\业务\初始化.重构双根.cpp">
       <Filter>源文件</Filter>
     </ClCompile>
+    <ClCompile Include="海中鱼巣\业务\服务值结算.初始需求.cpp">
+      <Filter>源文件</Filter>
+    </ClCompile>
     <ClCompile Include="海中鱼巣\业务\取材.词序.cpp">
       <Filter>源文件</Filter>
     </ClCompile>

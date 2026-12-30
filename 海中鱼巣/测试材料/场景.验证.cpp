@@ -5,6 +5,7 @@
 #include "../业务/外设.来源.h"
 #include "../业务/初始化.重构自我.h"
 #include "../业务/初始化.重构双根.h"
+#include "../业务/服务值结算.本能运行服务.h"
 #include "../业务/字段询问.本能运行服务.h"
 #include "../业务/服务需求.本能运行服务.h"
 #include "../领域/结构.方法登记.h"
@@ -169,7 +170,7 @@ void 核存在集合(const 重构_特征概念类& 型, const 重构_单例信�
         型.比较存在集合(一, 全.信息->身份).结果 == 1 && 型.比较存在集合(二, 全.信息->身份).结果 == 0);
 }
 
-void 核自我(bool 首建, bool 集合 = false, bool 双根 = false, bool 询问 = false) {
+void 核自我(bool 首建, bool 集合 = false, bool 双根 = false, bool 询问 = false, bool 首子 = false) {
     using 自我 = 重构_自我初始化;
     新_基础数据集 库;
     重构_四根引用 引用;
@@ -243,6 +244,34 @@ void 核自我(bool 首建, bool 集合 = false, bool 双根 = false, bool 询�
             Microsoft::VisualStudio::CppUnitTestFramework::Assert::Fail(报告.c_str());
         }
         核(双.状态==(首建 ? 判::新建 : 判::已读) && 双.发表.has_value()==首建);
+        if(首子){
+            using 端=服务值结算本能运行服务;
+            if(首建){
+                auto 未=端::独读完成服务需求(需求,原,配置);
+                核(!未.信息 && !未.发表 && 未.状态==判::未找到);
+            }
+            auto 子=首建 ? 端::首建完成服务需求(需求,原,配置) : 端::独读完成服务需求(需求,原,配置);
+            if(!子.信息)throw std::runtime_error("child "+std::to_string(int(子.状态))+" step "+
+                std::to_string(int(子.步骤))+" read "+std::to_string(子.读回原因 ? int(*子.读回原因) : -1)+
+                " base "+std::to_string(子.底座 ? int(子.底座->结果状态) : -1));
+            核(子.状态==(首建 ? 判::新建 : 判::已读) && 子.发表.has_value()==首建);
+            const auto& 实=*子.信息;
+            const auto& 下=实.子;
+            const auto& 父=双.信息->根[1];
+            核(实.父==父.需求 && 实.父边!=稳定码{} && 下.需求!=父.需求 && 下.列表!=父.列表 &&
+                下.目标==双.信息->自我.身份.编码 && 下.权重==父.权重 && 实.来源==1 && 下.活动==1);
+            核(实.服务特征==双.信息->自我.各项.at(2).值史.当前.特征.编码 && 实.当前==INT64_MAX/2 &&
+                !实.饱和 && 实.差==INT64_MAX-实.当前 && 实.精确幅度==static_cast<std::uint64_t>(实.差));
+            核(下.规则.固定.身份==父.规则.固定.身份 && 下.规则.条件!=父.规则.条件 &&
+                下.规则.精确相等 && !父.规则.精确相等 && 下.规则.参照.值==实.当前+1 &&
+                下.规则.参照.身份!=父.规则.参照.身份 && 父.规则.参照.值==INT64_MAX);
+            std::set<稳定码> 见;
+            for(auto 项:下.目标组)核(项.编码!=稳定码{} && 见.insert(项.编码).second);
+            核(库.核收引导({库号,true,根.信息->全局根.编码}).结果状态==结论::已核收);
+            if(首建)核(库.保存屏障({120000}).结果状态==结论::保存已确认);
+            核(库.关闭({}).结果状态==结论::已关闭);
+            return;
+        }
         if(询问){
             using 问=字段询问本能运行服务;
             using 补=服务对象新需求本能运行服务;
@@ -306,7 +335,7 @@ void 核自我(bool 首建, bool 集合 = false, bool 双根 = false, bool 询�
                 规则.固定.输出.下界==INT64_MIN && 规则.固定.输出.上界==INT64_MAX);
             const auto& 实=我.各项.at(i+1).值史;
             核(实.类型根==FT.编码 && 实.当前.当前值==重构_准确值载体{INT64_MAX/2});
-            for(auto 点:{本.需求,本.列表,规则.差值类型.编码,规则.包含关系.编码,规则.参照.身份.编码,
+            for(auto 点:{本.需求,本.列表,规则.差值类型.编码,规则.条件.编码,规则.参照.身份.编码,
                 FT.编码,规则.固定.身份.编码,规则.固定.输出.身份.编码})核(点!=稳定码{} && 见.insert(点).second);
             for(auto F:本.目标组)核(F.编码!=稳定码{} && 见.insert(F.编码).second);
             auto 角色=i ? 重构_需求根::服务 : 重构_需求根::安全;
@@ -1594,6 +1623,8 @@ void 核外设来源(bool 首建) {
     核(库.关闭({}).结果状态==结论::已关闭);
 }
 } // namespace
+void Scenes::ServiceChildInput() { 核自我(true,true,true,false,true); }
+void Scenes::ServiceChildRecovery() { 核自我(false,true,true,false,true); }
 void Scenes::AskHeadsInput() { 核自我(true,true,true,true); }
 void Scenes::AskHeadsRecovery() { 核自我(false,true,true,true); }
 void Scenes::DemandRootsInput() { 核自我(true, true, true); }

@@ -4,6 +4,9 @@
 namespace 海中鱼巣 {
 // 治理基础的先天类型解释。初始化仅提交定义，核收不触发签发。
 class 重构_目标比较初始化 final {
+    friend class 服务值结算本能运行服务;
+    static 重构_根目标结果 签发相等(const 重构_根目标类&,const 重构_比较事实&,std::int64_t) noexcept;
+    static bool 核差(const 重构_比较事实&,std::int64_t,std::int64_t&,bool&) noexcept;
 public:
     static 重构_根目标结果 签发根目标(const 重构_根目标类&, 重构_治理类型来源) noexcept;
     static 重构_根目标结果 核根目标(const 重构_根目标类&, 重构_概念身份) noexcept;

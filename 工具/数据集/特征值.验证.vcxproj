@@ -147,6 +147,7 @@
     <ClCompile Include="..\..\海中鱼巣\业务\初始化.语法.cpp" />
     <ClCompile Include="..\..\海中鱼巣\业务\初始化.目标比较.cpp" />
     <ClCompile Include="..\..\海中鱼巣\业务\初始化.重构双根.cpp" />
+    <ClCompile Include="..\..\海中鱼巣\业务\服务值结算.初始需求.cpp" />
     <ClCompile Include="..\..\海中鱼巣\业务\取材.词序.cpp" />
     <ClCompile Include="..\..\海中鱼巣\业务\初始化.重构自我.cpp" />
     <ClCompile Include="..\..\海中鱼巣\业务\取材.入口根.cpp" />
