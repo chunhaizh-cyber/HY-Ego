@@ -171,7 +171,7 @@ class 重构_特征概念类 final {
     };
     重构_先天类型结果 按码取标量(重构_概念身份, 基础数据::变化组*) const noexcept;
     重构_文本单点结果 取文本单点(const 重构_特征值类&, 重构_概念身份, 基础数据::稳定码,
-        bool 按码, bool 建立, 基础数据::变化组* = nullptr) const noexcept;
+        bool 按码, bool 建立, 基础数据::变化组* = nullptr, std::string* 单项原文=nullptr) const noexcept;
     bool 增实例引用(新_基础数据集&, 基础数据::稳定码, std::int64_t,
         基础数据::变化组&, 重构_结构回执&) const;
     bool 核标量层(const 重构_先天类型信息&, std::span<标量层>, 基础数据::变化组&, 重构_结构回执&) const;
@@ -179,7 +179,7 @@ class 重构_特征概念类 final {
     bool 追溯所属(基础数据::稳定码, 基础数据::稳定码&, 基础数据::变化组&, 重构_结构回执&) const;
     bool 核值史服务(新_基础数据集&, const 重构_特征值类&, 重构_结构回执&) const;
     bool 核值史类型(新_基础数据集&, const 重构_特征值类&, struct 重构_值史投影&,
-        基础数据::变化组&, 重构_结构回执&) const;
+        基础数据::变化组&, 重构_结构回执&, std::string* 单项原文=nullptr) const;
     bool 参加颜色(struct 重构_颜色参与&) const;
     friend class 重构_概念类;
     bool 核颜色规则(const 重构_特征值类&, 重构_三分量域&, 重构_颜色回执&) const;

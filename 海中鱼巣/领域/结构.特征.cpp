@@ -335,7 +335,9 @@ bool 重构_特征类::核单史(稳定码 点, 变化组& 组, 单史& 史, 答
 }
 
 bool 重构_特征类::核值史组(const 重构_特征概念类& 类型, const 重构_特征值类& 材料,
-    std::span<const 重构_特征身份> 身份, std::vector<重构_值史投影>& 输出, 变化组& 组, 答& 回) const {
+    std::span<const 重构_特征身份> 身份, std::vector<重构_值史投影>& 输出, 变化组& 组, 答& 回,
+    std::string* 单项原文) const {
+    if (单项原文 && 身份.size()!=1) { 回.状态=判::输入非法; return false; }
     if (!类型.核值史服务(库_, 材料, 回)) return false;
     回.步骤 = 步::定位;
     std::vector<值史行> 行;
@@ -344,7 +346,7 @@ bool 重构_特征类::核值史组(const 重构_特征概念类& 类型, const 
     if (实例域就绪_ && !核实例全域(行, 组, 回)) return false;
     输出.reserve(行.size());
     for (auto& 本 : 行) {
-        if (!类型.核值史类型(库_, 材料, 本.实, 组, 回)) return false;
+        if (!类型.核值史类型(库_, 材料, 本.实, 组, 回, 单项原文)) return false;
         if (本.实.材料 == 重构_特征材料::UTF8字符串 && !实例域就绪_) {
             回.状态 = 判::未初始化; return false;
         }

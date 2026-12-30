@@ -72,6 +72,7 @@ struct 重构_外设来源信息 {
     重构_外设目标 目标;
     重构_概念身份 场景专属;
     重构_值史状态 批次;
+    std::string 批次原文; // 本次按 V 读出的完整内容，不另存身份。
 };
 struct 重构_外设来源结果 : 重构_结构回执 {
     std::optional<重构_外设来源信息> 信息;
@@ -81,8 +82,8 @@ struct 重构_外设来源结果 : 重构_结构回执 {
 
 class 重构_存在类 final {
     friend class 重构_外设来源;
-    重构_外设来源结果 办理来源(const 重构_组成服务&, 重构_特征值类&,
-        const std::string&, bool, std::optional<基础数据::稳定码>) const noexcept;
+    重构_外设来源结果 办理来源(const 重构_组成服务&, const 重构_特征值类&,
+        const std::string*, 重构_特征值类*, std::optional<基础数据::稳定码>) const noexcept;
     friend class 重构_权限人初始化;
     bool 核文本服务(const 重构_组成服务&, const 重构_特征值类&, bool, 重构_结构回执&) const;
     重构_文本成员结果 现实文本成员(const 重构_组成服务&, const 重构_特征值类&,
@@ -118,6 +119,11 @@ public:
     重构_存在类(const 重构_存在类&) = delete;
     重构_存在类& operator=(const 重构_存在类&) = delete;
     重构_结构回执 初始化(重构_引导方式) noexcept;
+    // 只核库内事实。提供者可用性及本次批次匹配由外设所有者另核。
+    重构_外设来源结果 按场景读取词典来源(const 重构_组成服务& 服务,
+        const 重构_特征值类& 值, 基础数据::稳定码 场) const noexcept {
+        return 办理来源(服务,值,nullptr,nullptr,场);
+    }
     重构_类型组结果 读取直接类型组(重构_存在身份,const 重构_特征类&,const 重构_特征概念类&,
         重构_非标量来源,bool 仅单项,std::optional<重构_存在身份> 对比={}) const noexcept;
     重构_直接特征结果 读取直接特征身份(重构_存在身份) const noexcept;

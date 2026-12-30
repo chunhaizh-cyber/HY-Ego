@@ -88,7 +88,7 @@ class 重构_特征类 final {
     bool 取值史(std::span<const 重构_特征身份>, std::vector<值史行>&,
         基础数据::变化组&, 重构_结构回执&) const;
     bool 核值史组(const 重构_特征概念类&, const 重构_特征值类&, std::span<const 重构_特征身份>,
-        std::vector<重构_值史投影>&, 基础数据::变化组&, 重构_结构回执&) const;
+        std::vector<重构_值史投影>&, 基础数据::变化组&, 重构_结构回执&, std::string* 单项原文=nullptr) const;
     bool 核实例全域(std::span<值史行>, 基础数据::变化组&, 重构_结构回执&) const;
     struct 单史 {
         基础数据::稳定码 点{},持有者{},类型{},值{},历史{},计数栏{};
