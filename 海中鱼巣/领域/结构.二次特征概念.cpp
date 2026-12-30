@@ -1,4 +1,5 @@
 #include "结构.二次特征概念.h"
+#include "结构.比较绑定.h"
 #include "结构.概念.h"
 #include "结构.词条.h"
 #include "结构.特征.h"
@@ -197,12 +198,20 @@ bool 允许(法 算法) noexcept {return 算法==法::服务任务来源新增�
         求.项={读取项{邻接项{父,方向::出向,边类::父子}}};
         if(!取())return;
         std::map<稳定码,外部关系> 子边;
+        稳定码 路由{};
         for(const auto& 行:读.逐项[0]){
             auto* 边=行.全项 ? std::get_if<外部关系>(&*行.全项) : nullptr;
             if(!边 || 边->编码!=行.编码 || 边->源!=父 || 边->类型!=边类::父子 ||
-                边->角色 || 边->目标==稳定码{} || 边->目标==父)return 拒();
+                边->目标==稳定码{} || 边->目标==父)return 拒();
+            if(边->角色){
+                if(!取得 || 边->角色!=static_cast<std::int64_t>(重构_比较用途::目标判断) ||
+                   路由!=稳定码{})return 拒();
+                路由=边->目标;
+                continue;
+            }
             if(!子边.emplace(边->目标,*边).second)return 拒(判::重复);
         }
+        if(子边.contains(路由))return 拒();
         if(子边.size()+1!=实.域.size())return 拒(子边.size()+1<实.域.size() ? 判::材料缺失 : 判::重复);
         if(按码 && 指定!=父 && !子边.contains(指定))return 拒(判::前提变化);
         std::vector<稳定码> 点列{父};

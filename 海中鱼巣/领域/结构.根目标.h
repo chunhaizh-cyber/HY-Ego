@@ -2,10 +2,16 @@
 #include "结构.比较绑定.h"
 
 namespace 海中鱼巣 {
+struct 重构_目标参照 {
+    重构_概念身份 身份;
+    重构_先天类型信息 类型;
+    std::optional<std::int64_t> 值;
+    std::optional<重构_二次域> 区间;
+};
 struct 重构_根目标 {
     重构_概念身份 差值类型, 条件;
     bool 精确相等{};
-    重构_标量单点信息 参照;
+    重构_目标参照 参照;
     重构_比较事实 固定;
 };
 struct 重构_根目标结果 : 重构_结构回执 { std::optional<重构_根目标> 信息; };
@@ -18,7 +24,7 @@ class 重构_根目标类 final {
     std::array<基础数据::稳定码,5> 键_{};
     bool 就绪_{};
     重构_根目标结果 取(重构_概念身份 关系, 重构_概念身份 目标,
-        重构_比较身份 K, 基础数据::变化组* 联 = nullptr,bool 相等=false) const noexcept;
+        重构_比较身份 K, 基础数据::变化组* 联 = nullptr,bool 相等=false,bool 只定位=false) const noexcept;
 public:
     explicit 重构_根目标类(const 重构_比较绑定类& 原) noexcept :
         绑定_(原), 库_(原.库_), 型_(原.类型_) {}

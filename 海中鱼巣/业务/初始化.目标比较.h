@@ -8,6 +8,7 @@ class 重构_目标比较初始化 final {
     static 重构_根目标结果 签发相等(const 重构_根目标类&,const 重构_比较事实&,std::int64_t) noexcept;
     static bool 核差(const 重构_比较事实&,std::int64_t,std::int64_t&,bool&) noexcept;
 public:
+    static 重构_根目标结果 办理取得目标(const 重构_根目标类&,const 重构_二次定义&,bool 首建) noexcept;
     static 重构_根目标结果 签发根目标(const 重构_根目标类&, 重构_治理类型来源) noexcept;
     static 重构_根目标结果 核根目标(const 重构_根目标类&, 重构_概念身份) noexcept;
     static 重构_比较绑定结果 签发(重构_比较绑定类&,重构_治理类型来源) noexcept;
