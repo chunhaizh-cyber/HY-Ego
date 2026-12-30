@@ -7,6 +7,7 @@
 
 namespace 海中鱼巣 {class 接收需求认知服务;}
 namespace 海中鱼巣 {
+struct 重构_结构回执;
 struct 重构_声明治理结果;
 struct 重构_方法登记环境;
 struct 重构_登记方法身份;
@@ -23,6 +24,7 @@ class 新_语言类; class 新_自然语言世界树类;
 class 字段询问本能运行服务 final : public 新本能字段询问运行接口,
     public 新字段询问登记端口 {
 public:
+    static 重构_结构回执 取得表达配对(const 重构_声明治理结果&,struct 重构_表达配对&) noexcept;
     static 重构_声明治理结果 核交窗口表达登记(const 重构_方法登记环境&,bool,
         const 重构_登记方法身份&) noexcept;
     static 重构_声明治理结果 核交询问登记(const 重构_方法登记环境&,bool,

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include "../核心/新_基础数据集.编码.h"
 #include <chrono>
 #include <functional>
 #include <future>
@@ -230,7 +231,16 @@ struct 重构_承接输入;
 struct 重构_任务现态;
 struct 重构_调度读取;
 struct 重构_调度工作域;
+struct 重构_表达条件结果;
+struct 重构_方法登记环境;
+struct 重构_表达配对;
+struct 重构_窗口出站环境;
+struct 重构_窗口消息结果;
 class 新_任务工作线程类 final {
+    static 重构_表达条件结果 核表达直接条件(const 重构_方法登记环境&,const 重构_表达配对&,
+        const 重构_窗口出站环境&) noexcept;
+    static 重构_窗口消息结果 独读表达设备结果(const 重构_窗口出站环境&,
+        基础数据::稳定码 表达需求,基础数据::稳定码 输出) noexcept;
     static 重构_结构回执 核调度现态(const 重构_承接输入&,const 重构_任务现态&,重构_任务现态&) noexcept;
     static 重构_结构回执 读取调度工作(const 重构_承接输入&,重构_调度工作域&,const 重构_调度读取&,重构_任务现态&) noexcept;
 public:

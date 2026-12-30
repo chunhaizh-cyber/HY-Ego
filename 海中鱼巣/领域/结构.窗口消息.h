@@ -42,6 +42,8 @@ struct 重构_窗口消息 {
 };
 enum class 重构_消息待办 { 无, 上层关联核交 };
 struct 重构_窗口消息结果 : 重构_结构回执 {
+    // 仅输出按码独读时交同根已核的实发身份。无实发记录不说明仍在排队。
+    std::optional<基础数据::稳定码> 实发身份;
     std::optional<重构_窗口消息> 信息;
     std::optional<重构_传输阶段> 已核阶段;
     重构_消息待办 待办{};
@@ -58,6 +60,7 @@ class 重构_窗口消息类 final {
     bool 查出站(int,码,码&,基础数据::变化组&,重构_结构回执&) const;
     bool 核消息(const 重构_外设窗口&,码,const 重构_特征值类&,重构_窗口消息&,
         基础数据::变化组&,重构_结构回执&,bool 允许输出=true) const;
+    friend class 新_任务工作线程类;
     friend class 网页外设运行模块;
     重构_窗口消息结果 读取队首(const 重构_存在类&,const 重构_组成服务&,const 重构_特征值类&,
         const 重构_外设窗口&) const noexcept;
