@@ -20,6 +20,8 @@ struct 重构_基础分类结果 : 重构_结构回执 {
 };
 class 重构_动态概念类 final {
     friend class 重构_方法登记;
+    friend class 服务值结算本能运行服务;
+    重构_结构回执 核治理动作(新_基础数据集&,const struct 重构_服务治理定义&,bool,基础数据::稳定码&) const noexcept;
     bool 声明动作(struct 重构_原声明&,bool,基础数据::变化组&,重构_结构回执&) const;
     friend class 重构_动态类;
     bool 参加复合(struct 重构_复合参与&) const;

@@ -31,7 +31,29 @@ public:
     重构_因果根引用(const 重构_因果根引用&) = delete;
     重构_因果根引用& operator=(const 重构_因果根引用&) = delete;
 };
+// 原结算所有者签发的角色域及参数，不含本次执行或许可。
+struct 重构_先天条件 {
+    std::int64_t 种类{};
+    std::vector<std::int64_t> 角色;
+    std::vector<基础数据::稳定码> 参数;
+    bool operator==(const 重构_先天条件&) const = default;
+};
+struct 重构_先天原据 {
+    std::array<重构_先天条件,16> 条件;
+    基础数据::稳定码 治理{},场景概念{},动作{},自我{},任务{},集合{},服务值{},状态{},完成域{},任务服务值{};
+    bool operator==(const 重构_先天原据&) const = default;
+};
+struct 重构_结算规则 {
+    重构_先天原据 据;
+    基础数据::稳定码 定义{},版本{};
+    std::array<基础数据::稳定码,14> 关系{};
+    std::array<基础数据::稳定码,16> 条件{};
+    bool operator==(const 重构_结算规则&) const = default;
+};
+struct 重构_先天因果核交结果 : 重构_结构回执 { std::optional<重构_结算规则> 信息; };
 class 重构_因果类 final {
+    friend class 服务值结算本能运行服务;
+    重构_先天因果核交结果 办先天(const 重构_先天原据&,bool,基础数据::变化组) const noexcept;
     新_基础数据集& 库_;
     重构_因果根引用& 引用_;
     std::array<基础数据::稳定码,14> 键_{};

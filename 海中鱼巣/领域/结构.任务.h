@@ -21,6 +21,7 @@ struct 重构_服务治理定义 {
 struct 重构_服务治理结果 : 重构_结构回执 { std::optional<重构_服务治理定义> 信息; };
 class 重构_任务类 final {
     friend class 服务值结算本能运行服务;
+    重构_结构回执 核任务范围(新_基础数据集&,基础数据::稳定码,bool,基础数据::稳定码&) const noexcept;
     重构_服务治理结果 办理治理定义(新_基础数据集&,重构_服务治理定义,基础数据::变化组,bool) const noexcept;
     friend class 重构_任务承接;
     重构_登记定键 登记_;
