@@ -58,6 +58,7 @@ class 重构_概念类 final {
     static void 失败(重构_概念回执&, 重构_概念结论) noexcept;
     static bool 核标记(const std::vector<基础数据::命中>&, const char*,
         const 基础数据::稳定码&, 重构_概念回执&);
+    重构_四根结果 取四根(基础数据::变化组*) const noexcept;
     bool 核根(std::size_t 起, std::size_t 末, const std::array<基础数据::稳定码, 9>&,
         重构_四本体根&, 重构_概念回执&, 基础数据::变化组* = nullptr) const;
 public:
@@ -66,6 +67,7 @@ public:
     重构_概念类& operator=(const 重构_概念类&) = delete;
     重构_四根结果 初始化(重构_引导方式 方式) noexcept;
     重构_四根结果 读取四根() const noexcept;
+    重构_四根结果 参加四根核验(重构_根读证&) const noexcept;
     重构_本体根结果 读取本体根(重构_本体类别 类别) const noexcept;
     重构_本体根结果 核验本体根(const 重构_概念身份& 身份) const noexcept;
     重构_结构回执 初始化存在引用(重构_引导方式 方式) noexcept;

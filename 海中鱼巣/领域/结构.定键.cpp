@@ -252,6 +252,20 @@ bool 同根复核(新_基础数据集& 库, const 变化组& 组, 答& 回) {
 namespace 海中鱼巣 {
 using namespace 定键内部;
 using namespace 基础数据;
+
+重构_结构回执 重构_根读证::复核() noexcept {
+    const bool 齐 = 当前_ == 进度::世界已取;
+    当前_ = 进度::已结束;
+    return 受理<答>([&](答& 回) {
+        if (!齐) { 回.状态 = 判::输入非法; return; }
+        if (联_.前提.empty() || !联_.项.empty()) { 回.状态 = 判::内部不一致; return; }
+        回.步骤 = 步::核验;
+        if (!同根复核(库_, 联_, 回)) return;
+        回.状态 = 判::已读;
+        回.步骤 = 步::交付;
+    });
+}
+
 namespace {
 using 种 = 重构_登记种;
 using 栏 = 重构_登记栏;

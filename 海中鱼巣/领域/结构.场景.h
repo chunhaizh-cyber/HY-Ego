@@ -138,6 +138,7 @@ class 重构_场景类 final {
         基础数据::变化组 保护;
         std::map<基础数据::稳定码, 基础数据::外部关系> 挂接组;
     };
+    重构_世界组结果 取世界根组(std::span<const 重构_世界类型身份>, 基础数据::变化组*) const noexcept;
     bool 核全局(重构_结构回执&, 全局核查* = nullptr) const;
     重构_世界结果 世界(const 重构_世界类型身份&, bool 建立, 核路径* 路径 = nullptr,
         const 基础数据::外部关系* 已定位 = nullptr) const noexcept;
@@ -167,6 +168,7 @@ public:
     重构_场景引导结果 系统引导(重构_引导方式) noexcept;
     重构_世界结果 按需引导(const 重构_世界类型身份&) noexcept;
     重构_世界组结果 读取世界根组(std::span<const 重构_世界类型身份>) const noexcept;
+    重构_世界组结果 参加世界根核验(重构_根读证&, bool 含外设) const noexcept;
     重构_世界结果 查询世界根(const 重构_世界类型身份&) const noexcept;
     重构_世界结果 读取世界根(const 重构_场景身份&) const noexcept;
     重构_子场景结果 开始抽象尝试(重构_场景身份 抽象根) noexcept;
