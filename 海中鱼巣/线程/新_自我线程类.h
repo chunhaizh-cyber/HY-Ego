@@ -394,6 +394,11 @@ struct 重构_双根;
 struct 重构_完成服务;
 class 新_自我线程类 final {
     friend class 重构_停门装配;
+    friend class 网页外设运行模块;
+    static struct 重构_内窗结果 办理新库本窗(const struct 重构_窗口出站环境&,const struct 重构_承接输入&,
+        const struct 重构_方法登记环境&,struct 重构_传输凭据*,const struct 重构_交互确认*) noexcept;
+    static struct 重构_内窗结果 采用新库确认事件(class 网页外设运行模块&,const struct 网页对话框目标&,
+        const struct 重构_承接输入&,const struct 重构_方法登记环境&) noexcept;
     static bool 签交结算数据(const 重构_双根&,const 重构_完成服务&,重构_结算数据&) noexcept;
 public:
     bool 绑定模拟学习(模拟学习服务&) noexcept;

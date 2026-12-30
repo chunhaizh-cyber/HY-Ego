@@ -95,6 +95,9 @@ struct 重构_外设来源结果 : 重构_结构回执 {
 struct 重构_内窗参与 {
     基础数据::稳定码 场景{},窗口副本{},自我{},本窗对端{};
 };
+struct 重构_内窗结果 : 重构_结构回执 {
+    std::optional<重构_内窗参与> 信息;
+};
 struct 重构_外设窗口 {
     基础数据::稳定码 场景{},窗口{},本窗对端{};
     std::array<std::string,2> 来源;
@@ -111,6 +114,8 @@ class 重构_存在类 final {
     friend class 重构_任务承接;
     friend class 新_外设世界树类;
     friend class 新_世界树类;
+    重构_内窗结果 办理内窗(const struct 重构_窗口出站环境&,const struct 重构_交互确认&,
+        基础数据::稳定码,bool,基础数据::变化组) const noexcept;
     bool 核内窗参与(const 重构_组成服务&,const 重构_外设窗口&,const 重构_内窗参与&,bool,
         基础数据::变化组&,重构_结构回执&) const;
     friend class 重构_窗口消息类;

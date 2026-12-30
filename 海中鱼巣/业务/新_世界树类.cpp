@@ -4309,3 +4309,10 @@ bool 新_世界树类::核本窗参与(const 重构_存在类& 存在,const 重�
     return true;
 }
 }
+
+namespace 海中鱼巣 {
+重构_内窗结果 新_世界树类::办理确认内窗(const 重构_窗口出站环境& 窗,const 重构_交互确认& 原,
+    const 重构_单例信息& 我,bool 采用,基础数据::变化组 组) noexcept {
+    return 窗.存在.办理内窗(窗,原,我.身份.编码,采用,std::move(组));
+}
+}

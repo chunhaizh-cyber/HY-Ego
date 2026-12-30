@@ -244,14 +244,14 @@ bool 核具名上位(新_基础数据集& 库,稳定码 根,稳定码 父,稳定
 }
 }
 bool 重构_存在概念引用类::持有专属(端点 宿, std::span<const 端点> 项,
-    const std::array<稳定码,4>& 键, 端点& 专, 变化组& 组, 答& 回) const {
+    const std::array<稳定码,4>& 键, 端点& 专, 变化组& 组, 答& 回,稳定码 临时类别) const {
     读取请求 求;
     取证(求, {});
     读取结果 读;
     if (!取保护(库_, 求, 读, 组, 回) || !核验(读, 0, {}, 回)) return false;
     if (std::holds_alternative<本片位置>(宿)) {
         专 = 本片位置{组.项.size()};
-        组.项.emplace_back(变化项{新节点{端点{根_}, 0}});
+        组.项.emplace_back(变化项{新节点{端点{临时类别==稳定码{} ? 根_ : 临时类别}, 0}});
         组.项.emplace_back(变化项{新字段{专, 类型键_, 端点{键[0]}}});
         组.项.emplace_back(变化项{新字段{专, 键[2], 直接值{std::int64_t{1}}}});
         for (const auto& 特征 : 项) 组.项.emplace_back(变化项{新字段{专, 键[1], 特征}});
@@ -268,7 +268,9 @@ bool 重构_存在概念引用类::持有专属(端点 宿, std::span<const 端�
     if (!边) return false;
     const auto* 寿 = 条文内部::取值(读.逐项[2], 点, 键[2], 回);
     if (!寿) return false;
-    if (!核具名上位(库_,根_,边->源,本,组,回))return false;
+    if(临时类别!=稳定码{}){
+        if(边->源!=临时类别){回.状态=判::引用冲突;return false;}
+    }else if (!核具名上位(库_,根_,边->源,本,组,回))return false;
     if (边->目标 != 点 || 边->角色 || 边->类型 != 边类::父子 ||
         *寿 != 直接值{std::int64_t{1}} || 读.逐项[4].size() != 项.size()) {
         回.状态 = 判::损坏; return false;

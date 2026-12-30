@@ -7,6 +7,7 @@
 
 namespace 海中鱼巣
 {
+namespace 基础数据 { struct 变化组; }
 struct 重构_声明治理结果;
 struct 重构_方法登记环境;
 struct 重构_登记方法身份;
@@ -69,6 +70,9 @@ class 服务对象本能运行服务 final : public 新服务对象获取本能�
     新本能函数本次条件结果对 执行交互者任务(const 方法参数场景 &, 稳定编码 执行实例节点) noexcept override;
 
   private:
+    friend class 新_自我线程类;
+    static struct 重构_交互确认结果 获取新库已确认窗口交互事实(const struct 重构_窗口出站环境&,
+        const struct 重构_承接输入&,const 重构_方法登记环境&,struct 重构_单例信息&,基础数据::变化组&) noexcept;
     新方法建立结果 确保族方法登记(const 新方法知识建立请求 &, bool 交互者) noexcept;
     std::optional<std::vector<稳定编码>> 读取族参数(const 方法参数场景 &, 稳定编码, bool) const;
     bool 复核族条件(const 方法参数场景 &, 稳定编码, bool, const 新服务对象获取配置 &, 稳定编码,

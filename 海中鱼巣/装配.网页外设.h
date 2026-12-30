@@ -29,6 +29,13 @@ public:
     网页外设运行模块& operator=(const 网页外设运行模块&) = delete;
 private:
     friend class 重构_停门装配;
+    friend class 新_自我线程类;
+    struct 重构_内窗结果 办理新库参与(const 网页对话框目标&,const struct 重构_承接输入&,
+        const struct 重构_方法登记环境&,重构_传输凭据*,const 重构_交互确认*) noexcept;
+    重构_内窗结果 新库本窗角色(const 网页对话框目标&,const 重构_承接输入&,
+        const 重构_方法登记环境&,const 重构_交互确认&) noexcept;
+    重构_窗口消息结果 新库来话(const 网页对话框目标&,const struct 重构_承接输入&,
+        const struct 重构_方法登记环境&,重构_传输凭据) noexcept;
     网页外设运行模块(const 重构_窗口消息类&,const 重构_存在类&,const 重构_组成服务&,重构_特征值类&,const 重构_加工服务&);
     // 仅由原装配向真实宿主交付；模块关闭前必须排空渠道。
     重构_结构回执 新库会话(std::string_view 标识,bool 开始) noexcept;
