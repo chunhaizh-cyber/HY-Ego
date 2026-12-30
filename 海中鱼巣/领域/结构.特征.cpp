@@ -354,6 +354,13 @@ bool 重构_特征类::核值史组(const 重构_特征概念类& 类型, const 
             本.实.当前.所属特征概念 != 本.实.类型根)) { 回.状态 = 判::损坏; return false; }
         if (本.实.材料 == 重构_特征材料::存在引用集合 &&
             本.实.当前集合.has_value() != 本.实.当前.当前值.has_value()) { 回.状态 = 判::损坏; return false; }
+        if(本.实.材料==重构_特征材料::I64标量){
+            auto 定=类型.按码取标量({本.实.类型根},&组);
+            if(!定.信息){词条内部::交付概念失败(定,回);return false;}
+            const auto 源=定.信息->来源;
+            if((源==重构_治理类型来源::外设接收数量 || 源==重构_治理类型来源::外设发送数量)
+                && !数量归组(类型,本.实,组,回))return false;
+        }
         输出.push_back(std::move(本.实));
     }
     return true;
@@ -712,7 +719,8 @@ bool 重构_特征类::参加方法(重构_治理参与& 事) const {
 
 namespace 海中鱼巣 {
 namespace {
-constexpr std::array<const char*,1> 实例全域名{"HY-Ego/4110/实例区间全材料域/v1"};
+constexpr std::array<const char*,3> 实例全域名{"HY-Ego/4110/实例区间全材料域/v1",
+    "HY-Ego/4110/归组子特征标记/v1","HY-Ego/4115/子特征成员历史/v1"};
 }
 答 重构_特征类::初始化实例全域(重构_引导方式 方式) noexcept {
     实例域就绪_ = false;
@@ -843,5 +851,144 @@ bool 重构_特征类::追加消息快照(const 重构_特征概念类& 型,cons
     组.项.emplace_back(变化项{新字段{历,键_[6],直接值{std::int64_t{1}}}});
     组.项.emplace_back(变化项{改字段{本.当前字段,后}});
     return true;
+}
+}
+
+namespace 海中鱼巣 {
+bool 重构_特征类::数量归组(const 重构_特征概念类& 型,const 重构_值史投影& 投,变化组& 组,
+    答& 回,const 端点* 新史,const 端点* 新父) const {
+    using namespace 特征结构内部;
+    auto 拒=[&](判 因=判::损坏){回.状态=因;return false;};
+    if(!实例域就绪_)return 拒(判::未初始化);
+    const auto F=投.当前.特征.编码,FT=投.类型根;
+    auto* 末=投.当前.当前值 ? std::get_if<std::int64_t>(&*投.当前.当前值) : nullptr;
+    if(!末 || *末<0 || std::uint64_t(*末)+1!=投.历史.size() || 投.标准!=重构_准确值载体{std::int64_t{0}})return 拒();
+    const auto n=*末;
+    if(新史 && (!新父 || n==INT64_MAX))return 拒(判::资源失败);
+    std::vector<稳定码> 历(投.历史.size());
+    for(auto& 项:投.历史){
+        auto* v=std::get_if<std::int64_t>(&项.值);
+        if(!v || *v<0 || *v>n || 项.次数!=1 || 项.历史==稳定码{} || 历[*v]!=稳定码{})return 拒();
+        历[*v]=项.历史;
+    }
+    auto 定=型.按码取标量({FT},&组);
+    if(!定.信息){词条内部::交付概念失败(定,回);return false;}
+    auto 核域=[&](稳定码 点,std::int64_t a,std::int64_t b){
+        重构_特征概念类::标量层 层{点};
+        稳定码 根{};
+        if(!型.追溯所属(点,根,组,回) || !型.核标量层(*定.信息,{&层,1},组,回))return false;
+        return (根==FT && 层.下界==a && 层.上界==b && 层.引用实例数>0) || 拒();
+    };
+    if(投.当前.所属特征概念==FT){if(n)return 拒();}
+    else if(!核域(投.当前.所属特征概念,0,n))return false;
+    读取请求 求;
+    for(auto i:{1,2})求.项.push_back(标记项(实例全域名[i]));
+    求.项.emplace_back(读取项{邻接项{F,方向::出向,边类::父子,持有角色}});
+    读取结果 读;
+    if(!取保护(库_,求,读,组,回))return false;
+    for(auto i:{1,2})if(!正确标记(读.逐项.at(i-1),实例全域名[i],全域键_[i],回))return false;
+    // 4181 §4.3 相邻值之差恒为一，按本次正式阈值取第一个可连续连接的前值。
+    constexpr std::int64_t 阈值=9000;
+    constexpr auto 连首=10000/(10000-阈值+1);
+    auto& 子=读.逐项.at(2);
+    if(子.size()!=(n ? std::size_t((std::min)(n,连首)+1) : 0u))return 拒();
+    std::set<std::int64_t> 起;
+    稳定码 旧子{},旧域{},所属栏{},当前栏{};
+    for(auto& 命:子){
+        auto* 边=命.全项 ? std::get_if<外部关系>(&*命.全项) : nullptr;
+        if(!边 || 边->编码!=命.编码 || 边->源!=F || 边->角色!=持有角色)return 拒();
+        auto 点=边->目标;
+        读取请求 查;
+        for(auto k:{键_[0],全域键_[1],键_[2],键_[3],键_[4],全域键_[2]})
+            查.项.emplace_back(读取项{宿主字段项{点,k}});
+        读取结果 行;
+        if(!取保护(库_,查,行,组,回) || !核引用(行.逐项.at(0),点,键_[0],键_[1],回)
+            || !核引用(行.逐项.at(1),点,全域键_[1],全域键_[1],回))return false;
+        auto* 属=单字段(行.逐项.at(2),点,键_[2],回);
+        if(!属)return false;
+        auto* 域=std::get_if<稳定码>(&属->内容);
+        auto* 当前=条文内部::取值(行.逐项.at(3),点,键_[3],回);
+        if(!当前)return false;
+        auto* 标准=条文内部::取值(行.逐项.at(4),点,键_[4],回);
+        if(!标准)return false;
+        auto* a=std::get_if<std::int64_t>(标准);
+        if(!域 || !a || *a<0 || *a>n || *a>连首 || !起.insert(*a).second)return 拒();
+        const auto b=*a==连首 ? n : *a;
+        if(*当前!=直接值{b} || 行.逐项.at(5).size()!=std::size_t(b-*a+1))return 拒();
+        if(!核域(*域,*a,b))return false;
+        std::set<稳定码> 成员(历.begin()+*a,历.begin()+b+1);
+        for(auto& 证:行.逐项[5]){
+            auto* 字=证.全项 ? std::get_if<字段关系>(&*证.全项) : nullptr;
+            auto* 引=字 ? std::get_if<稳定码>(&字->内容) : nullptr;
+            if(!引 || 字->宿主!=点 || 字->键!=全域键_[2] || !成员.erase(*引))return 拒();
+        }
+        if(*a==连首){旧子=点;旧域=*域;所属栏=属->编码;当前栏=行.逐项[3].front().编码;}
+    }
+    if(!新史)return true;
+    auto 加组=[&](std::int64_t a,std::int64_t b,端点 史,bool 延){
+        端点 本=旧子,域{};
+        if(!延){
+            本=本片位置{组.项.size()};
+            组.项.emplace_back(变化项{新节点{端点{F},持有角色}});
+            组.项.emplace_back(变化项{新字段{本,键_[0],端点{键_[1]}}});
+            组.项.emplace_back(变化项{新字段{本,全域键_[1],端点{全域键_[1]}}});
+        }
+        if(!型.收发准确域(FT,*新父,旧域,所属栏,本,a,b,{},域,组,回))return false;
+        if(延)组.项.emplace_back(变化项{改字段{当前栏,直接值{b}}});
+        else{
+            组.项.emplace_back(变化项{新字段{本,键_[2],域}});
+            组.项.emplace_back(变化项{新字段{本,键_[3],直接值{b}}});
+            组.项.emplace_back(变化项{新字段{本,键_[4],直接值{a}}});
+        }
+        组.项.emplace_back(变化项{新字段{本,全域键_[2],史}});
+        return true;
+    };
+    if(!n && !加组(0,0,历[0],false))return false;
+    return 加组((std::min)(n+1,连首),n+1,*新史,n>=连首);
+}
+
+bool 重构_特征类::累计收发(const 重构_特征概念类& 型,const 重构_值史投影& 数,
+    const 重构_值史投影& 文,std::int64_t n,稳定码 内容,变化组& 组,答& 回) const {
+    auto 拒=[&](判 因=判::损坏){回.状态=因;return false;};
+    if(n<0 || n==INT64_MAX)return 拒(判::资源失败);
+    if(数.当前.当前值!=重构_准确值载体{n} || 文.实例全域.has_value()!=(n==0))return 拒();
+    std::vector<值史行> 行;
+    if(!取值史(std::array{数.当前.特征,文.当前.特征},行,组,回))return false;
+    for(auto i:{0u,1u}){
+        auto& 原=i ? 文 : 数;
+        auto& 现=行.at(i).实;
+        if(原.当前.当前值!=现.当前.当前值 || 原.当前.所属特征概念!=现.当前.所属特征概念 ||
+            原.历史.size()!=现.历史.size() || 原.标准!=现.标准)return 拒(判::前提变化);
+    }
+    auto F=数.当前.特征.编码,W=文.当前.特征.编码;
+    const 端点 历=本片位置{组.项.size()};
+    组.项.emplace_back(变化项{新节点{端点{F},9409}});
+    组.项.emplace_back(变化项{新字段{历,键_[5],直接值{n+1}}});
+    组.项.emplace_back(变化项{新字段{历,键_[6],直接值{std::int64_t{1}}}});
+    组.项.emplace_back(变化项{改字段{行[0].当前字段,直接值{n+1}}});
+    端点 父{};
+    if(!型.收发准确域(数.类型根,数.类型根,数.当前.所属特征概念,行[0].所属字段,F,0,n+1,{},父,组,回)
+        || !数量归组(型,数,组,回,&历,&父))return false;
+    std::vector<稳定码> 域;
+    auto 余=n;
+    for(auto& 命:文.历史){
+        auto* 引=std::get_if<稳定码>(&命.值);
+        if(!引 || 命.次数<=0 || 命.次数>余)return 拒();
+        余-=命.次数;
+        域.push_back(*引);
+    }
+    if(余)return 拒();
+    if(!n){
+        读取结果 行域;
+        if(!取保护(库_,读取请求{{读取项{宿主字段项{W,全域键_[0]}}}},行域,组,回) ||
+           !核引用(行域.逐项.at(0),W,全域键_[0],文.类型根,回))return false;
+        组.项.emplace_back(变化项{删除项{按码项{种类::字段,行域.逐项[0].front().编码}}});
+    }
+    if(std::find(域.begin(),域.end(),内容)==域.end()){
+        域.push_back(内容);std::sort(域.begin(),域.end());
+        端点 准{};
+        if(!型.收发准确域(文.类型根,文.类型根,文.当前.所属特征概念,行[1].所属字段,W,0,0,域,准,组,回))return false;
+    }
+    return 参加挂接(行[1],内容,false,组,回);
 }
 }

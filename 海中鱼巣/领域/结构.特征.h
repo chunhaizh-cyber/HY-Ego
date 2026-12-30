@@ -53,6 +53,10 @@ struct 重构_首次历史结果 : 重构_结构回执 {
 };
 class 重构_特征类 final {
     friend class 重构_窗口消息类;
+    bool 数量归组(const 重构_特征概念类&,const 重构_值史投影&,基础数据::变化组&,重构_结构回执&,
+        const 基础数据::端点* =nullptr,const 基础数据::端点* =nullptr) const;
+    bool 累计收发(const 重构_特征概念类&,const 重构_值史投影&,const 重构_值史投影&,
+        std::int64_t,基础数据::稳定码,基础数据::变化组&,重构_结构回执&) const;
     bool 追加消息快照(const 重构_特征概念类&,const 重构_值史投影&,基础数据::端点,
         基础数据::变化组&,重构_结构回执&) const;
     friend class 重构_方法登记;
@@ -81,7 +85,7 @@ class 重构_特征类 final {
     friend class 重构_词条类;
     bool 核持有组(基础数据::稳定码,const std::vector<基础数据::命中>&,
         std::map<基础数据::稳定码,重构_特征身份>&,基础数据::变化组&,重构_结构回执&) const;
-    std::array<基础数据::稳定码,1> 全域键_{};
+    std::array<基础数据::稳定码,3> 全域键_{};
     bool 实例域就绪_ = false;
     void 参加数值首值(基础数据::端点, std::int64_t, 基础数据::变化组&) const;
     void 参加首次命中(基础数据::端点, 基础数据::稳定码, 基础数据::变化组&) const;

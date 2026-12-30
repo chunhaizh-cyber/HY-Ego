@@ -27,7 +27,7 @@ struct 重构_值史状态组结果 : 重构_结构回执 {
 class 重构_场景类;
 class 重构_状态类 final {
     friend class 重构_窗口消息类;
-    bool 追加队列态(const 重构_固定投影&,基础数据::端点,std::int64_t,基础数据::本片位置&,
+    bool 追加队列态(const 重构_固定投影&,基础数据::写入内容,std::int64_t,基础数据::本片位置&,
         基础数据::变化组&,重构_结构回执&) const;
     friend class 重构_方法登记;
     bool 参加方法(struct 重构_治理参与&) const;

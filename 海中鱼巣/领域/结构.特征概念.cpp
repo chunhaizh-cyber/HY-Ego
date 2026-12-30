@@ -1427,6 +1427,8 @@ bool 重构_特征概念类::核普通目标(稳定码 点, bool& 专属, 变化
     return true;
 }
 
+namespace { 重构_结构结论 计量材料状态(重构_特征值结论) noexcept; }
+
 bool 重构_特征概念类::核值史类型(新_基础数据集& 库, const 重构_特征值类& 材料, 重构_值史投影& 实,
     变化组& 组, 重构_结构回执& 回, std::string* 单项原文) const {
     using 结 = 重构_结构结论;
@@ -1470,6 +1472,41 @@ bool 重构_特征概念类::核值史类型(新_基础数据集& 库, const 重
     if (实.材料 == 重构_特征材料::UTF8字符串) {
         if (实.当前.所属特征概念 == 点)
             return (实.历史.empty() && 定.信息->引用实例数 > 0) || 拒(结::范围未开放);
+        if(定.信息->来源==非标::外设接收内容 || 定.信息->来源==非标::外设发送内容){
+            const auto FC=实.当前.所属特征概念;
+            if(消息键_[6]==稳定码{})return 拒(结::未初始化);
+            读取结果 读;
+            if(!定键内部::取保护(库,读取请求{{读取项{宿主字段项{FC,消息键_[6]}},
+                    读取项{宿主字段项{FC,键_[6]}}}},读,组,回))return false;
+            auto* 次=条文内部::取值(读.逐项.at(1),FC,键_[6],回);
+            if(!次)return false;
+            auto* 数=std::get_if<std::int64_t>(次);
+            if(!数 || *数<=0 || 实.历史.empty() || 读.逐项[0].size()!=实.历史.size())return 拒();
+            std::set<稳定码> 集;
+            for(auto& 命:实.历史){
+                auto* 引=std::get_if<稳定码>(&命.值);
+                if(!引 || !集.insert(*引).second)return 拒();
+                auto 取材失败=[&](auto& 失){
+                    回.底座=std::move(失.底座);
+                    auto 因=计量材料状态(失.状态);
+                    return 拒(因==结::未找到 ? 结::材料缺失 : 因);
+                };
+                auto 文=材料.获取特征值(*引);
+                if(!文.信息)return 取材失败(文);
+                const auto& 原=文.信息->内容;
+                if(文.信息->节点!=*引 || 原.类型!=重构_材料类型::UTF8字符串 ||
+                   !std::holds_alternative<std::string>(原.材料))return 拒();
+                auto 同=材料.查询特征值(原);
+                if(!同.信息)return 取材失败(同);
+                if(同.信息->节点!=*引 || 同.信息->内容.材料!=原.材料)return 拒();
+            }
+            for(auto& 命:读.逐项[0]){
+                auto* 字=命.全项 ? std::get_if<字段关系>(&*命.全项) : nullptr;
+                auto* 引=字 ? std::get_if<稳定码>(&字->内容) : nullptr;
+                if(!引 || 字->编码!=命.编码 || 字->宿主!=FC || 字->键!=消息键_[6] || !集.erase(*引))return 拒();
+            }
+            return true;
+        }
         if (实.历史.size() != 1) return 拒(结::范围未开放);
         auto 子 = 取文本单点(材料, {点}, 实.当前.所属特征概念, true, false, &组, 单项原文);
         if (!子.信息) { 回 = std::move(static_cast<重构_结构回执&>(子)); return false; }
@@ -2813,3 +2850,101 @@ namespace 海中鱼巣 {
     });
 }
 } // namespace 海中鱼巣
+
+namespace 海中鱼巣 {
+// 计数只增一，父域是完整前缀，末组是后缀。内容按完整材料组成有限域。
+bool 重构_特征概念类::收发准确域(稳定码 FT,端点 父,稳定码 旧,稳定码 栏,端点 F,
+    std::int64_t 下,std::int64_t 上,std::span<const 稳定码> 文,端点& 出,变化组& 组,重构_结构回执& 回) const {
+    using namespace 定键内部;
+    using 结=重构_结构结论;
+    auto 拒=[&](结 因=结::损坏){回.状态=因;return false;};
+    auto& 库=所属_.库_;
+    const bool 数=文.empty();
+    const auto 物=std::int64_t(数 ? 重构_特征材料::I64标量 : 重构_特征材料::UTF8字符串);
+    const auto 比=std::int64_t(数 ? 重构_特征比较::I64数值 : 重构_特征比较::完整材料精确);
+    const auto 聚=std::int64_t(数 ? 重构_特征聚合::I64连续值归组 : 重构_特征聚合::完整材料精确集合);
+    const auto 活=std::int64_t(重构_概念生命周期::活跃);
+    auto 引数=[&](稳定码 点,int 差){
+        读取结果 行;
+        if(!取保护(库,读取请求{{读取项{宿主字段项{点,键_[6]}}}},行,组,回))return false;
+        auto* 项=条文内部::取值(行.逐项.at(0),点,键_[6],回);
+        if(!项)return false;
+        auto* 次=std::get_if<std::int64_t>(项);
+        if(!次 || *次<0 || (差<=0 && !*次))return 拒();
+        if(差>0 && *次==INT64_MAX)return 拒(结::资源失败);
+        if(差)组.项.emplace_back(变化项{改字段{行.逐项[0].front().编码,直接值{*次+差}}});
+        return true;
+    };
+    std::set<稳定码> 见;
+    std::vector<外部关系> 下位;
+    稳定码 准{};
+    while(auto* 顶=std::get_if<稳定码>(&父)){
+        if(!见.insert(*顶).second)return 拒();
+        读取结果 邻;
+        if(!取保护(库,读取请求{{读取项{邻接项{*顶,方向::出向,边类::父子,0}}}},邻,组,回))return false;
+        下位.clear();
+        稳定码 包{};
+        bool 多=false;
+        for(auto& 命:邻.逐项.at(0)){
+            auto* 边=命.全项 ? std::get_if<外部关系>(&*命.全项) : nullptr;
+            if(!边 || 边->源!=*顶 || 边->编码!=命.编码 || 边->角色)return 拒();
+            auto 点=边->目标;
+            读取请求 查;
+            for(auto k:{所属_.键_[0],键_[1],键_[4],键_[5],键_[7],数 ? 键_[2] : 消息键_[6]})
+                查.项.emplace_back(读取项{宿主字段项{点,k}});
+            if(数)查.项.emplace_back(读取项{宿主字段项{点,键_[3]}});
+            读取结果 行;
+            if(!取保护(库,查,行,组,回) || !核引用(行.逐项.at(0),点,所属_.键_[0],键_[0],回))return false;
+            auto 读数=[&](int i,int k,std::int64_t& v){
+                auto* 项=条文内部::取值(行.逐项.at(i),点,键_[k],回);
+                if(!项)return false;
+                auto* n=std::get_if<std::int64_t>(项);
+                if(!n)return 拒();
+                v=*n;return true;
+            };
+            std::int64_t a{},b{},c{},d{};
+            if(!读数(1,1,a)||!读数(2,4,b)||!读数(3,5,c)||!读数(4,7,d))return false;
+            if(a!=物 || b!=比 || c!=聚 || d!=活)return 拒(结::引用冲突);
+            bool 含{},被含{};
+            if(数){
+                if(!读数(5,2,a)||!读数(6,3,b))return false;
+                if(a<0 || b<a)return 拒();
+                含=a<=下 && b>=上;被含=a>=下 && b<=上;
+            }else{
+                std::set<稳定码> 集;
+                for(auto& 项:行.逐项.at(5)){
+                    auto* 字=项.全项 ? std::get_if<字段关系>(&*项.全项) : nullptr;
+                    auto* 引=字 ? std::get_if<稳定码>(&字->内容) : nullptr;
+                    if(!引 || *引==稳定码{} || 字->宿主!=点 || 字->键!=消息键_[6] || !集.insert(*引).second)return 拒();
+                }
+                if(集.empty())return 拒();
+                含=std::includes(集.begin(),集.end(),文.begin(),文.end());
+                被含=std::includes(文.begin(),文.end(),集.begin(),集.end());
+            }
+            if(含 && 被含){if(准!=稳定码{})return 拒(结::重复);准=点;}
+            else if(含){多=多 || 包!=稳定码{};包=点;}
+            else if(被含)下位.push_back(*边);
+        }
+        if(准!=稳定码{} || 包==稳定码{})break;
+        if(多)return 拒(结::引用冲突);
+        父=包;
+    }
+    if(准!=稳定码{}){
+        出=准;
+        if(旧==准)return 引数(准,0);
+        if(!引数(准,1))return false;
+    }else{
+        出=本片位置{组.项.size()};
+        组.项.emplace_back(变化项{新节点{父,0}});
+        组.项.emplace_back(变化项{新字段{出,所属_.键_[0],端点{键_[0]}}});
+        auto 记=[&](int i,std::int64_t v){组.项.emplace_back(变化项{新字段{出,键_[i],直接值{v}}});};
+        记(1,物);记(4,比);记(5,聚);记(6,1);记(7,活);
+        if(数){记(2,下);记(3,上);}
+        else for(auto 引:文)组.项.emplace_back(变化项{新字段{出,消息键_[6],端点{引}}});
+        for(auto& 边:下位)组.项.emplace_back(变化项{改边{边.编码,新边{出,边.目标,边类::父子,0}}});
+    }
+    if(栏!=稳定码{})组.项.emplace_back(变化项{改字段{栏,出}});
+    else if(旧!=稳定码{} || !std::holds_alternative<本片位置>(F))return 拒();
+    return 旧==稳定码{} || 引数(旧,-1);
+}
+}

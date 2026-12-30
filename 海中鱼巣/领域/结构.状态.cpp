@@ -325,7 +325,7 @@ bool 重构_状态类::追加引用状态(稳定码 场, 稳定码 特征, 稳�
 } // namespace 海中鱼巣
 
 namespace 海中鱼巣 {
-bool 重构_状态类::追加队列态(const 重构_固定投影& 前,端点 值,std::int64_t 时,
+bool 重构_状态类::追加队列态(const 重构_固定投影& 前,写入内容 值,std::int64_t 时,
     本片位置& 后,变化组& 组,答& 回) const {
     if(!前.固定值 || 时<=前.实例绝对UTC纳秒){回.状态=判::引用冲突;return false;}
     if(前.引用计数==INT64_MAX){回.状态=判::资源失败;return false;}
