@@ -6,6 +6,8 @@ using namespace Microsoft::VisualStudio::CppUnitTestFramework;
 
 TEST_CLASS(Languages) {
 public:
+    TEST_METHOD(WindowDefinitionsInput);
+    TEST_METHOD(WindowDefinitionsRecovery);
     TEST_METHOD(MeasureTermsInput);
     TEST_METHOD(MeasureTermsRecovery);
     TEST_METHOD(StructuredSeedInput);

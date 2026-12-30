@@ -14,7 +14,7 @@ class 重构_存在概念引用类 final {
     friend class 重构_存在类;
     friend class 重构_特征概念类;
     bool 计量类别(const std::array<基础数据::端点,2>&, const std::array<基础数据::稳定码,10>&,
-        基础数据::稳定码, const char*, bool, 基础数据::端点&, 基础数据::变化组&, 重构_结构回执&) const;
+        基础数据::稳定码, const char*, bool 纳秒, bool, 基础数据::端点&, 基础数据::变化组&, 重构_结构回执&) const;
     bool 核专属目标(基础数据::稳定码, 基础数据::稳定码, 基础数据::变化组&, 重构_结构回执&) const;
     bool 文本专属(基础数据::端点, std::span<const 基础数据::端点>,
         const std::array<基础数据::稳定码,4>&, 基础数据::端点&,

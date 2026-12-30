@@ -1,4 +1,5 @@
 #include "治理二次特征.应用服务.h"
+#include "初始化.二次定义.h"
 
 #include <algorithm>
 #include <array>
@@ -10,7 +11,7 @@ namespace {
 using 区间组 = std::vector<特征概念I64闭区间>;
 constexpr auto 最小 = (std::numeric_limits<std::int64_t>::min)();
 constexpr auto 最大 = (std::numeric_limits<std::int64_t>::max)();
-constexpr std::array 治理时间词面{"时间窗口余量", "时间不足", "恰好足够", "时间有余量"};
+constexpr const auto& 治理时间词面=装配二次声明::治理时间词面;
 
 std::vector<二次特征概念输入定义> 时间输入() {
     return {{0, 二次特征输入角色::左输入,

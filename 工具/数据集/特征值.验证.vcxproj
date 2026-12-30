@@ -93,6 +93,7 @@
     <ClInclude Include="..\..\海中鱼巣\领域\结构.表达模式.h" />
     <ClInclude Include="..\..\海中鱼巣\业务\初始化.语法.h" />
     <ClInclude Include="..\..\海中鱼巣\业务\初始化.目标比较.h" />
+    <ClInclude Include="..\..\海中鱼巣\业务\初始化.二次定义.h" />
     <ClInclude Include="..\..\海中鱼巣\业务\取材.词序.h" />
     <ClInclude Include="..\..\海中鱼巣\领域\结构.关系概念.h" />
     <ClInclude Include="..\..\海中鱼巣\领域\结构.先天概念.h" />
@@ -107,6 +108,7 @@
     <ClInclude Include="..\..\海中鱼巣\领域\结构.概念.h" />
     <ClInclude Include="..\..\海中鱼巣\领域\结构.特征概念.h" />
     <ClInclude Include="..\..\海中鱼巣\领域\结构.比较绑定.h" />
+    <ClInclude Include="..\..\海中鱼巣\领域\结构.二次特征概念.h" />
     <ClCompile Include="..\..\海中鱼巣\领域\结构.特征值.cpp" />
     <ClCompile Include="..\..\海中鱼巣\领域\结构.指代.cpp" />
     <ClCompile Include="..\..\海中鱼巣\业务\初始化.重构指代.cpp" />
@@ -148,6 +150,7 @@
     <ClCompile Include="..\..\海中鱼巣\领域\结构.概念.cpp" />
     <ClCompile Include="..\..\海中鱼巣\领域\结构.特征概念.cpp" />
     <ClCompile Include="..\..\海中鱼巣\领域\结构.比较绑定.cpp" />
+    <ClCompile Include="..\..\海中鱼巣\领域\结构.二次特征概念.cpp" />
     <ClInclude Include="..\..\海中鱼巣\测试材料\特征值.验证.h" />
     <ClInclude Include="..\..\海中鱼巣\测试材料\语言.验证.h" />
     <ClInclude Include="..\..\海中鱼巣\测试材料\场景.验证.h" />
