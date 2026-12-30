@@ -18,7 +18,28 @@ struct 重构_先天来源身份 {
 };
 struct 重构_先天来源结果 : 重构_结构回执 { std::optional<重构_先天来源身份> 身份; };
 
+// 原语言所有者已独读的本次成文。没有语义生成和正式关系读据时不能由外部填造。
+class 重构_出站语言取材 final {
+    friend class 新_语言类;
+    friend class 重构_语言类;
+    friend class 接收需求认知服务;
+    friend class 字段询问本能运行服务;
+    using 码 = 基础数据::稳定码;
+    explicit 重构_出站语言取材(新_基础数据集& 库) noexcept : 原库(&库) {}
+    新_基础数据集* 原库;
+    重构_语言身份 语言{};
+    码 语言场景{}, 来源{}, 具体表达{}, 所用组织知识{}, 关系实例树{}, 所用回答句式{};
+    码 交互场景{}, 窗口{}, 交互者{}, 关联问题{}, 表达需求{}, 答复原消息{};
+    码 正文字段{};
+    std::string 候选话语原文;
+    std::vector<基础数据::必要前提> 原始读据;
+};
+
 class 重构_语言类 final {
+    friend class 接收需求认知服务;
+    friend class 字段询问本能运行服务;
+    重构_结构回执 核交出站(const 重构_出站语言取材&, const struct 重构_外设窗口&,
+        基础数据::变化组&) const noexcept;
     friend class 重构_指代初始化;
     friend class 重构_名称初始化;
     friend class 重构_名称类;

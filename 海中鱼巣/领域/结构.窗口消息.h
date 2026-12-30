@@ -66,3 +66,16 @@ public:
         const 重构_特征值类&,码 场,码 消息) const noexcept;
 };
 }
+
+namespace 海中鱼巣 {
+struct 重构_窗口出站环境 {
+    const 重构_窗口消息类& 消息;
+    const 重构_存在类& 存在;
+    const 重构_组成服务& 服务;
+    重构_特征值类& 值;
+    const 重构_加工服务& 动服;
+    const 重构_外设窗口& 页;
+    std::uint64_t 序号;
+    std::int64_t 时间;
+};
+}

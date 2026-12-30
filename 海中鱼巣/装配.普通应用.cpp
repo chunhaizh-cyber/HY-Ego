@@ -12586,3 +12586,10 @@ std::jthread 启动同窗需求主体隔离验证() noexcept {
 
 
 } // namespace 海中鱼巣
+
+namespace 海中鱼巣 {
+bool 重构_核首轮配置(const 普通应用配置& 配置) noexcept {
+    return !配置.重开已核收库 && !配置.第一权限人登录名.empty() && !配置.第一权限人姓名.empty()
+        && 普通应用装配内部::配置有效(配置);
+}
+}

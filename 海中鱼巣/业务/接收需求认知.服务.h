@@ -263,6 +263,8 @@ public:
     // ASK-READ-SCENE v0.4 §3.3 第4项：说话者取自我的交互者特征当前值；须在首次推进前由装配设置一次。
     void 设置交互者特征类型(稳定编码) noexcept;
 private:
+    static struct 重构_窗口消息结果 提交新库出站(class 网页外设运行模块&,
+        const struct 重构_窗口出站环境&, const class 重构_语言类&, const class 重构_出站语言取材&) noexcept;
     std::optional<接收需求认知观察> 推进内部(std::stop_token,std::optional<新来话模式段>* 待派,bool* 可读文件);
     struct 实现;
     std::unique_ptr<实现> 实现_;

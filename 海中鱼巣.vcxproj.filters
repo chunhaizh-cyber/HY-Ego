@@ -226,6 +226,9 @@
     <ClInclude Include="海中鱼巣\启动.应用程序.h">
       <Filter>头文件</Filter>
     </ClInclude>
+    <ClInclude Include="海中鱼巣\启动.新库装配.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
     <ClCompile Include="海中鱼巣\启动.应用程序.cpp">
       <Filter>源文件</Filter>
     </ClCompile>

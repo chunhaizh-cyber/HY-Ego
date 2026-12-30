@@ -27,6 +27,10 @@ public:
     网页外设运行模块(const 网页外设运行模块&) = delete;
     网页外设运行模块& operator=(const 网页外设运行模块&) = delete;
 private:
+    friend class 接收需求认知服务;
+    friend class 字段询问本能运行服务;
+    struct 重构_窗口消息结果 提交新库出站(const struct 重构_窗口出站环境&,
+        const struct 重构_传输凭据&) noexcept;
     struct 实现;
     std::shared_ptr<实现> 实现_;
 };

@@ -124,7 +124,12 @@ bool 核对启动目录(const std::wstring& 路径) {
 
 constexpr std::array<std::uint8_t, 8> 定位版本{'H','Y','H','O','M','E',1,0};
 
-持久存储::字节组 编码定位(const 数据集打开请求& 请求) {
+struct 宿主库定位 {
+    std::wstring 绝对目录;
+    基础数据集标识 预期标识{};
+    bool 重开{};
+};
+持久存储::字节组 编码定位(const 宿主库定位& 请求) {
     static_assert(sizeof(wchar_t) == 2);
     持久存储::字节组 内容(定位版本.begin(), 定位版本.end());
     内容.insert(内容.end(), 请求.预期标识.begin(), 请求.预期标识.end());
@@ -148,7 +153,7 @@ bool 路径交叠(const std::wstring& a, const std::wstring& b) {
         || (a.size() > n ? a[n] : b[n]) == L'\\');
 }
 
-数据集打开请求 取得自动定位(bool 必须隔离, 网页地址输出& 地址输出, std::optional<持久存储::目录租约>& 租约, const wchar_t*& 阶段) {
+宿主库定位 取得自动定位(bool 必须隔离, 网页地址输出& 地址输出, std::optional<持久存储::目录租约>& 租约, const wchar_t*& 阶段) {
     阶段 = L"旧手配冲突";
     for (const auto* 名 : { L"HY_EGO_DATASET_MODE", L"HY_EGO_DATASET_PATH", L"HY_EGO_DATASET_ID" })
         if (取进程项(名))
@@ -165,7 +170,7 @@ bool 路径交叠(const std::wstring& a, const std::wstring& b) {
     std::replace(用户定位.begin(), 用户定位.end(), L'/', L'\\');
     std::replace(用户数据.begin(), 用户数据.end(), L'/', L'\\');
     auto 定位目录 = 用户定位;
-    数据集打开请求 请求;
+    宿主库定位 请求;
     请求.绝对目录 = 用户数据;
     if (隔离) {
         阶段 = L"排除隔离目录重叠";
@@ -209,7 +214,7 @@ bool 路径交叠(const std::wstring& a, const std::wstring& b) {
         std::copy_n(实际.data() + 定位版本.size(), 请求.预期标识.size(), 请求.预期标识.begin());
     if (请求.预期标识 == 基础数据集标识{} || 实际 != 编码定位(请求))
         throw std::system_error(ERROR_INVALID_DATA, std::system_category(), "定位身份或完整性不符");
-    请求.意图 = 有定位 ? 数据集打开意图::重开 : 数据集打开意图::首建;
+    请求.重开 = 有定位;
     记录启动返回(L"数据集自动定位", [&](auto& 文本) {
         文本 << (隔离 ? L"隔离" : L"当前用户") << (有定位 ? L" 原身份重开" : L" 首次建立") << L" 定位独读相符";
     });
@@ -259,7 +264,10 @@ bool 记录数据集阶段(const wchar_t* 名称, const 数据集存储结果& �
     const wchar_t* 阶段 = L"自动定位";
     数据集打开请求 请求;
     try {
-        请求 = 取得自动定位(选项.验证同窗需求主体, 地址输出, 租约, 阶段);
+        auto 定位 = 取得自动定位(选项.验证同窗需求主体, 地址输出, 租约, 阶段);
+        请求.意图 = 定位.重开 ? 数据集打开意图::重开 : 数据集打开意图::首建;
+        请求.绝对目录 = std::move(定位.绝对目录);
+        请求.预期标识 = 定位.预期标识;
     } catch (const std::system_error& e) {
         记录启动返回(L"数据集定位拒绝", [&](auto& 文本) { 文本 << 阶段 << L" 系统错误=" << e.code().value(); });
         关闭定位(租约);
@@ -446,3 +454,94 @@ bool 记录数据集阶段(const wchar_t* 名称, const 数据集存储结果& �
 }
 
 } // namespace 海中鱼巣
+
+#include "启动.新库装配.h"
+namespace 海中鱼巣 {
+const 重构_停门关闭& 重构_停门装配::关闭() noexcept {
+    if (!已关_) {
+        已关_ = true;
+        if (已开_) 关闭结果_.关库 = 库_.关闭({});
+        try { 关闭结果_.已释放定位 = 关闭定位(租约_); }
+        catch (...) { 关闭结果_.已释放定位 = false; }
+    }
+    return 关闭结果_;
+}
+
+重构_装配回执 重构_停门装配::定位并绑定(const 普通应用配置& 配置) noexcept {
+    using 判 = 重构_装配结论;
+    重构_装配回执 回;
+    if (已用_ || 已关_) { 回.状态 = 判::重复调用; return 回; }
+    已用_ = true;
+    auto 拒 = [&](判 结) noexcept {
+        回.状态 = 结;
+        关闭();
+        return std::move(回);
+    };
+    try {
+        if (!重构_核首轮配置(配置)) return 拒(判::配置拒绝);
+        配置_.emplace(配置);
+        auto 地址 = 网页地址输出::仅浏览器;
+        auto 定位 = 取得自动定位(true, 地址, 租约_, 回.阶段);
+        回.阶段 = L"受控路径";
+        if (地址 != 网页地址输出::仅浏览器 || 定位.绝对目录.empty() || 定位.绝对目录.size() > INT_MAX)
+            return 拒(判::路径无效);
+        const auto 转换 = [&](char* 输出, int 长) {
+            return WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS, 定位.绝对目录.data(),
+                static_cast<int>(定位.绝对目录.size()), 输出, 长, nullptr, nullptr);
+        };
+        const int 长 = 转换(nullptr, 0);
+        if (长 <= 0) return 拒(判::路径无效);
+        std::string 路径(static_cast<size_t>(长), '\0');
+        if (转换(路径.data(), 长) != 长) return 拒(判::路径无效);
+        回.阶段 = L"打开及核原库";
+        const auto 用途 = 定位.重开 ? 基础数据::意图::重开 : 基础数据::意图::首建;
+        回.打开 = 库_.打开({std::move(路径), 用途, 定位.预期标识});
+        const auto& 开 = *回.打开;
+        if (开.结果状态 != 基础数据::结论::已打开) return 拒(判::打开失败);
+        已开_ = true;
+        if (开.原库 != 定位.预期标识 || 开.用途 != 用途 || 开.已核收 != 定位.重开
+            || 开.入口根.has_value() != 定位.重开 || (开.入口根 && *开.入口根 == 基础数据::稳定码{}))
+            return 拒(判::库不符);
+        配置_->重开已核收库 = 开.已核收;
+        const auto 式 = 开.已核收 ? 重构_引导方式::原库重开 : 重构_引导方式::受控首建;
+        auto& 型 = 概念_.特征概念();
+        回.阶段 = L"特征值";
+        auto 值 = 值_.初始化(式);
+        if (值.状态 != 重构_特征值结论::就绪) { 回.结构 = std::move(值); return 拒(判::结构失败); }
+        回.阶段 = L"四本体";
+        auto 根 = 概念_.初始化(式);
+        if (!根.根组) { 回.结构 = std::move(根); return 拒(判::结构失败); }
+        回.阶段 = L"特征概念";
+        auto 型根 = 型.初始化(式);
+        if (型根.状态 != 重构_概念结论::就绪) { 回.结构 = std::move(型根); return 拒(判::结构失败); }
+        auto 核 = [&](const wchar_t* 项, 重构_结构回执 据) {
+            回.阶段 = 项;
+            if (据.状态 == 重构_结构结论::就绪) return true;
+            回.结构 = std::move(据);
+            return false;
+        };
+        if (!核(L"存在引用", 概念_.初始化存在引用(式)) || !核(L"存在", 存在_.初始化(式))
+            || !核(L"组成", 存在_.初始化组成(式))) return 拒(判::结构失败);
+        回.阶段 = L"系统场景";
+        auto 场 = 场景_.系统引导(式);
+        if (!场.登记) { 回.结构 = std::move(场); return 拒(判::结构失败); }
+        if (!核(L"成员", 场景_.初始化成员结构(式)) || !核(L"特征", 特征_.初始化(式))
+            || !核(L"实例与归组", 特征_.初始化实例全域(式)) || !核(L"状态", 状态_.初始化(式))
+            || !核(L"类型声明", 型.初始化声明(值_, 式)) || !核(L"二次定义", 型.初始化二次定义(式))
+            || !核(L"存在集合", 型.初始化存在集合(存在_, 式)) || !核(L"消息快照", 型.初始化消息快照(式))
+            || !核(L"窗口消息", 消息_.初始化(库_, 式))) return 拒(判::结构失败);
+        if (!开.已核收) {
+            回.阶段 = L"引导外设";
+            auto 外设 = 场景_.按需引导(场.登记->外设);
+            if (!外设.信息) { 回.结构 = std::move(外设); return 拒(判::结构失败); }
+        }
+        回.阶段 = L"四世界同根";
+        回.入口 = 重构_核验入口根(库_, 定位.预期标识, 开, 概念_, 场景_, 重构_入口范围::含外设);
+        if (!回.入口->信息) return 拒(判::入口失败);
+        回.状态 = 判::停门已绑定;
+        return 回;
+    } catch (const std::bad_alloc&) { return 拒(判::资源不足); }
+    catch (const std::system_error& e) { 回.系统错误 = e.code().value(); return 拒(判::定位失败); }
+    catch (...) { return 拒(判::内部错误); }
+}
+}
