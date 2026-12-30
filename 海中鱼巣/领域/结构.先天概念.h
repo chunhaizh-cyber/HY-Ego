@@ -27,6 +27,8 @@ enum class 重构_独立领域 : int {
 class 重构_先天概念类 final {
     friend class 重构_特征概念类;
     friend class 重构_需求类;
+    friend class 重构_名称初始化;
+    static 重构_先天图结果 核命名字段(重构_概念类&,基础数据::稳定码) noexcept;
     bool 同库(const 新_基础数据集&) const noexcept;
     static 重构_先天图结果 核基础引用域(重构_概念类&,int,bool 建立=false) noexcept;
     static 重构_先天图结果 核独立范围(重构_概念类&,重构_独立领域) noexcept;
@@ -38,7 +40,7 @@ class 重构_先天概念类 final {
     重构_先天图结果 核词条域(新_基础数据集&,基础数据::稳定码) const noexcept;
     重构_概念类& 概念_;
     std::vector<基础数据::稳定码> 键_;
-    重构_先天图结果 办(bool,int,基础数据::稳定码,bool 补问=false,bool 范围=false) const noexcept;
+    重构_先天图结果 办(bool,int,基础数据::稳定码,bool 补问=false,bool 范围=false,bool 字段组=false) const noexcept;
 public:
     explicit 重构_先天概念类(重构_概念类& 本) noexcept : 概念_(本) {}
     重构_结构回执 初始化(重构_引导方式) noexcept;

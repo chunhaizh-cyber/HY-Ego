@@ -3,6 +3,8 @@
 #include "初始化.概念名称.h"
 #include "初始化.二次定义.h"
 #include "初始化.语法.h"
+#include "../领域/结构.先天概念.h"
+#include <sstream>
 
 namespace 海中鱼巣 {
 enum class 重构_名称原件 { 最小结构, 存在组成, 交互场景 };
@@ -13,6 +15,13 @@ struct 重构_名称批结果 : 重构_结构回执 {
     std::size_t 完成数{};
 };
 
+struct 重构_字段名称 {
+    基础数据::稳定码 字段{},范围{};
+    std::vector<重构_名称身份> 中文;
+};
+struct 重构_字段名称结果 : 重构_名称批结果 {
+    std::map<int,重构_字段名称> 字段;
+};
 struct 重构_二次命名结果 : 重构_名称批结果 { 重构_二次结果 定义; };
 struct 重构_颜色命名结果 : 重构_名称批结果 {
     重构_概念身份 精确点{};
@@ -624,6 +633,95 @@ public:
             if(!签发别名(名称,词条,材料,中,约,回.有限域.信息->身份,色::依据,色::精确点,1,色::名称,回))return;
             回.状态=回.逐项.back().状态==判::新建 || 回.有限域.状态==判::新建 ? 判::新建 : 判::复用;
             回.完成数=1;回.步骤=重构_结构步骤::交付;
+        });
+    }
+    static 重构_字段名称结果 办理需求字段(重构_名称类& 名称,重构_词条类& 词条,
+        重构_不可变材料类& 材料,const 重构_先天概念类& 图,重构_材料身份 首建源) noexcept {
+        using 码=基础数据::稳定码;
+        using 角=重构_定义角色;
+        return 定键内部::受理<重构_字段名称结果>([&](重构_字段名称结果& 回){
+            const bool 建=首建源.编码!=码{};
+            if(!名称.就绪_ || 名称.首建_!=建 || &名称.词_!=&词条 || &词条.材料_!=&材料 ||
+               !图.同库(词条.库_)){回.状态=判::输入非法;return;}
+            auto 错=[&](答& r){static_cast<答&>(回)=std::move(r);};
+            auto 定=图.办(false,1,{},false,true,true);
+            if(定.状态!=判::已读)return 错(定);
+            auto 语=词条.语言_.按登记键查询("zh-CN");
+            if(!语.信息)return 错(语);
+            auto 约=材料.读取规范化合同();
+            if(!约.信息)return 错(约);
+            const auto 合=约.信息->字节精确.身份;
+            // 20261030 DEMAND-FIELD-QUESTION 的正式键与命名并读回先天信息概念逐项相符。
+            struct 对 {int 槽,父,域;std::string_view 标,面;};
+            constexpr 对 表[]{
+                {1003,1,405,"DEMAND-TARGET-EXISTENCE","需求目标存在"},
+                {1004,1,402,"DEMAND-TARGET-FEATURE","需求目标FT"},
+                {1005,1,412,"DEMAND-TARGET-FORM","需求目标形式"},
+                {1008,204,403,"DEMAND-TARGET-RANGE","目标域"},
+                {1009,204,404,"DEMAND-TARGET-COMPARISON","目标比较"},
+                {1010,205,414,"DEMAND-TARGET-DIRECTION","目标方向"}};
+            std::map<int,重构_字段名称> 组;
+            回.状态=判::引用冲突;
+            for(auto& x:表){
+                const auto& ft=定.定义.at(x.槽);
+                const auto& 范=定.定义.at(x.域);
+                const auto& 引=定.定义.at(x.父).引用;
+                const auto& 项=引.at(角::项目);
+                const auto& 内容=引.at(角::内容);
+                auto it=std::find(项.begin(),项.end(),ft.身份);
+                if(ft.形状!=重构_先天形状::特征类型 || 范.形状!=重构_先天形状::基础 ||
+                   it==项.end() || std::count(项.begin(),项.end(),ft.身份)!=1 ||
+                   内容.size()!=项.size() || 内容.at(it-项.begin())!=范.身份)return;
+                if(x.槽==1005 && (ft.参数!=std::vector<std::int64_t>{1,2} ||
+                    范.参数!=std::vector<std::int64_t>{8,1,2}))return;
+                auto& 物=组[x.槽];物.字段=ft.身份;物.范围=范.身份;
+            }
+            if(建){
+                auto 文=材料.获取材料(首建源);
+                if(!文.信息)return 错(文);
+                if(文.信息->用途!=款::接入原文 || 文.信息->来源.文档!="最小语言知识种子" ||
+                   文.信息->摘要!="262FC593E475F890F48F40C67623084EDBE7FAC4CEE1E08A98C28A754E48CAD3")return;
+                std::istringstream 流(文.信息->原文);
+                std::map<int,std::pair<std::int64_t,std::string>> 原;
+                std::int64_t 号{};
+                for(std::string 行;std::getline(流,行);){
+                    ++号;
+                    if(!行.starts_with("名称 "))continue;
+                    std::istringstream 列(行);
+                    std::string 令,键,面,余;
+                    if(!(列>>令>>键))continue;
+                    for(auto& x:表)if(x.标==键){
+                        if(!(列>>面) || 面!=x.面 || 列>>余 || !原.emplace(x.槽,std::make_pair(号,面)).second)return;
+                    }
+                }
+                if(原.size()!=组.size()){回.状态=判::材料缺失;return;}
+                for(auto& x:表){
+                    auto& [行,面]=原.at(x.槽);
+                    if(!签发别名(名称,词条,材料,语.信息->身份,合,{组.at(x.槽).字段},
+                        文.信息->来源.文档,文.信息->来源.版本,行,面,回))return;
+                }
+            }
+            for(auto& x:表){
+                auto& 物=组.at(x.槽);
+                auto 反=名称.按概念({物.字段});
+                if(!反.项)return 错(反);
+                bool 有原名=false;
+                for(auto& n:*反.项){
+                    const auto& 决=n.裁决;
+                    if(决.语言.编码!=语.信息->身份.编码)continue;
+                    auto W=词条.读取不可变键(决.词条);
+                    if(!W.键)return 错(W);
+                    if(W.键->语言!=决.语言.编码 || W.键->合同!=合.编码)return;
+                    物.中文.push_back(n.身份);
+                    if(W.键->原规范化词面!=x.面)continue;
+                    if(有原名 || 决.角色!=重构_名称角色::别名)return;
+                    有原名=true;
+                }
+                if(!有原名){回.状态=判::材料缺失;return;}
+                ++回.完成数;
+            }
+            回.字段=std::move(组);
+            回.状态=判::已读;回.步骤=重构_结构步骤::交付;
         });
     }
     static 重构_计量命名结果 签发计量用名(重构_名称类& 名称,重构_词条类& 词条,重构_不可变材料类& 材料,

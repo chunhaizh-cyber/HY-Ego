@@ -245,12 +245,41 @@ void 转交(const 重构_概念回执& x,答& 回) {
     return 办(false,static_cast<int>(类),指定,false,true);
 }
 
+namespace {
+constexpr std::array 字段槽位{1003,1004,1005,1008,1009,1010};
+bool 是命名字段(int 槽){
+    return std::find(字段槽位.begin(),字段槽位.end(),槽)!=字段槽位.end();
+}
+}
+重构_先天图结果 重构_先天概念类::核命名字段(重构_概念类& 本,稳定码 点) noexcept {
+    return 受理<重构_先天图结果>([&](重构_先天图结果& 回){
+        读取请求 求{{读取项{宿主字段项{点,点}}}};
+        读取结果 读;
+        if(!取(本.库_,求,读,回))return;
+        const auto& 行=读.逐项.at(0);
+        回.状态=判::非本类;
+        if(行.empty())return;
+        auto* 字=行.size()==1 && 行.front().全项 ? std::get_if<字段关系>(&*行.front().全项) : nullptr;
+        if(!字 || 字->宿主!=点 || 字->键!=点){回.状态=判::损坏;return;}
+        auto* 值=std::get_if<直接值>(&字->内容);
+        auto* 文=值 ? std::get_if<std::string>(值) : nullptr;
+        if(!文)return;
+        // 自键只选槽。由同一读口复核完整定义、唯一自键、上位和引用域。
+        for(auto 槽:字段槽位)if(*文==名(槽)){
+            回=重构_先天概念类{本}.办(false,槽,点,false,true);
+            return;
+        }
+    });
+}
 bool 重构_先天概念类::同库(const 新_基础数据集& 库) const noexcept { return &概念_.库_==&库; }
-重构_先天图结果 重构_先天概念类::办(bool 建,int 槽,稳定码 指定,bool 补问,bool 范围) const noexcept {
+重构_先天图结果 重构_先天概念类::办(bool 建,int 槽,稳定码 指定,bool 补问,bool 范围,bool 字段组) const noexcept {
     return 受理<重构_先天图结果>([&](重构_先天图结果& 回){
         auto& ft=概念_.特征_;
         auto& 库=概念_.库_;
-        if(键_.empty() || !概念_.就绪_ || !ft.就绪_){回.状态=判::未初始化;return;}
+        // 已指定单一字段时只有 FT 所有者的键参与，不能借此创建或读其它结构。
+        const bool 单字段=!建 && !补问 && !字段组 && 范围 && 指定!=稳定码{} && 是命名字段(槽);
+        if(字段组 && (建 || 补问 || !范围 || 槽!=1 || 指定!=稳定码{})){回.状态=判::输入非法;return;}
+        if((键_.empty() && !单字段) || !概念_.就绪_ || !ft.就绪_){回.状态=判::未初始化;return;}
         const bool 单域=槽>=514 && 槽<=521 && !建;
         const bool 分界=槽==236 || (槽>=823 && 槽<=826);
         const bool 归类=槽==234 || 槽==235;
@@ -299,6 +328,10 @@ bool 重构_先天概念类::同库(const 新_基础数据集& 库) const noexce
             表 链;
             for(int s=槽;s>0;s=t.at(s).父){
                 if(!链.emplace(s,t.at(s)).second){回.状态=判::内部不一致;return;}
+            }
+            if(字段组){
+                for(int s:字段槽位)链.emplace(s,t.at(s));
+                for(int s:{204,205,402,403,404,405,406,412,414})链.emplace(s,t.at(s));
             }
             if(槽==209)链.emplace(812,t.at(812));
             if(槽==204){
@@ -503,7 +536,8 @@ bool 重构_先天概念类::同库(const 新_基础数据集& 库) const noexce
                     标量(5,static_cast<数>(重构_特征聚合::不自动聚合));
                     标量(6,0);
                     if(!新)for(int j:{2,3,8,9,10}) {
-                        if((j<=3 && !引) || (j==10 && 引 && !需求))continue;
+                        // 这六种 FT 允许名称所有者维护反向关系，命名取材时核两端。
+                        if((j<=3 && !引) || (j==10 && 引 && !需求) || (j==9 && 是命名字段(s)))continue;
                         逐.项.push_back(读取项{宿主字段项{码.at(s),ft.键_[j]}});
                         预期.emplace_back(s,ft.键_[j],稳定码{});
                     }
