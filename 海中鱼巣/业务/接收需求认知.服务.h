@@ -211,6 +211,7 @@ enum class 重构_量值分流 { 未声明, 非法, 单位未决, 单位多义, 
 struct 重构_需要外参 {
     重构_需要匹配 原槽;
     std::optional<重构_指代身份> 说话者规则;
+    std::array<基础数据::稳定码,4> 选名{};
     std::set<基础数据::稳定码> 目标候选,类型候选,单位候选;
     std::set<基础数据::稳定码> 现实目标;
     std::optional<std::int64_t> 原数;
@@ -223,6 +224,16 @@ struct 重构_需要取材 {
     重构_解析信息 解析;
     std::optional<重构_片段证据> 名称;
     std::vector<重构_需要外参> 候选;
+    bool 有其他陈述{};
+    基础数据::稳定码 语境{};
+};
+enum class 重构_来话分流 { 未办理, 未覆盖, 分界待核, 缺规则, 指称待核, 量值待核, 多义, 仅特征陈述, 准确值陈述 };
+struct 重构_来话陈述结果 : 重构_结构回执 {
+    重构_来话分流 分流=重构_来话分流::未办理;
+    std::optional<重构_词序证据> 分界;
+    std::optional<重构_解析结果> 解析回执;
+    std::optional<重构_需要取材> 取材;
+    std::optional<重构_需要陈述> 陈述;
 };
 struct 重构_需要取材结果 : 重构_结构回执 {std::optional<重构_需要取材> 信息;};
 struct 重构_同源还原 : 重构_结构回执 {
@@ -231,6 +242,14 @@ struct 重构_同源还原 : 重构_结构回执 {
     std::optional<重构_接收根来源> 来源;
 };
 class 接收需求认知服务 final : public 新前置语言输入读取接口 {
+public:
+    static 重构_来话陈述结果 办理单句需要(const struct 重构_窗口出站环境&,const struct 重构_交往内容&,
+        const 重构_关系实例类&,const 重构_表达模式类&,const 重构_名称类&,const 重构_解析输入&,
+        重构_材料身份 合同,const 重构_接收根来源&,std::size_t 预算,bool 发表) noexcept;
+private:
+    static 重构_需要取材结果 联取入站需要(const struct 重构_窗口出站环境&,const struct 重构_交往内容&,
+        const 重构_解析类&,const 重构_表达模式类&,const 重构_名称类&,重构_自然句身份,重构_材料身份,
+        const 重构_接收根来源&,std::size_t,基础数据::变化组&) noexcept;
 public:
     // 仅接收已完成分界且实际只使用双方角色的整句。外设 M 不写入内部解析。
     static 重构_解析结果 保存双方语境解析(const struct 重构_窗口出站环境&,const struct 重构_交往内容&,

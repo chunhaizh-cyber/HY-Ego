@@ -1165,3 +1165,25 @@ bool 重构_场景类::参加内窗组织(稳定码 父,稳定码 自我,稳定�
     回.状态=判::引用冲突;return false;
 }
 }
+namespace 海中鱼巣 {
+bool 重构_场景类::参加来话场景(const 新_基础数据集& 库,稳定码 既有,变化组& 组,答& 回) const {
+    if(!就绪_ || &库!=&库_){回.状态=判::未初始化;return false;}
+    const 重构_世界类型身份 型{键_[首类型+1]};
+    auto 原=世界(型,false);
+    if(!原.信息){回=std::move(static_cast<答&>(原));return false;}
+    const auto 根=原.信息->场景;
+    std::array 路{根,重构_场景身份{既有}};
+    核路径 联{{路.data(),既有==稳定码{} ? 1u : 2u},&组,{}};
+    auto 实=世界(型,false,&联);
+    if(!实.信息){回=std::move(static_cast<答&>(实));return false;}
+    if(既有!=稳定码{}){
+        if(!联.末 || 联.末->场景.编码!=既有){回.状态=判::引用冲突;return false;}
+        return true;
+    }
+    if(!组.项.empty()){回.状态=判::内部不一致;return false;}
+    const 本片位置 本{0};
+    组.项.emplace_back(变化项{新节点{端点{根.编码},层级}});
+    组.项.emplace_back(变化项{新字段{本,键_[3],端点{键_[4]}}});
+    return 存在_.同组建立(组,本,回);
+}
+}

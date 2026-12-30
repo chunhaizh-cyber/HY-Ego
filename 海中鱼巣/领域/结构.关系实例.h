@@ -38,10 +38,25 @@ struct 重构_采用读回 : 重构_结构回执 {
     std::optional<重构_采用分流> 结果;
     std::optional<重构_直接采用> 信息;
 };
+struct 重构_需要陈述 {
+    基础数据::稳定码 场景{},采用{},语言出现{},态度{},内容{};
+    bool operator==(const 重构_需要陈述&) const = default;
+};
+struct 重构_陈述回执 : 重构_结构回执 { std::optional<重构_需要陈述> 信息; };
 class 重构_关系实例类 final {
     friend class 接收需求认知服务;
     新_基础数据集& 库() const noexcept {return 解析_.库_;}
-    std::array<基础数据::稳定码,25> 键_{};
+    struct 重构_陈述核签 {
+        const 重构_解析信息& 解析;
+        基础数据::稳定码 原角色,说话者,语境,说话者规则,模式,句型,内容定义,目标,类型,单位;
+        std::optional<std::int64_t> 原数;
+        std::array<基础数据::稳定码,4> 选名;
+        struct 词段 { std::size_t 首,末; };
+        std::vector<词段> 逻辑;
+    };
+    std::array<基础数据::稳定码,46> 键_{};
+    重构_陈述回执 核交需要(const 重构_场景类&,const 重构_陈述核签&,
+        基础数据::变化组&,bool) const noexcept;
     bool 就绪_{};
     重构_采用读回 读直接采用(const 重构_签发服务&,基础数据::稳定码 原角色,
         const 重构_自然句信息&,const 重构_解析信息&,std::string_view,基础数据::变化组&) const noexcept;
