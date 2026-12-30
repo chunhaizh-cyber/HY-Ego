@@ -40,16 +40,22 @@ bool 取挂接(const std::vector<命中>& 组, const 稳定码& 根, 外部关�
 }
 } // namespace
 
-bool 重构_场景类::核全局(答& 回) const {
+bool 重构_场景类::核全局(答& 回, 全局核查* 联) const {
     读取请求 求;
     求.项.push_back(标记项(标记[全局]));
     求.项.push_back(读取项{闭包项{键_[全局]}});
     for (auto i = 首类型; i < 键_.size()-1; ++i)
         求.项.push_back(世界范围(键_[全局], 键_[5], 键_[i]));
     读取结果 读;
-    if (!取(库_, 求, 读, 回) || !正确标记(读.逐项[0], 标记[全局], 键_[全局], 回)) return false;
+    if (!(联 ? 取保护(库_, 求, 读, 联->保护, 回) : 取(库_, 求, 读, 回))
+        || !正确标记(读.逐项[0], 标记[全局], 键_[全局], 回)) return false;
     for (std::size_t i = 2; i < 读.逐项.size(); ++i) {
         if (读.逐项[i].size() > 1) { 回.状态 = 判::重复; return false; }
+        if (联 && !读.逐项[i].empty()) {
+            外部关系 边{};
+            if (!取挂接(读.逐项[i], 键_[全局], 边, 回)) return false;
+            if (!联->挂接组.emplace(键_[首类型+i-2], 边).second) { 回.状态 = 判::重复; return false; }
+        }
     }
     std::size_t 类型数 = 0;
     for (const auto& 项 : 读.逐项[1]) {
@@ -104,7 +110,7 @@ bool 重构_场景类::核全局(答& 回) const {
     });
 }
 
-重构_世界结果 重构_场景类::世界(const 重构_世界类型身份& 类型, bool 建立, 核路径* 路径) const noexcept {
+重构_世界结果 重构_场景类::世界(const 重构_世界类型身份& 类型, bool 建立, 核路径* 路径, const 外部关系* 已定位) const noexcept {
     return 受理<重构_世界结果>([&](重构_世界结果& 回) {
         if (!存在_.可用()) { 回.状态 = 判::未初始化; return; }
         auto 位置 = std::find(键_.begin() + 首类型, (键_.end()-1), 类型.编码);
@@ -137,9 +143,10 @@ bool 重构_场景类::核全局(答& 回) const {
         auto 求 = 定位();
         补证(求);
         读取结果 读;
-        if (!取(库_, 求, 读, 回) || !核登记(读)) return;
         外部关系 边{};
-        if (!读.逐项.front().empty()) {
+        if (已定位) 边 = *已定位;
+        else if (!取(库_, 求, 读, 回) || !核登记(读)) return;
+        else if (!读.逐项.front().empty()) {
             if (!取挂接(读.逐项.front(), 根, 边, 回)) return;
         } else if (!建立) { 回.状态 = 判::未找到; return; }
         else {
@@ -240,6 +247,40 @@ bool 重构_场景类::核全局(答& 回) const {
 重构_世界结果 重构_场景类::按需引导(const 重构_世界类型身份& 类型) noexcept {
     if (!就绪_) { 重构_世界结果 回; 回.状态 = 判::未初始化; return 回; }
     return 世界(类型, true);
+}
+
+重构_世界组结果 重构_场景类::读取世界根组(std::span<const 重构_世界类型身份> 类型组) const noexcept {
+    return 受理<重构_世界组结果>([&](重构_世界组结果& 回) {
+        if (!就绪_ || !存在_.可用()) { 回.状态 = 判::未初始化; return; }
+        std::set<稳定码> 已见;
+        for (auto [键] : 类型组) {
+            if (键 == 稳定码{} || std::find(键_.begin()+首类型, 键_.end()-1, 键) == 键_.end()-1) {
+                回.状态 = 判::输入非法; return;
+            }
+            if (!已见.insert(键).second) { 回.状态 = 判::重复; return; }
+        }
+        回.步骤 = 步::定位;
+        全局核查 联;
+        if (!类型组.empty() && !核全局(回, &联)) return;
+        已见.clear();
+        std::vector<重构_世界根信息> 输出;
+        for (const auto& 类型 : 类型组) {
+            auto 找 = 联.挂接组.find(类型.编码);
+            if (找 == 联.挂接组.end()) { 回.状态 = 判::未找到; return; }
+            const auto& 边 = 找->second;
+            if (!已见.insert(边.目标).second) { 回.状态 = 判::重复; return; }
+            const std::array 路{重构_场景身份{边.目标}};
+            核路径 查{路, &联.保护, {}};
+            auto 实 = 世界(类型, false, &查, &边);
+            if (!实.信息) { static_cast<答&>(回) = std::move(static_cast<答&>(实)); return; }
+            输出.push_back(*实.信息);
+        }
+        回.步骤 = 步::核验;
+        if (!输出.empty() && !同根复核(库_, 联.保护, 回)) return;
+        回.信息.emplace(std::move(输出));
+        回.状态 = 判::已读;
+        回.步骤 = 步::交付;
+    });
 }
 
 重构_世界结果 重构_场景类::查询世界根(const 重构_世界类型身份& 类型) const noexcept {

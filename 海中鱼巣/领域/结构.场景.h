@@ -22,6 +22,9 @@ struct 重构_世界根信息 {
 struct 重构_世界结果 : 重构_结构回执 {
     std::optional<重构_世界根信息> 信息;
 };
+struct 重构_世界组结果 : 重构_结构回执 {
+    std::optional<std::vector<重构_世界根信息>> 信息;
+};
 struct 重构_场景引导结果 : 重构_结构回执 {
     std::optional<重构_场景身份> 全局根;
     std::optional<重构_世界登记> 登记;
@@ -118,8 +121,13 @@ class 重构_场景类 final {
     friend class 重构_状态类;
     const 基础数据::稳定码& 状态列表键() const noexcept { return 键_.back(); }
     bool 就绪_ = false;
-    bool 核全局(重构_结构回执&) const;
-    重构_世界结果 世界(const 重构_世界类型身份&, bool 建立, 核路径* 路径 = nullptr) const noexcept;
+    struct 全局核查 {
+        基础数据::变化组 保护;
+        std::map<基础数据::稳定码, 基础数据::外部关系> 挂接组;
+    };
+    bool 核全局(重构_结构回执&, 全局核查* = nullptr) const;
+    重构_世界结果 世界(const 重构_世界类型身份&, bool 建立, 核路径* 路径 = nullptr,
+        const 基础数据::外部关系* 已定位 = nullptr) const noexcept;
     void 参加状态(基础数据::稳定码, 基础数据::本片位置, 基础数据::变化组&) const;
     friend class 重构_词条类;
     friend class 重构_指代类;
@@ -143,6 +151,7 @@ public:
     重构_场景状态结果 读取状态身份(重构_场景身份) const noexcept;
     重构_场景引导结果 系统引导(重构_引导方式) noexcept;
     重构_世界结果 按需引导(const 重构_世界类型身份&) noexcept;
+    重构_世界组结果 读取世界根组(std::span<const 重构_世界类型身份>) const noexcept;
     重构_世界结果 查询世界根(const 重构_世界类型身份&) const noexcept;
     重构_世界结果 读取世界根(const 重构_场景身份&) const noexcept;
     重构_子场景结果 开始抽象尝试(重构_场景身份 抽象根) noexcept;

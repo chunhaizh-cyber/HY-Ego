@@ -20,6 +20,13 @@ struct 重构_当前结果 : 重构_结构回执 {
     std::optional<重构_当前投影> 信息;
 };
 
+struct 重构_标量当前 {
+    重构_概念身份 类型根;
+    重构_当前投影 当前;
+};
+struct 重构_标量当前组结果 : 重构_结构回执 {
+    std::optional<std::vector<重构_标量当前>> 信息;
+};
 struct 重构_历史命中 {
     基础数据::稳定码 历史{};
     重构_准确值载体 值;
@@ -89,6 +96,8 @@ public:
     重构_特征类(const 重构_特征类&) = delete;
     重构_特征类& operator=(const 重构_特征类&) = delete;
     重构_结构回执 初始化(重构_引导方式) noexcept;
+    重构_标量当前组结果 按持有者读取标量当前组(const 重构_特征概念类&, 基础数据::稳定码,
+        std::span<const 重构_概念身份>) const noexcept;
     重构_值史组结果 读取值史组(const 重构_特征概念类&, const 重构_特征值类&,
         std::span<const 重构_特征身份>) const noexcept;
     重构_当前组结果 读取当前组(std::span<const 重构_特征身份>) const noexcept;
