@@ -561,3 +561,29 @@ bool 计算词面摘要(std::string_view 文,std::string& 摘,答& 回) {
     });
 }
 } // namespace 海中鱼巣
+
+namespace 海中鱼巣 {
+重构_材料结果 重构_不可变材料类::取声明原文(std::string_view 证,std::string_view 文,bool 建,变化组* 共同) noexcept {
+    return 受理<重构_材料结果>([&](重构_材料结果& 回){
+        if(!就绪_){回.状态=判::未初始化;return;}
+        if(!具名(证) || 文.empty() || !合法文本(文) || 文.size()>std::numeric_limits<ULONG>::max()){
+            回.状态=判::输入非法;return;
+        }
+        std::string 摘;
+        if(!计算词面摘要(文,摘,回))return;
+        if(建){
+            if(!首建_ || 共同){回.状态=判::范围未开放;return;}
+            回=登记接入原文({std::string{证},"经确认先天定义",摘,static_cast<std::int64_t>(文.size()),文});
+        }else{
+            重构_条文 项{};
+            项.用途=款::接入原文;
+            if(!收取({&项,1},回,共同,角色号(摘)))return;
+            回.信息=std::move(项);
+            回.状态=判::已读;回.步骤=步::交付;
+        }
+        if(回.信息 && (回.信息->用途!=款::接入原文 || 回.信息->摘要!=摘 || 回.信息->原文!=文)){
+            回.信息.reset();失败(回,判::引用冲突);
+        }
+    });
+}
+} // namespace 海中鱼巣

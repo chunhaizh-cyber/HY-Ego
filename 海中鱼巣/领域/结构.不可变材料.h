@@ -39,6 +39,8 @@ class 重构_不可变材料类 final {
     friend class 重构_语言类;
     friend class 重构_词条类;
     friend class 重构_权限人初始化;
+    friend class 重构_名称初始化;
+    重构_材料结果 取声明原文(std::string_view, std::string_view, bool, 基础数据::变化组*) noexcept;
     重构_材料结果 取声明词面(std::string_view, std::string_view, std::int64_t, std::string_view, bool) noexcept;
     friend class 重构_指代类;
     重构_材料结果 查词面(std::string_view,基础数据::变化组*) const noexcept;

@@ -20,6 +20,7 @@ struct 重构_先天来源结果 : 重构_结构回执 { std::optional<重构_�
 
 class 重构_语言类 final {
     friend class 重构_指代初始化;
+    friend class 重构_名称初始化;
     friend class 重构_名称类;
     重构_先天来源结果 收取先天来源(重构_语言身份,const 重构_条文&,bool,
         基础数据::变化组* = nullptr) const noexcept;
