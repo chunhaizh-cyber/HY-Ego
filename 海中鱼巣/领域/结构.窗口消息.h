@@ -52,6 +52,11 @@ struct 重构_窗口消息结果 : 重构_结构回执 {
     // 仅同窗接收联读交付两件原据，不作为原问语义或答案。
     struct 关联原据 { 重构_窗口消息 输出,实发; };
     std::optional<关联原据> 回应;
+    struct 在先原据 {
+        基础数据::稳定码 问题{},输出{},实发{},原文{};
+        std::int64_t 出站时间{},实发时间{};
+    };
+    std::vector<在先原据> 待核原问;
     std::optional<重构_传输阶段> 已核阶段;
     重构_消息待办 待办{};
     std::optional<重构_保存结果> 保存;
@@ -90,7 +95,7 @@ class 重构_窗口消息类 final {
         const 重构_外设窗口&) const noexcept;
     重构_窗口消息结果 读消息(const 重构_存在类&,const 重构_组成服务&,const 重构_特征值类&,
         码 场,码 消息,const 重构_外设窗口* 本窗,std::uint64_t 实发序号,
-        基础数据::变化组* 来话联收=nullptr) const noexcept;
+        基础数据::变化组* 来话联收=nullptr,bool 取在先=false) const noexcept;
     重构_窗口消息结果 签发(const 重构_存在类&,const 重构_组成服务&,重构_特征值类&,
         const 重构_加工服务&,const 重构_外设窗口&,const 重构_传输凭据&) const noexcept;
 public:

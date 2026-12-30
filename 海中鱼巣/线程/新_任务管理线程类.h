@@ -511,7 +511,33 @@ struct 重构_完善候选 {
     基础数据::稳定码 消息{},采用{},态度{},整需求{},父需求{},父任务{},依据{};
     重构_完善判断 判断{};
 };
+// 调用期回执。位置只指向本方法 Vm 的规格，不能充当 Vt 的实参。
+struct 重构_取得分支 {
+    基础数据::稳定码 条件{},结果{};
+    std::vector<基础数据::稳定码> 条件规格;
+    std::vector<std::optional<基础数据::稳定码>> 结果规格;
+    bool operator==(const 重构_取得分支&) const = default;
+};
+struct 重构_取得方法 {
+    重构_登记节点 实树;
+    std::array<基础数据::稳定码,3> 治理状态{};
+    std::array<std::optional<重构_准确值载体>,3> 当前{};
+    std::vector<std::optional<基础数据::稳定码>> 所属规格;
+    std::vector<重构_取得分支> 分支;
+    bool operator==(const 重构_取得方法&) const = default;
+};
+struct 重构_取得工作材料 {
+    std::uint64_t 工作编号{};
+    重构_任务现态 原任务{};
+    基础数据::稳定码 涉及类型{};
+    std::vector<重构_取得方法> 全部;
+    bool operator==(const 重构_取得工作材料&) const = default;
+};
+struct 重构_取得工作结果 : 重构_结构回执 {
+    std::optional<重构_取得工作材料> 材料;
+};
 struct 重构_调度终结 {
+    std::optional<重构_取得工作材料> 已核取得;
     重构_取得召回结论 取得召回{};
     std::size_t 涉及方法数{},启用方法数{},有配对方法数{};
     重构_结构回执 保段,末次;

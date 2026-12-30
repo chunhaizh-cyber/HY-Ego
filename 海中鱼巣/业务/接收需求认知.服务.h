@@ -3,6 +3,7 @@
 #include "../领域/结构.关系实例.h"
 #include "../领域/结构.需求.h"
 #include "取材.词序.h"
+#include "../领域/结构.窗口消息.h"
 #include <set>
 #include "../领域/接收认知来源.数据.h"
 #include "../领域/新_语言类.h"
@@ -269,6 +270,7 @@ struct 重构_回复取材 {
     std::int64_t 出站时间{},实发时间{},来话时间{};
     std::size_t 起字节{},止字节{};
     std::vector<重构_枚举词义> 候选;
+    std::vector<重构_窗口消息结果::在先原据> 待核原问;
 };
 struct 重构_原句结果 : 重构_结构回执 {
     std::optional<重构_回复取材> 在途;
