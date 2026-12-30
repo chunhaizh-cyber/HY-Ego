@@ -399,6 +399,8 @@ class 新_自我线程类 final {
         const struct 重构_方法登记环境&,struct 重构_传输凭据*,const struct 重构_交互确认*) noexcept;
     static struct 重构_内窗结果 采用新库确认事件(class 网页外设运行模块&,const struct 网页对话框目标&,
         const struct 重构_承接输入&,const struct 重构_方法登记环境&) noexcept;
+    static struct 重构_取得承接结果 采用并交取得目标(const struct 重构_前驱环境&,struct 重构_调度工作域&,
+        const struct 重构_调度读取&,const struct 重构_取得提议&) noexcept;
     static struct 重构_逆推结果 复核取得提议(const struct 重构_前驱环境&,struct 重构_调度工作域&,
         const struct 重构_调度读取&,const struct 重构_取得提议&) noexcept;
     static bool 签交结算数据(const 重构_双根&,const 重构_完成服务&,重构_结算数据&) noexcept;
