@@ -384,17 +384,49 @@ bool 重构_不可变材料类::发表原文(const 读取项& 范围项, std::in
     return 取得接入(入,0);
 }
 
+namespace {
+bool 计算词面摘要(std::string_view 文,std::string& 摘,答& 回) {
+    unsigned char 输出[32]{};
+    if (BCryptHash(BCRYPT_SHA256_ALG_HANDLE,nullptr,0,
+        reinterpret_cast<PUCHAR>(const_cast<char*>(文.data())),static_cast<ULONG>(文.size()),输出,sizeof(输出))<0) {
+        回.状态=判::资源失败; return false;
+    }
+    constexpr char 表[]="0123456789ABCDEF";
+    摘.clear();
+    for (auto 字 : 输出) { 摘+=表[字>>4]; 摘+=表[字&15]; }
+    return true;
+}
+}
+
+重构_材料结果 重构_不可变材料类::查词面(std::string_view 文) const noexcept {
+    return 受理<重构_材料结果>([&](重构_材料结果& 回){
+        if(!就绪_){回.状态=判::未初始化;return;}
+        if(!词面合法(文) || !合法文本(文)){回.状态=判::输入非法;return;}
+        std::string 摘;
+        if(!计算词面摘要(文,摘,回))return;
+        重构_条文 项{};
+        项.用途=款::接入原文;
+        for(std::size_t i=0;i<std::size(批准);++i){
+            if(摘==批准[i].摘要){项.用途=static_cast<款>(i);break;}
+        }
+        回.步骤=步::定位;
+        if(!收取({&项,1},回,nullptr,角色号(摘)))return;
+        if(项.摘要!=摘){回.状态=判::引用冲突;return;}
+        if(项.原文!=文){回.状态=判::内部不一致;return;}
+        if(项.用途!=款::种子标准 && 项.用途!=款::种子十四 && 项.用途!=款::种子十五 && 项.用途!=款::固定词面){
+            回.状态=判::未找到;return;
+        }
+        回.信息=std::move(项);
+        回.状态=判::已读;
+        回.步骤=步::交付;
+    });
+}
+
 重构_材料结果 重构_不可变材料类::取得词面(const 重构_条文& 据,std::int64_t 行,std::string_view 文) noexcept {
     return 受理<重构_材料结果>([&](重构_材料结果& 回) {
         if (行<=0 || 据.用途!=款::接入原文 || !词面合法(文) || !合法文本(文)) { 回.状态=判::输入非法; return; }
-        unsigned char 输出[32]{};
-        if (BCryptHash(BCRYPT_SHA256_ALG_HANDLE,nullptr,0,
-            reinterpret_cast<PUCHAR>(const_cast<char*>(文.data())),static_cast<ULONG>(文.size()),输出,sizeof(输出))<0) {
-            回.状态=判::资源失败; return;
-        }
-        constexpr char 表[]="0123456789ABCDEF";
         std::string 摘;
-        for (auto 字 : 输出) { 摘+=表[字>>4]; 摘+=表[字&15]; }
+        if(!计算词面摘要(文,摘,回))return;
         回=取得接入({据.来源.文档,据.来源.版本,摘,static_cast<std::int64_t>(文.size()),文},行);
     });
 }

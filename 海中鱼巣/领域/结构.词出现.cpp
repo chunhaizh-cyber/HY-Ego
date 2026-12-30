@@ -19,6 +19,8 @@ bool 重构_词出现类::核序列(const 重构_自然句信息& 句, std::span
         return 标量 == 末;
     };
     if (!到(句.范围.起始)) { 回.状态 = 判::损坏; return false; }
+    重构_材料身份 合同{};
+    if(!词条.核片段域(句.语言,合同,回))return false;
     bool 有词 = false;
     for (const auto& 项 : 列) {
         const auto 首 = 字节;
@@ -27,13 +29,13 @@ bool 重构_词出现类::核序列(const 重构_自然句信息& 句, std::span
             回.状态 = 判::输入非法; return false;
         }
         if (!项.词条) continue;
-        auto 词 = 词条.获取词条(*项.词条);
-        if (!词.信息) { 回 = std::move(static_cast<答&>(词)); return false; }
-        auto 面 = 材料.获取材料(词.信息->词面);
-        if (!面.信息) { 回 = std::move(static_cast<答&>(面)); return false; }
-        if (词.信息->语言.编码 != 句.语言.编码 || 面.信息->原文 != 文.substr(首, 字节-首)) {
-            回.状态 = 判::引用冲突; return false;
+        auto 词=词条.查域内片段(句.语言,合同,文.substr(首,字节-首));
+        if(!词.信息){
+            回=std::move(static_cast<答&>(词));
+            if(回.状态==判::未找到)回.状态=判::引用冲突;
+            return false;
         }
+        if(词.信息->身份.编码!=项.词条->编码){回.状态=判::引用冲突;return false;}
         有词 = true;
     }
     if (!有词 || 标量 != 句.范围.结束) { 回.状态 = 判::材料缺失; return false; }

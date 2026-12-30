@@ -38,6 +38,9 @@ class 重构_词条类 final {
     friend class 重构_表达模式类;
     friend class 重构_语法初始化;
     friend class 重构_解析类;
+    friend class 重构_词出现类;
+    bool 核片段域(重构_语言身份,重构_材料身份&,重构_结构回执&) const;
+    重构_词条结果 查域内片段(重构_语言身份,重构_材料身份,std::string_view) const;
     friend class 重构_名称类;
     friend class 重构_名称初始化;
     新_基础数据集& 库_;
@@ -52,6 +55,7 @@ class 重构_词条类 final {
     bool 可参加(const 重构_状态类&) const noexcept;
     bool 参加首次(const 重构_词条信息&, const 重构_状态类&, 基础数据::稳定码,
         基础数据::变化组&, 重构_结构回执&) const;
+    重构_词条结果 已核定位(重构_规范化输入,基础数据::稳定码,bool,基础数据::变化组*) const noexcept;
     重构_词条结果 定位(重构_规范化输入, bool, 基础数据::变化组* = nullptr) const noexcept;
 public:
     重构_词条类(新_基础数据集& 库, const 重构_不可变材料类& 材料, const 重构_语言类& 语言,
@@ -64,5 +68,6 @@ public:
     重构_词条键结果 读取不可变键(重构_词条身份 词) const noexcept { return 取键(词,nullptr); }
     重构_词条定位结果 按类型读取词条特征(重构_词条身份,重构_概念身份) const noexcept;
     重构_词条结果 获取词条(重构_词条身份) const noexcept;
+    重构_词条结果 按片段查询(重构_语言身份,重构_材料身份 合同,std::string_view) const noexcept;
 };
 } // namespace 海中鱼巣

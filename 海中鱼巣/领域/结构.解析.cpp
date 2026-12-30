@@ -42,6 +42,28 @@ bool 同义(const 重构_解析输入& 甲, const 重构_解析输入& 乙) {
     });
 }
 
+重构_片段结果 重构_解析类::查询片段(重构_自然句身份 身份,重构_材料身份 合同,重构_句界 界) const noexcept {
+    return 受理<重构_片段结果>([&](重构_片段结果& 回){
+        if(!就绪_){回.状态=判::未初始化;return;}
+        if(界.起始<0 || 界.结束<=界.起始){回.状态=判::输入非法;return;}
+        auto 句=句_.获取自然句(身份);
+        if(!句.信息){static_cast<答&>(回)=std::move(句);return;}
+        if(界.起始<句.信息->范围.起始 || 界.结束>句.信息->范围.结束){回.状态=判::输入非法;return;}
+        auto 据=词_.材料_.获取材料(句.信息->原文);
+        if(!据.信息){static_cast<答&>(回)=std::move(据);return;}
+        const std::string_view 文=据.信息->原文;
+        std::size_t 首=0,末=0;
+        for(std::int64_t i=0;i<界.结束;++i){
+            if(末>=文.size()){回.状态=判::损坏;return;}
+            if(i==界.起始)首=末;
+            do{++末;}while(末<文.size() && (static_cast<unsigned char>(文[末])&0xc0)==0x80);
+        }
+        auto 词=词_.按片段查询(句.信息->语言,合同,文.substr(首,末-首));
+        if(词.信息)回.候选=重构_片段候选{身份,句.信息->原文,界,词.信息->身份};
+        static_cast<答&>(回)=std::move(词);
+    });
+}
+
 bool 重构_解析类::核输入(const 重构_解析输入& 入, 答& 回) const {
     auto 句 = 句_.获取自然句(入.句);
     if (!句.信息) { 回 = std::move(static_cast<答&>(句)); return false; }
