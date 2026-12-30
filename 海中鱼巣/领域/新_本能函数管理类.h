@@ -185,6 +185,8 @@ struct 新本能筹办声明 final {
 // 方法节点只保存登记名；函数地址和端口不写入基础数据集。
 class 新_本能函数管理类 final {
 public:
+    static constexpr auto 补全入口=&新_本能函数集::补全指定需求;
+    static std::string_view 核补全绑定() noexcept;
     // 登记新_本能函数集提供的首批普通本能函数。重复调用不重复登记。
     static 新本能函数登记状态 初始化() noexcept;
 

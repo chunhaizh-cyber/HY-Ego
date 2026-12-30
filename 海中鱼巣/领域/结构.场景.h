@@ -86,6 +86,8 @@ struct 重构_成员结果 : 重构_结构回执 {
 };
 
 class 重构_场景类 final {
+    friend class 重构_方法登记;
+    bool 参加方法(struct 重构_治理参与&) const;
     friend class 重构_关系概念类;
     friend class 重构_动态类;
     bool 签发连接(重构_规范连接, 重构_连接签名&, 基础数据::变化组&, 重构_结构回执&) const;

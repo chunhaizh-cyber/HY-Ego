@@ -22,6 +22,8 @@ struct 重构_当前结果 : 重构_结构回执 {
 
 struct 重构_首次历史结果 : 重构_结构回执 { std::optional<基础数据::稳定码> 概念; };
 class 重构_特征类 final {
+    friend class 重构_方法登记;
+    bool 参加方法(struct 重构_治理参与&) const;
     friend class 重构_动态类;
     bool 参加复合(struct 重构_复合参与&) const;
     friend class 重构_关系概念类;

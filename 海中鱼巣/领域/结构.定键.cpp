@@ -1,4 +1,5 @@
 #include "结构.定键.h"
+#include "结构.方法登记.h"
 #include <algorithm>
 #include <string_view>
 
@@ -476,7 +477,11 @@ bool 重构_登记节点::核栏(std::initializer_list<栏> 必, std::initialize
         for (auto& 集 : 读.逐项) if (集.size()!=1) { 回.状态=判::材料缺失; return; }
         变化组 附;
         std::optional<端点> 特征;
-        回.状态=主->核交(*库_,实,槽,组.项.size(),附,特征);
+        // 仅具名内部所有者能参加原组，复用各结构类的原位次及计数修改。
+        const bool 原组=建 && 根类_==种::方法 && dynamic_cast<const 重构_方法登记*>(主);
+        const auto 起位=组.项.size();
+        if(原组)附.项.swap(组.项);
+        回.状态=主->核交(*库_,实,槽,起位,附,特征);
         if (回.状态!=判::就绪) {
             if (回.状态==判::已读 || 回.状态==判::新建 || 回.状态==判::复用) 回.状态=判::内部不一致;
             return;
@@ -487,7 +492,7 @@ bool 重构_登记节点::核栏(std::initializer_list<栏> 必, std::initialize
             if (!特征) { 回.状态=判::材料缺失; return; }
             if (建) {
                 auto* 位=std::get_if<本片位置>(&*特征);
-                if (!位 || 位->序位<组.项.size() || 位->序位-组.项.size()>=附.项.size()) {
+                if (!位 || 位->序位<起位 || 位->序位-组.项.size()>=附.项.size()) {
                     回.状态=判::引用冲突; return;
                 }
                 auto* 节=std::get_if<新节点>(&附.项[位->序位-组.项.size()].操作);
@@ -527,7 +532,7 @@ bool 重构_登记节点::核栏(std::initializer_list<栏> 必, std::initialize
                     挂接 |= 指根(字->宿主) || (引 && 指根(*引));
                 } else if (auto* 边=std::get_if<新边>(&变.操作)) {
                     挂接 |= 指根(边->源) || 指根(边->目标);
-                } else if (!std::holds_alternative<新节点>(变.操作)) {
+                } else if (!std::holds_alternative<新节点>(变.操作) && !(原组 && std::holds_alternative<改字段>(变.操作))) {
                     回.状态=判::范围未开放; return;
                 }
                 组.项.push_back(std::move(变));

@@ -1,4 +1,6 @@
 #include "结构.复合参与.h"
+#include "结构.方法登记.h"
+#include "结构.不可变材料.h"
 #include "结构.概念.h"
 
 namespace 海中鱼巣 {
@@ -167,5 +169,61 @@ bool 重构_动态概念类::参加复合(重构_复合参与& 事) const {
         }
     }
     return 事.数量(事.定义,static_cast<std::size_t>(序));
+}
+} // namespace 海中鱼巣
+
+namespace 海中鱼巣 {
+bool 重构_动态概念类::补全动作(重构_补全声明& 声明,bool 建,变化组& 保护,答& 回) const {
+    if(!就绪_ || (建 && !首建_)){回.状态=判::未初始化;return false;}
+    auto& 库=所属_.库_;
+    constexpr std::array 名{"HY-Ego/7190/动作概念类型/v1","HY-Ego/7190/执行主体约束/v1",
+        "HY-Ego/5380/3.10/承接同源活动完善需求的执行者/v1","HY-Ego/7190/作用目标范围/v1",
+        "HY-Ego/7190/结果范围/v1","HY-Ego/7190/适用限制/v1",
+        "HY-Ego/5380/3.10/活动P空路径所指同一活动D且主体目标及目标FT已定按形式核载荷/v1"};
+    constexpr auto 操作="HY-Ego/7190/读取同源被认知需求完整内容交回原完善任务/v1";
+    std::array<稳定码,7> 键{};
+    答 初;
+    if(!初始化键(库,建 ? 重构_引导方式::受控首建 : 重构_引导方式::原库重开,名,键,初)){
+        回=std::move(初);return false;
+    }
+    const auto 父=所属_.键_[7];
+    std::array 字键{键_[0],键[1],键[3],键[4],键[5]};
+    std::array 值{键[0],键[2],声明.被认知,声明.完整,键[6]};
+    读取请求 求;
+    求.项.push_back(标记项(操作));
+    求.项.push_back(读取项{宿主字段项{父,键_[0]}});
+    for(auto n:名)求.项.push_back(标记项(n));
+    读取结果 读;
+    if(!取保护(库,求,读,保护,回) || !核引用(读.逐项[1],父,键_[0],所属_.键_[3],回))return false;
+    for(std::size_t i=0;i<键.size();++i)if(!正确标记(读.逐项[i+2],名[i],键[i],回))return false;
+    auto& 行=读.逐项.front();
+    if(行.empty()){
+        if(!建){回.状态=判::未找到;return false;}
+        std::get<集合要求>(保护.前提.at(保护.前提.size()-求.项.size())).最终唯一=true;
+        重构_概念类::加标记(保护,操作,端点{父});
+        for(std::size_t i=0;i<值.size();++i)
+            保护.项.push_back(变化项{新字段{本片位置{0},字键[i],端点{值[i]}}});
+        保护.项.push_back(变化项{新字段{本片位置{0},键_[5],直接值{std::int64_t{1}}}});
+        auto 数=保护.项.size();
+        if(!核发表(库.发布({std::move(保护)}),数,回))return false;
+        声明.动作=回.发表->映射.at(0).编码;
+        保护={};
+        return 补全动作(声明,false,保护,回);
+    }
+    auto* 标=std::get_if<字段关系>(&*行.front().全项);
+    if(!标){回.状态=判::损坏;return false;}
+    auto 本=标->宿主;
+    if(!正确标记(行,操作,本,回))return false;
+    if(声明.动作!=稳定码{} && 声明.动作!=本){回.状态=判::前提变化;return false;}
+    求.项={读取项{邻接项{本,方向::入向,边类::父子}},读取项{宿主字段项{本,键_[5]}}};
+    for(auto 字:字键)求.项.push_back(读取项{宿主字段项{本,字}});
+    if(!取保护(库,求,读,保护,回))return false;
+    auto* 边=条文内部::取边(读.逐项[0],回);
+    auto* 生=条文内部::取值(读.逐项[1],本,键_[5],回);
+    if(!边 || !生)return false;
+    if(边->源!=父 || 边->目标!=本 || 边->角色 || *生!=直接值{std::int64_t{1}}){回.状态=判::损坏;return false;}
+    for(std::size_t i=0;i<值.size();++i)if(!核引用(读.逐项[i+2],本,字键[i],值[i],回))return false;
+    声明.动作=本;
+    return true;
 }
 } // namespace 海中鱼巣

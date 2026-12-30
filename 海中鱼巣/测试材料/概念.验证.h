@@ -16,6 +16,8 @@ public:
     TEST_METHOD(DomainSplitRecovery);
     TEST_METHOD(DemandScopeInput);
     TEST_METHOD(DemandScopeRecovery);
+    TEST_METHOD(CompleteMethodInput);
+    TEST_METHOD(CompleteMethodRecovery);
     TEST_METHOD(QuestionConceptInput);
     TEST_METHOD(QuestionConceptRecovery);
     TEST_METHOD(InnateGraphInput);

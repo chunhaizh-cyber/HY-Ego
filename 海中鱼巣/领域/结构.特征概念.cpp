@@ -1,4 +1,5 @@
 #include "结构.复合参与.h"
+#include "结构.方法登记.h"
 #include "结构.概念.h"
 #include <algorithm>
 #include <set>
@@ -1107,6 +1108,35 @@ bool 重构_特征概念类::参加复合(重构_复合参与& 事) const {
             } else 事.实.结果.push_back({{},std::get<稳定码>(型),*点});
         } else if (!事.记(域,键_[6],1)) return false;
         事.域.push_back(域);
+    }
+    return true;
+}
+} // namespace 海中鱼巣
+
+namespace 海中鱼巣 {
+bool 重构_特征概念类::参加方法(重构_治理参与& 事) const {
+    using 源=重构_治理类型来源;
+    using 结=重构_结构结论;
+    if(!同库(事.库))return 事.拒(结::输入非法);
+    constexpr std::array 序{源::方法启用,源::条件结果配对数,源::已知结果配对数};
+    for(std::size_t i=0;i<序.size();++i){
+        auto 定=取类型(序[i],false,&事.组);
+        if(!定.信息){词条内部::交付概念失败(定,事.回);return false;}
+        auto& 实=*定.信息;
+        事.类型[i]=实.身份.编码;
+        if(!事.建){
+            if(实.引用实例数<1)return 事.拒();
+            continue;
+        }
+        if(实.引用实例数==INT64_MAX)return 事.拒(结::资源失败);
+        读取请求 求;
+        求.项.push_back(读取项{宿主字段项{实.身份.编码,键_[6]}});
+        读取结果 读;
+        if(!定键内部::取保护(事.库,求,读,事.组,事.回))return false;
+        auto* 字=特征结构内部::单字段(读.逐项[0],实.身份.编码,键_[6],事.回);
+        if(!字)return false;
+        if(字->内容!=字段内容{直接值{实.引用实例数}})return 事.拒(结::前提变化);
+        事.组.项.push_back(变化项{改字段{字->编码,直接值{实.引用实例数+1}}});
     }
     return true;
 }
