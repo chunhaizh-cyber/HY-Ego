@@ -323,6 +323,7 @@
     <ClCompile Include="海中鱼巣\领域\结构.特征概念.cpp" />
     <ClCompile Include="海中鱼巣\领域\结构.比较绑定.cpp" />
     <ClCompile Include="海中鱼巣\领域\结构.二次特征概念.cpp" />
+    <ClCompile Include="海中鱼巣\领域\结构.存在集合.cpp" />
     <ClCompile Include="海中鱼巣\领域\概念_特征类.cpp" />
     <ClCompile Include="海中鱼巣\领域\新_特征类.cpp" />
     <ClCompile Include="海中鱼巣\领域\概念_二次特征类.cpp" />
@@ -524,6 +525,7 @@
     <ClInclude Include="海中鱼巣\领域\结构.特征概念.h" />
     <ClInclude Include="海中鱼巣\领域\结构.比较绑定.h" />
     <ClInclude Include="海中鱼巣\领域\结构.二次特征概念.h" />
+    <ClInclude Include="海中鱼巣\领域\结构.存在集合.h" />
     <ClInclude Include="海中鱼巣\领域\概念_特征类.h" />
     <ClInclude Include="海中鱼巣\领域\新_特征类.h" />
     <ClInclude Include="海中鱼巣\领域\概念_二次特征类.h" />

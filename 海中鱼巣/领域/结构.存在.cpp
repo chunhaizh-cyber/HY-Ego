@@ -1044,7 +1044,8 @@ namespace 海中鱼巣 {
         auto& 型 = 服务.类型;
         auto& 特 = 服务.特征;
         auto& 态 = 服务.状态;
-        std::vector<稳定码> 类型;
+        std::vector<稳定码> 类型, 所属;
+        std::vector<重构_准确值载体> 首值;
         std::set<稳定码> 已见;
         for (const auto& 项 : 初) {
             稳定码 码{};
@@ -1052,10 +1053,37 @@ namespace 海中鱼巣 {
             if (const auto* 源 = std::get_if<重构_非标量来源>(&项.来源)) {
                 auto 类 = 型.取非标量(*源, false, &组);
                 if (!类.信息) { 词条内部::交付概念失败(类, 回); return; }
-                if (*源 != 重构_非标量来源::所在场景 || 项.初值 != 重构_准确值载体{现实} ||
-                    类.信息->材料 != 重构_特征材料::存在节点引用) return 拒(判::非本类);
                 码 = 类.信息->身份.编码;
                 次 = 类.信息->引用实例数;
+                if (*源 == 重构_非标量来源::交互对象) {
+                    if (!std::holds_alternative<重构_首次空集>(项.初值) ||
+                        类.信息->材料 != 重构_特征材料::存在引用集合) return 拒(判::非本类);
+                    if (型.成员服务_ != this) return 拒(判::未初始化);
+                    auto 法 = 型.取二次定义(重构_二次算法::存在集合判等, {}, false, &组);
+                    if (!法.信息) { static_cast<答&>(回) = std::move(法); return; }
+                    if (法.信息->输入类型 != 码) return 拒(判::引用冲突);
+                    if (!已见.insert(码).second) return 拒(判::重复);
+                    类型.push_back(码);
+                    // 只有角色下尚无 E 时，才能据首建合同取初空。已有 E 从实际 F 读回。
+                    if (新) {
+                        auto 空 = 型.保存存在集合(重构_存在快照{});
+                        if (!空.信息) { static_cast<答&>(回) = std::move(空); return; }
+                        const auto 快 = 空.信息->身份;
+                        auto 域 = 型.保存存在集合(重构_快照有限域{{快}});
+                        if (!域.信息) { static_cast<答&>(回) = std::move(域); return; }
+                        auto 证 = 型.取集合(域.信息->身份, nullptr, &组);
+                        if (!证.信息) { static_cast<答&>(回) = std::move(证); return; }
+                        if (证.信息->内容 != 域.信息->内容 || 证.信息->类型 != 码) return 拒(判::前提变化);
+                        if (!型.增实例引用(库_, 证.信息->身份, 证.信息->引用实例数, 组, 回)) return;
+                        首值.emplace_back(快);
+                        所属.push_back(证.信息->身份);
+                    }
+                    continue;
+                }
+                const auto* 引 = std::get_if<稳定码>(&项.初值);
+                if (*源 != 重构_非标量来源::所在场景 || !引 || *引 != 现实 ||
+                    类.信息->材料 != 重构_特征材料::存在节点引用) return 拒(判::非本类);
+                if (新) 首值.emplace_back(*引);
             } else {
                 auto 类 = 型.取类型(std::get<重构_治理类型来源>(项.来源), false, &组);
                 if (!类.信息) { 词条内部::交付概念失败(类, 回); return; }
@@ -1064,7 +1092,9 @@ namespace 海中鱼巣 {
                     *数 < 类.信息->下界 || *数 > 类.信息->上界) return 拒(判::输入非法);
                 码 = 类.信息->身份.编码;
                 次 = 类.信息->引用实例数;
+                if (新) 首值.emplace_back(*数);
             }
+            if (新) 所属.push_back(码);
             if (!已见.insert(码).second) return 拒(判::重复);
             类型.push_back(码);
             if (新 && !型.增实例引用(库_, 码, 次, 组, 回)) return;
@@ -1079,13 +1109,13 @@ namespace 海中鱼巣 {
             for (std::size_t i = 0; i < 初.size(); ++i) {
                 const 本片位置 位{组.项.size()};
                 全.emplace_back(位);
-                特.参加未知(std::get<本片位置>(本), 类型[i], 组);
-                if (auto* 引 = std::get_if<稳定码>(&初[i].初值)) {
+                特.参加未知(std::get<本片位置>(本), 所属.at(i), 组);
+                if (auto* 引 = std::get_if<稳定码>(&首值.at(i))) {
                     特.参加首次命中(位, *引, 组);
                     状态位.push_back(组.项.size());
                     态.参加首次(现实, 位, *引, 时, 组);
                 } else {
-                    auto 数值 = std::get<std::int64_t>(初[i].初值);
+                    auto 数值 = std::get<std::int64_t>(首值.at(i));
                     特.参加数值首值(位, 数值, 组);
                     状态位.push_back(组.项.size());
                     态.参加数值首态(现实, 位, 数值, 时, 组);
@@ -1107,7 +1137,7 @@ namespace 海中鱼巣 {
             for (std::size_t i = 0; i < 初.size(); ++i) {
                 const auto& 行 = 后.各项.at(i);
                 if (行.值史.当前.特征.编码 != 映.at(std::get<本片位置>(全[i]).序位).编码 ||
-                    行.值史.当前.当前值 != 初[i].初值 || 行.值史.历史.size() != 1 ||
+                    行.值史.当前.当前值 != 首值.at(i) || 行.值史.历史.size() != 1 ||
                     行.值史.历史[0].次数 != 1 || 行.状态组.size() != 1 ||
                     行.状态组[0].状态.编码 != 映.at(状态位[i]).编码 || 行.状态组[0].实例绝对UTC纳秒 != 时) {
                     失败(回, 判::前提变化); return;
@@ -1123,12 +1153,18 @@ namespace 海中鱼巣 {
         求.项 = {读取项{邻接项{点, 方向::出向, 边类::父子, 特征结构内部::持有角色}}};
         std::map<稳定码, 重构_特征身份> 依属;
         if (!取保护(库_, 求, 读, 组, 回) || !特.核持有组(点, 读.逐项[0], 依属, 组, 回)) return;
-        for (const auto& 项 : 依属) 全.emplace_back(项.second.编码);
+        std::map<稳定码, 重构_特征身份> 必须;
+        for (const auto& 项 : 依属) {
+            全.emplace_back(项.second.编码);
+            稳定码 根 = 项.first;
+            if (!已见.contains(根) && !型.追溯所属(项.first, 根, 组, 回)) return;
+            if (已见.contains(根) && !必须.emplace(根, 项.second).second) return 拒(判::重复);
+        }
         if (!概念_.持有专属(本, 全, 组成键_, 专, 组, 回)) return;
         std::vector<重构_特征身份> 指定;
         for (auto 码 : 类型) {
-            auto 找 = 依属.find(码);
-            if (找 == 依属.end()) return 拒(判::材料缺失);
+            auto 找 = 必须.find(码);
+            if (找 == 必须.end()) return 拒(判::材料缺失);
             指定.push_back(找->second);
         }
         std::vector<重构_值史投影> 史;
@@ -1138,7 +1174,8 @@ namespace 海中鱼巣 {
             auto& 行 = 实.各项.emplace_back();
             行.值史 = std::move(史.at(i));
             const auto& 项 = 行.值史;
-            if (项.类型根 != 类型[i] || 项.当前.持有者 != 点 || !项.当前.当前值 ||
+            const bool 集合 = std::holds_alternative<重构_首次空集>(初[i].初值);
+            if (项.类型根 != 类型[i] || 项.当前.持有者 != 点 || (!集合 && !项.当前.当前值) ||
                 !项.标准 || 项.实例全域 || 项.历史.empty()) return 拒(判::引用冲突);
             if (std::holds_alternative<稳定码>(初[i].初值) &&
                 项.当前.当前值 != 重构_准确值载体{实.所属}) return 拒(判::引用冲突);
@@ -1149,8 +1186,23 @@ namespace 海中鱼巣 {
             });
             const auto& 首 = 行.状态组.front();
             if (!同时) 同时 = 首.实例绝对UTC纳秒;
-            if (首.发生场景 != 现实 || 首.固定值 != 初[i].初值 || 首.实例绝对UTC纳秒 != 同时 ||
+            if (首.发生场景 != 现实 || !首.固定值 || 首.实例绝对UTC纳秒 != 同时 ||
                 行.状态组.back().固定值 != 项.当前.当前值) return 拒(判::引用冲突);
+            if (集合) {
+                std::set<稳定码> 快照;
+                for (const auto& 命 : 项.历史) 快照.insert(std::get<稳定码>(命.值));
+                for (const auto& 固 : 行.状态组) {
+                    if (!固.固定值) continue;
+                    auto* 引 = std::get_if<稳定码>(&*固.固定值);
+                    if (!引 || !快照.contains(*引)) return 拒(判::引用冲突);
+                }
+                auto 空 = 型.取集合(std::get<稳定码>(*首.固定值), nullptr, &组);
+                if (!空.信息) { static_cast<答&>(回) = std::move(空); return; }
+                auto* 快 = std::get_if<重构_存在快照>(&空.信息->内容);
+                if (!快 || !快->成员.empty()) return 拒(判::引用冲突);
+            } else if (const auto* 数 = std::get_if<std::int64_t>(&初[i].初值)) {
+                if (*首.固定值 != 重构_准确值载体{*数}) return 拒(判::引用冲突);
+            } else if (*首.固定值 != 重构_准确值载体{现实}) return 拒(判::引用冲突);
         }
         if (!同根复核(库_, 组, 回)) return;
         回.信息.emplace(std::move(实));

@@ -6,6 +6,8 @@ using namespace Microsoft::VisualStudio::CppUnitTestFramework;
 
 TEST_CLASS(Scenes) {
 public:
+    TEST_METHOD(PeerSetsInput);
+    TEST_METHOD(PeerSetsRecovery);
     TEST_METHOD(SelfRootsInput);
     TEST_METHOD(SelfRootsRecovery);
     TEST_METHOD(EntryRootsInput);

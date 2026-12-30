@@ -5,7 +5,7 @@
 #include "结构.存在概念引用.h"
 
 namespace 海中鱼巣 {
-struct 重构_存在身份 { 基础数据::稳定码 编码; };
+
 struct 重构_零特征身份 {
     重构_存在身份 存在;
     基础数据::稳定码 存在根;
@@ -24,7 +24,7 @@ struct 重构_组成服务 {
 };
 struct 重构_单例初项 {
     std::variant<重构_非标量来源, 重构_治理类型来源> 来源;
-    重构_准确值载体 初值;
+    std::variant<std::int64_t, 基础数据::稳定码, 重构_首次空集> 初值;
 };
 struct 重构_单例信息 {
     重构_存在身份 身份;
@@ -96,6 +96,8 @@ class 重构_存在类 final {
     friend class 重构_外设来源;
     重构_外设来源结果 办理来源(const 重构_组成服务&, const 重构_特征值类&,
         const std::string*, 重构_特征值类*, std::optional<基础数据::稳定码>) const noexcept;
+    friend class 重构_特征概念类;
+    bool 核集合目标(基础数据::稳定码, bool, 基础数据::稳定码&, 基础数据::变化组&, 重构_结构回执&) const;
     friend class 重构_自我初始化;
     重构_单例结果 单例场景(const 重构_组成服务&, const 重构_特征值类&, 基础数据::稳定码,
         const char*, const char*, std::span<const 重构_单例初项>, bool) const noexcept;

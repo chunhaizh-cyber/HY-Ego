@@ -39,6 +39,7 @@ struct 重构_值史投影 {
     std::optional<重构_准确值载体> 标准;
     std::vector<重构_历史命中> 历史;
     std::optional<重构_全材料域> 实例全域{};
+    std::optional<重构_存在快照> 当前集合{};
 };
 struct 重构_值史组结果 : 重构_结构回执 {
     std::optional<std::vector<重构_值史投影>> 信息;
