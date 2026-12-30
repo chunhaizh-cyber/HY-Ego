@@ -56,7 +56,7 @@ namespace 海中鱼巣 {
             auto 型=模.句型_.按码读取({片.定义.句型});
             if(!型.信息){static_cast<答&>(回)=std::move(型);return;}
             auto& 定=型.信息->定义;
-            if(定.双子句() || 定.取材() || !定.后续.empty())continue;
+            if(定.双子句() || 定.取材() || (!定.入站需要() && !定.后续.empty()))continue;
             std::map<std::string,std::size_t> 位;
             for(std::size_t j=0;j<序.size();++j){
                 const auto& 元=片.定义.组成.at(j);
@@ -64,7 +64,7 @@ namespace 海中鱼巣 {
                     回.状态=判::范围未开放;return;
                 }
             }
-            if(位.size()!=2 || !位.contains(定.位置[0].局部) || !位.contains(定.位置[1].局部)){
+            if(位.size()!=2+定.后续.size() || !位.contains(定.位置[0].局部) || !位.contains(定.位置[1].局部)){
                 回.状态=判::损坏;return;
             }
             bool 合=true;
@@ -80,7 +80,12 @@ namespace 海中鱼巣 {
             }
             if(!合)continue;
             auto 甲=位.at(定.位置[0].局部),乙=位.at(定.位置[1].局部);
-            列.push_back({std::move(片),std::move(*型.信息),{析.词序.at(甲),析.词序.at(乙)}});
+            std::vector<重构_词出现> 后续;
+            for(const auto& 角:定.后续){
+                if(!位.contains(角.局部)){回.状态=判::损坏;return;}
+                后续.push_back(析.词序.at(位.at(角.局部)));
+            }
+            列.push_back({std::move(片),std::move(*型.信息),{析.词序.at(甲),析.词序.at(乙)},std::move(后续)});
         }
         if(!同根复核(解.库_,联,回))return;
         回.信息.emplace(重构_当前词序{std::move(*原.信息),std::move(析),std::move(列)});

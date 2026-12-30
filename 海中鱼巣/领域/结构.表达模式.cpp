@@ -84,9 +84,12 @@ constexpr std::array<const char*,15> 模式键{
                     回.状态=判::损坏; return false;
                 }
             }
-            if (角色.size()!=位.size() || !角色.contains(位[0].局部) || !角色.contains(位[1].局部)) {
+            const auto& 其余=锚.信息->定义.后续;
+            if (角色.size()!=位.size()+其余.size() || !角色.contains(位[0].局部) || !角色.contains(位[1].局部)) {
                 回.状态=判::引用冲突; return false;
             }
+            for(const auto& 后:其余)if(!角色.contains(后.局部)){回.状态=判::引用冲突;return false;}
+            std::set<std::string> 恰一;
             std::set<std::string> 子位;
             std::set<稳定码> 已核子;
             for (auto 码 : 定.规则) {
@@ -106,10 +109,15 @@ constexpr std::array<const char*,15> 模式键{
                     continue;
                 }
                 auto* 次=std::get_if<重构_角色出现数>(&约);
+                if(锚.信息->定义.入站需要() && (!次 || 次->最少!=1 || 次->最多!=1 ||
+                    !实.信息->声明.定义.依据 || !恰一.insert(次->局部).second)){
+                    回.状态=判::引用冲突;return false;
+                }
                 auto* 序=std::get_if<重构_角色先后>(&约);
                 if (实.信息->语种.编码!=定.语种 || !(次 ? 角色.contains(次->局部) :
                     序 && 角色.contains(序->前) && 角色.contains(序->后))) { 回.状态=判::引用冲突; return false; }
             }
+            if(锚.信息->定义.入站需要() && 恰一!=角色){回.状态=判::材料缺失;return false;}
             if (双 && 子位!=角色) { 回.状态=判::引用冲突; return false; }
             const auto 源=项.原文.编码;
             auto& 材=语言_.材料_.键_;
