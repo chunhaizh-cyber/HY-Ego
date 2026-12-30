@@ -26,9 +26,10 @@ const std::map<int,源> 业务{
     {1302,源::方法运行次数},{1303,源::方法成功次数},{1304,源::方法可靠度},
     {-6,源::任务承接依据},{-7,源::任务候选结论},{-8,源::任务条件结论},
     {-9,源::任务执行进入结论},{-10,源::任务影响评估结论},{-11,源::任务后继决议}};
+模板 基础原语(int 槽) { return {形::基础,0,{槽-400}}; }
 表 生成() {
     表 t;
-    for(int i=1;i<=6;++i)t[400+i]={形::基础,0,{i}};
+    for(int i=401;i<=406;++i)t[i]=基础原语(i);
     t[407]={形::基础,0,{7,INT64_MIN,INT64_MAX}};
     t[408]={形::基础,0,{7,0,INT64_MAX}};
     t[409]={形::基础,0,{7,0,10000}};
@@ -119,6 +120,11 @@ struct 字典 {
         for(auto& n:名组)n="HY-Ego/7165/"+n+"/v1";
     }
 };
+// 仅编译期声明的角色名称与位次。这里没有任何库编码或实例数据。
+const 字典& 定义字典() {
+    static const 字典 角色(生成());
+    return 角色;
+}
 void 转交(const 重构_概念回执& x,答& 回) {
     using 原=重构_概念结论;
     回.底座=x.底座;
@@ -128,6 +134,9 @@ void 转交(const 重构_概念回执& x,答& 回) {
     case 原::重复身份:回.状态=判::重复;break;
     case 原::结构损坏:回.状态=判::损坏;break;
     case 原::前提变化:回.状态=判::前提变化;break;
+    case 原::并发冲突:回.状态=判::并发冲突;break;
+    case 原::引用冲突:回.状态=判::引用冲突;break;
+    case 原::非本类:回.状态=判::非本类;break;
     case 原::资源失败:回.状态=判::资源失败;break;
     case 原::已停门:回.状态=判::停门;break;
     case 原::保存故障:回.状态=判::保存故障;break;
@@ -139,7 +148,7 @@ void 转交(const 重构_概念回执& x,答& 回) {
     return 受理<答>([&](答& 回){
         if(!概念_.就绪_ || !概念_.特征_.就绪_){回.状态=判::未初始化;return;}
         if(方式==重构_引导方式::受控首建 && !概念_.首建_){回.状态=判::输入非法;return;}
-        字典 字(生成());
+        const auto& 字=定义字典();
         std::vector<const char*> 标;
         for(auto& n:字.名组)标.push_back(n.c_str());
         auto 键=键_;
@@ -167,10 +176,21 @@ void 转交(const 重构_概念回执& x,答& 回) {
     return 办(false,209,{},true,true);
 }
 
+重构_先天图结果 重构_先天概念类::参数定义组(重构_参数定义组 类,bool 建立) const noexcept {
+    switch(类){
+    case 重构_参数定义组::分界材料:return 办(建立,236,{});
+    case 重构_参数定义组::词典归类:return 办(建立,234,{});
+    default:重构_先天图结果 回;回.状态=判::输入非法;return 回;
+    }
+}
 重构_先天图结果 重构_先天概念类::核独立范围(重构_概念类& 本,重构_独立领域 域) noexcept {
+    const auto 槽=static_cast<int>(域);
+    if(槽<514 || 槽>521){重构_先天图结果 回;回.状态=判::输入非法;return 回;}
+    return 核基础引用域(本,槽);
+}
+重构_先天图结果 重构_先天概念类::核基础引用域(重构_概念类& 本,int 槽) noexcept {
     return 受理<重构_先天图结果>([&](重构_先天图结果& 回){
-        const auto 槽=static_cast<int>(域);
-        if(槽<514 || 槽>521){回.状态=判::输入非法;return;}
+        if(槽!=406 && (槽<514 || 槽>521)){回.状态=判::输入非法;return;}
         if(!本.就绪_ || !本.特征_.就绪_){回.状态=判::未初始化;return;}
         // 独立基础范围没有治理模板依赖。只绑定基础范围类型与定义参数的实码，
         // 临时对象只用于当次保护读取，不能建立键或形成定义。
@@ -216,8 +236,13 @@ void 转交(const 重构_概念回执& x,答& 回) {
         auto& 库=概念_.库_;
         if(键_.empty() || !概念_.就绪_ || !ft.就绪_){回.状态=判::未初始化;return;}
         const bool 单域=槽>=514 && 槽<=521 && !建;
-        auto t=单域 ? 表{} : 生成();
-        字典 字(t);
+        const bool 分界=槽==236 || (槽>=823 && 槽<=826);
+        const bool 归类=槽==234 || 槽==235;
+        const bool 参数组=分界 || 归类;
+        const bool 原域=槽==406 && !建;
+        auto t=(单域 || 原域 || 参数组) ? 表{} : 生成();
+        if(原域)t.emplace(槽,基础原语(槽));
+        const auto& 字=定义字典();
         补问=补问 || 槽==209 || (槽>=231 && 槽<=233) || 槽==812 || 槽==1016 || 槽==1017;
         if(补问){
             if(!范围)t.clear();
@@ -235,6 +260,18 @@ void 转交(const 重构_概念回执& x,答& 回) {
             t.clear();
             t.emplace(槽,模板{形::基础,0,{9,槽-500}});
         }
+        // 沿原字典的角色位，独立办理必要闭包，绝不把已有三族图拿来补写。
+        if(参数组){
+            t.clear();
+            if(分界){
+                t[236]={形::结构,-1,{},{{角::项目,{1506,1507,1508,1509}},
+                    {角::内容,{518,518,518,518}},{角::约束,{823,824,825,826}}}};
+                for(int i=0;i<4;++i)t[823+i]={形::约束,0,{8},{{角::项目,{1506+i}}}};
+            }else{
+                t[234]={形::结构,-1,{},{{角::项目,{1504}},{角::内容,{516}}}};
+                t[235]={形::结构,234,{},{{角::项目,{1505}},{角::内容,{406}}}};
+            }
+        }
         if(槽 && !t.contains(槽)){回.状态=判::非本类;return;}
         // 只展开所选结构的上位链，项目和收窄目标只取直接身份。
         if(范围){
@@ -246,7 +283,7 @@ void 转交(const 重构_概念回执& x,答& 回) {
             t.swap(链);
         }
         std::set<int> 需;
-        for(auto& [s,a]:t)if(范围 || !槽 || s==槽) {
+        for(auto& [s,a]:t)if(参数组 || 范围 || !槽 || s==槽) {
             需.insert(s);
             if(a.父)需.insert(a.父);
             for(auto& [k,v]:a.引)需.insert(v.begin(),v.end());
@@ -263,6 +300,45 @@ void 转交(const 重构_概念回执& x,答& 回) {
                 auto r=ft.取类型(源项,false,&组);
                 if(!r.信息){转交(r,回);return false;}
                 码.emplace(s,r.信息->身份.编码);
+            }
+            if(参数组){
+                using 项源=重构_非标量来源;
+                constexpr std::array 来源{项源::归类目标词条,项源::归类采用概念,项源::分词候选材料,
+                    项源::分界依据,项源::有效分界结果,项源::词条准入结果};
+                // 只对本组四项共享 518 的完整受保护点读，不跨调用保留。
+                重构_先天图结果 共域;
+                if(分界){
+                    共域=核独立范围(概念_,重构_独立领域::语言分界材料);
+                    if(共域.状态!=判::已读){
+                        回.状态=共域.状态==判::未找到 ? 判::材料缺失 : 共域.状态;
+                        回.底座=std::move(共域.底座);return false;
+                    }
+                }
+                std::set<稳定码> 已取;
+                for(std::size_t j=0;j<来源.size();++j){
+                    const auto 编号=1504+static_cast<int>(j);
+                    if(!需.contains(编号))continue;
+                    auto 实=ft.取非标量(来源[j],false,&组,分界 ? &共域 : nullptr);
+                    if(!实.信息){转交(实,回);return false;}
+                    const auto& 型=*实.信息;
+                    const int 域号=j==0 ? 516 : j==1 ? 406 : 518;
+                    稳定码 域{};
+                    if(j==1){
+                        const auto* 定=std::get_if<重构_概念定义引用域>(&型.值域);
+                        if(!定 || !定->范围 || 定->语义!=ft.键_[11]){回.状态=判::损坏;return false;}
+                        域=*定->范围;
+                    }else{
+                        const auto* 定=std::get_if<重构_信息对象引用域>(&型.值域);
+                        if(!定){回.状态=判::损坏;return false;}
+                        域=定->范围;
+                    }
+                    if(域==稳定码{} || !已取.insert(型.身份.编码).second || 型.身份.编码==域 ||
+                        (码.contains(域号) && 码.at(域号)!=域)){回.状态=判::损坏;return false;}
+                    码.emplace(域号,域);
+                    码.emplace(编号,型.身份.编码);
+                }
+                for(auto& 项:共域.保护.前提)组.前提.push_back(std::move(项));
+                if(归类 && 码.at(406)==码.at(516)){回.状态=判::损坏;return false;}
             }
             稳定码 第二{};
             constexpr const char* 名二="HY-Ego/7165/定义引用/8/2/v1";
@@ -325,10 +401,20 @@ void 转交(const 重构_概念回执& x,答& 回) {
             };
             if(新) {
                 读取请求 标;
-                for(auto& n:字.名组)标.项.push_back(标记项(n.c_str()));
+                std::set<std::size_t> 用键;
+                if(参数组){
+                    for(const auto& [槽位,项]:t){
+                        用键.insert(static_cast<std::size_t>(项.类));
+                        if(!项.参数.empty())用键.insert(1);
+                        for(const auto& [角色,组项]:项.引)
+                            for(std::size_t j=0;j<组项.size();++j)用键.insert(字.位.at({角色,j}));
+                    }
+                }else for(std::size_t j=0;j<键_.size();++j)用键.insert(j);
+                for(auto 位:用键)标.项.push_back(标记项(字.名组.at(位).c_str()));
                 if(!取保护(库,标,读,组,回))return false;
-                for(std::size_t j=0;j<键_.size();++j)
-                    if(!正确标记(读.逐项[j],字.名组[j].c_str(),键_[j],回))return false;
+                std::size_t k=0;
+                for(auto 位:用键)
+                    if(!正确标记(读.逐项.at(k++),字.名组.at(位).c_str(),键_.at(位),回))return false;
                 for(auto& [s,a]:t) {
                     新位.emplace(s,组.项.size());
                     std::optional<端点> 父;
@@ -341,7 +427,7 @@ void 转交(const 重构_概念回执& x,答& 回) {
             using 检=std::tuple<int,稳定码,字段内容>;
             std::vector<检> 预期;
             std::map<int,重构_先天定义> 结果;
-            for(auto& [s,a]:t)if(范围 || !槽 || s==槽) {
+            for(auto& [s,a]:t)if(参数组 || 范围 || !槽 || s==槽) {
                 const auto 本=点(s);
                 if(!新) {
                     auto& d=结果[s];
@@ -394,6 +480,7 @@ void 转交(const 重构_概念回执& x,答& 回) {
                     continue;
                 }
                 if(行.size()!=1){回.状态=行.empty() ? 判::材料缺失 : 判::重复;return false;}
+                if(!行[0].全项){回.状态=判::内部不一致;return false;}
                 auto& 记录项=*行[0].全项;
                 if(k==稳定码{}) {
                     auto* e=std::get_if<外部关系>(&记录项);
@@ -410,7 +497,7 @@ void 转交(const 重构_概念回执& x,答& 回) {
                 }else if(f->内容!=v){回.状态=判::损坏;return false;}
             }
             if(!同根复核(库,组,回))return false;
-            if(范围)回.保护.前提.swap(组.前提);
+            if(范围 || 参数组)回.保护.前提.swap(组.前提);
             回.定义.swap(结果);
             return true;
         };

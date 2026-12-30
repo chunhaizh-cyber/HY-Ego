@@ -14,6 +14,7 @@ struct 重构_先天定义 {
     bool 需求全域{};
     bool operator==(const 重构_先天定义&) const = default;
 };
+enum class 重构_参数定义组 { 分界材料, 词典归类 };
 enum class 重构_需求范围 : int { 根=1, 被认知需求=208, 补问需求=233 };
 struct 重构_先天图结果 : 重构_结构回执 {
     std::map<int,重构_先天定义> 定义;
@@ -25,6 +26,7 @@ enum class 重构_独立领域 : int {
 };
 class 重构_先天概念类 final {
     friend class 重构_特征概念类;
+    static 重构_先天图结果 核基础引用域(重构_概念类&,int) noexcept;
     static 重构_先天图结果 核独立范围(重构_概念类&,重构_独立领域) noexcept;
     friend class 重构_词条范围类;
     friend class 重构_方法类;
@@ -39,6 +41,7 @@ public:
     重构_结构回执 初始化(重构_引导方式) noexcept;
     重构_先天图结果 独立范围(重构_独立领域 域,bool 建立=false) const noexcept;
     重构_先天图结果 读取需求范围(重构_需求范围,基础数据::稳定码 指定={}) const noexcept;
+    重构_先天图结果 参数定义组(重构_参数定义组,bool 建立=false) const noexcept;
     重构_先天图结果 引用内容组(bool 建立=false) const noexcept { return 办(建立,0,{},true); }
     重构_先天图结果 建立或取得消息连接范围() const noexcept { return 办(true,514,{}); }
     重构_先天图结果 建立或取得() const noexcept { return 办(true,0,{}); }

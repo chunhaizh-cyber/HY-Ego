@@ -30,6 +30,8 @@ public:
     TEST_METHOD(QuestionConceptRecovery);
     TEST_METHOD(InnateGraphInput);
     TEST_METHOD(InnateGraphRecovery);
+    TEST_METHOD(MaterialScopesInput);
+    TEST_METHOD(MaterialScopesRecovery);
     TEST_METHOD(StartupReferencesInput);
     TEST_METHOD(StartupReferencesRecovery);
     TEST_METHOD(TargetBindingInput);
