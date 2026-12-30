@@ -48,7 +48,8 @@ class 重构_任务承接 final : public 重构_登记所有者 {
     const 重构_加工服务* 加工_{};
     基础数据::稳定码 子需求_{};
     bool 核父与基准(const 重构_完成服务&,const 重构_取得提议&,bool,基础数据::变化组&,重构_结构回执&) const;
-    重构_取得承接结果 读来话父链(重构_取得提议,bool&) const noexcept;
+    重构_取得承接结果 读来话父链(重构_取得提议,bool&,基础数据::变化组,
+        重构_完成服务*) const noexcept;
     重构_取得承接结果 采用取得(const 重构_取得提议&) const noexcept;
     重构_取得承接结果 承接取得(const 重构_取得提议&,基础数据::稳定码,const 重构_加工服务&) noexcept;
     bool 增取得成员(const 重构_取得提议&,基础数据::端点,基础数据::变化组&,重构_结构回执&) const;

@@ -253,7 +253,14 @@ struct 重构_原句环境 {
     const 重构_需求类& 需求;
     const 重构_先天概念类& 图;
 };
+struct 重构_原句定位 {
+    重构_自然句身份 句{};
+    重构_材料身份 原文{};
+    重构_句界 界{};
+    基础数据::稳定码 角色{},态度{},内容{},持有者指代{},主体{},目标{},特征类型{};
+};
 struct 重构_原句结果 : 重构_结构回执 {
+    重构_原句定位 定位;
     重构_原需求缺项 缺项;
     基础数据::稳定码 来话{},输出{},实发{},原问{},解析{},采用{},需求{};
     重构_来话分流 分流{};
@@ -271,11 +278,12 @@ class 接收需求认知服务 final : public 新前置语言输入读取接口 
         重构_材料身份,const 重构_接收根来源&,std::size_t,bool,基础数据::变化组*) noexcept;
 public:
     static 重构_原句结果 办理原句(const 重构_原句环境&,const struct 重构_窗口出站环境&,
-        const struct 重构_交往内容&,基础数据::稳定码,const struct 重构_窗口消息结果*) noexcept;
+        const struct 重构_交往内容&,基础数据::稳定码,const struct 重构_窗口消息结果*,
+        const 重构_原句结果* 工作=nullptr,基础数据::变化组* 联收=nullptr) noexcept;
     static 重构_直接认知结果 办理直接认知(const 重构_需求类&,const 重构_先天概念类&,
         const struct 重构_窗口出站环境&,const struct 重构_交往内容&,const 重构_关系实例类&,
         const 重构_表达模式类&,const 重构_名称类&,const 重构_解析输入&,重构_材料身份,
-        const 重构_接收根来源&,std::size_t,bool 发表) noexcept;
+        const 重构_接收根来源&,std::size_t,bool 发表,基础数据::变化组* 联收=nullptr) noexcept;
     static 重构_来话陈述结果 办理单句需要(const struct 重构_窗口出站环境&,const struct 重构_交往内容&,
         const 重构_关系实例类&,const 重构_表达模式类&,const 重构_名称类&,const 重构_解析输入&,
         重构_材料身份 合同,const 重构_接收根来源&,std::size_t 预算,bool 发表) noexcept;
