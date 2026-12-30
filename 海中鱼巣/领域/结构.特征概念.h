@@ -167,6 +167,7 @@ class 重构_特征概念类 final {
     friend class 重构_方法登记;
     friend class 服务对象本能运行服务;
     friend class 服务对象新需求本能运行服务;
+    friend class 内部治理先天因果初始化服务;
     friend class 新_本能函数集;
     friend class 字段询问本能运行服务;
     friend class 进入场景本能运行服务;

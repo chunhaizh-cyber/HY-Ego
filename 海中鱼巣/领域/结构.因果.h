@@ -51,7 +51,36 @@ struct 重构_结算规则 {
     bool operator==(const 重构_结算规则&) const = default;
 };
 struct 重构_先天因果核交结果 : 重构_结构回执 { std::optional<重构_结算规则> 信息; };
+struct 重构_来源分支 {
+    std::vector<std::int64_t> 输入,引入;
+    // 各阶段保留出现顺序。角色合法按输入序和输出角色分别实例化。
+    std::array<std::vector<std::int64_t>,3> 条件;
+    bool operator==(const 重构_来源分支&) const = default;
+};
+struct 重构_来源原据 {
+    using 码=基础数据::稳定码;
+    std::array<码,11> 配置{};
+    std::array<std::vector<std::int64_t>,19> 角色签名,参数签名;
+    std::array<std::vector<std::int64_t>,2> 结果签名;
+    std::array<重构_来源分支,4> 分支;
+    bool operator==(const 重构_来源原据&) const = default;
+};
+struct 重构_来源规则族 {
+    using 码=基础数据::稳定码;
+    重构_来源原据 据;
+    码 元数据{};
+    std::array<码,9> 角色{};
+    std::array<码,19> 关系{};
+    std::array<码,2> 治理{},结果{},动作{};
+    std::array<码,4> 概念{},规则{};
+    std::array<std::array<std::vector<码>,3>,4> 条件;
+    bool operator==(const 重构_来源规则族&) const = default;
+};
+struct 重构_来源核交 : 重构_结构回执 { std::optional<重构_来源规则族> 信息; };
 class 重构_因果类 final {
+    friend class 内部治理先天因果初始化服务;
+    重构_来源核交 办来源(const 重构_来源原据&,const 重构_动态概念类&,const 重构_场景类&,
+        bool,基础数据::变化组) const noexcept;
     friend class 服务值结算本能运行服务;
     重构_先天因果核交结果 办先天(const 重构_先天原据&,bool,基础数据::变化组) const noexcept;
     新_基础数据集& 库_;
