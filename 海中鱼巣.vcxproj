@@ -235,7 +235,10 @@
     <ClInclude Include="海中鱼巣\启动.程序运行宿主.h" />
     <ClInclude Include="海中鱼巣\启动.应用程序.h" />
     <ClInclude Include="海中鱼巣\启动.新库装配.h" />
-    <ClCompile Include="海中鱼巣\启动.应用程序.cpp" />
+    <ClCompile Include="海中鱼巣\启动.应用程序.cpp">
+      <PreprocessorDefinitions Condition="'$(HYIsolatedAssembly)'=='true' and '$(Configuration)|$(Platform)'=='Release|x64'">HY_EGO_ISOLATED_ASSEMBLY;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <ObjectFileName Condition="'$(HYIsolatedAssembly)'=='true'">$(IntDir)启动.隔离装配.obj</ObjectFileName>
+    </ClCompile>
     <ClCompile Include="海中鱼巣\装配.新库首轮.cpp" />
     <ClCompile Include="海中鱼巣\界面\宿主.网页对话.cpp" />
     <ClInclude Include="海中鱼巣\装配.普通应用.h" />

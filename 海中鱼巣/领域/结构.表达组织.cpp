@@ -197,6 +197,7 @@ bool 核组织(const 重构_组织定义& d,const 重构_句型定义* 句){
             if(d.目标域!=稳定码{}){加(6,端点{d.目标域});加(7,端点{d.取值关系});}
             逐列(d,[&](size_t i,const auto& 文){if(!文.empty())加(i,直接值{文});return true;});
             auto 数=组.项.size();
+            if(!准备发表(组,回))return;
             回.步骤=步::发布;
             if(!核发表(库.发布({std::move(组)}),数,回))return;
             auto 验=按码读取(回.发表->映射[0].编码);
