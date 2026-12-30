@@ -1,6 +1,8 @@
 #pragma once
 
 #include "../核心/新_基础数据集.编码.h"
+#include "../领域/结构.任务承接.h"
+#include <mutex>
 #include <cstdint>
 #include <functional>
 #include <future>
@@ -471,8 +473,28 @@ struct 重构_结算数据 {
     新服务值结算工程报告函数 工程报告{};
 };
 struct 重构_承接输入;
-struct 重构_管理承接结果;
+struct 重构_调度工作域 final {
+private:
+    friend class 新_任务管理线程类;
+    friend class 新_任务工作线程类;
+    std::mutex 互斥;
+    const 重构_任务类* 所有者{};
+    std::uint64_t 首{},下一{},界{};
+    bool 关闭{};
+};
+struct 重构_调度读取 final {
+private:
+    friend class 新_任务管理线程类;
+    friend class 新_任务工作线程类;
+    const 重构_调度工作域* 域{};
+    std::uint64_t 工作编号{};
+    新任务工作种类 种类{新任务工作种类::读取任务调度材料};
+    重构_任务现态 定位{};
+};
 class 新_任务管理线程类 final {
+    static 重构_结构回执 核调度范围(const 重构_承接输入&,const 重构_管理承接结果&) noexcept;
+    static 重构_结构回执 保留调度段(const 重构_承接输入&,const 重构_管理承接结果&,重构_调度工作域&) noexcept;
+    static 重构_结构回执 签发调度读取(重构_调度工作域&,const 重构_承接输入&,const 重构_任务现态&,重构_调度读取&) noexcept;
     friend class 重构_停门装配;
     static bool 核交结算承接(重构_结算数据&,const 重构_管理承接结果&,
         const struct 重构_服务治理定义&,新服务值结算工程报告函数) noexcept;

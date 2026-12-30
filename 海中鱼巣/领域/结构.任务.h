@@ -20,6 +20,11 @@ struct 重构_服务治理定义 {
 };
 struct 重构_服务治理结果 : 重构_结构回执 { std::optional<重构_服务治理定义> 信息; };
 class 重构_任务类 final {
+    friend class 新_任务管理线程类;
+    friend class 重构_停门装配;
+    std::array<基础数据::稳定码,2> 工作键_{};
+    重构_结构回执 初始化工作编号(重构_引导方式) noexcept;
+    重构_结构回执 核工作上界(bool 首建,bool 保留,std::uint64_t& 起点,std::uint64_t& 上界) const noexcept;
     friend class 服务值结算本能运行服务;
     重构_结构回执 核任务范围(新_基础数据集&,基础数据::稳定码,bool,基础数据::稳定码&) const noexcept;
     重构_服务治理结果 办理治理定义(新_基础数据集&,重构_服务治理定义,基础数据::变化组,bool) const noexcept;

@@ -225,7 +225,14 @@ struct 新任务工作快照 final {
 // 单owner固定10线程池，承载W0调度读取、查找方法、条件核验及W3工作。
 // 注入的任务服务必须比本对象存活更久；
 // 完成通知只用于唤醒manager读取共享结果，不携带业务事实。
+struct 重构_结构回执;
+struct 重构_承接输入;
+struct 重构_任务现态;
+struct 重构_调度读取;
+struct 重构_调度工作域;
 class 新_任务工作线程类 final {
+    static 重构_结构回执 核调度现态(const 重构_承接输入&,const 重构_任务现态&,重构_任务现态&) noexcept;
+    static 重构_结构回执 读取调度工作(const 重构_承接输入&,重构_调度工作域&,const 重构_调度读取&,重构_任务现态&) noexcept;
 public:
     explicit 新_任务工作线程类(
         新_任务类& 任务服务,

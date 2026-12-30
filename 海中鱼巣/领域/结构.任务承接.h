@@ -4,7 +4,13 @@
 
 namespace 海中鱼巣 {
 struct 普通应用配置;
+struct 重构_任务现态 {
+    基础数据::稳定码 任务{},需求{},虚拟存在{},状态特征{},固定态{},场景{};
+    std::int64_t 状态值{};
+    bool operator==(const 重构_任务现态&) const = default;
+};
 struct 重构_管理承接结果 : 重构_结构回执 {
+    std::vector<重构_任务现态> 调度范围;
     std::optional<重构_承接链> 承接;
     基础数据::稳定码 治理场景{}, 服务集合特征{};
     std::vector<基础数据::稳定码> 当前成员;
@@ -24,6 +30,10 @@ class 重构_任务承接 final : public 重构_登记所有者 {
     const 普通应用配置& 配置_;
     mutable 码 场_{}, 集合_{};
     mutable std::vector<码> 成员_;
+    mutable std::vector<重构_任务现态> 调度_;
+    friend class 新_任务工作线程类;
+    bool 取现态(const 重构_登记定位&,码,基础数据::变化组&,重构_任务现态&,重构_结构回执&) const;
+    重构_结构回执 复查现态(const 重构_任务现态&,重构_任务现态&) const noexcept;
     重构_任务承接(const 重构_任务类& 任, 重构_需求类& 需, const 重构_双根服务& 服,
         const 普通应用配置& 配置) noexcept : 任务_(任),需求_(需),服务_(服),配置_(配置) {}
     重构_结构结论 核交(新_基础数据集&,const 重构_登记节点&,std::span<const 基础数据::本片位置>,

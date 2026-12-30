@@ -81,6 +81,12 @@ struct 组写 {
             else 回.状态=因;
             return;
         }
+        const auto& 属=实.信息->归属;
+        const auto& 末=实.信息->状态.状态组.back();
+        auto* 数=末.固定值 ? std::get_if<整>(&*末.固定值) : nullptr;
+        if(!数){失败(回,判::损坏);return;}
+        调度_.push_back({属.任务,D,属.虚拟存在,属.状态特征,末.状态.编码,场_,*数});
+        回.调度范围=std::move(调度_);
         回.承接=std::move(实.信息);
         回.治理场景=场_;回.服务集合特征=集合_;回.当前成员=std::move(成员_);
         回.步骤=步::交付;
@@ -239,6 +245,13 @@ bool 重构_任务承接::投影(const 重构_完成服务& 源,端点 T,变化�
     std::map<码,重构_特征身份> 持;
     if(!特.核持有组(E,读.逐项[2],持,组,回))return false;
     std::set<码> 登记,应有;
+    调度_.clear();
+    码 状态型{};
+    if(读.逐项[1].size()>1 || 建){
+        auto 类=型.取类型(治::任务状态,false,&组);
+        if(!类.信息){词条内部::交付概念失败(类,回);return false;}
+        状态型=类.信息->身份.编码;
+    }
     for(auto& 项:读.逐项[1]){
         auto* 字=项.全项 ? std::get_if<字段关系>(&*项.全项) : nullptr;
         auto* 引=字 ? std::get_if<码>(&字->内容) : nullptr;
@@ -248,6 +261,10 @@ bool 重构_任务承接::投影(const 重构_完成服务& 源,端点 T,变化�
         bool 计=false;
         if(!需求_.投影服务成员(源,位.信息->定位引用,计,组,回))return false;
         if(计)应有.insert(*引);
+        if(!建 && *引==std::get<码>(T))continue;
+        重构_任务现态 实;
+        if(!取现态(*位.信息,状态型,组,实,回))return false;
+        调度_.push_back(实);
     }
     auto 位=持.find(类型);
     if(建){
@@ -308,3 +325,76 @@ bool 重构_任务承接::投影(const 重构_完成服务& 源,端点 T,变化�
     return true;
 }
 } // namespace 海中鱼巣
+
+namespace 海中鱼巣 {
+bool 重构_任务承接::取现态(const 重构_登记定位& 位,码 型码,变化组& 组,重构_任务现态& 出,答& 回) const {
+    auto 拒=[&](判 因=判::引用冲突){回.状态=因;return false;};
+    if(!位.虚拟存在 || 位.类别!=种::任务 || 位.定位引用==码{})return 拒();
+    const auto T=位.实体,V=*位.虚拟存在;
+    const auto& 键=任务_.键_;
+    const auto& [场,型,特,态]=服务_.组成;
+    auto& 库=*任务_.登记_.库_;
+    读取请求 求;读取结果 读;
+    求.项={读取项{目标引用项{T,键[4]}},读取项{邻接项{V,方向::出向,边类::父子,特征结构内部::持有角色}}};
+    if(!取保护(库,求,读,组,回))return false;
+    const auto& 行=读.逐项.at(0);
+    auto* 字=行.size()==1 && 行.front().全项 ? std::get_if<字段关系>(&*行.front().全项) : nullptr;
+    if(!字)return 拒(行.empty()?判::材料缺失:判::损坏);
+    const auto C=字->宿主;
+    if(!核引用(行,C,键[4],T,回))return false;
+    std::map<码,重构_特征身份> 持;
+    if(!特.核持有组(V,读.逐项.at(1),持,组,回))return false;
+    auto 指=持.find(型码);
+    if(指==持.end())return 拒(判::材料缺失);
+    const auto F=指->second.编码;
+    auto 根=场.查询世界根({场.键_[9]});
+    if(!根.信息){回=std::move(根);return false;}
+    std::array<重构_场景身份,2> 路{根.信息->场景,{C}};
+    重构_场景类::核路径 联{路,&组,{}};
+    auto 上=场.世界({场.键_[9]},false,&联);
+    if(!上.信息){回=std::move(上);return false;}
+    求.项={读取项{宿主字段项{C,键[4]}},读取项{宿主字段项{C,键[5]}},读取项{宿主字段项{C,键[6]}}};
+    if(!取保护(库,求,读,组,回) || !核引用(读.逐项.at(0),C,键[4],T,回) ||
+       !核引用(读.逐项.at(1),C,键[5],V,回) || !核引用(读.逐项.at(2),C,键[6],F,回))return false;
+    std::vector<重构_值史投影> 史;
+    if(!特.核值史组(型,服务_.值,std::array{指->second},史,组,回))return false;
+    const auto& 实=史.at(0);
+    const auto& 现=实.当前;
+    auto* 数=现.当前值 ? std::get_if<整>(&*现.当前值) : nullptr;
+    if(!数 || 现.持有者!=V || 现.特征.编码!=F || 实.类型根!=型码)return 拒();
+    std::vector<重构_固定投影> 列;
+    if(!态.取直属状态(F,列,组,回))return false;
+    if(列.empty())return 拒(判::材料缺失);
+    std::set<重构_准确值载体> 见;
+    for(const auto& 命:实.历史)见.insert(命.值);
+    std::set<整> 时;
+    const auto* 末=&列.front();
+    for(const auto& 项:列){
+        if(项.特征.编码!=F || !项.固定值 || !见.contains(*项.固定值) || 项.引用计数<=0 ||
+           项.实例绝对UTC纳秒<=0 || !时.insert(项.实例绝对UTC纳秒).second)return 拒();
+        if(项.实例绝对UTC纳秒>末->实例绝对UTC纳秒)末=&项;
+    }
+    if(末->发生场景!=C || 末->固定值!=现.当前值)return 拒();
+    出={T,位.定位引用,V,F,末->状态.编码,C,*数};
+    return true;
+}
+
+答 重构_任务承接::复查现态(const 重构_任务现态& 原,重构_任务现态& 出) const noexcept {
+    出={};
+    return 受理<答>([&](答& 回){
+        auto* 库=任务_.登记_.库_;
+        const auto& [场,型,特,态]=服务_.组成;
+        if(!库 || 库!=需求_.库_ || 库!=&场.库_ || 库!=&特.库_ || 库!=&态.库_ ||
+           &态.场景_!=&场 || &场.存在_!=&服务_.存在){回.状态=判::未初始化;return;}
+        变化组 组;
+        auto 位=任务_.登记_.定位(原.任务,{},nullptr,&组);
+        if(!位.信息){回=std::move(位);return;}
+        auto 类=型.取类型(治::任务状态,false,&组);
+        if(!类.信息){词条内部::交付概念失败(类,回);return;}
+        重构_任务现态 实;
+        if(!取现态(*位.信息,类.信息->身份.编码,组,实,回) || !同根复核(*库,组,回))return;
+        if(实!=原){回.状态=判::前提变化;return;}
+        出=实;回.状态=判::已读;回.步骤=步::交付;
+    });
+}
+}
