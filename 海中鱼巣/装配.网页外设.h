@@ -36,7 +36,7 @@ private:
     重构_结构回执 重读新库来话(基础数据::稳定码,const struct 重构_承接输入&,
         const struct 重构_原句环境&,struct 重构_原句结果&,
         const struct 重构_方法登记环境&,const struct 重构_原句结果* 工作=nullptr,
-        基础数据::变化组* 联收=nullptr) noexcept;
+        基础数据::变化组* 联收=nullptr,struct 重构_交往内容* 原窗=nullptr) noexcept;
     friend class 新_自我线程类;
     struct 重构_内窗结果 办理新库参与(const 网页对话框目标&,const struct 重构_承接输入&,
         const struct 重构_方法登记环境&,重构_传输凭据*,const 重构_交互确认*) noexcept;
@@ -54,6 +54,7 @@ private:
     重构_窗口消息结果 新库收口(const 网页对话框目标&,const 重构_窗口消息结果& 领取,bool 完整写出) noexcept;
     friend class 接收需求认知服务;
     friend class 字段询问本能运行服务;
+    friend class 字段询问语言服务;
     struct 重构_窗口消息结果 提交新库出站(const struct 重构_窗口出站环境&,
         const struct 重构_传输凭据&) noexcept;
     struct 实现;

@@ -1,4 +1,6 @@
 #pragma once
+#include "../领域/结构.定键.h"
+#include <array>
 
 #include "../领域/本能字段询问.运行接口.h"
 #include "正式表达需求.h"
@@ -16,10 +18,35 @@ class 新_自然语言世界树类;
 class 新_需求类;
 class 新_外设世界树类;
 
+struct 重构_引述成文 {
+    using 码=基础数据::稳定码;
+    struct 段 {
+        std::size_t 起{},止{}; // UTF-8 字节半开区间
+        码 词{},原句{};
+        std::string 局部;
+        bool operator==(const 段&) const = default;
+    };
+    struct 角色 {
+        std::string 局部,用途;
+        码 身份{},查询范围{};
+        bool operator==(const 角色&) const = default;
+    };
+    码 原消息{},原文{},解析{},采用{},态度{},内容{},指代{},双方{},内窗{},副本{};
+    码 组织{},组织出处{},句型{},模式{},语种{},合同{},知识出处{},名称{};
+    std::int64_t 组织行{},模式行{},原句起{},原句止{};
+    std::string 版本,正文;
+    std::array<角色,5> 逻辑{};
+    std::vector<段> 文面;
+    bool operator==(const 重构_引述成文&) const = default;
+};
+struct 重构_引述结果 : 重构_结构回执 {std::optional<重构_引述成文> 候选;};
 void 登记枚举字段询问表达模式(新_语言类&,新_词类&,稳定编码 语言);
 // 只读投影与统一语言组合；不写需求、不选择待问字段、不入列、不发送。
 class 字段询问语言服务 final : public 新字段询问语言接口 {
 public:
+    static 重构_引述结果 办理同窗引述(class 网页外设运行模块&,const struct 重构_承接输入&,
+        const struct 重构_方法登记环境&,const struct 重构_原句环境&,
+        const struct 重构_原句结果&,基础数据::稳定码 字段,const 重构_引述成文* 核读=nullptr) noexcept;
     // 初始化期登记方向询问的参数知识。构造后只持有只读引用。
     字段询问语言服务(新_语言类&,新_词类&,
         概念_名称关系类&,概念_存在类&,const 概念_特征类&,
