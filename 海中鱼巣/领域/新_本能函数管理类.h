@@ -185,6 +185,11 @@ struct 新本能筹办声明 final {
 // 方法节点只保存登记名；函数地址和端口不写入基础数据集。
 class 新_本能函数管理类 final {
 public:
+    static constexpr auto 计数入口=&新_本能函数集::计数;
+    static constexpr auto 按归类材料挂接词条入口=&新_本能函数集::按归类材料挂接词条;
+    static constexpr auto 查词典入口=&新_本能函数集::查词典;
+    static constexpr auto 语言片段分词入口=&新_本能函数集::语言片段分词;
+    static constexpr auto 未登记片段建立或取得词条入口=&新_本能函数集::未登记片段建立或取得词条;
     static constexpr auto 进入场景入口=&新_本能函数集::进入场景;
     static constexpr auto 交互者入口=&新_本能函数集::获取交互者;
     static constexpr auto 询问入口=&新_本能函数集::通用询问;

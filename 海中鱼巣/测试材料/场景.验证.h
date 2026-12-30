@@ -6,6 +6,8 @@ using namespace Microsoft::VisualStudio::CppUnitTestFramework;
 
 TEST_CLASS(Scenes) {
 public:
+    TEST_METHOD(CoreHeadsInput);
+    TEST_METHOD(CoreHeadsRecovery);
     TEST_METHOD(SceneHeadInput);
     TEST_METHOD(SceneHeadRecovery);
     TEST_METHOD(InterActorInput);

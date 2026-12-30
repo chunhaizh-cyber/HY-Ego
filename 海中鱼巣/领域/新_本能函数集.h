@@ -1,5 +1,6 @@
 #pragma once
 
+#include <string_view>
 #include <cstdint>
 #include <optional>
 #include <utility>
@@ -218,8 +219,16 @@ using 新本能函数 = 新本能函数本次条件结果对 (*)(
 // 本类不持有注册表或方法节点，不以函数入口注册代替方法树中的正式信息。
 struct 重构_补全声明;
 struct 重构_先天图结果;
+struct 重构_原声明结果;
+struct 重构_方法登记环境;
+struct 重构_登记方法身份;
+class 重构_需求类;
+struct 重构_双根服务;
+struct 普通应用配置;
 class 新_本能函数集 final {
 public:
+    static 重构_原声明结果 核交首启声明(std::string_view,const 重构_方法登记环境&,重构_需求类&,
+        const 重构_双根服务&,const 普通应用配置&,bool,const 重构_登记方法身份&) noexcept;
     static 重构_补全声明 签发补全声明(const 重构_先天图结果&);
     static 新本能函数本次条件结果对 计数(const 方法参数场景&) noexcept;
     static 新本能函数本次条件结果对 读取文件(const 方法参数场景&) noexcept;

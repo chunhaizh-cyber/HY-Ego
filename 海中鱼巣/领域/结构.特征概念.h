@@ -157,6 +157,7 @@ class 重构_特征概念类 final {
     friend class 重构_比较绑定类;
     friend class 重构_方法登记;
     friend class 服务对象本能运行服务;
+    friend class 新_本能函数集;
     friend class 进入场景本能运行服务;
     bool 参加方法(struct 重构_治理参与&) const;
     friend class 重构_动态类;

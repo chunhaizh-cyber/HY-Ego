@@ -32,6 +32,7 @@ struct 重构_补全结果 : 重构_登记结果 {
 
 struct 重构_原声明结果 : 重构_登记结果 {
     基础数据::稳定码 动作{};
+    std::vector<基础数据::稳定码> 可能结果,登记改变;
     std::optional<重构_方法初态> 初态;
 };
 // 调用期证据。所有码由原所有者在同库范围内取得，参数按位置核同，允许同范围。
@@ -44,6 +45,15 @@ struct 重构_原声明 {
         std::vector<码> 必需{};
         bool operator==(const 规格&) const = default;
     };
+    struct 组合 {
+        std::vector<规格> 各位;
+        std::vector<码> 改变;
+        码 另域{},明确{},引用字段{};
+        bool operator==(const 组合&) const = default;
+    };
+    std::function<重构_结构结论(基础数据::变化组&,组合&)> 联取;
+    组合 证;
+    码 多项组{};
     // 具名所有者按同一保护签发完整规格和位置一的登记改变。
     std::function<重构_结构结论(基础数据::变化组&,std::vector<规格>&,码&)> 位置取证;
     std::string_view 登记名;
@@ -79,10 +89,14 @@ class 重构_方法登记 final : public 重构_登记所有者 {
     const 重构_方法登记环境& 环_;
     friend class 字段询问本能运行服务;
     friend class 服务对象本能运行服务;
+    friend class 新_本能函数集;
     friend class 进入场景本能运行服务;
     重构_原声明 声明_;
-    std::array<基础数据::稳定码,14> 键_{};
+    std::array<基础数据::稳定码,15> 键_{};
     mutable std::optional<重构_方法初态> 读回_;
+    static 重构_先天图结果 词条范围(const 重构_方法登记环境& 环) noexcept {
+        return 重构_先天概念类::核独立范围(环.概念,重构_独立领域::词条);
+    }
     static 重构_先天图结果 声明范围(const 重构_方法登记环境& 环) noexcept { return 环.图.补全范围(环.库); }
     explicit 重构_方法登记(const 重构_方法登记环境& 环) noexcept : 环_(环) {}
     重构_登记节点 生成() const;

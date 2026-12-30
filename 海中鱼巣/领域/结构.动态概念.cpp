@@ -179,7 +179,13 @@ bool 重构_动态概念类::声明动作(重构_原声明& 声明,bool 建,变�
     std::vector<const char*> 名{"HY-Ego/7190/动作概念类型/v1","HY-Ego/7190/执行主体约束/v1",
         声明.执行者,"HY-Ego/7190/作用目标范围/v1","HY-Ego/7190/结果范围/v1",
         "HY-Ego/7190/适用限制/v1",声明.限制};
-    if(声明.交付限定)名.push_back(声明.交付限定);
+    const auto& 列=声明.证.改变;
+    const bool 多=列.size()>1;
+    if(多){
+        if(声明.交付限定 || 列.size()>INT64_MAX){回.状态=判::输入非法;return false;}
+        名.push_back("HY-Ego/5350/有序结果范围组/v1");
+        名.push_back("HY-Ego/5350/结果特征类型字段/v1");
+    }else if(声明.交付限定)名.push_back(声明.交付限定);
     const auto 操作=声明.操作;
     std::vector<稳定码> 键(名.size());
     答 初;
@@ -201,8 +207,19 @@ bool 重构_动态概念类::声明动作(重构_原声明& 声明,bool 建,变�
         if(!建){回.状态=判::未找到;return false;}
         std::get<集合要求>(保护.前提.at(保护.前提.size()-求.项.size())).最终唯一=true;
         重构_概念类::加标记(保护,操作,端点{父});
+        端点 果=值[3];
+        if(多){
+            果=本片位置{保护.项.size()};
+            保护.项.push_back(变化项{新节点{端点{本片位置{0}},1}});
+            保护.项.push_back(变化项{新字段{果,键_[0],端点{键.at(7)}}});
+            for(std::size_t i=0;i<列.size();++i){
+                本片位置 位{保护.项.size()};
+                保护.项.push_back(变化项{新节点{果,static_cast<std::int64_t>(i+1)}});
+                保护.项.push_back(变化项{新字段{位,键.at(8),端点{列[i]}}});
+            }
+        }
         for(std::size_t i=0;i<值.size();++i)
-            保护.项.push_back(变化项{新字段{本片位置{0},字键[i],端点{值[i]}}});
+            保护.项.push_back(变化项{新字段{本片位置{0},字键[i],i==3 ? 果 : 端点{值[i]}}});
         保护.项.push_back(变化项{新字段{本片位置{0},键_[5],直接值{std::int64_t{1}}}});
         auto 数=保护.项.size();
         if(!核发表(库.发布({std::move(保护)}),数,回))return false;
@@ -222,6 +239,32 @@ bool 重构_动态概念类::声明动作(重构_原声明& 声明,bool 建,变�
     auto* 生=条文内部::取值(读.逐项[1],本,键_[5],回);
     if(!边 || !生)return false;
     if(边->源!=父 || 边->目标!=本 || 边->角色 || *生!=直接值{std::int64_t{1}}){回.状态=判::损坏;return false;}
+    if(多){
+        求.项={读取项{邻接项{本,方向::出向,边类::父子,1}}};
+        读取结果 组读;
+        if(!取保护(库,求,组读,保护,回))return false;
+        auto* 子=条文内部::取边(组读.逐项.at(0),回);
+        if(!子)return false;
+        const auto 组=子->目标;
+        if(子->源!=本 || 子->角色!=1 || (声明.多项组!=稳定码{} && 声明.多项组!=组)){回.状态=判::引用冲突;return false;}
+        求.项={读取项{宿主字段项{组,键_[0]}},读取项{邻接项{组,方向::出向,边类::父子}}};
+        if(!取保护(库,求,组读,保护,回) || !核引用(组读.逐项[0],组,键_[0],键[7],回))return false;
+        const auto& 项组=组读.逐项[1];
+        if(项组.size()!=列.size()){回.状态=判::损坏;return false;}
+        std::vector<稳定码> 位(列.size());
+        for(const auto& 命:项组){
+            auto* 链=命.全项 ? std::get_if<外部关系>(&*命.全项) : nullptr;
+            if(!链 || 链->源!=组 || 链->角色<1 || static_cast<std::size_t>(链->角色)>列.size() ||
+                位.at(链->角色-1)!=稳定码{}){回.状态=判::损坏;return false;}
+            位.at(链->角色-1)=链->目标;
+        }
+        求.项.clear();
+        for(auto 点:位)求.项.push_back(读取项{宿主字段项{点,键[8]}});
+        if(!取保护(库,求,组读,保护,回))return false;
+        for(std::size_t i=0;i<列.size();++i)if(!核引用(组读.逐项[i],位[i],键[8],列[i],回))return false;
+        值[3]=组;
+        声明.多项组=组;
+    }
     for(std::size_t i=0;i<值.size();++i)if(!核引用(读.逐项[i+2],本,字键[i],值[i],回))return false;
     声明.动作=本;
     return true;

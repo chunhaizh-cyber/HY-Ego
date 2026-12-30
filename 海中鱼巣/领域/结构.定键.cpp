@@ -296,7 +296,8 @@ constexpr const char* 类名表[]{
     "HY-Ego/治理/结果项类型/v1",
     "HY-Ego/治理/被认知需求类型/v1",
     "HY-Ego/治理/任务类型/v1",
-    "HY-Ego/治理/任务虚拟存在类型/v1"};
+    "HY-Ego/治理/任务虚拟存在类型/v1",
+    "HY-Ego/治理/词条规格类型/v1"};
 constexpr const char* 栏名表[]{
     "HY-Ego/治理/函数绑定字段/v1",
     "HY-Ego/治理/出处字段/v1",
@@ -351,6 +352,10 @@ bool 重构_登记节点::核栏(std::initializer_list<栏> 必, std::initialize
         for (auto i = static_cast<size_t>(根); i<=static_cast<size_t>(末); ++i) {
             名.push_back(类名表[i]);
             类_.emplace(static_cast<种>(i),码{});
+        }
+        if (根==种::方法) {
+            名.push_back(类名表[static_cast<size_t>(种::词条规格)]);
+            类_.emplace(种::词条规格,码{});
         }
         for (size_t i=0; i<std::size(栏名表); ++i) if (适用栏(根,static_cast<栏>(i))) {
             名.push_back(根==种::被认知需求 && static_cast<栏>(i)==栏::出处 ? "HY-Ego/3100/需求来源项/v1" : 栏名表[i]);
