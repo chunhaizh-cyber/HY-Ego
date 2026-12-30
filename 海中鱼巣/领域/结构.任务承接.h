@@ -58,7 +58,8 @@ class 重构_任务承接 final : public 重构_登记所有者 {
     bool 投影(const 重构_完成服务&,基础数据::端点,基础数据::变化组&,重构_结构回执&) const;
     bool 核组(基础数据::端点,基础数据::端点,基础数据::变化组&,
         std::optional<基础数据::端点>&,重构_结构回执&) const;
-    重构_管理承接结果 办(const 基础数据::打开结果&,const 基础数据::核收引导结果*) const noexcept;
+    重构_管理承接结果 办(const 基础数据::打开结果&,const 基础数据::核收引导结果*,
+        const 基础数据::核收引导结果* 运行=nullptr) const noexcept;
 public:
     static 重构_管理承接结果 恢复(const 重构_任务类&,重构_需求类&,const 重构_双根服务&,
         const 普通应用配置&,const 基础数据::打开结果&) noexcept;

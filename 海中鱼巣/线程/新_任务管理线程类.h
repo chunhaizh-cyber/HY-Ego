@@ -474,6 +474,24 @@ struct 重构_结算数据 {
     新服务值结算工程报告函数 工程报告{};
 };
 struct 重构_承接输入;
+struct 重构_前驱环境 {
+    const 重构_承接输入& 入;
+    const 重构_结算数据& 定位;
+    const class 重构_因果类& 因;
+    const class 重构_动态概念类& 动;
+};
+// 只交当前筹办证据。基准的正式冻结属于首次采用发布。
+struct 重构_取得提议 {
+    重构_任务现态 父;
+    基础数据::稳定码 自我{},场景{},服务特征{},服务目标{},规则{},版本{},任务范围{},成员条件{};
+    基础数据::稳定码 集合类型{},集合特征{},快照{},固定态{},数量根{},正域{};
+    std::int64_t 当前{},目标{},需要下界{},需要上界{};
+    bool operator==(const 重构_取得提议&) const = default;
+};
+struct 重构_逆推结果 : 重构_结构回执 {
+    std::optional<重构_取得提议> 提议;
+    std::vector<重构_任务现态> 待核候选;
+};
 struct 重构_调度工作域 final {
 private:
     friend class 新_任务管理线程类;
@@ -497,6 +515,9 @@ class 新_任务管理线程类 final {
     static 重构_表达承接结果 承接交往表达(const 重构_承接输入&,const 重构_语言类&,
         const 重构_窗口出站环境&,基础数据::稳定码) noexcept;
     static 重构_结构回执 核调度范围(const 重构_承接输入&,const 重构_管理承接结果&) noexcept;
+    static 重构_逆推结果 提交取得筹办(const 重构_前驱环境&,重构_调度工作域&,
+        const 重构_任务现态&,重构_调度读取&) noexcept;
+    static 重构_逆推结果 筹办服务取得(const 重构_前驱环境&,重构_调度工作域&,const 重构_调度读取&) noexcept;
     static 重构_结构回执 保留调度段(const 重构_承接输入&,const 重构_管理承接结果&,重构_调度工作域&) noexcept;
     static 重构_结构回执 签发调度读取(重构_调度工作域&,const 重构_承接输入&,const 重构_任务现态&,重构_调度读取&) noexcept;
     friend class 重构_停门装配;
