@@ -34,10 +34,11 @@ struct 重构_片段证据 {
     // 只按正式名称目标核取。类型属于目标概念，不能据此给词条定类或选义。
     std::map<基础数据::稳定码,重构_非标量类型信息> 非标量目标;
     std::map<基础数据::稳定码,重构_指代定义> 指代目标;
+    重构_名称投影 投影;
 };
 struct 重构_片段组结果 : 重构_结构回执 { std::optional<重构_片段证据> 信息; };
 class 重构_解析类 final {
-    重构_片段组结果 合查(重构_自然句身份,重构_材料身份,std::span<const 重构_句界>,const 重构_名称类*) const noexcept;
+    重构_片段组结果 合查(重构_自然句身份,重构_材料身份,std::span<const 重构_句界>,const 重构_名称类*,基础数据::变化组* =nullptr) const noexcept;
     friend class 重构_关系实例类;
     重构_材料结果 取句文(重构_材料身份 原) const noexcept { return 词_.材料_.获取材料(原); }
     friend class 重构_词序取材;

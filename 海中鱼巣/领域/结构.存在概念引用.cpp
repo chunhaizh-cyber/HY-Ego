@@ -289,7 +289,7 @@ bool 重构_存在概念引用类::持有专属(端点 宿, std::span<const 端�
 } // namespace 海中鱼巣
 
 namespace 海中鱼巣 {
-bool 重构_存在概念引用类::核专属目标(稳定码 点, 稳定码 类, 变化组& 组, 答& 回) const {
+bool 重构_存在概念引用类::核专属目标(稳定码 点, 稳定码 类, 变化组& 组, 答& 回,稳定码* 目标存在) const {
     if (!就绪_) { 回.状态 = 判::未初始化; return false; }
     constexpr auto 专属 = "HY-Ego/7100/专属存在概念类型/v1";
     constexpr auto 生命 = "HY-Ego/7140/概念生命周期/v1";
@@ -323,6 +323,7 @@ bool 重构_存在概念引用类::核专属目标(稳定码 点, 稳定码 类,
     const auto* 期 = 条文内部::取值(读.逐项[0], 点, 寿, 回);
     if (!期) return false;
     if (*期 != 直接值{std::int64_t{1}}) { 回.状态 = 判::引用冲突; return false; }
+    if(目标存在)*目标存在=E;
     return true;
 }
 } // namespace 海中鱼巣

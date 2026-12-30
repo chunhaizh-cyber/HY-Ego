@@ -33,7 +33,7 @@ namespace 海中鱼巣 {
 } // namespace 海中鱼巣
 namespace 海中鱼巣 {
 重构_单句匹配 重构_词序取材::按当前解析(const 重构_解析类& 解,const 重构_表达模式类& 模,
-    重构_自然句身份 句,基础数据::变化组& 联) noexcept {
+    重构_自然句身份 句,基础数据::变化组& 联,std::size_t 匹配预算) noexcept {
     using namespace 定键内部;
     return 受理<重构_单句匹配>([&](重构_单句匹配& 回){
         if(&解.词_!=&模.词条_){回.状态=判::输入非法;return;}
@@ -52,13 +52,14 @@ namespace 海中鱼巣 {
         auto 集=模.查固定词(解.库_,原.信息->语言,序,联);
         if(!集.候选){static_cast<答&>(回)=std::move(集);return;}
         std::vector<重构_匹配片> 列;
+        std::vector<重构_需要匹配> 需要;
         for(auto& 片:*集.候选){
             auto 型=模.句型_.按码读取({片.定义.句型});
             if(!型.信息){static_cast<答&>(回)=std::move(型);return;}
             auto& 定=型.信息->定义;
             if(定.双子句() || 定.取材() || (!定.入站需要() && !定.后续.empty()))continue;
             std::map<std::string,std::size_t> 位;
-            for(std::size_t j=0;j<序.size();++j){
+            for(std::size_t j=0;j<片.定义.组成.size();++j){
                 const auto& 元=片.定义.组成.at(j);
                 if(元.词条==基础数据::稳定码{} && !位.emplace(元.角色,j).second){
                     回.状态=判::范围未开放;return;
@@ -80,15 +81,46 @@ namespace 海中鱼巣 {
             }
             if(!合)continue;
             auto 甲=位.at(定.位置[0].局部),乙=位.at(定.位置[1].局部);
-            std::vector<重构_词出现> 后续;
+            if(!定.入站需要()){
+                列.push_back({std::move(片),std::move(*型.信息),{析.词序.at(甲),析.词序.at(乙)}});
+                continue;
+            }
+            const auto& 组成=片.定义.组成;
+            std::vector<std::size_t> 顺序{甲,乙};
             for(const auto& 角:定.后续){
                 if(!位.contains(角.局部)){回.状态=判::损坏;return;}
-                后续.push_back(析.词序.at(位.at(角.局部)));
+                顺序.push_back(位.at(角.局部));
             }
-            列.push_back({std::move(片),std::move(*型.信息),{析.词序.at(甲),析.词序.at(乙)},std::move(后续)});
+            // 按固定词锚分割，每槽至少一个词。迭代回溯只保留本次路径。
+            std::vector<std::size_t> 首(组成.size()+1),下次(组成.size()+1);
+            std::size_t i=0;
+            for(;;){
+                if(!匹配预算){回.状态=判::资源失败;return;}
+                --匹配预算;
+                if(i==组成.size()){
+                    if(首[i]==序.size()){
+                        重构_需要匹配 项{片.身份.编码,型.信息->身份.编码,型.信息->内容定义,{}};
+                        for(auto j:顺序)项.逻辑.push_back({首[j],首[j+1],
+                            {析.词序.at(首[j]).原文范围.起始,析.词序.at(首[j+1]-1).原文范围.结束}});
+                        需要.push_back(std::move(项));
+                    }
+                }else{
+                    auto 固=组成[i].词条;
+                    const bool 槽=固==基础数据::稳定码{};
+                    auto 末=下次[i] ? 下次[i] : 首[i]+1;
+                    const auto 最迟=序.size()-(组成.size()-i-1);
+                    if(末<=最迟 && (槽 || (末==首[i]+1 && 序[首[i]]==固))){
+                        下次[i]=末+1;
+                        ++i;首[i]=末;下次[i]=0;
+                        continue;
+                    }
+                }
+                if(!i)break;
+                --i;
+            }
         }
         if(!同根复核(解.库_,联,回))return;
-        回.信息.emplace(重构_当前词序{std::move(*原.信息),std::move(析),std::move(列)});
+        回.信息.emplace(重构_当前词序{std::move(*原.信息),std::move(析),std::move(列),std::move(需要)});
         回.状态=判::已读;
     });
 }

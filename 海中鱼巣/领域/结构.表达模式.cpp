@@ -293,7 +293,21 @@ namespace 海中鱼巣 {
             if(定.语种!=语.编码){回.状态=判::引用冲突;return;}
             for(auto [位,w]:命中组)if(static_cast<std::size_t>(位)>定.组成.size() ||
                 定.组成[位-1].词条!=w){回.状态=判::损坏;return;}
-            if(定.组成.size()!=序.size())continue;
+            if(定.组成.size()>序.size())continue;
+            if(定.组成.size()<序.size()){
+                auto 型=句型_.按码读取({定.句型});
+                if(!型.信息){static_cast<答&>(回)=std::move(型);return;}
+                if(!型.信息->定义.入站需要())continue;
+                // 多词槽只交固定词有序子序列，完整分配由词序所有者处理。
+                auto 下=序.begin();bool 足=true;
+                for(const auto& 元:定.组成){
+                    if(元.词条!=稳定码{})下=std::find(下,序.end(),元.词条);
+                    if(下==序.end()){足=false;break;}
+                    ++下;
+                }
+                if(!足)continue;
+                列.push_back(std::move(*实.信息));continue;
+            }
             bool 合=true;
             for(std::size_t j=0;j<序.size();++j)
                 if(定.组成[j].词条!=稳定码{} && 定.组成[j].词条!=序[j]){合=false;break;}

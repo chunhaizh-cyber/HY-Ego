@@ -1,6 +1,8 @@
 #pragma once
 #include "../领域/字段询问.数据.h"
 #include "../领域/结构.关系实例.h"
+#include "取材.词序.h"
+#include <set>
 #include "../领域/接收认知来源.数据.h"
 #include "../领域/新_语言类.h"
 #include "../领域/概念_存在类.h"
@@ -205,6 +207,23 @@ struct 重构_接收根来源 {
     重构_句界 原文范围{};
     std::vector<std::int64_t> 根出现路径;
 };
+enum class 重构_量值分流 { 未声明, 非法, 单位未决, 单位多义, 类型未决, 单位不符, 超域, 同型候选 };
+struct 重构_需要外参 {
+    重构_需要匹配 原槽;
+    std::optional<重构_指代身份> 说话者规则;
+    std::set<基础数据::稳定码> 目标候选,类型候选,单位候选;
+    std::optional<std::int64_t> 原数;
+    std::optional<重构_句界> 单位范围;
+    重构_量值分流 量值=重构_量值分流::未声明;
+};
+struct 重构_需要取材 {
+    重构_接收根来源 来源;
+    基础数据::稳定码 原角色{},说话者{},受话者{};
+    重构_解析信息 解析;
+    std::optional<重构_片段证据> 名称;
+    std::vector<重构_需要外参> 候选;
+};
+struct 重构_需要取材结果 : 重构_结构回执 {std::optional<重构_需要取材> 信息;};
 struct 重构_同源还原 : 重构_结构回执 {
     std::optional<重构_采用分流> 结果;
     std::optional<重构_直接采用> 采用;
@@ -215,6 +234,9 @@ public:
     // 仅接收已完成分界且实际只使用双方角色的整句。外设 M 不写入内部解析。
     static 重构_解析结果 保存双方语境解析(const struct 重构_窗口出站环境&,const struct 重构_交往内容&,
         const 重构_解析类&,const 重构_解析输入&,const 重构_接收根来源&) noexcept;
+    static 重构_需要取材结果 读取入站需要外参(const struct 重构_窗口出站环境&,const struct 重构_交往内容&,
+        const 重构_解析类&,const 重构_表达模式类&,const 重构_名称类&,重构_自然句身份,重构_材料身份,
+        const 重构_接收根来源&,std::size_t 匹配预算) noexcept;
     static 重构_同源还原 读取已采用根(const struct 重构_窗口出站环境&,const struct 重构_交往内容&,
         const 重构_关系实例类&,const class 重构_表达模式类&,重构_自然句身份,const 重构_接收根来源&) noexcept;
     接收需求认知服务(新_外设世界树类&,新_自然语言世界树类&,

@@ -10180,3 +10180,110 @@ namespace 海中鱼巣 {
     });
 }
 }
+#include <charconv>
+namespace 海中鱼巣 {
+重构_需要取材结果 接收需求认知服务::读取入站需要外参(const 重构_窗口出站环境& 窗,
+    const 重构_交往内容& 反向,const 重构_解析类& 解,const 重构_表达模式类& 模,const 重构_名称类& 名,
+    重构_自然句身份 句,重构_材料身份 合同,const 重构_接收根来源& K,std::size_t 预算) noexcept {
+    using namespace 定键内部;
+    using 码=基础数据::稳定码;
+    using 量=重构_量值分流;
+    return 受理<重构_需要取材结果>([&](重构_需要取材结果& 回){
+        const auto M=K.接收消息节点;
+        if(M==码{} || 反向.原角色==码{} || 合同.编码==码{}){回.状态=判::输入非法;return;}
+        if(!K.根出现路径.empty() || K.原文范围.起始!=0){回.状态=判::范围未开放;return;}
+        基础数据::变化组 联;
+        if(!重构_任务承接::核交往原窗(反向,窗,联,回,M,&解.库_))return;
+        auto 件=窗.消息.按码读取(窗.存在,窗.服务,窗.值,窗.页.场景,M);
+        if(!件.信息){static_cast<答&>(回)=std::move(件);return;}
+        auto 读=重构_词序取材::按当前解析(解,模,句,联,预算);
+        if(!读.信息){static_cast<答&>(回)=std::move(读);return;}
+        auto& 材=*读.信息;
+        auto 文=解.取句文(材.句.原文);
+        if(!文.信息){static_cast<答&>(回)=std::move(文);return;}
+        const std::string_view 正文=文.信息->原文;
+        if(材.析.内容.入站双方!=反向.原角色 || 材.句.范围!=K.原文范围 ||
+            件.信息->身份!=M || 件.信息->方向!=重构_消息方向::接收 || 件.信息->窗口!=窗.页.窗口 ||
+            件.信息->场景!=窗.页.场景 || 正文.empty() || 正文!=件.信息->正文){回.状态=判::引用冲突;return;}
+        std::vector<std::size_t> 字节;
+        for(std::size_t i=0;i<正文.size();++i)
+            if((static_cast<unsigned char>(正文[i])&0xc0)!=0x80)字节.push_back(i);
+        if(K.原文范围.结束<=0 || static_cast<std::size_t>(K.原文范围.结束)!=字节.size()){
+            回.状态=判::引用冲突;return;
+        }
+        字节.push_back(正文.size());
+        // 原窗核交接受表达方向，恢复当次来话须反转。
+        重构_需要取材 出{K,反向.原角色,反向.受话者,反向.说话者,std::move(材.析),{},{}};
+        using 区=std::pair<std::int64_t,std::int64_t>;
+        std::map<区,码> 词;
+        for(auto& 匹:材.需要){
+            if(匹.逻辑.size()!=3 && 匹.逻辑.size()!=4){回.状态=判::损坏;return;}
+            auto& 项=出.候选.emplace_back();
+            项.原槽=std::move(匹);
+            auto& 槽=项.原槽.逻辑;
+            for(std::size_t i=0;i<3;++i)词.try_emplace({槽[i].界.起始,槽[i].界.结束});
+            if(槽.size()==3)continue;
+            项.量值=量::非法;
+            const auto 左=字节.at(槽[3].界.起始),右=字节.at(槽[3].界.结束);
+            if(左>=右 || 正文[左]=='+')continue;
+            std::int64_t 数{};
+            const auto [尾,错]=std::from_chars(正文.data()+左,正文.data()+右,数);
+            if(错!=std::errc{})continue;
+            auto 起=static_cast<std::size_t>(尾-正文.data()),止=右;
+            while(起<止 && (正文[起]==' ' || 正文[起]=='\t'))++起;
+            while(起<止 && (正文[止-1]==' ' || 正文[止-1]=='\t'))--止;
+            if(起==止)continue;
+            const 重构_句界 界{槽[3].界.起始+static_cast<std::int64_t>(起-左),
+                槽[3].界.结束-static_cast<std::int64_t>(右-止)};
+            项.原数=数;项.单位范围=界;项.量值=量::单位未决;
+            词.try_emplace({界.起始,界.结束});
+        }
+        if(!词.empty()){
+            std::vector<重构_句界> 范围;
+            for(const auto& [段,点]:词)范围.push_back({段.first,段.second});
+            auto 据=解.合查(句,合同,范围,&名,&联);
+            if(!据.信息){static_cast<答&>(回)=std::move(据);return;}
+            出.名称=std::move(据.信息);
+            const auto& 证=*出.名称;
+            for(auto& 项:证.命中)词.at({项.范围.起始,项.范围.结束})=项.词条.编码;
+            const std::vector<重构_名称信息> 无;
+            auto 取名=[&](重构_句界 界)->const auto&{
+                const auto W=词.at({界.起始,界.结束});
+                return W==码{} ? 无 : 证.名称.at(W);
+            };
+            for(auto& 项:出.候选){
+                const auto& 槽=项.原槽.逻辑;
+                auto& 主=取名(槽[0].界);
+                if(主.size()==1){
+                    auto* 代=std::get_if<重构_指代命名依据>(&主.front().裁决.目标);
+                    if(代 && 证.指代目标.at(代->定义.编码).声明.规格.规则==指代声明规则::作用域说话者)
+                        项.说话者规则=代->定义;
+                }
+                for(auto& 称:取名(槽[1].界)){
+                    auto* 类=std::get_if<重构_概念身份>(&称.裁决.目标);
+                    if(类 && 证.投影.专属存在.contains(类->编码))项.目标候选.insert(证.投影.专属存在.at(类->编码));
+                }
+                for(auto& 称:取名(槽[2].界)){
+                    auto* 类=std::get_if<重构_概念身份>(&称.裁决.目标);
+                    if(!类 || !证.投影.标量.contains(类->编码))continue;
+                    const auto& 型=证.投影.标量.at(类->编码);
+                    if(型.材料==重构_特征材料::I64标量 && 型.单位)项.类型候选.insert(类->编码);
+                }
+                if(!项.单位范围)continue;
+                for(auto& 称:取名(*项.单位范围)){
+                    auto* 类=std::get_if<重构_概念身份>(&称.裁决.目标);
+                    if(类 && 证.投影.计量.contains(类->编码))项.单位候选.insert(类->编码);
+                }
+                if(项.单位候选.empty())continue;
+                if(项.单位候选.size()!=1){项.量值=量::单位多义;continue;}
+                if(项.类型候选.size()!=1){项.量值=量::类型未决;continue;}
+                const auto& 型=证.投影.标量.at(*项.类型候选.begin());
+                if(型.单位->编码!=*项.单位候选.begin()){项.量值=量::单位不符;continue;}
+                项.量值=(*项.原数<型.下界 || *项.原数>型.上界) ? 量::超域 : 量::同型候选;
+            }
+        }
+        if(!同根复核(解.库_,联,回))return;
+        回.信息.emplace(std::move(出));回.状态=判::已读;回.步骤=步::交付;
+    });
+}
+}

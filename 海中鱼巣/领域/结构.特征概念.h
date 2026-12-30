@@ -158,6 +158,11 @@ struct 重构_颜色结果 : 重构_颜色回执 { std::optional<重构_颜色�
 struct 重构_颜色比较结果 : 重构_颜色回执 { std::optional<bool> 相等; };
 struct 重构_颜色聚合结果 : 重构_颜色回执 { std::optional<std::vector<重构_颜色材料身份>> 有序域; };
 
+struct 重构_名称投影 {
+    std::map<基础数据::稳定码,基础数据::稳定码> 专属存在;
+    std::map<基础数据::稳定码,重构_先天类型信息> 标量;
+    std::map<基础数据::稳定码,重构_计量信息> 计量;
+};
 class 重构_特征概念类 final {
     friend class 重构_任务承接;
     friend class 重构_根目标类;
@@ -257,7 +262,7 @@ class 重构_特征概念类 final {
     重构_待完善结果 取待完善(基础数据::稳定码 来源, 基础数据::稳定码 点,
         const 重构_待完善声明*, 基础数据::变化组* 证 = nullptr) const noexcept;
     bool 核普通目标(基础数据::稳定码, bool&, 基础数据::变化组&, 重构_结构回执&,
-        std::map<基础数据::稳定码,重构_非标量类型信息>* = nullptr) const;
+        std::map<基础数据::稳定码,重构_非标量类型信息>* = nullptr,重构_名称投影* = nullptr) const;
     重构_非标量类型结果 按码取非标量(const 重构_概念身份&, 基础数据::变化组*) const noexcept;
     bool 参加计数(新_基础数据集&, const 重构_非标量类型信息&, 基础数据::变化组&, 重构_结构回执&) const;
     bool 参加解除反向(基础数据::稳定码,基础数据::稳定码,基础数据::稳定码&,
