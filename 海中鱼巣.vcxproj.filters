@@ -232,6 +232,9 @@
     <ClCompile Include="海中鱼巣\启动.应用程序.cpp">
       <Filter>源文件</Filter>
     </ClCompile>
+    <ClCompile Include="海中鱼巣\装配.新库首轮.cpp">
+      <Filter>源文件</Filter>
+    </ClCompile>
     <ClCompile Include="海中鱼巣\界面\宿主.网页对话.cpp">
       <Filter>源文件</Filter>
     </ClCompile>

@@ -463,7 +463,11 @@ struct 新贡献治理工作接收结果 final {
 
 enum class 新表达任务推进结果 : std::uint8_t { 本次推进结束, 保护变化需重读, 等待输出变化 };
 
+struct 重构_承接输入;
+struct 重构_管理承接结果;
 class 新_任务管理线程类 final {
+    friend class 重构_停门装配;
+    static 重构_管理承接结果 停门承接(const 重构_承接输入&) noexcept;
 public:
     bool 装配服务反馈(新服务反馈端口);
     bool 提交服务反馈执行(const 新服务反馈工作&);
