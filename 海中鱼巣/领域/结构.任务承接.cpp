@@ -497,7 +497,7 @@ bool 重构_任务承接::核交往原窗(const 重构_交往内容& 源,const �
         if(!原.信息){回=std::move(原);return false;}
         const auto& 组员=原.信息->成员;
         if(组员.size()>std::size_t(INT64_MAX) ||
-           页.特征[3].值史.当前.当前值!=重构_准确值载体{整(组员.size())})return 拒(判::引用冲突);
+           页.特征[4].值史.当前.当前值!=重构_准确值载体{整(组员.size())})return 拒(判::引用冲突);
         if(!组员.empty())return 拒(判::范围未开放);
     }
     return true;

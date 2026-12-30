@@ -572,3 +572,41 @@ namespace 海中鱼巣 {
     });
 }
 }
+
+#include "../领域/新_需求类.h"
+namespace 海中鱼巣 {
+重构_结构回执 重构_语法初始化::办理目标形式词义(const 重构_语言类& 语,重构_不可变材料类& 材,
+    重构_词条类& 词,const 重构_先天概念类& 图,基础数据::稳定码 域,bool 建) noexcept {
+    return 受理<答>([&](答& 回){
+        if(&语.材料_!=&材 || &词.语言_!=&语 || 语.首建_!=建){回.状态=判::输入非法;return;}
+        auto 中=语.按登记键查询("zh-CN");
+        if(!中.信息){回=std::move(中);return;}
+        auto 合=材.读取规范化合同();
+        if(!合.信息){回=std::move(合);return;}
+        const auto 中文=中.信息->身份;
+        const auto 合同=合.信息->字节精确.身份;
+        constexpr auto 文档="装配.普通应用.cpp";
+        constexpr auto 版本="b826e28f82f7dd7c5f5af79f20b1a3fb6161765b";
+        struct 声明 {const char* 面;新需求目标形式 形式;int 行;};
+        constexpr 声明 表[]={{"值",新需求目标形式::值,8471},{"值目标",新需求目标形式::值,8471},
+            {"变化方向",新需求目标形式::变化方向,8472}};
+        for(const auto& x:表){
+            重构_词条结果 W;
+            if(建){
+                auto 面=材.取声明词面(文档,版本,x.行,x.面,true);
+                if(!面.信息){回=std::move(面);return;}
+                W=词.建立或取得({中文,合同,面.信息->身份,x.面});
+            }else W=词.按片段查询(中文,合同,x.面);
+            if(!W.信息){回=std::move(W);return;}
+            重构_枚举词义 义{{},W.信息->身份.编码,域,static_cast<std::int64_t>(x.形式),
+                std::string(文档)+"@"+版本+"#"+std::to_string(x.行)};
+            auto 查=语.办枚举义(词,图,中文,义.词,412,域,建 ? &义 : nullptr,nullptr);
+            if(!查.项){回=std::move(查);return;}
+            if(std::none_of(查.项->begin(),查.项->end(),[&](const auto& 项){
+                return 项.成员==义.成员 && 项.出处==义.出处;
+            })){回.状态=判::材料缺失;return;}
+        }
+        回.状态=判::已读;回.步骤=步::交付;
+    });
+}
+}

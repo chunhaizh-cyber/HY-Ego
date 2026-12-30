@@ -38,6 +38,7 @@ class 重构_词条类 final {
     重构_词条键结果 取键(重构_词条身份,基础数据::变化组*) const noexcept;
     friend class 重构_表达模式类;
     friend class 重构_语法初始化;
+    friend class 重构_语言类;
     friend class 重构_解析类;
     friend class 重构_词出现类;
     bool 核片段域(重构_语言身份,重构_材料身份&,重构_结构回执&) const;

@@ -51,7 +51,20 @@ struct 重构_表达结果 : 重构_结构回执 {
     基础数据::稳定码 需求{};
     std::optional<重构_交往内容> 信息;
 };
+struct 重构_枚举词义 {
+    基础数据::稳定码 身份{},词{},范围{};
+    std::int64_t 成员{};
+    std::string 出处;
+    bool operator==(const 重构_枚举词义&) const = default;
+};
+struct 重构_枚举词义结果 : 重构_结构回执 {
+    std::optional<std::vector<重构_枚举词义>> 项;
+};
 class 重构_语言类 final {
+    std::array<基础数据::稳定码,5> 词义键_{};
+    重构_枚举词义结果 办枚举义(const class 重构_词条类&,const class 重构_先天概念类&,
+        重构_语言身份,基础数据::稳定码 词,int 域槽,基础数据::稳定码 范围,
+        const 重构_枚举词义*,基础数据::变化组*) const noexcept;
     friend class 重构_任务承接;
     std::array<基础数据::稳定码,14> 表达键_{};
     重构_表达结果 办交往(基础数据::稳定码,const 重构_交往内容*,基础数据::变化组&) const noexcept;
