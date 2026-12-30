@@ -6,7 +6,7 @@ namespace 海中鱼巣 {
 struct 普通应用配置;
 class 重构_语言类;
 struct 重构_窗口出站环境;
-struct 重构_交往表达;
+struct 重构_交往内容;
 struct 重构_任务现态 {
     基础数据::稳定码 任务{},需求{},虚拟存在{},状态特征{},固定态{},场景{};
     std::int64_t 状态值{};
@@ -31,8 +31,10 @@ class 重构_任务承接 final : public 重构_登记所有者 {
     friend class 字段询问本能运行服务;
     const class 重构_语言类* 语言_{};
     const struct 重构_窗口出站环境* 窗_{};
-    bool 核交往(const struct 重构_交往表达&,const struct 重构_窗口出站环境&,
-        基础数据::变化组&,重构_结构回执&) const;
+    static bool 核交往原窗(const struct 重构_交往内容&,const struct 重构_窗口出站环境&,
+        基础数据::变化组&,重构_结构回执&,基础数据::稳定码 原消息,const 新_基础数据集*);
+    bool 核交往(const struct 重构_交往内容&,const struct 重构_窗口出站环境&,
+        基础数据::变化组&,重构_结构回执&,基础数据::稳定码 原消息={}) const;
     重构_表达承接结果 办表达(基础数据::稳定码) const noexcept;
     static 重构_管理承接结果 首次承接(const 重构_任务类& 任,重构_需求类& 需,const 重构_双根服务& 服,
         const 普通应用配置& 配置,const 基础数据::打开结果& 开,const 基础数据::核收引导结果& 收) noexcept {

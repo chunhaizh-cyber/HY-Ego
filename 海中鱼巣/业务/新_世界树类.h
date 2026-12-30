@@ -332,6 +332,10 @@ struct 新自我关注交互场景保护 final {
 };
 
 class 新_世界树类 final : public 自我场景关系读取接口, private 新因果动作证据提供者 {
+    friend class 新_自我线程类;
+    static bool 核本窗参与(const class 重构_存在类&,const struct 重构_组成服务&,
+        const struct 重构_外设窗口&,const struct 重构_内窗参与&,struct 重构_传输凭据&,
+        struct 重构_结构回执&) noexcept;
 public:
     新世界需求引用依据读取结果 读取需求引用更新依据(稳定编码, 稳定编码, 稳定编码) const noexcept;
     新世界需求引用准备结果 准备需求引用改变(const 新世界需求引用组合请求&) noexcept;
