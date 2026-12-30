@@ -175,7 +175,7 @@ void 核存在集合(const 重构_特征概念类& 型, const 重构_单例信�
         型.比较存在集合(一, 全.信息->身份).结果 == 1 && 型.比较存在集合(二, 全.信息->身份).结果 == 0);
 }
 
-void 核自我(bool 首建, bool 集合 = false, bool 双根 = false, bool 询问 = false, bool 首子 = false, bool 直接 = false, bool 混合 = false, bool 联合 = false, bool 同库 = false, bool 治理投影 = false) {
+void 核自我(bool 首建, bool 集合 = false, bool 双根 = false, bool 询问 = false, bool 首子 = false, bool 直接 = false, bool 混合 = false, bool 联合 = false, bool 同库 = false, bool 治理投影 = false, bool 获取对象 = false) {
     using 自我 = 重构_自我初始化;
     新_基础数据集 库;
     重构_四根引用 引用;
@@ -441,9 +441,9 @@ void 核自我(bool 首建, bool 集合 = false, bool 双根 = false, bool 询�
             核(库.关闭({}).结果状态==结论::已关闭);
             return;
         }
-        if(直接 || 混合){
-            auto 核交=混合 ? 进入场景本能运行服务::核交进入场景登记 : 服务对象本能运行服务::核交交互者登记;
-            const auto 来源=混合 ? 重构_非标量来源::所在场景 : 重构_非标量来源::交互者;
+        if(直接 || 混合 || 获取对象){
+            auto 核交=获取对象 ? 服务对象本能运行服务::核交服务对象登记 : 混合 ? 进入场景本能运行服务::核交进入场景登记 : 服务对象本能运行服务::核交交互者登记;
+            const auto 来源=获取对象 ? 重构_非标量来源::服务对象 : 混合 ? 重构_非标量来源::所在场景 : 重构_非标量来源::交互者;
             using 栏=重构_登记栏;
             重构_方法类 方法(库);
             重构_方法登记环境 环{库,概念,图,场景,特征,状态,方法};
@@ -452,6 +452,17 @@ void 核自我(bool 首建, bool 集合 = false, bool 双根 = false, bool 询�
             if(首建){
                 for(auto 类:{源::条件结果配对数,源::已知结果配对数})核(型.建立或取得先天类型(类).信息.has_value());
                 if(!混合)核(型.建立或取得非标量类型(重构_非标量来源::交互者).信息.has_value());
+                if(获取对象){
+                    for(auto 代:{重构_非标量来源::身份类别,重构_非标量来源::参与交互者})
+                        核(型.建立或取得非标量类型(代).信息.has_value());
+                    for(auto 代:{重构_先天存在类目::人类,重构_先天存在类目::临时交互场景}){
+                        auto 建=型.建立或取得先天类别(代);
+                        if(!建.信息)Assert::Fail((L"类别 "+std::to_wstring(int(代))+L" 状态 "+std::to_wstring(int(建.状态))+
+                            L" 步骤 "+std::to_wstring(int(建.步骤))+L" 读回 "+std::to_wstring(建.读回原因 ? int(*建.读回原因) : -1)).c_str());
+                        核(建.状态==判::新建 && 建.发表);
+                    }
+                    核(型.建立或取得非标量类型(来源).信息.has_value());
+                }
                 auto 初=核交(环,需求,原,配置,true,{});
                 if(!初.信息){
                     auto 报告=L"方法登记 "+std::to_wstring(int(初.状态))+L" 步骤 "+std::to_wstring(int(初.步骤))+
@@ -463,7 +474,7 @@ void 核自我(bool 首建, bool 集合 = false, bool 双根 = false, bool 询�
                 核(初.状态==判::新建 && 初.发表);
             }
             auto 据=型.读取非标量类型(来源);
-            auto 定=方法.按登记名查询(混合 ? 新本能函数登记名_进入场景 : 新本能函数登记名_获取交互者);
+            auto 定=方法.按登记名查询(获取对象 ? 新本能函数登记名_获取服务对象 : 混合 ? 新本能函数登记名_进入场景 : 新本能函数登记名_获取交互者);
             核(据.信息 && 定.信息 && 定.信息->实体!=定.信息->虚拟存在);
             auto 读=核交(环,需求,原,配置,false,{定.信息->实体});
             核(读.状态==判::已读 && 读.信息 && 读.初态 && !读.发表 && 读.动作!=稳定码{});
@@ -471,7 +482,31 @@ void 核自我(bool 首建, bool 集合 = false, bool 双根 = false, bool 询�
             核(头.身份==定.信息->实体 && 头.子项.size()==1 && 头.子项.front().身份==定.信息->虚拟存在 &&
                 头.引用.at(栏::登记结果)==据.信息->身份.编码 && 读.启用或状态特征==读.初态->特征[0]);
             const auto& 列=头.子项.front().子项;
-            if(混合){
+            if(获取对象){
+                auto 人=型.读取先天类别(重构_先天存在类目::人类);
+                auto 景=型.读取先天类别(重构_先天存在类目::临时交互场景);
+                auto 身=型.读取非标量类型(重构_非标量来源::身份类别);
+                auto 交=型.读取非标量类型(重构_非标量来源::交互者);
+                auto 参=型.读取非标量类型(重构_非标量来源::参与交互者);
+                核(人.信息 && 景.信息 && 身.信息 && 交.信息 && 参.信息 && !人.发表 && !景.发表);
+                核(人.信息->概念!=景.信息->概念 && 景.信息->条件==参.信息->身份 &&
+                    std::get<重构_受限存在域>(据.信息->值域).上位==人.信息->概念.编码 &&
+                    据.信息->聚合==重构_特征聚合::不自动聚合);
+                auto 点=型.按码读取文本单点(值,身.信息->身份,人.信息->条件);
+                核(点.信息 && 点.信息->身份!=身.信息->身份);
+                auto 文=值.获取特征值(点.信息->成员);
+                核(文.信息 && std::get<std::string>(文.信息->内容.材料)=="自然人");
+                const std::array 预{双.信息->自我.专属.编码,据.信息->身份.编码,景.信息->概念.编码,
+                    参.信息->身份.编码,人.信息->概念.编码,交.信息->身份.编码};
+                核(列.size()==预.size() && 列[0].子项.size()==2 && 列[2].子项.size()==1 &&
+                    列[1].数值==1 && 列[3].数值==3 && 列[5].数值==1);
+                for(std::size_t i=0;i<列.size();++i){
+                    auto 查=方法.按位置读取规格(头.身份,i+1);
+                    核(列[i].引用.at(栏::范围概念)==预[i] && 查.规格 && 查.规格->规格==列[i].身份);
+                }
+                核(读.治理 && 读.治理->各项[1].值史.当前.当前值==重构_准确值载体{std::int64_t{0}} &&
+                    读.治理->各项[2].值史.当前.当前值==重构_准确值载体{std::int64_t{0}});
+            }else if(混合){
                 核(列.size()==3 && 列[0].子项.size()==1 && 头.引用.at(栏::参数映射)!=双.信息->自我.专属.编码);
                 const auto 存在根=std::get<重构_存在引用域>(据.信息->值域).存在根;
                 for(std::size_t i=0;i<3;++i){
@@ -1969,6 +2004,8 @@ void 核外设来源(bool 首建) {
     核(库.关闭({}).结果状态==结论::已关闭);
 }
 } // namespace
+void Scenes::ServiceClassInput() { 核自我(true,true,true,false,false,false,false,false,false,false,true); }
+void Scenes::ServiceClassRecovery() { 核自我(false,true,true,false,false,false,false,false,false,false,true); }
 void Scenes::WindowPairInput() { 定义验证(true,false,false,false,false,false,false,false,false,false,false,true); }
 void Scenes::WindowPairRecovery() { 定义验证(false,false,false,false,false,false,false,false,false,false,false,true); }
 void Scenes::AuthorityInput() { 定义验证(true,false,false,false,false,false,false,false,false,false,true); }

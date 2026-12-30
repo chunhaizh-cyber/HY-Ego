@@ -42,6 +42,8 @@ class 服务对象本能运行服务 final : public 新服务对象获取本能�
                                    public std::enable_shared_from_this<服务对象本能运行服务>
 {
   public:
+    static 重构_声明治理结果 核交服务对象登记(const 重构_方法登记环境&,重构_需求类&,
+        const 重构_双根服务&,const 普通应用配置&,bool,const 重构_登记方法身份&) noexcept;
     static 重构_声明治理结果 核交交互者登记(const 重构_方法登记环境&,重构_需求类&,
         const 重构_双根服务&,const 普通应用配置&,bool,const 重构_登记方法身份&) noexcept;
     服务对象本能运行服务(新_世界树类 &, 新_外设世界树类 &, 新_方法类 &, 新_任务类 &, 新_存在类 &, 新_特征类 &,

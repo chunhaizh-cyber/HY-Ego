@@ -6,6 +6,8 @@ using namespace Microsoft::VisualStudio::CppUnitTestFramework;
 
 TEST_CLASS(Scenes) {
 public:
+    TEST_METHOD(ServiceClassInput);
+    TEST_METHOD(ServiceClassRecovery);
     TEST_METHOD(WindowPairInput);
     TEST_METHOD(WindowPairRecovery);
     TEST_METHOD(AuthorityInput);

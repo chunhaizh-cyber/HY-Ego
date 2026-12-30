@@ -191,6 +191,7 @@ public:
     static constexpr auto 语言片段分词入口=&新_本能函数集::语言片段分词;
     static constexpr auto 未登记片段建立或取得词条入口=&新_本能函数集::未登记片段建立或取得词条;
     static constexpr auto 进入场景入口=&新_本能函数集::进入场景;
+    static constexpr auto 服务对象入口=&新_本能函数集::获取服务对象;
     static constexpr auto 交互者入口=&新_本能函数集::获取交互者;
     static constexpr auto 窗口表达入口=&新_本能函数集::向交互窗口表达;
     static constexpr auto 询问入口=&新_本能函数集::通用询问;
