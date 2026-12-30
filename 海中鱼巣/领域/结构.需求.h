@@ -19,6 +19,8 @@ class 重构_需求类 final {
 public:
     重构_结构回执 初始化登记(新_基础数据集&, 重构_引导方式) noexcept;
     重构_登记结果 发布(const 重构_登记节点&, const 重构_登记所有者*) const noexcept;
+    重构_登记定位结果 按登记码定位(基础数据::稳定码) const noexcept;
+    重构_登记定位结果 按来源项查询(基础数据::稳定码) const noexcept;
     重构_登记结果 按码读取(基础数据::稳定码, const 重构_登记所有者*) const noexcept;
 
     // 只核字段组合。适用性、准入及满足状态由需求所有者决定。

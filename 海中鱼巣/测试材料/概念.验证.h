@@ -18,6 +18,8 @@ public:
     TEST_METHOD(DemandScopeRecovery);
     TEST_METHOD(CompleteMethodInput);
     TEST_METHOD(CompleteMethodRecovery);
+    TEST_METHOD(RegistryKeyInput);
+    TEST_METHOD(RegistryKeyRecovery);
     TEST_METHOD(QuestionConceptInput);
     TEST_METHOD(QuestionConceptRecovery);
     TEST_METHOD(InnateGraphInput);

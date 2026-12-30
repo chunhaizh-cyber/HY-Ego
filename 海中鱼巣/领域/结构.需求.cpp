@@ -38,6 +38,12 @@ using 基础数据::稳定码;
     return 登记_.办({},&项,主);
 }
 
+重构_登记定位结果 重构_需求类::按登记码定位(稳定码 点) const noexcept {
+    return 登记_.定位(点,{});
+}
+重构_登记定位结果 重构_需求类::按来源项查询(稳定码 据) const noexcept {
+    return 登记_.定位({},据);
+}
 重构_登记结果 重构_需求类::按码读取(稳定码 点, const 重构_登记所有者* 主) const noexcept {
     return 登记_.办(点,nullptr,主);
 }

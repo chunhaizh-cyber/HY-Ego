@@ -1,6 +1,9 @@
 #include "结构.方法.h"
+#include "校验.语言文本.h"
+#include <limits>
 #include "结构.先天概念.h"
 #include "结构.不可变材料.h"
+#include "结构.特征.h"
 #include <algorithm>
 #include <set>
 
@@ -383,6 +386,165 @@ using 基础数据::稳定码;
 
 重构_登记结果 重构_方法类::发布(const 重构_登记节点& 项, const 重构_登记所有者* 主) const noexcept {
     return 登记_.办({},&项,主);
+}
+
+std::string 重构_方法类::绑定键(std::string_view 名){
+    return "HY-Ego/5360/本能绑定/"+std::string(名);
+}
+重构_登记定位结果 重构_方法类::按登记码定位(稳定码 点) const noexcept {
+    return 登记_.定位(点,{});
+}
+重构_登记定位结果 重构_方法类::按登记名查询(std::string_view 名) const noexcept {
+    return 受理<重构_登记定位结果>([&](重构_登记定位结果& 回){
+        if(!登记_.库_){回.状态=判::未初始化;return;}
+        if(名.empty() || 名.find('\0')!=名.npos || !严格语言文本(std::string(名))){
+            回.状态=判::输入非法;return;
+        }
+        const auto 标=绑定键(名);
+        回=登记_.定位({},{},标.c_str());
+    });
+}
+重构_规格定位结果 重构_方法类::按位置读取规格(稳定码 点,std::size_t 序号) const noexcept {
+    return 受理<重构_规格定位结果>([&](重构_规格定位结果& 回){
+        using 种=重构_登记种;
+        using 栏=重构_登记栏;
+        using 类=重构_规格位置类;
+        if(!登记_.库_){回.状态=判::未初始化;return;}
+        if(!序号 || 序号>static_cast<std::size_t>((std::numeric_limits<std::int64_t>::max)())){
+            回.状态=判::输入非法;return;
+        }
+        变化组 保护;
+        auto 头=登记_.定位(点,{},nullptr,&保护);
+        if(!头.信息){static_cast<答&>(回)=std::move(头);return;}
+        const auto 虚=头.信息->虚拟存在.value();
+        const auto 类型键=登记_.类型_;
+        const auto 类型=登记_.栏_.at(栏::信息类型);
+        const auto 范围=登记_.栏_.at(栏::范围概念);
+        const auto 必需=登记_.栏_.at(栏::特征类型);
+        const auto 数键=登记_.数值_;
+        auto 取位=[&](std::size_t 位,外部关系& 边){
+            读取请求 求;
+            const auto 角色=-static_cast<std::int64_t>(位);
+            求.项.push_back(读取项{邻接项{虚,方向::出向,边类::父子,角色}});
+            读取结果 读;
+            if(!取保护(库_,求,读,保护,回))return false;
+            if(读.逐项[0].empty()){
+                // 命中时不读其他槽。仅查空时核虚拟存在直属角色，防止把内部缺位报作越界。
+                读取请求 直;
+                直.项.push_back(读取项{邻接项{虚,方向::出向,边类::父子}});
+                读取结果 列;
+                if(!取保护(库_,直,列,保护,回) || !同根复核(库_,保护,回))return false;
+                std::set<std::int64_t> 角色组;
+                for(const auto& 命:列.逐项[0]){
+                    auto* 线=命.全项 ? std::get_if<外部关系>(&*命.全项) : nullptr;
+                    if(!线 || 线->编码!=命.编码 || 线->源!=虚 || 线->目标==稳定码{}){
+                        回.状态=判::损坏;return false;
+                    }
+                    if(线->角色==特征结构内部::持有角色)continue;
+                    if(线->角色>=0 || 线->角色==角色){回.状态=判::损坏;return false;}
+                    if(!角色组.insert(线->角色).second){回.状态=判::重复;return false;}
+                }
+                if(!角色组.empty() && *角色组.begin()!=-static_cast<std::int64_t>(角色组.size())){
+                    回.状态=判::损坏;return false;
+                }
+                回.状态=位==序号 ? 判::未找到 : 判::材料缺失;
+                return false;
+            }
+            auto* 下=条文内部::取边(读.逐项[0],回);
+            if(!下)return false;
+            if(下->源!=虚 || 下->角色!=角色 || 下->目标==稳定码{} || 下->目标==点 || 下->目标==虚){
+                回.状态=判::损坏;return false;
+            }
+            边=*下;
+            return true;
+        };
+        auto 取引=[&](const std::vector<命中>& 组,稳定码 主,稳定码 键,稳定码& 出){
+            if(组.size()!=1){回.状态=组.empty() ? 判::材料缺失 : 判::重复;return false;}
+            auto* 字=组.front().全项 ? std::get_if<字段关系>(&*组.front().全项) : nullptr;
+            auto* 码=字 ? std::get_if<稳定码>(&字->内容) : nullptr;
+            if(!码 || *码==稳定码{} || *码==主){回.状态=判::损坏;return false;}
+            if(!核引用(组,主,键,*码,回))return false;
+            出=*码;return true;
+        };
+        auto 核回父=[&](const std::vector<命中>& 组,const 外部关系& 下){
+            auto* 上=条文内部::取边(组,回);
+            if(!上)return false;
+            if(*上!=下){回.状态=判::前提变化;return false;}
+            return true;
+        };
+        外部关系 下{};
+        if(!取位(序号,下))return;
+        const auto 本=下.目标;
+        读取请求 求;
+        求.项={读取项{邻接项{本,方向::入向,边类::父子}},读取项{邻接项{本,方向::出向,边类::父子}}};
+        for(auto 键:{类型键,类型,范围,数键})求.项.push_back(读取项{宿主字段项{本,键}});
+        读取结果 读;
+        if(!取保护(库_,求,读,保护,回))return;
+        const auto& 行=读.逐项;
+        重构_参数规格布局 项{};
+        项.序号=序号;
+        项.规格=本;
+        稳定码 种别{};
+        if(!核回父(行[0],下) || !取引(行[2],本,类型键,种别) ||
+            !取引(行[3],本,类型,项.信息类型) || !取引(行[4],本,范围,项.范围概念))return;
+        const auto& 类键=登记_.类_;
+        std::set<稳定码> 外引{项.信息类型,项.范围概念};
+        if(种别==类键.at(种::存在规格)){
+            if(!行[5].empty()){回.状态=判::损坏;return;}
+            项.类别=类::存在;
+            auto& 需=项.必需特征类型组.emplace(行[1].size());
+            std::set<稳定码> 见;
+            for(const auto& 命:行[1]){
+                auto* 边=命.全项 ? std::get_if<外部关系>(&*命.全项) : nullptr;
+                if(!边 || 边->编码!=命.编码 || 边->源!=本 || 边->角色>=0 ||
+                    边->角色 < -static_cast<std::int64_t>(需.size())){回.状态=判::损坏;return;}
+                const auto 位=static_cast<std::size_t>(-边->角色-1);
+                if(需.at(位)!=稳定码{}){回.状态=判::重复;return;}
+                const auto 子=边->目标;
+                读取请求 子求;
+                子求.项={读取项{邻接项{子,方向::入向,边类::父子}},读取项{宿主字段项{子,类型键}},
+                    读取项{宿主字段项{子,必需}},读取项{邻接项{子,方向::出向,边类::父子}},读取项{宿主字段项{子,数键}}};
+                读取结果 子读;
+                if(!取保护(库_,子求,子读,保护,回))return;
+                const auto& 料=子读.逐项;
+                if(!核回父(料[0],*边) || !核引用(料[1],子,类型键,类键.at(种::必需特征),回) ||
+                    !取引(料[2],子,必需,需[位]))return;
+                if(!料[3].empty() || !料[4].empty()){回.状态=判::损坏;return;}
+                if(!见.insert(需[位]).second){回.状态=判::重复;return;}
+                外引.insert(需[位]);
+            }
+        }else{
+            if(!行[1].empty()){回.状态=判::损坏;return;}
+            if(种别==类键.at(种::特征规格)){
+                项.类别=类::特征;
+                auto* 数=条文内部::取值(行[5],本,数键,回);
+                if(!数)return;
+                auto* 位=std::get_if<std::int64_t>(数);
+                if(!位 || *位<=0 || static_cast<std::size_t>(*位)==序号){回.状态=判::损坏;return;}
+                项.所属存在位置=static_cast<std::size_t>(*位);
+                外部关系 属{};
+                if(!取位(*项.所属存在位置,属))return;
+                读取请求 属求;
+                属求.项={读取项{邻接项{属.目标,方向::入向,边类::父子}},读取项{宿主字段项{属.目标,类型键}}};
+                读取结果 属读;
+                if(!取保护(库_,属求,属读,保护,回) || !核回父(属读.逐项[0],属) ||
+                    !核引用(属读.逐项[1],属.目标,类型键,类键.at(种::存在规格),回))return;
+            }else if(种别==类键.at(种::其它规格) && 行[5].empty())项.类别=类::其它;
+            else{回.状态=判::损坏;return;}
+        }
+        读取请求 查;
+        for(auto 引:外引){
+            if(引==点 || 引==虚 || 引==本){回.状态=判::引用冲突;return;}
+            查.项.push_back(读取项{按码项{种类::节点,引}});
+        }
+        读取结果 验;
+        if(!取保护(库_,查,验,保护,回))return;
+        for(auto& 组:验.逐项)if(组.size()!=1){回.状态=判::材料缺失;return;}
+        if(!同根复核(库_,保护,回))return;
+        回.规格=std::move(项);
+        回.方法=*头.信息;
+        回.步骤=步::交付;回.状态=判::已读;
+    });
 }
 
 重构_登记结果 重构_方法类::按码读取(稳定码 点, const 重构_登记所有者* 主) const noexcept {

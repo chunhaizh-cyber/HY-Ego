@@ -50,6 +50,14 @@ struct 重构_登记所有者 {
 class 重构_方法类;
 class 重构_需求类;
 class 重构_任务类;
+// 身份投影不承诺规格、治理状态或业务资格。只读定位不替代完整 owner 核交。
+struct 重构_登记定位 {
+    重构_登记种 类别{};
+    基础数据::稳定码 实体{},定位引用{};
+    std::optional<基础数据::稳定码> 虚拟存在;
+    bool operator==(const 重构_登记定位&) const = default;
+};
+struct 重构_登记定位结果 : 重构_结构回执 { std::optional<重构_登记定位> 信息; };
 class 重构_登记定键 final {
     friend class 重构_方法类;
     friend class 重构_需求类;
@@ -65,6 +73,7 @@ class 重构_登记定键 final {
     码 类型_{}, 数值_{}, 组织_{}, 成员_{};
     重构_结构回执 初始化(新_基础数据集&, 重构_引导方式, 重构_登记种,
         重构_登记栏, 核法, 码 = {}, 码 = {}) noexcept;
+    重构_登记定位结果 定位(码,码,const char* 绑定键=nullptr,基础数据::变化组* 共同=nullptr) const noexcept;
     重构_登记结果 办(码, const 重构_登记节点*, const 重构_登记所有者*) const noexcept;
 };
 
