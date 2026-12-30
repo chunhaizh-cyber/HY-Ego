@@ -55,6 +55,7 @@ using namespace 定键内部;
                 std::string 形;
                 if ((字>>形 && (形!="离散个体" || 字>>余)) || !已见.contains(名[0]) ||
                     已见.at(名[0])!=类::一致 || !计量.insert(名).second) return;
+                组.计量_.push_back({std::move(名),回.当前行,形=="离散个体"});
                 continue;
             }
             重构_规则声明 项;

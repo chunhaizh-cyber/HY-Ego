@@ -27,11 +27,12 @@ struct 重构_概念回执 {
 
 enum class 重构_治理类型来源 { 安全值, 服务值, 方法启用, 条件结果配对数, 已知结果配对数,
     任务状态, 任务服务值, 任务承接依据, 任务候选结论, 任务条件结论, 任务执行进入结论, 任务影响评估结论, 任务后继决议, 方法运行次数, 方法成功次数, 方法可靠度,
-    温度, 安全值目标差异, 服务值目标差异 };
+    温度, 安全值目标差异, 服务值目标差异, 离散个体数量 };
 enum class 重构_计量出处 { 摄氏整数量值, 场景毫米 };
 struct 重构_计量信息 {
     重构_概念身份 概念;
     std::array<基础数据::稳定码,2> 材料{}, 属性{};
+    std::string 对象,口径;
     bool operator==(const 重构_计量信息&) const = default;
 };
 struct 重构_计量结果 : 重构_结构回执 { std::optional<重构_计量信息> 信息; };
@@ -56,6 +57,7 @@ struct 重构_先天类型信息 {
     std::int64_t 引用实例数;
     重构_概念生命周期 生命周期;
     std::optional<重构_概念身份> 单位;
+    std::optional<重构_概念身份> 离散计量{};
 };
 
 struct 重构_先天类型结果 : 重构_概念回执 {
@@ -115,6 +117,14 @@ struct 重构_文本单点结果 : 重构_结构回执 {
     std::optional<重构_文本单点信息> 信息;
 };
 
+struct 重构_颜色成员域 {
+    重构_概念身份 身份,类型,直接上位;
+    基础数据::稳定码 成员;
+    std::int64_t 引用实例数{};
+    std::string 依据;
+    bool operator==(const 重构_颜色成员域&) const = default;
+};
+struct 重构_颜色成员结果 : 重构_结构回执 { std::optional<重构_颜色成员域> 信息; };
 struct 重构_颜色材料身份 {
     基础数据::稳定码 编码;
     auto operator<=>(const 重构_颜色材料身份&) const = default;
@@ -172,7 +182,8 @@ class 重构_特征概念类 final {
     重构_非标量类型结果 取非标量(重构_非标量来源, bool, 基础数据::变化组* = nullptr) const noexcept;
     friend class 重构_方法类;
     friend class 重构_先天概念类;
-    重构_先天类型结果 取类型(重构_治理类型来源 来源, bool 新建, 基础数据::变化组* = nullptr) const noexcept;
+    重构_先天类型结果 取类型(重构_治理类型来源 来源, bool 新建, 基础数据::变化组* = nullptr,
+        const 重构_概念身份* 离散 = nullptr) const noexcept;
     bool 核方法规格(新_基础数据集&, 重构_治理类型来源, 基础数据::变化组&,
         基础数据::稳定码&, 重构_结构回执&) const;
     friend class 重构_词条类;
@@ -183,7 +194,13 @@ class 重构_特征概念类 final {
     重构_结构子域结果 取结构子域(重构_概念身份,重构_概念身份,const 重构_三分量区间*,bool,
         基础数据::变化组* = nullptr,const 重构_非标量类型信息* = nullptr) const noexcept;
     重构_特征值类* 声明值_{};
+    基础数据::稳定码 离散键_{};
     重构_计量结果 取计量(重构_计量出处, bool, 基础数据::变化组* = nullptr) const noexcept;
+    重构_计量结果 取计量定义(std::string_view,std::string_view,const char*,bool,基础数据::变化组*) const noexcept;
+    重构_计量结果 取用名计量(std::string_view,std::string_view) const noexcept;
+    重构_计量结果 取计量点(重构_概念身份,基础数据::变化组*) const noexcept;
+    重构_颜色成员结果 取颜色成员域(重构_概念身份,重构_概念身份,const 重构_颜色准确值*,std::string_view,
+        基础数据::变化组* = nullptr) const noexcept;
     重构_待完善结果 取待完善(基础数据::稳定码 来源, 基础数据::稳定码 点,
         const 重构_待完善声明*, 基础数据::变化组* 证 = nullptr) const noexcept;
     bool 核普通目标(基础数据::稳定码, bool&, 基础数据::变化组&, 重构_结构回执&,
@@ -206,6 +223,10 @@ public:
     重构_结构子域结果 按码读取结构子域(重构_概念身份 父,重构_概念身份 子) const noexcept {
         return 取结构子域(父,子,nullptr,false);
     }
+    重构_颜色成员结果 按码读取颜色成员域(重构_概念身份 点) const noexcept {
+        return 取颜色成员域(点,{},{},{});
+    }
+    重构_计量结果 按码读取计量(重构_概念身份 点) const noexcept { return 取计量点(点,nullptr); }
     重构_计量结果 建立或取得计量(重构_计量出处 据) noexcept { return 取计量(据,true); }
     重构_计量结果 读取计量(重构_计量出处 据) const noexcept { return 取计量(据,false); }
     重构_待完善结果 按来源读取待完善(基础数据::稳定码 据) const noexcept { return 取待完善(据,{},nullptr); }

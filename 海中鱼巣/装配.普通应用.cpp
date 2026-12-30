@@ -6489,13 +6489,13 @@ void 初始化白色首个成员(普通应用上下文& 当前, bool 只读) {
     const auto 先天 = 概念.获取先天特征概念();
     const auto 根 = 先天 ? 概念.获取特征概念(先天->RGB颜色) : std::nullopt;
     const auto& 种子 = 当前.结构化子概念->子概念组;
-    const auto 精确点 = std::ranges::find(种子, "RGB精确值255_255_255",
+    const auto 精确点 = std::ranges::find(种子, 装配颜色声明::精确点,
         &初始化结构化子概念项::主体词面);
     if (!根 || 精确点 == 种子.end() || !精确点->概念读回 || 精确点->直接父概念 != 根->节点)
         throw std::logic_error("白色初始化缺少正式 RGB 根或独立精确点");
 
     // 周春海确认的首个成员。其余颜色没有从本条材料取得归类。
-    const 新特征值材料 完整成员 = std::vector<std::int64_t>{255, 255, 255};
+    const 新特征值材料 完整成员 = std::vector<std::int64_t>(装配颜色声明::成员.begin(),装配颜色声明::成员.end());
     constexpr auto 物理类型 = 材料物理类型::I64数组;
     if (!只读 && !有效(值.保存或取得特征值(物理类型, 完整成员)))
         throw std::logic_error("白色完整成员建立未完成");
@@ -6528,11 +6528,11 @@ void 初始化白色首个成员(普通应用上下文& 当前, bool 只读) {
     const auto 语言 = *当前.中文语言节点;
     const auto 合同 = 严格UTF8字节精确规范化合同节点;
     if (!只读) {
-        const auto 白色词 = 词.建立或取得词条({语言, 合同, "白色", std::nullopt});
+        const auto 白色词 = 词.建立或取得词条({语言, 合同, 装配颜色声明::名称, std::nullopt});
         if (!白色词.词条节点 || !名称.建立或取得名称关系(白色, *白色词.词条节点).名称关系节点)
             throw std::logic_error("白色名称关系建立未完成");
     }
-    const auto 白色词 = 词.按规范化词面查询(语言, 合同, "白色");
+    const auto 白色词 = 词.按规范化词面查询(语言, 合同, 装配颜色声明::名称);
     if (白色词.状态 != 新词条查询状态::已找到 || !白色词.信息)
         throw std::logic_error("白色词条未读回");
     const auto 名称组 = 名称.查询概念名称(白色);

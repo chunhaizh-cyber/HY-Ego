@@ -30,7 +30,14 @@ struct 重构_规则声明 {
     std::int64_t 来源行{};
     std::string 来源批次;
 };
+struct 重构_计量行 {
+    std::array<std::string,4> 内容;
+    std::int64_t 来源行{};
+    bool 离散{};
+};
 class 重构_规则组 final {
+    friend class 重构_名称初始化;
+    std::vector<重构_计量行> 计量_;
     friend class 重构_语法类;
     friend class 重构_语法初始化;
     const 重构_语言类* 归属_{};
@@ -39,6 +46,7 @@ class 重构_规则组 final {
     std::string 版本_;
     std::vector<重构_规则声明> 项_;
 public:
+    std::span<const 重构_计量行> 计量声明() const noexcept { return 计量_; }
     std::span<const 重构_规则声明> 规则() const noexcept { return 项_; }
 };
 struct 重构_规则身份 { 基础数据::稳定码 编码; };
@@ -55,6 +63,7 @@ struct 重构_规则批结果 : 重构_结构回执 {
     std::size_t 完成数{};
 };
 class 重构_语法类 final {
+    friend class 重构_名称初始化;
     friend class 重构_表达模式类;
     friend class 重构_语法初始化;
     const 重构_语言类& 语言_;

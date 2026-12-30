@@ -1,11 +1,20 @@
 #pragma once
 
+#include <array>
 #include "解释.初始化最小结构.h"
 #include "../领域/概念_特征类.h"
 #include "../领域/概念_名称关系类.h"
 #include "../领域/新_词类.h"
 
 namespace 海中鱼巣 {
+
+// 原普通装配已确认的首个成员。精确点和成员集合是不同定义。
+struct 装配颜色声明 final {
+    static constexpr char 精确点[]="RGB精确值255_255_255";
+    static constexpr std::array<std::int64_t,3> 成员{255,255,255};
+    static constexpr char 名称[]="白色";
+    static constexpr char 依据[]="装配.普通应用.初始化白色首个成员";
+};
 
 // 普通装配首版温标与确认原文，首建和按原声明重开共用。
 struct 装配温度声明 final {
