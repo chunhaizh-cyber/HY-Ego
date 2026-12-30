@@ -182,7 +182,7 @@ bool 重构_存在概念引用类::参加方法(重构_治理参与& 事) const 
 } // namespace 海中鱼巣
 
 namespace 海中鱼巣 {
-bool 重构_存在概念引用类::文本专属(端点 宿, std::span<const 端点> 项,
+bool 重构_存在概念引用类::持有专属(端点 宿, std::span<const 端点> 项,
     const std::array<稳定码,4>& 键, 端点& 专, 变化组& 组, 答& 回) const {
     读取请求 求;
     取证(求, {});

@@ -22,6 +22,18 @@ struct 重构_组成服务 {
     const 重构_特征类& 特征;
     const 重构_状态类& 状态;
 };
+struct 重构_单例初项 {
+    std::variant<重构_非标量来源, 重构_治理类型来源> 来源;
+    重构_准确值载体 初值;
+};
+struct 重构_单例信息 {
+    重构_存在身份 身份;
+    重构_概念身份 专属;
+    基础数据::稳定码 角色, 原场景, 所属, 层级边;
+    std::vector<重构_值史状态> 各项;
+};
+struct 重构_单例结果 : 重构_结构回执 { std::optional<重构_单例信息> 信息; };
+
 struct 重构_组成信息 {
     重构_存在身份 父, 子;
     基础数据::稳定码 关系;
@@ -84,6 +96,9 @@ class 重构_存在类 final {
     friend class 重构_外设来源;
     重构_外设来源结果 办理来源(const 重构_组成服务&, const 重构_特征值类&,
         const std::string*, 重构_特征值类*, std::optional<基础数据::稳定码>) const noexcept;
+    friend class 重构_自我初始化;
+    重构_单例结果 单例场景(const 重构_组成服务&, const 重构_特征值类&, 基础数据::稳定码,
+        const char*, const char*, std::span<const 重构_单例初项>, bool) const noexcept;
     friend class 重构_权限人初始化;
     bool 核文本服务(const 重构_组成服务&, const 重构_特征值类&, bool, 重构_结构回执&) const;
     重构_文本成员结果 现实文本成员(const 重构_组成服务&, const 重构_特征值类&,

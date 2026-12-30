@@ -308,6 +308,7 @@
     <ClCompile Include="海中鱼巣\业务\初始化.语法.cpp" />
     <ClCompile Include="海中鱼巣\业务\初始化.目标比较.cpp" />
     <ClCompile Include="海中鱼巣\业务\取材.词序.cpp" />
+    <ClCompile Include="海中鱼巣\业务\初始化.重构自我.cpp" />
     <ClCompile Include="海中鱼巣\业务\取材.入口根.cpp" />
     <ClCompile Include="海中鱼巣\领域\结构.关系概念.cpp" />
     <ClCompile Include="海中鱼巣\领域\结构.先天概念.cpp" />
@@ -507,6 +508,7 @@
     <ClInclude Include="海中鱼巣\业务\初始化.二次定义.h" />
     <ClInclude Include="海中鱼巣\业务\外设.来源.h" />
     <ClInclude Include="海中鱼巣\业务\取材.词序.h" />
+    <ClInclude Include="海中鱼巣\业务\初始化.重构自我.h" />
     <ClInclude Include="海中鱼巣\业务\取材.入口根.h" />
     <ClInclude Include="海中鱼巣\领域\结构.关系概念.h" />
     <ClInclude Include="海中鱼巣\领域\结构.先天概念.h" />
