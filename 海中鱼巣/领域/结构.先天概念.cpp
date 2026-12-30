@@ -245,6 +245,7 @@ void 转交(const 重构_概念回执& x,答& 回) {
     return 办(false,static_cast<int>(类),指定,false,true);
 }
 
+bool 重构_先天概念类::同库(const 新_基础数据集& 库) const noexcept { return &概念_.库_==&库; }
 重构_先天图结果 重构_先天概念类::办(bool 建,int 槽,稳定码 指定,bool 补问,bool 范围) const noexcept {
     return 受理<重构_先天图结果>([&](重构_先天图结果& 回){
         auto& ft=概念_.特征_;
@@ -300,6 +301,10 @@ void 转交(const 重构_概念回执& x,答& 回) {
                 if(!链.emplace(s,t.at(s)).second){回.状态=判::内部不一致;return;}
             }
             if(槽==209)链.emplace(812,t.at(812));
+            if(槽==204){
+                // 值目标和自我执行分别是 1 的收窄。方向有槽无值，不引入方向目标。
+                for(int s:{202,801,802,1004,1005,1008,1009,1010,1018,405,406,821})链.emplace(s,t.at(s));
+            }
             t.swap(链);
         }
         std::set<int> 需;

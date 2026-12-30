@@ -751,3 +751,46 @@ bool 重构_特征类::核实例全域(std::span<值史行> 行, 变化组& 组,
     return true;
 }
 } // namespace 海中鱼巣
+
+namespace 海中鱼巣 {
+// 3100。持有者身份只在需求首次共同发布时为局部槽。方向 F 存在且无值。
+bool 重构_特征类::根目标组(端点 主, const std::array<稳定码,6>& 型,
+    std::array<重构_特征身份,6>& 身份, std::array<std::optional<重构_准确值载体>,6>& 值,
+    变化组& 组, 答& 回) const {
+    if(!就绪_){回.状态=判::未初始化;return false;}
+    if(auto* 槽=std::get_if<本片位置>(&主)){
+        for(std::size_t i=0;i<型.size();++i){
+            const 本片位置 位{组.项.size()};
+            参加未知(*槽,型[i],组);
+            if(!值[i])continue;
+            if(auto* 码=std::get_if<稳定码>(&*值[i]))参加首次命中(位,*码,组);
+            else 参加数值首值(位,std::get<std::int64_t>(*值[i]),组);
+        }
+        return true;
+    }
+    const auto D=std::get<稳定码>(主);
+    读取请求 求;
+    求.项={读取项{邻接项{D,方向::出向,边类::父子,特征结构内部::持有角色}}};
+    读取结果 读;
+    std::map<稳定码,重构_特征身份> 属;
+    if(!取保护(库_,求,读,组,回) || !核持有组(D,读.逐项[0],属,组,回))return false;
+    for(std::size_t i=0;i<型.size();++i){
+        auto j=属.find(型[i]);
+        if(j==属.end()){回.状态=判::材料缺失;return false;}
+        身份[i]=j->second;
+    }
+    std::vector<值史行> 行;
+    if(!取值史(身份,行,组,回))return false;
+    for(std::size_t i=0;i<型.size();++i){
+        const auto& 实=行.at(i).实;
+        const auto& 今=实.当前;
+        if(今.所属特征概念!=型[i] || 今.持有者!=D || 今.当前值!=实.标准 ||
+            (i==4 ? (今.当前值 || !实.历史.empty()) :
+                (!今.当前值 || 实.历史.size()!=1 || 实.历史.front().值!=*今.当前值))){
+            回.状态=判::损坏;return false;
+        }
+        值[i]=今.当前值;
+    }
+    return true;
+}
+}

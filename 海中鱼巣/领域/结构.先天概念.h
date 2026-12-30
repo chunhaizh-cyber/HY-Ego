@@ -26,6 +26,8 @@ enum class 重构_独立领域 : int {
 };
 class 重构_先天概念类 final {
     friend class 重构_特征概念类;
+    friend class 重构_需求类;
+    bool 同库(const 新_基础数据集&) const noexcept;
     static 重构_先天图结果 核基础引用域(重构_概念类&,int,bool 建立=false) noexcept;
     static 重构_先天图结果 核独立范围(重构_概念类&,重构_独立领域) noexcept;
     friend class 重构_词条范围类;
@@ -43,6 +45,7 @@ public:
         return 核基础引用域(概念_,406,建立);
     }
     重构_先天图结果 独立范围(重构_独立领域 域,bool 建立=false) const noexcept;
+    重构_先天图结果 读取根目标定义() const noexcept { return 办(false,204,{},false,true); }
     重构_先天图结果 读取需求范围(重构_需求范围,基础数据::稳定码 指定={}) const noexcept;
     重构_先天图结果 参数定义组(重构_参数定义组,bool 建立=false) const noexcept;
     重构_先天图结果 引用内容组(bool 建立=false) const noexcept { return 办(建立,0,{},true); }

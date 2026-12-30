@@ -1,0 +1,26 @@
+#pragma once
+#include "结构.比较绑定.h"
+
+namespace 海中鱼巣 {
+struct 重构_根目标 {
+    重构_概念身份 差值类型, 包含关系;
+    重构_标量单点信息 参照;
+    重构_比较事实 固定;
+};
+struct 重构_根目标结果 : 重构_结构回执 { std::optional<重构_根目标> 信息; };
+class 重构_根目标类 final {
+    friend class 重构_目标比较初始化;
+    friend class 重构_需求类;
+    const 重构_比较绑定类& 绑定_;
+    新_基础数据集& 库_;
+    const 重构_特征概念类& 型_;
+    std::array<基础数据::稳定码,4> 键_{};
+    bool 就绪_{};
+    重构_根目标结果 取(重构_概念身份 关系, 重构_概念身份 目标,
+        重构_比较身份 K, 基础数据::变化组* 联 = nullptr) const noexcept;
+public:
+    explicit 重构_根目标类(const 重构_比较绑定类& 原) noexcept :
+        绑定_(原), 库_(原.库_), 型_(原.类型_) {}
+    重构_结构回执 初始化(重构_引导方式) noexcept;
+};
+}

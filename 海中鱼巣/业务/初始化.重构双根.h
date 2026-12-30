@@ -1,0 +1,11 @@
+#pragma once
+#include "../领域/结构.需求.h"
+namespace 海中鱼巣 {
+struct 普通应用配置;
+class 重构_双根初始化 final {
+    static 重构_单例结果 取自我(const 重构_双根服务&,基础数据::变化组&) noexcept;
+public:
+    static 重构_双根结果 首建(重构_需求类&,const 重构_双根服务&,const 普通应用配置&) noexcept;
+    static 重构_双根结果 独读(重构_需求类&,const 重构_双根服务&,const 普通应用配置&) noexcept;
+};
+}

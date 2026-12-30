@@ -987,7 +987,7 @@ namespace {
 
 namespace 海中鱼巣 {
 重构_单例结果 重构_存在类::单例场景(const 重构_组成服务& 服务, const 重构_特征值类& 材料,
-    稳定码 现实, const char* 角色名, const char* 原名, std::span<const 重构_单例初项> 初, bool 可建) const noexcept {
+    稳定码 现实, const char* 角色名, const char* 原名, std::span<const 重构_单例初项> 初, bool 可建, 变化组* 联) const noexcept {
     return 受理<重构_单例结果>([&](重构_单例结果& 回) {
         auto 拒 = [&](判 因) { 回.状态 = 因; };
         if (!角色名 || !*角色名 || !原名 || !*原名 || 现实 == 稳定码{} || 初.empty())
@@ -1006,7 +1006,9 @@ namespace 海中鱼巣 {
         for (auto 文 : 名) 求.项.push_back(标记项(文));
         for (auto 文 : 标记) 求.项.push_back(标记项(文));
         for (std::size_t i = 0; i < 3; ++i) 求.项.push_back(标记项(组成名[i]));
-        变化组 组;
+        if (可建 && 联) return 拒(判::输入非法);
+        变化组 局;
+        auto& 组 = 联 ? *联 : 局;
         读取结果 读;
         if (!取保护(库_, 求, 读, 组, 回)) return;
         std::size_t 序 = 1;
@@ -1204,7 +1206,7 @@ namespace 海中鱼巣 {
                 if (*首.固定值 != 重构_准确值载体{*数}) return 拒(判::引用冲突);
             } else if (*首.固定值 != 重构_准确值载体{现实}) return 拒(判::引用冲突);
         }
-        if (!同根复核(库_, 组, 回)) return;
+        if (!联 && !同根复核(库_, 组, 回)) return;
         回.信息.emplace(std::move(实));
         回.状态 = 可建 ? 判::复用 : 判::已读;
         回.步骤 = 步::交付;

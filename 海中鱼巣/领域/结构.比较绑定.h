@@ -25,6 +25,7 @@ struct 重构_比较绑定结果 : 重构_结构回执 { std::optional<重构_�
 
 class 重构_比较绑定类 final {
     friend class 重构_目标比较初始化;
+    friend class 重构_根目标类;
     新_基础数据集& 库_;
     const 重构_特征概念类& 类型_;
     std::array<基础数据::稳定码,5> 键_{};
@@ -33,7 +34,7 @@ class 重构_比较绑定类 final {
         重构_概念身份 输出;
         重构_比较算法 算法;
     };
-    重构_比较绑定结果 取绑定(重构_比较身份,重构_概念身份,重构_比较用途,const 声明*) const noexcept;
+    重构_比较绑定结果 取绑定(重构_比较身份,重构_概念身份,重构_比较用途,const 声明*,基础数据::变化组* = nullptr) const noexcept;
 public:
     重构_比较绑定类(新_基础数据集& 库,const 重构_特征概念类& 类型) noexcept : 库_(库),类型_(类型) {}
     重构_比较绑定类(const 重构_比较绑定类&)=delete;

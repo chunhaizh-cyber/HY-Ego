@@ -1,5 +1,8 @@
 #pragma once
 #include "结构.定键.h"
+#include "结构.场景.h"
+#include "结构.根目标.h"
+#include "结构.先天概念.h"
 
 namespace 海中鱼巣 {
 enum class 重构_需求执行域 { 自我执行 = 1, 被认知 };
@@ -13,10 +16,48 @@ struct 重构_需求目标布局 {
     std::optional<重构_目标方向> 方向;
 };
 struct 重构_目标布局结果 : 重构_结构回执 { std::optional<bool> 完整; };
+enum class 重构_需求根 { 安全=1, 服务=2 };
+struct 重构_双根服务 {
+    const 重构_存在类& 存在;
+    重构_组成服务 组成;
+    const 重构_特征值类& 值;
+    重构_场景身份 现实;
+    const 重构_先天概念类& 图;
+    const 重构_根目标类& 关系;
+};
+struct 重构_根需求 {
+    基础数据::稳定码 需求{}, 列表{}, 目标{};
+    std::int64_t 权重{}, 活动{};
+    std::array<重构_特征身份,6> 目标组{};
+    重构_根目标 规则{};
+};
+struct 重构_双根 {
+    基础数据::稳定码 树{};
+    std::array<重构_根需求,2> 根{};
+    重构_单例信息 自我;
+};
+struct 重构_双根结果 : 重构_结构回执 { std::optional<重构_双根> 信息; };
+struct 重构_根目标值结果 : 重构_结构回执 { std::optional<std::int64_t> 值; };
 class 重构_需求类 final {
+    friend class 重构_双根初始化;
+    using 取自我=重构_单例结果 (*)(const 重构_双根服务&,基础数据::变化组&) noexcept;
+    using 根槽=std::array<基础数据::稳定码,6>;
+    新_基础数据集* 库_{};
+    bool 受控_{};
+    std::array<基础数据::稳定码,18> 键_{};
+    bool 核树(const 重构_双根服务&,重构_双根&,std::optional<std::size_t>,bool,
+        基础数据::变化组&,重构_结构回执&) const;
+    bool 取槽(const 重构_双根服务&,根槽&,基础数据::变化组&,重构_结构回执&) const;
+    bool 核根(const 重构_双根服务&,重构_根需求&,std::size_t,const 根槽&,
+        基础数据::变化组&,重构_结构回执&) const;
+    重构_双根结果 办双根(const 重构_双根服务&,std::array<std::int64_t,2>,
+        const std::array<重构_概念身份,2>*,取自我) const noexcept;
     重构_登记定键 登记_;
     static 重构_结构结论 核登记(const 重构_登记节点&);
 public:
+    重构_结构回执 初始化双根(新_基础数据集&,重构_引导方式) noexcept;
+    重构_根目标值结果 按角色读取根目标值(const 重构_双根服务&,重构_需求根,
+        基础数据::稳定码 D,重构_存在身份 E,重构_概念身份 FT) const noexcept;
     重构_结构回执 初始化登记(新_基础数据集&, 重构_引导方式) noexcept;
     重构_登记结果 发布(const 重构_登记节点&, const 重构_登记所有者*) const noexcept;
     重构_登记定位结果 按登记码定位(基础数据::稳定码) const noexcept;

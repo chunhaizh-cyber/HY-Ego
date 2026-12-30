@@ -93,6 +93,7 @@ struct 重构_外设来源结果 : 重构_结构回执 {
 };
 
 class 重构_存在类 final {
+    friend class 重构_需求类;
     friend class 重构_外设来源;
     重构_外设来源结果 办理来源(const 重构_组成服务&, const 重构_特征值类&,
         const std::string*, 重构_特征值类*, std::optional<基础数据::稳定码>) const noexcept;
@@ -100,7 +101,7 @@ class 重构_存在类 final {
     bool 核集合目标(基础数据::稳定码, bool, 基础数据::稳定码&, 基础数据::变化组&, 重构_结构回执&) const;
     friend class 重构_自我初始化;
     重构_单例结果 单例场景(const 重构_组成服务&, const 重构_特征值类&, 基础数据::稳定码,
-        const char*, const char*, std::span<const 重构_单例初项>, bool) const noexcept;
+        const char*, const char*, std::span<const 重构_单例初项>, bool, 基础数据::变化组* = nullptr) const noexcept;
     friend class 重构_权限人初始化;
     bool 核文本服务(const 重构_组成服务&, const 重构_特征值类&, bool, 重构_结构回执&) const;
     重构_文本成员结果 现实文本成员(const 重构_组成服务&, const 重构_特征值类&,
