@@ -543,6 +543,9 @@
     <ClInclude Include="海中鱼巣\业务\初始化.语法.h">
       <Filter>头文件</Filter>
     </ClInclude>
+    <ClInclude Include="海中鱼巣\业务\取材.词序.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
     <ClInclude Include="海中鱼巣\领域\结构.关系概念.h">
       <Filter>头文件</Filter>
     </ClInclude>
@@ -649,6 +652,9 @@
       <Filter>源文件</Filter>
     </ClCompile>
     <ClCompile Include="海中鱼巣\业务\初始化.语法.cpp">
+      <Filter>源文件</Filter>
+    </ClCompile>
+    <ClCompile Include="海中鱼巣\业务\取材.词序.cpp">
       <Filter>源文件</Filter>
     </ClCompile>
     <ClCompile Include="海中鱼巣\领域\结构.关系概念.cpp">

@@ -183,7 +183,11 @@ bool 重构_不可变材料类::收取(std::span<重构_条文> 项组, 答& 回
     读取结果 读;
     if (!取(库_, 求, 读, 回)) return false;
     for (std::size_t i = 0; i < 项组.size(); ++i) {
-        if (读.逐项[i].empty()) { 回.状态 = 判::未找到; return false; }
+        if (读.逐项[i].empty()) {
+            if(保护 && 项组.size()==1)保护->前提.emplace_back(集合要求{求.项[i],std::vector<记录>{},false});
+            回.状态 = 判::未找到;
+            return false;
+        }
         auto* 边 = 取边(读.逐项[i], 回);
         if (!边) return false;
         auto& 项 = 项组[i];
@@ -398,7 +402,7 @@ bool 计算词面摘要(std::string_view 文,std::string& 摘,答& 回) {
 }
 }
 
-重构_材料结果 重构_不可变材料类::查词面(std::string_view 文) const noexcept {
+重构_材料结果 重构_不可变材料类::查词面(std::string_view 文,变化组* 保护) const noexcept {
     return 受理<重构_材料结果>([&](重构_材料结果& 回){
         if(!就绪_){回.状态=判::未初始化;return;}
         if(!词面合法(文) || !合法文本(文)){回.状态=判::输入非法;return;}
@@ -410,7 +414,7 @@ bool 计算词面摘要(std::string_view 文,std::string& 摘,答& 回) {
             if(摘==批准[i].摘要){项.用途=static_cast<款>(i);break;}
         }
         回.步骤=步::定位;
-        if(!收取({&项,1},回,nullptr,角色号(摘)))return;
+        if(!收取({&项,1},回,保护,角色号(摘)))return;
         if(项.摘要!=摘){回.状态=判::引用冲突;return;}
         if(项.原文!=文){回.状态=判::内部不一致;return;}
         if(项.用途!=款::种子标准 && 项.用途!=款::种子十四 && 项.用途!=款::种子十五 && 项.用途!=款::固定词面){

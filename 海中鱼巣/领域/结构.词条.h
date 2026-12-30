@@ -40,7 +40,8 @@ class 重构_词条类 final {
     friend class 重构_解析类;
     friend class 重构_词出现类;
     bool 核片段域(重构_语言身份,重构_材料身份&,重构_结构回执&) const;
-    重构_词条结果 查域内片段(重构_语言身份,重构_材料身份,std::string_view) const;
+    重构_词条结果 查域内片段(重构_语言身份,重构_材料身份,std::string_view,
+        基础数据::变化组* 保护=nullptr,重构_条文来源* 取源=nullptr) const;
     friend class 重构_名称类;
     friend class 重构_名称初始化;
     新_基础数据集& 库_;

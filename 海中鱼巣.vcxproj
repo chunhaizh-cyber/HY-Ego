@@ -304,6 +304,7 @@
     <ClCompile Include="海中鱼巣\领域\结构.句型.cpp" />
     <ClCompile Include="海中鱼巣\领域\结构.表达模式.cpp" />
     <ClCompile Include="海中鱼巣\业务\初始化.语法.cpp" />
+    <ClCompile Include="海中鱼巣\业务\取材.词序.cpp" />
     <ClCompile Include="海中鱼巣\领域\结构.关系概念.cpp" />
     <ClCompile Include="海中鱼巣\领域\结构.先天概念.cpp" />
     <ClCompile Include="海中鱼巣\领域\结构.词条范围.cpp" />
@@ -490,6 +491,7 @@
     <ClInclude Include="海中鱼巣\领域\结构.句型.h" />
     <ClInclude Include="海中鱼巣\领域\结构.表达模式.h" />
     <ClInclude Include="海中鱼巣\业务\初始化.语法.h" />
+    <ClInclude Include="海中鱼巣\业务\取材.词序.h" />
     <ClInclude Include="海中鱼巣\领域\结构.关系概念.h" />
     <ClInclude Include="海中鱼巣\领域\结构.先天概念.h" />
     <ClInclude Include="海中鱼巣\领域\结构.词条范围.h" />

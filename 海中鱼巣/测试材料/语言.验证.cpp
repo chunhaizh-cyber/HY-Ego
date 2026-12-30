@@ -5,6 +5,7 @@
 #include "../领域/结构.词条范围.h"
 #include "../领域/结构.方法.h"
 #include "../业务/初始化.语法.h"
+#include "../业务/取材.词序.h"
 #include <set>
 #include <sstream>
 #include <algorithm>
@@ -458,7 +459,7 @@ void 名称验证(bool 首建, bool 端态 = false, bool 解析边界 = false, b
     核(库.关闭({}).结果状态 == 结论::已关闭);
 }
 void 片段核验(新_基础数据集& 库,重构_不可变材料类& 材料,重构_语言类& 语言,重构_词条类& 词条,
-    重构_语言身份 中,重构_自然句身份 入口,const 重构_模式组* 初始) {
+    重构_语言身份 中,重构_自然句身份 入口,const 重构_模式组* 初始,重构_状态类& 状态,bool 词序) {
     const auto 方式=初始 ? 重构_引导方式::受控首建 : 重构_引导方式::原库重开;
     重构_文章类 文章(库,材料,语言);
     重构_自然句类 句(文章);
@@ -477,8 +478,10 @@ void 片段核验(新_基础数据集& 库,重构_不可变材料类& 材料,重
             核(键.键 && 键.键->语言==中.编码 && 键.键->合同==合同.编码);
             核(已签.emplace(键.键->原规范化词面,元.词条).first->second==元.词条);
         }
-        auto 原=取文(LR"(初始化材料/学习资料_02_学习.txt)");
-        auto 文=材料.登记接入原文({"学习资料_02_学习","f7d283ee5b1265c9399b2eb8c0d93eb98aa01413",
+        auto 原=取文(词序 ? LR"(初始化材料/学习资料_03_服务能力提升.txt)" : LR"(初始化材料/学习资料_02_学习.txt)");
+        auto 文=词序 ? 材料.登记接入原文({"学习资料_03_服务能力提升","a8b70f974f6b631be860d89610722601ceb3a060",
+            "C8333DAF623739C8BE61F46A1A65205B7767BB57600970E9ECDE03B6CF38C37A",338,原}) :
+            材料.登记接入原文({"学习资料_02_学习","f7d283ee5b1265c9399b2eb8c0d93eb98aa01413",
             "B57D693403244A680A181BAE1DA6926B4FE7763B70052A18B417BF808BF868F4",269,原});
         auto 篇=文章.接收(文.信息.value().身份,中);
         auto& 段=篇.信息.value().段落.at(0);
@@ -492,6 +495,52 @@ void 片段核验(新_基础数据集& 库,重构_不可变材料类& 材料,重
     std::vector<size_t> 界;
     for(size_t i=0;i<字.size();++i)if((static_cast<unsigned char>(字[i])&0xc0)!=0x80)界.push_back(i);
     界.push_back(字.size());
+    if(词序){
+        重构_名称类 名称(词条,状态);
+        核(名称.初始化(方式).状态==判::就绪);
+        核(实.范围.结束-实.范围.起始==6);
+        auto 查=[&](重构_句界 取,std::size_t 数){
+            return 重构_词序取材::读取(解析,名称,入口,合同,取,数);
+        };
+        auto 紧=查(实.范围,20);
+        核(紧.状态==判::资源失败 && !紧.信息 && !紧.发表);
+        auto 全=查(实.范围,21);
+        核(全.状态==判::已读 && 全.信息 && !全.发表);
+        auto& 材=全.信息->片段;
+        核(材.句.身份.编码==入口.编码 && 材.句.原文.编码==实.原文.编码 && 材.合同.编码==合同.编码);
+        核(材.命中.size()==2 && 材.名称.size()==2 && 全.信息->未覆盖.size()==2);
+        std::vector<bool> 见(static_cast<std::size_t>(实.范围.结束));
+        for(auto& 项:材.命中){
+            auto 间=项.范围;
+            核(项.句.编码==入口.编码 && 项.原文.编码==实.原文.编码 && 材.名称.at(项.词条.编码).empty());
+            auto 面=字.substr(界.at(间.起始),界.at(间.结束)-界.at(间.起始));
+            核(!初始 || 已签.at(面)==项.词条.编码);
+            auto 键=词条.读取不可变键(项.词条);
+            核(键.键 && 键.键->原规范化词面==面);
+            for(auto i=间.起始;i<间.结束;++i)见.at(i)=true;
+        }
+        for(auto& 间:全.信息->未覆盖){
+            auto 空=查(间,21);
+            核(空.状态==判::已读 && 空.信息 && 空.信息->片段.命中.empty() && 空.信息->片段.名称.empty());
+            核(空.信息->未覆盖.size()==1 && 空.信息->未覆盖.front()==间);
+            for(auto i=间.起始;i<间.结束;++i){核(!见.at(i));见.at(i)=true;}
+        }
+        核(std::find(见.begin(),见.end(),false)==见.end());
+        auto 位=材.命中.front().范围;
+        auto 局=查(位,21);
+        核(局.信息 && 局.信息->未覆盖.empty() && 局.信息->片段.命中.size()==1);
+        auto 重=解析.查询片段组(入口,合同,std::array{位,位},名称);
+        核(重.信息 && 重.信息->名称.size()==1 && 重.信息->命中.size()==2);
+        for(auto& 项:重.信息->命中)核(项.范围==位 && 项.词条.编码==材.命中.front().词条.编码);
+        auto 单=解析.查询片段(入口,合同,位);
+        核(单.候选 && 单.候选->词条.编码==材.命中.front().词条.编码);
+        auto 错=解析.查询片段组(入口,合同,std::array{位,重构_句界{0,实.范围.结束+1}},名称);
+        核(错.状态==判::输入非法 && !错.信息 && !错.发表);
+        核(解析.读取当前解析(入口).状态==判::未找到);
+        核(库.核收引导({库号,true,入口.编码}).结果状态==结论::已核收);
+        核(库.保存屏障({120000}).结果状态==结论::保存已确认 && 库.关闭({}).结果状态==结论::已关闭);
+        return;
+    }
     核(实.语言.编码==中.编码 && 实.范围.起始==0 && 实.范围.结束==5);
     核(解析.读取当前解析(入口).状态==判::未找到);
     std::size_t 命中数=0,未见数=0;
@@ -525,7 +574,7 @@ void 片段核验(新_基础数据集& 库,重构_不可变材料类& 材料,重
     核(库.保存屏障({120000}).结果状态==结论::保存已确认 && 库.关闭({}).结果状态==结论::已关闭);
 }
 
-void 规则验证(bool 首建,bool 扩容=false,bool 角色规则=false,bool 表达=false,bool 双=false,bool 片段=false) {
+void 规则验证(bool 首建,bool 扩容=false,bool 角色规则=false,bool 表达=false,bool 双=false,bool 片段=false,bool 词序=false) {
     新_基础数据集 库;
     重构_特征值类 值(库);
     重构_不可变材料类 材料(库);
@@ -585,7 +634,8 @@ void 规则验证(bool 首建,bool 扩容=false,bool 角色规则=false,bool 表
         核(场景.系统引导(方式).全局根.has_value());
         核(词条.初始化(方式).状态==判::就绪);
         if(只读句){
-            片段核验(库,材料,语言,词条,中.信息->身份,{开.入口根.value()},nullptr);
+            if(词序)核(状态.初始化(方式).状态==判::就绪);
+            片段核验(库,材料,语言,词条,中.信息->身份,{开.入口根.value()},nullptr,状态,词序);
             return;
         }
         核(句型.初始化(方式).状态==判::就绪);
@@ -705,7 +755,7 @@ void 规则验证(bool 首建,bool 扩容=false,bool 角色规则=false,bool 表
         auto 发=签();
         核(发.组 && 发.组->声明().size()==29);
         if(片段){
-            片段核验(库,材料,语言,词条,中.信息->身份,{},&*发.组);
+            片段核验(库,材料,语言,词条,中.信息->身份,{},&*发.组,状态,词序);
             return;
         }
         if (双) {
@@ -1022,6 +1072,8 @@ void 句验证(bool 首建) {
 } // namespace
 void Languages::WordArgumentInput() { 名称验证(true,false,false,false,false,true); }
 void Languages::WordArgumentRecovery() { 名称验证(false,false,false,false,false,true); }
+void Languages::SentenceEvidenceInput() { 规则验证(true,false,false,true,false,true,true); }
+void Languages::SentenceEvidenceRecovery() { 规则验证(false,false,false,true,false,true,true); }
 void Languages::FragmentWordInput() { 规则验证(true,false,false,true,false,true); }
 void Languages::FragmentWordRecovery() { 规则验证(false,false,false,true,false,true); }
 void Languages::NameSourceInput() { 名称验证(true,false,false,false,true); }

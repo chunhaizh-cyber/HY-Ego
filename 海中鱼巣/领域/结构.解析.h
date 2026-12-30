@@ -1,5 +1,6 @@
 #pragma once
 #include "结构.子句.h"
+#include "结构.名称.h"
 
 namespace 海中鱼巣 {
 struct 重构_解析输入 {
@@ -23,7 +24,15 @@ struct 重构_片段候选 {
     重构_词条身份 词条;
 };
 struct 重构_片段结果 : 重构_结构回执 { std::optional<重构_片段候选> 候选; };
+struct 重构_片段证据 {
+    重构_自然句信息 句;
+    重构_材料身份 合同;
+    std::vector<重构_片段候选> 命中;
+    std::map<基础数据::稳定码,std::vector<重构_名称信息>> 名称;
+};
+struct 重构_片段组结果 : 重构_结构回执 { std::optional<重构_片段证据> 信息; };
 class 重构_解析类 final {
+    重构_片段组结果 合查(重构_自然句身份,重构_材料身份,std::span<const 重构_句界>,const 重构_名称类*) const noexcept;
     friend class 重构_关系实例类;
     const 重构_自然句类& 句_;
     const 重构_词条类& 词_;
@@ -36,6 +45,11 @@ public:
         : 句_(句), 词_(词), 库_(句.库_) {}
     重构_解析类(const 重构_解析类&) = delete;
     重构_结构回执 初始化(重构_引导方式) noexcept;
+    // 按请求位置保留重复与重叠命中，名称按完整词条身份交付。合法无命中交空组。
+    重构_片段组结果 查询片段组(重构_自然句身份 句,重构_材料身份 合同,
+        std::span<const 重构_句界> 范围,const 重构_名称类& 名称) const noexcept {
+        return 合查(句,合同,范围,&名称);
+    }
     重构_片段结果 查询片段(重构_自然句身份,重构_材料身份 合同,重构_句界) const noexcept;
     重构_解析结果 保存首次完整解析(const 重构_解析输入&) const noexcept;
     重构_解析结果 读取当前解析(重构_自然句身份) const noexcept;
