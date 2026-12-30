@@ -14,7 +14,14 @@ struct 重构_承接链 {
 };
 struct 重构_承接核读结果 : 重构_结构回执 { std::optional<重构_承接链> 信息; };
 struct 重构_任务成员结果 : 重构_结构回执 { std::optional<std::vector<重构_登记定位>> 成员; };
+struct 重构_服务治理定义 {
+    基础数据::稳定码 节点{},自我概念{},服务值类型{},完成服务{};
+    bool operator==(const 重构_服务治理定义&) const = default;
+};
+struct 重构_服务治理结果 : 重构_结构回执 { std::optional<重构_服务治理定义> 信息; };
 class 重构_任务类 final {
+    friend class 服务值结算本能运行服务;
+    重构_服务治理结果 办理治理定义(新_基础数据集&,重构_服务治理定义,基础数据::变化组,bool) const noexcept;
     friend class 重构_任务承接;
     重构_登记定键 登记_;
     std::array<基础数据::稳定码,18> 键_{};

@@ -58,6 +58,9 @@ class 重构_窗口消息类 final {
     bool 查出站(int,码,码&,基础数据::变化组&,重构_结构回执&) const;
     bool 核消息(const 重构_外设窗口&,码,const 重构_特征值类&,重构_窗口消息&,
         基础数据::变化组&,重构_结构回执&,bool 允许输出=true) const;
+    friend class 网页外设运行模块;
+    重构_窗口消息结果 读消息(const 重构_存在类&,const 重构_组成服务&,const 重构_特征值类&,
+        码 场,码 消息,const 重构_外设窗口* 本窗,std::uint64_t 实发序号) const noexcept;
     重构_窗口消息结果 签发(const 重构_存在类&,const 重构_组成服务&,重构_特征值类&,
         const 重构_加工服务&,const 重构_外设窗口&,const 重构_传输凭据&) const noexcept;
 public:

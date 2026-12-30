@@ -52,6 +52,7 @@ class 重构_停门装配 final {
     重构_停门关闭 关闭结果_;
     struct 首轮现场;
     std::shared_ptr<首轮现场> 首轮_;
+    void (*结算工程报告_)(std::string_view) noexcept = nullptr;
     void 准备同库(重构_首轮结果&);
     void 核收并承接(重构_首轮结果&) noexcept;
 public:
