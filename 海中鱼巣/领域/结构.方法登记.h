@@ -37,7 +37,15 @@ struct 重构_原声明结果 : 重构_登记结果 {
 // 调用期证据。所有码由原所有者在同库范围内取得，参数按位置核同，允许同范围。
 struct 重构_原声明 {
     using 码=基础数据::稳定码;
-    struct 规格 { 重构_登记种 类别; 码 范围; };
+    struct 规格 {
+        重构_登记种 类别;
+        码 范围;
+        std::optional<std::int64_t> 所属{};
+        std::vector<码> 必需{};
+        bool operator==(const 规格&) const = default;
+    };
+    // 具名所有者按同一保护签发完整规格和位置一的登记改变。
+    std::function<重构_结构结论(基础数据::变化组&,std::vector<规格>&,码&)> 位置取证;
     std::string_view 登记名;
     const char *出处{},*作用域{},*信息类型{},*操作{},*执行者{},*限制{},*交付限定{};
     std::string 约束;
@@ -71,8 +79,9 @@ class 重构_方法登记 final : public 重构_登记所有者 {
     const 重构_方法登记环境& 环_;
     friend class 字段询问本能运行服务;
     friend class 服务对象本能运行服务;
+    friend class 进入场景本能运行服务;
     重构_原声明 声明_;
-    std::array<基础数据::稳定码,13> 键_{};
+    std::array<基础数据::稳定码,14> 键_{};
     mutable std::optional<重构_方法初态> 读回_;
     static 重构_先天图结果 声明范围(const 重构_方法登记环境& 环) noexcept { return 环.图.补全范围(环.库); }
     explicit 重构_方法登记(const 重构_方法登记环境& 环) noexcept : 环_(环) {}

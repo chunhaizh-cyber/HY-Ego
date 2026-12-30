@@ -1108,6 +1108,9 @@
     <ClCompile Include="海中鱼巣\业务\服务对象.声明登记.cpp">
       <Filter>源文件</Filter>
     </ClCompile>
+    <ClCompile Include="海中鱼巣\业务\进入场景.声明登记.cpp">
+      <Filter>源文件</Filter>
+    </ClCompile>
     <ClInclude Include="海中鱼巣\业务\服务值结算.本能运行服务.h">
       <Filter>头文件</Filter>
     </ClInclude>
