@@ -29,6 +29,8 @@ struct 重构_指代结果 : 重构_结构回执 { std::optional<重构_指代�
 
 class 重构_指代类 final {
     friend class 重构_指代初始化;
+    friend class 重构_名称类;
+    重构_材料结果 取得词面(const 重构_条文&,std::int64_t,std::string_view) const noexcept;
     重构_不可变材料类& 材料_;
     const 重构_场景类& 场景_;
     std::array<基础数据::稳定码,5> 键_{};
@@ -36,7 +38,8 @@ class 重构_指代类 final {
     bool 就绪_=false, 首建_=false;
     bool 核归属(基础数据::变化组&,重构_结构回执&) const;
     重构_指代结果 收取(const 重构_指代声明&,const 重构_条文&,bool) const noexcept;
-    重构_指代结果 读定义(重构_指代身份,const 重构_条文*) const noexcept;
+    重构_指代结果 读定义(重构_指代身份,const 重构_条文*,基础数据::变化组* = nullptr,
+        bool 写前=false,重构_条文* 原件=nullptr) const noexcept;
 public:
     重构_指代类(重构_不可变材料类& 材料,const 重构_场景类& 场景) noexcept
         : 材料_(材料),场景_(场景) {}

@@ -12,7 +12,17 @@ struct 重构_语言信息 {
 };
 struct 重构_语言结果 : 重构_结构回执 { std::optional<重构_语言信息> 信息; };
 
+struct 重构_先天来源身份 {
+    基础数据::稳定码 编码;
+    bool operator==(const 重构_先天来源身份&) const = default;
+};
+struct 重构_先天来源结果 : 重构_结构回执 { std::optional<重构_先天来源身份> 身份; };
+
 class 重构_语言类 final {
+    friend class 重构_指代初始化;
+    friend class 重构_名称类;
+    重构_先天来源结果 收取先天来源(重构_语言身份,const 重构_条文&,bool,
+        基础数据::变化组* = nullptr) const noexcept;
     friend class 重构_表达模式类;
     friend class 重构_文章类;
     friend class 重构_语法类;
@@ -21,7 +31,7 @@ class 重构_语言类 final {
     friend class 重构_关系概念类;
     新_基础数据集& 库_;
     const 重构_不可变材料类& 材料_;
-    std::array<基础数据::稳定码, 7> 键_{};
+    std::array<基础数据::稳定码, 9> 键_{};
     bool 就绪_ = false, 首建_ = false;
     重构_语言结果 登记(std::string_view, bool) const noexcept;
 public:

@@ -44,6 +44,7 @@ class 重构_词条类 final {
         基础数据::变化组* 保护=nullptr,重构_条文来源* 取源=nullptr) const;
     friend class 重构_名称类;
     friend class 重构_名称初始化;
+    friend class 重构_指代初始化;
     新_基础数据集& 库_;
     const 重构_不可变材料类& 材料_;
     const 重构_语言类& 语言_;
