@@ -1031,7 +1031,7 @@ void 组成验证(bool 首建) {
     核(库.保存屏障({120000}).结果状态 == 结论::保存已确认);
     核(库.关闭({}).结果状态 == 结论::已关闭);
 }
-void 定义验证(bool 首建, bool 治理 = false, bool 动态组 = false, bool 范围组 = false, bool 动作因果 = false, bool 任务方法 = false, bool 领域图 = false, bool 联合图 = false, bool 消息图 = false, bool 范围签名 = false, bool 授权定义 = false) {
+void 定义验证(bool 首建, bool 治理 = false, bool 动态组 = false, bool 范围组 = false, bool 动作因果 = false, bool 任务方法 = false, bool 领域图 = false, bool 联合图 = false, bool 消息图 = false, bool 范围签名 = false, bool 授权定义 = false, bool 窗口配对 = false) {
     新_基础数据集 库;
     重构_四根引用 引用;
     重构_概念类 概念(库, 引用);
@@ -1049,7 +1049,7 @@ void 定义验证(bool 首建, bool 治理 = false, bool 动态组 = false, bool
     重构_语言类 语言(库, 材料);
     重构_关系概念类 关系(语言);
     核(材料.初始化(方式).状态 == 判::就绪 && 语言.初始化(方式).状态 == 判::就绪);
-    auto 根 = 授权定义 && !首建 ? 关系.读取登记根() : 关系.建立或取得登记根();
+    auto 根 = (授权定义 || 窗口配对) && !首建 ? 关系.读取登记根() : 关系.建立或取得登记根();
     核(根.信息.has_value());
     重构_场景类 场景(库, 存在);
     重构_特征类 特征(库);
@@ -1125,6 +1125,75 @@ void 定义验证(bool 首建, bool 治理 = false, bool 动态组 = false, bool
     重构_任务类 任务;
     核(方法.初始化(方式).信息 && 方法.初始化登记(方式).状态==判::就绪);
     核(任务.初始化登记(库,方式).状态==判::就绪 && 词.初始化(方式).状态==判::就绪);
+    if(窗口配对){
+        using 源=重构_治理类型来源;
+        using 项=重构_非标量来源;
+        using 栏=重构_登记栏;
+        auto& 型=概念.特征概念();
+        重构_先天概念类 图(概念);
+        核(图.初始化(方式).状态==判::就绪 && 概念.动态概念().初始化(方式).状态==判::就绪);
+        核(特征.初始化实例全域(方式).状态==判::就绪 && 存在.初始化组成(方式).状态==判::就绪);
+        核(型.初始化声明(值,方式).状态==判::就绪);
+        重构_方法登记环境 环{库,概念,图,场景,特征,状态,方法};
+        if(首建){
+            for(auto 类别:{源::方法启用,源::条件结果配对数,源::已知结果配对数})
+                核(型.建立或取得先天类型(类别).信息.has_value());
+            核(型.建立或取得非标量类型(项::所在场景).信息.has_value());
+            核(关系.建立或取得基础定义(主,{属::底册,8501}).信息.has_value());
+        }
+        auto 消息=关系.按编号读取定义(主,"B085-1");
+        核(消息.信息.has_value());
+        const auto 范围=消息.信息->签名.参数.at(0).范围;
+        std::set<稳定码> 身份;
+        稳定码 队{};
+        for(auto 类别:{项::接收消息,项::发送消息,项::输出队列,项::服务任务集合}){
+            auto 取=首建 ? 型.建立或取得非标量类型(类别) : 型.读取非标量类型(类别);
+            if(!取.信息)Assert::Fail((L"引用类型 "+std::to_wstring(int(类别))+L" 结论 "+std::to_wstring(int(取.状态))).c_str());
+            auto& 实=*取.信息;
+            auto 按码=型.获取非标量类型(实.身份);
+            核(按码.信息 && 按码.信息->来源==类别 && 身份.insert(实.身份.编码).second);
+            auto 域=std::get<重构_引用组域>(实.值域).成员类型;
+            if(类别==项::服务任务集合){
+                核(域!=范围 && 域!=稳定码{} && 实.比较==重构_特征比较::任务集合判等 && 实.聚合==重构_特征聚合::不自动聚合);
+            }else{
+                核(域==范围 && 实.聚合==重构_特征聚合::完整材料精确集合);
+                if(类别==项::输出队列){
+                    队=实.身份.编码;
+                    核(实.比较==重构_特征比较::消息顺序判等);
+                }else 核(实.比较==重构_特征比较::消息集合判等);
+            }
+        }
+        auto 交=字段询问本能运行服务::核交窗口表达登记;
+        if(首建){
+            auto 新=交(环,true,{});
+            if(!新.信息)Assert::Fail((L"窗口登记 "+std::to_wstring(int(新.状态))+L" 步骤 "+std::to_wstring(int(新.步骤))+
+                L" 读回 "+std::to_wstring(新.读回原因 ? int(*新.读回原因) : -1)).c_str());
+            核(新.初态 && 新.发表 && 新.状态==判::新建);
+        }
+        auto 定=方法.按登记名查询(新本能函数登记名_向交互窗口表达);
+        核(定.信息 && 定.信息->虚拟存在 && (首建 || 开.入口根==定.信息->实体));
+        auto 读=交(环,false,{定.信息->实体});
+        核(读.信息 && !读.发表 && 读.治理 && 读.状态==判::已读);
+        auto& 头=*读.信息;
+        核(头.子项.size()==2 && 头.引用.at(栏::登记结果)==队 && 头.子项[0].身份==定.信息->虚拟存在);
+        auto& 参=头.子项[0].子项.at(0);
+        核(参.子项.at(0).引用.at(栏::特征类型)==队);
+        auto& 条=头.子项[1];
+        auto& 前=条.子项.at(0);
+        auto& 果=条.子项.at(1);
+        auto& 后=果.子项.at(0);
+        for(auto* 节:{&条,&前,&果,&后})核(节->身份!=稳定码{} && 身份.insert(节->身份).second);
+        核(前.数值==1 && 后.数值==1 && 前.引用.at(栏::特征类型)==队 && 后.引用.at(栏::特征类型)==队 &&
+            后.引用.at(栏::对象)==参.引用.at(栏::范围概念) && 前.引用.at(栏::条件定义)!=后.引用.at(栏::判定定义));
+        for(const auto& 行:读.治理->各项){
+            auto 一=重构_准确值载体{std::int64_t{1}};
+            核(行.值史.当前.当前值==一 && 行.值史.标准==一 && 行.值史.历史.size()==1 && 行.值史.历史.front().次数==1);
+            核(行.状态组.size()==1 && 行.状态组.front().固定值==一 && 状态.读取固定投影(行.状态组.front().状态).信息.has_value());
+        }
+        核(库.核收引导({库号,true,头.身份}).结果状态==结论::已核收);
+        核(库.保存屏障({120000}).结果状态==结论::保存已确认 && 库.关闭({}).结果状态==结论::已关闭);
+        return;
+    }
     if (范围组) {
         auto 目录=关系.已签发目录();
         核(目录.size()==271);
@@ -1900,6 +1969,8 @@ void 核外设来源(bool 首建) {
     核(库.关闭({}).结果状态==结论::已关闭);
 }
 } // namespace
+void Scenes::WindowPairInput() { 定义验证(true,false,false,false,false,false,false,false,false,false,false,true); }
+void Scenes::WindowPairRecovery() { 定义验证(false,false,false,false,false,false,false,false,false,false,false,true); }
 void Scenes::AuthorityInput() { 定义验证(true,false,false,false,false,false,false,false,false,false,true); }
 void Scenes::AuthorityRecovery() { 定义验证(false,false,false,false,false,false,false,false,false,false,true); }
 void Scenes::MethodFactsInput() { 核自我(true,true,true,false,false,false,false,true,false,true); }

@@ -66,6 +66,9 @@ struct 重构_原声明 {
     std::function<重构_结构结论(基础数据::变化组&,std::vector<规格>&,码&)> 位置取证;
     std::string_view 登记名;
     const char *出处{},*作用域{},*信息类型{},*操作{},*执行者{},*限制{},*交付限定{};
+    // 所有者签发的直接事实配对，作用于位置一的同一必需特征。
+    struct 直接配对 { const char* 持有条件; const char* 主要结果; };
+    std::optional<直接配对> 首配对;
     std::string 约束;
     码 目标{},结果{},动作{};
     std::vector<规格> 参数;
@@ -86,7 +89,7 @@ struct 重构_治理参与 {
     端 方法,虚拟,场景{},专属{};
     std::array<基础数据::稳定码,3> 类型{};
     std::array<端,3> 特征{},状态{};
-    static constexpr std::array<std::int64_t,3> 初值{1,0,0};
+    std::array<std::int64_t,3> 初值{1,0,0};
     重构_方法治理投影 实况{};
     bool 符合首态{};
     端 新(std::optional<端> 父,std::int64_t 角色);
@@ -102,7 +105,7 @@ class 重构_方法登记 final : public 重构_登记所有者 {
     friend class 新_本能函数集;
     friend class 进入场景本能运行服务;
     重构_原声明 声明_;
-    std::array<基础数据::稳定码,15> 键_{};
+    std::array<基础数据::稳定码,17> 键_{};
     bool 要求首证_{};
     mutable std::optional<重构_方法初态> 读回_;
     mutable std::optional<重构_方法治理投影> 治理_;
