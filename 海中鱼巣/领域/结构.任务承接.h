@@ -42,6 +42,7 @@ struct 重构_管理承接结果 : 重构_结构回执 {
 class 重构_任务承接 final : public 重构_登记所有者 {
     friend class 新_任务管理线程类;
     friend class 字段询问本能运行服务;
+    friend class 接收需求认知服务;
     friend class 新_自我线程类;
     const 重构_取得提议* 取得_{};
     const 重构_加工服务* 加工_{};

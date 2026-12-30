@@ -45,7 +45,7 @@ constexpr std::array<const char*,15> 模式键{
 }
 
 重构_模式结果 重构_表达模式类::处理(重构_模式身份 点,重构_语言身份 语,重构_句型身份 句,
-    std::string_view 名,const 重构_模式记录* 入,变化组* 保护) const noexcept {
+    std::string_view 名,const 重构_模式记录* 入,变化组* 保护,bool 作为子项) const noexcept {
     return 受理<重构_模式结果>([&](重构_模式结果& 回){
         if (!就绪_) { 回.状态=判::未初始化; return; }
         auto& 库=语言_.库_;
@@ -61,7 +61,7 @@ constexpr std::array<const char*,15> 模式键{
             auto 锚=句型_.处理({},{定.句型},nullptr,&组);
             if (!锚.信息) return 故障(锚);
             const bool 双=锚.信息->定义.双子句();
-            if (保护 && (双 || 定.组成.size()<=2)) { 回.状态=判::引用冲突; return false; }
+            if (保护 && 作为子项 && (双 || 定.组成.size()<=2)) { 回.状态=判::引用冲突; return false; }
             auto& 位=锚.信息->定义.位置;
             std::set<std::string> 槽,角色;
             std::set<稳定码> 词,规则;
@@ -71,7 +71,7 @@ constexpr std::array<const char*,15> 模式键{
                     if (!词.insert(元.词条).second) continue;
                     auto 实=词条_.依赖读取({元.词条},&组);
                     if (!实.信息) return 故障(实);
-                    if (保护) {
+                    if (保护 && 作为子项) {
                         auto 文=语言_.材料_.获取材料(实.信息->词面);
                         if (!文.信息) return 故障(文);
                         auto& 面=文.信息->原文;
@@ -242,3 +242,56 @@ constexpr std::array<const char*,15> 模式键{
     });
 }
 } // namespace 海中鱼巣
+
+namespace 海中鱼巣 {
+重构_模式范围 重构_表达模式类::查固定词(新_基础数据集& 库,重构_语言身份 语,
+    std::span<const 稳定码> 序,变化组& 联) const noexcept {
+    return 受理<重构_模式范围>([&](重构_模式范围& 回){
+        if(!就绪_ || &库!=&语言_.库_){回.状态=判::未初始化;return;}
+        if(序.empty() || 语.编码==稳定码{}){回.状态=判::输入非法;return;}
+        读取请求 求;读取结果 读;
+        std::set<稳定码> 已查;
+        for(auto w:序){
+            if(w==稳定码{}){回.状态=判::材料缺失;return;}
+            if(已查.insert(w).second)
+                求.项.push_back(读取项{目标引用项{w,键_[11]},{{键_[0],字段内容{键_[8]}}}});
+        }
+        if(!取保护(库,求,读,联,回))return;
+        std::map<稳定码,稳定码> 项词;
+        for(std::size_t i=0;i<读.逐项.size();++i){
+            const auto w=std::get<目标引用项>(求.项[i].范围).目标;
+            for(auto& 记录项:读.逐项[i]){
+                auto* f=记录项.全项 ? std::get_if<字段关系>(&*记录项.全项) : nullptr;
+                if(!f || f->编码!=记录项.编码 || f->键!=键_[11] || f->内容!=字段内容{w} ||
+                    !项词.emplace(f->宿主,w).second){回.状态=判::损坏;return;}
+            }
+        }
+        求.项.clear();
+        for(auto& p:项词)求.项.push_back(读取项{邻接项{p.first,方向::入向,边类::父子}});
+        if(!求.项.empty() && !取保护(库,求,读,联,回))return;
+        std::map<稳定码,std::vector<std::pair<std::int64_t,稳定码>>> 命中项;
+        std::size_t i=0;
+        for(auto& [子,w]:项词){
+            auto* 边=条文内部::取边(读.逐项.at(i++),回);
+            if(!边)return;
+            if(边->目标!=子 || 边->角色<=0){回.状态=判::损坏;return;}
+            命中项[边->源].emplace_back(边->角色,w);
+        }
+        std::vector<重构_模式记录> 列;
+        for(auto& [本,命中组]:命中项){
+            auto 实=处理({本},{},{},{},nullptr,&联,false);
+            if(!实.信息){static_cast<答&>(回)=std::move(实);return;}
+            const auto& 定=实.信息->定义;
+            if(定.语种!=语.编码){回.状态=判::引用冲突;return;}
+            for(auto [位,w]:命中组)if(static_cast<std::size_t>(位)>定.组成.size() ||
+                定.组成[位-1].词条!=w){回.状态=判::损坏;return;}
+            if(定.组成.size()!=序.size())continue;
+            bool 合=true;
+            for(std::size_t j=0;j<序.size();++j)
+                if(定.组成[j].词条!=稳定码{} && 定.组成[j].词条!=序[j]){合=false;break;}
+            if(合)列.push_back(std::move(*实.信息));
+        }
+        回.候选.emplace(std::move(列));回.状态=判::已读;
+    });
+}
+}

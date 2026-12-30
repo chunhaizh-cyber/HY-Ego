@@ -33,7 +33,10 @@ public:
     std::span<const 重构_模式记录> 声明() const noexcept { return 项_; }
 };
 struct 重构_模式结果 : 重构_结构回执 { std::optional<重构_模式记录> 信息; };
+struct 重构_模式范围 : 重构_结构回执 { std::optional<std::vector<重构_模式记录>> 候选; };
 class 重构_表达模式类 final {
+    friend class 重构_词序取材;
+    重构_模式范围 查固定词(新_基础数据集&,重构_语言身份,std::span<const 基础数据::稳定码>,基础数据::变化组&) const noexcept;
     friend class 重构_语法初始化;
     const 重构_语言类& 语言_;
     const 重构_句型类& 句型_;
@@ -41,7 +44,7 @@ class 重构_表达模式类 final {
     const 重构_词条类& 词条_;
     std::array<基础数据::稳定码,15> 键_{};
     bool 就绪_{},首建_{};
-    重构_模式结果 处理(重构_模式身份,重构_语言身份,重构_句型身份,std::string_view,const 重构_模式记录*,基础数据::变化组* 保护=nullptr) const noexcept;
+    重构_模式结果 处理(重构_模式身份,重构_语言身份,重构_句型身份,std::string_view,const 重构_模式记录*,基础数据::变化组* 保护=nullptr,bool 作为子项=true) const noexcept;
 public:
     重构_表达模式类(const 重构_语言类& 语,const 重构_句型类& 句,const 重构_语法类& 法,const 重构_词条类& 词) noexcept
         : 语言_(语),句型_(句),语法_(法),词条_(词) {}

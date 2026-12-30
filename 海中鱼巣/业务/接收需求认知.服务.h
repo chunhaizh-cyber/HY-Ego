@@ -1,5 +1,6 @@
 #pragma once
 #include "../领域/字段询问.数据.h"
+#include "../领域/结构.关系实例.h"
 #include "../领域/接收认知来源.数据.h"
 #include "../领域/新_语言类.h"
 #include "../领域/概念_存在类.h"
@@ -199,8 +200,20 @@ struct 定量假设构造依据 final {
     std::optional<std::int64_t> 参与对象数{}; // 同一原消息的参与视图，与前提中的数量无关。
 };
 
+struct 重构_接收根来源 {
+    基础数据::稳定码 接收消息节点{};
+    重构_句界 原文范围{};
+    std::vector<std::int64_t> 根出现路径;
+};
+struct 重构_同源还原 : 重构_结构回执 {
+    std::optional<重构_采用分流> 结果;
+    std::optional<重构_直接采用> 采用;
+    std::optional<重构_接收根来源> 来源;
+};
 class 接收需求认知服务 final : public 新前置语言输入读取接口 {
 public:
+    static 重构_同源还原 读取已采用根(const struct 重构_窗口出站环境&,const struct 重构_交往内容&,
+        const 重构_关系实例类&,const class 重构_表达模式类&,重构_自然句身份,const 重构_接收根来源&) noexcept;
     接收需求认知服务(新_外设世界树类&,新_自然语言世界树类&,
         新_语言类&,新_词类&,概念_名称关系类&,概念_存在类&,
         概念_特征类&,概念_二次特征类&,新_存在类&,

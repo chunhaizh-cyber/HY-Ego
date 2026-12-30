@@ -31,3 +31,60 @@ namespace 海中鱼巣 {
     });
 }
 } // namespace 海中鱼巣
+namespace 海中鱼巣 {
+重构_单句匹配 重构_词序取材::按当前解析(const 重构_解析类& 解,const 重构_表达模式类& 模,
+    重构_自然句身份 句,基础数据::变化组& 联) noexcept {
+    using namespace 定键内部;
+    return 受理<重构_单句匹配>([&](重构_单句匹配& 回){
+        if(&解.词_!=&模.词条_){回.状态=判::输入非法;return;}
+        auto 原=解.句_.获取自然句(句);
+        if(!原.信息){static_cast<答&>(回)=std::move(原);return;}
+        auto 读=解.读解析(句,&联);
+        if(!读.信息){static_cast<答&>(回)=std::move(读);return;}
+        auto& 析=*读.信息;
+        if(析.子句.size()!=1 || 析.子句.front().局部词序.size()!=析.词序.size() ||
+            !析.内容.无语境依赖){回.状态=判::范围未开放;return;}
+        std::vector<基础数据::稳定码> 序;
+        for(auto& 词:析.词序){
+            if(析.子句.front().局部词序.at(序.size()).编码!=词.编码){回.状态=判::损坏;return;}
+            序.push_back(词.词条.编码);
+        }
+        auto 集=模.查固定词(解.库_,原.信息->语言,序,联);
+        if(!集.候选){static_cast<答&>(回)=std::move(集);return;}
+        std::vector<重构_匹配片> 列;
+        for(auto& 片:*集.候选){
+            auto 型=模.句型_.按码读取({片.定义.句型});
+            if(!型.信息){static_cast<答&>(回)=std::move(型);return;}
+            auto& 定=型.信息->定义;
+            if(定.双子句() || 定.取材() || !定.后续.empty())continue;
+            std::map<std::string,std::size_t> 位;
+            for(std::size_t j=0;j<序.size();++j){
+                const auto& 元=片.定义.组成.at(j);
+                if(元.词条==基础数据::稳定码{} && !位.emplace(元.角色,j).second){
+                    回.状态=判::范围未开放;return;
+                }
+            }
+            if(位.size()!=2 || !位.contains(定.位置[0].局部) || !位.contains(定.位置[1].局部)){
+                回.状态=判::损坏;return;
+            }
+            bool 合=true;
+            for(auto 编:片.定义.规则){
+                auto 规=模.语法_.按码读取({编});
+                if(!规.信息){static_cast<答&>(回)=std::move(规);return;}
+                auto& 约=规.信息->声明.定义.约束;
+                if(auto* 数=std::get_if<重构_角色出现数>(&约)){
+                    if(!位.contains(数->局部) || 数->最少>1 || (数->最多!=-1 && 数->最多<1))合=false;
+                }else if(auto* 顺=std::get_if<重构_角色先后>(&约)){
+                    if(!位.contains(顺->前) || !位.contains(顺->后) || 位.at(顺->前)>=位.at(顺->后))合=false;
+                }else{回.状态=判::范围未开放;return;}
+            }
+            if(!合)continue;
+            auto 甲=位.at(定.位置[0].局部),乙=位.at(定.位置[1].局部);
+            列.push_back({std::move(片),std::move(*型.信息),{析.词序.at(甲),析.词序.at(乙)}});
+        }
+        if(!同根复核(解.库_,联,回))return;
+        回.信息.emplace(重构_当前词序{std::move(*原.信息),std::move(析),std::move(列)});
+        回.状态=判::已读;
+    });
+}
+}

@@ -28,13 +28,30 @@ struct 重构_本次定义实例 {
     std::vector<重构_句界> 原文范围;
     std::vector<重构_出现绑定> 绑定;
 };
-// 只核调用材料的布局与原文。知识、语境及指称资格须由相应所有者另核，不能据此采用。
+enum class 重构_采用分流 { 唯一, 多义, 缺规则, 部分理解 };
+struct 重构_直接采用 {
+    基础数据::稳定码 采用{},根{},模式{};
+    std::array<基础数据::稳定码,2> 词出现{};
+    重构_本次定义实例 实例{};
+};
+struct 重构_采用读回 : 重构_结构回执 {
+    std::optional<重构_采用分流> 结果;
+    std::optional<重构_直接采用> 信息;
+};
 class 重构_关系实例类 final {
+    friend class 接收需求认知服务;
+    新_基础数据集& 库() const noexcept {return 解析_.库_;}
+    std::array<基础数据::稳定码,25> 键_{};
+    bool 就绪_{};
+    重构_采用读回 读直接采用(const 重构_签发服务&,基础数据::稳定码 原角色,
+        const 重构_自然句信息&,const 重构_解析信息&,std::string_view,基础数据::变化组&) const noexcept;
     const 重构_关系概念类& 关系_;
     const 重构_解析类& 解析_;
 public:
     重构_关系实例类(const 重构_关系概念类& 关系, const 重构_解析类& 解析) noexcept
         : 关系_(关系), 解析_(解析) {}
+    重构_结构回执 初始化(重构_引导方式) noexcept;
+    // 布局核验本身不证明采用。
     重构_结构回执 核绑定布局(const 重构_签发服务&, const 重构_本次定义实例&) const noexcept;
 };
 } // namespace 海中鱼巣

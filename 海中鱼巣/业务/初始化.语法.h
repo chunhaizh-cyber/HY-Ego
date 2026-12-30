@@ -19,8 +19,11 @@ struct 重构_模式签发结果 : 重构_结构回执 {
 };
 class 重构_语法初始化 final {
 public:
+    static 重构_结构回执 首建简单句(const 重构_语言类&,重构_不可变材料类&,重构_词条类&,
+        const 重构_句型类&,重构_语法类&,重构_材料身份,const 重构_表达模式类&,
+        重构_关系概念类&,const 重构_签发服务&) noexcept;
     static 重构_模式签发结果 签发二元模式(const 重构_语言类&,重构_不可变材料类&,重构_词条类&,
-        const 重构_句型类&,const 重构_语法类&,重构_材料身份,const 重构_表达模式类* 子句=nullptr) noexcept;
+        const 重构_句型类&,const 重构_语法类&,重构_材料身份,const 重构_表达模式类* 子句=nullptr,重构_语法类* 首建规则=nullptr) noexcept;
     static 重构_句型签发结果 签发二元陈述(const 重构_语言类&,重构_材料身份,bool 双=false) noexcept;
     static 重构_语法签发结果 签发角色规则(const 重构_语言类&,const 重构_语法类&,重构_材料身份,
         std::span<const std::string> 所求={},const 重构_表达模式类* 子句=nullptr) noexcept;
