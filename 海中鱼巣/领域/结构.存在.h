@@ -92,7 +92,22 @@ struct 重构_外设来源结果 : 重构_结构回执 {
     std::optional<重构_文本单点结果> 准确;
 };
 
+struct 重构_外设窗口 {
+    基础数据::稳定码 场景{},窗口{},本窗对端{};
+    std::array<std::string,2> 来源;
+    // 会话、窗口键、收数、收文、发数、发文、收史、发史、待发。
+    std::array<重构_值史状态,9> 特征;
+};
+struct 重构_外设窗口结果 : 重构_结构回执 {
+    std::optional<重构_外设窗口> 信息;
+    std::array<重构_保存结果,2> 原值;
+    std::array<重构_文本单点结果,2> 单点;
+};
+
 class 重构_存在类 final {
+    friend class 新_外设世界树类;
+    重构_外设窗口结果 办理外设窗口(const 重构_组成服务&,const 重构_特征值类&,
+        基础数据::稳定码,const std::array<std::string,2>*,重构_特征值类*) const noexcept;
     friend class 重构_需求类;
     friend class 重构_外设来源;
     重构_外设来源结果 办理来源(const 重构_组成服务&, const 重构_特征值类&,
@@ -137,6 +152,8 @@ public:
     重构_存在类(const 重构_存在类&) = delete;
     重构_存在类& operator=(const 重构_存在类&) = delete;
     重构_结构回执 初始化(重构_引导方式) noexcept;
+    重构_外设窗口结果 按场景读取外设窗口(const 重构_组成服务& 服务,const 重构_特征值类& 值,
+        基础数据::稳定码 场) const noexcept {return 办理外设窗口(服务,值,场,nullptr,nullptr);}
     // 只核库内事实。提供者可用性及本次批次匹配由外设所有者另核。
     重构_外设来源结果 按场景读取词典来源(const 重构_组成服务& 服务,
         const 重构_特征值类& 值, 基础数据::稳定码 场) const noexcept {

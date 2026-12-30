@@ -18,6 +18,10 @@
 namespace 海中鱼巣 {
 class 新词典接收场景提供接口;
 class 新_外设世界树类;
+class 重构_存在类;
+class 重构_特征值类;
+struct 重构_组成服务;
+struct 重构_外设窗口结果;
 
 struct 新外设对话框定位 final {
     稳定编码 场景节点, 窗口节点;
@@ -205,6 +209,9 @@ public:
     新外设输出队列读取结果 读取输出队列(
         const 新外设对话框定位&) const noexcept;
 private:
+    friend class 网页外设运行模块;
+    static 重构_外设窗口结果 核交网页窗口(const 重构_存在类&, const 重构_组成服务&,
+        重构_特征值类&, const std::string&, const std::string&, const 重构_外设窗口结果*) noexcept;
     std::mutex 交互通知互斥;
     std::function<void(const 新外设变化通知&)> 交互通知端口;
     void 投递交互变化(新外设通知类型, const 新外设对话框定位&) noexcept;

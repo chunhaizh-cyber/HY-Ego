@@ -10,6 +10,8 @@ public:
     TEST_METHOD(StartupHeadsRecovery);
     TEST_METHOD(ServiceClassInput);
     TEST_METHOD(ServiceClassRecovery);
+    TEST_METHOD(WindowDefinitionsInput);
+    TEST_METHOD(WindowDefinitionsRecovery);
     TEST_METHOD(MessageSnapshotsInput);
     TEST_METHOD(MessageSnapshotsRecovery);
     TEST_METHOD(WindowPairInput);

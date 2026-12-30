@@ -1,4 +1,5 @@
 #include "新_外设世界树类.h"
+#include "../领域/结构.存在.h"
 #include "../领域/新_本能函数管理类.h"
 #include "../领域/新_方法类.h"
 #include "../领域/新_方法参数场景.h"
@@ -3950,5 +3951,26 @@ std::shared_ptr<新词典接收场景提供接口> 新_外设世界树类::创�
     const auto type = 获取接收消息特征类型();
     if (!type) throw std::logic_error("dictionary receiver requires initialized peripheral world");
     return std::make_shared<真实词典接收提供者>(服务_, 场景_, *type);
+}
+} // namespace 海中鱼巣
+
+namespace 海中鱼巣 {
+重构_外设窗口结果 新_外设世界树类::核交网页窗口(const 重构_存在类& 存在,const 重构_组成服务& 服务,
+    重构_特征值类& 值,const std::string& 会话,const std::string& 键,const 重构_外设窗口结果* 原) noexcept {
+    return 定键内部::受理<重构_外设窗口结果>([&](重构_外设窗口结果& 回){
+        const std::array 来源{会话,键};
+        if(!原){回=存在.办理外设窗口(服务,值,{},&来源,&值);return;}
+        if(!原->信息 || 原->信息->来源!=来源){回.状态=重构_结构结论::引用冲突;return;}
+        auto 查=存在.按场景读取外设窗口(服务,值,原->信息->场景);
+        if(!查.信息){回=std::move(查);return;}
+        if(查.信息->来源!=来源 || 查.信息->窗口!=原->信息->窗口 || 查.信息->本窗对端!=原->信息->本窗对端){
+            回.状态=重构_结构结论::引用冲突;return;
+        }
+        for(std::size_t i=0;i<查.信息->特征.size();++i)
+            if(查.信息->特征[i].值史.当前.特征.编码!=原->信息->特征[i].值史.当前.特征.编码){
+                回.状态=重构_结构结论::引用冲突;return;
+            }
+        回=std::move(查);
+    });
 }
 } // namespace 海中鱼巣
