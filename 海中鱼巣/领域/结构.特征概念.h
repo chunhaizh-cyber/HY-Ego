@@ -215,7 +215,7 @@ class 重构_特征概念类 final {
     friend class 重构_词条类;
     friend class 重构_名称类;
     friend class 重构_名称初始化;
-    std::array<基础数据::稳定码,7> 二次键_{};
+    std::array<基础数据::稳定码,8> 二次键_{};
     std::array<基础数据::稳定码,10> 集合键_{};
     const 重构_存在类* 成员服务_{};
     重构_集合结果 取集合(基础数据::稳定码, const 重构_集合内容*, 基础数据::变化组*) const noexcept;

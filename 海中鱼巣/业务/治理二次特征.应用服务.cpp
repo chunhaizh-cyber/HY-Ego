@@ -214,8 +214,7 @@ bool 建立成功(const 二次特征概念建立结果& 结果) noexcept {
         }
         const std::array 节点{服务取得定位_.数量变化量,
             服务取得定位_.未新增, 服务取得定位_.已新增};
-        const std::array<const char*, 3> 词面{
-            "服务任务数量变化量", "未新增服务任务", "新增服务任务"};
+        constexpr const auto& 词面=装配二次声明::服务取得词面;
         for (std::size_t i = 0; i < 节点.size(); ++i) {
             const auto 词 = 词服务_.建立或取得词条({中文语言节点,
                 严格UTF8字节精确规范化合同节点, 词面[i], std::nullopt});
