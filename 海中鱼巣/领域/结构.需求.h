@@ -48,6 +48,9 @@ struct 重构_完成服务 {
 };
 struct 重构_完成服务结果 : 重构_结构回执 { std::optional<重构_完成服务> 信息; };
 class 重构_需求类 final {
+    friend class 重构_任务承接;
+    bool 投影服务成员(const 重构_完成服务&,基础数据::稳定码,bool&,
+        基础数据::变化组&,重构_结构回执&) const;
     friend class 服务值结算本能运行服务;
     bool 首子(const 重构_双根服务&,重构_完成服务&,基础数据::变化组&,重构_结构回执&,bool&) const;
     bool 建首子(const 重构_双根服务&,重构_完成服务&,基础数据::变化组&,重构_结构回执&) const;

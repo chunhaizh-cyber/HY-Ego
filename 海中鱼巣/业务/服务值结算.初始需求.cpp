@@ -14,7 +14,7 @@ using namespace 基础数据;
     return 办首子(需求,服务,配置,false);
 }
 重构_完成服务结果 服务值结算本能运行服务::办首子(重构_需求类& 需求,
-    const 重构_双根服务& 服务,const 普通应用配置& 配置,bool 建) noexcept {
+    const 重构_双根服务& 服务,const 普通应用配置& 配置,bool 建,变化组* 联) noexcept {
     return 受理<重构_完成服务结果>([&](重构_完成服务结果& 回){
         auto 拒=[&](判 因=判::引用冲突){回.状态=因;};
         if(建 && !需求.受控_)return 拒(判::范围未开放);
@@ -42,6 +42,10 @@ using namespace 基础数据;
             const auto& 初=实.原.自我.各项.at(2).状态组.at(0).固定值;
             const auto* 原值=初 ? std::get_if<std::int64_t>(&*初) : nullptr;
             if(!原值 || *原值==INT64_MAX || 实.子.规则.参照.值!=*原值+1)return 拒();
+            if(联){
+                if(建 || !联->项.empty())return 拒(判::输入非法);
+                for(auto& 前:组.前提)联->前提.push_back(std::move(前));
+            }
             回.信息=std::move(实);
             回.状态=建 ? 判::复用 : 判::已读;
             回.步骤=步::交付;

@@ -1,5 +1,6 @@
 #include "结构.定键.h"
 #include "结构.方法登记.h"
+#include "结构.任务承接.h"
 #include <algorithm>
 #include <string_view>
 
@@ -409,7 +410,7 @@ bool 重构_登记节点::核栏(std::initializer_list<栏> 必, std::initialize
         auto 核依据=[&](){
             读取请求 求;
             求.项.push_back(读取项{按码项{种类::节点,据}});
-            const auto* D=类名表[static_cast<std::size_t>(种::被认知需求)];
+            constexpr auto D="HY-Ego/3100/需求类型/v1";
             if(根类_==种::任务){
                 求.项.push_back(读取项{宿主字段项{据,类型_}});
                 求.项.push_back(标记项(D));
@@ -421,7 +422,8 @@ bool 重构_登记节点::核栏(std::initializer_list<栏> 必, std::initialize
             if(根类_!=种::任务)return true;
             auto* 标=唯一标记(读.逐项[2],D,回);
             if(!标 || !类别相符(读.逐项[1],据,标->宿主,判::非本类))return false;
-            if(!读.逐项[3].empty()){回.状态=判::损坏;return false;}
+            // 定位只核正式 D 类型和单父基数。完整父链、列表与业务域由需求所有者联读。
+            if(读.逐项[3].size()>1){回.状态=判::损坏;return false;}
             return true;
         };
         const bool 按点=点!=码{};
@@ -630,7 +632,10 @@ bool 重构_登记节点::核栏(std::initializer_list<栏> 必, std::initialize
         变化组 附;
         std::optional<端点> 特征;
         // 仅具名内部所有者能参加原组，复用各结构类的原位次及计数修改。
-        const bool 原组=建 && 根类_==种::方法 && dynamic_cast<const 重构_方法登记*>(主);
+        const bool 具名=(根类_==种::方法 && dynamic_cast<const 重构_方法登记*>(主)) ||
+            (根类_==种::任务 && dynamic_cast<const 重构_任务承接*>(主));
+        if(建 && 根类_==种::任务 && !具名){回.状态=判::范围未开放;return;}
+        const bool 原组=建 && 具名;
         const auto 起位=组.项.size();
         if(原组)附.项.swap(组.项);
         回.状态=主->核交(*库_,实,槽,起位,附,特征);
@@ -661,7 +666,7 @@ bool 重构_登记节点::核栏(std::initializer_list<栏> 必, std::initialize
             auto* 原=要 ? std::get_if<std::vector<记录>>(&要->预期) : nullptr;
             if (!原) { 回.状态=判::输入非法; return; }
             if (std::holds_alternative<按码项>(要->范围.范围)) {
-                if (根类_!=种::方法 || !dynamic_cast<const 重构_方法登记*>(主) ||
+                if (!具名 ||
                     原->size()!=1 || 要->最终唯一 || 要->范围.只取身份 || !要->范围.附带键.empty()) {
                     回.状态=判::输入非法; return;
                 }

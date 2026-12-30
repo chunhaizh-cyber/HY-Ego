@@ -74,6 +74,7 @@ struct 重构_登记定位 {
 };
 struct 重构_登记定位结果 : 重构_结构回执 { std::optional<重构_登记定位> 信息; };
 class 重构_登记定键 final {
+    friend class 重构_任务承接;
     friend class 重构_方法类;
     friend class 重构_需求类;
     friend class 重构_任务类;

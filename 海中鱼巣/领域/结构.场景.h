@@ -95,6 +95,7 @@ struct 重构_外设标识信息 {
 struct 重构_外设标识结果 : 重构_结构回执 { std::optional<重构_外设标识信息> 信息; };
 
 class 重构_场景类 final {
+    friend class 重构_任务承接;
     friend class 重构_窗口消息类;
     bool 追加消息动态(const 重构_加工服务&, const 重构_状态类&,基础数据::稳定码,基础数据::稳定码,
         const struct 重构_固定投影&,基础数据::本片位置,std::int64_t,基础数据::本片位置&,

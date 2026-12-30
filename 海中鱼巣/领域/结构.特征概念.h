@@ -157,6 +157,7 @@ struct 重构_颜色比较结果 : 重构_颜色回执 { std::optional<bool> 相
 struct 重构_颜色聚合结果 : 重构_颜色回执 { std::optional<std::vector<重构_颜色材料身份>> 有序域; };
 
 class 重构_特征概念类 final {
+    friend class 重构_任务承接;
     friend class 重构_根目标类;
     friend class 重构_需求类;
     重构_标量单点结果 核单点(重构_概念身份,重构_概念身份,基础数据::变化组*) const noexcept;

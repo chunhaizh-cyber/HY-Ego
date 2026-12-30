@@ -15,7 +15,10 @@ struct 重构_承接链 {
 struct 重构_承接核读结果 : 重构_结构回执 { std::optional<重构_承接链> 信息; };
 struct 重构_任务成员结果 : 重构_结构回执 { std::optional<std::vector<重构_登记定位>> 成员; };
 class 重构_任务类 final {
+    friend class 重构_任务承接;
     重构_登记定键 登记_;
+    std::array<基础数据::稳定码,18> 键_{};
+    bool 允许承接_{};
     static 重构_结构结论 核登记(const 重构_登记节点&);
 public:
     重构_结构回执 初始化登记(新_基础数据集&, 重构_引导方式) noexcept;

@@ -8,12 +8,15 @@ class 新_方法类;
 class 新_任务类;
 class 新_场景类;
 class 新_动态类;
+namespace 基础数据 { struct 变化组; }
 struct 重构_完成服务结果;
 class 重构_需求类;
 struct 重构_双根服务;
 struct 普通应用配置;
 class 服务值结算本能运行服务 final : public 新服务值结算确认接口 {
-    static 重构_完成服务结果 办首子(重构_需求类&,const 重构_双根服务&,const 普通应用配置&,bool) noexcept;
+    friend class 重构_任务承接;
+    static 重构_完成服务结果 办首子(重构_需求类&,const 重构_双根服务&,const 普通应用配置&,bool,
+        基础数据::变化组* = nullptr) noexcept;
 public:
     static 重构_完成服务结果 首建完成服务需求(重构_需求类&,const 重构_双根服务&,const 普通应用配置&) noexcept;
     static 重构_完成服务结果 独读完成服务需求(重构_需求类&,const 重构_双根服务&,const 普通应用配置&) noexcept;

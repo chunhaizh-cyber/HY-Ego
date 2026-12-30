@@ -1,0 +1,39 @@
+#pragma once
+#include "结构.任务.h"
+#include "结构.需求.h"
+
+namespace 海中鱼巣 {
+struct 普通应用配置;
+struct 重构_管理承接结果 : 重构_结构回执 {
+    std::optional<重构_承接链> 承接;
+    基础数据::稳定码 治理场景{}, 服务集合特征{};
+    std::vector<基础数据::稳定码> 当前成员;
+};
+
+// 仅原管理线程在关闭治理门时签发。无外部状态、成员或初值输入。
+class 重构_任务承接 final : public 重构_登记所有者 {
+    friend class 新_任务管理线程类;
+    static 重构_管理承接结果 首次承接(const 重构_任务类& 任,重构_需求类& 需,const 重构_双根服务& 服,
+        const 普通应用配置& 配置,const 基础数据::打开结果& 开,const 基础数据::核收引导结果& 收) noexcept {
+        return 重构_任务承接(任,需,服,配置).办(开,&收);
+    }
+    using 码 = 基础数据::稳定码;
+    const 重构_任务类& 任务_;
+    重构_需求类& 需求_;
+    const 重构_双根服务& 服务_;
+    const 普通应用配置& 配置_;
+    mutable 码 场_{}, 集合_{};
+    mutable std::vector<码> 成员_;
+    重构_任务承接(const 重构_任务类& 任, 重构_需求类& 需, const 重构_双根服务& 服,
+        const 普通应用配置& 配置) noexcept : 任务_(任),需求_(需),服务_(服),配置_(配置) {}
+    重构_结构结论 核交(新_基础数据集&,const 重构_登记节点&,std::span<const 基础数据::本片位置>,
+        std::size_t,基础数据::变化组&,std::optional<基础数据::端点>&) const override;
+    bool 投影(const 重构_完成服务&,基础数据::端点,基础数据::变化组&,重构_结构回执&) const;
+    bool 核组(const 重构_完成服务&,基础数据::端点,基础数据::端点,基础数据::变化组&,
+        std::optional<基础数据::端点>&,重构_结构回执&) const;
+    重构_管理承接结果 办(const 基础数据::打开结果&,const 基础数据::核收引导结果*) const noexcept;
+public:
+    static 重构_管理承接结果 恢复(const 重构_任务类&,重构_需求类&,const 重构_双根服务&,
+        const 普通应用配置&,const 基础数据::打开结果&) noexcept;
+};
+}

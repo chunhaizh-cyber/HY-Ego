@@ -105,6 +105,7 @@ struct 重构_外设窗口结果 : 重构_结构回执 {
 };
 
 class 重构_存在类 final {
+    friend class 重构_任务承接;
     friend class 新_外设世界树类;
     friend class 重构_窗口消息类;
     重构_外设窗口结果 办理外设窗口(const 重构_组成服务&,const 重构_特征值类&,
