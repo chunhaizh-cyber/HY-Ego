@@ -10,6 +10,7 @@
 #include <string_view>
 
 #include "../业务/新_世界树类.h"
+#include "../核心/新_基础数据集.数据.h"
 namespace 海中鱼巣 { class 新_外设世界树类; class 服务对象本能运行服务; struct 新窗口服务观察; }
 #include "新_自我工作线程类.h"
 #include "../领域/学习.未决记录.h"
@@ -400,6 +401,8 @@ class 新_自我线程类 final {
         const struct 重构_方法登记环境&,struct 重构_传输凭据*,const struct 重构_交互确认*) noexcept;
     static struct 重构_内窗结果 采用新库确认事件(class 网页外设运行模块&,const struct 网页对话框目标&,
         const struct 重构_承接输入&,const struct 重构_方法登记环境&) noexcept;
+    static struct 重构_结构回执 核原来话(const struct 重构_窗口出站环境&,const struct 重构_承接输入&,
+        const struct 重构_方法登记环境&,基础数据::稳定码,基础数据::稳定码) noexcept;
     static struct 重构_取得承接结果 确认取得目标(const struct 重构_前驱环境&,struct 重构_调度工作域&,
         const struct 重构_调度读取&,const struct 重构_取得提议&) noexcept;
     static struct 重构_逆推结果 复核取得提议(const struct 重构_前驱环境&,struct 重构_调度工作域&,

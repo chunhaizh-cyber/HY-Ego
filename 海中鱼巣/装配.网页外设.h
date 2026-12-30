@@ -4,6 +4,7 @@
 #include "界面/宿主.网页对话.h"
 #include "领域/结构.窗口消息.h"
 #include <memory>
+#include <functional>
 #include <optional>
 #include <string_view>
 
@@ -29,6 +30,11 @@ public:
     网页外设运行模块& operator=(const 网页外设运行模块&) = delete;
 private:
     friend class 重构_停门装配;
+    friend class 新_任务管理线程类;
+    std::function<void()> 来话提示_;
+    重构_结构回执 读取待核来话(std::vector<基础数据::稳定码>&) noexcept;
+    重构_结构回执 重读新库来话(基础数据::稳定码,const struct 重构_承接输入&,
+        const struct 重构_方法登记环境&) noexcept;
     friend class 新_自我线程类;
     struct 重构_内窗结果 办理新库参与(const 网页对话框目标&,const struct 重构_承接输入&,
         const struct 重构_方法登记环境&,重构_传输凭据*,const 重构_交互确认*) noexcept;

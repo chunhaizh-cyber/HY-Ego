@@ -510,10 +510,14 @@ struct 重构_调度终结 {
     std::optional<重构_任务现态> 子现态;
     std::uint64_t 父工作{},子工作{};
     bool 已收段{},已收确认{},已收承接{},已停收{};
+    std::optional<重构_结构回执> 来话核收;
+    std::size_t 本轮原件{},本轮核同{};
+    std::uint64_t 来话工作{};
 };
 class 新_任务管理线程类 final {
     struct 取得循环;
-    static 重构_结构回执 绑定取得循环(const 重构_前驱环境&,const 重构_管理承接结果&,std::shared_ptr<取得循环>&) noexcept;
+    static 重构_结构回执 绑定取得循环(const 重构_前驱环境&,const 重构_管理承接结果&,
+        class 网页外设运行模块&,const struct 重构_方法登记环境&,std::shared_ptr<取得循环>&) noexcept;
     static 重构_结构结论 准备取得调度(取得循环&) noexcept;
     static 重构_结构结论 唤醒取得调度(取得循环&) noexcept;
     static std::shared_ptr<const 重构_调度终结> 停止取得调度(取得循环&) noexcept;
