@@ -606,3 +606,87 @@ std::string 重构_方法类::绑定键(std::string_view 名){
     return 判::就绪;
 }
 } // namespace 海中鱼巣
+
+namespace 海中鱼巣 {
+重构_方法头范围 重构_方法类::按涉及类型定位(const 新_基础数据集& 库,const 重构_特征概念类& 概念服务,稳定码 FT) const noexcept {
+    using 栏=重构_登记栏;
+    using 种=重构_登记种;
+    return 受理<重构_方法头范围>([&](重构_方法头范围& 回){
+        auto 拒=[&](判 因=判::引用冲突){回.状态=因;};
+        if(!就绪_ || 登记_.库_!=&库_)return 拒(判::未初始化);
+        if(&库!=&库_ || !概念服务.同库(库_))return 拒();
+        if(FT==稳定码{})return 拒(判::输入非法);
+        变化组 组;
+        const auto& 类=登记_.类_;
+        const auto& 栏键=登记_.栏_;
+        const std::array 键{栏键.at(栏::范围概念),栏键.at(栏::特征类型),栏键.at(栏::登记结果)};
+        读取请求 求;
+        for(auto K:键)求.项.push_back(读取项{目标引用项{FT,K}});
+        读取结果 逆;
+        if(!取保护(库_,求,逆,组,回))return;
+        auto 类型=[&](稳定码 点,稳定码& 出){
+            读取结果 读;
+            if(!取保护(库_,读取请求{{读取项{宿主字段项{点,登记_.类型_}}}},读,组,回))return false;
+            const auto& 行=读.逐项.at(0);
+            auto* 字=行.size()==1 && 行.front().全项 ? std::get_if<字段关系>(&*行.front().全项) : nullptr;
+            auto* 型=字 ? std::get_if<稳定码>(&字->内容) : nullptr;
+            if(!型 || *型==稳定码{} || 字->宿主!=点 || 字->键!=登记_.类型_){拒(判::损坏);return false;}
+            出=*型;return true;
+        };
+        auto 父=[&](稳定码 点,稳定码& 出){
+            读取结果 读;
+            if(!取保护(库_,读取请求{{读取项{邻接项{点,方向::入向,边类::父子}}}},读,组,回))return false;
+            auto* 边=条文内部::取边(读.逐项.at(0),回);
+            if(!边)return false;
+            if(边->目标!=点 || 边->角色>=0 || 边->源==点 || 边->源==稳定码{}){拒();return false;}
+            出=边->源;return true;
+        };
+        std::map<稳定码,重构_登记定位> 命中组;
+        for(std::size_t i=0;i<键.size();++i)for(const auto& 命:逆.逐项.at(i)){
+            auto* 字=命.全项 ? std::get_if<字段关系>(&*命.全项) : nullptr;
+            if(!字 || 字->键!=键[i] || 字->编码!=命.编码 || 字->内容!=字段内容{FT} || 字->宿主==稳定码{})return 拒();
+            const auto 点=字->宿主;
+            稳定码 型{},M{},Vm{};
+            if(!类型(点,型))return;
+            if(i==2){
+                // 仅无显式参数的直接主体声明以登记结果表示涉及 FT。
+                if(型!=类.at(种::方法))return 拒();
+                M=点;
+            }else{
+                auto 位=点;
+                if(i==1){
+                    if(型!=类.at(种::必需特征))continue; // 条件项、结果项等不作为参数。
+                    if(!父(点,位) || !类型(位,型))return;
+                    if(型!=类.at(种::存在规格) && 型!=类.at(种::词条规格))return 拒();
+                }else if(型!=类.at(种::特征规格) && 型!=类.at(种::其它规格))continue;
+                if(!父(位,Vm) || !父(Vm,M))return;
+            }
+            auto 定=登记_.定位(M,{},nullptr,&组);
+            if(!定.信息){static_cast<答&>(回)=std::move(定);return;}
+            if(!定.信息->虚拟存在 || (i!=2 && *定.信息->虚拟存在!=Vm))return 拒();
+            if(i==2){
+                读取结果 子;
+                if(!取保护(库_,读取请求{{读取项{邻接项{*定.信息->虚拟存在,方向::出向,边类::父子,-1}}}},子,组,回))return;
+                if(!子.逐项.at(0).empty())continue;
+            }
+            auto [处,新]=命中组.emplace(M,*定.信息);
+            if(!新 && 处->second!=*定.信息)return 拒();
+        }
+        std::vector<重构_方法头命中> 列;
+        const auto 前=绑定键({});
+        for(const auto& 项:命中组){
+            const auto K=项.second.定位引用;
+            读取结果 读;
+            if(!取保护(库_,读取请求{{读取项{宿主字段项{K,K}}}},读,组,回))return;
+            auto* 值=条文内部::取值(读.逐项.at(0),K,K,回);
+            if(!值)return;
+            auto* 名=std::get_if<std::string>(值);
+            if(!名 || !名->starts_with(前) || 名->size()==前.size() || !严格语言文本(*名) ||
+               名->find('\0')!=名->npos)return 拒(判::范围未开放);
+            列.push_back({项.second,名->substr(前.size())});
+        }
+        if(!同根复核(库_,组,回))return;
+        回.方法=std::move(列);回.状态=判::已读;回.步骤=步::交付;
+    });
+}
+}
