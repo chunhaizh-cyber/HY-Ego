@@ -33,6 +33,7 @@ private:
     // 仅由原装配向真实宿主交付；模块关闭前必须排空渠道。
     重构_结构回执 新库会话(std::string_view 标识,bool 开始) noexcept;
     重构_外设窗口结果 新库确认页面(const 网页对话框目标&) noexcept;
+    重构_交互确认结果 新库交互确认(const 网页对话框目标&,bool 提交) noexcept;
     重构_窗口消息结果 新库传输(const 网页对话框目标&,重构_传输凭据) noexcept;
     重构_窗口消息结果 新库领取(const 网页对话框目标&) noexcept;
     重构_窗口消息结果 新库收口(const 网页对话框目标&,const 重构_窗口消息结果& 领取,bool 完整写出) noexcept;

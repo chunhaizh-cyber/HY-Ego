@@ -27,6 +27,7 @@ struct 重构_外设窗口;
 class 重构_特征值类;
 struct 重构_组成服务;
 struct 重构_外设窗口结果;
+struct 重构_交互确认结果;
 
 struct 新外设对话框定位 final {
     稳定编码 场景节点, 窗口节点;
@@ -215,6 +216,8 @@ public:
         const 新外设对话框定位&) const noexcept;
 private:
     friend class 网页外设运行模块;
+    static 重构_交互确认结果 核交本窗确认(const 重构_窗口消息类&,const 重构_存在类&,
+        const 重构_组成服务&,const 重构_特征值类&,const 重构_外设窗口&,bool 提交) noexcept;
     static 重构_窗口消息结果 核交窗口传输(const 重构_窗口消息类&,const 重构_存在类&,
         const 重构_组成服务&,重构_特征值类&,const 重构_加工服务&,const 重构_外设窗口&,const 重构_传输凭据&) noexcept;
     static 重构_外设窗口结果 核交网页窗口(const 重构_存在类&, const 重构_组成服务&,

@@ -50,11 +50,22 @@ struct 重构_窗口消息结果 : 重构_结构回执 {
     std::optional<重构_保存结果> 保存;
     基础数据::稳定码 后态{},动态{},数量态{},数量动态{},内容态{},内容动态{};
 };
+// 本次网页明确确认独立于实发消息收件回执，不承诺内部双方角色就绪。
+struct 重构_交互确认 {
+    基础数据::稳定码 确认{},场景{},窗口{},外设对端{};
+    std::int64_t 确认UTC纳秒{};
+    bool operator==(const 重构_交互确认&) const = default;
+};
+struct 重构_交互确认结果 : 重构_结构回执 {
+    std::optional<重构_交互确认> 信息;
+};
 class 重构_窗口消息类 final {
     friend class 新_外设世界树类;
     using 码=基础数据::稳定码;
     新_基础数据集* 库_{};
-    std::array<码,22> 键_{};
+    std::array<码,28> 键_{};
+    重构_交互确认结果 办理交互确认(const 重构_存在类&,const 重构_组成服务&,
+        const 重构_特征值类&,const 重构_外设窗口&,std::optional<std::int64_t>) const noexcept;
     bool 核键(基础数据::变化组&,重构_结构回执&) const;
     bool 定位(const 重构_外设窗口&,重构_消息方向,std::uint64_t,码&,基础数据::变化组&,重构_结构回执&) const;
     bool 查出站(int,码,码&,基础数据::变化组&,重构_结构回执&) const;
