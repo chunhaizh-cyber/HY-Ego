@@ -20,6 +20,9 @@ struct 重构_装配回执 {
     std::optional<重构_入口根结果> 入口;
 };
 struct 重构_停门关闭 {
+    std::shared_ptr<const struct 重构_调度终结> 调度;
+    std::optional<基础数据::保存屏障结果> 调度保存;
+    bool 调度收尾失败{};
     std::optional<基础数据::关闭结果> 关库;
     bool 已释放定位{};
 };
@@ -54,6 +57,9 @@ class 重构_停门装配 final {
     std::shared_ptr<首轮现场> 首轮_;
     void (*结算工程报告_)(std::string_view) noexcept = nullptr;
     void 准备同库(重构_首轮结果&);
+    重构_结构结论 准备管理段() noexcept;
+    重构_结构结论 治理门内通知取得() noexcept;
+    void 停止管理段() noexcept;
     void 核收并承接(重构_首轮结果&) noexcept;
 public:
     重构_停门装配() = default;

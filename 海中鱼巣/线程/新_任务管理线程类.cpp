@@ -10998,20 +10998,6 @@ namespace 海中鱼巣 {
 }
 
 namespace 海中鱼巣 {
-重构_逆推结果 新_任务管理线程类::提交取得筹办(const 重构_前驱环境& 环,重构_调度工作域& 域,
-    const 重构_任务现态& 原,重构_调度读取& 工作) noexcept {
-    重构_逆推结果 回;
-    工作={};
-    if(原.任务!=环.定位.任务 || 原.需求!=环.入.完成服务){
-        回.状态=重构_结构结论::引用冲突;return 回;
-    }
-    auto 请=签发调度读取(域,环.入,原,工作);
-    if(请.状态!=重构_结构结论::就绪){static_cast<重构_结构回执&>(回)=std::move(请);return 回;}
-    return 筹办服务取得(环,域,工作);
-}
-}
-
-namespace 海中鱼巣 {
 重构_取得承接结果 新_任务管理线程类::承接已确认取得(const 重构_前驱环境& 环,重构_调度工作域& 域,
     const 重构_调度读取& 请,const 重构_取得提议& 原,基础数据::稳定码 D) noexcept {
     using namespace 定键内部;
@@ -11025,5 +11011,252 @@ namespace 海中鱼巣 {
         重构_任务承接 交(入.任务,入.需求,入.根,入.配置);
         回=交.承接取得(原,D,环.加工);
     });
+}
+}
+
+#include "新_自我线程类.h"
+#include <condition_variable>
+#include <thread>
+
+namespace 海中鱼巣 {
+// 一个工作占用从签发到管理收回。调度锁仅移交轮次，业务结果只由持有该轮次的线程操作。
+struct 新_任务管理线程类::取得循环 {
+    using 判=重构_结构结论;
+    using 答=重构_结构回执;
+    enum class 轮 { 未启,保段,待门,派父,筹办,核收,通知,确认,承接,派子,查子,收子,挂起,终结 };
+    enum class 岗 { 管理,任务工作,自我消息,自我工作 };
+    基础数据::打开结果 开;
+    基础数据::核收引导结果 收;
+    重构_承接输入 入;
+    重构_前驱环境 环;
+    const 重构_管理承接结果& 原;
+    重构_调度工作域 域;
+    重构_调度读取 请;
+    重构_逆推结果 提;
+    std::shared_ptr<重构_调度终结> 账=std::make_shared<重构_调度终结>();
+    std::mutex 锁;
+    std::condition_variable 变;
+    bool 停{},再查{};
+    std::size_t 已入{},完成{};
+    static bool 合法等待(std::uint64_t 毫秒) noexcept {
+        return 毫秒 && 毫秒<=static_cast<std::uint64_t>(
+            std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::duration::max()/2).count());
+    }
+    bool 绑定停门(){
+        const auto& 配=入.配置;
+        if(!配.自我线程邮箱容量 || !配.任务管理线程邮箱容量 || !合法等待(配.线程进入等待毫秒) ||
+           !合法等待(配.线程停止回收等待毫秒))return false;
+        std::unique_lock 持(锁);
+        const auto 截止=std::chrono::steady_clock::now()+std::chrono::milliseconds(配.线程进入等待毫秒);
+        std::size_t i=0;
+        for(auto 位:{岗::管理,岗::任务工作,岗::自我消息,岗::自我工作})
+            线程[i++]=std::jthread([this,位]{执行(位);});
+        return 变.wait_until(持,截止,[&]{return 已入==线程.size();});
+    }
+    轮 当前=轮::未启;
+    std::array<std::jthread,4> 线程;
+
+    取得循环(const 重构_前驱环境& 源,const 重构_管理承接结果& 初)
+        :开(源.入.开),收(源.入.收),
+         入{源.入.任务,源.入.需求,源.入.根,源.入.配置,开,收,源.入.完成服务},
+         环{入,源.定位,源.因,源.动,源.加工},原(初){}
+    static bool 归属(轮 步,岗 位) noexcept {
+        switch(步){
+        case 轮::未启:case 轮::待门:case 轮::挂起:case 轮::终结:return false;
+        case 轮::筹办:case 轮::查子:return 位==岗::任务工作;
+        case 轮::通知:return 位==岗::自我消息;
+        case 轮::确认:return 位==岗::自我工作;
+        default:return 位==岗::管理;
+        }
+    }
+    轮 办(轮 步) {
+        auto& 记=*账;
+        auto& 末=记.末次;
+        switch(步){
+        case 轮::保段:
+            记.保段=保留调度段(入,原,域);
+            记.已收段=true;
+            return 记.保段.状态==判::新建 ? 轮::待门 : 轮::终结;
+        case 轮::派父:{
+            重构_任务承接 任(入.任务,入.需求,入.根,入.配置);
+            auto 查=任.办(入.开,nullptr,&入.收);
+            if(!查.承接){末=std::move(查);return 轮::终结;}
+            const 重构_任务现态* 父=nullptr;
+            for(const auto& 项:查.调度范围){
+                if(项.任务!=环.定位.任务)continue;
+                if(父 || 项.需求!=入.完成服务){末.状态=判::引用冲突;return 轮::终结;}
+                父=&项;
+            }
+            if(!父){末.状态=判::材料缺失;return 轮::终结;}
+            末=签发调度读取(域,入,*父,请);
+            if(末.状态!=判::就绪)return 轮::终结;
+            记.父工作=请.工作编号;
+            return 轮::筹办;
+        }
+        case 轮::筹办:
+            提=筹办服务取得(环,域,请);
+            return 轮::核收;
+        case 轮::核收:{
+            if(!记.父工作 || 记.父工作!=请.工作编号){末.状态=判::引用冲突;return 轮::终结;}
+            记.待核=std::move(提.待核候选);
+            if(!提.提议){
+                末=std::move(static_cast<答&>(提));
+                return 末.状态==判::未找到 || (末.状态==判::材料缺失 && !记.待核.empty()) ?
+                    轮::挂起 : 轮::终结;
+            }
+            重构_任务现态 实;
+            末=新_任务工作线程类::读取调度工作(入,域,请,实);
+            if(末.状态!=判::已读)return 轮::终结;
+            if(实!=提.提议->父 || 提.状态!=判::就绪){末.状态=判::前提变化;return 轮::终结;}
+            return 轮::通知;
+        }
+        case 轮::通知:
+            // 只转交本轮唤醒，原工作在管理端保持占用，消息不带需求事实。
+            return 轮::确认;
+        case 轮::确认:
+            记.确认=新_自我线程类::确认取得目标(环,域,请,*提.提议);
+            记.已收确认=true;
+            return 轮::承接;
+        case 轮::承接:{
+            auto& D=记.确认;
+            if(D.状态!=判::新建 && D.状态!=判::复用){末.状态=D.状态;return 轮::终结;}
+            if(记.父工作!=请.工作编号 || D.基准!=提.提议->快照 || D.需求==基础数据::稳定码{}){
+                末.状态=判::引用冲突;return 轮::终结;
+            }
+            记.承接=承接已确认取得(环,域,请,*提.提议,D.需求);
+            记.已收承接=true;
+            if(!记.承接.任务){末.状态=记.承接.状态;return 轮::终结;}
+            if(记.承接.任务->需求!=D.需求 || 记.承接.任务->任务==环.定位.任务){
+                末.状态=判::引用冲突;return 轮::终结;
+            }
+            return 轮::派子;
+        }
+        case 轮::派子:
+            末=签发调度读取(域,入,*记.承接.任务,请);
+            if(末.状态!=判::就绪)return 轮::终结;
+            记.子工作=请.工作编号;
+            return 轮::查子;
+        case 轮::查子:{
+            重构_任务现态 实;
+            末=新_任务工作线程类::读取调度工作(入,域,请,实);
+            if(末.状态==判::已读)记.子现态=实;
+            return 轮::收子;
+        }
+        case 轮::收子:
+            if(末.状态==判::已读 && (记.子工作!=请.工作编号 || 记.子现态!=记.承接.任务))
+                末.状态=判::前提变化;
+            // 此处只交回子工作读据，不能凭自身已进入服务集合推定目标满足。
+            return 轮::终结;
+        default:末.状态=判::内部不一致;return 轮::终结;
+        }
+    }
+
+    void 执行(岗 位) noexcept {
+        {
+            std::lock_guard 持(锁);
+            ++已入;
+            变.notify_all();
+        }
+        for(;;){
+            std::unique_lock 持(锁);
+            变.wait(持,[&]{return 停 || 归属(当前,位);});
+            if(停){++完成;变.notify_all();return;}
+            const auto 步=当前;
+            持.unlock();
+            轮 后=轮::终结;
+            try{后=办(步);}
+            catch(const std::bad_alloc&){账->末次.状态=判::资源失败;}
+            catch(...){账->末次.状态=判::内部不一致;}
+            持.lock();
+            if(后==轮::挂起 && 再查 && !停){再查=false;后=轮::派父;}
+            当前=后;
+            持.unlock();
+            变.notify_all();
+        }
+    }
+    void 回收() noexcept {
+        {
+            std::lock_guard 持(锁);
+            if(停)return;
+            停=true;
+        }
+        变.notify_all();
+        const auto 数=static_cast<std::size_t>(std::count_if(线程.begin(),线程.end(),
+            [](const auto& 项){return 项.joinable();}));
+        bool 超时=false;
+        if(数){
+            std::unique_lock 守(锁);
+            auto 齐=[&]{return 完成==数;};
+            if(!变.wait_for(守,std::chrono::milliseconds(入.配置.线程停止回收等待毫秒),齐)){
+                超时=true;
+                // 超时不转移租约。保持现场直到真实完成，禁止 detach。
+                变.wait(守,齐);
+            }
+        }
+        for(auto& 项:线程)if(项.joinable())项.join();
+        std::lock_guard 持(域.互斥);
+        域.关闭=true;
+        if(当前!=轮::终结 && 当前!=轮::挂起)账->末次.状态=判::停门;
+        if(超时){账->末次.状态=判::资源失败;账->末次.步骤=重构_结构步骤::交付;}
+        账->已停收=true;
+    }
+    ~取得循环(){回收();}
+};
+
+重构_结构回执 新_任务管理线程类::绑定取得循环(const 重构_前驱环境& 环,const 重构_管理承接结果& 原,
+    std::shared_ptr<取得循环>& 出) noexcept {
+    using namespace 定键内部;
+    return 受理<答>([&](答& 回){
+        if(出 || !原.承接 || 原.承接->归属.任务!=环.定位.任务 ||
+           原.承接->归属.建立需求!=环.入.完成服务 || &环.加工.分类!=&环.动){
+            回.状态=判::引用冲突;return;
+        }
+        auto 候选=std::make_shared<取得循环>(环,原);
+        try{
+            if(!候选->绑定停门()){回.状态=判::资源失败;return;}
+        }catch(const std::system_error&){回.状态=判::资源失败;return;}
+        出=std::move(候选);
+        回.状态=判::就绪;回.步骤=步::交付;
+    });
+}
+
+重构_结构结论 新_任务管理线程类::准备取得调度(取得循环& 体) noexcept {
+    using 判=重构_结构结论;
+    using 轮=取得循环::轮;
+    // 只由装配单一生命周期线程启动并收回，等待保段时不持有域锁。
+    try{
+        std::unique_lock 持(体.锁);
+        if(体.停 || 体.当前!=轮::未启)return 判::停门;
+        if(体.已入!=体.线程.size())return 判::未初始化;
+        体.当前=轮::保段;
+        体.变.notify_all();
+        if(!体.变.wait_for(持,std::chrono::milliseconds(体.入.配置.线程进入等待毫秒),
+            [&]{return 体.当前!=轮::保段 || 体.停;})){
+            持.unlock();
+            体.回收();
+            return 判::资源失败;
+        }
+        if(体.停)return 判::停门;
+        if(体.当前==轮::待门)return 判::就绪;
+        return 体.账->已收段 ? 体.账->保段.状态 : 体.账->末次.状态;
+    }catch(const std::system_error&){体.回收();return 判::资源失败;}
+    catch(const std::bad_alloc&){体.回收();return 判::资源失败;}
+    catch(...){体.回收();return 判::内部不一致;}
+}
+
+重构_结构结论 新_任务管理线程类::唤醒取得调度(取得循环& 体) noexcept {
+    using 判=重构_结构结论;
+    using 轮=取得循环::轮;
+    std::lock_guard 持(体.锁);
+    if(体.停 || 体.当前==轮::未启 || 体.当前==轮::保段 || 体.当前==轮::终结)return 判::停门;
+    if(体.当前==轮::待门 || 体.当前==轮::挂起){
+        体.当前=轮::派父;
+        体.变.notify_all();
+    }else 体.再查=true;
+    return 判::就绪;
+}
+std::shared_ptr<const 重构_调度终结> 新_任务管理线程类::停止取得调度(取得循环& 体) noexcept {
+    体.回收();
+    return 体.账;
 }
 }
