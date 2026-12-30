@@ -58,14 +58,14 @@ constexpr 依据 批准[]{
     {"7150", "LF:3082-3094/1256-1260", "1ece396c01c82864bf4dbd1ead850a0a028a4a48", 46, 12,
         "74B3C52A309C0B906593A3721641972F6868E1036D2E8F4EC32A27080DFEDAD2",
         "56E9C6029BFFCEB2CC1A475A0182A9C200609990D17677265D874B8CCC6F61E4", 20},
-    {"6120", "LF:20306-20315/7665-7668", "b2454d94aee7b43eccf11046cce0d72e0b7fd609", 187, 9,
-        "DFC477012ADBF75619F9CD49EA5525A18836B6FF488C11EE648A31934F8C831E",
+    {"6120", "LF:20686-20695/7806-7809", "8ff2ea1de923511455b86c48bcad2246f7a95fcd", 187, 9,
+        "FC20FF64D209E10F7E82EC1632912A260018FDDB37A0E4C2B58DAC07A5028406",
         "EFCBC81FD523818DCDD0C5F7C7C14278CDA0E660C96A95722A2F1D188AA270D8", 9},
-    {"6120", "LF:21263-21275/7984-7988", "b2454d94aee7b43eccf11046cce0d72e0b7fd609", 187, 12,
-        "DFC477012ADBF75619F9CD49EA5525A18836B6FF488C11EE648A31934F8C831E",
+    {"6120", "LF:21643-21655/8125-8129", "8ff2ea1de923511455b86c48bcad2246f7a95fcd", 187, 12,
+        "FC20FF64D209E10F7E82EC1632912A260018FDDB37A0E4C2B58DAC07A5028406",
         "1178CE624B9F5D5338BD6A627230C8FA0AB09F59208CC079916D7ED2286558A2", 966},
-    {"6120", "LF:20483-20498/7724-7729", "b2454d94aee7b43eccf11046cce0d72e0b7fd609", 187, 15,
-        "DFC477012ADBF75619F9CD49EA5525A18836B6FF488C11EE648A31934F8C831E",
+    {"6120", "LF:20863-20878/7865-7870", "8ff2ea1de923511455b86c48bcad2246f7a95fcd", 187, 15,
+        "FC20FF64D209E10F7E82EC1632912A260018FDDB37A0E4C2B58DAC07A5028406",
         "9A34475428239393DA75E6EA900B015A90BB36EFC7D8E3B3FAA0CD6DB3A43A86", 186}
 };
 static_assert(std::size(批准)==static_cast<std::size_t>(款::参与词面)+1);
@@ -285,7 +285,22 @@ bool 重构_不可变材料类::收取(std::span<重构_条文> 项组, 答& 回
             if (!行 || *行<1) { 回.状态=判::损坏; return false; }
             if (*类==固定) 项.用途=款::固定词面;
             据 = {名->c_str(), *类==固定 ? 固定 : 对齐, 版->c_str(), *类==固定 ? *行 : 1, *量, 摘->c_str(), 摘->c_str()};
-        } else 据 = 批准[static_cast<int>(项.用途)];
+        } else {
+            据 = 批准[static_cast<int>(项.用途)];
+            // 既有不可变来源按当时正式版本核原区段。新登记仅使用当前批准表。
+            if (项.用途 >= 款::交互词面 && 项.用途 <= 款::参与词面) {
+                auto* 版值 = 字(12);
+                if (!版值) return false;
+                auto* 版 = std::get_if<std::string>(版值);
+                constexpr auto 已发版 = "b2454d94aee7b43eccf11046cce0d72e0b7fd609";
+                if (版 && *版 == 已发版) {
+                    constexpr std::array 原区段{"LF:20306-20315/7665-7668", "LF:21263-21275/7984-7988", "LF:20483-20498/7724-7729"};
+                    据.条款 = 原区段[static_cast<std::size_t>(项.用途) - static_cast<std::size_t>(款::交互词面)];
+                    据.版本 = 已发版;
+                    据.整文摘要 = "DFC477012ADBF75619F9CD49EA5525A18836B6FF488C11EE648A31934F8C831E";
+                }
+            }
+        }
         if (!核(6, 据.长) || !核(7, std::string(据.摘要)) || !核(10, std::string(据.文档))
             || !核(11, std::string(据.条款)) || !核(12, std::string(据.版本)) || !核(13, 据.行)) return false;
         auto* 文值 = 字(8);
