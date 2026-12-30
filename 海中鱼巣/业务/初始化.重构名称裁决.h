@@ -13,6 +13,27 @@ struct 重构_名称批结果 : 重构_结构回执 {
 
 struct 重构_声明命名结果 : 重构_名称批结果 { 重构_待完善结果 概念; };
 
+struct 重构_种子名称 {
+    std::size_t 定义编号;
+    初始化源范围 范围;
+    重构_概念身份 目标{};
+};
+struct 重构_结构化声明 {
+    重构_概念身份 父{};
+    重构_三分量区间 区间{};
+    std::array<bool,3> 已给{};
+    std::vector<std::size_t> 定义编号;
+    std::vector<重构_种子名称> 名称;
+    重构_结构子域结果 子;
+};
+struct 重构_种子名称结果 : 重构_名称批结果 {
+    重构_材料结果 原件;
+    std::vector<重构_种子名称> 来源;
+    std::vector<重构_结构化声明> 声明组;
+    std::size_t 已核定义{};
+    std::optional<初始化解释诊断> 诊断;
+};
+
 // 初始化.概念名称的显式先天标准词面与别名。仅开放已具备同库定义的目标。
 class 重构_名称初始化 final {
     using 判=重构_结构结论;
@@ -249,6 +270,179 @@ public:
             回.状态=!建立 ? 判::已读 : 新 ? 判::新建 : 判::复用;
             回.步骤=重构_结构步骤::交付;
         });
+    }
+private:
+    using 种=重构_种子名称结果;
+    using 模=初始化最小模板;
+    static bool 正确范围(const 初始化定义材料& 实,const 初始化定义项& 项,
+        const 初始化源范围& 界,std::string_view 文) noexcept {
+        return 项.局部编号<实.定义组.size() && &项==&实.定义组[项.局部编号] &&
+            界.行号==项.来源.行号 && 界.字节起点>=项.来源.字节起点 && 界.字节终点<=项.来源.字节终点 &&
+            界.字节起点<界.字节终点 && 界.字节终点<=实.原文.size() &&
+            std::string_view{实.原文}.substr(界.字节起点,界.字节终点-界.字节起点)==文;
+    }
+    static bool 核子声明(const 初始化定义材料& 实,const std::array<重构_概念身份,3>& 父,种& 回) {
+        constexpr std::array<std::string_view,3> 直属{"RGB颜色","三维空间坐标","三维空间尺寸"};
+        std::map<std::string,std::size_t> 声明序;
+        auto 符号=[&](初始化符号引用 引)->const 初始化词面符号* {
+            if(引.局部编号>=实.符号组.size())return nullptr;
+            const auto& 符=实.符号组[引.局部编号];
+            return 符.引用.局部编号==引.局部编号 && 符.角色类型==初始化符号角色类型::概念引用 ? &符 : nullptr;
+        };
+        for(const auto& 项:实.定义组){
+            if(项.模板==模::结构化分量区间 || 项.模板==模::显式别名)continue;
+            if(项.模板!=模::概念归类)return false;
+            const auto& 属=std::get<初始化概念归类材料>(项.载荷);
+            auto* 下=符号(属.下位);
+            auto* 上=符号(属.上位);
+            if(!下 || !上 || !正确范围(实,项,下->来源,下->词面) || !正确范围(实,项,上->来源,上->词面))return false;
+            std::size_t 序=直属.size();
+            for(std::size_t i=0;i<直属.size();++i){
+                if(下->词面==直属[i])return false;
+                if(上->词面==直属[i])序=i;
+            }
+            if(序==直属.size() || !声明序.emplace(下->词面,回.声明组.size()).second)return false;
+            auto& 新=回.声明组.emplace_back();
+            新.父=父[序];
+            新.定义编号.push_back(项.局部编号);
+            新.名称.push_back({项.局部编号,下->来源});
+        }
+        if(回.声明组.empty())return false;
+        for(const auto& 项:实.定义组){
+            if(项.模板==模::概念归类)continue;
+            const bool 别=项.模板==模::显式别名;
+            auto* 主=符号(别 ? std::get<初始化名称提议材料>(项.载荷).概念 :
+                std::get<初始化结构化分量区间材料>(项.载荷).主体概念);
+            if(!主 || !正确范围(实,项,主->来源,主->词面))return false;
+            auto 找=声明序.find(主->词面);
+            if(找==声明序.end())return false;
+            auto& 声=回.声明组.at(找->second);
+            声.定义编号.push_back(项.局部编号);
+            if(别){
+                const auto& 词=std::get<初始化名称提议材料>(项.载荷).别名词面;
+                const 初始化源范围* 界=nullptr;
+                for(const auto& 位:项.角色来源组)if(位.角色==初始化源角色::别名词面 && 位.行内词序==2){
+                    if(界)return false;
+                    界=&位.来源;
+                }
+                if(!界 || !正确范围(实,项,*界,词))return false;
+                声.名称.push_back({项.局部编号,*界});
+            }else{
+                const auto& 区=std::get<初始化结构化分量区间材料>(项.载荷);
+                if(区.分量序号<0 || 区.分量序号>2 || 区.下界>区.上界)return false;
+                auto i=static_cast<std::size_t>(区.分量序号);
+                if(声.已给[i])return false;
+                声.已给[i]=true;
+                声.区间[i]={区.下界,区.上界};
+            }
+        }
+        for(const auto& 声:回.声明组)for(bool 齐:声.已给)if(!齐)return false;
+        return true;
+    }
+    static bool 核空间名称(const 初始化定义材料& 实,const 重构_特征概念类& 类型,种& 回) {
+        constexpr std::array<std::string_view,4> 词{"三维空间坐标","三维空间尺寸","二维轮廓","三维体素"};
+        constexpr std::array 源{型::三维空间坐标,型::三维空间尺寸,型::二维轮廓,型::三维体素};
+        for(std::size_t i=0;i<词.size();++i){
+            auto 类=类型.读取非标量类型(源[i]);
+            if(!类.信息){词条内部::交付概念失败(类,回);return false;}
+            bool 命中=false;
+            for(const auto& 项:实.定义组){
+                auto* 特=std::get_if<初始化特征定义材料>(&项.载荷);
+                if(!特)continue;
+                const auto& 符=实.符号组.at(特->主体概念.局部编号);
+                if(符.词面!=词[i])continue;
+                if(符.角色类型!=初始化符号角色类型::概念引用 || !正确范围(实,项,符.来源,符.词面)){
+                    回.状态=判::输入非法;return false;
+                }
+                回.来源.push_back({项.局部编号,符.来源,类.信息->身份});
+                命中=true;break;
+            }
+            if(!命中){回.状态=判::材料缺失;return false;}
+        }
+        return true;
+    }
+    static 种 办理定义名称(重构_名称类& 名称,重构_词条类& 词条,重构_不可变材料类& 材料,
+        重构_特征概念类& 类型,const std::string& 原文,bool 建,bool 子域) noexcept {
+        return 定键内部::受理<种>([&](种& 回){
+            if(!名称.就绪_){回.状态=判::未初始化;return;}
+            if(&名称.词_!=&词条 || &词条.材料_!=&材料 || &词条.类型_!=&类型 || (建 && !名称.首建_)){
+                回.状态=判::输入非法;return;
+            }
+            auto 解=解释初始化标准文本(原文,{});
+            回.诊断=解.诊断;
+            if(解.工程控制!=初始化工程控制::已完成){回.状态=判::资源失败;return;}
+            if(解.解释状态!=初始化解释状态::已完整解释 || !解.材料 || 解.材料->原文!=原文){
+                回.状态=判::输入非法;return;
+            }
+            auto 语=中文(词条);
+            if(!语.信息){static_cast<答&>(回)=std::move(语);return;}
+            auto 合=材料.读取规范化合同();
+            if(!合.信息){static_cast<答&>(回)=std::move(合);return;}
+            const auto& 实=*解.材料;
+            if(子域){
+                constexpr std::array 源{型::RGB颜色,型::三维空间坐标,型::三维空间尺寸};
+                std::array<重构_概念身份,3> 父{};
+                for(std::size_t i=0;i<父.size();++i){
+                    auto 类=类型.读取非标量类型(源[i]);
+                    if(!类.信息){词条内部::交付概念失败(类,回);return;}
+                    父[i]=类.信息->身份;
+                    for(std::size_t j=0;j<i;++j)if(父[j]==父[i]){回.状态=判::重复;return;}
+                }
+                if(!核子声明(实,父,回)){回.状态=判::输入非法;return;}
+                for(auto& 项:回.声明组){
+                    项.子=类型.按域读取结构子域(项.父,项.区间);
+                    if(!项.子.信息 && (!建 || 项.子.状态!=判::未找到)){static_cast<答&>(回)=项.子;return;}
+                }
+            }else if(!核空间名称(实,类型,回))return;
+            const auto 证=子域 ? "结构化子概念种子" : "最小结构定义种子";
+            回.原件=材料.取声明原文(证,原文,建,nullptr);
+            if(!回.原件.信息){static_cast<答&>(回)=回.原件;return;}
+            bool 新=false;
+            for(auto& 项:回.声明组){
+                if(建 && !项.子.信息)项.子=类型.建立或取得结构子域(项.父,项.区间);
+                if(!项.子.信息){static_cast<答&>(回)=项.子;return;}
+                const auto& 定=*项.子.信息;
+                auto 独=类型.按码读取结构子域(项.父,定.身份);
+                if(!独.信息 || 独.信息->身份!=定.身份 || 独.信息->直接上位!=项.父 ||
+                    std::get<重构_三分量域>(独.信息->值域)!=std::get<重构_三分量域>(定.值域)){
+                    定键内部::失败(项.子,独.信息 ? 判::前提变化 : 独.状态);
+                    项.子.信息.reset();static_cast<答&>(回)=项.子;return;
+                }
+                for(auto& 名:项.名称){名.目标=定.身份;回.来源.push_back(名);}
+                ++回.已核定义;
+                新|=项.子.状态==判::新建;
+            }
+            const auto 数=回.来源.size();
+            回.词面.resize(数);回.词条.resize(数);回.逐项.resize(数);
+            for(std::size_t i=0;i<数;++i){
+                const auto& 名=回.来源[i];
+                const auto& 界=名.范围;
+                auto 面=std::string_view{实.原文}.substr(界.字节起点,界.字节终点-界.字节起点);
+                auto& 文=回.词面[i];
+                文=材料.取声明词面(证,回.原件.信息->摘要,static_cast<std::int64_t>(界.行号),面,建);
+                if(!文.信息){static_cast<答&>(回)=文;return;}
+                auto& 词=回.词条[i];
+                重构_规范化输入 入{语.信息->身份,合.信息->字节精确.身份,文.信息->身份,面};
+                词=建 ? 词条.建立或取得(入) : 词条.查询(入);
+                if(!词.信息){static_cast<答&>(回)=词;return;}
+                auto& 项=回.逐项[i];
+                项=核交(名称,{名.目标,词.信息->身份,语.信息->身份,重构_名称角色::别名,文.信息->来源},建);
+                if(!项.信息){static_cast<答&>(回)=项;return;}
+                新|=项.状态==判::新建;
+                ++回.完成数;
+            }
+            回.状态=!建 ? 判::已读 : 新 ? 判::新建 : 判::复用;
+            回.步骤=重构_结构步骤::交付;
+        });
+    }
+public:
+    static 种 办理空间名称(重构_名称类& 名称,重构_词条类& 词条,重构_不可变材料类& 材料,
+        重构_特征概念类& 类型,const std::string& 原文,bool 建) noexcept {
+        return 办理定义名称(名称,词条,材料,类型,原文,建,false);
+    }
+    static 种 办理结构化种子(重构_名称类& 名称,重构_词条类& 词条,重构_不可变材料类& 材料,
+        重构_特征概念类& 类型,const std::string& 原文,bool 建) noexcept {
+        return 办理定义名称(名称,词条,材料,类型,原文,建,true);
     }
 };
 } // namespace 海中鱼巣
