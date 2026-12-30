@@ -1085,7 +1085,7 @@ void 组成验证(bool 首建) {
     核(库.保存屏障({120000}).结果状态 == 结论::保存已确认);
     核(库.关闭({}).结果状态 == 结论::已关闭);
 }
-void 定义验证(bool 首建, bool 治理 = false, bool 动态组 = false, bool 范围组 = false, bool 动作因果 = false, bool 任务方法 = false, bool 领域图 = false, bool 联合图 = false, bool 消息图 = false, bool 范围签名 = false, bool 授权定义 = false, bool 窗口配对 = false) {
+void 定义验证(bool 首建, bool 治理 = false, bool 动态组 = false, bool 范围组 = false, bool 动作因果 = false, bool 任务方法 = false, bool 领域图 = false, bool 联合图 = false, bool 消息图 = false, bool 范围签名 = false, bool 授权定义 = false, bool 窗口配对 = false, bool 消息材料 = false) {
     新_基础数据集 库;
     重构_四根引用 引用;
     重构_概念类 概念(库, 引用);
@@ -1103,7 +1103,7 @@ void 定义验证(bool 首建, bool 治理 = false, bool 动态组 = false, bool
     重构_语言类 语言(库, 材料);
     重构_关系概念类 关系(语言);
     核(材料.初始化(方式).状态 == 判::就绪 && 语言.初始化(方式).状态 == 判::就绪);
-    auto 根 = (授权定义 || 窗口配对) && !首建 ? 关系.读取登记根() : 关系.建立或取得登记根();
+    auto 根 = (授权定义 || 窗口配对 || 消息材料) && !首建 ? 关系.读取登记根() : 关系.建立或取得登记根();
     核(根.信息.has_value());
     重构_场景类 场景(库, 存在);
     重构_特征类 特征(库);
@@ -1179,7 +1179,7 @@ void 定义验证(bool 首建, bool 治理 = false, bool 动态组 = false, bool
     重构_任务类 任务;
     核(方法.初始化(方式).信息 && 方法.初始化登记(方式).状态==判::就绪);
     核(任务.初始化登记(库,方式).状态==判::就绪 && 词.初始化(方式).状态==判::就绪);
-    if(窗口配对){
+    if(窗口配对 || 消息材料){
         using 源=重构_治理类型来源;
         using 项=重构_非标量来源;
         using 栏=重构_登记栏;
@@ -1194,6 +1194,33 @@ void 定义验证(bool 首建, bool 治理 = false, bool 动态组 = false, bool
                 核(型.建立或取得先天类型(类别).信息.has_value());
             核(型.建立或取得非标量类型(项::所在场景).信息.has_value());
             核(关系.建立或取得基础定义(主,{属::底册,8501}).信息.has_value());
+        }
+        if(消息材料){
+            核(型.初始化消息快照(方式).状态==判::就绪);
+            std::set<稳定码> 空值;
+            稳定码 锚{};
+            for(auto 类:{项::输出队列,项::接收消息,项::发送消息}){
+                auto 定义=首建 ? 型.建立或取得非标量类型(类) : 型.读取非标量类型(类);
+                核(定义.信息.has_value());
+                if(首建)核(型.定位空消息快照(类).状态==判::未找到);
+                auto 空=首建 ? 型.建立或取得空消息快照(类) : 型.定位空消息快照(类);
+                核(空.信息 && 空.信息->类型==定义.信息->身份.编码 && 空.信息->成员.empty() &&
+                    空.信息->身份!=稳定码{} && 空值.insert(空.信息->身份).second);
+                核(首建 ? 空.状态==判::新建 : (空.状态==判::已读 && !空.发表));
+                auto 点=空.信息->身份;
+                if(类==项::输出队列)锚=点;
+                auto 读=型.读取消息快照(类,点);
+                核(读.信息 && 读.信息->成员.empty() && 读.信息->身份==点 && !读.发表);
+                auto 再=型.定位空消息快照(类);
+                核(再.信息 && 再.信息->身份==点 && !再.发表);
+                核(型.读取消息快照(类,{}).状态==判::输入非法);
+                if(类!=项::输出队列)核(型.读取消息快照(类,锚).状态==判::引用冲突);
+            }
+            核(型.定位空消息快照(项::服务任务集合).状态==判::非本类);
+            核(空值.size()==3 && (首建 || 开.入口根==锚));
+            核(库.核收引导({库号,true,锚}).结果状态==结论::已核收);
+            核(库.保存屏障({120000}).结果状态==结论::保存已确认 && 库.关闭({}).结果状态==结论::已关闭);
+            return;
         }
         auto 消息=关系.按编号读取定义(主,"B085-1");
         核(消息.信息.has_value());
@@ -2027,6 +2054,8 @@ void Scenes::StartupHeadsInput() { 核自我(true,true,true,false,false,false,fa
 void Scenes::StartupHeadsRecovery() { 核自我(false,true,true,false,false,false,false,true,false,true,false,true); }
 void Scenes::ServiceClassInput() { 核自我(true,true,true,false,false,false,false,false,false,false,true); }
 void Scenes::ServiceClassRecovery() { 核自我(false,true,true,false,false,false,false,false,false,false,true); }
+void Scenes::MessageSnapshotsInput() { 定义验证(true,false,false,false,false,false,false,false,false,false,false,false,true); }
+void Scenes::MessageSnapshotsRecovery() { 定义验证(false,false,false,false,false,false,false,false,false,false,false,false,true); }
 void Scenes::WindowPairInput() { 定义验证(true,false,false,false,false,false,false,false,false,false,false,true); }
 void Scenes::WindowPairRecovery() { 定义验证(false,false,false,false,false,false,false,false,false,false,false,true); }
 void Scenes::AuthorityInput() { 定义验证(true,false,false,false,false,false,false,false,false,false,true); }

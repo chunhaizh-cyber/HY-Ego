@@ -3,6 +3,7 @@
 #include "结构.定键.h"
 #include "结构.二次特征概念.h"
 #include "结构.存在集合.h"
+#include "结构.消息快照.h"
 
 namespace 海中鱼巣 {
 class 重构_概念类;
@@ -218,6 +219,13 @@ class 重构_特征概念类 final {
     const 重构_存在类* 成员服务_{};
     重构_集合结果 取集合(基础数据::稳定码, const 重构_集合内容*, 基础数据::变化组*) const noexcept;
     bool 核集合史(重构_值史投影&, 基础数据::变化组&, 重构_结构回执&) const;
+    friend class 新_外设世界树类;
+    std::array<基础数据::稳定码,6> 消息键_{};
+    bool 消息就绪_{};
+    重构_消息快照结果 办消息快照(重构_非标量来源, 基础数据::稳定码, bool, bool, 基础数据::变化组*) const noexcept;
+    // 仅外设在核完原 F 及同窗消息证据后使用。失败须放弃本组，禁止单独发表。
+    重构_消息组结果 组合消息变更(重构_消息变更, 基础数据::稳定码 原值,
+        基础数据::端点 消息, 基础数据::变化组&) const noexcept;
     bool 二次就绪_{};
     重构_二次结果 取二次定义(std::optional<重构_二次算法>,基础数据::稳定码,bool,
         基础数据::变化组* = nullptr) const noexcept;
@@ -247,6 +255,16 @@ public:
     重构_特征概念类(const 重构_特征概念类&) = delete;
     // 调用方持有同库值服务至全部声明读取结束。
     重构_结构回执 初始化声明(重构_特征值类&,重构_引导方式) noexcept;
+    重构_结构回执 初始化消息快照(重构_引导方式) noexcept;
+    重构_消息快照结果 建立或取得空消息快照(重构_非标量来源 类) const noexcept {
+        return 办消息快照(类,{},true,true,nullptr);
+    }
+    重构_消息快照结果 定位空消息快照(重构_非标量来源 类) const noexcept {
+        return 办消息快照(类,{},true,false,nullptr);
+    }
+    重构_消息快照结果 读取消息快照(重构_非标量来源 类, 基础数据::稳定码 点) const noexcept {
+        return 办消息快照(类,点,false,false,nullptr);
+    }
     重构_结构回执 初始化存在集合(const 重构_存在类&, 重构_引导方式) noexcept;
     重构_集合结果 保存存在集合(const 重构_集合内容& 内容) const noexcept {
         return 取集合({}, &内容, nullptr);

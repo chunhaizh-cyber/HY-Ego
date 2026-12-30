@@ -118,6 +118,7 @@
     <ClInclude Include="..\..\海中鱼巣\领域\结构.根目标.h" />
     <ClInclude Include="..\..\海中鱼巣\领域\结构.二次特征概念.h" />
     <ClInclude Include="..\..\海中鱼巣\领域\结构.存在集合.h" />
+    <ClInclude Include="..\..\海中鱼巣\领域\结构.消息快照.h" />
     <ClCompile Include="..\..\海中鱼巣\领域\结构.特征值.cpp" />
     <ClCompile Include="..\..\海中鱼巣\领域\结构.指代.cpp" />
     <ClCompile Include="..\..\海中鱼巣\业务\初始化.重构指代.cpp" />
@@ -170,6 +171,7 @@
     <ClCompile Include="..\..\海中鱼巣\领域\结构.根目标.cpp" />
     <ClCompile Include="..\..\海中鱼巣\领域\结构.二次特征概念.cpp" />
     <ClCompile Include="..\..\海中鱼巣\领域\结构.存在集合.cpp" />
+    <ClCompile Include="..\..\海中鱼巣\领域\结构.消息快照.cpp" />
     <ClInclude Include="..\..\海中鱼巣\测试材料\特征值.验证.h" />
     <ClInclude Include="..\..\海中鱼巣\测试材料\语言.验证.h" />
     <ClInclude Include="..\..\海中鱼巣\测试材料\场景.验证.h" />
