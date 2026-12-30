@@ -1,6 +1,7 @@
 #include "结构.定键.h"
 #include "结构.方法登记.h"
 #include "结构.任务承接.h"
+#include "结构.需求.h"
 #include <algorithm>
 #include <string_view>
 
@@ -324,7 +325,7 @@ bool 适用栏(种 类, 栏 名) {
     if (类 == 种::方法) return 名 <= 栏::联合约束;
     if (类 == 种::任务) return 名 == 栏::出处 || 名 == 栏::建立需求 || 名 == 栏::表达需求;
     return 名 == 栏::出处 || 名 == 栏::作用域 || 名 == 栏::信息类型 || 名 == 栏::特征类型 ||
-        名 == 栏::值域 || 名 == 栏::主体 || 名 == 栏::目标 || 名 == 栏::比较关系;
+        名 == 栏::范围概念 || 名 == 栏::值域 || 名 == 栏::主体 || 名 == 栏::目标 || 名 == 栏::比较关系;
 }
 const 字段关系* 单栏(const std::vector<命中>& 行, 答& 回) {
     if (行.size()!=1) { 回.状态 = 行.empty() ? 判::材料缺失 : 判::重复; return nullptr; }
@@ -537,6 +538,7 @@ bool 重构_登记节点::核栏(std::initializer_list<栏> 必, std::initialize
         if (建) 实=*新;
         std::set<码> 见, 外引, 持有;
         constexpr auto 持有位=特征结构内部::持有角色;
+        const bool 认知=根类_==种::被认知需求 && dynamic_cast<const 重构_需求类::待完善参与*>(主);
         std::vector<本片位置> 槽;
         std::vector<项型*> 行;
         回.步骤=步::核验;
@@ -600,7 +602,7 @@ bool 重构_登记节点::核栏(std::initializer_list<栏> 必, std::initialize
                 for (auto& 命 : 组读[2]) {
                     auto* 边=std::get_if<外部关系>(&*命.全项);
                     if (!边 || 边->源!=本 || 边->目标==码{}) { 回.状态=判::损坏; return false; }
-                    if (边->角色==持有位 && (项.类别==种::方法虚拟存在 || 项.类别==种::任务虚拟存在)) {
+                    if (边->角色==持有位 && (项.类别==种::方法虚拟存在 || 项.类别==种::任务虚拟存在 || (认知 && 项.类别==种::被认知需求))) {
                         if (!持有.insert(边->目标).second) { 回.状态=判::重复; return false; }
                         continue;
                     }
@@ -646,7 +648,8 @@ bool 重构_登记节点::核栏(std::initializer_list<栏> 必, std::initialize
         变化组 附;
         std::optional<端点> 特征;
         // 仅具名内部所有者能参加原组，复用各结构类的原位次及计数修改。
-        const bool 具名=(根类_==种::方法 && dynamic_cast<const 重构_方法登记*>(主)) ||
+        if(根类_==种::被认知需求 && !认知){回.状态=判::范围未开放;return;}
+        const bool 具名=认知 || (根类_==种::方法 && dynamic_cast<const 重构_方法登记*>(主)) ||
             (根类_==种::任务 && dynamic_cast<const 重构_任务承接*>(主));
         if(建 && 根类_==种::任务 && !具名){回.状态=判::范围未开放;return;}
         const bool 原组=建 && 具名;

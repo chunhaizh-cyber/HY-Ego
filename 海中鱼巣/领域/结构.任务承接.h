@@ -55,7 +55,7 @@ class 重构_任务承接 final : public 重构_登记所有者 {
     const class 重构_语言类* 语言_{};
     const struct 重构_窗口出站环境* 窗_{};
     static bool 核交往原窗(const struct 重构_交往内容&,const struct 重构_窗口出站环境&,
-        基础数据::变化组&,重构_结构回执&,基础数据::稳定码 原消息,const 新_基础数据集*);
+        基础数据::变化组&,重构_结构回执&,基础数据::稳定码 原消息,const 新_基础数据集*,bool 须无原问=false);
     bool 核交往(const struct 重构_交往内容&,const struct 重构_窗口出站环境&,
         基础数据::变化组&,重构_结构回执&,基础数据::稳定码 原消息={}) const;
     重构_表达承接结果 办表达(基础数据::稳定码) const noexcept;

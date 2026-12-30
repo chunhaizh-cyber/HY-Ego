@@ -112,11 +112,24 @@ constexpr 标量合同 标量表[]{
     {定义源::名称对应方向,"HY-Ego/7160/先天/1515/名称对应方向/v1",-1,1},
     {定义源::外设接收数量,"HY-Ego/7160/外设对话框接收数量/v1",0,INT64_MAX},
     {定义源::外设发送数量,"HY-Ego/7160/外设对话框发送数量/v1",0,INT64_MAX},
-    {定义源::服务新增数目标差异,"HY-Ego/4182/目标判断/服务新增数差异输出类型根/v1",INT64_MIN,INT64_MAX}
+    {定义源::服务新增数目标差异,"HY-Ego/4182/目标判断/服务新增数差异输出类型根/v1",INT64_MIN,INT64_MAX},
+    {定义源::需求主体已定,"HY-Ego/5170/需求主体已定/v1",0,1},
+    {定义源::需求目标信息已定,"HY-Ego/5170/需求目标信息已定/v1",0,1},
+    {定义源::需求特征类型已定,"HY-Ego/5170/需求特征类型已定/v1",0,1},
+    {定义源::需求目标形式已定,"HY-Ego/5170/需求目标形式已定/v1",0,1},
+    {定义源::需求目标值域已定,"HY-Ego/5170/需求目标值域已定/v1",0,1},
+    {定义源::需求比较关系已定,"HY-Ego/5170/需求比较关系已定/v1",0,1},
+    {定义源::需求变化方向已定,"HY-Ego/5170/需求变化方向已定/v1",0,1},
+    {定义源::需求内容确认,"HY-Ego/5170/需求内容确认/v1",0,2},
+    {定义源::需求求助,"HY-Ego/5170/需求求助/v1",0,2}
 };
+constexpr size_t 标量位(定义源 源) noexcept {
+    if(源==定义源::服务任务来源新增数)return std::size(标量表);
+    return static_cast<size_t>(源)-(源>定义源::服务任务来源新增数 ? 1u : 0u);
+}
 static_assert([] {
     for (size_t i=0;i<std::size(标量表);++i) {
-        if (static_cast<size_t>(标量表[i].来源)!=i || 标量表[i].下界>标量表[i].上界) return false;
+        if (标量位(标量表[i].来源)!=i || 标量表[i].下界>标量表[i].上界) return false;
         for (size_t j=0;j<i;++j) if (std::string_view(标量表[i].自键)==标量表[j].自键) return false;
     }
     return true;
@@ -183,7 +196,7 @@ std::array<std::int64_t, 7> 正式定义(const 标量合同& 定) noexcept {
 重构_先天类型结果 重构_特征概念类::取类型(定义源 来源, bool 新建, 变化组* 联合,const 重构_概念身份* 离散) const noexcept {
     重构_先天类型结果 回;
     if (!就绪_ || !所属_.就绪_) { 回.状态 = 判::未初始化; return 回; }
-    const auto 位 = static_cast<std::size_t>(来源);
+    const auto 位 = 标量位(来源);
     if (位 >= std::size(标量表)) { 回.状态 = 判::输入非法; return 回; }
     auto& 库 = 所属_.库_;
     const auto& 类型键 = 所属_.键_[0];
@@ -416,7 +429,7 @@ bool 重构_特征概念类::核方法规格(新_基础数据集& 库, 定义源
         auto* 直 = 字 ? std::get_if<直接值>(&字->内容) : nullptr;
         auto* 文 = 直 ? std::get_if<std::string>(直) : nullptr;
         if (文) for (std::size_t i = 0; i < std::size(标量表); ++i) if (*文 == 标量表[i].自键) {
-            auto 查 = 取类型(static_cast<定义源>(i), false, 保护);
+            auto 查 = 取类型(标量表[i].来源, false, 保护);
             if (查.信息 && 查.信息->身份 != 身份) {
                 查.状态 = 判::前提变化;
                 查.信息.reset();
@@ -1287,7 +1300,9 @@ bool 重构_特征概念类::核标量层(const 重构_先天类型信息& 型, 
         const 本片位置 本{0};
         组.项.push_back(变化项{新节点{端点{父.点}, 0}});
         组.项.push_back(变化项{新字段{本, 所属_.键_[0], 端点{键_[0]}}});
-        auto 数 = 正式定义(标量表[static_cast<std::size_t>(型.来源)]);
+        const auto 序=标量位(型.来源);
+        if(序>=std::size(标量表)){回.状态=结::输入非法;return;}
+        auto 数 = 正式定义(标量表[序]);
         数[1] = 数[2] = 值;
         for (std::size_t i = 0; i < 数.size(); ++i)
             组.项.push_back(变化项{新字段{本, 键_[i+1], 直接值{数[i]}}});

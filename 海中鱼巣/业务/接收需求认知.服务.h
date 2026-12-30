@@ -1,6 +1,7 @@
 #pragma once
 #include "../领域/字段询问.数据.h"
 #include "../领域/结构.关系实例.h"
+#include "../领域/结构.需求.h"
 #include "取材.词序.h"
 #include <set>
 #include "../领域/接收认知来源.数据.h"
@@ -241,8 +242,19 @@ struct 重构_同源还原 : 重构_结构回执 {
     std::optional<重构_直接采用> 采用;
     std::optional<重构_接收根来源> 来源;
 };
+struct 重构_直接认知结果 : 重构_结构回执 {
+    重构_来话陈述结果 语言;
+    std::optional<重构_登记节点> 需求;
+};
 class 接收需求认知服务 final : public 新前置语言输入读取接口 {
+    static 重构_来话陈述结果 联办单句需要(const struct 重构_窗口出站环境&,const struct 重构_交往内容&,
+        const 重构_关系实例类&,const 重构_表达模式类&,const 重构_名称类&,const 重构_解析输入&,
+        重构_材料身份,const 重构_接收根来源&,std::size_t,bool,基础数据::变化组*) noexcept;
 public:
+    static 重构_直接认知结果 办理直接认知(const 重构_需求类&,const 重构_先天概念类&,
+        const struct 重构_窗口出站环境&,const struct 重构_交往内容&,const 重构_关系实例类&,
+        const 重构_表达模式类&,const 重构_名称类&,const 重构_解析输入&,重构_材料身份,
+        const 重构_接收根来源&,std::size_t,bool 发表) noexcept;
     static 重构_来话陈述结果 办理单句需要(const struct 重构_窗口出站环境&,const struct 重构_交往内容&,
         const 重构_关系实例类&,const 重构_表达模式类&,const 重构_名称类&,const 重构_解析输入&,
         重构_材料身份 合同,const 重构_接收根来源&,std::size_t 预算,bool 发表) noexcept;

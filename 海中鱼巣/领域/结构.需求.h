@@ -48,6 +48,22 @@ struct 重构_完成服务 {
 };
 struct 重构_完成服务结果 : 重构_结构回执 { std::optional<重构_完成服务> 信息; };
 class 重构_需求类 final {
+    friend class 重构_登记定键;
+    friend class 接收需求认知服务;
+    class 待完善参与 final : public 重构_登记所有者 {
+        const 重构_需求类& 主_;
+        const 重构_组成服务& 组_;
+        const 基础数据::变化组& 证_;
+        const 重构_登记节点& 头_;
+    public:
+        待完善参与(const 重构_需求类& 主,const 重构_组成服务& 组,const 基础数据::变化组& 证,
+            const 重构_登记节点& 头):主_(主),组_(组),证_(证),头_(头){}
+        重构_结构结论 核交(新_基础数据集&,const 重构_登记节点&,std::span<const 基础数据::本片位置>,
+            std::size_t,基础数据::变化组&,std::optional<基础数据::端点>&) const override;
+    };
+    重构_登记结果 办直接认知(const 重构_存在类&,const 重构_组成服务&,const 重构_先天概念类&,
+        基础数据::稳定码 主体,基础数据::稳定码 目标,基础数据::稳定码 类型,基础数据::稳定码 原采用,
+        基础数据::稳定码 语境场景,基础数据::变化组&,bool) const noexcept;
     friend class 重构_任务承接;
     bool 投影服务成员(const 重构_完成服务&,基础数据::稳定码,bool&,
         基础数据::变化组&,重构_结构回执&) const;
