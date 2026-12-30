@@ -72,6 +72,7 @@
     <ClInclude Include="..\..\海中鱼巣\领域\结构.任务.h" />
     <ClInclude Include="..\..\海中鱼巣\领域\结构.方法.h" />
     <ClInclude Include="..\..\海中鱼巣\领域\结构.方法登记.h" />
+    <ClInclude Include="..\..\海中鱼巣\领域\本能.询问声明.h" />
     <ClInclude Include="..\..\海中鱼巣\领域\结构.关系实例.h" />
     <ClInclude Include="..\..\海中鱼巣\领域\结构.词出现.h" />
     <ClInclude Include="..\..\海中鱼巣\领域\结构.子句.h" />
@@ -127,6 +128,7 @@
     <ClCompile Include="..\..\海中鱼巣\领域\结构.方法.cpp" />
     <ClCompile Include="..\..\海中鱼巣\领域\结构.方法登记.cpp" />
     <ClCompile Include="..\..\海中鱼巣\业务\服务需求.补全登记.cpp" />
+    <ClCompile Include="..\..\海中鱼巣\业务\字段询问.声明登记.cpp" />
     <ClCompile Include="..\..\海中鱼巣\领域\结构.关系实例.cpp" />
     <ClCompile Include="..\..\海中鱼巣\领域\结构.词出现.cpp" />
     <ClCompile Include="..\..\海中鱼巣\领域\结构.子句.cpp" />

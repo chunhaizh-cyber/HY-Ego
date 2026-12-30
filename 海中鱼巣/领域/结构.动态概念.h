@@ -20,7 +20,7 @@ struct 重构_基础分类结果 : 重构_结构回执 {
 };
 class 重构_动态概念类 final {
     friend class 重构_方法登记;
-    bool 补全动作(struct 重构_补全声明&,bool,基础数据::变化组&,重构_结构回执&) const;
+    bool 声明动作(struct 重构_原声明&,bool,基础数据::变化组&,重构_结构回执&) const;
     friend class 重构_动态类;
     bool 参加复合(struct 重构_复合参与&) const;
     friend class 重构_场景类;

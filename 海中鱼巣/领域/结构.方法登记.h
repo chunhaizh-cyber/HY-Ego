@@ -7,7 +7,7 @@
 namespace 海中鱼巣 {
 class 服务对象新需求本能运行服务;
 struct 重构_登记方法身份 { 基础数据::稳定码 编码{}; };
-struct 重构_补全环境 {
+struct 重构_方法登记环境 {
     新_基础数据集& 库;
     重构_概念类& 概念;
     const 重构_先天概念类& 图;
@@ -29,6 +29,23 @@ struct 重构_补全结果 : 重构_登记结果 {
     std::optional<重构_方法初态> 初态;
 };
 
+struct 重构_原声明结果 : 重构_登记结果 {
+    基础数据::稳定码 动作{};
+    std::optional<重构_方法初态> 初态;
+};
+// 调用期证据。所有码由原所有者在同库范围内取得，参数按位置核同，允许同范围。
+struct 重构_原声明 {
+    using 码=基础数据::稳定码;
+    struct 规格 { 重构_登记种 类别; 码 范围; };
+    std::string_view 登记名;
+    const char *出处{},*作用域{},*信息类型{},*操作{},*执行者{},*限制{},*交付限定{};
+    std::string 约束;
+    码 目标{},结果{},动作{};
+    std::vector<规格> 参数;
+    重构_先天图结果 (*取证)(const 重构_方法登记环境&) noexcept{};
+    bool (*核域)(const 重构_先天图结果&,const 重构_原声明&){};
+};
+
 // 仅供同一次方法登记或独读，所有位置均指向原变化组。
 struct 重构_治理参与 {
     using 端=基础数据::端点;
@@ -48,14 +65,15 @@ struct 重构_治理参与 {
 };
 class 重构_方法登记 final : public 重构_登记所有者 {
     friend class 服务对象新需求本能运行服务;
-    const 重构_补全环境& 环_;
-    重构_补全声明 声明_;
+    const 重构_方法登记环境& 环_;
+    friend class 字段询问本能运行服务;
+    重构_原声明 声明_;
     std::array<基础数据::稳定码,13> 键_{};
     mutable std::optional<重构_方法初态> 读回_;
-    static 重构_先天图结果 声明范围(const 重构_补全环境& 环) noexcept { return 环.图.补全范围(环.库); }
-    explicit 重构_方法登记(const 重构_补全环境& 环) noexcept : 环_(环) {}
+    static 重构_先天图结果 声明范围(const 重构_方法登记环境& 环) noexcept { return 环.图.补全范围(环.库); }
+    explicit 重构_方法登记(const 重构_方法登记环境& 环) noexcept : 环_(环) {}
     重构_登记节点 生成() const;
-    重构_补全结果 办(重构_补全声明,bool,基础数据::稳定码);
+    重构_原声明结果 办(重构_原声明,bool,基础数据::稳定码);
     重构_结构结论 核交(新_基础数据集&,const 重构_登记节点&,std::span<const 基础数据::本片位置>,
         std::size_t,基础数据::变化组&,std::optional<基础数据::端点>&) const override;
 };

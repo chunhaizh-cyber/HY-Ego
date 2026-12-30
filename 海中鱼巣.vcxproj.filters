@@ -501,6 +501,9 @@
     <ClInclude Include="海中鱼巣\领域\结构.方法登记.h">
       <Filter>头文件</Filter>
     </ClInclude>
+    <ClInclude Include="海中鱼巣\领域\本能.询问声明.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
     <ClInclude Include="海中鱼巣\领域\结构.关系实例.h">
       <Filter>头文件</Filter>
     </ClInclude>
@@ -1094,6 +1097,9 @@
       <Filter>源文件</Filter>
     </ClCompile>
     <ClCompile Include="海中鱼巣\业务\服务需求.补全登记.cpp">
+      <Filter>源文件</Filter>
+    </ClCompile>
+    <ClCompile Include="海中鱼巣\业务\字段询问.声明登记.cpp">
       <Filter>源文件</Filter>
     </ClCompile>
     <ClInclude Include="海中鱼巣\业务\服务值结算.本能运行服务.h">
