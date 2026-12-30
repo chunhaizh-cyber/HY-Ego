@@ -212,6 +212,9 @@ struct 重构_同源还原 : 重构_结构回执 {
 };
 class 接收需求认知服务 final : public 新前置语言输入读取接口 {
 public:
+    // 仅接收已完成分界且实际只使用双方角色的整句。外设 M 不写入内部解析。
+    static 重构_解析结果 保存双方语境解析(const struct 重构_窗口出站环境&,const struct 重构_交往内容&,
+        const 重构_解析类&,const 重构_解析输入&,const 重构_接收根来源&) noexcept;
     static 重构_同源还原 读取已采用根(const struct 重构_窗口出站环境&,const struct 重构_交往内容&,
         const 重构_关系实例类&,const class 重构_表达模式类&,重构_自然句身份,const 重构_接收根来源&) noexcept;
     接收需求认知服务(新_外设世界树类&,新_自然语言世界树类&,
