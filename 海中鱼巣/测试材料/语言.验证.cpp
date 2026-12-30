@@ -153,7 +153,7 @@ void 验证(bool 首建) {
     核(关.结果状态 == 结论::已关闭 && 关.末次保存 == 保存结论::已确认 && 关.检查点核收 == 保存结论::已确认);
     核(材料.读取规范化合同().状态 == 判::停门 && 语言.获取语言({中文}).状态 == 判::停门);
 }
-void 名称验证(bool 首建, bool 端态 = false, bool 解析边界 = false, bool 词域 = false, bool 核交 = false, bool 实参 = false) {
+void 名称验证(bool 首建, bool 端态 = false, bool 解析边界 = false, bool 词域 = false, bool 核交 = false, bool 实参 = false, bool 取类型 = false) {
     using 源 = 重构_非标量来源;
     新_基础数据集 库;
     重构_特征值类 值(库);
@@ -197,7 +197,8 @@ void 名称验证(bool 首建, bool 端态 = false, bool 解析边界 = false, b
         根 = 读.根->编码;
         for (const auto& 项 : *本体.根组) 核(项.身份.编码 != 根);
     }
-    核(首建 ? !开.入口根 : 开.入口根 == 根);
+    if(取类型)核(开.入口根.has_value()!=首建);
+    else 核(首建 ? !开.入口根 : 开.入口根 == 根);
     auto 语根 = 场景.查询世界根(初.登记->自然语言);
     核(语根.信息.has_value());
     核(状态.初始化(方式).状态 == 判::就绪);
@@ -215,6 +216,82 @@ void 名称验证(bool 首建, bool 端态 = false, bool 解析边界 = false, b
     auto 语 = 语言.建立或取得语言("zh-CN");
     auto 合 = 材料.读取规范化合同();
     核(语.信息 && 合.信息);
+    if(取类型){
+        auto 种子=首建 ? 取文(LR"(初始化材料/最小结构定义种子.txt)") : std::string{};
+        auto 批=重构_名称初始化::办理(名称,词条,材料,种子,首建);
+        核(批.完成数==3);
+        重构_文章类 文章(库,材料,语言);
+        重构_自然句类 句(文章);
+        重构_解析类 解析(句,词条);
+        核(文章.初始化(方式).状态==判::就绪 && 句.初始化(方式).状态==判::就绪);
+        核(解析.初始化(方式).状态==判::就绪);
+        auto 接收行=[&](重构_原文交付 入,std::size_t 段序){
+            auto 文=材料.登记接入原文(入);
+            auto 篇=文章.接收(文.信息.value().身份,语.信息->身份);
+            auto& 段=篇.信息.value().段落.at(段序);
+            auto 写=句.保存组成(段.身份,段.原文,std::array{重构_句界{段.起始,段.结束}});
+            return 写.组成.value().at(0).身份;
+        };
+        auto 核强型=[&](重构_自然句身份 入口,bool 跨文){
+            auto 取句=句.获取自然句(入口);
+            auto& 本=取句.信息.value();
+            auto 取=重构_词序取材::读取(解析,名称,入口,合.信息->字节精确.身份,本.范围,512);
+            核(取.状态==判::已读 && 取.信息 && !取.发表);
+            auto& 证=取.信息->片段;
+            核(证.句.身份.编码==入口.编码 && 证.句.原文.编码==本.原文.编码);
+            核(证.非标量目标.size()==1 && 证.名称.size()==(跨文 ? 2u : 3u));
+            auto& 目标=证.非标量目标.at(类.编码);
+            auto 另=类型.获取非标量类型(目标.身份);
+            核(另.信息 && 目标.身份==类 && 目标.来源==另.信息->来源 && 目标.直接上位==另.信息->直接上位);
+            核(目标.材料==另.信息->材料 && 目标.生命周期==另.信息->生命周期);
+            auto& 域=std::get<重构_颜色域>(目标.值域);
+            auto& 独=std::get<重构_颜色域>(另.信息->值域);
+            for(std::size_t i=0;i<域.size();++i){
+                核(域[i].节点==独[i].节点 && 域[i].角色==独[i].角色);
+                核(域[i].下界==独[i].下界 && 域[i].上界==独[i].上界);
+            }
+            auto 文=材料.获取材料(本.原文);
+            auto& 原=文.信息.value().原文;
+            std::vector<std::size_t> 位;
+            for(std::size_t i=0;i<原.size();++i)if((static_cast<unsigned char>(原[i])&0xc0)!=0x80)位.push_back(i);
+            位.push_back(原.size());
+            std::set<稳定码> 见;
+            std::set<std::int64_t> 末;
+            核(证.命中.size()==(跨文 ? 2u : 4u));
+            for(auto& 命:证.命中){
+                auto 间=命.范围;
+                核(间.起始>=本.范围.起始 && 间.结束<=本.范围.结束 && 间.起始<间.结束);
+                auto 键=词条.读取不可变键(命.词条);
+                核(键.键 && 键.键->原规范化词面==原.substr(位.at(间.起始),位.at(间.结束)-位.at(间.起始)));
+                auto& 列=证.名称.at(命.词条.编码);
+                核(列.size()==1);
+                auto& 名=列.front();
+                auto& 决=名.裁决;
+                核(决.词条.编码==命.词条.编码 && 决.语言.编码==本.语言.编码 && 决.概念==目标.身份);
+                核(决.来源.节点!=文.信息->来源.节点 && (决.来源.版本!=文.信息->来源.版本)==跨文);
+                auto 单=名称.获取名称(名.身份);
+                核(单.信息 && 单.信息->裁决.来源.节点==决.来源.节点 && 单.信息->裁决.概念==决.概念);
+                见.insert(名.身份.编码);
+                末.insert(间.结束);
+            }
+            核(见.size()==证.名称.size() && 末.size()*2==证.命中.size());
+            核(解析.读取当前解析(入口).状态==判::未找到);
+        };
+        重构_自然句身份 锚{};
+        if(首建){
+            auto 同=接收行({"最小结构定义种子","59e0691015f745d925794248572abfdc03a42a31",
+                "509916A6301FFA4D76BDE67FBF446A339E9FE8819E7CB6E8423E1F64E239F130",3585,种子},13);
+            核强型(同,false);
+            auto 外=取文(LR"(初始化材料/结构化子概念种子.txt)");
+            锚=接收行({"结构化子概念种子","a3097c869bba5613df28f5548211e78763ae357c",
+                "C826E7331D1F4E68CF15AE5E1C80F5B337B9105D787A286101916CAF1C3883E6",8620,外},0);
+            核(锚.编码!=同.编码);
+        } else 锚={开.入口根.value()};
+        核强型(锚,true);
+        核(库.核收引导({库号,true,锚.编码}).结果状态==结论::已核收);
+        核(库.保存屏障({120000}).结果状态==结论::保存已确认 && 库.关闭({}).结果状态==结论::已关闭);
+        return;
+    }
     if(实参){
         重构_先天概念类 域(概念);
         重构_方法类 方法(库);
@@ -1072,6 +1149,8 @@ void 句验证(bool 首建) {
 } // namespace
 void Languages::WordArgumentInput() { 名称验证(true,false,false,false,false,true); }
 void Languages::WordArgumentRecovery() { 名称验证(false,false,false,false,false,true); }
+void Languages::TypedNameInput() { 名称验证(true,false,false,false,false,false,true); }
+void Languages::TypedNameRecovery() { 名称验证(false,false,false,false,false,false,true); }
 void Languages::SentenceEvidenceInput() { 规则验证(true,false,false,true,false,true,true); }
 void Languages::SentenceEvidenceRecovery() { 规则验证(false,false,false,true,false,true,true); }
 void Languages::FragmentWordInput() { 规则验证(true,false,false,true,false,true); }

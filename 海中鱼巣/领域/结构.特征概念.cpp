@@ -468,6 +468,10 @@ bool 重构_特征概念类::同库(const 新_基础数据集& 库) const noexce
 }
 
 重构_非标量类型结果 重构_特征概念类::获取非标量类型(const 重构_概念身份& 身份) const noexcept {
+    return 按码取非标量(身份,nullptr);
+}
+
+重构_非标量类型结果 重构_特征概念类::按码取非标量(const 重构_概念身份& 身份,变化组* 保护) const noexcept {
     重构_非标量类型结果 回;
     if (!就绪_ || !所属_.就绪_) { 回.状态 = 判::未初始化; return 回; }
     if (身份.编码 == 稳定码{}) { 回.状态 = 判::输入非法; return 回; }
@@ -485,7 +489,8 @@ bool 重构_特征概念类::同库(const 新_基础数据集& 库) const noexce
         auto* 直 = 字 ? std::get_if<直接值>(&字->内容) : nullptr;
         auto* 文 = 直 ? std::get_if<std::string>(直) : nullptr;
         if (文) for (std::size_t i = 0; i < 非标量标记.size(); ++i) if (*文 == 非标量标记[i]) {
-            auto 查 = 读取非标量类型(static_cast<重构_非标量来源>(i));
+            // 自键只决定到哪一条定义核验。正式取型会重核自键并保护完整定义。
+            auto 查 = 取非标量(static_cast<重构_非标量来源>(i),false,保护);
             if (查.信息 && 查.信息->身份 != 身份) {
                 查.状态 = 判::前提变化;
                 查.信息.reset();

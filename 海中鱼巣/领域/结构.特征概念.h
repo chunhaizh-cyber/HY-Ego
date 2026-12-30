@@ -118,6 +118,7 @@ class 重构_特征概念类 final {
         基础数据::稳定码&, 重构_结构回执&) const;
     friend class 重构_词条类;
     friend class 重构_名称类;
+    重构_非标量类型结果 按码取非标量(const 重构_概念身份&, 基础数据::变化组*) const noexcept;
     bool 参加计数(新_基础数据集&, const 重构_非标量类型信息&, 基础数据::变化组&, 重构_结构回执&) const;
     void 参加反向(基础数据::稳定码, 基础数据::本片位置, 基础数据::变化组&) const;
 public:

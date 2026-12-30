@@ -8,6 +8,8 @@ TEST_CLASS(Languages) {
 public:
     TEST_METHOD(WordArgumentInput);
     TEST_METHOD(WordArgumentRecovery);
+    TEST_METHOD(TypedNameInput);
+    TEST_METHOD(TypedNameRecovery);
     TEST_METHOD(SentenceEvidenceInput);
     TEST_METHOD(SentenceEvidenceRecovery);
     TEST_METHOD(FragmentWordInput);
