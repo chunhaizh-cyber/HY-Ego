@@ -33,8 +33,9 @@ private:
     // 仅由原装配向真实宿主交付；模块关闭前必须排空渠道。
     重构_结构回执 新库会话(std::string_view 标识,bool 开始) noexcept;
     重构_外设窗口结果 新库确认页面(const 网页对话框目标&) noexcept;
-    重构_窗口消息结果 新库传输(const 网页对话框目标&,重构_传输凭据,
-        const 重构_窗口消息结果* 领取,std::optional<std::uint64_t> 回应本窗提交序号) noexcept;
+    重构_窗口消息结果 新库传输(const 网页对话框目标&,重构_传输凭据) noexcept;
+    重构_窗口消息结果 新库领取(const 网页对话框目标&) noexcept;
+    重构_窗口消息结果 新库收口(const 网页对话框目标&,const 重构_窗口消息结果& 领取,bool 完整写出) noexcept;
     friend class 接收需求认知服务;
     friend class 字段询问本能运行服务;
     struct 重构_窗口消息结果 提交新库出站(const struct 重构_窗口出站环境&,
