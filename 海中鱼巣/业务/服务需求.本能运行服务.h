@@ -21,12 +21,12 @@ class 新本能需求运行接口;
 // 只落实参数中的既有需求D；不建立D、不承接自我需求，不建立任务。
 struct 重构_方法登记环境;
 struct 重构_登记方法身份;
-struct 重构_补全结果;
+struct 重构_补全治理结果;
 class 服务对象新需求本能运行服务 final : public 新服务对象新需求本能端口,
     public 新本能需求任务参数工厂,
     public std::enable_shared_from_this<服务对象新需求本能运行服务> {
 public:
-    static 重构_补全结果 核交补全登记(const 重构_方法登记环境&,bool 建立,
+    static 重构_补全治理结果 核交补全登记(const 重构_方法登记环境&,bool 建立,
         const 重构_登记方法身份& 方法) noexcept;
     服务对象新需求本能运行服务(新_世界树类&, 新_方法类&, 新_需求类&,
         新_动态类&, 服务对象需求发布服务&, const 新服务要求材料读取接口&, 新_任务类&) noexcept;

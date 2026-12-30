@@ -4,6 +4,7 @@
 #include "结构.先天概念.h"
 #include "结构.场景.h"
 #include "结构.方法.h"
+#include "结构.状态.h"
 
 namespace 海中鱼巣 {
 class 服务对象新需求本能运行服务;
@@ -25,15 +26,22 @@ struct 重构_方法初态 {
     基础数据::稳定码 场景{},专属{};
     std::array<基础数据::稳定码,3> 特征{},状态{};
 };
-struct 重构_补全结果 : 重构_登记结果 {
+// 只交正式治理事实。序位依次为启用、条件结果配对数、已知结果配对数，不代表已取得配对内容。
+struct 重构_方法治理投影 {
+    基础数据::稳定码 场景{},专属{};
+    std::array<重构_值史状态,3> 各项{};
+};
+struct 重构_补全治理结果 : 重构_登记结果 {
     std::optional<重构_补全声明> 声明;
     std::optional<重构_方法初态> 初态;
+    std::optional<重构_方法治理投影> 治理;
 };
 
-struct 重构_原声明结果 : 重构_登记结果 {
+struct 重构_声明治理结果 : 重构_登记结果 {
     基础数据::稳定码 动作{};
     std::vector<基础数据::稳定码> 可能结果,登记改变;
     std::optional<重构_方法初态> 初态;
+    std::optional<重构_方法治理投影> 治理;
 };
 // 调用期证据。所有码由原所有者在同库范围内取得，参数按位置核同，允许同范围。
 struct 重构_原声明 {
@@ -79,6 +87,8 @@ struct 重构_治理参与 {
     std::array<基础数据::稳定码,3> 类型{};
     std::array<端,3> 特征{},状态{};
     static constexpr std::array<std::int64_t,3> 初值{1,0,0};
+    重构_方法治理投影 实况{};
+    bool 符合首态{};
     端 新(std::optional<端> 父,std::int64_t 角色);
     bool 字(端,基础数据::稳定码,基础数据::写入内容);
     bool 子(端,std::int64_t,端&);
@@ -93,14 +103,16 @@ class 重构_方法登记 final : public 重构_登记所有者 {
     friend class 进入场景本能运行服务;
     重构_原声明 声明_;
     std::array<基础数据::稳定码,15> 键_{};
+    bool 要求首证_{};
     mutable std::optional<重构_方法初态> 读回_;
+    mutable std::optional<重构_方法治理投影> 治理_;
     static 重构_先天图结果 词条范围(const 重构_方法登记环境& 环) noexcept {
         return 重构_先天概念类::核独立范围(环.概念,重构_独立领域::词条);
     }
     static 重构_先天图结果 声明范围(const 重构_方法登记环境& 环) noexcept { return 环.图.补全范围(环.库); }
     explicit 重构_方法登记(const 重构_方法登记环境& 环) noexcept : 环_(环) {}
     重构_登记节点 生成() const;
-    重构_原声明结果 办(重构_原声明,bool,基础数据::稳定码);
+    重构_声明治理结果 办(重构_原声明,bool,基础数据::稳定码);
     重构_结构结论 核交(新_基础数据集&,const 重构_登记节点&,std::span<const 基础数据::本片位置>,
         std::size_t,基础数据::变化组&,std::optional<基础数据::端点>&) const override;
 };

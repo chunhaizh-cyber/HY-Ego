@@ -175,7 +175,7 @@ void 核存在集合(const 重构_特征概念类& 型, const 重构_单例信�
         型.比较存在集合(一, 全.信息->身份).结果 == 1 && 型.比较存在集合(二, 全.信息->身份).结果 == 0);
 }
 
-void 核自我(bool 首建, bool 集合 = false, bool 双根 = false, bool 询问 = false, bool 首子 = false, bool 直接 = false, bool 混合 = false, bool 联合 = false, bool 同库 = false) {
+void 核自我(bool 首建, bool 集合 = false, bool 双根 = false, bool 询问 = false, bool 首子 = false, bool 直接 = false, bool 混合 = false, bool 联合 = false, bool 同库 = false, bool 治理投影 = false) {
     using 自我 = 重构_自我初始化;
     新_基础数据集 库;
     重构_四根引用 引用;
@@ -253,42 +253,44 @@ void 核自我(bool 首建, bool 集合 = false, bool 双根 = false, bool 询�
             Microsoft::VisualStudio::CppUnitTestFramework::Assert::Fail(报告.c_str());
         }
         核(双.状态==(首建 ? 判::新建 : 判::已读) && 双.发表.has_value()==首建);
-        if(同库){
+        if(同库 || 治理投影){
             重构_方法类 方法(库);
             重构_方法登记环境 环{库,概念,图,场景,特征,状态,方法};
             核(概念.动态概念().初始化(方式).状态==判::就绪);
             核(方法.初始化(方式).信息 && 方法.初始化登记(方式).状态==判::就绪);
             if(首建)备首启计量(库,概念,值,场景,特征,状态);
-            重构_不可变材料类 材料(库);
-            重构_语言类 语言(库,材料);
-            核(材料.初始化(方式).状态==判::就绪 && 语言.初始化(方式).状态==判::就绪);
-            if(首建)核(语言.建立或取得语言("en").信息.has_value());
-            auto 中=语言.按登记键查询("zh-CN"),英=语言.按登记键查询("en");
-            核(中.信息 && 英.信息 && 中.信息->身份.编码!=英.信息->身份.编码);
-            重构_关系概念类 册(语言);
-            auto 锚=首建 ? 册.建立或取得登记根() : 册.读取登记根();
-            核(锚.信息.has_value());
-            重构_签发服务 主{存在,场景,特征,状态};
-            constexpr std::string_view 清单[]{"B017-1","B017-2","B078-1","B090-1","B092-1","B092-2","B026-2","B204-2","B204-3","B204-4","B204-5"};
-            auto 目录=册.已签发目录();
-            核(目录.size()==269);
-            重构_定义批结果 批;
-            if(首建){
-                批=册.登记定义组(主,目录.subspan(258,11));
-                if(批.完成数!=11)throw std::runtime_error("relation "+std::to_string(批.完成数)+"/"+std::to_string(int(批.状态)));
-            }
             std::set<稳定码> 已见;
-            for(auto 号:清单){
-                auto 取=册.按编号读取定义(主,号);
-                核(取.信息 && !取.发表 && 取.信息->登记根==锚.信息->登记根 && 取.信息->签名.正式编号==号);
+            if(同库){
+                重构_不可变材料类 材料(库);
+                重构_语言类 语言(库,材料);
+                核(材料.初始化(方式).状态==判::就绪 && 语言.初始化(方式).状态==判::就绪);
+                if(首建)核(语言.建立或取得语言("en").信息.has_value());
+                auto 中=语言.按登记键查询("zh-CN"),英=语言.按登记键查询("en");
+                核(中.信息 && 英.信息 && 中.信息->身份.编码!=英.信息->身份.编码);
+                重构_关系概念类 册(语言);
+                auto 锚=首建 ? 册.建立或取得登记根() : 册.读取登记根();
+                核(锚.信息.has_value());
+                重构_签发服务 主{存在,场景,特征,状态};
+                constexpr std::string_view 清单[]{"B017-1","B017-2","B078-1","B090-1","B092-1","B092-2","B026-2","B204-2","B204-3","B204-4","B204-5"};
+                auto 目录=册.已签发目录();
+                核(目录.size()==269);
+                重构_定义批结果 批;
                 if(首建){
-                    auto& 初=批.逐项.at(已见.size());
-                    核(初.发表 && 初.信息 && 初.信息->身份.编码==取.信息->身份.编码 && 初.信息->签名==取.信息->签名);
+                    批=册.登记定义组(主,目录.subspan(258,11));
+                    if(批.完成数!=11)throw std::runtime_error("relation "+std::to_string(批.完成数)+"/"+std::to_string(int(批.状态)));
                 }
-                核(已见.insert(取.信息->身份.编码).second);
-                auto& 参=取.信息->签名.参数;
-                for(auto& 位:参)核(位.范围!=稳定码{});
-                if(号=="B026-2" || 号=="B204-2")核(参.at(1).最少==0 && 参.at(1).最多==-1);
+                for(auto 号:清单){
+                    auto 取=册.按编号读取定义(主,号);
+                    核(取.信息 && !取.发表 && 取.信息->登记根==锚.信息->登记根 && 取.信息->签名.正式编号==号);
+                    if(首建){
+                        auto& 初=批.逐项.at(已见.size());
+                        核(初.发表 && 初.信息 && 初.信息->身份.编码==取.信息->身份.编码 && 初.信息->签名==取.信息->签名);
+                    }
+                    核(已见.insert(取.信息->身份.编码).second);
+                    auto& 参=取.信息->签名.参数;
+                    for(auto& 位:参)核(位.范围!=稳定码{});
+                    if(号=="B026-2" || 号=="B204-2")核(参.at(1).最少==0 && 参.at(1).最多==-1);
+                }
             }
             using 办=重构_本能声明初始化;
             auto 九=首建 ? 办::首建(环,需求,原,配置) : 办::独读(环,需求,原,配置);
@@ -298,8 +300,24 @@ void 核自我(bool 首建, bool 集合 = false, bool 双根 = false, bool 询�
             for(auto& 项:*九.已核){
                 核(已见.insert(项.方法).second && 已见.insert(项.虚拟存在).second);
                 for(std::size_t i=0;i<3;++i){
-                    auto 固=状态.读取固定投影({项.首态.状态[i]});
-                    核(固.信息 && 固.信息->特征.编码==项.首态.特征[i] && 固.信息->发生场景==项.首态.场景);
+                    const auto& 行=项.治理.各项[i];
+                    核(行.状态组.size()==1);
+                    const auto& 态=行.状态组.front();
+                    auto 固=状态.读取固定投影(态.状态);
+                    核(固.信息 && 固.信息->特征.编码==行.值史.当前.特征.编码 && 固.信息->发生场景==项.治理.场景);
+                    if(治理投影){
+                        const auto& 史=行.值史;
+                        const auto& 当前=史.当前;
+                        const auto 值码=重构_准确值载体{std::int64_t{i==0 ? 1 : 0}};
+                        核(当前.持有者==项.虚拟存在 && 当前.所属特征概念==史.类型根 &&
+                            史.材料==重构_特征材料::I64标量 && 当前.当前值==值码 && 史.标准==当前.当前值);
+                        核(史.历史.size()==1 && 史.历史.front().值==值码 && 史.历史.front().次数==1);
+                        核(已见.insert(当前.特征.编码).second && 已见.insert(史.历史.front().历史).second &&
+                            已见.insert(态.状态.编码).second && 态.固定值==当前.当前值 &&
+                            态.挂接==固.信息->挂接 && 态.固定值==固.信息->固定值 && 态.引用计数==1);
+                        核(态.实例绝对UTC纳秒==态.首次形成UTC纳秒 &&
+                            态.实例绝对UTC纳秒==项.治理.各项[0].状态组.front().实例绝对UTC纳秒);
+                    }
                 }
             }
             核(库.核收引导({库号,true,根.信息->全局根.编码}).结果状态==结论::已核收);
@@ -1829,6 +1847,8 @@ void 核外设来源(bool 首建) {
     核(库.关闭({}).结果状态==结论::已关闭);
 }
 } // namespace
+void Scenes::MethodFactsInput() { 核自我(true,true,true,false,false,false,false,true,false,true); }
+void Scenes::MethodFactsRecovery() { 核自我(false,true,true,false,false,false,false,true,false,true); }
 void Scenes::JointCatalogInput() { 核自我(true,true,true,false,false,false,false,true,true); }
 void Scenes::JointCatalogRecovery() { 核自我(false,true,true,false,false,false,false,true,true); }
 void Scenes::CoreHeadsInput() { 核自我(true,true,true,false,false,false,false,true); }
