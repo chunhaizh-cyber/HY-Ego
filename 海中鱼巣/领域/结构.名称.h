@@ -23,6 +23,10 @@ struct 重构_名称信息 {
     重构_名称裁决 裁决;
 };
 struct 重构_名称结果 : 重构_结构回执 { std::optional<重构_名称信息> 信息; };
+struct 重构_名称退出结果 : 重构_结构回执 {
+    bool 已退出=false;
+    std::optional<重构_状态身份> 未知状态;
+};
 struct 重构_名称列表 : 重构_结构回执 { std::optional<std::vector<重构_名称信息>> 项; };
 class 重构_名称类 final {
     friend class 重构_名称初始化;
@@ -36,7 +40,13 @@ class 重构_名称类 final {
         std::map<基础数据::稳定码,重构_非标量类型信息>& 非标量目标;
         std::map<基础数据::稳定码,重构_指代定义>& 指代目标;
     };
-    重构_名称结果 读名称(重构_名称身份,const 已核词*) const noexcept;
+    struct 已核名称 {
+        重构_词条信息 词;
+        重构_词条类::挂接摘要 挂接;
+        std::array<基础数据::稳定码,7> 直属{};
+    };
+    重构_名称结果 读名称(重构_名称身份,const 已核词*,基础数据::变化组* = nullptr,已核名称* = nullptr) const noexcept;
+    重构_名称结果 核绑定(重构_名称身份,const 重构_名称裁决&,基础数据::变化组&,已核名称&,bool) const noexcept;
     重构_名称结果 首次绑定(const 重构_名称裁决&) noexcept;
     const 重构_词条类& 词_;
     const 重构_状态类& 状态_;
@@ -52,6 +62,7 @@ public:
         : 词_(词),状态_(状态),指代_(&指代) {}
     重构_名称类(const 重构_名称类&) = delete;
     重构_结构回执 初始化(重构_引导方式) noexcept;
+    重构_名称退出结果 退出普通名称(const 重构_名称信息&) noexcept;
     重构_名称结果 获取名称(重构_名称身份) const noexcept;
     重构_名称列表 按词条(重构_词条身份 词) const noexcept { return 列出(词.编码, false); }
     重构_名称列表 按指代(重构_指代身份) const noexcept;

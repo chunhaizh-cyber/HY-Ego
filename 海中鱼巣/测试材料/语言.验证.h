@@ -14,6 +14,8 @@ public:
     TEST_METHOD(PronounNameRecovery);
     TEST_METHOD(NamedFeatureInput);
     TEST_METHOD(NamedFeatureRecovery);
+    TEST_METHOD(AliasCycleInput);
+    TEST_METHOD(AliasCycleRecovery);
     TEST_METHOD(TypedNameInput);
     TEST_METHOD(TypedNameRecovery);
     TEST_METHOD(SentenceEvidenceInput);
