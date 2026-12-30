@@ -35,7 +35,22 @@ class 重构_出站语言取材 final {
     std::vector<基础数据::必要前提> 原始读据;
 };
 
+// 原交往对象按正式成文参数保留全码。路径按原顺序，不据词面生成正文。
+struct 重构_交往表达 {
+    基础数据::稳定码 原消息{},原任务{},触发需求{},内部场景{},原角色{},说话者{},受话者{};
+    基础数据::稳定码 语言{},窗口{},作用域{},第三方指代概念{},选用指代名称关系{};
+    std::int64_t 种类{};
+    std::vector<std::string> 促进依据;
+    bool operator==(const 重构_交往表达&) const = default;
+};
+struct 重构_表达结果 : 重构_结构回执 {
+    基础数据::稳定码 需求{};
+    std::optional<重构_交往表达> 信息;
+};
 class 重构_语言类 final {
+    friend class 重构_任务承接;
+    std::array<基础数据::稳定码,16> 表达键_{};
+    重构_表达结果 办交往(基础数据::稳定码,const 重构_交往表达*,基础数据::变化组&) const noexcept;
     friend class 接收需求认知服务;
     friend class 字段询问本能运行服务;
     重构_结构回执 核交出站(const 重构_出站语言取材&, const struct 重构_外设窗口&,
@@ -66,5 +81,6 @@ public:
     重构_语言结果 建立或取得语言(std::string_view 登记键) noexcept;
     重构_语言结果 按登记键查询(std::string_view 登记键) const noexcept;
     重构_语言结果 获取语言(重构_语言身份) const noexcept;
+    重构_表达结果 读取交往表达(基础数据::稳定码) const noexcept;
 };
 } // namespace 海中鱼巣

@@ -5,7 +5,7 @@
 #include "../领域/本能字段询问.运行接口.h"
 #include "../领域/新_本能函数集.h"
 
-namespace 海中鱼巣 {class 接收需求认知服务;}
+namespace 海中鱼巣 {class 接收需求认知服务; namespace 基础数据 {struct 变化组;}}
 namespace 海中鱼巣 {
 struct 重构_结构回执;
 struct 重构_声明治理结果;
@@ -23,6 +23,11 @@ class 新_语言类; class 新_自然语言世界树类;
 // 问话入列并在语言场景建立“问题”，不解释回复、不写回需求；等待答案由任务按出站来源到自然语言世界检测（ASK-READ-SCENE v0.5 §3.2）。
 class 字段询问本能运行服务 final : public 新本能字段询问运行接口,
     public 新字段询问登记端口 {
+public:
+private:
+    friend class 新_自我线程类;
+    static struct 重构_表达承接结果 交付交往表达(const struct 重构_承接输入&,const class 重构_语言类&,
+        const struct 重构_窗口出站环境&,const struct 重构_交往表达&,const 基础数据::变化组&) noexcept;
 public:
     static 重构_结构回执 取得表达配对(const 重构_声明治理结果&,struct 重构_表达配对&) noexcept;
     static 重构_声明治理结果 核交窗口表达登记(const 重构_方法登记环境&,bool,

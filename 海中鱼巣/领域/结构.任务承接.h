@@ -4,10 +4,19 @@
 
 namespace 海中鱼巣 {
 struct 普通应用配置;
+class 重构_语言类;
+struct 重构_窗口出站环境;
+struct 重构_交往表达;
 struct 重构_任务现态 {
     基础数据::稳定码 任务{},需求{},虚拟存在{},状态特征{},固定态{},场景{};
     std::int64_t 状态值{};
+    基础数据::稳定码 表达需求{};
     bool operator==(const 重构_任务现态&) const = default;
+};
+struct 重构_表达承接结果 : 重构_结构回执 {
+    基础数据::稳定码 表达需求{};
+    std::optional<重构_结构回执> 表达发表;
+    std::optional<重构_任务现态> 任务;
 };
 struct 重构_管理承接结果 : 重构_结构回执 {
     std::vector<重构_任务现态> 调度范围;
@@ -19,6 +28,12 @@ struct 重构_管理承接结果 : 重构_结构回执 {
 // 仅原管理线程在关闭治理门时签发。无外部状态、成员或初值输入。
 class 重构_任务承接 final : public 重构_登记所有者 {
     friend class 新_任务管理线程类;
+    friend class 字段询问本能运行服务;
+    const class 重构_语言类* 语言_{};
+    const struct 重构_窗口出站环境* 窗_{};
+    bool 核交往(const struct 重构_交往表达&,const struct 重构_窗口出站环境&,
+        基础数据::变化组&,重构_结构回执&) const;
+    重构_表达承接结果 办表达(基础数据::稳定码) const noexcept;
     static 重构_管理承接结果 首次承接(const 重构_任务类& 任,重构_需求类& 需,const 重构_双根服务& 服,
         const 普通应用配置& 配置,const 基础数据::打开结果& 开,const 基础数据::核收引导结果& 收) noexcept {
         return 重构_任务承接(任,需,服,配置).办(开,&收);
@@ -39,7 +54,7 @@ class 重构_任务承接 final : public 重构_登记所有者 {
     重构_结构结论 核交(新_基础数据集&,const 重构_登记节点&,std::span<const 基础数据::本片位置>,
         std::size_t,基础数据::变化组&,std::optional<基础数据::端点>&) const override;
     bool 投影(const 重构_完成服务&,基础数据::端点,基础数据::变化组&,重构_结构回执&) const;
-    bool 核组(const 重构_完成服务&,基础数据::端点,基础数据::端点,基础数据::变化组&,
+    bool 核组(基础数据::端点,基础数据::端点,基础数据::变化组&,
         std::optional<基础数据::端点>&,重构_结构回执&) const;
     重构_管理承接结果 办(const 基础数据::打开结果&,const 基础数据::核收引导结果*) const noexcept;
 public:

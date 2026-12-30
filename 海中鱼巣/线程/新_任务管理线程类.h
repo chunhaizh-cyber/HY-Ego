@@ -492,6 +492,9 @@ private:
     重构_任务现态 定位{};
 };
 class 新_任务管理线程类 final {
+    friend class 字段询问本能运行服务;
+    static 重构_表达承接结果 承接交往表达(const 重构_承接输入&,const 重构_语言类&,
+        const 重构_窗口出站环境&,基础数据::稳定码) noexcept;
     static 重构_结构回执 核调度范围(const 重构_承接输入&,const 重构_管理承接结果&) noexcept;
     static 重构_结构回执 保留调度段(const 重构_承接输入&,const 重构_管理承接结果&,重构_调度工作域&) noexcept;
     static 重构_结构回执 签发调度读取(重构_调度工作域&,const 重构_承接输入&,const 重构_任务现态&,重构_调度读取&) noexcept;
