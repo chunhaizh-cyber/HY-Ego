@@ -141,6 +141,7 @@ struct 重构_颜色比较结果 : 重构_颜色回执 { std::optional<bool> 相
 struct 重构_颜色聚合结果 : 重构_颜色回执 { std::optional<std::vector<重构_颜色材料身份>> 有序域; };
 
 class 重构_特征概念类 final {
+    friend class 重构_比较绑定类;
     friend class 重构_方法登记;
     bool 参加方法(struct 重构_治理参与&) const;
     friend class 重构_动态类;

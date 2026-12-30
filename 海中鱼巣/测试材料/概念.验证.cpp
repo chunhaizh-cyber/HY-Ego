@@ -2,6 +2,7 @@
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 #include "概念.验证.h"
+#include "../业务/初始化.目标比较.h"
 #include "../领域/结构.先天概念.h"
 #include "../领域/关系处理.当前取值.h"
 #include "../领域/结构.方法.h"
@@ -527,6 +528,79 @@ void 先天闭包验证(bool 首建,bool 补问=false,bool 范围=false,bool 登
     核(库.关闭({}).结果状态==结论::已关闭);
 }
 
+
+void 目标比较绑定验证(bool 首建) {
+    using 判=重构_结构结论;
+    using 业=重构_目标比较初始化;
+    constexpr auto 用=重构_比较用途::目标判断;
+    新_基础数据集 库;
+    重构_四根引用 引用;
+    重构_概念类 服务(库,引用);
+    auto& 类型=服务.特征概念();
+    重构_比较绑定类 绑定(库,类型);
+    auto 开=库.打开({本轮(首建),首建 ? 意图::首建 : 意图::重开,库号});
+    核(开.结果状态==结论::已打开 && 开.已核收!=首建 && 开.入口根.has_value()!=首建);
+    const auto 方式=首建 ? 重构_引导方式::受控首建 : 重构_引导方式::原库重开;
+    重构_特征值类 值(库);
+    核(值.初始化(方式).状态==重构_特征值结论::就绪);
+    核(服务.初始化(方式).根组 && 类型.初始化(方式).状态==码::就绪);
+    核(绑定.初始化(方式).状态==判::就绪);
+    constexpr std::array 入源{源::安全值,源::服务值},出源{源::安全值目标差异,源::服务值目标差异};
+    std::array<重构_概念身份,2> FT{};
+    std::array<重构_比较身份,2> K{};
+    std::set<稳定码> 类型码,算法码;
+    for(std::size_t i=0;i<入源.size();++i){
+        if(首建){
+            auto 缺=业::签发(绑定,入源[i]);
+            核(!缺.事实 && 缺.状态==判::材料缺失 && !缺.发表);
+        }
+        auto 入=首建 ? 类型.建立或取得先天类型(入源[i]) : 类型.读取先天类型(入源[i]);
+        核(入.信息.has_value());
+        FT[i]=入.信息->身份;
+        if(首建){
+            auto 缺=业::签发(绑定,入源[i]);
+            核(缺.状态==判::材料缺失 && !缺.事实 && !缺.发表);
+            核(绑定.读取当前(FT[i],用).状态==判::未找到);
+        }
+        auto 出=首建 ? 类型.建立或取得先天类型(出源[i]) : 类型.读取先天类型(出源[i]);
+        核(出.信息 && 类型码.insert(FT[i].编码).second && 类型码.insert(出.信息->身份.编码).second);
+        if(首建){
+            auto 定=业::签发(绑定,入源[i]);
+            if(!定.事实)throw std::runtime_error("binding "+std::to_string(i)+" status "+
+                std::to_string(static_cast<int>(定.状态))+" step "+std::to_string(static_cast<int>(定.步骤))+
+                " cause "+std::to_string(定.读回原因 ? static_cast<int>(*定.读回原因) : -1));
+            核(定.状态==判::新建 && 定.发表 && 定.发表->映射.size()==4);
+            K[i]=定.事实->身份;
+            auto 再=业::签发(绑定,入源[i]);
+            核(再.状态==判::复用 && 再.事实 && 再.事实->身份==K[i] && !再.发表);
+        }
+        auto 今=绑定.读取当前(FT[i],用);
+        核(今.状态==判::已读 && 今.事实 && !今.发表);
+        if(!首建)K[i]=i ? 今.事实->身份 : 重构_比较身份{开.入口根.value()};
+        auto 固=绑定.按码读取(K[i]);
+        auto 收=业::核收(绑定,K[i],FT[i]);
+        for(auto* 查:{&今,&固,&收}){
+            核(查->状态==判::已读 && 查->事实 && !查->发表);
+            const auto& 实=*查->事实;
+            核(实.身份==K[i] && 实.用途==用 && 实.算法==重构_比较算法::同域I64右减左饱和);
+            核(实.算法标识!=稳定码{} && 实.输入.身份==FT[i] && 实.输出.身份==出.信息->身份);
+            核(实.输入.来源==入源[i] && 实.输出.来源==出源[i] && !实.输入.单位 && !实.输出.单位);
+            核(实.输入.下界==(i ? INT64_MIN : 0) && 实.输入.上界==INT64_MAX &&
+                实.输出.下界==INT64_MIN && 实.输出.上界==INT64_MAX && 实.输出.聚合==重构_特征聚合::不自动聚合);
+            核(实.左==重构_比较侧位::实际B && 实.右==重构_比较侧位::目标A && 实.缩放分子==1 && 实.缩放分母==1);
+            算法码.insert(实.算法标识);
+        }
+        auto 错=绑定.按码读取({FT[i].编码});
+        核(错.状态==判::非本类 && !错.事实);
+    }
+    核(K[0]!=K[1] && 类型码.size()==4 && 算法码.size()==1);
+    for(std::size_t i=0;i<FT.size();++i){
+        auto 错=业::核收(绑定,K[i],FT[1-i]);
+        核(错.状态==判::引用冲突 && !错.事实 && !错.发表);
+    }
+    核(库.核收引导({库号,true,K[0].编码}).结果状态==结论::已核收);
+    核(库.保存屏障({120000}).结果状态==结论::保存已确认 && 库.关闭({}).结果状态==结论::已关闭);
+}
 
 void 治理标量验证(bool 首建) {
     新_基础数据集 库;
@@ -1608,6 +1682,8 @@ void Concepts::QuestionConceptInput() { 先天闭包验证(true,true); }
 void Concepts::QuestionConceptRecovery() { 先天闭包验证(false,true); }
 void Concepts::InnateGraphInput() { 先天闭包验证(true); }
 void Concepts::InnateGraphRecovery() { 先天闭包验证(false); }
+void Concepts::TargetBindingInput() { 目标比较绑定验证(true); }
+void Concepts::TargetBindingRecovery() { 目标比较绑定验证(false); }
 void Concepts::GovernanceScalarInput() { 治理标量验证(true); }
 void Concepts::GovernanceScalarRecovery() { 治理标量验证(false); }
 void Concepts::FeatureHistoryInput() { 多型验证(true,false,false,false,false,true); }

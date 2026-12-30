@@ -561,6 +561,9 @@
     <ClInclude Include="海中鱼巣\业务\初始化.语法.h">
       <Filter>头文件</Filter>
     </ClInclude>
+    <ClInclude Include="海中鱼巣\业务\初始化.目标比较.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
     <ClInclude Include="海中鱼巣\业务\取材.词序.h">
       <Filter>头文件</Filter>
     </ClInclude>
@@ -598,6 +601,9 @@
       <Filter>头文件</Filter>
     </ClInclude>
     <ClInclude Include="海中鱼巣\领域\结构.特征概念.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
+    <ClInclude Include="海中鱼巣\领域\结构.比较绑定.h">
       <Filter>头文件</Filter>
     </ClInclude>
     <ClCompile Include="海中鱼巣\领域\新_特征值类.cpp">
@@ -678,6 +684,9 @@
     <ClCompile Include="海中鱼巣\业务\初始化.语法.cpp">
       <Filter>源文件</Filter>
     </ClCompile>
+    <ClCompile Include="海中鱼巣\业务\初始化.目标比较.cpp">
+      <Filter>源文件</Filter>
+    </ClCompile>
     <ClCompile Include="海中鱼巣\业务\取材.词序.cpp">
       <Filter>源文件</Filter>
     </ClCompile>
@@ -712,6 +721,9 @@
       <Filter>源文件</Filter>
     </ClCompile>
     <ClCompile Include="海中鱼巣\领域\结构.特征概念.cpp">
+      <Filter>源文件</Filter>
+    </ClCompile>
+    <ClCompile Include="海中鱼巣\领域\结构.比较绑定.cpp">
       <Filter>源文件</Filter>
     </ClCompile>
     <ClInclude Include="海中鱼巣\领域\概念_特征类.h">

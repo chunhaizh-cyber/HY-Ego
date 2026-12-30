@@ -1,0 +1,11 @@
+#pragma once
+#include "../领域/结构.比较绑定.h"
+
+namespace 海中鱼巣 {
+// 治理基础的先天类型解释。初始化仅提交定义，核收不触发签发。
+class 重构_目标比较初始化 final {
+public:
+    static 重构_比较绑定结果 签发(重构_比较绑定类&,重构_治理类型来源) noexcept;
+    static 重构_比较绑定结果 核收(const 重构_比较绑定类&,重构_比较身份,重构_概念身份 预期) noexcept;
+};
+} // namespace 海中鱼巣
