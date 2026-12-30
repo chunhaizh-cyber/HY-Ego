@@ -7,6 +7,7 @@
 #include "../业务/初始化.重构双根.h"
 #include "../业务/服务值结算.本能运行服务.h"
 #include "../业务/字段询问.本能运行服务.h"
+#include "../业务/服务对象.本能运行服务.h"
 #include "../业务/服务需求.本能运行服务.h"
 #include "../领域/结构.方法登记.h"
 #include "../领域/新_本能函数管理类.h"
@@ -170,7 +171,7 @@ void 核存在集合(const 重构_特征概念类& 型, const 重构_单例信�
         型.比较存在集合(一, 全.信息->身份).结果 == 1 && 型.比较存在集合(二, 全.信息->身份).结果 == 0);
 }
 
-void 核自我(bool 首建, bool 集合 = false, bool 双根 = false, bool 询问 = false, bool 首子 = false) {
+void 核自我(bool 首建, bool 集合 = false, bool 双根 = false, bool 询问 = false, bool 首子 = false, bool 直接 = false) {
     using 自我 = 重构_自我初始化;
     新_基础数据集 库;
     重构_四根引用 引用;
@@ -267,6 +268,45 @@ void 核自我(bool 首建, bool 集合 = false, bool 双根 = false, bool 询�
                 下.规则.参照.身份!=父.规则.参照.身份 && 父.规则.参照.值==INT64_MAX);
             std::set<稳定码> 见;
             for(auto 项:下.目标组)核(项.编码!=稳定码{} && 见.insert(项.编码).second);
+            核(库.核收引导({库号,true,根.信息->全局根.编码}).结果状态==结论::已核收);
+            if(首建)核(库.保存屏障({120000}).结果状态==结论::保存已确认);
+            核(库.关闭({}).结果状态==结论::已关闭);
+            return;
+        }
+        if(直接){
+            using 端=服务对象本能运行服务;
+            using 栏=重构_登记栏;
+            重构_方法类 方法(库);
+            重构_方法登记环境 环{库,概念,图,场景,特征,状态,方法};
+            核(概念.动态概念().初始化(方式).状态==判::就绪);
+            核(方法.初始化(方式).信息 && 方法.初始化登记(方式).状态==判::就绪);
+            if(首建){
+                for(auto 类:{源::条件结果配对数,源::已知结果配对数})核(型.建立或取得先天类型(类).信息.has_value());
+                核(型.建立或取得非标量类型(重构_非标量来源::交互者).信息.has_value());
+                auto 初=端::核交交互者登记(环,需求,原,配置,true,{});
+                if(!初.信息){
+                    auto 报告=L"直接登记 "+std::to_wstring(int(初.状态))+L" 步骤 "+std::to_wstring(int(初.步骤))+
+                        L" 底座 "+std::to_wstring(初.底座 ? int(初.底座->结果状态) : -1)+
+                        L" 发表 "+std::to_wstring(初.发表 ? int(初.发表->发表情况) : -1)+
+                        L" 读回 "+std::to_wstring(初.读回原因 ? int(*初.读回原因) : -1);
+                    Microsoft::VisualStudio::CppUnitTestFramework::Assert::Fail(报告.c_str());
+                }
+                核(初.状态==判::新建 && 初.发表);
+            }
+            auto 据=型.读取非标量类型(重构_非标量来源::交互者);
+            auto 定=方法.按登记名查询(新本能函数登记名_获取交互者);
+            核(据.信息 && 定.信息 && 定.信息->实体!=定.信息->虚拟存在);
+            auto 读=端::核交交互者登记(环,需求,原,配置,false,{定.信息->实体});
+            核(读.状态==判::已读 && 读.信息 && 读.初态 && !读.发表 && 读.动作!=稳定码{});
+            const auto& 头=*读.信息;
+            核(头.身份==定.信息->实体 && 头.子项.size()==1 && 头.子项.front().身份==定.信息->虚拟存在 &&
+                头.子项.front().子项.empty() && 头.引用.at(栏::参数映射)==双.信息->自我.专属.编码 &&
+                头.引用.at(栏::登记结果)==据.信息->身份.编码 && 读.启用或状态特征==读.初态->特征[0]);
+            核(方法.按位置读取规格(头.身份,1).状态==判::未找到);
+            for(std::size_t i=0;i<3;++i){
+                auto 固=状态.读取固定投影({读.初态->状态[i]});
+                核(固.信息 && 固.信息->特征.编码==读.初态->特征[i] && 固.信息->发生场景==读.初态->场景);
+            }
             核(库.核收引导({库号,true,根.信息->全局根.编码}).结果状态==结论::已核收);
             if(首建)核(库.保存屏障({120000}).结果状态==结论::保存已确认);
             核(库.关闭({}).结果状态==结论::已关闭);
@@ -1623,6 +1663,8 @@ void 核外设来源(bool 首建) {
     核(库.关闭({}).结果状态==结论::已关闭);
 }
 } // namespace
+void Scenes::InterActorInput() { 核自我(true,true,true,false,false,true); }
+void Scenes::InterActorRecovery() { 核自我(false,true,true,false,false,true); }
 void Scenes::ServiceChildInput() { 核自我(true,true,true,false,true); }
 void Scenes::ServiceChildRecovery() { 核自我(false,true,true,false,true); }
 void Scenes::AskHeadsInput() { 核自我(true,true,true,true); }

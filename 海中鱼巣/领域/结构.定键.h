@@ -121,6 +121,7 @@ bool 初始化键(新_基础数据集&, 重构_引导方式, std::span<const cha
 基础数据::稳定码 核编号(const std::vector<基础数据::命中>&, 基础数据::稳定码, std::string_view, 答&);
 bool 核引用(const std::vector<基础数据::命中>&, const 基础数据::稳定码& 宿主,
     const 基础数据::稳定码& 键, const 基础数据::稳定码& 目标, 答&);
+bool 准备发表(基础数据::变化组&,答&);
 bool 同根复核(新_基础数据集&, const 基础数据::变化组&, 答&);
 bool 核发表(基础数据::发布结果&&, std::size_t, 答&);
 } // namespace 定键内部

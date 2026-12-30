@@ -1,4 +1,5 @@
 #pragma once
+#include <functional>
 #include "结构.概念.h"
 #include "结构.先天概念.h"
 #include "结构.场景.h"
@@ -42,6 +43,8 @@ struct 重构_原声明 {
     std::string 约束;
     码 目标{},结果{},动作{};
     std::vector<规格> 参数;
+    // 零规格时仅原所有者可签发直接主体和一项登记改变，证据加入本次保护。
+    std::function<重构_结构结论(基础数据::变化组&,码&,码&)> 直接取证;
     重构_先天图结果 (*取证)(const 重构_方法登记环境&) noexcept{};
     bool (*核域)(const 重构_先天图结果&,const 重构_原声明&){};
 };
@@ -67,6 +70,7 @@ class 重构_方法登记 final : public 重构_登记所有者 {
     friend class 服务对象新需求本能运行服务;
     const 重构_方法登记环境& 环_;
     friend class 字段询问本能运行服务;
+    friend class 服务对象本能运行服务;
     重构_原声明 声明_;
     std::array<基础数据::稳定码,13> 键_{};
     mutable std::optional<重构_方法初态> 读回_;

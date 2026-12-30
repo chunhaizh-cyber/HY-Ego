@@ -156,6 +156,7 @@ class 重构_特征概念类 final {
     重构_标量单点结果 核单点(重构_概念身份,重构_概念身份,基础数据::变化组*) const noexcept;
     friend class 重构_比较绑定类;
     friend class 重构_方法登记;
+    friend class 服务对象本能运行服务;
     bool 参加方法(struct 重构_治理参与&) const;
     friend class 重构_动态类;
     bool 参加复合(struct 重构_复合参与&) const;

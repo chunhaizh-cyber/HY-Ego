@@ -75,18 +75,6 @@ constexpr std::array 双根键名{类型标记,"HY-Ego/3100/需求树根类型/v
     "HY-Ego/3100/主体/v1","HY-Ego/3100/目标存在/v1","HY-Ego/3100/执行域/v1",
     "HY-Ego/3100/权重/v1","HY-Ego/3100/活动状态/v1","HY-Ego/3100/根角色/v1",
     "HY-Ego/3100/父需求/v1","HY-Ego/3100/来源/v1","HY-Ego/3100/目标信息类型/v1"};
-bool 准备发表(变化组& 组,答& 回){
-    // L1 发布的单记录前提用原记录核等，按码读不能作为集合前提。
-    for(auto& 条:组.前提){
-        auto* 项=std::get_if<集合要求>(&条);
-        if(!项 || !std::holds_alternative<按码项>(项->范围.范围))continue;
-        auto& 原=std::get<std::vector<记录>>(项->预期);
-        if(原.size()!=1 || 项->最终唯一){回.状态=判::内部不一致;return false;}
-        auto 记录值=std::move(原.front());
-        条=std::move(记录值);
-    }
-    return true;
-}
 constexpr std::array 根目标槽{1004,1005,1008,1009,1010,1018};
 constexpr std::array 根源{来::安全值,来::服务值};
 bool 根引(const std::vector<命中>& 行,稳定码 主,稳定码 键,稳定码& 值,答& 回){

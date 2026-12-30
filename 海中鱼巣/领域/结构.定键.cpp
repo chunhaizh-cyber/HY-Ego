@@ -230,6 +230,19 @@ bool 初始化键(新_基础数据集& 库, 重构_引导方式 方式, std::spa
     回.步骤 = 步::交付;
     return true;
 }
+bool 准备发表(变化组& 组,答& 回){
+    // L1 发布的单记录前提用原记录核等，按码读不能作为集合前提。
+    for(auto& 条:组.前提){
+        auto* 项=std::get_if<集合要求>(&条);
+        if(!项 || !std::holds_alternative<按码项>(项->范围.范围))continue;
+        auto* 原=std::get_if<std::vector<记录>>(&项->预期);
+        if(!原 || 原->size()!=1 || 项->范围.只取身份 || !项->范围.附带键.empty() || 项->最终唯一){回.状态=判::内部不一致;return false;}
+        auto 记录值=std::move(原->front());
+        条=std::move(记录值);
+    }
+    return true;
+}
+
 bool 同根复核(新_基础数据集& 库, const 变化组& 组, 答& 回) {
     读取请求 求;
     for (const auto& 项 : 组.前提) 求.项.push_back(std::get<集合要求>(项).范围);
@@ -640,7 +653,16 @@ bool 重构_登记节点::核栏(std::initializer_list<栏> 必, std::initialize
         for (auto& 前 : 附.前提) {
             auto* 要=std::get_if<集合要求>(&前);
             auto* 原=要 ? std::get_if<std::vector<记录>>(&要->预期) : nullptr;
-            if (!原 || std::holds_alternative<按码项>(要->范围.范围)) { 回.状态=判::输入非法; return; }
+            if (!原) { 回.状态=判::输入非法; return; }
+            if (std::holds_alternative<按码项>(要->范围.范围)) {
+                if (根类_!=种::方法 || !dynamic_cast<const 重构_方法登记*>(主) ||
+                    原->size()!=1 || 要->最终唯一 || 要->范围.只取身份 || !要->范围.附带键.empty()) {
+                    回.状态=判::输入非法; return;
+                }
+                // 点读仅保护原记录，不抵消外引的字段或关系证明。
+                组.前提.push_back(std::move(前));
+                continue;
+            }
             for (auto& 记 : *原) {
                 if (auto* 字=std::get_if<字段关系>(&记)) 待证.erase(字->宿主);
                 if (auto* 边=std::get_if<外部关系>(&记)) { 待证.erase(边->源); 待证.erase(边->目标); }
@@ -673,6 +695,7 @@ bool 重构_登记节点::核栏(std::initializer_list<栏> 必, std::initialize
             if (根类_==种::被认知需求 && !挂接) { 回.状态=判::材料缺失; return; }
             auto 数=组.项.size();
             回.步骤=步::发布;
+            if (原组 && !准备发表(组,回)) return;
             if (!核发表(库_->发布({std::move(组)}),数,回)) return;
             for (size_t i=0;i<行.size();++i) 行[i]->身份=回.发表->映射.at(槽.at(i).序位).编码;
             auto 验=办(实.身份,nullptr,主);
