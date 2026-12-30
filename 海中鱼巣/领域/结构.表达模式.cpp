@@ -85,10 +85,28 @@ constexpr std::array<const char*,15> 模式键{
                 }
             }
             const auto& 其余=锚.信息->定义.后续;
-            if (角色.size()!=位.size()+其余.size() || !角色.contains(位[0].局部) || !角色.contains(位[1].局部)) {
-                回.状态=判::引用冲突; return false;
+            const bool 引述=定.标识=="正式信息字段.同窗原句引述填项";
+            if(引述!=(锚.信息->定义.标识=="SC-信息取值-填项") || (引述 && 保护 && 作为子项)){
+                回.状态=判::引用冲突;return false;
             }
-            for(const auto& 后:其余)if(!角色.contains(后.局部)){回.状态=判::引用冲突;return false;}
+            if(引述){
+                // 五个语义位置中只有正式信息及字段类型为文面必需槽。
+                const auto& 文=定.组成;
+                if(!锚.信息->定义.取材() || 项.原文.编码!=锚.信息->原文.编码 ||
+                   项.行!=锚.信息->行 || 项.版本!=锚.信息->版本 || !定.规则.empty() ||
+                   其余.size()!=3 || 角色.size()!=2 || 位[0].基数!="可省" || 位[1].基数!="可省" ||
+                   其余[2].基数!="可省" || 文.size()!=5 || 文[0].词条==稳定码{} ||
+                   文[2].词条==稳定码{} || 文[4].词条==稳定码{} ||
+                   文[1].槽!="D" || 文[1].角色!=其余[0].局部 ||
+                   文[3].槽!="FT" || 文[3].角色!=其余[1].局部){
+                    回.状态=判::引用冲突;return false;
+                }
+            }else{
+                if(角色.size()!=位.size()+其余.size() || !角色.contains(位[0].局部) || !角色.contains(位[1].局部)){
+                    回.状态=判::引用冲突;return false;
+                }
+                for(const auto& 后:其余)if(!角色.contains(后.局部)){回.状态=判::引用冲突;return false;}
+            }
             std::set<std::string> 恰一;
             std::set<std::string> 子位;
             std::set<稳定码> 已核子;
@@ -294,6 +312,7 @@ namespace 海中鱼巣 {
             for(auto [位,w]:命中组)if(static_cast<std::size_t>(位)>定.组成.size() ||
                 定.组成[位-1].词条!=w){回.状态=判::损坏;return;}
             if(定.组成.size()>序.size())continue;
+            if(定.标识=="正式信息字段.同窗原句引述填项")continue;
             if(定.组成.size()<序.size()){
                 auto 型=句型_.按码读取({定.句型});
                 if(!型.信息){static_cast<答&>(回)=std::move(型);return;}
