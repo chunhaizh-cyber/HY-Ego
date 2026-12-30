@@ -438,6 +438,15 @@ bool 计算词面摘要(std::string_view 文,std::string& 摘,答& 回) {
 }
 }
 
+重构_材料结果 重构_不可变材料类::接收解析原件(std::string_view 名,std::string_view 文) noexcept {
+    return 受理<重构_材料结果>([&](重构_材料结果& 回){
+        if(文.empty() || 文.size()>ULONG_MAX){回.状态=判::输入非法;return;}
+        std::string 摘;
+        if(!计算词面摘要(文,摘,回))return;
+        回=登记接入原文({std::string(名),"7230-v1",摘,static_cast<std::int64_t>(文.size()),文});
+    });
+}
+
 重构_材料结果 重构_不可变材料类::查词面(std::string_view 文,变化组* 保护) const noexcept {
     return 受理<重构_材料结果>([&](重构_材料结果& 回){
         if(!就绪_){回.状态=判::未初始化;return;}

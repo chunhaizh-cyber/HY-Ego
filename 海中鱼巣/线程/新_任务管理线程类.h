@@ -1,5 +1,6 @@
 #pragma once
 
+
 #include "../核心/新_基础数据集.编码.h"
 #include "../领域/结构.任务承接.h"
 #include <mutex>
@@ -475,6 +476,7 @@ struct 重构_结算数据 {
 };
 struct 重构_承接输入;
 struct 重构_前驱环境 {
+    const struct 重构_原句环境* 来话;
     const 重构_承接输入& 入;
     const 重构_结算数据& 定位;
     const class 重构_因果类& 因;
@@ -515,6 +517,7 @@ struct 重构_调度终结 {
     bool 已收段{},已收确认{},已收承接{},已停收{};
     std::optional<重构_结构回执> 来话核收;
     std::size_t 本轮原件{},本轮核同{};
+    std::vector<std::shared_ptr<const struct 重构_原句结果>> 本轮语言;
     std::uint64_t 来话工作{};
 };
 class 新_任务管理线程类 final {

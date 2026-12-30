@@ -30,7 +30,19 @@ struct 重构_当前词序 {
     std::vector<重构_需要匹配> 需要;
 };
 struct 重构_单句匹配 : 重构_结构回执 { std::optional<重构_当前词序> 信息; };
+struct 重构_句界签发 : 重构_结构回执 {
+    std::vector<重构_分段> 词;
+    std::optional<重构_模式记录> 模式;
+    std::optional<重构_句型记录> 句型;
+    bool 竞争{};
+};
 class 重构_词序取材 final {
+    friend class 接收需求认知服务;
+    static 重构_句界签发 按知识分界(const 重构_解析类&,const 重构_表达模式类&,重构_语言身份,
+        重构_材料身份,std::string_view,基础数据::变化组&,std::size_t) noexcept;
+    static 重构_结构回执 核句式(const 重构_解析类&,const 重构_表达模式类&,重构_语言身份,
+        std::span<const 基础数据::稳定码>,const std::vector<重构_句界>&,基础数据::变化组&,std::size_t,
+        const std::vector<重构_词出现>*,std::vector<重构_匹配片>&,std::vector<重构_需要匹配>&,bool&) noexcept;
 public:
     static 重构_单句匹配 按当前解析(const 重构_解析类&,const 重构_表达模式类&,
         重构_自然句身份,基础数据::变化组&,std::size_t 匹配预算=65536) noexcept;

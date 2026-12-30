@@ -1,4 +1,5 @@
 #include "取材.词序.h"
+#include <algorithm>
 
 namespace 海中鱼巣 {
 重构_词序取材结果 重构_词序取材::读取(const 重构_解析类& 解析,const 重构_名称类& 名称,
@@ -53,10 +54,26 @@ namespace 海中鱼巣 {
             if(析.子句.front().局部词序.at(序.size()).编码!=词.编码){回.状态=判::损坏;return;}
             序.push_back(词.词条.编码);
         }
-        auto 集=模.查固定词(解.库_,原.信息->语言,序,联);
+        std::vector<重构_句界> 界;
+        for(auto& 词:析.词序)界.push_back(词.原文范围);
+        std::vector<重构_匹配片> 其它;
+        std::vector<重构_需要匹配> 需;
+        bool 竞争{};
+        static_cast<答&>(回)=核句式(解,模,原.信息->语言,序,界,联,匹配预算,&析.词序,其它,需,竞争);
+        if(回.状态!=判::已读)return;
+        回.信息.emplace(重构_当前词序{std::move(*原.信息),std::move(析),std::move(其它),std::move(需)});
+    });
+}
+
+重构_结构回执 重构_词序取材::核句式(const 重构_解析类& 解,const 重构_表达模式类& 模,重构_语言身份 语,
+    std::span<const 基础数据::稳定码> 序,const std::vector<重构_句界>& 界,基础数据::变化组& 联,
+    std::size_t 匹配预算,const std::vector<重构_词出现>* 事实,std::vector<重构_匹配片>& 列,
+    std::vector<重构_需要匹配>& 需要,bool& 竞争) noexcept {
+    using namespace 定键内部;
+    return 受理<答>([&](答& 回){
+        auto 集=模.查固定词(解.库_,语,序,联);
         if(!集.候选){static_cast<答&>(回)=std::move(集);return;}
-        std::vector<重构_匹配片> 列;
-        std::vector<重构_需要匹配> 需要;
+
         for(auto& 片:*集.候选){
             auto 型=模.句型_.按码读取({片.定义.句型});
             if(!型.信息){static_cast<答&>(回)=std::move(型);return;}
@@ -86,7 +103,8 @@ namespace 海中鱼巣 {
             if(!合)continue;
             auto 甲=位.at(定.位置[0].局部),乙=位.at(定.位置[1].局部);
             if(!定.入站需要()){
-                列.push_back({std::move(片),std::move(*型.信息),{析.词序.at(甲),析.词序.at(乙)}});
+                竞争=true;
+                if(事实)列.push_back({std::move(片),std::move(*型.信息),{事实->at(甲),事实->at(乙)}});
                 continue;
             }
             const auto& 组成=片.定义.组成;
@@ -105,7 +123,7 @@ namespace 海中鱼巣 {
                     if(首[i]==序.size()){
                         重构_需要匹配 项{片.身份.编码,型.信息->身份.编码,型.信息->内容定义,{}};
                         for(auto j:顺序)项.逻辑.push_back({首[j],首[j+1],
-                            {析.词序.at(首[j]).原文范围.起始,析.词序.at(首[j+1]-1).原文范围.结束}});
+                            {界.at(首[j]).起始,界.at(首[j+1]-1).结束}});
                         需要.push_back(std::move(项));
                     }
                 }else{
@@ -124,8 +142,78 @@ namespace 海中鱼巣 {
             }
         }
         if(!同根复核(解.库_,联,回))return;
-        回.信息.emplace(重构_当前词序{std::move(*原.信息),std::move(析),std::move(列),std::move(需要)});
+
         回.状态=判::已读;
+    });
+}
+}
+
+namespace 海中鱼巣 {
+重构_句界签发 重构_词序取材::按知识分界(const 重构_解析类& 解,const 重构_表达模式类& 模,
+    重构_语言身份 语,重构_材料身份 合同,std::string_view 文,基础数据::变化组& 联,std::size_t 预算) noexcept {
+    using namespace 定键内部;
+    using 码=基础数据::稳定码;
+    return 受理<重构_句界签发>([&](重构_句界签发& 回){
+        if(&解.词_!=&模.词条_ || 文.empty()){回.状态=判::输入非法;return;}
+        std::vector<std::size_t> 字;
+        for(std::size_t i=0;i<文.size();++i)if((static_cast<unsigned char>(文[i])&192)!=128)字.push_back(i);
+        const auto 长=字.size();
+        if(!长 || 长>预算 || 长>2*预算/(长+1)){回.状态=判::资源失败;return;}
+        字.push_back(文.size());
+        std::vector<unsigned> 路(长+1);
+        std::vector<重构_分段> 前(长+1);
+        路[0]=1;
+        for(std::size_t i=0;i<长;++i){
+            const auto 字面=文.substr(字[i],字[i+1]-字[i]);
+            if(std::string_view{" \t\r\n\"“”‘’「」『』《》"}.find(字面)!=std::string_view::npos ||
+               (i+1<长 && std::string_view{"。！？!?；;"}.find(字面)!=std::string_view::npos)){
+                回.状态=判::范围未开放;return;
+            }
+            if(!路[i])continue;
+            for(auto j=i+1;j<=长;++j){
+                auto 词=解.词_.按片段查询(语,合同,文.substr(字[i],字[j]-字[i]));
+                if(!词.信息){
+                    if(词.状态==判::未找到)continue;
+                    static_cast<答&>(回)=std::move(词);return;
+                }
+                路[j]=(std::min)(2u,路[j]+路[i]);
+                if(路[j]==1)前[j]={{static_cast<std::int64_t>(i),static_cast<std::int64_t>(j)},词.信息->身份};
+            }
+        }
+        if(路.back()!=1){回.竞争=路.back()>1;回.状态=判::已读;return;}
+        std::vector<重构_分段> 列;
+        for(auto j=长;j;){
+            const auto& 项=前[j];
+            if(!项.词条 || 项.原文范围.起始<0 || static_cast<std::size_t>(项.原文范围.起始)>=j){
+                回.状态=判::内部不一致;return;
+            }
+            列.push_back(项);j=static_cast<std::size_t>(项.原文范围.起始);
+        }
+        std::reverse(列.begin(),列.end());
+        std::vector<码> 序;
+        std::vector<重构_句界> 界;
+        for(auto& 项:列){序.push_back(项.词条->编码);界.push_back(项.原文范围);}
+        std::vector<重构_匹配片> 空;
+        std::vector<重构_需要匹配> 需;
+        auto 核=核句式(解,模,语,序,界,联,预算,nullptr,空,需,回.竞争);
+        if(核.状态!=判::已读){static_cast<答&>(回)=std::move(核);return;}
+        if(需.size()!=1 || 回.竞争){回.竞争|=需.size()>1;回.状态=判::已读;return;}
+        const auto& 选=需.front();
+        auto 片=模.按码读取({选.模式});
+        if(!片.信息){static_cast<答&>(回)=std::move(片);return;}
+        auto 锚=模.句型_.按码读取({选.句型});
+        if(!锚.信息){static_cast<答&>(回)=std::move(锚);return;}
+        const auto& 定=片.信息->定义;
+        if(!锚.信息->定义.入站需要() || 定.句型!=选.句型 || 定.语种!=语.编码 ||
+           定.规则.empty() || 定.组成.empty() || 片.信息->行<=0 || 锚.信息->行<=0 ||
+           锚.信息->内容定义!=选.内容定义 || 锚.信息->原文.编码!=片.信息->原文.编码){
+            回.状态=判::损坏;return;
+        }
+        // 只签整句原模式的明确结束词。无标点的其他句式留原入口。
+        if(定.组成.back().词条!=序.back() || 选.逻辑.empty() || 选.逻辑.front().末!=选.逻辑.front().首+1){
+            回.状态=判::范围未开放;return;
+        }
+        回.词=std::move(列);回.模式=std::move(片.信息);回.句型=std::move(锚.信息);回.状态=判::已读;
     });
 }
 }

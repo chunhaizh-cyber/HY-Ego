@@ -15,7 +15,7 @@ struct 重构_段落信息 {
 struct 重构_段落结果 : 重构_结构回执 { std::optional<重构_段落信息> 信息; };
 class 重构_段落类 final {
     friend class 重构_文章类;
-    using 键组 = std::array<基础数据::稳定码,9>;
+    using 键组 = std::array<基础数据::稳定码,10>;
     using 区间 = std::pair<std::int64_t,std::int64_t>;
     static std::vector<区间> 划分(const 重构_条文&);
     static void 参加(基础数据::变化组&, const 键组&, 基础数据::本片位置, std::span<const 区间>);

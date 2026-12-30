@@ -48,6 +48,8 @@ class 重构_不可变材料类 final {
     friend class 重构_句型类;
     friend class 重构_表达组织类;
     friend class 重构_文章类;
+    friend class 接收需求认知服务;
+    重构_材料结果 接收解析原件(std::string_view,std::string_view) noexcept;
     friend class 重构_语法初始化;
     friend class 重构_表达模式类;
     重构_材料结果 取得词面(const 重构_条文&,std::int64_t,std::string_view) noexcept;
