@@ -6,6 +6,7 @@
 #include "../领域/结构.方法.h"
 #include "../业务/初始化.语法.h"
 #include "../业务/取材.词序.h"
+#include "../业务/初始化.重构指代.h"
 #include <set>
 #include <sstream>
 #include <algorithm>
@@ -153,6 +154,92 @@ void 验证(bool 首建) {
     核(关.结果状态 == 结论::已关闭 && 关.末次保存 == 保存结论::已确认 && 关.检查点核收 == 保存结论::已确认);
     核(材料.读取规范化合同().状态 == 判::停门 && 语言.获取语言({中文}).状态 == 判::停门);
 }
+void 指代定义验证(bool 首建) {
+    新_基础数据集 库;
+    重构_特征值类 值(库);
+    重构_四根引用 引用;
+    重构_概念类 概念(库,引用);
+    重构_存在类 存在(库,概念.存在引用());
+    重构_场景类 场景(库,存在);
+    重构_不可变材料类 材料(库);
+    重构_指代类 定义(材料,场景);
+    using 业务=重构_指代初始化;
+    auto 开=库.打开({本轮(首建),首建 ? 意图::首建 : 意图::重开,库号});
+    核(开.结果状态==结论::已打开 && 开.已核收!=首建 && 开.入口根.has_value()!=首建);
+    auto 方式=首建 ? 重构_引导方式::受控首建 : 重构_引导方式::原库重开;
+    核(定义.获取定义({}).状态==判::未初始化);
+    核(值.初始化(方式).状态==重构_特征值结论::就绪);
+    auto 本体=概念.初始化(方式);
+    核(本体.根组 && 概念.初始化存在引用(方式).状态==判::就绪);
+    核(存在.初始化(方式).状态==判::就绪);
+    auto 初=场景.系统引导(方式);
+    核(初.登记 && 初.全局根);
+    auto 世界=场景.查询世界根(初.登记->自然语言);
+    核(世界.信息 && 材料.初始化(方式).状态==判::就绪);
+    核(定义.初始化(方式).状态==判::就绪);
+    核(定义.获取定义({}).状态==判::输入非法);
+    核(定义.获取定义({世界.信息->场景.编码}).状态==判::非本类);
+    std::string 源;
+    if(首建){
+        源=取文(LR"(初始化材料/指代定义种子.txt)");
+        auto 错=[&](const std::string& 文){
+            auto 拒=业务::登记(定义,文);
+            核(拒.状态==判::输入非法 && !拒.来源.发表 && !拒.完成数 && !拒.发表);
+        };
+        错(源.substr(源.find('\n')+1));
+        错(std::string("\xEF\xBB\xBF")+源);
+        错(源.substr(1));
+        错(取行(源,1)+源.substr(源.find('\n'))+取行(源,1));
+    }
+    auto 批=首建 ? 业务::登记(定义,源) : 业务::读取(定义,{开.入口根.value()});
+    if(批.状态!=(首建 ? 判::新建 : 判::已读) || 批.完成数!=6 || !批.来源.信息){
+        const auto 文本=L"指代批状态 "+std::to_wstring(static_cast<int>(批.状态))
+            +L" 步骤 "+std::to_wstring(static_cast<int>(批.步骤))
+            +L" 已完成 "+std::to_wstring(批.完成数)
+            +L" 来源 "+std::to_wstring(static_cast<int>(批.来源.状态))
+            +L" 读回 "+std::to_wstring(批.读回原因 ? static_cast<int>(*批.读回原因) : -1)
+            +L" 底座 "+std::to_wstring(批.底座 ? static_cast<int>(批.底座->结果状态) : -1);
+        Assert::Fail(文本.c_str());
+    }
+    auto& 文=*批.来源.信息;
+    核(首建 ? 文.原文==源 : 文.身份.编码==开.入口根.value());
+    if(!首建)核(业务::登记(定义,文.原文).状态==判::范围未开放);
+    std::vector<std::size_t> 位;
+    for(std::size_t i=0;i<文.原文.size();++i)
+        if((static_cast<unsigned char>(文.原文[i])&0xc0)!=0x80)位.push_back(i);
+    位.push_back(文.原文.size());
+    std::set<稳定码> 身份;
+    std::set<指代声明规则> 规则;
+    std::size_t 参数数=0;
+    for(std::size_t i=0;i<批.完成数;++i){
+        const auto& 项=批.逐项[i];
+        核(项.信息 && 项.发表.has_value()==首建 && 项.状态==(首建 ? 判::新建 : 判::已读));
+        auto 码=项.信息->身份;
+        核(身份.insert(码.编码).second && 码.编码!=文.身份.编码);
+        for(const auto& 根:*本体.根组)核(根.身份.编码!=码.编码);
+        auto 读=定义.获取定义(码);
+        核(读.状态==判::已读 && !读.发表 && 读.信息 && 读.信息->身份==码);
+        核(读.信息->场景.编码==世界.信息->场景.编码);
+        auto& 声=读.信息->声明;
+        核(声.原文.编码==文.身份.编码 && 声.规格==项.信息->声明.规格);
+        核(文.原文.substr(位.at(声.起始),位.at(声.结束)-位.at(声.起始))==取行(文.原文,i+1));
+        核(规则.insert(声.规格.规则).second);
+        参数数+=声.规格.参数组.size();
+        核(空约束参数相容(声.规格.目标范围,声.规格.规则,声.规格.参数组));
+    }
+    核(参数数==17);
+    if(首建){
+        auto 再=业务::登记(定义,源);
+        核(再.状态==判::复用 && 再.完成数==6 && !再.来源.发表);
+        for(std::size_t i=0;i<再.完成数;++i){
+            核(!再.逐项[i].发表 && 再.逐项[i].状态==判::复用);
+            核(再.逐项[i].信息.value().身份==批.逐项[i].信息.value().身份);
+        }
+    }
+    核(库.核收引导({库号,true,文.身份.编码}).结果状态==结论::已核收);
+    核(库.保存屏障({120000}).结果状态==结论::保存已确认 && 库.关闭({}).结果状态==结论::已关闭);
+}
+
 void 名称验证(bool 首建, bool 端态 = false, bool 解析边界 = false, bool 词域 = false, bool 核交 = false, bool 实参 = false, bool 取类型 = false) {
     using 源 = 重构_非标量来源;
     新_基础数据集 库;
@@ -1149,6 +1236,8 @@ void 句验证(bool 首建) {
 } // namespace
 void Languages::WordArgumentInput() { 名称验证(true,false,false,false,false,true); }
 void Languages::WordArgumentRecovery() { 名称验证(false,false,false,false,false,true); }
+void Languages::PronounDefinitionInput() { 指代定义验证(true); }
+void Languages::PronounDefinitionRecovery() { 指代定义验证(false); }
 void Languages::TypedNameInput() { 名称验证(true,false,false,false,false,false,true); }
 void Languages::TypedNameRecovery() { 名称验证(false,false,false,false,false,false,true); }
 void Languages::SentenceEvidenceInput() { 规则验证(true,false,false,true,false,true,true); }

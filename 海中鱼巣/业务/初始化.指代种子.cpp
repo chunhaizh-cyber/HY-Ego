@@ -18,12 +18,6 @@ static_assert(std::is_nothrow_move_constructible_v<指代名称变更结果>);
 static_assert(std::is_nothrow_move_constructible_v<新语言知识来源结果>);
 static_assert(std::is_nothrow_move_constructible_v<新词条建立结果>);
 
-constexpr std::array<std::string_view, 6> 六词{"我", "你", "他", "这", "那", "谁"};
-constexpr std::array<指代声明规则, 6> 六规则{
-    指代声明规则::作用域说话者, 指代声明规则::作用域受话者,
-    指代声明规则::作用域第三方, 指代声明规则::相对近指,
-    指代声明规则::相对远指, 指代声明规则::受限身份变量};
-
 bool 拒绝(初始化指代种子结果& 结果, 初始化指代种子状态 状态,
     std::string_view 诊断) {
     结果.状态 = 状态;
@@ -76,34 +70,14 @@ bool 准备首批(const 初始化指代种子请求& 请求, 初始化指代种�
         || !结果.解释结果->材料)
         return 拒绝(结果, 初始化指代种子状态::文本未完成, "标准文本未完整解释");
     结果.阶段 = 初始化指代种子阶段::首批核验;
-    const auto& 材料 = *结果.解释结果->材料;
-    if (材料.定义组.size() != 六词.size() || 材料.符号组.size() != 六词.size())
-        return 拒绝(结果, 初始化指代种子状态::首批范围不符, "必须恰有六项独立指代声明");
-    std::array<bool, 6> 已见{};
-    for (const auto& 定义 : 材料.定义组) {
-        if (定义.模板 != 初始化最小模板::指代定义声明
-            || !std::holds_alternative<初始化指代声明材料>(定义.载荷))
-            return 拒绝(结果, 初始化指代种子状态::首批范围不符, "混入非指代模板");
-        const auto& 载荷 = std::get<初始化指代声明材料>(定义.载荷);
-        if (载荷.指代概念.局部编号 >= 材料.符号组.size())
-            throw std::logic_error("pronoun symbol index invariant");
-        const auto& 符号 = 材料.符号组[载荷.指代概念.局部编号];
-        const auto it = std::find(六词.begin(), 六词.end(), 符号.词面);
-        if (it == 六词.end())
-            return 拒绝(结果, 初始化指代种子状态::首批范围不符, "首批包含未批准词面");
-        const auto i = static_cast<std::size_t>(it - 六词.begin());
-        if (已见[i] || 载荷.定义.规则 != 六规则[i]
-            || 符号.角色类型 != 初始化符号角色类型::指代概念引用)
-            return 拒绝(结果, 初始化指代种子状态::首批范围不符, "重复词面或词面与规则不符");
-        已见[i] = true;
-        auto& 项 = 结果.项组[i];
-        项.声明局部编号 = 定义.局部编号;
-        项.词面来源 = 符号.来源;
-        项.定稿 = 载荷.定义;
-    }
-    if (std::find(已见.begin(), 已见.end(), false) != 已见.end())
-        return 拒绝(结果, 初始化指代种子状态::首批范围不符, "缺少首批声明");
-    return true;
+    const auto 诊断 = 核验指代首批(*结果.解释结果->材料,
+        [&](std::size_t i, const 初始化定义项& 定义, const 初始化词面符号& 符号, const 指代概念定义& 定稿) {
+            auto& 项 = 结果.项组[i];
+            项.声明局部编号 = 定义.局部编号;
+            项.词面来源 = 符号.来源;
+            项.定稿 = 定稿;
+        });
+    return 诊断.empty() || 拒绝(结果, 初始化指代种子状态::首批范围不符, 诊断);
 }
 
 bool 核验语言(const 初始化指代种子请求& 请求, const 新_语言类& 语言,
@@ -140,7 +114,7 @@ bool 核验语言(const 初始化指代种子请求& 请求, const 新_语言类
 
 bool 预查(const 初始化指代种子请求& 请求, const 新_词类& 词,
     const 概念_存在类& 概念, 初始化指代种子结果& 结果, bool 只读) {
-    for (std::size_t i = 0; i < 六词.size(); ++i) {
+    for (std::size_t i = 0; i < 结果.项组.size(); ++i) {
         结果.当前项 = i;
         auto& 项 = 结果.项组[i];
         项.结构前定义查询 = 概念.查询指代概念(*项.定稿);
@@ -294,7 +268,7 @@ void 确认未返回的写入(const 新语言知识来源请求& 来源请求,
             sf.确认读取异常 = std::current_exception();
         }
     }
-    for (std::size_t i = 0; i < 六词.size(); ++i) {
+    for (std::size_t i = 0; i < 结果.项组.size(); ++i) {
         auto& f = 结果.项组[i].词条事实;
         if (!f.已调用写入口 || f.写入口已返回 || !词请求[i]) continue;
         try {
@@ -337,7 +311,7 @@ template<bool 只读, class 语言服务, class 词服务, class 概念服务, c
                 { 工程拒绝(结果, "指代名称结构未就绪"); return 结果; }
         }
         结果.阶段 = 初始化指代种子阶段::来源处理;
-        for (std::size_t i = 0; i < 六词.size(); ++i) {
+        for (std::size_t i = 0; i < 结果.项组.size(); ++i) {
             结果.当前项 = i;
             auto& 项 = 结果.项组[i];
             项.定义查询 = 概念.查询指代概念(*项.定稿);
@@ -391,7 +365,7 @@ template<bool 只读, class 语言服务, class 词服务, class 概念服务, c
             { 拒绝(结果, 初始化指代种子状态::已发布材料不符, "来源发布与完整读回不符"); return 结果; }
         const auto 来源 = *结果.来源读回->信息;
 
-        for (std::size_t i = 0; i < 六词.size(); ++i) {
+        for (std::size_t i = 0; i < 结果.项组.size(); ++i) {
             结果.当前项 = i;
             auto& 项 = 结果.项组[i];
             结果.阶段 = 初始化指代种子阶段::定义处理;
@@ -502,7 +476,7 @@ template<bool 只读, class 语言服务, class 词服务, class 概念服务, c
                 { 拒绝(结果, 初始化指代种子状态::已发布材料不符, "名称发布与关系读回不符"); return 结果; }
         }
         结果.阶段 = 初始化指代种子阶段::全部复核;
-        for (std::size_t i = 0; i < 六词.size(); ++i) {
+        for (std::size_t i = 0; i < 结果.项组.size(); ++i) {
             结果.项组[i].全部复核完成 = false;
             const auto 已复核 = 完整核验项(请求, 词, 概念, 名称, 来源, 结果, i,
                 结果.项组[i].关系读回->信息->节点);
@@ -511,7 +485,7 @@ template<bool 只读, class 语言服务, class 词服务, class 概念服务, c
             结果.项组[i].全部复核完成 = true;
         }
         if (!核验来源(请求, 语言, 结果, 来源参数)) return 结果;
-        for (std::size_t i = 0; i < 六词.size(); ++i) {
+        for (std::size_t i = 0; i < 结果.项组.size(); ++i) {
             const auto& a = 结果.项组[i];
             if (!a.逐项核验完成 || !a.全部复核完成 || !a.定义读回->信息
                 || !a.词条读回->信息 || !a.关系读回->信息)

@@ -282,6 +282,8 @@
     <ClCompile Include="海中鱼巣\领域\名称.方向.cpp" />
     <ClCompile Include="海中鱼巣\领域\新_特征值类.cpp" />
     <ClCompile Include="海中鱼巣\领域\结构.特征值.cpp" />
+    <ClCompile Include="海中鱼巣\领域\结构.指代.cpp" />
+    <ClCompile Include="海中鱼巣\业务\初始化.重构指代.cpp" />
     <ClCompile Include="海中鱼巣\领域\结构.自然句.cpp" />
     <ClCompile Include="海中鱼巣\领域\结构.解析.cpp" />
     <ClCompile Include="海中鱼巣\领域\结构.需求.cpp" />
@@ -465,6 +467,11 @@
     <ClInclude Include="海中鱼巣\领域\概念_名称关系类.h" />
     <ClInclude Include="海中鱼巣\领域\新_特征值类.h" />
     <ClInclude Include="海中鱼巣\领域\结构.特征值.h" />
+    <ClInclude Include="海中鱼巣\领域\定义.指代参数.h" />
+    <ClInclude Include="海中鱼巣\领域\校验.语言文本.h" />
+    <ClInclude Include="海中鱼巣\业务\核验.指代种子.h" />
+    <ClInclude Include="海中鱼巣\领域\结构.指代.h" />
+    <ClInclude Include="海中鱼巣\业务\初始化.重构指代.h" />
     <ClInclude Include="海中鱼巣\领域\结构.自然句.h" />
     <ClInclude Include="海中鱼巣\领域\结构.解析.h" />
     <ClInclude Include="海中鱼巣\领域\结构.关系合同.h" />

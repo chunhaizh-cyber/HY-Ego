@@ -1,5 +1,5 @@
 #include "解释.初始化最小结构.h"
-#include "../领域/新_语言类.h"
+#include "../领域/校验.语言文本.h"
 
 #include <algorithm>
 #include <array>
@@ -92,29 +92,7 @@ std::optional<指代参数类型> 解析指代参数类型词元(std::string_vie
     return std::nullopt;
 }
 bool 指代声明参数相容(const 指代概念定义& 定义) noexcept {
-    if (定义.目标范围 != 指代目标范围::单个已登记强类型信息节点
-        || !定义.特征约束组.empty()) return false;
-    const auto& p = 定义.参数组;
-    if (p.size() < 2 || p.size() > 4
-        || p[0] != 指代参数定义{指代参数角色::目标,
-            定义.规则 == 指代声明规则::受限身份变量
-                ? 指代参数类型::身份变量 : 指代参数类型::强类型信息节点}
-        || p[1] != 指代参数定义{指代参数角色::作用域, 指代参数类型::交互作用域}) return false;
-    switch (定义.规则) {
-    case 指代声明规则::作用域说话者:
-    case 指代声明规则::作用域受话者:
-    case 指代声明规则::作用域第三方: return p.size() == 2;
-    case 指代声明规则::相对近指:
-    case 指代声明规则::相对远指:
-        return p.size() == 4
-            && p[2] == 指代参数定义{指代参数角色::参照中心, 指代参数类型::参照信息节点}
-            && p[3] == 指代参数定义{指代参数角色::参照维度规则, 指代参数类型::正式参照规则};
-    case 指代声明规则::受限身份变量:
-        return p.size() == 3
-            && p[2] == 指代参数定义{指代参数角色::主体类型限制,
-                指代参数类型::正式主体类型限制};
-    default: return false;
-    }
+    return 定义.特征约束组.empty() && 空约束参数相容(定义.目标范围,定义.规则,定义.参数组);
 }
 bool 指代行结构匹配(const 行视图& 行) noexcept {
     const auto& w = 行.词组;
@@ -413,7 +391,7 @@ void 核验完整材料(const 初始化定义材料& 材料, std::size_t 标量�
     }
     if (原文.empty())
         return 文本拒绝(初始化解释状态::空材料, 初始化诊断原因::空材料, {});
-    if (!新_语言类::严格UTF8字节串有效(原文)) {
+    if (!严格语言文本(原文)) {
         const auto 位置 = 定位UTF8失败字节(原文);
         if (位置 == 原文.size()) throw std::logic_error("UTF8 validator/locator disagreement");
         初始化解释诊断 诊断{初始化诊断原因::UTF8不合法};

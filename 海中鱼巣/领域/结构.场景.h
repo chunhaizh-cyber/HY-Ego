@@ -122,6 +122,7 @@ class 重构_场景类 final {
     重构_世界结果 世界(const 重构_世界类型身份&, bool 建立, 核路径* 路径 = nullptr) const noexcept;
     void 参加状态(基础数据::稳定码, 基础数据::本片位置, 基础数据::变化组&) const;
     friend class 重构_词条类;
+    friend class 重构_指代类;
     重构_子场景结果 核子场景(std::size_t, std::span<const 重构_场景身份>) const noexcept;
     重构_子场景结果 建立子场景(std::size_t, std::span<const 重构_场景身份>) noexcept;
 public:

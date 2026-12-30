@@ -59,6 +59,12 @@
     <ClInclude Include="..\..\海中鱼巣\核心\新_基础数据集.介质.h" />
     <ClCompile Include="..\..\海中鱼巣\核心\新_基础数据集.介质.cpp" />
     <ClInclude Include="..\..\海中鱼巣\领域\结构.特征值.h" />
+    <ClInclude Include="..\..\海中鱼巣\领域\定义.指代参数.h" />
+    <ClInclude Include="..\..\海中鱼巣\领域\校验.语言文本.h" />
+    <ClInclude Include="..\..\海中鱼巣\业务\核验.指代种子.h" />
+    <ClInclude Include="..\..\海中鱼巣\领域\结构.指代.h" />
+    <ClInclude Include="..\..\海中鱼巣\业务\初始化.重构指代.h" />
+    <ClInclude Include="..\..\海中鱼巣\业务\解释.初始化最小结构.h" />
     <ClInclude Include="..\..\海中鱼巣\领域\结构.自然句.h" />
     <ClInclude Include="..\..\海中鱼巣\领域\结构.解析.h" />
     <ClInclude Include="..\..\海中鱼巣\领域\结构.关系合同.h" />
@@ -99,6 +105,9 @@
     <ClInclude Include="..\..\海中鱼巣\领域\结构.概念.h" />
     <ClInclude Include="..\..\海中鱼巣\领域\结构.特征概念.h" />
     <ClCompile Include="..\..\海中鱼巣\领域\结构.特征值.cpp" />
+    <ClCompile Include="..\..\海中鱼巣\领域\结构.指代.cpp" />
+    <ClCompile Include="..\..\海中鱼巣\业务\初始化.重构指代.cpp" />
+    <ClCompile Include="..\..\海中鱼巣\业务\解释.初始化最小结构.cpp" />
     <ClCompile Include="..\..\海中鱼巣\领域\结构.自然句.cpp" />
     <ClCompile Include="..\..\海中鱼巣\领域\结构.解析.cpp" />
     <ClCompile Include="..\..\海中鱼巣\领域\结构.需求.cpp" />
