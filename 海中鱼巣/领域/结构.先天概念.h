@@ -24,6 +24,8 @@ enum class 重构_独立领域 : int {
     消息连接=514, 引用内容需求, 词条, 词典材料, 语言分界材料, 待学习方法, 关系定义, 表达模式
 };
 class 重构_先天概念类 final {
+    friend class 重构_特征概念类;
+    static 重构_先天图结果 核独立范围(重构_概念类&,重构_独立领域) noexcept;
     friend class 重构_词条范围类;
     friend class 重构_方法类;
     friend class 重构_方法登记;
