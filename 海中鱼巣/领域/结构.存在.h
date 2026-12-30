@@ -56,7 +56,33 @@ struct 重构_文本成员 {
 };
 struct 重构_文本成员结果 : 重构_结构回执 { std::optional<重构_文本成员> 信息; };
 
+// 调用期凭据只由同库的外设来源所有者产生。端点不在库外再编号。
+class 重构_外设目标 final {
+    friend class 重构_存在类;
+    friend class 重构_场景类;
+    const 重构_场景类* 所属_;
+    基础数据::稳定码 根_,场_,点_;
+    重构_外设目标(const 重构_场景类& 属, 基础数据::稳定码 根,
+        基础数据::稳定码 场, 基础数据::稳定码 点) : 所属_(&属),根_(根),场_(场),点_(点) {}
+public:
+    基础数据::稳定码 场景() const noexcept { return 场_; }
+    重构_存在身份 成员() const noexcept { return {点_}; }
+};
+struct 重构_外设来源信息 {
+    重构_外设目标 目标;
+    重构_概念身份 场景专属;
+    重构_值史状态 批次;
+};
+struct 重构_外设来源结果 : 重构_结构回执 {
+    std::optional<重构_外设来源信息> 信息;
+    std::optional<重构_保存结果> 保存;
+    std::optional<重构_文本单点结果> 准确;
+};
+
 class 重构_存在类 final {
+    friend class 重构_外设来源;
+    重构_外设来源结果 办理来源(const 重构_组成服务&, 重构_特征值类&,
+        const std::string&, bool, std::optional<基础数据::稳定码>) const noexcept;
     friend class 重构_权限人初始化;
     bool 核文本服务(const 重构_组成服务&, const 重构_特征值类&, bool, 重构_结构回执&) const;
     重构_文本成员结果 现实文本成员(const 重构_组成服务&, const 重构_特征值类&,

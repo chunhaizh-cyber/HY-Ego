@@ -88,6 +88,12 @@ struct 重构_成员结果 : 重构_结构回执 {
     std::optional<重构_成员投影> 信息;
 };
 
+struct 重构_外设标识信息 {
+    重构_概念身份 类型;
+    std::optional<基础数据::稳定码> 引用; // 已核合法无当前值时为空。
+};
+struct 重构_外设标识结果 : 重构_结构回执 { std::optional<重构_外设标识信息> 信息; };
+
 class 重构_场景类 final {
     friend class 重构_方法登记;
     bool 参加方法(struct 重构_治理参与&) const;
@@ -95,6 +101,10 @@ class 重构_场景类 final {
     friend class 重构_动态类;
     bool 签发连接(重构_规范连接, 重构_连接签名&, 基础数据::变化组&, 重构_结构回执&) const;
     friend class 重构_存在类;
+    friend class 重构_特征概念类;
+    static bool 核外设类型(新_基础数据集&, 基础数据::稳定码&, 基础数据::变化组&, 重构_结构回执&);
+    bool 核外设路径(基础数据::稳定码, 基础数据::稳定码, 基础数据::稳定码,
+        基础数据::变化组&, 重构_结构回执&) const;
     bool 参加现实成员(基础数据::稳定码, 基础数据::端点, 基础数据::稳定码&,
         基础数据::变化组&, 重构_结构回执&) const;
     bool 核直接工作成员(基础数据::稳定码, 基础数据::稳定码, 基础数据::变化组&, 重构_结构回执&) const;
@@ -131,7 +141,7 @@ class 重构_场景类 final {
     bool 核全局(重构_结构回执&, 全局核查* = nullptr) const;
     重构_世界结果 世界(const 重构_世界类型身份&, bool 建立, 核路径* 路径 = nullptr,
         const 基础数据::外部关系* 已定位 = nullptr) const noexcept;
-    void 参加状态(基础数据::稳定码, 基础数据::本片位置, 基础数据::变化组&) const;
+    void 参加状态(基础数据::端点, 基础数据::本片位置, 基础数据::变化组&) const;
     friend class 重构_词条类;
     friend class 重构_指代类;
     重构_子场景结果 核子场景(std::size_t, std::span<const 重构_场景身份>) const noexcept;
@@ -140,6 +150,8 @@ public:
     重构_场景类(新_基础数据集& 库, const 重构_存在类& 存在) noexcept : 库_(库), 存在_(存在) {}
     重构_场景类(const 重构_场景类&) = delete;
     重构_场景类& operator=(const 重构_场景类&) = delete;
+    重构_外设标识结果 核外设标识(const 重构_特征概念类&, const 重构_外设目标&,
+        重构_概念身份, const std::optional<重构_准确值载体>&) const noexcept;
     重构_结构回执 初始化成员结构(重构_引导方式) noexcept;
     重构_子场景结果 建立本地分支(const 重构_尝试绑定&) noexcept;
     重构_成员结果 建立本地空成员(const 重构_尝试绑定&, std::span<const 重构_场景身份>) noexcept;

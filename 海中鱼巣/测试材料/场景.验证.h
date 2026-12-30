@@ -6,6 +6,8 @@ using namespace Microsoft::VisualStudio::CppUnitTestFramework;
 
 TEST_CLASS(Scenes) {
 public:
+    TEST_METHOD(PeripheralTargetsInput);
+    TEST_METHOD(PeripheralTargetsRecovery);
     TEST_METHOD(DynamicLinksInput);
     TEST_METHOD(DynamicLinksRecovery);
     TEST_METHOD(GovernanceInput);
