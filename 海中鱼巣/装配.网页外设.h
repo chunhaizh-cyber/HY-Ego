@@ -2,6 +2,7 @@
 
 #include "业务/新_外设世界树类.h"
 #include "界面/宿主.网页对话.h"
+#include "领域/结构.窗口消息.h"
 #include <memory>
 #include <optional>
 #include <string_view>
@@ -27,6 +28,12 @@ public:
     网页外设运行模块(const 网页外设运行模块&) = delete;
     网页外设运行模块& operator=(const 网页外设运行模块&) = delete;
 private:
+    friend class 重构_停门装配;
+    网页外设运行模块(const 重构_窗口消息类&,const 重构_存在类&,const 重构_组成服务&,重构_特征值类&,const 重构_加工服务&);
+    // 仅由原装配向真实宿主交付；模块关闭前必须排空渠道。
+    重构_结构回执 新库会话(std::string_view 标识,bool 开始) noexcept;
+    重构_外设窗口结果 新库确认页面(const 网页对话框目标&) noexcept;
+    重构_窗口消息结果 新库传输(const 网页对话框目标&,const 重构_传输凭据&,const 重构_窗口消息结果* 领取) noexcept;
     friend class 接收需求认知服务;
     friend class 字段询问本能运行服务;
     struct 重构_窗口消息结果 提交新库出站(const struct 重构_窗口出站环境&,

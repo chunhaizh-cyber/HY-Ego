@@ -1,5 +1,6 @@
 #pragma once
 
+#include "../核心/新_基础数据集.编码.h"
 #include <cstdint>
 #include <functional>
 #include <future>
@@ -463,10 +464,16 @@ struct 新贡献治理工作接收结果 final {
 
 enum class 新表达任务推进结果 : std::uint8_t { 本次推进结束, 保护变化需重读, 等待输出变化 };
 
+// 仅停门期间传递已核身份。运行能力、工程端口须由运行所有者另行绑定。
+struct 重构_结算数据 {
+    基础数据::稳定码 场景{},自我{},专属{},服务特征{},服务类型{},服务根{},完成服务{};
+    基础数据::稳定码 任务{},虚拟存在{},状态特征{},治理场景{},服务集合{};
+};
 struct 重构_承接输入;
 struct 重构_管理承接结果;
 class 新_任务管理线程类 final {
     friend class 重构_停门装配;
+    static bool 核交结算承接(重构_结算数据&,const 重构_管理承接结果&) noexcept;
     static 重构_管理承接结果 停门承接(const 重构_承接输入&) noexcept;
 public:
     bool 装配服务反馈(新服务反馈端口);

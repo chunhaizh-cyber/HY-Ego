@@ -389,7 +389,12 @@ struct 新自我线程快照 final {
 
 // 当前复核本能需求、异步交接安全根任务，裁决W1/W2筹办与执行前判断，
 // 消费W3正式结果并形成任务后继决议；方法知识和任务事实仍由各自owner持有。
+struct 重构_结算数据;
+struct 重构_双根;
+struct 重构_完成服务;
 class 新_自我线程类 final {
+    friend class 重构_停门装配;
+    static bool 签交结算数据(const 重构_双根&,const 重构_完成服务&,重构_结算数据&) noexcept;
 public:
     bool 绑定模拟学习(模拟学习服务&) noexcept;
     bool 绑定方法问题学习(方法问题学习服务&) noexcept;
