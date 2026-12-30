@@ -14,7 +14,7 @@ using 源类 = 重构_非标量来源;
 constexpr std::array 消息标记{
     "HY-Ego/7160/消息快照/v1", "HY-Ego/7160/空消息快照所属类型/v1",
     "HY-Ego/7160/非空消息快照所属类型/v1", "HY-Ego/7160/消息快照基数/v1",
-    "HY-Ego/7160/消息历史成员/v1", "HY-Ego/7160/消息队列槽成员/v1"
+    "HY-Ego/7160/消息历史成员/v1", "HY-Ego/7160/消息队列槽成员/v1", "HY-Ego/7160/完整材料有限域成员/v1"
 };
 const 字段关系* 引用行(const 命中& 行,稳定码 键) {
     auto* 字=行.全项 ? std::get_if<字段关系>(&*行.全项) : nullptr;
@@ -84,7 +84,7 @@ const 字段关系* 引用行(const 命中& 行,稳定码 键) {
         }
         回.步骤=步::核验;
         求.项={读取项{宿主字段项{点,类键}}};
-        for(std::size_t i=1;i<键.size();++i)求.项.emplace_back(读取项{宿主字段项{点,键[i]}});
+        for(std::size_t i=1;i<6;++i)求.项.emplace_back(读取项{宿主字段项{点,键[i]}});
         求.项.emplace_back(读取项{邻接项{点,方向::出向,边类::父子}});
         求.项.emplace_back(读取项{邻接项{点,方向::入向,边类::父子}});
         if(!取保护(库,求,读,组,回))return;
@@ -160,7 +160,7 @@ const 字段关系* 引用行(const 命中& 行,稳定码 键) {
         auto* 码=std::get_if<稳定码>(&消息);
         if(!码){
             auto 位=std::get<本片位置>(消息).序位;
-            if((操作!=变::入尾 && 操作!=变::接收) || 位>=组.项.size() ||
+            if((操作!=变::入尾 && 操作!=变::接收 && 操作!=变::完整写出) || 位>=组.项.size() ||
                 !std::holds_alternative<新节点>(组.项[位].操作)){回.状态=判::输入非法;return;}
         }else if(*码==稳定码{}){回.状态=判::材料缺失;return;}
         auto 原=办消息快照(类,原值,false,false,&组);
@@ -200,3 +200,78 @@ const 字段关系* 引用行(const 命中& 行,稳定码 键) {
     });
 }
 } // namespace 海中鱼巣
+
+namespace 海中鱼巣 {
+// 一个窗口一个同类 F，非空成员只能来自该窗口。不同窗口的非空历史域不互含。
+bool 重构_特征概念类::核消息域(const 重构_值史投影& 史,变化组& 组,答& 回) const {
+    auto 拒=[&](){回.状态=判::损坏;return false;};
+    if(!消息就绪_){回.状态=判::未初始化;return false;}
+    const auto FC=史.当前.所属特征概念;
+    const auto FT=史.类型根;
+    const bool 根=FC==FT;
+    if(史.历史.empty() || 根!=(史.历史.size()==1))return 拒();
+    读取请求 求;
+    求.项={读取项{宿主字段项{FC,键_[6]}},读取项{宿主字段项{FC,消息键_[6]}}};
+    if(!根){
+        求.项.emplace_back(读取项{邻接项{FC,方向::入向,边类::父子}});
+        for(auto i:{1,4,5})求.项.emplace_back(读取项{宿主字段项{FC,键_[i]}});
+    }
+    读取结果 读;
+    if(!取保护(所属_.库_,求,读,组,回))return false;
+    auto& 行=读.逐项;
+    auto* 数=条文内部::取值(行.at(0),FC,键_[6],回);
+    if(!数)return false;
+    auto* 次=std::get_if<std::int64_t>(数);
+    if(!次 || *次<1)return 拒();
+    if(根)return 行.at(1).empty() || 拒();
+    if(*次!=1 || 行.at(1).size()!=史.历史.size())return 拒();
+    auto* 边=条文内部::取边(行.at(2),回);
+    if(!边)return false;
+    if(边->源!=FT || 边->目标!=FC || 边->角色)return 拒();
+    const auto 比=史.材料==重构_特征材料::消息引用序列 ? 重构_特征比较::消息顺序判等 : 重构_特征比较::消息集合判等;
+    std::size_t j=3;
+    for(auto i:{1,4,5}){
+        auto* 数项=条文内部::取值(行.at(j++),FC,键_[i],回);
+        if(!数项)return false;
+        const auto 应=i==1 ? std::int64_t(史.材料) : i==4 ? std::int64_t(比) : std::int64_t(重构_特征聚合::完整材料精确集合);
+        if(*数项!=直接值{应})return 拒();
+    }
+    std::set<稳定码> 域;
+    for(auto& 命:行[1]){
+        auto* 字=引用行(命,消息键_[6]);
+        if(!字 || 字->宿主!=FC || !域.insert(std::get<稳定码>(字->内容)).second)return 拒();
+    }
+    for(auto& 项:史.历史){
+        auto* 值=std::get_if<稳定码>(&项.值);
+        if(!值 || !域.erase(*值))return 拒();
+    }
+    return true;
+}
+
+bool 重构_特征概念类::扩消息域(const 重构_值史投影& 史,稳定码 所属栏,端点 新,变化组& 组,答& 回) const {
+    if(!核消息域(史,组,回))return false;
+    const auto FT=史.类型根;
+    端点 FC=史.当前.所属特征概念;
+    if(史.当前.所属特征概念==FT){
+        读取结果 见;
+        if(!取保护(所属_.库_,读取请求{{读取项{宿主字段项{FT,键_[6]}}}},见,组,回))return false;
+        auto* 数=条文内部::取值(见.逐项.at(0),FT,键_[6],回);
+        if(!数)return false;
+        auto* 次=std::get_if<std::int64_t>(数);
+        if(!次 || *次<1){回.状态=判::前提变化;return false;}
+        FC=本片位置{组.项.size()};
+        组.项.emplace_back(变化项{新节点{端点{FT},0}});
+        组.项.emplace_back(变化项{新字段{FC,所属_.键_[0],端点{键_[0]}}});
+        auto 记=[&](int i,std::int64_t v){组.项.emplace_back(变化项{新字段{FC,键_[i],直接值{v}}});};
+        记(1,std::int64_t(史.材料));
+        记(4,std::int64_t(史.材料==重构_特征材料::消息引用序列 ? 重构_特征比较::消息顺序判等 : 重构_特征比较::消息集合判等));
+        记(5,std::int64_t(重构_特征聚合::完整材料精确集合));
+        记(6,1);记(7,std::int64_t(重构_概念生命周期::活跃));
+        组.项.emplace_back(变化项{新字段{FC,消息键_[6],端点{std::get<稳定码>(史.历史.front().值)}}});
+        组.项.emplace_back(变化项{改字段{所属栏,FC}});
+        组.项.emplace_back(变化项{改字段{见.逐项[0].front().编码,直接值{*次-1}}});
+    }
+    组.项.emplace_back(变化项{新字段{FC,消息键_[6],新}});
+    return true;
+}
+}

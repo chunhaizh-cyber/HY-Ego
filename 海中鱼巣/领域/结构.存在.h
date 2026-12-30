@@ -106,8 +106,9 @@ struct 重构_外设窗口结果 : 重构_结构回执 {
 
 class 重构_存在类 final {
     friend class 新_外设世界树类;
+    friend class 重构_窗口消息类;
     重构_外设窗口结果 办理外设窗口(const 重构_组成服务&,const 重构_特征值类&,
-        基础数据::稳定码,const std::array<std::string,2>*,重构_特征值类*) const noexcept;
+        基础数据::稳定码,const std::array<std::string,2>*,重构_特征值类*,基础数据::变化组* 联=nullptr) const noexcept;
     friend class 重构_需求类;
     friend class 重构_外设来源;
     重构_外设来源结果 办理来源(const 重构_组成服务&, const 重构_特征值类&,

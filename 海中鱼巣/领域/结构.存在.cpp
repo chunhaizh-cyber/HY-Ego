@@ -1217,11 +1217,11 @@ namespace 海中鱼巣 {
 namespace 海中鱼巣 {
 // 公开会话与窗口键是 C 的两个正式 F。首建以窗口键 FC 的反向持有范围防并发重复。
 重构_外设窗口结果 重构_存在类::办理外设窗口(const 重构_组成服务& 服务,const 重构_特征值类& 值,
-    稳定码 C,const std::array<std::string,2>* 来源,重构_特征值类* 写) const noexcept {
+    稳定码 C,const std::array<std::string,2>* 来源,重构_特征值类* 写,变化组* 联) const noexcept {
     return 受理<重构_外设窗口结果>([&](重构_外设窗口结果& 回){
         auto 拒=[&](判 因=判::损坏){回.状态=因;};
         const bool 建=写!=nullptr;
-        if(建 ? (C!=稳定码{} || 写!=&值 || !来源 || 来源->at(0).empty() || 来源->at(1).empty())
+        if(建 ? (联 || C!=稳定码{} || 写!=&值 || !来源 || 来源->at(0).empty() || 来源->at(1).empty())
               : (C==稳定码{} || 来源))return 拒(判::输入非法);
         if(!核文本服务(服务,值,false,回))return;
         const auto& 景=服务.场景;
@@ -1235,7 +1235,8 @@ namespace 海中鱼巣 {
         constexpr std::array<std::size_t,7> 文位{0,1,3,5,6,7,8};
         std::array<稳定码,9> FT{},属{},首值{};
         std::array<std::int64_t,9> 次{};
-        变化组 组;
+        变化组 局;
+        auto& 组=联 ? *联 : 局;
         回.步骤=步::定位;
         auto 世界=景.查询世界根({景.键_[12]});
         if(!世界.信息){static_cast<答&>(回)=std::move(static_cast<答&>(世界));return;}
@@ -1454,7 +1455,7 @@ namespace 海中鱼巣 {
         for(auto 点:成员)if(!核宿(点,false))return;
         if(实.窗口==稳定码{} || 实.本窗对端==稳定码{} || std::find(已见.begin(),已见.end(),false)!=已见.end())
             return 拒(判::材料缺失);
-        if(!同根复核(库_,组,回))return;
+        if(!联 && !同根复核(库_,组,回))return;
         回.信息.emplace(std::move(实));回.状态=判::已读;回.步骤=步::交付;
     });
 }

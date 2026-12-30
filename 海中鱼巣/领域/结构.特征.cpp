@@ -816,3 +816,32 @@ bool 重构_特征类::根目标组(端点 主, const std::array<稳定码,6>& �
     return true;
 }
 }
+
+namespace 海中鱼巣 {
+bool 重构_特征类::追加消息快照(const 重构_特征概念类& 型,const 重构_值史投影& 原,
+    端点 后,变化组& 组,答& 回) const {
+    const auto F=原.当前.特征;
+    std::vector<值史行> 行;
+    if(!取值史(std::array{F},行,组,回))return false;
+    auto& 本=行.at(0);
+    if(!原.当前.当前值 || 本.实.当前.当前值!=原.当前.当前值 ||
+        本.实.当前.所属特征概念!=原.当前.所属特征概念 || 本.实.历史.size()!=原.历史.size()){
+        回.状态=判::前提变化;return false;
+    }
+    if(auto* 已=std::get_if<稳定码>(&后)){
+        // 领取最后一项时只能回到本 FT 已命中的空快照，累计命中并依原规则调整标准。
+        if(原.当前.当前值==重构_准确值载体{*已} ||
+            std::none_of(原.历史.begin(),原.历史.end(),[&](auto& 项){return 项.值==重构_准确值载体{*已};})){
+            回.状态=判::引用冲突;return false;
+        }
+        return 参加挂接(本,*已,false,组,回);
+    }
+    if(!型.扩消息域(原,本.所属字段,后,组,回))return false;
+    const 本片位置 历{组.项.size()};
+    组.项.emplace_back(变化项{新节点{端点{F.编码},9409}});
+    组.项.emplace_back(变化项{新字段{历,键_[5],后}});
+    组.项.emplace_back(变化项{新字段{历,键_[6],直接值{std::int64_t{1}}}});
+    组.项.emplace_back(变化项{改字段{本.当前字段,后}});
+    return true;
+}
+}

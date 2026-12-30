@@ -1076,3 +1076,17 @@ bool 重构_场景类::参加单例场景(稳定码 现实, 稳定码 原键, �
     return true;
 }
 } // namespace 海中鱼巣
+
+namespace 海中鱼巣 {
+bool 重构_场景类::追加消息动态(const 重构_加工服务& 服务,const 重构_状态类& 状态,稳定码 窗,稳定码 FT,
+    const 重构_固定投影& 前,本片位置 后,std::int64_t 时,本片位置& 动,变化组& 组,答& 回) const {
+    重构_颜色参与 事{库_,服务,颜色键_,回,前.发生场景,FT,{},std::nullopt,颜色键_[13]};
+    事.主体=窗;事.改变=true;事.时间=时;事.后态=后;
+    事.旧.状态组.push_back(前);
+    事.组=std::move(组);
+    if(!参加引用动态(事,状态))return false;
+    动=std::get<本片位置>(事.动态);
+    组=std::move(事.组);
+    return true;
+}
+}
