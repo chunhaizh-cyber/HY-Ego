@@ -50,7 +50,7 @@ struct 重构_颜色参与 {
         return 读(求, 结果);
     }
     const 基础数据::字段关系* 字(const 基础数据::读取结果& 读回, std::size_t i, 码 本, 码 名) {
-        return 特征结构内部::单字段(读回.逐项.at(i), 本, 名, 回);
+        return 定键内部::单字段(读回.逐项.at(i), 本, 名, 回);
     }
     bool 引(const 基础数据::读取结果& 读回, std::size_t i, 码 本, 码 名, 码& 目标, 码* 字号 = nullptr) {
         auto* 项 = 字(读回, i, 本, 名);

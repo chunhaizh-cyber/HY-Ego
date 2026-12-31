@@ -1,4 +1,5 @@
 #include "结构.复合参与.h"
+#include "结构.颜色参与.h"
 #include "结构.方法登记.h"
 #include "结构.不可变材料.h"
 #include "结构.概念.h"

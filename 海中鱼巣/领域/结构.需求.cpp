@@ -83,7 +83,7 @@ constexpr std::array 双根键名{类型标记,"HY-Ego/3100/需求树根类型/v
 constexpr std::array 根目标槽{1004,1005,1008,1009,1010,1018};
 constexpr std::array 根源{来::安全值,来::服务值};
 bool 根引(const std::vector<命中>& 行,稳定码 主,稳定码 键,稳定码& 值,答& 回){
-    auto* 字=特征结构内部::单字段(行,主,键,回);
+    auto* 字=定键内部::单字段(行,主,键,回);
     if(!字)return false;
     auto* 码=std::get_if<稳定码>(&字->内容);
     if(!码 || *码==稳定码{} || *码==主){回.状态=判::损坏;return false;}

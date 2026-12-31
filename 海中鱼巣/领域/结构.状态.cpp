@@ -8,7 +8,8 @@
 namespace 海中鱼巣 {
 using namespace 基础数据;
 using namespace 定键内部;
-using namespace 特征结构内部;
+using 特征结构内部::提取准确值;
+using 特征结构内部::持有角色;
 namespace {
 constexpr std::array<const char*, 7> 标记{类型标记, "HY-Ego/4212/状态节点类型/v1",
     "HY-Ego/4212/实例特征字段/v1", "HY-Ego/4212/固定值字段/v1",

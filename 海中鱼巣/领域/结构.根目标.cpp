@@ -52,7 +52,7 @@ constexpr std::array 根目标键名{
             求.项={读取项{宿主字段项{C,键_[1]}},读取项{宿主字段项{C,键_[2]}}};
             if(!读证())return;
             for(int i=0;i<2;++i){
-                auto* 字=特征结构内部::单字段(读.逐项[i],C,键_[i+1],回);
+                auto* 字=定键内部::单字段(读.逐项[i],C,键_[i+1],回);
                 if(!字)return;
                 auto* 码=std::get_if<稳定码>(&字->内容);
                 if(!码 || *码==稳定码{})return 拒();
@@ -156,7 +156,7 @@ constexpr std::array 根目标键名{
             if(!读证())return;
             std::size_t j=0;
             for(std::size_t i=0;i<2;++i)for(auto& [名,值]:表[i]){
-                auto* 字=特征结构内部::单字段(读.逐项[j++],点[i],名,回);
+                auto* 字=定键内部::单字段(读.逐项[j++],点[i],名,回);
                 if(!字)return;
                 if(名==型[6]){
                     auto* 值项=std::get_if<直接值>(&字->内容);

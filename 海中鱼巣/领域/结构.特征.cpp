@@ -1,4 +1,5 @@
 #include "结构.复合参与.h"
+#include "结构.颜色参与.h"
 #include "结构.方法登记.h"
 #include "结构.不可变材料.h"
 #include "结构.特征.h"
@@ -14,30 +15,6 @@ constexpr std::array<const char*, 7> 标记{类型标记, "HY-Ego/4110/实例特
 }
 
 namespace 特征结构内部 {
-const 字段关系* 单字段(const std::vector<命中>& 组, const 稳定码& 点, const 稳定码& 键, 答& 回) {
-    if (组.size() != 1) { 回.状态 = 组.empty() ? 判::材料缺失 : 判::重复; return nullptr; }
-    auto* 字 = 组[0].全项 ? std::get_if<字段关系>(&*组[0].全项) : nullptr;
-    if (!字 || 字->宿主 != 点 || 字->键 != 键 || 字->编码 == 稳定码{} || 字->编码 != 组[0].编码) {
-        回.状态 = 判::损坏;
-        return nullptr;
-    }
-    return 字;
-}
-
-bool 核类型(const 读取结果& 读, const 稳定码& 点, const 稳定码& 键, const 稳定码& 类型, 答& 回) {
-    const auto& 组 = 读.逐项.at(0);
-    if (组.empty()) { 回.状态 = 判::未找到; return false; }
-    auto* 本 = 组.size() == 1 && 组[0].全项 ? std::get_if<节点>(&*组[0].全项) : nullptr;
-    if (!本 || 本->编码 != 点 || 组[0].编码 != 点) { 回.状态 = 判::损坏; return false; }
-    if (读.逐项.at(1).empty()) { 回.状态 = 判::非本类; return false; }
-    auto* 字 = 单字段(读.逐项[1], 点, 键, 回);
-    if (!字) return false;
-    auto* 码 = std::get_if<稳定码>(&字->内容);
-    if (!码 || *码 == 稳定码{}) { 回.状态 = 判::损坏; return false; }
-    if (*码 != 类型) { 回.状态 = 判::非本类; return false; }
-    return true;
-}
-
 bool 提取准确值(const std::vector<命中>& 组, const 稳定码& 点, const 稳定码& 键,
     std::optional<重构_准确值载体>& 值, 答& 回) {
     值.reset();
@@ -201,7 +178,7 @@ bool 重构_特征类::核持有组(稳定码 主,const std::vector<命中>& 行
         if(反.size()!=1 || 反[0].全项!=行[i].全项){回.状态=判::前提变化;return false;}
         auto 点=std::get<外部关系>(*行[i].全项).目标;
         if(!核引用(读.逐项[3*i+1],点,键_[0],键_[1],回))return false;
-        auto* 字=特征结构内部::单字段(读.逐项[3*i+2],点,键_[2],回);
+        auto* 字=定键内部::单字段(读.逐项[3*i+2],点,键_[2],回);
         if(!字)return false;
         auto* 型=std::get_if<稳定码>(&字->内容);
         if(!型 || *型==稳定码{} || *型==点){回.状态=判::损坏;return false;}
@@ -210,9 +187,15 @@ bool 重构_特征类::核持有组(稳定码 主,const std::vector<命中>& 行
     return true;
 }
 
-void 重构_特征类::参加未知(本片位置 词, 稳定码 类, 变化组& 组) const {
+// 仅用于本组新建的不可变快照。首次命中不替换已有标准。
+void 重构_特征类::参加新快照(稳定码 特征, 稳定码 当前字段, 本片位置 新值, 变化组& 组) const {
+    追加首次历史(特征, 端点{新值}, 组);
+    组.项.emplace_back(变化项{改字段{当前字段, 端点{新值}}});
+}
+
+void 重构_特征类::参加未知(端点 持有者, 稳定码 类, 变化组& 组) const {
     本片位置 本{组.项.size()};
-    组.项.push_back(变化项{新节点{端点{词}, 特征结构内部::持有角色}});
+    组.项.push_back(变化项{新节点{持有者, 特征结构内部::持有角色}});
     组.项.push_back(变化项{新字段{本, 键_[0], 端点{键_[1]}}});
     组.项.push_back(变化项{新字段{本, 键_[2], 端点{类}}});
 }
@@ -534,7 +517,7 @@ bool 重构_特征类::定整体(const std::vector<命中>& 列, const 重构_�
     if (!取保护(库_, 求, 读, 组, 回)) return false;
     求.项.clear();
     for (std::size_t i=0; i<候.size(); ++i) {
-        auto* 字 = 特征结构内部::单字段(读.逐项[i], 候[i], 键_[2], 回);
+        auto* 字 = 定键内部::单字段(读.逐项[i], 候[i], 键_[2], 回);
         if (!字) return false;
         auto* 类 = std::get_if<稳定码>(&字->内容);
         if (!类) { 回.状态 = 判::损坏; return false; }
@@ -748,19 +731,20 @@ bool 重构_特征类::参加文本首值(本片位置 宿, 稳定码 类, std::
     return true;
 }
 
-void 重构_特征类::参加数值首值(端点 本, std::int64_t 值, 变化组& 组) const {
+void 重构_特征类::追加首次历史(端点 本, 写入内容 值, 变化组& 组) const {
     const 本片位置 历{组.项.size()};
     组.项.emplace_back(变化项{新节点{本, 9409}});
-    组.项.emplace_back(变化项{新字段{历, 键_[5], 直接值{值}}});
+    组.项.emplace_back(变化项{新字段{历, 键_[5], std::move(值)}});
     组.项.emplace_back(变化项{新字段{历, 键_[6], 直接值{std::int64_t{1}}}});
+}
+
+void 重构_特征类::参加数值首值(端点 本, std::int64_t 值, 变化组& 组) const {
+    追加首次历史(本, 直接值{值}, 组);
     for (auto i : {3,4}) 组.项.emplace_back(变化项{新字段{本, 键_[i], 直接值{值}}});
 }
 
 void 重构_特征类::参加首次命中(端点 本, 端点 值, 变化组& 组) const {
-    const 本片位置 历{组.项.size()};
-    组.项.emplace_back(变化项{新节点{本, 9409}});
-    组.项.emplace_back(变化项{新字段{历, 键_[5], 端点{值}}});
-    组.项.emplace_back(变化项{新字段{历, 键_[6], 直接值{std::int64_t{1}}}});
+    追加首次历史(本, 值, 组);
     for (auto i : {3,4}) 组.项.emplace_back(变化项{新字段{本, 键_[i], 端点{值}}});
 }
 

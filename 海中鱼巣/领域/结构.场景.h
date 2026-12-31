@@ -127,13 +127,16 @@ class 重构_场景类 final {
     重构_成员结果 查成员(const 重构_尝试绑定&, std::span<const 重构_场景身份>,
         std::optional<重构_存在身份>, 重构_成员范围) const noexcept;
     friend class 重构_因果类;
-    std::array<基础数据::稳定码,16> 颜色键_{};
-    bool 颜色就绪_ = false;
+    // 前三项为存在投影和材料域，其余为动态。沿用既有键位，两组独立绑定。
+    std::array<基础数据::稳定码,16> 加工键_{};
+    bool 动态就绪_ = false, 投影就绪_ = false;
+    bool 核发生范围(const 重构_尝试绑定&, const 重构_加工服务&, 基础数据::变化组&, 重构_结构回执&) const;
     bool 核动态挂接(重构_颜色参与&, 基础数据::稳定码) const;
     bool 参加引用动态(重构_颜色参与&, const 重构_状态类&,bool=false) const;
     bool 组成动态(重构_颜色参与&, const 重构_组成服务&, bool) const;
     重构_加工结果 加工(const 重构_尝试绑定&, const 重构_加工服务&,
-        std::optional<重构_颜色材料身份>, 基础数据::变化组* = nullptr, std::optional<重构_存在身份> = {}) const noexcept;
+        std::optional<重构_颜色材料身份>, 基础数据::变化组* = nullptr, std::optional<重构_存在身份> = {},
+        重构_概念身份* 实际类型 = nullptr) const noexcept;
     struct 核路径 {
         std::span<const 重构_场景身份> 路;
         基础数据::变化组* 保护;
@@ -156,6 +159,8 @@ class 重构_场景类 final {
     bool 核全局(重构_结构回执&, 全局核查* = nullptr) const;
     重构_世界结果 世界(const 重构_世界类型身份&, bool 建立, 核路径* 路径 = nullptr,
         const 基础数据::外部关系* 已定位 = nullptr) const noexcept;
+    bool 同源组合(const 新_基础数据集&, const 重构_组成服务&, const 重构_存在类&) const noexcept;
+    bool 参加治理子场景(基础数据::稳定码, 基础数据::变化组&, 重构_结构回执&) const;
     void 参加状态(基础数据::端点, 基础数据::本片位置, 基础数据::变化组&) const;
     friend class 重构_词条类;
     friend class 重构_指代类;
@@ -173,7 +178,8 @@ public:
     重构_成员结果 核本地成员(const 重构_尝试绑定&, std::span<const 重构_场景身份>, 重构_存在身份) const noexcept;
     // 含子树要求调用方已获整个绑定子树的读取权。
     重构_成员结果 读取本地成员范围(const 重构_尝试绑定&, 重构_成员范围) const noexcept;
-    重构_结构回执 初始化颜色结构(重构_引导方式) noexcept;
+    重构_结构回执 初始化动态结构(重构_引导方式) noexcept;
+    重构_结构回执 初始化投影结构(重构_引导方式) noexcept;
     重构_加工结果 写入成员颜色(const 重构_尝试绑定&, const 重构_加工服务&, 重构_存在身份, 重构_颜色材料身份) noexcept;
     重构_加工结果 读取成员颜色(const 重构_尝试绑定&, const 重构_加工服务&, 重构_存在身份) const noexcept;
     重构_加工结果 写入抽象颜色(const 重构_尝试绑定&, const 重构_加工服务&, 重构_颜色材料身份) noexcept;

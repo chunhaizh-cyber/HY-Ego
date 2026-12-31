@@ -208,7 +208,7 @@ constexpr std::array<const char*,15> 模式键{
             return;
         }
         auto 取出=[&]<class T>(size_t j,稳定码 主,size_t i,T& 出) {
-            auto* 字=特征结构内部::单字段(读.逐项.at(j),主,键_[i],回);
+            auto* 字=定键内部::单字段(读.逐项.at(j),主,键_[i],回);
             if (!字) return false;
             if constexpr (std::is_same_v<T,稳定码>) {
                 auto* 引=std::get_if<稳定码>(&字->内容);

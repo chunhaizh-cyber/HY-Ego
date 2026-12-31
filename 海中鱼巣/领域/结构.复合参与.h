@@ -1,5 +1,7 @@
 #pragma once
-#include "结构.颜色参与.h"
+#include "结构.场景.h"
+#include "结构.不可变材料.h"
+#include <algorithm>
 #include "结构.概念.h"
 #include <map>
 #include <set>
@@ -81,7 +83,7 @@ struct 重构_复合参与 {
         using namespace 基础数据;
         读取结果 见;
         if (!读(读取项{宿主字段项{点,名}},见)) return false;
-        auto* 项=特征结构内部::单字段(见.逐项[0],点,名,回);
+        auto* 项=定键内部::单字段(见.逐项[0],点,名,回);
         if (!项) return false;
         auto* 值=std::get_if<码>(&项->内容);
         if (!值 || *值==码{}) return 拒();

@@ -70,6 +70,10 @@ bool 初始化键(新_基础数据集&, 重构_引导方式, std::span<const cha
     std::span<const std::size_t> 有序位 = {});
 基础数据::读取项 编号范围(基础数据::稳定码, std::string_view, std::vector<基础数据::同项条件> = {});
 基础数据::稳定码 核编号(const std::vector<基础数据::命中>&, 基础数据::稳定码, std::string_view, 答&);
+bool 核类型(const 基础数据::读取结果&, const 基础数据::稳定码&, const 基础数据::稳定码&,
+    const 基础数据::稳定码&, 重构_结构回执&);
+const 基础数据::字段关系* 单字段(const std::vector<基础数据::命中>&,
+    const 基础数据::稳定码&, const 基础数据::稳定码&, 重构_结构回执&);
 bool 核引用(const std::vector<基础数据::命中>&, const 基础数据::稳定码& 宿主,
     const 基础数据::稳定码& 键, const 基础数据::稳定码& 目标, 答&);
 bool 准备发表(基础数据::变化组&,答&);

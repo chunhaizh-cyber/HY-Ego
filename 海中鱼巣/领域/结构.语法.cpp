@@ -158,7 +158,7 @@ bool 合法约束(const 重构_语法定义& 定) {
             return;
         }
         auto 引=[&](size_t i) {
-            auto* 字=特征结构内部::单字段(读.逐项[i-1],本,键_[i],回);
+            auto* 字=定键内部::单字段(读.逐项[i-1],本,键_[i],回);
             return 字 ? std::get_if<稳定码>(&字->内容) : nullptr;
         };
         auto 值=[&]<class T>(size_t i,T& 出) {

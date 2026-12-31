@@ -283,7 +283,7 @@ bool 重构_解析类::核输入(const 重构_解析输入& 入, 答& 回) const
         const bool 无=行.back().empty();
         if (!核引用(行[2], 本, 键_[0], 键_[无 ? 1 : 16], 回)) return;
         auto 引 = [&](std::size_t i, 稳定码 点, int j, 稳定码& 出) {
-            auto 字 = 特征结构内部::单字段(行.at(i), 点, 键_[j], 回);
+            auto 字 = 定键内部::单字段(行.at(i), 点, 键_[j], 回);
             if (!字) return false;
             auto 值 = std::get_if<稳定码>(&字->内容);
             if (!值 || *值 == 稳定码{}) { 回.状态 = 判::损坏; return false; }
@@ -383,7 +383,7 @@ bool 重构_解析类::核原角色(稳定码 点,变化组& 联,答& 回) const
     if(!序 || 序->size()!=1 || !序->front()){回.状态=判::损坏;return false;}
     std::array<稳定码,5> 端{点};
     for(std::size_t j=1;j<键.size();++j){
-        auto* 引=特征结构内部::单字段(读.逐项.at(j),点,键[j],回);
+        auto* 引=定键内部::单字段(读.逐项.at(j),点,键[j],回);
         if(!引)return false;
         auto* 值=std::get_if<稳定码>(&引->内容);
         if(!值 || *值==稳定码{} || std::find(端.begin(),端.begin()+j,*值)!=端.begin()+j){

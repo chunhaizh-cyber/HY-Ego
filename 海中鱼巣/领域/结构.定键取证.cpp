@@ -94,11 +94,34 @@ bool 正确标记(const std::vector<命中>& 组, const char* 文, const 稳定�
     return true;
 }
 
+const 字段关系* 单字段(const std::vector<命中>& 组, const 稳定码& 点, const 稳定码& 键, 答& 回) {
+    if (组.size() != 1) { 回.状态 = 组.empty() ? 判::材料缺失 : 判::重复; return nullptr; }
+    auto* 字 = 组[0].全项 ? std::get_if<字段关系>(&*组[0].全项) : nullptr;
+    if (!字 || 字->宿主 != 点 || 字->键 != 键 || 字->编码 == 稳定码{} || 字->编码 != 组[0].编码) {
+        回.状态 = 判::损坏;
+        return nullptr;
+    }
+    return 字;
+}
+
+bool 核类型(const 读取结果& 读, const 稳定码& 点, const 稳定码& 键, const 稳定码& 类型, 答& 回) {
+    const auto& 组 = 读.逐项.at(0);
+    if (组.empty()) { 回.状态 = 判::未找到; return false; }
+    auto* 本 = 组.size() == 1 && 组[0].全项 ? std::get_if<节点>(&*组[0].全项) : nullptr;
+    if (!本 || 本->编码 != 点 || 组[0].编码 != 点) { 回.状态 = 判::损坏; return false; }
+    if (读.逐项.at(1).empty()) { 回.状态 = 判::非本类; return false; }
+    auto* 字 = 单字段(读.逐项[1], 点, 键, 回);
+    if (!字) return false;
+    auto* 码 = std::get_if<稳定码>(&字->内容);
+    if (!码 || *码 == 稳定码{}) { 回.状态 = 判::损坏; return false; }
+    if (*码 != 类型) { 回.状态 = 判::非本类; return false; }
+    return true;
+}
+
 bool 核引用(const std::vector<命中>& 组, const 稳定码& 宿主, const 稳定码& 键, const 稳定码& 目标, 答& 回) {
-    if (组.size() != 1) { 回.状态 = 组.empty() ? 判::材料缺失 : 判::重复; return false; }
-    auto* 字 = 组.front().全项 ? std::get_if<字段关系>(&*组.front().全项) : nullptr;
-    if (!字 || 字->宿主 != 宿主 || 字->键 != 键 || 字->内容 != 字段内容{目标}
-        || 字->编码 == 稳定码{} || 字->编码 != 组.front().编码) { 回.状态 = 判::损坏; return false; }
+    const auto* 字 = 单字段(组, 宿主, 键, 回);
+    if (!字) return false;
+    if (字->内容 != 字段内容{目标}) { 回.状态 = 判::损坏; return false; }
     return true;
 }
 

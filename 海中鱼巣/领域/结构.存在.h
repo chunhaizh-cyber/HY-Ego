@@ -164,6 +164,7 @@ class 重构_存在类 final {
         基础数据::稳定码&, 重构_结构回执&) const;
     bool 可用() const noexcept;
     重构_直接特征结果 直接范围(重构_存在身份,基础数据::变化组*) const noexcept;
+    void 参加专属投影(基础数据::稳定码, 基础数据::本片位置, 基础数据::变化组&) const;
     bool 同组建立(基础数据::变化组&, 基础数据::本片位置, 重构_结构回执&) const;
     void 取证(基础数据::读取请求&, const 基础数据::稳定码&, bool 已取根 = false) const;
     bool 核验(const 基础数据::读取结果&, std::size_t, const 基础数据::稳定码&,

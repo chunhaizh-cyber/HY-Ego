@@ -648,7 +648,7 @@ bool 核字段(const 读取结果& 读, std::size_t& 位, 稳定码 本, const �
             if (项.empty()) continue;
             回.状态 = 判::损坏; return false;
         }
-        auto* 见 = 特征结构内部::单字段(项, 本, 键, 回);
+        auto* 见 = 定键内部::单字段(项, 本, 键, 回);
         if (!见) return false;
         if (见->内容 != *值) { 回.状态 = 判::引用冲突; return false; }
     }
