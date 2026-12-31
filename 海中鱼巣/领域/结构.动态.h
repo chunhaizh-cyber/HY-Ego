@@ -67,8 +67,8 @@ class 重构_动态类 final {
     friend class 重构_因果类;
     void 参加计入(基础数据::稳定码, 基础数据::稳定码, 基础数据::端点, 基础数据::变化组&) const;
     friend class 重构_场景类;
-    bool 参加颜色(struct 重构_颜色参与&) const;
-    void 登记概念(重构_颜色参与&) const;
+    bool 参加原子变化(struct 重构_变化参与&) const;
+    void 登记概念(重构_变化参与&) const;
     const 重构_状态类& 状态_;
 public:
     explicit 重构_动态类(const 重构_状态类& 状态) noexcept : 状态_(状态) {}

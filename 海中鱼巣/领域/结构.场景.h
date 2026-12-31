@@ -131,12 +131,13 @@ class 重构_场景类 final {
     std::array<基础数据::稳定码,16> 加工键_{};
     bool 动态就绪_ = false, 投影就绪_ = false;
     bool 核发生范围(const 重构_尝试绑定&, const 重构_加工服务&, 基础数据::变化组&, 重构_结构回执&) const;
-    bool 核动态挂接(重构_颜色参与&, 基础数据::稳定码) const;
-    bool 参加引用动态(重构_颜色参与&, const 重构_状态类&,bool=false) const;
-    bool 组成动态(重构_颜色参与&, const 重构_组成服务&, bool) const;
+    bool 核动态挂接(重构_变化参与&, 基础数据::稳定码) const;
+    bool 核写变化段(重构_变化参与&, 重构_基础条件) const;
+    bool 参加引用动态(重构_变化参与&, const 重构_状态类&,bool=false) const;
+    bool 组成动态(重构_变化参与&, const 重构_组成服务&, bool) const;
     重构_加工结果 加工(const 重构_尝试绑定&, const 重构_加工服务&,
         std::optional<重构_颜色材料身份>, 基础数据::变化组* = nullptr, std::optional<重构_存在身份> = {},
-        重构_概念身份* 实际类型 = nullptr) const noexcept;
+        struct 重构_二值域据* 域据 = nullptr) const noexcept;
     struct 核路径 {
         std::span<const 重构_场景身份> 路;
         基础数据::变化组* 保护;

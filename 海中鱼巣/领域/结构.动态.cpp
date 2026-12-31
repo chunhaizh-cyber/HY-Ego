@@ -1,5 +1,5 @@
 #include "结构.复合参与.h"
-#include "结构.颜色参与.h"
+#include "结构.变化参与.h"
 #include "结构.动态.h"
 #include <algorithm>
 #include <map>
@@ -35,9 +35,9 @@ using namespace 定键内部;
     });
 }
 
-bool 重构_动态类::参加颜色(重构_颜色参与& 事) const {
+bool 重构_动态类::参加原子变化(重构_变化参与& 事) const {
     using namespace 基础数据;
-    auto& 旧 = 事.旧;
+    auto& 旧 = 事.原段;
     const auto& 键 = 事.键;
     if (旧.动态) {
         if (!事.后序 || 事.后序>=旧.状态组.size()) return 事.拒();
@@ -267,7 +267,7 @@ bool 重构_动态类::签发连接(重构_规范连接 选, 重构_连接签名
     return true;
 }
 
-void 重构_动态类::登记概念(重构_颜色参与& 事) const {
+void 重构_动态类::登记概念(重构_变化参与& 事) const {
     事.加(事.动态, 事.键[8], 事.定义);
 }
 

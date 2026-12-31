@@ -112,6 +112,16 @@ struct 重构_有序分量 {
     bool operator==(const 重构_有序分量&) const = default;
 };
 using 重构_三分量域 = std::array<重构_有序分量, 3>;
+// 仅随双样本的受保护读取交付，单点按完整材料身份对齐。
+struct 重构_二值域据 {
+    using 码 = 基础数据::稳定码;
+    重构_概念身份 类型{}, 父{};
+    码 类型键{}, 成员键{};
+    std::array<码,2> 值{}, 单点{};
+    std::array<std::size_t,2> 上位数{};
+    bool operator==(const 重构_二值域据&) const = default;
+};
+
 struct 重构_非标量类型信息 {
     重构_概念身份 身份, 直接上位;
     重构_非标量来源 来源;
@@ -192,11 +202,11 @@ class 重构_特征概念类 final {
     bool 参加复合(struct 重构_复合参与&) const;
     friend class 重构_存在类;
     bool 同库(const 新_基础数据集&) const noexcept;
-    bool 扩整体(struct 重构_颜色参与&, 基础数据::稳定码, 基础数据::稳定码, 基础数据::稳定码, 基础数据::稳定码) const;
+    bool 扩整体(struct 重构_变化参与&, 基础数据::稳定码, 基础数据::稳定码, 基础数据::稳定码, 基础数据::稳定码) const;
     bool 整体单点(新_基础数据集&, 基础数据::稳定码, 基础数据::稳定码, 基础数据::稳定码, 基础数据::稳定码&, bool,
         基础数据::变化组&, 基础数据::端点&, 重构_结构回执&) const;
     friend class 重构_因果类;
-    bool 参加单点约束(基础数据::稳定码, 基础数据::稳定码, 基础数据::稳定码,
+    bool 参加单点约束(const struct 重构_二值域据&,
         const std::array<基础数据::稳定码,2>&, bool, 基础数据::变化组&,
         std::array<基础数据::端点,2>&, 重构_结构回执&) const;
     friend class 重构_场景类;

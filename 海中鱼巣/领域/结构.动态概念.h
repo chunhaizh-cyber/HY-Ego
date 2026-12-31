@@ -28,7 +28,7 @@ class 重构_动态概念类 final {
     friend class 重构_动态类;
     bool 参加复合(struct 重构_复合参与&) const;
     friend class 重构_场景类;
-    bool 参加颜色(struct 重构_颜色参与&,重构_基础条件=重构_基础条件::不同且维度无方向) const;
+    bool 参加原子变化(struct 重构_变化参与&,重构_基础条件=重构_基础条件::不同且维度无方向) const;
     friend class 重构_概念类;
     重构_概念类& 所属_;
     std::array<基础数据::稳定码,6> 键_{};
