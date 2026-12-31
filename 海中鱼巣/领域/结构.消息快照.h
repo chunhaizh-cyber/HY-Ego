@@ -1,5 +1,5 @@
 #pragma once
-#include "结构.定键.h"
+#include "结构.定键取证.h"
 namespace 海中鱼巣 {
 enum class 重构_非标量来源;
 enum class 重构_消息变更 { 入尾, 领取, 接收, 完整写出 };

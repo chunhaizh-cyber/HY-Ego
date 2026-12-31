@@ -605,16 +605,7 @@ bool 重构_场景类::核动态挂接(重构_颜色参与& 事, 稳定码 后) 
         }
         if (!入) {
             // 前几轮只定位依赖；交付前在同一根收齐并核实所有关联记录。
-            读取请求 求;
-            for (const auto& 项 : 事.组.前提) 求.项.push_back(std::get<集合要求>(项).范围);
-            if (!取(库_, 求, 读, 回)) return;
-            for (std::size_t i = 0; i < 求.项.size(); ++i) {
-                const auto& 原 = std::get<std::vector<记录>>(std::get<集合要求>(事.组.前提[i]).预期);
-                const auto& 今 = 读.逐项[i];
-                if (原.size() != 今.size()) { 回.状态 = 判::前提变化; return; }
-                for (std::size_t j = 0; j < 原.size(); ++j)
-                    if (!今[j].全项 || *今[j].全项 != 原[j]) { 回.状态 = 判::前提变化; return; }
-            }
+            if (!同根复核(库_, 事.组, 回)) return;
             if (事.新建) { 回.状态 = 判::未找到; return; }
             if (保护) for (auto& 项 : 事.组.前提) 保护->前提.push_back(std::move(项));
             回.信息 = std::move(事.旧);

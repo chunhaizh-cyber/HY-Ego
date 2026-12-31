@@ -1,4 +1,5 @@
 #include "结构.任务.h"
+#include "结构.语言.h"
 
 namespace 海中鱼巣 {
 using namespace 定键内部;

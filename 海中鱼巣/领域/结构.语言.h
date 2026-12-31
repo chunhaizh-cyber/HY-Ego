@@ -2,6 +2,7 @@
 #include "结构.不可变材料.h"
 
 namespace 海中鱼巣 {
+inline constexpr const char* 重构_表达需求类型键="HY-Ego/7240/表达需求类型/v1";
 struct 重构_语言身份 { 基础数据::稳定码 编码; };
 struct 重构_语言信息 {
     重构_语言身份 身份;

@@ -1,4 +1,5 @@
 #pragma once
+#include "结构.定键.h"
 #include "结构.特征概念.h"
 #include "结构.词条.h"
 

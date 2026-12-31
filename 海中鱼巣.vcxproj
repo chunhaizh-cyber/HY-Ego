@@ -325,6 +325,7 @@
     <ClCompile Include="海中鱼巣\领域\结构.特征.cpp" />
     <ClCompile Include="海中鱼巣\领域\结构.状态.cpp" />
     <ClCompile Include="海中鱼巣\领域\结构.定键.cpp" />
+    <ClCompile Include="海中鱼巣\领域\结构.定键取证.cpp" />
     <ClCompile Include="海中鱼巣\领域\结构.存在概念引用.cpp" />
     <ClCompile Include="海中鱼巣\领域\结构.存在.cpp" />
     <ClCompile Include="海中鱼巣\领域\结构.场景.cpp" />
@@ -539,6 +540,7 @@
     <ClInclude Include="海中鱼巣\领域\结构.特征.h" />
     <ClInclude Include="海中鱼巣\领域\结构.状态.h" />
     <ClInclude Include="海中鱼巣\领域\结构.定键.h" />
+    <ClInclude Include="海中鱼巣\领域\结构.定键取证.h" />
     <ClInclude Include="海中鱼巣\领域\结构.存在概念引用.h" />
     <ClInclude Include="海中鱼巣\领域\结构.存在.h" />
     <ClInclude Include="海中鱼巣\领域\结构.场景.h" />

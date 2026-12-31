@@ -39,15 +39,8 @@ const 字段关系* 唯一标记(const std::vector<命中>& 组, const char* 文
         回.状态 = 组.empty() ? 判::材料缺失 : 判::重复身份;
         return nullptr;
     }
-    const auto& 项 = 组.front();
-    auto* 字 = 项.全项 ? std::get_if<字段关系>(&*项.全项) : nullptr;
-    auto* 直 = 字 ? std::get_if<直接值>(&字->内容) : nullptr;
-    auto* 串 = 直 ? std::get_if<std::string>(直) : nullptr;
-    if (!串 || *串 != 文 || 字->宿主 == 稳定码{} || 字->宿主 != 字->键 || 字->编码 == 稳定码{}
-        || 字->编码 != 项.编码 || 字->宿主 != 项.对应节点 || 字->编码 == 字->宿主) {
-        回.状态 = 判::结构损坏;
-        return nullptr;
-    }
+    const auto* 字 = 定键内部::标记字段(组.front(), 文);
+    if (!字) 回.状态 = 判::结构损坏;
     return 字;
 }
 } // namespace
@@ -56,7 +49,7 @@ const 字段关系* 唯一标记(const std::vector<命中>& 组, const char* 文
     : 库_(库), 引用_(引用), 特征_(*this), 动态_(*this), 存在引用_(库) {}
 
 读取项 重构_概念类::标记项(const char* 文) {
-    return 读取项{自键项{直接值{std::string{文}}}};
+    return 定键内部::标记项(文);
 }
 
 void 重构_概念类::失败(重构_概念回执& 回, 判 原因) noexcept {
@@ -69,14 +62,9 @@ void 重构_概念类::失败(重构_概念回执& 回, 判 原因) noexcept {
 }
 
 bool 重构_概念类::读(新_基础数据集& 库, const 读取请求& 求, 读取结果& 取, 重构_概念回执& 回) {
-    取 = 库.读取(求);
-    回.底座.emplace(std::move(static_cast<回执&>(取)));
-    if (回.底座->结果状态 != 结论::完整已读) {
-        回.状态 = 底座失败(回.底座->结果状态);
-        return false;
-    }
-    if (取.逐项.size() != 求.项.size()) { 回.状态 = 判::内部不一致; return false; }
-    return true;
+    if (定键内部::取完整组(库, 求, 取, 回.底座)) return true;
+    回.状态 = 回.底座->结果状态 == 结论::完整已读 ? 判::内部不一致 : 底座失败(回.底座->结果状态);
+    return false;
 }
 
 bool 重构_概念类::核标记(const std::vector<命中>& 组, const char* 文,
@@ -132,14 +120,9 @@ bool 重构_概念类::提交(新_基础数据集& 库, 变化组&& 组, 重构_
         失败(回, 底座失败(发.结果状态));
         return false;
     }
-    for (std::size_t i = 0; i < 数; ++i) {
-        const auto& 映 = 发.映射[i];
-        if (映.片序 || 映.项序 != i || !映.有变化 || 映.编码 == 稳定码{}) {
-            失败(回, 判::内部不一致);
-            return false;
-        }
-        for (std::size_t j = 0; j < i; ++j)
-            if (发.映射[j].编码 == 映.编码) { 失败(回, 判::内部不一致); return false; }
+    if (!定键内部::顺序新建映射相符(发, 数)) {
+        失败(回, 判::内部不一致);
+        return false;
     }
     回.步骤 = 步::独读;
     return true;

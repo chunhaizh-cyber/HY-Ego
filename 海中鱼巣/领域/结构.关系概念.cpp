@@ -1063,13 +1063,7 @@ std::span<const 重构_规范连接> 重构_关系概念类::已签发目录() n
             if (保护) {
                 if (!取保护(库,求,读,*保护,回)) return;
             } else if (!取(库, 求, 读, 回)) return;
-            for (std::size_t i = 0; i < 组.前提.size(); ++i) {
-                const auto& 原 = std::get<std::vector<记录>>(std::get<集合要求>(组.前提[i]).预期);
-                const auto& 今 = 读.逐项[i];
-                if (原.size() != 今.size()) { 回.状态 = 判::前提变化; return; }
-                for (std::size_t j = 0; j < 原.size(); ++j)
-                    if (今[j].全项 != 原[j]) { 回.状态 = 判::前提变化; return; }
-            }
+            if (!核前提部分(组, 读, 回)) return;
             auto 位 = 组.前提.size();
             auto* 入 = 条文内部::取边(读.逐项[位++], 回);
             if (!入) return;

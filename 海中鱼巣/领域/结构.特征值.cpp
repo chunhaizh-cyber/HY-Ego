@@ -1,4 +1,5 @@
 #include "结构.特征值.h"
+#include "结构.定键取证.h"
 
 #include <algorithm>
 #include <bit>
@@ -48,23 +49,13 @@ constexpr std::array<const char*, 7> 标记表{
 // 完整请求的逐项结果共享一次观察点。只移动回执基类，材料仍由本次调用持有。
 bool 完整取材(新_基础数据集& 库, const 读取请求& 请求,
     重构_特征值回执& 输出, 读取结果& 读) {
-    读 = 库.读取(请求);
-    输出.底座.emplace(std::move(static_cast<回执&>(读)));
-    if (输出.底座->结果状态 != 结论::完整已读) {
-        输出.状态 = 转换失败(输出.底座->结果状态);
-        return false;
-    }
-    if (读.逐项.size() != 请求.项.size()) {
-        输出.状态 = 结果码::内部不一致;
-        return false;
-    }
-    return true;
+    if (定键内部::取完整组(库, 请求, 读, 输出.底座)) return true;
+    输出.状态 = 输出.底座->结果状态 == 结论::完整已读 ? 结果码::内部不一致 : 转换失败(输出.底座->结果状态);
+    return false;
 }
 
 读取项 查标记(std::size_t 位) {
-    读取项 项{};
-    项.范围 = 自键项{直接值{std::string{标记表[位]}}};
-    return 项;
+    return 定键内部::标记项(标记表[位]);
 }
 
 bool 同一节点(const 命中& 值, const 稳定码& 码) noexcept {
@@ -73,10 +64,7 @@ bool 同一节点(const 命中& 值, const 稳定码& 码) noexcept {
 }
 
 bool 自键合法(const 字段关系& 字段, std::size_t 位) noexcept {
-    const auto* 值 = std::get_if<直接值>(&字段.内容);
-    const auto* 文本 = 值 ? std::get_if<std::string>(值) : nullptr;
-    return 文本 && *文本 == 标记表[位] && 字段.宿主 == 字段.键
-        && 字段.宿主 != 稳定码{} && 字段.编码 != 稳定码{} && 字段.宿主 != 字段.编码;
+    return 定键内部::自键相符(字段, 标记表[位]);
 }
 
 bool 取得身份(const std::vector<命中>& 组, std::size_t 位,
@@ -86,9 +74,8 @@ bool 取得身份(const std::vector<命中>& 组, std::size_t 位,
         输出.状态 = 组.empty() ? 结果码::材料缺失 : 结果码::重复身份;
         return false;
     }
-    const auto& 值 = 组.front();
-    const auto* 原 = 值.全项 ? std::get_if<字段关系>(&*值.全项) : nullptr;
-    if (!原 || !自键合法(*原, 位) || 原->编码 != 值.编码 || 值.对应节点 != 原->宿主
+    const auto* 原 = 定键内部::标记字段(组.front(), 标记表[位]);
+    if (!原
         || (项.宿主 != 稳定码{} && (项.宿主 != 原->宿主 || 项.自键字段 != 原->编码))) {
         输出.状态 = 结果码::结构损坏;
         return false;
