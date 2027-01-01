@@ -43,7 +43,20 @@ struct 重构_需要陈述 {
     bool operator==(const 重构_需要陈述&) const = default;
 };
 struct 重构_陈述回执 : 重构_结构回执 { std::optional<重构_需要陈述> 信息; };
+struct 重构_疑问材料 {
+    基础数据::稳定码 执行{},组织{},句型{},模式{},语种{},双方{},问方{},答方{},采用{},原句{},名称{},基础疑问{};
+    基础数据::稳定码 关系{},宿主{},宿主域{},项型{},值域{};
+    std::int64_t 待求{};
+    std::string 正文;
+    bool operator==(const 重构_疑问材料&) const = default;
+};
+struct 重构_疑问出现 {
+    基础数据::稳定码 场景{},表达{},内容{},正文键{};
+    重构_疑问材料 材料;
+};
 class 重构_关系实例类 final {
+    friend class 字段询问语言服务;
+    bool 本问出现(基础数据::稳定码,const 重构_疑问材料*,重构_疑问出现&,基础数据::变化组&,重构_结构回执&) const;
     friend class 接收需求认知服务;
     friend class 重构_词序取材;
     新_基础数据集& 库() const noexcept {return 解析_.库_;}
@@ -55,7 +68,7 @@ class 重构_关系实例类 final {
         struct 词段 { std::size_t 首,末; };
         std::vector<词段> 逻辑;
     };
-    std::array<基础数据::稳定码,48> 键_{};
+    std::array<基础数据::稳定码,62> 键_{};
     friend class 重构_世界树引用组合;
     using 出现位置=std::array<基础数据::本片位置,5>;
     bool 定位陈述(const 重构_陈述核签&,基础数据::变化组&,bool,重构_需要陈述&,bool&,重构_结构回执&) const;

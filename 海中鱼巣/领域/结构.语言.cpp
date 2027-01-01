@@ -270,6 +270,7 @@ namespace 海中鱼巣 {
                 回.状态 = 判::输入非法; return;
             }
             for (const auto& 记 : *原) {
+                if (const auto* 点=std::get_if<节点>(&记);点 && 点->编码==入.所用组织知识)缺.erase(点->编码);
                 if (auto* 边 = std::get_if<外部关系>(&记)) { 缺.erase(边->源); 缺.erase(边->目标); }
                 if (auto* 字 = std::get_if<字段关系>(&记)) {
                     缺.erase(字->宿主);
@@ -527,12 +528,16 @@ bool 重构_语言类::核登记键(const std::vector<命中>& 行,稳定码 语
 }
 
 namespace 海中鱼巣 {
-bool 重构_语言类::按表达取问(稳定码 E,std::optional<重构_本问>& 出,变化组& 组,答& 回) const {
-    出.reset();
+bool 重构_语言类::按表达取源(稳定码 E,重构_表达来源& 出,变化组& 组,答& 回) const {
+    出.emplace<std::monostate>();
     auto 拒=[&](判 错=判::损坏){失败(回,错);return false;};
     if(!就绪_ || E==稳定码{} || !组.项.empty())return 拒(判::输入非法);
     读取请求 求{{读取项{宿主字段项{E,键_[0]}},读取项{目标引用项{E,表达键_[1]}},读取项{宿主字段项{E,表达键_[12]}}}};
     for(auto K:问键_)求.项.emplace_back(读取项{宿主字段项{E,K}});
+    // 招呼种类被破坏时，仍不能让残余交往字段混入本问。
+    const auto 交始=求.项.size();
+    for(size_t i=2;i<12;++i)求.项.emplace_back(读取项{宿主字段项{E,表达键_[i]}});
+    求.项.emplace_back(读取项{邻接项{E,方向::出向,边类::父子}});
     读取结果 读;
     if(!取保护(库_,求,读,组,回) || !核引用(读.逐项.at(0),E,键_[0],表达键_[0],回) ||
        !核引用(读.逐项.at(1),键_[1],表达键_[1],E,回))return false;
@@ -540,8 +545,9 @@ bool 重构_语言类::按表达取问(稳定码 E,std::optional<重构_本问>&
         for(size_t i=0;i<问栏.size();++i)if(!读.逐项.at(3+i).empty())return 拒();
         auto 另=办交往(E,nullptr,组);
         if(!另.信息){回=std::move(另);return false;}
-        return true;
+        出=std::move(*另.信息);return true;
     }
+    for(size_t i=交始;i<求.项.size();++i)if(!读.逐项.at(i).empty())return 拒();
     重构_本问 问;
     for(size_t i=0;i<问栏.size();++i){
         const auto& 列=读.逐项.at(3+i);
@@ -567,8 +573,9 @@ bool 重构_语言类::查本问(const 重构_本问& 问,稳定码& 出,变化�
         if(!字 || 字->编码!=项.编码 || 字->键!=问键_[0] || 字->内容!=字段内容{问.原任务}){
             失败(回,判::损坏);return false;
         }
-        std::optional<重构_本问> 原;
-        if(!按表达取问(字->宿主,原,组,回))return false;
+        重构_表达来源 实源;
+        if(!按表达取源(字->宿主,实源,组,回))return false;
+        const auto* 原=std::get_if<重构_本问>(&实源);
         if(!原 || 原->原任务!=问.原任务 || 原->补问!=问.补问){失败(回,判::引用冲突);return false;}
         if(*原!=问){
             // 同一单栏不因语种或重新定位双方而产生第二次发问资格。

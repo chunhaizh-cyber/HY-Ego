@@ -56,8 +56,13 @@ struct 重构_询问筹办据 {
 };
 struct 重构_引述结果 : 重构_结构回执 {std::optional<重构_引述成文> 候选;};
 void 登记枚举字段询问表达模式(新_语言类&,新_词类&,稳定编码 语言);
-// 只读投影与统一语言组合；不写需求、不选择待问字段、不入列、不发送。
+// 原语言所有者签发成文；不写需求、不选择待问字段、不入列、不发送。
 class 字段询问语言服务 final : public 新字段询问语言接口 {
+    friend class 字段询问本能运行服务;
+    static bool 签发本问成文(class 网页外设运行模块&,const struct 重构_承接输入&,
+        const struct 重构_方法登记环境&,const struct 重构_原句环境&,const struct 重构_原句结果&,
+        const 重构_引述成文&,const struct 重构_外设窗口&,基础数据::稳定码,const 基础数据::变化组&,
+        class 重构_出站语言取材&,重构_结构回执&);
 public:
     static 重构_引述结果 办理同窗引述(class 网页外设运行模块&,const struct 重构_承接输入&,
         const struct 重构_方法登记环境&,const struct 重构_原句环境&,

@@ -85,7 +85,9 @@ public:
 
 private:
     static struct 重构_窗口消息结果 提交新库出站(class 网页外设运行模块&,
-        const struct 重构_窗口出站环境&, const class 重构_语言类&, const class 重构_出站语言取材&) noexcept;
+        const struct 重构_窗口出站环境&, const struct 重构_承接输入&,const struct 重构_方法登记环境&,
+        const struct 重构_原句环境&,const struct 重构_原句结果&,const struct 重构_引述成文&,
+        const class 重构_任务承接&,const struct 重构_执行事实&,const struct 重构_入尾依据&) noexcept;
     新字段询问材料读回 读取字段来源(const 方法参数场景&,std::optional<新补问同窗副本读回>*) const;
     新补问同窗副本读回 读取已租用同窗副本(稳定编码 原接收消息, std::optional<稳定编码> 限定原角色) const;
     struct 实现;

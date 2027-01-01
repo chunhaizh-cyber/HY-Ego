@@ -10,6 +10,8 @@ class 重构_出站原据 final {
     friend class 接收需求认知服务;
     friend class 重构_窗口消息类;
     using 码=基础数据::稳定码;
+    friend class 重构_世界树引用组合;
+    const struct 重构_入尾依据* 入尾_{};
     const 新_基础数据集* 库_;
     码 场_,窗_,问题_,需求_,来话_,回答_;
     std::array<std::string,2> 来源_;
@@ -59,6 +61,7 @@ struct 重构_窗口消息结果 : 重构_结构回执 {
         基础数据::稳定码 问题{},输出{},实发{},原文{};
         std::int64_t 出站时间{},实发时间{};
         基础数据::稳定码 表达需求{};
+        std::string 正文;
     };
     std::vector<在先原据> 待核原问;
     std::optional<重构_传输阶段> 已核阶段;

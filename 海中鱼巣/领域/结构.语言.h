@@ -1,5 +1,6 @@
 #pragma once
 #include "结构.不可变材料.h"
+#include <variant>
 
 namespace 海中鱼巣 {
 inline constexpr const char* 重构_表达需求类型键="HY-Ego/7240/表达需求类型/v1";
@@ -22,6 +23,7 @@ struct 重构_先天来源结果 : 重构_结构回执 { std::optional<重构_�
 // 原语言所有者已独读的本次成文。没有语义生成和正式关系读据时不能由外部填造。
 class 重构_出站语言取材 final {
     friend class 新_语言类;
+    friend class 字段询问语言服务;
     friend class 重构_语言类;
     friend class 接收需求认知服务;
     friend class 字段询问本能运行服务;
@@ -67,9 +69,11 @@ struct 重构_本问 {
     码 原任务{},补问{},原需求{},字段{},范围{},询问者{},受询者{},双方{},内场{},采用{},语言{},宿主范围{};
     bool operator==(const 重构_本问&) const = default;
 };
+// 仅本次读回。两种 E 各有唯一事实布局，不通过失败回退推断用途。
+using 重构_表达来源=std::variant<std::monostate,重构_本问,重构_交往内容>;
 class 重构_语言类 final {
     std::array<基础数据::稳定码,12> 问键_{};
-    bool 按表达取问(基础数据::稳定码,std::optional<重构_本问>&,基础数据::变化组&,重构_结构回执&) const;
+    bool 按表达取源(基础数据::稳定码,重构_表达来源&,基础数据::变化组&,重构_结构回执&) const;
     bool 查本问(const 重构_本问&,基础数据::稳定码&,基础数据::变化组&,重构_结构回执&) const;
     bool 参加本问(const 重构_本问&,基础数据::本片位置&,基础数据::变化组&,重构_结构回执&) const;
     std::array<基础数据::稳定码,5> 词义键_{};

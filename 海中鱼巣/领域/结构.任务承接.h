@@ -40,6 +40,7 @@ struct 重构_询问绑定 {
 struct 重构_窗口绑定 {
     基础数据::稳定码 任务{},原态{},要求{},实例{},分支{},配对{},表达{},双方{};
     重构_询问绑定::对位 窗口{};
+    基础数据::稳定码 动作{},登记结果{};
     bool operator==(const 重构_窗口绑定&) const = default;
 };
 struct 重构_执行冻结 {
@@ -47,6 +48,8 @@ struct 重构_执行冻结 {
     重构_任务现态 待执;
     基础数据::稳定码 执行者{},所在{},安全态{},服务态{};
     std::uint64_t 工作号{};
+    std::optional<重构_窗口绑定> 窗口{};
+    基础数据::稳定码 窗口交付方案{}; // 正式设备结果取得途径，不能用登记结果替代
     bool operator==(const 重构_执行冻结&) const = default;
 };
 struct 重构_执行事实 {
@@ -128,6 +131,7 @@ class 重构_任务承接 final : public 重构_登记所有者 {
     const struct 重构_窗口出站环境* 窗_{};
     static bool 核交往原窗(const struct 重构_交往内容&,const struct 重构_窗口出站环境&,
         基础数据::变化组&,重构_结构回执&,基础数据::稳定码 原消息,const 新_基础数据集*,bool 须无原问=false);
+    bool 核表达原据(基础数据::稳定码,struct 重构_交往内容&,基础数据::变化组&,重构_结构回执&) const;
     bool 核同问(const 重构_语言类&,const 重构_任务现态&,重构_完善来源&,
         const struct 重构_引述成文&,基础数据::稳定码&,重构_结构回执&) const;
     bool 核交往(const struct 重构_交往内容&,const struct 重构_窗口出站环境&,
@@ -162,6 +166,7 @@ class 重构_任务承接 final : public 重构_登记所有者 {
         基础数据::变化组&,重构_结构回执&,bool) const;
     bool 评内部交付(const 重构_完成服务&,重构_完善来源&,const 重构_加工服务&,重构_执行事实&,
         const 重构_任务现态&,基础数据::变化组&,重构_结构回执&,bool) const;
+    bool 核表达动作(const 重构_执行事实&,const struct 重构_入尾依据&,基础数据::变化组&,重构_结构回执&) const;
     bool 核执行(const 重构_执行事实&,基础数据::变化组&,重构_结构回执&) const;
     bool 核单栏承接(const 重构_完成服务&,const 重构_任务现态&,重构_完善来源&,
         重构_迁移前据&,重构_结构回执&,bool 复核首次=false) const;
