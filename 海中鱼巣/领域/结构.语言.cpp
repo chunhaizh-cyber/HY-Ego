@@ -24,6 +24,18 @@ constexpr std::array 交往键{重构_表达需求类型键,"HY-Ego/7240/表达�
     "HY-Ego/7240/表达受话者/v1","HY-Ego/7240/成文语言/v1","HY-Ego/7240/内部窗口副本/v1",
     "HY-Ego/7240/第三方指代概念/v1","HY-Ego/7240/选用指代名称关系/v1",
     "HY-Ego/7240/招呼种类/v1","HY-Ego/7240/促进依据项/v1"};
+constexpr std::array 问名{"HY-Ego/7232/本问任务/v1","HY-Ego/7232/信息获取需求/v1",
+    "HY-Ego/7232/所问原结构/v1","HY-Ego/7232/待求位置/v1","HY-Ego/7232/待求域/v1",
+    "HY-Ego/7232/询问者/v1","HY-Ego/7232/被询问者/v1","HY-Ego/7232/原问双方/v1",
+    "HY-Ego/7232/原问场景限制/v1","HY-Ego/7232/原问取材来源/v1","HY-Ego/7232/原问语种/v1"};
+constexpr std::array 问栏{&重构_本问::原任务,&重构_本问::补问,&重构_本问::原需求,&重构_本问::字段,
+    &重构_本问::范围,&重构_本问::询问者,&重构_本问::受询者,&重构_本问::双方,&重构_本问::内场,
+    &重构_本问::采用,&重构_本问::语言};
+bool 问齐(const 重构_本问& 问){
+    std::set<稳定码> 点;
+    for(auto 栏:问栏)if(问.*栏==稳定码{} || !点.insert(问.*栏).second)return false;
+    return true;
+}
 bool 已批准(std::string_view 键) { return 键 == "zh-CN" || 键 == "en"; }
 }
 
@@ -35,6 +47,7 @@ bool 已批准(std::string_view 键) { return 键 == "zh-CN" || 键 == "en"; }
         if (!材料_.就绪_) { 回.状态 = 判::未初始化; return; }
         if (!初始化键(库_, 方式, 标记, 键_, 回, 类型位)) return;
         if (!初始化键(库_,方式,交往键,表达键_,回) ||
+            !初始化键(库_,方式,问名,问键_,回) ||
             !初始化键(库_,方式,词义键,词义键_,回))return;
         if (!材料_.同类型标记(键_[0])) { 失败(回, 判::前提变化); return; }
         就绪_ = true;
@@ -509,6 +522,81 @@ bool 重构_语言类::核登记键(const std::vector<命中>& 行,稳定码 语
     if(!语名)return false;
     const auto* 文=std::get_if<std::string>(语名);
     if(!文 || *文!=期){回.状态=判::引用冲突;return false;}
+    return true;
+}
+}
+
+namespace 海中鱼巣 {
+bool 重构_语言类::按表达取问(稳定码 E,std::optional<重构_本问>& 出,变化组& 组,答& 回) const {
+    出.reset();
+    auto 拒=[&](判 错=判::损坏){失败(回,错);return false;};
+    if(!就绪_ || E==稳定码{} || !组.项.empty())return 拒(判::输入非法);
+    读取请求 求{{读取项{宿主字段项{E,键_[0]}},读取项{目标引用项{E,表达键_[1]}},读取项{宿主字段项{E,表达键_[12]}}}};
+    for(auto K:问键_)求.项.emplace_back(读取项{宿主字段项{E,K}});
+    读取结果 读;
+    if(!取保护(库_,求,读,组,回) || !核引用(读.逐项.at(0),E,键_[0],表达键_[0],回) ||
+       !核引用(读.逐项.at(1),键_[1],表达键_[1],E,回))return false;
+    if(!读.逐项.at(2).empty()){
+        for(size_t i=0;i<问栏.size();++i)if(!读.逐项.at(3+i).empty())return 拒();
+        auto 另=办交往(E,nullptr,组);
+        if(!另.信息){回=std::move(另);return false;}
+        return true;
+    }
+    重构_本问 问;
+    for(size_t i=0;i<问栏.size();++i){
+        const auto& 列=读.逐项.at(3+i);
+        auto* 字=列.size()==1 && 列.front().全项 ? std::get_if<字段关系>(&*列.front().全项) : nullptr;
+        auto* 点=字 ? std::get_if<稳定码>(&字->内容) : nullptr;
+        if(!点 || *点==E)return 拒();
+        if(!核引用(列,E,问键_[i],*点,回))return false;
+        问.*问栏[i]=*点;
+    }
+    if(!问齐(问))return 拒();
+    读取结果 语;
+    if(!取保护(库_,读取请求{{读取项{宿主字段项{问.语言,键_[0]}}}},语,组,回) ||
+       !核引用(语.逐项.at(0),问.语言,键_[0],键_[2],回))return false;
+    出=问;return true;
+}
+bool 重构_语言类::查本问(const 重构_本问& 问,稳定码& 出,变化组& 组,答& 回) const {
+    出={};
+    if(!就绪_ || !问齐(问) || !组.项.empty()){失败(回,判::输入非法);return false;}
+    读取结果 读;
+    if(!取保护(库_,读取请求{{读取项{目标引用项{问.原任务,问键_[0]}}}},读,组,回))return false;
+    for(const auto& 项:读.逐项.at(0)){
+        auto* 字=项.全项 ? std::get_if<字段关系>(&*项.全项) : nullptr;
+        if(!字 || 字->编码!=项.编码 || 字->键!=问键_[0] || 字->内容!=字段内容{问.原任务}){
+            失败(回,判::损坏);return false;
+        }
+        std::optional<重构_本问> 原;
+        if(!按表达取问(字->宿主,原,组,回))return false;
+        if(!原 || 原->原任务!=问.原任务 || 原->补问!=问.补问){失败(回,判::引用冲突);return false;}
+        if(*原!=问){
+            // 同一单栏不因语种或重新定位双方而产生第二次发问资格。
+            if(原->原需求==问.原需求 && 原->字段==问.字段){
+                失败(回,判::引用冲突);return false;
+            }
+            continue;
+        }
+        if(出!=稳定码{}){失败(回,判::重复);return false;}
+        出=字->宿主;
+    }
+    return true;
+}
+// 只供任务所有者在同一 X 上核动作后组装，发布权仍在原任务。
+bool 重构_语言类::参加本问(const 重构_本问& 问,本片位置& 位,变化组& 组,答& 回) const {
+    if(组.前提.empty()){失败(回,判::材料缺失);return false;}
+    稳定码 旧{};
+    if(!查本问(问,旧,组,回))return false;
+    if(旧!=稳定码{}){失败(回,判::前提变化);return false;}
+    读取结果 语;
+    if(!取保护(库_,读取请求{{读取项{宿主字段项{问.语言,键_[0]}}}},语,组,回) ||
+       !核引用(语.逐项.at(0),问.语言,键_[0],键_[2],回))return false;
+    位=本片位置{组.项.size()};
+    组.项.emplace_back(变化项{新节点{}});
+    组.项.emplace_back(变化项{新字段{位,键_[0],端点{表达键_[0]}}});
+    组.项.emplace_back(变化项{新字段{键_[1],表达键_[1],端点{位}}});
+    for(size_t i=0;i<问栏.size();++i)
+        组.项.emplace_back(变化项{新字段{位,问键_[i],端点{问.*问栏[i]}}});
     return true;
 }
 }

@@ -557,7 +557,10 @@ struct 重构_调度终结 {
         std::uint64_t 询问工作号{};
         std::optional<重构_候选交接> 候选交接,因素交接;
         std::optional<重构_实例交接> 实例交接;
-        std::optional<重构_迁移交接> 检查迁移;
+        std::optional<重构_询问绑定> 实参;
+        std::optional<重构_迁移交接> 检查迁移,待执迁移;
+        std::optional<重构_候选交接> 条件交接;
+        基础数据::稳定码 已有本问{};
         std::shared_ptr<const struct 重构_询问筹办据> 询问;
         std::uint64_t 工作{};
         std::shared_ptr<const struct 重构_补全筹办据> 筹办;

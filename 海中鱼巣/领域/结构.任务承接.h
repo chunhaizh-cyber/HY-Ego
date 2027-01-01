@@ -22,8 +22,19 @@ struct 重构_迁移前据 {
     bool operator==(const 重构_迁移前据&) const = default;
 };
 struct 重构_实例交接 : 重构_结构回执 {
-    基础数据::稳定码 实例{},虚拟{},要求{};
+    基础数据::稳定码 实例{},虚拟{},要求{},分支{},配对{};
     std::vector<基础数据::稳定码> 位置;
+};
+// 5260 §5.1 只固定各规格位置的实际引用，不复制外部事实，不写入 Vt。
+struct 重构_询问绑定 {
+    using 码=基础数据::稳定码;
+    struct 对位 {
+        码 位置{},实际{};
+        bool operator==(const 对位&) const = default;
+    };
+    码 任务{},原态{},要求{},实例{},虚拟{},分支{},配对{},动作{},交付{},原消息{},双方{},采用{},字段{},域{};
+    std::array<对位,3> 参数{};
+    bool operator==(const 重构_询问绑定&) const = default;
 };
 struct 重构_候选交接 : 重构_结构回执 {
     基础数据::稳定码 材料{};
@@ -33,7 +44,7 @@ struct 重构_迁移交接 : 重构_结构回执 {
     std::optional<重构_结构回执> 记录发表,动作发表,状态发表;
     std::optional<重构_任务现态> 后;
     std::vector<重构_固定投影> 条件;
-    std::vector<基础数据::稳定码> 既往变化;
+    std::vector<基础数据::稳定码> 既往变化,既往记录,既往动作;
 };
 // 只交当前筹办证据。基准的正式冻结属于首次采用发布。
 struct 重构_取得提议 {
@@ -92,6 +103,8 @@ class 重构_任务承接 final : public 重构_登记所有者 {
     const struct 重构_窗口出站环境* 窗_{};
     static bool 核交往原窗(const struct 重构_交往内容&,const struct 重构_窗口出站环境&,
         基础数据::变化组&,重构_结构回执&,基础数据::稳定码 原消息,const 新_基础数据集*,bool 须无原问=false);
+    bool 核同问(const 重构_语言类&,const 重构_任务现态&,重构_完善来源&,
+        const struct 重构_引述成文&,基础数据::稳定码&,重构_结构回执&) const;
     bool 核交往(const struct 重构_交往内容&,const struct 重构_窗口出站环境&,
         基础数据::变化组&,重构_结构回执&,基础数据::稳定码 原消息={}) const;
     重构_表达承接结果 办表达(基础数据::稳定码) const noexcept;
@@ -109,9 +122,9 @@ class 重构_任务承接 final : public 重构_登记所有者 {
     mutable std::vector<重构_任务现态> 调度_;
     friend class 新_任务工作线程类;
     重构_结构回执 取筹办迁移前据(const 重构_任务现态&,重构_迁移前据&,基础数据::变化组* = nullptr,bool 复核首次=false) const noexcept;
-    重构_实例交接 交付实例(const 重构_迁移前据&,const 重构_完善来源&,码,
-        const struct 重构_询问筹办据&,const class 重构_方法登记&) const noexcept;
-    重构_候选交接 写候选因素(const 重构_迁移前据&,const 重构_完善来源&,码) const noexcept;
+    重构_实例交接 交付实例(const 重构_迁移前据&,重构_完善来源&,码,
+        const struct 重构_询问筹办据&,const class 重构_方法登记&,bool) const noexcept;
+    重构_候选交接 写筹办因素(const 重构_迁移前据&,const 重构_完善来源&,码,const 重构_询问绑定* = nullptr) const noexcept;
     重构_候选交接 核交信息候选(const 重构_任务现态&,重构_完善来源&,
         const struct 重构_询问筹办据&,bool) const noexcept;
     bool 核单栏承接(const 重构_完成服务&,const 重构_任务现态&,重构_完善来源&,
