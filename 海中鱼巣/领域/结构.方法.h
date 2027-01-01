@@ -60,6 +60,8 @@ struct 重构_方法头范围 : 重构_结构回执 {
 };
 class 重构_方法类 final {
     friend class 重构_方法登记;
+    bool 定位动作头(新_基础数据集&,std::span<const 基础数据::稳定码>,重构_登记定位&,
+        基础数据::稳定码&,基础数据::变化组&,重构_结构回执&) const;
     static std::string 绑定键(std::string_view);
     重构_登记定键 登记_;
     static 重构_结构结论 核登记(const 重构_登记节点&);

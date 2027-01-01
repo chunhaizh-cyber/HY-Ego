@@ -378,3 +378,40 @@ namespace 海中鱼巣 {
     });
 }
 }
+
+namespace 海中鱼巣 {
+// 仅取直接结果范围相同的动作，在其自身字段中核作用范围。多结果子项不冒充直接结果。
+bool 重构_动态概念类::定位作用结果(新_基础数据集& 库,稳定码 作用,稳定码 结果,
+    std::vector<稳定码>& 出,变化组& 组,答& 回) const {
+    if(作用==稳定码{} || 结果==稳定码{}){回.状态=判::输入非法;return false;}
+    std::array<稳定码,10> 键{};
+    auto 取=来源动作键(库,键,组);
+    if(取.状态!=判::已读){回=std::move(取);return false;}
+    读取请求 求{{读取项{目标引用项{结果,键[4]}}}};
+    读取结果 逆,读;
+    if(!取保护(库,求,逆,组,回))return false;
+    求.项.clear();
+    std::vector<稳定码> 列;
+    for(const auto& 项:逆.逐项.at(0)){
+        auto* 字=项.全项 ? std::get_if<字段关系>(&*项.全项) : nullptr;
+        if(!字 || 字->编码!=项.编码 || 字->宿主==稳定码{} ||
+           字->键!=键[4] || 字->内容!=字段内容{结果}){回.状态=判::损坏;return false;}
+        列.push_back(字->宿主);
+        for(auto K:{键_[0],键[3],键_[5]})求.项.push_back(读取项{宿主字段项{字->宿主,K}});
+    }
+    if(!列.empty() && !取保护(库,求,读,组,回))return false;
+    for(std::size_t i=0;i<列.size();++i){
+        const auto 点=列[i];
+        if(!核引用(读.逐项.at(3*i),点,键_[0],键[1],回))return false;
+        const auto& 行=读.逐项.at(3*i+1);
+        auto* 域=行.size()==1 && 行[0].全项 ? std::get_if<字段关系>(&*行[0].全项) : nullptr;
+        if(!域 || 域->宿主!=点 || 域->键!=键[3] || 域->编码!=行[0].编码){回.状态=判::损坏;return false;}
+        auto* 生=条文内部::取值(读.逐项.at(3*i+2),点,键_[5],回);
+        if(!域 || !生)return false;
+        auto* 码=std::get_if<稳定码>(&域->内容);
+        if(!码 || *码==稳定码{} || *生!=直接值{std::int64_t{1}}){回.状态=判::损坏;return false;}
+        if(*码==作用)出.push_back(点);
+    }
+    return true;
+}
+}

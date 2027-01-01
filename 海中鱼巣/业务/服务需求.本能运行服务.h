@@ -23,12 +23,15 @@ struct 重构_方法登记环境;
 struct 重构_登记方法身份;
 struct 重构_补全治理结果;
 struct 重构_声明治理结果;
+struct 重构_补全筹办据;
+struct 重构_结构回执;
 class 服务对象新需求本能运行服务 final : public 新服务对象新需求本能端口,
     public 新本能需求任务参数工厂,
     public std::enable_shared_from_this<服务对象新需求本能运行服务> {
 public:
     static 重构_声明治理结果 核交对象需求登记(const 重构_方法登记环境&,bool,
         const 重构_登记方法身份&) noexcept;
+    static 重构_结构回执 核交补全筹办(const 重构_方法登记环境&,重构_补全筹办据&) noexcept;
     static 重构_补全治理结果 核交补全登记(const 重构_方法登记环境&,bool 建立,
         const 重构_登记方法身份& 方法) noexcept;
     服务对象新需求本能运行服务(新_世界树类&, 新_方法类&, 新_需求类&,

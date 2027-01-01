@@ -553,6 +553,7 @@ struct 重构_调度终结 {
         基础数据::稳定码 原需求{};
         重构_取得承接结果 自我,管理;
         std::uint64_t 工作{};
+        std::shared_ptr<const struct 重构_补全筹办据> 筹办;
         std::shared_ptr<const struct 重构_引述成文> 引述;
     };
     std::vector<完善回执> 完善交接;

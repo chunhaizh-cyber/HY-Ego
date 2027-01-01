@@ -26,6 +26,8 @@ class 重构_动态概念类 final {
     friend class 重构_因果类;
     重构_结构回执 来源动作键(新_基础数据集&,std::array<基础数据::稳定码,10>&,基础数据::变化组&) const noexcept;
     重构_结构回执 核治理动作(新_基础数据集&,const struct 重构_服务治理定义&,bool,基础数据::稳定码&) const noexcept;
+    bool 定位作用结果(新_基础数据集&,基础数据::稳定码,基础数据::稳定码,
+        std::vector<基础数据::稳定码>&,基础数据::变化组&,重构_结构回执&) const;
     bool 声明动作(struct 重构_原声明&,bool,基础数据::变化组&,重构_结构回执&) const;
     friend class 重构_动态类;
     bool 参加复合(struct 重构_复合参与&) const;

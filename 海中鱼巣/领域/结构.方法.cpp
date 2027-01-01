@@ -690,3 +690,28 @@ namespace 海中鱼巣 {
     });
 }
 }
+
+namespace 海中鱼巣 {
+bool 重构_方法类::定位动作头(新_基础数据集& 库,std::span<const 稳定码> 动作组,重构_登记定位& 头,
+    稳定码& 动作,变化组& 组,答& 回) const {
+    if(!就绪_ || &库_!=&库 || 登记_.库_!=&库){回.状态=判::未初始化;return false;}
+    const auto K=登记_.栏_.at(重构_登记栏::动作);
+    读取请求 求;
+    for(auto A:动作组)求.项.push_back(读取项{目标引用项{A,K}});
+    读取结果 逆;
+    if(!动作组.empty() && !取保护(库,求,逆,组,回))return false;
+    std::size_t 数{};
+    for(std::size_t i=0;i<动作组.size();++i)for(const auto& 项:逆.逐项.at(i)){
+        auto* 字=项.全项 ? std::get_if<字段关系>(&*项.全项) : nullptr;
+        if(!字 || 字->键!=K || 字->编码!=项.编码 || 字->宿主==稳定码{} ||
+            字->内容!=字段内容{动作组[i]}){回.状态=判::损坏;return false;}
+        auto 定=登记_.定位(字->宿主,{},nullptr,&组);
+        if(!定.信息){回=std::move(定);return false;}
+        if(!定.信息->虚拟存在 || 定.信息->实体!=字->宿主){回.状态=判::损坏;return false;}
+        ++数;头=*定.信息;动作=动作组[i];
+    }
+    if(数==1)return true;
+    if(同根复核(库,组,回))回.状态=数 ? 判::重复 : 判::未找到;
+    return false;
+}
+}
