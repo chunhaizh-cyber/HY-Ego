@@ -956,6 +956,8 @@ struct 定义联读 {
     变化组 保护;
     std::array<稳定码,定义名.size()> 键{};
     std::set<稳定码> 目标;
+    // 只在核签时记下本轮实读的入边角色。独立结构解码不解释目录。
+    std::vector<std::pair<稳定码,长整>>* 登记位{};
     bool 拒(判 因=判::损坏){回.状态=因;return false;}
     bool 取根(){
         读取请求 求;
@@ -1064,6 +1066,7 @@ struct 定义联读 {
         if(!入)return false;
         if(入->源!=根.登记根 || 入->目标!=点)return 拒(判::非本类);
         项.身份={点};项.登记根=根.登记根;项.登记边=入->编码;
+        if(登记位)登记位->emplace_back(点,入->角色);
         size_t 位=4;
         定义行 头;
         if(!取列(读,位,点,头列,头,1) || !读头(头,项.签名))return false;
@@ -1201,7 +1204,8 @@ struct 定义联读 {
         }
         return true;
     }
-    bool 终核(){
+    bool 取闭包(){
+        if(!取根() || !展开(表.本项.编码) || (表.对照 && !展开(表.对照->编码)))return false;
         读取请求 求;
         for(auto 点:目标)求.项.push_back(读取项{按码项{种类::节点,点}});
         读取结果 读;
@@ -1210,7 +1214,7 @@ struct 定义联读 {
             if(行.empty())return 拒(判::材料缺失);
             if(行.size()!=1 || !行[0].全项 || !std::holds_alternative<节点>(*行[0].全项))return 拒();
         }
-        return 同根复核(库,保护,回);
+        return true;
     }
 };
 
@@ -1254,33 +1258,50 @@ bool 对照结构(const 重构_关系闭包& 表,稳定码 左,稳定码 右){
         重构_关系闭包 实{本,对照};
         定义联读 联{语言_.库_,*登.信息,实,回};
         回.步骤=步::核验;
-        if(!联.取根() || !联.展开(本.编码) || (对照 && !联.展开(对照->编码)) || !联.终核())return;
+        if(!联.取闭包() || !同根复核(语言_.库_,联.保护,回))return;
         if(对照)实.结构相同=对照结构(实,本.编码,对照->编码);
         回.信息.emplace(std::move(实));回.状态=判::已读;回.步骤=步::交付;
     });
 }
 
 重构_定义结果 重构_关系概念类::按码获取基础定义(const 重构_签发服务& 主, 重构_关系定义身份 本) const noexcept {
-    return 受理<重构_定义结果>([&](重构_定义结果& 回) {
-        if (!语言_.就绪_) { 回.状态 = 判::未初始化; return; }
-        if (本.编码 == 稳定码{}) { 回.状态 = 判::输入非法; return; }
-        回.步骤 = 步::定位;
-        读取请求 求;
-        求.项 = {读取项{按码项{种类::节点, 本.编码}}, 读取项{邻接项{本.编码, 方向::入向, 边类::父子}}};
-        读取结果 读;
-        if (!取(语言_.库_, 求, 读, 回)) return;
-        if (读.逐项[0].empty()) { 回.状态 = 判::未找到; return; }
-        if (读.逐项[1].empty()) { 回.状态 = 判::非本类; return; }
-        auto* 边 = 条文内部::取边(读.逐项[1], 回);
-        if (!边) return;
-        auto 选 = 先天候选(边->角色);
-        if (!选) { 回.状态 = 判::非本类; return; }
-        回 = 基础(主, *选, false, 本);
+    return 按码核签(主,本,nullptr);
+}
+
+重构_定义结果 重构_关系概念类::按码核签(const 重构_签发服务& 主,重构_关系定义身份 本,变化组* 联合) const noexcept {
+    return 受理<重构_定义结果>([&](重构_定义结果& 回){
+        if(!语言_.就绪_){回.状态=判::未初始化;return;}
+        if(本.编码==稳定码{}){回.状态=判::输入非法;return;}
+        回.步骤=步::定位;
+        auto 登=读取登记根();
+        if(!登.信息){static_cast<答&>(回)=std::move(登);return;}
+        重构_关系闭包 实{本,{}};
+        定义联读 联{语言_.库_,*登.信息,实,回};
+        std::vector<std::pair<稳定码,长整>> 位;
+        联.登记位=&位;
+        回.步骤=步::核验;
+        if(!联.取闭包())return;
+        签发槽表 槽;
+        for(const auto& [码,号]:位){
+            const auto& 项=实.定义.at(码);
+            if(先天候选(号)!=项.签名.选择){回.状态=判::非本类;return;}
+            if(!槽.emplace(号,&项).second){回.状态=判::重复;return;}
+        }
+        // 每一依赖都须有原签发依据。任何一项不符，整次材料不交付。
+        for(const auto& [号,项]:槽){
+            auto 验=基础(主,项->签名.选择,false,项->身份,&联.保护,&槽);
+            if(!验.信息){static_cast<答&>(回)=std::move(验);return;}
+        }
+        if(联合){
+            for(auto& 前:联.保护.前提)联合->前提.push_back(std::move(前));
+        }else if(!同根复核(语言_.库_,联.保护,回))return;
+        回.信息=std::move(实.定义.at(本.编码));
+        回.状态=判::已读;回.步骤=步::交付;
     });
 }
 
 重构_定义结果 重构_关系概念类::基础(const 重构_签发服务& 主, 重构_规范连接 选, bool 建,
-    std::optional<重构_关系定义身份> 已知, 变化组* 保护) const noexcept {
+    std::optional<重构_关系定义身份> 已知, 变化组* 保护,const 签发槽表* 槽) const noexcept {
     return 受理<重构_定义结果>([&](重构_定义结果& 回) {
         auto& 库 = 语言_.库_;
         const auto 项号 = std::find(目录.begin(),目录.end(),选);
@@ -1291,6 +1312,13 @@ bool 对照结构(const 重构_关系闭包& 表,稳定码 左,稳定码 右){
         重构_连接签名 签{};
         const auto 序号 = 项号 - 目录.begin();
         const auto& 材=材料表().at(序号);
+        auto 取子=[&](选择 子选){
+            if(!槽)return 基础(主,子选,false,{},&组);
+            重构_定义结果 子;
+            auto it=槽->find(槽号(子选));
+            if(it==槽->end()){子.状态=判::材料缺失;return 子;}
+            子.信息=*it->second;子.状态=判::已读;return 子;
+        };
         auto 签发 = [&] {
             switch (选.所有者) {
             case 主类::复合: {
@@ -1315,7 +1343,7 @@ bool 对照结构(const 重构_关系闭包& 表,稳定码 左,稳定码 右){
                     for(auto& 子:材.子) {
                         auto it=std::find(编号表.begin(),编号表.end(),子.编号);
                         if(it-编号表.begin()>=序号){回.状态=判::内部不一致;return false;}
-                        auto 叶=基础(主,目录[it-编号表.begin()],false,{},&组);
+                        auto 叶=取子(目录[it-编号表.begin()]);
                         if(!叶.信息){static_cast<答&>(回)=std::move(static_cast<答&>(叶));return false;}
                         if (!合入子定义(签, *叶.信息, 子.映射, 回)) return false;
                     }
@@ -1339,7 +1367,7 @@ bool 对照结构(const 重构_关系闭包& 表,稳定码 左,稳定码 右){
                         子.映射[0]!=std::pair{0,i ? 3 : 0} || 子.映射[1]!=std::pair{1,输出[i]}) {
                         回.状态=判::内部不一致; return false;
                     }
-                    auto 读叶=基础(主,目录[it-编号表.begin()],false,{},&组);
+                    auto 读叶=取子(目录[it-编号表.begin()]);
                     if (!读叶.信息) { static_cast<答&>(回)=std::move(static_cast<答&>(读叶)); return false; }
                     auto& 参=读叶.信息->签名.参数;
                     if (参.size()!=2 || !参[0].对外 || !参[1].对外 || 参[0].最少!=1 || 参[0].最多!=1 ||
@@ -1382,7 +1410,7 @@ bool 对照结构(const 重构_关系闭包& 表,稳定码 左,稳定码 右){
                         if (项->类型!=类别::目标基准 || 签.参数.front().类型!=类别::需求) {回.状态=判::范围未开放;return false;}
                         auto it=std::find(编号表.begin(),编号表.end(),"B059-1");
                         if(it-编号表.begin()>=序号){回.状态=判::内部不一致;return false;}
-                        auto 子=基础(主,目录[it-编号表.begin()],false,{},&组);
+                        auto 子=取子(目录[it-编号表.begin()]);
                         if(!子.信息){static_cast<答&>(回)=std::move(static_cast<答&>(子));return false;}
                         auto& 位=子.信息->签名.参数;
                         if(位.size()!=2 || 位[0].范围!=签.参数.front().范围 || 位[1].范围!=域){回.状态=判::引用冲突;return false;}
@@ -1428,7 +1456,7 @@ bool 对照结构(const 重构_关系闭包& 表,稳定码 左,稳定码 右){
                     if (auto i=已取.find(号);i!=已取.end()) return &i->second;
                     auto it=std::find(编号表.begin(),编号表.end(),号);
                     if (it==编号表.end() || it-编号表.begin()>=序号) { 回.状态=判::内部不一致; return nullptr; }
-                    auto 子=基础(主,目录[it-编号表.begin()],false,{},&组);
+                    auto 子=取子(目录[it-编号表.begin()]);
                     if (!子.信息) { static_cast<答&>(回)=std::move(static_cast<答&>(子)); return nullptr; }
                     return &已取.emplace(号,std::move(*子.信息)).first->second;
                 };
@@ -1483,6 +1511,13 @@ bool 对照结构(const 重构_关系闭包& 表,稳定码 左,稳定码 右){
             }
         }
         回.步骤 = 步::核验;
+        if(槽){
+            if(建 || !已知 || !保护 || 签.选择!=选){回.状态=判::内部不一致;return;}
+            const auto& 项=*槽->at(槽号(选));
+            if(项.身份.编码!=已知->编码 || 项.签名!=签){回.状态=判::引用冲突;return;}
+            for(auto& 前:组.前提)保护->前提.push_back(std::move(前));
+            回.信息=项;回.状态=判::已读;回.步骤=步::交付;return;
+        }
         auto 登 = 读取登记根();
         if (!登.信息) { static_cast<答&>(回) = std::move(static_cast<答&>(登)); return; }
         if (签.选择 != 选) { 回.状态 = 判::内部不一致; return; }
@@ -1492,26 +1527,28 @@ bool 对照结构(const 重构_关系闭包& 表,稳定码 左,稳定码 右){
     });
 }
 重构_陈述结果 重构_关系概念类::按码读取基础陈述(const 重构_签发服务& 主,稳定码 本) const noexcept {
-    return 受理<重构_陈述结果>([&](重构_陈述结果& 回) {
-        if (!语言_.就绪_) { 回.状态=判::未初始化; return; }
-        if (本==稳定码{}) { 回.状态=判::输入非法; return; }
-        读取结果 读;
-        if (!取(语言_.库_,读取请求{{读取项{邻接项{本,方向::入向,边类::父子}}}},读,回)) return;
-        if (读.逐项[0].empty()) { 回.状态=判::未找到; return; }
-        auto* 边=条文内部::取边(读.逐项[0],回);
-        if (!边) return;
-        auto 定=按码获取基础定义(主,{边->源});
-        if (!定.信息) { static_cast<答&>(回)=std::move(static_cast<答&>(定)); return; }
-        回=陈述(主,定.信息->签名.选择,false,本,nullptr);
-    });
+    return 陈述(主,std::nullopt,false,本,nullptr);
 }
 
-重构_陈述结果 重构_关系概念类::陈述(const 重构_签发服务& 主,选择 选,bool 建,稳定码 已知,变化组* 保护) const noexcept {
+重构_陈述结果 重构_关系概念类::陈述(const 重构_签发服务& 主,std::optional<选择> 选,bool 建,稳定码 已知,变化组* 保护) const noexcept {
     return 受理<重构_陈述结果>([&](重构_陈述结果& 回) {
-        if (选.所有者!=主类::存在 || (选.选择器!=1 && 选.选择器!=4)) { 回.状态=判::范围未开放; return; }
+        if(!语言_.就绪_){回.状态=判::未初始化;return;}
         变化组 组;
-        auto 定=基础(主,选,false,{},&组);
-        if (!定.信息) { static_cast<答&>(回)=std::move(static_cast<答&>(定)); return; }
+        重构_定义结果 定;
+        if(!选){
+            if(建 || 已知==稳定码{}){回.状态=判::输入非法;return;}
+            读取结果 据;
+            if(!取保护(语言_.库_,读取请求{{读取项{邻接项{已知,方向::入向,边类::父子}}}},据,组,回))return;
+            if(据.逐项[0].empty()){回.状态=判::未找到;return;}
+            auto* 边=条文内部::取边(据.逐项[0],回);
+            if(!边)return;
+            定=按码核签(主,{边->源},&组);
+            if(!定.信息){static_cast<答&>(回)=std::move(定);return;}
+            选=定.信息->签名.选择;
+        }
+        if (选->所有者!=主类::存在 || (选->选择器!=1 && 选->选择器!=4)) { 回.状态=判::范围未开放; return; }
+        if(!定.信息)定=基础(主,*选,false,{},&组);
+        if (!定.信息) { static_cast<答&>(回)=std::move(定); return; }
         auto& 库=语言_.库_;
         const auto 根=定.信息->身份.编码;
         constexpr std::int64_t 陈述空待求=9284;

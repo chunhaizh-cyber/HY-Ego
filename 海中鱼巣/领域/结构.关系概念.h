@@ -42,11 +42,15 @@ struct 重构_陈述结果 : 重构_结构回执 { std::optional<重构_陈述�
 class 重构_关系概念类 final {
     friend class 重构_句型类;
     friend class 重构_表达组织类;
-    重构_陈述结果 陈述(const 重构_签发服务&,重构_规范连接,bool,基础数据::稳定码,
+    重构_陈述结果 陈述(const 重构_签发服务&,std::optional<重构_规范连接>,bool,基础数据::稳定码,
         基础数据::变化组*) const noexcept;
     friend class 重构_关系实例类;
+    friend class 重构_世界树特征组合;
+    using 签发槽表=std::map<std::int64_t,const 重构_基础定义*>;
+    重构_定义结果 按码核签(const 重构_签发服务&,重构_关系定义身份,基础数据::变化组*) const noexcept;
     重构_定义结果 基础(const 重构_签发服务&, 重构_规范连接, bool,
-        std::optional<重构_关系定义身份> = {}, 基础数据::变化组* = nullptr) const noexcept;
+        std::optional<重构_关系定义身份> = {}, 基础数据::变化组* = nullptr,
+        const 签发槽表* = nullptr) const noexcept;
     const 重构_语言类& 语言_;
     新_基础数据集& 签发库() const noexcept { return 语言_.库_; }
     重构_关系登记结果 登记(bool) const noexcept;
