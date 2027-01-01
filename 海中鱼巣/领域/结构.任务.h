@@ -34,7 +34,7 @@ class 重构_任务类 final {
     std::array<基础数据::稳定码,22> 执行键_{};
     std::array<基础数据::稳定码,15> 评估键_{};
     std::array<基础数据::稳定码,11> 要求键_{};
-    std::array<基础数据::稳定码,23> 候选键_{};
+    std::array<基础数据::稳定码,26> 候选键_{};
     重构_结构回执 初始化工作编号(重构_引导方式) noexcept;
     重构_结构回执 核工作上界(bool 首建,bool 保留,std::uint64_t& 起点,std::uint64_t& 上界) const noexcept;
     friend class 服务值结算本能运行服务;

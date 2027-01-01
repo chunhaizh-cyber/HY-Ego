@@ -42,7 +42,7 @@ struct 重构_模式候选 {
 struct 重构_模式范围 : 重构_结构回执 { std::optional<std::vector<重构_模式候选>> 候选; };
 class 重构_表达模式类 final {
     friend class 重构_词序取材;
-    重构_模式范围 查固定词(新_基础数据集&,重构_语言身份,std::span<const 基础数据::稳定码>,基础数据::变化组&) const noexcept;
+    重构_模式范围 查固定词(新_基础数据集&,重构_语言身份,std::span<const 基础数据::稳定码>,基础数据::变化组&,bool 限首词=false) const noexcept;
     friend class 重构_语法初始化;
     const 重构_语言类& 语言_;
     const 重构_句型类& 句型_;
@@ -57,6 +57,11 @@ public:
         : 语言_(语),句型_(句),语法_(法),词条_(词) {}
     重构_结构回执 初始化(重构_引导方式) noexcept;
     重构_模式结果 登记(const 重构_模式组&,std::size_t) const noexcept;
+    // 仅按正式首词反查，不带待验证模式或预分配的槽位。
+    重构_模式范围 按首词(新_基础数据集& 库,重构_语言身份 语,
+        std::span<const 基础数据::稳定码> 词,基础数据::变化组& 联) const noexcept {
+        return 查固定词(库,语,词,联,true);
+    }
     重构_模式结果 按码读取(重构_模式身份 点) const noexcept { return 处理(点,{},{},{},nullptr); }
     重构_模式结果 按键读取(重构_语言身份 语,重构_句型身份 句,std::string_view 名) const noexcept {
         return 处理({},语,句,名,nullptr);

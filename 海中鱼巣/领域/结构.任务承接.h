@@ -36,6 +36,12 @@ struct 重构_询问绑定 {
     std::array<对位,3> 参数{};
     bool operator==(const 重构_询问绑定&) const = default;
 };
+// 表达的实际参数容器仅有内部副本。对应外设由其所有者每次另取。
+struct 重构_窗口绑定 {
+    基础数据::稳定码 任务{},原态{},要求{},实例{},分支{},配对{},表达{},双方{};
+    重构_询问绑定::对位 窗口{};
+    bool operator==(const 重构_窗口绑定&) const = default;
+};
 struct 重构_执行冻结 {
     重构_询问绑定 绑定;
     重构_任务现态 待执;
@@ -141,9 +147,15 @@ class 重构_任务承接 final : public 重构_登记所有者 {
     mutable std::vector<重构_任务现态> 调度_;
     friend class 新_任务工作线程类;
     重构_结构回执 取筹办迁移前据(const 重构_任务现态&,重构_迁移前据&,基础数据::变化组* = nullptr,bool 复核首次=false) const noexcept;
+    重构_实例交接 办方法实例(const 重构_迁移前据&,基础数据::变化组&,码,const 重构_登记节点&,码,码,码,
+        const class 重构_方法登记&,bool,码) const noexcept;
     重构_实例交接 交付实例(const 重构_迁移前据&,重构_完善来源&,码,
         const struct 重构_询问筹办据&,const class 重构_方法登记&,bool,码 初态={}) const noexcept;
-    重构_候选交接 写筹办因素(const 重构_迁移前据&,const 重构_完善来源&,码,const 重构_询问绑定* = nullptr,const 重构_执行冻结* = nullptr) const noexcept;
+    重构_候选交接 写筹办因素(const 重构_迁移前据&,const 重构_完善来源&,码,const 重构_询问绑定* = nullptr,const 重构_执行冻结* = nullptr,const 重构_窗口绑定* = nullptr) const noexcept;
+    bool 读写候选(const 重构_任务现态&,基础数据::变化组&,const std::map<int,码>&,
+        bool,重构_候选交接&) const;
+    重构_候选交接 核交表达候选(const 重构_任务现态&,基础数据::变化组&,
+        const struct 重构_表达条件结果&,const struct 重构_引述成文&,码,bool) const noexcept;
     重构_候选交接 核交信息候选(const 重构_任务现态&,重构_完善来源&,
         const struct 重构_询问筹办据&,bool) const noexcept;
     bool 办发问(const 重构_加工服务&,const 重构_语言类&,重构_执行事实&,const struct 重构_本问&,

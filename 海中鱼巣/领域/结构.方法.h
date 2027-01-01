@@ -78,7 +78,7 @@ public:
     重构_登记结果 按码读取(基础数据::稳定码, const 重构_登记所有者*) const noexcept;
 private:
     std::array<基础数据::稳定码,20> 条件键_{};
-    std::array<基础数据::稳定码,9> 实例键_{};
+    std::array<基础数据::稳定码,11> 实例键_{};
     std::array<基础数据::稳定码,6> 治理键_{};
     bool 治理就绪_{}, 可登记_{};
     重构_方法变化组结果 变化定义(const 重构_特征概念类&, std::span<const 重构_方法变化选择>, bool) const noexcept;

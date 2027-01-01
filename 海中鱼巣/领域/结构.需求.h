@@ -94,7 +94,9 @@ class 重构_需求类 final {
         const struct 重构_完善来源* 完善=nullptr) const;
     bool 核树(const 重构_双根服务&,重构_双根&,std::optional<std::size_t>,bool,
         基础数据::变化组&,重构_结构回执&) const;
-    bool 取槽(const 重构_双根服务&,根槽&,基础数据::变化组&,重构_结构回执&) const;
+    bool 核形式原问结构(新_基础数据集&,const 重构_先天概念类&,const 重构_组成服务&,const struct 重构_本问&,
+        基础数据::稳定码&,基础数据::变化组&,重构_结构回执&) const;
+    bool 取槽(const 重构_先天概念类&,根槽&,基础数据::变化组&,重构_结构回执&) const;
     bool 核根(const 重构_双根服务&,重构_根需求&,std::size_t,const 根槽&,
         基础数据::变化组&,重构_结构回执&,bool 相等=false) const;
     重构_双根结果 办双根(const 重构_双根服务&,std::array<std::int64_t,2>,

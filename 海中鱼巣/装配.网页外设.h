@@ -31,6 +31,9 @@ public:
 private:
     friend class 重构_停门装配;
     friend class 新_任务管理线程类;
+    friend class 新_任务工作线程类;
+    static bool 核对应队列(const 重构_窗口出站环境&,const 重构_内窗参与&,const struct 重构_表达配对&,
+        基础数据::变化组&,struct 重构_表达条件结果&);
     struct 本次原页 {
         重构_外设窗口 窗口;
         const 重构_窗口消息类* 消息{};

@@ -316,6 +316,11 @@ namespace 海中鱼巣 {
             }
             const auto& 槽=头.子项.front().子项;
             bool 含=槽.empty() && 头.引用.at(栏::登记结果)==FT;
+            if(!含 && 头.引用.at(栏::登记结果)==FT){
+                for(const auto& 条:头.子项)if(条.类别==类::条件)
+                    for(const auto& 果:条.子项)if(果.类别==类::结果)
+                        for(const auto& 子:果.子项)if(子.类别==类::结果项 && 子.引用.at(栏::特征类型)==FT)含=true;
+            }
             for(const auto& 参:槽){
                 if(参.类别==类::存在规格 || 参.类别==类::词条规格){
                     for(const auto& 必:参.子项)if(必.引用.at(栏::特征类型)==FT)含=true;

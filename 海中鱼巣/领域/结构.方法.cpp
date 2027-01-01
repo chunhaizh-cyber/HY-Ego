@@ -384,7 +384,8 @@ using 基础数据::稳定码;
     constexpr std::array 名{"HY-Ego/5350/实例原方法/v1","HY-Ego/5350/实例原虚拟存在/v1",
         "HY-Ego/5350/实例原位置/v1","HY-Ego/5350/实例原函数绑定/v1","HY-Ego/5350/实例动作/v1",
         "HY-Ego/5350/实例登记结果/v1","HY-Ego/5350/实例所属根/v1","HY-Ego/5350/实例信息类型/v1",
-        "HY-Ego/5350/实例范围/v1"};
+        "HY-Ego/5350/实例范围/v1",
+        "HY-Ego/5350/实例原子项/v1","HY-Ego/5350/实例涉及类型/v1"};
     auto 初=受理<答>([&](答& 回){
         constexpr std::array 条件名{"HY-Ego/5350/唯一执行分支/v1","HY-Ego/5350/分支共同约束/v1",
             "HY-Ego/5350/分支原规格/v1","HY-Ego/5350/分支必要/v1","HY-Ego/5350/条件来源分支/v1",
@@ -656,6 +657,7 @@ namespace 海中鱼巣 {
             if(边->目标!=点 || 边->角色>=0 || 边->源==点 || 边->源==稳定码{}){拒();return false;}
             出=边->源;return true;
         };
+        std::set<稳定码> 同型结果头;
         std::map<稳定码,重构_登记定位> 命中组;
         for(std::size_t i=0;i<键.size();++i)for(const auto& 命:逆.逐项.at(i)){
             auto* 字=命.全项 ? std::get_if<字段关系>(&*命.全项) : nullptr;
@@ -664,13 +666,23 @@ namespace 海中鱼巣 {
             稳定码 型{},M{},Vm{};
             if(!类型(点,型))return;
             if(i==2){
-                // 仅无显式参数的直接主体声明以登记结果表示涉及 FT。
+                // 有参方法的登记结果还须有同头的真实结果项，不能以登记名推断。
                 if(型!=类.at(种::方法))return 拒();
                 M=点;
             }else{
                 auto 位=点;
                 if(i==1){
-                    if(型!=类.at(种::必需特征))continue; // 条件项、结果项等不作为参数。
+                    if(型==类.at(种::结果项)){
+                        稳定码 果{},条{},头{},类码{};
+                        if(!父(点,果) || !类型(果,类码))return;
+                        if(类码!=类.at(种::结果))return 拒();
+                        if(!父(果,条) || !类型(条,类码))return;
+                        if(类码!=类.at(种::条件))return 拒();
+                        if(!父(条,头) || !类型(头,类码))return;
+                        if(类码==类.at(种::方法))同型结果头.insert(头);
+                        continue;
+                    }
+                    if(型!=类.at(种::必需特征))continue;
                     if(!父(点,位) || !类型(位,型))return;
                     if(型!=类.at(种::存在规格) && 型!=类.at(种::词条规格))return 拒();
                 }else if(型!=类.at(种::特征规格) && 型!=类.at(种::其它规格))continue;
@@ -682,7 +694,7 @@ namespace 海中鱼巣 {
             if(i==2){
                 读取结果 子;
                 if(!取保护(库_,读取请求{{读取项{邻接项{*定.信息->虚拟存在,方向::出向,边类::父子,-1}}}},子,组,回))return;
-                if(!子.逐项.at(0).empty())continue;
+                if(!子.逐项.at(0).empty() && !同型结果头.contains(M))continue;
             }
             auto [处,新]=命中组.emplace(M,*定.信息);
             if(!新 && 处->second!=*定.信息)return 拒();

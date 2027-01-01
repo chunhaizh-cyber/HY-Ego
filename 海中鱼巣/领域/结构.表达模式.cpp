@@ -270,7 +270,7 @@ constexpr std::array<const char*,15> 模式键{
 
 namespace 海中鱼巣 {
 重构_模式范围 重构_表达模式类::查固定词(新_基础数据集& 库,重构_语言身份 语,
-    std::span<const 稳定码> 序,变化组& 联) const noexcept {
+    std::span<const 稳定码> 序,变化组& 联,bool 限首词) const noexcept {
     return 受理<重构_模式范围>([&](重构_模式范围& 回){
         if(!就绪_ || &库!=&语言_.库_){回.状态=判::未初始化;return;}
         if(序.empty() || 语.编码==稳定码{}){回.状态=判::输入非法;return;}
@@ -300,6 +300,7 @@ namespace 海中鱼巣 {
             auto* 边=条文内部::取边(读.逐项.at(i++),回);
             if(!边)return;
             if(边->目标!=子 || 边->角色<=0){回.状态=判::损坏;return;}
+            if(限首词 && 边->角色!=1)continue;
             命中项[边->源].emplace_back(边->角色,w);
         }
         std::vector<重构_模式候选> 列;
@@ -311,6 +312,11 @@ namespace 海中鱼巣 {
             if(定.语种!=语.编码){回.状态=判::引用冲突;return;}
             for(auto [位,w]:命中组)if(static_cast<std::size_t>(位)>定.组成.size() ||
                 定.组成[位-1].词条!=w){回.状态=判::损坏;return;}
+            if(限首词){
+                if(!已核.句型.信息 || 命中组.size()!=1){回.状态=判::损坏;return;}
+                已核.模式=std::move(*实.信息);
+                列.push_back(std::move(已核));continue;
+            }
             if(定.组成.size()>序.size())continue;
             if(定.标识=="正式信息字段.同窗原句引述填项")continue;
             if(定.组成.size()<序.size()){

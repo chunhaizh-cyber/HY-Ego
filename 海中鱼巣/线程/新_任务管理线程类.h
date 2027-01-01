@@ -564,7 +564,12 @@ struct 重构_调度终结 {
         std::optional<重构_执行冻结> 许可;
         std::optional<重构_执行事实> 执行;
         std::optional<重构_表达承接结果> 表达承接;
-        std::optional<重构_迁移交接> 表达首迁;
+        std::optional<重构_迁移交接> 表达首迁,表达检查迁移;
+        std::optional<重构_候选交接> 表达候选,表达因素;
+        std::optional<重构_实例交接> 表达实例;
+        std::optional<重构_窗口绑定> 表达实参;
+        std::optional<重构_候选交接> 表达条件交接;
+        std::optional<重构_迁移交接> 表达待执;
         std::shared_ptr<const struct 重构_引述成文> 表达组织;
         std::shared_ptr<const struct 重构_候选材料结果> 表达召回;
         std::shared_ptr<const struct 重构_表达条件结果> 表达条件;
