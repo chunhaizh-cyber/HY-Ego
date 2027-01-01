@@ -67,6 +67,10 @@ class 重构_动态类 final {
     friend class 重构_关系概念类;
     bool 签发连接(重构_规范连接, 重构_连接签名&, 基础数据::变化组&, 重构_结构回执&) const;
     friend class 重构_因果类;
+    static 基础数据::读取项 发生边项(基础数据::稳定码);
+    static bool 核发生边(const std::vector<基础数据::命中>&, 基础数据::稳定码, 基础数据::稳定码&, 重构_结构回执&);
+    基础数据::读取项 前态项(基础数据::稳定码) const;
+    bool 核前态(const std::vector<基础数据::命中>&, 基础数据::稳定码, 重构_状态身份, 重构_结构回执&) const;
     void 参加计入(基础数据::稳定码, 基础数据::稳定码, 基础数据::端点, 基础数据::变化组&) const;
     friend class 重构_场景类;
     bool 参加原子变化(struct 重构_变化参与&) const;

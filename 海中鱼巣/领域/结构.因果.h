@@ -89,22 +89,22 @@ class 重构_因果类 final {
     重构_因果根引用& 引用_;
     std::array<基础数据::稳定码,14> 键_{};
     bool 就绪_ = false;
-    using 样本读取 = 重构_加工结果(const 重构_场景类&, const 重构_尝试绑定&, const 重构_加工服务&,
-        基础数据::变化组&, struct 重构_二值域据&) noexcept;
-    重构_经验结果 发布或复用经验因果(样本读取&, const 重构_场景类&, const 重构_加工服务&,
-        const std::array<重构_形成输入,2>&) const noexcept;
-    重构_经验结果 登记普通符合(样本读取&, const 重构_场景类&, const 重构_加工服务&, 重构_因果身份,
-        重构_形成输入) const noexcept;
-    重构_经验结果 读取经验因果(样本读取&, const 重构_场景类&, const 重构_加工服务&, 重构_因果身份) const noexcept;
-    重构_经验结果 读定义(样本读取&, const 重构_场景类&, const 重构_加工服务&, 重构_因果身份,
-        基础数据::变化组*) const noexcept;
-    bool 核来源(样本读取&, const 重构_场景类&, const 重构_加工服务&, const std::array<重构_形成输入,2>&,
-        bool, 基础数据::变化组&, 重构_单角色因果&, std::array<基础数据::端点,2>&, 重构_结构回执&) const;
+    bool 核发生窗口(重构_状态身份, 重构_状态身份, std::span<const 重构_状态身份>, 重构_结构回执&) const;
+    bool 核来源根(std::array<基础数据::读取项,2>, std::array<std::vector<基础数据::命中>,2>&, 基础数据::变化组&, 重构_结构回执&) const;
+    bool 同型键(基础数据::稳定码 本) const noexcept { return 本 == 键_[0]; }
+    基础数据::稳定码 计入键() const noexcept { return 键_[13]; }
+    bool 取形成来源(基础数据::稳定码, 基础数据::读取结果&, std::array<重构_形成输入,2>&,
+        基础数据::变化组&, 重构_结构回执&) const;
+    bool 核经验字段(const 基础数据::读取结果&, 重构_单角色因果&, 基础数据::变化组&, 重构_结构回执&) const;
+    bool 定位经验(基础数据::稳定码, std::optional<重构_因果身份>&, 基础数据::变化组&, 重构_结构回执&) const;
+    基础数据::本片位置 准备经验(const 重构_单角色因果&, const std::array<基础数据::端点,2>&, 基础数据::变化组&) const;
+    bool 取计入前提(重构_因果身份, 重构_形成输入, 基础数据::读取项,
+        std::vector<基础数据::命中>&, std::vector<基础数据::命中>&, 基础数据::变化组&, 重构_结构回执&) const;
+    bool 准备增计(重构_因果身份, std::int64_t, const std::vector<基础数据::命中>&, 基础数据::变化组&, 重构_结构回执&) const;
+    bool 核计入(重构_因果身份, 基础数据::稳定码, 基础数据::变化组&, 重构_结构回执&) const;
 public:
     重构_因果类(新_基础数据集& 库, 重构_因果根引用& 引用) noexcept : 库_(库), 引用_(引用) {}
     重构_因果类(const 重构_因果类&) = delete;
-    重构_发生结果 核发生输入(const 重构_场景类&, const 重构_尝试绑定&, const 重构_加工服务&,
-        基础数据::稳定码 动态, std::span<const 重构_状态身份> 窗口) const noexcept;
     重构_因果根结果 初始化(重构_引导方式) noexcept;
     重构_因果根结果 读取组织根() const noexcept;
 };

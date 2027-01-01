@@ -10,9 +10,13 @@ class 重构_世界树变化组合 final {
         struct 重构_二值域据* 域据 = nullptr) noexcept;
     static bool 组成动态(const 重构_场景类&, 重构_变化参与&, const 重构_组成服务&, bool);
     static bool 核写变化段(const 重构_场景类&, 重构_变化参与&, 重构_基础条件);
-    static 重构_加工结果 读取样本(const 重构_场景类&, const 重构_尝试绑定&, const 重构_加工服务&,
-        基础数据::变化组&, 重构_二值域据&) noexcept;
+    static 重构_经验结果 读定义(const 重构_因果类&, const 重构_场景类&, const 重构_加工服务&, 重构_因果身份,
+        基础数据::变化组*) noexcept;
+    static bool 核来源(const 重构_因果类&, const 重构_场景类&, const 重构_加工服务&, const std::array<重构_形成输入,2>&,
+        bool, 基础数据::变化组&, 重构_单角色因果&, std::array<基础数据::端点,2>&, 重构_结构回执&);
 public:
+    static 重构_发生结果 核发生输入(const 重构_因果类&, const 重构_场景类&, const 重构_尝试绑定&, const 重构_加工服务&,
+        基础数据::稳定码 动态, std::span<const 重构_状态身份> 窗口) noexcept;
     static 重构_加工结果 写入抽象颜色(const 重构_场景类&, const 重构_尝试绑定&, const 重构_加工服务&, 重构_颜色材料身份) noexcept;
     static 重构_加工结果 读取抽象颜色(const 重构_场景类&, const 重构_尝试绑定&, const 重构_加工服务&) noexcept;
     static 重构_加工结果 写入成员颜色(const 重构_场景类&, const 重构_尝试绑定&, const 重构_加工服务&, 重构_存在身份, 重构_颜色材料身份) noexcept;

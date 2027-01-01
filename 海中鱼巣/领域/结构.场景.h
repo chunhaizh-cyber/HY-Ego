@@ -140,6 +140,8 @@ class 重构_场景类 final {
     bool 核动态挂接(重构_变化参与&, 基础数据::稳定码) const;
     bool 核写变化段(重构_变化参与&, 重构_基础条件) const;
     bool 参加引用动态(重构_变化参与&, const 重构_状态类&,bool=false) const;
+    重构_世界结果 查询抽象根() const noexcept;
+    基础数据::稳定码 动态前态键() const noexcept { return 加工键_[6]; }
     bool 投影域匹配(基础数据::稳定码 域) const noexcept { return 加工键_[2] == 域; }
     bool 变化可用() const noexcept { return 投影就绪_ && 动态就绪_ && 就绪_; }
     重构_变化参与 变化材料(const 重构_加工服务&, 重构_结构回执&, 基础数据::稳定码,
