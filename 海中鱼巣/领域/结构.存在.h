@@ -172,6 +172,10 @@ class 重构_存在类 final {
     const 重构_存在概念引用类& 概念_;
     std::array<基础数据::稳定码, 2> 键_{};
     bool 就绪_ = false;
+    bool 核存在类型(const std::vector<基础数据::命中>& 行,基础数据::稳定码 本,
+        基础数据::稳定码 类,重构_结构回执& 回) const {
+        return 定键内部::核引用(行,本,类,键_[1],回);
+    }
     bool 核子身份(const 基础数据::读取结果&, std::size_t, 基础数据::稳定码,
         基础数据::稳定码&, 重构_结构回执&) const;
     bool 可用() const noexcept;

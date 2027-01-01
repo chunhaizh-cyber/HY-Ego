@@ -22,7 +22,7 @@ constexpr std::array<const char*, 7> 标记{类型标记, "HY-Ego/4212/状态节
         if (&库_ != &场景_.库_) { 回.状态 = 判::输入非法; return; }
         if (!场景_.就绪_) { 回.状态 = 判::未初始化; return; }
         if (!初始化键(库_, 方式, 标记, 键_, 回)) return;
-        if (场景_.键_[0] != 键_[0]) { 失败(回, 判::前提变化); return; }
+        if (!场景_.同类型标记(键_[0])) { 失败(回, 判::前提变化); return; }
         就绪_ = true;
     });
 }
@@ -362,6 +362,18 @@ bool 重构_状态类::准备队列态(const 重构_固定投影& 前,写入内�
     组.项.emplace_back(变化项{新字段{后,键_[2],端点{F}}});
     组.项.emplace_back(变化项{新字段{后,键_[3],值}});
     for(auto i:{4,5,6})组.项.emplace_back(变化项{新字段{后,键_[i],直接值{i==6 ? 2 : 时}}});
+    return true;
+}
+}
+
+namespace 海中鱼巣 {
+using namespace 基础数据;
+using namespace 定键内部;
+读取项 重构_状态类::状态类型范围() const { return 标记项(标记[1]); }
+
+bool 重构_状态类::核状态类型(const std::vector<命中>& 行,稳定码& 域,答& 回) const {
+    if(!正确标记(行,标记[1],键_[1],回))return false;
+    域=键_[1];
     return true;
 }
 }

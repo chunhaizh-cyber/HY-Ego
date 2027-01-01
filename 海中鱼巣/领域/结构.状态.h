@@ -48,6 +48,8 @@ class 重构_状态类 final {
     friend class 重构_词条类;
     friend class 重构_场景类;
     friend class 重构_存在类;
+    基础数据::读取项 状态类型范围() const;
+    bool 核状态类型(const std::vector<基础数据::命中>&,基础数据::稳定码&,重构_结构回执&) const;
     friend class 重构_动态类;
     bool 取直属状态(基础数据::稳定码, std::vector<重构_固定投影>&, 基础数据::变化组&, 重构_结构回执&) const;
     bool 读取固定组(std::span<const 重构_状态身份>, std::span<重构_固定投影>, 重构_结构回执&, 基础数据::变化组* = nullptr) const;

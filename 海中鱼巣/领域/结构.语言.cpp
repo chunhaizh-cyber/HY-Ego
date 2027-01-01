@@ -494,3 +494,21 @@ bool 重构_语言类::核组织范围(const 读取结果& 读,答& 回) const {
         && 正确标记(读.逐项.at(4),标记[0],键_[0],回) && 正确标记(读.逐项.at(5),标记[6],键_[6],回);
 }
 }
+
+namespace 海中鱼巣 {
+using namespace 基础数据;
+using namespace 定键内部;
+读取项 重构_语言类::登记键范围(稳定码 语) const {
+    return 读取项{宿主字段项{语,键_[3]}};
+}
+bool 重构_语言类::核语种类型(const std::vector<命中>& 行,稳定码 语,稳定码 类,答& 回) const {
+    return 核引用(行,语,类,键_[2],回);
+}
+bool 重构_语言类::核登记键(const std::vector<命中>& 行,稳定码 语,std::string_view 期,答& 回) const {
+    auto* 语名=条文内部::取值(行,语,键_[3],回);
+    if(!语名)return false;
+    const auto* 文=std::get_if<std::string>(语名);
+    if(!文 || *文!=期){回.状态=判::引用冲突;return false;}
+    return true;
+}
+}

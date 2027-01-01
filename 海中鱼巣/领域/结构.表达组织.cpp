@@ -162,15 +162,9 @@ bool 核组织(const 重构_组织定义& d,const 重构_句型定义* 句){
                 if(唯!=本){回.状态=判::前提变化;return;}
             }else if(d.标识!=名){回.状态=判::前提变化;return;}
         }
-        auto& 材=句_.语言_.材料_.键_;
         auto 据=[&](稳定码 源,std::string_view 摘){
-            求.项={读取项{宿主字段项{源,键_[0]}},读取项{宿主字段项{源,材[7]}}};
-            if(!取保护(库,求,读,组,回) || !核引用(读.逐项[0],源,键_[0],材[2],回))return false;
-            auto* 值=条文内部::取值(读.逐项[1],源,材[7],回);
-            if(!值)return false;
-            auto* 串=std::get_if<std::string>(值);
-            if(!串 || *串!=摘){回.状态=判::损坏;return false;}
-            return true;
+            if(摘.empty()){回.状态=判::损坏;return false;}
+            return 句_.语言_.材料_.核原文出处(源,键_[0],摘,组,回);
         };
         if(!据(d.来源,"01266AC581A87DB1B194C95BC5F523EFB56800112B339077D5C3A6A3358E3E5B"))return;
         重构_句型结果 句;

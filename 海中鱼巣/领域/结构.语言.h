@@ -80,6 +80,9 @@ class 重构_语言类 final {
         基础数据::变化组* = nullptr) const noexcept;
     friend class 重构_表达模式类;
     friend class 重构_文章类;
+    基础数据::读取项 登记键范围(基础数据::稳定码) const;
+    bool 核语种类型(const std::vector<基础数据::命中>&,基础数据::稳定码,基础数据::稳定码,重构_结构回执&) const;
+    bool 核登记键(const std::vector<基础数据::命中>&,基础数据::稳定码,std::string_view,重构_结构回执&) const;
     friend class 重构_语法类;
     friend class 重构_句型类;
     friend class 重构_表达组织类;

@@ -37,6 +37,10 @@ struct 重构_合同结果 : 重构_结构回执 { std::optional<重构_规范�
 
 class 重构_不可变材料类 final {
     bool 同类型标记(基础数据::稳定码 键) const noexcept { return 键_[0]==键; }
+    基础数据::读取项 摘要范围(基础数据::稳定码) const;
+    bool 核材料类型(const std::vector<基础数据::命中>&,基础数据::稳定码,基础数据::稳定码,重构_结构回执&) const;
+    bool 核摘要(const std::vector<基础数据::命中>&,基础数据::稳定码,std::string_view,重构_结构结论,重构_结构回执&) const;
+    bool 核原文出处(基础数据::稳定码,基础数据::稳定码,std::string_view,基础数据::变化组&,重构_结构回执&) const;
     friend class 重构_语言类;
     friend class 重构_词条类;
     friend class 重构_权限人初始化;

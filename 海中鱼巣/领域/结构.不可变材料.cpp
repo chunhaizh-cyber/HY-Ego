@@ -611,3 +611,30 @@ namespace 海中鱼巣 {
     });
 }
 } // namespace 海中鱼巣
+
+namespace 海中鱼巣 {
+using namespace 基础数据;
+using namespace 定键内部;
+读取项 重构_不可变材料类::摘要范围(稳定码 源) const {
+    return 读取项{宿主字段项{源,键_[7]}};
+}
+
+bool 重构_不可变材料类::核材料类型(const std::vector<命中>& 行,稳定码 源,稳定码 类,答& 回) const {
+    return 核引用(行,源,类,键_[2],回);
+}
+
+bool 重构_不可变材料类::核摘要(const std::vector<命中>& 行,稳定码 源,std::string_view 期,判 不符,答& 回) const {
+    auto* 值=条文内部::取值(行,源,键_[7],回);
+    if(!值)return false;
+    auto* 摘=std::get_if<std::string>(值);
+    if(!摘 || 摘->size()!=64 || (!期.empty() && *摘!=期)){回.状态=不符;return false;}
+    return true;
+}
+
+bool 重构_不可变材料类::核原文出处(稳定码 源,稳定码 类,std::string_view 期,变化组& 组,答& 回) const {
+    读取请求 求{{读取项{宿主字段项{源,类}},摘要范围(源)}};
+    读取结果 读;
+    return 取保护(库_,求,读,组,回) && 核材料类型(读.逐项.at(0),源,类,回)
+        && 核摘要(读.逐项.at(1),源,期,判::损坏,回);
+}
+}

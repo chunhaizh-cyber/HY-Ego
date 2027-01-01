@@ -353,8 +353,8 @@ bool 重构_先天概念类::同库(const 新_基础数据集& 库) const noexce
             变化组 组;
             重构_概念回执 根回;
             重构_四本体根 根{};
-            if(!概念_.核根(0,2,概念_.键_,根,根回,&组)){转交(根回,回);return false;}
-            std::map<int,稳定码> 码{{-1,概念_.键_[5]},{-2,概念_.键_[6]}};
+            if(!概念_.核特征归属(true,根,根回,组)){转交(根回,回);return false;}
+            std::map<int,稳定码> 码{{-1,概念_.取本体标识().存在根},{-2,概念_.取本体标识().特征根}};
             for(auto [s,源项]:业务)if((!槽 && !补问) || 需.contains(s)){
                 auto r=ft.取类型(源项,false,&组);
                 if(!r.信息){转交(r,回);return false;}
@@ -524,7 +524,7 @@ bool 重构_先天概念类::同库(const 新_基础数据集& 库) const noexce
                     else 预期.emplace_back(s,k,std::get<稳定码>(std::get<端点>(v)));
                 };
                 const bool 特=a.类==形::特征类型;
-                写(概念_.键_[0],端点{特 ? ft.键_[0] : 键_.at(static_cast<std::size_t>(a.类))});
+                写(概念_.取本体标识().类型字段,端点{特 ? ft.键_[0] : 键_.at(static_cast<std::size_t>(a.类))});
                 if(特) {
                     const bool 需求=s==1016;
                     if(!新)结果.at(s).需求全域=需求;
