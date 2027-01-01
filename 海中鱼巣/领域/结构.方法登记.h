@@ -56,6 +56,7 @@ struct 重构_表达条件结果 : 重构_结构回执 {
     基础数据::稳定码 窗口{},队列特征{},队列快照{};
 };
 struct 重构_声明治理结果 : 重构_登记结果 {
+    基础数据::稳定码 分支{},仅条件{};
     基础数据::稳定码 动作{};
     std::vector<基础数据::稳定码> 可能结果,登记改变;
     std::optional<重构_方法初态> 初态;
@@ -87,6 +88,7 @@ struct 重构_原声明 {
     // 所有者签发的直接事实配对，作用于位置一的同一必需特征。
     struct 直接配对 { const char* 持有条件; const char* 主要结果; };
     std::optional<直接配对> 首配对;
+    std::vector<bool> 分支必要;
     std::string 约束;
     码 目标{},结果{},动作{};
     std::vector<规格> 参数;
@@ -110,6 +112,7 @@ struct 重构_治理参与 {
     std::array<std::int64_t,3> 初值{1,0,0};
     重构_方法治理投影 实况{};
     bool 符合首态{};
+    端 具体分支{},具体配对{};
     端 新(std::optional<端> 父,std::int64_t 角色);
     bool 字(端,基础数据::稳定码,基础数据::写入内容);
     bool 子(端,std::int64_t,端&);
@@ -127,6 +130,11 @@ class 重构_方法登记 final : public 重构_登记所有者 {
     friend class 进入场景本能运行服务;
     重构_原声明 声明_;
     std::array<基础数据::稳定码,17> 键_{};
+    mutable 基础数据::稳定码 分支_{},仅条件_{};
+    重构_结构回执 首对(const class 重构_询问模拟&,const struct 重构_询问筹办据&,
+        const struct 重构_加工服务&,const class 重构_因果类&,基础数据::稳定码,基础数据::变化组) noexcept;
+    bool 核分支(重构_治理参与&,std::span<const 基础数据::端点>,bool) const;
+    bool 核条件(重构_治理参与&,基础数据::端点,基础数据::端点,std::span<const 基础数据::端点>,bool) const;
     bool 要求首证_{};
     mutable std::optional<重构_方法初态> 读回_;
     mutable std::optional<重构_方法治理投影> 治理_;

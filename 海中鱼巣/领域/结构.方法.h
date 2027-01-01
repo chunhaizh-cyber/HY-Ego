@@ -77,6 +77,7 @@ public:
     重构_规格定位结果 按位置读取规格(基础数据::稳定码,std::size_t) const noexcept;
     重构_登记结果 按码读取(基础数据::稳定码, const 重构_登记所有者*) const noexcept;
 private:
+    std::array<基础数据::稳定码,20> 条件键_{};
     std::array<基础数据::稳定码,9> 实例键_{};
     std::array<基础数据::稳定码,6> 治理键_{};
     bool 治理就绪_{}, 可登记_{};

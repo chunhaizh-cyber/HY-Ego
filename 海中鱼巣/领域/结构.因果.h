@@ -84,6 +84,7 @@ struct 重构_治理变化窗 {
 };
 class 重构_因果类 final {
     friend class 重构_任务承接;
+    friend class 重构_方法登记;
     bool 核治理发生(const 重构_动态类&,const struct 重构_治理动作据&,基础数据::稳定码,基础数据::稳定码,
         基础数据::稳定码,基础数据::稳定码,const 重构_治理变化窗&,基础数据::变化组&,
         重构_结构回执&) const;

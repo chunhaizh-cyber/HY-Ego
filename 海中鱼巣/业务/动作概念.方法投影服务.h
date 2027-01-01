@@ -10,6 +10,8 @@ class 概念_特征类;
 // 借用生命周期由组合根保证；只投影正式声明，不读取本次实参或写事实。
 class 动作方法投影服务 final : public 动作方法定义只读提供者 {
     friend class 重构_停门装配;
+    static 重构_结构回执 核交学习定义(新_基础数据集&,class 重构_方法类&,const class 重构_特征概念类&,
+        class 重构_动态概念类&,const 重构_服务治理定义&,bool) noexcept;
     static 重构_结构回执 核交迁移定义(新_基础数据集&,const 重构_任务类&,class 重构_动态概念类&,
         const 重构_服务治理定义&,基础数据::稳定码,bool) noexcept;
 public:

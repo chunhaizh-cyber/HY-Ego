@@ -1,6 +1,8 @@
 #pragma once
 
 #include <memory>
+#include <array>
+#include "../核心/新_基础数据集.数据.h"
 #include <optional>
 #include <vector>
 
@@ -134,6 +136,22 @@ public:
     virtual std::optional<新特征值信息> 读取模拟特征值材料(稳定编码) const noexcept = 0;
 };
 
+// 隔离场景仅持有本次实际用到的类型投影。实例引用以本场景内位置表达，不能回写原库。
+struct 重构_模拟位置 {
+    基础数据::稳定码 规格{},范围{},类型{};
+    std::uint32_t 序号{};
+    bool 分支必核{};
+    bool operator==(const 重构_模拟位置&) const = default;
+};
+struct 重构_隔离条件 {
+    基础数据::稳定码 方法{},分支{};
+    std::array<重构_模拟位置,3> 位置{};
+    // 样例中 Q 引用原需求副本，需求主体指向受询者副本。序号只在本次参数场景内有效。
+    std::array<std::uint32_t,3> 实例{};
+    std::uint32_t 被问需求{},需求主体{},询问者{},受询者{};
+    基础数据::稳定码 字段{},查询范围{};
+    bool operator==(const 重构_隔离条件&) const = default;
+};
 class 方法参数场景 final {
 public:
     新方法词条参数读取结果 读取词条参数挂接(std::uint32_t 参数序号) const noexcept;
@@ -182,6 +200,12 @@ public:
 
 private:
     friend class 新_方法类;
+    friend class 新_本能函数集;
+    friend class 重构_询问模拟;
+    std::optional<重构_隔离条件> 隔离条件_;
+    explicit 方法参数场景(const 重构_隔离条件& 样) noexcept :
+        隔离条件_(样),方法节点_{},特征服务_(nullptr),特征值服务_(nullptr),
+        用途_(新方法参数场景用途::模拟),治理对象读取_(nullptr),服务要求读取_(nullptr) {}
     方法参数场景(
         稳定编码 方法节点,
         std::vector<新方法参数角色绑定> 角色绑定组,

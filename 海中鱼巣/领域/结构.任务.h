@@ -31,7 +31,7 @@ class 重构_任务类 final {
     friend class 重构_停门装配;
     std::array<基础数据::稳定码,2> 工作键_{};
     std::array<基础数据::稳定码,8> 记录键_{};
-    std::array<基础数据::稳定码,9> 要求键_{};
+    std::array<基础数据::稳定码,11> 要求键_{};
     std::array<基础数据::稳定码,23> 候选键_{};
     重构_结构回执 初始化工作编号(重构_引导方式) noexcept;
     重构_结构回执 核工作上界(bool 首建,bool 保留,std::uint64_t& 起点,std::uint64_t& 上界) const noexcept;

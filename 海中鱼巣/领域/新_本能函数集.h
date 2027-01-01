@@ -93,6 +93,7 @@ struct 新本能函数本次条件 final {
     std::vector<新任务虚拟存在特征组> 治理动作前特征组;
     std::optional<稳定编码> 执行分支节点;
 
+    std::optional<重构_隔离条件> 本次模拟条件;
     friend bool operator==(const 新本能函数本次条件&,
         const 新本能函数本次条件&) = default;
 };

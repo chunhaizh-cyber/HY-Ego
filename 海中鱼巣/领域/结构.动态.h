@@ -64,6 +64,7 @@ struct 重构_治理动作据 {
 };
 class 重构_动态类 final {
     friend class 重构_任务承接;
+    friend class 重构_方法登记;
     friend class 重构_停门装配;
     std::array<基础数据::稳定码,9> 动作键_{};
     重构_结构回执 初始化动作(重构_引导方式) noexcept;
