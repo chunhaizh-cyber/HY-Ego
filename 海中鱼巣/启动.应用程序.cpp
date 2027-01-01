@@ -154,7 +154,7 @@ bool 路径交叠(const std::wstring& a, const std::wstring& b) {
         || (a.size() > n ? a[n] : b[n]) == L'\\');
 }
 
-宿主库定位 取得自动定位(bool 必须隔离, 网页地址输出& 地址输出, std::optional<持久存储::目录租约>& 租约, const wchar_t*& 阶段) {
+宿主库定位 取得自动定位(bool 必须隔离, 网页地址输出& 地址输出, std::optional<持久存储::目录租约>& 租约, const wchar_t*& 阶段, bool 发布规则=false) {
     阶段 = L"旧手配冲突";
     for (const auto* 名 : { L"HY_EGO_DATASET_MODE", L"HY_EGO_DATASET_PATH", L"HY_EGO_DATASET_ID" })
         if (取进程项(名))
@@ -187,6 +187,8 @@ bool 路径交叠(const std::wstring& a, const std::wstring& b) {
     阶段 = L"核验定位及数据目录";
     const bool 有定位 = 核对启动目录(定位目录);
     const bool 有库 = 核对启动目录(请求.绝对目录);
+    if(必须隔离 && 有定位==发布规则)
+        throw std::system_error(ERROR_ACCESS_DENIED,std::system_category(),"发布只接受指定的新隔离库，重开不得重发");
     if (有定位 != 有库) {
         阶段 = 有定位 ? L"原数据目录丢失" : L"原定位目录丢失";
         throw std::system_error(ERROR_PATH_NOT_FOUND, std::system_category(), "启动位置不成对");
@@ -516,7 +518,15 @@ const 重构_停门关闭& 重构_停门装配::关闭() noexcept {
         if (!重构_核首轮配置(配置)) return 拒(判::配置拒绝);
         配置_.emplace(配置);
         auto 地址 = 网页地址输出::仅浏览器;
-        auto 定位 = 取得自动定位(true, 地址, 租约_, 回.阶段);
+#ifdef HY_EGO_ISOLATED_ASSEMBLY
+        // 项目所有者的单次部署请求必须指名本轮独占根，不是业务放行开关。
+        const auto 请求=取进程项(L"HY_EGO_PUBLISH_WEB_POLICY_V1");
+        const auto 隔离根=取进程项(L"HY_EGO_ISOLATED_ROOT");
+        if(请求 && (!隔离根 || 隔离根->empty() || *请求!=L"ARCH-L3-01/20270101-2021/v1@"+*隔离根))
+            return 拒(判::配置拒绝);
+        受理隔离规则发布_=请求.has_value();
+#endif
+        auto 定位 = 取得自动定位(true, 地址, 租约_, 回.阶段,受理隔离规则发布_);
         回.阶段 = L"受控路径";
         if (地址 != 网页地址输出::仅浏览器 || 定位.绝对目录.empty() || 定位.绝对目录.size() > INT_MAX)
             return 拒(判::路径无效);

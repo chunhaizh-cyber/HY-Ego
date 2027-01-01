@@ -25,6 +25,7 @@ class 重构_世界树引用组合 final {
     friend class 新_外设世界树类;
     friend class 接收需求认知服务;
     using 重构_陈述核签=重构_关系实例类::重构_陈述核签;
+    static bool 核交答义(const 重构_关系实例类&,const 重构_组成服务&,重构_答义&,基础数据::变化组&,bool,重构_结构回执&);
     static 重构_陈述回执 核交需要(const 重构_关系实例类&,const 重构_存在类&,const 重构_组成服务&,const 重构_特征值类&,const 重构_陈述核签&,
         基础数据::变化组&,bool) noexcept;
     static bool 联合指代(const 重构_关系实例类&,const 重构_存在类&,const 重构_组成服务&,

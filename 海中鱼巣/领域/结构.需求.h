@@ -52,6 +52,8 @@ struct 重构_原需求缺项 {
     基础数据::稳定码 原需求{},形式确定值特征{};
     std::int64_t 内容确认{},求助{};
     bool 三栏已定{},本轮核定{};
+    std::optional<重构_目标形式> 已取形式;
+    基础数据::稳定码 形式来源{};
     std::optional<基础数据::发布结果> 首建回执;
 };
 // 只在本轮受保护的原问读取中有效。确定值、内容确认、求助分别来自 D 的三个 F。
@@ -91,7 +93,7 @@ class 重构_需求类 final {
     using 根槽=std::array<基础数据::稳定码,6>;
     新_基础数据集* 库_{};
     bool 受控_{};
-    std::array<基础数据::稳定码,29> 键_{};
+    std::array<基础数据::稳定码,31> 键_{};
     bool 办完善子(const 重构_双根服务&,const 重构_完成服务&,const struct 重构_完善来源&,
         bool,重构_根需求&,基础数据::变化组&,重构_结构回执&) const;
     bool 办取得子(const 重构_双根服务&,const 重构_完成服务&,const struct 重构_取得提议&,
@@ -101,6 +103,9 @@ class 重构_需求类 final {
         const struct 重构_完善来源* 完善=nullptr) const;
     bool 核树(const 重构_双根服务&,重构_双根&,std::optional<std::size_t>,bool,
         基础数据::变化组&,重构_结构回执&) const;
+    bool 核形式栏(基础数据::稳定码,std::int64_t,重构_原需求缺项&,基础数据::变化组&,重构_结构回执&) const;
+    bool 办形式回答(const 重构_组成服务&,基础数据::稳定码,const 重构_答前字段&,基础数据::稳定码,
+        std::int64_t,bool,基础数据::变化组&,重构_结构回执&) const;
     bool 核形式原问结构(新_基础数据集&,const 重构_先天概念类&,const 重构_组成服务&,const struct 重构_本问&,
         重构_答前字段&,基础数据::变化组&,重构_结构回执&) const;
     bool 取槽(const 重构_先天概念类&,根槽&,基础数据::变化组&,重构_结构回执&) const;

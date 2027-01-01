@@ -482,6 +482,7 @@ struct 重构_前驱环境 {
     const class 重构_因果类& 因;
     const class 重构_动态概念类& 动;
     const 重构_加工服务& 加工;
+    const class 现实执行安全治理* 安全{};
 };
 struct 重构_逆推结果 : 重构_结构回执 {
     std::optional<重构_取得提议> 提议;
