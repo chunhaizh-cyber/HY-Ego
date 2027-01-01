@@ -11201,7 +11201,8 @@ struct 新_任务管理线程类::取得循环 {
         return 毫秒 && 毫秒<=static_cast<std::uint64_t>(
             std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::duration::max()/2).count());
     }
-    bool 绑定停门(){
+    答 首核;
+    bool 绑定停门(const std::function<答()>& 复核){
         const auto& 配=入.配置;
         if(!配.自我线程邮箱容量 || !配.任务管理线程邮箱容量 || !合法等待(配.线程进入等待毫秒) ||
            !合法等待(配.线程停止回收等待毫秒))return false;
@@ -11209,7 +11210,16 @@ struct 新_任务管理线程类::取得循环 {
         const auto 截止=std::chrono::steady_clock::now()+std::chrono::milliseconds(配.线程进入等待毫秒);
         std::size_t i=0;
         for(auto 位:{岗::管理,岗::任务工作,岗::自我消息,岗::自我工作})
-            线程[i++]=std::jthread([this,位]{执行(位);});
+            线程[i++]=std::jthread([this,位,核收=位==岗::自我工作 ? 复核 : std::function<答()>{}]() mutable {
+                // 入岗见证之前完成，锁保护已入的移交。其余岗位仍在未启等待。
+                if(位==岗::自我工作){
+                    try{首核=核收();}
+                    catch(const std::bad_alloc&){首核.状态=判::资源失败;}
+                    catch(...){首核.状态=判::内部不一致;}
+                    核收=nullptr;
+                }
+                执行(位);
+            });
         return 变.wait_until(持,截止,[&]{return 已入==线程.size();});
     }
     轮 当前=轮::未启;
@@ -11546,7 +11556,8 @@ struct 新_任务管理线程类::取得循环 {
 };
 
 重构_结构回执 新_任务管理线程类::绑定取得循环(const 重构_前驱环境& 环,const 重构_管理承接结果& 原,
-    网页外设运行模块& 页,const 重构_方法登记环境& 法,std::shared_ptr<取得循环>& 出) noexcept {
+    网页外设运行模块& 页,const 重构_方法登记环境& 法,
+    const std::function<重构_结构回执()>& 复核,std::shared_ptr<取得循环>& 出) noexcept {
     using namespace 定键内部;
     return 受理<答>([&](答& 回){
         if(出 || !原.承接 || 原.承接->归属.任务!=环.定位.任务 ||
@@ -11556,7 +11567,9 @@ struct 新_任务管理线程类::取得循环 {
         if(页.来话提示_){回.状态=判::重复;return;}
         auto 候选=std::make_shared<取得循环>(环,原,页,法);
         try{
-            if(!候选->绑定停门()){回.状态=判::资源失败;return;}
+            if(!复核){回.状态=判::未初始化;return;}
+            if(!候选->绑定停门(复核)){回.状态=判::资源失败;return;}
+            if(候选->首核.状态!=判::已读){回=std::move(候选->首核);return;}
         }catch(const std::system_error&){回.状态=判::资源失败;return;}
         页.确认提示_=[弱=std::weak_ptr<取得循环>(候选)](const 网页对话框目标& 目标){
             using 轮=取得循环::轮;
