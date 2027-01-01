@@ -222,8 +222,8 @@ bool 重构_场景类::核全局(答& 回, 全局核查* 联) const {
             if (出 != 边 || 入 != 边) { 回.状态 = 判::前提变化; return false; }
             if (!核引用(读.逐项[11], 边.目标, 键_[3], 键_[4], 回)
                 || !核引用(读.逐项[12], 边.目标, 键_[5], 类型.编码, 回)) return false;
-            重构_零特征身份 身份{};
-            if (!存在_.核验(读, 起, 边.目标, 身份, 回)) return false;
+            重构_世界存在身份 身份{};
+            if (!存在_.核世界身份(读, 起, 边.目标, 身份, 回)) return false;
             for (std::size_t i = 0; i < 序.size(); ++i) {
                 const auto 位 = 序[i];
                 const auto& 父 = 路径->路[i];
@@ -1111,7 +1111,7 @@ bool 重构_场景类::核成员行(const 命中& 项,稳定码 本,稳定码& �
 } // namespace 海中鱼巣
 
 namespace 海中鱼巣 {
-bool 重构_场景类::核内窗归属(const 重构_内窗参与& 内,const std::set<稳定码>& 身份,变化组& 组,答& 回) const {
+bool 重构_场景类::核内窗归属(const 重构_内窗参与& 内,const std::set<稳定码>& 身份,变化组& 组,答& 回,稳定码& 共同父) const {
     auto 拒=[&](){回.状态=判::引用冲突;return false;};
     constexpr std::array 名{"HY-Ego/7130/唯一自我/v1","HY-Ego/7150/单例目标字段/v1","HY-Ego/4202/临时交互自我字段/v1"};
     std::array<稳定码,3> 键{};
@@ -1136,6 +1136,7 @@ bool 重构_场景类::核内窗归属(const 重构_内窗参与& 内,const std:
     if(!我父)return false;
     if(场父->源!=我父->源 || 身份.contains(场父->源) || 场父->源==稳定码{} ||
        场父->目标!=内.场景 || 我父->目标!=内.自我)return 拒();
+    共同父=场父->源;
     return true;
 }
 }

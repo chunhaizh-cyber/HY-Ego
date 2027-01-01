@@ -17,7 +17,7 @@ struct 重构_世界登记 {
 struct 重构_世界根信息 {
     重构_场景身份 场景, 全局根;
     重构_世界类型身份 类型;
-    重构_零特征身份 身份;
+    重构_世界存在身份 身份;
     基础数据::稳定码 挂接;
 };
 struct 重构_世界结果 : 重构_结构回执 {
@@ -97,7 +97,7 @@ struct 重构_外设标识结果 : 重构_结构回执 { std::optional<重构_�
 
 class 重构_场景类 final {
     friend class 重构_世界树引用组合;
-    bool 核内窗归属(const struct 重构_内窗参与&,const std::set<基础数据::稳定码>&,基础数据::变化组&,重构_结构回执&) const;
+    bool 核内窗归属(const struct 重构_内窗参与&,const std::set<基础数据::稳定码>&,基础数据::变化组&,重构_结构回执&,基础数据::稳定码&) const;
     friend class 重构_世界树变化组合;
 
     friend class 重构_任务承接;
