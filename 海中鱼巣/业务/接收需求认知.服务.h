@@ -304,7 +304,7 @@ public:
 private:
     static 重构_需要取材结果 联取入站需要(const struct 重构_窗口出站环境&,const struct 重构_交往内容&,
         const 重构_解析类&,const 重构_表达模式类&,const 重构_名称类&,重构_自然句身份,重构_材料身份,
-        const 重构_接收根来源&,std::size_t,基础数据::变化组&) noexcept;
+        const 重构_接收根来源&,std::size_t,基础数据::变化组&,const 重构_窗口消息* 已核=nullptr) noexcept;
 public:
     // 仅接收已完成分界且实际只使用双方角色的整句。外设 M 不写入内部解析。
     static 重构_解析结果 保存双方语境解析(const struct 重构_窗口出站环境&,const struct 重构_交往内容&,

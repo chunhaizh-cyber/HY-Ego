@@ -48,7 +48,9 @@ class 重构_世界树引用组合 final {
     static bool 核内窗参与(const 重构_存在类&,const 重构_组成服务&,const 重构_外设窗口&,const 重构_内窗参与&,bool,基础数据::变化组&,重构_结构回执&);
     static 重构_窗口消息结果 读消息(const 重构_窗口消息类&,const 重构_存在类&,const 重构_组成服务&,const 重构_特征值类&,
         基础数据::稳定码 场,基础数据::稳定码 消息,const 重构_外设窗口* 本窗,std::uint64_t 实发序号,
-        基础数据::变化组* 来话联收=nullptr,bool 取在先=false) noexcept;
+        基础数据::变化组* 来话联收=nullptr,重构_外设窗口* 留页=nullptr) noexcept;
+    static 重构_窗口消息结果 联取来话(const 重构_窗口出站环境&,基础数据::稳定码,基础数据::变化组&,重构_外设窗口* =nullptr) noexcept;
+    static bool 联取在先(const 重构_窗口出站环境&,const 重构_外设窗口&,重构_窗口消息结果&,基础数据::变化组&,重构_结构回执&);
     static 重构_窗口消息结果 读取队首(const 重构_窗口消息类&,const 重构_存在类&,const 重构_组成服务&,const 重构_特征值类&,
         const 重构_外设窗口&) noexcept;
     static 重构_交互确认结果 办理交互确认(const 重构_窗口消息类&,const 重构_存在类&,const 重构_组成服务&,

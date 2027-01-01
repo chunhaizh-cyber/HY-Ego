@@ -95,7 +95,9 @@ class 重构_窗口消息类 final {
     friend class 网页外设运行模块;
     friend class 接收需求认知服务;
     void 核读队首(const 重构_外设窗口& 页,const 重构_组成服务& 服务,const 重构_特征值类& 值,const 重构_外设窗口& 原,基础数据::变化组& 组,重构_窗口消息结果& 回) const;
-    void 核读消息(const 重构_外设窗口& 页,const 重构_组成服务& 服务,const 重构_特征值类& 值,码 消息,const 重构_外设窗口* 本窗,std::uint64_t 实发序号,基础数据::变化组* 来话联收,bool 取在先,bool 按输出,基础数据::变化组& 组,重构_窗口消息结果& 回) const;
+    bool 核在先(const 重构_外设窗口&,const 重构_组成服务&,const 重构_特征值类&,const 重构_窗口消息&,
+        基础数据::变化组&,重构_结构回执&,std::vector<重构_窗口消息结果::在先原据>&) const;
+    void 核读消息(const 重构_外设窗口& 页,const 重构_组成服务& 服务,const 重构_特征值类& 值,码 消息,const 重构_外设窗口* 本窗,std::uint64_t 实发序号,基础数据::变化组* 来话联收,bool 按输出,基础数据::变化组& 组,重构_窗口消息结果& 回) const;
     bool 定位原据(const 重构_传输凭据&,码&,基础数据::变化组&,重构_结构回执&) const;
     bool 核出站凭据(const 重构_外设窗口&,const 重构_传输凭据&,基础数据::变化组&,重构_结构回执&) const;
     bool 保存正文(重构_特征值类&,const 重构_传输凭据&,码&,重构_窗口消息结果&) const;
