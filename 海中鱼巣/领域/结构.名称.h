@@ -32,7 +32,7 @@ class 重构_名称类 final {
     friend class 重构_世界树引用组合;
     friend class 重构_名称初始化;
     friend class 重构_指代初始化;
-    friend class 重构_解析类;
+    friend class 重构_词序取材;
     struct 已核词 {
         const 重构_词条信息& 词;
         const 重构_条文来源& 来源;

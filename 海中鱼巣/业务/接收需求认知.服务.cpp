@@ -10249,7 +10249,7 @@ namespace 海中鱼巣 {
         if(!词.empty()){
             std::vector<重构_句界> 范围;
             for(const auto& [段,点]:词)范围.push_back({段.first,段.second});
-            auto 据=解.合查(句,合同,范围,&名,&联);
+            auto 据=重构_词序取材::合查(解,句,合同,范围,&名,&联);
             if(!据.信息){static_cast<答&>(回)=std::move(据);return;}
             出.名称=std::move(据.信息);
             const auto& 证=*出.名称;

@@ -41,6 +41,7 @@ class 重构_词条类 final {
     friend class 重构_语法初始化;
     friend class 重构_语言类;
     friend class 重构_解析类;
+    friend class 重构_词序取材;
     friend class 重构_词出现类;
     bool 核片段域(重构_语言身份,重构_材料身份&,重构_结构回执&) const;
     重构_词条结果 查域内片段(重构_语言身份,重构_材料身份,std::string_view,

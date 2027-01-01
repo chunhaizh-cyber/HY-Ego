@@ -21,7 +21,7 @@ namespace 海中鱼巣 {
         区间.reserve(static_cast<std::size_t>(甲*乙));
         for(auto 首=范围.起始;首<范围.结束;++首)
             for(auto 末=首;末<范围.结束;++末)区间.push_back({首,末+1});
-        auto 取=解析.合查(句,合同,区间,&名称,联);
+        auto 取=合查(解析,句,合同,区间,&名称,联);
         if(!取.信息){static_cast<重构_结构回执&>(回)=std::move(取);return;}
         重构_词序证据 实{范围,std::move(*取.信息),{}};
         auto 游=范围.起始;
@@ -217,3 +217,84 @@ namespace 海中鱼巣 {
     });
 }
 }
+
+namespace 海中鱼巣 {
+using namespace 基础数据;
+using namespace 定键内部;
+重构_片段结果 重构_词序取材::查询片段(const 重构_解析类& 解析,重构_自然句身份 身份,重构_材料身份 合同,重构_句界 界) noexcept {
+    return 受理<重构_片段结果>([&](重构_片段结果& 回){
+        auto 组=合查(解析,身份,合同,{&界,1},nullptr);
+        static_cast<答&>(回)=std::move(组);
+        if(!组.信息)return;
+        if(组.信息->命中.empty()){回.状态=判::未找到;return;}
+        回.候选=std::move(组.信息->命中.front());
+    });
+}
+
+重构_片段组结果 重构_词序取材::合查(const 重构_解析类& 解析,重构_自然句身份 身份,重构_材料身份 合同,
+    std::span<const 重构_句界> 范围,const 重构_名称类* 名称,变化组* 联) noexcept {
+    return 受理<重构_片段组结果>([&](重构_片段组结果& 回){
+        if(!解析.就绪_ || (名称 && !名称->就绪_)){回.状态=判::未初始化;return;}
+        if(范围.empty() || 合同.编码==稳定码{} || (名称 && &名称->词_!=&解析.词_)){回.状态=判::输入非法;return;}
+        auto 句=解析.句_.获取自然句(身份);
+        if(!句.信息){static_cast<答&>(回)=std::move(句);return;}
+        auto 起=句.信息->范围.结束,止=句.信息->范围.起始;
+        for(auto 界:范围){
+            if(界.起始<0 || 界.起始>=界.结束 || 界.起始<句.信息->范围.起始 || 界.结束>句.信息->范围.结束){
+                回.状态=判::输入非法;return;
+            }
+            起=(std::min)(起,界.起始);
+            止=(std::max)(止,界.结束);
+        }
+        重构_材料身份 域{};
+        if(!解析.词_.核片段域(句.信息->语言,域,回))return;
+        if(域.编码!=合同.编码){回.状态=判::范围未开放;return;}
+        auto 据=解析.取句文(句.信息->原文);
+        if(!据.信息){
+            static_cast<答&>(回)=std::move(据);
+            if(回.状态==判::未找到)回.状态=判::材料缺失;
+            return;
+        }
+        const std::string_view 文=据.信息->原文;
+        std::vector<std::size_t> 字节;
+        std::size_t 末=0;
+        for(std::int64_t i=0;i<止;++i){
+            if(末>=文.size()){回.状态=判::损坏;return;}
+            if(i>=起)字节.push_back(末);
+            do{++末;}while(末<文.size() && (static_cast<unsigned char>(文[末])&0xc0)==0x80);
+        }
+        字节.push_back(末);
+        变化组 保护;
+        重构_片段证据 实{*句.信息,合同,{},{},{},{}};
+        // 键视图只借用本次据.信息的原文，直到本批同根核对完成。
+        std::map<std::string_view,std::optional<重构_词条身份>> 本次;
+        for(auto 界:范围){
+            auto 首=字节.at(界.起始-起);
+            auto 面=文.substr(首,字节.at(界.结束-起)-首);
+            auto [位,新]=本次.try_emplace(面);
+            if(新){
+                重构_条文来源 来源{};
+                auto 词=解析.词_.查域内片段(实.句.语言,合同,面,&保护,名称 ? &来源 : nullptr);
+                if(!词.信息){
+                    if(词.状态==判::未找到)continue;
+                    static_cast<答&>(回)=std::move(词);return;
+                }
+                位->second=词.信息->身份;
+                if(名称){
+                    重构_名称类::已核词 证{*词.信息,来源,面,保护,实.非标量目标,实.指代目标,联 ? &实.投影 : nullptr};
+                    auto 列=名称->列出(词.信息->身份.编码,false,&证);
+                    if(!列.项){static_cast<答&>(回)=std::move(列);return;}
+                    if(!实.名称.emplace(词.信息->身份.编码,std::move(*列.项)).second){回.状态=判::损坏;return;}
+                }
+            }
+            if(位->second)实.命中.push_back({身份,实.句.原文,界,*位->second});
+        }
+        if(!同根复核(解析.库_,保护,回))return;
+        if(联)for(auto& 条:保护.前提)联->前提.push_back(std::move(条));
+        回.信息=std::move(实);
+        回.状态=判::已读;
+        回.步骤=步::交付;
+    });
+}
+
+} // namespace 海中鱼巣
