@@ -5,6 +5,7 @@ namespace 海中鱼巣 {
 // 无状态。每次调用只使用本轮借用的所有者、前提和本片映射。
 class 重构_世界树变化组合 final {
     friend class 重构_世界树引用组合;
+    friend class 重构_任务承接;
     重构_世界树变化组合() = delete;
     static 重构_加工结果 加工(const 重构_场景类&, const 重构_尝试绑定&, const 重构_加工服务&,
         std::optional<重构_颜色材料身份>, 基础数据::变化组* = nullptr, std::optional<重构_存在身份> = {},

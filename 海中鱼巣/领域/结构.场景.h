@@ -1,4 +1,5 @@
 #pragma once
+#include <set>
 #include "结构.关系合同.h"
 #include "结构.动态.h"
 #include "结构.动态概念.h"
@@ -96,13 +97,11 @@ struct 重构_外设标识结果 : 重构_结构回执 { std::optional<重构_�
 
 class 重构_场景类 final {
     friend class 重构_世界树引用组合;
+    bool 核内窗归属(const struct 重构_内窗参与&,const std::set<基础数据::稳定码>&,基础数据::变化组&,重构_结构回执&) const;
     friend class 重构_世界树变化组合;
 
     friend class 重构_任务承接;
     friend class 重构_窗口消息类;
-    bool 追加消息动态(const 重构_加工服务&, const 重构_状态类&,基础数据::稳定码,基础数据::稳定码,
-        const struct 重构_固定投影&,基础数据::本片位置,std::int64_t,基础数据::本片位置&,
-        基础数据::变化组&,重构_结构回执&,bool=false) const;
     friend class 重构_方法登记;
     bool 参加方法(struct 重构_治理参与&) const;
     friend class 重构_关系概念类;
@@ -139,8 +138,6 @@ class 重构_场景类 final {
     bool 动态就绪_ = false, 投影就绪_ = false;
     bool 核发生范围(const 重构_尝试绑定&, const 重构_加工服务&, 基础数据::变化组&, 重构_结构回执&) const;
     bool 核动态挂接(重构_变化参与&, 基础数据::稳定码) const;
-    bool 核写变化段(重构_变化参与&, 重构_基础条件) const;
-    bool 参加引用动态(重构_变化参与&, const 重构_状态类&,bool=false) const;
     bool 同类型标记(基础数据::稳定码 类) const noexcept { return 类==键_[0]; }
     重构_世界结果 核语言归属(const 重构_场景身份&,基础数据::变化组&) const;
     重构_世界组结果 核现实治理范围(基础数据::变化组&) const;

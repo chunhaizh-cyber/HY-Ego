@@ -82,10 +82,9 @@ class 重构_窗口消息类 final {
     std::array<码,34> 键_{};
     bool 同库(const 新_基础数据集& 库) const noexcept {return 库_==&库;}
     码 临时自我字段() const noexcept {return 键_[33];}
-    bool 来话角色(const 重构_存在类&,const 重构_组成服务&,const 重构_外设窗口&,const 重构_内窗参与&,
-        std::uint64_t&,码&,bool,bool,基础数据::变化组&,重构_结构回执&) const;
-    重构_交互确认结果 办理交互确认(const 重构_存在类&,const 重构_组成服务&,
-        const 重构_特征值类&,const 重构_外设窗口&,std::optional<std::int64_t>,基础数据::变化组* 联=nullptr) const noexcept;
+    bool 核来话角色(const 重构_外设窗口&,const 重构_内窗参与&,
+        std::uint64_t&,码&,bool,基础数据::变化组&,重构_结构回执&) const;
+    void 核办确认(const 重构_外设窗口& 页,const 重构_外设窗口& 原页,std::optional<std::int64_t> 提交时刻,基础数据::变化组* 联,std::optional<基础数据::本片位置>& 新,基础数据::变化组& 组,重构_交互确认结果& 回) const;
     bool 核键(基础数据::变化组&,重构_结构回执&) const;
     bool 定位(const 重构_外设窗口&,重构_消息方向,std::uint64_t,码&,基础数据::变化组&,重构_结构回执&) const;
     bool 查出站(int,码,码&,基础数据::变化组&,重构_结构回执&) const;
@@ -95,11 +94,8 @@ class 重构_窗口消息类 final {
     friend class 新_任务工作线程类;
     friend class 网页外设运行模块;
     friend class 接收需求认知服务;
-    重构_窗口消息结果 读取队首(const 重构_存在类&,const 重构_组成服务&,const 重构_特征值类&,
-        const 重构_外设窗口&) const noexcept;
-    重构_窗口消息结果 读消息(const 重构_存在类&,const 重构_组成服务&,const 重构_特征值类&,
-        码 场,码 消息,const 重构_外设窗口* 本窗,std::uint64_t 实发序号,
-        基础数据::变化组* 来话联收=nullptr,bool 取在先=false) const noexcept;
+    void 核读队首(const 重构_外设窗口& 页,const 重构_组成服务& 服务,const 重构_特征值类& 值,const 重构_外设窗口& 原,基础数据::变化组& 组,重构_窗口消息结果& 回) const;
+    void 核读消息(const 重构_外设窗口& 页,const 重构_组成服务& 服务,const 重构_特征值类& 值,码 消息,const 重构_外设窗口* 本窗,std::uint64_t 实发序号,基础数据::变化组* 来话联收,bool 取在先,bool 按输出,基础数据::变化组& 组,重构_窗口消息结果& 回) const;
     bool 定位原据(const 重构_传输凭据&,码&,基础数据::变化组&,重构_结构回执&) const;
     bool 核出站凭据(const 重构_外设窗口&,const 重构_传输凭据&,基础数据::变化组&,重构_结构回执&) const;
     bool 保存正文(重构_特征值类&,const 重构_传输凭据&,码&,重构_窗口消息结果&) const;
@@ -107,8 +103,6 @@ class 重构_窗口消息类 final {
     void 准备确认(码,std::int64_t,基础数据::变化组&) const;
 public:
     重构_结构回执 初始化(新_基础数据集&,重构_引导方式) noexcept;
-    重构_窗口消息结果 按码读取(const 重构_存在类&,const 重构_组成服务&,
-        const 重构_特征值类&,码 场,码 消息) const noexcept;
 };
 }
 

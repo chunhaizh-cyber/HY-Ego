@@ -40,7 +40,25 @@ class 重构_世界树引用组合 final {
         挂接摘要&,基础数据::变化组&,重构_结构回执&, const 重构_加工服务* = nullptr);
     static 重构_窗口消息结果 签发(const 重构_窗口消息类&,const 重构_存在类&,const 重构_组成服务&,重构_特征值类&,
         const 重构_加工服务&,const 重构_外设窗口&,const 重构_传输凭据&) noexcept;
+    friend class 重构_任务承接;
+    friend class 网页外设运行模块;
+    friend class 新_任务工作线程类;
+    friend class 服务对象本能运行服务;
+    static 重构_外设窗口结果 核外窗投影(const 重构_存在类&,const 重构_组成服务&,const 重构_特征值类&,基础数据::稳定码,基础数据::变化组*) noexcept;
+    static bool 核内窗参与(const 重构_存在类&,const 重构_组成服务&,const 重构_外设窗口&,const 重构_内窗参与&,bool,基础数据::变化组&,重构_结构回执&);
+    static 重构_窗口消息结果 读消息(const 重构_窗口消息类&,const 重构_存在类&,const 重构_组成服务&,const 重构_特征值类&,
+        基础数据::稳定码 场,基础数据::稳定码 消息,const 重构_外设窗口* 本窗,std::uint64_t 实发序号,
+        基础数据::变化组* 来话联收=nullptr,bool 取在先=false) noexcept;
+    static 重构_窗口消息结果 读取队首(const 重构_窗口消息类&,const 重构_存在类&,const 重构_组成服务&,const 重构_特征值类&,
+        const 重构_外设窗口&) noexcept;
+    static 重构_交互确认结果 办理交互确认(const 重构_窗口消息类&,const 重构_存在类&,const 重构_组成服务&,
+        const 重构_特征值类&,const 重构_外设窗口&,std::optional<std::int64_t>,基础数据::变化组* 联=nullptr) noexcept;
+    static bool 来话角色(const 重构_窗口消息类&,const 重构_存在类&,const 重构_组成服务&,const 重构_外设窗口&,const 重构_内窗参与&,
+        std::uint64_t&,基础数据::稳定码&,bool,bool,基础数据::变化组&,重构_结构回执&);
 public:
+    static 重构_外设窗口结果 按场景读取外设窗口(const 重构_存在类& 本体,const 重构_组成服务& 服务,const 重构_特征值类& 值,基础数据::稳定码 场) noexcept {return 核外窗投影(本体,服务,值,场,nullptr);}
+    static 重构_窗口消息结果 按码读取(const 重构_窗口消息类&,const 重构_存在类&,const 重构_组成服务&,
+        const 重构_特征值类&,基础数据::稳定码 场,基础数据::稳定码 消息) noexcept;
     static 重构_外设来源结果 按场景读取词典来源(const 重构_存在类& 本体,const 重构_组成服务& 服务,
         const 重构_特征值类& 值,基础数据::稳定码 场) noexcept {
         return 办理来源(本体,服务,值,nullptr,nullptr,场);
