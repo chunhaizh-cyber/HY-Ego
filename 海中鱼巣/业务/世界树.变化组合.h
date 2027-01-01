@@ -4,10 +4,15 @@
 namespace 海中鱼巣 {
 // 无状态。每次调用只使用本轮借用的所有者、前提和本片映射。
 class 重构_世界树变化组合 final {
+    friend class 重构_世界树引用组合;
     重构_世界树变化组合() = delete;
     static 重构_加工结果 加工(const 重构_场景类&, const 重构_尝试绑定&, const 重构_加工服务&,
         std::optional<重构_颜色材料身份>, 基础数据::变化组* = nullptr, std::optional<重构_存在身份> = {},
         struct 重构_二值域据* 域据 = nullptr) noexcept;
+    static bool 追加引用变化(const 重构_场景类&,const 重构_加工服务&,const 重构_状态类&,
+        基础数据::稳定码,基础数据::稳定码,const 重构_固定投影&,基础数据::本片位置,std::int64_t,
+        基础数据::本片位置&,基础数据::变化组&,重构_结构回执&,bool 数量=false);
+    static bool 引用变化段(const 重构_场景类&,重构_变化参与&,const 重构_状态类&,bool);
     static bool 组成动态(const 重构_场景类&, 重构_变化参与&, const 重构_组成服务&, bool);
     static bool 核写变化段(const 重构_场景类&, 重构_变化参与&, 重构_基础条件);
     static 重构_经验结果 读定义(const 重构_因果类&, const 重构_场景类&, const 重构_加工服务&, 重构_因果身份,

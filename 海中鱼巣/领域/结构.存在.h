@@ -110,6 +110,7 @@ struct 重构_外设窗口结果 : 重构_结构回执 {
 };
 
 class 重构_存在类 final {
+    friend class 重构_世界树引用组合;
     friend class 重构_世界树变化组合;
 
     friend class 重构_任务承接;

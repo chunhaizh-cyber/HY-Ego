@@ -33,6 +33,7 @@ struct 重构_词条定位结果 : 重构_结构回执 {
     std::optional<重构_特征身份> 特征;
 };
 class 重构_词条类 final {
+    friend class 重构_世界树引用组合;
     friend class 重构_方法类;
     friend class 重构_词条范围类;
     重构_词条键结果 取键(重构_词条身份,基础数据::变化组*) const noexcept;
@@ -66,8 +67,6 @@ class 重构_词条类 final {
         std::optional<std::size_t> 动态位{};
         bool 改变{};
     };
-    bool 参加挂接(const 重构_词条信息&,const 重构_状态类&,基础数据::稳定码,挂接操作,
-        挂接摘要&,基础数据::变化组&,重构_结构回执&, const 重构_加工服务* = nullptr) const;
     重构_词条结果 已核定位(重构_规范化输入,基础数据::稳定码,bool,基础数据::变化组*) const noexcept;
     重构_词条结果 定位(重构_规范化输入, bool, 基础数据::变化组* = nullptr) const noexcept;
 public:

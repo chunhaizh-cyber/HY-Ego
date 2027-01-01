@@ -1,0 +1,24 @@
+#pragma once
+#include "../领域/结构.名称.h"
+#include "../领域/结构.窗口消息.h"
+
+namespace 海中鱼巣 {
+class 重构_世界树引用组合 final {
+    重构_世界树引用组合() = delete;
+    friend class 重构_名称初始化;
+    friend class 重构_指代初始化;
+    friend class 新_外设世界树类;
+    using 已核名称=重构_名称类::已核名称;
+    using 挂接操作=重构_词条类::挂接操作;
+    using 挂接摘要=重构_词条类::挂接摘要;
+    static 重构_名称结果 核绑定(const 重构_名称类&,重构_名称身份,const 重构_名称裁决&,
+        基础数据::变化组&,已核名称&,bool) noexcept;
+    static 重构_名称结果 首次绑定(const 重构_名称类&,const 重构_名称裁决&) noexcept;
+    static bool 参加挂接(const 重构_词条类&,const 重构_词条信息&,const 重构_状态类&,基础数据::稳定码,挂接操作,
+        挂接摘要&,基础数据::变化组&,重构_结构回执&, const 重构_加工服务* = nullptr);
+    static 重构_窗口消息结果 签发(const 重构_窗口消息类&,const 重构_存在类&,const 重构_组成服务&,重构_特征值类&,
+        const 重构_加工服务&,const 重构_外设窗口&,const 重构_传输凭据&) noexcept;
+public:
+    static 重构_名称退出结果 退出普通名称(const 重构_名称类&,const 重构_名称信息&) noexcept;
+};
+}
