@@ -6,6 +6,9 @@
 namespace 海中鱼巣 {
 class 重构_世界树引用组合 final {
     重构_世界树引用组合() = delete;
+    friend class 重构_外设来源;
+    static 重构_外设来源结果 办理来源(const 重构_存在类&,const 重构_组成服务&,const 重构_特征值类&,
+        const std::string*,重构_特征值类*,std::optional<基础数据::稳定码>) noexcept;
     friend class 重构_名称初始化;
     friend class 重构_指代初始化;
     friend class 新_外设世界树类;
@@ -27,6 +30,10 @@ class 重构_世界树引用组合 final {
     static 重构_窗口消息结果 签发(const 重构_窗口消息类&,const 重构_存在类&,const 重构_组成服务&,重构_特征值类&,
         const 重构_加工服务&,const 重构_外设窗口&,const 重构_传输凭据&) noexcept;
 public:
+    static 重构_外设来源结果 按场景读取词典来源(const 重构_存在类& 本体,const 重构_组成服务& 服务,
+        const 重构_特征值类& 值,基础数据::稳定码 场) noexcept {
+        return 办理来源(本体,服务,值,nullptr,nullptr,场);
+    }
     static 重构_词条结果 建立或取得词条(const 重构_词条类&,重构_规范化输入) noexcept;
     static 重构_名称退出结果 退出普通名称(const 重构_名称类&,const 重构_名称信息&) noexcept;
 };

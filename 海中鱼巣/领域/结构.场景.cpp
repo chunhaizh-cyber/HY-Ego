@@ -1105,3 +1105,36 @@ using namespace 定键内部;
     return 取世界根组(范围,&组);
 }
 }
+
+namespace 海中鱼巣 {
+读取项 重构_场景类::场景类型项(稳定码 本) const {return 读取项{宿主字段项{本,键_[3]}};}
+读取项 重构_场景类::直属成员项(稳定码 本) const {return 读取项{宿主字段项{本,成员键_[0]}};}
+读取项 重构_场景类::反查成员项(稳定码 人) const {return 读取项{目标引用项{人,成员键_[0]}};}
+bool 重构_场景类::核场景类型(const std::vector<命中>& 行,稳定码 本,答& 回) const {
+    return 核引用(行,本,键_[3],键_[4],回);
+}
+bool 重构_场景类::核成员反向(const std::vector<命中>& 行,稳定码 本,稳定码 人,答& 回) const {
+    return 核引用(行,本,成员键_[0],人,回);
+}
+bool 重构_场景类::取单成员(const std::vector<命中>& 行,稳定码 本,稳定码& 人,答& 回) const {
+    auto* 字=定键内部::单字段(行,本,成员键_[0],回);
+    if(!字)return false;
+    auto* 引=std::get_if<稳定码>(&字->内容);
+    if(!引 || *引==稳定码{} || *引==本){回.状态=判::损坏;return false;}
+    人=*引;
+    return true;
+}
+bool 重构_场景类::核成员行(const 命中& 项,稳定码 本,稳定码& 人) const {
+    auto* 字=项.全项 ? std::get_if<字段关系>(&*项.全项) : nullptr;
+    auto* 引=字 ? std::get_if<稳定码>(&字->内容) : nullptr;
+    if(!引 || 字->编码!=项.编码 || 字->宿主!=本 || 字->键!=成员键_[0] || *引==本 || *引==稳定码{})return false;
+    人=*引;
+    return true;
+}
+本片位置 重构_场景类::准备直属场景(稳定码 根,变化组& 组) const {
+    const 本片位置 场{组.项.size()};
+    组.项.emplace_back(变化项{新节点{端点{根},3}});
+    组.项.emplace_back(变化项{新字段{场,键_[3],端点{键_[4]}}});
+    return 场;
+}
+} // namespace 海中鱼巣

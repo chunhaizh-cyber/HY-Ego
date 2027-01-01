@@ -70,6 +70,7 @@ struct 重构_文本成员结果 : 重构_结构回执 { std::optional<重构_�
 // 调用期凭据只由同库的外设来源所有者产生。端点不在库外再编号。
 class 重构_外设目标 final {
     friend class 重构_存在类;
+    friend class 重构_世界树引用组合;
     friend class 重构_场景类;
     const 重构_场景类* 所属_;
     基础数据::稳定码 根_,场_,点_;
@@ -124,9 +125,11 @@ class 重构_存在类 final {
     重构_外设窗口结果 办理外设窗口(const 重构_组成服务&,const 重构_特征值类&,
         基础数据::稳定码,const std::array<std::string,2>*,重构_特征值类*,基础数据::变化组* 联=nullptr) const noexcept;
     friend class 重构_需求类;
-    friend class 重构_外设来源;
-    重构_外设来源结果 办理来源(const 重构_组成服务&, const 重构_特征值类&,
-        const std::string*, 重构_特征值类*, std::optional<基础数据::稳定码>) const noexcept;
+    static 重构_结构结论 批次材料失败(重构_特征值回执&,重构_结构回执&);
+    void 取专属标记(基础数据::读取请求&) const;
+    bool 核专属标记(const 基础数据::读取结果&,std::size_t,重构_结构回执&) const;
+    void 准备本体类型(基础数据::本片位置,基础数据::变化组&) const;
+    bool 参加专属核定(基础数据::端点,std::span<const 基础数据::端点>,基础数据::端点&,基础数据::变化组&,重构_结构回执&) const;
     friend class 重构_特征概念类;
     bool 核集合目标(基础数据::稳定码, bool, 基础数据::稳定码&, 基础数据::变化组&, 重构_结构回执&) const;
     friend class 重构_自我初始化;
@@ -199,10 +202,6 @@ public:
     重构_外设窗口结果 按场景读取外设窗口(const 重构_组成服务& 服务,const 重构_特征值类& 值,
         基础数据::稳定码 场) const noexcept {return 办理外设窗口(服务,值,场,nullptr,nullptr);}
     // 只核库内事实。提供者可用性及本次批次匹配由外设所有者另核。
-    重构_外设来源结果 按场景读取词典来源(const 重构_组成服务& 服务,
-        const 重构_特征值类& 值, 基础数据::稳定码 场) const noexcept {
-        return 办理来源(服务,值,nullptr,nullptr,场);
-    }
     重构_直接特征结果 读取直接特征身份(重构_存在身份) const noexcept;
     重构_结构回执 初始化组成(重构_引导方式) noexcept;
     重构_零特征结果 核零特征身份(const 重构_存在身份&) const noexcept;
