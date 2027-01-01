@@ -28,6 +28,7 @@ struct 重构_句型记录 {
     std::string 版本;
     std::int64_t 行{};
     基础数据::稳定码 内容定义{};
+    基础数据::稳定码 基础疑问{},取值关系{}; // 后者按疑问父边核得，非重复写入
 };
 class 重构_句型组 final {
     friend class 重构_语法初始化;
@@ -41,6 +42,7 @@ public:
 struct 重构_句型结果 : 重构_结构回执 { std::optional<重构_句型记录> 信息; };
 class 重构_句型类 final {
     friend class 重构_表达模式类;
+    friend class 字段询问语言服务;
     friend class 重构_词序取材;
     friend class 重构_表达组织类;
     friend class 重构_表达初始化;
@@ -48,7 +50,7 @@ class 重构_句型类 final {
     const 重构_语言类& 语言_;
     const 重构_关系概念类& 关系_;
     重构_签发服务 主_;
-    std::array<基础数据::稳定码,37> 键_{};
+    std::array<基础数据::稳定码,38> 键_{};
     bool 就绪_{},首建_{};
     重构_句型结果 处理(std::string_view,重构_句型身份,const 重构_句型记录*,基础数据::变化组* 保护=nullptr,
         std::optional<重构_基础定义>* 陈述=nullptr) const noexcept;

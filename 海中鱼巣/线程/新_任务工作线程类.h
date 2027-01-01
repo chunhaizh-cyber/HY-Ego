@@ -246,7 +246,7 @@ class 新_任务工作线程类 final {
         const 重构_方法登记环境&,const 重构_引述成文&,重构_询问筹办据&) noexcept;
     static 重构_取得工作结果 读取取得候选(const 重构_前驱环境&,const 重构_方法登记环境&,
         重构_调度工作域&,const 重构_调度读取&,const 重构_任务现态&) noexcept;
-    static 重构_表达条件结果 核表达直接条件(const 重构_方法登记环境&,const 重构_表达配对&,
+    static 重构_表达条件结果 核表达直接条件(const 重构_方法登记环境&,const struct 重构_候选方法材料&,
         const 重构_窗口出站环境&) noexcept;
     static 重构_窗口消息结果 独读表达设备结果(const 重构_窗口出站环境&,
         基础数据::稳定码 表达需求,基础数据::稳定码 输出) noexcept;

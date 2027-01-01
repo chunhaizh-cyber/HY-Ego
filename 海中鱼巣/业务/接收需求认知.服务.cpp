@@ -10502,6 +10502,17 @@ namespace 海中鱼巣 {
             if(原.内场!=反向.内部场景 || 原.询问者!=反向.说话者 ||
                原.受询者!=反向.受话者 || 原.语言!=语.编码 || 原.字段!=境.形式类型 ||
                原.范围!=境.形式范围)return true;
+            auto 域=境.图.读取需求范围(重构_需求范围::根);
+            if(域.状态!=判::已读){static_cast<答&>(回)=std::move(域);return false;}
+            const auto& 根=域.定义.at(1);
+            const auto& 项=根.引用.at(重构_定义角色::项目);
+            const auto& 值=根.引用.at(重构_定义角色::内容);
+            const auto it=std::find(项.begin(),项.end(),原.字段);
+            if(根.身份!=原.宿主范围 || 项.size()!=值.size() || it==项.end() ||
+               std::count(项.begin(),项.end(),原.字段)!=1 || 值.at(it-项.begin())!=原.范围){
+                回.状态=判::引用冲突;return false;
+            }
+            for(auto& 条:域.保护.前提)联.前提.push_back(std::move(条));
             // 每次接收有独立的双方记录。沿原角色反查最初的 M，不能用答句的提交序号替代。
             auto 原窗=反向;
             原窗.原角色=原.双方;
