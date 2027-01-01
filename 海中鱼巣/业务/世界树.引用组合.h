@@ -45,13 +45,15 @@ class 重构_世界树引用组合 final {
     friend class 新_任务工作线程类;
     friend class 服务对象本能运行服务;
     static 重构_外设窗口结果 核外窗投影(const 重构_存在类&,const 重构_组成服务&,const 重构_特征值类&,基础数据::稳定码,基础数据::变化组*) noexcept;
-    static bool 核内窗参与(const 重构_存在类&,const 重构_组成服务&,const 重构_外设窗口&,const 重构_内窗参与&,bool,基础数据::变化组&,重构_结构回执&);
+    static bool 核内窗参与(const 重构_存在类&,const 重构_组成服务&,const 重构_外设窗口&,const 重构_内窗参与&,bool,基础数据::变化组&,重构_结构回执&,std::array<基础数据::稳定码,2>* 标识态=nullptr);
     static 重构_窗口消息结果 读消息(const 重构_窗口消息类&,const 重构_存在类&,const 重构_组成服务&,const 重构_特征值类&,
         基础数据::稳定码 场,基础数据::稳定码 消息,const 重构_外设窗口* 本窗,std::uint64_t 实发序号,
         基础数据::变化组* 来话联收=nullptr,重构_外设窗口* 留页=nullptr) noexcept;
     static 重构_窗口消息结果 联取出站(const 重构_窗口消息类&,const 重构_存在类&,const 重构_组成服务&,const 重构_特征值类&,
-        const 重构_外设窗口&,基础数据::稳定码 输出,std::uint64_t 实发序号) noexcept;
+        const 重构_外设窗口&,基础数据::稳定码 输出,std::uint64_t 实发序号,基础数据::变化组* 联=nullptr) noexcept;
     static 重构_窗口消息结果 联取来话(const 重构_窗口出站环境&,基础数据::稳定码,基础数据::变化组&,重构_外设窗口* =nullptr) noexcept;
+    static bool 核原入尾(const 重构_窗口出站环境&,const 重构_外设窗口&,基础数据::稳定码,基础数据::稳定码,
+        基础数据::稳定码,基础数据::稳定码,std::int64_t,基础数据::变化组&,重构_结构回执&,struct 重构_原子动态投影* 结果=nullptr);
     static bool 联取在先(const 重构_窗口出站环境&,const 重构_外设窗口&,重构_窗口消息结果&,基础数据::变化组&,重构_结构回执&);
     static 重构_窗口消息结果 读取队首(const 重构_窗口消息类&,const 重构_存在类&,const 重构_组成服务&,const 重构_特征值类&,
         const 重构_外设窗口&) noexcept;
