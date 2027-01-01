@@ -2,11 +2,17 @@
 
 #include <algorithm>
 #include <bit>
+#include <charconv>
+#include <new>
+#include <stdexcept>
 #include <limits>
 #include <type_traits>
 
 namespace 海中鱼巣::基础数据 {
 namespace {
+constexpr std::uint64_t 十进制组基 = 1'000'000'000;
+constexpr std::size_t 十进制组宽 = 9;
+
 void 写字(字节串& 输出, std::uint64_t 字) {
     for (int 位 = 56; 位 >= 0; 位 -= 8) 输出.push_back(static_cast<std::uint8_t>(字 >> 位));
 }
@@ -49,6 +55,91 @@ std::strong_ordering 稳定码::operator<=>(const 稳定码& 右) const noexcept
 
 bool 稳定码::operator==(const 稳定码& 右) const noexcept {
     return 编码器::全码比较(*this, 右) == 0;
+}
+
+std::variant<std::string, 结论> 稳定码::转十进制(std::size_t 字符预算) const noexcept {
+    if (!高字 && !低字) return 结论::空编码;
+    if (!字符预算) return 结论::资源失败;
+    try {
+        if (!高字) {
+            char 文[20];
+            const auto 末 = std::to_chars(文, 文 + sizeof 文, 低字).ptr;
+            if (static_cast<std::size_t>(末 - 文) > 字符预算) return 结论::资源失败;
+            return std::string(文, 末);
+        }
+        // n 个高字的值至少为 2^(64n)，必有 19n + 1 位或更多。
+        if (高字->size() > (字符预算 - 1) / 19) return 结论::资源失败;
+        auto 字列 = *高字;
+        字列.push_back(低字);
+        std::string 文;
+        std::size_t 首 = 0;
+        while (首 < 字列.size()) {
+            std::uint64_t 余 = 0;
+            for (auto 位 = 首; 位 < 字列.size(); ++位) {
+                auto& 字 = 字列[位];
+                const auto 上 = (余 << 32) | (字 >> 32);
+                const auto 下 = ((上 % 十进制组基) << 32) | static_cast<std::uint32_t>(字);
+                字 = ((上 / 十进制组基) << 32) | (下 / 十进制组基);
+                余 = 下 % 十进制组基;
+            }
+            if (!字列[首]) ++首;
+            // 从最低组起逆写。中间组即使为零也占满九位。
+            for (std::size_t 位 = 0; 位 < 十进制组宽; ++位) {
+                if (文.size() == 字符预算) return 结论::资源失败;
+                文.push_back(static_cast<char>('0' + 余 % 10));
+                余 /= 10;
+                if (!余 && 首 == 字列.size()) break;
+            }
+        }
+        std::reverse(文.begin(), 文.end());
+        return 文;
+    } catch (const std::bad_alloc&) {
+        return 结论::资源失败;
+    } catch (const std::length_error&) {
+        return 结论::资源失败;
+    }
+}
+
+std::variant<稳定码, 结论> 稳定码::解析十进制(std::string_view 文本, std::size_t 字符预算) noexcept {
+    if (文本.size() > 字符预算) return 结论::资源失败;
+    if (文本 == "0") return 结论::空编码;
+    if (文本.empty() || 文本.front() == '0' ||
+        !std::all_of(文本.begin(), 文本.end(), [](char 字) { return 字 >= '0' && 字 <= '9'; }))
+        return 结论::入口非法;
+
+    稳定码 码;
+    if (文本.size() <= 20) {
+        const auto 读 = std::from_chars(文本.data(), 文本.data() + 文本.size(), 码.低字);
+        if (读.ec == std::errc{}) return 码;
+    }
+    try {
+        std::vector<std::uint64_t> 高位;
+        码.低字 = 0;
+        auto 宽 = (文本.size() - 1) % 十进制组宽 + 1;
+        while (!文本.empty()) {
+            std::uint64_t 进位 = 0;
+            for (const char 字 : 文本.substr(0, 宽)) 进位 = 进位 * 10 + (字 - '0');
+            文本.remove_prefix(宽);
+            宽 = 十进制组宽;
+            // 低位在前做乘加。每个半字的中间结果小于 2^32 × 10^9。
+            auto 乘加 = [&进位](std::uint64_t& 字) {
+                const auto 下 = static_cast<std::uint32_t>(字) * 十进制组基 + 进位;
+                const auto 上 = (字 >> 32) * 十进制组基 + (下 >> 32);
+                字 = (上 << 32) | static_cast<std::uint32_t>(下);
+                进位 = 上 >> 32;
+            };
+            乘加(码.低字);
+            for (auto& 字 : 高位) 乘加(字);
+            if (进位) 高位.push_back(进位);
+        }
+        std::reverse(高位.begin(), 高位.end());
+        码.高字 = std::make_shared<const std::vector<std::uint64_t>>(std::move(高位));
+        return 码;
+    } catch (const std::bad_alloc&) {
+        return 结论::资源失败;
+    } catch (const std::length_error&) {
+        return 结论::资源失败;
+    }
 }
 
 std::strong_ordering 编码器::全码比较(const 稳定码& 甲, const 稳定码& 乙) noexcept {

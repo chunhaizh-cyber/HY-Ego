@@ -7,6 +7,7 @@ using namespace Microsoft::VisualStudio::CppUnitTestFramework;
 
 TEST_CLASS(Verification) {
 public:
+    TEST_METHOD(DecimalCode);
     TEST_METHOD(Encoding);
     TEST_METHOD(Local);
     TEST_METHOD(Concurrent);

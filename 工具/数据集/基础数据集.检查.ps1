@@ -35,6 +35,20 @@ function 公开面检查 {
             }
         }
     }
+    # 稳定码是值类型，整个数据头仍按摘要冻结。另核公开签名和唯一实现。
+    $码源 = $前缀 + '编码.cpp'
+    if (@($文件 | Where-Object { $_ -ceq $码源 }).Count -ne 1) { throw '缺唯一编码实现' }
+    $数据头 = [IO.File]::ReadAllText((Join-Path $根 ($前缀 + '数据.h')), $编码)
+    $编码源 = [IO.File]::ReadAllText((Join-Path $根 $码源), $编码)
+    if (($合同.稳定码值操作.名 -join '/') -cne '转十进制/解析十进制') { throw '稳定码值操作不符' }
+    foreach ($项 in $合同.稳定码值操作) {
+        $声明 = $项.声明
+        if ([regex]::Matches($数据头, [regex]::Escape($声明)).Count -ne 1) { throw "稳定码声明不符 $声明" }
+        $定义 = $声明.Replace('[[nodiscard]] ', '').Replace('static ', '').Replace(' = SIZE_MAX', '').TrimEnd(';')
+        $定义 = $定义.Replace("> $($项.名)(", "> 稳定码::$($项.名)(")
+        $式 = '(?m)^' + [regex]::Escape($定义) + '\s*\{'
+        if ([regex]::Matches($编码源, $式).Count -ne 1) { throw "稳定码定义不符 $定义" }
+    }
     $实现 = $前缀 + '服务.cpp'
     if (@($文件 | Where-Object { $_ -ceq $实现 }).Count -ne 1) { throw '缺唯一公开实现' }
     $正文 = [IO.File]::ReadAllText((Join-Path $根 $实现),$编码)
@@ -70,6 +84,6 @@ function 公开面检查 {
         } elseif ($文 -match '(?m)^\s*#\s*include\s*[<"][^">]*新_基础数据集\.(?!服务\.h)' -or
                   $文 -match '基础数据::(编码器|发布器|页树|存储器|介质)') { throw "绕过公开面 $名" }
     }
-    "4080 公开面已核，入口 $($入口.Count)，结论 $(@($合同.结论.PSObject.Properties).Count)，主工程文件 $($文件.Count)"
+    "4080 公开面已核，入口 $($入口.Count)，稳定码值操作 $($合同.稳定码值操作.Count)，结论 $(@($合同.结论.PSObject.Properties).Count)，主工程文件 $($文件.Count)"
 }
 公开面检查

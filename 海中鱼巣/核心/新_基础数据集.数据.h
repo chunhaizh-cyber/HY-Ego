@@ -2,10 +2,12 @@
 
 #include <array>
 #include <compare>
+#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <variant>
 #include <vector>
 
@@ -14,6 +16,7 @@ namespace 海中鱼巣 { class 新_基础数据集; }
 namespace 海中鱼巣::基础数据 {
 class 编码器;
 class 发布器;
+enum class 结论 : std::uint16_t;
 
 // 正数短码内联。长码保存除最低字外的全部高字，最高字在前。
 class 稳定码 final {
@@ -26,6 +29,10 @@ public:
     稳定码& operator=(const 稳定码&) noexcept = default;
     std::strong_ordering operator<=>(const 稳定码&) const noexcept;
     bool operator==(const 稳定码&) const noexcept;
+
+    // 只转换数值，使用前须按原库核对对象与资格。预算以 ASCII 字符计。
+    [[nodiscard]] std::variant<std::string, 结论> 转十进制(std::size_t 字符预算 = SIZE_MAX) const noexcept;
+    [[nodiscard]] static std::variant<稳定码, 结论> 解析十进制(std::string_view 文本, std::size_t 字符预算 = SIZE_MAX) noexcept;
 };
 
 using 库标识 = std::array<std::uint8_t, 16>;
