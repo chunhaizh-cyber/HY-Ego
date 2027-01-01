@@ -15,8 +15,8 @@ bool 需声明键(const 重构_原声明& 原,std::size_t i){
     if((原.位置取证 || 原.联取) && i==5)return false;
     return !原.直接取证 || (i!=3 && i!=5 && i!=6);
 }
-auto 声明键(const std::string& 绑定,const 重构_原声明& 原){
-    return std::array<const char*,17>{绑定.c_str(),原.出处,原.作用域,"HY-Ego/5380/作用目标映射至参数1/v1",
+auto 声明键(const std::string& 绑定,const 重构_原声明& 原,const std::string& 映射){
+    return std::array<const char*,17>{绑定.c_str(),原.出处,原.作用域,映射.c_str(),
         原.约束.c_str(),"HY-Ego/5360/空登记改变组/v1",
         原.信息类型,"HY-Ego/7100/专属存在概念类型/v1",
         "HY-Ego/7100/自身特征投影/v1","HY-Ego/7140/概念生命周期/v1",
@@ -174,7 +174,8 @@ bool 重构_治理参与::子(端 父,std::int64_t 角色,端& 出){
     }
     答 初;
     const auto 绑定=重构_方法类::绑定键(声明_.登记名);
-    const auto 名=声明键(绑定,声明_);
+    const auto 映射=声明_.映射名();
+    const auto 名=声明键(绑定,声明_,映射);
     std::vector<const char*> 需;
     for(std::size_t i=0;i<名.size();++i)if(需声明键(声明_,i))需.push_back(名[i]);
     std::vector<稳定码> 实键(需.size());
@@ -245,7 +246,8 @@ bool 重构_治理参与::子(端 父,std::int64_t 角色,端& 出){
     auto 本=声明_;
     if(!环_.概念.动态概念().声明动作(本,false,组,回))return 回.状态;
     const auto 绑定=重构_方法类::绑定键(声明_.登记名);
-    auto 名=声明键(绑定,声明_);
+    const auto 映射=声明_.映射名();
+    auto 名=声明键(绑定,声明_,映射);
     读取请求 求;
     for(std::size_t i=0;i<名.size();++i)if(需声明键(声明_,i))求.项.push_back(标记项(名[i]));
     读取结果 读;

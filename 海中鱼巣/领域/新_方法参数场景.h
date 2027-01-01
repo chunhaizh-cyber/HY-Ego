@@ -202,6 +202,13 @@ private:
     friend class 新_方法类;
     friend class 新_本能函数集;
     friend class 重构_询问模拟;
+    friend class 字段询问本能运行服务;
+    friend class 新_任务工作线程类;
+    std::array<基础数据::稳定码,3> 当次引用_{};
+    struct 重构_询问调用* 当次询问_{};
+    方法参数场景(const std::array<基础数据::稳定码,3>& 参,重构_询问调用& 件) noexcept :
+        当次引用_(参),当次询问_(&件),方法节点_{},特征服务_(nullptr),特征值服务_(nullptr),
+        用途_(新方法参数场景用途::执行),治理对象读取_(nullptr),服务要求读取_(nullptr) {}
     std::optional<重构_隔离条件> 隔离条件_;
     explicit 方法参数场景(const 重构_隔离条件& 样) noexcept :
         隔离条件_(样),方法节点_{},特征服务_(nullptr),特征值服务_(nullptr),

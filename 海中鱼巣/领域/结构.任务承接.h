@@ -36,6 +36,18 @@ struct 重构_询问绑定 {
     std::array<对位,3> 参数{};
     bool operator==(const 重构_询问绑定&) const = default;
 };
+struct 重构_执行冻结 {
+    重构_询问绑定 绑定;
+    重构_任务现态 待执;
+    基础数据::稳定码 执行者{},所在{},安全态{},服务态{};
+    std::uint64_t 工作号{};
+    bool operator==(const 重构_执行冻结&) const = default;
+};
+struct 重构_执行事实 {
+    重构_执行冻结 原;
+    基础数据::稳定码 X{},执行态{},动作{},表达{},结束态{},评估{},评估态{};
+    std::int64_t 开始{},动作时间{},结束{};
+};
 struct 重构_候选交接 : 重构_结构回执 {
     基础数据::稳定码 材料{};
 };
@@ -99,6 +111,13 @@ class 重构_任务承接 final : public 重构_登记所有者 {
     重构_取得承接结果 采用取得(const 重构_取得提议&) const noexcept;
     重构_取得承接结果 承接取得(const 重构_取得提议&,基础数据::稳定码,const 重构_加工服务&) noexcept;
     bool 增取得成员(const 重构_取得提议&,基础数据::端点,基础数据::变化组&,重构_结构回执&) const;
+    // 仅管理当次承接期间借用，按原 X、原角色与 E 重读，交往表达不接受本问来源。
+    struct 本问来源 {
+        const 重构_执行事实& 执行;
+        const 重构_交往内容& 角色;
+        const 基础数据::变化组& 联;
+    };
+    const 本问来源* 本问_{};
     const class 重构_语言类* 语言_{};
     const struct 重构_窗口出站环境* 窗_{};
     static bool 核交往原窗(const struct 重构_交往内容&,const struct 重构_窗口出站环境&,
@@ -123,14 +142,19 @@ class 重构_任务承接 final : public 重构_登记所有者 {
     friend class 新_任务工作线程类;
     重构_结构回执 取筹办迁移前据(const 重构_任务现态&,重构_迁移前据&,基础数据::变化组* = nullptr,bool 复核首次=false) const noexcept;
     重构_实例交接 交付实例(const 重构_迁移前据&,重构_完善来源&,码,
-        const struct 重构_询问筹办据&,const class 重构_方法登记&,bool) const noexcept;
-    重构_候选交接 写筹办因素(const 重构_迁移前据&,const 重构_完善来源&,码,const 重构_询问绑定* = nullptr) const noexcept;
+        const struct 重构_询问筹办据&,const class 重构_方法登记&,bool,码 初态={}) const noexcept;
+    重构_候选交接 写筹办因素(const 重构_迁移前据&,const 重构_完善来源&,码,const 重构_询问绑定* = nullptr,const 重构_执行冻结* = nullptr) const noexcept;
     重构_候选交接 核交信息候选(const 重构_任务现态&,重构_完善来源&,
         const struct 重构_询问筹办据&,bool) const noexcept;
+    bool 办发问(const 重构_加工服务&,const 重构_语言类&,重构_执行事实&,const struct 重构_本问&,
+        基础数据::变化组&,重构_结构回执&,bool) const;
+    bool 评内部交付(const 重构_完成服务&,重构_完善来源&,const 重构_加工服务&,重构_执行事实&,
+        const 重构_任务现态&,基础数据::变化组&,重构_结构回执&,bool) const;
+    bool 核执行(const 重构_执行事实&,基础数据::变化组&,重构_结构回执&) const;
     bool 核单栏承接(const 重构_完成服务&,const 重构_任务现态&,重构_完善来源&,
         重构_迁移前据&,重构_结构回执&,bool 复核首次=false) const;
     重构_迁移交接 办理筹办迁移(const 重构_任务现态&,重构_完善来源&,const 重构_加工服务&,
-        const class 重构_因果类&,const 重构_迁移交接* 前次=nullptr,码 材料={}) const noexcept;
+        const class 重构_因果类&,const 重构_迁移交接* 前次=nullptr,码 材料={},重构_执行事实* 执行=nullptr) const noexcept;
     bool 取现态(const 重构_登记定位&,码,基础数据::变化组&,重构_任务现态&,重构_结构回执&) const;
     重构_结构回执 复查现态(const 重构_任务现态&,重构_任务现态&) const noexcept;
     重构_任务承接(const 重构_任务类& 任, 重构_需求类& 需, const 重构_双根服务& 服,
@@ -145,5 +169,18 @@ class 重构_任务承接 final : public 重构_登记所有者 {
 public:
     static 重构_管理承接结果 恢复(const 重构_任务类&,重构_需求类&,const 重构_双根服务&,
         const 普通应用配置&,const 基础数据::打开结果&) noexcept;
+};
+}
+namespace 海中鱼巣 {
+// 仅执行期借用的本次 X 与正式 owner。三个实际参数只经方法参数场景传给原函数。
+struct 重构_本问;
+struct 重构_询问调用 final {
+    const 重构_任务承接& 任;
+    const 重构_加工服务& 加工;
+    const 重构_语言类& 语言;
+    重构_执行事实& 执行;
+    const 重构_本问& 本问;
+    基础数据::变化组& 保护;
+    重构_结构回执& 回;
 };
 }

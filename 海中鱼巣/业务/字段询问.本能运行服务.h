@@ -30,6 +30,8 @@ class 字段询问本能运行服务 final : public 新本能字段询问运行�
 public:
 private:
     friend class 新_自我线程类;
+    friend class 新_本能函数集;
+    static 新本能函数本次条件结果对 执行通用询问(const 方法参数场景&,struct 重构_询问调用&) noexcept;
     friend class 新_任务管理线程类;
     static 重构_声明治理结果 读写询问声明(const 重构_方法登记环境&,bool,const 重构_登记方法身份&,基础数据::变化组*,重构_方法登记* = nullptr);
     static 重构_结构回执 联核询问筹办(const 重构_方法登记环境&,const 重构_任务现态&,

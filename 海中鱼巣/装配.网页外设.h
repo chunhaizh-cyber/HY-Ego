@@ -31,6 +31,11 @@ public:
 private:
     friend class 重构_停门装配;
     friend class 新_任务管理线程类;
+    struct 本次原页 {
+        重构_外设窗口 窗口;
+        const 重构_窗口消息类* 消息{};
+        重构_特征值类* 值{};
+    };
     std::function<void()> 来话提示_;
     std::function<bool(const 网页对话框目标&)> 确认提示_;
     网页外设运行回调组 绑定完整码(const struct 重构_承接输入&,const struct 重构_方法登记环境&);
@@ -38,7 +43,7 @@ private:
     重构_结构回执 重读新库来话(基础数据::稳定码,const struct 重构_承接输入&,
         const struct 重构_原句环境&,struct 重构_原句结果&,
         const struct 重构_方法登记环境&,const struct 重构_原句结果* 工作=nullptr,
-        基础数据::变化组* 联收=nullptr,struct 重构_交往内容* 原窗=nullptr) noexcept;
+        基础数据::变化组* 联收=nullptr,struct 重构_交往内容* 原窗=nullptr,本次原页* 读页=nullptr) noexcept;
     friend class 新_自我线程类;
     struct 重构_内窗结果 办理新库参与(const 网页对话框目标&,const struct 重构_承接输入&,
         const struct 重构_方法登记环境&,重构_传输凭据*,const 重构_交互确认*) noexcept;
