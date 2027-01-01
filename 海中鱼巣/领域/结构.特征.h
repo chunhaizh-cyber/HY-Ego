@@ -72,6 +72,9 @@ class 重构_特征类 final {
     friend class 重构_关系概念类;
     bool 签发连接(重构_规范连接, 重构_连接签名&, 基础数据::变化组&, 重构_结构回执&) const;
     friend class 重构_场景类;
+    friend class 重构_世界树特征组合;
+    重构_当前组结果 投影组(std::span<const 重构_特征身份>,基础数据::变化组* 延取当前) const noexcept;
+    bool 补当前组(std::span<重构_当前投影>,基础数据::变化组&,重构_结构回执&) const;
     friend class 重构_存在类;
     bool 定整体(const std::vector<基础数据::命中>&, const class 重构_特征概念类&, 基础数据::稳定码&,
         基础数据::变化组&, 重构_结构回执&) const;

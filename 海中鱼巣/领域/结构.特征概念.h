@@ -200,6 +200,9 @@ class 重构_特征概念类 final {
     bool 参加方法(struct 重构_治理参与&) const;
     friend class 重构_动态类;
     bool 参加复合(struct 重构_复合参与&) const;
+    friend class 重构_世界树特征组合;
+    bool 核单上位类型(const 重构_非标量类型信息&,基础数据::稳定码,bool&,
+        基础数据::变化组&,重构_结构回执&) const;
     friend class 重构_存在类;
     bool 同库(const 新_基础数据集&) const noexcept;
     bool 扩整体(struct 重构_变化参与&, 基础数据::稳定码, 基础数据::稳定码, 基础数据::稳定码, 基础数据::稳定码) const;

@@ -45,6 +45,11 @@ bool 提取准确值(const std::vector<命中>& 组, const 稳定码& 点, const
 }
 
 重构_当前组结果 重构_特征类::读取当前组(std::span<const 重构_特征身份> 身份组) const noexcept {
+    return 投影组(身份组,nullptr);
+}
+
+// 独读一次取得当前栏。跨类型组合先取全部持有和概念身份，完成定位后只取命中项的当前栏。
+重构_当前组结果 重构_特征类::投影组(std::span<const 重构_特征身份> 身份组,变化组* 延取当前) const noexcept {
     using namespace 特征结构内部;
     return 受理<重构_当前组结果>([&](重构_当前组结果& 回) {
         if (!就绪_) { 回.状态 = 判::未初始化; return; }
@@ -57,15 +62,20 @@ bool 提取准确值(const std::vector<命中>& 组, const 稳定码& 点, const
             求.项.push_back(读取项{按码项{种类::节点, 点}});
             求.项.push_back(读取项{宿主字段项{点, 键_[0]}});
             求.项.push_back(读取项{邻接项{点, 方向::入向, 边类::父子}});
-            for (auto i : {2,3}) 求.项.push_back(读取项{宿主字段项{点, 键_[i]}});
+            求.项.push_back(读取项{宿主字段项{点, 键_[2]}});
+            if (!延取当前) 求.项.push_back(读取项{宿主字段项{点, 键_[3]}});
         }
         回.步骤 = 步::定位;
         读取结果 全, 读;
-        if (!求.项.empty() && !取(库_, 求, 全, 回)) return;
+        if (!求.项.empty()) {
+            if (延取当前) {
+                if (!取保护(库_,求,全,*延取当前,回)) return;
+            } else if (!取(库_,求,全,回)) return;
+        }
         回.步骤 = 步::核验;
         std::vector<重构_当前投影> 输出;
         输出.reserve(身份组.size());
-        读.逐项.resize(5);
+        读.逐项.resize(延取当前 ? 4 : 5);
         std::size_t 位 = 0;
         for (const auto& 身份 : 身份组) {
             const auto 点 = 身份.编码;
@@ -84,13 +94,26 @@ bool 提取准确值(const std::vector<命中>& 组, const 稳定码& 点, const
             auto* 类 = std::get_if<稳定码>(&字->内容);
             if (!类 || *类 == 稳定码{} || *类 == 点) { 回.状态 = 判::损坏; return; }
             重构_当前投影 实{身份, 边->源, 边->编码, *类, {}};
-            if (!提取准确值(读.逐项[4], 点, 键_[3], 实.当前值, 回)) return;
+            if (!延取当前 && !提取准确值(读.逐项[4], 点, 键_[3], 实.当前值, 回)) return;
             输出.push_back(实);
         }
         回.信息 = std::move(输出);
         回.状态 = 判::已读;
         回.步骤 = 步::交付;
     });
+}
+
+bool 重构_特征类::补当前组(std::span<重构_当前投影> 项组, 变化组& 组, 答& 回) const {
+    if (项组.empty()) return true;
+    读取请求 求;
+    for (const auto& 项:项组) 求.项.push_back(读取项{宿主字段项{项.特征.编码,键_[3]}});
+    读取结果 读;
+    if (!取保护(库_,求,读,组,回)) return false;
+    for (std::size_t i=0;i<项组.size();++i) {
+        auto& 项=项组[i];
+        if (!特征结构内部::提取准确值(读.逐项[i],项.特征.编码,键_[3],项.当前值,回)) return false;
+    }
+    return true;
 }
 
 重构_标量当前组结果 重构_特征类::按持有者读取标量当前组(const 重构_特征概念类& 类型,

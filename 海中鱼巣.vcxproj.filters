@@ -639,6 +639,9 @@
     <ClInclude Include="海中鱼巣\业务\世界树.成员组合.h">
       <Filter>头文件</Filter>
     </ClInclude>
+    <ClInclude Include="海中鱼巣\业务\世界树.特征组合.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
     <ClInclude Include="海中鱼巣\领域\结构.概念.h">
       <Filter>头文件</Filter>
     </ClInclude>
@@ -799,6 +802,9 @@
       <Filter>源文件</Filter>
     </ClCompile>
     <ClCompile Include="海中鱼巣\业务\世界树.成员组合.cpp">
+      <Filter>源文件</Filter>
+    </ClCompile>
+    <ClCompile Include="海中鱼巣\业务\世界树.特征组合.cpp">
       <Filter>源文件</Filter>
     </ClCompile>
     <ClCompile Include="海中鱼巣\领域\结构.概念.cpp">

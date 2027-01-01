@@ -55,7 +55,6 @@ struct 重构_解除结果 : 重构_结构回执 {
     std::optional<重构_解除信息> 信息;
     bool 已解除{};
 };
-struct 重构_类型组结果 : 重构_当前组结果 { bool 多候选=false; };
 struct 重构_文本初项 {
     重构_概念身份 类型, 所属;
     std::variant<基础数据::稳定码, 重构_全材料域> 值;
@@ -165,6 +164,8 @@ class 重构_存在类 final {
     bool 可用() const noexcept;
     重构_直接特征结果 直接范围(重构_存在身份,基础数据::变化组*) const noexcept;
     void 参加专属投影(基础数据::稳定码, 基础数据::本片位置, 基础数据::变化组&) const;
+    friend class 重构_世界树特征组合;
+    bool 核存在引用组(std::span<const 基础数据::稳定码>,基础数据::变化组&,重构_结构回执&) const;
     friend class 重构_世界树成员组合;
     bool 准备空存在(基础数据::变化组&, 基础数据::本片位置&, 重构_结构回执&) const;
     bool 核成员身份组(std::span<const 重构_存在身份>, std::vector<基础数据::稳定码>&,
@@ -185,8 +186,6 @@ public:
         const 重构_特征值类& 值, 基础数据::稳定码 场) const noexcept {
         return 办理来源(服务,值,nullptr,nullptr,场);
     }
-    重构_类型组结果 读取直接类型组(重构_存在身份,const 重构_特征类&,const 重构_特征概念类&,
-        重构_非标量来源,bool 仅单项,std::optional<重构_存在身份> 对比={}) const noexcept;
     重构_直接特征结果 读取直接特征身份(重构_存在身份) const noexcept;
     重构_组成结果 变更组成(const 重构_尝试绑定&, const 重构_组成服务&, const 重构_加工服务&, 重构_存在身份,
         基础数据::稳定码, 重构_存在身份) noexcept;
