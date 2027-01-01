@@ -118,6 +118,9 @@ struct 重构_治理参与 {
 class 重构_方法登记 final : public 重构_登记所有者 {
     friend class 服务对象新需求本能运行服务;
     const 重构_方法登记环境& 环_;
+    friend class 新_任务管理线程类;
+    friend class 重构_任务承接;
+    bool 参加实例(重构_治理参与&,const 重构_登记节点&,std::vector<基础数据::端点>&) const;
     friend class 字段询问本能运行服务;
     friend class 服务对象本能运行服务;
     friend class 新_本能函数集;
@@ -135,7 +138,7 @@ class 重构_方法登记 final : public 重构_登记所有者 {
     static 重构_先天图结果 声明范围(const 重构_方法登记环境& 环) noexcept { return 环.图.补全范围(环.库); }
     explicit 重构_方法登记(const 重构_方法登记环境& 环) noexcept : 环_(环) {}
     重构_登记节点 生成() const;
-    重构_声明治理结果 办(重构_原声明,bool,基础数据::稳定码);
+    重构_声明治理结果 办(重构_原声明,bool,基础数据::稳定码,基础数据::变化组* = nullptr);
     重构_结构结论 核交(新_基础数据集&,const 重构_登记节点&,std::span<const 基础数据::本片位置>,
         std::size_t,基础数据::变化组&,std::optional<基础数据::端点>&) const override;
 };

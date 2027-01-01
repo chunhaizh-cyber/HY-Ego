@@ -238,7 +238,11 @@ struct 重构_窗口出站环境;
 struct 重构_窗口消息结果;
 struct 重构_取得工作结果;
 struct 重构_前驱环境;
+struct 重构_引述成文;
+struct 重构_询问筹办据;
 class 新_任务工作线程类 final {
+    static 重构_结构回执 交付询问筹办(const 重构_承接输入&,重构_调度工作域&,const 重构_调度读取&,
+        const 重构_方法登记环境&,const 重构_引述成文&,重构_询问筹办据&) noexcept;
     static 重构_取得工作结果 读取取得候选(const 重构_前驱环境&,const 重构_方法登记环境&,
         重构_调度工作域&,const 重构_调度读取&,const 重构_任务现态&) noexcept;
     static 重构_表达条件结果 核表达直接条件(const 重构_方法登记环境&,const 重构_表达配对&,

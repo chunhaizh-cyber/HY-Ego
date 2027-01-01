@@ -26,10 +26,13 @@ struct 重构_迁移定义 {
 };
 class 重构_任务类 final {
     friend class 动作方法投影服务;
-    重构_结构回执 核迁移表(基础数据::稳定码,bool,std::vector<重构_迁移定义>&) const noexcept;
+    重构_结构回执 核迁移表(基础数据::稳定码,bool,std::vector<重构_迁移定义>&,基础数据::变化组* = nullptr) const noexcept;
     friend class 新_任务管理线程类;
     friend class 重构_停门装配;
     std::array<基础数据::稳定码,2> 工作键_{};
+    std::array<基础数据::稳定码,8> 记录键_{};
+    std::array<基础数据::稳定码,9> 要求键_{};
+    std::array<基础数据::稳定码,23> 候选键_{};
     重构_结构回执 初始化工作编号(重构_引导方式) noexcept;
     重构_结构回执 核工作上界(bool 首建,bool 保留,std::uint64_t& 起点,std::uint64_t& 上界) const noexcept;
     friend class 服务值结算本能运行服务;

@@ -385,3 +385,89 @@ bool 重构_动态类::核写复合成员(重构_复合参与& 事, 稳定码 �
     return true;
 }
 } // namespace 海中鱼巣
+
+namespace 海中鱼巣 {
+namespace {
+constexpr std::array 动作键名{类型标记,"HY-Ego/4211/治理动作动态/v1","HY-Ego/4211/执行主体/v1",
+    "HY-Ego/4211/动作定义/v1","HY-Ego/4211/治理迁移来源/v1","HY-Ego/4211/目标信息节点/v1",
+    "HY-Ego/4211/目标特征/v1","HY-Ego/4211/动作时间/v1","HY-Ego/4220/导致变化/v1"};
+}
+答 重构_动态类::初始化动作(重构_引导方式 式) noexcept {
+    动作键_={};
+    return 受理<答>([&](答& 回){
+        decltype(动作键_) 键{};
+        if(!初始化键(状态_.库_,式,动作键名,键,回))return;
+        动作键_=键;回.状态=判::就绪;
+    });
+}
+
+bool 重构_动态类::核治理动作(const 重构_治理动作据& 据,基础数据::稳定码& 本,
+    基础数据::变化组& 组,答& 回) const {
+    using namespace 基础数据;
+    本={};
+    const auto& 键=动作键_;
+    if(键[1]==稳定码{} || !状态_.就绪_){回.状态=判::未初始化;return false;}
+    const std::array 引{据.主体,据.定义,据.来源,据.目标,据.特征};
+    if(据.场景==稳定码{} || 据.时间<=0 || std::find(引.begin(),引.end(),稳定码{})!=引.end()){
+        回.状态=判::输入非法;return false;
+    }
+    读取请求 求;读取结果 读;
+    求.项={读取项{目标引用项{据.来源,键[4]}}};
+    if(!取保护(状态_.库_,求,读,组,回))return false;
+    const auto& 列=读.逐项.at(0);
+    if(列.empty())return true;
+    if(列.size()!=1){回.状态=判::重复;return false;}
+    auto* 字=列.front().全项 ? std::get_if<字段关系>(&*列.front().全项) : nullptr;
+    if(!字 || 字->宿主==稳定码{}){回.状态=判::损坏;return false;}
+    const auto 点=字->宿主;
+    if(!核引用(列,点,键[4],据.来源,回))return false;
+    求.项={读取项{宿主字段项{点,键[0]}}};
+    for(std::size_t i=2;i<=7;++i)求.项.push_back(读取项{宿主字段项{点,键[i]}});
+    求.项.push_back(读取项{邻接项{点,方向::入向,边类::父子}});
+    if(!取保护(状态_.库_,求,读,组,回) || !核引用(读.逐项.at(0),点,键[0],键[1],回))return false;
+    for(std::size_t i=0;i<引.size();++i)if(!核引用(读.逐项.at(i+1),点,键[i+2],引[i],回))return false;
+    auto* 时=条文内部::取值(读.逐项.at(6),点,键[7],回);if(!时)return false;
+    auto* 边=条文内部::取边(读.逐项.at(7),回);if(!边)return false;
+    if(*时!=直接值{据.时间} || 边->源!=据.场景 || 边->目标!=点 || 边->角色!=9502){
+        回.状态=判::引用冲突;return false;
+    }
+    本=点;return true;
+}
+
+bool 重构_动态类::参加治理动作(const 重构_治理动作据& 据,基础数据::本片位置& 位,基础数据::变化组& 组,答& 回) const {
+    using namespace 基础数据;
+    稳定码 旧{};
+    if(!核治理动作(据,旧,组,回))return false;
+    if(旧!=稳定码{}){回.状态=判::前提变化;return false;}
+    std::get<集合要求>(组.前提.back()).最终唯一=true;
+    位=本片位置{组.项.size()};
+    组.项.emplace_back(变化项{新节点{端点{据.场景},9502}});
+    const auto& 键=动作键_;
+    组.项.emplace_back(变化项{新字段{位,键[0],端点{键[1]}}});
+    const std::array 引{据.主体,据.定义,据.来源,据.目标,据.特征};
+    for(std::size_t i=0;i<引.size();++i)组.项.emplace_back(变化项{新字段{位,键[i+2],端点{引[i]}}});
+    组.项.emplace_back(变化项{新字段{位,键[7],直接值{据.时间}}});
+    return true;
+}
+
+bool 重构_动态类::关联实际变化(基础数据::稳定码 动,基础数据::端点 果,基础数据::变化组& 组,答& 回,bool 写) const {
+    using namespace 基础数据;
+    const auto 栏=动作键_[8];
+    if(动==稳定码{} || 栏==稳定码{} || 写!=std::holds_alternative<本片位置>(果)){
+        回.状态=判::输入非法;return false;
+    }
+    读取请求 求;读取结果 读;
+    求.项={读取项{宿主字段项{动,栏}}};
+    if(!取保护(状态_.库_,求,读,组,回))return false;
+    if(写){
+        if(!读.逐项.at(0).empty()){回.状态=判::前提变化;return false;}
+        std::get<集合要求>(组.前提.back()).最终唯一=true;
+        组.项.emplace_back(变化项{新字段{动,栏,果}});
+        return true;
+    }
+    const auto 点=std::get<稳定码>(果);
+    if(!核引用(读.逐项.at(0),动,栏,点,回))return false;
+    求.项={读取项{目标引用项{点,栏}}};
+    return 取保护(状态_.库_,求,读,组,回) && 核引用(读.逐项.at(0),动,栏,点,回);
+}
+}

@@ -150,6 +150,8 @@ class 重构_特征类 final {
         bool 当前有值=false;
     };
     bool 核单史(基础数据::稳定码,基础数据::变化组&,单史&,重构_结构回执&) const;
+    bool 参加枚举变化(基础数据::稳定码,基础数据::稳定码,std::int64_t,std::int64_t,
+        基础数据::变化组&,重构_结构回执&) const;
     bool 参加挂接(const 值史行&, 基础数据::稳定码, bool, 基础数据::变化组&, 重构_结构回执&) const;
 public:
     重构_首次历史结果 读取首次历史(重构_特征身份) const noexcept;

@@ -12,6 +12,7 @@ struct 重构_声明治理结果;
 struct 重构_询问筹办据;
 struct 重构_任务现态;
 struct 重构_引述成文;
+class 重构_方法登记;
 struct 重构_方法登记环境;
 struct 重构_登记方法身份;
 struct 新任务因果子需求提议;
@@ -29,6 +30,10 @@ class 字段询问本能运行服务 final : public 新本能字段询问运行�
 public:
 private:
     friend class 新_自我线程类;
+    friend class 新_任务管理线程类;
+    static 重构_声明治理结果 读写询问声明(const 重构_方法登记环境&,bool,const 重构_登记方法身份&,基础数据::变化组*,重构_方法登记* = nullptr);
+    static 重构_结构回执 联核询问筹办(const 重构_方法登记环境&,const 重构_任务现态&,
+        const 重构_引述成文&,重构_询问筹办据&,基础数据::变化组*,重构_方法登记* = nullptr) noexcept;
     static struct 重构_表达承接结果 交付交往表达(const struct 重构_承接输入&,const class 重构_语言类&,
         const struct 重构_窗口出站环境&,const struct 重构_交往表达&,const 基础数据::变化组&) noexcept;
 public:

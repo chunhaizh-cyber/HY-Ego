@@ -77,7 +77,16 @@ struct 重构_来源规则族 {
     bool operator==(const 重构_来源规则族&) const = default;
 };
 struct 重构_来源核交 : 重构_结构回执 { std::optional<重构_来源规则族> 信息; };
+struct 重构_治理变化窗 {
+    std::int64_t 前,后;
+    std::span<const 重构_固定投影> 状态;
+    std::span<const 基础数据::稳定码> 动态;
+};
 class 重构_因果类 final {
+    friend class 重构_任务承接;
+    bool 核治理发生(const 重构_动态类&,const struct 重构_治理动作据&,基础数据::稳定码,基础数据::稳定码,
+        基础数据::稳定码,基础数据::稳定码,const 重构_治理变化窗&,基础数据::变化组&,
+        重构_结构回执&) const;
     friend class 重构_世界树变化组合;
 
     friend class 内部治理先天因果初始化服务;
