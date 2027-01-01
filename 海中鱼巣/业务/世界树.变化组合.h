@@ -14,7 +14,23 @@ class 重构_世界树变化组合 final {
         基础数据::变化组*) noexcept;
     static bool 核来源(const 重构_因果类&, const 重构_场景类&, const 重构_加工服务&, const std::array<重构_形成输入,2>&,
         bool, 基础数据::变化组&, 重构_单角色因果&, std::array<基础数据::端点,2>&, 重构_结构回执&);
+    static bool 核父链(const 重构_存在类&, const 重构_尝试绑定&, const 重构_组成服务&, 基础数据::稳定码, 基础数据::稳定码,
+        基础数据::变化组&, 重构_结构回执&);
+    static 重构_组成结果 组成(const 重构_存在类&, const 重构_尝试绑定&, const 重构_组成服务&, 重构_存在身份,
+        std::optional<重构_存在身份>, 基础数据::变化组* = nullptr) noexcept;
+    static 重构_解除结果 解除投影(const 重构_存在类&, const 重构_尝试绑定&, const 重构_组成服务&, 重构_存在身份, 基础数据::变化组*) noexcept;
+    static 重构_复合结果 复合(const 重构_动态类&, 重构_特征值类*,const 重构_加工服务&,基础数据::稳定码,基础数据::稳定码,
+        std::span<const 重构_动态身份>,基础数据::稳定码) noexcept;
 public:
+    static 重构_组成结果 建立首次组成(const 重构_存在类&, const 重构_尝试绑定&, const 重构_组成服务&,
+        重构_存在身份 父, 重构_存在身份 子) noexcept;
+    static 重构_组成结果 读取直接组成(const 重构_存在类&, const 重构_尝试绑定&, const 重构_组成服务&, 重构_存在身份 子) noexcept;
+    static 重构_解除结果 读取解除结果(const 重构_存在类&, const 重构_尝试绑定&, const 重构_组成服务&, 重构_存在身份 子) noexcept;
+    static 重构_解除结果 解除首次组成(const 重构_存在类&, const 重构_尝试绑定&, const 重构_组成服务&, 重构_存在身份 原父,
+        重构_存在身份 子, 基础数据::稳定码 原关系) noexcept;
+    static 重构_复合结果 建立复合动态(const 重构_动态类&, 重构_特征值类&,const 重构_加工服务& 服务,基础数据::稳定码 主题,基础数据::稳定码 场景,
+        std::span<const 重构_动态身份> 成员) noexcept;
+    static 重构_复合结果 按码读取复合动态(const 重构_动态类&, const 重构_加工服务&,重构_动态身份) noexcept;
     static 重构_发生结果 核发生输入(const 重构_因果类&, const 重构_场景类&, const 重构_尝试绑定&, const 重构_加工服务&,
         基础数据::稳定码 动态, std::span<const 重构_状态身份> 窗口) noexcept;
     static 重构_加工结果 写入抽象颜色(const 重构_场景类&, const 重构_尝试绑定&, const 重构_加工服务&, 重构_颜色材料身份) noexcept;

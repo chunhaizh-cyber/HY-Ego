@@ -57,12 +57,15 @@ struct 重构_复合结果 : 重构_结构回执 {
     std::optional<重构_复合投影> 信息;
     std::optional<重构_动态身份> 已发表身份;
 };
+struct 重构_加工服务;
 class 重构_动态类 final {
     friend class 重构_世界树变化组合;
 
+    bool 取复合头(struct 重构_复合参与&, 基础数据::稳定码, 基础数据::稳定码&, 基础数据::稳定码&) const;
+    bool 取复合成员(重构_复合参与&, 基础数据::稳定码, std::vector<重构_动态身份>&) const;
+    void 准备复合节点(重构_复合参与&, 基础数据::稳定码) const;
+    bool 核写复合成员(重构_复合参与&, 基础数据::稳定码, 基础数据::稳定码, std::span<const 重构_动态身份>) const;
     重构_期间结果 期间(基础数据::稳定码,基础数据::稳定码,std::span<const 重构_动态身份>,基础数据::变化组*) const noexcept;
-    重构_复合结果 复合(重构_特征值类*,const struct 重构_加工服务&,基础数据::稳定码,基础数据::稳定码,
-        std::span<const 重构_动态身份>,基础数据::稳定码) const noexcept;
     重构_原子动态结果 读原子(重构_动态身份,基础数据::变化组*,基础数据::稳定码*) const noexcept;
     friend class 重构_关系概念类;
     bool 签发连接(重构_规范连接, 重构_连接签名&, 基础数据::变化组&, 重构_结构回执&) const;
@@ -81,9 +84,6 @@ public:
     重构_原子动态结果 按码读取原子动态(重构_动态身份) const noexcept;
     重构_期间结果 读取复合期间(基础数据::稳定码 主题,基础数据::稳定码 场景,
         std::span<const 重构_动态身份> 成员) const noexcept;
-    重构_复合结果 建立复合动态(重构_特征值类&,const 重构_加工服务& 服务,基础数据::稳定码 主题,基础数据::稳定码 场景,
-        std::span<const 重构_动态身份> 成员) const noexcept;
-    重构_复合结果 按码读取复合动态(const 重构_加工服务&,重构_动态身份) const noexcept;
     重构_端态结果 核原子端态(重构_状态身份 前, 重构_状态身份 后) const noexcept;
 };
 } // namespace 海中鱼巣

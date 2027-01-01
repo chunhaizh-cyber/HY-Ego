@@ -149,14 +149,22 @@ class 重构_存在类 final {
     std::array<基础数据::稳定码,4> 组成键_{};
     bool 组成就绪_ = false;
     std::array<基础数据::稳定码,1> 域键_{};
-    重构_解除结果 解除投影(const 重构_尝试绑定&, const 重构_组成服务&, 重构_存在身份, 基础数据::变化组*) const noexcept;
+    struct 组成范围 {
+        std::optional<基础数据::稳定码> 父;
+        基础数据::稳定码 关系{};
+        std::vector<基础数据::命中> 持有;
+    };
+    bool 取组成父(基础数据::稳定码, std::optional<基础数据::稳定码>&, 基础数据::变化组&, 重构_结构回执&) const;
+    bool 核组成标记(std::optional<基础数据::稳定码>, 组成范围&, 基础数据::变化组&, 重构_结构回执&) const;
+    void 追加父及持有(基础数据::稳定码, 基础数据::读取请求&) const;
+    bool 取已解除持有(基础数据::稳定码, 组成范围&, 基础数据::变化组&, 重构_结构回执&) const;
+    bool 核原父(基础数据::稳定码, 基础数据::变化组&, 重构_结构回执&) const;
+    void 准备撤边(基础数据::稳定码, 基础数据::变化组&) const;
+    const auto& 组成绑定() const noexcept { return 组成键_; }
+    基础数据::稳定码 整体域键() const noexcept { return 域键_[0]; }
     void 准备组成边(基础数据::变化组&, 基础数据::稳定码, 基础数据::稳定码, std::optional<基础数据::稳定码>) const;
     基础数据::稳定码 整体单值键() const noexcept { return 组成键_[3]; }
     bool 同域(const 重构_场景类&) const noexcept;
-    bool 核父链(const 重构_尝试绑定&, const 重构_组成服务&, 基础数据::稳定码, 基础数据::稳定码,
-        基础数据::变化组&, 重构_结构回执&) const;
-    重构_组成结果 组成(const 重构_尝试绑定&, const 重构_组成服务&, 重构_存在身份,
-        std::optional<重构_存在身份>, 基础数据::变化组* = nullptr) const noexcept;
     friend class 重构_因果类;
     friend class 重构_场景类;
     新_基础数据集& 库_;
@@ -191,13 +199,7 @@ public:
         return 办理来源(服务,值,nullptr,nullptr,场);
     }
     重构_直接特征结果 读取直接特征身份(重构_存在身份) const noexcept;
-    重构_解除结果 解除首次组成(const 重构_尝试绑定&, const 重构_组成服务&, 重构_存在身份 原父,
-        重构_存在身份 子, 基础数据::稳定码 原关系) noexcept;
-    重构_解除结果 读取解除结果(const 重构_尝试绑定&, const 重构_组成服务&, 重构_存在身份 子) const noexcept;
     重构_结构回执 初始化组成(重构_引导方式) noexcept;
-    重构_组成结果 建立首次组成(const 重构_尝试绑定&, const 重构_组成服务&,
-        重构_存在身份 父, 重构_存在身份 子) noexcept;
-    重构_组成结果 读取直接组成(const 重构_尝试绑定&, const 重构_组成服务&, 重构_存在身份 子) const noexcept;
     重构_零特征结果 核零特征身份(const 重构_存在身份&) const noexcept;
 };
 } // namespace 海中鱼巣
