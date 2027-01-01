@@ -10,7 +10,7 @@
 #include <string_view>
 
 #include "../业务/新_世界树类.h"
-#include "../核心/新_基础数据集.数据.h"
+#include "../核心/新_基础数据集.服务.h"
 namespace 海中鱼巣 { class 新_外设世界树类; class 服务对象本能运行服务; struct 新窗口服务观察; }
 #include "新_自我工作线程类.h"
 #include "../领域/学习.未决记录.h"
