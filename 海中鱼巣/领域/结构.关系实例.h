@@ -45,6 +45,7 @@ struct 重构_需要陈述 {
 struct 重构_陈述回执 : 重构_结构回执 { std::optional<重构_需要陈述> 信息; };
 class 重构_关系实例类 final {
     friend class 接收需求认知服务;
+    friend class 重构_词序取材;
     新_基础数据集& 库() const noexcept {return 解析_.库_;}
     struct 重构_陈述核签 {
         const 重构_解析信息& 解析;
@@ -64,7 +65,10 @@ class 重构_关系实例类 final {
         基础数据::端点,重构_结构回执&) const;
     bool 核指代词(bool,基础数据::端点,基础数据::稳定码,基础数据::变化组&,重构_结构回执&) const;
     bool 就绪_{};
-    重构_采用读回 读直接采用(const 重构_签发服务&,基础数据::稳定码 原角色,
+    using 模式依据=std::map<基础数据::稳定码,const 重构_基础定义*>;
+    重构_结构回执 核布局材料(const 重构_本次定义实例&,const 重构_基础定义&,
+        const 重构_解析信息*,基础数据::变化组*) const noexcept;
+    重构_采用读回 读直接采用(const 模式依据&,基础数据::稳定码 原角色,
         const 重构_自然句信息&,const 重构_解析信息&,std::string_view,基础数据::变化组&) const noexcept;
     const 重构_关系概念类& 关系_;
     const 重构_解析类& 解析_;

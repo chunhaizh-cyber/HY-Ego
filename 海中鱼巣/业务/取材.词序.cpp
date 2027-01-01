@@ -37,6 +37,38 @@ namespace 海中鱼巣 {
 }
 } // namespace 海中鱼巣
 namespace 海中鱼巣 {
+// 仅消费这次解析的已核锚。候选不授予采用，仍须有同一原角色下的唯一采用记录。
+重构_采用读回 重构_词序取材::已采用陈述(const 重构_关系实例类& 关系,const 重构_签发服务& 主,
+    const 重构_表达模式类& 模,重构_自然句身份 句,重构_句界 期望,基础数据::稳定码 原角色,
+    std::string_view 正文,基础数据::变化组& 联) noexcept {
+    using namespace 定键内部;
+    using 码=基础数据::稳定码;
+    return 受理<重构_采用读回>([&](重构_采用读回& 回){
+        const auto& 原=模.句型_.主_;
+        if(&主.存在!=&原.存在 || &主.场景!=&原.场景 || &主.特征!=&原.特征 || &主.状态!=&原.状态){
+            回.状态=判::输入非法;return;
+        }
+        auto 读=按当前解析(关系.解析_,模,句,联);
+        if(!读.信息){static_cast<答&>(回)=std::move(读);return;}
+        const auto& 材=*读.信息;
+        if(材.句.范围!=期望){回.状态=判::引用冲突;return;}
+        重构_关系实例类::模式依据 据;
+        for(const auto& 片:材.候选){
+            const auto* 定=片.陈述 && 片.句型.基础陈述!=码{} && !片.句型.定义.否定 ? &*片.陈述 : nullptr;
+            if(!据.emplace(片.模式.身份.编码,定).second){回.状态=判::重复;return;}
+        }
+        auto 取=关系.读直接采用(据,原角色,材.句,材.析,正文,联);
+        if(!取.信息){回=std::move(取);return;}
+        const auto& U=*取.信息;
+        auto 中=std::find_if(材.候选.begin(),材.候选.end(),[&](const auto& 片){return 片.模式.身份.编码==U.模式;});
+        if(中==材.候选.end() || 中->逻辑[0].编码!=U.词出现[0] || 中->逻辑[1].编码!=U.词出现[1]){
+            回.状态=判::引用冲突;return;
+        }
+        if(!同根复核(关系.库(),联,回))return;
+        回=std::move(取);
+    });
+}
+
 重构_单句匹配 重构_词序取材::按当前解析(const 重构_解析类& 解,const 重构_表达模式类& 模,
     重构_自然句身份 句,基础数据::变化组& 联,std::size_t 匹配预算) noexcept {
     using namespace 定键内部;
@@ -74,9 +106,10 @@ namespace 海中鱼巣 {
         auto 集=模.查固定词(解.库_,语,序,联);
         if(!集.候选){static_cast<答&>(回)=std::move(集);return;}
 
-        for(auto& 片:*集.候选){
-            auto 型=模.句型_.按码读取({片.定义.句型});
-            if(!型.信息){static_cast<答&>(回)=std::move(型);return;}
+        for(auto& 候:*集.候选){
+            auto& 片=候.模式;
+            auto& 型=候.句型;
+            if(!型.信息 || 型.信息->身份.编码!=片.定义.句型){回.状态=判::引用冲突;return;}
             auto& 定=型.信息->定义;
             if(定.双子句() || 定.取材() || (!定.入站需要() && !定.后续.empty()))continue;
             std::map<std::string,std::size_t> 位;
@@ -104,7 +137,7 @@ namespace 海中鱼巣 {
             auto 甲=位.at(定.位置[0].局部),乙=位.at(定.位置[1].局部);
             if(!定.入站需要()){
                 竞争=true;
-                if(事实)列.push_back({std::move(片),std::move(*型.信息),{事实->at(甲),事实->at(乙)}});
+                if(事实)列.push_back({std::move(片),std::move(*型.信息),{事实->at(甲),事实->at(乙)},std::move(候.陈述)});
                 continue;
             }
             const auto& 组成=片.定义.组成;

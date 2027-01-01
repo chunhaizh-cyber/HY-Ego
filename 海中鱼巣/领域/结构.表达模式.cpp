@@ -45,7 +45,7 @@ constexpr std::array<const char*,15> 模式键{
 }
 
 重构_模式结果 重构_表达模式类::处理(重构_模式身份 点,重构_语言身份 语,重构_句型身份 句,
-    std::string_view 名,const 重构_模式记录* 入,变化组* 保护,bool 作为子项) const noexcept {
+    std::string_view 名,const 重构_模式记录* 入,变化组* 保护,bool 作为子项,重构_模式候选* 候选) const noexcept {
     return 受理<重构_模式结果>([&](重构_模式结果& 回){
         if (!就绪_) { 回.状态=判::未初始化; return; }
         auto& 库=语言_.库_;
@@ -58,7 +58,7 @@ constexpr std::array<const char*,15> 模式键{
         auto 故障=[&](答& 实){ static_cast<答&>(回)=std::move(实); return false; };
         auto 依赖=[&](const 重构_模式记录& 项) {
             auto& 定=项.定义;
-            auto 锚=句型_.处理({},{定.句型},nullptr,&组);
+            auto 锚=句型_.处理({},{定.句型},nullptr,&组,候选 ? &候选->陈述 : nullptr);
             if (!锚.信息) return 故障(锚);
             const bool 双=锚.信息->定义.双子句();
             if (保护 && 作为子项 && (双 || 定.组成.size()<=2)) { 回.状态=判::引用冲突; return false; }
@@ -144,6 +144,7 @@ constexpr std::array<const char*,15> 模式键{
                 || !语言_.核语种类型(读.逐项.at(2),定.语种,键_[0],回)
                 || !材.核摘要(读.逐项.at(1),源,{},判::损坏,回))return false;
             if(项.行<=0 || 定.标识.empty()){回.状态=判::损坏;return false;}
+            if(候选)候选->句型=std::move(锚);
             return true;
         };
         回.步骤=步::定位;
@@ -179,6 +180,7 @@ constexpr std::array<const char*,15> 模式键{
                 for (auto 码 : 定.规则) { 子(10); 加(14,端点{码}); }
                 const auto 数=组.项.size();
                 回.步骤=步::发布;
+                if(!准备发表(组,回))return;
                 if (!核发表(库.发布({std::move(组)}),数,回)) return;
                 auto 验=按码读取({回.发表->映射[0].编码});
                 回.底座=std::move(验.底座);
@@ -300,9 +302,10 @@ namespace 海中鱼巣 {
             if(边->目标!=子 || 边->角色<=0){回.状态=判::损坏;return;}
             命中项[边->源].emplace_back(边->角色,w);
         }
-        std::vector<重构_模式记录> 列;
+        std::vector<重构_模式候选> 列;
         for(auto& [本,命中组]:命中项){
-            auto 实=处理({本},{},{},{},nullptr,&联,false);
+            重构_模式候选 已核;
+            auto 实=处理({本},{},{},{},nullptr,&联,false,&已核);
             if(!实.信息){static_cast<答&>(回)=std::move(实);return;}
             const auto& 定=实.信息->定义;
             if(定.语种!=语.编码){回.状态=判::引用冲突;return;}
@@ -311,9 +314,8 @@ namespace 海中鱼巣 {
             if(定.组成.size()>序.size())continue;
             if(定.标识=="正式信息字段.同窗原句引述填项")continue;
             if(定.组成.size()<序.size()){
-                auto 型=句型_.按码读取({定.句型});
-                if(!型.信息){static_cast<答&>(回)=std::move(型);return;}
-                if(!型.信息->定义.入站需要())continue;
+                if(!已核.句型.信息){回.状态=判::内部不一致;return;}
+                if(!已核.句型.信息->定义.入站需要())continue;
                 // 多词槽只交固定词有序子序列，完整分配由词序所有者处理。
                 auto 下=序.begin();bool 足=true;
                 for(const auto& 元:定.组成){
@@ -322,12 +324,12 @@ namespace 海中鱼巣 {
                     ++下;
                 }
                 if(!足)continue;
-                列.push_back(std::move(*实.信息));continue;
+                已核.模式=std::move(*实.信息);列.push_back(std::move(已核));continue;
             }
             bool 合=true;
             for(std::size_t j=0;j<序.size();++j)
                 if(定.组成[j].词条!=稳定码{} && 定.组成[j].词条!=序[j]){合=false;break;}
-            if(合)列.push_back(std::move(*实.信息));
+            if(合){已核.模式=std::move(*实.信息);列.push_back(std::move(已核));}
         }
         回.候选.emplace(std::move(列));回.状态=判::已读;
     });

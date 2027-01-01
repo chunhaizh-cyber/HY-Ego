@@ -2,6 +2,7 @@
 #include "../领域/结构.名称.h"
 #include "../领域/结构.解析.h"
 #include "../领域/结构.表达模式.h"
+#include "../领域/结构.关系实例.h"
 
 namespace 海中鱼巣 {
 struct 重构_片段候选 {
@@ -33,6 +34,7 @@ struct 重构_匹配片 {
     重构_模式记录 模式;
     重构_句型记录 句型;
     std::array<重构_词出现,2> 逻辑;
+    std::optional<重构_基础定义> 陈述;
 };
 struct 重构_槽段 {
     std::size_t 首{},末{}; // 当前解析词序，左闭右开
@@ -57,6 +59,9 @@ struct 重构_句界签发 : 重构_结构回执 {
 };
 class 重构_词序取材 final {
     friend class 接收需求认知服务;
+    static 重构_采用读回 已采用陈述(const 重构_关系实例类&,const 重构_签发服务&,
+        const 重构_表达模式类&,重构_自然句身份,重构_句界,基础数据::稳定码,
+        std::string_view,基础数据::变化组&) noexcept;
     static 重构_片段组结果 合查(const 重构_解析类& 解析,重构_自然句身份,重构_材料身份,std::span<const 重构_句界>,const 重构_名称类*,基础数据::变化组* =nullptr) noexcept;
     static 重构_句界签发 按知识分界(const 重构_解析类&,const 重构_表达模式类&,重构_语言身份,
         重构_材料身份,std::string_view,基础数据::变化组&,std::size_t) noexcept;
