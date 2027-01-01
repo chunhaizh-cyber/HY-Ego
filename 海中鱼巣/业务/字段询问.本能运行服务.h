@@ -9,6 +9,9 @@ namespace 海中鱼巣 {class 接收需求认知服务; namespace 基础数据 {
 namespace 海中鱼巣 {
 struct 重构_结构回执;
 struct 重构_声明治理结果;
+struct 重构_询问筹办据;
+struct 重构_任务现态;
+struct 重构_引述成文;
 struct 重构_方法登记环境;
 struct 重构_登记方法身份;
 struct 新任务因果子需求提议;
@@ -32,6 +35,8 @@ public:
     static 重构_结构回执 取得表达配对(const 重构_声明治理结果&,struct 重构_表达配对&) noexcept;
     static 重构_声明治理结果 核交窗口表达登记(const 重构_方法登记环境&,bool,
         const 重构_登记方法身份&) noexcept;
+    static 重构_结构回执 核交询问筹办(const 重构_方法登记环境&,const 重构_任务现态&,
+        const 重构_引述成文&,重构_询问筹办据&) noexcept;
     static 重构_声明治理结果 核交询问登记(const 重构_方法登记环境&,bool,
         const 重构_登记方法身份&) noexcept;
     字段询问本能运行服务(新_世界树类&,新_外设世界树类&,新_方法类&,

@@ -39,6 +39,13 @@ struct 重构_引述成文 {
     std::vector<段> 文面;
     bool operator==(const 重构_引述成文&) const = default;
 };
+// 当次工作材料。不得作为 Vt 已冻结、X 已发生或准予执行的证明。
+struct 重构_询问筹办据 {
+    using 码=基础数据::稳定码;
+    码 任务{},虚拟任务{},固定态{},方法{},虚拟方法{},动作{},启用态{},原消息{},双方{};
+    std::array<码,3> 规格{},实参{};
+    bool operator==(const 重构_询问筹办据&) const = default;
+};
 struct 重构_引述结果 : 重构_结构回执 {std::optional<重构_引述成文> 候选;};
 void 登记枚举字段询问表达模式(新_语言类&,新_词类&,稳定编码 语言);
 // 只读投影与统一语言组合；不写需求、不选择待问字段、不入列、不发送。
@@ -46,7 +53,8 @@ class 字段询问语言服务 final : public 新字段询问语言接口 {
 public:
     static 重构_引述结果 办理同窗引述(class 网页外设运行模块&,const struct 重构_承接输入&,
         const struct 重构_方法登记环境&,const struct 重构_原句环境&,
-        const struct 重构_原句结果&,基础数据::稳定码 字段,const 重构_引述成文* 核读=nullptr) noexcept;
+        const struct 重构_原句结果&,基础数据::稳定码 字段,const 重构_引述成文* 核读=nullptr,
+        基础数据::变化组* 联收=nullptr) noexcept;
     // 初始化期登记方向询问的参数知识。构造后只持有只读引用。
     字段询问语言服务(新_语言类&,新_词类&,
         概念_名称关系类&,概念_存在类&,const 概念_特征类&,

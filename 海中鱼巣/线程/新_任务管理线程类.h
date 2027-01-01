@@ -551,7 +551,8 @@ struct 重构_调度终结 {
     std::vector<重构_完善候选> 本轮完善;
     struct 完善回执 {
         基础数据::稳定码 原需求{};
-        重构_取得承接结果 自我,管理;
+        重构_取得承接结果 自我,管理,单栏,询问承接;
+        std::shared_ptr<const struct 重构_询问筹办据> 询问;
         std::uint64_t 工作{};
         std::shared_ptr<const struct 重构_补全筹办据> 筹办;
         std::shared_ptr<const struct 重构_引述成文> 引述;
