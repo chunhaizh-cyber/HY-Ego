@@ -78,6 +78,8 @@ struct 重构_来源规则族 {
 };
 struct 重构_来源核交 : 重构_结构回执 { std::optional<重构_来源规则族> 信息; };
 class 重构_因果类 final {
+    friend class 重构_世界树变化组合;
+
     friend class 内部治理先天因果初始化服务;
     重构_来源核交 办来源(const 重构_来源原据&,const 重构_动态概念类&,const 重构_场景类&,
         bool,基础数据::变化组) const noexcept;
@@ -87,20 +89,22 @@ class 重构_因果类 final {
     重构_因果根引用& 引用_;
     std::array<基础数据::稳定码,14> 键_{};
     bool 就绪_ = false;
-    重构_经验结果 读定义(const 重构_场景类&, const 重构_加工服务&, 重构_因果身份,
+    using 样本读取 = 重构_加工结果(const 重构_场景类&, const 重构_尝试绑定&, const 重构_加工服务&,
+        基础数据::变化组&, struct 重构_二值域据&) noexcept;
+    重构_经验结果 发布或复用经验因果(样本读取&, const 重构_场景类&, const 重构_加工服务&,
+        const std::array<重构_形成输入,2>&) const noexcept;
+    重构_经验结果 登记普通符合(样本读取&, const 重构_场景类&, const 重构_加工服务&, 重构_因果身份,
+        重构_形成输入) const noexcept;
+    重构_经验结果 读取经验因果(样本读取&, const 重构_场景类&, const 重构_加工服务&, 重构_因果身份) const noexcept;
+    重构_经验结果 读定义(样本读取&, const 重构_场景类&, const 重构_加工服务&, 重构_因果身份,
         基础数据::变化组*) const noexcept;
-    bool 核来源(const 重构_场景类&, const 重构_加工服务&, const std::array<重构_形成输入,2>&,
+    bool 核来源(样本读取&, const 重构_场景类&, const 重构_加工服务&, const std::array<重构_形成输入,2>&,
         bool, 基础数据::变化组&, 重构_单角色因果&, std::array<基础数据::端点,2>&, 重构_结构回执&) const;
 public:
     重构_因果类(新_基础数据集& 库, 重构_因果根引用& 引用) noexcept : 库_(库), 引用_(引用) {}
     重构_因果类(const 重构_因果类&) = delete;
     重构_发生结果 核发生输入(const 重构_场景类&, const 重构_尝试绑定&, const 重构_加工服务&,
         基础数据::稳定码 动态, std::span<const 重构_状态身份> 窗口) const noexcept;
-    重构_经验结果 发布或复用经验因果(const 重构_场景类&, const 重构_加工服务&,
-        const std::array<重构_形成输入,2>&) const noexcept;
-    重构_经验结果 登记普通符合(const 重构_场景类&, const 重构_加工服务&, 重构_因果身份,
-        重构_形成输入) const noexcept;
-    重构_经验结果 读取经验因果(const 重构_场景类&, const 重构_加工服务&, 重构_因果身份) const noexcept;
     重构_因果根结果 初始化(重构_引导方式) noexcept;
     重构_因果根结果 读取组织根() const noexcept;
 };

@@ -185,6 +185,8 @@ struct 重构_名称投影 {
     std::map<基础数据::稳定码,重构_计量信息> 计量;
 };
 class 重构_特征概念类 final {
+    friend class 重构_世界树变化组合;
+
     friend class 重构_任务承接;
     friend class 重构_根目标类;
     friend class 重构_需求类;

@@ -58,6 +58,8 @@ struct 重构_复合结果 : 重构_结构回执 {
     std::optional<重构_动态身份> 已发表身份;
 };
 class 重构_动态类 final {
+    friend class 重构_世界树变化组合;
+
     重构_期间结果 期间(基础数据::稳定码,基础数据::稳定码,std::span<const 重构_动态身份>,基础数据::变化组*) const noexcept;
     重构_复合结果 复合(重构_特征值类*,const struct 重构_加工服务&,基础数据::稳定码,基础数据::稳定码,
         std::span<const 重构_动态身份>,基础数据::稳定码) const noexcept;

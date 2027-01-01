@@ -19,6 +19,8 @@ struct 重构_基础分类结果 : 重构_结构回执 {
     std::size_t 完成数{};
 };
 class 重构_动态概念类 final {
+    friend class 重构_世界树变化组合;
+
     friend class 重构_方法登记;
     friend class 服务值结算本能运行服务;
     friend class 重构_因果类;
@@ -28,6 +30,7 @@ class 重构_动态概念类 final {
     friend class 重构_动态类;
     bool 参加复合(struct 重构_复合参与&) const;
     friend class 重构_场景类;
+    bool 准备引用分类(struct 重构_变化参与&, bool) const;
     bool 参加原子变化(struct 重构_变化参与&,重构_基础条件=重构_基础条件::不同且维度无方向) const;
     friend class 重构_概念类;
     重构_概念类& 所属_;

@@ -4,6 +4,8 @@
 namespace 海中鱼巣 {
 // 只由概念服务构造。场景与存在模块无需依赖完整概念服务的定义。
 class 重构_存在概念引用类 final {
+    friend class 重构_世界树变化组合;
+
     friend class 重构_任务承接;
     friend class 重构_方法登记;
     bool 参加方法(struct 重构_治理参与&) const;

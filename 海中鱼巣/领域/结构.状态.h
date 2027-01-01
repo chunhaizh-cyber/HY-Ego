@@ -26,6 +26,8 @@ struct 重构_值史状态组结果 : 重构_结构回执 {
 };
 class 重构_场景类;
 class 重构_状态类 final {
+    friend class 重构_世界树变化组合;
+
     friend class 重构_任务承接;
     friend class 重构_窗口消息类;
     friend class 重构_任务类;
@@ -54,6 +56,9 @@ class 重构_状态类 final {
         std::int64_t, 基础数据::变化组&) const;
     void 参加固定态(基础数据::端点, 基础数据::端点, std::optional<基础数据::端点>,
         std::int64_t, 基础数据::变化组&, std::int64_t = 1) const;
+    基础数据::本片位置 准备固定态(基础数据::端点, std::optional<基础数据::端点>,
+        std::int64_t, 基础数据::变化组&, std::int64_t) const;
+    bool 增引原态(struct 重构_变化参与&, 基础数据::稳定码, std::int64_t) const;
 public:
     重构_状态类(新_基础数据集& 库, const 重构_场景类& 场景) noexcept : 库_(库), 场景_(场景) {}
     重构_状态类(const 重构_状态类&) = delete;

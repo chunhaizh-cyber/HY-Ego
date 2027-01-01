@@ -52,6 +52,8 @@ struct 重构_首次历史结果 : 重构_结构回执 {
     bool 当前有值=false;
 };
 class 重构_特征类 final {
+    friend class 重构_世界树变化组合;
+
     friend class 重构_任务承接;
     friend class 重构_窗口消息类;
     friend class 重构_任务类;
@@ -83,7 +85,12 @@ class 重构_特征类 final {
         bool, 基础数据::变化组&, 重构_结构回执&, bool 已解除 = false, 基础数据::稳定码 另一 = {}, bool 复归 = false) const;
     bool 清除当前(基础数据::稳定码, 基础数据::稳定码, 基础数据::变化组&, 重构_结构回执&) const;
     friend class 重构_特征概念类;
-    bool 参加颜色(struct 重构_颜色参与&) const;
+    struct 命中准备 {
+        基础数据::稳定码 当前字段{}, 标准字段{}, 命中字段{};
+        std::int64_t 最大{}, 本次数{};
+    };
+    bool 取颜色值史(struct 重构_颜色参与&, 命中准备&) const;
+    bool 准备颜色命中(重构_颜色参与&, const 命中准备&) const;
     新_基础数据集& 库_;
     std::array<基础数据::稳定码, 7> 键_{};
     bool 就绪_ = false;

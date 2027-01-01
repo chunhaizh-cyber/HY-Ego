@@ -110,6 +110,8 @@ struct 重构_外设窗口结果 : 重构_结构回执 {
 };
 
 class 重构_存在类 final {
+    friend class 重构_世界树变化组合;
+
     friend class 重构_任务承接;
     friend class 新_外设世界树类;
     friend class 新_世界树类;
@@ -148,11 +150,13 @@ class 重构_存在类 final {
     bool 组成就绪_ = false;
     std::array<基础数据::稳定码,1> 域键_{};
     重构_解除结果 解除投影(const 重构_尝试绑定&, const 重构_组成服务&, 重构_存在身份, 基础数据::变化组*) const noexcept;
+    void 准备组成边(基础数据::变化组&, 基础数据::稳定码, 基础数据::稳定码, std::optional<基础数据::稳定码>) const;
+    基础数据::稳定码 整体单值键() const noexcept { return 组成键_[3]; }
+    bool 同域(const 重构_场景类&) const noexcept;
     bool 核父链(const 重构_尝试绑定&, const 重构_组成服务&, 基础数据::稳定码, 基础数据::稳定码,
         基础数据::变化组&, 重构_结构回执&) const;
     重构_组成结果 组成(const 重构_尝试绑定&, const 重构_组成服务&, 重构_存在身份,
         std::optional<重构_存在身份>, 基础数据::变化组* = nullptr) const noexcept;
-    bool 参加颜色(struct 重构_颜色参与&) const;
     friend class 重构_因果类;
     friend class 重构_场景类;
     新_基础数据集& 库_;
@@ -187,9 +191,6 @@ public:
         return 办理来源(服务,值,nullptr,nullptr,场);
     }
     重构_直接特征结果 读取直接特征身份(重构_存在身份) const noexcept;
-    重构_组成结果 变更组成(const 重构_尝试绑定&, const 重构_组成服务&, const 重构_加工服务&, 重构_存在身份,
-        基础数据::稳定码, 重构_存在身份) noexcept;
-    重构_组成结果 读取组成变化(const 重构_尝试绑定&, const 重构_组成服务&, const 重构_加工服务&, 重构_存在身份) const noexcept;
     重构_解除结果 解除首次组成(const 重构_尝试绑定&, const 重构_组成服务&, 重构_存在身份 原父,
         重构_存在身份 子, 基础数据::稳定码 原关系) noexcept;
     重构_解除结果 读取解除结果(const 重构_尝试绑定&, const 重构_组成服务&, 重构_存在身份 子) const noexcept;

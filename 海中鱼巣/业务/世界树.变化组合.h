@@ -1,0 +1,29 @@
+#pragma once
+#include "../领域/结构.因果.h"
+
+namespace 海中鱼巣 {
+// 无状态。每次调用只使用本轮借用的所有者、前提和本片映射。
+class 重构_世界树变化组合 final {
+    重构_世界树变化组合() = delete;
+    static 重构_加工结果 加工(const 重构_场景类&, const 重构_尝试绑定&, const 重构_加工服务&,
+        std::optional<重构_颜色材料身份>, 基础数据::变化组* = nullptr, std::optional<重构_存在身份> = {},
+        struct 重构_二值域据* 域据 = nullptr) noexcept;
+    static bool 组成动态(const 重构_场景类&, 重构_变化参与&, const 重构_组成服务&, bool);
+    static bool 核写变化段(const 重构_场景类&, 重构_变化参与&, 重构_基础条件);
+    static 重构_加工结果 读取样本(const 重构_场景类&, const 重构_尝试绑定&, const 重构_加工服务&,
+        基础数据::变化组&, 重构_二值域据&) noexcept;
+public:
+    static 重构_加工结果 写入抽象颜色(const 重构_场景类&, const 重构_尝试绑定&, const 重构_加工服务&, 重构_颜色材料身份) noexcept;
+    static 重构_加工结果 读取抽象颜色(const 重构_场景类&, const 重构_尝试绑定&, const 重构_加工服务&) noexcept;
+    static 重构_加工结果 写入成员颜色(const 重构_场景类&, const 重构_尝试绑定&, const 重构_加工服务&, 重构_存在身份, 重构_颜色材料身份) noexcept;
+    static 重构_加工结果 读取成员颜色(const 重构_场景类&, const 重构_尝试绑定&, const 重构_加工服务&, 重构_存在身份) noexcept;
+    static 重构_组成结果 读取组成变化(const 重构_存在类&, const 重构_尝试绑定&, const 重构_组成服务&, const 重构_加工服务&, 重构_存在身份) noexcept;
+    static 重构_组成结果 变更组成(const 重构_存在类&, const 重构_尝试绑定&, const 重构_组成服务&, const 重构_加工服务&, 重构_存在身份,
+        基础数据::稳定码, 重构_存在身份) noexcept;
+    static 重构_经验结果 发布或复用经验因果(const 重构_因果类&, const 重构_场景类&, const 重构_加工服务&,
+        const std::array<重构_形成输入,2>&) noexcept;
+    static 重构_经验结果 登记普通符合(const 重构_因果类&, const 重构_场景类&, const 重构_加工服务&, 重构_因果身份,
+        重构_形成输入) noexcept;
+    static 重构_经验结果 读取经验因果(const 重构_因果类&, const 重构_场景类&, const 重构_加工服务&, 重构_因果身份) noexcept;
+};
+} // namespace 海中鱼巣
