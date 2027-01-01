@@ -68,7 +68,7 @@ class 重构_特征类 final {
     friend class 重构_需求类;
     bool 根目标组(基础数据::端点, const std::array<基础数据::稳定码,6>&,
         std::array<重构_特征身份,6>&, std::array<std::optional<重构_准确值载体>,6>&,
-        基础数据::变化组&, 重构_结构回执&) const;
+        基础数据::变化组&, 重构_结构回执&,bool 指定内容=false) const;
     bool 参加方法(struct 重构_治理参与&) const;
     friend class 重构_动态类;
     bool 参加复合(struct 重构_复合参与&) const;

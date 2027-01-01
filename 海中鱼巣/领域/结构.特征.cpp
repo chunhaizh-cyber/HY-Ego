@@ -798,7 +798,7 @@ namespace 海中鱼巣 {
 // 3100。持有者身份只在需求首次共同发布时为局部槽。方向 F 存在且无值。
 bool 重构_特征类::根目标组(端点 主, const std::array<稳定码,6>& 型,
     std::array<重构_特征身份,6>& 身份, std::array<std::optional<重构_准确值载体>,6>& 值,
-    变化组& 组, 答& 回) const {
+    变化组& 组, 答& 回,bool 指定内容) const {
     if(!就绪_){回.状态=判::未初始化;return false;}
     if(auto* 槽=std::get_if<本片位置>(&主)){
         for(std::size_t i=0;i<型.size();++i){
@@ -827,7 +827,7 @@ bool 重构_特征类::根目标组(端点 主, const std::array<稳定码,6>& �
         const auto& 实=行.at(i).实;
         const auto& 今=实.当前;
         if(今.所属特征概念!=型[i] || 今.持有者!=D || 今.当前值!=实.标准 ||
-            (i==4 ? (今.当前值 || !实.历史.empty()) :
+            ((i==4 || (指定内容 && i==3)) ? (今.当前值 || !实.历史.empty()) :
                 (!今.当前值 || 实.历史.size()!=1 || 实.历史.front().值!=*今.当前值))){
             回.状态=判::损坏;return false;
         }

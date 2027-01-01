@@ -84,11 +84,14 @@ class 重构_需求类 final {
     using 根槽=std::array<基础数据::稳定码,6>;
     新_基础数据集* 库_{};
     bool 受控_{};
-    std::array<基础数据::稳定码,23> 键_{};
+    std::array<基础数据::稳定码,24> 键_{};
+    bool 办完善子(const 重构_双根服务&,const 重构_完成服务&,const struct 重构_完善来源&,
+        bool,重构_根需求&,基础数据::变化组&,重构_结构回执&) const;
     bool 办取得子(const 重构_双根服务&,const 重构_完成服务&,const struct 重构_取得提议&,
         bool,重构_根需求&,基础数据::变化组&,重构_结构回执&) const;
     bool 写子目标(const 重构_双根服务&,基础数据::稳定码,const 重构_根需求&,重构_根需求&,
-        const struct 重构_取得提议*,基础数据::变化组&,重构_结构回执&) const;
+        const struct 重构_取得提议*,基础数据::变化组&,重构_结构回执&,
+        const struct 重构_完善来源* 完善=nullptr) const;
     bool 核树(const 重构_双根服务&,重构_双根&,std::optional<std::size_t>,bool,
         基础数据::变化组&,重构_结构回执&) const;
     bool 取槽(const 重构_双根服务&,根槽&,基础数据::变化组&,重构_结构回执&) const;

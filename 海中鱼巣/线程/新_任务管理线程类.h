@@ -549,6 +549,13 @@ struct 重构_调度终结 {
     std::optional<重构_结构回执> 来话核收;
     std::size_t 本轮原件{},本轮核同{};
     std::vector<重构_完善候选> 本轮完善;
+    struct 完善回执 {
+        基础数据::稳定码 原需求{};
+        重构_取得承接结果 自我,管理;
+        std::uint64_t 工作{};
+        std::shared_ptr<const struct 重构_引述成文> 引述;
+    };
+    std::vector<完善回执> 完善交接;
     std::vector<std::shared_ptr<const struct 重构_原句结果>> 本轮语言;
     std::uint64_t 来话工作{};
 };
