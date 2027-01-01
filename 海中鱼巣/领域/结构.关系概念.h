@@ -15,6 +15,14 @@ struct 重构_基础定义 {
     基础数据::稳定码 登记根, 登记边;
     重构_连接签名 签名;
 };
+// 同一根下的结构证据，不携带签发、复用或求值资格。
+struct 重构_关系闭包 {
+    重构_关系定义身份 本项;
+    std::optional<重构_关系定义身份> 对照;
+    std::map<基础数据::稳定码,重构_基础定义> 定义;
+    std::optional<bool> 结构相同;
+};
+struct 重构_闭包结果 : 重构_结构回执 { std::optional<重构_关系闭包> 信息; };
 struct 重构_签发服务 {
     const 重构_存在类& 存在;
     const 重构_场景类& 场景;
@@ -57,6 +65,8 @@ public:
     重构_定义结果 建立或取得基础定义(const 重构_签发服务&, 重构_规范连接) noexcept;
     重构_定义结果 按编号读取定义(const 重构_签发服务&,std::string_view) const noexcept;
     重构_定义结果 读取基础定义(const 重构_签发服务&, 重构_规范连接) const noexcept;
+    重构_闭包结果 核读定义闭包(重构_关系定义身份,
+        std::optional<重构_关系定义身份> 对照 = {}) const noexcept;
     重构_定义结果 按码获取基础定义(const 重构_签发服务&, 重构_关系定义身份) const noexcept;
 };
 } // namespace 海中鱼巣

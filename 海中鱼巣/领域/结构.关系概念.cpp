@@ -1,6 +1,8 @@
 #include "结构.关系概念.h"
 #include "结构.场景.h"
 #include <algorithm>
+#include <climits>
+#include <set>
 
 namespace 海中鱼巣 {
 using namespace 基础数据;
@@ -611,6 +613,8 @@ static_assert([] {
     }
     return true;
 }());
+constexpr std::array<const char*,7> 组合栏名{
+            "HY-Ego/7280/多叶位置映射/v1","HY-Ego/7280/组合叶/1/v1","HY-Ego/7280/组合叶/2/v1","HY-Ego/7280/组合叶/3/v1","HY-Ego/7280/组合叶/4/v1","HY-Ego/7280/组合叶/5/v1","HY-Ego/7280/组合叶/6/v1"};
 constexpr std::int64_t 规格角色 = 9283;
 constexpr std::array<const char*,25> 定义名{
     类型标记, "HY-Ego/7280/基础关系定义类型/v1", "HY-Ego/7280/有序参数类型/v1",
@@ -746,8 +750,7 @@ void 核办定义结构(新_基础数据集& 库, const 重构_关系登记根& 
     if (!签.正式编号.empty()) 头.back().second = 字段内容{直接值{签.正式编号}};
     if(!签.叶组.empty()){
         // 每叶一个完整引用，位置表只保存叶序、原位和组合位。
-        constexpr std::array<const char*,7> 标{
-            "HY-Ego/7280/多叶位置映射/v1","HY-Ego/7280/组合叶/1/v1","HY-Ego/7280/组合叶/2/v1","HY-Ego/7280/组合叶/3/v1","HY-Ego/7280/组合叶/4/v1","HY-Ego/7280/组合叶/5/v1","HY-Ego/7280/组合叶/6/v1"};
+        const auto& 标=组合栏名;
         std::array<稳定码,7> 栏{};
         // 现行 v1 物理合同只提供六个引用位。越界不截断，也不按实例增键。
         if (签.叶组.size() >= 标.size()) { 回.状态 = 判::范围未开放; return; }
@@ -901,6 +904,342 @@ static_assert([] {
     for (auto 选 : 目录) if (先天候选(槽号(选)) != 选) return false;
     return true;
 }());
+}
+
+namespace {
+// 仅解释现存 v1 材料。自键名定位字段，不以先天目录、编号或槽号推断定义。
+using 约束类 = 重构_连接约束;
+using 参数位 = 重构_关系参数位;
+using 向位 = 重构_关系方向;
+using 层次 = 重构_定义层;
+using 长整 = std::int64_t;
+constexpr std::array 头列{0,3,4,5,6,7,8,9,19,25,26,27,28,29,30,31};
+constexpr std::array 参列{0,10,11,12,13,14,15,16,20,21,22,23,24};
+
+struct 定义行 {
+    std::array<const 字段内容*,32> 字{};
+    template<class T> const T* 值(int i) const {
+        auto* p=字[i] ? std::get_if<直接值>(字[i]) : nullptr;
+        return p ? std::get_if<T>(p) : nullptr;
+    }
+    bool 整(int i,长整& 出) const {
+        auto* p=值<长整>(i);
+        if(!p)return false;
+        出=*p;return true;
+    }
+    bool 文(int i,std::string& 出) const {
+        auto* p=值<std::string>(i);
+        if(!p || p->empty())return false;
+        出=*p;return true;
+    }
+    bool 引(int i,稳定码& 出) const {
+        auto* p=字[i] ? std::get_if<稳定码>(字[i]) : nullptr;
+        if(!p || *p==稳定码{})return false;
+        出=*p;return true;
+    }
+    template<class T> bool 枚(int i,T& 出,T 末) const {
+        长整 n{};
+        if(!整(i,n) || n<1 || n>static_cast<长整>(末))return false;
+        出=static_cast<T>(n);return true;
+    }
+};
+
+struct 定义联读 {
+    新_基础数据集& 库;
+    const 重构_关系登记根& 根;
+    重构_关系闭包& 表;
+    答& 回;
+    变化组 保护;
+    std::array<稳定码,32> 键{};
+    std::set<稳定码> 目标;
+    bool 拒(判 因=判::损坏){回.状态=因;return false;}
+    bool 取根(){
+        读取请求 求;
+        for(auto 名字:定义名)求.项.push_back(标记项(名字));
+        for(auto 名字:组合栏名)求.项.push_back(标记项(名字));
+        读取结果 读;
+        if(!取保护(库,求,读,保护,回))return false;
+        for(size_t i=0;i<键.size();++i){
+            if(i>=定义名.size() && 读.逐项[i].empty())continue;
+            auto* 字=唯一标记(读.逐项[i],i<定义名.size()?定义名[i]:组合栏名[i-定义名.size()],回);
+            if(!字)return false;
+            键[i]=字->宿主;
+        }
+        求.项={读取项{邻接项{根.组织根,方向::出向,边类::父子,关系登记}},
+            读取项{邻接项{根.登记根,方向::入向,边类::父子}},
+            读取项{宿主字段项{根.登记根,键[0]}},读取项{宿主字段项{根.组织根,键[0]}}};
+        if(!取保护(库,求,读,保护,回))return false;
+        auto* 出=条文内部::取边(读.逐项[0],回);
+        if(!出)return false;
+        auto* 入=条文内部::取边(读.逐项[1],回);
+        if(!入)return false;
+        if(*出!=*入 || 出->编码!=根.归属边 || 出->源!=根.组织根 || 出->目标!=根.登记根)return 拒(判::前提变化);
+        return 核引用(读.逐项[2],根.登记根,键[0],键[17],回) && 核引用(读.逐项[3],根.组织根,键[0],键[18],回);
+    }
+    void 加列(读取请求& 求,稳定码 点,std::span<const int> 列){
+        for(auto i:列)if(键[i]!=稳定码{})求.项.push_back(读取项{宿主字段项{点,键[i]}});
+    }
+    bool 取列(const 读取结果& 读,size_t& 位,稳定码 点,std::span<const int> 列,定义行& 行,int 类){
+        for(auto i:列)if(键[i]!=稳定码{}){
+            auto& 集=读.逐项.at(位++);
+            if(集.empty())continue;
+            auto* 字=定键内部::单字段(集,点,键[i],回);
+            if(!字)return false;
+            行.字[i]=&字->内容;
+        }
+        return (行.字[0] && *行.字[0]==字段内容{键[类]}) || 拒(判::非本类);
+    }
+    bool 读头(const 定义行& 行,重构_连接签名& 签){
+        auto& 选=签.选择;
+        if(!行.枚(3,选.所有者,主类::复合) || !行.整(4,选.选择器) || 选.选择器<=0 ||
+           !行.文(5,签.来源) || !行.枚(9,签.约束,约束类::多叶同位绑定) ||
+           (行.字[19] && !行.文(19,签.正式编号)))return 拒();
+        if(选.所有者>=主类::底册){
+            if(行.字[6] || 行.字[7] || 行.字[8])return 拒();
+            if(选.所有者==主类::底册 && 签.约束==约束类::按底册限定)签.连接=层次::声明;
+            else if(选.所有者==主类::信息级 && 签.约束==约束类::宿主共享分项独立)签.连接=层次::信息级;
+            else if(选.所有者==主类::复合 && 签.约束>=约束类::直接持有唯一见证)签.连接=层次::复合;
+            else return 拒();
+        }else if(签.约束==约束类::已绑定实例归类){
+            if(行.字[6] || 行.字[7] || 行.字[8])return 拒();
+            签.连接=重构_关系判断::存在归类;
+        }else if(签.约束>=约束类::按底册限定)return 拒();
+        else if(行.字[8]){
+            稳定码 引{};
+            if(行.字[6] || 行.字[7] || !行.引(8,引))return 拒();
+            签.连接=引;目标.insert(引);
+        }else{
+            重构_边连接 边{};
+            if(!行.枚(6,边.边,边类::兄弟) || !行.整(7,边.角色))return 拒();
+            签.连接=边;
+        }
+        bool 断=false;
+        for(int i=26;i<=31;++i){
+            if(!行.字[i]){断=true;continue;}
+            稳定码 子{};
+            if(断 || !行.引(i,子))return 拒();
+            签.叶组.push_back({子,{}});
+        }
+        if(签.约束!=约束类::多叶同位绑定)return (签.叶组.empty() && !行.字[25]) || 拒();
+        auto* 表项=行.值<std::vector<长整>>(25);
+        if(!表项 || 表项->empty() || 表项->size()%3 || 签.叶组.size()<2)return 拒();
+        长整 前=-1;
+        for(size_t i=0;i<表项->size();i+=3){
+            auto 叶=表项->at(i),原=表项->at(i+1),合=表项->at(i+2);
+            if(叶<0 || 叶<前 || 叶>前+1 || static_cast<size_t>(叶)>=签.叶组.size() ||
+               原<0 || 合<0 || 原>INT_MAX || 合>INT_MAX)return 拒();
+            签.叶组.at(叶).映射.emplace_back(static_cast<int>(原),static_cast<int>(合));
+            前=叶;
+        }
+        return static_cast<size_t>(前+1)==签.叶组.size() || 拒();
+    }
+    bool 读参(const 定义行& 行,重构_连接签名& 签,std::vector<bool>& 见){
+        长整 序{},外{};
+        if(!行.整(10,序) || 序<1 || static_cast<size_t>(序)>见.size())return 拒();
+        if(见[序-1])return 拒(判::重复);
+        见[序-1]=true;
+        auto& p=签.参数[序-1];
+        if(!行.枚(11,p.角色,参数位::声明角色) || !行.枚(12,p.类型,类别::现实执行权限) ||
+           !行.枚(13,p.方向,向位::目标) || !行.引(14,p.范围) || !行.整(15,p.最少) ||
+           !行.整(16,p.最多) || p.最少<0 || (p.最多!=-1 && (p.最多<1 || p.最多<p.最少)) ||
+           !行.整(21,外) || (外!=0 && 外!=1) || (行.字[20] && !行.文(20,p.局部名)))return 拒();
+        p.对外=外==1;
+        目标.insert(p.范围);
+        if(!行.字[22])return (!行.字[23] && !行.字[24]) || 拒();
+        if(!行.引(22,p.子定义) || (行.字[23] && !行.引(23,p.下层定义)))return 拒();
+        // v1 省略源位 0 和首输出位 1。后续输出必须显式存位。
+        p.子位置=p.方向==向位::源 ? 0 : 1;
+        if(行.字[24] && (!行.整(24,p.子位置) || p.子位置<=1))return 拒();
+        return true;
+    }
+    bool 解(稳定码 点,重构_基础定义& 项){
+        读取请求 求;
+        求.项={读取项{按码项{种类::节点,点}},读取项{邻接项{点,方向::入向,边类::父子}},
+            读取项{邻接项{点,方向::出向,边类::父子,规格角色}}};
+        加列(求,点,头列);
+        读取结果 读;
+        if(!取保护(库,求,读,保护,回))return false;
+        if(读.逐项[0].empty())return 拒(判::未找到);
+        if(读.逐项[1].empty())return 拒(判::非本类);
+        auto* 入=条文内部::取边(读.逐项[1],回);
+        if(!入)return false;
+        if(入->源!=根.登记根 || 入->目标!=点)return 拒(判::非本类);
+        项.身份={点};项.登记根=根.登记根;项.登记边=入->编码;
+        size_t 位=3;
+        定义行 头;
+        if(!取列(读,位,点,头列,头,1) || !读头(头,项.签名))return false;
+        求.项={读取项{邻接项{根.登记根,方向::出向,边类::父子,入->角色}}};
+        const auto& 子=读.逐项[2];
+        if(子.size()<2)return 拒(判::材料缺失);
+        for(auto& 命:子){
+            auto* 边=命.全项 ? std::get_if<外部关系>(&*命.全项) : nullptr;
+            if(!边 || 边->源!=点 || 边->编码!=命.编码 || 边->角色!=规格角色)return 拒();
+            求.项.push_back(读取项{邻接项{边->目标,方向::入向,边类::父子}});
+            加列(求,边->目标,参列);
+        }
+        读取结果 规;
+        if(!取保护(库,求,规,保护,回))return false;
+        auto* 出=条文内部::取边(规.逐项[0],回);
+        if(!出)return false;
+        if(*出!=*入)return 拒(判::前提变化);
+        std::vector<bool> 见(子.size());
+        项.签名.参数.resize(子.size());
+        位=1;
+        for(auto& 命:子){
+            auto* 反=条文内部::取边(规.逐项.at(位++),回);
+            if(!反)return false;
+            if(*反!=std::get<外部关系>(*命.全项))return 拒(判::前提变化);
+            定义行 参;
+            if(!取列(规,位,反->目标,参列,参,2) || !读参(参,项.签名,见))return false;
+        }
+        return true;
+    }
+    bool 核依赖(const 重构_连接签名& 签){
+        auto 同域=[](const auto& a,const auto& b){return a.类型==b.类型 && a.范围==b.范围;};
+        auto& 参数=签.参数;
+        const bool 信息=签.约束==约束类::宿主共享分项独立;
+        const bool 见证=签.约束==约束类::直接持有唯一见证 || 签.约束==约束类::直接持有存在见证;
+        bool 有源=false,有目标=false;
+        for(size_t i=0;i<参数.size();++i){
+            const auto& p=参数[i];
+            有源|=p.方向==向位::源;有目标|=p.方向==向位::目标;
+            if(信息 && ((i==0)!=p.对外 || (i==0)!=(p.方向==向位::源)))return 拒();
+            if(p.子定义==稳定码{}){
+                if(见证 || (信息 && i))return 拒(判::材料缺失);
+                continue;
+            }
+            if(!信息 && !见证 && 签.约束!=约束类::按底册限定)return 拒();
+            const auto& 子=表.定义.at(p.子定义).签名.参数;
+            if(static_cast<size_t>(p.子位置)>=子.size())return 拒();
+            const auto& 槽=子.at(p.子位置);
+            if(!槽.对外 || !同域(p,槽) || p.方向!=槽.方向 || p.角色!=槽.角色)return 拒(判::引用冲突);
+            if(!见证 && (p.对外 || !子.front().对外 || !同域(参数.front(),子.front())))return 拒();
+            if(信息 && (p.最少!=槽.最少 || p.最多!=槽.最多 || 子.front().最少!=1 || 子.front().最多!=1))return 拒();
+            if(p.下层定义!=稳定码{}){
+                auto& 宿=表.定义.at(p.下层定义).签名.参数.front();
+                if(!信息 || p.子位置!=1 || !宿.对外 || !同域(p,宿))return 拒(判::引用冲突);
+            }
+        }
+        if(!有源 || !有目标)return 拒();
+        if(信息){
+            for(size_t i=1;i<参数.size();){
+                const auto 号=参数[i].子定义;
+                auto& 子=表.定义.at(号).签名.参数;
+                size_t 起=i;
+                for(size_t j=1;j<子.size();++j)if(子[j].对外){
+                    if(i>=参数.size() || 参数[i].子定义!=号 || 参数[i].子位置!=static_cast<长整>(j))return 拒();
+                    ++i;
+                }
+                if(i==起)return 拒();
+            }
+        }
+        if(见证){
+            if(参数.size()!=4 || 参数[0].子定义!=参数[3].子定义 || 参数[3].对外 ||
+               !参数[0].对外 || !参数[1].对外 || !参数[2].对外 || 参数[0].子位置!=0)return 拒();
+            auto& 型=表.定义.at(参数[1].子定义).签名.参数;
+            auto& 值=表.定义.at(参数[2].子定义).签名.参数;
+            if(型.size()!=2 || 值.size()!=2 || !同域(型[0],值[0]) || 型[1].范围!=参数[3].范围)return 拒();
+        }
+        if(!签.叶组.empty()){
+            std::vector<bool> 覆盖(参数.size());
+            for(const auto& 叶:签.叶组){
+                const auto& 子=表.定义.at(叶.定义).签名.参数;
+                std::vector<bool> 见(子.size());
+                for(auto [原,合]:叶.映射){
+                    if(static_cast<size_t>(原)>=子.size() || static_cast<size_t>(合)>=参数.size() ||
+                       !子[原].对外 || 见[原] || !同域(子[原],参数[合]))return 拒(判::引用冲突);
+                    见[原]=true;覆盖[合]=true;
+                }
+                for(size_t j=0;j<子.size();++j)if(子[j].对外!=见[j])return 拒(判::材料缺失);
+            }
+            if(std::find(覆盖.begin(),覆盖.end(),false)!=覆盖.end())return 拒(判::材料缺失);
+        }
+        return true;
+    }
+    bool 展开(稳定码 点){
+        // 后序栈避免按持久数据深度递归。同一依赖只解一次。
+        std::vector<std::pair<稳定码,bool>> 栈{{点,false}};
+        std::set<稳定码> 在途;
+        while(!栈.empty()){
+            auto [本,退]=栈.back();栈.pop_back();
+            if(退){
+                if(!核依赖(表.定义.at(本).签名))return false;
+                在途.erase(本);continue;
+            }
+            if(在途.contains(本))return 拒(判::引用冲突);
+            auto [位,新]=表.定义.try_emplace(本);
+            if(!新)continue;
+            if(!解(本,位->second)){
+                if(本!=点 && 回.状态==判::未找到)回.状态=判::材料缺失;
+                return false;
+            }
+            在途.insert(本);
+            栈.emplace_back(本,true);
+            for(auto& 参:位->second.签名.参数){
+                if(参.子定义!=稳定码{})栈.emplace_back(参.子定义,false);
+                if(参.下层定义!=稳定码{})栈.emplace_back(参.下层定义,false);
+            }
+            for(auto& 叶:位->second.签名.叶组)栈.emplace_back(叶.定义,false);
+        }
+        return true;
+    }
+    bool 终核(){
+        读取请求 求;
+        for(auto 点:目标)求.项.push_back(读取项{按码项{种类::节点,点}});
+        读取结果 读;
+        if(!取保护(库,求,读,保护,回))return false;
+        for(const auto& 行:读.逐项){
+            if(行.empty())return 拒(判::材料缺失);
+            if(行.size()!=1 || !行[0].全项 || !std::holds_alternative<节点>(*行[0].全项))return 拒();
+        }
+        return 同根复核(库,保护,回);
+    }
+};
+
+// 判定有序结构同形，保留选择器和具体域；双向对应同时保留共享关系。
+bool 对照结构(const 重构_关系闭包& 表,稳定码 左,稳定码 右){
+    std::map<稳定码,稳定码> 正,反;
+    std::vector<std::pair<稳定码,稳定码>> 待{{左,右}};
+    while(!待.empty()){
+        auto [a,b]=待.back();待.pop_back();
+        if(a==稳定码{} || b==稳定码{}){if(a!=b)return false;continue;}
+        auto [已,新]=正.emplace(a,b);
+        if(!新){if(已->second!=b)return false;continue;}
+        if(!反.emplace(b,a).second)return false;
+        const auto& 甲=表.定义.at(a).签名;
+        const auto& 乙=表.定义.at(b).签名;
+        if(甲.选择!=乙.选择 || 甲.连接!=乙.连接 || 甲.约束!=乙.约束 ||
+           甲.参数.size()!=乙.参数.size() || 甲.叶组.size()!=乙.叶组.size())return false;
+        for(size_t i=0;i<甲.参数.size();++i){
+            auto x=甲.参数[i],y=乙.参数[i];
+            待.emplace_back(x.子定义,y.子定义);待.emplace_back(x.下层定义,y.下层定义);
+            x.子定义=y.子定义=x.下层定义=y.下层定义=稳定码{};
+            x.局部名.clear();y.局部名.clear();
+            if(x!=y)return false;
+        }
+        for(size_t i=0;i<甲.叶组.size();++i){
+            if(甲.叶组[i].映射!=乙.叶组[i].映射)return false;
+            待.emplace_back(甲.叶组[i].定义,乙.叶组[i].定义);
+        }
+    }
+    return true;
+}
+}
+
+重构_闭包结果 重构_关系概念类::核读定义闭包(重构_关系定义身份 本,
+    std::optional<重构_关系定义身份> 对照) const noexcept {
+    return 受理<重构_闭包结果>([&](重构_闭包结果& 回){
+        if(本.编码==稳定码{} || (对照 && 对照->编码==稳定码{})){回.状态=判::输入非法;return;}
+        回.步骤=步::定位;
+        auto 登=读取登记根();
+        if(!登.信息){static_cast<答&>(回)=std::move(登);return;}
+        重构_关系闭包 实{本,对照};
+        定义联读 联{语言_.库_,*登.信息,实,回};
+        回.步骤=步::核验;
+        if(!联.取根() || !联.展开(本.编码) || (对照 && !联.展开(对照->编码)) || !联.终核())return;
+        if(对照)实.结构相同=对照结构(实,本.编码,对照->编码);
+        回.信息.emplace(std::move(实));回.状态=判::已读;回.步骤=步::交付;
+    });
 }
 
 重构_定义结果 重构_关系概念类::按码获取基础定义(const 重构_签发服务& 主, 重构_关系定义身份 本) const noexcept {
