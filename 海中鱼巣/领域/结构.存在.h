@@ -139,12 +139,11 @@ class 重构_存在类 final {
         基础数据::稳定码 键{},来源{};
         基础数据::变化组* 联{};
     };
-    重构_文本成员结果 现实文本成员(const 重构_组成服务&, const 重构_特征值类&,
-        基础数据::稳定码, const char*, std::span<const 重构_文本初项>,
-        bool, std::optional<重构_存在身份>,const 身份凭据* =nullptr) const noexcept;
+    bool 定位现实本体(const char*,bool,std::optional<重构_存在身份>,基础数据::变化组&,基础数据::端点&,
+        bool&,重构_结构回执&) const;
     friend class 重构_关系概念类;
     friend class 重构_关系实例类;
-    bool 核指代归属(基础数据::变化组&,重构_结构回执&) const;
+    bool 核专属归属(基础数据::变化组&,重构_结构回执&) const;
     基础数据::本片位置 准备本体节点(基础数据::变化组&) const;
     bool 核指代身份(基础数据::稳定码,基础数据::稳定码&,基础数据::变化组&,重构_结构回执&) const;
     bool 签发连接(重构_规范连接, 重构_连接签名&, 基础数据::变化组&, 重构_结构回执&) const;

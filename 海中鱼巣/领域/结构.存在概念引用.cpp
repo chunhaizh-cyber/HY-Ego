@@ -428,3 +428,22 @@ bool 重构_存在概念引用类::计量类别(const std::array<端点,2>& 成�
     return true;
 }
 } // namespace 海中鱼巣
+
+namespace 海中鱼巣 {
+void 重构_存在概念引用类::绑定(重构_引导方式 方式,稳定码 根,稳定码 根类,稳定码 类型,答& 回) {
+    constexpr std::array<const char*, 1> 标{"HY-Ego/4240/存在概念引用/v1"};
+    if (!定键内部::初始化键(库_, 方式, 标, 键_, 回)) return;
+    根_ = 根;
+    根类_ = 根类;
+    类型键_ = 类型;
+    就绪_ = true;
+}
+bool 重构_存在概念引用类::取专属引用(const std::vector<命中>& 行,稳定码 点,稳定码& 类,答& 回) const {
+    auto* 字 = 定键内部::单字段(行, 点, 键_[0], 回);
+    if (!字) return false;
+    auto* 指 = std::get_if<稳定码>(&字->内容);
+    if (!指 || *指 == 根_ || *指 == 稳定码{} || *指 == 点) { 回.状态 = 判::损坏; return false; }
+    类 = *指;
+    return true;
+}
+}

@@ -38,9 +38,6 @@ constexpr std::array 根目标键名{
         auto 读证=[&](){return 取保护(库_,求,读,组,回);};
         回.步骤=步::定位;
         稳定码 C{};
-        const auto& 二=型_.二次键_;
-        const auto& 型=型_.键_;
-        const auto 类=绑定_.键_[0];
         if(!按域){
             求.项={读取项{邻接项{关系.编码,方向::入向,边类::父子}}};
             if(!读证())return;
@@ -114,17 +111,9 @@ constexpr std::array 根目标键名{
         using 数=std::int64_t;
         using 栏=std::pair<稳定码,字段内容>;
         std::array<std::vector<栏>,2> 表;
-        for(auto& 行:表){
-            行.emplace_back(类,二[0]);
-            行.emplace_back(型[6],直接值{数{0}});
-            行.emplace_back(型[7],直接值{static_cast<数>(重构_概念生命周期::活跃)});
-        }
-        表[0].emplace_back(二[1],键_[0]);
-        表[0].emplace_back(二[2],直接值{std::vector<数>{0,1,1,1,2,1}});
+        型_.签发目标差值字段(表,绑定_.类型字段(),键_[0],键_[相等 ? 4 : 3]);
         表[0].emplace_back(键_[1],目标.编码);
         表[0].emplace_back(键_[2],K.编码);
-        // 条件类型是引用，不使用离散方向的整数编号。
-        表[1].emplace_back(二[3],键_[相等 ? 4 : 3]);
         回.步骤=步::核验;
         std::array<稳定码,2> 点{C,关系.编码};
         std::array<本片位置,2> 位{};
@@ -158,7 +147,7 @@ constexpr std::array 根目标键名{
             for(std::size_t i=0;i<2;++i)for(auto& [名,值]:表[i]){
                 auto* 字=定键内部::单字段(读.逐项[j++],点[i],名,回);
                 if(!字)return;
-                if(名==型[6]){
+                if(型_.是实例计数(名)){
                     auto* 值项=std::get_if<直接值>(&字->内容);
                     auto* 次=值项 ? std::get_if<数>(值项) : nullptr;
                     if(!次 || *次<0)return 拒();

@@ -388,7 +388,7 @@ bool 重构_先天概念类::同库(const 新_基础数据集& 库) const noexce
                     稳定码 域{};
                     if(j==1){
                         const auto* 定=std::get_if<重构_概念定义引用域>(&型.值域);
-                        if(!定 || !定->范围 || 定->语义!=ft.键_[11]){回.状态=判::损坏;return false;}
+                        if(!定 || !定->范围 || !ft.是信息域(定->语义)){回.状态=判::损坏;return false;}
                         域=*定->范围;
                     }else{
                         const auto* 定=std::get_if<重构_信息对象引用域>(&型.值域);
@@ -524,27 +524,21 @@ bool 重构_先天概念类::同库(const 新_基础数据集& 库) const noexce
                     else 预期.emplace_back(s,k,std::get<稳定码>(std::get<端点>(v)));
                 };
                 const bool 特=a.类==形::特征类型;
-                写(概念_.取本体标识().类型字段,端点{特 ? ft.键_[0] : 键_.at(static_cast<std::size_t>(a.类))});
-                if(特) {
+                const auto 类型字段=概念_.取本体标识().类型字段;
+                if(特){
                     const bool 需求=s==1016;
                     if(!新)结果.at(s).需求全域=需求;
-                    bool 引=a.参数.empty();
-                    auto 标量=[&](int j,数 x){写(ft.键_[j],直接值{x});};
-                    标量(1,static_cast<数>(需求 ? 重构_特征材料::需求节点引用 : 引 ? 重构_特征材料::信息节点引用 : 重构_特征材料::I64标量));
-                    if(!引){标量(2,a.参数.at(0));标量(3,a.参数.at(1));}
-                    标量(4,static_cast<数>(需求 ? 重构_特征比较::需求身份精确 : 引 ? 重构_特征比较::信息引用身份精确 : 重构_特征比较::I64数值));
-                    标量(5,static_cast<数>(重构_特征聚合::不自动聚合));
-                    标量(6,0);
-                    if(!新)for(int j:{2,3,8,9,10}) {
-                        // 这六种 FT 允许名称所有者维护反向关系，命名取材时核两端。
-                        if((j<=3 && !引) || (j==10 && 引 && !需求) || (j==9 && 是命名字段(s)))continue;
-                        逐.项.push_back(读取项{宿主字段项{码.at(s),ft.键_[j]}});
-                        预期.emplace_back(s,ft.键_[j],稳定码{});
-                    }
-                    标量(7,static_cast<数>(重构_概念生命周期::活跃));
-                }else if(!a.参数.empty())写(键_[1],直接值{a.参数});
+                    ft.签发结构类型(类型字段,a.参数,需求,是命名字段(s),写,[&](稳定码 名){
+                        if(新)return;
+                        逐.项.push_back(读取项{宿主字段项{码.at(s),名}});
+                        预期.emplace_back(s,名,稳定码{});
+                    });
+                }else{
+                    写(类型字段,端点{键_.at(static_cast<std::size_t>(a.类))});
+                    if(!a.参数.empty())写(键_[1],直接值{a.参数});
+                }
                 for(auto& [k,v]:a.引)for(std::size_t j=0;j<v.size();++j) {
-                    写(k==角::引用域 ? ft.键_[10] : (k==角::引用参数 && j==1) ? 第二 : 键_.at(字.位.at({k,j})),点(v[j]));
+                    写(k==角::引用域 ? ft.引用域字段() : (k==角::引用参数 && j==1) ? 第二 : 键_.at(字.位.at({k,j})),点(v[j]));
                     if(!新)结果.at(s).引用[k].push_back(码.at(v[j]));
                 }
             }
@@ -572,7 +566,7 @@ bool 重构_先天概念类::同库(const 新_基础数据集& 库) const noexce
                 }
                 auto* f=std::get_if<字段关系>(&记录项);
                 if(!f || f->宿主!=码.at(s) || f->键!=k || f->编码!=行[0].编码){回.状态=判::损坏;return false;}
-                if(k==ft.键_[6]){
+                if(ft.是实例计数(k)){
                     auto* x=std::get_if<直接值>(&f->内容);
                     auto* y=x ? std::get_if<数>(x) : nullptr;
                     if(!y || *y<0){回.状态=判::损坏;return false;}

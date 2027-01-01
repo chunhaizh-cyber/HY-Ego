@@ -158,6 +158,14 @@ class 重构_场景类 final {
         组.项.emplace_back(基础数据::变化项{基础数据::新字段{场,成员键_[0],基础数据::端点{本}}});
     }
     重构_世界结果 查询抽象根() const noexcept;
+    struct 动态字段 {
+        基础数据::稳定码 挂接,动态类型,类型,时间,类别,实例类型,分类;
+        std::array<基础数据::稳定码,4> 引用; // 主题、前态、后态、实例
+    };
+    动态字段 取动态字段() const noexcept {
+        const auto& k=加工键_;
+        return {k[3],k[4],k[13],k[9],k[15],k[11],k[12],{k[5],k[6],k[7],k[8]}};
+    }
     基础数据::稳定码 动态前态键() const noexcept { return 加工键_[6]; }
     bool 投影域匹配(基础数据::稳定码 域) const noexcept { return 加工键_[2] == 域; }
     bool 引用动态可用() const noexcept { return 动态就绪_; }

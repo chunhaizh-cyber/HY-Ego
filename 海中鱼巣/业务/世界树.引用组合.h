@@ -6,6 +6,11 @@
 namespace 海中鱼巣 {
 class 重构_世界树引用组合 final {
     重构_世界树引用组合() = delete;
+    friend class 重构_权限人初始化;
+    using 身份凭据=重构_存在类::身份凭据;
+    static 重构_文本成员结果 现实文本成员(const 重构_存在类&,const 重构_组成服务&, const 重构_特征值类&,
+        基础数据::稳定码, const char*, std::span<const 重构_文本初项>,
+        bool, std::optional<重构_存在身份>,const 身份凭据* =nullptr) noexcept;
     friend class 重构_自我初始化;
     friend class 新_世界树类;
     static 重构_单例结果 单例场景(const 重构_存在类&,const 重构_组成服务&,const 重构_特征值类&,基础数据::稳定码,

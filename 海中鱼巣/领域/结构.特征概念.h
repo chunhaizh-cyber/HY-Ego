@@ -254,6 +254,42 @@ class 重构_特征概念类 final {
     std::array<基础数据::稳定码,8> 二次键_{};
     std::array<基础数据::稳定码,10> 集合键_{};
     bool 同一成员服务(const 重构_存在类& 本体) const noexcept {return 成员服务_==&本体;}
+    bool 是信息域(基础数据::稳定码 本) const noexcept {return 本==键_[11];}
+    bool 是实例计数(基础数据::稳定码 名) const noexcept {return 名==键_[6];}
+    基础数据::稳定码 引用域字段() const noexcept {return 键_[10];}
+    // 闭包所有者交付形状与参数。字段、缺省及允许反向名称的位置由 FT 决定。
+    template<class 交项,class 排除>
+    void 签发结构类型(基础数据::稳定码 类型字段,const std::vector<std::int64_t>& 参数,
+        bool 需求,bool 命名,交项&& 写,排除&& 缺) const {
+        using namespace 基础数据;
+        using 数=std::int64_t;
+        写(类型字段,端点{键_[0]});
+        const bool 引=参数.empty();
+        auto 标量=[&](int j,数 x){写(键_[j],直接值{x});};
+        标量(1,static_cast<数>(需求 ? 重构_特征材料::需求节点引用 : 引 ? 重构_特征材料::信息节点引用 : 重构_特征材料::I64标量));
+        if(!引){标量(2,参数.at(0));标量(3,参数.at(1));}
+        标量(4,static_cast<数>(需求 ? 重构_特征比较::需求身份精确 : 引 ? 重构_特征比较::信息引用身份精确 : 重构_特征比较::I64数值));
+        标量(5,static_cast<数>(重构_特征聚合::不自动聚合));
+        标量(6,0);
+        for(int j:{2,3,8,9,10}){
+            if((j<=3 && !引) || (j==10 && 引 && !需求) || (j==9 && 命名))continue;
+            缺(键_[j]);
+        }
+        标量(7,static_cast<数>(重构_概念生命周期::活跃));
+    }
+    void 签发目标差值字段(std::array<std::vector<std::pair<基础数据::稳定码,基础数据::字段内容>>,2>& 表,
+        基础数据::稳定码 类,基础数据::稳定码 规则,基础数据::稳定码 条件) const {
+        using namespace 基础数据;
+        using 数=std::int64_t;
+        for(auto& 行:表){
+            行.emplace_back(类,二次键_[0]);
+            行.emplace_back(键_[6],直接值{数{0}});
+            行.emplace_back(键_[7],直接值{static_cast<数>(重构_概念生命周期::活跃)});
+        }
+        表[0].emplace_back(二次键_[1],规则);
+        表[0].emplace_back(二次键_[2],直接值{std::vector<数>{0,1,1,1,2,1}});
+        表[1].emplace_back(二次键_[3],条件);
+    }
     bool 取窗口类型(std::array<基础数据::稳定码,9>&,std::array<std::int64_t,9>*,
         std::array<基础数据::稳定码,9>*,基础数据::变化组&,重构_结构回执&) const;
     const 重构_存在类* 成员服务_{};

@@ -33,6 +33,12 @@ class 重构_存在概念引用类 final {
     基础数据::稳定码 根_, 根类_, 类型键_;
     bool 就绪_ = false;
     explicit 重构_存在概念引用类(新_基础数据集& 库) noexcept : 库_(库) {}
+    void 停用() noexcept {就绪_=false;}
+    void 绑定(重构_引导方式,基础数据::稳定码,基础数据::稳定码,基础数据::稳定码,重构_结构回执&);
+    bool 同类型字段(基础数据::稳定码 字段) const noexcept {return 类型键_==字段;}
+    基础数据::稳定码 引用字段() const noexcept {return 键_[0];}
+    bool 允许直属类别(基础数据::稳定码 父,基础数据::稳定码 类) const noexcept {return 父==根_ || 父==类;}
+    bool 取专属引用(const std::vector<基础数据::命中>&,基础数据::稳定码,基础数据::稳定码&,重构_结构回执&) const;
     bool 签发(基础数据::变化组&, 基础数据::本片位置, 重构_结构回执&) const;
     void 取同根引用(基础数据::读取请求&, const 基础数据::稳定码&) const;
     bool 核同根引用(const 基础数据::读取结果&, std::size_t, const 基础数据::稳定码&, 重构_结构回执&) const;

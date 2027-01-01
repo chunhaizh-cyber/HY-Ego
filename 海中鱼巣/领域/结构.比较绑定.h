@@ -26,6 +26,7 @@ struct 重构_比较绑定结果 : 重构_结构回执 { std::optional<重构_�
 class 重构_比较绑定类 final {
     friend class 重构_目标比较初始化;
     friend class 重构_根目标类;
+    基础数据::稳定码 类型字段() const noexcept {return 键_[0];}
     新_基础数据集& 库_;
     const 重构_特征概念类& 类型_;
     std::array<基础数据::稳定码,5> 键_{};
