@@ -10502,7 +10502,7 @@ std::optional<网页原文分界引文> 读取普通应用原文分界引文(
             if (!记录收件 || !记录收件(事实)) return false;
             std::lock_guard 锁(上下文锁);
             if (!上下文) return false;
-            const auto O=上下文->外设世界树.读取消息(稳定编码{事实.正式输出消息编码});
+            const auto O=上下文->外设世界树.读取消息(稳定编码{std::get<std::uint64_t>(事实.正式输出消息编码.来源)});
             if (!O || !O->表达需求 || !O->窗口收件时间) return false;
             const auto T=上下文->任务服务.查询表达需求任务(*O->表达需求);
             return T && 上下文->任务管理线程.提交表达任务推进(*T);
@@ -10513,7 +10513,7 @@ std::optional<网页原文分界引文> 读取普通应用原文分界引文(
             auto& 当前 = *上下文;
             const auto M = 当前.外设世界树.查找消息({事实.目标.公开会话标识,事实.目标.对话框标识,
                 新外设消息方向::发送,事实.提交序号});
-            if (!M || M->对应输出消息节点 != 稳定编码{事实.正式输出消息编码} || M->UTF8正文 != 事实.UTF8正文)
+            if (!M || M->对应输出消息节点 != 稳定编码{std::get<std::uint64_t>(事实.正式输出消息编码.来源)} || M->UTF8正文 != 事实.UTF8正文)
                 throw std::logic_error("actual send source does not match transport receipt");
             auto& 所有者 = 当前.世界事实.语言服务;
             const auto 交原消息续办 = [&] {

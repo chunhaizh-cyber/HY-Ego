@@ -39,9 +39,28 @@ struct 网页对话框事实回调组 final {
     std::function<void(const 网页定向发送事实&)> 发送后投影;
     decltype(网页外设运行回调组::交互确认) 交互确认;
     decltype(网页外设运行回调组::窗口收件) 窗口收件;
+    decltype(网页外设运行回调组::领取收口) 领取收口;
 };
 
 constexpr std::size_t 最大请求头字节数 = 64U * 1024U;
+
+std::string 正式码文本(const 网页事实码& 号) {
+    if(auto p=std::get_if<std::uint64_t>(&号.来源))return std::to_string(*p);
+    auto 文=std::get<基础数据::稳定码>(号.来源).转十进制(最大请求头字节数);
+    if(auto p=std::get_if<std::string>(&文))return std::move(*p);
+    throw std::runtime_error("cannot render stable code");
+}
+网页事实码 读取正式码(std::string_view 文本,bool 全码){
+    if(全码){
+        auto 号=基础数据::稳定码::解析十进制(文本,最大请求头字节数);
+        if(auto p=std::get_if<基础数据::稳定码>(&号))return *p;
+        if(std::get<基础数据::结论>(号)==基础数据::结论::资源失败)throw std::bad_alloc{};
+        return {};
+    }
+    std::uint64_t 值{};
+    const auto 转=std::from_chars(文本.data(),文本.data()+文本.size(),值);
+    return 转.ec==std::errc{} && 转.ptr==文本.data()+文本.size()?值:0;
+}
 constexpr std::size_t 最大消息字节数 = 1024U * 1024U;
 
 class 网络运行租约 final {
@@ -105,7 +124,7 @@ struct HTTP请求 final {
     std::string 正文;
     std::string 内容类型;
     std::optional<std::string> 对话框标识;
-    std::optional<std::uint64_t> 回应输出消息编码;
+    std::optional<网页事实码> 回应输出消息编码;
     std::optional<std::string> 主机, 来源, 控制输出标记;
     bool 控制安全头无效 = false;
     bool 要求本窗角色 = false;
@@ -115,7 +134,8 @@ struct HTTP请求 final {
 enum class 网页窗口收件状态 { 不需要, 待反馈, 反馈中, 已登记 };
 struct 网页待发送项 final {
     网页对话框目标 目标;
-    std::uint64_t 提交序号 = 0, 正式消息编码 = 0;
+    std::uint64_t 提交序号 = 0;
+    网页事实码 正式消息编码{};
     网页定向发送结果 结果;
     网页窗口收件状态 窗口收件 = 网页窗口收件状态::不需要;
 };
@@ -199,7 +219,8 @@ public:
         if (!已开始_) return;
         try {
             std::lock_guard 操作锁(队列操作互斥);
-            停止接纳提交_已持队列锁();
+            // 全码正式队列属于原所有者。异常退出不冒充取消或清空。
+            if(共享状态.输出队列 && 共享状态.输出队列->入列)停止接纳提交_已持队列锁();
             std::lock_guard 锁(共享状态.互斥);
             共享状态.停止信号 = nullptr;
             共享状态.运行中 = false;
@@ -207,7 +228,7 @@ public:
                 for (auto& 项 : 页面.提交组) {
                     if (项.结果.状态 == 网页定向发送状态::已排队)
                         项.结果.状态 = 网页定向发送状态::已取消;
-                    if (项.结果.状态 == 网页定向发送状态::正在写出)
+                    if (项.结果.状态 == 网页定向发送状态::正在写出 && 共享状态.输出队列->入列)
                         工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"结束网页会话", L"真实写出尚未完成事实收口。");
                 }
             }
@@ -344,7 +365,7 @@ bool 是合法对话框标识(std::string_view 值) noexcept {
     return true;
 }
 
-请求读取状态 读取请求(SOCKET 客户端, HTTP请求& 请求) {
+请求读取状态 读取请求(SOCKET 客户端, HTTP请求& 请求,bool 全码) {
     std::string 缓冲;
     缓冲.reserve(4096);
     std::size_t 头结束 = std::string::npos;
@@ -417,9 +438,8 @@ bool 是合法对话框标识(std::string_view 值) noexcept {
             请求.要求本窗角色 = true;
         } else if (名称 == "x-hy-reply-to") {
             if (请求.回应输出消息编码 || 值.empty()) return 请求读取状态::请求无效;
-            std::uint64_t 编码 = 0;
-            const auto 转换 = std::from_chars(值.data(), 值.data() + 值.size(), 编码);
-            if (转换.ec != std::errc{} || 转换.ptr != 值.data() + 值.size() || !编码)
+            const auto 编码=读取正式码(值,全码);
+            if (!编码)
                 return 请求读取状态::请求无效;
             请求.回应输出消息编码 = 编码;
         } else if (名称 == "host" || 名称 == "origin" || 名称 == "x-hy-control-output") {
@@ -537,9 +557,9 @@ std::string 构造消息JSON(const std::vector<网页对话已显示消息>& 消
                 ? "user" : "assistant")
             + "\",\"text\":\"" + JSON转义(消息.UTF8正文) + "\"";
         if (消息.正式输出消息编码)
-            结果 += ",\"outputMessageId\":\"" + std::to_string(*消息.正式输出消息编码) + "\"";
-        if (消息.正式输出消息编码 && 回调.读取原文分界引文) {
-            if (const auto 引文 = 回调.读取原文分界引文(目标,*消息.正式输出消息编码)) {
+            结果 += ",\"outputMessageId\":\"" + 正式码文本(*消息.正式输出消息编码) + "\"";
+        if (消息.正式输出消息编码 && 回调.读取原文分界引文 && std::holds_alternative<std::uint64_t>(消息.正式输出消息编码->来源)) {
+            if (const auto 引文 = 回调.读取原文分界引文(目标,std::get<std::uint64_t>(消息.正式输出消息编码->来源))) {
                 结果 += ",\"questionContext\":{\"kind\":\"textBoundary\",\"questionId\":\""
                     + std::to_string(引文->问题编码) + "\",\"rangeId\":\"" + std::to_string(引文->范围编码)
                     + "\",\"start\":\"" + std::to_string(引文->起始标量) + "\",\"end\":\""
@@ -549,7 +569,7 @@ std::string 构造消息JSON(const std::vector<网页对话已显示消息>& 消
             }
         }
         if (消息.回应输出消息编码)
-            结果 += ",\"replyTo\":\"" + std::to_string(*消息.回应输出消息编码) + "\"";
+            结果 += ",\"replyTo\":\"" + 正式码文本(*消息.回应输出消息编码) + "\"";
         结果 += '}';
     }
     结果 += "]}";
@@ -1652,7 +1672,7 @@ std::optional<std::uint64_t> 取得下一上行序号(
     return 命中;
 }
 
-bool 同页已完整显示输出(const 网页对话框目标& 目标, std::uint64_t 输出编码) {
+bool 同页已完整显示输出(const 网页对话框目标& 目标, const 网页事实码& 输出编码) {
     std::lock_guard 锁(共享状态.互斥);
     if (!共享状态.运行中 || 共享状态.会话标识 != 目标.公开会话标识) return false;
     const auto* 页面 = 查找传输页面(目标);
@@ -1662,7 +1682,7 @@ bool 同页已完整显示输出(const 网页对话框目标& 目标, std::uint6
 }
 
 void 追加页面消息(网页对话框传输状态& 页面, 网页对话消息角色 角色, std::string 正文,
-    std::optional<std::uint64_t> 正式输出, std::optional<std::uint64_t> 回应输出) {
+    std::optional<网页事实码> 正式输出, std::optional<网页事实码> 回应输出) {
     if (页面.下一页面序号 == 0 || 页面.下一页面序号 == (std::numeric_limits<std::uint64_t>::max)()
         || 页面.消息组.size() != 页面.下一页面序号 - 1)
         throw std::runtime_error("dialogue display sequence corrupted");
@@ -1685,7 +1705,7 @@ bool 确认传输页面(const 网页对话框目标& 目标, const 网页对话�
 }
 
 void 追加交互者消息(const 网页对话框目标& 目标,
-    std::uint64_t 上行序号, std::string UTF8正文, std::optional<std::uint64_t> 回应输出) {
+    std::uint64_t 上行序号, std::string UTF8正文, std::optional<网页事实码> 回应输出) {
     std::lock_guard 锁(共享状态.互斥);
     auto* 页面 = 查找传输页面(目标);
     if (!共享状态.运行中 || 共享状态.会话标识 != 目标.公开会话标识
@@ -1724,6 +1744,7 @@ void 处理定向取件(SOCKET 客户端, const 网页对话框目标& 目标,
                 if (领取.状态 != 网页输出队列状态::已领取 || !领取.项
                     || 领取.项->目标 != 目标 || !领取.项->提交序号
                     || !领取.项->正式消息编码 || 领取.项->UTF8正文.empty()
+                    || bool(回调.领取收口)!=std::holds_alternative<基础数据::稳定码>(领取.项->正式消息编码.来源)
                     || !是有效UTF8(领取.项->UTF8正文))
                     throw std::runtime_error("outbound formal queue receipt invalid");
                 事实 = std::move(领取.项);
@@ -1762,11 +1783,12 @@ void 处理定向取件(SOCKET 客户端, const 网页对话框目标& 目标,
     std::string 正文 = "{\"id\":\"" + std::to_string(事实->提交序号)
         + "\",\"text\":\"" + JSON转义(事实->UTF8正文) + "\"";
     if (事实->需要窗口收件反馈)
-        正文 += ",\"receiptRequired\":true,\"outputMessageId\":\"" + std::to_string(事实->正式消息编码) + "\"";
+        正文 += ",\"receiptRequired\":true,\"outputMessageId\":\"" + 正式码文本(事实->正式消息编码) + "\"";
     正文 += '}';
     const 网页定向发送事实 发送事实{事实->目标, 事实->提交序号, 事实->UTF8正文, 事实->正式消息编码};
     const auto 写出 = 发送响应(客户端, "200 OK", "application/json;charset=utf-8", 正文);
-    if (写出.完整写出) 回调.发送完成(发送事实);
+    const bool 成立=!回调.领取收口 || 回调.领取收口(发送事实,写出.完整写出);
+    if (!回调.领取收口 && 写出.完整写出) 回调.发送完成(发送事实);
     {
         std::lock_guard 锁(共享状态.互斥);
         auto* 页面 = 查找传输页面(目标);
@@ -1784,9 +1806,10 @@ void 处理定向取件(SOCKET 客户端, const 网页对话框目标& 目标,
         命中->结果.状态 = 写出.完整写出 ? 网页定向发送状态::已完整写出 : 网页定向发送状态::写出未完成;
         命中->结果.HTTP已写字节数 = 写出.已写字节数;
         命中->结果.系统错误 = 写出.系统错误;
-        if (写出.完整写出)
+        if (成立 && 写出.完整写出)
             追加页面消息(*页面, 网页对话消息角色::自我, 事实->UTF8正文, 事实->正式消息编码, {});
     }
+    if(!成立)throw std::runtime_error("outbound publication unresolved");
     if (写出.完整写出 && 回调.发送后投影) 回调.发送后投影(发送事实);
 }
 
@@ -1820,7 +1843,7 @@ bool 处理窗口收件请求(SOCKET 客户端, const HTTP请求& 请求, std::s
         return 转换.ec == std::errc{} && 转换.ptr == 文本.data() + 文本.size() ? 值 : 0;
     };
     const auto 序号 = 读非零编码(查询.substr(0, 分界));
-    const auto 输出编码 = 读非零编码(查询.substr(分界 + 输出分隔.size()));
+    const auto 输出编码 = 读取正式码(查询.substr(分界 + 输出分隔.size()),bool(回调.领取收口));
     if (!序号 || !输出编码)
         return 回应("400 Bad Request", R"({"status":"invalid","accepted":false})");
     if (!回调.窗口收件)
@@ -1920,9 +1943,13 @@ bool 处理交互确认请求(SOCKET 客户端, const HTTP请求& 请求, std::s
     const auto 回应 = [&](std::string_view HTTP状态, std::string_view 状态,
         const 网页交互确认结果& 事实 = {}) {
         std::string JSON = "{\"status\":\"" + std::string(状态) + "\"";
-        if (事实.确认) JSON += ",\"confirmation\":\"" + std::to_string(事实.确认)
-            + "\",\"scene\":\"" + std::to_string(事实.场景)
-            + "\",\"window\":\"" + std::to_string(事实.窗口)
+        if(事实.确认 && (!事实.场景 || !事实.窗口 ||
+           事实.确认.来源.index()!=事实.场景.来源.index() || 事实.确认.来源.index()!=事实.窗口.来源.index() ||
+           bool(回调.领取收口)!=std::holds_alternative<基础数据::稳定码>(事实.确认.来源)))
+            throw std::runtime_error("invalid confirmation identities");
+        if (事实.确认) JSON += ",\"confirmation\":\"" + 正式码文本(事实.确认)
+            + "\",\"scene\":\"" + 正式码文本(事实.场景)
+            + "\",\"window\":\"" + 正式码文本(事实.窗口)
             + "\",\"confirmedAtNs\":\"" + std::to_string(事实.确认UTC纳秒)
             + "\",\"rolesReady\":" + (事实.本窗角色就绪 ? "true" : "false");
         JSON += '}';
@@ -1939,6 +1966,8 @@ bool 处理交互确认请求(SOCKET 客户端, const HTTP请求& 请求, std::s
         return 回应("403 Forbidden","来源拒绝");
     if (!回调.交互确认) return 回应("503 Service Unavailable","暂不可用");
     const 网页对话框目标 目标{std::string(会话), *请求.对话框标识};
+    if(提交 && 回调.领取收口 && !确认传输页面(目标,回调))
+        return 回应("503 Service Unavailable","暂不可用");
     const auto 事实 = 回调.交互确认(目标,提交);
     using S = 网页交互确认状态;
     switch (事实.状态) {
@@ -2066,7 +2095,7 @@ bool 处理请求(SOCKET 客户端,
     const 网页对话框事实回调组& 对话框事实,
     const 网页控制面板回调组& 控制面板) {
     HTTP请求 请求;
-    const auto 读取状态 = 读取请求(客户端, 请求);
+    const auto 读取状态 = 读取请求(客户端, 请求,bool(对话框事实.领取收口));
     if (读取状态 == 请求读取状态::请求过大) {
         发送响应(客户端, "413 Payload Too Large", "text/plain;charset=utf-8", "请求过大");
         return true;
@@ -2271,6 +2300,7 @@ bool 网页对话宿主结果::成功() const noexcept {
         }
         网页待发送项 索引{请求.目标};
         const 网页输出入列请求 输入{请求.目标, 请求.UTF8正文};
+        if(!队列->入列)return {}; // 正式出站只接受原业务所有者签发
         const auto 入列 = 队列->入列(输入);
         if (入列.状态 != 网页输出队列状态::已入列
             || !入列.项 || 入列.项->目标 != 请求.目标 || !入列.项->提交序号
@@ -2386,6 +2416,7 @@ bool 释放网页对话框出站占用(const 网页对话框目标& 目标,
             队列 = 共享状态.输出队列;
         }
         if (!队列) throw std::runtime_error("outbound cancellation provider missing");
+        if(!队列->取消)return {};
         const auto 取消 = 队列->取消(目标, 提交序号);
         if (取消.状态 != 网页输出队列状态::已移除 || !取消.项
             || 取消.项->目标 != 目标 || 取消.项->提交序号 != 提交序号
@@ -2461,13 +2492,17 @@ bool 释放网页对话框出站占用(const 网页对话框目标& 目标,
         const auto& 输出队列 = 外设.输出队列;
         const auto& 消息接收 = 外设.接收消息;
         const 网页对话框事实回调组 对话框事实{外设.确认页面, 外设.发送完成, 外设.发送后投影,
-            外设.交互确认, 外设.窗口收件};
+            外设.交互确认, 外设.窗口收件, 外设.领取收口};
         const bool 有服务输入 = 服务输入.会话开始 || 服务输入.会话结束
             || 服务输入.查询目标提示 || 服务输入.预览 || 服务输入.读取预览 || 服务输入.确认;
         const bool 有会话确认 = 外设.会话开始 && 外设.会话结束 && 对话框事实.交互确认;
-        if (!输出队列.入列 || !输出队列.领取 || !输出队列.取消 || !输出队列.清空)
+        const bool 全码=bool(外设.领取收口);
+        if (!输出队列.领取 || !输出队列.清空 ||
+            (全码 ? (地址输出!=网页地址输出::仅浏览器 || 输出队列.入列 || 输出队列.取消 ||
+                     外设.发送完成 || 外设.发送后投影 || !外设.窗口收件 || 有服务输入) :
+                    (!输出队列.入列 || !输出队列.取消)))
             return {网页对话宿主状态::内部错误};
-        if (!有会话确认 || !消息接收 || !对话框事实.确认页面 || !对话框事实.发送完成)
+        if (!有会话确认 || !消息接收 || !对话框事实.确认页面 || (!全码 && !对话框事实.发送完成))
             return {网页对话宿主状态::会话绑定失败};
         if (有服务输入 && (!服务输入.会话开始 || !服务输入.会话结束
             || !服务输入.查询目标提示 || !服务输入.预览 || !服务输入.读取预览 || !服务输入.确认))
@@ -2554,6 +2589,7 @@ bool 释放网页对话框出站占用(const 网页对话框目标& 目标,
             ? 网页对话宿主状态::用户结束
             : 网页对话宿主状态::停止信号结束};
     } catch (...) {
+        if(外设.领取收口)return {网页对话宿主状态::运行失败};
         工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"网页传输运行", L"载荷或传输结构发生工程异常，保留已发生事实。");
     }
 }

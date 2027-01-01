@@ -325,7 +325,7 @@ struct 网页外设运行模块::实现 final {
             const auto& 定位 = 取得页面(事实.目标);
             const auto 时间 = 取得正式发布时间();
             if (!事实发布完成(世界->更新发送(定位, 事实.提交序号, 事实.UTF8正文, 时间,
-                    稳定编码{事实.正式输出消息编码})))
+                    稳定编码{std::get<std::uint64_t>(事实.正式输出消息编码.来源)})))
                 throw std::runtime_error("peripheral completed send publication incomplete");
         } catch (const std::exception& 异常) {
             工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"记录网页外设发送事实", L"完整写出后寿命、定位或正式发布失败，保留事实，不再次发送。", 异常.what());
@@ -338,7 +338,7 @@ struct 网页外设运行模块::实现 final {
         try {
             std::lock_guard 锁(互斥);
             const auto& 定位=取得页面(事实.目标);
-            return 事实发布完成(世界->确认输出窗口收件(定位,稳定编码{事实.正式输出消息编码},
+            return 事实发布完成(世界->确认输出窗口收件(定位,稳定编码{std::get<std::uint64_t>(事实.正式输出消息编码.来源)},
                 事实.提交序号,事实.UTF8正文,取得正式发布时间()));
         } catch (const std::bad_alloc&) {
             return false;
@@ -418,8 +418,14 @@ struct 网页外设运行模块::实现 final {
         结果.会话结束 = [当前](std::string_view 会话) { 当前->结束会话(会话); };
         结果.确认页面 = [当前](const 网页对话框目标& 目标) { return 当前->确认页面(目标); };
         结果.接收消息 = [当前, 读取来源](std::string_view 会话, std::string_view 页面,
-            std::uint64_t 序号, std::string_view 正文, std::optional<std::uint64_t> 回应输出) {
-            return 当前->接收消息(会话, 页面, 序号, 正文, 回应输出, 读取来源);
+            std::uint64_t 序号, std::string_view 正文, std::optional<网页事实码> 回应输出) {
+            std::optional<std::uint64_t> 号;
+            if(回应输出){
+                auto p=std::get_if<std::uint64_t>(&回应输出->来源);
+                if(!p)return false;
+                号=*p;
+            }
+            return 当前->接收消息(会话, 页面, 序号, 正文, 号, 读取来源);
         };
         结果.交互确认 = [当前](const 网页对话框目标& 目标, bool 提交) {
             const auto 回执 = 当前->交互确认(目标, 提交);
@@ -766,5 +772,103 @@ namespace 海中鱼巣 {
             回=static_cast<const 答&>(认);
         else if(原窗 && 工作 && 联收 && 认.状态==判::已读)*原窗=std::move(引);
     });
+}
+}
+
+#include "启动.新库装配.h"
+#include "领域/结构.方法登记.h"
+namespace 海中鱼巣 {
+网页外设运行回调组 网页外设运行模块::绑定完整码(const 重构_承接输入& 入,const 重构_方法登记环境& 法) {
+    using 判=重构_结构结论;
+    using 码=基础数据::稳定码;
+    using 确=网页交互确认状态;
+    using 队=网页输出队列状态;
+    using 阶=重构_传输阶段;
+    if(!实现_ || !实现_->同库 || 实现_->世界 || !来话提示_ || !确认提示_)return {};
+    // 宿主串行处理一帧，只借用本次领取回执；会话结束后不用于恢复。
+    struct 在途 { 网页对话框目标 目标;重构_窗口消息结果 领取; };
+    auto 帧=std::make_shared<在途>();
+    网页外设运行回调组 端;
+    端.会话开始=[this](std::string_view id){return 新库会话(id,true).状态==判::就绪;};
+    端.会话结束=[this,帧](std::string_view id){
+        if(帧->领取.信息)(void)新库收口(帧->目标,帧->领取,false);
+        if(新库会话(id,false).状态!=判::就绪){
+            std::lock_guard 持(实现_->互斥);实现_->已关闭=true;
+        }
+    };
+    端.确认页面=[this](const 网页对话框目标& 页){return 新库确认页面(页).信息.has_value();};
+    端.交互确认=[this,入,法](const 网页对话框目标& 页,bool 提交)->网页交互确认结果{
+        auto 据=新库交互确认(页,提交);
+        if(!据.信息){
+            if(!提交 && 据.状态==判::未找到)return {确::未确认};
+            if(据.状态==判::已发表读回失败 || 据.状态==判::发布未定)return {确::发布后内部错误};
+            if(据.状态==判::停门 || 据.状态==判::资源失败 || 据.状态==判::前提变化)return {确::暂不可用};
+            return {确::结构错误};
+        }
+        const auto& 记=*据.信息;
+        bool 就绪=false;
+        if(提交){
+            if(!确认提示_(页))return {确::暂不可用};
+        }else{
+            auto 角色=新库本窗角色(页,入,法,记);
+            就绪=角色.信息.has_value();
+            if(!就绪 && 角色.状态!=判::未找到 && 角色.状态!=判::材料缺失 &&
+               角色.状态!=判::前提变化)return {角色.状态==判::资源失败 ? 确::暂不可用 : 确::结构错误};
+        }
+        return {提交 ? (据.状态==判::新建 ? 确::已记录 : 确::已复用) : 确::已读取,
+            记.确认,记.场景,记.窗口,记.确认UTC纳秒,就绪};
+    };
+    端.接收消息=[this,入,法](std::string_view 会话,std::string_view 页面,std::uint64_t 序,
+        std::string_view 文,std::optional<网页事实码> 回应){
+        重构_传输凭据 话{};
+        话.阶段=阶::来话;话.序号=序;话.时间=取得正式发布时间().纳秒;话.正文=文;
+        if(回应){
+            auto p=std::get_if<码>(&回应->来源);
+            if(!p || *p==码{})return false;
+            话.回应输出=*p;
+        }
+        auto M=新库来话({std::string(会话),std::string(页面)},入,法,std::move(话));
+        return M.信息 && M.已核阶段==阶::来话 && M.信息->方向==重构_消息方向::接收;
+    };
+    端.输出队列.领取=[this,帧](const 网页对话框目标& 页)->网页输出队列回执{
+        if(帧->领取.信息)throw std::logic_error("pending outbound frame");
+        帧->目标=页;
+        帧->领取=新库领取(页);
+        if(!帧->领取.信息){
+            if(帧->领取.状态==判::已读)return {队::空,{}};
+            throw std::runtime_error("outbound queue read failed");
+        }
+        const auto& O=*帧->领取.信息;
+        return {队::已领取,网页输出队列项{页,O.序号,O.身份,O.正文,O.表达需求!=码{} || O.答复原消息!=码{}}};
+    };
+    端.领取收口=[this,帧](const 网页定向发送事实& 件,bool 完整){
+        if(!帧->领取.信息 || 帧->目标!=件.目标)return false;
+        const auto& O=*帧->领取.信息;
+        if(件.正式输出消息编码!=网页事实码{O.身份} || 件.提交序号!=O.序号 || 件.UTF8正文!=O.正文)return false;
+        auto 证=新库收口(件.目标,帧->领取,完整);
+        帧->领取={};
+        return 完整 && 证.信息 && 证.已核阶段==阶::完整写出 && 证.信息->方向==重构_消息方向::发送;
+    };
+    端.窗口收件=[this](const 网页定向发送事实& 件){
+        const auto* p=std::get_if<码>(&件.正式输出消息编码.来源);
+        if(!p || *p==码{})return false;
+        重构_传输凭据 证{};
+        证.阶段=阶::窗口确认;证.输出=*p;证.序号=件.提交序号;
+        证.正文=件.UTF8正文;证.时间=取得正式发布时间().纳秒;
+        auto 读=新库传输(件.目标,std::move(证));
+        return 读.已核阶段==阶::窗口确认 && 读.信息 && 读.信息->身份==*p && 读.信息->收件时间>0;
+    };
+    端.输出队列.清空=[this](const 网页对话框目标& 目标)->网页输出队列回执{
+        std::lock_guard 持(实现_->互斥);
+        实现_->收束中=true;
+        auto 页=实现_->读取开放页(目标);
+        if(!页.信息 || 实现_->开放页.at(目标.对话框标识).在途输出!=码{})
+            throw std::runtime_error("cannot close active dialogue");
+        const auto& 环=*实现_->同库;
+        auto 首=重构_世界树引用组合::读取队首(环.消息,环.存在,环.服务,环.值,*页.信息);
+        if(首.状态!=判::已读 || 首.信息)throw std::runtime_error("outbound queue not drained");
+        return {队::空,{}};
+    };
+    return 端;
 }
 }

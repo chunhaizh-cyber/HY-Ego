@@ -1,5 +1,7 @@
 #pragma once
 
+#include "../核心/新_基础数据集.服务.h"
+#include <variant>
 #include <cstddef>
 #include <csignal>
 #include <cstdint>
@@ -65,11 +67,22 @@ enum class 网页对话消息角色 : std::uint8_t {
     自我
 };
 
+// 两个独立运行域共用传输。域由绑定时的回调决定，不按数值大小猜测，也不跨域转换。
+struct 网页事实码 final {
+    std::variant<std::uint64_t,基础数据::稳定码> 来源;
+    网页事实码(std::uint64_t 值=0) noexcept : 来源(值) {}
+    网页事实码(基础数据::稳定码 值) noexcept : 来源(值) {}
+    explicit operator bool() const noexcept {
+        if(auto p=std::get_if<std::uint64_t>(&来源))return *p!=0;
+        return std::get<基础数据::稳定码>(来源)!=基础数据::稳定码{};
+    }
+    bool operator==(const 网页事实码&) const noexcept = default;
+};
 struct 网页对话已显示消息 final {
     std::uint64_t 页面序号 = 0;
     网页对话消息角色 角色 = 网页对话消息角色::交互者;
     std::string UTF8正文;
-    std::optional<std::uint64_t> 正式输出消息编码{}, 回应输出消息编码{};
+    std::optional<网页事实码> 正式输出消息编码{}, 回应输出消息编码{};
     friend bool operator==(const 网页对话已显示消息&,
         const 网页对话已显示消息&) = default;
 };
@@ -237,7 +250,7 @@ struct 网页定向发送事实 final {
     网页对话框目标 目标;
     std::uint64_t 提交序号 = 0;
     std::string UTF8正文;
-    std::uint64_t 正式输出消息编码 = 0;
+    网页事实码 正式输出消息编码{};
 };
 struct 网页输出入列请求 final {
     网页对话框目标 目标;
@@ -245,7 +258,8 @@ struct 网页输出入列请求 final {
 };
 struct 网页输出队列项 final {
     网页对话框目标 目标;
-    std::uint64_t 提交序号 = 0, 正式消息编码 = 0;
+    std::uint64_t 提交序号 = 0;
+    网页事实码 正式消息编码{};
     std::string UTF8正文;
     bool 需要窗口收件反馈 = false;
 };
@@ -268,7 +282,7 @@ enum class 网页交互确认状态 : std::uint8_t {
 };
 struct 网页交互确认结果 final {
     网页交互确认状态 状态 = 网页交互确认状态::目标无效;
-    std::uint64_t 确认 = 0, 场景 = 0, 窗口 = 0;
+    网页事实码 确认{}, 场景{}, 窗口{};
     std::int64_t 确认UTC纳秒 = 0;
     bool 本窗角色就绪 = false;
 };
@@ -279,12 +293,14 @@ struct 网页外设运行回调组 final {
     std::function<void(std::string_view)> 会话结束;
     std::function<bool(const 网页对话框目标&)> 确认页面;
     std::function<bool(std::string_view, std::string_view,
-        std::uint64_t, std::string_view, std::optional<std::uint64_t>)> 接收消息;
+        std::uint64_t, std::string_view, std::optional<网页事实码>)> 接收消息;
     std::function<void(const 网页定向发送事实&)> 发送完成;
     网页输出队列回调组 输出队列;
     std::function<void(const 网页定向发送事实&)> 发送后投影;
     std::function<网页交互确认结果(const 网页对话框目标&, bool)> 交互确认;
     std::function<bool(const 网页定向发送事实&)> 窗口收件;
+    // 完整码通道只消费正式队列。每次领取后，即使写出失败也要通知原所有者。
+    std::function<bool(const 网页定向发送事实&,bool)> 领取收口;
 };
 网页定向发送结果 提交网页对话框消息(const 网页定向发送请求&) noexcept;
 网页定向发送结果 查询网页对话框发送(
