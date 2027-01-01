@@ -37,7 +37,9 @@ constexpr std::array 消息名{
     "HY-Ego/外设确认/窗口确认/v1","HY-Ego/外设确认/场景/v1","HY-Ego/外设确认/窗口/v1",
     "HY-Ego/外设确认/会话/v1","HY-Ego/外设确认/对话框/v1","HY-Ego/外设确认/时间/v1",
     "HY-Ego/7241/原接收序号/v1","HY-Ego/7241/原内部场景/v1","HY-Ego/7241/原窗口副本/v1",
-    "HY-Ego/7241/原接收说话者/v1","HY-Ego/7241/原接收受话者/v1","HY-Ego/4202/临时交互自我字段/v1"
+    "HY-Ego/7241/原接收说话者/v1","HY-Ego/7241/原接收受话者/v1","HY-Ego/4202/临时交互自我字段/v1",
+    "HY-Ego/5380/原窗来话/隔离操作者单栏文本补问许可/v1",
+    "HY-Ego/5380/原窗来话/显式许可时刻/v1","HY-Ego/5380/原窗来话/许可已用于输出/v1"
 };
 判 材料问题(const 重构_特征值回执& 失,答& 回){
     using 原=重构_特征值结论;
@@ -74,6 +76,52 @@ bool 重构_窗口消息类::核键(变化组& 组,答& 回) const {
         if(!正确标记(读.逐项.at(i),消息名[i],键_[i],回))return false;
     return true;
 }
+// 只在本库原 M 上记操作者实际回执。内部身份沿 M 原角色及原问题复核，不另存跨世界引用。
+bool 重构_窗口消息类::核单次(码 M,码& 字,std::string_view 据,std::int64_t 时,变化组& 联,答& 回) const {
+    auto 拒=[&](判 p){回.状态=p;return false;};
+    if(!库_ || M==码{} || 据.empty() || 时<=0 || 联.前提.empty() || !联.项.empty())return 拒(判::输入非法);
+    auto 查=[&](变化组& 组,bool 新){
+        读取结果 读;
+        读取请求 求;
+        for(int i:{34,35,36})求.项.emplace_back(读取项{宿主字段项{M,键_[i]}});
+        if(!取保护(*库_,求,读,组,回))return false;
+        const auto& 行=读.逐项;
+        if(!行.at(2).empty())return 拒(判::重复);
+        if(新)return (行.at(0).empty() && 行.at(1).empty()) || 拒(判::重复);
+        auto* 签=条文内部::取值(行.at(0),M,键_[34],回);
+        auto* 刻=条文内部::取值(行.at(1),M,键_[35],回);
+        if(!签 || !刻 || *签!=直接值{std::string(据)} || *刻!=直接值{时} ||
+           行.at(0).at(0).编码!=字)return 拒(判::引用冲突);
+        return 同根复核(*库_,组,回);
+    };
+    if(字!=码{})return 查(联,false);
+    // 保留调用方原件、角色、语义与设备读据，核发不使其成为执行授权。
+    auto 写=联;
+    if(!查(写,true))return false;
+    写.项.emplace_back(变化项{新字段{M,键_[34],直接值{std::string(据)}}});
+    写.项.emplace_back(变化项{新字段{M,键_[35],直接值{时}}});
+    if(!准备发表(写,回) || !核发表(库_->发布({std::move(写)}),2,回))return false;
+    字=回.发表->映射.at(0).编码;
+    if(字!=码{} && 查(联,false))return true;
+    回.读回原因=回.状态;回.状态=判::已发表读回失败;return false;
+}
+bool 重构_窗口消息类::消费单次(const 重构_传输凭据& 入,端点 O,变化组& 组,答& 回) const {
+    auto 拒=[&](){回.状态=判::停门;return false;};
+    const auto M=入.许可原件;
+    if(!库_ || M==码{} || 入.许可字段==码{} || 入.表达需求==码{} || !std::holds_alternative<本片位置>(O))return 拒();
+    读取结果 读;
+    读取请求 求;
+    for(int i:{34,35,36})求.项.emplace_back(读取项{宿主字段项{M,键_[i]}});
+    if(!取保护(*库_,求,读,组,回))return false;
+    const auto& 行=读.逐项;
+    auto* 签=条文内部::取值(行.at(0),M,键_[34],回);
+    auto* 刻=条文内部::取值(行.at(1),M,键_[35],回);
+    if(!签 || !刻 || !std::holds_alternative<std::string>(*签) || 行.at(0).at(0).编码!=入.许可字段 ||
+       !std::holds_alternative<std::int64_t>(*刻) || std::get<std::int64_t>(*刻)>=入.时间 || !行.at(2).empty())return 拒();
+    组.项.emplace_back(变化项{新字段{M,键_[36],O}});
+    return true;
+}
+
 bool 重构_窗口消息类::定位(const 重构_外设窗口& 页,向 方向值,std::uint64_t 序,码& 点,变化组& 组,答& 回) const {
     点={};
     字段内容 号{直接值{std::vector<std::uint64_t>{序}}};

@@ -11,6 +11,7 @@ class 重构_出站原据 final {
     friend class 重构_窗口消息类;
     using 码=基础数据::稳定码;
     friend class 重构_世界树引用组合;
+    friend class 网页外设运行模块;
     const struct 重构_入尾依据* 入尾_{};
     const 新_基础数据集* 库_;
     码 场_,窗_,问题_,需求_,来话_,回答_;
@@ -37,6 +38,8 @@ struct 重构_传输凭据 {
     friend class 重构_世界树引用组合;
     friend class 新_世界树类;
     friend class 重构_窗口消息类;
+    friend class 网页外设运行模块;
+    基础数据::稳定码 许可原件{},许可字段{};
     std::optional<重构_内窗参与> 来话参与{};
 };
 struct 重构_窗口消息 {
@@ -85,7 +88,9 @@ class 重构_窗口消息类 final {
     新_基础数据集* 库_{};
 
     friend class 服务对象本能运行服务;
-    std::array<码,34> 键_{};
+    std::array<码,37> 键_{};
+    bool 核单次(码,码&,std::string_view,std::int64_t,基础数据::变化组&,重构_结构回执&) const;
+    bool 消费单次(const 重构_传输凭据&,基础数据::端点,基础数据::变化组&,重构_结构回执&) const;
     bool 同库(const 新_基础数据集& 库) const noexcept {return 库_==&库;}
     码 临时自我字段() const noexcept {return 键_[33];}
     bool 核来话角色(const 重构_外设窗口&,const 重构_内窗参与&,

@@ -551,6 +551,7 @@ struct 重构_调度终结 {
     std::optional<重构_结构回执> 来话核收;
     std::size_t 本轮原件{},本轮核同{};
     std::vector<重构_完善候选> 本轮完善;
+    std::vector<重构_答后复核> 本轮答后;
     struct 完善回执 {
         基础数据::稳定码 原需求{};
         重构_取得承接结果 自我,管理,单栏,询问承接;
@@ -570,7 +571,12 @@ struct 重构_调度终结 {
         std::optional<重构_实例交接> 表达实例;
         std::optional<重构_窗口绑定> 表达实参;
         std::optional<重构_候选交接> 表达条件交接;
-        std::optional<重构_迁移交接> 表达待执;
+        std::optional<重构_迁移交接> 表达待执,表达进入;
+        std::optional<重构_候选交接> 表达进入因素;
+        std::optional<重构_执行冻结> 表达送审,表达核准;
+        std::optional<重构_执行事实> 表达执行;
+        std::int64_t 现实授权时刻{};
+        std::shared_ptr<const struct 重构_窗口消息结果> 输出;
         std::shared_ptr<const struct 重构_引述成文> 表达组织;
         std::shared_ptr<const struct 重构_候选材料结果> 表达召回;
         std::shared_ptr<const struct 重构_表达条件结果> 表达条件;

@@ -13,6 +13,13 @@ struct 重构_任务现态 {
     基础数据::稳定码 表达需求{};
     bool operator==(const 重构_任务现态&) const = default;
 };
+// 仅供本轮管理复核，不保存为第二份满足事实。
+struct 重构_答后复核 {
+    std::array<重构_任务现态,2> 两级{};
+    基础数据::稳定码 原需求{},回答{};
+    重构_目标形式 形式{};
+    bool 缺域{},缺比较{},缺方向{};
+};
 // 仅当次管理核验，不能用下一状态反推原因或代替迁移。
 struct 重构_迁移前据 {
     重构_任务现态 原;
@@ -133,6 +140,8 @@ class 重构_任务承接 final : public 重构_登记所有者 {
     // 原外设所有者取得的冻结前投影，按本次工作保活，不落入 T/Vt/X。
     const struct 重构_表达条件结果* 外证_{};
     const 重构_窗口绑定* 冻窗_{};
+    bool 核本次授权(const 重构_执行事实&,std::int64_t&,基础数据::变化组&,重构_结构回执&,bool) const;
+    bool 登记入尾动作(重构_执行事实&,std::int64_t,基础数据::变化组&,struct 重构_入尾依据&,重构_结构回执&) const;
     bool 核窗口预计(const 重构_窗口绑定&,基础数据::变化组&,重构_结构回执&) const;
     const class 重构_语言类* 语言_{};
     const struct 重构_窗口出站环境* 窗_{};
@@ -181,6 +190,7 @@ class 重构_任务承接 final : public 重构_登记所有者 {
     重构_迁移交接 办理筹办迁移(const 重构_任务现态&,重构_完善来源&,const 重构_加工服务&,
         const class 重构_因果类&,const 重构_迁移交接* 前次=nullptr,码 材料={},重构_执行事实* 执行=nullptr) const noexcept;
     bool 核原答承接(码,码,const 重构_答前字段&,基础数据::变化组&,bool&,std::array<重构_任务现态,2>&,重构_结构回执&) const;
+    bool 复核答后目标(const struct 重构_原句结果&,const 重构_任务现态&,基础数据::变化组&,重构_答后复核&,重构_结构回执&) const;
     bool 核交原答(const struct 重构_原句结果&,const 重构_任务现态&,bool,基础数据::变化组&,重构_结构回执&) const;
     bool 取现态(const 重构_登记定位&,码,基础数据::变化组&,重构_任务现态&,重构_结构回执&) const;
     重构_结构回执 复查现态(const 重构_任务现态&,重构_任务现态&) const noexcept;

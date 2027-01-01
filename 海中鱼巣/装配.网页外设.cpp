@@ -10,6 +10,15 @@
 #include <stdexcept>
 #include <utility>
 #include <atomic>
+#include "业务/字段询问.语言服务.h"
+#ifdef HY_EGO_ISOLATED_ASSEMBLY
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#include <bcrypt.h>
+#pragma comment(lib,"bcrypt.lib")
+#endif
 
 namespace 海中鱼巣 {
 namespace {
@@ -108,6 +117,17 @@ struct 网页外设运行模块::实现 final {
         bool operator==(const 待读位置&) const = default;
     };
     std::map<基础数据::稳定码,待读位置> 待重读;
+    // 本次会话独占的挑战和租约，权威签发及消费均在原 M 上。关闭丢弃，严禁跨进程恢复使用。
+    struct 单次交接 {
+        重构_引述成文 文;
+        待读位置 位置;
+        基础数据::稳定码 字{},队列{},队列态{};
+        std::string 令,缓冲;
+        std::int64_t 时{};
+        std::chrono::steady_clock::time_point 截止;
+    };
+    std::optional<单次交接> 单次;
+    std::uint64_t 末输出序{};
     bool 收束中{};
     bool 就绪 = false, 已关闭 = false;
     // S7 同切时由本模块在原会话锁内读取唯一页面目录，停门或撤窗一律拒绝。
@@ -509,7 +529,18 @@ namespace 海中鱼巣 {
         if (页.场景 != 环.页.场景 || 页.窗口 != 环.页.窗口 || 页.本窗对端 != 环.页.本窗对端 ||
             页.来源 != 环.页.来源) { 回.状态 = 判::引用冲突; return; }
         const auto& 原=*实现_->同库;
-        回 = 实现_->核交本次传输(目标, 原.消息, 原.存在, 原.服务, 原.值, 原.动服, 页, 入, nullptr);
+        auto& 批=实现_->单次;
+        const auto* 因=入.原据->入尾_;
+        if(!批 || 入.序号!=实现_->末输出序 || 批->字==基础数据::稳定码{} || !因 || 批->位置.页!=目标 ||
+           批->位置.窗口!=页.窗口 || 批->位置.场景!=页.场景 || 批->文.表达!=入.表达需求 ||
+           批->文.正文!=入.正文 || 批->文.逻辑[0].身份!=因->实际.主体 || 批->文.逻辑[1].身份!=因->受话者 ||
+           批->文.副本!=因->实际.目标 || 批->文.内窗!=因->内部场景 || 批->队列态!=因->队列前态 ||
+           批->队列!=页.特征.at(8).值史.当前.特征.编码 || 批->时>=因->实际.时间 ||
+           std::chrono::steady_clock::now()>=批->截止){回.状态=判::停门;return;}
+        auto 带证=入;
+        带证.许可原件=批->文.原消息;带证.许可字段=批->字;
+        批.reset(); // 只有一次提交尝试。结果不明亦不重放。
+        回 = 实现_->核交本次传输(目标, 原.消息, 原.存在, 原.服务, 原.值, 原.动服, 页, 带证, nullptr);
     });
 }
 }
@@ -536,6 +567,7 @@ namespace 海中鱼巣 {
             for(const auto& 项:实现_->开放页)if(项.second.在途输出!=基础数据::稳定码{}){
                 回.状态=判::并发冲突;return;
             }
+            实现_->单次.reset();
             实现_->待重读.clear();
             实现_->开放页.clear();
             实现_->收束中=false;
@@ -905,5 +937,103 @@ bool 网页外设运行模块::核对应队列(const 重构_窗口出站环境& 
         return {队::空,{}};
     };
     return 端;
+}
+}
+
+namespace 海中鱼巣 {
+std::uint64_t 网页外设运行模块::预留同窗提交(基础数据::稳定码 原) noexcept {
+    std::lock_guard 锁(实现_->互斥);
+    const auto& 票=实现_->单次;
+    if(!票 || 票->文.原消息!=原 || 票->字==基础数据::稳定码{} ||
+       实现_->收束中 || !实现_->新会话匹配(票->位置.页.公开会话标识) ||
+       实现_->末输出序==UINT64_MAX || std::chrono::steady_clock::now()>=票->截止)return 0;
+    return ++实现_->末输出序;
+}
+bool 网页外设运行模块::有许可应答() noexcept {
+#ifdef HY_EGO_ISOLATED_ASSEMBLY
+    std::lock_guard 锁(实现_->互斥);
+    if(!实现_->单次 || 实现_->收束中 || 实现_->已关闭 ||
+       std::chrono::steady_clock::now()>=实现_->单次->截止)return true;
+    DWORD n{};
+    return !PeekNamedPipe(GetStdHandle(STD_INPUT_HANDLE),nullptr,0,nullptr,&n,nullptr) || n;
+#else
+    return false;
+#endif
+}
+重构_结构回执 网页外设运行模块::核隔离单次(const 基础数据::库标识& 库号,const 重构_引述成文& 文,
+    const 重构_表达条件结果& 配,基础数据::变化组& 联,bool 只读) noexcept {
+    using namespace 定键内部;
+    using 码=基础数据::稳定码;
+    return 受理<答>([&](答& 回){
+        回.状态=判::停门;
+#ifdef HY_EGO_ISOLATED_ASSEMBLY
+        if(!实现_ || 库号==基础数据::库标识{} || 联.前提.empty() || !联.项.empty() ||
+           文.原消息==码{} || 文.问题==码{} || 文.表达==码{} || 文.待求位!=4 || 文.正文.empty() ||
+           文.逻辑[0].身份==码{} || 文.逻辑[1].身份==码{} || 文.逻辑[0].身份==文.逻辑[1].身份)return;
+        std::lock_guard 锁(实现_->互斥);
+        auto& 主=*实现_;
+        auto& 批=主.单次;
+        auto it=主.待重读.find(文.原消息);
+        if(主.收束中 || it==主.待重读.end() || !主.新会话匹配(it->second.页.公开会话标识))return;
+        const auto& 路=it->second;
+        auto 读=主.读取开放页(路.页);
+        if(!读.信息){回=std::move(读);return;}
+        const auto& 页=*读.信息;
+        const auto& 队=页.特征.at(8);
+        if(路.角色!=文.双方 || 路.场景!=配.外场 || 路.窗口!=配.外窗 || 页.场景!=路.场景 ||
+           页.窗口!=路.窗口 || 队.值史.当前.特征.编码!=配.队列特征 || 队.状态组.empty() ||
+           队.状态组.back().状态.编码!=配.队列固定态)return;
+        const auto 现在=std::chrono::steady_clock::now();
+        if(批 && 现在>=批->截止){批.reset();return;}
+        auto 入=GetStdHandle(STD_INPUT_HANDLE),出=GetStdHandle(STD_OUTPUT_HANDLE);
+        if(GetFileType(入)!=FILE_TYPE_PIPE || GetFileType(出)!=FILE_TYPE_PIPE || 入==出)return;
+        DWORD 待{};
+        if(!PeekNamedPipe(入,nullptr,0,nullptr,&待,nullptr))return;
+        if(!批){
+            if(只读 || 待)return;
+            std::array<unsigned char,24> 随{};
+            if(BCryptGenRandom(nullptr,随.data(),static_cast<ULONG>(随.size()),BCRYPT_USE_SYSTEM_PREFERRED_RNG)!=0)return;
+            auto 印=[](const auto& 串){
+                std::string r;
+                for(unsigned char b:串){r+="0123456789abcdef"[b>>4];r+="0123456789abcdef"[b&15];}
+                return r;
+            };
+            实现::单次交接 请{文,路,{},配.队列特征,配.队列固定态,印(随),{},0,现在+std::chrono::minutes(2)};
+            // 只给继承私管道，公开会话和页标识均按字节成帧。不向网页或日志发布挑战。
+            std::string 帧="HY-ASK-ONCE/1 "+请.令+" "+印(库号)+" "+印(页.来源[0])+" "+印(页.来源[1]);
+            for(auto 点:{文.原消息,路.场景,路.窗口,文.双方,文.逻辑[0].身份,文.逻辑[1].身份,文.问题,文.表达}){
+                auto 编=点.转十进制(4096);
+                auto* 数=std::get_if<std::string>(&编);
+                if(!数)return;
+                帧+=" "+*数;
+            }
+            帧+=" "+印(文.正文)+"\n";
+            if(帧.size()>4096)return;
+            DWORD n{};
+            if(!WriteFile(出,帧.data(),static_cast<DWORD>(帧.size()),&n,nullptr) || n!=帧.size())return;
+            批.emplace(std::move(请));回.状态=判::未找到;return;
+        }
+        if(批->位置!=路 || 批->文!=文 || 批->队列!=配.队列特征 || 批->队列态!=配.队列固定态){
+            批.reset();回.状态=判::前提变化;return;
+        }
+        const std::string 令="ALLOW-HY-ASK-ONCE/1 "+批->令;
+        if(批->字==码{}){
+            if(只读)return;
+            const std::string 应=令+"\n";
+            if(待>应.size()-批->缓冲.size()){批.reset();return;}
+            if(待){
+                std::array<char,128> 串{};
+                DWORD 实{};
+                if(待>串.size() || !ReadFile(入,串.data(),待,&实,nullptr) || !实){批.reset();return;}
+                批->缓冲.append(串.data(),实);
+            }
+            if(!应.starts_with(批->缓冲)){批.reset();return;}
+            if(应!=批->缓冲){回.状态=判::未找到;return;}
+            批->时=取得正式发布时间().纳秒;
+        }
+        if(!主.同库->消息.核单次(文.原消息,批->字,令,批->时,联,回)){批.reset();return;}
+        回.状态=判::已读;
+#endif
+    });
 }
 }
