@@ -562,7 +562,8 @@ struct 重构_调度终结 {
         std::optional<重构_询问绑定> 实参;
         std::optional<重构_迁移交接> 检查迁移,待执迁移;
         std::optional<重构_候选交接> 条件交接,进入因素;
-        std::optional<重构_迁移交接> 进入迁移,结束迁移,评估迁移;
+        std::optional<重构_迁移交接> 进入迁移,结束迁移,评估迁移,本问等待;
+        std::array<基础数据::稳定码,6> 待答决议{};
         std::optional<重构_执行冻结> 许可;
         std::optional<重构_执行事实> 执行;
         std::optional<重构_表达承接结果> 表达承接;

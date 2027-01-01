@@ -251,6 +251,7 @@ public:
     static bool 核同补全指定需求声明(const 新方法信息&,const 新方法知识建立请求&);
     static 新方法知识建立请求 补全指定需求声明(const 新服务对象新需求配置&);
     static std::optional<std::uint32_t> 补全指定需求必要字段(const 新部分服务要求目标&) noexcept;
+    static std::optional<std::uint32_t> 补全指定需求必要字段(const struct 重构_答后复核&) noexcept;
     static 新本能函数本次条件结果对 获取服务对象新需求(
         const 方法参数场景&) noexcept;
     static 新本能函数本次条件结果对 通用询问(const 方法参数场景&) noexcept;
