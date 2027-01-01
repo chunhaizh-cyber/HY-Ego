@@ -148,7 +148,7 @@ struct 普通应用治理操作结果 final {
     const 需求时序可达性裁决请求& 请求) noexcept;
 
 // 先启动manager（其内部启动worker），再启动self；self启动后立即执行首次
-// 双根复核、需求树全局扫描和缺失任务关联交接。
+// 双根复核和具名需求承接交接。
 普通应用治理操作结果 启动普通应用治理线程() noexcept;
 
 // 先停止并join self，再停止并join manager及其内部worker。

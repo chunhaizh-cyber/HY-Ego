@@ -239,15 +239,24 @@
       <PreprocessorDefinitions Condition="'$(HYIsolatedAssembly)'=='true' and '$(Configuration)|$(Platform)'=='Release|x64'">HY_EGO_ISOLATED_ASSEMBLY;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ObjectFileName Condition="'$(HYIsolatedAssembly)'=='true'">$(IntDir)启动.隔离装配.obj</ObjectFileName>
     </ClCompile>
-    <ClCompile Include="海中鱼巣\装配.新库首轮.cpp" />
-    <ClCompile Include="海中鱼巣\界面\宿主.网页对话.cpp" />
+    <ClCompile Include="海中鱼巣\装配.新库首轮.cpp">
+      <PreprocessorDefinitions Condition="'$(HYIsolatedAssembly)'=='true' and '$(Configuration)|$(Platform)'=='Release|x64'">HY_EGO_ISOLATED_ASSEMBLY;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <ObjectFileName Condition="'$(HYIsolatedAssembly)'=='true'">$(IntDir)装配.新库首轮.隔离.obj</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="海中鱼巣\界面\宿主.网页对话.cpp">
+      <PreprocessorDefinitions Condition="'$(HYIsolatedAssembly)'=='true' and '$(Configuration)|$(Platform)'=='Release|x64'">HY_EGO_ISOLATED_ASSEMBLY;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <ObjectFileName Condition="'$(HYIsolatedAssembly)'=='true'">$(IntDir)宿主.网页对话.隔离.obj</ObjectFileName>
+    </ClCompile>
     <ClInclude Include="海中鱼巣\装配.普通应用.h" />
     <ClCompile Include="海中鱼巣\装配.普通应用.cpp" />
     <ClInclude Include="海中鱼巣\验证.先天句型.内部.h" />
     <ClCompile Include="海中鱼巣\验证.先天句型.基础.cpp" />
     <ClCompile Include="海中鱼巣\验证.先天句型.语言.cpp" />
     <ClInclude Include="海中鱼巣\装配.网页外设.h" />
-    <ClCompile Include="海中鱼巣\装配.网页外设.cpp" />
+    <ClCompile Include="海中鱼巣\装配.网页外设.cpp">
+      <PreprocessorDefinitions Condition="'$(HYIsolatedAssembly)'=='true' and '$(Configuration)|$(Platform)'=='Release|x64'">HY_EGO_ISOLATED_ASSEMBLY;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <ObjectFileName Condition="'$(HYIsolatedAssembly)'=='true'">$(IntDir)装配.网页外设.隔离.obj</ObjectFileName>
+    </ClCompile>
     <ClCompile Include="海中鱼巣\领域\关系概念类.cpp" />
     <ClCompile Include="海中鱼巣\领域\关系处理服务.cpp" />
     <ClCompile Include="海中鱼巣\领域\关系处理服务.任务.cpp" />

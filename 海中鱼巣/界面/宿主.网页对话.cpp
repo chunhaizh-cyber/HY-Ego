@@ -2556,6 +2556,17 @@ bool 释放网页对话框出站占用(const 网页对话框目标& 目标,
             } catch (...) {}
         }
         // 完整控制台先展示页面，等用户点击开始交互才请求运行数据。
+        if(全码 && (!外设.渠道已就绪 || !外设.渠道已就绪()))return {网页对话宿主状态::会话绑定失败};
+#ifdef HY_EGO_ISOLATED_ASSEMBLY
+        // 独占根的启动操作者用继承私管道将本页地址交给本次隔离浏览器。禁止回退普通旁路。
+        if(全码){
+            HANDLE 出=GetStdHandle(STD_OUTPUT_HANDLE);
+            const std::string 帧="HY-LOCAL-PAGE/1 "+浏览器地址+"\n";
+            DWORD 写{};
+            if(GetFileType(出)!=FILE_TYPE_PIPE || !WriteFile(出,帧.data(),static_cast<DWORD>(帧.size()),&写,nullptr)
+                || 写!=帧.size())return {网页对话宿主状态::浏览器启动失败};
+        }else
+#endif
         if (!启动系统浏览器(浏览器地址))
             return {网页对话宿主状态::浏览器启动失败};
 

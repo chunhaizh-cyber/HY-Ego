@@ -1,5 +1,6 @@
 #pragma once
 #include "装配.普通应用.h"
+#include <csignal>
 #include "核心/基础数据集.持久存储.h"
 #include "业务/取材.入口根.h"
 #include "领域/结构.窗口消息.h"
@@ -69,6 +70,7 @@ public:
     重构_停门装配(const 重构_停门装配&) = delete;
     重构_停门装配& operator=(const 重构_停门装配&) = delete;
     ~重构_停门装配() noexcept { 关闭(); }
+    bool 运行隔离网页(const volatile std::sig_atomic_t& 停止) noexcept;
     重构_首轮结果 准备隔离首轮(const 普通应用配置&) noexcept;
     重构_装配回执 定位并绑定(const 普通应用配置&) noexcept;
     const 重构_停门关闭& 关闭() noexcept;
