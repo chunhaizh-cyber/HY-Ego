@@ -42,6 +42,31 @@ bool 重构_存在类::同组建立(变化组& 组, 本片位置 本, 答& 回) 
     return 概念_.签发(组, 本, 回);
 }
 
+bool 重构_存在类::准备空存在(变化组& 组, 本片位置& 本, 答& 回) const {
+    本 = 本片位置{组.项.size()};
+    组.项.push_back(变化项{新节点{}});
+    return 同组建立(组, 本, 回);
+}
+
+bool 重构_存在类::核成员身份组(std::span<const 重构_存在身份> 身份,
+    std::vector<稳定码>& 类, 变化组& 组, 答& 回) const {
+    if (!可用()) { 回.状态 = 判::未初始化; return false; }
+    读取请求 求;
+    std::vector<std::size_t> 位;
+    位.reserve(身份.size());
+    for (auto 本 : 身份) {
+        if (本.编码 == 稳定码{}) { 回.状态 = 判::输入非法; return false; }
+        位.push_back(求.项.size());
+        取证(求, 本.编码, true);
+    }
+    读取结果 读;
+    if (!求.项.empty() && !取保护(库_, 求, 读, 组, 回)) return false;
+    类.resize(身份.size());
+    for (std::size_t i = 0; i < 身份.size(); ++i)
+        if (!核子身份(读, 位[i], 身份[i].编码, 类[i], 回)) return false;
+    return true;
+}
+
 void 重构_存在类::取证(读取请求& 求, const 稳定码& 点, bool 已取根) const {
     求.项.push_back(读取项{宿主字段项{点, 键_[0]}});
     求.项.push_back(读取项{邻接项{点, 方向::出向, 边类::父子, 特征结构内部::持有角色}});

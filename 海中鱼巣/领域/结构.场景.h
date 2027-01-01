@@ -122,10 +122,14 @@ class 重构_场景类 final {
     bool 复核组成(const 基础数据::变化组&, 重构_结构回执&) const;
     std::array<基础数据::稳定码,1> 成员键_{};
     bool 成员就绪_ = false;
+    friend class 重构_世界树成员组合;
+    bool 核成员组合(const 重构_存在类&, 重构_结构回执&) const noexcept;
+    bool 准备成员挂接(const 重构_尝试绑定&, 基础数据::本片位置,
+        基础数据::变化组&, 重构_结构回执&) const;
     bool 核成员路径(const 重构_尝试绑定&, std::span<const 重构_场景身份>,
         基础数据::变化组&, 重构_结构回执&) const;
-    重构_成员结果 查成员(const 重构_尝试绑定&, std::span<const 重构_场景身份>,
-        std::optional<重构_存在身份>, 重构_成员范围) const noexcept;
+    重构_成员结果 查成员关系(const 重构_尝试绑定&, std::span<const 重构_场景身份>,
+        std::optional<重构_存在身份>, 重构_成员范围, 基础数据::变化组&) const noexcept;
     friend class 重构_因果类;
     // 前三项为存在投影和材料域，其余为动态。沿用既有键位，两组独立绑定。
     std::array<基础数据::稳定码,16> 加工键_{};
@@ -175,10 +179,7 @@ public:
         重构_概念身份, const std::optional<重构_准确值载体>&) const noexcept;
     重构_结构回执 初始化成员结构(重构_引导方式) noexcept;
     重构_子场景结果 建立本地分支(const 重构_尝试绑定&) noexcept;
-    重构_成员结果 建立本地空成员(const 重构_尝试绑定&, std::span<const 重构_场景身份>) noexcept;
-    重构_成员结果 核本地成员(const 重构_尝试绑定&, std::span<const 重构_场景身份>, 重构_存在身份) const noexcept;
-    // 含子树要求调用方已获整个绑定子树的读取权。
-    重构_成员结果 读取本地成员范围(const 重构_尝试绑定&, 重构_成员范围) const noexcept;
+
     重构_结构回执 初始化动态结构(重构_引导方式) noexcept;
     重构_结构回执 初始化投影结构(重构_引导方式) noexcept;
     重构_加工结果 写入成员颜色(const 重构_尝试绑定&, const 重构_加工服务&, 重构_存在身份, 重构_颜色材料身份) noexcept;

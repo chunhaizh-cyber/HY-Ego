@@ -115,6 +115,7 @@
     <ClInclude Include="..\..\海中鱼巣\领域\结构.存在概念引用.h" />
     <ClInclude Include="..\..\海中鱼巣\领域\结构.存在.h" />
     <ClInclude Include="..\..\海中鱼巣\领域\结构.场景.h" />
+    <ClInclude Include="..\..\海中鱼巣\业务\世界树.成员组合.h" />
     <ClInclude Include="..\..\海中鱼巣\领域\结构.概念.h" />
     <ClInclude Include="..\..\海中鱼巣\领域\结构.特征概念.h" />
     <ClInclude Include="..\..\海中鱼巣\领域\结构.比较绑定.h" />
@@ -172,6 +173,7 @@
     <ClCompile Include="..\..\海中鱼巣\领域\结构.存在概念引用.cpp" />
     <ClCompile Include="..\..\海中鱼巣\领域\结构.存在.cpp" />
     <ClCompile Include="..\..\海中鱼巣\领域\结构.场景.cpp" />
+    <ClCompile Include="..\..\海中鱼巣\业务\世界树.成员组合.cpp" />
     <ClCompile Include="..\..\海中鱼巣\领域\结构.概念.cpp" />
     <ClCompile Include="..\..\海中鱼巣\领域\结构.特征概念.cpp" />
     <ClCompile Include="..\..\海中鱼巣\领域\结构.比较绑定.cpp" />
