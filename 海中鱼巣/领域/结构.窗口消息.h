@@ -77,9 +77,11 @@ class 重构_窗口消息类 final {
     friend class 新_外设世界树类;
     using 码=基础数据::稳定码;
     新_基础数据集* 库_{};
-    friend class 重构_存在类;
+
     friend class 服务对象本能运行服务;
     std::array<码,34> 键_{};
+    bool 同库(const 新_基础数据集& 库) const noexcept {return 库_==&库;}
+    码 临时自我字段() const noexcept {return 键_[33];}
     bool 来话角色(const 重构_存在类&,const 重构_组成服务&,const 重构_外设窗口&,const 重构_内窗参与&,
         std::uint64_t&,码&,bool,bool,基础数据::变化组&,重构_结构回执&) const;
     重构_交互确认结果 办理交互确认(const 重构_存在类&,const 重构_组成服务&,

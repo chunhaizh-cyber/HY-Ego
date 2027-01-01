@@ -275,3 +275,35 @@ bool 重构_特征概念类::扩消息域(const 重构_值史投影& 史,稳定�
     return true;
 }
 }
+
+namespace 海中鱼巣 {
+bool 重构_特征概念类::取窗口类型(std::array<稳定码,9>& FT,std::array<std::int64_t,9>* 次,
+    std::array<稳定码,9>* 首值,变化组& 组,答& 回) const {
+    if((次==nullptr)!=(首值==nullptr)){回.状态=判::输入非法;return false;}
+    using 类=重构_非标量来源;
+    using 数类=重构_治理类型来源;
+    constexpr std::array 文类{类::外设公开会话,类::外设窗口键,类::外设接收内容,类::外设发送内容,
+        类::接收消息,类::发送消息,类::输出队列};
+    constexpr std::array<std::size_t,7> 文位{0,1,3,5,6,7,8};
+    for(std::size_t j=0;j<文位.size();++j){
+        const auto i=文位[j];
+        auto 定=取非标量(文类[j],false,&组);
+        if(!定.信息){词条内部::交付概念失败(定,回);return false;}
+        FT[i]=定.信息->身份.编码;
+        if(次)(*次)[i]=定.信息->引用实例数;
+        if(i>=6 && 首值){
+            auto 空=办消息快照(文类[j],{},true,false,&组);
+            if(!空.信息){static_cast<答&>(回)=std::move(空);return false;}
+            (*首值)[i]=空.信息->身份;
+        }
+    }
+    for(auto i:{2,4}){
+        auto 定=取类型(i==2 ? 数类::外设接收数量 : 数类::外设发送数量,false,&组);
+        if(!定.信息){词条内部::交付概念失败(定,回);return false;}
+        FT[i]=定.信息->身份.编码;
+        if(次)(*次)[i]=定.信息->引用实例数;
+    }
+    if(std::set<稳定码>(FT.begin(),FT.end()).size()!=FT.size()){回.状态=判::重复;return false;}
+    return true;
+}
+}

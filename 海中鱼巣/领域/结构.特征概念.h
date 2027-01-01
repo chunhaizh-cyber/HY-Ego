@@ -253,6 +253,9 @@ class 重构_特征概念类 final {
     friend class 重构_名称初始化;
     std::array<基础数据::稳定码,8> 二次键_{};
     std::array<基础数据::稳定码,10> 集合键_{};
+    bool 同一成员服务(const 重构_存在类& 本体) const noexcept {return 成员服务_==&本体;}
+    bool 取窗口类型(std::array<基础数据::稳定码,9>&,std::array<std::int64_t,9>*,
+        std::array<基础数据::稳定码,9>*,基础数据::变化组&,重构_结构回执&) const;
     const 重构_存在类* 成员服务_{};
     重构_集合结果 取集合(基础数据::稳定码, const 重构_集合内容*, 基础数据::变化组*) const noexcept;
     bool 核集合史(重构_值史投影&, 基础数据::变化组&, 重构_结构回执&) const;

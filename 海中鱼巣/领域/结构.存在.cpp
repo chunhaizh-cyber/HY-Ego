@@ -492,237 +492,60 @@ bool 重构_存在类::核专属标记(const 读取结果& 读,std::size_t 起,�
 void 重构_存在类::准备本体类型(本片位置 点,变化组& 组) const {
     组.项.emplace_back(变化项{新字段{点,键_[0],端点{键_[1]}}});
 }
-bool 重构_存在类::参加专属核定(端点 本,std::span<const 端点> 持,端点& 专,变化组& 组,答& 回) const {
-    return 概念_.持有专属(本,持,组成键_,专,组,回);
+bool 重构_存在类::参加专属核定(端点 本,std::span<const 端点> 持,端点& 专,变化组& 组,答& 回,稳定码 上位) const {
+    return 概念_.持有专属(本,持,组成键_,专,组,回,上位);
 }
 } // namespace 海中鱼巣
 
 namespace 海中鱼巣 {
-重构_单例结果 重构_存在类::单例场景(const 重构_组成服务& 服务, const 重构_特征值类& 材料,
-    稳定码 现实, const char* 角色名, const char* 原名, std::span<const 重构_单例初项> 初, bool 可建, 变化组* 联) const noexcept {
-    return 受理<重构_单例结果>([&](重构_单例结果& 回) {
-        auto 拒 = [&](判 因) { 回.状态 = 因; };
-        if (!角色名 || !*角色名 || !原名 || !*原名 || 现实 == 稳定码{} || 初.empty())
-            return 拒(判::输入非法);
-        if (!核文本服务(服务, 材料, 可建, 回)) return;
-        const std::array 名{角色名, "HY-Ego/7150/单例目标字段/v1", 原名};
-        std::array<稳定码, 3> 键{};
-        答 定;
-        if (!初始化键(库_, 可建 ? 重构_引导方式::受控首建 : 重构_引导方式::原库重开, 名, 键, 定)) {
-            static_cast<答&>(回) = std::move(定);
-            return;
+bool 重构_存在类::定位单例(稳定码 现实,const char* 角色名,const char* 原名,bool 可建,
+    变化组& 组,端点& 本,重构_单例信息& 实,稳定码& 原键,稳定码& 目标键,bool& 新,答& 回) const {
+    auto 拒=[&](判 因){回.状态=因;return false;};
+    const std::array 名{角色名, "HY-Ego/7150/单例目标字段/v1", 原名};
+    std::array<稳定码, 3> 键{};
+    答 定;
+    if (!初始化键(库_, 可建 ? 重构_引导方式::受控首建 : 重构_引导方式::原库重开, 名, 键, 定)) {
+        static_cast<答&>(回) = std::move(定);
+        return false;
+    }
+    回.步骤 = 步::定位;
+    读取请求 求;
+    求.项 = {读取项{宿主字段项{键[0], 键[1]}}};
+    for (auto 文 : 名) 求.项.push_back(标记项(文));
+    for (auto 文 : 标记) 求.项.push_back(标记项(文));
+    for (std::size_t i = 0; i < 3; ++i) 求.项.push_back(标记项(组成名[i]));
+    读取结果 读;
+    if (!取保护(库_, 求, 读, 组, 回)) return false;
+    std::size_t 序 = 1;
+    for (std::size_t i = 0; i < 名.size(); ++i)
+        if (!正确标记(读.逐项[序++], 名[i], 键[i], 回)) return false;
+    for (std::size_t i = 0; i < 标记.size(); ++i)
+        if (!正确标记(读.逐项[序++], 标记[i], 键_[i], 回)) return false;
+    for (std::size_t i = 0; i < 3; ++i)
+        if (!正确标记(读.逐项[序++], 组成名[i], 组成键_[i], 回)) return false;
+    新 = 读.逐项[0].empty();
+    原键=键[2];目标键=键[1];
+    实.角色 = 键[0];
+    实.原场景 = 现实;
+    if (新) {
+        if (!可建) {
+            if (同根复核(库_, 组, 回)) 拒(判::未找到);
+            return false;
         }
-        回.步骤 = 步::定位;
-        读取请求 求;
-        求.项 = {读取项{宿主字段项{键[0], 键[1]}}};
-        for (auto 文 : 名) 求.项.push_back(标记项(文));
-        for (auto 文 : 标记) 求.项.push_back(标记项(文));
-        for (std::size_t i = 0; i < 3; ++i) 求.项.push_back(标记项(组成名[i]));
-        if (可建 && 联) return 拒(判::输入非法);
-        变化组 局;
-        auto& 组 = 联 ? *联 : 局;
-        读取结果 读;
-        if (!取保护(库_, 求, 读, 组, 回)) return;
-        std::size_t 序 = 1;
-        for (std::size_t i = 0; i < 名.size(); ++i)
-            if (!正确标记(读.逐项[序++], 名[i], 键[i], 回)) return;
-        for (std::size_t i = 0; i < 标记.size(); ++i)
-            if (!正确标记(读.逐项[序++], 标记[i], 键_[i], 回)) return;
-        for (std::size_t i = 0; i < 3; ++i)
-            if (!正确标记(读.逐项[序++], 组成名[i], 组成键_[i], 回)) return;
-        const bool 新 = 读.逐项[0].empty();
-        端点 本{本片位置{0}};
-        重构_单例信息 实{};
-        实.角色 = 键[0];
-        实.原场景 = 现实;
-        if (新) {
-            if (!可建) {
-                if (同根复核(库_, 组, 回)) 拒(判::未找到);
-                return;
-            }
-            std::get<集合要求>(组.前提.front()).最终唯一 = true;
-        } else {
-            const auto* 字 = 定键内部::单字段(读.逐项[0], 键[0], 键[1], 回);
-            if (!字) return;
-            const auto* 点 = std::get_if<稳定码>(&字->内容);
-            if (!点 || *点 == 稳定码{} || *点 == 现实) return 拒(判::损坏);
-            本 = *点;
-            实.身份 = {*点};
-        }
-        回.步骤 = 步::核验;
-        if (!服务.场景.参加单例场景(现实, 键[2], 本, 实.所属, 实.层级边, 实.专属.编码, 组, 回)) return;
-        if (新) {
-            组.项.emplace_back(变化项{新字段{本, 键_[0], 端点{键_[1]}}});
-            组.项.emplace_back(变化项{新字段{端点{键[0]}, 键[1], 本}});
-        }
-        auto& 型 = 服务.类型;
-        auto& 特 = 服务.特征;
-        auto& 态 = 服务.状态;
-        std::vector<稳定码> 类型, 所属;
-        std::vector<重构_准确值载体> 首值;
-        std::set<稳定码> 已见;
-        for (const auto& 项 : 初) {
-            稳定码 码{};
-            std::int64_t 次{};
-            if (const auto* 源 = std::get_if<重构_非标量来源>(&项.来源)) {
-                auto 类 = 型.取非标量(*源, false, &组);
-                if (!类.信息) { 词条内部::交付概念失败(类, 回); return; }
-                码 = 类.信息->身份.编码;
-                次 = 类.信息->引用实例数;
-                if (*源 == 重构_非标量来源::交互对象) {
-                    if (!std::holds_alternative<重构_首次空集>(项.初值) ||
-                        类.信息->材料 != 重构_特征材料::存在引用集合) return 拒(判::非本类);
-                    if (型.成员服务_ != this) return 拒(判::未初始化);
-                    auto 法 = 型.取二次定义(重构_二次算法::存在集合判等, {}, false, &组);
-                    if (!法.信息) { static_cast<答&>(回) = std::move(法); return; }
-                    if (法.信息->输入类型 != 码) return 拒(判::引用冲突);
-                    if (!已见.insert(码).second) return 拒(判::重复);
-                    类型.push_back(码);
-                    // 只有角色下尚无 E 时，才能据首建合同取初空。已有 E 从实际 F 读回。
-                    if (新) {
-                        auto 空 = 型.保存存在集合(重构_存在快照{});
-                        if (!空.信息) { static_cast<答&>(回) = std::move(空); return; }
-                        const auto 快 = 空.信息->身份;
-                        auto 域 = 型.保存存在集合(重构_快照有限域{{快}});
-                        if (!域.信息) { static_cast<答&>(回) = std::move(域); return; }
-                        auto 证 = 型.取集合(域.信息->身份, nullptr, &组);
-                        if (!证.信息) { static_cast<答&>(回) = std::move(证); return; }
-                        if (证.信息->内容 != 域.信息->内容 || 证.信息->类型 != 码) return 拒(判::前提变化);
-                        if (!型.增实例引用(库_, 证.信息->身份, 证.信息->引用实例数, 组, 回)) return;
-                        首值.emplace_back(快);
-                        所属.push_back(证.信息->身份);
-                    }
-                    continue;
-                }
-                const auto* 引 = std::get_if<稳定码>(&项.初值);
-                if (*源 != 重构_非标量来源::所在场景 || !引 || *引 != 现实 ||
-                    类.信息->材料 != 重构_特征材料::存在节点引用) return 拒(判::非本类);
-                if (新) 首值.emplace_back(*引);
-            } else {
-                auto 类 = 型.取类型(std::get<重构_治理类型来源>(项.来源), false, &组);
-                if (!类.信息) { 词条内部::交付概念失败(类, 回); return; }
-                const auto* 数 = std::get_if<std::int64_t>(&项.初值);
-                if (!数 || 类.信息->材料 != 重构_特征材料::I64标量 ||
-                    *数 < 类.信息->下界 || *数 > 类.信息->上界) return 拒(判::输入非法);
-                码 = 类.信息->身份.编码;
-                次 = 类.信息->引用实例数;
-                if (新) 首值.emplace_back(*数);
-            }
-            if (新) 所属.push_back(码);
-            if (!已见.insert(码).second) return 拒(判::重复);
-            类型.push_back(码);
-            if (新 && !型.增实例引用(库_, 码, 次, 组, 回)) return;
-            if (!新 && 次 < 1) return 拒(判::引用冲突);
-        }
-        std::vector<端点> 全;
-        端点 专{实.专属.编码};
-        if (新) {
-            const auto 时 = 条文内部::创建时间();
-            if (时 <= 0) return 拒(判::内部不一致);
-            std::vector<std::size_t> 状态位;
-            for (std::size_t i = 0; i < 初.size(); ++i) {
-                const 本片位置 位{组.项.size()};
-                全.emplace_back(位);
-                特.参加未知(std::get<本片位置>(本), 所属.at(i), 组);
-                if (auto* 引 = std::get_if<稳定码>(&首值.at(i))) {
-                    特.参加首次命中(位, *引, 组);
-                    状态位.push_back(组.项.size());
-                    态.参加首次(现实, 位, *引, 时, 组);
-                } else {
-                    auto 数值 = std::get<std::int64_t>(首值.at(i));
-                    特.参加数值首值(位, 数值, 组);
-                    状态位.push_back(组.项.size());
-                    态.参加数值首态(现实, 位, 数值, 时, 组);
-                }
-            }
-            if (!概念_.持有专属(本, 全, 组成键_, 专, 组, 回)) return;
-            const auto 数 = 组.项.size();
-            回.步骤 = 步::发布;
-            if (!核发表(库_.发布({std::move(组)}), 数, 回)) return;
-            auto 查 = 单例场景(服务, 材料, 现实, 角色名, 原名, 初, false);
-            回.底座 = std::move(查.底座);
-            if (!查.信息) { 失败(回, 查.状态); return; }
-            const auto& 后 = *查.信息;
-            const auto& 映 = 回.发表->映射;
-            if (后.角色 != 实.角色 || 后.身份.编码 != 映.at(0).编码 || 后.所属 != 现实 ||
-                后.层级边 != 映.at(0).父边 || 后.专属.编码 != 映.at(std::get<本片位置>(专).序位).编码) {
-                失败(回, 判::前提变化); return;
-            }
-            for (std::size_t i = 0; i < 初.size(); ++i) {
-                const auto& 行 = 后.各项.at(i);
-                if (行.值史.当前.特征.编码 != 映.at(std::get<本片位置>(全[i]).序位).编码 ||
-                    行.值史.当前.当前值 != 首值.at(i) || 行.值史.历史.size() != 1 ||
-                    行.值史.历史[0].次数 != 1 || 行.状态组.size() != 1 ||
-                    行.状态组[0].状态.编码 != 映.at(状态位[i]).编码 || 行.状态组[0].实例绝对UTC纳秒 != 时) {
-                    失败(回, 判::前提变化); return;
-                }
-            }
-            回.信息 = std::move(查.信息);
-            回.状态 = 判::新建;
-            回.步骤 = 步::交付;
-            return;
-        }
-        // EC 覆盖全部持有投影，值史与状态只读签发方指定的必要类型。
-        const auto 点 = 实.身份.编码;
-        求.项 = {读取项{邻接项{点, 方向::出向, 边类::父子, 特征结构内部::持有角色}}};
-        std::map<稳定码, 重构_特征身份> 依属;
-        if (!取保护(库_, 求, 读, 组, 回) || !特.核持有组(点, 读.逐项[0], 依属, 组, 回)) return;
-        std::map<稳定码, 重构_特征身份> 必须;
-        for (const auto& 项 : 依属) {
-            全.emplace_back(项.second.编码);
-            稳定码 根 = 项.first;
-            if (!已见.contains(根) && !型.追溯所属(项.first, 根, 组, 回)) return;
-            if (已见.contains(根) && !必须.emplace(根, 项.second).second) return 拒(判::重复);
-        }
-        if (!概念_.持有专属(本, 全, 组成键_, 专, 组, 回)) return;
-        std::vector<重构_特征身份> 指定;
-        for (auto 码 : 类型) {
-            auto 找 = 必须.find(码);
-            if (找 == 必须.end()) return 拒(判::材料缺失);
-            指定.push_back(找->second);
-        }
-        std::vector<重构_值史投影> 史;
-        if (!特.核值史组(型, 材料, 指定, 史, 组, 回)) return;
-        std::int64_t 同时{};
-        for (std::size_t i = 0; i < 初.size(); ++i) {
-            auto& 行 = 实.各项.emplace_back();
-            行.值史 = std::move(史.at(i));
-            const auto& 项 = 行.值史;
-            const bool 集合 = std::holds_alternative<重构_首次空集>(初[i].初值);
-            if (项.类型根 != 类型[i] || 项.当前.持有者 != 点 || (!集合 && !项.当前.当前值) ||
-                !项.标准 || 项.实例全域 || 项.历史.empty()) return 拒(判::引用冲突);
-            if (std::holds_alternative<稳定码>(初[i].初值) &&
-                项.当前.当前值 != 重构_准确值载体{实.所属}) return 拒(判::引用冲突);
-            if (!态.取直属状态(指定[i].编码, 行.状态组, 组, 回)) return;
-            if (行.状态组.empty()) return 拒(判::材料缺失);
-            std::sort(行.状态组.begin(), 行.状态组.end(), [](const auto& 左, const auto& 右) {
-                return 左.实例绝对UTC纳秒 < 右.实例绝对UTC纳秒;
-            });
-            const auto& 首 = 行.状态组.front();
-            if (!同时) 同时 = 首.实例绝对UTC纳秒;
-            if (首.发生场景 != 现实 || !首.固定值 || 首.实例绝对UTC纳秒 != 同时 ||
-                行.状态组.back().固定值 != 项.当前.当前值) return 拒(判::引用冲突);
-            if (集合) {
-                std::set<稳定码> 快照;
-                for (const auto& 命 : 项.历史) 快照.insert(std::get<稳定码>(命.值));
-                for (const auto& 固 : 行.状态组) {
-                    if (!固.固定值) continue;
-                    auto* 引 = std::get_if<稳定码>(&*固.固定值);
-                    if (!引 || !快照.contains(*引)) return 拒(判::引用冲突);
-                }
-                auto 空 = 型.取集合(std::get<稳定码>(*首.固定值), nullptr, &组);
-                if (!空.信息) { static_cast<答&>(回) = std::move(空); return; }
-                auto* 快 = std::get_if<重构_存在快照>(&空.信息->内容);
-                if (!快 || !快->成员.empty()) return 拒(判::引用冲突);
-            } else if (const auto* 数 = std::get_if<std::int64_t>(&初[i].初值)) {
-                if (*首.固定值 != 重构_准确值载体{*数}) return 拒(判::引用冲突);
-            } else if (*首.固定值 != 重构_准确值载体{现实}) return 拒(判::引用冲突);
-        }
-        if (!联 && !同根复核(库_, 组, 回)) return;
-        回.信息.emplace(std::move(实));
-        回.状态 = 可建 ? 判::复用 : 判::已读;
-        回.步骤 = 步::交付;
-    });
+        std::get<集合要求>(组.前提.front()).最终唯一 = true;
+    } else {
+        const auto* 字 = 定键内部::单字段(读.逐项[0], 键[0], 键[1], 回);
+        if (!字) return false;
+        const auto* 点 = std::get_if<稳定码>(&字->内容);
+        if (!点 || *点 == 稳定码{} || *点 == 现实) return 拒(判::损坏);
+        本 = *点;
+        实.身份 = {*点};
+    }
+    return true;
+}
+void 重构_存在类::准备单例角色(稳定码 角色,稳定码 单例目标键,端点 本,变化组& 组) const {
+    准备本体类型(std::get<本片位置>(本),组);
+    组.项.emplace_back(变化项{新字段{端点{角色},单例目标键,本}});
 }
 } // namespace 海中鱼巣
 
@@ -732,21 +555,13 @@ namespace 海中鱼巣 {
     稳定码 C,const std::array<std::string,2>* 来源,重构_特征值类* 写,变化组* 联) const noexcept {
     return 受理<重构_外设窗口结果>([&](重构_外设窗口结果& 回){
         auto 拒=[&](判 因=判::损坏){回.状态=因;};
-        const bool 建=写!=nullptr;
-        if(建 ? (联 || C!=稳定码{} || 写!=&值 || !来源 || 来源->at(0).empty() || 来源->at(1).empty())
-              : (C==稳定码{} || 来源))return 拒(判::输入非法);
+        if(C==稳定码{} || 来源 || 写)return 拒(判::输入非法);
         if(!核文本服务(服务,值,false,回))return;
         const auto& 景=服务.场景;
         const auto& 型=服务.类型;
         const auto& 特=服务.特征;
         const auto& 态=服务.状态;
-        using 类=重构_非标量来源;
-        using 数类=重构_治理类型来源;
-        constexpr std::array 文类{类::外设公开会话,类::外设窗口键,类::外设接收内容,类::外设发送内容,
-            类::接收消息,类::发送消息,类::输出队列};
-        constexpr std::array<std::size_t,7> 文位{0,1,3,5,6,7,8};
-        std::array<稳定码,9> FT{},属{},首值{};
-        std::array<std::int64_t,9> 次{};
+        std::array<稳定码,9> FT{};
         变化组 局;
         auto& 组=联 ? *联 : 局;
         回.步骤=步::定位;
@@ -755,25 +570,7 @@ namespace 海中鱼巣 {
         const auto 根=世界.信息->场景.编码;
         if(C==根)return 拒(判::非本类);
         if(!景.核外设路径(根,C,{},组,回))return;
-        for(std::size_t j=0;j<文位.size();++j){
-            const auto i=文位[j];
-            auto 定=型.取非标量(文类[j],false,&组);
-            if(!定.信息){词条内部::交付概念失败(定,回);return;}
-            FT[i]=属[i]=定.信息->身份.编码;
-            次[i]=定.信息->引用实例数;
-            if(i>=6 && 建){
-                auto 空=型.办消息快照(文类[j],{},true,false,&组);
-                if(!空.信息){static_cast<答&>(回)=std::move(空);return;}
-                首值[i]=空.信息->身份;
-            }
-        }
-        for(auto i:{2,4}){
-            auto 定=型.取类型(i==2 ? 数类::外设接收数量 : 数类::外设发送数量,false,&组);
-            if(!定.信息){词条内部::交付概念失败(定,回);return;}
-            FT[i]=属[i]=定.信息->身份.编码;
-            次[i]=定.信息->引用实例数;
-        }
-        if(std::set<稳定码>(FT.begin(),FT.end()).size()!=FT.size())return 拒(判::重复);
+        if(!型.取窗口类型(FT,nullptr,nullptr,组,回))return;
         读取请求 求;
         for(auto 文:标记)求.项.push_back(标记项(文));
         for(std::size_t i=0;i<3;++i)求.项.push_back(标记项(组成名[i]));
@@ -783,109 +580,7 @@ namespace 海中鱼巣 {
             if(!正确标记(读.逐项.at(i),标记[i],键_[i],回))return;
         for(std::size_t i=0;i<3;++i)
             if(!正确标记(读.逐项.at(i+标记.size()),组成名[i],组成键_[i],回))return;
-        if(建){
-            for(std::size_t i=0;i<2;++i){
-                auto& 存=回.原值[i];
-                存=写->保存或取得特征值({重构_材料类型::UTF8字符串,来源->at(i)});
-                if(!存.节点)return 拒(批次材料失败(存,回));
-                首值[i]=*存.节点;
-                auto& 单=回.单点[i];
-                单=型.取文本单点(值,{FT[i]},首值[i],false,true,nullptr,nullptr,true);
-                if(!单.信息){static_cast<答&>(回)=static_cast<const 答&>(单);return;}
-                auto 核=型.取文本单点(值,{FT[i]},首值[i],false,false,&组);
-                if(!核.信息){static_cast<答&>(回)=std::move(static_cast<答&>(核));return;}
-                if(核.信息->身份.编码!=单.信息->身份.编码 || 核.信息->成员!=首值[i])return 拒(判::前提变化);
-                属[i]=核.信息->身份.编码;
-                次[i]=核.信息->引用实例数;
-            }
-            求.项={特.所属实例项(属[1])};
-            if(!取保护(库_,求,读,组,回))return;
-            std::vector<稳定码> 候;
-            求.项.clear();
-            for(auto& 命:读.逐项.at(0)){
-                稳定码 本{};
-                if(!特.核反向引用(命,属[1],false,本))return 拒();
-                候.push_back(本);
-                求.项.emplace_back(读取项{邻接项{本,方向::入向,边类::父子}});
-            }
-            if(!候.empty() && !取保护(库_,求,读,组,回))return;
-            for(std::size_t i=0;i<候.size();++i){
-                auto* 边=条文内部::取边(读.逐项.at(i),回);
-                if(!边)return;
-                if(边->角色!=特征结构内部::持有角色 || 边->目标!=候[i])return 拒();
-                auto 宿=边->源;
-                读取请求 局;
-                局.项={读取项{邻接项{宿,方向::出向,边类::父子,特征结构内部::持有角色}}};
-                读取结果 行;
-                std::map<稳定码,重构_特征身份> 持;
-                if(!取保护(库_,局,行,组,回) || !特.核持有组(宿,行.逐项.at(0),持,组,回))return;
-                if(!持.contains(属[1]) || 持.at(属[1]).编码!=候[i])return 拒();
-                if(持.contains(属[0]))return 拒(判::重复);
-            }
-            for(std::size_t i=0;i<属.size();++i)
-                if(!型.增实例引用(库_,属[i],次[i],组,回))return;
-            auto 时=条文内部::创建时间();
-            if(时<=0)return 拒(判::内部不一致);
-            const auto 场=景.准备直属场景(根,组);
-            准备本体类型(场,组);
-            const 本片位置 窗{组.项.size()};
-            组.项.emplace_back(变化项{新节点{}});
-            准备本体类型(窗,组);
-            const 本片位置 人{组.项.size()};
-            组.项.emplace_back(变化项{新节点{}});
-            if(!同组建立(组,人,回))return;
-            for(auto 点:{窗,人})景.挂接新成员(场,点,组);
-            std::array<端点,9> 持;
-            std::array<std::size_t,9> 状态位{};
-            for(std::size_t i=0;i<属.size();++i){
-                const 本片位置 F{组.项.size()};
-                持[i]=F;
-                if(i<2 || i==3 || i==5){
-                    std::optional<稳定码> 准;
-                    if(i<2)准=首值[i];
-                    if(!特.参加文本首值(i<2 ? 场 : 窗,属[i],准,组,回))return;
-                    if(!准)continue;
-                }else{
-                    特.参加未知(窗,属[i],组);
-                    if(i<6)特.参加数值首值(F,0,组);
-                    else 特.参加首次命中(F,首值[i],组);
-                }
-                状态位[i]=组.项.size();
-                if(i==2 || i==4)态.参加数值首态(场,F,0,时,组);
-                else 态.参加首次(场,F,首值[i],时,组);
-            }
-            端点 场专{},窗专{};
-            if(!概念_.持有专属(场,std::span{持}.first(2),组成键_,场专,组,回) ||
-               !概念_.持有专属(窗,std::span{持}.subspan(2),组成键_,窗专,组,回))return;
-            回.步骤=步::发布;
-            auto 数=组.项.size();
-            if(!核发表(库_.发布({std::move(组)}),数,回))return;
-            回.步骤=步::独读;
-            auto& 映=回.发表->映射;
-            auto 后=按场景读取外设窗口(服务,值,映.at(场.序位).编码);
-            回.底座=std::move(后.底座);
-            if(!后.信息){失败(回,后.状态);return;}
-            const auto& 实=*后.信息;
-            if(实.来源!=*来源 || 实.窗口!=映.at(窗.序位).编码 || 实.本窗对端!=映.at(人.序位).编码){
-                失败(回,判::前提变化);return;
-            }
-            for(std::size_t i=0;i<持.size();++i){
-                const auto& 行=实.特征[i];
-                const auto& 史=行.值史;
-                bool 匹配=史.当前.特征.编码==映.at(std::get<本片位置>(持[i]).序位).编码 &&
-                    史.当前.所属特征概念==属[i];
-                if(!状态位[i])匹配=匹配 && 史.实例全域 && !史.当前.当前值 && 史.历史.empty() && !史.标准 && 行.状态组.empty();
-                else {
-                    重构_准确值载体 准{首值[i]};
-                    if(i==2 || i==4)准=std::int64_t{0};
-                    匹配=匹配 && 史.当前.当前值==准 && 史.标准==准 && 史.历史.size()==1 &&
-                        史.历史.front().值==准 && 史.历史.front().次数==1 && 行.状态组.size()==1 &&
-                        行.状态组.front().状态.编码==映.at(状态位[i]).编码 && 行.状态组.front().实例绝对UTC纳秒==时;
-                }
-                if(!匹配){失败(回,判::前提变化);return;}
-            }
-            回.信息=std::move(后.信息);回.步骤=步::交付;回.状态=判::新建;return;
-        }
+
 
         回.步骤=步::核验;
         重构_外设窗口 实{};
@@ -1033,134 +728,6 @@ bool 重构_存在类::核内窗参与(const 重构_组成服务& 服务,const �
 }
 }
 
-#include "结构.窗口消息.h"
-namespace 海中鱼巣 {
-重构_内窗结果 重构_存在类::办理内窗(const 重构_窗口出站环境& 环,const 重构_交互确认& 原,
-    稳定码 我,bool 采用,变化组 组) const noexcept {
-    return 受理<重构_内窗结果>([&](重构_内窗结果& 回){
-        using 类=重构_非标量来源;
-        auto 拒=[&](判 因=判::引用冲突){回.状态=因;};
-        if(!组.项.empty() || &环.存在!=this || 环.消息.库_!=&库_ || 我==稳定码{} ||
-           原.确认==稳定码{} || !组成就绪_)return 拒(判::输入非法);
-        const auto& 页=环.页;
-        const auto& 景=环.服务.场景;
-        const auto& 特=环.服务.特征;
-        const auto& 型=环.服务.类型;
-        const auto& 态=环.服务.状态;
-        const auto 参与键=环.消息.键_[33];
-        回.步骤=步::定位;
-        auto 证=环.消息.办理交互确认(*this,环.服务,环.值,页,std::nullopt,&组);
-        if(!证.信息){static_cast<答&>(回)=std::move(证);return;}
-        if(*证.信息!=原)return 拒(判::前提变化);
-        读取请求 求{{读取项{邻接项{我,方向::入向,边类::父子}}}};
-        读取结果 读;
-        if(!取保护(库_,求,读,组,回))return;
-        auto* 边=条文内部::取边(读.逐项.at(0),回);
-        if(!边)return;
-        const auto 父=边->源;
-        if(父==稳定码{} || 边->目标!=我 || 边->角色!=3)return 拒();
-        auto 类别=型.取先天类别(重构_先天存在类目::临时交互场景,false,&组);
-        if(!类别.信息){static_cast<答&>(回)=std::move(类别);return;}
-        const auto 上位=类别.信息->概念.编码;
-        std::array<稳定码,3> FT{};
-        std::array<std::int64_t,3> 次{};
-        constexpr std::array 类组{类::外设场景标识,类::外设存在标识,类::参与交互者};
-        for(std::size_t i=0;i<类组.size();++i){
-            auto 定=型.取非标量(类组[i],false,&组);
-            if(!定.信息){词条内部::交付概念失败(定,回);return;}
-            FT[i]=定.信息->身份.编码;次[i]=定.信息->引用实例数;
-        }
-        if(上位==稳定码{} || 类别.信息->条件.编码!=FT[2] || std::set<稳定码>(FT.begin(),FT.end()).size()!=3)return 拒();
-        // 两个定向反查均以原目标及指定 FT 为限。不能按公开会话或姓名合并对端。
-        const std::array 外{页.场景,页.窗口};
-        std::array<稳定码,2> 宿{};
-        for(std::size_t i=0;i<外.size();++i){
-            auto 范围=特.当前引用项(外[i],FT[i]);
-            if(!取保护(库_,读取请求{{范围}},读,组,回))return;
-            const auto& 列=读.逐项.at(0);
-            if(列.empty()){
-                if(采用)std::get<集合要求>(组.前提.back()).最终唯一=true;
-                continue;
-            }
-            if(列.size()!=1)return 拒(判::重复);
-            稳定码 F{};
-            if(!特.核反向引用(列.front(),外[i],true,F))return 拒();
-            求.项={读取项{邻接项{F,方向::入向,边类::父子}}};
-            if(!取保护(库_,求,读,组,回))return;
-            auto* 持=条文内部::取边(读.逐项.at(0),回);
-            if(!持)return;
-            if(持->目标!=F || 持->源==稳定码{} || 持->角色!=特征结构内部::持有角色)return 拒();
-            宿[i]=持->源;
-        }
-        if((宿[0]==稳定码{})!=(宿[1]==稳定码{}))return 拒(判::损坏);
-        if(宿[0]==稳定码{}){
-            if(!采用){if(同根复核(库_,组,回))回.状态=判::未找到;return;}
-            const auto 时=条文内部::创建时间();
-            if(时<=0 || 时<原.确认UTC纳秒)return 拒(判::前提变化);
-            for(std::size_t i=0;i<FT.size();++i)if(!型.增实例引用(库_,FT[i],次[i],组,回))return;
-            const 本片位置 场{组.项.size()};
-            if(!景.参加内窗组织(父,我,参与键,场,组,回))return;
-            准备本体类型(场,组);
-            const 本片位置 窗{组.项.size()};
-            组.项.emplace_back(变化项{新节点{}});
-            准备本体类型(窗,组);
-            const 本片位置 人{组.项.size()};
-            组.项.emplace_back(变化项{新节点{}});
-            if(!同组建立(组,人,回))return;
-            for(auto 点:{窗,人})景.挂接新成员(场,点,组);
-            const std::array<端点,3> 原值{页.场景,页.窗口,人};
-            std::array<端点,3> 持{};
-            for(std::size_t i=0;i<FT.size();++i){
-                持[i]=本片位置{组.项.size()};
-                特.参加未知(i==1 ? 窗 : 场,FT[i],组);
-                特.参加首次命中(持[i],原值[i],组);
-                态.参加首次(场,持[i],原值[i],时,组);
-            }
-            端点 场专{},窗专{};
-            if(!概念_.持有专属(场,std::array{持[0],持[2]},组成键_,场专,组,回,上位) ||
-               !概念_.持有专属(窗,std::array{持[1]},组成键_,窗专,组,回))return;
-            if(!定键内部::准备发表(组,回))return;
-            回.步骤=步::发布;
-            const auto 数=组.项.size();
-            if(!核发表(库_.发布({std::move(组)}),数,回))return;
-            回.步骤=步::独读;
-            const auto& 映=回.发表->映射;
-            auto 后=办理内窗(环,原,我,false,{});
-            回.底座=std::move(后.底座);
-            if(!后.信息){失败(回,后.状态);return;}
-            if(后.信息->场景!=映.at(场.序位).编码 || 后.信息->窗口副本!=映.at(窗.序位).编码 ||
-               后.信息->本窗对端!=映.at(人.序位).编码){失败(回,判::前提变化);return;}
-            回.信息=后.信息;回.状态=判::新建;回.步骤=步::交付;return;
-        }
-        回.步骤=步::核验;
-        if(!景.参加内窗组织(父,我,参与键,宿[0],组,回))return;
-        重构_内窗参与 内{宿[0],宿[1],我,{}};
-        for(std::size_t i=0;i<宿.size();++i){
-            读取请求 查;取证(查,宿[i],true);
-            if(!取保护(库_,查,读,组,回))return;
-            稳定码 专{};
-            if(!核子身份(读,0,宿[i],专,回))return;
-            std::map<稳定码,重构_特征身份> 持;
-            if(!特.核持有组(宿[i],读.逐项.at(1),持,组,回))return;
-            if(!持.contains(FT[i]) || (!i && !持.contains(FT[2])))return 拒(判::材料缺失);
-            std::vector<端点> 全;
-            for(const auto& 项:持)全.emplace_back(项.second.编码);
-            端点 专码{专};
-            if(!概念_.持有专属(宿[i],全,组成键_,专码,组,回,i ? 稳定码{} : 上位))return;
-            if(!i){
-                求.项={特.当前值项(持.at(FT[2]).编码)};
-                if(!取保护(库_,求,读,组,回))return;
-                if(!特.取当前引用(读.逐项.at(0),持.at(FT[2]).编码,内.本窗对端,回))return;
-            }
-        }
-        读取请求 人证;取证(人证,内.本窗对端,true);
-        稳定码 人专{};
-        if(!取保护(库_,人证,读,组,回) || !核子身份(读,0,内.本窗对端,人专,回) ||
-           !核内窗参与(环.服务,页,内,false,组,回) || !同根复核(库_,组,回))return;
-        回.信息=内;回.状态=采用 ? 判::复用 : 判::已读;回.步骤=步::交付;
-    });
-}
-}
 namespace 海中鱼巣 {
 // 仅接受语言所有者已核同的本次说话者，直接分支不以单成员集合代替。
 bool 重构_存在类::核指代归属(变化组& 组,答& 回) const {
@@ -1172,10 +739,10 @@ bool 重构_存在类::核指代归属(变化组& 组,答& 回) const {
     return true;
 }
 
-本片位置 重构_存在类::准备指代节点(变化组& 组) const {
+本片位置 重构_存在类::准备本体节点(变化组& 组) const {
     const 本片位置 E{组.项.size()};
     组.项.emplace_back(变化项{新节点{}});
-    组.项.emplace_back(变化项{新字段{E,键_[0],端点{键_[1]}}});
+    准备本体类型(E,组);
     return E;
 }
 

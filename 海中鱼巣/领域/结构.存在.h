@@ -117,8 +117,6 @@ class 重构_存在类 final {
     friend class 重构_任务承接;
     friend class 新_外设世界树类;
     friend class 新_世界树类;
-    重构_内窗结果 办理内窗(const struct 重构_窗口出站环境&,const struct 重构_交互确认&,
-        基础数据::稳定码,bool,基础数据::变化组) const noexcept;
     bool 核内窗参与(const 重构_组成服务&,const 重构_外设窗口&,const 重构_内窗参与&,bool,
         基础数据::变化组&,重构_结构回执&) const;
     friend class 重构_窗口消息类;
@@ -129,12 +127,12 @@ class 重构_存在类 final {
     void 取专属标记(基础数据::读取请求&) const;
     bool 核专属标记(const 基础数据::读取结果&,std::size_t,重构_结构回执&) const;
     void 准备本体类型(基础数据::本片位置,基础数据::变化组&) const;
-    bool 参加专属核定(基础数据::端点,std::span<const 基础数据::端点>,基础数据::端点&,基础数据::变化组&,重构_结构回执&) const;
+    bool 参加专属核定(基础数据::端点,std::span<const 基础数据::端点>,基础数据::端点&,基础数据::变化组&,重构_结构回执&,基础数据::稳定码 上位={}) const;
     friend class 重构_特征概念类;
     bool 核集合目标(基础数据::稳定码, bool, 基础数据::稳定码&, 基础数据::变化组&, 重构_结构回执&) const;
-    friend class 重构_自我初始化;
-    重构_单例结果 单例场景(const 重构_组成服务&, const 重构_特征值类&, 基础数据::稳定码,
-        const char*, const char*, std::span<const 重构_单例初项>, bool, 基础数据::变化组* = nullptr) const noexcept;
+    bool 定位单例(基础数据::稳定码,const char*,const char*,bool,基础数据::变化组&,基础数据::端点&,
+        重构_单例信息&,基础数据::稳定码&,基础数据::稳定码&,bool&,重构_结构回执&) const;
+    void 准备单例角色(基础数据::稳定码,基础数据::稳定码,基础数据::端点,基础数据::变化组&) const;
     friend class 重构_权限人初始化;
     bool 核文本服务(const 重构_组成服务&, const 重构_特征值类&, bool, 重构_结构回执&) const;
     struct 身份凭据 {
@@ -147,7 +145,7 @@ class 重构_存在类 final {
     friend class 重构_关系概念类;
     friend class 重构_关系实例类;
     bool 核指代归属(基础数据::变化组&,重构_结构回执&) const;
-    基础数据::本片位置 准备指代节点(基础数据::变化组&) const;
+    基础数据::本片位置 准备本体节点(基础数据::变化组&) const;
     bool 核指代身份(基础数据::稳定码,基础数据::稳定码&,基础数据::变化组&,重构_结构回执&) const;
     bool 签发连接(重构_规范连接, 重构_连接签名&, 基础数据::变化组&, 重构_结构回执&) const;
     std::array<基础数据::稳定码,4> 组成键_{};
@@ -201,7 +199,6 @@ public:
     重构_结构回执 初始化(重构_引导方式) noexcept;
     重构_外设窗口结果 按场景读取外设窗口(const 重构_组成服务& 服务,const 重构_特征值类& 值,
         基础数据::稳定码 场) const noexcept {return 办理外设窗口(服务,值,场,nullptr,nullptr);}
-    // 只核库内事实。提供者可用性及本次批次匹配由外设所有者另核。
     重构_直接特征结果 读取直接特征身份(重构_存在身份) const noexcept;
     重构_结构回执 初始化组成(重构_引导方式) noexcept;
     重构_零特征结果 核零特征身份(const 重构_存在身份&) const noexcept;
