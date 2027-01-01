@@ -409,10 +409,11 @@ struct 定位 {
 };
 }
 重构_来源核交 重构_因果类::办来源(const 重构_来源原据& 据,const 重构_动态概念类& 动,
-    const 重构_场景类& 场,bool 建,变化组 组) const noexcept {
+    const 重构_场景类& 场,bool 首建,变化组 前提) const noexcept {
     using 栏=来源族内部::栏;
     using 位=std::size_t;
     using 序列=std::vector<规则数>;
+    auto 核办=[&](auto&& 自身,bool 建,变化组 组,const 发布结果* 首发)->重构_来源核交 {
     return 受理<重构_来源核交>([&](重构_来源核交& 回){
         if(!就绪_ || &场.库_!=&库_ || !组.项.empty()){回.状态=判::未初始化;return;}
         for(auto 码:据.配置)if(码==稳定码{}){回.状态=判::材料缺失;return;}
@@ -555,15 +556,8 @@ struct 定位 {
             if(!同根复核(库_,组,回) || !准备发表(组,回))return;
             const auto 数量=组.项.size();
             if(!核发表(库_.发布({std::move(组)}),数量,回))return;
-            auto 后=办来源(据,动,场,false,{});
+            auto 后=自身(自身,false,{},&*回.发表);
             if(!后.信息){失败(回,后.状态);return;}
-            auto& 实=*后.信息;
-            点[0]=实.元数据;
-            auto 填=[&](const auto& 槽,const auto& 值){for(位 i=0;i<槽.size();++i)点.at(槽[i])=值.at(i);};
-            填(角色点,实.角色);填(关系点,实.关系);填(治理点,实.治理);填(结果点,实.结果);
-            填(动作点,实.动作);填(概念点,实.概念);填(规则点,实.规则);
-            for(位 i=0;i<4;++i)for(位 s=0;s<3;++s)填(条件点[i][s],实.条件[i][s]);
-            for(位 i=0;i<点.size();++i)if(点[i]!=回.发表->映射.at(i).编码){失败(回,判::前提变化);return;}
             回.信息=std::move(后.信息);回.状态=判::新建;回.步骤=步::交付;return;
         }
         const auto& 行=读.逐项.back();
@@ -636,6 +630,11 @@ struct 定位 {
         for(位 i=0;i<4;++i)for(位 s=0;s<3;++s)for(auto j:条件点[i][s])
             if(!核引用(读.逐项.at(t++),点[规则点[i]],K(static_cast<栏>(static_cast<位>(栏::前件)+s)),点[j],回))return;
         if(!同根复核(库_,组,回))return;
+        // 独读全序包含每条规则自己的结果子项。投影只交共享结果关系，不从投影反推局部位置。
+        if(首发){
+            if(首发->映射.size()<点.size()){回.状态=判::损坏;return;}
+            for(位 i=0;i<点.size();++i)if(点[i]!=首发->映射.at(i).编码){回.状态=判::前提变化;return;}
+        }
         重构_来源规则族 出{};
         出.据=据;出.元数据=点[0];
         auto 导=[&](const auto& 槽,auto& 值){for(位 i=0;i<槽.size();++i)值.at(i)=点.at(槽[i]);};
@@ -647,5 +646,8 @@ struct 定位 {
         }
         回.信息=std::move(出);回.状态=判::已读;回.步骤=步::交付;
     });
+    };
+    return 核办(核办,首建,std::move(前提),nullptr);
+
 }
 }

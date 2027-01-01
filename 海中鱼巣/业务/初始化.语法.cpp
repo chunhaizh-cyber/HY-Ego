@@ -301,7 +301,7 @@ using namespace 定键内部;
             } else if (支持 && 令=="句型否定" && 定.种类=="特征值") {
                 if (定.否定 || !定.基元.empty() || 字>>余) { 支持=false; continue; }
                 定.否定=true;
-            } else if (支持 && (令=="句型陈述" || 令=="句型内容")) {
+            } else if (支持 && !入站 && (令=="句型陈述" || 令=="句型内容")) {
                 std::string 键;
                 if (!(字>>键)) return;
                 if (键!="HY-Ego/7280/统一关系/定义/直接组成") { 支持=false; continue; }

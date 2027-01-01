@@ -3,6 +3,7 @@
 namespace 海中鱼巣 {
 struct 普通应用配置;
 class 重构_双根初始化 final {
+    friend class 新_学习类;
     friend class 服务值结算本能运行服务;
     friend class 服务对象本能运行服务;
     friend class 新_本能函数集;

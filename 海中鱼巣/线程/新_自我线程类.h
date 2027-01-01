@@ -1,4 +1,5 @@
 #pragma once
+#include <array>
 
 #include <cstddef>
 #include <cstdint>
@@ -409,6 +410,7 @@ class 新_自我线程类 final {
         const struct 重构_调度读取&,const struct 重构_取得提议&) noexcept;
     static struct 重构_逆推结果 复核取得提议(const struct 重构_前驱环境&,struct 重构_调度工作域&,
         const struct 重构_调度读取&,const struct 重构_取得提议&) noexcept;
+    static bool 核双根当前(const 重构_双根&,const 重构_完成服务&,std::array<std::uint64_t,2>&) noexcept;
     static bool 签交结算数据(const 重构_双根&,const 重构_完成服务&,重构_结算数据&) noexcept;
 public:
     bool 绑定模拟学习(模拟学习服务&) noexcept;

@@ -570,6 +570,7 @@ class 新_任务管理线程类 final {
     friend class 字段询问本能运行服务;
     static 重构_表达承接结果 承接交往表达(const 重构_承接输入&,const 重构_语言类&,
         const 重构_窗口出站环境&,基础数据::稳定码) noexcept;
+    static 重构_结构回执 核学习待办(const struct 重构_学习恢复据&,const struct 重构_双根&) noexcept;
     static 重构_结构回执 核调度范围(const 重构_承接输入&,const 重构_管理承接结果&) noexcept;
     static 重构_取得承接结果 承接已确认取得(const 重构_前驱环境&,重构_调度工作域&,
         const 重构_调度读取&,const 重构_取得提议&,基础数据::稳定码) noexcept;

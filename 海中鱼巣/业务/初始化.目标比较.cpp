@@ -146,3 +146,16 @@ namespace 海中鱼巣 {
     });
 }
 }
+
+namespace 海中鱼巣 {
+bool 重构_目标比较初始化::核根差(const 重构_根目标& 根,std::int64_t B,std::uint64_t& 幅) noexcept {
+    const auto& K=根.固定;
+    if(根.参照.值!=INT64_MAX || 根.参照.区间 || K.用途!=重构_比较用途::目标判断 ||
+       K.算法!=重构_比较算法::同域I64右减左饱和 || !可绑定(K.输入,K.输出) ||
+       B<K.输入.下界 || B>K.输入.上界 || 根.差值类型.编码==基础数据::稳定码{})return false;
+    const auto 差=右减左(B,*根.参照.值);
+    // A=M，方向只能是相同或须增加。即使 B=INT64_MIN，幅度也可由无符号差精确保存。
+    幅=static_cast<std::uint64_t>(*根.参照.值)-static_cast<std::uint64_t>(B);
+    return 差.已饱和==(B<0) && 差.差==(B<0 ? INT64_MAX : static_cast<std::int64_t>(幅));
+}
+}

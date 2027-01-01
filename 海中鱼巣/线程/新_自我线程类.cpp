@@ -9765,8 +9765,31 @@ std::stop_token 新_自我线程类::读取停止令牌() const noexcept {
 
 #include "新_任务管理线程类.h"
 #include "../启动.新库装配.h"
+#include "../业务/初始化.目标比较.h"
 #include "../领域/结构.需求.h"
 namespace 海中鱼巣 {
+bool 新_自我线程类::核双根当前(const 重构_双根& 核,const 重构_完成服务& 原,
+    std::array<std::uint64_t,2>& 出) noexcept {
+    using 码=基础数据::稳定码;
+    const auto& 我=核.自我;
+    if(核.树==码{} || 核.树!=原.原.树 || 我.身份.编码==码{} || 我.身份!=原.原.自我.身份 ||
+       我.各项.size()<3 || 核.根[0].需求==核.根[1].需求 ||
+       我.各项[1].值史.当前.特征.编码==我.各项[2].值史.当前.特征.编码)return false;
+    std::array<std::uint64_t,2> 幅{};
+    for(std::size_t i=0;i<2;++i){
+        const auto& D=核.根[i];
+        const auto& 项=我.各项[i+1];
+        const auto& F=项.值史.当前;
+        const auto* B=F.当前值 ? std::get_if<std::int64_t>(&*F.当前值) : nullptr;
+        const auto 源=i ? 重构_治理类型来源::服务值 : 重构_治理类型来源::安全值;
+        if(!B || D.需求==码{} || D.需求!=原.原.根[i].需求 || D.目标!=我.身份.编码 ||
+           D.规则.固定.输入.来源!=源 || D.规则.固定.身份!=原.原.根[i].规则.固定.身份 ||
+           项.值史.类型根!=D.规则.固定.输入.身份.编码 || F.持有者!=我.身份.编码 ||
+           F.特征.编码==码{} || 项.状态组.empty() || 项.状态组.back().固定值!=F.当前值 ||
+           !重构_目标比较初始化::核根差(D.规则,*B,幅[i]))return false;
+    }
+    出=幅;return true;
+}
 bool 新_自我线程类::签交结算数据(const 重构_双根& 核,const 重构_完成服务& 原,重构_结算数据& 出) noexcept {
     using 码=基础数据::稳定码;
     const auto& 我=核.自我;
