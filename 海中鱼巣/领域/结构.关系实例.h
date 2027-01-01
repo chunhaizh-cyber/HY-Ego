@@ -55,8 +55,14 @@ class 重构_关系实例类 final {
         std::vector<词段> 逻辑;
     };
     std::array<基础数据::稳定码,48> 键_{};
-    重构_陈述回执 核交需要(const 重构_存在类&,const 重构_组成服务&,const 重构_特征值类&,const 重构_陈述核签&,
-        基础数据::变化组&,bool) const noexcept;
+    friend class 重构_世界树引用组合;
+    using 出现位置=std::array<基础数据::本片位置,5>;
+    bool 定位陈述(const 重构_陈述核签&,基础数据::变化组&,bool,重构_需要陈述&,bool&,重构_结构回执&) const;
+    bool 准备出现(const 重构_陈述核签&,基础数据::变化组&,bool,重构_需要陈述&,出现位置&,
+        基础数据::端点&,基础数据::稳定码&,重构_结构回执&) const;
+    bool 核写陈述(const 重构_陈述核签&,基础数据::变化组&,bool,重构_需要陈述&,const 出现位置&,
+        基础数据::端点,重构_结构回执&) const;
+    bool 核指代词(bool,基础数据::端点,基础数据::稳定码,基础数据::变化组&,重构_结构回执&) const;
     bool 就绪_{};
     重构_采用读回 读直接采用(const 重构_签发服务&,基础数据::稳定码 原角色,
         const 重构_自然句信息&,const 重构_解析信息&,std::string_view,基础数据::变化组&) const noexcept;

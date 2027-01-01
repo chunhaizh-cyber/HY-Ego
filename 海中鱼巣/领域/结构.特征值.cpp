@@ -1,4 +1,5 @@
 #include "结构.特征值.h"
+#include "结构.不可变材料.h"
 #include "结构.定键取证.h"
 
 #include <algorithm>
@@ -942,3 +943,28 @@ void 重构_特征值类::点读(const 基础数据::稳定码& 编码, 重构_�
 }
 
 } // namespace 海中鱼巣
+
+namespace 海中鱼巣 {
+using namespace 基础数据;
+using namespace 定键内部;
+void 重构_特征值类::追加原值(稳定码 本,稳定码 类,读取请求& 求) const {
+    for(auto 键:{类,键_[4],键_[5]})求.项.emplace_back(读取项{宿主字段项{本,键}});
+}
+
+// 返回内容仅借用本轮读回，在下一次改写读之前由调用者消费。
+const 直接值* 重构_特征值类::核原值(const 读取结果& 读,std::size_t 位,稳定码 本,稳定码 类,
+    重构_材料类型 期,重构_结构回执& 回) const {
+    if(!核引用(读.逐项.at(位),本,类,键_[1],回))return nullptr;
+    auto* 型=条文内部::取值(读.逐项.at(位+1),本,键_[4],回);
+    if(!型)return nullptr;
+    if(*型!=直接值{static_cast<std::int64_t>(期)}){回.状态=重构_结构结论::损坏;return nullptr;}
+    return 条文内部::取值(读.逐项.at(位+2),本,键_[5],回);
+}
+
+bool 重构_特征值类::核内容(const 读取结果& 读,稳定码 本,const 直接值& 应,重构_结构回执& 回) const {
+    auto* 值=条文内部::取值(读.逐项.at(0),本,键_[5],回);
+    if(!值)return false;
+    if(*值!=应){回.状态=重构_结构结论::损坏;return false;}
+    return true;
+}
+}

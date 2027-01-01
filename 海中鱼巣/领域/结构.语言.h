@@ -85,6 +85,8 @@ class 重构_语言类 final {
     friend class 重构_表达组织类;
     friend class 重构_表达初始化;
     friend class 重构_语法初始化;
+    基础数据::稳定码 组织范围(std::int64_t,基础数据::读取项,基础数据::读取请求&) const;
+    bool 核组织范围(const 基础数据::读取结果&,重构_结构回执&) const;
     friend class 重构_关系概念类;
     新_基础数据集& 库_;
     const 重构_不可变材料类& 材料_;

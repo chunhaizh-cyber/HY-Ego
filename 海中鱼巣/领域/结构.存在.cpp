@@ -1350,74 +1350,28 @@ namespace 海中鱼巣 {
 }
 namespace 海中鱼巣 {
 // 仅接受语言所有者已核同的本次说话者，直接分支不以单成员集合代替。
-bool 重构_存在类::参加说话者指代(const 重构_组成服务& 服,const 重构_特征值类& 值,端点 场,
-    端点& 指,稳定码 目标,稳定码 名键,稳定码 词,变化组& 组,答& 回) const {
-    const auto& 特=服.特征;
-    const auto& 态=服.状态;
-    const auto& 型=服.类型;
-    const auto& 景=服.场景;
-    auto 拒=[&](判 因){回.状态=因;return false;};
-    if(!核文本服务(服,值,false,回))return false;
-    if(目标==稳定码{} || 词==稳定码{} || 名键==稳定码{})return 拒(判::材料缺失);
-    auto 类=型.取非标量(重构_非标量来源::指代关系,false,&组);
-    if(!类.信息){词条内部::交付概念失败(类,回);return false;}
-    auto& 实=*类.信息;
-    if(实.材料!=重构_特征材料::信息节点引用 || 实.比较!=重构_特征比较::信息引用身份精确 ||
-        !std::holds_alternative<重构_信息对象引用域>(实.值域))return 拒(判::引用冲突);
-    auto FT=实.身份.编码;
+bool 重构_存在类::核指代归属(变化组& 组,答& 回) const {
     读取请求 求;
     for(std::size_t i=0;i<3;++i)求.项.push_back(标记项(组成名[i]));
     读取结果 读;
     if(!取保护(库_,求,读,组,回))return false;
     for(std::size_t i=0;i<3;++i)if(!正确标记(读.逐项[i],组成名[i],组成键_[i],回))return false;
-    端点 专{};
-    if(std::holds_alternative<本片位置>(场)){
-        if(!型.增实例引用(库_,FT,实.引用实例数,组,回))return false;
-        const 本片位置 E{组.项.size()};
-        指=E;
-        组.项.emplace_back(变化项{新节点{}});
-        组.项.emplace_back(变化项{新字段{E,键_[0],端点{键_[1]}}});
-        组.项.emplace_back(变化项{新字段{场,景.成员键_[0],端点{E}}});
-        const 本片位置 F{组.项.size()};
-        特.参加未知(E,FT,组);
-        组.项.emplace_back(变化项{新字段{F,名键,端点{词}}});
-        特.参加首次命中(F,目标,组);
-        const auto 时=条文内部::创建时间();
-        if(时<=0)return 拒(判::资源失败);
-        态.参加首次(场,F,目标,时,组);
-        const std::array 持{端点{F}};
-        return 概念_.持有专属(E,持,组成键_,专,组,回);
-    }
-    const auto E=std::get<稳定码>(指);
-    const auto 景码=std::get<稳定码>(场);
-    if(E==稳定码{} || E==目标 || E==景码 || 实.引用实例数<1)return 拒(判::损坏);
-    if(!景.核直接工作成员(景码,E,组,回))return false;
-    求.项={读取项{邻接项{E,方向::出向,边类::父子,特征结构内部::持有角色}}};
-    std::map<稳定码,重构_特征身份> 持有;
-    if(!取保护(库_,求,读,组,回) || !特.核持有组(E,读.逐项[0],持有,组,回))return false;
-    if(持有.size()!=1 || !持有.contains(FT))return 拒(判::引用冲突);
-    const auto F=持有.at(FT);
-    稳定码 EC{};
-    求.项.clear();
+    return true;
+}
+
+本片位置 重构_存在类::准备指代节点(变化组& 组) const {
+    const 本片位置 E{组.项.size()};
+    组.项.emplace_back(变化项{新节点{}});
+    组.项.emplace_back(变化项{新字段{E,键_[0],端点{键_[1]}}});
+    return E;
+}
+
+bool 重构_存在类::核指代身份(稳定码 E,稳定码& EC,变化组& 组,答& 回) const {
+    读取请求 求;
+    读取结果 读;
     取证(求,E,true);
     if(!取保护(库_,求,读,组,回) || !核子身份(读,0,E,EC,回))return false;
-    if(读.逐项.at(1).size()!=1)return 拒(判::引用冲突);
-    专=EC;
-    const std::array 持{端点{F.编码}};
-    if(!概念_.持有专属(E,持,组成键_,专,组,回))return false;
-    求.项={读取项{宿主字段项{F.编码,名键}}};
-    if(!取保护(库_,求,读,组,回) || !核引用(读.逐项[0],F.编码,名键,词,回))return false;
-    std::vector<重构_特征类::值史行> 行;
-    if(!特.取值史({&F,1},行,组,回))return false;
-    const auto& 史=行.at(0).实;
-    const 重构_准确值载体 应{目标};
-    if(史.当前.持有者!=E || 史.当前.所属特征概念!=FT || 史.当前.当前值!=应 ||
-       史.标准!=应 || 史.历史.size()!=1 || 史.历史[0].值!=应 || 史.历史[0].次数!=1)return 拒(判::引用冲突);
-    std::vector<重构_固定投影> 态组;
-    if(!态.取直属状态(F.编码,态组,组,回))return false;
-    if(态组.size()!=1 || 态组[0].固定值!=应 || 态组[0].发生场景!=景码 ||
-       态组[0].特征.编码!=F.编码 || 态组[0].实例绝对UTC纳秒<=0 ||
-       态组[0].首次形成UTC纳秒!=态组[0].实例绝对UTC纳秒)return 拒(判::损坏);
+    if(读.逐项.at(1).size()!=1){回.状态=判::引用冲突;return false;}
     return true;
 }
 }

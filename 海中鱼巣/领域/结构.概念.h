@@ -59,6 +59,17 @@ class 重构_概念类 final {
     static bool 核标记(const std::vector<基础数据::命中>&, const char*,
         const 基础数据::稳定码&, 重构_概念回执&);
     重构_四根结果 取四根(基础数据::变化组*) const noexcept;
+    struct 本体标识 {
+        基础数据::稳定码 类型字段,存在类别,特征类别,存在根,特征根;
+    };
+    本体标识 取本体标识() const noexcept { return {键_[0],键_[1],键_[2],键_[5],键_[6]}; }
+    bool 占用本体身份(基础数据::稳定码 点) const noexcept {
+        for(const auto& 身份:键_)if(点==身份)return true;
+        return false;
+    }
+    bool 核特征归属(bool 含存在,重构_四本体根& 根,重构_概念回执& 回,基础数据::变化组& 组) const {
+        return 核根(含存在 ? 0 : 1,2,键_,根,回,&组);
+    }
     bool 核根(std::size_t 起, std::size_t 末, const std::array<基础数据::稳定码, 9>&,
         重构_四本体根&, 重构_概念回执&, 基础数据::变化组* = nullptr) const;
 public:

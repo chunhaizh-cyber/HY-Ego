@@ -141,6 +141,10 @@ class 重构_场景类 final {
     bool 核动态挂接(重构_变化参与&, 基础数据::稳定码) const;
     bool 核写变化段(重构_变化参与&, 重构_基础条件) const;
     bool 参加引用动态(重构_变化参与&, const 重构_状态类&,bool=false) const;
+    重构_世界结果 查询语言根() const noexcept { return 查询世界根({键_[8]}); }
+    void 挂接新成员(基础数据::端点 场,基础数据::本片位置 本,基础数据::变化组& 组) const {
+        组.项.emplace_back(基础数据::变化项{基础数据::新字段{场,成员键_[0],基础数据::端点{本}}});
+    }
     重构_世界结果 查询抽象根() const noexcept;
     基础数据::稳定码 动态前态键() const noexcept { return 加工键_[6]; }
     bool 投影域匹配(基础数据::稳定码 域) const noexcept { return 加工键_[2] == 域; }

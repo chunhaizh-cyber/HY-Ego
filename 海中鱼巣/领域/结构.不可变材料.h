@@ -36,6 +36,7 @@ struct 重构_规范化合同 {
 struct 重构_合同结果 : 重构_结构回执 { std::optional<重构_规范化合同> 信息; };
 
 class 重构_不可变材料类 final {
+    bool 同类型标记(基础数据::稳定码 键) const noexcept { return 键_[0]==键; }
     friend class 重构_语言类;
     friend class 重构_词条类;
     friend class 重构_权限人初始化;

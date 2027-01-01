@@ -1,5 +1,6 @@
 #pragma once
 #include "../领域/结构.名称.h"
+#include "../领域/结构.关系实例.h"
 #include "../领域/结构.窗口消息.h"
 
 namespace 海中鱼巣 {
@@ -8,6 +9,13 @@ class 重构_世界树引用组合 final {
     friend class 重构_名称初始化;
     friend class 重构_指代初始化;
     friend class 新_外设世界树类;
+    friend class 接收需求认知服务;
+    using 重构_陈述核签=重构_关系实例类::重构_陈述核签;
+    static 重构_陈述回执 核交需要(const 重构_关系实例类&,const 重构_存在类&,const 重构_组成服务&,const 重构_特征值类&,const 重构_陈述核签&,
+        基础数据::变化组&,bool) noexcept;
+    static bool 联合指代(const 重构_关系实例类&,const 重构_存在类&,const 重构_组成服务&,
+        const 重构_特征值类&,基础数据::端点,基础数据::端点&,基础数据::稳定码,基础数据::稳定码,
+        基础数据::变化组&,重构_结构回执&);
     using 已核名称=重构_名称类::已核名称;
     using 挂接操作=重构_词条类::挂接操作;
     using 挂接摘要=重构_词条类::挂接摘要;
@@ -19,6 +27,7 @@ class 重构_世界树引用组合 final {
     static 重构_窗口消息结果 签发(const 重构_窗口消息类&,const 重构_存在类&,const 重构_组成服务&,重构_特征值类&,
         const 重构_加工服务&,const 重构_外设窗口&,const 重构_传输凭据&) noexcept;
 public:
+    static 重构_词条结果 建立或取得词条(const 重构_词条类&,重构_规范化输入) noexcept;
     static 重构_名称退出结果 退出普通名称(const 重构_名称类&,const 重构_名称信息&) noexcept;
 };
 }
