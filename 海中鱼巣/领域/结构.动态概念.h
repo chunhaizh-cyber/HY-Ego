@@ -23,6 +23,9 @@ class 重构_动态概念类 final {
 
     friend class 重构_方法登记;
     friend class 服务值结算本能运行服务;
+    friend class 动作方法投影服务;
+    重构_结构回执 核治理投影(新_基础数据集&,基础数据::稳定码 定义,基础数据::稳定码 主体,
+        基础数据::稳定码 目标,基础数据::稳定码 类型,bool 虚拟任务,bool 建,基础数据::稳定码&) const noexcept;
     friend class 重构_因果类;
     重构_结构回执 来源动作键(新_基础数据集&,std::array<基础数据::稳定码,10>&,基础数据::变化组&) const noexcept;
     重构_结构回执 核治理动作(新_基础数据集&,const struct 重构_服务治理定义&,bool,基础数据::稳定码&) const noexcept;

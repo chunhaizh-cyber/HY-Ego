@@ -13,6 +13,14 @@ struct 重构_任务现态 {
     基础数据::稳定码 表达需求{};
     bool operator==(const 重构_任务现态&) const = default;
 };
+// 仅当次管理核验，不能用下一状态反推原因或代替迁移。
+struct 重构_迁移前据 {
+    重构_任务现态 原;
+    重构_迁移定义 定义;
+    基础数据::稳定码 因素特征{},因素状态{};
+    std::optional<std::int64_t> 原值;
+    bool operator==(const 重构_迁移前据&) const = default;
+};
 // 只交当前筹办证据。基准的正式冻结属于首次采用发布。
 struct 重构_取得提议 {
     重构_任务现态 父;
@@ -86,6 +94,7 @@ class 重构_任务承接 final : public 重构_登记所有者 {
     mutable std::vector<码> 成员_;
     mutable std::vector<重构_任务现态> 调度_;
     friend class 新_任务工作线程类;
+    重构_结构回执 取筹办迁移前据(const 重构_任务现态&,重构_迁移前据&) const noexcept;
     bool 取现态(const 重构_登记定位&,码,基础数据::变化组&,重构_任务现态&,重构_结构回执&) const;
     重构_结构回执 复查现态(const 重构_任务现态&,重构_任务现态&) const noexcept;
     重构_任务承接(const 重构_任务类& 任, 重构_需求类& 需, const 重构_双根服务& 服,

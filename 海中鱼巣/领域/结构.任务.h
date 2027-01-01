@@ -19,7 +19,14 @@ struct 重构_服务治理定义 {
     bool operator==(const 重构_服务治理定义&) const = default;
 };
 struct 重构_服务治理结果 : 重构_结构回执 { std::optional<重构_服务治理定义> 信息; };
+struct 重构_迁移定义 {
+    std::int64_t 前{},后{};
+    基础数据::稳定码 节点{},任务角色{},目标类型{};
+    bool operator==(const 重构_迁移定义&) const = default;
+};
 class 重构_任务类 final {
+    friend class 动作方法投影服务;
+    重构_结构回执 核迁移表(基础数据::稳定码,bool,std::vector<重构_迁移定义>&) const noexcept;
     friend class 新_任务管理线程类;
     friend class 重构_停门装配;
     std::array<基础数据::稳定码,2> 工作键_{};
