@@ -410,6 +410,7 @@ class 新_自我线程类 final {
         const struct 重构_调度读取&,const struct 重构_取得提议&) noexcept;
     static struct 重构_逆推结果 复核取得提议(const struct 重构_前驱环境&,struct 重构_调度工作域&,
         const struct 重构_调度读取&,const struct 重构_取得提议&) noexcept;
+    static 重构_结构结论 复核交付完成(const 重构_完成服务&,const struct 重构_执行事实&,const struct 重构_任务现态&) noexcept;
     static 重构_结构结论 复核同窗执行(const 重构_完成服务&,const 重构_执行冻结&,const struct 重构_引述成文&,
         const struct 重构_表达条件结果&,const struct 重构_执行事实*) noexcept;
     static 重构_结构结论 裁决内部询问(const 重构_完成服务&,const 重构_执行冻结&) noexcept;

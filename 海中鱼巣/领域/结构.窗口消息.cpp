@@ -105,6 +105,25 @@ bool 重构_窗口消息类::核单次(码 M,码& 字,std::string_view 据,std::
     if(字!=码{} && 查(联,false))return true;
     回.读回原因=回.状态;回.状态=判::已发表读回失败;return false;
 }
+bool 重构_窗口消息类::核同次出站(码 M,码 E,码 O,std::int64_t 开始,变化组& 联,答& 回) const {
+    码 出{};
+    if(!查出站(17,E,出,联,回))return false;
+    if(出!=O || 出==码{} || M==码{}){回.状态=判::引用冲突;return false;}
+    读取结果 读;
+    读取请求 求;
+    for(int i:{34,35,36})求.项.emplace_back(读取项{宿主字段项{M,键_[i]}});
+    求.项.emplace_back(读取项{目标引用项{O,键_[36]}});
+    if(!取保护(*库_,求,读,联,回) || !核引用(读.逐项.at(2),M,键_[36],O,回) ||
+       !核引用(读.逐项.at(3),M,键_[36],O,回))return false;
+    auto* 签=条文内部::取值(读.逐项.at(0),M,键_[34],回);
+    auto* 刻=条文内部::取值(读.逐项.at(1),M,键_[35],回);
+    auto* 文=签 ? std::get_if<std::string>(签) : nullptr;
+    auto* 时=刻 ? std::get_if<std::int64_t>(刻) : nullptr;
+    if(!文 || !文->starts_with("ALLOW-HY-ASK-ONCE/1 ") || !时 || *时<=0 || *时>=开始){
+        回.状态=判::引用冲突;return false;
+    }
+    return true;
+}
 bool 重构_窗口消息类::消费单次(const 重构_传输凭据& 入,端点 O,变化组& 组,答& 回) const {
     auto 拒=[&](){回.状态=判::停门;return false;};
     const auto M=入.许可原件;

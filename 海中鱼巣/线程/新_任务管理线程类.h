@@ -571,7 +571,8 @@ struct 重构_调度终结 {
         std::optional<重构_实例交接> 表达实例;
         std::optional<重构_窗口绑定> 表达实参;
         std::optional<重构_候选交接> 表达条件交接;
-        std::optional<重构_迁移交接> 表达待执,表达进入;
+        std::optional<重构_迁移交接> 表达待执,表达进入,表达结束,表达评估,表达完成;
+        std::shared_ptr<const struct 重构_交往内容> 交付角色;
         std::optional<重构_候选交接> 表达进入因素;
         std::optional<重构_执行冻结> 表达送审,表达核准;
         std::optional<重构_执行事实> 表达执行;

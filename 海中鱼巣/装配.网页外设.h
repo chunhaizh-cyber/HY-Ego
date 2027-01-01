@@ -44,6 +44,8 @@ private:
         重构_特征值类* 值{};
     };
     std::function<void()> 来话提示_;
+    std::function<bool(基础数据::稳定码)> 收件提示_;
+    重构_结构回执 重读收件原页(基础数据::稳定码,本次原页&) noexcept;
     std::function<bool(const 网页对话框目标&)> 确认提示_;
     网页外设运行回调组 绑定完整码(const struct 重构_承接输入&,const struct 重构_方法登记环境&);
     重构_结构回执 读取待核来话(std::vector<基础数据::稳定码>&) noexcept;

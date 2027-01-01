@@ -90,6 +90,7 @@ class 重构_窗口消息类 final {
     friend class 服务对象本能运行服务;
     std::array<码,37> 键_{};
     bool 核单次(码,码&,std::string_view,std::int64_t,基础数据::变化组&,重构_结构回执&) const;
+    bool 核同次出站(码,码,码,std::int64_t,基础数据::变化组&,重构_结构回执&) const;
     bool 消费单次(const 重构_传输凭据&,基础数据::端点,基础数据::变化组&,重构_结构回执&) const;
     bool 同库(const 新_基础数据集& 库) const noexcept {return 库_==&库;}
     码 临时自我字段() const noexcept {return 键_[33];}
