@@ -169,10 +169,7 @@
     <ClInclude Include="海中鱼巣\业务\词典.知识导出服务.h">
       <Filter>头文件</Filter>
     </ClInclude>
-    <ClCompile Include="海中鱼巣\业务\模拟任务需求来源.服务.cpp">
-      <Filter>源文件</Filter>
-    </ClCompile>
-    <ClInclude Include="海中鱼巣\业务\模拟任务需求来源.服务.h">
+    <ClInclude Include="海中鱼巣\业务\模拟任务需求来源.读取.h">
       <Filter>头文件</Filter>
     </ClInclude>
     <ClInclude Include="海中鱼巣\领域\方法问题反馈.数据.h">
@@ -977,9 +974,6 @@
     <ClInclude Include="海中鱼巣\领域\结构键.绑定.h">
       <Filter>头文件</Filter>
     </ClInclude>
-    <ClInclude Include="海中鱼巣\领域\结构键.角色.h">
-      <Filter>头文件</Filter>
-    </ClInclude>
     <ClInclude Include="海中鱼巣\领域\新_状态类.h">
       <Filter>头文件</Filter>
     </ClInclude>
@@ -1182,12 +1176,6 @@
       <Filter>源文件</Filter>
     </ClCompile>
     <ClCompile Include="海中鱼巣\业务\内部治理.先天因果初始化服务.cpp">
-      <Filter>源文件</Filter>
-    </ClCompile>
-    <ClInclude Include="海中鱼巣\业务\服务要求.结构化.h">
-      <Filter>头文件</Filter>
-    </ClInclude>
-    <ClCompile Include="海中鱼巣\业务\服务要求.结构化.cpp">
       <Filter>源文件</Filter>
     </ClCompile>
     <ClCompile Include="海中鱼巣\业务\服务值结算.本能运行服务.cpp">

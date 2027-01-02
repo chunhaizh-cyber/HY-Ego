@@ -1111,17 +1111,6 @@ namespace {
     catch (...) { return {S::结构不一致, {}}; }
 }
 
-struct 新服务要求确认语义保护::实现 {
-    新服务要求确认目标 确认;
-    std::vector<基础联合节点快照> 预期;
-};
-新服务要求确认语义保护::新服务要求确认语义保护(std::unique_ptr<实现> p) noexcept : 实现_(std::move(p)) {}
-新服务要求确认语义保护::新服务要求确认语义保护(新服务要求确认语义保护&&) noexcept = default;
-新服务要求确认语义保护& 新服务要求确认语义保护::operator=(新服务要求确认语义保护&&) noexcept = default;
-新服务要求确认语义保护::~新服务要求确认语义保护() = default;
-const 新服务要求确认目标& 新服务要求确认语义保护::确认() const noexcept { return 实现_->确认; }
-const std::vector<基础联合节点快照>& 新服务要求确认语义保护::预期节点组() const noexcept { return 实现_->预期; }
-
 新服务要求确认保护结果 结构化服务要求服务::准备服务要求确认语义保护(
     稳定编码 确认节点,std::optional<稳定编码> 额外来源人类) const noexcept {
     using S = 新服务要求确认保护状态;

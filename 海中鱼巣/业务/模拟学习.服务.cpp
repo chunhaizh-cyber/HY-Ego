@@ -7,7 +7,7 @@
 #include "../领域/新_词类.h"
 #include "../领域/新_语言类.h"
 #include "../领域/概念_名称关系类.h"
-#include "模拟任务需求来源.服务.h"
+#include "模拟任务需求来源.读取.h"
 #include "../领域/新_模拟世界类.h"
 #include "../领域/新_方法类.h"
 #include "../领域/新_本能函数管理类.h"

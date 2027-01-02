@@ -12930,3 +12930,16 @@ std::pair<特征概念规则状态,bool> 新_需求类::判断需求直接父子
 }
 
 } // namespace 海中鱼巣
+
+namespace 海中鱼巣 {
+struct 新服务要求确认语义保护::实现 {
+    新服务要求确认目标 确认;
+    std::vector<基础联合节点快照> 预期;
+};
+新服务要求确认语义保护::新服务要求确认语义保护(std::unique_ptr<实现> p) noexcept : 实现_(std::move(p)) {}
+新服务要求确认语义保护::新服务要求确认语义保护(新服务要求确认语义保护&&) noexcept = default;
+新服务要求确认语义保护& 新服务要求确认语义保护::operator=(新服务要求确认语义保护&&) noexcept = default;
+新服务要求确认语义保护::~新服务要求确认语义保护() = default;
+const 新服务要求确认目标& 新服务要求确认语义保护::确认() const noexcept { return 实现_->确认; }
+const std::vector<基础联合节点快照>& 新服务要求确认语义保护::预期节点组() const noexcept { return 实现_->预期; }
+} // namespace 海中鱼巣

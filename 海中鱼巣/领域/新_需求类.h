@@ -209,7 +209,6 @@ private:
     struct 实现;
     explicit 新服务要求确认语义保护(std::unique_ptr<实现>) noexcept;
     std::unique_ptr<实现> 实现_;
-    friend class 结构化服务要求服务;
 };
 struct 新服务要求确认保护结果 final {
     新服务要求确认保护状态 状态 = 新服务要求确认保护状态::未装配;

@@ -216,8 +216,7 @@
     <ClInclude Include="海中鱼巣\业务\模拟学习.方向询问.h" />
     <ClCompile Include="海中鱼巣\业务\词典.知识导出服务.cpp" />
     <ClInclude Include="海中鱼巣\业务\词典.知识导出服务.h" />
-    <ClCompile Include="海中鱼巣\业务\模拟任务需求来源.服务.cpp" />
-    <ClInclude Include="海中鱼巣\业务\模拟任务需求来源.服务.h" />
+    <ClInclude Include="海中鱼巣\业务\模拟任务需求来源.读取.h" />
     <ClInclude Include="海中鱼巣\领域\方法问题反馈.数据.h" />
     <ClInclude Include="海中鱼巣\业务\方法问题学习.服务.h" />
     <ClCompile Include="海中鱼巣\业务\方法问题学习.服务.cpp" />
@@ -408,7 +407,6 @@
     <ClCompile Include="海中鱼巣\业务\信息参数.读取服务.cpp" />
     <ClCompile Include="海中鱼巣\业务\服务对象需求.发布服务.cpp" />
     <ClCompile Include="海中鱼巣\业务\动作概念.方法投影服务.cpp" />
-    <ClCompile Include="海中鱼巣\业务\服务要求.结构化.cpp" />
     <ClCompile Include="海中鱼巣\领域\新_本能函数管理类.cpp" />
     <ClCompile Include="海中鱼巣\领域\抽象材料.操作.cpp" />
     <ClCompile Include="海中鱼巣\领域\新_因果类.cpp" />
@@ -577,7 +575,6 @@
     <ClInclude Include="海中鱼巣\领域\新_存在类.h" />
     <ClInclude Include="海中鱼巣\领域\新_场景类.h" />
     <ClInclude Include="海中鱼巣\领域\结构键.绑定.h" />
-    <ClInclude Include="海中鱼巣\领域\结构键.角色.h" />
     <ClInclude Include="海中鱼巣\领域\新_状态类.h" />
     <ClInclude Include="海中鱼巣\领域\概念_动态类.h" />
     <ClInclude Include="海中鱼巣\领域\新_动态类.h" />
@@ -626,7 +623,6 @@
     <ClInclude Include="海中鱼巣\领域\本能需求.运行接口.h" />
     <ClInclude Include="海中鱼巣\业务\内部治理.世界.h" />
     <ClInclude Include="海中鱼巣\业务\内部治理.先天因果初始化服务.h" />
-    <ClInclude Include="海中鱼巣\业务\服务要求.结构化.h" />
     <ClInclude Include="海中鱼巣\领域\新_本能函数管理类.h" />
     <ClInclude Include="海中鱼巣\领域\新_因果公共类型.h" />
     <ClInclude Include="海中鱼巣\领域\因果反向查询.数据.h" />
