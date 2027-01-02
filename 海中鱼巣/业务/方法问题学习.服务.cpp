@@ -1139,8 +1139,7 @@ struct 过程调用读据 {
         if (!a || a->主题存在节点!=self || a->动作来源节点!=exe->节点 || !a->动作目标存在节点 || !a->动态概念节点) continue;
         sources[match-path.begin()].push_back({exe->节点,*a->动作目标存在节点,*a->动态概念节点});
     }
-    因果反向查询服务 reverse(f.因果服务,f.特征服务,f.特征概念服务,f.存在概念服务,
-        f.动态概念服务,f.动态服务,f.存在服务,f.场景服务);
+    因果反向查询服务 reverse(f.特征服务,f.特征概念服务,f.动态服务);
     std::optional<稳定编码> operation;
     using 边=std::vector<std::uint32_t>;
     struct 依据链 { 来源 end; std::vector<边> maps; 新方法步骤实证 proof; };

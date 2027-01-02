@@ -7,7 +7,7 @@
 #include "新_方法类.h"
 #include "新_动态类.h"
 #include "服务要求.材料合同.h"
-#include "新_因果类.h"
+#include "新_因果公共类型.h"
 #include "新_场景类.h"
 #include "世界挂接.全局根.h"
 #include "新_语言类.h"

@@ -20,6 +20,8 @@ class 重构_世界树变化组合 final {
     static bool 核写变化段(const 重构_场景类&, 重构_变化参与&, 重构_基础条件,bool 暂持=false);
     static 重构_经验结果 读定义(const 重构_因果类&, const 重构_场景类&, const 重构_加工服务&, 重构_因果身份,
         基础数据::变化组*) noexcept;
+    static bool 核普通符合(const 重构_因果类&, const 重构_场景类&, const 重构_加工服务&,
+        const 重构_单角色因果&, 基础数据::稳定码, 基础数据::变化组&, 重构_结构回执&);
     static bool 核来源(const 重构_因果类&, const 重构_场景类&, const 重构_加工服务&, const std::array<重构_形成输入,2>&,
         bool, 基础数据::变化组&, 重构_单角色因果&, std::array<基础数据::端点,2>&, 重构_结构回执&);
     static bool 核父链(const 重构_存在类&, const 重构_尝试绑定&, const 重构_组成服务&, 基础数据::稳定码, 基础数据::稳定码,
@@ -52,6 +54,9 @@ public:
         const std::array<重构_形成输入,2>&) noexcept;
     static 重构_经验结果 登记普通符合(const 重构_因果类&, const 重构_场景类&, const 重构_加工服务&, 重构_因果身份,
         重构_形成输入) noexcept;
+    // 只交付有同根计入证据的实际发生。是否为形成来源由返回定义中的原身份判定。
+    static 重构_经验结果 读取已计入发生(const 重构_因果类&, const 重构_场景类&, const 重构_加工服务&,
+        重构_因果身份, 基础数据::稳定码 动态) noexcept;
     static 重构_经验结果 读取经验因果(const 重构_因果类&, const 重构_场景类&, const 重构_加工服务&, 重构_因果身份) noexcept;
 };
 } // namespace 海中鱼巣

@@ -3091,7 +3091,7 @@ std::vector<统一关系处理结果> 读取接收句型组合(认知依赖& d,�
     std::vector<统一关系处理结果> 回执组;
     const 关系概念类 登记;
     const 关系处理服务 关系(登记,d.存在,d.特征,&d.需求,nullptr,&d.外设,nullptr,nullptr,
-        &d.现实场景,&d.名称,&d.词,nullptr,nullptr,d.本窗世界,nullptr,&d.特征值,nullptr,
+        &d.现实场景,&d.名称,&d.词,nullptr,nullptr,d.本窗世界,&d.特征值,nullptr,
         &d.二次概念,&d.语言世界,&d.语言,&d.外设);
     // 复合填问由子句型组合取得，不能为后天定义伪造先天句型。
     // 只读已发表并经语言所有者复核的原问，内部位及联接完全由关系服务处理。
@@ -9389,7 +9389,7 @@ std::optional<接收需求认知观察> 接收需求认知服务::推进内部(
                     return 未入列("当次查询未得到可确定的单项回答");
                 const 关系概念类 登记;
                 const 关系处理服务 关系(登记,d.存在,d.特征,&d.需求,nullptr,&d.外设,nullptr,nullptr,
-                    &d.现实场景,&d.名称,&d.词,nullptr,nullptr,d.本窗世界,nullptr,&d.特征值,nullptr,
+                    &d.现实场景,&d.名称,&d.词,nullptr,nullptr,d.本窗世界,&d.特征值,nullptr,
                     &d.二次概念,&d.语言世界,&d.语言,&d.外设);
                 const auto 场景=d.语言世界.建立或取得出站来源场景(采用.节点);
                 if (场景.状态==新来源子场景状态::资源失败) 资源();

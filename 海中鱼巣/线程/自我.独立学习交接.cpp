@@ -3,7 +3,6 @@
 #include "自我.学习材料承接.h"
 #include "../核心/日志系统.h"
 #include "../领域/新_语言类.h"
-#include "../领域/新_因果类.h"
 #include "../领域/概念_名称关系类.h"
 #include "../领域/新_方法类.h"
 #include "../领域/新_特征类.h"
@@ -21,49 +20,6 @@ namespace 海中鱼巣 {
 namespace {
 struct 自主巡查项 final { 稳定编码 概念,模式,词条; };
 
-// 从已有角色回到概念所有者。没有命名依据的角色不按方法登记键猜词。
-void 巡查方法因果(const 新学习交接上下文& 域,const 新_因果类& 因果,
-    const std::vector<稳定编码>& 范围,std::stop_token stop) {
-    const auto 表=域.服务.方法->读取方法目录();
-    if (表.状态!=新方法目录读取状态::已读取) {
-        (void)记录运行日志(L"自主巡查",L"方法目录未读完",std::to_wstring(static_cast<int>(表.状态)));
-        return;
-    }
-    std::map<稳定编码,稳定编码> 角色;
-    std::size_t 方法数{},无配对{},规则数{},无发生{},未命名{},未定{};
-    const auto 纳入=[&](稳定编码 c,稳定编码 owner){ if (c.值) 角色.try_emplace(c,owner); };
-    for (const auto& m:表.项组) {
-        if (stop.stop_requested()) return;
-        if (m.来源方法节点) continue;
-        ++方法数;
-        if (!m.条件结果配对数量) ++无配对;
-        for (const auto& p:m.参数规格组) {
-            if (p.存在概念节点) 纳入(*p.存在概念节点,m.节点);
-            for (const auto& f:p.特征规格组) 纳入(f.特征类型概念节点,m.节点);
-        }
-    }
-    for (const auto ft:范围) for (const auto& c:因果.查询关系先天结果(ft)) {
-        if (stop.stop_requested()) return;
-        ++规则数;
-        if (c.发生身份组.empty()) ++无发生;
-        纳入(c.定义.动作概念,c.节点);
-        纳入(c.定义.唯一结果.结果特征类型,c.节点);
-        for (const auto& r:c.定义.角色组) 纳入(r.范围概念,c.节点);
-    }
-    for (const auto& [c,owner]:角色) {
-        if (stop.stop_requested()) return;
-        const auto n=域.服务.名称.查询概念名称(c);
-        if (n.状态==概念名称关系查询状态::未找到) {
-            ++未命名;
-            (void)记录运行日志(L"自主巡查",L"角色未取得名称依据",
-                L"owner="+std::to_wstring(owner.值)+L" C="+std::to_wstring(c.值));
-        } else if (n.状态!=概念名称关系查询状态::已找到) ++未定;
-    }
-    std::wostringstream s;
-    s<<L"methods="<<方法数<<L" noPair="<<无配对<<L" rules="<<规则数<<L" noOccurrence="<<无发生
-        <<L" concepts="<<角色.size()<<L" unnamed="<<未命名<<L" unresolved="<<未定;
-    (void)记录运行日志(L"自主巡查",L"方法因果角色核读",s.str());
-}
 
 // 正式模式中的词形只给出学习线索。词头查验只保留记录键和词性，不读用释义作答案。
 enum class 巡查进展 { 跳过, 重读, 已交接 };
@@ -147,24 +103,12 @@ static 巡查进展 核知识词条(新学习交接上下文& 域,新_语言类&
 }
 };
 
-自主知识巡查口 装配自主知识巡查(新_语言类& 语言,const 新_因果类& 因果,稳定编码 lang,
-    std::vector<稳定编码> 范围,std::shared_ptr<const 离线词典数据源> 包,const std::atomic<std::uint64_t>& 方法变化) {
-    return [&语言,&因果,lang,范围=std::move(范围),包=std::move(包),&方法变化,已查方法=std::optional<std::uint64_t>{},
+自主知识巡查口 装配自主知识巡查(新_语言类& 语言,稳定编码 lang,
+    std::shared_ptr<const 离线词典数据源> 包) {
+    return [&语言,lang,包=std::move(包),
         已查模式=std::optional<std::uint64_t>{},见=std::set<稳定编码>{},
         项=std::vector<自主巡查项>{},序=std::size_t{},延后=std::size_t{}](新学习交接上下文& 域,std::stop_token stop) mutable {
         if (stop.stop_requested()) return;
-        const auto 当前方法=方法变化.load(std::memory_order_relaxed);
-        if (域.服务.方法 && 已查方法!=当前方法) {
-            try {
-                巡查方法因果(域,因果,范围,stop);
-            } catch (const 新关系先天概念读据变化&) {
-                // 角色组尚未交付，不推进代次。下一巡查时点仍先让来话和在途工作。
-                (void)记录运行日志(L"自主巡查",L"先天概念整批重读",L"方法代次="+std::to_wstring(当前方法));
-                return;
-            }
-            已查方法=当前方法;
-            return;
-        }
         if (!包 || !包->释义辅助表就绪()) return;
         const auto 当前模式=语言.表达模式新增代次();
         if (序==项.size() && 已查模式!=当前模式) {

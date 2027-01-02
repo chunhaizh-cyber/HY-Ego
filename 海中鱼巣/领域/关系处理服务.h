@@ -11,7 +11,6 @@ class 新_特征类;
 class 新_需求类;
 class 新_任务类;
 class 新_方法类;
-class 新_因果类;
 class 新_特征值类;
 class 新_状态类;
 class 新_动态类;
@@ -72,9 +71,9 @@ class 关系处理服务 final {
 public:
     关系处理服务(const 关系概念类& 登记, const 新_存在类& 存在, const 新_特征类& 特征,
         const 新_需求类* 需求 = nullptr, const 新_任务类* 任务 = nullptr,
-        const 外设消息关系读取接口* 外设 = nullptr, const 新_状态类* 状态 = nullptr, const 新_动态类* 动态 = nullptr, const 新_场景类* 场景 = nullptr, const 概念_名称关系类* 名称 = nullptr, const 新_词类* 词 = nullptr, const 新_方法类* 方法 = nullptr, const 新_场景类* 治理场景 = nullptr, const 自我场景关系读取接口* 自我场景 = nullptr, const 新_因果类* 因果 = nullptr, const 新_特征值类* 特征值 = nullptr, const 正式信息参数读取接口* 正式信息 = nullptr,
+        const 外设消息关系读取接口* 外设 = nullptr, const 新_状态类* 状态 = nullptr, const 新_动态类* 动态 = nullptr, const 新_场景类* 场景 = nullptr, const 概念_名称关系类* 名称 = nullptr, const 新_词类* 词 = nullptr, const 新_方法类* 方法 = nullptr, const 新_场景类* 治理场景 = nullptr, const 自我场景关系读取接口* 自我场景 = nullptr, const 新_特征值类* 特征值 = nullptr, const 正式信息参数读取接口* 正式信息 = nullptr,
         const 概念_二次特征类* 二次定义 = nullptr, const 新_自然语言世界树类* 语言世界 = nullptr, const 新_语言类* 语言 = nullptr, const 新语言分界消息读取接口* 分界消息 = nullptr) noexcept
-        : 登记_(登记), 存在_(存在), 特征_(特征), 需求_(需求), 任务_(任务), 外设_(外设), 状态_(状态), 动态_(动态), 场景_(场景), 名称_(名称), 词_(词), 方法_(方法), 治理场景_(治理场景), 自我场景_(自我场景), 因果_(因果), 特征值_(特征值), 正式信息_(正式信息), 二次定义_(二次定义), 语言世界_(语言世界), 语言_(语言), 分界消息_(分界消息) {}
+        : 登记_(登记), 存在_(存在), 特征_(特征), 需求_(需求), 任务_(任务), 外设_(外设), 状态_(状态), 动态_(动态), 场景_(场景), 名称_(名称), 词_(词), 方法_(方法), 治理场景_(治理场景), 自我场景_(自我场景), 特征值_(特征值), 正式信息_(正式信息), 二次定义_(二次定义), 语言世界_(语言世界), 语言_(语言), 分界消息_(分界消息) {}
 
 
     // 仅读取来源所有者已开放的当次范围。调用方在正式采用前须重核返回读据。
@@ -124,7 +123,6 @@ private:
     const 新_方法类* 方法_;
     const 新_场景类* 治理场景_;
     const 自我场景关系读取接口* 自我场景_;
-    const 新_因果类* 因果_;
     const 新_特征值类* 特征值_;
     const 正式信息参数读取接口* 正式信息_;
     const 概念_二次特征类* 二次定义_;

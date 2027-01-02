@@ -31,7 +31,7 @@ class 关系求值 final {
 public:
     关系求值(const 新_存在类& 存在,
         const 新_特征类& 特征, const 新_需求类* 需求, const 新_任务类* 任务, const std::vector<统一关系定义项>& 闭包,
-        const 外设消息关系读取接口* 外设 = nullptr, const 新_状态类* 状态 = nullptr, const 新_动态类* 动态 = nullptr, const 新_场景类* 场景 = nullptr, const 概念_名称关系类* 名称 = nullptr, const 新_词类* 词 = nullptr, const 新_方法类* 方法 = nullptr, const 新_场景类* 治理场景 = nullptr, const 自我场景关系读取接口* 自我场景 = nullptr, const 新_因果类* 因果 = nullptr, const 新_特征值类* 特征值 = nullptr, const 正式信息参数读取接口* 正式信息 = nullptr,
+        const 外设消息关系读取接口* 外设 = nullptr, const 新_状态类* 状态 = nullptr, const 新_动态类* 动态 = nullptr, const 新_场景类* 场景 = nullptr, const 概念_名称关系类* 名称 = nullptr, const 新_词类* 词 = nullptr, const 新_方法类* 方法 = nullptr, const 新_场景类* 治理场景 = nullptr, const 自我场景关系读取接口* 自我场景 = nullptr, const 新_特征值类* 特征值 = nullptr, const 正式信息参数读取接口* 正式信息 = nullptr,
         const 概念_二次特征类* 二次定义 = nullptr, const 新_自然语言世界树类* 语言世界 = nullptr, const 新_语言类* 语言 = nullptr, const 新语言分界消息读取接口* 分界消息 = nullptr);
     const 统一关系定义项& 定义(稳定编码 R) const;
     void 核存在资格(稳定编码 端点);
@@ -67,7 +67,6 @@ public:
     const 新_方法类* const 方法_;
     const 新_场景类* const 治理场景_;
     const 自我场景关系读取接口* const 自我场景_;
-    const 新_因果类* const 因果_;
     const 新_特征值类* const 特征值_;
     const 正式信息参数读取接口* const 正式信息_;
     const 概念_二次特征类* const 二次定义_;

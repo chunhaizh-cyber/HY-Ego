@@ -1219,12 +1219,6 @@
     <ClInclude Include="海中鱼巣\领域\因果筹办.只读合同.h">
       <Filter>头文件</Filter>
     </ClInclude>
-    <ClInclude Include="海中鱼巣\领域\新_因果类.h">
-      <Filter>头文件</Filter>
-    </ClInclude>
-    <ClCompile Include="海中鱼巣\领域\新_因果类.cpp">
-      <Filter>源文件</Filter>
-    </ClCompile>
     <ClInclude Include="海中鱼巣\核心\日志系统.h">
       <Filter>头文件</Filter>
     </ClInclude>
