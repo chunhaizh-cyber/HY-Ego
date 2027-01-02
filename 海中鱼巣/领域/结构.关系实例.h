@@ -43,11 +43,19 @@ struct 重构_需要陈述 {
     bool operator==(const 重构_需要陈述&) const = default;
 };
 struct 重构_陈述回执 : 重构_结构回执 { std::optional<重构_需要陈述> 信息; };
+struct 重构_确认命题 {
+    using 码=基础数据::稳定码;
+    码 主体{},目标{},类型{},域{},比较{},绑定{},单位{},比较词{},构式{},知识{};
+    std::array<码,3> 名称{};
+    std::int64_t 准确值{};
+    bool operator==(const 重构_确认命题&) const=default;
+};
 struct 重构_疑问材料 {
     基础数据::稳定码 执行{},组织{},句型{},模式{},语种{},双方{},问方{},答方{},采用{},原句{},名称{},基础疑问{};
     基础数据::稳定码 关系{},宿主{},宿主域{},项型{},值域{};
     std::int64_t 待求{};
     std::string 正文;
+    std::optional<重构_确认命题> 命题;
     bool operator==(const 重构_疑问材料&) const = default;
 };
 struct 重构_疑问出现 {
@@ -81,7 +89,7 @@ class 重构_关系实例类 final {
         struct 词段 { std::size_t 首,末; };
         std::vector<词段> 逻辑;
     };
-    std::array<基础数据::稳定码,69> 键_{};
+    std::array<基础数据::稳定码,79> 键_{};
     friend class 重构_世界树引用组合;
     using 出现位置=std::array<基础数据::本片位置,5>;
     bool 定位陈述(const 重构_陈述核签&,基础数据::变化组&,bool,重构_需要陈述&,bool&,重构_结构回执&) const;

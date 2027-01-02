@@ -1,6 +1,7 @@
 #pragma once
 #include "../领域/结构.定键.h"
 #include "../领域/结构.语言.h"
+#include "../领域/结构.关系实例.h"
 #include <array>
 
 #include "../领域/本能字段询问.运行接口.h"
@@ -42,6 +43,18 @@ struct 重构_引述成文 {
     std::string 版本,正文;
     // 整命题只传询问的双方、目标 D、FT 和回应域。无 B011-1 角色名或第四待求位。
     std::optional<重构_本问::内容版本> 重述;
+    std::optional<重构_确认命题> 命题;
+    码 来源句{};
+    bool 原问用途齐() const noexcept {
+        if(!重述)return !命题 && 待求位==4;
+        if(!命题 || 待求位 || 基础疑问!=码{} || 取值关系!=码{} || 模式!=码{} ||
+           来源句==码{} || 组织==码{} || 句型==码{} || 组织出处==码{} || 正文.empty())return false;
+        const auto& H=*命题;
+        return H.主体==逻辑[1].身份 && H.主体==重述->主体 && H.目标==重述->目标 &&
+            H.类型==重述->类型 && H.域==重述->域 && H.比较==重述->比较 &&
+            H.绑定==重述->固定算法 && H.单位==重述->单位 && H.知识==知识出处 &&
+            H.构式==组织出处 && H.比较词!=码{} && 逻辑[4].查询范围!=码{};
+    }
     std::array<角色,5> 逻辑{};
     std::vector<段> 文面;
     bool operator==(const 重构_引述成文&) const = default;
@@ -78,6 +91,7 @@ struct 重构_重述读义 {
     // 必须由问句本身的正式知识解出，不能从 D 回填。
     基础数据::稳定码 比较{},固定算法{},比较出处{},比较词{},目标域{};
     std::size_t 比较起字节{},比较止字节{};
+    码 组织{},句型{};
     bool operator==(const 重构_重述读义&) const=default;
 };
 // R131-SUBJECT v0.21b。只对已定位的同窗显式回复交给原任务作版本复核。
@@ -100,7 +114,7 @@ public:
     static std::optional<重构_显式肯否> 取显式肯否(const struct 重构_窗口消息结果&,
         const struct 重构_回复取材&) noexcept;
     static 重构_重述候选 核原句重述(const struct 重构_原句环境&,const struct 重构_原句结果&,
-        const struct 重构_单值重述材料&) noexcept;
+        const struct 重构_单值重述材料&,const std::string* 实文=nullptr) noexcept;
     static 重构_重述候选 拟单值确认(const struct 重构_原句环境&,const 重构_重述语境&,
         const struct 重构_单值重述材料&) noexcept;
     static 重构_重述候选 解单值确认(const struct 重构_原句环境&,const 重构_重述语境&,std::string_view) noexcept;

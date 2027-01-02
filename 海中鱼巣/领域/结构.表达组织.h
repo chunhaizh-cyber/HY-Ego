@@ -24,6 +24,7 @@ struct 重构_组织批 : 重构_结构回执 {
 };
 class 重构_表达组织类 final {
     friend class 重构_表达初始化;
+    friend class 重构_语法初始化;
     const 重构_句型类& 句_;
     const 重构_先天概念类& 图_;
     std::array<基础数据::稳定码,44> 键_{};
