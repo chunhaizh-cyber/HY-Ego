@@ -1,5 +1,5 @@
 #include "初始化.结构化子概念.h"
-#include "../领域/新_语言类.h"
+#include "../领域/校验.语言文本.h"
 
 #include <algorithm>
 #include <array>
@@ -227,7 +227,7 @@ bool 准备结构化子概念(const 初始化结构化子概念请求& 请求,
     for (std::size_t i = 0; i < 筹备.项组.size(); ++i) {
         结果.当前声明编号 = 结果.子概念组[i].声明编号;
         for (const auto& 名称 : 筹备.项组[i].名称来源组) {
-            if (名称.词面.empty() || !新_语言类::严格UTF8字节串有效(名称.词面)
+            if (名称.词面.empty() || !严格语言文本(名称.词面)
                 || 名称.定义编号 >= 材料.定义组.size())
                 throw std::logic_error("结构化子概念已解释命名来源不完整");
             const auto& 定义 = 材料.定义组[名称.定义编号];

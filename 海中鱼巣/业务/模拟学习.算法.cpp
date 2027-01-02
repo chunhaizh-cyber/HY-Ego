@@ -1,5 +1,5 @@
 #include "模拟学习.算法.h"
-#include "../领域/新_语言类.h"
+#include "../领域/校验.语言文本.h"
 #include "../领域/新_特征类.h"
 
 #include <algorithm>
@@ -25,7 +25,7 @@ namespace 海中鱼巣 {
         out.全有限域=true;
         for(std::size_t i=0;i<ids->size();++i) {
             const auto& m=materials[i];const auto* text=std::get_if<std::string>(&m.材料);
-            if(m.节点!=(*ids)[i]||m.物理类型!=材料物理类型::UTF8字符串||!text||!新_语言类::严格UTF8字节串有效(*text))
+            if(m.节点!=(*ids)[i]||m.物理类型!=材料物理类型::UTF8字符串||!text||!严格语言文本(*text))
                 throw std::invalid_argument("UTF8 finite domain material corrupt");
             if(!nonempty||!text->empty())out.候选.push_back(*text);
         }

@@ -9,7 +9,6 @@
 #include "../领域/语言.方向答语.h"
 #include "方向称名.语言服务.h"
 #include "字段询问.语言服务.h"
-#include "新_世界树类.h"
 #include "../适配/适配器.UTC时钟.h"
 #include "转换.语言场景基础.h"
 #include "表达.基础语言.h"
@@ -17,14 +16,11 @@
 #include "转换.语言场景共同.h"
 #include "查询.词典候选.h"
 #include "../领域/新_自然语言世界树类.h"
-#include "../领域/新_场景类.h"
 #include "../领域/新_需求类.h"
-#include "../领域/新_任务类.h"
 #include "../领域/任务.学习来源.h"
 #include "../领域/学习.需求治理.h"
 #include "../领域/语言分界.数据.h"
 #include "../领域/概念_二次特征类.h"
-#include "../领域/概念_动态类.h"
 #include "../领域/关系概念类.h"
 #include "../领域/关系处理服务.h"
 #include "../核心/容错检查.h"
@@ -49,6 +45,20 @@
 #include "../领域/结构.场景.h"
 #include "../装配.网页外设.h"
 namespace 海中鱼巣 {
+namespace {
+std::string_view 读取短答词面(std::string_view 正文) noexcept {
+    const auto 去外围间隔 = [](std::string_view 文面) -> std::string_view {
+        const auto 首 = 文面.find_first_not_of(" \t");
+        if (首 == std::string_view::npos) return {};
+        return 文面.substr(首,文面.find_last_not_of(" \t")-首+1);
+    };
+    auto 词面 = 去外围间隔(正文);
+    for (const std::string_view 句止 : {"。","！","？",".","!","?"})
+        if (词面.ends_with(句止)) return 去外围间隔(词面.substr(0,词面.size()-句止.size()));
+    return 词面;
+}
+}
+
 重构_窗口消息结果 接收需求认知服务::提交新库出站(网页外设运行模块& 模块,
     const 重构_窗口出站环境& 环, const 重构_语言类& 语言, const 重构_出站语言取材& 文,
     const 重构_入尾依据& 动) noexcept {
@@ -577,7 +587,7 @@ namespace 海中鱼巣 {
         // 直接问题仍保留原传输关联，不能据其非空就套用“目标形式”的枚举域。
         if((!工作 || 复答) && (!收.回应 || (回.原表达!=码{} && 回.原问!=码{}))){
             // 只取候选。Q 的正式所求项未核同前不写答案、D、确认或求助。
-            const auto 面=新_语言类::读取短答词面(件.正文);
+            const auto 面=读取短答词面(件.正文);
             if(!面.empty()){
                 // 数字只负责恢复准确数，单位必须经同语种词条及名称唯一回到原 FT 的正式单位。
                 std::int64_t 量{};

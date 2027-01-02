@@ -2,12 +2,8 @@
 #include "服务对象.本能运行服务.h"
 #include "../核心/容错检查.h"
 #include "../适配/适配器.UTC时钟.h"
-#include "../领域/新_任务类.h"
 #include "../领域/新_本能函数管理类.h"
 #include "../领域/概念_存在类.h"
-#include "../领域/新_动态类.h"
-#include "新_世界树类.h"
-#include "../核心/基础数据集.h"
 #include "../核心/日志系统.h"
 #include <sstream>
 #include <limits>

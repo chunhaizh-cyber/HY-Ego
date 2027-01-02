@@ -2,7 +2,7 @@
 
 #include "启动选项.数据.h"
 #include "程序运行结果.数据.h"
-#include "领域/新_语言类.h"
+#include "领域/校验.语言文本.h"
 
 #include <string_view>
 #include <utility>
@@ -53,7 +53,7 @@ namespace 海中鱼巣 {
                         {}, 当前参数索引};
                 }
                 选项.本次网页会话服务对象登录名.assign(登录名);
-                if (!新_语言类::严格UTF8字节串有效(
+                if (!严格语言文本(
                         选项.本次网页会话服务对象登录名)) {
                     return {启动选项解析状态::网页服务对象登录名无效,
                         {}, 当前参数索引};

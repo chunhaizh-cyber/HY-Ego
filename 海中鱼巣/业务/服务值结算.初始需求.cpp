@@ -1,6 +1,7 @@
 #include "服务值结算.本能运行服务.h"
 #include "初始化.重构双根.h"
 #include "初始化.目标比较.h"
+#include "../领域/任务.状态.h"
 
 namespace 海中鱼巣 {
 using namespace 定键内部;
@@ -96,7 +97,6 @@ namespace 海中鱼巣 {
 #include "../领域/结构.因果.h"
 #include "../领域/结构.动态概念.h"
 #include "../领域/结构.词条.h"
-#include "../领域/新_任务类.h"
 #include "../领域/新_因果公共类型.h"
 namespace 海中鱼巣 {
 重构_先天因果核交结果 服务值结算本能运行服务::核交先天因果(const 重构_任务类& 任,重构_需求类& 需,

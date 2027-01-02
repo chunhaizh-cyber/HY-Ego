@@ -58,75 +58,7 @@ constexpr std::array<std::string_view, 6> 并列连词{"或", "和", "及", "与
 }
 
 // 只接受归类陈述中的概念上下位关系。词典场景提供省略的主体，文面提供上位槽。
-std::optional<词典归类模式> 读取上下位角色(const 新语言结构概念定义& d) {
-    using K = 新语言知识角色种类;
-    using P = 新语言知识参数角色;
-    using C = 新语言知识角色类别;
-    if (d.种类 != 新语言结构信息种类::上下位 || d.细目 != 新语言结构目的细目::陈述
-        || !d.句型展开) return {};
-    const auto& 网 = *d.句型展开;
-    if (网.根.has_value()==false || 网.内容项组.size() != 1
-        || 网.根.value().表达用途 != 新表达用途::陈述
-        || 网.根.value().内容引用 != 网.内容项组.front().编号
-        || !网.内容项组.front().角色映射.empty()) return {};
-    const auto* 陈述 = std::get_if<新静态含义单元>(&网.内容项组.front().内容);
-    if (!陈述 || 陈述->时间 || 陈述->范围) return {};
-    const auto* 归属 = std::get_if<新概念归属谓项>(&陈述->谓项);
-    if (!归属) return {};
-    const auto* 主体 = std::get_if<新模板局部指称>(&陈述->主体);
-    const auto* 上位 = std::get_if<新模板局部指称>(&归属->概念);
-    if (!主体 || !上位 || 主体->局部角色 == 上位->局部角色) return {};
-    词典归类模式 结果;
-    结果.上位角色 = 上位->局部角色;
-    for (const auto& r : d.含义角色组) {
-        if (r.局部编号 == 主体->局部角色 || r.局部编号 == 上位->局部角色) {
-            const bool 省略主体 = r.局部编号 == 主体->局部角色;
-            if (r.种类 != K::概念引用 || r.可选 != 省略主体
-                || r.参数角色 != (省略主体 ? P::主体 : P::归类概念)
-                || r.允许类别组 != std::vector{C::存在概念}) return {};
-        } else {
-            if (结果.修饰角色 || r.可选 || r.种类 != K::子含义引用 || r.参数角色 != P::目标内容
-                || r.允许类别组 != std::vector{C::子含义}) return {};
-            结果.修饰角色 = r.局部编号;
-        }
-    }
-    return 结果;
-}
-
 } // namespace
-
-std::optional<std::vector<词典归类模式>> 读取词典归类模式(
-    const 新_语言类& 语言, const 新_词类& 词, 稳定编码 释义语言) {
-    using S = 新语言知识状态;
-    const auto 核读 = [](S 状态) {
-        if (状态 == S::读取漂移) return false;
-        if (状态 == S::额度不足) throw std::bad_alloc{};
-        if (状态 != S::已完成) throw std::logic_error("dictionary expression knowledge unreadable");
-        return true;
-    };
-    const auto 结构 = 语言.枚举全部结构概念();
-    if (!核读(结构.状态)) return {};
-    std::map<稳定编码,词典归类模式> 角色;
-    for (const auto& 项 : 结构.信息组)
-        if (auto r = 读取上下位角色(项.定义)) 角色.emplace(项.节点,std::move(*r));
-    std::vector<词典归类模式> 结果;
-    if (角色.empty()) return 结果;
-    auto 列表 = 语言.枚举全部表达模式(释义语言,词,true);
-    if (!核读(列表.状态)) return {};
-    for (auto& m : 列表.信息组) {
-        const auto it = 角色.find(m.结构概念节点);
-        if (it == 角色.end() || 有子项语法条件(m) || !m.定义.短语约束组.empty()) continue;
-        auto r = it->second;
-        const auto& 映射 = m.定义.映射组;
-        if (映射.size() != (r.修饰角色 ? 2u : 1u)
-            || std::ranges::count(映射,r.上位角色,&新语言槽位含义映射::含义角色局部编号) != 1
-            || (r.修饰角色 && std::ranges::count(映射,*r.修饰角色,&新语言槽位含义映射::含义角色局部编号) != 1))
-            continue;
-        r.模式 = std::move(m);
-        结果.push_back(std::move(r));
-    }
-    return 结果;
-}
 
 词典释义解读结果 解读词典释义行(const 离线词典数据源& 数据源, std::string_view 被释词面,
     std::string_view 释义行, const std::optional<std::string>& 记录词性,
