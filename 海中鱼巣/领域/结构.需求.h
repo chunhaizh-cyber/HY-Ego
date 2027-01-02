@@ -1,4 +1,5 @@
 #pragma once
+#include <map>
 #include "结构.定键.h"
 #include "结构.场景.h"
 #include "结构.根目标.h"
@@ -151,18 +152,28 @@ class 重构_需求类 final {
     using 根槽=std::array<基础数据::稳定码,6>;
     新_基础数据集* 库_{};
     bool 受控_{};
-    std::array<基础数据::稳定码,40> 键_{};
+    std::array<基础数据::稳定码,46> 键_{};
     bool 核回应原据(const 重构_组成服务&,const 重构_单值重述材料&,重构_单值重述材料&,
         基础数据::变化组&,重构_结构回执&) const;
     const 重构_根目标类* 条件_{};
+    bool 办同源子(const 重构_双根服务&,const 重构_完成服务&,const struct 重构_完善来源&,
+        bool,重构_根需求&,基础数据::变化组&,重构_结构回执&) const;
     bool 办完善子(const 重构_双根服务&,const 重构_完成服务&,const struct 重构_完善来源&,
         bool,重构_根需求&,基础数据::变化组&,重构_结构回执&) const;
+    struct 子权项 {
+        基础数据::稳定码 栏{},任务{},我{};
+        std::int64_t 权{},态{},源{};
+    };
+    using 分权表=std::map<基础数据::稳定码,子权项>;
+    bool 分配子权(const 重构_根需求&,bool,分权表&,
+        std::vector<std::pair<基础数据::稳定码,std::int64_t>>&,std::int64_t&,
+        基础数据::变化组&,重构_结构回执&) const;
     bool 办取得子(const 重构_双根服务&,const 重构_完成服务&,const struct 重构_取得提议&,
         bool,重构_根需求&,基础数据::变化组&,重构_结构回执&) const;
     bool 写子目标(const 重构_双根服务&,基础数据::稳定码,const 重构_根需求&,重构_根需求&,
         const struct 重构_取得提议*,基础数据::变化组&,重构_结构回执&,
         const struct 重构_完善来源* 完善=nullptr,
-        std::span<const std::pair<基础数据::稳定码,std::int64_t>> 调权={}) const;
+        std::span<const std::pair<基础数据::稳定码,std::int64_t>> 调权={},const struct 重构_完善来源* 同源=nullptr) const;
     bool 核树(const 重构_双根服务&,重构_双根&,std::optional<std::size_t>,bool,
         基础数据::变化组&,重构_结构回执&) const;
     bool 核比较栏(基础数据::稳定码,基础数据::稳定码,基础数据::稳定码,std::int64_t,
