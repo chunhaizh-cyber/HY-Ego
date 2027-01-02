@@ -34,6 +34,9 @@ public:
 private:
     static 重构_声明治理结果 办主体声明(class 重构_方法登记&,bool,const 重构_登记方法身份&,基础数据::变化组*);
     friend class 新_任务管理线程类;
+    static 重构_结构回执 执行引用落实(const 重构_方法登记环境&,class 重构_任务承接&,
+        const struct 重构_窗口出站环境&,const struct 重构_交往内容&,const struct 重构_主体方法据&,
+        struct 重构_完善来源&,struct 重构_执行事实&,基础数据::稳定码,基础数据::稳定码&) noexcept;
     static 重构_结构回执 核交主体筹办(const 重构_方法登记环境&,const struct 重构_取得工作材料&,
         const struct 重构_原句结果&,const struct 重构_交往内容&,const struct 重构_窗口出站环境&,
         基础数据::变化组&,struct 重构_主体方法据&) noexcept;

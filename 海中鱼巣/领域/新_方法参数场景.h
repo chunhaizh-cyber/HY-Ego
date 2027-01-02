@@ -200,6 +200,7 @@ private:
     friend class 新_本能函数集;
     friend class 重构_询问模拟;
     friend class 重构_主体取样;
+    friend class 服务对象新需求本能运行服务;
     方法参数场景(基础数据::稳定码 方法,const std::array<基础数据::稳定码,3>& 参,
         std::shared_ptr<新本能需求运行接口> 主,新方法参数场景用途 用途) :
         方法节点_(方法),用途_(用途),治理对象读取_(nullptr),需求运行_(std::move(主)),服务要求读取_(nullptr){

@@ -96,6 +96,12 @@ struct 重构_查词绑定 {
     std::string 原词面,语种,查询词面,批次,原包;
     bool operator==(const 重构_查词绑定&) const = default;
 };
+struct 重构_关联绑定 {
+    using 码=基础数据::稳定码;
+    码 任务{},原态{},实例{},要求{},配对{},动作{},结果{},采用{},双方{},场景{},类型{},范围{};
+    std::array<重构_询问绑定::对位,3> 参数{};
+    bool operator==(const 重构_关联绑定&) const = default;
+};
 struct 重构_执行冻结 {
     重构_询问绑定 绑定;
     重构_任务现态 待执;
@@ -104,6 +110,7 @@ struct 重构_执行冻结 {
     std::optional<重构_窗口绑定> 窗口{};
     基础数据::稳定码 窗口交付方案{}; // 正式设备结果取得途径，不能用登记结果替代
     std::optional<重构_查词绑定> 查词{};
+    std::optional<重构_关联绑定> 关联{};
     bool operator==(const 重构_执行冻结&) const = default;
 };
 struct 重构_执行事实 {
@@ -141,7 +148,23 @@ struct 重构_完善来源 {
     // 5170 §2.2。整条内容的确定回应，不带单栏路径和补问类别。
     std::optional<重构_单值重述材料> 回应;
     std::optional<重构_单值重述材料> 主体关联;
-    基础数据::稳定码 来源关系{};
+    基础数据::稳定码 来源关系{},内场{},本次发生{};
+    // 目标用途来自正式需求来源。只在原父链及目标组已由需求所有者核同后用于迁移。
+    bool 对应条件(const 重构_任务现态& T) const noexcept {
+        using 码=基础数据::稳定码;
+        if(T.表达需求!=码{} || T.需求==码{} || 原需求==码{} || 持有者==码{} || 采用==码{})return false;
+        if(主体关联)return !回应 && 字段==码{} && 补问需求==码{} && 来源关系!=码{} &&
+            T.需求==完善需求 && 取得任务.任务!=码{} && 取得任务.需求==取得需求.需求 &&
+            主体关联->需求==原需求 && 主体关联->主体==持有者 && 主体关联->原采用==采用;
+        return T.需求==补问需求 && 字段!=码{} && 完善任务.需求==完善需求;
+    }
+    bool 对应实参(const 重构_关联绑定& b) const noexcept {
+        using 码=基础数据::稳定码;
+        return 主体关联 && b.参数[0].实际==持有者 && b.参数[1].实际==确定特征 &&
+            b.参数[2].实际==原需求 && b.采用==采用 && b.双方==双方 && b.类型==对象需求类型 &&
+            b.范围==完整范围 && b.场景==内场 && b.动作!=码{} && b.结果!=码{} &&
+            b.实例!=码{} && b.要求!=码{} && b.配对!=码{};
+    }
     基础数据::变化组 保护;
 };
 struct 重构_取得承接结果 : 重构_结构回执 {
@@ -226,7 +249,7 @@ class 重构_任务承接 final : public 重构_登记所有者 {
         const class 重构_方法登记&,bool,码) const noexcept;
     重构_实例交接 交付实例(const 重构_迁移前据&,重构_完善来源&,码,
         const struct 重构_询问筹办据&,const class 重构_方法登记&,bool,码 初态={}) const noexcept;
-    重构_候选交接 写筹办因素(const 重构_迁移前据&,const 重构_完善来源&,码,const 重构_询问绑定* = nullptr,const 重构_执行冻结* = nullptr,const 重构_窗口绑定* = nullptr) const noexcept;
+    重构_候选交接 写筹办因素(const 重构_迁移前据&,const 重构_完善来源&,码,const 重构_询问绑定* = nullptr,const 重构_执行冻结* = nullptr,const 重构_窗口绑定* = nullptr,const 重构_关联绑定* = nullptr) const noexcept;
     bool 读写候选(const 重构_任务现态&,基础数据::变化组&,const std::map<int,码>&,
         bool,重构_候选交接&) const;
     重构_候选交接 核交表达候选(const 重构_任务现态&,基础数据::变化组&,
@@ -237,20 +260,23 @@ class 重构_任务承接 final : public 重构_登记所有者 {
         基础数据::变化组&,重构_结构回执&,bool) const;
     const struct 重构_窗口消息结果* 原输出_{};
     bool 核设备交付(const 重构_执行事实&,基础数据::变化组&,重构_结构回执&,std::int64_t&) const;
+    bool 评关联交付(const 重构_完成服务&,重构_完善来源&,const 重构_加工服务&,重构_执行事实&,const 重构_任务现态&,基础数据::变化组&,重构_结构回执&,bool) const;
     bool 评表达交付(重构_执行事实&,const 重构_任务现态&,基础数据::变化组&,重构_结构回执&,bool) const;
     bool 核评估原件(码,码,bool,const 重构_迁移前据*,基础数据::变化组&,重构_结构回执&,
         const std::array<码,5>&,const std::array<std::int64_t,8>&) const;
     bool 办评估(重构_执行事实&,const 重构_任务现态&,基础数据::变化组&,重构_结构回执&,bool,
         const std::array<码,5>&,const std::array<std::int64_t,8>&) const;
-    bool 写后继因素(const 重构_任务现态&,std::int64_t,基础数据::变化组&,重构_结构回执&) const;
+    bool 写后继因素(const 重构_任务现态&,std::int64_t,基础数据::变化组&,重构_结构回执&,const 重构_执行事实* 关联=nullptr) const;
     bool 核本问等待(const 重构_任务现态&,码,基础数据::变化组&,重构_结构回执&) const;
     bool 写表达决议(重构_执行事实&,const 重构_任务现态&,基础数据::变化组&,重构_结构回执&) const;
     bool 评内部交付(const 重构_完成服务&,重构_完善来源&,const 重构_加工服务&,重构_执行事实&,
         const 重构_任务现态&,基础数据::变化组&,重构_结构回执&,bool) const;
     struct 重构_窗口消息结果 读取设备结果(const 重构_执行事实&,码,基础数据::变化组&) const noexcept;
     bool 核表达动作(const 重构_执行事实&,const struct 重构_入尾依据&,基础数据::变化组&,重构_结构回执&) const;
+    friend class 服务对象新需求本能运行服务;
+    bool 登记引用动作(const 重构_加工服务&,const struct 重构_治理动作据&,重构_执行事实&,基础数据::变化组&,重构_结构回执&) const;
     bool 核执行(const 重构_执行事实&,基础数据::变化组&,重构_结构回执&) const;
-    bool 核单栏承接(const 重构_完成服务&,const 重构_任务现态&,重构_完善来源&,
+    bool 核条件承接(const 重构_完成服务&,const 重构_任务现态&,重构_完善来源&,
         重构_迁移前据&,重构_结构回执&,bool 复核首次=false) const;
     重构_迁移交接 办理筹办迁移(const 重构_任务现态&,重构_完善来源&,const 重构_加工服务&,
         const class 重构_因果类&,const 重构_迁移交接* 前次=nullptr,码 材料={},重构_执行事实* 执行=nullptr) const noexcept;
