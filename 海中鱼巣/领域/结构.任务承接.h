@@ -1,6 +1,7 @@
 #pragma once
 #include "结构.任务.h"
 #include "结构.需求.h"
+#include "任务.状态.h"
 
 namespace 海中鱼巣 {
 struct 普通应用配置;
@@ -17,7 +18,8 @@ struct 重构_任务现态 {
 struct 重构_服务筹办目标 {
     using 码=基础数据::稳定码;
     重构_任务现态 原;
-    码 来源{},发生{},对象{},类型{},域{},比较{};
+    码 来源{},发生{},对象{},类型{},域{},比较{},固定绑定{};
+    std::optional<std::int64_t> 等值参照;
     std::int64_t 总权{},取得权{},执行权{};
     bool operator==(const 重构_服务筹办目标&) const = default;
 };
@@ -35,9 +37,26 @@ struct 重构_服务路径 {
     std::vector<末步> 待联核;
     std::vector<前驱> 未定经验;
     std::vector<码> 启用未知,缺配对,停用,仅涉及;
-    enum class 待办 { 取当前,核必要条件,核启用,核配对,核前驱,无已知路径 };
+    // 每条候选边仍带本方法的条件组、原条件项和位置。不同位置不按 FT 合并成同一对象。
+    struct 来源边 {
+        码 所求{},方法{},条件{},结果{},结果项{},必要项{},规格{},定义{},类型{},值域{};
+        bool operator==(const 来源边&) const = default;
+    };
+    struct 反查域 {
+        std::vector<来源边> 分支;
+        std::vector<前驱> 未定经验;
+        std::vector<码> 启用未知,缺配对,停用;
+        bool operator==(const 反查域&) const = default;
+    };
+    std::vector<来源边> 直接条件;
+    std::map<码,反查域> 条件来源;
+    新需求当前满足状态 实况{新需求当前满足状态::入口拒绝};
+    std::optional<std::int64_t> 差;
+    bool 饱和{};
+    enum class 待办 { 核已满足,核必要条件,核启用,核配对,核前驱,无已知路径 };
     待办 下一步() const noexcept {
-        if(!当前)return 待办::取当前;
+        // 未形成 F 或现值未知只限制目标求值。方法与因果的来源查询并不以有观测为前提。
+        if(实况==新需求当前满足状态::已满足)return 待办::核已满足;
         if(!待联核.empty())return 待办::核必要条件;
         if(!启用未知.empty())return 待办::核启用;
         if(!缺配对.empty())return 待办::核配对;

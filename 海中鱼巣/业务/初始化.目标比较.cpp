@@ -161,3 +161,19 @@ bool 重构_目标比较初始化::核根差(const 重构_根目标& 根,std::in
     return 差.已饱和==(B<0) && 差.差==(B<0 ? INT64_MAX : static_cast<std::int64_t>(幅));
 }
 }
+
+#include "../领域/结构.任务承接.h"
+namespace 海中鱼巣 {
+bool 重构_目标比较初始化::核当前差(const 重构_服务筹办目标& 目,const 重构_标量当前& 实,
+    std::int64_t& 差,bool& 饱和) noexcept {
+    using 码=基础数据::稳定码;
+    const auto& F=实.当前;
+    if(!目.等值参照 || 目.固定绑定==码{} || 目.比较==码{} || 实.类型根.编码!=目.类型 ||
+       F.持有者!=目.对象 || F.特征.编码==码{} || !F.当前值)return false;
+    const auto* B=std::get_if<std::int64_t>(&*F.当前值);
+    if(!B)return false;
+    const auto 判=右减左(*B,*目.等值参照);
+    差=判.差;饱和=判.已饱和;
+    return true;
+}
+}

@@ -9,7 +9,7 @@ class 因果反向查询服务 final
         const struct 重构_结算规则&,const struct 重构_结算数据&,const struct 重构_任务现态&) noexcept;
     因果反向查询服务() = delete;
 public:
-    static struct 重构_结构回执 核服务路径(const struct 重构_前驱环境&,const struct 重构_服务筹办目标&,
+    static struct 重构_结构回执 核服务路径(const struct 重构_前驱环境&,const struct 重构_方法登记环境&,const struct 重构_服务筹办目标&,
         const struct 重构_取得工作材料&,struct 重构_服务路径& ) noexcept;
 };
 } // namespace 海中鱼巣
