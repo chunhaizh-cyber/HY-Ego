@@ -62,6 +62,10 @@ struct 重构_方法头范围 : 重构_结构回执 {
 };
 class 重构_方法类 final {
     friend class 重构_方法登记;
+    friend class 新_自我线程类;
+    std::array<基础数据::稳定码,6> 缺失键_{};
+    重构_结构回执 受理查无(const struct 重构_服务查找回执&,基础数据::变化组&,
+        基础数据::稳定码&,bool) const noexcept;
     bool 定位动作头(新_基础数据集&,std::span<const 基础数据::稳定码>,重构_登记定位&,
         基础数据::稳定码&,基础数据::变化组&,重构_结构回执&) const;
     static std::string 绑定键(std::string_view);

@@ -51,6 +51,7 @@ class 重构_任务类 final {
     friend class 新_任务管理线程类;
     friend class 重构_停门装配;
     std::array<基础数据::稳定码,2> 工作键_{};
+    std::array<基础数据::稳定码,6> 查无键_{};
     std::array<基础数据::稳定码,8> 记录键_{};
     std::array<基础数据::稳定码,39> 执行键_{};
     std::array<基础数据::稳定码,19> 评估键_{};

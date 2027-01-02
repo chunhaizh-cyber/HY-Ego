@@ -11,7 +11,8 @@ class 新_自我线程类 final {
     friend class 新_任务管理线程类;
     friend class 网页外设运行模块;
     static 重构_结构回执 核收服务查找(重构_服务查找回执&,const 重构_服务筹办目标&,
-        const 重构_取得工作材料&,const 重构_服务路径&) noexcept;
+        const 重构_取得工作材料&,const 重构_服务路径&,const struct 重构_承接输入&,
+        const struct 重构_方法登记环境&,基础数据::变化组&) noexcept;
     static struct 重构_内窗结果 办理新库本窗(const struct 重构_窗口出站环境&,const struct 重构_承接输入&,
         const struct 重构_方法登记环境&,struct 重构_传输凭据*,const struct 重构_交互确认*) noexcept;
     static struct 重构_内窗结果 采用新库确认事件(class 网页外设运行模块&,const struct 网页对话框目标&,

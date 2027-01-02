@@ -1213,7 +1213,7 @@ bool 重构_任务承接::增取得成员(const 重构_取得提议& 原,端点 
 namespace 海中鱼巣 {
 // 仅核已成立的取得分支。传入的是本轮重新取得的规则定位，不是采纳提议或旧执行批准。
 重构_取得承接结果 重构_任务承接::读来话父链(重构_取得提议 据,bool& 待父,变化组 联收,
-    重构_完成服务* 读根,重构_完善来源* 完善,std::vector<重构_服务筹办目标>* 待查) const noexcept {
+    重构_完成服务* 读根,重构_完善来源* 完善,std::vector<重构_服务筹办目标>* 待查,变化组* 保护) const noexcept {
     待父=false;
     return 受理<重构_取得承接结果>([&](重构_取得承接结果& 回){
         auto 拒=[&](判 因=判::引用冲突){回.状态=因;};
@@ -1304,6 +1304,10 @@ namespace 海中鱼巣 {
             }
         }
         if(!同根复核(库,组,回))return;
+        if(保护){
+            if(!待查 || 完善 || !保护->项.empty() || !保护->前提.empty())return 拒(判::输入非法);
+            *保护=std::move(组);
+        }
         if(待查)*待查=std::move(范围);
         if(完善){
             if(!读根 || !完善->保护.项.empty() || !完善->保护.前提.empty())return 拒(判::输入非法);
@@ -3112,5 +3116,83 @@ bool 重构_任务承接::登记引用动作(const 重构_加工服务& 加工,c
     if(!加工.动态.核治理动作(据,实,独,回,true) || !核执行(X,独,回))return false;
     if(实!=X.动作){回.状态=判::已发表读回失败;return false;}
     return true;
+}
+}
+
+namespace 海中鱼巣 {
+// 空结果也要有可回查的 C。按原任务限制历史范围，同一 W 只允许一份，不改动执行筹办中的当前候选。
+重构_结构回执 重构_任务承接::核交查无(重构_服务查找回执& 收,变化组& 联,bool 建) const noexcept {
+    return 受理<答>([&](答& 回){
+        using 码=稳定码;
+        const auto& 目=收.目标;
+        const auto& T=目.原;
+        const auto W=收.工作.工作编号;
+        const auto& K=任务_.候选键_;
+        const auto& 查=任务_.查无键_;
+        auto 拒=[&]{回.状态=判::引用冲突;};
+        if(!W || !目.等值参照 || !任务_.登记_.库_ || 查.back()==码{} || 联.前提.empty() ||
+           !联.项.empty() || 收.工作.查找目标!=目 || 收.工作.原任务!=T || T.状态值!=2 ||
+           收.结论!=重构_服务查找回执::核收::查无结果来源 || !收.结果候选.empty() ||
+           收.路径.下一步()!=重构_服务路径::待办::无已知路径)return 拒();
+        auto& 库=*任务_.登记_.库_;
+        码 EC{};
+        if(!服务_.存在.核集合目标(目.对象,false,EC,联,回))return;
+        if(EC==码{} || (收.作用概念!=码{} && 收.作用概念!=EC))return 拒();
+        const std::array 引{std::pair{任务_.键_[0],K[0]},
+            std::pair{K[2],T.任务},std::pair{K[3],T.需求},std::pair{K[4],T.固定态},
+            std::pair{K[5],目.对象},std::pair{K[6],目.类型},std::pair{K[7],目.域},
+            std::pair{查[1],目.比较},std::pair{查[2],目.固定绑定},std::pair{查[4],目.来源},std::pair{查[5],目.发生}};
+        const std::array<std::pair<码,直接值>,5> 值{{{查[0],std::vector<std::uint64_t>{W}},
+            {查[3],*目.等值参照},{K[18],整{1}},{K[19],整{1}},{K[20],整{1}}}};
+        for(int 轮=0;轮<2;++轮){
+            auto 组=联;
+            读取结果 历;
+            if(!取保护(库,读取请求{{读取项{目标引用项{T.任务,K[2]}}}},历,组,回))return;
+            码 C{};
+            for(const auto& 行:历.逐项.at(0)){
+                auto* 字=行.全项 ? std::get_if<字段关系>(&*行.全项) : nullptr;
+                if(!字 || 字->编码!=行.编码 || 字->键!=K[2] || 字->内容!=字段内容{T.任务} || 字->宿主==码{})return 拒();
+                读取结果 号;
+                if(!取保护(库,读取请求{{读取项{宿主字段项{字->宿主,查[0]}}}},号,组,回))return;
+                auto* 原=条文内部::取值(号.逐项.at(0),字->宿主,查[0],回);
+                if(!原)return;
+                auto* 列=std::get_if<std::vector<std::uint64_t>>(原);
+                if(!列 || 列->size()!=1 || !列->front())return 拒();
+                if(列->front()!=W)continue;
+                if(C!=码{})return 拒();
+                C=字->宿主;
+            }
+            if(C==码{}){
+                if(!建 || 轮 || 收.空候选!=码{})return 拒();
+                组写 写{组};auto 点=写.新();
+                for(const auto& [键,项]:引)写.字(点,键,端点{项});
+                for(const auto& [键,项]:值)写.字(点,键,项);
+                if(!准备发表(组,回))return;
+                auto 数=组.项.size();
+                if(!核发表(库.发布({std::move(组)}),数,回))return;
+                收.空候选=回.发表->映射.at(0).编码;
+                continue;
+            }
+            if(收.空候选!=码{} && 收.空候选!=C)return 拒();
+            读取请求 求;
+            for(const auto& 项:引)求.项.emplace_back(读取项{宿主字段项{C,项.first}});
+            for(const auto& 项:值)求.项.emplace_back(读取项{宿主字段项{C,项.first}});
+            for(auto i:{15,16,17,21,24,25})求.项.emplace_back(读取项{宿主字段项{C,K[i]}});
+            读取结果 验;
+            if(!取保护(库,求,验,组,回))return;
+            std::size_t i{};
+            for(const auto& [键,项]:引)if(!核引用(验.逐项.at(i++),C,键,项,回))return;
+            for(const auto& [键,项]:值){
+                auto* 原=条文内部::取值(验.逐项.at(i++),C,键,回);
+                if(!原)return;
+                if(*原!=项)return 拒();
+            }
+            for(;i<验.逐项.size();++i)if(!验.逐项[i].empty())return 拒();
+            if(!同根复核(库,组,回))return;
+            联=std::move(组);收.空候选=C;收.作用概念=EC;
+            回.状态=判::已读;回.步骤=步::交付;return;
+        }
+        拒();
+    });
 }
 }
