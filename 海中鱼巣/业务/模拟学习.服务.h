@@ -26,11 +26,9 @@ class 概念_动态类;
 class 新_动态类;
 class 模拟任务需求来源读取接口;
 class 新_模拟世界类;
-class 词典本能运行服务;
 class 新_词类;
 class 新_语言类;
 class 概念_名称关系类;
-class 词典材料类;
 struct 新学习结束通知 final {
     稳定编码 方法节点;
     std::optional<新定向学习结束材料> 定向结束;
@@ -65,8 +63,7 @@ public:
     void 配置需求执行来源(稳定编码 自我存在,const 新_存在类&,const 概念_存在类&);
     void 配置字段询问语言(std::shared_ptr<const 新字段询问语言接口>,
         std::optional<新字段询问登记配置>);
-    void 配置词典学习(std::shared_ptr<词典本能运行服务>, const 新_词类&,
-        const 词典材料类&, const 新_特征值类&, 概念_存在类&, const 概念_名称关系类&);
+    void 配置归类依据(const 新_特征值类&, 概念_存在类&, const 概念_名称关系类&);
     void 配置分界学习(const 新_语言类&, const 新_特征值类&);
 private:
 
@@ -79,8 +76,6 @@ private:
     std::shared_ptr<隔离样例责任> 登记隔离样例(const std::shared_ptr<新_模拟世界类>&);
     bool 结束隔离样例(const std::shared_ptr<隔离样例责任>&) noexcept;
     void 清理待退出样例();
-    新定向学习结束材料 学习词典本能(const 新方法信息&, const 新词典定向学习输入&,
-        const std::function<bool()>&);
     新定向学习结束材料 学习有效分界(const 新方法信息&, const 新分界定向学习输入&,
         const std::function<bool()>&);
     std::mutex 样例责任锁_;
@@ -105,9 +100,6 @@ private:
     std::size_t 活动学习数_=0;
     std::shared_ptr<const 新字段询问语言接口> 字段询问语言_;
     std::optional<新字段询问登记配置> 字段询问配置_;
-    std::shared_ptr<词典本能运行服务> 词典运行_;
-    const 新_词类* 词典词条_=nullptr;
-    const 词典材料类* 词典材料_=nullptr;
     const 新_特征值类* 词典值_=nullptr;
     概念_存在类* 词典概念_=nullptr;
     const 概念_名称关系类* 归类名称_=nullptr;

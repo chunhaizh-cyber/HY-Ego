@@ -13,8 +13,6 @@
 #include "本能字段询问.运行接口.h"
 #include "本能词条归类.运行接口.h"
 #include "新_本能函数集.h"
-#include "数据服务.词典材料类.h"
-#include "数据服务.外设词典记录类.h"
 
 namespace 海中鱼巣 {
 class 新_语言类;
@@ -108,14 +106,6 @@ struct 新模拟有序参数输入 final {
     // 归类样例中正式来源特征的实际概念；不改变方法参数规格。
     std::optional<稳定编码> 复制特征概念;
 };
-struct 新模拟词典材料复制输入 final {
-    新词典材料信息 材料;
-    // 可以引用六参数之后的只读来源载体，不增加方法参数。
-    std::uint32_t 来源存在输入=0;
-};
-struct 新模拟词典接收定位 final {
-    稳定编码 场景, 说话者, 接收特征;
-};
 struct 新模拟场景事实输入 final {
     新方法初始场景事实限定 限定;
     新消息连接输入构成 构成;
@@ -150,33 +140,13 @@ struct 新模拟队列提交请求 final {
     std::string UTF8正文;
 };
 
-class 新模拟词典采用准备 final {
-public:
-    ~新模拟词典采用准备();
-    新模拟词典采用准备(新模拟词典采用准备&&) noexcept;
-    新模拟词典采用准备& operator=(新模拟词典采用准备&&) noexcept;
-    新模拟词典采用准备(const 新模拟词典采用准备&)=delete;
-    新模拟词典采用准备& operator=(const 新模拟词典采用准备&)=delete;
-private:
-    struct 实现;
-    explicit 新模拟词典采用准备(std::unique_ptr<实现>) noexcept;
-    std::unique_ptr<实现> 实现_;
-    friend class 新_模拟世界类;
-};
-struct 新模拟词典采用准备结果 final {
-    新词典材料操作状态 状态=新词典材料操作状态::输入拒绝;
-    std::unique_ptr<新模拟词典采用准备> 准备;
-    std::optional<新本能词典读取回执> 已有回执;
-};
-class 新词典结果参与准备;
-struct 新词典结果参与准备结果;
 class 动作方法定义只读提供者;
 class 概念_动态类;
 class 新_模拟世界类 final : public 新方法模拟运行接口,
     public 新本能交互运行接口, public 新方法隔离执行接口,
     public 新本能需求运行接口, public 正式信息参数读取接口,
-    public 新本能字段询问运行接口, public 新词典材料场景读取接口,
-    public 新词典隔离退出读取接口, public 新本能语言分界运行接口 {
+    public 新本能字段询问运行接口,
+    public 新本能语言分界运行接口 {
 public:
     explicit 新_模拟世界类(新_方法类&) noexcept;
     新_模拟世界类(新_方法类&,const 动作方法定义只读提供者&,新_动态类&,const 概念_动态类&) noexcept;
@@ -184,30 +154,7 @@ public:
         const 新方法场景事实构成读取接口&) noexcept;
     ~新_模拟世界类();
     void 配置二次特征计算(新_特征类&, 概念_二次特征类&);
-    void 配置词典材料(词典材料类&);
-    void 设置词典运行(std::shared_ptr<新本能词典运行接口>);
-    新本能词典运行接口* 获取词典运行接口() noexcept override;
-    std::optional<稳定编码> 读取本地词典材料组织() const noexcept;
     新状态强时间 读取当前模拟时间() const;
-    void 配置词典接收(外设词典记录类&,新_特征值类&,概念_特征类&,稳定编码 接收FT);
-    std::optional<新模拟词典接收定位> 读取本地词典接收定位() const noexcept;
-    新词典查询发表结果 发表本地词典查询(const 新词典查询事实&) noexcept;
-    新词典查询读取结果 续接本地词典查询(稳定编码) noexcept;
-    新词典记录操作状态 读取本样例外设场景(稳定编码) const noexcept override;
-    新词典材料场景读取结果 读取材料所属场景(稳定编码) const noexcept override;
-    新词典材料读取结果 读取本地词典材料(稳定编码) const noexcept;
-    新词典执行回执读取结果 读取调用词典回执(稳定编码 N) const noexcept;
-    新模拟词典采用准备结果 准备调用词典采用(稳定编码 N) noexcept;
-    新词典材料提交结果 提交调用词典采用(新模拟词典采用准备&) noexcept;
-    新词典执行回执读取结果 完成调用词典采用(新模拟词典采用准备&) noexcept;
-    void 取消调用词典采用准备(新模拟词典采用准备&) noexcept;
-    新词典结果参与准备结果 准备调用词典材料参与(
-        稳定编码 N,const 新词典执行结果来源&) noexcept;
-    新词典结果参与准备结果 准备调用词典采用参与(
-        稳定编码 N,稳定编码 Q,std::optional<稳定编码> 前状态) noexcept;
-    新词典材料操作状态 记录调用词典未命中(
-        稳定编码 N,const 新词典执行结果来源&) noexcept;
-    新词典执行回执读取结果 续接调用词典变化(稳定编码 N) noexcept;
     void 配置需求执行读取(const 新_存在类&,const 概念_存在类&,
         const 概念_特征类&,const 概念_二次特征类&);
     void 设置字段询问语言(std::shared_ptr<const 新字段询问语言接口>,
@@ -236,7 +183,6 @@ public:
         const std::optional<新模拟消息方案输入>& 消息输入 = {},
         const 新模拟需求输入图& 需求图 = {},
         const std::optional<新模拟执行主体输入>& 执行主体输入 = {},
-        const std::vector<新模拟词典材料复制输入>& 词典材料输入 = {},
         const std::optional<新模拟归类主体输入>& 归类主体输入 = {},
         const std::optional<新模拟语言范围样例来源>& 语言范围来源 = {});
     新语言分界调用结果<新语言范围原文信息> 读取本地语言范围原文(稳定编码 R) const;
@@ -389,17 +335,6 @@ private:
     新词条归类动作结果 准备本地归类动作(const 方法参数场景&);
     新词条归类提交结果 读取本地归类结果(const 方法参数场景&) const;
     新词条归类提交结果 提交本地归类候选(const 方法参数场景&);
-    struct 词典接收提供者;
-    struct 词典接收准备;
-    void 建立本地词典接收场景();
-    新词典接收准备结果 准备本地词典接收(稳定编码,const std::vector<稳定编码>&) noexcept;
-    新词典接收提交结果 提交本地词典接收(词典接收准备&,新消息待发表凭据&&,新状态结果引用参与接口&) noexcept;
-    新词典接收提交结果 续接本地词典接收(稳定编码,新词典处理阶段参与接口&) noexcept;
-    新词典结果参与准备结果 准备调用词典结果内部(稳定编码,const 新词典执行结果来源*,
-        std::optional<稳定编码>,std::optional<稳定编码>) noexcept;
-    bool 复制词典材料初值(const std::vector<新模拟有序参数输入>&,
-        const std::vector<新模拟词典材料复制输入>&,const std::vector<std::size_t>&,
-        const std::vector<稳定编码>&,稳定编码);
     稳定编码 建立本地参数动作(const 方法参数场景&,
         const 新隔离阶段动作请求&,std::uint32_t 主体位置,std::optional<稳定编码> 语言输入 = {});
     新本能函数本次条件结果对 运行本地分界采用(const 方法参数场景&,bool 准入);

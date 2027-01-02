@@ -1,6 +1,5 @@
 #include "关系处理服务.语言.h"
 #include "关系处理服务.概念.h"
-#include "数据服务.词典材料类.h"
 #include "新_存在类.h"
 #include "新_特征类.h"
 #include "新_特征值类.h"
@@ -767,76 +766,9 @@ RS 判断发送与原问题(关系求值& 上下文, const 判断实参& 绑定)
 
 统一关系处理结果 判断词典材料词头来源(关系求值& 求值, const 统一关系使用& 使用,
     std::vector<基础联合节点快照>& 定义读据, bool 判断, std::optional<std::int64_t> 待补位,
-    const 新_模拟世界类*, const 词典材料类* 正式词典材料) {
-    if (!正式词典材料 || !求值.语言_) return {RS::依赖未就绪};
-    if (!判断 || 待补位) return {RS::未支持};
-    const 统一关系词典材料* Q = nullptr;
-    const 统一关系可信词头来源* W = nullptr;
-    for (const auto& b : 使用.外参) {
-        if (b.逻辑位置 == 0 && !Q) { Q = std::get_if<统一关系词典材料>(&b.值); if (!Q) return {RS::类型不适用}; }
-        else if (b.逻辑位置 == 1 && !W) { W = std::get_if<统一关系可信词头来源>(&b.值); if (!W) return {RS::类型不适用}; }
-        else return {RS::输入不合法};
-    }
-    if (!Q || !W) return {RS::未绑定};
-    if (!有效(Q->身份) || !有效(W->身份)) return {RS::输入不合法};
-    using B = 基础结构操作状态;
-    const auto 取证 = [&](const std::vector<稳定编码>& ids) {
-        auto 批 = 全局基础数据集.查询节点组完整结构(ids);
-        if (批.状态 == B::资源失败) throw RS::资源失败;
-        if (批.状态 != B::已完成 || 批.节点组.size() != ids.size()) throw RS::范围未完成;
-        std::vector<基础联合节点快照> 证据;
-        for (auto& n : 批.节点组) {
-            if (!n.快照) throw RS::范围未完成;
-            证据.push_back(std::move(*n.快照));
-        }
-        return 证据;
-    };
-    求值.并入(std::move(定义读据));
-    求值.并入(取证({Q->身份,W->身份}));
-    const auto 读材料 = [&]() {
-        auto r = 正式词典材料->读取材料(Q->身份);
-        using T = 新词典材料操作状态;
-        if (r.状态 == T::资源失败) throw RS::资源失败;
-        if (r.状态 == T::未装配) throw RS::依赖未就绪;
-        if (r.状态 != T::已完成 || !r.信息 || r.信息->节点 != Q->身份) throw RS::范围未完成;
-        return std::move(*r.信息);
-    };
-    const auto 首 = 读材料();
-    std::set<稳定编码> ids{首.内部组织,首.内部词典来源,首.释义语言,首.查询键.词条语言,首.查询键.规范化合同};
-    for (const auto& x : 首.义项组) { ids.insert(x.节点); ids.insert(x.正文材料); }
-    if (std::ranges::any_of(ids,[](稳定编码 n){return !有效(n);})) return {RS::结构不一致};
-    求值.并入(取证({ids.begin(),ids.end()}));
-    const auto 复 = 读材料();
-    if (复.查询键 != 首.查询键 || 复.外设来源 != 首.外设来源 ||
-        复.内部组织 != 首.内部组织 || 复.内部词典来源 != 首.内部词典来源 || 复.释义语言 != 首.释义语言 ||
-        复.可信批次标识 != 首.可信批次标识 || 复.原包标识 != 首.原包标识 || 复.义项组.size() != 首.义项组.size())
-        return {RS::前提已变化};
-    for (std::size_t i=0; i<首.义项组.size(); ++i) {
-        const auto& a = 首.义项组[i]; const auto& b = 复.义项组[i];
-        if (a.节点 != b.节点 || a.所属材料 != Q->身份 || b.所属材料 != Q->身份 ||
-            a.正文材料 != b.正文材料 || a.序号 != b.序号 || a.外设消息标识 != b.外设消息标识 ||
-            a.内容 != b.内容) return {RS::前提已变化};
-    }
-    const auto 头 = 求值.语言_->读取可信词头来源(W->身份);
-    using L = 新语言分界工程状态;
-    if (头.状态 == L::资源失败) return {RS::资源失败};
-    if (头.状态 == L::未初始化) return {RS::依赖未就绪};
-    if (头.状态 != L::已完成 || !头.信息 || 头.信息->节点 != W->身份) return {RS::范围未完成};
-    求值.并入(取证({Q->身份,W->身份}));
-    const auto& h = 头.信息->定义;
-    // 只用同一发布批次、原包、语种、规范化合同和实际原记录键，不凭词面相同认同源。
-    const bool 范围同源 = h.语言节点 == 首.查询键.词条语言 && h.规范化合同 == 首.查询键.规范化合同 &&
-        h.批次 == 首.可信批次标识 && h.原包 == 首.原包标识 && h.语种 == 首.查询键.源语种;
-    const bool 同源 = 范围同源 && !首.义项组.empty() && std::ranges::all_of(首.义项组,[&](const auto& x){
-        return x.内容.词头语种 == h.语种 &&
-            std::ranges::find(h.记录键组,x.内容.记录键) != h.记录键组.end();
-    });
-    auto 终 = 求值.读据();
-    核验正式读据(终);
-    std::vector<行> 见证;
-    if (同源) 见证.push_back(使用.外参);
-    return {同源 ? RS::成立 : 首.义项组.empty() && 范围同源 ? RS::目标未知 : RS::不成立,
-        {},std::move(见证),std::move(终),使用};
+    const 新_模拟世界类*) {
+    // 未提供同库正式词头来源，不能由单字 Q 或词面推出成立或否定。
+    return {RS::依赖未就绪};
 }
 
 } // namespace 海中鱼巣::关系处理内部

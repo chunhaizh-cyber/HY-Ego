@@ -516,7 +516,7 @@ struct 绑定端点 final {
 } // namespace
 
 统一关系处理结果 关系处理服务::执行(const 统一关系使用& 使用, bool 判断, std::optional<std::int64_t> 待补位,
-    const 新_模拟世界类* 本次模拟, const 词典材料类* 正式词典材料) const noexcept {
+    const 新_模拟世界类* 本次模拟) const noexcept {
     try {
         auto 读 = 登记_.读取关系定义(使用.定义);
         if (读.状态 != RS::已读取) return {读.状态};
@@ -638,7 +638,7 @@ struct 绑定端点 final {
         }
         if (const auto* 路 = 登记判断对应(d)) {
             if (const auto* 来源操作 = std::get_if<带来源判断操作*>(&路->操作))
-                return (*来源操作)(求值, 使用, 读.读据, 判断, 待补位, 本次模拟, 正式词典材料);
+                return (*来源操作)(求值, 使用, 读.读据, 判断, 待补位, 本次模拟);
             if (!判断 || 待补位) return {RS::未支持};
             std::array<const 参数*,4> 材料{};
             const auto 个数 = 路->第三.empty() ? 2 : 路->第四.empty() ? 3 : 4;
@@ -832,7 +832,7 @@ bool 关系处理服务::是存在实例归类定义(const 统一关系定义项
 }
 
 统一关系处理结果 关系处理服务::按已登记句型读取(稳定编码 R, 稳定编码 句型,
-    std::vector<统一关系绑定> 输入, const 新_模拟世界类* 本次模拟, const 词典材料类* 正式词典材料) const noexcept {
+    std::vector<统一关系绑定> 输入, const 新_模拟世界类* 本次模拟) const noexcept {
     try {
         if (!有效(句型)) return {RS::输入不合法};
         auto 句型读 = 登记_.读取先天句型组(R);
@@ -850,8 +850,8 @@ bool 关系处理服务::是存在实例归类定义(const 统一关系定义项
         if (已绑定.size() != 项->输入角色位.size()) return {RS::未绑定};
 
         const 统一关系使用 使用{R, std::move(输入)};
-        auto 结果 = 项->待求角色位.empty() ? 执行(使用,true,{},本次模拟,正式词典材料)
-            : 执行(使用,false,项->待求角色位.front(),本次模拟,正式词典材料);
+        auto 结果 = 项->待求角色位.empty() ? 执行(使用,true,{},本次模拟)
+            : 执行(使用,false,项->待求角色位.front(),本次模拟);
         if (!结果.已核使用) return 结果;
         if (句型读.读据.empty() || 结果.正式读据.empty()) return {RS::范围未完成};
         const std::vector<统一关系定义项> 空闭包;

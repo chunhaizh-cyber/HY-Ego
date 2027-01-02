@@ -1,5 +1,4 @@
 #include "自检.学习查找.h"
-#include "自检.学习词典.h"
 #include "../线程/任务管理.学习查找.h"
 #include <cstdlib>
 #include <string_view>
@@ -51,7 +50,7 @@ struct 登记租用 {
 static bool 准备归类登记(const 新世界事实服务引用& w,新_任务类& 任务,新_需求类& 需求,
     新_方法类& 方法,稳定编码 C,稳定编码 FT,稳定编码 空值词,登记租用& 端,
     bool& 空值,bool& 未装配,稳定编码& 材料FT,稳定编码& 空特征,
-    std::optional<稳定编码>& 登记,稳定编码& 词条范围,const 学习词典隔离场* 现场) {
+    std::optional<稳定编码>& 登记,稳定编码& 词条范围) {
     方法.装配词条读取(w.词服务);
     方法.初始化治理场景组织();
     if (!方法.装配治理执行主体读取([d=&需求]()->std::optional<稳定编码>{
@@ -77,7 +76,7 @@ static bool 准备归类登记(const 新世界事实服务引用& w,新_任务�
     if (_wgetenv_s(&长度,选项,32,L"HY_EGO_S7D_FIXTURE")) return false;
     const std::wstring_view 模式(选项);
     空值=模式==L"empty";未装配=模式==L"unbound";
-    if (现场 ? 模式!=L"offline" : (!模式.empty() && !空值 && !未装配)) return false;
+    if ((!模式.empty() && !空值 && !未装配)) return false;
 
     if (!未装配) {
         const auto 身份=w.存在概念服务.建立或取得词典材料身份范围概念();
@@ -100,12 +99,7 @@ static bool 准备归类登记(const 新世界事实服务引用& w,新_任务�
     } else if (w.特征概念服务.读取先天特征类型槽(先天特征类型槽::词典材料).状态
         !=特征概念规则状态::值不存在) return false;
     std::printf("S7D fixture=%s FT=%llu F=%llu\n",未装配 ? "unbound" : 空值 ? "empty" : "absent",材料FT.值,空特征.值);
-    // 仅 offline 夹具报告首个拒绝。没有状态码的读口只报告未通过的条件。
-    const auto 拒绝=[现场](const char* 项,std::optional<unsigned> 状态={}) {
-        if (现场) {
-            if (状态) std::printf("S7F fail stage=registration.%s status=%u\n",项,*状态);
-            else std::printf("S7F fail stage=registration.%s\n",项);
-        }
+    const auto 拒绝=[](const char*,std::optional<unsigned> = {}) {
         return false;
     };
     const auto init=本能::初始化();
@@ -134,17 +128,7 @@ static bool 准备归类登记(const 新世界事实服务引用& w,新_任务�
     if (!有效(m->方法虚拟存在节点)) return 拒绝("virtual-id");
     登记=M;
     词条范围=范围.信息->节点;
-    if (现场) return 核学习词典交付(*现场,*根.概念节点,词条范围,材料FT,*M);
     return true;
-}
-
-bool 核学习词典登记(const 学习词典隔离场& 场) {
-    登记租用 端;
-    bool 空值=false,未装配=false;
-    稳定编码 材料FT{},空特征{},范围{};
-    std::optional<稳定编码> M;
-    return 准备归类登记(场.w,场.任务,场.需求,场.方法,场.人类,场.名称,{},端,
-        空值,未装配,材料FT,空特征,M,范围,&场) && 端.释放();
 }
 
 bool 核独立学习查找(新_学习类& 学习, const 新世界事实服务引用& w, 新_任务类& 任务,
@@ -165,7 +149,7 @@ bool 核独立学习查找(新_学习类& 学习, const 新世界事实服务引
     bool 空值=false,未装配=false;
     稳定编码 材料FT{},空特征{},范围{};
     std::optional<稳定编码> M;
-    if (!准备归类登记(w,任务,需求,方法,C,FT,乙.所求.对象,端,空值,未装配,材料FT,空特征,M,范围,nullptr)) return false;
+    if (!准备归类登记(w,任务,需求,方法,C,FT,乙.所求.对象,端,空值,未装配,材料FT,空特征,M,范围)) return false;
     const auto m=方法.获取方法(*M);
     if (!m) return false;
     const auto 改=方法.修改启用状态(*M,新方法启用状态::停用);

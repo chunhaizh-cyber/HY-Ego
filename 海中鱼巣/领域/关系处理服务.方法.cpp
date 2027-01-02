@@ -757,7 +757,7 @@ RS 判断方法载体与启用(关系求值& 上下文, const 判断实参& 绑�
 
 统一关系处理结果 判断模拟调用来源(关系求值& 求值, const 统一关系使用& 使用,
     std::vector<基础联合节点快照>& 定义读据, bool 判断, std::optional<std::int64_t> 待补位,
-    const 新_模拟世界类* 本次模拟, const 词典材料类*) {
+    const 新_模拟世界类* 本次模拟) {
     if (!本次模拟) return {RS::依赖未就绪};
     if (!判断 || 待补位) return {RS::未支持};
     std::array<const 参数*,3> b{};
@@ -793,7 +793,7 @@ RS 判断方法载体与启用(关系求值& 上下文, const 判断实参& 绑�
 
 统一关系处理结果 判断模拟调用变化(关系求值& 求值, const 统一关系使用& 使用,
     std::vector<基础联合节点快照>& 定义读据, bool 判断, std::optional<std::int64_t> 待补位,
-    const 新_模拟世界类* 本次模拟, const 词典材料类*) {
+    const 新_模拟世界类* 本次模拟) {
     if (!本次模拟) return {RS::依赖未就绪};
     if (!判断 || 待补位) return {RS::未支持};
     const 统一关系模拟调用* N = nullptr;

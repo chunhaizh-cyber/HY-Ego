@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <optional>
 #include <string>
+#include <vector>
 
 #include "../核心/基础数据集.h"
 
@@ -19,6 +20,21 @@ struct 新词典查询键 final {
 struct 新词典外设来源标识 final {
     std::uint64_t 场景 = 0, 查询记录 = 0;
     friend bool operator==(const 新词典外设来源标识&, const 新词典外设来源标识&) = default;
+};
+
+// 仅用于旧任务读据的值副本，不提供存储或定位。
+struct 新词典内部义项 final {
+    稳定编码 节点, 所属材料, 正文材料;
+    std::size_t 序号 = 0;
+    std::uint64_t 外设消息标识 = 0;
+    词典义项材料 内容;
+};
+struct 新词典材料信息 final {
+    稳定编码 节点, 内部组织, 内部词典来源, 释义语言;
+    新词典查询键 查询键;
+    std::string 可信批次标识, 原包标识;
+    新词典外设来源标识 外设来源;
+    std::vector<新词典内部义项> 义项组;
 };
 
 enum class 新词典材料操作状态 : std::uint8_t {

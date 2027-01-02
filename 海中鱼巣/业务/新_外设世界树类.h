@@ -16,7 +16,6 @@
 #include <vector>
 
 namespace 海中鱼巣 {
-class 新词典接收场景提供接口;
 class 新_外设世界树类;
 
 struct 新外设对话框定位 final {
@@ -130,7 +129,6 @@ public:
     std::optional<稳定编码> 获取输出队列特征类型() const noexcept;
     std::optional<稳定编码> 获取接收消息特征类型() const noexcept;
     // 提供者借用本对象及事实服务；所有查询/在途回调结束后才可销毁本对象。
-    std::shared_ptr<新词典接收场景提供接口> 创建词典接收场景提供者();
     新外设词典来源结果 建立或取得词典来源场景(std::string_view 可信批次标识) noexcept;
     新外设词典来源结果 按场景读取词典来源(稳定编码 场景节点) const noexcept;
     新外设对话框建立结果 建立或取得对话框场景(

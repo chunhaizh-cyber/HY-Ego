@@ -54,14 +54,12 @@ enum 字段 : std::size_t { 类型, 根, 所属, 特征类型, 当前材料, 数
     需求发布成员,发布需求引用,首次发布动作引用,首次发布记录引用,
     引用内容需求引用,引用内容路径引用,完善阶段值,询问入列成员,
     词条语言引用,词条规范化合同引用,词条词面值,词条特征引用,
-    词典回执引用,词典格式,词典词条,词典材料特征,词典外设场景,词典查询记录,
-    词典查阅结局,词典采用阶段,词典新状态标记,词典材料,词典前状态,词典后状态,
-    词典变化阶段,词典无需原因,词典变化动态,动作观察动态引用,归类目标词条引用,归类采用概念引用,普通名称前态已知,普通名称成员,集合概念引用,全部名称前态已知,全部名称概念成员,分界采用回执引用,字段数 };
+    动作观察动态引用,归类目标词条引用,归类采用概念引用,普通名称前态已知,普通名称成员,集合概念引用,全部名称前态已知,全部名称概念成员,分界采用回执引用,字段数 };
 enum 节点种类 : std::int64_t { 根种类 = 1, 场景种类, 存在种类, 特征种类, 材料种类,
     任务种类, 虚拟种类, 动作种类, 状态种类, 动态种类,
     消息种类, 过程种类,
     调用种类,阶段来源种类,传输种类,需求种类,理解种类,确认种类,要求种类,
-    语言场景种类,语义快照种类,语言实例关联种类,需求发布种类,队列入列种类,词条种类,词典回执种类,归类材料种类,模拟普通名称种类,模拟归类特征概念种类,
+    语言场景种类,语义快照种类,语言实例关联种类,需求发布种类,队列入列种类,词条种类,归类材料种类,模拟普通名称种类,模拟归类特征概念种类,
     语言范围种类, 语言分界材料种类, 分界采用回执种类 };
 std::array<稳定编码, 字段数> 字段组{};
 std::mutex 根互斥;
@@ -310,21 +308,6 @@ bool 确保根() {
         {"HY-Ego/模拟世界/词条规范化合同引用/v1", &字段组[词条规范化合同引用]},
         {"HY-Ego/模拟世界/词条词面值/v1", &字段组[词条词面值]},
         {"HY-Ego/模拟世界/词条特征引用/v1", &字段组[词条特征引用]},
-        {"HY-Ego/模拟世界/词典回执引用/v1", &字段组[词典回执引用]},
-        {"HY-Ego/模拟世界/词典格式/v1", &字段组[词典格式]},
-        {"HY-Ego/模拟世界/词典词条/v1", &字段组[词典词条]},
-        {"HY-Ego/模拟世界/词典材料特征/v1", &字段组[词典材料特征]},
-        {"HY-Ego/模拟世界/词典外设场景/v1", &字段组[词典外设场景]},
-        {"HY-Ego/模拟世界/词典查询记录/v1", &字段组[词典查询记录]},
-        {"HY-Ego/模拟世界/词典查阅结局/v1", &字段组[词典查阅结局]},
-        {"HY-Ego/模拟世界/词典采用阶段/v1", &字段组[词典采用阶段]},
-        {"HY-Ego/模拟世界/词典新状态标记/v1", &字段组[词典新状态标记]},
-        {"HY-Ego/模拟世界/词典材料/v1", &字段组[词典材料]},
-        {"HY-Ego/模拟世界/词典前状态/v1", &字段组[词典前状态]},
-        {"HY-Ego/模拟世界/词典后状态/v1", &字段组[词典后状态]},
-        {"HY-Ego/模拟世界/词典变化阶段/v1", &字段组[词典变化阶段]},
-        {"HY-Ego/模拟世界/词典无需原因/v1", &字段组[词典无需原因]},
-        {"HY-Ego/模拟世界/词典变化动态/v1", &字段组[词典变化动态]},
         {"HY-Ego/模拟世界/动作观察动态引用/v1", &字段组[动作观察动态引用]},
         {"HY-Ego/模拟世界/归类目标词条引用/v1", &字段组[归类目标词条引用]},
         {"HY-Ego/模拟世界/归类采用概念引用/v1", &字段组[归类采用概念引用]},
@@ -593,18 +576,6 @@ struct 新_模拟世界类::实现 final {
     bool 请求取消=false;
     bool 通用=false;
     bool 样例就绪=false;
-    std::shared_ptr<新本能词典运行接口> 词典运行;
-    词典材料类* 词典材料=nullptr;
-    外设词典记录类* 词典记录=nullptr;
-    新_特征值类* 词典值=nullptr;
-    概念_特征类* 词典保持=nullptr;
-    稳定编码 词典接收FT;
-    std::optional<新模拟词典接收定位> 词典接收定位;
-    std::vector<新词典查询定位> 词典查询责任;
-    std::vector<稳定编码> 词典接收值组;
-    std::size_t 词典在途=0;
-    std::optional<稳定编码> 词典材料组织;
-    std::vector<std::pair<稳定编码,稳定编码>> 词典材料来源; // localQ -> sourceQ，仅技术来源映射。
     稳定编码 通用方法,通用场景;
     std::optional<稳定编码> 通用执行分支;
     std::vector<新方法参数角色绑定> 通用绑定;
@@ -647,22 +618,6 @@ struct 新_模拟世界类::实现 final {
     std::map<稳定编码,任务投影> 通用任务;
     std::vector<稳定编码> 通用节点,通用字段,通用外部边;
     // 首次Q由材料owner提交：稳定槽在发表前分配，回调只保存不可变回执。
-    struct 词典回执追踪 final {
-        std::optional<基础片段发布回执> receipt;
-        std::size_t nodeStart=0,fieldCount=0,edgeCount=0;
-    };
-    std::vector<std::shared_ptr<词典回执追踪>> 词典回执组;
-    void 合并词典回执退出(基础节点组追加请求& q) const {
-        for(const auto& slot:词典回执组)if(slot->receipt) {
-            const auto& r=*slot->receipt;
-            q.删除节点组.insert(q.删除节点组.end(),r.新节点组().begin()+slot->nodeStart,r.新节点组().end());
-            q.删除字段关系组.insert(q.删除字段关系组.end(),r.追加字段关系组().end()-slot->fieldCount,r.追加字段关系组().end());
-            q.删除外部关系组.insert(q.删除外部关系组.end(),r.追加外部关系组().end()-slot->edgeCount,r.追加外部关系组().end());
-            for(std::size_t i=slot->nodeStart;i<r.新节点初始字段关系组().size();++i) {
-                const auto& fields=r.新节点初始字段关系组()[i];q.删除字段关系组.insert(q.删除字段关系组.end(),fields.begin(),fields.end());
-            }
-        }
-    }
     std::vector<新模拟输入事件> 通用事件;
     struct 消息事件 final {
         新方法模拟消息输入定义 声明;
@@ -721,191 +676,6 @@ struct 新_模拟世界类::实现 final {
 
     explicit 实现(新_方法类& m) : 方法(m) {}
 };
-namespace {
-void 本地词典要求(bool ok,const char* message) {if(!ok)throw std::logic_error(message);}
-const 基础字段关系* 本地词典字段(const 基础节点结构& n,字段 key) {
-    const 基础字段关系* out=nullptr;
-    for(const auto& f:n.字段组)if(f.字段节点==字段组[key]) {
-        本地词典要求(!out,"duplicate local dictionary receipt field");out=&f;
-    }
-    return out;
-}
-std::optional<稳定编码> 本地词典引用(const 基础节点结构& n,字段 key) {
-    const auto* f=本地词典字段(n,key);if(!f)return {};
-    const auto* v=std::get_if<稳定编码>(&f->内容);
-    本地词典要求(v&&有效(*v),"invalid local dictionary receipt reference");return *v;
-}
-std::optional<std::int64_t> 本地词典整数(const 基础节点结构& n,字段 key) {
-    const auto* f=本地词典字段(n,key);if(!f)return {};
-    const auto* raw=std::get_if<基础值>(&f->内容);
-    const auto* v=raw?std::get_if<std::int64_t>(&raw->材料):nullptr;
-    本地词典要求(v!=nullptr,"invalid local dictionary receipt number");return *v;
-}
-std::uint64_t 本地词典标识(const 基础节点结构& n,字段 key) {
-    const auto* f=本地词典字段(n,key);const auto* raw=f?std::get_if<基础值>(&f->内容):nullptr;
-    const auto* v=raw?std::get_if<std::vector<std::uint64_t>>(&raw->材料):nullptr;
-    本地词典要求(v&&v->size()==1&&v->front()!=0,"invalid local dictionary external identity");return v->front();
-}
-std::optional<基础联合节点快照> 本地词典快照(稳定编码 N) {
-    auto r=全局基础数据集.查询节点组完整结构({N});
-    if(r.状态==基础结构操作状态::资源失败)throw std::bad_alloc{};
-    本地词典要求(r.状态==基础结构操作状态::已完成&&r.节点组.size()==1,"local dictionary snapshot unavailable");
-    return std::move(r.节点组.front().快照);
-}
-新本能词典读取回执 解码本地词典回执(const 基础节点结构& n, 稳定编码 A) {
-    本地词典要求(本地词典整数(n,类型)==词典回执种类 && 本地词典整数(n,词典格式)==1,
-        "dictionary receipt schema invalid");
-    新本能词典读取回执 r;
-    r.动作=A;
-    r.词条=本地词典引用(n,词典词条).value_or(稳定编码{});
-    r.材料特征=本地词典引用(n,词典材料特征).value_or(稳定编码{});
-    r.查询来源={本地词典标识(n,词典外设场景),本地词典标识(n,词典查询记录)};
-    const auto outcome=本地词典整数(n,词典查阅结局), stage=本地词典整数(n,词典采用阶段);
-    const auto fresh=本地词典整数(n,词典新状态标记);
-    本地词典要求(有效(A)&&有效(r.词条)&&有效(r.材料特征)&&outcome&&(*outcome==1||*outcome==2)
-        &&stage&&*stage>=1&&*stage<=3&&fresh&&(*fresh==0||*fresh==1),"dictionary receipt required material missing");
-    r.查阅结局=static_cast<新词典查阅结局>(*outcome);
-    r.采用阶段=static_cast<新词典材料采用阶段>(*stage);
-    r.本次形成新状态=*fresh==1;
-    r.材料Q=本地词典引用(n,词典材料);
-    r.前状态=本地词典引用(n,词典前状态);
-    r.后状态=本地词典引用(n,词典后状态);
-    r.变化动态=本地词典引用(n,词典变化动态);
-    if(const auto v=本地词典整数(n,词典变化阶段)) {
-        本地词典要求(*v>=1&&*v<=3,"dictionary receipt change stage invalid");
-        r.变化阶段=static_cast<新词典变化处理阶段>(*v);
-    }
-    if(const auto v=本地词典整数(n,词典无需原因)) {
-        本地词典要求(*v>=0&&*v<=2,"dictionary receipt no-change reason invalid");
-        r.无需形成原因=static_cast<新词条动态记录原因>(*v);
-    }
-    if(r.查阅结局==新词典查阅结局::正式未命中) {
-        本地词典要求(r.采用阶段==新词典材料采用阶段::未取得&&!r.材料Q&&!r.前状态&&!r.后状态
-            &&!r.本次形成新状态&&!r.变化阶段&&!r.无需形成原因&&!r.变化动态,
-            "dictionary miss contains invented material");
-    } else {
-        本地词典要求(r.材料Q.has_value()&&r.采用阶段!=新词典材料采用阶段::未取得,"dictionary hit missing material");
-        if(r.采用阶段==新词典材料采用阶段::已取得未采用)
-            本地词典要求(!r.前状态&&!r.后状态&&!r.本次形成新状态&&!r.变化阶段&&!r.无需形成原因&&!r.变化动态,
-                "unadopted dictionary material has change evidence");
-        else {
-            本地词典要求(r.变化阶段.has_value()&&r.本次形成新状态==r.后状态.has_value(),"dictionary adoption stage incomplete");
-            if(*r.变化阶段==新词典变化处理阶段::已形成)
-                本地词典要求(r.变化动态.has_value()&&!r.无需形成原因&&r.前状态&&r.后状态,"dictionary change evidence missing");
-            else if(*r.变化阶段==新词典变化处理阶段::无需形成)
-                本地词典要求(!r.变化动态&&r.无需形成原因.has_value(),"dictionary no-change reason missing");
-            else 本地词典要求(!r.变化动态&&!r.无需形成原因&&r.后状态.has_value(),"dictionary pending change incomplete");
-        }
-    }
-    return r;
-}
-struct 本地词典调用读取 final {
-    基础联合节点快照 N;
-    std::optional<基础联合节点快照> 记录;
-    std::optional<新本能词典读取回执> 回执;
-    稳定编码 动作;
-};
-std::optional<本地词典调用读取> 读取本地词典调用(稳定编码 N) {
-    for(;;) {
-        auto n=本地词典快照(N);if(!n)return {};
-        本地词典要求(本地词典整数(n->结构,类型)==调用种类,"dictionary receipt owner is not local call");
-        本地词典调用读取 result{std::move(*n)};
-        result.动作=本地词典引用(result.N.结构,调用主动作引用).value_or(稳定编码{});
-        const auto record=本地词典引用(result.N.结构,词典回执引用);
-        if(!record)return result;
-        result.记录=本地词典快照(*record);
-        if(!result.记录) {
-            const auto current=本地词典快照(N);
-            if(!current||本地词典引用(current->结构,词典回执引用)!=record)continue;
-            throw std::logic_error("local call refers to missing dictionary receipt");
-        }
-        result.回执=解码本地词典回执(result.记录->结构,result.动作);return result;
-    }
-}
-基础组内新节点 构造本地词典首次记录(const 新词典执行结果来源& source,bool hit) {
-    return {{{字段组[类型],基础值{static_cast<std::int64_t>(词典回执种类)}},
-        {字段组[根],模拟世界树根节点},{字段组[词典格式],基础值{std::int64_t{1}}},
-        {字段组[词典词条],source.词条},{字段组[词典材料特征],source.材料特征},
-        {字段组[词典外设场景],基础值{std::vector<std::uint64_t>{source.查询来源.场景}}},
-        {字段组[词典查询记录],基础值{std::vector<std::uint64_t>{source.查询来源.查询记录}}},
-        {字段组[词典查阅结局],基础值{static_cast<std::int64_t>(hit?新词典查阅结局::命中:新词典查阅结局::正式未命中)}},
-        {字段组[词典采用阶段],基础值{static_cast<std::int64_t>(hit?新词典材料采用阶段::已取得未采用:新词典材料采用阶段::未取得)}},
-        {字段组[词典新状态标记],基础值{std::int64_t{0}}}}};
-}
-// 构造面只消费已捕获材料；不读world、不取业务锁。回执只追踪本产品后缀。
-class 本地词典结果准备 final : public 新词典结果参与准备 {
-    const std::thread::id thread_=std::this_thread::get_id();
-    本地词典调用读取 read_;
-    新词典执行结果来源 source_;
-    std::optional<稳定编码> previous_;
-    基础节点组追加请求 base_;
-    稳定编码 scene_,organization_;
-    bool adoption_=false, published_=false, done_=false, cancelled_=false;
-    mutable bool built_=false;
-    mutable std::size_t start_=0,fields_=0,edges_=0;
-    std::optional<基础片段发布回执> receipt_;
-    std::function<void(const 基础片段发布回执&,std::size_t,std::size_t,std::size_t)> track_;
-    void Begin() const {
-        本地词典要求(thread_==std::this_thread::get_id()&&!built_&&!published_&&!cancelled_,"local dictionary preparation reused");built_=true;
-    }
-    基础节点组追加请求 Adopt(bool fresh,std::optional<基础组内字段内容> state) const {
-        本地词典要求(adoption_&&read_.记录&&read_.回执&&read_.回执->材料Q,"local dictionary adoption missing");
-        auto q=base_;const auto R=read_.记录->结构.节点.编码;
-        const auto replace=[&](字段 key,std::int64_t v) {
-            const auto* f=本地词典字段(read_.记录->结构,key);
-            本地词典要求(f!=nullptr,"local receipt adoption field missing");q.替换字段组.push_back({f->编码,基础值{v}});
-        };
-        replace(词典采用阶段,static_cast<std::int64_t>(新词典材料采用阶段::已采用));replace(词典新状态标记,fresh?1:0);
-        if(fresh&&previous_)q.追加字段组.push_back({R,字段组[词典前状态],*previous_});
-        if(state)q.追加字段组.push_back({R,字段组[词典后状态],*state});
-        const bool pending=fresh&&previous_.has_value();
-        q.追加字段组.push_back({R,字段组[词典变化阶段],基础值{static_cast<std::int64_t>(pending?新词典变化处理阶段::待处理:新词典变化处理阶段::无需形成)}});
-        if(!pending)q.追加字段组.push_back({R,字段组[词典无需原因],基础值{static_cast<std::int64_t>(fresh?新词条动态记录原因::无前态:新词条动态记录原因::无值变化)}});
-        fields_=q.追加字段组.size();edges_=q.追加外部关系组.size();return q;
-    }
-public:
-    本地词典结果准备(本地词典调用读取 read,新词典执行结果来源 source,std::optional<稳定编码> previous,
-        稳定编码 scene,稳定编码 organization,bool adoption,基础节点组追加请求 base,decltype(track_) track)
-        :read_(std::move(read)),source_(source),previous_(previous),base_(std::move(base)),scene_(scene),organization_(organization),adoption_(adoption),track_(std::move(track)) {}
-    ~本地词典结果准备() override {
-        if(published_&&!done_)工程异常终止(HY_EGO_WIDEN(__FILE__),__LINE__,L"隔离词典结果准备析构",L"已发表回执尚未完成记账。");
-    }
-    新材料结果追加构造 构造同组材料引用(const 新同组材料端点& endpoint) const override {
-        Begin();本地词典要求(!adoption_&&endpoint.内部组织==organization_,"local acquisition organization mismatch");
-        auto q=base_;auto record=构造本地词典首次记录(source_,true);
-        std::visit([&](auto value){record.字段组.push_back({字段组[词典材料],value});},endpoint.材料定位);
-        start_=endpoint.后续新节点起点;q.新节点组.push_back(std::move(record));
-        q.追加字段组.push_back({read_.N.结构.节点.编码,字段组[词典回执引用],基础组内节点引用{start_}});
-        q.窄关系端点组.push_back(scene_);
-        q.追加外部关系组.push_back({scene_,基础组内节点引用{start_},基础外部关系类型::父子});
-        fields_=q.追加字段组.size();edges_=q.追加外部关系组.size();return {std::move(q)};
-    }
-    新状态结果追加构造 构造同组状态引用(const 新同组状态端点& endpoint) const override {
-        Begin();本地词典要求(read_.回执&&endpoint.被描述节点==source_.词条&&endpoint.来源特征节点==source_.材料特征
-            &&endpoint.固定准确值==std::optional<新特征准确值>{新特征准确值{*read_.回执->材料Q}},"local adoption state endpoint mismatch");
-        start_=endpoint.后续新节点起点;
-        return {Adopt(true,std::visit([](auto v)->基础组内字段内容{return v;},endpoint.状态定位)),0};
-    }
-    新材料结果追加构造 构造无新状态采用() const override {Begin();return {Adopt(false,{})};}
-    void 登记共同发表回执(const 基础片段发布回执& r) noexcept override {
-        if(thread_!=std::this_thread::get_id()||!built_||published_||cancelled_)
-            工程异常终止(HY_EGO_WIDEN(__FILE__),__LINE__,L"登记隔离词典结果回执",L"发表阶段不合法。");
-        receipt_=r;published_=true;
-        // 采用产品没有新节点，取得产品的节点位于Q组之后。
-        track_(r,adoption_?r.新节点组().size():start_,fields_,edges_);
-    }
-    void 完成共同发表() noexcept override {
-        if(thread_!=std::this_thread::get_id()||!published_||!receipt_)
-            工程异常终止(HY_EGO_WIDEN(__FILE__),__LINE__,L"完成隔离词典结果回执",L"没有本次成功回执。");
-        done_=true;
-    }
-    void 取消未发表准备() noexcept override {
-        if(thread_!=std::this_thread::get_id()||published_)
-            工程异常终止(HY_EGO_WIDEN(__FILE__),__LINE__,L"取消隔离词典结果准备",L"不能取消已发表事实。");
-        cancelled_=true;
-    }
-};
-} // namespace
 新_模拟世界类::新_模拟世界类(新_方法类& m) noexcept {
     try { 实现_ = std::make_unique<实现>(m); } catch (...) {}
 }
@@ -925,749 +695,12 @@ void 新_模拟世界类::配置二次特征计算(新_特征类& 特征, 概念
     实现_->比较特征=&特征;
     实现_->比较定义=&定义;
 }
-void 新_模拟世界类::设置词典运行(std::shared_ptr<新本能词典运行接口> runtime) {
-    if(!实现_||!runtime)throw std::invalid_argument("local dictionary runtime missing");
-    auto& s=*实现_;std::lock_guard lock(s.互斥);
-    if(s.通用||s.词典运行)throw std::logic_error("local dictionary runtime already bound");
-    s.词典运行=std::move(runtime);
-}
-新本能词典运行接口* 新_模拟世界类::获取词典运行接口() noexcept {
-    if(!实现_)return nullptr;std::lock_guard lock(实现_->互斥);return 实现_->词典运行.get();
-}
-std::optional<稳定编码> 新_模拟世界类::读取本地词典材料组织() const noexcept {
-    if(!实现_)return {};std::lock_guard lock(实现_->互斥);return 实现_->词典材料组织;
-}
-
 新状态强时间 新_模拟世界类::读取当前模拟时间() const {
     if(!实现_)throw std::logic_error("simulation time owner unavailable");
     auto& s=*实现_;std::lock_guard lock(s.互斥);
     if(!s.通用||!s.记录写回)throw std::logic_error("simulation time requested outside active call");
     return {新状态时间语义::抽象相对,s.模拟步骤};
 }
-void 新_模拟世界类::配置词典材料(词典材料类& owner) {
-    if(!实现_)throw std::logic_error("simulation world unavailable");
-    auto& s=*实现_;std::lock_guard lock(s.互斥);
-    if(s.通用||(s.词典材料&&s.词典材料!=&owner))
-        throw std::logic_error("simulation dictionary material owner already in use");
-    s.词典材料=&owner;
-}
-新词典材料场景读取结果 新_模拟世界类::读取材料所属场景(稳定编码 L) const noexcept {
-    using S=新词典材料操作状态;
-    try {
-        if(!实现_)return {S::未装配,{}};
-        auto& s=*实现_;std::lock_guard lock(s.互斥);
-        if(!s.通用||!s.本地语言场景.contains(L))return {S::未找到,{}};
-        if(!属于样例(L,语言场景种类,s.通用场景))
-            throw std::logic_error("local dictionary language scene damaged");
-        return {S::已完成,新词典材料场景身份{L,新词典隔离语言归属{s.通用场景}}};
-    }catch(const std::bad_alloc&){return {S::资源失败,{}};}
-    catch(const std::exception& e){工程异常终止(HY_EGO_WIDEN(__FILE__),__LINE__,L"读取隔离材料场景",L"样例场景结构损坏。",e.what());}
-    catch(...){工程异常终止(HY_EGO_WIDEN(__FILE__),__LINE__,L"读取隔离材料场景",L"未知工程异常。");}
-}
-新词典材料读取结果 新_模拟世界类::读取本地词典材料(稳定编码 Q) const noexcept {
-    using S=新词典材料操作状态;
-    try {
-        if(!实现_)return {S::未装配,{}};
-        词典材料类* owner=nullptr;std::optional<稳定编码> O;
-        {auto& s=*实现_;std::lock_guard lock(s.互斥);
-            if(!s.通用||!s.样例就绪)return {S::未找到,{}};
-            owner=s.词典材料;O=s.词典材料组织;
-        }
-        if(!owner)return {S::未装配,{}};
-        if(!O)return {S::未找到,{}};
-        auto r=owner->读取材料(Q);
-        if(r.信息&&r.信息->内部组织!=*O)return {S::未找到,{}};
-        return r;
-    }catch(const std::bad_alloc&){return {S::资源失败,{}};}
-    catch(const std::exception& e){工程异常终止(HY_EGO_WIDEN(__FILE__),__LINE__,L"读取隔离词典材料",L"本地材料结构损坏。",e.what());}
-    catch(...){工程异常终止(HY_EGO_WIDEN(__FILE__),__LINE__,L"读取隔离词典材料",L"未知工程异常。");}
-}
-新词典执行回执读取结果 新_模拟世界类::读取调用词典回执(稳定编码 N) const noexcept {
-    using S=新词典材料操作状态;
-    try {
-        if(!实现_)return {S::未装配,{}};
-        auto& s=*实现_;std::lock_guard lock(s.互斥);
-        if(!s.通用||std::find(s.通用节点.begin(),s.通用节点.end(),N)==s.通用节点.end())return {S::未找到,{}};
-        const auto r=读取本地词典调用(N);
-        if(r&&r->回执)return {S::已完成,r->回执};
-        return {S::未找到,{}};
-    }catch(const std::bad_alloc&){return {S::资源失败,{}};}
-    catch(const std::length_error&){return {S::资源失败,{}};}
-    catch(...){工程异常终止(HY_EGO_WIDEN(__FILE__),__LINE__,L"读取隔离调用词典回执",L"本地结果结构读取失败。");}
-}
-新词典结果参与准备结果 新_模拟世界类::准备调用词典材料参与(
-    稳定编码 N,const 新词典执行结果来源& source) noexcept {
-    return 准备调用词典结果内部(N,&source,{},{});
-}
-新词典结果参与准备结果 新_模拟世界类::准备调用词典采用参与(
-    稳定编码 N,稳定编码 Q,std::optional<稳定编码> previous) noexcept {
-    return 准备调用词典结果内部(N,nullptr,Q,previous);
-}
-新词典结果参与准备结果 新_模拟世界类::准备调用词典结果内部(
-    稳定编码 N,const 新词典执行结果来源* source,std::optional<稳定编码> Q,std::optional<稳定编码> previous) noexcept {
-    using S=新词典材料操作状态;
-    try {
-        if(!实现_)return {S::未装配,{},{}};
-        if(Q) {
-            const auto local=读取本地词典材料(*Q);
-            if(local.状态==S::资源失败)return {S::资源失败,{},{}};
-            if(!local.信息)return {S::输入拒绝,{},{}};
-        }
-        auto& s=*实现_;std::lock_guard lock(s.互斥);
-        if(!s.通用||s.当前调用!=std::optional{N})return {S::未找到,{},{}};
-        auto read=读取本地词典调用(N);if(!read)return {S::未找到,{},{}};
-        if(read->回执&&(!Q||read->回执->采用阶段==新词典材料采用阶段::已采用
-            ||read->回执->查阅结局==新词典查阅结局::正式未命中))return {S::已复用,{},read->回执};
-        if(!s.样例就绪||!s.记录写回||s.请求取消||!有效(read->动作)
-            ||本地词典整数(read->N.结构,调用窗口状态值)!=0)return {S::条件不具备,{},{}};
-        新词典执行结果来源 actual;
-        if(Q) {
-            if(!read->回执)return {S::条件不具备,{},{}};
-            if(read->回执->材料Q!=Q)return {S::输入拒绝,{},{}};
-            actual={read->回执->词条,read->回执->材料特征,read->回执->查询来源};
-        } else {
-            if(!source||!有效(source->词条)||!有效(source->材料特征)
-                ||!source->查询来源.场景||!source->查询来源.查询记录)return {S::输入拒绝,{},{}};
-            actual=*source;
-        }
-        if(!s.词典材料组织)return {S::条件不具备,{},{}};
-        if(s.通用输入节点.size()<6||s.通用输入节点[0]!=actual.词条||s.通用输入节点[1]!=actual.材料特征
-            ||!s.是本地参数(actual.词条,新方法参数信息类型::词条)
-            ||读引用(actual.材料特征,所属)!=std::optional{actual.词条})return {S::输入拒绝,{},{}};
-        if(previous) {
-            const auto state=读取本地状态(*previous);
-            if(!state||state->被描述存在节点!=actual.词条||state->来源实例特征节点!=actual.材料特征)
-                return {S::输入拒绝,{},{}};
-        }
-        基础节点组追加请求 base;
-        base.预期联合节点组.push_back(read->N);
-        if(read->记录)base.预期联合节点组.push_back(*read->记录);
-        // L1只保护本轮实际记录及必需身份；不证明所有上层内容保持不变。
-        const std::vector<稳定编码> ids{actual.词条,actual.材料特征,s.通用场景};
-        auto identity=全局基础数据集.查询节点组完整结构(ids);
-        if(identity.状态==基础结构操作状态::资源失败)throw std::bad_alloc{};
-        本地词典要求(identity.状态==基础结构操作状态::已完成,"local receipt identity read failed");
-        for(const auto& item:identity.节点组) {
-            if(!item.快照)return {S::条件不具备,{},{}};
-            base.只读预期.节点组.push_back(item.快照->结构.节点);
-        }
-        std::erase_if(s.词典回执组,[](const auto& slot){return !slot->receipt&&slot.use_count()==1;});
-        const auto slot=std::make_shared<实现::词典回执追踪>();
-        s.词典回执组.push_back(slot);
-        const auto track=[&s,slot](const 基础片段发布回执& receipt,std::size_t start,std::size_t fields,std::size_t edges) noexcept {
-            std::lock_guard lock(s.互斥);
-            if(slot->receipt||start>receipt.新节点组().size()||fields>receipt.追加字段关系组().size()
-                ||edges>receipt.追加外部关系组().size())
-                工程异常终止(HY_EGO_WIDEN(__FILE__),__LINE__,L"登记隔离词典追踪",L"片段回执范围不匹配。");
-            slot->receipt=receipt;slot->nodeStart=start;slot->fieldCount=fields;slot->edgeCount=edges;
-        };
-        auto p=std::make_unique<本地词典结果准备>(std::move(*read),actual,previous,s.通用场景,*s.词典材料组织,Q.has_value(),std::move(base),track);
-        return {S::已完成,std::move(p),{}};
-    }catch(const std::bad_alloc&){return {S::资源失败,{},{}};}
-    catch(const std::length_error&){return {S::资源失败,{},{}};}
-    catch(...){工程异常终止(HY_EGO_WIDEN(__FILE__),__LINE__,L"准备隔离词典结果",L"本地结果参与准备失败。");}
-}
-新词典材料操作状态 新_模拟世界类::记录调用词典未命中(
-    稳定编码 N,const 新词典执行结果来源& source) noexcept {
-    using S=新词典材料操作状态;
-    try {
-        if(!实现_)return S::未装配;
-        if(!有效(source.词条)||!有效(source.材料特征)||!source.查询来源.场景||!source.查询来源.查询记录)return S::输入拒绝;
-        auto& s=*实现_;
-        for(;;) {
-            std::unique_lock lock(s.互斥);
-            if(!s.通用||s.当前调用!=std::optional{N})return S::未找到;
-            const auto read=读取本地词典调用(N);if(!read)return S::未找到;
-            if(read->回执)return S::已复用;
-            if(!s.样例就绪||!s.记录写回||s.请求取消||!有效(read->动作)
-                ||本地词典整数(read->N.结构,调用窗口状态值)!=0)return S::条件不具备;
-            if(s.通用输入节点.size()<6||s.通用输入节点[0]!=source.词条||s.通用输入节点[1]!=source.材料特征
-                ||!s.是本地参数(source.词条,新方法参数信息类型::词条)
-                ||读引用(source.材料特征,所属)!=std::optional{source.词条})return S::输入拒绝;
-            基础节点组追加请求 q;q.新节点组.push_back(构造本地词典首次记录(source,false));
-            q.追加字段组.push_back({N,字段组[词典回执引用],基础组内节点引用{0}});
-            q.追加外部关系组.push_back({s.通用场景,基础组内节点引用{0},基础外部关系类型::父子});
-            // 追加回执引用也会捕获 N。原读据须在补齐时一并核同，直接追加不接受重复宿主。
-            q.预期联合节点组.push_back(read->N);
-            try { 补齐隔离追加联合预期(q); }
-            catch (const 模拟联合预期变化&) { lock.unlock();std::this_thread::yield();continue; }
-            s.预留追加(q);
-            const auto published=全局基础数据集.原子追加节点组(q);
-            if(published.状态==基础节点组追加状态::已完成){s.收集追加(published);return S::已完成;}
-            if(published.状态==基础节点组追加状态::资源失败)return S::资源失败;
-            if(published.状态!=基础节点组追加状态::预期不符)throw std::logic_error("local dictionary miss publication rejected");
-            lock.unlock();std::this_thread::yield();
-        }
-    }catch(const std::bad_alloc&){return S::资源失败;}
-    catch(const std::length_error&){return S::资源失败;}
-    catch(...){工程异常终止(HY_EGO_WIDEN(__FILE__),__LINE__,L"记录隔离词典未命中",L"本地未命中记录失败。");}
-}
-struct 新模拟词典采用准备::实现 final {
-    新_模拟世界类* owner=nullptr;
-    const std::thread::id thread=std::this_thread::get_id();
-    基础节点组追加请求 request;
-    std::unique_ptr<新词典结果参与准备> participant;
-    std::optional<基础片段发布回执> receipt;
-    新本能词典读取回执 result;
-    std::optional<std::size_t> stateSlot;
-    std::size_t ownFields=0,ownEdges=0;
-    std::int64_t time=0;
-    bool submitted=false,completed=false,cancelled=false,featureChanged=false;
-    稳定编码 call;
-    ~实现() {
-        if(receipt&&!completed)工程异常终止(HY_EGO_WIDEN(__FILE__),__LINE__,L"隔离词典采用准备析构",L"已发表采用尚未完成收尾。");
-    }
-};
-新模拟词典采用准备::新模拟词典采用准备(std::unique_ptr<实现> p) noexcept:实现_(std::move(p)){}
-新模拟词典采用准备::~新模拟词典采用准备()=default;
-新模拟词典采用准备::新模拟词典采用准备(新模拟词典采用准备&&) noexcept=default;
-新模拟词典采用准备& 新模拟词典采用准备::operator=(新模拟词典采用准备&&) noexcept=default;
-新模拟词典采用准备结果 新_模拟世界类::准备调用词典采用(稳定编码 N) noexcept {
-    using S=新词典材料操作状态;
-    try {
-        auto read=读取调用词典回执(N);
-        if(!read.回执)return {read.状态,{},{}};
-        if(read.回执->采用阶段==新词典材料采用阶段::已采用||read.回执->查阅结局==新词典查阅结局::正式未命中)
-            return {S::已复用,{},read.回执};
-        const auto Q=read.回执->材料Q;
-        if(!Q)throw std::logic_error("local unadopted receipt has no Q");
-        const auto material=读取本地词典材料(*Q);
-        if(material.状态==S::资源失败)return {S::资源失败,{},{}};
-        if(!material.信息)throw std::logic_error("held local dictionary material unavailable");
-        const auto F=read.回执->材料特征,W=read.回执->词条;
-        // FT/FC只读准备在进入world锁之前，避免反向嵌套领域锁。
-        const auto feature=读取模拟特征(F);
-        if(!feature)throw std::logic_error("local dictionary feature unavailable");
-        auto p=std::make_unique<新模拟词典采用准备::实现>();p->owner=this;p->call=N;p->result=*read.回执;
-        auto& s=*实现_;std::unique_lock lock(s.互斥);
-        if(!s.样例就绪||!s.记录写回||s.当前调用!=std::optional{N}||s.请求取消)return {S::条件不具备,{},{}};
-        const auto fSnapshot=本地词典快照(F);
-        if(!fSnapshot)throw std::logic_error("local dictionary feature snapshot missing");
-        std::vector<基础联合节点快照> consumed{*fSnapshot};
-        const auto* current=本地词典字段(fSnapshot->结构,当前材料);
-        const auto old=本地词典引用(fSnapshot->结构,当前材料);
-        if(current&&!old)throw std::logic_error("local dictionary current is not Q reference");
-        const bool changed=old!=Q;
-        std::optional<稳定编码> previous;
-        std::int64_t last=-1;
-        if(changed&&old)for(const auto n:s.通用节点) {
-            if(读值(n,类型)!=状态种类||读引用(n,状态特征引用)!=std::optional{F}
-                ||读引用(n,所属)!=std::optional{W}||读引用(n,当前材料)!=old)continue;
-            const auto time=必读数(n,步骤);
-            if(time<0||time>s.模拟步骤)throw std::logic_error("local dictionary previous time invalid");
-            if(time==last&&previous!=std::optional{n})throw std::logic_error("local dictionary previous state ambiguous");
-            if(time>last){previous=n;last=time;}
-        }
-
-        auto& q=p->request;
-        const auto add=[&](节点种类 kind) {
-            const auto n=q.新节点组.size();q.新节点组.push_back({{{字段组[类型],基础值{static_cast<std::int64_t>(kind)}},{字段组[根],模拟世界树根节点}}});
-            q.追加外部关系组.push_back({s.通用场景,基础组内节点引用{n},基础外部关系类型::父子});return n;
-        };
-        const auto put=[&](std::size_t n,字段 key,基础组内字段内容 v){q.新节点组[n].字段组.push_back({字段组[key],std::move(v)});};
-        if(changed) {
-            if(current)q.替换字段组.push_back({current->编码,*Q});
-            else q.追加字段组.push_back({F,字段组[当前材料],*Q});
-        }
-        std::map<稳定编码,std::pair<基础字段关系,std::int64_t>> counts;
-        for(const auto& member:fSnapshot->结构.字段组)if(member.字段节点==字段组[历史命中引用]) {
-            const auto* node=std::get_if<稳定编码>(&member.内容);
-            if(!node)throw std::logic_error("local dictionary history member malformed");
-            const auto snapshot=本地词典快照(*node);
-            if(!snapshot)throw std::logic_error("local dictionary history missing");
-            const auto value=本地词典引用(snapshot->结构,结构引用);
-            const auto* count=本地词典字段(snapshot->结构,命中次数值);
-            const auto number=本地词典整数(snapshot->结构,命中次数值);
-            if(!value||!count||!number||*number<0||!counts.emplace(*value,std::pair{*count,*number}).second)
-                throw std::logic_error("local dictionary history corrupt");
-            consumed.push_back(*snapshot);
-        }
-        std::int64_t newCount=1;
-        if(const auto found=counts.find(*Q);found!=counts.end()) {
-            newCount=found->second.second;
-            if(newCount!=(std::numeric_limits<std::int64_t>::max)())++newCount;
-            if(newCount!=found->second.second)q.替换字段组.push_back({found->second.first.编码,基础值{newCount}});
-        } else {
-            const auto h=add(语义快照种类);put(h,结构引用,*Q);put(h,命中次数值,基础值{newCount});
-            q.追加字段组.push_back({F,字段组[历史命中引用],基础组内节点引用{h}});
-        }
-        const auto* standard=本地词典字段(fSnapshot->结构,标准值引用);
-        const auto standardQ=本地词典引用(fSnapshot->结构,标准值引用);
-        if(standard&&!standardQ)throw std::logic_error("local dictionary standard is not Q reference");
-        if(!standard)q.追加字段组.push_back({F,字段组[标准值引用],*Q});
-        else if(standardQ!=Q) {
-            const auto found=counts.find(*standardQ);
-            if(found==counts.end())throw std::logic_error("local dictionary standard absent from history");
-            if(newCount>found->second.second)q.替换字段组.push_back({standard->编码,*Q});
-        }
-        p->time=s.模拟步骤;
-        if(changed) {
-            if(s.模拟步骤==(std::numeric_limits<std::int64_t>::max)())throw std::overflow_error("local dictionary state time exhausted");
-            p->time=s.模拟步骤+1;p->stateSlot=add(状态种类);const auto st=*p->stateSlot;
-            put(st,所属,W);put(st,状态特征引用,F);put(st,特征类型,feature->特征概念节点);put(st,当前材料,*Q);
-            put(st,步骤,基础值{p->time});put(st,时间语义,基础值{static_cast<std::int64_t>(新状态时间语义::抽象相对)});
-        }
-        p->featureChanged=!q.新节点组.empty()||!q.追加字段组.empty()||!q.替换字段组.empty();
-        // 世界部分和回执部分各自只追踪一次，所有引用都由同一个组合提交公开。
-        p->ownFields=q.追加字段组.size();p->ownEdges=q.追加外部关系组.size();
-        // 锁内一次捕获F/历史/前S以及N，放锁后才调用材料owner与N参与提供者。
-        补齐隔离追加联合预期(q);
-        const auto callSnapshot=本地词典快照(N);
-        if(!callSnapshot)throw std::logic_error("local call disappeared during adoption");
-        q.预期联合节点组.push_back(*callSnapshot);
-        q.预期联合节点组.insert(q.预期联合节点组.end(),consumed.begin(),consumed.end());
-        (void)s.准备写回槽(F);
-        lock.unlock();
-        auto participant=准备调用词典采用参与(N,*Q,previous);
-        if(!participant.准备)return {participant.状态,{},participant.已有回执};
-        p->participant=std::move(participant.准备);
-        if(changed) {
-            新同组状态端点 endpoint{基础组内节点引用{*p->stateSlot},W,F,feature->特征概念节点,
-                新特征准确值{*Q},{新状态时间语义::抽象相对,p->time},q.新节点组.size()};
-            auto result=p->participant->构造同组状态引用(endpoint);合并同组结果构造(q,std::move(result.追加请求));
-        } else {auto result=p->participant->构造无新状态采用();合并同组结果构造(q,std::move(result.追加请求));}
-        // 保留参与者捕获的N/记录预期；新的端点快照由L1合并并裁定零发表。
-        auto premise=std::move(q.预期联合节点组);q.预期联合节点组.clear();
-        补齐隔离追加联合预期(q);
-        q.预期联合节点组.insert(q.预期联合节点组.end(),premise.begin(),premise.end());
-        lock.lock();s.预留追加(q);lock.unlock();
-        p->result.采用阶段=新词典材料采用阶段::已采用;p->result.本次形成新状态=changed;
-        p->result.前状态=changed?previous:std::nullopt;
-        p->result.变化阶段=changed&&previous?新词典变化处理阶段::待处理:新词典变化处理阶段::无需形成;
-        if(!changed||!previous)p->result.无需形成原因=changed?新词条动态记录原因::无前态:新词条动态记录原因::无值变化;
-        return {S::已完成,std::unique_ptr<新模拟词典采用准备>(new 新模拟词典采用准备(std::move(p))),{}};
-    }catch(const std::bad_alloc&){return {S::资源失败,{},{}};}
-    catch(const std::length_error&){return {S::资源失败,{},{}};}
-    catch(...){工程异常终止(HY_EGO_WIDEN(__FILE__),__LINE__,L"准备隔离词典采用",L"本地F/S/N采用准备失败。");}
-}
-新词典材料提交结果 新_模拟世界类::提交调用词典采用(新模拟词典采用准备& preparation) noexcept {
-    try {
-        auto& p=*preparation.实现_;
-        本地词典要求(p.owner==this&&p.thread==std::this_thread::get_id()&&!p.submitted&&!p.cancelled,"local dictionary adoption preparation consumed");
-        p.submitted=true;
-        auto& s=*实现_;std::lock_guard lock(s.互斥);
-        if(!s.样例就绪||!s.记录写回||s.请求取消||s.当前调用!=std::optional{p.call})
-            return {基础节点组追加状态::入口拒绝,{}}; // 技术零发表；运行编排按当前停止/资格处理。
-        s.预留追加(p.request);
-        const auto sealed=全局基础数据集.封存原子追加片段(p.request);
-        if(!sealed.片段)return {sealed.状态,{}};
-        const auto published=全局基础数据集.原子追加封存片段组({*sealed.片段});
-        if(published.状态!=基础节点组追加状态::已完成)return {published.状态,{}};
-        if(published.片段回执组.size()!=1)throw std::logic_error("local dictionary adoption receipt missing");
-        p.receipt=published.片段回执组.front();
-        p.participant->登记共同发表回执(*p.receipt);
-        const auto& r=*p.receipt;
-        s.通用节点.insert(s.通用节点.end(),r.新节点组().begin(),r.新节点组().end());
-        for(const auto& f:r.新节点初始字段关系组())s.通用字段.insert(s.通用字段.end(),f.begin(),f.end());
-        s.通用字段.insert(s.通用字段.end(),r.追加字段关系组().begin(),r.追加字段关系组().begin()+p.ownFields);
-        s.通用外部边.insert(s.通用外部边.end(),r.追加外部关系组().begin(),r.追加外部关系组().begin()+p.ownEdges);
-        if(p.stateSlot)p.result.后状态=r.新节点组()[*p.stateSlot];
-        if(p.stateSlot)s.模拟步骤=p.time;
-        if(p.featureChanged)if(auto* slot=s.准备写回槽(p.result.材料特征))*slot=实现::写入来源::方法;
-        return {基础节点组追加状态::已完成,p.receipt};
-    }catch(const std::bad_alloc&){return {基础节点组追加状态::资源失败,{}};}
-    catch(const std::length_error&){return {基础节点组追加状态::资源失败,{}};}
-    catch(...){工程异常终止(HY_EGO_WIDEN(__FILE__),__LINE__,L"提交隔离词典采用",L"采用提交异常，保留已发表事实。");}
-}
-新词典执行回执读取结果 新_模拟世界类::完成调用词典采用(新模拟词典采用准备& preparation) noexcept {
-    auto& p=*preparation.实现_;
-    if(p.owner!=this||p.thread!=std::this_thread::get_id()||!p.receipt||p.cancelled)
-        工程异常终止(HY_EGO_WIDEN(__FILE__),__LINE__,L"完成隔离词典采用",L"没有本次成功回执。");
-    if(!p.completed){p.participant->完成共同发表();p.completed=true;}
-    return {新词典材料操作状态::已完成,p.result};
-}
-void 新_模拟世界类::取消调用词典采用准备(新模拟词典采用准备& preparation) noexcept {
-    auto& p=*preparation.实现_;
-    if(p.owner!=this||p.thread!=std::this_thread::get_id()||p.receipt)
-        工程异常终止(HY_EGO_WIDEN(__FILE__),__LINE__,L"取消隔离词典采用",L"不能取消已发表采用。");
-    if(!p.cancelled){p.participant->取消未发表准备();p.cancelled=true;}
-}
-新词典执行回执读取结果 新_模拟世界类::续接调用词典变化(稳定编码 N) noexcept {
-    using S=新词典材料操作状态;
-    try {
-        if(!有效(N))return {S::输入拒绝,{}};
-        if(!实现_)return {S::未装配,{}};
-        auto& s=*实现_;
-        for(;;) {
-            std::unique_lock lock(s.互斥);
-            if(!s.通用||std::find(s.通用节点.begin(),s.通用节点.end(),N)==s.通用节点.end())
-                return {S::未找到,{}};
-            const auto read=读取本地词典调用(N);
-            if(!read||!read->回执)return {S::条件不具备,{}};
-            auto result=*read->回执;
-            if(result.查阅结局==新词典查阅结局::正式未命中)return {S::已完成,result};
-            if(result.采用阶段!=新词典材料采用阶段::已采用)return {S::条件不具备,result};
-            if(result.变化阶段!=新词典变化处理阶段::待处理)return {S::已完成,result};
-            // 停止不撤销采用；本次N仍开放时只完成其已发生事实的后继。
-            if(!s.记录写回||s.当前调用!=std::optional{N})return {S::条件不具备,result};
-            本地词典要求(read->记录&&result.后状态&&result.材料Q,
-                "local dictionary pending change has no adopted state");
-            const auto after=读取本地状态(*result.后状态);
-            本地词典要求(after&&after->被描述存在节点==result.词条
-                &&after->来源实例特征节点==result.材料特征
-                &&after->固定准确值==std::optional<新特征准确值>{新特征准确值{*result.材料Q}},
-                "local dictionary after-state differs from adopted W/F/Q");
-            std::optional<新词条动态记录原因> reason;
-            std::optional<稳定编码> delta;
-            if(!result.前状态)reason=新词条动态记录原因::无前态;
-            else {
-                const auto before=读取本地状态(*result.前状态);
-                本地词典要求(before&&before->被描述存在节点==result.词条
-                    &&before->来源实例特征节点==result.材料特征&&before->固定准确值,
-                    "local dictionary before-state differs from W/F");
-                本地词典要求(before->固定准确值!=after->固定准确值,
-                    "local dictionary two-state change contains equal values");
-                if(after->强时间.纳秒<=before->强时间.纳秒)reason=新词条动态记录原因::时间不递增;
-                else for(const auto n:s.通用节点) {
-                    if(读值(n,类型)!=动态种类||读引用(n,所属)!=std::optional{result.词条}
-                        ||读引用(n,前状态引用)!=result.前状态||读引用(n,后状态引用)!=result.后状态)continue;
-                    本地词典要求(!delta,"local dictionary state pair has duplicate changes");
-                    本地词典要求(读取本地变化(n).has_value(),"local dictionary existing change unreadable");
-                    delta=n;
-                }
-            }
-            基础节点组追加请求 q;
-            const auto record=read->记录->结构.节点.编码;
-            const auto* stage=本地词典字段(read->记录->结构,词典变化阶段);
-            本地词典要求(stage!=nullptr,"local dictionary change stage missing");
-            std::optional<std::size_t> deltaSlot;
-            if(reason) {
-                result.变化阶段=新词典变化处理阶段::无需形成;result.无需形成原因=reason;
-                q.追加字段组.push_back({record,字段组[词典无需原因],基础值{static_cast<std::int64_t>(*reason)}});
-            } else {
-                基础组内字段内容 endpoint;
-                if(delta)endpoint=*delta;
-                else {
-                    deltaSlot=q.新节点组.size();endpoint=基础组内节点引用{*deltaSlot};
-                    q.新节点组.push_back({{{字段组[类型],基础值{static_cast<std::int64_t>(动态种类)}},
-                        {字段组[根],模拟世界树根节点},{字段组[所属],result.词条},
-                        {字段组[状态特征引用],result.材料特征},{字段组[前状态引用],*result.前状态},
-                        {字段组[后状态引用],*result.后状态},{字段组[来源引用],N}}});
-                    q.追加外部关系组.push_back({s.通用场景,基础组内节点引用{*deltaSlot},基础外部关系类型::父子});
-                }
-                result.变化阶段=新词典变化处理阶段::已形成;
-                q.追加字段组.push_back({record,字段组[词典变化动态],endpoint});
-                const auto action=读取本地动作(result.动作);
-                本地词典要求(action&&action->动作时间&&action->动作目标词条节点==std::optional{result.词条}
-                    &&action->动作目标特征节点==std::optional{result.材料特征},
-                    "local dictionary action differs from W/F");
-                // 读取动作不冒充造成变化；时间不成立时Δ保留为独立事实。
-                if(after->强时间.纳秒<=action->动作时间->纳秒) {
-                    bool linked=false;
-                    for(const auto& item:action->动作结果组)if(delta&&item.结果动态节点==*delta) {
-                        本地词典要求(item.类型==新动作结果关系类型::观察取得,"local dictionary action has causal result");linked=true;
-                    }
-                    if(!linked)q.追加字段组.push_back({result.动作,字段组[动作观察动态引用],endpoint});
-                }
-            }
-            q.替换字段组.push_back({stage->编码,基础值{static_cast<std::int64_t>(*result.变化阶段)}});
-            s.追加进展(q);
-            补齐隔离追加联合预期(q);
-            // 消费过的旧材料只交L1判定；并发变化不在上层抛错，也不重放已发表Δ。
-            q.预期联合节点组.push_back(read->N);q.预期联合节点组.push_back(*read->记录);
-            s.预留追加(q);
-            const auto made=全局基础数据集.原子追加节点组(q);
-            if(made.状态==基础节点组追加状态::预期不符){lock.unlock();std::this_thread::yield();continue;}
-            if(made.状态==基础节点组追加状态::资源失败)return {S::资源失败,{}};
-            本地词典要求(made.状态==基础节点组追加状态::已完成&&made.新节点组.size()==q.新节点组.size(),
-                "local dictionary change publication rejected");
-            s.收集追加(made);
-            if(deltaSlot)delta=made.新节点组[*deltaSlot];
-            result.变化动态=delta;
-            return {S::已完成,result};
-        }
-    }catch(const std::bad_alloc&){return {S::资源失败,{}};}
-    catch(const std::length_error&){return {S::资源失败,{}};}
-    catch(...){工程异常终止(HY_EGO_WIDEN(__FILE__),__LINE__,L"续接隔离词典变化",L"本地变化续接失败，保留已发表事实。");}
-}
-
-struct 新_模拟世界类::词典接收提供者 final : 新词典接收场景提供接口 {
-    新_模拟世界类& world;
-    explicit 词典接收提供者(新_模拟世界类& w):world(w){}
-    新词典接收准备结果 准备接收(稳定编码 C,const std::vector<稳定编码>& M) noexcept override {
-        return world.准备本地词典接收(C,M);
-    }
-    新词典接收提交结果 续接变化(稳定编码 C,新词典处理阶段参与接口& p) noexcept override {
-        return world.续接本地词典接收(C,p);
-    }
-};
-struct 新_模拟世界类::词典接收准备 final : 新词典接收参与准备 {
-    新_模拟世界类& world;
-    新词典接收准备投影 projection;
-    基础联合节点快照 feature,scene;
-    std::vector<稳定编码> messages;
-    新消息集合保持材料 retention;
-    bool used=false;
-    词典接收准备(新_模拟世界类& w,新词典接收准备投影 v,
-        基础联合节点快照 f,基础联合节点快照 c,std::vector<稳定编码> m,新消息集合保持材料 r)
-        :world(w),projection(v),feature(std::move(f)),scene(std::move(c)),messages(std::move(m)),retention(std::move(r)){}
-    新词典接收准备投影 读取接收投影() const override {return projection;}
-    新词典接收提交结果 提交接收(新消息待发表凭据&& p,新状态结果引用参与接口& b) noexcept override {
-        return world.提交本地词典接收(*this,std::move(p),b);
-    }
-    void 取消未发表准备() noexcept override {used=true;}
-};
-void 新_模拟世界类::配置词典接收(外设词典记录类& records,新_特征值类& values,
-    概念_特征类& concepts,稳定编码 FT) {
-    if(!实现_||!有效(FT))throw std::invalid_argument("local dictionary receive configuration missing");
-    auto& s=*实现_;std::lock_guard lock(s.互斥);
-    if(s.通用||(s.词典记录&&s.词典记录!=&records)||(s.词典值&&s.词典值!=&values)
-        ||(s.词典保持&&s.词典保持!=&concepts)||(有效(s.词典接收FT)&&s.词典接收FT!=FT))
-        throw std::logic_error("local dictionary receive configuration conflict");
-    s.词典记录=&records;s.词典值=&values;s.词典保持=&concepts;s.词典接收FT=FT;
-}
-void 新_模拟世界类::建立本地词典接收场景() {
-    auto& s=*实现_;std::lock_guard lock(s.互斥);
-    if(!s.词典记录)return;
-    if(s.词典接收定位)return;
-    using K=新方法参数信息类型;
-    const std::array<K,6> kinds{K::词条,K::特征,K::存在,K::存在,K::特征,K::特征};
-    if(!s.通用||s.通用绑定.size()!=kinds.size()||s.通用输入节点.size()<kinds.size())
-        throw std::logic_error("dictionary receive sample is not the declared six-parameter method");
-    for(std::size_t i=0;i<kinds.size();++i) {
-        const auto& b=s.通用绑定[i];
-        if(!b.有序引用||b.有序引用->信息节点!=s.通用输入节点[i]||!s.是本地参数(s.通用输入节点[i],kinds[i]))
-            throw std::logic_error("dictionary receive parameter role differs from declaration");
-    }
-    if(读引用(s.通用输入节点[1],所属)!=std::optional{s.通用输入节点[0]}
-        ||读引用(s.通用输入节点[4],所属)!=std::optional{s.通用输入节点[2]}
-        ||读引用(s.通用输入节点[5],所属)!=std::optional{s.通用输入节点[2]})
-        throw std::logic_error("dictionary receive parameter ownership differs");
-    for(;;) {
-        基础节点组追加请求 q;
-        const auto node=[&](节点种类 k){q.新节点组.push_back({{{字段组[类型],基础值{static_cast<std::int64_t>(k)}},{字段组[根],模拟世界树根节点}}});};
-        node(场景种类);node(存在种类);node(特征种类);
-        q.新节点组[0].字段组.push_back({字段组[所属],s.通用场景});
-        q.新节点组[0].字段组.push_back({字段组[场景成员引用],基础组内节点引用{1}});
-        q.新节点组[0].字段组.push_back({字段组[场景特征引用],基础组内节点引用{2}});
-        q.新节点组[1].字段组.push_back({字段组[所属],基础组内节点引用{0}});
-        q.新节点组[2].字段组.push_back({字段组[所属],基础组内节点引用{0}});
-        q.新节点组[2].字段组.push_back({字段组[特征类型],s.词典接收FT});
-        q.追加外部关系组.push_back({s.通用场景,基础组内节点引用{0},基础外部关系类型::父子});
-        q.追加外部关系组.push_back({基础组内节点引用{0},基础组内节点引用{1},基础外部关系类型::父子});
-        q.追加外部关系组.push_back({基础组内节点引用{0},基础组内节点引用{2},基础外部关系类型::父子});
-        补齐隔离追加联合预期(q);s.预留追加(q);
-        const auto made=全局基础数据集.原子追加节点组(q);
-        if(made.状态==基础节点组追加状态::预期不符)continue;
-        if(made.状态==基础节点组追加状态::资源失败)throw std::bad_alloc{};
-        本地词典要求(made.状态==基础节点组追加状态::已完成&&made.新节点组.size()==3,"local dictionary receive scene publication failed");
-        s.收集追加(made);s.词典接收定位=新模拟词典接收定位{made.新节点组[0],made.新节点组[1],made.新节点组[2]};return;
-    }
-}
-std::optional<新模拟词典接收定位> 新_模拟世界类::读取本地词典接收定位() const noexcept {
-    if(!实现_)return {};std::lock_guard lock(实现_->互斥);
-    if(!实现_->通用)return {};return 实现_->词典接收定位;
-}
-新词典记录操作状态 新_模拟世界类::读取本样例外设场景(稳定编码 C) const noexcept {
-    using S=新词典记录操作状态;
-    try {
-        if(!实现_)return S::未装配;auto& s=*实现_;std::lock_guard lock(s.互斥);
-        if(!s.通用||!s.词典接收定位||s.词典接收定位->场景!=C)return S::未找到;
-        const auto n=本地词典快照(C);
-        本地词典要求(n&&本地词典整数(n->结构,类型)==场景种类
-            &&本地词典引用(n->结构,所属)==std::optional{s.通用场景},"owned dictionary scene missing or corrupt");
-        return S::已完成;
-    }catch(const std::bad_alloc&){return S::资源失败;}
-    catch(const std::length_error&){return S::资源失败;}
-    catch(...){工程异常终止(HY_EGO_WIDEN(__FILE__),__LINE__,L"读取隔离词典退出场景",L"本样例场景结构损坏。");}
-}
-新词典查询发表结果 新_模拟世界类::发表本地词典查询(const 新词典查询事实& facts) noexcept {
-    using S=新词典记录操作状态;
-    try {
-        if(!实现_)return {S::未装配,{}};auto& s=*实现_;
-        {
-            std::lock_guard lock(s.互斥);
-            if(!s.词典记录||!s.词典接收定位)return {S::未装配,{}};
-            if(!s.样例就绪||s.请求取消||!s.记录写回)return {S::未找到,{}};
-            if(s.词典在途)return {S::尚需续接,{}};
-            const auto& loc=*s.词典接收定位;
-            if(facts.定位.外设场景!=loc.场景||facts.词典说话者!=loc.说话者||!s.当前调用
-                ||读引用(*s.当前调用,调用主动作引用)!=std::optional{稳定编码{facts.定位.调用来源标识}}
-                ||facts.查询完成时间.语义!=新状态时间语义::抽象相对)return {S::输入拒绝,{}};
-            if(std::none_of(s.词典查询责任.begin(),s.词典查询责任.end(),[&](const auto& k){return k.外设场景==facts.定位.外设场景&&k.调用来源标识==facts.定位.调用来源标识;}))
-                s.词典查询责任.push_back(facts.定位); // 任何R发表前接管责任，包含未命中。
-            ++s.词典在途;
-        }
-        struct End {实现& s;~End(){std::lock_guard lock(s.互斥);--s.词典在途;}} end{s};
-        auto provider=std::make_shared<词典接收提供者>(*this);
-        auto prepared=s.词典记录->准备查询记录(facts,provider);
-        if(prepared.既有记录)return {新词典记录操作状态::已复用,std::move(prepared.既有记录)};
-        if(!prepared.准备)return {prepared.状态,{}};
-        auto result=s.词典记录->提交查询接收(*prepared.准备);
-        s.词典记录->取消未发表查询(*prepared.准备); // 已发表只释放在途资格，不撤销事实。
-        return result;
-    }catch(const std::bad_alloc&){return {S::资源失败,{}};}
-    catch(const std::length_error&){return {S::资源失败,{}};}
-    catch(...){工程异常终止(HY_EGO_WIDEN(__FILE__),__LINE__,L"发表隔离词典查询",L"查询工程异常，保留按来源登记的退出责任。");}
-}
-新词典查询读取结果 新_模拟世界类::续接本地词典查询(稳定编码 R) noexcept {
-    using S=新词典记录操作状态;
-    try {
-        if(!实现_)return {S::未装配,{}};auto& s=*实现_;
-        {std::lock_guard lock(s.互斥);if(!s.通用||s.请求取消||!s.词典记录)return {S::未找到,{}};if(s.词典在途)return {S::尚需续接,{}};++s.词典在途;}
-        struct End {实现& s;~End(){std::lock_guard lock(s.互斥);--s.词典在途;}} end{s};
-        auto current=s.词典记录->读取查询记录(R);if(!current.信息)return current;
-        {std::lock_guard lock(s.互斥);
-            const auto& where=current.信息->定位;
-            if(std::none_of(s.词典查询责任.begin(),s.词典查询责任.end(),[&](const auto& k){return k.外设场景==where.外设场景&&k.调用来源标识==where.调用来源标识;}))
-                return {S::输入拒绝,{}};
-        }
-        词典接收提供者 provider{*this};return s.词典记录->续接查询变化(R,provider);
-    }catch(const std::bad_alloc&){return {S::资源失败,{}};}
-    catch(const std::length_error&){return {S::资源失败,{}};}
-    catch(...){工程异常终止(HY_EGO_WIDEN(__FILE__),__LINE__,L"续接隔离词典接收",L"本地接收续接异常，保留实际阶段。");}
-}
-新词典接收准备结果 新_模拟世界类::准备本地词典接收(稳定编码 C,const std::vector<稳定编码>& M) noexcept {
-    using S=新词典记录操作状态;
-    try {
-        auto& s=*实现_;新词典接收准备投影 v;基础联合节点快照 f,c;
-        {
-            std::lock_guard lock(s.互斥);
-            if(!s.词典接收定位||s.词典接收定位->场景!=C||!s.通用)return {S::未找到,{}};
-            if(M.empty())return {S::输入拒绝,{}};
-            v.接收特征=s.词典接收定位->接收特征;
-            auto cf=本地词典快照(v.接收特征),cc=本地词典快照(C);
-            本地词典要求(cf&&cc,"local receive feature or scene missing");f=std::move(*cf);c=std::move(*cc);
-            std::int64_t latest=-1;const auto old=本地词典引用(f.结构,当前材料);
-            if(old)for(const auto n:s.通用节点) {
-                const auto st=读取本地状态(n);if(!st||st->被描述存在节点!=C||st->来源实例特征节点!=v.接收特征
-                    ||st->固定准确值!=std::optional<新特征准确值>{新特征准确值{*old}})continue;
-                本地词典要求(st->强时间.纳秒!=latest,"ambiguous local receive previous state");
-                if(st->强时间.纳秒>latest){latest=st->强时间.纳秒;v.前状态=n;}
-            }
-            if(s.模拟步骤==(std::numeric_limits<std::int64_t>::max)())throw std::overflow_error("local receive time exhausted");
-            v.本轮状态时间={新状态时间语义::抽象相对,s.模拟步骤+1};
-        }
-        std::vector<std::uint64_t> members;
-        if(const auto old=本地词典引用(f.结构,当前材料)) {
-            const auto x=s.词典值->获取特征值(*old);
-            本地词典要求(x&&x->物理类型==材料物理类型::U64数组,"local receive material missing");
-            members=std::get<std::vector<std::uint64_t>>(x->材料);
-        }
-        for(const auto m:M){if(!有效(m))return {S::输入拒绝,{}};members.push_back(m.值);}
-        std::sort(members.begin(),members.end());members.erase(std::unique(members.begin(),members.end()),members.end());
-        v.新消息集合值=s.词典值->保存或取得特征值(材料物理类型::U64数组,members);
-        if(!有效(v.新消息集合值))return {S::资源失败,{}};
-        auto held=s.词典保持->读取消息集合保持材料(v.新消息集合值,*s.词典值);
-        if(held.状态==特征概念规则状态::资源失败)return {S::资源失败,{}};
-        本地词典要求(held.状态==特征概念规则状态::已完成&&held.材料.has_value(),"local message retention preparation invalid");
-        return {S::已完成,std::make_unique<词典接收准备>(*this,v,std::move(f),std::move(c),M,std::move(*held.材料))};
-    }catch(const std::bad_alloc&){return {S::资源失败,{}};}
-    catch(const std::length_error&){return {S::资源失败,{}};}
-    catch(...){工程异常终止(HY_EGO_WIDEN(__FILE__),__LINE__,L"准备隔离词典接收",L"本地接收材料结构异常。");}
-}
-新词典接收提交结果 新_模拟世界类::提交本地词典接收(词典接收准备& p,
-    新消息待发表凭据&& credential,新状态结果引用参与接口& participant) noexcept {
-    using L=基础节点组追加状态;
-    try {
-        本地词典要求(!p.used&&!credential.已采用&&credential.消息节点组==p.messages,"local receive preparation consumed or foreign");p.used=true;
-        auto& s=*实现_;
-        auto holding=s.词典保持->构造消息集合成员保持(std::move(p.retention),credential);
-        credential.已采用=true;
-        const auto hs=全局基础数据集.封存原子追加片段(holding);if(!hs.片段)return {hs.状态,{},{}};
-        新特征状态参与材料 state;auto& q=state.请求_;
-        const auto C=p.scene.结构.节点.编码,F=p.projection.接收特征,V=p.projection.新消息集合值;
-        const auto* old=本地词典字段(p.feature.结构,当前材料);
-        本地词典要求(本地词典引用(p.feature.结构,当前材料)!=std::optional{V},"fresh dictionary batch did not change receive collection");
-        if(old)q.替换字段组.push_back({old->编码,V});else q.追加字段组.push_back({F,字段组[当前材料],V});
-        q.追加字段组.push_back({F,字段组[历史引用],V});
-        const auto* standard=本地词典字段(p.feature.结构,标准值引用);
-        if(!standard)q.追加字段组.push_back({F,字段组[标准值引用],V}); // 每次累积新V命中1；平手不换标准。
-        q.新节点组.push_back({{{字段组[类型],基础值{static_cast<std::int64_t>(状态种类)}},
-            {字段组[根],模拟世界树根节点},{字段组[所属],C},{字段组[状态特征引用],F},
-            {字段组[特征类型],s.词典接收FT},{字段组[当前材料],V},
-            {字段组[时间语义],基础值{static_cast<std::int64_t>(新状态时间语义::抽象相对)}},
-            {字段组[步骤],基础值{p.projection.本轮状态时间.纳秒}}}});
-        q.新节点组.push_back({{{字段组[类型],基础值{static_cast<std::int64_t>(语义快照种类)}},
-            {字段组[根],模拟世界树根节点},{字段组[结构引用],V},{字段组[命中次数值],基础值{std::int64_t{1}}}}});
-        q.追加字段组.push_back({F,字段组[历史命中引用],基础组内节点引用{1}});
-        q.追加字段组.push_back({C,字段组[接收状态引用],基础组内节点引用{0}});
-        q.追加外部关系组.push_back({s.通用场景,基础组内节点引用{0},基础外部关系类型::父子});
-        q.追加外部关系组.push_back({s.通用场景,基础组内节点引用{1},基础外部关系类型::父子});
-        const auto nodes=q.新节点组.size(),fields=q.追加字段组.size(),edges=q.追加外部关系组.size();
-        新同组状态端点 endpoint{基础组内节点引用{0},C,F,s.词典接收FT,新特征准确值{V},p.projection.本轮状态时间,nodes};
-        auto result=participant.构造同组状态引用(endpoint);合并同组结果构造(q,std::move(result.追加请求));
-        auto prior=std::move(q.预期联合节点组);q.预期联合节点组.clear();补齐隔离追加联合预期(q);
-        q.预期联合节点组.insert(q.预期联合节点组.end(),prior.begin(),prior.end());
-        q.预期联合节点组.push_back(p.feature);q.预期联合节点组.push_back(p.scene);
-        const auto sealed=全局基础数据集.封存原子追加片段(q);if(!sealed.片段)return {sealed.状态,{},{}};
-        std::lock_guard lock(s.互斥);s.预留追加(q);s.词典接收值组.reserve(s.词典接收值组.size()+1);
-        auto made=全局基础数据集.原子追加封存片段组({credential.身份及来源片段,*sealed.片段,*hs.片段});
-        if(made.状态!=L::已完成)return {made.状态,{},{}};
-        const auto& receipt=made.片段回执组.at(1);
-        participant.登记共同发表回执(receipt); // 首先确认R已发表；其后只有已预留容器的赋值。
-        s.通用节点.insert(s.通用节点.end(),receipt.新节点组().begin(),receipt.新节点组().begin()+nodes);
-        s.通用字段.insert(s.通用字段.end(),receipt.追加字段关系组().begin(),receipt.追加字段关系组().begin()+fields);
-        for(std::size_t i=0;i<nodes;++i){const auto& fs=receipt.新节点初始字段关系组()[i];s.通用字段.insert(s.通用字段.end(),fs.begin(),fs.end());}
-        s.通用外部边.insert(s.通用外部边.end(),receipt.追加外部关系组().begin(),receipt.追加外部关系组().begin()+edges);
-        s.词典接收值组.push_back(V);s.模拟步骤=(std::max)(s.模拟步骤,p.projection.本轮状态时间.纳秒);
-        const auto S=receipt.新节点组()[0];return {L::已完成,std::move(made.片段回执组),S};
-    }catch(const std::bad_alloc&){return {L::资源失败,{},{}};}
-    catch(const std::length_error&){return {L::资源失败,{},{}};}
-    catch(...){工程异常终止(HY_EGO_WIDEN(__FILE__),__LINE__,L"提交隔离词典接收",L"本地接收共同发表异常，保留已发表事实。");}
-}
-新词典接收提交结果 新_模拟世界类::续接本地词典接收(稳定编码 C,新词典处理阶段参与接口& participant) noexcept {
-    using L=基础节点组追加状态;
-    try {
-        auto& s=*实现_;const auto b=participant.读取本轮处理材料();std::unique_lock lock(s.互斥);
-        本地词典要求(s.词典接收定位&&s.词典接收定位->场景==C&&b.后状态.has_value(),"local receive continuation outside sample");
-        const auto after=读取本地状态(*b.后状态);
-        本地词典要求(after&&after->被描述存在节点==C&&after->来源实例特征节点==s.词典接收定位->接收特征,"local receive after-state invalid");
-        std::optional<基础封存追加片段> record;
-        if(b.阶段==新词典接收处理阶段::接收已发表) {
-            std::optional<新词条动态记录原因> reason;
-            if(!b.前状态)reason=新词条动态记录原因::无前态;
-            else {
-                const auto before=读取本地状态(*b.前状态);
-                本地词典要求(before&&before->被描述存在节点==C&&before->来源实例特征节点==after->来源实例特征节点
-                    &&before->固定准确值!=after->固定准确值,"local receive state pair invalid");
-                if(after->强时间.纳秒<=before->强时间.纳秒)reason=新词条动态记录原因::时间不递增;
-            }
-            if(reason)record=participant.构造处理收束(新词典接收处理阶段::无需动态,reason);
-            else {
-                std::optional<稳定编码> delta;
-                for(const auto n:s.通用节点)if(读值(n,类型)==动态种类&&读引用(n,所属)==std::optional{C}
-                    &&读引用(n,前状态引用)==b.前状态&&读引用(n,后状态引用)==b.后状态) {
-                    本地词典要求(!delta,"duplicate local receive change");delta=n;
-                }
-                if(!delta) {
-                    基础节点组追加请求 q;
-                    q.新节点组.push_back({{{字段组[类型],基础值{static_cast<std::int64_t>(动态种类)}},
-                        {字段组[根],模拟世界树根节点},{字段组[所属],C},{字段组[状态特征引用],after->来源实例特征节点},
-                        {字段组[前状态引用],*b.前状态},{字段组[后状态引用],*b.后状态}}});
-                    q.追加外部关系组.push_back({s.通用场景,基础组内节点引用{0},基础外部关系类型::父子});
-                    补齐隔离追加联合预期(q);s.预留追加(q);
-                    const auto made=全局基础数据集.原子追加节点组(q);if(made.状态!=L::已完成)return {made.状态,{},{}};
-                    s.收集追加(made);delta=made.新节点组[0];
-                }
-                record=participant.构造动态已建立(*delta);
-            }
-            auto made=全局基础数据集.原子追加封存片段组({*record});
-            if(made.状态==L::已完成)participant.登记共同发表回执(made.片段回执组.front());
-            return {made.状态,std::move(made.片段回执组),{}};
-        }
-        本地词典要求(b.阶段==新词典接收处理阶段::动态已建立&&b.动态&&读取本地变化(*b.动态).has_value(),"local receive change stage invalid");
-        基础节点组追加请求 q;
-        const auto linked=全局基础数据集.查询字段(C,字段组[动态引用]);
-        if(std::none_of(linked.begin(),linked.end(),[&](const auto& f){const auto* d=std::get_if<稳定编码>(&f.内容);return d&&*d==*b.动态;}))
-            q.追加字段组.push_back({C,字段组[动态引用],*b.动态});
-        补齐隔离追加联合预期(q);s.预留追加(q);
-        const auto own=全局基础数据集.封存原子追加片段(q);if(!own.片段)return {own.状态,{},{}};
-        record=participant.构造处理收束(新词典接收处理阶段::场景已挂接,{});
-        auto made=全局基础数据集.原子追加封存片段组({*own.片段,*record});
-        if(made.状态==L::已完成) {
-            participant.登记共同发表回执(made.片段回执组[1]);
-            const auto& fs=made.片段回执组[0].追加字段关系组();s.通用字段.insert(s.通用字段.end(),fs.begin(),fs.end());
-        }
-        return {made.状态,std::move(made.片段回执组),{}};
-    }catch(新词典记录操作状态 status){
-        if(status==新词典记录操作状态::资源失败)return {L::资源失败,{},{}};
-        工程异常终止(HY_EGO_WIDEN(__FILE__),__LINE__,L"续接隔离接收动态",L"记录参与者拒绝本次合法阶段。");
-    }catch(const std::bad_alloc&){return {L::资源失败,{},{}};}
-    catch(const std::length_error&){return {L::资源失败,{},{}};}
-    catch(...){工程异常终止(HY_EGO_WIDEN(__FILE__),__LINE__,L"续接隔离接收动态",L"本地接收阶段异常，保留已发表事实。");}
-}
-
 void 新_模拟世界类::配置需求执行读取(const 新_存在类& 源身份,const 概念_存在类& 存在,
     const 概念_特征类& 特征,const 概念_二次特征类& 二次) {
     if(!实现_)throw std::runtime_error("simulation owner unavailable");
@@ -2754,7 +1787,7 @@ std::vector<新模拟内容读取记录> 新_模拟世界类::读取本次内容
 }
 std::vector<稳定编码> 新_模拟世界类::读取本地实例身份组() const {
     if(!实现_)return {};std::lock_guard lock(实现_->互斥);
-    基础节点组追加请求 q;q.删除节点组=实现_->通用节点;实现_->合并词典回执退出(q);
+    基础节点组追加请求 q;q.删除节点组=实现_->通用节点;
     return std::move(q.删除节点组);
 }
 } // namespace 海中鱼巣
@@ -2841,7 +1874,6 @@ struct 模拟语言范围前态 final {
     const std::vector<新模拟任务治理输入>& 任务组,const std::vector<新模拟场景事实输入>& 场景输入,
     std::optional<稳定编码> 执行分支,const std::optional<新模拟消息方案输入>& 消息输入,
     const 新模拟需求输入图& 需求图,const std::optional<新模拟执行主体输入>& 执行主体输入,
-    const std::vector<新模拟词典材料复制输入>& 词典材料输入,
     const std::optional<新模拟归类主体输入>& 归类主体输入,
     const std::optional<新模拟语言范围样例来源>& 语言范围来源) {
     if(执行主体输入 && 归类主体输入)return {新模拟世界状态::入口拒绝,{}};
@@ -3602,8 +2634,6 @@ struct 模拟语言范围前态 final {
         q.新节点组.push_back({{{字段组[类型],基础值{static_cast<std::int64_t>(k)}},
             {字段组[根],模拟世界树根节点}}});return n;
     };
-    std::vector<std::size_t> 延后词典特征;
-    std::vector<bool> 延后词典初值(输入.size(),false);
     const auto 是Q=[](const 新模拟复制准确值& v){return v.种类==新模拟复制值种类::词典材料引用;};
     for(std::size_t i=0;i<输入.size();++i)if(代表[i]==i&&输入[i].完整复制特征) {
         const auto& f=*输入[i].完整复制特征;
@@ -3615,18 +2645,10 @@ struct 模拟语言范围前态 final {
             ||std::any_of(f.历史不同值.begin(),f.历史不同值.end(),是Q)
             ||std::any_of(f.历史值命中信息.begin(),f.历史值命中信息.end(),[&](const auto& h){return 是Q(h.值);})
             ||域含Q(f.实例区间)||域含Q(f.历史聚合)) {
-            if(!s.词典材料||词典材料输入.empty())throw std::logic_error("local dictionary initial material provider unavailable");
-            const auto pos=输入[i].所属存在参数;
-            if(!pos||pos>输入.size()||输入[代表[pos-1]].规格.信息类型!=新方法参数信息类型::词条)
-                throw std::invalid_argument("dictionary initial feature is not owned by a word");
-            延后词典初值[i]=true;延后词典特征.push_back(i);
+            // 单字模拟输入不能提供同库 Q 与正式来源。
+            return {新模拟世界状态::需重新组织输入,{}};
         }
     }
-    for(const auto& Q:词典材料输入)
-        if(!Q.来源存在输入||Q.来源存在输入>输入.size()||!是普通存在(Q.来源存在输入-1))
-            throw std::invalid_argument("copied dictionary source has no local existence input");
-    if(!词典材料输入.empty()&&延后词典特征.empty())
-        throw std::invalid_argument("copied dictionary materials have no initial feature references");
     const auto 场景=新节点(场景种类);
     std::optional<std::size_t> 词条场景;
     if(std::any_of(输入.begin(),输入.end(),[](const auto& p){return p.规格.信息类型==新方法参数信息类型::词条;})) {
@@ -3746,8 +2768,7 @@ struct 模拟语言范围前态 final {
             fields.push_back({字段组[词条词面值],基础值{w.规范化词面}});
             q.新节点组[*词条场景].字段组.push_back({字段组[场景成员引用],基础组内节点引用{index[i]}});
         } else {
-            if(延后词典初值[i]) {index[i]=q.新节点组.size();q.新节点组.emplace_back();}
-            else {
+            {
                 index[i]=新节点(特征种类);
                 const auto 分界槽=语言槽(i);
                 const auto C=分界槽 ? 语言前态->特征组[*分界槽].特征概念节点
@@ -3755,7 +2776,6 @@ struct 模拟语言范围前态 final {
                 q.新节点组[index[i]].字段组.push_back({字段组[特征类型],C});
             }
         }
-        if(延后词典初值[i])continue; // 仅预留身份；完整F与首次Q持有同组发表。
         auto 所在场景=p.规格.信息类型==新方法参数信息类型::词条 ? *词条场景 : 场景;
         if(p.规格.信息类型==新方法参数信息类型::存在) {
             if(const auto found=独立成员场景.find(i);found!=独立成员场景.end())所在场景=found->second;
@@ -3968,7 +2988,6 @@ struct 模拟语言范围前态 final {
     };
     for(std::size_t i=0;i<输入.size();++i) {
         if(代表[i]!=i||输入[i].规格.信息类型!=新方法参数信息类型::特征)continue;
-        if(延后词典初值[i])continue;
         const auto& p=输入[i];
         if(语言槽(i)) continue; // 与本地 R、固定材料和其引用一起由下方图写入。
         if(p.所属语言场景输入) {
@@ -4300,19 +3319,10 @@ struct 模拟语言范围前态 final {
         s.通用输入节点[i]=n;
         if(i>=s.通用绑定.size())continue;
         auto& b=s.通用绑定[i];b.世界场景节点=s.通用场景;
-        if(延后词典初值[代表[i]])b.世界场景节点=p.新节点组.at(*词条场景);
         auto owner = 是普通存在(i)||归类参数[i]||是语言范围(i)||输入[i].规格.信息类型==新方法参数信息类型::词条
             ? std::optional<稳定编码>{n} : 读引用(n,所属);
         if(owner&&*owner!=s.通用场景)if(const auto actual=读引用(*owner,所属))b.世界场景节点=*actual;
         b.有序引用=新方法有序参数引用{static_cast<std::uint32_t>(i+1),输入[i].规格.信息类型,n};
-    }
-    if(!延后词典特征.empty()||(词条场景&&s.词典材料)) {
-        const auto nodes=s.通用输入节点;
-        const auto language=p.新节点组.at(*词条场景);
-        lock.unlock();
-        if(!复制词典材料初值(输入,词典材料输入,延后词典特征,nodes,language))
-            return {新模拟世界状态::需重新组织输入,{}};
-        lock.lock();
     }
     for(const auto& [n,k]:material)s.通用材料.emplace(p.新节点组[n],k);
     for(const auto& [F,input]:s.通用参数)
@@ -4528,140 +3538,8 @@ struct 模拟语言范围前态 final {
             核任务值(原.历史值命中信息[项号].值,特征->历史值命中信息[项号].值);
         }
     }
-    建立本地词典接收场景();
     {std::lock_guard ready(s.互斥);s.样例就绪=true;}
     return {新模拟世界状态::已完成,完成场景};
-}
-bool 新_模拟世界类::复制词典材料初值(const std::vector<新模拟有序参数输入>& 输入,
-    const std::vector<新模拟词典材料复制输入>& 材料输入,const std::vector<std::size_t>& 特征位置,
-    const std::vector<稳定编码>& 本地输入,稳定编码 L) {
-    auto& s=*实现_;
-    auto& owner=*s.词典材料;
-    // O一旦发表立即接管退出责任；后续任何失败均由样例共同退出处理。
-    const auto org=owner.建立或取得材料组织(L,*this);
-    if(org.状态==新词典材料操作状态::资源失败)throw std::bad_alloc{};
-    if(!org.信息)throw std::logic_error("local dictionary material organization unavailable");
-    {std::lock_guard lock(s.互斥);s.词典材料组织=org.信息->节点;
-        s.词典材料来源.resize(材料输入.size());
-        for(std::size_t i=0;i<材料输入.size();++i)s.词典材料来源[i].second=材料输入[i].材料.节点;
-    }
-    if(材料输入.empty())return true; // 空F的首次查询也需要已登记退出责任的本地O。
-    std::vector<新词典内部材料建立请求> requests;
-    requests.reserve(材料输入.size());
-    struct 初值参与 final : 新隔离材料初值参与接口 {
-        实现& state;
-        std::function<新材料结果追加构造(const 新隔离材料组端点&)> build;
-        mutable std::size_t nodeStart=0,fieldCount=0,edgeCount=0;
-        mutable std::vector<std::variant<稳定编码,基础组内节点引用>> endpoints;
-        std::optional<基础片段发布回执> receipt;
-        初值参与(实现& s,decltype(build) f):state(s),build(std::move(f)){}
-        新材料结果追加构造 构造同组初始引用(const 新隔离材料组端点& points) const override {
-            auto result=build(points);
-            std::lock_guard lock(state.互斥);
-            nodeStart=points.后续新节点起点;
-            fieldCount=result.追加请求.追加字段组.size();edgeCount=result.追加请求.追加外部关系组.size();
-            endpoints.reserve(points.材料组.size());
-            for(const auto& p:points.材料组)endpoints.push_back(p.材料定位);
-            state.预留追加(result.追加请求);
-            return result;
-        }
-        void 登记共同发表回执(const 基础片段发布回执& r) noexcept override {
-            std::lock_guard lock(state.互斥);
-            receipt=r; // 成功先保存回执；所有容量已在提交前预留。
-            const auto& nodes=r.新节点组();const auto& fields=r.追加字段关系组();const auto& edges=r.追加外部关系组();
-            state.通用节点.insert(state.通用节点.end(),nodes.begin()+nodeStart,nodes.end());
-            state.通用字段.insert(state.通用字段.end(),fields.end()-fieldCount,fields.end());
-            state.通用外部边.insert(state.通用外部边.end(),edges.end()-edgeCount,edges.end());
-            for(std::size_t i=nodeStart;i<r.新节点初始字段关系组().size();++i) {
-                const auto& group=r.新节点初始字段关系组()[i];
-                state.通用字段.insert(state.通用字段.end(),group.begin(),group.end());
-            }
-            for(std::size_t i=0;i<endpoints.size();++i)
-                state.词典材料来源[i].first=std::visit([&](auto x)->稳定编码 {
-                    if constexpr(std::is_same_v<decltype(x),稳定编码>)return x;
-                    else return nodes[x.索引];
-                },endpoints[i]);
-        }
-    };
-    for(;;) {
-        // 零发表后重新读取来源Q，不用固定的失效输入无限重试。
-        requests.clear();
-        for(const auto& source:材料输入) {
-            auto current=owner.读取材料(source.材料.节点);
-            if(current.状态==新词典材料操作状态::资源失败)throw std::bad_alloc{};
-            if(current.状态==新词典材料操作状态::未找到)return false;
-            if(!current.信息)throw std::logic_error("source dictionary material unavailable");
-            const auto& q=*current.信息;
-            新词典内部材料建立请求 request{org.信息->节点,本地输入.at(source.来源存在输入-1),q.释义语言,
-                q.查询键,q.可信批次标识,q.原包标识,q.外设来源,{}};
-            request.义项组.reserve(q.义项组.size());
-            for(const auto& item:q.义项组)request.义项组.push_back({item.外设消息标识,item.内容});
-            requests.push_back(std::move(request));
-        }
-        auto prepared=owner.准备隔离初值材料组(requests,*this);
-        if(prepared.状态==新词典材料操作状态::资源失败)throw std::bad_alloc{};
-        if(!prepared.准备)throw std::logic_error("local dictionary initial group preparation failed");
-        初值参与 participant(s,[&](const 新隔离材料组端点& points) {
-            新材料结果追加构造 result;auto& q=result.追加请求;
-            模拟结构写入器 writer{q,0,points.后续新节点起点,s.通用场景};
-            const auto value=[&](const 新模拟复制准确值& v)->基础组内字段内容 {
-                const auto* ref=std::get_if<新模拟词典材料引用>(&v.内容);
-                if(v.种类!=新模拟复制值种类::词典材料引用||!ref||!ref->材料输入||ref->材料输入>points.材料组.size())
-                    throw std::invalid_argument("local dictionary initial reference is not a typed group position");
-                return std::visit([](auto x)->基础组内字段内容{return x;},points.材料组[ref->材料输入-1].材料定位);
-            };
-            const auto domain=[&](const 新模拟复制值域& d) {
-                if(const auto* type=std::get_if<特征概念值域>(&d.内容)) {
-                    if(std::holds_alternative<std::vector<稳定编码>>(*type))
-                        throw std::invalid_argument("dictionary finite domain must use typed local references");
-                    return writer.域(*type);
-                }
-                const auto n=writer.节点(3);
-                for(const auto& v:std::get<std::vector<新模拟复制准确值>>(d.内容))writer.写(n,结构引用,value(v));
-                return n;
-            };
-            for(const auto pos:特征位置) {
-                const auto& in=输入.at(pos);const auto& f=*in.完整复制特征;
-                if(in.值||in.材料||in.引用存在参数||in.引用需求输入||!in.集合成员参数组.empty()
-                    ||!in.来源任务成员组.empty()||(in.初值方式==新模拟特征初值方式::复制准确)!=f.当前值.has_value()
-                    ||(in.初值方式!=新模拟特征初值方式::复制准确&&in.初值方式!=新模拟特征初值方式::复制未知))
-                    throw std::invalid_argument("dictionary copied feature has conflicting value authority");
-                const auto F=本地输入.at(pos),W=本地输入.at(in.所属存在参数-1);
-                const auto put=[&](字段 key,基础组内字段内容 v){q.追加字段组.push_back({F,字段组[key],std::move(v)});};
-                put(类型,基础值{static_cast<std::int64_t>(特征种类)});put(根,模拟世界树根节点);
-                put(所属,W);put(特征类型,in.规格.范围概念节点);
-                q.追加字段组.push_back({W,字段组[词条特征引用],F});
-                q.追加外部关系组.push_back({s.通用场景,F,基础外部关系类型::父子});
-                if(f.实例单位)put(结构单位引用,*f.实例单位);
-                if(f.实例区间)put(完整实例区间引用,基础组内节点引用{domain(*f.实例区间)});
-                if(f.历史聚合)put(完整聚合引用,基础组内节点引用{domain(*f.历史聚合)});
-                if(f.当前值)put(当前材料,value(*f.当前值));
-                if(f.标准值)put(标准值引用,value(*f.标准值));
-                // Q历史的唯一承载是命中记录；不另存第二组历史值引用。
-                for(const auto& h:f.历史值命中信息) {
-                    if(h.命中次数<0)throw std::invalid_argument("negative dictionary history count");
-                    const auto n=writer.节点();writer.写(n,结构引用,value(h.值));writer.数(n,命中次数值,h.命中次数);
-                    put(历史命中引用,基础组内节点引用{n});
-                }
-            }
-            补齐隔离追加联合预期(q);
-            return result;
-        });
-        const auto published=owner.提交隔离初值材料首次持有(*prepared.准备,participant);
-        if(published.状态==基础节点组追加状态::已完成) {
-            const auto done=owner.完成隔离初值材料发表(*prepared.准备);
-            if(done.状态!=新词典材料操作状态::已完成||!participant.receipt)
-                throw std::logic_error("published dictionary initial group completion missing");
-            return true;
-        }
-        owner.取消隔离初值材料准备(*prepared.准备);
-        if(published.状态==基础节点组追加状态::资源失败)throw std::bad_alloc{};
-        if(published.状态!=基础节点组追加状态::预期不符&&published.状态!=基础节点组追加状态::引用不存在
-            &&published.状态!=基础节点组追加状态::节点不存在)
-            throw std::logic_error("local dictionary initial group publication rejected");
-        // 本轮零发表才可重新准备；已发表Q/F不会走到这里。
-        std::this_thread::yield();
-    }
 }
 namespace {
 struct 模拟需求前提变化 final {};
@@ -5242,128 +4120,19 @@ bool 新_模拟世界类::尝试释放有序样例() {
     auto& s=*实现_;
     bool open=false;
     停止样例后继发布();
-    {std::lock_guard lock(s.互斥);if(s.词典在途 || s.归类动作在途 || s.归类观察在途)return false;open=s.通用&&s.记录写回;}
+    {std::lock_guard lock(s.互斥);if(s.归类动作在途 || s.归类观察在途)return false;open=s.通用&&s.记录写回;}
     // 关闭会锁外询问协作停止，不能持world锁调用该回调。
     if(open)(void)结束记录复制上下文读取();
     std::unique_lock lock(s.互斥);
     if(!s.通用)return true;
-    if(s.词典材料组织||!s.词典查询责任.empty()||!s.词典接收值组.empty()) {
-        const auto O=s.词典材料组织;
-        const auto keys=s.词典查询责任;
-        const auto values=s.词典接收值组;
-        lock.unlock();
-        for(;;) {
-            std::vector<新词典记录退出准备> records;
-            std::set<稳定编码> distinct;
-            for(const auto& key:keys) {
-                const auto read=s.词典记录->按调用来源读取查询记录(key);
-                if(read.状态==新词典记录操作状态::未找到)continue; // 私有查询尚未发表。
-                if(read.状态==新词典记录操作状态::资源失败)throw std::bad_alloc{};
-                本地词典要求(read.信息.has_value(),"local dictionary query exit identity unavailable");
-                if(!distinct.insert(read.信息->查询记录).second)continue;
-                auto p=s.词典记录->准备查询记录退出(read.信息->查询记录,新词典记录退出用途::隔离整样例退出,this);
-                if(p.状态==新词典记录操作状态::资源失败)throw std::bad_alloc{};
-                本地词典要求(p.准备.has_value(),"local dictionary query exit preparation unavailable");
-                records.push_back(std::move(*p.准备));
-            }
-            std::unique_ptr<新词典材料退出准备> material;
-            if(O) {
-                auto p=s.词典材料->准备隔离材料组织退出(*O,*this);
-                if(p.状态==新词典材料操作状态::资源失败)throw std::bad_alloc{};
-                本地词典要求(p.准备!=nullptr,"local dictionary exit organization unavailable");
-                material=std::move(p.准备);
-            }
-            基础节点组追加请求 q;
-            {std::lock_guard snapshot(s.互斥);
-                q.删除节点组=s.通用节点;q.删除字段关系组=s.通用字段;q.删除外部关系组=s.通用外部边;
-                s.合并词典回执退出(q);
-            }
-            const auto current=全局基础数据集.查询节点组完整结构(q.删除节点组);
-            if(current.状态==基础结构操作状态::资源失败)throw std::bad_alloc{};
-            本地词典要求(current.状态==基础结构操作状态::已完成,"local dictionary exit graph unavailable");
-            const std::set<稳定编码> 删除字段(q.删除字段关系组.begin(),q.删除字段关系组.end());
-            std::set<稳定编码> 引用目标;
-            for(const auto& n:current.节点组) {
-                本地词典要求(n.快照.has_value(),"owned simulation node disappeared before exit");
-                for(const auto& field:n.快照->结构.字段组) {
-                    if(!删除字段.contains(field.编码))continue;
-                    if(const auto* target=std::get_if<稳定编码>(&field.内容))引用目标.insert(*target);
-                }
-                q.预期联合节点组.push_back(*n.快照);
-            }
-            for(const auto node:q.删除节点组)引用目标.erase(node);
-            if(!引用目标.empty()) {
-                // 回执及状态可引用其他所有者的节点；本片段只保护其旧引用端点。
-                auto targets=全局基础数据集.查询节点组完整结构({引用目标.begin(),引用目标.end()});
-                if(targets.状态==基础结构操作状态::资源失败)throw std::bad_alloc{};
-                本地词典要求(targets.状态==基础结构操作状态::已完成&&targets.节点组.size()==引用目标.size(),
-                    "local dictionary exit reference targets unavailable");
-                for(auto& n:targets.节点组) {
-                    本地词典要求(n.快照.has_value(),"local dictionary exit reference target missing");
-                    q.预期联合节点组.push_back(std::move(*n.快照));
-                }
-            }
-            const auto own=全局基础数据集.封存原子追加片段(q);
-            if(own.状态==基础节点组追加状态::资源失败)throw std::bad_alloc{};
-            if(!own.片段)throw std::runtime_error("local dictionary exit fragment invalid; status="
-                +std::to_string(static_cast<unsigned>(own.状态)));
-            std::vector<基础封存追加片段> other;
-            try {
-                for(auto& record:records)other.push_back(s.词典记录->封存查询记录退出(record));
-                if(material)other.push_back(s.词典材料->封存材料退出(*material));
-            }catch(新词典记录操作状态 status){
-                if(status==新词典记录操作状态::资源失败)throw std::bad_alloc{};
-                throw std::logic_error("local dictionary record exit sealing rejected");
-            }catch(新词典材料操作状态 status){
-                if(status==新词典材料操作状态::资源失败)throw std::bad_alloc{};
-                throw std::logic_error("local dictionary material exit sealing rejected");
-            }
-            基础片段组合结果 direct;
-            std::shared_ptr<const 基础片段组合结果> held;
-            基础节点组追加状态 status;
-            const auto offset=values.empty()?std::size_t{1}:std::size_t{2};
-            if(values.empty()) {
-                std::vector<基础封存追加片段> all{*own.片段};all.insert(all.end(),other.begin(),other.end());
-                direct=全局基础数据集.原子追加封存片段组(all);status=direct.状态;
-            } else {
-                新消息集合退出来源 source{*own.片段,q.删除字段关系组,q.删除外部关系组};
-                auto retention=s.词典保持->准备消息集合保持退出(values,*s.词典值,std::move(source));
-                status=retention.状态;
-                if(retention.准备) {
-                    auto result=s.词典保持->提交消息集合保持联合退出(*retention.准备,other);
-                    status=result.状态;held=std::move(result.共同回执);
-                }
-            }
-            if(status==基础节点组追加状态::已完成) {
-                const auto& receipts=held?held->片段回执组:direct.片段回执组;
-                本地词典要求(receipts.size()==offset+records.size()+(material?1:0),"local dictionary joint exit receipts missing");
-                // 所有owner先登记成功，再执行索引收尾；任何后续问题都不能重放删除。
-                for(std::size_t i=0;i<records.size();++i)s.词典记录->登记查询记录退出发表(records[i],receipts[offset+i]);
-                if(material)s.词典材料->登记材料退出发表(*material,receipts[offset+records.size()]);
-                for(auto& record:records)s.词典记录->完成查询记录退出(record);
-                if(material)s.词典材料->完成材料退出(*material);
-                break;
-            }
-            for(auto& record:records)s.词典记录->取消查询记录退出(record);
-            if(material)s.词典材料->取消材料退出(*material);
-            if(status==基础节点组追加状态::引用仍存在)return false;
-            if(status==基础节点组追加状态::资源失败)throw std::bad_alloc{};
-            本地词典要求(status==基础节点组追加状态::预期不符
-                ||status==基础节点组追加状态::节点不存在||status==基础节点组追加状态::引用不存在,
-                "local dictionary joint exit rejected");
-            std::this_thread::yield();
-        }
-        lock.lock();s.词典材料组织.reset();s.词典材料来源.clear();
-    } else {
+    {
         基础节点组追加请求 q;
         q.删除节点组=s.通用节点;q.删除字段关系组=s.通用字段;q.删除外部关系组=s.通用外部边;
-        s.合并词典回执退出(q);
         const auto r=全局基础数据集.原子删除节点结构(q.删除节点组,q.删除字段关系组,q.删除外部关系组);
         if(r==基础结构操作状态::引用仍存在)return false;
         if(r==基础结构操作状态::资源失败)throw std::bad_alloc{};
         if(r!=基础结构操作状态::已完成)throw std::runtime_error("simulation temporary node exit failed");
     }
-    s.词典接收定位.reset();s.词典查询责任.clear();s.词典接收值组.clear();
     s.通用=false;s.通用执行分支.reset();s.通用绑定.clear();s.通用输入节点.clear();s.通用参数.clear();s.通用材料.clear();s.复制材料来源顺序.clear();s.通用任务.clear();s.任务成员读取组.clear();
     s.本地语言范围.reset();
     s.本地归类材料.clear();s.本地需求.clear();s.本地理解.clear();s.本地确认.clear();s.本地要求.clear();s.本地语言场景.clear();s.内容参数位置.clear();s.内容读取组.clear();s.归类名称读取组.clear();
@@ -5373,8 +4142,8 @@ bool 新_模拟世界类::尝试释放有序样例() {
     s.当前调用.reset();s.停止检查={};s.请求取消=false;
     s.执行主体来源.reset();s.归类主体来源.reset();s.归类调用组.clear();s.本地执行主体.reset();s.需求动作许可.reset();
     s.消息定义保护={};
-    s.词典回执组.clear();s.通用节点.clear();s.通用字段.clear();s.通用外部边.clear();s.通用事件.clear();s.消息事件组.clear();s.消息序号=0;
-    auto runtime=std::move(s.词典运行);lock.unlock();runtime.reset();
+    s.通用节点.clear();s.通用字段.clear();s.通用外部边.clear();s.通用事件.clear();s.消息事件组.clear();s.消息序号=0;
+    lock.unlock();
     return true;
 }
 
@@ -7812,8 +6581,6 @@ std::optional<新隔离调用证据> 新_模拟世界类::读取已关闭调用�
     const auto cancelled=读值(N,调用取消值);
     if(!cancelled||(*cancelled!=0&&*cancelled!=1))throw std::runtime_error("isolation cancellation corrupt");
     新隔离调用证据 r;r.身份={N,s.通用方法,s.通用场景,读引用(N,调用主动作引用)};r.已请求取消=*cancelled!=0;
-    const auto dictionary=读取本地词典调用(N);
-    if(dictionary)r.词典读取=dictionary->回执;
     // 只交付本调用已保存的归类回执，不从当前特征重建历史结果。
     const auto classification=s.归类调用组.find(N);
     if(classification!=s.归类调用组.end())r.词条归类=classification->second.回执;

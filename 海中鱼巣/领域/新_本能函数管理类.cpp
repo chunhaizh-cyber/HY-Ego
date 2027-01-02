@@ -5,7 +5,7 @@
 
 #include "新_任务类.h"
 #include "语言分界.数据.h"
-#include "数据服务.词典材料类.h"
+#include "词典.数据.h"
 #include "任务.学习查找.h"
 #include "概念_存在类.h"
 #include "概念_特征类.h"

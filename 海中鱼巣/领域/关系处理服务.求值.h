@@ -266,6 +266,6 @@ using 判断操作 = RS(关系求值&, const 判断实参&);
 // 需要本次模拟或词典来源的判断必须独立核对来源、绑定、完整读据和见证。
 using 带来源判断操作 = 统一关系处理结果(关系求值&, const 统一关系使用&,
     std::vector<基础联合节点快照>&, bool, std::optional<std::int64_t>,
-    const 新_模拟世界类*, const 词典材料类*);
+    const 新_模拟世界类*);
 
 } // namespace 海中鱼巣::关系处理内部

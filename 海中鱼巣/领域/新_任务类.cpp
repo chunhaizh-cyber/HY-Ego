@@ -8,7 +8,7 @@
 #include "任务.学习来源.h"
 #include "任务.学习查找.h"
 #include "任务.方法选择.h"
-#include "数据服务.词典材料类.h"
+#include "词典.数据.h"
 #include "任务.学习词典.h"
 #include "学习.正式需求.h"
 #include "本能交互.运行接口.h"

@@ -1,7 +1,6 @@
 #include "自检.当前内存结构.h"
 #include "自检.学习激活.h"
 #include "自检.学习查找.h"
-#include "自检.学习词典.h"
 #include <cstdlib>
 #include "新_外设世界树类.h"
 #include "服务值结算.本能运行服务.h"
@@ -2332,20 +2331,6 @@ bool 验证(bool 管理承接, bool 自我交接 = false, bool 资格读据 = fa
     任务.初始化任务治理场景组织();
     const auto E = *根.自我存在;
     if (同词跨义) return 核同词跨义(世界, w, 学习, E, {*基.安全值特征类型根, *基.服务值特征类型根}, 时);
-    if (学习查找) {
-        wchar_t 模式[32]{};
-        std::size_t n=0;
-        if (_wgetenv_s(&n,模式,32,L"HY_EGO_S7D_FIXTURE")) return false;
-        if (std::wstring_view(模式)==L"offline") {
-            const auto 中文=w.语言服务.建立或取得语言({"zh-CN",{}});
-            const auto 名=类型.读取先天特征类型槽(先天特征类型槽::概念名称挂接);
-            if (!中文.语言节点 || !名.类型根) return false;
-            新_外设世界树类 外设(世界);
-            (void)外设.初始化();
-            return 核学习词典登记({世界,语言世界,外设,投影,学习,w,任务,自我,*管理,需求,方法,
-                E,*人类.概念节点,*中文.语言节点,*名.类型根});
-        }
-    }
     const auto 建队 = [&] { return 学习.建立或取得自我学习队列(w.存在服务, E, 1); };
     新学习队列结果 左, 右;
     {
