@@ -1,6 +1,7 @@
 #pragma once
 #include "结构.定键.h"
 #include "结构.状态.h"
+#include "词典.义项.h"
 
 namespace 海中鱼巣 {
 struct 重构_任务归属布局 {
@@ -24,14 +25,34 @@ struct 重构_迁移定义 {
     基础数据::稳定码 节点{},任务角色{},目标类型{};
     bool operator==(const 重构_迁移定义&) const = default;
 };
+// §6.4 记录仅由所属 X 或 N 持有，A 取自主动作，不在记录上重复保存。
+struct 重构_查阅回执 {
+    using 码=基础数据::稳定码;
+    码 身份{},词条{},特征{},场景{},记录{},材料{},前态{},后态{},动态{};
+    新词典查阅结局 结局{};
+    enum class 阶段 : std::int64_t { 未取得=1, 已取得未采用, 已采用 } 采用{};
+    enum class 变化 : std::int64_t { 未开始, 待处理, 已形成, 无需形成 } 进度{};
+    std::optional<std::int64_t> 原因;
+    bool operator==(const 重构_查阅回执&) const = default;
+};
 class 重构_任务类 final {
+    std::array<基础数据::稳定码,16> 查阅键_{};
+    struct 查阅原件 {
+        重构_查阅回执 值;
+        std::array<基础数据::稳定码,17> 字段{};
+    };
+    bool 读查阅(基础数据::稳定码,查阅原件&,基础数据::变化组&,重构_结构回执&) const;
+    bool 首持查阅(基础数据::稳定码,const 重构_查阅回执&,const std::optional<基础数据::端点>&,
+        基础数据::变化组&,基础数据::本片位置&,重构_结构回执&) const;
+    bool 续持查阅(const 查阅原件&,std::optional<基础数据::稳定码>,std::optional<基础数据::端点>,
+        std::optional<基础数据::端点>,std::optional<std::int64_t>,基础数据::变化组&,重构_结构回执&) const;
     friend class 动作方法投影服务;
     重构_结构回执 核迁移表(基础数据::稳定码,bool,std::vector<重构_迁移定义>&,基础数据::变化组* = nullptr) const noexcept;
     friend class 新_任务管理线程类;
     friend class 重构_停门装配;
     std::array<基础数据::稳定码,2> 工作键_{};
     std::array<基础数据::稳定码,8> 记录键_{};
-    std::array<基础数据::稳定码,28> 执行键_{};
+    std::array<基础数据::稳定码,38> 执行键_{};
     std::array<基础数据::稳定码,19> 评估键_{};
     std::array<基础数据::稳定码,11> 要求键_{};
     std::array<基础数据::稳定码,26> 候选键_{};

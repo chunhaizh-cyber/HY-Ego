@@ -16,6 +16,11 @@ constexpr std::array<const char*, 9> 标记{类型标记,
     "HY-Ego/4240/语言创建UTC纳秒字段/v1", "HY-Ego/4240/自然语言组织根类型/v1",
     "HY-Ego/2340/经确认先天定义来源/v1","HY-Ego/2340/知识来源原文/v1"};
 constexpr std::array<std::size_t, 9> 类型位{0,6,0,0,0,0,0};
+constexpr std::array 递归名{"HY-Ego/词典/递归来源/v1","HY-Ego/词典/递归主动作/v1",
+    "HY-Ego/词典/递归根材料/v1","HY-Ego/词典/递归父/v1","HY-Ego/词典/递归释义语言/v1",
+    "HY-Ego/词典/递归父消息定位/v1","HY-Ego/词典/递归行号/v1","HY-Ego/词典/递归行起点/v1",
+    "HY-Ego/词典/递归起始标量/v1","HY-Ego/词典/递归结束标量/v1","HY-Ego/词典/递归词头/v1",
+    "HY-Ego/词典/递归词头语种/v1"};
 constexpr std::array 词义键{"HY-Ego/7232/类型化枚举词义/v1","HY-Ego/7232/词义词条/v1",
     "HY-Ego/7232/词义枚举范围/v1","HY-Ego/7232/词义枚举成员/v1","HY-Ego/7232/词义出处/v1"};
 constexpr std::array 交往键{重构_表达需求类型键,"HY-Ego/7240/表达需求登记/v1",
@@ -59,7 +64,8 @@ bool 已批准(std::string_view 键) { return 键 == "zh-CN" || 键 == "en"; }
         if (&库_ != &材料_.库_) { 回.状态 = 判::输入非法; return; }
         if (!材料_.就绪_) { 回.状态 = 判::未初始化; return; }
         if (!初始化键(库_, 方式, 标记, 键_, 回, 类型位)) return;
-        if (!初始化键(库_,方式,交往键,表达键_,回) ||
+        if (!初始化键(库_,方式,递归名,递归键_,回) ||
+            !初始化键(库_,方式,交往键,表达键_,回) ||
             !初始化键(库_,方式,问名,问键_,回) ||
             !初始化键(库_,方式,版本名,版本键_,回) ||
             !初始化键(库_,方式,词义键,词义键_,回))return;
@@ -634,5 +640,60 @@ bool 重构_语言类::参加本问(const 重构_本问& 问,本片位置& 位,�
     if(问.重述)for(size_t i=0;i<版本栏.size();++i)
         组.项.emplace_back(变化项{新字段{位,版本键_[i],端点{(*问.重述).*版本栏[i]}}});
     return true;
+}
+}
+
+namespace 海中鱼巣 {
+bool 重构_语言类::办递归来源(const 重构_递归词段& 段,稳定码& 出,变化组& 联,答& 回,bool 建) const {
+    const auto& K=递归键_;
+    const std::array 引{K[0],段.主动作,段.根材料,段.父,段.语言};
+    auto 拒=[&](判 由=判::引用冲突){回.状态=由;return false;};
+    if(段.行号<0 || 段.行首<0 || 段.起<0 || 段.止<=段.起 || 段.词面.empty() ||
+       段.父消息==稳定码{} || std::find(引.begin(),引.end(),稳定码{})!=引.end())return 拒(判::输入非法);
+    auto 定位=段.父消息.转十进制();
+    if(auto* 错=std::get_if<结论>(&定位))return 拒(映射失败(*错));
+    const std::array<直接值,7> 材{std::get<std::string>(定位),段.行号,段.行首,段.起,段.止,段.词面,std::string{"zh"}};
+    读取结果 读;
+    if(!取保护(库_,读取请求{{读取项{目标引用项{段.父,K[3]}}}},读,联,回))return false;
+    稳定码 本{};
+    for(const auto& 行:读.逐项.front()){
+        auto* 字=行.全项 ? std::get_if<字段关系>(&*行.全项) : nullptr;
+        if(!字 || 字->宿主==稳定码{})return 拒(判::损坏);
+        const auto E=字->宿主;
+        读取请求 求;读取结果 复;
+        for(size_t i=0;i<K.size();++i)求.项.emplace_back(读取项{宿主字段项{E,i ? K[i] : 键_[0]}});
+        if(!取保护(库_,求,复,联,回))return false;
+        for(size_t i=0;i<引.size();++i)
+            if(!核引用(复.逐项.at(i),E,i ? K[i] : 键_[0],引[i],回))return false;
+        bool 同=true;
+        for(size_t i=0;i<材.size();++i){
+            auto* 实=取值(复.逐项.at(5+i),E,K[5+i],回);
+            if(!实 || 实->index()!=材[i].index())return 拒(判::损坏);
+            if(*实!=材[i]){
+                if(i==0 || i==1 || i==3 || i==4)同=false;
+                else if(同 && i>=5)return 拒();
+                else if(i==2 && 同)return 拒();
+            }
+        }
+        if(!同)continue;
+        if(本!=稳定码{})return 拒(判::重复);
+        本=E;
+    }
+    if(本!=稳定码{}){
+        if(出!=稳定码{} && 出!=本)return 拒();
+        if(!同根复核(库_,联,回))return false;
+        出=本;return true;
+    }
+    if(!建 || 出!=稳定码{})return 拒(判::未找到);
+    if(!联.项.empty())return 拒(判::输入非法);
+    本片位置 位{0};
+    联.项.emplace_back(变化项{新节点{}});
+    for(size_t i=0;i<引.size();++i)联.项.emplace_back(变化项{新字段{位,i ? K[i] : 键_[0],端点{引[i]}}});
+    for(size_t i=0;i<材.size();++i)联.项.emplace_back(变化项{新字段{位,K[5+i],材[i]}});
+    if(!准备发表(联,回))return false;
+    const auto 总=联.项.size();
+    if(!核发表(库_.发布({std::move(联)}),总,回))return false;
+    出=回.发表->映射.at(0).编码;联={};
+    return 办递归来源(段,出,联,回,false);
 }
 }

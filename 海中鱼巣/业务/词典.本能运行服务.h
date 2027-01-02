@@ -2,6 +2,8 @@
 
 #include "新_世界树类.h"
 #include "世界树.词典组合.h"
+#include <mutex>
+#include <map>
 #include "../领域/结构.方法.h"
 #include "../领域/本能词典.运行接口.h"
 
@@ -30,6 +32,19 @@ struct 重构_定向查词输入 {
     重构_词条键 键;
     基础数据::稳定码 所在场景,来源场景;
     std::string 批次;
+};
+struct 重构_查词工作环境 {
+    const 重构_词典读口& 环;
+    重构_特征值类& 值;
+    const 重构_加工服务& 加工;
+    const 重构_方法类& 方法;
+    const 重构_先天概念类& 图;
+    const 重构_词条类& 词条;
+    const 重构_词典材料类& 材;
+    重构_概念身份 词域,材料型;
+    基础数据::稳定码 语言场景,释义语言;
+    std::shared_ptr<const 离线词典数据源> 包;
+    std::string 原包;
 };
 class 新_外设世界树类;
 class 新_任务管理线程类;
@@ -63,10 +78,28 @@ public:
 private:
     // 任务所有者核 X 及主动作。只处理已发生动作的接收和首次材料参与，不单独提交 Q。
     friend class 重构_任务承接;
+    friend class 新_任务工作线程类;
+public:
     class 本次查阅 final {
+        friend class 重构_任务承接;
+        friend class 新_任务工作线程类;
+        std::mutex 锁;
+        基础数据::稳定码 执行{},主动作{};
         friend class 词典本能运行服务;
         重构_世界树词典组合::批据 批;
+        std::map<基础数据::稳定码,重构_世界树词典组合::批据> 子批;
+        bool 已取得副本() const noexcept {return 批.有副本();}
+    public:
+        本次查阅()=default;
     };
+private:
+    struct 递归定位 {
+        基础数据::稳定码 消息{};
+        std::int64_t 行{},起{},止{};
+    };
+    static 重构_查询结果 查递归词段(本次查阅&,const 重构_查词工作环境&,
+        const 重构_语言类&,const struct 重构_查阅回执&,const 重构_词条键&,
+        基础数据::稳定码,std::span<const 递归定位>) noexcept;
     static 重构_查询结果 接收本次查阅(本次查阅&,const 重构_词典读口&,重构_特征值类&,
         const 重构_加工服务&,const 重构_查询来源&,const 重构_查词输入结果::取材&,
         const std::string&,const std::shared_ptr<const 离线词典数据源>&) noexcept;
@@ -108,3 +141,10 @@ private:
 };
 
 } // namespace 海中鱼巣
+
+namespace 海中鱼巣 {
+struct 重构_查词调用 {
+    const 重构_查词工作环境& 环境;
+    词典本能运行服务::本次查阅 上下文;
+};
+}

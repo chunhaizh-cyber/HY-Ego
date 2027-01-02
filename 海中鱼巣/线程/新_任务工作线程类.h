@@ -241,6 +241,8 @@ struct 重构_前驱环境;
 struct 重构_引述成文;
 struct 重构_询问筹办据;
 class 新_任务工作线程类 final {
+    static 重构_结构回执 运行查词(const 重构_承接输入&,struct 重构_执行事实&,
+        struct 重构_查词调用&,std::int64_t,struct 重构_查阅回执&) noexcept;
     static 重构_结构回执 运行询问(struct 重构_询问调用&);
     static 重构_结构回执 交付询问筹办(const 重构_承接输入&,重构_调度工作域&,const 重构_调度读取&,
         const 重构_方法登记环境&,const 重构_引述成文&,重构_询问筹办据&) noexcept;

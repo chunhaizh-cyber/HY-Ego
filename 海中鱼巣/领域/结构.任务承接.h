@@ -58,6 +58,14 @@ struct 重构_窗口绑定 {
     基础数据::稳定码 队列类型{};
     bool operator==(const 重构_窗口绑定&) const = default;
 };
+struct 重构_查词绑定 {
+    using 码=基础数据::稳定码;
+    码 任务{},实例{},分支{},配对{},要求{},动作{},交付{};
+    std::array<重构_询问绑定::对位,6> 参数{};
+    码 声明{},语言{},合同{},外设场景{};
+    std::string 原词面,语种,查询词面,批次,原包;
+    bool operator==(const 重构_查词绑定&) const = default;
+};
 struct 重构_执行冻结 {
     重构_询问绑定 绑定;
     重构_任务现态 待执;
@@ -65,6 +73,7 @@ struct 重构_执行冻结 {
     std::uint64_t 工作号{};
     std::optional<重构_窗口绑定> 窗口{};
     基础数据::稳定码 窗口交付方案{}; // 正式设备结果取得途径，不能用登记结果替代
+    std::optional<重构_查词绑定> 查词{};
     bool operator==(const 重构_执行冻结&) const = default;
 };
 struct 重构_执行事实 {
@@ -149,6 +158,12 @@ class 重构_任务承接 final : public 重构_登记所有者 {
     const struct 重构_表达条件结果* 外证_{};
     const 重构_窗口绑定* 冻窗_{};
     bool 核本次授权(const 重构_执行事实&,std::int64_t&,基础数据::变化组&,重构_结构回执&,bool) const;
+    重构_结构回执 交付查词实参(const struct 重构_查词工作环境&,const struct 重构_定向查词输入&,
+        const 重构_实例交接&,基础数据::稳定码,基础数据::稳定码,重构_执行冻结&,基础数据::变化组&) const noexcept;
+    bool 核查词冻结(const 重构_执行冻结&,基础数据::端点,基础数据::变化组&,重构_结构回执&) const;
+    bool 核查词动作(const 重构_执行事实&,const 重构_加工服务&,基础数据::变化组&,重构_结构回执&) const;
+    重构_结构回执 执行查阅(重构_执行事实&,struct 重构_查词调用&,
+        std::int64_t,重构_查阅回执&) const noexcept;
     bool 登记入尾动作(重构_执行事实&,std::int64_t,基础数据::变化组&,struct 重构_入尾依据&,重构_结构回执&) const;
     bool 核窗口预计(const 重构_窗口绑定&,基础数据::变化组&,重构_结构回执&) const;
     const class 重构_语言类* 语言_{};

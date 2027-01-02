@@ -23,6 +23,7 @@ struct 重构_词典入口结果 : 重构_结构回执 {
 class 重构_世界树词典组合 final {
     using 码=基础数据::稳定码;
     friend class 词典本能运行服务;
+    friend class 重构_任务承接;
     // 仅由原本能运行服务在取得实际调用来源、原批次及提供者后提交。
     class 批据 final {
         friend class 重构_世界树词典组合;
@@ -30,6 +31,7 @@ class 重构_世界树词典组合 final {
         std::shared_ptr<const class 离线词典数据源> 所用;
     public:
         批据()=default;
+        bool 有副本() const noexcept {return 已查.has_value();}
         批据(const 批据&)=delete;
         批据& operator=(const 批据&)=delete;
     };
@@ -38,6 +40,15 @@ class 重构_世界树词典组合 final {
         const std::shared_ptr<const class 离线词典数据源>&) noexcept;
     static 重构_查询结果 续接(const 重构_词典读口&,const 重构_加工服务&,码) noexcept;
     static 重构_内部词典结果 读材料(const 重构_词典读口&,const 重构_词典材料类&,码,基础数据::变化组*) noexcept;
+    struct 采用片 {
+        std::optional<码> 前;
+        std::optional<基础数据::端点> 后,动态;
+        std::optional<std::int64_t> 原因;
+    };
+    static bool 准备采用(const 重构_词典读口&,const 重构_词典材料类&,码,码,码,码,码,
+        采用片&,基础数据::变化组&,重构_结构回执&);
+    static bool 续接采用(const 重构_词典读口&,const 重构_加工服务&,码,码,码,码,码,码,码,
+        采用片&,基础数据::变化组&,重构_结构回执&);
     static bool 核接收(const 重构_词典读口&,const 重构_外设来源信息&,const 重构_查询记录&,
         重构_值史投影&,std::optional<重构_固定投影>&,基础数据::变化组&,重构_结构回执&);
     static 重构_查询结果 取(const 重构_词典读口&,码,码,const 重构_查询来源*,

@@ -294,6 +294,13 @@ constexpr std::uint64_t 段长=std::uint64_t{1}<<32;
             "HY-Ego/5260/要求实例位置/v1","HY-Ego/5260/要求信息类型/v1","HY-Ego/5260/要求范围/v1",
             "HY-Ego/5260/要求条件核查起始态/v1","HY-Ego/5260/要求执行分支/v1","HY-Ego/5260/要求来源配对/v1"};
         if(!初始化键(*登记_.库_,式,要求名,要求键_,回)){要求键_={};return;}
+        constexpr std::array 查阅名{"HY-Ego/5260/执行词典回执/v1","HY-Ego/5260/查词典回执类型/v1",
+            "HY-Ego/5260/查阅格式/v1","HY-Ego/5260/查阅词条/v1","HY-Ego/5260/查阅材料特征/v1",
+            "HY-Ego/5260/查阅场景定位/v1","HY-Ego/5260/查阅记录定位/v1","HY-Ego/5260/查阅结局/v1",
+            "HY-Ego/5260/查阅采用阶段/v1","HY-Ego/5260/查阅本次新态/v1","HY-Ego/5260/查阅材料/v1",
+            "HY-Ego/5260/查阅前态/v1","HY-Ego/5260/查阅后态/v1","HY-Ego/5260/查阅变化阶段/v1",
+            "HY-Ego/5260/查阅无需形成原因/v1","HY-Ego/5260/查阅变化/v1"};
+        if(!初始化键(*登记_.库_,式,查阅名,查阅键_,回)){查阅键_={};return;}
         constexpr std::array 执行名{"HY-Ego/5260/询问执行实例/v1","HY-Ego/5260/任务执行/v1",
             "HY-Ego/5260/执行任务/v1","HY-Ego/5260/执行方法/v1","HY-Ego/5260/执行分支/v1","HY-Ego/5260/执行配对/v1",
             "HY-Ego/5260/执行要求/v1","HY-Ego/5260/执行动作定义/v1","HY-Ego/5260/执行者/v1","HY-Ego/5260/交付方案/v1",
@@ -303,7 +310,10 @@ constexpr std::uint64_t 段长=std::uint64_t{1}<<32;
             "HY-Ego/5260/执行结束时间/v1","HY-Ego/5260/结束待评估状态/v1","HY-Ego/5260/表达执行实例/v1",
             "HY-Ego/5260/预计场景标识态/v1","HY-Ego/5260/预计存在标识态/v1",
             "HY-Ego/5260/预计队列类型/v1","HY-Ego/5380/同次窗口交付取证方案/v1",
-            "HY-Ego/0050/本次冻结现实执行自我授权时刻/v1"};
+            "HY-Ego/0050/本次冻结现实执行自我授权时刻/v1","HY-Ego/5260/查词典执行实例/v1",
+            "HY-Ego/词典/执行声明/v1","HY-Ego/词典/词条语种/v1","HY-Ego/词典/规范合同/v1",
+            "HY-Ego/词典/原词面/v1","HY-Ego/词典/查询语种/v1","HY-Ego/词典/查询词面/v1",
+            "HY-Ego/词典/冻结批次/v1","HY-Ego/词典/冻结原包/v1","HY-Ego/词典/冻结场景标识/v1"};
         if(!初始化键(*登记_.库_,式,执行名,执行键_,回)){执行键_={};return;}
         constexpr std::array 评估名{"HY-Ego/5260/影响评估/v1","HY-Ego/5260/评估任务/v1","HY-Ego/5260/评估需求/v1",
             "HY-Ego/5260/评估执行/v1","HY-Ego/5260/评估方法/v1","HY-Ego/5260/评估需求结果/v1",
@@ -514,5 +524,125 @@ static_assert(std::size(迁移对)==55);
         if(联)for(auto& 项:组.前提)联->前提.push_back(std::move(项));
         出=std::move(表);回.状态=判::已读;
     });
+}
+}
+
+namespace 海中鱼巣 {
+using namespace 基础数据;
+namespace {
+bool 查阅拒绝(答& 回,判 因=判::损坏){回.状态=因;return false;}
+}
+bool 重构_任务类::读查阅(稳定码 X,查阅原件& 原,变化组& 联,答& 回) const {
+    const auto& k=查阅键_;
+    if(!登记_.库_ || k[0]==稳定码{} || X==稳定码{})return 查阅拒绝(回,判::输入非法);
+    auto& 库=*登记_.库_;
+    原={};
+    读取结果 果;
+    if(!取保护(库,读取请求{{读取项{宿主字段项{X,k[0]}}}},果,联,回))return false;
+    if(果.逐项.at(0).empty())return true;
+    auto* 持=单字段(果.逐项.at(0),X,k[0],回);
+    auto* 点=持 ? std::get_if<稳定码>(&持->内容) : nullptr;
+    if(!点 || *点==稳定码{} || *点==X)return 查阅拒绝(回);
+    auto& r=原.值;
+    const auto Y=r.身份=*点;
+    原.字段[0]=持->编码;
+    读取请求 求{{读取项{目标引用项{Y,k[0]}},读取项{宿主字段项{Y,键_[0]}}}};
+    for(size_t i=2;i<=15;++i)求.项.emplace_back(读取项{宿主字段项{Y,k[i]}});
+    if(!取保护(库,求,果,联,回))return false;
+    const auto& 行=果.逐项;
+    if(!核引用(行.at(0),X,k[0],Y,回)||!核引用(行.at(1),Y,键_[0],k[1],回))return false;
+    std::array<const 字段关系*,16> 栏{};
+    for(size_t i=2;i<栏.size();++i){
+        if(i>=10 && 行.at(i).empty())continue;
+        if(!(栏[i]=单字段(行.at(i),Y,k[i],回)))return false;
+        原.字段[i]=栏[i]->编码;
+    }
+    auto 数=[&](int i,std::int64_t& v){
+        auto* d=栏[i] ? std::get_if<直接值>(&栏[i]->内容) : nullptr;
+        auto* p=d ? std::get_if<std::int64_t>(d) : nullptr;
+        if(!p)return false;
+        v=*p;return true;
+    };
+    auto 引=[&](int i,稳定码& v){
+        auto* p=std::get_if<稳定码>(&栏[i]->内容);
+        if(!p || *p==稳定码{})return false;
+        v=*p;return true;
+    };
+    auto 位=[&](int i,稳定码& v){
+        auto* d=std::get_if<直接值>(&栏[i]->内容);
+        auto* s=d ? std::get_if<std::string>(d) : nullptr;
+        if(!s)return 查阅拒绝(回);
+        auto t=稳定码::解析十进制(*s);
+        if(auto* e=std::get_if<结论>(&t))return 查阅拒绝(回,映射失败(*e)==判::资源失败 ? 判::资源失败 : 判::损坏);
+        v=std::get<稳定码>(t);return v!=稳定码{} || 查阅拒绝(回);
+    };
+    std::int64_t 格{},结{},阶{},新{},变{},因{};
+    if(!数(2,格)||格!=1||!引(3,r.词条)||!引(4,r.特征)||!数(7,结)||结<1||结>2||
+       !数(8,阶)||阶<1||阶>3||!数(9,新)||新!=int(栏[12]!=nullptr))return 查阅拒绝(回);
+    if(!位(5,r.场景)||!位(6,r.记录))return false;
+    if((结==1)!=(阶!=1) || (结==1)!=(栏[10]!=nullptr) || (栏[10]&&!引(10,r.材料)))return 查阅拒绝(回);
+    r.结局=static_cast<新词典查阅结局>(结);
+    r.采用=static_cast<重构_查阅回执::阶段>(阶);
+    if(阶!=3)return (!栏[11]&&!栏[12]&&!栏[13]&&!栏[14]&&!栏[15]) || 查阅拒绝(回);
+    if(!数(13,变)||变<1||变>3 || (栏[11]&&!引(11,r.前态)) || (栏[12]&&!引(12,r.后态)) ||
+       (变==2)!=(栏[15]!=nullptr) || (变==3)!=(栏[14]!=nullptr))return 查阅拒绝(回);
+    r.进度=static_cast<重构_查阅回执::变化>(变);
+    if(变==3){
+        if(!数(14,因)||因<0||因>2 || (因==0 && (栏[11]||栏[12])) ||
+            (因==1 && (栏[11]||!栏[12])) || (因==2 && (!栏[11]||!栏[12])))return 查阅拒绝(回);
+        r.原因=因;
+    }else if(!栏[12] || (变==2 && (!栏[11] || !引(15,r.动态))))return 查阅拒绝(回);
+    return true;
+}
+bool 重构_任务类::首持查阅(稳定码 X,const 重构_查阅回执& r,const std::optional<端点>& Q,
+    变化组& 联,本片位置& 槽,答& 回) const {
+    const auto& k=查阅键_;
+    if(r.身份!=稳定码{} || r.词条==稳定码{} || r.特征==稳定码{} ||
+       r.场景==稳定码{} || r.记录==稳定码{} || r.材料!=稳定码{} ||
+       r.结局!=(Q ? 新词典查阅结局::命中 : 新词典查阅结局::正式未命中))return 查阅拒绝(回,判::输入非法);
+    查阅原件 原;
+    if(!读查阅(X,原,联,回))return false;
+    if(原.值.身份!=稳定码{})return 查阅拒绝(回,判::前提变化);
+    std::get<集合要求>(联.前提.back()).最终唯一=true;
+    auto C=r.场景.转十进制(),R=r.记录.转十进制();
+    if(auto* 错=std::get_if<结论>(&C))return 查阅拒绝(回,映射失败(*错));
+    if(auto* 错=std::get_if<结论>(&R))return 查阅拒绝(回,映射失败(*错));
+    槽=本片位置{联.项.size()};
+    联.项.emplace_back(变化项{新节点{}});
+    联.项.emplace_back(变化项{新字段{X,k[0],端点{槽}}});
+    联.项.emplace_back(变化项{新字段{槽,键_[0],端点{k[1]}}});
+    auto 字=[&](int i,写入内容 v){联.项.emplace_back(变化项{新字段{槽,k[i],std::move(v)}});};
+    字(2,直接值{std::int64_t{1}});字(3,端点{r.词条});字(4,端点{r.特征});
+    字(5,直接值{std::get<std::string>(std::move(C))});字(6,直接值{std::get<std::string>(std::move(R))});
+    字(7,直接值{static_cast<std::int64_t>(r.结局)});
+    字(8,直接值{std::int64_t{Q ? 2 : 1}});字(9,直接值{std::int64_t{0}});
+    if(Q)字(10,*Q);
+    return true;
+}
+bool 重构_任务类::续持查阅(const 查阅原件& 原,std::optional<稳定码> 前,std::optional<端点> 后,
+    std::optional<端点> 动,std::optional<std::int64_t> 因,变化组& 联,答& 回) const {
+    using 阶=重构_查阅回执::阶段;
+    using 变=重构_查阅回执::变化;
+    const auto& r=原.值;
+    if(r.身份==稳定码{} || r.结局!=新词典查阅结局::命中 || r.材料==稳定码{} ||
+       (因 && (*因<0 || *因>2)) || (因 && 动))return 查阅拒绝(回,判::输入非法);
+    auto 改=[&](int i,std::int64_t v){联.项.emplace_back(变化项{改字段{原.字段[i],直接值{v}}});};
+    auto 加=[&](int i,写入内容 v){联.项.emplace_back(变化项{新字段{r.身份,查阅键_[i],std::move(v)}});};
+    if(r.采用==阶::已取得未采用){
+        if(动 || (!后 && (前 || 因!=0)) || (后 && 因 && (*因==0 || (*因==1)==前.has_value())))
+            return 查阅拒绝(回,判::输入非法);
+        改(8,3);
+        if(前)加(11,端点{*前});
+        if(后){改(9,1);加(12,*后);}
+        加(13,直接值{std::int64_t{因 ? 3 : 1}});
+    }else{
+        if(r.采用!=阶::已采用 || r.进度!=变::待处理 || 前 || 后 ||
+           (动 && r.前态==稳定码{}) || (!动 && 因!=(r.前态==稳定码{} ? 1 : 2)))
+            return 查阅拒绝(回,判::前提变化);
+        改(13,动 ? 2 : 3);
+    }
+    if(因)加(14,直接值{*因});
+    if(动)加(15,*动);
+    return true;
 }
 }
