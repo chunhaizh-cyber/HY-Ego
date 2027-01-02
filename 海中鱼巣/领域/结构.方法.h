@@ -55,6 +55,7 @@ struct 重构_规格定位结果 : 重构_结构回执 {
 struct 重构_方法头命中 {
     重构_登记定位 定位;
     std::string 绑定;
+    bool 索引命中{};
 };
 struct 重构_方法头范围 : 重构_结构回执 {
     std::optional<std::vector<重构_方法头命中>> 方法;
@@ -72,7 +73,7 @@ public:
         std::optional<重构_特征身份> 所属={}) const noexcept;
     重构_结构回执 初始化登记(重构_引导方式) noexcept;
     重构_登记结果 发布(const 重构_登记节点&, const 重构_登记所有者*) const noexcept;
-    重构_方法头范围 按涉及类型定位(const 新_基础数据集&,const 重构_特征概念类&,基础数据::稳定码) const noexcept;
+    重构_方法头范围 按涉及类型定位(const 新_基础数据集&,const 重构_特征概念类&,基础数据::稳定码,bool 核全域=false) const noexcept;
     重构_登记定位结果 按登记码定位(基础数据::稳定码) const noexcept;
     重构_登记定位结果 按登记名查询(std::string_view) const noexcept;
     重构_规格定位结果 按位置读取规格(基础数据::稳定码,std::size_t) const noexcept;

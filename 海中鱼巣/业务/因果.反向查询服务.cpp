@@ -166,14 +166,16 @@ namespace 海中鱼巣 {
             const auto M=头.身份;
             if(M==码{} || 头.子项.size()!=方.分支.size()+1)return 拒();
             // R107/R110：先排除仅在参数或条件出现的 FT。可能结果也不能代替实际结果配对。
-            bool 涉果=头.引用.at(栏::登记结果)==目.类型;
+            bool 涉果=头.引用.at(栏::登记结果)==目.类型 ||
+                std::find(方.可能结果.begin(),方.可能结果.end(),目.类型)!=方.可能结果.end() ||
+                std::find(方.登记改变.begin(),方.登记改变.end(),目.类型)!=方.登记改变.end();
             for(size_t i=1;i<头.子项.size();++i){
                 const auto& 条=头.子项[i];
                 if(条.子项.empty())return 拒();
                 for(const auto& 项:条.子项.back().子项)
                     if(项.引用.at(栏::特征类型)==目.类型)涉果=true;
             }
-            if(!涉果){路.仅涉及.push_back(M);continue;}
+            if(!涉果){if(方.索引命中)路.仅涉及.push_back(M);continue;}
             if(!方.当前[0]){路.启用未知.push_back(M);continue;}
             if(方.当前[0]==重构_准确值载体{std::int64_t{0}}){路.停用.push_back(M);continue;}
             if(方.当前[0]!=重构_准确值载体{std::int64_t{1}})return 拒();
@@ -210,12 +212,14 @@ namespace 海中鱼巣 {
         for(size_t k=0;k<待查.size();++k){
             const auto FT=待查[k];
             auto& 域=路.条件来源.at(FT);
-            auto 取=重构_本能声明初始化::独读涉及方法(法,环.入.需求,环.入.根,环.入.配置,FT);
+            auto 取=重构_本能声明初始化::独读涉及方法(法,环.入.需求,环.入.根,环.入.配置,FT,true);
             if(!取.全部){回=std::move(static_cast<答&>(取));return;}
             for(const auto& 方:*取.全部){
                 const auto& 头=方.实树;
                 if(头.子项.empty())return 拒();
-                bool 可能=头.引用.at(栏::登记结果)==FT;
+                bool 可能=头.引用.at(栏::登记结果)==FT ||
+                    std::find(方.可能结果.begin(),方.可能结果.end(),FT)!=方.可能结果.end() ||
+                    std::find(方.登记改变.begin(),方.登记改变.end(),FT)!=方.登记改变.end();
                 const auto& 值=方.当前[0];
                 if(值 && *值!=重构_准确值载体{std::int64_t{0}} && *值!=重构_准确值载体{std::int64_t{1}})return 拒();
                 auto 起=域.分支.size();

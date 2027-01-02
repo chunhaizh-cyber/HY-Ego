@@ -294,12 +294,12 @@ bool 准备声明类型(const 环境& 环,批答& 回){
 
 namespace 海中鱼巣 {
 重构_候选材料结果 重构_本能声明初始化::独读涉及方法(const 重构_方法登记环境& 环,重构_需求类& 需,
-    const 重构_双根服务& 根,const 普通应用配置& 配,基础数据::稳定码 FT) noexcept {
+    const 重构_双根服务& 根,const 普通应用配置& 配,基础数据::稳定码 FT,bool 核全域) noexcept {
     using namespace 定键内部;
     using 类=重构_登记种;
     using 栏=重构_登记栏;
     return 受理<重构_候选材料结果>([&](重构_候选材料结果& 回){
-        auto 查=环.方法.按涉及类型定位(环.库,根.组成.类型,FT);
+        auto 查=环.方法.按涉及类型定位(环.库,根.组成.类型,FT,核全域);
         if(!查.方法){static_cast<答&>(回)=std::move(查);return;}
         std::vector<重构_候选方法材料> 全;
         for(const auto& 项:*查.方法){
@@ -326,8 +326,11 @@ namespace 海中鱼巣 {
                     for(const auto& 必:参.子项)if(必.引用.at(栏::特征类型)==FT)含=true;
                 }else if(参.引用.at(栏::范围概念)==FT)含=true;
             }
-            if(!含){回.状态=判::引用冲突;return;}
+            if(!含 && (!核全域 || 项.索引命中)){回.状态=判::引用冲突;return;}
             重构_候选方法材料 实;
+            实.索引命中=项.索引命中;
+            实.可能结果=std::move(读.可能结果);
+            实.登记改变=std::move(读.登记改变);
             for(std::size_t i=0;i<实.当前.size();++i){
                 const auto& F=读.治理->各项[i];
                 if(F.状态组.empty()){回.状态=判::材料缺失;return;}

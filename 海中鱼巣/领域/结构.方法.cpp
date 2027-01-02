@@ -629,7 +629,7 @@ std::string 重构_方法类::绑定键(std::string_view 名){
 } // namespace 海中鱼巣
 
 namespace 海中鱼巣 {
-重构_方法头范围 重构_方法类::按涉及类型定位(const 新_基础数据集& 库,const 重构_特征概念类& 概念服务,稳定码 FT) const noexcept {
+重构_方法头范围 重构_方法类::按涉及类型定位(const 新_基础数据集& 库,const 重构_特征概念类& 概念服务,稳定码 FT,bool 核全域) const noexcept {
     using 栏=重构_登记栏;
     using 种=重构_登记种;
     return 受理<重构_方法头范围>([&](重构_方法头范围& 回){
@@ -758,6 +758,50 @@ namespace 海中鱼巣 {
         }
         std::vector<重构_方法头命中> 列;
         const auto 前=绑定键({});
+        // 仅正式查找工作核对登记域。实例与原头同列，不能当成独立能力或遗漏原头。
+        std::set<稳定码> 索引;
+        for(const auto& 项:命中组)索引.insert(项.first);
+        if(核全域){
+            读取结果 根;
+            if(!取保护(库_,读取请求{{读取项{宿主字段项{登记_.组织_,登记_.成员_}}}},根,组,回))return;
+            std::set<稳定码> 成员;
+            读取请求 分组;
+            for(const auto& 行:根.逐项.at(0)){
+                auto* 字=行.全项 ? std::get_if<字段关系>(&*行.全项) : nullptr;
+                auto* 点=字 ? std::get_if<稳定码>(&字->内容) : nullptr;
+                if(!点 || *点==稳定码{} || 字->编码!=行.编码 || 字->宿主!=登记_.组织_ ||
+                   字->键!=登记_.成员_ || !成员.insert(*点).second)return 拒(判::损坏);
+            }
+            if(成员.empty())return 拒(判::材料缺失);
+            for(auto 点:成员){
+                分组.项.push_back(读取项{宿主字段项{点,实例键_[0]}});
+                分组.项.push_back(读取项{宿主字段项{点,实例键_[6]}});
+            }
+            读取结果 据;
+            if(!取保护(库_,分组,据,组,回))return;
+            std::size_t i{};
+            std::set<稳定码> 原头;
+            for(auto 点:成员){
+                const auto& 源=据.逐项.at(i++);
+                const auto& 印=据.逐项.at(i++);
+                if(!源.empty()){
+                    auto* 字=源.size()==1 && 源.front().全项 ? std::get_if<字段关系>(&*源.front().全项) : nullptr;
+                    auto* 原=字 ? std::get_if<稳定码>(&字->内容) : nullptr;
+                    if(!原 || *原==点 || !成员.contains(*原) || 字->宿主!=点 || 字->键!=实例键_[0])return 拒();
+                    if(!核引用(印,点,实例键_[6],点,回))return;
+                    原头.insert(*原);
+                    continue;
+                }
+                if(!印.empty())return 拒();
+                if(索引.contains(点))continue;
+                auto 定=登记_.定位(点,{},nullptr,&组);
+                if(!定.信息){static_cast<答&>(回)=std::move(定);return;}
+                if(!定.信息->虚拟存在 || 定.信息->实体!=点)return 拒();
+                命中组.emplace(点,*定.信息);
+            }
+            for(auto 原:原头)if(!命中组.contains(原))return 拒();
+            for(auto 原:索引)if(!成员.contains(原))return 拒();
+        }
         for(const auto& 项:命中组){
             const auto K=项.second.定位引用;
             读取结果 读;
@@ -767,7 +811,7 @@ namespace 海中鱼巣 {
             auto* 名=std::get_if<std::string>(值);
             if(!名 || !名->starts_with(前) || 名->size()==前.size() || !严格语言文本(*名) ||
                名->find('\0')!=名->npos)return 拒(判::范围未开放);
-            列.push_back({项.second,名->substr(前.size())});
+            列.push_back({项.second,名->substr(前.size()),索引.contains(项.first)});
         }
         if(!同根复核(库_,组,回))return;
         回.方法=std::move(列);回.状态=判::已读;回.步骤=步::交付;

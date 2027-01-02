@@ -81,6 +81,8 @@ struct 重构_取得方法 {
     std::array<std::optional<重构_准确值载体>,3> 当前{};
     std::vector<std::optional<基础数据::稳定码>> 所属规格;
     std::vector<重构_取得分支> 分支;
+    std::vector<基础数据::稳定码> 可能结果,登记改变;
+    bool 索引命中{};
     bool operator==(const 重构_取得方法&) const = default;
 };
 struct 重构_取得工作材料 {
@@ -88,7 +90,16 @@ struct 重构_取得工作材料 {
     重构_任务现态 原任务{};
     基础数据::稳定码 涉及类型{};
     std::vector<重构_取得方法> 全部;
+    std::optional<重构_服务筹办目标> 查找目标;
     bool operator==(const 重构_取得工作材料&) const = default;
+};
+// 3200/5260 本工作临时材料。保存整个目标和排除依据，工作号不作业务节点身份。
+struct 重构_服务查找回执 {
+    重构_服务筹办目标 目标;
+    重构_取得工作材料 工作;
+    重构_服务路径 路径;
+    std::vector<基础数据::稳定码> 结果候选;
+    enum class 核收 { 待核,已有路径,当前满足,查无结果来源 } 结论{};
 };
 // 5380 §3.5 的本轮实参来源，规格、实例位置和实际身份不互换。
 struct 重构_主体方法据 {
