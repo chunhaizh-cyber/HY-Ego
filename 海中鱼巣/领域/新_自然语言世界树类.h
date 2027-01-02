@@ -5,7 +5,7 @@
 #include <optional>
 #include <vector>
 
-#include "../核心/基础数据集.h"
+#include "../核心/新_基础数据集.数据.h"
 #include "新_场景类.h"
 #include "语言分界.数据.h"
 #include "词条.数据.h"
@@ -13,7 +13,6 @@
 namespace 海中鱼巣 {
 
 struct 二次特征定义保护结果;
-struct 新语言场景方向实例读取;
 struct 新接收语言解释信息;
 
 // 自然语言世界树与现实世界树并列。它只组织彼此不保证关联的语言场景，
@@ -105,7 +104,7 @@ struct 新自然语言场景复制信息 final {
 struct 新自然语言场景复制结果 final {
     新自然语言场景结构比较状态 状态=新自然语言场景结构比较状态::场景不存在;
     std::optional<新自然语言场景复制信息> 信息;
-    std::vector<基础联合节点快照> 完整保护;
+    std::vector<基础数据::必要前提> 完整保护;
 };
 
 struct 新自然语言词条场景记录结果 final {

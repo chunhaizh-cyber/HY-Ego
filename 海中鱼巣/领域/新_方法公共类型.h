@@ -8,7 +8,7 @@
 #include <string>
 #include <vector>
 
-#include "../核心/基础数据集.h"
+#include "../核心/新_基础数据集.数据.h"
 #include "特征概念.定义材料.h"
 
 namespace 海中鱼巣 {
@@ -479,7 +479,7 @@ class 新方法步骤实证 final {
     };
     std::vector<步> 序列;
     std::vector<std::vector<std::uint32_t>> 逐段对应;
-    std::vector<基础联合节点快照> 保护;
+    std::vector<基础数据::必要前提> 保护;
 public:
     新方法步骤实证()=default;
     bool 接续(const 新方法步骤实证&);

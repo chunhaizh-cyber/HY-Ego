@@ -6,7 +6,7 @@
 #include <utility>
 #include <vector>
 
-#include "../核心/基础数据集.h"
+#include "../核心/新_基础数据集.数据.h"
 #include "特征.引用材料.h"
 #include "新_状态类.h"
 #include "存在概念.定义材料.h"
@@ -129,7 +129,7 @@ struct 存在概念信息比较结果 final {
     bool 递归受限 = false, 子存在约束未支持 = false;
     std::vector<存在概念认知缺口> 认知缺口组;
     // 仅在请求时填充：本次判定实际读取的结构节点（含递归部分）快照。
-    std::vector<基础联合节点快照> 依据保护;
+    std::vector<基础数据::必要前提> 依据保护;
     // 实际采集过本层材料时携带。
     std::optional<新存在概念匹配采集结果> 采集;
 };
@@ -137,18 +137,8 @@ struct 存在概念信息比较结果 final {
 struct 新存在身份保护信息 final {
     基础数据::稳定码 存在节点, 专属存在概念节点;
 };
-struct 新存在身份保护结果 final {
-    基础结构操作状态 状态 = 基础结构操作状态::入口拒绝;
-    std::optional<新存在身份保护信息> 信息;
-    std::vector<基础联合节点快照> 预期节点组;
-    bool 前提已变化 = false;
-};
-struct 新存在直接组成保护结果 final {
-    基础结构操作状态 状态 = 基础结构操作状态::入口拒绝;
-    std::vector<基础外部关系> 组成边组;
-    std::vector<基础联合节点快照> 预期节点组;
-    bool 前提已变化 = false;
-};
+
+
 enum class 新存在顶层特征定位状态 : std::uint8_t {
     已读取 = 1, 输入不适用, 存在不存在, 依赖未就绪, 前提已变化, 资源失败,
     结构不一致, 范围未完成, 形状未支持
@@ -162,6 +152,6 @@ struct 新存在顶层特征定位信息 final {
 struct 新存在顶层特征定位结果 final {
     新存在顶层特征定位状态 状态 = 新存在顶层特征定位状态::依赖未就绪;
     std::optional<新存在顶层特征定位信息> 信息;
-    std::vector<基础联合节点快照> 完整保护;
+    std::vector<基础数据::必要前提> 完整保护;
 };
 } // namespace 海中鱼巣

@@ -19,16 +19,6 @@ class 新_任务类;
 class 新_状态类;
 class 新状态结果引用参与接口;
 
-struct 新事实字段保护变化 final {
-    基础字段关系 修改前;
-    基础字段关系 修改后;
-};
-struct 新事实追加保护增量 final {
-    std::vector<基础数据::稳定码> 新建节点组;
-    std::vector<基础字段关系> 新增字段组;
-    std::vector<基础外部关系> 新增外部关系组;
-    std::vector<新事实字段保护变化> 字段变化组;
-};
 enum class 新状态时间语义 : std::int64_t {
     实例绝对UTC = 1,
     抽象相对 = 2
@@ -83,22 +73,7 @@ private:
 };
 
 // 只有状态、场景与隔离owner可构造各自未发布材料；其它调用者仅传递。
-class 新特征状态参与材料 final {
-public:
-    新特征状态参与材料(新特征状态参与材料&&) noexcept = default;
-    新特征状态参与材料& operator=(新特征状态参与材料&&) noexcept = default;
-    新特征状态参与材料(const 新特征状态参与材料&) = delete;
-    新特征状态参与材料& operator=(const 新特征状态参与材料&) = delete;
-private:
-    新特征状态参与材料() = default;
-    基础节点组追加请求 请求_;
-    std::size_t 状态槽_ = 0;
-    const 新_状态类* owner_ = nullptr;
-    新状态信息 本轮状态_;
-    bool 结果引用已合并_ = false;
-    friend class 新_状态类;
-    friend class 新_场景类;
-};
+
 
 // 同线程一次性共同发表准备；持有原owner锁直到完成或取消。
 class 新_状态类;
@@ -120,11 +95,7 @@ struct 新状态计数准备结果 final {
     std::optional<新状态计数准备> 准备;
 };
 
-struct 新状态关系完整读取 final {
-    基础结构操作状态 状态 = 基础结构操作状态::入口拒绝;
-    std::optional<新状态信息> 信息;
-    std::vector<基础联合节点快照> 保护;
-};
+
 class 新_状态类;
 
 } // namespace 海中鱼巣

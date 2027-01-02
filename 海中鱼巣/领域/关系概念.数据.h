@@ -5,7 +5,7 @@
 #include <string>
 #include <variant>
 #include <vector>
-#include "../核心/基础数据集.h"
+#include "../核心/新_基础数据集.数据.h"
 #include "语言.表达材料.h"
 
 namespace 海中鱼巣 {
@@ -28,7 +28,7 @@ struct 关系端点约束 final {
 // 外部边：业务语义 = owner 标识 + 边类型 + 角色或顺序 + 方向（源/目标角色键）。
 struct 关系外部边连接 final {
     std::string owner标识; // 如 新_存在类 / 新_需求类
-    基础外部关系类型 边类型 = 基础外部关系类型::父子;
+    基础数据::边类 边类型 = 基础数据::边类::父子;
     std::int64_t 角色或顺序 = 0;
     std::string 源角色键;
     std::string 目标角色键;
@@ -205,7 +205,7 @@ struct 统一关系定义项 final {
 struct 统一关系定义读取 final {
     统一关系状态 状态 = 统一关系状态::依赖未就绪;
     std::vector<统一关系定义项> 闭包;
-    std::vector<基础联合节点快照> 读据;
+    std::vector<基础数据::必要前提> 读据;
 };
 
 // 这里只描述先天句型，不含语种、词面及基础数据处理入口。
@@ -222,7 +222,7 @@ struct 先天关系句型项 final {
 struct 先天关系句型读取结果 final {
     统一关系状态 状态 = 统一关系状态::定义未登记;
     std::vector<先天关系句型项> 句型组;
-    std::vector<基础联合节点快照> 读据;
+    std::vector<基础数据::必要前提> 读据;
 };
 
 struct 统一关系登记结果 final {

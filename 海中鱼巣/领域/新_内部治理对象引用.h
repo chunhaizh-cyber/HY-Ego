@@ -6,7 +6,7 @@
 #include <functional>
 #include <optional>
 #include <vector>
-#include "../核心/基础数据集.h"
+#include "../核心/新_基础数据集.数据.h"
 #include "新_状态类.h"
 
 namespace 海中鱼巣 {
@@ -239,30 +239,7 @@ public:
         基础数据::稳定码) const noexcept { return std::nullopt; }
 };
 class 新特征I64更新准备;
-using 新方法治理片段工厂 = std::function<基础封存追加片段()>;
-class 新方法治理世界协作接口 {
-public:
-    virtual ~新方法治理世界协作接口() = default;
-    virtual 新方法治理场景发布结果 发布新方法治理场景组(
-        const std::vector<新方法虚拟存在引用>&, const 基础封存追加片段&,
-        新特征I64更新准备* 联动特征准备 = nullptr) noexcept = 0;
-    virtual 新方法治理场景发布结果 发布新方法治理场景组(
-        const std::vector<新方法虚拟存在引用>&, const 新方法治理片段工厂&,
-        新特征I64更新准备* 联动特征准备 = nullptr) noexcept = 0;
-    virtual void 迁移已有方法治理场景(
-        const std::vector<新方法虚拟存在引用>&) noexcept = 0;
-    virtual std::optional<新方法治理场景信息> 读取方法治理场景(
-        const 新方法虚拟存在引用&) const noexcept = 0;
-    // METHOD-LEARN-STATE：以已发布的学习记录为来源建立治理动作（主体自我，前状态先挂入方法治理场景）。
-    virtual 新治理动作登记结果 建立方法状态变化动作(基础数据::稳定码 记录节点) noexcept = 0;
-    // 方法特征已提交后：挂后状态、建原子动态、关联“导致变化”，并同步交付实际发生。
-    virtual 新治理方法状态变化结果 完成方法状态变化(
-        基础数据::稳定码 记录节点, 基础数据::稳定码 后状态节点) noexcept = 0;
-    virtual std::optional<新治理方法状态变化结果> 读取方法状态变化(
-        基础数据::稳定码 记录节点) const noexcept = 0;
-    virtual void 回收未消费方法治理场景组(
-        const std::vector<新方法虚拟存在引用>&) noexcept = 0;
-};
+
 
 enum class 新治理参与者种类 : std::uint8_t {
     任务虚拟存在 = 1, 现实执行主体引用 = 2, 方法虚拟存在 = 3
@@ -285,37 +262,7 @@ public:
 struct 新治理任务变化结果 final {
     基础数据::稳定码 治理场景节点, 动作节点, 前状态节点, 后状态节点, 变化动态节点;
 };
-class 新任务治理世界协作接口 {
-public:
-    virtual ~新任务治理世界协作接口() = default;
-    virtual 新任务治理场景发布结果 发布新任务治理场景(
-        const 新任务虚拟存在引用&, const 基础封存追加片段&) noexcept = 0;
-    virtual void 迁移已有任务治理场景(
-        const std::vector<新任务虚拟存在引用>&) noexcept = 0;
-    virtual std::optional<新任务治理场景信息> 读取任务治理场景(
-        const 新任务虚拟存在引用&) const noexcept = 0;
-    virtual std::optional<新治理任务变化结果> 读取任务状态变化(
-        const 新任务虚拟存在引用&, 基础数据::稳定码 来源普通动作) const noexcept = 0;
-    virtual 新治理任务特征变化结果 完成任务特征变化(
-        const 新任务虚拟存在特征引用&, 基础数据::稳定码 前状态, 基础数据::稳定码 后状态) noexcept = 0;
-    virtual std::optional<新治理任务特征变化结果> 读取任务特征变化(
-        const 新任务虚拟存在特征引用&, 基础数据::稳定码 前状态, 基础数据::稳定码 后状态) const noexcept = 0;
-    virtual 新治理动作登记结果 建立任务特征动作(基础数据::稳定码 阶段节点) noexcept = 0;
-    virtual 新治理任务特征动作变化结果 完成任务特征动作(
-        基础数据::稳定码 阶段节点, 基础数据::稳定码 后状态节点) noexcept = 0;
-    virtual std::optional<新治理任务特征动作变化结果> 读取任务特征动作(
-        基础数据::稳定码 阶段节点) const noexcept = 0;
-    // TASK-STATE-CAUSAL：以已发布的治理迁移记录为来源建立治理动作（前状态先挂入任务治理场景）。
-    virtual 新治理动作登记结果 建立任务状态迁移动作(基础数据::稳定码 记录节点) noexcept = 0;
-    // 任务状态特征已提交后：挂后状态、建原子动态、关联“导致变化”，并同步交付实际发生。
-    virtual 新治理任务状态迁移结果 完成任务状态迁移(
-        基础数据::稳定码 记录节点, 基础数据::稳定码 后状态节点) noexcept = 0;
-    virtual std::optional<新治理任务状态迁移结果> 读取任务状态迁移(
-        基础数据::稳定码 记录节点) const noexcept = 0;
-    // TASK-STATE-CAUSAL 切片2：把任务owner为因素特征新值建立的单个状态挂入该任务治理场景。
-    // 只认可本任务因素特征、值类型合法的状态；挂接失败为工程故障。
-    virtual void 登记任务因素状态(const 新任务虚拟存在引用&, 基础数据::稳定码 状态节点) noexcept = 0;
-};
+
 
 // 中立只读合同：目标结构由其唯一owner核验，动态/场景不依赖任务实现。
 class 新内部治理对象读取接口 {

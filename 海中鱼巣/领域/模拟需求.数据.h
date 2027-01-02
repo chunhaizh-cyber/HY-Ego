@@ -90,8 +90,8 @@ struct 新模拟需求输入图 final {
     std::vector<新模拟确认输入> 确认组;
     std::vector<新模拟要求输入> 要求组;
     std::vector<新模拟语言场景输入> 语言场景组;
-    std::vector<基础联合节点快照> 正式定义保护;
-    基础只读预期 存在范围语义保护;
+    std::vector<基础数据::必要前提> 正式定义保护;
+    std::vector<基础数据::必要前提> 存在范围语义保护;
 };
 template<class T> struct 新模拟需求关联读回 final {
     新模拟需求状态 状态=新模拟需求状态::未找到;
@@ -106,7 +106,7 @@ struct 新模拟语言场景信息 final {
 template<class T> struct 新模拟需求来源结果 final {
     新模拟需求状态 状态=新模拟需求状态::未找到;
     std::optional<T> 信息;
-    std::vector<基础联合节点快照> 完整保护;
+    std::vector<基础数据::必要前提> 完整保护;
 };
 struct 新模拟需求构造依据 final { 基础数据::稳定码 人类概念; };
 enum class 新模拟复制值种类 : std::uint8_t { I64=1, 普通材料, 存在引用, 需求引用, 存在集合, 需求集合, 任务集合=7, 词典材料引用=8, 正式概念引用=9 };

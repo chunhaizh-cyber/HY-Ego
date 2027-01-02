@@ -5,7 +5,7 @@
 #include <variant>
 #include <vector>
 
-#include "../核心/基础数据集.h"
+#include "../核心/新_基础数据集.数据.h"
 #include "二次特征.定义材料.h"
 
 namespace 海中鱼巣 {
@@ -85,7 +85,7 @@ struct 正式信息参数投影 final {
 struct 正式信息参数读取结果 final {
     正式信息参数读取状态 状态=正式信息参数读取状态::范围未支持;
     std::optional<正式信息参数投影> 信息;
-    std::vector<基础联合节点快照> 完整保护组;
+    std::vector<基础数据::必要前提> 完整保护组;
 };
 class 正式信息参数读取接口 {
 public:

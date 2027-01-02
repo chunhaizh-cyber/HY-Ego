@@ -123,7 +123,7 @@ struct 方法说明范围 final {
 struct 方法说明材料 final {
     方法说明范围 范围;
     std::vector<方法说明关系> 各句;
-    std::vector<基础联合节点快照> 保护;
+    std::vector<基础数据::必要前提> 保护;
 };
 struct 待完善方法读回 final {
     基础数据::稳定码 头{};

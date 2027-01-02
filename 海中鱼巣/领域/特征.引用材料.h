@@ -109,11 +109,7 @@ struct 新特征值添加结果 final {
     std::optional<基础数据::稳定码> 接收子特征节点;
     std::optional<特征概念聚合结果> 聚合结果;
 };
-class 新空特征持有参与接口 {
-public:
-    virtual ~新空特征持有参与接口() = default;
-    virtual 基础节点组追加请求 构造空特征持有(基础组内节点引用 特征端点) const = 0;
-};
+
 
 struct 新特征建立结果 final {
     新特征写入状态 状态 = 新特征写入状态::入口拒绝;
@@ -151,24 +147,12 @@ struct 新特征I64准备结果 final {
     std::optional<新特征I64更新准备> 准备;
 };
 
-struct 新特征I64提交结果 final {
-    基础节点组追加状态 状态 = 基础节点组追加状态::入口拒绝;
-    std::vector<基础片段发布回执> 附加片段回执组;
-};
-
 enum class 新特征类型读取状态 : std::uint8_t {
     已读取 = 1, 特征不存在, 依赖未就绪, 资源失败
 };
 struct 新特征类型读取结果 final {
     新特征类型读取状态 状态 = 新特征类型读取状态::依赖未就绪;
     std::optional<基础数据::稳定码> 特征类型根;
-};
-
-struct 新特征直接引用值读取结果 final {
-    新特征类型读取状态 状态 = 新特征类型读取状态::依赖未就绪;
-    std::optional<基础数据::稳定码> 特征概念节点, 当前引用;
-    std::optional<基础节点结构> 同批节点;
-    基础只读预期 特征当前预期;
 };
 
 enum class 新特征头保护状态 : std::uint8_t {
@@ -182,7 +166,7 @@ struct 新特征头信息 final {
 struct 新特征头保护结果 final {
     新特征头保护状态 状态 = 新特征头保护状态::依赖未就绪;
     std::optional<新特征头信息> 信息;
-    std::vector<基础联合节点快照> 完整保护;
+    std::vector<基础数据::必要前提> 完整保护;
 };
 
 enum class 新特征完整读取状态 : std::uint8_t {
@@ -191,7 +175,7 @@ enum class 新特征完整读取状态 : std::uint8_t {
 struct 新特征完整保护信息 final {
     新特征信息 特征;
     基础数据::稳定码 特征类型根;
-    std::vector<基础联合节点快照> 完整保护组;
+    std::vector<基础数据::必要前提> 完整保护组;
 };
 struct 新特征完整读取结果 final {
     新特征完整读取状态 状态=新特征完整读取状态::依赖未就绪;
@@ -254,7 +238,7 @@ struct 新特征引用集合保护信息 final {
     新特征信息 顶层特征;
     基础数据::稳定码 特征类型根, 当前准确材料节点;
     std::vector<基础数据::稳定码> 当前需求节点组;
-    std::vector<基础联合节点快照> 完整保护组;
+    std::vector<基础数据::必要前提> 完整保护组;
 };
 struct 新特征引用集合保护结果 final {
     新特征引用集合保护状态 状态 = 新特征引用集合保护状态::目标不合法;
@@ -266,27 +250,6 @@ struct 新特征引用集合准备结果 final {
 };
 
 // 仅外设owner可签发；空白私有节点身份与集合在同一次组合发布中生效。
-class 新消息待发表凭据 final {
-public:
-    新消息待发表凭据(新消息待发表凭据&&) noexcept = default;
-    新消息待发表凭据& operator=(新消息待发表凭据&&) noexcept = default;
-    新消息待发表凭据(const 新消息待发表凭据&) = delete;
-    新消息待发表凭据& operator=(const 新消息待发表凭据&) = delete;
-private:
-    新消息待发表凭据(std::vector<基础数据::稳定码> 消息节点组, std::vector<基础联合节点快照> 完整前提,
-        基础封存追加片段 身份及来源片段)
-        : 消息节点组(std::move(消息节点组)), 完整前提(std::move(完整前提)),
-          身份及来源片段(std::move(身份及来源片段)) {}
-    std::vector<基础数据::稳定码> 消息节点组;
-    std::vector<基础联合节点快照> 完整前提;
-    基础封存追加片段 身份及来源片段;
-    bool 已采用 = false;
-};
-
-struct 新特征引用集合提交结果 final {
-    基础节点组追加状态 状态 = 基础节点组追加状态::入口拒绝;
-    std::vector<基础片段发布回执> 附加片段回执组;
-};
 
 class 新特征存在引用更新准备 final {
 public:
@@ -339,7 +302,7 @@ struct 新特征概念引用准备结果 final {
 struct 新特征需求历史恢复请求 final {
     基础数据::稳定码 特征节点, 当前需求节点, 标准需求节点;
     std::vector<新特征值命中信息> 历史值命中信息;
-    std::vector<基础联合节点快照> 来源保护组;
+    std::vector<基础数据::必要前提> 来源保护组;
 };
 struct 新特征需求历史恢复准备读回 final {
     新特征写入状态 状态 = 新特征写入状态::入口拒绝;
@@ -470,12 +433,12 @@ struct 关系特征保护信息 final {
 struct 关系特征保护结果 final {
     特征概念规则状态 状态 = 特征概念规则状态::读取接口未装配;
     std::optional<关系特征保护信息> 信息;
-    std::vector<基础联合节点快照> 保护;
+    std::vector<基础数据::必要前提> 保护;
 };
 struct 正式特征类型保护结果 final {
     特征概念规则状态 状态 = 特征概念规则状态::读取接口未装配;
     std::optional<正式特征类型信息> 信息;
-    std::vector<基础联合节点快照> 保护;
+    std::vector<基础数据::必要前提> 保护;
 };
 
 struct 正式特征类型结果 final {
@@ -488,21 +451,15 @@ class 新指代目标保护 final {
 public:
     基础数据::稳定码 目标() const noexcept { return 目标_; }
     const std::vector<基础数据::稳定码>& 成员() const noexcept { return 成员_; }
-    const std::vector<基础联合节点快照>& 联合预期() const noexcept { return 联合预期_; }
-    const 基础只读预期& 材料预期() const noexcept { return 材料预期_; }
+    const std::vector<基础数据::必要前提>& 联合预期() const noexcept { return 联合预期_; }
+    const std::vector<基础数据::必要前提>& 材料预期() const noexcept { return 材料预期_; }
 private:
     新指代目标保护() = default;
     基础数据::稳定码 目标_{};
     std::vector<基础数据::稳定码> 成员_;
-    std::vector<基础联合节点快照> 联合预期_;
-    基础只读预期 材料预期_;
+    std::vector<基础数据::必要前提> 联合预期_;
+    std::vector<基础数据::必要前提> 材料预期_;
     friend class 指代目标保护读取服务;
-};
-
-struct 新指代关系初建项 final {
-    基础组内节点引用 宿主;
-    基础数据::稳定码 宿主持有键;
-    std::optional<新指代目标保护> 值;
 };
 
 struct 新指代关系更新项 final {
@@ -510,18 +467,13 @@ struct 新指代关系更新项 final {
     std::optional<新指代目标保护> 值;
 };
 
-
-
 struct 新语言场景方向实例 final {
     基础数据::稳定码 场景, 类型, 主体, 参照, 值, 消息, 解释定义, 构式;
     std::uint64_t 起始标量 = 0, 结束标量 = 0;
     基础数据::稳定码 特征, 采用;
     friend bool operator==(const 新语言场景方向实例&, const 新语言场景方向实例&) = default;
 };
-struct 新语言场景方向实例读取 final {
-    基础结构操作状态 状态 = 基础结构操作状态::入口拒绝;
-    std::vector<新语言场景方向实例> 实例组;
-};
+
 
 class 新_自然语言世界树类;
 } // namespace 海中鱼巣

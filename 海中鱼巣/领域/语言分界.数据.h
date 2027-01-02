@@ -6,7 +6,7 @@
 #include <string>
 #include <variant>
 #include <vector>
-#include "../核心/基础数据集.h"
+#include "../核心/新_基础数据集.数据.h"
 #include "接收认知来源.数据.h"
 #include "消息交互.数据.h"
 
@@ -29,7 +29,7 @@ template<class T> struct 新语言分界调用结果 final {
 struct 新分界消息读取结果 final {
     新语言分界工程状态 状态=新语言分界工程状态::输入拒绝;
     std::optional<新外设消息信息> 消息;
-    基础只读预期 发布前提;
+    std::vector<基础数据::必要前提> 发布前提;
 };
 class 新语言分界消息读取接口 {
 public:
@@ -62,16 +62,9 @@ struct 新语言材料范围信息 final {
         const 新语言材料范围信息&) = default;
 };
 
-struct 新语言范围特征信息 final {
-    新语言材料范围信息 范围;
-    std::array<基础数据::稳定码, 4> 特征类型组;
-    基础联合节点快照 范围快照;
-};
-
-
 struct 新语言原文范围关系证据 final {
     基础数据::稳定码 原消息;
-    std::vector<基础联合节点快照> 完整保护;
+    std::vector<基础数据::必要前提> 完整保护;
 };
 
 struct 新语言范围原文信息 final {
@@ -90,7 +83,7 @@ struct 新语言分界词段 final {
 struct 新语言明确回复事实 final {
     新外设消息信息 回复, 输出, 实际发送;
     基础数据::稳定码 说话者;
-    std::vector<基础联合节点快照> 正式消息保护;
+    std::vector<基础数据::必要前提> 正式消息保护;
 };
 struct 新语言分界回答信息 final {
     基础数据::稳定码 节点, 对齐, 问题, 范围, 回复, 说话者, 输出, 实际发送;

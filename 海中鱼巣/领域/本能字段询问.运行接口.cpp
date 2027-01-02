@@ -11,7 +11,16 @@ namespace {
 void 要求(bool ok,const char* text) { if (!ok) throw std::logic_error(text); }
 bool 正式读取成功(const 正式信息参数读取结果& r) {
     if (r.状态==正式信息参数读取状态::前提已变化 || r.状态==正式信息参数读取状态::信息不存在) return false;
-    要求(r.状态==正式信息参数读取状态::已读取 && r.信息 && !r.完整保护组.empty(),"formal field question reader unavailable");return true;
+    要求(r.状态==正式信息参数读取状态::已读取 && r.信息 && r.信息->信息节点!=基础数据::稳定码{},
+        "formal field question reader unavailable");
+    // 裸按码项不能证明投影来源。各字段及邻接范围仍按原读取方的完整前提复核。
+    const auto 同源 = [&](const 基础数据::必要前提& 项) {
+        const auto* 记录 = std::get_if<基础数据::记录>(&项);
+        const auto* 节点 = 记录 ? std::get_if<基础数据::节点>(记录) : nullptr;
+        return 节点 && 节点->编码==r.信息->信息节点;
+    };
+    要求(std::any_of(r.完整保护组.begin(),r.完整保护组.end(),同源),"formal field question owner evidence missing");
+    return true;
 }
 }
 新本能函数本次条件结果对 新本能字段询问运行接口::执行通用询问(const 方法参数场景&) {

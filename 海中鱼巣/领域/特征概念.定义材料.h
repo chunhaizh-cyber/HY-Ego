@@ -13,12 +13,11 @@
 #include <tuple>
 #include <utility>
 
-#include "../核心/基础数据集.h"
+#include "../核心/新_基础数据集.数据.h"
 #include "特征值.材料.h"
 
 namespace 海中鱼巣 {
 
-class 新消息待发表凭据;
 
 // I64标量直接保存在特征节点中，其余材料由新_特征值类保存。
 enum class 特征概念材料物理类型 : std::int64_t {
@@ -212,7 +211,7 @@ struct 新名称挂接概念批次结果 final {
     std::vector<基础数据::稳定码> 需补节点组;
     std::vector<基础数据::稳定码> 域依赖组;
     // 仅已解码时提供；与定义来自同一批次，供原子发布保护实际依赖。
-    基础只读预期 窄预期;
+    std::vector<基础数据::必要前提> 窄预期;
 };
 
 struct 特征概念信息 final {
@@ -263,7 +262,7 @@ struct 概念身份范围投影 final {
 struct 概念身份范围读取结果 final {
     特征概念规则状态 状态 = 特征概念规则状态::规则不支持;
     std::optional<概念身份范围投影> 范围;
-    std::vector<基础联合节点快照> 完整保护;
+    std::vector<基础数据::必要前提> 完整保护;
 };
 
 // F准备之前取得，同线程一次纯构造，不持跨调用锁。
@@ -284,17 +283,7 @@ struct 新消息集合保持读取结果 final {
     std::optional<新消息集合保持材料> 材料;
 };
 // 来源删除集合与同一封存片段绑定，外部调用方不能自行声明豁免引用。
-class 新消息集合退出来源 final {
-public:
-    新消息集合退出来源(新消息集合退出来源&&) noexcept = default;
-    新消息集合退出来源& operator=(新消息集合退出来源&&) noexcept = default;
-    新消息集合退出来源(const 新消息集合退出来源&)=delete;
-    新消息集合退出来源& operator=(const 新消息集合退出来源&)=delete;
-private:
-    新消息集合退出来源(基础封存追加片段, std::vector<基础数据::稳定码>, std::vector<基础数据::稳定码>);
-    基础封存追加片段 片段_;
-    std::vector<基础数据::稳定码> 删除字段_, 删除关系_;
-};
+
 class 新消息集合保持退出准备 final {
 public:
     ~新消息集合保持退出准备();
@@ -307,18 +296,12 @@ private:
     explicit 新消息集合保持退出准备(std::unique_ptr<实现>) noexcept;
     std::unique_ptr<实现> 实现_;
 };
-struct 新消息集合保持退出准备结果 final {
-    基础节点组追加状态 状态=基础节点组追加状态::入口拒绝;
-    std::unique_ptr<新消息集合保持退出准备> 准备;
-};
-struct 新消息集合保持退出提交结果 final {
-    基础节点组追加状态 状态=基础节点组追加状态::入口拒绝;
-    std::shared_ptr<const 基础片段组合结果> 共同回执;
-};
+
+
 enum class 正式概念读取状态 : std::uint8_t { 已读取=1, 非本提供者概念, 依赖未就绪, 前提已变化 };
 struct 正式概念身份保护 final {
     基础数据::稳定码 概念节点;
-    std::vector<基础联合节点快照> 完整保护组;
+    std::vector<基础数据::必要前提> 完整保护组;
     bool 定义待完善 = false;
 };
 struct 正式概念身份读取结果 final {
@@ -337,7 +320,7 @@ struct 先天特征类型槽请求 final {
 struct 先天特征类型槽结果 final {
     特征概念规则状态 状态 = 特征概念规则状态::入口拒绝;
     std::optional<基础数据::稳定码> 类型根;
-    std::vector<基础联合节点快照> 完整保护组;
+    std::vector<基础数据::必要前提> 完整保护组;
 };
 namespace 先天特征类型槽 {
 inline constexpr std::uint32_t 需求主体=1001, 需求执行域=1002, 需求目标存在=1003, 需求目标FT=1004,
@@ -374,11 +357,7 @@ struct 待完善特征概念信息 final {
     std::optional<待完善特征概念原文用法> 原文用法;
     std::optional<基础数据::稳定码> I64声明上位;
 };
-struct 待完善特征概念结果 final {
-    特征概念规则状态 状态 = 特征概念规则状态::入口拒绝;
-    std::optional<待完善特征概念信息> 信息;
-    std::optional<基础联合节点快照> 节点快照;
-};
+
 
 enum class I64已知值成员状态 : std::uint8_t { 已收录 = 1, 未覆盖, 父域明确排除 };
 
@@ -386,7 +365,7 @@ struct I64已知值成员读取结果 final {
     特征概念规则状态 状态 = 特征概念规则状态::入口拒绝;
     std::optional<I64已知值成员状态> 成员状态;
     std::optional<基础数据::稳定码> 依据;
-    std::vector<基础联合节点快照> 保护组;
+    std::vector<基础数据::必要前提> 保护组;
     std::optional<基础数据::稳定码> 定义来源{}, 单位{};
     std::vector<基础数据::稳定码> 已知成员节点组{};
     std::optional<基础数据::稳定码> 值域概念{};
@@ -414,13 +393,13 @@ struct 存在集合保护准备结果 final {
 };
 struct 存在集合依据推进结果 final {
     特征概念规则状态 状态 = 特征概念规则状态::入口拒绝;
-    std::vector<基础联合节点快照> 推进后依据;
+    std::vector<基础数据::必要前提> 推进后依据;
 };
 
 struct 特征存在成员读取结果 final {
     特征概念规则状态 状态 = 特征概念规则状态::入口拒绝;
     std::optional<基础数据::稳定码> 存在节点;
-    std::vector<基础联合节点快照> 身份保护;
+    std::vector<基础数据::必要前提> 身份保护;
     std::optional<基础数据::稳定码> 当前概念引用{};
     bool 引用存在根 = false;
 };
@@ -440,7 +419,7 @@ public:
 struct 特征消息成员读取结果 final {
     特征概念规则状态 状态 = 特征概念规则状态::入口拒绝;
     std::optional<基础数据::稳定码> 消息节点;
-    std::vector<基础联合节点快照> 身份保护;
+    std::vector<基础数据::必要前提> 身份保护;
 };
 class 特征消息成员读取接口 {
 public:
@@ -472,7 +451,7 @@ struct 特征需求成员读取结果 final {
 struct 特征需求引用读取结果 final {
     特征概念规则状态 状态 = 特征概念规则状态::入口拒绝;
     std::optional<特征需求成员身份> 身份;
-    std::vector<基础联合节点快照> 身份保护;
+    std::vector<基础数据::必要前提> 身份保护;
 };
 
 class 特征需求成员读取接口 {
@@ -501,7 +480,7 @@ public:
     virtual ~特征任务成员读取接口() = default;
     virtual 特征任务成员读取结果 读取任务所属需求(基础数据::稳定码) const noexcept = 0;
     virtual 特征任务成员读取结果 读取任务所属需求保护(
-        基础数据::稳定码, std::vector<基础联合节点快照>&) const noexcept { return {}; }
+        基础数据::稳定码, std::vector<基础数据::必要前提>&) const noexcept { return {}; }
     virtual 特征概念规则状态 验证正式需求(基础数据::稳定码) const noexcept = 0;
     virtual 特征概念规则状态 验证正式服务要求(基础数据::稳定码) const noexcept = 0;
     // 已读取+空需求表示确认合法但尚未采用；与读取失败分账。
@@ -626,12 +605,7 @@ struct 特征概念定义保护信息 final {
     基础数据::稳定码 类型根;
     基础数据::稳定码 实例所属特征类型;
 };
-struct 特征概念定义保护结果 final {
-    基础结构操作状态 状态 = 基础结构操作状态::入口拒绝;
-    std::optional<特征概念定义保护信息> 信息;
-    std::vector<基础联合节点快照> 预期节点组;
-    bool 前提已变化 = false;
-};
+
 // 正式类别根不是有材料和值域的FT，不进入FT单父链或实例引用计数。
 struct 特征类别根信息 final {
     基础数据::稳定码 节点;
@@ -640,7 +614,7 @@ struct 特征类别根信息 final {
 struct 特征类别根读取结果 final {
     正式概念读取状态 状态 = 正式概念读取状态::非本提供者概念;
     std::optional<特征类别根信息> 信息;
-    std::vector<基础联合节点快照> 完整保护组;
+    std::vector<基础数据::必要前提> 完整保护组;
 };
 struct 特征分类关系信息 final {
     基础数据::稳定码 概念节点;
@@ -650,6 +624,6 @@ struct 特征分类关系信息 final {
 struct 特征分类关系保护结果 final {
     特征概念规则状态 状态 = 特征概念规则状态::入口拒绝;
     std::optional<特征分类关系信息> 信息;
-    std::vector<基础联合节点快照> 完整保护组;
+    std::vector<基础数据::必要前提> 完整保护组;
 };
 } // namespace 海中鱼巣

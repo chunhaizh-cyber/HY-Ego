@@ -5,7 +5,7 @@
 #include <string>
 #include <vector>
 
-#include "../核心/基础数据集.h"
+#include "../核心/新_基础数据集.数据.h"
 
 namespace 海中鱼巣 {
 
@@ -161,7 +161,7 @@ struct 新释义称名 final {
 struct 新词典概念依据读回 final {
     新释义称名 称名;
     新词典概念依据 信息;
-    std::vector<基础联合节点快照> 保护;
+    std::vector<基础数据::必要前提> 保护;
 };
 
 enum class 新词典归类需求来源用途 : std::int64_t {

@@ -12,20 +12,7 @@
 namespace 海中鱼巣 {
 
 class 新_场景类;
-class 新场景状态参与绑定 final {
-private:
-    新场景状态参与绑定() = default;
-    新_场景类* owner_ = nullptr;
-    基础数据::稳定码 场景_, 状态列表键_, 动态列表键_;
-    基础联合节点快照 本轮宿主_;
-    friend class 新_场景类;
-    friend class 新_自然语言世界树类;
-};
 
-struct 新场景状态封存结果 final {
-    基础片段封存结果 封存;
-    std::size_t 状态槽 = 0;
-};
 enum class 新词条场景记录读取状态 : std::uint8_t {
     已读取 = 1, 场景不存在 = 2, 资源失败 = 3
 };
@@ -69,7 +56,7 @@ struct 新临时交互场景信息 final {
 struct 新临时交互场景保护读取 final {
     新场景范围成员读取状态 状态 = 新场景范围成员读取状态::根不可读;
     std::optional<新临时交互场景信息> 信息;
-    std::vector<基础联合节点快照> 保护;
+    std::vector<基础数据::必要前提> 保护;
 };
 struct 新本窗目标描述来源 final {
     基础数据::稳定码 语言存在, 声明消息, 需求消息, 需求角色事实;
@@ -111,7 +98,7 @@ struct 新指定场景范围读取结果 final {
 enum class 新场景引用组种类 : std::uint8_t { 边界 = 1, 状态, 动态 };
 struct 新指定场景范围保护结果 final {
     新指定场景范围读取结果 范围;
-    std::vector<基础联合节点快照> 完整保护;
+    std::vector<基础数据::必要前提> 完整保护;
 };
 struct 新来源子场景信息 final {
     基础数据::稳定码 父场景节点, 场景节点, 来源节点;
@@ -122,7 +109,7 @@ enum class 新来源子场景状态 : std::uint8_t {
 struct 新来源子场景结果 final {
     新来源子场景状态 状态 = 新来源子场景状态::输入不合法;
     std::optional<新来源子场景信息> 信息;
-    std::vector<基础联合节点快照> 完整保护;
+    std::vector<基础数据::必要前提> 完整保护;
 };
 
 struct 新接收局部对象声明 final {
@@ -155,28 +142,7 @@ struct 新接收局部对象结果 final {
 struct 新接收局部对象组结果 final {
     新来源子场景状态 状态 = 新来源子场景状态::输入不合法;
     std::vector<新接收局部对象信息> 对象组;
-    std::vector<基础联合节点快照> 完整保护{};
-};
-
-class 新接收语言解释场景绑定 final {
-public:
-    基础数据::稳定码 场景() const noexcept { return 场景_; }
-    std::optional<基础数据::稳定码> 记录() const noexcept { return 记录_; }
-    const 基础只读预期& 绑定预期() const noexcept { return 预期_; }
-    const std::vector<基础数据::稳定码>& 指代实例组() const noexcept { return 指代实例组_; }
-    const 基础只读字段集合预期& 指代成员预期() const noexcept { return 指代成员预期_; }
-
-private:
-    friend class 新_场景类;
-    基础数据::稳定码 场景_{};
-    std::optional<基础数据::稳定码> 记录_;
-    基础只读预期 预期_;
-    std::vector<基础数据::稳定码> 指代实例组_;
-    基础只读字段集合预期 指代成员预期_;
-};
-struct 新接收语言解释场景结果 final {
-    新来源子场景状态 状态 = 新来源子场景状态::输入不合法;
-    std::optional<新接收语言解释场景绑定> 绑定;
+    std::vector<基础数据::必要前提> 完整保护{};
 };
 
 enum class 新场景操作状态 : std::uint8_t {
@@ -421,11 +387,6 @@ struct 场景三维边界计算结果 final {
     std::vector<场景三维边界面> 边界面组;
     std::vector<场景三维边界线段> 边界线段组;
     std::vector<基础数据::稳定码> 需要获取边界几何的存在组;
-};
-
-struct 新持久外设场景结构 final {
-    基础联合节点快照 场景快照;
-    std::vector<基础数据::稳定码> 子场景, 成员存在;
 };
 
 // 4202 §3.2 本次读取投影。总数和计量依据只从受保护的原前提取得。

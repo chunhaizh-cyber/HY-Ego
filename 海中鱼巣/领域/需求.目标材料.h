@@ -118,7 +118,7 @@ enum class 新需求目标定义核验状态 : std::uint8_t {
 };
 struct 新需求目标定义核验结果 final {
     新需求目标定义核验状态 状态=新需求目标定义核验状态::输入不合法;
-    std::vector<基础联合节点快照> 完整保护;
+    std::vector<基础数据::必要前提> 完整保护;
 };
 
 enum class 新服务要求确认状态 : std::uint8_t {
@@ -161,7 +161,7 @@ enum class 新部分服务要求读取状态 : std::uint8_t { 已读取=1, 材�
 struct 新部分服务要求读取结果 final {
     新部分服务要求读取状态 状态 = 新部分服务要求读取状态::工程故障;
     std::optional<新部分服务要求材料> 材料;
-    std::vector<基础联合节点快照> 发布预期节点组;
+    std::vector<基础数据::必要前提> 发布预期节点组;
 };
 class 新部分服务要求读取接口 {
 public:
@@ -179,7 +179,7 @@ struct 新服务要求确认固定保护结果 final {
     新服务要求确认状态 状态 = 新服务要求确认状态::未装配;
     std::optional<新服务要求确认目标> 确认;
     std::optional<bool> 同义;
-    std::vector<基础联合节点快照> 完整保护;
+    std::vector<基础数据::必要前提> 完整保护;
     bool 前提已变化 = false;
 };
 struct 新服务要求确认同义结果 final {
@@ -197,7 +197,7 @@ public:
     新服务要求确认语义保护(const 新服务要求确认语义保护&) = delete;
     新服务要求确认语义保护& operator=(const 新服务要求确认语义保护&) = delete;
     const 新服务要求确认目标& 确认() const noexcept;
-    const std::vector<基础联合节点快照>& 预期节点组() const noexcept;
+    const std::vector<基础数据::必要前提>& 预期节点组() const noexcept;
 private:
     struct 实现;
     explicit 新服务要求确认语义保护(std::unique_ptr<实现>) noexcept;
@@ -304,7 +304,7 @@ struct 新服务取得目标实例请求 final {
     // 本步依据（2026-11-08用户裁决：内部世界允许随时变化；采用只复核要采用的这一步）：使本前端成立的正式配置与
     // 来源前驱规则定义、交互者特征（当前值为H）、H属于人类的依据、本槽实例。非空。新出生、复用与补骨架各分支均以
     // 容许新增入向方式预期：其它节点新增指向这些节点不算变化；其本体改变或原引用删除为前提已变化。
-    std::vector<基础联合节点快照> 正式前驱保护;
+    std::vector<基础数据::必要前提> 正式前驱保护;
 };
 enum class 新服务取得目标实例状态 : std::uint8_t {
     已建立=1,已复用,已出生待补骨架,前提已变化,绑定冲突,
@@ -323,7 +323,7 @@ struct 新服务取得目标实例信息 final {
 struct 新服务取得目标实例结果 final {
     新服务取得目标实例状态 状态{};
     std::optional<新服务取得目标实例信息> 信息;
-    std::vector<基础联合节点快照> 完整保护;
+    std::vector<基础数据::必要前提> 完整保护;
 };
 
 enum class 新需求新增成员读取状态 : std::uint8_t {
@@ -337,7 +337,7 @@ struct 新需求新增成员基准 final {
 struct 新需求新增成员基准结果 final {
     新需求新增成员读取状态 状态=新需求新增成员读取状态::未支持;
     std::optional<新需求新增成员基准> 基准;
-    std::vector<基础联合节点快照> 完整保护;
+    std::vector<基础数据::必要前提> 完整保护;
     friend bool operator==(const 新需求新增成员基准结果&, const 新需求新增成员基准结果&);
 };
 struct 新需求新增成员来源见证 final {
@@ -350,7 +350,7 @@ struct 新需求新增成员判定结果 final {
     std::optional<新需求新增成员基准> 当前集合;
     std::optional<std::int64_t> 原始新增数量;
     std::vector<新需求新增成员来源见证> 见证组;
-    std::vector<基础联合节点快照> 完整保护;
+    std::vector<基础数据::必要前提> 完整保护;
     friend bool operator==(const 新需求新增成员判定结果&, const 新需求新增成员判定结果&);
 };
 class 新需求新增成员读取接口 {
@@ -370,7 +370,7 @@ struct 新行动请求来源材料 final {
 struct 新行动请求来源读取结果 final {
     新行动请求来源读取状态 状态=新行动请求来源读取状态::输入不适用;
     std::optional<新行动请求来源材料> 信息;
-    std::vector<基础联合节点快照> 完整保护;
+    std::vector<基础数据::必要前提> 完整保护;
 };
 enum class 新行动请求采用状态 : std::uint8_t {
     已建立=1, 已复用, 来源不适用, 前提已变化, 依赖未就绪, 父域不符, 同源冲突, 资源失败
@@ -388,7 +388,7 @@ struct 新引用内容目标判定 final {
     std::optional<基础数据::稳定码> 场景节点, 实际特征节点;
     std::vector<正式结构项目判定> 必要项目组;
     std::vector<正式结构分支判定> 分支组;
-    std::vector<基础联合节点快照> 完整保护组;
+    std::vector<基础数据::必要前提> 完整保护组;
     // 读批保护不是静态提议身份；真正使用前仍独立fresh求值并联合复核。
     friend bool operator==(const 新引用内容目标判定& a,const 新引用内容目标判定& b) {
         return a.状态==b.状态&&a.场景节点==b.场景节点&&a.实际特征节点==b.实际特征节点
@@ -398,7 +398,7 @@ struct 新引用内容目标判定 final {
 struct 新需求正式引用路径保护结果 final {
     新引用内容目标状态 状态 = 新引用内容目标状态::依赖未就绪;
     std::optional<正式内容引用定位> 定位;
-    std::vector<基础联合节点快照> 完整保护;
+    std::vector<基础数据::必要前提> 完整保护;
 };
 struct 服务对象需求发生保护结果;
 
@@ -431,7 +431,7 @@ struct 新需求关系正式字段保护结果 final {
     基础数据::稳定码 主体;
     bool 有完整目标 = false;
     std::optional<基础数据::稳定码> 目标FT;
-    std::vector<基础联合节点快照> 完整保护;
+    std::vector<基础数据::必要前提> 完整保护;
     std::optional<新需求执行域> 执行域;
     std::optional<新需求变化方向> 目标方向;
     std::optional<基础数据::稳定码> 目标值域, 目标比较, 根需求;
@@ -446,7 +446,7 @@ struct 新需求关系正式字段保护结果 final {
 struct 新需求目标存在保护结果 final {
     特征概念规则状态 状态 = 特征概念规则状态::读取接口未装配;
     std::optional<基础数据::稳定码> 目标存在;
-    std::vector<基础联合节点快照> 完整保护;
+    std::vector<基础数据::必要前提> 完整保护;
 };
 struct 新需求治理信息 final {
     基础数据::稳定码 节点;
@@ -512,14 +512,14 @@ enum class 新需求内容读取状态 : std::uint8_t {
 struct 新需求内容读取结果 final {
     新需求内容读取状态 状态=新需求内容读取状态::输入不合法;
     std::optional<新被认知需求直接内容> 信息;
-    std::vector<基础联合节点快照> 完整保护组;
+    std::vector<基础数据::必要前提> 完整保护组;
 };
 enum class 新被认知需求来源种类 : std::uint8_t { 旧理解内容确认=1, 首次接收认知, 场景后答整条确认 };
 struct 新场景需求确认版本 final {
     基础数据::稳定码 节点, 需求, 主体, 目标, 特征类型, 原答复;
     std::optional<基础数据::稳定码> 确认关系, 回复;
     std::optional<bool> 确认;
-    std::vector<基础联合节点快照> 保护;
+    std::vector<基础数据::必要前提> 保护;
 };
 enum class 新被认知需求资格状态 : std::uint8_t {
     已读取=1, 需求不存在, 主体不符, 非被认知需求, 内容待完善, 来源不符,
@@ -532,13 +532,13 @@ struct 新被认知需求完整资格 final {
 struct 新被认知需求资格读取结果 final {
     新被认知需求资格状态 状态=新被认知需求资格状态::依赖未就绪;
     std::optional<新被认知需求完整资格> 信息;
-    std::vector<基础联合节点快照> 完整保护;
+    std::vector<基础数据::必要前提> 完整保护;
 };
 struct 新需求内容判定结果 final {
     新引用内容目标状态 状态=新引用内容目标状态::依赖未就绪;
     std::vector<正式结构项目判定> 必要项目组;
     std::vector<正式结构分支判定> 分支组;
-    std::vector<基础联合节点快照> 完整保护组;
+    std::vector<基础数据::必要前提> 完整保护组;
 };
 enum class 新外部服务需求采用状态 : std::uint8_t {
     已建立=1, 已复用, 材料待完善, 需重新确认, 来源不符, 要求不存在, 工程故障,
@@ -601,13 +601,13 @@ struct 新同窗需求主体读取结果 final {
     新需求操作状态 状态 = 新需求操作状态::需求不存在;
     基础数据::稳定码 主体, 自我;
     std::optional<新同窗需求主体来源> 来源;
-    std::vector<基础联合节点快照> 完整保护;
+    std::vector<基础数据::必要前提> 完整保护;
 };
 using 新同窗需求主体读口 = std::function<新同窗需求主体读取结果(
     基础数据::稳定码, std::optional<新同窗需求主体来源>)>;
 struct 新同窗需求目标保护结果 final {
     新需求操作状态 状态 = 新需求操作状态::认知来源不合法;
-    std::vector<基础联合节点快照> 完整保护;
+    std::vector<基础数据::必要前提> 完整保护;
 };
 using 新同窗需求目标读口 = std::function<新同窗需求目标保护结果(
     基础数据::稳定码 请求消息, 基础数据::稳定码 语言目标, 基础数据::稳定码 内部目标, const 新同窗需求主体来源&)>;
@@ -616,15 +616,15 @@ using 新场景后答目标读口 = std::function<新同窗需求目标保护结
 struct 新接收认知需求读取结果 final {
     新需求操作状态 状态=新需求操作状态::入口拒绝;
     std::optional<新需求治理信息> 信息;
-    std::vector<基础联合节点快照> 完整保护;
+    std::vector<基础数据::必要前提> 完整保护;
 };
 struct 新现代场景后答需求读回材料 final {
     新需求治理信息 需求;
     新接收认知来源键 原全文来源;
     基础数据::稳定码 原含义, 原问题, 实际发送, 所求项, 答复消息;
     std::uint64_t 需求起点, 需求终点, 有序子项序号;
-    std::vector<基础联合节点快照> 完整保护;
-    基础只读预期 来源预期;
+    std::vector<基础数据::必要前提> 完整保护;
+    std::vector<基础数据::必要前提> 来源预期;
 };
 struct 新现代场景后答需求读回结果 final {
     新需求操作状态 状态 = 新需求操作状态::入口拒绝;
@@ -688,7 +688,7 @@ struct 新来源前驱候选枚举结果 final {
     基础数据::稳定码 主体存在节点;
     std::vector<新需求治理信息> 需求组;
     std::vector<新需求治理信息> 待完善需求组;
-    std::vector<基础联合节点快照> 完整保护;
+    std::vector<基础数据::必要前提> 完整保护;
 };
 
 struct 新需求建立结果 final {
@@ -719,7 +719,7 @@ struct 服务对象需求发生保护结果 final {
     服务对象需求发生保护状态 状态 = 服务对象需求发生保护状态::发生不匹配;
     std::optional<新需求发生关联> 发生;
     std::optional<新需求完整目标> 目标;
-    std::vector<基础联合节点快照> 完整保护;
+    std::vector<基础数据::必要前提> 完整保护;
 };
 enum class 新需求发生关联读取状态 : std::uint8_t { 已读取=1, 未找到 };
 struct 新需求发生关联读取结果 final {
@@ -748,30 +748,10 @@ struct 新需求特征事实核验输入 final {
     std::vector<新需求特征迁移来源项> 有序来源组;
     friend bool operator==(const 新需求特征事实核验输入&, const 新需求特征事实核验输入&) = default;
 };
-struct 新需求特征事实依据 final {
-    新需求特征事实核验输入 已核验输入;
-    std::vector<基础联合节点快照> 完整保护组;
-    基础封存追加片段 保护片段;
-};
-class 新需求特征事实凭据 final {
-public:
-    新需求特征事实凭据(新需求特征事实凭据&&) noexcept;
-    新需求特征事实凭据& operator=(新需求特征事实凭据&&) noexcept;
-    ~新需求特征事实凭据() noexcept;
-    新需求特征事实凭据(const 新需求特征事实凭据&) = delete;
-    新需求特征事实凭据& operator=(const 新需求特征事实凭据&) = delete;
-    const 新需求特征事实依据& 依据() const noexcept;
-private:
-    struct 实现;
-    explicit 新需求特征事实凭据(新需求特征事实依据, const 新_世界树类*) noexcept;
-    std::unique_ptr<实现> 实现_;
-    friend class 新_世界树类;
-};
+
+
 enum class 新需求特征事实核验状态 : std::uint8_t { 已核验, 前提已变化, 目标不合法 };
-struct 新需求特征事实核验结果 final {
-    新需求特征事实核验状态 状态 = 新需求特征事实核验状态::目标不合法;
-    std::optional<新需求特征事实凭据> 凭据;
-};
+
 struct 新需求特征迁移信息 final {
     基础数据::稳定码 迁移记录节点, 场景节点, 主体存在节点, 原特征节点, 新特征节点, 当前需求节点;
     std::vector<新需求特征迁移来源项> 有序来源组;
@@ -781,68 +761,10 @@ struct 新需求特征迁移读取结果 final {
     新需求操作状态 状态 = 新需求操作状态::入口拒绝;
     std::optional<新需求特征迁移信息> 信息;
 };
-class 新需求特征迁移准备 final {
-public:
-    新需求特征迁移准备(新需求特征迁移准备&&) noexcept;
-    新需求特征迁移准备& operator=(新需求特征迁移准备&&) noexcept;
-    ~新需求特征迁移准备() noexcept;
-    新需求特征迁移准备(const 新需求特征迁移准备&) = delete;
-    新需求特征迁移准备& operator=(const 新需求特征迁移准备&) = delete;
-    const 基础封存追加片段& 片段() const noexcept;
-private:
-    struct 实现;
-    explicit 新需求特征迁移准备(std::unique_ptr<实现>) noexcept;
-    std::unique_ptr<实现> 实现_;
-};
-struct 新需求特征迁移准备结果 final {
-    新需求操作状态 状态 = 新需求操作状态::入口拒绝;
-    std::optional<新需求特征迁移准备> 准备;
-};
-struct 新需求特征迁移派生依据 final {
-    基础数据::稳定码 场景节点, 主体存在节点, 原特征节点, 新特征节点, 需求类型根;
-    基础数据::稳定码 当前需求节点, 原末状态节点;
-    基础联合节点快照 新特征保护;
-    std::vector<基础联合节点快照> 完整来源保护组;
-    基础封存追加片段 来源保护片段;
-};
-class 新需求特征迁移派生凭据 final {
-public:
-    新需求特征迁移派生凭据(新需求特征迁移派生凭据&&) noexcept;
-    新需求特征迁移派生凭据& operator=(新需求特征迁移派生凭据&&) noexcept;
-    ~新需求特征迁移派生凭据() noexcept;
-    新需求特征迁移派生凭据(const 新需求特征迁移派生凭据&) = delete;
-    新需求特征迁移派生凭据& operator=(const 新需求特征迁移派生凭据&) = delete;
-    const 新需求特征迁移派生依据& 依据() const noexcept;
-private:
-    struct 实现;
-    explicit 新需求特征迁移派生凭据(std::unique_ptr<实现>) noexcept;
-    std::unique_ptr<实现> 实现_;
-};
-struct 新需求特征迁移派生准备结果 final {
-    新需求操作状态 状态 = 新需求操作状态::入口拒绝;
-    std::optional<新需求特征迁移派生凭据> 凭据;
-};
+
 struct 新需求集合发布关联结果 final {
     新需求操作状态 状态 = 新需求操作状态::入口拒绝;
     std::optional<新需求集合发布关联> 关联;
-};
-class 新需求集合发布准备 final {
-public:
-    新需求集合发布准备(新需求集合发布准备&&) noexcept;
-    新需求集合发布准备& operator=(新需求集合发布准备&&) noexcept;
-    ~新需求集合发布准备() noexcept;
-    新需求集合发布准备(const 新需求集合发布准备&) = delete;
-    新需求集合发布准备& operator=(const 新需求集合发布准备&) = delete;
-    const 基础封存追加片段& 片段() const noexcept;
-    const 新需求发生核心定位& 发生定位() const noexcept;
-private:
-    struct 实现;
-    std::unique_ptr<实现> 实现_;
-    explicit 新需求集合发布准备(std::unique_ptr<实现>) noexcept;
-};
-struct 新需求集合发布准备结果 final {
-    新需求操作状态 状态 = 新需求操作状态::入口拒绝;
-    std::optional<新需求集合发布准备> 准备;
 };
 
 enum class 新服务要求采用关系状态 : std::uint8_t {
@@ -861,7 +783,7 @@ struct 新服务要求执行守卫结果 final {
     std::optional<基础数据::稳定码> 阻塞需求节点;
     std::vector<基础数据::稳定码> 确认节点组;
     std::vector<新行动请求承接来源> 行动请求来源组;
-    std::vector<基础联合节点快照> 完整保护;
+    std::vector<基础数据::必要前提> 完整保护;
 };
 enum class 新服务要求需求建立状态 : std::uint8_t {
     已建立 = 1, 已复用, 未装配, 来源不符, 确认不合法,
@@ -942,7 +864,7 @@ struct 新行动请求筹办资格保护结果 final {
     新行动请求筹办资格读取状态 状态=新行动请求筹办资格读取状态::依赖未就绪;
     基础数据::稳定码 需求节点;
     std::optional<新需求筹办资格结果> 资格;
-    std::vector<基础联合节点快照> 完整保护;
+    std::vector<基础数据::必要前提> 完整保护;
     friend bool operator==(const 新行动请求筹办资格保护结果& a,const 新行动请求筹办资格保护结果& b) {
         return a.状态==b.状态&&a.需求节点==b.需求节点&&a.资格==b.资格;
     }

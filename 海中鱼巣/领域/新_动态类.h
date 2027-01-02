@@ -152,12 +152,7 @@ struct 新动态动作来源查询结果 final {
     std::optional<新动态信息> 动作;
 };
 
-struct 新动态关系读取 final {
-    基础结构操作状态 状态 = 基础结构操作状态::入口拒绝;
-    std::optional<新动态信息> 信息;
-    std::vector<基础联合节点快照> 保护;
-    bool 前提已变化 = false;
-};
+
 struct 新动态建立结果 final {
     新动态操作状态 状态 = 新动态操作状态::入口拒绝;
     std::optional<基础数据::稳定码> 动态节点;

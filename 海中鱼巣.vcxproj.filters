@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup>
-    <ClInclude Include="海中鱼巣\领域\数据操作.执行结果参与.h"><Filter>领域</Filter></ClInclude>
 
     <ClInclude Include="海中鱼巣\领域\词条.数据.h"><Filter>领域</Filter></ClInclude>
     <ClInclude Include="海中鱼巣\领域\引用保持.数据.h"><Filter>领域</Filter></ClInclude>
@@ -24,10 +23,6 @@
     <ClInclude Include="海中鱼巣\领域\本能字段询问.运行接口.h"><Filter>领域</Filter></ClInclude>
     <ClCompile Include="海中鱼巣\领域\本能字段询问.运行接口.cpp"><Filter>领域</Filter></ClCompile>
     <ClInclude Include="海中鱼巣\业务\字段询问.语言服务.h"><Filter>业务</Filter></ClInclude>
-    <ClInclude Include="海中鱼巣\业务\方向称名.语言服务.h"><Filter>业务</Filter></ClInclude>
-    <ClInclude Include="海中鱼巣\业务\方向询问.语言服务.h"><Filter>业务</Filter></ClInclude>
-    <ClInclude Include="海中鱼巣\领域\语言.方向称名.h"><Filter>领域</Filter></ClInclude>
-    <ClInclude Include="海中鱼巣\领域\语言.方向答语.h"><Filter>领域</Filter></ClInclude>
     <ClInclude Include="海中鱼巣\业务\正式表达需求.h"><Filter>业务</Filter></ClInclude>
     <ClCompile Include="海中鱼巣\业务\字段询问.语言服务.cpp"><Filter>业务</Filter></ClCompile>
     <ClInclude Include="海中鱼巣\业务\字段询问.本能运行服务.h"><Filter>业务</Filter></ClInclude>
@@ -36,7 +31,6 @@
   <ItemGroup>
     <ClCompile Include="海中鱼巣\业务\接收需求认知.服务.cpp"><Filter>业务</Filter></ClCompile>
     <ClInclude Include="海中鱼巣\业务\接收需求认知.服务.h"><Filter>业务</Filter></ClInclude>
-    <ClInclude Include="海中鱼巣\业务\解释.来话词出现.h"><Filter>业务</Filter></ClInclude>
     <ClInclude Include="海中鱼巣\业务\本能需求.执行核心.h"><Filter>业务</Filter></ClInclude>
     <ClInclude Include="海中鱼巣\领域\本能需求.运行接口.h"><Filter>领域</Filter></ClInclude>
     <ClCompile Include="海中鱼巣\领域\消息连接.规则.cpp"><Filter>领域</Filter></ClCompile>
@@ -89,28 +83,10 @@
     <ClInclude Include="海中鱼巣\业务\解释.初始化最小结构.h">
       <Filter>业务</Filter>
     </ClInclude>
-    <ClInclude Include="海中鱼巣\业务\解释.基础语言.h">
-      <Filter>业务</Filter>
-    </ClInclude>
-    <ClInclude Include="海中鱼巣\业务\转换.语言场景基础.h">
-      <Filter>业务</Filter>
-    </ClInclude>
-    <ClInclude Include="海中鱼巣\业务\转换.语言场景共同.h">
-      <Filter>业务</Filter>
-    </ClInclude>
-    <ClInclude Include="海中鱼巣\业务\转换.语言场景归类.h">
-      <Filter>业务</Filter>
-    </ClInclude>
     <ClInclude Include="海中鱼巣\业务\初始化.概念名称.h">
       <Filter>业务</Filter>
     </ClInclude>
     <ClInclude Include="海中鱼巣\业务\初始化.结构化子概念.h">
-      <Filter>业务</Filter>
-    </ClInclude>
-    <ClInclude Include="海中鱼巣\业务\表达.基础语言.h">
-      <Filter>业务</Filter>
-    </ClInclude>
-    <ClInclude Include="海中鱼巣\业务\初始化.指代种子.h">
       <Filter>业务</Filter>
     </ClInclude>
     <ClCompile Include="海中鱼巣\业务\模拟学习.算法.cpp">
@@ -129,9 +105,6 @@
       <Filter>头文件</Filter>
     </ClInclude>
     <ClInclude Include="海中鱼巣\业务\词典.知识导出服务.h">
-      <Filter>头文件</Filter>
-    </ClInclude>
-    <ClInclude Include="海中鱼巣\业务\模拟任务需求来源.读取.h">
       <Filter>头文件</Filter>
     </ClInclude>
     <ClInclude Include="海中鱼巣\领域\方法问题反馈.数据.h">
@@ -267,20 +240,6 @@
     </ClInclude>
     <ClInclude Include="海中鱼巣\领域\关系概念.数据.h"><Filter>头文件</Filter></ClInclude>
     <ClInclude Include="海中鱼巣\领域\关系处理服务.h"><Filter>头文件</Filter></ClInclude>
-    <ClInclude Include="海中鱼巣\领域\关系处理服务.任务.h"><Filter>头文件</Filter></ClInclude>
-    <ClInclude Include="海中鱼巣\领域\关系处理服务.信息.h"><Filter>头文件</Filter></ClInclude>
-    <ClInclude Include="海中鱼巣\领域\关系处理服务.动态.h"><Filter>头文件</Filter></ClInclude>
-    <ClInclude Include="海中鱼巣\领域\关系处理服务.因果.h"><Filter>头文件</Filter></ClInclude>
-    <ClInclude Include="海中鱼巣\领域\关系处理服务.场景.h"><Filter>头文件</Filter></ClInclude>
-    <ClInclude Include="海中鱼巣\领域\关系处理服务.外设.h"><Filter>头文件</Filter></ClInclude>
-    <ClInclude Include="海中鱼巣\领域\关系处理服务.存在.h"><Filter>头文件</Filter></ClInclude>
-    <ClInclude Include="海中鱼巣\领域\关系处理服务.方法.h"><Filter>头文件</Filter></ClInclude>
-    <ClInclude Include="海中鱼巣\领域\关系处理服务.概念.h"><Filter>头文件</Filter></ClInclude>
-    <ClInclude Include="海中鱼巣\领域\关系处理服务.求值.h"><Filter>头文件</Filter></ClInclude>
-    <ClInclude Include="海中鱼巣\领域\关系处理服务.特征.h"><Filter>头文件</Filter></ClInclude>
-    <ClInclude Include="海中鱼巣\领域\关系处理服务.状态.h"><Filter>头文件</Filter></ClInclude>
-    <ClInclude Include="海中鱼巣\领域\关系处理服务.语言.h"><Filter>头文件</Filter></ClInclude>
-    <ClInclude Include="海中鱼巣\领域\关系处理服务.需求.h"><Filter>头文件</Filter></ClInclude>
     <ClInclude Include="海中鱼巣\领域\关系处理.数据.h"><Filter>头文件</Filter></ClInclude>
 
     <ClInclude Include="海中鱼巣\核心\新_基础数据集.数据.h">
@@ -302,9 +261,6 @@
       <Filter>头文件</Filter>
     </ClInclude>
     <ClInclude Include="海中鱼巣\核心\新_基础数据集.发布.h">
-      <Filter>头文件</Filter>
-    </ClInclude>
-    <ClInclude Include="海中鱼巣\核心\基础数据集.h">
       <Filter>头文件</Filter>
     </ClInclude>
     <ClInclude Include="海中鱼巣\核心\宿主.定位租约.h">
@@ -764,9 +720,6 @@
     <ClInclude Include="海中鱼巣\业务\新_动态概念抽象类.h">
       <Filter>头文件</Filter>
     </ClInclude>
-    <ClInclude Include="海中鱼巣\业务\新_世界树类.h">
-      <Filter>头文件</Filter>
-    </ClInclude>
     <ClInclude Include="海中鱼巣\业务\因果.反向查询服务.h">
       <Filter>头文件</Filter>
     </ClInclude>
@@ -782,24 +735,9 @@
     <ClInclude Include="海中鱼巣\线程\新_自我线程类.h">
       <Filter>头文件</Filter>
     </ClInclude>
-    <ClInclude Include="海中鱼巣\线程\新_自我工作线程类.h">
-      <Filter>头文件</Filter>
-    </ClInclude>
     <ClInclude Include="海中鱼巣\线程\任务管理.学习激活.h"><Filter>头文件</Filter></ClInclude>
     <ClInclude Include="海中鱼巣\线程\任务管理.学习查找.h"><Filter>头文件</Filter></ClInclude>
-    <ClInclude Include="海中鱼巣\线程\自我.独立学习交接.h">
-      <Filter>头文件</Filter>
-    </ClInclude>
     <ClInclude Include="海中鱼巣\线程\自我.来话学习.h">
-      <Filter>头文件</Filter>
-    </ClInclude>
-    <ClInclude Include="海中鱼巣\线程\自我.学习查找反馈.h">
-      <Filter>头文件</Filter>
-    </ClInclude>
-    <ClInclude Include="海中鱼巣\线程\自我.学习材料子项.h">
-      <Filter>头文件</Filter>
-    </ClInclude>
-    <ClInclude Include="海中鱼巣\线程\自我.学习材料承接.h">
       <Filter>头文件</Filter>
     </ClInclude>
     <ClInclude Include="海中鱼巣\线程\新_任务管理线程类.h">
@@ -826,16 +764,10 @@
     <ClInclude Include="海中鱼巣\领域\接收认知来源.数据.h">
       <Filter>头文件</Filter>
     </ClInclude>
-    <ClInclude Include="海中鱼巣\领域\语言含义图.数据.h">
-      <Filter>头文件</Filter>
-    </ClInclude>
     <ClInclude Include="海中鱼巣\领域\存在.引用材料.h">
       <Filter>头文件</Filter>
     </ClInclude>
     <ClInclude Include="海中鱼巣\领域\新_场景类.h">
-      <Filter>头文件</Filter>
-    </ClInclude>
-    <ClInclude Include="海中鱼巣\领域\结构键.绑定.h">
       <Filter>头文件</Filter>
     </ClInclude>
     <ClInclude Include="海中鱼巣\领域\新_状态类.h">
@@ -856,21 +788,6 @@
     <ClCompile Include="海中鱼巣\领域\学习.需求治理.cpp">
       <Filter>源文件</Filter>
     </ClCompile>
-    <ClInclude Include="海中鱼巣\领域\学习.未决记录.h">
-      <Filter>头文件</Filter>
-    </ClInclude>
-    <ClInclude Include="海中鱼巣\领域\学习.正式需求.h">
-      <Filter>头文件</Filter>
-    </ClInclude>
-    <ClInclude Include="海中鱼巣\领域\任务.学习来源.h">
-      <Filter>头文件</Filter>
-    </ClInclude>
-    <ClInclude Include="海中鱼巣\领域\任务.学习查找.h">
-      <Filter>头文件</Filter>
-    </ClInclude>
-    <ClInclude Include="海中鱼巣\领域\任务.方法选择.h">
-      <Filter>头文件</Filter>
-    </ClInclude>
     <ClInclude Include="海中鱼巣\领域\任务.学习词典.h">
       <Filter>头文件</Filter>
     </ClInclude>
@@ -878,9 +795,6 @@
       <Filter>源文件</Filter>
     </ClCompile>
     <ClInclude Include="海中鱼巣\领域\新_内部治理对象引用.h">
-      <Filter>头文件</Filter>
-    </ClInclude>
-    <ClInclude Include="海中鱼巣\领域\新_任务类.h">
       <Filter>头文件</Filter>
     </ClInclude>
     <ClInclude Include="海中鱼巣\领域\任务.状态.h">
@@ -974,9 +888,6 @@
     <ClCompile Include="海中鱼巣\业务\服务对象.本能运行服务.cpp">
       <Filter>源文件</Filter>
     </ClCompile>
-    <ClInclude Include="海中鱼巣\业务\服务对象需求.发布服务.h">
-      <Filter>头文件</Filter>
-    </ClInclude>
     <ClInclude Include="海中鱼巣\业务\服务需求.本能运行服务.h">
       <Filter>头文件</Filter>
     </ClInclude>
@@ -1013,12 +924,6 @@
     <ClInclude Include="海中鱼巣\领域\新_因果公共类型.h">
       <Filter>头文件</Filter>
     </ClInclude>
-    <ClInclude Include="海中鱼巣\领域\因果反向查询.数据.h">
-      <Filter>头文件</Filter>
-    </ClInclude>
-    <ClInclude Include="海中鱼巣\领域\因果筹办.只读合同.h">
-      <Filter>头文件</Filter>
-    </ClInclude>
     <ClInclude Include="海中鱼巣\核心\日志系统.h">
       <Filter>头文件</Filter>
     </ClInclude>
@@ -1026,9 +931,6 @@
       <Filter>头文件</Filter>
     </ClInclude>
     <ClInclude Include="海中鱼巣\核心\容错检查.h">
-      <Filter>头文件</Filter>
-    </ClInclude>
-    <ClInclude Include="海中鱼巣\业务\治理二次特征.应用服务.h">
       <Filter>头文件</Filter>
     </ClInclude>
   </ItemGroup>
@@ -1054,7 +956,6 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="海中鱼巣\领域\语言含义网.数据.h" />
-    <ClInclude Include="海中鱼巣\业务\表达.组织.h" />
     <ClInclude Include="海中鱼巣\业务\初始化.表达组织知识.h" />
     <ClCompile Include="海中鱼巣\业务\初始化.表达组织知识.cpp" />
     <None Include="初始化材料\表达组织知识种子.txt" />

@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup>
-    <ClInclude Include="海中鱼巣\领域\数据操作.执行结果参与.h"></ClInclude>
 
     <ClInclude Include="海中鱼巣\领域\词条.数据.h" />
     <ClInclude Include="海中鱼巣\领域\引用保持.数据.h" />
@@ -23,10 +22,6 @@
     <ClInclude Include="海中鱼巣\领域\本能字段询问.运行接口.h" />
     <ClCompile Include="海中鱼巣\领域\本能字段询问.运行接口.cpp" />
     <ClInclude Include="海中鱼巣\业务\字段询问.语言服务.h" />
-    <ClInclude Include="海中鱼巣\业务\方向称名.语言服务.h" />
-    <ClInclude Include="海中鱼巣\业务\方向询问.语言服务.h" />
-    <ClInclude Include="海中鱼巣\领域\语言.方向称名.h" />
-    <ClInclude Include="海中鱼巣\领域\语言.方向答语.h" />
     <ClInclude Include="海中鱼巣\业务\正式表达需求.h" />
     <ClCompile Include="海中鱼巣\业务\字段询问.语言服务.cpp" />
     <ClInclude Include="海中鱼巣\业务\字段询问.本能运行服务.h" />
@@ -184,21 +179,14 @@
     <ClCompile Include="海中鱼巣\启动.程序入口.cpp" />
     <ClCompile Include="海中鱼巣\业务\解释.初始化最小结构.cpp" />
     <ClInclude Include="海中鱼巣\业务\解释.初始化最小结构.h" />
-    <ClInclude Include="海中鱼巣\业务\解释.基础语言.h" />
-    <ClInclude Include="海中鱼巣\业务\转换.语言场景基础.h" />
-    <ClInclude Include="海中鱼巣\业务\转换.语言场景共同.h" />
-    <ClInclude Include="海中鱼巣\业务\转换.语言场景归类.h" />
     <ClInclude Include="海中鱼巣\业务\初始化.概念名称.h" />
     <ClInclude Include="海中鱼巣\业务\初始化.结构化子概念.h" />
-    <ClInclude Include="海中鱼巣\业务\表达.基础语言.h" />
-    <ClInclude Include="海中鱼巣\业务\初始化.指代种子.h" />
     <ClCompile Include="海中鱼巣\业务\模拟学习.算法.cpp" />
     <ClInclude Include="海中鱼巣\业务\模拟学习.算法.h" />
     <ClCompile Include="海中鱼巣\业务\模拟学习.方向询问.cpp" />
     <ClInclude Include="海中鱼巣\业务\模拟学习.服务.h" />
     <ClInclude Include="海中鱼巣\业务\模拟学习.方向询问.h" />
     <ClInclude Include="海中鱼巣\业务\词典.知识导出服务.h" />
-    <ClInclude Include="海中鱼巣\业务\模拟任务需求来源.读取.h" />
     <ClInclude Include="海中鱼巣\领域\方法问题反馈.数据.h" />
     <ClInclude Include="海中鱼巣\业务\方法问题学习.服务.h" />
     <ClCompile Include="海中鱼巣\领域\任务结算.规则.cpp" />
@@ -327,14 +315,9 @@
       <ExcludedFromBuild Condition="'$(Platform)'!='x64' or '$(EnableD455RealSense)'!='true'">true</ExcludedFromBuild>
     </ClCompile>
     <ClInclude Include="海中鱼巣\线程\新_自我线程类.h" />
-    <ClInclude Include="海中鱼巣\线程\新_自我工作线程类.h" />
     <ClInclude Include="海中鱼巣\线程\任务管理.学习激活.h" />
     <ClInclude Include="海中鱼巣\线程\任务管理.学习查找.h" />
-    <ClInclude Include="海中鱼巣\线程\自我.独立学习交接.h" />
     <ClInclude Include="海中鱼巣\线程\自我.来话学习.h" />
-    <ClInclude Include="海中鱼巣\线程\自我.学习查找反馈.h" />
-    <ClInclude Include="海中鱼巣\线程\自我.学习材料子项.h" />
-    <ClInclude Include="海中鱼巣\线程\自我.学习材料承接.h" />
     <ClInclude Include="海中鱼巣\线程\新_任务管理线程类.h" />
     <ClInclude Include="海中鱼巣\线程\新_任务工作线程类.h" />
     <ClCompile Include="海中鱼巣\入口.cpp" />
@@ -363,20 +346,6 @@
     <ClInclude Include="海中鱼巣\程序运行结果.数据.h" />
     <ClInclude Include="海中鱼巣\领域\关系概念.数据.h" />
     <ClInclude Include="海中鱼巣\领域\关系处理服务.h" />
-    <ClInclude Include="海中鱼巣\领域\关系处理服务.任务.h" />
-    <ClInclude Include="海中鱼巣\领域\关系处理服务.信息.h" />
-    <ClInclude Include="海中鱼巣\领域\关系处理服务.动态.h" />
-    <ClInclude Include="海中鱼巣\领域\关系处理服务.因果.h" />
-    <ClInclude Include="海中鱼巣\领域\关系处理服务.场景.h" />
-    <ClInclude Include="海中鱼巣\领域\关系处理服务.外设.h" />
-    <ClInclude Include="海中鱼巣\领域\关系处理服务.存在.h" />
-    <ClInclude Include="海中鱼巣\领域\关系处理服务.方法.h" />
-    <ClInclude Include="海中鱼巣\领域\关系处理服务.概念.h" />
-    <ClInclude Include="海中鱼巣\领域\关系处理服务.求值.h" />
-    <ClInclude Include="海中鱼巣\领域\关系处理服务.特征.h" />
-    <ClInclude Include="海中鱼巣\领域\关系处理服务.状态.h" />
-    <ClInclude Include="海中鱼巣\领域\关系处理服务.语言.h" />
-    <ClInclude Include="海中鱼巣\领域\关系处理服务.需求.h" />
     <ClInclude Include="海中鱼巣\领域\关系处理.数据.h" />
 
     <ClInclude Include="海中鱼巣\核心\新_基础数据集.数据.h" />
@@ -386,7 +355,6 @@
     <ClInclude Include="海中鱼巣\核心\新_基础数据集.介质.h" />
     <ClInclude Include="海中鱼巣\核心\新_基础数据集.存储.h" />
     <ClInclude Include="海中鱼巣\核心\新_基础数据集.发布.h" />
-    <ClInclude Include="海中鱼巣\核心\基础数据集.h" />
     <ClInclude Include="海中鱼巣\核心\宿主.定位租约.h" />
     <ClInclude Include="海中鱼巣\领域\新_自然语言世界树类.h" />
     <ClInclude Include="海中鱼巣\领域\语言.表达材料.h" />
@@ -473,7 +441,6 @@
     <ClInclude Include="海中鱼巣\领域\二次特征.时间.h" />
     <ClInclude Include="海中鱼巣\业务\新_动态特征抽取类.h" />
     <ClInclude Include="海中鱼巣\业务\新_动态概念抽象类.h" />
-    <ClInclude Include="海中鱼巣\业务\新_世界树类.h" />
     <ClInclude Include="海中鱼巣\业务\因果.反向查询服务.h" />
     <ClInclude Include="海中鱼巣\业务\因果.任务筹办服务.h" />
     <ClCompile Include="海中鱼巣\业务\因果.任务筹办服务.cpp" />
@@ -481,30 +448,20 @@
     <ClInclude Include="海中鱼巣\领域\信息内容.数据.h" />
     <ClInclude Include="海中鱼巣\领域\接收认知来源.数据.h" />
     <ClInclude Include="海中鱼巣\业务\接收需求认知.服务.h" />
-    <ClInclude Include="海中鱼巣\业务\解释.来话词出现.h" />
-    <ClInclude Include="海中鱼巣\领域\语言含义图.数据.h" />
     <ClInclude Include="海中鱼巣\领域\存在.引用材料.h" />
     <ClInclude Include="海中鱼巣\领域\新_场景类.h" />
-    <ClInclude Include="海中鱼巣\领域\结构键.绑定.h" />
     <ClInclude Include="海中鱼巣\领域\新_状态类.h" />
     <ClInclude Include="海中鱼巣\领域\概念_动态类.h" />
     <ClInclude Include="海中鱼巣\领域\新_动态类.h" />
     <ClInclude Include="海中鱼巣\领域\需求.目标材料.h" />
     <ClInclude Include="海中鱼巣\领域\学习.需求治理.h" />
-    <ClInclude Include="海中鱼巣\领域\学习.未决记录.h" />
-    <ClInclude Include="海中鱼巣\领域\学习.正式需求.h" />
-    <ClInclude Include="海中鱼巣\领域\任务.学习来源.h" />
-    <ClInclude Include="海中鱼巣\领域\任务.学习查找.h" />
-    <ClInclude Include="海中鱼巣\领域\任务.方法选择.h" />
     <ClInclude Include="海中鱼巣\领域\任务.学习词典.h" />
-    <ClInclude Include="海中鱼巣\领域\新_任务类.h" />
     <ClInclude Include="海中鱼巣\领域\任务.状态.h" />
     <ClInclude Include="海中鱼巣\领域\本能.登记名.h" />
     <ClInclude Include="海中鱼巣\领域\因果.条件种类.h" />
     <ClInclude Include="海中鱼巣\领域\任务执行采用.数据.h" />
     <ClInclude Include="海中鱼巣\领域\新_内部治理对象引用.h" />
     <ClInclude Include="海中鱼巣\领域\任务时序可达性.领域服务.h" />
-    <ClInclude Include="海中鱼巣\业务\治理二次特征.应用服务.h" />
     <ClInclude Include="海中鱼巣\领域\新_方法公共类型.h" />
     <ClInclude Include="海中鱼巣\领域\模拟学习.数据.h" />
     <ClInclude Include="海中鱼巣\领域\新_方法参数场景.h" />
@@ -522,10 +479,7 @@
     <ClInclude Include="海中鱼巣\业务\解释.词典释义.h" />
     <ClInclude Include="海中鱼巣\业务\词典.递归查阅.h" />
     <ClInclude Include="海中鱼巣\业务\学习.词典概念.h" />
-    <ClInclude Include="海中鱼巣\业务\词典.语言学习服务.h" />
-    <ClInclude Include="海中鱼巣\业务\信息参数.读取服务.h" />
     <ClInclude Include="海中鱼巣\领域\词典语言.数据.h" />
-    <ClInclude Include="海中鱼巣\业务\服务对象需求.发布服务.h" />
     <ClInclude Include="海中鱼巣\业务\服务值结算.本能运行服务.h" />
     <ClInclude Include="海中鱼巣\业务\进入场景.本能运行服务.h" />
     <ClInclude Include="海中鱼巣\业务\语言分界.本能运行服务.h" />
@@ -538,8 +492,6 @@
     <ClInclude Include="海中鱼巣\业务\内部治理.先天因果初始化服务.h" />
     <ClInclude Include="海中鱼巣\领域\新_本能函数管理类.h" />
     <ClInclude Include="海中鱼巣\领域\新_因果公共类型.h" />
-    <ClInclude Include="海中鱼巣\领域\因果反向查询.数据.h" />
-    <ClInclude Include="海中鱼巣\领域\因果筹办.只读合同.h" />
     <ClInclude Include="海中鱼巣\领域\动作概念.只读投影合同.h" />
     <ClInclude Include="海中鱼巣\业务\动作概念.方法投影服务.h" />
     <ClInclude Include="海中鱼巣\核心\日志系统.h" />
@@ -593,7 +545,6 @@
   </ImportGroup>
   <ItemGroup>
     <ClInclude Include="海中鱼巣\领域\语言含义网.数据.h" />
-    <ClInclude Include="海中鱼巣\业务\表达.组织.h" />
     <ClInclude Include="海中鱼巣\业务\初始化.表达组织知识.h" />
     <ClCompile Include="海中鱼巣\业务\初始化.表达组织知识.cpp" />
     <None Include="初始化材料\表达组织知识种子.txt" />

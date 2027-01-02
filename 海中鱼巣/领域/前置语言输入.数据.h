@@ -175,7 +175,7 @@ struct 新接收指代调用结果 final {
 struct 新正式消息角色材料 final {
     新外设消息信息 消息;
     std::optional<基础数据::稳定码> 事实, 说话者, 受话者;
-    基础只读预期 证据预期;
+    std::vector<基础数据::必要前提> 证据预期;
     std::optional<新外设消息信息> 对应待发输出{};
     std::optional<基础数据::稳定码> 内部交互场景{};
 };
