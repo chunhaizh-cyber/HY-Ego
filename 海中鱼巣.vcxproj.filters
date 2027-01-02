@@ -308,10 +308,7 @@
     <ClInclude Include="海中鱼巣\核心\基础数据集.h">
       <Filter>头文件</Filter>
     </ClInclude>
-    <ClInclude Include="海中鱼巣\核心\基础数据集.持久格式.h">
-      <Filter>头文件</Filter>
-    </ClInclude>
-    <ClInclude Include="海中鱼巣\核心\基础数据集.持久存储.h">
+    <ClInclude Include="海中鱼巣\核心\宿主.定位租约.h">
       <Filter>头文件</Filter>
     </ClInclude>
 
@@ -333,7 +330,7 @@
     <ClCompile Include="海中鱼巣\核心\新_基础数据集.服务.cpp">
       <Filter>源文件</Filter>
     </ClCompile>
-    <ClCompile Include="海中鱼巣\核心\基础数据集.持久存储.cpp">
+    <ClCompile Include="海中鱼巣\核心\宿主.定位租约.cpp">
       <Filter>源文件</Filter>
     </ClCompile>
     <ClInclude Include="海中鱼巣\领域\新_自然语言世界树类.h">

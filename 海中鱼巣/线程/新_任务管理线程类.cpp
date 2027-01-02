@@ -1,7 +1,6 @@
 #include "../核心/治理分段计时.h"
 #include "../领域/学习.需求治理.h"
 #include "新_任务管理线程类.h"
-#include "../领域/结构键.绑定.h"
 #include "任务管理.学习激活.h"
 #include "任务管理.学习查找.h"
 #include "../领域/任务.学习来源.h"

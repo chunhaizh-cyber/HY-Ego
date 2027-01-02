@@ -3,7 +3,7 @@
 #include <csignal>
 #include <memory>
 #include <string_view>
-#include "核心/基础数据集.持久存储.h"
+#include "核心/宿主.定位租约.h"
 #include "业务/取材.入口根.h"
 #include "领域/结构.窗口消息.h"
 #include "领域/结构.状态.h"
@@ -46,7 +46,7 @@ struct 重构_首轮结果 {
 };
 // 一个实例一次定位。先完成同库停门装配，禁止以局部登记开放治理。
 class 重构_停门装配 final {
-    std::optional<持久存储::目录租约> 租约_;
+    std::optional<宿主定位::目录租约> 租约_;
     新_基础数据集 库_;
     重构_四根引用 引用_;
     重构_概念类 概念_{库_,引用_};

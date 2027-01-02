@@ -85,8 +85,6 @@ struct 新特征值快照解码结构 final {
 
 class 新_特征值类 final {
 public:
-    // 基础数据集必须比本对象存活更久。
-    explicit 新_特征值类(基础数据集& 数据集);
     ~新_特征值类();
 
     新_特征值类(const 新_特征值类&) = delete;

@@ -233,7 +233,7 @@
     <ClCompile Include="海中鱼巣\核心\新_基础数据集.存储.cpp" />
     <ClCompile Include="海中鱼巣\核心\新_基础数据集.发布.cpp" />
     <ClCompile Include="海中鱼巣\核心\新_基础数据集.服务.cpp" />
-    <ClCompile Include="海中鱼巣\核心\基础数据集.持久存储.cpp" />
+    <ClCompile Include="海中鱼巣\核心\宿主.定位租约.cpp" />
     <ClCompile Include="海中鱼巣\领域\结构.特征值.cpp" />
     <ClCompile Include="海中鱼巣\领域\结构.指代.cpp" />
     <ClCompile Include="海中鱼巣\业务\初始化.重构指代.cpp" />
@@ -388,8 +388,7 @@
     <ClInclude Include="海中鱼巣\核心\新_基础数据集.存储.h" />
     <ClInclude Include="海中鱼巣\核心\新_基础数据集.发布.h" />
     <ClInclude Include="海中鱼巣\核心\基础数据集.h" />
-    <ClInclude Include="海中鱼巣\核心\基础数据集.持久格式.h" />
-    <ClInclude Include="海中鱼巣\核心\基础数据集.持久存储.h" />
+    <ClInclude Include="海中鱼巣\核心\宿主.定位租约.h" />
     <ClInclude Include="海中鱼巣\领域\新_自然语言世界树类.h" />
     <ClInclude Include="海中鱼巣\领域\新_语言类.h" />
     <ClInclude Include="海中鱼巣\领域\语言分界.数据.h" />

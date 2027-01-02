@@ -852,11 +852,6 @@ public:
 
 private:
     friend class 新_特征类;
-    I64已知值成员读取结果 读取I64已知值成员状态内部(
-        稳定编码, std::optional<std::int64_t>, std::optional<稳定编码>, const 基础数据集&) const noexcept;
-    struct 槽登记读取批;
-    先天特征类型槽结果 读取先天特征类型槽内部(std::uint32_t, const 基础数据集&, 槽登记读取批* = nullptr) const noexcept;
-    特征概念定义保护结果 读取特征概念定义保护内部(稳定编码, const 基础数据集&) const noexcept;
     friend class 概念_存在类;
     基础节点组追加状态 准备首次存在引用计数(基础节点组追加请求&,稳定编码 类型,稳定编码 目标类别,bool 新建) const;
     基础片段封存结果 封存新增先天实例计数(std::uint32_t 槽, 稳定编码 概念, std::size_t 数量) const;

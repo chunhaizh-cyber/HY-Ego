@@ -1,4 +1,4 @@
-#include "基础数据集.持久存储.h"
+#include "宿主.定位租约.h"
 
 #include <algorithm>
 #include <limits>
@@ -13,7 +13,7 @@
 #include <windows.h>
 #include <bcrypt.h>
 
-namespace 海中鱼巣::持久存储 {
+namespace 海中鱼巣::宿主定位 {
 namespace {
 
 [[noreturn]] void 失败(const char* 操作, DWORD 错误 = GetLastError()) {
@@ -63,13 +63,6 @@ std::wstring 十六进制(const 文件标识& 标识) {
         结果 += 表[字节 & 15];
     }
     return 结果;
-}
-
-bool 合法数据名(std::wstring_view 名, bool 只许增量 = false) {
-    if (名.starts_with(L"delta-")) 名.remove_prefix(6);
-    else if (!只许增量 && 名.starts_with(L"snapshot-")) 名.remove_prefix(9);
-    else return false;
-    return 名.size() == 32 && 名.find_first_not_of(L"0123456789abcdef") == 名.npos;
 }
 
 std::wstring 实际路径(HANDLE 句柄) {
@@ -213,10 +206,6 @@ void 写入并核收(文件句柄& 文件, std::uint64_t 起点, std::span<const
     return 结果;
 }
 
-std::wstring 文件名(bool 快照, const 文件标识& 标识) {
-    return (快照 ? L"snapshot-" : L"delta-") + 十六进制(标识);
-}
-
 struct 目录租约::资源 final {
     std::wstring 前缀;
     std::vector<文件句柄> 目录组;
@@ -258,15 +247,12 @@ const std::wstring& 目录租约::目录() const {
     return 资源_->前缀;
 }
 
-字节组 目录租约::读取(const std::wstring& 名, std::uint64_t 最大字节, bool* 有尾部) {
-    if (名 != L"CURRENT" && !合法数据名(名)) 失败("非法持久读取文件名", ERROR_INVALID_NAME);
-    auto 文件 = 打开文件(目录() + 名, GENERIC_READ, OPEN_EXISTING);
+字节组 目录租约::读取定位(std::uint64_t 最大字节) {
+    auto 文件 = 打开文件(目录() + L"CURRENT", GENERIC_READ, OPEN_EXISTING);
     const auto 大小 = 文件长度(文件.取());
-    if (有尾部 && 大小 < 最大字节) 失败("持久文件缺少已提交字节", ERROR_HANDLE_EOF);
-    const auto 读取量 = 有尾部 ? 最大字节 : 大小;
     字节组 结果;
-    if (读取量 > 最大字节 || 读取量 > 结果.max_size()) 失败("持久文件超过读取上界", ERROR_FILE_TOO_LARGE);
-    结果.resize(static_cast<std::size_t>(读取量));
+    if (大小 > 最大字节 || 大小 > 结果.max_size()) 失败("持久文件超过读取上界", ERROR_FILE_TOO_LARGE);
+    结果.resize(static_cast<std::size_t>(大小));
     std::span<std::uint8_t> 剩余(结果);
     while (!剩余.empty()) {
         DWORD 已读{};
@@ -275,53 +261,23 @@ const std::wstring& 目录租约::目录() const {
         剩余 = 剩余.subspan(已读);
     }
     if (文件长度(文件.取()) != 大小) 失败("持久文件读取期间长度变化", ERROR_INVALID_DATA);
-    if (有尾部) *有尾部 = 大小 != 读取量;
     文件.关闭();
     return 结果;
 }
 
-std::uint64_t 目录租约::长度(const std::wstring& 名) {
-    if (名 != L"CURRENT" && !合法数据名(名)) 失败("非法持久长度查询文件名", ERROR_INVALID_NAME);
-    auto 文件 = 打开文件(目录() + 名, GENERIC_READ, OPEN_EXISTING);
-    const auto 大小 = 文件长度(文件.取());
-    文件.关闭();
-    return 大小;
-}
-
-void 目录租约::新建(const std::wstring& 名, std::span<const std::uint8_t> 内容) {
-    if (!合法数据名(名)) 失败("非法持久新建文件名", ERROR_INVALID_NAME);
-    auto 文件 = 打开文件(目录() + 名, GENERIC_READ | GENERIC_WRITE, CREATE_NEW);
-    写入并核收(文件, 0, 内容);
-}
-
-void 目录租约::追加(const std::wstring& 名, std::uint64_t 预期长度,
-    std::span<const std::uint8_t> 内容) {
-    if (!合法数据名(名, true)) 失败("非法持久增量文件名", ERROR_INVALID_NAME);
-    auto 文件 = 打开文件(目录() + 名, GENERIC_READ | GENERIC_WRITE, OPEN_EXISTING);
-    if (文件长度(文件.取()) != 预期长度) 失败("持久增量长度冲突", ERROR_INVALID_DATA);
-    LARGE_INTEGER 位置{};
-    位置.QuadPart = static_cast<LONGLONG>(预期长度);
-    if (!SetFilePointerEx(文件.取(), 位置, nullptr, FILE_BEGIN)) 失败("定位持久增量");
-    写入并核收(文件, 预期长度, 内容);
-}
-
-void 目录租约::发布头(std::span<const std::uint8_t> 内容, bool 首建, bool& 可能已切换) {
+void 目录租约::首次发布定位(std::span<const std::uint8_t> 内容, bool& 可能已切换) {
     可能已切换 = false;
     if (内容.empty()) 失败("拒绝发布空存储头", ERROR_INVALID_DATA);
     const auto 生效 = 目录() + L"CURRENT";
-    if (!首建) {
-        auto 旧头 = 打开文件(生效, GENERIC_READ, OPEN_EXISTING);
-        旧头.关闭();
-    }
     const auto 临时 = 目录() + L"pending-" + 十六进制(新标识());
     auto 新头 = 打开文件(临时, GENERIC_READ | GENERIC_WRITE, CREATE_NEW);
     写入并核收(新头, 0, 内容);
 
     // 不允许跨卷复制、先删旧头或失败后搜索候选。进入改名后任何异常都须独立核实。
-    const DWORD 标志 = MOVEFILE_WRITE_THROUGH | (首建 ? 0 : MOVEFILE_REPLACE_EXISTING);
+    const DWORD 标志 = MOVEFILE_WRITE_THROUGH;
     可能已切换 = true;
     if (!MoveFileExW(临时.c_str(), 生效.c_str(), 标志)) 失败("切换持久存储头");
-    const auto 回读 = 读取(L"CURRENT", 内容.size());
+    const auto 回读 = 读取定位(内容.size());
     if (!std::equal(回读.begin(), 回读.end(), 内容.begin(), 内容.end()))
         失败("持久存储头独立读回不符", ERROR_INVALID_DATA);
 }
@@ -333,4 +289,4 @@ void 目录租约::关闭() {
     for (auto 项 = 当前->目录组.rbegin(); 项 != 当前->目录组.rend(); ++项) 项->关闭();
 }
 
-} // namespace 海中鱼巣::持久存储
+} // namespace 海中鱼巣::宿主定位

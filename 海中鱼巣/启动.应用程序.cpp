@@ -7,7 +7,7 @@
 #include "线程/新_任务管理线程类.h"
 #include "业务/接收需求认知.服务.h"
 #endif
-#include "核心/基础数据集.持久存储.h"
+#include "核心/宿主.定位租约.h"
 
 #include <shlobj.h>
 #include <algorithm>
@@ -88,15 +88,15 @@ struct 宿主库定位 {
     基础数据::库标识 预期标识{};
     bool 重开{};
 };
-持久存储::字节组 编码定位(const 宿主库定位& 请求) {
+宿主定位::字节组 编码定位(const 宿主库定位& 请求) {
     static_assert(sizeof(wchar_t) == 2);
-    持久存储::字节组 内容(定位版本.begin(), 定位版本.end());
+    宿主定位::字节组 内容(定位版本.begin(), 定位版本.end());
     内容.insert(内容.end(), 请求.预期标识.begin(), 请求.预期标识.end());
     for (auto c : 请求.绝对目录) {
         内容.push_back(static_cast<std::uint8_t>(c));
         内容.push_back(static_cast<std::uint8_t>(c >> 8));
     }
-    const auto 校验 = 持久存储::摘要(内容);
+    const auto 校验 = 宿主定位::摘要(内容);
     内容.insert(内容.end(), 校验.begin(), 校验.end());
     return 内容;
 }
@@ -112,7 +112,7 @@ bool 路径交叠(const std::wstring& a, const std::wstring& b) {
         || (a.size() > n ? a[n] : b[n]) == L'\\');
 }
 
-宿主库定位 取得隔离定位(std::optional<持久存储::目录租约>& 租约, const wchar_t*& 阶段, bool 发布规则=false) {
+宿主库定位 取得隔离定位(std::optional<宿主定位::目录租约>& 租约, const wchar_t*& 阶段, bool 发布规则=false) {
     阶段 = L"旧手配冲突";
     for (const auto* 名 : { L"HY_EGO_DATASET_MODE", L"HY_EGO_DATASET_PATH", L"HY_EGO_DATASET_ID" })
         if (取进程项(名))
@@ -156,17 +156,17 @@ bool 路径交叠(const std::wstring& a, const std::wstring& b) {
         阶段 = L"首建前复核";
         if (核对启动目录(请求.绝对目录))
             throw std::system_error(ERROR_ALREADY_EXISTS, std::system_category(), "数据目录已出现");
-        请求.预期标识 = 持久存储::新标识();
+        请求.预期标识 = 宿主定位::新标识();
         阶段 = L"独占发表定位";
         bool 可能已切换 = false;
-        租约->发布头(编码定位(请求), true, 可能已切换);
+        租约->首次发布定位(编码定位(请求), 可能已切换);
     }
 
     // 不解码外来路径。按已选系统位置复编，并精确核对版本、身份、路径、长度和摘要。
     阶段 = L"独读定位凭据";
     const auto 长度 = 定位版本.size() + 请求.预期标识.size()
-        + 2 * 请求.绝对目录.size() + 持久存储::摘要值{}.size();
-    const auto 实际 = 租约->读取(L"CURRENT", 长度);
+        + 2 * 请求.绝对目录.size() + 宿主定位::摘要值{}.size();
+    const auto 实际 = 租约->读取定位(长度);
     if (实际.size() != 长度)
         throw std::system_error(ERROR_INVALID_DATA, std::system_category(), "定位长度不符");
     if (有定位)
@@ -180,7 +180,7 @@ bool 路径交叠(const std::wstring& a, const std::wstring& b) {
     return 请求;
 }
 
-bool 关闭定位(std::optional<持久存储::目录租约>& 租约) {
+bool 关闭定位(std::optional<宿主定位::目录租约>& 租约) {
     if (!租约) return true;
     try {
         租约->关闭();
