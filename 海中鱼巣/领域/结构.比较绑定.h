@@ -7,7 +7,7 @@ struct 重构_比较身份 {
     bool operator==(const 重构_比较身份&) const = default;
 };
 enum class 重构_比较用途 : std::int64_t { 目标判断=4182001 };
-enum class 重构_比较算法 { 同域I64右减左饱和=1 };
+enum class 重构_比较算法 { 同域I64右减左饱和=1, 同域枚举等于集合=2 };
 enum class 重构_比较侧位 { 实际B=1,目标A=2 };
 
 // 定义投影。输入和输出均取正式 FT，不复制到 K，不携带调用期的目标或实例值。
@@ -29,7 +29,7 @@ class 重构_比较绑定类 final {
     基础数据::稳定码 类型字段() const noexcept {return 键_[0];}
     新_基础数据集& 库_;
     const 重构_特征概念类& 类型_;
-    std::array<基础数据::稳定码,5> 键_{};
+    std::array<基础数据::稳定码,7> 键_{};
     bool 就绪_{},首建_{};
     struct 声明 {
         重构_概念身份 输出;

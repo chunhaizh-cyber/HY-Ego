@@ -1,5 +1,6 @@
 #pragma once
 #include "../领域/结构.定键.h"
+#include "../领域/结构.语言.h"
 #include <array>
 
 #include "../领域/本能字段询问.运行接口.h"
@@ -72,9 +73,20 @@ struct 重构_重述读义 {
     std::array<码,3> 名称{};
     std::array<std::size_t,8> 止字节{};
     std::string 正文;
+    // 必须由问句本身的正式知识解出，不能从 D 回填。
+    基础数据::稳定码 比较{},固定算法{};
     bool operator==(const 重构_重述读义&) const=default;
 };
-struct 重构_重述候选 : 重构_结构回执 {std::optional<重构_重述读义> 读义;};
+// R131-SUBJECT v0.21b。只对已定位的同窗显式回复交给原任务作版本复核。
+struct 重构_显式肯否 {
+    基础数据::稳定码 来话{},输出{},实发{},表达{},答方角色{},内场{},答者{},受答者{};
+    bool 肯定{};
+    bool operator==(const 重构_显式肯否&) const=default;
+};
+struct 重构_重述候选 : 重构_结构回执 {
+    std::optional<重构_重述读义> 读义;
+    std::optional<重构_本问::内容版本> 版本;
+};
 class 字段询问语言服务 final : public 新字段询问语言接口 {
     friend class 字段询问本能运行服务;
     static bool 签发本问成文(class 网页外设运行模块&,const struct 重构_承接输入&,
@@ -82,6 +94,8 @@ class 字段询问语言服务 final : public 新字段询问语言接口 {
         const 重构_引述成文&,const struct 重构_外设窗口&,基础数据::稳定码,const 基础数据::变化组&,
         class 重构_出站语言取材&,重构_结构回执&);
 public:
+    static std::optional<重构_显式肯否> 取显式肯否(const struct 重构_窗口消息结果&,
+        const struct 重构_回复取材&) noexcept;
     static 重构_重述候选 核原句重述(const struct 重构_原句环境&,const struct 重构_原句结果&,
         const struct 重构_单值重述材料&) noexcept;
     static 重构_重述候选 拟单值确认(const struct 重构_原句环境&,const 重构_重述语境&,

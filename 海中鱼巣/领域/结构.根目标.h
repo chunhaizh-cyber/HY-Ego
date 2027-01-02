@@ -26,6 +26,8 @@ class 重构_根目标类 final {
     重构_根目标结果 取(重构_概念身份 关系, 重构_概念身份 目标,
         重构_比较身份 K, 基础数据::变化组* 联 = nullptr,bool 相等=false,bool 只定位=false) const noexcept;
 public:
+    // 5170 §2.2。取得原 FT 的当前枚举目标绑定，调用者保留同一组前提。
+    重构_比较绑定结果 反馈绑定(重构_概念身份,基础数据::变化组&) const noexcept;
     // 原问答义已唯一时才取得与真实参照 FC 一致的精确相等条件。重读不补建。
     重构_根目标结果 单点等义(重构_概念身份,重构_概念身份,bool,基础数据::变化组&) const noexcept;
     explicit 重构_根目标类(const 重构_比较绑定类& 原) noexcept :
