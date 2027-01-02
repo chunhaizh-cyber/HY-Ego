@@ -76,68 +76,90 @@ bool 重构_窗口消息类::核键(变化组& 组,答& 回) const {
         if(!正确标记(读.逐项.at(i),消息名[i],键_[i],回))return false;
     return true;
 }
-// 只在本库原 M 上记操作者实际回执。内部身份沿 M 原角色及原问题复核，不另存跨世界引用。
+namespace {
+// 许可是原消息的直属记录。核签和消费用签文字段，回查用实际 O，均核唯一父链。
+bool 读许可(新_基础数据集& 库,const auto& 键,稳定码 M,稳定码 字,稳定码 O,
+    变化组& 组,重构_结构回执& 回,std::string& 文,std::int64_t& 时,稳定码& 点) {
+    auto 拒=[&](){回.状态=判::引用冲突;return false;};
+    const bool 已用=O!=稳定码{};
+    读取结果 定,读;
+    const auto 项=已用 ? 读取项{目标引用项{O,键[36]}} : 读取项{按码项{种类::字段,字}};
+    if(!取保护(库,读取请求{{项}},定,组,回))return false;
+    const auto& 行=定.逐项.at(0);
+    const auto* 据=行.size()==1 && 行[0].全项 ? std::get_if<字段关系>(&*行[0].全项) : nullptr;
+    if(!据 || 据->宿主==稳定码{} || 据->键!=键[已用 ? 36 : 34] ||
+        (已用 ? 据->内容!=字段内容{O} : 据->编码!=字))return 拒();
+    点=据->宿主;
+    读取请求 求;
+    for(int i:{34,35,36})求.项.emplace_back(读取项{宿主字段项{点,键[i]}});
+    求.项.emplace_back(读取项{邻接项{点,方向::入向,边类::父子}});
+    if(!取保护(库,求,读,组,回))return false;
+    const auto& 列=读.逐项;
+    const auto& 父=列.at(3);
+    const auto* 边=父.size()==1 && 父[0].全项 ? std::get_if<外部关系>(&*父[0].全项) : nullptr;
+    if(!边 || 边->源!=M || 边->目标!=点 || 边->角色!=0)return 拒();
+    if(已用){if(!核引用(列.at(2),点,键[36],O,回))return false;}
+    else if(!列.at(2).empty() || 列.at(0).size()!=1 || 列.at(0)[0].编码!=字)return 拒();
+    auto* 签=条文内部::取值(列.at(0),点,键[34],回);
+    auto* 刻=条文内部::取值(列.at(1),点,键[35],回);
+    auto* 值=签 ? std::get_if<std::string>(签) : nullptr;
+    auto* 纳秒=刻 ? std::get_if<std::int64_t>(刻) : nullptr;
+    if(!值 || !值->starts_with("ALLOW-HY-ASK-ONCE/1 ") || !纳秒 || *纳秒<=0)return 拒();
+    文=*值;时=*纳秒;return true;
+}
+}
 bool 重构_窗口消息类::核单次(码 M,码& 字,std::string_view 据,std::int64_t 时,变化组& 联,答& 回) const {
     auto 拒=[&](判 p){回.状态=p;return false;};
     if(!库_ || M==码{} || 据.empty() || 时<=0 || 联.前提.empty() || !联.项.empty())return 拒(判::输入非法);
-    auto 查=[&](变化组& 组,bool 新){
-        读取结果 读;
-        读取请求 求;
-        for(int i:{34,35,36})求.项.emplace_back(读取项{宿主字段项{M,键_[i]}});
-        if(!取保护(*库_,求,读,组,回))return false;
-        const auto& 行=读.逐项;
-        if(!行.at(2).empty())return 拒(判::重复);
-        if(新)return (行.at(0).empty() && 行.at(1).empty()) || 拒(判::重复);
-        auto* 签=条文内部::取值(行.at(0),M,键_[34],回);
-        auto* 刻=条文内部::取值(行.at(1),M,键_[35],回);
-        if(!签 || !刻 || *签!=直接值{std::string(据)} || *刻!=直接值{时} ||
-           行.at(0).at(0).编码!=字)return 拒(判::引用冲突);
-        return 同根复核(*库_,组,回);
+    auto 查=[&](){
+        码 点{};std::string 文;std::int64_t 刻{};
+        if(!读许可(*库_,键_,M,字,{},联,回,文,刻,点))return false;
+        if(文!=据 || 刻!=时)return 拒(判::引用冲突);
+        return 同根复核(*库_,联,回);
     };
-    if(字!=码{})return 查(联,false);
-    // 保留调用方原件、角色、语义与设备读据，核发不使其成为执行授权。
+    if(字!=码{})return 查();
     auto 写=联;
-    if(!查(写,true))return false;
-    写.项.emplace_back(变化项{新字段{M,键_[34],直接值{std::string(据)}}});
-    写.项.emplace_back(变化项{新字段{M,键_[35],直接值{时}}});
-    if(!准备发表(写,回) || !核发表(库_->发布({std::move(写)}),2,回))return false;
-    字=回.发表->映射.at(0).编码;
-    if(字!=码{} && 查(联,false))return true;
+    读取结果 旧;
+    if(!取保护(*库_,读取请求{{读取项{邻接项{M,方向::出向,边类::父子,0}}}},旧,写,回))return false;
+    // 同一原句可有多次不同补问。先前未消费或结果未明的许可不以新签覆盖。
+    for(const auto& 记:旧.逐项.at(0)){
+        auto* 边=记.全项 ? std::get_if<外部关系>(&*记.全项) : nullptr;
+        if(!边 || 边->源!=M || 边->角色!=0 || 边->目标==码{})return 拒(判::损坏);
+        读取结果 消;
+        if(!取保护(*库_,读取请求{{读取项{宿主字段项{边->目标,键_[36]}}}},消,写,回))return false;
+        const auto& 列=消.逐项.at(0);
+        auto* 用=列.size()==1 && 列[0].全项 ? std::get_if<字段关系>(&*列[0].全项) : nullptr;
+        auto* O=用 ? std::get_if<码>(&用->内容) : nullptr;
+        if(!O || *O==码{})return 拒(判::停门);
+        码 点{};std::string 文;std::int64_t 刻{};
+        if(!读许可(*库_,键_,M,{},*O,写,回,文,刻,点))return false;
+        if(点!=边->目标 || 文==据 || 刻>=时)return 拒(判::重复);
+    }
+    写.项.emplace_back(变化项{新节点{端点{M},0}});
+    写.项.emplace_back(变化项{新字段{本片位置{0},键_[34],直接值{std::string(据)}}});
+    写.项.emplace_back(变化项{新字段{本片位置{0},键_[35],直接值{时}}});
+    if(!准备发表(写,回) || !核发表(库_->发布({std::move(写)}),3,回))return false;
+    字=回.发表->映射.at(1).编码;
+    if(字!=码{} && 查())return true;
     回.读回原因=回.状态;回.状态=判::已发表读回失败;return false;
 }
 bool 重构_窗口消息类::核同次出站(码 M,码 E,码 O,std::int64_t 开始,变化组& 联,答& 回) const {
     码 出{};
     if(!查出站(17,E,出,联,回))return false;
     if(出!=O || 出==码{} || M==码{}){回.状态=判::引用冲突;return false;}
-    读取结果 读;
-    读取请求 求;
-    for(int i:{34,35,36})求.项.emplace_back(读取项{宿主字段项{M,键_[i]}});
-    求.项.emplace_back(读取项{目标引用项{O,键_[36]}});
-    if(!取保护(*库_,求,读,联,回) || !核引用(读.逐项.at(2),M,键_[36],O,回) ||
-       !核引用(读.逐项.at(3),M,键_[36],O,回))return false;
-    auto* 签=条文内部::取值(读.逐项.at(0),M,键_[34],回);
-    auto* 刻=条文内部::取值(读.逐项.at(1),M,键_[35],回);
-    auto* 文=签 ? std::get_if<std::string>(签) : nullptr;
-    auto* 时=刻 ? std::get_if<std::int64_t>(刻) : nullptr;
-    if(!文 || !文->starts_with("ALLOW-HY-ASK-ONCE/1 ") || !时 || *时<=0 || *时>=开始){
-        回.状态=判::引用冲突;return false;
-    }
+    码 点{};std::int64_t 时{};std::string 文;
+    if(!读许可(*库_,键_,M,{},O,联,回,文,时,点))return false;
+    if(时>=开始){回.状态=判::引用冲突;return false;}
     return true;
 }
 bool 重构_窗口消息类::消费单次(const 重构_传输凭据& 入,端点 O,变化组& 组,答& 回) const {
     auto 拒=[&](){回.状态=判::停门;return false;};
     const auto M=入.许可原件;
     if(!库_ || M==码{} || 入.许可字段==码{} || 入.表达需求==码{} || !std::holds_alternative<本片位置>(O))return 拒();
-    读取结果 读;
-    读取请求 求;
-    for(int i:{34,35,36})求.项.emplace_back(读取项{宿主字段项{M,键_[i]}});
-    if(!取保护(*库_,求,读,组,回))return false;
-    const auto& 行=读.逐项;
-    auto* 签=条文内部::取值(行.at(0),M,键_[34],回);
-    auto* 刻=条文内部::取值(行.at(1),M,键_[35],回);
-    if(!签 || !刻 || !std::holds_alternative<std::string>(*签) || 行.at(0).at(0).编码!=入.许可字段 ||
-       !std::holds_alternative<std::int64_t>(*刻) || std::get<std::int64_t>(*刻)>=入.时间 || !行.at(2).empty())return 拒();
-    组.项.emplace_back(变化项{新字段{M,键_[36],O}});
+    码 点{};std::int64_t 时{};std::string 文;
+    if(!读许可(*库_,键_,M,入.许可字段,{},组,回,文,时,点))return false;
+    if(时>=入.时间)return 拒();
+    组.项.emplace_back(变化项{新字段{点,键_[36],O}});
     return true;
 }
 

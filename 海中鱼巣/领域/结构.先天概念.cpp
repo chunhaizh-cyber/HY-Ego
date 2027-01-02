@@ -251,6 +251,30 @@ bool 是命名字段(int 槽){
     return std::find(字段槽位.begin(),字段槽位.end(),槽)!=字段槽位.end();
 }
 }
+std::optional<重构_先天图结果::栏据> 重构_先天图结果::定位需求栏(稳定码 FT) const {
+    if(状态!=判::已读 || FT==稳定码{} || !定义.contains(1))return {};
+    std::optional<栏据> 命中;
+    int 槽{};
+    for(auto s:字段槽位){
+        if(!定义.contains(s))return {};
+        if(定义.at(s).身份==FT){if(槽)return {};槽=s;}
+    }
+    if(!槽)return {};
+    for(auto 父:{1,204,205}){
+        if(!定义.contains(父))return {};
+        const auto& a=定义.at(父);
+        if(父!=1 && a.上位!=定义.at(1).身份)return {};
+        const auto& 项=a.引用.at(重构_定义角色::项目);
+        const auto& 域=a.引用.at(重构_定义角色::内容);
+        if(项.size()!=域.size())return {};
+        for(size_t i=0;i<项.size();++i)if(项[i]==FT){
+            if(命中 || 域[i]==稳定码{})return {};
+            命中=栏据{槽,父,域[i]};
+        }
+    }
+    return 命中;
+}
+
 重构_先天图结果 重构_先天概念类::核命名字段(重构_概念类& 本,稳定码 点) noexcept {
     return 受理<重构_先天图结果>([&](重构_先天图结果& 回){
         读取请求 求{{读取项{宿主字段项{点,点}}}};
@@ -329,7 +353,7 @@ bool 重构_先天概念类::同库(const 新_基础数据集& 库) const noexce
             for(int s=槽;s>0;s=t.at(s).父){
                 if(!链.emplace(s,t.at(s)).second){回.状态=判::内部不一致;return;}
             }
-            if(字段组){
+            if(字段组 || 槽==233){
                 for(int s:字段槽位)链.emplace(s,t.at(s));
                 for(int s:{204,205,402,403,404,405,406,412,414})链.emplace(s,t.at(s));
             }

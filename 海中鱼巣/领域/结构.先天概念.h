@@ -18,6 +18,9 @@ enum class 重构_参数定义组 { 分界材料, 词典归类, 方向名称 };
 enum class 重构_需求范围 : int { 根=1, 被认知需求=208, 补问需求=233 };
 struct 重构_先天图结果 : 重构_结构回执 {
     std::map<int,重构_先天定义> 定义;
+    // 只在核过的需求结构投影内定位。根与值/方向分支的同名或重复身份一律拒绝。
+    struct 栏据 { int 槽{},父{}; 基础数据::稳定码 范围{}; };
+    std::optional<栏据> 定位需求栏(基础数据::稳定码) const;
     // 仅受保护读取成功时交付。调用方限同库同次并入。
     基础数据::变化组 保护;
 };
@@ -48,6 +51,7 @@ public:
         return 核基础引用域(概念_,406,建立);
     }
     重构_先天图结果 独立范围(重构_独立领域 域,bool 建立=false) const noexcept;
+    重构_先天图结果 读取需求字段组() const noexcept { return 办(false,1,{},false,true,true); }
     重构_先天图结果 读取根目标定义() const noexcept { return 办(false,204,{},false,true); }
     重构_先天图结果 读取需求范围(重构_需求范围,基础数据::稳定码 指定={}) const noexcept;
     重构_先天图结果 参数定义组(重构_参数定义组,bool 建立=false) const noexcept;
