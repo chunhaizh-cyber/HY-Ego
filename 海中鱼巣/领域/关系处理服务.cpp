@@ -516,7 +516,7 @@ struct 绑定端点 final {
 } // namespace
 
 统一关系处理结果 关系处理服务::执行(const 统一关系使用& 使用, bool 判断, std::optional<std::int64_t> 待补位,
-    const 新_模拟世界类* 本次模拟) const noexcept {
+    const 新方法隔离执行接口* 本次模拟) const noexcept {
     try {
         auto 读 = 登记_.读取关系定义(使用.定义);
         if (读.状态 != RS::已读取) return {读.状态};
@@ -832,7 +832,7 @@ bool 关系处理服务::是存在实例归类定义(const 统一关系定义项
 }
 
 统一关系处理结果 关系处理服务::按已登记句型读取(稳定编码 R, 稳定编码 句型,
-    std::vector<统一关系绑定> 输入, const 新_模拟世界类* 本次模拟) const noexcept {
+    std::vector<统一关系绑定> 输入, const 新方法隔离执行接口* 本次模拟) const noexcept {
     try {
         if (!有效(句型)) return {RS::输入不合法};
         auto 句型读 = 登记_.读取先天句型组(R);

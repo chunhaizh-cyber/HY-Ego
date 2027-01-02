@@ -100,7 +100,6 @@ private:
     bool 结果引用已合并_ = false;
     friend class 新_状态类;
     friend class 新_场景类;
-    friend class 新_模拟世界类;
 };
 
 // 同线程一次性共同发表准备；持有原owner锁直到完成或取消。

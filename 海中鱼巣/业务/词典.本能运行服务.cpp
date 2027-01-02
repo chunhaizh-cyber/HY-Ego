@@ -7,7 +7,6 @@
 #include "查询.词典候选.h"
 #include "../领域/任务.学习词典.h"
 #include "../领域/新_语言类.h"
-#include "../领域/新_模拟世界类.h"
 #include "../适配/词典.离线数据源.h"
 #include "../适配/适配器.UTC时钟.h"
 #include "../线程/新_任务管理线程类.h"

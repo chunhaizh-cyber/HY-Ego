@@ -66,7 +66,7 @@ public:
         std::vector<基础联合节点快照>&) const noexcept = 0;
 };
 
-class 新_模拟世界类;
+class 新方法隔离执行接口;
 class 关系处理服务 final {
 public:
     关系处理服务(const 关系概念类& 登记, const 新_存在类& 存在, const 新_特征类& 特征,
@@ -99,7 +99,7 @@ public:
     统一关系使用结果 核验已登记陈述外参(稳定编码 关系,稳定编码 句型,
         std::vector<统一关系绑定> 实参) const noexcept;
     统一关系处理结果 按已登记句型读取(稳定编码 关系, 稳定编码 句型,
-        std::vector<统一关系绑定> 输入, const 新_模拟世界类* 本次模拟 = nullptr) const noexcept;
+        std::vector<统一关系绑定> 输入, const 新方法隔离执行接口* 本次模拟 = nullptr) const noexcept;
 
 private:
     friend class 抽象材料加工;
@@ -107,7 +107,7 @@ private:
         std::optional<std::int64_t>& 数量, bool& 跨范围重叠) noexcept;
     统一关系使用结果 核验外参(稳定编码, std::vector<统一关系绑定>, bool 要求使用前提) const noexcept;
     统一关系处理结果 执行(const 统一关系使用&,
-        bool 判断, std::optional<std::int64_t> 待补位, const 新_模拟世界类* 本次模拟 = nullptr) const noexcept;
+        bool 判断, std::optional<std::int64_t> 待补位, const 新方法隔离执行接口* 本次模拟 = nullptr) const noexcept;
 
     const 关系概念类& 登记_;
     const 新_存在类& 存在_;

@@ -25,7 +25,6 @@
 #include "业务/服务对象需求.发布服务.h"
 #include "业务/动作概念.方法投影服务.h"
 #include "业务/因果.任务筹办服务.h"
-#include "领域/新_模拟世界类.h"
 #include "核心/日志系统.h"
 #include "核心/容错检查.h"
 #include "界面/宿主.网页对话.h"

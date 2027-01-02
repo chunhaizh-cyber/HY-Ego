@@ -1,5 +1,5 @@
 #include "关系处理服务.方法.h"
-#include "新_模拟世界类.h"
+#include "本能交互.运行接口.h"
 #include "新_存在类.h"
 #include "新_特征类.h"
 #include "新_需求类.h"
@@ -757,7 +757,7 @@ RS 判断方法载体与启用(关系求值& 上下文, const 判断实参& 绑�
 
 统一关系处理结果 判断模拟调用来源(关系求值& 求值, const 统一关系使用& 使用,
     std::vector<基础联合节点快照>& 定义读据, bool 判断, std::optional<std::int64_t> 待补位,
-    const 新_模拟世界类* 本次模拟) {
+    const 新方法隔离执行接口* 本次模拟) {
     if (!本次模拟) return {RS::依赖未就绪};
     if (!判断 || 待补位) return {RS::未支持};
     std::array<const 参数*,3> b{};
@@ -772,28 +772,13 @@ RS 判断方法载体与启用(关系求值& 上下文, const 判断实参& 绑�
     const auto* V = std::get_if<统一关系带单位I64>(b[2]);
     if (!N || (!E && !F) || !V) return {RS::类型不适用};
     if (!有效(N->身份) || !有效(E ? *E : F->身份)) return {RS::输入不合法};
-    std::vector<基础联合节点快照> 保护;
-    std::optional<bool> 匹配;
-    const auto s = 本次模拟->判断关闭调用实读来源I64(N->身份,E ? *E : F->身份,F != nullptr,
-        V->数值,V->单位,匹配,保护);
-    using S = 新模拟世界状态;
-    if (s == S::资源失败) return {RS::资源失败};
-    if (s == S::定义前提已变化) return {RS::前提已变化};
-    if (s == S::能力未支持) return {RS::范围未完成};
-    if (s != S::已完成 || 保护.empty()) return {RS::结构不一致};
-    求值.并入(std::move(定义读据));
-    求值.并入(std::move(保护));
-    auto 核 = 求值.读据();
-    核验正式读据(核);
-    std::vector<行> 见证;
-    if (匹配.value_or(false)) 见证.push_back(使用.外参);
-    const auto 状态 = !匹配 ? RS::目标未知 : *匹配 ? RS::成立 : RS::不成立;
-    return {状态,{},std::move(见证),std::move(核),使用};
+    // 关闭回执不能代替调用前复制值及其来源轨迹。
+    return {RS::依赖未就绪};
 }
 
 统一关系处理结果 判断模拟调用变化(关系求值& 求值, const 统一关系使用& 使用,
     std::vector<基础联合节点快照>& 定义读据, bool 判断, std::optional<std::int64_t> 待补位,
-    const 新_模拟世界类* 本次模拟) {
+    const 新方法隔离执行接口* 本次模拟) {
     if (!本次模拟) return {RS::依赖未就绪};
     if (!判断 || 待补位) return {RS::未支持};
     const 统一关系模拟调用* N = nullptr;

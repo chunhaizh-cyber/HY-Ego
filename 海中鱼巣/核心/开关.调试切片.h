@@ -26,7 +26,7 @@ enum class 调试切片 : std::uint8_t {
     PARAM_BINDING_DETAIL,
     // 目的：模拟学习进度（分支、采集、样例、漂移）。启用宏：HY_EGO_DEBUG_LOG_SIMULATION_PROGRESS。
     // 影响文件：业务/模拟学习.服务.cpp、业务/因果.任务筹办服务.cpp、业务/服务对象需求.发布服务.cpp、
-    // 领域/新_任务类.cpp、领域/新_方法类.cpp、领域/新_模拟世界类.cpp、领域/新_需求类.cpp、线程/新_自我线程类.cpp。
+    // 领域/新_任务类.cpp、领域/新_方法类.cpp、领域/新_需求类.cpp、线程/新_自我线程类.cpp。
     // 关闭条件：模拟学习排查结束。验证方式：诊断版运行读 调试_SIMULATION_PROGRESS.log。
     SIMULATION_PROGRESS,
     // 目的：接收需求认知推进节奏。启用宏：HY_EGO_DEBUG_LOG_RECEIVED_DEMAND_SCHED（原无开关，2026-11-11 补登记）。

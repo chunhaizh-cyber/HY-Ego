@@ -1,14 +1,12 @@
 #include "模拟学习.方向询问.h"
 #include "../领域/新_存在类.h"
 #include "../领域/新_方法类.h"
-#include "../领域/新_模拟世界类.h"
 #include "../领域/本能字段询问.运行接口.h"
 #include "../领域/任务.学习查找.h"
 #include <algorithm>
 #include <stdexcept>
 
 namespace 海中鱼巣 {
-extern thread_local int 模拟样例拒绝行;
 namespace {
 bool 可用方向依据(const 新学习查找回执& r) {
     const auto& 原=*r.条件->比较;

@@ -239,7 +239,6 @@ private:
     friend class 新_状态类;
     friend class 新_词类;
     friend class 新_语言类;
-    friend class 新_模拟世界类;
 };
 
 class 新特征引用集合更新准备 final {
@@ -291,7 +290,6 @@ private:
     基础封存追加片段 身份及来源片段;
     bool 已采用 = false;
     friend class 新_外设世界树类;
-    friend class 新_模拟世界类;
     friend class 概念_特征类;
     friend class 新_特征类;
 };

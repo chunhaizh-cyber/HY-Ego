@@ -16,19 +16,6 @@ struct 新方法条件结果信息;
 struct 新本能函数本次条件结果对;
 class 新_存在类;
 class 概念_存在类;
-struct 新方法信息;
-struct 新词条归类联合来源;
-struct 新词典归类信息概念组;
-class 概念_特征类;
-class 概念_二次特征类;
-class 动作方法定义只读提供者;
-class 概念_动态类;
-class 新_动态类;
-class 模拟任务需求来源读取接口;
-class 新_模拟世界类;
-class 新_词类;
-class 新_语言类;
-class 概念_名称关系类;
 struct 新学习结束通知 final {
     稳定编码 方法节点;
     std::optional<新定向学习结束材料> 定向结束;
@@ -53,46 +40,14 @@ private:
 };
 class 模拟学习服务 final {
 public:
-    模拟学习服务(新_方法类&, 新_特征类&, 概念_特征类&, 概念_二次特征类&,
-        const 模拟任务需求来源读取接口&) noexcept;
-    ~模拟学习服务();
+    explicit 模拟学习服务(新_方法类& 方法) noexcept : 方法_(方法) {}
     新学习结束通知 学习(const 新方法学习请求&,
         const std::function<bool()>& 停止检查 = {});
-    void 配置场景事实构成读取(const 新方法场景事实构成读取接口&);
-    void 配置隔离动作定义(const 动作方法定义只读提供者&,新_动态类&,const 概念_动态类&);
     void 配置需求执行来源(稳定编码 自我存在,const 新_存在类&,const 概念_存在类&);
     void 配置字段询问语言(std::shared_ptr<const 新字段询问语言接口>,
         std::optional<新字段询问登记配置>);
-    void 配置归类依据(const 新_特征值类&, 概念_存在类&, const 概念_名称关系类&);
-    void 配置分界学习(const 新_语言类&, const 新_特征值类&);
 private:
-
-    struct 归类样例输入;
-    struct 归类样例构造结果;
-    归类样例构造结果 构造归类样例输入(const 新方法信息&,
-        const 新词条归类联合来源&,const 新词典归类信息概念组&) const;
-    struct 隔离样例责任;
-    struct 隔离样例收尾;
-    std::shared_ptr<隔离样例责任> 登记隔离样例(const std::shared_ptr<新_模拟世界类>&);
-    bool 结束隔离样例(const std::shared_ptr<隔离样例责任>&) noexcept;
-    void 清理待退出样例();
-    新定向学习结束材料 学习有效分界(const 新方法信息&, const 新分界定向学习输入&,
-        const std::function<bool()>&);
-    std::mutex 样例责任锁_;
-    std::vector<std::shared_ptr<隔离样例责任>> 样例责任组_;
-    void 学习有序本能(const 新方法信息&,const std::function<bool()>&,
-        const std::map<std::uint32_t,稳定编码>& 原型选择={},
-        std::optional<稳定编码> 执行分支={},bool 已选路径=false,
-        std::optional<std::uint32_t> 消息方案={});
     新_方法类& 方法_;
-    新_特征类& 特征_;
-    概念_特征类& 概念_;
-    概念_二次特征类& 二次概念_;
-    const 模拟任务需求来源读取接口& 业务来源_;
-    const 新方法场景事实构成读取接口* 场景构成_=nullptr;
-    const 动作方法定义只读提供者* 动作定义_=nullptr;
-    新_动态类* 动态定义_=nullptr;
-    const 概念_动态类* 动态概念_=nullptr;
     稳定编码 需求执行来源_{};
     const 新_存在类* 来源身份_=nullptr;
     const 概念_存在类* 存在概念_=nullptr;
@@ -100,10 +55,5 @@ private:
     std::size_t 活动学习数_=0;
     std::shared_ptr<const 新字段询问语言接口> 字段询问语言_;
     std::optional<新字段询问登记配置> 字段询问配置_;
-    const 新_特征值类* 词典值_=nullptr;
-    概念_存在类* 词典概念_=nullptr;
-    const 概念_名称关系类* 归类名称_=nullptr;
-    const 新_语言类* 分界语言_=nullptr;
-    const 新_特征值类* 分界特征值_=nullptr;
 };
 } // namespace 海中鱼巣

@@ -25,7 +25,6 @@ class 新_存在类;
 class 新_特征类;
 class 新消息待发表凭据;
 
-class 新_模拟世界类;
 // I64标量直接保存在特征节点中，其余材料由新_特征值类保存。
 enum class 特征概念材料物理类型 : std::int64_t {
     I64标量 = 1,
@@ -302,7 +301,6 @@ private:
     新消息集合退出来源(基础封存追加片段, std::vector<稳定编码>, std::vector<稳定编码>);
     基础封存追加片段 片段_;
     std::vector<稳定编码> 删除字段_, 删除关系_;
-    friend class 新_模拟世界类;
     friend class 概念_特征类;
 };
 class 新消息集合保持退出准备 final {
