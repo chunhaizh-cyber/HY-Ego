@@ -339,6 +339,8 @@
     <ClCompile Include="海中鱼巣\领域\结构.存在集合.cpp" />
     <ClCompile Include="海中鱼巣\领域\结构.消息快照.cpp" />
     <ClCompile Include="海中鱼巣\领域\结构.窗口消息.cpp" />
+    <ClCompile Include="海中鱼巣\领域\结构.词典记录.cpp" />
+    <ClCompile Include="海中鱼巣\业务\世界树.词典组合.cpp" />
     <ClCompile Include="海中鱼巣\领域\概念_特征类.cpp" />
     <ClCompile Include="海中鱼巣\领域\新_特征类.cpp" />
     <ClCompile Include="海中鱼巣\领域\概念_二次特征类.cpp" />
@@ -555,6 +557,9 @@
     <ClInclude Include="海中鱼巣\领域\结构.存在集合.h" />
     <ClInclude Include="海中鱼巣\领域\结构.消息快照.h" />
     <ClInclude Include="海中鱼巣\领域\结构.窗口消息.h" />
+    <ClInclude Include="海中鱼巣\领域\结构.词典记录.h" />
+    <ClInclude Include="海中鱼巣\业务\世界树.词典组合.h" />
+    <ClInclude Include="海中鱼巣\领域\词典.义项.h" />
     <ClInclude Include="海中鱼巣\领域\概念_特征类.h" />
     <ClInclude Include="海中鱼巣\领域\新_特征类.h" />
     <ClInclude Include="海中鱼巣\领域\概念_二次特征类.h" />

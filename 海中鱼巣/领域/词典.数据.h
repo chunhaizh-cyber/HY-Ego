@@ -1,4 +1,5 @@
-﻿#pragma once
+#pragma once
+#include "词典.义项.h"
 
 #include <cstdint>
 #include <optional>
@@ -7,14 +8,6 @@
 #include "../核心/基础数据集.h"
 
 namespace 海中鱼巣 {
-
-// 来自只读词典的值式义项材料；不依赖加载服务或执行身份。
-struct 词典义项材料 final {
-    std::string 记录键, 词头语种, 词面, 义项键, 汉语释义;
-    std::string 例句原文, 例句汉译, 读音;
-    std::string 来源页URL, 来源版本, 许可标识, 署名, 原始来源定位;
-    friend bool operator==(const 词典义项材料&, const 词典义项材料&) = default;
-};
 
 struct 新词典查询键 final {
     稳定编码 词条语言, 规范化合同;
@@ -33,7 +26,7 @@ enum class 新词典材料操作状态 : std::uint8_t {
     输入拒绝, 未装配, 未支持, 资源失败, 引用仍存在
 };
 
-enum class 新词典查阅结局 : std::uint8_t { 命中 = 1, 正式未命中 = 2 };
+
 
 enum class 新词典学习缺口种类 : std::uint8_t {
     参数未定位 = 1, 参数特征未形成, 参数当前值未取得,

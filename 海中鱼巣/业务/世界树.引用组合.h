@@ -16,8 +16,10 @@ class 重构_世界树引用组合 final {
         const char*,const char*,std::span<const 重构_单例初项>,bool,基础数据::变化组* = nullptr) noexcept;
     static 重构_外设窗口结果 建立外设窗口(const 重构_存在类&,const 重构_组成服务&,重构_特征值类&,const std::array<std::string,2>&) noexcept;
     friend class 重构_外设来源;
+    friend class 重构_世界树词典组合;
     static 重构_外设来源结果 办理来源(const 重构_存在类&,const 重构_组成服务&,const 重构_特征值类&,
-        const std::string*,重构_特征值类*,std::optional<基础数据::稳定码>) noexcept;
+        const std::string*,重构_特征值类*,std::optional<基础数据::稳定码>,
+        新_基础数据集* 指库=nullptr,基础数据::变化组* 联读=nullptr) noexcept;
     friend class 重构_名称初始化;
     friend class 重构_指代初始化;
     friend class 接收需求认知服务;
