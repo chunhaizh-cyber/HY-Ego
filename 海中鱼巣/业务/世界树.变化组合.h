@@ -5,6 +5,7 @@ namespace 海中鱼巣 {
 // 无状态。每次调用只使用本轮借用的所有者、前提和本片映射。
 class 重构_世界树变化组合 final {
     friend class 重构_世界树引用组合;
+    friend class 重构_世界树词典组合;
     friend class 重构_任务承接;
     friend class 重构_方法登记;
     重构_世界树变化组合() = delete;
@@ -14,9 +15,9 @@ class 重构_世界树变化组合 final {
     static bool 追加引用变化(const 重构_场景类&,const 重构_加工服务&,const 重构_状态类&,
         基础数据::稳定码,基础数据::稳定码,const 重构_固定投影&,基础数据::本片位置,std::int64_t,
         基础数据::本片位置&,基础数据::变化组&,重构_结构回执&,bool 数量=false);
-    static bool 引用变化段(const 重构_场景类&,重构_变化参与&,const 重构_状态类&,bool);
+    static bool 引用变化段(const 重构_场景类&,重构_变化参与&,const 重构_状态类&,bool,bool 暂持=false);
     static bool 组成动态(const 重构_场景类&, 重构_变化参与&, const 重构_组成服务&, bool);
-    static bool 核写变化段(const 重构_场景类&, 重构_变化参与&, 重构_基础条件);
+    static bool 核写变化段(const 重构_场景类&, 重构_变化参与&, 重构_基础条件,bool 暂持=false);
     static 重构_经验结果 读定义(const 重构_因果类&, const 重构_场景类&, const 重构_加工服务&, 重构_因果身份,
         基础数据::变化组*) noexcept;
     static bool 核来源(const 重构_因果类&, const 重构_场景类&, const 重构_加工服务&, const std::array<重构_形成输入,2>&,

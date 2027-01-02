@@ -58,6 +58,7 @@ class 重构_词典记录类 final {
         std::optional<重构_词典无变化原因>,组&,答&) const;
     bool 准备退出(const 原件&,组&,答&) const;
 public:
+    bool 同库(const 新_基础数据集& 库) const noexcept { return &库==库_; }
     重构_结构回执 初始化(新_基础数据集&,重构_引导方式) noexcept;
 };
 }

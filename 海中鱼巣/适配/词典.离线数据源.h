@@ -9,7 +9,7 @@
 #include <string_view>
 #include <vector>
 
-#include "../领域/词典.数据.h"
+#include "../领域/词典.义项.h"
 
 namespace 海中鱼巣 {
 

@@ -28,7 +28,7 @@ struct 重构_词条键 {
     std::string 原规范化词面;
     bool operator==(const 重构_词条键&) const = default;
 };
-struct 重构_词条键结果 : 重构_结构回执 { std::optional<重构_词条键> 键; };
+struct 重构_词条键结果 : 重构_结构回执 { std::optional<重构_词条键> 键; std::string 登记语种; };
 struct 重构_词条定位结果 : 重构_结构回执 {
     std::optional<重构_特征身份> 特征;
 };

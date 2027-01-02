@@ -655,6 +655,9 @@
     <ClInclude Include="海中鱼巣\领域\结构.词典记录.h">
       <Filter>头文件</Filter>
     </ClInclude>
+    <ClInclude Include="海中鱼巣\领域\结构.词典材料.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
     <ClInclude Include="海中鱼巣\业务\世界树.词典组合.h">
       <Filter>头文件</Filter>
     </ClInclude>
@@ -836,6 +839,9 @@
       <Filter>源文件</Filter>
     </ClCompile>
     <ClCompile Include="海中鱼巣\领域\结构.词典记录.cpp">
+      <Filter>源文件</Filter>
+    </ClCompile>
+    <ClCompile Include="海中鱼巣\领域\结构.词典材料.cpp">
       <Filter>源文件</Filter>
     </ClCompile>
     <ClCompile Include="海中鱼巣\业务\世界树.词典组合.cpp">

@@ -78,6 +78,8 @@ public:
         const 重构_特征值类& 值,基础数据::稳定码 场) noexcept {
         return 办理来源(本体,服务,值,nullptr,nullptr,场);
     }
+    // 只在目标实例落实或明确写词条时调用。满足查询、参数读取均不经过此写口。
+    static 重构_词条定位结果 建立或取得词条特征(const 重构_词条类&,重构_词条身份,重构_概念身份) noexcept;
     static 重构_词条结果 建立或取得词条(const 重构_词条类&,重构_规范化输入) noexcept;
     static 重构_名称退出结果 退出普通名称(const 重构_名称类&,const 重构_名称信息&) noexcept;
 };

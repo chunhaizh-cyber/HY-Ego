@@ -105,6 +105,7 @@ struct 重构_外设标识结果 : 重构_结构回执 { std::optional<重构_�
 
 class 重构_场景类 final {
     friend class 重构_世界树引用组合;
+    friend class 重构_世界树词典组合;
     bool 核内窗归属(const struct 重构_内窗参与&,const std::set<基础数据::稳定码>&,基础数据::变化组&,重构_结构回执&,基础数据::稳定码&) const;
     friend class 重构_世界树变化组合;
 
@@ -145,6 +146,7 @@ class 重构_场景类 final {
     std::array<基础数据::稳定码,16> 加工键_{};
     bool 动态就绪_ = false, 投影就绪_ = false;
     bool 核发生范围(const 重构_尝试绑定&, const 重构_加工服务&, 基础数据::变化组&, 重构_结构回执&) const;
+    bool 核暂持变化(重构_变化参与&,基础数据::稳定码,基础数据::稳定码) const;
     bool 核动态挂接(重构_变化参与&, 基础数据::稳定码) const;
     bool 同类型标记(基础数据::稳定码 类) const noexcept { return 类==键_[0]; }
     重构_世界结果 核语言归属(const 重构_场景身份&,基础数据::变化组&) const;

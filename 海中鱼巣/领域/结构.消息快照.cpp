@@ -148,6 +148,10 @@ const 字段关系* 引用行(const 命中& 行,稳定码 键) {
 }
 
 重构_消息组结果 重构_特征概念类::组合消息变更(重构_消息变更 操作,稳定码 原值,端点 消息,变化组& 组) const noexcept {
+    return 组合批(操作,原值,消息,{},组,false);
+}
+重构_消息组结果 重构_特征概念类::组合批(重构_消息变更 操作,稳定码 原值,端点 消息,
+    std::span<const 本片位置> 余,变化组& 组,bool 批收) const noexcept {
     return 受理<重构_消息组结果>([&](重构_消息组结果& 回){
         using 变=重构_消息变更;
         源类 类{};
@@ -163,7 +167,16 @@ const 字段关系* 引用行(const 命中& 行,稳定码 键) {
             if((操作!=变::入尾 && 操作!=变::接收 && 操作!=变::完整写出) || 位>=组.项.size() ||
                 !std::holds_alternative<新节点>(组.项[位].操作)){回.状态=判::输入非法;return;}
         }else if(*码==稳定码{}){回.状态=判::材料缺失;return;}
-        auto 原=办消息快照(类,原值,false,false,&组);
+        if((批收 && (操作!=变::接收 || 码)) || (!批收 && !余.empty())){
+            回.状态=判::输入非法;return;
+        }
+        重构_消息快照结果 原;
+        if(批收 && 原值==稳定码{}){
+            if(!消息就绪_){回.状态=判::未初始化;return;}
+            auto 定=取非标量(类,false,&组);
+            if(!定.信息){词条内部::交付概念失败(定,回);return;}
+            原.信息.emplace().类型=定.信息->身份.编码;
+        }else 原=办消息快照(类,原值,false,false,&组);
         if(!原.信息){static_cast<答&>(回)=std::move(原);return;}
         auto& 旧=原.信息->成员;
         std::vector<端点> 新(旧.begin(),旧.end());
@@ -174,6 +187,16 @@ const 字段关系* 引用行(const 命中& 行,稳定码 键) {
         }else{
             if(码 && std::find(旧.begin(),旧.end(),*码)!=旧.end()){回.状态=判::重复;return;}
             新.push_back(消息);
+            if(批收){
+                auto 先=std::get<本片位置>(消息).序位;
+                for(const auto 位:余){
+                    if(位.序位<=先 || 位.序位>=组.项.size() ||
+                       !std::holds_alternative<新节点>(组.项[位.序位].操作)){回.状态=判::输入非法;return;}
+                    先=位.序位;
+                    新.emplace_back(位);
+                }
+                if(新.size()>static_cast<std::size_t>(INT64_MAX)){回.状态=判::资源失败;return;}
+            }
         }
         if(新.empty()){
             auto 空=办消息快照(类,{},true,false,&组);
@@ -209,7 +232,7 @@ bool 重构_特征概念类::核消息域(const 重构_值史投影& 史,变化�
     const auto FC=史.当前.所属特征概念;
     const auto FT=史.类型根;
     const bool 根=FC==FT;
-    if(史.历史.empty() || 根!=(史.历史.size()==1))return 拒();
+    if(根!=(史.历史.size()<=1))return 拒();
     读取请求 求;
     求.项={读取项{宿主字段项{FC,键_[6]}},读取项{宿主字段项{FC,消息键_[6]}}};
     if(!根){

@@ -186,6 +186,7 @@ struct 重构_名称投影 {
 };
 class 重构_特征概念类 final {
     friend class 重构_世界树引用组合;
+    friend class 重构_世界树词典组合;
     friend class 重构_世界树变化组合;
 
     friend class 重构_任务承接;
@@ -299,6 +300,7 @@ class 重构_特征概念类 final {
     friend class 重构_窗口消息类;
     friend class 重构_任务类;
     std::array<基础数据::稳定码,7> 消息键_{};
+    重构_消息组结果 组合批(重构_消息变更,基础数据::稳定码,基础数据::端点,std::span<const 基础数据::本片位置>,基础数据::变化组&,bool) const noexcept;
     bool 核消息域(const 重构_值史投影&,基础数据::变化组&,重构_结构回执&) const;
     bool 收发准确域(基础数据::稳定码,基础数据::端点,基础数据::稳定码,基础数据::稳定码,
         基础数据::端点,std::int64_t,std::int64_t,std::span<const 基础数据::稳定码>,

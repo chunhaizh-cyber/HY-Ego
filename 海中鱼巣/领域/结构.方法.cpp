@@ -30,14 +30,15 @@ constexpr std::array<std::size_t,10> 组织类型{0,0,1,0,3};
         auto 域=先天.核词条域(库_,范围.编码);
         if(域.状态!=判::已读){static_cast<答&>(回)=std::move(域);return;}
         auto& 组=域.保护;
-        if(!必需.empty()){
-            auto 类=词条.类型_.取非标量(重构_非标量来源::概念名称挂接,false,&组);
+        std::vector<重构_非标量来源> 来源;
+        for(std::size_t i=0;i<必需.size();++i){
+            if(必需[i].编码==稳定码{}){回.状态=判::输入非法;return;}
+            if(std::find(必需.begin(),必需.begin()+i,必需[i])!=必需.begin()+i){回.状态=判::重复;return;}
+            auto 类=词条.类型_.按码取非标量(必需[i],&组);
             if(!类.信息){词条内部::交付概念失败(类,回);return;}
-            for(std::size_t i=0;i<必需.size();++i){
-                if(必需[i].编码==稳定码{}){回.状态=判::输入非法;return;}
-                if(必需[i]!=类.信息->身份){回.状态=判::范围未开放;return;}
-                if(i){回.状态=判::重复;return;}
-            }
+            if(类.信息->来源!=重构_非标量来源::概念名称挂接 &&
+               类.信息->来源!=重构_非标量来源::词典材料){回.状态=判::范围未开放;return;}
+            来源.push_back(类.信息->来源);
         }
         auto 实=词条.依赖读取(词,&组);
         if(!实.信息){static_cast<答&>(回)=std::move(实);return;}
@@ -49,6 +50,7 @@ constexpr std::array<std::size_t,10> 组织类型{0,0,1,0,3};
         if(!同根复核(库_,组,回))return;
         回.信息=std::move(实.信息);
         回.保护.前提.swap(组.前提);
+        回.必需来源=std::move(来源);
         回.状态=判::已读;回.步骤=步::交付;
     });
 }

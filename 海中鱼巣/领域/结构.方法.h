@@ -45,6 +45,7 @@ struct 重构_方法变化结果 : 重构_结构回执 { std::optional<重构_�
 class 重构_先天概念类;
 struct 重构_词条实参结果 : 重构_结构回执 {
     std::optional<重构_词条信息> 信息;
+    std::vector<重构_非标量来源> 必需来源;
     基础数据::变化组 保护;
 };
 struct 重构_规格定位结果 : 重构_结构回执 {
@@ -87,6 +88,7 @@ private:
     bool 就绪_{};
     bool 核组织(基础数据::读取请求&, 基础数据::读取结果&, 重构_结构回执&) const;
 public:
+    bool 同库(const 新_基础数据集& 库) const noexcept { return &库==&库_; }
     explicit 重构_方法类(新_基础数据集& 库) noexcept : 库_(库) {}
     重构_方法类(const 重构_方法类&) = delete;
     重构_方法类& operator=(const 重构_方法类&) = delete;

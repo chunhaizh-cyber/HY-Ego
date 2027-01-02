@@ -53,6 +53,7 @@ struct 重构_首次历史结果 : 重构_结构回执 {
 };
 class 重构_特征类 final {
     friend class 重构_世界树引用组合;
+    friend class 重构_世界树词典组合;
     friend class 重构_世界树变化组合;
 
     friend class 重构_任务承接;
