@@ -480,7 +480,7 @@ void 新_学习类::停止接单() noexcept {
 } // namespace 海中鱼巣
 
 #include "../业务/初始化.重构双根.h"
-#include "../装配.普通应用.h"
+#include "../装配.应用配置.h"
 #include "结构.不可变材料.h"
 #include <set>
 namespace 海中鱼巣 {

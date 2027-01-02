@@ -39,10 +39,6 @@
     <ClCompile Include="海中鱼巣\业务\方向询问.交付.cpp" />
     <ClCompile Include="海中鱼巣\领域\语言.方向称名.cpp" />
     <ClCompile Include="海中鱼巣\领域\语言.方向答语.cpp" />
-    <ClInclude Include="海中鱼巣\业务\自检.服务权限登记.h" />
-    <ClInclude Include="海中鱼巣\业务\自检.限定I64需求目标.h" />
-    <ClCompile Include="海中鱼巣\业务\自检.服务权限登记.cpp" />
-    <ClCompile Include="海中鱼巣\业务\自检.限定I64需求目标.cpp" />
     <ClInclude Include="海中鱼巣\业务\字段询问.本能运行服务.h" />
     <ClCompile Include="海中鱼巣\业务\字段询问.本能运行服务.cpp" />
   </ItemGroup>
@@ -247,11 +243,7 @@
       <PreprocessorDefinitions Condition="'$(HYIsolatedAssembly)'=='true' and '$(Configuration)|$(Platform)'=='Release|x64'">HY_EGO_ISOLATED_ASSEMBLY;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ObjectFileName Condition="'$(HYIsolatedAssembly)'=='true'">$(IntDir)宿主.网页对话.隔离.obj</ObjectFileName>
     </ClCompile>
-    <ClInclude Include="海中鱼巣\装配.普通应用.h" />
-    <ClCompile Include="海中鱼巣\装配.普通应用.cpp" />
-    <ClInclude Include="海中鱼巣\验证.先天句型.内部.h" />
-    <ClCompile Include="海中鱼巣\验证.先天句型.基础.cpp" />
-    <ClCompile Include="海中鱼巣\验证.先天句型.语言.cpp" />
+    <ClInclude Include="海中鱼巣\装配.应用配置.h" />
     <ClInclude Include="海中鱼巣\装配.网页外设.h" />
     <ClCompile Include="海中鱼巣\装配.网页外设.cpp">
       <PreprocessorDefinitions Condition="'$(HYIsolatedAssembly)'=='true' and '$(Configuration)|$(Platform)'=='Release|x64'">HY_EGO_ISOLATED_ASSEMBLY;%(PreprocessorDefinitions)</PreprocessorDefinitions>
@@ -275,10 +267,6 @@
     <ClCompile Include="海中鱼巣\领域\关系处理服务.语言.cpp" />
     <ClCompile Include="海中鱼巣\领域\关系处理服务.需求.cpp" />
 
-    <ClCompile Include="海中鱼巣\业务\自检.学习激活.cpp" />
-    <ClCompile Include="海中鱼巣\业务\自检.学习查找.cpp" />
-    <ClCompile Include="海中鱼巣\业务\自检.学习词典.cpp" />
-    <ClCompile Include="海中鱼巣\业务\自检.当前内存结构.cpp" />
     <ClCompile Include="海中鱼巣\核心\新_基础数据集.编码.cpp" />
     <ClCompile Include="海中鱼巣\核心\新_基础数据集.页树.cpp" />
     <ClCompile Include="海中鱼巣\核心\新_基础数据集.介质.cpp" />
@@ -483,10 +471,6 @@
     <ClInclude Include="海中鱼巣\领域\关系处理服务.需求.h" />
     <ClInclude Include="海中鱼巣\领域\关系处理.数据.h" />
 
-    <ClInclude Include="海中鱼巣\业务\自检.学习激活.h" />
-    <ClInclude Include="海中鱼巣\业务\自检.学习查找.h" />
-    <ClInclude Include="海中鱼巣\业务\自检.学习词典.h" />
-    <ClInclude Include="海中鱼巣\业务\自检.当前内存结构.h" />
     <ClInclude Include="海中鱼巣\核心\新_基础数据集.数据.h" />
     <ClInclude Include="海中鱼巣\核心\新_基础数据集.编码.h" />
     <ClInclude Include="海中鱼巣\核心\新_基础数据集.服务.h" />

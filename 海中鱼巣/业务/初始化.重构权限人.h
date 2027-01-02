@@ -1,5 +1,5 @@
 #pragma once
-#include "../装配.普通应用.h"
+#include "../装配.应用配置.h"
 #include "世界树.引用组合.h"
 #include "初始化.重构名称裁决.h"
 

@@ -15,7 +15,7 @@
 #include "../领域/结构.方法登记.h"
 #include "../领域/新_本能函数管理类.h"
 #include "../业务/初始化.目标比较.h"
-#include "../装配.普通应用.h"
+#include "../装配.应用配置.h"
 #include "../业务/取材.入口根.h"
 #include "../领域/结构.因果.h"
 #include "../领域/结构.需求.h"

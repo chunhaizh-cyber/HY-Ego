@@ -16,7 +16,7 @@
 #include "../业务/世界树.变化组合.h"
 #include "../领域/结构.场景.h"
 #include "../领域/结构.概念.h"
-#include "../装配.普通应用.h"
+#include "../装配.应用配置.h"
 #include "../业务/初始化.重构权限人.h"
 #include <filesystem>
 #include <fstream>

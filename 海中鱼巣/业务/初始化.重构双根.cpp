@@ -1,7 +1,7 @@
 #include "初始化.重构双根.h"
 #include "初始化.重构自我.h"
 #include "初始化.目标比较.h"
-#include "../装配.普通应用.h"
+#include "../装配.应用配置.h"
 
 namespace 海中鱼巣 {
 重构_单例结果 重构_双根初始化::取自我(const 重构_双根服务& 服务,基础数据::变化组& 组) noexcept {

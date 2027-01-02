@@ -246,17 +246,7 @@ void 记录普通装配观察(const 普通应用装配结果& 结果) noexcept {
     }
 }
 
-void 报告结算工程异常(std::string_view 错误) noexcept {
-    // 工程诊断只复制现有材料；独立诊断线程记录、弹窗并终止，不恢复治理。
-    try {
-        const std::string 副本(错误);
-        工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"服务值结算",
-            L"结算执行链发生工程异常，请修复后重新启动。", 副本.c_str());
-    } catch (...) {
-        工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"服务值结算",
-            L"结算工程诊断副本建立失败。");
-    }
-}
+void 报告结算工程异常(std::string_view) noexcept;
 
 // 旧建立连接 v4 删除后（INSTINCT-CONTRACT 阶段0，AGENTS §5 旧代码处置），“已确认消息连接”场景事实
 // 暂无提供者：构成与事实读取一律报“不支持”，直到阶段6的出站本能重新定义交互事实。
@@ -4391,20 +4381,7 @@ void 采集普通控制面板(普通应用上下文& 当前,
     } catch (...) { 工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"读取治理启停上下文", L"启停引用读取异常。"); }
 }
 
-bool 配置有效(const 普通应用配置& 配置) noexcept {
-    return 配置.自我线程邮箱容量 != 0
-        && 配置.任务管理线程邮箱容量 != 0
-        && 配置.资源重试间隔毫秒 != 0
-        && 配置.线程进入等待毫秒 != 0
-        && 配置.线程停止回收等待毫秒 != 0
-        && 配置.安全根初始权重 >= 0
-        && 配置.服务根初始权重 >= 0
-        && 配置.学习初始权重 >= 0
-        && 新_语言类::严格UTF8字节串有效(配置.第一权限人登录名)
-        && 新_语言类::严格UTF8字节串有效(配置.第一权限人姓名)
-        && (配置.本次网页会话服务对象登录名.empty()
-            || 新_语言类::严格UTF8字节串有效(配置.本次网页会话服务对象登录名));
-}
+bool 配置有效(const 普通应用配置&) noexcept;
 
 bool 世界初始化成功(新世界初始化状态 状态) noexcept {
     return 状态 == 新世界初始化状态::已完成
@@ -5409,39 +5386,8 @@ std::optional<新自我线程初始化请求> 形成自我初始化请求(
         : std::nullopt;
 }
 
-std::filesystem::path 读取普通应用程序目录() {
-    std::vector<wchar_t> 路径缓冲(260);
-    std::filesystem::path 模块路径;
-    for (;;) {
-        const auto 长度 = GetModuleFileNameW(nullptr, 路径缓冲.data(),
-            static_cast<DWORD>(路径缓冲.size()));
-        if (!长度) throw std::runtime_error("无法读取当前程序模块绝对路径");
-        if (长度 < 路径缓冲.size()) {
-            模块路径 = std::wstring{路径缓冲.data(), 长度};
-            break;
-        }
-        if (路径缓冲.size() > (std::numeric_limits<DWORD>::max)() / 2)
-            throw std::runtime_error("当前程序模块路径无法完整读取");
-        路径缓冲.resize(路径缓冲.size() * 2);
-    }
-    return 模块路径.parent_path();
-}
-
-std::string 读取初始化标准文本(const wchar_t* 固定文件名) {
-    HY_EGO_TIME_FUNCTION(L"读取初始化标准文本");
-    const auto 路径 = 读取普通应用程序目录() / L"初始化材料" / 固定文件名;
-    std::ifstream 文件(路径, std::ios::binary);
-    if (!文件.is_open()) throw std::runtime_error("无法打开程序旁的固定初始化资源");
-    std::string 原文;
-    std::array<char, 8192> 字节缓冲{};
-    while (文件) {
-        文件.read(字节缓冲.data(), static_cast<std::streamsize>(字节缓冲.size()));
-        const auto 数量 = 文件.gcount();
-        if (数量 > 0) 原文.append(字节缓冲.data(), static_cast<std::size_t>(数量));
-    }
-    if (文件.bad() || !文件.eof()) throw std::runtime_error("初始化标准文本未完整读取到EOF");
-    return 原文;
-}
+std::filesystem::path 读取普通应用程序目录();
+std::string 读取初始化标准文本(const wchar_t*);
 
 struct 子模式引用种子 final {
     std::string 子项角色, 子结构标识, 子模式标识, 子模式版本;
@@ -12586,31 +12532,3 @@ std::jthread 启动同窗需求主体隔离验证() noexcept {
 
 
 } // namespace 海中鱼巣
-
-namespace 海中鱼巣 {
-bool 重构_核首轮配置(const 普通应用配置& 配置) noexcept {
-    return !配置.重开已核收库 && !配置.第一权限人登录名.empty() && !配置.第一权限人姓名.empty()
-        && 普通应用装配内部::配置有效(配置);
-}
-}
-
-#include "启动.新库装配.h"
-namespace 海中鱼巣 {
-// 仅供隔离宿主一次装配。核同库表达组织及配置身份归属后才可核收，不降级至旧普通入口。
-重构_首轮结果 重构_停门装配::准备隔离首轮(const 普通应用配置& 配置) noexcept {
-    重构_首轮结果 回;
-    回.定位=定位并绑定(配置);
-    if(回.定位.状态!=重构_装配结论::停门已绑定)return 回;
-    try {
-        结算工程报告_=&普通应用装配内部::报告结算工程异常;
-        准备同库(回);
-        if(回.阶段==重构_首轮阶段::待原装配核收 && 回.结构.状态==重构_结构结论::就绪)
-            核收并承接(回);
-    } catch(const std::bad_alloc&) { 回.结构.状态=重构_结构结论::资源失败; }
-    catch(const std::ios_base::failure&) { 回.结构.状态=重构_结构结论::资源失败; }
-    catch(const std::runtime_error&) { 回.结构.状态=重构_结构结论::材料缺失; }
-    catch(...) { 回.结构.状态=重构_结构结论::内部不一致; }
-    if(回.阶段!=重构_首轮阶段::待结算与渠道)关闭();
-    return 回;
-}
-}

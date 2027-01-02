@@ -1,6 +1,8 @@
 #pragma once
-#include "装配.普通应用.h"
+#include "装配.应用配置.h"
 #include <csignal>
+#include <memory>
+#include <string_view>
 #include "核心/基础数据集.持久存储.h"
 #include "业务/取材.入口根.h"
 #include "领域/结构.窗口消息.h"
