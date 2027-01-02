@@ -1,4 +1,5 @@
 #pragma once
+#include "../领域/结构.定键取证.h"
 
 
 namespace 海中鱼巣 {
@@ -10,6 +11,6 @@ class 因果反向查询服务 final
     因果反向查询服务() = delete;
 public:
     static struct 重构_结构回执 核服务路径(const struct 重构_前驱环境&,const struct 重构_方法登记环境&,const struct 重构_服务筹办目标&,
-        const struct 重构_取得工作材料&,struct 重构_服务路径& ) noexcept;
+        const struct 重构_取得工作材料&,struct 重构_服务路径&,基础数据::变化组* = nullptr) noexcept;
 };
 } // namespace 海中鱼巣

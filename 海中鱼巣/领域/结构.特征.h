@@ -59,6 +59,9 @@ class 重构_特征类 final {
     friend class 重构_世界树变化组合;
 
     friend class 重构_任务承接;
+    friend class 因果反向查询服务;
+    重构_标量当前组结果 取受保护标量(const 重构_特征概念类&,基础数据::稳定码,
+        std::span<const 重构_概念身份>,基础数据::变化组*) const noexcept;
     friend class 重构_窗口消息类;
     friend class 重构_任务类;
     bool 数量归组(const 重构_特征概念类&,const 重构_值史投影&,基础数据::变化组&,重构_结构回执&,

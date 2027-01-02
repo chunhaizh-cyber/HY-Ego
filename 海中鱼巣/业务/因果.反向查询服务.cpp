@@ -106,7 +106,7 @@ std::vector<逆算整数区间> 逆算加数区间(
 #include "../启动.新库装配.h"
 namespace 海中鱼巣 {
 重构_结构回执 因果反向查询服务::核服务路径(const 重构_前驱环境& 环,const 重构_方法登记环境& 法,const 重构_服务筹办目标& 目,
-    const 重构_取得工作材料& 材,重构_服务路径& 出) noexcept {
+    const 重构_取得工作材料& 材,重构_服务路径& 出,基础数据::变化组* 联) noexcept {
     using namespace 定键内部;
     using 码=基础数据::稳定码;
     using 栏=重构_登记栏;
@@ -118,7 +118,7 @@ namespace 海中鱼巣 {
         using 态=新需求当前满足状态;
         const auto& 组=环.入.根.组成;
         const std::array 类{重构_概念身份{目.类型}};
-        auto 观=组.特征.按持有者读取标量当前组(组.类型,目.对象,类);
+        auto 观=组.特征.取受保护标量(组.类型,目.对象,类,联);
         if(观.信息){
             if(观.信息->size()!=1 || 观.信息->front().类型根.编码!=目.类型)return 拒();
             const auto& F=观.信息->front().当前;

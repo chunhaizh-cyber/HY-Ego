@@ -372,8 +372,10 @@ class 重构_任务承接 final : public 重构_登记所有者 {
     bool 核执行(const 重构_执行事实&,基础数据::变化组&,重构_结构回执&) const;
     bool 核条件承接(const 重构_完成服务&,const 重构_任务现态&,重构_完善来源&,
         重构_迁移前据&,重构_结构回执&,bool 复核首次=false) const;
+    bool 核首次服务迁移(const 重构_任务现态&,const struct 重构_承接输入&,基础数据::变化组&,重构_结构回执&) const;
     重构_迁移交接 办理筹办迁移(const 重构_任务现态&,重构_完善来源&,const 重构_加工服务&,
-        const class 重构_因果类&,const 重构_迁移交接* 前次=nullptr,码 材料={},重构_执行事实* 执行=nullptr) const noexcept;
+        const class 重构_因果类&,const 重构_迁移交接* 前次=nullptr,码 材料={},重构_执行事实* 执行=nullptr,
+        const 重构_服务查找回执* 已足=nullptr) const noexcept;
     bool 核原答承接(码,码,码,const 重构_答前字段&,基础数据::变化组&,bool&,std::array<重构_任务现态,2>&,重构_结构回执&) const;
     bool 复核答后目标(const struct 重构_原句结果&,const 重构_任务现态&,基础数据::变化组&,重构_答后复核&,重构_结构回执&) const;
     bool 核交原答(const struct 重构_原句结果&,const 重构_任务现态&,bool,基础数据::变化组&,重构_结构回执&) const;
