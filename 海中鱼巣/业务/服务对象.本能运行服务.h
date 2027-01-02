@@ -29,6 +29,9 @@ class 服务对象本能运行服务 final
         const 重构_双根服务&,const 普通应用配置&,bool,const 重构_登记方法身份&) noexcept;
   private:
     friend class 新_自我线程类;
+    static bool 登记同窗服务(const struct 重构_窗口出站环境&,const struct 重构_承接输入&,
+        const 重构_方法登记环境&,const struct 重构_内窗参与&,基础数据::稳定码,基础数据::稳定码,
+        bool,struct 重构_结构回执&);
     static struct 重构_交互确认结果 获取新库已确认窗口交互事实(const struct 重构_窗口出站环境&,
         const struct 重构_承接输入&,const 重构_方法登记环境&,struct 重构_单例信息&,基础数据::变化组&) noexcept;
 };

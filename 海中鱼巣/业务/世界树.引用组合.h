@@ -26,7 +26,14 @@ class 重构_世界树引用组合 final {
     using 重构_陈述核签=重构_关系实例类::重构_陈述核签;
     friend class 新_自我线程类;
     static bool 核交对应(const 重构_窗口出站环境&,基础数据::稳定码,基础数据::稳定码,
-        const 重构_身份主张&,基础数据::变化组&,重构_结构回执&);
+        const 重构_身份主张&,基础数据::变化组&,重构_结构回执&,bool&);
+    struct 服务登记 {
+        std::optional<std::uint64_t> 最大,原值;
+        基础数据::稳定码 当前{},动作{},结果{};
+    };
+    static bool 核服务登记(const 重构_窗口出站环境&,const 重构_内窗参与&,const 重构_单例信息&,
+        基础数据::稳定码,基础数据::稳定码,服务登记&,基础数据::变化组&,重构_结构回执&,
+        const std::optional<std::uint64_t>* 派发=nullptr);
     static bool 核交自述(const 重构_关系实例类&,const 重构_窗口出站环境&,const 重构_窗口消息&,
         重构_身份主张&,基础数据::变化组&,bool,重构_结构回执&);
     static bool 核交答义(const 重构_关系实例类&,const 重构_组成服务&,重构_答义&,基础数据::变化组&,bool,重构_结构回执&);

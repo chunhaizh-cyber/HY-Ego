@@ -101,6 +101,9 @@ private:
     }
     bool 核内容(const 基础数据::读取结果&,基础数据::稳定码,const 基础数据::直接值&,重构_结构回执&) const;
     friend class 重构_特征概念类;
+    friend class 重构_世界树引用组合;
+    bool 核无符号单值(基础数据::稳定码,std::uint64_t&,基础数据::变化组&,重构_结构回执&) const;
+    bool 参加无符号单值(std::uint64_t,基础数据::端点&,基础数据::变化组&,重构_结构回执&) const;
     新_基础数据集& 数据集_;
     std::array<基础数据::稳定码, 7> 键_{}, 自键字段_{};
     bool 已绑定_ = false;
