@@ -46,5 +46,6 @@ public:
     重构_指代类(const 重构_指代类&)=delete;
     重构_结构回执 初始化(重构_引导方式) noexcept;
     重构_指代结果 获取定义(重构_指代身份) const noexcept;
+    重构_指代结果 按规格读取(const 重构_指代规格&) const noexcept;
 };
 } // namespace 海中鱼巣

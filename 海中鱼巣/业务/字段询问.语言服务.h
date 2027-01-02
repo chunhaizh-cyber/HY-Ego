@@ -60,7 +60,7 @@ void 登记枚举字段询问表达模式(新_语言类&,新_词类&,稳定编�
 // 仅交原窗共同可见的完整取材范围，不接受候选的切分、所选对象、D 或答案。
 struct 重构_重述语境 {
     using 码=基础数据::稳定码;
-    码 角色{},内场{},发话者{},受话者{};
+    码 角色{},内场{},发话者{},受话者{},语言场景{};
     const struct 重构_片段证据& 共同;
     const class 重构_指代类& 指代;
     码 受话规则{};
@@ -82,6 +82,8 @@ class 字段询问语言服务 final : public 新字段询问语言接口 {
         const 重构_引述成文&,const struct 重构_外设窗口&,基础数据::稳定码,const 基础数据::变化组&,
         class 重构_出站语言取材&,重构_结构回执&);
 public:
+    static 重构_重述候选 核原句重述(const struct 重构_原句环境&,const struct 重构_原句结果&,
+        const struct 重构_单值重述材料&) noexcept;
     static 重构_重述候选 拟单值确认(const struct 重构_原句环境&,const 重构_重述语境&,
         const struct 重构_单值重述材料&) noexcept;
     static 重构_重述候选 解单值确认(const struct 重构_原句环境&,const 重构_重述语境&,std::string_view) noexcept;
