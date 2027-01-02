@@ -424,32 +424,6 @@ struct 场景三维边界计算结果 final {
     std::vector<稳定编码> 需要获取边界几何的存在组;
 };
 
-class 新任务治理场景发布准备 final {
-public:
-    新任务治理场景发布准备(const 新任务治理场景发布准备&) noexcept = default;
-    新任务治理场景发布准备& operator=(const 新任务治理场景发布准备&) noexcept = default;
-    稳定编码 候选场景节点() const noexcept;
-    const 基础封存追加片段& 场景片段() const noexcept;
-private:
-    struct 内容;
-    explicit 新任务治理场景发布准备(std::shared_ptr<const 内容>) noexcept;
-    std::shared_ptr<const 内容> 内容_;
-    friend class 新_场景类;
-};
-
-class 新方法治理场景发布准备 final {
-public:
-    新方法治理场景发布准备(const 新方法治理场景发布准备&) noexcept = default;
-    新方法治理场景发布准备& operator=(const 新方法治理场景发布准备&) noexcept = default;
-    稳定编码 候选场景节点() const noexcept;
-    const 基础封存追加片段& 场景片段() const noexcept;
-private:
-    struct 内容;
-    explicit 新方法治理场景发布准备(std::shared_ptr<const 内容>) noexcept;
-    std::shared_ptr<const 内容> 内容_;
-    friend class 新_场景类;
-};
-
 struct 新持久外设场景结构 final {
     基础联合节点快照 场景快照;
     std::vector<稳定编码> 子场景, 成员存在;
@@ -501,48 +475,13 @@ public:
         稳定编码 场景节点) const noexcept;
     bool 是场景节点(稳定编码 节点) const noexcept;
 
-    // 治理引用不改变普通存在的场景归属；任务owner回调在场景锁外执行。
-    std::optional<新任务治理场景发布准备> 准备任务治理场景(
-        稳定编码 父场景节点, const 新任务虚拟存在引用&) noexcept;
-    void 撤销未发布任务治理场景(const 新任务治理场景发布准备&) noexcept;
     std::optional<新任务治理场景信息> 读取任务治理场景(稳定编码 任务节点) const noexcept;
     特征概念规则状态 判断治理虚拟参与保护(稳定编码,新治理参与者种类,稳定编码,bool&,
         std::vector<基础联合节点快照>&) const noexcept;
     特征概念规则状态 判断治理场景归属保护(稳定编码,稳定编码,bool 方法场景,bool&,
         std::vector<基础联合节点快照>&) const noexcept;
-    std::optional<新方法治理场景发布准备> 准备方法治理场景(
-        稳定编码 父场景节点, const 新方法虚拟存在引用&) noexcept;
-    void 撤销未发布方法治理场景(const 新方法治理场景发布准备&) noexcept;
     // 同时读回本场景C到启用F的精确归属字段关系，供未采用回收核验。
     std::optional<新方法治理场景信息> 读取方法治理场景(稳定编码 方法节点) const noexcept;
-    新场景操作状态 添加治理方法引用(稳定编码 场景节点,
-        const 新方法虚拟存在引用&, const 新方法治理对象读取接口&) noexcept;
-    std::optional<新治理场景参与者> 读取治理参与者(稳定编码 场景节点,
-        稳定编码 参与节点, const 新方法治理对象读取接口&) const noexcept;
-    新场景操作状态 添加治理状态(稳定编码 场景节点, 稳定编码 状态节点,
-        const 新方法治理对象读取接口&, const 概念_特征类&) noexcept;
-    新场景操作状态 添加治理动态(稳定编码 场景节点, 稳定编码 动态节点,
-        const 新方法治理对象读取接口&, const 概念_特征类&) noexcept;
-    void 回收未消费方法治理场景(const 新方法虚拟存在引用&,
-        const 新方法治理对象读取接口&) noexcept;
-    // METHOD-LEARN-STATE：只读核验单个方法治理状态的来源特征、值域与类型根；不一致返回状态，读取失败工程终止。
-    新场景操作状态 核验方法治理状态(const 新方法虚拟存在读回&, const 新状态信息&,
-        const 概念_特征类&) const;
-    std::vector<稳定编码> 查询治理参与节点(稳定编码 场景节点) const noexcept;
-    新场景操作状态 原子迁移治理状态动态(稳定编码 原场景节点, 稳定编码 目标场景节点,
-        const std::vector<稳定编码>& 状态节点组, const std::vector<稳定编码>& 动态节点组,
-        const 新内部治理对象读取接口&) noexcept;
-    新场景操作状态 添加治理任务引用(稳定编码 场景节点,
-        const 新任务虚拟存在引用&, const 新内部治理对象读取接口&) noexcept;
-    新场景操作状态 添加治理执行主体引用(稳定编码 场景节点,
-        稳定编码 执行主体节点, 稳定编码 现实场景节点,
-        const 新_场景类& 现实场景) noexcept;
-    std::optional<新治理场景参与者> 读取治理参与者(稳定编码 场景节点,
-        稳定编码 参与节点, const 新内部治理对象读取接口&) const noexcept;
-    新场景操作状态 添加治理状态(稳定编码 场景节点, 稳定编码 状态节点,
-        const 新内部治理对象读取接口&) noexcept;
-    新场景操作状态 添加治理动态(稳定编码 场景节点, 稳定编码 动态节点,
-        const 新内部治理对象读取接口&) noexcept;
     // 只识别实例组织类别，不读取或屏蔽共享概念。
     bool 属于内部治理组织(稳定编码 节点) const noexcept;
 
@@ -744,17 +683,8 @@ public:
 private:
     新词条场景记录读取结果 读取词条场景记录(
         const 新场景状态参与绑定&) const;
-    // 治理方法特征：方法治理场景中实际来源特征（启用或配对数特征）；缺省为启用特征。
-    新场景操作状态 添加已核验状态(稳定编码, 稳定编码, bool 治理,
-        std::optional<新任务虚拟存在特征引用> 治理特征 = std::nullopt,
-        std::optional<新方法虚拟存在引用> 治理方法 = std::nullopt,
-        新事实追加保护增量* 增量 = nullptr,
-        std::optional<稳定编码> 治理方法特征 = std::nullopt) noexcept;
-    新场景操作状态 添加已核验动态(稳定编码, 稳定编码, bool 治理,
-        std::optional<新任务虚拟存在特征引用> 治理特征 = std::nullopt,
-        std::optional<新方法虚拟存在引用> 治理方法 = std::nullopt,
-        新事实追加保护增量* 增量 = nullptr,
-        std::optional<稳定编码> 治理方法特征 = std::nullopt) noexcept;
+    新场景操作状态 添加已核验状态(稳定编码, 稳定编码, 新事实追加保护增量*) noexcept;
+    新场景操作状态 添加已核验动态(稳定编码, 稳定编码, 新事实追加保护增量*) noexcept;
     // 根身份由上层世界对象持有；场景类只在该根链内组织场景事实。
     稳定编码& 场景树根节点_;
     新场景树用途 用途_;

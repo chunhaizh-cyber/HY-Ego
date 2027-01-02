@@ -1174,15 +1174,9 @@
     <ClInclude Include="海中鱼巣\业务\服务值结算.本能运行服务.h">
       <Filter>头文件</Filter>
     </ClInclude>
-    <ClInclude Include="海中鱼巣\业务\内部治理.世界.h">
-      <Filter>头文件</Filter>
-    </ClInclude>
     <ClInclude Include="海中鱼巣\业务\内部治理.先天因果初始化服务.h">
       <Filter>头文件</Filter>
     </ClInclude>
-    <ClCompile Include="海中鱼巣\业务\内部治理.世界.cpp">
-      <Filter>源文件</Filter>
-    </ClCompile>
     <ClCompile Include="海中鱼巣\业务\内部治理.先天因果初始化服务.cpp">
       <Filter>源文件</Filter>
     </ClCompile>

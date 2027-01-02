@@ -385,7 +385,6 @@
     <ClCompile Include="海中鱼巣\业务\本能需求.执行核心.cpp" />
     <ClCompile Include="海中鱼巣\业务\接收需求认知.服务.cpp" />
     <ClCompile Include="海中鱼巣\业务\解释.来话词出现.cpp" />
-    <ClCompile Include="海中鱼巣\业务\内部治理.世界.cpp" />
     <ClCompile Include="海中鱼巣\业务\内部治理.先天因果初始化服务.cpp" />
     <ClCompile Include="海中鱼巣\业务\服务需求.本能运行服务.cpp" />
     <ClCompile Include="海中鱼巣\业务\服务需求.补全登记.cpp" />
@@ -620,7 +619,6 @@
     <ClInclude Include="海中鱼巣\领域\本能交互.运行接口.h" />
     <ClInclude Include="海中鱼巣\业务\本能需求.执行核心.h" />
     <ClInclude Include="海中鱼巣\领域\本能需求.运行接口.h" />
-    <ClInclude Include="海中鱼巣\业务\内部治理.世界.h" />
     <ClInclude Include="海中鱼巣\业务\内部治理.先天因果初始化服务.h" />
     <ClInclude Include="海中鱼巣\领域\新_本能函数管理类.h" />
     <ClInclude Include="海中鱼巣\领域\新_因果公共类型.h" />
