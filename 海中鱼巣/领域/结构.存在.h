@@ -119,8 +119,6 @@ class 重构_存在类 final {
     friend class 重构_世界树变化组合;
 
     friend class 重构_任务承接;
-    friend class 新_外设世界树类;
-    friend class 新_世界树类;
     bool 核窗口本体标记(基础数据::变化组&,重构_结构回执&) const;
     friend class 重构_窗口消息类;
     friend class 重构_需求类;

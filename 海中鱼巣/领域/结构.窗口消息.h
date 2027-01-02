@@ -36,7 +36,6 @@ struct 重构_传输凭据 {
     const 重构_出站原据* 原据{};
     private:
     friend class 重构_世界树引用组合;
-    friend class 新_世界树类;
     friend class 重构_窗口消息类;
     friend class 网页外设运行模块;
     基础数据::稳定码 许可原件{},许可字段{};
@@ -83,7 +82,6 @@ struct 重构_交互确认结果 : 重构_结构回执 {
 };
 class 重构_窗口消息类 final {
     friend class 重构_世界树引用组合;
-    friend class 新_外设世界树类;
     using 码=基础数据::稳定码;
     新_基础数据集* 库_{};
 

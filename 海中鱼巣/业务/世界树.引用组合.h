@@ -12,17 +12,14 @@ class 重构_世界树引用组合 final {
         基础数据::稳定码, const char*, std::span<const 重构_文本初项>,
         bool, std::optional<重构_存在身份>,const 身份凭据* =nullptr) noexcept;
     friend class 重构_自我初始化;
-    friend class 新_世界树类;
     static 重构_单例结果 单例场景(const 重构_存在类&,const 重构_组成服务&,const 重构_特征值类&,基础数据::稳定码,
         const char*,const char*,std::span<const 重构_单例初项>,bool,基础数据::变化组* = nullptr) noexcept;
-    static 重构_内窗结果 办理内窗(const 重构_窗口出站环境&,const 重构_交互确认&,基础数据::稳定码,bool,基础数据::变化组) noexcept;
     static 重构_外设窗口结果 建立外设窗口(const 重构_存在类&,const 重构_组成服务&,重构_特征值类&,const std::array<std::string,2>&) noexcept;
     friend class 重构_外设来源;
     static 重构_外设来源结果 办理来源(const 重构_存在类&,const 重构_组成服务&,const 重构_特征值类&,
         const std::string*,重构_特征值类*,std::optional<基础数据::稳定码>) noexcept;
     friend class 重构_名称初始化;
     friend class 重构_指代初始化;
-    friend class 新_外设世界树类;
     friend class 接收需求认知服务;
     using 重构_陈述核签=重构_关系实例类::重构_陈述核签;
     static bool 核交答义(const 重构_关系实例类&,const 重构_组成服务&,重构_答义&,基础数据::变化组&,bool,重构_结构回执&);
@@ -63,6 +60,15 @@ class 重构_世界树引用组合 final {
     static bool 来话角色(const 重构_窗口消息类&,const 重构_存在类&,const 重构_组成服务&,const 重构_外设窗口&,const 重构_内窗参与&,
         std::uint64_t&,基础数据::稳定码&,bool,bool,基础数据::变化组&,重构_结构回执&);
 public:
+    // 只有自我线程在核验本次确认后能交付参与依据；不开放其它组合写权。
+    class 内窗来源 final {
+        friend class 新_自我线程类;
+        内窗来源() noexcept {}
+    };
+    static 重构_内窗结果 办理内窗(const 内窗来源&,const 重构_窗口出站环境&,const 重构_交互确认&,
+        const 重构_单例信息&,bool,基础数据::变化组) noexcept;
+    static bool 核本窗参与(const 内窗来源&,const 重构_存在类&,const 重构_组成服务&,
+        const 重构_外设窗口&,const 重构_内窗参与&,重构_传输凭据&,重构_结构回执&) noexcept;
     static 重构_外设窗口结果 按场景读取外设窗口(const 重构_存在类& 本体,const 重构_组成服务& 服务,const 重构_特征值类& 值,基础数据::稳定码 场) noexcept {return 核外窗投影(本体,服务,值,场,nullptr);}
     static 重构_窗口消息结果 按码读取(const 重构_窗口消息类&,const 重构_存在类&,const 重构_组成服务&,
         const 重构_特征值类&,基础数据::稳定码 场,基础数据::稳定码 消息) noexcept;

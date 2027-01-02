@@ -296,7 +296,6 @@ class 重构_特征概念类 final {
     const 重构_存在类* 成员服务_{};
     重构_集合结果 取集合(基础数据::稳定码, const 重构_集合内容*, 基础数据::变化组*) const noexcept;
     bool 核集合史(重构_值史投影&, 基础数据::变化组&, 重构_结构回执&) const;
-    friend class 新_外设世界树类;
     friend class 重构_窗口消息类;
     friend class 重构_任务类;
     std::array<基础数据::稳定码,7> 消息键_{};

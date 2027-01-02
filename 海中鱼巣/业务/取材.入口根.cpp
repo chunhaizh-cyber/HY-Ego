@@ -37,14 +37,19 @@ namespace 海中鱼巣 {
         回.端点 = 步::世界;
         auto 组 = 场景.参加世界根核验(证, 外设);
         if (!组.信息) { 回.回执 = std::move(static_cast<重构_结构回执&>(组)); return 回; }
-        if (组.信息->size() != (外设 ? 4u : 3u)) return 拒(判::内部不一致);
+        if (组.信息->外设.has_value() != 外设) return 拒(判::内部不一致);
         回.端点 = 步::原码;
-        const auto 根 = 组.信息->front().全局根;
+        const auto& 表 = *组.信息;
+        const auto 根 = 表.现实.全局根;
         if (!建 && *开.入口根 != 根.编码) return 拒(判::引用冲突);
         std::set<稳定码> 见{根.编码};
         for (const auto& 项 : *本.根组)
             if (!见.insert(项.身份.编码).second) return 拒(判::重复);
-        for (const auto& 项 : *组.信息) {
+        const std::array<const 重构_世界根信息*, 4> 角色{
+            &表.现实, &表.自然语言, &表.内部治理, 外设 ? &*表.外设 : nullptr};
+        for (const auto* 端 : 角色) {
+            if (!端) continue;
+            const auto& 项 = *端;
             if (项.全局根.编码 != 根.编码 || 项.场景.编码 != 项.身份.存在.编码 ||
                 项.身份.存在根 != 本.根组->front().身份.编码) return 拒(判::引用冲突);
             if (!见.insert(项.场景.编码).second) return 拒(判::重复);
