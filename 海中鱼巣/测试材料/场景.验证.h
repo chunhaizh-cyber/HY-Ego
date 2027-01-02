@@ -66,6 +66,7 @@ public:
     TEST_METHOD(RangeSetRecovery);
     TEST_METHOD(ContractInput);
     TEST_METHOD(ContractRecovery);
+    TEST_METHOD(CountDirectObjects);
     TEST_METHOD(WholeInput);
     TEST_METHOD(WholeRecovery);
     TEST_METHOD(MemberInput);

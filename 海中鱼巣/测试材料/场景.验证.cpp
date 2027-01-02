@@ -3,6 +3,7 @@
 #include "../业务/世界树.引用组合.h"
 #include <windows.h>
 #include "场景.验证.h"
+#include "../业务/世界树.特征组合.h"
 #include "../业务/外设.来源.h"
 #include "../业务/初始化.重构自我.h"
 #include "../业务/初始化.重构双根.h"
@@ -999,7 +1000,7 @@ void 成员验证(bool 首建) {
     核(库.保存屏障({120000}).结果状态 == 结论::保存已确认);
     核(库.关闭({}).结果状态 == 结论::已关闭);
 }
-void 组成验证(bool 首建) {
+void 组成验证(bool 首建,bool 统计=false) {
     新_基础数据集 库;
     重构_四根引用 引用;
     重构_概念类 概念(库, 引用);
@@ -1052,6 +1053,38 @@ void 组成验证(bool 首建) {
         };
         const auto 父 = 建(本), 甲 = 建(本), 乙 = 建(本);
         const auto 外 = 建(场景.开始抽象尝试(根).信息.value().场景);
+        if(统计){
+            using 位=重构_关系参数位;
+            using 域项=重构_组成计数范围;
+            auto 签=关系.建立或取得基础定义({存在,场景,特征,状态},{重构_关系所有者::存在,1});
+            核(签.信息.has_value());
+            auto 查=[&](std::initializer_list<域项> 列,变化组& 证,位 角色=位::部分){
+                return 重构_世界树特征组合::按直接组成统计对象(关系,存在,服务,签.信息->身份,角色,
+                    std::span<const 域项>{列.begin(),列.size()},证);
+            };
+            变化组 无,错,旧;
+            核(!查({},无).信息 && !查({{绑,父}},错,位::整体).信息);
+            auto 零=查({{绑,父}},旧);
+            核(零.信息 && 零.信息->数量==0 && !零.信息->跨组重叠 && 零.信息->分组.size()==1);
+            auto 一=重构_世界树变化组合::建立首次组成(存在,绑,服务,父,甲);
+            核(一.信息.has_value());
+            核(!查({{绑,父}},旧).信息);
+            auto 二=重构_世界树变化组合::建立首次组成(存在,绑,服务,父,乙);
+            核(二.信息.has_value());
+            变化组 证,坏;
+            auto 数=查({{绑,父},{绑,父}},证);
+            核(数.信息 && 数.信息->数量==2 && 数.信息->跨组重叠 && 数.信息->分组.size()==2 &&
+               数.信息->请求.size()==2 && 证.项.empty() && !证.前提.empty());
+            for(const auto& 组:数.信息->分组){
+                std::set<稳定码> 身份;
+                for(const auto& 行:组)身份.insert(行.子.编码);
+                核(身份.size()==2 && 身份.contains(甲.编码) && 身份.contains(乙.编码));
+            }
+            核(!查({{绑,父},{绑,外}},坏).信息);
+            核(库.核收引导({库号,true,本.编码}).结果状态==结论::已核收);
+            核(库.保存屏障({120000}).结果状态==结论::保存已确认 && 库.关闭({}).结果状态==结论::已关闭);
+            return;
+        }
         变化组 空证,异证;
         auto 空=重构_世界树变化组合::读取直接组成全集(存在,绑,服务,父,空证);
         核(空.信息 && 空.信息->成员.empty() && 空证.项.empty() && !空证.前提.empty());
@@ -2174,6 +2207,7 @@ void Scenes::RangeSetInput() { 定义验证(true,false,false,true); }
 void Scenes::RangeSetRecovery() { 定义验证(false,false,false,true); }
 void Scenes::ContractInput() { 定义验证(true); }
 void Scenes::ContractRecovery() { 定义验证(false); }
+void Scenes::CountDirectObjects() { 组成验证(true,true); }
 void Scenes::WholeInput() { 组成验证(true); }
 void Scenes::WholeRecovery() { 组成验证(false); }
 void Scenes::MemberInput() { 成员验证(true); }
