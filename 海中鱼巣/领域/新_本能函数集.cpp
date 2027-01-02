@@ -7,6 +7,9 @@
 #include "本能交互.运行接口.h"
 #include "../业务/本能需求.执行核心.h"
 #include "../业务/字段询问.本能运行服务.h"
+#include "../业务/初始化.本能声明.h"
+#include "../业务/计数.本能运行服务.h"
+#include "本能.登记名.h"
 #include <stdexcept>
 #include <array>
 #include <limits>
@@ -15,6 +18,45 @@
 #include <utility>
 
 namespace 海中鱼巣 {
+
+重构_计数取材结果 新_本能函数集::核直接组成计数材料(const 重构_方法登记环境& 环,重构_需求类& 需,
+    const 重构_双根服务& 根,const 普通应用配置& 配,const 重构_登记方法身份& M,
+    const 重构_尝试绑定& 绑,const std::array<基础数据::稳定码,4>& 参,基础数据::变化组& 联) noexcept {
+    using namespace 基础数据;
+    using namespace 定键内部;
+    return 受理<重构_计数取材结果>([&](重构_计数取材结果& 回){
+        auto 拒=[&]{回.状态=判::引用冲突;};
+        const auto& [工作,F,来源,主体]=参;
+        if(M.编码==稳定码{} || !联.项.empty() || std::find(参.begin(),参.end(),稳定码{})!=参.end()){
+            回.状态=判::输入非法;return;
+        }
+        if(工作==来源 || &环.场景!=&根.组成.场景 || &环.特征!=&根.组成.特征 ||
+            &环.状态!=&根.组成.状态)return 拒();
+        auto 读=核交首启声明(新本能函数登记名_计数,环,需,根,配,false,M);
+        if(!读.信息){static_cast<答&>(回)=std::move(读);return;}
+        if(!读.治理 || 读.信息->身份!=M.编码 || 读.信息->子项.empty())return 拒();
+        const auto& 启=读.治理->各项[0];
+        const auto& 位=读.信息->子项.front().子项;
+        if(位.size()!=参.size() || 启.状态组.empty() || 启.值史.当前.特征.编码!=读.启用或状态特征 ||
+            启.状态组.back().固定值!=启.值史.当前.当前值)return 拒();
+        if(启.值史.当前.当前值!=重构_准确值载体{std::int64_t{1}}){回.状态=判::范围未开放;return;}
+        auto 双=重构_双根初始化::联读(需,根,配,联);
+        if(!双.信息){static_cast<答&>(回)=std::move(双);return;}
+        if(双.信息->自我.身份.编码!=主体)return 拒();
+        using 组合=重构_世界树变化组合;
+        auto 量=组合::读取抽象工作量(环.库,根.存在,绑,根.组成,{工作},{F},联);
+        if(!量.信息){static_cast<答&>(回)=std::move(量);return;}
+        auto& 行=量.信息->front();
+        if(位[1].引用.at(重构_登记栏::范围概念)!=行.类型根.编码)return 拒();
+        auto 实=组合::读取直接组成全集(根.存在,绑,根.组成,{来源},联);
+        if(!实.信息){static_cast<答&>(回)=std::move(实);return;}
+        for(const auto& 子:实.信息->成员)if(子.子.编码==工作)return 拒();
+        重构_计数前态 据{M.编码,启.状态组.back().状态.编码,参,{},std::move(行),std::move(*实.信息)};
+        for(size_t i=0;i<位.size();++i)据.规格[i]=位[i].身份;
+        回.信息.emplace(std::move(据));
+        回.状态=判::已读;
+    });
+}
 
 新本能函数本次条件结果对 新_本能函数集::分派语言分界本能(const 方法参数场景& 场景,
     新本能函数本次条件结果对 (新本能语言分界运行接口::*运行)(const 方法参数场景&),
