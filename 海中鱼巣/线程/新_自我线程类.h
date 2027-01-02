@@ -15,7 +15,7 @@ class 新_自我线程类 final {
     static struct 重构_内窗结果 采用新库确认事件(class 网页外设运行模块&,const struct 网页对话框目标&,
         const struct 重构_承接输入&,const struct 重构_方法登记环境&) noexcept;
     static struct 重构_结构回执 判断原需求(const struct 重构_原句结果&,const struct 重构_完成服务&,
-        const struct 重构_结算数据&,const struct 重构_任务现态&,struct 重构_完善候选&) noexcept;
+        const struct 重构_结算数据&,const struct 重构_任务现态&,struct 重构_完善候选&,const struct 重构_主体方法据* 关联=nullptr) noexcept;
     static struct 重构_结构回执 采用本窗自述(const struct 重构_窗口出站环境&,
         const struct 重构_承接输入&,const struct 重构_方法登记环境&,
         const struct 重构_交往内容&,const struct 重构_原句结果&,bool&) noexcept;
