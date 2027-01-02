@@ -91,6 +91,7 @@ struct 重构_原声明 {
     struct 直接配对 { const char* 持有条件; const char* 主要结果; };
     std::optional<直接配对> 首配对;
     std::vector<bool> 分支必要;
+    bool 按位落实引用{};
     std::string 约束;
     码 目标{},结果{},动作{};
     // 目标是方法召回范围。动作按正式角色位置取实际作用对象。
@@ -135,7 +136,10 @@ class 重构_方法登记 final : public 重构_登记所有者 {
     friend class 进入场景本能运行服务;
     重构_原声明 声明_;
     std::array<基础数据::稳定码,17> 键_{};
-    mutable 基础数据::稳定码 分支_{},仅条件_{};
+    mutable 基础数据::稳定码 分支_{},仅条件_{},引用条件_{},引用结果_{};
+    bool 核引用配对(重构_治理参与&,std::span<const 基础数据::端点>,bool,bool=false) const;
+    重构_结构回执 首次落实(const class 重构_主体取样&,const struct 重构_主体方法据&,
+        const struct 重构_加工服务&,const class 重构_因果类&,基础数据::稳定码,基础数据::稳定码,基础数据::变化组) noexcept;
     重构_结构回执 首对(const class 重构_询问模拟&,const struct 重构_询问筹办据&,
         const struct 重构_加工服务&,const class 重构_因果类&,基础数据::稳定码,基础数据::变化组) noexcept;
     bool 核分支(重构_治理参与&,std::span<const 基础数据::端点>,bool) const;

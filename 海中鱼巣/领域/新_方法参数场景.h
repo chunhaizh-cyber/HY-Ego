@@ -199,6 +199,15 @@ public:
 private:
     friend class 新_本能函数集;
     friend class 重构_询问模拟;
+    friend class 重构_主体取样;
+    方法参数场景(基础数据::稳定码 方法,const std::array<基础数据::稳定码,3>& 参,
+        std::shared_ptr<新本能需求运行接口> 主,新方法参数场景用途 用途) :
+        方法节点_(方法),用途_(用途),治理对象读取_(nullptr),需求运行_(std::move(主)),服务要求读取_(nullptr){
+        角色绑定组_.resize(3);
+        for(std::uint32_t i=0;i<3;++i)
+            角色绑定组_[i].有序引用=新方法有序参数引用{i+1,
+                i==1 ? 新方法参数信息类型::特征 : 新方法参数信息类型::存在,参[i]};
+    }
     friend class 字段询问本能运行服务;
     friend class 新_任务工作线程类;
     std::array<基础数据::稳定码,3> 当次引用_{};

@@ -184,8 +184,10 @@
     <ClCompile Include="海中鱼巣\业务\模拟学习.算法.cpp" />
     <ClInclude Include="海中鱼巣\业务\模拟学习.算法.h" />
     <ClCompile Include="海中鱼巣\业务\模拟学习.方向询问.cpp" />
+    <ClCompile Include="海中鱼巣\业务\模拟学习.主体需求.cpp" />
     <ClInclude Include="海中鱼巣\业务\模拟学习.服务.h" />
     <ClInclude Include="海中鱼巣\业务\模拟学习.方向询问.h" />
+    <ClInclude Include="海中鱼巣\业务\模拟学习.主体需求.h" />
     <ClInclude Include="海中鱼巣\业务\词典.知识导出服务.h" />
     <ClInclude Include="海中鱼巣\领域\方法问题反馈.数据.h" />
     <ClInclude Include="海中鱼巣\业务\方法问题学习.服务.h" />
