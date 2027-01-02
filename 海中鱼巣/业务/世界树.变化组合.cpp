@@ -352,6 +352,27 @@ bool 重构_世界树变化组合::核来源(const 重构_因果类& 因果, con
     return 服务.类型.参加单点约束(域[0], 值, 建, 组, 端, 回);
 }
 
+重构_结构回执 重构_世界树变化组合::反查经验结果(const 重构_因果类& 因果,const 重构_场景类& 场景,
+    const 重构_加工服务& 服务,稳定码 FT,std::vector<重构_单角色因果>& 出) noexcept {
+    return 受理<答>([&](答& 回){
+        if(!出.empty()){回.状态=判::输入非法;return;}
+        变化组 组;
+        std::vector<稳定码> 候;
+        std::vector<重构_单角色因果> 证;
+        if(!因果.按结果类型(FT,候,组,回))return;
+        for(auto 点:候){
+            变化组 一;
+            auto 读=读定义(因果,场景,服务,{点},&一);
+            if(!读.信息){回=std::move(static_cast<答&>(读));return;}
+            if(读.信息->特征类型.编码!=FT || !一.项.empty()){回.状态=判::引用冲突;return;}
+            for(auto& 前:一.前提)组.前提.push_back(std::move(前));
+            证.push_back(*读.信息);
+        }
+        if(!同根复核(因果.库_,组,回))return;
+        出=std::move(证);回.状态=判::已读;回.步骤=步::交付;
+    });
+}
+
 重构_经验结果 重构_世界树变化组合::读取经验因果(const 重构_因果类& 因果, const 重构_场景类& 场景, const 重构_加工服务& 服务,
     重构_因果身份 本) noexcept {
     return 读定义(因果, 场景, 服务, 本, nullptr);

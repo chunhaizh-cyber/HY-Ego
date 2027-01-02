@@ -57,6 +57,8 @@ public:
     // 只交付有同根计入证据的实际发生。是否为形成来源由返回定义中的原身份判定。
     static 重构_经验结果 读取已计入发生(const 重构_因果类&, const 重构_场景类&, const 重构_加工服务&,
         重构_因果身份, 基础数据::稳定码 动态) noexcept;
+    static 重构_结构回执 反查经验结果(const 重构_因果类&,const 重构_场景类&,const 重构_加工服务&,
+        基础数据::稳定码,std::vector<重构_单角色因果>&) noexcept;
     static 重构_经验结果 读取经验因果(const 重构_因果类&, const 重构_场景类&, const 重构_加工服务&, 重构_因果身份) noexcept;
 };
 } // namespace 海中鱼巣

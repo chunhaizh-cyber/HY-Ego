@@ -99,3 +99,73 @@ std::vector<逆算整数区间> 逆算加数区间(
     });
 }
 }
+
+#include "世界树.变化组合.h"
+#include "../启动.新库装配.h"
+namespace 海中鱼巣 {
+重构_结构回执 因果反向查询服务::核服务路径(const 重构_前驱环境& 环,const 重构_服务筹办目标& 目,
+    const 重构_取得工作材料& 材,重构_服务路径& 出) noexcept {
+    using namespace 定键内部;
+    using 码=基础数据::稳定码;
+    using 栏=重构_登记栏;
+    return 受理<答>([&](答& 回){
+        auto 拒=[&]{回.状态=判::引用冲突;};
+        if(目.原!=材.原任务 || 目.原.状态值!=2 || 目.类型!=材.涉及类型 || !材.工作编号 ||
+           目.比较==码{} || 目.域==码{} || 目.发生==码{} || 目.对象==码{})return 拒();
+        重构_服务路径 路;
+        for(const auto& 方:材.全部){
+            const auto& 头=方.实树;
+            const auto M=头.身份;
+            if(M==码{} || 头.子项.size()!=方.分支.size()+1)return 拒();
+            // R107/R110：先排除仅在参数或条件出现的 FT。可能结果也不能代替实际结果配对。
+            bool 涉果=头.引用.at(栏::登记结果)==目.类型;
+            for(size_t i=1;i<头.子项.size();++i){
+                const auto& 条=头.子项[i];
+                if(条.子项.empty())return 拒();
+                for(const auto& 项:条.子项.back().子项)
+                    if(项.引用.at(栏::特征类型)==目.类型)涉果=true;
+            }
+            if(!涉果){路.仅涉及.push_back(M);continue;}
+            if(!方.当前[0]){路.启用未知.push_back(M);continue;}
+            if(方.当前[0]==重构_准确值载体{std::int64_t{0}}){路.停用.push_back(M);continue;}
+            if(方.当前[0]!=重构_准确值载体{std::int64_t{1}})return 拒();
+            if(方.分支.empty()){路.缺配对.push_back(M);continue;}
+            const auto 原数=路.待联核.size();
+            // 规格涉及、登记改变和动作结果分开。未绑定的作用对象、域交集与条件交由后继联核。
+            for(size_t i=0;i<方.分支.size();++i){
+                const auto& 支=方.分支[i];
+                const auto& 条=头.子项.at(i+1);
+                if(条.身份!=支.条件 || 条.子项.empty())return 拒();
+                const auto& 果=条.子项.back();
+                if(果.身份!=支.结果 || 果.子项.size()!=支.结果规格.size())return 拒();
+                for(size_t j=0;j<果.子项.size();++j){
+                    const auto& 项=果.子项[j];
+                    if(项.引用.at(栏::特征类型)!=目.类型)continue;
+                    const auto& 位=支.结果规格[j];
+                    auto 域=项.引用.find(栏::值域);
+                    路.待联核.push_back({M,条.身份,果.身份,项.身份,位.value_or(码{}),
+                        项.引用.at(栏::判定定义),域==项.引用.end() ? 码{} : 域->second});
+                }
+            }
+            if(原数==路.待联核.size())路.缺配对.push_back(M);
+        }
+        // 加法先天规则仅针对正式自我服务值。角色关系型前驱不由数值目标反推。
+        路.待核加法=目.类型==环.定位.服务类型 && 目.对象==环.定位.自我;
+        const auto& 组=环.入.根.组成;
+        const std::array 类{重构_概念身份{目.类型}};
+        auto 观=组.特征.按持有者读取标量当前组(组.类型,目.对象,类);
+        if(观.信息){
+            if(观.信息->size()!=1 || 观.信息->front().类型根.编码!=目.类型)return 拒();
+            const auto& F=观.信息->front().当前;
+            if(F.持有者!=目.对象 || F.特征.编码==码{})return 拒();
+            路.实际特征=F.特征.编码;路.所属概念=F.所属特征概念;路.当前=F.当前值;
+        }else if(观.状态!=判::未找到){回=std::move(static_cast<答&>(观));return;}
+        std::vector<重构_单角色因果> 候;
+        回=重构_世界树变化组合::反查经验结果(环.因,环.入.根.组成.场景,环.加工,目.类型,候);
+        if(回.状态!=判::已读)return;
+        for(const auto& 经验:候)
+            路.未定经验.push_back({经验.身份.编码,经验.角色.编码,经验.条件.编码,经验.结果.编码});
+        出=std::move(路);
+    });
+}
+}

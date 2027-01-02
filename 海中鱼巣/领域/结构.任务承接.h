@@ -14,6 +14,42 @@ struct 重构_任务现态 {
     bool operator==(const 重构_任务现态&) const = default;
 };
 // 调用期回执。位置只指向本方法 Vm 的规格，不能充当 Vt 的实参。
+struct 重构_服务筹办目标 {
+    using 码=基础数据::稳定码;
+    重构_任务现态 原;
+    码 来源{},发生{},对象{},类型{},域{},比较{};
+    std::int64_t 总权{},取得权{},执行权{};
+    bool operator==(const 重构_服务筹办目标&) const = default;
+};
+// 仅交付受保护的候选依据。条件待验、未知动作经验均不能构成执行许可。
+struct 重构_服务路径 {
+    using 码=基础数据::稳定码;
+    struct 末步 {
+        码 方法{},条件{},结果{},项{},所属{},判定{},域{};
+        bool operator==(const 末步&) const = default;
+    };
+    struct 前驱 {
+        码 定义{},角色{},条件{},结果{};
+        bool operator==(const 前驱&) const = default;
+    };
+    std::vector<末步> 待联核;
+    std::vector<前驱> 未定经验;
+    std::vector<码> 启用未知,缺配对,停用,仅涉及;
+    enum class 待办 { 取当前,核必要条件,核启用,核配对,核前驱,无已知路径 };
+    待办 下一步() const noexcept {
+        if(!当前)return 待办::取当前;
+        if(!待联核.empty())return 待办::核必要条件;
+        if(!启用未知.empty())return 待办::核启用;
+        if(!缺配对.empty())return 待办::核配对;
+        if(待核加法 || !未定经验.empty())return 待办::核前驱;
+        return 待办::无已知路径;
+    }
+    // 现值缺据不作否定，不将尚未观察到目标解释成能力缺失。
+    码 实际特征{},所属概念{};
+    std::optional<重构_准确值载体> 当前;
+    bool 待核加法{};
+    bool operator==(const 重构_服务路径&) const = default;
+};
 struct 重构_取得分支 {
     基础数据::稳定码 条件{},结果{};
     std::vector<基础数据::稳定码> 条件规格;
@@ -210,7 +246,8 @@ class 重构_任务承接 final : public 重构_登记所有者 {
     基础数据::稳定码 子需求_{};
     bool 核父与基准(const 重构_完成服务&,const 重构_取得提议&,bool,基础数据::变化组&,重构_结构回执&) const;
     重构_取得承接结果 读来话父链(重构_取得提议,bool&,基础数据::变化组,
-        重构_完成服务*,重构_完善来源* 完善=nullptr) const noexcept;
+        重构_完成服务*,重构_完善来源* 完善=nullptr,
+        std::vector<重构_服务筹办目标>* 待查=nullptr) const noexcept;
     重构_取得承接结果 采用取得(const 重构_取得提议&) const noexcept;
     重构_取得承接结果 承接取得(const 重构_取得提议&,基础数据::稳定码,const 重构_加工服务&) noexcept;
     bool 增取得成员(const 重构_取得提议&,基础数据::端点,基础数据::变化组&,重构_结构回执&) const;
@@ -296,7 +333,7 @@ class 重构_任务承接 final : public 重构_登记所有者 {
     bool 复核答后目标(const struct 重构_原句结果&,const 重构_任务现态&,基础数据::变化组&,重构_答后复核&,重构_结构回执&) const;
     bool 核交原答(const struct 重构_原句结果&,const 重构_任务现态&,bool,基础数据::变化组&,重构_结构回执&) const;
     bool 取现态(const 重构_登记定位&,码,基础数据::变化组&,重构_任务现态&,重构_结构回执&) const;
-    重构_结构回执 核停门续办(const 重构_任务现态&,const struct 重构_承接输入&,基础数据::变化组* = nullptr) const noexcept;
+    重构_结构回执 核停门续办(const 重构_任务现态&,const struct 重构_承接输入&,基础数据::变化组* = nullptr,重构_答后复核* = nullptr) const noexcept;
     // R189 仅承载本次领域采用后独读和同一执行链。不要求存在父任务或字段槽位。
     struct 询问收尾据 {
         重构_任务现态 等待;

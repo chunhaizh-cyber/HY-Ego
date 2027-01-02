@@ -100,6 +100,7 @@ class 重构_因果类 final {
     std::array<基础数据::稳定码,14> 键_{};
     bool 就绪_ = false;
     bool 核发生窗口(重构_状态身份, 重构_状态身份, std::span<const 重构_状态身份>, 重构_结构回执&) const;
+    bool 按结果类型(基础数据::稳定码,std::vector<基础数据::稳定码>&,基础数据::变化组&,重构_结构回执&) const;
     bool 核来源根(std::array<基础数据::读取项,2>, std::array<std::vector<基础数据::命中>,2>&, 基础数据::变化组&, 重构_结构回执&) const;
     bool 同型键(基础数据::稳定码 本) const noexcept { return 本 == 键_[0]; }
     基础数据::稳定码 计入键() const noexcept { return 键_[13]; }
