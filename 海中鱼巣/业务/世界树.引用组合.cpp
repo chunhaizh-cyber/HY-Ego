@@ -1983,3 +1983,68 @@ bool 重构_世界树引用组合::核服务登记(const 重构_窗口出站环�
     return true;
 }
 }
+
+namespace 海中鱼巣 {
+// 5380 §3.5 在主体 D 的原登记组内办理。无登记的来话仍可认知，不凭姓名或声明建立 F。
+bool 重构_世界树引用组合::核主体需求持有(const 重构_窗口出站环境& 窗,稳定码 H,稳定码 自我,bool 建,
+    稳定码& A,稳定码& F,变化组& 组,答& 回){
+    const auto& 存=窗.存在;const auto& 服=窗.服务;
+    const auto& 特=服.特征;const auto& 型=服.类型;
+    auto 拒=[&](判 状=判::引用冲突){回.状态=状;return false;};
+    A={};F={};
+    if(H==稳定码{} || 自我==稳定码{} || 自我==H)return 拒(判::输入非法);
+    稳定码 认知{};
+    if(!存.取认知来源(H,认知,组,回))return false;
+    if(认知==稳定码{})return true;
+    重构_治理动作据 据{};
+    const auto& 动=窗.动服.动态;
+    if(!动.读来源动作(认知,false,A,据,组,回))return false;
+    if(A==稳定码{})return true;
+    if(据.主体!=自我 || 据.目标!=自我)return 拒();
+    稳定码 实{},S{};
+    if(!动.核服务动作(据,实,S,组,回))return false;
+    if(实!=A || S==稳定码{})return 拒();
+    auto 对=型.取非标量(重构_非标量来源::服务对象,false,&组);
+    auto 权=型.取非标量(重构_非标量来源::服务权限,false,&组);
+    auto 需=型.取非标量(重构_非标量来源::对象需求,false,&组);
+    if(!对.信息 || !权.信息 || !需.信息){
+        词条内部::交付概念失败(!对.信息 ? 对 : !权.信息 ? 权 : 需,回);return false;
+    }
+    std::vector<重构_固定投影> 态;
+    if(!服.状态.取直属状态(据.特征,态,组,回))return false;
+    if(std::count_if(态.begin(),态.end(),[&](const auto& 项){
+        return 项.状态.编码==S && 项.固定值==重构_准确值载体{H} && 项.发生场景==据.场景 &&
+            项.实例绝对UTC纳秒==据.时间 && 项.引用计数>0;})!=1)return 拒();
+    std::vector<重构_特征类::值史行> 史;
+    if(!特.取值史(std::array{重构_特征身份{据.特征}},史,组,回))return false;
+    const auto& 服项=史.at(0).实.当前;
+    if(服项.持有者!=自我 || 服项.所属特征概念!=对.信息->身份.编码)return 拒();
+    // 已发表 D 按原登记读回，不因后来切换服务对象改变其主体。
+    if(建 && 服项.当前值!=重构_准确值载体{H})return 拒(判::前提变化);
+    读取请求 求;读取结果 读;稳定码 专{};
+    存.取证(求,H,true);
+    std::map<稳定码,重构_特征身份> 持;
+    if(!取保护(存.库_,求,读,组,回) || !存.核子身份(读,0,H,专,回) ||
+       !特.核持有组(H,读.逐项.at(1),持,组,回))return false;
+    std::vector<端点> 项;
+    for(const auto& [_,特征]:持)项.emplace_back(特征.编码);
+    端点 EC=专;
+    if(!存.参加专属核定(H,项,EC,组,回))return false;
+    auto 原权=持.find(权.信息->身份.编码);
+    if(原权==持.end())return 拒(判::材料缺失);
+    std::vector<重构_值史投影> 材;
+    if(!特.核值史组(型,窗.值,std::array{原权->second},材,组,回))return false;
+    if(!材.at(0).当前.当前值 || 材.at(0).历史.size()!=1 || 材.at(0).当前.持有者!=H)return 拒();
+    const auto FT=需.信息->身份.编码;
+    if(auto it=持.find(FT);it!=持.end()){
+        F=it->second.编码;
+        return true;
+    }
+    if(!建)return true; // 后到认知不可导致按码读回时补写。
+    if(!型.增实例引用(存.库_,FT,需.信息->引用实例数,组,回))return false;
+    const 本片位置 位{组.项.size()};
+    特.参加未知(H,FT,组);
+    存.参加专属投影(专,位,组);
+    return true;
+}
+}
