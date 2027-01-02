@@ -111,6 +111,7 @@ struct 重构_表达承接结果 : 重构_结构回执 {
     std::optional<重构_任务现态> 任务;
 };
 struct 重构_管理承接结果 : 重构_结构回执 {
+    bool 已续答{};
     std::vector<重构_任务现态> 调度范围;
     std::optional<重构_承接链> 承接;
     基础数据::稳定码 治理场景{}, 服务集合特征{},集合类型{},集合持有者{},当前快照{},固定状态{};
@@ -207,7 +208,9 @@ class 重构_任务承接 final : public 重构_登记所有者 {
     bool 复核答后目标(const struct 重构_原句结果&,const 重构_任务现态&,基础数据::变化组&,重构_答后复核&,重构_结构回执&) const;
     bool 核交原答(const struct 重构_原句结果&,const 重构_任务现态&,bool,基础数据::变化组&,重构_结构回执&) const;
     bool 取现态(const 重构_登记定位&,码,基础数据::变化组&,重构_任务现态&,重构_结构回执&) const;
-    重构_结构回执 核停门续办(const 重构_任务现态&,const class 重构_窗口消息类&,const 重构_加工服务&,重构_特征值类&) const noexcept;
+    重构_结构回执 核停门续办(const 重构_任务现态&,const struct 重构_承接输入&,基础数据::变化组* = nullptr) const noexcept;
+    const 重构_答后复核* 收问_{};
+    重构_迁移交接 办已答等待(const 重构_任务现态&,const 重构_承接输入&,码,重构_答后复核* 续筹=nullptr) const noexcept;
     重构_结构回执 复查现态(const 重构_任务现态&,重构_任务现态&) const noexcept;
     重构_任务承接(const 重构_任务类& 任, 重构_需求类& 需, const 重构_双根服务& 服,
         const 普通应用配置& 配置) noexcept : 任务_(任),需求_(需),服务_(服),配置_(配置) {}

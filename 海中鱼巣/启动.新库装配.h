@@ -89,6 +89,8 @@ struct 重构_承接输入 {
     const 重构_窗口消息类& 消息;
     const 重构_加工服务& 加工;
     重构_特征值类& 可读值;
+    const struct 重构_原句环境& 句境;
+    const class 重构_因果类& 因果;
 };
 namespace 普通应用装配内部 {
     std::string 读取初始化标准文本(const wchar_t*);

@@ -61,6 +61,8 @@ struct 重构_答义 {
     bool operator==(const 重构_答义&) const = default;
 };
 class 重构_关系实例类 final {
+    friend class 重构_任务承接;
+    bool 反读已采答(重构_答义&,基础数据::变化组&,重构_结构回执&) const;
     bool 核唯一答(const 重构_答义&,基础数据::变化组&,重构_结构回执&) const;
     bool 定位答义(重构_答义&,基础数据::变化组&,bool&,重构_结构回执&) const;
     bool 核答义(重构_答义&,基础数据::变化组&,bool,重构_结构回执&) const;
