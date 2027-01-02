@@ -37,6 +37,8 @@ private:
     std::function<bool(const 网页对话框目标&)> 确认提示_;
     网页外设运行回调组 绑定完整码(const struct 重构_承接输入&,const struct 重构_方法登记环境&);
     重构_结构回执 读取待核来话(std::vector<基础数据::稳定码>&) noexcept;
+    重构_结构回执 交自我核认(const struct 重构_承接输入&,const struct 重构_方法登记环境&,
+        const struct 重构_原句结果&,bool&) noexcept;
     重构_结构回执 重读新库来话(基础数据::稳定码,const struct 重构_承接输入&,
         const struct 重构_原句环境&,struct 重构_原句结果&,
         const struct 重构_方法登记环境&,const struct 重构_原句结果* 工作=nullptr,
