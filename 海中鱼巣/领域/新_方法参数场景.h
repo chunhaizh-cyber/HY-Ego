@@ -9,17 +9,15 @@
 #include "新_方法公共类型.h"
 #include "信息内容.数据.h"
 #include "新_内部治理对象引用.h"
-#include "新_特征类.h"
-#include "新_特征值类.h"
+#include "特征.引用材料.h"
+#include "特征值.材料.h"
 #include "服务要求.材料合同.h"
 #include "服务值结算.本能合同.h"
 #include "模拟需求.数据.h"
-#include "新_词类.h"
+#include "词条.挂接材料.h"
 
 namespace 海中鱼巣 {
 
-class 新_方法类;
-class 新_存在类;
 class 新本能交互运行接口;
 class 新方法隔离执行接口;
 class 新本能需求运行接口;
@@ -199,7 +197,6 @@ public:
         基础数据::稳定码 特征值节点) const noexcept;
 
 private:
-    friend class 新_方法类;
     friend class 新_本能函数集;
     friend class 重构_询问模拟;
     friend class 字段询问本能运行服务;
@@ -207,43 +204,15 @@ private:
     std::array<基础数据::稳定码,3> 当次引用_{};
     struct 重构_询问调用* 当次询问_{};
     方法参数场景(const std::array<基础数据::稳定码,3>& 参,重构_询问调用& 件) noexcept :
-        当次引用_(参),当次询问_(&件),方法节点_{},特征服务_(nullptr),特征值服务_(nullptr),
+        当次引用_(参),当次询问_(&件),方法节点_{},
         用途_(新方法参数场景用途::执行),治理对象读取_(nullptr),服务要求读取_(nullptr) {}
     std::optional<重构_隔离条件> 隔离条件_;
     explicit 方法参数场景(const 重构_隔离条件& 样) noexcept :
-        隔离条件_(样),方法节点_{},特征服务_(nullptr),特征值服务_(nullptr),
+        隔离条件_(样),方法节点_{},
         用途_(新方法参数场景用途::模拟),治理对象读取_(nullptr),服务要求读取_(nullptr) {}
-    方法参数场景(
-        基础数据::稳定码 方法节点,
-        std::vector<新方法参数角色绑定> 角色绑定组,
-        const 新_特征类& 特征服务,
-        const 新_特征值类& 特征值服务,
-        新方法参数场景用途 用途,
-        const 新内部治理对象读取接口* 治理对象读取,
-        std::shared_ptr<新方法模拟运行接口> 模拟运行 = {},
-        const 新服务要求材料读取接口* 服务要求读取 = nullptr,
-        std::optional<新任务贡献治理参数> 任务贡献治理参数 = {},
-        std::optional<新方法任务成员绑定> 任务成员绑定 = {},
-        std::optional<基础数据::稳定码> 执行分支 = {},
-        const 新_方法类* 方法读取 = nullptr,
-        const 新_存在类* 存在读取 = nullptr,
-        const 概念_特征类* 特征概念读取 = nullptr,
-        std::shared_ptr<新本能需求运行接口> 需求运行 = {},
-        const 正式信息参数读取接口* 正式信息读取 = nullptr,
-        std::shared_ptr<新本能字段询问运行接口> 字段询问运行 = {},
-        const 新_词类* 词条读取 = nullptr,
-        std::shared_ptr<新本能词典运行接口> 词典运行 = {},
-        std::shared_ptr<新本能词条归类运行接口> 词条归类运行 = {}) noexcept;
-
     基础数据::稳定码 方法节点_;
     const 正式信息参数读取接口* 正式信息读取_ = nullptr;
-    const 新_方法类* 方法读取_ = nullptr;
-    const 新_存在类* 存在读取_ = nullptr;
-    const 概念_特征类* 特征概念读取_ = nullptr;
-    const 新_词类* 词条读取_ = nullptr;
     std::vector<新方法参数角色绑定> 角色绑定组_;
-    const 新_特征类* 特征服务_;
-    const 新_特征值类* 特征值服务_;
     新方法参数场景用途 用途_;
     // 非拥有引用；调用方保证读取owner覆盖整个参数场景寿命。
     const 新内部治理对象读取接口* 治理对象读取_;

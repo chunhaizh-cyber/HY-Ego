@@ -2,7 +2,7 @@
 #include "结构.任务承接.h"
 #include "本能.询问声明.h"
 #include "新_本能函数管理类.h"
-#include "概念_特征类.h"
+#include "特征概念.定义材料.h"
 #include "../核心/容错检查.h"
 #include "本能交互.运行接口.h"
 #include "../业务/本能需求.执行核心.h"

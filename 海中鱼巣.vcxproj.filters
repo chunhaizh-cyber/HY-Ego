@@ -265,7 +265,6 @@
     <ClInclude Include="海中鱼巣\线程\事件日志线程.数据.h">
       <Filter>头文件</Filter>
     </ClInclude>
-    <ClInclude Include="海中鱼巣\领域\关系概念类.h"><Filter>头文件</Filter></ClInclude>
     <ClInclude Include="海中鱼巣\领域\关系概念.数据.h"><Filter>头文件</Filter></ClInclude>
     <ClInclude Include="海中鱼巣\领域\关系处理服务.h"><Filter>头文件</Filter></ClInclude>
     <ClInclude Include="海中鱼巣\领域\关系处理服务.任务.h"><Filter>头文件</Filter></ClInclude>
@@ -336,16 +335,13 @@
     <ClInclude Include="海中鱼巣\领域\新_自然语言世界树类.h">
       <Filter>头文件</Filter>
     </ClInclude>
-    <ClInclude Include="海中鱼巣\领域\新_语言类.h">
+    <ClInclude Include="海中鱼巣\领域\语言.表达材料.h">
       <Filter>头文件</Filter>
     </ClInclude>
-    <ClInclude Include="海中鱼巣\领域\新_词类.h">
+    <ClInclude Include="海中鱼巣\领域\词条.挂接材料.h">
       <Filter>头文件</Filter>
     </ClInclude>
-    <ClInclude Include="海中鱼巣\领域\概念_名称关系类.h">
-      <Filter>头文件</Filter>
-    </ClInclude>
-    <ClInclude Include="海中鱼巣\领域\新_特征值类.h">
+    <ClInclude Include="海中鱼巣\领域\特征值.材料.h">
       <Filter>头文件</Filter>
     </ClInclude>
     <ClInclude Include="海中鱼巣\领域\结构.特征值.h">
@@ -747,13 +743,13 @@
     <ClCompile Include="海中鱼巣\业务\世界树.词典组合.cpp">
       <Filter>源文件</Filter>
     </ClCompile>
-    <ClInclude Include="海中鱼巣\领域\概念_特征类.h">
+    <ClInclude Include="海中鱼巣\领域\特征概念.定义材料.h">
       <Filter>头文件</Filter>
     </ClInclude>
-    <ClInclude Include="海中鱼巣\领域\新_特征类.h">
+    <ClInclude Include="海中鱼巣\领域\特征.引用材料.h">
       <Filter>头文件</Filter>
     </ClInclude>
-    <ClInclude Include="海中鱼巣\领域\概念_二次特征类.h">
+    <ClInclude Include="海中鱼巣\领域\二次特征.定义材料.h">
       <Filter>头文件</Filter>
     </ClInclude>
     <ClInclude Include="海中鱼巣\领域\二次特征.材料.h">
@@ -821,7 +817,7 @@
     <ClCompile Include="海中鱼巣\线程\新_自我线程类.cpp">
       <Filter>源文件</Filter>
     </ClCompile>
-    <ClInclude Include="海中鱼巣\领域\概念_存在类.h">
+    <ClInclude Include="海中鱼巣\领域\存在概念.定义材料.h">
       <Filter>头文件</Filter>
     </ClInclude>
     <ClInclude Include="海中鱼巣\领域\信息内容.数据.h">
@@ -833,7 +829,7 @@
     <ClInclude Include="海中鱼巣\领域\语言含义图.数据.h">
       <Filter>头文件</Filter>
     </ClInclude>
-    <ClInclude Include="海中鱼巣\领域\新_存在类.h">
+    <ClInclude Include="海中鱼巣\领域\存在.引用材料.h">
       <Filter>头文件</Filter>
     </ClInclude>
     <ClInclude Include="海中鱼巣\领域\新_场景类.h">
@@ -851,7 +847,7 @@
     <ClInclude Include="海中鱼巣\领域\新_动态类.h">
       <Filter>头文件</Filter>
     </ClInclude>
-    <ClInclude Include="海中鱼巣\领域\新_需求类.h">
+    <ClInclude Include="海中鱼巣\领域\需求.目标材料.h">
       <Filter>头文件</Filter>
     </ClInclude>
     <ClInclude Include="海中鱼巣\领域\学习.需求治理.h">
@@ -911,7 +907,7 @@
     <ClInclude Include="海中鱼巣\领域\新_方法参数场景.h">
       <Filter>头文件</Filter>
     </ClInclude>
-    <ClInclude Include="海中鱼巣\领域\新_方法类.h">
+    <ClInclude Include="海中鱼巣\领域\方法.条件材料.h">
       <Filter>头文件</Filter>
     </ClInclude>
     <ClInclude Include="海中鱼巣\领域\抽象材料.操作.h">

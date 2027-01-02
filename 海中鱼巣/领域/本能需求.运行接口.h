@@ -1,8 +1,8 @@
 #pragma once
 
 #include "新_本能函数集.h"
-#include "新_需求类.h"
-#include "新_特征类.h"
+#include "需求.目标材料.h"
+#include "特征.引用材料.h"
 
 namespace 海中鱼巣 {
 

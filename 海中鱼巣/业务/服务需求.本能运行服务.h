@@ -1,7 +1,7 @@
 #pragma once
 #include <memory>
 #include <string_view>
-#include "../领域/新_方法类.h"
+#include "../领域/方法.条件材料.h"
 #include "../领域/服务要求.材料合同.h"
 #include "../领域/本能需求.运行接口.h"
 
@@ -34,8 +34,6 @@ public:
     static 重构_结构回执 核交补全筹办(const 重构_方法登记环境&,重构_补全筹办据&) noexcept;
     static 重构_补全治理结果 核交补全登记(const 重构_方法登记环境&,bool 建立,
         const 重构_登记方法身份& 方法) noexcept;
-    服务对象新需求本能运行服务(新_世界树类&, 新_方法类&, 新_需求类&,
-        新_动态类&, 服务对象需求发布服务&, const 新服务要求材料读取接口&, 新_任务类&) noexcept;
     ~服务对象新需求本能运行服务();
     服务对象新需求本能运行服务(const 服务对象新需求本能运行服务&) = delete;
     服务对象新需求本能运行服务& operator=(const 服务对象新需求本能运行服务&) = delete;

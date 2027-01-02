@@ -9,7 +9,7 @@
 #include <vector>
 
 #include "../核心/基础数据集.h"
-#include "概念_特征类.h"
+#include "特征概念.定义材料.h"
 
 namespace 海中鱼巣 {
 
@@ -474,7 +474,6 @@ struct 新尝试补全候选 final {
 // 每段对应由正式来源读取。接续要求共同的实际执行身份。
 class 新方法步骤实证 final {
     friend class 因果反向查询服务;
-    friend class 新_方法类;
     struct 步 final {
         基础数据::稳定码 执行,方法,分支,产出类型;
     };

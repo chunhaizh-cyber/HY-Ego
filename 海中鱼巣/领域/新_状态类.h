@@ -7,14 +7,13 @@
 #include <variant>
 #include <vector>
 
-#include "新_特征类.h"
+#include "特征.引用材料.h"
 
 #include "引用保持.数据.h"
 
 namespace 海中鱼巣 {
 
 class 新_场景类;
-class 新_存在类;
 class 新_动态类;
 class 新_任务类;
 class 新_状态类;
@@ -80,7 +79,6 @@ private:
     std::array<基础数据::稳定码, 8> 字段_{};
     const 新_状态类* owner_ = nullptr;
     friend class 新_状态类;
-    friend class 新_词类;
     friend class 新_自然语言世界树类;
 };
 

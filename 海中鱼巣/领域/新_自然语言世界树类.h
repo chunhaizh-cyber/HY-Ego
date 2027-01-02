@@ -12,13 +12,6 @@
 
 namespace 海中鱼巣 {
 
-class 概念_特征类;
-class 概念_存在类;
-class 概念_名称关系类;
-class 新_词类;
-class 新_语言类;
-class 新_特征值类;
-class 概念_二次特征类;
 struct 二次特征定义保护结果;
 struct 新语言场景方向实例读取;
 struct 新接收语言解释信息;

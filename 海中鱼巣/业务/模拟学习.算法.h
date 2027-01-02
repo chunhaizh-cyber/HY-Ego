@@ -7,7 +7,7 @@
 #include <optional>
 #include <string>
 #include <vector>
-#include "../领域/概念_特征类.h"
+#include "../领域/特征概念.定义材料.h"
 
 namespace 海中鱼巣 {
 struct 新特征匹配定义快照;

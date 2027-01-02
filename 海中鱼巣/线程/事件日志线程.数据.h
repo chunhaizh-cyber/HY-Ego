@@ -1,4 +1,5 @@
 #pragma once
+#include "../核心/新_基础数据集.数据.h"
 
 #ifndef EVENT_LOG_THREAD_NO_INCLUDES
 #include <cstddef>
@@ -35,7 +36,7 @@ struct 事件日志摘要 final {
   std::wstring 所属模块;
   std::wstring 入口或操作;
   事件日志诊断分类 诊断分类 = 事件日志诊断分类::运行观察;
-  std::optional<std::uint64_t> 稳定编码;
+  std::optional<基础数据::稳定码> 节点;
   std::optional<std::wstring> 来源请求摘要;
   std::wstring 人读摘要;
 };

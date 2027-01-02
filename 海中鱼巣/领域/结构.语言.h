@@ -22,7 +22,6 @@ struct 重构_先天来源结果 : 重构_结构回执 { std::optional<重构_�
 
 // 原语言所有者已独读的本次成文。没有语义生成和正式关系读据时不能由外部填造。
 class 重构_出站语言取材 final {
-    friend class 新_语言类;
     friend class 字段询问语言服务;
     friend class 重构_语言类;
     friend class 接收需求认知服务;

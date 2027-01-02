@@ -2,6 +2,7 @@
 #include "../领域/结构.名称.h"
 #include "世界树.引用组合.h"
 #include "初始化.概念名称.h"
+#include "解释.初始化最小结构.h"
 #include "初始化.二次定义.h"
 #include "初始化.语法.h"
 #include "../领域/结构.先天概念.h"

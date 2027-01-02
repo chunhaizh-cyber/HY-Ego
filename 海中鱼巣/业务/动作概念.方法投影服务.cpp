@@ -1,8 +1,8 @@
 #include "动作概念.方法投影服务.h"
-#include "../领域/关系概念类.h"
+#include "../领域/关系概念.数据.h"
 #include "../领域/新_本能函数管理类.h"
-#include "../领域/概念_存在类.h"
-#include "../领域/概念_特征类.h"
+#include "../领域/存在概念.定义材料.h"
+#include "../领域/特征概念.定义材料.h"
 #include <algorithm>
 #include <set>
 #include <stdexcept>

@@ -3,8 +3,8 @@
 
 #include <memory>
 #include <string>
-#include "新_特征类.h"
-#include "新_存在类.h"
+#include "特征.引用材料.h"
+#include "存在.引用材料.h"
 #include "新_方法公共类型.h"
 
 namespace 海中鱼巣 {

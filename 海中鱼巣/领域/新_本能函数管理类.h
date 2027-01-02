@@ -21,15 +21,6 @@
 namespace 海中鱼巣 {
 struct 新任务治理本能执行请求;
 class 接收需求认知服务;
-class 新_方法类;
-// 只借用普通应用的同一组所有者。没有当前题、来源材料、答案或调用位置。
-struct 新本能计数环境 final {
-    新_世界树类& 世界;
-    新_方法类& 方法;
-    新_任务类& 任务;
-    const 接收需求认知服务& 认知;
-    基础数据::稳定码 自我;
-};
 // v4内置监听、不以交互者为条件（INTERACT-SCENE-INSTINCT）；v3停用。
 inline constexpr std::string_view 新本能函数登记名_旧五参数获取服务对象 =
     "builtin.service_object.acquire.v3";
@@ -86,8 +77,6 @@ struct 新任务执行信息;
 struct 新学习激活读据;
 class 新学习查找回执;
 enum class 新信息引用范围形状 : std::uint8_t;
-class 概念_特征类;
-class 新_需求类;
 struct 新需求信息;
 struct 新词典学习发现结果;
 struct 新任务本能正常处置;
@@ -101,33 +90,11 @@ struct 新本能交付事实 final {
 };
 enum class 新语言范围特征种类 : std::uint8_t;
 struct 新词典归类信息概念组;
-class 概念_存在类;
 // 仅在本次核验批中使用。声明限定的位置不得用任意候选填补。
 struct 新本能限定材料 final {
     std::optional<基础数据::稳定码> 执行者;
     std::map<std::uint32_t,基础数据::稳定码> 位置;
     bool 限定全部存在{};
-};
-struct 新本能取材环境 final {
-    const 新_任务类& 任务;
-    const 新_需求类& 需求;
-    const 新本能词典任务参数工厂* 查阅;
-};
-struct 新本能执行环境 final {
-    新_任务类& 任务;
-    新_需求类& 需求;
-    新本能词典任务参数工厂* 查阅;
-    新本能词条归类任务参数工厂* 归类;
-};
-// 借用同一个工作生命周期内的领域接口。任务与队列只传 T、X 和原方法编码。
-struct 新本能续接合同 final {
-    bool (*准备)(const 新本能执行环境&,const 新任务治理本能执行请求&,基础数据::稳定码,
-        std::shared_ptr<const 方法参数场景>&,新任务本能正常处置&) = nullptr;
-    新任务本能正常处置 (*返回)(const 新本能函数本次结果&) = nullptr;
-    bool (*已收束)(const 新本能执行环境&,const 新任务执行信息&,bool,新任务本能正常处置&) = nullptr;
-    新任务本能推进结果 (*推进)(const 新本能执行环境&,const 新任务本能续接定位&,const 新任务执行信息&) = nullptr;
-    新本能交付事实 (*读回)(const 新_任务类&,基础数据::稳定码,基础数据::稳定码) = nullptr;
-    friend bool operator==(const 新本能续接合同&,const 新本能续接合同&) = default;
 };
 // 本能处理一份有来源的范围，向所指定的无值工作特征交付首值。
 // 位置只由被调实现声明，调用方不从相同的存在类型推断主体或范围。
@@ -146,15 +113,9 @@ struct 新本能筹办声明 final {
     std::uint32_t 原需求{},发起者{},受询者{};
     std::uint32_t 场景{},参与特征{},对端{},交互特征{};
     std::optional<bool> (*核信息声明)(const 新方法信息&) = nullptr;
-    bool (*核来源条件)(const 新方法条件结果信息&,const 概念_存在类&) = nullptr;
     bool (*核完善声明)(const 新方法信息&,const 新方法知识建立请求&) = nullptr;
-    bool (*取限定材料)(const 新方法信息&,const 新需求信息&,const 新本能取材环境&,
-        bool,新本能限定材料&) = nullptr;
-    新任务方法选择状态 (*核间接结果)(const 新需求信息&,const 新_需求类&,const 概念_存在类&,
-        const 概念_特征类&) = nullptr;
     std::optional<新信息引用范围形状> 正式输出范围;
     新词典学习发现结果 (*定向发现)(const 新_任务类&,基础数据::稳定码,基础数据::稳定码,const 新学习查找回执*,const 新方法信息*) = nullptr;
-    新本能续接合同 续接;
     std::optional<新范围作用角色> 范围作用;
     bool 需定向输入() const noexcept { return 分界分支 || 核归类参数 || 核读取参数; }
     friend bool operator==(const 新本能筹办声明&,const 新本能筹办声明&) = default;
@@ -199,7 +160,6 @@ public:
     static 新本能函数端口装配状态 装配词典登记端口(std::shared_ptr<新词典登记端口>) noexcept;
     static 新本能函数端口装配状态 关闭词典登记端口(新词典登记端口&) noexcept;
 
-    static 新本能函数端口装配状态 装配计数端口(const std::shared_ptr<新本能计数环境>&);
     static 新本能函数端口装配状态 装配语言分界端口(
         std::shared_ptr<新本能语言分界运行接口>) noexcept;
     static 新本能函数端口装配状态 关闭语言分界端口(新本能语言分界运行接口&) noexcept;
@@ -266,7 +226,6 @@ public:
         const 方法参数场景& 参数场景) noexcept;
 
 private:
-    static std::shared_ptr<新本能计数环境> 租用计数端口();
     static std::shared_ptr<新本能语言分界运行接口> 租用语言分界端口() noexcept;
     static std::shared_ptr<新词典登记端口> 租用词典登记端口() noexcept;
     static std::shared_ptr<新词条归类登记端口> 租用词条归类登记端口() noexcept;
@@ -276,7 +235,6 @@ private:
     static std::shared_ptr<新服务对象新需求本能端口> 租用服务对象新需求端口() noexcept;
 
     friend class 新_本能函数集;
-    friend class 新_方法类;
     friend class 新_任务类;
 };
 

@@ -5,8 +5,8 @@
 
 #include "语言分界.数据.h"
 #include "词典.数据.h"
-#include "概念_存在类.h"
-#include "概念_特征类.h"
+#include "存在概念.定义材料.h"
+#include "特征概念.定义材料.h"
 #include <stdexcept>
 #include <algorithm>
 #include <map>
@@ -36,7 +36,6 @@ std::weak_ptr<新词典登记端口> 退役词典登记端口;
 std::shared_ptr<新词条归类登记端口> 词条归类登记端口;
 std::weak_ptr<新词条归类登记端口> 退役词条归类登记端口;
 std::shared_ptr<新本能语言分界运行接口> 语言分界端口;
-std::weak_ptr<新本能计数环境> 计数端口;
 std::weak_ptr<新本能语言分界运行接口> 退役语言分界端口;
 thread_local std::stop_token 本次停止信号;
 thread_local const 方法参数场景* 本次调用场景 = nullptr;
@@ -80,10 +79,7 @@ namespace {
             if(!n || std::count(std::begin(roles),std::end(roles),n)!=1)
                 return 新本能函数登记状态::入口拒绝;
     }
-    const auto& a=声明.续接;
-    if (a!=新本能续接合同{} && (!a.准备 || !a.返回 || !a.已收束 || !a.推进 || !a.读回))
-        return 新本能函数登记状态::入口拒绝;
-    if ((声明.核间接结果 && (!声明.原需求 || !声明.核信息声明)) || (声明.核读取参数 && !声明.定向发现)) return 新本能函数登记状态::入口拒绝;
+    if (声明.核读取参数 && !声明.定向发现) return 新本能函数登记状态::入口拒绝;
     try {
         std::lock_guard 锁(本能函数管理互斥);
         const auto 已有 = 本能函数登记表.find(登记名);
@@ -132,7 +128,7 @@ namespace {
         if ((登记名 == 新本能函数登记名_获取服务对象需求节点 || 登记名 == 新本能函数登记名_补全指定需求)
             && !服务对象新需求端口)
             return 新本能函数可用状态::依赖未装配;
-        if (登记名==新本能函数登记名_计数 && 计数端口.expired()) return 新本能函数可用状态::依赖未装配;
+        if (登记名==新本能函数登记名_计数) return 新本能函数可用状态::依赖未装配;
         if (登记名 == 新本能函数登记名_进入场景 && !进入场景端口)
             return 新本能函数可用状态::依赖未装配;
         if (登记名 == 新本能函数登记名_查词典 && !词典登记端口)
@@ -205,19 +201,6 @@ std::shared_ptr<新词典登记端口> 新_本能函数管理类::租用词典�
     catch (...) {
         工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"租用词典登记端口", L"登记端口租用工程异常。");
     }
-}
-
-新本能函数端口装配状态 新_本能函数管理类::装配计数端口(const std::shared_ptr<新本能计数环境>& env) {
-    using S=新本能函数端口装配状态;
-    if (!env || env->自我 == 基础数据::稳定码{}) return S::入口拒绝;
-    std::lock_guard lock(本能函数管理互斥);
-    if (auto old=计数端口.lock()) return old==env ? S::精确重复 : S::所有者冲突;
-    计数端口=env;
-    return S::已装配;
-}
-std::shared_ptr<新本能计数环境> 新_本能函数管理类::租用计数端口() {
-    std::lock_guard lock(本能函数管理互斥);
-    return 计数端口.lock();
 }
 
 新本能函数端口装配状态 新_本能函数管理类::装配语言分界端口(

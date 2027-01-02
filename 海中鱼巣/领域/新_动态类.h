@@ -16,9 +16,6 @@
 
 namespace 海中鱼巣 {
 
-class 新_存在类;
-class 新_词类;
-class 新_语言类;
 
 inline constexpr std::int64_t 新复合动态成员关系角色 = 0x44594E4D;
 inline constexpr std::int64_t 新动作导致变化关系角色 = 0x41435401;

@@ -6,7 +6,7 @@
 #include "新_方法公共类型.h"
 #include "新_内部治理对象引用.h"
 #include "新_状态类.h"
-#include "新_需求类.h"
+#include "需求.目标材料.h"
 
 namespace 海中鱼巣 {
 class 方法参数场景;

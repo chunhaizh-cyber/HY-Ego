@@ -3,7 +3,7 @@
 #include "../业务/字段询问.本能运行服务.h"
 #include "新_本能函数管理类.h"
 #include "本能字段询问.运行接口.h"
-#include "新_方法类.h"
+#include "方法.条件材料.h"
 #include "../核心/容错检查.h"
 
 namespace 海中鱼巣 {

@@ -2,7 +2,7 @@
 #include <string>
 #include <string_view>
 
-#include "../领域/新_方法类.h"
+#include "../领域/方法.条件材料.h"
 #include "../领域/服务对象.材料合同.h"
 
 namespace 海中鱼巣

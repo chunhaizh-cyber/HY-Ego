@@ -6,7 +6,7 @@
 #include <variant>
 #include <vector>
 
-#include "新_存在类.h"
+#include "存在.引用材料.h"
 #include "新_动态类.h"
 
 namespace 海中鱼巣 {
@@ -20,7 +20,6 @@ private:
     基础联合节点快照 本轮宿主_;
     friend class 新_场景类;
     friend class 新_自然语言世界树类;
-    friend class 新_词类;
 };
 
 struct 新场景状态封存结果 final {

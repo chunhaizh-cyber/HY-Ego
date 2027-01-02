@@ -6,7 +6,7 @@
 #include <vector>
 
 #include "../核心/基础数据集.h"
-#include "概念_二次特征类.h"
+#include "二次特征.定义材料.h"
 
 namespace 海中鱼巣 {
 

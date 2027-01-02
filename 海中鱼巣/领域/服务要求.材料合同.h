@@ -6,9 +6,9 @@
 #include <string_view>
 #include <variant>
 #include <vector>
-#include "新_需求类.h"
+#include "需求.目标材料.h"
 #include "新_方法公共类型.h"
-#include "概念_二次特征类.h"
+#include "二次特征.定义材料.h"
 
 namespace 海中鱼巣 {
 

@@ -5,15 +5,13 @@
 #include <vector>
 
 #include "新_状态类.h"
-#include "新_特征值类.h"
-#include "概念_特征类.h"
-#include "概念_二次特征类.h"
+#include "特征值.材料.h"
+#include "特征概念.定义材料.h"
+#include "二次特征.定义材料.h"
 #include "动作概念.只读投影合同.h"
 
 namespace 海中鱼巣 {
 
-class 概念_存在类;
-class 新_方法类;
 struct 新事实追加保护增量;
 
 enum class 动态概念种类 : std::uint8_t {
