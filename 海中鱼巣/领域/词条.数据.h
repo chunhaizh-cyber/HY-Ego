@@ -3,7 +3,7 @@
 #include <cstdint>
 #include <optional>
 
-#include "../核心/基础数据集.h"
+#include "../核心/新_基础数据集.数据.h"
 
 namespace 海中鱼巣 {
 
@@ -14,7 +14,7 @@ class 新词条变化场景写入接口 {
 public:
     virtual ~新词条变化场景写入接口() = default;
     virtual 新场景操作状态 挂接已发生词条变化动态(
-        稳定编码 所属语言场景, 稳定编码 动态) noexcept = 0;
+        基础数据::稳定码 所属语言场景, 基础数据::稳定码 动态) noexcept = 0;
 };
 
 // 保持原动态原因的数值；纯结果材料不依赖词条服务。
@@ -23,7 +23,7 @@ enum class 新词条动态记录原因 : std::uint8_t {
 };
 
 struct 新词条特征定位 final {
-    稳定编码 特征类型根, 特征节点;
+    基础数据::稳定码 特征类型根, 特征节点;
     friend bool operator==(const 新词条特征定位&, const 新词条特征定位&) = default;
 };
 
@@ -41,7 +41,7 @@ class 新词条材料特征写入接口 {
 public:
     virtual ~新词条材料特征写入接口() = default;
     virtual 新词条特征取得结果 建立或取得词条特征(
-        稳定编码 词条, 稳定编码 特征类型) noexcept = 0;
+        基础数据::稳定码 词条, 基础数据::稳定码 特征类型) noexcept = 0;
 };
 
 } // namespace 海中鱼巣

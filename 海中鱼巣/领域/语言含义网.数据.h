@@ -19,15 +19,15 @@ namespace 海中鱼巣 {
 enum class 新表达用途 : std::uint8_t { 陈述=1, 疑问, 祈使, 招呼 };
 enum class 新指称类别 : std::uint8_t { 存在=1, 场景, 特征, 状态, 动态, 关系, 因果, 需求, 任务, 方法, 概念, 特征类型, 正式信息=13 };
 struct 新绑定指称 final {
-    新指称类别 类别=新指称类别::存在; 稳定编码 节点{},范围概念{};
+    新指称类别 类别=新指称类别::存在; 基础数据::稳定码 节点{},范围概念{};
     friend bool operator==(const 新绑定指称&,const 新绑定指称&)=default;
 };
 struct 新指代实例引用 final {
-    std::optional<稳定编码> 节点; std::optional<std::int64_t> 局部指称编号;
+    std::optional<基础数据::稳定码> 节点; std::optional<std::int64_t> 局部指称编号;
     friend bool operator==(const 新指代实例引用&,const 新指代实例引用&)=default;
 };
 struct 新疑问代词实例 final {
-    std::int64_t 局部指称编号=0; 稳定编码 待求类型概念{}; std::int64_t 询问内容=0;
+    std::int64_t 局部指称编号=0; 基础数据::稳定码 待求类型概念{}; std::int64_t 询问内容=0;
     std::optional<std::int64_t> 类型取材步骤;
     friend bool operator==(const 新疑问代词实例&,const 新疑问代词实例&)=default;
 };
@@ -36,7 +36,7 @@ struct 新名称描述指称 final {
     friend bool operator==(const 新名称描述指称&,const 新名称描述指称&)=default;
 };
 struct 新类型化表达值 final {
-    稳定编码 类型{},单位{}; std::variant<std::int64_t,std::string,稳定编码> 准确值;
+    基础数据::稳定码 类型{},单位{}; std::variant<std::int64_t,std::string,基础数据::稳定码> 准确值;
     friend bool operator==(const 新类型化表达值&,const 新类型化表达值&)=default;
 };
 struct 新提问单选绑定 final {
@@ -45,7 +45,7 @@ struct 新提问单选绑定 final {
     friend bool operator==(const 新提问单选绑定&,const 新提问单选绑定&)=default;
 };
 struct 新匿名表达对象 final {
-    std::int64_t 局部指称编号=0; 稳定编码 范围概念{};
+    std::int64_t 局部指称编号=0; 基础数据::稳定码 范围概念{};
     friend bool operator==(const 新匿名表达对象&,const 新匿名表达对象&)=default;
 };
 struct 新明确未知 final { friend bool operator==(const 新明确未知&,const 新明确未知&)=default; };
@@ -63,25 +63,25 @@ struct 新模板局部指称 final {
 // 量化局部身份由绑定算子和该算子内的编号共同决定。
 struct 新限域变量 final {
     std::int64_t 绑定算子{}, 局部编号{};
-    稳定编码 限域概念;
+    基础数据::稳定码 限域概念;
     friend bool operator==(const 新限域变量&,const 新限域变量&)=default;
 };
 using 新表达指称=std::variant<新绑定指称,新指代实例引用,新疑问代词实例,新名称描述指称,
     新类型化表达值,新匿名表达对象,新明确未知,新规则角色变量,新模板局部指称,新限域变量>;
 enum class 新表达方向 : std::uint8_t { 增加=1, 减少 };
 struct 新表达值域 final {
-    稳定编码 值域概念{};
+    基础数据::稳定码 值域概念{};
     friend bool operator==(const 新表达值域&,const 新表达值域&)=default;
 };
 struct 新表达概念条件 final {
-    稳定编码 概念{};
+    基础数据::稳定码 概念{};
     friend bool operator==(const 新表达概念条件&,const 新表达概念条件&)=default;
 };
 using 新表达特征值=std::variant<新表达指称,新类型化表达值,新表达方向,新表达概念条件,新表达值域>;
 struct 新特征值谓项 final {
     新表达指称 特征类型; 新表达特征值 值;
     struct 关系签名 final {
-        稳定编码 定义, 单位;
+        基础数据::稳定码 定义, 单位;
         friend bool operator==(const 关系签名&,const 关系签名&)=default;
     };
     std::optional<关系签名> 统一关系;
@@ -106,12 +106,12 @@ struct 新含义具名角色 final {
 };
 enum class 新动作表达方式 : std::uint8_t { 尝试=1, 完成 };
 struct 新动作发生含义 final {
-    std::optional<新表达指称> 主体; 稳定编码 动作概念{};
+    std::optional<新表达指称> 主体; 基础数据::稳定码 动作概念{};
     std::vector<新含义具名角色> 对象角色组; 新动作表达方式 方式=新动作表达方式::尝试;
     friend bool operator==(const 新动作发生含义&,const 新动作发生含义&)=default;
 };
 struct 新状态变化含义 final {
-    新表达指称 对象; 稳定编码 特征类型{};
+    新表达指称 对象; 基础数据::稳定码 特征类型{};
     std::optional<新表达特征值> 前值,后值或方向; std::optional<新表达指称> 时间;
     friend bool operator==(const 新状态变化含义&,const 新状态变化含义&)=default;
 };
@@ -154,8 +154,8 @@ struct 新篇章组合 final {
 };
 enum class 新跨场景引用种类 : std::uint8_t { 回应=1, 引用 };
 struct 新跨场景含义引用 final {
-    新跨场景引用种类 种类=新跨场景引用种类::回应; 稳定编码 目标语言场景{};
-    std::variant<std::int64_t,稳定编码> 目标项或指代实例;
+    新跨场景引用种类 种类=新跨场景引用种类::回应; 基础数据::稳定码 目标语言场景{};
+    std::variant<std::int64_t,基础数据::稳定码> 目标项或指代实例;
     friend bool operator==(const 新跨场景含义引用&,const 新跨场景含义引用&)=default;
 };
 enum class 新招呼种类 : std::uint8_t { 发起=1, 维持, 结束 };
@@ -166,7 +166,7 @@ struct 新招呼含义单元 final {
 };
 // 引用语言所有者已登记的原文范围。字节、来源和区间均以该范围正式读回为准。
 struct 新原始语言材料引用 final {
-    稳定编码 范围节点;
+    基础数据::稳定码 范围节点;
     friend bool operator==(const 新原始语言材料引用&,const 新原始语言材料引用&)=default;
 };
 struct 新模板原文槽 final {
@@ -185,23 +185,23 @@ struct 新含义原文范围 final {
 struct 新关系实例参数 final {
     std::int64_t 逻辑位置{};
     新表达指称 取值;
-    稳定编码 待求单位{};
+    基础数据::稳定码 待求单位{};
     friend bool operator==(const 新关系实例参数&,const 新关系实例参数&)=default;
 };
 struct 新定义关系实例 final {
-    稳定编码 定义;
+    基础数据::稳定码 定义;
     std::vector<新关系实例参数> 参数组;
     friend bool operator==(const 新定义关系实例&,const 新定义关系实例&)=default;
 };
 inline std::optional<std::array<const 新绑定指称*,2>> 读取二元存在关系外参(
     const 新定义关系实例& 关系) {
-    if (!有效(关系.定义) || 关系.参数组.size() != 2) return {};
+    if ((关系.定义 == 基础数据::稳定码{}) || 关系.参数组.size() != 2) return {};
     std::array<const 新绑定指称*,2> 结果{};
     for (std::size_t i = 0; i < 结果.size(); ++i) {
         const auto& 参数 = 关系.参数组[i];
         const auto* 引用 = std::get_if<新绑定指称>(&参数.取值);
-        if (参数.逻辑位置 != static_cast<std::int64_t>(i) || 有效(参数.待求单位) || !引用
-            || 引用->类别 != 新指称类别::存在 || !有效(引用->节点) || 有效(引用->范围概念)) return {};
+        if (参数.逻辑位置 != static_cast<std::int64_t>(i) || (参数.待求单位 != 基础数据::稳定码{}) || !引用
+            || 引用->类别 != 新指称类别::存在 || (引用->节点 == 基础数据::稳定码{}) || (引用->范围概念 != 基础数据::稳定码{})) return {};
         结果[i] = 引用;
     }
     return 结果;
@@ -209,14 +209,14 @@ inline std::optional<std::array<const 新绑定指称*,2>> 读取二元存在关
 
 // 纯语义角色形状；关系身份、抽象概念类别和完整读据另由正式 owner 验证。
 inline std::optional<std::array<const 新绑定指称*,2>> 读取实例归类关系外参(const 新定义关系实例& 关系) {
-    if (!有效(关系.定义) || 关系.参数组.size()!=2) return {};
+    if ((关系.定义 == 基础数据::稳定码{}) || 关系.参数组.size()!=2) return {};
     std::array<const 新绑定指称*,2> 结果{};
     for (std::size_t i=0;i<结果.size();++i) {
         const auto& p=关系.参数组[i];
         const auto* v=std::get_if<新绑定指称>(&p.取值);
         const auto 类型=i==0 ? 新指称类别::存在 : 新指称类别::概念;
-        if (p.逻辑位置!=static_cast<std::int64_t>(i) || 有效(p.待求单位)
-            || !v || v->类别!=类型 || !有效(v->节点) || 有效(v->范围概念)) return {};
+        if (p.逻辑位置!=static_cast<std::int64_t>(i) || (p.待求单位 != 基础数据::稳定码{})
+            || !v || v->类别!=类型 || (v->节点 == 基础数据::稳定码{}) || (v->范围概念 != 基础数据::稳定码{})) return {};
         结果[i]=v;
     }
     if (结果[0]->节点==结果[1]->节点) return {};
@@ -235,9 +235,9 @@ inline std::optional<新特征取值外参> 读取特征取值外参(const 新�
         return {};
     const auto* 对象=std::get_if<新绑定指称>(&参数[0].取值);
     const auto* 类型=std::get_if<新绑定指称>(&参数[1].取值);
-    if (!对象 || 对象->类别!=新指称类别::存在 || !有效(对象->节点) || 有效(对象->范围概念)
-        || !类型 || 类型->类别!=新指称类别::特征类型 || !有效(类型->节点) || 有效(类型->范围概念)
-        || 有效(参数[0].待求单位) || 有效(参数[1].待求单位)) return {};
+    if (!对象 || 对象->类别!=新指称类别::存在 || (对象->节点 == 基础数据::稳定码{}) || (对象->范围概念 != 基础数据::稳定码{})
+        || !类型 || 类型->类别!=新指称类别::特征类型 || (类型->节点 == 基础数据::稳定码{}) || (类型->范围概念 != 基础数据::稳定码{})
+        || (参数[0].待求单位 != 基础数据::稳定码{}) || (参数[1].待求单位 != 基础数据::稳定码{})) return {};
     return 新特征取值外参{对象,类型,&参数[2]};
 }
 // 只陈述自我当前还不会履行所指外部服务。具名角色随内容项绑定。
@@ -248,7 +248,7 @@ struct 新关系出现 final {
     std::int64_t 编号=0;
     std::variant<新静态含义单元,新事件含义单元,新内容算子,新篇章组合,新跨场景含义引用,新招呼含义单元,
         新原始语言材料引用,新模板原文槽,新模板子含义槽,新定义关系实例,新当前无法履行服务> 内容;
-    std::vector<新含义原文范围> 原文范围组; std::vector<稳定编码> 所用知识组;
+    std::vector<新含义原文范围> 原文范围组; std::vector<基础数据::稳定码> 所用知识组;
     std::vector<新含义具名角色> 角色映射;
     friend bool operator==(const 新关系出现&,const 新关系出现&)=default;
 };
@@ -272,7 +272,7 @@ struct 新关系根定位 final {
     friend bool operator==(const 新关系根定位&,const 新关系根定位&)=default;
 };
 struct 新关系实例树 final {
-    std::optional<稳定编码> 身份,所属语言场景;
+    std::optional<基础数据::稳定码> 身份,所属语言场景;
     // 单一根定位。内容项组仅是调用期的出现索引，正式读写沿根及有序引用进行。
     std::optional<新关系根定位> 根;
     std::vector<新关系出现> 内容项组;
@@ -354,15 +354,15 @@ inline const 新动作发生含义* 读取内联动作叶(const 新关系出现&
     const auto& 目标 = 动作.对象角色组.front().指称;
     if (std::holds_alternative<新模板局部指称>(*动作.主体)) {
         const auto 槽 = 查找动作概念模板槽(项.角色映射);
-        if (有效(动作.动作概念) || 项.角色映射.size() != 1 || 槽 == 项.角色映射.end()
+        if ((动作.动作概念 != 基础数据::稳定码{}) || 项.角色映射.size() != 1 || 槽 == 项.角色映射.end()
             || !std::holds_alternative<新模板局部指称>(槽->指称)
             || !std::holds_alternative<新模板局部指称>(目标)) return nullptr;
     } else {
         const auto 是存在 = [](const 新表达指称& 指称) {
             const auto* 绑定 = std::get_if<新绑定指称>(&指称);
-            return 绑定 && 绑定->类别 == 新指称类别::存在 && 有效(绑定->节点) && !有效(绑定->范围概念);
+            return 绑定 && 绑定->类别 == 新指称类别::存在 && (绑定->节点 != 基础数据::稳定码{}) && (绑定->范围概念 == 基础数据::稳定码{});
         };
-        if (!项.角色映射.empty() || !有效(动作.动作概念) || !是存在(*动作.主体) || !是存在(目标))
+        if (!项.角色映射.empty() || (动作.动作概念 == 基础数据::稳定码{}) || !是存在(*动作.主体) || !是存在(目标))
             return nullptr;
     }
     return &动作;
@@ -461,7 +461,7 @@ inline bool 是限域关系陈述(const 新关系实例树& 网, const 新关系
     if (声明 == 根->角色组.end() || 范围 == 根->角色组.end()) return false;
     const auto* 变量 = std::get_if<新限域变量>(&声明->指称);
     const auto* 域 = std::get_if<新绑定指称>(&范围->指称);
-    if (!变量 || 变量->绑定算子 != 项.编号 || 变量->局部编号 < 0 || !有效(变量->限域概念)
+    if (!变量 || 变量->绑定算子 != 项.编号 || 变量->局部编号 < 0 || (变量->限域概念 == 基础数据::稳定码{})
         || !域 || 域->类别 != 新指称类别::概念 || 域->节点 != 变量->限域概念) return false;
     const auto 子 = std::ranges::find(网.内容项组,根->内容引用组.front(),&新关系出现::编号);
     const auto* 关系 = 子 == 网.内容项组.end() ? nullptr : std::get_if<新定义关系实例>(&子->内容);
@@ -489,7 +489,7 @@ inline bool 是普通双子句条件(const 新关系实例树& 网, const 新关
             if (子号 == 父项.编号 || std::ranges::find(条件.内容引用组,子号) != 条件.内容引用组.end()) return false;
             子项 = std::ranges::find(网.内容项组,子号,&新关系出现::编号);
         }
-        return 子项 != 网.内容项组.end() && 子项->所用知识组.size() == 1 && 有效(子项->所用知识组.front());
+        return 子项 != 网.内容项组.end() && 子项->所用知识组.size() == 1 && (子项->所用知识组.front() != 基础数据::稳定码{});
     });
 }
 
@@ -551,8 +551,8 @@ inline std::optional<条件内联归类子项> 读取条件内联归类(
         const auto* 类属 = std::get_if<新绑定指称>(&概念);
         if (!主体 || !类属
             || 主体->类别 != 新指称类别::存在 || 类属->类别 != 新指称类别::概念
-            || !有效(主体->节点) || !有效(类属->节点) || 主体->节点 == 类属->节点
-            || 有效(主体->范围概念) || 有效(类属->范围概念)) return {};
+            || (主体->节点 == 基础数据::稳定码{}) || (类属->节点 == 基础数据::稳定码{}) || 主体->节点 == 类属->节点
+            || (主体->范围概念 != 基础数据::稳定码{}) || (类属->范围概念 != 基础数据::稳定码{})) return {};
     }
     return 条件内联归类子项{闭合,子项->内联,子项->内联为前件};
 }
@@ -731,7 +731,7 @@ inline std::optional<新直接只读祈使取值形状> 读取直接只读祈使
         || 问->量化方式 || 问->数量值域 || !根->角色映射.empty()) return {};
     const auto* 叶=读取认知内容项(网,问->内容引用组.front());
     const auto* 关系=叶 ? std::get_if<新定义关系实例>(&叶->内容) : nullptr;
-    if (!关系 || 叶==根 || !有效(关系->定义) || !叶->角色映射.empty()) return {};
+    if (!关系 || 叶==根 || (关系->定义 == 基础数据::稳定码{}) || !叶->角色映射.empty()) return {};
     const auto& 参数=关系->参数组;
     if (参数.size()!=3 || 参数[0].逻辑位置!=0 || 参数[1].逻辑位置!=1 || 参数[2].逻辑位置!=2)
         return {};
@@ -739,7 +739,7 @@ inline std::optional<新直接只读祈使取值形状> 读取直接只读祈使
     const auto L=std::ranges::find(问->角色组,std::string_view{"受询者"},&新含义具名角色::名称);
     if (H==问->角色组.end() || L==问->角色组.end()) return {};
     if (模板) {
-        for (const auto& p : 参数) if (有效(p.待求单位)) return {};
+        for (const auto& p : 参数) if ((p.待求单位 != 基础数据::稳定码{})) return {};
         const std::array 指称{&H->指称,&L->指称,&参数[0].取值,&参数[1].取值,&参数[2].取值};
         std::array<std::string_view,5> 已用{};
         for (std::size_t i=0;i<指称.size();++i) {
@@ -751,13 +751,13 @@ inline std::optional<新直接只读祈使取值形状> 读取直接只读祈使
     } else {
         const auto 具体存在=[](const 新表达指称& 指称) {
             const auto* E=std::get_if<新绑定指称>(&指称);
-            return E && E->类别==新指称类别::存在 && 有效(E->节点) && !有效(E->范围概念);
+            return E && E->类别==新指称类别::存在 && (E->节点 != 基础数据::稳定码{}) && (E->范围概念 == 基础数据::稳定码{});
         };
         if (!具体存在(H->指称) || !具体存在(L->指称)) return {};
         const auto 外参=读取特征取值外参(*关系);
         const auto* 待求=外参 ? std::get_if<新疑问代词实例>(&外参->值->取值) : nullptr;
         if (!待求 || 待求->局部指称编号<0 || 待求->询问内容!=根->编号 || 待求->类型取材步骤
-            || 待求->待求类型概念!=外参->类型->节点 || !有效(外参->值->待求单位)) return {};
+            || 待求->待求类型概念!=外参->类型->节点 || (外参->值->待求单位 == 基础数据::稳定码{})) return {};
     }
     return 新直接只读祈使取值形状{根,叶,问,关系};
 }
@@ -776,7 +776,7 @@ inline bool 是只读关系描述请求(const 新关系实例树& 网,bool 模�
         || 问->量化方式 || 问->数量值域) return false;
     const auto* 叶=读取认知内容项(网,问->内容引用组.front());
     const auto* 关系=叶 ? std::get_if<新定义关系实例>(&叶->内容) : nullptr;
-    if (!关系 || !有效(关系->定义) || !叶->角色映射.empty() || 关系->参数组.empty()) return false;
+    if (!关系 || (关系->定义 == 基础数据::稳定码{}) || !叶->角色映射.empty() || 关系->参数组.empty()) return false;
     std::set<std::string_view> 槽;
     const auto 新槽=[&](const 新表达指称& v) {
         const auto* s=std::get_if<新模板局部指称>(&v);
@@ -786,15 +786,15 @@ inline bool 是只读关系描述请求(const 新关系实例树& 网,bool 模�
         if (模板) { if (!新槽(r.指称)) return false; }
         else {
             const auto* e=std::get_if<新绑定指称>(&r.指称);
-            if (!e || e->类别!=新指称类别::存在 || !有效(e->节点) || 有效(e->范围概念)) return false;
+            if (!e || e->类别!=新指称类别::存在 || (e->节点 == 基础数据::稳定码{}) || (e->范围概念 != 基础数据::稳定码{})) return false;
         }
     }
     std::size_t 待求=0;
     for (const auto& p:关系->参数组) {
-        if (有效(p.待求单位)) return false;
+        if ((p.待求单位 != 基础数据::稳定码{})) return false;
         if (模板) { if (!新槽(p.取值)) return false; }
         else if (const auto* q=std::get_if<新疑问代词实例>(&p.取值)) {
-            if (q->询问内容!=根->编号 || !有效(q->待求类型概念) || q->类型取材步骤) return false;
+            if (q->询问内容!=根->编号 || (q->待求类型概念 == 基础数据::稳定码{}) || q->类型取材步骤) return false;
             ++待求;
         } else {
             const auto* d=std::get_if<新名称描述指称>(&p.取值);
@@ -809,7 +809,7 @@ inline void 核验关系实例树结构(const 新关系实例树& 网,bool 模�
     const auto 要求=[](bool 条件){if(!条件)throw std::logic_error("关系实例树结构不合法");};
     要求(网.根.has_value());
     要求(网.根.value().表达用途>=新表达用途::陈述&&网.根.value().表达用途<=新表达用途::招呼);
-    if(网.身份)要求(有效(*网.身份));if(网.所属语言场景)要求(有效(*网.所属语言场景));
+    if(网.身份)要求((*网.身份 != 基础数据::稳定码{}));if(网.所属语言场景)要求((*网.所属语言场景 != 基础数据::稳定码{}));
     std::map<std::int64_t,const 新关系出现*> 项;
     for(const auto& i:网.内容项组)要求(i.编号>=0&&项.emplace(i.编号,&i).second);
     要求(项.contains(网.根.value().内容引用));
@@ -856,17 +856,17 @@ inline void 核验关系实例树结构(const 新关系实例树& 网,bool 模�
     指称=[&](const 新表达指称& v,bool 询问){std::visit([&](const auto& x){
         using T=std::decay_t<decltype(x)>;
         if constexpr(std::is_same_v<T,新绑定指称>){
-            要求(有效(x.节点)&&x.类别>=新指称类别::存在&&x.类别<=新指称类别::正式信息);
-            if(x.类别==新指称类别::正式信息)要求(有效(x.范围概念));
+            要求((x.节点 != 基础数据::稳定码{})&&x.类别>=新指称类别::存在&&x.类别<=新指称类别::正式信息);
+            if(x.类别==新指称类别::正式信息)要求((x.范围概念 != 基础数据::稳定码{}));
         }
         else if constexpr(std::is_same_v<T,新指代实例引用>){
             要求(x.节点.has_value()!=x.局部指称编号.has_value());
-            if(x.节点)要求(有效(*x.节点));else 要求(*x.局部指称编号>=0);
+            if(x.节点)要求((*x.节点 != 基础数据::稳定码{}));else 要求(*x.局部指称编号>=0);
         }
         else if constexpr(std::is_same_v<T,新疑问代词实例>){
             要求(x.局部指称编号>=0 && std::find(查询作用域.begin(),查询作用域.end(),x.询问内容)!=查询作用域.end());
             if(模板)要求(x.类型取材步骤.has_value());
-            else 要求(有效(x.待求类型概念) && !x.类型取材步骤);
+            else 要求((x.待求类型概念 != 基础数据::稳定码{}) && !x.类型取材步骤);
             const auto [已有,插入]=待求声明.try_emplace(std::pair{x.询问内容,x.局部指称编号},x);
             要求(插入 || 已有->second==x);
         }
@@ -875,15 +875,15 @@ inline void 核验关系实例树结构(const 新关系实例树& 网,bool 模�
         else if constexpr(std::is_same_v<T,新规则角色变量>)要求(模板);
         else if constexpr(std::is_same_v<T,新模板局部指称>)要求(模板 && !x.局部角色.empty());
         else if constexpr(std::is_same_v<T,新名称描述指称>){要求(!x.名称.empty()||x.描述内容);if(x.描述内容)检查(*x.描述内容,询问,false);}
-        else if constexpr(std::is_same_v<T,新匿名表达对象>)要求(x.局部指称编号>=0&&有效(x.范围概念));
-        else if constexpr(std::is_same_v<T,新类型化表达值>)要求(有效(x.类型));
+        else if constexpr(std::is_same_v<T,新匿名表达对象>)要求(x.局部指称编号>=0&&(x.范围概念 != 基础数据::稳定码{}));
+        else if constexpr(std::is_same_v<T,新类型化表达值>)要求((x.类型 != 基础数据::稳定码{}));
     },v);};
     const auto 值=[&](const 新表达特征值& v,bool q){std::visit([&](const auto& x){
         using T=std::decay_t<decltype(x)>;
         if constexpr(std::is_same_v<T,新表达指称>)指称(x,q);
-        else if constexpr(std::is_same_v<T,新类型化表达值>)要求(有效(x.类型));
-        else if constexpr(std::is_same_v<T,新表达概念条件>)要求(有效(x.概念));
-        else if constexpr(std::is_same_v<T,新表达值域>)要求(有效(x.值域概念));
+        else if constexpr(std::is_same_v<T,新类型化表达值>)要求((x.类型 != 基础数据::稳定码{}));
+        else if constexpr(std::is_same_v<T,新表达概念条件>)要求((x.概念 != 基础数据::稳定码{}));
+        else if constexpr(std::is_same_v<T,新表达值域>)要求((x.值域概念 != 基础数据::稳定码{}));
     },v);};
     检查=[&](std::int64_t id,bool 询问,bool 直接认知内容){
         要求(项.contains(id)&&路径[id]!=1);路径[id]=1;
@@ -891,14 +891,14 @@ inline void 核验关系实例树结构(const 新关系实例树& 网,bool 模�
         const auto 动作槽 = 查找动作概念模板槽(i.角色映射);
         if (动作槽 != i.角色映射.end()) {
             const auto* 事件 = std::get_if<新事件含义单元>(&i.内容);
-            要求(模板 && 事件 && 事件->动作发生 && !有效(事件->动作发生->动作概念)
+            要求(模板 && 事件 && 事件->动作发生 && (事件->动作发生->动作概念 == 基础数据::稳定码{})
                 && std::holds_alternative<新模板局部指称>(动作槽->指称)
                 && std::ranges::count(i.角色映射,动作槽->名称,&新含义具名角色::名称) == 1);
         }
         const auto 类型槽 = 查找状态变化特征类型模板槽(i.角色映射);
         if (类型槽 != i.角色映射.end()) {
             const auto* 事件 = std::get_if<新事件含义单元>(&i.内容);
-            要求(模板 && 事件 && 事件->状态变化 && !有效(事件->状态变化->特征类型)
+            要求(模板 && 事件 && 事件->状态变化 && (事件->状态变化->特征类型 == 基础数据::稳定码{})
                 && std::holds_alternative<新模板局部指称>(类型槽->指称)
                 && std::ranges::count(i.角色映射,类型槽->名称,&新含义具名角色::名称) == 1);
         }
@@ -910,17 +910,17 @@ inline void 核验关系实例树结构(const 新关系实例树& 网,bool 模�
                     if constexpr(std::is_same_v<P,新特征值谓项>){
                         指称(p.特征类型,询问);值(p.值,询问);
                         if(p.统一关系){
-                            要求(有效(p.统一关系->定义));
+                            要求((p.统一关系->定义 != 基础数据::稳定码{}));
                             const auto* 指称值=std::get_if<新表达指称>(&p.值);
                             const auto* 待求=指称值 ? std::get_if<新疑问代词实例>(指称值) : nullptr;
                             const bool 认知填项=认知内容作用域 && 待求 && 待求->询问内容==*认知内容作用域;
-                            if(询问 || 认知填项)要求(模板 || 有效(p.统一关系->单位));
+                            if(询问 || 认知填项)要求(模板 || (p.统一关系->单位 != 基础数据::稳定码{}));
                             else {
                                 要求(认知内容作用域 || (陈述目标 && 根算子->内容引用组.front()==id));
                                 const auto* 绑定值=std::get_if<新类型化表达值>(&p.值);
                                 const bool 明确未知=指称值 && std::holds_alternative<新明确未知>(*指称值);
                                 要求(明确未知 || (绑定值 && std::holds_alternative<std::int64_t>(绑定值->准确值)
-                                    && 有效(绑定值->单位) && 绑定值->单位==p.统一关系->单位));
+                                    && (绑定值->单位 != 基础数据::稳定码{}) && 绑定值->单位==p.统一关系->单位));
                             }
                         }
                     }
@@ -1009,7 +1009,7 @@ inline void 核验关系实例树结构(const 新关系实例树& 网,bool 模�
                     const auto* 变量=std::get_if<新限域变量>(&声明);
                     const auto* 概念=std::get_if<新绑定指称>(&范围);
                     // R146 关系域只指本次谓词投影。类型不能代替限制域，原问与读据由回答发表口核对。
-                    要求(变量 && 变量->绑定算子==id && 变量->局部编号>=0 && (有效(变量->限域概念)
+                    要求(变量 && 变量->绑定算子==id && 变量->局部编号>=0 && ((变量->限域概念 != 基础数据::稳定码{})
                         || (模板 && std::holds_alternative<新模板局部指称>(范围))));
                     if (概念 && 概念->类别==新指称类别::关系) {
                         要求(!模板 && 概念->范围概念==变量->限域概念 && !x.数量值域
@@ -1028,7 +1028,7 @@ inline void 核验关系实例树结构(const 新关系实例树& 网,bool 模�
                         要求(待求数==1);
                     } else 要求((概念 && 概念->类别==新指称类别::概念 && 概念->节点==变量->限域概念)
                         || (模板 && std::holds_alternative<新模板局部指称>(范围)));
-                    if (x.数量值域) 要求(有效(x.数量值域->概念));
+                    if (x.数量值域) 要求((x.数量值域->概念 != 基础数据::稳定码{}));
                     if (角色.contains("数量")) {
                         const auto& 数=std::ranges::find(x.角色组,std::string{"数量"},&新含义具名角色::名称)->指称;
                         要求(!x.数量值域 && x.角色组.size()==3);
@@ -1036,7 +1036,7 @@ inline void 核验关系实例树结构(const 新关系实例树& 网,bool 模�
                         else {
                             const auto* v=std::get_if<新类型化表达值>(&数);
                             const auto* n=v ? std::get_if<std::int64_t>(&v->准确值) : nullptr;
-                            要求(n && *n>=0 && 有效(v->单位) && (*n || x.量化方式!=新量化方式::存在));
+                            要求(n && *n>=0 && (v->单位 != 基础数据::稳定码{}) && (*n || x.量化方式!=新量化方式::存在));
                         }
                     }
                     // 单一谓词引用同时确定局部绑定范围。
@@ -1069,7 +1069,7 @@ inline void 核验关系实例树结构(const 新关系实例树& 网,bool 模�
                         && 内容可达(后,映射.目标角色.内容编号) && !内容可达(前,映射.目标角色.内容编号));
                 }
             } else if constexpr(std::is_same_v<T,新定义关系实例>){
-                要求(有效(x.定义) && !x.参数组.empty());
+                要求((x.定义 != 基础数据::稳定码{}) && !x.参数组.empty());
                 std::int64_t 上一位=-1;
                 for (const auto& 参数:x.参数组) {
                     要求(参数.逻辑位置>上一位);
@@ -1081,13 +1081,13 @@ inline void 核验关系实例树结构(const 新关系实例树& 网,bool 模�
                     要求((引用 && (引用->类别==新指称类别::存在 || 引用->类别==新指称类别::特征
                         || 引用->类别==新指称类别::特征类型
                         || (引用->类别==新指称类别::概念 && 读取实例归类关系外参(x).has_value())))
-                        || (数值 && std::holds_alternative<std::int64_t>(数值->准确值) && 有效(数值->单位))
+                        || (数值 && std::holds_alternative<std::int64_t>(数值->准确值) && (数值->单位 != 基础数据::稳定码{}))
                         || 待求 || std::holds_alternative<新明确未知>(材料)
                         || std::holds_alternative<新名称描述指称>(材料)
                         || std::holds_alternative<新限域变量>(材料)
                         || (模板 && (std::holds_alternative<新模板局部指称>(材料)
                             || std::holds_alternative<新规则角色变量>(材料))));
-                    要求(!有效(参数.待求单位) || 待求
+                    要求((参数.待求单位 == 基础数据::稳定码{}) || 待求
                         || (模板 && std::holds_alternative<新模板局部指称>(材料)));
                     指称(材料,询问);
                 }
@@ -1099,7 +1099,7 @@ inline void 核验关系实例树结构(const 新关系实例树& 网,bool 模�
                 要求(x.动作发生||x.状态变化||x.关联主张);
                 if (x.动作发生) {
                     const auto& 动作 = *x.动作发生;
-                    要求(有效(动作.动作概念) || 动作槽 != i.角色映射.end());
+                    要求((动作.动作概念 != 基础数据::稳定码{}) || 动作槽 != i.角色映射.end());
                     要求(动作.方式 == 新动作表达方式::尝试 || 动作.方式 == 新动作表达方式::完成);
                     if (动作.主体) 指称(*动作.主体,询问);
                     for (const auto& 角色 : 动作.对象角色组) 指称(角色.指称,询问);
@@ -1107,7 +1107,7 @@ inline void 核验关系实例树结构(const 新关系实例树& 网,bool 模�
                 if (x.状态变化) {
                     const auto& s = *x.状态变化;
                     指称(s.对象,询问);
-                    要求(有效(s.特征类型) || 类型槽 != i.角色映射.end());
+                    要求((s.特征类型 != 基础数据::稳定码{}) || 类型槽 != i.角色映射.end());
                     if (s.前值) 值(*s.前值,询问);
                     if (s.后值或方向) 值(*s.后值或方向,询问);
                     if (s.时间) 指称(*s.时间,询问);
@@ -1125,7 +1125,7 @@ inline void 核验关系实例树结构(const 新关系实例树& 网,bool 模�
                     检查(主张.状态变化引用, 询问,false);
                 }
             } else if constexpr(std::is_same_v<T,新原始语言材料引用>){
-                要求(!模板&&直接认知内容&&有效(x.范围节点)&&i.角色映射.empty());
+                要求(!模板&&直接认知内容&&(x.范围节点 != 基础数据::稳定码{})&&i.角色映射.empty());
             } else if constexpr(std::is_same_v<T,新模板原文槽>){
                 要求(模板 && 直接认知内容 && !x.局部角色.empty()
                     && i.角色映射.empty() && i.原文范围组.empty());
@@ -1143,9 +1143,9 @@ inline void 核验关系实例树结构(const 新关系实例树& 网,bool 模�
             } else if constexpr(std::is_same_v<T,新招呼含义单元>){
                 要求(id==根项&&x.种类>=新招呼种类::发起&&x.种类<=新招呼种类::结束&&i.角色映射.empty());
             } else {
-                要求(有效(x.目标语言场景)&&(x.种类==新跨场景引用种类::回应||x.种类==新跨场景引用种类::引用));
+                要求((x.目标语言场景 != 基础数据::稳定码{})&&(x.种类==新跨场景引用种类::回应||x.种类==新跨场景引用种类::引用));
                 std::visit([&](const auto& target){using V=std::decay_t<decltype(target)>;
-                    if constexpr(std::is_same_v<V,稳定编码>)要求(有效(target));else 要求(target>=0);
+                    if constexpr(std::is_same_v<V,基础数据::稳定码>)要求((target != 基础数据::稳定码{}));else 要求(target>=0);
                 },x.目标项或指代实例);
             }
         },i.内容);
@@ -1184,7 +1184,7 @@ struct 新表达组织知识定义 final {
     新关系实例树 句型展开;
     新组织缺材处理 缺材处理=新组织缺材处理::必需不足;
     struct 关系字段条件 final {
-        稳定编码 字段, 定义;
+        基础数据::稳定码 字段, 定义;
         friend bool operator==(const 关系字段条件&,const 关系字段条件&)=default;
     };
     std::optional<关系字段条件> 关系字段;
@@ -1192,9 +1192,9 @@ struct 新表达组织知识定义 final {
     friend bool operator==(const 新表达组织知识定义&,const 新表达组织知识定义&)=default;
 };
 struct 新表达组织知识信息 final {
-    稳定编码 节点{}; 新表达组织知识定义 定义;
+    基础数据::稳定码 节点{}; 新表达组织知识定义 定义;
     std::vector<基础联合节点快照> 完整保护;
-    稳定编码 目标句型{};
+    基础数据::稳定码 目标句型{};
 };
 enum class 新表达结构组织状态 : std::uint8_t { 已组织=1, 缺组织知识, 多规则待选, 缺材, 前提已变化, 范围未支持, 条件不成立 };
 struct 新表达取材材料 final {
@@ -1203,11 +1203,11 @@ struct 新表达取材材料 final {
 };
 struct 新表达结构组织结果 final {
     新表达结构组织状态 状态=新表达结构组织状态::缺组织知识;
-    新关系实例树 关系实例树; 稳定编码 所用组织知识节点{};
+    新关系实例树 关系实例树; 基础数据::稳定码 所用组织知识节点{};
     std::vector<新表达取材材料> 取材材料组;
     std::vector<基础联合节点快照> 完整保护;
     bool 采用范围未决=false;
-    稳定编码 目标句型{};
+    基础数据::稳定码 目标句型{};
 };
 
 struct 新表达组织知识候选 final {
@@ -1215,25 +1215,25 @@ struct 新表达组织知识候选 final {
     std::vector<基础联合节点快照> 完整保护;
 };
 struct 新出站正式被询定位 final {
-    稳定编码 信息节点{}, 特征类型{};
+    基础数据::稳定码 信息节点{}, 特征类型{};
     friend bool operator==(const 新出站正式被询定位&,const 新出站正式被询定位&)=default;
 };
 struct 新出站整数所求规格 final {
-    稳定编码 目标存在, 特征类型, 单位, 待完善字段, 规范来源;
+    基础数据::稳定码 目标存在, 特征类型, 单位, 待完善字段, 规范来源;
     std::int64_t 下界=0, 上界=0;
     // 非空表示开放模式；成员为概念所有者不可变节点的正式引用。
-    std::vector<稳定编码> 已知成员版本{};
-    std::optional<稳定编码> 场景需求来源{};
+    std::vector<基础数据::稳定码> 已知成员版本{};
+    std::optional<基础数据::稳定码> 场景需求来源{};
     friend bool operator==(const 新出站整数所求规格&,const 新出站整数所求规格&)=default;
 };
 struct 新出站具体表达信息 final {
-    稳定编码 节点{},场景{},所用组织知识{},来源{}; 新关系实例树 关系实例树; std::string 候选话语原文;
+    基础数据::稳定码 节点{},场景{},所用组织知识{},来源{}; 新关系实例树 关系实例树; std::string 候选话语原文;
     std::optional<新出站正式被询定位> 正式被询定位;
     std::optional<新出站整数所求规格> 整数所求;
-    std::optional<稳定编码> 所用回答句式{};
+    std::optional<基础数据::稳定码> 所用回答句式{};
 };
 // CONV-INPUT 最小切片：出站具体表达中对某受话者就需求D某字段的填项询问（按登记顺序）。
 struct 新出站字段询问 final {
-    稳定编码 出站节点{},需求D{},字段特征类型{};
+    基础数据::稳定码 出站节点{},需求D{},字段特征类型{};
 };
 } // namespace 海中鱼巣

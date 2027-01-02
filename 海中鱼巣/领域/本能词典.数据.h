@@ -20,20 +20,20 @@ enum class 新词典变化处理阶段 : std::uint8_t {
 
 // 保存本次动作的真实阶段；当前特征后来变化不改写这份执行材料。
 struct 新本能词典读取回执 final {
-    稳定编码 动作, 词条, 材料特征;
+    基础数据::稳定码 动作, 词条, 材料特征;
     新词典外设来源标识 查询来源;
     新词典查阅结局 查阅结局{};
     新词典材料采用阶段 采用阶段 = 新词典材料采用阶段::未取得;
-    std::optional<稳定编码> 材料Q;
+    std::optional<基础数据::稳定码> 材料Q;
     bool 本次形成新状态 = false;
-    std::optional<稳定编码> 前状态, 后状态, 变化动态;
+    std::optional<基础数据::稳定码> 前状态, 后状态, 变化动态;
     std::optional<新词典变化处理阶段> 变化阶段;
     std::optional<新词条动态记录原因> 无需形成原因;
     friend bool operator==(const 新本能词典读取回执&, const 新本能词典读取回执&) = default;
 };
 
 struct 新词典执行结果来源 final {
-    稳定编码 词条, 材料特征;
+    基础数据::稳定码 词条, 材料特征;
     新词典外设来源标识 查询来源;
 };
 struct 新词典执行回执读取结果 final {
@@ -47,7 +47,7 @@ enum class 新词典运行状态 : std::uint8_t {
 };
 
 struct 新词典本能输入 final {
-    稳定编码 词条, 材料特征, 来源存在, 执行主体, 批次特征, 定位特征;
+    基础数据::稳定码 词条, 材料特征, 来源存在, 执行主体, 批次特征, 定位特征;
     新词典查询键 键;
     std::string 批次摘要, 原始包标识;
     std::uint64_t 外设场景标识 = 0;
@@ -58,7 +58,7 @@ struct 新词典本能输入读取结果 final {
     新词典运行状态 状态 = 新词典运行状态::输入拒绝;
     std::optional<新词典本能输入> 输入;
     std::vector<新词典学习缺口> 缺口组;
-    std::vector<稳定编码> 变化依赖节点组;
+    std::vector<基础数据::稳定码> 变化依赖节点组;
 };
 
 enum class 新词典推进收束原因 : std::uint8_t {
@@ -68,7 +68,7 @@ enum class 新词典推进收束原因 : std::uint8_t {
 struct 新本能词典运行处置 final {
     新词典运行状态 状态 = 新词典运行状态::输入拒绝;
     std::vector<新词典学习缺口> 缺口组;
-    std::vector<稳定编码> 变化依赖节点组;
+    std::vector<基础数据::稳定码> 变化依赖节点组;
     std::optional<新词典推进收束原因> 收束原因;
     friend bool operator==(const 新本能词典运行处置&, const 新本能词典运行处置&) = default;
 };
@@ -78,7 +78,7 @@ enum class 新词典推进收束读取状态 : std::uint8_t {
 };
 
 struct 新词典推进收束材料 final {
-    稳定编码 执行实例节点;
+    基础数据::稳定码 执行实例节点;
     新词典推进收束原因 原因{};
     std::optional<新本能词典读取回执> 回执;
 };

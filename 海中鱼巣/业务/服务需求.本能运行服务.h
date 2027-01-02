@@ -40,21 +40,21 @@ public:
     服务对象新需求本能运行服务(const 服务对象新需求本能运行服务&) = delete;
     服务对象新需求本能运行服务& operator=(const 服务对象新需求本能运行服务&) = delete;
     bool 初始化(const 新服务对象新需求配置&) noexcept;
-    bool 恢复正式登记(const 新服务对象新需求配置&, 稳定编码 方法节点) noexcept;
+    bool 恢复正式登记(const 新服务对象新需求配置&, 基础数据::稳定码 方法节点) noexcept;
     bool 关闭() noexcept;
     std::optional<新服务对象新需求配置> 读取登记材料() const noexcept override;
     新方法建立结果 确保方法登记(const 新方法知识建立请求&) noexcept override;
     新方法建立结果 确保补全指定需求登记(const 新方法知识建立请求&) noexcept override;
     新本能函数本次条件结果对 读取补全指定需求(const 方法参数场景&) noexcept override;
     std::shared_ptr<新本能需求运行接口> 建立参数操作提供者(
-        稳定编码 方法节点, const std::vector<新方法参数角色绑定>& 参数,
-        稳定编码 动作场景, 稳定编码 动作主体, 稳定编码 动作来源);
+        基础数据::稳定码 方法节点, const std::vector<新方法参数角色绑定>& 参数,
+        基础数据::稳定码 动作场景, 基础数据::稳定码 动作主体, 基础数据::稳定码 动作来源);
     新方法参数场景结果 建立执行参数场景(
-        稳定编码 方法节点, std::vector<新方法参数角色绑定> 参数,
-        稳定编码 动作场景, 稳定编码 动作主体, 稳定编码 动作来源);
-    bool 支持任务方法(稳定编码 方法节点) const noexcept override;
+        基础数据::稳定码 方法节点, std::vector<新方法参数角色绑定> 参数,
+        基础数据::稳定码 动作场景, 基础数据::稳定码 动作主体, 基础数据::稳定码 动作来源);
+    bool 支持任务方法(基础数据::稳定码 方法节点) const noexcept override;
     新本能已发布需求核验结果 核验任务新需求结果(
-        稳定编码,const 新本能已发布需求结果&) const noexcept override;
+        基础数据::稳定码,const 新本能已发布需求结果&) const noexcept override;
     std::shared_ptr<新本能需求运行接口> 建立任务参数操作提供者(
         const 新本能需求任务参数请求&) override;
     新方法参数场景结果 建立任务参数场景(

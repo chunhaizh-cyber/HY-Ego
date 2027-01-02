@@ -47,8 +47,8 @@ struct 关系字段引用连接 final {
 using 关系连接描述 = std::variant<关系外部边连接, 关系字段引用连接>;
 
 struct 关系概念语言名称 final {
-    稳定编码 语言节点{};
-    稳定编码 词条节点{}; // 词组织根下词条；词面不在本登记项上存字符串
+    基础数据::稳定码 语言节点{};
+    基础数据::稳定码 词条节点{}; // 词组织根下词条；词面不在本登记项上存字符串
     bool 预置 = true;
     friend bool operator==(const 关系概念语言名称&, const 关系概念语言名称&) = default;
 };
@@ -73,20 +73,20 @@ struct 关系表达角色槽 final {
 struct 关系表达陈述段 final {
     std::int64_t 含义操作码 = 0;
     std::string 预置知识尾词;
-    std::vector<稳定编码> 表达知识节点组;
+    std::vector<基础数据::稳定码> 表达知识节点组;
     std::vector<关系表达角色槽> 角色槽组;
     friend bool operator==(const 关系表达陈述段&, const 关系表达陈述段&) = default;
 };
 
 struct 关系概念表达关联 final {
-    稳定编码 语言节点{};
+    基础数据::稳定码 语言节点{};
     // 单段快捷：含义操作；组合时可为 0，改由 陈述段组 提供。
     std::int64_t 含义操作码 = 0;
     bool 预置 = true;
     // 单段快捷槽/尾词/知识；当 陈述段组 非空时忽略（改用各段）。
     std::vector<关系表达角色槽> 角色槽组;
     std::string 预置知识尾词;
-    std::vector<稳定编码> 表达知识节点组;
+    std::vector<基础数据::稳定码> 表达知识节点组;
     // 组合陈述：每段是需表达的关系内容（非子适用条件）；空=单段快捷。
     std::vector<关系表达陈述段> 陈述段组;
     friend bool operator==(const 关系概念表达关联&, const 关系概念表达关联&) = default;
@@ -105,7 +105,7 @@ struct 关系概念定义 final {
 };
 
 struct 关系概念信息 final {
-    稳定编码 节点{};
+    基础数据::稳定码 节点{};
     关系概念定义 定义;
     friend bool operator==(const 关系概念信息&, const 关系概念信息&) = default;
 };
@@ -172,7 +172,7 @@ struct 统一关系参数映射 final {
 };
 
 struct 统一关系子项 final {
-    稳定编码 子关系;
+    基础数据::稳定码 子关系;
     std::vector<统一关系参数映射> 映射;
     friend bool operator==(const 统一关系子项&, const 统一关系子项&) = default;
 };
@@ -195,7 +195,7 @@ struct 统一关系定义 final {
 };
 
 struct 统一关系定义项 final {
-    稳定编码 身份;
+    基础数据::稳定码 身份;
     统一关系定义 定义;
     std::int64_t 输入位, 输出位;
     // 复合执行次序为闭包校验后的派生结果，不保存到定义。
@@ -210,8 +210,8 @@ struct 统一关系定义读取 final {
 
 // 这里只描述先天句型，不含语种、词面及基础数据处理入口。
 struct 先天关系句型项 final {
-    稳定编码 身份;
-    稳定编码 关系;
+    基础数据::稳定码 身份;
+    基础数据::稳定码 关系;
     新表达用途 用途{};
     std::vector<std::int64_t> 待求角色位;
     std::vector<统一关系角色规格> 对外角色组;
@@ -227,7 +227,7 @@ struct 先天关系句型读取结果 final {
 
 struct 统一关系登记结果 final {
     统一关系状态 状态 = 统一关系状态::写入拒绝;
-    std::optional<稳定编码> 身份;
+    std::optional<基础数据::稳定码> 身份;
 };
 
 } // namespace 海中鱼巣

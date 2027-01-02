@@ -209,7 +209,7 @@ std::shared_ptr<新词典登记端口> 新_本能函数管理类::租用词典�
 
 新本能函数端口装配状态 新_本能函数管理类::装配计数端口(const std::shared_ptr<新本能计数环境>& env) {
     using S=新本能函数端口装配状态;
-    if (!env || !env->自我.值) return S::入口拒绝;
+    if (!env || env->自我 == 基础数据::稳定码{}) return S::入口拒绝;
     std::lock_guard lock(本能函数管理互斥);
     if (auto old=计数端口.lock()) return old==env ? S::精确重复 : S::所有者冲突;
     计数端口=env;

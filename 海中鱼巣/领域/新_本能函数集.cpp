@@ -65,7 +65,7 @@ namespace 海中鱼巣 {
             const auto& c = *config;
             const std::array ids{c.词条全域,c.通用存在范围,c.正式概念全域,c.挂接特征类型,
                 c.归类范围.材料范围,c.归类范围.明确材料范围,c.归类范围.目标词条FT,c.归类范围.采用概念FT};
-            if (std::any_of(ids.begin(),ids.end(),[](稳定编码 n) { return !有效(n); }))
+            if (std::any_of(ids.begin(),ids.end(),[](基础数据::稳定码 n) { return (n == 基础数据::稳定码{}); }))
                 throw std::logic_error("word classification registration configuration incomplete");
             std::vector<新方法有序参数规格> specs{
                 {1,新方法参数信息类型::词条,c.词条全域,{c.挂接特征类型},0},
@@ -117,7 +117,7 @@ namespace 海中鱼巣 {
 
         auto* runtime = 场景.获取词条归类运行接口();
         if (!runtime) throw std::logic_error("word classification runtime was not supplied with parameters");
-        const auto wait = [&](新词条归类运行状态 state,std::vector<稳定编码> dependencies) {
+        const auto wait = [&](新词条归类运行状态 state,std::vector<基础数据::稳定码> dependencies) {
             if (state != 新词条归类运行状态::条件未具备 && state != 新词条归类运行状态::需重新组织
                 && state != 新词条归类运行状态::已停止)
                 throw std::logic_error("word classification provider returned a state from another stage");
@@ -254,7 +254,7 @@ namespace 海中鱼巣 {
             r.结果.动作阶段 = 新本能函数动作阶段::已进入动作;
         }
         const auto stopOrWait = [&](新词典运行状态 state,
-            std::vector<新词典学习缺口> gaps, std::vector<稳定编码> dependencies,
+            std::vector<新词典学习缺口> gaps, std::vector<基础数据::稳定码> dependencies,
             std::optional<新词典推进收束原因> reason) {
             if (state == 新词典运行状态::已停止) reason = 新词典推进收束原因::主动停止;
             r.结果.词典运行处置 = 新本能词典运行处置{state, std::move(gaps), std::move(dependencies), reason};
@@ -460,7 +460,7 @@ using 模拟零动作判定 = std::optional<新本能函数执行状态> (*)(con
     if (场景.全部角色绑定().size() != 类型组.size()) return 运行;
     for (std::uint32_t i = 0; i < 类型组.size(); ++i) {
         const auto* p = 场景.查询参数(i + 1);
-        if (!p || p->信息类型 != 类型组[i] || !有效(p->信息节点)) return 运行;
+        if (!p || p->信息类型 != 类型组[i] || (p->信息节点 == 基础数据::稳定码{})) return 运行;
     }
     if (零动作判定) if (const auto 不执行 = 零动作判定(场景, *后端)) {
         // 零动作：未进入动作、未取得，不记录条件实参（与真实路径入口拒绝/目标已满足返回一致）。
@@ -487,7 +487,7 @@ using 模拟零动作判定 = std::optional<新本能函数执行状态> (*)(con
 }
 
 // 特征参数当前值是否引用指定存在（样例世界读取）。
-bool 模拟特征引用(新本能交互运行接口& 后端, 稳定编码 特征, 稳定编码 存在) {
+bool 模拟特征引用(新本能交互运行接口& 后端, 基础数据::稳定码 特征, 基础数据::稳定码 存在) {
     const auto F = 后端.读取交互者(特征);
     return F && F->当前值 == std::optional<新特征准确值>{新特征准确值{存在}};
 }
@@ -630,7 +630,7 @@ template<class 端口类型>
         const auto 规格 = 交互者 ? 获取交互者有序规格(定义) : 获取服务对象有序规格(定义);
         声明.方法头.作用存在概念组 = {定义.自我概念节点};
         // 获取交互者无参数：涉及特征类型直接声明为交互者类型（供按目标特征类型召回）。
-        声明.方法头.涉及特征类型概念组 = 交互者 ? std::vector<稳定编码>{定义.交互者特征类型节点} : 有序规格涉及特征类型(规格);
+        声明.方法头.涉及特征类型概念组 = 交互者 ? std::vector<基础数据::稳定码>{定义.交互者特征类型节点} : 有序规格涉及特征类型(规格);
         声明.方法头.可能结果概念组 = {交互者 ? 定义.交互者特征类型节点 : 定义.服务对象特征类型节点};
         // 登记结果组（R110，5380 §3.3/§3.4）：获取交互者不依附参数，作用对象为自我；获取服务对象为参数1（自我）。
         if (交互者) 声明.登记结果组 = {{0, 定义.自我概念节点, 定义.交互者特征类型节点}};
@@ -728,14 +728,14 @@ template<class 端口类型>
     }
 }
 
-新字段询问答案读回 新_本能函数集::读取字段询问执行问题答案(稳定编码 出站来源) noexcept {
+新字段询问答案读回 新_本能函数集::读取字段询问执行问题答案(基础数据::稳定码 出站来源) noexcept {
     try {
         const auto p=新_本能函数管理类::租用字段询问端口();
         if (!p) throw std::logic_error("field question port unavailable");
         return p->读取执行问题答案(出站来源);
     } catch (...) { 工程异常终止(HY_EGO_WIDEN(__FILE__),__LINE__,L"读取字段询问执行问题答案",L"字段询问端口未装配或读取工程异常。"); }
 }
-新字段询问答案读回 新_本能函数集::取得字段询问执行问题答案(稳定编码 出站来源) noexcept {
+新字段询问答案读回 新_本能函数集::取得字段询问执行问题答案(基础数据::稳定码 出站来源) noexcept {
     try {
         const auto p=新_本能函数管理类::租用字段询问端口();
         if (!p) throw std::logic_error("field question port unavailable");

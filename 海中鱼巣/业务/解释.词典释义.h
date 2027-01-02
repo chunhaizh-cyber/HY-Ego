@@ -21,7 +21,7 @@ struct 词典归类模式 final {
 
 // 空 optional 表示读据变化，需要续接。成功的空列表表示暂无适用句式。
 std::optional<std::vector<词典归类模式>> 读取词典归类模式(
-    const 新_语言类&, const 新_词类&, 稳定编码 释义语言);
+    const 新_语言类&, const 新_词类&, 基础数据::稳定码 释义语言);
 
 enum class 词典释义解读状态 : std::uint8_t {
     已解读 = 1,       // 正式句式确定同一上位中心

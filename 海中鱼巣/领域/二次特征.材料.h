@@ -12,15 +12,15 @@ namespace 海中鱼巣 {
 class 新_自然语言世界树类;
 
 struct 二次特征准确特征输入 final {
-    std::optional<稳定编码> 来源节点;
-    稳定编码 特征类型概念节点;
+    std::optional<基础数据::稳定码> 来源节点;
+    基础数据::稳定码 特征类型概念节点;
     新特征准确值 值;
     friend bool operator==(const 二次特征准确特征输入&,
         const 二次特征准确特征输入&) = default;
 };
 
 struct 二次特征强时间输入 final {
-    std::optional<稳定编码> 来源状态节点;
+    std::optional<基础数据::稳定码> 来源状态节点;
     std::int64_t 纳秒 = 0;
     friend bool operator==(const 二次特征强时间输入&,
         const 二次特征强时间输入&) = default;
@@ -29,15 +29,15 @@ struct 二次特征强时间输入 final {
 // 状态出现时间与普通强时间不同：左右特征类型参与二次特征概念身份，
 // 因而“位置状态到轮廓状态”和“颜色状态到朝向状态”不会共用同一概念。
 struct 二次特征状态出现时间输入 final {
-    稳定编码 来源状态节点;
-    稳定编码 特征类型概念节点;
+    基础数据::稳定码 来源状态节点;
+    基础数据::稳定码 特征类型概念节点;
     std::int64_t 纳秒 = 0;
     friend bool operator==(const 二次特征状态出现时间输入&,
         const 二次特征状态出现时间输入&) = default;
 };
 
 struct 二次特征自然语言场景输入 final {
-    稳定编码 场景节点;
+    基础数据::稳定码 场景节点;
     friend bool operator==(const 二次特征自然语言场景输入&,
         const 二次特征自然语言场景输入&) = default;
 };
@@ -49,7 +49,7 @@ using 二次特征准确输入 = std::variant<
     二次特征自然语言场景输入>;
 
 struct 新二次特征计算请求 final {
-    稳定编码 二次特征类型概念节点;
+    基础数据::稳定码 二次特征类型概念节点;
     二次特征准确输入 左输入;
     二次特征准确输入 右输入;
     // 类型节点为空时：优先按此完整定义建立；未提供时根据输入和实际
@@ -76,24 +76,24 @@ enum class 新二次特征计算状态 : std::uint8_t {
 
 struct 新二次特征计算结果 final {
     新二次特征计算状态 状态 = 新二次特征计算状态::入口拒绝;
-    std::optional<稳定编码> 二次特征类型概念节点;
-    std::optional<稳定编码> 结果值域概念节点;
+    std::optional<基础数据::稳定码> 二次特征类型概念节点;
+    std::optional<基础数据::稳定码> 结果值域概念节点;
     std::optional<std::int64_t> 结果值;
     std::optional<二次特征准确输入> 左来源;
     std::optional<二次特征准确输入> 右来源;
 };
 
 struct 新自然语言场景结构比较请求 final {
-    稳定编码 二次特征类型概念节点;
-    稳定编码 左场景节点;
-    稳定编码 右场景节点;
+    基础数据::稳定码 二次特征类型概念节点;
+    基础数据::稳定码 左场景节点;
+    基础数据::稳定码 右场景节点;
     friend bool operator==(const 新自然语言场景结构比较请求&,
         const 新自然语言场景结构比较请求&) = default;
 };
 
 struct 二次特征类型变化输入 final {
-    std::optional<稳定编码> 来源动态节点;
-    稳定编码 特征类型概念节点;
+    std::optional<基础数据::稳定码> 来源动态节点;
+    基础数据::稳定码 特征类型概念节点;
     新特征准确值 开始值;
     新特征准确值 结束值;
     friend bool operator==(const 二次特征类型变化输入&,
@@ -101,7 +101,7 @@ struct 二次特征类型变化输入 final {
 };
 
 struct 二次特征时间变化输入 final {
-    std::optional<稳定编码> 来源动态节点;
+    std::optional<基础数据::稳定码> 来源动态节点;
     std::int64_t 开始纳秒 = 0;
     std::int64_t 结束纳秒 = 0;
     friend bool operator==(const 二次特征时间变化输入&,
@@ -118,7 +118,7 @@ struct 新二次跨类型变化比较请求 final {
     二次特征变化输入 参照变化;
     二次特征变化输入 目标变化;
     // 可选参照只用于划分计算结果域；不改变两侧变化量的计算方式。
-    std::optional<稳定编码> 参照特征概念节点;
+    std::optional<基础数据::稳定码> 参照特征概念节点;
     friend bool operator==(const 新二次跨类型变化比较请求&,
         const 新二次跨类型变化比较请求&) = default;
 };
@@ -146,8 +146,8 @@ struct 新二次跨类型变化比较结果 final {
     std::optional<std::int64_t> 单位参照目标变化量;
     std::optional<std::int64_t> 归一化余数;
     bool 结果已饱和 = false;
-    std::optional<稳定编码> 二次特征类型概念节点;
-    std::optional<稳定编码> 结果值域概念节点;
+    std::optional<基础数据::稳定码> 二次特征类型概念节点;
+    std::optional<基础数据::稳定码> 结果值域概念节点;
     std::optional<二次特征变化输入> 参照来源;
     std::optional<二次特征变化输入> 目标来源;
 };

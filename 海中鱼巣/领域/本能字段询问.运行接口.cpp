@@ -23,7 +23,7 @@ bool 正式读取成功(const 正式信息参数读取结果& r) {
     return {};
 }
 新字段询问问题建立读回 新本能字段询问运行接口::建立出站问题(
-    const 方法参数场景&,const 新字段询问材料&,稳定编码) {
+    const 方法参数场景&,const 新字段询问材料&,基础数据::稳定码) {
     throw std::logic_error("field question runtime does not establish outbound questions");
 }
 新字段询问材料读回 读取通用询问材料(const 方法参数场景& scene,
@@ -33,7 +33,7 @@ bool 正式读取成功(const 正式信息参数读取结果& r) {
     // 结构类“定位未支持”（5380 §3.6）：真实执行中参数形状、Q引用D与单个受支持字段由补问叶子召回和参数1正式指定保证，
     // 运行依赖由装配保证，不满足即工程错误；模拟学习按采样实参运行、无外设窗口对应，没有这一保证，仍按定位未支持返回（不进入动作）。
     // ASK-READ-SCENE v0.4 §3.1 起询问本能在模拟用途直接按仅条件样例返回，不再调用本读取；模拟分支仅为其它模拟运行接口保留。
-    要求(有效(c.需求目标存在类型)&&有效(c.需求目标特征类型),"field question subject mapping slots missing");
+    要求((c.需求目标存在类型 != 基础数据::稳定码{})&&(c.需求目标特征类型 != 基础数据::稳定码{}),"field question subject mapping slots missing");
     const auto 未支持=[&](const char* text)->新字段询问材料读回 {
         要求(scene.用途()==新方法参数场景用途::模拟,text);return {R::定位未支持,{}};
     };
@@ -73,11 +73,11 @@ bool 正式读取成功(const 正式信息参数读取结果& r) {
     // 被问结构可确定是初始必要条件（5380 §3.6，R120）：所依赖的D栏尚无确定值时入口复核不通过，
     // 不进入动作、不记录动作，按前提已变化零动作返回；不属工程故障。
     const auto 字段=loc.正式内容路径.front();
-    const auto 读引用=[&](稳定编码 类型)->std::optional<稳定编码> {
+    const auto 读引用=[&](基础数据::稳定码 类型)->std::optional<基础数据::稳定码> {
         for (const auto& item:d.信息->直接内容组) if (item.特征类型==类型) {
             if (item.内容.状态!=正式内容值状态::已知 || !item.内容.值) return std::nullopt;
-            const auto* v=std::get_if<稳定编码>(&*item.内容.值);
-            return v && 有效(*v) ? std::optional{*v} : std::nullopt;
+            const auto* v=std::get_if<基础数据::稳定码>(&*item.内容.值);
+            return v && (*v != 基础数据::稳定码{}) ? std::optional{*v} : std::nullopt;
         }
         return std::nullopt;
     };

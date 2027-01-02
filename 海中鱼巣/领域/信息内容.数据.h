@@ -13,12 +13,12 @@ namespace 海中鱼巣 {
 // 信息对象身份只描述本次读取的正式范围；不附带旧结构保护。
 enum class 新信息引用范围形状 : std::uint8_t { 正式信息身份 = 1, 词典材料身份, 语言分界材料身份 };
 struct 新信息引用范围投影 final {
-    稳定编码 内容概念;
+    基础数据::稳定码 内容概念;
     新信息引用范围形状 形状{};
     friend bool operator==(const 新信息引用范围投影&, const 新信息引用范围投影&) = default;
 };
 struct 新信息对象身份投影 final {
-    稳定编码 信息节点;
+    基础数据::稳定码 信息节点;
     新信息引用范围投影 身份范围;
     friend bool operator==(const 新信息对象身份投影&, const 新信息对象身份投影&) = default;
 };
@@ -32,7 +32,7 @@ struct 新信息对象身份读取结果 final {
 class 新信息对象身份读取接口 {
 public:
     virtual ~新信息对象身份读取接口() = default;
-    virtual 新信息对象身份读取结果 读取信息对象身份(稳定编码) const noexcept = 0;
+    virtual 新信息对象身份读取结果 读取信息对象身份(基础数据::稳定码) const noexcept = 0;
 };
 
 // 当次只读内容的共同表达；不建立特征实例，不授予被引用对象的写权。
@@ -43,14 +43,14 @@ enum class 正式内容值种类 : std::uint8_t {
     词条引用 = 9, 信息对象引用 = 10
 };
 enum class 正式内容值状态 : std::uint8_t { 已知=1, 当前未知, 不适用 };
-using 正式内容准确值=std::variant<std::int64_t,稳定编码>;
+using 正式内容准确值=std::variant<std::int64_t,基础数据::稳定码>;
 struct 正式内容值 final {
     正式内容值种类 种类{};
     正式内容值状态 状态{};
     std::optional<正式内容准确值> 值;
 };
 struct 正式直接内容项 final {
-    稳定编码 特征类型;
+    基础数据::稳定码 特征类型;
     正式内容值 内容;
 };
 
@@ -62,8 +62,8 @@ enum class 正式引用概念语义状态 : std::uint8_t {
     完整=1, 部分=2, 引用内容未展开=3
 };
 struct 正式内容引用定位 final {
-    稳定编码 信息节点;
-    std::vector<稳定编码> 正式内容路径;
+    基础数据::稳定码 信息节点;
+    std::vector<基础数据::稳定码> 正式内容路径;
     friend bool operator==(const 正式内容引用定位&,const 正式内容引用定位&)=default;
 };
 struct 正式引用概念语义 final {
@@ -73,10 +73,10 @@ struct 正式引用概念语义 final {
     std::optional<正式内容引用定位> 引用内容定位;
 };
 struct 正式信息参数特征定位 final {
-    稳定编码 特征类型, 特征节点;
+    基础数据::稳定码 特征类型, 特征节点;
 };
 struct 正式信息参数投影 final {
-    稳定编码 信息节点, 类别概念;
+    基础数据::稳定码 信息节点, 类别概念;
     std::vector<正式直接内容项> 直接内容组;
     // 未提供语义的既有reader保持nullopt；不允许消费者据此推定语义完整。
     std::optional<正式引用概念语义> 引用概念语义;
@@ -91,7 +91,7 @@ class 正式信息参数读取接口 {
 public:
     virtual ~正式信息参数读取接口()=default;
     virtual 正式信息参数读取结果 读取正式信息参数保护(
-        稳定编码 信息节点, 稳定编码 范围概念) const noexcept=0;
+        基础数据::稳定码 信息节点, 基础数据::稳定码 范围概念) const noexcept=0;
 };
 
 } // namespace 海中鱼巣

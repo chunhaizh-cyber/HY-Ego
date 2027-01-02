@@ -16,7 +16,7 @@ class 新场景状态参与绑定 final {
 private:
     新场景状态参与绑定() = default;
     新_场景类* owner_ = nullptr;
-    稳定编码 场景_, 状态列表键_, 动态列表键_;
+    基础数据::稳定码 场景_, 状态列表键_, 动态列表键_;
     基础联合节点快照 本轮宿主_;
     friend class 新_场景类;
     friend class 新_自然语言世界树类;
@@ -32,25 +32,25 @@ enum class 新词条场景记录读取状态 : std::uint8_t {
 };
 struct 新词条场景记录读取结果 final {
     新词条场景记录读取状态 状态 = 新词条场景记录读取状态::场景不存在;
-    稳定编码 场景;
-    std::vector<稳定编码> 状态节点组, 动态节点组;
+    基础数据::稳定码 场景;
+    std::vector<基础数据::稳定码> 状态节点组, 动态节点组;
 };
 
 enum class 新场景树用途 : std::uint8_t { 普通 = 1, 内部治理 = 2 };
 
 struct 新场景信息 final {
-    稳定编码 节点;
-    std::optional<稳定编码> 父场景节点;
+    基础数据::稳定码 节点;
+    std::optional<基础数据::稳定码> 父场景节点;
     // 当前概念引用。零特征场景可引用存在根，不能据此认定已派生专属概念。
-    稳定编码 专属存在概念节点;
-    std::vector<稳定编码> 特征节点组;
-    std::vector<稳定编码> 直接成员存在组;
+    基础数据::稳定码 专属存在概念节点;
+    std::vector<基础数据::稳定码> 特征节点组;
+    std::vector<基础数据::稳定码> 直接成员存在组;
     // 纯引用：边界存在不要求直接归属于本场景。
-    std::vector<稳定编码> 边界存在组;
-    std::vector<稳定编码> 直接子场景组;
-    std::vector<稳定编码> 状态节点组;
+    std::vector<基础数据::稳定码> 边界存在组;
+    std::vector<基础数据::稳定码> 直接子场景组;
+    std::vector<基础数据::稳定码> 状态节点组;
     // 纯引用：实例动态的内容仍由动态类唯一维护。
-    std::vector<稳定编码> 动态节点组;
+    std::vector<基础数据::稳定码> 动态节点组;
     friend bool operator==(const 新场景信息&, const 新场景信息&) = default;
 };
 
@@ -59,13 +59,13 @@ enum class 新场景范围成员读取状态 : std::uint8_t {
     起点不可读, 不属本树
 };
 struct 新临时交互场景来源 final {
-    稳定编码 外设场景, 外设窗口, 确认, 外设对端;
+    基础数据::稳定码 外设场景, 外设窗口, 确认, 外设对端;
     friend bool operator==(const 新临时交互场景来源&, const 新临时交互场景来源&) = default;
 };
 struct 新临时交互场景信息 final {
     新临时交互场景来源 来源;
-    稳定编码 场景, 父场景, 窗口副本, 自我, 本窗对端;
-    std::optional<稳定编码> 参与交互者特征;
+    基础数据::稳定码 场景, 父场景, 窗口副本, 自我, 本窗对端;
+    std::optional<基础数据::稳定码> 参与交互者特征;
 };
 struct 新临时交互场景保护读取 final {
     新场景范围成员读取状态 状态 = 新场景范围成员读取状态::根不可读;
@@ -73,18 +73,18 @@ struct 新临时交互场景保护读取 final {
     std::vector<基础联合节点快照> 保护;
 };
 struct 新本窗目标描述来源 final {
-    稳定编码 语言存在, 声明消息, 需求消息, 需求角色事实;
+    基础数据::稳定码 语言存在, 声明消息, 需求消息, 需求角色事实;
     std::uint64_t 声明始, 声明末, 需求始, 需求末, 目标始, 目标末;
     std::string 描述;
     friend bool operator==(const 新本窗目标描述来源&, const 新本窗目标描述来源&) = default;
 };
 struct 新本窗目标对应 final {
-    稳定编码 杯, 子水, 特征类型;
+    基础数据::稳定码 杯, 子水, 特征类型;
     std::string 验收选择;
     friend bool operator==(const 新本窗目标对应&, const 新本窗目标对应&) = default;
 };
 struct 新本窗目标描述副本 final {
-    稳定编码 场景, 存在;
+    基础数据::稳定码 场景, 存在;
     新本窗目标描述来源 来源;
 };
 
@@ -93,21 +93,21 @@ struct 新临时交互场景结果 final {
     std::optional<新临时交互场景信息> 信息;
 };
 struct 新场景范围成员项 final {
-    稳定编码 场景节点;
-    std::vector<稳定编码> 直接成员存在组;
+    基础数据::稳定码 场景节点;
+    std::vector<基础数据::稳定码> 直接成员存在组;
 };
 struct 新场景范围成员读取结果 final {
     新场景范围成员读取状态 状态 = 新场景范围成员读取状态::根不可读;
-    std::optional<稳定编码> 根场景节点;
+    std::optional<基础数据::稳定码> 根场景节点;
     std::vector<新场景范围成员项> 场景成员组;
-    std::vector<稳定编码> 范围成员存在组;
+    std::vector<基础数据::稳定码> 范围成员存在组;
 };
 
 struct 新指定场景范围读取结果 final {
     新场景范围成员读取状态 状态 = 新场景范围成员读取状态::根不可读;
-    std::optional<稳定编码> 根场景节点, 起始场景节点, 直接父场景节点;
+    std::optional<基础数据::稳定码> 根场景节点, 起始场景节点, 直接父场景节点;
     std::vector<新场景范围成员项> 场景成员组;
-    std::vector<稳定编码> 范围成员存在组;
+    std::vector<基础数据::稳定码> 范围成员存在组;
 };
 enum class 新场景引用组种类 : std::uint8_t { 边界 = 1, 状态, 动态 };
 struct 新指定场景范围保护结果 final {
@@ -115,7 +115,7 @@ struct 新指定场景范围保护结果 final {
     std::vector<基础联合节点快照> 完整保护;
 };
 struct 新来源子场景信息 final {
-    稳定编码 父场景节点, 场景节点, 来源节点;
+    基础数据::稳定码 父场景节点, 场景节点, 来源节点;
 };
 enum class 新来源子场景状态 : std::uint8_t {
     已建立=1, 已存在, 未建立, 输入不合法, 前提已变化, 资源失败, 结构不一致
@@ -127,25 +127,25 @@ struct 新来源子场景结果 final {
 };
 
 struct 新接收局部对象声明 final {
-    稳定编码 前置来源, 构式;
+    基础数据::稳定码 前置来源, 构式;
     std::uint64_t 起始标量 = 0, 结束标量 = 0;
 };
 struct 新接收局部对象信息 final {
-    稳定编码 场景, 存在, 当前概念;
-    std::optional<稳定编码> 专属概念;
+    基础数据::稳定码 场景, 存在, 当前概念;
+    std::optional<基础数据::稳定码> 专属概念;
     新接收局部对象声明 声明;
 };
 struct 新局部具名特征来源 final {
-    稳定编码 消息, 解释定义;
+    基础数据::稳定码 消息, 解释定义;
     std::uint64_t 起始标量, 结束标量;
 };
 struct 新局部具名特征信息 final {
-    稳定编码 对象, 概念, 特征;
+    基础数据::稳定码 对象, 概念, 特征;
     新局部具名特征来源 来源;
     bool 当前值未知;
 };
 struct 新局部组成信息 final {
-    稳定编码 场景, 父, 子, 类型, 特征, 专属概念, 状态;
+    基础数据::稳定码 场景, 父, 子, 类型, 特征, 专属概念, 状态;
     新局部具名特征来源 来源;
     新状态强时间 采用时间;
 };
@@ -161,18 +161,18 @@ struct 新接收局部对象组结果 final {
 
 class 新接收语言解释场景绑定 final {
 public:
-    稳定编码 场景() const noexcept { return 场景_; }
-    std::optional<稳定编码> 记录() const noexcept { return 记录_; }
+    基础数据::稳定码 场景() const noexcept { return 场景_; }
+    std::optional<基础数据::稳定码> 记录() const noexcept { return 记录_; }
     const 基础只读预期& 绑定预期() const noexcept { return 预期_; }
-    const std::vector<稳定编码>& 指代实例组() const noexcept { return 指代实例组_; }
+    const std::vector<基础数据::稳定码>& 指代实例组() const noexcept { return 指代实例组_; }
     const 基础只读字段集合预期& 指代成员预期() const noexcept { return 指代成员预期_; }
 
 private:
     friend class 新_场景类;
-    稳定编码 场景_{};
-    std::optional<稳定编码> 记录_;
+    基础数据::稳定码 场景_{};
+    std::optional<基础数据::稳定码> 记录_;
     基础只读预期 预期_;
-    std::vector<稳定编码> 指代实例组_;
+    std::vector<基础数据::稳定码> 指代实例组_;
     基础只读字段集合预期 指代成员预期_;
 };
 struct 新接收语言解释场景结果 final {
@@ -215,39 +215,39 @@ enum class 新场景操作状态 : std::uint8_t {
 
 struct 新场景建立结果 final {
     新场景操作状态 状态 = 新场景操作状态::入口拒绝;
-    std::optional<稳定编码> 场景节点;
-    std::optional<稳定编码> 专属存在概念节点;
+    std::optional<基础数据::稳定码> 场景节点;
+    std::optional<基础数据::稳定码> 专属存在概念节点;
 };
 
 struct 新场景成员建立结果 final {
     新场景操作状态 状态 = 新场景操作状态::入口拒绝;
-    std::optional<稳定编码> 存在节点;
-    std::optional<稳定编码> 专属存在概念节点;
-    std::vector<稳定编码> 初始状态节点组;
+    std::optional<基础数据::稳定码> 存在节点;
+    std::optional<基础数据::稳定码> 专属存在概念节点;
+    std::vector<基础数据::稳定码> 初始状态节点组;
 };
 
 struct 新场景初始区间特征 final {
-    稳定编码 特征概念节点;
+    基础数据::稳定码 特征概念节点;
     特征概念值域 区间值;
     friend bool operator==(const 新场景初始区间特征&,
         const 新场景初始区间特征&) = default;
 };
 
 struct 新场景区间成员建立请求 final {
-    std::optional<稳定编码> 父存在节点;
+    std::optional<基础数据::稳定码> 父存在节点;
     std::vector<新场景初始区间特征> 初始特征组;
 };
 
 struct 新场景特征添加结果 final {
     新场景操作状态 状态 = 新场景操作状态::入口拒绝;
     std::optional<新存在特征添加结果> 存在结果;
-    std::optional<稳定编码> 状态节点;
+    std::optional<基础数据::稳定码> 状态节点;
 };
 
 struct 新场景特征值更新结果 final {
     新场景操作状态 状态 = 新场景操作状态::入口拒绝;
     std::optional<新存在特征值更新结果> 存在结果;
-    std::optional<稳定编码> 状态节点;
+    std::optional<基础数据::稳定码> 状态节点;
 };
 
 struct 三维毫米坐标 final {
@@ -270,7 +270,7 @@ struct 三维朝向矩阵 final {
 };
 
 struct 场景定位坐标读回 final {
-    稳定编码 存在节点;
+    基础数据::稳定码 存在节点;
     三维毫米坐标 定位坐标;
     std::uint64_t 定位序号 = 0;
     std::uint64_t 形成时刻 = 0;
@@ -282,13 +282,13 @@ class 场景定位坐标读取接口 {
 public:
     virtual ~场景定位坐标读取接口() = default;
     virtual std::optional<场景定位坐标读回> 读取存在定位坐标(
-        稳定编码 场景节点,
-        稳定编码 存在节点) const noexcept = 0;
+        基础数据::稳定码 场景节点,
+        基础数据::稳定码 存在节点) const noexcept = 0;
 };
 
 struct 自我场景姿态 final {
-    稳定编码 自我节点;
-    稳定编码 场景节点;
+    基础数据::稳定码 自我节点;
+    基础数据::稳定码 场景节点;
     std::optional<三维毫米坐标> 定位坐标;
     std::optional<三维朝向矩阵> 朝向矩阵;
     std::uint64_t 定位序号 = 0;
@@ -299,7 +299,7 @@ struct 自我场景姿态 final {
 };
 
 struct 场景存在相对坐标 final {
-    稳定编码 存在节点;
+    基础数据::稳定码 存在节点;
     三维毫米坐标 相对坐标;
     std::uint64_t 来源定位序号 = 0;
     std::uint64_t 自我姿态序号 = 0;
@@ -326,7 +326,7 @@ enum class 场景相对坐标刷新状态 : std::uint8_t {
 struct 场景相对坐标刷新结果 final {
     场景相对坐标刷新状态 状态 = 场景相对坐标刷新状态::资源失败;
     std::vector<场景存在相对坐标> 相对坐标组;
-    std::vector<稳定编码> 需要获取定位坐标的存在组;
+    std::vector<基础数据::稳定码> 需要获取定位坐标的存在组;
 };
 
 struct 场景二维边界候选线段 final {
@@ -341,8 +341,8 @@ class 场景二维边界几何读取接口 {
 public:
     virtual ~场景二维边界几何读取接口() = default;
     virtual std::vector<场景二维边界候选线段> 读取二维边界候选线段(
-        稳定编码 场景节点,
-        稳定编码 边界存在节点) const noexcept = 0;
+        基础数据::稳定码 场景节点,
+        基础数据::稳定码 边界存在节点) const noexcept = 0;
 };
 
 // 候选面已经位于目标场景的定位坐标系中。面序号只要求在同一存在内
@@ -358,12 +358,12 @@ class 场景三维边界几何读取接口 {
 public:
     virtual ~场景三维边界几何读取接口() = default;
     virtual std::vector<场景三维边界候选面> 读取三维边界候选面(
-        稳定编码 场景节点,
-        稳定编码 边界存在节点) const noexcept = 0;
+        基础数据::稳定码 场景节点,
+        基础数据::稳定码 边界存在节点) const noexcept = 0;
 };
 
 struct 场景二维边界线段 final {
-    稳定编码 边界存在节点;
+    基础数据::稳定码 边界存在节点;
     std::uint64_t 线段序号 = 0;
     bool 边界存在属于当前场景范围 = false;
     二维毫米坐标 起点;
@@ -374,7 +374,7 @@ struct 场景二维边界线段 final {
 
 struct 场景二维边界闭合环 final {
     std::vector<二维毫米坐标> 顶点组;
-    std::vector<稳定编码> 来源边界存在组;
+    std::vector<基础数据::稳定码> 来源边界存在组;
     friend bool operator==(const 场景二维边界闭合环&,
         const 场景二维边界闭合环&) = default;
 };
@@ -387,7 +387,7 @@ struct 场景三维边界线段 final {
 };
 
 struct 场景三维边界面 final {
-    稳定编码 边界存在节点;
+    基础数据::稳定码 边界存在节点;
     std::uint64_t 面序号 = 0;
     bool 边界存在属于当前场景范围 = false;
     std::vector<三维毫米坐标> 顶点组;
@@ -414,19 +414,19 @@ struct 场景二维边界计算结果 final {
     场景边界计算状态 状态 = 场景边界计算状态::资源失败;
     std::vector<场景二维边界线段> 边界线段组;
     std::vector<场景二维边界闭合环> 闭合环组;
-    std::vector<稳定编码> 需要获取边界几何的存在组;
+    std::vector<基础数据::稳定码> 需要获取边界几何的存在组;
 };
 
 struct 场景三维边界计算结果 final {
     场景边界计算状态 状态 = 场景边界计算状态::资源失败;
     std::vector<场景三维边界面> 边界面组;
     std::vector<场景三维边界线段> 边界线段组;
-    std::vector<稳定编码> 需要获取边界几何的存在组;
+    std::vector<基础数据::稳定码> 需要获取边界几何的存在组;
 };
 
 struct 新持久外设场景结构 final {
     基础联合节点快照 场景快照;
-    std::vector<稳定编码> 子场景, 成员存在;
+    std::vector<基础数据::稳定码> 子场景, 成员存在;
 };
 
 // 4202 §3.2 本次读取投影。总数和计量依据只从受保护的原前提取得。
@@ -435,8 +435,8 @@ enum class 抽象整体状态 : std::uint8_t {
 };
 struct 抽象整体读回 final {
     抽象整体状态 状态 = 抽象整体状态::拒绝;
-    稳定编码 整体{}, 引用特征{}, 首状态{}, 首次调用{};
-    std::vector<稳定编码> 成员;
+    基础数据::稳定码 整体{}, 引用特征{}, 首状态{}, 首次调用{};
+    std::vector<基础数据::稳定码> 成员;
 };
 
 class 新_场景类;

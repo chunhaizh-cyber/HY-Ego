@@ -1,4 +1,5 @@
 #pragma once
+#include "新_基础数据集.数据.h"
 
 #include <array>
 #include <cstddef>
@@ -19,19 +20,7 @@
 
 namespace 海中鱼巣 {
 
-// 仅供尚未迁完的旧材料及参数声明。无数据集对象、读写或持久化入口。
-// 新库身份与发布合同只使用新_基础数据集。
-
-struct 稳定编码 final {
-    std::uint64_t 值 = 0;
-    friend bool operator==(const 稳定编码&, const 稳定编码&) = default;
-    friend bool operator<(const 稳定编码& 左, const 稳定编码& 右) noexcept {
-        return 左.值 < 右.值;
-    }
-};
-
-inline bool 有效(稳定编码 编码) noexcept { return 编码.值 != 0; }
-
+// 待退的片段与快照声明，节点身份由现行 L1 唯一定义。
 // 直接值只是字段末端的原始材料，不取得独立稳定编码或业务语义。
 using 基础原始值 = std::variant<std::int64_t,
     std::vector<std::int64_t>, std::vector<std::uint64_t>, std::string>;
@@ -42,7 +31,7 @@ struct 基础值 final {
 };
 
 struct 基础节点 final {
-    稳定编码 编码;
+    基础数据::稳定码 编码;
     friend bool operator==(const 基础节点&, const 基础节点&) = default;
 };
 
@@ -52,21 +41,21 @@ enum class 基础外部关系类型 : std::uint8_t {
 };
 
 struct 基础外部关系 final {
-    稳定编码 编码;
-    稳定编码 源节点;
-    稳定编码 目标节点;
+    基础数据::稳定码 编码;
+    基础数据::稳定码 源节点;
+    基础数据::稳定码 目标节点;
     基础外部关系类型 类型 = 基础外部关系类型::父子;
     std::int64_t 角色或顺序 = 0;
     friend bool operator==(const 基础外部关系&, const 基础外部关系&) = default;
 };
 
 // 稳定编码内容表示字段指向另一个节点；基础值内容表示字段直接保存原始材料。
-using 基础字段内容 = std::variant<基础值, 稳定编码>;
+using 基础字段内容 = std::variant<基础值, 基础数据::稳定码>;
 
 struct 基础字段关系 final {
-    稳定编码 编码;
-    稳定编码 所属节点;
-    稳定编码 字段节点;
+    基础数据::稳定码 编码;
+    基础数据::稳定码 所属节点;
+    基础数据::稳定码 字段节点;
     基础字段内容 内容;
     friend bool operator==(const 基础字段关系&, const 基础字段关系&) = default;
 };
@@ -77,18 +66,18 @@ enum class 基础结构操作状态 : std::uint8_t {
 };
 
 struct 基础节点初始字段 final {
-    稳定编码 字段节点;
+    基础数据::稳定码 字段节点;
     基础字段内容 内容;
 };
 
 struct 基础节点建立请求 final {
-    std::optional<稳定编码> 上级节点;
+    std::optional<基础数据::稳定码> 上级节点;
     std::vector<基础节点初始字段> 字段组;
 };
 
 struct 基础节点建立结果 final {
     基础结构操作状态 状态 = 基础结构操作状态::入口拒绝;
-    std::optional<稳定编码> 节点;
+    std::optional<基础数据::稳定码> 节点;
 };
 
 // 组内索引仅用于本次调用，发布时转换为正式节点引用。
@@ -96,16 +85,16 @@ struct 基础组内节点引用 final {
     std::size_t 索引 = 0;
 };
 
-using 基础组内字段内容 = std::variant<基础值, 稳定编码, 基础组内节点引用>;
+using 基础组内字段内容 = std::variant<基础值, 基础数据::稳定码, 基础组内节点引用>;
 
 struct 基础组内初始字段 final {
-    稳定编码 字段节点;
+    基础数据::稳定码 字段节点;
     基础组内字段内容 内容;
 };
 
 struct 基础组内U64初始字段 final {
-    稳定编码 字段节点;
-    std::vector<std::variant<std::uint64_t, 稳定编码, 基础组内节点引用>> 元素组;
+    基础数据::稳定码 字段节点;
+    std::vector<std::variant<std::uint64_t, 基础数据::稳定码, 基础组内节点引用>> 元素组;
 };
 
 struct 基础组内新节点 final {
@@ -118,7 +107,7 @@ struct 基础组内新节点 final {
 
 struct 基础节点组建立结果 final {
     基础结构操作状态 状态 = 基础结构操作状态::入口拒绝;
-    std::vector<稳定编码> 节点组;
+    std::vector<基础数据::稳定码> 节点组;
 };
 
 struct 基础节点结构 final {
@@ -133,17 +122,17 @@ struct 基础联合节点快照 final {
 };
 // 只读集合保护不授予追加、替换、删除或外部关系写入资格。
 struct 基础只读字段集合预期 final {
-    稳定编码 节点;
-    std::optional<稳定编码> 字段节点;
-    std::vector<稳定编码> 排除字段键组;
+    基础数据::稳定码 节点;
+    std::optional<基础数据::稳定码> 字段节点;
+    std::vector<基础数据::稳定码> 排除字段键组;
     std::vector<基础字段关系> 字段组;
 };
 struct 基础只读外部关系集合预期 final {
-    稳定编码 节点;
+    基础数据::稳定码 节点;
     bool 出向 = false;
     基础外部关系类型 类型 = 基础外部关系类型::父子;
     std::optional<std::int64_t> 角色或顺序;
-    std::optional<稳定编码> 对端节点;
+    std::optional<基础数据::稳定码> 对端节点;
     std::vector<基础外部关系> 关系组;
 };
 struct 基础只读预期 final {
@@ -152,29 +141,29 @@ struct 基础只读预期 final {
     std::vector<基础只读外部关系集合预期> 外部关系集合组;
 };
 struct 基础字段组合替换 final {
-    稳定编码 字段关系;
+    基础数据::稳定码 字段关系;
     基础字段内容 新内容;
 };
 struct 基础组内外部关系 final {
-    std::variant<稳定编码, 基础组内节点引用> 源节点, 目标节点;
+    std::variant<基础数据::稳定码, 基础组内节点引用> 源节点, 目标节点;
     基础外部关系类型 类型 = 基础外部关系类型::父子;
     std::int64_t 角色或顺序 = 0;
 };
 
 // 追加可与具备完整联合预期的字段替换/删除、外部边共同发布。
 struct 基础既有节点追加字段 final {
-    稳定编码 所属节点, 字段节点;
+    基础数据::稳定码 所属节点, 字段节点;
     基础组内字段内容 内容;
 };
 struct 基础窄写字段键 final {
-    稳定编码 所属节点,字段节点;
+    基础数据::稳定码 所属节点,字段节点;
 };
 // 对写入时的当前单值字段操作，不比较调用方的旧快照。
 struct 基础当前字段赋值 final {
-    稳定编码 所属节点, 字段节点;
+    基础数据::稳定码 所属节点, 字段节点;
     基础组内字段内容 内容;
 };
-struct 基础当前整数递增 final { 稳定编码 所属节点, 字段节点; };
+struct 基础当前整数递增 final { 基础数据::稳定码 所属节点, 字段节点; };
 struct 基础当前字段变化 final {
     std::optional<基础字段关系> 前;
     基础字段关系 后;
@@ -190,14 +179,14 @@ struct 基础节点组追加请求 final {
     std::vector<基础联合节点快照> 容许新增入向预期组;
     std::vector<基础字段组合替换> 替换字段组;
     std::vector<基础组内外部关系> 追加外部关系组;
-    std::vector<稳定编码> 删除字段关系组;
+    std::vector<基础数据::稳定码> 删除字段关系组;
     基础只读预期 只读预期;
     // 精确物理删除；不级联，提交时在整个候选变化集上检查剩余引用。
-    std::vector<稳定编码> 删除节点组;
-    std::vector<稳定编码> 删除外部关系组;
+    std::vector<基础数据::稳定码> 删除节点组;
+    std::vector<基础数据::稳定码> 删除外部关系组;
     // 各写键须有相同宿主/字段键的精确只读集合预期；端点须有只读节点身份。
     std::vector<基础窄写字段键> 窄写字段键组;
-    std::vector<稳定编码> 窄关系端点组;
+    std::vector<基础数据::稳定码> 窄关系端点组;
     // 当前赋值允许字段缺失时建立；递增要求已有唯一整数，达到上限时保持上限。
     std::vector<基础当前字段赋值> 当前字段赋值组;
     std::vector<基础当前整数递增> 当前整数递增组;
@@ -210,10 +199,10 @@ enum class 基础节点组追加状态 : std::uint8_t {
 };
 struct 基础节点组追加结果 final {
     基础节点组追加状态 状态 = 基础节点组追加状态::入口拒绝;
-    std::vector<稳定编码> 新节点组;
-    std::vector<稳定编码> 追加字段关系组;
-    std::vector<稳定编码> 追加外部关系组;
-    std::vector<std::vector<稳定编码>> 新节点初始字段关系组;
+    std::vector<基础数据::稳定码> 新节点组;
+    std::vector<基础数据::稳定码> 追加字段关系组;
+    std::vector<基础数据::稳定码> 追加外部关系组;
+    std::vector<std::vector<基础数据::稳定码>> 新节点初始字段关系组;
     // 与请求顺序一致：先赋值组，后递增组；保留锁内实际前后事实。
     std::vector<基础当前字段变化> 当前字段变化组;
     bool 有变化 = false;
@@ -246,10 +235,10 @@ public:
     基础片段发布回执& operator=(const 基础片段发布回执&) noexcept = default;
     基础片段发布回执& operator=(基础片段发布回执&&) noexcept = default;
     bool 对应片段(const 基础封存追加片段&) const noexcept;
-    const std::vector<稳定编码>& 新节点组() const noexcept;
-    const std::vector<稳定编码>& 追加字段关系组() const noexcept;
-    const std::vector<稳定编码>& 追加外部关系组() const noexcept;
-    const std::vector<std::vector<稳定编码>>& 新节点初始字段关系组() const noexcept;
+    const std::vector<基础数据::稳定码>& 新节点组() const noexcept;
+    const std::vector<基础数据::稳定码>& 追加字段关系组() const noexcept;
+    const std::vector<基础数据::稳定码>& 追加外部关系组() const noexcept;
+    const std::vector<std::vector<基础数据::稳定码>>& 新节点初始字段关系组() const noexcept;
     const std::vector<基础当前字段变化>& 当前字段变化组() const noexcept;
 private:
     struct 内容;
@@ -284,7 +273,7 @@ struct 基础引用节点结构结果 final {
 };
 
 struct 基础联合节点读取项 final {
-    稳定编码 查询节点;
+    基础数据::稳定码 查询节点;
     std::optional<基础联合节点快照> 快照;
 };
 struct 基础联合节点查询结果 final {
@@ -292,12 +281,12 @@ struct 基础联合节点查询结果 final {
     std::vector<基础联合节点读取项> 节点组;
 };
 struct 基础字段组合追加 final {
-    稳定编码 所属节点, 字段节点;
+    基础数据::稳定码 所属节点, 字段节点;
     基础字段内容 内容;
 };
 struct 基础字段组合变化请求 final {
     std::vector<基础联合节点快照> 预期节点组;
-    std::vector<稳定编码> 删除字段关系组;
+    std::vector<基础数据::稳定码> 删除字段关系组;
     std::vector<基础字段组合替换> 替换字段组;
     std::vector<基础字段组合追加> 追加字段组;
 };
@@ -307,7 +296,7 @@ enum class 基础字段组合变化状态 : std::uint8_t {
 };
 struct 基础字段组合变化结果 final {
     基础字段组合变化状态 状态 = 基础字段组合变化状态::入口拒绝;
-    std::vector<稳定编码> 追加字段关系组;
+    std::vector<基础数据::稳定码> 追加字段关系组;
 };
 enum class 基础互引节点操作状态 : std::uint8_t {
     已完成 = 1, 入口拒绝, 节点不存在, 引用不存在,

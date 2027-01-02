@@ -34,9 +34,9 @@ namespace 海中鱼巣 {
 新本能语言分界运行接口* 方法参数场景::获取语言分界运行接口() const noexcept {
     return 用途_ == 新方法参数场景用途::模拟 && 模拟运行_ ? 模拟运行_->获取语言分界运行接口() : nullptr;
 }
-std::optional<稳定编码> 方法参数场景::执行分支节点() const noexcept { return 执行分支节点_; }
+std::optional<基础数据::稳定码> 方法参数场景::执行分支节点() const noexcept { return 执行分支节点_; }
 
-稳定编码 方法参数场景::方法节点() const noexcept {
+基础数据::稳定码 方法参数场景::方法节点() const noexcept {
     return 方法节点_;
 }
 
@@ -59,7 +59,7 @@ const std::vector<新方法参数角色绑定>&
 }
 
 const 新方法参数角色绑定* 方法参数场景::查询角色(
-    稳定编码 参数角色节点) const noexcept {
+    基础数据::稳定码 参数角色节点) const noexcept {
     for (const auto& 绑定 : 角色绑定组_) {
         if (!绑定.有序引用 && 绑定.参数角色节点 == 参数角色节点) return &绑定;
     }

@@ -58,7 +58,7 @@ void 设置动作前返回(新本能函数本次条件结果对& out, 新本能�
         return out;
     }
     const auto action=service.开始本次需求动作(scene);
-    if(!有效(action))throw std::logic_error("demand operation has no action record");
+    if((action == 基础数据::稳定码{}))throw std::logic_error("demand operation has no action record");
     out.结果.动作动态节点=action;
     out.结果.动作阶段=新本能函数动作阶段::已进入动作;
     out.结果.状态=新本能函数执行状态::动作结果未知;
@@ -68,13 +68,13 @@ void 设置动作前返回(新本能函数本次条件结果对& out, 新本能�
     switch(published.状态) {
     case 新本能需求发布状态::已落实并发布:
     case 新本能需求发布状态::已复用并发布:
-        if(!published.需求节点 || !有效(*published.需求节点)||!published.已发布需求)
+        if(!published.需求节点 || (*published.需求节点 == 基础数据::稳定码{})||!published.已发布需求)
             throw std::logic_error("demand publication success without actual demand");
         {
             const auto& result=*published.已发布需求;
             if(result.需求节点!=*published.需求节点||result.需求节点!=p3->信息节点||result.主体存在节点!=p1->信息节点
                 ||result.需求特征节点!=p2->信息节点||result.本次动作节点!=action
-                ||!有效(result.结果场景节点)||!有效(result.首次发布动作节点))
+                ||(result.结果场景节点 == 基础数据::稳定码{})||(result.首次发布动作节点 == 基础数据::稳定码{}))
                 throw std::logic_error("published demand identity differs from supplied parameters/action");
             out.结果.已发布需求=result;
         }

@@ -20,7 +20,7 @@ namespace 海中鱼巣 {
     if(std::holds_alternative<特征概念全材料值域>(d.值域)) {
         if(!materials.empty())throw std::invalid_argument("UTF8 whole domain received arbitrary materials");
         if(!nonempty)out.候选.emplace_back();out.候选.emplace_back(".");
-    } else if(const auto* ids=std::get_if<std::vector<稳定编码>>(&d.值域)) {
+    } else if(const auto* ids=std::get_if<std::vector<基础数据::稳定码>>(&d.值域)) {
         if(ids->size()!=materials.size())throw std::invalid_argument("UTF8 finite domain materials incomplete");
         out.全有限域=true;
         for(std::size_t i=0;i<ids->size();++i) {
