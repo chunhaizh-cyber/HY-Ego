@@ -612,7 +612,6 @@ public:
 
 private:
     friend class 概念_名称关系类;
-    friend class 新_外设世界树类;
     friend class 新_任务类;
     基础片段封存结果 封存建立名称参与(
         const 基础节点组追加请求&, std::size_t 名称槽, 稳定编码 概念) const;

@@ -303,7 +303,6 @@ public:
 
 private:
     friend class 新_场景类;
-    friend class 新_外设世界树类;
     friend class 新_特征类;
     bool 核对局部组成专属概念(稳定编码 子, 稳定编码 专属, 稳定编码 类型) const;
     基础节点组追加状态 准备新类型持有(基础节点组追加请求&,稳定编码 宿主,稳定编码 类型) const;

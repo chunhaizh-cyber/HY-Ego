@@ -25,14 +25,12 @@
     <ClInclude Include="海中鱼巣\业务\字段询问.语言服务.h" />
     <ClInclude Include="海中鱼巣\业务\方向称名.语言服务.h" />
     <ClInclude Include="海中鱼巣\业务\方向询问.语言服务.h" />
-    <ClInclude Include="海中鱼巣\业务\方向询问.交付.h" />
     <ClInclude Include="海中鱼巣\领域\语言.方向称名.h" />
     <ClInclude Include="海中鱼巣\领域\语言.方向答语.h" />
     <ClInclude Include="海中鱼巣\业务\正式表达需求.h" />
     <ClCompile Include="海中鱼巣\业务\字段询问.语言服务.cpp" />
     <ClCompile Include="海中鱼巣\业务\方向称名.语言服务.cpp" />
     <ClCompile Include="海中鱼巣\业务\方向询问.语言服务.cpp" />
-    <ClCompile Include="海中鱼巣\业务\方向询问.交付.cpp" />
     <ClCompile Include="海中鱼巣\领域\语言.方向称名.cpp" />
     <ClCompile Include="海中鱼巣\领域\语言.方向答语.cpp" />
     <ClInclude Include="海中鱼巣\业务\字段询问.本能运行服务.h" />
@@ -342,7 +340,6 @@
     <ClCompile Include="海中鱼巣\业务\新_动态特征抽取类.cpp" />
     <ClCompile Include="海中鱼巣\业务\新_动态概念抽象类.cpp" />
     <ClCompile Include="海中鱼巣\业务\新_世界树类.cpp" />
-    <ClCompile Include="海中鱼巣\业务\新_外设世界树类.cpp" />
     <ClCompile Include="海中鱼巣\业务\因果.反向查询服务.cpp" />
     <ClCompile Include="海中鱼巣\线程\新_自我线程类.cpp" />
     <ClCompile Include="海中鱼巣\线程\新_自我工作线程类.cpp" />
@@ -560,7 +557,6 @@
     <ClInclude Include="海中鱼巣\业务\新_动态特征抽取类.h" />
     <ClInclude Include="海中鱼巣\业务\新_动态概念抽象类.h" />
     <ClInclude Include="海中鱼巣\业务\新_世界树类.h" />
-    <ClInclude Include="海中鱼巣\业务\新_外设世界树类.h" />
     <ClInclude Include="海中鱼巣\业务\因果.反向查询服务.h" />
     <ClInclude Include="海中鱼巣\业务\因果.任务筹办服务.h" />
     <ClCompile Include="海中鱼巣\业务\因果.任务筹办服务.cpp" />

@@ -42,60 +42,21 @@ bool 目标格式有效(const 网页对话框目标& 目标) {
     return true;
 }
 
-新状态强时间 取得正式发布时间() {
+std::int64_t 取得正式发布时间() {
     const auto 计数 = std::chrono::duration_cast<std::chrono::nanoseconds>(
         std::chrono::system_clock::now().time_since_epoch()).count();
     if (计数 < 0 || static_cast<std::uintmax_t>(计数)
         > static_cast<std::uintmax_t>((std::numeric_limits<std::int64_t>::max)()))
         throw std::runtime_error("peripheral publication UTC nanoseconds unavailable");
-    return {新状态时间语义::实例绝对UTC, static_cast<std::int64_t>(计数)};
-}
-
-bool 事实发布完成(新外设事实状态 状态) noexcept {
-    return 状态 == 新外设事实状态::已完成 || 状态 == 新外设事实状态::无变化;
-}
-
-网页输出队列回执 转换队列回执(新外设输出队列结果 原,
-    const 网页对话框目标& 目标, const 新外设对话框定位& 定位) {
-    网页输出队列回执 结果;
-    switch (原.状态) {
-    case 新外设输出队列状态::已入列: 结果.状态 = 网页输出队列状态::已入列; break;
-    case 新外设输出队列状态::已复用: 结果.状态 = 网页输出队列状态::已复用; break;
-    case 新外设输出队列状态::已领取: 结果.状态 = 网页输出队列状态::已领取; break;
-    case 新外设输出队列状态::已移除: 结果.状态 = 网页输出队列状态::已移除; break;
-    case 新外设输出队列状态::已清空: 结果.状态 = 网页输出队列状态::已清空; break;
-    case 新外设输出队列状态::队列为空: 结果.状态 = 网页输出队列状态::空; break;
-    case 新外设输出队列状态::不在队列: 结果.状态 = 网页输出队列状态::不在队列; break;
-    default: throw std::runtime_error("peripheral queue formal operation did not complete");
-    }
-    const bool 必须有消息 = 原.状态 == 新外设输出队列状态::已入列
-        || 原.状态 == 新外设输出队列状态::已复用
-        || 原.状态 == 新外设输出队列状态::已领取
-        || 原.状态 == 新外设输出队列状态::已移除
-        || 原.状态 == 新外设输出队列状态::不在队列;
-    if (必须有消息 != 原.消息.has_value())
-        throw std::runtime_error("peripheral queue receipt payload inconsistent");
-    if (原.消息) {
-        auto& 消息 = *原.消息;
-        if (消息.来源.方向 != 新外设消息方向::输出
-            || 消息.来源.公开宿主会话 != 目标.公开会话标识
-            || 消息.来源.对话框标识 != 目标.对话框标识
-            || 消息.场景节点 != 定位.场景节点 || 消息.窗口节点 != 定位.窗口节点)
-            throw std::runtime_error("peripheral queue receipt identity or text invalid");
-        结果.项.emplace(网页输出队列项{目标, 消息.来源.来源序号,
-            消息.消息节点.值, std::move(消息.UTF8正文), 消息.表达需求.has_value() || 消息.答复原消息.has_value()});
-    }
-    return 结果;
+    return static_cast<std::int64_t>(计数);
 }
 
 } // namespace
 
 struct 网页外设运行模块::实现 final {
-    explicit 实现(新_外设世界树类& 外设世界) : 世界(&外设世界) {}
 
     // 同锁覆盖全部在途world操作；关闭拿到锁后即可撤销借用。
     std::mutex 互斥;
-    新_外设世界树类* 世界{};
     struct 同库借用 {
         const 重构_窗口消息类& 消息;
         const 重构_存在类& 存在;
@@ -130,10 +91,10 @@ struct 网页外设运行模块::实现 final {
     std::optional<单次交接> 单次;
     std::uint64_t 末输出序{};
     bool 收束中{};
-    bool 就绪 = false, 已关闭 = false;
+    bool 已关闭 = false;
     // S7 同切时由本模块在原会话锁内读取唯一页面目录，停门或撤窗一律拒绝。
     bool 新会话匹配(std::string_view 会话) const noexcept {
-        return !已关闭 && !世界 && 同库 && 页面目录.empty() && 活跃会话 && *活跃会话==会话;
+        return !已关闭 && 同库 && 活跃会话 && *活跃会话==会话;
     }
     重构_外设窗口结果 读取开放页(const 网页对话框目标& 目标) const noexcept {
         return 定键内部::受理<重构_外设窗口结果>([&](重构_外设窗口结果& 回){
@@ -153,73 +114,7 @@ struct 网页外设运行模块::实现 final {
         });
     }
     std::optional<std::string> 活跃会话;
-    std::map<std::string, 新外设对话框定位, std::less<>> 页面目录;
-    std::atomic<void (*)(稳定编码) noexcept> 交互场景建立通知{nullptr};
-    std::atomic<void (*)(std::string_view, std::string_view) noexcept> 明确交互确认通知{nullptr};
 
-    void 通知交互场景建立(稳定编码 场景) noexcept {
-        if (const auto 通知 = 交互场景建立通知.load(std::memory_order_acquire)) 通知(场景);
-    }
-
-    bool 会话匹配(std::string_view 会话) const noexcept {
-        return !已关闭 && 就绪 && 世界 && 活跃会话 && *活跃会话 == 会话;
-    }
-
-    const 新外设对话框定位& 建立页面(const 网页对话框目标& 目标, bool* 新建 = nullptr) {
-        const auto 正式 = 世界->建立或取得对话框场景(目标.公开会话标识, 目标.对话框标识);
-        if (新建 && 正式.状态 == 新外设事实状态::已完成) *新建 = true;
-        if (!事实发布完成(正式.状态) || !正式.定位
-            || !正式.定位->发送数量特征 || !正式.定位->发送内容特征
-            || !正式.定位->接收消息特征 || !正式.定位->发送消息特征
-            || !正式.定位->输出队列特征)
-            throw std::runtime_error("peripheral page formal structure incomplete");
-        const auto [位置, 新增] = 页面目录.emplace(目标.对话框标识, *正式.定位);
-        if (!新增 && 位置->second != *正式.定位)
-            throw std::runtime_error("peripheral registered page identity changed");
-        return 位置->second;
-    }
-
-    const 新外设对话框定位& 取得页面(const 网页对话框目标& 目标) {
-        if (!目标格式有效(目标) || !会话匹配(目标.公开会话标识))
-            throw std::runtime_error("peripheral callback outside active session lifetime");
-        const auto 页面 = 页面目录.find(目标.对话框标识);
-        if (页面 == 页面目录.end())
-            throw std::runtime_error("peripheral callback page not registered");
-        const auto 正式 = 世界->查找对话框场景(目标.公开会话标识, 目标.对话框标识);
-        if (正式.状态 != 新外设事实状态::已完成 || !正式.定位 || *正式.定位 != 页面->second)
-            throw std::runtime_error("peripheral registered page formal location unavailable");
-        return 页面->second;
-    }
-
-    bool 开始会话(std::string_view 标识) noexcept {
-        try {
-            std::lock_guard 锁(互斥);
-            if (已关闭 || !就绪 || !世界 || !会话格式有效(标识)) return false;
-            if (活跃会话) return *活跃会话 == 标识;
-            活跃会话.emplace(标识);
-            return true;
-        } catch (const std::exception& 异常) {
-            工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"开始网页外设会话", L"独立外设会话控制状态建立失败。", 异常.what());
-        } catch (...) {
-            工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"开始网页外设会话", L"独立外设会话控制状态建立失败。");
-        }
-    }
-
-    void 结束会话(std::string_view 标识) noexcept {
-        try {
-            std::lock_guard 锁(互斥);
-            if (!会话匹配(标识)) return;
-            页面目录.clear();
-            活跃会话.reset();
-        } catch (const std::exception& 异常) {
-            工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"结束网页外设会话", L"独立外设会话控制状态回收失败。", 异常.what());
-        } catch (...) {
-            工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"结束网页外设会话", L"独立外设会话控制状态回收失败。");
-        }
-    }
-
-    // S7 唯一替换位置。进入时与确认页面一样持有互斥，原来自本次页面目录。
-    // 当前生产回调尚未切换，不允许同时调用两条路径。
     重构_外设窗口结果 核交本次新库页面(const 网页对话框目标& 目标,const 重构_存在类& 存在,
         const 重构_组成服务& 服务,重构_特征值类& 值,const 重构_外设窗口结果* 原) noexcept {
         return 定键内部::受理<重构_外设窗口结果>([&](重构_外设窗口结果& 回){
@@ -269,252 +164,17 @@ struct 网页外设运行模块::实现 final {
         });
     }
 
-    bool 确认页面(const 网页对话框目标& 目标) noexcept {
-        try {
-            bool 新建 = false;
-            稳定编码 新场景{};
-            {
-                std::lock_guard 锁(互斥);
-                if (!目标格式有效(目标) || !会话匹配(目标.公开会话标识)) return false;
-                新场景 = 建立页面(目标, &新建).场景节点;
-            }
-            if (新建) 通知交互场景建立(新场景);
-            return true;
-        } catch (const std::exception& 异常) {
-            工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"确认网页外设页面", L"正式外设页面建立或读回失败。", 异常.what());
-        } catch (...) {
-            工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"确认网页外设页面", L"正式外设页面建立或读回失败。");
-        }
-    }
-
-    网页交互确认结果 交互确认(const 网页对话框目标& 目标, bool 提交) noexcept {
-        using S = 网页交互确认状态;
-        using F = 新外设事实状态;
-        try {
-            std::lock_guard 锁(互斥);
-            if (!目标格式有效(目标) || !会话匹配(目标.公开会话标识)
-                || !页面目录.contains(目标.对话框标识)) return {S::目标无效};
-            const auto 场景读据 = 提交 ? 新外设网页临时场景来源结果{}
-                : 世界->读取已确认临时场景来源(目标.公开会话标识, 目标.对话框标识, true);
-            const auto 事实 = 提交
-                ? 世界->明确确认本次网页交互(目标.公开会话标识, 目标.对话框标识)
-                : 场景读据.确认;
-            if (事实.状态 == F::未找到) {
-                if (提交) return {S::目标无效};
-                return {S::未确认};
-            }
-            if (事实.状态 == F::资源失败 || 事实.状态 == F::未就绪 || 事实.状态 == F::未初始化)
-                return {S::暂不可用};
-            if (事实.状态 == F::入口拒绝) return {S::目标无效};
-            if (事实.状态 == F::发布后内部不一致) return {S::发布后内部错误};
-            if ((事实.状态 != F::已完成 && 事实.状态 != F::无变化)
-                || !事实.确认 || !事实.场景 || !事实.窗口
-                || *事实.场景 != 页面目录.at(目标.对话框标识).场景节点
-                || *事实.窗口 != 页面目录.at(目标.对话框标识).窗口节点) return {S::结构错误};
-            const auto 状态 = !提交 ? S::已读取 : 事实.状态 == F::无变化 ? S::已复用 : S::已记录;
-            return {状态, 事实.确认->值, 事实.场景->值, 事实.窗口->值,
-                事实.确认UTC纳秒, 场景读据.本窗角色就绪};
-        } catch (const std::bad_alloc&) {
-            return {S::暂不可用};
-        } catch (...) {
-            return {S::结构错误};
-        }
-    }
-
-    bool 接收消息(std::string_view 会话, std::string_view 页面,
-        std::uint64_t 序号, std::string_view 正文, std::optional<std::uint64_t> 回应输出编码,
-        网页接收会话来源读取 读取来源) noexcept {
-        try {
-            const auto 来源 = 读取来源 ? 读取来源(会话) : std::optional{网页接收会话来源{}};
-            if (!来源) return false;
-            bool 新建 = false;
-            稳定编码 新场景{};
-            {
-                std::lock_guard 锁(互斥);
-                if (!会话匹配(会话) || !序号 || 正文.empty()
-                    || !严格语言文本(std::string(正文))) return false;
-                const 网页对话框目标 目标{std::string(会话), std::string(页面)};
-                if (!目标格式有效(目标)) return false;
-                const auto& 定位 = 建立页面(目标, &新建);
-                新场景 = 定位.场景节点;
-                const auto 时间 = 取得正式发布时间();
-                const auto 回应输出 = 回应输出编码 ? std::optional{稳定编码{*回应输出编码}} : std::nullopt;
-                const auto 结果 = 世界->更新接收(定位, 序号, 正文, 时间,
-                    回应输出, 来源->接纳会话绑定人);
-                if (回应输出 && 结果 == 新外设事实状态::入口拒绝) return false;
-                if (!事实发布完成(结果))
-                    throw std::runtime_error("peripheral received fact publication incomplete");
-            }
-            if (新建) 通知交互场景建立(新场景);
-            return true;
-        } catch (const std::exception& 异常) {
-            工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"接收网页外设事实", L"真实输入发布或正式读回失败，不返回可重发的正常否定。", 异常.what());
-        } catch (...) {
-            工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"接收网页外设事实", L"真实输入发布或正式读回失败，不返回可重发的正常否定。");
-        }
-    }
-
-    void 发送完成(const 网页定向发送事实& 事实) noexcept {
-        try {
-            std::lock_guard 锁(互斥);
-            if (!事实.提交序号 || !事实.正式输出消息编码 || 事实.UTF8正文.empty()
-                || !严格语言文本(事实.UTF8正文))
-                throw std::runtime_error("peripheral completed send fact malformed");
-            const auto& 定位 = 取得页面(事实.目标);
-            const auto 时间 = 取得正式发布时间();
-            if (!事实发布完成(世界->更新发送(定位, 事实.提交序号, 事实.UTF8正文, 时间,
-                    稳定编码{std::get<std::uint64_t>(事实.正式输出消息编码.来源)})))
-                throw std::runtime_error("peripheral completed send publication incomplete");
-        } catch (const std::exception& 异常) {
-            工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"记录网页外设发送事实", L"完整写出后寿命、定位或正式发布失败，保留事实，不再次发送。", 异常.what());
-        } catch (...) {
-            工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"记录网页外设发送事实", L"完整写出后寿命、定位或正式发布失败，保留事实，不再次发送。");
-        }
-    }
-
-    bool 确认窗口收件(const 网页定向发送事实& 事实) noexcept {
-        try {
-            std::lock_guard 锁(互斥);
-            const auto& 定位=取得页面(事实.目标);
-            return 事实发布完成(世界->确认输出窗口收件(定位,稳定编码{std::get<std::uint64_t>(事实.正式输出消息编码.来源)},
-                事实.提交序号,事实.UTF8正文,取得正式发布时间()));
-        } catch (const std::bad_alloc&) {
-            return false;
-        } catch (const std::exception& 异常) {
-            工程异常终止(HY_EGO_WIDEN(__FILE__),__LINE__,L"确认网页外设收件",L"同窗反馈无法完整读回。",异常.what());
-        } catch (...) {
-            工程异常终止(HY_EGO_WIDEN(__FILE__),__LINE__,L"确认网页外设收件",L"同窗反馈无法完整读回。");
-        }
-    }
-
-    enum class 队列操作 { 入列, 领取, 取消, 清空 };
-
-    网页输出队列回执 操作队列(队列操作 操作, const 网页对话框目标& 目标,
-        std::uint64_t 序号 = 0, std::string_view 正文 = {}) noexcept {
-        try {
-            std::lock_guard 锁(互斥);
-            const auto& 定位 = 取得页面(目标);
-            新外设输出队列结果 原;
-            switch (操作) {
-            case 队列操作::入列:
-                if (正文.empty() || !严格语言文本(std::string(正文)))
-                    throw std::runtime_error("peripheral queued output text invalid");
-                原 = 世界->提交输出({定位, std::string(正文)});
-                if (原.状态 != 新外设输出队列状态::已入列)
-                    throw std::runtime_error("peripheral new output identity not published");
-                break;
-            case 队列操作::领取:
-                原 = 世界->领取输出队首(定位);
-                break;
-            case 队列操作::取消:
-                if (!序号) throw std::runtime_error("peripheral cancellation source sequence invalid");
-                原 = 世界->移除待发输出(定位, 序号);
-                break;
-            case 队列操作::清空:
-                原 = 世界->清空待发输出(定位);
-                break;
-            default: throw std::runtime_error("peripheral queue operation invalid");
-            }
-            return 转换队列回执(std::move(原), 目标, 定位);
-        } catch (const std::exception& 异常) {
-            工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"操作网页外设输出队列", L"正式队列操作、来源或回调寿命不成立，不伪装空队列。", 异常.what());
-        } catch (...) {
-            工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"操作网页外设输出队列", L"正式队列操作、来源或回调寿命不成立，不伪装空队列。");
-        }
-    }
 };
 
-网页外设运行模块::网页外设运行模块(新_外设世界树类& 世界)
-    : 实现_(std::make_shared<实现>(世界)) {}
-
 网页外设运行模块::~网页外设运行模块() { 关闭(); }
-
-新世界初始化结果 网页外设运行模块::初始化() noexcept {
-    try {
-        std::lock_guard 锁(实现_->互斥);
-        if (实现_->已关闭 || !实现_->世界) return {新世界初始化状态::依赖初始化失败};
-        const auto 结果 = 实现_->世界->初始化();
-        实现_->就绪 = 结果.状态 == 新世界初始化状态::已完成
-            || 结果.状态 == 新世界初始化状态::无变化;
-        return 结果;
-    } catch (const std::exception& 异常) {
-        工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"初始化网页外设模块", L"外设模块初始化发生工程异常。", 异常.what());
-    } catch (...) {
-        工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"初始化网页外设模块", L"外设模块初始化发生工程异常。");
-    }
-}
-
-网页外设运行回调组 网页外设运行模块::取得运行回调(网页接收会话来源读取 读取来源) {
-    try {
-        std::lock_guard 锁(实现_->互斥);
-        if (实现_->已关闭) return {};
-        if (!实现_->就绪 || !实现_->世界)
-            throw std::runtime_error("peripheral callbacks requested before initialization");
-        const auto 当前 = 实现_;
-        网页外设运行回调组 结果;
-        结果.会话开始 = [当前](std::string_view 会话) { return 当前->开始会话(会话); };
-        结果.会话结束 = [当前](std::string_view 会话) { 当前->结束会话(会话); };
-        结果.确认页面 = [当前](const 网页对话框目标& 目标) { return 当前->确认页面(目标); };
-        结果.接收消息 = [当前, 读取来源](std::string_view 会话, std::string_view 页面,
-            std::uint64_t 序号, std::string_view 正文, std::optional<网页事实码> 回应输出) {
-            std::optional<std::uint64_t> 号;
-            if(回应输出){
-                auto p=std::get_if<std::uint64_t>(&回应输出->来源);
-                if(!p)return false;
-                号=*p;
-            }
-            return 当前->接收消息(会话, 页面, 序号, 正文, 号, 读取来源);
-        };
-        结果.交互确认 = [当前](const 网页对话框目标& 目标, bool 提交) {
-            const auto 回执 = 当前->交互确认(目标, 提交);
-            using S = 网页交互确认状态;
-            if (提交 && (回执.状态 == S::已记录 || 回执.状态 == S::已复用)) {
-                if (const auto 通知 = 当前->明确交互确认通知.load(std::memory_order_acquire))
-                    通知(目标.公开会话标识, 目标.对话框标识);
-            }
-            return 回执;
-        };
-        结果.发送完成 = [当前](const 网页定向发送事实& 事实) { 当前->发送完成(事实); };
-        结果.窗口收件 = [当前](const 网页定向发送事实& 事实) { return 当前->确认窗口收件(事实); };
-        结果.输出队列.入列 = [当前](const 网页输出入列请求& 请求) {
-            return 当前->操作队列(实现::队列操作::入列, 请求.目标, 0, 请求.UTF8正文);
-        };
-        结果.输出队列.领取 = [当前](const 网页对话框目标& 目标) {
-            return 当前->操作队列(实现::队列操作::领取, 目标);
-        };
-        结果.输出队列.取消 = [当前](const 网页对话框目标& 目标, std::uint64_t 序号) {
-            return 当前->操作队列(实现::队列操作::取消, 目标, 序号);
-        };
-        结果.输出队列.清空 = [当前](const 网页对话框目标& 目标) {
-            return 当前->操作队列(实现::队列操作::清空, 目标);
-        };
-        return 结果;
-    } catch (const std::exception& 异常) {
-        工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"取得网页外设运行回调", L"模块尚未就绪或回调构造失败。", 异常.what());
-    } catch (...) {
-        工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"取得网页外设运行回调", L"模块尚未就绪或回调构造失败。");
-    }
-}
-
-void 网页外设运行模块::设置交互场景建立通知(void (*通知)(稳定编码) noexcept) noexcept {
-    if (实现_) 实现_->交互场景建立通知.store(通知, std::memory_order_release);
-}
-
-void 网页外设运行模块::设置明确交互确认通知(
-    void (*通知)(std::string_view, std::string_view) noexcept) noexcept {
-    if (实现_) 实现_->明确交互确认通知.store(通知, std::memory_order_release);
-}
 
 void 网页外设运行模块::关闭() noexcept {
     try {
         std::lock_guard 锁(实现_->互斥);
         实现_->已关闭 = true;
-        实现_->就绪 = false;
         实现_->开放页.clear();
         实现_->同库.reset();
-        实现_->页面目录.clear();
         实现_->活跃会话.reset();
-        实现_->世界 = nullptr;
     } catch (const std::exception& 异常) {
         工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"关闭网页外设模块", L"在途回调收束或world借用解除失败。", 异常.what());
     } catch (...) {
@@ -569,7 +229,7 @@ namespace 海中鱼巣 {
     return 定键内部::受理<重构_结构回执>([&](重构_结构回执& 回){
         using 判=重构_结构结论;
         std::lock_guard 锁(实现_->互斥);
-        if(!实现_->同库 || 实现_->世界 || 实现_->已关闭){回.状态=判::停门;return;}
+        if(!实现_->同库 || 实现_->已关闭){回.状态=判::停门;return;}
         if(!会话格式有效(标识)){回.状态=判::输入非法;return;}
         if(实现_->活跃会话 && !实现_->新会话匹配(标识)){回.状态=判::引用冲突;return;}
         if(开始){
@@ -680,7 +340,7 @@ namespace 海中鱼巣 {
         重构_传输凭据 入{};
         入.阶段=重构_传输阶段::领取;
         入.输出=首.信息->身份;入.序号=首.信息->序号;
-        入.正文=std::move(首.信息->正文);入.时间=取得正式发布时间().纳秒;
+        入.正文=std::move(首.信息->正文);入.时间=取得正式发布时间();
         回=实现_->核交本次传输(目标,环.消息,环.存在,环.服务,环.值,环.动服,*查.信息,入,nullptr);
         if(!回.信息)return;
         if(回.状态!=判::新建 || 回.已核阶段!=入.阶段 || 回.信息->身份!=入.输出 ||
@@ -715,7 +375,7 @@ namespace 海中鱼巣 {
         const auto& 环=*实现_->同库;
         重构_传输凭据 入{};
         入.阶段=重构_传输阶段::完整写出;
-        入.输出=件.身份;入.序号=件.序号;入.正文=件.正文;入.时间=取得正式发布时间().纳秒;
+        入.输出=件.身份;入.序号=件.序号;入.正文=件.正文;入.时间=取得正式发布时间();
         回=实现_->核交本次传输(目标,环.消息,环.存在,环.服务,环.值,环.动服,*查.信息,入,&领取);
         if(回.信息 && 回.已核阶段==入.阶段 && 回.信息->方向==重构_消息方向::发送 &&
            回.信息->关联输出==件.身份 && 回.出站对件 && 回.出站对件->身份==件.身份 &&
@@ -737,7 +397,7 @@ namespace 海中鱼巣 {
         auto 查=实现_->读取开放页(目标);
         if(!查.信息){static_cast<重构_结构回执&>(回)=std::move(查);return;}
         const auto& 环=*实现_->同库;
-        回=重构_世界树引用组合::办理交互确认(环.消息,环.存在,环.服务,环.值,*查.信息,提交 ? std::optional{取得正式发布时间().纳秒} : std::nullopt);
+        回=重构_世界树引用组合::办理交互确认(环.消息,环.存在,环.服务,环.值,*查.信息,提交 ? std::optional{取得正式发布时间()} : std::nullopt);
         // 未定时保全原现场，避免同会话重试。管理方只能在锁外凭已核实来源推进。
         if(回.状态==判::发布未定 || 回.状态==判::已发表读回失败)实现_->已关闭=true;
     });
@@ -875,7 +535,7 @@ bool 网页外设运行模块::核对应队列(const 重构_窗口出站环境& 
     using 确=网页交互确认状态;
     using 队=网页输出队列状态;
     using 阶=重构_传输阶段;
-    if(!实现_ || !实现_->同库 || 实现_->世界 || !来话提示_ || !收件提示_ || !确认提示_)return {};
+    if(!实现_ || !实现_->同库 || !来话提示_ || !收件提示_ || !确认提示_)return {};
     // 宿主串行处理一帧，只借用本次领取回执；会话结束后不用于恢复。
     struct 在途 { 网页对话框目标 目标;重构_窗口消息结果 领取; };
     auto 帧=std::make_shared<在途>();
@@ -912,7 +572,7 @@ bool 网页外设运行模块::核对应队列(const 重构_窗口出站环境& 
     端.接收消息=[this,入,法](std::string_view 会话,std::string_view 页面,std::uint64_t 序,
         std::string_view 文,std::optional<网页事实码> 回应){
         重构_传输凭据 话{};
-        话.阶段=阶::来话;话.序号=序;话.时间=取得正式发布时间().纳秒;话.正文=文;
+        话.阶段=阶::来话;话.序号=序;话.时间=取得正式发布时间();话.正文=文;
         if(回应){
             auto p=std::get_if<码>(&回应->来源);
             if(!p || *p==码{})return false;
@@ -945,7 +605,7 @@ bool 网页外设运行模块::核对应队列(const 重构_窗口出站环境& 
         if(!p || *p==码{})return false;
         重构_传输凭据 证{};
         证.阶段=阶::窗口确认;证.输出=*p;证.序号=件.提交序号;
-        证.正文=件.UTF8正文;证.时间=取得正式发布时间().纳秒;
+        证.正文=件.UTF8正文;证.时间=取得正式发布时间();
         auto 读=新库传输(件.目标,std::move(证));
         if(读.已核阶段!=阶::窗口确认 || !读.信息 || !读.出站对件)return false;
         const auto& O=*读.信息;
@@ -1060,7 +720,7 @@ bool 网页外设运行模块::有许可应答() noexcept {
             }
             if(!应.starts_with(批->缓冲)){批.reset();return;}
             if(应!=批->缓冲){回.状态=判::未找到;return;}
-            批->时=取得正式发布时间().纳秒;
+            批->时=取得正式发布时间();
         }
         if(!主.同库->消息.核单次(文.原消息,批->字,令,批->时,联,回)){批.reset();return;}
         回.状态=判::已读;

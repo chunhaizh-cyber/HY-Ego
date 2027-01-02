@@ -3,7 +3,6 @@
 #include <iterator>
 #include "../核心/日志系统.h"
 #include "词典.递归查阅.h"
-#include "新_外设世界树类.h"
 #include "查询.词典候选.h"
 #include "../领域/任务.学习词典.h"
 #include "../领域/新_语言类.h"

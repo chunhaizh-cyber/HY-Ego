@@ -29,7 +29,6 @@ struct 新本能计数环境 final {
     const 接收需求认知服务& 认知;
     稳定编码 自我;
 };
-inline constexpr std::string_view 新本能函数登记名_读取文件="builtin.file.read.v1";
 inline constexpr std::string_view 新本能函数登记名_按归类材料挂接词条 = "builtin.word.classification.apply.v1";
 inline constexpr std::string_view 新本能函数登记名_语言片段分词 = "builtin.language.segment.v1";
 inline constexpr std::string_view 新本能函数登记名_未登记片段建立或取得词条 = "builtin.language.word.admit.v1";

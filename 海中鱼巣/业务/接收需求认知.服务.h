@@ -26,7 +26,7 @@ struct 方法说明材料;
 class 新_方法类;
 struct 新本窗身份认知材料;
 struct 语言图交互上下文;
-class 新_外设世界树类; class 新_自然语言世界树类;
+class 新_自然语言世界树类;
 class 新_语言类; class 新_词类; class 概念_名称关系类;
 class 概念_存在类; class 概念_特征类; class 概念_二次特征类; class 概念_动态类;
 class 新_存在类; class 新_特征值类; class 新_特征类;
@@ -319,7 +319,8 @@ struct 重构_直接认知结果 : 重构_结构回执 {
     重构_来话陈述结果 语言;
     std::optional<重构_登记节点> 需求;
 };
-class 接收需求认知服务 final : public 新前置语言输入读取接口 {
+class 接收需求认知服务 final {
+    接收需求认知服务() = delete;
     static 重构_来话陈述结果 联办单句需要(const struct 重构_窗口出站环境&,const struct 重构_交往内容&,
         const 重构_关系实例类&,const 重构_表达模式类&,const 重构_名称类&,const 重构_解析输入&,
         重构_材料身份,const 重构_接收根来源&,std::size_t,bool,基础数据::变化组*) noexcept;
@@ -347,73 +348,9 @@ public:
         const 重构_接收根来源&,std::size_t 匹配预算) noexcept;
     static 重构_同源还原 读取已采用根(const struct 重构_窗口出站环境&,const struct 重构_交往内容&,
         const 重构_关系实例类&,const class 重构_表达模式类&,重构_自然句身份,const 重构_接收根来源&) noexcept;
-    接收需求认知服务(新_外设世界树类&,新_自然语言世界树类&,
-        新_语言类&,新_词类&,概念_名称关系类&,概念_存在类&,
-        概念_特征类&,概念_二次特征类&,新_存在类&,
-        新_特征值类&,新_特征类&,新_场景类&,新_需求类&,const 概念_动态类&);
-    ~接收需求认知服务();
-    定量假设构造依据 读取定量假设构造依据(const 新接收认知来源&) const;
-    void 装配本窗认知(新_世界树类&) noexcept;
-    bool 装配被动分界询问(接收分界询问配置);
-    bool 装配可信词头来源(std::shared_ptr<const 离线词典数据源>);
-    接收认知语境接纳状态 登记会话语境(const 接收需求认知会话语境&);
-    void 封存会话(std::string_view) noexcept;
-    bool 来话会话仍活跃(稳定编码 原消息) const;
-    新语言分界调用结果<新当次认知依据> 读取交往认知(稳定编码 消息,稳定编码 语言) const;
-    新语言分界调用结果<std::string> 成文交往认知(const 正式表达需求&,std::stop_token) const;
-    void 收束文件解释() noexcept;
-    新来话模式段结果 读取来话模式段(const 新来话模式段&,std::stop_token) const override;
-    // 仅启动装配交付指定的只读调用，沿管理线程派发的工作逐段消费。
-    void 绑定文件阅读(std::function<稳定编码()> 读取,稳定编码 自我,稳定编码 现实,稳定编码 语言,
-        const 新_学习类& 学习);
-    std::vector<接收需求认知观察> 读取文件观察() const;
-    using 名称缺口交接 = std::function<新前置语言读取状态(const 新来话模式段&,const 新来话名称读据&)>;
-    std::optional<接收需求认知观察> 分段推进一次(std::stop_token,std::optional<新来话模式段>& 待派,
-        const 名称缺口交接& 交接,const std::function<bool(std::function<void()>)>& 派发);
-    void 接收来话模式段(const 新来话模式段&, const 新来话模式段结果&);
-    bool 核准待派来话段(const 新来话模式段&) const;
-    新前置语言读取状态 交付关系学习(const 新来话模式段&,const 新来话模式段结果&,
-        新_学习类&,新_任务类&,新学习激活定位&,std::stop_token);
-    std::string 读取关系学习观察(稳定编码,const 新_任务类&) const;
-    std::optional<接收需求认知观察> 推进一次(std::stop_token);
-    场景后答现实目标结果 读取场景后答现实目标(
-        稳定编码 原条目, 稳定编码 答复, std::stop_token) const;
-    接收行动请求交接确认状态 确认场景答复已取用(稳定编码 M,稳定编码 A,稳定编码 原条目);
-    void 延后场景答复取用(稳定编码 M,稳定编码 A);
-    // 与推进一次相同，由self唯一消费者串行调用；只确认邮箱接纳。
-    接收行动请求交接确认状态 确认行动请求已交接(
-        const 新行动请求承接来源&) noexcept;
-    接收行动请求交接确认状态 确认前置输入已接纳(const 新前置语言输入定位&) noexcept;
-    接收行动请求交接确认状态 确认前置输入已筹办(const 新任务前置语言输入结果&) noexcept;
-    新前置语言输入读取结果 读取前置语言输入材料(
-        const 新前置语言输入定位&,std::stop_token) const override;
-    新前置语言输入读取结果 复读已筹办分界缺口(
-        const 新前置语言输入材料&,std::stop_token) const override;
-    bool 读取本窗身份认知材料(const 新接收认知来源键&, 稳定编码 自我, const 新_世界树类&,
-        新本窗身份认知材料&, std::stop_token);
-    方法说明材料 读取关系说明(const 新接收认知来源键&,稳定编码,std::stop_token) const;
-    新语言分界调用结果<std::string> 从正式接收信息成文(
-        const 新接收认知来源键&, const 语言图交互上下文&, std::stop_token,
-        std::optional<新理解预览独立读回证据>* 独读证据 = nullptr,
-        const 新_方法类* 方法=nullptr,std::vector<新理解预览独立读回证据>* 逐句=nullptr) const;
-    新语言分界调用结果<本窗自述对象对应> 读取本窗自述对象对应(
-        const 新接收认知来源键&, 稳定编码 内部场景, const 新_世界树类&) const;
-    新语言分界调用结果<新完整被认知需求成文读回> 从完整被认知需求成文(
-        稳定编码 原需求, const 新接收认知来源键&, const 语言图交互上下文&, std::stop_token) const;
-    std::optional<接收需求认知观察> 读取最近观察() const;
-    std::optional<接收语言句段解释> 读取同源需求缺项(const 新接收认知来源键&) const;
-    // 留空的篇章采用表示读取当前解释；指定后只读该采用固定的目标。
-    新语言分界调用结果<现实交互指代材料> 读取现实交互场景指代(
-        const 新接收认知来源键&, const 新_世界树类&, 稳定编码 外设场景标识类型,
-        std::optional<稳定编码> 预期现实交互场景, std::optional<稳定编码> 篇章采用) const;
-    // ASK-READ-SCENE v0.4 §3.3 第4项：说话者取自我的交互者特征当前值；须在首次推进前由装配设置一次。
-    void 设置交互者特征类型(稳定编码) noexcept;
 private:
     static struct 重构_窗口消息结果 提交新库出站(class 网页外设运行模块&,
         const struct 重构_窗口出站环境&, const class 重构_语言类&, const class 重构_出站语言取材&,
         const struct 重构_入尾依据&) noexcept;
-    std::optional<接收需求认知观察> 推进内部(std::stop_token,std::optional<新来话模式段>* 待派,bool* 可读文件);
-    struct 实现;
-    std::unique_ptr<实现> 实现_;
 };
 } // namespace 海中鱼巣

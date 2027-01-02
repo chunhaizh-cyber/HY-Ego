@@ -12,7 +12,6 @@
 
 #include "../业务/新_世界树类.h"
 #include "../核心/新_基础数据集.服务.h"
-namespace 海中鱼巣 { class 新_外设世界树类; class 服务对象本能运行服务; struct 新窗口服务观察; }
 #include "新_自我工作线程类.h"
 #include "../领域/学习.未决记录.h"
 #include "新_学习线程类.h"
@@ -360,17 +359,6 @@ public:
         const 新自我消息运行配置& 配置) noexcept;
     // 启动前绑定，manager必须存活到self回收后；world须同时覆盖两者。
     新自我线程操作结果 绑定任务管理(新_任务管理线程类& 任务管理) noexcept;
-    新自我线程操作结果 绑定服务需求开放询问(字段询问本能运行服务&) noexcept;
-    新自我线程操作结果 绑定接收需求认知(接收需求认知服务&) noexcept;
-    void 通知接收认知变化() noexcept;
-    // 启动前绑定；两服务保活至自我归并。明确确认后由本能按窗取材。
-    新自我线程操作结果 绑定外设世界树(
-        const 新_外设世界树类& 外设世界, const 服务对象本能运行服务& 交互取材, 稳定编码 外设场景标识类型,
-        稳定编码 外设存在标识类型) noexcept;
-    void 通知外设交互场景变化(稳定编码 场景) noexcept;
-    void 通知窗口来源会话结束(std::string_view) noexcept;
-    std::vector<新窗口服务观察> 读取窗口服务观察() const;
-    void 通知同窗明确交互确认(std::string_view 会话, std::string_view 对话框) noexcept;
     新自我线程操作结果 绑定服务值结算确认端口(
         新服务值结算确认接口& 端口) noexcept;
     新自我消息接收结果 提交消息(

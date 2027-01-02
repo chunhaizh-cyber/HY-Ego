@@ -626,7 +626,6 @@ public:
 
 private:
     friend class 新_世界树类;
-    friend class 新_外设世界树类;
     friend class 新_状态类;
     std::optional<新本窗目标描述副本> 读取本窗目标描述副本(稳定编码, 稳定编码) const;
     std::optional<新本窗目标对应> 读取本窗目标对应(稳定编码 场景, 稳定编码 语言存在) const;

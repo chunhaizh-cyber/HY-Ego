@@ -179,7 +179,6 @@ public:
 private:
     friend class 新_词类;
     friend class 新_自然语言世界树类;
-    friend class 新_外设世界树类;
     friend class 新_场景类;
 public:
     新特征状态构造绑定 取得特征状态构造绑定() const;

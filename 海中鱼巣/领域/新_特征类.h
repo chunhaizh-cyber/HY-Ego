@@ -289,7 +289,6 @@ private:
     std::vector<基础联合节点快照> 完整前提;
     基础封存追加片段 身份及来源片段;
     bool 已采用 = false;
-    friend class 新_外设世界树类;
     friend class 概念_特征类;
     friend class 新_特征类;
 };
@@ -810,7 +809,6 @@ private:
         稳定编码 目标类别,基础组内节点引用 目标,std::variant<稳定编码,基础组内节点引用>& 特征) const;
     基础片段封存结果 准备服务权限首值追加(基础节点组追加请求&,
         稳定编码, const std::variant<稳定编码, 基础组内节点引用>&, 基础组内节点引用&) const;
-    friend class 新_外设世界树类;
     friend class 新_任务类;
     特征概念规则状态 读取直接I64当前预期(
         稳定编码 特征, 稳定编码 所需类型根, std::int64_t& 当前值,

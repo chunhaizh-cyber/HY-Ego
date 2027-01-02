@@ -494,18 +494,6 @@ std::vector<待验证方法描述> 方法问题学习服务::读取同方案说�
     return {};
 }
 
-void 方法问题学习服务::学习关系说明(接收需求认知服务& reception,稳定编码 self,
-    const 新接收认知来源键& key,稳定编码 U,std::stop_token stop) {
-    for (int i=0;i<2&&!stop.stop_requested();++i) try {
-        const auto input=reception.读取关系说明(key,U,stop);
-        if (input.范围.自我==self && !stop.stop_requested()) 方法_.采用方法关系(input);
-        return;
-    } catch (基础节点组追加状态 s) {
-        if (s!=基础节点组追加状态::预期不符) throw;
-    }
-    (void)记录运行日志(L"方法学习",L"关系来源前提变化",L"保留原说明 U="+std::to_wstring(U.值));
-}
-
 std::optional<待验证方法描述> 方法问题学习服务::学习语言方法(新_世界树类& world,稳定编码 self,
     const 新接收认知来源键& key,稳定编码 U) {
     // 只重读一次。重入仍按同一 U 查重，已发表项目绝不换源或重复追加。

@@ -18,7 +18,6 @@ class 新_存在类;
 class 新_特征类;
 class 新_自然语言世界树类;
 class 新_需求类;
-class 新_外设世界树类;
 
 struct 重构_引述成文 {
     using 码=基础数据::稳定码;
@@ -106,7 +105,8 @@ struct 重构_重述候选 : 重构_结构回执 {
     std::optional<重构_重述读义> 读义;
     std::optional<重构_本问::内容版本> 版本;
 };
-class 字段询问语言服务 final : public 新字段询问语言接口 {
+class 字段询问语言服务 final {
+    字段询问语言服务() = delete;
     friend class 字段询问本能运行服务;
     static bool 签发本问成文(class 网页外设运行模块&,const struct 重构_承接输入&,
         const struct 重构_方法登记环境&,const struct 重构_原句环境&,const struct 重构_原句结果&,
@@ -124,38 +124,5 @@ public:
         const struct 重构_方法登记环境&,const struct 重构_原句环境&,
         const struct 重构_原句结果&,基础数据::稳定码 字段,const 重构_引述成文* 核读=nullptr,
         基础数据::变化组* 联收=nullptr,基础数据::稳定码 表达={}) noexcept;
-    // 初始化期登记方向询问的参数知识。构造后只持有只读引用。
-    字段询问语言服务(新_语言类&,新_词类&,
-        概念_名称关系类&,概念_存在类&,const 概念_特征类&,
-        const 新_存在类&,const 新_自然语言世界树类&,const 新_特征类&,
-        const 新_需求类* 需求=nullptr,const 新_外设世界树类* 外设=nullptr) noexcept;
-    新表达结构组织结果 组织字段询问(const 新正式字段询问目标&,
-        const 正式信息参数读取结果&,const 正式信息参数读取结果&) const override;
-    新字段询问文字结果 生成名称方向询问(const 正式表达需求&) const override;
-    新表达结构组织结果 组织名称方向询问(const 正式表达需求&) const;
-    新表达结构组织结果 组织枚举字段询问(
-        const 新正式字段询问目标&,const 正式信息参数读取接口&) const override;
-    新字段询问文字结果 生成服务结果陈述(稳定编码,const 正式表达需求&,
-        std::span<const 基础联合节点快照>) const override;
-    新字段询问文字结果 生成服务需求开放询问(const 正式表达需求&) const override;
-    新字段询问文字结果 生成双栏原问(const 正式表达需求& 请求) const override;
-    新字段询问文字结果 生成已组织字段询问(
-        const 新正式字段询问目标&,const 新表达结构组织结果&,const 正式信息参数读取接口&) const override;
-    新字段询问文字结果 生成候选话语(
-        const 正式表达需求&,const 正式信息参数读取接口&) const;
-    新字段询问文字结果 生成字段询问(
-        const 新正式字段询问目标&,const 正式信息参数读取接口&) const override;
-private:
-    新字段询问文字结果 生成需求原问(const 正式表达需求&) const;
-    const 新_语言类& 语言_;
-    const 新_词类& 词_;
-    const 概念_名称关系类& 名称_;
-    const 概念_存在类& 存在概念_;
-    const 概念_特征类& 特征概念_;
-    const 新_存在类& 存在_;
-    const 新_自然语言世界树类& 语言世界_;
-    const 新_特征类& 特征_;
-    const 新_需求类* 需求_;
-    const 新_外设世界树类* 外设_;
 };
 } // namespace 海中鱼巣

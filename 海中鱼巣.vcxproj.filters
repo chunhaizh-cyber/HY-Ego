@@ -26,14 +26,12 @@
     <ClInclude Include="海中鱼巣\业务\字段询问.语言服务.h"><Filter>业务</Filter></ClInclude>
     <ClInclude Include="海中鱼巣\业务\方向称名.语言服务.h"><Filter>业务</Filter></ClInclude>
     <ClInclude Include="海中鱼巣\业务\方向询问.语言服务.h"><Filter>业务</Filter></ClInclude>
-    <ClInclude Include="海中鱼巣\业务\方向询问.交付.h"><Filter>业务</Filter></ClInclude>
     <ClInclude Include="海中鱼巣\领域\语言.方向称名.h"><Filter>领域</Filter></ClInclude>
     <ClInclude Include="海中鱼巣\领域\语言.方向答语.h"><Filter>领域</Filter></ClInclude>
     <ClInclude Include="海中鱼巣\业务\正式表达需求.h"><Filter>业务</Filter></ClInclude>
     <ClCompile Include="海中鱼巣\业务\字段询问.语言服务.cpp"><Filter>业务</Filter></ClCompile>
     <ClCompile Include="海中鱼巣\业务\方向称名.语言服务.cpp"><Filter>业务</Filter></ClCompile>
     <ClCompile Include="海中鱼巣\业务\方向询问.语言服务.cpp"><Filter>业务</Filter></ClCompile>
-    <ClCompile Include="海中鱼巣\业务\方向询问.交付.cpp"><Filter>业务</Filter></ClCompile>
     <ClCompile Include="海中鱼巣\领域\语言.方向称名.cpp"><Filter>领域</Filter></ClCompile>
     <ClCompile Include="海中鱼巣\领域\语言.方向答语.cpp"><Filter>领域</Filter></ClCompile>
     <ClInclude Include="海中鱼巣\业务\字段询问.本能运行服务.h"><Filter>业务</Filter></ClInclude>
@@ -874,12 +872,6 @@
       <Filter>头文件</Filter>
     </ClInclude>
     <ClCompile Include="海中鱼巣\业务\新_世界树类.cpp">
-      <Filter>源文件</Filter>
-    </ClCompile>
-    <ClInclude Include="海中鱼巣\业务\新_外设世界树类.h">
-      <Filter>头文件</Filter>
-    </ClInclude>
-    <ClCompile Include="海中鱼巣\业务\新_外设世界树类.cpp">
       <Filter>源文件</Filter>
     </ClCompile>
     <ClInclude Include="海中鱼巣\业务\因果.反向查询服务.h">

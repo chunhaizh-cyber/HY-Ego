@@ -238,7 +238,6 @@ public:
         const 重构_双根服务&,const 普通应用配置&,bool,const 重构_登记方法身份&) noexcept;
     static 重构_补全声明 签发补全声明(const 重构_先天图结果&);
     static 新本能函数本次条件结果对 计数(const 方法参数场景&) noexcept;
-    static 新本能函数本次条件结果对 读取文件(const 方法参数场景&) noexcept;
     static 新本能函数本次条件结果对 按归类材料挂接词条(const 方法参数场景&) noexcept;
     static 新本能函数本次条件结果对 语言片段分词(const 方法参数场景&) noexcept;
     static 新本能函数本次条件结果对 未登记片段建立或取得词条(const 方法参数场景&) noexcept;

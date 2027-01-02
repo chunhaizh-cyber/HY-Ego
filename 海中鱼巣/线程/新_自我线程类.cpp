@@ -9,7 +9,6 @@
 #include "../业务/字段询问.本能运行服务.h"
 #include "../业务/词典.语言学习服务.h"
 #include "../业务/服务对象.本能运行服务.h"
-#include "../业务/新_外设世界树类.h"
 #include "../领域/新_本能函数管理类.h"
 #include "../领域/新_方法类.h"
 #include "../领域/本能交互.运行接口.h"
@@ -566,82 +565,7 @@ struct 新_自我线程类::实现 final {
     新_方法类* 方法服务 = nullptr;
     新_任务类* 任务服务 = nullptr;
     新服务值结算确认接口* 服务结算确认端口 = nullptr;
-    字段询问本能运行服务* 开放询问 = nullptr;
-
-    // 仅管理线程访问。父项待建或保护变化时只留原消息定位，下轮重新核源和读取治理。
-    std::set<稳定编码> 待重读交往来源;
-    void 推进服务取得表达(const 新任务因果子需求提议& 当前,std::stop_token 停止,std::optional<稳定编码> 来话) {
-        const auto 发布=开放询问->准备服务取得表达(当前,*初始化结果->自我存在,停止,来话);
-        using E=新字段表达需求发布状态;
-        if (发布.状态==E::资源失败) throw std::bad_alloc{};
-        if (来话 && !发布.表达需求)
-            (void)记录运行日志(L"服务筹办",L"交往未发布",L"M="+std::to_wstring(来话->值)
-                +L" 状态="+std::to_wstring(int(发布.状态)));
-        if (来话 && 发布.状态==E::前提已变化 && !停止.stop_requested()) {
-            待重读交往来源.insert(*来话);
-            return;
-        }
-        if (发布.状态==E::已建立 || 发布.状态==E::已复用) {
-            if (停止.stop_requested()) return;
-            if (!发布.表达需求) throw std::logic_error("missing published question");
-            const auto e=*发布.表达需求;
-            const auto t=任务服务->建立或取得表达任务(e);
-            using T=新任务操作状态;
-            if (t.状态==T::资源失败) throw std::bad_alloc{};
-            if (t.状态==T::已建立 || t.状态==T::已复用) {
-                if (!t.任务节点 || 任务服务->查询表达需求任务(e)!=t.任务节点)
-                    throw std::logic_error("missing unique open expression task");
-                const auto 独读=任务服务->获取任务(*t.任务节点);
-                if (!独读 || 独读->表达需求节点!=e) throw std::logic_error("open expression task mismatch");
-                using A=新任务状态;
-                if (独读->当前状态!=A::已完成 && 独读->当前状态!=A::已取消 && 独读->当前状态!=A::已失败
-                    && 独读->当前状态!=A::已结算 && 独读->当前状态!=A::放弃结算
-                    && !停止.stop_requested() && !任务管理->提交表达任务推进(*t.任务节点))
-                    throw std::bad_alloc{};
-            }
-        }
-    }
-
-    // 消息仅使取得目标重新取材。订阅、原 D/T 及任务所有者保持不变。
-    void 重读服务取得目标(稳定编码 M,std::stop_token 停止) {
-        if (!开放询问 || !任务管理 || !任务服务 || !初始化结果 || !初始化结果->完成服务需求
-            || !初始化结果->自我存在 || 停止.stop_requested()) return;
-        const auto 父=任务服务->读取服务需求补问父治理(*初始化结果->完成服务需求,*初始化结果->自我存在);
-        using F=新服务需求补问父治理读取状态;
-        if (父.状态==F::资源失败) throw std::bad_alloc{};
-        if (父.状态==F::前提已变化 || 父.状态==F::父需求未取得 || 父.状态==F::父任务未取得) {
-            待重读交往来源.insert(M);
-            return;
-        }
-        if (父.状态!=F::已读取) return;
-        auto 边=任务管理->读取因果等待边(停止);
-        if (std::holds_alternative<新任务因果读取取消>(边)) return;
-        const auto 排除=任务管理->读取筹办排除集(父.父任务);
-        if (!排除) throw std::bad_alloc{};
-        const auto 当前=任务服务->提议任务因果子需求(父.父任务,std::get<std::vector<新因果任务等待边>>(边),停止,*排除);
-        const auto* p=std::get_if<新任务因果子需求提议>(&当前);
-        if (!p) return;
-        if (p->状态==新任务因果子需求提议状态::资源延后) throw std::bad_alloc{};
-        (void)记录运行日志(L"服务筹办",L"原任务按场景重读",L"M="+std::to_wstring(M.值)
-            +L" D="+std::to_wstring(父.父需求.值)+L" T="+std::to_wstring(父.父任务.值)
-            +L" 提议="+std::to_wstring(int(p->状态))+L" 促进路径="+std::to_wstring(p->依据 && p->依据->读回.来源前驱读回
-                ? p->依据->读回.来源前驱读回->促进候选.size() : 0));
-        if (p->依据 && p->依据->请求.父任务节点==父.父任务 && p->依据->请求.父需求节点==父.父需求
-            && 是持续服务任务缺登记对象(p->依据->请求)) 推进服务取得表达(*p,停止,M);
-    }
-    接收需求认知服务* 接收认知 = nullptr;
-    bool 接收认知待唤醒 = false;
     std::uint64_t 来话待核工作 = 0;
-    const 服务对象本能运行服务* 交互取材本能 = nullptr;
-    const 新_外设世界树类* 外设世界 = nullptr;
-    稳定编码 外设场景标识类型{};
-    稳定编码 外设存在标识类型{};
-    std::set<稳定编码> 待处理新外设场景;
-    std::map<稳定编码, 新窗口服务观察> 窗口服务观察;
-    std::set<std::string, std::less<>> 已结束窗口来源会话;
-    std::set<std::pair<std::string, std::string>> 待核临时交互确认;
-    std::chrono::steady_clock::time_point 最近接收认知推进{};
-    std::chrono::steady_clock::time_point 上次巡查{};
     std::optional<新自我场景需求取用观察> 最近场景需求取用;
     mutable std::mutex 状态互斥;
     std::condition_variable 状态变化;
@@ -670,7 +594,6 @@ struct 新_自我线程类::实现 final {
     std::optional<新自我本能需求复核结果> 首次需求复核;
     新_任务管理线程类* 任务管理 = nullptr;
     std::unique_ptr<新学习交接上下文> 独立学习;
-    自主知识巡查口 知识巡查;
     std::shared_ptr<新独立学习交接> 退出待核;
     std::shared_ptr<新学习查找反馈> 退出查找;
     std::unique_ptr<新_自我工作线程类> 自我工作线程;
@@ -793,7 +716,6 @@ struct 新_自我线程类::实现 final {
         新自我治理消息& 消息 = 原件->原消息;
         bool& 外设接收 = 原件->外设接收;
         std::optional<新任务结果状态接收状态> 已通知事实;
-        bool 已处理同窗材料 = false;
         std::promise<新自我消息处理结果> 承诺;
         std::shared_future<新自我消息处理结果> 结果 = 承诺.get_future().share();
         std::chrono::steady_clock::time_point 可处理时点{};
@@ -1208,133 +1130,6 @@ struct 新_自我线程类::实现 final {
             外来, *产生依据);
     }
 
-    void 交接同源已发表需求(const 新需求建立结果& 发表) {
-        if ((发表.状态 != 新需求操作状态::已建立 && 发表.状态 != 新需求操作状态::已复用)
-            || !发表.需求节点) return;
-        const auto D = *发表.需求节点;
-        if (任务服务->查询需求服务任务(D).状态 == 新需求服务任务状态::唯一任务) return;
-
-        std::lock_guard 锁(状态互斥);
-        if (停止已请求 || 停止源.stop_requested() || !消息配置) return;
-        if (std::any_of(活动消息.begin(), 活动消息.end(), [D](const auto& 项) {
-            return 项->消息.类型 == 新自我消息类型::需求承接 && 项->消息.需求节点 == D;
-        })) return;
-        if (普通消息数量已加锁() >= 消息配置->邮箱容量) {
-            return;
-        }
-        const auto 项 = std::make_shared<消息项>();
-        项->消息.消息编号 = 取得自动消息编号();
-        项->消息.类型 = 新自我消息类型::需求承接;
-        项->消息.需求节点 = D;
-        项->可处理时点 = std::chrono::steady_clock::now();
-        接纳消息已加锁(项);
-        状态变化.notify_all();
-    }
-
-    void 处理同源被认知需求候选(const 新接收认知来源& 来源, 稳定编码 原D,
-        稳定编码 自我, bool 仅承接完整 = false) {
-        using 状态 = 新需求操作状态;
-        const auto 事实 = 世界树服务->获取事实服务引用();
-        const auto 原需求 = 需求服务->查询接收认知来源需求(来源, 事实.语言服务, 事实.特征服务);
-        if (原需求.状态 != 状态::已找到) {
-            try {
-                std::wostringstream 文;
-                文 << L"M=" << 来源.键.接收消息节点.值 << L" D=" << 原D.值
-                   << L" 正式来源重读状态=" << static_cast<int>(原需求.状态);
-                (void)记录运行日志(L"自我线程", L"对方需求承接", 文.str());
-            } catch (...) {}
-            return;
-        }
-        if (!原需求.信息 || !需求属于被认知需求(*原需求.信息) || 原需求.信息->节点 != 原D
-            || !原需求.信息->已知目标 || 原需求.完整保护.empty())
-            throw std::logic_error("protected cognized demand does not match inbound source");
-        if (仅承接完整 && !原需求.信息->完整目标) return;
-
-        const 自我需求候选 候选{来源, 原D, 自我, *原需求.信息->已知目标};
-        const auto 判断 = 判定需求合法性(候选);
-        const auto 记录 = [&](const wchar_t* 阶段, const 新需求建立结果* 发表 = nullptr) {
-            try {
-                std::wostringstream 文;
-                文 << L"M=" << 来源.键.接收消息节点.值 << L" U=" << 来源.采用含义节点.值
-                   << L" 原D=" << 原D.值 << L" 原主体=" << 原需求.信息->需求主体存在节点.值
-                   << L" 候选主体=" << 自我.值
-                   << L" 结构=" << (原需求.信息->完整目标 ? L"完整" : L"待完善")
-                   << L" 合法性=" << (!判断.判定 ? L"未决"
-                        : *判断.判定 == 自我需求合法性判定::合法 ? L"合法" : L"不合法")
-                   << L" 原因=" << 判断.原因 << L" 处理=" << 阶段;
-                if (判断.正式依据) 文 << L" 正式依据=" << 判断.正式依据->值;
-                if (发表) {
-                    文 << L" 发表状态=" << static_cast<int>(发表->状态);
-                    if (发表->需求节点) 文 << L" 自我D=" << 发表->需求节点->值;
-                }
-                (void)记录运行日志(L"自我线程", L"对方需求承接", 文.str());
-            } catch (...) {}
-        };
-        if (!判断.判定 || *判断.判定 != 自我需求合法性判定::合法) {
-            记录(判断.判定 ? L"拒绝依据已保留" : L"判断材料未就绪");
-            return;
-        }
-
-        const auto 角色 = 事实.语言服务.读取正式消息角色(来源.键.接收消息节点, 新外设消息方向::接收);
-        if (角色.状态 == 新接收指代调用状态::结构不一致)
-            throw std::logic_error("cognized demand has inconsistent conversation roles");
-        if (角色.状态 != 新接收指代调用状态::已完成 || !角色.信息 || !角色.信息->事实
-            || !角色.信息->说话者 || 角色.信息->受话者 != 自我 || !角色.信息->内部交互场景
-            || !初始化结果 || !初始化结果->完成服务需求 || !外设世界) {
-            记录(L"同窗承接材料未就绪");
-            return;
-        }
-        const auto& 消息 = 角色.信息->消息;
-        const auto 窗口 = 外设世界->读取对话框来源(消息.窗口节点);
-        if (!窗口 || 窗口->定位.场景节点 != 消息.场景节点
-            || 窗口->公开宿主会话 != 消息.来源.公开宿主会话 || 窗口->对话框标识 != 消息.来源.对话框标识) {
-            记录(L"原消息窗口未核同");
-            return;
-        }
-
-        const auto 完成服务 = *初始化结果->完成服务需求;
-        if (原需求.信息->完整目标) {
-            const auto 发表 = 需求服务->建立或取得同源自我需求(
-                来源, 原D, 自我, 完成服务, 事实.语言服务, 事实.特征服务);
-            记录(L"正式承接", &发表);
-            交接同源已发表需求(发表);
-            return;
-        }
-        const auto 父 = 任务服务->读取服务需求补问父治理(完成服务, 自我);
-        if (父.状态 != 新服务需求补问父治理读取状态::已读取 || 父.完整保护.empty()) {
-            const auto 阶段 = L"持续服务取得父治理状态=" + std::to_wstring(static_cast<int>(父.状态));
-            记录(阶段.c_str());
-            return;
-        }
-        新需求目标定义 完善目标;
-        完善目标.目标特征类型概念节点 = 父.对象需求类型;
-        完善目标.目标值域概念节点 = 父.完整被认知需求概念;
-        完善目标.引用内容定位 = 新需求引用内容定位{原D, {}};
-        const auto 发表 = 需求服务->建立或取得同源自我需求(
-            来源, 原D, 自我, 父.父需求, 事实.语言服务, 事实.特征服务,
-            完善目标, 父.完整保护, 父.父任务);
-        记录(L"信息完善需求", &发表);
-        交接同源已发表需求(发表);
-    }
-
-    std::optional<新自我消息处理结果> 处理同源需求内容就绪(
-        const 新自我治理消息& 消息) {
-        新自我消息处理结果 结果;
-        结果.原消息 = 消息;
-        结果.状态 = 新自我消息处理状态::入口拒绝;
-        if (!初始化结果 || !初始化结果->自我存在 || 停止源.stop_requested()) return 结果;
-        const auto D = 需求服务->读取需求治理信息(消息.需求节点);
-        if (!D || !需求属于被认知需求(*D) || !D->首次接收认知来源) return 结果;
-        if (!D->完整目标 || D->信息完善阶段 != 新需求信息完善阶段::已完善) {
-            结果.状态 = 新自我消息处理状态::等待材料;
-            return 结果;
-        }
-        try {
-            处理同源被认知需求候选(*D->首次接收认知来源, D->节点, *初始化结果->自我存在, true);
-        } catch (const std::bad_alloc&) { return std::nullopt; }
-        结果.状态 = 新自我消息处理状态::已复核;
-        return 结果;
-    }
 
     struct 子需求合法性分组 final {
         std::vector<稳定编码> 不合法;
@@ -2692,115 +2487,6 @@ struct 新_自我线程类::实现 final {
         catch(...){工程异常终止(HY_EGO_WIDEN(__FILE__),__LINE__,L"接纳行动请求",L"自我请求邮箱接纳不变量异常。");}
     }
 
-    新自我消息接收结果 接纳前置输入(const 新前置语言输入定位& p) noexcept {
-        using S=新自我消息接收状态;
-        try {
-            if(!有效(p.来源.接收消息节点)||!有效(p.前置来源节点)||!有效(p.固定文本材料)
-                ||!有效(p.语言节点)||!有效(p.来源人类节点)||!有效(p.自我存在节点)||!有效(p.现实根场景)
-                ||p.公开宿主会话.empty()||p.来源.原文起点>=p.来源.原文终点)return {S::入口拒绝,{}};
-            std::lock_guard 锁(状态互斥);
-            if(停止已请求||线程已完成)return {S::已停止接收,{}};
-            if(!线程已进入)return {S::尚未启动,{}};
-            if(!消息配置)return {S::尚未配置,{}};
-            for(const auto& item:活动消息)if(item->消息.前置语言输入&&item->消息.前置语言输入->来源==p.来源) {
-                if(*item->消息.前置语言输入!=p)return {S::身份冲突,{}};
-                return {S::精确重复,item->结果};
-            }
-            if(普通消息数量已加锁()>=消息配置->邮箱容量)return {S::邮箱已满,{}};
-            const auto item=std::make_shared<消息项>();
-            item->消息.消息编号=取得自动消息编号();
-            if(!item->消息.消息编号)throw std::logic_error("preunderstanding self mailbox identity exhausted");
-            item->消息.类型=新自我消息类型::前置语言输入材料;item->消息.前置语言输入=p;
-            item->可处理时点=std::chrono::steady_clock::now();接纳消息已加锁(item);状态变化.notify_all();
-            return {S::已接收,item->结果};
-        }catch(const std::bad_alloc&){return {S::资源失败,{}};}
-        catch(...){工程异常终止(HY_EGO_WIDEN(__FILE__),__LINE__,L"接纳前置输入",L"同M输入邮箱定位不变量异常");}
-    }
-    std::optional<新自我消息处理结果> 承接前置分界空缺(消息项& 项,新自我消息处理结果 out) {
-        using R=新前置语言读取状态;
-        using S=新自我消息处理状态;
-        const auto& 来源=*项.前置已读回结果;
-        out.前置语言输入=来源;
-        out.状态=S::等待材料;
-        if(项.管理结果.valid()) {
-            if(项.管理结果.wait_for(std::chrono::milliseconds(0))!=std::future_status::ready)return {};
-            const auto 回执=项.管理结果.get();
-            if(!项.前置分界承接消息 || 回执.原消息!=*项.前置分界承接消息)
-                throw std::logic_error("segmentation task acceptance source mismatch");
-            out.任务承接=回执;
-            if(回执.状态==新任务承接处理状态::停止取消 || 回执.状态==新任务承接处理状态::入口拒绝) {
-                out.状态=S::停止取消;return out;
-            }
-            if(回执.状态==新任务承接处理状态::需求当前已满足)return out;
-            if(回执.状态!=新任务承接处理状态::已承接 && 回执.状态!=新任务承接处理状态::已重新启用
-                && 回执.状态!=新任务承接处理状态::既有终结)
-                throw std::logic_error("segmentation acceptance did not complete");
-            if(!回执.承接 || !回执.承接->任务 || 回执.承接->任务->需求节点!=项.前置分界子需求)
-                throw std::logic_error("segmentation acceptance did not return its original task association");
-            const auto 任务=任务服务->获取任务(回执.承接->任务->节点);
-            if(!任务 || 任务->需求节点!=*项.前置分界子需求)
-                throw std::logic_error("segmentation task association cannot be read back");
-            return out;
-        }
-        const auto 当前=接收认知->复读已筹办分界缺口(*来源.材料,停止源.get_token());
-        if(当前.状态==R::资源失败 || 当前.状态==R::前提已变化)return {};
-        if(当前.状态==R::转换已停用)return out;
-        if(当前.状态==R::来源停用 || 当前.状态==R::停止取消 || 当前.状态==R::输入不适用) {
-            out.状态=S::停止取消;return out;
-        }
-        if(当前.状态!=R::已读取 || !当前.材料)throw std::logic_error("segmentation gap unreadable");
-        if(!当前.材料->有效分界缺口)return out;
-        const auto& 目标=*当前.材料->有效分界缺口;
-        const auto& 请求=来源.原请求;
-        if(!项.前置分界承接消息) {
-            auto& 概念=世界树服务->获取事实服务引用().二次特征概念服务;
-            const auto 比较=概念.建立或取得默认二次特征概念(二次特征算法::特征材料相似度,
-                子需求比较输入(目标.特征类型),目标.特征类型);
-            if(比较.状态==二次特征概念操作状态::资源失败)return {};
-            if(!比较.概念节点)throw std::logic_error("segmentation value comparator unavailable");
-            const auto 关系=概念.建立或取得参照结果域概念(*比较.概念节点,二次特征结果域种类::包含于参照值域);
-            if(关系.状态==二次特征概念操作状态::资源失败)return {};
-            if(!关系.概念节点)throw std::logic_error("segmentation value comparator relation unavailable");
-            if(停止源.stop_requested()){out.状态=S::停止取消;return out;}
-            const 新普通需求建立请求 建立请求{请求.父需求节点,目标.范围,
-                {目标.特征类型,新需求目标形式::值,目标.特征类型,关系.概念节点,{}},
-                新需求来源类型::任务子目标,请求.父任务节点,{}};
-            const auto 建立=需求服务->建立或取得普通需求已核验(建立请求,true);
-            if(建立.需求节点) {
-                if(项.前置分界子需求 && 项.前置分界子需求!=建立.需求节点)
-                    throw std::logic_error("segmentation demand changed during continuation");
-                项.前置分界子需求=建立.需求节点;
-            }
-            if(建立.状态==新需求操作状态::资源失败 || 建立.状态==新需求操作状态::前提已变化
-                || 建立.状态==新需求操作状态::目标内容依赖未就绪)return {};
-            if(!建立.需求节点 || (建立.状态!=新需求操作状态::已建立 && 建立.状态!=新需求操作状态::已复用))
-                throw std::logic_error("segmentation demand creation or reuse failed");
-            const auto D=*建立.需求节点;
-            const auto 需求=需求服务->获取需求(D);
-            if(!需求 || 需求->父需求节点!=请求.父需求节点 || 需求->来源承接节点!=请求.父任务节点
-                || 需求->目标存在节点!=目标.范围 || 需求->目标.目标特征类型概念节点!=目标.特征类型)
-                throw std::logic_error("segmentation demand could not be read back");
-            if (需求->活动状态 != 新需求活动状态::活动) return out;
-            const auto 判断 = 判定需求合法性(D, 自我需求承接依据::前置分界);
-            if (!判断.判定) { out.状态 = 新自我消息处理状态::等待材料; return out; }
-            if (*判断.判定 == 自我需求合法性判定::不合法) return out;
-            新任务承接消息 承接{项.消息.消息编号,D,新任务承接依据::自我前置分界};
-            承接.前置分界来源=来源;
-            项.前置分界承接消息=std::move(承接);
-        }
-        const auto 接收=任务管理->提交消息(*项.前置分界承接消息);
-        switch(接收.状态) {
-        case 新任务承接接收状态::已接收:case 新任务承接接收状态::精确重复:
-            if(!接收.处理结果.valid())throw std::logic_error("segmentation acceptance future missing");
-            项.管理结果=接收.处理结果;
-            return {};
-        case 新任务承接接收状态::邮箱已满:case 新任务承接接收状态::尚未启动:
-        case 新任务承接接收状态::资源失败:return {};
-        case 新任务承接接收状态::已停止接收:out.状态=S::停止取消;return out;
-        default:throw std::logic_error("segmentation task acceptance rejected");
-        }
-    }
-
     std::optional<新需求目标定义> 组织独立学习目标(std::uint32_t 槽, 特征取值位置 位置) {
         const auto 事实 = 世界树服务->获取事实服务引用();
         const auto 类型 = 事实.特征概念服务.读取当前先天特征类型槽(槽);
@@ -2893,83 +2579,6 @@ struct 新_自我线程类::实现 final {
         return 已完成;
     }
 
-    std::optional<新自我消息处理结果> 处理前置语言输入材料(消息项& 项) {
-        using R=新前置语言读取状态;
-        try {
-            if(!接收认知||!任务服务||!任务管理||!需求服务||!初始化结果||!初始化结果->自我存在||!项.消息.前置语言输入)
-                throw std::logic_error("preunderstanding self dependencies missing");
-            const auto& p=*项.消息.前置语言输入;
-            新自我消息处理结果 out;out.原消息=项.消息;
-            if(p.自我存在节点!=*初始化结果->自我存在)throw std::logic_error("preunderstanding self identity conflict");
-            if(项.前置已读回结果 && 项.前置已读回结果->材料
-                && 项.前置已读回结果->材料->有效分界缺口 && 项.前置筹办传输已释放)
-                return 承接前置分界空缺(项,std::move(out));
-            if(!项.前置工作) {
-                if(!项.前置请求) {
-                if(停止源.stop_requested()){out.状态=新自我消息处理状态::停止取消;return out;}
-                const auto fresh=接收认知->确认前置输入已接纳(p);
-                if(fresh==接收行动请求交接确认状态::输入拒绝){out.状态=新自我消息处理状态::停止取消;return out;}
-                if(fresh!=接收行动请求交接确认状态::已确认&&fresh!=接收行动请求交接确认状态::精确重复)
-                    throw std::logic_error("fresh preunderstanding source or context rejected");
-                const auto D=需求服务->查询根需求(新需求根角色::服务);
-                if(!D)throw std::logic_error("service parent root missing");
-                const auto parent=任务服务->建立前置语言材料父任务(p.自我存在节点,*D);
-                if(parent.状态==新任务治理承接状态::尚未初始化)return {};
-                if((parent.状态!=新任务治理承接状态::已读回&&parent.状态!=新任务治理承接状态::既有终结任务)||!parent.任务)
-                    throw std::logic_error("material parent association unreadable");
-                项.前置请求=新任务前置语言输入请求{p,*D,parent.任务->节点};
-                }
-                const auto accepted=任务管理->提交前置语言输入筹办(*项.前置请求);
-                switch(accepted.状态) {
-                case 新任务工作接收状态::已接收:case 新任务工作接收状态::精确重复:
-                    if(!accepted.工作||!accepted.处理结果.valid())throw std::logic_error("material acceptance future missing");
-                    项.前置工作=accepted.工作;项.前置结果=accepted.处理结果;break;
-                case 新任务工作接收状态::任务已占用:case 新任务工作接收状态::邮箱已满:case 新任务工作接收状态::尚未启动:return {};
-                case 新任务工作接收状态::已停止接收:out.状态=新自我消息处理状态::停止取消;return out;
-                default:throw std::logic_error("material manager acceptance rejected");
-                }
-            }
-            if (!项.前置已读回结果) {
-                if(项.前置结果.wait_for(std::chrono::milliseconds(0))!=std::future_status::ready)return {};
-                const auto& 原=项.前置结果.get();
-                const auto read=任务管理->读取前置语言输入筹办结果(*项.前置工作);
-                if(!read)return {};
-                if(read->原请求!=*项.前置工作||原.原请求!=read->原请求||!read->前置语言输入||!原.前置语言输入
-                    ||*原.前置语言输入!=*read->前置语言输入||read->前置语言输入->原请求!=*项.前置请求)
-                    throw std::logic_error("material future and independent result mismatch");
-                项.前置已读回结果=*read->前置语言输入;
-            }
-            if (!项.前置筹办传输已释放) {
-                const auto 释放=任务管理->确认前置语言输入筹办已读回(*项.前置工作);
-                if(释放!=新任务工作操作状态::已完成&&释放!=新任务工作操作状态::无变化)
-                    throw std::logic_error("material transport release failed");
-                项.前置筹办传输已释放 = true;
-            }
-            const auto& r=*项.前置已读回结果;
-            if(r.状态==R::资源失败)throw std::logic_error("material resource failure is not a language gap");
-            if(停止源.stop_requested()){out.状态=新自我消息处理状态::停止取消;return out;}
-            if(r.状态!=R::转换已停用 && !推进前置词条归类需求(项,r))return {};
-            out.前置语言输入=r;
-            const auto ack=接收认知->确认前置输入已筹办(r);
-            if(ack==接收行动请求交接确认状态::资源失败||ack==接收行动请求交接确认状态::来源冲突)
-                throw std::logic_error("material cognition result acknowledgement failed");
-            switch(r.状态) {
-            case R::已读取:
-                if(!r.材料)throw std::logic_error("read material absent");
-                out.状态=r.材料->可重入原认知 ? 新自我消息处理状态::已复核 : 新自我消息处理状态::等待材料;break;
-            case R::转换已停用:case R::前提已变化:out.状态=新自我消息处理状态::等待材料;break;
-            case R::来源停用:case R::停止取消:out.状态=新自我消息处理状态::停止取消;break;
-            case R::输入不适用:out.状态=新自我消息处理状态::入口拒绝;break;
-            case R::资源失败:throw std::logic_error("material resource failure is not a language gap");
-            default:throw std::logic_error("material result state unknown");
-            }
-            if(ack==接收行动请求交接确认状态::输入拒绝)out.状态=新自我消息处理状态::停止取消;
-            if(out.状态==新自我消息处理状态::等待材料 && r.材料 && r.材料->有效分界缺口) {
-                return 承接前置分界空缺(项,std::move(out));
-            }
-            return out;
-        }catch(...){工程异常终止(HY_EGO_WIDEN(__FILE__),__LINE__,L"处理前置输入材料",L"输入父域、原工作读回或结果确认异常");}
-    }
     enum class 发生承接资格状态 {
         已核验, 等待正式登记, 等待本窗身份对应, 前提已变化, 来源不适用, 依赖未就绪, 资源失败
     };
@@ -3394,49 +3003,6 @@ struct 新_自我线程类::实现 final {
         return true;
     }
 
-    void 处理本窗新认知(稳定编码 外设场景) {
-        if (!交互取材本能) return;
-        {
-            std::lock_guard 锁(状态互斥);
-            const auto 项 = 窗口服务观察.find(外设场景);
-            if (停止已请求 || 项 == 窗口服务观察.end() || 项->second.来源已关闭) return;
-        }
-        const auto 续办 = 交互取材本能->确认并登记本窗服务对象(外设场景);
-        if (!续办) return;
-        std::lock_guard 锁(状态互斥);
-        const auto 项 = 窗口服务观察.find(外设场景);
-        if (停止已请求 || 项 == 窗口服务观察.end() || 项->second.来源已关闭
-            || 项->second.确认 != 续办->确认 || 项->second.内部场景 != 续办->内部场景
-            || 项->second.内部对端 != 续办->内部对端) return;
-        项->second.状态 = 续办->状态;
-        项->second.登记认知来源 = 续办->登记认知来源;
-        项->second.登记认知存在 = 续办->登记认知存在;
-    }
-
-    void 处理同窗状态材料(稳定编码 来源状态) {
-        if (!交互取材本能 || !世界树服务) return;
-        const auto S = 世界树服务->获取事实服务引用().状态服务.获取状态(来源状态);
-        if (!S) return;
-        std::vector<新窗口服务观察> 原待办;
-        {
-            std::lock_guard 锁(状态互斥);
-            for (const auto& [id, 记录] : 窗口服务观察) {
-                (void)id;
-                if (!记录.来源已关闭 && 记录.内部对端 == S->被描述存在节点)
-                    原待办.push_back(记录);
-            }
-        }
-        for (const auto& 原 : 原待办) {
-            auto 更新 = 交互取材本能->续判同窗正式材料(原, 来源状态);
-            if (!更新) continue;
-            std::lock_guard 锁(状态互斥);
-            const auto 当前 = 窗口服务观察.find(原.外设场景);
-            if (停止已请求 || 当前 == 窗口服务观察.end() || 当前->second.来源已关闭
-                || 当前->second.确认 != 原.确认 || 当前->second.内部对端 != 原.内部对端
-                || 当前->second.最近材料 != 原.最近材料) continue;
-            当前->second = std::move(*更新);
-        }
-    }
 
     std::optional<新行动请求承接来源> 读取发生承接来源(const 新需求发生关联& 发生) {
         if (!需求服务 || !初始化结果 || !初始化结果->自我存在) return {};
@@ -3476,10 +3042,6 @@ struct 新_自我线程类::实现 final {
             }
             结果.结果状态接收状态 = 项.已通知事实;
             try {
-                if (!项.已处理同窗材料) {
-                    处理同窗状态材料(消息.来源状态节点);
-                    项.已处理同窗材料 = true;
-                }
                 if (需求服务) {
                     const auto 发生 = 需求服务->读取主体需求发生关联按状态(消息.来源状态节点);
                     if (发生.关联) 后继来源 = 读取发生承接来源(*发生.关联);
@@ -4742,29 +4304,6 @@ struct 新_自我线程类::实现 final {
                 项.来源请求裁决 = std::move(裁决);
                 提交(*项.来源请求裁决);
                 return 结果;
-            }
-            // 原工作反馈只是触发。开放问另有表达任务，不产生子需求项或替代原因果裁决。
-            if (!项.因果子需求回执 && 开放询问 && 初始化结果 && 初始化结果->自我存在
-                && 筹办.状态==新任务筹办处理状态::完整无候选并进入等待
-                && 筹办.因果子需求提议 && 筹办.因果子需求提议->状态==新任务因果子需求提议状态::无需子需求
-                && 筹办.因果子需求提议->依据 && 筹办.因果子需求提议->依据->请求.来源前驱上下文
-                && 筹办.原工作==定位.原工作 && 筹办.原工作.种类==新任务工作种类::查找方法
-                && 筹办.工作结果 && 筹办.工作结果->原请求==定位.原工作
-                && 筹办.工作结果->状态==新任务工作处理状态::已发布完整无候选
-                && 筹办.独立消费 && 筹办.独立消费->状态==新任务治理候选消费状态::已进入等待条件
-                && 筹办.独立消费->读回.状态==新任务治理候选读回状态::已读回完整无候选
-                && 筹办.独立消费->读回.材料 && 筹办.独立消费->读回.材料->查询完整
-                && 筹办.独立消费->读回.材料->候选方法节点组.empty()) {
-                auto 已取=任务管理->取筹办反馈提议(定位,停止);
-                if (!已取) {结果.状态=新自我消息处理状态::已交接未收回;return 结果;}
-                const auto 当前=完整提议(std::move(*已取));
-                const auto& 批=*筹办.独立消费->读回.材料;
-                if (当前==*筹办.因果子需求提议 && 当前.依据 && 批.任务节点==定位.任务节点
-                    && 当前.依据->请求.父任务节点==批.任务节点 && 当前.依据->请求.父需求节点==批.需求节点
-                    && !读取唯一筹办来源行动请求(当前)) {
-                    检查停止();
-                    推进服务取得表达(当前,停止,{});
-                }
             }
             if (!项.因果子需求回执) {
                 if (!筹办.因果子需求提议 || !筹办.因果子需求提议->依据
@@ -6590,240 +6129,11 @@ struct 新_自我线程类::实现 final {
         活动消息.clear();
     }
 
-    新自我场景需求取用观察 取用现代场景后答(接收需求认知服务& 接收服务,std::stop_token 停止,
-        const 接收需求认知观察& 交付,稳定编码 自我,const 新正式整数补问答复材料& 材料,
-        const 新值陈述信息& 条目) {
-        const auto& 答复 = 材料.答复;
-        const auto& 需求 = 条目.说话者调整需求;
-        if (!交付.待取用场景答复 || 交付.待取用场景答复 != 答复.答复 || 答复.原消息 != 交付.M
-            || !答复.发送 || 答复.发送 != 材料.发送 || 答复.所求项 != 材料.所求项 || !答复.关系概念
-            || 条目.陈述节点 != 材料.被问信息 || 条目.期望值答复 != 答复.答复
-            || !需求 || !有效(需求->原消息角色事实) || 需求->内部交互场景 != 材料.内部交互场景
-            || 条目.内容.说话者 != 材料.受询者 || 材料.询问者 != 自我)
-            throw std::logic_error("scene answer delivery disagrees with its verified source");
-
-        新自我场景需求取用观察 观察{条目.内容.来源消息,条目.陈述节点,材料.内部交互场景,
-            需求->原消息角色事实,材料.受询者,自我,false,!条目.内容.特征类型,{},
-            新自我场景需求取用观察::后答材料{材料.原提问,材料.发送,材料.所求项,答复.答复,
-                答复.原消息,*答复.关系概念,答复.单位,答复.准确整数}};
-
-        if (停止.stop_requested()) return 观察;
-        const auto 目标 = 接收服务.读取场景后答现实目标(条目.陈述节点,答复.答复,停止);
-        using 目标状态 = 场景后答现实目标状态;
-        if (目标.状态 == 目标状态::非本类 || (目标.状态 == 目标状态::已读取) != 目标.信息.has_value())
-            throw std::logic_error("scene answer target result is inconsistent");
-        auto& 后答 = *观察.后答;
-        后答.现实目标状态 = 目标.状态;
-        if (目标.状态 == 目标状态::资源失败 || 目标.状态 == 目标状态::前提已变化
-            || 目标.状态 == 目标状态::停止 || 停止.stop_requested()) return 观察;
-
-        if (目标.信息) {
-            const auto& 读据 = *目标.信息;
-            后答.现实目标 = 新自我场景需求取用观察::后答材料::目标身份{
-                读据.容器,读据.成员,读据.组成关系,读据.正式特征类型};
-            if (需求服务) {
-                const auto D = 需求服务->读取场景后答首次需求(观察.原消息,观察.场景需求);
-                const 新现代场景后答首次来源 固定来源{观察.场景需求,答复.答复};
-                if (D && D->现代场景后答首次来源 == 固定来源 && D->执行域 == 新需求执行域::被认知
-                    && D->完整目标 && D->完整目标->目标存在节点 == 读据.成员
-                    && D->完整目标->目标.目标特征类型概念节点 == 读据.正式特征类型
-                    && D->完整目标->目标.目标形式 == 新需求目标形式::值)
-                    观察.被认知需求 = D->节点;
-            }
-        }
-        if (停止.stop_requested()) return 观察;
-        if (!观察.被认知需求) {
-            接收服务.延后场景答复取用(交付.M,答复.答复);
-            return 观察;
-        }
-        const auto 确认 = 接收服务.确认场景答复已取用(交付.M,答复.答复,观察.场景需求);
-        if (确认 == 接收行动请求交接确认状态::来源冲突)
-            throw std::logic_error("scene answer adoption acknowledgement source mismatch");
-        return 观察;
-    }
-
-    // 单一认知消费者。工作占用由 manager 持有，读回后只交付本段进度。
-    struct 来话交接 final {
-        std::optional<新来话模式段> 待派;
-        std::optional<新任务来话模式请求> 请求;
-        新前置语言筹办接收结果 在途;
-        std::optional<新任务来话模式结果> 已收;
-        std::optional<新任务工作接收状态> 上次交接状态;
-        std::optional<稳定编码> 根,父任务;
-        std::chrono::steady_clock::time_point 下次{};
-        std::chrono::steady_clock::time_point 巡查让至{};
-        bool 有事() const {return 待派||在途.工作||已收;}
-    };
-    bool 办理来话交接(来话交接& j,std::stop_token stop) {
-        using S=新任务工作接收状态;
-        using A=新任务工作操作状态;
-        using namespace std::chrono;
-        if(!任务管理||!任务服务||!需求服务||!接收认知)throw std::logic_error("inbound work not wired");
-#ifdef HY_EGO_DEBUG_LOG_RECEIVED_DEMAND_SCHED
-        // 只记录交接已有值。入口相对上轮期限的偏差用于区分计划退让和实际调度延迟。
-        const auto 交接起=steady_clock::now();
-        const auto 原定时点=j.下次;
-        const auto 记交接=[&](std::wstring_view 阶段,const 新来话模式段& 段,
-            int 状态,std::uint64_t 工作=0) noexcept {
-            try {
-                std::wostringstream 文;
-                文 << L"PID=" << ::GetCurrentProcessId() << L" M=" << 段.定位.来源.接收消息节点.值 << L" 工序=" << static_cast<int>(段.工序)
-                   << L" D=" << j.根.value_or(稳定编码{}).值 << L" T=" << j.父任务.value_or(稳定编码{}).值
-                   << L" 工作=" << 工作 << L" 状态=" << 状态
-                   << L" 入口毫秒=" << duration_cast<milliseconds>(交接起.time_since_epoch()).count()
-                   << L" 计划时点毫秒=" << duration_cast<milliseconds>(原定时点.time_since_epoch()).count()
-                   << L" 到期偏差毫秒=" << duration_cast<milliseconds>(交接起-原定时点).count()
-                   << L" 本次耗时毫秒=" << duration_cast<milliseconds>(steady_clock::now()-交接起).count();
-                (void)调试日志<调试切片::RECEIVED_DEMAND_SCHED>(L"自我线程", 阶段, 文.str());
-            } catch (...) {}
-        };
-#endif
-        j.下次=steady_clock::now()+milliseconds(500);
-        try {
-            if(j.在途.工作) {
-                const auto& w=*j.在途.工作;
-                if(!j.在途.处理结果.valid())throw std::logic_error("missing inbound future");
-                if(j.在途.处理结果.wait_for(milliseconds(0))!=std::future_status::ready)
-                    throw std::logic_error("inbound notification before result");
-                // 仅已通知后的独立读取缺资源才重读；不重派原工作。
-                j.下次=steady_clock::now()+有界等待时长(消息配置->资源重试间隔毫秒);
-                const auto 已读=任务管理->读取来话模式段结果(w);
-                if(!已读)return false;
-                const auto& 原=j.在途.处理结果.get();
-                if(原.原请求!=w||原.状态!=新任务工作处理状态::来话模式段已返回||!原.来话模式段
-                    ||已读->状态!=原.状态||已读->来话模式段!=原.来话模式段||!w.来话模式段
-                    ||原.来话模式段->原请求!=*w.来话模式段)
-                    throw std::logic_error("inbound worker receipt mismatch");
-                j.已收=原.来话模式段;
-                const auto ack=任务管理->确认来话模式段已读回(w);
-                if(ack!=A::已完成&&ack!=A::无变化)throw std::logic_error("inbound acknowledgement failed");
-#ifdef HY_EGO_DEBUG_LOG_RECEIVED_DEMAND_SCHED
-                记交接(L"来话工作核收",w.来话模式段->输入,static_cast<int>(ack),w.工作编号);
-#endif
-                j.在途={};
-            }
-            if(stop.stop_requested())return false;
-            if(j.已收) {
-                const auto& 段=j.已收->原请求.输入;
-                using R=新前置语言读取状态;
-                if ((段.工序==新来话模式工序::词出现复核 || 段.工序==新来话模式工序::称名复核)
-                    && j.已收->读回.状态==R::已读取) {
-                    bool 封存;
-                    {
-                        std::lock_guard 锁(状态互斥);
-                        封存=停止已请求 || 已结束窗口来源会话.contains(段.定位.外设来源.公开宿主会话);
-                    }
-                    const auto s=封存 || !接收认知->核准待派来话段(段) ? R::来源停用
-                        : 交付来话首次名称(*j.已收,独立学习.get(),stop);
-                    if (s==R::资源失败) {
-                        j.下次=steady_clock::now()+有界等待时长(消息配置->资源重试间隔毫秒);
-                        return false;
-                    }
-                    if (s!=R::已读取) j.已收->读回={s};
-                }
-                if (独立学习 && j.已收->读回.状态==R::已读取 && !j.已收->读回.后续
-                    && (段.工序==新来话模式工序::结构 || 段.工序==新来话模式工序::复核)
-                    && 接收认知->核准待派来话段(段)) {
-                    新学习激活定位 提示{};
-                    auto 学=接收认知->交付关系学习(段,j.已收->读回,独立学习->学习,独立学习->任务,提示,stop);
-                    if(学==R::已读取 && 提示.实例号 && 任务管理){
-                        const auto 回=任务管理->提示学习已承接(提示);
-                        using H=新学习提示接收;
-                        if(回==H::暂忙)学=R::资源失败;
-                        if(回==H::已停止)学=R::停止取消;
-                        if(回==H::身份冲突 || 回==H::未启用)学=R::前提已变化;
-                    }
-                    if (学==R::资源失败) {
-                        j.下次=steady_clock::now()+有界等待时长(消息配置->资源重试间隔毫秒);
-                        return false;
-                    }
-                    if (学!=R::已读取) j.已收->读回={学};
-                }
-                接收认知->接收来话模式段(段,j.已收->读回);
-                if (j.已收->读回.状态==R::前提已变化)
-                    j.巡查让至=steady_clock::now()+std::chrono::milliseconds(500);
-#ifdef HY_EGO_DEBUG_LOG_RECEIVED_DEMAND_SCHED
-                记交接(L"来话交回认知",j.已收->原请求.输入,static_cast<int>(j.已收->读回.状态));
-#endif
-                j.已收.reset();j.下次=steady_clock::now();
-                return true;
-            }
-            if(!j.待派)return false;
-            const auto 已封存=[&]{
-                std::lock_guard 锁(状态互斥);
-                return 已结束窗口来源会话.contains(j.待派->定位.外设来源.公开宿主会话);
-            };
-            const auto 放回封存=[&]{
-                接收认知->接收来话模式段(*j.待派,{新前置语言读取状态::来源停用});
-                j.待派.reset();j.请求.reset();
-                if(!j.父任务)j.根.reset();
-            };
-            if(已封存()){放回封存();return true;}
-            if(!j.请求) {
-                if(!j.父任务) {
-                    // 待派段只保留长期根的定位，取得任务锁后仍由任务所有者完整核根。
-                    if(!j.根)j.根=需求服务->查询根需求(新需求根角色::服务);
-                    if(!j.根)throw std::logic_error("missing inbound service root");
-                    const auto 取得=任务服务->尝试取得来话父任务(j.待派->定位.自我存在节点,*j.根);
-                    if(!取得) {
-                        // 任务锁忙时在两次定时认知扫描间让出并重试，不占用自我线程等待。
-                        j.下次=steady_clock::now()+milliseconds(50);
-#ifdef HY_EGO_DEBUG_LOG_RECEIVED_DEMAND_SCHED
-                        记交接(L"来话父任务锁忙",*j.待派,-1);
-#endif
-                        return false;
-                    }
-                    const auto& 父=*取得;
-#ifdef HY_EGO_DEBUG_LOG_RECEIVED_DEMAND_SCHED
-                    记交接(L"来话父任务核验",*j.待派,static_cast<int>(父.状态));
-#endif
-                    if(父.状态==新任务治理承接状态::尚未初始化||父.状态==新任务治理承接状态::资源失败)return false;
-                    if((父.状态!=新任务治理承接状态::已读回&&父.状态!=新任务治理承接状态::既有终结任务)||!父.任务)
-                        throw std::logic_error("invalid inbound parent");
-                    j.父任务=父.任务->节点;
-                }
-                j.请求=新任务来话模式请求{*j.待派,*j.根,*j.父任务};
-            }
-            if(stop.stop_requested())return false;
-            if(已封存()||!接收认知->核准待派来话段(*j.待派)){放回封存();return true;}
-            auto ret=任务管理->提交来话模式段(*j.请求);
-            if (j.上次交接状态!=ret.状态) {
-                j.上次交接状态=ret.状态;
-                (void)记录运行日志(L"接收需求认知",L"来话取材接纳变化",
-                    L"M="+std::to_wstring(j.待派->定位.来源.接收消息节点.值)+L" T="+std::to_wstring(j.父任务->值)
-                    +L" phase="+std::to_wstring(int(j.待派->工序))+L" status="+std::to_wstring(int(ret.状态))
-                    +L" work="+std::to_wstring(ret.工作 ? ret.工作->工作编号 : 0));
-            }
-#ifdef HY_EGO_DEBUG_LOG_RECEIVED_DEMAND_SCHED
-            记交接(L"来话派发返回",*j.待派,static_cast<int>(ret.状态),ret.工作 ? ret.工作->工作编号 : 0);
-#endif
-            switch(ret.状态) {
-            case S::已接收:case S::精确重复:
-                if(!ret.工作||!ret.处理结果.valid()||ret.工作->来话模式段!=j.请求)
-                    throw std::logic_error("invalid inbound allocation");
-                j.在途=std::move(ret);j.待派.reset();j.请求.reset();
-                j.下次=steady_clock::time_point::max();break;
-            case S::任务已占用:case S::邮箱已满:case S::尚未启动:case S::资源失败:case S::已停止接收:break;
-            default:throw std::logic_error("inbound dispatch rejected");
-            }
-        }catch(const std::bad_alloc&){j.下次=steady_clock::now()+milliseconds(500);}
-        catch(const std::length_error&){j.下次=steady_clock::now()+milliseconds(500);}
-        return false;
-    }
-
-    来话交接 来话;
     std::optional<std::chrono::steady_clock::time_point> 首次重试;
     bool 治理已开始 = false;
 
     // 由 manager 在调度锁外取一次就绪批。未完成的异步工作只保留原句柄。
     void 推进治理一轮() noexcept {
-        const auto 收束取材=[&]{
-            if (接收认知) 接收认知->收束文件解释();
-            if(来话.在途.工作&&任务管理) {
-                (void)任务管理->移交停止来话模式段(*来话.在途.工作);
-                来话.在途={};
-            }
-        };
         try {
             std::unique_lock 锁(状态互斥); 治理分段计时::记(L"等状态锁");
             if (!线程已进入 || 线程已完成) return;
@@ -6860,10 +6170,7 @@ struct 新_自我线程类::实现 final {
                 // 只在轮首合入通知。活动表始终覆盖处理中和等待项，供去重、容量及停止收口。
                 转入待转交事实变化已加锁();
                 if (来话待核工作) {
-                    if (!来话.在途.工作 || 来话.在途.工作->工作编号 != 来话待核工作)
-                        throw std::logic_error("unexpected inbound completion");
-                    来话待核工作 = 0;
-                    来话.下次 = std::chrono::steady_clock::now();
+                    throw std::logic_error("unbound legacy inbound completion");
                 }
                 if (最终服务工作待唤醒.exchange(false)) {
                     const auto 当前 = std::chrono::steady_clock::now();
@@ -6910,12 +6217,13 @@ struct 新_自我线程类::实现 final {
                         单次结果 = 处理完整服务需求材料(*项);
                     else if (项->消息.类型 == 新自我消息类型::行动请求承接)
                         单次结果 = 处理行动请求承接(*项);
-                    else if(项->消息.类型==新自我消息类型::前置语言输入材料)
-                        单次结果=处理前置语言输入材料(*项);
+                    else if (项->消息.类型==新自我消息类型::前置语言输入材料 || 项->消息.类型==新自我消息类型::同源需求内容就绪) {
+                        单次结果.emplace();
+                        单次结果->原消息=项->消息;
+                        单次结果->状态=新自我消息处理状态::等待材料;
+                    }
                     else if (项->消息.类型 == 新自我消息类型::等待任务复核)
                         单次结果 = 处理等待复核(*项);
-                    else if (项->消息.类型 == 新自我消息类型::同源需求内容就绪)
-                        单次结果 = 处理同源需求内容就绪(项->消息);
                     else {
                         单次结果 = 处理消息(*项, 后继来源);
                         // DEP-READY-WAKE B：就绪通知接纳资源失败不丢弃，按资源重试间隔重投。
@@ -6992,292 +6300,6 @@ struct 新_自我线程类::实现 final {
                 本轮.clear();
                 if (停止已请求 || 停止源.stop_requested()) break;
 
-                if (!待处理新外设场景.empty()) {
-                    auto 待办 = 待处理新外设场景.extract(待处理新外设场景.begin());
-                    const auto 场景 = 待办.value();
-                    if (窗口服务观察.contains(场景)) continue;
-                    if (!交互取材本能) throw std::logic_error("window interactor source not bound");
-                    锁.unlock(); 治理分段计时::记(L"治理锁内",7574);
-                    auto 记录 = 交互取材本能->处理新外设窗口(场景);
-                    治理分段计时::记(L"处理外设窗口"); 锁.lock(); 治理分段计时::记(L"等状态锁");
-                    记录.已由新窗触发 = true;
-                    记录.来源已关闭 = 已结束窗口来源会话.contains(记录.内部会话);
-                    窗口服务观察.emplace(场景, std::move(记录));
-                    continue;
-                }
-                if (!待核临时交互确认.empty()) {
-                    auto 待核 = 待核临时交互确认.extract(待核临时交互确认.begin());
-                    锁.unlock(); 治理分段计时::记(L"治理锁内",7584);
-                    const auto& [会话, 对话框] = 待核.value();
-                    if (!交互取材本能) throw std::logic_error("window interactor source not bound");
-                    const auto 来源 = 交互取材本能->获取已确认窗口交互事实(会话, 对话框);
-                    const auto& 回执 = 来源.确认;
-                    治理分段计时::记(L"核外设窗口"); 锁.lock(); 治理分段计时::记(L"等状态锁");
-                    if (回执.状态 == 新外设事实状态::结构不一致 || 回执.状态 == 新外设事实状态::资源失败)
-                        throw std::logic_error("confirmed temporary interaction source read failed");
-                    if (停止源.stop_requested() || 回执.状态 != 新外设事实状态::已完成) continue;
-                    if (!回执.确认 || !回执.场景 || !回执.窗口 || !来源.本窗外设对端)
-                        throw std::logic_error("confirmed temporary source payload is incomplete");
-                    if (已结束窗口来源会话.contains(会话)) continue;
-                    const auto 本次 = 窗口服务观察.find(*回执.场景);
-                    if (本次 == 窗口服务观察.end())
-                        throw std::logic_error("confirmed interaction has no matching new window event");
-                    if (本次->second.确认 == 回执.确认 && 本次->second.状态 != 新窗口服务观察状态::前提已变化)
-                        continue;
-
-                    锁.unlock(); 治理分段计时::记(L"治理锁内",7602);
-                    auto 记录 = 交互取材本能->处理新外设窗口(*回执.场景);
-                    治理分段计时::记(L"接受新窗口"); 锁.lock(); 治理分段计时::记(L"等状态锁");
-                    记录.已由新窗触发 = true;
-                    记录.续办次数 = 本次->second.续办次数 + 1;
-                    记录.来源已关闭 = 已结束窗口来源会话.contains(会话);
-                    记录.最近材料 = 本次->second.最近材料;
-                    记录.材料时刻下限 = (std::max)(记录.材料时刻下限, 本次->second.材料时刻下限);
-                    记录.材料续判次数 = 本次->second.材料续判次数;
-                    本次->second = std::move(记录);
-                    continue;
-                }
-                if(接收认知&&来话.有事()&&std::chrono::steady_clock::now()>=来话.下次) {
-                    锁.unlock(); 治理分段计时::记(L"治理锁内",7615);
-                    const bool 已交付=办理来话交接(来话,停止源.get_token());
-                    治理分段计时::记(L"来话交接"); 锁.lock(); 治理分段计时::记(L"等状态锁");
-                    if(停止已请求||停止源.stop_requested())break;
-                    if(已交付)最近接收认知推进={};
-                }
-                const auto 此拍=std::chrono::steady_clock::now();
-                if (接收认知 && (接收认知待唤醒 || 此拍 >= 最近接收认知推进 + std::chrono::milliseconds(500))) {
-                    // 清标志在扫描前，锁外调用后不覆盖其间新通知。
-                    const bool 由唤醒=接收认知待唤醒;
-                    接收认知待唤醒=false;
-                    auto* provider=接收认知;const auto token=停止源.get_token();
-                    bool 行动请求已入邮箱=false;
-                    bool 本拍新待派=false;
-                    const auto 本自我=初始化结果 ? 初始化结果->自我存在 : std::nullopt;
-                    std::optional<新自我场景需求取用观察> 场景需求取用;
-                    锁.unlock(); 治理分段计时::记(L"治理锁内",7631);
-                    try {
-                        try {
-                            std::wostringstream 诊断;
-                            诊断<<L"由唤醒="<<(由唤醒 ? 1 : 0);
-                            (void)调试日志<调试切片::RECEIVED_DEMAND_SCHED>(L"自我线程",L"推进接收需求认知入口",诊断.str());
-                        } catch (...) {}
-                        // 每轮仅处理上轮发生冲突的来源。新的冲突交给下一轮，不能在这里循环发送。
-                        std::set<稳定编码> 重读;
-                        重读.swap(待重读交往来源);
-                        for (const auto M:重读) {
-                            if (token.stop_requested()) break;
-                            if (provider->来话会话仍活跃(M)) 重读服务取得目标(M,token);
-                        }
-                        std::optional<新来话模式段> 本次待派;
-                        const auto observed=provider->分段推进一次(token,本次待派,
-                            [&](const 新来话模式段& q,const 新来话名称读据& 证) {
-                                return 交付文件首次名称(q,证,独立学习.get(),token);
-                            },[&](std::function<void()> 作业){return 任务管理->派发阅读(std::move(作业));});
-                        if (observed && observed->待学句式 && !token.stop_requested() && 独立学习 && 独立学习->句式目标) {
-                            const auto& 源=*observed->待学句式;
-                            const auto& 队=独立学习->队列;
-                            if (源.受话者!=队.自我 || 源.原消息!=observed->M || 源.查验依据.size()!=4)
-                                throw std::logic_error("unresolved source binding changed");
-                            const 新学习所求 求{新学习缺口::句式,源.阶段,独立学习->句式目标->目标特征类型概念节点,源.查验依据.back()};
-                            const auto ret=独立学习->学习.登记或补充({队.自我,队.队列,求,源,{},true,队.实例号});
-                            using J=decltype(ret.状态);
-                            if (ret.状态!=J::已建立 && ret.状态!=J::已补充 && ret.状态!=J::已复用
-                                && ret.状态!=J::已停止 && ret.状态!=J::前提已变化 && ret.状态!=J::资源失败 && ret.状态!=J::未就绪)
-                                throw std::logic_error("unresolved structure rejected by learning owner");
-                            (void)记录运行日志(L"独立学习",L"完整原话句式缺口",L"M="+std::to_wstring(源.原消息.值)
-                                +L" pre="+std::to_wstring(源.阶段.值)+L" result="+std::to_wstring(static_cast<int>(ret.状态)));
-                        }
-                        if (observed && !observed->文件来文 && observed->M.值 && !token.stop_requested()
-                            && (observed->阶段==接收需求认知阶段::已保存场景信息
-                                || observed->阶段==接收需求认知阶段::已读回认知主张
-                                || observed->待学句式 || observed->已核缺名) && !observed->待取用场景答复
-                            && !重读.contains(observed->M))
-                            重读服务取得目标(observed->M,token);
-                        if(本次待派) {
-                            if(来话.有事())throw std::logic_error("duplicate inbound dispatch");
-                            来话.待派=std::move(本次待派);
-                            本拍新待派=true;
-                            来话.下次=std::chrono::steady_clock::now();
-                        }
-                        if(!token.stop_requested()&&observed&&observed->被动解释来源
-                            &&observed->阶段==接收需求认知阶段::已保存场景信息&&本自我&&世界树服务) {
-                            if(问题学习服务&&observed->U&&!observed->待取用场景答复&&!token.stop_requested()) {
-                                try {
-                                    问题学习服务->学习关系说明(*provider,*本自我,*observed->被动解释来源,*observed->U,token);
-                                    const auto 说明=问题学习服务->学习语言方法(*世界树服务,*本自我,*observed->被动解释来源,*observed->U);
-                                    if (!说明 && 独立学习 && 独立学习->方法目标)
-                                        问题学习服务->交接过程授课(*世界树服务,*observed->被动解释来源,*observed->U,
-                                            独立学习->学习,独立学习->队列,独立学习->方法目标->目标特征类型概念节点,token);
-                                    if (说明 && 独立学习 && 独立学习->方法目标)
-                                        问题学习服务->交接教学来源(*世界树服务,*说明,独立学习->学习,独立学习->队列,
-                                            独立学习->方法目标->目标特征类型概念节点,token);
-                                } catch(const std::bad_alloc&) {
-                                    (void)记录运行日志(L"方法学习",L"资源不足",L"保留原语言材料，方法知识采用未确认");
-                                }
-                            }
-                        }
-                        if (!token.stop_requested() && observed && !observed->文件来文 && observed->被动解释来源
-                            && observed->阶段==接收需求认知阶段::已保存场景信息 && 本自我 && 世界树服务) {
-                            auto& 语言=世界树服务->获取事实服务引用().语言服务;
-                            新本窗身份认知材料 身份;
-                            if (!observed->待取用场景答复
-                                && provider->读取本窗身份认知材料(*observed->被动解释来源,*本自我,*世界树服务,身份,token)
-                                && !token.stop_requested()) {
-                                const auto 外设场景 = 身份.外设来源.外设场景;
-                                const auto 当前场景 = 身份.对应.场景;
-                                const auto 前 = 世界树服务->读取本窗身份认知(当前场景);
-                                if (世界树服务->采用本窗身份认知(std::move(身份))) {
-                                    const auto 后 = 世界树服务->读取本窗身份认知(当前场景);
-                                    if (后 && (!前 || 前->采用节点 != 后->采用节点))
-                                        处理本窗新认知(外设场景);
-                                }
-                            }
-                            try {
-                                using S=新正式整数补问答复状态;
-                                std::optional<新值陈述信息> 已采用原条目;
-                                const auto 采用=语言.补全说话者场景期望值(observed->M,*本自我,&已采用原条目);
-                                if (采用.状态==S::结构不一致 || (observed->待取用场景答复 && 采用.状态==S::非本类)
-                                    || ((采用.状态==S::已读取) != 采用.信息.has_value())
-                                    || (采用.信息.has_value() != 已采用原条目.has_value()))
-                                    throw std::logic_error("scene answer adoption result is inconsistent");
-                                if (observed->待取用场景答复) {
-                                    if (采用.信息)
-                                        场景需求取用=取用现代场景后答(*provider,token,*observed,*本自我,*采用.信息,*已采用原条目);
-                                } else {
-                                    const auto 角色=语言.读取正式消息角色(observed->M,新外设消息方向::接收);
-                                    if(角色.状态==新接收指代调用状态::结构不一致)
-                                        throw std::logic_error("scene demand role evidence is inconsistent");
-                                    if(角色.信息&&角色.信息->事实&&角色.信息->说话者&&角色.信息->内部交互场景
-                                        &&角色.信息->受话者==本自我) {
-                                        const auto& 来源=*角色.信息;
-                                        if (已采用原条目) {
-                                            const auto& 条目=*已采用原条目;
-                                            const auto 原角色=语言.读取正式消息角色(条目.内容.来源消息,新外设消息方向::接收);
-                                            if(!原角色.信息||!条目.说话者调整需求
-                                                ||条目.内容.说话者!=*来源.说话者
-                                                ||条目.说话者调整需求->内部交互场景!=*来源.内部交互场景
-                                                ||原角色.信息->事实!=条目.说话者调整需求->原消息角色事实
-                                                ||原角色.信息->内部交互场景!=来源.内部交互场景
-                                                ||原角色.信息->说话者!=来源.说话者||原角色.信息->受话者!=本自我)
-                                                throw std::logic_error("scene demand answer source is inconsistent");
-                                            const auto& 材料=*采用.信息;
-                                            const auto& 答复=材料.答复;
-                                            if(材料.被问信息!=条目.陈述节点||材料.内部交互场景!=来源.内部交互场景
-                                                ||材料.询问者!=本自我||材料.受询者!=来源.说话者
-                                                ||答复.原消息!=observed->M||答复.答复!=条目.期望值答复
-                                                ||答复.所求项!=材料.所求项||!答复.关系概念)
-                                                throw std::logic_error("scene demand answer does not match current reply");
-                                            场景需求取用=新自我场景需求取用观察{
-                                                条目.内容.来源消息,条目.陈述节点,*来源.内部交互场景,
-                                                条目.说话者调整需求->原消息角色事实,*来源.说话者,*本自我,
-                                                false,!条目.内容.特征类型,{},新自我场景需求取用观察::后答材料{
-                                                    材料.原提问,材料.发送,材料.所求项,答复.答复,答复.原消息,
-                                                    *答复.关系概念,答复.单位,答复.准确整数}};
-                                            if (答复.发送 && !token.stop_requested()) {
-                                                const auto 目标=provider->读取场景后答现实目标(
-                                                    条目.陈述节点,答复.答复,token);
-                                                auto& 后答=*场景需求取用->后答;
-                                                后答.现实目标状态=目标.状态;
-                                                if (目标.信息) {
-                                                    const auto& 读据=*目标.信息;
-                                                    后答.现实目标=新自我场景需求取用观察::后答材料::目标身份{
-                                                        读据.容器,读据.成员,读据.组成关系,读据.正式特征类型};
-                                                }
-                                            }
-                                        } else if (const auto 条目=语言.按来源消息读取接收场景信息(observed->M);
-                                            条目 && 条目->说话者调整需求
-                                            && 条目->内容.说话者==*来源.说话者
-                                            && 条目->说话者调整需求->内部交互场景==*来源.内部交互场景) {
-                                            if(条目->说话者调整需求->原消息角色事实!=*来源.事实)
-                                                throw std::logic_error("scene demand did not match the unique formal message source");
-                                            场景需求取用=新自我场景需求取用观察{
-                                                observed->M,条目->陈述节点,*来源.内部交互场景,*来源.事实,
-                                                *来源.说话者,*本自我,!条目->期望值答复,!条目->内容.特征类型,observed->D};
-                                        }
-                                    }
-                                }
-                            } catch (const std::bad_alloc&) {
-                                if (!observed->待取用场景答复) throw;
-                            } catch (const std::length_error&) {
-                                if (!observed->待取用场景答复) throw;
-                            }
-                        }
-                        if(!token.stop_requested()&&observed&&observed->待交接前置输入) {
-                            const auto accepted=接纳前置输入(*observed->待交接前置输入);
-                            if(accepted.状态==新自我消息接收状态::已接收||accepted.状态==新自我消息接收状态::精确重复) {
-                                if(!accepted.处理结果.valid())throw std::logic_error("input handoff future missing");
-                                const auto ack=provider->确认前置输入已接纳(*observed->待交接前置输入);
-                                if(ack==接收行动请求交接确认状态::已确认||ack==接收行动请求交接确认状态::精确重复)行动请求已入邮箱=true;
-                                // 来源冲突=同一采用含义来源已变而旧消息仍在邮箱：不确认交接，下轮重交。
-                                else if(ack!=接收行动请求交接确认状态::资源失败&&ack!=接收行动请求交接确认状态::输入拒绝
-                                    &&ack!=接收行动请求交接确认状态::来源冲突)
-                                    throw std::logic_error("input handoff acknowledgement conflict");
-                            } else if(accepted.状态!=新自我消息接收状态::邮箱已满&&accepted.状态!=新自我消息接收状态::身份冲突
-                                &&accepted.状态!=新自我消息接收状态::资源失败
-                                &&accepted.状态!=新自我消息接收状态::尚未启动&&accepted.状态!=新自我消息接收状态::尚未配置
-                                &&accepted.状态!=新自我消息接收状态::已停止接收)throw std::logic_error("input handoff mailbox conflict");
-                        }
-                        if (!token.stop_requested() && observed && 本自我
-                            && observed->阶段 == 接收需求认知阶段::已读回) {
-                            if (!observed->需求来源 || !observed->U || !observed->D
-                                || observed->需求来源->接收消息节点 != observed->M)
-                                throw std::logic_error("cognized demand observation has no exact source");
-                            处理同源被认知需求候选(
-                                {*observed->需求来源, *observed->U}, *observed->D, *本自我);
-                        }
-                        if(!token.stop_requested()&&observed
-                            &&observed->阶段==接收需求认知阶段::已读回行动请求&&observed->待交接请求) {
-                            const auto accepted=接纳行动请求(*observed->待交接请求);
-                            if(accepted.状态==新自我消息接收状态::已接收
-                                ||accepted.状态==新自我消息接收状态::精确重复) {
-                                if(!accepted.处理结果.valid())throw std::logic_error("action request self mailbox future missing");
-                                if(!token.stop_requested()) {
-                                    const auto ack=provider->确认行动请求已交接(*observed->待交接请求);
-                                    // 输入拒绝/来源冲突：同源旧消息仍在邮箱，不确认交接，provider下轮重交。
-                                    if(ack!=接收行动请求交接确认状态::已确认
-                                        &&ack!=接收行动请求交接确认状态::精确重复
-                                        &&ack!=接收行动请求交接确认状态::资源失败
-                                        &&ack!=接收行动请求交接确认状态::输入拒绝
-                                        &&ack!=接收行动请求交接确认状态::来源冲突)
-                                        throw std::logic_error("action request cognition handoff acknowledgement mismatch");
-                                    // 确认只证明邮箱接纳；回入口优先排干行动请求承接，再建Ds/T。
-                                    if(ack==接收行动请求交接确认状态::已确认
-                                        ||ack==接收行动请求交接确认状态::精确重复)
-                                        行动请求已入邮箱=true;
-                                }
-                            } else if(accepted.状态!=新自我消息接收状态::邮箱已满
-                                &&accepted.状态!=新自我消息接收状态::身份冲突
-                                &&accepted.状态!=新自我消息接收状态::资源失败
-                                &&accepted.状态!=新自我消息接收状态::尚未启动
-                                &&accepted.状态!=新自我消息接收状态::尚未配置
-                                &&accepted.状态!=新自我消息接收状态::已停止接收)
-                                throw std::logic_error("formal action request mailbox rejected source");
-                        }
-                    }
-                    catch(const std::exception& e){工程异常终止(HY_EGO_WIDEN(__FILE__),__LINE__,L"推进接收需求认知",L"真实消息认知结构或内部不变量错误，不当作业务缺项重试。",e.what());}
-                    catch(...){工程异常终止(HY_EGO_WIDEN(__FILE__),__LINE__,L"推进接收需求认知",L"真实消息认知发生未知工程异常。");}
-                    治理分段计时::记(L"接收认知"); 锁.lock(); 治理分段计时::记(L"等状态锁");
-                    最近接收认知推进=std::chrono::steady_clock::now();
-                    if(场景需求取用 && !停止源.stop_requested())最近场景需求取用=std::move(场景需求取用);
-                    if(停止已请求||停止源.stop_requested())break;
-                    // 新交接与新入队消息由下一轮推进。
-                    if(行动请求已入邮箱||本拍新待派)continue;
-                }
-                // 待派、在途或尚待交回的窗口取材优先于新一轮自主巡查。已派学习照常运行。
-                if (知识巡查 && 独立学习 && 独立学习->材料任务 && !停止已请求
-                    && !来话.有事() && std::chrono::steady_clock::now()>=来话.巡查让至
-                    && std::ranges::none_of(活动消息,[](const auto& 项){
-                        return !项->因果能力已停放 && !项->学习已停放 && 项->可处理时点<=std::chrono::steady_clock::now();
-                    })
-                    && 上次巡查!=最近接收认知推进) {
-                    // 借已有后台推进节拍。不能在持有邮箱锁时提交，提醒只能进入以后轮次。
-                    上次巡查=最近接收认知推进;
-                    锁.unlock(); 治理分段计时::记(L"治理锁内",7850);
-                    try { 知识巡查(*独立学习,停止源.get_token()); }
-                    catch(const std::exception& e) { 工程异常终止(HY_EGO_WIDEN(__FILE__),__LINE__,L"自主知识巡查",L"知识所有者读取或学习交接失败。",e.what()); }
-                    治理分段计时::记(L"知识巡查"); 锁.lock(); 治理分段计时::记(L"等状态锁");
-                    continue;
-                }
                 const auto 学习位置=std::find_if(在途学习.begin(),在途学习.end(),[](const auto& 项) {
                     const auto& 占用 = 项.second;
                     if (占用.阶段 == 学习交接阶段::硬失败) return false;
@@ -7419,10 +6441,6 @@ struct 新_自我线程类::实现 final {
             if (!停止已请求 && !停止源.stop_requested()) return;
             生命周期 = 新自我线程生命周期::正在停止;
             停止源.request_stop();
-            if(接收认知) {
-                auto* provider=接收认知;const auto token=停止源.get_token();
-                锁.unlock();收束取材();(void)provider->推进一次(token);锁.lock();
-            }
             if (学习线程) (void)学习线程->请求停止();
             for (auto& 项 : 自动承接) 项.reset();
             终结剩余消息(新自我消息处理状态::停止取消);
@@ -7431,7 +6449,6 @@ struct 新_自我线程类::实现 final {
             状态变化.notify_all();
         } catch (...) {
             停止源.request_stop();
-            收束取材();
             try {
                 std::lock_guard 锁(状态互斥);
                 生命周期 = 新自我线程生命周期::内部错误;
@@ -7526,7 +6543,8 @@ bool 新_自我线程类::绑定模拟学习(模拟学习服务& 服务) noexcep
 }
 
 bool 新_自我线程类::绑定独立学习交接(新_学习类& 学习, bool 材料子项, bool 材料任务, 自主知识巡查口 巡查) noexcept try {
-    if (材料任务 && !材料子项) return false;
+    // 旧巡查的唯一推进源是已退出来话循环，不能接收后静默丢弃。
+    if (巡查 || (材料任务 && !材料子项)) return false;
     if (!实现_) return false;
     auto* p = 实现_.get();
     std::lock_guard 加入(p->加入互斥);
@@ -7610,7 +6628,6 @@ bool 新_自我线程类::绑定独立学习交接(新_学习类& 学习, bool �
         return false;
     }
     p->独立学习->材料任务=材料任务;
-    p->知识巡查=std::move(巡查);
     if (学习.绑定学习提醒(std::move(端口))) return true;
     p->独立学习.reset();
     return false;
@@ -7874,122 +6891,11 @@ bool 新_自我线程类::核收停止前学习交接(新_任务管理线程类&
     }
 }
 
-新自我线程操作结果 新_自我线程类::绑定服务需求开放询问(字段询问本能运行服务& 服务) noexcept {
-    if (!实现_) return {新自我线程操作状态::资源失败,新自我线程生命周期::内部错误};
-    std::lock_guard join(实现_->加入互斥);
-    std::lock_guard lock(实现_->状态互斥);
-    if (实现_->工作线程.joinable() || 实现_->线程已完成 || (实现_->开放询问 && 实现_->开放询问!=&服务))
-        return 实现_->操作结果(新自我线程操作状态::入口拒绝);
-    if (实现_->开放询问) return 实现_->操作结果(新自我线程操作状态::无变化);
-    实现_->开放询问=&服务;
-    return 实现_->操作结果(新自我线程操作状态::已完成);
-}
-
-新自我线程操作结果 新_自我线程类::绑定接收需求认知(接收需求认知服务& provider) noexcept {
-    if(!实现_)return {新自我线程操作状态::资源失败,新自我线程生命周期::内部错误};
-    try {
-        std::lock_guard join(实现_->加入互斥);
-        接收需求认知服务* 原=nullptr;新_任务类* task=nullptr;
-        {
-            std::lock_guard lock(实现_->状态互斥);
-            if(实现_->工作线程.joinable()||实现_->线程已完成)return 实现_->操作结果(新自我线程操作状态::入口拒绝);
-            原=实现_->接收认知;task=实现_->任务服务;
-            if(原&&原!=&provider)return 实现_->操作结果(新自我线程操作状态::入口拒绝);
-        }
-        if(!task)throw std::logic_error("self has no task owner for reader binding");
-        task->装配前置语言输入读取接口(&provider);
-        std::lock_guard lock(实现_->状态互斥);
-        if(实现_->接收认知!=原||实现_->工作线程.joinable()||实现_->线程已完成)
-            throw std::logic_error("self input binding changed inside exclusive startup sequence");
-        实现_->接收认知=&provider;实现_->接收认知待唤醒=true;
-        if(原==&provider)return 实现_->操作结果(新自我线程操作状态::无变化);
-        return 实现_->操作结果(新自我线程操作状态::已完成);
-    }catch(...){工程异常终止(HY_EGO_WIDEN(__FILE__),__LINE__,L"绑定接收认知",L"启动前只读端口装配或绑定一致性异常");}
-}
-新自我线程操作结果 新_自我线程类::绑定外设世界树(
-    const 新_外设世界树类& 外设世界, const 服务对象本能运行服务& 交互取材, 稳定编码 外设场景标识类型,
-    稳定编码 外设存在标识类型) noexcept {
-    if (!实现_) return {新自我线程操作状态::资源失败, 新自我线程生命周期::内部错误};
-    try {
-        std::lock_guard join(实现_->加入互斥);
-        std::lock_guard lock(实现_->状态互斥);
-        if (实现_->工作线程.joinable() || 实现_->线程已完成 || !有效(外设场景标识类型)
-            || !有效(外设存在标识类型) || 外设场景标识类型 == 外设存在标识类型)
-            return 实现_->操作结果(新自我线程操作状态::入口拒绝);
-        if (实现_->外设世界)
-            return 实现_->外设世界 == &外设世界 && 实现_->交互取材本能 == &交互取材 && 实现_->外设场景标识类型 == 外设场景标识类型
-                    && 实现_->外设存在标识类型 == 外设存在标识类型
-                ? 实现_->操作结果(新自我线程操作状态::无变化)
-                : 实现_->操作结果(新自我线程操作状态::入口拒绝);
-        实现_->交互取材本能 = &交互取材;
-        实现_->外设世界 = &外设世界;
-        实现_->外设场景标识类型 = 外设场景标识类型;
-        实现_->外设存在标识类型 = 外设存在标识类型;
-        return 实现_->操作结果(新自我线程操作状态::已完成);
-    } catch (...) { return {新自我线程操作状态::内部错误, 新自我线程生命周期::内部错误}; }
-}
-
-void 新_自我线程类::通知同窗明确交互确认(
-    std::string_view 会话, std::string_view 对话框) noexcept {
-    if (!实现_ || 会话.empty() || 对话框.empty()) return;
-    try {
-        std::lock_guard 锁(实现_->状态互斥);
-        if (实现_->停止已请求 || 实现_->线程已完成 || !实现_->外设世界) return;
-        实现_->待核临时交互确认.emplace(std::string(会话), std::string(对话框));
-        实现_->状态变化.notify_all();
-    } catch (...) {
-        // 外设确认已经保留；同源下一次显式确认仍可重新提交。
-    }
-}
-
-void 新_自我线程类::通知外设交互场景变化(稳定编码 场景) noexcept {
-    if (!实现_) return;
-    try {
-        std::lock_guard lock(实现_->状态互斥);
-        if (实现_->停止已请求 || 实现_->线程已完成 || !实现_->外设世界) return;
-        if (!有效(场景) || 实现_->窗口服务观察.contains(场景)) return;
-        实现_->待处理新外设场景.insert(场景);
-        实现_->状态变化.notify_all();
-    } catch (...) {
-        工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"通知外设交互场景变化", L"外设交互场景轻通知异常。");
-    }
-}
-
-void 新_自我线程类::通知窗口来源会话结束(std::string_view 会话) noexcept {
-    if (!实现_ || 会话.empty()) return;
-    try {
-        std::lock_guard 锁(实现_->状态互斥);
-        实现_->已结束窗口来源会话.emplace(会话);
-        for (auto& [id, 记录] : 实现_->窗口服务观察) {
-            (void)id;
-            if (记录.内部会话 == 会话) 记录.来源已关闭 = true;
-        }
-    } catch (...) {
-        工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"结束窗口材料来源", L"正式来源生命周期收束失败。");
-    }
-}
-
 std::shared_ptr<const 新自我历史消息> 新_自我线程类::读取历史消息(std::size_t 序号) const {
     if (!实现_) return {};
     std::lock_guard 锁(实现_->状态互斥);
     if (序号 >= 实现_->历史消息.size()) return {};
     return 实现_->历史消息[序号];
-}
-
-std::vector<新窗口服务观察> 新_自我线程类::读取窗口服务观察() const {
-    std::lock_guard 锁(实现_->状态互斥);
-    std::vector<新窗口服务观察> 结果;
-    结果.reserve(实现_->窗口服务观察.size());
-    for (const auto& [场景, 观察] : 实现_->窗口服务观察) 结果.push_back(观察);
-    return 结果;
-}
-
-void 新_自我线程类::通知接收认知变化() noexcept {
-    if(!实现_)return;
-    try {std::lock_guard lock(实现_->状态互斥);
-        if(实现_->停止已请求||实现_->线程已完成||!实现_->接收认知)return;
-        实现_->接收认知待唤醒=true;实现_->状态变化.notify_all();
-    }catch(...){工程异常终止(HY_EGO_WIDEN(__FILE__),__LINE__,L"通知接收认知变化",L"接收认知轻通知异常。");}
 }
 
 新自我线程操作结果 新_自我线程类::绑定服务值结算确认端口(
@@ -8236,9 +7142,8 @@ void 新_自我线程类::通知接收认知变化() noexcept {
     if(!实现_)return {新自我消息接收状态::资源失败,{}};
     return 实现_->接纳行动请求(source);
 }
-新自我消息接收结果 新_自我线程类::提交前置语言输入材料(const 新前置语言输入定位& p) noexcept {
-    if(!实现_)return {新自我消息接收状态::资源失败,{}};
-    return 实现_->接纳前置输入(p);
+新自我消息接收结果 新_自我线程类::提交前置语言输入材料(const 新前置语言输入定位&) noexcept {
+    return {新自我消息接收状态::尚未配置,{}};
 }
 
 void 新_自我线程类::通知同源需求内容就绪(稳定编码 需求节点) noexcept {
