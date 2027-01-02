@@ -68,6 +68,7 @@ struct 重构_答义 {
     基础数据::稳定码 场景{},采用{},语言出现{},回答{};
     // 枚举义、单点域、比较条件三者恰一。原问第 4 位保持未绑定。
     基础数据::稳定码 单点{},比较条件{};
+    std::int64_t 肯否{};
     bool operator==(const 重构_答义&) const = default;
 };
 class 重构_关系实例类 final {
@@ -89,7 +90,7 @@ class 重构_关系实例类 final {
         struct 词段 { std::size_t 首,末; };
         std::vector<词段> 逻辑;
     };
-    std::array<基础数据::稳定码,79> 键_{};
+    std::array<基础数据::稳定码,81> 键_{};
     friend class 重构_世界树引用组合;
     using 出现位置=std::array<基础数据::本片位置,5>;
     bool 定位陈述(const 重构_陈述核签&,基础数据::变化组&,bool,重构_需要陈述&,bool&,重构_结构回执&) const;

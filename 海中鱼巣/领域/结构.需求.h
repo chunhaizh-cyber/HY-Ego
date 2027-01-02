@@ -108,7 +108,8 @@ class 重构_需求类 final {
     bool 核回应来源(const struct 重构_本问&,const 重构_单值重述材料&,基础数据::稳定码,
         基础数据::变化组&,重构_结构回执&) const;
     bool 核确认版本(const 重构_组成服务&,const struct 重构_本问&,重构_单值重述材料&,
-        基础数据::变化组&,重构_结构回执&) const;
+        基础数据::变化组&,重构_结构回执&,重构_答前字段* = nullptr) const;
+    bool 办确认回答(const 重构_组成服务&,const 重构_答前字段&,基础数据::稳定码,std::int64_t,bool,基础数据::变化组&,重构_结构回执&) const;
     class 待完善参与 final : public 重构_登记所有者 {
         const 重构_需求类& 主_;
         const 重构_组成服务& 组_;
@@ -136,7 +137,7 @@ class 重构_需求类 final {
     using 根槽=std::array<基础数据::稳定码,6>;
     新_基础数据集* 库_{};
     bool 受控_{};
-    std::array<基础数据::稳定码,36> 键_{};
+    std::array<基础数据::稳定码,37> 键_{};
     bool 核回应原据(const 重构_组成服务&,const 重构_单值重述材料&,重构_单值重述材料&,
         基础数据::变化组&,重构_结构回执&) const;
     const 重构_根目标类* 条件_{};
