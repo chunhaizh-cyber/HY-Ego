@@ -85,7 +85,7 @@ struct 模拟学习进度观察 final {
 #endif
 模拟学习服务::模拟学习服务(新_方法类& 方法, 新_特征类& 特征,概念_特征类& 概念,概念_二次特征类& 二次,
     const 模拟任务需求来源读取接口& 来源) noexcept
-    : 方法_(方法), 特征_(特征), 概念_(概念), 二次概念_(二次),二次计算_(特征,二次),业务来源_(来源) {}
+    : 方法_(方法), 特征_(特征), 概念_(概念), 二次概念_(二次),业务来源_(来源) {}
 struct 模拟学习服务::隔离样例责任 final {
     std::shared_ptr<新_模拟世界类> world;
     bool 待退出=false, 正在退出=false;
@@ -395,7 +395,7 @@ void 模拟学习服务::配置词典学习(std::shared_ptr<词典本能运行�
             auto world=std::make_shared<新_模拟世界类>(方法_,*动作定义_,*动态定义_,*动态概念_);
             const auto responsibility=登记隔离样例(world);
             隔离样例收尾 cleanup{*this,responsibility};
-            world->配置二次特征计算(二次计算_);
+            world->配置二次特征计算(特征_,二次概念_);
             world->配置需求执行读取(*来源身份_,*词典概念_,概念_,二次概念_);
             const auto created=world->建立有序样例(方法节点,sample.输入->参数组,{}, {},{},branch,{}, {},{}, {},sample.输入->主体);
             if(created.状态==新模拟世界状态::资源失败)throw std::bad_alloc{};
@@ -919,7 +919,7 @@ namespace 海中鱼巣 {
         auto world=std::make_shared<新_模拟世界类>(方法_,*动作定义_,*动态定义_,*动态概念_);
         const auto responsibility=登记隔离样例(world);
         隔离样例收尾 cleanup{*this,responsibility};
-        world->配置二次特征计算(二次计算_);
+        world->配置二次特征计算(特征_,二次概念_);
         world->配置需求执行读取(*来源身份_,*词典概念_,概念_,二次概念_);
         const auto configured=词典运行_->配置隔离词典运行(world,概念_);
         if(configured==新词典运行状态::已停止)
@@ -2555,7 +2555,7 @@ void 模拟学习服务::学习有序本能(const 新方法信息& 原方法,con
             : 动作定义_&&动态定义_&&动态概念_
                 ? std::make_shared<新_模拟世界类>(方法_,*动作定义_,*动态定义_,*动态概念_)
                 : std::make_shared<新_模拟世界类>(方法_);
-        world->配置二次特征计算(二次计算_);
+        world->配置二次特征计算(特征_,二次概念_);
         const auto 样例责任=登记隔离样例(world);
         隔离样例收尾 样例收尾{*this,样例责任};
         world->设置字段询问语言(字段询问语言_,字段询问配置_);

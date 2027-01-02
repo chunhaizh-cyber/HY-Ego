@@ -8,7 +8,7 @@
 #include <vector>
 
 #include "新_状态类.h"
-#include "新_二次特征类.h"
+#include "二次特征.材料.h"
 #include "概念_动态类.h"
 #include "新_内部治理对象引用.h"
 
@@ -220,7 +220,7 @@ public:
         新_状态类& 状态服务,
         概念_动态类& 动态概念服务,
         新_存在类& 存在服务,
-        新_二次特征类& 二次特征服务,
+        新_特征类& 特征计算, 概念_二次特征类& 二次定义,
         const 概念_特征类& 特征概念服务) noexcept;
 
     bool 初始化() noexcept;
@@ -364,7 +364,8 @@ private:
     概念_动态类& 动态概念服务_;
     const 概念_特征类& 特征概念服务_;
     新_存在类* 存在服务_ = nullptr;
-    新_二次特征类* 二次特征服务_ = nullptr;
+    新_特征类* 特征计算_ = nullptr;
+    概念_二次特征类* 二次定义_ = nullptr;
     const 动作方法定义只读提供者* 动作方法定义提供者_ = nullptr;
     const 新_特征类* 动作特征读取_ = nullptr;
     const 新_词类* 词条读取_ = nullptr;

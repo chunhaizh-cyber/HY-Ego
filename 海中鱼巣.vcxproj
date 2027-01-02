@@ -342,7 +342,7 @@
     <ClCompile Include="海中鱼巣\领域\概念_特征类.cpp" />
     <ClCompile Include="海中鱼巣\领域\新_特征类.cpp" />
     <ClCompile Include="海中鱼巣\领域\概念_二次特征类.cpp" />
-    <ClCompile Include="海中鱼巣\领域\新_二次特征类.cpp" />
+    <ClCompile Include="海中鱼巣\领域\二次特征.计算.cpp" />
     <ClCompile Include="海中鱼巣\业务\新_动态特征抽取类.cpp" />
     <ClCompile Include="海中鱼巣\业务\新_动态概念抽象类.cpp" />
     <ClCompile Include="海中鱼巣\业务\新_世界树类.cpp" />
@@ -558,7 +558,8 @@
     <ClInclude Include="海中鱼巣\领域\概念_特征类.h" />
     <ClInclude Include="海中鱼巣\领域\新_特征类.h" />
     <ClInclude Include="海中鱼巣\领域\概念_二次特征类.h" />
-    <ClInclude Include="海中鱼巣\领域\新_二次特征类.h" />
+    <ClInclude Include="海中鱼巣\领域\二次特征.材料.h" />
+    <ClInclude Include="海中鱼巣\领域\二次特征.时间.h" />
     <ClInclude Include="海中鱼巣\业务\新_动态特征抽取类.h" />
     <ClInclude Include="海中鱼巣\业务\新_动态概念抽象类.h" />
     <ClInclude Include="海中鱼巣\业务\新_世界树类.h" />

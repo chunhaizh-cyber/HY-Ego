@@ -8,7 +8,7 @@
 #include "新_任务类.h"
 #include "新_方法类.h"
 #include "新_动态类.h"
-#include "新_二次特征类.h"
+#include "二次特征.材料.h"
 #include "概念_二次特征类.h"
 #include "新_因果类.h"
 #include "新_场景类.h"

@@ -559,7 +559,8 @@ struct 模拟结构写入器 final {
 
 struct 新_模拟世界类::实现 final {
     新_方法类& 方法;
-    const 新_二次特征类* 二次计算=nullptr;
+    新_特征类* 比较特征=nullptr;
+    概念_二次特征类* 比较定义=nullptr;
     mutable std::recursive_mutex 互斥;
     const 动作方法定义只读提供者* 动作定义读取=nullptr;
     新_动态类* 动作定义发布=nullptr;
@@ -916,12 +917,13 @@ public:
     新_动态类& publish,const 概念_动态类& c,const 新方法场景事实构成读取接口& facts) noexcept : 新_模拟世界类(m,p,publish,c) {
     if(实现_)实现_->场景构成=&facts;
 }
-void 新_模拟世界类::配置二次特征计算(const 新_二次特征类& calculator) {
+void 新_模拟世界类::配置二次特征计算(新_特征类& 特征, 概念_二次特征类& 定义) {
     if(!实现_)throw std::runtime_error("simulation world unavailable");
     std::lock_guard lock(实现_->互斥);
-    if((实现_->二次计算&&实现_->二次计算!=&calculator)||(!实现_->二次计算&&实现_->通用))
+    if(实现_->比较特征 ? (实现_->比较特征!=&特征 || 实现_->比较定义!=&定义) : !!实现_->通用)
         throw std::logic_error("simulation comparison provider already in use");
-    实现_->二次计算=&calculator;
+    实现_->比较特征=&特征;
+    实现_->比较定义=&定义;
 }
 void 新_模拟世界类::设置词典运行(std::shared_ptr<新本能词典运行接口> runtime) {
     if(!实现_||!runtime)throw std::invalid_argument("local dictionary runtime missing");
@@ -7717,7 +7719,7 @@ std::optional<新状态信息> 新_模拟世界类::读取最新特征状态(
 }
 新二次特征计算结果 新_模拟世界类::比较接收数量状态(
     const 新状态信息& 最新,const 新状态信息& 上轮) const {
-    if(!实现_||!实现_->二次计算)throw std::runtime_error("simulation comparison provider unavailable");
+    if(!实现_||!实现_->比较特征||!实现_->比较定义)throw std::runtime_error("simulation comparison provider unavailable");
     const auto definition=读取连接构成();
     if(definition.状态!=新交互求值状态::已取得||!definition.构成)
         throw std::runtime_error("simulation quantity definition unavailable");
@@ -7727,7 +7729,7 @@ std::optional<新状态信息> 新_模拟世界类::读取最新特征状态(
     新二次特征计算请求 request;
     request.左输入=二次特征准确特征输入{最新.节点,FT,*最新.固定准确值};
     request.右输入=二次特征准确特征输入{上轮.节点,FT,*上轮.固定准确值};
-    return 实现_->二次计算->计算(request);
+    return 二次特征计算::计算(*实现_->比较特征,*实现_->比较定义,request);
 }
 std::optional<新状态信息> 新_模拟世界类::读取固定消息状态(稳定编码 M,稳定编码 F) const {
     const auto msg=读取模拟消息(M);

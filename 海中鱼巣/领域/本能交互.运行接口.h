@@ -12,7 +12,7 @@
 #include "新_方法公共类型.h"
 #include "新_存在类.h"
 #include "新_特征值类.h"
-#include "新_二次特征类.h"
+#include "二次特征.材料.h"
 #include "模拟需求.数据.h"
 
 namespace 海中鱼巣 {

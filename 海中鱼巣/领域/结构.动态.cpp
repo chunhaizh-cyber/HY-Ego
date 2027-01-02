@@ -1,3 +1,4 @@
+#include "二次特征.时间.h"
 #include "结构.复合参与.h"
 #include "结构.变化参与.h"
 #include "结构.动态.h"
@@ -213,10 +214,7 @@ bool 重构_动态类::参加原子变化(重构_变化参与& 事) const {
             const auto& 左=实.时间组[i];
             for (std::size_t j=i;j<实.时间组.size() && j<=i+1;++j) {
                 const auto& 右=实.时间组[j];
-                const auto 差=static_cast<std::uint64_t>(右.实例绝对UTC纳秒)-static_cast<std::uint64_t>(左.实例绝对UTC纳秒);
-                const bool 饱和=差>static_cast<std::uint64_t>(INT64_MAX);
-                std::int64_t 间隔=INT64_MAX;
-                if (!饱和) 间隔=static_cast<std::int64_t>(差);
+                const auto [间隔,饱和]=计算有向纳秒间隔(左.实例绝对UTC纳秒,右.实例绝对UTC纳秒);
                 for (std::size_t a=0;a<左.同刻.size();++a)
                     for (std::size_t b=i==j?a+1:0;b<右.同刻.size();++b) {
                         const auto& 前=左.同刻[a];

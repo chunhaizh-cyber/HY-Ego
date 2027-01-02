@@ -27,7 +27,6 @@
 #include "概念_存在类.h"
 #include "新_本能函数管理类.h"
 #include "新_动态类.h"
-#include "新_二次特征类.h"
 #include "../业务/新_世界树类.h"
 #include "../核心/容错检查.h"
 

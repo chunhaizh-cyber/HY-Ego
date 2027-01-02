@@ -37,7 +37,7 @@ RS 判断状态出现时间差(关系求值& 上下文, const 判断实参& 绑�
         return 二次特征状态出现时间输入{id,r.信息->特征类型概念节点,r.信息->强时间.纳秒};
     };
     const auto a = 取(前->身份), b = 取(后->身份);
-    const auto value = 新_二次特征类::只读状态出现时间差(a,b);
+    const auto value = 二次特征计算::只读状态出现时间差(a,b);
     if (!value) throw RS::类型不适用;
     return 统一关系时间差纳秒{*value} == *差 ? RS::成立 : RS::不成立;
 }
