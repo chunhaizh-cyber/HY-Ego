@@ -1,6 +1,5 @@
 #include "模拟学习.方向询问.h"
 #include "../领域/本能字段询问.运行接口.h"
-#include "../领域/任务.学习查找.h"
 #include <algorithm>
 #include <stdexcept>
 

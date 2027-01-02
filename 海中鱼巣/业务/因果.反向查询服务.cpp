@@ -1,9 +1,7 @@
+#include "../领域/因果.条件种类.h"
 #include "因果.反向查询服务.h"
 #include "../核心/治理分段计时.h"
 #include "../核心/容错检查.h"
-#include "../领域/新_特征类.h"
-#include "../领域/概念_动态类.h"
-#include "../领域/概念_存在类.h"
 #include <algorithm>
 #include <limits>
 #include <map>
@@ -16,8 +14,14 @@
 namespace 海中鱼巣 {
 namespace {
 // 计算数学整数区间[L-V,U-V]与I64的交集。边界截取不是实际入账的饱和运算。
-std::vector<特征概念I64闭区间> 逆算加数区间(
-    const std::vector<特征概念I64闭区间>& 目标, std::int64_t 前值) {
+struct 逆算整数区间 final {
+    std::int64_t 下界 = 0;
+    std::int64_t 上界 = 0;
+    friend bool operator==(const 逆算整数区间&,
+        const 逆算整数区间&) = default;
+};
+std::vector<逆算整数区间> 逆算加数区间(
+    const std::vector<逆算整数区间>& 目标, std::int64_t 前值) {
     constexpr auto 最小 = (std::numeric_limits<std::int64_t>::min)();
     constexpr auto 最大 = (std::numeric_limits<std::int64_t>::max)();
     const auto 位置 = [&](std::int64_t 值) {
@@ -25,7 +29,7 @@ std::vector<特征概念I64闭区间> 逆算加数区间(
         if (前值 < 0 && 值 > 最大 + 前值) return 1;
         return 0;
     };
-    std::vector<特征概念I64闭区间> 结果;
+    std::vector<逆算整数区间> 结果;
     for (const auto& 域 : 目标) {
         if (域.下界 > 域.上界) throw std::runtime_error("inverse target interval invalid");
         const auto 左 = 位置(域.下界), 右 = 位置(域.上界);

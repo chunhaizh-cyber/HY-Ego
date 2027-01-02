@@ -1,6 +1,5 @@
+#include "../领域/因果.条件种类.h"
 #include "内部治理.先天因果初始化服务.h"
-#include "../领域/概念_存在类.h"
-#include "../领域/概念_特征类.h"
 #include "../核心/容错检查.h"
 #include <algorithm>
 #include <stdexcept>

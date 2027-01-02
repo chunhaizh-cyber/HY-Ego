@@ -4,20 +4,8 @@
 #include "../领域/结构.关系实例.h"
 #include <array>
 
-#include "../领域/本能字段询问.运行接口.h"
-#include "正式表达需求.h"
-#include "../领域/新_语言类.h"
 
 namespace 海中鱼巣 {
-class 新_语言类;
-class 新_词类;
-class 概念_名称关系类;
-class 概念_存在类;
-class 概念_特征类;
-class 新_存在类;
-class 新_特征类;
-class 新_自然语言世界树类;
-class 新_需求类;
 
 struct 重构_引述成文 {
     using 码=基础数据::稳定码;
@@ -70,7 +58,6 @@ struct 重构_询问筹办据 {
     bool operator==(const 重构_询问筹办据&) const = default;
 };
 struct 重构_引述结果 : 重构_结构回执 {std::optional<重构_引述成文> 候选;};
-void 登记枚举字段询问表达模式(新_语言类&,新_词类&,稳定编码 语言);
 // 原语言所有者签发成文；不写需求、不选择待问字段、不入列、不发送。
 // 仅交原窗共同可见的完整取材范围，不接受候选的切分、所选对象、D 或答案。
 struct 重构_重述语境 {

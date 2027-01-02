@@ -1,6 +1,4 @@
 #include "任务.学习词典.h"
-#include "本能词典.运行接口.h"
-#include "新_词类.h"
 #include <set>
 
 #include "结构.任务承接.h"

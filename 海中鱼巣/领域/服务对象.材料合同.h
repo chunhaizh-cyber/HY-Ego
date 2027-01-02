@@ -1,4 +1,5 @@
 #pragma once
+#include "../核心/新_基础数据集.数据.h"
 
 #include <memory>
 #include <string>
@@ -116,9 +117,9 @@ public:
     virtual std::optional<稳定编码> 读取初始连接关系概念() const noexcept = 0;
     virtual 新方法建立结果 确保方法登记(const 新方法知识建立请求&) noexcept = 0;
     virtual 新本能函数本次条件结果对 执行任务(
-        const 方法参数场景&, 稳定编码 执行实例节点) noexcept = 0;
+        const 方法参数场景&, 基础数据::稳定码 执行实例节点) noexcept = 0;
     virtual 新方法建立结果 确保交互者方法登记(const 新方法知识建立请求&) noexcept = 0;
     virtual 新本能函数本次条件结果对 执行交互者任务(
-        const 方法参数场景&, 稳定编码 执行实例节点) noexcept = 0;
+        const 方法参数场景&, 基础数据::稳定码 执行实例节点) noexcept = 0;
 };
 } // namespace 海中鱼巣

@@ -890,6 +890,12 @@
     <ClInclude Include="海中鱼巣\领域\任务.状态.h">
       <Filter>头文件</Filter>
     </ClInclude>
+    <ClInclude Include="海中鱼巣\领域\本能.登记名.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
+    <ClInclude Include="海中鱼巣\领域\因果.条件种类.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
     <ClInclude Include="海中鱼巣\领域\任务执行采用.数据.h">
       <Filter>头文件</Filter>
     </ClInclude>

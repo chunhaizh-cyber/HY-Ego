@@ -1,3 +1,4 @@
+#include "../领域/本能.登记名.h"
 #include "词典.本能运行服务.h"
 #include "世界树.词典组合.h"
 #include <iterator>
@@ -5,11 +6,8 @@
 #include "词典.递归查阅.h"
 #include "查询.词典候选.h"
 #include "../领域/任务.学习词典.h"
-#include "../领域/新_语言类.h"
 #include "../适配/词典.离线数据源.h"
 #include "../适配/适配器.UTC时钟.h"
-#include "../线程/新_任务管理线程类.h"
-#include "../领域/新_本能函数管理类.h"
 #include "../核心/容错检查.h"
 
 #include <algorithm>

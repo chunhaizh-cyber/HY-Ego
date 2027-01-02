@@ -1,11 +1,9 @@
 #pragma once
 
-#include "新_世界树类.h"
 #include "世界树.词典组合.h"
 #include <mutex>
 #include <map>
 #include "../领域/结构.方法.h"
-#include "../领域/本能词典.运行接口.h"
 
 namespace 海中鱼巣 {
 

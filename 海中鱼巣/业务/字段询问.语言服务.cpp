@@ -1,19 +1,5 @@
 #include "字段询问.语言服务.h"
 #include "../核心/日志系统.h"
-#include "方向称名.语言服务.h"
-#include "方向询问.语言服务.h"
-#include "表达.基础语言.h"
-#include "表达.组织.h"
-#include "转换.语言场景共同.h"
-#include "../领域/接收认知来源.数据.h"
-#include "../领域/语言.方向称名.h"
-#include "../领域/语言含义图.数据.h"
-#include "../领域/新_需求类.h"
-#include "../领域/概念_名称关系类.h"
-#include "../领域/概念_存在类.h"
-#include "../领域/新_词类.h"
-#include "../领域/关系概念类.h"
-#include "../领域/关系处理服务.h"
 
 #include <algorithm>
 #include <array>

@@ -15,14 +15,7 @@ struct 重构_引述成文;
 class 重构_方法登记;
 struct 重构_方法登记环境;
 struct 重构_登记方法身份;
-struct 新任务因果子需求提议;
 class 新_任务管理线程类;
-struct 新服务反馈回执;
-struct 新服务反馈授权;
-class 新_世界树类; class 新_方法类;
-class 新_需求类; class 新_存在类; class 新_特征类; class 新_动态类;
-class 概念_存在类; class 概念_特征类;
-class 新_语言类; class 新_自然语言世界树类;
 
 // 问话入列并在语言场景建立“问题”，不解释回复、不写回需求；等待答案由任务按出站来源到自然语言世界检测（ASK-READ-SCENE v0.5 §3.2）。
 class 字段询问本能运行服务 final {

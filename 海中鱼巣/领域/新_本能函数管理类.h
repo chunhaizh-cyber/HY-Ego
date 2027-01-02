@@ -1,4 +1,6 @@
 #pragma once
+#include "本能.登记名.h"
+#include "../核心/新_基础数据集.数据.h"
 
 #include <map>
 #include <cstdint>
@@ -18,7 +20,6 @@
 
 namespace 海中鱼巣 {
 struct 新任务治理本能执行请求;
-inline constexpr std::string_view 新本能函数登记名_计数="builtin.count.objects.v1";
 class 接收需求认知服务;
 class 新_方法类;
 // 只借用普通应用的同一组所有者。没有当前题、来源材料、答案或调用位置。
@@ -29,35 +30,14 @@ struct 新本能计数环境 final {
     const 接收需求认知服务& 认知;
     稳定编码 自我;
 };
-inline constexpr std::string_view 新本能函数登记名_按归类材料挂接词条 = "builtin.word.classification.apply.v1";
-inline constexpr std::string_view 新本能函数登记名_语言片段分词 = "builtin.language.segment.v1";
-inline constexpr std::string_view 新本能函数登记名_未登记片段建立或取得词条 = "builtin.language.word.admit.v1";
-inline constexpr std::string_view 新本能函数登记名_查词典 = "builtin.dictionary.lookup.v1";
-inline constexpr std::string_view 新本能函数登记名_通用询问 = "builtin.ask.v1";
-inline constexpr std::string_view 新本能函数登记名_向交互窗口表达 = "builtin.expression.window.send.v1";
-// 独立候选：关系概念+表达知识驱动的需求信息询问（t234u）；与 field.ask.v1 并存，非别名。
-inline constexpr std::string_view 新本能函数登记名_获取交互者 =
-    "builtin.interactor.acquire.v1";
-// v5（5380 §3.4）：6参数，在当前交互场景中确认交互者为服务对象；v4 已删除（AGENTS §5）。
-inline constexpr std::string_view 新本能函数登记名_获取服务对象 =
-    "builtin.service_object.acquire.v5";
 // v4内置监听、不以交互者为条件（INTERACT-SCENE-INSTINCT）；v3停用。
 inline constexpr std::string_view 新本能函数登记名_旧五参数获取服务对象 =
     "builtin.service_object.acquire.v3";
 // v3以自我的服务对象特征为结果，不改写交互者（R93）；v2停用。
 inline constexpr std::string_view 新本能函数登记名_旧四参数获取服务对象 =
     "builtin.service_object.acquire.v2";
-inline constexpr std::string_view 新本能函数登记名_获取服务对象新需求 =
-    "builtin.service_object.demand.acquire_new.v1";
-inline constexpr std::string_view 新本能函数登记名_补全指定需求 =
-    "builtin.demand.complete.v1";
-inline constexpr std::string_view 新本能函数登记名_获取服务对象需求节点 =
-    "builtin.service_object.demand.acquire_node.v1";
 inline constexpr std::string_view 新本能函数登记名_旧两参数获取服务对象 =
     "builtin.service_object.acquire.v1";
-// 通用本能“进入场景”（6220 §2，R94/R95）。
-inline constexpr std::string_view 新本能函数登记名_进入场景 =
-    "builtin.self.enter_scene.v1";
 
 enum class 新本能函数端口装配状态 : std::uint8_t {
     已装配 = 1,
@@ -241,31 +221,30 @@ public:
     // X属于外层执行器；调用期绑定精确容器地址，不成为函数参数或世界事实。
     class 本能执行守卫 final {
     public:
-        本能执行守卫(const 方法参数场景&, 稳定编码 执行实例节点,
+        本能执行守卫(const 方法参数场景&, 基础数据::稳定码 执行实例节点,
             const 新任务治理本能执行请求* 方向请求=nullptr) noexcept;
         ~本能执行守卫();
+        bool 已持有() const noexcept { return 场景_ != nullptr; }
         本能执行守卫(const 本能执行守卫&) = delete;
         本能执行守卫& operator=(const 本能执行守卫&) = delete;
     private:
         const 方法参数场景* 场景_;
     };
-    static const 新任务治理本能执行请求* 读取方向询问请求(const 方法参数场景&,稳定编码 X) noexcept;
-    static std::optional<稳定编码> 读取本次执行实例(const 方法参数场景&) noexcept;
+    static const 新任务治理本能执行请求* 读取方向询问请求(const 方法参数场景&,基础数据::稳定码 X) noexcept;
+    static std::optional<基础数据::稳定码> 读取本次执行实例(const 方法参数场景&) noexcept;
     class 本能直接调用守卫 final {
     public:
-        本能直接调用守卫(const 方法参数场景&, 稳定编码 调用身份) noexcept;
+        本能直接调用守卫(const 方法参数场景&, 基础数据::稳定码 调用身份) noexcept;
         ~本能直接调用守卫();
         本能直接调用守卫(const 本能直接调用守卫&) = delete;
         本能直接调用守卫& operator=(const 本能直接调用守卫&) = delete;
     private:
         const 方法参数场景* 场景_ = nullptr;
     };
-    static std::optional<稳定编码> 读取本次直接调用(const 方法参数场景&) noexcept;
+    static std::optional<基础数据::稳定码> 读取本次直接调用(const 方法参数场景&) noexcept;
     // 仅为本次调用的一次入口工程守卫，不构成业务授权或动作完成事实。
     static void 标记本次动作入口(const 方法参数场景&) noexcept;
 
-    static bool 核同目标提示(const 新任务执行信息&,const 新学习激活读据&,bool 父目标);
-    static std::optional<bool> 本次来源无材料(const 新任务执行信息&) noexcept;
     static std::optional<新本能筹办声明> 按登记名读取筹办声明(std::string_view 登记名);
     static 新本能筹办声明 筹办声明(const 新方法信息&);
 

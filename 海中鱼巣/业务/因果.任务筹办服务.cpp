@@ -1,7 +1,6 @@
+#include "../领域/因果.条件种类.h"
 #include "因果.任务筹办服务.h"
 #include "../核心/治理分段计时.h"
-#include "../领域/新_本能函数管理类.h"
-#include "../领域/概念_动态类.h"
 #include "../核心/容错检查.h"
 #include <algorithm>
 #include <sstream>

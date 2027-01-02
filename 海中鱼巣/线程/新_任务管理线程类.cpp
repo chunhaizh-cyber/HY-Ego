@@ -1,13 +1,7 @@
 #include "../核心/治理分段计时.h"
 #include "../领域/学习.需求治理.h"
 #include "新_任务管理线程类.h"
-#include "任务管理.学习激活.h"
-#include "任务管理.学习查找.h"
-#include "../领域/任务.学习来源.h"
-#include "../领域/词典.数据.h"
 #include "../领域/新_本能函数集.h"
-#include "../领域/新_本能函数管理类.h"
-#include "../领域/本能字段询问.运行接口.h"
 #include "../核心/日志系统.h"
 #include <sstream>
 #include "../核心/容错检查.h"
@@ -234,7 +228,7 @@ namespace 海中鱼巣 {
 
 #include "../业务/因果.反向查询服务.h"
 #include "../业务/初始化.目标比较.h"
-#include "../领域/新_因果公共类型.h"
+#include "../领域/因果.条件种类.h"
 #include "../业务/服务值结算.本能运行服务.h"
 #include "../业务/初始化.重构双根.h"
 #include "../领域/结构.因果.h"
