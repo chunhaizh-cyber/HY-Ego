@@ -8,6 +8,9 @@ class 重构_世界树变化组合 final {
     friend class 重构_世界树词典组合;
     friend class 重构_任务承接;
     friend class 重构_方法登记;
+    friend class 新_学习类;
+    static bool 核信息历史(const 重构_特征类&,const 重构_特征概念类&,基础数据::稳定码,
+        基础数据::稳定码,std::vector<基础数据::稳定码>&,基础数据::变化组&,重构_结构回执&);
     重构_世界树变化组合() = delete;
     static 重构_加工结果 加工(const 重构_场景类&, const 重构_尝试绑定&, const 重构_加工服务&,
         std::optional<重构_颜色材料身份>, 基础数据::变化组* = nullptr, std::optional<重构_存在身份> = {},

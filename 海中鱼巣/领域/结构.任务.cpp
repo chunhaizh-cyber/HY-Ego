@@ -650,3 +650,39 @@ bool 重构_任务类::续持查阅(const 查阅原件& 原,std::optional<稳定
     return true;
 }
 }
+
+namespace 海中鱼巣 {
+using namespace 基础数据;
+bool 重构_任务类::核空工作(稳定码 C,稳定码 T,稳定码 D,std::array<稳定码,3>& 出,
+    std::uint64_t& W,变化组& 组,重构_结构回执& 回) const {
+    using namespace 定键内部;
+    const auto& K=候选键_;
+    const auto& 查=查无键_;
+    auto 拒=[&](){回.状态=判::引用冲突;return false;};
+    if(!登记_.库_ || C==稳定码{} || T==稳定码{} || D==稳定码{})return 拒();
+    auto 原=登记_.定位(T,{},nullptr,&组);
+    if(!原.信息){回=std::move(原);return false;}
+    if(原.信息->表达来源 || 原.信息->定位引用!=D)return 拒();
+    读取请求 求;读取结果 读;
+    const std::array 列{键_[0],K[2],K[3],K[6],K[7],查[1],查[0],K[18],K[19],K[20],K[15],K[16],K[17],K[21],K[24],K[25]};
+    for(auto 键:列)求.项.emplace_back(读取项{宿主字段项{C,键}});
+    if(!取保护(*登记_.库_,求,读,组,回))return false;
+    const auto& 行=读.逐项;
+    if(!核引用(行[0],C,列[0],K[0],回) || !核引用(行[1],C,列[1],T,回) || !核引用(行[2],C,列[2],D,回))return false;
+    for(size_t i=3;i<6;++i){
+        auto* 字=单字段(行[i],C,列[i],回);
+        auto* 值=字 ? std::get_if<稳定码>(&字->内容) : nullptr;
+        if(!值 || *值==稳定码{})return 拒();
+        出[i-3]=*值;
+    }
+    auto* 原号=条文内部::取值(行[6],C,列[6],回);
+    auto* 号=原号 ? std::get_if<std::vector<std::uint64_t>>(原号) : nullptr;
+    if(!号 || 号->size()!=1 || !号->front())return 拒();
+    for(size_t i=7;i<10;++i){
+        auto* 数=条文内部::取值(行[i],C,列[i],回);
+        if(!数 || *数!=直接值{std::int64_t{1}})return 拒();
+    }
+    for(size_t i=10;i<列.size();++i)if(!行[i].empty())return 拒();
+    W=号->front();return true;
+}
+}

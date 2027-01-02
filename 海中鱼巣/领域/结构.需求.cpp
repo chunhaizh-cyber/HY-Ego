@@ -456,17 +456,7 @@ bool 重构_需求类::写子目标(const 重构_双根服务& 服务,稳定码 
     if(!服务.组成.特征.根目标组(D,槽,子.目标组,值,组,回,完善 && !完善->回应))return false;
     // 原有子项仅改变分配权重，与新 Q 同组，保留头两个槽的位置。
     for(auto [栏,权]:调权)组.项.emplace_back(变化项{改字段{栏,直接值{权}}});
-    const auto 次键=服务.组成.类型.键_[6];
-    读取请求 求;
-    读取结果 读;
-    for(auto 点:槽)求.项.push_back(读取项{宿主字段项{点,次键}});
-    if(!取保护(*库_,求,读,组,回))return false;
-    for(std::size_t j=0;j<槽.size();++j){
-        整 次{};
-        if(!根数(读.逐项[j],槽[j],次键,次,回))return false;
-        if(次<2 || 次==INT64_MAX){回.状态=次<2 ? 判::损坏 : 判::资源失败;return false;}
-        组.项.emplace_back(变化项{改字段{读.逐项[j][0].编码,直接值{次+1}}});
-    }
+    if(!增目标计数(服务,槽,组,回))return false;
     if(!同根复核(*库_,组,回) || !准备发表(组,回))return false;
     const auto 数量=组.项.size();
     回.步骤=步::发布;
@@ -1765,6 +1755,36 @@ bool 重构_需求类::办值目标引用回答(const 重构_组成服务& 服,�
     if(!核(false) || !同根复核(*库_,联,回)){
         回.读回原因=回.状态;回.状态=判::已发表读回失败;return false;
     }
+    return true;
+}
+}
+
+namespace 海中鱼巣 {
+bool 重构_需求类::增目标计数(const 重构_双根服务& 服务,const 根槽& 槽,变化组& 组,答& 回) const {
+    const auto 次键=服务.组成.类型.键_[6];
+    读取请求 求;
+    读取结果 读;
+    for(auto 点:槽)求.项.push_back(读取项{宿主字段项{点,次键}});
+    if(!取保护(*库_,求,读,组,回))return false;
+    for(std::size_t j=0;j<槽.size();++j){
+        整 次{};
+        if(!根数(读.逐项[j],槽[j],次键,次,回))return false;
+        if(次<2 || 次==INT64_MAX){回.状态=次<2 ? 判::损坏 : 判::资源失败;return false;}
+        组.项.emplace_back(变化项{改字段{读.逐项[j][0].编码,直接值{次+1}}});
+    }
+    return true;
+}
+
+bool 重构_需求类::学习目标(const 重构_双根服务& 服务,端点 D,稳定码 FT,稳定码 条件,变化组& 组,答& 回) const {
+    根槽 槽;
+    if(!取槽(服务.图,槽,组,回))return false;
+    std::array<重构_特征身份,6> 身份{};
+    // 3100 值目标，参照域取类型根，取值位置为历史不同值。
+    const std::array<std::optional<重构_准确值载体>,6> 期{FT,整{1},FT,条件,std::nullopt,整{2}};
+    auto 值=期;
+    if(!服务.组成.特征.根目标组(D,槽,身份,值,组,回))return false;
+    if(std::holds_alternative<本片位置>(D))return 增目标计数(服务,槽,组,回);
+    if(值!=期){回.状态=判::引用冲突;return false;}
     return true;
 }
 }

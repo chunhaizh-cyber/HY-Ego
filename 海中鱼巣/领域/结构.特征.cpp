@@ -1047,3 +1047,27 @@ bool 重构_特征类::参加枚举变化(稳定码 F,稳定码 FT,std::int64_t 
     return true;
 }
 }
+
+namespace 海中鱼巣 {
+bool 重构_特征类::取历史引用(稳定码 主,稳定码 FT,std::vector<稳定码>& 出,变化组& 组,答& 回) const {
+    读取结果 读;
+    读取请求 求{{读取项{邻接项{主,方向::出向,边类::父子,特征结构内部::持有角色}}}};
+    std::map<稳定码,重构_特征身份> 属;
+    if(!取保护(库_,求,读,组,回))return false;
+    出.clear();
+    if(读.逐项.at(0).empty())return true;
+    if(!核持有组(主,读.逐项.at(0),属,组,回))return false;
+    auto 位=属.find(FT);
+    if(位==属.end())return true;
+    std::vector<值史行> 行;
+    if(!取值史(std::array{位->second},行,组,回))return false;
+    const auto& 实=行.at(0).实;
+    if(实.当前.持有者!=主 || 实.当前.所属特征概念!=FT){回.状态=判::引用冲突;return false;}
+    for(const auto& 史:实.历史){
+        const auto* 引=std::get_if<稳定码>(&史.值);
+        if(!引 || *引==稳定码{} || std::find(出.begin(),出.end(),*引)!=出.end()){回.状态=判::损坏;return false;}
+        出.push_back(*引);
+    }
+    return true;
+}
+}

@@ -148,7 +148,12 @@ class 重构_需求类 final {
     bool 首子(const 重构_双根服务&,重构_完成服务&,基础数据::变化组&,重构_结构回执&,bool&) const;
     bool 建首子(const 重构_双根服务&,重构_完成服务&,基础数据::变化组&,重构_结构回执&) const;
     friend class 重构_双根初始化;
+    friend class 新_学习类;
     using 取自我=重构_单例结果 (*)(const 重构_双根服务&,基础数据::变化组&) noexcept;
+    bool 学习目标(const 重构_双根服务&,基础数据::端点,基础数据::稳定码,基础数据::稳定码,
+        基础数据::变化组&,重构_结构回执&) const;
+    bool 增目标计数(const 重构_双根服务&,const std::array<基础数据::稳定码,6>&,
+        基础数据::变化组&,重构_结构回执&) const;
     using 根槽=std::array<基础数据::稳定码,6>;
     新_基础数据集* 库_{};
     bool 受控_{};

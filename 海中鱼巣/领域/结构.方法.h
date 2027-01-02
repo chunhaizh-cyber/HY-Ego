@@ -63,6 +63,8 @@ struct 重构_方法头范围 : 重构_结构回执 {
 class 重构_方法类 final {
     friend class 重构_方法登记;
     friend class 新_自我线程类;
+    friend class 新_任务管理线程类;
+    bool 核缺失头(基础数据::稳定码,std::span<const 基础数据::稳定码>,基础数据::变化组&,重构_结构回执&) const;
     std::array<基础数据::稳定码,6> 缺失键_{};
     重构_结构回执 受理查无(const struct 重构_服务查找回执&,基础数据::变化组&,
         基础数据::稳定码&,bool) const noexcept;
