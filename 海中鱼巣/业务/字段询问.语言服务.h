@@ -57,6 +57,24 @@ struct 重构_询问筹办据 {
 struct 重构_引述结果 : 重构_结构回执 {std::optional<重构_引述成文> 候选;};
 void 登记枚举字段询问表达模式(新_语言类&,新_词类&,稳定编码 语言);
 // 原语言所有者签发成文；不写需求、不选择待问字段、不入列、不发送。
+// 仅交原窗共同可见的完整取材范围，不接受候选的切分、所选对象、D 或答案。
+struct 重构_重述语境 {
+    using 码=基础数据::稳定码;
+    码 角色{},内场{},发话者{},受话者{};
+    const struct 重构_片段证据& 共同;
+    const class 重构_指代类& 指代;
+    码 受话规则{};
+};
+struct 重构_重述读义 {
+    using 码=基础数据::稳定码;
+    码 角色{},内场{},发话者{},主体{},目标{},类型{},单位{},知识出处{};
+    std::int64_t 准确值{};
+    std::array<码,3> 名称{};
+    std::array<std::size_t,8> 止字节{};
+    std::string 正文;
+    bool operator==(const 重构_重述读义&) const=default;
+};
+struct 重构_重述候选 : 重构_结构回执 {std::optional<重构_重述读义> 读义;};
 class 字段询问语言服务 final : public 新字段询问语言接口 {
     friend class 字段询问本能运行服务;
     static bool 签发本问成文(class 网页外设运行模块&,const struct 重构_承接输入&,
@@ -64,6 +82,9 @@ class 字段询问语言服务 final : public 新字段询问语言接口 {
         const 重构_引述成文&,const struct 重构_外设窗口&,基础数据::稳定码,const 基础数据::变化组&,
         class 重构_出站语言取材&,重构_结构回执&);
 public:
+    static 重构_重述候选 拟单值确认(const struct 重构_原句环境&,const 重构_重述语境&,
+        const struct 重构_单值重述材料&) noexcept;
+    static 重构_重述候选 解单值确认(const struct 重构_原句环境&,const 重构_重述语境&,std::string_view) noexcept;
     static 重构_引述结果 办理同窗引述(class 网页外设运行模块&,const struct 重构_承接输入&,
         const struct 重构_方法登记环境&,const struct 重构_原句环境&,
         const struct 重构_原句结果&,基础数据::稳定码 字段,const 重构_引述成文* 核读=nullptr,

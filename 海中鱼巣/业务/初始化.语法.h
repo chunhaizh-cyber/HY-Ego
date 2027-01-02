@@ -17,8 +17,17 @@ struct 重构_模式签发结果 : 重构_结构回执 {
     std::vector<std::string> 所求规则;
     std::int64_t 当前行{};
 };
+struct 重构_单值问式 {
+    using 码=基础数据::稳定码;
+    码 出处{},语种{},合同{};
+    std::array<std::int64_t,5> 据行{}; // 目标、内嵌、主句、单位规则、SC
+    std::array<码,4> 词{};
+    std::array<std::string,4> 面{};
+};
+struct 重构_单值问式结果 : 重构_结构回执 {std::optional<重构_单值问式> 问式;};
 class 重构_语法初始化 final {
 public:
+    static 重构_单值问式结果 取单值问式(const 重构_语言类&,重构_不可变材料类&,const 重构_词条类&,重构_材料身份,bool 首建) noexcept;
     static 重构_结构回执 办理目标形式词义(const 重构_语言类&,重构_不可变材料类&,
         重构_词条类&,const class 重构_先天概念类&,基础数据::稳定码 范围,bool 首建,基础数据::稳定码& 相等词) noexcept;
     static 重构_模式结果 办理引述填项(const 重构_表达模式类&,重构_不可变材料类&,

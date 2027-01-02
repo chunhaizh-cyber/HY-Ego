@@ -2026,3 +2026,139 @@ bool 字段询问语言服务::签发本问成文(网页外设运行模块& 页,
     return true;
 }
 } // namespace 海中鱼巣
+
+#include "初始化.语法.h"
+#include "取材.词序.h"
+#include <charconv>
+
+namespace 海中鱼巣 {
+namespace {
+using namespace 定键内部;
+using 重述码=基础数据::稳定码;
+struct 重述词义 {
+    重述码 名{},所指{},单位{};
+    std::string 面;
+    std::int64_t 下{},上{};
+};
+struct 重述词域 {
+    std::array<std::vector<重述词义>,3> 组;
+    重构_单值问式 式;
+};
+bool 取重述词域(const 重构_原句环境& 环,const 重构_重述语境& 境,重述词域& 域,答& 回){
+    using 码=重述码;
+    auto 错=[&](答& r){回=std::move(r);if(回.状态==判::已读)回.状态=判::内部不一致;return false;};
+    回.状态=判::材料缺失;
+    if(境.角色==码{} || 境.内场==码{} || 境.发话者==码{} || 境.受话者==码{} ||
+       境.发话者==境.受话者 || 境.受话规则==码{} || 环.引述模式==码{})return false;
+    // 仅沿已有来源取同库原件。字段填项的角色、关系和模式不用于确认。
+    auto 式=环.模式.按码读取({环.引述模式});
+    if(!式.信息)return 错(式);
+    auto 读=重构_语法初始化::取单值问式(环.语言,环.材料,环.词条,式.信息->原文,false);
+    if(!读.问式)return 错(读);
+    域.式=std::move(*读.问式);
+    const auto& 据=境.共同;
+    auto 代=境.指代.获取定义({境.受话规则});
+    if(!代.信息)return 错(代);
+    回.状态=判::引用冲突;
+    if(据.合同.编码!=域.式.合同 || 代.信息->声明.规格.规则!=指代声明规则::作用域受话者)return false;
+    auto 组=环.名称.按指代(代.信息->身份);
+    if(!组.项)return 错(组);
+    auto 加=[&](const 重构_名称信息& 名,std::size_t i,重述词义 项){
+        auto W=环.词条.读取不可变键(名.裁决.词条);
+        if(!W.键)return 错(W);
+        if(W.键->语言!=域.式.语种 || W.键->合同!=域.式.合同 || W.键->原规范化词面.empty())return false;
+        项.名=名.身份.编码;项.面=W.键->原规范化词面;
+        域.组[i].push_back(std::move(项));return true;
+    };
+    for(const auto& 名:*组.项){
+        if(名.裁决.语言.编码!=域.式.语种 || 名.裁决.角色!=重构_名称角色::首选名称)continue;
+        const auto* 规=std::get_if<重构_指代命名依据>(&名.裁决.目标);
+        if(!规 || 规->定义!=代.信息->身份 || !加(名,0,{{},境.受话者}))return false;
+    }
+    for(const auto& [W,列]:据.名称){
+        for(const auto& 名:列){
+            const auto* C=std::get_if<重构_概念身份>(&名.裁决.目标);
+            if(!C || 名.裁决.语言.编码!=域.式.语种)continue;
+            if(名.裁决.词条.编码!=W)return false;
+            auto e=据.投影.专属存在.find(C->编码);
+            if(e!=据.投影.专属存在.end() && !加(名,1,{{},e->second}))return false;
+            auto f=据.投影.标量.find(C->编码);
+            if(f==据.投影.标量.end())continue;
+            const auto& 型=f->second;
+            if(型.材料!=重构_特征材料::I64标量 || !型.单位)continue;
+            if(!加(名,2,{{},C->编码,型.单位->编码,{},型.下界,型.上界}))return false;
+        }
+    }
+    for(auto& 组词:域.组)if(组词.empty()){回.状态=判::材料缺失;return false;}
+    return true;
+}
+
+// 文面给出十进制整数。H-AGR-FTUNIT-01 只允许从同一 FT 恢复唯一正式单位。
+void 解重述(const 重述词域& 域,const 重构_重述语境& 境,std::string_view 文,重构_重述候选& 回){
+    const auto& 固=域.式.面;
+    回.状态=判::未找到;
+    if(!文.ends_with(固[3]))return;
+    const auto 尾=文.size()-固[3].size();
+    std::optional<重构_重述读义> 实;
+    for(const auto& h:域.组[0]){
+        if(!文.starts_with(h.面+固[0]))continue;
+        auto a=h.面.size()+固[0].size();
+        for(const auto& e:域.组[1]){
+            if(!文.substr(a).starts_with(e.面+固[1]))continue;
+            auto b=a+e.面.size()+固[1].size();
+            for(const auto& c:域.组[2]){
+                if(!文.substr(b).starts_with(c.面+固[2]))continue;
+                auto p=b+c.面.size()+固[2].size();
+                if(p>=尾)continue;
+                std::int64_t 量{};
+                const auto [止,误]=std::from_chars(文.data()+p,文.data()+尾,量);
+                if(误!=std::errc{} || 止!=文.data()+尾 || 量<c.下 || 量>c.上)continue;
+                if(实){回.状态=判::重复;return;}
+                实.emplace(重构_重述读义{境.角色,境.内场,境.发话者,h.所指,e.所指,c.所指,c.单位,域.式.出处,
+                    量,{h.名,e.名,c.名},{h.面.size(),a,a+e.面.size(),b,b+c.面.size(),p,尾,文.size()},std::string(文)});
+            }
+        }
+    }
+    if(实){回.读义=std::move(实);回.状态=判::已读;}
+}
+}
+重构_重述候选 字段询问语言服务::解单值确认(const 重构_原句环境& 环,const 重构_重述语境& 境,std::string_view 文) noexcept {
+    return 受理<重构_重述候选>([&](重构_重述候选& 回){
+        重述词域 域;
+        if(取重述词域(环,境,域,回))解重述(域,境,文,回);
+    });
+}
+重构_重述候选 字段询问语言服务::拟单值确认(const 重构_原句环境& 环,const 重构_重述语境& 境,
+    const 重构_单值重述材料& 源) noexcept {
+    return 受理<重构_重述候选>([&](重构_重述候选& 回){
+        using 码=重述码;
+        回.状态=判::材料缺失;
+        for(auto id:{源.需求,源.原采用,源.原场景,源.主体,源.目标,源.类型,源.单位,源.域,源.比较,
+            源.固定算法,源.形式答据,源.域答据,源.比较答据,源.确认特征,源.求助特征})if(id==码{})return;
+        if(源.确认!=0 || 源.主体!=境.受话者 || 源.原场景!=境.内场){回.状态=判::前提变化;return;}
+        重述词域 域;
+        if(!取重述词域(环,境,域,回))return;
+        std::array<码,3> 目标{源.主体,源.目标,源.类型};
+        std::string 文;
+        for(std::size_t i=0;i<目标.size();++i){
+            const 重述词义* 选=nullptr;
+            for(const auto& 项:域.组[i])if(项.所指==目标[i]){
+                if(选){回.状态=判::重复;return;}
+                选=&项;
+            }
+            if(!选){回.状态=判::未找到;return;}
+            if(i==2 && (选->单位!=源.单位 || 源.准确值<选->下 || 源.准确值>选->上)){
+                回.状态=判::引用冲突;return;
+            }
+            文+=选->面;文+=域.式.面[i];
+        }
+        文+=std::to_string(源.准确值);文+=域.式.面[3];
+        解重述(域,境,文,回);
+        if(!回.读义)return;
+        const auto& 义=*回.读义;
+        if(义.主体!=源.主体 || 义.目标!=源.目标 || 义.类型!=源.类型 || 义.单位!=源.单位 || 义.准确值!=源.准确值){
+            回.读义.reset();回.状态=判::引用冲突;
+        }
+    });
+}
+}
