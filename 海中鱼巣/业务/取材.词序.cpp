@@ -136,6 +136,10 @@ namespace 海中鱼巣 {
             if(!合)continue;
             auto 甲=位.at(定.位置[0].局部),乙=位.at(定.位置[1].局部);
             if(!定.入站需要()){
+                if(!事实 && 定.合法() && ((定.基元=="同一" && 型.信息->版本=="统一关系入站身份-v2") || 定.基元=="类属")){
+                    列.push_back({std::move(片),std::move(*型.信息),{},std::move(候.陈述)});
+                    continue;
+                }
                 竞争=true;
                 if(事实)列.push_back({std::move(片),std::move(*型.信息),{事实->at(甲),事实->at(乙)},std::move(候.陈述)});
                 continue;
@@ -230,6 +234,18 @@ namespace 海中鱼巣 {
         std::vector<重构_需要匹配> 需;
         auto 核=核句式(解,模,语,序,界,联,预算,nullptr,空,需,回.竞争);
         if(核.状态!=判::已读){static_cast<答&>(回)=std::move(核);return;}
+        if(!空.empty()){
+            // 类属可共享相同分界，只有词出现与名称核定后才能区别。
+            auto 同=[](const auto& 项){return 项.句型.定义.基元=="同一";};
+            回.竞争|=std::count_if(空.begin(),空.end(),同)!=1 || !需.empty();
+            if(!回.竞争){
+                auto& 唯=*std::find_if(空.begin(),空.end(),同);
+                if(唯.模式.原文.编码!=唯.句型.原文.编码 || 唯.模式.行<=0 || 唯.句型.行<=0 ||
+                   唯.模式.定义.语种!=语.编码 || 唯.模式.版本!=唯.句型.版本){回.状态=判::损坏;return;}
+                回.词=std::move(列);回.模式=std::move(唯.模式);回.句型=std::move(唯.句型);
+            }
+            回.状态=判::已读;return;
+        }
         if(需.size()!=1 || 回.竞争){回.竞争|=需.size()>1;回.状态=判::已读;return;}
         const auto& 选=需.front();
         auto 片=模.按码读取({选.模式});

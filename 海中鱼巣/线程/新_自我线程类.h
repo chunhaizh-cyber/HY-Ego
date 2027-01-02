@@ -16,6 +16,8 @@ class 新_自我线程类 final {
         const struct 重构_承接输入&,const struct 重构_方法登记环境&) noexcept;
     static struct 重构_结构回执 判断原需求(const struct 重构_原句结果&,const struct 重构_完成服务&,
         const struct 重构_结算数据&,const struct 重构_任务现态&,struct 重构_完善候选&) noexcept;
+    static struct 重构_结构回执 复核本窗自述(const struct 重构_窗口出站环境&,const struct 重构_方法登记环境&,
+        const struct 重构_原句环境&,const struct 重构_交往内容&,struct 重构_原句结果&) noexcept;
     static struct 重构_结构回执 核原来话(const struct 重构_窗口出站环境&,const struct 重构_承接输入&,
         const struct 重构_方法登记环境&,基础数据::稳定码,基础数据::稳定码,struct 重构_交往内容&) noexcept;
     static struct 重构_取得承接结果 确认取得目标(const struct 重构_前驱环境&,struct 重构_调度工作域&,

@@ -48,6 +48,7 @@ struct 重构_窗口消息 {
     std::uint64_t 序号{};
     std::int64_t 时间{},收件时间{};
     std::string 正文;
+    基础数据::稳定码 自述{};
 };
 enum class 重构_消息待办 { 无, 上层关联核交 };
 struct 重构_窗口消息结果 : 重构_结构回执 {
@@ -98,6 +99,7 @@ class 重构_窗口消息类 final {
     bool 核键(基础数据::变化组&,重构_结构回执&) const;
     bool 定位(const 重构_外设窗口&,重构_消息方向,std::uint64_t,码&,基础数据::变化组&,重构_结构回执&) const;
     bool 查出站(int,码,码&,基础数据::变化组&,重构_结构回执&) const;
+    bool 核自述来源(const 重构_窗口消息&,基础数据::端点,基础数据::变化组&,重构_结构回执&) const;
     bool 核消息(const 重构_外设窗口&,码,const 重构_特征值类&,重构_窗口消息&,
         基础数据::变化组&,重构_结构回执&,bool 允许输出=true,重构_窗口消息* 答复来话=nullptr) const;
     friend class 重构_任务承接;

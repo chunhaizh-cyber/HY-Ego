@@ -193,6 +193,18 @@ bool 重构_窗口消息类::查出站(int k,码 源,码& 出,变化组& 组,答
     出=字->宿主;
     return true;
 }
+bool 重构_窗口消息类::核自述来源(const 重构_窗口消息& M,端点 义,变化组& 组,答& 回) const {
+    if(M.方向==向::接收 && M.身份!=码{} && M.关联输出==码{}){
+        if(auto* 点=std::get_if<码>(&义)){
+            if(*点!=码{} && *点==M.自述)return true;
+        }else if(M.自述==码{}){
+            // M 从核消息交付，原空位保护随组提交。
+            组.项.emplace_back(变化项{新字段{端点{M.身份},键_[16],义}});
+            return true;
+        }
+    }
+    回.状态=判::引用冲突;return false;
+}
 bool 重构_窗口消息类::核消息(const 重构_外设窗口& 页,码 点,const 重构_特征值类& 值,
     重构_窗口消息& 实,变化组& 组,答& 回,bool 允许输出,重构_窗口消息* 答复来话) const {
     auto 拒=[&](判 因=判::损坏){回.状态=因;return false;};
@@ -246,7 +258,8 @@ bool 重构_窗口消息类::核消息(const 重构_外设窗口& 页,码 点,co
         if(!p || *p==码{} || *p==点)return 拒();
         出=*p;return true;
     };
-    if(!引(8,实.原文,true))return false;
+    if(!引(8,实.原文,true) || !引(16,实.自述))return false;
+    if(实.自述!=码{} && (实.方向!=向::接收 || !行[12].empty()))return 拒();
     auto 文=值.获取特征值(实.原文);
     if(!文.信息)return 拒(材料问题(文,回));
     auto* 字节=std::get_if<std::string>(&文.信息->内容.材料);
