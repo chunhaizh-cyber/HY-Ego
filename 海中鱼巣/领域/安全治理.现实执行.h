@@ -13,7 +13,7 @@ class 现实执行安全治理 final {
     基础数据::库标识 标识_{};
     重构_结构回执 核交(新_基础数据集&,const 基础数据::打开结果&,码,码,bool);
     // 本口仅核适用范围，不能签发发送许可或当次执行授权。
-    bool 核同窗覆盖(const 新_基础数据集&,const struct 重构_执行事实&,const struct 重构_交往内容&,
+    bool 核同窗覆盖(const 新_基础数据集&,const struct 重构_执行事实*,const struct 重构_交往内容&,
         const struct 重构_引述成文&,const struct 重构_表达条件结果&,基础数据::变化组&,重构_结构回执&) const;
     bool 读全版(基础数据::变化组&,重构_结构回执&) const;
 public:

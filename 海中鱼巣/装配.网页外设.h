@@ -4,6 +4,7 @@
 #include "界面/宿主.网页对话.h"
 #include "领域/结构.窗口消息.h"
 #include <memory>
+#include <mutex>
 #include <functional>
 #include <optional>
 #include <string_view>
@@ -30,6 +31,8 @@ private:
         重构_外设窗口 窗口;
         const 重构_窗口消息类* 消息{};
         重构_特征值类* 值{};
+        // 仅收件核收的单个本地步骤保留同页借用，返回调度循环前释放。
+        std::unique_lock<std::mutex> 收件借用{};
     };
     std::function<void()> 来话提示_;
     std::function<bool(基础数据::稳定码)> 收件提示_;

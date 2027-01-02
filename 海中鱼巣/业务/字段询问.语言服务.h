@@ -32,7 +32,20 @@ struct 重构_引述成文 {
     std::optional<重构_本问::内容版本> 重述;
     std::optional<重构_确认命题> 命题;
     码 来源句{};
+    std::optional<重构_服务陈述> 陈述;
+    码 原事项() const noexcept {return 陈述 ? 陈述->原需求 : 问题;}
+    bool 出站用途齐() const noexcept {
+        if(!陈述)return 问题!=码{} && 原问用途齐();
+        const auto& s=*陈述;
+        return !命题 && !重述 && 待求位==0 && 问题==码{} && 基础疑问==码{} && 取值关系==码{} &&
+            来源句!=码{} && 表达!=码{} && 模式!=码{} && 句型!=码{} && 组织!=码{} && !正文.empty() &&
+            s.原需求!=码{} && s.发生!=码{} && s.缺失头!=码{} && s.空候选!=码{} &&
+            s.服务需求!=码{} && s.原任务!=码{} && s.采用==采用 && s.语言==语种 &&
+            s.说话者==逻辑[0].身份 && s.受话者==逻辑[1].身份 && s.原需求==逻辑[2].身份 &&
+            s.内场==内窗 && s.双方==双方;
+    }
     bool 原问用途齐() const noexcept {
+        if(陈述)return false;
         if(!重述)return !命题 && 待求位==4;
         if(!命题 || 待求位 || 基础疑问!=码{} || 取值关系!=码{} || 模式!=码{} ||
            来源句==码{} || 组织==码{} || 句型==码{} || 组织出处==码{} || 正文.empty())return false;
@@ -107,6 +120,9 @@ public:
     static 重构_重述候选 拟单值确认(const struct 重构_原句环境&,const 重构_重述语境&,
         const struct 重构_单值重述材料&) noexcept;
     static 重构_重述候选 解单值确认(const struct 重构_原句环境&,const 重构_重述语境&,std::string_view) noexcept;
+    static 重构_引述结果 办理服务陈述(class 网页外设运行模块&,const struct 重构_承接输入&,
+        const struct 重构_方法登记环境&,const struct 重构_原句环境&,const struct 重构_原句结果&,
+        基础数据::稳定码,const 重构_引述成文*,基础数据::变化组*) noexcept;
     static 重构_引述结果 办理同窗引述(class 网页外设运行模块&,const struct 重构_承接输入&,
         const struct 重构_方法登记环境&,const struct 重构_原句环境&,
         const struct 重构_原句结果&,基础数据::稳定码 字段,const 重构_引述成文* 核读=nullptr,

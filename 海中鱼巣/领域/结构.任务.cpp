@@ -1,3 +1,4 @@
+#include "结构.任务承接.h"
 #include "结构.任务.h"
 #include "结构.语言.h"
 
@@ -684,5 +685,33 @@ bool 重构_任务类::核空工作(稳定码 C,稳定码 T,稳定码 D,std::arr
     }
     for(size_t i=10;i<列.size();++i)if(!行[i].empty())return 拒();
     W=号->front();return true;
+}
+}
+
+namespace 海中鱼巣 {
+// C 的正式空结果已由任务所有者按 W 核收。恢复只认同一固定态和目标，不用新工作号替换原据。
+bool 重构_任务类::同次目标(稳定码 C,const 重构_服务筹办目标& 目,bool& 同,变化组& 组,答& 回) const {
+    同=false;
+    const auto& K=候选键_;
+    const auto& 例=查无键_;
+    if(!登记_.库_ || !目.等值参照){回.状态=判::材料缺失;return false;}
+    const std::array 列{K[2],K[3],K[4],K[5],K[6],K[7],例[1],例[2],例[4],例[5]};
+    const std::array 期{目.原.任务,目.原.需求,目.原.固定态,目.对象,目.类型,目.域,目.比较,目.固定绑定,目.来源,目.发生};
+    读取请求 求;读取结果 读;
+    for(auto 键:列)求.项.emplace_back(读取项{宿主字段项{C,键}});
+    求.项.emplace_back(读取项{宿主字段项{C,例[3]}});
+    if(!取保护(*登记_.库_,求,读,组,回))return false;
+    bool 合=true;
+    for(size_t i=0;i<列.size();++i){
+        auto* 字=单字段(读.逐项.at(i),C,列[i],回);
+        if(!字)return false;
+        auto* 引=std::get_if<稳定码>(&字->内容);
+        if(!引 || *引==稳定码{}){回.状态=判::损坏;return false;}
+        合=合 && *引==期[i];
+    }
+    auto* 值=条文内部::取值(读.逐项.back(),C,例[3],回);
+    if(!值 || !std::holds_alternative<std::int64_t>(*值)){回.状态=判::损坏;return false;}
+    同=合 && *值==直接值{*目.等值参照};
+    return true;
 }
 }

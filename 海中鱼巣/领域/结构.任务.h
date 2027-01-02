@@ -49,6 +49,7 @@ class 重构_任务类 final {
     friend class 动作方法投影服务;
     重构_结构回执 核迁移表(基础数据::稳定码,bool,std::vector<重构_迁移定义>&,基础数据::变化组* = nullptr) const noexcept;
     friend class 新_任务管理线程类;
+    bool 同次目标(基础数据::稳定码,const struct 重构_服务筹办目标&,bool&,基础数据::变化组&,重构_结构回执&) const;
     bool 核空工作(基础数据::稳定码,基础数据::稳定码,基础数据::稳定码,
         std::array<基础数据::稳定码,3>&,std::uint64_t&,基础数据::变化组&,重构_结构回执&) const;
     friend class 重构_停门装配;

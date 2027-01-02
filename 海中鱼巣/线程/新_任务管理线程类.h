@@ -119,6 +119,14 @@ struct 重构_调度终结 {
         std::array<基础数据::稳定码,6> 待答决议{};
         std::optional<重构_执行冻结> 许可;
         std::optional<重构_执行事实> 执行;
+        // 原服务告知直接由 E 承接，不能补造询问 X。
+        std::shared_ptr<const struct 重构_原句结果> 服务原句;
+        基础数据::稳定码 反馈E{},服务T{};
+        auto 表达码()const{return 执行 ? 执行->表达 : 反馈E;}
+        void 交来源(重构_完善来源& 据)const{
+            if(执行)据.补问需求=执行->原.绑定.参数[0].实际;
+            else 据.反馈事项=原需求;
+        }
         std::optional<重构_表达承接结果> 表达承接;
         std::optional<重构_迁移交接> 表达首迁,表达检查迁移;
         std::optional<重构_候选交接> 表达候选,表达因素;

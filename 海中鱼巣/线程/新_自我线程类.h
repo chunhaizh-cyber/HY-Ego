@@ -10,6 +10,9 @@ class 新_自我线程类 final {
     friend class 重构_停门装配;
     friend class 新_任务管理线程类;
     friend class 网页外设运行模块;
+    static 重构_结构回执 告知能力(重构_服务查找回执&,const struct 重构_承接输入&,
+        const struct 重构_方法登记环境&,const struct 重构_原句环境&,const struct 重构_原句结果&,
+        const struct 重构_交往内容&,基础数据::变化组&,基础数据::稳定码&) noexcept;
     static 重构_结构回执 核收服务查找(重构_服务查找回执&,const 重构_服务筹办目标&,
         const 重构_取得工作材料&,const 重构_服务路径&,const struct 重构_承接输入&,
         const struct 重构_方法登记环境&,基础数据::变化组&) noexcept;

@@ -56,6 +56,7 @@ struct 重构_疑问材料 {
     std::int64_t 待求{};
     std::string 正文;
     std::optional<重构_确认命题> 命题;
+    bool 服务陈述{};
     bool operator==(const 重构_疑问材料&) const = default;
 };
 struct 重构_疑问出现 {
@@ -99,7 +100,7 @@ class 重构_关系实例类 final {
         struct 词段 { std::size_t 首,末; };
         std::vector<词段> 逻辑;
     };
-    std::array<基础数据::稳定码,84> 键_{};
+    std::array<基础数据::稳定码,85> 键_{};
     friend class 重构_世界树引用组合;
     using 出现位置=std::array<基础数据::本片位置,5>;
     bool 定位陈述(const 重构_陈述核签&,基础数据::变化组&,bool,重构_需要陈述&,bool&,重构_结构回执&) const;
