@@ -12,7 +12,6 @@
 #include "概念_二次特征类.h"
 #include "新_因果公共类型.h"
 #include "新_场景类.h"
-#include "世界挂接.全局根.h"
 
 #include <algorithm>
 #include <array>

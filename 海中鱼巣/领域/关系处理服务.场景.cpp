@@ -6,7 +6,6 @@
 #include "新_方法类.h"
 #include "新_动态类.h"
 #include "新_场景类.h"
-#include "世界挂接.全局根.h"
 #include "概念_名称关系类.h"
 #include "新_词类.h"
 #include "新_语言类.h"
@@ -63,32 +62,8 @@ RS 判断世界根挂接(关系求值& 上下文, const 判断实参& 绑定) {
     const auto* 节点 = std::get_if<统一关系普通场景>(&右);
     if (!总根 || !节点) throw RS::类型不适用;
     if (!有效(总根->身份) || !有效(节点->身份)) throw RS::输入不合法;
-    std::vector<基础联合节点快照> proof;
-    const auto 根 = 新_全局根类::完整读回(&proof);
-    using R = 全局根操作状态;
-    if (根.状态 == R::资源失败) throw RS::资源失败;
-    if (根.状态 == R::入口拒绝) throw RS::依赖未就绪;
-    if (根.状态 != R::已完成 || !根.全局根节点 || proof.empty()) throw RS::结构不一致;
-    if (总根->身份 != *根.全局根节点) throw RS::类型不适用;
-    const bool 成员 = std::ranges::find(根.挂接组,节点->身份,&世界根挂接信息::世界根节点)
-        != 根.挂接组.end();
-    if (!成员) {
-        // 只在已有正式场景资格时作否定，不能把任意有效编码当作场景。
-        if (!上下文.场景_) throw RS::依赖未就绪;
-        auto s = 上下文.场景_->读取指定场景范围保护(节点->身份);
-        using G = 新场景范围成员读取状态;
-        switch (s.范围.状态) {
-        case G::已完成: break;
-        case G::起点不可读: case G::不属本树: throw RS::类型不适用;
-        case G::读取已变化: throw RS::前提已变化;
-        case G::资源失败: throw RS::资源失败;
-        default: throw RS::结构不一致;
-        }
-        if (s.范围.起始场景节点 != 节点->身份 || s.完整保护.empty()) throw RS::范围未完成;
-        上下文.并入(std::move(s.完整保护));
-    }
-    上下文.并入(std::move(proof));
-    return 成员 ? RS::成立 : RS::不成立;
+    // 单字绑定不构成新场景的身份或否定证据。
+    throw RS::依赖未就绪;
 }
 
 RS 判断场景边界与记录(关系求值& 上下文, const 判断实参& 绑定) {

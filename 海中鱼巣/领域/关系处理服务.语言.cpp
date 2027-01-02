@@ -9,7 +9,6 @@
 #include "新_动态类.h"
 #include "服务要求.材料合同.h"
 #include "新_场景类.h"
-#include "世界挂接.全局根.h"
 #include "概念_名称关系类.h"
 #include "新_词类.h"
 #include "新_语言类.h"

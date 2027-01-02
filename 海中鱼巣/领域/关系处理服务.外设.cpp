@@ -4,7 +4,6 @@
 #include "新_任务类.h"
 #include "新_动态类.h"
 #include "新_场景类.h"
-#include "世界挂接.全局根.h"
 #include "新_语言类.h"
 #include "新_自然语言世界树类.h"
 

@@ -3,7 +3,6 @@
 #include "领域/语言.方向答语.h"
 #include "业务/自检.限定I64需求目标.h"
 #include "业务/初始化.表达组织知识.h"
-#include "领域/世界挂接.全局根.h"
 #include "装配.网页外设.h"
 #include "业务/内部治理.先天因果初始化服务.h"
 #include "领域/新_本能函数管理类.h"

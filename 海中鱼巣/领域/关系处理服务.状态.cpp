@@ -4,7 +4,6 @@
 #include "新_特征值类.h"
 #include "新_动态类.h"
 #include "新_场景类.h"
-#include "世界挂接.全局根.h"
 
 #include <algorithm>
 #include <array>

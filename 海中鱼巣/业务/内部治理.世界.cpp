@@ -1,6 +1,5 @@
 #include "内部治理.世界.h"
 #include "../核心/治理分段计时.h"
-#include "../领域/世界挂接.全局根.h"
 #include "../领域/新_任务类.h"
 #include "../核心/容错检查.h"
 #include <algorithm>

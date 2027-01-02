@@ -476,8 +476,6 @@ public:
 
     bool 初始化() noexcept;
     std::optional<稳定编码> 获取根场景() const noexcept;
-    // 根场景没有父场景；重复调用返回同一个根场景。
-    新场景建立结果 建立根场景() noexcept;
     // 普通场景只需确认直接父场景即可建立为空场景。
     新场景建立结果 建立场景(稳定编码 父场景节点) noexcept;
     新临时交互场景结果 建立或取得临时交互场景(
@@ -707,16 +705,6 @@ private:
         std::vector<整体来源定位>&,std::vector<基础联合节点快照>&) const;
     static bool 核对直属整体范围(稳定编码 场景, const std::vector<稳定编码>& 已选,
         const std::vector<基础联合节点快照>& 保护);
-    struct 整体依据 final {
-        稳定编码 场景, 工作, 结果类型, 消息, 前提, 类别, 存在根;
-        std::int64_t 假设, 量化, 归类, 总数;
-        稳定编码 已冻结引用{};
-    };
-    抽象整体读回 读取抽象整体(const 整体依据&, std::optional<稳定编码> 续用, std::int64_t 需分辨,
-        std::vector<基础联合节点快照>&) const;
-    抽象整体读回 发表抽象整体(const 整体依据&, 稳定编码 调用, const 新状态强时间&,
-        std::optional<稳定编码> 续用, std::int64_t 需分辨,
-        std::vector<基础联合节点快照> 保护) const;
     新指定场景范围读取结果 读取指定场景范围实现(
         稳定编码, std::vector<基础联合节点快照>*) const noexcept;
     friend class 新_词类;

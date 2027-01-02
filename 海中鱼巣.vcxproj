@@ -270,7 +270,6 @@
     <ClCompile Include="海中鱼巣\核心\基础数据集.持久格式.cpp" />
     <ClCompile Include="海中鱼巣\核心\基础数据集.持久存储.cpp" />
     <ClCompile Include="海中鱼巣\领域\新_自然语言世界树类.cpp" />
-    <ClCompile Include="海中鱼巣\领域\世界挂接.全局根.cpp" />
     <ClCompile Include="海中鱼巣\领域\新_语言类.cpp" />
     <ClCompile Include="海中鱼巣\领域\新_词类.cpp" />
     <ClCompile Include="海中鱼巣\领域\概念_名称关系类.cpp" />
@@ -476,7 +475,6 @@
     <ClInclude Include="海中鱼巣\核心\基础数据集.持久格式.h" />
     <ClInclude Include="海中鱼巣\核心\基础数据集.持久存储.h" />
     <ClInclude Include="海中鱼巣\领域\新_自然语言世界树类.h" />
-    <ClInclude Include="海中鱼巣\领域\世界挂接.全局根.h" />
     <ClInclude Include="海中鱼巣\领域\新_语言类.h" />
     <ClInclude Include="海中鱼巣\领域\语言分界.数据.h" />
     <ClInclude Include="海中鱼巣\领域\新_词类.h" />

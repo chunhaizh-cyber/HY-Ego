@@ -8,7 +8,6 @@
 #endif
 #include <Windows.h>
 #include "../核心/容错检查.h"
-#include "../领域/世界挂接.全局根.h"
 
 #include <array>
 #include <algorithm>
@@ -437,131 +436,7 @@ bool 更新完成(新外设事实状态 状态) {
       场景_(外设根, 服务_.存在服务, 服务_.状态服务, 服务_.动态服务) {}
 
 新世界初始化结果 新_外设世界树类::初始化() noexcept {
-    try {
-        std::unique_lock 锁(外设互斥);
-        if (!世界_.已初始化()) return {新世界初始化状态::依赖初始化失败, {}, {}};
-        特征概念定义 批次定义;
-        批次定义.材料类型 = 特征概念材料物理类型::UTF8字符串;
-        批次定义.值域 = 特征概念全材料值域{};
-        批次定义.比较规则 = 特征概念比较规则::完整材料精确;
-        批次定义.聚合规则 = 特征概念聚合规则::不自动聚合;
-        for (;;) {
-            const auto ft = 服务_.特征概念服务.建立或取得先天特征类型槽(
-                {先天特征类型槽::词典来源批次, 批次定义}, 服务_.特征值服务, {});
-            if (ft.状态 == 特征概念规则状态::前提已变化) {
-                锁.unlock(); std::this_thread::yield(); 锁.lock(); continue;
-            }
-            if (ft.状态 == 特征概念规则状态::资源失败)
-                return {新世界初始化状态::资源失败, {}, {}};
-            if ((ft.状态 != 特征概念规则状态::已完成 && ft.状态 != 特征概念规则状态::无变化)
-                || !ft.类型根) throw std::runtime_error("dictionary batch type initialization failed");
-            词典批次类型 = *ft.类型根;
-            break;
-        }
-        constexpr std::array<结构键内部::键定义, 消息字段.size() + 交互确认字段.size() + 文件字段.size() + 1> 定义{{
-            {"HY-Ego/外设消息/类型字段/v1", &消息字段[0]},
-            {"HY-Ego/外设消息/所属根/v1", &消息字段[1]},
-            {"HY-Ego/外设消息/场景/v1", &消息字段[2]},
-            {"HY-Ego/外设消息/窗口/v1", &消息字段[3]},
-            {"HY-Ego/外设消息/公开会话/v1", &消息字段[4]},
-            {"HY-Ego/外设消息/对话框/v1", &消息字段[5]},
-            {"HY-Ego/外设消息/方向/v1", &消息字段[6]},
-            {"HY-Ego/外设消息/来源序号/v1", &消息字段[7]},
-            {"HY-Ego/外设消息/正文材料/v1", &消息字段[8]},
-            {"HY-Ego/外设消息/记录时间/v1", &消息字段[9]},
-            {"HY-Ego/外设消息/成员/v1", &消息字段[10]},
-            {"HY-Ego/外设消息/消息类型/v1", &消息字段[11]},
-            {"HY-Ego/外设消息/接收回应/v1", &消息字段[12]},
-            {"HY-Ego/外设消息/发送对应输出/v1", &消息字段[13]},
-            {"HY-Ego/外设消息/输出关联问题/v1", &消息字段[14]},
-            {"HY-Ego/外设消息/接纳会话绑定人/v1", &消息字段[15]},
-            {"HY-Ego/外设消息/本窗身份自述/v1", &消息字段[16]},
-            {"HY-Ego/外设消息/输出表达需求/v1", &消息字段[17]},
-            {"HY-Ego/外设消息/窗口收件时间/v1", &消息字段[18]},
-            {"HY-Ego/外设消息/答复原消息/v1", &消息字段[19]},
-            {"HY-Ego/外设消息/答复正式表达/v1", &消息字段[20]},
-            {"HY-Ego/外设确认/窗口确认/v1", &交互确认字段[0]},
-            {"HY-Ego/外设确认/场景/v1", &交互确认字段[1]},
-            {"HY-Ego/外设确认/窗口/v1", &交互确认字段[2]},
-            {"HY-Ego/外设确认/会话/v1", &交互确认字段[3]},
-            {"HY-Ego/外设确认/对话框/v1", &交互确认字段[4]},
-            {"HY-Ego/外设确认/时间/v1", &交互确认字段[5]},
-            {"HY-Ego/外设文件/记录类型/v1", &文件字段[0]},
-            {"HY-Ego/外设文件/消息/v1", &文件字段[1]},
-            {"HY-Ego/外设文件/全文/v1", &文件字段[2]},
-            {"HY-Ego/外设文件/交互者/v1", &文件字段[3]},
-            {"HY-Ego/外设文件/主体/v1", &文件字段[4]},
-            {"HY-Ego/外设文件/动作/v1", &文件字段[5]},
-            {"HY-Ego/外设文件/定位/v1", &文件字段[6]},
-            {"HY-Ego/外设文件/身份/v1", &文件字段[7]},
-            {"HY-Ego/外设文件/区间/v1", &文件字段[8]},
-            {"HY-Ego/外设文件/采用/v1", &文件字段[9]},
-            {"HY-Ego/外设文件/前置/v1", &文件字段[10]},
-            {"HY-Ego/外设文件/词序/v1", &文件字段[11]},
-            {"HY-Ego/外设文件/词条/v1", &文件字段[12]},
-            {消息根标记, &消息根, true}
-        }};
-        if (!结构键内部::绑定字段键(全局基础数据集, 定义))
-            throw std::runtime_error("peripheral schema identity mismatch");
-        if (消息值服务 && 消息值服务 != &服务_.特征值服务)
-            throw std::runtime_error("peripheral message value owner changed");
-        消息值服务 = &服务_.特征值服务;
-        服务_.特征概念服务.装配消息成员读取接口(&消息读取器);
-        if (!场景_.初始化()) throw std::runtime_error("peripheral scene initialization failed");
-        if (世界挂接内部::定位既有世界根(世界类型登记键::外设, 外设根) != 全局根操作状态::已完成)
-            throw std::runtime_error("peripheral root binding failed");
-        const bool 已有 = 有效(外设根);
-        const auto 根 = 场景_.建立根场景();
-        if (!根.场景节点 || !根.专属存在概念节点
-            || (根.状态 != 新场景操作状态::已完成 && 根.状态 != 新场景操作状态::无变化)
-            || 世界_.获取世界树根场景() == 根.场景节点)
-            throw std::runtime_error("peripheral root invalid");
-        const auto 挂接 = 新_全局根类::挂接世界根(世界类型登记键::外设, *根.场景节点);
-        if (挂接 != 全局根操作状态::已完成 && 挂接 != 全局根操作状态::无变化)
-            throw std::runtime_error("peripheral root global attachment failed");
-        const auto 语言 = 服务_.语言服务.建立或取得语言({"zh-CN", std::nullopt});
-        if (!语言.语言节点) throw std::runtime_error("peripheral language unavailable");
-        for (std::size_t 序号 = 0; 序号 < 类型.size(); ++序号) {
-            const auto 节点 = 确保具名类型(服务_, *语言.语言节点, 外设窗口类型名称[序号], 外设窗口类型定义(序号));
-            if (有效(类型[序号]) && 类型[序号] != 节点) throw std::runtime_error("peripheral type identity changed");
-            类型[序号] = 节点;
-            for (std::size_t 前序号 = 0; 前序号 < 序号; ++前序号)
-                if (类型[序号] == 类型[前序号]) throw std::runtime_error("peripheral distinct types collapsed");
-        }
-        for (std::size_t 序号 = 0; 序号 < 消息类型.size(); ++序号) {
-            const auto 类型序号 = 类型.size() + 序号;
-            const auto 节点 = 确保具名类型(服务_, *语言.语言节点,
-                外设窗口类型名称[类型序号], 外设窗口类型定义(类型序号));
-            if (有效(消息类型[序号]) && 消息类型[序号] != 节点)
-                throw std::runtime_error("peripheral message feature type changed");
-            消息类型[序号] = 节点;
-        }
-        const auto 队列序号 = 外设窗口类型名称.size() - 1;
-        const auto 队列类型 = 确保具名类型(服务_, *语言.语言节点,
-            外设窗口类型名称[队列序号], 外设窗口类型定义(队列序号));
-        if (有效(输出队列类型) && 输出队列类型 != 队列类型)
-            throw std::runtime_error("peripheral output queue type changed");
-        输出队列类型 = 队列类型;
-        const auto 登记 = 读取消息快照(消息根);
-        if (核验外设消息根字段(登记,消息根,消息字段[10])!=基础结构操作状态::已完成)
-            throw std::logic_error("peripheral message root invalid");
-        std::set<稳定编码> 成员;
-        for (const auto& 项 : 登记.结构.字段组)
-            if (项.字段节点 == 消息字段[10]) 成员.insert(std::get<稳定编码>(项.内容));
-        std::set<std::tuple<std::string,std::string,新外设消息方向,std::uint64_t>> 来源;
-        for (const auto 节点 : 成员) {
-            const auto m = 读取正式消息结构(节点,全局基础数据集,消息字段,消息根,
-                [&](稳定编码 材料){return 服务_.特征值服务.获取特征值(材料);},nullptr,&成员);
-            if (!m || !来源.emplace(m->来源.公开宿主会话,m->来源.对话框标识,
-                    m->来源.方向,m->来源.来源序号).second)
-                throw std::logic_error("peripheral message provenance invalid");
-        }
-        恢复文件来源();
-        return {已有 ? 新世界初始化状态::无变化 : 新世界初始化状态::已完成,
-            根.场景节点, 根.专属存在概念节点};
-    } catch (...) {
-        工程异常终止(HY_EGO_WIDEN(__FILE__), __LINE__, L"初始化外设世界", L"根或正式特征类型不完整。");
-    }
+    return {新世界初始化状态::依赖初始化失败};
 }
 
 std::optional<稳定编码> 新_外设世界树类::获取输出队列特征类型() const noexcept {

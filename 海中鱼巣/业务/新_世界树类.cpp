@@ -10,7 +10,6 @@
 #include "../领域/数据操作.执行结果参与.h"
 #include "../领域/消息交互.数据.h"
 #include "../核心/容错检查.h"
-#include "../领域/世界挂接.全局根.h"
 #include "../领域/结构键.绑定.h"
 #include "../适配/适配器.UTC时钟.h"
 
@@ -1312,42 +1311,9 @@ namespace {
 // 本次执行之外不能用一组任意节点构造可计材料。授权保护由本次用途提供，
 // 整体、成员、类别、计量口径分别回到场景和原前提读取。
 抽象整体状态 新_世界树类::合入计量范围(const 接收需求认知服务& 认知,
-    const 整体调用依据& 依据,稳定编码 原工作,抽象材料加工& 结果) {
-    using S=抽象整体状态;
-    using L=新语言含义采用状态;
-    if (!依据.原整体 || !有效(原工作) || !有效(依据.场景) || !有效(依据.结果类型)
-        || 依据.范围与授权保护.empty()) return S::拒绝;
-    for (const auto id:{依据.描述材料,依据.范围材料,*依据.原整体,原工作}) {
-        if (!有效(id) || std::ranges::none_of(依据.范围与授权保护,
-            [&](const auto& p){return p.结构.节点.编码==id;})) return S::拒绝;
-    }
-    auto source=认知.读取定量假设构造依据(依据.前提);
-    if (source.前提.状态==L::前提已变化) return S::前提变化;
-    if (source.前提.状态==L::资源失败) return S::资源失败;
-    if (source.前提.状态!=L::已采用 || !source.前提.读据 || !source.零特征存在根
-        || !std::holds_alternative<存在概念信息>(source.类别)) return S::拒绝;
-    const auto& h=*source.前提.读据;
-    const auto* n=std::get_if<std::int64_t>(&h.数量.准确值);
-    if (!n || *n<0 || h.来源!=依据.前提 || std::get<存在概念信息>(source.类别).节点!=h.类别
-        || 语言服务_.读取离散数量类型(h.数量.单位)!=h.数量.类型) return S::拒绝;
-    auto& proof=source.前提.完整保护;
-    proof.insert(proof.end(),依据.范围与授权保护.begin(),依据.范围与授权保护.end());
-    const 新_场景类::整体依据 q{依据.场景,原工作,依据.结果类型,
-        h.来源.键.接收消息节点,h.来源.采用含义节点,h.类别,*source.零特征存在根,
-        h.假设出现,h.量化出现,h.归类出现,*n};
-    稳定编码 root{};
-    {
-        std::lock_guard lock(新世界树互斥);
-        if (!已初始化_ || !有效(抽象世界根_)) return S::拒绝;
-        root=抽象世界根_;
-    }
-    新_场景类 view(root,存在服务_,状态服务_,动态服务_);
-    // 原确数只证明是否已展开齐，不传给计数。部分展开不可作为全体。
-    auto check=view.读取抽象整体(q,依据.原整体,q.总数,proof);
-    if (check.状态==S::已读取) return S::未绑定;
-    if (check.状态!=S::已满足) return check.状态;
-    return 结果.合入({q.场景,check.整体,q.消息,q.前提,check.首次调用,q.类别,
-        h.数量.类型,h.数量.单位,原工作,依据.描述材料,依据.范围材料,std::move(check.成员)},std::move(proof));
+    const 整体调用依据&,稳定编码,抽象材料加工&) {
+    // 无旧世界根时不得将未定位当成未绑定而另建。
+    return 抽象整体状态::拒绝;
 }
 
 
@@ -1421,36 +1387,6 @@ namespace {
 }
 
 
-bool 新_世界树类::核验抽象工作位置(稳定编码 场景,稳定编码 工作,稳定编码 F,
-    std::vector<基础联合节点快照>& proof) {
-    // 执行所有者已核实执行主体所在场景。这里只读核对结果位置，不移动执行主体。
-    std::vector<基础联合节点快照> p;
-    const auto roots=新_全局根类::完整读回(&p);
-    if (roots.状态==全局根操作状态::资源失败) throw std::bad_alloc{};
-    if (roots.状态!=全局根操作状态::已完成) return false;
-    稳定编码 root{};
-    for (const auto& entry:roots.挂接组) {
-        if (entry.登记键!=static_cast<std::int64_t>(世界类型登记键::抽象)) continue;
-        if (有效(root)) return false;
-        root=entry.世界根节点;
-    }
-    if (!有效(root)||场景==root||工作==场景) return false;
-    新_场景类 view(root,存在服务_,状态服务_,动态服务_);
-    auto batch=view.读取指定场景范围保护(场景);
-    if (batch.范围.状态==新场景范围成员读取状态::资源失败) throw std::bad_alloc{};
-    if (batch.范围.状态!=新场景范围成员读取状态::已完成 || batch.范围.根场景节点!=root ||
-        !batch.范围.直接父场景节点) return false;
-    const auto& rows=batch.范围.场景成员组;
-    const auto home=std::ranges::find(rows,场景,&新场景范围成员项::场景节点);
-    if (home==rows.end() || std::ranges::count(home->直接成员存在组,工作)!=1) return false;
-    const auto owner=存在服务_.获取存在(工作);
-    if (!owner || std::ranges::count(owner->特征节点组,F)!=1) return false;
-    const auto status=抽象材料加工::合并保护(p,std::move(batch.完整保护));
-    if (status==抽象整体状态::资源失败) throw std::bad_alloc{};
-    if (status!=抽象整体状态::已读取) return false;
-    proof.insert(proof.end(),p.begin(),p.end());
-    return true;
-}
 
 namespace {
 // 由同一动作声明派生方法角色，不创建尚未通过学习验证的配对。
@@ -1739,191 +1675,13 @@ namespace {
 }
 
 抽象整体读回 新_世界树类::执行抽象整体(const 方法参数场景& s,const 新_任务类& 任务,
-    const 接收需求认知服务& 认知,const 整体调用依据& 依据) {
-    using S=抽象整体状态;
-
-    using L=新语言含义采用状态;
-    const auto x=新_本能函数管理类::读取本次执行实例(s);
-    if (!x || !有效(*x) || s.用途()!=新方法参数场景用途::执行 ||
-        s.全部角色绑定().size()!=3 || 依据.范围与授权保护.empty()) return {};
-    const auto* work=s.查询参数(1);
-    const auto* description=s.查询参数(2);
-    const auto* scope=s.查询参数(3);
-    if (!work || !description || !scope || work->信息类型!=新方法参数信息类型::存在
-        || description->信息节点!=依据.描述材料 || scope->信息节点!=依据.范围材料) return {};
-    for (const auto n:{依据.描述材料,依据.范围材料}) {
-        if (!有效(n) || std::ranges::none_of(依据.范围与授权保护,
-            [&](const auto& p){return p.结构.节点.编码==n;})) return {};
-    }
-    std::vector<基础联合节点快照> proof;
-    const auto bound=核抽象调用绑定(s,任务,*x,依据.场景,proof);
-    if (bound!=S::已读取) return {bound};
-    proof.insert(proof.end(),依据.范围与授权保护.begin(),依据.范围与授权保护.end());
-    auto source=认知.读取定量假设构造依据(依据.前提);
-    if (source.前提.状态==L::前提已变化) return {S::前提变化};
-    if (source.前提.状态==L::资源失败) return {S::资源失败};
-    if (source.前提.状态!=L::已采用 || !source.前提.读据 || !source.零特征存在根
-        || !std::holds_alternative<存在概念信息>(source.类别)) return {};
-    const auto& h=*source.前提.读据;
-    const auto* n=std::get_if<std::int64_t>(&h.数量.准确值);
-    if (!n || *n<0 || h.来源!=依据.前提 || std::get<存在概念信息>(source.类别).节点!=h.类别
-        || 语言服务_.读取离散数量类型(h.数量.单位)!=h.数量.类型) return {};
-    for (auto& p:source.前提.完整保护) proof.push_back(std::move(p));
-    const auto run=任务.获取执行实例(*x);
-    if (!run || run->结果获取方案.目标组.size()!=1) return {S::未绑定};
-    const auto& goal=run->结果获取方案.目标组.front();
-    if (goal.作用对象节点!=work->信息节点 || goal.特征类型根概念节点!=依据.结果类型
-        || goal.取值位置!=特征取值位置::当前值 || !goal.必须出现 || !有效(goal.实际特征节点)) return {};
-    if (!依据.原整体 && (!goal.动作前明确无值 || goal.动作前准确值)) return {};
-    if (依据.原整体 && (goal.动作前明确无值 || !goal.动作前准确值
-        || *goal.动作前准确值!=新特征准确值{*依据.原整体})) return {};
-    if (!核验抽象工作位置(依据.场景,work->信息节点,goal.实际特征节点,proof)) return {S::前提变化};
-    const 新_场景类::整体依据 q{依据.场景,work->信息节点,依据.结果类型,
-        h.来源.键.接收消息节点,h.来源.采用含义节点,h.类别,*source.零特征存在根,
-        h.假设出现,h.量化出现,h.归类出现,*n,goal.实际特征节点};
-    稳定编码 root{};
-    {
-        std::lock_guard lock(新世界树互斥);
-        if (!已初始化_ || !有效(抽象世界根_)) return {};
-        root=抽象世界根_;
-    }
-    新_场景类 view(root,存在服务_,状态服务_,动态服务_);
-    auto out=view.发表抽象整体(q,*x,依据.时间,依据.原整体,依据.需分辨,std::move(proof));
-    if (out.状态!=S::已发表) return out;
-    // 发表改变了来源入向边。必须重新取得原关系读据，再从场景、存在、特征和状态独读。
-    try {
-        auto after=认知.读取定量假设构造依据(依据.前提);
-        if (after.前提.状态!=L::已采用 || !after.前提.读据 ||
-            after.零特征存在根!=source.零特征存在根) return {S::发布待核};
-        const auto& b=*after.前提.读据;
-        if (b.用途!=h.用途 || b.来源!=h.来源 || b.原文材料!=h.原文材料 || b.提出者!=h.提出者 || b.受话者!=h.受话者
-            || b.语言场景!=h.语言场景 || b.类别!=h.类别 || b.假设出现!=q.假设 || b.量化出现!=q.量化
-            || b.归类出现!=q.归类 || b.数量.单位!=h.数量.单位 || b.数量.类型!=h.数量.类型
-            || std::get_if<std::int64_t>(&b.数量.准确值)==nullptr
-            || std::get<std::int64_t>(b.数量.准确值)!=*n) return {S::发布待核};
-        auto check=view.读取抽象整体(q,out.整体,依据.需分辨,after.前提.完整保护);
-        std::sort(out.成员.begin(),out.成员.end());
-        if (check.状态!=S::已满足 || check.整体!=out.整体 || check.引用特征!=out.引用特征
-            || check.首状态!=out.首状态 || check.首次调用!=out.首次调用 || check.成员!=out.成员)
-            return {S::发布待核};
-        check.状态=S::已发表;
-        return check;
-    } catch (const std::bad_alloc&) { return {S::发布待核}; }
-      catch (const std::length_error&) { return {S::发布待核}; }
+    const 接收需求认知服务&,const 整体调用依据&) {
+    return {抽象整体状态::拒绝};
 }
 
-新世界初始化结果 新_世界树类::准备抽象世界() noexcept {
-    using W = 新世界初始化状态;
-    using G = 全局根操作状态;
-    using S = 新场景操作状态;
-    constexpr auto 键 = 世界类型登记键::抽象;
-    std::lock_guard 锁(新世界树互斥);
-    if (!已初始化_) return {};
-    const auto old = 新_全局根类::完整读回();
-    if (old.状态 != G::已完成 || !old.全局根节点)
-        return {old.状态 == G::资源失败 ? W::资源失败 : W::结构不一致};
-    bool attached = false;
-    for (const auto& item : old.挂接组) {
-        if (item.登记键 != static_cast<std::int64_t>(键)) continue;
-        if (attached || item.世界根节点 == 世界树根场景_ ||
-            (有效(抽象世界根_) && 抽象世界根_ != item.世界根节点)) return {W::结构不一致};
-        抽象世界根_ = item.世界根节点;
-        attached = true;
-    }
-    新_场景类 view(抽象世界根_,存在服务_,状态服务_,动态服务_);
-    // 挂接失败保留私有根定位，重入只补挂同一根。未经完整核验不向调用方交付。
-    const auto r = view.建立根场景();
-    if (r.状态 == S::资源失败) return {W::资源失败};
-    if ((r.状态 != S::已完成 && r.状态 != S::无变化) ||
-        !r.场景节点 || *r.场景节点 != 抽象世界根_ || !r.专属存在概念节点)
-        return {W::结构不一致};
-    const auto bind = 新_全局根类::挂接世界根(键,抽象世界根_);
-    if (bind == G::资源失败) return {W::资源失败};
-    if ((bind != G::已完成 && bind != G::无变化) || (attached && bind != G::无变化) ||
-        view.获取根场景() != r.场景节点) return {W::结构不一致};
-    return {bind == G::已完成 ? W::已完成 : W::无变化,r.场景节点,r.专属存在概念节点};
-}
 
 新世界初始化结果 新_世界树类::初始化() noexcept {
-    新世界初始化结果 结果;
-    try {
-        std::lock_guard 锁(新世界树互斥);
-        const auto 映射全局根状态 = [](全局根操作状态 状态) noexcept {
-            return 状态 == 全局根操作状态::资源失败
-                ? 新世界初始化状态::资源失败 : 新世界初始化状态::根场景建立失败;
-        };
-        constexpr std::array<结构键内部::键定义, 1> 归属键{{
-            {"HY-Ego/6220/自我原场景字段/v1", &自我原场景字段}
-        }};
-        if (!结构键内部::绑定字段键(全局基础数据集, 归属键)) {
-            结果.状态 = 新世界初始化状态::结构不一致;
-            return 结果;
-        }
-        const auto 全局根 = 世界挂接内部::定位既有世界根(世界类型登记键::现实, 世界树根场景_);
-        if (全局根 != 全局根操作状态::已完成) {
-            结果.状态 = 映射全局根状态(全局根);
-            return 结果;
-        }
-        // 名称全集会反读既有正式定义、词条范围和指代来源，须先装回各所有者的读口。
-        const auto 绑定名称前提 = [&] {
-            if (!有效(世界树根场景_)) return true;
-            存在概念服务_.装配词条读取(词服务_);
-            return 语言服务_.初始化语言知识结构() == 新语言知识状态::已完成
-                && 存在概念服务_.初始化指代定义结构() == 指代定义结构状态::已就绪
-                && 存在概念服务_.建立或取得正式概念身份范围().信息.has_value();
-        };
-        const auto 核对 = [](bool 完成, const wchar_t* 领域) {
-            if (!完成) (void)记录运行日志(L"现实世界树", L"依赖核收失败", 领域);
-            return 完成;
-        };
-        const bool 依赖完整 = 核对(特征值服务_.初始化(), L"特征值服务")
-            && 核对(特征概念服务_.初始化基础结构(特征值服务_,存在概念服务_), L"特征概念服务")
-            && 核对(存在概念服务_.初始化(), L"存在概念服务")
-            && 核对(特征概念服务_.初始化依赖定义(特征值服务_), L"特征概念服务")
-            && 核对(特征服务_.初始化(), L"特征服务")
-            && 核对(二次特征概念服务_.初始化(), L"二次特征概念服务")
-            && 核对(语言服务_.初始化(), L"语言服务")
-            && 核对(词服务_.初始化(), L"词服务")
-            && 核对(动态概念服务_.初始化(), L"动态概念服务")
-            && 核对(绑定名称前提(), L"绑定名称前提")
-            && 核对(名称关系服务_.初始化(), L"名称关系服务")
-            && 核对(语言服务_.装配计量取名(名称关系服务_,特征概念服务_,词服务_), L"语言服务")
-            && 核对(状态服务_.初始化(), L"状态服务")
-            && 核对(存在服务_.初始化(), L"存在服务")
-            && 核对(动态服务_.初始化(), L"动态服务")
-            && 核对(场景服务_.初始化(), L"场景服务");
-        if (!依赖完整) {
-            结果.状态 = 新世界初始化状态::依赖初始化失败;
-            return 结果;
-        }
-        const auto 根结果 = 场景服务_.建立根场景();
-        if (根结果.状态 != 新场景操作状态::已完成
-            && 根结果.状态 != 新场景操作状态::无变化) {
-            结果.状态 = 根结果.状态 == 新场景操作状态::结构不一致
-                ? 新世界初始化状态::结构不一致
-                : 新世界初始化状态::根场景建立失败;
-            return 结果;
-        }
-        if (!根结果.场景节点 || !根结果.专属存在概念节点) {
-            结果.状态 = 新世界初始化状态::结构不一致;
-            return 结果;
-        }
-        const auto 挂接 = 新_全局根类::挂接世界根(世界类型登记键::现实, *根结果.场景节点);
-        if (挂接 != 全局根操作状态::已完成 && 挂接 != 全局根操作状态::无变化) {
-            结果.状态 = 映射全局根状态(挂接);
-            return 结果;
-        }
-        已初始化_ = true;
-        结果.状态 = 根结果.状态 == 新场景操作状态::已完成
-            ? 新世界初始化状态::已完成
-            : 新世界初始化状态::无变化;
-        结果.世界树根场景 = 根结果.场景节点;
-        结果.根场景专属存在概念 = 根结果.专属存在概念节点;
-        return 结果;
-    } catch (...) {
-        结果.状态 = 新世界初始化状态::资源失败;
-        return 结果;
-    }
+    return {新世界初始化状态::依赖初始化失败};
 }
 
 bool 新_世界树类::已初始化() const noexcept {

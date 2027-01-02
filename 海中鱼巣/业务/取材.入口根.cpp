@@ -52,7 +52,9 @@ namespace 海中鱼巣 {
             const auto& 项 = *端;
             if (项.全局根.编码 != 根.编码 || 项.场景.编码 != 项.身份.存在.编码 ||
                 项.身份.存在根 != 本.根组->front().身份.编码) return 拒(判::引用冲突);
-            if (!见.insert(项.场景.编码).second) return 拒(判::重复);
+            // 使用场景所有者交付的同组身份，类型、挂接边、根场景均须独立且非空。
+            if (!见.insert(项.类型.编码).second || !见.insert(项.挂接).second ||
+                !见.insert(项.场景.编码).second) return 拒(判::重复);
         }
         if (见.contains(稳定码{})) return 拒(判::损坏);
         回.端点 = 步::同根;
