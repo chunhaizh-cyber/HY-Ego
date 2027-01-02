@@ -13,6 +13,36 @@ struct 重构_任务现态 {
     基础数据::稳定码 表达需求{};
     bool operator==(const 重构_任务现态&) const = default;
 };
+// 调用期回执。位置只指向本方法 Vm 的规格，不能充当 Vt 的实参。
+struct 重构_取得分支 {
+    基础数据::稳定码 条件{},结果{};
+    std::vector<基础数据::稳定码> 条件规格;
+    std::vector<std::optional<基础数据::稳定码>> 结果规格;
+    bool operator==(const 重构_取得分支&) const = default;
+};
+struct 重构_取得方法 {
+    重构_登记节点 实树;
+    std::array<基础数据::稳定码,3> 治理状态{};
+    std::array<std::optional<重构_准确值载体>,3> 当前{};
+    std::vector<std::optional<基础数据::稳定码>> 所属规格;
+    std::vector<重构_取得分支> 分支;
+    bool operator==(const 重构_取得方法&) const = default;
+};
+struct 重构_取得工作材料 {
+    std::uint64_t 工作编号{};
+    重构_任务现态 原任务{};
+    基础数据::稳定码 涉及类型{};
+    std::vector<重构_取得方法> 全部;
+    bool operator==(const 重构_取得工作材料&) const = default;
+};
+// 5380 §3.5 的本轮实参来源，规格、实例位置和实际身份不互换。
+struct 重构_主体方法据 {
+    using 码=基础数据::稳定码;
+    码 方法{},虚拟方法{},动作{},启用态{},对象需求类型{},完整范围{};
+    std::array<码,3> 规格{},实际{};
+    码 先前需求{},先前状态{},首次动作{},首次发生{};
+    bool operator==(const 重构_主体方法据&) const = default;
+};
 // 仅供本轮管理复核，不保存为第二份满足事实。
 struct 重构_答后复核 {
     std::array<重构_任务现态,2> 两级{};

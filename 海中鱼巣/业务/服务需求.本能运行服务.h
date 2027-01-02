@@ -31,6 +31,13 @@ class 服务对象新需求本能运行服务 final : public 新服务对象新�
 public:
     static 重构_声明治理结果 核交对象需求登记(const 重构_方法登记环境&,bool,
         const 重构_登记方法身份&) noexcept;
+private:
+    static 重构_声明治理结果 办主体声明(class 重构_方法登记&,bool,const 重构_登记方法身份&,基础数据::变化组*);
+    friend class 新_任务管理线程类;
+    static 重构_结构回执 核交主体筹办(const 重构_方法登记环境&,const struct 重构_取得工作材料&,
+        const struct 重构_原句结果&,const struct 重构_交往内容&,const struct 重构_窗口出站环境&,
+        基础数据::变化组&,struct 重构_主体方法据&) noexcept;
+public:
     static 重构_结构回执 核交补全筹办(const 重构_方法登记环境&,重构_补全筹办据&) noexcept;
     static 重构_补全治理结果 核交补全登记(const 重构_方法登记环境&,bool 建立,
         const 重构_登记方法身份& 方法) noexcept;

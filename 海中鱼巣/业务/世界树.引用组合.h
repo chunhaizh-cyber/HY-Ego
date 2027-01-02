@@ -28,6 +28,10 @@ class 重构_世界树引用组合 final {
     static bool 核交对应(const 重构_窗口出站环境&,基础数据::稳定码,基础数据::稳定码,
         const 重构_身份主张&,基础数据::变化组&,重构_结构回执&,bool&);
     friend class 重构_需求类;
+    friend class 服务对象新需求本能运行服务;
+    static bool 核需求发生(const 重构_窗口出站环境&,const 重构_内窗参与&,基础数据::稳定码,
+        struct 重构_主体方法据&,基础数据::变化组&,重构_结构回执&,
+        const struct 重构_治理动作据* =nullptr,基础数据::本片位置* =nullptr);
     static bool 核主体需求持有(const 重构_窗口出站环境&,基础数据::稳定码,基础数据::稳定码,bool,
         基础数据::稳定码&,基础数据::稳定码&,基础数据::变化组&,重构_结构回执&);
     struct 服务登记 {

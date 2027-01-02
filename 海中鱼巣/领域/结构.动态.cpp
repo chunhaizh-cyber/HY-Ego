@@ -612,3 +612,36 @@ bool 重构_动态类::参加服务动作(const 重构_治理动作据& 据,端�
     return true;
 }
 }
+
+namespace 海中鱼巣 {
+// 登记状态沿唯一 A 反读本次 X。执行登记本身不能证明产生了状态。
+bool 重构_动态类::核方法发生来源(稳定码 S,稳定码& A,重构_治理动作据& 据,变化组& 组,答& 回) const {
+    const auto K=动作键_[12];
+    读取结果 读;
+    if(!取保护(状态_.库_,读取请求{{读取项{目标引用项{S,K}}}},读,组,回))return false;
+    const auto& 行=读.逐项.at(0);
+    const auto* 项=行.size()==1 && 行.front().全项 ? std::get_if<字段关系>(&*行.front().全项) : nullptr;
+    if(!项 || 项->宿主==稳定码{}){回.状态=判::引用冲突;return false;}
+    const auto 点=项->宿主;
+    if(!核引用(行,点,K,S,回) ||
+       !取保护(状态_.库_,读取请求{{读取项{宿主字段项{点,K}},读取项{宿主字段项{点,动作键_[10]}}}},读,组,回) ||
+       !核引用(读.逐项.at(0),点,K,S,回))return false;
+    auto* 字=定键内部::单字段(读.逐项.at(1),点,动作键_[10],回);
+    auto* 引=字 ? std::get_if<稳定码>(&字->内容) : nullptr;
+    if(!引 || *引==稳定码{}){回.状态=判::损坏;return false;}
+    if(!读来源动作(*引,true,A,据,组,回))return false;
+    if(A!=点){回.状态=判::引用冲突;return false;}
+    return true;
+}
+bool 重构_动态类::参加发生来源(const 重构_治理动作据& 据,本片位置 后,稳定码& A,变化组& 组,答& 回) const {
+    if(!核治理动作(据,A,组,回,true))return false;
+    if(A==稳定码{} || 后.序位>=组.项.size()){回.状态=判::材料缺失;return false;}
+    const auto K=动作键_[12];
+    读取结果 读;
+    if(!取保护(状态_.库_,读取请求{{读取项{宿主字段项{A,K}}}},读,组,回))return false;
+    if(!读.逐项.at(0).empty()){回.状态=判::前提变化;return false;}
+    std::get<集合要求>(组.前提.back()).最终唯一=true;
+    组.项.emplace_back(变化项{新字段{A,K,端点{后}}});
+    return true;
+}
+}
