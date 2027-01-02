@@ -217,6 +217,7 @@ class 重构_特征概念类 final {
         std::array<基础数据::端点,2>&, 重构_结构回执&) const;
     friend class 重构_场景类;
     friend class 重构_特征类;
+    bool 取反馈域(const 重构_先天类型信息&,重构_概念身份&,bool,基础数据::变化组&,重构_结构回执&) const;
     struct 标量层 {
         基础数据::稳定码 点{}, 父{}, 父边{};
         std::int64_t 下界{}, 上界{}, 引用实例数{};

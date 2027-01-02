@@ -40,6 +40,8 @@ struct 重构_引述成文 {
     std::int64_t 待求位{};
     std::int64_t 组织行{},模式行{},原句起{},原句止{};
     std::string 版本,正文;
+    // 整命题只传询问的双方、目标 D、FT 和回应域。无 B011-1 角色名或第四待求位。
+    std::optional<重构_本问::内容版本> 重述;
     std::array<角色,5> 逻辑{};
     std::vector<段> 文面;
     bool operator==(const 重构_引述成文&) const = default;
@@ -74,7 +76,8 @@ struct 重构_重述读义 {
     std::array<std::size_t,8> 止字节{};
     std::string 正文;
     // 必须由问句本身的正式知识解出，不能从 D 回填。
-    基础数据::稳定码 比较{},固定算法{};
+    基础数据::稳定码 比较{},固定算法{},比较出处{},比较词{},目标域{};
+    std::size_t 比较起字节{},比较止字节{};
     bool operator==(const 重构_重述读义&) const=default;
 };
 // R131-SUBJECT v0.21b。只对已定位的同窗显式回复交给原任务作版本复核。
